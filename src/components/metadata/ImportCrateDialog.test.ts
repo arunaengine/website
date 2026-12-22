@@ -8,7 +8,7 @@ describe('ImportCrateDialog', () => {
     expect(source).toContain('analyzeCrateJson')
     expect(source).toContain('fromRoCrate')
     expect(source).toContain("(e: 'imported', draft: CrateDraft): void")
-    expect(source).toContain('> Import RO-Crate')
+    expect(source).toContain('>Import RO-Crate</DialogTitle>')
     expect(source).not.toContain('startTab')
     expect(source).not.toContain('TabsTrigger')
     expect(source).not.toContain('createMetadata')

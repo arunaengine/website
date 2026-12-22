@@ -274,9 +274,7 @@ async function submitToken() {
   <Dialog :open="props.open" @update:open="(v: boolean) => emit('update:open', v)">
     <DialogContent class="max-w-md" @close-auto-focus="restoreFocus">
       <DialogHeader>
-        <DialogTitle :icon="kind === 's3' ? KeyRound : Code2">
-          {{ dialogTitle }}
-        </DialogTitle>
+        <DialogTitle :icon="kind === 's3' ? KeyRound : Code2">{{ dialogTitle }}</DialogTitle>
         <DialogDescription>{{ dialogDescription }}</DialogDescription>
       </DialogHeader>
 

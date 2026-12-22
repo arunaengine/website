@@ -248,9 +248,7 @@ watch(
   <Dialog :open="props.open" @update:open="(value: boolean) => emit('update:open', value)">
     <DialogContent data-tutorial="input-picker" class="max-w-2xl">
       <DialogHeader>
-        <DialogTitle :icon="Database">
-          Add input reference
-        </DialogTitle>
+        <DialogTitle :icon="Database">Add input reference</DialogTitle>
         <DialogDescription>
           Select files and folders. A folder includes all files below it. Files from databases and other buckets keep their exact version.
         </DialogDescription>

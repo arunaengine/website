@@ -135,9 +135,7 @@ watch(() => props.documentId, reset)
   <Dialog :open="props.open" @update:open="(v: boolean) => emit('update:open', v)">
     <DialogContent class="flex max-h-[88vh] max-w-2xl flex-col">
       <DialogHeader>
-        <DialogTitle :icon="FileArchive">
-          Export RO-Crate archive
-        </DialogTitle>
+        <DialogTitle :icon="FileArchive">Export RO-Crate archive</DialogTitle>
         <DialogDescription>
           Package {{ props.documentPath || 'this dataset' }} and its resolvable data into a downloadable RO-Crate zip.
         </DialogDescription>

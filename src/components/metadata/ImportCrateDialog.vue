@@ -111,9 +111,7 @@ watch(
     <DialogContent class="max-w-2xl" @interact-outside="(event: Event) => event.preventDefault()">
       <div class="contents" :inert="confirmDiscardOpen">
         <DialogHeader>
-          <DialogTitle :icon="FileJson2">
-            Import RO-Crate
-          </DialogTitle>
+          <DialogTitle :icon="FileJson2">Import RO-Crate</DialogTitle>
           <DialogDescription>
             Preview and prefill this draft
           </DialogDescription>
