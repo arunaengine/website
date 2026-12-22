@@ -299,7 +299,11 @@ function panelModules(
     '@/components/ui/Tooltip.vue': moduleDefault(PassThroughStub),
     '@/components/ui/NodeLabel.vue': moduleDefault(NodeLabelStub),
     '@/components/ui/DetailList.vue': moduleDefault(
-      compileClientComponent(new URL('../ui/DetailList.vue', import.meta.url), { vue: VueRuntime }),
+      compileClientComponent(new URL('../ui/DetailList.vue', import.meta.url), {
+        vue: VueRuntime,
+        '@/components/ui/IconTile.vue': moduleDefault(PassThroughStub),
+        '@/lib/iconTone': { iconTone: () => undefined },
+      }),
     ),
     '@/components/ui/CountedList.vue': moduleDefault(CountedListStub),
     '@/components/ui/DocsLink.vue': moduleDefault(PassThroughStub),
