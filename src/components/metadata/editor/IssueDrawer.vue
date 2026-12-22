@@ -113,7 +113,7 @@ function jump(entityId: string, issue?: string) {
 <template>
   <!-- It reaches to the edges of the window; on a phone it stands on the bottom bar. At the right it
        leaves room for the assistant button. -->
-  <section class="sticky -mx-4 mt-auto bottom-[calc(3.5625rem+max(env(safe-area-inset-bottom),0.5rem))] z-20 border-t border-border-subtle bg-card shadow-[var(--surface-shadow)] sm:-mx-6 md:bottom-0 @min-[60rem]:ml-0 @min-[60rem]:rounded-tl-xl @min-[60rem]:border-l">
+  <section class="sticky -mx-4 mt-auto bottom-[calc(3.5625rem+max(env(safe-area-inset-bottom),0.5rem))] z-20 border-t border-border-subtle bg-background/95 backdrop-blur sm:-mx-6 md:bottom-0 @min-[60rem]:ml-0 @min-[60rem]:rounded-tl-xl @min-[60rem]:border-l">
     <div v-if="expanded" class="w-full px-4 sm:px-6 @min-[60rem]:px-5 max-h-48 overflow-y-auto py-3 md:max-h-64">
       <div v-for="group in groups" :key="group.entityId" class="border-b border-border-subtle py-2 last:border-0">
         <div class="flex items-center gap-3">
@@ -135,7 +135,7 @@ function jump(entityId: string, issue?: string) {
       </div>
     </div>
 
-    <div data-tutorial="dataset-issues" class="flex w-full flex-wrap items-center gap-x-3 gap-y-1 py-2 pl-4 pr-20 sm:pl-6 @min-[60rem]:pl-5">
+    <div data-tutorial="dataset-issues" class="flex w-full flex-wrap items-center gap-x-3 gap-y-1 py-2 pl-4 pr-20 sm:pl-6 md:pr-16 @min-[60rem]:pl-5">
       <template v-if="entries.length">
         <button
           type="button"
@@ -155,7 +155,7 @@ function jump(entityId: string, issue?: string) {
         <CircleCheck class="h-3.5 w-3.5 text-status-ok" /> {{ summary }}
       </span>
       <slot name="status" />
-      <span class="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-2"><slot /></span>
+      <span class="ml-auto flex min-w-0 flex-1 basis-72 flex-wrap items-center justify-end gap-2"><slot /></span>
     </div>
   </section>
 </template>

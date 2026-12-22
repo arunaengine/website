@@ -994,7 +994,7 @@ async function save(anyway = false) {
       </div>
       <div class="@container flex flex-1 flex-col">
         <!-- Every field is locked while the draft is written, so no edit is dropped after the save. -->
-        <fieldset :disabled="writing" class="m-0 flex min-w-0 flex-1 flex-col border-0 p-0">
+        <fieldset :disabled="writing" class="contents">
         <div class="flex w-full flex-1 flex-col gap-4 px-4 pt-6 sm:px-6 @min-[60rem]:flex-row @min-[60rem]:gap-5">
           <EntityBrowser
             :draft="draft"
@@ -1020,7 +1020,7 @@ async function save(anyway = false) {
                 :aria-selected="tab === pane"
                 @click="void switchTab(pane)"
               >
-                <component :is="{ editor: PenLine, graph: Waypoints, json: Braces }[pane]" class="size-4" aria-hidden="true" />
+                <component :is="{ editor: PenLine, graph: Waypoints, json: Braces }[pane]" class="size-4 max-sm:hidden" aria-hidden="true" />
                 {{ { editor: 'Editor', graph: 'Graph', json: 'JSON-LD' }[pane] }}
               </button>
             </div>
@@ -1111,7 +1111,7 @@ async function save(anyway = false) {
               <p v-if="staleSave || submitError" class="min-w-0 text-xs text-destructive">{{ staleSave ? STALE_SAVE : submitError }}</p>
               <!-- A missing field is counted at the left, and the node's verdict stands beside it. -->
               <p v-else-if="saveHint && !(saving || submitting)" class="min-w-0 text-xs text-muted-foreground">{{ saveHint }}</p>
-              <Input v-if="mode === 'edit' && !readOnly" v-model="versionMessage" class="h-9 w-64 max-sm:w-[8.25rem] max-sm:text-[13px]" placeholder="Version message" aria-label="Version message" />
+              <Input v-if="mode === 'edit' && !readOnly" v-model="versionMessage" class="h-9 w-0 min-w-32 max-w-64 flex-1 max-sm:text-[13px]" placeholder="Version message" aria-label="Version message" />
               <Button v-if="!readOnly" data-tour="editor-save" data-tutorial="dataset-save" :disabled="!canSave || saving || submitting" @click="void save()">
                 <Spinner v-if="saving || submitting" class="text-current" aria-hidden="true" />
                 <component :is="mode === 'edit' ? Save : Plus" v-else class="h-4 w-4" />

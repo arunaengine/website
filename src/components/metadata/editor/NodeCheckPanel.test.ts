@@ -118,7 +118,7 @@ describe('NodeCheckPanel', () => {
     expect(content(mounted.root)).toContain('Awaiting validation')
     expect(content(mounted.root)).not.toContain('Validating…')
     expect(content(mounted.root)).not.toContain('Could not validate')
-    expect(button(mounted.root, 'Validate again').props.disabled).toBe(false)
+    expect(button(mounted.root, 'Recheck').props.disabled).toBe(false)
     mounted.app.unmount()
   })
 
@@ -127,7 +127,7 @@ describe('NodeCheckPanel', () => {
     const mounted = await mount({ previewError: 'Validator unavailable.', onPreview: retry })
 
     expect(content(mounted.root)).toContain('Could not validate: Validator unavailable.')
-    await click(button(mounted.root, 'Validate again'))
+    await click(button(mounted.root, 'Recheck'))
     expect(retry).toHaveBeenCalledTimes(1)
     mounted.app.unmount()
   })

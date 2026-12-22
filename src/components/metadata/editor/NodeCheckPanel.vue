@@ -85,7 +85,7 @@ const line = computed<{ text: string; rest?: string; tone: string; icon: Compone
       title="Check the draft without saving it"
       @click="emit('preview')"
     >
-      <RefreshCw class="size-3.5" /> <span :class="outcome === 'none' ? '' : 'max-sm:sr-only'">{{ outcome === 'none' ? 'Validate' : 'Validate again' }}</span>
+      <RefreshCw class="size-3.5" /> <span :class="outcome === 'none' ? '' : 'max-sm:sr-only'">{{ outcome === 'none' ? 'Validate' : 'Recheck' }}</span>
     </Button>
   </div>
 </template>
