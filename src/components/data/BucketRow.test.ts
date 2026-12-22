@@ -80,7 +80,7 @@ describe('BucketRow lines and marks', () => {
     const root = await mount({ parts: { files: '16', stored: '50.2 MiB', referenced: null }, place: 'Giessen storage 1', placeNode: 'node-1' })
     expect(marks(root)).toEqual([])
     expect(content(root)).toContain('16 files\u200350.2 MiB\u2003Giessen storage 1')
-    expect(content(await mount({ parts: { files: '1', stored: null, referenced: '2 GiB' }, nodeId: 'node-2' }))).toContain('1 file, 2 GiB referenced, node-2')
+    expect(content(await mount({ parts: { files: '1', stored: null, referenced: '2 GiB' }, nodeId: 'node-2' }))).toContain('1 file\u20032 GiB referenced\u2003node-2')
   })
 
   it('names the nodes of a distributed bucket in one network icon instead', async () => {
