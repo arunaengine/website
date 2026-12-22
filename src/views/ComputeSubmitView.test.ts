@@ -1316,11 +1316,11 @@ describe('run page', () => {
   it('renders Admin Onboarding snippets after typing a numeric weight', async () => {
     const mounted = await mount(AdminOnboardingView, '/app/admin')
     await click(element(mounted.root, (node) => node.tag === 'button' && content(node).includes('Realm node')))
-    await click(button(mounted.root, 'Continue'))
+    await click(button(mounted.root, 'Next'))
     await click(element(mounted.root, (node) => node.tag === 'button' && content(node).includes('Management')))
-    await click(button(mounted.root, 'Continue'))
+    await click(button(mounted.root, 'Next'))
     await click(button(mounted.root, 'Create secret'))
-    await click(button(mounted.root, 'Continue to configuration'))
+    await click(button(mounted.root, 'Next'))
 
     await typeValue(input(mounted.root, 'placeholder', '1'), '7.5')
 
