@@ -165,7 +165,7 @@ onMounted(async () => {
         <div class="grid gap-4 p-5 sm:grid-cols-2">
           <p v-if="setup?.admin" class="flex flex-wrap gap-x-4 type-secondary sm:col-span-2">
             <span :title="formatDateTime(setup.admin.changed_at)">Last change: {{ changedBy }}, {{ relativeTime(setup.admin.changed_at) }}</span>
-            <span class="inline-flex min-w-0 items-center gap-1">Node: <NodeLabel :node-id="setup.admin.holder_node" class="[&_span]:text-[13px]" /></span>
+            <span class="inline-flex min-w-0 items-baseline gap-1">Node: <NodeLabel :node-id="setup.admin.holder_node" class="[&_span]:text-[13px]" /></span>
           </p>
           <label class="space-y-1.5">
             <span class="text-xs font-medium">Kind</span>

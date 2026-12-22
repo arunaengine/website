@@ -364,8 +364,8 @@ watch(
             <IconTile :icon="ServerCog" size="sm" />
             <span class="min-w-0 flex-1">
               <span class="text-sm font-medium text-foreground">
-                {{ snapshots.operator_draining ? 'Draining' : 'Accept new runs' }}{{ thisNode ? ` on ${thisNode}` : '' }}
-                <InfoHint label="Queued work continues while the switch is off." name="About accepting runs" />
+                {{ snapshots.operator_draining ? 'Draining' : 'Accept new runs' }}{{ thisNode ? ' on ' : '' }}<span class="whitespace-nowrap">{{ thisNode }}
+                <InfoHint label="Queued work continues while the switch is off." name="About accepting runs" /></span>
               </span>
               <span v-if="drainError" class="block text-[13px] leading-[18px] text-destructive">{{ drainError }}</span>
               <span v-else-if="drainMessage" class="block text-[13px] leading-[18px] text-status-ok">{{ drainMessage }}</span>
@@ -471,7 +471,7 @@ watch(
         <section id="compute-overrides" class="scroll-mt-24">
           <div class="flex min-h-14 items-center gap-3 px-5 py-3">
             <IconTile :icon="Users" size="sm" />
-            <h4 class="min-w-0 text-sm font-medium text-foreground max-sm:flex-1 sm:mr-3 sm:w-60"><span class="flex items-center gap-1.5">Group overrides <InfoHint label="An override replaces every default quota of the group." name="About group overrides" /></span></h4>
+            <h4 class="min-w-0 text-sm font-medium text-foreground max-sm:flex-1 sm:mr-3 sm:w-60"><span class="flex items-center gap-1.5">Group overrides <InfoHint label="An override replaces every default quota of the group." name="About group overrides" /></span><span v-if="!draft.group_quotas.length" class="block font-normal type-secondary sm:hidden">None</span></h4>
             <span v-if="!draft.group_quotas.length" class="flex-1 type-secondary max-sm:hidden">None</span>
             <Button size="sm" variant="outline" class="ml-auto" @click="addGroupQuota"><Plus class="h-3.5 w-3.5" /> Add override</Button>
           </div>

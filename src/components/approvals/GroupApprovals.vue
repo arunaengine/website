@@ -157,7 +157,7 @@ watch([() => route.query.open, all, parts], async ([asked]) => {
             <tr>
               <th class="pl-5!">Name</th>
               <th class="hidden md:table-cell">Request</th>
-              <th class="hidden whitespace-nowrap lg:table-cell">Requested by</th>
+              <th class="hidden whitespace-nowrap lg:table-cell">Requester</th>
               <th class="hidden whitespace-nowrap lg:table-cell">Requested</th>
               <th class="text-right"><span class="sr-only">Actions</span></th>
             </tr>
