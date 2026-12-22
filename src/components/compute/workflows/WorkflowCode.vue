@@ -51,7 +51,7 @@ onBeforeUnmount(() => generation++)
     </ol>
     <div v-if="long" class="border-t border-border-subtle px-3 py-2">
       <Button variant="ghost" size="sm" :aria-expanded="whole" @click="whole = !whole">
-        <component :is="whole ? ChevronUp : ChevronDown" class="size-3.5" aria-hidden="true" /> {{ whole ? 'Show less' : `Show all ${formatCount(lines.length)} lines` }}
+        <component :is="whole ? ChevronUp : ChevronDown" class="size-3.5" aria-hidden="true" /> {{ whole ? 'Show less' : `Whole code ${formatCount(lines.length)} lines` }}
       </Button>
     </div>
   </div>
