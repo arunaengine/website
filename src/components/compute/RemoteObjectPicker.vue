@@ -3,6 +3,7 @@
 // of other groups and nodes work without an S3 session. Picks keep the listed version.
 import { computed, ref, watch } from 'vue'
 import Button from '@/components/ui/Button.vue'
+import PathSign from '@/components/ui/PathSign.vue'
 import Input from '@/components/ui/Input.vue'
 import Spinner from '@/components/ui/Spinner.vue'
 import { useAruna } from '@/composables/useAruna'
@@ -124,7 +125,7 @@ function add() {
     <nav class="flex flex-wrap items-center gap-1 text-xs" aria-label="Folder">
       <button type="button" class="font-mono text-primary hover:underline" @click="open('')">{{ bucket }}</button>
       <template v-for="crumb in crumbs" :key="crumb.prefix">
-        <span class="text-muted-foreground">/</span>
+        <PathSign class="mx-0.5 text-muted-foreground" />
         <button type="button" class="font-mono text-primary hover:underline" @click="open(crumb.prefix)">{{ crumb.name }}</button>
       </template>
       <Button v-if="fastqs.length > 1" size="sm" variant="outline" class="ml-auto" data-pick-reads @click="toggleReads">{{ allReads ? 'Clear the FASTQ files here' : `Pick all ${formatCount(fastqs.length)} FASTQ files here` }}</Button>

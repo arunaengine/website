@@ -8,6 +8,7 @@ const listBucketObjects = vi.fn()
 const component = compileClientComponent(new URL('./RemoteObjectPicker.vue', import.meta.url), {
   vue: VueRuntime,
   '@lucide/vue': new Proxy({}, { get: () => defineComponent(() => () => h('i')) }),
+  '@/components/ui/PathSign.vue': moduleDefault({ render: () => null }),
   '@/components/ui/Button.vue': moduleDefault(defineComponent({ inheritAttrs: false, setup: (_, { attrs, slots }) => () => h('button', attrs, slots.default?.()) })),
   '@/components/ui/Input.vue': moduleDefault(defineComponent({
     inheritAttrs: false,

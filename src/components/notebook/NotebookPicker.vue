@@ -5,6 +5,7 @@
 import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import Button from '@/components/ui/Button.vue'
+import PathSign from '@/components/ui/PathSign.vue'
 import DetailDialog from '@/components/ui/DetailDialog.vue'
 import DialogDescription from '@/components/ui/DialogDescription.vue'
 import DialogTitle from '@/components/ui/DialogTitle.vue'
@@ -21,7 +22,7 @@ import { useS3, type FolderEntry, type ObjectEntry } from '@/composables/useS3'
 import { countBelow, folderOf, matchNotebooks } from '@/lib/notebook/finder'
 import { isNotebookKey } from '@/lib/notebook/document'
 import { errorMessage, formatDateTime } from '@/lib/utils'
-import { Check, ChevronRight, File, Folder, NotebookPen, Package } from '@lucide/vue'
+import { Check, File, Folder, NotebookPen, Package } from '@lucide/vue'
 
 const props = defineProps<{
   open: boolean
@@ -248,7 +249,7 @@ const ROW_ICON = { bucket: Package, folder: Folder, notebook: NotebookPen, file:
       </p>
       <nav v-else aria-label="Location" class="flex min-w-0 flex-wrap items-center gap-1 text-sm">
         <template v-for="(crumb, i) in crumbs" :key="i">
-          <ChevronRight v-if="i" class="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+          <PathSign v-if="i" class="mx-0.5 text-muted-foreground" />
           <span v-if="i === crumbs.length - 1" class="font-medium text-foreground">{{ crumb.label }}</span>
           <button v-else type="button" class="text-muted-foreground hover:text-foreground hover:underline" @click="crumb.go">{{ crumb.label }}</button>
         </template>

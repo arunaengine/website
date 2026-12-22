@@ -42,6 +42,7 @@ const component = compileClientComponent(new URL('./NotebookPicker.vue', import.
   vue: VueRuntime,
   'vue-router': { useRouter: () => ({ push }) },
   '@lucide/vue': new Proxy({}, { get: () => defineComponent(() => () => h('i')) }),
+  '@/components/ui/PathSign.vue': moduleDefault({ render: () => null }),
   '@/components/ui/Button.vue': moduleDefault(Slotted('button')),
   '@/components/ui/DetailDialog.vue': moduleDefault(Slotted('div')),
   '@/components/ui/DialogTitle.vue': moduleDefault(Slotted('h2')),

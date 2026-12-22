@@ -3,6 +3,7 @@
 // workspace bucket mounted into the kernel; everything else is scratch.
 import { computed, nextTick, onScopeDispose, ref, watch } from 'vue'
 import Button from '@/components/ui/Button.vue'
+import PathSign from '@/components/ui/PathSign.vue'
 import DropdownMenu from '@/components/ui/DropdownMenu.vue'
 import DropdownMenuContent from '@/components/ui/DropdownMenuContent.vue'
 import DropdownMenuItem from '@/components/ui/DropdownMenuItem.vue'
@@ -960,7 +961,7 @@ async function copyTo(destination: CopyDestination) {
     <div class="space-y-3 px-3 py-3">
       <nav v-if="treeReady" aria-label="Current folder" class="flex items-center overflow-hidden whitespace-nowrap text-xs text-muted-foreground">
         <template v-for="(crumb, index) in shownCrumbs" :key="crumb?.path ?? '…'">
-          <ChevronRight v-if="index" class="h-3 w-3 shrink-0" />
+          <PathSign v-if="index" class="mx-1" />
           <span v-if="!crumb" :title="hiddenCrumbs">…</span>
           <button
             v-else
@@ -996,7 +997,7 @@ async function copyTo(destination: CopyDestination) {
             :draggable="inData(row.path)"
             class="grid grid-cols-[1rem_1rem_minmax(0,1fr)_auto_1.25rem] items-center gap-1 rounded px-1 py-0.5 outline-none focus-visible:ring-1 focus-visible:ring-ring"
             :class="[
-              isSelected(row.path) ? 'bg-chosen' : 'hover:bg-muted/40',
+              isSelected(row.path) ? 'bg-chosen ring-1 ring-inset ring-chosen-edge' : 'hover:bg-muted/40',
               dropTarget === row.path && 'bg-chosen ring-1 ring-inset ring-chosen-edge',
             ]"
             :style="indent(row.depth)"

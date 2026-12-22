@@ -27,7 +27,7 @@ const emit = defineEmits<{
       <button
         v-if="check.fix === 'capture'"
         type="button"
-        class="rounded-full bg-accent px-2 py-px font-sans text-xs font-semibold text-accent-foreground hover:bg-accent/80"
+        class="rounded-full border border-border bg-control px-2 font-sans text-xs font-medium text-foreground hover:border-chosen-edge"
         @click="emit('capture', check.path)"
       >
         Capture
@@ -35,7 +35,7 @@ const emit = defineEmits<{
       <button
         v-else-if="check.fix === 'input'"
         type="button"
-        class="rounded-full bg-accent px-2 py-px font-sans text-xs font-semibold text-accent-foreground hover:bg-accent/80"
+        class="rounded-full border border-border bg-control px-2 font-sans text-xs font-medium text-foreground hover:border-chosen-edge"
         @click="emit('add-input', check.path)"
       >
         Add input
@@ -43,7 +43,7 @@ const emit = defineEmits<{
       <button
         v-if="check.fix && canMountScript && !check.path.endsWith('/')"
         type="button"
-        class="rounded-full bg-accent px-2 py-px font-sans text-xs font-semibold text-accent-foreground hover:bg-accent/80"
+        class="rounded-full border border-border bg-control px-2 font-sans text-xs font-medium text-foreground hover:border-chosen-edge"
         @click="emit('mount-script', check.path)"
       >
         Mount script here

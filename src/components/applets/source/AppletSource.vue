@@ -99,7 +99,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', guard))
             v-for="path in paths"
             :key="path"
             type="button"
-            :class="cn('flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left font-mono text-[12.5px] hover:bg-muted', path === state.open ? 'bg-chosen text-primary' : 'text-foreground')"
+            :class="cn('flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left font-mono text-[12.5px] hover:bg-muted', path === state.open ? 'bg-chosen text-foreground ring-1 ring-inset ring-chosen-edge' : 'text-foreground')"
             :aria-current="path === state.open ? 'true' : undefined"
             :data-applet-file="path"
             @click="state.open = path"
