@@ -11,7 +11,7 @@ const emit = defineEmits<{ (e: 'pick', index: number): void }>()
 
 const lacks = (index: number) => index < props.current && Boolean(props.missing?.includes(index))
 const picks = (index: number) => Boolean(props.pickable) && index < props.current
-const look = (index: number) => (lacks(index) ? 'bg-mark-warn' : index < props.current ? 'bg-mark-ok' : index === props.current ? 'border border-chosen-edge bg-chosen' : 'bg-mark-idle')
+const look = (index: number) => (lacks(index) ? 'bg-mark-warn' : index < props.current ? 'bg-mark-ok' : index === props.current ? 'border border-chosen-edge bg-chosen' : 'bg-mark-track')
 </script>
 
 <template>

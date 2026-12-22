@@ -22,7 +22,7 @@ const ROWS = [['w-3/5', 'w-2/5', 'w-1/2'], ['w-2/5', 'w-3/5', 'w-2/5'], ['w-1/2'
         <span v-for="index in small ? 2 : 4" :key="index" class="block h-2 w-3/5 rounded-full bg-border" />
       </div>
       <div class="space-y-4">
-        <div class="flex gap-2"><span class="h-8 flex-1 rounded-md border border-border bg-field" /><span class="h-8 w-16 rounded-md bg-mark-royal" /></div>
+        <div class="flex gap-2"><span class="h-8 flex-1 rounded-md border border-border bg-field" /><span class="h-8 w-16 rounded-md bg-primary" /></div>
         <div class="grid grid-cols-2 gap-3">
           <div v-for="index in 2" :key="index" class="space-y-2 rounded-lg border border-border-subtle p-3"><span class="block h-1.5 w-2/5 rounded-full bg-border" /><span class="block h-3.5 w-3/5 rounded-full bg-mark-idle" /></div>
         </div>
@@ -65,7 +65,7 @@ const ROWS = [['w-3/5', 'w-2/5', 'w-1/2'], ['w-2/5', 'w-3/5', 'w-2/5'], ['w-1/2'
       <span v-if="!small" class="block h-3 w-2/5 rounded-full bg-border" />
       <div v-for="index in small ? 0 : 2" :key="index" class="space-y-2"><div class="h-2 w-20 rounded-full bg-border" /><div class="h-9 rounded-md border border-border bg-field" /></div>
       <div class="grid h-[88px] place-items-center rounded-lg border border-dashed border-tone-neutral-edge bg-tone-neutral-ground text-tone-neutral"><FileUp class="size-7" /></div>
-      <div v-if="!small" class="ml-auto h-9 w-28 rounded-md bg-mark-royal" />
+      <div v-if="!small" class="ml-auto h-9 w-28 rounded-md bg-primary" />
     </div>
   </div>
 </template>

@@ -74,7 +74,7 @@ function open(index: number) {
         <KindSelectStep :options="KINDS" :model-value="draft.spec.kind ?? FIRST_KIND" aria-label="Type of applet" data-builder-kind @update:model-value="setKind" />
         <Notice v-if="problem" tone="error" role="alert" class="mt-3">{{ problem }}</Notice>
         <!-- On a phone the sample stands right below the choice, before Next. -->
-        <div v-if="!done(1)" class="mt-3 rounded-xl border border-border-subtle p-4 lg:hidden" :class="GRAPH_GROUND"><AppletSketch :kind="draft.spec.kind ?? FIRST_KIND" small /></div>
+        <div v-if="!done(1)" class="mt-3 rounded-xl border border-border-subtle p-4 lg:hidden" :class="GRAPH_GROUND"><p class="mb-3 text-xs font-medium text-muted-foreground">Preview</p><AppletSketch class="rounded-xl border border-border bg-card" :kind="draft.spec.kind ?? FIRST_KIND" small /></div>
       </template>
       <WebFields v-else-if="draft.open === 1 && draft.spec.kind === 'app'" />
       <div v-else-if="draft.open === 1" class="space-y-6">
