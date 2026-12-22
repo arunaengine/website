@@ -289,7 +289,7 @@ try {
   const line = await page.locator('[data-desk] [data-window][data-kind="number"]').filter({ has: page.locator('h2', { hasText: 'Failed runs' }) }).locator('[data-number]').innerText()
   const tableOffline = await table.innerText().catch(() => '')
   step('a node taken offline makes the Number say that it is not known, never 0', shownOffline === 'Not known' && /did not answer/.test(line), line.replace(/\s+/g, ' '))
-  step('the Table of a file on that node names the node that did not answer', /Catalog status unknown[\s\S]*did not answer\./.test(tableOffline), tableOffline.replace(/\s+/g, ' ').slice(0, 120))
+  step('the Table of a file on that node names the node that did not answer', /Not known right now[\s\S]*did not answer\./.test(tableOffline), tableOffline.replace(/\s+/g, ' ').slice(0, 120))
   await shot(lena, 'offline')
   const defaultFits = await fits(failedWindow)
   const defaultParts = await failedWindow.evaluate((node) => ['[data-value]', '[data-line]', '[data-caption]'].map((query) => Boolean(node.querySelector(query))).join(' '))
@@ -334,6 +334,8 @@ try {
   step('at 390 px the windows show what fits, and Configure opens the dialog', phoneFit.every(Boolean) && phoneDialog, `fits ${phoneFit.join(' ')}, dialog ${phoneDialog}`)
   await phone.page.keyboard.press('Escape')
   await phone.page.getByRole('button', { name: 'Add to Desk' }).first().click()
+  // A phone shows one kind of window at a time.
+  await phone.page.getByRole('group', { name: 'Kind of window' }).getByRole('button', { name: 'Elements' }).click()
   await phone.page.getByRole('button', { name: 'Add a Number' }).click()
   await calm(phone)
   const dialogWide = await phone.page.evaluate(() => {
