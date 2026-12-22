@@ -359,7 +359,7 @@ try {
   // ---- Tom Becker in Soil microbiome: nothing of Plant genomics ----
   const tom = await signIn(browser, 'Tom Becker')
   await openDesk(tom)
-  const tomHead = await tom.page.locator('header').first().innerText()
+  const tomHead = await tom.page.getByText('Soil microbiome', { exact: true }).first().innerText()
   const tomRows = await tom.page.locator('[data-desk] [data-list-row] [data-row-open]').allInnerTexts()
   await shot(tom, 'desk')
   await tom.page.getByRole('button', { name: 'Add to Desk' }).first().click()

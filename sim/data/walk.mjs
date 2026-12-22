@@ -175,8 +175,12 @@ async function importCrate(session, bucket, groupName) {
   await dialog.getByText('RO-Crate archive', { exact: true }).click()
   await dialog.locator('input[type=file]').setInputFiles({ name: 'walk-export.zip', mimeType: 'application/zip', buffer: session.archive })
   // It starts with the group of the top bar.
-  await dialog.getByRole('combobox').first().click()
+  await dialog.locator('button:visible', { hasText: /^(Choose a group|Plant genomics|Climate models)$/ }).first().click()
   await page.getByRole('option', { name: groupName }).click()
+  // The bucket used last may stand there already.
+  const change = dialog.getByRole('group', { name: 'Target bucket' }).getByRole('button', { name: 'Change' })
+  await session.settle()
+  if (await change.isVisible()) await change.click()
   await choose(dialog, page, 'Target bucket', bucket.name)
   await dialog.locator('input[placeholder="optional/folder"]:visible').fill('imported/')
   await dialog.locator('input[placeholder="datasets/my-dataset"]:visible').fill(`datasets/walk-import-${Date.now().toString(36)}`)

@@ -145,11 +145,16 @@ async function memberWalk(session) {
   await page.goto(`${base}/app/compute?tab=notebooks`)
   await page.getByRole('link', { name: /drought-trial/ }).first().click()
   step('notebook attaches to its kernel', await shows(page, 'Running', 30_000))
+  await session.settle()
+  const editors = page.locator('.cm-content')
+  const before = await editors.count()
   await page.getByRole('button', { name: 'Add cell' }).first().click()
+  // Typing goes into the new cell only once its editor stands.
+  await editors.nth(before).waitFor()
   await page.locator('.cm-content').last().click()
   await page.keyboard.type('6 * 7')
   await page.getByRole('button', { name: /^Run$/ }).last().click()
-  step('cell answers', await shows(page, '42', 30_000))
+  step('cell answers', await shows(page, /^\s*42\s*$/, 30_000))
   await shot(session, 'notebook-cells')
   await page.getByRole('button', { name: /^Kernel/ }).click()
   await page.getByRole('button', { name: 'Stop kernel' }).click()
@@ -157,7 +162,7 @@ async function memberWalk(session) {
   await shot(session, 'notebook-stopped')
 
   await visit(session, '/app', 'dashboard')
-  step('dashboard counts running runs', await shows(page, /\d+\s*running/, 10_000))
+  step('dashboard counts running runs', await shows(page, /\d+\s*runs? in progress/, 10_000))
   await visit(session, '/app/status', 'status')
 }
 
