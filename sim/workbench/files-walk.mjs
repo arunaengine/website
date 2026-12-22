@@ -109,7 +109,7 @@ async function memberWalk(session) {
   step('each row says where it is stored, with its node', stored.includes('plant-genomics-images-2/runs/deseq2/') && stored.includes('Frankfurt compute') && (await row(page, 'processed/').innerText()).includes('Giessen main'), stored.replace(/\s+/g, ' '))
   await shot(session, 'linked')
 
-  await row(page, 'processed/').getByRole('button', { name: 'processed/' }).click()
+  await row(page, 'processed/').getByRole('button', { name: 'processed/', exact: true }).click()
   await session.settle()
   const inside = await rowNames(page)
   const placeLine = await files.locator('[data-files-place-line]').innerText()
@@ -144,7 +144,7 @@ async function memberWalk(session) {
   await page.keyboard.press('Escape')
   await preview.waitFor({ state: 'detached' })
 
-  await row(page, 'processed/').getByRole('button', { name: 'processed/' }).click()
+  await row(page, 'processed/').getByRole('button', { name: 'processed/', exact: true }).click()
   await session.settle()
   await files.locator('[data-files-upload-open]').click()
   const upload = page.locator('[data-files-upload]')
@@ -213,7 +213,7 @@ async function memberWalk(session) {
   await tool.close()
   page.offline = false
 
-  await row(page, 'processed/').getByRole('button', { name: 'processed/' }).click()
+  await row(page, 'processed/').getByRole('button', { name: 'processed/', exact: true }).click()
   await session.settle()
   const frame = files
   const before = await frame.boundingBox()
@@ -244,7 +244,7 @@ async function viewerWalk(session) {
   await session.settle()
   step('Paul links a folder', said.includes('1 link is in My files'), said)
   step('Paul sees no Upload in My files', (await files.locator('[data-files-upload-open]').count()) === 0)
-  await row(page, 'processed/').getByRole('button', { name: 'processed/' }).click()
+  await row(page, 'processed/').getByRole('button', { name: 'processed/', exact: true }).click()
   await session.settle()
   step('Paul sees no Upload in the folder', (await files.locator('[data-files-upload-open]').count()) === 0)
   const tsv = (await rowNames(page)).find((name) => name.endsWith('.tsv'))

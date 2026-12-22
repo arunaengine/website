@@ -114,7 +114,7 @@ async function filePlace(session, world) {
   const browse = page.getByRole('dialog')
   await browse.getByRole('button', { name: /plant-genomics-images-2/ }).first().click()
   await session.settle()
-  await browse.getByRole('button', { name: 'raw/' }).click()
+  await browse.getByRole('button', { name: 'raw/', exact: true }).click()
   await session.settle()
   await browse.locator('[data-pick-reads]').click()
   await browse.getByRole('button', { name: /^Add \d+ selected$/ }).click()
@@ -137,7 +137,7 @@ async function toolPlace(session) {
   const browse = page.getByRole('dialog')
   await browse.getByRole('button', { name: /plant-genomics-images-2/ }).first().click()
   await session.settle()
-  await browse.getByRole('button', { name: 'raw/' }).click()
+  await browse.getByRole('button', { name: 'raw/', exact: true }).click()
   await session.settle()
   await browse.getByRole('checkbox', { name: /^Select [^ ]+\.fastq/ }).first().check()
   await browse.getByRole('button', { name: /^Add \d+ selected$/ }).click()
@@ -176,7 +176,7 @@ async function deskPlace(session) {
   await session.settle()
   await add.getByRole('button', { name: 'Done' }).click()
   await session.settle()
-  await files.locator('[data-files-row="raw/"]').getByRole('button', { name: 'raw/' }).click()
+  await files.locator('[data-files-row="raw/"]').getByRole('button', { name: 'raw/', exact: true }).click()
   await session.settle()
   const read = (await files.locator('[data-files-row]').evaluateAll((rows) => rows.map((row) => row.dataset.filesRow))).find((name) => name.endsWith('.fastq'))
   await files.locator(`[data-files-row="${read}"]`).getByRole('checkbox').check()
@@ -466,7 +466,7 @@ async function fitNames(session, world, token) {
   const browse = page.getByRole('dialog')
   await browse.getByRole('button', { name: /plant-genomics-images-2/ }).first().click()
   await session.settle()
-  await browse.getByRole('button', { name: 'raw/' }).click()
+  await browse.getByRole('button', { name: 'raw/', exact: true }).click()
   await session.settle()
   await browse.locator('[data-pick-reads]').click()
   await browse.getByRole('button', { name: /^Add \d+ selected$/ }).click()
@@ -477,7 +477,7 @@ async function fitNames(session, world, token) {
 }
 for (const view of [{ width: 1440, height: 1200 }, { width: 1280, height: 800 }, { width: 390, height: 844 }]) parts.push([`long names at ${view.width} px`, fitNames, { person: 'Jonas Weber', view }])
 
-// Verify entry 15: a rejected start is counted apart from failed ones.
+// Verify entry 15: a rejected start is counted apart from failed ones; the overview names only what asks for attention.
 async function rejectedApart(session) {
   const { page } = session
   await go(session, '/app/compute?tab=monitor')
@@ -485,7 +485,7 @@ async function rejectedApart(session) {
   await page.locator('#monitor-runs').getByRole('button', { name: /^State/ }).click()
   const states = (await page.getByRole('menuitemcheckbox').allInnerTexts()).map((name) => name.replace(/\s+/g, ' ').trim())
   await page.keyboard.press('Escape')
-  step('Jonas: a rejected start has its own state in the filter and in the overview', states.some((name) => /^Rejected \d+$/.test(name)) && /\d+ rejected/.test(cell), `${states.join(', ')} | ${cell}`)
+  step('Jonas: a rejected start has its own state in the filter and is no failed run in the overview', states.some((name) => /^Rejected \d+$/.test(name)) && Number(cell.match(/(\d+) failed/)?.[1] ?? 0) === Number(states.find((name) => name.startsWith('Failed '))?.split(' ')[1] ?? 0), `${states.join(', ')} | ${cell}`)
 }
 parts.push(['rejected starts', rejectedApart, 'jonas'])
 

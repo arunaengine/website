@@ -101,7 +101,7 @@ const text = (page) => page.evaluate(() => document.querySelector('main')?.inner
 async function buildNew(session) {
   const { page } = session
   await visit(session, '/app/compute/workflows/new', 'member-new')
-  step('a new workflow opens the Studio at once with Manual and no conditions', (await text(page)).includes('No conditions. Every start goes ahead.') && !(await dialog(page).count()))
+  step('a new workflow opens the Studio at once with Manual and no conditions', (await text(page)).includes('None. Every start goes ahead.') && !(await dialog(page).count()))
   await page.getByRole('button', { name: 'Add Schedule' }).click()
   await dialog(page).getByRole('button', { name: 'Add', exact: true }).click()
   step('Add refuses a schedule without its time', (await dialog(page).innerText()).includes('Choose a time.'))

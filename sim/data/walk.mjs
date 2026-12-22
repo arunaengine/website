@@ -3,6 +3,7 @@
 import { createRequire } from 'node:module'
 import { mkdirSync } from 'node:fs'
 import { resolve } from 'node:path'
+import { choose } from '../choose.mjs'
 import { watchRequests } from '../settle.mjs'
 
 const require = createRequire(new URL('../../package.json', import.meta.url))
@@ -175,8 +176,7 @@ async function importCrate(session, bucket, groupName) {
   await dialog.locator('input[type=file]').setInputFiles({ name: 'walk-export.zip', mimeType: 'application/zip', buffer: session.archive })
   await dialog.locator('button:visible', { hasText: 'Choose a group' }).click()
   await page.getByRole('option', { name: groupName }).click()
-  await dialog.locator('[aria-label="Target bucket"]:visible').first().click()
-  await page.getByRole('option', { name: bucket.name }).click()
+  await choose(dialog, page, 'Target bucket', bucket.name)
   await dialog.locator('input[placeholder="optional/folder"]:visible').fill('imported/')
   await dialog.locator('input[placeholder="datasets/my-dataset"]:visible').fill(`datasets/walk-import-${Date.now().toString(36)}`)
   await dialog.getByRole('button', { name: /Upload and import/ }).click()

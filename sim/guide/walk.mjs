@@ -6,6 +6,7 @@
 import { createRequire } from 'node:module'
 import { mkdirSync } from 'node:fs'
 import { resolve } from 'node:path'
+import { startExample } from '../choose.mjs'
 import { watchRequests } from '../settle.mjs'
 
 const require = createRequire(new URL('../../package.json', import.meta.url))
@@ -122,14 +123,16 @@ await check('a new workflow offers Build with the assistant and a few starts', a
   await page.goto(`${base}/app/compute/workflows/new`)
   await idle()
   await page.getByRole('button', { name: 'Build with the assistant' }).waitFor()
-  const starts = await page.locator('[data-assistant-entry] [data-start]').allInnerTexts()
+  await page.getByRole('button', { name: 'Examples' }).click()
+  const starts = await page.locator('[data-start]').allInnerTexts()
   await shot('1-entry')
+  await page.keyboard.press('Escape')
   if (!starts.includes('Check new reads every night')) throw new Error(`starts: ${starts.join(', ')}`)
   return starts.join(', ')
 })
 
 await check('a start opens the assistant with the sentence, and the first question comes with answers to click', async () => {
-  await page.getByRole('button', { name: 'Check new reads every night' }).click()
+  await startExample(page, 'Check new reads every night')
   await composer().waitFor()
   const seeded = await composer().inputValue()
   if (seeded !== 'Check new reads every night') throw new Error(`the message box holds "${seeded}"`)
@@ -305,7 +308,7 @@ await check('at 1280 by 800 the open panel covers nothing of the entry before th
     await other.waitForURL(/\/app/)
     await other.goto(`${base}/app/compute/workflows/new`)
     await settled()
-    await other.getByRole('button', { name: 'Check new reads every night' }).click()
+    await startExample(other, 'Check new reads every night')
     const box = await other.getByRole('dialog', { name: 'Aruna assistant' }).boundingBox()
     await settled()
     if (shots) await other.screenshot({ path: resolve(shots, '13-entry-1280.png'), animations: 'disabled' })

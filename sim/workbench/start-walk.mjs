@@ -103,7 +103,7 @@ async function memberWalk(session) {
   await filesWindow(page).locator('[data-files-add-first]').click()
   await session.settle()
   await link(session, 'plant-genomics-raw', ['raw'])
-  await filesWindow(page).locator('[data-files-row="raw/"]').getByRole('button', { name: 'raw/' }).click()
+  await filesWindow(page).locator('[data-files-row="raw/"]').getByRole('button', { name: 'raw/', exact: true }).click()
   await session.settle()
   const reads = (await filesWindow(page).locator('[data-files-row]').evaluateAll((rows) => rows.map((row) => row.dataset.filesRow))).filter((name) => name.endsWith('.fastq')).slice(0, 2)
   for (const name of reads) await filesWindow(page).locator(`[data-files-row="${name}"]`).getByRole('checkbox').check()

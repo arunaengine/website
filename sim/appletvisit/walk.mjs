@@ -5,6 +5,7 @@
 import { createRequire } from 'node:module'
 import { mkdirSync } from 'node:fs'
 import { resolve } from 'node:path'
+import { choose as pick } from '../choose.mjs'
 import { watchRequests } from '../settle.mjs'
 
 const require = createRequire(new URL('../../package.json', import.meta.url))
@@ -377,10 +378,7 @@ try {
   await attempt('the first request of a builder applet', async () => {
     const { page } = jonas
     await visit(jonas, '/app/compute/applets/new')
-    const choose = async (label, option) => {
-      await page.getByRole('combobox', { name: label, exact: true }).click()
-      await page.getByRole('option', { name: option }).first().click()
-    }
+    const choose = (label, option) => pick(page, page, label, option)
     await choose('What it does', 'Shows a file as a chart')
     await choose('Bucket', 'plant-genomics-raw')
     await choose('File', /metadata\/samples\.csv/)

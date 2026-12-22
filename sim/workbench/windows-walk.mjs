@@ -9,6 +9,7 @@ import { createRequire } from 'node:module'
 import { mkdirSync } from 'node:fs'
 import { request as httpRequest } from 'node:http'
 import { resolve } from 'node:path'
+import { choose } from '../choose.mjs'
 import { watchRequests } from '../settle.mjs'
 
 const require = createRequire(new URL('../../package.json', import.meta.url))
@@ -166,13 +167,12 @@ try {
     step('a new Note is a text field to write in at once', focused && (await note.locator('[data-note-text]').inputValue()).includes('Written at once.'))
     await note.getByRole('button', { name: 'Save' }).click()
     const dialog = page.locator('[data-note-save]')
-    await dialog.getByRole('combobox', { name: 'Bucket' }).waitFor()
+    await dialog.getByRole('group', { name: 'Bucket' }).or(dialog.getByRole('combobox', { name: 'Bucket' })).first().waitFor()
     const folder = await dialog.getByRole('textbox', { name: 'Folder' }).inputValue()
     const file = await dialog.getByRole('textbox', { name: 'File name' }).inputValue()
     step('the first save asks where to keep it and proposes notes/ and a name', folder === 'notes/' && file === 'walk-note.md', `${folder}${file}`)
     await shot(lena, 'note-where')
-    await dialog.getByRole('combobox', { name: 'Bucket' }).click()
-    await page.getByRole('option', { name: new RegExp(`^${marburg}, `) }).click()
+    await choose(dialog, page, 'Bucket', new RegExp(`^${marburg}\\b`))
     await dialog.getByRole('button', { name: 'Save here' }).click()
     await note.locator('[data-note-shown] h1', { hasText: 'Walk note' }).waitFor()
     step('the first save stores the note and shows it as Markdown', (await text(note.locator('h2'))) === 'walk-note' && puts.length === 1, puts.join(' '))

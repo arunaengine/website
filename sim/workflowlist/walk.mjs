@@ -3,6 +3,7 @@
 import { createRequire } from 'node:module'
 import { mkdirSync } from 'node:fs'
 import { resolve } from 'node:path'
+import { startExample } from '../choose.mjs'
 import { watchRequests } from '../settle.mjs'
 
 const require = createRequire(new URL('../../package.json', import.meta.url))
@@ -133,7 +134,7 @@ async function listAsOtherGroup(session) {
   await page.getByRole('searchbox', { name: 'Search workflows' }).fill('Nightly quality check')
   await session.idle()
   const nightly = (await row(page, 'Nightly quality check').filter({ hasText: 'Public' }).innerText()).replace(/\s+/g, ' ')
-  step('a public workflow with triggers of another group shows no Unknown and starts by hand', !nightly.includes('Unknown') && !nightly.includes('Not known') && nightly.includes('Run button'), nightly)
+  step('a public workflow with triggers of another group shows no Unknown and starts by hand', !nightly.includes('Unknown') && !nightly.includes('Not known') && nightly.includes('presses Run'), nightly)
 }
 
 async function listAsReader(session) {
@@ -225,7 +226,7 @@ async function assistantAsAdmin(session) {
   const { page } = session
   await page.goto(`${base}/app/compute/workflows/new`)
   await session.idle()
-  await page.getByRole('button', { name: 'Check new reads every night' }).click()
+  await startExample(page, 'Check new reads every night')
   await page.getByRole('button', { name: 'Send' }).click()
   const approve = page.getByRole('button', { name: 'Approve' }).last()
   // The third change of the turns, when earlier answers and changes already fill the panel.

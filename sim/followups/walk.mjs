@@ -345,9 +345,9 @@ async function storedWorkflows(session, groups) {
       continue
     }
     await session.settle()
-    // The bar's two counts, the error count first: "Problems 0 errors 0 warnings".
+    // The bar counts errors and warnings, and says "None found" without any.
     const counts = (await section.locator('span', { hasText: /^\d+ (errors?|warnings?)$/ }).allInnerTexts()).join(' ')
-    if (!/^0 errors 0 warnings$/.test(counts)) {
+    if (counts || !(await section.locator('[data-no-problems]').count())) {
       const strip = page.getByRole('button', { name: /^Problems/ })
       if ((await strip.getAttribute('aria-expanded')) !== 'true') await strip.click()
       const text = `${entry.group} / ${entry.name}: ${(await section.innerText()).replace(/\s+/g, ' ').slice(0, 400)}`

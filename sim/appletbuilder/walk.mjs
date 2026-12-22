@@ -5,6 +5,7 @@
 import { createRequire } from 'node:module'
 import { mkdirSync } from 'node:fs'
 import { resolve } from 'node:path'
+import { choose as pick } from '../choose.mjs'
 import { watchRequests } from '../settle.mjs'
 
 const require = createRequire(new URL('../../package.json', import.meta.url))
@@ -88,10 +89,7 @@ const shot = async (session, name) => shots && session.page.screenshot({ path: r
 const text = async (locator) => ((await locator.count()) ? (await locator.first().innerText()).replace(/\s+/g, ' ') : '')
 const line = (page, part) => text(page.locator(`[data-builder-part="${part}"] [data-builder-line]`))
 
-async function choose(page, label, option) {
-  await page.getByRole('combobox', { name: label, exact: true }).click()
-  await page.getByRole('option', { name: option }).first().click()
-}
+const choose = (page, label, option) => pick(page, page, label, option)
 
 async function tokenOf(session) {
   const seen = session.page.waitForRequest((request) => Boolean(request.headers().authorization), { timeout: 20_000 })

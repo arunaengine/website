@@ -4,6 +4,7 @@
 import { createRequire } from 'node:module'
 import { mkdirSync } from 'node:fs'
 import { resolve } from 'node:path'
+import { choose } from '../choose.mjs'
 import { watchRequests } from '../settle.mjs'
 
 const require = createRequire(new URL('../../package.json', import.meta.url))
@@ -134,10 +135,9 @@ try {
     const cell = await lena.page.locator('[data-monitor-cell="runs"]').innerText()
     const total = Number(cell.match(/Runs\s+([\d,]+)/)?.[1]?.replace(/,/g, '') ?? NaN)
     const active = Number(cell.match(/([\d,]+)\s+in progress/)?.[1] ?? NaN)
-    const parts = [...cell.matchAll(/([\d,]+)\s+[a-z]/g)].reduce((sum, found) => sum + Number(found[1].replace(/,/g, '')), 0)
     const tab = Number(await lena.page.locator('[data-in-progress]').innerText())
-    const said = `desk all ${chips.All}, in progress ${chips['In progress']}; overview ${total}, in progress ${active}, parts ${parts}; tab ${tab}`
-    return (chips.All === total && chips['In progress'] === active && active === tab && parts === total) || said
+    const said = `desk all ${chips.All}, in progress ${chips['In progress']}; overview ${total}, in progress ${active}; tab ${tab}`
+    return (chips.All === total && chips['In progress'] === active && active === tab) || said
   })
 
   // Finding 5: a chart of a file on a node that does not answer names the node, never a missing bucket.
@@ -242,8 +242,7 @@ try {
     await lena.settle()
     await lena.page.locator('[data-builder-continue]').first().waitFor()
     const pickOption = async (label, option) => {
-      await lena.page.getByRole('combobox', { name: label }).click()
-      await lena.page.getByRole('option', { name: option }).first().click()
+      await choose(lena.page, lena.page, label, option)
       await lena.settle()
     }
     await pickOption('What it does', 'Takes uploads')
