@@ -262,12 +262,13 @@ function onKeydown(event: KeyboardEvent) {
         <AssistantSettings :raised="props.raised">
           <Button
             variant="ghost"
-            size="icon-sm"
+            :size="props.size === 'full' ? 'sm' : 'icon-sm'"
+            class="text-muted-foreground"
             aria-label="Chat settings"
             title="Chat settings"
             @click="loadModels"
           >
-            <Settings2 class="size-4" />
+            <Settings2 class="size-4" /><template v-if="props.size === 'full'"> Settings</template>
           </Button>
         </AssistantSettings>
         <Button size="icon-sm" aria-label="Send" title="Send" :disabled="!canSend" @click="submit">

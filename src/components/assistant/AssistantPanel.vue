@@ -9,8 +9,9 @@ import AssistantChatTabs from '@/components/assistant/AssistantChatTabs.vue'
 import AssistantFileDialog from '@/components/assistant/AssistantFileDialog.vue'
 import ChatComposer from '@/components/assistant/ChatComposer.vue'
 import MessageList from '@/components/assistant/MessageList.vue'
+import IconTile from '@/components/ui/IconTile.vue'
 import { useAssistantChat } from '@/composables/useAssistantChat'
-import { Maximize2, MessageSquare, X } from '@lucide/vue'
+import { FileJson2, HardDrive, Maximize2, Sparkles, X } from '@lucide/vue'
 
 const router = useRouter()
 const {
@@ -19,6 +20,7 @@ const {
   workingLabel,
   messages,
   pending,
+  draft,
   hidePanel,
   closePanel,
   retry,
@@ -26,6 +28,12 @@ const {
 
 const deleteCallId = computed(() =>
   (pending.value?.always ? pending.value.request.id : undefined))
+
+// Two ways to begin; each only fills the message box.
+const STARTS = [
+  { text: 'Describe a dataset', icon: FileJson2 },
+  { text: 'Show the largest buckets', icon: HardDrive },
+]
 
 // The same conversation continues on the page; the panel steps aside.
 function openFullView() {
@@ -41,14 +49,14 @@ function openFullView() {
   <div
     v-if="open"
     data-assistant-layer
-    class="pointer-events-auto fixed inset-x-2 bottom-20 z-[var(--z-assistant)] flex h-[min(32rem,calc(100dvh-9.5rem))] flex-col overflow-hidden rounded-lg border border-border bg-card shadow-lg md:inset-x-auto md:bottom-6 md:right-6 md:h-[min(32rem,calc(100dvh-6rem))] md:w-96"
+    class="pointer-events-auto fixed inset-x-2 bottom-20 z-[var(--z-assistant)] flex h-[min(32rem,calc(100dvh-9.5rem))] flex-col overflow-hidden rounded-xl border border-border bg-card shadow-lg md:inset-x-auto md:bottom-6 md:right-6 md:h-[min(32rem,calc(100dvh-6rem))] md:w-96"
     role="dialog"
     aria-label="Aruna assistant"
   >
     <header class="shrink-0 border-b border-border-subtle bg-muted/40 px-3 py-2">
       <div class="flex items-center gap-2">
-        <MessageSquare class="h-4 w-4 shrink-0 text-primary" />
-        <span class="text-xs font-semibold text-foreground">Assistant</span>
+        <IconTile :icon="Sparkles" size="xs" />
+        <span class="font-display text-[15px] font-semibold text-foreground">Assistant</span>
         <span class="ml-auto flex items-center gap-1">
           <Button variant="ghost" size="icon-sm" aria-label="Open the full view" title="Open the full view" @click="openFullView">
             <Maximize2 class="size-3.5" />
@@ -68,8 +76,12 @@ function openFullView() {
       :working-label="workingLabel"
       :delete-call-id="deleteCallId"
       @decide="(approved) => pending?.decide(approved)"
-          @retry="retry"
-    />
+      @retry="retry"
+    >
+      <template #start>
+        <button v-for="start in STARTS" :key="start.text" type="button" class="surface surface-link flex w-full items-center gap-3 p-2.5 text-left text-[13px] font-medium leading-[18px] text-foreground" @click="draft = start.text"><IconTile :icon="start.icon" size="xs" />{{ start.text }}</button>
+      </template>
+    </MessageList>
 
     <div class="border-t border-border-subtle px-3 py-2">
       <ChatComposer raised />

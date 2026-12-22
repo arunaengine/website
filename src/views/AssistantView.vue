@@ -227,7 +227,7 @@ function continueInPanel() {
           <Plus class="size-4" />
         </Button>
         <div class="flex min-w-0 flex-1 items-baseline gap-2">
-          <span class="hidden shrink-0 text-sm text-muted-foreground sm:inline">Assistant</span>
+          <span class="shrink-0 text-sm text-muted-foreground" :class="messages.length || renaming || chatName !== 'New chat' ? 'max-sm:hidden' : ''">Assistant</span>
           <Input
             v-if="renaming"
             v-model="titleDraft"
@@ -237,8 +237,9 @@ function continueInPanel() {
             @keydown.esc.prevent="renaming = false"
             @blur="commitRename"
           />
+          <!-- An empty chat has no name worth showing; its row in the list renames it. -->
           <button
-            v-else
+            v-else-if="messages.length || chatName !== 'New chat'"
             type="button"
             class="flex min-w-0 items-center gap-1.5 rounded px-1 text-sm font-medium text-foreground hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             :title="`Rename ${chatName}`"
@@ -300,11 +301,12 @@ function continueInPanel() {
         />
         <div v-else class="flex min-h-0 flex-1 flex-col items-center justify-center gap-5 px-4 text-center">
           <div class="flex flex-col items-center gap-2">
-            <span class="mb-3 grid size-14 place-items-center rounded-2xl bg-aruna-hero text-white shadow-[0_10px_40px_-10px_rgba(36,169,230,0.6)]" aria-hidden="true"><Sparkles class="size-7" /></span>
+            <span class="mb-3 grid size-14 place-items-center rounded-2xl bg-aruna-hero text-white shadow-md" aria-hidden="true"><Sparkles class="size-7" /></span>
             <h1 class="font-display text-2xl font-semibold tracking-tight text-foreground md:text-3xl">
-              How can I help?
+              Aruna Assistant
             </h1>
-            <p class="text-xs text-muted-foreground">
+            <!-- Wider windows name the model at the top already. -->
+            <p class="text-xs text-muted-foreground sm:hidden">
               {{ provider?.label ?? 'No provider' }}
             </p>
           </div>

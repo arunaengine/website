@@ -140,7 +140,7 @@ describe('AssistantView', () => {
 
   it('greets an empty chat with prompts that fill the message box', async () => {
     const { root } = await mountApp(AssistantView)
-    expect(content(root)).toContain('How can I help?')
+    expect(content(root)).toContain('Aruna Assistant')
     expect(has(root, 'data-messages')).toBe(false)
 
     const chips = nodes(root).filter((node) => node.tag === 'button' && String(node.props.class ?? '').includes('surface-link'))
@@ -154,7 +154,7 @@ describe('AssistantView', () => {
     const { root } = await mountApp(AssistantView)
 
     expect(has(root, 'data-messages')).toBe(true)
-    expect(content(root)).not.toContain('How can I help?')
+    expect(content(root)).not.toContain('Aruna Assistant')
   })
 
   it('keeps the chat on screen when the page mounts', async () => {

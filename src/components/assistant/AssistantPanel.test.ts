@@ -44,6 +44,7 @@ const AssistantPanel = compileClientComponent(new URL('./AssistantPanel.vue', im
   'vue-router': { useRouter: () => ({ push }) },
   '@lucide/vue': new Proxy({}, { get: () => Empty }),
   '@/components/ui/Button.vue': moduleDefault(ButtonStub),
+  '@/components/ui/IconTile.vue': moduleDefault(Empty),
   '@/components/assistant/AssistantChatTabs.vue': moduleDefault(TabsStub),
   '@/components/assistant/AssistantFileDialog.vue': moduleDefault(Empty),
   '@/components/assistant/ChatComposer.vue': moduleDefault(Empty),

@@ -143,8 +143,10 @@ onUnmounted(() => listening?.removeEventListener('scroll', measure))
         <EmptyHint
           v-if="!messages.length && props.size !== 'full'"
           :icon="Sparkles"
-          title="How can I help?"
-        />
+          title="Ask about your data"
+        >
+          <slot name="start" />
+        </EmptyHint>
 
         <div v-for="message in messages" :key="message.id" class="min-w-0">
           <!-- A watcher's update is machinery, folded like a tool call. -->
