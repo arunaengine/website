@@ -99,7 +99,7 @@ async function lifecycle(session, label) {
   const id = page.url().split('/').pop()
   await page.goto(`${base}/app/datasets/${id}/edit`)
   await page.getByLabel('Dataset description').fill('Made by the dataset walk, then edited.')
-  await page.getByPlaceholder(/Describe this change/).fill('Edit the description')
+  await page.getByLabel('Version message').fill('Edit the description')
   await page.getByRole('button', { name: /^Save/ }).first().click()
   await page.waitForURL(new RegExp(`/app/datasets/${id}$`)).catch(() => undefined)
   await session.settle()
