@@ -182,14 +182,15 @@ describe('the Workflows list', () => {
   it('offers Run only to a person who may write in the group', async () => {
     const mounted = await mountApp(WorkflowsPanel)
     await flush()
-    expect(rows(mounted.root).find((row) => row.includes('Soil amplicons'))).toContain('-RunView')
+    expect(rows(mounted.root).find((row) => row.includes('Soil amplicons'))).toContain('Run View Runs Delete')
     mounted.app.unmount()
 
     writes.value = false
     const reader = await mountApp(WorkflowsPanel)
     await flush()
     const soil = rows(reader.root).find((row) => row.includes('Soil amplicons'))!
-    expect(soil).toContain('-View View Runs')
+    expect(soil).not.toContain('Run View')
+    expect(soil).toContain('View Runs')
     reader.app.unmount()
   })
 

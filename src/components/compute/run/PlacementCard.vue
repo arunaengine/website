@@ -9,7 +9,7 @@ import Notice from '@/components/ui/Notice.vue'
 import RunSection from '@/components/compute/run/RunSection.vue'
 import RunTile from '@/components/compute/run/RunTile.vue'
 import { MAX_LABEL_CONSTRAINTS, injectCustomRun } from '@/composables/useCustomRun'
-import { Check, Pencil, Plus, Target, X } from '@lucide/vue'
+import { Check, MapPin, Pencil, Plus, X } from '@lucide/vue'
 
 const {
   runTarget,
@@ -114,7 +114,7 @@ function isCustom(rowId: number): boolean {
 </script>
 
 <template>
-  <RunSection id="section-placement" :icon="Target" title="Placement" :complete="complete" :check-label="checkLabel">
+  <RunSection id="section-placement" :icon="MapPin" title="Where it runs" :complete="complete" :check-label="checkLabel">
     <template #state>
       Where the run may execute.
     </template>

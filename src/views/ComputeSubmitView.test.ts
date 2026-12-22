@@ -482,7 +482,7 @@ describe('run page', () => {
     const page = content(mounted.root)
 
     expect(page).toContain('New run')
-    for (const section of ['Run', 'Executor', 'Container filesystem', 'Resources', 'Placement']) {
+    for (const section of ['Run', 'Tool', 'Files in the run', 'Resources', 'Where it runs']) {
       expect(page).toContain(section)
     }
     expect(page).not.toContain('Continue')
@@ -1316,7 +1316,7 @@ describe('run page', () => {
     await click(button(mounted.root, 'Continue'))
     await click(element(mounted.root, (node) => node.tag === 'button' && content(node).includes('Management')))
     await click(button(mounted.root, 'Continue'))
-    await click(button(mounted.root, 'Mint secret'))
+    await click(button(mounted.root, 'Create secret'))
     await click(button(mounted.root, 'Continue to configuration'))
 
     await typeValue(input(mounted.root, 'placeholder', '1'), '7.5')

@@ -9,7 +9,7 @@ import RunSection from '@/components/compute/run/RunSection.vue'
 import PathChips from '@/components/compute/run/PathChips.vue'
 import AiMark from '@/components/compute/run/AiMark.vue'
 import { injectCustomRun } from '@/composables/useCustomRun'
-import { Container, FilePlus2, Plus, X } from '@lucide/vue'
+import { FilePlus2, Plus, Wrench, X } from '@lucide/vue'
 
 const {
   executorMode,
@@ -87,13 +87,13 @@ function removeEnv(index: number) {
 </script>
 
 <template>
-  <RunSection id="section-executor" :icon="Container" title="Executor" :complete="complete" :check-label="checkLabel">
+  <RunSection id="section-executor" :icon="Wrench" title="Tool" :complete="complete" :check-label="checkLabel">
     <template #state>{{ stateText }}</template>
     <template #controls>
       <OptionToggle
         :model-value="executorMode"
         :options="MODES"
-        aria-label="Executor mode"
+        aria-label="Kind of tool"
         @update:model-value="setMode"
       />
     </template>
@@ -175,7 +175,7 @@ function removeEnv(index: number) {
         <p id="run-command-message" class="mt-1 text-xs" :class="commandError ? 'text-destructive' : 'text-muted-foreground'">
           <template v-if="commandTokens.error">{{ commandTokens.error }}</template>
           <template v-else-if="commandError">A command is required.</template>
-          <template v-else>Split like a shell, run without one.</template>
+          <template v-else>Quotes keep words together. Pipes do not work here.</template>
         </p>
         <PathChips
           class="mt-1.5"

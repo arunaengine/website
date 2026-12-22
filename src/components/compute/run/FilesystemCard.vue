@@ -73,7 +73,7 @@ const checkLabel = computed(() => {
   <RunSection
     id="section-data"
     :icon="FolderTree"
-    title="Container filesystem"
+    title="Files in the run"
     :complete="complete"
     :check-label="checkLabel"
   >

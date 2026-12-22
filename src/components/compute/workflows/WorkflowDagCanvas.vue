@@ -61,11 +61,11 @@ const MINIMAP_LIMIT = 20
 const FIT = { padding: 0.2, maxZoom: 1, duration: 0 }
 const { fitView, getNodes, onNodesInitialized, setViewport, viewport, zoomIn, zoomOut } = useVueFlow()
 const percent = computed(() => `${Math.round((viewport.value.zoom || 1) * 100)}\u00a0%`)
-// The Studio fits the cards, but never below a zoom where their text stays readable; then it starts
+// The canvas fits the cards, but never below a zoom where their text stays readable; then it starts
 // at the left end, where the triggers are.
 const pane = ref<HTMLElement | null>(null)
 async function fit() {
-  if (props.mode !== 'studio' || !props.nodes.length || !pane.value) return fitView(FIT)
+  if (!props.nodes.length || !pane.value) return fitView(FIT)
   // Bounds from the places the caller gave and each card's measured size, or a card's usual size.
   const sizes = new Map(getNodes.value.map((node) => [node.id, node.dimensions]))
   const boxes = props.nodes.map((node) => {
@@ -196,7 +196,7 @@ function relayout() {
     <div class="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1.5 border-t border-border-subtle bg-card px-3 py-2">
       <div class="page-actions flex items-center gap-1.5">
         <Button v-if="mode === 'studio'" variant="outline" size="sm" @click="relayout"><LayoutGrid class="size-3.5" /> Auto layout</Button>
-        <Button v-else variant="outline" size="sm" @click="fitView(FIT)"><LayoutGrid class="size-3.5" /> Fit view</Button>
+        <Button v-else variant="outline" size="sm" @click="fitView(FIT)"><Maximize class="size-3.5" /> Fit view</Button>
         <IconButton label="Zoom in" variant="outline" size="icon-sm" @click="zoomIn()"><ZoomIn class="size-4" /></IconButton>
         <IconButton label="Zoom out" variant="outline" size="icon-sm" @click="zoomOut()"><ZoomOut class="size-4" /></IconButton>
         <IconButton v-if="mode === 'studio'" label="Fit view" variant="outline" size="icon-sm" @click="fitView(FIT)"><Maximize class="size-4" /></IconButton>

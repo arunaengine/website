@@ -217,14 +217,15 @@ async function run() {
       <SectionSkeleton v-if="launch.loadState.value === 'loading'" />
       <ErrorPanel v-else-if="launch.loadState.value === 'error'" :message="launch.loadError.value || 'The workflow could not be read.'" @retry="launch.reload" />
       <div v-else class="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,1fr)_400px]">
-        <div class="min-w-0 space-y-6">
-          <section class="surface p-5" data-about>
+        <div class="min-w-0 space-y-8">
+          <section data-about>
             <SectionHeading title="About this workflow" :icon="Info">
               <template #actions>
-                <Select v-if="versionOptions.length > 1" :model-value="launch.version.value" :options="versionOptions" aria-label="Version" class="h-8 w-56 text-xs" @update:model-value="chooseVersion" />
+                <Select v-if="versionOptions.length> 1" :model-value="launch.version.value" :options="versionOptions" aria-label="Version" class="h-8 w-56 text-xs" @update:model-value="chooseVersion" />
                 <span v-else class="text-xs text-muted-foreground">Version {{ launch.version.value }}</span>
               </template>
             </SectionHeading>
+            <div class="surface p-5">
             <Notice v-if="launch.unknownVersion.value" tone="warning" class="mb-3">Version {{ launch.unknownVersion.value }} of this workflow is not known. The newest version shows instead.</Notice>
             <p v-if="launch.workflow.value?.description" class="text-sm text-foreground">{{ launch.workflow.value.description }}</p>
             <Notice v-if="route.query.automation" tone="info" class="mt-3" data-on-its-own>{{ name }} runs on its own here, without the triggers, conditions and other steps of the workflow it belongs to.</Notice>
@@ -242,9 +243,11 @@ async function run() {
                 <dd class="break-words">{{ chosenVersion.message }}</dd>
               </div>
             </dl>
+            </div>
           </section>
-          <section class="surface p-5">
+          <section>
             <SectionHeading title="Inputs" :icon="FileInput" />
+            <div class="surface p-5">
             <!-- A single required input says so itself; several get a way to each field. -->
             <div v-if="needed.length > 1" class="mb-4 flex flex-wrap items-center gap-2" data-needed>
               <span class="text-xs text-muted-foreground">Required inputs</span>
@@ -292,8 +295,9 @@ async function run() {
               @bind="(pointer: string, pins: PinnedInput[], many: boolean) => launch.bind(pointer, pins, many)"
               @sheet="reviewSheet"
             />
+            </div>
           </section>
-          <section v-if="hasSettings" class="surface p-5" data-settings>
+          <section v-if="hasSettings"  data-settings>
             <SectionHeading title="Settings" :icon="SlidersHorizontal">
               <template v-if="launch.earlier.value.length || launch.earlierMore.value" #actions>
                 <SearchableSelect
@@ -307,6 +311,7 @@ async function run() {
                 <Button v-if="launch.earlierMore.value" variant="outline" size="sm" :disabled="launch.earlierLoading.value" @click="launch.loadOlderRuns()">Read older runs</Button>
               </template>
             </SectionHeading>
+            <div class="surface p-5">
             <p v-if="filledText && launch.filledFrom.value && !launch.filledFrom.value.withInputs" class="mb-3 text-xs text-muted-foreground" data-carry>{{ filledText }}</p>
             <p v-if="lostText" class="mb-3 text-xs text-muted-foreground" data-lost>{{ lostText }}</p>
             <SchemaForm
@@ -320,9 +325,11 @@ async function run() {
               @bind="(pointer: string, pins: PinnedInput[], many: boolean) => launch.bind(pointer, pins, many)"
               @sheet="reviewSheet"
             />
+            </div>
           </section>
-          <section class="surface p-5">
+          <section>
             <SectionHeading title="Results" :icon="FolderOutput" />
+            <div class="surface p-5">
             <Notice v-if="launch.outputProblem.value && !launch.missing.value.length" tone="warning" class="mb-4">{{ launch.outputProblem.value }}</Notice>
             <OutputTargetCard
               :target="launch.output.value"
@@ -336,9 +343,11 @@ async function run() {
               @update:crate="(on: boolean) => (launch.crate.value = on)"
               @update:dataset="(next) => (launch.dataset.value = next)"
             />
+            </div>
           </section>
-          <section class="surface p-5" data-vault-secrets>
+          <section data-vault-secrets>
             <SectionHeading title="Vault secrets" :icon="Key" info="Binds the secret names the workflow reads to secrets you stored. The run gets references, never values." />
+            <div class="surface p-5">
             <div v-for="(row, index) in launch.secretRows.value" :key="index" class="mb-3 flex flex-wrap items-start gap-2" data-secret-row>
               <Input v-model="row.name" class="w-48 font-mono" autocomplete="off" placeholder="Name in the workflow" :aria-label="`Secret name ${index + 1}`" />
               <SecretBindingPicker :model-value="row.binding" :group-id="activeGroupId" :label="`Stored secret ${index + 1}`" class="min-w-0 flex-1" @update:model-value="(value) => (row.binding = value)" />
@@ -346,6 +355,7 @@ async function run() {
             </div>
             <Notice v-if="launch.secretsProblem.value" tone="warning" class="mb-3" data-secrets-problem>{{ launch.secretsProblem.value }}</Notice>
             <Button variant="outline" size="sm" data-add-secret @click="launch.secretRows.value.push({ name: '', binding: null })"><Plus class="size-3.5" /> Add secret</Button>
+            </div>
           </section>
         </div>
 

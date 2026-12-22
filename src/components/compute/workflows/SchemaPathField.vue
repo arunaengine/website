@@ -120,7 +120,7 @@ function remove(index: number) {
         </li>
       </ul>
       <div class="flex flex-wrap items-center gap-2">
-        <Button :id="`field-${field.pointer}`" variant="outline" size="sm" :class="invalid ? 'border-destructive/60' : ''" @click="open">Browse data</Button>
+        <Button :id="`field-${field.pointer}`" :variant="list.length || value ? 'outline' : 'default'" size="sm" :class="invalid ? 'border-destructive/60' : ''" @click="open"><FolderOpen class="size-3.5" /> Browse data</Button>
         <Input
           v-if="typed && !list.length"
           :model-value="typeof value === 'string' ? value : ''"

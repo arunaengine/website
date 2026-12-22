@@ -174,10 +174,10 @@ const stateGroups = ref<string[]>(listed(FILTER_KEYS.states))
 // A notebook session is a kernel behind a notebook, a workflow run comes from the workflow
 // runs list; every other run is a tool run.
 type RunKind = 'tool' | 'workflow' | 'notebook'
-const KIND_META: Record<RunKind, { label: string; icon: typeof Workflow; tone: 'royal' | 'aqua' }> = {
-  tool: { label: 'Tool run', icon: Workflow, tone: 'royal' },
-  workflow: { label: 'Workflow run', icon: GitBranch, tone: 'royal' },
-  notebook: { label: 'Notebook session', icon: NotebookPen, tone: 'aqua' },
+const KIND_META: Record<RunKind, { label: string; icon: typeof Workflow; tone: 'indigo' | 'sky' }> = {
+  tool: { label: 'Tool run', icon: Workflow, tone: 'indigo' },
+  workflow: { label: 'Workflow run', icon: GitBranch, tone: 'indigo' },
+  notebook: { label: 'Notebook session', icon: NotebookPen, tone: 'sky' },
 }
 const KIND_FILTER_LABEL: Record<RunKind, string> = { tool: 'Tool runs', workflow: 'Workflows', notebook: 'Notebook sessions' }
 const kindOf = (task: TesTask): RunKind => (sessionRuntime(task.tags) !== null ? 'notebook' : 'tool')
@@ -952,7 +952,6 @@ onUnmounted(() => {
               <th v-if="desktop" class="hidden lg:table-cell">Runs on</th>
               <th v-else class="hidden lg:table-cell">Node</th>
               <th v-if="!groupId" class="hidden 2xl:table-cell">Group</th>
-              <th class="hidden xl:table-cell">Resources</th>
               <th class="hidden text-right sm:table-cell">Created</th>
               <th class="num hidden lg:table-cell">Duration</th>
               <th class="w-10 pr-4 sm:w-28"><span class="sr-only">Actions</span></th>
@@ -979,7 +978,7 @@ onUnmounted(() => {
                       @click.stop
                     >{{ runTitle(task) }}</RouterLink>
                     <span v-else class="line-clamp-2 break-words font-medium text-foreground">{{ runTitle(task) }}</span>
-                    <span class="mt-1 block text-xs text-muted-foreground">{{ kindLine(task) }}</span>
+                    <span class="mt-1 block text-xs text-muted-foreground">{{ kindLine(task) }}<span v-if="taskResources(task)" :title="resourcesHint(task)">, {{ taskResources(task) }}</span></span>
                   </span>
                 </span>
                 <span class="mt-1.5 block sm:hidden">
@@ -1012,9 +1011,6 @@ onUnmounted(() => {
                 <RouterLink v-if="taskGroup(task)" :to="{ name: 'group', params: { id: taskGroup(task)!.id } }" class="hover:underline" @click.stop>
                   <span :class="taskGroup(task)!.mono ? 'font-mono text-xs' : ''">{{ taskGroup(task)!.text }}</span>
                 </RouterLink>
-              </td>
-              <td class="hidden whitespace-nowrap text-xs tabular-nums text-muted-foreground xl:table-cell" :title="resourcesHint(task)">
-                {{ taskResources(task) || '-' }}
               </td>
               <td class="hidden whitespace-nowrap text-right text-xs text-muted-foreground sm:table-cell" :title="task.creation_time ? formatDateTime(task.creation_time) : undefined">
                 {{ task.creation_time ? relativeTime(task.creation_time) : '-' }}
@@ -1051,7 +1047,6 @@ onUnmounted(() => {
               <td v-if="desktop" class="hidden whitespace-nowrap text-[13px] lg:table-cell">{{ run.local_only ? 'This computer' : 'Realm' }}</td>
               <td v-else class="hidden whitespace-nowrap text-[13px] lg:table-cell">{{ run.holder || run.node_id ? displayName(run.holder ?? run.node_id) : '' }}</td>
               <td v-if="!groupId" class="hidden whitespace-nowrap text-[13px] 2xl:table-cell">{{ groupNameById.get(run.group_id) ?? truncateMiddle(run.group_id) }}</td>
-              <td class="hidden text-xs text-muted-foreground xl:table-cell">-</td>
               <td class="hidden whitespace-nowrap text-right text-xs text-muted-foreground sm:table-cell" :title="run.created_at ? formatDateTime(run.created_at) : undefined">
                 {{ run.created_at ? relativeTime(run.created_at) : '-' }}
               </td>
@@ -1065,7 +1060,7 @@ onUnmounted(() => {
             </tr>
             <tr v-for="run in row.start" :key="run.firing_id" class="cursor-pointer" :data-start-run="run.state" @click="openStart(run)">
               <td class="hidden w-12 pl-5 pr-0 sm:table-cell">
-                <KindTile :icon="GitBranch" tone="aqua" label="Workflow start" />
+                <KindTile :icon="GitBranch" tone="indigo" label="Workflow start" />
               </td>
               <td class="w-full max-w-0 !py-2.5 pl-5">
                 <button type="button" class="line-clamp-2 break-words text-left font-medium text-foreground hover:underline" @click.stop="openStart(run)">{{ startName(run) }}</button>
@@ -1083,7 +1078,6 @@ onUnmounted(() => {
               <td v-if="desktop" class="hidden whitespace-nowrap text-[13px] lg:table-cell">Realm</td>
               <td v-else class="hidden whitespace-nowrap text-[13px] lg:table-cell">{{ displayName(run.holder ?? localNodeId) }}</td>
               <td v-if="!groupId" class="hidden whitespace-nowrap text-[13px] 2xl:table-cell">{{ groupNameById.get(run.group_id) ?? truncateMiddle(run.group_id) }}</td>
-              <td class="hidden text-xs text-muted-foreground xl:table-cell">-</td>
               <td class="hidden whitespace-nowrap text-right text-xs text-muted-foreground sm:table-cell" :title="formatDateTime(run.created_at)">{{ relativeTime(run.created_at) }}</td>
               <td class="num hidden whitespace-nowrap text-xs text-muted-foreground lg:table-cell">{{ startDuration(run) || '-' }}</td>
               <td class="w-10 pr-4 sm:w-28">

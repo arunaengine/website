@@ -1,6 +1,6 @@
 <script setup lang="ts">
-// The actions of a workflow that starts by itself in the Workflows list: Pause or Resume as the
-// node accepts them, Edit in the Studio, and a menu with its events, its runs and Delete.
+// The actions of a workflow that starts by itself in the Workflows list: Review while something
+// waits, else Run, and a menu with Pause or Resume as the node accepts them, Edit and the rest.
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
 import Button from '@/components/ui/Button.vue'
@@ -45,14 +45,8 @@ function reviewed(outcome: ReviewEnd) {
 <template>
   <div class="inline-flex items-center gap-1.5">
     <ReviewEntry v-if="changes && waitingFor(automation)" :automation="automation" :access="access" :features="features" @reviewed="reviewed" />
-    <Button v-if="run" variant="outline" size="sm" as-child>
+    <Button v-else-if="run" variant="outline" size="sm" as-child>
       <RouterLink :to="run">Run</RouterLink>
-    </Button>
-    <!-- On a phone Pause, Resume and Edit move into the menu, so the row keeps its width. -->
-    <Button v-if="pausable" variant="outline" size="sm" class="hidden sm:inline-flex" :disabled="busy" @click="emit('pause')">Pause</Button>
-    <Button v-else-if="resumable" variant="outline" size="sm" class="hidden sm:inline-flex" :disabled="busy" @click="emit('resume')">Resume</Button>
-    <Button v-if="editable" variant="outline" size="sm" class="hidden sm:inline-flex" as-child>
-      <RouterLink :to="{ name: 'automation-edit', params: { automationId: automation.automation_id }, query: node }">Edit</RouterLink>
     </Button>
     <DropdownMenu>
       <DropdownMenuTrigger as-child>
@@ -61,9 +55,12 @@ function reviewed(outcome: ReviewEnd) {
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
-        <DropdownMenuItem v-if="pausable && !busy" class="sm:hidden" @click="emit('pause')"><Pause class="h-3.5 w-3.5" /> Pause</DropdownMenuItem>
-        <DropdownMenuItem v-else-if="resumable && !busy" class="sm:hidden" @click="emit('resume')"><Play class="h-3.5 w-3.5" /> Resume</DropdownMenuItem>
-        <DropdownMenuItem v-if="editable" class="sm:hidden" as-child>
+        <DropdownMenuItem v-if="run && changes && waitingFor(automation)" as-child>
+          <RouterLink :to="run"><Play class="h-3.5 w-3.5" /> Run</RouterLink>
+        </DropdownMenuItem>
+        <DropdownMenuItem v-if="pausable && !busy" @click="emit('pause')"><Pause class="h-3.5 w-3.5" /> Pause</DropdownMenuItem>
+        <DropdownMenuItem v-else-if="resumable && !busy" @click="emit('resume')"><Play class="h-3.5 w-3.5" /> Resume</DropdownMenuItem>
+        <DropdownMenuItem v-if="editable" as-child>
           <RouterLink :to="{ name: 'automation-edit', params: { automationId: automation.automation_id }, query: node }"><Pencil class="h-3.5 w-3.5" /> Edit</RouterLink>
         </DropdownMenuItem>
         <DropdownMenuItem as-child>

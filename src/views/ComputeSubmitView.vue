@@ -419,7 +419,6 @@ async function run() {
           :saved="savedRun"
           :error="submitError"
           @run="run"
-          @cancel="router.push({ name: 'compute', query: { tab: 'monitor' }, hash: '#monitor-runs' })"
           @save="saveOpen = true"
           @show-request="requestOpen = true"
           @jump="jumpTo"

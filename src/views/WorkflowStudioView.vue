@@ -940,15 +940,22 @@ const runTarget = computed(() => {
               </template>
             </div>
             <div class="grid gap-3" :class="mode === 'split' ? 'grid-cols-2' : 'grid-cols-1'">
+              <div v-if="showCanvas" class="relative min-w-0">
+              <div v-if="canEdit && isNew && !studio.hasTools.value" class="pointer-events-none absolute inset-x-0 bottom-20 z-10 flex justify-center px-4">
+                <div class="surface surface-focus pointer-events-auto flex items-center gap-3 bg-card p-3 pr-4" data-next-step>
+                  <IconTile :icon="Wrench" tone="aqua" size="sm" />
+                  <p class="text-[13px] leading-[18px]"><span class="block font-medium text-foreground">Next: add a tool</span><span class="text-muted-foreground">Pick one from the list<span class="max-lg:hidden"> at the left</span>, or start from an example.</span></p>
+                  <Button size="sm" class="lg:hidden" @click="paletteOpen = true"><Plus class="size-3.5" /> Add a part</Button>
+                </div>
+              </div>
               <WorkflowDagCanvas
-                v-if="showCanvas"
                 :nodes="graph.nodes"
                 :edges="graph.edges"
                 :editable="canEdit"
                 :accepts="accepts"
                 :focus="focus"
                 :readable="mode === 'split' ? 0.5 : undefined"
-                height="62dvh"
+                height="calc(100dvh - 17rem)"
                 class="min-h-[420px]"
                 @connect="connectPorts"
                 @configure="configure"
@@ -956,9 +963,10 @@ const runTarget = computed(() => {
                 @move="studio.moveNode"
                 @layout="studio.layout"
               />
+              </div>
               <!-- A saved workflow of triggers and steps alone holds no tool code to show. -->
               <p v-if="showCode && stored && !studio.hasTools.value" class="surface px-4 py-3 text-sm text-muted-foreground" data-no-code>This workflow has no tool code. Its triggers and steps are in the visual view.</p>
-              <div v-else-if="showCode" class="h-[62dvh] min-h-[420px]">
+              <div v-else-if="showCode" class="h-[calc(100dvh-17rem)] min-h-[420px]">
                 <WorkflowCodeEditor
                   :files="codeFiles"
                   :active="codeActive"

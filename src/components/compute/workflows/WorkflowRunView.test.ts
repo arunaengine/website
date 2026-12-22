@@ -96,6 +96,7 @@ const ui = (name: string, component: Component = Plain('div')) => [`@/components
 
 const TaskDialog = compileClientComponent(new URL('./WorkflowTaskDialog.vue', import.meta.url), {
   vue: VueRuntime,
+  '@/components/ui/ShareBar.vue': moduleDefault({ render: () => null }),
   ...Object.fromEntries([
     ui('Badge', Plain('b')),
     ui('Button', Plain('button')),
@@ -222,6 +223,7 @@ const view = compileClientComponent(new URL('../../../views/WorkflowRunView.vue'
   '@/lib/stateBadge': StateBadge,
   '@/lib/utils': Utils,
   '@lucide/vue': icons,
+  '@/components/ui/ShareBar.vue': moduleDefault({ render: () => null }),
 })
 
 const dialogs = (root: HostNode) => nodes(root).filter((node) => node.props['data-detail-dialog'] === 'centered')

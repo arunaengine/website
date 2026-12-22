@@ -169,9 +169,10 @@ const runsRoute = computed(() => ({ name: 'compute', query: { tab: 'monitor', wo
       </EmptyState>
       <ErrorPanel v-else-if="whole.loadState.value === 'error'" :message="whole.error.value || 'The workflow could not be read.'" @retry="whole.reload" />
       <div v-else-if="automation" class="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,1fr)_400px]">
-        <div class="min-w-0 space-y-6">
-          <section class="surface p-5" data-about>
+        <div class="min-w-0 space-y-8">
+          <section data-about>
             <SectionHeading title="About this workflow" :icon="Info" />
+            <div class="surface p-5">
             <p class="text-sm text-foreground">This starts the whole workflow, every step in its order, as it is saved now.</p>
             <dl class="mt-3 grid gap-x-6 gap-y-3 text-sm sm:grid-cols-[auto_minmax(0,1fr)]">
               <div>
@@ -186,10 +187,12 @@ const runsRoute = computed(() => ({ name: 'compute', query: { tab: 'monitor', wo
                 <dd v-for="(trigger, index) in automation.spec.triggers" :key="index">{{ triggerSummary(trigger, at, names) }}</dd>
               </div>
             </dl>
+            </div>
           </section>
 
-          <section class="surface p-5" data-steps>
+          <section data-steps>
             <SectionHeading title="Steps" :icon="ListOrdered" />
+            <div class="surface p-5">
             <ol class="list-decimal space-y-1 pl-5 text-sm">
               <li v-for="stage in automation.spec.stages" :key="stage.name">
                 <span class="font-medium">{{ stage.name }}</span>, {{ STEP_NAMES[stage.kind]?.toLowerCase() ?? 'a step' }}: {{ stepSummary(stage, names).replace(/\.$/, '') }}.{{ after(stage.when) }}
@@ -198,10 +201,12 @@ const runsRoute = computed(() => ({ name: 'compute', query: { tab: 'monitor', wo
             <p v-if="whole.earlier.value && whole.earlier.value.revision !== automation.revision" class="mt-3 text-xs text-muted-foreground" data-revision>
               The workflow changed since the earlier start. This start uses the workflow as it is saved now.
             </p>
+            </div>
           </section>
 
-          <section class="surface p-5" data-conditions>
+          <section data-conditions>
             <SectionHeading title="Conditions" :icon="Filter" />
+            <div class="surface p-5">
             <template v-if="conditions.length">
               <p class="text-sm">Its conditions are checked first. If one does not hold, the start is skipped and no step runs.</p>
               <ul class="mt-2 list-disc space-y-1 pl-5 text-sm"><li v-for="line in conditions" :key="line">{{ line }}</li></ul>
@@ -211,10 +216,12 @@ const runsRoute = computed(() => ({ name: 'compute', query: { tab: 'monitor', wo
               <p class="mt-3 text-sm">A start beyond one of its limits is refused, and you can try again later.</p>
               <ul class="mt-2 list-disc space-y-1 pl-5 text-sm"><li v-for="line in limits" :key="line">{{ line }}</li></ul>
             </template>
+            </div>
           </section>
 
-          <section v-if="from === 'event'" class="surface p-5" data-event>
+          <section v-if="from === 'event'"  data-event>
             <SectionHeading title="What starts it" :icon="Radio" />
+            <div class="surface p-5">
             <Notice v-if="keptGone" tone="warning" data-event-gone>
               This kept event was started or removed in the meantime, so nothing can start from it here.
               <RouterLink :to="{ name: 'workflow-events', params: { automationId }, query: { node: automation.host_node } }" class="ml-1 text-primary hover:underline">Open the events of {{ automation.name }}</RouterLink>
@@ -228,10 +235,12 @@ const runsRoute = computed(() => ({ name: 'compute', query: { tab: 'monitor', wo
               <p class="mt-3 text-xs text-muted-foreground">The node starts it from this event, as if the event arrived now. A started event is no longer kept.</p>
             </template>
             <p v-else class="text-sm text-muted-foreground">The kept events could not be read.</p>
+            </div>
           </section>
 
-          <section v-else-if="fields.length || whole.earlierMissing.value || filledText || deskLeft.length" class="surface p-5" data-values>
+          <section v-else-if="fields.length || whole.earlierMissing.value || filledText || deskLeft.length"  data-values>
             <SectionHeading title="Values" :icon="SlidersHorizontal" />
+            <div class="surface p-5">
             <Notice v-if="whole.earlierMissing.value" tone="warning" class="mb-4">The start to fill in from is not known here. The form is empty.</Notice>
             <p v-else-if="filledText" class="mb-3 text-xs text-muted-foreground" data-again>{{ filledText }}</p>
             <Notice v-if="deskLeft.length" tone="warning" class="mb-4" :lines="deskLeft.map((file) => `${file.name}: ${file.reason}`)" data-desk-left>
@@ -285,6 +294,7 @@ const runsRoute = computed(() => ({ name: 'compute', query: { tab: 'monitor', wo
                   </details>
                 </div>
               </div>
+            </div>
             </div>
           </section>
         </div>

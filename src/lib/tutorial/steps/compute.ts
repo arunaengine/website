@@ -78,7 +78,7 @@ export const computeTutorialSteps: TutorialStep[] = [
     id: 'placement',
     route: TUTORIAL_COMPUTE_ROUTE,
     target: 'run-placement',
-    title: 'Placement',
+    title: 'Where it runs',
     advanceOn: 'next',
     body: 'Placement decides which nodes the run may land on: a pinned node, an executor kind, and label constraints the nodes advertise. The tile says how many nodes still match.',
   },

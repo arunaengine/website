@@ -3,6 +3,7 @@
 // URL tabs, and each task in the centered task dialog. The run is read from the node that holds
 // it (?node=), or from this computer's node for a local run (?place=local). Run again opens the
 // launch page filled from this run; nothing starts from here without it.
+import ShareBar, { type Share } from '@/components/ui/ShareBar.vue'
 import { computed, onScopeDispose, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import PageHeader from '@/components/dashboard/PageHeader.vue'
@@ -56,7 +57,7 @@ import { folderRoute } from '@/lib/crate/dataIdentity'
 import { formatCount } from '@/lib/formatCount'
 import { bytesText, isActiveRun, isFinishedRun, planSummary, runStateLabel, VERDICT_LABEL } from '@/lib/workflows/runState'
 import { formatDateTime, formatDuration, relativeTime } from '@/lib/utils'
-import { Ban, ChartGantt, CircleCheck, Ellipsis, FileInput, FileOutput, ListTodo, Play, RotateCcw, Trash2, Upload, Workflow } from '@lucide/vue'
+import { Ban, ChartGantt, CircleCheck, Ellipsis, FileInput, FileOutput, ListTodo, Play, RotateCcw, ScrollText, Trash2, Upload, Workflow } from '@lucide/vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -184,6 +185,21 @@ function openCard(data: RunStepNodeData) {
   else expand(data.step)
 }
 
+// The steps by state, for the summary and the way to the failed one.
+const progress = computed(() => {
+  const steps = snapshot.value?.steps ?? []
+  if (!steps.length) return null
+  const count = (...states: string[]) => steps.filter((step) => states.includes(step.state)).length
+  const done = count('succeeded', 'cached')
+  const parts: Share[] = [
+    { label: 'Completed', value: done, tone: 'ok' },
+    { label: 'Running', value: count('running'), tone: 'running' },
+    { label: 'Failed', value: count('failed'), tone: 'failed' },
+  ]
+  return { done, total: steps.length, parts: [...parts, { label: 'Not done', value: steps.length - parts.reduce((sum, part) => sum + part.value, 0), tone: 'muted' as const }] }
+})
+const failedStep = computed(() => snapshot.value?.steps?.find((step) => step.state === 'failed')?.step ?? '')
+
 // ── Tasks ────────────────────────────────────────────────────────────────────
 
 const STATES = [
@@ -309,7 +325,7 @@ async function publish() {
         <Notice v-if="run.streamError.value" tone="warning">Live updates stopped: {{ run.streamError.value }}</Notice>
 
         <section class="surface px-5 py-4 text-sm" aria-label="Summary">
-          <dl class="flex flex-wrap gap-x-10 gap-y-3 text-sm max-sm:grid max-sm:grid-cols-2 max-sm:gap-x-4 [&_dt]:text-xs [&_dt]:text-muted-foreground [&_dd]:mt-0.5 [&_dd]:min-w-0">
+          <dl class="flex flex-wrap gap-x-10 gap-y-4 text-sm max-sm:grid max-sm:grid-cols-2 max-sm:gap-x-4 [&_dt]:text-xs [&_dt]:font-medium [&_dt]:text-muted-foreground [&_dd]:mt-1 [&_dd]:min-w-0">
             <div>
               <dt>State</dt>
               <dd class="flex items-center gap-2">
@@ -327,9 +343,13 @@ async function publish() {
               <dd class="truncate"><RouterLink :to="outputFolder.to" class="font-mono text-xs text-primary hover:underline" :title="outputFolder.text" data-output-folder>{{ outputFolder.text }}</RouterLink></dd>
             </div>
             <div v-if="snapshot.created_at"><dt>Created</dt><dd :title="formatDateTime(snapshot.created_at)">{{ relativeTime(snapshot.created_at) }}</dd></div>
+            <div v-if="progress">
+              <dt>Steps</dt>
+              <dd><span class="tabular-nums">{{ progress.done }} of {{ progress.total }} completed</span><ShareBar :parts="progress.parts" class="mt-1.5 w-32" /></dd>
+            </div>
             <div v-if="duration"><dt>Took</dt><dd class="tabular-nums">{{ duration }}</dd></div>
             <div>
-              <dt>Placement</dt>
+              <dt>Runs on</dt>
               <dd class="flex flex-wrap items-center gap-1.5">
                 <span v-if="local">This computer</span>
                 <template v-else>
@@ -349,7 +369,8 @@ async function publish() {
           </dl>
         </section>
         <Notice v-if="snapshot.error" tone="error">
-          <p class="font-medium">{{ snapshot.error }}</p>
+          <Button v-if="failedStep" variant="outline" size="sm" class="float-right ml-4 text-foreground" @click="expand(failedStep)"><ScrollText class="size-3.5" /> Show the failed task</Button>
+          <p class="font-medium">{{ snapshot.error.replace(/^./, (first) => first.toUpperCase()) }}</p>
           <p v-if="resumable" class="mt-0.5 text-muted-foreground" data-resume-hint>Resume starts the steps that did not finish again. Steps that finished keep their results and do not run twice.</p>
         </Notice>
         <p v-else-if="resumable" class="text-xs text-muted-foreground" data-resume-hint>Resume starts the steps that did not finish again. Steps that finished keep their results and do not run twice.</p>
@@ -369,7 +390,6 @@ async function publish() {
           </TabsList>
 
           <TabsContent value="graph">
-            <p v-if="run.graph.value && !run.graph.value.complete" class="mb-2 text-xs text-muted-foreground">Some branches or scatters appear only once the run reaches them.</p>
             <WorkflowDagCanvas v-if="run.graph.value" mode="run" :nodes="canvas.nodes" :edges="canvas.edges" :editable="false" height="min(560px, 90vw)" @open="openCard" @expand="expand" />
             <EmptyState v-else title="The graph of this run is not available." description="Its tasks, outputs and inputs still show in the other tabs." />
           </TabsContent>
