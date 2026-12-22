@@ -59,7 +59,7 @@ const sparqlModeOptions = Object.entries(SPARQL_MODE_LABELS).map(([value, label]
       <!-- On a phone the mode has a line of its own above the two buttons. -->
       <div class="flex items-center gap-2 max-sm:w-full">
         <Select v-model="sparqlMode" :options="sparqlModeOptions" label="Mode" aria-label="SPARQL execution mode" class="h-8 w-auto text-xs max-sm:flex-1" />
-        <InfoHint v-if="!documentScope && sparqlMode === 'distributed-strict'" name="About this mode" label="Asks every node and fails when one does not answer. Takes ASK or SELECT DISTINCT with one pattern, or two that share a variable." />
+        <InfoHint v-if="!documentScope && sparqlMode === 'distributed-strict'" name="About this mode" label="Fails when one node does not answer. Takes ASK or SELECT DISTINCT with one pattern, or two that share a variable." />
       </div>
       <DropdownMenu>
         <DropdownMenuTrigger as-child>
@@ -87,7 +87,7 @@ const sparqlModeOptions = Object.entries(SPARQL_MODE_LABELS).map(([value, label]
     <div v-if="sparqlError && !sparqlFailure" class="border-t border-border-subtle px-5 py-3 text-xs text-destructive">{{ sparqlError }}</div>
   </section>
 
-  <EmptyState v-if="!sparqlResult && !sparqlFailure" :icon="Table2" title="No results yet" />
+  <EmptyState v-if="!sparqlResult && !sparqlFailure" :icon="Table2" title="Query not run" />
 
   <section v-if="sparqlFailure" class="surface overflow-hidden">
     <header class="flex flex-wrap items-center gap-2 border-b border-border-subtle bg-muted/20 px-4 py-2.5 text-xs text-muted-foreground">

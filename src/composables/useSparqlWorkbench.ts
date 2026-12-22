@@ -13,9 +13,9 @@ import { ApiError } from '@/lib/api'
 import type { SparqlExecutionMode, SparqlResult } from '@/data/types'
 
 export const SPARQL_MODE_LABELS: Record<SparqlExecutionMode, string> = {
-  local: 'Local',
-  'distributed-best-effort': 'Distributed best-effort',
-  'distributed-strict': 'Distributed strict',
+  local: 'This node only',
+  'distributed-best-effort': 'All nodes, some may be missing',
+  'distributed-strict': 'All nodes must answer',
 }
 
 export function useSparqlWorkbench(documentScope: Ref<string | null>) {

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // The datasets as table rows with the same columns for every type: name, type with the outcome of a
 // run, group, license, makers, size when any row has one, and the last change. A value the summary
-// lacks shows a dash.
+// lacks says that it is not given.
 import { computed, watch } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import CrateTypeBadge from '@/components/datasets/CrateTypeBadge.vue'
@@ -10,7 +10,7 @@ import FavouriteStar from '@/components/datasets/FavouriteStar.vue'
 import { useAruna } from '@/composables/useAruna'
 import { useUserDirectory } from '@/composables/useUserDirectory'
 import { crateTypeOf } from '@/lib/crateType'
-import { datasetFacts, makersOf } from '@/lib/datasetFacts'
+import { datasetFacts, makersOf, missingFact } from '@/lib/datasetFacts'
 import type { MetadataDoc } from '@/data/types'
 
 const props = defineProps<{
@@ -69,11 +69,11 @@ const showSize = computed(() => rows.value.some((row) => row.facts.Size?.value))
             </span>
           </td>
           <td data-label="Type" class="whitespace-nowrap py-2"><CrateTypeBadge table :type="row.type" :crate="row.doc.roCrate" class="align-middle" /></td>
-          <td data-label="Group" class="max-w-[12rem] truncate whitespace-nowrap py-2 text-muted-foreground">{{ groupName(row.doc.realmId) || '-' }}</td>
-          <td data-label="License" class="max-w-[12rem] truncate whitespace-nowrap py-2 text-muted-foreground" :title="row.doc.license">{{ row.facts.License?.value || '-' }}</td>
-          <td data-label="By" class="max-w-[12rem] truncate whitespace-nowrap py-2 text-muted-foreground" :title="row.facts.By?.value">{{ row.facts.By?.value || '-' }}</td>
-          <td data-label="Size" v-if="showSize" class="whitespace-nowrap py-2 text-right tabular-nums text-muted-foreground">{{ row.facts.Size?.value || '-' }}</td>
-          <td data-label="Updated" class="whitespace-nowrap py-2 tabular-nums text-muted-foreground" :title="row.doc.updatedAt">{{ row.facts.Updated?.value || '-' }}</td>
+          <td data-label="Group" class="max-w-[12rem] truncate whitespace-nowrap py-2 text-muted-foreground">{{ groupName(row.doc.realmId) || missingFact('Group') }}</td>
+          <td data-label="License" class="max-w-[12rem] truncate whitespace-nowrap py-2 text-muted-foreground" :title="row.doc.license">{{ row.facts.License?.value || missingFact('License') }}</td>
+          <td data-label="By" class="max-w-[12rem] truncate whitespace-nowrap py-2 text-muted-foreground" :title="row.facts.By?.value">{{ row.facts.By?.value || missingFact('By') }}</td>
+          <td data-label="Size" v-if="showSize" class="whitespace-nowrap py-2 text-right tabular-nums text-muted-foreground">{{ row.facts.Size?.value || missingFact('Size') }}</td>
+          <td data-label="Updated" class="whitespace-nowrap py-2 tabular-nums text-muted-foreground" :title="row.doc.updatedAt">{{ row.facts.Updated?.value || missingFact('Updated') }}</td>
           <td v-if="canFavourite" class="px-2 py-2 max-sm:row-start-1! max-sm:self-start! max-sm:text-right" @click.stop>
             <FavouriteStar :favourite="isFavourite(row.doc.ulid)" :busy="busy.has(row.doc.ulid)" @toggle="emit('toggle-favourite', row.doc.ulid)" />
           </td>

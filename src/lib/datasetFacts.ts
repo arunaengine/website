@@ -82,3 +82,8 @@ export function firstSentence(description: string, limit = 150): string {
   const sentence = end ? line.slice(0, end.index + 1) : line
   return sentence.length <= limit ? sentence : ''
 }
+
+/** What a list says for a fact it has no value for: the dataset does not state it, or this node cannot name it. */
+export function missingFact(label: string): string {
+  return label === 'Group' || label === 'Updated' ? 'Unknown' : 'Not given'
+}
