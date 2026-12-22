@@ -22,6 +22,7 @@ const DialogStub = defineComponent({
 })
 
 const settings = compileClientComponent(new URL('./BucketEncryptionSettings.vue', import.meta.url), {
+  '@/components/ui/SectionHeading.vue': moduleDefault(defineComponent({ props: { title: String }, setup: (props, { slots }) => () => h('header', [h('h2', props.title), slots.actions?.()]) })),
   vue: VueRuntime,
   '@/components/ui/Button.vue': moduleDefault(Slotted('button')),
   '@/components/ui/Dialog.vue': moduleDefault(DialogStub),

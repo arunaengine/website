@@ -5,11 +5,13 @@ import Badge from '@/components/ui/Badge.vue'
 import Button from '@/components/ui/Button.vue'
 import Input from '@/components/ui/Input.vue'
 import Notice from '@/components/ui/Notice.vue'
+import SectionHeading from '@/components/ui/SectionHeading.vue'
 import Spinner from '@/components/ui/Spinner.vue'
 import type { HolderSource } from '@/composables/useBucketHolders'
 import { ApiError, apiErrorMessage, raiseBucketEpoch, rekeyBucketPrefix } from '@/lib/api'
 import { actionError } from '@/lib/bucketEncryption'
 import { toneVariant } from '@/lib/stateBadge'
+import { KeyRound, ShieldCheck } from '@lucide/vue'
 
 /** `frozen`: the bucket state is out of date, so no change is sent. */
 const props = defineProps<{ bucket: string; source: HolderSource; frozen?: boolean }>()
@@ -101,13 +103,14 @@ async function replaceKeys() {
 
 <template>
   <!-- A Protect on its way, or its error, keeps the card even when a read says no raise is due. -->
-  <section v-if="waiting || raised || raising || raiseError" class="surface" data-removed-access>
-    <header class="flex flex-wrap items-center gap-2 border-b border-border-subtle px-5 py-4">
-      <h2 class="font-display text-sm font-semibold text-foreground">Removed access</h2>
-      <Badge state v-if="waiting || raising" :variant="toneVariant('attention')">Waiting</Badge>
-      <Badge state v-else :variant="toneVariant('done')">Protected</Badge>
-    </header>
-    <div class="space-y-3 px-5 py-4 text-xs text-muted-foreground">
+  <section v-if="waiting || raised || raising || raiseError" data-removed-access>
+    <SectionHeading title="Removed access" :icon="ShieldCheck">
+      <template #actions>
+        <Badge state v-if="waiting || raising" :variant="toneVariant('attention')">Waiting</Badge>
+        <Badge state v-else :variant="toneVariant('done')">Protected</Badge>
+      </template>
+    </SectionHeading>
+    <div class="surface space-y-3 p-5 text-xs text-muted-foreground">
       <template v-if="waiting || raising">
         <p>
           Removed people are blocked now. New uploads get new keys after you confirm, or when a key holder next opens
@@ -122,12 +125,13 @@ async function replaceKeys() {
     </div>
   </section>
 
-  <section class="surface" data-rekey>
-    <header class="flex flex-wrap items-center gap-2 border-b border-border-subtle px-5 py-4">
-      <h2 class="font-display text-sm font-semibold text-foreground">Replace keys for existing files</h2>
-      <Badge state v-if="running || reported" :variant="toneVariant('progress')">Running</Badge>
-    </header>
-    <div class="space-y-3 px-5 py-4 text-xs text-muted-foreground">
+  <section data-rekey>
+    <SectionHeading title="Replace keys for existing files" :icon="KeyRound">
+      <template #actions>
+        <Badge state v-if="running || reported" :variant="toneVariant('progress')">Running</Badge>
+      </template>
+    </SectionHeading>
+    <div class="surface space-y-3 p-5 text-xs text-muted-foreground">
       <p>Gives every file in a folder a new key. Copies people already downloaded stay with them.</p>
       <div class="flex gap-2">
         <Input v-model="folder" placeholder="Folder (empty means the whole bucket)" :disabled="running" />

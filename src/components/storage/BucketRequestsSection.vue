@@ -3,6 +3,7 @@
 // requests are issued here, so a holder from another realm needs no inbox notice.
 import { computed, ref, watch } from 'vue'
 import Notice from '@/components/ui/Notice.vue'
+import SectionHeading from '@/components/ui/SectionHeading.vue'
 import Spinner from '@/components/ui/Spinner.vue'
 import type { HolderSource } from '@/composables/useBucketHolders'
 import { useKeyIssue } from '@/composables/useKeyIssue'
@@ -10,6 +11,7 @@ import { useUserVault } from '@/composables/useUserVault'
 import { ApiError, listKeyRequests } from '@/lib/api'
 import { encryptionError } from '@/lib/bucketEncryption'
 import { shortUserId } from '@/lib/utils'
+import { UserPlus } from '@lucide/vue'
 
 const props = defineProps<{ bucket: string; nodeId: string | null; source: HolderSource }>()
 
@@ -73,11 +75,9 @@ watch(
 </script>
 
 <template>
-  <section v-if="state !== 'refused'" class="surface" data-requests>
-    <header class="flex flex-wrap items-center gap-2 border-b border-border-subtle px-5 py-4">
-      <h2 class="font-display text-sm font-semibold text-foreground">Key requests</h2>
-    </header>
-    <div class="space-y-3 px-5 py-4">
+  <section v-if="state !== 'refused'" data-requests>
+    <SectionHeading title="Key requests" :icon="UserPlus" />
+    <div class="surface space-y-3 p-5">
       <Spinner v-if="state === 'loading'" show-label label="Loading the key requests" />
       <Notice v-else-if="state === 'failed'" tone="error" :title="error ?? undefined">The key requests are unknown.</Notice>
       <p v-else-if="!people?.length" class="text-xs text-muted-foreground">No key request waits on this bucket.</p>

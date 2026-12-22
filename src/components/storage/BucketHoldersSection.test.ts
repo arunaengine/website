@@ -24,6 +24,7 @@ const DialogStub = defineComponent({
 })
 
 const section = compileClientComponent(new URL('./BucketHoldersSection.vue', import.meta.url), {
+  '@/components/ui/SectionHeading.vue': moduleDefault(defineComponent({ props: { title: String }, setup: (props, { slots }) => () => h('header', [h('h2', props.title), slots.actions?.()]) })),
   vue: VueRuntime,
   '@vueuse/core': { useDebounceFn: (run: (...args: unknown[]) => unknown) => run },
   '@/components/ui/Badge.vue': moduleDefault(Slotted('span')),

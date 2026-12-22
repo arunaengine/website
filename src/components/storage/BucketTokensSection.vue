@@ -4,12 +4,14 @@
 import { computed, ref, watch } from 'vue'
 import Badge from '@/components/ui/Badge.vue'
 import Notice from '@/components/ui/Notice.vue'
+import SectionHeading from '@/components/ui/SectionHeading.vue'
 import Spinner from '@/components/ui/Spinner.vue'
 import type { HolderSource } from '@/composables/useBucketHolders'
 import { ApiError, listBucketTokens, type BucketTokenEntry, type KeyScope } from '@/lib/api'
 import { encryptionError } from '@/lib/bucketEncryption'
 import { toneVariant } from '@/lib/stateBadge'
 import { formatDateTime, shortUserId } from '@/lib/utils'
+import { Ticket } from '@lucide/vue'
 
 const props = defineProps<{ bucket: string; source: HolderSource }>()
 
@@ -62,12 +64,13 @@ watch(props.source.revision, () => void load())
 </script>
 
 <template>
-  <section class="surface" data-tokens>
-    <header class="flex flex-wrap items-center gap-2 border-b border-border-subtle px-5 py-4">
-      <h2 class="font-display text-sm font-semibold text-foreground">Session tokens</h2>
-      <Badge state v-if="staleCount" :variant="toneVariant('attention')">{{ staleCount }} stale</Badge>
-    </header>
-    <div class="space-y-3 px-5 py-4">
+  <section data-tokens>
+    <SectionHeading title="Session tokens" :icon="Ticket">
+      <template #actions>
+        <Badge state v-if="staleCount" :variant="toneVariant('attention')">{{ staleCount }} stale</Badge>
+      </template>
+    </SectionHeading>
+    <div class="surface space-y-3 p-5">
       <p class="text-xs text-muted-foreground">
         S3 keys whose session token reads this bucket while it is locked. A stale token no longer opens the bucket;
         create a new S3 key to replace it. Revoking a key removes its token.

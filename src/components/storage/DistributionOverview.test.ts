@@ -18,6 +18,7 @@ const LinkStub = defineComponent({
 const RowList = compileClientComponent(new URL('../distributed/RowList.vue', import.meta.url), { vue: VueRuntime })
 
 const Overview = compileClientComponent(new URL('./DistributionOverview.vue', import.meta.url), {
+  '@/components/ui/SectionHeading.vue': moduleDefault(defineComponent({ props: { title: String }, setup: (props, { slots }) => () => h('header', [h('h2', props.title), slots.actions?.()]) })),
   vue: VueRuntime,
   'vue-router': { RouterLink: LinkStub },
   '@lucide/vue': new Proxy({}, { get: () => defineComponent(() => () => h('i')) }),

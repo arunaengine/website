@@ -12,8 +12,10 @@ import RowList from '@/components/distributed/RowList.vue'
 import StorageFeatureLink from '@/components/distributed/StorageFeatureLink.vue'
 import Notice from '@/components/ui/Notice.vue'
 import RefreshButton from '@/components/ui/RefreshButton.vue'
+import SectionHeading from '@/components/ui/SectionHeading.vue'
 import StatCard from '@/components/ui/StatCard.vue'
 import { degradedRanges, isDeleting, openTransfers, presetById, stamp, type DistributedBucket } from '@/lib/distribution'
+import { ListOrdered, Server, Settings2 } from '@lucide/vue'
 
 const props = defineProps<{ bucket: DistributedBucket; admin?: boolean; busy?: boolean }>()
 const emit = defineEmits<{ (e: 'reload'): void }>()
@@ -58,27 +60,24 @@ const state = computed(() => (isDeleting(props.bucket) ? 'Deleting' : props.buck
     <AdmissionRetry v-if="bucket.live && unadmitted && admin" :live="bucket.live" @done="emit('reload')" />
     <TransferStatus v-if="transfers.length" :bucket="bucket" :transfers="transfers" />
     <DegradedNotice :ranges="degraded" />
-    <section class="surface">
-      <header class="flex items-center gap-2 border-b border-border-subtle px-5 py-4">
-        <h2 class="font-display text-sm font-semibold text-foreground">Nodes</h2>
-        <StorageFeatureLink icon question="nodes" />
-      </header>
-      <div class="space-y-3 p-5">
+    <section>
+      <SectionHeading title="Nodes" :icon="Server">
+        <template #actions>
+          <StorageFeatureLink icon question="nodes" />
+        </template>
+      </SectionHeading>
+      <div class="surface space-y-3 p-5">
         <MemberTable :bucket="bucket" />
         <BucketActions :bucket="bucket" :admin="Boolean(admin)" @changed="emit('reload')" />
       </div>
     </section>
-    <section class="surface">
-      <header class="border-b border-border-subtle px-5 py-4">
-        <h2 class="font-display text-sm font-semibold text-foreground">Ranges</h2>
-      </header>
-      <div class="p-5"><RangeTable :ranges="bucket.ranges" /></div>
+    <section>
+      <SectionHeading title="Ranges" :icon="ListOrdered" />
+      <div class="surface p-5"><RangeTable :ranges="bucket.ranges" /></div>
     </section>
-    <section v-if="settings.length > 1" class="surface">
-      <header class="border-b border-border-subtle px-5 py-4">
-        <h2 class="font-display text-sm font-semibold text-foreground">Reads and updates</h2>
-      </header>
-      <div class="px-5 py-4"><RowList :rows="settings" /></div>
+    <section v-if="settings.length > 1">
+      <SectionHeading title="Reads and updates" :icon="Settings2" />
+      <div class="surface p-5"><RowList :rows="settings" /></div>
     </section>
   </div>
 </template>

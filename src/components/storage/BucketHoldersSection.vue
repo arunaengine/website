@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Who may unlock this bucket, how ready their key copy is, and whether the
 // recovery rule holds. Group admins grant and remove explicit key holders.
-import { Trash2 } from '@lucide/vue'
+import { Trash2, Users } from '@lucide/vue'
 import { computed, ref, toRef, watch } from 'vue'
 import Badge from '@/components/ui/Badge.vue'
 import Button from '@/components/ui/Button.vue'
@@ -13,6 +13,7 @@ import DialogHeader from '@/components/ui/DialogHeader.vue'
 import DialogTitle from '@/components/ui/DialogTitle.vue'
 import Input from '@/components/ui/Input.vue'
 import Notice from '@/components/ui/Notice.vue'
+import SectionHeading from '@/components/ui/SectionHeading.vue'
 import Spinner from '@/components/ui/Spinner.vue'
 import { useAruna } from '@/composables/useAruna'
 import { useUserPicker } from '@/composables/useUserPicker'
@@ -123,12 +124,13 @@ function confirmRemoval() {
 </script>
 
 <template>
-  <section class="surface" data-holders>
-    <header class="flex flex-wrap items-center gap-2 border-b border-border-subtle px-5 py-4">
-      <h2 class="font-display text-sm font-semibold text-foreground">Key holders</h2>
-      <Badge state v-if="holders" :variant="stateVariant(recovery.label)">Recovery: {{ recovery.label }}</Badge>
-    </header>
-    <div class="space-y-3 px-5 py-4">
+  <section data-holders>
+    <SectionHeading title="Key holders" :icon="Users">
+      <template #actions>
+        <Badge state v-if="holders" :variant="stateVariant(recovery.label)">Recovery: {{ recovery.label }}</Badge>
+      </template>
+    </SectionHeading>
+    <div class="surface space-y-3 p-5">
       <Spinner v-if="state === 'loading'" show-label label="Loading the key holders" />
       <Notice v-else-if="state === 'refused'" tone="info">Only key holders and group admins see the key holders.</Notice>
       <Notice v-else-if="state === 'failed'" tone="error" :title="error ?? undefined">The key holders are unknown.</Notice>

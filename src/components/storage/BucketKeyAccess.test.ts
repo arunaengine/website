@@ -24,6 +24,7 @@ const DialogStub = defineComponent({
 })
 
 const access = compileClientComponent(new URL('./BucketKeyAccess.vue', import.meta.url), {
+  '@/components/ui/SectionHeading.vue': moduleDefault(defineComponent({ props: { title: String }, setup: (props, { slots }) => () => h('header', [h('h2', props.title), slots.actions?.()]) })),
   vue: VueRuntime,
   '@/components/storage/BucketUnlockDialog.vue': moduleDefault(DialogStub),
   '@/components/ui/Badge.vue': moduleDefault(Slotted('span')),

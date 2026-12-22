@@ -6,12 +6,14 @@ import BucketUnlockDialog from '@/components/storage/BucketUnlockDialog.vue'
 import Badge from '@/components/ui/Badge.vue'
 import Button from '@/components/ui/Button.vue'
 import Notice from '@/components/ui/Notice.vue'
+import SectionHeading from '@/components/ui/SectionHeading.vue'
 import Select from '@/components/ui/Select.vue'
 import Spinner from '@/components/ui/Spinner.vue'
 import type { BucketEncryptionResponse, BucketKeyGeneration } from '@/lib/api'
 import { ROLE_LABEL, actionError as actionMessage, durationOptions, keyGenerations, unlockView } from '@/lib/bucketEncryption'
 import { stateVariant } from '@/lib/stateBadge'
 import type { UnlockOutcome } from '@/lib/vault/bucketUnlock'
+import { KeyRound } from '@lucide/vue'
 
 const props = defineProps<{
   bucket: string
@@ -68,11 +70,9 @@ function extendKey(key: BucketKeyGeneration) {
 </script>
 
 <template>
-  <section class="surface" data-key-access>
-    <header class="flex items-center gap-2 border-b border-border-subtle px-5 py-4">
-      <h2 class="font-display text-sm font-semibold text-foreground">Key access</h2>
-    </header>
-    <div class="space-y-3 px-5 py-4">
+  <section data-key-access>
+    <SectionHeading title="Key access" :icon="KeyRound" />
+    <div class="surface space-y-3 p-5">
       <Notice v-if="!keys.reported" tone="info">
         The node did not list its key generations, so only the active key is shown.
       </Notice>

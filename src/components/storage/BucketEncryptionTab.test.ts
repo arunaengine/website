@@ -33,6 +33,7 @@ const KeyAccessStub = defineComponent({
 const load = vi.fn()
 
 const tab = compileClientComponent(new URL('./BucketEncryptionTab.vue', import.meta.url), {
+  '@/components/ui/SectionHeading.vue': moduleDefault(defineComponent({ props: { title: String }, setup: (props, { slots }) => () => h('header', [h('h2', props.title), slots.actions?.()]) })),
   vue: VueRuntime,
   '@lucide/vue': new Proxy({}, { get: () => Slotted('i') }),
   '@/components/storage/BucketEncryptionSettings.vue': moduleDefault(
@@ -149,7 +150,7 @@ describe('bucket encryption tab', () => {
     expect(text).toContain('Locked since restart')
     expect(text).toContain('Key fingerprint: abcdef0123')
     expect(text).toContain('Cipher: ChaCha20-Poly1305')
-    expect(text).toContain('Compression: zstd level 3, applied as level 4 in Pithos')
+    expect(text).toContain('Compressionzstd level 3, applied as level 4 in Pithos')
     expect(text).toContain('Key holders: 1 ready, 0 without a key, others unknown')
     expect(text).toContain('Not met')
     expect(text).toContain('Your key is ready')
@@ -193,8 +194,12 @@ describe('bucket encryption tab', () => {
     expect(text).not.toContain('Mode: Off')
     expect(text).not.toContain('key access')
     expect(text).not.toContain('Key fingerprint')
-    expect(text).toContain('Compression: zstd level 3')
+    expect(text).toContain('Compressionzstd level 3')
     expect(text).not.toContain('applied as level')
+    // An admin has the settings below, anyone else is told once who may change them.
+    expect(text).toContain('Only a group admin can change this')
+    const admin = { holder: false, ready_copy: false, admin: true }
+    expect(await render('ready', encrypted({ ...plain, caller: admin }))).not.toContain('Only a group admin can change this')
   })
 
   it('keeps the previous key of a decrypting bucket within reach', async () => {

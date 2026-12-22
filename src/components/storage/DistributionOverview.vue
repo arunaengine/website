@@ -1,5 +1,6 @@
 <script setup lang="ts">
 // Where a bucket is stored.
+import SectionHeading from '@/components/ui/SectionHeading.vue'
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
 import RowList from '@/components/distributed/RowList.vue'
@@ -34,12 +35,9 @@ const rows = computed(() => {
 </script>
 
 <template>
-  <section class="surface">
-    <header class="flex items-center gap-2 border-b border-border-subtle px-5 py-4">
-      <HardDrive class="size-4 text-primary" />
-      <h2 class="font-display text-sm font-semibold text-foreground">{{ bucket.live ? 'Stored on' : 'Storage' }}</h2>
-    </header>
-    <div class="px-5 py-4">
+  <section>
+    <SectionHeading :title="bucket.live ? 'Stored on' : 'Storage'" :icon="HardDrive" />
+    <div class="surface p-5">
       <RowList :rows="rows">
         <template #stored="{ row }">
           <template v-if="isMulti(bucket)">

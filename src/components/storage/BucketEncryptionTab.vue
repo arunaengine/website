@@ -11,9 +11,11 @@ import BucketTokensSection from '@/components/storage/BucketTokensSection.vue'
 import Badge from '@/components/ui/Badge.vue'
 import DetailList, { type Detail } from '@/components/ui/DetailList.vue'
 import DocsLink from '@/components/ui/DocsLink.vue'
+import FactTile from '@/components/ui/FactTile.vue'
 import NodeLabel from '@/components/ui/NodeLabel.vue'
 import Notice from '@/components/ui/Notice.vue'
 import RefreshButton from '@/components/ui/RefreshButton.vue'
+import SectionHeading from '@/components/ui/SectionHeading.vue'
 import SectionSkeleton from '@/components/ui/SectionSkeleton.vue'
 import { useBucketEncryption } from '@/composables/useBucketEncryption'
 import {
@@ -29,7 +31,7 @@ import {
   transitionView,
 } from '@/lib/bucketEncryption'
 import { stateVariant } from '@/lib/stateBadge'
-import { KeyRound } from '@lucide/vue'
+import { FileArchive, Lock, LockOpen, RefreshCcw, Server } from '@lucide/vue'
 
 const props = defineProps<{ bucket: string; nodeId: string | null; groupId: string | null }>()
 
@@ -63,7 +65,6 @@ const details = computed<Detail[]>(() => {
     }
     items.push({ label: 'Key holders', value: holderSummary(current.holders) })
   }
-  items.push({ label: 'Compression', value: compressionSummary(compression.value, encrypted.value) })
   return items
 })
 
@@ -74,7 +75,8 @@ const permitted = computed(() => {
   // Key holding says nothing on a bucket without encryption.
   if (encrypted.value && caller.holder && caller.ready_copy) lines.push('Your key is ready')
   else if (encrypted.value && caller.holder) lines.push('Your key is ready after the next unlock')
-  if (!lines.length) lines.push('Read only. Ask a key holder or group admin.')
+  // An admin changes the settings below, so only others are told that they cannot.
+  if (!lines.length && !caller.admin) lines.push(encrypted.value ? 'Read only. Ask a key holder or group admin.' : 'Only a group admin can change this')
   return lines
 })
 
@@ -89,7 +91,7 @@ const WARNINGS = [
 </script>
 
 <template>
-  <div class="space-y-5">
+  <div class="space-y-8">
     <Notice v-if="outcomeUnknown" tone="warning" title="Unlock unconfirmed" data-unconfirmed>
       Unlocking stays blocked until the node reports its state again; the key is never sent twice on its own.
     </Notice>
@@ -114,22 +116,24 @@ const WARNINGS = [
         answers again.
         <RefreshButton class="mt-2" label="Read the state again" :busy="refreshing" @click="encryption.load()" />
       </Notice>
-      <section class="surface">
-        <header class="flex flex-wrap items-center gap-2 border-b border-border-subtle px-5 py-4">
-          <KeyRound class="size-4 text-primary" />
-          <h2 class="font-display text-sm font-semibold text-foreground">Encryption</h2>
-          <DocsLink icon topic="encrypted-buckets" />
-          <Badge state v-if="lock" :variant="stateVariant(lock.label)" data-lock-state>{{ lock.label }}</Badge>
-          <span class="ml-auto inline-flex items-center gap-2 text-xs text-muted-foreground">
-            <template v-if="encryption.nodeId.value">
-              Reported by <NodeLabel :node-id="encryption.nodeId.value" size="sm" />
-            </template>
-            <RefreshButton size="xs" sr-label="Read the encryption state again" :busy="refreshing" @click="encryption.load()" />
-          </span>
-        </header>
-        <div class="space-y-4 px-5 py-4">
-          <p v-if="lock" class="text-xs text-muted-foreground">{{ lock.detail }}</p>
-          <DetailList :items="details" />
+      <section>
+        <SectionHeading title="Encryption" :icon="Lock">
+          <template #actions>
+            <DocsLink button topic="encrypted-buckets" />
+            <RefreshButton sr-label="Read the encryption state again" :busy="refreshing" @click="encryption.load()" />
+          </template>
+        </SectionHeading>
+        <div class="surface space-y-5 p-5">
+          <dl class="grid gap-x-4 gap-y-5 sm:grid-cols-3">
+            <FactTile v-if="lock" :icon="encrypted ? Lock : LockOpen" label="State">
+              <Badge state :variant="stateVariant(lock.label)" data-lock-state>{{ lock.label }}</Badge>
+              <!-- "Not encrypted" says it all; every other state tells what it means here. -->
+              <span v-if="lock.label !== 'Not encrypted'" class="mt-1 block text-xs font-normal text-muted-foreground">{{ lock.detail }}</span>
+            </FactTile>
+            <FactTile :icon="FileArchive" label="Compression">{{ compressionSummary(compression, encrypted) }}</FactTile>
+            <FactTile v-if="encryption.nodeId.value" :icon="Server" label="Reported by"><NodeLabel :node-id="encryption.nodeId.value" class="[&>span]:text-[15px]" /></FactTile>
+          </dl>
+          <DetailList v-if="details.length" :items="details" />
           <div v-if="encrypted" class="flex flex-wrap items-center gap-2 text-xs">
             <span class="text-muted-foreground">Recovery</span>
             <Badge state :variant="stateVariant(recovery.label)" data-recovery>{{ recovery.label }}</Badge>
@@ -139,13 +143,11 @@ const WARNINGS = [
         </div>
       </section>
 
-
-      <section v-if="transition" class="surface" data-transition>
-        <header class="flex flex-wrap items-center gap-2 border-b border-border-subtle px-5 py-4">
-          <h2 class="font-display text-sm font-semibold text-foreground">{{ transition.title }}</h2>
-          <Badge state :variant="stateVariant(transition.state)">{{ transition.state }}</Badge>
-        </header>
-        <div class="space-y-2 px-5 py-4 text-xs text-muted-foreground">
+      <section v-if="transition" data-transition>
+        <SectionHeading :title="transition.title" :icon="RefreshCcw">
+          <template #actions><Badge state :variant="stateVariant(transition.state)">{{ transition.state }}</Badge></template>
+        </SectionHeading>
+        <div class="surface space-y-2 p-5 text-xs text-muted-foreground">
           <p>{{ transition.detail }}</p>
           <Notice v-if="status.transition?.blocked_reason" tone="warning">{{ status.transition.blocked_reason }}</Notice>
         </div>
