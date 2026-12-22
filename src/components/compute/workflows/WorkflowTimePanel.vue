@@ -214,12 +214,12 @@ const taskName = (task: WorkflowTask) => `${task.step}${task.index !== null && t
             </div>
             <table class="data-table border-t border-border-subtle">
               <thead>
-                <tr class="[&>th]:whitespace-nowrap"><th class="pl-5">Task</th><th v-if="failed?.size"><span class="sr-only">State</span></th><th v-if="stepNamed" class="max-sm:hidden">Step</th><th class="num max-sm:hidden">Before it</th><th class="num">Waited</th><th class="num max-sm:pr-5">Ran</th><th class="num pr-5 max-sm:hidden">Attempts</th></tr>
+                <tr class="[&>th]:whitespace-nowrap"><th class="pl-5">Task</th><th v-if="failed?.size" class="max-sm:hidden"><span class="sr-only">State</span></th><th v-if="stepNamed" class="max-sm:hidden">Step</th><th class="num max-sm:hidden">Before it</th><th class="num">Waited</th><th class="num max-sm:pr-5">Ran</th><th class="num pr-5 max-sm:hidden">Attempts</th></tr>
               </thead>
               <tbody>
                 <tr v-for="task in pathPages.shown.value" :key="task.task" class="cursor-pointer" @click="emit('open-task', task.task)">
-                  <td class="w-full max-w-0 pl-5 text-[13px]"><MiddleText :text="task.name" :tail="6" data-path-task /></td>
-                  <td v-if="failed?.size"><StatusPill v-if="taskFailed(task.task)" state="Failed" /></td>
+                  <td class="w-full max-w-0 pl-5 text-[13px]"><MiddleText :text="task.name" :tail="6" data-path-task /><StatusPill v-if="taskFailed(task.task)" state="Failed" class="mb-1 mt-1.5 sm:hidden" /></td>
+                  <td v-if="failed?.size" class="max-sm:hidden"><StatusPill v-if="taskFailed(task.task)" state="Failed" /></td>
                   <td v-if="stepNamed" class="whitespace-nowrap font-mono text-xs max-sm:hidden">{{ task.step }}</td>
                   <td class="num whitespace-nowrap text-xs max-sm:hidden">{{ ms(task.gap) }}</td>
                   <td class="num whitespace-nowrap text-xs">{{ ms(task.waited) }}</td>

@@ -43,7 +43,7 @@ import {
 } from '@/lib/workflows/composedModel'
 import { buildForm, leafFields, readFieldText, setValue, valueAt, type FormField, type Schema } from '@/lib/workflows/schemaForm'
 import type { Json, JsonObject } from '@/lib/workflows/yamlText'
-import { Plus, Settings2, X } from '@lucide/vue'
+import { FileInput, FileOutput, Plus, Wrench, X } from '@lucide/vue'
 
 const props = defineProps<{
   open: boolean
@@ -345,9 +345,9 @@ const title = computed(() => {
 </script>
 
 <template>
-  <DetailDialog :open="open" :fit="!step" @update:open="(value: boolean) => emit('update:open', value)">
+  <DetailDialog :open="open" :fit="!step" :content-class="step ? undefined : 'max-w-2xl'" @update:open="(value: boolean) => emit('update:open', value)">
     <template #header>
-      <DialogTitle :icon="Settings2" class="truncate">{{ title }}</DialogTitle>
+      <DialogTitle :icon="step ? Wrench : input ? FileInput : FileOutput" class="truncate" :class="step ? '' : 'leading-[2.75rem]'">{{ title }}</DialogTitle>
       <DialogDescription v-if="step" class="mt-1 truncate font-mono text-xs text-muted-foreground">
         {{ step.tool }}<template v-if="step.version">@{{ step.version }}</template>
         <template v-if="step.card?.language"> · {{ languageLabel(step.card.language) }}</template>
@@ -494,11 +494,10 @@ const title = computed(() => {
       </Tabs>
     </div>
 
-    <div v-else-if="input && inputDraft" class="grid gap-3 sm:grid-cols-2">
+    <div v-else-if="input && inputDraft" class="grid gap-x-4 gap-y-4 sm:grid-cols-2">
       <label class="space-y-1 text-xs font-medium text-foreground">
         Name<Input v-model="inputName" aria-label="Name" @update:model-value="inputNameError = null" />
         <span v-if="inputNameError" class="block font-normal text-destructive" data-field-problem>{{ inputNameError }}</span>
-        <span v-else class="block font-normal text-muted-foreground">Unique name without slashes</span>
       </label>
       <label class="space-y-1 text-xs font-medium text-foreground">Type<Select :model-value="inputDraft.type" :options="INPUT_TYPES" aria-label="Type" @update:model-value="(value: string) => patchInput({ type: value })" /></label>
       <div class="space-y-1 text-xs font-medium text-foreground" data-default>
@@ -524,6 +523,12 @@ const title = computed(() => {
         Connect to step input
         <Select :model-value="connectTo" :options="[{ value: '', label: 'Not now' }, ...targets]" aria-label="Connect to step input" @update:model-value="(value: string) => (connectTo = value)" />
       </label>
+      <div class="divide-y divide-border-subtle rounded-lg border border-border-subtle text-[13px] font-medium text-foreground sm:col-span-2">
+        <label class="flex cursor-pointer items-center justify-between gap-4 px-3 py-2.5">Required<Switch :checked="inputDraft.required" aria-label="Required" @update:checked="(value: boolean) => patchInput({ required: value })" /></label>
+        <label class="flex cursor-pointer items-center justify-between gap-4 px-3 py-2.5">A list of items<Switch :checked="inputDraft.list" aria-label="A list" @update:checked="(value: boolean) => patchInput({ list: value })" /></label>
+        <label v-if="isFile" class="flex cursor-pointer items-center justify-between gap-4 px-3 py-2.5">A pair of files per sample<Switch :checked="inputDraft.pair" aria-label="A pair" @update:checked="(value: boolean) => patchInput({ pair: value })" /></label>
+      </div>
+      <label class="space-y-1 text-xs font-medium text-foreground sm:col-span-2">Description<Textarea :model-value="inputDraft.description ?? ''" @update:model-value="(value: string) => patchInput({ description: value || undefined })" /></label>
       <div v-if="isFile" class="space-y-1 text-xs font-medium text-foreground sm:col-span-2">
         <span>Formats</span>
         <ul v-if="chosenFormats.length" class="flex flex-wrap gap-1.5" aria-label="Chosen formats">
@@ -539,7 +544,7 @@ const title = computed(() => {
         <Input v-model="formatSearch" placeholder="Search formats" aria-label="Search formats" />
         <p v-if="formatPicker.state.value === 'failed'" class="font-normal text-destructive">The node's formats could not be searched.</p>
         <p v-else-if="formatPicker.state.value === 'ready' && !formatPicker.items.value.length && !formatPicker.hasNext.value" class="font-normal text-muted-foreground">No format matches.</p>
-        <ul v-if="formatPicker.items.value.length" class="divide-y divide-border-subtle rounded-md border border-border" aria-label="Formats of the node" :aria-busy="formatPicker.state.value === 'loading'">
+        <ul v-if="formatPicker.items.value.length" class="divide-y divide-border-subtle rounded-lg border border-border-subtle" aria-label="Formats of the node" :aria-busy="formatPicker.state.value === 'loading'">
           <li v-for="row in formatPicker.items.value" :key="row.id" class="flex items-center justify-between gap-3 px-3 py-1.5 font-normal">
             <span class="min-w-0"><span class="text-foreground">{{ row.label }}</span> <span class="font-mono text-xs text-muted-foreground">{{ row.id }}</span></span>
             <Button variant="outline" size="sm" :aria-label="`Add ${row.label}`" @click="chosenFormats = [...chosenFormats, row.id]">Add</Button>
@@ -551,10 +556,6 @@ const title = computed(() => {
           <Button variant="outline" size="sm" :disabled="!formatPicker.hasNext.value" @click="formatPicker.nextPage()">Next</Button>
         </div>
       </div>
-      <span class="flex items-center gap-2 text-xs text-foreground"><Switch :checked="inputDraft.list" aria-label="A list" @update:checked="(value: boolean) => patchInput({ list: value })" />A list of items</span>
-      <span v-if="isFile" class="flex items-center gap-2 text-xs text-foreground"><Switch :checked="inputDraft.pair" aria-label="A pair" @update:checked="(value: boolean) => patchInput({ pair: value })" />A pair of files per sample</span>
-      <span class="flex items-center gap-2 text-xs text-foreground"><Switch :checked="inputDraft.required" aria-label="Required" @update:checked="(value: boolean) => patchInput({ required: value })" />Required</span>
-      <label class="space-y-1 text-xs font-medium text-foreground sm:col-span-2">Description<Textarea :model-value="inputDraft.description ?? ''" @update:model-value="(value: string) => patchInput({ description: value || undefined })" /></label>
     </div>
 
     <div v-else-if="output" class="space-y-3">
@@ -569,12 +570,12 @@ const title = computed(() => {
 
     <template #footer>
       <div class="flex flex-wrap items-center justify-between gap-2">
-        <Button v-if="nodeId" variant="ghost" size="sm" class="text-destructive" @click="emit('remove', nodeId); emit('update:open', false)">
+        <Button v-if="nodeId" variant="outline" class="text-destructive" @click="emit('remove', nodeId); emit('update:open', false)">
           Remove {{ step ? 'step' : input ? 'input' : 'output' }}
         </Button>
         <div class="ml-auto flex gap-2">
-          <Button variant="outline" size="sm" @click="emit('update:open', false)">Cancel</Button>
-          <Button size="sm" @click="done">Done</Button>
+          <Button variant="outline" @click="emit('update:open', false)">Cancel</Button>
+          <Button @click="done">Done</Button>
         </div>
       </div>
     </template>

@@ -10,7 +10,9 @@ import EmptyState from '@/components/ui/EmptyState.vue'
 import ErrorPanel from '@/components/ui/ErrorPanel.vue'
 import FilterChips from '@/components/ui/FilterChips.vue'
 import ListPager from '@/components/ui/ListPager.vue'
+import FactTile from '@/components/ui/FactTile.vue'
 import NodeLabel from '@/components/ui/NodeLabel.vue'
+import SectionHeading from '@/components/ui/SectionHeading.vue'
 import Notice from '@/components/ui/Notice.vue'
 import SectionSkeleton from '@/components/ui/SectionSkeleton.vue'
 import StatusPill from '@/components/ui/StatusPill.vue'
@@ -23,6 +25,7 @@ import { formatCount } from '@/lib/formatCount'
 import { compareRuns, figureDelta, filterPairs, type CompareFilter, type RunComparison, type TaskPair } from '@/lib/workflows/compare'
 import { bytesText, runStateLabel } from '@/lib/workflows/runState'
 import { formatBytes, formatDateTime, formatDuration, truncateMiddle } from '@/lib/utils'
+import { CalendarDays, Clock, Diff, GitBranch, GitCompare, ListTodo, MapPin } from '@lucide/vue'
 
 interface Side {
   run: WorkflowRunSnapshot
@@ -170,37 +173,35 @@ const totalsRows = computed(() => {
 
 <template>
   <div>
-    <PageHeader title="Compare runs" :crumbs="[{ label: 'Runs', to: { name: 'compute', query: { tab: 'monitor' }, hash: '#monitor-runs' } }, { label: 'Compare' }]" :docs="{ topic: 'compute-run', section: 'Follow the run' }" />
+    <PageHeader title="Compare runs" :icon="GitCompare" tone="indigo" :crumbs="[{ label: 'Runs', to: { name: 'compute', query: { tab: 'monitor' }, hash: '#monitor-runs' } }, { label: 'Compare' }]" :docs="{ topic: 'compute-run', section: 'Follow the run' }" />
 
-    <div class="w-full space-y-5 px-4 py-6 sm:px-6">
+    <div class="w-full space-y-6 px-4 py-6 sm:px-6">
       <SectionSkeleton v-if="state === 'loading'" />
       <ErrorPanel v-else-if="state === 'error'" :message="error || 'The runs could not be read.'" @retry="load" />
       <template v-else-if="sides && comparison">
         <Notice v-if="!comparison.sameWorkflow" tone="warning">These runs belong to different workflows, so most tasks will not pair.</Notice>
 
         <section class="grid gap-4 md:grid-cols-2" aria-label="Runs">
-          <div v-for="(side, index) in [sides.first, sides.second]" :key="side.run.run_id" class="surface space-y-2 p-5" :data-side="index ? 'B' : 'A'">
+          <div v-for="(side, index) in [sides.first, sides.second]" :key="side.run.run_id" class="surface space-y-4 p-5" :data-side="index ? 'B' : 'A'">
             <div class="flex flex-wrap items-center gap-2">
-              <span class="text-xs font-normal text-muted-foreground">{{ index ? 'Run B' : 'Run A' }}</span>
+              <span class="type-card-title">{{ index ? 'Run B' : 'Run A' }}</span>
               <RouterLink :to="runRoute(side)" class="flex min-w-0 flex-1 font-mono text-xs text-primary hover:underline"><span :title="side.run.run_id">{{ truncateMiddle(side.run.run_id) }}</span></RouterLink>
               <StatusPill :state="runStateLabel(side.run.state)" />
             </div>
-            <dl class="grid grid-cols-[8rem_minmax(0,1fr)] gap-x-3 gap-y-1 text-xs">
-              <dt class="text-muted-foreground">Workflow</dt>
-              <dd class="flex min-w-0"><MiddleText :text="`${side.run.workflow_name || side.run.workflow_id}@${side.run.version}`" :tail="10" class="font-mono" /></dd>
-              <dt class="text-muted-foreground">Started</dt>
-              <dd>{{ side.run.created_at ? formatDateTime(side.run.created_at) : 'Unknown' }}</dd>
-              <dt class="text-muted-foreground">Tasks</dt>
-              <dd class="tabular-nums">{{ formatCount(side.tasks.length) }}</dd>
-              <dt class="text-muted-foreground">Node</dt>
-              <dd><NodeLabel v-if="side.run.node_id || side.node" :node-id="(side.run.node_id || side.node)!" size="sm" /><span v-else class="text-muted-foreground">Unknown</span></dd>
+            <dl class="grid gap-x-6 gap-y-4 border-t border-border-subtle pt-4 sm:grid-cols-2">
+              <FactTile :icon="GitBranch" label="Workflow"><MiddleText :text="`${side.run.workflow_name || side.run.workflow_id}@${side.run.version}`" :tail="10" /></FactTile>
+              <FactTile :icon="CalendarDays" label="Started">{{ side.run.created_at ? formatDateTime(side.run.created_at) : 'Unknown' }}</FactTile>
+              <FactTile :icon="ListTodo" label="Tasks"><span class="tabular-nums">{{ formatCount(side.tasks.length) }}</span></FactTile>
+              <FactTile :icon="MapPin" label="Node"><NodeLabel v-if="side.run.node_id || side.node" :node-id="(side.run.node_id || side.node)!" class="*:text-[15px]" /><span v-else class="font-normal text-muted-foreground">Unknown</span></FactTile>
             </dl>
           </div>
         </section>
 
         <Notice v-if="verdict" :tone="verdict.tone" :title="verdict.title" data-verdict>{{ verdict.text }}</Notice>
 
-        <section class="surface overflow-x-auto" aria-label="Time and transfer">
+        <section aria-labelledby="figures-heading">
+          <SectionHeading id="figures-heading" title="Time and transfer" :icon="Clock" tone="indigo" />
+          <div class="surface overflow-x-auto">
           <table class="data-table">
             <thead><tr><th class="pl-5">Figure</th><th class="num">Run A</th><th class="num">Run B</th><th class="num pr-5">B against A</th></tr></thead>
             <tbody>
@@ -212,10 +213,12 @@ const totalsRows = computed(() => {
               </tr>
             </tbody>
           </table>
+          </div>
         </section>
 
-        <section class="surface space-y-3 p-5" aria-labelledby="differences-heading">
-          <h2 id="differences-heading" class="text-sm font-semibold text-foreground">What differs between the runs</h2>
+        <section aria-labelledby="differences-heading">
+          <SectionHeading id="differences-heading" title="Differences" :icon="Diff" tone="indigo" />
+          <div class="surface space-y-3 p-5">
           <p v-if="sameAll" class="text-sm text-muted-foreground">The runs have the same workflow version, parameters and inputs.</p>
           <template v-else>
             <p v-if="!comparison.sameVersion" class="text-sm">
@@ -235,14 +238,16 @@ const totalsRows = computed(() => {
               </table>
             </div>
           </template>
+          </div>
         </section>
 
-        <section class="surface overflow-hidden" aria-labelledby="tasks-heading">
+        <section aria-labelledby="tasks-heading">
+          <SectionHeading id="tasks-heading" title="Tasks" :icon="ListTodo" />
+          <div class="surface overflow-hidden">
           <div class="flex flex-wrap items-center gap-3 border-b border-border-subtle px-5 py-3">
-            <h2 id="tasks-heading" class="text-sm font-semibold text-foreground">Tasks</h2>
             <FilterChips :model-value="filter" :options="chips" aria-label="Task pairs" @update:model-value="setFilter" />
           </div>
-          <EmptyState v-if="!shownPairs.length" compact :title="filter === 'all' ? 'Neither run has tasks.' : 'No task pairs match.'" />
+          <EmptyState v-if="!shownPairs.length" compact :title="filter === 'all' ? 'Neither run has tasks' : 'No task pairs match'" class="rounded-none border-0 shadow-none" />
           <div v-else class="overflow-x-auto">
             <table class="data-table">
               <thead>
@@ -272,6 +277,7 @@ const totalsRows = computed(() => {
             </table>
           </div>
           <ListPager v-if="paged" v-model:page="page" v-model:page-size="pageSize" :total="total" class="border-t border-border-subtle" />
+          </div>
         </section>
       </template>
     </div>

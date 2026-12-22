@@ -614,7 +614,6 @@ describe('workflow studio', () => {
     const dialog = nodes(root).find((node) => node.props['data-detail-dialog'] === 'centered')!
     const pills = nodes(dialog).filter((node) => node.props['data-format'] !== undefined).map((node) => content(node).trim())
     expect(pills).toEqual(['FASTQformat_1930', 'format_9999Not known to this node'])
-    expect(content(dialog)).toContain('Unique name without slashes')
   })
 
   it('asks the node for the formats of the typed words, a page at a time', async () => {

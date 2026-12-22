@@ -441,7 +441,7 @@ async function publish() {
               <template #footer>
                 <div class="flex flex-wrap items-center justify-between gap-3 text-xs text-muted-foreground">
                   <span class="tabular-nums">{{ tasksRange }}</span>
-                  <div class="flex flex-wrap items-center gap-3">
+                  <div v-if="run.tasks.value.length > 10 || run.taskPage.value > 1 || run.tasksHaveNext.value" class="flex flex-wrap items-center gap-3">
                     <label class="flex items-center gap-2 max-sm:hidden">
                       Rows per page
                       <Select :model-value="String(run.taskPageSize.value)" :options="SIZES" aria-label="Rows per page" class="h-8 w-20 text-xs text-foreground" @update:model-value="(value: string) => run.setTaskPageSize(Number(value))" />
