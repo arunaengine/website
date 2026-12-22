@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest'
-import { formatBytes, formatDate, formatDateTime, formatDuration, formatResourceGb, gbToGib, gibToGb, urlSegments } from './utils'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { formatBytes, formatDate, formatDateTime, formatDuration, formatResourceGb, gbToGib, gibToGb, relativeTime, urlSegments } from './utils'
 
 describe('formatDateTime', () => {
   it('reads day, short month, year and a 24 hour clock without seconds', () => {
@@ -12,6 +12,19 @@ describe('formatDateTime', () => {
     expect(formatDate('2026-04-05', true)).toBe('5 Apr 2026')
     expect(formatDateTime('2026-04-05T00:30:00Z', true)).toBe('5\u00a0Apr\u00a02026,\u00a000:30')
     expect(formatDateTime('not a date')).toBe('')
+  })
+})
+
+describe('relativeTime', () => {
+  afterEach(() => vi.useRealTimers())
+
+  it('counts within a week and names the date beyond it, in both directions', () => {
+    vi.useFakeTimers({ now: new Date(2026, 11, 22, 12, 0) })
+    const at = (days: number) => relativeTime(new Date(2026, 11, 22 + days, 12, 0).toISOString())
+    expect(at(-6)).toBe('6\u00a0days ago')
+    expect(at(-8)).toBe('14\u00a0Dec\u00a02026')
+    expect(at(6)).toBe('in 6\u00a0days')
+    expect(at(8)).toBe('30\u00a0Dec\u00a02026')
   })
 })
 

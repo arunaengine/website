@@ -49,9 +49,12 @@ function spanWords(sec: number): string {
   return months < 12 ? amount(months, 'month') : amount(Math.round(months / 12), 'year')
 }
 
-// Past timestamps read "5 min ago", future ones "in 5 min" (e.g. expiry columns).
+const WEEK = 7 * 24 * 60 * 60
+
+// Within a week "5 min ago", or "in 5 min" for what lies ahead; anything further is told by its date.
 export function relativeTime(iso: string): string {
   const sec = Math.round((Date.now() - new Date(iso).getTime()) / 1000)
+  if (Math.abs(sec) > WEEK) return formatDate(iso).replaceAll(' ', '\u00a0')
   if (sec < 0) return `in ${spanWords(-sec)}`
   return sec < 45 ? 'just now' : `${spanWords(sec)} ago`
 }

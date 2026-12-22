@@ -44,7 +44,7 @@ describe('recent runs', () => {
     expect(rows).toHaveLength(5)
     expect(nodes(rows[0]).some((node) => node.props['data-pill'] === 'Completed')).toBe(true)
     expect(nodes(rows[1]).some((node) => node.props['data-pill'] === 'Failed')).toBe(true)
-    expect(content(rows[0]).replace(/\s+/g, '')).toMatch(/^Annotategenome0Node:GiessenmanagementStarted.+agoCompleted$/)
+    expect(content(rows[0]).replace(/\s+/g, '')).toMatch(/^Annotategenome0Node:GiessenmanagementStarted\d+\w{3}\d{4}Completed$/)
     const name = element(rows[0], (node) => node.tag === 'a' && content(node).includes('Annotate genome 0'))
     expect(JSON.parse(String(name.props['data-to']))).toEqual({ name: 'task', params: { taskId: 't0' } })
     expect(String(name.props.class)).toContain('line-clamp-2')
