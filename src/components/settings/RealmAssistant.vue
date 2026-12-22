@@ -59,6 +59,11 @@ const changedBy = computed(() => {
   return id ? cachedUser(id)?.name ?? id : ''
 })
 
+// The form as it was last read or stored, so Save waits for a change.
+const formText = () => JSON.stringify([kind.value, label.value, baseUrl.value, apiKey.value, allowed.value, defaultModel.value, dailyLimit.value, userHeader.value, sessionHeader.value])
+const baseline = ref('')
+const dirty = computed(() => formText() !== baseline.value)
+
 function client() {
   return { baseUrl: apiBaseUrl.value, token: authToken.value }
 }
@@ -77,6 +82,7 @@ function fill(next: CentralAssistant | null) {
   userHeader.value = next.admin?.user_header ?? USER_HEADER
   sessionHeader.value = next.admin?.session_header ?? SESSION_HEADER
   if (next.admin) void resolveUsers([next.admin.changed_by])
+  baseline.value = formText()
 }
 
 async function run(action: () => Promise<void>) {
@@ -262,7 +268,7 @@ onMounted(async () => {
             <Button variant="outline" size="sm" :disabled="busy || !setup" @click="run(test)">
               <PlugZap class="size-3.5" /> Test
             </Button>
-            <Button size="sm" :disabled="busy" @click="save"><Save class="size-3.5" /> Save</Button>
+            <Button size="sm" :disabled="busy || !dirty" @click="save"><Save class="size-3.5" /> Save</Button>
           </span>
         </div>
       </div>

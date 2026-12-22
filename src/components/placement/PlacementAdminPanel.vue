@@ -4,6 +4,7 @@ import { computed, ref, toRaw, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import StrategyEditor from '@/components/placement/StrategyEditor.vue'
 import NodeAttributesSection from '@/components/storage/NodeAttributesSection.vue'
+import GroupMark from '@/components/groups/GroupMark.vue'
 import Button from '@/components/ui/Button.vue'
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
 import DropdownMenu from '@/components/ui/DropdownMenu.vue'
@@ -12,7 +13,6 @@ import DropdownMenuItem from '@/components/ui/DropdownMenuItem.vue'
 import DropdownMenuTrigger from '@/components/ui/DropdownMenuTrigger.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import ErrorPanel from '@/components/ui/ErrorPanel.vue'
-import IconTile from '@/components/ui/IconTile.vue'
 import Input from '@/components/ui/Input.vue'
 import SearchableSelect from '@/components/ui/SearchableSelect.vue'
 import Select from '@/components/ui/Select.vue'
@@ -360,7 +360,7 @@ watch(
             <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 px-5 py-3">
               <p class="min-w-0 flex-1 basis-64 text-[13px] leading-[18px] empty:hidden" :class="saveError ? 'text-destructive' : 'text-status-ok'" role="status">{{ saveError ?? saveMessage }}</p>
               <div class="ml-auto flex items-center gap-2">
-                <Button variant="outline" size="sm" :disabled="!strategyDirty || busy" @click="resetStrategy">{{ creatingStrategy ? 'Cancel' : 'Reset' }}</Button>
+                <Button v-if="strategyDirty || creatingStrategy" variant="outline" size="sm" :disabled="busy" @click="resetStrategy">{{ creatingStrategy ? 'Cancel' : 'Reset' }}</Button>
                 <Button size="sm" :disabled="!strategyDirty || busy" @click="saveStrategy"><Save class="h-3.5 w-3.5" /> Save</Button>
               </div>
             </div>
@@ -381,7 +381,7 @@ watch(
           </div>
           <EmptyState v-if="config && !groupBindings.length" compact bare :icon="Users" title="No group bindings" />
           <div v-for="binding in groupBindings" v-else :key="binding.scope.group_id" class="flex items-center gap-3 px-5 py-3">
-            <IconTile :icon="Users" size="sm" />
+            <GroupMark :id="binding.scope.group_id" :name="groupName(binding.scope.group_id)" size="sm" />
             <div class="min-w-0 flex-1">
               <div class="text-sm font-medium text-foreground" :title="binding.scope.group_id">{{ groupName(binding.scope.group_id) }}</div>
               <div class="type-secondary">{{ config?.strategies.find((strategy) => strategy.strategy_id === binding.strategy_id)?.name || binding.strategy_id }}</div>

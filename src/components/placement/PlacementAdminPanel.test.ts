@@ -133,6 +133,7 @@ const PlacementAdminPanel = compileClientComponent(
     vue: VueRuntime,
     'vue-router': { RouterLink: RouterLinkStub },
     '@/components/storage/NodeAttributesSection.vue': moduleDefault(PassThroughStub),
+    '@/components/groups/GroupMark.vue': { __esModule: true, default: { render: () => null } },
     '@/components/placement/StrategyEditor.vue': moduleDefault(StrategyEditor),
     '@/components/ui/Badge.vue': moduleDefault(BadgeStub),
     '@/components/ui/Button.vue': moduleDefault(ButtonStub),
@@ -328,7 +329,7 @@ describe('record placement run family controls', () => {
     const mounted = await mountPanel(familyId)
     await press(button(mounted.root, 'New rule'))
     await press(button(mounted.root, 'Cancel'))
-    expect(button(mounted.root, 'Reset').props.disabled).toBe(true)
+    expect(() => button(mounted.root, 'Reset')).toThrow()
     expect(mutateRealmPlacement).not.toHaveBeenCalled()
     mounted.app.unmount()
   })

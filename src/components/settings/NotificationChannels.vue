@@ -1,8 +1,9 @@
 <script setup lang="ts">
 // Where notices go besides the bell: the caller's notification emails and webhook, and for realm
 // admins the mail server the realm sends with. The bell's inbox stays the full record.
-import { computed, ref, watch, type Ref } from 'vue'
-import { Mail, Send, Server } from '@lucide/vue'
+import { computed, nextTick, ref, watch, type Ref } from 'vue'
+import { ChevronDown, Mail, Send, Server } from '@lucide/vue'
+import IconTile from '@/components/ui/IconTile.vue'
 import Button from '@/components/ui/Button.vue'
 import CopyButton from '@/components/ui/CopyButton.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
@@ -74,7 +75,12 @@ const hookError = ref<string | null>(null)
 const realmError = ref<string | null>(null)
 
 // The realm's mail server is set up further down this page.
-const openRealmEmail = () => document.getElementById('notify-realm-host')?.focus()
+const realmOpen = ref(false)
+async function openRealmEmail() {
+  realmOpen.value = true
+  await nextTick()
+  document.getElementById('notify-realm-host')?.focus()
+}
 
 const client = () => ({ baseUrl: apiBaseUrl.value, token: authToken.value })
 
@@ -361,7 +367,7 @@ const canSaveRealm = computed(() => Boolean(host.value.trim() && from.value.trim
               </div>
               <div v-if="realm.configured || optIn" class="flex flex-wrap items-center justify-between gap-3 border-t border-border-subtle px-5 py-3">
                 <p class="min-w-0 text-xs" :class="emailError ? 'text-destructive' : 'text-muted-foreground'">
-                  {{ emailError ?? (optIn ? `On since ${formatDateTime(optIn.created_at_ms)}` : 'Off') }}
+                  {{ emailError ?? (optIn ? `On since ${formatDateTime(optIn.created_at_ms)}` : 'Status: Off') }}
                 </p>
                 <div class="flex gap-2">
                   <Button v-if="optIn" size="sm" variant="outline" :disabled="Boolean(busy)" @click="stopEmail">Turn off</Button>
@@ -389,7 +395,7 @@ const canSaveRealm = computed(() => Boolean(host.value.trim() && from.value.trim
                 </div>
               </Notice>
               <div class="flex flex-wrap items-center justify-between gap-3 border-t border-border-subtle px-5 py-3">
-                <p class="min-w-0 text-xs" :class="hookError ? 'text-destructive' : 'text-muted-foreground'">{{ hookError ?? (hook ? 'On' : 'Off') }}</p>
+                <p class="min-w-0 text-xs" :class="hookError ? 'text-destructive' : 'text-muted-foreground'">{{ hookError ?? (hook ? 'Status: On' : 'Status: Off') }}</p>
                 <div class="flex gap-2">
                   <Button v-if="hook" size="sm" variant="outline" :disabled="Boolean(busy)" @click="removeHook">Remove</Button>
                   <Button size="sm" :disabled="!hookUrl.trim() || Boolean(busy)" @click="saveHook">Save</Button>
@@ -401,8 +407,14 @@ const canSaveRealm = computed(() => Boolean(host.value.trim() && from.value.trim
       </template>
 
       <section v-if="isRealmAdmin" aria-labelledby="notify-realm-heading">
-        <SectionHeading id="notify-realm-heading" title="Realm email" :icon="Server" info="The mail server every server node sends notification emails with." />
-        <div class="surface">
+        <!-- The realm's mail server, below the settings of the person and closed until it is asked for. -->
+        <details class="group/realm surface" :open="realmOpen" @toggle="realmOpen = ($event.target as HTMLDetailsElement).open">
+          <summary class="flex min-h-14 cursor-pointer list-none items-center gap-3 px-5 py-3 hover:bg-muted/40">
+            <IconTile :icon="Server" size="sm" />
+            <span class="flex min-w-0 flex-1 flex-wrap items-center gap-x-3"><h2 id="notify-realm-heading" class="type-card-title" title="The mail server every server node sends notification emails with">Realm email</h2><span class="type-secondary">{{ realm.configured ? 'On' : 'Off' }}</span></span>
+            <ChevronDown class="size-4 shrink-0 text-muted-foreground transition-transform group-open/realm:rotate-180" aria-hidden="true" />
+          </summary>
+          <div class="border-t border-border-subtle">
           <div class="grid gap-5 p-5 md:grid-cols-3">
             <div class="md:col-span-2">
               <label for="notify-realm-host" class="text-xs font-medium text-foreground">Mail server</label>
@@ -438,7 +450,7 @@ const canSaveRealm = computed(() => Boolean(host.value.trim() && from.value.trim
           </div>
           <div class="flex flex-wrap items-center justify-between gap-3 border-t border-border-subtle px-5 py-3">
             <p class="min-w-0 text-xs" :class="realmError ? 'text-destructive' : 'text-muted-foreground'">
-              {{ realmError ?? (portInvalid ? 'Port must be 1 to 65535' : needsPassword ? needsPassword : passwordWithoutUser ? 'A password needs a username.' : realm.configured ? 'On' : 'Off') }}
+              {{ realmError ?? (portInvalid ? 'Port must be 1 to 65535' : needsPassword ? needsPassword : passwordWithoutUser ? 'A password needs a username.' : '') }}
             </p>
             <div class="flex gap-2">
               <Button v-if="realm.configured" size="sm" variant="outline" :disabled="Boolean(busy)" @click="removeRealm">Remove</Button>
@@ -446,6 +458,7 @@ const canSaveRealm = computed(() => Boolean(host.value.trim() && from.value.trim
             </div>
           </div>
         </div>
+        </details>
       </section>
     </template>
   </div>

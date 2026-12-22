@@ -142,11 +142,11 @@ async function save() {
 
       <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-t border-border-subtle px-5 py-3">
         <p v-if="saveMessage" class="min-w-0 flex-1 basis-64 text-[13px] leading-[18px] text-status-ok" role="status">{{ saveMessage }}</p>
-        <p v-else class="flex min-w-0 flex-1 basis-64 items-center gap-2 type-secondary">
-          <TriangleAlert class="size-4 shrink-0 text-status-warn" aria-hidden="true" /> After a change the node withholds copies that no longer fit
+        <p v-else-if="dirty" class="flex min-w-0 flex-1 basis-64 items-center gap-2 type-secondary">
+          <TriangleAlert class="size-4 shrink-0 text-status-warn" aria-hidden="true" /> The node withholds copies that no longer fit
         </p>
         <div class="ml-auto flex items-center gap-2">
-          <Button variant="outline" size="sm" :disabled="!dirty || busy" @click="reset">Reset</Button>
+          <Button v-if="dirty" variant="outline" size="sm" :disabled="busy" @click="reset">Reset</Button>
           <Button size="sm" :disabled="!dirty || busy || saving !== null" :aria-busy="saving === selected" @click="save">
             <Spinner v-if="saving === selected" label="Saving the attributes" class="text-current" /><Save v-else class="size-3.5" /> Save
           </Button>

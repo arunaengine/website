@@ -194,7 +194,7 @@ async function save() {
         </div>
         <label class="flex items-start gap-2.5 text-sm">
           <input v-model="mode" type="radio" value="any" class="mt-1" />
-          <span>Any realm<span class="block type-secondary">Anyone with a realm can sign in here</span></span>
+          <span>Any realm<span v-if="mode === 'any'" class="block type-secondary">Anyone with a realm can sign in here</span></span>
         </label>
       </div>
     </fieldset>
