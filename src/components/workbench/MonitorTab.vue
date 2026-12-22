@@ -183,7 +183,7 @@ const runsNote = computed(() => [
     </section>
 
     <section v-if="shown.jobs.value" id="monitor-jobs" class="scroll-mt-20" aria-labelledby="monitor-jobs-heading">
-      <SectionHeading id="monitor-jobs-heading" title="System jobs" :icon="Settings" class="!mb-3" />
+      <SectionHeading id="monitor-jobs-heading" title="System jobs" :icon="Settings" info="Background work a node runs for your account: staging, provenance and maintenance. Follow or cancel it here." />
       <JobsPanel in-place :refresh-revision="runsRevision" :runs="false" />
     </section>
   </div>

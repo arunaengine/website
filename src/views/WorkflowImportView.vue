@@ -578,7 +578,7 @@ const intoDetails = computed(() => [
               <span class="text-xs" data-check-state>
                 <span v-if="checked?.ok" class="text-emerald-700 dark:text-emerald-300">Ready to import</span>
                 <span v-else-if="checked" class="text-destructive">Cannot be imported</span>
-                <span v-else-if="!reading && !checkError && mayImport && kind !== 'workflowhub'" class="text-muted-foreground">{{ bucketUnchecked ? 'The node reads the files and checks them when you import. Choose the language to check them first.' : gitUnchecked ? 'The node fetches the repository and checks it when you import. Choose the language to check it first.' : readyToCheck ? (gitUrl ? 'The node fetches the repository and checks it.' : 'Not checked yet.') : 'Choose where it comes from first.' }}</span>
+                <span v-else-if="!reading && !checkError && mayImport && kind !== 'workflowhub'" class="text-muted-foreground">{{ bucketUnchecked ? 'The node reads the files and checks them when you import. Choose the language to check them first.' : gitUnchecked ? 'The node fetches the repository and checks it when you import. Choose the language to check it first.' : readyToCheck ? (gitUrl ? 'The node fetches the repository and checks it.' : 'Not checked yet.') : kind === 'git' && git.url.trim() ? 'Enter the https address of a Git repository.' : 'Choose where it comes from first.' }}</span>
               </span>
             </div>
             <div v-if="reading" class="space-y-2 text-xs" data-reading>

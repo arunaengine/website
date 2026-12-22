@@ -19,7 +19,7 @@ import { appletBridge } from '@/components/applets/builder/bridge'
 import { useBuilderChoices } from '@/components/applets/builder/choices'
 import { provideBuilderPage, SAVE_MESSAGE } from '@/components/applets/builder/page'
 import { useBuilder, type BuildWay } from '@/components/applets/builder/state'
-import { assistantAvailable } from '@/composables/assistantState'
+import { assistantAvailable, assistantOpen } from '@/composables/assistantState'
 import { nodeClientReady, sessionEpoch } from '@/composables/aruna/state'
 import { provideAppletBridge } from '@/composables/useAssistantApplet'
 import { useAruna } from '@/composables/useAruna'
@@ -220,7 +220,7 @@ const appletsLink = useSectionLink('applets', '#monitor-applets')
         <div v-if="!locked" class="flex flex-wrap items-center gap-3">
           <span class="text-xs font-medium text-muted-foreground">How to build it</span>
           <OptionToggle :model-value="draft.way" :options="assistantOffered ? WAYS : WAYS.slice(0, 1)" aria-label="How to build it" data-builder-way @update:model-value="setWay" />
-          <Button v-if="draft.way === 'guided' && assistantAvailable" variant="outline" size="sm" data-builder-assistant @click="openAssistant"><Sparkles class="size-3.5" /> Open the assistant</Button>
+          <Button v-if="draft.way === 'guided' && assistantAvailable && !assistantOpen" variant="outline" size="sm" data-builder-assistant @click="openAssistant"><Sparkles class="size-3.5" /> Open the assistant</Button>
           <p v-if="draft.way === 'guided' && !assistantAvailable" class="text-xs text-muted-foreground">
             No AI provider is ready yet. <RouterLink :to="{ name: 'settings', query: { tab: 'assistant' } }" class="text-primary hover:underline">Open the assistant settings</RouterLink>
           </p>

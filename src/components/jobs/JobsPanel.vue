@@ -144,10 +144,6 @@ onMounted(() => void list.load())
 
 <template>
   <div class="space-y-4">
-    <p class="text-xs text-muted-foreground">
-      System jobs are the background work <span class="font-medium text-foreground">a node runs for your account</span>, staging, provenance and maintenance. You cannot start one here, only follow it or cancel it.
-    </p>
-
     <Notice v-if="painted && listState === 'ready' && remoteFailed" tone="warning">
       <template v-if="unanswered.length === remoteFailed">{{ unanswered.join(', ') }} did not answer, so {{ unanswered.length === 1 ? 'its' : 'their' }} system jobs are missing.</template>
       <template v-else>{{ remoteFailed }} {{ remoteFailed === 1 ? 'node' : 'nodes' }} did not answer, so their system jobs are missing.</template>
