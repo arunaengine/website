@@ -1,5 +1,5 @@
 // The bond between the Desk's frame of one window and the content of that window.
-import { inject, provide, ref, type Component, type InjectionKey, type Ref } from 'vue'
+import { inject, provide, ref, shallowRef, type Component, type InjectionKey, type Ref } from 'vue'
 import type { WindowSpec } from './types'
 
 /** One thing a window offers: an entry of its "..." menu, or a button beside its title. */
@@ -25,6 +25,8 @@ export interface WindowContext {
   subtitle: Ref<string | null>
   /** The name shown while the window has no title of its own, such as an element's sentence; null shows the kind's name. */
   fallback: Ref<string | null>
+  /** The icon of what the window holds now, where it is not the one of its kind. */
+  icon: Ref<Component | null>
   /** The content's own entries of the "..." menu, shown above the frame's Move, Resize and Remove. */
   menu: Ref<WindowAction[]>
   /** Buttons beside the title, such as "Add files". Keep them to one or two. */
@@ -42,7 +44,7 @@ const KEY: InjectionKey<WindowContext> = Symbol('desk window')
 
 /** Called by the Desk's window frame: gives its content the window and returns what the content sets. */
 export function provideDeskWindow(frame: WindowFrame): WindowContext {
-  const context: WindowContext = { ...frame, subtitle: ref(null), fallback: ref(null), menu: ref([]), header: ref([]), natural: ref(null) }
+  const context: WindowContext = { ...frame, subtitle: ref(null), fallback: ref(null), icon: shallowRef(null), menu: ref([]), header: ref([]), natural: ref(null) }
   provide(KEY, context)
   return context
 }

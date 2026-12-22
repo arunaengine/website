@@ -11,6 +11,8 @@ const props = defineProps<{ layout: LayoutSpec; fresh?: string | null; refreshRe
 
 // The pointer rests when it stays within a few px; moving on further ends a rest.
 const STILL = 6
+// Heights that differ by no more than this many steps are drawn alike.
+const ONE_LINE = 3
 const LEAVE = 24
 
 const desk = useDeskLayouts()
@@ -57,7 +59,8 @@ function setNatural(id: string, px: number | null) {
   else next.set(id, px)
   natural.value = next
 }
-// Windows that start in one row end on one line, as high as the one that needs the most.
+// Windows that start in one row and need about the same height end on one line; a shorter one ends
+// after its rows.
 const heights = computed(() => {
   const rows = new Map<number, number>()
   const own = props.layout.windows.flatMap((spec) => {
@@ -67,7 +70,7 @@ const heights = computed(() => {
     rows.set(spec.y, Math.max(rows.get(spec.y) ?? 0, steps))
     return [{ id: spec.id, y: spec.y, steps }]
   })
-  return new Map(own.map(({ id, y, steps }) => [id, phone.value ? steps : rows.get(y)!]))
+  return new Map(own.map(({ id, y, steps }) => [id, phone.value || steps < rows.get(y)! - ONE_LINE ? steps : rows.get(y)!]))
 })
 const arranged = computed(() => {
   if (!cols.value) return []

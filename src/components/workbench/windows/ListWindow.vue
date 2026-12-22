@@ -54,11 +54,13 @@ const counts = computed(() => {
 const chipOptions = computed(() => {
   const found = counts.value
   const known = !partial.value && found !== null
+  // Only sessions end as Stopped; without one the chip says what the Monitor says.
+  const stopped = source.rows.value.some((row) => row.state === 'Stopped')
   const total = found ? Object.values(found).reduce((sum, count) => sum + count, 0) : 0
   return [
     { value: '', label: 'All', count: known ? total : undefined },
     ...CHIPS.filter((chip) => !['ended', 'other'].includes(chip.key) || (found?.[chip.key] ?? 0) > 0 || picked.value === chip.key)
-      .map((chip) => ({ value: chip.key, label: chip.label, count: known ? found![chip.key] : undefined })),
+      .map((chip) => ({ value: chip.key, label: chip.key === 'ended' && !stopped ? 'Canceled' : chip.label, count: known ? found![chip.key] : undefined })),
   ]
 })
 // A condition on the state that no chip stands for leaves every chip off.

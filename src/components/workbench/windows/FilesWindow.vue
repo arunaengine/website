@@ -300,6 +300,11 @@ const unlinked = computed(() => files.ready.value && !holds.value && !inFolder.v
 const buckets = useAllBuckets(ref(''), computed(() => win.groupId.value ?? ''), computed(() => unlinked.value && Boolean(win.groupId.value)), { groupOnly: true })
 const offered = computed(() => (unlinked.value ? buckets.hits.value.slice(0, narrow.value ? 3 : 5) : []))
 const mayLink = computed(() => Boolean(win.groupId.value) && !files.unreadable.value)
+// Until a person links files the window lists the group's buckets, and is named and marked for them.
+watch(() => offered.value.length > 0, (lists) => {
+  win.fallback.value = lists ? 'Buckets' : null
+  win.icon.value = lists ? Package : null
+}, { immediate: true })
 function linkBucket(hit: (typeof offered.value)[number]) {
   const result = files.add([{ nodeId: hit.node_id, groupId: hit.group_id, bucket: hit.bucket, key: '' }], null)
   failure.value = 'refused' in result ? result.refused : null
@@ -403,7 +408,7 @@ const pieces = (text: string) => truncateMiddle(text, 24, 24).split(/(?<=\/)/)
           </thead>
           <tbody>
             <template v-for="entry in pageRows" :key="entry.id">
-            <tr v-for="row in entry.type === 'row' ? [entry.row] : []" :key="row.id" class="border-b border-border-subtle last:border-0" :class="marked === row.id ? 'bg-chosen' : ''" :data-files-row="row.name" :data-files-depth="entry.depth">
+            <tr v-for="row in entry.type === 'row' ? [entry.row] : []" :key="row.id" class="border-b border-border-subtle last:border-0" :class="marked === row.id ? 'bg-chosen outline outline-1 -outline-offset-1 outline-chosen-edge' : ''" :data-files-row="row.name" :data-files-depth="entry.depth">
               <td class="py-1.5 pl-4 align-top"><input type="checkbox" class="mt-1" :checked="picked.has(row.id)" :aria-label="`Select ${row.name}`" @change="toggle(row, ($event.target as HTMLInputElement).checked)" /></td>
               <td class="py-1.5 align-top"><component :is="icons[row.kind]" class="mt-0.5 size-4" :class="row.kind === 'file' ? 'text-tone-navy' : 'text-tone-royal'" aria-hidden="true" /></td>
               <td class="min-w-0 py-1.5 pr-3 align-top">

@@ -278,7 +278,7 @@ onBeforeUnmount(() => {
       <ListPager v-if="paged" v-model:page="page" v-model:page-size="pageSize" :total="listed.length" />
       <div v-if="listed.length || mode === 'search'" class="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-border-subtle px-4 py-2 text-xs" data-start-foot>
         <span v-if="cut && !aside" class="text-muted-foreground" data-start-rows>{{ rowsLine }}</span>
-        <RouterLink v-if="listed.length || mode === 'search'" :to="{ name: 'workbench', query: { tab: 'catalog' } }" class="text-primary hover:underline" data-start-catalog>Catalog</RouterLink>
+        <RouterLink v-if="listed.length || mode === 'search'" :to="{ name: 'workbench', query: { tab: 'catalog' } }" class="text-primary hover:underline" data-start-catalog>All items</RouterLink>
       </div>
     </template>
   </div>

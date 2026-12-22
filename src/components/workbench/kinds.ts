@@ -47,7 +47,7 @@ export const KINDS: Record<WindowKind, KindInfo> = {
     component: lazy(() => import('./windows/FilesWindow.vue')),
   },
   start: {
-    name: 'Start',
+    name: 'Run from catalog',
     icon: Play,
     size: [20, 15, 12, 8],
     tool: true,

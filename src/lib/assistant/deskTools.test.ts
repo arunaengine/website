@@ -213,7 +213,7 @@ describe('Desk tools', () => {
     const { bridge, state } = desk()
     await call(bridge, gate().value, 'propose_desk_element', { kind: 'start' })
     expect(state.layout.windows[0]!.kind).toBe('start')
-    expect((await call(bridge, gate().value, 'propose_desk_element', { kind: 'start' })).error).toContain('This layout has a Start window already.')
+    expect((await call(bridge, gate().value, 'propose_desk_element', { kind: 'start' })).error).toContain('This layout has a Run from catalog window already.')
     expect((await call(bridge, gate().value, 'propose_desk_element', { kind: 'assistant' })).error).toContain('assistant is no kind of window the assistant adds')
     expect((await call(bridge, gate().value, 'propose_desk_element', { kind: 'create' })).applied).toContain('Window: Create')
   })

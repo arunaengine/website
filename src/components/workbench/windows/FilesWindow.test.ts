@@ -23,6 +23,7 @@ const read = vi.fn(async (id: string, at: { prefix: string }) => {
 })
 
 const subtitle = ref<string | null>(null)
+const fallback = ref<string | null>(null)
 const header = ref<Array<{ label: string }>>([])
 const buckets = ref<Array<{ bucket: string; node_id: string; group_id: string }>>([])
 const add = vi.fn(() => ({ added: 1, already: 0 }))
@@ -57,7 +58,7 @@ const FilesWindow = compileClientComponent(new URL('./FilesWindow.vue', import.m
   },
   '../files/rows': Rows,
   '../frame': {
-    useDeskWindow: () => ({ spec: ref({ settings: {} }), setSettings: vi.fn(), groupId: ref('g1'), subtitle, header, menu: ref([]), natural: ref(null), focused: ref(false) }),
+    useDeskWindow: () => ({ spec: ref({ settings: {} }), setSettings: vi.fn(), groupId: ref('g1'), subtitle, fallback, icon: ref(null), header, menu: ref([]), natural: ref(null), focused: ref(false) }),
   },
   '../myfiles': {
     linkId: (link: { nodeId: string; bucket: string; key: string }) => `${link.nodeId}|${link.bucket}|${link.key}`,
