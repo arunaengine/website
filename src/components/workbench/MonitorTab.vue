@@ -152,7 +152,7 @@ const tiles = computed<Tile[]>(() => {
   const job = jobs.value
   const all: Tile[] = [
     { key: 'runs', label: 'Runs', icon: Workflow, value: figure(run, run?.total ?? 0), none: 'None yet', info: runsNote.value,
-      parts: known(run) ? [share('in progress', run!.active, 'running'), share('failed', run!.failed, 'failed'), share('ended', Math.max(0, run!.total - run!.active - run!.failed), 'muted')] : undefined },
+      parts: known(run) ? [share('in progress', run!.active, 'running'), share('failed', run!.failed, 'failed'), share('completed', run!.completed, 'ok'), share('other', Math.max(0, run!.total - run!.active - run!.failed - run!.completed), 'muted')] : undefined },
     { key: 'notebooks', label: 'Notebooks', icon: NotebookPen, value: figure(session, session?.total ?? 0), none: 'None running',
       parts: known(session) ? [share('running', session!.running, 'running'), share('starting', session!.starting, 'indigo'), share('stopped', session!.stopped, 'muted')] : undefined },
     { key: 'applets', label: 'Applets', icon: AppWindow, value: figure(applets.value, inUse.value.length), none: 'None live',
