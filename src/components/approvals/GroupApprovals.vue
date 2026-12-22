@@ -5,7 +5,7 @@
 // `?open=<kind>:<id>` (the row's key, such as workflow:<id>) opens that item's review at once.
 import { computed, nextTick, ref, shallowRef, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
-import { AppWindow, ClipboardCheck, GitBranch, Plug, Workflow } from '@lucide/vue'
+import { AppWindow, ClipboardCheck, GitBranch, Plug } from '@lucide/vue'
 import Button from '@/components/ui/Button.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import FilterChips from '@/components/ui/FilterChips.vue'
@@ -25,7 +25,7 @@ import type { InstallView } from '@/lib/api/plugins'
 import { endLine, KINDS, offText, openedRow, whoLine, type ApprovalKind, type ApprovalRow, type ReviewEnd } from '@/lib/approvals/rules'
 import { mayDecide } from '@/lib/automations/rights'
 import { groupPath } from '@/lib/plugins/rules'
-import { formatDateTime } from '@/lib/utils'
+import { formatDateTime, relativeTime } from '@/lib/utils'
 import ReviewEntry from './ReviewEntry.vue'
 import type { Approvals } from './useApprovals'
 import { featureAnswer } from '@/composables/aruna/effectiveFeatures'
@@ -163,13 +163,13 @@ watch([() => route.query.open, all, parts], async ([asked]) => {
           </thead>
           <tbody>
             <tr v-for="row in shownRows" :key="row.key" :data-approval-row="row.name" :data-approval-kind="row.subject">
-              <td class="w-full max-w-0 pl-5! md:w-2/5">
+              <td class="w-full max-w-0 pl-5! max-sm:pr-2! md:w-2/5">
                 <div class="flex items-center gap-3">
-                  <span class="inline-flex max-md:self-start"><KindTile :icon="row.kind === 'plugin' ? Plug : row.kind === 'applet' ? AppWindow : row.subject === 'step' ? Workflow : GitBranch" :label="single(row.kind)" /></span>
+                  <span class="inline-flex max-md:self-start"><KindTile :icon="row.kind === 'plugin' ? Plug : row.kind === 'applet' ? AppWindow : GitBranch" :label="single(row.kind)" /></span>
                   <div class="min-w-0">
-                    <RouterLink :to="nameRoute(row)" class="line-clamp-2 break-words font-medium text-foreground hover:underline" :title="row.name">{{ row.name }}</RouterLink>
-                    <p class="flex flex-wrap gap-x-4 type-secondary md:hidden"><span class="text-foreground">{{ request(row).what }}</span><span v-if="request(row).effect">{{ request(row).effect }}</span></p>
-                    <p class="flex flex-wrap gap-x-4 tabular-nums type-secondary lg:hidden"><span>{{ row.by ? `By ${asker(row)}` : 'Requester not stated' }}</span><span v-if="row.at" class="whitespace-nowrap">{{ formatDateTime(row.at) }}</span></p>
+                    <RouterLink :to="nameRoute(row)" class="line-clamp-1 break-words font-medium text-foreground hover:underline sm:line-clamp-2" :title="row.name">{{ row.name }}</RouterLink>
+                    <p class="flex flex-wrap gap-x-4 type-secondary md:hidden"><span class="text-foreground">{{ request(row).what }}</span><span v-if="request(row).effect" class="max-sm:hidden">{{ request(row).effect }}</span></p>
+                    <p class="flex flex-wrap gap-x-4 tabular-nums type-secondary lg:hidden"><span>{{ row.by ? `By ${asker(row)}` : 'Requester not stated' }}</span><span v-if="row.at" :title="formatDateTime(row.at)">{{ relativeTime(row.at) }}</span></p>
                   </div>
                 </div>
               </td>

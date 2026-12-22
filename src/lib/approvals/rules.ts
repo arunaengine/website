@@ -93,10 +93,12 @@ export function stepRows(run: HeldRun, workflowName: string | null, decides: (st
   if (run.state !== 'waiting_for_approval') return []
   const event = run.trigger_event
   const by: Asker = event?.kind === 'manual' && event.actor ? { person: event.actor } : { text: startedText(run, now) }
-  return run.stages.filter((stage) => stage.state === 'waiting_for_approval').map((stage) => ({
+  const waiting = run.stages.filter((stage) => stage.state === 'waiting_for_approval')
+  return waiting.map((stage) => ({
     key: `step:${run.firing_id}:${stage.name}`, kind: 'workflow', subject: 'step', run, stage,
-    name: `${workflowName ?? 'A workflow'}, one run`,
-    what: spaced(['Waiting run', `After ${stage.name}`]),
+    name: workflowName ?? 'A workflow',
+    // The step tells two rows of one run apart; alone it stands on the page of the run.
+    what: spaced(['Run awaiting approval', waiting.length > 1 && `Step ${stage.name}`]),
     by, at: stage.started_at ?? run.created_at, decides: decides(stage),
   }))
 }

@@ -62,7 +62,7 @@ describe('what waits in a group', () => {
     await settle()
     expect(approvals.rows.value.map((row) => [row.subject, row.name, row.decides])).toEqual([
       ['workflow', 'A1', true],
-      ['step', 'A1, one run', true],
+      ['step', 'A1', true],
       ['plugin', 'Check FASTQ quality', true],
     ])
     expect(listAutomationRuns).toHaveBeenCalledWith(expect.objectContaining({ group_id: 'g', state: 'waiting_for_approval' }), { baseUrl: 'n3' }, expect.anything())

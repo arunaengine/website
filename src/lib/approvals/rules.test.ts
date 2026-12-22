@@ -31,10 +31,12 @@ describe('rows of what waits', () => {
   it('lists each waiting step of a run with its workflow and who started it', () => {
     const rows = stepRows(run({}), 'Share checked reads', () => true, NOW)
     expect(rows).toHaveLength(1)
-    expect(rows[0]).toMatchObject({ kind: 'workflow', subject: 'step', name: 'Share checked reads, one run', by: { person: 'u2' }, at: '2026-11-28T09:00:00Z' })
+    expect(rows[0]).toMatchObject({ kind: 'workflow', subject: 'step', name: 'Share checked reads', what: 'Run awaiting approval', by: { person: 'u2' }, at: '2026-11-28T09:00:00Z' })
     const upload = run({ trigger_kind: 'data_uploaded', trigger_event: { kind: 'data_uploaded', bucket: 'raw', key: 'a.fastq', version_id: 'v', path: '/p', size_bytes: null } })
-    expect(stepRows(upload, null, () => true, NOW)[0]).toMatchObject({ name: 'A workflow, one run', by: { text: 'The file raw/a.fastq, size not known, was uploaded' } })
+    expect(stepRows(upload, null, () => true, NOW)[0]).toMatchObject({ name: 'A workflow', by: { text: 'The file raw/a.fastq, size not known, was uploaded' } })
     expect(stepRows(run({ state: 'running' }), 'Share', () => true, NOW)).toEqual([])
+    const both = run({ stages: [stage('check', 'waiting_for_approval'), stage('review', 'waiting_for_approval')] })
+    expect(stepRows(both, 'Share', () => true, NOW).map((row) => row.what)).toEqual(['Run awaiting approval\u2003Step check', 'Run awaiting approval\u2003Step review'])
   })
 
   it('says what a plugin update asks for and leaves an unstated asker unstated', () => {
