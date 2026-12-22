@@ -91,8 +91,8 @@ function jump(entityId: string) {
 </script>
 
 <template>
-  <!-- The mobile bottom bar owns the last 5rem of the viewport, as main's pb-20 does. -->
-  <section class="sticky bottom-20 z-20 border-t border-border-subtle bg-background/95 backdrop-blur md:bottom-0">
+  <!-- On a phone it stands on the bottom bar; at the right it leaves room for the assistant button. -->
+  <section class="sticky bottom-[4.5rem] z-20 border-t border-border-subtle bg-background/95 backdrop-blur md:bottom-0">
     <div v-if="expanded" class="w-full px-4 sm:px-6 max-h-48 overflow-y-auto py-3 md:max-h-64">
       <div v-for="group in groups" :key="group.entityId" class="border-b border-border-subtle py-2 last:border-0">
         <div class="flex items-center gap-3">
@@ -111,7 +111,7 @@ function jump(entityId: string) {
       </div>
     </div>
 
-    <div data-tutorial="dataset-issues" class="w-full px-4 sm:px-6 flex flex-wrap items-center gap-x-3 gap-y-1 py-2">
+    <div data-tutorial="dataset-issues" class="flex w-full flex-wrap items-center gap-x-3 gap-y-1 py-2 pl-4 pr-20 sm:pl-6">
       <template v-if="entries.length">
         <button
           type="button"

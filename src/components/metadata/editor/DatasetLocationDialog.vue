@@ -105,7 +105,7 @@ const fullPath = computed(() => {
       <DialogHeader>
         <DialogTitle>Where this dataset lives</DialogTitle>
         <DialogDescription>
-          Pick the group, a folder inside it and who may see it. Folders organise datasets; nothing is
+          Pick the group, a folder inside it and who may see it. Folders organize datasets; nothing is
           stored until the dataset is created.
         </DialogDescription>
       </DialogHeader>
@@ -186,7 +186,7 @@ const fullPath = computed(() => {
               class="mt-1 h-auto p-0 text-xs"
               @click="customising = true"
             >
-              Customise the last part
+              Customize the last part
             </Button>
             <div v-else class="mt-2 min-w-0">
               <p class="mb-1 text-xs font-medium text-muted-foreground">

@@ -295,7 +295,7 @@ describe('dataset location dialog', () => {
     const events = seen()
     const { root } = await mount(draftAt('datasets/reads'), events)
 
-    await click(button(root, 'Customise the last part'))
+    await click(button(root, 'Customize the last part'))
     await typeValue(input(root, 'aria-label', 'Name in the path'), 'New Reads!')
 
     expect(events.slugs).toEqual(['new-reads'])

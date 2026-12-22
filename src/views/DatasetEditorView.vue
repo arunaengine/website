@@ -373,7 +373,9 @@ const canSave = computed(() => Boolean(draft.value.groupId && draft.value.path)
   && !blockers.value.length && !violations.value.length && !preview.running.value && !checkFailed.value)
 const saveBlocked = computed(() => {
   if (canSave.value) return null
-  if (!draft.value.groupId || !draft.value.path) return 'Choose a group and a location for this dataset.'
+  if (!draft.value.groupId) return 'Choose a group for this dataset.'
+  // The location follows the name until someone chooses another one.
+  if (!draft.value.path) return rootName.value.trim() ? 'Choose a location for this dataset.' : 'Name this dataset first.'
   if (preview.running.value) return 'Waiting for the validation to finish.'
   if (checkFailed.value) return 'The node cannot validate the profile right now. Retry before saving.'
   if (violations.value.length) return 'The node would reject this dataset.'
