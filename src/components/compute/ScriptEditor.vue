@@ -13,14 +13,16 @@ import {
 import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands'
 import { bracketMatching, indentUnit, StreamLanguage } from '@codemirror/language'
 import { shell } from '@codemirror/legacy-modes/mode/shell'
+import { html } from '@codemirror/legacy-modes/mode/xml'
 import { sparql } from '@codemirror/legacy-modes/mode/sparql'
+import { css } from '@codemirror/lang-css'
 import { python } from '@codemirror/lang-python'
 import { javascript } from '@codemirror/lang-javascript'
 import { EDITOR_FONT, codeColors } from '@/lib/codemirror'
 
 // Lazy-loaded on its own chunk: the quick-run wizard mounts it through
 // defineAsyncComponent so CodeMirror never enters the main bundle.
-export type ScriptLang = 'python' | 'javascript' | 'shell' | 'sparql' | 'text'
+export type ScriptLang = 'python' | 'javascript' | 'typescript' | 'html' | 'css' | 'shell' | 'sparql' | 'text'
 
 const props = withDefaults(defineProps<{ modelValue: string; language: ScriptLang; disabled?: boolean }>(), {
   disabled: false,
@@ -37,6 +39,9 @@ function langExtension(lang: ScriptLang): Extension {
   if (lang === 'sparql') return StreamLanguage.define(sparql)
   if (lang === 'python') return python()
   if (lang === 'javascript') return javascript()
+  if (lang === 'typescript') return javascript({ typescript: true })
+  if (lang === 'html') return StreamLanguage.define(html)
+  if (lang === 'css') return css()
   return []
 }
 

@@ -117,8 +117,11 @@ export function readAgainNote(before: { commit: string; files: Map<string, Sourc
 }
 
 /** The editor's highlighting for a path; plain text for anything it does not know. */
-export function editorLanguage(path: string): 'python' | 'javascript' | 'shell' | 'text' {
-  if (/\.(m?js|cjs|ts|mts|json)$/.test(path)) return 'javascript'
+export function editorLanguage(path: string): 'python' | 'javascript' | 'typescript' | 'html' | 'css' | 'shell' | 'text' {
+  if (/\.(m?js|cjs|json)$/.test(path)) return 'javascript'
+  if (/\.m?ts$/.test(path)) return 'typescript'
+  if (/\.(html?|vue|svelte|svg|xml)$/.test(path)) return 'html'
+  if (/\.css$/.test(path)) return 'css'
   if (/\.py$/.test(path)) return 'python'
   if (/\.(sh|bash)$/.test(path)) return 'shell'
   return 'text'
