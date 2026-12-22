@@ -41,7 +41,7 @@ async function capture() {
 <template>
   <IconButton label="Capture as run-crate" :disabled="notebook.loading.value || !notebook.notebook.value" @click="open = true"><Camera class="size-3.5" /></IconButton>
   <Dialog v-model:open="open">
-    <DialogContent class="max-w-lg">
+    <DialogContent class="max-w-2xl">
       <DialogHeader>
         <DialogTitle :icon="Archive">Capture as run-crate</DialogTitle>
         <DialogDescription>Save a private dataset with an exact snapshot of this notebook, including embedded images and cell outputs. The kernel keeps running.</DialogDescription>

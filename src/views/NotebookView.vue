@@ -294,7 +294,7 @@ const savedLabel = computed(() => {
           </div>
         </div>
         <Dialog v-model:open="reportOpen">
-          <DialogContent class="max-h-[85vh] max-w-4xl overflow-y-auto">
+          <DialogContent class="max-h-[85vh] max-w-6xl overflow-y-auto">
             <DialogHeader><DialogTitle>Session report</DialogTitle><DialogDescription>The completed session's recorded inputs, writes, and end reason.</DialogDescription></DialogHeader>
             <JobReportPanel v-if="reportOpen && session.jobId.value" :job-id="session.jobId.value" />
           </DialogContent>

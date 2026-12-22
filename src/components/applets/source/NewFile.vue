@@ -35,7 +35,7 @@ function save() {
 
 <template>
   <Dialog :open="open" @update:open="(value: boolean) => emit('update:open', value)">
-    <DialogContent class="max-w-lg">
+    <DialogContent class="max-w-2xl">
       <DialogHeader>
         <DialogTitle :icon="FilePlus">New file</DialogTitle>
         <DialogDescription>It starts empty and reaches main with your next commit.</DialogDescription>

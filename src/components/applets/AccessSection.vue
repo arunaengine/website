@@ -124,7 +124,7 @@ async function confirmOff() {
     </div>
 
     <Dialog :open="choosing" @update:open="(open: boolean) => (choosing = open)">
-      <DialogContent class="max-w-lg">
+      <DialogContent class="max-w-2xl">
         <DialogHeader>
           <DialogTitle :icon="Users">Who may open {{ applet.name }}</DialogTitle>
           <DialogDescription v-if="target">This asks for approval of version {{ target.version }}. Until it is approved, it stays as it is now.</DialogDescription>

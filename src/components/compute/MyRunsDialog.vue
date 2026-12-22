@@ -57,7 +57,7 @@ async function chosen(event: Event) {
 
 <template>
   <Dialog :open="open" @update:open="(value: boolean) => emit('update:open', value)">
-    <DialogContent class="max-w-lg">
+    <DialogContent class="max-w-2xl">
       <DialogHeader>
         <DialogTitle :icon="Star">Run templates</DialogTitle>
         <DialogDescription>Saved only on this computer. Export them as a file to use them elsewhere.</DialogDescription>

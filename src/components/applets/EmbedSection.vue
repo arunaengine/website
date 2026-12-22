@@ -122,7 +122,7 @@ async function saveAdd() {
     </div>
 
     <Dialog :open="adding" @update:open="(open: boolean) => (adding = open)">
-      <DialogContent class="max-w-lg">
+      <DialogContent class="max-w-2xl">
         <DialogHeader>
           <DialogTitle :icon="Globe">Add a site</DialogTitle>
           <DialogDescription>The site may show {{ applet.name }} in a frame once it is approved.<template v-if="target"> This asks for approval of version {{ target.version }}, with everything else as it is.</template></DialogDescription>

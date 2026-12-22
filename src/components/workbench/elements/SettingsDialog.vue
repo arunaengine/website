@@ -36,7 +36,7 @@ function save() {
 
 <template>
   <Dialog :open="open" @update:open="(value: boolean) => emit('update:open', value)">
-    <DialogContent class="max-w-5xl">
+    <DialogContent class="max-w-6xl">
       <DialogHeader>
         <DialogTitle class="flex items-center gap-2"><component :is="KINDS[kind].icon" class="size-5 text-muted-foreground" aria-hidden="true" />{{ KINDS[kind].name }} settings</DialogTitle>
         <DialogDescription>Preview updates immediately. Save applies changes.</DialogDescription>

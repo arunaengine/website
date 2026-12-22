@@ -73,7 +73,7 @@ function capital(text: string) {
 
 <template>
   <Dialog :open="open" @update:open="(value: boolean) => emit('update:open', value)">
-    <DialogContent class="max-w-lg">
+    <DialogContent class="max-w-2xl">
       <DialogHeader>
         <DialogTitle :icon="Users">{{ guests ? 'Caps for guests' : 'Let guests send forms' }}</DialogTitle>
         <DialogDescription>People without an account may send the applet's forms and files within these caps. A cap counts uploads, forms and runs together.</DialogDescription>

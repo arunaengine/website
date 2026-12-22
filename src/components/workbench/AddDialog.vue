@@ -1,9 +1,9 @@
 <script setup lang="ts">
-// "Add to Desk", the one way to add a window: elements, tools and ready-made windows, with a search.
+// "Add to Desk", the one way to add a window: ready-made windows, elements and tools, with a search.
 // A window goes to the first free place from the top; a tool shows once per layout. An element that
 // shows data asks for its source and what to show in a second step, beside a preview.
 import { computed, nextTick, ref, watch, type Component } from 'vue'
-import { Blocks, LayoutDashboard, LayoutTemplate, Wrench } from '@lucide/vue'
+import { Check, LayoutDashboard, Plus } from '@lucide/vue'
 import Button from '@/components/ui/Button.vue'
 import Dialog from '@/components/ui/Dialog.vue'
 import DialogContent from '@/components/ui/DialogContent.vue'
@@ -13,7 +13,6 @@ import DialogHeader from '@/components/ui/DialogHeader.vue'
 import DialogTitle from '@/components/ui/DialogTitle.vue'
 import IconTile from '@/components/ui/IconTile.vue'
 import Input from '@/components/ui/Input.vue'
-import IconButton from '@/components/ui/IconButton.vue'
 import { assistantAvailable } from '@/composables/assistantState'
 import { usePortalFeatures } from '@/composables/usePortalFeatures'
 import { activeGroupId } from '@/composables/useGroupSelection'
@@ -26,6 +25,7 @@ import { addLabel, READY_ENTRIES, type ReadyEntry } from './ready'
 import { placeOf } from './sources'
 import type { WindowKind } from './types'
 import AddStep from './windows/AddStep.vue'
+import WindowSketch from './WindowSketch.vue'
 
 defineProps<{ open: boolean }>()
 const emit = defineEmits<{ 'update:open': [value: boolean]; added: [id: string] }>()
@@ -52,6 +52,8 @@ interface Entry {
   there: boolean
   /** The name of its Add button where "Add a" does not fit, as for a ready-made window. */
   label?: string
+  /** What the small drawing of a ready-made window shows. */
+  sketch?: { kind: WindowKind; points: boolean }
   add: () => string | null
 }
 
@@ -94,12 +96,9 @@ function readyShown(entry: ReadyEntry): boolean {
 
 const sections = computed(() => {
   const kinds = (Object.keys(KINDS) as WindowKind[]).filter(offered)
-  const all = [
-    { title: 'Elements', icon: Blocks, entries: kinds.filter((kind) => !KINDS[kind].tool).map(kindEntry) },
-    { title: 'Tools', icon: Wrench, entries: kinds.filter((kind) => KINDS[kind].tool).map(kindEntry) },
+  const all: Array<{ title: string; entries: Entry[] }> = [
     {
       title: 'Ready-made',
-      icon: LayoutTemplate,
       entries: READY_ENTRIES.filter((entry) => offered(entry.kind) && readyShown(entry)).map((entry, index): Entry => ({
         key: `ready:${index}`,
         name: entry.name,
@@ -107,9 +106,12 @@ const sections = computed(() => {
         icon: KINDS[entry.kind].icon,
         there: false,
         label: `Add ${entry.name}`,
+        sketch: { kind: entry.kind, points: entry.settings.type === 'points' },
         add: () => desk.add(entry.kind, { title: entry.title, settings: structuredClone(entry.settings) }),
       })),
     },
+    { title: 'Elements', entries: kinds.filter((kind) => !KINDS[kind].tool).map(kindEntry) },
+    { title: 'Tools', entries: kinds.filter((kind) => KINDS[kind].tool).map(kindEntry) },
   ]
   const words = query.value.trim().toLowerCase()
   return all
@@ -173,9 +175,9 @@ watch(() => desk.currentId.value, () => {
 
 <template>
   <Dialog :open="open" @update:open="(value: boolean) => (value ? emit('update:open', true) : close())">
-    <DialogContent v-if="draft" class="max-w-5xl" data-add-step="2" @close-auto-focus="focusLanded">
+    <DialogContent v-if="draft" class="max-w-6xl" data-add-step="2" @close-auto-focus="focusLanded">
       <DialogHeader>
-        <DialogTitle class="flex items-center gap-2"><component :is="KINDS[draft.kind].icon" class="size-5 text-muted-foreground" aria-hidden="true" />{{ addLabel(KINDS[draft.kind].name) }}</DialogTitle>
+        <DialogTitle :icon="KINDS[draft.kind].icon">{{ addLabel(KINDS[draft.kind].name) }}</DialogTitle>
         <DialogDescription class="sr-only">First choose the source, then what to show from it. The sentence under the form says what the {{ KINDS[draft.kind].name }} will show.</DialogDescription>
       </DialogHeader>
       <div class="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
@@ -193,9 +195,9 @@ watch(() => desk.currentId.value, () => {
         </div>
       </DialogFooter>
     </DialogContent>
-    <DialogContent v-else-if="picking && groupId" class="max-w-5xl" data-add-step="2" @close-auto-focus="focusLanded">
+    <DialogContent v-else-if="picking && groupId" class="max-w-6xl" data-add-step="2" @close-auto-focus="focusLanded">
       <DialogHeader>
-        <DialogTitle class="flex items-center gap-2"><component :is="KINDS[picking].icon" class="size-5 text-muted-foreground" aria-hidden="true" />{{ addLabel(KINDS[picking].name) }}</DialogTitle>
+        <DialogTitle :icon="KINDS[picking].icon">{{ addLabel(KINDS[picking].name) }}</DialogTitle>
         <DialogDescription class="sr-only">{{ picking === 'file' ? 'Choose the file the window shows, in a bucket of this group.' : 'Choose a live applet of this group. It runs in a labeled frame on the Desk.' }}</DialogDescription>
       </DialogHeader>
       <AddStep v-model:settings="picked" :kind="picking" :group-id="groupId" />
@@ -213,21 +215,30 @@ watch(() => desk.currentId.value, () => {
         <DialogDescription class="sr-only">Elements and tools for this layout.</DialogDescription>
       </DialogHeader>
       <Input v-model="query" placeholder="Search" aria-label="Find an element" />
-      <div class="space-y-4">
+      <div class="space-y-5">
         <section v-for="section in sections" :key="section.title">
-          <h3 class="mb-1 flex items-center gap-1.5 px-1 text-xs font-medium text-muted-foreground">
-            <component :is="section.icon" class="size-3.5" aria-hidden="true" />{{ section.title }}
-          </h3>
-          <ul class="grid gap-2 sm:grid-cols-2">
-            <li v-for="entry in section.entries" :key="entry.key" class="flex items-center gap-3 rounded-lg border border-border-subtle px-3 py-2" :title="entry.description" :data-add="entry.key">
-              <IconTile :icon="entry.icon" size="sm" />
-              <p class="min-w-0 flex-1 text-sm font-medium text-foreground">{{ entry.name }}</p>
-              <Check v-if="entry.there" class="size-4 shrink-0 text-status-ok" role="img" aria-label="On this layout" />
-              <IconButton v-else :label="entry.label ?? addLabel(entry.name)" class="shrink-0" @click="pick(entry)"><Plus class="size-4" /></IconButton>
+          <h3 class="mb-2 text-xs font-medium text-muted-foreground">{{ section.title }}</h3>
+          <ul class="grid grid-cols-2 gap-2" :class="section.entries[0]?.sketch ? 'sm:grid-cols-3' : 'sm:grid-cols-4'">
+            <li v-for="entry in section.entries" :key="entry.key" class="max-sm:last:odd:col-span-2" :title="entry.description" :data-add="entry.key">
+              <button
+                type="button"
+                :aria-label="entry.there ? `${entry.name}, on this layout` : entry.label ?? addLabel(entry.name)"
+                :disabled="entry.there"
+                class="flex h-full w-full flex-col overflow-hidden rounded-lg border border-border-subtle bg-card text-left transition-colors hover:border-primary/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:hover:border-border-subtle"
+                @click="pick(entry)"
+              >
+                <span v-if="entry.sketch" class="grid h-14 w-full shrink-0 place-items-center border-b border-border-subtle bg-tone-indigo-ground/50 px-3"><WindowSketch :kind="entry.sketch.kind" :points="entry.sketch.points" /></span>
+                <span class="flex w-full flex-1 items-center gap-2.5 px-3" :class="entry.sketch ? 'py-2' : 'min-h-12'">
+                  <IconTile v-if="!entry.sketch" :icon="entry.icon" size="xs" />
+                  <span class="min-w-0 flex-1 text-[13px] font-medium leading-[18px] text-foreground">{{ entry.name }}</span>
+                  <Check v-if="entry.there" class="size-4 shrink-0 text-status-ok" aria-hidden="true" />
+                  <Plus v-else class="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                </span>
+              </button>
             </li>
           </ul>
         </section>
-        <p v-if="!sections.length" class="px-1 text-sm text-muted-foreground">Nothing matches "{{ query.trim() }}".</p>
+        <p v-if="!sections.length" class="text-sm text-muted-foreground">Nothing matches "{{ query.trim() }}".</p>
       </div>
       <DialogFooter>
         <Button variant="outline" @click="close">Cancel</Button>

@@ -140,7 +140,7 @@ async function confirmRemove() {
     </div>
 
     <Dialog :open="choosing" @update:open="(open: boolean) => (choosing = open)">
-      <DialogContent class="max-w-lg">
+      <DialogContent class="max-w-2xl">
         <DialogHeader>
           <DialogTitle :icon="Workflow">Starts these workflows</DialogTitle>
           <DialogDescription>A submission to {{ applet.name }} starts each chosen workflow. These are the workflows of the group with an Applet trigger.</DialogDescription>

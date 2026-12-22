@@ -106,7 +106,7 @@ function wholeBucket() {
 
 <template>
   <Dialog :open="open" @update:open="(value: boolean) => emit('update:open', value)">
-    <DialogContent class="max-w-5xl" data-files-add>
+    <DialogContent class="max-w-6xl" data-files-add>
       <DialogHeader>
         <DialogTitle :icon="FolderPlus">Link files</DialogTitle>
         <DialogDescription>Only links. The files stay in their buckets.</DialogDescription>

@@ -375,7 +375,7 @@ defineExpose({ runNotebook, startKernel })
 
 
     <Dialog v-model:open="kernelOpen">
-      <DialogContent class="max-h-[85vh] max-w-lg overflow-y-auto">
+      <DialogContent class="max-h-[85vh] max-w-2xl overflow-y-auto">
         <DialogHeader>
           <DialogTitle :icon="Cpu">Kernel</DialogTitle>
           <DialogDescription>What this notebook runs on and where it may run. Changes apply the next time the kernel starts.</DialogDescription>
