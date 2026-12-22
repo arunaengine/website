@@ -17,10 +17,13 @@ const emit = defineEmits<{
 <template>
   <DetailDialog :open="open" @update:open="(value: boolean) => emit('update:open', value)">
     <template #header>
-      <DialogTitle class="font-sans tracking-normal text-base font-semibold text-foreground">Tools</DialogTitle>
-      <DialogDescription class="mt-1 text-xs text-muted-foreground">Add a tool as a step of the workflow.</DialogDescription>
+      <DialogTitle class="font-sans tracking-normal text-base font-semibold text-foreground">Parts and tools</DialogTitle>
+      <DialogDescription class="mt-1 text-xs text-muted-foreground">Add a part to the workflow.</DialogDescription>
     </template>
+    <slot />
+    <h3 v-if="editable && $slots.default" class="mb-2 mt-4 text-sm font-medium text-foreground">Tools</h3>
     <ToolPalette
+      v-if="editable"
       :group-id="groupId"
       :editable="editable"
       @add="(tool: ToolSummary) => { emit('add', tool); emit('update:open', false) }"

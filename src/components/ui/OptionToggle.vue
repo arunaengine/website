@@ -12,6 +12,8 @@ export interface ToggleOption {
   icon?: Component
   /** A quiet count after the label, such as the files in a dataset. */
   count?: number
+  /** For a choice that only some widths offer. */
+  class?: string
 }
 
 const props = withDefaults(
@@ -27,7 +29,7 @@ function select(value: string) {
 
 <template>
   <div
-    :class="cn('inline-flex gap-0.5 rounded-lg border border-border-subtle bg-muted p-0.5', props.class)"
+    :class="cn('inline-flex max-w-full flex-wrap gap-0.5 rounded-lg border border-border-subtle bg-muted p-0.5', props.class)"
     role="group"
     :aria-label="ariaLabel"
   >
@@ -39,7 +41,7 @@ function select(value: string) {
       variant="ghost"
       :class="cn('h-[26px]', iconOnly && 'w-8 px-0', modelValue === option.value
         ? 'bg-card text-foreground shadow-sm hover:bg-card hover:text-foreground dark:shadow-none'
-        : 'text-muted-foreground hover:bg-transparent hover:text-foreground')"
+        : 'text-muted-foreground hover:bg-transparent hover:text-foreground', option.class)"
       :aria-pressed="modelValue === option.value"
       :aria-label="iconOnly ? option.label : undefined"
       :title="iconOnly ? option.label : undefined"

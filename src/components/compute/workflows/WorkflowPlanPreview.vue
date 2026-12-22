@@ -51,7 +51,7 @@ watch(() => props.pinnedNode, (node) => {
   if (node) mode.value = 'pinned'
 })
 const MODES = [
-  { value: 'auto', label: 'Choose automatically (recommended)' },
+  { value: 'auto', label: 'Automatic (recommended)' },
   { value: 'pinned', label: 'Pick a node' },
 ]
 const nodeOptions = computed(() => targets.value.map((node) => ({ value: node.nodeId, label: displayName(node.nodeId) })))

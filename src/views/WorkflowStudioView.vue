@@ -73,7 +73,7 @@ import { addInput as addModelInput, exposePort, inputId, isOutputNode, unwiredPo
 import { checkConnection, inputSupply, outputSupply, type InputPortDef } from '@/lib/workflows/portCompat'
 import type { Schema } from '@/lib/workflows/schemaForm'
 import { asyncChunkError } from '@/lib/chunk-recovery'
-import { Ellipsis, Play, Redo2, Undo2, Wrench } from '@lucide/vue'
+import { Ellipsis, Play, Plus, Redo2, Undo2, Wrench } from '@lucide/vue'
 
 // CodeMirror loads on its own chunk, only when the code is shown.
 const WorkflowCodeEditor = defineAsyncComponent({
@@ -160,12 +160,13 @@ const groupName = computed(() => userInfo.value?.groups.find((group) => group.gr
 // ── View mode in the URL ─────────────────────────────────────────────────────
 
 type ViewMode = 'visual' | 'split' | 'code'
-const MODES = [
-  { value: 'visual', label: 'Visual' },
-  { value: 'split', label: 'Split' },
-  { value: 'code', label: 'Code' },
-]
 const mode = computed<ViewMode>(() => (['visual', 'split', 'code'].includes(String(route.query.view)) ? (route.query.view as ViewMode) : 'visual'))
+// Below 1024 px there is no room for two panes side by side, so Split is offered on wider screens only.
+const MODES = computed(() => [
+  { value: 'visual', label: 'Visual' },
+  { value: 'split', label: 'Split', class: mode.value === 'split' ? '' : 'max-lg:hidden' },
+  { value: 'code', label: 'Code' },
+])
 function setMode(next: string) {
   void router.replace({ query: { ...route.query, view: next === 'visual' ? undefined : next } })
 }
@@ -891,7 +892,7 @@ const runTarget = computed(() => {
             <div v-if="(assistantOffered || canWrite) && showCanvas" class="flex flex-wrap items-center gap-1">
               <AssistantEntry v-if="assistantOffered" :subject="chatSubject" :fresh="fresh" />
               <template v-if="canWrite">
-              <Button v-if="canEdit" variant="outline" size="sm" class="lg:hidden" @click="paletteOpen = true"><Wrench class="size-3.5" /> Tools</Button>
+              <Button v-if="canEdit || outerEditable" variant="outline" size="sm" class="lg:hidden" @click="paletteOpen = true"><Plus class="size-3.5" /> Add a part</Button>
               <template v-if="canEdit">
                 <Button variant="ghost" size="sm" @click="addInput">Add input</Button>
                 <span v-if="failedSchemas.length" class="text-xs text-destructive">Could not read inputs for {{ failedSchemas.map((stage) => stage.name).join(', ') }}.
@@ -999,7 +1000,18 @@ const runTarget = computed(() => {
       @update:open="(open: boolean) => { if (!open) inspecting = null }"
       @apply="studio.apply"
     />
-    <ToolPaletteDialog v-if="canEdit" v-model:open="paletteOpen" :group-id="groupId" :editable="canEdit" @add="addTool" @extract="extractOpen = true" />
+    <ToolPaletteDialog v-if="canEdit || outerEditable" v-model:open="paletteOpen" :group-id="groupId" :editable="canEdit" @add="addTool" @extract="extractOpen = true">
+      <!-- Below 1024 px the column beside the canvas is gone, so its parts are added from here. -->
+      <StudioParts
+        v-if="outerEditable"
+        :workflows="workflowChoices"
+        :workflow-state="choices.workflowState.value"
+        :applets="features.applets === true"
+        @trigger="(kind) => { paletteOpen = false; addTrigger(kind) }"
+        @condition="(kind: CheckKind) => { paletteOpen = false; conditionForm = { kind, index: null, start: kind === 'starts' || kind === 'one_at_a_time' } }"
+        @stage="(kind, id) => { paletteOpen = false; addStage(kind, id) }"
+      />
+    </ToolPaletteDialog>
     <ToolExtractDialog
       v-model:open="extractOpen"
       :group-id="groupId || studio.workflow.value?.group_id || ''"

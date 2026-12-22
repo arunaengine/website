@@ -337,7 +337,7 @@ describe('workflow studio', () => {
     await flush()
     await click(button(root, 'Add input'))
     const dialog = () => nodes(root).find((node) => node.props['data-detail-dialog'] === 'centered')
-    expect(content(dialog()!)).toContain('Input input')
+    expect(content(dialog()!)).not.toContain('Input input')
     const target = nodes(dialog()!).find((node) => node.props['aria-label'] === 'Connect to step input')!
     ;(target.props['onUpdate:modelValue'] as (value: string) => void)('align/reads')
     await flush()

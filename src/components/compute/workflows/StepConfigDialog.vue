@@ -335,10 +335,12 @@ function done() {
   emit('update:open', false)
 }
 
+/** A part that still carries its default name reads "Input", not "Input input". */
+const named = (kind: string, name: string) => (name.toLowerCase() === kind.toLowerCase() ? kind : `${kind} ${name}`)
 const title = computed(() => {
   if (step.value) return `Step ${step.value.id}`
-  if (input.value) return `Input ${input.value.name}`
-  return output.value ? `Output ${output.value.name}` : 'Node'
+  if (input.value) return named('Input', input.value.name)
+  return output.value ? named('Output', output.value.name) : 'Node'
 })
 </script>
 

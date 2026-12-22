@@ -146,7 +146,8 @@ async function load() {
     if (!current() || active.signal.aborted) return
     state.value = 'error'
     error.value = failureText(cause)
-    missing.value = cause instanceof ApiError && cause.status === 404
+    // 400: the address holds no workflow ID at all.
+    missing.value = cause instanceof ApiError && (cause.status === 404 || cause.status === 400)
   }
 }
 watch([workflowId, asked, sessionEpoch], () => void load(), { immediate: true })
