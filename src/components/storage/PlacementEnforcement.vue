@@ -11,7 +11,6 @@ import DialogDescription from '@/components/ui/DialogDescription.vue'
 import DialogFooter from '@/components/ui/DialogFooter.vue'
 import DialogHeader from '@/components/ui/DialogHeader.vue'
 import DialogTitle from '@/components/ui/DialogTitle.vue'
-import EmptyState from '@/components/ui/EmptyState.vue'
 import ErrorPanel from '@/components/ui/ErrorPanel.vue'
 import RefusalNote from '@/components/ui/RefusalNote.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
@@ -109,8 +108,8 @@ async function releaseCopy() {
     <ErrorPanel v-else-if="loadError" :message="loadError" @retry="() => load()" />
     <div v-else-if="diagnostics" class="surface divide-y divide-border-subtle">
       <dl class="grid grid-cols-2 gap-x-4 gap-y-5 px-5 py-4 lg:auto-cols-fr lg:grid-flow-col lg:grid-cols-none">
-        <FactTile :icon="diagnostics.serving_blocked ? Ban : CircleCheck" :tone="diagnostics.serving_blocked ? 'failed' : 'ok'" label="Governed data">
-          {{ diagnostics.serving_blocked ? 'Not served' : 'Served' }}
+        <FactTile :icon="diagnostics.serving_blocked ? Ban : CircleCheck" :tone="diagnostics.serving_blocked ? 'failed' : 'ok'" label="Data under policies">
+          {{ diagnostics.serving_blocked ? 'Blocked' : 'Available' }}
           <Badge state v-if="diagnostics.policy_draining" variant="warn" size="sm" class="ml-1">Draining</Badge>
         </FactTile>
         <FactTile :icon="MapPin" label="Reported location">{{ diagnostics.subject_location ?? 'Not published' }}</FactTile>
@@ -148,7 +147,6 @@ async function releaseCopy() {
           </tr>
         </tbody>
       </table>
-      <EmptyState v-else compact bare :icon="CircleCheck" title="No copies withheld" />
 
       <div v-if="diagnostics.cursor" class="flex justify-end px-5 py-3">
         <Button variant="outline" size="sm" :disabled="loading" :aria-busy="loading" @click="load(diagnostics.cursor)">
@@ -161,7 +159,7 @@ async function releaseCopy() {
     <p v-else-if="result" class="mt-3 text-[13px] text-status-ok" role="status">
       {{ result.released ? 'Released the copy. ' : '' }}
       Looked at {{ result.scanned }}, restored {{ result.restored }}, held back {{ result.quarantined }}.
-      {{ result.cleared ? 'This node serves governed data again.' : 'This node keeps holding data back.' }}
+      {{ result.cleared ? 'Data under policies is available here again.' : 'This node keeps holding data back.' }}
     </p>
 
     <Dialog :open="releaseTarget !== null" @update:open="(value: boolean) => { if (!value && !busy) releaseTarget = null }">
@@ -170,7 +168,7 @@ async function releaseCopy() {
           <DialogTitle :icon="Unlink">Release copy</DialogTitle>
           <DialogDescription>
             This node stops holding the exact version below. If it was the last one held back,
-            governed data is served again here.
+            data under policies is available here again.
           </DialogDescription>
         </DialogHeader>
         <div v-if="releaseTarget" class="rounded-md border border-border bg-muted/20 p-3 font-mono text-xs">

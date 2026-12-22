@@ -313,7 +313,7 @@ describe('assigned rules', () => {
     const mounted = await mountPanel(familyId)
 
     const text = content(mounted.root)
-    expect(text).toContain('Dataset recordsRule: General records')
+    expect(text).toMatch(/Dataset records.*?Rule: General records/)
     expect(text).toContain('Datasets in lab/soil')
     expect(text).toContain('Record abc123Pinned: Giessen main')
     expect(text).not.toContain('No assigned rules')

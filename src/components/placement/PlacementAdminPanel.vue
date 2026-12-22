@@ -265,13 +265,13 @@ const { displayName } = useRealmNodes()
 const ruleName = (id: string) => config.value?.strategies.find((strategy) => strategy.strategy_id === id)?.name || id
 const nodeNames = (ids: string[]) => ids.map((id) => displayName(id)).join(', ')
 // What the API sets beside the group rules: listed here, not edited.
-interface OtherRule { key: string; icon: Component; name: string; detail: string }
+interface OtherRule { key: string; icon: Component; name: string; detail?: string; rule?: string }
 const otherRules = computed<OtherRule[]>(() => {
   const scopes = (config.value?.bindings ?? []).flatMap(({ scope, strategy_id }): OtherRule[] => {
-    const detail = `Rule: ${ruleName(strategy_id)}`
-    if (scope.kind === 'class') return [{ key: scope.document_class, detail, ...(CLASSES[scope.document_class] ?? { name: scope.document_class, icon: FileJson2 }) }]
-    if (scope.kind === 'metadata_path_prefix') return [{ key: `path ${scope.prefix}`, detail, name: `Datasets in ${scope.prefix}`, icon: Folder }]
-    return scope.kind === 'realm' ? [{ key: 'realm', detail, name: 'Whole realm', icon: Globe }] : []
+    const rule = ruleName(strategy_id)
+    if (scope.kind === 'class') return [{ key: scope.document_class, rule, ...(CLASSES[scope.document_class] ?? { name: scope.document_class, icon: FileJson2 }) }]
+    if (scope.kind === 'metadata_path_prefix') return [{ key: `path ${scope.prefix}`, rule, name: `Datasets in ${scope.prefix}`, icon: Folder }]
+    return scope.kind === 'realm' ? [{ key: 'realm', rule, name: 'Whole realm', icon: Globe }] : []
   })
   const pins = (config.value?.overrides ?? []).map((entry) => ({
     key: `record ${entry.subject}`,
@@ -280,8 +280,8 @@ const otherRules = computed<OtherRule[]>(() => {
     detail: spaced([
       entry.pinned.length > 0 && `Pinned: ${nodeNames(entry.pinned)}`,
       entry.excluded.length > 0 && `Excluded: ${nodeNames(entry.excluded)}`,
-      entry.strategy_id && `Rule: ${ruleName(entry.strategy_id)}`,
     ]),
+    rule: entry.strategy_id ? ruleName(entry.strategy_id) : undefined,
   }))
   return [...scopes, ...pins]
 })
@@ -377,7 +377,7 @@ watch(
             <button v-else type="button" class="flex w-full items-center gap-3 px-5 py-3 text-left transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring" :aria-expanded="isOpen(rule)" @click="toggleRule(rule.strategy_id)">
               <IconTile :icon="MapPinCheck" size="sm" />
               <span class="min-w-0 flex-1">
-                <span class="flex flex-wrap items-center gap-x-3"><span class="break-all text-sm font-medium text-foreground">{{ rule.name }}</span>
+                <span class="flex flex-wrap items-center gap-x-3"><span class="break-all font-mono text-[13px] leading-5 font-medium text-foreground">{{ rule.name }}</span>
                   <span v-if="rule.strategy_id === config.default_strategy_id" class="whitespace-nowrap type-secondary">Realm default</span>
                   <span v-if="rule.strategy_id === config.job_family_strategy_id" class="whitespace-nowrap type-secondary">Run family</span>
                 </span>
@@ -424,7 +424,7 @@ watch(
             <GroupMark :id="binding.scope.group_id" :name="groupName(binding.scope.group_id)" size="sm" />
             <div class="min-w-0 flex-1">
               <div class="text-sm font-medium text-foreground" :title="binding.scope.group_id">{{ groupName(binding.scope.group_id) }}</div>
-              <div class="break-all type-secondary">Rule: {{ ruleName(binding.strategy_id) }}</div>
+              <div class="break-all type-secondary">Rule: <span class="font-mono text-xs">{{ ruleName(binding.strategy_id) }}</span></div>
             </div>
             <Button variant="outline" size="sm" :disabled="busy" @click="removeGroupBinding(binding)">Remove</Button>
           </div>
@@ -432,7 +432,7 @@ watch(
             <IconTile :icon="other.icon" size="sm" />
             <div class="min-w-0 flex-1">
               <div class="text-sm font-medium text-foreground [overflow-wrap:anywhere]">{{ other.name }}</div>
-              <div class="type-secondary [overflow-wrap:anywhere]">{{ other.detail }}</div>
+              <div class="flex flex-wrap gap-x-4 type-secondary [overflow-wrap:anywhere]"><span v-if="other.detail">{{ other.detail }}</span><span v-if="other.rule">Rule: <span class="font-mono text-xs">{{ other.rule }}</span></span></div>
             </div>
           </div>
         </div>
