@@ -116,9 +116,12 @@ async function openAdd(page, kind) {
   await page.getByRole('button', { name: kind === 'Applet' ? 'Add an Applet' : `Add a ${kind}`, exact: true }).click()
 }
 
+// The buckets of the file picker are rows, each opened by the button with its name.
+const bucketButtons = (page) => page.locator('[data-add-pick] [data-bucket-choice]').getByRole('button')
+
 async function pickFile(page, bucket, name) {
   await page.locator('[data-add-step="2"]').waitFor()
-  await page.locator('[data-add-pick] li button', { hasText: bucket }).first().click()
+  await bucketButtons(page).and(page.getByRole('button', { name: bucket, exact: true })).click()
   await page.getByRole('checkbox', { name: `Select ${name}` }).check()
   await page.getByRole('button', { name: /^Add 1 selected$/ }).click()
 }
@@ -241,8 +244,9 @@ try {
     const row = page.getByRole('row', { name: /walk-table\.tsv/ })
     await row.getByRole('button').last().click()
     await page.getByRole('menuitem', { name: /^Delete$/ }).click()
-    const confirm = page.getByRole('dialog').getByRole('button', { name: /^Delete/ })
-    if (await confirm.count()) await confirm.click()
+    await page.getByRole('dialog').getByRole('button', { name: 'Move to deleted files', exact: true }).click()
+    // The open dialog hides the rows from roles, so it has to be gone before the row counts as gone.
+    await page.getByRole('dialog').waitFor({ state: 'detached' })
     await row.waitFor({ state: 'detached' })
     await openDesk(lena)
     const gone = windowOf(page, 'file', 'walk-table.tsv').locator('[data-file-line="gone"]')
@@ -358,7 +362,7 @@ try {
     step('a viewer can add a Note but is told it cannot be saved, and gets no Save', (await note.getByRole('button', { name: 'Save' }).count()) === 0, await text(note.locator('[data-note-line]')))
     await openAdd(paul.page, 'File view')
     await paul.page.locator('[data-add-step="2"]').waitFor()
-    await paul.page.locator('[data-add-pick] li button', { hasText: marburg }).first().click()
+    await bucketButtons(paul.page).and(paul.page.getByRole('button', { name: marburg, exact: true })).click()
     await paul.page.getByRole('button', { name: 'notes/' }).click()
     await pickFile(paul.page, marburg, 'walk-note.md').catch(async () => {
       await paul.page.getByRole('checkbox', { name: 'Select walk-note.md' }).check()
@@ -384,8 +388,8 @@ try {
     const tom = await signIn(browser, 'Tom Becker')
     await openDesk(tom)
     await openAdd(tom.page, 'File view')
-    await tom.page.locator('[data-add-pick] li button').first().waitFor()
-    const buckets = await tom.page.locator('[data-add-pick] li button').allTextContents()
+    await bucketButtons(tom.page).first().waitFor()
+    const buckets = await bucketButtons(tom.page).allTextContents()
     await tom.page.getByRole('button', { name: 'Back' }).click()
     await tom.page.getByRole('button', { name: 'Add an Applet', exact: true }).click()
     await tom.page.locator('[data-add-step="2"] li').first().waitFor()
