@@ -85,6 +85,8 @@ onMounted(() => {
       indentUnit.of('  '),
       codeColors,
       keymap.of([...defaultKeymap, ...historyKeymap, indentWithTab]),
+      // A phone has no room for long lines beside each other.
+      host.value.clientWidth < 480 ? EditorView.lineWrapping : [],
       languageConf.of(langExtension(props.language)),
       editableConf.of(EditorView.editable.of(!props.disabled)),
       theme,

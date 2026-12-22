@@ -10,7 +10,8 @@ import { formatCount } from '@/lib/formatCount'
 const props = defineProps<{ page: number; pageSize: number; total: number; partial?: boolean; more?: boolean }>()
 const emit = defineEmits<{ (e: 'update:page', value: number): void; (e: 'update:pageSize', value: number): void }>()
 
-const SIZES = [10, 25, 50, 100].map((size) => ({ value: String(size), label: String(size) }))
+// A list may start with a size of its own, such as five rows on a phone.
+const sizes = computed(() => [...new Set([props.pageSize, 10, 25, 50, 100])].sort((left, right) => left - right).map((size) => ({ value: String(size), label: String(size) })))
 const pageCount = computed(() => Math.max(1, Math.ceil(props.total / props.pageSize)))
 const range = computed(() => {
   const first = (props.page - 1) * props.pageSize + 1
@@ -27,7 +28,7 @@ const range = computed(() => {
       <span class="max-sm:hidden">Rows per page</span>
       <Select
         :model-value="String(pageSize)"
-        :options="SIZES"
+        :options="sizes"
         aria-label="Rows per page"
         class="h-8 w-20 text-xs text-foreground max-sm:w-16"
         @update:model-value="(value: string) => { emit('update:pageSize', Number(value)); emit('update:page', 1) }"

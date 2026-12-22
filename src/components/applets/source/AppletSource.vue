@@ -6,6 +6,7 @@ import { computed, defineAsyncComponent, h, onBeforeUnmount, onMounted, ref } fr
 import ObjectIcon from '@/components/data/ObjectIcon.vue'
 import Button from '@/components/ui/Button.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
+import IconButton from '@/components/ui/IconButton.vue'
 import Notice from '@/components/ui/Notice.vue'
 import Spinner from '@/components/ui/Spinner.vue'
 import { mayEditSource } from '@/lib/applets/rights'
@@ -82,7 +83,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', guard))
         <span class="text-xs text-muted-foreground">Main at <span class="font-mono" :title="state.read.commit" data-applet-source-head>{{ truncateMiddle(state.read.commit, 7, 4) }}</span></span>
         <span class="flex-1" />
         <Button v-if="editable" variant="outline" size="sm" data-applet-source-new @click="adding = true"><Plus class="h-3.5 w-3.5" /> New file</Button>
-        <Button variant="outline" size="sm" data-applet-source-read @click="source.read(true)"><RefreshCw class="h-3.5 w-3.5" /> Refresh</Button>
+        <IconButton label="Refresh" variant="outline" size="icon-sm" data-applet-source-read @click="source.read(true)"><RefreshCw class="size-3.5" /></IconButton>
         <Button v-if="editable && changes" size="sm" data-applet-source-commit @click="committing = true">
           <GitCommitHorizontal class="h-3.5 w-3.5" /> Commit {{ changes }} {{ changes === 1 ? 'file' : 'files' }}
         </Button>

@@ -51,7 +51,8 @@ const shown = computed(() => (props.ordinary ? picker.items.value.filter((hit) =
   tableBuckets.ensureBucket(hit.bucket, hit.group_id, hit.node_id)
   return tableBuckets.kindOf(hit.bucket, hit.group_id, hit.node_id) !== 'table'
 }) : picker.items.value))
-const pager = usePagedList(shown)
+// Five rows and the pager fit the dialog on a phone.
+const pager = usePagedList(shown, typeof window !== 'undefined' && window.innerWidth < 640 ? 5 : undefined)
 const choose = (hit: BucketSearchHit) => emit('choose', { bucket: hit.bucket, nodeId: hit.node_id, groupId: hit.group_id })
 const listing = computed(() => picker.state.value === 'idle' || (picker.state.value === 'loading' && !picker.items.value.length))
 </script>

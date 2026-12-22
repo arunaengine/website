@@ -803,6 +803,7 @@ function showProblems() {
 
 const portalFeatures = usePortalFeatures()
 const assistantOffered = computed(() => portalFeatures.shown('assistant') && (canEdit.value || outerEditable.value))
+const toolbar = computed(() => (assistantOffered.value || canWrite.value) && showCanvas.value)
 // Once a workflow holds something, its chat opens from the "..." menu.
 const assistantEntry = ref<{ open: (sentence: string) => Promise<void> } | null>(null)
 const chatOffered = computed(() => assistantAvailable.value && assistantOffered.value && showCanvas.value && !fresh.value)
@@ -849,7 +850,7 @@ const runTarget = computed(() => {
       <template #actions>
         <AssistantEntry v-if="assistantOffered && showCanvas" ref="assistantEntry" :subject="chatSubject" :fresh="fresh" />
         <div class="flex flex-nowrap items-center gap-2">
-          <OptionToggle :model-value="mode" :options="MODES" aria-label="View" @update:model-value="setMode" />
+          <OptionToggle :model-value="mode" :options="MODES" aria-label="View" class="max-sm:hidden" @update:model-value="setMode" />
           <!-- On a phone the rarer actions move into the "..." menu, so the rows fit. -->
           <template v-if="canEdit">
             <IconButton label="Undo" variant="outline" size="icon-sm" class="hidden sm:inline-flex" :disabled="!studio.canUndo.value" @click="studio.undo"><Undo2 class="size-4" /></IconButton>
@@ -863,7 +864,7 @@ const runTarget = computed(() => {
             <Spinner v-if="studio.validating.value" class="size-3.5" /><component :is="checkWord.icon" v-else class="size-3.5" :class="checkWord.look" /> Check<span class="sr-only">, {{ checkWord.text }}</span>
           </Button>
           <Button v-if="canWrite && !removed" size="sm" :disabled="studio.saving.value || !studio.dirty.value || (isNew && !groupId) || blocked" @click="save">
-            <Spinner v-if="studio.saving.value" class="size-3.5" /><Save v-else class="size-3.5" /> Save version
+            <Spinner v-if="studio.saving.value" class="size-3.5" /><Save v-else class="size-3.5" /> <span>Save<span class="max-sm:sr-only"> version</span></span>
           </Button>
           <DropdownMenu>
             <DropdownMenuTrigger as-child>
@@ -945,6 +946,9 @@ const runTarget = computed(() => {
         <Notice v-if="wireNotice" :tone="wireNotice.tone" data-wire-notice>{{ wireNotice.text }}</Notice>
         <Notice v-if="!studio.editable.value && studio.workflow.value" tone="info">Import a new version to edit</Notice>
 
+        <!-- A phone keeps the header for the actions; the view is chosen above what it shows. -->
+        <OptionToggle v-if="!toolbar" :model-value="mode" :options="MODES" aria-label="View" class="sm:hidden" @update:model-value="setMode" />
+
         <div class="flex min-h-0 gap-4">
           <aside v-if="partsShown" class="surface w-[264px] shrink-0 divide-y divide-border-subtle" aria-label="Tools">
             <StudioParts
@@ -963,7 +967,8 @@ const runTarget = computed(() => {
 
           <!-- The canvas ends where the list of parts ends, whichever is taller. -->
           <div class="flex min-w-0 flex-1 flex-col gap-2">
-            <div v-if="(assistantOffered || canWrite) && showCanvas" class="flex flex-wrap items-center gap-2">
+            <div v-if="toolbar" class="flex flex-wrap items-center gap-2">
+              <OptionToggle :model-value="mode" :options="MODES" aria-label="View" class="sm:hidden" @update:model-value="setMode" />
               <template v-if="canWrite">
               <Button v-if="(canEdit || outerEditable) && !partsShown" variant="outline" size="sm" @click="paletteOpen = true"><Plus class="size-3.5" /> Add part</Button>
               <template v-if="canEdit">
