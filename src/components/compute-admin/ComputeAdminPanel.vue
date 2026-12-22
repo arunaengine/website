@@ -4,23 +4,24 @@ import { computed, ref, watch } from 'vue'
 import Badge from '@/components/ui/Badge.vue'
 import Notice from '@/components/ui/Notice.vue'
 import Button from '@/components/ui/Button.vue'
-import RefreshButton from '@/components/ui/RefreshButton.vue'
+import FactTile from '@/components/ui/FactTile.vue'
+import IconButton from '@/components/ui/IconButton.vue'
+import IconTile from '@/components/ui/IconTile.vue'
+import InfoHint from '@/components/ui/InfoHint.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import ErrorPanel from '@/components/ui/ErrorPanel.vue'
 import Input from '@/components/ui/Input.vue'
 import NodeLabel from '@/components/ui/NodeLabel.vue'
 import SearchableSelect from '@/components/ui/SearchableSelect.vue'
-import Select from '@/components/ui/Select.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
-import StatCard from '@/components/ui/StatCard.vue'
 import Switch from '@/components/ui/Switch.vue'
+import AmountField from '@/components/compute-admin/AmountField.vue'
 import ComputeQuotaFields from '@/components/compute-admin/ComputeQuotaFields.vue'
 import { useAruna } from '@/composables/useAruna'
 import { useComputeAdmin } from '@/composables/useComputeAdmin'
-import { useRefresh } from '@/composables/useRefresh'
 import {
   BYTE_UNITS,
-  byteInputValue,
+  DURATION_UNITS,
   computeAdminErrorMessage,
   computeConfigBodyFromDraft,
   computeConfigDraftFromBody,
@@ -29,25 +30,16 @@ import {
   validateComputeConfigDraft,
 } from '@/lib/computeAdmin'
 import type {
-  ByteInputDraft,
   ComputeConfigBody,
   ComputeConfigDraft,
   ComputeSnapshotsResponse,
 } from '@/lib/computeAdmin'
 import { knownLocations as placementLocations } from '@/lib/placement'
-import { formatBytes, formatDateTime, formatDuration, formatNumber, truncateMiddle } from '@/lib/utils'
-import {
-  Activity,
-  ArrowRight,
-  Cable,
-  Gauge,
-  Network,
-  Plus,
-  Save,
-  ServerCog,
-  Trash2,
-  Users,
-} from '@lucide/vue'
+import { formatBytes, formatDateTime, formatDuration, formatNumber, spaced } from '@/lib/utils'
+import { Activity, ArrowRight, Clock, Cpu, Gauge, HardDrive, ListTodo, MemoryStick, Network, Plus, Save, ServerCog, Trash2, TriangleAlert, Users } from '@lucide/vue'
+
+// The refresh button stands in the page header, so AdminView counts its clicks in `revision`.
+const props = defineProps<{ revision?: number }>()
 
 // AdminView owns the WRITE /{realm}/admin/config permission gate.
 const {
@@ -68,16 +60,11 @@ const ready = computed(
 )
 const knownLocations = computed(() => placementLocations(realmInfo.value?.nodes ?? []))
 const bandwidthUnitOptions = BYTE_UNITS.map(({ value, label }) => ({ value, label: `${label}/s` }))
-/** What a plain number of bytes comes to, such as "About 119.2 MiB/s. "; other units read by themselves. */
-function readable(input: ByteInputDraft): string {
-  const bytes = input.unit === 'B' ? byteInputValue(input) : undefined
-  return bytes && bytes >= 1024 ? `≈ ${formatBytes(bytes)}/s ` : ''
-}
-/** Milliseconds as people say them. */
-function lasts(ms: string | number | null | undefined): string {
-  const value = Number(ms)
-  return Number.isFinite(value) && value >= 1000 ? formatDuration(value) : ''
-}
+const TIMINGS = [
+  { key: 'availability_stale_after_ms', label: 'Availability stale after', info: 'The free resources a node reports count for this long.' },
+  { key: 'witness_base_delay_ms', label: 'Witness base delay', info: 'How long each node waits for the one before it when a run is planned.' },
+  { key: 'session_idle_after_ms', label: 'Session idle timeout', info: 'A notebook session ends after this long without a cell run.' },
+] as const
 const groupOptions = computed(() => {
   const labels = new Map<string, string>()
   for (const group of [...myGroups.value, ...discoverableGroups.value]) labels.set(group.id, group.name)
@@ -124,7 +111,9 @@ async function loadConfig() {
   }
 }
 
+// After a failed save the node may hold other settings, so they are read again.
 function resetConfig() {
+  if (saveError.value) return void loadConfig()
   if (config.value) seedConfig(config.value)
   saveError.value = null
   saveMessage.value = null
@@ -136,9 +125,8 @@ async function saveConfig() {
   saveError.value = null
   saveMessage.value = null
   try {
-    // The draft was seeded from GET and contains every field required by the
-    // whole-config PUT, so links and quota sections are never sent as patches.
-    const stored = await putComputeConfig(computeConfigBodyFromDraft(draft.value))
+    // The PUT replaces the whole configuration, so settings this page does not show go back as they came.
+    const stored = await putComputeConfig({ ...config.value, ...computeConfigBodyFromDraft(draft.value) })
     seedConfig(stored)
     saveMessage.value = 'Compute settings saved'
   } catch (error) {
@@ -220,24 +208,37 @@ function groupName(groupId: string): string {
 }
 
 function quotaValue(value: number | undefined, kind: 'count' | 'bytes' | 'duration' = 'count'): string {
-  if (value == null) return 'Unbounded'
+  if (value == null) return 'No limit'
   if (kind === 'bytes') return formatBytes(value)
   if (kind === 'duration') return formatDuration(value)
   return formatNumber(value)
 }
 
-function observedAt(milliseconds: number): string {
-  return formatDateTime(milliseconds)
-}
+// Nodes that reported in the same minute share one line above the table.
+const observedTogether = computed(() => {
+  const times = new Set((snapshots.value?.nodes ?? []).map((node) => formatDateTime(node.observed_at_ms)))
+  return times.size === 1 ? [...times][0] : ''
+})
+const groupFacts = computed(() => {
+  const group = snapshots.value?.group
+  if (!group) return []
+  const { demand, quota } = group
+  return [
+    { label: 'Runs', icon: ListTodo, value: formatNumber(demand.count), limit: quotaValue(quota.max_jobs) },
+    { label: 'CPU cores', icon: Cpu, value: formatNumber(demand.cpu_cores), limit: quotaValue(quota.max_cpu_cores) },
+    { label: 'RAM', icon: MemoryStick, value: formatBytes(demand.ram_bytes), limit: quotaValue(quota.max_ram_bytes, 'bytes') },
+    { label: 'Disk', icon: HardDrive, value: formatBytes(demand.disk_bytes), limit: quotaValue(quota.max_disk_bytes, 'bytes') },
+  ]
+})
 
 async function loadAll() {
   await Promise.all([loadConfig(), loadSnapshots()])
 }
 
-const { busy: reloadBusy, refresh: onReloadAll } = useRefresh(loadAll)
-const reloadSpinning = computed(() => reloadBusy.value || loading.value || snapshotLoading.value)
-const { busy: snapshotBusy, refresh: onReloadSnapshots } = useRefresh(loadSnapshots)
-const snapshotSpinning = computed(() => snapshotBusy.value || snapshotLoading.value)
+// Unsaved edits stay; only the reports of the nodes are read again then.
+watch(() => props.revision, () => {
+  if (ready.value) void (dirty.value ? loadSnapshots() : loadAll())
+})
 
 let loaded = false
 watch(

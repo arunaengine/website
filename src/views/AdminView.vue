@@ -61,7 +61,7 @@ const { isAuthenticated, authPending } = useAuth()
 // show a handle instead of the raw {ulid}@{realm} identity.
 const { resolveUsers, cachedUser } = useUserDirectory()
 
-// The header refresh reads the secret lists again too.
+// The header refresh reads the lists of the open tab again too.
 const panelRevision = ref(0)
 const { busy: refreshBusy, refresh: onRefresh } = useRefresh(() => {
   panelRevision.value++
@@ -230,8 +230,7 @@ async function save() {
   <div>
     <PageHeader title="Realm administration" :docs="TAB_DOCS[tab]">
       <template #actions>
-        <!-- These two tabs hold a draft and reload it with a button of their own. -->
-        <RefreshButton v-if="tab !== 'compute' && tab !== 'placement'" :busy="refreshBusy" @click="onRefresh" />
+        <RefreshButton :busy="refreshBusy" @click="onRefresh" />
         <!-- The other admin pages in one menu, so the header keeps few controls. -->
         <DropdownMenu v-if="isRealmAdmin && (canInspectUsers || canManageOnboarding || canManageQuarantine)">
           <DropdownMenuTrigger as-child>
@@ -289,13 +288,13 @@ async function save() {
 
       <TabsContent value="groups" class="mt-0 w-full px-4 py-6 sm:px-6"><AdminGroupsPanel /></TabsContent>
 
-      <TabsContent value="compute" class="mt-0"><ComputeAdminPanel /></TabsContent>
+      <TabsContent value="compute" class="mt-0"><ComputeAdminPanel :revision="panelRevision" /></TabsContent>
 
       <TabsContent value="assistant" class="mt-0 w-full px-4 py-6 sm:px-6"><RealmAssistant /></TabsContent>
 
       <TabsContent v-if="tabs.some((entry) => entry.id === 'jobs')" value="jobs" class="mt-0 w-full px-4 py-6 sm:px-6"><SectionHeading title="System jobs" :icon="ListTodo" info="Background work the nodes run: staging, provenance and maintenance." /><JobsPanel in-place /></TabsContent>
 
-      <TabsContent v-if="placementAdminEnabled" value="placement" class="mt-0"><PlacementAdminPanel /></TabsContent>
+      <TabsContent v-if="placementAdminEnabled" value="placement" class="mt-0"><PlacementAdminPanel :revision="panelRevision" /></TabsContent>
 
       <TabsContent v-if="placementAdminEnabled" value="data-placement" class="mt-0"><DataPlacementPanel :revision="panelRevision" /></TabsContent>
 
