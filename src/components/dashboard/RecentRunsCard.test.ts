@@ -8,7 +8,6 @@ import { compileClientComponent, content, element, moduleDefault, mountApp, node
 const LinkStub = defineComponent({ props: { to: Object }, setup: (props, { slots }) => () => h('a', { 'data-to': JSON.stringify(props.to) }, slots.default?.()) })
 const Pass = defineComponent((_, { slots }) => () => h('div', slots.default?.()))
 const HeadingStub = defineComponent({ props: { title: String }, setup: (props, { slots }) => () => h('div', [h('h2', props.title), slots.actions?.()]) })
-const MarkStub = defineComponent({ props: { label: String, failed: Boolean }, setup: (props) => () => h('i', { 'data-mark': props.label, 'data-failed': props.failed }) })
 const PillStub = defineComponent({ props: { state: String }, setup: (props) => () => h('span', { 'data-pill': props.state }, props.state) })
 const RecentRunsCard = compileClientComponent(new URL('./RecentRunsCard.vue', import.meta.url), {
   vue: VueRuntime,
@@ -16,7 +15,6 @@ const RecentRunsCard = compileClientComponent(new URL('./RecentRunsCard.vue', im
   '@lucide/vue': new Proxy({}, { get: () => defineComponent(() => () => null) }),
   '@/components/ui/Button.vue': moduleDefault(Pass),
   '@/components/ui/SectionHeading.vue': moduleDefault(HeadingStub),
-  '@/components/ui/StatusMark.vue': moduleDefault(MarkStub),
   '@/components/ui/StatusPill.vue': moduleDefault(PillStub),
   '@/composables/useRealmNodes': { useRealmNodes: () => ({ displayName: (id: string) => (id === 'store-1' ? 'Giessen storage 1' : 'Giessen management'), localNodeId: ref('mgmt') }) },
   '@/lib/tes': Tes,

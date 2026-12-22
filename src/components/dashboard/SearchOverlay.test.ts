@@ -914,7 +914,7 @@ describe('narrow TopBar search panel', () => {
     expect(content(dialog)).not.toContain('Freshness source')
     expect(content(dialog)).toContain('See all results for "sample" in Datasets')
 
-    expect(nodes(dialog).some((node) => node.props['aria-label'] === 'Search coverage: complete')).toBe(false)
+    expect(allNodes(dialog).some((node) => node.props['aria-label'] === 'Search coverage: complete')).toBe(false)
     await click(element(dialog, (node) => node.tag === 'button' && content(node).includes('See all results')))
     expect(routerPush).toHaveBeenCalledWith({ name: 'datasets', query: { q: 'sample' } })
     expect(mounted.errors).toEqual([])
