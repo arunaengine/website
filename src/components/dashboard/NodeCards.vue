@@ -3,6 +3,7 @@
 // for. Devices are summed up in one line, never listed. The Status page adds a Details link.
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
+import { Server } from '@lucide/vue'
 import Badge from '@/components/ui/Badge.vue'
 import Button from '@/components/ui/Button.vue'
 import DetailList, { type Detail } from '@/components/ui/DetailList.vue'
@@ -10,7 +11,7 @@ import IconTile from '@/components/ui/IconTile.vue'
 import StatusPill from '@/components/ui/StatusPill.vue'
 import NodeJobsPopover from '@/components/nodes/NodeJobsPopover.vue'
 import NodeNameEdit from '@/components/nodes/NodeNameEdit.vue'
-import { nodeActivity, nodeName, nodeOnline, presenceLabel, roleIcon, uptimeLabel } from '@/components/nodes/node-display'
+import { nodeActivity, nodeName, nodeOnline, presenceLabel, uptimeLabel } from '@/components/nodes/node-display'
 import { nodeType } from '@/components/nodes/promotion'
 import { useNow } from '@/composables/useNow'
 import type { RealmNodeInfo } from '@/lib/api'
@@ -77,7 +78,7 @@ const devicesLine = computed(() => {
     <ul class="grid gap-3 sm:gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
       <li v-for="node in nodes" :key="node.node_id" class="group surface flex min-w-0 flex-col gap-3 p-4 sm:p-5">
         <div class="flex min-w-0 items-center gap-3">
-          <span class="shrink-0" role="img" :title="nodeType(node, null)" :aria-label="nodeType(node, null)"><IconTile :icon="roleIcon(node)" :tone="stale || !nodeOnline(node) ? 'muted' : 'neutral'" /></span>
+          <span class="shrink-0" role="img" :title="nodeType(node, null)" :aria-label="nodeType(node, null)"><IconTile :icon="Server" :tone="stale || !nodeOnline(node) ? 'muted' : 'neutral'" /></span>
           <div class="min-w-0 flex-1">
             <NodeNameEdit v-if="rename" quiet :name="nodeName(node)" :value="node.display_name" :save="(name) => rename!(node.node_id, name)">
               <RouterLink :to="{ name: 'node', params: { nodeId: node.node_id } }" class="truncate type-card-title hover:underline" :title="node.node_id">{{ nodeName(node) }}</RouterLink>
