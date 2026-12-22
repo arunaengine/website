@@ -212,7 +212,7 @@ onBeforeUnmount(stopWake)
     </section>
 
     <section aria-labelledby="catalog-list">
-      <SectionHeading id="catalog-list" title="Catalog" :icon="Library">
+      <SectionHeading id="catalog-list" title="Ready to use" :icon="Library">
         <template v-if="catalog.kinds.value.notebook || catalog.kinds.value.template" #actions>
           <DropdownMenu>
             <DropdownMenuTrigger as-child>
@@ -248,7 +248,7 @@ onBeforeUnmount(stopWake)
         <template #tools>
           <FilterFold :active="[from, levels].filter((picked) => picked.length).length">
             <FilterMenu v-model="from" label="From" :options="fromOptions" />
-            <FilterMenu v-if="levelOptions.length" v-model="levels" label="Curation level" :options="levelOptions" />
+            <FilterMenu v-if="levelOptions.length" v-model="levels" label="Checked by" :options="levelOptions" />
           </FilterFold>
           <Button v-if="filtered && rows.length" variant="ghost" size="sm" @click="clearFilters">Clear filters</Button>
         </template>
@@ -265,10 +265,10 @@ onBeforeUnmount(stopWake)
         <table v-else class="data-table data-table-tall">
           <thead>
             <tr>
-              <th class="hidden w-12 pl-5 pr-0 sm:table-cell">Kind</th>
+              <th class="hidden w-12 pl-5 pr-0 sm:table-cell"><span class="sr-only">Kind</span></th>
               <th class="pl-5">Name</th>
               <th class="hidden md:table-cell">From</th>
-              <th v-if="levelsShown" class="hidden whitespace-nowrap lg:table-cell">Curation level</th>
+              <th v-if="levelsShown" class="hidden whitespace-nowrap lg:table-cell">Checked by</th>
               <th class="text-right"><span class="sr-only">Actions</span></th>
             </tr>
           </thead>
@@ -276,9 +276,11 @@ onBeforeUnmount(stopWake)
             <tr v-for="item in shown" :key="item.key" :data-catalog-row="item.name" :data-kind="item.kind">
               <td class="hidden w-12 pl-5 pr-0 sm:table-cell"><KindTile :icon="LOOK[item.kind].icon" :tone="LOOK[item.kind].tone" :label="kindWord(item.kind)" /></td>
               <td class="w-full max-w-0 pl-5">
-                <button type="button" class="block max-w-full truncate text-left font-medium text-foreground hover:underline" :title="item.name" data-catalog-name @click="openDetails(item)">{{ item.name }}</button>
-                <StatusPill v-if="item.state" :state="item.state" class="mt-1" />
-                <p class="mt-1 line-clamp-2 text-xs text-muted-foreground sm:line-clamp-1" :title="item.about">{{ item.about }}</p>
+                <span class="flex min-w-0 items-center gap-2">
+                  <button type="button" class="min-w-0 truncate text-left font-medium text-foreground hover:underline" :title="item.name" data-catalog-name @click="openDetails(item)">{{ item.name }}</button>
+                  <StatusPill v-if="item.state" :state="item.state" class="!h-5" />
+                </span>
+                <p class="mt-0.5 line-clamp-2 text-xs text-muted-foreground sm:line-clamp-1" :title="item.about">{{ kindWord(item.kind) }}<template v-if="item.about">, {{ item.about.replace(/^[A-Z](?=[a-z ])/, (first) => first.toLowerCase()) }}</template></p>
               </td>
               <td class="hidden whitespace-nowrap text-[13px] md:table-cell">{{ item.from }}</td>
               <td v-if="levelsShown" class="hidden whitespace-nowrap text-[13px] lg:table-cell">{{ item.curation ? CURATION_WORDS[item.curation] : '-' }}</td>
@@ -319,7 +321,7 @@ onBeforeUnmount(stopWake)
         </table>
 
         <template #footer>
-          <ListPager v-if="rows.length > 10" class="px-0 py-0" :page="page" :page-size="pageSize" :total="rows.length" @update:page="(next: number) => (page = next)" @update:page-size="(size: number) => (pageSize = size)" />
+          <ListPager v-if="rows.length > 10" :page="page" :page-size="pageSize" :total="rows.length" @update:page="(next: number) => (page = next)" @update:page-size="(size: number) => (pageSize = size)" />
           <p v-else class="text-xs tabular-nums text-muted-foreground">{{ formatCount(rows.length) }} {{ rows.length === 1 ? 'item' : 'items' }}{{ emptyUnknown ? ' listed, more may exist' : '' }}</p>
         </template>
       </ListShell>

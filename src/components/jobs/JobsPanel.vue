@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { stateTone } from '@/lib/stateBadge'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import Button from '@/components/ui/Button.vue'
@@ -35,6 +36,8 @@ import { ChevronRight, ListTodo } from '@lucide/vue'
 // or lost login never strands the list in its pre-fetch state.
 // `runs` false leaves out tool runs and notebook sessions, for a page that lists them apart.
 const props = withDefaults(defineProps<{ refreshRevision?: number; inPlace?: boolean; runs?: boolean }>(), { refreshRevision: undefined, runs: true })
+/** The jobs that were read, for a card above the list; `missing` names nodes that did not answer. */
+const emit = defineEmits<{ (e: 'tally', value: { total: number; active: number; more: boolean; missing: string[] }): void }>()
 const router = useRouter()
 const route = useRoute()
 
@@ -120,6 +123,10 @@ const chipOptions = computed(() => [
     count: remoteFailed.value ? undefined : jobs.value.filter((job) => inGroup(job, group)).length,
   })),
 ])
+
+watch([jobs, listState, hasMore, unanswered], () => {
+  if (listState.value === 'ready') emit('tally', { total: jobs.value.length, active: jobs.value.filter((job) => inGroup(job, 'active')).length, more: hasMore.value, missing: remoteFailed.value ? unanswered.value.length ? unanswered.value : ['a node'] : [] })
+}, { immediate: true })
 
 function reload() {
   void list.load()
@@ -230,6 +237,7 @@ onMounted(() => void list.load())
                 <Progress
                   v-if="jobProgressPercent(job.progress) !== null"
                   :value="jobProgressPercent(job.progress)!"
+                  :bar-class="stateTone(job.state) === 'done' ? 'bg-status-ok' : undefined"
                   :label="`Progress: ${formatJobProgress(job.progress)}`"
                   class="h-1.5"
                 />

@@ -44,6 +44,7 @@ const DetailStub = defineComponent({ inheritAttrs: false, setup: (_, { attrs }) 
 
 const JobsPanel = compileClientComponent(new URL('./JobsPanel.vue', import.meta.url), {
   vue: VueRuntime,
+  '@/lib/stateBadge': { stateTone: () => 'idle' },
   'vue-router': { useRoute: () => route, useRouter: () => ({ push }) },
   '@lucide/vue': new Proxy({}, { get: () => Empty }),
   '@/components/ui/Button.vue': moduleDefault(ButtonStub),

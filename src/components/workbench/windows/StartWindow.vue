@@ -216,7 +216,7 @@ onBeforeUnmount(() => {
         <span class="flex-1">{{ missing }}</span>
         <Button variant="outline" size="sm" @click="catalog.reload()">Try again</Button>
       </Notice>
-      <p v-if="line && !tight" class="px-4 pt-2 text-xs text-muted-foreground" data-start-line>{{ line }}</p>
+      <p v-if="line && !tight" class="px-4 pb-1.5 pt-3 text-xs text-muted-foreground" data-start-line>{{ line }}</p>
 
       <div ref="list" class="min-w-0 flex-1">
         <RouterLink v-if="offer" :to="importTo(offer.source)" class="flex items-center gap-3 border-b border-border-subtle px-4 py-2 hover:bg-muted/50" data-start-import>
@@ -268,9 +268,8 @@ onBeforeUnmount(() => {
       </div>
 
       <ListPager v-if="paged" v-model:page="page" v-model:page-size="pageSize" :total="listed.length" />
-      <div v-if="listed.length || mode === 'search'" class="flex flex-wrap items-center gap-x-3 gap-y-1 border-t px-4 py-2 text-xs" data-start-foot>
+      <div v-if="listed.length || mode === 'search'" class="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-border-subtle px-4 py-2 text-xs" data-start-foot>
         <span v-if="cut && !aside" class="text-muted-foreground" data-start-rows>{{ rowsLine }} shown</span>
-        <span class="grow" />
         <RouterLink v-if="listed.length || mode === 'search'" :to="{ name: 'workbench', query: { tab: 'catalog' } }" class="text-primary hover:underline" data-start-catalog>Open the Catalog</RouterLink>
       </div>
     </template>

@@ -109,6 +109,8 @@ const again = computed<RouteLocationRaw | null>(() => {
       <IconButton v-if="again" label="Run again" @click="router.push(again)"><RotateCcw class="size-4" /></IconButton>
       <IconButton v-if="thing?.kind === 'task' && state === 'Completed' && !session" label="Open the run record" @click="emit('record', thing.id)"><FileText class="size-4" /></IconButton>
     </span>
+    <!-- The states of a list stand in one column, also where a row has nothing to do. -->
+    <span v-else-if="state === 'Completed' && thing" class="w-8 shrink-0 max-sm:hidden" aria-hidden="true" />
     <WorkflowActions
       v-if="thing?.kind === 'workflow'"
       class="shrink-0"
