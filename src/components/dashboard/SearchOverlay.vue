@@ -5,9 +5,6 @@
  * the full-width search panel instead.
  */
 export const TOP_BAR_SEARCH_COLLAPSE_PX = 1024
-
-// A generated identifier inside a title keeps its two ends; the words of a title stay whole.
-const shortIdentifiers = (title: string) => title.replace(/[a-z0-9]{25,}/gi, (word) => (/\d/.test(word) ? truncateMiddle(word) : word))
 </script>
 
 <script setup lang="ts">
@@ -433,6 +430,9 @@ onBeforeUnmount(() => {
     window.history.back()
   }
 })
+
+// A generated identifier inside a title keeps its two ends; the words of a title stay whole.
+const shortIdentifiers = (title: string) => title.replace(/[a-z0-9]{25,}/gi, (word) => (/\d/.test(word) ? truncateMiddle(word) : word))
 </script>
 
 <template>

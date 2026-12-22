@@ -1,3 +1,4 @@
+import { truncateMiddle } from '@/lib/utils'
 import { readFileSync } from 'node:fs'
 import { compile } from '@vue/compiler-dom'
 import { compileScript, parse } from '@vue/compiler-sfc'
@@ -136,7 +137,7 @@ const compiled = compileClientComponent(new URL('./SearchOverlay.vue', import.me
   },
   '@/lib/utils': { spaced: (parts: unknown[]) => parts.filter(Boolean).join('\u2003'),
     relativeTime: (value: string) => `relative ${value}`,
-    truncateMiddle: (value: string) => value,
+    truncateMiddle,
   },
   '@/composables/useSearchSettings': { useSearchSettings: () => ({ objectSearchMode }) },
   '@/composables/useUnifiedSearch': {
