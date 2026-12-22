@@ -170,14 +170,14 @@ function tryAgain() {
             <tr v-for="row in rows" :key="rowKey(row)">
               <td class="px-5! text-sm text-foreground" :title="[row.session.label, row.session.session_id].filter(Boolean).join(', ')">
                 <span class="flex items-center gap-3">
-                <IconTile :icon="LogIn" size="sm" />
-                <span class="min-w-0">
-                <span class="font-medium">{{ SESSION_KIND_LABELS[row.session.kind] }}</span>
-                <span v-if="row.session.current" class="ml-1.5 text-muted-foreground">(this browser)</span>
-                <span v-if="ownLabel(row.session)" class="block text-[13px] text-muted-foreground">{{ ownLabel(row.session) }}</span>
-                <span v-if="alike(row)" class="block font-mono text-xs text-muted-foreground">ID ending {{ row.session.session_id.slice(-6) }}</span>
-                <span class="flex flex-col type-secondary sm:hidden"><span>Node: {{ row.node.label }}</span><span :class="row.session.revoked || expired(row.session) ? 'text-destructive' : ''">{{ row.session.revoked ? 'Revoked' : `${expired(row.session) ? 'Expired' : 'Expires'} ${relativeTime(row.session.expires_at)}` }}</span><span>Signed in {{ formatDateTime(row.session.created_at) }}</span></span>
-                </span>
+                  <IconTile :icon="LogIn" size="sm" />
+                  <span class="min-w-0">
+                    <span class="font-medium">{{ SESSION_KIND_LABELS[row.session.kind] }}</span>
+                    <span v-if="row.session.current" class="ml-1.5 text-muted-foreground">(this browser)</span>
+                    <span v-if="ownLabel(row.session)" class="block text-[13px] text-muted-foreground">{{ ownLabel(row.session) }}</span>
+                    <span v-if="alike(row)" class="block font-mono text-xs text-muted-foreground">ID ending {{ row.session.session_id.slice(-6) }}</span>
+                    <span class="flex flex-col type-secondary sm:hidden"><span>Node: {{ row.node.label }}</span><span :class="row.session.revoked || expired(row.session) ? 'text-destructive' : ''">{{ row.session.revoked ? 'Revoked' : `${expired(row.session) ? 'Expired' : 'Expires'} ${relativeTime(row.session.expires_at)}` }}</span><span>Signed in {{ formatDateTime(row.session.created_at) }}</span></span>
+                  </span>
                 </span>
               </td>
               <td class="max-sm:hidden px-5! text-[13px] text-muted-foreground" :title="row.node.title">{{ row.node.label }}</td>

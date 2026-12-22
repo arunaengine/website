@@ -230,12 +230,12 @@ async function revoke(row: KeyRow) {
             <tr v-for="row in rows" :key="rowKey(row)">
               <td class="px-5! text-[13px] text-foreground" :title="row.id">
                 <span class="flex items-center gap-3">
-                <IconTile :icon="KeyRound" size="sm" />
-                <span class="min-w-0">
-                <template v-if="row.kind === 'Key' && names[row.id]">{{ names[row.id] }}<span class="block font-mono text-muted-foreground">{{ truncateMiddle(row.id, 6, 4) }}</span></template>
-                <span v-else class="break-all font-mono">{{ row.id }}</span>
-                <span class="flex flex-col type-secondary sm:hidden"><span>Group: {{ row.group }}</span><span>Node: {{ row.node.label }}</span><span class="flex flex-wrap gap-x-4 [&>span]:whitespace-nowrap"><span>{{ row.kind }}</span><span v-if="row.status !== 'active'">{{ row.status }}</span><span v-else-if="row.expires">Expires {{ relativeTime(row.expires) }}</span></span></span>
-                </span>
+                  <IconTile :icon="KeyRound" size="sm" />
+                  <span class="min-w-0">
+                    <template v-if="row.kind === 'Key' && names[row.id]">{{ names[row.id] }}<span class="block font-mono text-muted-foreground">{{ truncateMiddle(row.id, 6, 4) }}</span></template>
+                    <span v-else class="break-all font-mono">{{ row.id }}</span>
+                    <span class="flex flex-col type-secondary sm:hidden"><span>Group: {{ row.group }}</span><span>Node: {{ row.node.label }}</span><span class="flex flex-wrap gap-x-4 [&>span]:whitespace-nowrap"><span>{{ row.kind }}</span><span v-if="row.status !== 'active'">{{ row.status }}</span><span v-else-if="row.expires">Expires {{ relativeTime(row.expires) }}</span></span></span>
+                  </span>
                 </span>
               </td>
               <td class="max-sm:hidden px-5! text-[13px] text-muted-foreground" :title="row.groupId">
