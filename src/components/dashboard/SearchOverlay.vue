@@ -206,6 +206,7 @@ const databasesSearched = computed(() => Boolean(authToken.value) && q.value.tri
 const databasesCovered = computed(
   () => !databasesSearched.value || (databases.state.value === 'ready' && databases.complete.value),
 )
+const datasetsShown = computed(() => items.value.some((item) => item.section === 'datasets'))
 const coverageComplete = computed(() => quickComplete.value && databasesCovered.value)
 const quickCoverageShown = computed(() =>
   quickSearched.value || quickObjectSearched.value || Boolean(quickError.value) || !databasesCovered.value,
@@ -566,6 +567,11 @@ const shortIdentifiers = (title: string) => title.replace(/[a-z0-9]{25,}/gi, (wo
             >
               {{ quickSummary }}
             </p>
+            <!-- Datasets come first; their heading leads to all of them, so it stands above the list of results. -->
+            <div v-if="datasetsShown" class="flex items-center justify-between gap-3 px-3 pb-1 pt-3">
+              <p class="type-label">{{ QUICK_KIND_LABELS.datasets }}s</p>
+              <button type="button" aria-label="All dataset results" class="rounded-sm text-xs font-medium leading-4 text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" @mousedown.prevent @click="openSearchPage">View all</button>
+            </div>
             <div
               id="quick-search-results"
               role="listbox"
@@ -575,7 +581,7 @@ const shortIdentifiers = (title: string) => title.replace(/[a-z0-9]{25,}/gi, (wo
             >
               <template v-for="(item, index) in items" :key="item.key">
               <!-- The kind stands above its first result, so the icons need no legend. -->
-              <p v-if="item.section !== items[index - 1]?.section" role="presentation" class="px-3 pb-1 pt-3 type-label">{{ QUICK_KIND_LABELS[item.section] }}s</p>
+              <p v-if="item.section !== 'datasets' && item.section !== items[index - 1]?.section" role="presentation" class="px-3 pb-1 pt-3 type-label">{{ QUICK_KIND_LABELS[item.section] }}s</p>
               <button
                 :id="'qs-' + item.key"
                 role="option"
@@ -607,11 +613,14 @@ const shortIdentifiers = (title: string) => title.replace(/[a-z0-9]{25,}/gi, (wo
               Searching…
             </div>
             <div v-else-if="q && !items.length" class="px-3 py-2.5 text-sm text-muted-foreground">No matches here.</div>
-            <div v-if="q" class="border-t border-border bg-muted/30">
+            <!-- Without a dataset among the results the way to the full search stands here. -->
+            <div v-if="q" class="border-t border-border bg-muted/30 empty:hidden">
               <div
+                v-if="!datasetsShown || (quickCoverageShown && !coverageComplete)"
                 class="flex w-full items-center gap-2 px-3 py-2.5 text-left text-xs font-medium text-primary hover:bg-muted"
               >
                 <button
+                  v-if="!datasetsShown"
                   class="min-w-0 flex-1 truncate text-left"
                   @mousedown.prevent
                   @click="openSearchPage"

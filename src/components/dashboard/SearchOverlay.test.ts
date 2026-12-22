@@ -740,8 +740,11 @@ describe('narrow TopBar search panel', () => {
     expect(content(options[3])).toContain('User')
     const text = content(element(mounted.root, (node) => node.props.role === 'dialog'))
     // Each kind stands once above its results; a kind without a result has no heading.
-    const headings = allNodes(mounted.root).filter((node) => node.tag === 'p' && node.props.role === 'presentation').map(content)
+    const headings = allNodes(mounted.root).filter((node) => node.tag === 'p' && String(node.props.class).includes('type-label')).map(content)
     expect(headings).toEqual(['Datasets', 'Objects', 'Groups', 'Users'])
+    const all = element(mounted.root, (node) => node.props['aria-label'] === 'All dataset results')
+    expect(content(all)).toBe('View all')
+    expect(typeof all.props.onClick).toBe('function')
     expect(text).not.toContain('Partial file search')
     expect(text).toContain('1 dataset, 1 object, 1 group, 1 user')
     expect(text).toContain('Distributed best-effortNode: Storage node BGroup: Plant labBucket: raw-data')
