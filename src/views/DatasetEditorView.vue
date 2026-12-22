@@ -34,7 +34,7 @@ import { getGroup } from '@/composables/aruna/groups'
 import { grantPublicRead } from '@/composables/usePublicRead'
 import { isGroupAdmin } from '@/lib/groupAdmin'
 import { useDeviceStatus } from '@/composables/useDeviceStatus'
-import { askAssistant, assistantAvailable, provideEditorBridge } from '@/composables/useAssistantEditor'
+import { provideEditorBridge } from '@/composables/useAssistantEditor'
 import {
   fieldsOf,
   type AppliedProfile,
@@ -74,7 +74,7 @@ import {
 } from '@/lib/crate/editor'
 import { addFilePart } from '@/lib/crate/references'
 import { looksLikePart } from '@/lib/linkedPart'
-import { Braces, ChartNetwork, Ellipsis, FileJson2, PenLine, Plus, Save, Sparkles, X } from '@lucide/vue'
+import { Braces, ChartNetwork, Ellipsis, FileJson2, PenLine, Plus, Save, X } from '@lucide/vue'
 
 // The graph carries Vue Flow and dagre; only the Graph tab pays for them.
 const CrateGraph = defineAsyncComponent(() => import('@/components/metadata/CrateGraph.vue'))
@@ -986,7 +986,7 @@ async function save(anyway = false) {
         </span>
       </template>
       <template #actions>
-        <AskAiButton v-if="mode === 'create'" label="Build with the assistant" :prompt="ASSISTANT.prompt" :subject="ASSISTANT.subject" class="max-sm:hidden" />
+        <AskAiButton v-if="mode === 'create'" label="Build with the assistant" :prompt="ASSISTANT.prompt" :subject="ASSISTANT.subject" />
         <Button v-if="mode === 'create'" variant="outline" size="sm" class="max-sm:hidden" @click="importOpen = true"><FileJson2 class="h-3.5 w-3.5" /> Import RO-Crate</Button>
         <Button variant="outline" size="sm" class="max-sm:hidden" @click="discard"><X class="h-3.5 w-3.5" /> Discard</Button>
         <DropdownMenu>
@@ -994,7 +994,6 @@ async function save(anyway = false) {
             <Button variant="outline" size="icon-sm" class="sm:hidden" aria-label="More actions" title="More actions"><Ellipsis class="h-4 w-4" /></Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" class="w-56">
-            <DropdownMenuItem v-if="mode === 'create' && assistantAvailable" @click="void askAssistant(ASSISTANT.prompt, ASSISTANT.subject)"><Sparkles class="h-3.5 w-3.5" /> Build with the assistant</DropdownMenuItem>
             <DropdownMenuItem v-if="mode === 'create'" @click="importOpen = true"><FileJson2 class="h-3.5 w-3.5" /> Import RO-Crate</DropdownMenuItem>
             <DropdownMenuItem @click="discard"><X class="h-3.5 w-3.5" /> Discard</DropdownMenuItem>
           </DropdownMenuContent>
