@@ -9,7 +9,7 @@ import Notice from '@/components/ui/Notice.vue'
 import RunSection from '@/components/compute/run/RunSection.vue'
 import RunTile from '@/components/compute/run/RunTile.vue'
 import { MAX_LABEL_CONSTRAINTS, injectCustomRun } from '@/composables/useCustomRun'
-import { Check, MapPin, Pencil, Plus, X } from '@lucide/vue'
+import { Box, Check, Filter, Globe, Laptop, MapPin, Pencil, Plus, Server, X } from '@lucide/vue'
 
 const {
   runTarget,
@@ -127,6 +127,7 @@ function isCustom(rowId: number): boolean {
 
     <dl data-tutorial="run-placement" class="grid gap-x-6 gap-y-4 sm:grid-cols-2">
       <RunTile
+        :icon="local ? Laptop : Globe"
         label="Run on"
         :tag="local ? 'chosen' : 'default'"
         :value="local ? 'This computer' : realmName"
@@ -142,6 +143,7 @@ function isCustom(rowId: number): boolean {
         />
       </RunTile>
       <RunTile
+        :icon="Server"
         label="Node"
         :tag="pinnedNode.trim() ? 'chosen' : 'default'"
         :value="local ? 'your device' : pinnedNode.trim() ? pinnedLabel : matchCount === 1 ? eligible[0]!.label : `Any of ${matchCount} nodes`"
@@ -157,7 +159,10 @@ function isCustom(rowId: number): boolean {
           aria-label="Node"
         />
       </RunTile>
+      <!-- What nobody set shows only while it can be set. -->
       <RunTile
+        v-if="editing || executorConstraint.trim()"
+        :icon="Box"
         label="Executor kind"
         :tag="executorConstraint.trim() ? 'chosen' : 'default'"
         :value="executorConstraint.trim() || 'Any'"
@@ -178,6 +183,8 @@ function isCustom(rowId: number): boolean {
         />
       </RunTile>
       <RunTile
+        v-if="editing || constraintRows.length"
+        :icon="Filter"
         label="Constraints"
         :tag="constraintRows.length ? 'chosen' : 'default'"
         :value="constraintRows.length ? `${constraintRows.length} constraint${constraintRows.length === 1 ? '' : 's'}` : 'None'"

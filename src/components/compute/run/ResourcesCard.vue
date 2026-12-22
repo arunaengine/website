@@ -7,7 +7,7 @@ import Input from '@/components/ui/Input.vue'
 import RunSection from '@/components/compute/run/RunSection.vue'
 import RunTile from '@/components/compute/run/RunTile.vue'
 import AiMark from '@/components/compute/run/AiMark.vue'
-import { Check, Cpu, Pencil, RotateCcw } from '@lucide/vue'
+import { Check, Cpu, HardDrive, MemoryStick, Pencil, RotateCcw } from '@lucide/vue'
 import {
   DEFAULT_RESOURCES,
   MAX_RESOURCE_GB,
@@ -71,11 +71,12 @@ const checkLabel = computed(() => (resourcesValid.value ? 'Complete' : 'Check th
       </Button>
     </template>
 
-    <dl data-tutorial="run-resources" class="grid gap-x-6 gap-y-4 sm:grid-cols-3">
+    <dl data-tutorial="run-resources" class="grid gap-x-3 gap-y-4 sm:grid-cols-3 sm:gap-x-6" :class="editing ? '' : 'grid-cols-3'">
       <RunTile
-        label="CPU cores"
+        :icon="Cpu"
+        label="CPU"
         :tag="tag(cpuCores, DEFAULT_RESOURCES.cpuCores)"
-        :value="shown(cpuCores)"
+        :value="String(cpuCores).trim() ? `${shown(cpuCores)}\u00a0${String(cpuCores).trim() === '1' ? 'core' : 'cores'}` : shown(cpuCores)"
       >
         <template v-if="editing">
           <Input
@@ -95,6 +96,7 @@ const checkLabel = computed(() => (resourcesValid.value ? 'Complete' : 'Check th
         <template v-else-if="hasAi('resources')">{{ shown(cpuCores) }} <AiMark /></template>
       </RunTile>
       <RunTile
+        :icon="MemoryStick"
         label="RAM"
         :tag="tag(ramGb, DEFAULT_RESOURCES.ramGb)"
         :value="String(ramGb).trim() ? `${shown(ramGb)}\u00a0GiB` : shown(ramGb)"
@@ -116,6 +118,7 @@ const checkLabel = computed(() => (resourcesValid.value ? 'Complete' : 'Check th
         </template>
       </RunTile>
       <RunTile
+        :icon="HardDrive"
         label="Disk"
         :tag="tag(diskGb, DEFAULT_RESOURCES.diskGb)"
         :value="String(diskGb).trim() ? `${shown(diskGb)}\u00a0GiB` : shown(diskGb)"

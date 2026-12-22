@@ -114,7 +114,7 @@ const checkLabel = computed(() => {
       This node does not advertise an S3 endpoint, so the portal cannot store the script.
     </Notice>
 
-    <div class="mb-3 grid items-start gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+    <div class="mb-3 grid items-start gap-2.5 sm:grid-cols-2 xl:grid-cols-[minmax(0,0.8fr)_minmax(0,1fr)_minmax(0,1.2fr)_minmax(0,1.7fr)]">
       <div class="min-w-0">
         <label class="flex items-center gap-1.5 text-xs font-medium text-foreground">Language</label>
         <Select

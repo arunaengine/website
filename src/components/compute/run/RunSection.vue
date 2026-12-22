@@ -25,18 +25,17 @@ const checkId = `check-${uid}`
 <template>
   <section :id="id" class="scroll-mt-20" :aria-labelledby="headingId" :aria-describedby="checkId">
     <div class="mb-3 flex min-h-8 flex-wrap items-center justify-between gap-x-4 gap-y-2">
-      <div class="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1 max-sm:basis-full">
+      <div class="flex shrink-0 items-center gap-2">
         <IconTile v-if="icon" :icon="icon" size="xs" class="mr-0.5" />
         <h2 :id="headingId" class="type-section-title shrink-0">{{ title }}</h2>
         <span :id="checkId" role="img" :aria-label="checkLabel" :title="checkLabel" class="inline-flex shrink-0">
           <CircleCheck v-if="complete && !untouched" class="size-4 text-status-ok" aria-hidden="true" />
           <CircleDashed v-else-if="!complete && !untouched" class="size-4 text-status-warn" aria-hidden="true" />
         </span>
-        <p class="min-w-0 flex-1 text-xs max-sm:basis-full sm:truncate" :class="complete || untouched ? 'text-muted-foreground' : 'font-medium text-status-warn'">
-          <slot name="state" />
-        </p>
       </div>
-      <div v-if="$slots.controls" class="flex shrink-0 flex-wrap items-center gap-2"><slot name="controls" /></div>
+      <!-- On a phone the state goes below, so the controls stay beside the heading. -->
+      <p class="min-w-0 text-xs empty:hidden max-sm:order-last max-sm:basis-full sm:-ml-2 sm:flex-1 sm:truncate" :class="complete || untouched ? 'text-muted-foreground' : 'font-medium text-status-warn'"><slot name="state" /></p>
+      <div v-if="$slots.controls" class="ml-auto flex shrink-0 flex-wrap items-center gap-2"><slot name="controls" /></div>
     </div>
     <div v-if="$slots.default" class="surface p-5"><slot /></div>
   </section>

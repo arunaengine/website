@@ -50,7 +50,7 @@ const complete = computed(() => imageValid.value && commandValid.value)
 const stateText = computed(() => {
   // The mode switch and the image field already say what a complete executor runs.
   if (complete.value) return ''
-  if (!imageValid.value && !commandValid.value) return 'Image and command'
+  if (!imageValid.value && !commandValid.value) return ''
   return imageValid.value ? 'Command' : 'Image'
 })
 const checkLabel = computed(() => (complete.value ? 'Complete' : 'Needs an image and a command'))
@@ -104,8 +104,8 @@ function removeEnv(index: number) {
         <label
           v-for="entry in runtimes"
           :key="entry.id"
-          class="flex cursor-pointer items-start gap-2.5 rounded-md border p-2.5"
-          :class="runtimeId === entry.id ? 'border-primary ring-1 ring-inset ring-primary' : 'border-border/70'"
+          class="flex cursor-pointer items-start gap-2.5 rounded-lg border p-3"
+          :class="runtimeId === entry.id ? 'surface surface-chosen' : 'border-border-subtle hover:border-primary/50'"
         >
           <input
             class="sr-only"
@@ -117,7 +117,7 @@ function removeEnv(index: number) {
           />
           <span
             class="mt-0.5 flex size-3.5 shrink-0 items-center justify-center rounded-full border-[1.5px]"
-            :class="runtimeId === entry.id ? 'border-primary' : 'border-border'"
+            :class="runtimeId === entry.id ? 'border-primary' : 'border-muted-foreground/60'"
             aria-hidden="true"
           >
             <span v-if="runtimeId === entry.id" class="size-[7px] rounded-full bg-primary" />
@@ -140,7 +140,7 @@ function removeEnv(index: number) {
           id="run-image"
           :model-value="image"
           class="mt-1 font-mono"
-          placeholder="ubuntu:22.04"
+          placeholder="e.g. ubuntu:22.04"
           aria-required="true"
           :aria-invalid="imageError ? 'true' : undefined"
           aria-describedby="run-image-message"
@@ -162,7 +162,7 @@ function removeEnv(index: number) {
           id="run-command"
           :model-value="commandLine"
           class="mt-1 font-mono"
-          placeholder="python script.py"
+          placeholder="e.g. python script.py"
           aria-label="Command line"
           aria-required="true"
           :aria-invalid="commandError ? 'true' : undefined"
@@ -174,7 +174,7 @@ function removeEnv(index: number) {
         <p id="run-command-message" class="mt-1 text-xs" :class="commandError ? 'text-destructive' : 'text-muted-foreground'">
           <template v-if="commandTokens.error">{{ commandTokens.error }}</template>
           <template v-else-if="commandError">Command required</template>
-          <template v-else>Quote arguments. Pipes unsupported.</template>
+          <template v-else>Quote arguments. No pipes.</template>
         </p>
         <PathChips
           class="mt-1.5"

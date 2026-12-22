@@ -79,10 +79,11 @@ const checkLabel = computed(() => {
     :check-label="checkLabel"
   >
     <template #state>
-      <template v-if="complete">
+      <template v-if="complete && (inputs.length || outputRows.length)">
         {{ inputs.length }} input{{ inputs.length === 1 ? '' : 's' }},
         {{ outputRows.length }} output{{ outputRows.length === 1 ? '' : 's' }}
       </template>
+      <template v-else-if="complete" />
       <template v-else-if="!outputsValid">Output bucket and key required</template>
       <template v-else>Invalid input path</template>
     </template>

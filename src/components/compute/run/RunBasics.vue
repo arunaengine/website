@@ -20,7 +20,7 @@ const choosesGroup = computed(() => !complete.value || groupId.value !== activeG
   <RunSection
     id="section-run"
     :icon="FileText"
-    title="Name"
+    title="Basics"
     :complete="complete"
     :untouched="!name.trim()"
     :check-label="complete ? 'Complete' : 'Needs a group'"

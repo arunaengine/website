@@ -1079,10 +1079,10 @@ function createStore(deps: CustomRunDeps) {
       list.push({ section: 'section-run', field: 'run-group', text: 'Pick a group' })
     }
     if (!imageValid.value) {
-      list.push({ section: 'section-executor', field: 'run-image', text: 'Image is missing' })
+      list.push({ section: 'section-executor', field: 'run-image', text: 'Image' })
     }
     if (!commandValid.value) {
-      list.push({ section: 'section-executor', field: 'run-command', text: 'Command is missing' })
+      list.push({ section: 'section-executor', field: 'run-command', text: 'Command' })
     }
     if (hasScript.value && !script.value.trim()) {
       list.push({ section: 'section-script', field: 'run-script', text: 'The script is empty' })
