@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import * as PortalEvents from '@/composables/usePortalEvents'
 import { compileClientComponent, content, element, flush, moduleDefault, mountApp, nodes, type HostNode } from '@/test/clientRender'
 import { appletState } from '@/lib/applets/states'
+import { listPart } from '@/lib/automations/listing'
 import { waitingFor } from '@/lib/automations/states'
 
 const route = { query: {} as Record<string, string>, hash: '' }
@@ -60,6 +61,7 @@ const MonitorTab = compileClientComponent(new URL('./MonitorTab.vue', import.met
   '@/composables/usePortalEvents': PortalEvents,
   '@/composables/useNotifications': { useNotifications: () => ({ dashboardRevision }) },
   '@/lib/applets/states': { appletState },
+  '@/lib/automations/listing': { listPart },
   '@/lib/automations/states': { waitingFor },
   '@/lib/formatCount': { formatCount: (value: number) => String(value) },
   './SessionsCard.vue': moduleDefault(Section('notebooks', 'tally')),
@@ -69,7 +71,7 @@ const MonitorTab = compileClientComponent(new URL('./MonitorTab.vue', import.met
 
 const cell = (root: HostNode, name: string) => element(root, (node) => node.props['data-monitor-cell'] === name)
 const figure = (root: HostNode, name: string) => content(element(cell(root, name), (node) => node.tag === 'strong')).trim()
-const runTally = (extra: Record<string, unknown> = {}) => ({ total: 7, active: 2, failed: 1, completed: 4, canceled: 0, other: [], missing: [], partial: false, ...extra })
+const runTally = (extra: Record<string, unknown> = {}) => ({ total: 7, active: 2, failed: 1, completed: 4, canceled: 0, waiting: 0, attention: 0, other: [], missing: [], partial: false, ...extra })
 
 beforeEach(() => {
   groupId.value = 'g1'
@@ -144,9 +146,27 @@ describe('the Monitor of a group', () => {
     const waiting = element(mounted.root, (node) => node.props['data-monitor-waiting'] !== undefined)
     const links = nodes(waiting).filter((node) => node.tag === 'a').map((node) => [content(node).trim(), JSON.parse(String(node.props['data-to'])).query])
     expect(links).toEqual([['Review', { tab: 'approvals', open: 'workflow:F1' }], ['Review', { tab: 'approvals', open: 'workflow:F2' }]])
-    // The parts add up to the three workflows, also while a change of one that is on waits.
-    expect(content(cell(mounted.root, 'workflows')).replace(/\s+/g, ' ')).toContain('1 on1 paused1 to approve')
+    // The parts add up to the three workflows, and the change that waits counts as one to approve.
+    expect(content(cell(mounted.root, 'workflows')).replace(/\s+/g, ' ')).toContain('1 paused2 to approve')
     expect(cell(mounted.root, 'workflows').props['data-to']).toBe(JSON.stringify({ query: {}, hash: '#monitor-workflows' }))
+    mounted.app.unmount()
+  })
+
+  it('leads from each group of runs that asks for a person to the filter that shows them', async () => {
+    route.query = { tab: 'monitor' }
+    const mounted = await mountApp(MonitorTab)
+    emits.runs!('tally', runTally({ waiting: 1, attention: 0, failed: 2 }))
+    await flush()
+    const row = element(mounted.root, (node) => node.props['data-waiting-runs'] !== undefined)
+    const links = nodes(row).filter((node) => node.tag === 'a').map((node) => [content(node).replace(/\s+/g, ' ').trim(), JSON.parse(String(node.props['data-to']))])
+    expect(links).toEqual([
+      ['Waiting for approval 1', { query: { tab: 'monitor', 'run-state': 'waiting' }, hash: '#monitor-runs' }],
+      ['Failed 2', { query: { tab: 'monitor', 'run-state': 'failed' }, hash: '#monitor-runs' }],
+    ])
+    emits.runs!('tally', runTally({ waiting: 1, failed: 2, missing: ['Giessen 3'] }))
+    await flush()
+    expect(nodes(mounted.root).some((node) => node.props['data-waiting-runs'] !== undefined)).toBe(false)
+    route.query = {}
     mounted.app.unmount()
   })
 

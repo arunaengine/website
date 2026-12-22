@@ -13,6 +13,7 @@ import SectionHeading from '@/components/ui/SectionHeading.vue'
 import IconButton from '@/components/ui/IconButton.vue'
 import Input from '@/components/ui/Input.vue'
 import ListPager from '@/components/ui/ListPager.vue'
+import ShareBar from '@/components/ui/ShareBar.vue'
 import StatusPill from '@/components/ui/StatusPill.vue'
 import Tooltip from '@/components/ui/Tooltip.vue'
 import { stateTone } from '@/lib/stateBadge'
@@ -42,7 +43,7 @@ import { useStartNames } from '@/components/compute/starts/names'
 import { useStartAccess } from '@/components/compute/starts/access'
 import { activeGroupId } from '@/composables/useGroupSelection'
 import { featureEnabled } from '@/lib/config'
-import { progressText, startGroup, stepCount } from '@/lib/automations/listing'
+import { progressText, startGroup, stepCount, stepParts } from '@/lib/automations/listing'
 import { againLead } from '@/lib/automations/starting'
 import { runEnded, runRejected, runState } from '@/lib/automations/states'
 import { startedText } from '@/lib/automations/words'
@@ -157,7 +158,7 @@ const GROUP_STATES: Record<StateFilterGroup, TesState[]> = {
   unknown: ['UNKNOWN'],
 }
 const GROUP_LABELS: Record<StateFilterGroup, string> = {
-  active: STATE_WORDS.active,
+  active: 'In progress',
   done: STATE_WORDS.completed,
   failed: STATE_WORDS.failed,
   rejected: 'Rejected',
@@ -226,7 +227,7 @@ const stateOptions = computed(() => (Object.keys(GROUP_LABELS) as StateFilterGro
   label: GROUP_LABELS[group],
   count: placedTasks.value.filter((task) => inGroup(task, group)).length
     + placedWorkflowRuns.value.filter((run) => WORKFLOW_GROUP_STATES[group].includes(run.state)).length
-    + placedStarts.value.filter((run) => startPart(run) === group).length,
+    + placedStarts.value.filter((run) => startIn(run, group)).length,
 })))
 const kindOptions = computed(() => (Object.keys(KIND_META) as RunKind[])
   .filter((kind) => (kind === 'workflow' ? listsWorkflows.value : props.tes) && (kind !== 'notebook' || props.sessions))
@@ -251,6 +252,8 @@ const WORKFLOW_GROUP_STATES: Record<StateFilterGroup, string[]> = {
 }
 // A start an admin rejected is a state of its own, so "Failed" counts only what failed.
 const startPart = (run: HeldStart): StateFilterGroup => (runRejected(run) ? 'rejected' : startGroup(run.state))
+// A start that waits or needs attention has not ended, so it is in progress too, as the Monitor counts it.
+const startIn = (run: HeldStart, group: StateFilterGroup) => startPart(run) === group || (group === 'active' && ['waiting', 'attention'].includes(startPart(run)))
 const workflowRuns = ref<Array<WorkflowRun & { holder: string | null }>>([])
 const workflowFailed = ref<string[]>([])
 const workflowTruncated = ref<string[]>([])
@@ -293,7 +296,7 @@ const visibleStarts = computed(() => {
   const groups = stateGroups.value as StateFilterGroup[]
   const text = query.value.trim().toLowerCase()
   return placedStarts.value.filter((run) =>
-    (!groups.length || groups.includes(startPart(run)))
+    (!groups.length || groups.some((group) => startIn(run, group)))
     && (!kinds.value.length || kinds.value.includes('workflow'))
     && (!workflowIds.value.length || workflowIds.value.includes(run.automation_id))
     && (!text || [startName(run), run.firing_id, startText(run), run.reason ?? ''].some((value) => value.toLowerCase().includes(text))))
@@ -430,8 +433,8 @@ const runTitle = (task: TesTask) => {
 }
 // What a row says under its name: how the run started. The tool, the version and the resources are in
 // the tooltip and on the page of the run.
-const originLine = (task: TesTask) => (kindOf(task) === 'tool' && !appletBuild(task) ? 'By hand' : kindLine(task))
-const runOrigin = (run: WorkflowRun) => (run.created_by ? `By ${startNames.person?.(run.created_by) || truncateMiddle(run.created_by, 6, 4)}` : 'By hand')
+const originLine = (task: TesTask) => (kindOf(task) === 'tool' && !appletBuild(task) ? 'Manual' : kindLine(task))
+const runOrigin = (run: WorkflowRun) => (run.created_by ? `By ${startNames.person?.(run.created_by) || truncateMiddle(run.created_by, 6, 4)}` : 'Manual')
 const startOrigin = (run: HeldStart) => startText(run).replace(/^Started by /, 'By ')
 function kindLine(task: TesTask): string {
   if (appletBuild(task)) return BUILD_KIND
@@ -587,7 +590,7 @@ const stats = computed(() => {
   }
 })
 // The figures of every listed run, null until each list answered; `missing` names the nodes that did not.
-interface RunTally { total: number; active: number; failed: number; completed: number; canceled: number; other: Array<{ label: string; count: number }>; missing: string[]; partial: boolean }
+interface RunTally { total: number; active: number; failed: number; completed: number; canceled: number; waiting: number; attention: number; other: Array<{ label: string; count: number }>; missing: string[]; partial: boolean }
 const tally = computed<RunTally | null>(() => {
   if (listState.value !== 'ready' || (listsWorkflows.value && !starts.loaded.value && !starts.failed.value.length)) return null
   const list = placedTasks.value
@@ -612,6 +615,8 @@ const tally = computed<RunTally | null>(() => {
     failed: count('failed'),
     completed: count('done'),
     canceled: count('canceled'),
+    waiting: count('waiting'),
+    attention: count('attention'),
     other: [...other].map(([label, value]) => ({ label, count: value })),
     missing: [...new Set([...otherNodes.value.failed, ...workflowFailed.value, ...starts.failed.value.map((node) => node.name)])],
     partial: Boolean(otherNodes.value.truncated.length || workflowTruncated.value.length || starts.truncated.value.length || moreListed.value),
@@ -1076,7 +1081,10 @@ onUnmounted(() => {
               <td class="hidden whitespace-nowrap sm:table-cell">
                 <span class="inline-flex items-center gap-2">
                   <Tooltip :label="progressText(run)"><StatusPill :state="runState(run).label" :tone="runState(run).tone" tabindex="0" /></Tooltip>
-                  <span v-if="stepCount(run)" class="text-xs tabular-nums text-muted-foreground">{{ stepCount(run) }} steps<span class="sr-only"> completed</span></span>
+                  <template v-if="stepCount(run)">
+                    <ShareBar :parts="stepParts(run)" class="w-14 max-xl:hidden" data-step-bar />
+                    <span class="text-xs tabular-nums text-muted-foreground">{{ stepCount(run) }} steps<span class="sr-only"> completed</span></span>
+                  </template>
                   <span v-else class="sr-only">{{ progressText(run) }}</span>
                 </span>
               </td>

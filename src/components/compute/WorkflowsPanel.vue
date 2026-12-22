@@ -34,7 +34,7 @@ import { onPortalEvent, PORTAL_EVENT_DELAY_MS } from '@/composables/usePortalEve
 import { useWorkflowGroups, type WorkflowScope } from '@/composables/useWorkflowCatalog'
 import type { Automation } from '@/lib/api/automations'
 import { languageLabel, WORKFLOW_LANGUAGES, type WorkflowSummary } from '@/lib/api/workflows'
-import { LIST_STATES, listRows, listState, publicRows, waitingLine, type ListRow, type ListState } from '@/lib/automations/listing'
+import { LIST_STATES, listPart, listRows, listState, publicRows, waitingLine, type ListRow, type ListState } from '@/lib/automations/listing'
 import { featureText } from '@/lib/automations/refusals'
 import { pauseText, workflowState } from '@/lib/automations/states'
 import { triggerSummary } from '@/lib/automations/words'
@@ -108,9 +108,9 @@ const matching = computed(() => {
 const chipOptions = computed(() => [
   { value: '', label: 'All', count: complete.value ? matching.value.length : undefined },
   // While a host node does not answer, a count would be too low, so the state chips show none.
-  ...LIST_STATES.map((entry) => ({ value: entry.value, label: entry.label, count: complete.value ? matching.value.filter((row) => row.state === entry.value).length : undefined })),
+  ...LIST_STATES.map((entry) => ({ value: entry.value, label: entry.label, count: complete.value ? matching.value.filter((row) => listPart(row) === entry.value).length : undefined })),
 ])
-const filtered = computed(() => matching.value.filter((row) => !chip.value || row.state === chip.value))
+const filtered = computed(() => matching.value.filter((row) => !chip.value || listPart(row) === chip.value))
 function clearFilters() {
   text.value = ''
   language.value = ''

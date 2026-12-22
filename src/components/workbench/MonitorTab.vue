@@ -20,11 +20,11 @@ import { useNotifications } from '@/composables/useNotifications'
 import { onPortalEvent, PORTAL_EVENT_DELAY_MS } from '@/composables/usePortalEvents'
 import type { Applet } from '@/lib/api/applets'
 import { appletState } from '@/lib/applets/states'
-import type { ListRow } from '@/lib/automations/listing'
+import { listPart, type ListRow } from '@/lib/automations/listing'
 import type { PortalFeature } from '@/lib/features'
 import { waitingFor } from '@/lib/automations/states'
 import { formatCount } from '@/lib/formatCount'
-import { AppWindow, CircleX, ClipboardCheck, GitBranch, ListTodo, NotebookPen, Workflow } from '@lucide/vue'
+import { AppWindow, CircleX, ClipboardCheck, Clock, GitBranch, ListTodo, NotebookPen, TriangleAlert, Workflow } from '@lucide/vue'
 import SessionsCard from './SessionsCard.vue'
 import { clearProgress, reportProgress, useMonitorShown, type RunTally, type SessionTally } from './monitor'
 import { useOffWords } from './switched'
@@ -69,7 +69,7 @@ const open = computed(() => (sections.value.includes(route.hash.slice(1)) ? rout
 
 const inUse = computed(() => (applets.value?.applets ?? []).filter((applet) => applet.lifecycle !== 'taken_down'))
 const appletCount = (label: string) => inUse.value.filter((applet) => appletState(applet).label === label).length
-const flowCount = (state: string) => (flows.value?.rows ?? []).filter((row) => row.state === state).length
+const flowCount = (state: string) => (flows.value?.rows ?? []).filter((row) => listPart(row) === state).length
 
 // The tab's count is the overview's runs in progress, given only when known. Notebook sessions count
 // under Notebooks only.
@@ -102,7 +102,7 @@ const runsNote = computed(() => [
 ].filter(Boolean).join(' ') || undefined)
 // What a person has to decide or look at, one row each.
 const waiting = computed(() => {
-  if (!known(flows.value) && !known(runs.value)) return []
+  if (!known(flows.value)) return []
   const review = (row: ListRow): RouteLocationRaw => ({ name: 'group', params: { id: groupId.value }, query: { tab: 'approvals', open: `workflow:${row.automation!.automation_id}` } })
   const rows = (flows.value?.rows ?? []).filter((row) => row.automation && waitingFor(row.automation)).map((row) => {
     const change = waitingFor(row.automation!) === 'change'
@@ -119,10 +119,17 @@ const waiting = computed(() => {
     const rest = rows.splice(2).length
     rows.push({ key: 'more', title: `${formatCount(rest)} more workflows`, text: '', act: 'Review', to: { name: 'group', params: { id: groupId.value }, query: { tab: 'approvals' } } })
   }
-  const failed = runs.value?.failed ?? 0
-  return failed
-    ? [...rows, { key: 'failed-runs', title: `${formatCount(failed)} ${failed === 1 ? 'run' : 'runs'} failed`, text: '', act: 'View failures', to: toSection('monitor-runs', { 'run-state': 'failed' }) }]
-    : rows
+  return rows
+})
+// The runs that ask for a person, each part with the filter of the list that shows exactly them.
+const runParts = computed(() => {
+  const tally = runs.value
+  if (!known(tally)) return []
+  return [
+    { state: 'waiting', label: 'Waiting for approval', count: tally!.waiting, icon: Clock, ink: 'text-status-warn' },
+    { state: 'attention', label: 'Needs attention', count: tally!.attention, icon: TriangleAlert, ink: 'text-status-warn' },
+    { state: 'failed', label: 'Failed', count: tally!.failed, icon: CircleX, ink: 'text-status-failed' },
+  ].filter((part) => part.count > 0)
 })
 // One tile per section, each with its count, a bar of its parts and the parts in words. The parts of
 // a tile add up to its count; a count no node gave whole shows neither bar nor parts.
@@ -168,16 +175,25 @@ const chosenTile = computed(() => tiles.value.find((tile) => `monitor-${tile.key
   <!-- A scroll area holds its own hidden labels, which would otherwise widen the page. -->
   <div v-else class="space-y-4 sm:space-y-6 [&_.overflow-x-auto]:relative" data-monitor>
     <Notice v-if="offWords" tone="info" data-feature-off>{{ offWords }}</Notice>
-    <section v-if="waiting.length" class="surface overflow-hidden border-status-warn-edge sm:flex" aria-labelledby="monitor-waiting-heading" data-monitor-waiting>
-      <h2 id="monitor-waiting-heading" class="flex shrink-0 items-center gap-2.5 border-border-subtle px-4 py-2.5 type-card-title max-sm:border-b sm:w-60 sm:border-r sm:px-5"><IconTile :icon="ClipboardCheck" tone="warn" size="xs" /> Needs attention</h2>
+    <section v-if="waiting.length || runParts.length" class="surface overflow-hidden border-status-warn-edge sm:flex" aria-labelledby="monitor-waiting-heading" data-monitor-waiting>
+      <h2 id="monitor-waiting-heading" class="flex shrink-0 items-center gap-2.5 border-border-subtle px-4 py-2.5 type-card-title max-sm:border-b sm:w-60 sm:border-r sm:px-5"><IconTile :icon="ClipboardCheck" tone="warn" size="xs" /> To review</h2>
       <ul class="min-w-0 flex-1 divide-y divide-border-subtle">
         <li v-for="item in waiting" :key="item.key" class="flex min-h-11 items-center gap-3 px-4 py-1.5 sm:px-5">
-          <component :is="item.key === 'failed-runs' ? CircleX : GitBranch" class="size-4 shrink-0" :class="item.key === 'failed-runs' ? 'text-status-failed' : 'text-tone-neutral'" aria-hidden="true" />
+          <GitBranch class="size-4 shrink-0 text-tone-neutral" aria-hidden="true" />
           <span class="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-3">
             <span class="text-sm font-medium text-foreground">{{ item.title }}</span>
             <span v-if="item.text" class="text-xs text-muted-foreground">{{ item.text }}</span>
           </span>
           <Button variant="outline" size="sm" as-child><RouterLink :to="item.to">{{ item.act }}</RouterLink></Button>
+        </li>
+        <li v-if="runParts.length" class="flex min-h-11 flex-wrap items-center gap-x-3 gap-y-2 px-4 py-1.5 max-sm:py-2.5 sm:px-5" data-waiting-runs>
+          <Workflow class="size-4 shrink-0 text-tone-neutral" aria-hidden="true" />
+          <span class="min-w-0 flex-1 text-sm font-medium text-foreground">Runs</span>
+          <span class="flex flex-wrap gap-2 max-sm:w-full">
+            <Button v-for="part in runParts" :key="part.state" variant="outline" size="sm" as-child>
+              <RouterLink :to="toSection('monitor-runs', { 'run-state': part.state })"><component :is="part.icon" class="size-3.5" :class="part.ink" aria-hidden="true" />{{ part.label }} <span class="tabular-nums text-muted-foreground">{{ formatCount(part.count) }}</span></RouterLink>
+            </Button>
+          </span>
         </li>
       </ul>
     </section>

@@ -25,6 +25,9 @@ export interface RunTally {
   failed: number
   completed: number
   canceled: number
+  /** Starts in progress that wait for an approval, and those a person has to look at. */
+  waiting: number
+  attention: number
   /** Runs in no part above, by their state, so the parts add up to the total. */
   other: Array<{ label: string; count: number }>
   /** Nodes that did not answer, so the figures are not known. */

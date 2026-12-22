@@ -35,6 +35,14 @@ export function rowState(automation: Pick<Automation, 'lifecycle'> | null): List
   }
 }
 
+/**
+ * The chip a row counts in: whatever waits for a group admin comes first, a change to a workflow that
+ * is on too, so the chip, the overview and the approvals name the same number.
+ */
+export function listPart(row: Pick<ListRow, 'automation' | 'state'>): ListState | null {
+  return row.automation && waitingFor(row.automation) ? 'waiting_for_approval' : row.state
+}
+
 /** What waits for a group admin, as the line under the name; null while nothing waits. */
 export function waitingLine(automation: Pick<Automation, 'lifecycle' | 'pending' | 'approved_by'>): string | null {
   const waits = waitingFor(automation)
@@ -110,6 +118,19 @@ export function progressText(run: Pick<AutomationRun, 'state' | 'stages' | 'reas
 export function stepCount(run: Pick<AutomationRun, 'state' | 'stages'>): string | null {
   if (run.state === 'skipped' || !run.stages.length) return null
   return `${formatNumber(run.stages.filter((stage) => stage.state === 'succeeded').length)} of ${formatNumber(run.stages.length)}`
+}
+
+/** The steps of a start by how they stand, as the parts of a bar; nothing for one without steps. */
+export function stepParts(run: Pick<AutomationRun, 'state' | 'stages'>) {
+  if (run.state === 'skipped' || !run.stages.length) return []
+  const count = (...states: string[]) => run.stages.filter((stage) => states.includes(stage.state)).length
+  const parts = [
+    { label: 'Completed', value: count('succeeded'), tone: 'ok' as const },
+    { label: 'Running', value: count('running', 'cancelling'), tone: 'running' as const },
+    { label: 'Waiting', value: count('waiting_for_approval', 'needs_attention'), tone: 'warn' as const },
+    { label: 'Failed', value: count('failed'), tone: 'failed' as const },
+  ]
+  return [...parts, { label: 'Not done', value: run.stages.length - parts.reduce((sum, part) => sum + part.value, 0), tone: 'muted' as const }]
 }
 
 /** The groups of the runs list a start counts in; starts add waiting, attention and skipped. */

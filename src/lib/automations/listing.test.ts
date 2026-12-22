@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Automation, AutomationRun } from '@/lib/api/automations'
-import { fromEvent, hasEvents, listRows, listState, progressText, publicRows, rowState, startGroup, stepCount, waitingLine } from './listing'
+import { fromEvent, hasEvents, listPart, listRows, listState, progressText, publicRows, rowState, startGroup, stepCount, stepParts, waitingLine } from './listing'
 
 const spec = { triggers: [{ kind: 'manual' as const }], conditions: { mode: 'all' as const, items: [] }, stages: [], scope: {} as Automation['spec']['scope'] }
 const automation = (id: string, extra: Partial<Automation> = {}): Automation => ({
@@ -14,6 +14,8 @@ describe('the Workflows list', () => {
     const rows = listRows([workflow('tools'), workflow('held', { automation_id: 'b' })], [automation('a', { lifecycle: 'paused' }), automation('b', { workflow_id: 'held', pending: { spec, requested_by: 'u', requested_at: '' } }), automation('c', { lifecycle: 'waiting_for_approval', approved_by: null })], true)
     expect(rows.map((row) => [row.name, row.state])).toEqual([['a', 'paused'], ['b', 'on'], ['c', 'waiting_for_approval'], ['tools', 'on']])
     expect(rows.find((row) => row.name === 'b')!.workflow?.workflow_id).toBe('held')
+    // A change to one that is on waits for a group admin, so it counts there.
+    expect(rows.map(listPart)).toEqual(['paused', 'waiting_for_approval', 'waiting_for_approval', 'on'])
   })
 
   it('keeps a held workflow unknown while its host node did not answer', () => {
@@ -40,6 +42,12 @@ describe('starts in the list of runs', () => {
     expect(progressText({ state: 'skipped', stages: [], reason: 'It was Saturday.' })).toBe('Not started. It was Saturday.')
     expect(stepCount({ state: 'running', stages: [stage('succeeded'), stage('running'), stage('pending')] })).toBe('1 of 3')
     expect(stepCount({ state: 'skipped', stages: [] })).toBeNull()
+  })
+
+  it('splits the steps by how they stand, adding up to all of them', () => {
+    const stages = ['succeeded', 'succeeded', 'waiting_for_approval', 'pending'].map(stage)
+    expect(stepParts({ state: 'waiting_for_approval', stages }).map((part) => part.value)).toEqual([2, 0, 1, 0, 1])
+    expect(stepParts({ state: 'skipped', stages: [] })).toEqual([])
   })
 
   it('groups the states the list filters by and knows which starts came from events', () => {

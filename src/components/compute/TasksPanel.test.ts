@@ -100,6 +100,7 @@ const TasksPanel = compileClientComponent(new URL('./TasksPanel.vue', import.met
   '@/components/ui/FilterFold.vue': moduleDefault(defineComponent((_, { slots }) => () => slots.default?.())),
   '@/components/compute/KindTile.vue': moduleDefault(Empty),
   '@/components/ui/SectionHeading.vue': moduleDefault(Empty),
+  '@/components/ui/ShareBar.vue': moduleDefault(Empty),
   '@/components/ui/StatusPill.vue': moduleDefault(Empty),
   '@/components/ui/Tooltip.vue': moduleDefault(Empty),
   '@/components/compute/TaskDetailPanel.vue': moduleDefault(DetailStub),
@@ -455,7 +456,7 @@ describe('the kind and state filters', () => {
     expect(rows(mounted.root).find((row) => row.includes('bakta-summary'))).toContain('Python')
     await click(chip(mounted.root, 'Tool runs 2'))
     expect(rows(mounted.root).join(' ')).not.toContain('bakta-summary')
-    await click(chip(mounted.root, 'Active 2'))
+    await click(chip(mounted.root, 'In progress 2'))
     expect(rows(mounted.root).join(' ')).toContain('qc-sample42')
     expect(rows(mounted.root).join(' ')).not.toContain('assemble-run-17')
     mounted.app.unmount()
@@ -475,7 +476,7 @@ describe('workflow runs in the run list', () => {
     await flush()
 
     expect(nodeClientReady.mock.calls.map(([nodeId]) => nodeId)).toEqual([null, 'node-2'])
-    expect(rows(mounted.root).find((row) => row.includes('Align far reads'))).toContain('By hand')
+    expect(rows(mounted.root).find((row) => row.includes('Align far reads'))).toContain('Manual')
     await click(chip(mounted.root, 'Workflows 2'))
     expect(rows(mounted.root).join(' ')).toContain('Align reads')
     expect(rows(mounted.root).join(' ')).not.toContain('qc-sample42')
@@ -691,7 +692,7 @@ describe('starts of workflows in the run list', () => {
 
   it('filters by the states starts add and lists the run a start made only in its row', async () => {
     desktopMode.value = false
-    startItems.value = [start('F1', 'waiting_for_approval'), start('F2', 'skipped', { stages: [], reason: 'It was Saturday.' })]
+    startItems.value = [start('F1', 'waiting_for_approval'), start('F2', 'skipped', { stages: [], reason: 'It was Saturday.' }), start('F3', 'running')]
     listWorkflowRuns.mockResolvedValue({ items: [{ run_id: 'W1', group_id: 'g1', workflow_id: 'wf-1', version: '3', workflow_name: 'Read quality', state: 'succeeded', created_at: created, firing_id: 'F1' }] })
     const mounted = await mountApp(TasksPanel, { props: { workflows: true } })
     await flush()
@@ -703,6 +704,10 @@ describe('starts of workflows in the run list', () => {
     await click(chip(mounted.root, 'Skipped 1'))
     await click(chip(mounted.root, 'Waiting for approval 1'))
     expect(startRows(mounted.root)[0]).toContain('1 of 2 steps completed')
+    await click(chip(mounted.root, 'Waiting for approval 1'))
+    // One that waits has not ended, so it is in progress as well, as the figures count it.
+    await click(chip(mounted.root, 'In progress 3'))
+    expect(startRows(mounted.root)).toHaveLength(2)
     mounted.app.unmount()
   })
 
@@ -781,7 +786,7 @@ describe('the run list of one group in the Monitor', () => {
     expect(text).not.toContain('bakta-summary')
     expect(content(mounted.root)).not.toContain('Compute time')
     expect(content(mounted.root)).not.toContain('Notebook sessions')
-    expect(tally).toHaveBeenLastCalledWith({ total: 2, active: 1, failed: 1, completed: 0, canceled: 0, other: [], missing: [], partial: false })
+    expect(tally).toHaveBeenLastCalledWith({ total: 2, active: 1, failed: 1, completed: 0, canceled: 0, waiting: 0, attention: 0, other: [], missing: [], partial: false })
     mounted.app.unmount()
   })
 
