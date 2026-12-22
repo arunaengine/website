@@ -296,7 +296,7 @@ async function save() {
 
       <TabsContent v-if="placementAdminEnabled" value="placement" class="mt-0"><PlacementAdminPanel /></TabsContent>
 
-      <TabsContent v-if="placementAdminEnabled" value="data-placement" class="mt-0"><DataPlacementPanel /></TabsContent>
+      <TabsContent v-if="placementAdminEnabled" value="data-placement" class="mt-0"><DataPlacementPanel :revision="panelRevision" /></TabsContent>
 
       <TabsContent v-if="policiesEnabled" value="policies" class="w-full px-4 sm:px-6 mt-0 space-y-8 py-6">
         <PoliciesSection scope="realm" :can-admin="isRealmAdmin" />
@@ -448,7 +448,8 @@ async function save() {
           </div>
         </section>
 
-        <div class="surface sticky bottom-4 flex flex-wrap items-center justify-between gap-3 py-3 pl-5 pr-20 shadow-lg">
+        <!-- On a phone it stands above the bottom bar. -->
+        <div class="surface sticky bottom-4 max-md:bottom-[calc(4.0625rem+max(env(safe-area-inset-bottom),0.5rem))] flex flex-wrap items-center justify-between gap-3 py-3 pl-5 pr-20 shadow-lg">
           <div class="min-w-0 text-xs">
             <span v-if="saveError" class="text-destructive">{{ saveError }}</span>
             <span v-else-if="invalid" class="text-destructive">{{ clientErrors[0] }}</span>
