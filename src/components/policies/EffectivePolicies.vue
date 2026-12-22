@@ -60,7 +60,7 @@ watch([() => props.groupId, () => props.revision], () => void load(), { immediat
       <template v-for="group in (['on', 'off'] as const)" :key="group">
         <component :is="group === 'off' ? 'details' : 'div'" v-if="lists[group].length" class="group/off border-border-subtle [*+&]:border-t">
           <summary v-if="group === 'off'" class="flex cursor-pointer list-none items-center gap-3 px-5 py-3 text-sm font-medium text-foreground hover:bg-muted/40">
-            <IconTile :icon="Gavel" tone="muted" size="sm" /><span class="flex-1">{{ lists.off.length }} turned off</span><ChevronDown class="size-4 text-muted-foreground transition-transform group-open/off:rotate-180" aria-hidden="true" />
+            <IconTile :icon="Gavel" tone="muted" size="sm" /><span class="flex-1">{{ lists.off.length }} inactive</span><ChevronDown class="size-4 text-muted-foreground transition-transform group-open/off:rotate-180" aria-hidden="true" />
           </summary>
           <ul class="divide-y divide-border-subtle" :class="group === 'off' ? 'border-t border-border-subtle' : ''">
             <li v-for="(policy, index) in lists[group]" :key="`${policy.policy_id}-${index}`">

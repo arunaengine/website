@@ -107,9 +107,9 @@ watch([tab, isRealmAdmin, panelRevision, sessionEpoch], () => {
   if (tab.value === 'realm' && isRealmAdmin.value) void readGroupFigures()
 }, { immediate: true })
 // The node whose secrets the second list holds is the one that answers.
-const nodeSecretsTitle = computed(() => {
+const secretsNode = computed(() => {
   const node = (realmInfo.value?.nodes ?? []).find((entry) => entry.node_id === nodeInfo.value?.node.peer_id)
-  return node ? `Secrets of ${nodeName(node)}` : "This node's secrets"
+  return node ? nodeName(node) : 'this node'
 })
 const activeGroup = computed(() => myGroups.value.find((group) => group.id === activeGroupId.value))
 // The docs button stands on every tab and follows it, to the page on the realm without a closer one.
@@ -326,7 +326,7 @@ async function save() {
 
       <TabsContent value="secrets" class="w-full page-x mt-0 space-y-8 py-6">
         <SecretsPanel scope="realm" :can-write="isRealmAdmin" :revision="panelRevision" title="Realm secrets" />
-        <SecretsPanel scope="node" :can-write="isRealmAdmin" :revision="panelRevision" :title="nodeSecretsTitle" secondary />
+        <SecretsPanel scope="node" :can-write="isRealmAdmin" :revision="panelRevision" title="Node secrets" :place="secretsNode" secondary />
       </TabsContent>
 
       <TabsContent value="federation" class="w-full page-x mt-0 py-6"><FederationSettings /></TabsContent>

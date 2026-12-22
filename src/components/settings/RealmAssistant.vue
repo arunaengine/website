@@ -269,13 +269,13 @@ onMounted(async () => {
         </div>
       </div>
       <dl v-if="setup" class="surface space-y-5 self-start p-5">
-        <FactTile :icon="!tested ? PlugZap : tested.ok ? CircleCheck : CircleX" :tone="!tested ? 'muted' : tested.ok ? 'ok' : 'failed'" label="Connection">
+        <FactTile :icon="!tested ? PlugZap : tested.ok ? CircleCheck : CircleX" :tone="!tested ? 'muted' : tested.ok ? 'ok' : 'failed'" :label="tested ? `Tested ${relativeTime(tested.at)}` : 'Connection'">
           {{ !tested ? 'Not tested yet' : tested.ok ? 'Connected' : 'Not connected' }}
-          <span v-if="tested" class="block type-secondary font-normal">{{ tested.ok ? `Tested ${relativeTime(tested.at)}` : tested.message }}</span>
+          <span v-if="tested && !tested.ok" class="block type-secondary font-normal">{{ tested.message }}</span>
         </FactTile>
         <template v-if="setup.admin">
           <FactTile :icon="UserRound" label="Last change">{{ changedBy }}<span class="block type-secondary font-normal">{{ formatDateTime(setup.admin.changed_at) }}</span></FactTile>
-          <FactTile :icon="Server" label="Kept on"><NodeLabel :node-id="setup.admin.holder_node" class="[&_span]:text-[15px]" /></FactTile>
+          <FactTile :icon="Server" label="Node"><NodeLabel :node-id="setup.admin.holder_node" class="[&_span]:text-[15px]" /></FactTile>
         </template>
       </dl>
     </div>

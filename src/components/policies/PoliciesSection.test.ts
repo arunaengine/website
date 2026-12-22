@@ -164,7 +164,7 @@ describe('the request policies of a scope', () => {
     getRealmPolicies.mockResolvedValue({ policies: [{ ...STORED, policy_id: 'p0', name: 'paused', enabled: false }, STORED], set_hash: 'h1' })
     setRealmPolicies.mockResolvedValue({ policies: [STORED], set_hash: 'h2' })
     const { root, app } = await mountApp(PoliciesSection, { props: { scope: 'realm', canAdmin: true } })
-    const fold = nodes(root).find((node) => node.tag === 'details' && content(node).trim().startsWith('1 turned off'))!
+    const fold = nodes(root).find((node) => node.tag === 'details' && content(node).trim().startsWith('1 inactive'))!
     expect(rows(fold)).toEqual(['paused'])
     expect(rows(root)).toEqual(['no-public', 'paused'])
     await click(button(root, 'Remove paused'))

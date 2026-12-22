@@ -38,10 +38,12 @@ const props = withDefaults(defineProps<{
   /** A change wipes shown values, such as a vault lock. */
   wipeKey?: number
   title?: string
+  /** The node that keeps them, where the title does not name it. */
+  place?: string
   /** A section further down the page, so its button is not the blue one. */
   secondary?: boolean
   readableDefault?: boolean
-}>(), { groupId: '', canWrite: false, revision: 0, wipeKey: 0, title: '', secondary: false, readableDefault: false })
+}>(), { groupId: '', canWrite: false, revision: 0, wipeKey: 0, title: '', place: '', secondary: false, readableDefault: false })
 
 /** How long read-back values stay on screen. */
 const SHOW_MS = 30_000
@@ -189,13 +191,13 @@ async function confirmDelete() {
 </script>
 
 <template>
-  <SectionRow v-if="asRow" :title="title" :icon="Key">
+  <SectionRow v-if="asRow" :title="title" :note="place ? `None on ${place}` : 'None'" :icon="Key">
     <template v-if="canWrite" #actions>
       <Button size="sm" :variant="secondary ? 'outline' : 'default'" data-new-secret @click="openDialog('create')"><Plus class="size-3.5" /> {{ NEW[scope] }}</Button>
     </template>
   </SectionRow>
   <section v-else :aria-label="title || 'Secrets'">
-    <SectionHeading v-if="title" :title="title" :icon="Key" :level="3">
+    <SectionHeading v-if="title" :title="title" :count="place ? `on ${place}` : undefined" :icon="Key" :level="3">
       <!-- A tab without a secret has its button in the middle, under the empty label. -->
       <template v-if="canWrite && (rows.length || state === 'loading')" #actions>
         <Button size="sm" :variant="secondary ? 'outline' : 'default'" data-new-secret @click="openDialog('create')"><Plus class="size-3.5" /> {{ NEW[scope] }}</Button>

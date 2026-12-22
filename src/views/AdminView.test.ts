@@ -231,11 +231,11 @@ describe('the realm secrets tab', () => {
     const realm = element(root, (node) => node.props['data-secrets'] === 'realm')
     const node = element(root, (node) => node.props['data-secrets'] === 'node')
     expect(content(realm)).toBe('Realm secrets writable r0')
-    expect(content(node)).toBe('This node\'s secrets writable r0')
+    expect(content(node)).toBe('Node secrets writable r0')
 
     await click(button(root, 'Refresh page'))
     expect(content(realm)).toBe('Realm secrets writable r1')
-    expect(content(node)).toBe('This node\'s secrets writable r1')
+    expect(content(node)).toBe('Node\'s secrets writable r1')
     app.unmount()
   })
 

@@ -658,7 +658,7 @@ async function leave() {
         </div>
 
         <TabsContent value="stats" class="mt-0 space-y-8">
-          <NextStep v-if="mayJoin" :icon="UserPlus" title="Join this group" text="Group admin approval required">
+          <NextStep v-if="mayJoin" :icon="UserPlus" title="Join this group" text="Needs admin approval">
             <JoinRequestButton :group-id="group.group_id" :group-name="group.display_name" primary />
           </NextStep>
           <!-- Storage and Files name buckets under their bars, so they take the wider places. -->
@@ -776,7 +776,7 @@ async function leave() {
                 </div>
               </div>
             </section>
-            <RecentRunsCard v-if="isMember && recentRuns.state.value !== 'off'" :runs="groupRuns" :count="activeRuns ? `${formatCount(activeRuns)} in progress` : undefined" :state="recentRuns.state.value" />
+            <RecentRunsCard v-if="isMember && recentRuns.state.value !== 'off'" :runs="groupRuns" :count="activeRuns && groupRuns.length > 5 ? `${formatCount(activeRuns)} in progress` : undefined" :state="recentRuns.state.value" />
             </div>
           </div>
 
