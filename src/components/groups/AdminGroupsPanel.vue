@@ -71,6 +71,12 @@ function quotaLabel(group: GroupStatistics): string {
   return group.quota.quota_bytes === null ? 'Unlimited' : `${formatBytes(0)} limit`
 }
 
+/** The quota where no column names it. */
+function quotaText(group: GroupStatistics): string {
+  const bytes = group.quota?.quota_bytes
+  return bytes ? `${formatBytes(bytes)} quota` : group.quota && bytes === null ? 'No quota' : quotaLabel(group)
+}
+
 function sortValue(group: GroupStatistics, key: SortKey): number | string {
   if (key === 'display_name') return group.display_name.toLowerCase()
   if (key === 'buckets') return group.distinct_buckets ?? group.buckets
@@ -156,7 +162,7 @@ function onDeleted() {
                 <span class="min-w-0 flex-1">
                   <button type="button" class="text-left hover:underline max-sm:after:absolute max-sm:after:inset-0" @click="open(group)">{{ group.display_name }}</button>
                   <!-- A phone names the facts that matter; the dialog of the row holds the rest. -->
-                  <span class="flex flex-wrap gap-x-3 font-normal type-secondary sm:hidden [&>span]:whitespace-nowrap"><span>{{ counted(group.members, 'member', 'members') }}</span><span>{{ counted(group.distinct_buckets ?? group.buckets, 'bucket', 'buckets') }}</span><span>{{ formatBinary(group.logical_bytes) }} stored</span><span v-if="group.running_jobs">{{ counted(group.running_jobs, 'job', 'jobs') }} running</span></span>
+                  <span class="grid grid-cols-2 gap-x-3 font-normal type-secondary sm:hidden [&>span]:whitespace-nowrap"><span>{{ counted(group.members, 'member', 'members') }}</span><span>{{ counted(group.distinct_buckets ?? group.buckets, 'bucket', 'buckets') }}</span><span>{{ formatBinary(group.logical_bytes) }} stored</span><span>{{ quotaText(group) }}</span><span v-if="group.running_jobs">{{ counted(group.running_jobs, 'job', 'jobs') }} running</span></span>
                 </span>
                 <ChevronRight class="size-4 shrink-0 text-muted-foreground sm:hidden" aria-hidden="true" />
               </span>

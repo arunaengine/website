@@ -726,8 +726,8 @@ async function leave() {
                     <li v-for="row in bucketRows" :key="row.key" class="relative flex items-center gap-3 px-5 py-3 hover:bg-muted/40">
                       <IconTile :icon="isTable(row) ? Table2 : Package" size="sm" />
                       <span class="min-w-0 flex-1">
-                        <RouterLink :to="bucketLink(row.hits[0]!)" class="block truncate text-sm font-medium text-foreground after:absolute after:inset-0 after:content-[''] hover:underline">{{ row.bucket }}</RouterLink>
-                        <span class="relative z-10 flex w-fit flex-wrap items-center gap-x-1 text-xs text-muted-foreground">
+                        <RouterLink :to="bucketLink(row.hits[0]!)" class="block text-sm font-medium text-foreground [overflow-wrap:anywhere] after:absolute after:inset-0 after:content-[''] hover:underline">{{ row.bucket }}</RouterLink>
+                        <span class="relative z-10 flex w-fit flex-wrap items-center gap-x-1 type-secondary">{{ row.hits.length > 1 ? 'Nodes:' : 'Node:' }}
                           <template v-for="(hit, index) in row.hits" :key="hit.node_id">
                             <RouterLink :to="{ name: 'node', params: { nodeId: hit.node_id } }" class="hover:text-foreground hover:underline">{{ nodeLabel(hit.node_id) }}</RouterLink><span v-if="index < row.hits.length - 1">,</span>
                           </template>
@@ -771,7 +771,7 @@ async function leave() {
                         <IconTile :icon="kindWord(doc) === 'Run record' ? Workflow : kindWord(doc) === 'Profile' ? ListChecks : FileJson2" size="sm" />
                         <span class="min-w-0 flex-1">
                           <span class="line-clamp-4 sm:line-clamp-2 text-sm font-medium text-foreground">{{ datasetTitle(doc) }}</span>
-                          <span class="flex flex-wrap gap-x-3 text-xs text-muted-foreground [&>span]:whitespace-nowrap"><span v-if="kindWord(doc)">{{ kindWord(doc) }}</span><span>{{ doc.public ? 'Public' : 'Private' }}</span><span>Updated {{ relativeTime(doc.updated_at) }}</span></span>
+                          <span class="flex flex-wrap gap-x-4 type-secondary [&>span]:whitespace-nowrap"><span v-if="kindWord(doc)">{{ kindWord(doc) }}</span><span>{{ doc.public ? 'Public' : 'Private' }}</span><span>Updated {{ relativeTime(doc.updated_at) }}</span></span>
                         </span>
                         <ChevronRight class="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                       </RouterLink>

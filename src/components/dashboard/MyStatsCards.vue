@@ -148,7 +148,8 @@ const databaseText = computed(() => {
       <OverviewCell class="@container" label="Storage" :icon="HardDrive" :parts="shares" :to="{ name: 'buckets' }" info="Stored data counts against quotas. Referenced data stays at its source.">
         <template #value>{{ figures.total }}</template>
         <!-- Without referenced data the total is the stored data, so one figure says it. -->
-        <template v-if="!onlyStored" #unit>total</template>
+        <!-- On a phone every figure of the row keeps a line for its unit, so the bars stand level. -->
+        <template #unit><span v-if="!onlyStored" class="max-sm:block max-sm:min-w-24">total</span><span v-else class="block min-w-24 sm:hidden">in {{ aggregate.groups }} {{ plural(aggregate.groups, 'group', 'groups') }}</span></template>
         <template v-if="!onlyStored">
           <span><b>{{ figures.stored }}</b> stored</span>
           <span><b>{{ figures.referenced }}</b> referenced</span>

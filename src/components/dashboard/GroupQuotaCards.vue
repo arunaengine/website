@@ -146,22 +146,22 @@ watch(() => props.refreshRevision, (revision, previousRevision) => {
     </div>
 
     <template v-else>
-      <!-- Phones: one row per group with its facts in two short lines. -->
+      <!-- Phones: one row per group, its counts below its name in columns that line up from group to group. -->
       <div class="surface overflow-hidden sm:hidden">
         <RouterLink
           v-for="entry in shownEntries"
           :key="entry.groupId"
           :to="groupPage(entry)"
-          class="flex items-center gap-3 border-b border-border-subtle px-4 py-3 hover:bg-muted/40"
+          class="flex items-center gap-3 border-b border-border-subtle px-5 py-3 hover:bg-muted/40"
         >
-          <GroupMark :id="entry.groupId" :name="entry.name" class="self-start" />
+          <GroupMark :id="entry.groupId" :name="entry.name" size="sm" class="self-start" />
           <span class="min-w-0 flex-1">
-            <span class="block text-sm font-medium text-foreground">{{ entry.name }}</span>
+            <span class="flex flex-wrap items-baseline justify-between gap-x-3 text-sm font-medium text-foreground">{{ entry.name }}<span v-if="entry.status === 'ready' && plain(entry)" class="font-normal"><span class="sr-only">Stored: </span>{{ formatBinary(entry.usedBytes ?? 0) }}</span></span>
             <Skeleton v-if="entry.status === 'loading'" class="mt-1 h-4 w-40" />
             <span v-else-if="entry.status === 'error'" class="block text-xs text-destructive">{{ entry.error }}</span>
             <template v-else>
-              <GroupStorage compact class="mt-0.5" :entry="entry" />
-              <span class="flex flex-wrap gap-x-4 tabular-nums type-secondary"><span v-for="count in counts(entry)" :key="count.key" class="whitespace-nowrap">{{ count.value }} {{ count.label }}</span></span>
+              <GroupStorage v-if="!plain(entry)" compact class="mt-0.5" :entry="entry" />
+              <span class="mt-1.5 grid grid-cols-[1fr_1fr_1fr_4.25rem] gap-x-2 tabular-nums"><span v-for="count in counts(entry)" :key="count.key" class="whitespace-nowrap"><span class="block text-sm leading-5" :class="count.value === '0' ? 'text-muted-foreground' : 'text-foreground'">{{ count.value }}</span> <span class="block text-xs text-muted-foreground">{{ count.short }}</span></span></span>
             </template>
           </span>
           <ChevronRight class="h-4 w-4 shrink-0 text-muted-foreground" />

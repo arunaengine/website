@@ -62,13 +62,13 @@ const isRun = (doc: MetadataDoc) => crateTypeOf(doc).endsWith('-run')
         <RouterLink v-if="knownNone && currentUser && writable.length" :to="{ name: 'dataset-new' }" class="text-sm font-medium text-primary hover:underline">New dataset</RouterLink>
       </EmptyState>
       <ul v-else class="divide-y divide-border-subtle">
-        <li v-for="doc in shown" :key="doc.ulid" class="flex items-start gap-3 px-4 py-3 hover:bg-muted/40 sm:px-5">
+        <li v-for="doc in shown" :key="doc.ulid" class="flex items-center gap-3 px-5 py-3 hover:bg-muted/40">
           <DatasetTile :doc="doc" />
           <div class="min-w-0 flex-1">
             <RouterLink :to="{ name: 'dataset', params: { id: doc.ulid } }" class="line-clamp-4 sm:line-clamp-2 break-words text-sm font-medium text-foreground hover:underline">
               {{ doc.title }}
             </RouterLink>
-            <p class="mt-1 flex flex-wrap gap-x-4 gap-y-0.5 text-xs tabular-nums text-muted-foreground">
+            <p class="flex flex-wrap gap-x-4 tabular-nums type-secondary">
               <span v-if="isRun(doc)">Run record</span>
               <span v-if="groupName(doc)">Group: {{ groupName(doc) }}</span>
               <span v-else-if="doc.license">License: {{ licenseOf(doc) }}</span>

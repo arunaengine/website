@@ -248,7 +248,7 @@ describe('group purpose counts', () => {
     expect(text).toContain('Storage Files Buckets Datasets Run records Open')
     expect(text).toMatch(/Research group (v-if )*2 1 4 5/)
     // Phones read the counts in one line.
-    expect(text).toContain('1 bucket 4 datasets 5 run records')
+    expect(text).toContain('1 Bucket 4 Datasets 5 Run records')
   })
 
   it('badges a group near its quota and leaves an unlimited one plain', async () => {

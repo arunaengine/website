@@ -52,8 +52,8 @@ const stateLabel = (run: RecentRun) => TES_STATE_META[run.task.state ?? 'UNKNOWN
       <p v-else-if="state === 'failed'" class="px-5 py-4 text-xs text-muted-foreground">Your runs could not be read right now.</p>
       <EmptyState v-else-if="!shown.length" compact bare :icon="Wrench" :title="local ? 'No local tool runs' : 'No tool runs'" />
       <ul v-else class="divide-y divide-border-subtle">
-        <li v-for="run in shown" :key="run.task.id" class="flex items-center gap-3 px-4 py-3 hover:bg-muted/40 sm:px-5">
-          <IconTile :icon="Wrench" size="sm" class="self-start" />
+        <li v-for="run in shown" :key="run.task.id" class="flex items-center gap-3 px-5 py-3 hover:bg-muted/40">
+          <IconTile :icon="Wrench" size="sm" />
           <div class="min-w-0 flex-1">
             <RouterLink
               v-if="run.task.id"
@@ -61,7 +61,7 @@ const stateLabel = (run: RecentRun) => TES_STATE_META[run.task.state ?? 'UNKNOWN
               class="line-clamp-2 break-words text-sm font-medium text-foreground hover:underline"
               :title="[run.task.name || 'Untitled run', tool(run), took(run)].filter(Boolean).join(', ')"
             >{{ run.task.name || 'Untitled run' }}</RouterLink>
-            <p class="mt-1 flex flex-wrap gap-x-4 gap-y-0.5 text-xs tabular-nums text-muted-foreground">
+            <p class="flex flex-wrap gap-x-4 tabular-nums type-secondary">
               <span v-if="!hideNode && where(run)">Node: <RouterLink :to="{ name: 'node', params: { nodeId: where(run)! } }" class="hover:underline">{{ displayName(where(run)) }}</RouterLink></span>
               <span v-else-if="tool(run)">Tool: {{ tool(run) }}</span>
               <span v-if="run.task.creation_time">Started {{ relativeTime(run.task.creation_time) }}</span>
@@ -71,7 +71,7 @@ const stateLabel = (run: RecentRun) => TES_STATE_META[run.task.state ?? 'UNKNOWN
           <StatusPill v-else :state="stateLabel(run)" />
         </li>
         <li v-if="state === 'ready' && !local && shown.length < SHOWN">
-          <RouterLink :to="{ name: 'compute', query: { tab: 'catalog' } }" class="flex items-center gap-3 px-4 py-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted/40 hover:text-foreground sm:px-5">
+          <RouterLink :to="{ name: 'compute', query: { tab: 'catalog' } }" class="flex items-center gap-3 px-5 py-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted/40 hover:text-foreground">
             <IconTile :icon="Plus" size="sm" /> New run
           </RouterLink>
         </li>
