@@ -4,11 +4,13 @@ import { computed, ref, watch } from 'vue'
 import Badge from '@/components/ui/Badge.vue'
 import CopyButton from '@/components/ui/CopyButton.vue'
 import ExternalLink from '@/components/ui/ExternalLink.vue'
+import FactTile from '@/components/ui/FactTile.vue'
 import InfoHint from '@/components/ui/InfoHint.vue'
 import { useAruna } from '@/composables/useAruna'
 import { graphIriFor } from '@/lib/graphIri'
 import { listPersistentIds, pidStateMeta, type PersistentIdView } from '@/lib/pid'
 import { truncateMiddle } from '@/lib/utils'
+import { Fingerprint } from '@lucide/vue'
 
 // Until the visibility is known, nothing is said about who can open the ID.
 const props = withDefaults(defineProps<{ documentId: string; isPublic?: boolean }>(), { isPublic: undefined })
@@ -36,13 +38,14 @@ const meta = computed(() => pidStateMeta(view.value?.state ?? 'unknown'))
 </script>
 
 <template>
-  <dt class="text-muted-foreground">Persistent ID</dt>
-  <dd class="flex min-w-0 flex-wrap items-center gap-2">
-    <code class="min-w-0 truncate font-mono text-xs" :title="pid"><span class="sm:hidden">{{ truncateMiddle(pid, 18, 10) }}</span><span class="max-sm:hidden">{{ pid }}</span></code>
+  <FactTile :icon="Fingerprint" label="Persistent ID">
+   <span class="flex min-w-0 flex-wrap items-center gap-2">
+    <code class="min-w-0 truncate font-mono text-xs font-normal" :title="pid"><span class="sm:hidden">{{ truncateMiddle(pid, 18, 10) }}</span><span class="max-sm:hidden">{{ pid }}</span></code>
     <CopyButton :value="pid" label="Copy persistent ID" />
     <!-- An ID that others cannot open yet earns no green word. -->
     <InfoHint v-if="isPublic === false && view?.state === 'active'" label="Others can open this link once the dataset is public" name="About the persistent ID" />
     <Badge v-if="read && !(view?.state === 'active' && isPublic === false)" state :variant="meta.variant">{{ meta.label }}</Badge>
-    <ExternalLink v-if="view?.state === 'active' && isPublic" :href="pid" label="Open landing page" class="text-xs" />
-  </dd>
+    <ExternalLink v-if="view?.state === 'active' && isPublic" :href="pid" label="Open landing page" class="text-xs font-normal" />
+   </span>
+  </FactTile>
 </template>

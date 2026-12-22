@@ -6,7 +6,7 @@ import SectionHeading from '@/components/ui/SectionHeading.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
 import type { DatasetViewState } from '@/composables/useDatasetView'
 import { kindCounts, withoutKinds, type GraphKind } from '@/lib/datasetGraph'
-import { Waypoints } from '@lucide/vue'
+import { ChartNetwork } from '@lucide/vue'
 
 const CrateGraph = defineAsyncComponent(() => import('@/components/metadata/CrateGraph.vue'))
 
@@ -29,7 +29,7 @@ function toggle(kind: GraphKind) {
 
 <template>
   <section :aria-labelledby="hideHeading ? undefined : 'graph-heading'">
-    <SectionHeading v-if="!hideHeading" id="graph-heading" title="Graph" :icon="Waypoints" info="Click a node to see its links, double-click to open it." />
+    <SectionHeading v-if="!hideHeading" id="graph-heading" title="Metadata graph" :icon="ChartNetwork" info="Click a node to see its links, double-click to open it." />
     <div class="space-y-3">
       <div v-if="kinds.length > 1" class="flex flex-wrap items-center gap-1" role="group" aria-label="Kinds shown">
         <button

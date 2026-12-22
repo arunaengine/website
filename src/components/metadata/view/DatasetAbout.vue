@@ -16,7 +16,7 @@ import { useAruna } from '@/composables/useAruna'
 import type { DatasetViewState } from '@/composables/useDatasetView'
 import { ABOUT_KEYS, aboutFacts } from '@/lib/datasetAbout'
 import { isHttpUrl, truncateMiddle } from '@/lib/utils'
-import { AlignLeft, CalendarDays, ChevronDown, ChevronUp, Globe, HardDrive, ListChecks, Lock, MapPin, Scale, Users } from '@lucide/vue'
+import { CalendarDays, ChevronDown, ChevronUp, Globe, HardDrive, Info, Link2, ListChecks, Lock, MapPin, Scale, Tag, Users } from '@lucide/vue'
 
 const props = defineProps<{ state: DatasetViewState }>()
 const emit = defineEmits<{ (e: 'open', id: string): void; (e: 'persistent-id', address: string | null): void }>()
@@ -51,7 +51,7 @@ const places = computed(() => {
 
 <template>
   <section aria-labelledby="about-heading">
-    <SectionHeading id="about-heading" title="About" :icon="AlignLeft" />
+    <SectionHeading id="about-heading" title="About" :icon="Info" />
     <div class="surface p-5">
       <div v-if="current?.description" class="mb-5">
         <p ref="description" class="max-w-[90ch] whitespace-pre-line text-[15px] leading-6" :class="expanded ? '' : 'line-clamp-3'">{{ current.description }}</p>
@@ -60,14 +60,14 @@ const places = computed(() => {
         </Button>
       </div>
 
-      <dl class="mb-5 grid grid-cols-2 gap-x-4 gap-y-5 border-y border-border-subtle py-5 sm:grid-cols-3 lg:grid-cols-[repeat(auto-fit,minmax(9rem,1fr))]">
+      <dl class="mb-5 grid grid-cols-2 gap-x-4 gap-y-5 border-y border-border-subtle py-5 sm:grid-cols-3">
         <FactTile :icon="Scale" label="License">
           <a v-if="current?.license && isHttpUrl(current.license)" :href="current.license" target="_blank" rel="noopener noreferrer" class="text-primary hover:underline" :title="current.license">{{ licenseLabel }}</a>
           <span v-else-if="current?.license" :title="current.license">{{ licenseLabel }}</span>
           <span v-else class="font-normal text-muted-foreground">Not given</span>
         </FactTile>
-        <FactTile v-if="facts.published" :icon="CalendarDays" label="Publication date">{{ facts.published }}</FactTile>
-        <FactTile v-if="facts.modified" :icon="CalendarDays" label="Modified">{{ facts.modified }}</FactTile>
+        <FactTile v-if="facts.published" :icon="CalendarDays" label="Date published">{{ facts.published }}</FactTile>
+        <FactTile v-if="facts.modified" :icon="CalendarDays" label="Updated">{{ facts.modified }}</FactTile>
         <FactTile v-if="facts.size" :icon="HardDrive" label="Size">{{ facts.size }}</FactTile>
         <FactTile v-if="places.length" :icon="MapPin" :label="places.length === 1 ? 'Place' : 'Places'">
           <template v-for="(place, index) in places" :key="place.id"><template v-if="index">, </template><button type="button" class="text-left text-primary hover:underline" @click="emit('open', place.id)">{{ place.name }}</button></template>
@@ -81,10 +81,9 @@ const places = computed(() => {
         <FactTile v-if="fetchedSummary" :icon="fetchedSummary.public ? Globe : Lock" label="Access" class="max-sm:[&:nth-child(odd):last-child]:col-span-2">{{ fetchedSummary.public ? 'Public' : 'Group only' }}</FactTile>
       </dl>
 
-      <dl class="grid gap-x-6 gap-y-2.5 text-sm sm:grid-cols-[7rem_minmax(0,1fr)]">
-        <template v-if="current?.keywords.length">
-          <dt class="text-muted-foreground">Keywords</dt>
-          <dd class="flex flex-wrap gap-1.5">
+      <dl class="space-y-5">
+        <FactTile v-if="current?.keywords.length" :icon="Tag" label="Keywords">
+          <span class="mt-1 flex flex-wrap gap-1.5">
             <RouterLink
               v-for="keyword in current.keywords"
               :key="keyword"
@@ -92,22 +91,20 @@ const places = computed(() => {
               class="chip text-foreground/80 hover:border-primary/40 hover:text-foreground"
               :title="`Search datasets with ${keyword}`"
             >{{ keyword }}</RouterLink>
-          </dd>
-        </template>
-        <template v-if="facts.identifiers.length">
-          <dt class="text-muted-foreground">{{ facts.identifiers.length === 1 ? 'Identifier' : 'Identifiers' }}</dt>
-          <dd class="flex min-w-0 flex-col gap-1">
+          </span>
+        </FactTile>
+        <FactTile v-if="facts.identifiers.length" :icon="Link2" :label="facts.identifiers.length === 1 ? 'Identifier' : 'Identifiers'">
+          <span class="flex min-w-0 flex-col gap-1 text-sm font-normal leading-5">
             <template v-for="identifier in facts.identifiers" :key="identifier.text">
               <a v-if="identifier.href" :href="identifier.href" target="_blank" rel="noopener noreferrer" class="truncate text-primary hover:underline" :title="identifier.href">{{ identifier.text }}</a>
               <span v-else class="truncate" :title="identifier.text">{{ identifier.text }}</span>
             </template>
-          </dd>
-        </template>
+          </span>
+        </FactTile>
         <PersistentIdRow v-if="detailId" :document-id="detailId" :is-public="fetchedSummary?.public" @active="(address: string | null) => emit('persistent-id', address)" />
-        <template v-if="facts.doi">
-          <dt class="text-muted-foreground">DOI</dt>
-          <dd class="min-w-0"><a :href="facts.doi" target="_blank" rel="noopener noreferrer" class="block truncate text-primary hover:underline">{{ facts.doi }}</a></dd>
-        </template>
+        <FactTile v-if="facts.doi" :icon="Link2" label="DOI">
+          <a :href="facts.doi" target="_blank" rel="noopener noreferrer" class="block truncate text-sm font-normal text-primary hover:underline">{{ facts.doi }}</a>
+        </FactTile>
       </dl>
 
       <EntityFieldList v-if="fields.length" :fields="fields" class="mt-2.5" @jump="(id: string) => emit('open', id)" />

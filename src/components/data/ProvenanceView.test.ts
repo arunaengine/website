@@ -423,8 +423,8 @@ describe('provenance view', () => {
 
     expect(text).toContain('2 files')
     expect(text).toContain('This dataset')
-    expect(text).toContain('lab/out/Marburg storage')
-    expect(text).toContain('Giessen storage 1')
+    expect(text).toContain('lab/out/Node: Marburg storage')
+    expect(text).toContain('Node: Giessen storage 1')
     expect(text.split('No exact version recorded')).toHaveLength(1)
     expect(nodes(root).find((node) => node.tag === 'a' && content(node).includes('2 files'))?.props.to).toEqual(to)
     expect(nodes(root).find((node) => node.tag === 'a' && content(node).includes('Annotate'))?.props.to).toEqual({ name: 'task', params: { taskId: 'r1' } })

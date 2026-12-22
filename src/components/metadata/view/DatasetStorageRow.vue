@@ -96,7 +96,7 @@ async function save() {
         Storage location <span v-if="isDefault" class="text-xs font-normal text-muted-foreground">Default</span>
       </h3>
       <p class="text-xs text-muted-foreground">
-        <RouterLink :to="folderRoute(location.bucket, location.prefix, groupId)" :title="label" class="block truncate font-mono text-primary hover:underline"><span class="sm:hidden">{{ truncateMiddle(label, 12, 13) }}</span><span class="max-sm:hidden">{{ truncateMiddle(label, 22, 16) }}</span></RouterLink>
+        <RouterLink :to="folderRoute(location.bucket, location.prefix, groupId)" :title="label" class="block truncate font-mono text-primary hover:underline"><span class="sm:hidden">{{ truncateMiddle(label, 9, 10) }}</span><span class="max-sm:hidden">{{ truncateMiddle(label, 22, 16) }}</span></RouterLink>
       </p>
     </div>
     <Button v-if="canWrite" variant="outline" size="sm" @click="change"><Pencil class="h-3.5 w-3.5" /> Change</Button>

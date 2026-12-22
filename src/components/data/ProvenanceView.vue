@@ -381,7 +381,7 @@ function shown(card: ChainCard): Shown {
     icon: me && props.start.kind === 'dataset' ? FileJson2 : ICONS[item.kind],
     role: item.role,
     title: item.kind === 'person' ? userName(item.title) : (job && jobNames.value.get(job)) || item.title,
-    detail: repeat || originDetail(item) || (run && run === props.record?.runId ? props.record.where ?? '' : ''),
+    detail: repeat || originDetail(item) || (run && run === props.record?.runId && props.record.where ? `Node: ${props.record.where}` : ''),
     mono: item.kind === 'hidden',
     path: item.path,
     identifiers: item.identifiers,
@@ -491,7 +491,7 @@ const CardView = defineComponent({
       return h('div', {
         class: [
           'relative flex min-w-0 flex-col justify-start rounded-xl border px-4 py-3.5 shadow-[var(--surface-shadow)] transition-colors',
-          view.me ? 'border-chosen-edge bg-card' : view.muted ? 'border-dashed border-border bg-muted/40' : 'border-border bg-card',
+          view.me ? 'border-chosen-edge bg-chosen' : view.muted ? 'border-dashed border-border bg-muted/40' : 'border-border bg-card',
           view.to || view.href ? 'hover:border-primary/40' : '',
         ],
         title: view.path,
@@ -499,7 +499,7 @@ const CardView = defineComponent({
       }, [
         h('span', { class: 'flex items-center gap-2 text-xs text-muted-foreground' }, head),
         h('span', { class: 'mt-2 text-sm font-medium leading-[18px] text-foreground' }, [title]),
-        view.place?.path ? h('span', { class: 'mt-0.5 text-xs leading-4 text-muted-foreground' }, [pathView(view.place.path), view.place.node ? h('span', { class: 'block truncate' }, view.place.node) : null]) : null,
+        view.place?.path ? h('span', { class: 'mt-0.5 text-xs leading-4 text-muted-foreground' }, [pathView(view.place.path), view.place.node ? h('span', { class: 'block truncate' }, `Node: ${view.place.node}`) : null]) : null,
         detail.length ? h('span', { class: 'mt-0.5 truncate text-xs text-muted-foreground [&>*+*]:ml-2', title: view.detail || undefined }, detail) : null,
       ])
     }
@@ -625,7 +625,7 @@ const legend = computed(() => {
       </div>
       <div v-if="!narrow && (full || frames.length)" class="flex flex-wrap gap-x-5 gap-y-1 border-t border-border-subtle text-xs text-muted-foreground" :class="start.kind === 'dataset' ? 'px-5 py-3' : 'pt-3'">
         <span v-for="item in legend" :key="item.label" class="inline-flex items-center gap-1.5"><component :is="item.icon" class="h-3.5 w-3.5" aria-hidden="true" />{{ item.label }}</span>
-        <span v-if="start.kind === 'dataset'" class="inline-flex items-center gap-1.5"><span class="inline-block h-2.5 w-3.5 rounded-sm border border-chosen-edge bg-card" aria-hidden="true" />This dataset</span>
+        <span v-if="start.kind === 'dataset'" class="inline-flex items-center gap-1.5"><span class="inline-block h-2.5 w-3.5 rounded-sm border border-chosen-edge bg-chosen" aria-hidden="true" />This dataset</span>
       </div>
     </div>
 
