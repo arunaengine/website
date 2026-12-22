@@ -6,7 +6,8 @@ import Select from '@/components/ui/Select.vue'
 import { formatCount } from '@/lib/formatCount'
 
 // `partial`: a node did not answer, so the list holds the rows read and the whole number is not known.
-const props = defineProps<{ page: number; pageSize: number; total: number; partial?: boolean }>()
+// `more`: there is a next page, but the node does not say how many rows there are.
+const props = defineProps<{ page: number; pageSize: number; total: number; partial?: boolean; more?: boolean }>()
 const emit = defineEmits<{ (e: 'update:page', value: number): void; (e: 'update:pageSize', value: number): void }>()
 
 const SIZES = [10, 25, 50, 100].map((size) => ({ value: String(size), label: String(size) }))
@@ -14,6 +15,7 @@ const pageCount = computed(() => Math.max(1, Math.ceil(props.total / props.pageS
 const range = computed(() => {
   const first = (props.page - 1) * props.pageSize + 1
   const last = Math.min(props.page * props.pageSize, props.total)
+  if (props.more) return `${formatCount(first)}-${formatCount(last)} of more than ${formatCount(last)}`
   return `${formatCount(first)}-${formatCount(last)} of ${props.partial ? 'an unknown number' : formatCount(props.total)}`
 })
 </script>
