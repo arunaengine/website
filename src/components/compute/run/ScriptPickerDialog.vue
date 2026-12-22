@@ -29,7 +29,7 @@ const {
   <Dialog :open="loadScriptOpen" @update:open="(v: boolean) => (loadScriptOpen = v)">
     <DialogContent class="max-w-2xl">
       <DialogHeader>
-        <DialogTitle :icon="FolderOpen">Load existing script</DialogTitle>
+        <DialogTitle :icon="FolderOpen">Load script</DialogTitle>
         <DialogDescription>
           Edits upload a new copy. Unchanged scripts reuse the original.
         </DialogDescription>

@@ -133,7 +133,7 @@ interface Tile {
   icon: Component
   value: string
   parts?: Share[]
-  /** What a phone says below the row when the tile counts nothing. */
+  /** What the tile says when it counts nothing. */
   none: string
   /** Whose entries the list holds, or what it is for. */
   info?: string
@@ -187,8 +187,9 @@ const chosenTile = computed(() => tiles.value.find((tile) => `monitor-${tile.key
       <div class="grid gap-4 max-sm:hidden" :class="cells">
         <OverviewCell v-for="tile in tiles" :key="tile.key" :label="tile.label" :icon="tile.icon" :info="tile.info" :parts="tile.parts" :to="toSection(`monitor-${tile.key}`)" :chosen="open === `monitor-${tile.key}`" :data-monitor-cell="tile.key">
           <template #value>{{ tile.value }}</template>
-          <template v-if="facts(tile).length">
+          <template v-if="tile.parts">
             <span v-for="part in facts(tile)" :key="part.label"><b :class="INKS[part.tone]">{{ formatCount(part.value) }}</b> {{ part.label }}</span>
+            <span v-if="!facts(tile).length">{{ tile.none }}</span>
           </template>
         </OverviewCell>
       </div>

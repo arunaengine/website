@@ -113,7 +113,7 @@ async function memberWalk(session) {
   let now = await places(page)
   const kinds = Object.values(now).map((entry) => entry.kind)
   const titles = await page.locator('[data-desk] [data-window] header h2').allTextContents()
-  step('the Desk shows the default layout', JSON.stringify(kinds) === JSON.stringify(['files', 'start', 'list', 'list']) && titles.join('|') === 'Files|Start|Runs|Latest results', titles.join(', '))
+  step('the Desk shows the default layout', JSON.stringify(kinds) === JSON.stringify(['files', 'start', 'list', 'list']) && titles.join('|') === 'Buckets|Run from catalog|Runs|Latest results', titles.join(', '))
 
   const note = await addNote(page)
   now = await places(page)

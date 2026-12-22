@@ -182,6 +182,7 @@ async function memberWalk(session) {
   await page.waitForURL(/\/compute\/workflows\/import$/)
   step('an entry of the Create window opens what it names', true)
   await openCatalog(session)
+  await page.locator('[data-catalog-more]').click()
   await page.locator('[data-create-to-desk]').click()
   await page.locator('[data-desk] [data-window]').first().waitFor()
   step('Show on Desk leads to the Desk without a second Create window', (await page.locator('[data-desk] [data-window][data-kind="create"]').count()) === 1)

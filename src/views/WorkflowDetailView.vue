@@ -267,7 +267,7 @@ async function confirmDelete() {
                 <Button variant="outline" size="sm" class="ml-2" @click="load">Try again</Button>
               </template>
               <span v-else-if="!check" class="text-muted-foreground">Not checked</span>
-              <span v-else-if="check.ok" class="text-status-ok">No problems</span>
+              <span v-else-if="check.ok">No problems</span>
               <Badge v-else variant="destructive" size="sm">{{ errors.length }} {{ errors.length === 1 ? 'problem' : 'problems' }}</Badge>
             </FactTile>
             <FactTile :icon="CalendarDays" label="Updated" class="max-sm:col-span-2"><span class="tabular-nums">{{ workflow.updated_at ? formatDateTime(workflow.updated_at) : '-' }}</span></FactTile>

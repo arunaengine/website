@@ -79,6 +79,7 @@ const kindEntry = (kind: WindowKind): Entry => ({
   description: ABOUT[kind] ?? '',
   icon: KINDS[kind].icon,
   there: KINDS[kind].tool && onLayout(kind),
+  label: kind === 'start' ? `Add ${KINDS[kind].name}` : undefined,
   add: () => {
     if (kind === 'file' || kind === 'applet') {
       picking.value = kind
