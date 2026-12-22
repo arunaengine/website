@@ -199,22 +199,23 @@ async function findUses() {
   }
 }
 
-// Cards are 104 px high in rows of 120 px; a half row lets a card sit between two sources.
-// With a dataset frame drawn, rows are 164 px and leave 30 px above each card for its header.
+// A half row lets a card sit between two sources. With a dataset frame drawn, a row leaves 30 px
+// more above each card for the frame's header.
 const GAP = 48
+const CARD = 128
 
 const chain = computed(() => intoRecord(graph, drawnChain(graph)))
 const layout = computed(() => chainColumns(graph, chain.value, !full.value, opened.value))
 const frames = computed(() => databaseFrames(graph, layout.value.cards))
-const pitch = computed(() => (frames.value.length ? 164 : 120))
+const pitch = computed(() => CARD + (frames.value.length ? 60 : 16))
 const cardTop = computed(() => (frames.value.length ? 38 : 8))
 const gridStyle = computed(() => ({
-  gridTemplateColumns: Array.from({ length: layout.value.columns }, () => 'minmax(9rem, 16rem)').join(` ${GAP}px `),
+  gridTemplateColumns: Array.from({ length: layout.value.columns }, () => 'minmax(9rem, 260px)').join(` ${GAP}px `),
   gridTemplateRows: `repeat(${layout.value.rows * 2}, ${pitch.value / 2}px)`,
   ...(frames.value.length ? { padding: '0 12px' } : {}),
 }))
 const byId = computed(() => new Map(layout.value.cards.map((card) => [card.id, card])))
-const centre = (card: ChainCard) => card.row * pitch.value + cardTop.value + 52
+const centre = (card: ChainCard) => card.row * pitch.value + cardTop.value + CARD / 2
 function edgesFrom(column: number) {
   return layout.value.cards.flatMap((card) => {
     const target = card.column === column && card.into ? byId.value.get(card.into) : undefined
@@ -301,7 +302,9 @@ watch(
 function originDetail(item: Box): string {
   if (item.kind === 'person') {
     const via = uploadVia({ device: item.device ? displayName(item.device) : undefined, client: item.client })
-    if (via) return via.charAt(0).toUpperCase() + via.slice(1)
+    // The portal is where people upload, so only another way is named.
+    if (via && item.client !== 'portal') return via.charAt(0).toUpperCase() + via.slice(1)
+    if (via) return ''
   }
   if (item.connector) {
     const name = item.connectorName ?? connectorNames.value.get(item.connector)
@@ -359,12 +362,12 @@ function shown(card: ChainCard): Shown {
   const base = { identifiers: [], me, muted: false, action, earlier: earlierOf(card) }
   if (me && props.record && props.start.kind === 'dataset') {
     const files = props.record.files
-    return { ...base, icon: Files, role: 'Results', title: `${files} result ${files === 1 ? 'file' : 'files'}`, detail: props.record.path, mono: true, to: props.record.to ?? undefined }
+    return { ...base, icon: Files, role: 'Results', title: `${files} ${files === 1 ? 'file' : 'files'}`, detail: props.record.path, mono: true, to: props.record.to ?? undefined }
   }
   if (items.length > 1) {
     // The frame around the files names their database.
     const fold = { key: card.node.key, open: openFolds.value.has(card.node.key) }
-    return { ...base, icon: Files, role: item.role === 'Input file' ? 'Input files' : item.role, title: `${items.length} files`, detail: repeat, fold }
+    return { ...base, icon: Files, role: item.role === 'Input file' ? 'Inputs' : item.role, title: `${items.length} files`, detail: repeat, fold }
   }
   const document = item.link?.document
   const run = item.kind === 'run' ? item.id.replace(/^run:/, '') : ''
@@ -451,7 +454,7 @@ const TONES = new Map<Component, TileTone>([
 ])
 
 // A long path gives up its middle, so the bucket and the last folder stay readable.
-const pathMiddle = (path: string) => (path.length > 26 ? truncateMiddle(path, 11, 13) : path)
+const pathMiddle = (path: string) => (path.length > 30 ? truncateMiddle(path, 13, 15) : path)
 
 const CardView = defineComponent({
   props: { card: { type: Object as PropType<ChainCard>, required: true } },
@@ -474,7 +477,7 @@ const CardView = defineComponent({
       }
       // Steps made by a run of an input read as upstream; the icon still tells a run from a file.
       const head = [
-        h(IconTile, { icon: view.icon, tone: view.me ? 'aqua' : TONES.get(view.icon) ?? 'muted', size: 'xs' }),
+        h(IconTile, { icon: view.icon, tone: view.me ? 'aqua' : TONES.get(view.icon) ?? 'muted', size: 'sm' }),
         h('span', { class: 'truncate' }, cardProps.card.upstream && !OUTSIDE.includes(graph.boxes[cardProps.card.node.ids[0]!]?.kind ?? 'file') ? 'Upstream' : view.role),
       ]
       if (view.me && props.start.kind === 'dataset') head.push(h('span', { class: 'ml-auto shrink-0 font-medium text-primary' }, 'This dataset'))
@@ -494,15 +497,15 @@ const CardView = defineComponent({
       }
       return h('div', {
         class: [
-          'relative flex min-w-0 flex-col justify-start rounded-xl border bg-card px-3 py-2.5 shadow-[var(--surface-shadow)] transition-colors',
+          'relative flex min-w-0 flex-col justify-start rounded-xl border bg-card px-4 py-3.5 shadow-[var(--surface-shadow)] transition-colors',
           view.me ? 'border-primary ring-2 ring-primary/25' : view.muted ? 'border-dashed border-border bg-muted/40' : 'border-border',
           view.to || view.href ? 'hover:border-primary/40' : '',
         ],
         title: view.path,
         'data-box': cardProps.card.node.key,
       }, [
-        h('span', { class: 'flex items-center gap-1.5 text-xs text-muted-foreground' }, head),
-        h('span', { class: 'mt-0.5 text-sm font-medium leading-[18px] text-foreground' }, [title]),
+        h('span', { class: 'flex items-center gap-2 text-xs text-muted-foreground' }, head),
+        h('span', { class: 'mt-2 text-sm font-medium leading-[18px] text-foreground' }, [title]),
         detail.length ? h('span', { class: 'mt-0.5 truncate text-xs text-muted-foreground [&>*+*]:ml-2', title: view.detail || undefined }, detail) : null,
       ])
     }
@@ -594,11 +597,12 @@ const legend = computed(() => {
         {{ full ? `Reading the full graph, level ${level}` : 'Reading' }}: {{ graph.steps }} {{ graph.steps === 1 ? 'step' : 'steps' }} read, {{ left }} waiting
         <button type="button" class="text-primary hover:underline" @click="stop">Stop</button>
       </div>
-      <div ref="pane" :class="start.kind === 'dataset' ? 'p-4' : 'py-2'">
+      <!-- The dotted ground of the run graph; a dataset's page gives it room. -->
+      <div ref="pane" class="bg-[radial-gradient(circle,hsl(var(--border))_1px,transparent_1px)] [background-size:20px_20px]" :class="start.kind === 'dataset' ? 'grid items-center p-5 sm:min-h-[22.5rem]' : 'rounded-xl border border-border-subtle p-4'">
         <div v-if="narrow" class="flex flex-col gap-4">
           <ListBranch v-for="card in layout.cards.filter((each) => !each.into)" :key="card.id" :card="card" />
         </div>
-        <div v-else class="overflow-x-auto">
+        <div v-else class="min-w-0 overflow-x-auto">
           <div class="grid justify-center" :style="gridStyle">
             <div
               v-for="frame in frames"
@@ -627,8 +631,7 @@ const legend = computed(() => {
               v-for="card in layout.cards"
               :key="card.id"
               :card="card"
-              class="h-[104px]"
-              :style="{ gridColumn: card.column * 2 + 1, gridRow: `${card.row * 2 + 1} / span 2`, marginTop: `${cardTop}px` }"
+              :style="{ height: `${CARD}px`, gridColumn: card.column * 2 + 1, gridRow: `${card.row * 2 + 1} / span 2`, marginTop: `${cardTop}px` }"
             />
           </div>
         </div>

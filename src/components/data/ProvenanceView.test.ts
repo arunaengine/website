@@ -419,11 +419,11 @@ describe('provenance view', () => {
     await vi.waitFor(() => expect(content(root)).toContain('Not visible to you'))
     const text = content(root)
 
-    expect(text).toContain('2 result files')
+    expect(text).toContain('2 files')
     expect(text).toContain('This dataset')
     expect(text).toContain('Giessen storage 1')
     expect(text.split('No exact version recorded')).toHaveLength(1)
-    expect(nodes(root).find((node) => node.tag === 'a' && content(node).includes('2 result files'))?.props.to).toEqual(to)
+    expect(nodes(root).find((node) => node.tag === 'a' && content(node).includes('2 files'))?.props.to).toEqual(to)
     expect(nodes(root).find((node) => node.tag === 'a' && content(node).includes('Annotate'))?.props.to).toEqual({ name: 'task', params: { taskId: 'r1' } })
     expect(aruna.getVersionOrigin).toHaveBeenCalledTimes(1)
   })
