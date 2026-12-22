@@ -16,19 +16,21 @@ const emit = defineEmits<{
 </script>
 
 <template>
-  <DetailDialog :open="open" @update:open="(value: boolean) => emit('update:open', value)">
+  <DetailDialog :open="open" fit content-class="max-w-2xl" @update:open="(value: boolean) => emit('update:open', value)">
     <template #header>
-      <DialogTitle :icon="Blocks" class="font-sans tracking-normal text-base font-semibold text-foreground">Parts and tools</DialogTitle>
+      <DialogTitle :icon="Blocks">Parts and tools</DialogTitle>
       <DialogDescription class="sr-only">Add a part to the workflow.</DialogDescription>
     </template>
-    <slot />
-    <h3 v-if="editable && $slots.default" class="mb-2 mt-4 text-sm font-medium text-foreground">Tools</h3>
-    <ToolPalette
-      v-if="editable"
-      :group-id="groupId"
-      :editable="editable"
-      @add="(tool: ToolSummary) => { emit('add', tool); emit('update:open', false) }"
-      @extract="emit('extract'); emit('update:open', false)"
-    />
+    <div class="surface divide-y divide-border-subtle">
+      <slot />
+      <ToolPalette
+        v-if="editable"
+        class="p-3"
+        :group-id="groupId"
+        :editable="editable"
+        @add="(tool: ToolSummary) => { emit('add', tool); emit('update:open', false) }"
+        @extract="emit('extract'); emit('update:open', false)"
+      />
+    </div>
   </DetailDialog>
 </template>

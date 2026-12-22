@@ -3,7 +3,6 @@
 // or the code of an imported language with the node's graph preview, and around the tools what
 // starts it, its conditions, the steps after them and its limits. Tools come from the group's
 // catalog; every check, setting and wire opens in the shared centered modal.
-import IconTile from '@/components/ui/IconTile.vue'
 import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { onBeforeRouteLeave, useRoute, useRouter, type RouteLocationRaw } from 'vue-router'
 import { useMediaQuery } from '@vueuse/core'
@@ -21,6 +20,9 @@ import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
 import DropdownMenu from '@/components/ui/DropdownMenu.vue'
 import DropdownMenuContent from '@/components/ui/DropdownMenuContent.vue'
 import DropdownMenuItem from '@/components/ui/DropdownMenuItem.vue'
+import DropdownMenuSub from '@/components/ui/DropdownMenuSub.vue'
+import DropdownMenuSubContent from '@/components/ui/DropdownMenuSubContent.vue'
+import DropdownMenuSubTrigger from '@/components/ui/DropdownMenuSubTrigger.vue'
 import DropdownMenuTrigger from '@/components/ui/DropdownMenuTrigger.vue'
 import Badge from '@/components/ui/Badge.vue'
 import ConditionDialog from '@/components/compute/automations/ConditionDialog.vue'
@@ -43,7 +45,7 @@ import ToolPalette from '@/components/compute/workflows/ToolPalette.vue'
 import ToolPaletteDialog from '@/components/compute/workflows/ToolPaletteDialog.vue'
 import WorkflowDagCanvas from '@/components/compute/workflows/WorkflowDagCanvas.vue'
 import { useStartNames } from '@/components/compute/starts/names'
-import { FLOW_IN, flowGraph, flowHeights, handleOut, previewGraph, studioGraph, type CanvasEdge, type CanvasNode } from '@/components/compute/workflows/nodeData'
+import { cardRoom, FLOW_IN, FLOW_OUT, flowGraph, flowHeights, handleOut, previewGraph, studioGraph, type CanvasEdge, type CanvasNode } from '@/components/compute/workflows/nodeData'
 import { featureAnswer, featureInEffect, loadFeatures } from '@/composables/aruna/effectiveFeatures'
 import { nodeClientReady } from '@/composables/aruna/state'
 import { useAruna } from '@/composables/useAruna'
@@ -56,7 +58,7 @@ import { copySources, useStudioChoices, type CopySource } from '@/composables/us
 import { useUserDirectory } from '@/composables/useUserDirectory'
 import { useWorkflowLifecycle, type LifecycleStep } from '@/composables/useWorkflowLifecycle'
 import { useWorkflowGroups } from '@/composables/useWorkflowCatalog'
-import { autoLayout, ENTRYPOINTS, useWorkflowStudio, type SaveResult, type StudioDiagnostic } from '@/composables/useWorkflowStudio'
+import { autoLayout, ENTRYPOINTS, FOLD_GAP, foldLayout, NODE_HEIGHT, useWorkflowStudio, type SaveResult, type StudioDiagnostic } from '@/composables/useWorkflowStudio'
 import { automationRefusal, checkAutomation, type Automation, type AutomationLimits, type AutomationScope, type AutomationStage, type AutomationTrigger, type CheckKind, type TriggerKind } from '@/lib/api/automations'
 import { flowIds, flowWires, stageId, toolEnds } from '@/lib/automations/flow'
 import { askedInputs, askedKeys, askInput, eventKeys, openInputs } from '@/lib/automations/bindings'
@@ -75,7 +77,7 @@ import { addInput as addModelInput, exposePort, inputId, isOutputNode, unwiredPo
 import { checkConnection, inputSupply, outputSupply, type InputPortDef } from '@/lib/workflows/portCompat'
 import type { Schema } from '@/lib/workflows/schemaForm'
 import { asyncChunkError } from '@/lib/chunk-recovery'
-import { Copy, Ellipsis, FileInput, FileOutput, GitBranch, ListChecks, Play, Plus, Redo2, Save, Undo2, Wrench } from '@lucide/vue'
+import { Check, Copy, Ellipsis, FileInput, FileOutput, GitBranch, ListChecks, Play, Plus, Redo2, Save, Undo2 } from '@lucide/vue'
 
 // CodeMirror loads on its own chunk, only when the code is shown.
 const WorkflowCodeEditor = defineAsyncComponent({
@@ -183,6 +185,8 @@ function setMode(next: string) {
 }
 const showCanvas = computed(() => mode.value !== 'code')
 const showCode = computed(() => mode.value !== 'visual')
+// Beside the code the graph needs the room of the parts list; "Add part" opens the parts then.
+const partsShown = computed(() => !narrow.value && mode.value === 'visual' && (canEdit.value || outerEditable.value))
 
 const LANGUAGES = WORKFLOW_LANGUAGES.filter((entry) => entry.value !== 'wir').map((entry) => ({ value: entry.value, label: entry.label.replace(' (.uwe.yaml)', '') }))
 // Code of another language is edited as text, with the node's graph beside it.
@@ -192,15 +196,22 @@ function chooseLanguage(value: string) {
 }
 const groupOptions = computed(() => groups.writable.value.map((group) => ({ value: group.group_id, label: group.display_name || group.group_id })))
 
+const FIRST_TOOL = 'first-tool'
+
 // ── The graph ────────────────────────────────────────────────────────────────
 
-const previewPositions = computed(() => {
-  const graph = studio.serverGraph.value
-  return graph ? autoLayout(graph.nodes.map((node) => node.id), graph.edges.map((edge) => ({ from: edge.from.node, to: edge.to.node }))) : {}
-})
+// The width the canvas shows at a readable zoom; a graph wider than that folds into rows.
+const room = ref(0)
+function setRoom(width: number) {
+  room.value = width
+  studio.setRoom(width)
+}
 const toolGraph = computed(() => {
   if (studio.editable.value) return studioGraph(studio.model.value, studio.check.value, studio.positions.value, canEdit.value)
-  return studio.serverGraph.value ? previewGraph(studio.serverGraph.value, previewPositions.value) : { nodes: [], edges: [] }
+  const shape = studio.serverGraph.value
+  if (!shape) return { nodes: [], edges: [] }
+  const heights = cardRoom(previewGraph(shape, {}).nodes)
+  return previewGraph(shape, foldLayout(autoLayout(shape.nodes.map((node) => node.id), shape.edges.map((edge) => ({ from: edge.from.node, to: edge.to.node })), heights), heights, room.value))
 })
 // Imported code has no places of its own: its graph and the outer cards are laid out together.
 const outerPositions = computed(() => {
@@ -209,11 +220,12 @@ const outerPositions = computed(() => {
   const toolIds = tools.nodes.map((node) => node.id)
   const toolWires = tools.edges.map((edge) => ({ from: edge.source, to: edge.target }))
   const wires = [...toolWires, ...flowWires(studio.plan.value, { ids: toolIds, wires: toolWires })]
-  return autoLayout([...flowIds(studio.plan.value), ...toolIds], wires, flowHeights(studio.plan.value))
+  const heights = { ...cardRoom(tools.nodes), ...flowHeights(studio.plan.value) }
+  return foldLayout(autoLayout([...flowIds(studio.plan.value), ...toolIds], wires, heights), heights, room.value)
 })
 const graph = computed(() => {
   const tools = toolGraph.value
-  if (!showOuter.value) return tools
+  if (!showOuter.value) return withFirstTool(tools)
   const wires = tools.edges.filter((edge) => !edge.data.outer).map((edge) => ({ from: edge.source, to: edge.target }))
   const toolIds = tools.nodes.map((node) => node.id)
   const { entries, sinks } = toolEnds({ ids: toolIds, wires })
@@ -236,8 +248,22 @@ const graph = computed(() => {
     class: 'wf-edge is-start',
     data: { wire: null, output: null, flow: 'plain', fit: 'fits', outer: true },
   }))
-  return { nodes: [...outer.nodes, ...flagged], edges: [...tools.edges, ...outer.edges, ...asked] }
+  return withFirstTool({ nodes: [...outer.nodes, ...flagged], edges: [...tools.edges, ...outer.edges, ...asked] })
 })
+/** A new workflow ends in the button that adds its first tool: beside the last card, or below it on a narrow canvas. */
+function withFirstTool(shape: { nodes: CanvasNode[]; edges: CanvasEdge[] }) {
+  if (!canEdit.value || !isNew.value || studio.hasTools.value) return shape
+  const last = shape.nodes.find((node) => node.type === 'wf-conditions')
+  const heights = flowHeights(studio.plan.value)
+  const beside = last && last.position.x + 300 + 90 + 130 <= room.value && shape.nodes.every((node) => node.position.x <= last.position.x)
+  const low = Math.max(0, ...shape.nodes.map((node) => node.position.y + (heights[node.id] ?? NODE_HEIGHT) + FOLD_GAP))
+  const position = beside ? { x: last.position.x + 390, y: last.position.y + 3 } : { x: Math.min(...shape.nodes.map((node) => node.position.x), last?.position.x ?? 0), y: low }
+  const node: CanvasNode = { id: FIRST_TOOL, type: 'wf-add', position, data: { kind: 'add', id: FIRST_TOOL } }
+  const wire: CanvasEdge | null = last
+    ? { id: FIRST_TOOL, source: last.id, target: FIRST_TOOL, sourceHandle: FLOW_OUT, targetHandle: FLOW_IN, class: 'wf-edge is-start', data: { wire: null, output: null, flow: 'plain', fit: 'fits', outer: true } }
+    : null
+  return { nodes: [...shape.nodes, node], edges: wire ? [...shape.edges, wire] : shape.edges }
+}
 const focus = ref<string | null>(null)
 
 function inputPort(to: End): InputPortDef | null {
@@ -819,7 +845,7 @@ const runTarget = computed(() => {
           </Button>
           <DropdownMenu>
             <DropdownMenuTrigger as-child>
-              <IconButton label="More" variant="outline" size="icon-sm" :class="stored && (waitingFor(stored) || mayAsk || mayStop || mayGoOn || mayRemove) ? '' : 'sm:hidden'"><Ellipsis class="size-4" /></IconButton>
+              <IconButton label="More" variant="outline" size="icon-sm" :class="mayCopy || (isNew && canWrite) || (stored && (waitingFor(stored) || mayAsk || mayStop || mayGoOn || mayRemove)) ? '' : 'sm:hidden'"><Ellipsis class="size-4" /></IconButton>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" class="w-56 p-1.5">
               <DropdownMenuItem v-if="canEdit && studio.canUndo.value" class="cursor-pointer sm:hidden" @click="studio.undo">Undo</DropdownMenuItem>
@@ -830,7 +856,15 @@ const runTarget = computed(() => {
                 <DropdownMenuItem class="cursor-pointer sm:hidden" @click="addInput">Add input</DropdownMenuItem>
                 <DropdownMenuItem class="cursor-pointer sm:hidden" @click="addOutput">Add output</DropdownMenuItem>
               </template>
-              <DropdownMenuItem v-if="mayCopy" class="cursor-pointer sm:hidden" @click="copyOpen = true">From copy</DropdownMenuItem>
+              <DropdownMenuItem v-if="mayCopy" class="cursor-pointer" @click="copyOpen = true"><Copy class="size-3.5 text-muted-foreground" /> From copy</DropdownMenuItem>
+              <DropdownMenuSub v-if="isNew && canWrite">
+                <DropdownMenuSubTrigger class="cursor-pointer">Language: {{ LANGUAGES.find((entry) => entry.value === studio.language.value)?.label }}</DropdownMenuSubTrigger>
+                <DropdownMenuSubContent class="p-1.5">
+                  <DropdownMenuItem v-for="entry in LANGUAGES" :key="entry.value" class="cursor-pointer gap-2" :aria-current="entry.value === studio.language.value ? 'true' : undefined" @click="chooseLanguage(entry.value)">
+                    <Check class="size-3.5" :class="entry.value === studio.language.value ? 'text-primary' : 'invisible'" aria-hidden="true" /> {{ entry.label }}
+                  </DropdownMenuItem>
+                </DropdownMenuSubContent>
+              </DropdownMenuSub>
               <DropdownMenuItem v-if="stored && waitingFor(stored)" class="cursor-pointer" @click="reviewOpen = true">{{ reviewWord }}</DropdownMenuItem>
               <DropdownMenuItem v-if="mayAsk" class="cursor-pointer" @click="act('request-approval')">Ask for approval</DropdownMenuItem>
               <DropdownMenuItem v-if="mayStop" class="cursor-pointer" @click="act('pause')">Pause</DropdownMenuItem>
@@ -889,7 +923,7 @@ const runTarget = computed(() => {
         <Notice v-if="!studio.editable.value && studio.workflow.value" tone="info">Import a new version to edit</Notice>
 
         <div class="flex min-h-0 gap-4">
-          <aside v-if="(canEdit || outerEditable) && showCanvas" class="surface hidden w-[264px] shrink-0 self-start divide-y divide-border-subtle lg:block" aria-label="Tools">
+          <aside v-if="partsShown" class="surface w-[264px] shrink-0 divide-y divide-border-subtle" aria-label="Tools">
             <StudioParts
               v-if="outerEditable"
               :workflows="workflowChoices"
@@ -899,17 +933,17 @@ const runTarget = computed(() => {
               @condition="(kind: CheckKind) => (conditionForm = { kind, index: null, start: kind === 'starts' || kind === 'one_at_a_time' })"
               @stage="addStage"
             />
-            <div v-if="canEdit" class="space-y-1 p-2">
-              <h2 class="flex items-center gap-2.5 px-1 py-1 text-sm font-medium text-foreground"><IconTile :icon="Wrench" size="xs" /> Tools</h2>
+            <div v-if="canEdit" class="p-2">
               <ToolPalette :group-id="groupId" :editable="canEdit" @add="addTool" @extract="extractOpen = true" />
             </div>
           </aside>
 
-          <div class="min-w-0 flex-1 space-y-2">
+          <!-- The canvas ends where the list of parts ends, whichever is taller. -->
+          <div class="flex min-w-0 flex-1 flex-col gap-2">
             <div v-if="(assistantOffered || canWrite) && showCanvas" class="flex flex-wrap items-center gap-2">
               <AssistantEntry v-if="assistantOffered" :subject="chatSubject" :fresh="fresh" />
               <template v-if="canWrite">
-              <Button v-if="canEdit || outerEditable" variant="outline" size="sm" class="lg:hidden" @click="paletteOpen = true"><Plus class="size-3.5" /> Add part</Button>
+              <Button v-if="(canEdit || outerEditable) && !partsShown" variant="outline" size="sm" @click="paletteOpen = true"><Plus class="size-3.5" /> Add part</Button>
               <template v-if="canEdit">
                 <Button variant="outline" size="sm" class="max-sm:hidden" @click="addInput"><FileInput class="size-3.5" /> Add input</Button>
                 <span v-if="failedSchemas.length" class="text-xs text-destructive">Could not read inputs for {{ failedSchemas.map((stage) => stage.name).join(', ') }}.
@@ -931,42 +965,29 @@ const runTarget = computed(() => {
                 <Button variant="outline" size="sm" class="max-sm:hidden" @click="addOutput"><FileOutput class="size-3.5" /> Add output</Button>
               </template>
               <Button v-if="!studio.editable.value" variant="outline" size="sm" @click="extractOpen = true">Extract steps</Button>
-              <Button v-if="mayCopy" variant="outline" size="sm" class="max-sm:hidden" @click="copyOpen = true"><Copy class="size-3.5" /> From copy</Button>
               <Button v-if="outerEditable && studio.startsItself.value && studio.hasTools.value" variant="outline" size="sm" @click="stageForm = { stage: null, adding: false, own: plan.own }">Where results go</Button>
-              <div v-if="isNew" class="ml-auto flex flex-wrap items-center gap-2">
-                <Select v-if="groupId !== activeGroupId" v-model="groupId" :options="groupOptions" label="Group" aria-label="Group" class="h-8 w-auto max-w-56 border-border bg-transparent text-xs shadow-none" />
-                <Select :model-value="studio.language.value" :options="LANGUAGES" label="Language" aria-label="Language" class="h-8 w-auto border-border bg-transparent text-xs shadow-none" @update:model-value="chooseLanguage" />
-              </div>
+              <Select v-if="isNew && groupId !== activeGroupId" v-model="groupId" :options="groupOptions" label="Group" aria-label="Group" class="ml-auto h-8 w-auto max-w-56 border-border bg-transparent text-xs shadow-none" />
               </template>
             </div>
-            <div class="grid gap-3" :class="mode === 'split' ? 'grid-cols-2' : 'grid-cols-1'">
-              <div v-if="showCanvas" class="relative min-w-0">
-              <div v-if="canEdit && isNew && !studio.hasTools.value" class="pointer-events-none absolute inset-x-0 top-[calc(50%+3.5rem)] z-10 flex justify-center px-4">
-                <div class="surface surface-guide pointer-events-auto flex items-center gap-3 p-3 pr-4" data-next-step>
-                  <IconTile :icon="Wrench" tone="royal" size="sm" />
-                  <p class="text-[13px] leading-[18px]"><span class="block font-medium text-foreground">Add a tool</span></p>
-                  <Button size="sm" class="lg:hidden" @click="paletteOpen = true"><Plus class="size-3.5" /> Add part</Button>
-                </div>
-              </div>
+            <div class="grid flex-1 gap-3" :class="[mode === 'split' ? 'grid-cols-2' : 'grid-cols-1', partsShown ? 'min-h-[560px]' : mode === 'split' ? 'h-[calc(100dvh-18rem)] min-h-[720px]' : 'h-[calc(100dvh-18rem)] min-h-[560px]']">
               <WorkflowDagCanvas
+                v-if="showCanvas"
                 :nodes="graph.nodes"
                 :edges="graph.edges"
                 :editable="canEdit"
                 :accepts="accepts"
                 :focus="focus"
-                :readable="mode === 'split' ? 0.5 : undefined"
-                height="calc(100dvh - 18rem)"
-                class="min-h-[640px]"
                 @connect="connectPorts"
                 @configure="configure"
                 @inspect="(edge: CanvasEdge) => { if (!edge.data?.outer) inspecting = edge }"
-                @move="studio.moveNode"
+                @move="(id: string, position: { x: number; y: number }) => { if (id !== FIRST_TOOL) studio.moveNode(id, position) }"
                 @layout="studio.layout"
+                @room="setRoom"
+                @add="paletteOpen = true"
               />
-              </div>
               <!-- A saved workflow of triggers and steps alone holds no tool code to show. -->
-              <p v-if="showCode && stored && !studio.hasTools.value" class="surface px-4 py-3 text-sm text-muted-foreground" data-no-code>Triggers and steps in Visual only</p>
-              <div v-else-if="showCode" class="h-[calc(100dvh-17rem)] min-h-[420px]">
+              <p v-if="showCode && stored && !studio.hasTools.value" class="surface self-start px-4 py-3 text-sm text-muted-foreground" data-no-code>Triggers and steps in Visual only</p>
+              <div v-else-if="showCode" class="min-h-0 min-w-0">
                 <WorkflowCodeEditor
                   :files="codeFiles"
                   :active="codeActive"

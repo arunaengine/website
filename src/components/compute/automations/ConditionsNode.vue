@@ -32,8 +32,8 @@ const MODES = [{ value: 'all', label: 'All hold' }, { value: 'any', label: 'One 
       </div>
       <Handle :id="FLOW_OUT" type="source" :position="Position.Right" :connectable="false" />
     </div>
-    <p v-if="!data.rows.length" class="px-3 pt-1.5 text-xs text-muted-foreground">None</p>
-    <ul v-else class="space-y-0.5 px-1 pt-1" aria-label="Conditions">
+    <p v-if="!data.rows.length && !data.editable" class="px-3 pt-1.5 text-xs text-muted-foreground">None</p>
+    <ul v-else-if="data.rows.length" class="space-y-0.5 px-1 pt-1" aria-label="Conditions">
       <li v-for="row in data.rows" :key="row.key">
         <button
           type="button"

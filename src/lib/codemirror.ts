@@ -12,7 +12,7 @@ const darkHighlight = HighlightStyle.define([
   { tag: [t.number, t.integer, t.float, t.bool, t.null, t.atom], color: '#d19a66' },
   { tag: [t.function(t.variableName), t.function(t.propertyName)], color: '#61afef' },
   { tag: [t.definition(t.variableName), t.typeName, t.className, t.namespace], color: '#e5c07b' },
-  { tag: [t.propertyName, t.attributeName], color: '#e06c75' },
+  { tag: [t.propertyName, t.attributeName], color: '#7ea8ea' },
   { tag: [t.operator, t.punctuation, t.separator, t.bracket], color: '#abb2bf' },
   { tag: t.invalid, color: '#e06c75' },
 ])

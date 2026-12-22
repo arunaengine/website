@@ -5,6 +5,7 @@
 import { computed, ref } from 'vue'
 import Button from '@/components/ui/Button.vue'
 import IconButton from '@/components/ui/IconButton.vue'
+import IconTile from '@/components/ui/IconTile.vue'
 import Input from '@/components/ui/Input.vue'
 import ListShell from '@/components/ui/ListShell.vue'
 import Pagination from '@/components/ui/Pagination.vue'
@@ -61,6 +62,13 @@ function showTool(tool: ToolSummary) {
 
 <template>
   <div class="flex flex-col gap-2">
+    <div class="flex items-center gap-1 pl-1">
+      <h2 class="flex min-w-0 flex-1 items-center gap-2.5 text-sm font-medium text-foreground"><IconTile :icon="Wrench" size="xs" /> Tools</h2>
+      <template v-if="editable">
+        <IconButton label="Extract tool" class="text-muted-foreground" @click="emit('extract')"><FileInput class="size-4" /></IconButton>
+        <IconButton label="Add tool" @click="adding = true"><Plus class="size-4" /></IconButton>
+      </template>
+    </div>
     <div class="flex items-center gap-1">
       <Input v-model="text" type="search" placeholder="Search tools" aria-label="Search tools" class="h-8 text-xs" />
       <IconButton label="Filter tools" variant="outline" :aria-expanded="filtersOpen || Boolean(language || curation)" :class="language || curation ? 'text-primary' : ''" @click="filtersOpen = !filtersOpen"><ListFilter class="size-4" /></IconButton>
@@ -93,31 +101,25 @@ function showTool(tool: ToolSummary) {
             </div>
           </li>
         </ul>
-        <template #footer>
+        <template v-if="paged" #footer>
           <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
             <span class="tabular-nums">{{ rangeText }}</span>
-            <template v-if="paged">
-              <Select
-                :model-value="String(catalog.pageSize.value)"
-                :options="SIZES"
-                aria-label="Rows per page"
-                class="h-7 w-16 text-xs text-foreground"
-                @update:model-value="(value: string) => catalog.setPageSize(Number(value))"
-              />
-              <Pagination
-                :page="catalog.page.value"
-                :has-next="catalog.hasNext.value"
-                :disabled="catalog.loading.value"
-                @update:page="(next: number) => (next > catalog.page.value ? catalog.next() : catalog.previous())"
-              />
-            </template>
+            <Select
+              :model-value="String(catalog.pageSize.value)"
+              :options="SIZES"
+              aria-label="Rows per page"
+              class="h-7 w-16 text-xs text-foreground"
+              @update:model-value="(value: string) => catalog.setPageSize(Number(value))"
+            />
+            <Pagination
+              :page="catalog.page.value"
+              :has-next="catalog.hasNext.value"
+              :disabled="catalog.loading.value"
+              @update:page="(next: number) => (next > catalog.page.value ? catalog.next() : catalog.previous())"
+            />
           </div>
         </template>
       </ListShell>
-    </div>
-    <div v-if="editable" class="grid gap-1.5">
-      <Button variant="outline" size="sm" @click="adding = true"><Plus class="size-3.5" /> Add tool</Button>
-      <Button variant="outline" size="sm" @click="emit('extract')"><FileInput class="size-3.5" /> Extract tool</Button>
     </div>
     <ToolAddDialog v-if="editable" v-model:open="adding" :group-id="groupId" @added="(tool: ToolSummary) => { catalog.reload(); showTool(tool) }" />
     <ToolDetailDialog

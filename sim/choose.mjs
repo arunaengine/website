@@ -10,6 +10,12 @@ export async function choose(scope, page, label, option) {
   await page.getByRole('option', { name: option }).first().click()
 }
 
+/** Opens "From copy" from the "..." menu of a new workflow. */
+export async function fromCopy(page) {
+  await page.getByRole('button', { name: 'More', exact: true }).first().click()
+  await page.getByRole('menuitem', { name: 'From copy' }).click()
+}
+
 /** Starts a new workflow from one of the examples beside "Build with the assistant". */
 export async function startExample(page, sentence) {
   await page.getByRole('button', { name: 'Examples' }).click()

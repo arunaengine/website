@@ -40,15 +40,15 @@ const SOURCES = { text: 'Text', check: 'Check', node: 'Node' } as const
       </Button>
       <Badge v-if="errors" state variant="destructive" size="sm">{{ formatCount(errors) }} {{ errors === 1 ? 'error' : 'errors' }}</Badge>
       <Badge v-if="warnings" state variant="warn" size="sm">{{ formatCount(warnings) }} {{ warnings === 1 ? 'warning' : 'warnings' }}</Badge>
-      <span v-if="!diagnostics.length" class="inline-flex items-center gap-1.5 text-muted-foreground" data-no-problems><CircleCheck v-if="checked" class="size-3.5 text-status-ok" aria-hidden="true" />{{ checked ? 'None found' : 'None so far' }}</span>
+      <span v-if="!diagnostics.length" class="inline-flex items-center gap-1.5 text-muted-foreground" data-no-problems><CircleCheck v-if="checked" class="size-3.5 text-status-ok" aria-hidden="true" />{{ checked ? 'Node check passed' : 'Not checked' }}</span>
       <span class="ml-auto flex items-center gap-1.5 text-muted-foreground">
         <template v-if="validating"><Spinner class="size-3" /> Checking on the node</template>
         <span v-else-if="validateError" class="text-status-warn">Node check failed: {{ validateError }}</span>
-        <template v-else-if="checked">Checked on the node</template>
+        <template v-else-if="checked && diagnostics.length">Checked on the node</template>
       </span>
     </div>
     <div v-if="open" class="border-t border-border-subtle">
-      <p v-if="!diagnostics.length" class="px-3 py-2 text-xs text-muted-foreground">No problems found.</p>
+      <p v-if="!diagnostics.length" class="px-3 py-2 text-xs text-muted-foreground">{{ checked ? 'No problems found' : 'No problems so far' }}</p>
       <ul v-else class="divide-y divide-border-subtle">
         <li v-for="entry in pager.shown.value" :key="entry.key">
           <component

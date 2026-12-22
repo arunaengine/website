@@ -6,6 +6,7 @@ import { createRequire } from 'node:module'
 import { mkdirSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { watchRequests } from '../settle.mjs'
+import { fromCopy } from '../choose.mjs'
 
 const require = createRequire(new URL('../../package.json', import.meta.url))
 const { chromium } = require('playwright-core')
@@ -140,7 +141,7 @@ async function buildNew(session) {
 async function copy(session) {
   const { page } = session
   await visit(session, '/app/compute/workflows/new', 'member-copy-start')
-  await page.getByRole('button', { name: 'From copy' }).click()
+  await fromCopy(page)
   await dialog(page).getByRole('button', { name: 'Copy Nightly quality check' }).click()
   await page.waitForURL(/copy=/)
   await session.idle()

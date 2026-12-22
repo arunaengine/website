@@ -3,7 +3,7 @@
 import { createRequire } from 'node:module'
 import { mkdirSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { startExample } from '../choose.mjs'
+import { fromCopy, startExample } from '../choose.mjs'
 import { watchRequests } from '../settle.mjs'
 
 const require = createRequire(new URL('../../package.json', import.meta.url))
@@ -215,7 +215,7 @@ async function copyAsAdmin(session) {
   const { page } = session
   await page.goto(`${base}/app/compute/workflows/new`)
   await session.idle()
-  await page.getByRole('button', { name: 'From copy' }).click()
+  await fromCopy(page)
   await page.getByRole('dialog').getByRole('button', { name: 'Copy Read quality' }).click()
   await page.waitForURL(/copy=/)
   await session.idle()

@@ -6,6 +6,7 @@ import { mkdirSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { webcrypto } from 'node:crypto'
 import { watchRequests } from '../settle.mjs'
+import { fromCopy } from '../choose.mjs'
 
 const require = createRequire(new URL('../../package.json', import.meta.url))
 const { chromium } = require('playwright-core')
@@ -165,7 +166,7 @@ async function copyStart(session) {
   const { page } = session
   await open(session, '/app/compute/workflows/new')
   await act(session, 'a copy keeps the triggers of its source and says it starts nothing until approved', async () => {
-    await page.getByRole('button', { name: 'From copy' }).click()
+    await fromCopy(page)
     await page.getByRole('dialog').getByRole('button', { name: 'Copy Nightly quality check' }).click()
     await page.waitForURL(/copy=/)
     await session.settle()
@@ -356,7 +357,7 @@ async function storedWorkflows(session, groups) {
       continue
     }
     await session.settle()
-    // The bar counts errors and warnings, and says "None found" without any.
+    // The bar counts errors and warnings, and says the check passed without any.
     const counts = (await section.locator('span', { hasText: /^\d+ (errors?|warnings?)$/ }).allInnerTexts()).join(' ')
     if (counts || !(await section.locator('[data-no-problems]').count())) {
       const strip = page.getByRole('button', { name: /^Problems/ })
@@ -380,7 +381,7 @@ async function copyStarts(session, person) {
   }
   page.on('request', count)
   await act(session, `${person}: From copy offers Share checked reads once`, async () => {
-    await page.getByRole('button', { name: 'From copy' }).click()
+    await fromCopy(page)
     const form = page.getByRole('dialog')
     await form.getByRole('button', { name: 'Copy Share checked reads' }).waitFor()
     const names = await form.locator('li span').allInnerTexts()
