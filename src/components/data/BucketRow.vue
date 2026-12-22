@@ -149,7 +149,7 @@ const nodeCell = computed(() => {
 const placeName = computed(() => (props.nodes.length || props.nodeCount ? null : props.place ?? (props.nodeId ? realmNodes.displayName(props.nodeId) : null)))
 const line = computed(() => spaced([
   // Tables live in a catalog, so a table bucket's file count says nothing.
-  ...(props.table ? ['Tables'] : props.parts
+  ...(props.table ? ['Table bucket'] : props.parts
     ? [`${props.parts.files} ${props.parts.files === '1' ? 'file' : 'files'}`, props.parts.stored, props.parts.referenced && `${props.parts.referenced} referenced`]
     : []),
   placeName.value,
@@ -191,8 +191,8 @@ function onClick() {
 <template>
   <div
     ref="rowEl"
-    class="group relative grid rounded-lg hover:bg-muted/60 has-[:focus-visible]:bg-muted/60"
-    :class="[columns ? 'col-span-full mx-2 grid-cols-subgrid items-center px-3 py-2' : 'mx-1.5 grid-cols-[auto_minmax(0,1fr)_auto_auto] items-start gap-x-2.5 py-2.5 pl-2.5 pr-1.5', active ? 'bg-chosen' : '', highlighted && !active ? 'bg-muted/60' : '']"
+    class="group relative grid hover:bg-muted/60 has-[:focus-visible]:bg-muted/60"
+    :class="[columns ? 'col-span-full grid-cols-subgrid items-center px-5 py-2.5' : 'mx-1.5 grid-cols-[auto_minmax(0,1fr)_auto_auto] items-start gap-x-2.5 rounded-lg py-2.5 pl-2.5 pr-1.5', active ? 'bg-chosen ring-1 ring-inset ring-chosen-edge hover:bg-chosen' : '', highlighted && !active ? 'bg-muted/60' : '']"
     @pointerdown="onPointerdown"
     @pointerup="endPress"
     @pointerleave="endPress"
@@ -226,6 +226,7 @@ function onClick() {
           @mousedown="onMousedown"
           @click="onClick"
         ><span class="truncate">{{ nameParts[0] }}</span><span class="shrink-0 whitespace-nowrap">{{ nameParts[1] }}</span></button>
+        <span v-if="table && columns" class="shrink-0 pl-1.5 text-[13px] text-muted-foreground">Table bucket</span>
         <BucketJobLabel v-if="job" :job="job" class="relative" />
         <TriangleAlert
           v-if="degraded"
@@ -261,14 +262,13 @@ function onClick() {
     <template v-if="columns">
       <span class="truncate text-[13px] text-muted-foreground" :title="placeTitle ?? undefined">{{ nodeCell }}</span>
       <Skeleton v-if="columns.reading && !table" class="ml-auto h-3.5 w-10" />
-      <span v-else class="text-right text-[13px] tabular-nums text-muted-foreground">{{ table ? 'Tables' : parts?.files ?? 'Unknown' }}</span>
-      <span class="bar-cut h-2 overflow-hidden" :class="table ? 'invisible' : 'bg-muted'" aria-hidden="true">
-        <span v-if="columns.share > 0" class="block h-full min-w-1.5 rounded-full bg-mark-royal" :style="{ width: `${columns.share * 100}%` }" />
-      </span>
-      <Skeleton v-if="columns.reading && !table" class="h-3.5 w-14" />
-      <span v-else class="whitespace-nowrap text-[13px] tabular-nums text-foreground">
-        <template v-if="!table">{{ parts ? parts.stored ?? parts.referenced : 'Unknown' }}</template>
-        <span v-if="!table && parts?.referenced" class="block text-xs text-muted-foreground">{{ parts.stored ? `${parts.referenced} referenced` : 'Referenced' }}</span>
+      <span v-else class="text-right text-[13px] tabular-nums text-muted-foreground">{{ table ? '-' : parts?.files ?? 'Unknown' }}</span>
+      <!-- Compares the buckets with each other, so it has no track that would read as a limit. -->
+      <span class="pl-1" aria-hidden="true"><span v-if="columns.share > 0 && !table" class="bar-cut block h-1.5 min-w-1.5 bg-mark-royal" :style="{ width: `${columns.share * 100}%` }" /></span>
+      <Skeleton v-if="columns.reading && !table" class="ml-auto h-3.5 w-14" />
+      <span v-else class="whitespace-nowrap text-right text-[13px] tabular-nums text-muted-foreground">
+        {{ table ? '-' : parts ? parts.stored ?? parts.referenced : 'Unknown' }}
+        <span v-if="!table && parts?.referenced" class="block text-xs">{{ parts.stored ? `${parts.referenced} referenced` : 'Referenced' }}</span>
       </span>
     </template>
     <div v-if="$slots.link || $slots.actions || $slots.handle || $slots.menu || pinnable" class="relative flex shrink-0 items-center gap-0.5" :class="columns ? 'justify-end' : ''">

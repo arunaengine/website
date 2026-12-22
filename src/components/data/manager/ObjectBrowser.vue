@@ -38,7 +38,7 @@ import { isDesktop, realmWebsite } from '@/lib/desktop'
 import type { BindSource } from '@/lib/bindSource'
 import { folderName } from '@/lib/deviceApi'
 import { useBrokenFiles } from '@/composables/useBrokenFiles'
-import { useBucketUsage, usageText } from '@/composables/useBucketUsage'
+import { useBucketUsage, usageParts, usageText } from '@/composables/useBucketUsage'
 import { useFolderOrigin } from '@/composables/useFolderOrigin'
 import { useLockedBucket } from '@/composables/useLockedBucket'
 import { useProviderBucket } from '@/composables/useProviderBucket'
@@ -59,7 +59,7 @@ import { collectDropFiles } from '@/lib/upload/dropEntries'
 import { stateVariant } from '@/lib/stateBadge'
 import { fileRows, pageRange, sortRows, splitName, type ListSort, type RowAction, type SelectionAction, type SortKey } from '@/lib/objectListing'
 import type { TransferMode, TransferSource } from '@/lib/objectMove'
-import { copyToClipboard, formatBytes, relativeTime, spaced } from '@/lib/utils'
+import { copyToClipboard, formatBinary, relativeTime, spaced } from '@/lib/utils'
 import { formatCount } from '@/lib/formatCount'
 import { isWorkspaceBucket } from '@/lib/workspaces'
 import { parseArunaArn } from '@/lib/sync'
@@ -80,6 +80,7 @@ import {
   Ellipsis,
   Eye,
   Files,
+  Filter,
   FolderOpen,
   FolderPlus,
   FolderSync,
@@ -88,8 +89,7 @@ import {
   KeyRound,
   Laptop,
   Link2,
-  ListFilter,
-  Lock,
+    Lock,
   NotebookPen,
   Plus,
   Search,
@@ -102,8 +102,9 @@ import {
 
 // `setId`: the set of a bucket of this node, null for an ordinary one, undefined while not known.
 // `workflows`: rows and ticked rows can start a workflow run.
-// `actionsHost`: the place in the page header for the bucket's actions, null until it is there.
-const props = defineProps<{ manager: DataManager; notebooks?: boolean; setId?: string | null; workflows?: boolean; actionsHost?: HTMLElement | null }>()
+// `actionsHost`, `factsHost`: the places in the page header for the bucket's actions and for what the
+// whole bucket holds, null until they are there.
+const props = defineProps<{ manager: DataManager; notebooks?: boolean; setId?: string | null; workflows?: boolean; actionsHost?: HTMLElement | null; factsHost?: HTMLElement | null }>()
 const emit = defineEmits<{
   (e: 'add-data'): void
   (e: 'new-folder'): void
@@ -207,6 +208,12 @@ const {
 } = props.manager
 
 const usage = useBucketUsage(bucket, remoteNodeId)
+// What the whole bucket holds, for the page header; the open folder has no total of its own.
+const totals = computed(() => {
+  if (!usage.value || (onlyTables.value && !props.notebooks)) return []
+  const { files, stored, referenced } = usageParts(usage.value)
+  return [`${files}\u00a0${files === '1' ? 'file' : 'files'}`, stored ?? '', referenced ? `${referenced} referenced` : ''].filter(Boolean)
+})
 // The run that wrote a file only filters the list here; file details name it.
 const { byKey: originOf } = useFolderOrigin(bucket, remoteNodeId, visibleObjects)
 // The spacer column of a wide view counts too; a span over a hidden column does no harm.
@@ -628,7 +635,7 @@ function shortName(name: string): string {
   return folder.length >= 8 && name.length >= folder.length + 8 && name.startsWith(folder) && '_.-'.includes(name[folder.length]) ? `…${name.slice(folder.length)}` : name
 }
 const fileFacts = (object: ObjectEntry) =>
-  spaced([object.size !== undefined && formatBytes(object.size), object.lastModified && relativeTime(object.lastModified.toISOString())])
+  spaced([object.size !== undefined && formatBinary(object.size), object.lastModified && relativeTime(object.lastModified.toISOString())])
 
 // "1 to 25 of 40"; a filter names what it narrowed instead.
 // The catalog folder of a table bucket is neither shown nor counted.
@@ -750,7 +757,10 @@ async function onDrop(event: DragEvent) {
           <WatchButton ref="phoneWatch" surface="bucket" :path-prefix="watchPathPrefix" :group-id="activeGroupId" :resource-label="`${bucket}/${s3Prefix}`" hide-trigger />
         </span>
       </Teleport>
-      <SectionHeading v-if="!tableBucket || notebooks" title="Files" :count="usage && !(onlyTables && !notebooks) ? s3Prefix ? usageText(usage).replace(' stored', ' in bucket') : usageText(usage) : undefined" :icon="Files" :info="retainedInfo" />
+      <Teleport v-if="factsHost && totals.length" :to="factsHost">
+        <span v-for="total in totals" :key="total" class="tabular-nums">{{ total }}</span>
+      </Teleport>
+      <SectionHeading v-if="!tableBucket || notebooks" title="Files" :count="!factsHost && usage && !(onlyTables && !notebooks) ? s3Prefix ? usageText(usage).replace(' stored', ' in bucket') : usageText(usage) : undefined" :icon="Files" :info="retainedInfo" />
       <!-- What the bucket is: its source, sync and size; the slot adds what is wrong. -->
       <DatabaseHeader :bucket="bucket" :node-id="remoteNodeId" :set-id="setId" :synced-with="syncPartners" :is-public="bucketPublic">
         <template v-if="syncPartners.length">
@@ -777,10 +787,10 @@ async function onDrop(event: DragEvent) {
           <Button
             variant="outline"
             size="sm"
-            :title="`${referencesPartial ? 'At least ' : ''}${referenceStats.count} referenced file${referenceStats.count === 1 ? '' : 's'}, ${referencesPartial ? 'at least ' : ''}${formatBytes(referenceStats.bytes)}, open per-source breakdown`"
+            :title="`${referencesPartial ? 'At least ' : ''}${referenceStats.count} referenced file${referenceStats.count === 1 ? '' : 's'}, ${referencesPartial ? 'at least ' : ''}${formatBinary(referenceStats.bytes)}, open per-source breakdown`"
           >
             <Link2 class="h-4 w-4 text-primary" />
-            <span class="text-xs">{{ referencesPartial ? 'At least ' : '' }}{{ referenceStats.count }} referenced, {{ referencesPartial ? 'at least ' : '' }}{{ formatBytes(referenceStats.bytes) }}</span>
+            <span class="text-xs">{{ referencesPartial ? 'At least ' : '' }}{{ referenceStats.count }} referenced, {{ referencesPartial ? 'at least ' : '' }}{{ formatBinary(referenceStats.bytes) }}</span>
           </Button>
           <template #content>
             <div class="space-y-2">
@@ -789,7 +799,7 @@ async function onDrop(event: DragEvent) {
                 <p class="mt-0.5 text-xs text-muted-foreground">
                   {{ referencesPartial ? 'At least ' : '' }}{{ referenceStats.count }} file{{ referenceStats.count === 1 ? '' : 's' }} in this
                   bucket point{{ referenceStats.count === 1 ? 's' : '' }} at data held elsewhere,
-                  {{ referencesPartial ? 'at least ' : '' }}{{ formatBytes(referenceStats.bytes) }} in total.
+                  {{ referencesPartial ? 'at least ' : '' }}{{ formatBinary(referenceStats.bytes) }} in total.
                   <template v-if="referencesPartial">File listing may be incomplete</template>
                 </p>
               </div>
@@ -822,7 +832,7 @@ async function onDrop(event: DragEvent) {
                     </span>
                   </span>
                   <span class="shrink-0 font-mono text-muted-foreground">
-                    {{ group.count }}, {{ formatBytes(group.bytes) }}
+                    {{ group.count }}, {{ formatBinary(group.bytes) }}
                   </span>
                 </li>
               </ul>
@@ -862,7 +872,7 @@ async function onDrop(event: DragEvent) {
         <Button variant="outline" size="sm" @click="emit('new-bucket')"><Plus class="h-4 w-4" /> New bucket on a realm node</Button>
       </Notice>
 
-      <SectionHeading v-if="tableBucket && !notebooks && !tablesOnly" class="pt-2" title="Files" :count="usage && !onlyTables ? usageText(usage) : undefined" :icon="Files" :info="retainedInfo" />
+      <SectionHeading v-if="tableBucket && !notebooks && !tablesOnly" class="pt-2" title="Files" :count="!factsHost && usage && !onlyTables ? usageText(usage) : undefined" :icon="Files" :info="retainedInfo" />
       <div
         v-if="!tablesOnly"
         data-tour="bucket-dropzone"
@@ -926,7 +936,7 @@ async function onDrop(event: DragEvent) {
         <SearchHint v-if="hinting" :text="searchText" :folder="hintFolder" :bucket="bucket" class="mx-3 mb-2 hidden shadow-none @max-[600px]:block" />
         <div v-if="runKey && !wholeBucket && !remoteBlocked" class="flex flex-wrap items-center justify-between gap-2 px-4 pb-2.5 @max-[600px]:px-3">
           <p class="flex min-w-0 flex-1 items-center gap-1.5 text-sm text-muted-foreground">
-            <ListFilter class="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <Filter class="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span class="min-w-0 [overflow-wrap:anywhere]">Only the results of
               <RouterLink v-if="filteredRun?.to" :to="filteredRun.to" class="text-primary hover:underline">{{ filteredRun.label }}</RouterLink>
               <template v-else>{{ filteredRun?.label ?? 'one run' }}</template>
@@ -1114,7 +1124,7 @@ async function onDrop(event: DragEvent) {
                 </label>
               </td>
               <td class="px-3 py-2 @max-[600px]:block @max-[600px]:min-w-0 @max-[600px]:flex-1 @max-[600px]:px-1">
-                <span class="flex min-w-0 items-center gap-2 @max-[600px]:items-start">
+                <span class="flex min-w-0 items-center gap-2">
                   <ObjectIcon :name="object.name" class="size-5" />
                   <span class="min-w-0">
                     <button
@@ -1151,7 +1161,7 @@ async function onDrop(event: DragEvent) {
                   </Tooltip>
                 </span>
               </td>
-              <td class="whitespace-nowrap px-3 py-2 text-right tabular-nums text-muted-foreground @max-[600px]:hidden">{{ object.size !== undefined ? formatBytes(object.size) : '' }}</td>
+              <td class="whitespace-nowrap px-3 py-2 text-right tabular-nums text-muted-foreground @max-[600px]:hidden">{{ object.size !== undefined ? formatBinary(object.size) : '' }}</td>
               <td class="overflow-hidden whitespace-nowrap px-3 py-2 text-muted-foreground @max-[720px]:p-0 @max-[600px]:hidden">
                 <span class="@max-[720px]:hidden">{{ object.lastModified ? relativeTime(object.lastModified.toISOString()) : '' }}</span>
               </td>

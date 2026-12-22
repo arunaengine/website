@@ -5,7 +5,7 @@ import { useAruna } from '@/composables/useAruna'
 import { lastUpload } from '@/composables/uploadQueueState'
 import type { BucketUsageResponse } from '@/lib/api'
 import { formatCount } from '@/lib/formatCount'
-import { formatBytes, spaced } from '@/lib/utils'
+import { formatBinary, spaced } from '@/lib/utils'
 
 /** "16 files  50.2 MB stored" or "68,231 files  38.6 TB referenced"; both sizes when neither is 0. */
 export function usageText(usage: BucketUsageResponse): string {
@@ -13,8 +13,8 @@ export function usageText(usage: BucketUsageResponse): string {
   // An older node names no referenced bytes, so none are shown rather than a zero.
   const referenced = usage.referenced_bytes ?? 0
   const sizes = [
-    ...(usage.logical_bytes || !referenced ? [`${formatBytes(usage.logical_bytes)} stored`] : []),
-    ...(referenced ? [`${formatBytes(referenced)} referenced`] : []),
+    ...(usage.logical_bytes || !referenced ? [`${formatBinary(usage.logical_bytes)} stored`] : []),
+    ...(referenced ? [`${formatBinary(referenced)} referenced`] : []),
   ]
   return spaced([files, ...sizes])
 }
@@ -30,8 +30,8 @@ export function usageParts(usage: BucketUsageResponse): UsageParts {
   const referenced = usage.referenced_bytes ?? 0
   return {
     files: `${usage.complete ? '' : '≥\u00a0'}${formatCount(usage.objects)}`,
-    stored: usage.logical_bytes || !referenced ? formatBytes(usage.logical_bytes) : null,
-    referenced: referenced ? formatBytes(referenced) : null,
+    stored: usage.logical_bytes || !referenced ? formatBinary(usage.logical_bytes) : null,
+    referenced: referenced ? formatBinary(referenced) : null,
   }
 }
 

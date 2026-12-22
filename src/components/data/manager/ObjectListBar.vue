@@ -19,7 +19,7 @@ import { computed, ref, watch } from 'vue'
 import {
   Check,
   Info,
-  ListFilter,
+  Filter,
   Search,
   X,
 } from '@lucide/vue'
@@ -121,7 +121,7 @@ function onEscape() {
       <span class="relative inline-flex shrink-0">
         <DropdownMenuTrigger as-child>
           <Button variant="outline" size="icon" class="h-8 w-8" title="Filters" aria-label="Filters">
-            <ListFilter class="h-4 w-4" :class="changed ? 'text-primary' : ''" />
+            <Filter class="h-4 w-4" :class="changed ? 'text-primary' : ''" />
           </Button>
         </DropdownMenuTrigger>
       </span>

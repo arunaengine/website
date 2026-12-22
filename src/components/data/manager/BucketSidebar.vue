@@ -35,7 +35,7 @@ import type { DataManager } from '@/composables/useDataManager'
 import type { BucketSearchHit } from '@/lib/api'
 import { mergeSets, type ListedBucket } from '@/lib/distribution'
 import { isDesktop } from '@/lib/desktop'
-import { cn, formatBytes } from '@/lib/utils'
+import { cn, formatBinary } from '@/lib/utils'
 import { formatCount } from '@/lib/formatCount'
 import type { BindSource } from '@/lib/bindSource'
 import { folderName } from '@/lib/deviceApi'
@@ -43,7 +43,7 @@ import { placeName, placeTitle } from '@/lib/bucketPlace'
 import { isFolderBucket, isHiddenBucket } from '@/lib/workspaces'
 import { moveBucket, orderCompare } from '@/lib/bucketOrder'
 import type { BucketShortcut } from '@/composables/useBucketShortcuts'
-import { ArrowDown, ArrowUp, ArrowUpDown, Check, ChevronLeft, ChevronRight, FolderPlus, FolderSync, History, KeyRound, ListFilter, RotateCcw, Trash2, X, Package } from '@lucide/vue'
+import { ArrowDown, ArrowUp, ArrowUpDown, Check, ChevronLeft, ChevronRight, FolderSync, History, KeyRound, Filter, RotateCcw, Trash2, X, Package, PackagePlus } from '@lucide/vue'
 import { computed, nextTick, ref, useId, watch } from 'vue'
 
 // `sheet`: the list inside the bucket picker of a narrow view, without its card and header.
@@ -438,13 +438,13 @@ const storedSum = computed(() => {
   if (!props.wide || !rows.length || rows.some((row) => !usage.answered(row.bucket, row.nodeId ?? null))) return ''
   const counted = rows.filter((row) => !isTable(row)).map((row) => usage.storedOf(row.bucket, row.nodeId ?? null))
   const whole = !(searchList.value && (all.more.value || all.failedNodes.value)) && counted.every((stored) => stored?.complete)
-  return `${whole ? '' : 'At least '}${formatBytes(counted.reduce((bytes, stored) => bytes + (stored?.bytes ?? 0), 0))}`
+  return `${whole ? '' : 'at least '}${formatBinary(counted.reduce((bytes, stored) => bytes + (stored?.bytes ?? 0), 0))}`
 })
 const checkingUsage = computed(() => usageCandidates.value.some((entry) => !usage.answered(entry.bucket, entry.nodeId)))
 // Arrow keys move through the shown rows of this group, then of other groups.
 const listId = `bucket-results-${useId()}`
-const rowClass = computed(() => (props.wide ? 'col-span-full grid grid-cols-subgrid' : ''))
-const listClass = computed(() => (props.wide && !databaseMode.value ? 'grid grid-cols-[auto_minmax(12rem,1fr)_auto_minmax(0,10rem)_4.5rem_minmax(7rem,16rem)_minmax(6rem,auto)_auto] gap-x-4 pb-2' : 'pb-1'))
+const rowClass = computed(() => (props.wide ? 'col-span-full grid grid-cols-subgrid border-b border-border-subtle last:border-b-0' : ''))
+const listClass = computed(() => (props.wide && !databaseMode.value ? 'grid grid-cols-[auto_minmax(12rem,1fr)_auto_minmax(0,10rem)_4.5rem_minmax(7rem,16rem)_minmax(6rem,auto)_auto] gap-x-4' : 'pb-1'))
 // While the nodes have more pages or one did not answer, the count is a lower bound.
 const bucketCount = computed(() => searchList.value
   ? `${formatCount(allRows.value.length)}${all.more.value || all.failedNodes.value ? '+' : ''}`
@@ -506,12 +506,12 @@ const hitSource = (hit: BucketSearchHit) => (desktop ? bindSourceFor(hit.bucket,
       <template #actions>
         <!-- Background revalidation only: the cached list stays readable behind it. -->
         <Spinner v-if="bucketsRefreshing" label="Refreshing buckets…" />
-        <Button v-if="mayCreate" variant="outline" size="sm" data-tour="bucket-create" @click="emit('new-bucket')"><FolderPlus class="h-4 w-4" /> New bucket</Button>
+        <Button v-if="mayCreate" :variant="bucket ? 'outline' : 'default'" size="sm" data-tour="bucket-create" @click="emit('new-bucket')"><PackagePlus class="h-4 w-4" /> New bucket</Button>
       </template>
     </SectionHeading>
     <div v-else class="flex min-h-9 items-center justify-between gap-2 pb-1 pl-4 pr-16 pt-4">
       <DialogTitle class="type-section-title">Buckets <span class="text-sm font-normal tabular-nums text-muted-foreground">{{ bucketCount }}</span></DialogTitle>
-      <Button v-if="mayCreate" variant="outline" size="sm" data-tour="bucket-create" @click="emit('new-bucket')"><FolderPlus class="h-4 w-4" /> New bucket</Button>
+      <Button v-if="mayCreate" variant="outline" size="sm" data-tour="bucket-create" @click="emit('new-bucket')"><PackagePlus class="h-4 w-4" /> New bucket</Button>
     </div>
     <div data-tour="bucket-list" :class="sheet ? '' : 'surface'" :aria-busy="bucketsRefreshing">
       <div class="flex items-center gap-2" :class="wide ? 'border-b border-border-subtle px-5 py-2.5' : ['sticky top-0 z-10 px-3 pb-2 pt-3', sheet ? 'bg-background' : '']">
@@ -530,7 +530,7 @@ const hitSource = (hit: BucketSearchHit) => (desktop ? bindSourceFor(hit.bucket,
         <DropdownMenu>
           <DropdownMenuTrigger as-child>
             <Button variant="outline" :size="wide ? 'sm' : 'icon'" class="h-8 shrink-0" :class="cn(!wide && 'w-8', activeFilters.length > 0 && 'border-chosen-edge bg-chosen text-primary')" :title="filterLabel" :aria-label="filterLabel">
-              <ListFilter class="h-4 w-4" /><template v-if="wide">Filter</template>
+              <Filter class="h-4 w-4" /><template v-if="wide">Filter</template>
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" class="w-60">
@@ -603,7 +603,7 @@ const hitSource = (hit: BucketSearchHit) => (desktop ? bindSourceFor(hit.bucket,
             </template>
           </DropdownMenuContent>
         </DropdownMenu>
-        <span v-if="storedSum" class="ml-auto text-[13px] tabular-nums text-muted-foreground">{{ storedSum }} stored</span>
+        <span v-if="storedSum" class="ml-auto text-[13px] tabular-nums text-muted-foreground">Total {{ storedSum }}</span>
       </div>
       <div v-if="activeFilters.length" class="flex flex-wrap items-center gap-1.5 pt-2" :class="wide ? 'px-5' : 'px-3.5'">
         <Button
@@ -633,11 +633,11 @@ const hitSource = (hit: BucketSearchHit) => (desktop ? bindSourceFor(hit.bucket,
         <Spinner v-else-if="all.loading.value && !all.hits.value.length" show-label label="Loading buckets…" class="px-3 py-4" />
         <p v-else-if="all.error.value" class="px-3 py-3 text-xs text-destructive">{{ all.error.value }}</p>
         <ul v-else-if="pageRows.length" :id="`${listId}-group`" role="listbox" :class="listClass">
-          <li v-if="wide" role="presentation" class="type-label col-span-full grid h-9 grid-cols-subgrid items-center border-b border-border-subtle px-5" :class="allSections.length && allSections[0].label ? '' : 'mb-2'">
+          <li v-if="wide" role="presentation" class="type-label col-span-full grid h-9 grid-cols-subgrid items-center border-b border-border-subtle px-5">
             <button type="button" class="col-span-3 inline-flex items-center gap-1 text-left hover:text-foreground" :aria-pressed="!bySize" @click="bySize = false">Name <ArrowUp v-if="!bySize && !orderNames.length" class="size-3" aria-hidden="true" /></button>
             <span>Node</span>
             <span class="text-right">Files</span>
-            <button type="button" class="col-span-2 inline-flex items-center gap-1 text-left hover:text-foreground" :aria-pressed="bySize" title="Largest first" @click="setBySize">Size <ArrowDown v-if="bySize" class="size-3" aria-hidden="true" /></button>
+            <button type="button" class="col-span-2 inline-flex items-center justify-end gap-1 hover:text-foreground" :aria-pressed="bySize" title="Largest first" @click="setBySize">Size <ArrowDown v-if="bySize" class="size-3" aria-hidden="true" /></button>
           </li>
           <template v-for="section in allSections" :key="section.label">
             <li v-if="section.label" role="presentation" class="pb-1 pt-3 text-xs font-medium text-muted-foreground" :class="wide ? 'col-span-full px-5' : 'px-3.5'">{{ section.label }}</li>
@@ -773,11 +773,11 @@ const hitSource = (hit: BucketSearchHit) => (desktop ? bindSourceFor(hit.bucket,
           <!-- A failed revalidation keeps the last good list and reports itself above it. -->
           <p v-if="bucketsError" class="border-b border-border-subtle px-3 py-2 text-xs text-destructive">{{ bucketsError }}</p>
           <ul v-if="shownEntries.length" :id="`${listId}-group`" role="listbox" :class="listClass">
-            <li v-if="wide" role="presentation" class="type-label col-span-full grid h-9 grid-cols-subgrid items-center border-b border-border-subtle px-5" :class="nodeSections.length && nodeSections[0].label ? '' : 'mb-2'">
+            <li v-if="wide" role="presentation" class="type-label col-span-full grid h-9 grid-cols-subgrid items-center border-b border-border-subtle px-5">
               <button type="button" class="col-span-3 inline-flex items-center gap-1 text-left hover:text-foreground" :aria-pressed="!bySize" @click="bySize = false">Name <ArrowUp v-if="!bySize && !orderNames.length" class="size-3" aria-hidden="true" /></button>
               <span>Node</span>
               <span class="text-right">Files</span>
-              <button type="button" class="col-span-2 inline-flex items-center gap-1 text-left hover:text-foreground" :aria-pressed="bySize" title="Largest first" @click="setBySize">Size <ArrowDown v-if="bySize" class="size-3" aria-hidden="true" /></button>
+              <button type="button" class="col-span-2 inline-flex items-center justify-end gap-1 hover:text-foreground" :aria-pressed="bySize" title="Largest first" @click="setBySize">Size <ArrowDown v-if="bySize" class="size-3" aria-hidden="true" /></button>
             </li>
             <template v-for="section in nodeSections" :key="section.label">
               <li v-if="section.label" role="presentation" class="pb-1 pt-3 text-xs font-medium text-muted-foreground" :class="wide ? 'col-span-full px-5' : 'px-3.5'">{{ section.label }}</li>

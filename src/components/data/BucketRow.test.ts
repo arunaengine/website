@@ -127,7 +127,7 @@ describe('BucketRow lines and marks', () => {
     const reading = await mount({ place: 'Giessen storage 1', columns: { share: 0, reading: true } })
     expect(content(reading)).not.toContain('Unknown')
     expect(nodes(reading).some((node) => node.props['data-reading'])).toBe(true)
-    expect(content(await mount({ table: true, columns }))).toContain('Tables')
+    expect(content(await mount({ table: true, columns }))).toContain('Table bucket')
   })
 
   it('keeps the pin with the row actions, always visible', async () => {

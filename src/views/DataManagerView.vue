@@ -130,6 +130,7 @@ watch([selectedGroupId, () => currentUser.value?.id], () => (viewKept.value = fa
 const phone = computed(() => viewWidth.value > 0 && viewWidth.value < 600)
 const pickerOpen = ref(false)
 const actionsHost = ref<HTMLElement | null>(null)
+const factsHost = ref<HTMLElement | null>(null)
 watch(narrow, (value) => {
   if (!value) pickerOpen.value = false
 })
@@ -511,30 +512,34 @@ async function createFolder() {
       <template v-if="notebooksView" #description>{{ headerDescription }}</template>
       <template v-else-if="nodesShown" #description>
         <!-- Up to two nodes by name; more collapse into one menu so the header stays short. -->
-        <span class="inline-flex flex-wrap items-center gap-x-1.5" aria-label="Stored on">
-          Stored on
-          <template v-if="headerNodes.length <= 2">
-            <template v-for="(id, index) in headerNodes" :key="id">
-              <template v-if="index">and</template>
-              <RouterLink
-                :to="{ name: 'node', params: { nodeId: id } }"
-                :class="NODE_LINK"
-                :title="headerNodes.length === 1 ? headerPlace.title : `Open ${realmNodes.displayName(id)}`"
-              >{{ headerNodes.length === 1 ? headerPlace.name : realmNodes.displayName(id) }}</RouterLink>
+        <span class="flex flex-wrap items-center gap-x-4 gap-y-1">
+          <span class="inline-flex flex-wrap items-center gap-x-1.5" aria-label="Stored on">
+            Stored on
+            <template v-if="headerNodes.length <= 2">
+              <template v-for="(id, index) in headerNodes" :key="id">
+                <template v-if="index">and</template>
+                <RouterLink
+                  :to="{ name: 'node', params: { nodeId: id } }"
+                  :class="NODE_LINK"
+                  :title="headerNodes.length === 1 ? headerPlace.title : `Open ${realmNodes.displayName(id)}`"
+                >{{ headerNodes.length === 1 ? headerPlace.name : realmNodes.displayName(id) }}</RouterLink>
+              </template>
             </template>
-          </template>
-          <DropdownMenu v-else>
-            <DropdownMenuTrigger as-child>
-              <button type="button" :class="NODE_LINK">{{ headerNodes.length }}&nbsp;nodes <ChevronDown class="h-3 w-3" aria-hidden="true" /></button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="start" class="w-56">
-              <DropdownMenuLabel>Stored on {{ headerNodes.length }}&nbsp;nodes</DropdownMenuLabel>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem v-for="id in headerNodes" :key="id" as-child>
-                <RouterLink :to="{ name: 'node', params: { nodeId: id } }"><Server class="h-3.5 w-3.5" /> {{ realmNodes.displayName(id) }}</RouterLink>
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+            <DropdownMenu v-else>
+              <DropdownMenuTrigger as-child>
+                <button type="button" :class="NODE_LINK">{{ headerNodes.length }}&nbsp;nodes <ChevronDown class="h-3 w-3" aria-hidden="true" /></button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="start" class="w-56">
+                <DropdownMenuLabel>Stored on {{ headerNodes.length }}&nbsp;nodes</DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem v-for="id in headerNodes" :key="id" as-child>
+                  <RouterLink :to="{ name: 'node', params: { nodeId: id } }"><Server class="h-3.5 w-3.5" /> {{ realmNodes.displayName(id) }}</RouterLink>
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </span>
+          <!-- The open bucket says here how much it holds. -->
+          <span ref="factsHost" class="contents" />
         </span>
       </template>
       <template #actions>
@@ -643,6 +648,7 @@ async function createFolder() {
           :notebooks="notebooksView"
           :workflows="shown('workflows')"
           :actions-host="actionsHost"
+          :facts-host="factsHost"
           @add-data="addDataOpen = true"
           @new-folder="openNewFolder"
           @new-notebook="newNotebookOpen = true"
@@ -773,7 +779,7 @@ async function createFolder() {
       <DialogContent class="max-w-md">
         <DialogHeader>
           <DialogTitle :icon="FolderPlus">New folder</DialogTitle>
-          <DialogDescription>In <span class="break-all font-mono text-xs">{{ bucket }}/{{ s3Prefix }}</span></DialogDescription>
+          <DialogDescription>In <span class="break-all font-mono text-xs">{{ bucket }}/{{ s3Prefix }}</span> on {{ requiredNodeName }}</DialogDescription>
         </DialogHeader>
         <div class="space-y-1.5">
           <label for="new-folder-name" class="text-xs font-medium text-foreground">Name</label>

@@ -45,7 +45,7 @@ import { useS3 } from '@/composables/useS3'
 import { isMulti } from '@/lib/distribution'
 import { isGroupAdmin } from '@/lib/groupAdmin'
 import type { BucketSearchHit, BucketUsageResponse, GroupDetailResponse } from '@/lib/api'
-import { errorMessage, formatBytes, formatNumber } from '@/lib/utils'
+import { errorMessage, formatBinary, formatNumber } from '@/lib/utils'
 
 const route = useRoute()
 const router = useRouter()
@@ -311,9 +311,9 @@ const browserLink = computed(() => ({
         <!-- What the bucket holds; each number leads to the section that explains it. -->
         <div v-if="usage && !tableBucket" class="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
           <OverviewCell label="Stored" :icon="HardDrive" :to="tabs.some((entry) => entry.value === 'storage') ? { query: { ...route.query, tab: 'storage' } } : undefined">
-            <template #value><span class="block text-xl leading-7">{{ usage.complete ? '' : 'at least ' }}{{ formatBytes(usage.logical_bytes) }}</span></template>
+            <template #value><span class="block text-xl leading-7">{{ usage.complete ? '' : 'at least ' }}{{ formatBinary(usage.logical_bytes) }}</span></template>
             <!-- Older versions count too, which is worth saying only where there are any. -->
-            <span v-if="usage.referenced_bytes">{{ formatBytes(usage.referenced_bytes) }} referenced</span>
+            <span v-if="usage.referenced_bytes">{{ formatBinary(usage.referenced_bytes) }} referenced</span>
             <span v-else-if="usage.versions > usage.objects">All versions</span>
           </OverviewCell>
           <OverviewCell label="Files" :icon="Files" :to="browserLink">

@@ -54,7 +54,7 @@ import type { DeleteRequest } from '@/lib/deletion/request'
 import { featureEnabled } from '@/lib/config'
 import { isNotebookKey } from '@/lib/notebook/document'
 import { stateVariant } from '@/lib/stateBadge'
-import { cn, formatBytes, formatDateTime, relativeTime, urlSegments } from '@/lib/utils'
+import { cn, formatBinary, formatDateTime, relativeTime, urlSegments } from '@/lib/utils'
 import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { ArrowLeftRight, CalendarDays, Download, Eye, FileText, FolderOpen, Globe, HardDrive, History as HistoryIcon, ListTree, NotebookPen, Table2, Info, Users } from '@lucide/vue'
@@ -335,7 +335,7 @@ const details = computed(() => props.folder ? [
   { label: 'Folder', value: props.objectKey },
   { label: 'Node', value: nodeName(props.nodeId) },
 ] : [
-  { label: 'Size', icon: HardDrive, value: shownSize.value === undefined ? '' : formatBytes(shownSize.value) },
+  { label: 'Size', icon: HardDrive, value: shownSize.value === undefined ? '' : formatBinary(shownSize.value) },
   { label: 'Last modified', icon: CalendarDays, value: shownModified.value ? formatDateTime(shownModified.value) : '' },
   { label: 'Content type', icon: FileText, value: head.value?.contentType || '' },
 ])
