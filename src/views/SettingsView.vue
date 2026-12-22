@@ -104,12 +104,16 @@ const tab = computed({
   get: () => legacyTabs[routeTab.value] ?? routeTab.value,
   set: (next: string) => (routeTab.value = next),
 })
-// The docs button follows the open tab; a tab without a fitting topic shows none.
+// The docs button stands on every tab and follows it.
 const TAB_DOCS: Record<string, { topic: string; section?: string }> = {
+  profile: { topic: 'portal-tour' },
   access: { topic: 'storage-access' },
+  devices: { topic: 'realm-nodes-groups', section: 'Nodes and the realm' },
   links: { topic: 'upload-data', section: 'Share with a link' },
   assistant: { topic: 'assistant' },
+  notifications: { topic: 'portal-tour', section: 'The top bar' },
   keys: { topic: 'assistant', section: 'Where your provider keys are kept' },
+  appearance: { topic: 'portal-tour', section: 'The sidebar' },
 }
 
 // One refresh in the header reads the page and every panel's list again.
@@ -325,7 +329,7 @@ const { mode: appearance, resolved: resolvedTheme, setTheme } = useTheme()
         <details data-section-row class="surface group/api overflow-hidden">
           <summary class="flex cursor-pointer list-none items-center gap-3 px-5 py-3 text-sm font-medium text-foreground hover:bg-muted/40">
             <IconTile :icon="Unplug" size="sm" />
-            <span class="flex-1">API connection</span><ChevronDown class="size-4 text-muted-foreground transition-transform group-open/api:rotate-180" aria-hidden="true" />
+            <span class="type-card-title flex-1">API connection</span><ChevronDown class="size-4 text-muted-foreground transition-transform group-open/api:rotate-180" aria-hidden="true" />
           </summary>
           <div class="border-t border-border-subtle">
           <div v-if="isAuthenticated && userInfo" class="border-b border-border-subtle px-5 py-3">

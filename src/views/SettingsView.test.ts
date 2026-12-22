@@ -124,7 +124,7 @@ describe('SettingsView responsive geometry', () => {
     expect(source).toMatch(/<PageHeader title="Settings" [^>]*:docs="TAB_DOCS\[tab\]">/)
     const docs = source.match(/const TAB_DOCS[^=]*= \{([\s\S]*?)\n\}/)?.[1] ?? ''
     const tabs = Array.from(docs.matchAll(/^ {2}'?([a-z-]+)'?:/gm), (match) => match[1])
-    expect(tabs).toEqual(['access', 'links', 'assistant', 'keys'])
+    expect(tabs).toEqual(['profile', 'access', 'devices', 'links', 'assistant', 'notifications', 'keys', 'appearance'])
   })
 
   it('offers its tabs as one select on a narrow screen instead of scrolling them', () => {
