@@ -10,6 +10,8 @@ import * as Utils from '@/lib/utils'
 import * as FormatCount from '@/lib/formatCount'
 import * as PagedList from '@/composables/usePagedList'
 import * as BucketLayout from '@/lib/bucketLayout'
+import * as RunFiles from '@/lib/runFiles'
+import * as Tes from '@/lib/tes'
 
 const load = vi.fn()
 // What the realm answered for the linked parts, and the part ids the files section asked about.
@@ -35,15 +37,22 @@ const DatasetFiles = compileClientComponent(new URL('./DatasetFiles.vue', import
   '@/components/nodes/NodeChips.vue': moduleDefault(defineComponent({ props: { nodes: Array }, setup: (props) => () => h('em', `nodes ${(props.nodes as string[]).join(' ')}`) })),
   '@/components/ui/Badge.vue': moduleDefault(Slot),
   '@/components/ui/Button.vue': moduleDefault(Slot),
-  '@/components/ui/IconButton.vue': moduleDefault(Slot),
-  '@/components/ui/EmptyState.vue': moduleDefault(Slot),
+  '@/components/ui/IconButton.vue': moduleDefault(defineComponent({ inheritAttrs: false, props: { label: String }, setup: (props, { attrs }) => () => h('button', { ...attrs, 'aria-label': props.label }) })),
+  '@/components/ui/EmptyState.vue': moduleDefault(defineComponent({ props: { title: String }, setup: (props) => () => h('p', props.title) })),
   '@/components/ui/Skeleton.vue': moduleDefault(Slot),
   '@/components/ui/DropdownMenu.vue': moduleDefault(Slot),
   '@/components/ui/DropdownMenuTrigger.vue': moduleDefault(Slot),
   '@/components/ui/DropdownMenuContent.vue': moduleDefault(Slot),
   '@/components/ui/DropdownMenuItem.vue': moduleDefault(Slot),
   '@/components/ui/ListPager.vue': moduleDefault(Slot),
-  '@/components/ui/SectionHeading.vue': moduleDefault(Slot),
+  '@/components/ui/SectionHeading.vue': moduleDefault(defineComponent({ props: { count: String }, setup: (props, { slots }) => () => h('h2', [props.count, slots.actions?.()]) })),
+  '@/components/ui/ExternalLink.vue': moduleDefault(defineComponent({ props: { href: String, label: String }, setup: (props) => () => h('a', { href: props.href }, props.label) })),
+  '@/components/ui/OptionToggle.vue': moduleDefault(defineComponent({
+    props: { options: Array, modelValue: String },
+    emits: ['update:modelValue'],
+    setup: (props, { emit }) => () => h('div', (props.options as { value: string; label: string; count?: number }[]).map((option) =>
+      h('button', { onClick: () => emit('update:modelValue', option.value) }, `${option.label} ${option.count ?? ''}`))),
+  })),
   '@/composables/usePagedList': PagedList,
   '@/lib/bucketLayout': BucketLayout,
   '@/lib/formatCount': FormatCount,
@@ -66,13 +75,21 @@ const DatasetFiles = compileClientComponent(new URL('./DatasetFiles.vue', import
     }),
   },
   '@/composables/useCrateReferences': { useCrateReferences: () => ({ referencesFor: () => [] }) },
-  '@/composables/useRealmNodes': { useRealmNodes: () => ({ localNodeId: ref('n1'), displayName: () => 'Node one' }) },
+  '@/composables/useRealmNodes': {
+    useRealmNodes: () => ({
+      isLocalNode: (id: string) => id === 'n1',
+      // `given` is the shared name rule's answer: the realm display name first, then the labels.
+      nodes: ref([{ nodeId: 'device-1', given: 'laptop' }, { nodeId: 'device-2', given: 'Microbiology laptop' }]),
+    }),
+  },
   '@/composables/useS3': {
     useS3: () => ({ hasActiveKey: ref(true), endpoint: ref('https://s3.test') }),
   },
   '@/lib/crate/dataIdentity': DataIdentity,
   '@/lib/dataEntities': DataEntities,
   '@/lib/profiles/uri': Uri,
+  '@/lib/runFiles': RunFiles,
+  '@/lib/tes': Tes,
   '@/lib/utils': Utils,
   '@lucide/vue': new Proxy({}, { get: () => Slot }),
 })
@@ -366,5 +383,107 @@ describe('DatasetFiles', () => {
     expect(text).toContain('{sample}/{sample}.fna.gz')
     expect(text).toContain('2,925,467 files')
     mounted.app.unmount()
+  })
+})
+
+const VERSION = '01JABCDEF0123456789ABCDEFG'
+const DATABASE = { id: '#bucket-metadata-0123', kind: 'database' as const, name: 'Bakta database (light)', version: '6.0', links: ['https://doi.org/10.5281/zenodo.14916843'] }
+const RELEASE = { id: 'https://w3id.org/aruna/release-6', kind: 'release' as const, name: 'Release 6.0 light', version: '6.0 light', links: [] }
+const stored = (bucket: string, key: string, size: string, extra: Record<string, unknown> = {}) => ({
+  id: `${bucket}/${key}`,
+  name: key.split('/').pop()!,
+  contentSize: size,
+  contentUrls: [`s3://${bucket}/${key}`, `https://w3id.org/aruna/data/arn:aruna:r1:node-2:s3/${bucket}/${key}@${VERSION}`],
+  contentUrl: `s3://${bucket}/${key}`,
+  ...extra,
+})
+
+async function renderRun(run: Record<string, unknown>) {
+  const state = {
+    detailId: ref('d1'),
+    currentCrate: ref({ '@graph': [{ '@id': 'ro-crate-metadata.json', about: { '@id': './' } }, { '@id': './', '@type': 'Dataset' }] }),
+    subcrateIris: ref(new Set<string>()),
+    loadingCrate: ref(false),
+    crateNotReady: ref(false),
+    fetchCrate: vi.fn(),
+  }
+  return mountApp(DatasetFiles, { props: { state, run: { inputs: [], outputs: [], ...run } } })
+}
+
+describe('DatasetFiles of a run', () => {
+  it('leads with the folders the files came from and went to, on the node that holds them', async () => {
+    const { root, app } = await renderRun({
+      runId: 'R1',
+      inputs: [stored('raw', 'plots/a.csv', '1024'), stored('raw', 'plots/b.csv', '1024')],
+      outputs: [stored('results', 'bakta/genome.tsv', '')],
+    })
+    const text = content(root)
+
+    const input = element(root, (node) => node.tag === 'a' && content(node) === 'raw/plots/')
+    expect(input.props.to).toEqual({ name: 'bucket', params: { bucketId: 'raw' }, query: { prefix: 'plots', node: 'node-2' } })
+    // The results open with only this run's files.
+    const result = element(root, (node) => node.tag === 'a' && content(node) === 'results/bakta/')
+    expect((result.props.to as { query: unknown }).query).toEqual({ prefix: 'bakta', node: 'node-2', run: 'R1' })
+    expect(text).toContain('2.0\u00a0KiB')
+    // A size is named only when every file has one.
+    expect(text).not.toContain('0\u00a0B')
+    expect(text).toContain('a.csv')
+    expect(text).toContain('genome.tsv')
+    app.unmount()
+  })
+
+  it('opens a file in Data on the node that holds it', async () => {
+    const { root, app } = await renderRun({ outputs: [stored('laptop', 'run/out.csv', '1')] })
+    const link = element(root, (node) => node.tag === 'a' && content(node) === 'Open in Data')
+    expect(link.props.to).toEqual({ name: 'bucket', params: { bucketId: 'laptop' }, query: { prefix: 'run', object: 'run/out.csv', node: 'node-2' } })
+    app.unmount()
+  })
+
+  it('opens a file known only by its content at the node', async () => {
+    const { root, app } = await renderRun({ outputs: [{ id: CONTENT, name: 'out.csv' }] })
+    const hrefs = nodes(root).filter((node) => node.tag === 'a').map((node) => node.props.href)
+    expect(hrefs).toEqual([Tes.drsObjectHref('https://api.test', CONTENT), Tes.drsDownloadHref('https://api.test', CONTENT)])
+    app.unmount()
+  })
+
+  it('shows only the inputs or the results on request and says when a run has none', async () => {
+    const { root, app } = await renderRun({ inputs: [stored('raw', 'a.csv', '1')] })
+    expect(content(root)).toContain('All 1Inputs 1Results 0')
+    await click(button(root, 'Results 0'))
+    expect(content(root)).not.toContain('a.csv')
+    expect(content(root)).toContain('No results recorded')
+    await click(button(root, 'Inputs 1'))
+    expect(content(root)).toContain('a.csv')
+    app.unmount()
+  })
+
+  it('keeps a crowded database closed with its release and link, and opens it on request', async () => {
+    const inputs = Array.from({ length: 66 }, (_, index) => stored('bakta-db', `db/part-${index}.dmnd`, '1000', { partOf: [DATABASE, RELEASE] }))
+    const { root, app } = await renderRun({ inputs, outputs: [stored('laptop', 'out/genome.tsv', '1')] })
+    expect(content(root)).toContain('Bakta database (light)')
+    expect(content(root)).toContain('Release 6.0 light')
+    expect(element(root, (node) => node.tag === 'a' && content(node) === 'DOI 10.5281/zenodo.14916843').props.href).toBe(DATABASE.links[0])
+    expect(content(root)).toContain('64.5\u00a0KiB')
+    expect(content(root)).toContain('genome.tsv')
+    expect(content(root)).not.toContain('part-3.dmnd')
+    await click(button(root, 'Inputs'))
+    expect(content(root)).toContain('part-3.dmnd')
+    app.unmount()
+  })
+
+  it('names the device and the source an input came from', async () => {
+    const { root, app } = await renderRun({
+      inputs: [
+        stored('laptop', 'inputs/genome.fasta', '5400000', { device: 'device-2', name: 'genome' }),
+        stored('laptop', 'inputs/other.fasta', '1', { device: 'device-9' }),
+        { id: 'db', name: 'db-light.tar.xz', version: '6.0 light', identifier: '10.5281/zenodo.14916843', servedBy: 'https://mirror.example/files/db-light.tar.xz' },
+      ],
+    })
+    const text = content(root)
+    expect(text).toContain('genome.fasta')
+    expect(text).toContain('From Microbiology laptop')
+    expect(text).toContain('From a device')
+    expect(text).toContain('Release 6.0 lightDOI 10.5281/zenodo.14916843Read from mirror.example')
+    app.unmount()
   })
 })

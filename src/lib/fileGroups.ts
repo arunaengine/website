@@ -49,7 +49,8 @@ function groupOf(key: string, files: RunCrateFileRef[], endpoint?: string | null
   }
 }
 
-export function groupFiles(files: RunCrateFileRef[], endpoint?: string | null): FileGroup[] {
+/** `min`: a bucket with fewer files than this keeps them single; 1 always makes a folder. */
+export function groupFiles(files: RunCrateFileRef[], endpoint?: string | null, min = FOLDER_GROUP_MIN): FileGroup[] {
   const byKey = new Map<string, RunCrateFileRef[]>()
   for (const file of files) {
     const identity = parseDataIdentity(file, endpoint)
@@ -61,7 +62,7 @@ export function groupFiles(files: RunCrateFileRef[], endpoint?: string | null): 
     byKey.set(key, [...(byKey.get(key) ?? []), file])
   }
   return [...byKey].flatMap(([key, members]) => {
-    if (!key.startsWith('bucket:') || members.length >= FOLDER_GROUP_MIN) return [groupOf(key, members, endpoint)]
+    if (!key.startsWith('bucket:') || members.length >= min) return [groupOf(key, members, endpoint)]
     return members.map((file) => groupOf(`file:${file.id}`, [file], endpoint))
   })
 }

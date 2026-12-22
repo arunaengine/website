@@ -2,6 +2,7 @@
 // The data entities a dataset references as a folder tree, plus the datasets that reference one
 // file, looked up across the Realm on its content identity. A row opens its entity for the rest.
 // A linked bucket or folder also shows what the realm knows: its node, counts and top entries.
+// A run record leads with the folders of its inputs and its results, and a filter for each.
 import ObjectIcon from '@/components/data/ObjectIcon.vue'
 import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
@@ -15,13 +16,16 @@ import DropdownMenuItem from '@/components/ui/DropdownMenuItem.vue'
 import DropdownMenuTrigger from '@/components/ui/DropdownMenuTrigger.vue'
 import IconButton from '@/components/ui/IconButton.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
+import ExternalLink from '@/components/ui/ExternalLink.vue'
 import ListPager from '@/components/ui/ListPager.vue'
+import OptionToggle from '@/components/ui/OptionToggle.vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
 import { useAruna } from '@/composables/useAruna'
 import { useBacklinks } from '@/composables/useBacklinks'
 import { useLinkedParts, usePartFolders, type PartEntry } from '@/composables/useLinkedParts'
-import { usePagedList } from '@/composables/usePagedList'
+import { PAGE_MIN, usePagedList } from '@/composables/usePagedList'
+import { useRealmNodes } from '@/composables/useRealmNodes'
 import { useS3 } from '@/composables/useS3'
 import type { DatasetViewState } from '@/composables/useDatasetView'
 import { bucketLayout, declaredFiles } from '@/lib/bucketLayout'
@@ -30,8 +34,11 @@ import { crateGraph, dataEntityTreeOf, formatContentSize, type DataEntity, type 
 import { formatCount } from '@/lib/formatCount'
 import { looksLikePart } from '@/lib/linkedPart'
 import { termNameFromUri } from '@/lib/profiles/uri'
-import { formatBinary, isHttpUrl } from '@/lib/utils'
-import { ChevronDown, ChevronRight, Ellipsis, Eye, File as FileIcon, Files, Folder, FolderOpen, Info } from '@lucide/vue'
+import type { RunCrateModel } from '@/lib/runCrate'
+import { fileNotes, folderNote, rowsOfRole, runFileTree, runRoles, type RunRole, type RunRow } from '@/lib/runFiles'
+import { drsDownloadHref, drsObjectHref, isDrsReference } from '@/lib/tes'
+import { formatBinary, isHttpUrl, truncateMiddle } from '@/lib/utils'
+import { ChevronDown, ChevronRight, Download, Ellipsis, Eye, File as FileIcon, Files, Folder, FolderOpen, Info } from '@lucide/vue'
 
 interface PreviewTarget {
   bucket: string
@@ -41,7 +48,7 @@ interface PreviewTarget {
   contentType?: string
 }
 
-const props = defineProps<{ state: DatasetViewState }>()
+const props = defineProps<{ state: DatasetViewState; run?: RunCrateModel | null }>()
 const emit = defineEmits<{
   (e: 'preview', target: PreviewTarget): void
   (e: 'info', entityId: string): void
@@ -52,24 +59,57 @@ const { fetchCrate } = props.state
 const s3 = useS3()
 const { currentUser, apiBaseUrl } = useAruna()
 const { endpoint: s3Endpoint } = s3
+const { isLocalNode, nodes: realmNodes } = useRealmNodes()
 
 // The depth-first hasPart tree (a sub-dataset's parts render indented under
 // it), excluding the root, the metadata descriptor and subcrate links.
-const dataEntities = computed<DataEntityNode[]>(() =>
+const listedEntities = computed<DataEntityNode[]>(() =>
   dataEntityTreeOf(currentCrate.value).filter((row) => !subcrateIris.value.has(row.id)),
 )
+
+// A run's own files stand first, in the folders they were read from and saved to.
+const role = ref<'all' | RunRole>('all')
+const roles = computed(() => (props.run ? runRoles(props.run) : new Map<string, Set<RunRole>>()))
+const allRows = computed<RunRow[]>(() => (props.run ? runFileTree(listedEntities.value, props.run, s3Endpoint.value) : listedEntities.value))
+const dataEntities = computed<RunRow[]>(() => (role.value === 'all' ? allRows.value : rowsOfRole(allRows.value, roles.value, role.value)))
+const roleOptions = computed(() => [
+  { value: 'all', label: 'All', count: fileCount.value },
+  { value: 'inputs', label: 'Inputs', count: props.run?.inputs.length },
+  { value: 'results', label: 'Results', count: props.run?.outputs.length },
+])
+const deviceName = (nodeId: string) => realmNodes.value.find((node) => node.nodeId === nodeId)?.given ?? ''
+const notesOf = (row: RunRow) => fileNotes(row.file, deviceName)
+// The folder of a run's inputs or results in Data, on the node that holds it; results show only this run's files.
+function folderPlace(row: RunRow) {
+  const group = row.folder?.group
+  if (!group?.bucket) return null
+  const node = group.nodeId && !isLocalNode(group.nodeId) ? group.nodeId : null
+  const route = folderRoute(group.bucket, group.folder, null, node)
+  const run = row.folder!.role === 'results' ? props.run?.runId : undefined
+  return { label: `${group.bucket}/${group.folder}`, to: { ...route, query: { ...route.query, ...(run ? { run } : {}) } } }
+}
+// A file known only by its content opens at the node's own address for it.
+function contentHref(row: RunRow): string | null {
+  const url = row.file?.contentUrl ?? row.file?.id
+  return url && !dataRoute(row) && isDrsReference(url) && !/^drs:\/\//i.test(url) ? url : null
+}
 
 // A Dataset-typed part that names a bucket or a folder: its files are always the current ones.
 function linkedPart(row: DataEntity): boolean {
   return row.types.some((type) => termNameFromUri(type) === 'Dataset') && looksLikePart(row.id)
 }
 
-// The tree: top folders open, deeper ones closed; a closed folder hides everything below it.
+// The tree: top folders open, deeper and crowded ones closed; a closed folder hides everything below it.
 const byId = computed(() => new Map(dataEntities.value.map((row) => [row.id, row])))
 const toggled = ref(new Set<string>())
-watch(detailId, () => (toggled.value = new Set()))
-function isOpen(row: DataEntityNode): boolean {
-  return (row.depth === 0) !== toggled.value.has(row.id)
+watch(detailId, () => (role.value = 'all'))
+watch([detailId, role], () => {
+  toggled.value = new Set()
+  page.value = 1
+})
+function isOpen(row: RunRow): boolean {
+  const open = role.value !== 'all' || (row.depth === 0 && (row.folder?.group.files.length ?? 0) <= PAGE_MIN)
+  return open !== toggled.value.has(row.id)
 }
 function toggle(row: DataEntityNode) {
   const next = new Set(toggled.value)
@@ -101,7 +141,8 @@ function folderTotals(row: DataEntityNode): { files: number; bytes: number; form
         files++
         const size = Number(child.contentSize)
         if (Number.isFinite(size)) bytes += size
-        if (child.encodingFormat) formats.add(child.encodingFormat)
+        const format = rowFormat(child)
+        if (format) formats.add(format)
       }
     }
   }
@@ -116,7 +157,7 @@ function notListed(row: DataEntityNode): number {
 }
 // A top folder adds what it declares beyond its listed files, or what its bucket's node counts.
 const fileCount = computed(() =>
-  dataEntities.value.reduce((sum, row) => {
+  allRows.value.reduce((sum, row) => {
     if (!row.directory) return sum + 1
     if (row.depth) return sum
     const counted = (partOf(row)?.usage?.objects ?? 0) - folderTotals(row).files
@@ -124,6 +165,8 @@ const fileCount = computed(() =>
   }, 0),
 )
 const layout = computed(() => bucketLayout(currentCrate.value))
+// The filter helps only where the run names files.
+const filtered = computed(() => roles.value.size > 0)
 
 // The linked parts on this page; their top entries are asked for only when nothing else lists them.
 const partIds = computed(() => shown.value.filter(linkedPart).map((row) => row.id))
@@ -163,7 +206,9 @@ function filesOf(row: DataEntityNode): string {
   if (usage && usage.objects > listed) return `${usage.complete ? '' : 'at least '}${formatCount(usage.objects)}`
   return listed ? formatCount(listed) : ''
 }
-function sizeOf(row: DataEntityNode): string {
+function sizeOf(row: RunRow): string {
+  // A run's folder names a size only when every file has one.
+  if (row.folder) return row.folder.group.bytes.complete ? formatBinary(row.folder.group.bytes.total) : ''
   if (!row.directory) return row.contentSize ? formatContentSize(row.contentSize) : ''
   const bytes = folderTotals(row).bytes
   if (bytes) return formatBinary(bytes)
@@ -186,13 +231,21 @@ const formatWords = (formats: string) => formats.split(', ').map((format) => FOR
 // Sequence files are stored as plain text; their extension says what they hold.
 const SEQUENCE_WORDS: Record<string, string> = { fastq: 'FASTQ', fq: 'FASTQ', fasta: 'FASTA', fa: 'FASTA', fna: 'FASTA', faa: 'FASTA', sam: 'SAM', bam: 'BAM', vcf: 'VCF', gff: 'GFF', gff3: 'GFF3', gtf: 'GTF', bed: 'BED' }
 const rowFormat = (row: DataEntityNode) => (!row.directory && SEQUENCE_WORDS[/\.([a-z0-9]+)(?:\.gz)?$/i.exec(row.name ?? row.id)?.[1]?.toLowerCase() ?? '']) || formatWords(formatsOf(row))
-const storedOn = (row: DataEntityNode) => partOf(row)?.nodes ?? []
+const storedOn = (row: RunRow) => partOf(row)?.nodes ?? (row.folder?.group.nodeId ? [row.folder.group.nodeId] : [])
 const storedShown = computed(() => shown.value.some((row) => storedOn(row).length))
 // A flat list of files has no folder whose files could be counted.
 const foldersShown = computed(() => !dataEntities.value.length || dataEntities.value.some((row) => row.directory))
 // Without a folder no row needs room for an arrow.
 const flat = computed(() => dataEntities.value.length > 0 && !foldersShown.value)
 const columns = computed(() => 4 + Number(foldersShown.value) + Number(storedShown.value))
+
+// Where the text of a row starts, so a line below its name keeps the same edge.
+const textInset = (row: DataEntityNode) => `${(flat.value ? 1.25 : 2.5) + row.depth * 1.5 + 1.625}rem`
+// DOI links read as "DOI 10.5281/...", other links by their address.
+function linkLabel(href: string): string {
+  const doi = /^https?:\/\/(?:dx\.)?doi\.org\/(.+)$/i.exec(href)
+  return doi ? `DOI ${doi[1]}` : href.replace(/^https?:\/\//, '')
+}
 
 function identityOf(row: DataEntity) {
   return parseDataIdentity(row, s3Endpoint.value)
@@ -252,9 +305,15 @@ function previewRef(row: DataEntity): { bucket: string; key: string } | null {
   return identityOf(row).s3
 }
 
+// The file's folder on the node that holds it, with the file open.
 function browserRoute(row: DataEntity) {
-  const s3 = identityOf(row).s3
-  return s3 ? objectRoute(s3.bucket, s3.key) : undefined
+  const { s3, arn } = identityOf(row)
+  // A run may name a file by its path in the run's own bucket.
+  const path = /^workspace\/(.+)$/.exec(row.contentUrl ?? row.id)?.[1]
+  const target = s3 ?? (props.run?.workspaceBucket && path ? { bucket: props.run.workspaceBucket, key: path } : null)
+  if (!target) return undefined
+  const route = objectRoute(target.bucket, target.key)
+  return arn && !isLocalNode(arn.nodeId) ? { ...route, query: { ...route.query, node: arn.nodeId } } : route
 }
 
 // Where a row opens in Data: a folder (also a whole bucket) as a folder, a file as its object.
@@ -287,13 +346,18 @@ function openPreview(row: DataEntity) {
 </script>
 
 <template>
-  <section v-if="loadingCrate || crateNotReady || dataEntities.length || layout.rows.length" aria-labelledby="files-heading">
-    <SectionHeading id="files-heading" title="Files" :icon="Files" :count="fileCount ? formatCount(fileCount) : undefined" />
+  <section v-if="loadingCrate || crateNotReady || run || dataEntities.length || layout.rows.length" aria-labelledby="files-heading">
+    <SectionHeading id="files-heading" title="Files" :icon="Files" :count="fileCount && !filtered ? formatCount(fileCount) : undefined">
+      <template v-if="filtered" #actions>
+        <OptionToggle :model-value="role" :options="roleOptions" aria-label="Show files" class="flex-nowrap" @update:model-value="(value: string) => (role = value as typeof role)" />
+      </template>
+    </SectionHeading>
     <div class="surface overflow-hidden">
+      <EmptyState v-if="run && !loadingCrate && !crateNotReady && !dataEntities.length" compact bare :icon="Files" :title="role === 'inputs' ? 'No inputs recorded' : role === 'results' ? 'No results recorded' : 'No files recorded'" />
       <table v-if="loadingCrate || dataEntities.length" class="w-full text-sm">
         <thead class="border-b border-border-subtle text-xs text-muted-foreground">
           <tr>
-            <th class="py-2 pr-3 text-left font-medium" :class="flat ? 'pl-5' : 'pl-[3.25rem]'">Name</th>
+            <th class="py-2 pr-3 text-left font-medium sm:w-[45%]" :class="flat ? 'pl-5' : 'pl-[3.25rem]'">Name</th>
             <th class="w-40 px-3 py-2 text-left font-medium max-sm:hidden">Format</th>
             <th v-if="foldersShown" class="px-3 py-2 text-right font-medium max-sm:hidden">Files</th>
             <th class="px-3 py-2 text-right font-medium max-sm:hidden">Size</th>
@@ -314,7 +378,7 @@ function openPreview(row: DataEntity) {
           <template v-else>
             <template v-for="row in shown" :key="row.id">
               <tr class="border-t border-border-subtle first:border-t-0">
-                <td class="max-w-0 py-1.5 pr-3" :title="row.id">
+                <td class="max-w-0 py-1.5 pr-3" :title="row.folder ? undefined : row.id">
                   <span class="flex min-w-0 items-center gap-2" :style="{ paddingLeft: `${(flat ? 1.25 : 0.5) + row.depth * 1.5}rem` }">
                     <span v-if="!flat" class="flex w-6 shrink-0 justify-center">
                       <IconButton
@@ -328,8 +392,15 @@ function openPreview(row: DataEntity) {
                       </IconButton>
                     </span>
                     <ObjectIcon :name="row.name" :folder="row.directory" class="size-[18px]" />
+                    <span v-if="row.folder" class="flex min-w-0 flex-wrap items-baseline gap-x-3 py-1.5">
+                      <button type="button" class="font-medium hover:text-primary" :aria-expanded="isOpen(row)" @click="toggle(row)">{{ row.name }}</button>
+                      <span v-if="folderNote(row.folder.group).name">{{ folderNote(row.folder.group).name }}</span>
+                      <RouterLink v-if="folderPlace(row)" :to="folderPlace(row)!.to" class="min-w-0 truncate font-mono text-xs text-primary hover:underline" :title="folderPlace(row)!.label">{{ truncateMiddle(folderPlace(row)!.label, 26, 18) }}</RouterLink>
+                      <span v-if="folderNote(row.folder.group).release" class="text-xs text-muted-foreground">{{ folderNote(row.folder.group).release }}</span>
+                      <ExternalLink v-for="link in folderNote(row.folder.group).links.filter(isHttpUrl)" :key="link" :href="link" :label="linkLabel(link)" :show-icon="false" class="text-xs" />
+                    </span>
                     <RouterLink
-                      v-if="partOf(row)?.route && currentUser"
+                      v-else-if="partOf(row)?.route && currentUser"
                       :to="partOf(row)!.route!"
                       class="min-w-0 truncate hover:text-primary hover:underline"
                       :title="`Open ${row.name} in Data`"
@@ -342,15 +413,18 @@ function openPreview(row: DataEntity) {
                     >{{ row.name }}</button>
                     <span v-if="externalHost(row)" :title="`Kept at ${externalHost(row)}`" class="text-xs font-normal text-muted-foreground">External</span>
                   </span>
-                  <span v-if="sizeOf(row)" class="block text-xs tabular-nums text-muted-foreground sm:hidden" :style="{ paddingLeft: `${4 + row.depth * 1.5}rem` }">{{ sizeOf(row) }}</span>
-                  <span v-if="partOf(row)?.problem" class="block text-xs text-muted-foreground" :style="{ paddingLeft: `${3.75 + row.depth * 1.5}rem` }">{{ partOf(row)!.problem }}</span>
+                  <span v-if="notesOf(row).length" class="flex flex-wrap gap-x-3 text-xs text-muted-foreground" :style="{ paddingLeft: textInset(row) }"><span v-for="note in notesOf(row)" :key="note">{{ note }}</span></span>
+                  <span v-if="sizeOf(row) || filesOf(row)" class="flex gap-x-3 text-xs tabular-nums text-muted-foreground sm:hidden" :style="{ paddingLeft: textInset(row) }">
+                    <span v-if="filesOf(row)">{{ filesOf(row) }} {{ filesOf(row) === '1' ? 'file' : 'files' }}</span><span v-if="sizeOf(row)">{{ sizeOf(row) }}</span>
+                  </span>
+                  <span v-if="partOf(row)?.problem" class="block text-xs text-muted-foreground" :style="{ paddingLeft: textInset(row) }">{{ partOf(row)!.problem }}</span>
                 </td>
                 <td class="truncate px-3 py-1.5 text-left text-xs text-muted-foreground max-sm:hidden" :title="formatsOf(row)">{{ rowFormat(row) }}</td>
                 <td v-if="foldersShown" class="whitespace-nowrap px-3 py-1.5 text-right text-xs tabular-nums text-muted-foreground max-sm:hidden">{{ filesOf(row) }}</td>
                 <td class="whitespace-nowrap px-3 py-1.5 text-right text-xs tabular-nums text-muted-foreground max-sm:hidden">{{ sizeOf(row) }}</td>
                 <td v-if="storedShown" class="px-3 py-1.5 max-md:hidden"><NodeChips :nodes="storedOn(row)" /></td>
                 <td class="px-3 py-1.5">
-                  <div class="flex items-center justify-end gap-1">
+                  <div v-if="!row.folder" class="flex items-center justify-end gap-1">
                     <VersionActions
                       v-if="identityOf(row).global && !row.directory && !linkedPart(row)"
                       :realm-id="identityOf(row).global!.realmId"
@@ -372,6 +446,10 @@ function openPreview(row: DataEntity) {
                         <DropdownMenuItem v-if="dataRoute(row)" as-child>
                           <RouterLink :to="dataRoute(row)!">Open in Data</RouterLink>
                         </DropdownMenuItem>
+                        <template v-if="contentHref(row)">
+                          <DropdownMenuItem as-child><a :href="drsObjectHref(apiBaseUrl, contentHref(row)!)" target="_blank" rel="noopener noreferrer">Open the file</a></DropdownMenuItem>
+                          <DropdownMenuItem as-child><a :href="drsDownloadHref(apiBaseUrl, contentHref(row)!)" target="_blank" rel="noopener noreferrer"><Download class="h-3.5 w-3.5" /> Download</a></DropdownMenuItem>
+                        </template>
                         <DropdownMenuItem v-if="entityLink(row)" as-child>
                           <a :href="entityLink(row)" target="_blank" rel="noopener noreferrer">Open the location</a>
                         </DropdownMenuItem>
