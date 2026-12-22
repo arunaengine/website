@@ -123,7 +123,7 @@ const fileShares = computed(() => {
   })
 })
 // Three groups are named under a bar; of more, the first two and how many others there are.
-const named = (parts: Share[]) => parts.slice(0, parts.length > 3 ? 2 : 3)
+const named = <T extends Share>(parts: T[]): T[] => parts.slice(0, parts.length > 3 ? 2 : 3)
 const rest = (parts: Share[]) => parts.slice(named(parts).length)
 const restNames = (parts: Share[]) => rest(parts).map((share) => `${share.label}: ${share.text}`).join(', ')
 const onlyStored = computed(() => figures.value.referenced === formatBytes(0))

@@ -54,7 +54,7 @@ import {
 } from '@/views/adminQuota'
 import { useUserPicker } from '@/composables/useUserPicker'
 import { computed, ref, watch } from 'vue'
-import { ChevronDown, Files, Gauge, HardDrive, Link2, ListTodo, Plus, Save, ServerCog, ShieldAlert, ShieldCheck, Trash2, TriangleAlert, UserCog, Users } from '@lucide/vue'
+import { ChevronDown, Files, Gauge, HardDrive, ListTodo, Plus, Save, ServerCog, ShieldAlert, ShieldCheck, Trash2, TriangleAlert, UserCog, Users } from '@lucide/vue'
 
 const router = useRouter()
 const realmNodeCount = computed(() => (realmInfo.value?.nodes ?? []).filter((node) => node.kind !== 'user').length)
@@ -89,9 +89,13 @@ const tab = useRouteTab(
   'realm',
 )
 const activeGroup = computed(() => myGroups.value.find((group) => group.id === activeGroupId.value))
-// The docs button follows the open tab; a tab without a fitting topic shows none.
+// The docs button stands on every tab and follows it, to the page on the realm without a closer one.
+const REALM_DOCS = { topic: 'realm-nodes-groups', section: 'Nodes and the realm' }
 const TAB_DOCS: Record<string, { topic: string; section?: string }> = {
   groups: { topic: 'realm-nodes-groups', section: 'Groups own your work' },
+  compute: { topic: 'data-to-compute', section: 'How placement is decided' },
+  assistant: { topic: 'assistant', section: 'Bring your own provider' },
+  jobs: { topic: 'states-and-retry', section: 'State meanings' },
   placement: { topic: 'data-to-compute', section: 'Placement policies and record placement' },
   'data-placement': { topic: 'where-data-lives', section: 'Placement policies' },
 }
@@ -229,7 +233,7 @@ async function save() {
 
 <template>
   <div>
-    <PageHeader title="Admin" :docs="TAB_DOCS[tab]">
+    <PageHeader title="Admin" :docs="TAB_DOCS[tab] ?? REALM_DOCS">
       <template #actions>
         <RefreshButton :busy="refreshBusy" @click="onRefresh" />
         <!-- The other admin pages in one menu, so the header keeps few controls. -->
@@ -317,25 +321,23 @@ async function save() {
       <TabsContent value="realm" class="w-full px-4 sm:px-6 mt-0 space-y-8 py-6">
         <section id="usage" class="scroll-mt-24" aria-labelledby="admin-usage-heading">
           <SectionHeading id="admin-usage-heading" title="Realm usage" :icon="Gauge" />
-          <div v-if="usageInfo?.realm" class="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-            <OverviewCell label="Data on disk" :icon="HardDrive" :parts="diskShares" info="Physical blob storage on every node, beside the logical size of the stored data.">
+          <div v-if="usageInfo?.realm" class="grid gap-3 sm:grid-cols-3 sm:gap-4">
+            <OverviewCell label="Data on disk" :icon="HardDrive" :parts="diskShares" info="Physical blob storage on every node, beside the logical size of the stored data. Linked data stays at its source, and quotas do not count it.">
               <template #value>{{ formatBytes(usageInfo.realm.stored_bytes ?? 0) }}</template>
+              <template v-if="realmNodeCount" #unit>on {{ formatNumber(realmNodeCount) }} {{ realmNodeCount === 1 ? 'node' : 'nodes' }}</template>
               <!-- The logical size says something only where it differs from the bytes on disk. -->
               <span v-if="formatBytes(usageInfo.realm.logical_bytes) !== formatBytes(usageInfo.realm.stored_bytes ?? 0)"><b>{{ formatBytes(usageInfo.realm.logical_bytes) }}</b> logical</span>
-              <span v-else-if="realmNodeCount">On <b>{{ formatNumber(realmNodeCount) }}</b> {{ realmNodeCount === 1 ? 'node' : 'nodes' }}</span>
-            </OverviewCell>
-            <OverviewCell label="Linked data" :icon="Link2" tone="royal" info="Data that stays at its source. Quotas do not count it.">
-              <template #value>{{ formatBytes(usageInfo.realm.referenced_bytes) }}</template>
-              <span v-if="usageInfo.realm.referenced_bytes">Stays at its source</span>
+              <span><b>{{ formatBytes(usageInfo.realm.referenced_bytes) }}</b> linked</span>
             </OverviewCell>
             <OverviewCell label="Files" :icon="Files" :to="{ name: 'buckets' }">
               <template #value>{{ formatNumber(usageInfo.realm.objects) }}</template>
-              <!-- A bucket on several nodes counts once. -->
-              <template #unit>in {{ realmBuckets ? countText(realmBuckets, formatNumber) : formatNumber(usageInfo.realm.buckets) }} buckets</template>
               <span v-if="usageInfo.realm.stored_blobs"><b>{{ formatNumber(usageInfo.realm.stored_blobs) }}</b> stored copies</span>
+              <!-- A bucket on several nodes counts once. -->
+              <span>In <b>{{ realmBuckets ? countText(realmBuckets, formatNumber) : formatNumber(usageInfo.realm.buckets) }}</b> buckets</span>
             </OverviewCell>
             <OverviewCell v-if="groupOptions.length" label="Groups" :icon="Users" :to="{ query: { tab: 'groups' } }">
               <template #value>{{ formatNumber(groupOptions.length) }}</template>
+              <span v-if="realmInfo?.quota"><b>{{ formatNumber(realmInfo.quota.group_overrides.length) }}</b> with their own quota</span>
             </OverviewCell>
           </div>
           <EmptyState v-else compact :icon="Gauge" title="Realm totals need a signed-in session on a quota-aware node" />

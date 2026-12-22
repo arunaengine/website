@@ -530,8 +530,8 @@ async function leave() {
       </template>
       <template v-if="group" #description>
         <span class="flex flex-wrap items-center gap-x-4 gap-y-1">
-          <span v-if="canManage" >Admin</span>
-          <span v-else-if="isMember">{{ readRoles || 'Member' }}</span>
+          <span v-if="canManage"><span class="max-sm:hidden">Your role </span><span class="sm:text-foreground">Admin</span></span>
+          <span v-else-if="isMember"><span class="max-sm:hidden">Your role </span><span class="sm:text-foreground">{{ readRoles || 'Member' }}</span></span>
           <span v-if="!membersHidden">{{ formatCount(members.length) }} {{ members.length === 1 ? 'member' : 'members' }}</span>
           <!-- Below 1024 px one select stands in for the tabs, so what waits for a decision is named here. -->
           <button v-if="approvals.count.value" type="button" class="inline-flex h-[22px] items-center gap-1 rounded-full border border-status-warn-edge bg-status-warn-ground px-2 text-xs font-medium text-status-warn focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:hidden" @click="tab = 'approvals'"><ClipboardCheck class="size-3" aria-hidden="true" />{{ formatCount(approvals.count.value) }} to approve</button>
@@ -702,7 +702,7 @@ async function leave() {
 
             <div class="space-y-8">
             <section class="flex min-w-0 flex-col" aria-labelledby="group-datasets-heading">
-              <SectionHeading id="group-datasets-heading" title="Datasets" :icon="FileJson2">
+              <SectionHeading id="group-datasets-heading" :title="docs?.slice(0, DOC_LIMIT).some((doc) => kindWord(doc) === 'Run record') ? 'Datasets and run records' : 'Datasets'" :icon="FileJson2">
                 <template #actions>
                   <Button variant="outline" size="sm" as-child>
                     <RouterLink :to="{ name: 'datasets', query: { group: group.group_id } }">All datasets</RouterLink>

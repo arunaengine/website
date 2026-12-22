@@ -110,7 +110,7 @@ watch(() => props.refreshRevision, (revision, previousRevision) => {
               <span v-if="memberships.get(entry.groupId)!.memberCount !== undefined" class="tabular-nums">
                 {{ memberships.get(entry.groupId)!.memberCount }} {{ memberships.get(entry.groupId)!.memberCount === 1 ? 'member' : 'members' }}
               </span>
-              <span v-if="memberships.get(entry.groupId)!.tags?.length"><span class="sr-only">Your role: </span><span class="inline-block first-letter:uppercase">{{ memberships.get(entry.groupId)!.tags!.join(', ') }}</span></span>
+              <span v-if="memberships.get(entry.groupId)!.tags?.length">Your role <span class="inline-block text-foreground first-letter:uppercase">{{ memberships.get(entry.groupId)!.tags!.join(', ') }}</span></span>
             </p>
           </div>
           <Badge v-if="entry.status === 'ready' && badgeFor(entry)" :variant="badgeFor(entry)!.variant" class="shrink-0">

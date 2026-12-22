@@ -127,7 +127,7 @@ describe('group member picker', () => {
 
   it('finds a member by name, email or role once there are more than ten', async () => {
     const members = Array.from({ length: 11 }, (_, index) => ({ user_id: `m${index}`, name: `Member ${index}`, roles: [{ role_id: 'r1', name: index ? 'user' : 'admin' }] }))
-    directory.set('m4', { attributes: { email: 'ada@lab.test' } })
+    directory.set('m4', { user_id: 'm4', name: 'Member 4', attributes: { email: 'ada@lab.test' } })
     const mounted = await mountApp(GroupMembers, { props: { groupId: 'g1', members, roles: [], canManage: false } })
     const rows = () => nodes(mounted.root).filter((node) => node.tag === 'tr').slice(1).map(content)
     const field = element(mounted.root, (node) => node.tag === 'input')
