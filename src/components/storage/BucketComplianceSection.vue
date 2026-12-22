@@ -50,6 +50,10 @@ const covered = computed(() =>
   count.value ? Math.max(0, count.value.observed - count.value.deleted - count.value.gaps) : null,
 )
 
+/** Every file carries the rules, by a finished count that missed no node and still fits the rules. */
+const complete = computed(() => Boolean(count.value) && count.value!.status === 'finished' && !count.value!.rules_changed
+  && !unreached.value.length && covered.value === count.value!.observed)
+
 /** Where the counted files are; a part without files is left out, and so is "all of them here". */
 const parts = computed(() => (count.value && count.value.registered !== count.value.observed
   ? [
@@ -150,7 +154,7 @@ async function applyToExisting() {
       <template #hint><InfoHint name="About files with rules" label="Counts files with rules, not where their copies are. Applying rules copies no files." /></template>
       <template v-if="count">
         <span class="tabular-nums text-foreground">{{ formatNumber(covered ?? 0) }} of {{ formatNumber(count.observed) }}</span>
-        <Progress v-if="count.observed" :value="covered ?? 0" :max="count.observed" label="Files with rules" class="w-24" />
+        <Progress v-if="count.observed" :value="covered ?? 0" :max="count.observed" label="Files with rules" class="w-24" :bar-class="complete ? 'bg-mark-ok' : undefined" />
         <span v-for="part in parts" :key="part.label"><b class="font-medium text-foreground">{{ formatNumber(part.value) }}</b> {{ part.label.toLowerCase() }}</span>
         <span v-if="count.status !== 'finished'" class="inline-flex items-center gap-1.5"><Spinner label="Counting" /> Counting (partial)</span>
       </template>

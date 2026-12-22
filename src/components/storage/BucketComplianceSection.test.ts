@@ -5,7 +5,7 @@ import * as Api from '@/lib/api'
 import * as PlacementPolicies from '@/lib/placementPolicies'
 import type { CoverageCountResponse } from '@/lib/placementPolicies'
 import * as Utils from '@/lib/utils'
-import { compileClientComponent, content, flush, moduleDefault, mountApp } from '@/test/clientRender'
+import { compileClientComponent, content, flush, moduleDefault, mountApp, nodes } from '@/test/clientRender'
 
 const getCoverageCount = vi.fn()
 const startCoverageCount = vi.fn()
@@ -16,7 +16,7 @@ const Labelled = defineComponent({
 })
 
 const Section = compileClientComponent(new URL('./BucketComplianceSection.vue', import.meta.url), {
-  '@/components/ui/Progress.vue': moduleDefault({ render: () => null }),
+  '@/components/ui/Progress.vue': moduleDefault(defineComponent({ props: { barClass: String }, setup: (props) => () => h('i', { 'data-bar': props.barClass ?? '' }) })),
   '@/components/storage/SettingRow.vue': moduleDefault(defineComponent({ props: { label: String }, setup: (props, { slots }) => () => h('div', [props.label, slots.hint?.(), slots.default?.(), slots.action?.()]) })),
   '@/components/ui/ListPager.vue': moduleDefault({ render: () => null }),
   '@/composables/usePagedList': await import('@/composables/usePagedList'),
@@ -69,6 +69,19 @@ describe('bucket compliance section', () => {
     expect(shown).toContain(`${Utils.formatNumber(44_999_990)} of ${Utils.formatNumber(45_000_000)}`)
     expect(shown).not.toContain('Held back here')
     expect(shown).toContain('Recount')
+  })
+
+  it('draws a complete count green and any gap or doubt in the plain color', async () => {
+    const bar = async (extra: Partial<CoverageCountResponse>) => {
+      getCoverageCount.mockResolvedValue(counted(extra))
+      const mounted = await mountApp(defineComponent(() => () => h(Section, { bucket: 'bakrep', canApply: true, blockedReason: null, nodeId: null })))
+      await flush()
+      return nodes(mounted.root).find((node) => 'data-bar' in node.props)?.props['data-bar']
+    }
+    expect(await bar({ observed: 35, deleted: 0, gaps: 0 })).toBe('bg-mark-ok')
+    expect(await bar({ observed: 35, deleted: 0, gaps: 8 })).toBe('')
+    expect(await bar({ observed: 35, deleted: 0, gaps: 0, unreached: ['node-3'] })).toBe('')
+    expect(await bar({ observed: 35, deleted: 0, gaps: 0, rules_changed: true })).toBe('')
   })
 
   it('starts the first count of a bucket never counted and shows it running', async () => {
