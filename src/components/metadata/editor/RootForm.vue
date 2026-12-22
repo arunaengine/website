@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import DateField from '@/components/ui/DateField.vue'
 import { computed, ref, watch } from 'vue'
 import Input from '@/components/ui/Input.vue'
 import SearchableSelect from '@/components/ui/SearchableSelect.vue'
@@ -73,7 +74,7 @@ watch(() => [id.value, root.value?.properties] as const, ([entity, now], [before
 
 function issuesFor(property: string): LiveIssue[] {
   const found = props.issues.filter((issue) => issue.entityId === id.value && issue.property === property)
-  return props.tried || touched.value.has(property) ? found : found.filter((issue) => issue.severity !== 'error')
+  return props.tried || touched.value.has(property) ? found : []
 }
 
 function setText(property: string, value: string, kind: DraftValueKind = 'text') {
@@ -130,15 +131,14 @@ function addKeyword() {
       <div :class="ROW_GRID">
         <label :class="ROW_LABEL" for="root-date">Date published</label>
         <div :class="ROW_VALUE">
-          <Input
+          <DateField
             id="root-date"
-            type="date"
             :model-value="dayOf(valueOf('datePublished'))"
             :invalid="issueState(issuesFor('datePublished'))"
             :title="ruleTitle(ruleFor('datePublished'))"
             aria-label="Date published"
             @blur="touch('datePublished')"
-            @update:model-value="(value: string | number) => setText('datePublished', String(value), 'date')"
+            @update:model-value="(value: string) => setText('datePublished', value, 'date')"
           />
           <IssueMark :issues="issuesFor('datePublished')" />
         </div>

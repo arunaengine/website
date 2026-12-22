@@ -229,6 +229,14 @@ const LONG_DESCRIPTION = 120
 // Entity-level obligation is derived (not stored): an entity type is required /
 // recommended iff a MUST / SHOULD property references it via its entityTypes.
 // `via` names the strongest referencing property so the header can explain it.
+// The first kind of a profile starts open, the others wait for a click.
+const toggledRules = ref<Set<string>>(new Set())
+const isOpen = (id: string) => (entityRulesWithObligation.value[0]?.rule.id === id) !== toggledRules.value.has(id)
+function toggleRules(id: string) {
+  const next = new Set(toggledRules.value)
+  if (!next.delete(id)) next.add(id)
+  toggledRules.value = next
+}
 const entityRulesWithObligation = computed(() => {
   const entities = selected.value?.entityRules ?? []
   // Every crate has its root dataset, which no other entity has to name.
@@ -507,20 +515,25 @@ function constraintSummary(rule: ProfilePropertyRule): string[] {
         <!-- Grouped entity-rule sections: what entities this profile expects and how they must be described. -->
         <template v-if="selectedRuleState !== 'unavailable' && selected.entityRules.length">
           <div v-for="entry in entityRulesWithObligation" :key="entry.rule.id" class="surface overflow-hidden">
-            <header class="border-b border-border-subtle px-5 py-4">
-              <div class="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm text-foreground">
-                <IconTile :icon="OBLIGATION_ICON[entry.obligation]" :tone="OBLIGATION_TONE[entry.obligation]" size="xs" class="mr-1" />
-                <b class="font-display text-base font-semibold text-foreground">{{ entityTypeLabel(entry.rule.type) }}</b>
-                <span v-if="entry.rule.label && entry.rule.label.toLowerCase() !== entityTypeLabel(entry.rule.type).toLowerCase()" class="text-muted-foreground">- {{ entry.rule.label }}</span>
-                <!-- Derived obligation is explained by the property that references this type. -->
-                <span v-if="entry.via" class="text-xs text-muted-foreground">via <code class="hash rounded bg-muted px-1 py-0.5 text-foreground/70">{{ entry.via.valueName }}</code></span>
-              </div>
-              <p class="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
-                {{ PROFILE_OBLIGATION_LABELS[entry.obligation].label }} entity<template v-if="entry.rule.description">, {{ entry.rule.description }}</template>
-              </p>
-            </header>
+            <h3>
+              <button type="button" class="flex w-full items-center gap-3 px-5 py-4 text-left transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring" :aria-expanded="isOpen(entry.rule.id)" @click="toggleRules(entry.rule.id)">
+                <IconTile :icon="OBLIGATION_ICON[entry.obligation]" :tone="OBLIGATION_TONE[entry.obligation]" size="sm" />
+                <span class="min-w-0 flex-1">
+                  <span class="flex flex-wrap items-baseline gap-x-2">
+                    <span class="type-card-title">{{ entry.rule.label || entityTypeLabel(entry.rule.type) }}</span>
+                    <code v-if="entry.rule.label && entry.rule.label.toLowerCase() !== entityTypeLabel(entry.rule.type).toLowerCase()" class="hash">{{ entityTypeLabel(entry.rule.type) }}</code>
+                    <!-- Derived obligation is explained by the property that references this type. -->
+                    <span v-if="entry.via" class="text-xs text-muted-foreground">via {{ entry.via.valueName }}</span>
+                  </span>
+                  <span class="mt-0.5 block text-[13px] leading-[18px] text-muted-foreground">{{ [`${PROFILE_OBLIGATION_LABELS[entry.obligation].label}.`, entry.rule.description].filter(Boolean).join(' ') }}</span>
+                </span>
+                <span class="shrink-0 text-xs tabular-nums text-muted-foreground max-sm:hidden">{{ entry.rule.propertyRules.length }} {{ entry.rule.propertyRules.length === 1 ? 'property' : 'properties' }}</span>
+                <ChevronDown class="size-4 shrink-0 text-muted-foreground transition-transform" :class="isOpen(entry.rule.id) ? 'rotate-180' : ''" aria-hidden="true" />
+              </button>
+            </h3>
 
-            <div v-if="entry.rule.propertyRules.length">
+            <template v-if="isOpen(entry.rule.id)">
+            <div v-if="entry.rule.propertyRules.length" class="border-t border-border-subtle">
               <div v-for="group in groupByObligation(entry.rule.propertyRules)" :key="group.obligation">
                 <h4 class="flex items-center gap-2 px-5 pb-1 pt-4 text-sm font-semibold text-foreground">
                   <component :is="OBLIGATION_ICON[group.obligation]" class="size-4" :class="{ MUST: 'text-primary', SHOULD: 'text-cyan-700 dark:text-aruna-aqua', MAY: 'text-muted-foreground' }[group.obligation]" aria-hidden="true" />
@@ -541,7 +554,7 @@ function constraintSummary(rule: ProfilePropertyRule): string[] {
                         :href="rule.propertyUri"
                         :label="truncateMiddle(rule.propertyUri.replace(/^https?:\/\//, ''), 20, 20)"
                         :show-icon="false"
-                        class="align-middle font-mono text-xs text-muted-foreground/70 hover:text-primary sm:ml-auto"
+                        class="align-middle font-mono text-xs text-muted-foreground hover:text-primary sm:ml-auto"
                         :title="rule.propertyUri"
                       />
                     </div>
@@ -563,7 +576,8 @@ function constraintSummary(rule: ProfilePropertyRule): string[] {
                 </ul>
               </div>
             </div>
-            <EmptyState v-else compact title="No property rules defined for this entity type." />
+            <EmptyState v-else compact bare :icon="ListChecks" title="No property rules defined for this entity type." />
+            </template>
           </div>
         </template>
 

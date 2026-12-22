@@ -75,7 +75,7 @@ import {
 } from '@/lib/crate/editor'
 import { addFilePart } from '@/lib/crate/references'
 import { looksLikePart } from '@/lib/linkedPart'
-import { Braces, CircleAlert, Ellipsis, FileJson2, ListTodo, PenLine, Send, Share2, TriangleAlert, X } from '@lucide/vue'
+import { Braces, CircleAlert, Ellipsis, FileJson2, ListTodo, PenLine, Plus, Save, Share2, TriangleAlert, X } from '@lucide/vue'
 
 // The graph carries Vue Flow and dagre; only the Graph tab pays for them.
 const CrateGraph = defineAsyncComponent(() => import('@/components/metadata/CrateGraph.vue'))
@@ -972,7 +972,7 @@ async function save(anyway = false) {
           <ListTodo v-if="mode === 'create' && !saveTried" class="h-3.5 w-3.5" />
           <CircleAlert v-else-if="issueCounts.error" class="h-3.5 w-3.5 text-destructive" />
           <TriangleAlert v-else class="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />
-          Next issue
+          {{ mode === 'create' && !saveTried ? 'Next field' : 'Next issue' }}
         </Button>
         <AskAiButton prompt="Help me describe this dataset." :subject="assistantSubject" />
         <Button v-if="mode === 'create'" variant="outline" size="sm" class="max-sm:hidden" @click="importOpen = true">
@@ -1128,12 +1128,12 @@ async function save(anyway = false) {
         </fieldset>
       </div>
 
-      <IssueDrawer :draft="draft" :issues="issues" :node-issues="nodeIssues" @jump="open">
+      <IssueDrawer :draft="draft" :issues="issues" :node-issues="nodeIssues" :calm="mode === 'create' && !saveTried" @jump="open">
         <p v-if="staleSave || submitError" class="min-w-0 text-xs text-destructive">{{ staleSave ? STALE_SAVE : submitError }}</p>
         <p v-else-if="saveBlocked && !(saving || submitting)" class="min-w-0 text-xs text-muted-foreground">{{ saveBlocked }}</p>
         <Button v-if="!readOnly" data-tour="editor-save" data-tutorial="dataset-save" :disabled="!canSave || saving || submitting" @click="void save()">
           <Spinner v-if="saving || submitting" class="text-current" aria-hidden="true" />
-          <Send v-else class="h-4 w-4" />
+          <component :is="mode === 'edit' ? Save : Plus" v-else class="h-4 w-4" />
           {{ saving || submitting ? (mode === 'edit' ? 'Saving' : 'Creating') : (mode === 'edit' ? 'Save changes' : 'Create dataset') }}
         </Button>
       </IssueDrawer>

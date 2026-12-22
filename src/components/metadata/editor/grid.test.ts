@@ -29,6 +29,7 @@ const shared = {
   vue: VueRuntime,
   '@lucide/vue': new Proxy({}, { get: () => EmptyStub }),
   '@/components/ui/Button.vue': moduleDefault(ButtonStub),
+  '@/components/ui/DateField.vue': moduleDefault(InputStub),
   '@/components/ui/Input.vue': moduleDefault(InputStub),
   './IssueMark.vue': moduleDefault(EmptyStub),
   './grid': Grid,

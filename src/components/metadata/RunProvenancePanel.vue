@@ -91,7 +91,7 @@ const ranItems = computed(() => {
   if (props.published) items.push({ key: 'published', label: 'Recorded', value: formatDateTime(props.published) })
   if (run.workspaceBucket) items.push({ key: 'workspace', label: 'Workspace', value: run.workspaceBucket, mono: true })
   if (props.documentId) {
-    items.push({ key: 'record', label: 'Record id', value: props.documentId, mono: true })
+    items.push({ key: 'record', label: 'Record ID', value: props.documentId, mono: true })
     items.push({ key: 'api', label: 'API', value: `${apiBaseUrl.value.replace(/\/+$/, '')}/metadata/${props.documentId}`, mono: true })
   }
   return items
@@ -261,6 +261,14 @@ function groupLinks(group: FileGroup): { href: string; label: string }[] {
 function groupSize(group: FileGroup): string {
   return group.bytes.complete ? formatBytes(group.bytes.total) : ''
 }
+// The dataset lists every file in its Files section, so a long list opens here on request.
+const switched = ref<Set<string>>(new Set())
+const listed = (key: string, count: number) => (count <= 3) !== switched.value.has(key)
+function toggleList(key: string) {
+  const next = new Set(switched.value)
+  if (!next.delete(key)) next.add(key)
+  switched.value = next
+}
 </script>
 
 <template>
@@ -287,7 +295,8 @@ function groupSize(group: FileGroup): string {
                 <p v-if="card.kinds" class="mt-0.5 text-xs text-muted-foreground">{{ card.kinds }}</p>
               </div>
             </div>
-            <ul class="divide-y divide-border-subtle border-t border-border-subtle">
+            <button type="button" class="flex w-full items-center gap-1.5 border-t border-border-subtle px-5 py-2 text-left text-xs font-medium text-primary hover:bg-muted/40" :aria-expanded="listed(card.key, card.files.length)" @click="toggleList(card.key)"><ChevronRight class="size-3.5 transition-transform" :class="listed(card.key, card.files.length) ? 'rotate-90' : ''" aria-hidden="true" />{{ listed(card.key, card.files.length) ? 'Hide the files' : 'Show the files' }}</button>
+            <ul v-if="listed(card.key, card.files.length)" class="divide-y divide-border-subtle border-t border-border-subtle">
               <li v-for="entry in card.pager.shown" :key="entry.key">
                 <div v-if="entry.kind === 'group'" class="px-5 py-2">
                   <button type="button" class="flex w-full items-center gap-2 text-left text-sm font-medium text-foreground hover:text-primary" :aria-expanded="!collapsed[card.key].has(entry.key)" @click="toggle(card.key, entry.key)">

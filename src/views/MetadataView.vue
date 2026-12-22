@@ -342,7 +342,7 @@ function jumpTo(entityId: string) {
         <span class="block text-sm text-foreground">
           <template v-if="isRun">Run by </template>
           <template v-for="(person, index) in bylineNames" :key="person.id">
-            <button type="button" class="inline-block max-w-[20rem] truncate align-bottom underline decoration-border underline-offset-4 hover:decoration-foreground" :title="person.name" @click="openInfo(person.id)">{{ person.name }}</button><template v-if="index < bylineNames.length - 1">, </template>
+            <button type="button" class="inline-block max-w-[20rem] truncate align-bottom text-primary hover:underline" :title="person.name" @click="openInfo(person.id)">{{ person.name }}</button><template v-if="index < bylineNames.length - 1">, </template>
           </template>
         </span>
       </template>

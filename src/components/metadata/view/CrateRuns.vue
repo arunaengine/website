@@ -63,7 +63,7 @@ const { page, pageSize, shown, total, paged } = usePagedList(rows)
           <tr v-for="row in shown" :key="row.id" class="border-b border-border-subtle last:border-0">
             <td class="max-w-0 px-4 py-2">
               <div class="flex min-w-0 items-center gap-3">
-                <button type="button" class="min-w-0 truncate text-left underline decoration-border underline-offset-4 hover:decoration-foreground" :title="row.name" @click="emit('open', row.id)">{{ row.name }}</button>
+                <button type="button" class="min-w-0 truncate text-left text-primary hover:underline" :title="row.name" @click="emit('open', row.id)">{{ row.name }}</button>
                 <RouterLink v-if="row.workflowRunId" :to="{ name: 'workflow-run', params: { runId: row.workflowRunId } }" class="shrink-0 whitespace-nowrap text-xs text-primary hover:underline">View workflow run</RouterLink>
               </div>
             </td>

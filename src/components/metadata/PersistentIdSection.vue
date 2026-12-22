@@ -129,16 +129,15 @@ const dois = computed(() => doiRows(secondaryIdentifiers(rows.value, 'doi'), pro
 </script>
 
 <template>
-  <section class="surface overflow-hidden">
-    <header class="flex items-center justify-between gap-2 border-b border-border-subtle px-5 py-3.5">
-      <div class="flex items-center gap-2 text-sm font-medium text-foreground">
-        <Fingerprint class="h-4 w-4 text-primary" /> Identifiers
-      </div>
+  <section>
+    <header class="flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2 text-sm font-medium text-foreground">Persistent ID</div>
       <RefreshButton :busy="spinning" sr-label="Re-check PID status" @click="onRefresh" />
     </header>
 
-    <div class="space-y-3 p-5">
-      <div class="flex flex-wrap items-center gap-2">
+    <div class="mt-1 space-y-3">
+      <!-- The facts at the top of the page name the ID and its state when all is well. -->
+      <div v-if="!shown || state !== 'active'" class="flex flex-wrap items-center gap-2">
         <span class="w-10 shrink-0 text-xs text-muted-foreground">PID</span>
         <code class="min-w-0 break-all font-mono text-xs text-foreground" :title="pid"><span class="sm:hidden">{{ truncateMiddle(pid, 18, 10) }}</span><span class="max-sm:hidden">{{ pid }}</span></code>
         <CopyButton :value="pid" label="Copy PID" />
@@ -164,8 +163,7 @@ const dois = computed(() => doiRows(secondaryIdentifiers(rows.value, 'doi'), pro
             <ExternalLink :href="pid" label="Open landing page" class="text-xs" />
           </p>
           <p v-else-if="state === 'active'" class="text-xs text-muted-foreground">
-            The PID is registered, but the landing page only resolves datasets that are anonymously
-            visible; it answers 404 until this dataset is made public.
+            The link works for others once this dataset is public.
           </p>
           <p v-else-if="state === 'failed'" class="text-xs text-muted-foreground">
             {{ view.failure?.message ?? 'Registration failed on the PID authority.' }}

@@ -222,8 +222,8 @@ async function copyId() {
               <tbody>
                 <tr v-for="ref in shown" :key="ref.key" class="border-b border-border-subtle last:border-0">
                   <td class="py-1.5 pr-3">
-                    <RouterLink v-if="ref.dataset" :to="{ name: 'dataset', params: { id: ref.dataset } }" class="underline decoration-border underline-offset-4 hover:decoration-foreground" @click="emit('update:open', false)">{{ ref.name }}</RouterLink>
-                    <button v-else type="button" class="text-left underline decoration-border underline-offset-4 hover:decoration-foreground" :title="ref.id" @click="drill(ref.id)">{{ ref.name }}</button>
+                    <RouterLink v-if="ref.dataset" :to="{ name: 'dataset', params: { id: ref.dataset } }" class="text-primary hover:underline" @click="emit('update:open', false)">{{ ref.name }}</RouterLink>
+                    <button v-else type="button" class="text-left text-primary hover:underline" :title="ref.id" @click="drill(ref.id)">{{ ref.name }}</button>
                   </td>
                   <td class="py-1.5 text-muted-foreground">{{ ref.property }}</td>
                 </tr>

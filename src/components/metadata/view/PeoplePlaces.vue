@@ -24,9 +24,11 @@ const roles = computed(() => {
   return [...groups.entries()].sort(([a], [b]) => (a === 'Other' ? 1 : b === 'Other' ? -1 : 0))
 })
 const peopleCount = computed(() => presentation.value.people.length + presentation.value.organizations.length)
-const places = computed(() =>
-  presentation.value.entities.filter((entity) => entity.kind === 'places').map((entity) => ({ id: entity.id, name: entity.name, icon: MapPin })),
-)
+// Up to three places stand with the facts of the dataset.
+const places = computed(() => {
+  const named = presentation.value.entities.filter((entity) => entity.kind === 'places')
+  return named.length > 3 ? named.map((entity) => ({ id: entity.id, name: entity.name, icon: MapPin })) : []
+})
 </script>
 
 <template>

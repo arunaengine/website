@@ -2,6 +2,7 @@
 // The data entities a dataset references as a folder tree, plus the datasets that reference one
 // file, looked up across the Realm on its content identity. A row opens its entity for the rest.
 // A linked bucket or folder also shows what the realm knows: its node, counts and top entries.
+import ObjectIcon from '@/components/data/ObjectIcon.vue'
 import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import ReferencedBy from '@/components/data/ReferencedBy.vue'
@@ -179,6 +180,9 @@ function formatsOf(row: DataEntityNode): string {
   if (!formats.size && linkedPart(row)) layout.value.rows.forEach((entry) => entry.format && formats.add(entry.format))
   return [...formats].join(', ')
 }
+// "text/tab-separated-values" is a word for programs; people know it as TSV.
+const FORMAT_WORDS: Record<string, string> = { 'text/tab-separated-values': 'TSV', 'text/csv': 'CSV', 'text/plain': 'Text', 'application/json': 'JSON', 'application/ld+json': 'JSON-LD', 'application/pdf': 'PDF', 'application/gzip': 'GZIP', 'application/zip': 'ZIP', 'application/vnd.apache.parquet': 'Parquet', 'text/html': 'HTML', 'text/markdown': 'Markdown' }
+const formatWords = (formats: string) => formats.split(', ').map((format) => FORMAT_WORDS[format] ?? (/^image\/(\w+)$/.exec(format)?.[1]?.toUpperCase() ?? format)).join(', ')
 const storedOn = (row: DataEntityNode) => partOf(row)?.nodes ?? []
 const storedShown = computed(() => shown.value.some((row) => storedOn(row).length))
 // A flat list of files has no folder whose files could be counted.
@@ -318,17 +322,17 @@ function openPreview(row: DataEntity) {
                         <component :is="isOpen(row) ? ChevronDown : ChevronRight" class="size-3.5" />
                       </IconButton>
                     </span>
-                    <component :is="row.directory ? (isOpen(row) ? FolderOpen : Folder) : FileIcon" class="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                    <ObjectIcon :name="row.name" :folder="row.directory" class="size-[18px]" />
                     <RouterLink
                       v-if="partOf(row)?.route && currentUser"
                       :to="partOf(row)!.route!"
-                      class="min-w-0 truncate underline decoration-border underline-offset-4 hover:decoration-foreground"
+                      class="min-w-0 truncate hover:text-primary hover:underline"
                       :title="`Open ${row.name} in Data`"
                     >{{ row.name }}</RouterLink>
                     <button
                       v-else
                       type="button"
-                      class="min-w-0 truncate text-left underline decoration-border underline-offset-4 hover:decoration-foreground"
+                      class="min-w-0 truncate text-left hover:text-primary hover:underline"
                       @click="emit('info', row.id)"
                     >{{ row.name }}</button>
                     <span v-if="externalHost(row)" :title="`Kept at ${externalHost(row)}`" class="text-xs font-normal text-muted-foreground">External</span>
@@ -336,7 +340,7 @@ function openPreview(row: DataEntity) {
                   <span v-if="sizeOf(row)" class="block text-xs tabular-nums text-muted-foreground sm:hidden" :style="{ paddingLeft: `${4 + row.depth * 1.5}rem` }">{{ sizeOf(row) }}</span>
                   <span v-if="partOf(row)?.problem" class="block text-xs text-muted-foreground" :style="{ paddingLeft: `${3.75 + row.depth * 1.5}rem` }">{{ partOf(row)!.problem }}</span>
                 </td>
-                <td class="truncate px-3 py-1.5 text-right text-xs text-muted-foreground max-sm:hidden" :title="formatsOf(row)">{{ formatsOf(row) }}</td>
+                <td class="truncate px-3 py-1.5 text-right text-xs text-muted-foreground max-sm:hidden" :title="formatsOf(row)">{{ formatWords(formatsOf(row)) }}</td>
                 <td v-if="foldersShown" class="whitespace-nowrap px-3 py-1.5 text-right text-xs tabular-nums text-muted-foreground max-sm:hidden">{{ filesOf(row) }}</td>
                 <td class="whitespace-nowrap px-3 py-1.5 text-right text-xs tabular-nums text-muted-foreground max-sm:hidden">{{ sizeOf(row) }}</td>
                 <td v-if="storedShown" class="px-3 py-1.5 max-md:hidden"><NodeChips :nodes="storedOn(row)" /></td>
@@ -382,17 +386,17 @@ function openPreview(row: DataEntity) {
                   <tr v-if="item.kind === 'entry'" class="border-t border-border-subtle">
                     <td class="max-w-0 py-1.5 pr-3">
                       <span class="flex min-w-0 items-center gap-2" :style="{ paddingLeft: `${2.5 + item.depth * 1.5}rem` }">
-                        <component :is="item.entry.folder ? (item.open ? FolderOpen : Folder) : FileIcon" class="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-                        <a v-if="item.entry.download" :href="item.entry.download" download class="min-w-0 truncate underline decoration-border underline-offset-4 hover:decoration-foreground" :title="`Download ${item.entry.name}`">{{ item.entry.name }}</a>
+                        <ObjectIcon :name="item.entry.name" :folder="item.entry.folder" class="size-[18px]" />
+                        <a v-if="item.entry.download" :href="item.entry.download" download class="min-w-0 truncate hover:text-primary hover:underline" :title="`Download ${item.entry.name}`">{{ item.entry.name }}</a>
                         <button
                           v-else-if="!currentUser && item.entry.prefix"
                           type="button"
-                          class="min-w-0 truncate text-left underline decoration-border underline-offset-4 hover:decoration-foreground"
+                          class="min-w-0 truncate text-left hover:text-primary hover:underline"
                           :aria-expanded="item.open"
                           :title="item.open ? `Close ${item.entry.name}` : `Open ${item.entry.name}`"
                           @click="toggleFolder(partOf(row)!, item.entry.prefix)"
                         >{{ item.entry.name }}</button>
-                        <RouterLink v-else :to="item.entry.route" class="min-w-0 truncate underline decoration-border underline-offset-4 hover:decoration-foreground" :title="item.entry.name">{{ item.entry.name }}</RouterLink>
+                        <RouterLink v-else :to="item.entry.route" class="min-w-0 truncate hover:text-primary hover:underline" :title="item.entry.name">{{ item.entry.name }}</RouterLink>
                       </span>
                     </td>
                     <td class="max-sm:hidden"></td>
@@ -435,7 +439,7 @@ function openPreview(row: DataEntity) {
                 <td :colspan="columns" class="py-1.5 pr-3 text-xs" :style="{ paddingLeft: `${3.75 + row.depth * 1.5}rem` }">
                   <span class="text-muted-foreground">Also linked by</span>
                   <template v-for="(other, index) in partOf(row)!.others" :key="other.document_id">
-                    <RouterLink :to="{ name: 'dataset', params: { id: other.document_id } }" class="ml-1.5 underline decoration-border underline-offset-4 hover:decoration-foreground">{{ other.title || other.document_path }}</RouterLink><template v-if="index < partOf(row)!.others.length - 1">,</template>
+                    <RouterLink :to="{ name: 'dataset', params: { id: other.document_id } }" class="ml-1.5 hover:text-primary hover:underline">{{ other.title || other.document_path }}</RouterLink><template v-if="index < partOf(row)!.others.length - 1">,</template>
                   </template>
                 </td>
               </tr>
@@ -470,9 +474,9 @@ function openPreview(row: DataEntity) {
             <tr v-for="entry in layout.rows" :key="entry.id" class="border-b border-border-subtle last:border-0">
               <td class="max-w-0 py-1.5 pr-3">
                 <span class="flex min-w-0 items-center gap-2.5">
-                  <component :is="entry.folder ? Folder : FileIcon" class="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                  <ObjectIcon :name="entry.template" :folder="entry.folder" class="size-[18px]" />
                   <span class="min-w-0">
-                    <button type="button" class="block max-w-full truncate text-left font-mono text-xs underline decoration-border underline-offset-4 hover:decoration-foreground" @click="emit('info', entry.id)">{{ entry.template }}</button>
+                    <button type="button" class="block max-w-full truncate text-left font-mono text-xs hover:text-primary hover:underline" @click="emit('info', entry.id)">{{ entry.template }}</button>
                     <span v-if="entry.description" class="block truncate text-xs text-muted-foreground">{{ entry.description }}</span>
                   </span>
                 </span>

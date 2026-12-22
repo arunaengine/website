@@ -18,7 +18,7 @@ import { ChevronDown, ChevronUp, Info } from '@lucide/vue'
 
 const props = defineProps<{ state: DatasetViewState }>()
 const emit = defineEmits<{ (e: 'open', id: string): void; (e: 'persistent-id', address: string | null): void }>()
-const { current, currentCrate, presentation, licenseLabel, loadingCrate, crateNotReady, crateError, cratePending, detailId, fetchCrate } = props.state
+const { current, currentCrate, presentation, licenseLabel, loadingCrate, crateNotReady, crateError, cratePending, detailId, fetchCrate, fetchedSummary } = props.state
 
 const facts = computed(() => aboutFacts(currentCrate.value))
 const fields = computed(() => presentation.value.fields.filter((field) => !ABOUT_KEYS.has(field.key)))
@@ -36,6 +36,11 @@ watch(() => current.value?.description, () => {
   expanded.value = false
   void nextTick(measure)
 })
+// Up to three places stand with the facts; more get a section of their own.
+const places = computed(() => {
+  const named = presentation.value.entities.filter((entity) => entity.kind === 'places')
+  return named.length <= 3 ? named : []
+})
 </script>
 
 <template>
@@ -43,41 +48,47 @@ watch(() => current.value?.description, () => {
     <SectionHeading id="about-heading" title="About" :icon="Info" />
     <div class="surface p-5">
       <div v-if="current?.description" class="mb-5">
-        <p class="text-xs text-muted-foreground">Description</p>
-        <p ref="description" class="mt-0.5 max-w-[90ch] whitespace-pre-line text-sm" :class="expanded ? '' : 'line-clamp-3'">{{ current.description }}</p>
+        <p class="type-label">Description</p>
+        <p ref="description" class="mt-1 max-w-[90ch] whitespace-pre-line text-sm" :class="expanded ? '' : 'line-clamp-3'">{{ current.description }}</p>
         <Button v-if="clamped || expanded" variant="ghost" size="sm" class="mt-1 h-7 px-2" :aria-expanded="expanded" @click="expanded = !expanded">
           <component :is="expanded ? ChevronUp : ChevronDown" class="h-3.5 w-3.5" /> {{ expanded ? 'Show less' : 'Show more' }}
         </Button>
       </div>
 
-      <dl class="mb-5 grid grid-cols-2 gap-x-6 gap-y-3 border-y border-border-subtle py-4 sm:grid-cols-4">
+      <dl class="mb-5 grid grid-cols-2 gap-x-6 gap-y-5 border-y border-border-subtle py-5 sm:grid-cols-3 xl:flex xl:flex-wrap xl:gap-x-14">
         <div class="min-w-0">
-          <dt class="text-xs text-muted-foreground">License</dt>
-          <dd class="mt-0.5 truncate text-sm">
+          <dt class="type-label">License</dt>
+          <dd class="mt-1 truncate text-sm">
             <a v-if="current?.license && isHttpUrl(current.license)" :href="current.license" target="_blank" rel="noopener noreferrer" class="text-primary hover:underline" :title="current.license">{{ licenseLabel }}</a>
             <span v-else-if="current?.license" :title="current.license">{{ licenseLabel }}</span>
             <span v-else class="text-muted-foreground">Not given</span>
           </dd>
         </div>
         <div v-if="facts.published" class="min-w-0">
-          <dt class="text-xs text-muted-foreground">Published</dt>
-          <dd class="mt-0.5 truncate text-sm tabular-nums">{{ facts.published }}</dd>
+          <dt class="type-label">Published</dt>
+          <dd class="mt-1 truncate text-sm tabular-nums">{{ facts.published }}</dd>
         </div>
         <div v-if="facts.modified" class="min-w-0">
-          <dt class="text-xs text-muted-foreground">Modified</dt>
-          <dd class="mt-0.5 truncate text-sm tabular-nums">{{ facts.modified }}</dd>
+          <dt class="type-label">Modified</dt>
+          <dd class="mt-1 truncate text-sm tabular-nums">{{ facts.modified }}</dd>
         </div>
         <div v-if="facts.size" class="min-w-0">
-          <dt class="text-xs text-muted-foreground">Size</dt>
-          <dd class="mt-0.5 truncate text-sm tabular-nums">{{ facts.size }}</dd>
+          <dt class="type-label">Size</dt>
+          <dd class="mt-1 truncate text-sm tabular-nums">{{ facts.size }}</dd>
         </div>
         <div v-if="facts.files" class="min-w-0">
-          <dt class="text-xs text-muted-foreground">Files</dt>
-          <dd class="mt-0.5 truncate text-sm tabular-nums">{{ formatCount(facts.files) }}</dd>
+          <dt class="type-label">Files</dt>
+          <dd class="mt-1 truncate text-sm tabular-nums">{{ formatCount(facts.files) }}</dd>
+        </div>
+        <div v-if="places.length" class="min-w-0">
+          <dt class="type-label">{{ places.length === 1 ? 'Place' : 'Places' }}</dt>
+          <dd class="mt-1 text-sm">
+            <template v-for="(place, index) in places" :key="place.id"><template v-if="index">, </template><button type="button" class="text-left text-primary hover:underline" @click="emit('open', place.id)">{{ place.name }}</button></template>
+          </dd>
         </div>
         <div class="min-w-0">
-          <dt class="text-xs text-muted-foreground">Profile</dt>
-          <dd class="mt-0.5 text-sm"><ProfileSummary :state="state" /></dd>
+          <dt class="type-label">Profile</dt>
+          <dd class="mt-1 text-sm"><ProfileSummary :state="state" /></dd>
         </div>
       </dl>
 
@@ -103,7 +114,7 @@ watch(() => current.value?.description, () => {
             </template>
           </dd>
         </template>
-        <PersistentIdRow v-if="detailId" :document-id="detailId" @active="(address: string | null) => emit('persistent-id', address)" />
+        <PersistentIdRow v-if="detailId" :document-id="detailId" :is-public="fetchedSummary?.public" @active="(address: string | null) => emit('persistent-id', address)" />
         <template v-if="facts.doi">
           <dt class="text-muted-foreground">DOI</dt>
           <dd class="min-w-0"><a :href="facts.doi" target="_blank" rel="noopener noreferrer" class="block truncate text-primary hover:underline">{{ facts.doi }}</a></dd>

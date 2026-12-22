@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import DateField from '@/components/ui/DateField.vue'
 import { ref, watch } from 'vue'
 import Input from '@/components/ui/Input.vue'
 import Textarea from '@/components/ui/Textarea.vue'
@@ -200,7 +201,7 @@ watch(
       </div>
       <div>
         <label class="text-xs font-medium text-foreground">Date published</label>
-        <Input v-model="builder.datePublished" type="date" class="mt-1" :invalid="fieldError('datePublished') ? 'error' : undefined" />
+        <DateField v-model="builder.datePublished" class="mt-1" :invalid="fieldError('datePublished') ? 'error' : undefined" />
         <p v-if="fieldError('datePublished')" class="mt-1 text-xs text-destructive">{{ fieldError('datePublished') }}</p>
       </div>
       <div>

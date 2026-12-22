@@ -130,6 +130,7 @@ const PropertyEditor = compileClientComponent(new URL('./PropertyEditor.vue', im
 const RootForm = compileClientComponent(new URL('./RootForm.vue', import.meta.url), {
   vue: VueRuntime,
   '@lucide/vue': new Proxy({}, { get: () => EmptyStub }),
+  '@/components/ui/DateField.vue': moduleDefault(FieldStub('input')),
   '@/components/ui/Input.vue': moduleDefault(FieldStub('input')),
   '@/components/ui/Select.vue': moduleDefault(SelectStub),
   '@/components/ui/SearchableSelect.vue': moduleDefault(SelectStub),

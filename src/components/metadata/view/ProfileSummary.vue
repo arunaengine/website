@@ -74,7 +74,7 @@ const issuesOpen = ref(false)
     </span>
     <span class="flex flex-wrap gap-x-3 gap-y-1">
       <template v-for="profile in profiles" :key="profile.key">
-        <RouterLink v-if="profile.profileId" :to="{ name: 'profile', params: { profileId: profile.profileId } }" class="text-foreground underline decoration-border underline-offset-4 hover:decoration-foreground">{{ profile.label }}</RouterLink>
+        <RouterLink v-if="profile.profileId" :to="{ name: 'profile', params: { profileId: profile.profileId } }" class="text-primary hover:underline">{{ profile.label }}</RouterLink>
         <a v-else-if="profile.href" :href="profile.href" target="_blank" rel="noopener noreferrer" class="text-primary hover:underline" :title="profile.key">{{ profile.label }}</a>
         <span v-else :title="profile.key">{{ profile.label }}</span>
       </template>

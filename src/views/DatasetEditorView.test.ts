@@ -1068,12 +1068,12 @@ describe('DatasetEditorView', () => {
     const mounted = await mountApp(DatasetEditorView)
     await click(element(mounted.root, (node) => node.props.role === 'tab' && content(node).trim() === 'Graph'))
 
-    await click(element(mounted.root, (node) => node.tag === 'button' && content(node).trim() === 'Next issue'))
+    await click(element(mounted.root, (node) => node.tag === 'button' && content(node).trim() === 'Next field'))
 
     expect(content(mounted.root)).not.toContain('Graph pane')
     expect(content(mounted.root)).toContain('Seed dataset')
     await click(button(mounted.root, 'Seed dataset'))
-    expect(button(mounted.root, 'Next issue')).toBeTruthy()
+    expect(button(mounted.root, 'Next field')).toBeTruthy()
     mounted.app.unmount()
   })
 
@@ -1083,7 +1083,7 @@ describe('DatasetEditorView', () => {
     await click(button(mounted.root, 'License dataset'))
 
     expect(content(mounted.root)).toContain('Drawer issues 0')
-    expect(content(mounted.root)).not.toContain('Next issue')
+    expect(content(mounted.root)).not.toContain('Next field')
     expect(content(mounted.root)).not.toContain('No open issues')
     mounted.app.unmount()
   })

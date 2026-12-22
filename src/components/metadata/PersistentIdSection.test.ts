@@ -85,7 +85,7 @@ describe('PersistentIdSection polling', () => {
     expect(listPersistentIds).toHaveBeenCalledTimes(1)
     await tick(1)
     expect(listPersistentIds).toHaveBeenCalledTimes(2)
-    expect(content(mounted.root)).toContain('Active')
+    expect(content(mounted.root)).toContain('The identifier redirects')
 
     await tick(60000)
     expect(listPersistentIds).toHaveBeenCalledTimes(2)
@@ -150,7 +150,6 @@ describe('PersistentIdSection DOIs', () => {
     const mounted = await mount()
     const text = content(mounted.root)
 
-    expect(text).toContain('Identifiers')
     expect(text).toContain('DOI10.5281/zenodo.42Published from here')
     expect(text).toContain('Imported')
     mounted.app.unmount()

@@ -123,6 +123,7 @@ const ui = {
   '@/components/ui/DropdownMenuItem.vue': moduleDefault(GenericStub),
   '@/components/ui/DropdownMenuTrigger.vue': moduleDefault(GenericStub),
   '@/components/ui/Button.vue': moduleDefault(ButtonStub),
+  '@/components/ui/DateField.vue': moduleDefault(Input),
   '@/components/ui/Input.vue': moduleDefault(Input),
   '@/components/ui/Select.vue': moduleDefault(SelectStub),
   '@/components/ui/SearchableSelect.vue': moduleDefault(SelectStub),

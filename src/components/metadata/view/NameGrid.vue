@@ -28,7 +28,7 @@ const { page, pageSize, shown, total, paged } = usePagedList(matching)
     <ul class="grid gap-x-6 gap-y-1.5 sm:grid-cols-2 lg:grid-cols-3">
       <li v-for="item in shown" :key="item.id" class="flex min-w-0 items-center gap-2 text-sm">
         <component :is="item.icon" class="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-        <button type="button" class="min-w-0 truncate text-left underline decoration-border underline-offset-4 hover:decoration-foreground" :title="item.name" @click="emit('open', item.id)">{{ item.name }}</button>
+        <button type="button" class="min-w-0 truncate text-left text-primary hover:underline" :title="item.name" @click="emit('open', item.id)">{{ item.name }}</button>
         <RouterLink :to="{ name: 'datasets', query: { q: item.name } }" class="shrink-0 text-muted-foreground hover:text-foreground" :aria-label="`Search datasets with ${item.name}`" :title="`Search datasets with ${item.name}`">
           <Search class="h-3.5 w-3.5" aria-hidden="true" />
         </RouterLink>

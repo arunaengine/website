@@ -83,7 +83,7 @@ function pick(entityId: string) {
 
 <template>
   <aside class="w-full shrink-0 @min-[60rem]:w-72">
-    <div class="surface flex flex-col " :class="draft.entities.length > 40 ? '@min-[60rem]:sticky @min-[60rem]:top-[4.5rem] @min-[60rem]:max-h-[calc(100vh-10rem)]' : ''">
+    <div class="surface flex flex-col overflow-hidden" :class="draft.entities.length > 40 ? '@min-[60rem]:sticky @min-[60rem]:top-[4.5rem] @min-[60rem]:max-h-[calc(100vh-10rem)]' : ''">
       <button
         type="button"
         class="flex items-center gap-2 border-b border-border-subtle px-3 py-2 text-left text-xs font-medium text-foreground @min-[60rem]:hidden"

@@ -45,7 +45,7 @@ defineExpose({ reload: () => pidSection.value?.reload() })
         <template v-if="groupId">
           <dt class="text-muted-foreground">Group</dt>
           <dd>
-            <RouterLink v-if="group" :to="{ name: 'group', params: { id: groupId } }" class="underline decoration-border underline-offset-4 hover:decoration-foreground">{{ group.name }}</RouterLink>
+            <RouterLink v-if="group" :to="{ name: 'group', params: { id: groupId } }" class="text-primary hover:underline">{{ group.name }}</RouterLink>
             <span v-else :title="groupId">{{ truncateMiddle(groupId) }}</span>
           </dd>
         </template>

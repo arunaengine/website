@@ -1,5 +1,6 @@
 <script setup lang="ts">
 // The dataset's persistent ID with its state, as one About row; Details explains the state.
+import { Lock } from '@lucide/vue'
 import { computed, ref, watch } from 'vue'
 import Badge from '@/components/ui/Badge.vue'
 import CopyButton from '@/components/ui/CopyButton.vue'
@@ -8,7 +9,7 @@ import { graphIriFor } from '@/lib/graphIri'
 import { listPersistentIds, pidStateMeta, type PersistentIdView } from '@/lib/pid'
 import { truncateMiddle } from '@/lib/utils'
 
-const props = defineProps<{ documentId: string }>()
+const props = defineProps<{ documentId: string; isPublic?: boolean }>()
 /** The address once the ID is registered and resolves, else null. */
 const emit = defineEmits<{ (e: 'active', address: string | null): void }>()
 const { apiBaseUrl, authToken, sessionEpoch } = useAruna()
@@ -38,5 +39,6 @@ const meta = computed(() => pidStateMeta(view.value?.state ?? 'unknown'))
     <code class="min-w-0 truncate font-mono text-xs" :title="pid"><span class="sm:hidden">{{ truncateMiddle(pid, 18, 10) }}</span><span class="max-sm:hidden">{{ pid }}</span></code>
     <CopyButton :value="pid" label="Copy persistent ID" />
     <Badge state v-if="read" :variant="meta.variant">{{ meta.label }}</Badge>
+    <span v-if="view?.state === 'active' && isPublic === false" class="inline-flex items-center gap-1.5 text-xs text-muted-foreground"><Lock class="size-3.5" aria-hidden="true" />Opens for others once the dataset is public</span>
   </dd>
 </template>

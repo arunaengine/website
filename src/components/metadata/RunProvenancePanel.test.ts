@@ -173,7 +173,7 @@ describe('RunProvenancePanel record facts', () => {
     const mounted = await mountApp(RunProvenancePanel, { props: { run, documentId: 'doc-1', published: '2026-10-29T10:00:00Z' } })
     const copies = nodes(mounted.root).filter((node) => node.props['data-copy']).map((node) => node.props['data-copy'])
 
-    expect(content(mounted.root)).toContain('Record iddoc-1')
+    expect(content(mounted.root)).toContain('Record IDdoc-1')
     expect(copies).toEqual(['doc-1', 'https://api.test/metadata/doc-1', 'run.sh'])
     expect(content(mounted.root)).toContain('Recorded')
     expect(content(mounted.root)).not.toContain('Show provenance')
@@ -193,14 +193,22 @@ const stored = (bucket: string, key: string, size: string, extra: Record<string,
   ...extra,
 })
 
+// Lists of more than three files wait behind one button.
+async function openLists(root: Parameters<typeof nodes>[0]) {
+  for (const node of nodes(root).filter((entry) => entry.tag === 'button' && content(entry).includes('Show the files'))) (node.props.onClick as () => void)()
+  await VueRuntime.nextTick()
+}
+
 describe('RunProvenancePanel grouped files', () => {
-  it('opens groups at first, pages each card and toggles one card without moving the other', async () => {
+  it('opens a long list on request, pages each card and toggles one card without moving the other', async () => {
     const inputs = [
       stored('laptop', 'my-genome/genome.fasta', '4900000', { device: 'device-1', name: 'work/in/genome.fasta' }),
       ...Array.from({ length: 66 }, (_, index) => stored('bakta-db', `db/part-${index}.dmnd`, '1000', { partOf: [DATABASE, RELEASE] })),
     ]
     const outputs = Array.from({ length: 13 }, (_, index) => stored('laptop', `results/bakta/genome-${index}.tsv`, '100'))
     const mounted = await mountApp(RunProvenancePanel, { props: { run: { inputs, outputs } } })
+    expect(content(mounted.root)).not.toContain('genome.fasta')
+    await openLists(mounted.root)
     const text = content(mounted.root)
 
     expect(text).toContain('genome.fasta')
@@ -233,6 +241,7 @@ describe('RunProvenancePanel grouped files', () => {
   it('pages the files of one folder, the same in both cards', async () => {
     const files = (folder: string) => Array.from({ length: 12 }, (_, index) => stored('laptop', `${folder}/part-${index % 2}/file-${index}.tsv`, '100'))
     const mounted = await mountApp(RunProvenancePanel, { props: { run: { inputs: files('in'), outputs: files('out') } } })
+    await openLists(mounted.root)
     expect(content(mounted.root)).toContain('part-0/file-0.tsv')
     expect(content(mounted.root)).not.toContain('file-11.tsv')
     expect(content(mounted.root)).not.toContain('Show all')

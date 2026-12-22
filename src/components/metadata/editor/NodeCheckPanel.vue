@@ -7,7 +7,7 @@ import type { ProfileValidationPreviewResponse } from '@/lib/api'
 import { collectIssues, type WriteIssue } from '@/lib/crate/issues'
 import { displayName, entityName, findEntity, rootId, type CrateDraft } from '@/lib/crate/editor'
 import { truncateMiddle } from '@/lib/utils'
-import { Check, RefreshCw, TriangleAlert } from '@lucide/vue'
+import { RefreshCw, TriangleAlert } from '@lucide/vue'
 
 // The node validates the draft exactly as a save would, without saving. It runs
 // on demand and once more before every save. Only its verdict (or a refused
@@ -125,11 +125,10 @@ function groupName(entityId: string): string {
 
     <div v-else-if="outcome === 'accepted'" class="space-y-3">
       <Notice :tone="profileUnchecked ? 'warning' : 'success'">
-        <p class="flex items-center gap-2">
-          <Check class="h-3.5 w-3.5 shrink-0" />
+        <p>
           {{ profileUnchecked ? 'The node checked only the structure of this dataset.' : 'The node would accept this dataset.' }}
         </p>
-        <p class="mt-0.5 pl-5 text-xs text-muted-foreground">{{ profileLine }}</p>
+        <p class="mt-0.5 text-xs text-muted-foreground">{{ profileLine }}</p>
       </Notice>
       <section v-for="group in advisoryGroups" :key="group.entityId" class="rounded-lg border border-border">
         <header class="flex items-center justify-between gap-3 border-b border-border-subtle px-3 py-2">

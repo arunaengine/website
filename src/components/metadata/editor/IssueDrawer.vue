@@ -16,7 +16,7 @@ import { ChevronDown, ChevronUp, CircleCheck } from '@lucide/vue'
 // Everything outstanding in one place: the editor's own advisory checks and
 // what the node answered (a rejected preview or write), each with a jump. The
 // default slot holds the save action at the end of the bar.
-const props = defineProps<{ draft: CrateDraft; issues: LiveIssue[]; nodeIssues?: CheckIssue[] }>()
+const props = defineProps<{ draft: CrateDraft; issues: LiveIssue[]; nodeIssues?: CheckIssue[]; calm?: boolean }>()
 const emit = defineEmits<{ (e: 'jump', entityId: string): void }>()
 
 type Tone = 'error' | 'warning' | 'rejected' | 'advisory'
@@ -67,6 +67,8 @@ const counts = computed(() => {
 const summary = computed(() => {
   const total = entries.value.length
   if (!total) return 'No open issues'
+  // A fresh draft has fields to fill in, not issues.
+  if (props.calm) return total === 1 ? '1 field left to fill in' : `${total} fields left to fill in`
   return total === 1 ? '1 open issue' : `${total} open issues`
 })
 

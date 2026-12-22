@@ -27,6 +27,7 @@ const LinkStub = defineComponent({
 
 const DatasetFiles = compileClientComponent(new URL('./DatasetFiles.vue', import.meta.url), {
   vue: VueRuntime,
+  '@/components/data/ObjectIcon.vue': moduleDefault({ render: () => null }),
   'vue-router': { RouterLink: LinkStub },
   '@/components/data/ReferencedBy.vue': moduleDefault(Slot),
   '@/components/metadata/view/VersionActions.vue': moduleDefault(defineComponent({ props: { realmId: String, versionId: String }, setup: (props) => () => h('em', `version actions ${props.realmId}/${props.versionId}`) })),
