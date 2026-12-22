@@ -358,7 +358,7 @@ watch(
           <label id="compute-drain" class="flex min-h-14 cursor-pointer items-center gap-3 px-5 py-3">
             <IconTile :icon="ServerCog" size="sm" />
             <span class="min-w-0 flex-1">
-              <span class="flex items-center gap-1.5 text-sm font-medium text-foreground">
+              <span class="text-sm font-medium text-foreground">
                 {{ snapshots.operator_draining ? 'Draining' : 'Accept new runs' }}{{ thisNode ? ` on ${thisNode}` : '' }}
                 <InfoHint label="Queued work continues while the switch is off." name="About accepting runs" />
               </span>

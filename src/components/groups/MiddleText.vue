@@ -8,5 +8,5 @@ const at = computed(() => Math.max(0, props.text.length - props.end))
 </script>
 
 <template>
-  <span class="flex min-w-0 max-w-full" :title="text"><span class="truncate" :style="{ maxWidth: `round(down, 100% - ${text.length - at - 0.1}ch, 1ch)` }">{{ text.slice(0, at) }}</span><span class="shrink-0 whitespace-pre">{{ text.slice(at) }}</span></span>
+  <span class="flex min-w-0 max-w-full" :title="text"><span class="truncate" :style="{ maxWidth: `calc(round(down, 100% - ${text.length - at - 0.1}ch, 1ch) + 0.2ch)` }">{{ text.slice(0, at) }}</span><span class="shrink-0 whitespace-pre">{{ text.slice(at) }}</span></span>
 </template>

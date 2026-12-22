@@ -69,7 +69,8 @@ const stateLabel = (run: RecentRun) => TES_STATE_META[run.task.state ?? 'UNKNOWN
           </div>
           <StatusPill v-if="run.task.state === 'COMPLETE'" :state="stateLabel(run)" tone="done" />
           <StatusPill v-else :state="stateLabel(run)" />
-          <ChevronRight v-if="run.task.id" class="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+          <!-- On a phone the state stands at the edge, so the names keep their room. -->
+          <ChevronRight v-if="run.task.id" class="size-4 shrink-0 text-muted-foreground max-sm:hidden" aria-hidden="true" />
         </li>
         <li v-if="state === 'ready' && !local && shown.length < SHOWN">
           <RouterLink :to="{ name: 'compute', query: { tab: 'catalog' } }" class="flex items-center gap-3 px-5 py-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted/40 hover:text-foreground">

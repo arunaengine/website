@@ -157,7 +157,7 @@ const databaseText = computed(() => {
         <!-- The initials of the group cards below name the parts of the bar, in its order; a narrow
              card shows percent and leaves the sizes to the tooltip. -->
         <template v-else-if="shares.length">
-          <span v-for="share in named(shares)" :key="share.label" :title="`${share.label}: ${share.text}`"><span class="font-medium text-foreground" aria-hidden="true">{{ groupInitials(share.label) }}</span><span class="sr-only">{{ share.label }}</span><span class="@[19rem]:hidden" aria-hidden="true">{{ percent(shares, share) }}</span><span class="sr-only @[19rem]:not-sr-only">{{ share.text }}</span></span>
+          <span v-for="share in named(shares)" :key="share.label" class="max-sm:w-full" :title="`${share.label}: ${share.text}`"><span class="font-medium text-foreground" aria-hidden="true">{{ groupInitials(share.label) }}</span><span class="sr-only">{{ share.label }}</span><span class="@[19rem]:hidden" aria-hidden="true">{{ percent(shares, share) }}</span><span class="sr-only @[19rem]:not-sr-only">{{ share.text }}</span></span>
           <span v-if="rest(shares).length" :title="restNames(shares)">{{ rest(shares).length }} more</span>
         </template>
       </OverviewCell>
@@ -166,7 +166,7 @@ const databaseText = computed(() => {
         <!-- With several groups the buckets stand beside the number, so the line can name the parts of the bar. -->
         <template v-if="buckets && fileShares.length" #unit>in {{ buckets.value }} {{ buckets.word }}</template>
         <template v-if="fileShares.length">
-          <span v-for="share in named(fileShares)" :key="share.label" :title="`${share.label}: ${share.text}`"><span class="font-medium text-foreground" aria-hidden="true">{{ groupInitials(share.label) }}</span><span class="sr-only">{{ share.label }}</span><span>{{ share.text }}</span></span>
+          <span v-for="share in named(fileShares)" :key="share.label" class="max-sm:w-full" :title="`${share.label}: ${share.text}`"><span class="font-medium text-foreground" aria-hidden="true">{{ groupInitials(share.label) }}</span><span class="sr-only">{{ share.label }}</span><span>{{ share.text }}</span></span>
           <span v-if="rest(fileShares).length" :title="restNames(fileShares)">{{ rest(fileShares).length }} more</span>
         </template>
         <span v-else-if="buckets"><b>{{ buckets.value }}</b> {{ buckets.word }}</span>

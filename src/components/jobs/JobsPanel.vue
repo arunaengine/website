@@ -240,12 +240,12 @@ const kindIcon = (job: JobStatusResponse) => (job.session_runtime !== undefined 
                 <span class="min-w-0 flex-1">
                   <span class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
                     <!-- The end of the ID tells two jobs of one kind apart, as it does for tokens. -->
-                    <span class="flex items-baseline gap-x-2 sm:whitespace-nowrap"><span class="font-medium text-foreground">{{ jobLabel(job) }}</span><span class="font-mono text-xs text-muted-foreground" :title="`ID ${job.job_id}`">{{ ending(job.job_id) }}</span></span>
+                    <span class="flex items-baseline gap-x-2 sm:whitespace-nowrap"><span class="font-medium text-foreground">{{ jobLabel(job) }}</span><span class="font-mono text-xs text-muted-foreground max-sm:hidden" :title="`ID ${job.job_id}`">{{ ending(job.job_id) }}</span></span>
                     <!-- A phone has no column for the state and the progress, so they stand in the row. -->
                     <span class="flex items-center gap-1.5 sm:hidden"><JobStateBadge :state="job.state" /><Badge v-if="job.cancel_requested && !job.finished_at" state variant="warn" size="sm">Canceling</Badge></span>
                   </span>
                   <!-- What it works on, where the record names it; the ID is in the details. -->
-                  <span class="block type-secondary sm:hidden">Created {{ relativeTime(job.created_at) }}</span>
+                  <span class="flex items-baseline gap-x-4 type-secondary sm:hidden"><span>Created {{ relativeTime(job.created_at) }}</span><span class="font-mono text-xs">{{ ending(job.job_id) }}</span></span>
                   <span v-if="jobProgressPercent(job.progress) !== null" class="mt-1.5 block space-y-1 sm:hidden">
                     <Progress :value="jobProgressPercent(job.progress)!" :label="`Progress: ${formatJobProgress(job.progress)}`" :bar-class="job.state === 'succeeded' ? 'bg-mark-ok' : undefined" class="h-1.5" />
                     <span class="block text-xs text-muted-foreground">{{ formatJobProgress(job.progress) }}</span>

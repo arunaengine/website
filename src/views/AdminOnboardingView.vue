@@ -337,8 +337,8 @@ const secretRows = computed<SecretRow[]>(() =>
       :docs="{ topic: 'realm-nodes-groups', section: 'Nodes and the realm' }"
     >
       <template #actions>
-        <Button size="sm" variant="outline" as-child>
-          <RouterLink :to="{ name: 'status' }"><Activity class="h-4 w-4" /> Status</RouterLink>
+        <Button size="sm" variant="outline" class="max-sm:px-2.5" as-child>
+          <RouterLink :to="{ name: 'status' }"><Activity class="h-4 w-4 max-sm:hidden" /> Status</RouterLink>
         </Button>
       </template>
     </PageHeader>
