@@ -31,8 +31,8 @@ export interface GraphWire {
 
 /** The gap between two layers and between two cards of one layer. */
 export const GAPS: Record<Direction, { layer: number; card: number }> = {
-  right: { layer: 44, card: 24 },
-  down: { layer: 34, card: 20 },
+  right: { layer: 48, card: 24 },
+  down: { layer: 44, card: 24 },
 }
 
 export const wireKey = (from: string, to: string) => `${from}->${to}`

@@ -15,7 +15,7 @@ describe('the reading direction of a workflow graph', () => {
       const { direction, places } = layGraph(ids, wires, sizeOf, room)
       expect(direction).toBe('right')
       expect(new Set(ids.map((id) => places[id]!.y)).size).toBe(1)
-      expect(ids.map((id) => places[id]!.x)).toEqual([0, 244, 488, 732])
+      expect(ids.map((id) => places[id]!.x)).toEqual([0, 248, 496, 744])
     }
   })
 
