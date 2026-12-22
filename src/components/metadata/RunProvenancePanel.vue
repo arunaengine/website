@@ -354,7 +354,7 @@ function groupSize(group: FileGroup): string {
           </template>
           <template #image="{ item }">
             <a v-if="run.container?.url" :href="run.container.url" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-primary hover:underline">{{ item.value }} <ExternalLinkIcon class="h-3 w-3 shrink-0" /></a>
-            <span v-else class="inline-flex max-w-full items-center gap-1" :title="item.value"><span class="truncate">{{ shortDigest(item.value) }}</span><CopyButton :value="item.value" label="Copy the image" /></span>
+            <span v-else class="inline-flex max-w-full items-center gap-1" :title="item.value"><span class="sm:hidden">{{ truncateMiddle(shortDigest(item.value), 16, 14) }}</span><span class="truncate max-sm:hidden">{{ shortDigest(item.value) }}</span><CopyButton :value="item.value" label="Copy the image" /></span>
           </template>
           <template #agent>
             <span :title="run.agent?.identifier || run.agent?.id">
@@ -371,7 +371,7 @@ function groupSize(group: FileGroup): string {
             <span class="inline-flex max-w-full items-center gap-1"><span class="truncate" :title="item.value">{{ truncateMiddle(item.value, 8, 6) }}</span><CopyButton :value="item.value" label="Copy the record id" /></span>
           </template>
           <template #api="{ item }">
-            <span class="inline-flex max-w-full items-center gap-1"><span class="truncate" :title="item.value">{{ item.value.replace(documentId ?? '', truncateMiddle(documentId ?? '', 8, 6)) }}</span><CopyButton :value="item.value" label="Copy the API address" /></span>
+            <span class="inline-flex max-w-full items-center gap-1"><span class="sm:hidden" :title="item.value">{{ truncateMiddle(item.value, 16, 14) }}</span><span class="truncate max-sm:hidden" :title="item.value">{{ item.value.replace(documentId ?? '', truncateMiddle(documentId ?? '', 8, 6)) }}</span><CopyButton :value="item.value" label="Copy the API address" /></span>
           </template>
         </DetailList>
         <div v-if="run.command">

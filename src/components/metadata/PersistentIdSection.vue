@@ -11,7 +11,7 @@ import { ApiError, type RepositoryLink } from '@/lib/api'
 import { graphIriFor } from '@/lib/graphIri'
 import { doiRows, doiUrl, secondaryIdentifiers } from '@/lib/repository'
 import { listPersistentIds, pidStateMeta, type PersistentIdView } from '@/lib/pid'
-import { errorMessage } from '@/lib/utils'
+import { errorMessage, truncateMiddle } from '@/lib/utils'
 import { Fingerprint } from '@lucide/vue'
 
 const props = defineProps<{
@@ -140,7 +140,7 @@ const dois = computed(() => doiRows(secondaryIdentifiers(rows.value, 'doi'), pro
     <div class="space-y-3 p-5">
       <div class="flex flex-wrap items-center gap-2">
         <span class="w-10 shrink-0 text-xs text-muted-foreground">PID</span>
-        <code class="min-w-0 break-all font-mono text-xs text-foreground">{{ pid }}</code>
+        <code class="min-w-0 break-all font-mono text-xs text-foreground" :title="pid"><span class="sm:hidden">{{ truncateMiddle(pid, 18, 10) }}</span><span class="max-sm:hidden">{{ pid }}</span></code>
         <CopyButton :value="pid" label="Copy PID" />
         <Skeleton v-if="!shown" class="h-5 w-24" />
         <Badge state v-else :variant="meta.variant">{{ meta.label }}</Badge>

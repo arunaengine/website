@@ -343,10 +343,6 @@ const writeIssues = computed(() => [...rejectionIssues(preview.rejection.value),
 const nodeIssues = computed(() => collectIssues(preview.result.value, writeIssues.value, draft.value))
 const blockers = computed(() => issues.value.filter((issue) => issue.severity === 'error'))
 const issueCounts = computed(() => issueCountsBySeverity(issues.value))
-const issueCountText = computed(() => [
-  issueCounts.value.error ? `${issueCounts.value.error} to fix` : '',
-  issueCounts.value.warning ? `${issueCounts.value.warning} to consider` : '',
-].filter(Boolean).join(', '))
 
 // Each click opens the next open issue in entity order and scrolls to its message.
 let issueIndex = -1
@@ -974,7 +970,7 @@ async function save(anyway = false) {
         <Button v-if="issues.length" variant="outline" size="sm" title="Go to the next open issue" @click="nextIssue">
           <CircleAlert v-if="issueCounts.error" class="h-3.5 w-3.5 text-destructive" />
           <TriangleAlert v-else class="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />
-          {{ issueCountText }}
+          Next issue
         </Button>
         <AskAiButton prompt="Help me describe this dataset." :subject="assistantSubject" />
         <Button v-if="mode === 'create'" variant="ghost" size="sm" class="max-sm:hidden" @click="importOpen = true">

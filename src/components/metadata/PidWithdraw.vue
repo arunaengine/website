@@ -14,7 +14,7 @@ import Notice from '@/components/ui/Notice.vue'
 import Textarea from '@/components/ui/Textarea.vue'
 import { useAruna } from '@/composables/useAruna'
 import { listPersistentIds, pidStateMeta, withdrawPid, type PersistentIdView } from '@/lib/pid'
-import { errorMessage } from '@/lib/utils'
+import { errorMessage, truncateMiddle } from '@/lib/utils'
 
 // Withdrawal is an exceptional realm-administrator action on the dataset being
 // edited, so it lives with the other edit-time settings, never on the reading
@@ -113,7 +113,7 @@ async function confirm() {
 
     <div class="flex flex-wrap items-center gap-2 p-5">
       <span class="text-xs text-muted-foreground">Persistent identifier</span>
-      <code class="min-w-0 break-all font-mono text-xs text-foreground">{{ view?.value }}</code>
+      <code class="min-w-0 break-all font-mono text-xs text-foreground" :title="view?.value ?? undefined"><span class="sm:hidden">{{ truncateMiddle(view?.value ?? '', 18, 10) }}</span><span class="max-sm:hidden">{{ view?.value }}</span></code>
       <Badge state :variant="meta.variant">{{ meta.label }}</Badge>
       <Button
         size="sm"
