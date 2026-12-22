@@ -248,7 +248,7 @@ watch(shownMembers, (members) => { if (canInspectUsers.value) for (const member 
         <tr v-for="member in shownMembers" :key="member.user_id">
           <td class="px-5!">
             <div class="flex items-center gap-3">
-              <PersonAvatar :id="member.user_id" :name="displayName(member)" />
+              <PersonAvatar :id="member.user_id" :name="displayName(member)" :own="member.user_id === currentUser?.id" />
               <div class="min-w-0">
                 <Popover>
                   <button type="button" class="max-w-full truncate text-left text-sm font-medium text-foreground decoration-dotted underline-offset-2 hover:underline">
