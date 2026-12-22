@@ -1,6 +1,6 @@
-// Takes the pictures of the docs from `npm run sim`, dark and 1200 px wide, so they always show the
-// portal as it is now. Reset the example data first; nothing here changes it.
-// Usage: CHROME=/usr/bin/google-chrome-stable node sim/pictures.mjs http://127.0.0.1:<port> [folder] [names]
+// Takes the pictures of the docs from `npm run sim`, 1200 px wide, so they always show the portal as
+// it is now: once dark as <name>.jpg and once with THEME=light as <name>-light.jpg. Reset the example
+// data first. Usage: CHROME=<path> THEME=light node sim/pictures.mjs http://127.0.0.1:<port> [folder] [names]
 import { createRequire } from 'node:module'
 import { mkdirSync } from 'node:fs'
 import { resolve } from 'node:path'
@@ -10,11 +10,12 @@ import { watchRequests } from './settle.mjs'
 const require = createRequire(new URL('../package.json', import.meta.url))
 const { chromium } = require('playwright-core')
 const [base = 'http://127.0.0.1:5173', folder = fileURLToPath(new URL('../public/docs/v1', import.meta.url)), only = ''] = process.argv.slice(2)
+const theme = process.env.THEME === 'light' ? 'light' : 'dark'
 mkdirSync(folder, { recursive: true })
 
 const browser = await chromium.launch({ executablePath: process.env.CHROME, headless: true })
-const context = await browser.newContext({ viewport: { width: 1200, height: 660 }, colorScheme: 'dark' })
-await context.addInitScript(() => localStorage.setItem('aruna.theme', 'dark'))
+const context = await browser.newContext({ viewport: { width: 1200, height: 660 }, colorScheme: theme })
+await context.addInitScript((value) => localStorage.setItem('aruna.theme', value), theme)
 const page = await context.newPage()
 page.setDefaultTimeout(20_000)
 const settle = watchRequests(page)
@@ -97,7 +98,7 @@ const pictures = {
   },
   'assistant-providers': async () => {
     await open('/app/settings?tab=assistant', 700)
-    return [main.getByRole('heading', { name: 'Connect an MCP client' }), main.getByText('MCP endpoint').first().locator('xpath=..')]
+    return [main.getByRole('heading', { name: 'Connect MCP client' }), main.getByText('MCP endpoint').first().locator('xpath=..')]
   },
   'assistant-chat': async () => {
     await open('/app/assistant', 760)
@@ -107,10 +108,7 @@ const pictures = {
     await page.waitForTimeout(3000)
   },
   status: () => open('/app/status', 760),
-  profiles: async () => {
-    await open('/app/profiles', 700)
-    await main.getByRole('button', { name: /^Process Run Crate/ }).first().click()
-  },
+  profiles: () => open('/app/profiles/process-run-crate', 700),
 }
 
 async function openDataset(height) {
@@ -139,7 +137,7 @@ for (const [name, take] of Object.entries(pictures)) {
     const parts = (await take()) ?? []
     await settle()
     await page.mouse.move(0, 0)
-    await page.screenshot({ path: resolve(folder, `${name}.jpg`), type: 'jpeg', quality: 86, animations: 'disabled', clip: await area(parts) })
+    await page.screenshot({ path: resolve(folder, `${name}${theme === 'light' ? '-light' : ''}.jpg`), type: 'jpeg', quality: 86, animations: 'disabled', clip: await area(parts) })
     console.log(`ok: ${name}`)
   } catch (error) {
     failed += 1
