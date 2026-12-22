@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
-import Badge from '@/components/ui/Badge.vue'
 import Button from '@/components/ui/Button.vue'
 import Notice from '@/components/ui/Notice.vue'
 import Tooltip from '@/components/ui/Tooltip.vue'
@@ -42,9 +41,7 @@ const TOOLTIP = 'Public profiles are registered so any dataset can be validated 
       <Tooltip :label="TOOLTIP">
         <span class="text-xs font-medium text-foreground">Visibility</span>
       </Tooltip>
-      <Badge v-if="readonly" size="sm" :variant="builder.isPublic ? 'royal' : 'secondary'">
-        {{ builder.isPublic ? 'Public, registered for datasets' : 'Group only' }}
-      </Badge>
+      <span v-if="readonly" class="min-w-0 text-xs text-foreground">{{ builder.isPublic ? 'Public, registered for datasets' : 'Group only' }}</span>
       <Button v-if="readonly" variant="ghost" size="sm" @click="emit('change')">Change</Button>
     </div>
 

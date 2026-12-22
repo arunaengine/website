@@ -532,7 +532,7 @@ async function submit() {
         </p>
 
         <div v-else class="mt-2 grid gap-2 sm:grid-cols-2">
-          <div>
+          <div class="min-w-0">
             <label class="text-xs font-medium text-muted-foreground">Bucket</label>
             <Select
               class="mt-1"
@@ -542,7 +542,7 @@ async function submit() {
               @update:model-value="onDestBucketChange"
             />
           </div>
-          <div>
+          <div class="min-w-0">
             <label class="text-xs font-medium text-muted-foreground">Folder</label>
             <Input
               class="mt-1"

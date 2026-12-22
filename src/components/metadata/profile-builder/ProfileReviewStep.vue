@@ -14,7 +14,7 @@ import ProfileVisibility from './ProfileVisibility.vue'
 import { CheckCircle2, AlertTriangle, ChevronDown, Download, FileCode2, Lightbulb, Repeat2 } from '@lucide/vue'
 import { controlsFromRules, defaultControlValues } from '@/lib/profiles/controls'
 import { buildProfileArtifactTexts, parseProfileCrate } from '@/lib/profiles/rocrate'
-import { obligationBadgeVariant, PROFILE_ENTITY_SOURCE_LABELS, PROFILE_OBLIGATION_LABELS, PROFILE_VALUE_KIND_LABELS } from '@/lib/profiles/labels'
+import { PROFILE_ENTITY_SOURCE_LABELS, PROFILE_OBLIGATION_LABELS, PROFILE_VALUE_KIND_LABELS } from '@/lib/profiles/labels'
 import { entityTypeLabel } from '@/lib/profiles/entityTypes'
 import { errorMessage } from '@/lib/utils'
 import type { ProfilePropertyRule } from '@/lib/profiles/types'
@@ -199,9 +199,8 @@ watch(controls, (list) => { values.value = defaultControlValues(list) }, { immed
         <p v-if="!entity.rules.length" class="mt-1 text-xs text-muted-foreground">No property rules.</p>
         <ul v-else class="mt-1 space-y-1">
           <li v-for="rule in entity.rules" :key="rule.key" class="flex flex-wrap items-center gap-1.5 text-xs text-foreground">
-            <Badge :variant="obligationBadgeVariant(rule.obligation)" size="sm">{{ rule.obligation }}</Badge>
             <span class="font-medium">{{ rule.label }}</span>
-            <span class="text-muted-foreground">{{ rule.target }}</span>
+            <span class="text-muted-foreground">{{ PROFILE_OBLIGATION_LABELS[rule.obligation].label }}, {{ rule.target }}</span>
             <span v-if="rule.repeatable" class="inline-flex items-center gap-0.5 text-muted-foreground"><Repeat2 class="h-3 w-3" /> repeatable</span>
           </li>
         </ul>
@@ -217,8 +216,8 @@ watch(controls, (list) => { values.value = defaultControlValues(list) }, { immed
         <ul class="mt-1 space-y-1">
           <li v-for="rule in entity.rules" :key="rule.label" class="text-xs text-foreground">
             <span class="inline-flex items-center gap-1.5">
-              <Badge :variant="obligationBadgeVariant(rule.obligation)" size="sm">{{ PROFILE_OBLIGATION_LABELS[rule.obligation].label }}</Badge>
               <span class="font-medium">{{ rule.label }}</span>
+              <span class="text-muted-foreground">{{ PROFILE_OBLIGATION_LABELS[rule.obligation].label }}</span>
             </span>
             <ul class="ml-4 list-disc space-y-0.5 text-muted-foreground">
               <li v-for="line in rule.lines" :key="line">{{ line }}</li>
@@ -250,9 +249,7 @@ watch(controls, (list) => { values.value = defaultControlValues(list) }, { immed
         >
           <label class="flex items-center gap-2 text-xs font-medium text-foreground">
             {{ control.label }}
-            <Badge v-if="control.obligation" :variant="obligationBadgeVariant(control.obligation)" size="sm">
-              {{ PROFILE_OBLIGATION_LABELS[control.obligation].label }}
-            </Badge>
+            <span v-if="control.obligation" class="font-normal text-muted-foreground">{{ PROFILE_OBLIGATION_LABELS[control.obligation].label }}</span>
           </label>
           <div class="mt-1 rounded-md border border-dashed border-border bg-muted/30 px-3 py-2 text-xs text-muted-foreground">
             References

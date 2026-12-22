@@ -35,7 +35,7 @@ const ENTITY_RULES: ProfileEntityRule[] = [
     propertyRules: [
       { id: 'name', label: 'Name', description: 'Human readable title of the run.', kind: 'text', propertyUri: `${SCHEMA}name`, valueName: 'name', obligation: 'MUST' },
       { id: 'description', label: 'Description', description: 'Plain-language summary of what was run.', kind: 'longtext', propertyUri: `${SCHEMA}description`, valueName: 'description', obligation: 'MAY' },
-      { id: 'date-published', label: 'Date published', description: 'Publication date in ISO date format.', kind: 'date', propertyUri: `${SCHEMA}datePublished`, valueName: 'datePublished', obligation: 'MAY' },
+      { id: 'date-published', label: 'Date published', description: 'The day it was published.', kind: 'date', propertyUri: `${SCHEMA}datePublished`, valueName: 'datePublished', obligation: 'MAY' },
       { id: 'license', label: 'License', description: 'License URL.', kind: 'url', propertyUri: `${SCHEMA}license`, valueName: 'license', obligation: 'MAY', example: 'https://creativecommons.org/licenses/by/4.0/' },
       {
         id: 'mentions',

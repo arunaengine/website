@@ -39,7 +39,7 @@ import { entityTypeLabel } from '@/lib/profiles/entityTypes'
 import { cloneLiftNotes } from '@/lib/shacl/lift'
 import type { MetadataProfile } from '@/data/types'
 import type { ProfilePropertyRule } from '@/lib/profiles/types'
-import { errorMessage } from '@/lib/utils'
+import { errorMessage, truncateMiddle } from '@/lib/utils'
 import Notice from '@/components/ui/Notice.vue'
 import Spinner from '@/components/ui/Spinner.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
@@ -328,8 +328,7 @@ function constraintSummary(rule: ProfilePropertyRule): string[] {
 <template>
   <div>
     <PageHeader
-      :title="route.name === 'profile' ? (selected?.name ?? selectedId) : 'Profiles'"
-      :crumbs="route.name === 'profile' ? [{ label: selected?.name ?? selectedId }] : []"
+      title="Profiles"
       :docs="{ topic: 'profiles-conformance', section: 'Profiles define minimum requirements' }"
     >
       <template #actions>
@@ -522,13 +521,14 @@ function constraintSummary(rule: ProfilePropertyRule): string[] {
                       <span class="text-sm font-medium text-foreground">{{ rule.label }}</span>
                       <code class="hash rounded bg-muted px-1.5 py-0.5 text-foreground/70">{{ rule.valueName }}</code>
                       <span class="text-xs text-muted-foreground">{{ PROFILE_VALUE_KIND_LABELS[rule.kind] }}</span>
-                      <!-- Absolute property term URI (mode input `id`), truncated; an
+                      <!-- Absolute property term URI (mode input `id`), shortened; an
                            http(s) term IRI is a link to its vocabulary definition. -->
                       <ExternalLink
                         v-if="rule.propertyUri"
                         :href="rule.propertyUri"
+                        :label="truncateMiddle(rule.propertyUri, 20, 20)"
                         :show-icon="false"
-                        class="inline-block max-w-[240px] truncate align-middle font-mono text-xs text-muted-foreground/70 hover:text-primary"
+                        class="align-middle font-mono text-xs text-muted-foreground/70 hover:text-primary"
                         :title="rule.propertyUri"
                       />
                     </div>

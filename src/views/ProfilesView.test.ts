@@ -159,7 +159,7 @@ describe('ProfilesView', () => {
     route.params = { profileId: 'doc-b' }
     const mounted = await mountApp(ProfilesView)
 
-    expect(content(nodes(mounted.root).find((node) => node.tag === 'h1')!)).toBe('Beta profile')
+    expect(content(nodes(mounted.root).find((node) => node.tag === 'h1')!)).toBe('Profiles')
     const marked = nodes(mounted.root).filter((node) => node.tag === 'button' && String(node.props.class).includes('border-primary'))
     expect(marked.map((node) => content(node))).toEqual([expect.stringContaining('Beta profile')])
     await click(marked[0])

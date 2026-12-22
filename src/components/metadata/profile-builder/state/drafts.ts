@@ -324,7 +324,7 @@ export function defaultEntities(): DraftEntityRule[] {
       properties: [
         draftProperty({ id: 'name', label: 'Name', valueName: 'name', propertyUri: 'http://schema.org/name', obligation: 'MUST', description: 'Human readable dataset title.', example: 'Proteomics run 42', lock: 'structural' }),
         draftProperty({ id: 'description', label: 'Description', valueName: 'description', propertyUri: 'http://schema.org/description', kind: 'longtext', obligation: 'MUST', description: 'Plain-language summary of the dataset.', lock: 'structural' }),
-        draftProperty({ id: 'date-published', label: 'Date published', valueName: 'datePublished', propertyUri: 'http://schema.org/datePublished', kind: 'date', obligation: 'MUST', description: 'Publication date in ISO date format.', lock: 'structural' }),
+        draftProperty({ id: 'date-published', label: 'Date published', valueName: 'datePublished', propertyUri: 'http://schema.org/datePublished', kind: 'date', obligation: 'MUST', description: 'The day it was published.', lock: 'structural' }),
         draftProperty({ id: 'license', label: 'License', valueName: 'license', propertyUri: 'http://schema.org/license', kind: 'url', obligation: 'MUST', description: 'License URL.', example: 'https://creativecommons.org/licenses/by/4.0/', lock: 'structural' }),
       ],
     }),

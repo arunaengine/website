@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import Badge from '@/components/ui/Badge.vue'
 import Button from '@/components/ui/Button.vue'
 import Input from '@/components/ui/Input.vue'
 import Notice from '@/components/ui/Notice.vue'
@@ -11,7 +10,7 @@ import PropertyTermPicker from './PropertyTermPicker.vue'
 import ClassPropertyChecklist from './ClassPropertyChecklist.vue'
 import EntityTypePicker from './EntityTypePicker.vue'
 import { ChevronDown, ChevronRight, Info, Settings2, Trash2 } from '@lucide/vue'
-import { PROFILE_OBLIGATION_LABELS, obligationBadgeVariant } from '@/lib/profiles/labels'
+import { PROFILE_OBLIGATION_LABELS } from '@/lib/profiles/labels'
 import { entityTypeLabel } from '@/lib/profiles/entityTypes'
 import { isSchemaOrgUri } from '@/lib/profiles/propertyCatalog'
 import { isDatasetType, normalizeTypeUri, termNameFromUri } from '@/lib/profiles/uri'
@@ -123,16 +122,13 @@ function changeType(choice: { uri: string; label: string }) {
       <span class="text-xs text-muted-foreground">
         {{ entity.properties.length }} {{ entity.properties.length === 1 ? 'rule' : 'rules' }}
       </span>
-      <span v-if="isRoot" class="text-xs font-normal text-muted-foreground">Root dataset</span>
       <Tooltip
-        v-else-if="!isUnreferenced"
+        v-if="!isRoot && !isUnreferenced"
         :label="derived.via
           ? `Not chosen here: it follows the ${derived.via.valueName} rule on ${derived.via.entityLabel} that references this shape.`
           : 'Not chosen here: it follows the rules that reference this shape.'"
       >
-        <Badge :variant="obligationBadgeVariant(derived.obligation)">
-          {{ PROFILE_OBLIGATION_LABELS[derived.obligation].label }}
-        </Badge>
+        <span class="text-xs font-medium text-foreground">{{ PROFILE_OBLIGATION_LABELS[derived.obligation].label }}</span>
       </Tooltip>
       <span
         v-for="reference in references"
