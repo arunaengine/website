@@ -133,7 +133,7 @@ function wholeBucket() {
               <button
                 type="button"
                 class="flex w-full min-w-0 items-center gap-2 px-3 py-2 text-left text-sm hover:bg-muted/40"
-                :class="chosen?.bucket === hit.bucket && chosen?.node_id === hit.node_id ? 'bg-chosen' : ''"
+                :class="chosen?.bucket === hit.bucket && chosen?.node_id === hit.node_id ? 'bg-chosen ring-1 ring-inset ring-chosen-edge' : ''"
                 :aria-pressed="chosen?.bucket === hit.bucket && chosen?.node_id === hit.node_id"
                 :data-files-bucket="hit.bucket"
                 @click="chosen = hit"

@@ -10,7 +10,7 @@ defineProps<{ sketch: Sketch }>()
 const NUMBERS: Partial<Record<Sketch, { icon: Component; figure: string; look: string }>> = {
   failed: { icon: CircleX, figure: '2', look: 'border-status-failed-edge bg-status-failed-ground text-status-failed' },
   running: { icon: LoaderCircle, figure: '5', look: 'border-status-running-edge bg-status-running-ground text-status-running' },
-  live: { icon: AppWindow, figure: '3', look: 'border-status-ok-edge bg-status-ok-ground text-status-ok' },
+  live: { icon: AppWindow, figure: '3', look: 'border-tone-navy-edge bg-tone-navy-ground text-tone-navy' },
 }
 const STATES = [
   { icon: CircleCheck, look: 'text-status-ok', wide: 'w-14' },
@@ -28,10 +28,10 @@ const POINTS = [[8, 27], [20, 20], [31, 25], [43, 12], [55, 18], [66, 8], [78, 1
 </script>
 
 <template>
-  <span class="grid h-[52px] w-32 max-w-full place-items-center rounded-md border border-border-subtle bg-card px-2.5 shadow-[var(--control-shadow)]" aria-hidden="true" :data-sketch="sketch">
+  <span class="grid h-[52px] w-32 max-sm:h-11 max-sm:[&_.h-10]:h-9 max-w-full place-items-center rounded-md border border-border-subtle bg-card px-2.5 shadow-[var(--control-shadow)]" aria-hidden="true" :data-sketch="sketch">
     <span v-if="NUMBERS[sketch]" class="flex items-center gap-2.5">
       <span class="grid size-7 place-items-center rounded-lg border" :class="NUMBERS[sketch]!.look"><component :is="NUMBERS[sketch]!.icon" class="size-4" /></span>
-      <span class="font-display text-2xl font-medium leading-none tracking-tight text-foreground">{{ NUMBERS[sketch]!.figure }}</span>
+      <span class="font-display text-2xl leading-none text-title">{{ NUMBERS[sketch]!.figure }}</span>
     </span>
 
     <span v-else-if="sketch === 'bars'" class="flex h-10 w-full items-end justify-center gap-2.5 border-b border-border">
@@ -53,7 +53,7 @@ const POINTS = [[8, 27], [20, 20], [31, 25], [43, 12], [55, 18], [66, 8], [78, 1
         <component :is="sketch === 'runs' ? Workflow : LISTS[sketch]" class="size-3 shrink-0 text-tone-indigo" />
         <span class="h-1.5 rounded-full bg-border" :class="row.wide" />
         <component :is="row.icon" v-if="sketch === 'runs'" class="ml-auto size-3 shrink-0" :class="row.look" />
-        <span v-else class="ml-auto h-2 w-5 rounded-full" :class="sketch === 'applets' ? 'bg-mark-ok' : 'bg-mark-royal'" />
+        <span v-else class="ml-auto h-2 w-5 rounded-full bg-mark-royal" />
       </span>
     </span>
   </span>

@@ -40,7 +40,7 @@ const ABOUT: Partial<Record<WindowKind, string>> = {
   file: 'One file shown as it is',
   applet: 'A live applet in a labeled frame',
   files: 'Browse, select and add your files',
-  start: 'Launch tools, workflows and notebooks',
+  start: 'Workflows, tools and notebooks to start',
   create: 'Start a new workflow, applet or notebook',
   assistant: 'The chat with the assistant, which builds elements with you',
 }
@@ -217,8 +217,8 @@ watch(() => desk.currentId.value, () => {
         <DialogTitle :icon="LayoutDashboard">Add to Desk</DialogTitle>
         <DialogDescription class="sr-only">Elements and tools for this layout.</DialogDescription>
       </DialogHeader>
-      <Input v-model="query" placeholder="Search" aria-label="Find an element" />
-      <div class="space-y-5">
+      <div class="space-y-4 sm:space-y-5">
+        <Input v-model="query" placeholder="Search" aria-label="Find an element" />
         <OptionToggle v-if="!query.trim()" v-model="part" :options="sections.map(({ title }) => ({ value: title, label: title }))" aria-label="Kind of window" class="sm:hidden" />
         <section v-for="section in sections" :key="section.title" :class="!query.trim() && section.title !== part ? 'max-sm:hidden' : ''">
           <h3 class="mb-2 text-sm font-medium text-foreground" :class="query.trim() ? '' : 'max-sm:sr-only'">{{ section.title }}</h3>
@@ -231,7 +231,7 @@ watch(() => desk.currentId.value, () => {
                 class="flex h-full w-full flex-col overflow-hidden rounded-lg border border-border-subtle bg-card text-left transition-colors hover:border-chosen-edge focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:hover:border-border-subtle"
                 @click="pick(entry)"
               >
-                <span v-if="entry.sketch" class="grid h-[72px] w-full shrink-0 place-items-center border-b border-border-subtle bg-muted px-3"><WindowSketch :sketch="entry.sketch" /></span>
+                <span v-if="entry.sketch" class="grid h-14 w-full shrink-0 sm:h-[72px] place-items-center border-b border-border-subtle bg-muted px-3"><WindowSketch :sketch="entry.sketch" /></span>
                 <span class="flex w-full flex-1 items-center gap-2.5 px-3" :class="entry.sketch ? 'py-2' : 'min-h-12'">
                   <IconTile v-if="!entry.sketch" :icon="entry.icon" size="xs" />
                   <span class="min-w-0 flex-1 text-[13px] font-medium leading-[18px] text-foreground">{{ entry.name }}</span>
@@ -244,9 +244,6 @@ watch(() => desk.currentId.value, () => {
         </section>
         <p v-if="!sections.length" class="text-sm text-muted-foreground">Nothing matches "{{ query.trim() }}".</p>
       </div>
-      <DialogFooter>
-        <Button variant="outline" @click="close">Cancel</Button>
-      </DialogFooter>
     </DialogContent>
   </Dialog>
 </template>
