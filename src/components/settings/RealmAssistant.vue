@@ -3,7 +3,6 @@
 // the models members may pick and how many calls each member gets per day.
 import { computed, onMounted, ref } from 'vue'
 import Button from '@/components/ui/Button.vue'
-import FactTile from '@/components/ui/FactTile.vue'
 import TechnicalDetails from '@/components/ui/TechnicalDetails.vue'
 import Input from '@/components/ui/Input.vue'
 import NodeLabel from '@/components/ui/NodeLabel.vue'
@@ -26,7 +25,7 @@ import {
   type CentralAssistant,
 } from '@/lib/api'
 import { formatDateTime, relativeTime } from '@/lib/utils'
-import { CircleCheck, CircleX, PlugZap, RefreshCw, Save, Server, Trash2, UserRound } from '@lucide/vue'
+import { CircleCheck, CircleX, PlugZap, RefreshCw, Save, Trash2 } from '@lucide/vue'
 
 const USER_HEADER = 'x-user-id'
 
@@ -161,9 +160,13 @@ onMounted(async () => {
 <template>
   <section aria-label="Realm assistant">
     <Spinner v-if="loading" label="Loading the realm assistant" />
-    <div v-else class="grid gap-4 lg:grid-cols-3">
-      <div class="surface self-start lg:col-span-2">
+    <template v-else>
+      <div class="surface">
         <div class="grid gap-4 p-5 sm:grid-cols-2">
+          <p v-if="setup?.admin" class="flex flex-wrap gap-x-4 type-secondary sm:col-span-2">
+            <span :title="formatDateTime(setup.admin.changed_at)">Last change: {{ changedBy }}, {{ relativeTime(setup.admin.changed_at) }}</span>
+            <span class="inline-flex min-w-0 items-center gap-1">Node: <NodeLabel :node-id="setup.admin.holder_node" class="[&_span]:text-[13px]" /></span>
+          </p>
           <label class="space-y-1.5">
             <span class="text-xs font-medium">Kind</span>
             <Select
@@ -194,7 +197,7 @@ onMounted(async () => {
           <label class="space-y-1.5">
             <span class="text-xs font-medium">Daily calls per member</span>
             <Input v-model="dailyLimit" inputmode="numeric" class="tabular-nums" placeholder="No limit" aria-label="Daily calls per member" />
-            <span class="block text-xs text-muted-foreground">Resets at 00:00 UTC</span>
+            <span v-if="dailyLimit.trim()" class="block text-xs text-muted-foreground">Resets at 00:00 UTC</span>
           </label>
           <div class="sm:col-span-2">
             <div class="flex items-center justify-between gap-2">
@@ -274,10 +277,6 @@ onMounted(async () => {
           </span>
         </div>
       </div>
-      <dl v-if="setup?.admin" class="surface space-y-5 self-start p-5">
-        <FactTile :icon="UserRound" label="Last change">{{ changedBy }}<span class="block type-secondary font-normal" :title="formatDateTime(setup.admin.changed_at)">{{ relativeTime(setup.admin.changed_at) }}</span></FactTile>
-        <FactTile :icon="Server" label="Node"><NodeLabel :node-id="setup.admin.holder_node" class="[&_span]:text-[15px]" /></FactTile>
-      </dl>
-    </div>
+    </template>
   </section>
 </template>
