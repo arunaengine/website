@@ -103,7 +103,7 @@
     /* The outline of the logo on an empty place. */
     --outline: #cbd2e0;
     /* Bars and lines: royal leads, indigo and aqua are its lighter steps for the second and third part. */
-    --mark-royal: #335dc6; --mark-sky: #335dc6; --mark-indigo: #7c9be3; --mark-aqua: #a9beec; --mark-navy: #8b95a7; --mark-idle: #b9c1cf; --mark-track: #e1e5ed;
+    --mark-royal: #335dc6; --mark-sky: #335dc6; --mark-indigo: #7c9be3; --mark-aqua: #9bb3e8; --mark-navy: #8b95a7; --mark-idle: #b9c1cf; --mark-track: #e1e5ed;
     --mark-ok: #289462; --mark-warn: #c67d14; --mark-failed: #d63a3a;
     /* Words in code. */
     --code-keyword: #335dc6; --code-string: #4f6b3a; --code-number: #8a4b14; --code-name: #33415f;
@@ -111,7 +111,7 @@
     --guide: #e6eefd; --guide-edge: #bfd0f2; --guide-shadow: 0 1px 2px rgba(8, 33, 108, 0.05);
     --chosen: #e5edfe; --chosen-edge: #335dc6;
     /* The edge of a checkbox, a radio and a switch that is off. */
-    --control-edge: #8b95a7; --control-off: #8b95a7;
+    --control-edge: #8b95a7; --control-off: #8b95a7; --control-knob: #ffffff;
 
     /* What floats over the page, from the bottom up: modals and sheets, the
        assistant panel above them so a dialog never buries it, and a dialog the
@@ -168,14 +168,14 @@
     --status-failed: 3 92.2% 70%; --status-failed-ground: #361c1a; --status-failed-edge: #6f312d;
 
     --tone-neutral: #c9d2e4; --tone-neutral-ground: #212227; --tone-neutral-edge: #34353c; --tone-neutral-line: #454b5a;
-    --graph: #08090c; --graph-dot: #2c303a; --graph-line: #666e80;
+    --graph: #08090c; --graph-dot: #363b47; --graph-line: #666e80;
     --outline: #4b4d59;
-    --mark-royal: #86a9ee; --mark-sky: #86a9ee; --mark-indigo: #4f7bd0; --mark-aqua: #35599c; --mark-navy: #8a94a9; --mark-idle: #667085; --mark-track: #2c2f37;
+    --mark-royal: #86a9ee; --mark-sky: #86a9ee; --mark-indigo: #4f7bd0; --mark-aqua: #3f66ae; --mark-navy: #8a94a9; --mark-idle: #667085; --mark-track: #2c2f37;
     --mark-ok: #289462; --mark-warn: #c67d14; --mark-failed: #d63a3a;
     --code-keyword: #7ca0e9; --code-string: #a9c58d; --code-number: #dfa878; --code-name: #c9d2e4;
     --guide: #141f34; --guide-edge: #2b416f; --guide-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
-    --chosen: #1c2b48; --chosen-edge: #597fcf;
-    --control-edge: #7a8499; --control-off: #474f60;
+    --chosen: #1c2b48; --chosen-edge: #7294dd;
+    --control-edge: #7a8499; --control-off: #3c4353; --control-knob: #aeb7c7;
   }
 
   * {
