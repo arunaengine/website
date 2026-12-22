@@ -2,12 +2,16 @@
 // that file exists the list is empty, so this is the one place that reads them.
 import type { WindowKind } from './types'
 
+/** What the small drawing of a ready-made window shows. */
+export type Sketch = 'failed' | 'running' | 'live' | 'table' | 'bars' | 'points' | 'runs' | 'workflows' | 'applets'
+
 /** One ready-made window: a kind with its title and settings, named and described for Add to Desk. */
 export interface ReadyEntry {
   name: string
   description: string
   kind: WindowKind
   title: string
+  sketch: Sketch
   settings: Record<string, unknown>
 }
 

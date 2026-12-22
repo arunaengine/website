@@ -13,6 +13,7 @@ import DialogHeader from '@/components/ui/DialogHeader.vue'
 import DialogTitle from '@/components/ui/DialogTitle.vue'
 import IconTile from '@/components/ui/IconTile.vue'
 import Input from '@/components/ui/Input.vue'
+import OptionToggle from '@/components/ui/OptionToggle.vue'
 import { assistantAvailable } from '@/composables/assistantState'
 import { usePortalFeatures } from '@/composables/usePortalFeatures'
 import { activeGroupId } from '@/composables/useGroupSelection'
@@ -21,7 +22,7 @@ import ElementSettings from './ElementSettings.vue'
 import PreviewFrame from './elements/PreviewFrame.vue'
 import { KINDS } from './kinds'
 import { useDeskLayouts } from './layouts'
-import { addLabel, READY_ENTRIES, type ReadyEntry } from './ready'
+import { addLabel, READY_ENTRIES, type ReadyEntry, type Sketch } from './ready'
 import { placeOf } from './sources'
 import type { WindowKind } from './types'
 import AddStep from './windows/AddStep.vue'
@@ -53,13 +54,15 @@ interface Entry {
   /** The name of its Add button where "Add a" does not fit, as for a ready-made window. */
   label?: string
   /** What the small drawing of a ready-made window shows. */
-  sketch?: { kind: WindowKind; points: boolean }
+  sketch?: Sketch
   add: () => string | null
 }
 
 const desk = useDeskLayouts()
 const { shown } = usePortalFeatures()
 const query = ref('')
+// A phone shows one section at a time; a search looks through all of them.
+const part = ref('Ready-made')
 const groupId = computed(() => activeGroupId.value || null)
 // The element being set up in the second step.
 const draft = ref<{ kind: WindowKind; settings: Settings; title: string | null } | null>(null)
@@ -106,7 +109,7 @@ const sections = computed(() => {
         icon: KINDS[entry.kind].icon,
         there: false,
         label: `Add ${entry.name}`,
-        sketch: { kind: entry.kind, points: entry.settings.type === 'points' },
+        sketch: entry.sketch,
         add: () => desk.add(entry.kind, { title: entry.title, settings: structuredClone(entry.settings) }),
       })),
     },
@@ -216,18 +219,19 @@ watch(() => desk.currentId.value, () => {
       </DialogHeader>
       <Input v-model="query" placeholder="Search" aria-label="Find an element" />
       <div class="space-y-5">
-        <section v-for="section in sections" :key="section.title">
-          <h3 class="mb-2 text-xs font-medium text-muted-foreground">{{ section.title }}</h3>
+        <OptionToggle v-if="!query.trim()" v-model="part" :options="sections.map(({ title }) => ({ value: title, label: title }))" aria-label="Kind of window" class="sm:hidden" />
+        <section v-for="section in sections" :key="section.title" :class="!query.trim() && section.title !== part ? 'max-sm:hidden' : ''">
+          <h3 class="mb-2 text-sm font-medium text-foreground" :class="query.trim() ? '' : 'max-sm:sr-only'">{{ section.title }}</h3>
           <ul class="grid grid-cols-2 gap-2" :class="section.entries[0]?.sketch ? 'sm:grid-cols-3' : 'sm:grid-cols-4'">
             <li v-for="entry in section.entries" :key="entry.key" class="max-sm:last:odd:col-span-2" :title="entry.description" :data-add="entry.key">
               <button
                 type="button"
                 :aria-label="entry.there ? `${entry.name}, on this layout` : entry.label ?? addLabel(entry.name)"
                 :disabled="entry.there"
-                class="flex h-full w-full flex-col overflow-hidden rounded-lg border border-border-subtle bg-card text-left transition-colors hover:border-primary/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:hover:border-border-subtle"
+                class="flex h-full w-full flex-col overflow-hidden rounded-lg border border-border-subtle bg-card text-left transition-colors hover:border-chosen-edge focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:hover:border-border-subtle"
                 @click="pick(entry)"
               >
-                <span v-if="entry.sketch" class="grid h-14 w-full shrink-0 place-items-center border-b border-border-subtle bg-tone-indigo-ground/50 px-3"><WindowSketch :kind="entry.sketch.kind" :points="entry.sketch.points" /></span>
+                <span v-if="entry.sketch" class="grid h-[72px] w-full shrink-0 place-items-center border-b border-border-subtle bg-muted px-3"><WindowSketch :sketch="entry.sketch" /></span>
                 <span class="flex w-full flex-1 items-center gap-2.5 px-3" :class="entry.sketch ? 'py-2' : 'min-h-12'">
                   <IconTile v-if="!entry.sketch" :icon="entry.icon" size="xs" />
                   <span class="min-w-0 flex-1 text-[13px] font-medium leading-[18px] text-foreground">{{ entry.name }}</span>
