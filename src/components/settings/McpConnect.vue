@@ -6,6 +6,7 @@ import SectionHeading from '@/components/ui/SectionHeading.vue'
 import { computed, ref, watch } from 'vue'
 import Button from '@/components/ui/Button.vue'
 import CopyButton from '@/components/ui/CopyButton.vue'
+import EmptyState from '@/components/ui/EmptyState.vue'
 import Input from '@/components/ui/Input.vue'
 import Notice from '@/components/ui/Notice.vue'
 import Select from '@/components/ui/Select.vue'
@@ -71,20 +72,20 @@ async function mint() {
     <SectionHeading id="mcp-heading" title="Connect MCP client" :icon="Plug" :level="3" info="Point an AI client at this node's MCP endpoint. Its session is listed under Access." />
     <div class="surface overflow-hidden">
 
-    <div class="border-b border-border-subtle px-5 py-3">
-      <div class="text-xs font-semibold text-muted-foreground">MCP endpoint</div>
-      <div v-if="mcpUrl" class="mt-1 flex flex-wrap items-center gap-1.5 rounded-md border border-border bg-muted/30 px-3 py-2">
-        <code class="min-w-0 break-all font-mono text-xs text-foreground">{{ mcpUrl }}</code>
-        <CopyButton :value="mcpUrl" label="Copy the MCP endpoint" />
+    <EmptyState v-if="!mcpUrl" compact bare :icon="Plug" title="MCP is not available on this node" />
+    <div v-else class="flex items-center gap-3 border-b border-border-subtle px-5 py-3">
+      <div class="min-w-0 flex-1">
+        <div class="type-label">MCP endpoint</div>
+        <code class="mt-0.5 block break-all font-mono text-[13px] text-foreground">{{ mcpUrl }}</code>
       </div>
-      <Notice v-else tone="info" class="mt-1">MCP unavailable on this node</Notice>
+      <CopyButton :value="mcpUrl" label="Copy the MCP endpoint" />
     </div>
 
     <ol v-if="mcpUrl" class="divide-y divide-border-subtle">
-      <li class="grid gap-3 px-5 py-4 md:grid-cols-[2rem_minmax(0,1fr)]">
+      <li class="grid grid-cols-[2rem_minmax(0,1fr)] gap-3 px-5 py-4">
         <span class="flex h-7 w-7 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary">1</span>
         <div class="min-w-0">
-          <p class="text-sm font-medium text-foreground">Client</p>
+          <p class="text-sm font-medium leading-7 text-foreground">Client</p>
           <Select
             :model-value="clientId"
             :options="clientOptions"
@@ -95,16 +96,14 @@ async function mint() {
         </div>
       </li>
 
-      <li class="grid gap-3 px-5 py-4 md:grid-cols-[2rem_minmax(0,1fr)]">
+      <li class="grid grid-cols-[2rem_minmax(0,1fr)] gap-3 px-5 py-4">
         <span class="flex h-7 w-7 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary">2</span>
         <div class="min-w-0 space-y-3">
-          <div>
-            <p class="text-sm font-medium text-foreground">Client session</p>
-          </div>
+          <p class="text-sm font-medium leading-7 text-foreground">Client session</p>
           <div class="flex flex-wrap items-end gap-2">
             <div class="min-w-48 flex-1">
               <label class="text-xs font-medium text-foreground">Session label</label>
-              <Input v-model="label" class="mt-1" />
+              <Input v-model="label" class="mt-1" :placeholder="client.title" aria-label="Session label" />
             </div>
             <Button size="sm" class="h-9" :disabled="!currentUser || busy" @click="mint">
               {{ busy ? 'Creating…' : token ? 'Create another session' : 'Create session' }}
@@ -127,20 +126,21 @@ async function mint() {
         </div>
       </li>
 
-      <li class="grid gap-3 px-5 py-4 md:grid-cols-[2rem_minmax(0,1fr)]" :class="token ? '' : 'opacity-60'">
+      <li class="grid grid-cols-[2rem_minmax(0,1fr)] gap-3 px-5 py-4" :class="token ? '' : 'opacity-60'">
         <span class="flex h-7 w-7 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary">3</span>
         <div class="min-w-0 space-y-2">
-          <div>
-            <p class="text-sm font-medium text-foreground">Configure {{ client.title }}</p>
-            <p class="text-xs text-muted-foreground">{{ token ? client.hint : 'The token appears after step 2' }}</p>
-          </div>
-          <div class="rounded-md border border-border" :aria-disabled="!token">
-            <div class="flex items-center justify-between gap-2 border-b border-border-subtle bg-muted/20 px-3 py-2">
-              <span class="text-xs font-medium text-foreground">{{ snippet.title }}</span>
-              <CopyButton v-if="token" :value="snippet.code" :label="`Copy the ${snippet.title} snippet`" />
+          <p class="text-sm font-medium leading-7 text-foreground">Configure {{ client.title }}</p>
+          <!-- The snippet holds the token, so it shows once there is one. -->
+          <template v-if="token">
+            <p class="type-secondary">{{ client.hint }}</p>
+            <div class="rounded-md border border-border">
+              <div class="flex items-center justify-between gap-2 border-b border-border-subtle bg-muted/20 px-3 py-2">
+                <span class="text-xs font-medium text-foreground">{{ snippet.title }}</span>
+                <CopyButton :value="snippet.code" :label="`Copy the ${snippet.title} snippet`" />
+              </div>
+              <pre class="whitespace-pre-wrap break-all px-3 py-2 font-mono text-xs leading-relaxed text-foreground">{{ snippet.code }}</pre>
             </div>
-            <pre class="scrollbar-thin overflow-x-auto px-3 py-2 font-mono text-xs leading-relaxed text-foreground">{{ snippet.code }}</pre>
-          </div>
+          </template>
         </div>
       </li>
     </ol>

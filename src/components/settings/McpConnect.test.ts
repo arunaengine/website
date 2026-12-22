@@ -20,6 +20,7 @@ const Connect = compileClientComponent(new URL('./McpConnect.vue', import.meta.u
   '@/components/ui/SectionHeading.vue': moduleDefault(Empty),
   '@/components/ui/Button.vue': moduleDefault(Plain('button')),
   '@/components/ui/CopyButton.vue': moduleDefault(Empty),
+  '@/components/ui/EmptyState.vue': moduleDefault(defineComponent({ props: { title: String }, setup: (props, { slots }) => () => h('div', [props.title, slots.default?.()]) })),
   '@/components/ui/Input.vue': moduleDefault(Empty),
   '@/components/ui/Notice.vue': moduleDefault(NoticeStub),
   '@/components/ui/Select.vue': moduleDefault(Empty),
@@ -63,7 +64,7 @@ describe('connecting an MCP client', () => {
     sessionEpoch.value++
     await flush()
     expect(content(root)).not.toContain('mcp-token-1')
-    expect(content(root)).toContain('The token appears after step 2')
+    expect(nodes(root).some((node) => node.tag === 'pre')).toBe(false)
     app.unmount()
   })
 

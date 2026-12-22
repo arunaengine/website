@@ -178,7 +178,7 @@ async function confirmRemove() {
         : 'API keys stay in this browser tab and are never sent to Aruna; a ChatGPT sign-in is kept by the node.'"
     >
       <template #actions>
-        <Button v-if="nodeKeeps" variant="outline" size="sm" as-child>
+        <Button v-if="nodeKeeps" variant="outline" size="sm" class="max-sm:hidden" as-child>
           <RouterLink :to="{ name: 'settings', query: { tab: 'keys' } }"><Lock class="size-3.5" /> Vault</RouterLink>
         </Button>
         <Button variant="outline" size="sm" :disabled="!currentUser" @click="add">
@@ -188,7 +188,7 @@ async function confirmRemove() {
     </SectionHeading>
     <div class="surface overflow-hidden">
 
-    <EmptyState v-if="!currentUser" compact title="Sign in to add providers" class="m-5" />
+    <EmptyState v-if="!currentUser" compact bare :icon="Sparkles" title="Sign in to add providers" />
     <template v-else>
       <Notice v-if="error" tone="error" class="mx-5 mt-4">{{ error }}</Notice>
       <Notice v-if="removeError" tone="error" class="mx-5 mt-4">{{ removeError }}</Notice>
@@ -206,28 +206,27 @@ async function confirmRemove() {
       <EmptyState
         v-if="!providers.length"
         compact
+        bare
+        :icon="Sparkles"
         title="No providers"
-        description="Add key or sign in"
-        class="m-5"
-      >
-        <Button size="sm" @click="add"><Plus class="size-3.5" /> Add provider</Button>
-      </EmptyState>
+      />
 
       <ul v-else class="divide-y divide-border-subtle">
         <li v-for="provider in providers" :key="provider.provider_id" class="px-5 py-3">
-          <div class="flex items-center gap-3">
+          <!-- On a phone the state stands below the name, which then keeps the width. -->
+          <div class="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5 sm:grid-cols-[auto_minmax(0,1fr)_auto_auto]">
             <ProviderIcon :choice="choice(provider)" />
-            <div class="min-w-0 flex-1">
-              <div class="flex min-w-0 items-center gap-2">
-                <span class="truncate text-sm font-medium text-foreground">{{ provider.label }}</span>
+            <div class="min-w-0">
+              <div class="flex min-w-0 flex-wrap items-baseline gap-x-2">
+                <span class="min-w-0 text-sm font-medium text-foreground">{{ provider.label }}</span>
                 <span v-if="provider.provider_id === defaultId" class="text-xs text-muted-foreground">Default</span>
               </div>
-              <p class="mt-0.5 truncate text-xs text-muted-foreground">
-                {{ kindTitle(provider) }} · {{ provider.default_model || 'No model chosen' }} · {{ where(provider) }}
+              <p class="mt-0.5 flex flex-wrap gap-x-4 type-secondary">
+                <span>{{ kindTitle(provider) }}</span><span>{{ provider.default_model || 'No model chosen' }}</span><span>{{ where(provider) }}</span>
               </p>
             </div>
-            <Spinner v-if="testingId === provider.provider_id" label="Testing the provider" />
-            <Badge state v-else size="sm" :variant="toneVariant(status(provider).tone)">
+            <Spinner v-if="testingId === provider.provider_id" label="Testing the provider" class="max-sm:order-last max-sm:col-start-2" />
+            <Badge state v-else size="sm" :variant="toneVariant(status(provider).tone)" class="max-sm:order-last max-sm:col-start-2 max-sm:w-fit">
               {{ status(provider).label }}
             </Badge>
             <DropdownMenu>

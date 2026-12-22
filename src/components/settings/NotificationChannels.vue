@@ -5,6 +5,7 @@ import { computed, ref, watch, type Ref } from 'vue'
 import { Mail, Send, Server } from '@lucide/vue'
 import Button from '@/components/ui/Button.vue'
 import CopyButton from '@/components/ui/CopyButton.vue'
+import EmptyState from '@/components/ui/EmptyState.vue'
 import Input from '@/components/ui/Input.vue'
 import Notice from '@/components/ui/Notice.vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
@@ -70,6 +71,9 @@ const addressError = ref<string | null>(null)
 const emailError = ref<string | null>(null)
 const hookError = ref<string | null>(null)
 const realmError = ref<string | null>(null)
+
+// The realm's mail server is set up further down this page.
+const openRealmEmail = () => document.getElementById('notify-realm-host')?.focus()
 
 const client = () => ({ baseUrl: apiBaseUrl.value, token: authToken.value })
 
@@ -328,9 +332,9 @@ const canSaveRealm = computed(() => Boolean(host.value.trim() && from.value.trim
           <div class="surface">
             <Notice v-if="optInReadError" tone="error" class="m-5">Your email notifications could not be read: {{ optInReadError }}</Notice>
             <template v-else>
-              <p v-if="!realm.configured" class="px-5 py-4 text-sm text-muted-foreground">
-                Realm email off{{ isRealmAdmin ? ', set it up below' : '' }}
-              </p>
+              <EmptyState v-if="!realm.configured" compact bare :icon="Mail" title="Realm email is off">
+                <Button v-if="isRealmAdmin" size="sm" variant="outline" @click="openRealmEmail">Set up</Button>
+              </EmptyState>
               <div v-else class="grid gap-5 p-5 md:grid-cols-2">
                 <div>
                   <label for="notify-email-address" class="text-xs font-medium text-foreground">Email address</label>

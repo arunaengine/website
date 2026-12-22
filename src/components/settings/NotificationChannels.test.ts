@@ -44,6 +44,7 @@ const NotificationChannels = compileClientComponent(new URL('./NotificationChann
   '@lucide/vue': new Proxy({}, { get: () => Empty }),
   '@/components/ui/Button.vue': moduleDefault(ButtonStub),
   '@/components/ui/CopyButton.vue': moduleDefault(Empty),
+  '@/components/ui/EmptyState.vue': moduleDefault(defineComponent({ props: { title: String }, setup: (props, { slots }) => () => h('div', [props.title, slots.default?.()]) })),
   '@/components/ui/Input.vue': moduleDefault(InputStub),
   '@/components/ui/Notice.vue': moduleDefault(NoticeStub),
   '@/components/ui/SectionHeading.vue': moduleDefault(HeadingStub),
@@ -83,7 +84,7 @@ describe('notification emails', () => {
     api.getRealmEmail.mockResolvedValue({ configured: false })
     const { root, app } = await mountApp(NotificationChannels)
     const text = content(root)
-    expect(text).toContain('Realm email off')
+    expect(text).toContain('Realm email is off')
     expect(text).not.toContain('Set up the realm email below')
     expect(text).not.toContain('set it up below')
     expect(text).toContain('Webhook')
@@ -167,7 +168,7 @@ describe('the realm email for realm admins', () => {
     const removes = nodes(root).filter((node) => node.tag === 'button' && content(node).trim() === 'Remove')
     await click(removes.at(-1)!)
     expect(api.deleteRealmEmail).toHaveBeenCalledOnce()
-    expect(content(root)).toContain('Realm email off, set it up below')
+    expect(content(root)).toContain('Realm email is off')
     app.unmount()
   })
 })
@@ -190,7 +191,7 @@ describe('reading the settings', () => {
     await flush()
     answer({ configured: true })
     await flush()
-    expect(content(root)).toContain('Realm email off')
+    expect(content(root)).toContain('Realm email is off')
     app.unmount()
   })
 })
@@ -259,7 +260,7 @@ describe('email without a realm mail server', () => {
     api.getRealmEmail.mockResolvedValue({ configured: false })
     api.getEmailOptIn.mockResolvedValue({ categories: ['share.upload'], created_at_ms: 1 })
     const { root, app } = await mountApp(NotificationChannels)
-    expect(content(root)).toContain('Realm email off')
+    expect(content(root)).toContain('Realm email is off')
     expect(nodes(root).some((node) => node.tag === 'button' && content(node).trim() === 'Turn on')).toBe(false)
     await click(button(root, 'Turn off'))
     expect(api.deleteEmailOptIn).toHaveBeenCalledOnce()
