@@ -86,7 +86,7 @@ describe('devices panel', () => {
     devices.value = [device(), device({ id: 'enr-1', node_id: null, enrollment_id: 'enr-1', status: 'pending' })]
     deviceLimit.value = 3
 
-    expect(await text()).toContain('Your devices 2 of 3')
+    expect(await text()).toContain('2 of 3 devices')
   })
 
   it('shows but does not count expired enrollments', async () => {
@@ -95,7 +95,7 @@ describe('devices panel', () => {
 
     const rendered = await text()
     expect(rendered).toContain('Expired')
-    expect(rendered).toContain('Your devices 1 of 2')
+    expect(rendered).toContain('1 of 2 devices')
   })
 
   it('names a device by its label and shows when it was last seen', async () => {
@@ -171,7 +171,7 @@ describe('devices panel', () => {
 
   it('says the realm caps nothing when it does not', async () => {
     devices.value = [device()]
-    expect(await text()).toContain('Your devices 1 Add device')
+    expect(await text()).toContain('1 device Add device')
   })
 
   it('states what removing a device costs before it is removed', () => {

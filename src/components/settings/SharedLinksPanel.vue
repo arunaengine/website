@@ -13,7 +13,7 @@ import ListPager from '@/components/ui/ListPager.vue'
 import ListSkeleton from '@/components/ui/ListSkeleton.vue'
 import Notice from '@/components/ui/Notice.vue'
 import RefusalNote from '@/components/ui/RefusalNote.vue'
-import SectionHeading from '@/components/ui/SectionHeading.vue'
+import SectionBar from '@/components/settings/SectionBar.vue'
 import ShareLogDialog from '@/components/settings/ShareLogDialog.vue'
 import { nodeApiBase } from '@/components/nodes/node-probe'
 import { useAruna } from '@/composables/useAruna'
@@ -109,10 +109,11 @@ function openLog(row: Row) {
 </script>
 
 <template>
-  <section aria-labelledby="shared-links-heading">
-    <SectionHeading id="shared-links-heading" title="Shared links" :icon="Link2" :level="3" info="No account required. Share a file, folder, bucket or dataset." />
+  <section aria-label="Shared links">
     <EmptyState v-if="currentUser && !loading && !error && !silentNodes && !rows.length" :icon="Link2" title="No shared links" />
     <div v-else class="surface overflow-hidden">
+      <!-- A node that did not answer leaves the whole number unknown. -->
+      <SectionBar v-if="rows.length" name="shared links" :count="silentNodes ? undefined : `${rows.length} ${rows.length === 1 ? 'link' : 'links'}`" info="No account required. Share a file, folder, bucket or dataset." />
       <p v-if="!currentUser" class="px-5 py-6 text-xs text-muted-foreground">Sign in to view links</p>
       <template v-else>
         <RefusalNote v-if="error" :message="error" class="mx-5 mt-4" />

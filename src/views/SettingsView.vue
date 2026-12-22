@@ -8,8 +8,10 @@ import { useLocalPicker } from '@/composables/usePicker'
 import Avatar from '@/components/ui/Avatar.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
 import IconTile from '@/components/ui/IconTile.vue'
+import InfoHint from '@/components/ui/InfoHint.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
+import SectionRow from '@/components/settings/SectionRow.vue'
 import ThemePreview from '@/components/settings/ThemePreview.vue'
 import DevicesPanel from '@/components/onboarding/DevicesPanel.vue'
 import SessionsPanel from '@/components/settings/SessionsPanel.vue'
@@ -44,7 +46,7 @@ import { apiOrigin } from '@/lib/api'
 import { isDesktop } from '@/lib/desktop'
 import { errorMessage } from '@/lib/utils'
 import { computed, defineAsyncComponent, ref, watch } from 'vue'
-import { Bell, Check, ChevronDown, ChevronRight, CircleSlash2, ExternalLink, Eye, KeyRound, Laptop, Link2, ListChecks, Lock, LogIn, Monitor, Moon, Palette, Save, Sparkles, Sun, Unplug, UserRound } from '@lucide/vue'
+import { Bell, Check, ChevronDown, ChevronRight, CircleSlash2, Eye, KeyRound, Laptop, Link2, ListChecks, Lock, LogIn, Monitor, Moon, Palette, Save, Sparkles, Sun, Unplug, UserRound } from '@lucide/vue'
 import { SETTINGS_TAB_ANCHORS } from '@/components/layout/nav'
 import { asyncChunkError } from '@/lib/chunk-recovery'
 
@@ -271,9 +273,6 @@ const { mode: appearance, resolved: resolvedTheme, setTheme } = useTheme()
     <PageHeader title="Settings" :docs="TAB_DOCS[tab]">
       <template #actions>
         <RefreshButton :busy="refreshBusy" @click="onRefresh" />
-        <Button v-if="watchesAvailable && shown('watches') && tab === 'notifications'" variant="outline" size="sm" as-child>
-          <RouterLink :to="{ name: 'settings-watches' }"><Eye class="h-4 w-4" /> Watched resources</RouterLink>
-        </Button>
       </template>
     </PageHeader>
 
@@ -368,8 +367,8 @@ const { mode: appearance, resolved: resolvedTheme, setTheme } = useTheme()
                 <label for="settings-api-base" class="text-xs font-medium text-foreground">API base URL</label>
                 <Input id="settings-api-base" v-model="apiBaseDraft" class="mt-1" placeholder="/api/v1" />
               </template>
-              <a :href="swaggerUrl" target="_blank" rel="noopener" class="mt-2 inline-flex items-center gap-1 text-xs text-primary hover:underline">
-                <ExternalLink class="h-3 w-3" /> API reference
+              <a :href="swaggerUrl" target="_blank" rel="noopener" class="mt-2 inline-block text-xs text-primary hover:underline">
+                API reference
               </a>
             </div>
             <div v-if="isAuthenticated">
@@ -399,14 +398,7 @@ const { mode: appearance, resolved: resolvedTheme, setTheme } = useTheme()
 
       <TabsContent value="profile" class="w-full px-4 sm:px-6 mt-0 min-w-0 space-y-8 py-6">
         <LinkAccount />
-        <section aria-labelledby="settings-profile-heading">
-          <SectionHeading id="settings-profile-heading" title="Account" :icon="UserRound" info="Realm members can see and search the fields marked as public. Admins see all fields.">
-            <template v-if="currentUser" #actions>
-              <Button variant="outline" size="sm" as-child>
-                <RouterLink :to="{ name: 'user', params: { id: currentUser.id } }"><Eye class="h-3.5 w-3.5" /> View public profile</RouterLink>
-              </Button>
-            </template>
-          </SectionHeading>
+        <section aria-label="Account">
           <div class="surface">
           <div v-if="!currentUser" class="px-5 py-5 text-sm text-muted-foreground">Sign in to manage your account</div>
           <template v-if="currentUser">
@@ -430,8 +422,12 @@ const { mode: appearance, resolved: resolvedTheme, setTheme } = useTheme()
               <input v-model="visibility[field]" type="checkbox" :aria-label="`Make ${field} public`" :disabled="saving" /> {{ field }}
             </label>
           </div>
-          <div class="flex items-center justify-between gap-3 border-t border-border-subtle px-5 py-3">
-            <p class="min-w-0 text-xs" :class="profileError ? 'text-destructive' : profileMessage ? 'text-status-ok' : 'text-muted-foreground'">
+          <div class="flex flex-wrap items-center gap-3 border-t border-border-subtle px-5 py-3">
+            <Button variant="outline" size="sm" as-child>
+              <RouterLink :to="{ name: 'user', params: { id: currentUser.id } }"><Eye class="h-3.5 w-3.5" /> View public profile</RouterLink>
+            </Button>
+            <InfoHint label="Realm members can see and search the fields marked as public. Admins see all fields." name="About public fields" />
+            <p class="ml-auto min-w-0 text-xs" :class="profileError ? 'text-destructive' : profileMessage ? 'text-status-ok' : 'text-muted-foreground'">
               {{ profileError ?? profileMessage ?? (profileDirty ? 'Unsaved changes' : '') }}
             </p>
             <Button size="sm" :disabled="!currentUser || saving || !profileDirty" @click="saveProfile">
@@ -452,14 +448,14 @@ const { mode: appearance, resolved: resolvedTheme, setTheme } = useTheme()
           <div v-if="defaultProfiles.length > 10" class="px-5 pt-5"><Input v-model="profileChoices.query.value" type="search" class="h-8 max-w-sm text-xs" placeholder="Find a profile" aria-label="Find a default profile" /></div>
           <div class="divide-y divide-border-subtle" role="radiogroup" aria-labelledby="settings-default-profile-heading">
             <button v-if="defaultProfiles.length" type="button" role="radio" :aria-checked="!preferredProfileId" class="flex w-full items-center gap-3 px-5 py-3 text-left transition-colors hover:bg-muted/40" @click="preferredProfileId = ''">
+              <input type="radio" :checked="!preferredProfileId" class="pointer-events-none" tabindex="-1" aria-hidden="true" />
               <IconTile :icon="CircleSlash2" tone="muted" size="sm" />
               <span class="min-w-0 flex-1 text-sm font-medium text-foreground">No default</span>
-              <input type="radio" :checked="!preferredProfileId" class="pointer-events-none" tabindex="-1" aria-hidden="true" />
             </button>
             <button v-for="profile in profileChoices.items.value" :key="profile.id" type="button" role="radio" :aria-checked="preferredProfileId === profile.id" class="flex w-full items-center gap-3 px-5 py-3 text-left transition-colors hover:bg-muted/40" @click="preferredProfileId = profile.id">
+              <input type="radio" :checked="preferredProfileId === profile.id" class="pointer-events-none" tabindex="-1" aria-hidden="true" />
               <IconTile :icon="ListChecks" size="sm" />
               <span class="min-w-0 flex-1 text-sm font-medium text-foreground" :title="profile.description">{{ profile.name }}</span>
-              <input type="radio" :checked="preferredProfileId === profile.id" class="pointer-events-none" tabindex="-1" aria-hidden="true" />
             </button>
             <EmptyState v-if="!defaultProfiles.length" compact bare :icon="ListChecks" title="No available profiles" />
           </div>
@@ -484,6 +480,9 @@ const { mode: appearance, resolved: resolvedTheme, setTheme } = useTheme()
 
       <TabsContent value="notifications" class="w-full px-4 sm:px-6 mt-0 min-w-0 space-y-8 py-6">
         <NotificationChannels :refresh-revision="panelRevision" />
+        <SectionRow v-if="watchesAvailable && shown('watches')" title="Watched resources" :icon="Eye" note="">
+          <template #actions><Button variant="outline" size="sm" as-child><RouterLink :to="{ name: 'settings-watches' }">Open</RouterLink></Button></template>
+        </SectionRow>
       </TabsContent>
 
       <TabsContent value="assistant" class="w-full px-4 sm:px-6 mt-0 min-w-0 space-y-8 py-6">
@@ -496,8 +495,7 @@ const { mode: appearance, resolved: resolvedTheme, setTheme } = useTheme()
       </TabsContent>
 
       <TabsContent value="appearance" class="w-full px-4 sm:px-6 mt-0 min-w-0 space-y-8 py-6">
-        <section aria-labelledby="settings-appearance-heading">
-          <SectionHeading id="settings-appearance-heading" title="Appearance" :icon="Palette" />
+        <section aria-label="Theme">
           <div class="grid grid-cols-3 gap-2 sm:gap-4">
             <button v-for="option in themeOptions" :key="option.id" type="button" :aria-pressed="appearance === option.id" class="group/theme rounded-xl border p-2 text-left sm:p-3 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" :class="appearance === option.id ? 'surface surface-chosen' : 'surface hover:border-primary/50'" @click="setTheme(option.id)">
               <ThemePreview :scheme="option.id" />

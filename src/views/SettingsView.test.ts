@@ -269,6 +269,7 @@ const SettingsView = compileClientComponent(new URL('./SettingsView.vue', import
   '@/components/ui/AccessBadge.vue': moduleDefault(Empty),
   '@/components/ui/Skeleton.vue': moduleDefault(Empty),
   '@/components/ui/IconTile.vue': moduleDefault(Empty),
+  '@/components/settings/SectionRow.vue': moduleDefault(defineComponent({ props: { title: String }, setup: (props, { slots }) => () => h('section', [props.title, slots.actions?.()]) })),
   '@/components/ui/SectionHeading.vue': moduleDefault(defineComponent((_, { slots }) => () => h('div', slots.actions?.()))),
   '@/components/ui/Separator.vue': moduleDefault(Empty),
   '@/components/ui/CopyButton.vue': moduleDefault(Empty),

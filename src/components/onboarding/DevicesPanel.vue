@@ -6,7 +6,7 @@ import EmptyState from '@/components/ui/EmptyState.vue'
 import ListSkeleton from '@/components/ui/ListSkeleton.vue'
 import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
-import SectionHeading from '@/components/ui/SectionHeading.vue'
+import SectionBar from '@/components/settings/SectionBar.vue'
 import Button from '@/components/ui/Button.vue'
 import CopyButton from '@/components/ui/CopyButton.vue'
 import RefusalNote from '@/components/ui/RefusalNote.vue'
@@ -72,9 +72,11 @@ function restart() {
   void loadDevices()
 }
 
-const capLabel = computed(() =>
-  deviceLimit.value == null ? (deviceCount.value ? `${deviceCount.value}` : undefined) : `${deviceCount.value} of ${deviceLimit.value}`,
-)
+const capLabel = computed(() => {
+  const limit = deviceLimit.value
+  if (limit != null) return `${deviceCount.value} of ${limit} ${limit === 1 ? 'device' : 'devices'}`
+  return deviceCount.value ? `${deviceCount.value} ${deviceCount.value === 1 ? 'device' : 'devices'}` : undefined
+})
 
 // An enrolled device is a realm member addressed by its node id; the others are an enrollment
 // whose code has not landed as a member yet.
@@ -114,19 +116,16 @@ function remove(id: string) {
 </script>
 
 <template>
-  <section aria-labelledby="devices-heading">
-    <SectionHeading id="devices-heading" title="Your devices" :icon="Laptop" :level="3" :count="currentUser && !loadingDevices ? capLabel : undefined" info="Computers that run Aruna Desktop under your account.">
-      <template #actions>
-        <!-- Without a device the button stands in the middle, under the empty label. -->
-        <Button v-if="!adding && !none" size="sm" :disabled="!currentUser" @click="openAdd">
-          <Plus class="h-3.5 w-3.5" /> Add device
-        </Button>
-      </template>
-    </SectionHeading>
+  <section aria-label="Your devices">
     <EmptyState v-if="none && !adding" :icon="Laptop" title="No devices">
       <Button size="sm" @click="openAdd"><Plus class="h-3.5 w-3.5" /> Add device</Button>
     </EmptyState>
     <div v-else class="surface overflow-hidden">
+    <SectionBar name="devices" :count="currentUser && !loadingDevices ? capLabel : undefined" info="Computers that run Aruna Desktop under your account.">
+      <template v-if="!adding" #actions>
+        <Button size="sm" :disabled="!currentUser" @click="openAdd"><Plus class="h-3.5 w-3.5" /> Add device</Button>
+      </template>
+    </SectionBar>
 
     <div v-if="adding" class="border-b border-border-subtle bg-muted/20 px-5 py-4">
       <div class="mb-4 flex items-start justify-between gap-3">

@@ -334,11 +334,11 @@ const canSaveRealm = computed(() => Boolean(host.value.trim() && from.value.trim
         Set email and webhooks in the web portal.
       </Notice>
       <template v-else>
-        <SectionRow v-if="!realm.configured && !optIn && !optInReadError" id="notify-email-heading" title="Email notifications" note="Realm email is off" :icon="Mail" info="An email only says that a notice arrived. The bell keeps the details.">
+        <SectionRow v-if="!realm.configured && !optIn && !optInReadError" id="notify-email-heading" title="Email notifications" :note="isRealmAdmin ? 'Off' : 'Realm email is off'" :icon="Mail" info="An email only says that a notice arrived. The bell keeps the details.">
           <template v-if="isRealmAdmin" #actions><Button size="sm" variant="outline" @click="openRealmEmail">Set up</Button></template>
         </SectionRow>
         <section v-else aria-labelledby="notify-email-heading">
-          <SectionHeading id="notify-email-heading" title="Email notifications" :icon="Mail" info="An email only says that a notice arrived. The bell keeps the details.">
+          <SectionHeading id="notify-email-heading" title="Email notifications" :icon="Mail" :count="optInReadError ? undefined : optIn ? 'On' : 'Off'" info="An email only says that a notice arrived. The bell keeps the details.">
             <template v-if="!realm.configured && isRealmAdmin" #actions><Button size="sm" variant="outline" @click="openRealmEmail">Set up</Button></template>
           </SectionHeading>
           <div class="surface">
@@ -367,7 +367,7 @@ const canSaveRealm = computed(() => Boolean(host.value.trim() && from.value.trim
               </div>
               <div v-if="realm.configured || optIn" class="flex flex-wrap items-center justify-between gap-3 border-t border-border-subtle px-5 py-3">
                 <p class="min-w-0 text-xs" :class="emailError ? 'text-destructive' : 'text-muted-foreground'">
-                  {{ emailError ?? (optIn ? `On since ${formatDateTime(optIn.created_at_ms)}` : 'Status: Off') }}
+                  {{ emailError ?? (optIn ? `On since ${formatDateTime(optIn.created_at_ms)}` : '') }}
                 </p>
                 <div class="flex gap-2">
                   <Button v-if="optIn" size="sm" variant="outline" :disabled="Boolean(busy)" @click="stopEmail">Turn off</Button>
@@ -379,12 +379,12 @@ const canSaveRealm = computed(() => Boolean(host.value.trim() && from.value.trim
         </section>
 
         <section aria-labelledby="notify-webhook-heading">
-          <SectionHeading id="notify-webhook-heading" title="Webhook" :icon="Send" info="This URL receives signed JSON for uploads through your shared links." />
+          <SectionHeading id="notify-webhook-heading" title="Webhook" :icon="Send" :count="hookReadError ? undefined : hook ? 'On' : 'Off'" info="This URL receives signed JSON for uploads through your shared links." />
           <div class="surface">
             <Notice v-if="hookReadError" tone="error" class="m-5">Your webhook could not be read: {{ hookReadError }}</Notice>
             <template v-else>
               <div class="p-5">
-                <label for="notify-webhook-url" class="text-xs font-medium text-foreground">Webhook URL</label>
+                <label for="notify-webhook-url" class="text-xs font-medium text-foreground">URL</label>
                 <Input id="notify-webhook-url" v-model="hookUrl" type="url" class="mt-1" placeholder="https://hooks.example.org/aruna" />
                 <p v-if="hook" class="mt-1 text-xs text-muted-foreground">Set since {{ formatDateTime(hook.created_at_ms) }}. Saving makes a new signing secret.</p>
               </div>
@@ -395,7 +395,7 @@ const canSaveRealm = computed(() => Boolean(host.value.trim() && from.value.trim
                 </div>
               </Notice>
               <div class="flex flex-wrap items-center justify-between gap-3 border-t border-border-subtle px-5 py-3">
-                <p class="min-w-0 text-xs" :class="hookError ? 'text-destructive' : 'text-muted-foreground'">{{ hookError ?? (hook ? 'Status: On' : 'Status: Off') }}</p>
+                <p class="min-w-0 text-xs text-destructive">{{ hookError }}</p>
                 <div class="flex gap-2">
                   <Button v-if="hook" size="sm" variant="outline" :disabled="Boolean(busy)" @click="removeHook">Remove</Button>
                   <Button size="sm" :disabled="!hookUrl.trim() || Boolean(busy)" @click="saveHook"><Save class="size-3.5" /> Save</Button>
@@ -406,8 +406,8 @@ const canSaveRealm = computed(() => Boolean(host.value.trim() && from.value.trim
         </section>
       </template>
 
-      <section v-if="isRealmAdmin" aria-labelledby="notify-realm-heading">
-        <!-- The realm's mail server, below the settings of the person and closed until it is asked for. -->
+      <section v-if="isRealmAdmin && (realm.configured || realmOpen || onDevice)" aria-labelledby="notify-realm-heading">
+        <!-- The realm's mail server. While it is off, only Set up above speaks of it. -->
         <details class="group/realm surface" :open="realmOpen" @toggle="realmOpen = ($event.target as HTMLDetailsElement).open">
           <summary class="flex min-h-14 cursor-pointer list-none items-center gap-3 px-5 py-3 hover:bg-muted/40">
             <IconTile :icon="Server" size="sm" />

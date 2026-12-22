@@ -60,7 +60,7 @@ const SharedLinksPanel = compileClientComponent(new URL('./SharedLinksPanel.vue'
   '@/components/ui/ListPager.vue': moduleDefault(defineComponent({ props: { total: Number }, setup: (props) => () => h('nav', `pager of ${props.total}`) })),
   '@/components/ui/Notice.vue': moduleDefault(Pass),
   '@/components/ui/RefusalNote.vue': moduleDefault(defineComponent({ props: { message: String }, setup: (props) => () => h('p', props.message) })),
-  '@/components/ui/SectionHeading.vue': moduleDefault(Pass),
+  '@/components/settings/SectionBar.vue': moduleDefault(defineComponent({ props: { count: String }, setup: (props, { slots }) => () => h('header', { 'data-count': props.count }, [slots.default?.(), slots.actions?.()]) })),
   '@/components/settings/ShareLogDialog.vue': moduleDefault(defineComponent({ props: { open: Boolean, share: Object }, setup: (props) => () => h('aside', props.open ? `log of ${(props.share as { id: string }).id}` : '') })),
   '@/components/nodes/node-probe': { nodeApiBase: (node: { info?: { urls?: { api?: string } } }) => node.info?.urls?.api ?? null },
   '@/composables/useAruna': { useAruna: () => aruna },

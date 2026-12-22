@@ -75,7 +75,7 @@ const sameEverywhere = computed(() => {
 
 <template>
   <section aria-labelledby="features-heading">
-    <SectionHeading id="features-heading" title="Shown to me" :icon="SlidersHorizontal" :level="3" :info="`Hiding a feature affects only your view${groupName ? ` of ${groupName}` : ''}. Running work continues.`" />
+    <SectionHeading id="features-heading" title="My features" :icon="SlidersHorizontal" :level="3" :info="`Hiding a feature affects only your view${groupName ? ` of ${groupName}` : ''}. Running work continues.`" />
     <Notice v-if="unknownNodes.length" tone="warning" class="mb-3" :title="`${unknownNodes.join(', ')}: not known right now.`">
       <p>The node cannot read the realm settings or did not answer. What it has on is not known.</p>
       <Button v-if="nodes.silent.value.length" size="sm" variant="outline" class="mt-2" @click="nodes.retry()"><RefreshCw class="h-3.5 w-3.5" /> Ask again</Button>

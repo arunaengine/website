@@ -32,7 +32,7 @@ const InputStub = defineComponent({
   setup: (props, { attrs, emit }) => () => h('input', { id: attrs.id, value: props.modelValue, onInput: (event: { target: { value: string } }) => emit('update:modelValue', event.target.value) }),
 })
 const NoticeStub = defineComponent({ props: { title: String }, setup: (props, { slots }) => () => h('div', [props.title, slots.default?.()]) })
-const HeadingStub = defineComponent({ props: { title: String }, setup: (props) => () => h('h2', props.title) })
+const HeadingStub = defineComponent({ props: { title: String, count: String }, setup: (props) => () => h('h2', [props.title, ' ', props.count]) })
 const SelectStub = defineComponent({
   props: { modelValue: String },
   emits: ['update:modelValue'],
@@ -169,7 +169,7 @@ describe('the realm email for realm admins', () => {
     const removes = nodes(root).filter((node) => node.tag === 'button' && content(node).trim() === 'Remove')
     await click(removes.at(-1)!)
     expect(api.deleteRealmEmail).toHaveBeenCalledOnce()
-    expect(content(root)).toContain('Realm email is off')
+    expect(content(root)).toContain('Email notifications Off')
     app.unmount()
   })
 })
