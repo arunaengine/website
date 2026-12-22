@@ -110,9 +110,16 @@ watch(() => props.refreshRevision, (revision, previousRevision) => {
         <div class="flex items-center gap-3">
           <GroupMark :id="entry.groupId" :name="entry.name" />
           <div class="min-w-0 flex-1">
-            <RouterLink :to="groupPage(entry)" class="block truncate type-card-title after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none">
-              {{ entry.name }}
-            </RouterLink>
+            <div class="flex items-center gap-2.5">
+              <RouterLink :to="groupPage(entry)" class="block min-w-0 flex-1 truncate type-card-title after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none">
+                {{ entry.name }}
+              </RouterLink>
+              <Badge v-if="entry.status === 'ready' && badgeFor(entry)" :variant="badgeFor(entry)!.variant" class="shrink-0">
+                {{ badgeFor(entry)!.label }}
+              </Badge>
+              <span v-if="entry.status === 'ready' && plain(entry)" class="shrink-0 font-display text-lg font-semibold leading-6 text-foreground" title="Stored"><span class="sr-only">Stored: </span>{{ formatBinary(entry.usedBytes ?? 0) }}</span>
+              <ArrowRight class="size-4 shrink-0 text-muted-foreground transition-transform group-hover/card:translate-x-0.5 group-hover/card:text-primary" aria-hidden="true" />
+            </div>
             <p v-if="members && memberships.get(entry.groupId)" class="flex flex-wrap items-center gap-x-4 type-secondary">
               <span v-if="memberships.get(entry.groupId)!.memberCount !== undefined" class="tabular-nums">
                 {{ memberships.get(entry.groupId)!.memberCount }} {{ memberships.get(entry.groupId)!.memberCount === 1 ? 'member' : 'members' }}
@@ -120,14 +127,6 @@ watch(() => props.refreshRevision, (revision, previousRevision) => {
               <span v-if="rolesDiffer && memberships.get(entry.groupId)!.tags?.length">Your role <span class="inline-block text-foreground first-letter:uppercase">{{ memberships.get(entry.groupId)!.tags!.join(', ') }}</span></span>
             </p>
           </div>
-          <Badge v-if="entry.status === 'ready' && badgeFor(entry)" :variant="badgeFor(entry)!.variant" class="shrink-0">
-            {{ badgeFor(entry)!.label }}
-          </Badge>
-          <dl v-if="entry.status === 'ready' && plain(entry)" class="flex shrink-0 flex-col-reverse text-right">
-            <dt class="text-xs text-muted-foreground">Stored</dt>
-            <dd class="font-display text-lg font-semibold leading-6 text-foreground">{{ formatBinary(entry.usedBytes ?? 0) }}</dd>
-          </dl>
-          <ArrowRight class="size-4 shrink-0 text-muted-foreground transition-transform group-hover/card:translate-x-0.5 group-hover/card:text-primary" aria-hidden="true" />
         </div>
         <Skeleton v-if="entry.status === 'loading'" class="mt-3 h-16" />
         <div v-else-if="entry.status === 'error'" class="mt-3">

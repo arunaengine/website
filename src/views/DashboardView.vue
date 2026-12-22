@@ -389,7 +389,8 @@ const pageDescription = computed(() => (currentUser.value || authPending.value ?
               :to="{ name: 'compute', query: { tab: 'monitor' }, hash: '#monitor-runs' }"
             >
               <template #value>{{ formatCount(runCounts.total) }}</template>
-              <template #unit><span class="max-sm:block max-sm:min-w-24">total</span></template>
+              <!-- On a phone an empty line keeps the bars of two cards on one height. -->
+              <template #unit><span class="block min-w-24 sm:hidden" aria-hidden="true">&nbsp;</span></template>
               <span v-for="part in runCounts.parts.filter((entry) => entry.value)" :key="part.label"><b>{{ formatCount(part.value) }}</b> {{ part.label }}</span>
             </OverviewCell>
             <OverviewCell

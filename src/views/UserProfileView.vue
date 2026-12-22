@@ -115,7 +115,7 @@ providePageContext(() => ({ kind: 'user profile', title: user.value?.name ?? use
       </EmptyState>
 
       <section v-else-if="user" aria-labelledby="shared-groups-heading">
-        <SectionHeading id="shared-groups-heading" :title="isSelf ? 'Your groups' : 'Shared groups'" :icon="Users" />
+        <SectionHeading id="shared-groups-heading" :title="isSelf ? 'My groups' : 'Shared groups'" :icon="Users" />
         <EmptyState v-if="!sharedGroups.length" :title="isSelf ? 'No groups' : 'No shared groups'">
           <template #icon><Users class="size-6" /></template>
           <Button variant="outline" size="sm" as-child>
