@@ -21,24 +21,7 @@ import type { ListRow } from '@/lib/automations/listing'
 import type { PortalFeature } from '@/lib/features'
 import { waitingFor } from '@/lib/automations/states'
 import { formatCount } from '@/lib/formatCount'
-import {
-  AppWindow,
-  CircleCheck,
-  CircleDashed,
-  CirclePause,
-  CircleSlash,
-  CircleX,
-  EyeOff,
-  Gauge,
-  GitBranch,
-  Hourglass,
-  LoaderCircle,
-  Lock,
-  NotebookPen,
-  Settings,
-  TriangleAlert,
-  Workflow,
-} from '@lucide/vue'
+import { AppWindow, GitBranch, NotebookPen, Settings, TriangleAlert, Workflow } from '@lucide/vue'
 import SessionsCard from './SessionsCard.vue'
 import { clearProgress, reportProgress, useMonitorShown, type RunTally, type SessionTally } from './monitor'
 import { useOffWords } from './switched'
@@ -105,6 +88,13 @@ watch(settled, async (ready) => {
   await nextTick()
   document.getElementById(route.hash.slice(1))?.scrollIntoView()
 }, { immediate: true })
+
+// Whose runs the numbers hold, in the info of the Runs card.
+const runsNote = computed(() => [
+  shown.workflows.value ? `Workflow runs of ${groupName.value || 'the group'}.` : '',
+  shown.tes.value ? 'Tool runs and notebook sessions are only your own.' : '',
+  runs.value?.partial ? 'Counts the loaded runs only.' : '',
+].filter(Boolean).join(' ') || undefined)
 </script>
 
 <template>
@@ -113,8 +103,7 @@ watch(settled, async (ready) => {
   <div v-else class="space-y-10 [&_.overflow-x-auto]:relative" data-monitor>
     <Notice v-if="offWords" tone="info" data-feature-off>{{ offWords }}</Notice>
     <section aria-labelledby="monitor-overview">
-      <SectionHeading id="monitor-overview" title="Overview" :icon="Gauge" class="!mb-2" />
-      <p v-if="shown.tes.value" class="mb-4 text-[13px] text-muted-foreground"><template v-if="shown.workflows.value">Workflow runs are those of {{ groupName || 'the group' }}. </template>Tool runs and notebook sessions are only your own.</p>
+      <h2 id="monitor-overview" class="sr-only">Overview</h2>
       <div class="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <OverviewCell
           v-if="shown.runs.value"
@@ -122,34 +111,32 @@ watch(settled, async (ready) => {
           :icon="Workflow"
           tone="ok"
           :to="toSection('monitor-runs')"
-          :info="runs?.partial ? 'Counts the loaded runs only.' : undefined"
+          :info="runsNote"
           data-monitor-cell="runs"
         >
           <template #value>{{ figure(runs, runs?.total ?? 0) }}</template>
           <template v-if="known(runs)">
-            <span><LoaderCircle /><b>{{ formatCount(runs!.active) }}</b> in progress</span>
-            <span><CircleX /><b>{{ formatCount(runs!.failed) }}</b> failed</span>
-            <span><CircleCheck /><b>{{ formatCount(runs!.completed) }}</b> completed</span>
-            <span v-if="runs!.canceled"><CircleSlash /><b>{{ formatCount(runs!.canceled) }}</b> canceled</span>
-            <span v-for="part in runs!.other" :key="part.label"><CircleDashed /><b>{{ formatCount(part.count) }}</b> {{ part.label.toLowerCase() }}</span>
+            <!-- What asks for attention; the state filter below holds every other count. -->
+            <span><b>{{ formatCount(runs!.active) }}</b> in progress</span>
+            <span v-if="runs!.failed"><b>{{ formatCount(runs!.failed) }}</b> failed</span>
           </template>
         </OverviewCell>
         <OverviewCell v-if="shown.notebooks.value" label="Notebooks" :icon="NotebookPen" tone="sky" :to="toSection('monitor-notebooks')" data-monitor-cell="notebooks">
           <template #value>{{ figure(sessions, sessions?.total ?? 0) }}</template>
           <template v-if="known(sessions)">
-            <span><LoaderCircle /><b>{{ formatCount(sessions!.running) }}</b> running</span>
-            <span v-if="sessions!.starting"><Hourglass /><b>{{ formatCount(sessions!.starting) }}</b> starting</span>
-            <span><CircleSlash /><b>{{ formatCount(sessions!.stopped) }}</b> stopped</span>
+            <span v-if="sessions!.running"><b>{{ formatCount(sessions!.running) }}</b> running</span>
+            <span v-if="sessions!.starting"><b>{{ formatCount(sessions!.starting) }}</b> starting</span>
+            <span v-if="sessions!.stopped"><b>{{ formatCount(sessions!.stopped) }}</b> stopped</span>
           </template>
         </OverviewCell>
         <OverviewCell v-if="shown.applets.value" label="Applets" :icon="AppWindow" tone="royal" :to="toSection('monitor-applets')" data-monitor-cell="applets">
           <template #value>{{ figure(applets, inUse.length) }}</template>
           <template v-if="known(applets)">
-            <span><CircleCheck /><b>{{ formatCount(appletCount('Live')) }}</b> live</span>
-            <span><CirclePause /><b>{{ formatCount(appletCount('Paused')) }}</b> paused</span>
+            <span v-if="appletCount('Live')"><b>{{ formatCount(appletCount('Live')) }}</b> live</span>
+            <span v-if="appletCount('Paused')"><b>{{ formatCount(appletCount('Paused')) }}</b> paused</span>
             <span v-if="appletCount('Waiting for approval')"><TriangleAlert /><b>{{ formatCount(appletCount('Waiting for approval')) }}</b> waiting for approval</span>
-            <span v-if="appletCount('Not served')"><EyeOff /><b>{{ formatCount(appletCount('Not served')) }}</b> not served</span>
-            <span v-if="appletCount('Private')"><Lock /><b>{{ formatCount(appletCount('Private')) }}</b> private</span>
+            <span v-if="appletCount('Not served')"><b>{{ formatCount(appletCount('Not served')) }}</b> not served</span>
+            <span v-if="appletCount('Private')"><b>{{ formatCount(appletCount('Private')) }}</b> private</span>
           </template>
         </OverviewCell>
         <!-- Its facts lead to different places, so the cell itself is no link (as OverviewCell without `to`). -->
@@ -158,11 +145,11 @@ watch(settled, async (ready) => {
             <RouterLink :to="toSection('monitor-workflows')" class="hover:underline">{{ figure(flows, flows?.rows.length ?? 0) }}</RouterLink>
           </template>
           <template v-if="known(flows)">
-            <span><CircleCheck /><RouterLink :to="toSection('monitor-workflows', { state: 'on' })" class="hover:text-foreground hover:underline"><b>{{ formatCount(flowCount('on')) }}</b> on</RouterLink></span>
-            <span><CirclePause /><RouterLink :to="toSection('monitor-workflows', { state: 'paused' })" class="hover:text-foreground hover:underline"><b>{{ formatCount(flowCount('paused')) }}</b> paused</RouterLink></span>
-            <span v-if="flowCount('draft')"><CircleDashed /><RouterLink :to="toSection('monitor-workflows', { state: 'draft' })" class="hover:text-foreground hover:underline"><b>{{ formatCount(flowCount('draft')) }}</b> draft</RouterLink></span>
-            <span v-if="flowCount('waiting_for_approval')"><TriangleAlert /><RouterLink :to="firstWaiting" class="hover:text-foreground hover:underline"><b>{{ formatCount(flowCount('waiting_for_approval')) }}</b> waiting for approval</RouterLink></span>
-            <span v-if="changesWaiting"><TriangleAlert /><RouterLink :to="approvals" class="hover:text-foreground hover:underline"><b>{{ formatCount(changesWaiting) }}</b> {{ changesWaiting === 1 ? 'change waits' : 'changes wait' }} for approval</RouterLink></span>
+            <span v-if="flowCount('on')"><RouterLink :to="toSection('monitor-workflows', { state: 'on' })" class="hover:text-foreground hover:underline"><b>{{ formatCount(flowCount('on')) }}</b> on</RouterLink></span>
+            <span v-if="flowCount('paused')"><RouterLink :to="toSection('monitor-workflows', { state: 'paused' })" class="hover:text-foreground hover:underline"><b>{{ formatCount(flowCount('paused')) }}</b> paused</RouterLink></span>
+            <span v-if="flowCount('draft')"><RouterLink :to="toSection('monitor-workflows', { state: 'draft' })" class="hover:text-foreground hover:underline"><b>{{ formatCount(flowCount('draft')) }}</b> draft</RouterLink></span>
+            <span v-if="flowCount('waiting_for_approval')" class="text-status-warn"><RouterLink :to="firstWaiting" class="hover:text-foreground hover:underline"><b>{{ formatCount(flowCount('waiting_for_approval')) }}</b> waiting for approval</RouterLink></span>
+            <span v-if="changesWaiting" class="text-status-warn"><RouterLink :to="approvals" class="hover:text-foreground hover:underline"><b>{{ formatCount(changesWaiting) }}</b> {{ changesWaiting === 1 ? 'change waits' : 'changes wait' }} for approval</RouterLink></span>
           </template>
         </OverviewCell>
       </div>

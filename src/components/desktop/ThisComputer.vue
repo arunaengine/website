@@ -122,7 +122,7 @@ onMounted(async () => {
           <template v-else>
             <span v-if="backend"><Container />{{ backend }}</span>
             <span v-if="stopped"><Gauge />Off while stopped</span>
-            <span v-else-if="compute.limits.max_concurrent"><Gauge /><b>{{ formatCount(compute.limits.max_concurrent) }}</b> {{ plural(compute.limits.max_concurrent, 'job', 'jobs') }} at a time</span>
+            <span v-else-if="compute.limits.max_concurrent"><b>{{ formatCount(compute.limits.max_concurrent) }}</b> {{ plural(compute.limits.max_concurrent, 'job', 'jobs') }} at a time</span>
           </template>
         </template>
         <template #action>

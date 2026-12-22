@@ -125,12 +125,12 @@ beforeEach(() => {
 })
 
 describe('the realm usage', () => {
-  it('names the logical size as logical bytes beside the data on disk', async () => {
+  it('names the logical size beside the data on disk', async () => {
     usageInfo.value = { realm: { buckets: 2, objects: 3, stored_blobs: 4, stored_bytes: 2048, logical_bytes: 1024, referenced_bytes: 0 } }
     const { root, app } = await mountApp(AdminView)
     const text = content(root)
     expect(text).toContain('Data on disk')
-    expect(text).toContain(`Logical bytes ${Utils.formatBytes(1024)}`)
+    expect(text).toContain(`${Utils.formatBytes(1024)} logical`)
     expect(text).not.toContain(`${Utils.formatBytes(1024)} counted against quotas`)
     app.unmount()
   })

@@ -4,10 +4,9 @@
 // the list shown. It says there are none only when the registry was read to its end.
 import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
-import { Clock, FileJson2, FileText, Scale, Users } from '@lucide/vue'
+import { FileJson2 } from '@lucide/vue'
 import Button from '@/components/ui/Button.vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
-import StatusMark from '@/components/ui/StatusMark.vue'
 import type { MetadataDoc } from '@/data/types'
 import { useAruna } from '@/composables/useAruna'
 import { useWorkflowGroups } from '@/composables/useWorkflowCatalog'
@@ -62,16 +61,15 @@ const files = (doc: MetadataDoc) => doc.linkedObjects?.length ?? 0
       </div>
       <ul v-else class="divide-y divide-border-subtle">
         <li v-for="doc in shown" :key="doc.ulid" class="flex items-start gap-3 px-5 py-3 hover:bg-muted/40">
-          <StatusMark label="Published" class="mt-0.5" />
           <div class="min-w-0 flex-1">
-            <RouterLink :to="{ name: 'dataset', params: { id: doc.ulid } }" class="line-clamp-2 break-words text-sm font-medium text-foreground hover:underline">
+            <RouterLink :to="{ name: 'dataset', params: { id: doc.ulid } }" class="line-clamp-1 break-words text-sm font-medium text-foreground hover:underline">
               {{ doc.title }}
             </RouterLink>
             <p class="mt-1 flex flex-wrap gap-x-4 gap-y-0.5 text-xs tabular-nums text-muted-foreground">
-              <span v-if="files(doc)" class="inline-flex items-center gap-1"><FileText class="h-3 w-3" />{{ files(doc) }} {{ files(doc) === 1 ? 'file' : 'files' }}</span>
-              <span v-if="groupName(doc)" class="inline-flex items-center gap-1"><Users class="h-3 w-3" />{{ groupName(doc) }}</span>
-              <span v-if="doc.license" class="inline-flex items-center gap-1"><Scale class="h-3 w-3" />{{ licenseOf(doc) }}</span>
-              <span class="inline-flex items-center gap-1"><Clock class="h-3 w-3" />Updated {{ relativeTime(doc.updatedAt) }}</span>
+              <span v-if="files(doc)" >{{ files(doc) }} {{ files(doc) === 1 ? 'file' : 'files' }}</span>
+              <span v-if="groupName(doc)" >{{ groupName(doc) }}</span>
+              <span v-if="doc.license" >{{ licenseOf(doc) }}</span>
+              <span>Updated {{ relativeTime(doc.updatedAt) }}</span>
             </p>
           </div>
         </li>

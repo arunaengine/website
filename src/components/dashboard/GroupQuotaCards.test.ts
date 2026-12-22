@@ -208,11 +208,17 @@ describe('group purpose counts', () => {
     const text = content(mounted.root)
 
     expect(text).toContain('Research group')
-    expect(text).toContain('2 files 1 bucket 1 dataset 3 runs')
-    // The last card creates a group.
-    const links = allNodes(mounted.root).filter((node) => node.tag === 'a')
-    expect(links.at(-1)?.props.to).toEqual({ name: 'groups', query: { create: 'group' } })
-    expect(content(links.at(-1)!)).toBe('New group')
+    expect(text).toContain('2 files, 1 bucket, 1 dataset, 3 runs')
+  })
+
+  it('leaves a count of zero out of a card', async () => {
+    myGroups.value = [{ id: 'zero-1', name: 'Research group' }]
+    getGroupUsage.mockResolvedValue(usage({ dataset_count: 0, profile_count: 0, process_run_count: 0 }))
+    const mounted = mountCards()
+
+    await flush()
+    expect(content(mounted.root)).toContain('2 files, 1 bucket')
+    expect(content(mounted.root)).not.toContain('0 ')
   })
 
   it('shows the member count and your role on each Groups page card', async () => {
@@ -240,9 +246,8 @@ describe('group purpose counts', () => {
 
     expect(text).toContain('Group Storage Files Buckets Datasets Runs Open')
     expect(text).toMatch(/Research group (v-if )*2 1 4 5/)
-    // Phones read the counts in one line; both lists end with New group.
+    // Phones read the counts in one line.
     expect(text).toContain('1 bucket, 4 datasets, 5 runs')
-    expect(text.match(/New group/g)).toHaveLength(2)
   })
 
   it('badges a group near its quota and leaves an unlimited one plain', async () => {

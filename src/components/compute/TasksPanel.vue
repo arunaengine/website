@@ -59,7 +59,7 @@ import {
   type TesState,
   type TesTask,
 } from '@/lib/tes'
-import { Activity, ChevronRight, CircleCheck, FileText, Gauge, GitBranch, Hourglass, Laptop, List, NotebookPen, RotateCcw, Server, Timer, Workflow } from '@lucide/vue'
+import { Activity, ChevronRight, CircleCheck, FileText, Gauge, GitBranch, Laptop, List, NotebookPen, RotateCcw, Server, Timer, Workflow } from '@lucide/vue'
 
 // Run list section of the unified Compute view. ComputeView gates the feature
 // flag and sign-in, but the panel tracks the session itself so a late or lost
@@ -870,19 +870,19 @@ onUnmounted(() => {
     <div class="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
       <OverviewCell label="Runs" :icon="Workflow" tone="ok" :info="statsNote">
         <template #value>{{ stats.total }}</template>
-        <span><CircleCheck class="text-status-ok" /><b>{{ stats.completed }}/{{ stats.total }}</b> completed</span>
+        <span><b>{{ stats.completed }}/{{ stats.total }}</b> completed</span>
       </OverviewCell>
       <OverviewCell label="Active" :icon="Activity" tone="aqua">
         <template #value>{{ stats.active }}</template>
-        <span><Hourglass /><b>{{ stats.waiting }}</b> waiting to start</span>
+        <span><b>{{ stats.waiting }}</b> waiting to start</span>
       </OverviewCell>
       <OverviewCell label="Compute time" :icon="Timer" tone="sky">
         <template #value>{{ stats.time }}</template>
-        <span><Workflow /><b>{{ stats.started }}</b> {{ stats.started === 1 ? 'run' : 'runs' }} started</span>
+        <span><b>{{ stats.started }}</b> {{ stats.started === 1 ? 'run' : 'runs' }} started</span>
       </OverviewCell>
       <OverviewCell v-if="desktop" label="On this computer" :icon="Laptop" tone="royal">
         <template #value>{{ stats.local }}</template>
-        <span><Server /><b>{{ stats.total - stats.local }}</b> in the realm</span>
+        <span><b>{{ stats.total - stats.local }}</b> in the realm</span>
       </OverviewCell>
       <OverviewCell v-else label="Nodes with runs" :icon="Server" tone="royal">
         <template #value>{{ stats.nodes.length }}</template>

@@ -41,7 +41,7 @@ import { formatCount } from '@/lib/formatCount'
 import { LOCATION_AFFINITY_KEY } from '@/lib/placement'
 import { isActiveTesState } from '@/lib/tes'
 import { formatBytes, relativeTime, truncateMiddle } from '@/lib/utils'
-import { Boxes, ChevronRight, CircleCheck, Clock, Cpu, Database, Download, HardDrive, Info, Laptop, LoaderCircle, MapPin, Package, Server, WifiOff, Workflow } from '@lucide/vue'
+import { Boxes, ChevronRight, Clock, Cpu, Database, Download, HardDrive, Info, Laptop, MapPin, Package, Server, WifiOff, Workflow } from '@lucide/vue'
 
 // `stale`: the realm's last answer failed, so what the list says about now is unknown.
 const props = defineProps<{ nodeId: string; stale?: boolean }>()
@@ -309,7 +309,7 @@ const bucketLink = (hit: BucketSearchHit) => ({
         <div class="grid gap-3 sm:gap-4" :class="recentRuns.state.value === 'off' ? 'md:grid-cols-2' : 'md:grid-cols-3'">
           <OverviewCell label="On disk" :icon="HardDrive">
             <template #value>{{ node.info ? formatBytes(node.info.utilization.storage_bytes_used) : 'Unknown' }}</template>
-            <span v-if="buckets !== null"><Package /><b>{{ moreBuckets ? 'at least ' : '' }}{{ formatCount(buckets.length) }}</b> {{ buckets.length === 1 ? 'bucket' : 'buckets' }}</span>
+            <span v-if="buckets !== null"><b>{{ moreBuckets ? 'at least ' : '' }}{{ formatCount(buckets.length) }}</b> {{ buckets.length === 1 ? 'bucket' : 'buckets' }}</span>
           </OverviewCell>
           <OverviewCell label="CPU" :icon="Cpu" tone="sky" info="The 1-minute load of the node's CPU cores.">
             <template #value>{{ cpu !== null ? `${cpu}%` : 'Unknown' }}</template>
@@ -320,9 +320,8 @@ const bucketLink = (hit: BucketSearchHit) => ({
           <OverviewCell v-if="recentRuns.state.value !== 'off'" label="Runs" :icon="Workflow" tone="ok" info="Runs among your recent ones that ran on this node.">
             <template #value>{{ runsLine ? formatCount(runsLine.total) : 'Reading' }}</template>
             <template v-if="runsLine" #unit>recent</template>
-            <span v-if="runsLine?.running"><LoaderCircle /><b>{{ formatCount(runsLine.running) }}</b> running</span>
-            <span v-else-if="runsLine?.total">
-              <CircleCheck v-if="runsLine.completed === runsLine.total" class="text-status-ok" /><b>{{ runsLine.completed }}/{{ runsLine.total }}</b> completed
+            <span v-if="runsLine?.running"><b>{{ formatCount(runsLine.running) }}</b> running</span>
+            <span v-else-if="runsLine?.total"><b>{{ runsLine.completed }}/{{ runsLine.total }}</b> completed
             </span>
             <span v-else-if="runsLine">No runs yet</span>
           </OverviewCell>

@@ -95,7 +95,9 @@ describe('the Monitor of a group', () => {
     await flush()
     expect(figure(mounted.root, 'runs')).toBe('7')
     expect(content(cell(mounted.root, 'runs'))).toContain('2 in progress')
-    expect(content(cell(mounted.root, 'runs'))).toContain('4 completed')
+    expect(content(cell(mounted.root, 'runs'))).toContain('1 failed')
+    // Finished runs ask for nothing; the state filter of the list counts them.
+    expect(content(cell(mounted.root, 'runs'))).not.toContain('completed')
     expect(reportProgress).toHaveBeenLastCalledWith('g1', 2)
 
     emits.runs!('tally', runTally({ missing: ['Giessen 3'] }))

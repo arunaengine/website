@@ -1,7 +1,6 @@
 <script setup lang="ts">
 // One group's storage: used against the quota with its share, or "no quota", and referenced data.
 // The bar shows only for a group that has a quota; `compact` is the slim one of tables and lists.
-import { HardDrive, Link } from '@lucide/vue'
 import QuotaBar from '@/components/ui/QuotaBar.vue'
 import Tooltip from '@/components/ui/Tooltip.vue'
 import type { GroupUsageEntry } from '@/composables/useMyGroupsUsage'
@@ -24,13 +23,12 @@ function quotaTip(quota: number): string {
   <div>
     <p class="flex flex-wrap gap-x-5 gap-y-1 tabular-nums type-secondary">
       <span class="inline-flex items-center gap-1.5">
-        <HardDrive class="size-3.5 shrink-0" />
         <b class="font-medium text-foreground">{{ formatBytes(entry.usedBytes ?? 0) }}</b>
         <template v-if="entry.quota?.quota_bytes != null">of {{ formatBytes(entry.quota.quota_bytes) }}, {{ quotaPercent() }}%</template>
         <template v-else>stored, no quota</template>
       </span>
       <span v-if="entry.referencedBytes" class="inline-flex items-center gap-1.5">
-        <Link class="size-3.5 shrink-0" /><b class="font-medium text-foreground">{{ formatBytes(entry.referencedBytes) }}</b> referenced
+        <b class="font-medium text-foreground">{{ formatBytes(entry.referencedBytes) }}</b> referenced
       </span>
     </p>
     <Tooltip v-if="entry.quota?.quota_bytes != null" :label="quotaTip(entry.quota.quota_bytes)">

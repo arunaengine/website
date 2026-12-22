@@ -465,8 +465,8 @@ function constraintSummary(rule: ProfilePropertyRule): string[] {
             <template v-else #value>{{ selectedRuleState === 'loading' ? 'Preparing' : 'Unavailable' }}</template>
             <template v-if="rulesKnown" #unit>of {{ allPropertyRules.length }}</template>
             <template v-if="rulesKnown" #default>
-              <span><Lightbulb /><b>{{ recommendedPropertyCount }}</b> recommended</span>
-              <span><CircleDashed /><b>{{ allPropertyRules.length - requiredPropertyCount - recommendedPropertyCount }}</b> optional</span>
+              <span><b>{{ recommendedPropertyCount }}</b> recommended</span>
+              <span><b>{{ allPropertyRules.length - requiredPropertyCount - recommendedPropertyCount }}</b> optional</span>
             </template>
           </OverviewCell>
           <!-- "Used by" needs a server-side count: the catalog is paged, so it

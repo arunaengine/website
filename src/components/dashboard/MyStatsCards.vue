@@ -3,7 +3,7 @@
 // group totals the Groups cards show; only an older node without distinct bucket or file counts
 // makes them read the buckets themselves, where a part not read makes a figure a lower bound.
 import { computed, watch } from 'vue'
-import { Database, Files, HardDrive, Link, Package, Server } from '@lucide/vue'
+import { Files, HardDrive } from '@lucide/vue'
 import Notice from '@/components/ui/Notice.vue'
 import OverviewCell from '@/components/dashboard/OverviewCell.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
@@ -104,6 +104,7 @@ const buckets = computed(() => {
     : distinctCount(total, reach.copies.value, reach.total.value.buckets, reach.listedAll.value)
   return { value: countText(counted, formatCount), word: plural(counted.exact ? counted.count : 2, 'bucket', 'buckets') }
 })
+const onlyStored = computed(() => figures.value.referenced === formatBytes(0))
 // The databases of my groups, once the realm's database list was read.
 const databaseText = computed(() => {
   if (databases.state.value !== 'ready') return null
@@ -123,14 +124,17 @@ const databaseText = computed(() => {
     <template v-else>
       <OverviewCell label="Storage" :icon="HardDrive" info="Stored data counts against quotas. Referenced data stays at its source.">
         <template #value>{{ figures.total }}</template>
-        <template #unit>total</template>
-        <span><Server /><b>{{ figures.stored }}</b> stored</span>
-        <span><Link /><b>{{ figures.referenced }}</b> referenced</span>
+        <!-- Without referenced data the total is the stored data, so one figure says it. -->
+        <template #unit>{{ onlyStored ? 'stored' : 'total' }}</template>
+        <template v-if="!onlyStored">
+          <span><b>{{ figures.stored }}</b> stored</span>
+          <span><b>{{ figures.referenced }}</b> referenced</span>
+        </template>
       </OverviewCell>
       <OverviewCell label="Files" :icon="Files" tone="aqua" :to="{ name: 'buckets' }">
         <template #value>{{ figures.files }}</template>
-        <span v-if="buckets"><Package /><b>{{ buckets.value }}</b> {{ buckets.word }}</span>
-        <span v-if="databaseText"><Database /><b>{{ databaseText.value }}</b> {{ databaseText.word }}</span>
+        <span v-if="buckets"><b>{{ buckets.value }}</b> {{ buckets.word }}</span>
+        <span v-if="databaseText && databaseText.value !== '0'"><b>{{ databaseText.value }}</b> {{ databaseText.word }}</span>
       </OverviewCell>
     </template>
 

@@ -1,11 +1,10 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
-import { ChevronRight, FileJson2, Files, Package, Plus, Users, Workflow } from '@lucide/vue'
+import { ChevronRight, Files } from '@lucide/vue'
 import AccessBadge from '@/components/ui/AccessBadge.vue'
 import Badge from '@/components/ui/Badge.vue'
 import Button from '@/components/ui/Button.vue'
-import IconTile from '@/components/ui/IconTile.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
 import ErrorPanel from '@/components/ui/ErrorPanel.vue'
 import ListPager from '@/components/ui/ListPager.vue'
@@ -51,10 +50,10 @@ function counts(entry: GroupUsageEntry) {
   const word = (value: number | null | undefined, one: string, many: string) => (value === 1 ? one : many)
   const buckets = bucketCount(entry)
   return [
-    { key: 'objects', icon: Files, value: known(entry.objects), label: word(entry.objects, 'file', 'files') },
-    { key: 'buckets', icon: Package, value: buckets.text, label: word(buckets.count, 'bucket', 'buckets') },
-    { key: 'datasets', icon: FileJson2, value: known(entry.datasetCount), label: word(entry.datasetCount, 'dataset', 'datasets') },
-    { key: 'runs', icon: Workflow, value: known(entry.processRunCount), label: word(entry.processRunCount, 'run', 'runs') },
+    { key: 'objects', value: known(entry.objects), label: word(entry.objects, 'file', 'files') },
+    { key: 'buckets', value: buckets.text, label: word(buckets.count, 'bucket', 'buckets') },
+    { key: 'datasets', value: known(entry.datasetCount), label: word(entry.datasetCount, 'dataset', 'datasets') },
+    { key: 'runs', value: known(entry.processRunCount), label: word(entry.processRunCount, 'run', 'runs') },
   ]
 }
 
@@ -94,11 +93,10 @@ watch(() => props.refreshRevision, (revision, previousRevision) => {
       @retry="refresh"
     />
 
-    <!-- Cards of equal height; the last one creates a group. -->
+    <!-- Cards of equal height. -->
     <div v-if="view === 'cards'" class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
       <div v-for="entry in shownEntries" :key="entry.groupId" class="surface flex h-full flex-col p-4">
         <div class="flex items-center gap-3">
-          <IconTile :icon="Users" size="sm" />
           <RouterLink :to="groupPage(entry)" class="min-w-0 truncate text-sm font-medium text-foreground hover:text-primary hover:underline">
             {{ entry.name }}
           </RouterLink>
@@ -118,21 +116,12 @@ watch(() => props.refreshRevision, (revision, previousRevision) => {
           <Button variant="ghost" size="sm" class="mt-1 h-6 px-2 text-xs" @click="retry(entry)">Retry</Button>
         </div>
         <template v-else>
-          <GroupStorage class="mb-4 mt-3" :entry="entry" />
-          <p class="mt-auto flex flex-wrap gap-x-5 gap-y-1 border-t border-border/70 pt-3 tabular-nums type-secondary">
-            <span v-for="count in counts(entry)" :key="count.key" class="inline-flex items-center gap-1.5">
-              <component :is="count.icon" class="size-3.5 shrink-0" /><b class="font-medium text-foreground">{{ count.value }}</b> {{ count.label }}
-            </span>
+          <GroupStorage class="mt-3" :entry="entry" />
+          <p class="mt-1 text-[13px] leading-[18px] tabular-nums text-muted-foreground">
+            {{ counts(entry).filter((count) => count.value !== '0').map((count) => `${count.value} ${count.label}`).join(', ') }}
           </p>
         </template>
       </div>
-      <RouterLink
-        v-if="!members"
-        :to="createGroup"
-        class="flex h-full min-h-32 flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border p-4 text-sm font-medium text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground"
-      >
-        <Plus class="h-5 w-5" /> New group
-      </RouterLink>
     </div>
 
     <template v-else>
@@ -144,7 +133,6 @@ watch(() => props.refreshRevision, (revision, previousRevision) => {
           :to="groupPage(entry)"
           class="flex items-center gap-3 border-b border-border-subtle px-4 py-3 hover:bg-muted/40"
         >
-          <IconTile :icon="Users" size="sm" />
           <span class="min-w-0 flex-1">
             <span class="block text-sm font-medium text-foreground">{{ entry.name }}</span>
             <Skeleton v-if="entry.status === 'loading'" class="mt-1 h-4 w-40" />
@@ -157,10 +145,6 @@ watch(() => props.refreshRevision, (revision, previousRevision) => {
             </template>
           </span>
           <ChevronRight class="h-4 w-4 shrink-0 text-muted-foreground" />
-        </RouterLink>
-        <RouterLink v-if="!members" :to="createGroup" class="flex items-center gap-3 px-4 py-3 text-sm font-medium text-muted-foreground hover:bg-muted/40 hover:text-foreground">
-          <span class="grid size-8 shrink-0 place-items-center rounded-lg border border-dashed border-border"><Plus class="size-4" /></span>
-          New group
         </RouterLink>
       </div>
 
@@ -181,7 +165,6 @@ watch(() => props.refreshRevision, (revision, previousRevision) => {
             <tr v-for="entry in shownEntries" :key="entry.groupId" class="cursor-pointer" @click="router.push(groupPage(entry))">
               <td class="px-5">
                 <span class="flex items-center gap-3">
-                  <IconTile :icon="Users" size="sm" />
                   <RouterLink :to="groupPage(entry)" class="font-medium text-foreground hover:text-primary hover:underline" @click.stop>
                     {{ entry.name }}
                   </RouterLink>
@@ -200,14 +183,6 @@ watch(() => props.refreshRevision, (revision, previousRevision) => {
                 <td v-for="count in counts(entry)" :key="count.key" class="num px-4">{{ count.value }}</td>
               </template>
               <td class="pr-4 text-right text-muted-foreground"><ChevronRight class="ml-auto h-4 w-4" /></td>
-            </tr>
-            <tr v-if="!members" class="cursor-pointer" @click="router.push(createGroup)">
-              <td colspan="7" class="px-5">
-                <RouterLink :to="createGroup" class="flex items-center gap-3 text-sm font-medium text-muted-foreground hover:text-foreground" @click.stop>
-                  <span class="grid size-8 shrink-0 place-items-center rounded-lg border border-dashed border-border"><Plus class="size-4" /></span>
-                  New group
-                </RouterLink>
-              </td>
             </tr>
           </tbody>
         </table>

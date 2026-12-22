@@ -50,7 +50,7 @@ import {
 } from '@/views/adminQuota'
 import { useUserPicker } from '@/composables/useUserPicker'
 import { computed, ref, watch } from 'vue'
-import { ChevronDown, Cpu, Sparkles, Database, Files, Gauge, Globe, HardDrive, Layers, Link2, ListTodo, Boxes, MapPinned, Server, Save, Plus, ServerCog, ShieldAlert, Trash2, ShieldCheck, SlidersHorizontal, Users, UserCog, Workflow, Plug, Key } from '@lucide/vue'
+import { ChevronDown, Files, Gauge, HardDrive, Link2, Boxes, Save, Plus, ServerCog, ShieldAlert, Trash2, ShieldCheck, Users, UserCog } from '@lucide/vue'
 
 const router = useRouter()
 const realmNodeCount = computed(() => (realmInfo.value?.nodes ?? []).filter((node) => node.kind !== 'user').length)
@@ -74,20 +74,6 @@ const placementAdminEnabled = featureEnabled('placementAdmin')
 const policiesEnabled = featureEnabled('policies')
 
 const tabs = adminTabs({ placement: placementAdminEnabled, policies: policiesEnabled, jobs: featureEnabled('jobs'), plugins: true })
-const TAB_ICONS: Record<string, unknown> = {
-  realm: Gauge,
-  groups: Users,
-  compute: Cpu,
-  assistant: Sparkles,
-  jobs: ListTodo,
-  placement: Workflow,
-  'data-placement': MapPinned,
-  policies: ShieldAlert,
-  secrets: Key,
-  federation: Globe,
-  'portal-features': SlidersHorizontal,
-  plugins: Plug,
-}
 const tab = useRouteTab(
   tabs.map((entry) => entry.id),
   'realm',
@@ -261,7 +247,7 @@ async function save() {
 
     <!-- Session restore in flight: the admin role is unknown until the user
          profile resolves, never flash the access-required gate. -->
-    <div v-if="authPending" class="w-full px-4 sm:px-6 py-8">
+    <div v-if="authPending" class="w-full px-4 sm:px-6 py-6">
       <section class="surface mx-auto max-w-xl space-y-3 p-8">
         <Skeleton class="mx-auto h-8 w-8 rounded-full" />
         <Skeleton class="mx-auto h-4 w-44" />
@@ -270,7 +256,7 @@ async function save() {
     </div>
 
     <!-- The feature policy reads with READ on the realm configuration; others see their group's features. -->
-    <div v-else-if="!isRealmAdmin && isAuthenticated && tab === 'portal-features'" class="w-full px-4 sm:px-6 py-8">
+    <div v-else-if="!isRealmAdmin && isAuthenticated && tab === 'portal-features'" class="w-full px-4 sm:px-6 py-6">
       <FeatureDefaults v-if="hasRealmGrant('admin/config', 'Read')" read-only />
       <EmptyState v-else title="Only realm admins set the feature policy" description="You can see what is on for your group on each node, and why.">
         <Button v-if="activeGroup" as-child>
@@ -279,7 +265,7 @@ async function save() {
       </EmptyState>
     </div>
 
-    <div v-else-if="!isRealmAdmin" class="w-full px-4 sm:px-6 py-8">
+    <div v-else-if="!isRealmAdmin" class="w-full px-4 sm:px-6 py-6">
       <section class="surface mx-auto max-w-xl p-8 text-center">
         <ShieldCheck class="mx-auto h-8 w-8 text-muted-foreground/70" />
         <h2 class="mt-3 font-display text-base font-semibold text-aruna-navy">Realm admin access required</h2>
@@ -295,10 +281,8 @@ async function save() {
 
     <Tabs v-else v-model="tab">
       <div class="w-full px-4 sm:px-6 pt-6">
-        <TabsList aria-label="Realm administration sections" class="h-auto flex-wrap">
-          <TabsTrigger v-for="entry in tabs" :key="entry.id" :value="entry.id" class="gap-1.5">
-            <component :is="TAB_ICONS[entry.id]" class="h-3.5 w-3.5" /> {{ entry.label }}
-          </TabsTrigger>
+        <TabsList aria-label="Realm administration sections" :picker="tabs.map((entry) => ({ value: entry.id, label: entry.label }))">
+          <TabsTrigger v-for="entry in tabs" :key="entry.id" :value="entry.id">{{ entry.label }}</TabsTrigger>
         </TabsList>
       </div>
 
@@ -314,21 +298,21 @@ async function save() {
 
       <TabsContent v-if="placementAdminEnabled" value="data-placement" class="mt-0"><DataPlacementPanel /></TabsContent>
 
-      <TabsContent v-if="policiesEnabled" value="policies" class="w-full px-4 sm:px-6 mt-0 space-y-8 py-8">
+      <TabsContent v-if="policiesEnabled" value="policies" class="w-full px-4 sm:px-6 mt-0 space-y-8 py-6">
         <PoliciesSection scope="realm" :can-admin="isRealmAdmin" />
         <EffectivePolicies />
       </TabsContent>
 
-      <TabsContent value="secrets" class="w-full px-4 sm:px-6 mt-0 space-y-8 py-8">
+      <TabsContent value="secrets" class="w-full px-4 sm:px-6 mt-0 space-y-8 py-6">
         <SecretsPanel scope="realm" :can-write="isRealmAdmin" :revision="panelRevision" title="Realm secrets" description="Credentials the groups named in their use rules may use." />
         <SecretsPanel scope="node" :can-write="isRealmAdmin" :revision="panelRevision" title="This node's secrets" description="Credentials kept on this node only." />
       </TabsContent>
 
-      <TabsContent value="federation" class="w-full px-4 sm:px-6 mt-0 py-8"><FederationSettings /></TabsContent>
+      <TabsContent value="federation" class="w-full px-4 sm:px-6 mt-0 py-6"><FederationSettings /></TabsContent>
 
-      <TabsContent value="portal-features" class="w-full px-4 sm:px-6 mt-0 py-8"><FeatureDefaults /></TabsContent>
+      <TabsContent value="portal-features" class="w-full px-4 sm:px-6 mt-0 py-6"><FeatureDefaults /></TabsContent>
 
-      <TabsContent value="plugins" class="w-full px-4 sm:px-6 mt-0 py-8"><PluginRegistry mode="admin" /></TabsContent>
+      <TabsContent value="plugins" class="w-full px-4 sm:px-6 mt-0 py-6"><PluginRegistry mode="admin" /></TabsContent>
 
       <TabsContent value="realm" class="w-full px-4 sm:px-6 mt-0 space-y-8 py-6">
         <section id="usage" class="scroll-mt-24" aria-labelledby="admin-usage-heading">
@@ -336,19 +320,18 @@ async function save() {
           <div v-if="usageInfo?.realm" class="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
             <OverviewCell label="Data on disk" :icon="HardDrive" info="Physical blob storage on every node, beside the logical size of the stored data.">
               <template #value>{{ formatBytes(usageInfo.realm.stored_bytes ?? 0) }}</template>
-              <span><Layers />Logical bytes <b>{{ formatBytes(usageInfo.realm.logical_bytes) }}</b></span>
+              <span><b>{{ formatBytes(usageInfo.realm.logical_bytes) }}</b> logical</span>
             </OverviewCell>
-            <OverviewCell label="Referenced data" :icon="Link2" tone="aqua" info="Data that stays at its source.">
+            <OverviewCell label="Referenced data" :icon="Link2" tone="aqua" info="Data that stays at its source. Quotas do not count it.">
               <template #value>{{ formatBytes(usageInfo.realm.referenced_bytes) }}</template>
-              <span><ShieldCheck />Not counted against quotas</span>
             </OverviewCell>
             <OverviewCell label="Files" :icon="Files" tone="sky">
               <template #value>{{ formatNumber(usageInfo.realm.objects) }}</template>
-              <span><Database /><b>{{ formatNumber(usageInfo.realm.stored_blobs ?? 0) }}</b> physical blob locations</span>
+              <span v-if="usageInfo.realm.stored_blobs"><b>{{ formatNumber(usageInfo.realm.stored_blobs) }}</b> physical blob locations</span>
             </OverviewCell>
             <OverviewCell label="Buckets" :icon="Boxes" tone="ok" info="A bucket on several nodes counts once." :to="{ name: 'buckets' }">
               <template #value>{{ realmBuckets ? countText(realmBuckets, formatNumber) : formatNumber(usageInfo.realm.buckets) }}</template>
-              <span v-if="realmNodeCount"><Server />Across <b>{{ formatNumber(realmNodeCount) }}</b> {{ realmNodeCount === 1 ? 'node' : 'nodes' }}</span>
+              <span v-if="realmNodeCount">On <b>{{ formatNumber(realmNodeCount) }}</b> {{ realmNodeCount === 1 ? 'node' : 'nodes' }}</span>
             </OverviewCell>
           </div>
           <EmptyState v-else title="Realm totals need a signed-in session on a quota-aware node" />

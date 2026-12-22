@@ -32,7 +32,7 @@ import type { RealmNodeInfo } from '@/lib/api'
 import type { RealmView } from '@/composables/aruna/realm'
 import { isDesktop } from '@/lib/desktop'
 import { computerName } from '@/composables/useRealmNodes'
-import { Activity, Boxes, CircleCheck, Clock, Copy, Files, HardDrive, Laptop, MapPinned, Network, Package, Server, TriangleAlert, Unplug, UserRound } from '@lucide/vue'
+import { Boxes, Copy, HardDrive, Laptop, MapPinned, Network, Server, TriangleAlert } from '@lucide/vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import { useFirstPaint } from '@/composables/useFirstPaint'
 
@@ -294,9 +294,9 @@ function closeNode() {
       <template #description>
         <span class="flex flex-wrap items-center gap-x-4 gap-y-1">
           <span v-if="realm.description && realm.description !== realm.name">{{ realm.description }}</span>
-          <span v-if="localPeerId" class="inline-flex items-center gap-1.5"><Server class="size-4" />Served by <RouterLink :to="nodeQuery(localPeerId)" class="hover:underline">{{ ownRecord ? nodeName(ownRecord) : 'this node' }}</RouterLink></span>
-          <span class="inline-flex items-center gap-1.5">Realm ID <span class="font-mono text-xs" :title="realm.id">{{ truncateMiddle(realm.id) }}</span><CopyButton :value="realm.id" label="Copy realm ID" /></span>
-          <span class="inline-flex items-center gap-1.5 tabular-nums"><Clock class="size-4" />Updated {{ lastUpdatedLabel }}</span>
+          <span v-if="localPeerId" >Served by <RouterLink :to="nodeQuery(localPeerId)" class="hover:underline">{{ ownRecord ? nodeName(ownRecord) : 'this node' }}</RouterLink></span>
+          <span class="inline-flex items-center gap-1.5 max-sm:hidden">Realm ID <span class="font-mono text-xs" :title="realm.id">{{ truncateMiddle(realm.id) }}</span><CopyButton :value="realm.id" label="Copy realm ID" /></span>
+          <span class="tabular-nums">Updated {{ lastUpdatedLabel }}</span>
         </span>
       </template>
       <template #actions>
@@ -335,12 +335,12 @@ function closeNode() {
         <OverviewCell label="Nodes" :icon="Server" tone="ok">
           <template #value>{{ onlineCount }}/{{ cardNodes.length }}</template>
           <template #unit>online</template>
-          <span v-if="onlineCount === cardNodes.length && cardNodes.length"><CircleCheck class="text-status-ok" />All reachable</span>
+          <span v-if="onlineCount === cardNodes.length && cardNodes.length">All reachable</span>
           <template v-else-if="cardNodes.length">
             <span v-if="offlineCount" class="text-status-warn"><TriangleAlert /><b>{{ offlineCount }}</b> offline</span>
-            <span v-if="cardNodes.length - onlineCount - offlineCount"><Clock /><b>{{ cardNodes.length - onlineCount - offlineCount }}</b> not confirmed</span>
+            <span v-if="cardNodes.length - onlineCount - offlineCount"><b>{{ cardNodes.length - onlineCount - offlineCount }}</b> not confirmed</span>
           </template>
-          <span v-if="metadataCopies"><Copy />{{ metadataCopies }}</span>
+          <span v-if="metadataCopies">{{ metadataCopies }}</span>
         </OverviewCell>
         <OverviewCell label="Locations" :icon="MapPinned" tone="sky">
           <template #value>{{ formatNumber(mappedLocationCount) }}</template>
@@ -349,17 +349,17 @@ function closeNode() {
         <OverviewCell v-if="deviceNodes.length" label="Devices" :icon="Laptop" tone="aqua" info="Devices do not announce themselves; activity is what this node last heard from them.">
           <template #value>{{ formatNumber(deviceNodes.length) }}</template>
           <template #unit>enrolled</template>
-          <span><Activity /><b>{{ activeDevices }}</b> active</span>
-          <span v-if="offlineDevices"><Unplug /><b>{{ offlineDevices }}</b> offline</span>
-          <span v-if="ownedDevices"><UserRound /><b>{{ ownedDevices }}</b> yours</span>
-          <span v-if="deviceLastSeen"><Clock />Seen {{ deviceLastSeen }}</span>
+          <span><b>{{ activeDevices }}</b> active</span>
+          <span v-if="offlineDevices"><b>{{ offlineDevices }}</b> offline</span>
+          <span v-if="ownedDevices"><b>{{ ownedDevices }}</b> yours</span>
+          <span v-if="deviceLastSeen">Seen {{ deviceLastSeen }}</span>
         </OverviewCell>
         <OverviewCell v-if="usageInfo" label="This node" :icon="HardDrive" :to="localPeerId ? { name: 'node', params: { nodeId: localPeerId } } : undefined">
           <template #value>{{ formatBytes(usageInfo.stored_bytes ?? 0) }}</template>
           <template #unit>on disk</template>
-          <span><Files /><b>{{ formatNumber(usageInfo.objects) }}</b> files</span>
-          <span v-if="usageInfo.stored_blobs != null"><Copy /><b>{{ formatNumber(usageInfo.stored_blobs) }}</b> physical blob locations</span>
-          <span><Package /><b>{{ formatNumber(usageInfo.buckets) }}</b> buckets</span>
+          <span><b>{{ formatNumber(usageInfo.objects) }}</b> files</span>
+          <span v-if="usageInfo.stored_blobs != null"><b>{{ formatNumber(usageInfo.stored_blobs) }}</b> physical blob locations</span>
+          <span><b>{{ formatNumber(usageInfo.buckets) }}</b> buckets</span>
         </OverviewCell>
       </div>
 

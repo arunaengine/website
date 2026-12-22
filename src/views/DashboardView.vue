@@ -12,7 +12,6 @@ import RecentDatasetsCard from '@/components/dashboard/RecentDatasetsCard.vue'
 import RecentRunsCard from '@/components/dashboard/RecentRunsCard.vue'
 import OverviewCell from '@/components/dashboard/OverviewCell.vue'
 import IconButton from '@/components/ui/IconButton.vue'
-import IconTile from '@/components/ui/IconTile.vue'
 import DropdownMenu from '@/components/ui/DropdownMenu.vue'
 import DropdownMenuContent from '@/components/ui/DropdownMenuContent.vue'
 import DropdownMenuItem from '@/components/ui/DropdownMenuItem.vue'
@@ -25,7 +24,7 @@ import Notice from '@/components/ui/Notice.vue'
 import type { RealmView } from '@/composables/aruna/realm'
 import type { RealmNodeInfo } from '@/lib/api'
 import { givenName, nodeOnline } from '@/components/nodes/node-display'
-import { Activity, BookOpen, ChevronDown, CircleCheck, Copy, Download, FileJson2, Files, Gauge, HardDrive, Link, ListChecks, LoaderCircle, Network, Package, Plus, Server, TriangleAlert, Users, Workflow, X } from '@lucide/vue'
+import { Activity, ChevronDown, FileJson2, Files, Gauge, HardDrive, ListChecks, Network, Plus, TriangleAlert, Users, Workflow, X } from '@lucide/vue'
 import { RouterLink, useRouter } from 'vue-router'
 import { computed, defineAsyncComponent, onUnmounted, ref, watch } from 'vue'
 import { useAruna } from '@/composables/useAruna'
@@ -322,22 +321,20 @@ const pageDescription = computed(() =>
       <!-- First visit on the web: the docs and the short tour first, tutorials behind them. -->
       <section
         v-if="!desktop && currentUser && !authPending && isNewUser"
-        class="surface relative flex flex-wrap items-center gap-4 border-primary/40 bg-primary/5 p-5 pr-12"
+        class="surface relative flex flex-wrap items-center gap-x-4 gap-y-3 px-4 py-3 pr-12"
         aria-labelledby="welcome-heading"
       >
-        <IconTile :icon="BookOpen" />
-        <div class="min-w-0 flex-1">
-          <h2 id="welcome-heading" class="font-display text-sm font-semibold text-aruna-navy">New here? Start with the basics.</h2>
-          <p class="mt-1 text-xs text-muted-foreground">The docs explain the portal in a few short pages, and the tour points out the main controls.</p>
+        <div class="min-w-0 flex-1 basis-56">
+          <h2 id="welcome-heading" class="text-sm font-medium text-foreground">New here? Start with the basics.</h2>
         </div>
-        <div class="flex w-full flex-wrap items-center gap-2 lg:w-auto">
-          <Button size="sm" class="max-sm:flex-1" as-child>
+        <div class="flex flex-wrap items-center gap-2">
+          <Button size="sm" as-child>
             <RouterLink :to="{ name: 'docs', params: { topic: 'portal-tour' } }">Open the docs</RouterLink>
           </Button>
-          <Button variant="outline" size="sm" class="max-sm:flex-1" @click="startTour(portalTour)">Take the tour</Button>
+          <Button variant="ghost" size="sm" @click="startTour(portalTour)">Take the tour</Button>
           <DropdownMenu>
             <DropdownMenuTrigger as-child>
-              <Button variant="outline" size="sm" class="max-sm:flex-1">Tutorials <ChevronDown class="h-3.5 w-3.5" /></Button>
+              <Button variant="ghost" size="sm" class="max-sm:hidden">Tutorials <ChevronDown class="h-3.5 w-3.5" /></Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" class="w-56">
               <DropdownMenuItem v-if="featureEnabled('tes')" @click="router.push({ name: 'tutorial-compute' })">
@@ -378,13 +375,13 @@ const pageDescription = computed(() =>
               <template #value>{{ realmTotals ? formatBytes(realmTotals.logical_bytes + realmTotals.referenced_bytes) : 'Unknown' }}</template>
               <template v-if="realmTotals" #unit>total</template>
               <template v-if="realmTotals">
-                <span><Server /><b>{{ formatBytes(realmTotals.logical_bytes) }}</b> stored</span>
-                <span><Link /><b>{{ formatBytes(realmTotals.referenced_bytes) }}</b> referenced</span>
+                <span><b>{{ formatBytes(realmTotals.logical_bytes) }}</b> stored</span>
+                <span v-if="realmTotals.referenced_bytes"><b>{{ formatBytes(realmTotals.referenced_bytes) }}</b> referenced</span>
               </template>
             </OverviewCell>
             <OverviewCell label="Files" :icon="Files" tone="aqua" :to="{ name: 'buckets' }">
               <template #value>{{ realmTotals ? formatCount(realmTotals.objects) : 'Unknown' }}</template>
-              <span v-if="realmBucketsLine"><Package /><b>{{ realmBucketsLine.value }}</b> {{ realmBucketsLine.word }}</span>
+              <span v-if="realmBucketsLine"><b>{{ realmBucketsLine.value }}</b> {{ realmBucketsLine.word }}</span>
             </OverviewCell>
           </template>
           <template v-else>
@@ -407,10 +404,8 @@ const pageDescription = computed(() =>
               info="Runs of your groups. The realm counts no runs of its own."
             >
               <template #value>{{ groupsUsage.processRuns != null ? formatCount(groupsUsage.processRuns) : 'Unknown' }}</template>
-              <span v-if="runsLine?.running"><LoaderCircle /><b>{{ runsLine.atLeast ? 'at least ' : '' }}{{ formatCount(runsLine.running) }}</b> running</span>
-              <span v-else-if="runsLine">
-                <CircleCheck v-if="runsLine.completed === runsLine.total" class="text-status-ok" />
-                <b>{{ formatCount(runsLine.completed) }}/{{ formatCount(runsLine.total) }}</b> recent completed
+              <span v-if="runsLine?.running"><b>{{ runsLine.atLeast ? 'at least ' : '' }}{{ formatCount(runsLine.running) }}</b> running</span>
+              <span v-else-if="runsLine"><b>{{ formatCount(runsLine.completed) }}/{{ formatCount(runsLine.total) }}</b> recent completed
               </span>
             </OverviewCell>
           </template>
@@ -424,12 +419,11 @@ const pageDescription = computed(() =>
                  shows what the nodes import instead when every node reports it. -->
             <template v-if="infraNodes.length">
               <span v-if="offlineNodes" class="text-status-warn"><TriangleAlert /><b>{{ onlineNodes }}/{{ infraNodes.length }}</b> online</span>
-              <span v-else-if="scope === 'realm' && currentUser && (activity.running || activity.reported)">
-                <Download /><b>{{ activity.atLeast ? 'at least ' : '' }}{{ formatCount(activity.running) }}</b> importing
+              <span v-else-if="scope === 'realm' && currentUser && (activity.running || activity.reported)"><b>{{ activity.atLeast ? 'at least ' : '' }}{{ formatCount(activity.running) }}</b> importing
               </span>
-              <span v-else><CircleCheck class="text-status-ok" /><b>{{ onlineNodes }}/{{ infraNodes.length }}</b> online</span>
+              <span v-else><b>{{ onlineNodes }}/{{ infraNodes.length }}</b> online</span>
             </template>
-            <span v-if="metadataCopies"><Copy />{{ metadataCopies }}</span>
+            <span v-if="metadataCopies">{{ metadataCopies }}</span>
           </OverviewCell>
         </div>
       </section>
@@ -438,7 +432,10 @@ const pageDescription = computed(() =>
       <section v-if="currentUser && scope === 'personal'" aria-labelledby="dashboard-groups-heading">
         <SectionHeading id="dashboard-groups-heading" title="Groups" :icon="Users" info="A bucket on several nodes counts once.">
           <template v-if="myGroups.length" #actions>
-            <ViewToggle v-model="groupView" />
+            <Button variant="outline" size="sm" as-child>
+              <RouterLink :to="{ name: 'groups', query: { create: 'group' } }"><Plus class="h-3.5 w-3.5" /> New group</RouterLink>
+            </Button>
+            <ViewToggle v-model="groupView" class="max-sm:hidden" />
           </template>
         </SectionHeading>
         <GroupQuotaCards v-if="myGroups.length" :refresh-revision="cardsRevision" :view="groupView" />
