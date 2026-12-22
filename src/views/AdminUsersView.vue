@@ -548,9 +548,9 @@ const sharedGroups = computed(() => {
 
     <ConfirmDialog
       :open="askAdmin !== null"
-      :title="askAdmin?.admin ? 'Make realm admin' : 'Remove realm admin'"
+      :title="askAdmin?.admin ? `Make ${askAdmin.user.name || 'this person'} realm admin` : `Remove ${askAdmin?.user.name || 'this person'} as realm admin`"
       :icon="askAdmin?.admin ? ShieldCheck : undefined"
-      :description="askAdmin ? (askAdmin.admin ? `${askAdmin.user.name || 'This person'} will be able to manage all groups, nodes and realm settings.` : `${askAdmin.user.name || 'This person'} keeps the account and the groups, but may no longer manage the realm.`) : undefined"
+      :description="askAdmin ? (askAdmin.admin ? 'Can manage all groups, nodes and settings of the whole realm.' : 'Keeps the account and the groups, but may no longer manage the realm.') : undefined"
       :confirm-label="askAdmin?.admin ? 'Make realm admin' : 'Remove realm admin'"
       :busy="adminBusy !== null"
       :error="adminError"

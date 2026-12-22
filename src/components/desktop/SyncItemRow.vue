@@ -83,7 +83,7 @@ function moved(transfer: DeviceTransfer): string {
         <div class="flex flex-wrap items-center gap-2">
           <RouterLink
             :to="to"
-            class="min-w-0 truncate font-display text-sm font-medium text-foreground hover:text-primary hover:underline"
+            class="min-w-0 truncate text-sm font-medium text-foreground hover:text-primary hover:underline"
             >{{ title }}</RouterLink
           >
           <Badge state :variant="chip.variant" size="sm">{{ chip.label }}</Badge>

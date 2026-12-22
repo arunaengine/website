@@ -87,8 +87,8 @@ async function submit() {
 
       <div class="space-y-3">
         <div>
-          <label class="text-xs font-medium text-foreground">Group name</label>
-          <Input v-model="name" class="mt-1" @keyup.enter="submit" />
+          <label for="new-group-name" class="text-xs font-medium text-foreground">Name</label>
+          <Input id="new-group-name" v-model="name" class="mt-1" @keyup.enter="submit" />
         </div>
         <Notice v-if="submitError" :tone="capReached ? 'warning' : 'error'">{{ submitError }}</Notice>
       </div>
