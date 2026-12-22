@@ -92,7 +92,7 @@ beforeAll(async () => {
   vi.doMock('./useAruna', () => ({
     useAruna: () => ({ nodeInfo, realmInfo, authToken, apiBaseUrl, currentUser, userInfo }),
   }))
-  vi.doMock('@/lib/api', () => ({ apiRequest }))
+  vi.doMock('@/lib/api', () => ({ apiRequest, defaultApiBaseUrl: () => '' }))
   sessionModule = await import('./useS3')
   s3 = sessionModule.useS3()
   Reflect.deleteProperty(globalThis, 'window')
