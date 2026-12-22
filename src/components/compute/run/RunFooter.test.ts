@@ -9,7 +9,7 @@ const Empty = defineComponent(() => () => null)
 const inputs = ref<unknown[]>([])
 const problems = ref<Array<{ section: string; field: string; text: string }>>([])
 
-const component = compileClientComponent(new URL('./RunFooter.vue', import.meta.url), {
+const modules = {
   vue: VueRuntime,
   '@/components/ui/Button.vue': moduleDefault(defineComponent((_, { slots }) => () => h('button', slots.default?.()))),
   '@/composables/useCustomRun': {
@@ -25,6 +25,10 @@ const component = compileClientComponent(new URL('./RunFooter.vue', import.meta.
   '@/lib/utils': Utils,
   '@lucide/vue': new Proxy({}, { get: () => Empty }),
   '@/components/ui/IconTile.vue': moduleDefault({ render: () => null }),
+}
+const component = compileClientComponent(new URL('./RunFooter.vue', import.meta.url), {
+  ...modules,
+  '@/components/compute/run/RunBar.vue': moduleDefault(compileClientComponent(new URL('./RunBar.vue', import.meta.url), modules)),
 })
 
 describe('run summary', () => {

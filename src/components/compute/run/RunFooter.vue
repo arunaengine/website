@@ -4,6 +4,7 @@
 // enabled; with problems it jumps to the first one instead of starting anything.
 import IconTile from '@/components/ui/IconTile.vue'
 import { computed, ref, watch } from 'vue'
+import RunBar from '@/components/compute/run/RunBar.vue'
 import Button from '@/components/ui/Button.vue'
 import { injectCustomRun, outputFolder } from '@/composables/useCustomRun'
 import { ArrowRight, Braces, CircleDashed, FileOutput, ListChecks, Play, Star, TriangleAlert } from '@lucide/vue'
@@ -85,19 +86,10 @@ const refusal = computed(() => `Not started: ${problems.value.length} still need
     </div>
   </aside>
 
-  <!-- Narrow screens: Run stays in reach above the mobile navigation, as in RunBar on the launch page. -->
-  <div class="fixed inset-x-0 bottom-[calc(3.5625rem+max(env(safe-area-inset-bottom),0.5rem))] z-30 flex items-center gap-3 border-t border-border-subtle bg-background py-3 pl-4 pr-20 md:bottom-0 lg:hidden" data-run-bar>
-    <span v-if="props.error" role="alert" class="line-clamp-2 flex-1 text-xs text-destructive" :title="props.error">{{ props.error }}</span>
-    <button v-else-if="problems.length" type="button" class="flex min-w-0 flex-1 items-center gap-1.5 text-left text-sm font-medium" :class="refused ? 'text-status-failed' : 'text-primary'" @click="emit('jump', problems[0]!.section, problems[0]!.field)">
-      <span class="truncate">Next: {{ problems[0]!.text }}</span><ArrowRight class="size-4 shrink-0" aria-hidden="true" />
-    </button>
-    <button v-else-if="noOutputs" type="button" class="flex flex-1 items-center gap-2 text-left text-[13px] leading-[18px] text-foreground" @click="emit('jump', 'section-data', 'run-add-output')">
+  <!-- Narrow screens: Run stays in reach above the mobile navigation, as on the launch page. -->
+  <RunBar :next="problems[0]?.text" :refused="refused" :error="props.error" :running="props.running" :waits="problems.length > 0" @go="emit('jump', problems[0]!.section, problems[0]!.field)" @run="press">
+    <button v-if="noOutputs" type="button" class="flex items-center gap-2 text-left text-[13px] leading-[18px] text-foreground" @click="emit('jump', 'section-data', 'run-add-output')">
       <TriangleAlert class="size-4 shrink-0 text-status-warn" aria-hidden="true" />Only logs will be saved
     </button>
-    <span v-else class="flex-1 text-sm text-muted-foreground">Ready to run</span>
-    <Button class="min-w-28" :aria-disabled="problems.length ? 'true' : undefined" :disabled="props.running" @click="press">
-      <Play class="size-4" /> {{ props.running ? 'Starting…' : 'Run' }}
-    </Button>
-  </div>
-  <div class="h-20 lg:hidden" aria-hidden="true" />
+  </RunBar>
 </template>

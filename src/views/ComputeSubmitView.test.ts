@@ -313,12 +313,14 @@ const RunSection = card('../components/compute/run/RunSection.vue')
 const RunTile = card('../components/compute/run/RunTile.vue')
 const AiMark = card('../components/compute/run/AiMark.vue')
 const PathChips = card('../components/compute/run/PathChips.vue')
+const RunBar = card('../components/compute/run/RunBar.vue')
 const withParts = {
   ...cardModules,
   '@/components/compute/run/RunSection.vue': RunSection,
   '@/components/compute/run/RunTile.vue': RunTile,
   '@/components/compute/run/AiMark.vue': AiMark,
   '@/components/compute/run/PathChips.vue': PathChips,
+  '@/components/compute/run/RunBar.vue': RunBar,
   '@/components/compute/run/DependenciesTab.vue': moduleDefault(GenericStub),
   '@/components/compute/run/ResultsHome.vue': moduleDefault(GenericStub),
   '@/components/compute/ScriptEditor.vue': moduleDefault(GenericStub),
