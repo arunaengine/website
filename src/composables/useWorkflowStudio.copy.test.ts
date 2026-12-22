@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { effectScope, nextTick, ref } from 'vue'
 import type { Automation, AutomationSpec } from '@/lib/api/automations'
+import { SMALL_CARD } from '@/lib/automations/flow'
 
 const asked: Array<string | null> = []
 const api = vi.hoisted(() => ({
@@ -182,7 +183,7 @@ describe('the place of a new card', () => {
     studio.apply(renameInput(studio.model.value, 'input:input', 'reads')!, { from: 'input:input', to: 'input:reads' })
     studio.addInput('input')
     const [first, second] = [studio.positions.value['input:reads']!, studio.positions.value['input:input']!]
-    expect(Math.abs(first.x - second.x) >= NODE_WIDTH || Math.abs(first.y - second.y) >= 120).toBe(true)
+    expect(Math.abs(first.x - second.x) >= NODE_WIDTH || Math.abs(first.y - second.y) >= SMALL_CARD).toBe(true)
   })
 })
 

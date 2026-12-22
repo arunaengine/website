@@ -17,7 +17,7 @@ import {
   type Automation,
   type AutomationRefusal,
 } from '@/lib/api/automations'
-import { flowIds, flowWires, triggerId } from '@/lib/automations/flow'
+import { flowIds, flowWires, SMALL_CARD, triggerId } from '@/lib/automations/flow'
 import { blankPlan, copyPlan, needsAutomation, planFrom, specFrom, type PathOf, type Plan } from '@/lib/automations/plan'
 import { refusalText } from '@/lib/automations/refusals'
 import {
@@ -170,8 +170,6 @@ export function graphWires(model: ComposedModel, plan: Plan): Array<{ from: stri
   return [...wires, ...flowWires(plan, { ids: modelNodeIds(model), wires })]
 }
 
-/** A trigger, an input or an output: a card without ports. */
-const SMALL_CARD = 72
 const planHeights = (plan: Plan) => ({ ...Object.fromEntries(plan.triggers.map((_, index) => [triggerId(index), SMALL_CARD])), conditions: 96 + 64 * (plan.conditions.items.length + plan.starts.length) })
 
 /** How tall a tool card draws: its head, a line per port and Configure, so the layout leaves room (WorkflowStepNode). */

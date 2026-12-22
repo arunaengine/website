@@ -9,7 +9,7 @@ import {
 } from '@/lib/workflows/composedModel'
 import { formatLabel, parseKind, type Cardinality, type Fit, type Flow, type PortKind } from '@/lib/workflows/portCompat'
 import type { AutomationStage, CheckKind, StageWhen, TriggerKind } from '@/lib/api/automations'
-import { CONDITIONS_ID, flowWires, stageId, triggerId, type ToolGraph } from '@/lib/automations/flow'
+import { CONDITIONS_ID, flowWires, SMALL_CARD, stageId, triggerId, type ToolGraph } from '@/lib/automations/flow'
 import { holdsNow, OWN, type Plan } from '@/lib/automations/plan'
 import { CONDITION_NAMES, conditionSummary, limitConditionText, STEP_NAMES, stepSummary, TRIGGER_NAMES, triggerSummary, type Names } from '@/lib/automations/words'
 
@@ -232,9 +232,6 @@ export function studioGraph(
   }
   return { nodes, edges }
 }
-
-/** The height of a card without ports: a trigger, an input or an output. */
-export const SMALL_CARD = 72
 
 /** The height each card of a drawn graph takes, by its ports. */
 export function cardRoom(nodes: readonly CanvasNode[]): Record<string, number> {
