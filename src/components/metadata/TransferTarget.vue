@@ -159,7 +159,7 @@ watch(
     <div v-if="bucket" class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-border px-3 py-2 text-sm">
       <Package class="size-4 shrink-0 text-tone-neutral" aria-hidden="true" />
       <span class="min-w-0 flex-1 truncate font-medium text-foreground" :title="bucket">{{ bucket }}</span>
-      <span v-if="nodeId || localNodeId" class="inline-flex shrink-0 items-baseline gap-1.5 text-xs text-muted-foreground max-sm:order-last max-sm:basis-full max-sm:pl-7">Node <NodeLabel :node-id="(nodeId || localNodeId)!" size="sm" class="text-foreground" /></span>
+      <span v-if="nodeId || localNodeId" class="inline-flex shrink-0 items-baseline gap-1.5 text-xs text-muted-foreground max-sm:order-last max-sm:basis-full max-sm:pl-7">Node: <NodeLabel :node-id="(nodeId || localNodeId)!" size="sm" class="text-foreground" /></span>
       <Button variant="outline" size="sm" @click="choose({ bucket: '', nodeId: null })">Change</Button>
     </div>
     <div v-else-if="groupId" class="mt-1 space-y-2">

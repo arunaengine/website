@@ -179,8 +179,8 @@ async function confirmRemove() {
     >
       <template #actions>
         <!-- Where the sections stand at the side, the vault is one of them. -->
-        <Button v-if="nodeKeeps" variant="outline" size="sm" class="max-sm:px-2 lg:hidden" as-child>
-          <RouterLink :to="{ name: 'settings', query: { tab: 'keys' } }"><Lock class="size-3.5" /> <span class="max-sm:sr-only">Vault</span></RouterLink>
+        <Button v-if="nodeKeeps" variant="outline" size="sm" class="lg:hidden" as-child>
+          <RouterLink :to="{ name: 'settings', query: { tab: 'keys' } }"><Lock class="size-3.5" /> Vault</RouterLink>
         </Button>
         <Button size="sm" :disabled="!currentUser" @click="add">
           <Plus class="size-3.5" /> Add provider

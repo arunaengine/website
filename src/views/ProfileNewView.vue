@@ -24,7 +24,7 @@ import { provideProfileFormBridge } from '@/composables/useAssistantProfileForm'
 import { createProfileFormBridge } from '@/lib/profileFormBridge'
 import { computed, inject, nextTick, ref, watch } from 'vue'
 import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
-import { ArrowLeft, ArrowRight, CheckCircle2, ClipboardCheck, FileUp, FolderOutput, KeyRound, Lock, Plus } from '@lucide/vue'
+import { ArrowLeft, ArrowRight, CheckCircle2, CircleDashed, FileUp, FolderOutput, KeyRound, Lock, Plus } from '@lucide/vue'
 import { useAruna } from '@/composables/useAruna'
 import { activeGroupId } from '@/composables/useGroupSelection'
 import { useWorkflowGroups } from '@/composables/useWorkflowCatalog'
@@ -458,7 +458,7 @@ async function submit() {
       <section class="surface overflow-clip" aria-label="Profile">
       <div class="border-b border-border-subtle px-5 py-4"><WizardSteps :steps="steps" :current="step - 1" :missing="missingSteps" pickable @pick="(index: number) => goStep(index + 1)" /></div>
       <div v-if="step > 1 && missingFields.length" class="flex items-center gap-3 border-b border-border-subtle px-5 py-4" :data-tutorial="step === 3 ? 'profile-review' : undefined">
-        <IconTile :icon="ClipboardCheck" size="sm" />
+        <IconTile :icon="CircleDashed" size="sm" />
         <div class="min-w-0">
           <p class="text-sm font-medium text-foreground">{{ missingFields.length }} {{ missingFields.length === 1 ? 'field' : 'fields' }} missing</p>
           <ul class="flex flex-wrap gap-x-4 gap-y-1 text-[13px] leading-[18px]">

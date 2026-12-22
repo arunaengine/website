@@ -224,7 +224,7 @@ const taskName = (task: WorkflowTask) => `${task.step}${task.index !== null && t
                 </component>
               </div>
               <ul v-if="unnamed.length" class="mt-3 flex flex-wrap gap-x-5 gap-y-1.5 text-[13px] leading-[18px] text-muted-foreground" aria-label="Parts of the path">
-                <li v-for="part in unnamed" :key="part.part" class="flex items-center gap-2" :title="part.about"><span class="bar-cut h-2 w-4" :class="part.bar" aria-hidden="true" />{{ part.label }} <span class="font-medium tabular-nums text-foreground">{{ ms(part.time) }}</span></li>
+                <li v-for="part in unnamed" :key="part.part" class="flex items-center gap-2" :title="part.about">{{ part.label }} <span class="font-medium tabular-nums text-foreground">{{ ms(part.time) }}</span></li>
               </ul>
             </div>
             <table v-if="!plain" class="data-table border-t border-border-subtle">

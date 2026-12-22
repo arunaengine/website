@@ -226,12 +226,14 @@ const chosenTile = computed(() => tiles.value.find((tile) => `monitor-${tile.key
           </RouterLink>
         </nav>
         <div v-if="chosenTile" class="border-t border-border-subtle px-4 py-3">
-          <ShareBar v-if="chosenTile.parts" :parts="chosenTile.parts" />
+          <div class="flex items-center gap-3">
+            <ShareBar v-if="chosenTile.parts" :parts="chosenTile.parts" class="flex-1" />
+            <InfoHint v-if="chosenTile.info" :label="chosenTile.info" :name="`About ${chosenTile.label}`" class="ml-auto" />
+          </div>
           <p class="flex flex-wrap gap-x-4 text-[13px] leading-[18px] text-muted-foreground" :class="chosenTile.parts ? 'mt-2' : ''">
             <template v-if="!chosenTile.parts">{{ chosenTile.value }}</template>
             <span v-for="part in facts(chosenTile)" :key="part.label"><b class="font-medium" :class="INKS[part.tone]">{{ formatCount(part.value) }}</b> {{ part.label }}</span>
             <span v-if="chosenTile.parts && !facts(chosenTile).length">{{ chosenTile.none }}</span>
-            <InfoHint v-if="chosenTile.info" :label="chosenTile.info" :name="`About ${chosenTile.label}`" class="ml-auto" />
           </p>
         </div>
       </div>
