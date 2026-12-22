@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Boxes, CloudDownload, Library, ListChecks, Upload } from '@lucide/vue'
+import { CloudDownload, Library, Upload, Package, List } from '@lucide/vue'
 import Tabs from '@/components/ui/Tabs.vue'
 import TabsList from '@/components/ui/TabsList.vue'
 import TabsTrigger from '@/components/ui/TabsTrigger.vue'
@@ -76,8 +76,8 @@ const firstTab = () => ((props.tab === 'connector' || props.tab === 'list') && !
 const tab = ref(firstTab())
 const tabs = computed(() => [
   { value: 'local', label: 'Local files', icon: Upload },
-  ...(shown('connectors') ? [{ value: 'connector', label: 'Connector', icon: CloudDownload }, { value: 'list', label: 'List', icon: ListChecks }] : []),
-  { value: 'other', label: 'Other buckets', icon: Boxes },
+  ...(shown('connectors') ? [{ value: 'connector', label: 'Connector', icon: CloudDownload }, { value: 'list', label: 'List', icon: List }] : []),
+  { value: 'other', label: 'Other buckets', icon: Package },
   { value: 'databases', label: 'Databases', icon: Library },
 ])
 // Each opening starts on the tab asked for, as the dialog stays mounted.

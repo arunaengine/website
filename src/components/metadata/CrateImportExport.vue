@@ -210,7 +210,7 @@ async function confirmImport() {
         <div class="flex items-center gap-2 font-medium text-foreground">
           <FileJson class="h-3.5 w-3.5 shrink-0 text-primary" />
           {{ pendingImport.source }}: {{ pendingImport.rootName }}
-          <span v-if="pendingImport.specVersion" class="ml-auto shrink-0 rounded-full border border-status-ok/30 bg-status-ok/5 px-2 py-0.5 text-xs font-medium text-status-ok">
+          <span v-if="pendingImport.specVersion" class="ml-auto shrink-0 rounded-full border border-status-ok-edge bg-status-ok-ground px-2 py-0.5 text-xs font-medium text-status-ok">
             RO-Crate {{ pendingImport.specVersion }}
           </span>
         </div>
@@ -242,7 +242,7 @@ async function confirmImport() {
         </div>
       </div>
 
-      <div v-if="importedSummary" class="rounded-md border border-status-ok/30 bg-status-ok/5 px-3 py-2 text-xs text-status-ok">
+      <div v-if="importedSummary" class="rounded-md border border-status-ok-edge bg-status-ok-ground px-3 py-2 text-xs text-status-ok">
         <div class="flex items-center gap-2 font-medium">
           <CheckCircle2 class="h-3.5 w-3.5" />
           Imported {{ importedSummary.rootName }} ({{ importedSummary.entityCount }} {{ importedSummary.entityCount === 1 ? 'entity' : 'entities' }}).

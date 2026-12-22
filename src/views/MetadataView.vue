@@ -66,7 +66,7 @@ import { useS3 } from '@/composables/useS3'
 import { type MetadataDocumentSummary, type RepositoryLink, type ShareTarget } from '@/lib/api'
 import { publishedLinks } from '@/lib/repository'
 import { errorMessage } from '@/lib/utils'
-import { AppWindow, ArrowLeft, Braces, GitBranch, History as HistoryIcon, LayoutDashboard, List, LogIn, Shapes, Share2, Trash2 } from '@lucide/vue'
+import { AppWindow, ArrowLeft, Braces, History as HistoryIcon, LayoutDashboard, List, LogIn, Shapes, Trash2, Waypoints } from '@lucide/vue'
 
 const router = useRouter()
 const route = useRoute()
@@ -208,7 +208,7 @@ const entityView = computed({
 })
 const entityOptions = [
   { value: 'list', label: 'List', icon: List },
-  { value: 'graph', label: 'Graph', icon: Share2 },
+  { value: 'graph', label: 'Graph', icon: Waypoints },
 ]
 // Without a list of entities above, Details offers the graph and the page goes to it.
 async function showGraph() {
@@ -377,7 +377,7 @@ function jumpTo(entityId: string) {
         <Tabs :model-value="tab" @update:model-value="(value: string) => (tab = value)">
           <TabsList aria-label="Dataset views">
             <TabsTrigger value="overview" :icon="LayoutDashboard">Overview</TabsTrigger>
-            <TabsTrigger value="provenance" :icon="GitBranch">Provenance</TabsTrigger>
+            <TabsTrigger value="provenance" :icon="Waypoints">Provenance</TabsTrigger>
             <TabsTrigger v-if="historyShown" value="history" :icon="HistoryIcon">History</TabsTrigger>
             <TabsTrigger value="jsonld" :icon="Braces">JSON-LD</TabsTrigger>
           </TabsList>

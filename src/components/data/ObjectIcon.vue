@@ -12,6 +12,7 @@ import {
   Binary,
   Dna,
   File,
+  NotebookPen,
 } from '@lucide/vue'
 import { computed, type Component } from 'vue'
 
@@ -32,34 +33,26 @@ const KINDS: [string[], Component, string][] = [
   [['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg', 'tiff', 'bmp'], FileImage, 'image'],
   [['mp4', 'mkv', 'webm', 'mov', 'avi'], FileVideo, 'video'],
   [['mp3', 'wav', 'flac', 'ogg'], FileAudio, 'audio'],
-  [['py', 'r', 'js', 'ts', 'sh', 'rs', 'ipynb'], FileCode2, 'code'],
+  [['ipynb'], NotebookPen, 'notebook'],
+  [['py', 'r', 'js', 'ts', 'sh', 'rs'], FileCode2, 'code'],
   [['nc', 'h5', 'hdf5', 'bin'], Binary, 'binary data'],
   [['zip', 'tar', 'gz', 'zst', 'xz', '7z', 'bz2'], FileArchive, 'archive'],
   [['pdf', 'txt', 'md', 'log'], FileText, 'text'],
 ]
-// Sequences and tables are what people look for, so they stand out; text stays quiet.
-const COLORS = new Map<Component, string>([
-  [Dna, 'text-tone-royal'],
-  [FileSpreadsheet, 'text-tone-aqua'],
-  [FileJson, 'text-tone-aqua'],
-  [FileImage, 'text-tone-indigo'],
-  [FileVideo, 'text-tone-indigo'],
-  [FileCode2, 'text-tone-indigo'],
-  [FileArchive, 'text-tone-navy'],
-])
-const colorOf = (icon: Component) => COLORS.get(icon) ?? 'text-muted-foreground'
+// Files are data, so all wear its blue and the shape tells the kind; a notebook computes.
+const colorOf = (icon: Component) => (icon === NotebookPen ? 'text-tone-indigo' : 'text-tone-royal')
 const COMPRESSED = ['gz', 'zst', 'xz', 'bz2']
 const kindOf = (ext: string) => KINDS.find(([exts]) => exts.includes(ext))
 
 const pick = computed<{ icon: Component; kind: string; color: string }>(() => {
-  if (props.folder) return { icon: Folder, kind: 'folder', color: 'fill-primary/25 text-primary' }
+  if (props.folder) return { icon: Folder, kind: 'folder', color: 'fill-tone-royal-ground text-tone-royal' }
   const parts = props.name.toLowerCase().split('.').slice(1)
   const ext = parts.at(-1) ?? ''
   // A compressed sequence or table keeps the icon of what it holds.
   const inner = COMPRESSED.includes(ext) && parts.length > 1 ? kindOf(parts.at(-2)!) : undefined
   if (inner && inner[1] !== FileArchive) return { icon: inner[1], kind: `compressed ${inner[2]}`, color: colorOf(inner[1]) }
   const found = kindOf(ext)
-  return { icon: found?.[1] ?? File, kind: found?.[2] ?? 'file', color: found ? colorOf(found[1]) : 'text-muted-foreground' }
+  return { icon: found?.[1] ?? File, kind: found?.[2] ?? 'file', color: colorOf(found?.[1] ?? File) }
 })
 </script>
 

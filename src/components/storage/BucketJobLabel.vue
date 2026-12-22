@@ -11,7 +11,7 @@ defineProps<{ job: BucketJob }>()
   <span class="inline-flex shrink-0 items-center gap-1 text-xs text-muted-foreground" data-testid="bucket-job">
     <Spinner v-if="job.state === 'running'" show-label :label="bucketJobLabel(job)" class="text-xs" />
     <template v-else>
-      <span class="size-1.5 rounded-full bg-status-warn" aria-hidden="true" />
+      <span class="size-1.5 rounded-full bg-mark-warn" aria-hidden="true" />
       {{ bucketJobLabel(job) }}
     </template>
   </span>

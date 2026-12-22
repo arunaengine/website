@@ -12,7 +12,7 @@ import Tooltip from '@/components/ui/Tooltip.vue'
 import ProfileControlField from '@/components/metadata/ProfileControlField.vue'
 import LiftNotesPanel from './LiftNotesPanel.vue'
 import ProfileVisibility from './ProfileVisibility.vue'
-import { CheckCircle2, AlertTriangle, ChevronDown, Download, Eye, FileCode2, Globe, Lightbulb, ListChecks, ListTodo } from '@lucide/vue'
+import { CheckCircle2, AlertTriangle, ChevronDown, Download, Eye, FileCode2, Globe, Lightbulb, ListChecks } from '@lucide/vue'
 import { controlsFromRules, defaultControlValues } from '@/lib/profiles/controls'
 import { buildProfileArtifactTexts, parseProfileCrate } from '@/lib/profiles/rocrate'
 import { PROFILE_ENTITY_SOURCE_LABELS, PROFILE_OBLIGATION_LABELS, PROFILE_VALUE_KIND_LABELS } from '@/lib/profiles/labels'
@@ -165,7 +165,7 @@ watch(controls, (list) => { values.value = defaultControlValues(list) }, { immed
         </li>
       </ul>
     </Notice>
-    <div v-else data-tour="profile-review" data-tutorial="profile-review" class="flex items-center gap-2 rounded-lg border border-status-ok/30 bg-status-ok/5 p-3 text-sm font-medium text-status-ok">
+    <div v-else data-tour="profile-review" data-tutorial="profile-review" class="flex items-center gap-2 rounded-lg border border-status-ok-edge bg-status-ok-ground p-3 text-sm font-medium text-status-ok">
       <CheckCircle2 class="h-4 w-4" /> Ready to create
     </div>
 
@@ -196,7 +196,7 @@ watch(controls, (list) => { values.value = defaultControlValues(list) }, { immed
 
     <!-- What the profile requires, per entity. -->
     <section aria-labelledby="review-rules-heading">
-      <SectionHeading id="review-rules-heading" title="Rules" :icon="ListTodo" tone="aqua" :level="3" />
+      <SectionHeading id="review-rules-heading" title="Rules" :icon="ListChecks" :level="3" />
       <div class="surface divide-y divide-border-subtle">
         <div v-for="entity in ruleSentences" :key="entity.key" class="py-3">
           <p class="px-5 pb-1 text-sm font-medium text-foreground">{{ entity.label }}</p>
@@ -318,7 +318,7 @@ watch(controls, (list) => { values.value = defaultControlValues(list) }, { immed
             v-for="artifact in artifactDownloads"
             :key="artifact.label"
             type="button"
-            class="inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-xs text-foreground transition-colors hover:border-aruna-royal/60 hover:bg-aruna-royal/10"
+            class="inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-xs text-foreground transition-colors hover:border-primary/50 hover:bg-accent"
             @click="downloadText(artifact.text, artifact.filename, artifact.type)"
           >
             <Download class="size-3" /> {{ artifact.label }}

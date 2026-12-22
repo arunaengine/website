@@ -6,7 +6,7 @@ import SectionHeading from '@/components/ui/SectionHeading.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
 import type { DatasetViewState } from '@/composables/useDatasetView'
 import { kindCounts, withoutKinds, type GraphKind } from '@/lib/datasetGraph'
-import { Share2 } from '@lucide/vue'
+import { Waypoints } from '@lucide/vue'
 
 const CrateGraph = defineAsyncComponent(() => import('@/components/metadata/CrateGraph.vue'))
 
@@ -29,7 +29,7 @@ function toggle(kind: GraphKind) {
 
 <template>
   <section :aria-labelledby="hideHeading ? undefined : 'graph-heading'">
-    <SectionHeading v-if="!hideHeading" id="graph-heading" title="Graph" :icon="Share2" info="Click a node to see its links, double-click to open it." />
+    <SectionHeading v-if="!hideHeading" id="graph-heading" title="Graph" :icon="Waypoints" info="Click a node to see its links, double-click to open it." />
     <div class="space-y-3">
       <div v-if="kinds.length > 1" class="flex flex-wrap items-center gap-1" role="group" aria-label="Kinds shown">
         <button
@@ -40,7 +40,7 @@ function toggle(kind: GraphKind) {
           class="inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors"
           :class="hidden.has(entry.kind)
             ? 'border-transparent text-muted-foreground hover:bg-foreground/[0.05] hover:text-foreground'
-            : 'border-primary/40 bg-primary/[0.12] text-foreground'"
+            : 'border-chosen-edge bg-chosen text-foreground'"
           @click="toggle(entry.kind)"
         >
           {{ entry.kind }} <span class="tabular-nums opacity-70">{{ entry.count }}</span>

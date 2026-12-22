@@ -27,7 +27,7 @@ import type { ListedBucket } from '@/lib/distribution'
 import { formatCount } from '@/lib/formatCount'
 import { pageRange } from '@/lib/objectListing'
 import { formatBytes, relativeTime } from '@/lib/utils'
-import { Boxes, ChevronLeft, ChevronRight, Download, FolderOpen, LogIn } from '@lucide/vue'
+import { ChevronLeft, ChevronRight, Download, LogIn, Package, Files } from '@lucide/vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -96,7 +96,7 @@ watch([bucket, s3Prefix, listNode], () => (details.value = null))
 <template>
   <section class="grid gap-x-6 gap-y-8 @min-[960px]:grid-cols-[300px_minmax(0,1fr)] @min-[1536px]:grid-cols-[340px_minmax(0,1fr)]">
     <aside class="min-w-0 self-start">
-      <SectionHeading title="Public buckets" :icon="Boxes" :count="bucketsLoading ? undefined : `${formatCount(shown.length)}${failedNodes ? '+' : ''}`" />
+      <SectionHeading title="Public buckets" :icon="Package" :count="bucketsLoading ? undefined : `${formatCount(shown.length)}${failedNodes ? '+' : ''}`" />
       <div class="surface">
         <div class="px-3.5 pb-1 pt-3">
           <Input v-model="filter" placeholder="Find a bucket" aria-label="Find a bucket" class="h-8 text-xs" />
@@ -129,7 +129,7 @@ watch([bucket, s3Prefix, listNode], () => (details.value = null))
 
     <BucketChooser v-if="!bucket" />
     <div v-else class="min-w-0 space-y-4">
-      <SectionHeading title="Files" :icon="FolderOpen" />
+      <SectionHeading title="Files" :icon="Files" />
       <DatabaseHeader :bucket="bucket" :node-id="listNode" :set-id="openRow ? (openRow.set_id ?? null) : undefined">
         <span v-if="bucketUsage" class="tabular-nums">{{ bucketUsage }}</span>
       </DatabaseHeader>

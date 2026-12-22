@@ -145,8 +145,7 @@ const valueList = (values: unknown[]) => (values.length ? values.map(valueText).
   <Dialog v-model:open="open">
     <DialogContent :class="base !== undefined || conflict ? 'max-w-2xl' : 'max-w-md'">
       <DialogHeader>
-        <DialogTitle class="flex items-center gap-2">
-          <component :is="kept || readOnly ? GitCompare : GitMerge" class="h-4 w-4 shrink-0" aria-hidden="true" />
+        <DialogTitle :icon="kept || readOnly ? GitCompare : GitMerge">
           <span>{{ title ?? `Merge ${source} into ${target}` }}</span>
         </DialogTitle>
         <DialogDescription v-if="conflict">
@@ -232,11 +231,11 @@ const valueList = (values: unknown[]) => (values.length ? values.map(valueText).
                       <span class="whitespace-nowrap font-mono text-xs">{{ property.name }}</span>
                       <span v-if="property.both" class="block text-xs text-muted-foreground">Also changed on {{ target }}</span>
                     </td>
-                    <td class="bg-destructive/5 px-3 py-2 text-xs">
+                    <td class="bg-status-failed-ground px-3 py-2 text-xs">
                       <span v-if="property.multiple" class="text-muted-foreground">{{ property.before.length ? 'Removed:' : 'Nothing removed' }}</span>
                       <span v-for="value in property.before" :key="value" class="block break-words">{{ value }}</span>
                     </td>
-                    <td class="bg-status-ok/5 px-3 py-2 text-xs">
+                    <td class="bg-status-ok-ground px-3 py-2 text-xs">
                       <span v-if="property.multiple" class="text-muted-foreground">{{ property.after.length ? 'Added:' : 'Nothing added' }}</span>
                       <span v-for="value in property.after" :key="value" class="block break-words">{{ value }}</span>
                     </td>

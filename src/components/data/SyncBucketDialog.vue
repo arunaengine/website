@@ -147,7 +147,7 @@ const REFERENCE_HANDLING_OPTIONS: Array<{ value: SyncReferenceHandling; label: s
 function optionClass(selected: boolean): string[] {
   return [
     'rounded-md border px-3 py-2.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-    selected ? 'border-primary/50 bg-primary/[0.08]' : 'border-border hover:bg-muted/50',
+    selected ? 'border-chosen-edge bg-chosen' : 'border-border hover:bg-muted/50',
   ]
 }
 

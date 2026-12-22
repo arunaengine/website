@@ -36,7 +36,7 @@ function toggleEntitySource(source: ProfileEntitySource) {
         :key="option.source"
         class="flex cursor-pointer items-start gap-2 rounded-md border px-2.5 py-1.5 text-xs transition-colors"
         :class="selectedSources.includes(option.source)
-          ? 'border-aruna-royal/60 bg-aruna-royal/10'
+          ? 'border-chosen-edge bg-chosen'
           : 'border-border hover:border-primary/40'"
       >
         <input

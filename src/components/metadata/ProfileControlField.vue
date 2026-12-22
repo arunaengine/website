@@ -224,7 +224,7 @@ const invalidState = computed<'error' | 'warning' | undefined>(() => {
 // Checkbox lists and switch rows draw their own bordered box; tint it the same way.
 const invalidBoxClass = computed(() => {
   if (invalidState.value === 'error') return 'border-destructive'
-  if (invalidState.value === 'warning') return 'border-status-warn/70'
+  if (invalidState.value === 'warning') return 'border-mark-warn'
   return undefined
 })
 

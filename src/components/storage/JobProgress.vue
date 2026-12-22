@@ -54,7 +54,7 @@ function abort() {
         <Button
           variant="outline"
           size="sm"
-          class="border-destructive/30 text-destructive hover:text-destructive"
+          class="border-status-failed-edge text-destructive hover:text-destructive"
           :disabled="busy || disabled"
           :aria-busy="busy && sent === 'abort'"
           @click="asking = true"

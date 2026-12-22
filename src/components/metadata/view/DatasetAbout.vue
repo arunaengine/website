@@ -45,7 +45,7 @@ const places = computed(() => {
 
 <template>
   <section aria-labelledby="about-heading">
-    <SectionHeading id="about-heading" title="About" :icon="Info" tone="aqua" />
+    <SectionHeading id="about-heading" title="About" :icon="Info" />
     <div class="surface p-5">
       <div v-if="current?.description" class="mb-5">
         <p ref="description" class="max-w-[90ch] whitespace-pre-line text-[15px] leading-6" :class="expanded ? '' : 'line-clamp-3'">{{ current.description }}</p>

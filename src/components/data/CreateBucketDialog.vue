@@ -265,7 +265,7 @@ function spreadCreated(outcome: AdmissionResponse) {
               v-for="option in kinds"
               :key="option.value"
               class="flex min-h-10 cursor-pointer items-center gap-2.5 rounded-md border px-3 py-2 text-sm"
-              :class="kind === option.value ? 'border-primary' : 'border-input hover:bg-muted/50'"
+              :class="kind === option.value ? 'border-chosen-edge bg-chosen' : 'border-input hover:bg-muted/50'"
             >
               <input type="radio" name="bucket-kind" class="accent-primary" :checked="kind === option.value" @change="pickKind(option.value)" />
               <component :is="option.icon" class="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
@@ -289,7 +289,7 @@ function spreadCreated(outcome: AdmissionResponse) {
               v-for="entry in places"
               :key="entry.nodeId"
               class="flex min-h-10 cursor-pointer items-center gap-2.5 rounded-md border px-3 py-2 text-sm"
-              :class="choice === entry.nodeId ? 'border-primary' : 'border-input hover:bg-muted/50'"
+              :class="choice === entry.nodeId ? 'border-chosen-edge bg-chosen' : 'border-input hover:bg-muted/50'"
             >
               <input type="radio" name="bucket-node" class="accent-primary" :checked="choice === entry.nodeId" @change="pick(entry.nodeId)" />
               <Server class="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
@@ -308,7 +308,7 @@ function spreadCreated(outcome: AdmissionResponse) {
             <label
               v-if="kind === 'stored'"
               class="flex min-h-10 cursor-pointer items-center gap-2.5 rounded-md border px-3 py-2 text-sm"
-              :class="spread ? 'border-primary' : 'border-input hover:bg-muted/50'"
+              :class="spread ? 'border-chosen-edge bg-chosen' : 'border-input hover:bg-muted/50'"
             >
               <input type="radio" name="bucket-node" class="accent-primary" :checked="spread" @change="pick(SPREAD)" />
               <Network class="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />

@@ -36,7 +36,7 @@ import {
 } from '@/lib/api'
 import { branchLabel, shortVersion, TAG_PREFIX } from '@/lib/versions'
 import { formatDateTime } from '@/lib/utils'
-import { ClipboardCheck, Eye, GitBranch, GitCompare, GitMerge, History, History as HistoryIcon, MoreHorizontal, Trash2, TriangleAlert } from '@lucide/vue'
+import { ClipboardCheck, Eye, GitCompare, GitMerge, History, History as HistoryIcon, MoreHorizontal, Trash2, TriangleAlert, GitFork } from '@lucide/vue'
 
 const props = defineProps<{ history: DatasetHistoryState; state: DatasetViewState }>()
 const { branches, tags, conflicts, branch, selected, isDraft, tagName, versions, nextCursor, loadingMore, moreError } = props.history
@@ -316,7 +316,7 @@ function discardKept(conflict: VersionConflict) {
       <SectionHeading id="history-heading" title="History" :icon="HistoryIcon">
         <template #actions>
           <Select v-model="branch" :options="branchOptions" aria-label="Branch or tag" class="h-8 w-56 min-w-0 text-xs max-sm:w-auto max-sm:flex-1" />
-          <Button v-if="canWrite" variant="outline" size="sm" title="New branch" @click="openName('branch', tagName ?? branch)"><GitBranch class="h-4 w-4" /> <span class="max-sm:sr-only">New branch</span></Button>
+          <Button v-if="canWrite" variant="outline" size="sm" title="New branch" @click="openName('branch', tagName ?? branch)"><GitFork class="h-4 w-4" /> <span class="max-sm:sr-only">New branch</span></Button>
           <Button variant="outline" size="sm" :disabled="!selected && tagName === null" title="Compare versions" @click="compareBranch"><GitCompare class="h-4 w-4" /> <span class="max-sm:sr-only">Compare versions</span></Button>
         </template>
       </SectionHeading>

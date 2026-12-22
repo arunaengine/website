@@ -79,6 +79,7 @@ import {
   Download,
   Ellipsis,
   Eye,
+  Files,
   FolderOpen,
   FolderPlus,
   FolderSync,
@@ -94,9 +95,9 @@ import {
   Search,
   Settings,
   Share2,
-  Upload,
   Trash2,
   Undo2,
+  Upload,
 } from '@lucide/vue'
 
 // `setId`: the set of a bucket of this node, null for an ordinary one, undefined while not known.
@@ -747,7 +748,7 @@ async function onDrop(event: DragEvent) {
           <WatchButton ref="phoneWatch" surface="bucket" :path-prefix="watchPathPrefix" :group-id="activeGroupId" :resource-label="`${bucket}/${s3Prefix}`" hide-trigger />
         </span>
       </Teleport>
-      <SectionHeading v-if="!tableBucket || notebooks" title="Files" :count="usage && !(onlyTables && !notebooks) ? usageText(usage) : undefined" :icon="FolderOpen" :info="retainedInfo" />
+      <SectionHeading v-if="!tableBucket || notebooks" title="Files" :count="usage && !(onlyTables && !notebooks) ? usageText(usage) : undefined" :icon="Files" :info="retainedInfo" />
       <!-- What the bucket is: its source, sync and size; the slot adds what is wrong. -->
       <DatabaseHeader :bucket="bucket" :node-id="remoteNodeId" :set-id="setId" :synced-with="syncPartners" :is-public="bucketPublic">
         <template v-if="syncPartners.length">
@@ -859,12 +860,12 @@ async function onDrop(event: DragEvent) {
         <Button variant="outline" size="sm" @click="emit('new-bucket')"><Plus class="h-4 w-4" /> New bucket on a realm node</Button>
       </Notice>
 
-      <SectionHeading v-if="tableBucket && !notebooks && !tablesOnly" class="pt-2" title="Files" :count="usage && !onlyTables ? usageText(usage) : undefined" :icon="FolderOpen" :info="retainedInfo" />
+      <SectionHeading v-if="tableBucket && !notebooks && !tablesOnly" class="pt-2" title="Files" :count="usage && !onlyTables ? usageText(usage) : undefined" :icon="Files" :info="retainedInfo" />
       <div
         v-if="!tablesOnly"
         data-tour="bucket-dropzone"
         class="surface overflow-clip"
-        :class="dragActive ? 'ring-2 ring-primary ring-offset-2' : ''"
+        :class="dragActive ? 'border-chosen-edge bg-chosen' : ''"
         @dragover.prevent="dragActive = canWriteCurrentPrefix"
         @dragleave="dragActive = false"
         @drop.prevent="onDrop"
@@ -1094,7 +1095,6 @@ async function onDrop(event: DragEvent) {
             <tr
               v-if="!deleted"
               class="group cursor-pointer border-b border-border-subtle hover:bg-muted/30 @max-[600px]:flex @max-[600px]:items-center"
-              :class="isNotebook(object) ? 'bg-primary/5' : ''"
               @click="openObject(object)"
             >
               <td class="p-0 @max-[600px]:block" @click.stop>

@@ -23,7 +23,7 @@ import { useStagingReferences } from '@/composables/useStagingReferences'
 import { formatBytes, relativeTime } from '@/lib/utils'
 import { isHiddenBucket } from '@/lib/workspaces'
 import { computed, ref, watch } from 'vue'
-import { Boxes, Check, ChevronsUpDown, KeyRound, Link2, ShieldAlert } from '@lucide/vue'
+import { Check, ChevronsUpDown, KeyRound, Link2, ShieldAlert, Package } from '@lucide/vue'
 
 // Read-only bucket/object browser (no uploads, deletes or routing; the Data
 // Manager keeps its own richer inline browser). Two shapes:
@@ -458,7 +458,7 @@ const isEmpty = computed(
               :class="entry.name === activeBucket && (!everyNode || entry.nodeId === pickedNode) ? 'bg-muted font-medium text-foreground' : 'text-muted-foreground'"
               @click="openBucket(entry.name, entry.nodeId)"
             >
-              <Boxes class="mt-px h-3.5 w-3.5 shrink-0 text-primary" />
+              <Package class="mt-px h-3.5 w-3.5 shrink-0 text-primary" />
               <span class="min-w-0 flex-1">
                 <span class="block truncate" :title="entry.name">{{ entry.name }}</span>
                 <span v-if="entry.nodeId" class="block font-normal text-muted-foreground"><NodeLabel :node-id="entry.nodeId" size="sm" /></span>

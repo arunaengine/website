@@ -271,7 +271,7 @@ const topicOptions = computed(() => topicGroups.value.flatMap((group) => group.t
                 <ol v-if="section.steps" class="mt-3 max-w-prose space-y-2 text-sm leading-relaxed text-foreground/85">
                   <li v-for="(step, stepIndex) in section.steps" :key="step" class="flex items-start gap-3">
                     <span
-                      class="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-primary/15 text-xs font-semibold tabular-nums text-primary"
+                      class="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-tone-royal-ground text-xs font-semibold tabular-nums text-primary"
                     >
                       {{ stepIndex + 1 }}
                     </span>
@@ -329,7 +329,7 @@ const topicOptions = computed(() => topicGroups.value.flatMap((group) => group.t
               :to="{ name: 'docs', params: { topic: 'portal-tour' } }"
               class="surface surface-guide flex flex-wrap items-center gap-4 p-5"
             >
-              <IconTile :icon="Compass" tone="royal" />
+              <IconTile :icon="Compass" />
               <span class="min-w-0 flex-1">
                 <span class="block font-display text-base font-semibold text-foreground">Portal tour</span>
               </span>
@@ -348,7 +348,7 @@ const topicOptions = computed(() => topicGroups.value.flatMap((group) => group.t
 
             <!-- The core idea, drawn: data + metadata become a dataset, datasets form a graph. -->
             <section class="mt-8" aria-label="How Aruna organizes your work">
-              <SectionHeading title="How Aruna organizes your work" :icon="Waypoints" tone="aqua" />
+              <SectionHeading title="How Aruna organizes your work" :icon="Waypoints" />
               <DatasetMap class="surface" />
             </section>
           </template>

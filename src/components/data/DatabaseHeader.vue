@@ -11,7 +11,7 @@ import { useDatabases } from '@/composables/useDatabases'
 import { identifierUrl } from '@/lib/databases'
 import { licenseText, licenseUrl } from '@/lib/licenses'
 import { cn, isHttpUrl } from '@/lib/utils'
-import { Database, FileText, FolderSync, Globe, Scale } from '@lucide/vue'
+import { Database, FolderSync, Globe, Scale, FileJson2 } from '@lucide/vue'
 
 const props = withDefaults(
   defineProps<{
@@ -92,7 +92,7 @@ const identifiers = computed(() => (described.value?.identifiers ?? []).map((ite
       <ExternalLinkText v-if="license && isHttpUrl(license)" :href="license" :label="licenseLabel" :show-icon="false" class="text-xs" :aria-label="`Open the license ${licenseText(license)}`" />
       <span v-else-if="license" class="inline-flex items-center gap-1.5 text-xs text-muted-foreground"><Scale class="h-3.5 w-3.5" aria-hidden="true" />{{ licenseText(license) }}</span>
       <Button v-if="entry?.datasetId" size="sm" variant="outline" as-child>
-        <RouterLink :to="{ name: 'dataset', params: { id: entry.datasetId } }"><FileText class="h-4 w-4" /> Open the dataset</RouterLink>
+        <RouterLink :to="{ name: 'dataset', params: { id: entry.datasetId } }"><FileJson2 class="h-4 w-4" /> Open the dataset</RouterLink>
       </Button>
     </div>
   </section>

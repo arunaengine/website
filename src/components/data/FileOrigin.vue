@@ -17,7 +17,7 @@ import { useRealmNodes } from '@/composables/useRealmNodes'
 import { useTes } from '@/composables/useTes'
 import { useUserDirectory } from '@/composables/useUserDirectory'
 import { TES_STATE_META, type TesState } from '@/lib/tes'
-import { CalendarDays, CircleCheck, CircleX, FolderInput, FolderSync, GitBranch, LoaderCircle, Upload, UserRound, Workflow } from '@lucide/vue'
+import { CalendarDays, CircleCheck, CircleX, FolderInput, FolderSync, LoaderCircle, Upload, UserRound, Workflow, Waypoints } from '@lucide/vue'
 import { s3ErrorMessage, useS3 } from '@/composables/useS3'
 import { ARUNA_CONTENT_W3ID_PREFIX, versionObjectId } from '@/lib/contentIdentity'
 import { hopFrom, originFrom, projectionRows } from '@/lib/fileOrigin'
@@ -152,7 +152,7 @@ const facts = computed<Detail[]>(() => {
     <div class="space-y-4 p-5">
       <div class="flex min-h-8 items-center justify-between gap-3">
         <h3 class="text-sm font-medium text-foreground">Origin</h3>
-        <Button v-if="start" size="sm" variant="outline" @click="showing = true"><GitBranch class="h-3.5 w-3.5" /> Provenance</Button>
+        <Button v-if="start" size="sm" variant="outline" @click="showing = true"><Waypoints class="h-3.5 w-3.5" /> Provenance</Button>
       </div>
       <Spinner v-if="found.state.value === 'loading'" label="Reading the origin" />
       <p v-else-if="found.state.value === 'failed'" class="text-sm text-muted-foreground">The origin could not be read: {{ found.error.value }}</p>

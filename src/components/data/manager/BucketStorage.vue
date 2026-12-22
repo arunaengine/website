@@ -16,7 +16,7 @@ import { useRealmNodes } from '@/composables/useRealmNodes'
 import { useTableBuckets } from '@/composables/useTableBuckets'
 import { collectDropFiles } from '@/lib/upload/dropEntries'
 import { formatBytes } from '@/lib/utils'
-import { Boxes, HardDrive, Package, Table2, Upload } from '@lucide/vue'
+import { HardDrive, Package, Table2, Upload } from '@lucide/vue'
 
 // `files`: how many files wait for a bucket; `canUpload`: the person may write in the group.
 const props = defineProps<{ manager: DataManager; files: number; canUpload: boolean }>()
@@ -101,7 +101,7 @@ async function dropped(event: DragEvent) {
     </section>
 
     <SectionSkeleton v-else-if="all.loading.value" :lines="4" />
-    <EmptyState v-else :icon="Boxes" title="No buckets yet" />
+    <EmptyState v-else :icon="Package" title="No buckets yet" />
 
     <section v-if="canUpload && rows.length" aria-label="Upload">
       <div v-if="files" class="surface-guide flex flex-wrap items-center gap-3 rounded-xl border px-5 py-4" role="status">
@@ -115,8 +115,8 @@ async function dropped(event: DragEvent) {
       <button
         v-else
         type="button"
-        class="flex min-h-36 w-full flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-input bg-card/50 px-5 py-6 text-center transition-colors hover:border-primary hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        :class="over ? 'border-primary bg-primary/5' : ''"
+        class="flex min-h-36 w-full flex-col items-center justify-center gap-2 rounded-xl border border-dashed px-5 py-6 text-center transition-colors hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        :class="over ? 'border-chosen-edge bg-chosen' : 'border-guide-edge bg-guide'"
         @click="picker?.click()"
         @dragover.prevent="over = true"
         @dragleave="over = false"

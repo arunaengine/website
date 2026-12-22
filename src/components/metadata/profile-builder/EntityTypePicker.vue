@@ -110,7 +110,7 @@ function pickVocab(term: VocabTerm) {
             v-for="option in profileShapes"
             :key="option.uri"
             type="button"
-            class="rounded-full border border-aruna-royal/40 bg-aruna-royal/5 px-2.5 py-1 text-xs text-foreground transition-colors hover:border-aruna-royal/70 hover:bg-aruna-royal/10"
+            class="rounded-full border border-tone-royal-edge bg-tone-royal-ground px-2.5 py-1 text-xs text-foreground transition-colors hover:border-primary/50"
             :title="option.uri"
             @click="pick(option.uri, option.label)"
           >
@@ -126,7 +126,7 @@ function pickVocab(term: VocabTerm) {
             v-for="option in curatedTypes"
             :key="option.uri"
             type="button"
-            class="rounded-full border border-border px-2.5 py-1 text-xs text-foreground transition-colors hover:border-aruna-royal/60 hover:bg-aruna-royal/10"
+            class="rounded-full border border-border px-2.5 py-1 text-xs text-foreground transition-colors hover:border-primary/50 hover:bg-accent"
             :title="option.uri"
             @click="pick(option.uri, option.label)"
           >

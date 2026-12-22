@@ -124,7 +124,7 @@ function isSelected(type: string): boolean {
         type="button"
         role="option"
         class="flex w-full min-w-0 flex-col items-start gap-0.5 rounded-md px-2.5 py-1.5 text-left hover:bg-muted/40 data-[active=true]:bg-muted"
-        :class="isSelected(option.type) ? 'bg-primary/10' : ''"
+        :class="isSelected(option.type) ? 'bg-chosen' : ''"
         @click="emit('update:modelValue', option.type)"
       >
         <span class="break-words text-sm font-medium text-foreground">{{ typeLabel(option.label) }}</span>

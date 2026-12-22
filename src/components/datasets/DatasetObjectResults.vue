@@ -16,7 +16,7 @@ import { OBJECT_SEARCH_MODE_LABELS } from '@/composables/useUnifiedSearch'
 import type { DatasetSearchState } from '@/composables/useDatasetSearch'
 import { formatBytes, relativeTime, truncateMiddle } from '@/lib/utils'
 import type { ObjectSearchHit } from '@/lib/api'
-import { Boxes, Download } from '@lucide/vue'
+import { Download, Files } from '@lucide/vue'
 
 const props = defineProps<{ state: DatasetSearchState }>()
 const {
@@ -63,7 +63,7 @@ function objectHitRoute(hit: ObjectSearchHit): RouteLocationRaw {
 <template>
   <section :aria-busy="objectsSearching || objectLoadingSection === 'objects'">
     <div class="mb-3 flex flex-wrap items-center gap-2">
-      <Boxes class="h-4 w-4 text-primary" />
+      <Files class="h-4 w-4 text-primary" />
       <h2 class="font-display text-sm font-semibold text-foreground">Files</h2>
       <Spinner v-if="objectsSearching" show-label label="Searching…" />
       <CoverageIcon

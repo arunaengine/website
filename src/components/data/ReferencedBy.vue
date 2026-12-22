@@ -109,8 +109,8 @@ const BADGE =
   'inline-flex items-center gap-1 rounded-full border border-transparent px-2 py-0.5 text-xs font-medium ring-1 ring-inset focus:outline-none focus:ring-2 focus:ring-ring'
 const badgeClass = computed(() =>
   partial.value
-    ? `${BADGE} bg-status-warn/10 text-status-warn ring-status-warn/25 hover:bg-status-warn/20`
-    : `${BADGE} bg-status-ok/10 text-status-ok ring-status-ok/25 hover:bg-status-ok/20`,
+    ? `${BADGE} bg-status-warn-ground text-status-warn ring-status-warn-edge hover:bg-status-warn/20`
+    : `${BADGE} bg-status-ok-ground text-status-ok ring-status-ok-edge hover:bg-status-ok/20`,
 )
 </script>
 

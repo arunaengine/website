@@ -137,8 +137,7 @@ async function copyId() {
   <Dialog :open="props.open" @update:open="(value: boolean) => emit('update:open', value)">
     <DialogContent class="max-w-2xl">
       <DialogHeader>
-        <DialogTitle class="flex min-w-0 items-center gap-2 pr-10">
-          <Info class="h-4 w-4 shrink-0 text-primary" />
+        <DialogTitle class="pr-10" :icon="Info">
           <span class="min-w-0">{{ entity?.name ?? 'Entity' }}</span>
           <RouterLink
             v-if="entity"

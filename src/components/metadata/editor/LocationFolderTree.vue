@@ -3,7 +3,7 @@
 // only through the datasets in them, so a folder created here stays pending
 // until the dataset is saved.
 import { computed, ref, watch } from 'vue'
-import { ChevronRight, FileText, Folder } from '@lucide/vue'
+import { ChevronRight, Folder, FileJson2 } from '@lucide/vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
 import { buildMetaPathTree, type MetaPathFolder } from '@/components/groups/permission-paths'
 import { covered, documentPrefixes, isReservedFolder } from '@/lib/crate/paths'
@@ -123,7 +123,7 @@ function indent(depth: number) {
         <button
           type="button"
           class="flex w-full items-center gap-1.5 rounded px-1.5 py-1 text-xs hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50"
-          :class="modelValue === '' ? 'bg-primary/10 text-primary' : 'text-foreground'"
+          :class="modelValue === '' ? 'bg-chosen text-primary' : 'text-foreground'"
           :disabled="blocked('')"
           :title="blocked('') ? 'Your roles cannot write here' : undefined"
           @click="emit('update:modelValue', '')"
@@ -155,7 +155,7 @@ function indent(depth: number) {
           <button
             type="button"
             class="flex min-w-0 flex-1 items-center gap-1.5 rounded px-1.5 py-1 text-xs hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50"
-            :class="modelValue === row.path ? 'bg-primary/10 text-primary' : 'text-foreground'"
+            :class="modelValue === row.path ? 'bg-chosen text-primary' : 'text-foreground'"
             :disabled="row.disabled"
             :title="row.disabled ? 'Your roles cannot write here' : undefined"
             @click="emit('update:modelValue', row.path)"
@@ -171,7 +171,7 @@ function indent(depth: number) {
           :style="indent(row.depth)"
         >
           <span class="w-5 shrink-0" />
-          <FileText class="h-3.5 w-3.5 shrink-0" />
+          <FileJson2 class="h-3.5 w-3.5 shrink-0" />
           <span class="truncate font-mono">{{ row.name }}</span>
         </p>
       </li>

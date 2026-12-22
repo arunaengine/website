@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Where the files of a linked bucket are, with Change opening its Edit in the group Storage tab.
 import FactTile from '@/components/ui/FactTile.vue'
-import { FolderOpen, HardDrive, Pencil, Upload } from '@lucide/vue'
+import { HardDrive, Pencil, Upload, Folder } from '@lucide/vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
 import { ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
@@ -58,7 +58,7 @@ watch(() => [props.bucket, props.groupId, sessionEpoch.value], load, { immediate
     </SectionHeading>
     <dl class="surface grid gap-x-4 gap-y-5 p-5 sm:grid-cols-3">
       <FactTile :icon="HardDrive" label="Storage">{{ storage }}</FactTile>
-      <FactTile :icon="FolderOpen" label="Folder"><span class="break-all font-mono text-[13px]">{{ place }}</span></FactTile>
+      <FactTile :icon="Folder" label="Folder"><span class="break-all font-mono text-[13px]">{{ place }}</span></FactTile>
       <FactTile :icon="Upload" label="New uploads"><template v-if="shownPattern(link.write_pattern) === '{name}'">Original names</template><span v-else class="break-all font-mono text-[13px]">{{ shownPattern(link.write_pattern) }}</span></FactTile>
     </dl>
   </section>

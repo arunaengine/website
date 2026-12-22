@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Fingerprint, Shield } from '@lucide/vue'
+import { Fingerprint, ShieldCheck } from '@lucide/vue'
 import { computed, ref, watch } from 'vue'
 import Badge from '@/components/ui/Badge.vue'
 import Button from '@/components/ui/Button.vue'
@@ -109,7 +109,7 @@ async function confirm() {
 
 <template>
   <section v-if="canWithdraw">
-    <SectionHeading title="Administration" :icon="Shield" />
+    <SectionHeading title="Administration" :icon="ShieldCheck" />
     <div class="surface flex flex-wrap items-center gap-x-3 gap-y-2 p-5">
       <span class="text-sm text-muted-foreground">Persistent ID</span>
       <code class="min-w-0 break-all font-mono text-xs text-foreground" :title="view?.value ?? undefined"><span class="sm:hidden">{{ truncateMiddle(view?.value ?? '', 18, 10) }}</span><span class="max-sm:hidden">{{ view?.value }}</span></code>

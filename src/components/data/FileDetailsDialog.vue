@@ -57,7 +57,7 @@ import { stateVariant } from '@/lib/stateBadge'
 import { cn, formatBytes, formatDateTime, relativeTime, urlSegments } from '@/lib/utils'
 import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
-import { ArrowLeftRight, CalendarDays, Download, Eye, FileText, FolderOpen, Globe, HardDrive, History as HistoryIcon, ListTree, Lock, NotebookPen, Table2 } from '@lucide/vue'
+import { ArrowLeftRight, CalendarDays, Download, Eye, FileText, FolderOpen, Globe, HardDrive, History as HistoryIcon, ListTree, NotebookPen, Table2, Info, Users } from '@lucide/vue'
 
 const props = defineProps<{
   open: boolean
@@ -360,7 +360,7 @@ const generalItems = computed<Detail[]>(() => [
   ...details.value.filter((detail) => detail.value),
   ...identifierRows.value.map((row) => ({ key: row.key, label: row.label, value: '' })),
   ...(!props.folder && pinnedVersion.value ? [{ key: 'version', label: pinnedVersion.value ? 'Selected version' : 'Current version', value: currentVersion.value ?? '' }] : []),
-  ...(props.groupId ? [{ key: 'access', label: 'Access', value: '', icon: Lock }] : []),
+  ...(props.groupId ? [{ key: 'access', label: 'Access', value: '', icon: Users }] : []),
 ])
 </script>
 
@@ -437,7 +437,7 @@ const generalItems = computed<Detail[]>(() => [
       @update:model-value="(value: string) => emit('update:tab', value)"
     >
       <TabsList v-if="!props.folder" aria-label="File sections">
-        <TabsTrigger value="general" :icon="FileText">General</TabsTrigger>
+        <TabsTrigger value="general" :icon="Info">General</TabsTrigger>
         <TabsTrigger value="versions" :icon="HistoryIcon">Versions</TabsTrigger>
         <TabsTrigger value="storage" :icon="HardDrive">Storage</TabsTrigger>
         <TabsTrigger v-if="tabular" value="table" :icon="Table2">Table</TabsTrigger>

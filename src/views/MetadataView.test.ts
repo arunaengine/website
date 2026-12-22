@@ -9,7 +9,7 @@ const details = readFileSync(new URL('../components/metadata/view/DatasetDetails
 describe('MetadataView', () => {
   it('offers overview, provenance, history and JSON-LD tabs', () => {
     expect(source).toContain('<TabsTrigger value="overview" :icon="LayoutDashboard">Overview</TabsTrigger>')
-    expect(source).toContain('<TabsTrigger value="provenance" :icon="GitBranch">Provenance</TabsTrigger>')
+    expect(source).toContain('<TabsTrigger value="provenance" :icon="Waypoints">Provenance</TabsTrigger>')
     expect(source).toContain('<TabsTrigger v-if="historyShown" value="history" :icon="HistoryIcon">')
     expect(source).toContain('<TabsTrigger value="jsonld" :icon="Braces">JSON-LD</TabsTrigger>')
     expect(source).not.toContain('<TabsTrigger value="graph">')

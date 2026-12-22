@@ -11,7 +11,7 @@ import IconTile, { type TileTone } from '@/components/ui/IconTile.vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
 import Spinner from '@/components/ui/Spinner.vue'
 import Tooltip from '@/components/ui/Tooltip.vue'
-import { ArrowDown, CloudOff, Database, Download, EyeOff, File, FileJson2, FileText, Files, GitBranch, Globe, Info, ListTodo, Minus, MoveRight, Network, Plus, RotateCw, UserRound, Workflow } from '@lucide/vue'
+import { ArrowDown, CloudOff, Database, Download, EyeOff, File, FileJson2, Files, Globe, Info, ListTodo, Minus, MoveRight, Network, Plus, RotateCw, UserRound, Workflow, Waypoints } from '@lucide/vue'
 import { useAruna } from '@/composables/useAruna'
 import { useJobs } from '@/composables/useJobs'
 import { useRealmNodes } from '@/composables/useRealmNodes'
@@ -246,7 +246,7 @@ function placeOf(item: Box): RouteLocationRaw | undefined {
 const OUTSIDE: Box['kind'][] = ['person', 'system', 'source']
 const ICONS: Record<Box['kind'], Component> = {
   file: File,
-  dataset: FileText,
+  dataset: FileJson2,
   unversioned: File,
   run: Workflow,
   system: ListTodo,
@@ -375,7 +375,7 @@ function shown(card: ChainCard): Shown {
   const to = document ? { name: 'dataset', params: { id: document } } : run ? { name: 'task', params: { taskId: run } } : job ? { name: 'job', params: { jobId: job } } : placeOf(item)
   return {
     ...base,
-    icon: me && props.start.kind === 'dataset' ? FileText : ICONS[item.kind],
+    icon: me && props.start.kind === 'dataset' ? FileJson2 : ICONS[item.kind],
     role: item.role,
     title: item.kind === 'person' ? userName(item.title) : (job && jobNames.value.get(job)) || item.title,
     detail: repeat || originDetail(item) || (run && run === props.record?.runId ? props.record.where ?? '' : ''),
@@ -448,7 +448,7 @@ const TONES = new Map<Component, TileTone>([
   [Workflow, 'indigo'],
   [Files, 'royal'],
   [File, 'royal'],
-  [FileText, 'royal'],
+  [FileJson2, 'royal'],
   [FileJson2, 'aqua'],
   [Globe, 'navy'],
 ])
@@ -497,8 +497,8 @@ const CardView = defineComponent({
       }
       return h('div', {
         class: [
-          'relative flex min-w-0 flex-col justify-start rounded-xl border bg-card px-4 py-3.5 shadow-[var(--surface-shadow)] transition-colors',
-          view.me ? 'border-primary ring-2 ring-primary/25' : view.muted ? 'border-dashed border-border bg-muted/40' : 'border-border',
+          'relative flex min-w-0 flex-col justify-start rounded-xl border px-4 py-3.5 shadow-[var(--surface-shadow)] transition-colors',
+          view.me ? 'border-chosen-edge bg-chosen' : view.muted ? 'border-dashed border-border bg-muted/40' : 'border-border bg-card',
           view.to || view.href ? 'hover:border-primary/40' : '',
         ],
         title: view.path,
@@ -552,7 +552,7 @@ const LEGEND = [
   { icon: ListTodo, label: 'System job' },
   { icon: Globe, label: 'External source' },
   { icon: File, label: 'File' },
-  { icon: FileText, label: 'Dataset' },
+  { icon: FileJson2, label: 'Dataset' },
   { icon: FileJson2, label: 'Dataset with its source and files' },
 ]
 // The legend names only what the graph draws; the arrow is always drawn.
@@ -566,7 +566,7 @@ const legend = computed(() => {
 
 <template>
   <div class="space-y-4">
-    <SectionHeading v-if="start.kind === 'dataset'" id="provenance-heading" title="Provenance" :icon="GitBranch" :info="INFO">
+    <SectionHeading v-if="start.kind === 'dataset'" id="provenance-heading" title="Provenance" :icon="Waypoints" :info="INFO">
       <template #actions>
         <Button v-if="!full" size="sm" variant="outline" @click="showFull(true)"><Network class="h-4 w-4" /> Full graph</Button>
         <Button v-else-if="!walking && unread" size="sm" variant="outline" @click="readDirect"><Network class="h-4 w-4" /> Read the rest</Button>
@@ -644,7 +644,7 @@ const legend = computed(() => {
       </div>
       <div v-if="!narrow && (full || frames.length)" class="flex flex-wrap gap-x-5 gap-y-1 border-t border-border-subtle text-xs text-muted-foreground" :class="start.kind === 'dataset' ? 'px-5 py-3' : 'pt-3'">
         <span v-for="item in legend" :key="item.label" class="inline-flex items-center gap-1.5"><component :is="item.icon" class="h-3.5 w-3.5" aria-hidden="true" />{{ item.label }}</span>
-        <span v-if="start.kind === 'dataset'" class="inline-flex items-center gap-1.5"><span class="inline-block h-2.5 w-3.5 rounded-sm border-2 border-primary" aria-hidden="true" />This dataset</span>
+        <span v-if="start.kind === 'dataset'" class="inline-flex items-center gap-1.5"><span class="inline-block h-2.5 w-3.5 rounded-sm border border-chosen-edge bg-chosen" aria-hidden="true" />This dataset</span>
       </div>
     </div>
 

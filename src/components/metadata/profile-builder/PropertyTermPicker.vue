@@ -164,7 +164,7 @@ function addCustom() {
             v-for="option in commonTerms"
             :key="option.uri"
             type="button"
-            class="rounded-full border border-border px-2.5 py-1 text-xs text-foreground transition-colors hover:border-aruna-royal/60 hover:bg-aruna-royal/10"
+            class="rounded-full border border-border px-2.5 py-1 text-xs text-foreground transition-colors hover:border-primary/50 hover:bg-accent"
             :title="option.description"
             @click="pickCommon(option)"
           >

@@ -244,7 +244,7 @@ const fullPath = computed(() => {
               :aria-checked="draft.visibility === option.value"
               class="rounded-md border px-3 py-2 text-left transition-colors hover:bg-muted/50"
               :class="draft.visibility === option.value
-                ? 'border-primary bg-primary/5'
+                ? 'border-chosen-edge bg-chosen'
                 : 'border-border'"
               @click="emit('update', { ...draft, visibility: option.value })"
             >

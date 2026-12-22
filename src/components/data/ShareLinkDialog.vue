@@ -155,8 +155,8 @@ const expiresText = (at: string | null) => (at ? formatDateTime(at) : 'No expiry
   <Dialog :open="open" @update:open="(value: boolean) => emit('update:open', value)">
     <DialogContent class="grid-cols-[minmax(0,1fr)]">
       <DialogHeader>
-        <DialogTitle class="flex min-w-0 items-center gap-2">
-          <Share2 class="h-4 w-4 shrink-0 text-primary" /> <span class="truncate">Share {{ name }}</span>
+        <DialogTitle :icon="Share2">
+          <span class="truncate">Share {{ name }}</span>
         </DialogTitle>
         <DialogDescription>Anyone with the link can open it without an account. It works with your access.</DialogDescription>
       </DialogHeader>

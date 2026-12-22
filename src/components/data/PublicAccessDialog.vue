@@ -116,8 +116,8 @@ async function apply(action: 'grant' | 'revoke') {
   <Dialog :open="open" @update:open="(value: boolean) => emit('update:open', value)">
     <DialogContent class="max-w-lg" :class="raised ? 'z-[var(--z-assistant-modal)]' : undefined">
       <DialogHeader>
-        <DialogTitle class="flex items-center gap-2">
-          <Globe class="h-4 w-4 text-primary" /> Public access
+        <DialogTitle :icon="Globe">
+          Public access
         </DialogTitle>
         <DialogDescription>
           Everyone, signed in or not, can read what is public. Managed through the group role

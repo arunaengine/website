@@ -93,7 +93,7 @@ function createEntityRule(uri: string) {
       <span
         v-for="target in selectedTargets"
         :key="target.uri"
-        class="inline-flex items-center gap-1 rounded-full border border-aruna-royal/60 bg-aruna-royal/10 px-2.5 py-1 text-xs text-foreground"
+        class="inline-flex items-center gap-1 rounded-full border border-chosen-edge bg-chosen px-2.5 py-1 text-xs text-foreground"
         :title="target.uri"
       >
         {{ target.label }}

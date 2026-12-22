@@ -123,7 +123,7 @@ const edges = computed(() => shown.value.edges.map((edge) => {
 function nodeClass(node: GraphNode): string[] {
   const dimmed = Boolean(focus.value) && node.id !== focus.value && !neighbours.value.has(node.id)
   return [
-    node.kind === 'root' ? 'border-primary/50 shadow-md' : '',
+    node.kind === 'root' ? 'border-chosen-edge shadow-md' : '',
     node.kind === 'external' ? 'border-dashed bg-muted/50' : '',
     node.id === ring.value ? 'ring-2 ring-primary' : '',
     dimmed ? 'opacity-40' : '',

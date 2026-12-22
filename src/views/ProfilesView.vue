@@ -28,7 +28,7 @@ import Input from '@/components/ui/Input.vue'
 import ListPager from '@/components/ui/ListPager.vue'
 import { useGroupRights } from '@/composables/useRepository'
 import { useWorkflowGroups } from '@/composables/useWorkflowCatalog'
-import { ChevronDown, Download, Globe, ListChecks, ListTodo, Pencil, Plus, Shapes, Star, Trash2 } from '@lucide/vue'
+import { ChevronDown, Download, Globe, ListChecks, Pencil, Plus, Shapes, Star, Trash2 } from '@lucide/vue'
 import { GROUP_PROFILE_HINT, profileScope } from '@/lib/profiles/assignable'
 import {
   OBLIGATION_ORDER,
@@ -380,7 +380,7 @@ function constraintSummary(rule: ProfilePropertyRule): string[] {
               type="button"
               :aria-current="isSelected(profile) ? 'true' : undefined"
               class="m-1.5 flex w-[calc(100%-0.75rem)] items-start gap-3 rounded-lg px-2.5 py-2.5 text-left transition-colors hover:bg-muted/30"
-              :class="isSelected(profile) ? 'bg-primary/10' : ''"
+              :class="isSelected(profile) ? 'bg-chosen' : ''"
               @click="select(profile)"
             >
               <IconTile :icon="ListChecks" size="sm" />
@@ -508,7 +508,7 @@ function constraintSummary(rule: ProfilePropertyRule): string[] {
 
         <!-- Grouped entity-rule sections: what entities this profile expects and how they must be described. -->
         <section v-if="selectedRuleState !== 'unavailable' && selected.entityRules.length" aria-labelledby="requirements-heading">
-          <SectionHeading id="requirements-heading" title="Requirements" :icon="ListTodo" tone="aqua" :level="3">
+          <SectionHeading id="requirements-heading" title="Requirements" :icon="ListChecks" :level="3">
             <template #actions>
               <label class="flex items-center gap-2 text-[13px] text-muted-foreground"><Switch v-model:checked="technical" aria-label="Show technical names" /> Technical names</label>
             </template>

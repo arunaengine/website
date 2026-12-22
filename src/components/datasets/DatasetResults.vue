@@ -15,7 +15,7 @@ import { useRealmNodes } from '@/composables/useRealmNodes'
 import { KIND_OPTIONS, type DatasetSearchState } from '@/composables/useDatasetSearch'
 import { shortUserId, truncateMiddle } from '@/lib/utils'
 import type { BucketSearchHit } from '@/lib/api'
-import { AlertTriangle, Boxes, UserRound, Users } from '@lucide/vue'
+import { AlertTriangle, UserRound, Users, Package } from '@lucide/vue'
 
 const props = defineProps<{ state: DatasetSearchState }>()
 const {
@@ -68,7 +68,7 @@ function bucketHitRoute(hit: BucketSearchHit): RouteLocationRaw {
       :class="[
         'rounded-full border px-3 py-1 text-xs font-medium transition-colors',
         kindFilter === kind.id
-          ? 'border-primary/50 bg-primary/10 text-primary'
+          ? 'border-chosen-edge bg-chosen text-foreground'
           : 'border-border text-muted-foreground hover:text-foreground',
       ]"
       @click="kindFilter = kind.id"
@@ -100,7 +100,7 @@ function bucketHitRoute(hit: BucketSearchHit): RouteLocationRaw {
 
   <section v-if="showKind('buckets') && (bucketResults.length || bucketsSearching || bucketsError || bucketsPartial)" :aria-busy="bucketsSearching">
     <div class="mb-3 flex flex-wrap items-center gap-2">
-      <Boxes class="h-4 w-4 text-primary" />
+      <Package class="h-4 w-4 text-primary" />
       <h2 class="font-display text-sm font-semibold text-foreground">Buckets</h2>
       <Spinner v-if="bucketsSearching" show-label label="Searching…" />
       <span v-else class="text-xs text-muted-foreground">{{ bucketResults.length }}</span>
@@ -118,7 +118,7 @@ function bucketHitRoute(hit: BucketSearchHit): RouteLocationRaw {
         :to="bucketHitRoute(hit)"
         class="surface inline-flex items-center gap-2 px-3 py-2 text-sm transition-shadow hover:shadow-md"
       >
-        <Boxes class="h-3.5 w-3.5 text-primary/70" />
+        <Package class="h-3.5 w-3.5 text-primary/70" />
         <span class="font-mono text-xs font-medium text-foreground">{{ hit.bucket }}</span>
         <Badge :variant="isLocalNode(hit.node_id) ? 'accent' : 'outline'" size="sm" :title="hit.node_id">
           {{ isLocalNode(hit.node_id) ? 'this node' : nodeDisplayName(hit.node_id) }}

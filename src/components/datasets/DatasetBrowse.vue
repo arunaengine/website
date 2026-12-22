@@ -16,7 +16,7 @@ import { useAruna } from '@/composables/useAruna'
 import { useWorkflowGroups } from '@/composables/useWorkflowCatalog'
 import type { DatasetSearchState } from '@/composables/useDatasetSearch'
 import { useViewMode } from '@/composables/useViewMode'
-import { LayoutGrid, List, Plus, Table } from '@lucide/vue'
+import { LayoutGrid, List, Plus, Table, Table2 } from '@lucide/vue'
 
 // One list of every dataset, run records and profiles included; the type filter narrows it.
 const props = defineProps<{ state: DatasetSearchState }>()
@@ -46,7 +46,7 @@ const { writable } = useWorkflowGroups()
 const view = useViewMode('datasets', 'list')
 const VIEWS = [
   { value: 'cards', label: 'Cards', icon: LayoutGrid },
-  { value: 'table', label: 'Table', icon: Table, class: 'max-sm:hidden' },
+  { value: 'table', label: 'Table', icon: Table2, class: 'max-sm:hidden' },
   { value: 'list', label: 'List', icon: List },
 ]
 </script>

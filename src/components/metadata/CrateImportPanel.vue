@@ -199,7 +199,7 @@ function reset() {
       <fieldset v-if="!activeJobId" :disabled="Boolean(busy)" class="min-w-0 space-y-4">
         <div
           class="rounded-xl border-2 border-dashed p-6 text-center transition-colors"
-          :class="dragActive ? 'border-primary bg-primary/5' : 'border-[var(--guide-edge)] bg-[var(--guide)]'"
+          :class="dragActive ? 'border-chosen-edge bg-chosen' : 'border-guide-edge bg-guide'"
           @dragover.prevent="dragActive = true"
           @dragleave="dragActive = false"
           @drop.prevent="onDrop"

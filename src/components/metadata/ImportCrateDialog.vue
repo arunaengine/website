@@ -111,8 +111,8 @@ watch(
     <DialogContent class="max-w-2xl" @interact-outside="(event: Event) => event.preventDefault()">
       <div class="contents" :inert="confirmDiscardOpen">
         <DialogHeader>
-          <DialogTitle class="flex items-center gap-2">
-            <FileJson2 class="h-4 w-4 text-primary" /> Import RO-Crate
+          <DialogTitle :icon="FileJson2">
+            Import RO-Crate
           </DialogTitle>
           <DialogDescription>
             Preview and prefill this draft
@@ -143,7 +143,7 @@ watch(
               <div class="flex items-center gap-2 font-medium text-foreground">
                 <FileJson class="h-3.5 w-3.5 shrink-0 text-primary" />
                 {{ importPreview.source }}: {{ importPreview.rootName }}
-                <span v-if="importPreview.specVersion" class="ml-auto shrink-0 rounded-full border border-status-ok/30 bg-status-ok/5 px-2 py-0.5 text-xs font-medium text-status-ok">
+                <span v-if="importPreview.specVersion" class="ml-auto shrink-0 rounded-full border border-status-ok-edge bg-status-ok-ground px-2 py-0.5 text-xs font-medium text-status-ok">
                   RO-Crate {{ importPreview.specVersion }}
                 </span>
               </div>

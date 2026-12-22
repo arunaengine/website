@@ -384,7 +384,7 @@ async function submit() {
   <Dialog :open="props.open" @update:open="(v: boolean) => emit('update:open', v)">
     <DialogContent class="flex max-h-[88vh] max-w-2xl flex-col">
       <DialogHeader>
-        <DialogTitle class="flex items-center gap-2"><Send class="h-4 w-4 text-primary" /> Publish to {{ label === 'the repository' ? 'a repository' : label }}</DialogTitle>
+        <DialogTitle :icon="Send">Publish to {{ label === 'the repository' ? 'a repository' : label }}</DialogTitle>
         <DialogDescription>
           The repository issues the DOI.
         </DialogDescription>

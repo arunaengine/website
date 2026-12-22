@@ -41,7 +41,7 @@ const { query, page, hits, total, pageCount, hasNext, loading, error, idle, run 
           <button
             type="button"
             class="w-full rounded-md border px-2 py-1.5 text-left transition-colors hover:bg-muted/60"
-            :class="hit.id === selectedId ? 'border-primary/50 bg-primary/5' : 'border-transparent'"
+            :class="hit.id === selectedId ? 'border-chosen-edge bg-chosen' : 'border-transparent'"
             :aria-pressed="hit.id === selectedId"
             @click="emit('pick', hit)"
           >

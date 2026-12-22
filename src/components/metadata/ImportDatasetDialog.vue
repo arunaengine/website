@@ -14,7 +14,7 @@ import RepositoryImportPanel from '@/components/metadata/RepositoryImportPanel.v
 import RealmImportPanel from '@/components/federation/RealmImportPanel.vue'
 import { useRepositoryKinds } from '@/composables/useRepository'
 import { usePortalFeatures } from '@/composables/usePortalFeatures'
-import { FileArchive, Globe, Import, Library } from '@lucide/vue'
+import { FileArchive, Globe, Import, BookMarked } from '@lucide/vue'
 
 type Source = 'archive' | 'repository' | 'realm'
 
@@ -30,7 +30,7 @@ const repositoryAvailable = computed(
 const sources = computed(() => [
   { value: 'archive' as const, icon: FileArchive, tone: 'royal' as const, title: 'RO-Crate archive', text: 'From your computer' },
   ...(repositoryAvailable.value
-    ? [{ value: 'repository' as const, icon: Library, tone: 'aqua' as const, title: 'Repository', text: 'Zenodo and others' }]
+    ? [{ value: 'repository' as const, icon: BookMarked, tone: 'aqua' as const, title: 'Repository', text: 'Zenodo and others' }]
     : []),
   { value: 'realm' as const, icon: Globe, tone: 'navy' as const, title: 'Another realm', text: 'With your sign-in there' },
 ])

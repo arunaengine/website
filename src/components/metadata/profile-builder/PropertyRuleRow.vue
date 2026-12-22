@@ -183,7 +183,7 @@ async function goToTarget() {
       <button
         v-if="isEntityKind && property.entityTypes.length"
         type="button"
-        class="hidden shrink-0 items-center gap-1 rounded-md border border-border px-2 py-1 text-xs text-muted-foreground transition-colors hover:border-aruna-royal/60 hover:text-foreground sm:flex"
+        class="hidden shrink-0 items-center gap-1 rounded-md border border-border px-2 py-1 text-xs text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground sm:flex"
         :title="targetRule ? `Go to the shared ${targetLabel} rules` : `Define the rules that apply when a new ${targetLabel} is described`"
         @click="goToTarget"
       >

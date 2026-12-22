@@ -12,7 +12,7 @@ import { stringProp } from '@/lib/dataEntities'
 import { readableIri } from '@/lib/identifiers'
 import { workflowRunIdOf } from '@/lib/runCrate'
 import { formatDateTime } from '@/lib/utils'
-import { Play } from '@lucide/vue'
+import { Workflow } from '@lucide/vue'
 
 // `skip`: the run the page already shows in full.
 const props = defineProps<{ crate: unknown; skip?: string; title: string }>()
@@ -48,7 +48,7 @@ const { page, pageSize, shown, total, paged } = usePagedList(rows)
 
 <template>
   <section v-if="rows.length" aria-labelledby="runs-heading">
-    <SectionHeading id="runs-heading" :title="title" :icon="Play" :count="String(rows.length)" />
+    <SectionHeading id="runs-heading" :title="title" :icon="Workflow" :count="String(rows.length)" />
     <div class="surface overflow-x-auto">
       <table class="w-full text-left text-sm">
         <thead class="border-b border-border-subtle text-xs text-muted-foreground">

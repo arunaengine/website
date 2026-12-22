@@ -16,7 +16,7 @@ import { isArunaUserId } from '@/lib/identifiers'
 import type { DatasetVersion } from '@/lib/api'
 import { shortVersion } from '@/lib/versions'
 import { formatDateTime, relativeTime } from '@/lib/utils'
-import { FileJson, FilePen, FileText, GitBranch, GitCompare, GitMerge, MoreHorizontal, Tag, Waypoints, X } from '@lucide/vue'
+import { FileJson, FilePen, FileText, GitCompare, GitMerge, MoreHorizontal, Tag, Waypoints, X, GitFork } from '@lucide/vue'
 
 const props = defineProps<{ version: DatasetVersion; author: string; canWrite: boolean }>()
 const emit = defineEmits<{
@@ -72,7 +72,7 @@ const absolute = computed(() => formatDateTime(props.version.created_at))
         <template v-if="canWrite">
           <DropdownMenuSeparator />
           <DropdownMenuItem class="cursor-pointer" @select="emit('tag')"><Tag class="h-4 w-4" /> Create tag</DropdownMenuItem>
-          <DropdownMenuItem class="cursor-pointer" @select="emit('branch')"><GitBranch class="h-4 w-4" /> Create branch here</DropdownMenuItem>
+          <DropdownMenuItem class="cursor-pointer" @select="emit('branch')"><GitFork class="h-4 w-4" /> Create branch here</DropdownMenuItem>
           <DropdownMenuItem
             v-for="name in version.tags"
             :key="name"

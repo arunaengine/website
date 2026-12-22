@@ -274,8 +274,8 @@ async function submitToken() {
   <Dialog :open="props.open" @update:open="(v: boolean) => emit('update:open', v)">
     <DialogContent class="max-w-md" @close-auto-focus="restoreFocus">
       <DialogHeader>
-        <DialogTitle class="flex items-center gap-2">
-          <component :is="kind === 's3' ? KeyRound : Code2" class="h-4 w-4 text-primary" /> {{ dialogTitle }}
+        <DialogTitle :icon="kind === 's3' ? KeyRound : Code2">
+          {{ dialogTitle }}
         </DialogTitle>
         <DialogDescription>{{ dialogDescription }}</DialogDescription>
       </DialogHeader>
@@ -286,8 +286,8 @@ async function submitToken() {
             v-for="option in KIND_OPTIONS"
             :key="option.value"
             type="button"
-            class="flex items-start gap-2 rounded-lg border border-border bg-background p-3 text-left transition-colors hover:border-primary/40"
-            :class="kind === option.value ? 'border-primary/60 ring-1 ring-primary/30' : ''"
+            class="flex items-start gap-2 rounded-lg border p-3 text-left transition-colors hover:border-primary/40"
+            :class="kind === option.value ? 'border-chosen-edge bg-chosen' : 'border-border bg-background'"
             @click="((kind = option.value), (submitError = null))"
           >
             <component :is="option.icon" class="mt-0.5 h-4 w-4 shrink-0 text-primary" />

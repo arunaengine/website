@@ -58,7 +58,7 @@ function timeLabel(iso: string): string {
         :id="`ctx-${entity.id}`"
         :key="entity.id"
         class="scroll-mt-4 px-5 py-4"
-        :class="highlightId === entity.id ? 'ring-2 ring-inset ring-primary/40' : ''"
+        :class="highlightId === entity.id ? 'ring-2 ring-inset ring-chosen-edge' : ''"
       >
         <div class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
           <component :is="iconOf(entity.kind)" class="h-4 w-4 shrink-0 text-primary/70" />

@@ -39,7 +39,7 @@ import { placeName, placeTitle } from '@/lib/bucketPlace'
 import { isFolderBucket, isHiddenBucket } from '@/lib/workspaces'
 import { moveBucket, orderCompare } from '@/lib/bucketOrder'
 import type { BucketShortcut } from '@/composables/useBucketShortcuts'
-import { ArrowUpDown, Boxes, Check, ChevronLeft, ChevronRight, FolderPlus, FolderSync, History, KeyRound, ListFilter, RotateCcw, Trash2, X } from '@lucide/vue'
+import { ArrowUpDown, Check, ChevronLeft, ChevronRight, FolderPlus, FolderSync, History, KeyRound, ListFilter, RotateCcw, Trash2, X, Package } from '@lucide/vue'
 import { computed, nextTick, ref, useId, watch } from 'vue'
 
 // `sheet`: the list inside the bucket picker of a narrow view, without its card and header.
@@ -386,7 +386,7 @@ function endDrag() {
   dropKey.value = null
 }
 const dropClass = (key: string, bucket: string) =>
-  dropKey.value === key && dragging.value?.bucket !== bucket ? 'bg-primary/10' : dragging.value?.bucket === bucket ? 'opacity-50' : ''
+  dropKey.value === key && dragging.value?.bucket !== bucket ? 'bg-chosen' : dragging.value?.bucket === bucket ? 'opacity-50' : ''
 
 // Each shown row names its files and size once its node answered.
 const usage = useListedUsage()
@@ -463,7 +463,7 @@ const hitSource = (hit: BucketSearchHit) => (desktop ? bindSourceFor(hit.bucket,
 
 <template>
   <aside :class="sheet ? '' : 'min-w-0 self-start'">
-    <SectionHeading v-if="!sheet" title="Buckets" :icon="Boxes" :count="bucketCount">
+    <SectionHeading v-if="!sheet" title="Buckets" :icon="Package" :count="bucketCount">
       <template #actions>
         <!-- Background revalidation only: the cached list stays readable behind it. -->
         <Spinner v-if="bucketsRefreshing" label="Refreshing buckets…" />
@@ -489,7 +489,7 @@ const hitSource = (hit: BucketSearchHit) => (desktop ? bindSourceFor(hit.bucket,
         />
         <DropdownMenu>
           <DropdownMenuTrigger as-child>
-            <Button variant="outline" size="icon" class="h-8 w-8 shrink-0" :class="activeFilters.length ? 'border-primary/40 text-primary' : ''" :title="filterLabel" :aria-label="filterLabel">
+            <Button variant="outline" size="icon" class="h-8 w-8 shrink-0" :class="activeFilters.length ? 'border-chosen-edge bg-chosen text-primary' : ''" :title="filterLabel" :aria-label="filterLabel">
               <ListFilter class="h-4 w-4" />
             </Button>
           </DropdownMenuTrigger>
@@ -807,7 +807,7 @@ const hitSource = (hit: BucketSearchHit) => (desktop ? bindSourceFor(hit.bucket,
                   :class="entry.name === bucket && !remoteNodeId ? 'bg-muted font-medium text-foreground' : 'text-muted-foreground'"
                   @click="openBucket(entry.name)"
                 >
-                  <Boxes class="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+                  <Package class="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
                   <span class="truncate font-mono">{{ entry.name }}</span>
                 </button>
               </li>

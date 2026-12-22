@@ -16,7 +16,7 @@ import type { RepositoryLink } from '@/lib/api'
 import { crateGraph, crateRootId, stringProp } from '@/lib/dataEntities'
 import { formatCount } from '@/lib/formatCount'
 import { formatDateTime, truncateMiddle } from '@/lib/utils'
-import { CalendarClock, CalendarPlus, Fingerprint, List, Share2, Tag, Users } from '@lucide/vue'
+import { CalendarPlus, Fingerprint, List, Users, Waypoints, History, CalendarDays } from '@lucide/vue'
 
 // `graph`: the page has no list of entities, so this card offers their graph.
 const props = defineProps<{ state: DatasetViewState; links: RepositoryLink[] | null; graph?: boolean }>()
@@ -45,10 +45,10 @@ defineExpose({ reload: () => pidSection.value?.reload() })
           <RouterLink v-if="group" :to="{ name: 'group', params: { id: groupId } }" class="text-primary hover:underline">{{ group.name }}</RouterLink>
           <span v-else :title="groupId">{{ truncateMiddle(groupId) }}</span>
         </FactTile>
-        <FactTile v-if="version" :icon="Tag" label="Version">{{ version }}</FactTile>
+        <FactTile v-if="version" :icon="History" label="Version">{{ version }}</FactTile>
         <template v-if="fetchedSummary">
           <FactTile :icon="CalendarPlus" label="Created"><span class="tabular-nums">{{ formatDateTime(fetchedSummary.created_at) }}</span></FactTile>
-          <FactTile :icon="CalendarClock" label="Updated"><span class="tabular-nums">{{ formatDateTime(fetchedSummary.updated_at) }}</span></FactTile>
+          <FactTile :icon="CalendarDays" label="Updated"><span class="tabular-nums">{{ formatDateTime(fetchedSummary.updated_at) }}</span></FactTile>
         </template>
         <FactTile :icon="Fingerprint" label="Dataset ID">
           <span class="flex min-w-0 items-center gap-1"><code class="min-w-0 truncate font-mono text-xs font-normal" :title="detailId">{{ truncateMiddle(detailId, 10, 6) }}</code><CopyButton :value="detailId" label="Copy the dataset ID" /></span>
@@ -58,7 +58,7 @@ defineExpose({ reload: () => pidSection.value?.reload() })
         <h3 class="flex items-baseline gap-2 text-sm font-medium text-foreground">
           Metadata graph <span class="text-xs font-normal tabular-nums text-muted-foreground">{{ formatCount(entityCount) }} {{ entityCount === 1 ? 'entity' : 'entities' }}</span>
         </h3>
-        <Button variant="outline" size="sm" @click="emit('graph')"><Share2 class="size-3.5" /> Show graph</Button>
+        <Button variant="outline" size="sm" @click="emit('graph')"><Waypoints class="size-3.5" /> Show graph</Button>
       </div>
       <div v-if="fetchedSummary" class="hidden border-t border-border-subtle px-5 py-4 has-[section]:block">
         <PersistentIdSection ref="pidSection" :document-id="detailId" :is-public="fetchedSummary.public" :links="links" />

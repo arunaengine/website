@@ -30,7 +30,7 @@ const unresolved = computed(() => Boolean(props.value.trim()) && !target.value &
 const icon = computed(() => entityIcon(target.value, target.value?.id === rootId(props.draft)))
 const tint = computed(() => {
   if (props.invalid === 'error') return 'border-destructive'
-  return props.invalid === 'warning' ? 'border-status-warn/70' : 'border-border'
+  return props.invalid === 'warning' ? 'border-mark-warn' : 'border-border'
 })
 </script>
 
@@ -75,7 +75,7 @@ const tint = computed(() => {
     </a>
     <p
       v-else
-      class="flex h-9 min-w-0 flex-1 items-center rounded-md border border-dashed border-destructive/50 px-2.5 font-mono text-xs text-muted-foreground"
+      class="flex h-9 min-w-0 flex-1 items-center rounded-md border border-dashed border-mark-failed px-2.5 font-mono text-xs text-muted-foreground"
       :title="value"
     >
       {{ truncateMiddle(value, 24, 12) }}

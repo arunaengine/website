@@ -129,7 +129,7 @@ async function confirm() {
   <Dialog :open="props.open" @update:open="(v: boolean) => emit('update:open', v)">
     <DialogContent class="max-w-md">
       <DialogHeader>
-        <DialogTitle class="flex items-center gap-2"><Layers class="h-4 w-4 text-primary" /> Link datasets</DialogTitle>
+        <DialogTitle :icon="Layers">Link datasets</DialogTitle>
         <DialogDescription>
           Reference other datasets as parts of this one. Linked datasets stay independent; this one only points at them and becomes a project-level Collection.
         </DialogDescription>
@@ -150,7 +150,7 @@ async function confirm() {
           :key="item.documentId"
           type="button"
           class="flex w-full items-center justify-between gap-3 rounded-md border px-3 py-2 text-left text-sm transition-colors"
-          :class="selected.has(item.documentId) ? 'border-primary/40 bg-primary/5' : 'border-border hover:bg-muted/40'"
+          :class="selected.has(item.documentId) ? 'border-chosen-edge bg-chosen' : 'border-border hover:bg-muted/40'"
           @click="toggle(item.documentId)"
         >
           <span class="min-w-0">

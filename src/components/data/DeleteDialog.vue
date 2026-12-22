@@ -734,7 +734,7 @@ onUnmounted(() => {
             v-for="option in offered"
             :key="option.id"
             class="flex cursor-pointer gap-3 rounded-lg border px-3.5 py-3"
-            :class="option.disabledReason ? 'border-border bg-muted/30' : selected?.id === option.id ? 'border-primary bg-primary/5' : 'border-border hover:bg-muted/40'"
+            :class="option.disabledReason ? 'border-border bg-muted/30' : selected?.id === option.id ? 'border-chosen-edge bg-chosen' : 'border-border hover:bg-muted/40'"
           >
             <input
               type="radio"
@@ -792,7 +792,7 @@ onUnmounted(() => {
           </div>
           <div
             v-else-if="isSelection"
-            class="space-y-1 rounded-md border border-destructive/30 bg-destructive/5 px-3.5 py-3 text-xs"
+            class="space-y-1 rounded-md border border-status-failed-edge bg-status-failed-ground px-3.5 py-3 text-xs"
             data-testid="selection-storage-note"
           >
             <p class="text-sm font-semibold text-destructive">Delete the selection permanently</p>

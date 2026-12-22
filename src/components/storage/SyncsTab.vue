@@ -253,7 +253,7 @@ function remove(row: SyncRow) {
           :id="`sync-${row.relationship.id}`"
           :key="row.relationship.id"
           class="px-5 py-3.5"
-          :class="row.relationship.id === focus ? 'bg-primary/10' : ''"
+          :class="row.relationship.id === focus ? 'bg-chosen' : ''"
           :aria-current="row.relationship.id === focus ? 'true' : undefined"
         >
           <div class="flex items-center gap-2 text-xs">

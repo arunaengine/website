@@ -141,7 +141,7 @@ const same = computed(() => Boolean(result.value?.from) && result.value?.from ==
                   </td>
                   <template v-if="property">
                     <td class="whitespace-nowrap px-3 py-2 font-mono text-xs" :title="property.name">{{ truncateMiddle(property.name, 14, 12) }}</td>
-                    <td class="min-w-[8rem] bg-destructive/5 px-3 py-2 text-xs">
+                    <td class="min-w-[8rem] bg-status-failed-ground px-3 py-2 text-xs">
                       <template v-if="property.multiple">
                         <span class="text-muted-foreground">{{ property.before.length ? 'Removed:' : 'Nothing removed' }}</span>
                         <span v-for="value in property.before" :key="value" class="block [overflow-wrap:anywhere]">{{ value }}</span>
@@ -150,7 +150,7 @@ const same = computed(() => Boolean(result.value?.from) && result.value?.from ==
                         <span v-for="value in property.before" :key="value" class="block [overflow-wrap:anywhere]">{{ value }}</span>
                       </template>
                     </td>
-                    <td class="bg-status-ok/5 px-3 py-2 text-xs">
+                    <td class="bg-status-ok-ground px-3 py-2 text-xs">
                       <template v-if="property.multiple">
                         <span class="text-muted-foreground">{{ property.after.length ? 'Added:' : 'Nothing added' }}</span>
                         <span v-for="value in property.after" :key="value" class="block [overflow-wrap:anywhere]">{{ value }}</span>

@@ -176,7 +176,7 @@ function onClick() {
   <div
     ref="rowEl"
     class="group relative grid grid-cols-[auto_minmax(0,1fr)_auto_auto] items-start gap-x-2.5 rounded-lg py-2.5 pl-2.5 pr-1.5 mx-1.5 hover:bg-muted/60 has-[:focus-visible]:bg-muted/60"
-    :class="[active ? 'bg-primary/10' : '', highlighted && !active ? 'bg-muted/60' : '']"
+    :class="[active ? 'bg-chosen' : '', highlighted && !active ? 'bg-muted/60' : '']"
     @pointerdown="onPointerdown"
     @pointerup="endPress"
     @pointerleave="endPress"

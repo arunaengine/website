@@ -49,7 +49,7 @@ function toggle() {
 </script>
 
 <template>
-  <div class="space-y-1.5 rounded-md border border-destructive/30 bg-destructive/5 px-3.5 py-3" data-testid="delete-impact">
+  <div class="space-y-1.5 rounded-md border border-status-failed-edge bg-status-failed-ground px-3.5 py-3" data-testid="delete-impact">
     <p class="text-sm font-semibold text-destructive">Delete {{ label }} permanently</p>
     <p class="text-sm text-foreground">
       This deletes <b>{{ impact.complete ? '' : 'at least ' }}{{ filesWord(impact.files) }} with all {{ formatNumber(impact.versions) }} {{ impact.versions === 1 ? 'version' : 'versions' }}</b>

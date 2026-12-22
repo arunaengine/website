@@ -412,7 +412,7 @@ describe('Data Manager versions and restore', () => {
     expect(functionSource(managerSource, 'openDetails')).toContain('query.tab = tab')
     expect(managerSource).toContain("const DETAIL_TABS = ['general', 'preview', 'versions', 'storage', 'table']")
     // Preview is a mode of the same dialog, so it is not one of the tabs.
-    expect(details.template).toContain('<TabsTrigger value="general" :icon="FileText">General</TabsTrigger>')
+    expect(details.template).toContain('<TabsTrigger value="general" :icon="Info">General</TabsTrigger>')
     expect(details.template).toContain('<TabsTrigger value="versions" :icon="HistoryIcon">Versions</TabsTrigger>')
     expect(details.template).toContain('<TabsTrigger value="storage" :icon="HardDrive">Storage</TabsTrigger>')
     expect(details.template).not.toContain('<TabsTrigger value="preview">')

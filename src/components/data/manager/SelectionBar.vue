@@ -10,7 +10,7 @@ import IconButton from '@/components/ui/IconButton.vue'
 import type { DataManager } from '@/composables/useDataManager'
 import { formatCount } from '@/lib/formatCount'
 import { downloadKind, type SelectionAction } from '@/lib/objectListing'
-import { Copy, Download, FileArchive, FolderInput, Globe, Trash2, Workflow, X } from '@lucide/vue'
+import { Copy, Download, FileArchive, FolderInput, Globe, Trash2, X, GitBranch } from '@lucide/vue'
 import { computed } from 'vue'
 
 // `span`: the table columns after the checkbox, which the actions cover. `locked`: no ZIP, as the
@@ -40,7 +40,7 @@ const MOVES = [
 </script>
 
 <template>
-  <tr v-if="!bottom" class="border-b border-border-subtle bg-aruna-royal/10 text-sm normal-case tracking-normal text-foreground">
+  <tr v-if="!bottom" class="border-b border-border-subtle bg-chosen text-sm normal-case tracking-normal text-foreground">
     <th class="p-0">
       <label class="flex h-11 w-11 items-center justify-center">
         <input
@@ -71,7 +71,7 @@ const MOVES = [
           <Globe class="size-3.5" /><span class="@max-[600px]:hidden">Make public</span>
         </IconButton>
         <IconButton v-if="workflows" label="Run workflow" variant="outline" size="icon" class="h-8 w-auto px-2.5" @click="emit('action', 'run-workflow')">
-          <Workflow class="size-3.5" /><span class="@max-[600px]:hidden">Run workflow</span>
+          <GitBranch class="size-3.5" /><span class="@max-[600px]:hidden">Run workflow</span>
         </IconButton>
         <IconButton label="Delete" variant="outline" size="icon" class="h-8 w-auto px-2.5 text-destructive hover:text-destructive" @click="emit('action', 'delete')">
           <Trash2 class="size-3.5" /><span class="@max-[600px]:hidden">Delete</span>
@@ -99,7 +99,7 @@ const MOVES = [
       </DropdownMenuContent>
     </DropdownMenu>
     <IconButton v-if="activeGroupId" label="Make public" variant="outline" size="icon" class="size-11" @click="emit('action', 'access')"><Globe class="size-4" /></IconButton>
-    <IconButton v-if="workflows" label="Run workflow" variant="outline" size="icon" class="size-11" @click="emit('action', 'run-workflow')"><Workflow class="size-4" /></IconButton>
+    <IconButton v-if="workflows" label="Run workflow" variant="outline" size="icon" class="size-11" @click="emit('action', 'run-workflow')"><GitBranch class="size-4" /></IconButton>
     <IconButton label="Delete" variant="outline" size="icon" class="size-11 text-destructive hover:text-destructive" @click="emit('action', 'delete')"><Trash2 class="size-4" /></IconButton>
     <IconButton label="Clear selection" variant="ghost" size="icon" class="size-11" @click="clearSelection"><X class="size-4" /></IconButton>
   </div>

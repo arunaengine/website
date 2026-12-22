@@ -352,7 +352,7 @@ const browserLink = computed(() => ({
         />
         <!-- A node without these checks shows no row, and without a row the section goes too. -->
         <section class="hidden has-[[data-check]]:block">
-          <SectionHeading title="Checks" :icon="ClipboardCheck" tone="royal" />
+          <SectionHeading title="Checks" :icon="ClipboardCheck" />
           <div class="surface divide-y divide-border-subtle">
             <!-- The node reports coverage to realm admins only. -->
             <BucketComplianceSection

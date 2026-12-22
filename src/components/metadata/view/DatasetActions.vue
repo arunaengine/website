@@ -29,7 +29,7 @@ import { reportGlobalError } from '@/composables/useGlobalErrors'
 import { downloadCrateJson } from '@/lib/crateImport'
 import { assistantAvailable } from '@/composables/assistantState'
 import { copyToClipboard, errorMessage } from '@/lib/utils'
-import { Code2, Download, Ellipsis, FileArchive, FileJson2, FolderOpen, Link, Pencil, Quote, SearchCode, Send, Share2, Sparkles, Star, Trash2, Upload, Workflow } from '@lucide/vue'
+import { Code2, Download, Ellipsis, FileArchive, FileJson2, Link, Pencil, Quote, SearchCode, Send, Share2, Sparkles, Star, Trash2, Upload, GitBranch, FileOutput } from '@lucide/vue'
 
 // `results`: where a run record's results open; set only for a run record.
 const props = defineProps<{ state: DatasetViewState; run?: boolean; results?: RouteLocationRaw | null }>()
@@ -219,7 +219,7 @@ async function toggleFav() {
   <span class="sr-only" role="status">{{ exported ? `Saved as ${exported}.` : '' }}</span>
   <Button v-if="current && canWrite && !run" variant="outline" size="sm" @click="router.push({ name: 'dataset-edit', params: { id: detailId } })"><Pencil class="h-4 w-4" /> Edit</Button>
   <Button v-else-if="results" size="sm" as-child>
-    <RouterLink :to="results"><FolderOpen class="h-4 w-4" /> Results</RouterLink>
+    <RouterLink :to="results"><FileOutput class="h-4 w-4" /> Results</RouterLink>
   </Button>
   <!-- The other transfers, the raw crate and Delete, each named by what it moves. -->
   <DropdownMenu v-if="docState === 'found'">
@@ -255,7 +255,7 @@ async function toggleFav() {
           <Share2 class="h-4 w-4 shrink-0 text-muted-foreground" /> Share
         </DropdownMenuItem>
         <DropdownMenuItem v-if="picks.length" class="cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-2" :disabled="workflowBusy" @click="runWorkflow">
-          <Workflow class="h-4 w-4 shrink-0 text-muted-foreground" /> {{ workflowBusy ? 'Pinning files…' : 'Run workflow' }}
+          <GitBranch class="h-4 w-4 shrink-0 text-muted-foreground" /> {{ workflowBusy ? 'Pinning files…' : 'Run workflow' }}
         </DropdownMenuItem>
         <DropdownMenuSeparator />
       </template>

@@ -46,7 +46,7 @@ import {
 import { getJob, isTerminalJobState, type JobState } from '@/lib/jobs'
 import { follow, POLL_ACTIVE_MS, POLL_SLOW_MS } from '@/lib/poll'
 import { errorMessage, relativeTime } from '@/lib/utils'
-import { Library, Plus } from '@lucide/vue'
+import { BookMarked, Plus } from '@lucide/vue'
 
 const props = defineProps<{ documentId: string; groupId: string; canWrite: boolean }>()
 // settled: a push, publish or pull finished, so identifiers may have changed.
@@ -273,7 +273,7 @@ function reasonTone(link: RepositoryLink): string {
   <section v-if="!hidden && (loadError || links?.length)" class="surface overflow-hidden">
     <header class="flex items-center justify-between gap-2 border-b border-border-subtle px-5 py-3.5">
       <div class="flex items-center gap-2 text-sm font-medium text-foreground">
-        <Library class="h-4 w-4 text-primary" /> Repositories
+        <BookMarked class="h-4 w-4 text-primary" /> Repositories
       </div>
       <RefreshButton :busy="loading" sr-label="Reload repository links" @click="load" />
     </header>
