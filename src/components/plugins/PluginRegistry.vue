@@ -94,7 +94,7 @@ function published(tone: 'success' | 'warning', value: string) {
       <div class="border-b border-border-subtle px-5 py-2.5"><Input v-model="text" type="search" placeholder="Find plugin" aria-label="Find a plugin" class="h-8 w-full max-w-xs text-xs" /></div>
       <div class="overflow-x-auto">
         <table class="data-table data-table-tall">
-          <thead>
+          <thead class="max-sm:hidden">
             <tr>
               <th class="hidden w-12 pl-5! pr-0! sm:table-cell"><span class="sr-only">Kind</span></th>
               <th class="pl-4">Plugin</th>
@@ -109,11 +109,11 @@ function published(tone: 'success' | 'warning', value: string) {
           <tbody>
             <tr v-for="name in rows" :key="name" :data-plugin="name">
               <td class="hidden w-12 pl-5! pr-0! sm:table-cell"><KindTile :icon="Plug" label="Plugin" /></td>
-              <td class="w-full max-w-0 pl-4">
+              <td class="w-full max-w-0 pl-4 max-sm:pl-5">
                 <button type="button" class="block max-w-full truncate text-left font-medium text-foreground hover:underline" @click="pick(name, 'details')">{{ grouped.get(name)![0]!.title || name }}</button>
-                <p class="truncate font-mono text-xs text-muted-foreground">{{ name }}</p>
+                <p class="truncate font-mono text-xs text-muted-foreground">{{ name }}<span class="ml-3 sm:hidden">{{ grouped.get(name)![0]!.version }}</span></p>
               </td>
-              <td class="whitespace-nowrap font-mono text-xs">{{ grouped.get(name)![0]!.version }}</td>
+              <td class="whitespace-nowrap font-mono text-xs max-sm:hidden">{{ grouped.get(name)![0]!.version }}</td>
               <td v-if="mode === 'admin'" class="hidden text-right text-[13px] tabular-nums sm:table-cell">{{ grouped.get(name)!.length }}</td>
               <td v-if="mode === 'admin'" class="hidden whitespace-nowrap text-right text-[13px] tabular-nums md:table-cell">{{ formatBytes(grouped.get(name)![0]!.size) }}</td>
               <td class="hidden whitespace-nowrap text-[13px] md:table-cell">

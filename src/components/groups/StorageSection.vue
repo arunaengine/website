@@ -373,7 +373,7 @@ const offline = computed(() => (writesDisabled.value ? OFFLINE_WRITE_HINT : unde
 // Columns on a wide screen; on a phone the bucket name stands above where it is stored.
 const GRID =
   'max-sm:flex max-sm:flex-wrap sm:grid sm:grid-cols-[minmax(0,1fr)_1rem_minmax(0,1.2fr)_minmax(0,1.4fr)_6rem_6rem] items-center gap-2'
-const EDIT = 'h-7 px-2 text-foreground'
+const EDIT = 'h-7 px-2.5'
 </script>
 
 <template>
@@ -407,7 +407,7 @@ const EDIT = 'h-7 px-2 text-foreground'
           <span class="flex-1" />
           <Button
             v-if="canAdmin"
-            variant="ghost"
+            variant="outline"
             size="sm"
             :class="EDIT"
             :disabled="writesDisabled"
@@ -479,7 +479,7 @@ const EDIT = 'h-7 px-2 text-foreground'
                   <Spinner v-if="syncing === row.link.import_id" label="Starting the sync" class="text-current" />
                   <RefreshCw v-else class="size-3.5" />
                 </IconButton>
-                <Button variant="ghost" size="sm" :class="EDIT" title="Settings and organize" @click="openEdit(row.link)">Edit</Button>
+                <Button variant="outline" size="sm" :class="EDIT" title="Settings and organize" @click="openEdit(row.link)">Edit</Button>
               </span>
               <span v-else />
               <div v-if="problems?.id === row.link.import_id" class="col-span-full py-1 max-sm:basis-full" data-testid="sync-problems">
@@ -505,7 +505,7 @@ const EDIT = 'h-7 px-2 text-foreground'
             <span class="truncate text-muted-foreground max-sm:hidden">{{ newBucketsRow(backend).names }}</span>
             <span />
             <span class="flex justify-end max-sm:ml-auto">
-              <Button v-if="canAdmin" variant="ghost" size="sm" :class="EDIT" title="Edit where new buckets are stored" aria-label="Edit where new buckets are stored" @click="newBucketsDialog = true">
+              <Button v-if="canAdmin" variant="outline" size="sm" :class="EDIT" title="Edit where new buckets are stored" aria-label="Edit where new buckets are stored" @click="newBucketsDialog = true">
                 Edit
               </Button>
             </span>
@@ -534,6 +534,9 @@ const EDIT = 'h-7 px-2 text-foreground'
           </p>
         </div>
         <div v-if="!defaultId || rowsOf(null).length" class="border-t border-border-subtle px-5 pb-3 pt-1.5 text-[13px]">
+          <div :class="[GRID, 'border-b border-border-subtle py-1 text-xs text-muted-foreground max-sm:hidden']">
+            <span>Aruna bucket</span><span /><span>Place</span><span>Upload names</span><span /><span />
+          </div>
           <div
             v-for="row in rowsOf(null)"
             :key="row.kind === 'bucket' ? row.entry.bucket : row.link.import_id"
@@ -560,7 +563,7 @@ const EDIT = 'h-7 px-2 text-foreground'
             <span class="truncate text-muted-foreground max-sm:hidden">Automatic</span>
             <span />
             <span class="flex justify-end max-sm:ml-auto">
-              <Button v-if="canAdmin" variant="ghost" size="sm" :class="EDIT" title="Edit where new buckets are stored" aria-label="Edit where new buckets are stored" @click="newBucketsDialog = true">
+              <Button v-if="canAdmin" variant="outline" size="sm" :class="EDIT" title="Edit where new buckets are stored" aria-label="Edit where new buckets are stored" @click="newBucketsDialog = true">
                 Edit
               </Button>
             </span>

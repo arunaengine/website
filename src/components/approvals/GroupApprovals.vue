@@ -26,7 +26,7 @@ import type { InstallView } from '@/lib/api/plugins'
 import { endLine, KINDS, offText, openedRow, whoLine, type ApprovalKind, type ApprovalRow, type ReviewEnd } from '@/lib/approvals/rules'
 import { mayDecide } from '@/lib/automations/rights'
 import { groupPath } from '@/lib/plugins/rules'
-import { formatDateTime } from '@/lib/utils'
+import { formatDateTime, spaced } from '@/lib/utils'
 import ReviewEntry from './ReviewEntry.vue'
 import type { Approvals } from './useApprovals'
 import { featureAnswer } from '@/composables/aruna/effectiveFeatures'
@@ -151,7 +151,7 @@ watch([() => route.query.open, all, parts], async ([asked]) => {
       </div>
       <div class="overflow-x-auto">
         <table class="data-table data-table-tall">
-          <thead>
+          <thead class="max-sm:hidden">
             <tr>
               <th class="hidden w-12 pl-5! pr-0! sm:table-cell">Kind</th>
               <th class="pl-4">Name</th>
@@ -164,11 +164,11 @@ watch([() => route.query.open, all, parts], async ([asked]) => {
           <tbody>
             <tr v-for="row in shownRows" :key="row.key" :data-approval-row="row.name" :data-approval-kind="row.subject">
               <td class="hidden w-12 pl-5! pr-0! sm:table-cell"><KindTile :icon="row.kind === 'plugin' ? Plug : row.kind === 'applet' ? AppWindow : GitBranch" :label="single(row.kind)" /></td>
-              <td class="w-full max-w-0 pl-4 md:w-auto md:min-w-48 md:max-w-64">
+              <td class="w-full max-w-0 pl-4 max-sm:pl-5 md:w-auto md:min-w-48 md:max-w-64">
                 <RouterLink :to="nameRoute(row)" class="line-clamp-2 break-words font-medium text-foreground hover:underline" :title="row.name">{{ row.name }}</RouterLink>
-                <p class="text-xs text-muted-foreground">{{ single(row.kind) }}</p>
-                <p class="mt-1 text-xs text-muted-foreground md:hidden">{{ row.what }}</p>
-                <p class="mt-1 text-xs tabular-nums text-muted-foreground lg:hidden">{{ asker(row) }}{{ row.at ? `, ${formatDateTime(row.at)}` : '' }}</p>
+                <p class="type-secondary max-md:hidden">{{ single(row.kind) }}</p>
+                <p class="type-secondary md:hidden">{{ spaced([single(row.kind), row.what]) }}</p>
+                <p class="tabular-nums type-secondary lg:hidden">{{ spaced([asker(row), row.at && formatDateTime(row.at)]) }}</p>
               </td>
               <td class="hidden min-w-64 text-[13px] md:table-cell">{{ row.what }}</td>
               <td class="hidden text-[13px] lg:table-cell">{{ asker(row) }}</td>

@@ -227,11 +227,11 @@ const actionsFor = (role: ApiRole): MenuAction[] => [
               <span v-if="role.name === 'admin'" class="text-[13px] text-muted-foreground" title="The admin role cannot be changed or deleted.">
                 Protected
               </span>
-              <template v-else>
+              <span v-else class="inline-flex items-center">
                 <span v-if="BUILTIN_NAMES.includes(role.name)" class="mr-1 text-[13px] text-muted-foreground" title="You can delete built-in roles. Their rules are fixed.">Built in</span>
                 <Spinner v-if="deletingId === role.role_id" label="Deleting the role" class="mr-2" />
                 <ActionMenu v-else-if="!saving && deletingId === null" :name="role.name" :groups="[actionsFor(role)]" @pick="(key) => (key === 'edit' ? (editor = { role }) : removeRole(role))" />
-              </template>
+              </span>
             </td>
           </tr>
         </tbody>
