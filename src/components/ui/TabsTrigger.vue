@@ -23,7 +23,7 @@ const classes = computed(() =>
 
 <template>
   <TabsTrigger :value="value" :disabled="disabled" :as-child="asChild" :as="as" :class="classes">
-    <IconTile v-if="icon && side" :icon="icon" size="xs" />
+    <IconTile v-if="icon && side" :icon="icon" size="xs" class="group-data-[state=active]/tab:text-primary!" />
     <component :is="icon" v-else-if="icon" class="tab-icon size-4 shrink-0 group-data-[state=active]/tab:text-primary" aria-hidden="true" />
     <slot />
   </TabsTrigger>

@@ -61,6 +61,8 @@ const chosenIcon = computed(() => props.options.find((option) => option.value ==
 const triggerClasses = computed(() =>
   cn(
     'flex h-9 w-full items-center justify-between gap-2 whitespace-nowrap rounded-md border border-input bg-field px-3 py-2 text-sm shadow-sm ring-offset-background data-[placeholder]:text-muted-foreground focus:outline-none focus:border-ring focus:ring-2 focus:ring-ring',
+    // With its label inside it is a filter and looks like the buttons beside it.
+    props.label && 'border-border bg-control shadow-[var(--control-shadow)]',
     props.invalid === 'error' && 'border-destructive focus:border-destructive focus:ring-destructive',
     props.invalid === 'warning' && 'border-mark-warn focus:border-status-warn focus:ring-status-warn',
     props.class,

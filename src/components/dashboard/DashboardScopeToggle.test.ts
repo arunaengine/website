@@ -43,9 +43,9 @@ describe('dashboard scope toggle', () => {
     expect(update).toHaveBeenCalledWith('realm')
   })
 
-  it('puts the picked option raised in a muted track', async () => {
+  it('puts the picked option in the blue of a chosen thing', async () => {
     const { root } = await mountApp(toggle, { props: { modelValue: 'personal' } })
-    expect(String(button(root, 'My groups').props.class)).toContain('bg-raised')
+    expect(String(button(root, 'My groups').props.class)).toContain('bg-chosen')
     expect(String(button(root, 'Whole realm').props.class)).toContain('text-muted-foreground')
     expect(String(button(root, 'My groups').parent!.props.class)).toContain('bg-muted')
   })

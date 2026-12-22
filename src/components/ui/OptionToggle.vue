@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // The portal's segmented control for a small set of choices: a muted track holding one button
-// per option, the picked one on the card background. The option labels name what each shows,
+// per option, the picked one in the blue of every chosen thing. The option labels name what each shows,
 // so the control needs no caption of its own. `iconOnly` keeps the label as the button's name.
 import type { Component } from 'vue'
 import Button from '@/components/ui/Button.vue'
@@ -40,7 +40,7 @@ function select(value: string) {
       size="sm"
       variant="ghost"
       :class="cn('h-[26px]', iconOnly && 'w-8 px-0', modelValue === option.value
-        ? 'bg-raised text-foreground shadow-[var(--raised-shadow)] hover:bg-raised hover:text-foreground [&>svg]:text-primary'
+        ? 'bg-chosen text-foreground ring-1 ring-inset ring-chosen-edge hover:bg-chosen hover:text-foreground [&>svg]:text-primary'
         : 'text-muted-foreground hover:bg-transparent hover:text-foreground', option.class)"
       :aria-pressed="modelValue === option.value"
       :aria-label="iconOnly ? option.label : undefined"
