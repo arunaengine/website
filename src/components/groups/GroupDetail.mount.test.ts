@@ -262,7 +262,9 @@ describe('Group detail tabs', () => {
     expect(errors).toEqual([])
 
     for (const name of TAB_NAMES) {
-      await click(element(root, (node) => node.props['data-tab'] === name))
+      // The daily tabs stand in the row; the others are entries of the More menu.
+      const label = { roles: 'Roles', policies: 'Policies', audit: 'Audit trail', features: 'Features', plugins: 'Plugins', secrets: 'Secrets' }[name]
+      await click(element(root, (node) => (label ? node.tag === 'div' && Boolean(node.props.onClick) && content(node).trim() === label : node.props['data-tab'] === name)))
       const expected = name === 'stats' ? undefined : name
       await settled(router, expected)
       expect(router.currentRoute.value.query.tab).toBe(expected)

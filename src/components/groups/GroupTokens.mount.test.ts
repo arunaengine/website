@@ -38,6 +38,7 @@ const GroupTokens = compileClientComponent(new URL('./GroupTokens.vue', import.m
   '@/components/ui/Badge.vue': moduleDefault(Passthrough),
   '@/components/ui/Button.vue': moduleDefault(Button),
   '@/components/ui/ConfirmDialog.vue': moduleDefault(ConfirmStub),
+  '@/components/ui/EmptyState.vue': moduleDefault(defineComponent({ props: { title: String }, setup: (props) => () => h('p', props.title) })),
   '@/components/ui/Notice.vue': moduleDefault(Passthrough),
   '@/components/ui/Spinner.vue': moduleDefault(Empty),
 })
@@ -68,7 +69,7 @@ describe('group tokens', () => {
 
     expect(listGroupTokens).toHaveBeenLastCalledWith('g1', {}, 'c1')
     expect(content(mounted.root)).toContain('Ada')
-    expect(content(mounted.root)).not.toContain('This node holds no tokens for this group.')
+    expect(content(mounted.root)).not.toContain('No tokens on this node')
     mounted.app.unmount()
   })
 

@@ -47,8 +47,8 @@ describe('group statistics grid', () => {
 
   it('leaves out what the group page shows in its cards', async () => {
     const { root } = await mountApp(Grid, { props: { stats: STATS, activity: true } })
-    expect(content(root)).toContain('1')
-    for (const label of ['Members', 'Buckets', 'Files', 'Stored', 'Referenced']) {
+    expect(content(root)).toContain('Not reported')
+    for (const label of ['Admins', 'Members', 'Buckets', 'Files', 'Stored', 'Referenced']) {
       expect(() => element(root, (node) => node.props['data-label'] === label)).toThrow()
     }
   })

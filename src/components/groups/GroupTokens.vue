@@ -1,12 +1,13 @@
 <script setup lang="ts">
 // Tokens this node holds that grant access to the group, for its administrators.
+import EmptyState from '@/components/ui/EmptyState.vue'
 import Badge from '@/components/ui/Badge.vue'
 import Button from '@/components/ui/Button.vue'
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
 import Notice from '@/components/ui/Notice.vue'
 import Spinner from '@/components/ui/Spinner.vue'
 import { computed, ref, watch } from 'vue'
-import { KeyRound } from '@lucide/vue'
+import { Ban, KeyRound } from '@lucide/vue'
 import { useUserDirectory } from '@/composables/useUserDirectory'
 import { useRemotePicker } from '@/composables/usePicker'
 import { refreshContext, sessionEpoch } from '@/composables/aruna/state'
@@ -81,6 +82,7 @@ function statusLabel(token: GroupToken): string {
   <div>
     <div v-if="loadError" class="p-4"><Notice tone="error">{{ loadError }}</Notice></div>
     <div v-else-if="tokens === null" class="flex justify-center p-6"><Spinner label="Loading tokens" /></div>
+    <EmptyState v-else-if="!tokens.length && !pages.hasPrevious.value" compact bare :icon="KeyRound" title="No tokens on this node" description="Sessions and keys that open the data of this group appear here while they are valid." />
     <table v-else class="data-table data-table-stack">
       <thead>
         <tr>
@@ -103,12 +105,9 @@ function statusLabel(token: GroupToken): string {
           <td data-label="Status" class="px-5 py-2.5"><Badge state :variant="stateVariant(token.status)">{{ statusLabel(token) }}</Badge></td>
           <td class="px-5 py-2.5 text-right">
             <Button v-if="token.status === 'active'" variant="outline" size="sm" :disabled="busy" @click="target = token; revokeError = null">
-              <KeyRound class="h-3.5 w-3.5" /> Revoke
+              <Ban class="h-3.5 w-3.5" /> Revoke
             </Button>
           </td>
-        </tr>
-        <tr v-if="!tokens.length && !pages.hasPrevious.value">
-          <td colspan="7" class="px-5 py-6 text-center text-xs text-muted-foreground">This node holds no tokens for this group.</td>
         </tr>
       </tbody>
     </table>

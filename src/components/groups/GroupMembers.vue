@@ -1,4 +1,11 @@
 <script setup lang="ts">
+import Notice from '@/components/ui/Notice.vue'
+import DialogTitle from '@/components/ui/DialogTitle.vue'
+import DialogHeader from '@/components/ui/DialogHeader.vue'
+import DialogFooter from '@/components/ui/DialogFooter.vue'
+import DialogDescription from '@/components/ui/DialogDescription.vue'
+import DialogContent from '@/components/ui/DialogContent.vue'
+import Dialog from '@/components/ui/Dialog.vue'
 import Button from '@/components/ui/Button.vue'
 import DropdownMenu from '@/components/ui/DropdownMenu.vue'
 import DropdownMenuContent from '@/components/ui/DropdownMenuContent.vue'
@@ -28,9 +35,11 @@ const props = defineProps<{
   members: GroupMember[]
   roles: ApiRole[]
   canManage: boolean
+  /** The Add member dialog is open; the button stands with the section's heading. */
+  adding?: boolean
 }>()
 
-const emit = defineEmits<{ (e: 'changed'): void; (e: 'revoked'): void }>()
+const emit = defineEmits<{ (e: 'changed'): void; (e: 'revoked'): void; (e: 'update:adding', open: boolean): void }>()
 
 const { addGroupMember, removeGroupMember, searchUsers, saving, currentUser, sessionEpoch, realm } = useAruna()
 const { resolveUsers, cachedUser } = useUserDirectory()
@@ -154,6 +163,7 @@ async function addMember() {
     query.value = ''
     people.reset()
     selectedUser.value = null
+    emit('update:adding', false)
     emit('changed')
   } catch (err) {
     if (groupId === props.groupId && epoch === sessionEpoch.value) memberError.value = errorMessage(err)
@@ -321,12 +331,18 @@ watch(() => props.members.length, (count) => {
       @confirm="confirmRevoke"
     />
 
-    <div v-if="canManage" class="border-t border-border-subtle px-5 py-4">
-      <div class="text-xs font-medium text-foreground">Add member</div>
-      <div class="mt-2 grid gap-2 sm:grid-cols-[1fr_180px_auto]">
-        <div class="relative">
-          <Input v-model="query" placeholder="Search users (min 2 characters)" />
-          <div v-if="query.trim().length >= 2 && !selectedUser" class="absolute z-10 mt-1 w-full overflow-hidden rounded-md border border-border bg-popover shadow-md">
+    <Dialog v-if="canManage" :open="adding" @update:open="(open: boolean) => emit('update:adding', open)">
+      <DialogContent class="max-w-lg">
+        <DialogHeader>
+          <DialogTitle :icon="UserPlus">Add member</DialogTitle>
+          <DialogDescription>A member works with the data, datasets and runs of the group, as far as the role allows.</DialogDescription>
+        </DialogHeader>
+        <div class="space-y-4">
+          <label class="block">
+            <span class="text-xs font-medium text-foreground">Person</span>
+            <Input v-model="query" class="mt-1.5" placeholder="Search users (min 2 characters)" />
+          </label>
+          <div v-if="query.trim().length >= 2 && !selectedUser" class="overflow-hidden rounded-lg border border-border-subtle">
             <div v-if="people.state.value === 'loading'" class="px-3 py-2 text-xs text-muted-foreground">Searching…</div>
             <div v-else-if="people.error.value" class="px-3 py-2 text-xs text-destructive">{{ people.error.value }}</div>
             <div v-else-if="!visibleResults.length" class="px-3 py-2 text-xs text-muted-foreground">{{ people.excluded.value ? 'Everyone on this page is a member already.' : 'No matching users.' }}</div>
@@ -334,10 +350,11 @@ watch(() => props.members.length, (count) => {
               v-for="hit in visibleResults"
               :key="hit.user_id"
               type="button"
-              class="flex w-full items-baseline justify-between gap-2 px-3 py-1.5 text-left text-sm hover:bg-muted"
+              class="flex w-full items-center gap-3 px-3 py-2 text-left text-sm hover:bg-muted"
               @click="selectedUser = hit; query = hit.name"
             >
-              <span class="truncate text-foreground">{{ hit.name }}</span>
+              <PersonAvatar :id="hit.user_id" :name="hit.name" size="sm" />
+              <span class="min-w-0 flex-1 truncate text-foreground">{{ hit.name }}</span>
               <span class="shrink-0 font-mono text-xs text-muted-foreground">{{ shortUserId(hit.user_id) }}</span>
             </button>
             <div v-if="people.hasPrevious.value || people.hasNext.value" class="flex justify-end gap-1 border-t border-border-subtle px-2 py-1">
@@ -345,16 +362,21 @@ watch(() => props.members.length, (count) => {
               <Button v-if="people.hasNext.value" variant="ghost" size="sm" @click="people.nextPage()">Next</Button>
             </div>
           </div>
+          <p v-if="selectedUser" class="text-xs text-muted-foreground">
+            Adding <span class="font-medium text-foreground">{{ selectedUser.name }}</span>
+            <span class="font-mono" :title="selectedUser.user_id">({{ shortUserId(selectedUser.user_id) }})</span>
+          </p>
+          <div>
+            <span class="text-xs font-medium text-foreground">Role</span>
+            <Select v-model="selectedRoleId" :options="roleOptions" placeholder="Role" aria-label="Role" class="mt-1.5" />
+          </div>
+          <Notice v-if="memberError" tone="error">{{ memberError }}</Notice>
         </div>
-        <Select v-model="selectedRoleId" :options="roleOptions" placeholder="Role" />
-        <Button :disabled="!selectedUser || saving" @click="addMember">
-          <UserPlus class="h-3.5 w-3.5" /> Add
-        </Button>
-      </div>
-      <div v-if="selectedUser" class="mt-1.5 text-xs text-muted-foreground">
-        Adding <span class="font-medium text-foreground">{{ selectedUser.name }}</span>
-        <span class="font-mono" :title="selectedUser.user_id">({{ shortUserId(selectedUser.user_id) }})</span>
-      </div>
-    </div>
+        <DialogFooter>
+          <Button variant="outline" @click="emit('update:adding', false)">Cancel</Button>
+          <Button :disabled="!selectedUser || saving" @click="addMember"><UserPlus class="h-3.5 w-3.5" /> Add member</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   </div>
 </template>

@@ -46,6 +46,13 @@ const GroupMembers = compileClientComponent(new URL('./GroupMembers.vue', import
     useUserDirectory: () => ({ resolveUsers: vi.fn(), cachedUser: (id: string) => directory.get(id) }),
   },
   '@/components/ui/Button.vue': moduleDefault(Button),
+  '@/components/ui/Notice.vue': moduleDefault(defineComponent((_, { slots }) => () => h('div', slots.default?.()))),
+  '@/components/ui/DialogContent.vue': moduleDefault(defineComponent((_, { slots }) => () => h('div', slots.default?.()))),
+  '@/components/ui/DialogDescription.vue': moduleDefault(defineComponent((_, { slots }) => () => h('div', slots.default?.()))),
+  '@/components/ui/DialogFooter.vue': moduleDefault(defineComponent((_, { slots }) => () => h('div', slots.default?.()))),
+  '@/components/ui/DialogHeader.vue': moduleDefault(defineComponent((_, { slots }) => () => h('div', slots.default?.()))),
+  '@/components/ui/DialogTitle.vue': moduleDefault(defineComponent((_, { slots }) => () => h('div', slots.default?.()))),
+  '@/components/ui/Dialog.vue': moduleDefault(defineComponent({ props: { open: Boolean }, setup: (props, { slots }) => () => (props.open ? h('div', slots.default?.()) : null) })),
   '@/components/ui/DropdownMenu.vue': moduleDefault(defineComponent((_, { slots }) => () => h('div', slots.default?.()))),
   '@/components/ui/DropdownMenuContent.vue': moduleDefault(defineComponent((_, { slots }) => () => h('div', slots.default?.()))),
   '@/components/ui/DropdownMenuItem.vue': moduleDefault(Button),
@@ -80,7 +87,7 @@ describe('group member picker', () => {
     await router.isReady()
     const mounted = await mountApp(GroupMembers, {
       router,
-      props: { groupId: 'g1', members: [], roles: [{ role_id: 'r1', name: 'user' }], canManage: true },
+      props: { groupId: 'g1', members: [], roles: [{ role_id: 'r1', name: 'user' }], canManage: true, adding: true },
     })
     await typeValue(element(mounted.root, (node) => node.tag === 'input'), 'Invited')
     await search.mock.results[0]!.value
@@ -90,7 +97,7 @@ describe('group member picker', () => {
     expect(url.searchParams.has('group_id')).toBe(false)
     expect(url.searchParams.get('q')).toBe('Invited')
     await click(element(mounted.root, (node) => node.tag === 'button' && content(node).includes('Invited Member')))
-    await click(element(mounted.root, (node) => node.tag === 'button' && content(node).trim() === 'Add'))
+    await click(element(mounted.root, (node) => node.tag === 'button' && content(node).trim() === 'Add member'))
     expect(addGroupMember).toHaveBeenCalledWith('g1', { user_id: 'invitee', role_ids: ['r1'] })
     expect(mounted.errors).toEqual([])
     mounted.app.unmount()
@@ -102,7 +109,7 @@ describe('group member picker', () => {
       .mockResolvedValueOnce({ users: members.map((member) => ({ user_id: member.user_id, name: member.name })), next_start_after: 'm19' })
       .mockResolvedValueOnce({ users: [{ user_id: 'new', name: 'Member Newcomer' }], next_start_after: null })
     const mounted = await mountApp(GroupMembers, {
-      props: { groupId: 'g1', members, roles: [{ role_id: 'r1', name: 'user' }], canManage: true },
+      props: { groupId: 'g1', members, roles: [{ role_id: 'r1', name: 'user' }], canManage: true, adding: true },
     })
     await typeValue(element(mounted.root, (node) => node.tag === 'input'), 'Member')
     await flush()
@@ -112,7 +119,7 @@ describe('group member picker', () => {
     await flush()
     expect(search).toHaveBeenLastCalledWith('Member', 20, 'm19')
     await click(element(mounted.root, (node) => node.tag === 'button' && content(node).includes('Member Newcomer')))
-    await click(element(mounted.root, (node) => node.tag === 'button' && content(node).trim() === 'Add'))
+    await click(element(mounted.root, (node) => node.tag === 'button' && content(node).trim() === 'Add member'))
     expect(addGroupMember).toHaveBeenCalledWith('g1', { user_id: 'new', role_ids: ['r1'] })
     mounted.app.unmount()
   })

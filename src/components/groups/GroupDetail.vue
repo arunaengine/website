@@ -48,7 +48,7 @@ import TabsTrigger from '@/components/ui/TabsTrigger.vue'
 import TabsContent from '@/components/ui/TabsContent.vue'
 import { computed, nextTick, ref, watch, type Component } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
-import { Boxes, Cable, ChartArea, ClipboardCheck, Copy, Database, Ellipsis, FileJson2, Files, Gauge, HardDrive, Inbox, Key, KeyRound, LayoutDashboard, ListChecks, LogOut, Package, Pencil, Play, Plug, ScrollText, ShieldAlert, ShieldCheck, SlidersHorizontal, Trash2, Users, Workflow } from '@lucide/vue'
+import { Boxes, Cable, ChartArea, ChevronDown, ClipboardCheck, Copy, Database, Ellipsis, FileJson2, Files, Gauge, HardDrive, Inbox, Key, KeyRound, LayoutDashboard, ListChecks, LogOut, Package, Pencil, Plug, ScrollText, ShieldAlert, ShieldCheck, SlidersHorizontal, Trash2, UserPlus, Users, Workflow } from '@lucide/vue'
 import { useAruna } from '@/composables/useAruna'
 import { crateTypeOf } from '@/lib/crateType'
 import { useJoinRequests } from '@/composables/useJoinRequests'
@@ -286,6 +286,11 @@ const groupTabs = computed<Array<{ value: string; label: string; icon: Component
   ...(featuresVisible.value ? [{ value: 'features', label: 'Features', icon: SlidersHorizontal }] : []),
   ...(canAdminGroup.value ? [{ value: 'secrets', label: 'Secrets', icon: Key }, { value: 'audit', label: 'Audit trail', icon: ScrollText }] : []),
 ])
+// The daily tabs stand in the row, the open one always does; the group's settings are under More.
+const DAILY_TABS = ['stats', 'members', 'sources', 'storage', 'approvals']
+const shownTabs = computed(() => groupTabs.value.filter((entry) => DAILY_TABS.includes(entry.value) || entry.value === tab.value))
+const moreTabs = computed(() => groupTabs.value.filter((entry) => !shownTabs.value.includes(entry)))
+const addingMember = ref(false)
 
 // Route-driven tab state (?tab=…) so sections deep-link like ComputeView.
 const TAB_NAMES = ['stats', 'members', 'roles', 'sources', 'storage', 'policies', 'audit', 'features', 'plugins', 'approvals', 'secrets']
@@ -573,13 +578,22 @@ async function leave() {
       <Tabs v-model="tab">
         <div data-tour="group-tabs" class="mb-6">
           <TabsList aria-label="Group sections" :picker="groupTabs">
-            <TabsTrigger v-for="entry in groupTabs" :key="entry.value" :value="entry.value" :icon="entry.icon">
+            <TabsTrigger v-for="entry in shownTabs" :key="entry.value" :value="entry.value" :icon="entry.icon">
               {{ entry.label }}
-              <span v-if="entry.waiting" class="rounded-full bg-status-ok/15 px-1.5 text-xs leading-5 tabular-nums text-status-ok" :aria-label="`${formatCount(entry.waiting)} waiting`" data-approvals-count>{{ formatCount(entry.waiting) }}</span>
+              <span v-if="entry.waiting" class="rounded-full bg-status-warn/15 px-1.5 text-xs leading-5 tabular-nums text-status-warn" :aria-label="`${formatCount(entry.waiting)} waiting`" data-approvals-count>{{ formatCount(entry.waiting) }}</span>
               <!-- A count still on its way holds its place, so it never moves the tabs. -->
               <Skeleton v-else-if="entry.count === null" class="h-3 w-2" />
               <span v-else-if="entry.count" class="text-xs tabular-nums text-muted-foreground">{{ formatCount(entry.count) }}</span>
             </TabsTrigger>
+            <!-- The settings of the group wait in one menu, so the row names what members open daily. -->
+            <DropdownMenu v-if="moreTabs.length">
+              <DropdownMenuTrigger as-child>
+                <button type="button" class="-mb-px inline-flex h-11 items-center gap-1.5 rounded-t-md text-sm font-medium transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">More <ChevronDown class="size-4" aria-hidden="true" /></button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" class="w-52">
+                <DropdownMenuItem v-for="entry in moreTabs" :key="entry.value" @click="tab = entry.value"><component :is="entry.icon" class="h-4 w-4" /> {{ entry.label }}</DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </TabsList>
         </div>
 
@@ -611,6 +625,7 @@ async function leave() {
             </OverviewCell>
             <OverviewCell label="Datasets" :icon="FileJson2" tone="aqua" :to="{ name: 'datasets', query: { group: group.group_id } }">
               <template #value>{{ purposeCountLabel(purposeCounts.datasets) }}</template>
+              <span v-if="purposeCounts.runs"><b>{{ formatCount(purposeCounts.runs) }}</b> {{ purposeCounts.runs === 1 ? 'run record' : 'run records' }} beside them</span>
               <span v-if="purposeCounts.profiles"><b>{{ formatCount(purposeCounts.profiles) }}</b> {{ purposeCounts.profiles === 1 ? 'profile' : 'profiles' }}</span>
             </OverviewCell>
             <OverviewCell label="Run records" :icon="Workflow" tone="indigo" info="Records that finished runs wrote as datasets of this group.">
@@ -665,8 +680,9 @@ async function leave() {
               </div>
             </section>
 
+            <div class="space-y-8">
             <section class="flex min-w-0 flex-col" aria-labelledby="group-datasets-heading">
-              <SectionHeading id="group-datasets-heading" title="Datasets" :icon="FileJson2">
+              <SectionHeading id="group-datasets-heading" title="Datasets and run records" :icon="FileJson2">
                 <template #actions>
                   <Button variant="outline" size="sm" as-child>
                     <RouterLink :to="{ name: 'datasets', query: { group: group.group_id } }">All datasets</RouterLink>
@@ -680,9 +696,9 @@ async function leave() {
                   <ul v-else-if="docs" class="divide-y divide-border-subtle">
                     <li v-for="doc in docs.slice(0, DOC_LIMIT)" :key="doc.document_id">
                       <RouterLink :to="{ name: 'dataset', params: { id: doc.document_id } }" class="flex items-center gap-3 px-5 py-3 hover:bg-muted/40">
-                        <IconTile :icon="kindWord(doc) === 'Run record' ? Play : kindWord(doc) === 'Profile' ? ListChecks : FileJson2" :tone="kindWord(doc) === 'Run record' ? 'ok' : kindWord(doc) === 'Profile' ? 'indigo' : 'aqua'" size="sm" />
+                        <IconTile :icon="kindWord(doc) === 'Run record' ? Workflow : kindWord(doc) === 'Profile' ? ListChecks : FileJson2" :tone="kindWord(doc) === 'Run record' ? 'indigo' : 'aqua'" size="sm" />
                         <span class="min-w-0 flex-1">
-                          <span class="block truncate text-sm font-medium text-foreground">{{ datasetTitle(doc) }}</span>
+                          <span class="line-clamp-2 text-sm font-medium text-foreground">{{ datasetTitle(doc) }}</span>
                           <span class="block text-xs text-muted-foreground">{{ [kindWord(doc), doc.public ? 'Public' : 'Private', `updated ${relativeTime(doc.updated_at)}`].filter(Boolean).join(', ') }}</span>
                         </span>
                       </RouterLink>
@@ -691,9 +707,9 @@ async function leave() {
                 </div>
               </div>
             </section>
+            <RecentRunsCard v-if="isMember && recentRuns.state.value !== 'off'" :runs="groupRuns" :state="recentRuns.state.value" />
+            </div>
           </div>
-
-          <RecentRunsCard v-if="isMember && recentRuns.state.value !== 'off'" :runs="groupRuns" :state="recentRuns.state.value" />
 
           <section v-if="canSeeAccess" aria-labelledby="group-statistics-heading">
             <SectionHeading id="group-statistics-heading" title="Activity" :icon="Gauge" info="Jobs and tokens count what this node holds." />
@@ -756,10 +772,15 @@ async function leave() {
             </div>
           </section>
           <section aria-labelledby="group-members-heading">
-            <SectionHeading id="group-members-heading" title="Members" :icon="Users" />
+            <SectionHeading id="group-members-heading" title="Members" :icon="Users">
+              <template v-if="canManage && !membersHidden" #actions>
+                <Button size="sm" @click="addingMember = true"><UserPlus class="h-3.5 w-3.5" /> Add member</Button>
+              </template>
+            </SectionHeading>
             <EmptyState v-if="membersHidden" title="Only group members see the member list" />
             <div v-else class="surface overflow-x-auto">
               <GroupMembers
+                v-model:adding="addingMember"
                 :group-id="group.group_id"
                 :members="members"
                 :roles="group.roles"

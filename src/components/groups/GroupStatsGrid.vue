@@ -14,7 +14,7 @@ const items = computed<Detail[]>(() => {
   const stats = props.stats
   const list: Detail[] = [
     ...(props.activity ? [] : [{ label: 'Members', value: formatNumber(stats.members) }]),
-    { label: 'Admins', value: formatNumber(stats.admins) },
+    ...(props.activity ? [] : [{ label: 'Admins', value: formatNumber(stats.admins) }]),
     ...(props.activity ? [] : [
       { label: 'Buckets', value: formatNumber(stats.distinct_buckets ?? stats.buckets) },
       { label: 'Files', value: formatNumber(stats.objects) },
@@ -22,7 +22,7 @@ const items = computed<Detail[]>(() => {
       { label: 'Referenced', value: formatBytes(stats.referenced_bytes) },
     ]),
     { label: 'Running jobs on this node', value: formatNumber(stats.running_jobs) },
-    { label: 'Jobs finished in 24 hours', value: stats.recent_jobs === undefined ? 'Unknown' : formatNumber(stats.recent_jobs) },
+    { label: 'Jobs finished in 24 hours', value: stats.recent_jobs === undefined ? 'Not reported' : formatNumber(stats.recent_jobs) },
   ]
   if (stats.active_tokens) {
     list.push({ label: 'Active tokens on this node', value: formatNumber(stats.active_tokens) })

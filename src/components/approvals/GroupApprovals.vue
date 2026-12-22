@@ -168,7 +168,7 @@ watch([() => route.query.open, all, parts], async ([asked]) => {
           </thead>
           <tbody>
             <tr v-for="row in shownRows" :key="row.key" :data-approval-row="row.name" :data-approval-kind="row.subject">
-              <td class="hidden w-12 pl-4 pr-0 sm:table-cell"><KindTile :icon="row.kind === 'plugin' ? Plug : row.kind === 'applet' ? AppWindow : GitBranch" :tone="row.kind === 'plugin' ? 'royal' : row.kind === 'applet' ? 'sky' : 'aqua'" :label="single(row.kind)" /></td>
+              <td class="hidden w-12 pl-4 pr-0 sm:table-cell"><KindTile :icon="row.kind === 'plugin' ? Plug : row.kind === 'applet' ? AppWindow : GitBranch" :tone="row.kind === 'plugin' ? 'ok' : row.kind === 'applet' ? 'royal' : 'aqua'" :label="single(row.kind)" /></td>
               <td class="w-full max-w-0 pl-4 md:w-auto md:min-w-48 md:max-w-64">
                 <RouterLink :to="nameRoute(row)" class="line-clamp-2 break-words font-medium text-foreground hover:underline" :title="row.name">{{ row.name }}</RouterLink>
                 <p class="text-xs text-muted-foreground">{{ single(row.kind) }}</p>
