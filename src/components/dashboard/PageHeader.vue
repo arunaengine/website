@@ -56,9 +56,12 @@ const parents = computed(() => [...(section.value ? [section.value] : []), ...pr
       cn('relative overflow-hidden border-b border-border-subtle bg-background/70 backdrop-blur', $props.class)
     "
   >
-    <!-- The landing hero's wash and grid, dimmed to a page accent. -->
-    <div aria-hidden="true" class="wash-primary pointer-events-none absolute inset-0" />
-    <div aria-hidden="true" class="grid-faint pointer-events-none absolute inset-0 [mask-image:linear-gradient(to_bottom,black,transparent)]" />
+    <!-- The landing hero's grid and wash, dimmed to a page accent. -->
+    <div
+      aria-hidden="true"
+      class="grid-faint pointer-events-none absolute inset-0 opacity-60 [mask-image:radial-gradient(ellipse_at_50%_0%,black_20%,transparent_75%)]"
+    />
+    <div aria-hidden="true" class="wash-primary pointer-events-none absolute inset-0 opacity-60" />
     <div :class="cn('w-full px-4 sm:px-6 relative flex items-center gap-3 py-4 sm:gap-4 sm:py-5', contentClass)">
       <slot name="leading"><IconTile v-if="tile" :icon="tile" :tone="tone ?? (navItem ? navTone(navItem) : undefined)" size="xl" class="self-start" :class="description || $slots.description || parents.length ? 'sm:mt-0.5' : ''" /></slot>
       <div class="flex min-w-0 flex-1 flex-col gap-1">
