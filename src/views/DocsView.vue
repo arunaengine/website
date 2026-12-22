@@ -10,7 +10,7 @@ import SectionHeading from '@/components/ui/SectionHeading.vue'
 import DatasetMap from '@/components/docs/DatasetMap.vue'
 import DocsPicture from '@/components/docs/DocsPicture.vue'
 import WhereDataLivesFigure from '@/components/docs/WhereDataLivesFigure.vue'
-import { Activity, ArrowLeftRight, BadgeCheck, Bot, Box, Braces, ChevronDown, CircleCheck, CirclePlus, ClipboardList, Clock, Compass, Copy, Database, Eraser, Eye, File, FileJson, FileJson2, Files, FileText, Fingerprint, Gauge, GitBranch, Globe, HardDrive, Hash, History, IdCard, Import, KeyRound, LayoutDashboard, Library, Lightbulb, Link2, List, ListChecks, MapPin, MapPinCheck, NotebookPen, Package, PanelLeft, PencilLine, Play, Plug, RefreshCw, Rocket, Route, Scale, Search, Send, Server, Settings, Share2, Shield, ShieldCheck, Smartphone, Sparkles, Split, SquareTerminal, Tag, Tags, Trash2, Upload, Users, Waypoints, Workflow, Wrench, BookOpen, BookOpenCheck, BookText } from '@lucide/vue'
+import { Activity, ArrowLeftRight, ArrowRight, BadgeCheck, Bot, Box, Braces, ChevronDown, CircleCheck, CirclePlus, ClipboardList, Clock, Compass, Copy, Database, Eraser, Eye, File, FileJson, FileJson2, Files, FileText, Fingerprint, Gauge, GitBranch, Globe, HardDrive, Hash, History, IdCard, Import, KeyRound, LayoutDashboard, Library, Lightbulb, Link2, List, ListChecks, MapPin, MapPinCheck, NotebookPen, Package, PanelLeft, PencilLine, Play, Plug, RefreshCw, Rocket, Route, Scale, Search, Send, Server, Settings, Share2, Shield, ShieldCheck, Smartphone, Sparkles, Split, SquareTerminal, Tag, Tags, Trash2, Upload, Users, Waypoints, Workflow, Wrench, BookOpen, BookOpenCheck, BookText } from '@lucide/vue'
 import { useTheme } from '@/composables/useTheme'
 import { computed, defineComponent, h, ref, watch, type Component } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
@@ -218,25 +218,6 @@ const outlineOptions = computed(() => [{ value: '', label: 'On this page', icon:
       </template>
     </PageHeader>
 
-    <!-- A guide either narrates the real controls or offers the tutorial. -->
-    <div v-if="tour.length || tutorial" class="w-full page-x pt-6">
-      <div
-        class="surface surface-guide flex flex-wrap items-center gap-4 p-4"
-      >
-        <IconTile :icon="tutorial ? Play : Compass" />
-        <div class="min-w-0 flex-1 basis-48">
-          <p class="font-display text-sm font-semibold text-foreground">
-            {{ tutorial ? 'Practice without creating data' : 'Guided tour' }}
-          </p>
-          <p v-if="!tutorial" class="text-xs text-muted-foreground">{{ tour.length }} steps</p>
-        </div>
-        <Button v-if="tutorial" as-child>
-          <RouterLink :to="{ name: `tutorial-${tutorial}` }"><Play class="h-4 w-4" /> Start tutorial</RouterLink>
-        </Button>
-        <Button v-else @click="startTour(tour)"><Play class="h-4 w-4" /> Start tour</Button>
-      </div>
-    </div>
-
     <div class="w-full page-x py-6">
       <div class="grid min-w-0 gap-6 lg:grid-cols-[15rem_minmax(0,1fr)]">
         <!-- The list stands flat beside the page. On a phone the start page opens with the search and ends with the
@@ -283,6 +264,21 @@ const outlineOptions = computed(() => [{ value: '', label: 'On this page', icon:
               <Select v-if="outline.length" model-value="" :options="outlineOptions" aria-label="On this page" :class="CHOOSER" @update:model-value="(id: string) => router.push({ name: 'docs', params: { topic: topicSlug }, hash: id ? `#${id}` : '' })" />
             </div>
             <div :class="beside ? 'grid items-start gap-8 xl:grid-cols-[minmax(0,1fr)_12rem]' : ''">
+            <div class="min-w-0 space-y-5">
+            <!-- A guide either narrates the real controls or offers the tutorial. -->
+            <div v-if="tour.length || tutorial" class="surface surface-guide flex flex-wrap items-center gap-4 p-4">
+              <IconTile :icon="tutorial ? Play : Compass" />
+              <div class="min-w-0 flex-1 basis-48">
+                <p class="font-display text-sm font-semibold text-foreground">
+                  {{ tutorial ? 'Practice without creating data' : 'Guided tour' }}
+                </p>
+                <p v-if="!tutorial" class="text-xs text-muted-foreground">{{ tour.length }} steps</p>
+              </div>
+              <Button v-if="tutorial" as-child>
+                <RouterLink :to="{ name: `tutorial-${tutorial}` }"><Play class="h-4 w-4" /> Start tutorial</RouterLink>
+              </Button>
+              <Button v-else @click="startTour(tour)"><Play class="h-4 w-4" /> Start tour</Button>
+            </div>
             <article class="surface overflow-hidden">
               <section
                 v-for="(section, sectionIndex) in topic.sections"
@@ -313,6 +309,12 @@ const outlineOptions = computed(() => [{ value: '', label: 'On this page', icon:
                 <ul v-if="section.bullets" class="mt-3 max-w-prose list-disc space-y-2 pl-5 text-sm leading-relaxed text-foreground/85 marker:text-muted-foreground">
                   <li v-for="bullet in section.bullets" :key="bullet"><DocsInline :text="bullet" /></li>
                 </ul>
+                <dl v-if="section.terms" class="mt-3 max-w-prose divide-y divide-border-subtle text-sm leading-relaxed">
+                  <div v-for="entry in section.terms" :key="entry.term" class="gap-x-4 py-2.5 first:pt-0 last:pb-0 sm:grid sm:grid-cols-[8rem_minmax(0,1fr)]">
+                    <dt class="font-medium text-foreground">{{ entry.term }}</dt>
+                    <dd class="text-foreground/85"><DocsInline :text="entry.text" /></dd>
+                  </div>
+                </dl>
                 <ol v-if="section.steps" class="mt-3 max-w-prose space-y-2 text-sm leading-relaxed text-foreground/85">
                   <li v-for="(step, stepIndex) in section.steps" :key="step" class="flex items-start gap-3">
                     <span
@@ -357,6 +359,7 @@ const outlineOptions = computed(() => [{ value: '', label: 'On this page', icon:
                 />
               </section>
             </article>
+            </div>
             <nav v-if="beside" class="sticky top-20 max-xl:hidden" aria-label="On this page">
               <p class="type-label pb-1.5">On this page</p>
               <ul class="space-y-0.5 border-l border-border-subtle">
@@ -376,12 +379,13 @@ const outlineOptions = computed(() => [{ value: '', label: 'On this page', icon:
           </EmptyState>
 
           <template v-else>
-            <!-- The tour leads as the first of the ways in. -->
-            <ul class="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 xl:grid-cols-5">
-              <li v-for="(start, index) in STARTS" :key="start.slug" class="max-sm:first:col-span-2">
-                <RouterLink :to="{ name: 'docs', params: { topic: start.slug } }" class="surface surface-link flex h-full items-start gap-3 p-4" :class="index ? 'flex-col' : 'max-sm:items-center sm:flex-col'">
-                  <IconTile :icon="start.icon" />
-                  <span class="text-sm font-medium text-foreground">{{ start.title }}</span>
+            <!-- The ways in look like those of the dashboard; the tour leads. Three stand above two. -->
+            <ul class="grid grid-cols-2 gap-2.5 sm:gap-4 xl:grid-cols-6">
+              <li v-for="(start, index) in STARTS" :key="start.slug" class="first:max-xl:col-span-2" :class="index < 3 ? 'xl:col-span-2' : 'xl:col-span-3'">
+                <RouterLink :to="{ name: 'docs', params: { topic: start.slug } }" class="surface surface-link group/start flex h-full items-center gap-2.5 p-2.5 sm:gap-3 sm:p-4">
+                  <IconTile :icon="start.icon" class="max-sm:size-8" />
+                  <span class="min-w-0 flex-1 text-sm font-medium text-foreground">{{ start.title }}</span>
+                  <ArrowRight class="size-4 shrink-0 text-muted-foreground transition-transform max-sm:hidden group-hover/start:translate-x-0.5 group-hover/start:text-primary" aria-hidden="true" />
                 </RouterLink>
               </li>
             </ul>
