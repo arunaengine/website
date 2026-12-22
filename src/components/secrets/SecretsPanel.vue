@@ -17,6 +17,7 @@ import IconTile from '@/components/ui/IconTile.vue'
 import Input from '@/components/ui/Input.vue'
 import ListPager from '@/components/ui/ListPager.vue'
 import Notice from '@/components/ui/Notice.vue'
+import SectionRow from '@/components/settings/SectionRow.vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
 import Spinner from '@/components/ui/Spinner.vue'
 import SecretDialog from './SecretDialog.vue'
@@ -38,8 +39,10 @@ const props = withDefaults(defineProps<{
   title?: string
   description?: string
   compact?: boolean
+  /** A section further down the page, so its button is not the blue one. */
+  secondary?: boolean
   readableDefault?: boolean
-}>(), { groupId: '', canWrite: false, revision: 0, wipeKey: 0, title: '', description: '', compact: false, readableDefault: false })
+}>(), { groupId: '', canWrite: false, revision: 0, wipeKey: 0, title: '', description: '', compact: false, secondary: false, readableDefault: false })
 
 /** How long read-back values stay on screen. */
 const SHOW_MS = 30_000
@@ -134,6 +137,9 @@ async function reveal(row: SecretView) {
 watch(() => [sessionEpoch.value, props.wipeKey], hide)
 onBeforeUnmount(hide)
 
+// A section below others stands as one row while it has no secret; the group gives secrets a whole tab.
+const asRow = computed(() => state.value === 'ready' && !rows.value.length && Boolean(props.title) && !props.compact && props.scope !== 'group')
+
 // ── Changes ──────────────────────────────────────────────────────────────────
 
 const dialogOpen = ref(false)
@@ -180,10 +186,16 @@ async function confirmDelete() {
 </script>
 
 <template>
-  <section :aria-label="title || 'Secrets'">
+  <SectionRow v-if="asRow" :title="title" :icon="Key" :info="description || undefined">
+    <template v-if="canWrite" #actions>
+      <Button size="sm" :variant="secondary ? 'outline' : 'default'" data-new-secret @click="openDialog('create')"><Plus class="size-3.5" /> New secret</Button>
+    </template>
+  </SectionRow>
+  <section v-else :aria-label="title || 'Secrets'">
     <SectionHeading v-if="title && !compact" :title="title" :icon="Key" :level="3" :info="description || undefined">
-      <template v-if="canWrite && (state === 'ready' || state === 'loading')" #actions>
-        <Button size="sm" data-new-secret @click="openDialog('create')"><Plus class="size-3.5" /> New secret</Button>
+      <!-- A tab without a secret has its button in the middle, under the empty label. -->
+      <template v-if="canWrite && (rows.length || state === 'loading')" #actions>
+        <Button size="sm" :variant="secondary ? 'outline' : 'default'" data-new-secret @click="openDialog('create')"><Plus class="size-3.5" /> New secret</Button>
       </template>
     </SectionHeading>
     <div class="surface overflow-hidden">
@@ -198,7 +210,7 @@ async function confirmDelete() {
       <div v-else-if="state === 'error'" class="px-5 py-4"><Notice tone="error" data-error>The secrets could not be read: {{ error }}</Notice></div>
       <!-- The group page gives secrets a tab of their own, the other places a section. -->
       <EmptyState v-else-if="!rows.length" :icon="Key" :compact="scope !== 'group'" bare title="No secrets">
-        <Button v-if="canWrite && (!title || compact)" size="sm" variant="outline" data-new-secret @click="openDialog('create')"><Plus class="size-3.5" /> New secret</Button>
+        <Button v-if="canWrite" size="sm" :variant="scope === 'group' ? 'default' : 'outline'" data-new-secret @click="openDialog('create')"><Plus class="size-3.5" /> New secret</Button>
       </EmptyState>
       <p v-else-if="!filtered.length" class="px-5 py-6 text-xs text-muted-foreground">No secret matches.</p>
 
@@ -251,16 +263,16 @@ async function confirmDelete() {
       </ul>
       <ListPager v-if="filtered.length > 10" v-model:page="page" v-model:page-size="pageSize" :total="filtered.length" class="border-t border-border-subtle" />
     </div>
-
-    <SecretDialog v-model:open="dialogOpen" :scope="scope" :group-id="groupId" :mode="dialogMode" :secret="dialogSecret" :readable-default="readableDefault" @saved="load" />
-    <ConfirmDialog
-      v-model:open="deleteOpen"
-      :title="`Delete ${deleting?.name ?? ''}`"
-      description="Plugins and workflows that use it stop working until it is created again."
-      confirm-label="Delete"
-      :busy="deleteBusy"
-      :error="deleteError"
-      @confirm="confirmDelete"
-    />
   </section>
+
+  <SecretDialog v-model:open="dialogOpen" :scope="scope" :group-id="groupId" :mode="dialogMode" :secret="dialogSecret" :readable-default="readableDefault" @saved="load" />
+  <ConfirmDialog
+    v-model:open="deleteOpen"
+    :title="`Delete ${deleting?.name ?? ''}`"
+    description="Plugins and workflows that use it stop working until it is created again."
+    confirm-label="Delete"
+    :busy="deleteBusy"
+    :error="deleteError"
+    @confirm="confirmDelete"
+  />
 </template>

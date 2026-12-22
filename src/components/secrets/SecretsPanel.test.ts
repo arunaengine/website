@@ -39,6 +39,7 @@ const DialogStub = defineComponent({
 
 const SecretsPanel = compileClientComponent(new URL('./SecretsPanel.vue', import.meta.url), {
   vue: VueRuntime,
+  '@/components/settings/SectionRow.vue': { __esModule: true, default: defineComponent({ props: { title: String, note: { type: String, default: 'None' } }, setup: (props, { slots }) => () => h('section', [`${props.title} ${props.note}`, slots.actions?.()]) }) },
   '@lucide/vue': new Proxy({}, { get: () => Empty }),
   '@/components/ui/Badge.vue': moduleDefault(defineComponent((_, { slots }) => () => h('b', slots.default?.()))),
   '@/components/ui/Button.vue': moduleDefault(ButtonStub),

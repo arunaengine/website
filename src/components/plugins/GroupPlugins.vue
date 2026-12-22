@@ -270,13 +270,15 @@ function openReview(id: string) {
       <SectionHeading id="plugins-installed-heading" title="Installed plugins" :icon="Plug" :count="installs.value.value && all.length ? String(all.length) : undefined">
         <template #actions>
           <Button variant="outline" size="sm" @click="shown = 'published'"><Blocks class="size-3.5" /> Published plugins</Button>
-          <Button v-if="installs.value.value && installable.length" size="sm" @click="openInstall()"><Plug class="size-3.5" /> Install plugin</Button>
+          <Button v-if="installs.value.value && all.length && installable.length" size="sm" @click="openInstall()"><Plug class="size-3.5" /> Install plugin</Button>
         </template>
       </SectionHeading>
 
       <SectionSkeleton v-if="installs.state.value === 'loading' && !installs.value.value" :lines="4" />
       <ErrorPanel v-else-if="installs.state.value === 'error'" :message="`Plugins unavailable for ${groupName}. ${installs.error.value}`" @retry="installs.reload" />
-      <EmptyState :icon="Plug" v-else-if="!all.length" title="No plugins installed" />
+      <EmptyState :icon="Plug" v-else-if="!all.length" title="No plugins installed">
+        <Button v-if="installs.value.value && installable.length" size="sm" @click="openInstall()"><Plug class="size-3.5" /> Install plugin</Button>
+      </EmptyState>
       <div v-else class="surface overflow-hidden">
         <div class="flex flex-wrap items-center gap-2 border-b border-border-subtle px-5 py-2.5">
           <Input v-model="text" type="search" placeholder="Find plugin" aria-label="Find a plugin" class="h-8 w-full max-w-xs text-xs" />

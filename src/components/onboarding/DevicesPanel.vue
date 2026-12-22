@@ -104,6 +104,8 @@ const rows = computed<DeviceRow[]>(() =>
     return { id: device.id, nodeId, name, value: node?.display_name ?? null, shortId: (device.node_id ?? device.id).slice(0, 8), status, lastSeen: seen, enrollmentId: device.enrollment_id ?? device.id }
   }),
 )
+/** The list was read and holds nothing. */
+const none = computed(() => Boolean(currentUser.value) && !devicesError.value && !loadingDevices.value && !rows.value.length)
 const confirming = ref('')
 function remove(id: string) {
   confirming.value = ''
@@ -115,12 +117,15 @@ function remove(id: string) {
   <section aria-labelledby="devices-heading">
     <SectionHeading id="devices-heading" title="Your devices" :icon="Laptop" :level="3" :count="currentUser && !loadingDevices ? capLabel : undefined" info="Computers that run Aruna Desktop under your account.">
       <template #actions>
-        <Button v-if="!adding" variant="outline" size="sm" :disabled="!currentUser" @click="openAdd">
+        <!-- Without a device the button stands in the middle, under the empty label. -->
+        <Button v-if="!adding && !none" size="sm" :disabled="!currentUser" @click="openAdd">
           <Plus class="h-3.5 w-3.5" /> Add device
         </Button>
       </template>
     </SectionHeading>
-    <EmptyState v-if="currentUser && !adding && !devicesError && !rows.length && !loadingDevices" :icon="Laptop" title="No devices" />
+    <EmptyState v-if="none && !adding" :icon="Laptop" title="No devices">
+      <Button size="sm" @click="openAdd"><Plus class="h-3.5 w-3.5" /> Add device</Button>
+    </EmptyState>
     <div v-else class="surface overflow-hidden">
 
     <div v-if="adding" class="border-b border-border-subtle bg-muted/20 px-5 py-4">

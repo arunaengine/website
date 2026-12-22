@@ -26,6 +26,8 @@ const ConfirmStub = defineComponent({
 const Picker = await import('@/composables/usePicker')
 const GroupTokens = compileClientComponent(new URL('./GroupTokens.vue', import.meta.url), {
   vue: VueRuntime,
+  '@/components/settings/SectionRow.vue': { __esModule: true, default: defineComponent({ props: { title: String, note: { type: String, default: 'None' } }, setup: (props, { slots }) => () => h('section', [`${props.title} ${props.note}`, slots.actions?.()]) }) },
+  '@/components/ui/SectionHeading.vue': moduleDefault(Empty),
   '@/composables/usePicker': Picker,
   '@lucide/vue': new Proxy({}, { get: () => Empty }),
   '@/lib/utils': Utils,
@@ -69,7 +71,7 @@ describe('group tokens', () => {
 
     expect(listGroupTokens).toHaveBeenLastCalledWith('g1', {}, 'c1')
     expect(content(mounted.root)).toContain('Ada')
-    expect(content(mounted.root)).not.toContain('No tokens on this node')
+    expect(content(mounted.root)).not.toContain('None on this node')
     mounted.app.unmount()
   })
 

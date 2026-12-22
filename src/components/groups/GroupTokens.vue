@@ -1,10 +1,11 @@
 <script setup lang="ts">
 // Tokens this node holds that grant access to the group, for its administrators.
-import EmptyState from '@/components/ui/EmptyState.vue'
+import SectionRow from '@/components/settings/SectionRow.vue'
 import Badge from '@/components/ui/Badge.vue'
 import Button from '@/components/ui/Button.vue'
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
 import Notice from '@/components/ui/Notice.vue'
+import SectionHeading from '@/components/ui/SectionHeading.vue'
 import Spinner from '@/components/ui/Spinner.vue'
 import { computed, ref, watch } from 'vue'
 import { Ban, KeyRound } from '@lucide/vue'
@@ -40,6 +41,7 @@ const pages = useRemotePicker<GroupToken>({
 })
 const tokens = computed(() => (pages.state.value === 'ready' ? pages.items.value : null))
 const loadError = pages.error
+const none = computed(() => !loadError.value && tokens.value?.length === 0 && !pages.hasPrevious.value)
 
 function load() {
   return pages.search('')
@@ -82,10 +84,12 @@ function statusLabel(token: GroupToken): string {
 </script>
 
 <template>
-  <div>
+  <SectionRow v-if="none" id="group-tokens-heading" title="Tokens" note="None on this node" :icon="KeyRound" info="Service account tokens and S3 keys bound to this group." />
+  <section v-else aria-labelledby="group-tokens-heading">
+    <SectionHeading id="group-tokens-heading" title="Tokens" :icon="KeyRound" info="Service account tokens and S3 keys bound to this group, as this node holds them." />
+    <div class="surface overflow-x-auto">
     <div v-if="loadError" class="p-4"><Notice tone="error">{{ loadError }}</Notice></div>
     <div v-else-if="tokens === null" class="flex justify-center p-6"><Spinner label="Loading tokens" /></div>
-    <EmptyState v-else-if="!tokens.length && !pages.hasPrevious.value" compact bare :icon="KeyRound" title="No tokens on this node" />
     <table v-else class="data-table data-table-stack">
       <thead>
         <tr>
@@ -119,6 +123,7 @@ function statusLabel(token: GroupToken): string {
       <Button variant="outline" size="sm" :disabled="!pages.hasPrevious.value" @click="pages.previousPage()">Previous</Button>
       <Button variant="outline" size="sm" :disabled="!pages.hasNext.value" @click="pages.nextPage()">Next</Button>
     </div>
+    </div>
 
     <ConfirmDialog
       :open="target !== null"
@@ -130,5 +135,5 @@ function statusLabel(token: GroupToken): string {
       @update:open="(open) => { if (!open) target = null }"
       @confirm="confirmRevoke"
     />
-  </div>
+  </section>
 </template>
