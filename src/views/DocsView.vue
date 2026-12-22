@@ -8,8 +8,9 @@ import Select from '@/components/ui/Select.vue'
 import Pagination from '@/components/ui/Pagination.vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
 import DatasetMap from '@/components/docs/DatasetMap.vue'
+import DocsPicture from '@/components/docs/DocsPicture.vue'
 import WhereDataLivesFigure from '@/components/docs/WhereDataLivesFigure.vue'
-import { Activity, BadgeCheck, Bot, Box, Braces, ChevronDown, CircleCheck, CirclePlus, Clock, Compass, Copy, Database, Eraser, Eye, File, FileJson, FileJson2, Files, FileText, Fingerprint, Gauge, GitBranch, Globe, HardDrive, Hash, History, IdCard, Import, KeyRound, LayoutDashboard, Link2, ListChecks, MapPin, NotebookPen, Package, PanelLeft, PencilLine, Play, Plug, RefreshCw, Rocket, Route, Scale, Search, Send, Server, Settings, Share2, Shield, ShieldCheck, Smartphone, Sparkles, Split, SquareTerminal, Tag, Tags, Trash2, Upload, Users, Waypoints, Workflow, Wrench, BookOpenCheck, BookText } from '@lucide/vue'
+import { Activity, ArrowLeftRight, BadgeCheck, Bot, Box, Braces, ChevronDown, CircleCheck, CirclePlus, Clock, Compass, Copy, Database, Eraser, Eye, File, FileJson, FileJson2, Files, FileText, Fingerprint, Gauge, GitBranch, Globe, HardDrive, Hash, History, IdCard, Import, KeyRound, LayoutDashboard, Library, Lightbulb, Link2, ListChecks, MapPin, NotebookPen, Package, PanelLeft, PencilLine, Play, Plug, RefreshCw, Rocket, Route, Scale, Search, Send, Server, Settings, Share2, Shield, ShieldCheck, Smartphone, Sparkles, Split, SquareTerminal, Tag, Tags, Trash2, Upload, Users, Waypoints, Workflow, Wrench, BookOpenCheck, BookText } from '@lucide/vue'
 import { useTheme } from '@/composables/useTheme'
 import { computed, defineComponent, h, ref, watch, type Component } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
@@ -55,6 +56,7 @@ const DocsInline = defineComponent({
 /** Every icon name docs sections may declare; unknown names fall back. */
 const sectionIcons: Record<string, Component> = {
   Activity,
+  ArrowLeftRight,
   BadgeCheck,
   Bot,
   Box,
@@ -81,6 +83,8 @@ const sectionIcons: Record<string, Component> = {
   Import,
   KeyRound,
   LayoutDashboard,
+  Library,
+  Lightbulb,
   Link2,
   ListChecks,
   MapPin,
@@ -222,7 +226,7 @@ const topicOptions = computed(() => topicGroups.value.flatMap((group) => group.t
           <p class="text-xs text-muted-foreground">
             {{
               tutorial
-                ? 'Creates nothing'
+                ? 'No data created'
                 : `${tour.length} steps`
             }}
           </p>
@@ -286,6 +290,8 @@ const topicOptions = computed(() => topicGroups.value.flatMap((group) => group.t
                 class="group/section px-5 py-5 sm:px-7"
                 :class="sectionIndex ? 'border-t border-border-subtle' : ''"
               >
+                <!-- A drawn figure says it first, over the whole width of the page. -->
+                <figure v-if="section.image?.figure" class="-mx-5 -mt-5 mb-5 border-b border-border-subtle sm:-mx-7"><component :is="docsFigures[section.image.figure]" /></figure>
                 <h2 class="flex items-center gap-2.5 type-section-title">
                   <IconTile :icon="sectionIcon(section.icon)" size="xs" />
                   <RouterLink :to="{ name: 'docs', params: { topic: topic.slug }, hash: `#${sectionId(section.title)}` }" class="min-w-0 hover:underline" title="Link to this section">{{ section.title }}</RouterLink>
@@ -328,19 +334,15 @@ const topicOptions = computed(() => topicGroups.value.flatMap((group) => group.t
                     </tbody>
                   </table>
                 </div>
-                <figure v-if="section.image && !missing.has(section.image.src ?? '')" class="mt-4">
-                  <component
-                    :is="docsFigures[section.image.figure]"
-                    v-if="section.image.figure"
-                    class="w-full overflow-hidden rounded-xl border border-border-subtle"
-                  />
-                  <a v-else :href="picture(section.image.src)" target="_blank" rel="noopener" title="Open the picture in full size">
-                    <img :src="picture(section.image.src)" :alt="section.image.alt" class="w-full rounded-md border border-border [aspect-ratio:auto_16/10]" @error="lost(picture(section.image.src))" />
-                  </a>
-                  <figcaption v-if="section.image.caption" class="mt-1.5 text-xs leading-relaxed text-muted-foreground">
-                    {{ section.image.caption }}
-                  </figcaption>
-                </figure>
+                <DocsPicture
+                  v-if="section.image?.src && !missing.has(section.image.src)"
+                  :src="picture(section.image.src)"
+                  :alt="section.image.alt"
+                  :title="section.title"
+                  :caption="section.image.caption"
+                  class="mt-4"
+                  @lost="lost(picture(section.image.src))"
+                />
               </section>
             </article>
             <nav v-if="beside" class="sticky top-20 max-xl:hidden" aria-label="On this page">

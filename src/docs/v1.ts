@@ -311,9 +311,9 @@ export const docsTopics: DocsTopic[] = [
         title: 'Overview',
         icon: 'Server',
         paragraphs: [
-          'A bucket is a name on one node. An upload lands on a storage backend behind that node, and what comes out is a copy: one stored piece of data a node can serve.',
-          'A placement policy is a rule about where a copy may exist. It allows a write or refuses it, and never adds, moves or removes anything by itself. Copies come from uploads, from bucket syncs, from an explicit copy request, and from staging a compute input.',
-          'Every figure the portal shows about copies is one node\'s view, answered by the node you asked.',
+          'A bucket is a name on one node. An upload lands on a storage backend behind that node and becomes a copy: stored data that a node can serve.',
+          'A placement policy only allows or refuses a write. Copies come from uploads, bucket syncs, a request for a copy, and inputs staged for a run.',
+          'Every number about copies is the view of the node you asked.',
         ],
         image: {
           figure: 'where-data-lives',
@@ -322,7 +322,7 @@ export const docsTopics: DocsTopic[] = [
       },
       {
         title: 'Buckets',
-        icon: 'Boxes',
+        icon: 'Package',
         paragraphs: [
           'The S3 name of a [file](concept:glossary#file), its bucket and key on one node, is served by that node alone. The same bucket name on another node is a different bucket with its own contents and its own permissions.',
           'The data underneath is content addressed, so other [realm](concept:realm-nodes-groups#nodes-and-the-realm) nodes can hold verified copies of it. Losing a node loses its names, not the data, as long as a copy exists somewhere else.',
@@ -377,11 +377,11 @@ export const docsTopics: DocsTopic[] = [
       },
       {
         title: 'Syncs',
-        icon: 'Share2',
+        icon: 'ArrowLeftRight',
         paragraphs: [
           'A sync copies from a source bucket to a target bucket on another node, in one direction, and stays in place. The target checks its own write permission, writes its own copy, and owns and serves it from then on under its own name.',
           'Only the syncs you created are listed to you, and only you can run, pause or delete them. A bucket can be synced by somebody else without ever appearing in your list.',
-          'A sync is not a placement policy, and it is not a bucket stored on more nodes. A sync gives you two buckets; a bucket stored on more nodes is one bucket with copies. A policy is a rule about where copies of this bucket may live. The copies a sync writes do show up in Storage locations, under the bucket and path the target uses.',
+          'A sync gives you two buckets; a bucket stored on more nodes is one bucket with copies. The copies a sync writes show up in Storage locations, under the bucket and path of the target.',
         ],
         bullets: [
           'Once: copies everything under the source now, and can be run again later.',
@@ -530,7 +530,7 @@ export const docsTopics: DocsTopic[] = [
     sections: [
       {
         title: 'The root dataset shape',
-        icon: 'Package',
+        icon: 'FileJson2',
         paragraphs: [
           'A profile is itself a [dataset](concept:datasets), stored under profiles/, that describes what other datasets should carry.',
           'Its Root dataset shape holds the rules for the dataset itself: name, description, license, and whatever else your kind of data needs. Every RO-Crate has exactly one root, so this shape is bound to it when the node validates.',
@@ -622,7 +622,7 @@ export const docsTopics: DocsTopic[] = [
       },
       {
         title: 'The Catalog',
-        icon: 'Package',
+        icon: 'Library',
         paragraphs: [
           'The Catalog lists what you can start in the group of the top bar: workflows, tools, notebooks, applets and run templates. Find by name, filter by kind or source, and pin what you use most; pins come first.',
           'Create makes a workflow, imports one, makes an applet or a notebook. The menu next to the Catalog heading opens a notebook from any bucket and imports or exports your run templates.',
@@ -657,7 +657,7 @@ export const docsTopics: DocsTopic[] = [
         title: 'Set up the run',
         icon: 'SquareTerminal',
         paragraphs: [
-          'Tool, Script, About, Run files, Resources and Placement sit on one page. A green tick beside a heading says its part is complete; the summary beside the form lists what is still missing.',
+          'The summary beside the form lists what is still missing. Select a missing field to jump to it.',
           'A run creates no bucket of its own. It reads each input from the bucket that holds it, at the version current when the run was accepted, and writes every output into the bucket and key the run names.',
         ],
         steps: [
@@ -670,7 +670,7 @@ export const docsTopics: DocsTopic[] = [
         image: {
           src: '/docs/v1/quick-run-script.jpg',
           alt: 'The script editor on the run page with the paths it names listed below',
-          caption: 'Script paths',
+          caption: 'The script and the paths it names',
         },
       },
       {
@@ -681,14 +681,13 @@ export const docsTopics: DocsTopic[] = [
         ],
         steps: [
           'Leave the node unpinned unless the run must sit on a specific [node](concept:glossary#node).',
-          'Show request displays the request body.',
-          'The summary says Ready to run, or lists the missing fields. Each item jumps to its field.',
+          'Start once the summary says Ready to run.',
           'Run once. [Accepted](concept:states-and-retry) means durable; Preparing means scheduling is still converging.',
         ],
         image: {
           src: '/docs/v1/quick-run-review.jpg',
-          alt: 'The run page with its summary, Show request and Run',
-          caption: 'Run summary with Show request',
+          alt: 'The summary beside the form with the missing fields, Run, Show request and Save as template',
+          caption: 'The run summary',
         },
       },
       {
@@ -696,7 +695,6 @@ export const docsTopics: DocsTopic[] = [
         icon: 'Activity',
         paragraphs: [
           'The run page shows the steps Queued, Initializing, Running and Finished. Below them are the inputs, the results and each attempt of the run.',
-          'For developers holds the run id and the request. When several nodes may plan the same [family](concept:glossary#run-family), it also shows the placement plan and the executions. Duplicate successes count as one [result execution](concept:glossary#result-execution).',
           'On completion Aruna writes a Process run [dataset](concept:datasets) with action, tool, inputs, outputs, status, and group. Open the run record from the run details, or filter the [Datasets](page:datasets) view by the type Process run.',
           'The Monitor of the [Workbench](page:compute) lists runs under Runs. Save as run template on a finished run keeps its tool, inputs and settings; the Catalog lists them, and the menu next to its heading imports or exports them as a file. Run templates are saved only on this computer.',
         ],
@@ -705,6 +703,14 @@ export const docsTopics: DocsTopic[] = [
           alt: 'Run details with timing, the progress steps, inputs and results',
           caption: 'Completed run',
         },
+      },
+      {
+        title: 'For developers',
+        icon: 'Braces',
+        paragraphs: [
+          'Show request beside the form shows the body of the request before you start. On a run, For developers holds the run id and the request.',
+          'When several nodes may plan the same [family](concept:glossary#run-family), it also shows the placement plan and the executions. Duplicate successes count as one [result execution](concept:glossary#result-execution).',
+        ],
       },
     ],
   },
@@ -1186,7 +1192,7 @@ export const docsTopics: DocsTopic[] = [
       },
       {
         title: 'Several nodes',
-        icon: 'Share2',
+        icon: 'Server',
         paragraphs: [
           'Every node that holds the dataset serves the same repository, and each accepted push reaches the other holders.',
           'When two people push to the same branch on different nodes at the same time, the first push is kept. The other change is not lost: the History tab lists it as a change that did not apply, where you can compare, merge or discard it.',
@@ -1483,7 +1489,7 @@ export const docsTopics: DocsTopic[] = [
       },
       {
         title: 'The bundle is an RO-Crate',
-        icon: 'Package',
+        icon: 'FileJson2',
         paragraphs: [
           'Aruna packages every dataset as an [RO-Crate](https://www.researchobject.org/ro-crate/), an open standard for bundling data with its description. You never have to touch the format; the editor writes it for you.',
           'Because the format is a standard, you can export a dataset, share it, and import it elsewhere with its description intact.',
@@ -1514,7 +1520,7 @@ export const docsTopics: DocsTopic[] = [
         title: 'The dataset page',
         icon: 'LayoutDashboard',
         paragraphs: [
-          'The title line shows the type pill and the authors, or the run that made the dataset. Beside it sit Watch, Cite, Export and Edit. More holds Share, the other exports, Publish to repository and Import.',
+          'Under the title stand the type and the authors, or the outcome of the run that made the dataset. Beside it sit Watch and Edit, or Results for a run record. More holds Cite, Share, the exports, Publish to repository and Import.',
         ],
         bullets: [
           'Overview: About with the facts, keywords and identifiers, then People and organizations, Runs, Files, Related items as a List or a Graph, Links and Record.',
@@ -1603,7 +1609,7 @@ export const docsTopics: DocsTopic[] = [
     sections: [
       {
         title: 'Buckets hold the bytes',
-        icon: 'Database',
+        icon: 'Package',
         paragraphs: [
           '[Files](concept:glossary#file) live in buckets, served over S3 by a [node](concept:realm-nodes-groups) and browsed in the [Data](page:buckets) view.',
           'A [dataset](concept:datasets) references file identities or locations; it never owns the stored bytes, and one content identity can have several replicas.',

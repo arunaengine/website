@@ -1,107 +1,65 @@
 <script setup lang="ts">
-// The "Where your data lives" figure, drawn inline so it takes the page theme:
-// text is currentColor under the foreground classes, and boxes and lines are the quiet ones of
-// every graph, on its dotted ground. A phone gets its own tall drawing.
+// The "Where your data lives" figure: an upload becomes a copy on one node, and a sync writes a
+// second bucket on another. Quiet cards with the icons of the portal and the lines of every graph,
+// on its dotted ground. A phone gets the same parts one below the other.
+import { Files, HardDrive, Package, ShieldCheck } from '@lucide/vue'
+import IconTile from '@/components/ui/IconTile.vue'
 import { GRAPH_GROUND } from '@/lib/graphGround'
+
+const CARD = 'flex items-center gap-3 rounded-xl border bg-card p-3.5 shadow-[var(--surface-shadow)]'
+// The first row; an arrow leads to every card but the first.
+const UPLOAD = [
+  { icon: Package, title: 'Bucket', text: 'An upload arrives' },
+  { icon: HardDrive, title: 'Storage backend', text: 'On this node' },
+  { icon: Files, title: 'Copy', text: 'Present, pending or unreachable' },
+]
+const ROW = 'grid sm:grid-cols-[minmax(0,1fr)_2.75rem_minmax(0,1fr)_2.75rem_minmax(0,1fr)] sm:items-stretch'
 </script>
 
 <template>
-  <div :class="GRAPH_GROUND">
-    <svg
-      viewBox="0 0 760 330"
-      role="img"
-      aria-label="An upload goes through a storage backend to a copy, a placement policy allows or refuses that copy, and a bucket sync writes a second bucket on another node"
-      class="h-auto w-full font-sans max-sm:hidden"
-    >
-      <title>How an upload becomes copies</title>
-      <defs>
-        <marker id="wdl-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-          <path d="M 1 1 L 9 5 L 1 9 Z" fill="context-stroke" />
-        </marker>
-      </defs>
+  <div
+    :class="GRAPH_GROUND"
+    class="p-5 text-sm sm:p-7"
+    role="img"
+    aria-label="An upload goes through a storage backend to a copy, a placement policy allows or refuses that copy, and a bucket sync writes a second bucket on another node"
+  >
+    <p class="mb-3 font-medium text-foreground">Upload to one node</p>
+    <div :class="ROW">
+      <template v-for="(part, index) in UPLOAD" :key="part.title">
+        <span v-if="index" class="grid place-items-center max-sm:h-9">
+          <svg viewBox="0 0 44 12" class="h-3 w-full max-sm:hidden" fill="none"><path d="M5 6H32" class="stroke-graph-line" stroke-width="1.75" stroke-linecap="round" /><path d="M31 1.5l9 4.5l-9 4.5Z" class="fill-graph-line" /></svg>
+          <svg viewBox="0 0 12 36" class="h-9 sm:hidden" fill="none"><path d="M6 4V25" class="stroke-graph-line" stroke-width="1.75" stroke-linecap="round" /><path d="M1.5 24l4.5 9l4.5-9Z" class="fill-graph-line" /></svg>
+        </span>
+        <div :class="CARD" class="border-border-subtle sm:flex-col sm:items-start">
+          <IconTile :icon="part.icon" size="sm" />
+          <span><span class="block font-medium text-foreground">{{ part.title }}</span><span class="block text-[13px] leading-[18px] text-muted-foreground">{{ part.text }}</span></span>
+        </div>
+      </template>
+    </div>
+    <!-- The policy only rules on the write, so its line is dashed and its card stands aside. -->
+    <div class="mx-auto mt-1 max-w-sm sm:max-w-[60%]">
+      <svg viewBox="0 0 12 32" class="mx-auto h-8" fill="none"><path d="M6 30V10" class="stroke-graph-line" stroke-width="1.75" stroke-dasharray="4 4" stroke-linecap="round" /><path d="M1.5 11l4.5-9l4.5 9Z" class="fill-graph-line" /></svg>
+      <div :class="CARD" class="mt-1 border-dashed border-graph-line">
+        <IconTile :icon="ShieldCheck" size="sm" />
+        <span><span class="block font-medium text-foreground">Placement policy</span><span class="block text-[13px] leading-[18px] text-muted-foreground">Allows or refuses, never adds a copy</span></span>
+      </div>
+    </div>
 
-      <g fill="currentColor" class="text-foreground">
-        <text x="32" y="34" font-size="15" font-weight="600">One node: an upload becomes a copy</text>
-
-        <rect x="32" y="58" width="150" height="58" rx="10" class="fill-card stroke-border" stroke-width="1.5" />
-        <text x="107" y="83" font-size="13" font-weight="600" text-anchor="middle">Bucket</text>
-        <text x="107" y="101" font-size="11" text-anchor="middle" class="text-muted-foreground">an upload arrives</text>
-
-        <line x1="190" y1="87" x2="248" y2="87" class="stroke-graph-line" stroke-width="1.75" marker-end="url(#wdl-arrow)" />
-
-        <rect x="256" y="58" width="176" height="58" rx="10" class="fill-card stroke-border" stroke-width="1.5" />
-        <text x="344" y="83" font-size="13" font-weight="600" text-anchor="middle">Storage backend</text>
-        <text x="344" y="101" font-size="11" text-anchor="middle" class="text-muted-foreground">on this node</text>
-
-        <line x1="440" y1="87" x2="498" y2="87" class="stroke-graph-line" stroke-width="1.75" marker-end="url(#wdl-arrow)" />
-
-        <rect x="506" y="58" width="222" height="58" rx="10" class="fill-card stroke-border" stroke-width="1.5" />
-        <text x="617" y="83" font-size="13" font-weight="600" text-anchor="middle">Copy, in Storage locations</text>
-        <text x="617" y="101" font-size="11" text-anchor="middle" class="text-muted-foreground">state present, pending or unreachable</text>
-
-        <line x1="344" y1="152" x2="344" y2="124" class="stroke-graph-line" stroke-width="1.75" stroke-dasharray="4 4" marker-end="url(#wdl-arrow)" />
-        <rect x="204" y="152" width="280" height="50" rx="10" class="fill-card stroke-graph-line" stroke-width="1.5" stroke-dasharray="4 4" />
-        <text x="344" y="172" font-size="12" font-weight="600" text-anchor="middle">Placement policy</text>
-        <text x="344" y="190" font-size="11" text-anchor="middle" class="text-muted-foreground">allows or refuses; it never adds a copy</text>
-
-        <text x="32" y="248" font-size="15" font-weight="600">Two buckets: a sync writes a second one</text>
-
-        <rect x="32" y="266" width="176" height="46" rx="10" class="fill-card stroke-border" stroke-width="1.5" />
-        <text x="120" y="294" font-size="13" font-weight="600" text-anchor="middle">Bucket A</text>
-
-        <line x1="216" y1="289" x2="322" y2="289" class="stroke-graph-line" stroke-width="1.75" marker-end="url(#wdl-arrow)" />
-        <text x="269" y="281" font-size="11" text-anchor="middle" class="text-muted-foreground">sync</text>
-
-        <rect x="330" y="266" width="398" height="46" rx="10" class="fill-card stroke-border" stroke-width="1.5" />
-        <text x="529" y="288" font-size="13" font-weight="600" text-anchor="middle">Bucket B on another node</text>
-        <text x="529" y="304" font-size="11" text-anchor="middle" class="text-muted-foreground">the target owns its copy and serves it under its own name</text>
-      </g>
-    </svg>
-
-    <svg
-      viewBox="0 0 320 560"
-      role="img"
-      aria-label="An upload goes through a storage backend to a copy, a placement policy allows or refuses that copy, and a bucket sync writes a second bucket on another node"
-      class="mx-auto h-auto w-full max-w-sm font-sans sm:hidden"
-    >
-      <defs>
-        <marker id="wdl-tip" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-          <path d="M 1 1 L 9 5 L 1 9 Z" fill="context-stroke" />
-        </marker>
-      </defs>
-      <g fill="currentColor" text-anchor="middle" class="text-foreground">
-        <text x="16" y="28" font-size="14" font-weight="600" text-anchor="start">One node: an upload becomes a copy</text>
-
-        <rect x="16" y="46" width="146" height="54" rx="10" class="fill-card stroke-border" stroke-width="1.5" />
-        <text x="89" y="70" font-size="13" font-weight="600">Bucket</text>
-        <text x="89" y="87" font-size="11" class="text-muted-foreground">an upload arrives</text>
-        <line x1="89" y1="104" x2="89" y2="134" class="stroke-graph-line" stroke-width="1.75" marker-end="url(#wdl-tip)" />
-
-        <rect x="16" y="140" width="146" height="54" rx="10" class="fill-card stroke-border" stroke-width="1.5" />
-        <text x="89" y="164" font-size="13" font-weight="600">Storage backend</text>
-        <text x="89" y="181" font-size="11" class="text-muted-foreground">on this node</text>
-        <line x1="89" y1="198" x2="89" y2="228" class="stroke-graph-line" stroke-width="1.75" marker-end="url(#wdl-tip)" />
-
-        <rect x="184" y="132" width="120" height="70" rx="10" class="fill-card stroke-graph-line" stroke-width="1.5" stroke-dasharray="4 4" />
-        <text x="244" y="156" font-size="12" font-weight="600">Placement policy</text>
-        <text x="244" y="173" font-size="11" class="text-muted-foreground">allows or refuses,</text>
-        <text x="244" y="188" font-size="11" class="text-muted-foreground">never adds a copy</text>
-        <line x1="184" y1="167" x2="167" y2="167" class="stroke-graph-line" stroke-width="1.75" marker-end="url(#wdl-tip)" />
-
-        <rect x="16" y="234" width="288" height="54" rx="10" class="fill-card stroke-border" stroke-width="1.5" />
-        <text x="160" y="258" font-size="13" font-weight="600">Copy, in Storage locations</text>
-        <text x="160" y="275" font-size="11" class="text-muted-foreground">state present, pending or unreachable</text>
-
-        <text x="16" y="336" font-size="14" font-weight="600" text-anchor="start">Two buckets: a sync writes a second one</text>
-        <rect x="16" y="354" width="288" height="46" rx="10" class="fill-card stroke-border" stroke-width="1.5" />
-        <text x="160" y="382" font-size="13" font-weight="600">Bucket A</text>
-        <line x1="160" y1="404" x2="160" y2="442" class="stroke-graph-line" stroke-width="1.75" marker-end="url(#wdl-tip)" />
-        <text x="172" y="427" font-size="11" text-anchor="start" class="text-muted-foreground">sync</text>
-        <rect x="16" y="448" width="288" height="72" rx="10" class="fill-card stroke-border" stroke-width="1.5" />
-        <text x="160" y="472" font-size="13" font-weight="600">Bucket B on another node</text>
-        <text x="160" y="490" font-size="11" class="text-muted-foreground">the target owns its copy and serves it</text>
-        <text x="160" y="505" font-size="11" class="text-muted-foreground">under its own name</text>
-      </g>
-    </svg>
+    <p class="mb-3 mt-8 font-medium text-foreground">Sync to another bucket</p>
+    <div class="grid sm:grid-cols-[minmax(0,1fr)_4.5rem_minmax(0,1.6fr)] sm:items-stretch">
+      <div :class="CARD" class="border-border-subtle">
+        <IconTile :icon="Package" size="sm" />
+        <span class="font-medium text-foreground">Bucket A</span>
+      </div>
+      <span class="grid place-content-center justify-items-center text-[13px] text-muted-foreground max-sm:h-12 max-sm:grid-flow-col max-sm:items-center max-sm:gap-2">
+        <span class="sm:-mt-5">Sync</span>
+        <svg viewBox="0 0 64 12" class="h-3 w-16 max-sm:hidden" fill="none"><path d="M5 6H52" class="stroke-graph-line" stroke-width="1.75" stroke-linecap="round" /><path d="M51 1.5l9 4.5l-9 4.5Z" class="fill-graph-line" /></svg>
+        <svg viewBox="0 0 12 36" class="h-9 sm:hidden" fill="none"><path d="M6 4V25" class="stroke-graph-line" stroke-width="1.75" stroke-linecap="round" /><path d="M1.5 24l4.5 9l4.5-9Z" class="fill-graph-line" /></svg>
+      </span>
+      <div :class="CARD" class="border-border-subtle">
+        <IconTile :icon="Package" size="sm" />
+        <span><span class="block font-medium text-foreground">Bucket B on another node</span><span class="block text-[13px] leading-[18px] text-muted-foreground">Owns its copy, under its own name</span></span>
+      </div>
+    </div>
   </div>
 </template>

@@ -8,11 +8,8 @@ describe('where data lives figure', () => {
     const html = await renderToString(createSSRApp({ render: () => h(WhereDataLivesFigure) }))
 
     expect(html).toContain('role="img"')
-    expect(html).toContain('<title>How an upload becomes copies</title>')
     expect(html).toContain('aria-label="An upload goes through a storage backend')
     expect(html).not.toMatch(/#[0-9a-fA-F]{6}/)
-    expect(html).not.toContain('fill="#ffffff"')
-    expect(html).toContain('fill="currentColor"')
     expect(html).toContain('text-foreground')
     expect(html).toContain('text-muted-foreground')
     expect(html).toContain('stroke-graph-line')

@@ -190,13 +190,14 @@ describe('versioned in-portal Docs', () => {
 
     expect(figure).toContain('<svg')
     expect(figure).toContain('role="img"')
-    expect(figure).toContain('How an upload becomes copies')
-    expect(figure).toContain('fill="currentColor"')
+    expect(figure).toContain('Upload to one node')
+    // The figure leads its page, before the first heading of the article.
+    expect(html.indexOf('<figure')).toBeLessThan(html.indexOf('id="overview"') + html.slice(html.indexOf('id="overview"')).indexOf('<h2'))
     expect(figure).toContain('text-foreground')
     expect(figure).not.toContain('<img')
     expect(figure).not.toMatch(/#[0-9a-fA-F]{6}/)
     // The figure explains itself, so no caption repeats it.
-    expect(figure).toContain('an upload becomes a copy')
+    expect(figure).toContain('Allows or refuses, never adds a copy')
     expect(figure).not.toContain('<figcaption')
   })
 
@@ -220,7 +221,7 @@ describe('versioned in-portal Docs', () => {
     expect(await renderTopic('datasets')).not.toContain('Start tutorial')
 
     const compute = await renderTopic('compute-run')
-    expect(compute).toContain('Creates nothing')
+    expect(compute).toContain('No data created')
     expect(compute).toContain('Start tutorial')
     expect(await renderTopic('portal-tour')).toContain('Guided tour')
   })
