@@ -16,6 +16,8 @@ const Labelled = defineComponent({
 })
 
 const Section = compileClientComponent(new URL('./BucketComplianceSection.vue', import.meta.url), {
+  '@/components/ui/ListPager.vue': moduleDefault({ render: () => null }),
+  '@/composables/usePagedList': await import('@/composables/usePagedList'),
   vue: VueRuntime,
   '@lucide/vue': new Proxy({}, { get: () => defineComponent(() => () => h('i')) }),
   '@/components/ui/Badge.vue': moduleDefault(Slot),

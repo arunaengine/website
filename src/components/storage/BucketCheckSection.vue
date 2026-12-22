@@ -1,6 +1,6 @@
 <script setup lang="ts">
-// Looks for files whose stored copy is gone and lets a group admin remove their records.
-import { Trash2 } from '@lucide/vue'
+// One row of the bucket's checks: looks for files whose stored copy is gone and lets a group admin remove their records.
+import { FileSearch, Trash2 } from '@lucide/vue'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import Button from '@/components/ui/Button.vue'
 import Dialog from '@/components/ui/Dialog.vue'
@@ -10,6 +10,8 @@ import DialogDescription from '@/components/ui/DialogDescription.vue'
 import DialogFooter from '@/components/ui/DialogFooter.vue'
 import DialogHeader from '@/components/ui/DialogHeader.vue'
 import DialogTitle from '@/components/ui/DialogTitle.vue'
+import IconTile from '@/components/ui/IconTile.vue'
+import InfoHint from '@/components/ui/InfoHint.vue'
 import Progress from '@/components/ui/Progress.vue'
 import Spinner from '@/components/ui/Spinner.vue'
 import { isUnsupportedEndpoint } from '@/composables/useAruna'
@@ -146,60 +148,58 @@ function cleanUp() {
 </script>
 
 <template>
-  <section v-if="supported" class="surface" data-testid="check-files">
-    <header class="flex flex-wrap items-center gap-2 border-b border-border-subtle px-5 py-4">
-      <h2 class="font-display text-sm font-semibold text-foreground">Check files</h2>
-      <span class="flex-1" />
-      <Button
-        v-if="broken > 0 && !running"
-        variant="destructive"
-        size="sm"
-        :disabled="busy !== null || writesDisabled"
-        :aria-busy="busy === 'clean'"
-        :title="writesDisabled ? OFFLINE_WRITE_HINT : undefined"
-        @click="confirming = true"
-      >
-        <Spinner v-if="busy === 'clean'" label="Removing the broken files" class="text-current" /> Clean up
-      </Button>
-      <Button
-        variant="outline"
-        size="sm"
-        :disabled="busy !== null || running || writesDisabled"
-        :aria-busy="busy === 'check'"
-        :title="writesDisabled ? OFFLINE_WRITE_HINT : undefined"
-        @click="check"
-      >
-        <Spinner v-if="busy === 'check'" label="Starting the check" class="text-current" /> Check files
-      </Button>
-    </header>
-    <div class="space-y-2 px-5 py-4 text-xs text-muted-foreground">
-      <p>Finds missing stored copies</p>
-      <p v-if="running && progress">Checking files: {{ formatNumber(progress.checked) }} checked</p>
-      <Progress
-        v-if="running"
-        indeterminate
-        :warn="101"
-        :critical="101"
-        label="Checking files"
-        bar-class="bg-primary"
-        class="h-1"
-      />
-      <template v-else>
-        <p v-if="progress">Checked {{ formatNumber(progress.checked) }} files.</p>
-        <p v-if="failed > 0">Could not check {{ formatNumber(failed) }} files. Check again later.</p>
-        <p v-if="broken > 0" class="text-destructive">{{ formatNumber(broken) }}{{ brokenMore ? '+' : '' }} broken.</p>
-        <p v-else-if="progress && failed === 0">None broken.</p>
-      </template>
-      <p v-if="note" class="text-foreground">{{ note }}</p>
-      <p v-if="error" class="text-destructive">{{ error }}</p>
+  <div v-if="supported" class="space-y-3 px-5 py-4" data-testid="check-files" data-check="files">
+    <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
+      <IconTile :icon="FileSearch" :tone="broken > 0 && !running ? 'failed' : 'royal'" size="sm" />
+      <div class="min-w-0 flex-1 basis-56">
+        <p class="flex items-center gap-1.5 text-sm font-medium text-foreground">
+          Missing copies <InfoHint name="About missing copies" label="Finds files whose stored copy is gone" />
+        </p>
+        <p class="flex flex-wrap gap-x-4 text-[13px] leading-[18px] tabular-nums text-muted-foreground">
+          <span v-if="running && progress">Checking files: {{ formatNumber(progress.checked) }} checked</span>
+          <template v-else>
+            <span v-if="progress">Checked {{ formatNumber(progress.checked) }} files</span>
+            <span v-else-if="!error">Not checked yet</span>
+            <span v-if="failed > 0">Could not check {{ formatNumber(failed) }} files. Check again later.</span>
+            <span v-if="broken > 0" class="font-medium text-destructive">{{ formatNumber(broken) }}{{ brokenMore ? '+' : '' }} missing</span>
+            <span v-else-if="progress && failed === 0">None missing</span>
+          </template>
+          <span v-if="note" class="text-foreground">{{ note }}</span>
+        </p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <Button
+          v-if="broken > 0 && !running"
+          variant="outline"
+          size="sm"
+          :disabled="busy !== null || writesDisabled"
+          :aria-busy="busy === 'clean'"
+          :title="writesDisabled ? OFFLINE_WRITE_HINT : undefined"
+          @click="confirming = true"
+        >
+          <Spinner v-if="busy === 'clean'" label="Removing the broken files" class="text-current" /> Clean up
+        </Button>
+        <Button
+          variant="outline"
+          size="sm"
+          :disabled="busy !== null || running || writesDisabled"
+          :aria-busy="busy === 'check'"
+          :title="writesDisabled ? OFFLINE_WRITE_HINT : undefined"
+          @click="check"
+        >
+          <Spinner v-if="busy === 'check'" label="Starting the check" class="text-current" /> Check files
+        </Button>
+      </div>
     </div>
+    <Progress v-if="running" indeterminate :warn="101" :critical="101" label="Checking files" bar-class="bg-primary" class="h-1" />
+    <p v-if="error" class="text-xs text-destructive">{{ error }}</p>
 
     <Dialog :open="confirming" @update:open="(v: boolean) => (confirming = v)">
       <DialogContent class="max-w-md">
         <DialogHeader>
-          <DialogTitle :icon="Trash2" danger>Remove broken files</DialogTitle>
+          <DialogTitle :icon="Trash2" danger>Remove files without a copy</DialogTitle>
           <DialogDescription>
-            The {{ formatNumber(broken) }}{{ brokenMore ? '+' : '' }} broken files are removed from this bucket. Their stored copy is already gone.
+            The {{ formatNumber(broken) }}{{ brokenMore ? '+' : '' }} files are removed from this bucket. Their stored copy is already gone.
           </DialogDescription>
         </DialogHeader>
         <DialogFooter>
@@ -208,5 +208,5 @@ function cleanUp() {
         </DialogFooter>
       </DialogContent>
     </Dialog>
-  </section>
+  </div>
 </template>

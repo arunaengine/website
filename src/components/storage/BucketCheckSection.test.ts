@@ -107,7 +107,7 @@ describe('BucketCheckSection', () => {
   it('shows the broken count and cleans up after a confirmation', async () => {
     getBucketCheck.mockResolvedValue(done(3))
     const mounted = await mount()
-    expect(content(mounted.root)).toContain('3 broken.')
+    expect(content(mounted.root)).toContain('3 missing')
     await click(button(mounted.root, 'Clean up'))
     expect(cleanBucketCheck).not.toHaveBeenCalled()
     await click(button(element(mounted.root, (node) => node.props.role === 'dialog'), 'Clean up'))
@@ -182,14 +182,14 @@ describe('BucketCheckSection', () => {
     getBucketCheck.mockResolvedValue(done(0, 100))
     const mounted = await mount()
     expect(content(mounted.root)).toContain('Could not check 100 files.')
-    expect(content(mounted.root)).not.toContain('None broken.')
+    expect(content(mounted.root)).not.toContain('None missing')
     mounted.app.unmount()
   })
 
   it('offers no clean up when nothing is broken', async () => {
     getBucketCheck.mockResolvedValue(done(0))
     const mounted = await mount()
-    expect(content(mounted.root)).toContain('None broken.')
+    expect(content(mounted.root)).toContain('None missing')
     expect(() => button(mounted.root, 'Clean up')).toThrow()
     mounted.app.unmount()
   })
