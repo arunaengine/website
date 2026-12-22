@@ -336,8 +336,8 @@ const details = computed(() => props.folder ? [
   { label: 'Node', value: nodeName(props.nodeId) },
 ] : [
   { label: 'Size', icon: HardDrive, value: shownSize.value === undefined ? '' : formatBinary(shownSize.value) },
-  { label: 'Last modified', icon: CalendarDays, value: shownModified.value ? formatDateTime(shownModified.value) : '' },
   { label: 'Content type', icon: FileText, value: head.value?.contentType || '' },
+  { key: 'modified', label: 'Last modified', icon: CalendarDays, value: shownModified.value ? formatDateTime(shownModified.value) : '' },
 ])
 // The origin answer of the shown version, read by the origin section below the details.
 const origin = ref<OriginResponse | null>(null)
@@ -445,7 +445,7 @@ const generalItems = computed<Detail[]>(() => [
 
       <TabsContent value="general" class="mt-5">
         <div class="surface p-5">
-        <DetailList :items="generalItems" class="grid-cols-2 max-sm:[&>:has(button)]:col-span-2">
+        <DetailList :items="generalItems" class="grid-cols-2 max-sm:[&>:has(button,time)]:col-span-2">
           <template #version>
             <span class="flex min-w-0 items-center gap-1">
               <Spinner v-if="headBusy" label="Loading the file details" />
@@ -471,6 +471,7 @@ const generalItems = computed<Detail[]>(() => [
               <RouterLink v-if="row.dataset" :to="{ name: 'dataset', params: { id: row.dataset } }" class="text-primary hover:underline">Open the dataset</RouterLink>
             </span>
           </template>
+          <template #modified="{ item }"><time class="whitespace-nowrap">{{ item.value }}</time></template>
           <!-- The button stands on the line of its value, so both cards keep the same columns. -->
           <template #access>
             <span class="flex items-center justify-between gap-4">

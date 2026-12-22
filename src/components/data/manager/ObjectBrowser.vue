@@ -714,7 +714,7 @@ function onPicked(event: Event) {
 }
 
 // The open folder stands beside the heading, so the search field below never moves.
-const FolderPath = () => h('div', { class: 'mb-3 flex min-w-0 flex-1 items-center gap-2' }, [
+const FolderPath = () => h('div', { class: 'flex min-w-0 flex-1 items-center gap-2' }, [
   s3Prefix.value ? h(Breadcrumbs, { bucket: bucket.value, path: prefix.value, singleLine: true, named: true, onNavigate: openCrumb }) : null,
   listLoading.value ? h(Spinner, { label: 'Loading files', class: 'shrink-0' }) : null,
   h('span', { role: 'status', class: 'shrink-0 text-xs text-muted-foreground' }, shareNote.value),
@@ -775,8 +775,8 @@ async function onDrop(event: DragEvent) {
       <Teleport v-if="factsHost && totals.length" :to="factsHost">
         <span v-for="total in totals" :key="total" class="tabular-nums">{{ total }}</span>
       </Teleport>
-      <div v-if="!tableBucket || notebooks" class="flex min-w-0 items-center gap-4">
-        <SectionHeading class="shrink-0" title="Files" :count="!factsHost && usage && !(onlyTables && !notebooks) ? s3Prefix ? usageText(usage).replace(' stored', ' in bucket') : usageText(usage) : undefined" :icon="Files" />
+      <div v-if="!tableBucket || notebooks" class="mb-3 flex min-w-0 items-center gap-4">
+        <SectionHeading class="!mb-0 shrink-0" title="Files" :count="!factsHost && usage && !(onlyTables && !notebooks) ? s3Prefix ? usageText(usage).replace(' stored', ' in bucket') : usageText(usage) : undefined" :icon="Files" />
         <FolderPath />
       </div>
       <!-- What the bucket is: its source, sync and size; the slot adds what is wrong. -->
@@ -890,8 +890,8 @@ async function onDrop(event: DragEvent) {
         <Button variant="outline" size="sm" @click="emit('new-bucket')"><Plus class="h-4 w-4" /> New bucket on a realm node</Button>
       </Notice>
 
-      <div v-if="tableBucket && !notebooks && !tablesOnly" class="flex min-w-0 items-center gap-4 pt-2">
-        <SectionHeading class="shrink-0" title="Files" :count="!factsHost && usage && !onlyTables ? usageText(usage) : undefined" :icon="Files" />
+      <div v-if="tableBucket && !notebooks && !tablesOnly" class="mb-3 flex min-w-0 items-center gap-4 pt-2">
+        <SectionHeading class="!mb-0 shrink-0" title="Files" :count="!factsHost && usage && !onlyTables ? usageText(usage) : undefined" :icon="Files" />
         <FolderPath />
       </div>
       <div
