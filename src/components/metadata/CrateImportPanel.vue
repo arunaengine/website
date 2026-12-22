@@ -21,7 +21,7 @@ import { useRealmNodes } from '@/composables/useRealmNodes'
 import { isTerminalJobState } from '@/lib/jobs'
 import { errorMessage, formatBytes } from '@/lib/utils'
 import { ARCHIVE_FILE_ACCEPT, archiveMediaType, importJobResult, submitImport, uploadArchive } from '@/lib/rocrateArchive'
-import { FolderOpen, Upload } from '@lucide/vue'
+import { FolderOpen, Import, Upload } from '@lucide/vue'
 
 // active: the panel is on screen, so its target pickers may load.
 const props = defineProps<{ active: boolean }>()
@@ -208,7 +208,7 @@ function reset() {
           <p v-if="file" class="min-w-0 break-all text-sm font-medium text-foreground">
             {{ file.name }} <span class="text-muted-foreground">({{ formatBytes(file.size) }})</span>
           </p>
-          <p v-else class="type-card-title">Drop .zip or .eln</p>
+          <p v-else class="type-card-title"><span class="max-sm:hidden">Drop</span><span class="sm:hidden">Upload</span> .zip or .eln</p>
           <input ref="fileInput" type="file" :accept="ARCHIVE_FILE_ACCEPT" class="hidden" @change="onBrowse" />
           <Button variant="outline" size="sm" @click="fileInput?.click()"><FolderOpen class="size-3.5" /> Browse</Button>
         </div>
@@ -253,7 +253,7 @@ function reset() {
       <Button v-if="activeJobId && terminal" variant="outline" @click="reset">Import another</Button>
       <Button v-if="!activeJobId" :disabled="!importReady || Boolean(busy)" @click="startImport">
         <Spinner v-if="busy" class="text-current" aria-hidden="true" />
-        <Upload v-else class="h-4 w-4" />
+        <Import v-else class="h-4 w-4" />
         {{ busy === 'uploading' ? 'Uploading…' : busy === 'submitting' ? 'Starting…' : 'Import' }}
       </Button>
     </DialogFooter>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Group, bucket and key prefix of a transfer target. The fields render as
+// Bucket and key prefix of a transfer target in the group of the top bar. The fields render as
 // siblings inside the host's grid; the default slot sits before the folder.
 import { computed, ref, useId, watch } from 'vue'
 import Button from '@/components/ui/Button.vue'
@@ -27,7 +27,6 @@ const nodeId = defineModel<string | null>('nodeId', { default: null })
 const { groups, searchBuckets, sessionEpoch } = useAruna()
 const { isTarget, isLocalNode, localNodeId } = useRealmNodes()
 const uid = useId()
-const groupName = computed(() => groups.value.find((group) => group.id === groupId.value)?.name ?? 'None')
 
 const s3 = useS3()
 const shortcuts = useBucketShortcuts()
@@ -149,11 +148,6 @@ watch(
 </script>
 
 <template>
-  <!-- The top bar chooses the group. -->
-  <div class="sm:col-span-2">
-    <p class="text-xs font-medium text-foreground">Group</p>
-    <p class="mt-1 text-sm text-foreground">{{ groupName }}</p>
-  </div>
   <div class="sm:col-span-2" role="group" :aria-labelledby="`${uid}-target`">
     <p :id="`${uid}-target`" class="text-xs font-medium text-foreground">Target bucket</p>
     <div v-if="bucket" class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-border px-3 py-2 text-sm">

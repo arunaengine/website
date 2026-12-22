@@ -42,7 +42,10 @@ async function dropped(event: DragEvent) {
       @drop.prevent="dropped"
     >
       <IconTile :icon="Upload" />
-      <span class="type-card-title"><span class="max-sm:hidden">Drop files or folders</span><span class="sm:hidden">Upload files</span></span>
+      <span class="sm:text-left">
+        <span class="type-card-title block"><span class="max-sm:hidden">Drop files or folders</span><span class="sm:hidden">Upload files</span></span>
+        <span class="block text-[13px] leading-[18px] text-muted-foreground">You choose the bucket next</span>
+      </span>
       <Button variant="outline" size="sm" class="sm:ml-2" aria-label="Choose files to upload" @click="picker?.click()"><FolderOpen class="size-3.5" /> Browse</Button>
     </div>
     <input ref="picker" type="file" multiple class="hidden" aria-hidden="true" tabindex="-1" @change="picked" />
