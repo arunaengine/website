@@ -162,7 +162,6 @@ async function changeRow(applet: Applet, what: RowChange) {
         <table class="data-table data-table-tall">
           <thead>
             <tr>
-              <th class="hidden w-12 pl-5 pr-0 sm:table-cell">Kind</th>
               <th class="pl-5" :aria-sort="descending ? 'descending' : 'ascending'">
                 <button type="button" class="inline-flex items-center gap-1 hover:text-foreground" :aria-label="`Applet name, ${descending ? 'Z to A' : 'A to Z'}`" @click="descending = !descending">
                   Applet <ArrowDown v-if="descending" class="h-3 w-3" /><ArrowUp v-else class="h-3 w-3" />
@@ -177,8 +176,8 @@ async function changeRow(applet: Applet, what: RowChange) {
           </thead>
           <tbody>
             <tr v-for="applet in shownRows" :key="applet.applet_id" :data-applet-row="applet.name">
-              <td class="hidden w-12 pl-5 pr-0 sm:table-cell"><KindTile :icon="AppWindow" :tone="applet.lifecycle === 'live' || applet.lifecycle === 'waiting_for_approval' ? undefined : 'muted'" label="Applet" /></td>
               <td class="w-full max-w-0 pl-5">
+                <div class="flex items-center gap-3"><KindTile :icon="AppWindow" :tone="applet.lifecycle === 'live' || applet.lifecycle === 'waiting_for_approval' ? undefined : 'muted'" label="Applet" /><div class="min-w-0">
                 <RouterLink :to="workspaceOf(applet)" class="line-clamp-2 break-words font-medium text-foreground hover:underline" :title="applet.name">{{ applet.name }}</RouterLink>
                 <p v-if="appletNote(applet)" class="mt-1 truncate text-xs text-muted-foreground" :title="appletNote(applet) ?? undefined">{{ appletNote(applet) }}</p>
                 <!-- A phone has no room for the State column; the state shows under the name. -->
@@ -186,17 +185,18 @@ async function changeRow(applet: Applet, what: RowChange) {
                   <StatusPill v-if="appletState(applet).tone === 'done'" :state="appletState(applet).label" tone="done" />
                   <StatusPill v-else :state="appletState(applet).label" :tone="appletState(applet).tone" />
                 </div>
+                </div></div>
               </td>
               <td class="hidden whitespace-nowrap sm:table-cell">
                 <StatusPill v-if="appletState(applet).tone === 'done'" :state="appletState(applet).label" tone="done" />
                 <StatusPill v-else :state="appletState(applet).label" :tone="appletState(applet).tone" />
               </td>
-              <td class="hidden whitespace-nowrap font-mono text-xs md:table-cell">
+              <td class="hidden whitespace-nowrap font-mono text-xs text-muted-foreground md:table-cell">
                 <p v-for="host in served(applet)" :key="host" :title="host">{{ truncateMiddle(host, 12, 14) }}</p>
                 <span v-if="!served(applet).length" class="font-sans text-muted-foreground">Nowhere</span>
               </td>
-              <td class="hidden whitespace-nowrap text-[13px] xl:table-cell">{{ applet.live_version !== null && applet.lifecycle !== 'taken_down' ? `Version ${applet.live_version}` : 'None' }}</td>
-              <td class="hidden whitespace-nowrap text-[13px] 2xl:table-cell">{{ person(applet.created_by) }}</td>
+              <td class="hidden whitespace-nowrap text-[13px] text-muted-foreground xl:table-cell">{{ applet.live_version !== null && applet.lifecycle !== 'taken_down' ? `Version ${applet.live_version}` : 'None' }}</td>
+              <td class="hidden whitespace-nowrap text-[13px] text-muted-foreground 2xl:table-cell">{{ person(applet.created_by) }}</td>
               <td class="whitespace-nowrap pr-3 text-right sm:pr-4">
                 <AppletActions :applet="applet" :access="access(applet.group_id)" :workspace="workspaceOf(applet)" :review="mayReview(applet)" @review="review(applet)" @change="(what: RowChange) => changeRow(applet, what)" @copied="said = { ok: true, text: `The address of ${applet.name} is copied.` }" />
               </td>

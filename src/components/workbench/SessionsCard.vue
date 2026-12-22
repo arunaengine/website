@@ -156,7 +156,6 @@ onUnmounted(() => {
         <table class="data-table data-table-tall">
           <thead>
             <tr>
-              <th class="hidden w-12 pl-5 pr-0 sm:table-cell">Kind</th>
               <th class="pl-5">Notebook</th>
               <th>State</th>
               <th class="text-right"><span class="sr-only">Actions</span></th>
@@ -164,11 +163,12 @@ onUnmounted(() => {
           </thead>
           <tbody>
             <tr v-for="row in shownRows" :key="row.key" :data-session-row="row.name">
-              <td class="hidden w-12 pl-5 pr-0 sm:table-cell"><KindTile :icon="NotebookPen" :tone="live(row) ? undefined : 'muted'" label="Notebook" /></td>
               <td class="w-full max-w-0 pl-5">
+                <div class="flex items-center gap-3"><KindTile :icon="NotebookPen" :tone="live(row) ? undefined : 'muted'" label="Notebook" /><div class="min-w-0">
                 <RouterLink v-if="notebookLink(row)" :to="notebookLink(row)!" class="line-clamp-2 break-words font-medium text-foreground hover:underline" :title="row.name">{{ row.name }}</RouterLink>
                 <span v-else class="line-clamp-2 break-words font-medium text-foreground" :title="row.name">{{ row.name }}</span>
                 <p class="mt-1 truncate text-xs text-muted-foreground" :title="lineOf(row)">{{ lineOf(row) }}</p>
+                </div></div>
               </td>
               <td class="whitespace-nowrap">
                 <StatusPill v-if="WORDS[row.state].tone === 'done'" :state="WORDS[row.state].label" tone="done" />

@@ -51,7 +51,6 @@ const MonitorTab = compileClientComponent(new URL('./MonitorTab.vue', import.met
   '@/components/ui/InfoHint.vue': moduleDefault(Empty),
   '@/components/ui/ShareBar.vue': moduleDefault(Empty),
   '@/components/ui/Notice.vue': moduleDefault(Plain('aside')),
-  '@/components/ui/SectionHeading.vue': moduleDefault(Empty),
   '@/components/applets/AppletsPanel.vue': moduleDefault(Section('applets', 'listed')),
   '@/components/compute/TasksPanel.vue': moduleDefault(Section('runs', 'tally')),
   '@/components/compute/WorkflowsPanel.vue': moduleDefault(Section('workflows', 'listed')),

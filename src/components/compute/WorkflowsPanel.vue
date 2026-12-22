@@ -249,7 +249,6 @@ async function changeFlow(target: Automation, what: HostedChange) {
         <table class="data-table data-table-tall">
           <thead>
             <tr>
-              <th class="w-12 pl-5 pr-0"><span class="max-sm:sr-only">Kind</span></th>
               <th class="pl-5">Workflow</th>
               <th class="hidden md:table-cell">Trigger</th>
               <th class="hidden sm:table-cell">State</th>
@@ -261,8 +260,8 @@ async function changeFlow(target: Automation, what: HostedChange) {
           </thead>
           <tbody>
             <tr v-for="row in shownRows" :key="row.key" :data-workflow-row="row.name">
-              <td class="w-12 pl-5 pr-0 max-sm:align-top max-sm:pt-3"><KindTile :icon="GitBranch" label="Workflow" /></td>
               <td class="w-full max-w-0 pl-5">
+                <div class="flex items-center gap-3"><KindTile :icon="GitBranch" label="Workflow" /><div class="min-w-0">
                 <RouterLink v-if="row.automation" :to="studioOf(row.automation)" class="line-clamp-2 break-words font-medium text-foreground hover:underline" :title="row.name">{{ row.name }}</RouterLink>
                 <RouterLink v-else-if="row.workflow" :to="{ name: 'workflow-detail', params: { workflowId: row.workflow.workflow_id } }" class="line-clamp-2 break-words font-medium text-foreground hover:underline" :title="row.name">{{ row.name }}</RouterLink>
                 <span v-else class="line-clamp-2 break-words font-medium text-foreground" :title="row.name">{{ row.name }}</span>
@@ -273,8 +272,9 @@ async function changeFlow(target: Automation, what: HostedChange) {
                   <StatusPill v-if="statePill(row).tone === 'done'" :state="statePill(row).label" tone="done" />
                   <StatusPill v-else :state="statePill(row).label" :tone="statePill(row).tone" />
                 </p>
+                </div></div>
               </td>
-              <td class="hidden min-w-48 text-[13px] md:table-cell">
+              <td class="hidden min-w-48 text-[13px] text-muted-foreground md:table-cell">
                 <p v-for="(line, index) in startsWhen(row)" :key="index">{{ line }}</p>
                 <span v-if="!startsWhen(row).length" class="text-muted-foreground">Not known</span>
               </td>
@@ -282,11 +282,11 @@ async function changeFlow(target: Automation, what: HostedChange) {
                 <StatusPill v-if="statePill(row).tone === 'done'" :state="statePill(row).label" tone="done" />
                 <StatusPill v-else :state="statePill(row).label" :tone="statePill(row).tone" />
               </td>
-              <td v-if="!grouped" class="hidden whitespace-nowrap text-[13px] md:table-cell">
+              <td v-if="!grouped" class="hidden whitespace-nowrap text-[13px] text-muted-foreground md:table-cell">
                 {{ groupName(row.workflow?.group_id ?? row.automation?.group_id ?? '') }}
                 <span v-if="row.workflow?.visibility === 'public'" class="ml-1 text-xs font-normal text-muted-foreground">Public</span>
               </td>
-              <td class="hidden whitespace-nowrap font-mono text-xs 2xl:table-cell">{{ row.workflow?.latest_version ?? '-' }}</td>
+              <td class="hidden whitespace-nowrap font-mono text-xs text-muted-foreground 2xl:table-cell">{{ row.workflow?.latest_version ?? '-' }}</td>
               <td class="hidden whitespace-nowrap text-right text-xs tabular-nums text-muted-foreground 2xl:table-cell">
                 {{ (row.automation?.updated_at ?? row.workflow?.updated_at) ? formatDateTime((row.automation?.updated_at ?? row.workflow?.updated_at)!) : '-' }}
               </td>

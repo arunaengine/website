@@ -284,7 +284,7 @@ onBeforeUnmount(stopWake)
                 <!-- The top bar names the group, so only what comes from elsewhere says so. -->
                 <p class="mt-0.5 flex gap-x-4 text-xs text-muted-foreground max-sm:hidden"><span class="min-w-0 truncate" :title="item.about">{{ item.about }}</span><span v-if="item.from !== catalog.groupName.value" class="shrink-0" data-from>{{ item.from }}</span></p>
               </td>
-              <td v-if="levelsShown" class="hidden whitespace-nowrap text-[13px] lg:table-cell">{{ item.curation ? CURATION_WORDS[item.curation] : '-' }}</td>
+              <td v-if="levelsShown" class="hidden whitespace-nowrap text-[13px] text-muted-foreground lg:table-cell">{{ item.curation ? CURATION_WORDS[item.curation] : '-' }}</td>
               <td class="whitespace-nowrap pr-4 text-right max-sm:pl-0 max-sm:pr-3">
                 <div class="inline-flex items-center gap-1.5 max-sm:gap-0.5">
                   <template v-if="launchRoute(item)">

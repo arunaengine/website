@@ -9,7 +9,6 @@ import FilterChips from '@/components/ui/FilterChips.vue'
 import FilterMenu from '@/components/compute/FilterMenu.vue'
 import FilterFold from '@/components/ui/FilterFold.vue'
 import KindTile from '@/components/compute/KindTile.vue'
-import type { TileTone } from '@/components/ui/IconTile.vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
 import IconButton from '@/components/ui/IconButton.vue'
 import Input from '@/components/ui/Input.vue'
@@ -176,10 +175,10 @@ const stateGroups = ref<string[]>(listed(FILTER_KEYS.states))
 // A notebook session is a kernel behind a notebook, a workflow run comes from the workflow
 // runs list; every other run is a tool run.
 type RunKind = 'tool' | 'workflow' | 'notebook'
-const KIND_META: Record<RunKind, { label: string; icon: typeof Workflow; tone: TileTone }> = {
-  tool: { label: 'Tool run', icon: Wrench, tone: 'indigo' },
-  workflow: { label: 'Workflow run', icon: GitBranch, tone: 'indigo' },
-  notebook: { label: 'Notebook session', icon: NotebookPen, tone: 'indigo' },
+const KIND_META: Record<RunKind, { label: string; word: string; icon: typeof Workflow }> = {
+  tool: { label: 'Tool run', word: 'Tool', icon: Wrench },
+  workflow: { label: 'Workflow run', word: 'Workflow', icon: GitBranch },
+  notebook: { label: 'Notebook session', word: 'Notebook', icon: NotebookPen },
 }
 const KIND_FILTER_LABEL: Record<RunKind, string> = { tool: 'Tool runs', workflow: 'Workflows', notebook: 'Notebook sessions' }
 const kindOf = (task: TesTask): RunKind => (sessionRuntime(task.tags) !== null ? 'notebook' : 'tool')
@@ -953,7 +952,6 @@ onUnmounted(() => {
         <table class="data-table data-table-tall">
           <thead class="max-sm:hidden">
             <tr>
-              <th class="w-12 pl-5 pr-0">Kind</th>
               <th class="pl-5">Run</th>
               <th class="hidden sm:table-cell">State</th>
               <th v-if="desktop" class="hidden lg:table-cell">Runs on</th>
@@ -961,7 +959,7 @@ onUnmounted(() => {
               <th v-if="!groupId" class="hidden 2xl:table-cell">Group</th>
               <th class="hidden text-right sm:table-cell">Created</th>
               <th class="num hidden lg:table-cell">Duration</th>
-              <th class="w-10 pr-4 sm:w-28"><span class="sr-only">Actions</span></th>
+              <th class="w-10 pr-4 sm:w-28 sm:pr-6"><span class="sr-only">Actions</span></th>
             </tr>
           </thead>
           <tbody>
@@ -972,11 +970,9 @@ onUnmounted(() => {
               :class="task.id ? 'cursor-pointer' : ''"
               @click="task.id && openTask(task.id)"
             >
-              <td class="w-12 pl-5 pr-0 max-sm:align-top max-sm:pt-3">
-                <KindTile :icon="KIND_META[kindOf(task)].icon" :tone="KIND_META[kindOf(task)].tone" :label="KIND_META[kindOf(task)].label" />
-              </td>
               <td class="w-full max-w-0 pl-5">
-                <span class="flex items-start gap-3">
+                <span class="flex items-center gap-3">
+                  <KindTile :icon="KIND_META[kindOf(task)].icon" :label="KIND_META[kindOf(task)].label" />
                   <span class="min-w-0">
                     <RouterLink
                       v-if="task.id"
@@ -985,17 +981,17 @@ onUnmounted(() => {
                       @click.stop
                     >{{ runTitle(task) }}</RouterLink>
                     <span v-else class="line-clamp-2 break-words font-medium text-foreground">{{ runTitle(task) }}</span>
-                    <span class="mt-1 block text-xs text-muted-foreground"><span :title="spaced([kindLine(task), taskResources(task) || resourcesHint(task)])">{{ originLine(task) }}</span></span>
+                    <span class="mt-1 flex flex-wrap gap-x-3 text-xs text-muted-foreground" :title="spaced([kindLine(task), taskResources(task) || resourcesHint(task)])"><span>{{ KIND_META[kindOf(task)].word }}</span> <span v-if="originLine(task) !== KIND_META[kindOf(task)].label">{{ originLine(task) }}</span></span>
+                    <span class="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 sm:hidden">
+                      <StatusPill
+                        v-if="task.state === 'COMPLETE'"
+                        :state="stateLabel(task)"
+                        tone="done"
+                      />
+                      <StatusPill v-else :state="stateLabel(task)" />
+                      <span v-if="task.creation_time" class="text-xs text-muted-foreground">Created {{ relativeTime(task.creation_time) }}</span>
+                    </span>
                   </span>
-                </span>
-                <span class="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 sm:hidden">
-                  <StatusPill
-                    v-if="task.state === 'COMPLETE'"
-                    :state="stateLabel(task)"
-                    tone="done"
-                  />
-                  <StatusPill v-else :state="stateLabel(task)" />
-                  <span v-if="task.creation_time" class="text-xs text-muted-foreground">Created {{ relativeTime(task.creation_time) }}</span>
                 </span>
               </td>
               <td class="hidden whitespace-nowrap sm:table-cell">
@@ -1006,14 +1002,14 @@ onUnmounted(() => {
                 />
                 <StatusPill v-else :state="stateLabel(task)" />
               </td>
-              <td v-if="desktop" class="hidden whitespace-nowrap text-[13px] lg:table-cell">
+              <td v-if="desktop" class="hidden whitespace-nowrap text-[13px] text-muted-foreground lg:table-cell">
                 <span v-if="isLocalRun(task.tags)">This computer</span>
                 <span v-else>Realm</span>
               </td>
-              <td v-else class="hidden whitespace-nowrap text-[13px] lg:table-cell">
+              <td v-else class="hidden whitespace-nowrap text-[13px] text-muted-foreground lg:table-cell">
                 <RouterLink v-if="nodeOf(task)" :to="{ name: 'node', params: { nodeId: nodeOf(task)! } }" class="hover:underline" @click.stop>{{ displayName(nodeOf(task)) }}</RouterLink>
               </td>
-              <td v-if="!groupId" class="hidden whitespace-nowrap text-[13px] 2xl:table-cell">
+              <td v-if="!groupId" class="hidden whitespace-nowrap text-[13px] text-muted-foreground 2xl:table-cell">
                 <RouterLink v-if="taskGroup(task)" :to="{ name: 'group', params: { id: taskGroup(task)!.id } }" class="hover:underline" @click.stop>
                   <span :class="taskGroup(task)!.mono ? 'font-mono text-xs' : ''">{{ taskGroup(task)!.text }}</span>
                 </RouterLink>
@@ -1024,7 +1020,7 @@ onUnmounted(() => {
               <td class="num hidden whitespace-nowrap text-xs text-muted-foreground lg:table-cell" :title="durationHint(task)">
                 {{ taskDuration(task) || '-' }}
               </td>
-              <td class="w-10 pr-4 sm:w-28">
+              <td class="w-10 pr-4 sm:w-28 sm:pr-6">
                 <span class="flex items-center justify-end gap-1">
                   <span v-if="task.id" class="hidden items-center gap-1 sm:inline-flex">
                     <IconButton v-if="isTerminalTesState(task.state)" label="Run again" @click.stop="rerun(task.id)"><RotateCcw class="h-4 w-4" /></IconButton>
@@ -1035,30 +1031,29 @@ onUnmounted(() => {
               </td>
             </tr>
             <tr v-for="run in row.workflow" :key="run.run_id" class="cursor-pointer" data-workflow-run @click="openWorkflowRun(run)">
-              <td class="w-12 pl-5 pr-0 max-sm:align-top max-sm:pt-3">
-                <KindTile :icon="KIND_META.workflow.icon" :tone="KIND_META.workflow.tone" :label="KIND_META.workflow.label" />
-              </td>
               <td class="w-full max-w-0 pl-5">
+                <span class="flex items-center gap-3"><KindTile :icon="GitBranch" :label="KIND_META.workflow.label" /><span class="min-w-0">
                 <button type="button" class="line-clamp-2 break-words text-left font-medium text-foreground hover:underline" @click.stop="openWorkflowRun(run)">{{ run.workflow_name || run.workflow_id }}</button>
-                <span class="mt-1 block text-xs text-muted-foreground sm:truncate" :title="`Version ${run.version}`">{{ runOrigin(run) }}</span>
+                <span class="mt-1 flex flex-wrap gap-x-3 text-xs text-muted-foreground" :title="`Version ${run.version}`"><span>Workflow</span> <span>{{ runOrigin(run) }}</span></span>
                 <span class="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 sm:hidden">
                   <StatusPill v-if="stateTone(run.state) === 'done'" :state="runStateLabel(run.state)" tone="done" />
                   <StatusPill v-else :state="runStateLabel(run.state)" />
                   <span v-if="run.created_at" class="text-xs text-muted-foreground">Created {{ relativeTime(run.created_at) }}</span>
                 </span>
+                </span></span>
               </td>
               <td class="hidden whitespace-nowrap sm:table-cell">
                 <StatusPill v-if="stateTone(run.state) === 'done'" :state="runStateLabel(run.state)" tone="done" />
                 <StatusPill v-else :state="runStateLabel(run.state)" />
               </td>
-              <td v-if="desktop" class="hidden whitespace-nowrap text-[13px] lg:table-cell">{{ run.local_only ? 'This computer' : 'Realm' }}</td>
-              <td v-else class="hidden whitespace-nowrap text-[13px] lg:table-cell">{{ run.holder || run.node_id ? displayName(run.holder ?? run.node_id) : '' }}</td>
-              <td v-if="!groupId" class="hidden whitespace-nowrap text-[13px] 2xl:table-cell">{{ groupNameById.get(run.group_id) ?? truncateMiddle(run.group_id) }}</td>
+              <td v-if="desktop" class="hidden whitespace-nowrap text-[13px] text-muted-foreground lg:table-cell">{{ run.local_only ? 'This computer' : 'Realm' }}</td>
+              <td v-else class="hidden whitespace-nowrap text-[13px] text-muted-foreground lg:table-cell">{{ run.holder || run.node_id ? displayName(run.holder ?? run.node_id) : '' }}</td>
+              <td v-if="!groupId" class="hidden whitespace-nowrap text-[13px] text-muted-foreground 2xl:table-cell">{{ groupNameById.get(run.group_id) ?? truncateMiddle(run.group_id) }}</td>
               <td class="hidden whitespace-nowrap text-right text-xs text-muted-foreground sm:table-cell" :title="run.created_at ? formatDateTime(run.created_at) : undefined">
                 {{ run.created_at ? relativeTime(run.created_at) : '-' }}
               </td>
               <td class="num hidden whitespace-nowrap text-xs text-muted-foreground lg:table-cell">{{ workflowDuration(run) || '-' }}</td>
-              <td class="w-10 pr-4 sm:w-28">
+              <td class="w-10 pr-4 sm:w-28 sm:pr-6">
                 <span class="flex items-center justify-end gap-1">
                   <IconButton v-if="mayRunAgain(run)" label="Run again" class="hidden sm:inline-flex" @click.stop="runAgain(run)"><RotateCcw class="h-4 w-4" /></IconButton>
                   <ChevronRight class="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
@@ -1066,18 +1061,17 @@ onUnmounted(() => {
               </td>
             </tr>
             <tr v-for="run in row.start" :key="run.firing_id" class="cursor-pointer" :data-start-run="run.state" @click="openStart(run)">
-              <td class="w-12 pl-5 pr-0 max-sm:align-top max-sm:pt-3">
-                <KindTile :icon="GitBranch" label="Workflow start" />
-              </td>
               <td class="w-full max-w-0 pl-5">
+                <span class="flex items-center gap-3"><KindTile :icon="GitBranch" label="Workflow start" /><span class="min-w-0">
                 <button type="button" class="line-clamp-2 break-words text-left font-medium text-foreground hover:underline" @click.stop="openStart(run)">{{ startName(run) }}</button>
-                <span class="mt-1 block text-xs text-muted-foreground sm:truncate" :title="startText(run)">{{ startOrigin(run) }}</span>
+                <span class="mt-1 flex flex-wrap gap-x-3 text-xs text-muted-foreground" :title="startText(run)"><span>Workflow</span> <span>{{ startOrigin(run) }}</span></span>
                 <span class="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 sm:hidden">
                   <Tooltip :label="progressText(run)"><StatusPill :state="runState(run).label" :tone="runState(run).tone" tabindex="0" /></Tooltip>
                   <span v-if="stepCount(run)" class="text-xs tabular-nums text-muted-foreground">{{ stepCount(run) }} steps<span class="sr-only"> completed</span></span>
                   <span v-else class="sr-only">{{ progressText(run) }}</span>
                   <span v-if="run.created_at" class="text-xs text-muted-foreground">Created {{ relativeTime(run.created_at) }}</span>
                 </span>
+                </span></span>
               </td>
               <td class="hidden whitespace-nowrap sm:table-cell">
                 <span class="inline-flex items-center gap-2">
@@ -1086,12 +1080,12 @@ onUnmounted(() => {
                   <span v-else class="sr-only">{{ progressText(run) }}</span>
                 </span>
               </td>
-              <td v-if="desktop" class="hidden whitespace-nowrap text-[13px] lg:table-cell">Realm</td>
-              <td v-else class="hidden whitespace-nowrap text-[13px] lg:table-cell">{{ displayName(run.holder ?? localNodeId) }}</td>
-              <td v-if="!groupId" class="hidden whitespace-nowrap text-[13px] 2xl:table-cell">{{ groupNameById.get(run.group_id) ?? truncateMiddle(run.group_id) }}</td>
+              <td v-if="desktop" class="hidden whitespace-nowrap text-[13px] text-muted-foreground lg:table-cell">Realm</td>
+              <td v-else class="hidden whitespace-nowrap text-[13px] text-muted-foreground lg:table-cell">{{ displayName(run.holder ?? localNodeId) }}</td>
+              <td v-if="!groupId" class="hidden whitespace-nowrap text-[13px] text-muted-foreground 2xl:table-cell">{{ groupNameById.get(run.group_id) ?? truncateMiddle(run.group_id) }}</td>
               <td class="hidden whitespace-nowrap text-right text-xs text-muted-foreground sm:table-cell" :title="formatDateTime(run.created_at)">{{ relativeTime(run.created_at) }}</td>
               <td class="num hidden whitespace-nowrap text-xs text-muted-foreground lg:table-cell">{{ startDuration(run) || '-' }}</td>
-              <td class="w-10 pr-4 sm:w-28">
+              <td class="w-10 pr-4 sm:w-28 sm:pr-6">
                 <span class="flex items-center justify-end gap-1">
                   <IconButton v-if="againOf(run)" label="Run again" class="hidden sm:inline-flex" data-start-again @click.stop="router.push(againOf(run)!)"><RotateCcw class="h-4 w-4" /></IconButton>
                   <ChevronRight class="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
