@@ -3,7 +3,7 @@
 // and says how many beside its title; its full screen shows all of them, with the pager past ten.
 // A List of runs can show the counts of their states as chips that filter it, and the steps of a run.
 import { computed, nextTick, ref, shallowRef, watch } from 'vue'
-import { useRouter } from 'vue-router'
+import { RouterLink, useRouter } from 'vue-router'
 import { useMediaQuery } from '@vueuse/core'
 import FilterChips from '@/components/ui/FilterChips.vue'
 import ListPager from '@/components/ui/ListPager.vue'
@@ -106,8 +106,8 @@ watch([() => rows.value.length, box.width, box.height, bounded, () => settings.v
     found = await heights()
   }
   if (!found) return
-  // A cut list on a narrow window says how many show in its foot, which is not there yet.
-  fitted.value = rowsWithFoot(area.value!.clientHeight, found, !beside.value && !foot.value && !recordError.value ? FOOT : 0).rows
+  // The foot of a cut list is not there yet: the way to all runs, or on a narrow window how many show.
+  fitted.value = rowsWithFoot(area.value!.clientHeight, found, !foot.value && !recordError.value && (runs.value || !beside.value) ? FOOT : 0).rows
   measuring.value = false
 }, { flush: 'post' })
 const page = ref(1)
@@ -130,7 +130,7 @@ const foot = computed(() => {
   const found = result.value
   if (!found || !found.rows.length) return ''
   const limited = found.count > found.rows.length ? `The first ${formatCount(found.rows.length)} of ${many(found.count)}.` : ''
-  return [count.value && !beside.value ? `${count.value} show here.` : '', limited].filter(Boolean).join(' ')
+  return [count.value && !beside.value ? `Showing ${count.value}.` : '', limited].filter(Boolean).join(' ')
 })
 const partialLine = computed(() => (view.missing.value.length ? `${view.missing.value.join(', ')} did not answer. These are the rows of the nodes that answered.` : (view.note.value ?? 'Not every row could be read.')))
 
@@ -213,7 +213,10 @@ async function openRecord(id: string) {
         </ul>
       </div>
       <ListPager v-if="!bounded && !preview && rows.length > 10" v-model:page="page" v-model:page-size="pageSize" :total="rows.length" class="shrink-0" />
-      <p v-if="foot || recordError" class="shrink-0 px-4 py-2 text-xs" :class="recordError ? 'text-destructive' : 'text-muted-foreground'" data-foot>{{ recordError ?? foot }}</p>
+      <div v-if="foot || recordError || (runs && cut)" class="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2 text-xs">
+        <p v-if="foot || recordError" :class="recordError ? 'text-destructive' : 'text-muted-foreground'" data-foot>{{ recordError ?? foot }}</p>
+        <RouterLink v-if="runs && cut" :to="{ name: 'compute', query: { tab: 'monitor' }, hash: '#monitor-runs' }" class="ml-auto text-primary hover:underline" data-all-runs>Open Monitor</RouterLink>
+      </div>
     </template>
     <StageNote v-else-if="view.stage.value.stage !== 'shown'" :stage="view.stage.value" />
   </div>

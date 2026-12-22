@@ -136,7 +136,7 @@ watch(
   [() => entries.value.length, inFolder, () => files.ready.value],
   () => {
     const lead = inFolder.value || inside.value ? '' : 'My files, '
-    win.subtitle.value = !files.ready.value ? null : `${lead}${count(entries.value.length)}`
+    win.subtitle.value = !files.ready.value || !entries.value.length ? null : `${lead}${count(entries.value.length)}`
   },
   { immediate: true },
 )
