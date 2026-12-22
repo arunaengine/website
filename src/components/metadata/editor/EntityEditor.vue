@@ -87,7 +87,7 @@ function addOptional() {
 </script>
 
 <template>
-  <section v-if="entity" class="surface">
+  <section v-if="entity">
     <EntityHeader
       :draft="draft"
       :entity="entity"
@@ -96,7 +96,8 @@ function addOptional() {
       @select="(id) => emit('select', id)"
     />
 
-    <div v-if="loose.length" class="border-t border-border-subtle px-5 py-2.5"><IssueMark :issues="loose" /></div>
+    <div class="surface">
+    <div v-if="loose.length" class="border-b border-border-subtle px-5 py-2.5"><IssueMark :issues="loose" /></div>
 
     <RootForm
       v-if="isRoot"
@@ -150,7 +151,7 @@ function addOptional() {
         @update="(next) => emit('update', next)"
       />
     </div>
-
+    </div>
   </section>
 
   <EmptyState v-else title="Pick something on the left to edit it" />

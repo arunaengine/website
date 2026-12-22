@@ -1,6 +1,5 @@
 <script setup lang="ts">
-import IconTile from '@/components/ui/IconTile.vue'
-import { Fingerprint, ShieldAlert } from '@lucide/vue'
+import { Fingerprint, Shield } from '@lucide/vue'
 import { computed, ref, watch } from 'vue'
 import Badge from '@/components/ui/Badge.vue'
 import Button from '@/components/ui/Button.vue'
@@ -13,6 +12,7 @@ import DialogFooter from '@/components/ui/DialogFooter.vue'
 import DialogClose from '@/components/ui/DialogClose.vue'
 import Input from '@/components/ui/Input.vue'
 import Notice from '@/components/ui/Notice.vue'
+import SectionHeading from '@/components/ui/SectionHeading.vue'
 import Textarea from '@/components/ui/Textarea.vue'
 import { useAruna } from '@/composables/useAruna'
 import { listPersistentIds, pidStateMeta, withdrawPid, type PersistentIdView } from '@/lib/pid'
@@ -108,14 +108,10 @@ async function confirm() {
 </script>
 
 <template>
-  <section v-if="canWithdraw" class="surface overflow-hidden">
-    <header class="flex items-center gap-3 border-b border-border-subtle px-5 py-3.5">
-      <IconTile :icon="ShieldAlert" tone="warn" size="sm" />
-      <h2 class="type-card-title">Administration</h2>
-    </header>
-
-    <div class="flex flex-wrap items-center gap-2 p-5">
-      <span class="text-xs text-muted-foreground">Persistent identifier</span>
+  <section v-if="canWithdraw">
+    <SectionHeading title="Administration" :icon="Shield" />
+    <div class="surface flex flex-wrap items-center gap-x-3 gap-y-2 p-5">
+      <span class="text-sm text-muted-foreground">Persistent ID</span>
       <code class="min-w-0 break-all font-mono text-xs text-foreground" :title="view?.value ?? undefined"><span class="sm:hidden">{{ truncateMiddle(view?.value ?? '', 18, 10) }}</span><span class="max-sm:hidden">{{ view?.value }}</span></code>
       <Badge state :variant="meta.variant">{{ meta.label }}</Badge>
       <Button

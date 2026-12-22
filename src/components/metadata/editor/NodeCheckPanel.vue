@@ -1,10 +1,9 @@
 <script setup lang="ts">
-import IconTile from '@/components/ui/IconTile.vue'
 import { computed } from 'vue'
 import Button from '@/components/ui/Button.vue'
 import Notice from '@/components/ui/Notice.vue'
 import Spinner from '@/components/ui/Spinner.vue'
-import InfoHint from '@/components/ui/InfoHint.vue'
+import SectionHeading from '@/components/ui/SectionHeading.vue'
 import type { ProfileValidationPreviewResponse } from '@/lib/api'
 import { collectIssues, type WriteIssue } from '@/lib/crate/issues'
 import { displayName, entityName, findEntity, rootId, type CrateDraft } from '@/lib/crate/editor'
@@ -77,9 +76,9 @@ const profileUnchecked = computed(() => {
 const profileLine = computed(() => {
   const referenced = props.previewResult?.profile_iri || props.previewResult?.profile_id
   if (profileUnchecked.value) {
-    return `Structure only. ${props.profileName} unchecked.`
+    return `Structure checked only. ${props.profileName} unchecked.`
   }
-  return referenced ? `Valid against ${props.profileName || referenced}` : 'No profile referenced'
+  return referenced ? `Valid for ${props.profileName || referenced}` : 'Structure valid. No profile chosen.'
 })
 const problemCount = computed(() => {
   const count = Math.max(violations.value.length, 1)
@@ -94,19 +93,17 @@ function groupName(entityId: string): string {
 </script>
 
 <template>
-  <section data-tour="editor-validation" data-tutorial="dataset-check" class="surface space-y-4 p-5">
-    <div class="flex flex-wrap items-center justify-between gap-3">
-      <div class="flex min-w-0 items-center gap-3">
-        <IconTile :icon="ShieldCheck" :tone="outcome === 'accepted' && !profileUnchecked ? 'ok' : outcome === 'rejected' ? 'failed' : undefined" size="sm" />
-        <h2 class="type-card-title">Validation</h2>
-        <InfoHint label="Checks the draft without saving it." name="About Validation" />
-      </div>
-      <Button variant="outline" size="sm" :disabled="previewRunning && !previewWaiting" @click="emit('preview')">
-        <Spinner v-if="previewRunning" class="text-current" aria-hidden="true" />
-        <RefreshCw v-else class="h-3.5 w-3.5" />
-        {{ outcome === 'none' ? 'Validate' : 'Validate again' }}
-      </Button>
-    </div>
+  <section data-tour="editor-validation" data-tutorial="dataset-check">
+    <SectionHeading title="Validation" :icon="ShieldCheck" info="Checks the draft without saving it">
+      <template #actions>
+        <Button variant="outline" size="sm" :disabled="previewRunning && !previewWaiting" @click="emit('preview')">
+          <Spinner v-if="previewRunning" class="text-current" aria-hidden="true" />
+          <RefreshCw v-else class="h-3.5 w-3.5" />
+          {{ outcome === 'none' ? 'Validate' : 'Validate again' }}
+        </Button>
+      </template>
+    </SectionHeading>
+    <div class="surface space-y-4 p-5">
 
     <p v-if="profileLoading" class="flex items-center gap-2 text-xs text-muted-foreground">
       <Spinner class="text-primary" aria-hidden="true" /> Loading rules…
@@ -124,15 +121,10 @@ function groupName(entityId: string): string {
       <Spinner class="text-primary" aria-hidden="true" /> Validating…
     </p>
 
-    <p v-else-if="outcome === 'none'" class="text-xs text-muted-foreground">Unchecked. Validates on save.</p>
+    <p v-else-if="outcome === 'none'" class="text-xs text-muted-foreground">Unchecked until save</p>
 
     <div v-else-if="outcome === 'accepted'" class="space-y-3">
-      <Notice :tone="profileUnchecked ? 'warning' : 'success'">
-        <p>
-          {{ profileUnchecked ? 'Structure checked only' : 'Passes the checks of the node' }}
-        </p>
-        <p class="mt-0.5 text-xs text-muted-foreground">{{ profileLine }}</p>
-      </Notice>
+      <Notice :tone="profileUnchecked ? 'warning' : 'success'">{{ profileLine }}</Notice>
       <section v-for="group in advisoryGroups" :key="group.entityId" class="rounded-lg border border-border">
         <header class="flex items-center justify-between gap-3 border-b border-border-subtle px-3 py-2">
           <div class="min-w-0">
@@ -186,5 +178,6 @@ function groupName(entityId: string): string {
     </div>
 
     <slot />
+    </div>
   </section>
 </template>

@@ -23,6 +23,7 @@ const IconStub = defineComponent((_, { attrs }) => () => h('i', attrs))
 const EmptyStub = defineComponent(() => () => null)
 
 const NodeCheckPanel = compileClientComponent(new URL('./NodeCheckPanel.vue', import.meta.url), {
+  '@/components/ui/SectionHeading.vue': moduleDefault(defineComponent({ props: { title: String }, setup: (props, { slots }) => () => h('header', [h('h2', props.title), slots.actions?.()]) })),
   vue: VueRuntime,
   '@lucide/vue': new Proxy({}, { get: () => IconStub }),
   '@/components/ui/Button.vue': moduleDefault(ButtonStub),
@@ -62,7 +63,7 @@ describe('NodeCheckPanel', () => {
   it('waits for an explicit run before it says anything', async () => {
     const mounted = await mount({})
 
-    expect(content(mounted.root)).toContain('Unchecked. Validates on save.')
+    expect(content(mounted.root)).toContain('Unchecked until save')
     expect(button(mounted.root, 'Validate')).toBeDefined()
     mounted.app.unmount()
   })
@@ -70,8 +71,7 @@ describe('NodeCheckPanel', () => {
   it('reports an accepted draft without a profile', async () => {
     const mounted = await mount({ previewResult: verdict() })
 
-    expect(content(mounted.root)).toContain('Passes the checks of the node')
-    expect(content(mounted.root)).toContain('No profile referenced')
+    expect(content(mounted.root)).toContain('Structure valid. No profile chosen.')
     expect(content(mounted.root)).not.toContain('would reject')
     mounted.app.unmount()
   })
@@ -82,7 +82,7 @@ describe('NodeCheckPanel', () => {
       profileName: 'Genomics profile',
     })
 
-    expect(content(mounted.root)).toContain('Valid against Genomics profile')
+    expect(content(mounted.root)).toContain('Valid for Genomics profile')
     mounted.app.unmount()
   })
 
@@ -94,10 +94,8 @@ describe('NodeCheckPanel', () => {
     })
     const text = content(mounted.root)
 
-    expect(text).not.toContain('Passes the checks of the node')
-    expect(text).toContain('Structure checked only')
-    expect(text).toContain('Structure only. Process Run Crate unchecked.')
-    expect(text).not.toContain('Valid against')
+    expect(text).toContain('Structure checked only. Process Run Crate unchecked.')
+    expect(text).not.toContain('Valid for')
     mounted.app.unmount()
   })
 

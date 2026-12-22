@@ -158,7 +158,7 @@ describe('the dataset editor under the tutorial', () => {
     await jumpTo(personId)
     await type(row(personId, 'name'), 'Ada Lovelace')
 
-    await until(() => content(mounted.root).includes('Passes the checks'), 'the node checked the draft')
+    await until(() => content(mounted.root).includes('Valid for'), 'the node checked the draft')
     expect(jumpButtons()).toEqual([])
     expect(saveButton().props.disabled).toBe(false)
     expect(mounted.fetchSpy).not.toHaveBeenCalled()

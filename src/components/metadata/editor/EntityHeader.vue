@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import IconTile from '@/components/ui/IconTile.vue'
 import { computed, ref, watch } from 'vue'
-import Badge from '@/components/ui/Badge.vue'
 import Button from '@/components/ui/Button.vue'
 import CopyButton from '@/components/ui/CopyButton.vue'
 import Input from '@/components/ui/Input.vue'
@@ -9,6 +8,7 @@ import Notice from '@/components/ui/Notice.vue'
 import Popover from '@/components/ui/Popover.vue'
 import Separator from '@/components/ui/Separator.vue'
 import TypeDialog from './TypeDialog.vue'
+import { entityIcon } from './icons'
 import {
   addValue,
   displayName,
@@ -28,7 +28,7 @@ import {
 import { orphanedDataEntities } from '@/lib/crate/orphans'
 import { linkReference, rootParts } from '@/lib/crate/references'
 import { matchRorByName } from '@/lib/lookup/ror'
-import { truncateMiddle } from '@/lib/utils'
+import { spaced, truncateMiddle } from '@/lib/utils'
 import type { LookupHit } from '@/lib/lookup/types'
 import type { VocabIndex } from '@/lib/profiles/vocabulary'
 import { FileJson2, Pencil, Plus, Trash2, X } from '@lucide/vue'
@@ -45,11 +45,6 @@ const typeOpen = ref(false)
 const confirmRemove = ref(false)
 
 const group = computed(() => entityGroup(props.draft, props.entity))
-const badge = computed(() => {
-  if (group.value === 'root') return 'Dataset'
-  if (group.value !== 'data') return 'Contextual'
-  return props.entity.types.map(typeLabel).includes('File') ? 'File' : 'Dataset'
-})
 // A new dataset has no id yet: the node mints one when it is created.
 const datasetId = computed(() => (group.value === 'root' ? props.draft.documentId ?? '' : ''))
 const uses = computed(() => referencesTo(props.draft, props.entity.id).map((use) => ({
@@ -125,12 +120,10 @@ function applyRor() {
 </script>
 
 <template>
-  <header class="border-b border-border-subtle px-5 py-3" :class="group === 'root' ? 'flex flex-wrap items-center gap-x-4 gap-y-2' : 'space-y-1.5'">
-    <div class="flex flex-wrap items-center gap-x-2 gap-y-1" :class="group === 'root' ? 'flex-1' : ''">
-      <IconTile v-if="group === 'root'" :icon="FileJson2" size="sm" class="mr-1" />
-      <!-- The dataset itself is named by its title and its types below. -->
-      <Badge v-if="group !== 'root'" variant="secondary">{{ badge }}</Badge>
-      <h2 class="min-w-0 flex-1 truncate type-card-title">
+  <header class="mb-3" :class="group === 'root' ? 'flex flex-wrap items-center gap-x-4 gap-y-2' : 'space-y-1.5'">
+    <div class="flex min-h-8 min-w-0 items-center gap-2.5" :class="group === 'root' ? 'flex-1' : ''">
+      <IconTile :icon="group === 'root' ? FileJson2 : entityIcon(entity, false)" tone="aqua" size="xs" />
+      <h2 class="type-section-title min-w-0 flex-1 break-words">
         {{ group === 'root' ? 'General' : displayName(entity) }}
       </h2>
       <Popover v-if="uses.length" align="start">
@@ -149,7 +142,7 @@ function applyRor() {
                 class="w-full truncate rounded-sm px-1 py-1 text-left text-xs text-muted-foreground hover:bg-muted/40 hover:text-foreground"
                 @click="emit('select', use.entityId)"
               >
-                {{ use.name }} · {{ use.label }}
+                {{ spaced([use.name, use.label]) }}
               </button>
             </li>
           </ul>

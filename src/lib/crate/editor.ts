@@ -6,6 +6,7 @@
 
 import { rorOf } from '@/lib/identifiers'
 import { slugify, uniqueId } from '@/lib/profiles/emit'
+import { entityTypeWords } from '@/lib/profiles/entityTypes'
 import { isAbsoluteUri, isRecord, normalizeTypeUri, SCHEMA_ORG, termNameFromUri } from '@/lib/profiles/uri'
 import { datatypeKind, type VocabIndex, type VocabTerm } from '@/lib/profiles/vocabulary'
 import { validateRequiredInstances } from '@/lib/profiles/validate'
@@ -145,6 +146,7 @@ export function typeLabel(type: string): string {
   return termNameFromUri(type)
 }
 
+// ContainerImage and the like fall back to their words, "Container image".
 const TYPE_NAMES: Readonly<Record<string, string>> = {
   IndividualProduct: 'Instrument',
   CreateAction: 'Run',
@@ -165,7 +167,7 @@ const TYPE_NAMES: Readonly<Record<string, string>> = {
 /** The plain name a type is shown by; typeLabel stays the schema name. */
 export function typeName(type: string): string {
   const label = typeLabel(type)
-  return TYPE_NAMES[label] ?? label
+  return TYPE_NAMES[label] ?? entityTypeWords(type)
 }
 
 // RO-Crate names a data entity File; schema.org calls the same thing a

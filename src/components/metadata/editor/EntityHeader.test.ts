@@ -60,6 +60,7 @@ afterEach(() => {
 })
 
 const EntityHeader = compileClientComponent(new URL('./EntityHeader.vue', import.meta.url), {
+  './icons': await import('./icons'),
   vue: VueRuntime,
   '@lucide/vue': new Proxy({}, { get: () => EmptyStub }),
   '@/components/ui/Badge.vue': moduleDefault(BadgeStub),
@@ -154,7 +155,7 @@ describe('EntityHeader', () => {
     const mounted = await mount('#ada-lovelace', [], selections)
 
     expect(content(mounted.root)).toContain('Used by 1')
-    await click(button(mounted.root, 'Example dataset · author'))
+    await click(button(mounted.root, 'Example dataset\u2003author'))
 
     expect(selections).toEqual(['./'])
     mounted.app.unmount()
