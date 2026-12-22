@@ -4,7 +4,6 @@ import OverviewCell from '@/components/dashboard/OverviewCell.vue'
 import RecentRunsCard from '@/components/dashboard/RecentRunsCard.vue'
 import Button from '@/components/ui/Button.vue'
 import CopyButton from '@/components/ui/CopyButton.vue'
-import IconTile from '@/components/ui/IconTile.vue'
 import Pagination from '@/components/ui/Pagination.vue'
 import Notice from '@/components/ui/Notice.vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
@@ -48,7 +47,7 @@ import TabsTrigger from '@/components/ui/TabsTrigger.vue'
 import TabsContent from '@/components/ui/TabsContent.vue'
 import { computed, nextTick, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
-import { ArrowRight, Boxes, Cable, ChartArea, ChevronRight, CircleCheck, ClipboardCheck, Clock, Copy, Database, Ellipsis, FileJson2, Files, FolderOpen, Gauge, Globe, HardDrive, Inbox, Key, KeyRound, LayoutDashboard, Link, ListChecks, Lock, LogOut, Package, Pencil, Plug, ScrollText, Server, ShieldAlert, ShieldCheck, SlidersHorizontal, Trash2, Users, Workflow } from '@lucide/vue'
+import { Boxes, ChartArea, Copy, Ellipsis, FileJson2, Files, Gauge, HardDrive, Inbox, KeyRound, LogOut, Package, Pencil, ShieldCheck, Trash2, Users, Workflow } from '@lucide/vue'
 import { useAruna } from '@/composables/useAruna'
 import { useJoinRequests } from '@/composables/useJoinRequests'
 import { usePortalFeatures } from '@/composables/usePortalFeatures'
@@ -57,7 +56,7 @@ import { writesInGroup } from '@/composables/useWorkflowCatalog'
 import { assessQuota, quotaCountedBytes, referencedBytes, storedLogicalBytes, QUOTA_STATE_BADGES } from '@/lib/quota'
 import { featureEnabled } from '@/lib/config'
 import { OFFLINE_WRITE_HINT, useConnectivity } from '@/lib/connectivity'
-import { errorMessage, formatBytes, formatNumber, relativeTime } from '@/lib/utils'
+import { errorMessage, formatBytes, formatNumber, relativeTime, truncateMiddle } from '@/lib/utils'
 import { useRouteTab } from '@/composables/useRouteTab'
 import { useRemotePicker } from '@/composables/usePicker'
 import { useRealmNodes } from '@/composables/useRealmNodes'
@@ -276,6 +275,19 @@ const featuresVisible = computed(() => isMember.value || isRealmAdmin.value)
 // What waits for approval is read with the group, so its tab shows the count before it opens.
 const approvals = useApprovals(() => ({ groupId: isMember.value ? props.groupId : '', groupAdmin: canAdminGroup.value }))
 
+const groupTabs = computed<Array<{ value: string; label: string; count?: number | null; waiting?: number }>>(() => [
+  { value: 'stats', label: 'Overview' },
+  { value: 'members', label: 'Members', count: membersHidden.value ? undefined : members.value.length },
+  { value: 'roles', label: 'Roles', count: group.value?.roles.length },
+  ...(sourcesVisible.value ? [{ value: 'sources', label: 'Data sources', count: shown('connectors') ? connectorCount.value : undefined }] : []),
+  ...(canAdminStorage.value ? [{ value: 'storage', label: 'Storage', count: backendCount.value }] : []),
+  ...(policiesTabVisible.value ? [{ value: 'policies', label: 'Policies' }] : []),
+  ...(isMember.value ? [{ value: 'approvals', label: 'Approvals', waiting: approvals.count.value || undefined }] : []),
+  ...(isMember.value ? [{ value: 'plugins', label: 'Plugins' }] : []),
+  ...(featuresVisible.value ? [{ value: 'features', label: 'Features' }] : []),
+  ...(canAdminGroup.value ? [{ value: 'secrets', label: 'Secrets' }, { value: 'audit', label: 'Audit trail' }] : []),
+])
+
 // Route-driven tab state (?tab=…) so sections deep-link like ComputeView.
 const TAB_NAMES = ['stats', 'members', 'roles', 'sources', 'storage', 'policies', 'audit', 'features', 'plugins', 'approvals', 'secrets']
 const routeTab = useRouteTab(TAB_NAMES, 'stats')
@@ -493,10 +505,10 @@ async function leave() {
       </template>
       <template v-if="group" #description>
         <span class="flex flex-wrap items-center gap-x-4 gap-y-1">
-          <span v-if="canManage" class="inline-flex items-center gap-1.5"><ShieldCheck class="size-4" />Admin</span>
-          <span v-else-if="isMember" class="inline-flex items-center gap-1.5"><Users class="size-4" />{{ readRoles || 'Member' }}</span>
-          <span v-if="!membersHidden" class="inline-flex items-center gap-1.5"><Users class="size-4" /><b class="font-medium text-foreground">{{ formatCount(members.length) }}</b> {{ members.length === 1 ? 'member' : 'members' }}</span>
-          <span class="inline-flex items-center gap-1.5 font-mono text-xs" :title="group.group_id">{{ group.group_id }}<CopyButton :value="group.group_id" label="Copy group id" /></span>
+          <span v-if="canManage" >Admin</span>
+          <span v-else-if="isMember">{{ readRoles || 'Member' }}</span>
+          <span v-if="!membersHidden">{{ formatCount(members.length) }} {{ members.length === 1 ? 'member' : 'members' }}</span>
+          <span class="inline-flex items-center gap-1.5 font-mono text-xs max-sm:hidden" :title="group.group_id">{{ truncateMiddle(group.group_id) }}<CopyButton :value="group.group_id" label="Copy group id" /></span>
         </span>
       </template>
       <template #actions>
@@ -523,10 +535,8 @@ async function leave() {
             <DropdownMenuContent align="end" class="w-52">
               <DropdownMenuItem v-if="isMember" @click="leave"><LogOut class="h-3.5 w-3.5" /> Leave group</DropdownMenuItem>
               <DropdownMenuItem
-                v-if="canAdminGroup"
+                v-if="canAdminGroup && !writesDisabled"
                 class="text-destructive focus:text-destructive"
-                :disabled="writesDisabled"
-                :title="writesDisabled ? OFFLINE_WRITE_HINT : undefined"
                 @click="deleteOpen = true"
               >
                 <Trash2 class="h-3.5 w-3.5" /> Delete group
@@ -555,10 +565,10 @@ async function leave() {
         <OverviewCell id="storage-use" class="scroll-mt-24" label="Storage" :icon="HardDrive" info="Stored data counts against the quota; referenced data stays at its source.">
           <template #value>{{ formatBytes(storageBytes) }}</template>
           <template #unit>{{ quotaStatus?.quota_bytes != null ? `of ${formatBytes(quotaStatus.quota_bytes)}` : 'stored' }}</template>
-          <span v-if="referenceBytes"><Link /><b>{{ formatBytes(referenceBytes) }}</b> referenced</span>
+          <span v-if="referenceBytes"><b>{{ formatBytes(referenceBytes) }}</b> referenced</span>
           <span v-if="quotaStatus && quotaStatus.quota_bytes == null">No quota</span>
           <span v-else-if="!quotaStatus">Quota unknown</span>
-          <span v-if="quotaStatus?.ceiling_bytes != null"><ShieldAlert /><b>{{ formatBytes(quotaStatus.ceiling_bytes) }}</b> hard cap</span>
+          <span v-if="quotaStatus?.ceiling_bytes != null"><b>{{ formatBytes(quotaStatus.ceiling_bytes) }}</b> hard cap</span>
           <template v-if="quotaStatus?.quota_bytes != null" #action>
             <QuotaBar
               class="w-full"
@@ -574,16 +584,16 @@ async function leave() {
         </OverviewCell>
         <OverviewCell label="Files" :icon="Files" tone="sky" :to="isMember ? { name: 'buckets', query: { group: group.group_id } } : undefined">
           <template #value>{{ objectCounts ? formatCount(objectCounts.total) : 'Unknown' }}</template>
-          <span v-if="bucketsCounted"><Package /><b>{{ bucketsComplete ? '' : 'at least ' }}{{ formatCount(bucketRows.length) }}</b> {{ bucketRows.length === 1 ? 'bucket' : 'buckets' }}</span>
-          <span v-if="objectCounts?.physicalBlobs != null"><Copy /><b>{{ formatCount(objectCounts.physicalBlobs) }}</b> {{ objectCounts.physicalBlobs === 1 ? 'physical blob location' : 'physical blob locations' }}</span>
+          <span v-if="bucketsCounted"><b>{{ bucketsComplete ? '' : 'at least ' }}{{ formatCount(bucketRows.length) }}</b> {{ bucketRows.length === 1 ? 'bucket' : 'buckets' }}</span>
+          <span v-if="objectCounts?.physicalBlobs != null"><b>{{ formatCount(objectCounts.physicalBlobs) }}</b> {{ objectCounts.physicalBlobs === 1 ? 'physical blob location' : 'physical blob locations' }}</span>
         </OverviewCell>
         <OverviewCell label="Datasets" :icon="FileJson2" tone="aqua" :to="{ name: 'datasets', query: { group: group.group_id } }">
           <template #value>{{ purposeCountLabel(purposeCounts.datasets) }}</template>
-          <span v-if="purposeCounts.profiles != null"><ListChecks /><b>{{ formatCount(purposeCounts.profiles) }}</b> {{ purposeCounts.profiles === 1 ? 'profile' : 'profiles' }}</span>
+          <span v-if="purposeCounts.profiles"><b>{{ formatCount(purposeCounts.profiles) }}</b> {{ purposeCounts.profiles === 1 ? 'profile' : 'profiles' }}</span>
         </OverviewCell>
         <OverviewCell label="Runs" :icon="Workflow" tone="ok">
           <template #value>{{ purposeCountLabel(purposeCounts.runs) }}</template>
-          <span v-if="groupRuns.length && recentRuns.state.value === 'ready'"><CircleCheck class="text-status-ok" /><b>{{ completedRuns }}/{{ groupRuns.length }}</b> recent completed</span>
+          <span v-if="completedRuns && recentRuns.state.value === 'ready'"><b>{{ completedRuns }}/{{ groupRuns.length }}</b> recent completed</span>
         </OverviewCell>
       </div>
       <Notice v-if="quotaAssessment.state === 'over-quota'" tone="warning">
@@ -595,62 +605,24 @@ async function leave() {
 
       <Tabs v-model="tab">
         <div data-tour="group-tabs" class="mb-6">
-          <TabsList class="h-auto flex-wrap">
-            <TabsTrigger value="stats" class="gap-1.5"><LayoutDashboard class="h-3.5 w-3.5" /> Overview</TabsTrigger>
-            <TabsTrigger value="members" class="gap-1.5">
-              <Users class="h-3.5 w-3.5" /> Members
-              <Badge v-if="!membersHidden" variant="outline" size="count">{{ members.length }}</Badge>
+          <TabsList aria-label="Group sections" :picker="groupTabs">
+            <TabsTrigger v-for="entry in groupTabs" :key="entry.value" :value="entry.value">
+              {{ entry.label }}
+              <Badge v-if="entry.waiting" variant="success" size="count" :aria-label="`${formatCount(entry.waiting)} waiting`" data-approvals-count>{{ formatCount(entry.waiting) }}</Badge>
+              <!-- A count still on its way holds its place, so it never moves the tabs. -->
+              <Skeleton v-else-if="entry.count === null" class="h-3 w-2" />
+              <span v-else-if="entry.count !== undefined" class="text-xs tabular-nums text-muted-foreground">{{ formatCount(entry.count) }}</span>
             </TabsTrigger>
-            <TabsTrigger value="roles" class="gap-1.5">
-              <ShieldCheck class="h-3.5 w-3.5" /> Roles
-              <Badge variant="outline" size="count">{{ group.roles.length }}</Badge>
-            </TabsTrigger>
-            <TabsTrigger v-if="sourcesVisible" value="sources" class="gap-1.5">
-              <Cable class="h-3.5 w-3.5" /> Data sources
-              <!-- The pill holds the badge's place, so a late count never moves the tabs. -->
-              <template v-if="shown('connectors')">
-                <Badge v-if="connectorCount !== null" variant="outline" size="count">{{ connectorCount }}</Badge>
-                <Skeleton v-else class="size-5 rounded-full" />
-              </template>
-            </TabsTrigger>
-            <TabsTrigger v-if="policiesTabVisible" value="policies" class="gap-1.5">
-              <ShieldAlert class="h-3.5 w-3.5" /> Policies
-            </TabsTrigger>
-            <TabsTrigger v-if="canAdminStorage" value="storage" class="gap-1.5">
-              <Database class="h-3.5 w-3.5" /> Storage
-              <Badge v-if="backendCount !== null" variant="outline" size="count">{{ backendCount }}</Badge>
-              <Skeleton v-else class="size-5 rounded-full" />
-            </TabsTrigger>
-            <TabsTrigger v-if="canAdminGroup" value="audit" class="gap-1.5">
-              <ScrollText class="h-3.5 w-3.5" /> Audit trail
-            </TabsTrigger>
-            <TabsTrigger v-if="isMember" value="approvals" class="gap-1.5">
-              <ClipboardCheck class="h-3.5 w-3.5" /> Approvals
-              <Badge v-if="approvals.count.value" variant="success" size="count" :aria-label="`${formatCount(approvals.count.value)} waiting`" data-approvals-count>{{ formatCount(approvals.count.value) }}</Badge>
-            </TabsTrigger>
-            <TabsTrigger v-if="featuresVisible" value="features" class="gap-1.5">
-              <SlidersHorizontal class="h-3.5 w-3.5" /> Features
-            </TabsTrigger>
-            <TabsTrigger v-if="isMember" value="plugins" class="gap-1.5"><Plug class="h-3.5 w-3.5" /> Plugins</TabsTrigger>
-            <TabsTrigger v-if="canAdminGroup" value="secrets" class="gap-1.5"><Key class="h-3.5 w-3.5" /> Secrets</TabsTrigger>
           </TabsList>
         </div>
 
         <TabsContent value="stats" class="mt-0 space-y-8">
-          <section v-if="canSeeAccess" aria-labelledby="group-statistics-heading">
-            <SectionHeading id="group-statistics-heading" title="Activity" :icon="Gauge" info="Jobs and tokens count what this node holds." />
-            <div class="surface p-5">
-              <ErrorPanel v-if="groupStatsError" :message="groupStatsError" @retry="loadStats" />
-              <Skeleton v-else-if="!groupStats" class="h-24" />
-              <GroupStatsGrid v-else :stats="groupStats" activity />
-            </div>
-          </section>
-          <div class="grid gap-6 lg:grid-cols-2">
-            <section v-if="isMember" class="flex flex-col" aria-labelledby="group-buckets-heading">
+          <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
+            <section v-if="isMember" class="flex min-w-0 flex-col" aria-labelledby="group-buckets-heading">
               <SectionHeading id="group-buckets-heading" title="Buckets" :icon="Boxes">
                 <template #actions>
                   <Button variant="outline" size="sm" as-child>
-                    <RouterLink :to="{ name: 'buckets', query: { group: group.group_id } }"><FolderOpen class="h-3.5 w-3.5" /> Open in Data</RouterLink>
+                    <RouterLink :to="{ name: 'buckets', query: { group: group.group_id } }">Open in Data</RouterLink>
                   </Button>
                 </template>
               </SectionHeading>
@@ -661,11 +633,10 @@ async function leave() {
                   <p v-else-if="!bucketRows.length && !bucketPages.hasNext.value && !bucketPages.hasPrevious.value" class="px-5 py-4 text-xs text-muted-foreground">{{ bucketsComplete ? 'No buckets yet.' : 'Not every node answered, so buckets may be missing.' }}</p>
                   <ul v-if="buckets !== null && bucketRows.length" class="divide-y divide-border-subtle">
                     <li v-for="row in bucketRows" :key="row.key" class="flex items-center gap-3 px-5 py-3 hover:bg-muted/40">
-                      <IconTile :icon="Package" tone="muted" size="sm" />
+                      <Package class="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                       <span class="min-w-0 flex-1">
                         <RouterLink :to="bucketLink(row.hits[0]!)" class="block truncate text-sm font-medium text-foreground hover:underline">{{ row.bucket }}</RouterLink>
                         <span class="flex flex-wrap items-center gap-x-1 text-xs text-muted-foreground">
-                          <Server class="size-3.5 shrink-0" aria-hidden="true" />
                           <template v-for="(hit, index) in row.hits" :key="hit.node_id">
                             <RouterLink :to="{ name: 'node', params: { nodeId: hit.node_id } }" class="hover:text-foreground hover:underline">{{ nodeLabel(hit.node_id) }}</RouterLink><span v-if="index < row.hits.length - 1">,</span>
                           </template>
@@ -680,7 +651,6 @@ async function leave() {
                         :admin="canAdminGroup"
                         @deleted="loadBuckets"
                       />
-                      <RouterLink :to="bucketLink(row.hits[0]!)" :aria-label="`Open ${row.bucket}`"><ChevronRight class="h-4 w-4 shrink-0 text-muted-foreground" /></RouterLink>
                     </li>
                   </ul>
                   <Pagination v-if="buckets !== null" class="px-5 py-2" :page="bucketPages.page.value" :has-next="bucketPages.hasNext.value" @update:page="turnBuckets" />
@@ -688,11 +658,11 @@ async function leave() {
               </div>
             </section>
 
-            <section class="flex flex-col" aria-labelledby="group-datasets-heading">
+            <section class="flex min-w-0 flex-col" aria-labelledby="group-datasets-heading">
               <SectionHeading id="group-datasets-heading" title="Datasets" :icon="FileJson2">
                 <template #actions>
                   <Button variant="outline" size="sm" as-child>
-                    <RouterLink :to="{ name: 'datasets', query: { group: group.group_id } }"><ArrowRight class="h-3.5 w-3.5" /> All datasets</RouterLink>
+                    <RouterLink :to="{ name: 'datasets', query: { group: group.group_id } }">All datasets</RouterLink>
                   </Button>
                 </template>
               </SectionHeading>
@@ -703,15 +673,11 @@ async function leave() {
                   <ul v-else-if="docs" class="divide-y divide-border-subtle">
                     <li v-for="doc in docs.slice(0, DOC_LIMIT)" :key="doc.document_id">
                       <RouterLink :to="{ name: 'dataset', params: { id: doc.document_id } }" class="flex items-center gap-3 px-5 py-3 hover:bg-muted/40">
-                        <IconTile :icon="FileJson2" tone="muted" size="sm" />
+                        <FileJson2 class="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                         <span class="min-w-0 flex-1">
                           <span class="block truncate text-sm font-medium text-foreground">{{ datasetTitle(doc) }}</span>
-                          <span class="flex flex-wrap items-center gap-x-4 text-xs text-muted-foreground">
-                            <span class="inline-flex items-center gap-1.5"><component :is="doc.public ? Globe : Lock" class="size-3.5" />{{ doc.public ? 'Public' : 'Private' }}</span>
-                            <span class="inline-flex items-center gap-1.5"><Clock class="size-3.5" />Updated {{ relativeTime(doc.updated_at) }}</span>
-                          </span>
+                          <span class="block text-xs text-muted-foreground">{{ doc.public ? 'Public' : 'Private' }}, updated {{ relativeTime(doc.updated_at) }}</span>
                         </span>
-                        <ChevronRight class="h-4 w-4 shrink-0 text-muted-foreground" />
                       </RouterLink>
                     </li>
                   </ul>
@@ -721,6 +687,15 @@ async function leave() {
           </div>
 
           <RecentRunsCard v-if="isMember && recentRuns.state.value !== 'off'" :runs="groupRuns" :state="recentRuns.state.value" />
+
+          <section v-if="canSeeAccess" aria-labelledby="group-statistics-heading">
+            <SectionHeading id="group-statistics-heading" title="Activity" :icon="Gauge" info="Jobs and tokens count what this node holds." />
+            <div class="surface p-5">
+              <ErrorPanel v-if="groupStatsError" :message="groupStatsError" @retry="loadStats" />
+              <Skeleton v-else-if="!groupStats" class="h-24" />
+              <GroupStatsGrid v-else :stats="groupStats" activity />
+            </div>
+          </section>
 
           <section v-if="usageHistoryEnabled" aria-labelledby="usage-history-heading">
             <SectionHeading id="usage-history-heading" title="Usage history" :icon="ChartArea">

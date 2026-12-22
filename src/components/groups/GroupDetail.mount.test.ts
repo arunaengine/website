@@ -342,9 +342,9 @@ describe('Group tab counts', () => {
     const hit = (bucket: string, node_id: string, set_id?: string) => ({ arn: '', bucket, node_id, group_id: 'g1', created_at: '', set_id })
     searchBuckets.mockResolvedValueOnce({ hits: [hit('reef', 'n1'), hit('reef', 'n2'), hit('shared', 'n1', 's1'), hit('shared', 'n2', 's1')], nodes_failed: 0, next_cursor: null })
     const { root } = await mount('/app/groups/g1')
-    const opens = nodes(root).filter((node) => typeof node.props['aria-label'] === 'string' && node.props['aria-label'].startsWith('Open '))
+    const opens = nodes(root).filter((node) => node.tag === 'a' && ['reef', 'shared'].includes(content(node).trim()))
 
-    expect(opens.map((node) => node.props['aria-label'])).toEqual(['Open reef', 'Open reef', 'Open shared'])
+    expect(opens.map((node) => content(node).trim())).toEqual(['reef', 'reef', 'shared'])
     // Only the distributed bucket asks whether it is still pending.
     const pending = nodes(root).filter((node) => node.props['data-pending-set'])
     expect(pending.map((node) => [node.props['data-pending-set'], node.props['data-admin']])).toEqual([['s1', 'true']])
@@ -460,12 +460,11 @@ describe('Group delete control', () => {
     expect(onDeleted).toHaveBeenCalledOnce()
   })
 
-  it('holds the delete back without a connection', async () => {
+  it('leaves the delete out of the menu without a connection', async () => {
     writesDisabled.value = true
     const { root } = await mount('/app/groups/g1')
 
-    expect(deleteButton(root)!.props.disabled).toBe(true)
-    expect(deleteButton(root)!.props.title).toBe('offline')
+    expect(deleteButton(root)).toBeUndefined()
   })
 })
 
