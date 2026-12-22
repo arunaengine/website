@@ -45,7 +45,7 @@ import { apiOrigin } from '@/lib/api'
 import { isDesktop } from '@/lib/desktop'
 import { errorMessage, formatNumber } from '@/lib/utils'
 import { computed, defineAsyncComponent, ref, watch } from 'vue'
-import { Bell, Check, ChevronDown, CircleSlash2, Eye, KeyRound, Laptop, Link2, ListChecks, Lock, LogIn, Monitor, Moon, Palette, Save, Sparkles, Sun, Unplug, UserRound } from '@lucide/vue'
+import { Bell, Check, ChevronDown, ChevronRight, CircleSlash2, Eye, KeyRound, Laptop, Link2, ListChecks, Lock, LogIn, Monitor, Moon, Palette, Save, Sparkles, Sun, Unplug, UserRound } from '@lucide/vue'
 import { SETTINGS_TAB_ANCHORS } from '@/components/layout/nav'
 import { asyncChunkError } from '@/lib/chunk-recovery'
 
@@ -486,8 +486,8 @@ const { mode: appearance, resolved: resolvedTheme, setTheme } = useTheme()
 
       <TabsContent value="notifications" class="w-full page-x mt-0 min-w-0 space-y-8 py-6">
         <NotificationChannels :refresh-revision="panelRevision">
-          <SectionRow v-if="watchesAvailable && shown('watches')" title="Watched resources" :icon="Bell" :note="watchesRead ? (watches.length ? formatNumber(watches.length) : 'None') : ''">
-            <template #actions><Button variant="outline" size="sm" as-child><RouterLink :to="{ name: 'settings-watches' }">Open</RouterLink></Button></template>
+          <SectionRow v-if="watchesAvailable && shown('watches')" class="relative hover:bg-muted/40" title="Watched resources" :icon="Bell" :note="watchesRead ? (watches.length ? formatNumber(watches.length) : 'None') : ''">
+            <template #actions><RouterLink :to="{ name: 'settings-watches' }" aria-label="Open watched resources" class="inline-flex after:absolute after:inset-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><ChevronRight class="size-4 text-muted-foreground" aria-hidden="true" /></RouterLink></template>
           </SectionRow>
         </NotificationChannels>
       </TabsContent>

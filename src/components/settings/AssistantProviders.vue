@@ -221,9 +221,10 @@ async function confirmRemove() {
                 <span class="min-w-0 text-sm font-medium text-foreground">{{ provider.label }}</span>
                 <Spinner v-if="testingId === provider.provider_id" label="Testing the provider" />
                 <Badge state v-else size="sm" :variant="toneVariant(status(provider).tone)">{{ status(provider).label }}</Badge>
+                <span v-if="provider.provider_id === defaultId" class="type-secondary">Default</span>
               </div>
               <p class="flex flex-wrap gap-x-4 type-secondary">
-                <span v-if="provider.provider_id === defaultId">Default</span><span>Model: {{ provider.default_model || 'None chosen' }}</span><span>{{ where(provider) }}</span>
+                <span>Model: {{ provider.default_model || 'None chosen' }}</span><span>{{ where(provider) }}</span>
               </p>
             </div>
             <DropdownMenu>
