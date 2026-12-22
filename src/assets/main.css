@@ -352,19 +352,14 @@
     --tone-neutral-ground: #f1f3f7;
     --tone-neutral-edge: #dfe3eb;
   }
-  /* In dark the panel is blue and what stands on it is neutral, as in light. */
-  .dark :is(.surface-guide, .bg-guide) {
+  /* In dark the panel or card is blue and what stands on it is neutral, as in light. */
+  .dark :is(.surface-guide, .bg-guide, .surface-chosen, .bg-chosen) {
     --tone-neutral-ground: #26272d;
     --tone-neutral-edge: #3d3f49;
   }
   .dark .surface-guide .surface {
     --tone-neutral-ground: #2f3239;
     --tone-neutral-edge: #42454f;
-  }
-  .dark :is(.surface-chosen, .bg-chosen) {
-    --tone-neutral-ground: #223253;
-    --tone-neutral-edge: #34487a;
-    --control: #223253;
   }
   /* One look for every dialog: a header with the icon in a 44 px tile, the title and one gray line
      beside it, a line under it, and the actions below a second line. */
