@@ -94,7 +94,7 @@ const checkLabel = computed(() => {
       <template v-else-if="unassigned">
         {{ unassigned }} path{{ unassigned === 1 ? '' : 's' }} in the script not assigned.
       </template>
-      <template v-else-if="!reuseSelectedScript">Saved on run</template>
+      <template v-else-if="!reuseSelectedScript">Script saved on start</template>
     </template>
     <template #controls>
       <Button variant="outline" size="sm" @click="loadScriptOpen = true">

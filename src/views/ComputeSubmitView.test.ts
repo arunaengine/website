@@ -502,7 +502,7 @@ describe('run page', () => {
     expect(content(mounted.root)).toMatch(/Image\s*Command line\s*Only logs/)
     // A missing capture is a warning, not a problem that holds the run back.
     expect(content(mounted.root)).not.toContain('Capture at least one output')
-    expect(content(mounted.root)).toContain('Only logs will be saved')
+    expect(content(mounted.root)).toContain('Only logs saved as output')
     // Run is never disabled; with problems it jumps instead of submitting.
     expect(runButton(mounted.root).props.disabled).toBeFalsy()
     await click(runButton(mounted.root))

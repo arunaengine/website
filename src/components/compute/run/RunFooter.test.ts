@@ -44,7 +44,7 @@ describe('run summary', () => {
     const onJump = vi.fn()
     const { root } = await mountApp(component, { props: { onJump } })
 
-    expect(content(root)).toContain('Only logs will be saved')
+    expect(content(root)).toContain('Only logs saved as output')
     await click(button(root, 'Add output'))
     expect(onJump).toHaveBeenCalledWith('section-data', 'run-add-output')
   })

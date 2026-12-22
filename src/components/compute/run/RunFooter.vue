@@ -61,7 +61,7 @@ const refusal = computed(() => `Not started: ${problems.value.length} still need
     </p>
     <div class="mt-4 flex flex-col gap-3 border-t border-border-subtle pt-4">
       <p v-if="noOutputs" class="flex items-start gap-2 text-sm text-foreground">
-        <TriangleAlert class="mt-0.5 h-4 w-4 shrink-0 text-status-warn" aria-hidden="true" /><span class="flex-1">Only logs will be saved</span>
+        <TriangleAlert class="mt-0.5 h-4 w-4 shrink-0 text-status-warn" aria-hidden="true" /><span class="flex-1">Only logs saved as output</span>
         <button type="button" class="shrink-0 text-primary hover:underline" @click="emit('jump', 'section-data', 'run-add-output')">Add output</button>
       </p>
       <p v-if="props.error" role="alert" class="break-words text-xs text-destructive">{{ props.error }}</p>
@@ -88,8 +88,11 @@ const refusal = computed(() => `Not started: ${problems.value.length} still need
 
   <!-- Narrow screens: Run stays in reach above the mobile navigation, as on the launch page. -->
   <RunBar :next="problems[0]?.text" :refused="refused" :error="props.error" :running="props.running" :waits="problems.length > 0" @go="emit('jump', problems[0]!.section, problems[0]!.field)" @run="press">
-    <button v-if="noOutputs" type="button" class="flex items-center gap-2 text-left text-[13px] leading-[18px] text-foreground" @click="emit('jump', 'section-data', 'run-add-output')">
-      <TriangleAlert class="size-4 shrink-0 text-status-warn" aria-hidden="true" />Only logs will be saved
-    </button>
+    <template v-if="noOutputs" #note>
+      <p class="flex items-center gap-2 text-[13px] leading-[18px] text-foreground">
+        <TriangleAlert class="size-4 shrink-0 text-status-warn" aria-hidden="true" /><span class="flex-1">Only logs saved as output</span>
+        <button type="button" class="shrink-0 text-primary" @click="emit('jump', 'section-data', 'run-add-output')">Add output</button>
+      </p>
+    </template>
   </RunBar>
 </template>
