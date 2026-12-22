@@ -202,8 +202,9 @@ async function removeRole(role: ApiRole) {
                 protected
               </span>
               <template v-else>
+                <span v-if="BUILTIN_NAMES.includes(role.name)" class="mr-1 text-xs text-muted-foreground" title="The rules of a built-in role cannot be changed. It can be deleted.">built in</span>
                 <Button
-                  v-if="!BUILTIN_NAMES.includes(role.name)"
+                  v-else
                   variant="ghost"
                   size="icon-sm"
                   class="text-muted-foreground"

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import Badge from '@/components/ui/Badge.vue'
 import RefreshButton from '@/components/ui/RefreshButton.vue'
+import SectionHeading from '@/components/ui/SectionHeading.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
 import ErrorPanel from '@/components/ui/ErrorPanel.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
@@ -56,16 +57,9 @@ defineExpose({ reload: load })
 
 <template>
   <section v-if="!hidden && !unsupported" class="space-y-3">
-    <div class="flex flex-wrap items-start justify-between gap-3">
-      <div class="min-w-0">
-        <h3 class="text-sm font-semibold text-foreground">Effective policies</h3>
-        <p class="mt-1 max-w-2xl text-sm text-muted-foreground">
-          Every rule that applies here, realm-wide rules first. Requests are checked against these
-          in order and stop at the first denial.
-        </p>
-      </div>
-      <RefreshButton :busy="spinning" label="Reload" @click="onReload" />
-    </div>
+    <SectionHeading title="Effective policies" :icon="ShieldCheck" :level="3" info="Every rule that applies here, realm-wide rules first. Requests are checked against these in order and stop at the first denial.">
+      <template #actions><RefreshButton :busy="spinning" sr-label="Reload the effective policies" @click="onReload" /></template>
+    </SectionHeading>
 
     <div v-if="loading && !policies.length" class="space-y-2">
       <Skeleton v-for="n in 2" :key="n" class="h-12 w-full" />

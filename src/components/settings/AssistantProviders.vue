@@ -19,7 +19,6 @@ import DropdownMenuItem from '@/components/ui/DropdownMenuItem.vue'
 import DropdownMenuTrigger from '@/components/ui/DropdownMenuTrigger.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import Notice from '@/components/ui/Notice.vue'
-import RefreshButton from '@/components/ui/RefreshButton.vue'
 import Spinner from '@/components/ui/Spinner.vue'
 import ProviderForm from './ProviderForm.vue'
 import ProviderIcon from './ProviderIcon.vue'
@@ -35,6 +34,7 @@ import { toneVariant } from '@/lib/stateBadge'
 import { errorMessage } from '@/lib/utils'
 import { Check, HardDrive, Lock, MoreHorizontal, Pencil, Plug2, Plus, Sparkles, Star, Trash2 } from '@lucide/vue'
 
+const props = defineProps<{ revision?: number }>()
 const { currentUser, sessionEpoch } = useAruna()
 const { providers, loading, error, load, remove, check, direct, storageOf, move } = useAssistantProviders()
 const { provider: activeProvider, selectProvider } = useAssistantChat()
@@ -62,6 +62,8 @@ const nodeKeeps = computed(() => vaultState.value !== 'unsupported')
 watch(currentUser, (user) => {
   if (user) void load()
 }, { immediate: true })
+// The refresh of the page header reads the providers again too.
+watch(() => props.revision, () => { if (currentUser.value) void load() })
 watch(sessionEpoch, closeAll, { flush: 'sync' })
 watch(vaultState, (next) => {
   if (next !== 'locked') unlocking.value = false
@@ -176,7 +178,6 @@ async function confirmRemove() {
         : 'API keys stay in this browser tab and are never sent to Aruna; a ChatGPT sign-in is kept by the node.'"
     >
       <template #actions>
-        <RefreshButton :busy="loading" sr-label="Refresh providers" @click="load" />
         <Button v-if="nodeKeeps" variant="outline" size="sm" as-child>
           <RouterLink :to="{ name: 'settings', query: { tab: 'keys' } }"><Lock class="size-3.5" /> Vault</RouterLink>
         </Button>

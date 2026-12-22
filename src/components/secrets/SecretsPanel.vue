@@ -187,7 +187,7 @@ async function confirmDelete() {
     </SectionHeading>
     <div class="surface overflow-hidden">
       <div v-if="state === 'ready' && (rows.length || (compact && canWrite))" class="flex flex-wrap items-center gap-2 border-b border-border-subtle px-5 py-3">
-        <Input v-if="rows.length" v-model="search" class="h-8 max-w-xs text-xs" placeholder="Search secrets" aria-label="Search secrets" />
+        <Input v-if="rows.length > 10 || search" v-model="search" class="h-8 max-w-xs text-xs" placeholder="Search secrets" aria-label="Search secrets" />
         <Button v-if="compact && canWrite" size="sm" class="ml-auto" data-new-secret @click="openDialog('create')"><Plus class="size-3.5" /> New secret</Button>
       </div>
 

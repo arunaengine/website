@@ -235,6 +235,7 @@ const revokeComputer = () => change(() => revokeHost(revoking.value!.host_id, no
           <Button variant="outline" size="sm" :disabled="!node" @click="enrollOpen = true"><Plus class="h-3.5 w-3.5" /> Enroll a computer</Button>
         </template>
       </SectionHeading>
+      <p class="-mt-1 mb-3 text-xs text-muted-foreground">Computers that may mount buckets as folders. A computer with Aruna Desktop stands under Devices.</p>
       <div class="surface overflow-hidden">
         <div class="relative min-w-0 overflow-x-auto">
           <table class="data-table data-table-stack min-w-max">
