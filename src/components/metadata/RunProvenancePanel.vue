@@ -88,7 +88,7 @@ const ranItems = computed(() => {
     .join(', ')
   if (resources) items.push({ key: 'resources', label: 'Resources', value: resources })
   if (agentLabel.value) items.push({ key: 'agent', label: 'Started by', value: agentLabel.value })
-  if (props.published) items.push({ key: 'published', label: 'Published', value: formatDateTime(props.published) })
+  if (props.published) items.push({ key: 'published', label: 'Recorded', value: formatDateTime(props.published) })
   if (run.workspaceBucket) items.push({ key: 'workspace', label: 'Workspace', value: run.workspaceBucket, mono: true })
   if (props.documentId) {
     items.push({ key: 'record', label: 'Record id', value: props.documentId, mono: true })

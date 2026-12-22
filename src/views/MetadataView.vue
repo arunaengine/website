@@ -277,6 +277,8 @@ const shareNode = computed(() => {
   const node = soleNode(crateGraph(currentCrate.value).map((entity) => String(entity['@id'])))
   return node && !isLocalNode(node) ? node : null
 })
+/** The registered address of the persistent ID, once the About section has read it. */
+const persistentId = ref<string | null>(null)
 const citation = computed(() => {
   const root = crateGraph(currentCrate.value).find((entity) => entity['@id'] === crateRootId(currentCrate.value))
   const publisher = presentation.value.organizations.find((entity) => entity.roles.includes('Publisher'))?.name
@@ -285,7 +287,7 @@ const citation = computed(() => {
     year: (stringProp(root?.datePublished) ?? '').slice(0, 4),
     title: pageTitle.value,
     publisher: publisher ?? '',
-    link: facts.value.doi ?? new URL(router.resolve({ name: 'dataset', params: { id: detailId.value } }).href, window.location.origin).href,
+    link: facts.value.doi ?? persistentId.value ?? new URL(router.resolve({ name: 'dataset', params: { id: detailId.value } }).href, window.location.origin).href,
   })
 })
 
@@ -396,7 +398,7 @@ function jumpTo(entityId: string) {
             Another node saved at the same time.
             <button type="button" class="text-primary hover:underline" @click="tab = 'history'">{{ canWrite ? 'Review' : 'View' }} them in History</button>
           </Notice>
-          <DatasetAbout :state="state" @open="openInfo" />
+          <DatasetAbout :state="state" @open="openInfo" @persistent-id="(address: string | null) => (persistentId = address)" />
 
           <div class="hidden gap-6 has-[>:not(:empty)]:grid lg:grid-cols-2">
             <div :class="[cell, first]"><PeoplePlaces :state="state" part="people" @open="openInfo" /></div>

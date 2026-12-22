@@ -175,7 +175,7 @@ describe('RunProvenancePanel record facts', () => {
 
     expect(content(mounted.root)).toContain('Record iddoc-1')
     expect(copies).toEqual(['doc-1', 'https://api.test/metadata/doc-1', 'run.sh'])
-    expect(content(mounted.root)).toContain('Published')
+    expect(content(mounted.root)).toContain('Recorded')
     expect(content(mounted.root)).not.toContain('Show provenance')
     mounted.app.unmount()
   })

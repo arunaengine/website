@@ -16,6 +16,7 @@ const Row = compileClientComponent(new URL('./PersistentIdRow.vue', import.meta.
   '@/composables/useAruna': { useAruna: () => ({ apiBaseUrl: ref('/api/v1'), authToken: ref('t'), sessionEpoch: ref(0) }) },
   '@/lib/graphIri': GraphIri,
   '@/lib/pid': { ...Pid, listPersistentIds: list },
+  '@/lib/utils': { truncateMiddle: (text: string) => text },
 })
 
 describe('persistent ID row', () => {

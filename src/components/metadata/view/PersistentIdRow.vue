@@ -6,12 +6,16 @@ import CopyButton from '@/components/ui/CopyButton.vue'
 import { useAruna } from '@/composables/useAruna'
 import { graphIriFor } from '@/lib/graphIri'
 import { listPersistentIds, pidStateMeta, type PersistentIdView } from '@/lib/pid'
+import { truncateMiddle } from '@/lib/utils'
 
 const props = defineProps<{ documentId: string }>()
+/** The address once the ID is registered and resolves, else null. */
+const emit = defineEmits<{ (e: 'active', address: string | null): void }>()
 const { apiBaseUrl, authToken, sessionEpoch } = useAruna()
 
 const view = ref<PersistentIdView | null>(null)
 const read = ref(false)
+const pid = computed(() => view.value?.value ?? graphIriFor(props.documentId))
 let run = 0
 watch([() => props.documentId, sessionEpoch], async ([id]) => {
   const mine = ++run
@@ -22,16 +26,16 @@ watch([() => props.documentId, sessionEpoch], async ([id]) => {
   if (mine !== run) return
   view.value = answer?.[0] ?? null
   read.value = true
+  emit('active', view.value?.state === 'active' ? pid.value : null)
 }, { immediate: true })
 
-const pid = computed(() => view.value?.value ?? graphIriFor(props.documentId))
 const meta = computed(() => pidStateMeta(view.value?.state ?? 'unknown'))
 </script>
 
 <template>
   <dt class="text-muted-foreground">Persistent ID</dt>
   <dd class="flex min-w-0 flex-wrap items-center gap-2">
-    <code class="min-w-0 truncate font-mono text-xs" :title="pid">{{ pid }}</code>
+    <code class="min-w-0 truncate font-mono text-xs" :title="pid"><span class="sm:hidden">{{ truncateMiddle(pid, 18, 10) }}</span><span class="max-sm:hidden">{{ pid }}</span></code>
     <CopyButton :value="pid" label="Copy persistent ID" />
     <Badge v-if="read" :variant="meta.variant">{{ meta.label }}</Badge>
   </dd>

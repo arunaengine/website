@@ -17,7 +17,7 @@ import { isHttpUrl } from '@/lib/utils'
 import { ChevronDown, ChevronUp, Info } from '@lucide/vue'
 
 const props = defineProps<{ state: DatasetViewState }>()
-const emit = defineEmits<{ (e: 'open', id: string): void }>()
+const emit = defineEmits<{ (e: 'open', id: string): void; (e: 'persistent-id', address: string | null): void }>()
 const { current, currentCrate, presentation, licenseLabel, loadingCrate, crateNotReady, crateError, cratePending, detailId, fetchCrate } = props.state
 
 const facts = computed(() => aboutFacts(currentCrate.value))
@@ -103,7 +103,7 @@ watch(() => current.value?.description, () => {
             </template>
           </dd>
         </template>
-        <PersistentIdRow v-if="detailId" :document-id="detailId" />
+        <PersistentIdRow v-if="detailId" :document-id="detailId" @active="(address: string | null) => emit('persistent-id', address)" />
         <template v-if="facts.doi">
           <dt class="text-muted-foreground">DOI</dt>
           <dd class="min-w-0"><a :href="facts.doi" target="_blank" rel="noopener noreferrer" class="block truncate text-primary hover:underline">{{ facts.doi }}</a></dd>

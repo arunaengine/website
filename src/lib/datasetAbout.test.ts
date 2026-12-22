@@ -46,6 +46,8 @@ describe('citationText', () => {
     expect(citationText({ authors: ['Ada Lovelace', 'Alan Turing'], year: '2026', title: 'Reef census.', publisher: 'Demo realm', link: 'https://doi.org/10.1/x' }))
       .toBe('Ada Lovelace, Alan Turing (2026). Reef census. Demo realm. https://doi.org/10.1/x')
     expect(citationText({ authors: [], year: '', title: 'Reef census', publisher: '', link: 'https://example.org/d/1' })).toBe('Reef census. https://example.org/d/1')
+    // Without an author the title leads, so the line never starts with a bare year.
+    expect(citationText({ authors: [], year: '2026', title: 'Reef census', publisher: '', link: 'https://w3id.org/aruna/d1' })).toBe('Reef census (2026). https://w3id.org/aruna/d1')
   })
 })
 

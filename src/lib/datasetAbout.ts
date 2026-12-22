@@ -67,10 +67,11 @@ export interface CitationParts {
   link: string
 }
 
-/** "Doe, A., Roe, B. (2026). Title. Publisher. https://doi.org/..."; missing parts drop out. */
+/** "Doe, A., Roe, B. (2026). Title. Publisher. https://doi.org/..."; without authors the title leads. */
 export function citationText(parts: CitationParts): string {
-  const head = [parts.authors.join(', '), parts.year ? `(${parts.year})` : ''].filter(Boolean).join(' ')
-  return [head, parts.title, parts.publisher, parts.link].filter(Boolean).map((part) => part.replace(/\.$/, '')).join('. ')
+  const year = parts.year ? `(${parts.year})` : ''
+  const head = parts.authors.length ? [[parts.authors.join(', '), year].filter(Boolean).join(' '), parts.title] : [[parts.title.replace(/\.$/, ''), year].filter(Boolean).join(' ')]
+  return [...head, parts.publisher, parts.link].filter(Boolean).map((part) => part.replace(/\.$/, '')).join('. ')
 }
 
 /**
