@@ -580,7 +580,7 @@ describe('folder failures', () => {
     folder.state = 'deleting'
     const mounted = await mount()
 
-    expect(content(mounted.root)).toContain('deleting')
+    expect(content(mounted.root)).toContain('Deleting')
     expect(() => button(mounted.root, 'Pause')).toThrow()
     expect(() => button(mounted.root, 'Sync now')).toThrow()
     expect(() => button(mounted.root, 'Stop syncing')).toThrow()

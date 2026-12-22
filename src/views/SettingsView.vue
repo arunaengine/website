@@ -41,7 +41,7 @@ import { apiOrigin } from '@/lib/api'
 import { isDesktop } from '@/lib/desktop'
 import { errorMessage } from '@/lib/utils'
 import { computed, defineAsyncComponent, ref, watch } from 'vue'
-import { ChevronRight, CircleCheck, Code2, ExternalLink, Eye, Palette, Moon, Sun, Monitor, ListChecks, LogIn, Save, UserRound } from '@lucide/vue'
+import { ChevronRight, CircleCheck, ExternalLink, Eye, Palette, Moon, Sun, Monitor, ListChecks, LogIn, Save, UserRound } from '@lucide/vue'
 import { SETTINGS_TAB_ANCHORS } from '@/components/layout/nav'
 import { asyncChunkError } from '@/lib/chunk-recovery'
 
@@ -310,7 +310,7 @@ const { mode: appearance, resolved: resolvedTheme, setTheme } = useTheme()
         <!-- API address, bearer token, identity and the API reference, folded away. -->
         <details class="surface overflow-hidden">
           <summary class="cursor-pointer px-5 py-3.5">
-            <span class="inline-flex items-center gap-2 font-display text-sm font-semibold text-aruna-navy"><Code2 class="h-4 w-4 text-primary" /> Advanced: API connection</span>
+            <span class="font-display text-sm font-semibold text-foreground">Advanced: API connection</span>
             <span class="block text-xs text-muted-foreground">API address, bearer token and the API reference.</span>
           </summary>
           <div class="border-t border-border-subtle">

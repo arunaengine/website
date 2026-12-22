@@ -101,7 +101,7 @@ const chips = computed(() =>
   FILTERS.filter((chip) => chip.value !== 'receiving' || folder.value?.mode !== 'upload_only').map((chip) => ({
     value: chip.value,
     label: chip.label,
-    ...(chip.count && counters.value ? { count: chip.count(counters.value) } : {}),
+    ...(chip.count && counters.value && chip.count(counters.value) ? { count: chip.count(counters.value) } : {}),
   })),
 )
 const filterStates = computed<Array<EntryState | ''>>(
@@ -303,6 +303,7 @@ const filesText = computed(() => {
   if (!c) return ''
   const parts = [`${c.in_sync} in sync`]
   if (c.uploading) parts.push(`${c.uploading} sending`)
+  if (waiting.value) parts.push(`${waiting.value} waiting for you`)
   if (c.errors) parts.push(`${c.errors} failed`)
   return parts.join(', ')
 })
@@ -312,14 +313,13 @@ const filesText = computed(() => {
   <div>
     <PageHeader
       :title="folder ? folderName(folder.root) : 'Folder'"
-      :crumbs="[{ label: folder ? folderName(folder.root) : 'Folder' }]"
+      :crumbs="[{ label: 'This computer', to: { name: 'device' } }, { label: folder ? folderName(folder.root) : 'Folder' }]"
       :docs="{ topic: 'where-data-lives', section: 'Syncs' }"
     >
       <template #breadcrumbs>
-        <Badge v-if="folder" variant="outline" size="sm">{{ modeLabel(folder.mode) }}</Badge>
-        <Badge v-if="folder?.state === 'paused'" variant="secondary" size="sm">paused</Badge>
-        <Badge v-if="folder?.state === 'deleting'" variant="sky" size="sm">deleting</Badge>
-        <Badge v-if="folder?.state === 'binding'" variant="sky" size="sm">linking</Badge>
+        <Badge v-if="folder?.state === 'paused'" variant="secondary" size="sm">Paused</Badge>
+        <Badge v-if="folder?.state === 'deleting'" variant="sky" size="sm">Deleting</Badge>
+        <Badge v-if="folder?.state === 'binding'" variant="sky" size="sm">Linking</Badge>
       </template>
       <template #actions>
         <Button v-if="folder" variant="outline" size="sm" @click="reveal(folder.root)">
@@ -359,19 +359,23 @@ const filesText = computed(() => {
         :message="actionError"
       />
 
-      <dl v-if="folder" class="grid gap-3 md:grid-cols-3">
-        <div class="surface px-4 py-3">
+      <dl v-if="folder" class="surface grid gap-x-8 gap-y-3 px-5 py-4 md:grid-cols-[1fr_1fr_auto_auto]">
+        <div class="min-w-0">
           <dt class="text-xs text-muted-foreground">On this computer</dt>
           <dd class="mt-0.5 truncate font-mono text-xs text-foreground" :title="folder.root">{{ folder.root }}</dd>
         </div>
-        <div class="surface px-4 py-3">
+        <div class="min-w-0">
           <dt class="text-xs text-muted-foreground">In Aruna</dt>
           <dd class="mt-0.5 break-words text-sm text-foreground">
             <RouterLink v-if="bucketLink" :to="bucketLink" class="font-medium text-primary hover:underline">{{ folder.remote.bucket }}<template v-if="folder.remote.prefix">/{{ folder.remote.prefix }}</template></RouterLink>
             on {{ displayName(folder.remote.node_id) }}
           </dd>
         </div>
-        <div class="surface px-4 py-3">
+        <div>
+          <dt class="text-xs text-muted-foreground">Direction</dt>
+          <dd class="mt-0.5 text-sm text-foreground">{{ modeLabel(folder.mode) }}</dd>
+        </div>
+        <div>
           <dt class="text-xs text-muted-foreground">Files</dt>
           <dd class="mt-0.5 text-sm text-foreground">{{ filesText }}</dd>
         </div>

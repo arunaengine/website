@@ -13,8 +13,8 @@ import { useRealmNodes } from '@/composables/useRealmNodes'
 import { isActiveTesState, TES_STATE_META } from '@/lib/tes'
 import { formatDuration, relativeTime } from '@/lib/utils'
 
-/** `hideNode`: every run ran on the same node, which the page already names. */
-const props = defineProps<{ runs: RecentRun[]; state: 'idle' | 'loading' | 'ready' | 'failed' | 'off'; hideNode?: boolean }>()
+/** `hideNode`: every run ran on the same node, which the page already names. `local`: only this computer's runs. */
+const props = defineProps<{ runs: RecentRun[]; state: 'idle' | 'loading' | 'ready' | 'failed' | 'off'; hideNode?: boolean; local?: boolean }>()
 const SHOWN = 5
 
 const { displayName, localNodeId } = useRealmNodes()
@@ -48,7 +48,7 @@ const stateLabel = (run: RecentRun) => TES_STATE_META[run.task.state ?? 'UNKNOWN
     <div class="surface flex flex-1 flex-col overflow-hidden">
       <p v-if="state === 'loading' || state === 'idle'" class="px-5 py-4 text-xs text-muted-foreground">Reading your runs…</p>
       <p v-else-if="state === 'failed'" class="px-5 py-4 text-xs text-muted-foreground">Your runs could not be read right now.</p>
-      <p v-else-if="!shown.length" class="px-5 py-4 text-xs text-muted-foreground">No runs yet.</p>
+      <p v-else-if="!shown.length" class="px-5 py-4 text-xs text-muted-foreground">{{ local ? 'No runs on this computer yet.' : 'No runs yet.' }}</p>
       <ul v-else class="divide-y divide-border-subtle">
         <li v-for="run in shown" :key="run.task.id" class="flex items-start gap-3 px-5 py-3 hover:bg-muted/40">
           <div class="min-w-0 flex-1">

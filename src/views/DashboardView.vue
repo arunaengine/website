@@ -470,7 +470,7 @@ const pageDescription = computed(() =>
       </section>
 
       <div class="grid gap-6" :class="currentUser && recentRuns.state.value !== 'off' ? 'lg:grid-cols-2' : ''">
-        <RecentRunsCard v-if="currentUser && recentRuns.state.value !== 'off'" :runs="recentRuns.runs.value" :state="recentRuns.state.value" />
+        <RecentRunsCard v-if="currentUser && recentRuns.state.value !== 'off'" :runs="recentRuns.runs.value" :state="recentRuns.state.value" :local="desktop" />
         <RecentDatasetsCard :refresh-revision="quotaRevision" />
       </div>
       </template>

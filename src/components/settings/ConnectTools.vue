@@ -9,6 +9,7 @@ import Badge from '@/components/ui/Badge.vue'
 import Button from '@/components/ui/Button.vue'
 import CopyButton from '@/components/ui/CopyButton.vue'
 import Notice from '@/components/ui/Notice.vue'
+import SectionHeading from '@/components/ui/SectionHeading.vue'
 import Tabs from '@/components/ui/Tabs.vue'
 import TabsContent from '@/components/ui/TabsContent.vue'
 import TabsList from '@/components/ui/TabsList.vue'
@@ -26,7 +27,7 @@ import { createDeviceCredential, listDeviceCredentials, revokeDeviceCredential }
 import { keyNames } from '@/lib/keyNames'
 import { nextflowSnippet, tesAddress, TOOLS, toolSnippet, type ToolId, type ToolKey } from '@/lib/toolSnippets'
 import { errorMessage, formatDate } from '@/lib/utils'
-import { Check, KeyRound, Laptop, Play, Plus, Server, SquareTerminal, Trash2 } from '@lucide/vue'
+import { Cable, Check, KeyRound, Play, Plus, SquareTerminal, Trash2 } from '@lucide/vue'
 
 const DEVICE = 'device'
 
@@ -215,27 +216,20 @@ function made(iso: string): string {
 </script>
 
 <template>
-  <div class="space-y-5">
-    <section class="surface overflow-hidden">
-      <header class="flex items-center gap-2 border-b border-border-subtle px-5 py-3">
-        <SquareTerminal class="h-4 w-4 text-primary" />
-        <h3 class="font-display text-sm font-semibold text-aruna-navy">Connect your tools</h3>
-      </header>
-      <div class="space-y-3 px-5 py-4">
-        <p class="text-sm text-muted-foreground">Use aws, rclone, Python, Nextflow or an AI assistant with your data.</p>
+  <div class="space-y-8">
+    <section>
+      <SectionHeading title="Connect your tools" :icon="Cable" :level="3" info="Use aws, rclone, Python, Nextflow or an AI assistant with your data." />
+      <div class="surface space-y-3 px-5 py-4">
         <div class="flex flex-wrap items-center gap-3">
           <Tabs v-model="placeId">
             <TabsList aria-label="Address for">
-              <TabsTrigger :value="DEVICE" class="gap-1.5 text-xs"><Laptop class="h-3.5 w-3.5" /> This computer</TabsTrigger>
+              <TabsTrigger :value="DEVICE">This computer</TabsTrigger>
               <TabsTrigger
                 v-for="entry in realmNodes"
                 :key="entry.nodeId"
                 :value="entry.nodeId"
                 :title="entry.title"
-                class="gap-1.5 text-xs"
-              >
-                <Server class="h-3.5 w-3.5" /> {{ entry.label }}
-              </TabsTrigger>
+              >{{ entry.label }}</TabsTrigger>
             </TabsList>
           </Tabs>
           <code v-if="address" class="surface-muted flex min-w-0 max-w-[26rem] items-center gap-2 px-3 py-2 font-mono text-xs">
@@ -267,22 +261,22 @@ function made(iso: string): string {
       </div>
     </section>
 
-    <section class="surface overflow-hidden">
-      <header class="flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle px-5 py-3">
-        <div class="flex items-center gap-2">
-          <KeyRound class="h-4 w-4 text-primary" />
-          <h3 class="font-display text-sm font-semibold text-aruna-navy">Access keys</h3>
-          <Badge v-if="keysRead" variant="outline" size="count">{{ keys.length }}</Badge>
-        </div>
-        <Button variant="outline" size="sm" :disabled="!canCreate" @click="createOpen = true">
-          <Plus class="h-3.5 w-3.5" /> Create key
-        </Button>
-      </header>
-      <p class="px-5 pt-3 text-xs text-muted-foreground">
-        A key is a user name and a password for your tools. Make one per tool, so you can remove it alone. A key works
-        only at its place.
-      </p>
-      <div v-if="fresh" class="px-5 pt-3">
+    <section>
+      <SectionHeading
+        title="Access keys"
+        :icon="KeyRound"
+        :level="3"
+        :count="keys.length ? String(keys.length) : undefined"
+        info="A key is a user name and a password for your tools. Make one per tool, so you can remove it alone. A key works only at its place."
+      >
+        <template #actions>
+          <Button variant="outline" size="sm" :disabled="!canCreate" @click="createOpen = true">
+            <Plus class="h-3.5 w-3.5" /> Create key
+          </Button>
+        </template>
+      </SectionHeading>
+      <div class="surface overflow-hidden">
+      <div v-if="fresh" class="p-5">
         <Notice tone="success">
           <p class="font-medium">Your new key is ready. Copy the secret now. It is not shown again.</p>
           <div class="mt-2 grid gap-2 sm:grid-cols-2">
@@ -304,16 +298,12 @@ function made(iso: string): string {
           <p class="mt-2">The lines below use this key while its place is chosen above.</p>
         </Notice>
       </div>
-      <ul v-if="keys.length" class="mt-3 divide-y divide-border-subtle border-t border-border-subtle">
+      <ul v-if="keys.length" class="divide-y divide-border-subtle" :class="fresh ? 'border-t border-border-subtle' : ''">
         <li v-for="{ key, node: owner } in keys" :key="`${owner?.nodeId ?? DEVICE}/${key.access_key_id}`" class="flex flex-wrap items-center gap-3 px-5 py-3">
-          <KeyRound class="h-4 w-4 shrink-0 text-muted-foreground" />
           <div class="min-w-0 flex-1">
-            <div class="flex flex-wrap items-center gap-2">
+            <div class="flex flex-wrap items-baseline gap-x-3">
               <span class="truncate text-sm font-medium text-foreground">{{ names[key.access_key_id] || 'Access key' }}</span>
-              <Badge v-if="owner" variant="outline" size="sm" :title="owner.title">
-                <Server class="h-3 w-3" /> {{ owner.label }}
-              </Badge>
-              <Badge v-else variant="default" size="sm"><Laptop class="h-3 w-3" /> This computer</Badge>
+              <span class="text-xs text-muted-foreground" :title="owner?.title">{{ owner ? owner.label : 'This computer' }}</span>
             </div>
             <p class="mt-0.5 truncate font-mono text-xs text-muted-foreground">
               {{ key.access_key_id }}<template v-if="made(key.expires_at)"> · expires {{ made(key.expires_at) }}</template>
@@ -330,25 +320,23 @@ function made(iso: string): string {
           </Button>
         </li>
       </ul>
-      <p v-if="!keysRead" class="px-5 pb-4 pt-3 text-xs text-muted-foreground">Reading your keys…</p>
-      <p v-else-if="deviceKeys.state.value !== 'ready'" class="px-5 pb-4 pt-3 text-xs text-muted-foreground">
+      <p v-if="!keysRead" class="px-5 py-4 text-xs text-muted-foreground">Reading your keys…</p>
+      <p v-else-if="deviceKeys.state.value !== 'ready'" class="px-5 py-4 text-xs text-muted-foreground">
         The keys of this computer cannot be listed right now. Start Aruna first, then they show up here.
       </p>
-      <p v-else-if="!keys.length && !keyFailures.length" class="px-5 pb-4 pt-3 text-xs text-muted-foreground">
+      <p v-else-if="!keys.length && !keyFailures.length" class="px-5 py-4 text-xs text-muted-foreground">
         You have no key yet.
       </p>
-      <p v-for="failure in keyFailures" :key="failure.entry.nodeId" class="px-5 pb-3 text-xs text-destructive">
+      <p v-for="failure in keyFailures" :key="failure.entry.nodeId" class="px-5 py-3 text-xs text-destructive">
         The keys on {{ failure.entry.label }} could not be listed: {{ failure.error }}
       </p>
       <Notice v-if="removeError" tone="error" class="mx-5 mb-4">{{ removeError }}</Notice>
+      </div>
     </section>
 
-    <section class="surface overflow-hidden">
-      <header class="flex items-center gap-2 border-b border-border-subtle px-5 py-3">
-        <SquareTerminal class="h-4 w-4 text-primary" />
-        <h3 class="font-display text-sm font-semibold text-aruna-navy">Set up a program</h3>
-      </header>
-      <div class="space-y-3 px-5 py-4">
+    <section>
+      <SectionHeading title="Set up a program" :icon="SquareTerminal" :level="3" />
+      <div class="surface space-y-3 px-5 py-4">
         <p class="text-sm text-muted-foreground">
           Pick your program and copy the lines.
           {{ freshHere ? 'Your new key is already filled in.' : 'Create a key first to fill in your own values.' }}

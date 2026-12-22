@@ -4,12 +4,11 @@
 // It reads the node's lists on every visit.
 import { computed, onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
-import { ArrowDownToLine, ArrowLeftRight, ArrowUpFromLine, CircleCheck, Clock, Container, Folder, FolderPlus, FolderSync, Gauge, Laptop, Network, Pause, Power, SlidersHorizontal, TriangleAlert, WifiOff, Workflow } from '@lucide/vue'
+import { ArrowDownToLine, ArrowLeftRight, ArrowUpFromLine, FolderPlus, FolderSync, Laptop, Power, Workflow } from '@lucide/vue'
 import Button from '@/components/ui/Button.vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
 import StatusMark from '@/components/ui/StatusMark.vue'
 import StatusPill from '@/components/ui/StatusPill.vue'
-import IconTile from '@/components/ui/IconTile.vue'
 import OverviewCell from '@/components/dashboard/OverviewCell.vue'
 import BindFolderDialog from '@/components/desktop/BindFolderDialog.vue'
 import NodeNameEdit from '@/components/nodes/NodeNameEdit.vue'
@@ -85,16 +84,16 @@ onMounted(async () => {
           <template v-else>{{ name }}</template>
         </template>
         <template #value>
-          <span class="inline-flex items-center gap-2"><CircleCheck v-if="running" class="size-5 text-status-ok" />{{ pill.label }}</span>
+          {{ pill.label }}
         </template>
         <template v-if="running">
-          <span v-if="connected"><Network />Connected to <b>{{ connected.count }}/{{ connected.total }}</b> {{ plural(connected.total, 'node', 'nodes') }}</span>
-          <span v-if="status?.uptimeSeconds"><Clock />Up {{ plainDuration(status.uptimeSeconds) }}</span>
+          <span v-if="connected">Connected to <b>{{ connected.count }}/{{ connected.total }}</b> {{ plural(connected.total, 'node', 'nodes') }}</span>
+          <span v-if="status?.uptimeSeconds">Up {{ plainDuration(status.uptimeSeconds) }}</span>
         </template>
-        <span v-else-if="stopped"><WifiOff />Not connected to the realm</span>
+        <span v-else-if="stopped">Not connected to the realm</span>
         <template #action>
           <Button variant="outline" size="sm" as-child>
-            <RouterLink :to="{ name: 'device' }"><Laptop class="h-3.5 w-3.5" /> Open this computer</RouterLink>
+            <RouterLink :to="{ name: 'device' }">Open this computer</RouterLink>
           </Button>
         </template>
       </OverviewCell>
@@ -103,11 +102,11 @@ onMounted(async () => {
         <template #value>{{ foldersState === 'ready' ? formatCount(folders.length) : waiting(foldersState) }}</template>
         <template v-if="foldersState === 'ready'" #unit>{{ plural(folders.length, 'folder', 'folders') }}</template>
         <template v-if="foldersState === 'ready' && folders.length">
-          <span v-if="stopped"><Pause />Waits until Aruna runs</span>
+          <span v-if="stopped">Waits until Aruna runs</span>
           <span v-else :class="folderState.warn ? 'text-status-warn' : ''">
-            <TriangleAlert v-if="folderState.warn" /><CircleCheck v-else-if="folderState.ok" class="text-status-ok" />{{ folderState.text }}
+            {{ folderState.text }}
           </span>
-          <span class="min-w-0"><Folder /><span class="truncate">{{ folders[0].root }} to <b>{{ folders[0].remote.bucket }}</b></span></span>
+          <span class="min-w-0"><span class="truncate">{{ folders[0].root }} to <b>{{ folders[0].remote.bucket }}</b></span></span>
         </template>
         <template #action>
           <Button variant="outline" size="sm" @click="showBind = true"><FolderPlus class="h-3.5 w-3.5" /> Link a folder</Button>
@@ -118,34 +117,31 @@ onMounted(async () => {
         <template #value>{{ computeState === 'ready' && compute ? formatCount(compute.running) : waiting(computeState) }}</template>
         <template v-if="computeState === 'ready' && compute" #unit>running</template>
         <template v-if="computeState === 'ready' && compute">
-          <span v-if="!compute.enabled"><Workflow />Local runs off</span>
+          <span v-if="!compute.enabled">Local runs off</span>
           <template v-else>
-            <span v-if="backend"><Container />{{ backend }}</span>
-            <span v-if="stopped"><Gauge />Off while stopped</span>
+            <span v-if="backend">{{ backend }}</span>
+            <span v-if="stopped">Off while stopped</span>
             <span v-else-if="compute.limits.max_concurrent"><b>{{ formatCount(compute.limits.max_concurrent) }}</b> {{ plural(compute.limits.max_concurrent, 'job', 'jobs') }} at a time</span>
           </template>
         </template>
         <template #action>
           <Button variant="outline" size="sm" as-child>
-            <RouterLink :to="{ name: 'device', query: { section: 'local-runs' } }"><SlidersHorizontal class="h-3.5 w-3.5" /> Change limits</RouterLink>
+            <RouterLink :to="{ name: 'device', query: { section: 'local-runs' } }">Change limits</RouterLink>
           </Button>
         </template>
       </OverviewCell>
 
       <!-- What is moving, with the latest transfers listed at the bottom of the card. -->
-      <div class="flex h-full min-w-0 flex-col overflow-hidden rounded-xl border border-border-subtle bg-card text-card-foreground shadow-sm dark:shadow-none">
-        <div class="flex items-start justify-between gap-3 p-4 pb-3 sm:p-5 sm:pb-3">
-          <div class="min-w-0">
-            <p class="type-label">Sync activity</p>
+      <div class="flex h-full min-w-0 flex-col overflow-hidden rounded-xl border border-border-subtle bg-card text-card-foreground">
+        <div class="p-4 pb-3">
+            <p class="type-label flex items-center gap-2"><ArrowLeftRight class="size-4 shrink-0 text-primary" aria-hidden="true" /><span>Sync activity</span></p>
             <p class="mt-2 flex flex-wrap items-baseline gap-x-2">
               <span class="type-number max-sm:text-xl">{{ transfersState === 'ready' ? formatCount(moving) : waiting(transfersState) }}</span>
               <span v-if="transfersState === 'ready'" class="text-sm text-muted-foreground">{{ stopped ? 'moving, paused' : 'moving now' }}</span>
             </p>
-          </div>
-          <IconTile :icon="ArrowLeftRight" tone="sky" />
         </div>
         <ul v-if="recentTransfers.length" class="mt-auto divide-y divide-border-subtle border-t border-border-subtle">
-          <li v-for="transfer in recentTransfers" :key="transfer.id" class="flex items-center gap-3 px-4 py-2.5 sm:px-5">
+          <li v-for="transfer in recentTransfers" :key="transfer.id" class="flex items-center gap-3 px-4 py-2.5">
             <component :is="transfer.direction === 'upload' ? ArrowUpFromLine : ArrowDownToLine" class="size-3.5 shrink-0 text-muted-foreground" />
             <span class="min-w-0 flex-1">
               <span class="block truncate text-[13px] font-medium text-foreground" :title="fileName(transfer)">{{ fileName(transfer) }}</span>
@@ -155,7 +151,7 @@ onMounted(async () => {
             <StatusPill v-else :state="transferLabel(transfer)" :tone="transfer.state === 'failed' ? 'failed' : 'progress'" />
           </li>
         </ul>
-        <p v-else-if="transfersState === 'ready'" class="mt-auto border-t border-border-subtle px-4 py-2.5 text-xs text-muted-foreground sm:px-5">Nothing moved yet.</p>
+        <p v-else-if="transfersState === 'ready'" class="mt-auto border-t border-border-subtle px-4 py-2.5 text-xs text-muted-foreground">Nothing moved yet.</p>
       </div>
     </div>
     <BindFolderDialog v-model:open="showBind" @bound="loadFolders" />

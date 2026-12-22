@@ -77,6 +77,7 @@ const ConnectTools = compileClientComponent(new URL('./ConnectTools.vue', import
   '@/components/ui/Button.vue': moduleDefault(ButtonStub),
   '@/components/ui/CopyButton.vue': moduleDefault(CopyStub),
   '@/components/ui/Notice.vue': moduleDefault(Plain),
+  '@/components/ui/SectionHeading.vue': moduleDefault(defineComponent({ props: ['title', 'count'], setup: (props, { slots }) => () => h('div', [h('h3', props.title), props.count, slots.actions?.()]) })),
   '@/components/ui/Tabs.vue': moduleDefault(TabsStub),
   '@/components/ui/TabsContent.vue': moduleDefault(ContentStub),
   '@/components/ui/TabsList.vue': moduleDefault(Plain),

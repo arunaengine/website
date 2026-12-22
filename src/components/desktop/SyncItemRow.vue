@@ -104,7 +104,7 @@ function moved(transfer: DeviceTransfer): string {
       </div>
 
       <div v-if="folder && !compact && folder.state !== 'deleting' && folder.state !== 'binding'" class="flex shrink-0 items-center gap-1.5">
-        <Button variant="ghost" size="sm" :disabled="busy || folder.state === 'paused'" @click="emit('sync')">
+        <Button v-if="folder.state !== 'paused'" variant="ghost" size="sm" :disabled="busy" @click="emit('sync')">
           <FolderSync class="h-3.5 w-3.5" /> Sync now
         </Button>
         <Button variant="ghost" size="sm" :disabled="busy" @click="emit('pause')">
