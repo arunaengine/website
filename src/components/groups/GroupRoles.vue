@@ -163,14 +163,10 @@ async function removeRole(role: ApiRole) {
 
 const assigned = (role: ApiRole) => (role.public ? 'Everyone' : role.assigned_users ? role.assigned_users.length : 'Not reported')
 const capital = (word: string) => word.charAt(0).toUpperCase() + word.slice(1)
-/** What the columns say, short for a phone: only the access a role has. */
-function phoneLines(role: ApiRole): Array<{ label: string; value: string }> {
-  const access = scopes.value.flatMap((scope) => {
-    const level = cellLevel(role, scope.paths)
-    return level ? [{ label: capital(scope.label), value: capital(level) }] : []
-  })
-  return access.length || customRules(role).length ? access : [{ label: 'Access', value: 'None' }]
-}
+// A phone names the scopes once above the list; each role has its levels below them in the same columns.
+const phoneScopes = computed(() => scopes.value.filter((scope) => scope.label !== 'group-wide access' || scopes.value.length === 1))
+const phoneGrid = computed(() => ({ gridTemplateColumns: phoneScopes.value.map((_, index) => `minmax(0, ${index ? 1 : 1.5}fr)`).join(' ') }))
+const levelOf = (role: ApiRole, paths: string[]) => capital(cellLevel(role, paths) ?? overall(role) ?? 'none')
 
 // The rules of a built-in role are fixed, so it can only be deleted.
 const actionsFor = (role: ApiRole): MenuAction[] => [
@@ -199,14 +195,17 @@ const actionsFor = (role: ApiRole): MenuAction[] => [
     <div class="surface overflow-hidden">
     <div class="overflow-x-auto">
       <table class="data-table data-table-tall">
-        <thead class="max-sm:hidden">
+        <thead>
           <tr>
-            <th class="px-5!">Role</th>
-            <th v-for="scope in scopes" :key="scope.label" class="px-3!" :title="scope.paths.join('\n')">
+            <th class="px-5!">
+              <span class="max-sm:hidden">Role</span>
+              <span v-if="phoneScopes.length" class="grid gap-x-3 pl-11 sm:hidden" :style="phoneGrid"><span v-for="scope in phoneScopes" :key="scope.label" class="whitespace-nowrap">{{ capital(scope.label) }}</span></span>
+            </th>
+            <th v-for="scope in scopes" :key="scope.label" class="px-3! max-sm:hidden" :title="scope.paths.join('\n')">
               {{ scope.label.charAt(0).toUpperCase() + scope.label.slice(1) }}
             </th>
-            <th v-if="anyCustom">Custom</th>
-            <th class="num">Assigned</th>
+            <th v-if="anyCustom" class="max-sm:text-right">Custom</th>
+            <th class="num max-sm:hidden">Assigned</th>
             <th v-if="canManage"><span class="sr-only">Actions</span></th>
           </tr>
         </thead>
@@ -215,7 +214,7 @@ const actionsFor = (role: ApiRole): MenuAction[] => [
             <td class="px-5! font-medium text-foreground">
               <span class="flex items-center gap-3">
                 <IconTile :icon="role.public ? Globe : IdCard" size="sm" class="max-sm:self-start" />
-                <span class="min-w-0">
+                <span class="min-w-0 max-sm:flex-1">
                   <span class="flex flex-wrap items-baseline gap-x-2">
                     <span class="inline-block first-letter:uppercase">{{ role.name }}</span>
                     <span v-if="role.public" class="type-secondary font-normal" title="Applies to everyone, including anonymous requests">Public</span>
@@ -223,9 +222,8 @@ const actionsFor = (role: ApiRole): MenuAction[] => [
                     <span v-else-if="canManage && BUILTIN_NAMES.includes(role.name)" class="type-secondary font-normal" title="You can delete built-in roles. Their rules are fixed.">Built-in</span>
                     <span class="type-secondary font-normal sm:hidden">Assigned: <span class="text-foreground">{{ assigned(role) }}</span></span>
                   </span>
-                  <!-- A phone has no columns, so each permission stands with its name. -->
-                  <span class="mt-0.5 flex flex-wrap gap-x-4 font-normal type-secondary sm:hidden">
-                    <span v-for="line in phoneLines(role)" :key="line.label" class="whitespace-nowrap">{{ line.label }}: <span :class="line.value === 'None' ? '' : 'text-foreground'">{{ line.value }}</span></span>
+                  <span v-if="phoneScopes.length" class="mt-0.5 grid gap-x-3 font-normal type-secondary sm:hidden" :style="phoneGrid">
+                    <span v-for="scope in phoneScopes" :key="scope.label" :class="levelOf(role, scope.paths) === 'None' ? '' : 'text-foreground'">{{ levelOf(role, scope.paths) }}</span>
                   </span>
                 </span>
               </span>
@@ -235,7 +233,7 @@ const actionsFor = (role: ApiRole): MenuAction[] => [
               <span v-else-if="overall(role)" class="inline-block text-foreground first-letter:uppercase" title="Through its group-wide access">{{ overall(role) }}</span>
               <span v-else class="text-muted-foreground">None</span>
             </td>
-            <td v-if="anyCustom" :class="customRules(role).length ? 'max-sm:text-right' : 'max-sm:hidden'">
+            <td v-if="anyCustom" class="max-sm:text-right">
               <button
                 v-if="customRules(role).length"
                 type="button"

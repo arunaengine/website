@@ -71,8 +71,10 @@ async function render() {
   return root
 }
 
+// The names of the scopes that a phone shows above the list are left out here.
+const phoneGrid = (root: ReturnType<typeof nodes>[number]) => nodes(root).filter((node) => /\bgrid\b.*sm:hidden/.test(String(node.props.class)))
 function headers(root: ReturnType<typeof nodes>[number]): string[] {
-  return nodes(root).filter((node) => node.tag === 'th').map((node) => content(node).trim())
+  return nodes(root).filter((node) => node.tag === 'th').map((node) => phoneGrid(node).reduce((text, names) => text.replace(content(names), ''), content(node)).trim())
 }
 
 describe('group roles table', () => {
@@ -88,6 +90,14 @@ describe('group roles table', () => {
     expect(content(open)).toContain('Everyone')
     expect(content(open)).toContain('read')
     expect(content(open)).toContain('1 rule')
+  })
+
+  it('names the scopes once on a phone and gives every role its level below them', async () => {
+    const root = await render()
+    const [names, ...levels] = phoneGrid(root).map((grid) => grid.children.map((child) => content(child)).filter(Boolean))
+    expect(names).toEqual(['Data'])
+    // Group-wide write reaches the data too; a role without a level says so.
+    expect(levels).toEqual([['Write'], ['None'], ['Read']])
   })
 
   it('shows the wait on the Delete of the role being deleted, sends it once and frees it when it fails', async () => {
