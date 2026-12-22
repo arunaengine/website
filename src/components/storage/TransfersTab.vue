@@ -78,7 +78,7 @@ const stagingOpen = ref(false)
         <template #hint><InfoHint :label="OWN_ONLY" name="About My transfers" /></template>
         None
         <template #action>
-          <RefreshButton :busy="false" sr-label="Reload the transfers" @click="reload" />
+          <RefreshButton :busy="false" sr-label="Reload the transfers" class="max-sm:order-last" @click="reload" />
           <TransferAdd v-if="!readsOnly" :staging="mayStage" @sync="syncOpen = true" @stage="stagingOpen = true" />
         </template>
       </SettingRow>

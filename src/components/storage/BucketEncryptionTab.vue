@@ -140,7 +140,7 @@ const WARNINGS = [
           </template>
           <!-- An admin reads the value where the text of the selects above starts. -->
           <SettingRow label="Compression" :icon="FileArchive">
-            <span class="text-foreground" :class="caller?.admin ? 'px-3' : ''">{{ compressionSummary(compression, encrypted) }}</span>
+            <span class="text-foreground" :class="caller?.admin ? 'sm:px-3' : ''">{{ compressionSummary(compression, encrypted) }}</span>
           </SettingRow>
           <div v-if="details.length || encrypted || permitted.length" class="space-y-5 p-5">
             <DetailList v-if="details.length" :items="details" />
