@@ -408,7 +408,7 @@ export const docsTopics: DocsTopic[] = [
         title: 'Examples',
         icon: 'Lightbulb',
         bullets: [
-          'A second copy at a partner institute: publish a policy that allows both institutes and attach it to the bucket, then add a copy on the partner node or set up a sync. The policy alone creates nothing.',
+          'A second copy at a partner institute: publish a policy that allows both institutes and attach it to the bucket, then add a copy on the partner node or set up a sync.',
           'A mirror the partner owns: create a bucket sync in "Keep in sync" mode to their node. They serve their bucket under their own name and keep it if the sync is deleted.',
           'Storage your group pays for: add your storage on the group Storage tab, then give it a default rule for all buckets or link single buckets.',
           'Compute next to the data: a run goes to a node that already holds the inputs, so an extra copy on an executor node makes that possible. See [data to compute](concept:data-to-compute).',
@@ -1065,7 +1065,7 @@ export const docsTopics: DocsTopic[] = [
         paragraphs: [
           'On a dataset page, open More beside the title and choose Publish to repository. This needs write access to the dataset. Aruna creates a draft and, where the repository reserves DOIs, shows the DOI right away. The DOI becomes active when you publish.',
           'The draft follows every later change of the dataset. Publish when it is ready. With a community, publishing submits the record for review and the Repositories section shows the review state. After a declined review Aruna stops publishing automatically; Publish submits it again.',
-          'Files are public on the repository by default, so anyone can download them once the record is published. Under Advanced options, Export once sends the dataset as it is now and shows the DOI when the job ends. Advanced options also take extra repository fields as JSON. Required fields always come from the dataset.',
+          'Files are public on the repository by default, so anyone can download them once the record is published. Under Advanced, Export once sends the dataset as it is now and shows the DOI when the job ends. Advanced also takes extra repository fields as JSON. Required fields always come from the dataset.',
           'The dialog first checks the dataset against the repository requirements. A missing required field blocks publishing: an author or creator, a title, a publication date and, on Invenio repositories other than Zenodo, a publisher. A missing license is only a warning. A record takes at most 100 files. The dialog shows inputs for the missing fields, saves them into the dataset and checks again. Show what goes where lists which dataset entries become which repository fields. A published record cannot be deleted.',
         ],
       },

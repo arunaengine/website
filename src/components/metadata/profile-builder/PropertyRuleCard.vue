@@ -3,7 +3,7 @@ import { computed, ref, watch } from 'vue'
 import Input from '@/components/ui/Input.vue'
 import Select from '@/components/ui/Select.vue'
 import Switch from '@/components/ui/Switch.vue'
-import { ChevronDown, ChevronRight } from '@lucide/vue'
+import { ChevronDown } from '@lucide/vue'
 import { PROFILE_OBLIGATION_LABELS } from '@/lib/profiles/labels'
 import {
   isSchemaOrgUri,
@@ -457,12 +457,11 @@ watch(advancedNeedsAttention, (needsAttention) => {
     <div class="mt-2">
       <button
         type="button"
-        class="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground"
+        class="flex w-full items-center justify-between gap-2 py-1.5 text-left text-sm font-medium text-foreground"
         :aria-expanded="advancedOpen"
         @click="advancedOpen = !advancedOpen"
       >
-        <component :is="advancedOpen ? ChevronDown : ChevronRight" class="h-3.5 w-3.5 shrink-0" />
-        Advanced
+        Advanced <ChevronDown class="size-4 shrink-0 transition-transform" :class="advancedOpen ? 'rotate-180' : ''" aria-hidden="true" />
       </button>
 
       <div v-if="advancedOpen" class="mt-2 space-y-3 border-t border-border-subtle pt-3">

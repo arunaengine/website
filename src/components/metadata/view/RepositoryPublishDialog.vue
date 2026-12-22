@@ -58,7 +58,7 @@ import { isTerminalJobState } from '@/lib/jobs'
 import { follow, POLL_ACTIVE_MS } from '@/lib/poll'
 import { listPersistentIds, type PersistentIdView } from '@/lib/pid'
 import { errorMessage } from '@/lib/utils'
-import { Plus, Send } from '@lucide/vue'
+import { ChevronDown, Plus, Send } from '@lucide/vue'
 
 const props = defineProps<{ open: boolean; documentId: string; groupId: string }>()
 const emit = defineEmits<{
@@ -536,9 +536,9 @@ async function submit() {
           </section>
 
           <div>
-            <Button variant="ghost" size="sm" class="h-6 px-1 text-xs" @click="showAdvanced = !showAdvanced">
-              {{ showAdvanced ? 'Hide advanced' : 'Advanced options' }}
-            </Button>
+            <button type="button" class="flex w-full items-center justify-between gap-2 py-1.5 text-left text-sm font-medium text-foreground" :aria-expanded="showAdvanced" @click="showAdvanced = !showAdvanced">
+              Advanced <ChevronDown class="size-4 shrink-0 transition-transform" :class="showAdvanced ? 'rotate-180' : ''" aria-hidden="true" />
+            </button>
             <template v-if="showAdvanced">
               <label class="mt-1 flex items-start gap-2 text-xs text-foreground">
                 <Switch :checked="mode === 'export'" aria-label="Export once" @update:checked="mode = $event ? 'export' : 'link'" />

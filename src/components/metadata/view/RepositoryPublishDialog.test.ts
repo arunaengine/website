@@ -144,7 +144,7 @@ function tokenInput(root: Parameters<typeof input>[0]) {
 }
 
 async function exportOnce(root: Parameters<typeof input>[0]) {
-  await click(button(root, 'Advanced options'))
+  await click(button(root, 'Advanced'))
   await click(input(root, 'aria-label', 'Export once'))
 }
 
