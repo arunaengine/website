@@ -72,6 +72,7 @@ const ProfilesView = compileClientComponent(new URL('./ProfilesView.vue', import
   '@/components/ui/DialogFooter.vue': moduleDefault(Passthrough),
   '@/components/ui/DialogHeader.vue': moduleDefault(Passthrough),
   '@/components/ui/DialogTitle.vue': moduleDefault(Passthrough),
+  '@/components/ui/ShareBar.vue': moduleDefault({ render: () => null }),
   '@/components/ui/SectionHeading.vue': moduleDefault(Passthrough),
   '@/components/ui/DropdownMenu.vue': moduleDefault(Passthrough),
   '@/components/ui/DropdownMenuTrigger.vue': moduleDefault(Passthrough),

@@ -3,7 +3,6 @@ import PageHeader from '@/components/dashboard/PageHeader.vue'
 import WizardSteps from '@/components/onboarding/WizardSteps.vue'
 import DiscardDraftConfirm from '@/components/ui/DiscardDraftConfirm.vue'
 import DocsLink from '@/components/ui/DocsLink.vue'
-import AskAiButton from '@/components/assistant/AskAiButton.vue'
 import Button from '@/components/ui/Button.vue'
 import IconTile from '@/components/ui/IconTile.vue'
 import Notice from '@/components/ui/Notice.vue'
@@ -437,18 +436,15 @@ async function submit() {
       :description="isEditing ? 'Saving replaces the stored profile' : undefined"
       :docs="{ topic: 'build-a-profile', section: 'The root dataset shape' }"
     >
-      <template #actions>
-        <AskAiButton prompt="Help me build this profile." subject="the profile form" />
-      </template>
     </PageHeader>
 
     <div class="w-full px-4 sm:px-6 space-y-5 py-6">
       <Notice v-if="readOnly" tone="info">You may only read profiles of {{ readOnlyGroup }}.</Notice>
-      <!-- The steps, the open step and its buttons are one card. The basics are one form; the other
-           steps bring cards of their own, which stand on the ground of the page. -->
-      <section class="surface overflow-clip" aria-label="Profile">
-      <div class="border-b border-border-subtle px-5 py-4"><WizardSteps :steps="steps" :current="step - 1" :missing="missingSteps" /></div>
-      <div class="p-5" :class="step === 1 ? 'space-y-4' : 'space-y-6 bg-background'">
+      <!-- The basics are one form in one card with the steps and the buttons. The other steps bring
+           cards of their own, so there the steps are a card and the buttons stand on the page. -->
+      <section :class="step === 1 ? 'surface overflow-clip' : 'space-y-6'" aria-label="Profile">
+      <div class="px-5 py-4" :class="step === 1 ? 'border-b border-border-subtle' : 'surface'"><WizardSteps :steps="steps" :current="step - 1" :missing="missingSteps" /></div>
+      <div :class="step === 1 ? 'space-y-4 p-5' : 'space-y-6'">
         <ProfileBasicsStep
           v-if="step === 1 && isEditing"
           :builder="builder"
@@ -458,7 +454,7 @@ async function submit() {
         <Tabs v-else-if="step === 1" v-model="startTab">
           <TabsList>
             <TabsTrigger value="create" :icon="Plus">Create</TabsTrigger>
-            <TabsTrigger value="import" :icon="FileUp">Import existing</TabsTrigger>
+            <TabsTrigger value="import" :icon="FileUp">Import</TabsTrigger>
           </TabsList>
           <TabsContent value="create" class="space-y-4">
             <div v-if="builder.importSummary" class="flex items-center gap-2 rounded-md border border-status-ok-edge bg-status-ok-ground px-3 py-2 text-xs text-status-ok">
@@ -532,18 +528,15 @@ async function submit() {
           </div>
         </div>
         <template v-if="builder.isPublic && !publishBlocked">
-          <p class="mt-3 break-all text-xs text-muted-foreground">
-            Files go to <code class="text-foreground">{{ destExamplePath }}</code>
-          </p>
-          <p class="mt-1 text-xs text-status-warn">
-            Everything under this destination becomes publicly readable.
+          <p class="mt-3 text-[13px] text-status-warn" :title="destExamplePath">
+            Everything in this {{ destPrefix.trim() ? 'folder' : 'bucket' }} becomes public.
           </p>
         </template>
         </div>
       </section>
 
       </div>
-      <div class="flex items-center justify-between gap-2 border-t border-border-subtle px-5 py-3">
+      <div class="flex items-center justify-between gap-2" :class="step === 1 ? 'border-t border-border-subtle px-5 py-3' : ''">
         <Button variant="outline" @click="cancel">Cancel</Button>
         <div class="flex items-center gap-2">
           <Button v-if="step > 1" variant="outline" @click="goBack">

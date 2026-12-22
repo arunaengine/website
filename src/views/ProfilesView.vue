@@ -4,6 +4,7 @@ import PageHeader from '@/components/dashboard/PageHeader.vue'
 import InfoHint from '@/components/ui/InfoHint.vue'
 import IconTile from '@/components/ui/IconTile.vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
+import ShareBar from '@/components/ui/ShareBar.vue'
 import DropdownMenu from '@/components/ui/DropdownMenu.vue'
 import DropdownMenuTrigger from '@/components/ui/DropdownMenuTrigger.vue'
 import DropdownMenuContent from '@/components/ui/DropdownMenuContent.vue'
@@ -220,9 +221,9 @@ const technical = ref(false)
 const requiredNames = computed(() => [...new Set((selected.value?.entityRules ?? []).flatMap((entity) => entity.propertyRules.filter((rule) => rule.obligation === 'MUST').map((rule) => rule.label)))].slice(0, 6).join(', '))
 // How much the profile asks for, as numbers and as the bar.
 const levels = computed(() => [
-  { label: 'required', value: requiredPropertyCount.value, text: PROFILE_LEVEL_TEXT.MUST, bar: 'bg-mark-royal', names: requiredNames.value },
-  { label: 'recommended', value: recommendedPropertyCount.value, text: PROFILE_LEVEL_TEXT.SHOULD, bar: 'bg-mark-indigo', names: '' },
-  { label: 'optional', value: allPropertyRules.value.length - requiredPropertyCount.value - recommendedPropertyCount.value, text: PROFILE_LEVEL_TEXT.MAY, bar: 'bg-border', names: '' },
+  { label: 'required', value: requiredPropertyCount.value, text: PROFILE_LEVEL_TEXT.MUST, tone: 'royal' as const, names: requiredNames.value },
+  { label: 'recommended', value: recommendedPropertyCount.value, text: PROFILE_LEVEL_TEXT.SHOULD, tone: 'indigo' as const, names: '' },
+  { label: 'optional', value: allPropertyRules.value.length - requiredPropertyCount.value - recommendedPropertyCount.value, text: PROFILE_LEVEL_TEXT.MAY, tone: 'muted' as const, names: '' },
 ].filter((level) => level.value))
 
 // Entity-level obligation is derived (not stored): an entity type is required /
@@ -377,7 +378,7 @@ function constraintSummary(rule: ProfilePropertyRule): string[] {
               type="button"
               :aria-current="isSelected(profile) ? 'true' : undefined"
               class="m-1.5 flex w-[calc(100%-0.75rem)] items-start gap-3 rounded-lg px-2.5 py-2.5 text-left transition-colors hover:bg-muted/30"
-              :class="isSelected(profile) ? 'bg-chosen' : ''"
+              :class="isSelected(profile) ? 'bg-chosen ring-1 ring-inset ring-chosen-edge' : ''"
               @click="select(profile)"
             >
               <IconTile :icon="ListChecks" size="sm" />
@@ -472,9 +473,7 @@ function constraintSummary(rule: ProfilePropertyRule): string[] {
                 <span v-if="selected.usedCount !== undefined"><b class="font-medium text-foreground">{{ selected.usedCount }}</b> datasets use it</span>
                 <InfoHint label="Properties this profile leaves out stay allowed unless a closed SHACL rule says otherwise." name="About the properties" />
               </p>
-              <div class="mt-2.5 flex h-1.5 gap-[3px] px-0.5" aria-hidden="true">
-                <span v-for="level in levels" :key="level.label" class="h-full min-w-1 rounded-full" :class="level.bar" :style="{ flexGrow: level.value, flexBasis: 0 }" :title="`${level.value} ${level.label}`" />
-              </div>
+              <ShareBar :parts="levels" class="mt-2.5" />
             </div>
             <p v-if="selected.description" class="max-w-3xl text-sm text-muted-foreground">{{ selected.description }}</p>
             <p v-if="selected.suggestedKeywords.length" class="flex flex-wrap items-center gap-1.5 text-[13px] text-muted-foreground">Keywords <span v-for="keyword in selected.suggestedKeywords.slice(0, 6)" :key="keyword" class="chip">{{ keyword }}</span></p>
@@ -513,7 +512,7 @@ function constraintSummary(rule: ProfilePropertyRule): string[] {
             <div v-for="entry in entityRulesWithObligation" :key="entry.rule.id">
               <h4>
                 <button type="button" class="flex w-full items-center gap-3 px-5 py-3.5 text-left transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring" :aria-expanded="isOpen(entry.rule.id)" @click="toggleRules(entry.rule.id)">
-                  <IconTile :icon="typeIcon([entry.rule.type], entry.rule === selected.entityRules[0] && entry.rule.type.endsWith('Dataset'))" tone="aqua" size="sm" />
+                  <IconTile :icon="typeIcon([entry.rule.type], entry.rule === selected.entityRules[0] && entry.rule.type.endsWith('Dataset'))" size="sm" />
                   <span class="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-3">
                     <span class="type-card-title">{{ entry.rule.label || entityTypeWords(entry.rule.type) }}</span>
                     <code v-if="technical" class="hash">{{ entityTypeLabel(entry.rule.type) }}</code>

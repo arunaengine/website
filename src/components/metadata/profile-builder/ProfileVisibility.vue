@@ -27,7 +27,7 @@ const MAX_NAMES = 8
 const listed = computed(() => props.referenceWarning?.datasets.slice(0, MAX_NAMES) ?? [])
 const moreCount = computed(() => (props.referenceWarning?.datasets.length ?? 0) - listed.value.length)
 
-const PUBLIC_HINT = 'Any dataset of the realm can use it. Its files become public.'
+const PUBLIC_HINT = 'For all datasets of the realm. Files become public.'
 const OPTIONS = [
   { value: false, label: 'Group only', hint: GROUP_PROFILE_HINT, icon: Users },
   { value: true, label: 'Public', hint: PUBLIC_HINT, icon: Globe },

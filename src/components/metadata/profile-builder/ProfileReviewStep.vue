@@ -30,6 +30,12 @@ const props = withDefaults(
 // Every blocker is an empty field of the basics, so the list can be their names.
 const FIELD = / required$/
 const onlyFields = computed(() => props.blockers.every((blocker) => blocker.action?.direct && FIELD.test(blocker.message)))
+// Missing fields stand in the order of the form.
+const FORM_ORDER = ['Name', 'Path', 'Version', 'Date', 'License', 'Description']
+const listed = computed(() => {
+  const place = (message: string) => FORM_ORDER.findIndex((field) => message.startsWith(field))
+  return onlyFields.value ? [...props.blockers].sort((a, b) => place(a.message) - place(b.message)) : props.blockers
+})
 const emit = defineEmits<{ (e: 'step', step: number): void }>()
 const builder = props.builder
 
@@ -157,7 +163,7 @@ watch(controls, (list) => { values.value = defaultControlValues(list) }, { immed
       </div>
       <!-- Missing fields are links by name; anything else says what is wrong and where to fix it. -->
       <ul class="mt-1.5" :class="onlyFields ? 'flex flex-wrap gap-x-4 gap-y-1' : 'space-y-1'">
-        <li v-for="blocker in blockers" :key="blocker.message" class="flex flex-wrap items-baseline gap-x-3">
+        <li v-for="blocker in listed" :key="blocker.message" class="flex flex-wrap items-baseline gap-x-3">
           <template v-if="!blocker.action?.direct">{{ blocker.message }}</template>
           <button
             v-if="blocker.action?.step"

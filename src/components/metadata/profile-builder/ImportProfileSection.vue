@@ -371,7 +371,7 @@ async function fromUrl() {
         <CheckCircle2 class="h-3.5 w-3.5" />
         Included {{ shaclNotice.fileName }} in the unified shapes.ttl ({{ shaclNotice.shapeCount }} {{ shaclNotice.shapeCount === 1 ? 'shape' : 'shapes' }}).
       </div>
-      <p class="mt-1">Manage the imported source under SHACL shapes (advanced) in the Create tab.</p>
+      <p class="mt-1">Manage the imported source under SHACL shapes in the Create tab.</p>
     </div>
 
     <!-- Attach-only imports where nothing could be lifted: say why, right here. -->

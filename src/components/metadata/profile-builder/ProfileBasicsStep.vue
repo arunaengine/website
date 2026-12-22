@@ -42,7 +42,7 @@ function fieldError(fieldId: string): string {
   return builder.basicsFieldErrors.find((error) => error.fieldId === fieldId)?.message ?? ''
 }
 
-// --- SHACL shapes (advanced): merge/replace/remove imported source shapes. The
+// --- SHACL shapes: merge/replace/remove imported source shapes. The
 // generated and imported sections are exported together as shapes.ttl. Turtle
 // parsing goes through a dynamic import
 // of lift.ts so n3 never enters the main bundle.
@@ -212,7 +212,7 @@ watch(
 
     <ProfileVisibility :builder="builder" :reference-warning="referenceWarning" />
 
-    <!-- SHACL shapes (advanced): optional expert attachment, collapsed by default. -->
+    <!-- SHACL shapes: optional expert attachment, collapsed by default. -->
     <div class="-mx-5 -mb-5 border-t border-border-subtle">
       <button
         type="button"
@@ -221,7 +221,7 @@ watch(
         @click="shapesOpen = !shapesOpen"
       >
         <span class="flex items-center gap-2 text-sm font-medium text-foreground">
-          SHACL shapes (advanced)
+          SHACL shapes
           <Badge v-if="builder.customShapesMeta" variant="secondary">
             {{ spaced([`${builder.customShapesMeta.fileName} merged into shapes.ttl`, builder.customShapesMeta.shapeCount !== undefined && `${builder.customShapesMeta.shapeCount} ${builder.customShapesMeta.shapeCount === 1 ? 'shape' : 'shapes'}`]) }}
           </Badge>

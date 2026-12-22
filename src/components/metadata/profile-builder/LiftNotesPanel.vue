@@ -65,7 +65,7 @@ function scopeText(note: LiftNote): string {
         The original constraints are included in the unified <code>shapes.ttl</code>, so everything above still runs when a dataset is validated, it just has no input of its own.
       </span>
       <span v-else>
-        The original constraints are <b>not</b> included, so nothing above is checked. Upload the file under SHACL shapes (advanced) in the Basics step to include them.
+        The original constraints are <b>not</b> included, so nothing above is checked. Upload the file under SHACL shapes in the Basics step to include them.
       </span>
     </p>
   </Notice>

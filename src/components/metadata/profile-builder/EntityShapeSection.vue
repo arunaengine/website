@@ -115,12 +115,12 @@ function changeType(choice: { uri: string; label: string }) {
         :aria-label="`${expanded ? 'Collapse' : 'Expand'} ${entity.label || 'this shape'}`"
         @click="open = !expanded"
       >
-        <IconTile :icon="typeIcon([entity.type], isRoot)" tone="aqua" size="sm" />
+        <IconTile :icon="typeIcon([entity.type], isRoot)" size="sm" />
         <Tooltip label="An entity shape holds the rules for one kind of thing. Every property that references that type reuses this one shape.">
           <h4 data-tour="profile-shape" data-tutorial="profile-shape" class="type-card-title">{{ entity.label || 'Untitled entity' }}</h4>
         </Tooltip>
       </button>
-      <span class="text-xs text-muted-foreground">{{ entityTypeWords(entity.type) }}</span>
+      <span v-if="!isRoot" class="text-xs text-muted-foreground">{{ entityTypeWords(entity.type) }}</span>
       <span class="text-xs text-muted-foreground">
         {{ entity.properties.length }} {{ entity.properties.length === 1 ? 'rule' : 'rules' }}
       </span>

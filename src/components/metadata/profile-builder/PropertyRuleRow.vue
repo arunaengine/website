@@ -130,7 +130,37 @@ async function goToTarget() {
     @dragover.prevent
     @drop.prevent="emit('drop')"
   >
-    <div class="flex items-center gap-2 py-2 pl-3.5 pr-5 max-sm:flex-wrap max-sm:pl-5">
+    <div class="flex items-center gap-2 px-5 py-2 max-sm:flex-wrap">
+      <button
+        type="button"
+        class="flex min-w-0 flex-1 items-center gap-2 py-0.5 text-left max-sm:basis-full"
+        :aria-expanded="expanded"
+        @click="expanded = !expanded"
+      >
+        <span class="truncate text-sm font-medium text-foreground">{{ property.label || 'Untitled property' }}</span>
+        <span class="truncate text-xs text-muted-foreground">{{ summary }}</span>
+      </button>
+      <button
+        v-if="isEntityKind && property.entityTypes.length"
+        type="button"
+        class="hidden shrink-0 items-center gap-1 rounded-md border border-border px-2 py-1 text-xs text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground sm:flex"
+        :title="targetRule ? `Go to the shared ${targetLabel} rules` : `Define the rules that apply when a new ${targetLabel} is described`"
+        @click="goToTarget"
+      >
+        <template v-if="targetRule"><CornerDownRight class="size-3" /> {{ targetLabel }} rules</template>
+        <template v-else><ListPlus class="size-3" /> Add {{ targetLabel }} rules</template>
+      </button>
+      <Tooltip :label="OBLIGATION_HELP">
+        <div data-tour="profile-obligation" data-tutorial="profile-obligation" :class="obligationDisabled ? 'opacity-60' : ''">
+          <Select
+            v-model="obligationModel"
+            :options="obligationOptions"
+            :disabled="obligationDisabled"
+            class="h-7 w-[132px] text-xs"
+            :aria-label="`Obligation for ${property.label || 'untitled property'}`"
+          />
+        </div>
+      </Tooltip>
       <div class="flex shrink-0 items-center text-muted-foreground">
         <span
           class="hidden cursor-grab rounded-md p-1 transition-colors hover:text-foreground active:cursor-grabbing sm:block"
@@ -160,36 +190,6 @@ async function goToTarget() {
           <ChevronDown class="size-3.5" />
         </button>
       </div>
-      <Tooltip :label="OBLIGATION_HELP">
-        <div data-tour="profile-obligation" data-tutorial="profile-obligation" :class="obligationDisabled ? 'opacity-60' : ''">
-          <Select
-            v-model="obligationModel"
-            :options="obligationOptions"
-            :disabled="obligationDisabled"
-            class="h-7 w-[132px] text-xs"
-            :aria-label="`Obligation for ${property.label || 'untitled property'}`"
-          />
-        </div>
-      </Tooltip>
-      <button
-        type="button"
-        class="flex min-w-0 flex-1 items-center gap-2 py-0.5 text-left max-sm:order-first max-sm:basis-full"
-        :aria-expanded="expanded"
-        @click="expanded = !expanded"
-      >
-        <span class="truncate text-sm font-medium text-foreground">{{ property.label || 'Untitled property' }}</span>
-        <span class="truncate text-xs text-muted-foreground">{{ summary }}</span>
-      </button>
-      <button
-        v-if="isEntityKind && property.entityTypes.length"
-        type="button"
-        class="hidden shrink-0 items-center gap-1 rounded-md border border-border px-2 py-1 text-xs text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground sm:flex"
-        :title="targetRule ? `Go to the shared ${targetLabel} rules` : `Define the rules that apply when a new ${targetLabel} is described`"
-        @click="goToTarget"
-      >
-        <template v-if="targetRule"><CornerDownRight class="size-3" /> {{ targetLabel }} rules</template>
-        <template v-else><ListPlus class="size-3" /> Add {{ targetLabel }} rules</template>
-      </button>
       <Lock v-if="property.lock" class="size-3.5 shrink-0 text-muted-foreground max-sm:ml-auto" :title="property.lock === 'full' ? 'RO-Crate baseline rule (fixed)' : 'RO-Crate baseline rule (identity fixed)'" />
       <Button
         v-if="!property.lock"
