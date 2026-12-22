@@ -99,13 +99,13 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', guard))
             v-for="path in paths"
             :key="path"
             type="button"
-            :class="cn('flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left font-mono text-[12.5px] hover:bg-muted', path === state.open ? 'bg-primary/10 text-primary' : 'text-foreground')"
+            :class="cn('flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left font-mono text-[12.5px] hover:bg-muted', path === state.open ? 'bg-chosen text-primary' : 'text-foreground')"
             :aria-current="path === state.open ? 'true' : undefined"
             :data-applet-file="path"
             @click="state.open = path"
           >
             <span class="min-w-0 flex-1 break-all">{{ path }}</span>
-            <span v-if="source.kinds.value.get(path)" class="shrink-0 rounded-full bg-status-warn/10 px-1.5 font-sans text-[11px] text-status-warn">{{ KIND_WORDS[source.kinds.value.get(path) as EditKind] }}</span>
+            <span v-if="source.kinds.value.get(path)" class="shrink-0 rounded-full bg-status-warn-ground px-1.5 font-sans text-[11px] text-status-warn">{{ KIND_WORDS[source.kinds.value.get(path) as EditKind] }}</span>
           </button>
         </nav>
         <div class="min-w-0">

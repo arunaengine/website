@@ -136,7 +136,7 @@ async function confirmOff() {
               v-for="kind in ACCESS_ORDER"
               :key="kind"
               class="flex min-h-10 cursor-pointer items-center gap-2.5 rounded-md border px-3 py-2 text-sm"
-              :class="choice === kind ? 'border-primary' : 'border-input hover:bg-muted/50'"
+              :class="choice === kind ? 'border-chosen-edge bg-chosen' : 'border-input hover:bg-muted/50'"
             >
               <input type="radio" name="applet-access" class="accent-primary" :checked="choice === kind" @change="choice = kind" />
               <span class="min-w-0 flex-1">

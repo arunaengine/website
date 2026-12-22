@@ -16,7 +16,7 @@ import { useRealmNodes } from '@/composables/useRealmNodes'
 import { parseArunaArn } from '@/lib/sync'
 import { atOrBelow, entryPath, inputPlace, parseS3Url, type TesDataRefEntry } from '@/lib/tes'
 import { isSecretName } from '@/lib/savedRuns'
-import { Container, Database, File as FileIcon, Folder, KeyRound, Laptop, Lock, LogIn, Package, Pencil, Star } from '@lucide/vue'
+import { Container, Database, File as FileIcon, Folder, KeyRound, Laptop, Lock, Package, Pencil, Star, FileInput, FileOutput } from '@lucide/vue'
 
 const { savedStart, inputs, outputRows, openInputs, bucketOptions, bucketsLoaded, rememberBucket, groupId, envRows, answerInput, chooseResults, editSaved } = injectCustomRun()
 
@@ -92,7 +92,7 @@ function chooseHome(bucket: string, folder: string) {
 <template>
   <div v-if="run" id="section-saved" class="space-y-6">
     <div class="surface flex flex-wrap items-center gap-4 p-5">
-      <IconTile :icon="Star" tone="indigo" />
+      <IconTile :icon="Star" />
       <div class="min-w-0 flex-1">
         <h2 class="type-card-title break-words">{{ run.name }}</h2>
         <p class="mt-1 flex flex-wrap gap-x-4 gap-y-0.5 text-xs text-muted-foreground" :title="image">
@@ -106,7 +106,7 @@ function chooseHome(bucket: string, folder: string) {
     </div>
 
     <section v-if="asked.length || fixedRows.length || secrets.length">
-      <SectionHeading title="Inputs" :icon="LogIn" />
+      <SectionHeading title="Inputs" :icon="FileInput" />
       <div id="saved-inputs" class="surface divide-y divide-border-subtle">
         <div v-for="path in asked" :key="path" class="flex flex-wrap items-center gap-3 px-5 py-4">
           <IconTile :icon="FileIcon" tone="muted" size="sm" />
@@ -145,7 +145,7 @@ function chooseHome(bucket: string, folder: string) {
     </section>
 
     <section v-if="outputRows.length">
-      <SectionHeading title="Results" :icon="Folder" />
+      <SectionHeading title="Results" :icon="FileOutput" />
       <div id="saved-results" class="surface space-y-4 p-5">
         <template v-if="run.ask.results">
           <ResultsHome @choose="chooseHome" />

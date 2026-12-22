@@ -40,7 +40,7 @@ watch(activeChatId, () => {
         v-for="tab in tabs"
         :key="tab.id"
         class="flex min-w-24 max-w-44 flex-1 items-center border-b-2 text-xs"
-        :class="tab.active ? 'border-primary bg-primary/5 text-primary' : 'border-transparent opacity-75 hover:bg-muted/40 hover:opacity-100'"
+        :class="tab.active ? 'border-chosen-edge bg-chosen text-primary' : 'border-transparent opacity-75 hover:bg-muted/40 hover:opacity-100'"
       >
         <button
           type="button"

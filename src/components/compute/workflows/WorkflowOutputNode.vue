@@ -11,7 +11,7 @@ const emit = defineEmits<{ (e: 'configure', id: string): void }>()
 </script>
 
 <template>
-  <div class="surface relative flex w-[200px] items-center gap-2.5 px-3 py-2.5 text-left" :class="data.connected ? '' : 'border-status-warn/70'" :data-output="data.name">
+  <div class="surface relative flex w-[200px] items-center gap-2.5 px-3 py-2.5 text-left" :class="data.connected ? '' : 'border-mark-warn'" :data-output="data.name">
     <Handle :id="handleIn(data.name)" type="target" :position="Position.Left" :connectable="data.editable" />
     <IconTile :icon="FileOutput" size="sm" />
     <div class="min-w-0 flex-1">

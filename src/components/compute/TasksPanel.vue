@@ -62,7 +62,7 @@ import {
   type TesState,
   type TesTask,
 } from '@/lib/tes'
-import { Activity, ChevronRight, CircleCheck, FileText, Gauge, GitBranch, Laptop, List, NotebookPen, RotateCcw, Server, Timer, Workflow } from '@lucide/vue'
+import { Activity, ChevronRight, CircleCheck, Gauge, GitBranch, Laptop, NotebookPen, RotateCcw, Server, Timer, Workflow, FileJson2, Wrench } from '@lucide/vue'
 
 // Run list section of the unified Compute view. ComputeView gates the feature
 // flag and sign-in, but the panel tracks the session itself so a late or lost
@@ -177,7 +177,7 @@ const stateGroups = ref<string[]>(listed(FILTER_KEYS.states))
 // runs list; every other run is a tool run.
 type RunKind = 'tool' | 'workflow' | 'notebook'
 const KIND_META: Record<RunKind, { label: string; icon: typeof Workflow; tone: TileTone }> = {
-  tool: { label: 'Tool run', icon: Workflow, tone: 'indigo' },
+  tool: { label: 'Tool run', icon: Wrench, tone: 'indigo' },
   workflow: { label: 'Workflow run', icon: GitBranch, tone: 'indigo' },
   notebook: { label: 'Notebook session', icon: NotebookPen, tone: 'indigo' },
 }
@@ -899,7 +899,7 @@ onUnmounted(() => {
 
     <!-- 'loading' also covers the pre-fetch gap while init() awaits service
          info and a session that has not resolved yet. -->
-    <SectionHeading v-if="overview && painted && shellState === 'ready'" title="Runs" :icon="List" class="!mb-0 pt-2" />
+    <SectionHeading v-if="overview && painted && shellState === 'ready'" title="Runs" :icon="Workflow" class="!mb-0 pt-2" />
     <ListShell
       v-if="painted"
       :state="shellState"
@@ -1023,7 +1023,7 @@ onUnmounted(() => {
                 <span class="flex items-center justify-end gap-1">
                   <span v-if="task.id" class="hidden items-center gap-1 sm:inline-flex">
                     <IconButton v-if="isTerminalTesState(task.state)" label="Run again" @click.stop="rerun(task.id)"><RotateCcw class="h-4 w-4" /></IconButton>
-                    <IconButton v-if="task.state === 'COMPLETE'" label="Open the run record" @click.stop="openRecord(task.id)"><FileText class="h-4 w-4" /></IconButton>
+                    <IconButton v-if="task.state === 'COMPLETE'" label="Open the run record" @click.stop="openRecord(task.id)"><FileJson2 class="h-4 w-4" /></IconButton>
                   </span>
                   <ChevronRight v-if="task.id" class="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                 </span>

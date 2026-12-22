@@ -25,7 +25,7 @@ import { formatCount } from '@/lib/formatCount'
 import { compareRuns, figureDelta, filterPairs, type CompareFilter, type RunComparison, type TaskPair } from '@/lib/workflows/compare'
 import { bytesText, runStateLabel } from '@/lib/workflows/runState'
 import { formatBytes, formatDateTime, formatDuration, truncateMiddle } from '@/lib/utils'
-import { CalendarDays, Clock, Diff, GitBranch, GitCompare, ListTodo, MapPin } from '@lucide/vue'
+import { CalendarDays, Clock, Diff, GitBranch, GitCompare, ListTodo, Server } from '@lucide/vue'
 
 interface Side {
   run: WorkflowRunSnapshot
@@ -192,7 +192,7 @@ const totalsRows = computed(() => {
               <FactTile :icon="GitBranch" label="Workflow"><MiddleText :text="`${side.run.workflow_name || side.run.workflow_id}@${side.run.version}`" :tail="10" /></FactTile>
               <FactTile :icon="CalendarDays" label="Started">{{ side.run.created_at ? formatDateTime(side.run.created_at) : 'Unknown' }}</FactTile>
               <FactTile :icon="ListTodo" label="Tasks"><span class="tabular-nums">{{ formatCount(side.tasks.length) }}</span></FactTile>
-              <FactTile :icon="MapPin" label="Node"><NodeLabel v-if="side.run.node_id || side.node" :node-id="(side.run.node_id || side.node)!" class="*:text-[15px]" /><span v-else class="font-normal text-muted-foreground">Unknown</span></FactTile>
+              <FactTile :icon="Server" label="Node"><NodeLabel v-if="side.run.node_id || side.node" :node-id="(side.run.node_id || side.node)!" class="*:text-[15px]" /><span v-else class="font-normal text-muted-foreground">Unknown</span></FactTile>
             </dl>
           </div>
         </section>

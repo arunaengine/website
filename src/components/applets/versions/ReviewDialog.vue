@@ -163,7 +163,7 @@ function readAgain() {
   <Dialog :open="open" @update:open="close">
     <DialogContent class="max-w-2xl" data-applet-review>
       <DialogHeader>
-        <DialogTitle class="flex items-center gap-2"><ClipboardCheck class="size-4 shrink-0" aria-hidden="true" />{{ title }}</DialogTitle>
+        <DialogTitle :icon="ClipboardCheck">{{ title }}</DialogTitle>
         <DialogDescription>{{ why }}</DialogDescription>
       </DialogHeader>
       <Notice v-if="stale" tone="warning" title="This request was decided or changed in the meantime" data-review-stale>Nothing was sent. Close this to see what waits now.</Notice>

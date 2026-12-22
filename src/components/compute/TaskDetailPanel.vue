@@ -71,21 +71,21 @@ import {
   ArrowLeftRight,
   Ban,
   ChevronDown,
-  Code,
+  ChevronRight,
   CircleCheck,
+  Code,
   Container,
   Download,
-  Eye,
   ExternalLink as ExternalLinkIcon,
-  ChevronRight,
+  Eye,
   File as FileIcon,
-  FileText,
+  FileInput,
+  FileJson2,
   Flag,
   Folder,
   FolderPlus,
   Hourglass,
   Info,
-  LogIn,
   MapPinned,
   Play,
   RotateCcw,
@@ -611,9 +611,9 @@ const stages = computed(() => {
   }))
 })
 const STAGE_LOOK: Record<WatchStage['state'], string> = {
-  done: 'bg-status-ok/10 text-status-ok',
-  active: 'bg-status-running/10 text-status-running',
-  failed: 'bg-status-failed/10 text-status-failed',
+  done: 'bg-status-ok-ground text-status-ok',
+  active: 'bg-status-running-ground text-status-running',
+  failed: 'bg-status-failed-ground text-status-failed',
   pending: 'bg-muted text-muted-foreground',
 }
 // Only a state the header does not already say gets a line of its own.
@@ -1025,7 +1025,7 @@ async function confirmDelete() {
                 v-if="i < stages.length - 1"
                 aria-hidden="true"
                 class="absolute left-[calc(50%+1.5rem)] top-[15px] h-0.5 w-[calc(100%-3rem)]"
-                :class="stage.state === 'done' && stages[i + 1]!.state !== 'pending' ? 'bg-status-ok/40' : 'bg-border'"
+                :class="stage.state === 'done' && stages[i + 1]!.state !== 'pending' ? 'bg-mark-ok' : 'bg-border'"
               />
               <span class="relative grid size-8 place-items-center rounded-full" :class="STAGE_LOOK[stage.state]">
                 <component :is="stage.icon" class="size-4" aria-hidden="true" />
@@ -1039,7 +1039,7 @@ async function confirmDelete() {
 
         <div class="grid items-start gap-6 lg:grid-cols-2">
         <section>
-          <h3 class="mb-2 flex items-center gap-2 type-card-title"><LogIn class="size-4 text-muted-foreground" aria-hidden="true" />Inputs</h3>
+          <h3 class="mb-2 flex items-center gap-2 type-card-title"><FileInput class="size-4 text-muted-foreground" aria-hidden="true" />Inputs</h3>
           <div v-if="task.inputs?.length" class="overflow-x-auto rounded-lg border border-border-subtle">
             <table class="w-full text-sm">
               <thead class="border-b border-border-subtle bg-muted/40 text-xs text-muted-foreground">
@@ -1101,7 +1101,7 @@ async function confirmDelete() {
               class="flex items-center gap-3 px-4 py-3"
               :class="runCrate ? 'transition-colors hover:bg-muted/40' : ''"
             >
-              <IconTile :icon="FileText" :tone="runCrate ? 'royal' : 'muted'" size="sm" />
+              <IconTile :icon="FileJson2" :tone="runCrate ? 'royal' : 'muted'" size="sm" />
               <div class="min-w-0 flex-1">
                 <p class="text-sm font-medium text-foreground">{{ runCrate ? 'Open the run record' : 'Run record' }}</p>
                 <p class="text-xs text-muted-foreground">{{ recordState }}</p>

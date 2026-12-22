@@ -130,7 +130,7 @@ const pagedValues = computed(() => (valueRows.value.length > 10 ? valueRows.valu
   <Dialog v-model:open="listing">
     <DialogContent class="max-w-2xl">
       <DialogHeader>
-        <DialogTitle class="flex items-center gap-2"><Table2 class="size-5 text-muted-foreground" aria-hidden="true" />The values of {{ win.spec.value.title ?? 'this chart' }}</DialogTitle>
+        <DialogTitle :icon="Table2">The values of {{ win.spec.value.title ?? 'this chart' }}</DialogTitle>
         <DialogDescription>{{ sentence }}</DialogDescription>
       </DialogHeader>
       <p v-if="!plot || !valueRows.length" class="text-sm text-muted-foreground">The chart draws no values right now.</p>

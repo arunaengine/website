@@ -117,7 +117,7 @@ async function cancel() {
   <Dialog :open="open" @update:open="(value: boolean) => (value ? emit('update:open', true) : cancel())">
     <DialogContent class="max-w-2xl" data-files-upload>
       <DialogHeader>
-        <DialogTitle class="flex items-center gap-2"><Upload class="size-5 text-muted-foreground" aria-hidden="true" />Upload files</DialogTitle>
+        <DialogTitle :icon="Upload">Upload files</DialogTitle>
         <DialogDescription>The files go into the folder on the node that holds its bucket.</DialogDescription>
       </DialogHeader>
       <label class="grid min-w-0 gap-1.5 text-xs font-medium text-muted-foreground">

@@ -12,7 +12,7 @@ import { CONDITION_LINES, CONDITION_NAMES, STEP_NAMES, TRIGGER_LINES, TRIGGER_NA
 import type { ChoiceState } from '@/composables/useStudioChoices'
 import { CONDITION_ICONS, STEP_ICONS, TRIGGER_ICONS } from './icons'
 import { CONDITION_KINDS, FOLLOW_KINDS, TRIGGER_KINDS, type WorkflowChoice } from './parts'
-import { ChevronDown, ChevronRight, Filter, GitBranch, ListChecks, Zap } from '@lucide/vue'
+import { ChevronDown, ChevronRight, Filter, GitBranch, Zap, ListPlus } from '@lucide/vue'
 
 const props = defineProps<{
   workflows: readonly WorkflowChoice[]
@@ -44,7 +44,7 @@ const SECTIONS: Array<{ key: Section; title: string; icon: typeof Zap }> = [
   { key: 'triggers', title: 'Triggers', icon: Zap },
   { key: 'conditions', title: 'Conditions', icon: Filter },
   { key: 'workflows', title: 'Workflows', icon: GitBranch },
-  { key: 'follow', title: 'Follow-up steps', icon: ListChecks },
+  { key: 'follow', title: 'Follow-up steps', icon: ListPlus },
 ]
 </script>
 

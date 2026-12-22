@@ -11,7 +11,7 @@ import SectionHeading from '@/components/ui/SectionHeading.vue'
 import type { WorkflowDiagnostic } from '@/lib/api/workflows'
 import { formatCount } from '@/lib/formatCount'
 import { truncateMiddle } from '@/lib/utils'
-import { Workflow } from '@lucide/vue'
+import { Workflow, GitBranch } from '@lucide/vue'
 
 export interface ImportDone {
   workflowId: string
@@ -47,7 +47,7 @@ const details = computed(() => {
 
 <template>
   <section v-if="lost" class="space-y-3">
-    <SectionHeading title="Import not confirmed" :icon="Workflow" />
+    <SectionHeading title="Import not confirmed" :icon="GitBranch" />
     <div class="surface space-y-4 p-5">
       <Notice tone="warning">
         <template v-if="lost.workflowId">The node did not confirm the new version of {{ lost.name }}. It may be stored, or not. The import is not sent again by itself. Look at the versions of {{ lost.name }} before you import it again.</template>
@@ -62,7 +62,7 @@ const details = computed(() => {
   </section>
 
   <section v-else-if="done" class="space-y-3" data-imported>
-    <SectionHeading title="Imported" :icon="Workflow" />
+    <SectionHeading title="Imported" :icon="GitBranch" />
     <div class="surface space-y-4 p-5">
       <Notice v-if="!done.problems.length && done.version" tone="success">Version {{ done.version }} of {{ done.name }} is imported. Workflows that run an earlier version keep it until someone moves them.</Notice>
       <Notice v-else-if="!done.problems.length" tone="success">{{ done.name }} is imported. It is version 1 among the workflows of {{ groupName }}.</Notice>

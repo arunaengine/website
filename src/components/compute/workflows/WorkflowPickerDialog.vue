@@ -2,7 +2,7 @@
 // Choosing a workflow for picked data: the group's workflows and public ones of other groups,
 // those that take the picked file formats first. A choice hands the picks, with their exact
 // versions and nodes, to the workflow's launch page.
-import { Workflow } from '@lucide/vue'
+import { GitBranch } from '@lucide/vue'
 import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import DetailDialog from '@/components/ui/DetailDialog.vue'
@@ -70,7 +70,7 @@ function choose(workflow: WorkflowSummary) {
 <template>
   <DetailDialog :open="open" fit @update:open="(value: boolean) => emit('update:open', value)">
     <template #header>
-      <DialogTitle :icon="Workflow">Run a workflow</DialogTitle>
+      <DialogTitle :icon="GitBranch">Run a workflow</DialogTitle>
       <DialogDescription>On {{ picked || 'the picked data' }}. Workflows that take these formats come first.</DialogDescription>
     </template>
     <div class="space-y-3">

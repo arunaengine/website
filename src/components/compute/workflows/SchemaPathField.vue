@@ -126,7 +126,7 @@ function remove(index: number) {
         </li>
       </ul>
       <!-- Nothing chosen yet: what the input takes and the way to it, as one clear place. -->
-      <div v-if="empty" class="flex min-h-24 flex-wrap items-center gap-x-4 gap-y-3 rounded-xl border border-dashed bg-muted/40 px-4 py-3.5" :class="invalid ? 'border-destructive/60' : 'border-muted-foreground/40'" data-empty-input>
+      <div v-if="empty" class="flex min-h-24 flex-wrap items-center gap-x-4 gap-y-3 rounded-xl border border-dashed bg-muted/40 px-4 py-3.5" :class="invalid ? 'border-mark-failed' : 'border-muted-foreground/40'" data-empty-input>
         <IconTile :icon="field.kind === 'sample-sheet' ? Table2 : folders ? FolderOpen : Files" tone="royal" />
         <span class="min-w-0 flex-1 basis-40">
           <span class="block text-sm font-medium text-foreground">{{ takes }}</span>
@@ -135,7 +135,7 @@ function remove(index: number) {
         <Button :id="`field-${field.pointer}`" size="sm" @click="open"><FolderOpen class="size-3.5" /> Browse data</Button>
       </div>
       <div v-else class="flex flex-wrap items-center gap-2">
-        <Button :id="`field-${field.pointer}`" :variant="list.length || value ? 'outline' : 'default'" size="sm" :class="invalid ? 'border-destructive/60' : ''" @click="open"><FolderOpen class="size-3.5" /> Browse data</Button>
+        <Button :id="`field-${field.pointer}`" :variant="list.length || value ? 'outline' : 'default'" size="sm" :class="invalid ? 'border-mark-failed' : ''" @click="open"><FolderOpen class="size-3.5" /> Browse data</Button>
         <Input
           v-if="typed && !list.length"
           :model-value="typeof value === 'string' ? value : ''"

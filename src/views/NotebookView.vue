@@ -289,7 +289,7 @@ const savedLabel = computed(() => {
               >
                 <NotebookCellView :cell="cell" :index="index" :markdown-locked="markdownLocked" :read-only="readOnly" @run-to-here="runToHere(cell.id)" @drag-cell="startDrag($event, cell.id)" @add-below="addCell(index + 1)" />
               </div>
-              <div v-if="draggedCell" class="rounded-md border border-dashed border-border p-3 text-center text-xs text-muted-foreground" :class="dropIndex === notebook.cells.value.length ? 'border-primary bg-primary/5' : ''" @dragover.prevent="dropIndex = notebook.cells.value.length" @drop.stop.prevent="dropCell($event)">Drop cell here</div>
+              <div v-if="draggedCell" class="rounded-md border border-dashed border-border p-3 text-center text-xs text-muted-foreground" :class="dropIndex === notebook.cells.value.length ? 'border-chosen-edge bg-chosen' : ''" @dragover.prevent="dropIndex = notebook.cells.value.length" @drop.stop.prevent="dropCell($event)">Drop cell here</div>
             </div>
           </div>
         </div>

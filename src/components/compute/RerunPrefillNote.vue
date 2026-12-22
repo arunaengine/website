@@ -20,7 +20,7 @@ const emit = defineEmits<{ (e: 'dismiss'): void }>()
     <span>{{ error }}</span>
     <Button variant="ghost" size="sm" @click="emit('dismiss')">Dismiss</Button>
   </Notice>
-  <div v-else-if="source" class="space-y-1.5 rounded-md border border-primary/30 bg-primary/5 px-4 py-3 text-xs">
+  <div v-else-if="source" class="space-y-1.5 rounded-md border border-guide-edge bg-guide px-4 py-3 text-xs">
     <div class="flex flex-wrap items-center justify-between gap-2">
       <span class="font-medium text-foreground">
         Prefilled from run <span class="font-mono">{{ source.name }}</span>.

@@ -186,7 +186,7 @@ const taskName = (task: WorkflowTask) => `${task.step}${task.index !== null && t
         </dl>
 
         <section aria-labelledby="critical-path-heading">
-          <SectionHeading id="critical-path-heading" title="Critical path" :icon="Route" tone="indigo" :level="3" info="The chain of tasks that set the length of the run." :count="path.length ? `${formatCount(path.length)} ${path.length === 1 ? 'task' : 'tasks'}` : undefined" />
+          <SectionHeading id="critical-path-heading" title="Critical path" :icon="Route" :level="3" info="The chain of tasks that set the length of the run." :count="path.length ? `${formatCount(path.length)} ${path.length === 1 ? 'task' : 'tasks'}` : undefined" />
           <EmptyState v-if="!path.length" compact :icon="Route" title="No tasks ran" />
           <div v-else class="surface overflow-hidden">
             <div class="p-5">
@@ -234,7 +234,7 @@ const taskName = (task: WorkflowTask) => `${task.step}${task.index !== null && t
       </template>
 
       <section v-else-if="tasks" aria-labelledby="task-times-heading">
-        <SectionHeading id="task-times-heading" title="Tasks over time" :icon="ChartGantt" tone="indigo" :level="3" info="The node reports no critical path for this run." />
+        <SectionHeading id="task-times-heading" title="Tasks over time" :icon="ChartGantt" :level="3" info="The node reports no critical path for this run." />
         <EmptyState v-if="!bars" compact :icon="ChartGantt" title="No finished tasks" />
         <div v-else class="surface overflow-hidden">
           <ul class="divide-y divide-border-subtle">
@@ -251,7 +251,7 @@ const taskName = (task: WorkflowTask) => `${task.step}${task.index !== null && t
       </section>
 
       <section aria-labelledby="step-times-heading">
-        <SectionHeading id="step-times-heading" title="Steps" :icon="ListOrdered" tone="indigo" :level="3">
+        <SectionHeading id="step-times-heading" title="Steps" :icon="ListOrdered" :level="3">
           <template v-if="steps.length > 1" #actions>
             <Select :model-value="order" :options="ORDER_OPTIONS" aria-label="Order steps by" class="h-8 w-48 text-xs" @update:model-value="(value: string) => (order = value as StepOrder)" />
           </template>

@@ -160,7 +160,7 @@ const chosenTile = computed(() => tiles.value.find((tile) => `monitor-${tile.key
   <!-- A scroll area holds its own hidden labels, which would otherwise widen the page. -->
   <div v-else class="space-y-4 sm:space-y-8 [&_.overflow-x-auto]:relative" data-monitor>
     <Notice v-if="offWords" tone="info" data-feature-off>{{ offWords }}</Notice>
-    <section v-if="waiting.length" class="surface overflow-hidden border-status-warn/40" aria-labelledby="monitor-waiting-heading" data-monitor-waiting>
+    <section v-if="waiting.length" class="surface overflow-hidden border-status-warn-edge" aria-labelledby="monitor-waiting-heading" data-monitor-waiting>
       <h2 id="monitor-waiting-heading" class="flex items-center gap-2.5 border-b border-border-subtle px-5 py-2.5 type-card-title sm:py-3"><IconTile :icon="ClipboardCheck" tone="warn" size="xs" /> Needs you <span class="text-sm font-normal tabular-nums text-muted-foreground">{{ formatCount(waiting.length) }}</span></h2>
       <ul class="divide-y divide-border-subtle">
         <li v-for="item in waiting" :key="item.key" class="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-2.5 sm:py-3">
@@ -193,7 +193,7 @@ const chosenTile = computed(() => tiles.value.find((tile) => `monitor-${tile.key
             :key="tile.key"
             :to="toSection(`monitor-${tile.key}`)"
             class="flex min-w-0 flex-1 flex-col items-center rounded-lg py-2 text-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            :class="chosenTile?.key === tile.key ? 'bg-primary/10 text-primary' : 'text-muted-foreground'"
+            :class="chosenTile?.key === tile.key ? 'bg-chosen text-primary' : 'text-muted-foreground'"
             :aria-current="chosenTile?.key === tile.key ? 'true' : undefined"
             :data-monitor-pick="tile.key"
           >

@@ -131,7 +131,7 @@ function run() {
 <template>
   <div
     class="notebook-cell surface min-w-0 overflow-hidden"
-    :class="[busy ? 'border-primary/50' : '', notebook.activeCellId.value === cell.id ? 'ring-1 ring-ring' : '']"
+    :class="[busy ? 'border-mark-sky' : '', notebook.activeCellId.value === cell.id ? 'ring-1 ring-ring' : '']"
     @click="notebook.selectCell(cell.id)"
     @keydown.shift.enter.prevent.stop="run"
   >

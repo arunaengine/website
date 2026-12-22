@@ -19,7 +19,7 @@ const emit = defineEmits<{
       :key="check.path"
       :class="[
         'inline-flex items-center gap-1.5 font-mono text-xs text-foreground',
-        check.fix ? 'rounded-full border border-destructive bg-destructive/5 py-0.5 pl-2 pr-1' : '',
+        check.fix ? 'rounded-full border border-destructive bg-status-failed-ground py-0.5 pl-2 pr-1' : '',
       ]"
     >
       <span class="max-w-56 truncate" :title="check.path">{{ check.path }}</span>

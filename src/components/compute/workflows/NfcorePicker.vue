@@ -63,7 +63,7 @@ watch(text, () => (pager.page.value = 1))
             </tr>
           </thead>
           <tbody>
-            <tr v-for="pipeline in pager.shown.value" :key="pipeline.name" :aria-selected="pipeline.name === props.picked" :class="pipeline.name === props.picked ? 'bg-primary/5' : ''">
+            <tr v-for="pipeline in pager.shown.value" :key="pipeline.name" :aria-selected="pipeline.name === props.picked" :class="pipeline.name === props.picked ? 'bg-chosen' : ''">
               <td class="w-14 pl-4 pr-0">
                 <IconButton :label="pipeline.name === props.picked ? `${pipeline.name} is chosen` : `Choose ${pipeline.name}`" :aria-pressed="pipeline.name === props.picked" @click="emit('pick', pipeline)">
                   <CircleDot v-if="pipeline.name === props.picked" class="size-4 text-primary" />

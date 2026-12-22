@@ -27,7 +27,7 @@ function svgUrl(text: string): string {
         :class="output.name === 'stderr' ? 'text-destructive' : 'text-foreground'"
       >{{ output.text }}</pre>
 
-      <div v-else-if="output.kind === 'error'" class="rounded-md border border-destructive/40 bg-destructive/5 p-2">
+      <div v-else-if="output.kind === 'error'" class="rounded-md border border-status-failed-edge bg-status-failed-ground p-2">
         <p class="font-mono text-xs font-semibold text-destructive">{{ output.ename }}: {{ output.evalue }}</p>
         <pre
           v-if="output.traceback.length"

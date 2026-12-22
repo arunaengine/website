@@ -72,7 +72,7 @@ const hasBody = computed(() =>
       <pre v-else-if="input && input !== '{}'" class="scrollbar-thin max-h-32 overflow-auto font-mono text-xs text-muted-foreground">{{ input }}</pre>
       <!-- The question and its two answers stay one block, so the choice never
            wraps apart in the narrow panel. -->
-      <div v-if="call.state === 'approval'" class="space-y-2 rounded-md border border-status-warn/30 bg-status-warn/5 p-2">
+      <div v-if="call.state === 'approval'" class="space-y-2 rounded-md border border-status-warn-edge bg-status-warn-ground p-2">
         <p class="text-foreground">
           {{ question }}
         </p>

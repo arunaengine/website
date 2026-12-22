@@ -45,7 +45,7 @@ import DropdownMenu from '@/components/ui/DropdownMenu.vue'
 import DropdownMenuContent from '@/components/ui/DropdownMenuContent.vue'
 import DropdownMenuItem from '@/components/ui/DropdownMenuItem.vue'
 import DropdownMenuTrigger from '@/components/ui/DropdownMenuTrigger.vue'
-import { CircleCheck, Ellipsis, Eye, GitBranch, List, Pencil, Plus, Trash2, Upload } from '@lucide/vue'
+import { CircleCheck, Ellipsis, Eye, GitBranch, Pencil, Plus, Trash2, Upload, Workflow } from '@lucide/vue'
 
 // `heading` false leaves the heading to a page that draws its own; `listed` hands the group's rows up
 // to it, null until every host node answered or while the list cannot be read.
@@ -319,7 +319,7 @@ async function changeFlow(target: Automation, what: HostedChange) {
                         <RouterLink v-else :to="{ name: 'workflow-detail', params: { workflowId: row.workflow.workflow_id } }"><Eye class="h-3.5 w-3.5" /> View</RouterLink>
                       </DropdownMenuItem>
                       <DropdownMenuItem as-child>
-                        <RouterLink :to="{ name: 'compute', query: { tab: 'monitor', workflow: row.workflow.workflow_id }, hash: '#monitor-runs' }"><List class="h-3.5 w-3.5" /> Runs</RouterLink>
+                        <RouterLink :to="{ name: 'compute', query: { tab: 'monitor', workflow: row.workflow.workflow_id }, hash: '#monitor-runs' }"><Workflow class="h-3.5 w-3.5" /> Runs</RouterLink>
                       </DropdownMenuItem>
                       <DropdownMenuItem v-if="canWrite(row.workflow) && row.state" class="text-destructive focus:text-destructive" @click="deleting = row.workflow">
                         <Trash2 class="h-3.5 w-3.5" /> Delete

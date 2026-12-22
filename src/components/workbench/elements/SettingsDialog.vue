@@ -38,7 +38,7 @@ function save() {
   <Dialog :open="open" @update:open="(value: boolean) => emit('update:open', value)">
     <DialogContent class="max-w-6xl">
       <DialogHeader>
-        <DialogTitle class="flex items-center gap-2"><component :is="KINDS[kind].icon" class="size-5 text-muted-foreground" aria-hidden="true" />{{ KINDS[kind].name }} settings</DialogTitle>
+        <DialogTitle :icon="KINDS[kind].icon">{{ KINDS[kind].name }} settings</DialogTitle>
         <DialogDescription>Preview updates immediately. Save applies changes.</DialogDescription>
       </DialogHeader>
       <div class="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">

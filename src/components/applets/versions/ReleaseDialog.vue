@@ -79,7 +79,7 @@ async function release() {
   <Dialog :open="open" @update:open="(value: boolean) => emit('update:open', value)">
     <DialogContent class="max-w-2xl" data-applet-release>
       <DialogHeader>
-        <DialogTitle class="flex items-center gap-2"><Tag class="size-4 shrink-0" aria-hidden="true" />Release static files</DialogTitle>
+        <DialogTitle :icon="Tag">Release static files</DialogTitle>
         <DialogDescription>No build runs. The folder must already hold the site with an index.html at its top.</DialogDescription>
       </DialogHeader>
       <div class="grid gap-4 sm:grid-cols-2">

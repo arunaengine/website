@@ -4,8 +4,8 @@ import {
   AppWindow,
   ChartScatter,
   CirclePlus,
+  Files,
   FileText,
-  FolderOpen,
   Hash,
   List,
   Play,
@@ -40,7 +40,7 @@ function lazy(loader: () => Promise<{ default: Component }>): Component {
 export const KINDS: Record<WindowKind, KindInfo> = {
   files: {
     name: 'Files',
-    icon: FolderOpen,
+    icon: Files,
     size: [28, 15, 14, 11],
     tool: true,
     defaults: () => ({}),

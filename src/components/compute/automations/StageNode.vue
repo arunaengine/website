@@ -11,7 +11,7 @@ const emit = defineEmits<{ (e: 'configure', id: string): void }>()
 </script>
 
 <template>
-  <div class="surface w-[260px] text-left" :class="data.warning ? 'border-status-warn/70' : ''" :data-stage="data.name">
+  <div class="surface w-[260px] text-left" :class="data.warning ? 'border-mark-warn' : ''" :data-stage="data.name">
     <div class="relative flex items-center gap-2 px-3 pt-2">
       <Handle :id="FLOW_IN" type="target" :position="Position.Left" :connectable="false" />
       <IconTile :icon="STEP_ICONS[data.stageKind]" size="sm" />

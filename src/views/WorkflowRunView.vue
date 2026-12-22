@@ -59,7 +59,7 @@ import { folderRoute } from '@/lib/crate/dataIdentity'
 import { formatCount } from '@/lib/formatCount'
 import { bytesText, isActiveRun, isFinishedRun, planSummary, runStateLabel, VERDICT_LABEL } from '@/lib/workflows/runState'
 import { formatDateTime, formatDuration, relativeTime, truncateMiddle } from '@/lib/utils'
-import { Ban, CalendarDays, ChartGantt, CircleCheck, Clock, Ellipsis, FileInput, FileJson2, FileOutput, FolderOutput, GitBranch, ListTodo, MapPin, Play, RotateCcw, ScrollText, Trash2, Upload, Workflow } from '@lucide/vue'
+import { Ban, CalendarDays, ChartGantt, CircleCheck, Clock, Ellipsis, FileInput, FileOutput, GitBranch, ListTodo, Play, RotateCcw, ScrollText, Trash2, Upload, Workflow, Waypoints, Server } from '@lucide/vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -351,8 +351,8 @@ async function publish() {
           </div>
           <dl class="grid grid-cols-2 gap-x-6 gap-y-5 xl:grid-cols-3">
             <FactTile :icon="GitBranch" label="Workflow"><RouterLink :to="{ name: 'workflow-detail', params: { workflowId: snapshot.workflow_id }, query: { version: snapshot.version } }" class="text-primary hover:underline">{{ snapshot.workflow_name || 'Open the workflow' }}</RouterLink><span class="block text-xs font-normal text-muted-foreground">Version {{ snapshot.version }}</span></FactTile>
-            <FactTile v-if="outputFolder" :icon="FolderOutput" label="Results" class="max-sm:order-last max-sm:col-span-2"><RouterLink :to="outputFolder.to" class="block truncate font-mono text-xs leading-[22px] text-primary hover:underline" :title="outputFolder.text" data-output-folder>{{ truncateMiddle(outputFolder.text, 11, 12) }}</RouterLink></FactTile>
-            <FactTile :icon="MapPin" label="Node">
+            <FactTile v-if="outputFolder" :icon="FileOutput" label="Results" class="max-sm:order-last max-sm:col-span-2"><RouterLink :to="outputFolder.to" class="block truncate font-mono text-xs leading-[22px] text-primary hover:underline" :title="outputFolder.text" data-output-folder>{{ truncateMiddle(outputFolder.text, 11, 12) }}</RouterLink></FactTile>
+            <FactTile :icon="Server" label="Node">
               <span class="flex flex-wrap items-center gap-1.5">
                 <span v-if="local">This computer</span>
                 <template v-else>
@@ -364,7 +364,7 @@ async function publish() {
             </FactTile>
             <FactTile v-if="snapshot.created_at" :icon="CalendarDays" label="Started"><span :title="formatDateTime(snapshot.created_at)">{{ relativeTime(snapshot.created_at) }}</span></FactTile>
             <FactTile v-if="duration" :icon="Clock" :label="active ? 'Elapsed' : 'Duration'"><span class="tabular-nums">{{ duration }}</span></FactTile>
-            <FactTile :icon="FileJson2" label="Provenance" class="max-sm:order-last max-sm:col-span-2">
+            <FactTile :icon="Waypoints" label="Provenance" class="max-sm:order-last max-sm:col-span-2">
               <RouterLink v-if="snapshot.provenance?.document_id" :to="{ name: 'dataset', params: { id: snapshot.provenance.document_id } }" class="text-primary hover:underline">Provenance dataset</RouterLink>
               <span v-else class="font-normal text-muted-foreground">{{ snapshot.local_only ? 'Kept on this computer' : active ? 'Pending' : 'Not written yet' }}</span>
             </FactTile>
@@ -384,7 +384,7 @@ async function publish() {
 
         <Tabs :model-value="view" @update:model-value="setView">
           <TabsList>
-            <TabsTrigger value="graph" :icon="Workflow">Graph</TabsTrigger>
+            <TabsTrigger value="graph" :icon="Waypoints">Graph</TabsTrigger>
             <TabsTrigger value="tasks" :icon="ListTodo">Tasks</TabsTrigger>
             <TabsTrigger value="timeline" :icon="ChartGantt">Timeline</TabsTrigger>
             <TabsTrigger value="outputs" :icon="FileOutput">Outputs</TabsTrigger>

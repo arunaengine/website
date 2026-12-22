@@ -77,7 +77,7 @@ import { addInput as addModelInput, exposePort, inputId, isOutputNode, unwiredPo
 import { checkConnection, inputSupply, outputSupply, type InputPortDef } from '@/lib/workflows/portCompat'
 import type { Schema } from '@/lib/workflows/schemaForm'
 import { asyncChunkError } from '@/lib/chunk-recovery'
-import { Check, Copy, Ellipsis, FileInput, FileOutput, GitBranch, ListChecks, Play, Plus, Redo2, Save, Undo2 } from '@lucide/vue'
+import { Check, Copy, Ellipsis, FileInput, FileOutput, GitBranch, Play, Plus, Redo2, Save, Undo2, ClipboardCheck } from '@lucide/vue'
 
 // CodeMirror loads on its own chunk, only when the code is shown.
 const WorkflowCodeEditor = defineAsyncComponent({
@@ -838,7 +838,7 @@ const runTarget = computed(() => {
             <RouterLink :to="runTarget"><Play class="size-3.5" /> Run</RouterLink>
           </Button>
           <Button variant="outline" size="sm" class="hidden sm:inline-flex" :disabled="studio.validating.value" @click="check">
-            <Spinner v-if="studio.validating.value" class="size-3.5" /><ListChecks v-else class="size-3.5" /> Check
+            <Spinner v-if="studio.validating.value" class="size-3.5" /><ClipboardCheck v-else class="size-3.5" /> Check
           </Button>
           <Button v-if="canWrite && !removed" size="sm" :disabled="studio.saving.value || !studio.dirty.value || (isNew && !groupId) || blocked" @click="save">
             <Spinner v-if="studio.saving.value" class="size-3.5" /><Save v-else class="size-3.5" /> Save version

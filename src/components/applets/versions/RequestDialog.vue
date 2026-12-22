@@ -145,7 +145,7 @@ function useNames() {
   <Dialog :open="open" @update:open="(value: boolean) => emit('update:open', value)">
     <DialogContent class="max-w-2xl" data-applet-request>
       <DialogHeader>
-        <DialogTitle class="flex items-center gap-2"><component :is="replacing ? Pencil : Send" class="size-4 shrink-0" aria-hidden="true" />{{ replacing ? 'Change the request' : 'Request approval' }}</DialogTitle>
+        <DialogTitle :icon="replacing ? Pencil : Send">{{ replacing ? 'Change the request' : 'Request approval' }}</DialogTitle>
         <DialogDescription>
           {{ replacing ? 'The new request replaces the one that waits now. ' : '' }}An approver checks the version with these settings.
           {{ applet.live_version !== null ? `Version ${applet.live_version} keeps serving meanwhile.` : 'The applet waits as a whole.' }}

@@ -3,7 +3,7 @@
 // files and Request approval above, and a menu per version to show its changes, ask for it, roll back
 // to it or take it down. A person who may only read sees the list without any changing step.
 import { computed, ref, watch } from 'vue'
-import { Ban, CircleCheck, Ellipsis, Eye, GitCommitHorizontal, GitCompare, Pencil, RotateCcw, Send, Tag } from '@lucide/vue'
+import { Ban, CircleCheck, Ellipsis, Eye, GitCompare, Pencil, RotateCcw, Send, Tag, History } from '@lucide/vue'
 import Button from '@/components/ui/Button.vue'
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
 import DropdownMenu from '@/components/ui/DropdownMenu.vue'
@@ -101,7 +101,7 @@ const confirmText = computed(() => {
 
 <template>
   <section data-applet-versions>
-    <SectionHeading title="Versions" :icon="GitCommitHorizontal" :count="String(applet.versions.length)">
+    <SectionHeading title="Versions" :icon="History" :count="String(applet.versions.length)">
       <template v-if="canRelease || canAsk" #actions>
         <Button v-if="canAsk" variant="outline" size="sm" data-versions-ask @click="ask(askedVersion(applet))"><Send class="h-3.5 w-3.5" /> Request approval</Button>
         <Button v-if="canRelease" variant="outline" size="sm" data-versions-release @click="releasing = true"><Tag class="h-3.5 w-3.5" /> Release static files</Button>
@@ -131,7 +131,7 @@ const confirmText = computed(() => {
           </thead>
           <tbody>
             <tr v-for="version in shownRows" :key="version.version" :data-version-row="version.version">
-              <td class="hidden w-12 pl-5 pr-0 sm:table-cell"><KindTile :icon="GitCommitHorizontal" :tone="version.state === 'approved' ? 'aqua' : 'muted'" label="Version" /></td>
+              <td class="hidden w-12 pl-5 pr-0 sm:table-cell"><KindTile :icon="History" :tone="version.state === 'approved' ? 'aqua' : 'muted'" label="Version" /></td>
               <td class="whitespace-nowrap pl-5 font-medium text-foreground">Version&nbsp;{{ version.version }}</td>
               <td class="whitespace-nowrap">
                 <StatusPill v-if="state(version).tone === 'done'" :state="state(version).label" tone="done" />

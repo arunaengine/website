@@ -16,7 +16,7 @@ const emit = defineEmits<{ (e: 'configure', id: string): void }>()
 
 const frame = computed(() => [
   props.subworkflow ? 'border-dashed' : '',
-  props.data.fit === 'does_not_fit' ? 'border-destructive/70' : props.data.fit === 'unknown' ? 'border-status-warn/70' : '',
+  props.data.fit === 'does_not_fit' ? 'border-mark-failed' : props.data.fit === 'unknown' ? 'border-mark-warn' : '',
 ])
 </script>
 

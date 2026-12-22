@@ -360,7 +360,7 @@ defineExpose({ runNotebook, startKernel })
         size="sm"
         variant="outline"
         aria-label="Kernel"
-        :class="unattachedSession && !session.live.value ? 'border-status-warn/50' : ''"
+        :class="unattachedSession && !session.live.value ? 'border-mark-warn' : ''"
         :title="unattachedSession ? hintTitle(unattachedSession) : startFailed ? session.error.value ?? undefined : undefined"
         @click="kernelOpen = true"
       >
@@ -400,11 +400,11 @@ defineExpose({ runNotebook, startKernel })
 
         <div
           class="space-y-2 rounded-md border px-3 py-2"
-          :class="unattachedSession ? 'border-status-warn/50 bg-status-warn/10' : 'border-border/70 bg-muted/30'"
+          :class="unattachedSession ? 'border-mark-warn bg-status-warn-ground' : 'border-border/70 bg-muted/30'"
         >
           <div class="flex items-center justify-between gap-2">
             <p class="flex items-center gap-1.5 text-xs font-medium text-foreground">
-              <span v-if="sessionRows.length" class="size-2 rounded-full" :class="unattachedSession ? 'bg-status-warn' : 'bg-status-ok'" aria-hidden="true" />
+              <span v-if="sessionRows.length" class="size-2 rounded-full" :class="unattachedSession ? 'bg-mark-warn' : 'bg-mark-ok'" aria-hidden="true" />
               {{ sessionRows.length ? `${sessionRows.length} running` : 'Running sessions' }}
             </p>
             <IconButton label="Refresh running sessions" :disabled="sessionsLoading" @click="loadSessions()">
@@ -422,7 +422,7 @@ defineExpose({ runNotebook, startKernel })
               <li v-for="entry in sessionRows" :key="entry.jobId" class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
                 <div class="min-w-0">
                   <p class="flex items-center gap-1.5 truncate text-xs text-foreground">
-                    <span class="size-2 shrink-0 rounded-full" :class="entry.jobId === session.jobId.value ? 'bg-status-ok' : 'bg-status-warn'" aria-hidden="true" />
+                    <span class="size-2 shrink-0 rounded-full" :class="entry.jobId === session.jobId.value ? 'bg-mark-ok' : 'bg-mark-warn'" aria-hidden="true" />
                     <span class="truncate">{{ runtimeLabel(entry.runtime) }} on {{ displayName(entry.nodeId) }}</span>
                     <Badge v-if="entry.jobId === session.jobId.value" variant="outline" size="sm">Attached</Badge>
                   </p>

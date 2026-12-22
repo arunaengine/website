@@ -27,7 +27,7 @@ import { mayLink } from '@/lib/applets/rights'
 import { featureText } from '@/lib/automations/refusals'
 import { workflowState } from '@/lib/automations/states'
 import { formatCount } from '@/lib/formatCount'
-import { Link2, Pencil, Trash2, Workflow } from '@lucide/vue'
+import { Link2, Pencil, Trash2, GitBranch } from '@lucide/vue'
 import { useWishes } from './wishes'
 import { useWorkspace } from './workspace'
 
@@ -100,7 +100,7 @@ async function confirmRemove() {
 
 <template>
   <section data-applet-links>
-    <SectionHeading title="Starts these workflows" :icon="Workflow">
+    <SectionHeading title="Starts these workflows" :icon="GitBranch">
       <template v-if="canChange || canRemoveAll" #actions>
         <Button v-if="canChange" variant="outline" size="sm" data-applet-links-change @click="openChoice"><Pencil class="h-3.5 w-3.5" /> Change</Button>
         <Button v-else variant="outline" size="sm" @click="askRemove(null)"><Trash2 class="h-3.5 w-3.5" /> Remove all</Button>
@@ -142,7 +142,7 @@ async function confirmRemove() {
     <Dialog :open="choosing" @update:open="(open: boolean) => (choosing = open)">
       <DialogContent class="max-w-2xl">
         <DialogHeader>
-          <DialogTitle :icon="Workflow">Starts these workflows</DialogTitle>
+          <DialogTitle :icon="GitBranch">Starts these workflows</DialogTitle>
           <DialogDescription>A submission to {{ applet.name }} starts each chosen workflow. These are the workflows of the group with an Applet trigger.</DialogDescription>
         </DialogHeader>
         <div class="grid gap-1.5">

@@ -996,8 +996,8 @@ async function copyTo(destination: CopyDestination) {
             :draggable="inData(row.path)"
             class="grid grid-cols-[1rem_1rem_minmax(0,1fr)_auto_1.25rem] items-center gap-1 rounded px-1 py-0.5 outline-none focus-visible:ring-1 focus-visible:ring-ring"
             :class="[
-              isSelected(row.path) ? 'bg-primary/10' : 'hover:bg-muted/40',
-              dropTarget === row.path && 'bg-primary/5 ring-1 ring-inset ring-primary',
+              isSelected(row.path) ? 'bg-chosen' : 'hover:bg-muted/40',
+              dropTarget === row.path && 'bg-chosen ring-1 ring-inset ring-chosen-edge',
             ]"
             :style="indent(row.depth)"
             @click="onClick(row, $event)"

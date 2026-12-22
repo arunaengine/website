@@ -52,7 +52,7 @@ import {
 } from '@/lib/api/workflows'
 import { isDesktop } from '@/lib/desktop'
 import { formatBytes, formatDateTime } from '@/lib/utils'
-import { Calendar, Code, Ellipsis, FileCode, FileInput, GitBranch, History, ListChecks, Pencil, Play, Trash2, Users } from '@lucide/vue'
+import { Code, Ellipsis, FileCode, FileInput, GitBranch, History, Pencil, Play, Trash2, Users, Waypoints, CalendarDays, ClipboardCheck } from '@lucide/vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -254,7 +254,7 @@ async function confirmDelete() {
             <FactTile :icon="Code" label="Language">{{ languageLabel(workflow.language) }}</FactTile>
             <!-- The top bar names the active group, so only another group or a public workflow says whose it is. -->
             <FactTile v-if="workflow.group_id !== activeGroupId || workflow.visibility === 'public'" :icon="Users" label="Group">{{ groupName(workflow.group_id) }}<template v-if="workflow.visibility === 'public'">, public</template></FactTile>
-            <FactTile :icon="ListChecks" tone="navy" label="Check">
+            <FactTile :icon="ClipboardCheck" label="Check">
               <template v-if="!check && checkError">
                 <span class="text-[13px] text-destructive" data-check-error>The check could not run: {{ checkError }}</span>
                 <Button variant="outline" size="sm" class="ml-2" @click="load">Try again</Button>
@@ -263,7 +263,7 @@ async function confirmDelete() {
               <span v-else-if="check.ok" class="text-status-ok">No problems</span>
               <Badge v-else variant="destructive" size="sm">{{ errors.length }} {{ errors.length === 1 ? 'problem' : 'problems' }}</Badge>
             </FactTile>
-            <FactTile :icon="Calendar" label="Updated" class="max-sm:col-span-2"><span class="tabular-nums">{{ workflow.updated_at ? formatDateTime(workflow.updated_at) : '-' }}</span></FactTile>
+            <FactTile :icon="CalendarDays" label="Updated" class="max-sm:col-span-2"><span class="tabular-nums">{{ workflow.updated_at ? formatDateTime(workflow.updated_at) : '-' }}</span></FactTile>
           </dl>
           <details v-if="check?.ok && (errors.length || warnings.length)" class="text-xs text-muted-foreground" data-check-notes>
             <summary class="cursor-pointer font-medium">Notes from the check ({{ errors.length + warnings.length }})</summary>
@@ -282,7 +282,7 @@ async function confirmDelete() {
         </section>
 
         <section>
-          <SectionHeading title="Graph" :icon="GitBranch" />
+          <SectionHeading title="Graph" :icon="Waypoints" />
           <Notice v-if="graphError" tone="warning">The graph could not be read: {{ graphError }}</Notice>
           <p v-if="graph && !graph.complete" class="mb-2 text-xs text-muted-foreground">Some branches or scatters are known only at run time.</p>
           <WorkflowDagCanvas v-if="graph" :nodes="canvas.nodes" :edges="canvas.edges" :editable="false" grow height="min(400px, 90vw)" @room="(width: number) => (room = width)" />

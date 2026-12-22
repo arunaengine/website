@@ -16,7 +16,7 @@ import { hasEvents } from '@/lib/automations/listing'
 import { mayDelete, mayPause, mayResume, type Access, type Features } from '@/lib/automations/rights'
 import { runLead } from '@/lib/automations/starting'
 import { waitingFor } from '@/lib/automations/states'
-import { Ellipsis, List, Pause, Pencil, Play, Radio, Trash2 } from '@lucide/vue'
+import { Ellipsis, Pause, Pencil, Play, Radio, Trash2, Workflow } from '@lucide/vue'
 
 // `changes` false leaves out Review, Pause, Resume and Delete, for a list that only reads the workflow.
 // `starts` false (workflows off for the group or hidden by the person) leaves out Run.
@@ -64,7 +64,7 @@ function reviewed(outcome: ReviewEnd) {
           <RouterLink :to="{ name: 'automation-edit', params: { automationId: automation.automation_id }, query: node }"><Pencil class="h-3.5 w-3.5" /> Edit</RouterLink>
         </DropdownMenuItem>
         <DropdownMenuItem as-child>
-          <RouterLink :to="{ name: 'compute', query: { tab: 'monitor', workflow: automation.automation_id }, hash: '#monitor-runs' }"><List class="h-3.5 w-3.5" /> Runs</RouterLink>
+          <RouterLink :to="{ name: 'compute', query: { tab: 'monitor', workflow: automation.automation_id }, hash: '#monitor-runs' }"><Workflow class="h-3.5 w-3.5" /> Runs</RouterLink>
         </DropdownMenuItem>
         <DropdownMenuItem v-if="events" as-child>
           <RouterLink :to="{ name: 'workflow-events', params: { automationId: automation.automation_id }, query: node }"><Radio class="h-3.5 w-3.5" /> Events</RouterLink>

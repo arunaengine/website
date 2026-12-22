@@ -34,7 +34,7 @@ import { conditionLines, limitConditions, limitConditionText, startedText, STEP_
 import type { PinnedInput } from '@/lib/api/workflows'
 import { readFieldText, type FieldKind } from '@/lib/workflows/schemaForm'
 import { formatDateTime } from '@/lib/utils'
-import { CircleCheck, Filter, Info, ListOrdered, MapPin, Play, Radio, SlidersHorizontal } from '@lucide/vue'
+import { CircleCheck, Filter, Info, ListOrdered, Play, Radio, SlidersHorizontal, Server } from '@lucide/vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -300,7 +300,7 @@ const runsRoute = computed(() => ({ name: 'compute', query: { tab: 'monitor', wo
         </div>
 
         <aside class="surface space-y-4 p-5 lg:sticky lg:top-[4.5rem]">
-          <SectionHeading title="Where it runs" :icon="MapPin" />
+          <SectionHeading title="Where it runs" :icon="Server" />
           <p v-if="groupName" class="text-xs text-muted-foreground" data-group>Group: <span class="text-foreground">{{ groupName }}</span></p>
           <p class="text-sm">Runs on <NodeLabel :node-id="automation.host_node" />, the node of this workflow.</p>
           <Notice v-if="said" :tone="said.tone" data-start-said>{{ said.text }}</Notice>

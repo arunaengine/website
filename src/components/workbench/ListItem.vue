@@ -4,7 +4,7 @@
 import type { TileTone } from '@/components/ui/IconTile.vue'
 import { computed } from 'vue'
 import { RouterLink, useRouter, type RouteLocationRaw } from 'vue-router'
-import { AppWindow, FileJson2, FileText, GitBranch, NotebookPen, RotateCcw, Workflow } from '@lucide/vue'
+import { AppWindow, FileJson2, GitBranch, NotebookPen, RotateCcw, Workflow, File, Wrench } from '@lucide/vue'
 import IconButton from '@/components/ui/IconButton.vue'
 import Badge from '@/components/ui/Badge.vue'
 import StatusPill from '@/components/ui/StatusPill.vue'
@@ -35,13 +35,13 @@ const state = computed(() => (props.fields.state && props.thing ? text('state') 
 const session = computed(() => props.thing?.kind === 'task' && (text('kind') === 'Notebook session' || props.naming.unit[0] === 'session'))
 
 const TILES: Record<RowThing['kind'], { icon: typeof Workflow; tone: TileTone; label: string }> = {
-  task: { icon: Workflow, tone: 'indigo', label: 'Tool run' },
+  task: { icon: Wrench, tone: 'indigo', label: 'Tool run' },
   run: { icon: GitBranch, tone: 'indigo', label: 'Workflow run' },
   start: { icon: GitBranch, tone: 'indigo', label: 'Workflow start' },
   workflow: { icon: GitBranch, tone: 'indigo', label: 'Workflow' },
   applet: { icon: AppWindow, tone: 'indigo', label: 'Applet' },
   dataset: { icon: FileJson2, tone: 'aqua', label: 'Dataset' },
-  file: { icon: FileText, tone: 'royal', label: 'File' },
+  file: { icon: File, tone: 'royal', label: 'File' },
 }
 const tile = computed(() => {
   if (!props.thing) return null
@@ -107,7 +107,7 @@ const again = computed<RouteLocationRaw | null>(() => {
     <StatusPill v-else-if="state" :state="state" class="shrink-0" />
     <span v-if="again || (thing?.kind === 'task' && state === 'Completed' && !session)" class="flex shrink-0 items-center gap-1">
       <IconButton v-if="again" label="Run again" @click="router.push(again)"><RotateCcw class="size-4" /></IconButton>
-      <IconButton v-if="thing?.kind === 'task' && state === 'Completed' && !session" label="Open the run record" @click="emit('record', thing.id)"><FileText class="size-4" /></IconButton>
+      <IconButton v-if="thing?.kind === 'task' && state === 'Completed' && !session" label="Open the run record" @click="emit('record', thing.id)"><FileJson2 class="size-4" /></IconButton>
     </span>
     <!-- The states of a list stand in one column, also where a row has nothing to do. -->
     <span v-else-if="state === 'Completed' && thing" class="w-8 shrink-0 max-sm:hidden" aria-hidden="true" />

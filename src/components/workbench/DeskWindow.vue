@@ -3,7 +3,7 @@
 // and the "..." menu that is always visible. The content comes from the window's kind.
 import IconTile from '@/components/ui/IconTile.vue'
 import { computed, ref, watch } from 'vue'
-import { CircleCheck, Ellipsis, Maximize2, Minimize2, Move, Scaling, Trash2, Workflow } from '@lucide/vue'
+import { Ellipsis, FileOutput, Maximize2, Minimize2, Move, Scaling, Trash2, Workflow } from '@lucide/vue'
 import Button from '@/components/ui/Button.vue'
 import DropdownMenu from '@/components/ui/DropdownMenu.vue'
 import DropdownMenuContent from '@/components/ui/DropdownMenuContent.vue'
@@ -46,7 +46,7 @@ const kind = computed(() => KINDS[props.spec.kind] ?? null)
 const icon = computed(() => {
   const expr = props.spec.kind === 'list' ? String((props.spec.settings as { expr?: unknown }).expr ?? '') : ''
   if (!/\bfrom\s+runs\b/i.test(expr)) return kind.value?.icon
-  return /state\s*=\s*'Completed'/i.test(expr) ? CircleCheck : Workflow
+  return /state\s*=\s*'Completed'/i.test(expr) ? FileOutput : Workflow
 })
 const title = computed(() => props.spec.title ?? context.fallback.value ?? kind.value?.name ?? 'Window')
 const EDGES: Edges[] = ['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw']
@@ -120,7 +120,7 @@ function onTitle(event: PointerEvent) {
       :class="focused || fixed ? 'cursor-default' : state === 'held' ? 'cursor-grabbing touch-none' : 'cursor-grab touch-none'"
       @pointerdown="onTitle"
     >
-      <IconTile v-if="kind" :icon="icon ?? kind.icon" :tone="icon === CircleCheck ? 'indigo' : undefined" size="xs" />
+      <IconTile v-if="kind" :icon="icon ?? kind.icon" size="xs" />
       <h2 class="line-clamp-2 min-w-0 font-display text-[15px] font-semibold leading-tight [overflow-wrap:anywhere]" :title="title">{{ title }}</h2>
       <span v-if="context.subtitle.value" class="hidden truncate text-xs text-muted-foreground sm:inline">{{ context.subtitle.value }}</span>
       <span class="grow" />

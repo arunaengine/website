@@ -12,8 +12,8 @@ const added = computed(() => lines.value.filter((line) => line.op === 'add').len
 const removed = computed(() => lines.value.filter((line) => line.op === 'remove').length)
 
 const TONE = {
-  add: 'bg-status-ok/10 text-status-ok',
-  remove: 'bg-destructive/10 text-destructive',
+  add: 'bg-status-ok-ground text-status-ok',
+  remove: 'bg-status-failed-ground text-destructive',
   same: 'text-muted-foreground',
 }
 

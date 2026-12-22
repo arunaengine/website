@@ -2,7 +2,7 @@
 // "Add files to My files": a bucket of the top bar's group or one shared with it, then files and
 // folders in it, listed by the node that holds the bucket. Only links are stored; nothing is copied.
 import { computed, ref, watch } from 'vue'
-import { Database, FolderPlus } from '@lucide/vue'
+import { FolderPlus, Package } from '@lucide/vue'
 import RemoteObjectPicker, { type RemotePick } from '@/components/compute/RemoteObjectPicker.vue'
 import Button from '@/components/ui/Button.vue'
 import Dialog from '@/components/ui/Dialog.vue'
@@ -133,12 +133,12 @@ function wholeBucket() {
               <button
                 type="button"
                 class="flex w-full min-w-0 items-center gap-2 px-3 py-2 text-left text-sm hover:bg-muted/40"
-                :class="chosen?.bucket === hit.bucket && chosen?.node_id === hit.node_id ? 'bg-primary/10' : ''"
+                :class="chosen?.bucket === hit.bucket && chosen?.node_id === hit.node_id ? 'bg-chosen' : ''"
                 :aria-pressed="chosen?.bucket === hit.bucket && chosen?.node_id === hit.node_id"
                 :data-files-bucket="hit.bucket"
                 @click="chosen = hit"
               >
-                <Database class="size-4 shrink-0 text-primary" aria-hidden="true" />
+                <Package class="size-4 shrink-0 text-primary" aria-hidden="true" />
                 <span class="min-w-0 flex-1">
                   <span class="block truncate font-mono text-xs">{{ hit.bucket }}</span>
                   <span class="block truncate text-xs text-muted-foreground">{{ displayName(hit.node_id) }}{{ hit.group_id !== groupId && hit.group_name ? `, ${hit.group_name}` : '' }}</span>

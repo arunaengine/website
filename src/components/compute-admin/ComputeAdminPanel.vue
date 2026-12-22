@@ -36,7 +36,7 @@ import type {
 } from '@/lib/computeAdmin'
 import { knownLocations as placementLocations } from '@/lib/placement'
 import { formatBytes, formatClock, formatDateTime, formatDuration, formatNumber, spaced } from '@/lib/utils'
-import { Activity, ArrowRight, Clock, Cpu, Gauge, HardDrive, ListTodo, MemoryStick, Network, Plus, Save, ServerCog, Trash2, TriangleAlert, Users } from '@lucide/vue'
+import { Activity, ArrowRight, Clock, Cpu, Gauge, HardDrive, MemoryStick, Network, Plus, Save, ServerCog, Trash2, TriangleAlert, Users, Workflow } from '@lucide/vue'
 
 // The refresh button stands in the page header, so AdminView counts its clicks in `revision`.
 const props = defineProps<{ revision?: number }>()
@@ -227,7 +227,7 @@ const groupFacts = computed(() => {
   if (!group) return []
   const { demand, quota } = group
   return [
-    { label: 'Runs', icon: ListTodo, value: formatNumber(demand.count), limit: quotaValue(quota.max_jobs) },
+    { label: 'Runs', icon: Workflow, value: formatNumber(demand.count), limit: quotaValue(quota.max_jobs) },
     { label: 'CPU cores', icon: Cpu, value: formatNumber(demand.cpu_cores), limit: quotaValue(quota.max_cpu_cores) },
     { label: 'RAM', icon: MemoryStick, value: formatBytes(demand.ram_bytes), limit: quotaValue(quota.max_ram_bytes, 'bytes') },
     { label: 'Disk', icon: HardDrive, value: formatBytes(demand.disk_bytes), limit: quotaValue(quota.max_disk_bytes, 'bytes') },

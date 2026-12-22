@@ -172,7 +172,7 @@ onUnmounted(() => listening?.removeEventListener('scroll', measure))
           </div>
           <div v-else-if="message.role === 'user'" class="flex flex-col items-end gap-0.5">
             <div
-              class="max-w-[85%] whitespace-pre-wrap break-words rounded-2xl rounded-br-sm bg-primary/10 px-3.5 py-2 leading-relaxed text-foreground"
+              class="max-w-[85%] whitespace-pre-wrap break-words rounded-2xl rounded-br-sm bg-chosen px-3.5 py-2 leading-relaxed text-foreground"
               :class="props.size === 'full' ? 'text-sm' : 'text-xs'"
             >{{ message.text }}</div>
             <time v-if="message.at" class="px-1 text-xs text-muted-foreground/70" :title="exact(message.at)">

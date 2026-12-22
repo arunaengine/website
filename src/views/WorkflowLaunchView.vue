@@ -42,7 +42,7 @@ import { runStateLabel } from '@/lib/workflows/runState'
 import { formFields, joinPointer, type FormField } from '@/lib/workflows/schemaForm'
 import { isDesktop } from '@/lib/desktop'
 import { formatDateTime, formatDuration } from '@/lib/utils'
-import { Calendar, CircleDashed, Code, FileInput, FolderOutput, GitBranch, History, Key, ListChecks, MapPin, Play, Plus, Server, SlidersHorizontal, Trash2, Users } from '@lucide/vue'
+import { CircleDashed, Code, FileInput, GitBranch, History, Key, ListChecks, MapPin, Play, Plus, Server, SlidersHorizontal, Trash2, Users, FileOutput, CalendarDays } from '@lucide/vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -235,7 +235,7 @@ async function run() {
             <Notice v-if="route.query.automation" tone="info" class="mb-5" data-on-its-own>{{ name }} runs on its own here, without the triggers, conditions and other steps of the workflow it belongs to.</Notice>
             <dl class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-5 sm:grid-cols-[auto_auto_minmax(0,1fr)] sm:gap-x-10">
               <FactTile :icon="Code" label="Language">{{ languageLabel(launch.workflow.value?.language).replace(' (.uwe.yaml)', '') }}</FactTile>
-              <FactTile v-if="chosenVersion?.created_at" :icon="Calendar" label="Saved">{{ formatDateTime(chosenVersion.created_at) }}</FactTile>
+              <FactTile v-if="chosenVersion?.created_at" :icon="CalendarDays" label="Saved">{{ formatDateTime(chosenVersion.created_at) }}</FactTile>
               <FactTile v-if="chosenVersion?.message" :icon="History" label="Change" class="max-sm:col-span-2"><span class="break-words">{{ chosenVersion.message }}</span></FactTile>
             </dl>
             </div>
@@ -251,7 +251,7 @@ async function run() {
                 :key="entry.pointer"
                 type="button"
                 class="rounded-full border px-2 py-0.5 text-xs"
-                :class="entry.ready ? 'border-status-ok/30 bg-status-ok/5 text-status-ok' : 'border-status-warn/30 bg-status-warn/5 text-status-warn'"
+                :class="entry.ready ? 'border-status-ok-edge bg-status-ok-ground text-status-ok' : 'border-status-warn-edge bg-status-warn-ground text-status-warn'"
                 @click="showField(entry.pointer)"
               >
                 {{ entry.title }}: {{ entry.ready ? 'Ready' : 'Needed' }}
@@ -323,7 +323,7 @@ async function run() {
             </div>
           </section>
           <section>
-            <SectionHeading title="Results" :icon="FolderOutput" />
+            <SectionHeading title="Results" :icon="FileOutput" />
             <div class="surface p-5">
             <Notice v-if="launch.outputProblem.value && !launch.missing.value.length" tone="warning" class="mb-4">{{ launch.outputProblem.value }}</Notice>
             <OutputTargetCard
