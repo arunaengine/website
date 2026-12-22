@@ -130,7 +130,7 @@ async function goToTarget() {
     @dragover.prevent
     @drop.prevent="emit('drop')"
   >
-    <div class="flex items-center gap-2 px-2.5 py-1.5">
+    <div class="flex items-center gap-2 px-2.5 py-1.5 max-sm:flex-wrap">
       <div class="flex shrink-0 items-center text-muted-foreground">
         <span
           class="hidden cursor-grab rounded-md p-1 transition-colors hover:text-foreground active:cursor-grabbing sm:block"
@@ -173,7 +173,7 @@ async function goToTarget() {
       </Tooltip>
       <button
         type="button"
-        class="flex min-w-0 flex-1 items-center gap-2 py-0.5 text-left"
+        class="flex min-w-0 flex-1 items-center gap-2 py-0.5 text-left max-sm:order-first max-sm:basis-full"
         :aria-expanded="expanded"
         @click="expanded = !expanded"
       >
@@ -190,13 +190,13 @@ async function goToTarget() {
         <template v-if="targetRule"><CornerDownRight class="size-3" /> {{ targetLabel }} rules</template>
         <template v-else><ListPlus class="size-3" /> Add {{ targetLabel }} rules</template>
       </button>
-      <Lock v-if="property.lock" class="size-3.5 shrink-0 text-muted-foreground" :title="property.lock === 'full' ? 'RO-Crate baseline rule (fixed)' : 'RO-Crate baseline rule (identity fixed)'" />
+      <Lock v-if="property.lock" class="size-3.5 shrink-0 text-muted-foreground max-sm:ml-auto" :title="property.lock === 'full' ? 'RO-Crate baseline rule (fixed)' : 'RO-Crate baseline rule (identity fixed)'" />
       <Button
         v-if="!property.lock"
         type="button"
         variant="ghost"
         size="icon-sm"
-        class="shrink-0 text-muted-foreground hover:text-destructive"
+        class="shrink-0 text-muted-foreground hover:text-destructive max-sm:ml-auto"
         :aria-label="`Remove ${property.label || 'property'}`"
         @click="emit('remove')"
       >

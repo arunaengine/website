@@ -41,7 +41,7 @@ const showSize = computed(() => rows.value.some((row) => row.facts.Size?.value))
 
 <template>
   <div class="surface overflow-x-auto">
-    <table class="data-table">
+    <table class="data-table data-table-stack">
       <thead>
         <tr>
           <th>Name</th>
@@ -67,12 +67,12 @@ const showSize = computed(() => rows.value.some((row) => row.facts.Size?.value))
               <RouterLink :to="{ name: 'dataset', params: { id: row.doc.ulid } }" class="font-medium hover:underline" @click.stop>{{ row.doc.title }}</RouterLink>
             </span>
           </td>
-          <td class="whitespace-nowrap py-2"><CrateTypeBadge :type="row.type" part="type" /></td>
-          <td class="whitespace-nowrap py-2"><CrateTypeBadge :type="row.type" :crate="row.doc.roCrate" part="state" /></td>
-          <td class="max-w-[12rem] truncate whitespace-nowrap py-2" :title="row.doc.license">{{ row.facts.License?.value || '-' }}</td>
-          <td class="max-w-[12rem] truncate whitespace-nowrap py-2" :title="row.facts.By?.value">{{ row.facts.By?.value || '-' }}</td>
-          <td v-if="showSize" class="whitespace-nowrap py-2 text-right tabular-nums">{{ row.facts.Size?.value || '-' }}</td>
-          <td class="whitespace-nowrap py-2 tabular-nums" :title="row.doc.updatedAt">{{ row.facts.Updated?.value || '-' }}</td>
+          <td data-label="Type" class="whitespace-nowrap py-2"><CrateTypeBadge :type="row.type" part="type" /></td>
+          <td data-label="Status" class="whitespace-nowrap py-2"><CrateTypeBadge :type="row.type" :crate="row.doc.roCrate" part="state" /></td>
+          <td data-label="License" class="max-w-[12rem] truncate whitespace-nowrap py-2" :title="row.doc.license">{{ row.facts.License?.value || '-' }}</td>
+          <td data-label="By" class="max-w-[12rem] truncate whitespace-nowrap py-2" :title="row.facts.By?.value">{{ row.facts.By?.value || '-' }}</td>
+          <td data-label="Size" v-if="showSize" class="whitespace-nowrap py-2 text-right tabular-nums">{{ row.facts.Size?.value || '-' }}</td>
+          <td data-label="Updated" class="whitespace-nowrap py-2 tabular-nums" :title="row.doc.updatedAt">{{ row.facts.Updated?.value || '-' }}</td>
           <td v-if="canFavourite" class="px-2 py-2" @click.stop>
             <FavouriteStar :favourite="isFavourite(row.doc.ulid)" :busy="busy.has(row.doc.ulid)" @toggle="emit('toggle-favourite', row.doc.ulid)" />
           </td>

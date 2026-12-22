@@ -73,6 +73,12 @@ const { groupSel, registerOpen, onConnectorSaved } = connectorSource
 const { shown } = usePortalFeatures()
 const firstTab = () => ((props.tab === 'connector' || props.tab === 'list') && !shown('connectors') ? 'local' : props.tab ?? 'local')
 const tab = ref(firstTab())
+const tabs = computed(() => [
+  { value: 'local', label: 'Local files' },
+  ...(shown('connectors') ? [{ value: 'connector', label: 'From connector' }, { value: 'list', label: 'From a list' }] : []),
+  { value: 'other', label: 'Other buckets' },
+  { value: 'databases', label: 'Databases' },
+])
 // Each opening starts on the tab asked for, as the dialog stays mounted.
 watch(() => props.open, (open) => {
   if (open && props.tab) tab.value = firstTab()
@@ -107,12 +113,8 @@ function onImportsCreated() {
     @staged="emit('staged')"
   >
     <Tabs v-model="tab">
-      <TabsList>
-        <TabsTrigger value="local">Local files</TabsTrigger>
-        <TabsTrigger v-if="shown('connectors')" value="connector">From connector</TabsTrigger>
-        <TabsTrigger v-if="shown('connectors')" value="list">From a list</TabsTrigger>
-        <TabsTrigger value="other">Other buckets</TabsTrigger>
-        <TabsTrigger value="databases">Databases</TabsTrigger>
+      <TabsList aria-label="Where the files come from" :picker="tabs">
+        <TabsTrigger v-for="entry in tabs" :key="entry.value" :value="entry.value">{{ entry.label }}</TabsTrigger>
       </TabsList>
 
       <TabsContent value="local" class="space-y-3">

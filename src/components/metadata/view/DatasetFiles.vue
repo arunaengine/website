@@ -286,7 +286,7 @@ function openPreview(row: DataEntity) {
             <th class="py-2 pl-[3.25rem] pr-3 text-left font-medium">Name</th>
             <th class="px-3 py-2 text-right font-medium max-sm:hidden">Format</th>
             <th class="px-3 py-2 text-right font-medium max-sm:hidden">Files</th>
-            <th class="px-3 py-2 text-right font-medium">Size</th>
+            <th class="px-3 py-2 text-right font-medium max-sm:hidden">Size</th>
             <th v-if="storedShown" class="px-3 py-2 text-left font-medium max-md:hidden">Stored on</th>
             <th class="w-px px-3 py-2"><span class="sr-only">Actions</span></th>
           </tr>
@@ -297,7 +297,7 @@ function openPreview(row: DataEntity) {
               <td class="py-2 pl-[3.25rem] pr-3"><Skeleton class="h-4 w-40" /></td>
               <td class="px-3 py-2 max-sm:hidden"><Skeleton class="ml-auto h-4 w-16" /></td>
               <td class="px-3 py-2 max-sm:hidden"><Skeleton class="ml-auto h-4 w-10" /></td>
-              <td class="px-3 py-2"><Skeleton class="ml-auto h-4 w-12" /></td>
+              <td class="px-3 py-2 max-sm:hidden"><Skeleton class="ml-auto h-4 w-12" /></td>
               <td class="px-3 py-2"></td>
             </tr>
           </template>
@@ -332,11 +332,12 @@ function openPreview(row: DataEntity) {
                     >{{ row.name }}</button>
                     <Badge v-if="externalHost(row)" variant="outline" size="sm" :title="`Kept at ${externalHost(row)}`">External</Badge>
                   </span>
+                  <span v-if="sizeOf(row)" class="block text-xs tabular-nums text-muted-foreground sm:hidden" :style="{ paddingLeft: `${4 + row.depth * 1.5}rem` }">{{ sizeOf(row) }}</span>
                   <span v-if="partOf(row)?.problem" class="block text-xs text-muted-foreground" :style="{ paddingLeft: `${3.75 + row.depth * 1.5}rem` }">{{ partOf(row)!.problem }}</span>
                 </td>
                 <td class="truncate px-3 py-1.5 text-right text-xs text-muted-foreground max-sm:hidden" :title="formatsOf(row)">{{ formatsOf(row) }}</td>
                 <td class="whitespace-nowrap px-3 py-1.5 text-right text-xs tabular-nums text-muted-foreground max-sm:hidden">{{ filesOf(row) }}</td>
-                <td class="whitespace-nowrap px-3 py-1.5 text-right text-xs tabular-nums text-muted-foreground">{{ sizeOf(row) }}</td>
+                <td class="whitespace-nowrap px-3 py-1.5 text-right text-xs tabular-nums text-muted-foreground max-sm:hidden">{{ sizeOf(row) }}</td>
                 <td v-if="storedShown" class="px-3 py-1.5 max-md:hidden"><NodeChips :nodes="storedOn(row)" /></td>
                 <td class="px-3 py-1.5">
                   <div class="flex items-center justify-end gap-1">
@@ -348,14 +349,15 @@ function openPreview(row: DataEntity) {
                       :size="row.contentSize && Number.isFinite(Number(row.contentSize)) ? Number(row.contentSize) : undefined"
                       :content-type="row.encodingFormat"
                     />
-                    <IconButton :label="`Show metadata of ${row.name}`" @click="emit('info', row.id)">
+                    <IconButton :label="`Show metadata of ${row.name}`" class="max-sm:hidden" @click="emit('info', row.id)">
                       <Info class="size-3.5" />
                     </IconButton>
-                    <DropdownMenu v-if="canPreview(row) || dataRoute(row) || entityLink(row) || (contentW3id(row) && !row.directory)">
+                    <DropdownMenu>
                       <DropdownMenuTrigger as-child>
                         <Button variant="ghost" size="icon-sm" :aria-label="`More for ${row.name}`" :title="`More for ${row.name}`"><Ellipsis class="size-3.5" /></Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end" class="w-56">
+                        <DropdownMenuItem @click="emit('info', row.id)"><Info class="h-3.5 w-3.5" /> Show metadata</DropdownMenuItem>
                         <DropdownMenuItem v-if="canPreview(row)" @click="openPreview(row)"><Eye class="h-3.5 w-3.5" /> Preview</DropdownMenuItem>
                         <DropdownMenuItem v-if="dataRoute(row)" as-child>
                           <RouterLink :to="dataRoute(row)!">Open in Data</RouterLink>
@@ -394,7 +396,7 @@ function openPreview(row: DataEntity) {
                     </td>
                     <td class="max-sm:hidden"></td>
                     <td class="max-sm:hidden"></td>
-                    <td class="whitespace-nowrap px-3 py-1.5 text-right text-xs tabular-nums text-muted-foreground">{{ item.entry.size !== null ? formatBinary(item.entry.size) : '' }}</td>
+                    <td class="whitespace-nowrap px-3 py-1.5 text-right text-xs tabular-nums text-muted-foreground max-sm:hidden">{{ item.entry.size !== null ? formatBinary(item.entry.size) : '' }}</td>
                     <td :colspan="columns - 4"></td>
                   </tr>
                   <tr v-else-if="item.kind === 'error'" class="border-t border-border-subtle">
