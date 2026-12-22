@@ -215,7 +215,7 @@ async function run() {
     <div v-if="result" class="space-y-2">
       <div
         class="surface flex flex-wrap items-center gap-2 px-3 py-2"
-        :class="result.denied ? 'border-destructive/40 bg-destructive/5' : 'border-status-ok/40 bg-status-ok/5'"
+        :class="result.denied ? 'border-status-failed-edge bg-status-failed-ground' : 'border-status-ok-edge bg-status-ok-ground'"
       >
         <component
           :is="result.denied ? ShieldX : ShieldCheck"

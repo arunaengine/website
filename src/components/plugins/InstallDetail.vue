@@ -2,7 +2,7 @@
 // One installed plugin: what it is and may do, its runs, its native work and its event delivery.
 // The node that runs the install keeps runs, work and delivery; each tab says when it does not answer.
 import { computed, ref, watch } from 'vue'
-import { Activity, Briefcase, FileText, Inbox, Play, RotateCcw, Settings2, ShieldCheck, SkipForward } from '@lucide/vue'
+import { Activity, Briefcase, Inbox, RotateCcw, Settings2, ShieldCheck, SkipForward, Workflow, List } from '@lucide/vue'
 import Button from '@/components/ui/Button.vue'
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
 import CopyButton from '@/components/ui/CopyButton.vue'
@@ -139,7 +139,7 @@ function runActions(run: RunView): MenuAction[][] {
   const more: MenuAction[] = []
   if (run.state === 'needs-attention') more.push({ key: 'resolve', label: 'Resolve', icon: ShieldCheck })
   if (run.state === 'failed' || run.state === 'cancelled') more.push({ key: 'retry', label: 'Retry', icon: RotateCcw })
-  return [[{ key: 'details', label: 'Details', icon: FileText }], more]
+  return [[{ key: 'details', label: 'Details', icon: List }], more]
 }
 
 function pickRun(run: RunView, key: string) {
@@ -191,8 +191,8 @@ const headerActions = computed(() => props.actions.map((group) => group.filter((
     <ErrorPanel v-else-if="install.state.value === 'error'" :message="install.error.value" @retry="install.reload" />
     <Tabs v-else-if="view" v-model="tab">
       <TabsList>
-        <TabsTrigger value="summary" :icon="FileText">Summary</TabsTrigger>
-        <TabsTrigger value="runs" :icon="Play">Runs</TabsTrigger>
+        <TabsTrigger value="summary" :icon="List">Summary</TabsTrigger>
+        <TabsTrigger value="runs" :icon="Workflow">Runs</TabsTrigger>
         <TabsTrigger value="work" :icon="Briefcase">Work</TabsTrigger>
         <TabsTrigger value="delivery" :icon="Activity">Delivery</TabsTrigger>
       </TabsList>
@@ -215,14 +215,14 @@ const headerActions = computed(() => props.actions.map((group) => group.filter((
         <Notice v-if="paneNote" :tone="paneNote.tone">{{ paneNote.text }}</Notice>
         <SectionSkeleton v-if="runs.state.value === 'loading' && !runs.value.value" :lines="4" :header="false" />
         <ErrorPanel v-else-if="runs.state.value === 'error'" :message="unreadable(runs.error.value)" @retry="runs.reload" />
-        <EmptyState :icon="Play" v-else-if="!allRuns.length" title="No runs yet" :description="`Runs appear here ${view.summary.triggers.length === 1 && view.summary.triggers[0] === 'manual' ? 'when someone starts one by hand' : triggerList(view.summary.triggers).toLowerCase()}.`" />
+        <EmptyState :icon="Workflow" v-else-if="!allRuns.length" title="No runs yet" :description="`Runs appear here ${view.summary.triggers.length === 1 && view.summary.triggers[0] === 'manual' ? 'when someone starts one by hand' : triggerList(view.summary.triggers).toLowerCase()}.`" />
         <div v-else class="surface overflow-hidden">
           <div v-if="many" class="border-b border-border-subtle px-4 py-2.5"><FilterChips v-model="chip" :options="chips" aria-label="Filter runs by state" @update:model-value="page = 1" /></div>
           <table class="data-table data-table-tall">
             <thead><tr><th class="hidden w-12 pl-4 pr-0 sm:table-cell"><span class="sr-only">Kind</span></th><th class="pl-4">Run</th><th>State</th><th class="hidden sm:table-cell">Started</th><th class="hidden whitespace-nowrap text-right sm:table-cell">Attempts</th><th class="text-right"><span class="sr-only">Actions</span></th></tr></thead>
             <tbody>
               <tr v-for="run in pageRuns" :key="run.id" :data-run="run.id">
-                <td class="hidden w-12 pl-4 pr-0 sm:table-cell"><KindTile :icon="Play" :tone="run.state === 'cancelled' ? 'muted' : 'royal'" label="Run" /></td>
+                <td class="hidden w-12 pl-4 pr-0 sm:table-cell"><KindTile :icon="Workflow" :tone="run.state === 'cancelled' ? 'muted' : 'royal'" label="Run" /></td>
                 <td class="w-full max-w-0 pl-4">
                   <button type="button" class="block truncate text-left font-medium text-foreground hover:underline" @click="showRun(run.id)">{{ triggerWord(run.event?.kind ?? run.trigger) }}</button>
                   <p class="truncate font-mono text-xs text-muted-foreground">{{ truncateMiddle(run.id, 6, 4) }}</p>
@@ -269,7 +269,7 @@ const headerActions = computed(() => props.actions.map((group) => group.filter((
                   <td class="hidden whitespace-nowrap font-mono text-xs md:table-cell" :title="entry.target ?? undefined">{{ entry.target ? truncateMiddle(belowGroup(entry.target, group), 14, 18) : 'Not stated' }}</td>
                   <td class="hidden whitespace-nowrap text-xs text-muted-foreground sm:table-cell">{{ formatDateTime(entry.created_ms) }}</td>
                   <td class="whitespace-nowrap pr-3 text-right">
-                    <ActionMenu :name="`work ${truncateMiddle(entry.id, 6, 4)}`" :groups="[[{ key: 'run', label: 'Open the run', icon: Play }], entry.waits_for ? [{ key: 'skip', label: 'Skip the follow-up run', icon: SkipForward }] : []]" @pick="(key) => (key === 'skip' ? (skipping = entry) : showRun(entry.run))" />
+                    <ActionMenu :name="`work ${truncateMiddle(entry.id, 6, 4)}`" :groups="[[{ key: 'run', label: 'Open the run', icon: Workflow }], entry.waits_for ? [{ key: 'skip', label: 'Skip the follow-up run', icon: SkipForward }] : []]" @pick="(key) => (key === 'skip' ? (skipping = entry) : showRun(entry.run))" />
                   </td>
                 </tr>
               </tbody>

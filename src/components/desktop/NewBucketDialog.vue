@@ -251,7 +251,7 @@ async function submit() {
                   :key="entry.nodeId"
                   class="border-b border-border-subtle last:border-0"
                   :class="[
-                    entry.nodeId === nodeId ? 'bg-primary/5' : '',
+                    entry.nodeId === nodeId ? 'bg-chosen' : '',
                     blocked(entry) ? 'opacity-60' : 'cursor-pointer hover:bg-muted/50',
                   ]"
                   @click="choose(entry)"

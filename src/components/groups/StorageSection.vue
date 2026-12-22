@@ -16,7 +16,7 @@ import NewBucketsDialog from '@/components/groups/NewBucketsDialog.vue'
 import StorageBackendDialog from '@/components/groups/StorageBackendDialog.vue'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
-import { Database, HardDrive, Plus, RefreshCw } from '@lucide/vue'
+import { HardDrive, Plus, RefreshCw } from '@lucide/vue'
 import { isUnsupportedEndpoint, useAruna } from '@/composables/useAruna'
 import { OFFLINE_WRITE_HINT, useConnectivity } from '@/lib/connectivity'
 import {
@@ -395,7 +395,7 @@ const EDIT = 'h-7 px-2 text-foreground'
         :data-testid="`storage-${backend.backend_id}`"
       >
         <div class="flex items-center gap-3 px-5 py-3">
-          <IconTile :icon="Database" size="sm" />
+          <IconTile :icon="HardDrive" size="sm" />
           <div class="min-w-0">
             <p class="flex flex-wrap items-center gap-x-3">
               <span class="text-sm font-medium text-foreground">{{ backend.name }}</span>

@@ -33,7 +33,7 @@ import type { RealmNodeInfo } from '@/lib/api'
 import type { RealmView } from '@/composables/aruna/realm'
 import { isDesktop } from '@/lib/desktop'
 import { computerName } from '@/composables/useRealmNodes'
-import { Boxes, ChevronDown, CircleCheck, Copy, HardDrive, Laptop, MapPinned, Network, Server, TriangleAlert } from '@lucide/vue'
+import { Boxes, ChevronDown, CircleCheck, Copy, HardDrive, Laptop, Network, Server, TriangleAlert, MapPin } from '@lucide/vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import { useFirstPaint } from '@/composables/useFirstPaint'
 
@@ -347,7 +347,7 @@ function closeNode() {
           </template>
           <span v-if="metadataCopies">{{ metadataCopies }}</span>
         </OverviewCell>
-        <OverviewCell label="Locations" :icon="MapPinned">
+        <OverviewCell label="Locations" :icon="MapPin">
           <template #value>{{ formatNumber(mappedLocationCount) }}</template>
           <span v-if="mappedNames">{{ mappedNames }}</span>
         </OverviewCell>
@@ -403,7 +403,7 @@ function closeNode() {
 
       <!-- The node cards name each place; a list of places helps once a place holds several nodes. -->
       <section v-if="locationAggregates.some((a) => a.nodeCount > 1 || !a.mapped)" aria-labelledby="status-locations-heading">
-        <SectionHeading id="status-locations-heading" title="Locations" :icon="MapPinned" />
+        <SectionHeading id="status-locations-heading" title="Locations" :icon="MapPin" />
         <div class="surface px-5 py-4">
           <LocationAggregates :aggregates="locationAggregates" />
         </div>

@@ -115,7 +115,7 @@ async function save() {
 function optionClass(value: 'own' | 'shared') {
   return [
     'flex cursor-pointer gap-3 rounded-lg border px-3 py-2.5',
-    mode.value === value ? 'border-primary bg-primary/5' : 'border-border',
+    mode.value === value ? 'border-chosen-edge bg-chosen' : 'border-border',
   ]
 }
 </script>

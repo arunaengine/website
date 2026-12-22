@@ -11,7 +11,7 @@ import Input from '@/components/ui/Input.vue'
 import Select from '@/components/ui/Select.vue'
 import Switch from '@/components/ui/Switch.vue'
 import { computed, ref, shallowRef, useId, watch } from 'vue'
-import { Database, Lock } from '@lucide/vue'
+import { Lock, HardDrive } from '@lucide/vue'
 import { useAruna } from '@/composables/useAruna'
 import { useImportRoots } from '@/composables/useImportRoots'
 import { OFFLINE_WRITE_HINT, useConnectivity } from '@/lib/connectivity'
@@ -267,7 +267,7 @@ async function setRemoved(remove: boolean) {
   <Dialog :open="props.open" @update:open="(v: boolean) => emit('update:open', v)">
     <DialogContent class="max-w-2xl">
       <DialogHeader>
-        <DialogTitle :icon="Database">{{ backend ? backend.name : 'Add storage' }}
+        <DialogTitle :icon="HardDrive">{{ backend ? backend.name : 'Add storage' }}
         </DialogTitle>
         <DialogDescription>
           {{

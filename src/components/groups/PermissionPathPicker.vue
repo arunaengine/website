@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { Boxes, Globe, Layers, ListChecks, ShieldCheck, SlidersHorizontal } from '@lucide/vue'
+import { Boxes, Globe, Layers, ShieldCheck, SlidersHorizontal, Files, FileJson2 } from '@lucide/vue'
 import Button from '@/components/ui/Button.vue'
 import RefreshButton from '@/components/ui/RefreshButton.vue'
 import Input from '@/components/ui/Input.vue'
@@ -32,7 +32,7 @@ const { listGroupMetadata, realmInfo, nodeInfo } = useAruna()
 const SCOPES = [
   { key: 'all', title: 'Everything', icon: Globe, suffixes: ['**'], hint: 'Files, datasets and group administration, the whole group.' },
   { key: 'data-meta', title: 'Data & datasets', icon: Layers, suffixes: ['meta/**', 'data/**'], hint: 'All files and all datasets, but no group administration.' },
-  { key: 'meta', title: 'Datasets', icon: ListChecks, suffixes: ['meta/**'], hint: 'All datasets. Browse below to narrow this down.' },
+  { key: 'meta', title: 'Datasets', icon: FileJson2, suffixes: ['meta/**'], hint: 'All datasets. Browse below to narrow this down.' },
   { key: 'data', title: 'Data', icon: Boxes, suffixes: ['data/**'], hint: 'All files on every node. Pick a node below to narrow this down.' },
   { key: 'admin', title: 'Administration', icon: ShieldCheck, suffixes: ['admin/**'], hint: 'Group settings, roles and members.' },
 ]
@@ -150,7 +150,7 @@ watch(
         :class="[
           'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors',
           isActive(scope.suffixes)
-            ? 'border-primary/50 bg-primary/[0.08] text-foreground'
+            ? 'border-chosen-edge bg-chosen text-foreground'
             : 'border-border text-foreground/80 hover:bg-muted',
         ]"
         :title="`${scope.hint} (${scope.suffixes.join(' + ')})`"
@@ -164,7 +164,7 @@ watch(
         :class="[
           'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors',
           customActive
-            ? 'border-primary/50 bg-primary/[0.08] text-foreground'
+            ? 'border-chosen-edge bg-chosen text-foreground'
             : 'border-border text-foreground/80 hover:bg-muted',
         ]"
         title="Browse for a specific folder, dataset or file"
@@ -259,12 +259,12 @@ watch(
             type="button"
             :class="[
               'flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs transition-colors hover:bg-muted',
-              isActive([allDataSuffix]) ? 'bg-primary/[0.08]' : '',
+              isActive([allDataSuffix]) ? 'bg-chosen' : '',
             ]"
             :title="`Everything under ${allDataSuffix}`"
             @click="emit('select', [allDataSuffix])"
           >
-            <Boxes class="h-3.5 w-3.5 shrink-0 text-primary" />
+            <Files class="h-3.5 w-3.5 shrink-0 text-primary" />
             <span class="font-medium text-foreground">
               {{ nodeChoice === 'all' ? 'All files on every node' : 'All files on this node' }}
             </span>

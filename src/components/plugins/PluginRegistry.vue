@@ -2,7 +2,7 @@
 // The plugins published to the realm: in the realm administration with publishing, under a group
 // read only, where a group admin installs one. Any realm token may read the registry.
 import { computed, ref, watch } from 'vue'
-import { Blocks, FileText, Plug, Upload } from '@lucide/vue'
+import { Blocks, Plug, Upload, List } from '@lucide/vue'
 import Button from '@/components/ui/Button.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import ErrorPanel from '@/components/ui/ErrorPanel.vue'
@@ -57,7 +57,7 @@ const publishOpen = ref(false)
 const versionsOf = ref('')
 const versionsOpen = ref(false)
 function menu(name: string): MenuAction[][] {
-  const first: MenuAction[] = [{ key: 'details', label: 'Details and versions', icon: FileText }]
+  const first: MenuAction[] = [{ key: 'details', label: 'Details and versions', icon: List }]
   if (props.mode === 'admin' && !realmOff.value) first.push({ key: 'publish', label: 'Publish version', icon: Upload })
   if (canInstall(name)) first.push({ key: 'install', label: `Install in ${props.groupName}`, icon: Plug })
   return [first]

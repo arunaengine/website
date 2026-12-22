@@ -93,7 +93,7 @@ function others(count: number): string {
   <Popover v-model:open="open" :wide="signedIn">
     <button
       type="button"
-      class="inline-flex h-[26px] items-center gap-1 self-center rounded-full border border-status-running/25 bg-status-running/10 px-2.5 text-xs font-medium text-status-running transition-colors hover:bg-status-running/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      class="inline-flex h-[26px] items-center gap-1 self-center rounded-full border border-status-running-edge bg-status-running-ground px-2.5 text-xs font-medium text-status-running transition-colors hover:bg-status-running/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
       {{ label }}
       <ChevronUp v-if="open" class="h-3 w-3" />

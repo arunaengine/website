@@ -10,7 +10,7 @@ import Skeleton from '@/components/ui/Skeleton.vue'
 import ErrorPanel from '@/components/ui/ErrorPanel.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import Pagination from '@/components/ui/Pagination.vue'
-import { Bell, Check, Eye, ListChecks } from '@lucide/vue'
+import { Bell, Check, Eye, CheckCheck } from '@lucide/vue'
 import { useAruna } from '@/composables/useAruna'
 import { useRealmNodes } from '@/composables/useRealmNodes'
 import { useNotifications } from '@/composables/useNotifications'
@@ -136,7 +136,7 @@ function markOnly(event: Event, n: ApiNotification) {
           :disabled="!hasUnread || marking"
           @click="markAllRead"
         >
-          <ListChecks class="h-3.5 w-3.5" /> Mark all read
+          <CheckCheck class="h-3.5 w-3.5" /> Mark all read
         </Button>
       </div>
       <div class="max-h-[420px] overflow-y-auto">

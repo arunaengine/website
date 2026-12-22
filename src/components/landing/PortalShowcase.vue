@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, reactive, ref } from 'vue'
-import { Database, FileBraces, Network, Share2, Workflow } from '@lucide/vue'
+import { Package, FileJson2, Server, Share2, Workflow } from '@lucide/vue'
 import PortalBucket from './PortalBucket.vue'
 import PortalCompute from './PortalCompute.vue'
 import PortalDataset from './PortalDataset.vue'
@@ -9,9 +9,9 @@ import PortalSearch from './PortalSearch.vue'
 import { createTimers, reducedMotion } from '@/lib/landing/timers'
 
 const TABS = [
-  { id: 'pv-ds', label: 'Dataset', icon: FileBraces, view: PortalDataset },
-  { id: 'pv-s3', label: 'Bucket', icon: Database, view: PortalBucket },
-  { id: 'pv-nd', label: 'Nodes', icon: Network, view: PortalNodes },
+  { id: 'pv-ds', label: 'Dataset', icon: FileJson2, view: PortalDataset },
+  { id: 'pv-s3', label: 'Bucket', icon: Package, view: PortalBucket },
+  { id: 'pv-nd', label: 'Nodes', icon: Server, view: PortalNodes },
   { id: 'pv-sh', label: 'Search and share', icon: Share2, view: PortalSearch },
   { id: 'pv-rn', label: 'Compute', icon: Workflow, view: PortalCompute },
 ]

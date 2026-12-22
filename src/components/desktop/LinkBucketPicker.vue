@@ -9,7 +9,7 @@ import { useRealmNodes } from '@/composables/useRealmNodes'
 import type { BucketSearchHit } from '@/lib/api'
 import { placeName, placeTitle } from '@/lib/bucketPlace'
 import { isHiddenBucket } from '@/lib/workspaces'
-import { Boxes, Laptop, Plus, Search, Server } from '@lucide/vue'
+import { Laptop, Plus, Search, Server, Package } from '@lucide/vue'
 
 const query = defineModel<string>({ default: '' })
 const emit = defineEmits<{
@@ -96,7 +96,7 @@ function onFocusOut(event: FocusEvent) {
             @mousedown.prevent
             @click="pick(row)"
           >
-            <Boxes class="h-3.5 w-3.5 shrink-0" :class="row.device ? 'text-muted-foreground' : 'text-primary'" />
+            <Package class="h-3.5 w-3.5 shrink-0" :class="row.device ? 'text-muted-foreground' : 'text-primary'" />
             <span class="font-mono text-foreground">{{ row.hit.bucket }}</span>
             <span class="flex min-w-0 items-center gap-1 text-muted-foreground" :title="row.title">
               <component :is="row.device ? Laptop : Server" class="h-3 w-3 shrink-0" />

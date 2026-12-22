@@ -41,7 +41,7 @@ import { formatCount } from '@/lib/formatCount'
 import { LOCATION_AFFINITY_KEY } from '@/lib/placement'
 import { isActiveTesState } from '@/lib/tes'
 import { formatBytes, relativeTime, truncateMiddle } from '@/lib/utils'
-import { Boxes, ChevronRight, Clock, Cpu, Database, HardDrive, Info, Package, WifiOff, Workflow } from '@lucide/vue'
+import { ChevronRight, Clock, Cpu, Database, HardDrive, Package, WifiOff, Workflow, List } from '@lucide/vue'
 
 // `stale`: the realm's last answer failed, so what the list says about now is unknown.
 const props = defineProps<{ nodeId: string; stale?: boolean }>()
@@ -329,7 +329,7 @@ const bucketLink = (hit: BucketSearchHit) => ({
 
         <div class="grid gap-6 lg:grid-cols-2">
           <section class="flex flex-col" aria-labelledby="node-details-heading">
-            <SectionHeading id="node-details-heading" title="Details" :icon="Info" />
+            <SectionHeading id="node-details-heading" title="Details" :icon="List" />
             <div class="surface flex-1 p-5">
               <DetailList :items="details">
                 <template #id="{ item }">
@@ -340,7 +340,7 @@ const bucketLink = (hit: BucketSearchHit) => ({
           </section>
 
           <section v-if="currentUser" class="flex flex-col" aria-labelledby="node-buckets-heading">
-            <SectionHeading id="node-buckets-heading" title="Buckets" :icon="Boxes" />
+            <SectionHeading id="node-buckets-heading" title="Buckets" :icon="Package" />
             <div class="surface flex-1 overflow-hidden">
               <div>
                 <p v-if="buckets === null" class="px-5 py-4 text-xs text-muted-foreground">Reading the buckets you can open…</p>

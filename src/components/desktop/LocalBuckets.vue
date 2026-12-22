@@ -12,7 +12,7 @@ import { useRealmNodes } from '@/composables/useRealmNodes'
 import type { BucketSearchHit } from '@/lib/api'
 import { isHiddenBucket } from '@/lib/workspaces'
 import { errorMessage } from '@/lib/utils'
-import { Boxes, Info, Package, Plus } from '@lucide/vue'
+import { Info, Package, Plus } from '@lucide/vue'
 
 const { searchBuckets, sessionEpoch } = useAruna()
 const { identity } = useDeviceStatus()
@@ -57,7 +57,7 @@ function bucketLink(hit: BucketSearchHit) {
 <template>
   <section class="surface overflow-hidden">
     <div class="flex items-center gap-2 border-b border-border-subtle px-5 py-3">
-      <Boxes class="h-4 w-4 text-muted-foreground" />
+      <Package class="h-4 w-4 text-muted-foreground" />
       <h3 class="text-sm font-medium text-foreground">Buckets stored here</h3>
       <span v-if="hits?.length" class="text-sm text-muted-foreground"><b class="font-medium text-foreground">{{ hits.length }}</b></span>
       <Tooltip label="Only this computer keeps these. Create buckets in Data.">

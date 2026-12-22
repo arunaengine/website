@@ -17,7 +17,7 @@ const emit = defineEmits<{ (e: 'update:modelValue', value: PresetId): void }>()
       :aria-checked="modelValue === preset.id"
       :class="cn(
         'rounded-lg border p-3 text-left transition-colors hover:border-primary/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-        modelValue === preset.id ? 'border-primary bg-primary/5' : 'border-border bg-card',
+        modelValue === preset.id ? 'border-chosen-edge bg-chosen' : 'border-border bg-card',
       )"
       @click="emit('update:modelValue', preset.id)"
     >

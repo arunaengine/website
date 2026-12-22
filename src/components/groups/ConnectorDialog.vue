@@ -334,7 +334,7 @@ async function submit() {
           <!-- Inline-config connection test result (before saving). -->
           <p
             v-if="testResult && testResult.ok"
-            class="flex items-center gap-2 rounded-md border border-status-ok/30 bg-status-ok/5 px-3 py-2 text-xs text-status-ok"
+            class="flex items-center gap-2 rounded-md border border-status-ok-edge bg-status-ok-ground px-3 py-2 text-xs text-status-ok"
           >
             <CheckCircle2 class="h-3.5 w-3.5 shrink-0" />
             Connection OK{{ testResult.latency_ms !== undefined ? `, ${testResult.latency_ms} ms` : '' }}.

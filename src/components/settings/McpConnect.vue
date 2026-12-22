@@ -83,7 +83,7 @@ async function mint() {
 
     <ol v-if="mcpUrl" class="divide-y divide-border-subtle">
       <li class="grid grid-cols-[2rem_minmax(0,1fr)] gap-3 px-5 py-4">
-        <span class="flex h-7 w-7 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary">1</span>
+        <span class="flex h-7 w-7 items-center justify-center rounded-full bg-tone-royal-ground text-xs font-semibold text-primary">1</span>
         <div class="min-w-0">
           <p class="text-sm font-medium leading-7 text-foreground">Client</p>
           <Select
@@ -97,7 +97,7 @@ async function mint() {
       </li>
 
       <li class="grid grid-cols-[2rem_minmax(0,1fr)] gap-3 px-5 py-4">
-        <span class="flex h-7 w-7 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary">2</span>
+        <span class="flex h-7 w-7 items-center justify-center rounded-full bg-tone-royal-ground text-xs font-semibold text-primary">2</span>
         <div class="min-w-0 space-y-3">
           <p class="text-sm font-medium leading-7 text-foreground">Client session</p>
           <div class="flex flex-wrap items-end gap-2">
@@ -127,7 +127,7 @@ async function mint() {
       </li>
 
       <li class="grid grid-cols-[2rem_minmax(0,1fr)] gap-3 px-5 py-4" :class="token ? '' : 'opacity-60'">
-        <span class="flex h-7 w-7 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary">3</span>
+        <span class="flex h-7 w-7 items-center justify-center rounded-full bg-tone-royal-ground text-xs font-semibold text-primary">3</span>
         <div class="min-w-0 space-y-2">
           <p class="text-sm font-medium leading-7 text-foreground">Configure {{ client.title }}</p>
           <!-- The snippet holds the token, so it shows once there is one. -->

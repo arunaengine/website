@@ -10,7 +10,7 @@ defineEmits<{ hide: [] }>()
 </script>
 
 <template>
-  <section class="surface relative flex flex-wrap items-center gap-4 border-primary/40 bg-primary/5 p-5 pr-12" aria-label="Set up this computer">
+  <section class="surface surface-guide relative flex flex-wrap items-center gap-4 p-5 pr-12" aria-label="Set up this computer">
     <IconTile :icon="Laptop" />
     <div class="min-w-0 flex-1">
       <h2 class="font-display text-sm font-semibold text-foreground">Set up this computer, {{ done }} of {{ total }} done</h2>

@@ -294,7 +294,7 @@ async function runPrunePass() {
         </SectionHeading>
         <div class="surface overflow-hidden">
 
-        <p v-if="ackError" class="border-b border-border-subtle bg-destructive/5 px-5 py-2 text-xs text-destructive">
+        <p v-if="ackError" class="border-b border-border-subtle bg-status-failed-ground px-5 py-2 text-xs text-destructive">
           Acknowledge failed: {{ ackError }}
         </p>
 

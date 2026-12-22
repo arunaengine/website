@@ -11,7 +11,7 @@ import DropdownMenuSeparator from '@/components/ui/DropdownMenuSeparator.vue'
 import ContextSwitcher from '@/components/layout/ContextSwitcher.vue'
 import NotificationBell from '@/components/dashboard/NotificationBell.vue'
 import SearchOverlay from '@/components/dashboard/SearchOverlay.vue'
-import { ChevronDown, CircleCheck, CircleX, FileJson2, FolderPlus, LoaderCircle, Play, Plus, TriangleAlert, Upload, User, Users, LogIn, LogOut, Key, Moon, Sun, RefreshCw } from '@lucide/vue'
+import { ChevronDown, CircleCheck, CircleX, FileJson2, FolderPlus, LoaderCircle, Play, Plus, TriangleAlert, Upload, User, Users, LogIn, LogOut, Moon, Sun, RefreshCw, KeyRound } from '@lucide/vue'
 import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { useRealm } from '@/composables/useRealm'
@@ -179,7 +179,7 @@ async function handleSignOut() {
             ><User class="h-3.5 w-3.5" /> Account
           </DropdownMenuItem>
           <DropdownMenuItem @click="router.push({ name: 'settings', query: { tab: 'access' } })"
-            ><Key class="h-3.5 w-3.5" /> Access</DropdownMenuItem
+            ><KeyRound class="h-3.5 w-3.5" /> Access</DropdownMenuItem
           >
           <DropdownMenuItem @click="toggleTheme">
             <Sun v-if="isDark" class="h-3.5 w-3.5" /><Moon v-else class="h-3.5 w-3.5" /> {{ isDark ? 'Use light mode' : 'Use dark mode' }}
@@ -203,7 +203,7 @@ async function handleSignOut() {
           v-if="sessionBroken"
           variant="outline"
           size="sm"
-          class="h-9 border-status-warn/50 text-status-warn"
+          class="h-9 border-mark-warn text-status-warn"
           aria-label="Session expired, sign in again"
           :title="authError ?? undefined"
           :disabled="signingIn"

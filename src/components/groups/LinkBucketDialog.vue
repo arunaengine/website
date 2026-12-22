@@ -318,7 +318,7 @@ async function submit() {
               v-for="row in hostRows"
               :key="row.node.nodeId"
               class="flex min-h-10 items-center gap-2.5 rounded-md border px-3 py-2 text-sm"
-              :class="!row.usable ? 'cursor-not-allowed border-input' : nodeId === row.node.nodeId ? 'cursor-pointer border-primary' : 'cursor-pointer border-input hover:bg-muted/50'"
+              :class="!row.usable ? 'cursor-not-allowed border-input' : nodeId === row.node.nodeId ? 'cursor-pointer border-chosen-edge bg-chosen' : 'cursor-pointer border-input hover:bg-muted/50'"
             >
               <input
                 type="radio"

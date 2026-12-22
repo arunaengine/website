@@ -192,7 +192,7 @@ function bucketRoute(nodeId: string, bucket: string) {
                 </div>
                 <div
                   v-if="confirming === bucketKey(node.node_id, bucket)"
-                  class="mt-1 rounded-md border border-destructive/40 bg-destructive/5 p-2"
+                  class="mt-1 rounded-md border border-status-failed-edge bg-status-failed-ground p-2"
                 >
                   <p class="text-foreground">
                     Delete {{ bucket }} and all its files on {{ displayName(node.node_id) }}? This cannot be undone.

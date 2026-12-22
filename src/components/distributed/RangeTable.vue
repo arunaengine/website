@@ -43,7 +43,7 @@ const refreshed = computed(() => props.ranges.some((range) => range.refreshed !=
           </tr>
         </thead>
         <tbody class="divide-y divide-border-subtle">
-          <tr v-for="range in rows" :key="range.id" :class="isDegraded(range) ? 'bg-status-warn/5' : ''" data-range-row>
+          <tr v-for="range in rows" :key="range.id" :class="isDegraded(range) ? 'bg-status-warn-ground' : ''" data-range-row>
             <td class="max-w-[10rem] truncate px-3 py-2 font-mono" :title="range.id">{{ range.id }}</td>
             <td data-label="Bounds" class="px-3 py-2 font-mono">{{ range.lower || '(start)' }} to {{ range.upper || '(end)' }}</td>
             <td data-label="Coordinator" class="px-3 py-2">

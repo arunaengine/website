@@ -48,7 +48,7 @@ import TabsTrigger from '@/components/ui/TabsTrigger.vue'
 import TabsContent from '@/components/ui/TabsContent.vue'
 import { computed, nextTick, ref, watch, type Component } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
-import { Boxes, Cable, ChartArea, ChevronDown, ChevronRight, ClipboardCheck, Copy, Database, Ellipsis, FileJson2, Files, Gauge, HardDrive, Inbox, Key, KeyRound, LayoutDashboard, ListChecks, LogOut, Package, Pencil, Plug, ScrollText, ShieldAlert, ShieldCheck, SlidersHorizontal, Trash2, UserPlus, Users, Workflow } from '@lucide/vue'
+import { Cable, ChartArea, ChevronDown, ChevronRight, ClipboardCheck, Copy, Ellipsis, FileJson2, Files, Gauge, HardDrive, Inbox, Key, KeyRound, LayoutDashboard, ListChecks, LogOut, Package, Pencil, Plug, ScrollText, ShieldAlert, ShieldCheck, SlidersHorizontal, Trash2, UserPlus, Users, Workflow } from '@lucide/vue'
 import { useAruna } from '@/composables/useAruna'
 import { crateTypeOf } from '@/lib/crateType'
 import { useJoinRequests } from '@/composables/useJoinRequests'
@@ -286,7 +286,7 @@ const groupTabs = computed<Array<{ value: string; label: string; icon: Component
   { value: 'members', label: 'Members', icon: Users, count: membersHidden.value ? undefined : members.value.length },
   { value: 'roles', label: 'Roles', icon: ShieldCheck, count: group.value?.roles.length },
   ...(sourcesVisible.value ? [{ value: 'sources', label: 'Data sources', icon: Cable, count: shown('connectors') ? connectorCount.value : undefined }] : []),
-  ...(canAdminStorage.value ? [{ value: 'storage', label: 'Storage', icon: Database, count: backendCount.value }] : []),
+  ...(canAdminStorage.value ? [{ value: 'storage', label: 'Storage', icon: HardDrive, count: backendCount.value }] : []),
   ...(policiesTabVisible.value ? [{ value: 'policies', label: 'Policies', icon: ShieldAlert }] : []),
   ...(isMember.value ? [{ value: 'approvals', label: 'Approvals', icon: ClipboardCheck, waiting: approvals.count.value || undefined }] : []),
   ...(isMember.value ? [{ value: 'plugins', label: 'Plugins', icon: Plug }] : []),
@@ -530,7 +530,7 @@ async function leave() {
           <span v-else-if="isMember">{{ readRoles || 'Member' }}</span>
           <span v-if="!membersHidden">{{ formatCount(members.length) }} {{ members.length === 1 ? 'member' : 'members' }}</span>
           <!-- Below 1024 px one select stands in for the tabs, so what waits for a decision is named here. -->
-          <button v-if="approvals.count.value" type="button" class="inline-flex h-[22px] items-center gap-1 rounded-full border border-status-warn/25 bg-status-warn/10 px-2 text-xs font-medium text-status-warn focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:hidden" @click="tab = 'approvals'"><ClipboardCheck class="size-3" aria-hidden="true" />{{ formatCount(approvals.count.value) }} to approve</button>
+          <button v-if="approvals.count.value" type="button" class="inline-flex h-[22px] items-center gap-1 rounded-full border border-status-warn-edge bg-status-warn-ground px-2 text-xs font-medium text-status-warn focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:hidden" @click="tab = 'approvals'"><ClipboardCheck class="size-3" aria-hidden="true" />{{ formatCount(approvals.count.value) }} to approve</button>
           <span class="inline-flex items-center gap-1.5 font-mono text-xs max-sm:hidden" :title="group.group_id">{{ truncateMiddle(group.group_id) }}<CopyButton :value="group.group_id" label="Copy group id" /></span>
         </span>
       </template>
@@ -541,7 +541,7 @@ async function leave() {
             v-if="tab === 'stats' && canManage && joinRequestsEnabled && !joinRequestError && joinRequestCount !== null && joinRequestCount > 0"
             variant="outline"
             size="sm"
-            class="border-status-warn/30 bg-status-warn/10 text-status-warn hover:bg-status-warn/20 hover:text-status-warn"
+            class="border-status-warn-edge bg-status-warn-ground text-status-warn hover:bg-status-warn/20 hover:text-status-warn"
             aria-label="You have unanswered join requests"
             @click="tab = 'members'"
           >
@@ -590,7 +590,7 @@ async function leave() {
           <TabsList aria-label="Group sections" :picker="groupTabs.map((entry) => ({ value: entry.value, label: entry.waiting ? `${entry.label}, ${entry.waiting} waiting` : entry.label }))">
             <TabsTrigger v-for="entry in shownTabs" :key="entry.value" :value="entry.value" :icon="entry.icon">
               {{ entry.label }}
-              <span v-if="entry.waiting" class="rounded-full bg-status-warn/15 px-1.5 text-xs leading-5 tabular-nums text-status-warn" :aria-label="`${formatCount(entry.waiting)} waiting`" data-approvals-count>{{ formatCount(entry.waiting) }}</span>
+              <span v-if="entry.waiting" class="rounded-full bg-status-warn-ground px-1.5 text-xs leading-5 tabular-nums text-status-warn" :aria-label="`${formatCount(entry.waiting)} waiting`" data-approvals-count>{{ formatCount(entry.waiting) }}</span>
               <!-- A count still on its way holds its place, so it never moves the tabs. -->
               <Skeleton v-else-if="entry.count === null" class="h-3 w-2" />
               <span v-else-if="entry.count" class="text-xs tabular-nums text-muted-foreground">{{ formatCount(entry.count) }}</span>
@@ -655,7 +655,7 @@ async function leave() {
           </Notice>
           <div class="grid grid-cols-1 items-start gap-6" :class="isMember ? 'lg:grid-cols-2' : ''">
             <section v-if="isMember" class="flex min-w-0 flex-col" aria-labelledby="group-buckets-heading">
-              <SectionHeading id="group-buckets-heading" title="Buckets" :icon="Boxes">
+              <SectionHeading id="group-buckets-heading" title="Buckets" :icon="Package">
                 <template #actions>
                   <Button variant="outline" size="sm" as-child>
                     <RouterLink :to="{ name: 'buckets', query: { group: group.group_id } }">Open in Data</RouterLink>

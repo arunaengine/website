@@ -51,7 +51,7 @@ import {
 } from '@/views/adminQuota'
 import { useUserPicker } from '@/composables/useUserPicker'
 import { computed, ref, watch } from 'vue'
-import { Boxes, ChevronDown, Files, Gauge, HardDrive, Link2, ListTodo, Plus, Save, ServerCog, ShieldAlert, ShieldCheck, Trash2, UserCog, Users } from '@lucide/vue'
+import { ChevronDown, Files, Gauge, HardDrive, Link2, ListTodo, Plus, Save, ServerCog, ShieldAlert, ShieldCheck, Trash2, UserCog, Users, Package } from '@lucide/vue'
 
 const router = useRouter()
 const realmNodeCount = computed(() => (realmInfo.value?.nodes ?? []).filter((node) => node.kind !== 'user').length)
@@ -324,7 +324,7 @@ async function save() {
               <span v-if="usageInfo.realm.stored_blobs"><b>{{ formatNumber(usageInfo.realm.stored_blobs) }}</b> stored copies</span>
               <span v-else>In <b>{{ realmBuckets ? countText(realmBuckets, formatNumber) : formatNumber(usageInfo.realm.buckets) }}</b> buckets</span>
             </OverviewCell>
-            <OverviewCell label="Buckets" :icon="Boxes" info="A bucket on several nodes counts once." :to="{ name: 'buckets' }">
+            <OverviewCell label="Buckets" :icon="Package" info="A bucket on several nodes counts once." :to="{ name: 'buckets' }">
               <template #value>{{ realmBuckets ? countText(realmBuckets, formatNumber) : formatNumber(usageInfo.realm.buckets) }}</template>
               <span v-if="groupOptions.length">Of <b>{{ formatNumber(groupOptions.length) }}</b> {{ groupOptions.length === 1 ? 'group' : 'groups' }}</span>
             </OverviewCell>

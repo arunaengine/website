@@ -15,7 +15,7 @@ const props = defineProps<{ stats: GroupStatistics; activity?: boolean }>()
 const activityItems = computed(() => {
   const stats = props.stats
   return [
-    { label: 'Running jobs', value: formatNumber(stats.running_jobs), icon: LoaderCircle, tone: 'indigo' as const },
+    { label: 'Running jobs', value: formatNumber(stats.running_jobs), icon: LoaderCircle, tone: 'running' as const },
     { label: 'Finished in 24 hours', value: stats.recent_jobs === undefined ? 'Not reported' : formatNumber(stats.recent_jobs), icon: stats.recent_jobs === undefined ? CircleHelp : CircleCheck, tone: stats.recent_jobs === undefined ? ('muted' as const) : ('ok' as const) },
     { label: 'Active tokens', value: stats.active_tokens === undefined ? 'Not reported' : formatNumber(stats.active_tokens), icon: KeyRound, tone: 'navy' as const },
   ]

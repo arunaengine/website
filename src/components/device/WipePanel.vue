@@ -60,7 +60,7 @@ async function wipe(): Promise<void> {
 </script>
 
 <template>
-  <section class="surface space-y-3 border-destructive/30 px-5 py-4">
+  <section class="surface space-y-3 border-status-failed-edge px-5 py-4">
     <h2 class="font-display text-sm font-semibold text-destructive">Remove this computer</h2>
     <p class="text-xs leading-relaxed text-muted-foreground">
       Takes this computer out of {{ realmInfo.name }} and deletes the data Aruna keeps here. Data that exists only on

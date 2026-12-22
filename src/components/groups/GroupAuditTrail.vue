@@ -148,7 +148,7 @@ function userName(userId: string): string {
       <ul class="divide-y divide-border-subtle">
         <li v-for="(record, index) in records" :key="`${record.node_id}-${record.occurred_at_ms}-${index}`" class="flex items-center gap-3 px-5 py-3">
           <!-- Every row is about a dataset, so the tile keeps that color and its icon names the action. -->
-          <IconTile :icon="OPERATIONS[record.operation]?.icon ?? ScrollText" tone="aqua" size="sm" class="self-start" />
+          <IconTile :icon="OPERATIONS[record.operation]?.icon ?? ScrollText" size="sm" class="self-start" />
           <div class="min-w-0 flex-1 space-y-0.5">
             <p class="text-sm">
               <span class="font-medium">{{ operationLabel(record.operation) }}</span>

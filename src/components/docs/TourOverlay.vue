@@ -103,7 +103,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
                 v-for="dot in tourCount"
                 :key="dot"
                 class="h-1.5 rounded-full transition-[width,background-color] duration-200 motion-reduce:transition-none"
-                :class="dot === tourIndex + 1 ? 'w-5 bg-primary' : dot < tourIndex + 1 ? 'w-1.5 bg-primary/50' : 'w-1.5 bg-border'"
+                :class="dot === tourIndex + 1 ? 'w-5 bg-primary' : dot < tourIndex + 1 ? 'w-1.5 bg-tone-royal-edge' : 'w-1.5 bg-border'"
               />
             </div>
             <span class="sr-only">Step {{ tourIndex + 1 }} of {{ tourCount }}</span>

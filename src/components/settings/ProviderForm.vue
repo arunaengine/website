@@ -401,7 +401,7 @@ async function save() {
             v-for="option in storageOptions"
             :key="option.value"
             class="flex cursor-pointer items-start gap-2.5 rounded-lg border px-3 py-2.5 transition-colors"
-            :class="storage === option.value ? 'border-primary/60 bg-primary/5' : 'border-border hover:bg-muted/30'"
+            :class="storage === option.value ? 'border-chosen-edge bg-chosen' : 'border-border hover:bg-muted/30'"
           >
             <input
               type="radio"
@@ -417,7 +417,7 @@ async function save() {
             </span>
           </label>
           <!-- The node option comes last, so its passphrase step shows right beneath it. -->
-          <div v-if="storage === 'node' && !nodeReady" data-vault-step class="space-y-2 border-l-2 border-primary/40 py-1 pl-3">
+          <div v-if="storage === 'node' && !nodeReady" data-vault-step class="space-y-2 pl-3">
             <Spinner v-if="vaultLoading && !vaultLoaded" label="Reading your vault" show-label />
             <div v-else-if="vaultError" class="flex flex-wrap items-center gap-2">
               <Notice tone="error" class="min-w-0 flex-1">Your vault could not be read: {{ vaultError }}</Notice>

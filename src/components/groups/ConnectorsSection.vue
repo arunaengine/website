@@ -190,7 +190,7 @@ onBeforeUnmount(() => {
           :id="`connector-${connector.connector_id}`"
           :key="connector.connector_id"
           class="flex flex-wrap items-center gap-x-3 gap-y-2 px-5 py-3 transition-shadow hover:bg-muted/40"
-          :class="highlightedId === connector.connector_id ? 'bg-primary/5 ring-2 ring-primary/50' : ''"
+          :class="highlightedId === connector.connector_id ? 'bg-chosen ring-1 ring-inset ring-chosen-edge' : ''"
         >
           <IconTile :icon="Cable" size="sm" />
           <div class="min-w-0 flex-1 basis-52">

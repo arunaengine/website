@@ -145,7 +145,7 @@ async function apply(): Promise<void> {
 
       <div class="space-y-4 py-1">
         <div v-if="entry" class="grid gap-3 sm:grid-cols-2">
-          <section class="surface-inline border-primary/30 bg-primary/[0.06] px-3 py-2.5">
+          <section class="surface-inline border-chosen-edge bg-chosen px-3 py-2.5">
             <h3 class="text-xs font-semibold text-foreground">On this computer</h3>
             <dl class="mt-2 space-y-1">
               <div v-for="detail in localDetails" :key="detail.label" class="flex items-baseline justify-between gap-3">

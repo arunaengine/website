@@ -2,7 +2,7 @@
 // Installs a published plugin in a group, or resumes an install that stopped at a step. Check asks
 // the node what the plugin may do and writes nothing; Install then sends exactly that request once.
 import { computed, ref, watch } from 'vue'
-import { Lock, Plus, Settings2, ShieldCheck } from '@lucide/vue'
+import { Plus, Settings2, ShieldCheck, Key } from '@lucide/vue'
 import Button from '@/components/ui/Button.vue'
 import DetailDialog from '@/components/ui/DetailDialog.vue'
 import Input from '@/components/ui/Input.vue'
@@ -272,7 +272,7 @@ function readAgain() {
       </section>
 
       <section v-if="secretFields.length" class="space-y-2" aria-label="Secrets">
-        <h3 class="flex items-center gap-1.5 text-sm font-semibold text-foreground"><Lock class="size-4 text-muted-foreground" aria-hidden="true" />Secrets</h3>
+        <h3 class="flex items-center gap-1.5 text-sm font-semibold text-foreground"><Key class="size-4 text-muted-foreground" aria-hidden="true" />Secrets</h3>
         <label v-for="field in secretFields" :key="field.slot" class="block space-y-1 text-xs font-medium text-foreground">{{ slotName(field.slot) }} secret
           <Select
             :model-value="field.value"

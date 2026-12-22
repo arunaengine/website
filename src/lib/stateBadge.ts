@@ -31,9 +31,9 @@ export function toneVariant(tone: StateTone): BadgeVariant {
 // state never disagree.
 const TONE_DOT: Record<StateTone, string> = {
   idle: 'bg-muted-foreground/50',
-  progress: 'bg-status-running',
-  done: 'bg-status-ok',
-  attention: 'bg-status-warn',
+  progress: 'bg-mark-sky',
+  done: 'bg-mark-ok',
+  attention: 'bg-mark-warn',
   failed: 'bg-destructive',
   count: 'bg-border',
   info: 'bg-primary',

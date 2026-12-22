@@ -41,7 +41,7 @@ const percent = (sentBytes: number, size: number) => (size ? Math.round((sentByt
   <section class="space-y-3" aria-label="Upload files">
     <div
       class="surface flex flex-col items-center gap-3 border-2 border-dashed px-6 py-10 text-center"
-      :class="dragging ? 'border-primary bg-primary/5' : 'border-border'"
+      :class="dragging ? 'border-chosen-edge bg-chosen' : 'border-border'"
       @dragover.prevent="dragging = true"
       @dragleave="dragging = false"
       @drop.prevent="onDrop"

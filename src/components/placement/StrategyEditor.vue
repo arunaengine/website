@@ -68,7 +68,7 @@ const chipLocations = computed(() =>
 )
 const knownSet = computed(() => new Set(props.knownLocations))
 function badgeClass(location: string): string {
-  return knownSet.value.has(location) ? 'gap-1' : 'gap-1 border-status-warn/60 opacity-70'
+  return knownSet.value.has(location) ? 'gap-1' : 'gap-1 border-mark-warn opacity-70'
 }
 
 const pinned = computed(() => new Set(locationPins(props.modelValue.affinity)))

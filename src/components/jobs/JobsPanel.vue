@@ -236,7 +236,7 @@ onMounted(() => void list.load())
                 <Progress
                   v-if="jobProgressPercent(job.progress) !== null"
                   :value="jobProgressPercent(job.progress)!"
-                  :bar-class="stateTone(job.state) === 'done' ? 'bg-status-ok' : undefined"
+                  :bar-class="stateTone(job.state) === 'done' ? 'bg-mark-ok' : undefined"
                   :label="`Progress: ${formatJobProgress(job.progress)}`"
                   class="h-1.5"
                 />

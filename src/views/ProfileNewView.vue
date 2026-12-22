@@ -460,7 +460,7 @@ async function submit() {
             <TabsTrigger value="import" :icon="FileUp">Import existing</TabsTrigger>
           </TabsList>
           <TabsContent value="create" class="space-y-4">
-            <div v-if="builder.importSummary" class="flex items-center gap-2 rounded-md border border-status-ok/30 bg-status-ok/5 px-3 py-2 text-xs text-status-ok">
+            <div v-if="builder.importSummary" class="flex items-center gap-2 rounded-md border border-status-ok-edge bg-status-ok-ground px-3 py-2 text-xs text-status-ok">
               <CheckCircle2 class="h-3.5 w-3.5 shrink-0" />
               <span>
                 Imported from {{ builder.importSummary.kind === 'mode' ? 'a mode file' : 'a profile RO-Crate' }}<template v-if="builder.importSummary.name">: <b>{{ builder.importSummary.name }}</b></template>, review the prefilled fields below.

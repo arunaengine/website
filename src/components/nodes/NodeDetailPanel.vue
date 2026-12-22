@@ -87,7 +87,7 @@ defineProps<{
 
     <div
       v-if="probe?.state === 'unreachable'"
-      class="flex items-start gap-2 rounded-md border border-status-failed/30 bg-status-failed/5 px-2.5 py-1.5 text-xs text-status-failed"
+      class="flex items-start gap-2 rounded-md border border-status-failed-edge bg-status-failed-ground px-2.5 py-1.5 text-xs text-status-failed"
     >
       <TriangleAlert class="mt-0.5 h-3.5 w-3.5 shrink-0" />
       <span class="min-w-0 break-words">REST endpoint unreachable{{ probe.error ? `: ${probe.error}` : '' }}</span>

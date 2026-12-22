@@ -24,7 +24,7 @@ import type { BindSource } from '@/lib/bindSource'
 import { placeName } from '@/lib/bucketPlace'
 import type { FolderMode, SyncedFolder } from '@/lib/deviceApi'
 import { errorMessage } from '@/lib/utils'
-import { ArrowDown, ArrowLeft, ArrowLeftRight, ArrowRight, ArrowUp, Boxes, ChevronRight, Folder, FolderOpen, FolderSync, Link } from '@lucide/vue'
+import { ArrowDown, ArrowLeft, ArrowLeftRight, ArrowRight, ArrowUp, ChevronRight, Folder, FolderOpen, FolderSync, Link, Package } from '@lucide/vue'
 
 // A bucket a page already knows; newBucket marks one that New bucket asked for.
 const props = defineProps<{
@@ -226,7 +226,7 @@ async function submit(): Promise<void> {
             class="surface-muted mt-1 flex flex-wrap items-center gap-2 px-3 py-2 text-xs"
             data-testid="chosen-bucket"
           >
-            <Boxes class="h-3.5 w-3.5 shrink-0 text-primary" />
+            <Package class="h-3.5 w-3.5 shrink-0 text-primary" />
             <span class="font-mono text-foreground">{{ chosen.bucket }}</span>
             <span class="text-muted-foreground">on {{ placeOf(chosen.nodeId) }}</span>
             <span v-if="chosen.isNew" class="text-xs font-normal text-muted-foreground">new</span>
@@ -249,8 +249,8 @@ async function submit(): Promise<void> {
               :key="choice.value"
               type="button"
               :aria-pressed="mode === choice.value"
-              class="flex flex-col items-start gap-1 rounded-lg border border-border bg-background p-3 text-left transition-colors hover:border-primary/40"
-              :class="mode === choice.value ? 'border-primary/60 bg-primary/5 ring-1 ring-primary/30' : ''"
+              class="flex flex-col items-start gap-1 rounded-lg border p-3 text-left transition-colors hover:border-primary/40"
+              :class="mode === choice.value ? 'border-chosen-edge bg-chosen' : 'border-border bg-background'"
               @click="mode = choice.value"
             >
               <span class="flex items-center gap-2 text-sm font-medium text-foreground">
@@ -298,7 +298,7 @@ async function submit(): Promise<void> {
           <Folder class="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
           <code class="min-w-0 truncate font-mono">{{ root }}</code>
           <component :is="ARROWS[mode]" class="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-          <Boxes class="h-3.5 w-3.5 shrink-0 text-primary" />
+          <Package class="h-3.5 w-3.5 shrink-0 text-primary" />
           <span>
             <code class="font-mono">{{ chosen.bucket }}</code> on {{ placeOf(chosen.nodeId)
             }}{{ chosen.isNew ? ' (new)' : '' }}

@@ -9,7 +9,7 @@ import Skeleton from '@/components/ui/Skeleton.vue'
 import Spinner from '@/components/ui/Spinner.vue'
 import RepositoryDialog from '@/components/groups/RepositoryDialog.vue'
 import { ref, watch } from 'vue'
-import { Library, Pencil, Plus, Trash2 } from '@lucide/vue'
+import { BookMarked, Pencil, Plus, Trash2 } from '@lucide/vue'
 import { isUnsupportedEndpoint, useAruna } from '@/composables/useAruna'
 import { OFFLINE_WRITE_HINT, useConnectivity } from '@/lib/connectivity'
 import { errorMessage, relativeTime } from '@/lib/utils'
@@ -106,7 +106,7 @@ async function confirmDelete(connector: RepositoryConnector) {
 
 <template>
   <section v-if="!unsupported">
-    <SectionHeading title="Repositories" :icon="Library" tone="aqua" info="Places such as Zenodo to import published records from and to publish datasets to.">
+    <SectionHeading title="Repositories" :icon="BookMarked" info="Places such as Zenodo to import published records from and to publish datasets to.">
       <template v-if="canWrite && connectors && !hidden" #actions>
         <Button variant="outline" size="sm" :disabled="writesDisabled" :title="writesDisabled ? OFFLINE_WRITE_HINT : undefined" @click="openCreate">
           <Plus class="h-3.5 w-3.5" /> Add repository
@@ -119,7 +119,7 @@ async function confirmDelete(connector: RepositoryConnector) {
     <Skeleton v-else-if="loading && !connectors" class="h-12" />
     <ErrorPanel v-else-if="loadError" :message="loadError" @retry="load" />
     <!-- The tile takes the color of its heading: repositories exchange metadata. -->
-    <EmptyState v-else-if="connectors && !connectors.length" compact title="No repositories" :icon="Library" tone="aqua" />
+    <EmptyState v-else-if="connectors && !connectors.length" compact title="No repositories" :icon="BookMarked" />
     <template v-else-if="connectors">
       <ul class="surface divide-y divide-border-subtle overflow-hidden">
         <li
@@ -127,7 +127,7 @@ async function confirmDelete(connector: RepositoryConnector) {
           :key="connector.connector_id"
           class="flex flex-wrap items-center gap-x-3 gap-y-2 px-5 py-3 hover:bg-muted/40"
         >
-          <IconTile :icon="Library" tone="aqua" size="sm" />
+          <IconTile :icon="BookMarked" size="sm" />
           <div class="min-w-0 flex-1 basis-52">
             <p class="text-sm font-medium text-foreground">{{ connector.name }}</p>
             <p class="flex min-w-0 flex-wrap gap-x-4 type-secondary">

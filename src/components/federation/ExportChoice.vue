@@ -129,7 +129,7 @@ function send() {
         <legend class="mb-1.5 text-xs font-medium text-foreground">What to import</legend>
         <label
           class="flex cursor-pointer gap-2.5 rounded-md border px-3 py-2.5"
-          :class="!withFiles ? 'border-primary ring-1 ring-primary' : 'border-border'"
+          :class="!withFiles ? 'border-chosen-edge bg-chosen' : 'border-border'"
         >
           <input v-model="withFiles" type="radio" :value="false" class="mt-1" />
           <span>
@@ -139,7 +139,7 @@ function send() {
         </label>
         <label
           class="flex cursor-pointer gap-2.5 rounded-md border px-3 py-2.5"
-          :class="withFiles ? 'border-primary ring-1 ring-primary' : 'border-border'"
+          :class="withFiles ? 'border-chosen-edge bg-chosen' : 'border-border'"
         >
           <input v-model="withFiles" type="radio" :value="true" class="mt-1" />
           <span>

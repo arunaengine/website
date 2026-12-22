@@ -3,7 +3,7 @@
 // any other state, the name as a link and a line of facts: tool, node, how long it took and when.
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
-import { CircleCheck, History, Plus, Workflow } from '@lucide/vue'
+import { CircleCheck, Plus, Workflow } from '@lucide/vue'
 import Button from '@/components/ui/Button.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import IconTile from '@/components/ui/IconTile.vue'
@@ -39,7 +39,7 @@ const stateLabel = (run: RecentRun) => TES_STATE_META[run.task.state ?? 'UNKNOWN
 
 <template>
   <section class="flex flex-col" aria-labelledby="recent-runs-heading">
-    <SectionHeading id="recent-runs-heading" title="Recent runs" :icon="History" tone="indigo">
+    <SectionHeading id="recent-runs-heading" title="Recent runs" :icon="Workflow">
       <template #actions>
         <slot name="actions">
           <Button variant="outline" size="sm" as-child><RouterLink :to="{ name: 'compute', query: { tab: 'monitor' }, hash: '#monitor-runs' }">All runs</RouterLink></Button>

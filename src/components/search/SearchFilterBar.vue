@@ -178,7 +178,7 @@ function resetAll() {
           v-else-if="facet.toggle"
           type="button"
           :aria-pressed="isToggled(facet)"
-          :class="[CONTROL, isToggled(facet) ? 'border-primary/50 bg-primary/10 text-primary' : CONTROL_TOGGLE_IDLE]"
+          :class="[CONTROL, isToggled(facet) ? 'border-chosen-edge bg-chosen text-foreground' : CONTROL_TOGGLE_IDLE]"
           @click="patch(facet.key, !isToggled(facet))"
         >
           <component :is="facet.icon" v-if="facet.icon" class="h-3.5 w-3.5" :fill="isToggled(facet) ? 'currentColor' : 'none'" />

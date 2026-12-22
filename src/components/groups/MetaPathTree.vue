@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ChevronRight, FileText, Folder } from '@lucide/vue'
+import { ChevronRight, Folder, FileJson2 } from '@lucide/vue'
 import type { MetaPathFolder } from './permission-paths'
 
 defineProps<{
@@ -61,7 +61,7 @@ defineEmits<{
         @click="$emit('select', `meta/${doc.path}`)"
       >
         <span class="w-3 shrink-0" />
-        <FileText class="h-3.5 w-3.5 shrink-0" />
+        <FileJson2 class="h-3.5 w-3.5 shrink-0" />
         <span class="truncate font-mono">{{ doc.name }}</span>
       </button>
     </li>

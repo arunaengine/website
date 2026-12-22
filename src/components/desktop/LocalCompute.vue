@@ -10,6 +10,7 @@ import { useDeviceStatus } from '@/composables/useDeviceStatus'
 import { usePortalFeatures } from '@/composables/usePortalFeatures'
 import { tesAddress, wesAddress } from '@/lib/toolSnippets'
 import { Laptop, SlidersHorizontal } from '@lucide/vue'
+import IconTile from '@/components/ui/IconTile.vue'
 
 const { compute, state, load } = useDeviceCompute()
 const { status } = useDeviceStatus()
@@ -42,9 +43,7 @@ onMounted(() => void load())
 <template>
   <section class="surface overflow-hidden">
     <div class="flex flex-wrap items-center gap-3 px-5 py-3">
-      <span class="grid size-8 shrink-0 place-items-center rounded-lg bg-aruna-royal/10 text-aruna-royal">
-        <Laptop class="h-4 w-4" />
-      </span>
+      <IconTile :icon="Laptop" size="sm" />
       <div class="min-w-0 flex-1">
         <div class="flex items-center gap-2">
           <span class="text-sm font-medium text-foreground">

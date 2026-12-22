@@ -14,7 +14,7 @@ import Notice from '@/components/ui/Notice.vue'
 import Select from '@/components/ui/Select.vue'
 import Switch from '@/components/ui/Switch.vue'
 import { computed, ref, useId, watch } from 'vue'
-import { Library } from '@lucide/vue'
+import { BookMarked } from '@lucide/vue'
 import { useAruna } from '@/composables/useAruna'
 import { OFFLINE_WRITE_HINT, useConnectivity } from '@/lib/connectivity'
 import {
@@ -152,7 +152,7 @@ async function submit() {
   <Dialog :open="props.open" @update:open="(v: boolean) => emit('update:open', v)">
     <DialogContent>
       <DialogHeader>
-        <DialogTitle :icon="Library" data-tone="aqua">{{ isEdit ? 'Edit repository' : 'Add repository' }}
+        <DialogTitle :icon="BookMarked">{{ isEdit ? 'Edit repository' : 'Add repository' }}
         </DialogTitle>
         <DialogDescription class="sr-only">
           A repository lets this group import published records and publish datasets to it.

@@ -25,11 +25,11 @@ defineProps<{ stages: WatchStage[]; error?: string | null }>()
           :class="[
             'mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full',
             stage.state === 'done'
-              ? 'bg-status-ok/15 text-status-ok'
+              ? 'bg-status-ok-ground text-status-ok'
               : stage.state === 'active'
-                ? 'bg-primary/15 text-primary'
+                ? 'bg-status-running-ground text-status-running'
                 : stage.state === 'failed'
-                  ? 'bg-destructive/10 text-destructive'
+                  ? 'bg-status-failed-ground text-destructive'
                   : 'bg-muted text-muted-foreground',
           ]"
         >

@@ -23,11 +23,11 @@ defineProps<{ steps: string[]; current: number; missing?: readonly number[] }>()
           :class="[
             'grid h-7 w-7 shrink-0 place-items-center rounded-full text-xs font-semibold transition-colors',
             index < current && missing?.includes(index)
-              ? 'bg-status-warn/15 text-status-warn ring-1 ring-inset ring-status-warn/40'
+              ? 'bg-status-warn-ground text-status-warn ring-1 ring-inset ring-status-warn-edge'
               : index < current
               ? 'bg-aruna-royal text-white'
               : index === current
-                ? 'bg-primary/15 text-primary ring-2 ring-inset ring-primary/40'
+                ? 'bg-chosen text-primary ring-2 ring-inset ring-chosen-edge'
                 : 'bg-muted text-muted-foreground',
           ]"
         >
@@ -46,7 +46,7 @@ defineProps<{ steps: string[]; current: number; missing?: readonly number[] }>()
       </div>
       <span
         v-if="index < steps.length - 1"
-        :class="['hidden h-px flex-1 sm:block', index < current ? 'bg-primary/50' : 'bg-border']"
+        :class="['hidden h-px flex-1 sm:block', index < current ? 'bg-aruna-royal' : 'bg-border']"
         aria-hidden="true"
       />
     </li>
