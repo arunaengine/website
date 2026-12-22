@@ -22,7 +22,7 @@ const LOOK: Record<RunNodeState, { label: string; frame: string; text: string; i
   succeeded: { label: STATE_WORDS.completed, frame: 'border-mark-ok', text: 'text-status-ok', icon: CircleCheck, tone: 'ok' },
   cached: { label: 'From cache', frame: 'border-mark-indigo', text: 'text-tone-indigo', icon: Zap, tone: 'indigo' },
   failed: { label: 'Failed', frame: 'border-mark-failed', text: 'text-status-failed', icon: CircleX, tone: 'failed' },
-  cancelled: { label: 'Canceled', frame: 'border-dashed border-border', text: 'text-muted-foreground', icon: Ban, tone: 'muted' },
+  cancelled: { label: 'Canceled', frame: 'border-dashed border-mark-navy shadow-none!', text: 'text-muted-foreground', icon: Ban, tone: 'muted' },
   unknown: { label: 'Unknown', frame: 'border-border', text: 'text-muted-foreground', icon: CircleHelp, tone: 'muted' },
 }
 const look = computed(() => LOOK[props.data.state])
@@ -52,7 +52,7 @@ const tool = computed(() => runTool(props.data))
       <span class="min-w-0 flex-1">
       <span class="line-clamp-2 text-[13px] font-semibold leading-[18px] text-foreground [overflow-wrap:anywhere]" :title="heading">{{ heading }}</span>
       <span v-if="tool" class="block truncate text-xs text-muted-foreground" :title="data.tool">{{ tool }}</span>
-      <span class="mt-0.5 flex min-w-0 items-center gap-x-2 text-xs text-muted-foreground">
+      <span class="flex min-w-0 items-center gap-x-2 text-xs text-muted-foreground">
         <span class="font-medium" :class="look.text">{{ look.label }}</span>
         <NodeLabel v-if="data.nodeId" :node-id="data.nodeId" size="sm" class="min-w-0 truncate" />
       </span>

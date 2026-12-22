@@ -19,7 +19,7 @@ const emit = defineEmits<{ (e: 'configure', id: string): void }>()
       <p class="line-clamp-2 text-[13px] font-semibold leading-[18px] text-foreground [overflow-wrap:anywhere]" :title="data.name">{{ data.name }}</p>
       <!-- Inputs of a run that feed no step it shows; the Inputs tab holds their values. -->
       <p v-if="data.others" class="line-clamp-2 text-xs text-muted-foreground" :title="data.others.join(', ')">{{ data.others.join(', ') }}</p>
-      <p v-else class="text-xs text-muted-foreground" :title="data.port.formatLabels.join(', ') || undefined">Input</p>
+      <p v-else-if="data.name.toLowerCase() !== 'input'" class="text-xs text-muted-foreground" :title="data.port.formatLabels.join(', ') || undefined">Input</p>
     </div>
     <CardConfigure v-if="data.editable" @click.stop="emit('configure', data.id)" />
     <Handle v-if="!data.others" :id="handleOut(data.port.name)" type="source" :position="direction === 'right' ? Position.Right : Position.Bottom" :connectable="data.editable" />

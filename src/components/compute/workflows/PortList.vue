@@ -11,8 +11,8 @@ const reads = computed(() => props.side === 'left' || props.side === 'top')
 const LOOKS = {
   left: { list: 'min-w-0', port: 'pl-3' },
   right: { list: 'ml-auto min-w-0 text-right', port: 'pr-3' },
-  top: { list: 'flex justify-around px-1', port: 'min-w-0 pt-1' },
-  bottom: { list: 'flex justify-around px-1', port: 'min-w-0 pb-1' },
+  top: { list: 'flex justify-around px-1', port: 'min-w-0 h-6! pt-1.5' },
+  bottom: { list: 'flex justify-around px-1', port: 'min-w-0 h-6! pb-1.5' },
 }
 const takes = (port: PortView) => [port.name, ...port.formatLabels, ...(port.kindLabel === 'file' ? [] : [port.kindLabel]), ...(port.cardinality === 'one' ? [] : [port.cardinality])].join(', ')
 </script>

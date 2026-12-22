@@ -83,7 +83,7 @@ const boxes = computed(() => {
     return { x: node.position.x, y: node.position.y, width: size?.width || 200, height: size?.height || 60 }
   })
 })
-const ARROW = { type: MarkerType.ArrowClosed, color: 'context-stroke', width: 14, height: 14 }
+const ARROW = { type: MarkerType.ArrowClosed, color: 'context-stroke', width: 12, height: 12 }
 const drawnEdges = computed(() => props.edges.map((edge) => ({ ...edge, type: 'wire', markerEnd: ARROW })))
 const drawnNodes = computed(() => {
   const [targetPosition, sourcePosition] = props.direction === 'right' ? [Position.Left, Position.Right] : [Position.Top, Position.Bottom]
@@ -301,7 +301,7 @@ function relayout() {
 .workflow-canvas .legend-after,
 .workflow-canvas .legend-scatter {
   stroke: var(--mark-idle);
-  stroke-width: 1.5;
+  stroke-width: 1.75;
 }
 .workflow-canvas .vue-flow__edge.is-scatter .vue-flow__edge-path,
 .workflow-canvas .legend-scatter {
@@ -319,21 +319,23 @@ function relayout() {
 .workflow-canvas .vue-flow__edge.is-bad .vue-flow__edge-path,
 .workflow-canvas .legend-bad {
   stroke: var(--mark-failed);
-  stroke-width: 2;
+  stroke-width: 1.75;
+  stroke-dasharray: 5 4;
 }
 .workflow-canvas .vue-flow__edge.selected .vue-flow__edge-path {
   stroke: var(--mark-royal);
   stroke-width: 2;
 }
+/* A port is an open ring, so it reads the same on a light and a dark card. */
 .workflow-canvas .vue-flow__handle {
-  width: 9px;
-  height: 9px;
-  background: var(--mark-royal);
-  border: 2px solid hsl(var(--card));
+  width: 11px;
+  height: 11px;
+  background: hsl(var(--card));
+  border: 2px solid var(--mark-royal);
 }
 .workflow-canvas .vue-flow__handle.connectingfrom,
 .workflow-canvas .vue-flow__handle.valid {
-  background: var(--mark-ok);
+  background: var(--mark-royal);
 }
 /* Starts and later steps join whole cards, and so does every wire of a graph to read: no dots there. */
 .workflow-canvas .vue-flow__handle[data-handleid='flow-in'],
