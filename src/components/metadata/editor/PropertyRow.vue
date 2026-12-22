@@ -88,7 +88,10 @@ const listed = computed(() => picker.value === 'data' && props.entity.id === roo
 const addText = computed(() => (picker.value === 'data' ? 'Add files' : 'Add'))
 const term = computed(() => propertyTerm(props.vocab, props.property))
 // The profile's own description of the field leads; the vocabulary's term description is the fallback.
-const about = computed(() => props.rule?.description || term.value?.description || '')
+const about = computed(() => [
+  props.rule?.obligation === 'MUST' ? 'Required by the profile.' : '',
+  props.rule?.description || term.value?.description || '',
+].filter(Boolean).join(' '))
 const label = computed(() => propertyLabel(props.vocab, props.property, props.rule))
 // The whole name for a truncated one, with the key when the name differs.
 const fullName = computed(() => (label.value === props.property ? label.value : `${label.value} (${props.property})`))
@@ -213,6 +216,7 @@ function created(next: CrateDraft, entityId: string) {
   <div :class="ROW_GRID" data-property-row :data-field="property">
     <div :class="ROW_LABEL">
       <span class="truncate" :title="fullName">{{ label }}</span>
+      <span v-if="rule?.obligation === 'MUST'" :class="ROW_NOTE">Required</span>
       <Tooltip v-if="about" :label="about">
         <button
           type="button"
@@ -222,7 +226,6 @@ function created(next: CrateDraft, entityId: string) {
           <Info class="h-3.5 w-3.5" />
         </button>
       </Tooltip>
-      <span v-if="rule?.obligation === 'MUST'" :class="ROW_NOTE">Required</span>
     </div>
 
     <div :class="ROW_VALUE">

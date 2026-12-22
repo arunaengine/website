@@ -62,8 +62,11 @@ const dayOf = (value: string) => value.replace(/^(\d{4}-\d{2}-\d{2})T.*$/, '$1')
 function ruleFor(property: string) {
   return shapeRule(props.shape, property)
 }
-// The node takes no dataset without these, also where the chosen profile leaves them open.
-const byAruna = (property: string) => Boolean(props.profileId && props.shape && ruleFor(property)?.obligation !== 'MUST')
+// The node takes no dataset without its own three, whatever the chosen profile says of them.
+const askedBy = (property: string) => {
+  if (!props.profileId || !props.shape) return ''
+  return ruleFor(property)?.obligation === 'MUST' ? 'Required by Aruna and by the profile' : 'Required by Aruna'
+}
 
 // A field says what it misses once it was edited or left, or once a save was tried; a fresh form
 // shows no red error before that. Recommendations show at once.
@@ -105,7 +108,7 @@ function addKeyword() {
   <div>
     <div class="divide-y divide-border-subtle" :class="ROW_LIST">
       <div :class="ROW_GRID" data-field="name" data-tutorial="dataset-name">
-        <label :class="ROW_LABEL" for="root-name">Name <span :class="ROW_NOTE">Required</span><InfoHint v-if="byAruna('name')" label="Required by Aruna, not by the profile" name="About Name" /></label>
+        <label :class="ROW_LABEL" for="root-name">Name <span :class="ROW_NOTE">Required</span><InfoHint v-if="askedBy('name')" :label="askedBy('name')" name="About Name" /></label>
         <div :class="ROW_VALUE">
           <Input
             id="root-name"
@@ -121,7 +124,7 @@ function addKeyword() {
       </div>
 
       <div :class="ROW_GRID" data-field="description" data-tutorial="dataset-description">
-        <label :class="ROW_LABEL" for="root-description">Description <span :class="ROW_NOTE">Required</span><InfoHint v-if="byAruna('description')" label="Required by Aruna, not by the profile" name="About Description" /></label>
+        <label :class="ROW_LABEL" for="root-description">Description <span :class="ROW_NOTE">Required</span><InfoHint v-if="askedBy('description')" :label="askedBy('description')" name="About Description" /></label>
         <div :class="ROW_VALUE">
           <Textarea
             id="root-description"
@@ -154,7 +157,7 @@ function addKeyword() {
       </div>
 
       <div :class="ROW_GRID" data-field="datePublished">
-        <label :class="ROW_LABEL" for="root-date">Date published <span :class="ROW_NOTE">Required</span><InfoHint v-if="byAruna('datePublished')" label="Required by Aruna, not by the profile" name="About Date published" /></label>
+        <label :class="ROW_LABEL" for="root-date">Date published <span :class="ROW_NOTE">Required</span><InfoHint v-if="askedBy('datePublished')" :label="askedBy('datePublished')" name="About Date published" /></label>
         <div :class="ROW_VALUE">
           <DateField
             id="root-date"
@@ -192,7 +195,7 @@ function addKeyword() {
         />
 
         <div :class="ROW_GRID" data-field="keywords">
-          <label :class="ROW_LABEL" for="root-keywords">Keywords <span v-if="ruleFor('keywords')?.obligation === 'MUST'" :class="ROW_NOTE">Required</span></label>
+          <label :class="ROW_LABEL" for="root-keywords">Keywords <template v-if="ruleFor('keywords')?.obligation === 'MUST'"><span :class="ROW_NOTE">Required</span><InfoHint label="Required by the profile" name="About Keywords" /></template></label>
           <div :class="ROW_VALUE">
             <div v-if="keywords.length" class="flex flex-wrap gap-1.5">
               <span v-for="(keyword, index) in keywords" :key="index" class="chip h-6">

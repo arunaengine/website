@@ -531,7 +531,7 @@ function constraintSummary(rule: ProfilePropertyRule): string[] {
               <div v-if="isOpen(entry.rule.id)" class="border-t border-border-subtle bg-muted/25">
                 <p v-if="entry.rule.description && !selected.builtIn" class="px-5 pt-3 text-[13px] leading-[18px] text-muted-foreground">{{ entry.rule.description }}</p>
                 <ul v-if="entry.rule.propertyRules.length" class="divide-y divide-border-subtle">
-                  <li class="type-label grid grid-cols-[minmax(0,14rem)_minmax(0,1fr)_7.75rem] gap-x-4 py-2 pl-16 pr-5 max-sm:hidden" aria-hidden="true"><span>Property</span><span>Value type</span><span>Level</span></li>
+                  <li class="type-label grid grid-cols-[minmax(0,14rem)_minmax(0,1fr)_7.75rem] gap-x-4 py-2 pl-16 pr-5 max-sm:hidden" aria-hidden="true"><span>Property</span><span>Value type</span><span>Profile rule</span></li>
                   <li
                     v-for="rule in byObligation(entry.rule.propertyRules)"
                     :key="rule.id"
