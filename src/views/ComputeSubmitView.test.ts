@@ -1135,11 +1135,14 @@ describe('run page', () => {
     await typeValue(input(mounted.root, 'aria-label', 'Destination key'), 'runs/result.txt')
     await flush()
 
+    s3.ensureSession.mockClear()
     await click(runButton(mounted.root))
     await new Promise((resolve) => setTimeout(resolve, 0))
     await flush()
 
     expect(s3.putTextObject).toHaveBeenCalled()
+    // The upload may be the first thing on the page that needs a storage session.
+    expect(s3.ensureSession.mock.invocationCallOrder.at(-1)).toBeLessThan(s3.putTextObject.mock.invocationCallOrder[0]!)
     const [submitted] = createTask.mock.calls.at(-1) as unknown as [Tes.TesTask]
     const script = submitted.inputs?.find((entry) => entry.path.endsWith('script.py'))
     expect(script?.url).toMatch(/^arn:aruna:realm:node-id:s3\/results\/.+script\.py@v1$/)

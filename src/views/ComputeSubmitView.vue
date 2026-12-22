@@ -311,6 +311,9 @@ async function run() {
     // A staging bucket on another node gets the files through that node's own session.
     const remote = stagingNode.value
     const reference = remote ? await s3.referenceForNode(remote, groupId.value) : undefined
+    // Nothing on this page needed a storage session before, so the upload may be the first to ask for one.
+    const uploads = (hasScript.value && !reuseSelectedScript.value) || Boolean(dependencyConfig.value)
+    if (uploads && !remote) await s3.ensureSession(groupId.value)
     const target: UploadTarget = {
       bucket: stagingBucket.value.trim(),
       scriptKey: normalizedScriptKey.value,
