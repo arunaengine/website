@@ -47,7 +47,7 @@ import { useRefresh } from '@/composables/useRefresh'
 import { useUserDirectory } from '@/composables/useUserDirectory'
 import { featureEnabled } from '@/lib/config'
 import { formatBinary, formatNumber, shortUserId } from '@/lib/utils'
-import { nodeName } from '@/components/nodes/node-display'
+import { mapOrder, nodeName } from '@/components/nodes/node-display'
 import { countText, useRealmBucketCount } from '@/composables/useBucketCount'
 import { apiErrorMessage, listGroupStatistics, type GroupStatistics, type UserSearchHit } from '@/lib/api'
 import {
@@ -56,11 +56,11 @@ import {
 } from '@/views/adminQuota'
 import { useUserPicker } from '@/composables/useUserPicker'
 import { computed, ref, watch } from 'vue'
-import { ChevronDown, Files, Gauge, HardDrive, Plus, Save, ServerCog, ShieldAlert, ShieldCheck, Trash2, TriangleAlert, UserCog, Users } from '@lucide/vue'
+import { ChevronDown, Files, Gauge, HardDrive, Plus, Save, Server, ServerCog, ShieldAlert, ShieldCheck, Trash2, TriangleAlert, UserCog, Users } from '@lucide/vue'
 
 const router = useRouter()
 const realmNodeCount = computed(() => (realmInfo.value?.nodes ?? []).filter((node) => node.kind !== 'user').length)
-const { realmInfo, usageInfo, isRealmAdmin, canInspectUsers, canManageOnboarding, canManageQuarantine, setRealmQuota, saving, myGroups, discoverableGroups, searchUsers, refresh } = useAruna()
+const { realmInfo, usageInfo, isRealmAdmin, canManageOnboarding, canManageQuarantine, setRealmQuota, saving, myGroups, discoverableGroups, searchUsers, refresh } = useAruna()
 // The three bars show together or not at all: the disk use of each node in the order of the Status
 // page, then the files and the data of each group. A node or group that was not read leaves them out.
 const groupFigures = ref<GroupStatistics[] | null>(null)
@@ -70,8 +70,7 @@ async function readGroupFigures() {
   if (epoch === sessionEpoch.value) groupFigures.value = answer?.groups ?? null
 }
 const bars = computed<{ disk: Share[]; files: Share[]; groups: Share[] } | null>(() => {
-  const nodes = (realmInfo.value?.nodes ?? []).filter((node) => node.kind !== 'user')
-    .sort((a, b) => Number(b.kind === 'management') - Number(a.kind === 'management') || a.node_id.localeCompare(b.node_id))
+  const nodes = mapOrder((realmInfo.value?.nodes ?? []).filter((node) => node.kind !== 'user'), nodeInfo.value?.node.peer_id)
   const groups = [...(groupFigures.value ?? [])].sort((a, b) => b.logical_bytes - a.logical_bytes)
   if (!nodes.length || !groups.length || nodes.some((node) => node.info?.utilization?.storage_bytes_used == null)) return null
   return {
@@ -80,6 +79,7 @@ const bars = computed<{ disk: Share[]; files: Share[]; groups: Share[] } | null>
     groups: foldedShares(fixedShares(groups.map((group) => ({ label: group.display_name, value: group.logical_bytes, text: formatBinary(group.logical_bytes) }))), 0, 'groups', formatBinary),
   }
 })
+const storedByGroups = computed(() => (groupFigures.value ?? []).reduce((sum, group) => sum + group.logical_bytes, 0))
 const realmBuckets = useRealmBucketCount(computed(() => usageInfo.value?.realm))
 const { isAuthenticated, authPending } = useAuth()
 // Shared realm directory: resolves saved user-cap ids to display names so rows
@@ -259,13 +259,12 @@ async function save() {
     <PageHeader title="Admin" :docs="TAB_DOCS[tab] ?? REALM_DOCS">
       <template #actions>
         <RefreshButton :busy="refreshBusy" @click="onRefresh" />
-        <!-- The other admin pages in one menu, so the header keeps few controls. -->
-        <DropdownMenu v-if="isRealmAdmin && (canInspectUsers || canManageOnboarding || canManageQuarantine)">
+        <!-- The admin pages about nodes in one menu; the navigation leads to Users. -->
+        <DropdownMenu v-if="isRealmAdmin && (canManageOnboarding || canManageQuarantine)">
           <DropdownMenuTrigger as-child>
-            <Button size="sm" variant="outline"><Users class="h-4 w-4 max-sm:hidden" /> Users and nodes <ChevronDown class="h-4 w-4" /></Button>
+            <Button size="sm" variant="outline"><Server class="h-4 w-4" /> Nodes <ChevronDown class="h-4 w-4" /></Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" class="w-56 p-1.5">
-            <DropdownMenuItem v-if="isRealmAdmin && canInspectUsers" class="cursor-pointer" @click="router.push({ name: 'admin-users' })"><Users class="h-4 w-4" /> Users</DropdownMenuItem>
             <DropdownMenuItem v-if="isRealmAdmin && canManageOnboarding" class="cursor-pointer" @click="router.push({ name: 'admin-onboarding' })"><ServerCog class="h-4 w-4" /> Node onboarding</DropdownMenuItem>
             <DropdownMenuItem v-if="isRealmAdmin && canManageQuarantine" class="cursor-pointer" @click="router.push({ name: 'admin-quarantine' })"><ShieldAlert class="h-4 w-4" /> Sync quarantine</DropdownMenuItem>
           </DropdownMenuContent>
@@ -339,7 +338,7 @@ async function save() {
       <TabsContent value="realm" class="w-full page-x mt-0 space-y-8 py-6">
         <section id="usage" class="scroll-mt-24" aria-label="Realm usage">
           <div v-if="usageInfo?.realm" class="grid gap-3 sm:grid-cols-3 sm:gap-4">
-            <OverviewCell class="@container" label="Data on disk" :icon="HardDrive" :parts="bars?.disk" info="Linked data stays at its source and counts toward no quota.">
+            <OverviewCell class="@container" label="Data on disk" :icon="HardDrive" :parts="bars?.disk" :to="{ name: 'status' }" info="Linked data stays at its source and counts toward no quota.">
               <template #value>{{ formatBinary(usageInfo.realm.stored_bytes ?? 0) }}</template>
               <!-- The logical size says something only where it differs from the bytes on disk. -->
               <span v-if="formatBinary(usageInfo.realm.logical_bytes) !== formatBinary(usageInfo.realm.stored_bytes ?? 0)"><b>{{ formatBinary(usageInfo.realm.logical_bytes) }}</b> logical</span>
@@ -354,8 +353,9 @@ async function save() {
               <ShareNames v-if="bars" :parts="bars.files" />
               <span v-if="usageInfo.realm.stored_blobs"><b>{{ formatNumber(usageInfo.realm.stored_blobs) }}</b> stored copies</span>
             </OverviewCell>
-            <OverviewCell v-if="groupOptions.length" class="@container" label="Groups" :icon="Users" :parts="bars?.groups" :info="bars ? 'The bar shows the data each group stores.' : undefined" :to="{ query: { tab: 'groups' } }">
-              <template #value>{{ formatNumber(groupOptions.length) }}</template>
+            <OverviewCell v-if="groupOptions.length" class="@container" :label="bars ? 'Stored by group' : 'Groups'" :icon="Users" :parts="bars?.groups" :to="{ query: { tab: 'groups' } }">
+              <template #value>{{ bars ? formatBinary(storedByGroups) : formatNumber(groupOptions.length) }}</template>
+              <template v-if="bars" #unit>in {{ formatNumber(groupFigures!.length) }} {{ groupFigures!.length === 1 ? 'group' : 'groups' }}</template>
               <ShareNames v-if="bars" :parts="bars.groups" />
             </OverviewCell>
           </div>

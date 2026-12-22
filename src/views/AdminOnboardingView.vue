@@ -338,7 +338,7 @@ const secretRows = computed<SecretRow[]>(() =>
     >
       <template #actions>
         <Button size="sm" variant="outline" as-child>
-          <RouterLink :to="{ name: 'status' }"><Activity class="h-4 w-4" /> <span class="max-sm:sr-only">Status</span></RouterLink>
+          <RouterLink :to="{ name: 'status' }"><Activity class="h-4 w-4" /> Status</RouterLink>
         </Button>
       </template>
     </PageHeader>

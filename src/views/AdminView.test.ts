@@ -101,7 +101,7 @@ const AdminView = compileClientComponent(new URL('./AdminView.vue', import.meta.
   '@/lib/api': { apiErrorMessage, listGroupStatistics: async () => ({ groups: [] }) },
   '@/composables/aruna/state': { nodeInfo: ref(null), sessionEpoch: ref(1), refreshContext: () => ({ epoch: 1, client: {} }) },
   '@/views/adminQuota': AdminQuota,
-  '@/components/nodes/node-display': { nodeName: (node: { node_id: string }) => node.node_id },
+  '@/components/nodes/node-display': { nodeName: (node: { node_id: string }) => node.node_id, mapOrder: (nodes: unknown[]) => nodes },
   '@/composables/useUserPicker': {
     useUserPicker: () => ({ items: ref([]), state: ref('idle'), error: ref(null), excluded: ref(0), hasNext: ref(false), hasPrevious: ref(false), search: vi.fn(), nextPage: vi.fn(), previousPage: vi.fn() }),
   },

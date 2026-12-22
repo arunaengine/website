@@ -332,9 +332,6 @@ const sharedGroups = computed(() => {
     <PageHeader title="Users" :docs="{ topic: 'realm-nodes-groups' }">
       <template #actions>
         <RefreshButton :busy="spinning" :disabled="!ready" @click="onRefresh" />
-        <Button size="sm" variant="outline" as-child>
-          <RouterLink :to="{ name: 'admin' }"><ShieldCheck class="h-4 w-4" /> Admin</RouterLink>
-        </Button>
       </template>
     </PageHeader>
 
