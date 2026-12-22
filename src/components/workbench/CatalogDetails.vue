@@ -10,7 +10,6 @@ import DetailDialog from '@/components/ui/DetailDialog.vue'
 import DialogDescription from '@/components/ui/DialogDescription.vue'
 import DialogTitle from '@/components/ui/DialogTitle.vue'
 import FactTile from '@/components/ui/FactTile.vue'
-import IconButton from '@/components/ui/IconButton.vue'
 import { useAruna } from '@/composables/useAruna'
 import { useRealmNodes } from '@/composables/useRealmNodes'
 import { languageLabel } from '@/lib/api/workflows'
@@ -94,7 +93,7 @@ const facts = computed<Array<[string, string]>>(() => {
     </div>
     <template #footer>
       <div class="flex items-center justify-between gap-2">
-        <IconButton v-if="item && pins.ready.value" variant="outline" size="icon" :label="pins.isPinned(item.key) ? `Unpin ${item.name}` : `Pin ${item.name}`" :aria-pressed="pins.isPinned(item.key)" :class="pins.isPinned(item.key) ? 'text-primary' : ''" data-details-pin @click="pins.toggle(item.key)"><Pin class="size-4" :fill="pins.isPinned(item.key) ? 'currentColor' : 'none'" /></IconButton>
+        <Button v-if="item && pins.ready.value" variant="outline" :aria-label="pins.isPinned(item.key) ? `Unpin ${item.name}` : `Pin ${item.name}`" :aria-pressed="pins.isPinned(item.key)" data-details-pin @click="pins.toggle(item.key)"><Pin class="size-4" :class="pins.isPinned(item.key) ? 'text-primary' : ''" :fill="pins.isPinned(item.key) ? 'currentColor' : 'none'" /> {{ pins.isPinned(item.key) ? 'Pinned' : 'Pin' }}</Button>
         <span class="ml-auto flex gap-2">
           <Button v-if="!launch" variant="outline" @click="emit('update:open', false)">Close</Button>
           <Button v-else as-child>
