@@ -66,17 +66,18 @@ import { parseArunaArn } from '@/lib/sync'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import {
-  Table2,
   ArrowDown,
   ArrowLeftRight,
   ArrowUp,
   ArrowUpDown,
+  Bell,
   Check,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
   CloudOff,
   Download,
+  Ellipsis,
   Eye,
   FolderOpen,
   FolderPlus,
@@ -100,7 +101,8 @@ import {
 
 // `setId`: the set of a bucket of this node, null for an ordinary one, undefined while not known.
 // `workflows`: rows and ticked rows can start a workflow run.
-const props = defineProps<{ manager: DataManager; notebooks?: boolean; setId?: string | null; workflows?: boolean }>()
+// `actionsHost`: the place in the page header for the bucket's actions, null until it is there.
+const props = defineProps<{ manager: DataManager; notebooks?: boolean; setId?: string | null; workflows?: boolean; actionsHost?: HTMLElement | null }>()
 const emit = defineEmits<{
   (e: 'add-data'): void
   (e: 'new-folder'): void
@@ -232,6 +234,9 @@ const lastSync = computed(() =>
 // may only read it, so it is never shown as the owner; an unknown owner shows nothing.
 // The node whose missing long-lived key keeps the retained writes of this bucket unknown.
 const retainedUnknown = ref('')
+const retainedInfo = computed(() => (retainedUnknown.value ? `Retained writes show here once you have a long-lived S3 key on ${retainedUnknown.value}.` : undefined))
+// On a phone the menu opens the watch dialog.
+const phoneWatch = ref<InstanceType<typeof WatchButton> | null>(null)
 const ownerGroup = ref<{ id: string; name: string } | null>(null)
 let ownerRun = 0
 watch([bucket, remoteNodeId, activeGroupId], async ([name, node]) => {
@@ -706,37 +711,43 @@ async function onDrop(event: DragEvent) {
     <EmptyState v-if="!bucket" title="Choose a bucket" />
 
     <template v-else>
-      <SectionHeading class="!-mb-1" :title="tableBucket && !notebooks ? 'Table bucket' : 'Files'" :count="usage && !(onlyTables && !notebooks) ? usageText(usage) : undefined" :icon="tableBucket && !notebooks ? Table2 : FolderOpen" :info="retainedUnknown ? `Retained writes show here once you have a long-lived S3 key on ${retainedUnknown}.` : undefined">
-        <template #actions>
+      <!-- The bucket's own actions stand in the page header; the list keeps those of its files. -->
+      <Teleport v-if="actionsHost !== null" :to="actionsHost ?? 'body'" :disabled="!actionsHost">
+        <span v-if="linksShown && linkReason" class="inline-flex items-center gap-1.5 text-xs text-muted-foreground" :title="linkReason">
+          <Share2 class="h-3.5 w-3.5" aria-hidden="true" />{{ linkNote }}
+        </span>
+        <Button v-else-if="linksShown" variant="outline" size="sm" aria-label="Share bucket" title="Share this bucket with a link" @click="emit('share-link', { kind: 'bucket', bucket })">
+          <Share2 class="h-4 w-4" /> Share
+        </Button>
+        <span class="inline-flex @max-[600px]:hidden [&>button]:w-8 [&>button]:px-0">
           <WatchButton
             surface="bucket"
             :path-prefix="watchPathPrefix"
             :group-id="activeGroupId"
             :resource-label="`${bucket}/${s3Prefix}`"
             bell
-            :label-class="toolbarLabel"
+            label-class="sr-only"
           />
-          <span v-if="linksShown && linkReason" class="inline-flex items-center gap-1.5 text-xs text-muted-foreground" :title="linkReason">
-            <Share2 class="h-3.5 w-3.5" aria-hidden="true" />{{ linkNote }}
-          </span>
-          <Tooltip v-else-if="linksShown" label="Share this bucket with a link">
-            <span class="inline-flex">
-              <Button variant="outline" size="sm" aria-label="Share bucket" title="Share this bucket with a link" @click="emit('share-link', { kind: 'bucket', bucket })">
-                <Share2 class="h-4 w-4" /><span :class="toolbarLabel">Share bucket</span>
-              </Button>
-            </span>
-          </Tooltip>
-          <!-- A phone cannot mount a bucket. -->
-          <span v-if="!onThisComputer" class="inline-flex max-sm:hidden"><MountButton :target="{ bucket, nodeId: remoteNodeId, groupId: activeGroupId ?? '', prefix: s3Prefix, distributed: Boolean(setId), locked: lockedOnNode }" :label-class="toolbarLabel" /></span>
-          <!-- The count of syncs and placement policies; the settings page names them. -->
-          <span v-if="showStorageButton" data-tour="bucket-settings" class="inline-flex">
-            <Button variant="outline" size="sm" aria-label="Bucket settings" title="Bucket settings" @click="openBucketSettings">
-              <Settings class="h-4 w-4" /><span :class="toolbarLabel">Settings</span>
-              <span v-if="storageCount" :class="toolbarLabel" class="tabular-nums text-muted-foreground">{{ storageCount }}</span>
-            </Button>
-          </span>
-        </template>
-      </SectionHeading>
+        </span>
+        <!-- A phone cannot mount a bucket. -->
+        <span v-if="!onThisComputer" class="inline-flex @max-[600px]:hidden [&>button]:w-8 [&>button]:px-0"><MountButton :target="{ bucket, nodeId: remoteNodeId, groupId: activeGroupId ?? '', prefix: s3Prefix, distributed: Boolean(setId), locked: lockedOnNode }" label-class="sr-only" /></span>
+        <span v-if="showStorageButton" data-tour="bucket-settings" class="inline-flex @max-[600px]:hidden">
+          <IconButton label="Bucket settings" variant="outline" size="icon" class="h-8 w-8" @click="openBucketSettings"><Settings class="size-4" /></IconButton>
+        </span>
+        <span class="hidden @max-[600px]:inline-flex">
+          <DropdownMenu>
+            <DropdownMenuTrigger as-child>
+              <Button variant="outline" size="icon" class="h-8 w-8" aria-label="More for this bucket" title="More for this bucket"><Ellipsis class="h-4 w-4" /></Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start">
+              <DropdownMenuItem v-if="phoneWatch?.available" @click="phoneWatch.show()"><Bell class="h-4 w-4" /> Watch</DropdownMenuItem>
+              <DropdownMenuItem v-if="showStorageButton" @click="openBucketSettings"><Settings class="h-4 w-4" /> Bucket settings <span v-if="storageCount" class="ml-auto pl-3 tabular-nums text-muted-foreground">{{ storageCount }}</span></DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+          <WatchButton ref="phoneWatch" surface="bucket" :path-prefix="watchPathPrefix" :group-id="activeGroupId" :resource-label="`${bucket}/${s3Prefix}`" hide-trigger />
+        </span>
+      </Teleport>
+      <SectionHeading v-if="!tableBucket || notebooks" class="!-mb-1" title="Files" :count="usage && !(onlyTables && !notebooks) ? usageText(usage) : undefined" :icon="FolderOpen" :info="retainedInfo" />
       <!-- What the bucket is: its source, sync and size; the slot adds what is wrong. -->
       <DatabaseHeader :bucket="bucket" :node-id="remoteNodeId" :set-id="setId" :synced-with="syncPartners" :is-public="bucketPublic">
         <template v-if="syncPartners.length">
@@ -848,6 +859,7 @@ async function onDrop(event: DragEvent) {
         <Button variant="outline" size="sm" @click="emit('new-bucket')"><Plus class="h-4 w-4" /> New bucket on a realm node</Button>
       </Notice>
 
+      <SectionHeading v-if="tableBucket && !notebooks && !tablesOnly" class="!-mb-1 pt-2" title="Files" :count="usage && !onlyTables ? usageText(usage) : undefined" :icon="FolderOpen" :info="retainedInfo" />
       <div
         v-if="!tablesOnly"
         data-tour="bucket-dropzone"

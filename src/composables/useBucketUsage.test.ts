@@ -21,14 +21,14 @@ const usage = (extra: Partial<BucketUsageResponse> = {}): BucketUsageResponse =>
 
 describe('bucket usage', () => {
   it('names the files with the stored and the referenced size, each only when it is not 0', () => {
-    expect(usageText(usage())).toBe('16\u00a0files, 50.2\u00a0MiB stored')
-    expect(usageText(usage({ objects: 1, referenced_bytes: 0 }))).toBe('1\u00a0file, 50.2\u00a0MiB stored')
+    expect(usageText(usage())).toBe('16\u00a0files\u200350.2\u00a0MiB stored')
+    expect(usageText(usage({ objects: 1, referenced_bytes: 0 }))).toBe('1\u00a0file\u200350.2\u00a0MiB stored')
     expect(usageText(usage({ objects: 43_882_006, logical_bytes: 0, referenced_bytes: 42_450_742_909_920 })))
-      .toBe('43,882,006\u00a0files, 38.6\u00a0TiB referenced')
+      .toBe('43,882,006\u00a0files\u200338.6\u00a0TiB referenced')
     expect(usageText(usage({ objects: 70, logical_bytes: 4_112_885_380, referenced_bytes: 1_344_199_496 })))
-      .toBe('70\u00a0files, 3.8\u00a0GiB stored, 1.3\u00a0GiB referenced')
-    expect(usageText(usage({ objects: 0, logical_bytes: 0, referenced_bytes: 0 }))).toBe('0\u00a0files, 0\u00a0B stored')
-    expect(usageText(usage({ complete: false }))).toBe('at least 16\u00a0files, 50.2\u00a0MiB stored')
+      .toBe('70\u00a0files\u20033.8\u00a0GiB stored\u20031.3\u00a0GiB referenced')
+    expect(usageText(usage({ objects: 0, logical_bytes: 0, referenced_bytes: 0 }))).toBe('0\u00a0files\u20030\u00a0B stored')
+    expect(usageText(usage({ complete: false }))).toBe('at least 16\u00a0files\u200350.2\u00a0MiB stored')
   })
 
   it('splits the line into the file count and each size that is not 0', () => {
@@ -108,7 +108,7 @@ describe('listed bucket usage', () => {
     await Promise.resolve()
     await Promise.resolve()
     expect(asked.map((entry) => `${entry.node}/${entry.bucket}`).at(-1)).toBe('n2/e')
-    expect(listed.textOf('a', null)).toBe('2\u00a0files, 50.2\u00a0MiB stored')
+    expect(listed.textOf('a', null)).toBe('2\u00a0files\u200350.2\u00a0MiB stored')
     expect(listed.textOf('b', null)).toBeNull()
     listed.ensure(entries)
     expect(asked).toHaveLength(5)
@@ -122,14 +122,14 @@ describe('listed bucket usage', () => {
     listed.ensure([{ bucket: 'up', nodeId: 'n2' }])
     asked.splice(0)[0].resolve(usage({ bucket: 'up', objects: 0, logical_bytes: 0 }))
     await settle()
-    expect(listed.textOf('up', 'n2')).toBe('0\u00a0files, 0\u00a0B stored')
+    expect(listed.textOf('up', 'n2')).toBe('0\u00a0files\u20030\u00a0B stored')
 
     lastUpload.value = { bucket: 'up', key: 'a.txt', nodeId: 'n2', at: 3 }
     await nextTick()
-    expect(listed.textOf('up', 'n2')).toBe('0\u00a0files, 0\u00a0B stored')
+    expect(listed.textOf('up', 'n2')).toBe('0\u00a0files\u20030\u00a0B stored')
     asked.splice(0)[0].resolve(usage({ bucket: 'up', objects: 4 }))
     await settle()
-    expect(listed.textOf('up', 'n2')).toBe('4\u00a0files, 50.2\u00a0MiB stored')
+    expect(listed.textOf('up', 'n2')).toBe('4\u00a0files\u200350.2\u00a0MiB stored')
   })
 
   it('reads every listed bucket again on refresh and keeps the old count meanwhile', async () => {
@@ -144,12 +144,12 @@ describe('listed bucket usage', () => {
     refreshUsage()
     await nextTick()
     expect(asked.length).toBeGreaterThan(0)
-    expect(listed.textOf('kept', 'n3')).toBe('1\u00a0file, 50.2\u00a0MiB stored')
+    expect(listed.textOf('kept', 'n3')).toBe('1\u00a0file\u200350.2\u00a0MiB stored')
     // Earlier tests left other buckets known, so the reads go out four at a time.
     while (asked.length) {
       for (const entry of asked.splice(0)) entry.resolve(usage({ bucket: entry.bucket, objects: 7 }))
       await settle()
     }
-    expect(listed.textOf('kept', 'n3')).toBe('7\u00a0files, 50.2\u00a0MiB stored')
+    expect(listed.textOf('kept', 'n3')).toBe('7\u00a0files\u200350.2\u00a0MiB stored')
   })
 })

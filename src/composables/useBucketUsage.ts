@@ -5,9 +5,9 @@ import { useAruna } from '@/composables/useAruna'
 import { lastUpload } from '@/composables/uploadQueueState'
 import type { BucketUsageResponse } from '@/lib/api'
 import { formatCount } from '@/lib/formatCount'
-import { formatBytes } from '@/lib/utils'
+import { formatBytes, spaced } from '@/lib/utils'
 
-/** "16 files, 50.2 MB stored" or "68,231 files, 38.6 TB referenced"; both sizes when neither is 0. */
+/** "16 files  50.2 MB stored" or "68,231 files  38.6 TB referenced"; both sizes when neither is 0. */
 export function usageText(usage: BucketUsageResponse): string {
   const files = `${usage.complete ? '' : 'at least '}${formatCount(usage.objects)}\u00a0${usage.objects === 1 ? 'file' : 'files'}`
   // An older node names no referenced bytes, so none are shown rather than a zero.
@@ -16,7 +16,7 @@ export function usageText(usage: BucketUsageResponse): string {
     ...(usage.logical_bytes || !referenced ? [`${formatBytes(usage.logical_bytes)} stored`] : []),
     ...(referenced ? [`${formatBytes(referenced)} referenced`] : []),
   ]
-  return [files, ...sizes].join(', ')
+  return spaced([files, ...sizes])
 }
 
 /** File count, stored and referenced size of one bucket; a size that is 0 is left out. */
@@ -147,8 +147,14 @@ export function useListedUsage() {
     return usage ? (usage.referenced_bytes ?? 0) > 0 : null
   }
 
+  /** The stored bytes and whether they are the whole number; null while unknown. */
+  function storedOf(bucket: string, nodeId: string | null): { bytes: number; complete: boolean } | null {
+    const usage = listed.value.get(listedKey(bucket, nodeId))
+    return usage ? { bytes: usage.logical_bytes || (usage.referenced_bytes ?? 0), complete: usage.complete } : null
+  }
+
   // The row's node answered, or failed to; false while its read is still waiting.
   const answered = (bucket: string, nodeId: string | null) => listed.value.has(listedKey(bucket, nodeId))
 
-  return { ensure, textOf, partsOf, referencedOf, answered }
+  return { ensure, textOf, partsOf, referencedOf, storedOf, answered }
 }

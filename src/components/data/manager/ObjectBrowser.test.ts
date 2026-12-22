@@ -215,7 +215,7 @@ describe('object browser row actions', () => {
 
     await click(menuItem(root, 'Share'))
     await click(menuItem(root, 'Share', 'genomes'))
-    expect(content(action(root, 'Share bucket'))).toBe('Share bucket')
+    expect(content(action(root, 'Share bucket')).trim()).toBe('Share')
     await click(action(root, 'Share bucket'))
 
     expect(onShareLink.mock.calls.map(([target]) => target)).toEqual([
@@ -366,14 +366,11 @@ describe('object browser owning group', () => {
 })
 
 describe('object browser toolbar', () => {
-  it('opens the bucket settings from one labelled button that keeps only its icon on a phone', async () => {
+  it('opens the bucket settings from one icon button with its name', async () => {
     push.mockClear()
     const root = await render()
     const settings = action(root, 'Bucket settings')
 
-    // The count names the syncs and policies the settings hold, instead of a dot.
-    expect(content(settings).trim()).toMatch(/^Settings\d*$/)
-    expect(element(settings, (node) => node.tag === 'span').props.class).toBe('@max-[600px]:sr-only')
     await bubbleClick(settings)
 
     expect(push).toHaveBeenCalledWith(
