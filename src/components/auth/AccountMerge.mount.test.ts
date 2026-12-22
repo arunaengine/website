@@ -102,7 +102,7 @@ describe('adding another account', () => {
     const { root, app } = await render()
     step.value = 'signing'
     await flush()
-    expect(content(root)).toContain('Sign in with another account once to merge it into this one.')
+    expect(content(root)).toContain('Sign in once to merge accounts')
     app.unmount()
   })
 
@@ -114,7 +114,7 @@ describe('adding another account', () => {
     expect(actions.start).not.toHaveBeenCalled()
     step.value = 'choose'
     await flush()
-    expect(content(root)).toContain('Choose how you sign in with the other account.')
+    expect(content(root)).toContain('Choose sign-in method')
     await click(button(root, 'GFBio SSO'))
     expect(actions.start).toHaveBeenCalledWith(GFBIO)
     await click(button(root, 'Aruna (legacy)'))

@@ -54,7 +54,7 @@ async function load(context = refreshContext()) {
   } catch (error) {
     if (!current()) return
     if (codeOf(error) === 'federation_unset') firstSetup.value = true
-    else if (codeOf(error) === 'realm_config_missing') failure.value = 'This node has no realm configuration yet.'
+    else if (codeOf(error) === 'realm_config_missing') failure.value = 'No realm configuration'
     else failure.value = apiErrorMessage(error)
   } finally {
     loading.value = false
@@ -73,7 +73,7 @@ function apply({ settings: stored, etag: version }: StoredFederation) {
   realms.value = stored.accepted_realms.mode === 'only' ? [...stored.accepted_realms.realms] : []
   etag.value = version
   firstSetup.value = false
-  if (!version) failure.value = 'This node sent no settings version, so they cannot be changed here.'
+  if (!version) failure.value = 'Missing settings version. Editing unavailable.'
 }
 
 async function addRealm() {
@@ -126,7 +126,7 @@ async function save() {
     firstSetup.value = false
     await load(context)
     if (context.epoch !== sessionEpoch.value) return
-    failure.value ??= 'These settings were changed elsewhere. The current ones are shown now.'
+    failure.value ??= 'Settings changed elsewhere. Showing current values.'
   } finally {
     saving.value = false
   }
@@ -143,7 +143,7 @@ async function save() {
         <div>
           <label for="federation-name" class="text-xs font-medium text-foreground">Realm name</label>
           <Input id="federation-name" v-model="name" class="mt-1" />
-          <p class="mt-1 text-xs text-muted-foreground">Everyone sees this name in the top bar.</p>
+          <p class="mt-1 text-xs text-muted-foreground">Visible to everyone</p>
         </div>
         <div>
           <label for="federation-portal" class="text-xs font-medium text-foreground">Portal address</label>
@@ -156,7 +156,6 @@ async function save() {
         <div>
           <label for="federation-registry" class="text-xs font-medium text-foreground">Registry address (optional)</label>
           <Input id="federation-registry" v-model="registryUrl" placeholder="https://registry.example.org" class="mt-1" />
-          <p class="mt-1 text-xs text-muted-foreground">Leave blank to skip the registry.</p>
         </div>
       </div>
       <div class="flex items-start gap-3">
@@ -167,14 +166,14 @@ async function save() {
           @update:checked="listed = $event"
         />
         <div>
-          <p class="text-sm font-medium text-foreground">List this realm in the registry</p>
+          <p class="text-sm font-medium text-foreground">List in registry</p>
           <p class="text-xs text-muted-foreground">
-            {{ registryUrl.trim() ? 'Others can find it by name.' : 'Add a registry address first.' }}
+            {{ registryUrl.trim() ? 'People can find it by name' : 'Needs a registry address' }}
           </p>
         </div>
       </div>
       <fieldset class="space-y-2">
-        <legend class="mb-1.5 text-xs font-medium text-foreground">Who may sign in from other realms</legend>
+        <legend class="mb-1.5 text-xs font-medium text-foreground">External realm sign-in</legend>
         <label class="flex items-center gap-2.5 text-sm"><input v-model="mode" type="radio" value="none" /> Nobody</label>
         <label class="flex items-center gap-2.5 text-sm"><input v-model="mode" type="radio" value="only" /> Only these realms</label>
         <div v-if="mode === 'only'" class="ml-6 space-y-2">

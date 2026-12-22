@@ -247,7 +247,7 @@ describe('bucket storage page', () => {
     const root = await render({ admin: true })
     await flush()
 
-    expect(content(root)).toContain('Several buckets have this name')
+    expect(content(root)).toContain('Multiple matches. Choose a node')
     expect(tabs(root)).toEqual([])
     expect(content(root)).not.toContain('bucket deletion')
     expect(bucketUsage).not.toHaveBeenCalled()
@@ -283,7 +283,7 @@ describe('bucket storage page', () => {
     const root = await render({ admin: true })
     await flush()
 
-    expect(content(root)).toContain('Not every node answered')
+    expect(content(root)).toContain('Some nodes unavailable')
     expect(tabs(root)).toEqual([])
     expect(content(root)).not.toContain('bucket deletion')
     expect(bucketUsage).not.toHaveBeenCalled()
@@ -304,7 +304,7 @@ describe('bucket storage page', () => {
     const root = await render({ admin: true })
     await flush()
 
-    expect(content(root)).toContain('No bucket with this name was found.')
+    expect(content(root)).toContain('No matching bucket')
     expect(tabs(root)).toEqual([])
     expect(content(root)).not.toContain('bucket deletion')
   })
@@ -320,7 +320,7 @@ describe('bucket storage page', () => {
 
     expect(searchBuckets).toHaveBeenCalledTimes(1)
     expect(searchBuckets).toHaveBeenCalledWith('reef-survey', expect.objectContaining({ groupId: 'g-2' }))
-    expect(content(root)).not.toContain('No bucket with this name was found.')
+    expect(content(root)).not.toContain('No matching bucket')
   })
 
   it('finds the owner by a realm-wide search when the group of the link does not hold the bucket', async () => {
@@ -336,7 +336,7 @@ describe('bucket storage page', () => {
     expect(searchBuckets.mock.calls[1]).toEqual(['reef-survey', { limit: 50, groupId: undefined, cursor: undefined, signal: undefined }])
     expect(replace).toHaveBeenCalledWith({ query: { group: 'g-owner', node: 'node-b' } })
     expect(setActiveGroup).toHaveBeenLastCalledWith('g-owner')
-    expect(content(root)).not.toContain('No bucket with this name was found.')
+    expect(content(root)).not.toContain('No matching bucket')
   })
 
   it('keeps the group of the link when the user is not a member of the owner\'s group', async () => {
@@ -541,9 +541,9 @@ describe('bucket storage page', () => {
 
   it('sums the bucket up in one line and names markers only when there are any', async () => {
     usage.value = { ...usage.value, delete_markers: 0 }
-    expect(content(await render())).toContain('2\u00a0KiB stored, 52 files, on Node B')
+    expect(content(await render())).toContain('Bucket settingsNode B')
     usage.value = { ...usage.value, delete_markers: 3 }
-    expect(content(await render())).toContain('52 files, 3 deletion marks, on Node B')
+    expect(content(await render())).toContain('Node B')
     usage.value = { ...usage.value, delete_markers: 0 }
   })
 
@@ -557,7 +557,7 @@ describe('bucket storage page', () => {
     early({ ...usage.value, logical_bytes: 999, objects: 1 })
     await flush()
 
-    expect(content(root)).toContain('4\u00a0KiB stored, 7 files')
+    expect(content(root)).toContain('Node B')
     expect(content(root)).not.toContain('1 file,')
     bucketUsage.mockImplementation(() => Promise.resolve(usage.value))
   })

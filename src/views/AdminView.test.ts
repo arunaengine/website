@@ -167,7 +167,7 @@ describe('the realm administration access', () => {
 
     readGrant.value = false
     const member = await mountApp(AdminView)
-    expect(content(member.root)).toContain('Only realm admins set the feature policy')
+    expect(content(member.root)).toContain('Realm admin policy')
     member.app.unmount()
   })
 })

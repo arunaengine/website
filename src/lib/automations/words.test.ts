@@ -47,7 +47,7 @@ describe('run words', () => {
     const upload = { trigger_kind: 'data_uploaded', trigger_event: { kind: 'data_uploaded', bucket: 'reads', key: 'a.fastq', version_id: 'v', path: '/p', size_bytes: null } } as Pick<AutomationRun, 'trigger_kind' | 'trigger_event'>
     expect(startedText(upload, winter)).toBe('The file reads/a.fastq, size not known, was uploaded')
     const manual = { trigger_kind: 'manual', trigger_event: { kind: 'manual', actor: 'u3', values: {} } } as Pick<AutomationRun, 'trigger_kind' | 'trigger_event'>
-    expect(startedText(manual, winter, names)).toBe('Lena Fischer started it with the Run button')
+    expect(startedText(manual, winter, names)).toBe('Manual start by Lena Fischer')
   })
 
   it('words a step, a check and a retry time', () => {

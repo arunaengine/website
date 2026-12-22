@@ -178,7 +178,7 @@ const appletsLink = useSectionLink('applets', '#monitor-applets')
     <ConfirmDialog
       v-if="applet"
       :open="pausing"
-      :title="`Pause ${applet.name}?`"
+      :title="`Pause ${applet.name}`"
       :description="PAUSE_TEXT"
       confirm-label="Pause"
       :busy="record.acting.value === 'pause'"
@@ -189,8 +189,8 @@ const appletsLink = useSectionLink('applets', '#monitor-applets')
     <ConfirmDialog
       v-if="applet"
       :open="takingDown"
-      :title="`Take ${applet.name} down for good?`"
-      description="Its address serves nothing from now on, a request that waits goes away, and it takes no new versions. The record stays, so the address is never reused. This cannot be undone."
+      :title="`Permanently retire ${applet.name}`"
+      description="Permanently closes the address, cancels pending approval and blocks new versions. The record stays. The address cannot be reused."
       confirm-label="Take down"
       :typed="applet.host"
       :busy="record.acting.value === 'takedown'"

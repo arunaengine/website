@@ -107,7 +107,7 @@ describe('the sync quarantine', () => {
     const { root, app } = await mountApp(AdminQuarantineView)
     const filter = element(root, (node) => node.tag === 'input' && node.props.id === 'quarantine-topic-filter')
     await typeValue(filter, 'xyz')
-    expect(content(root)).toContain('Topics are even-length hex strings; the filter is not applied.')
+    expect(content(root)).toContain('Filter inactive. Enter even-length hex.')
     expect(listQuarantine).toHaveBeenCalledTimes(1)
 
     await typeValue(filter, ' abcd ')
@@ -133,7 +133,7 @@ describe('the sync quarantine', () => {
     await click(button(root, 'Continue prune'))
     expect(pruneQuarantine).toHaveBeenLastCalledWith({ cursor: 'p1', topic: undefined, limit: 200 }, expect.anything())
     expect(content(root)).toContain('Removed 3 of 205 scanned records.')
-    expect(content(root)).toContain('All records have been scanned.')
+    expect(content(root)).toContain('Scan complete')
     expect(nodes(root).some((node) => node.tag === 'button' && content(node).includes('Continue prune'))).toBe(false)
     app.unmount()
   })

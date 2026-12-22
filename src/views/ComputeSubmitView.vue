@@ -3,7 +3,6 @@
 // No steps and no review page; the request is a dialog away.
 import Button from '@/components/ui/Button.vue'
 import { Library } from '@lucide/vue'
-import NextStep from '@/components/ui/NextStep.vue'
 import { computed, nextTick, ref } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import PageHeader from '@/components/dashboard/PageHeader.vue'
@@ -110,7 +109,7 @@ const saveOpen = ref(false)
 const savedRun = ref(false)
 // A new script is stored only when the run starts, so a saved run could not find it yet.
 const saveBlocked = computed(() =>
-  hasScript.value && !reuseSelectedScript.value ? 'The script is stored when the run starts. Start the run once, then save it from its details.' : null,
+  hasScript.value && !reuseSelectedScript.value ? 'Start the run before saving its script from run details.' : null,
 )
 const submitting = ref(false)
 const submitError = ref<string | null>(null)
@@ -266,7 +265,7 @@ async function routeRun(draft: TesTask, sources: ReadonlyMap<string, string>): P
   const route = runRoute(draft, holders, localNodeId.value)
   const partial = outputs.find((name) => found.get(name)!.partial)
   if (!route && partial) throw unavailable(partial)
-  if (!route) throw new Error('No node holds every result bucket of this run, so it was not started. Choose result buckets on one node.')
+  if (!route) throw new Error('Run not started. Choose result buckets on one node.')
   // A pick is read on the node it was listed on, though the receiving node has a bucket of the same name.
   const receiving = route.node ?? localNodeId.value
   const source = (input: TesInput) => (input.url ? sources.get(input.url) : undefined)
@@ -278,7 +277,7 @@ async function routeRun(draft: TesTask, sources: ReadonlyMap<string, string>): P
   }
   if ((draft.inputs ?? []).some(pinned)) {
     const realmId = nodeInfo.value?.node.realm_id
-    if (!realmId) throw new Error('The realm of this node is not known yet, so the run was not started. Try again.')
+    if (!realmId) throw new Error('Realm unknown. Run not started. Retry.')
     const read = (input: TesInput) => {
       const bucket = bucketOf(input)
       if (!bucket || !pinned(input)) return Promise.resolve([input])
@@ -304,7 +303,7 @@ async function run() {
   const epoch = sessionEpoch.value
   const submission: Submission = { sent: false, current: () => epoch === sessionEpoch.value }
   const fence = () => {
-    if (!submission.current()) throw new Error('The session changed while the run was being prepared, so it was not started.')
+    if (!submission.current()) throw new Error('Session changed. Run not started.')
   }
   try {
     let draft = task.value
@@ -362,12 +361,12 @@ async function run() {
   } catch (err) {
     // A sent request of an earlier session is not this page's to report.
     if (!submission.current()) {
-      if (!submission.sent) submitError.value = 'The session changed while the run was being prepared, so it was not started.'
+      if (!submission.sent) submitError.value = 'Session changed. Run not started.'
       return
     }
     // Only a node's refusal says a sent run did not start; anything else leaves it unknown.
     if (submission.sent && !(err instanceof ApiError && err.status < 500)) {
-      submitError.value = `The run was sent, but its answer did not arrive (${errorMessage(err)}). It may have started: check the run list before starting it again.`
+      submitError.value = `Run status unknown (${errorMessage(err)}). Check the run list before starting again.`
       return
     }
     submitError.value = isTesUnsupported(err) ? `This node does not accept runs. ${errorMessage(err)}` : errorMessage(err)
@@ -379,8 +378,9 @@ async function run() {
 
 <template>
   <div>
-    <PageHeader title="New run" description="Run one tool on your files, on the node that holds them." :crumbs="[{ label: 'New run' }]" :docs="{ topic: 'compute-run', section: 'One page, six sections' }">
+    <PageHeader title="New run" :crumbs="[{ label: 'New run' }]" :docs="{ topic: 'compute-run', section: 'One page, six sections' }">
       <template #actions>
+        <Button variant="outline" size="sm" as-child><RouterLink :to="{ name: 'compute', query: { tab: 'catalog' } }"><Library class="h-3.5 w-3.5" /> Catalog</RouterLink></Button>
         <AskAiButton prompt="Help me set up this run." subject="the run form" />
       </template>
     </PageHeader>
@@ -394,7 +394,7 @@ async function run() {
     >
       <div class="grid w-full items-start gap-6 px-4 py-6 sm:px-6 lg:grid-cols-[minmax(0,1fr)_340px] 2xl:grid-cols-[minmax(0,1fr)_400px]">
         <div class="min-w-0 space-y-6">
-          <Notice v-if="readsOnly" tone="info">No group lets you start runs.</Notice>
+          <Notice v-if="readsOnly" tone="info">No group allows runs</Notice>
           <RerunPrefillNote
             :loading="rerunLoading"
             :error="rerunError"
@@ -403,9 +403,6 @@ async function run() {
             @dismiss="dismissRerun"
           />
 
-          <NextStep v-if="!savedStart && !readsOnly && !image.trim() && !hasScript" :icon="Library" title="Looking for a ready tool" text="The Catalog has tools and workflows you can start right away. Here you run your own.">
-            <Button variant="outline" size="sm" as-child><RouterLink :to="{ name: 'compute', query: { tab: 'catalog' } }">Open the Catalog</RouterLink></Button>
-          </NextStep>
           <Notice v-if="savedError" tone="error">{{ savedError }}</Notice>
           <SavedRunStart v-if="savedStart" />
           <template v-else>

@@ -330,7 +330,7 @@ const sharedGroups = computed(() => {
 
 <template>
   <div>
-    <PageHeader title="Realm users" description="Everyone who signed in to this realm, their role and their attributes." :docs="{ topic: 'realm-nodes-groups' }">
+    <PageHeader title="Realm users" :docs="{ topic: 'realm-nodes-groups' }">
       <template #actions>
         <RefreshButton :busy="spinning" :disabled="!ready" @click="onRefresh" />
         <Button size="sm" variant="outline" as-child>
@@ -348,13 +348,7 @@ const sharedGroups = computed(() => {
       <section class="surface mx-auto max-w-xl p-8 text-center">
         <ShieldCheck class="mx-auto h-8 w-8 text-muted-foreground/70" />
         <h2 class="mt-3 font-display text-base font-semibold text-foreground">Realm admin access required</h2>
-        <p class="mt-1.5 text-sm text-muted-foreground">
-          {{
-            isAuthenticated
-              ? 'Only realm admins may see the users of this realm.'
-              : 'Sign in with a realm admin account to inspect realm users.'
-          }}
-        </p>
+        <p v-if="!isAuthenticated" class="mt-1.5 text-sm text-muted-foreground">Sign in as a realm admin.</p>
       </section>
     </div>
 
@@ -386,7 +380,7 @@ const sharedGroups = computed(() => {
         <EmptyState
           v-else-if="!visibleRows.length && searching"
           title="No matching users"
-          :description="`No user name, user ID, email or attribute matches “${query.trim()}”.`"
+          :description="`No matches for “${query.trim()}”`"
         >
           <template #icon><UserSearch class="h-8 w-8" /></template>
         </EmptyState>
@@ -394,7 +388,7 @@ const sharedGroups = computed(() => {
         <EmptyState
           v-else-if="!visibleRows.length"
           title="No users registered"
-          description="Users appear here after their first sign-in through one of the realm's OIDC providers."
+          description="Users appear after their first sign-in."
         >
           <template #icon><Users class="h-8 w-8" /></template>
         </EmptyState>
@@ -542,11 +536,11 @@ const sharedGroups = computed(() => {
                 <Ban class="h-3.5 w-3.5" /> Ban
               </Button>
             </div>
-            <p v-if="isBanned(detail)" class="text-xs text-muted-foreground">This user is banned and cannot sign in.</p>
+            <p v-if="isBanned(detail)" class="text-xs text-muted-foreground">Banned from signing in</p>
             <Notice v-if="banError && !banOpen" tone="error">{{ banError }}</Notice>
             <Notice v-if="revokeDone === detail.user_id" tone="success">Every token of this user is revoked.</Notice>
           </section>
-          <p v-else-if="isBanned(detail)" class="text-xs text-muted-foreground">This user is banned and cannot sign in.</p>
+          <p v-else-if="isBanned(detail)" class="text-xs text-muted-foreground">Banned from signing in</p>
 
           <section class="space-y-2">
             <h2 class="font-display text-sm font-semibold text-foreground">Identity subjects</h2>
@@ -577,7 +571,7 @@ const sharedGroups = computed(() => {
           <section class="space-y-2">
             <h2 class="font-display text-sm font-semibold text-foreground">Shared groups</h2>
             <p v-if="!sharedGroups.length" class="text-xs text-muted-foreground">
-              You share no groups with this user.
+              No shared groups
             </p>
             <ul v-else class="space-y-1.5">
               <li v-for="entry in sharedGroups" :key="entry.groupId" class="flex flex-wrap items-center gap-1.5 text-xs">
@@ -588,8 +582,7 @@ const sharedGroups = computed(() => {
               </li>
             </ul>
             <p class="text-xs text-muted-foreground">
-              Group member lists are only visible to their members, so this shows the groups you share with this
-              user, not their full memberships.
+              Only the groups you share
             </p>
           </section>
         </div>
@@ -599,8 +592,8 @@ const sharedGroups = computed(() => {
 
     <ConfirmDialog
       :open="askAdmin !== null"
-      :title="askAdmin?.admin ? 'Make this person a realm admin?' : 'Remove realm admin?'"
-      :description="askAdmin ? (askAdmin.admin ? `${askAdmin.user.name || 'This person'} may then manage every group, node and setting of this realm.` : `${askAdmin.user.name || 'This person'} keeps the account and the groups, but may no longer manage the realm.`) : undefined"
+      :title="askAdmin?.admin ? 'Grant realm admin' : 'Remove realm admin'"
+      :description="askAdmin ? (askAdmin.admin ? `${askAdmin.user.name || 'This person'} can manage every group, node and realm setting.` : `${askAdmin.user.name || 'This person'} keeps the account and the groups, but may no longer manage the realm.`) : undefined"
       :confirm-label="askAdmin?.admin ? 'Make realm admin' : 'Remove realm admin'"
       :busy="adminBusy !== null"
       :error="adminError"
@@ -610,7 +603,7 @@ const sharedGroups = computed(() => {
     <ConfirmDialog
       :open="banOpen && detail !== null"
       title="Ban this user"
-      description="The user is signed out on every node and cannot sign in or get new tokens. Group memberships and data stay. You can unban later."
+      description="All nodes sign this user out and block sign-in and new tokens. Memberships and data stay. You can unban later."
       confirm-label="Ban"
       :busy="banBusy"
       :error="banError"

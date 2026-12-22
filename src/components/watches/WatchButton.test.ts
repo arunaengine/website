@@ -293,8 +293,8 @@ describe('watch dialog copy and refusals', () => {
 
     expect(content(folder.root)).toContain(Watches.WATCH_DELIVERY_NOTE)
     expect(content(dataset.root)).toContain(Watches.WATCH_DELIVERY_NOTE)
-    expect(Watches.WATCH_DELIVERY_NOTE).toContain('in-app only')
-    expect(Watches.WATCH_DELIVERY_NOTE).toContain('kept for 30 days')
+    expect(Watches.WATCH_DELIVERY_NOTE).toContain('In-app only. Kept for 30 days. Delivery stops if read access ends')
+    expect(Watches.WATCH_DELIVERY_NOTE).toContain('Kept for 30 days')
   })
 
   it('reports a refused create inside the dialog', async () => {

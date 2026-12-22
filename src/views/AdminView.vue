@@ -228,7 +228,7 @@ async function save() {
 
 <template>
   <div>
-    <PageHeader title="Realm administration" description="Usage, limits and features for every group and node of the realm." :docs="TAB_DOCS[tab]">
+    <PageHeader title="Realm administration" :docs="TAB_DOCS[tab]">
       <template #actions>
         <!-- These two tabs hold a draft and reload it with a button of their own. -->
         <RefreshButton v-if="tab !== 'compute' && tab !== 'placement'" :busy="refreshBusy" @click="onRefresh" />
@@ -259,7 +259,7 @@ async function save() {
     <!-- The feature policy reads with READ on the realm configuration; others see their group's features. -->
     <div v-else-if="!isRealmAdmin && isAuthenticated && tab === 'portal-features'" class="w-full px-4 sm:px-6 py-6">
       <FeatureDefaults v-if="hasRealmGrant('admin/config', 'Read')" read-only />
-      <EmptyState v-else title="Only realm admins set the feature policy" description="You can see what is on for your group on each node, and why.">
+      <EmptyState v-else title="Realm admin policy">
         <Button v-if="activeGroup" as-child>
           <RouterLink :to="{ name: 'group', params: { id: activeGroup.id }, query: { tab: 'features' } }">Features of {{ activeGroup.name }}</RouterLink>
         </Button>
@@ -271,7 +271,7 @@ async function save() {
         <ShieldCheck class="mx-auto h-8 w-8 text-muted-foreground/70" />
         <h2 class="mt-3 font-display text-base font-semibold text-foreground">Realm admin access required</h2>
         <p class="mt-1.5 text-sm text-muted-foreground">
-          {{ isAuthenticated ? 'Your account does not hold WRITE permission on the realm administration configuration.' : 'Sign in with an account that can administer the realm configuration.' }}
+          {{ isAuthenticated ? 'Your account does not hold WRITE permission on the realm administration configuration.' : 'Sign in as a realm admin.' }}
         </p>
         <!-- Quarantine is its own grant, so it stays reachable without it. -->
         <Button v-if="canManageQuarantine" variant="outline" size="sm" class="mt-4" as-child>
@@ -324,12 +324,10 @@ async function save() {
             </OverviewCell>
             <OverviewCell label="Linked data" :icon="Link2" tone="royal" info="Data that stays at its source. Quotas do not count it.">
               <template #value>{{ formatBytes(usageInfo.realm.referenced_bytes) }}</template>
-              <span>Stays at its source</span>
-            </OverviewCell>
+              </OverviewCell>
             <OverviewCell label="Files" :icon="Files">
               <template #value>{{ formatNumber(usageInfo.realm.objects) }}</template>
               <span v-if="usageInfo.realm.stored_blobs"><b>{{ formatNumber(usageInfo.realm.stored_blobs) }}</b> stored copies</span>
-              <span v-else>Across all groups</span>
             </OverviewCell>
             <OverviewCell label="Buckets" :icon="Boxes" info="A bucket on several nodes counts once." :to="{ name: 'buckets' }">
               <template #value>{{ realmBuckets ? countText(realmBuckets, formatNumber) : formatNumber(usageInfo.realm.buckets) }}</template>
@@ -343,7 +341,7 @@ async function save() {
           <SectionHeading id="admin-policy-heading" title="Quota policy" :icon="ShieldCheck" />
           <div class="surface divide-y divide-border-subtle">
             <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-5 py-4">
-              <span class="min-w-0 flex-1 basis-64"><label class="block text-sm font-medium text-foreground">Default group quota</label><span class="block text-[13px] leading-[18px] text-muted-foreground">Applies to every group without an override. Without a limit, a group can store as much as fits.</span></span>
+              <span class="min-w-0 flex-1 basis-64"><label class="flex items-center gap-1.5 text-sm font-medium text-foreground">Default group quota <InfoHint label="For groups without an override." name="About the default group quota" /></label></span>
               <span class="flex flex-wrap items-center gap-2">
                 <template v-if="!draft.defaultQuota.unlimited">
                   <Input v-model="draft.defaultQuota.value" type="number" min="0" placeholder="0" class="w-28" aria-label="Default group quota" />
@@ -358,23 +356,22 @@ async function save() {
               </span>
             </div>
             <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-5 py-4">
-              <span class="min-w-0 flex-1 basis-64"><label for="quota-warn" class="block text-sm font-medium text-foreground">Warn at, in % of the quota</label><span class="block text-[13px] leading-[18px] text-muted-foreground">A group with a quota is flagged on its page from this share on.</span></span>
+              <span class="min-w-0 flex-1 basis-64"><label for="quota-warn" class="block text-sm font-medium text-foreground">Warn at (%)</label></span>
               <Input id="quota-warn" v-model="draft.warn" type="number" min="1" max="100" class="w-36" :invalid="warnInvalid ? 'error' : undefined" />
             </div>
             <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-5 py-4">
-              <span class="min-w-0 flex-1 basis-64"><label for="quota-grace" class="block text-sm font-medium text-foreground">Grace factor, in % of the quota</label><span class="block text-[13px] leading-[18px] text-muted-foreground">A group with a quota may go over it up to this share; then the node rejects uploads. At least 100.</span></span>
+              <span class="min-w-0 flex-1 basis-64"><label for="quota-grace" class="block text-sm font-medium text-foreground">Upload cutoff (%)</label><span class="block text-[13px] leading-[18px] text-muted-foreground">Uploads fail above this threshold. Minimum 100%.</span></span>
               <Input id="quota-grace" v-model="draft.grace" type="number" min="100" class="w-36" :invalid="graceInvalid ? 'error' : undefined" />
             </div>
             <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-5 py-4">
-              <span class="min-w-0 flex-1 basis-64"><label for="quota-groups" class="block text-sm font-medium text-foreground">Groups one user may create</label><span class="block text-[13px] leading-[18px] text-muted-foreground">Empty means no limit.</span></span>
+              <span class="min-w-0 flex-1 basis-64"><label for="quota-groups" class="block text-sm font-medium text-foreground">Group creation limit per user</label></span>
               <Input id="quota-groups" v-model="draft.maxGroups" type="number" min="0" placeholder="No limit" class="w-36" />
             </div>
             <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-5 py-4">
-              <span class="min-w-0 flex-1 basis-64"><label for="quota-devices" class="block text-sm font-medium text-foreground">Devices one user may enroll</label><span class="block text-[13px] leading-[18px] text-muted-foreground">Empty means no limit. Enrolled devices and open enrollment codes both count.</span></span>
+              <span class="min-w-0 flex-1 basis-64"><label for="quota-devices" class="block text-sm font-medium text-foreground">Device limit per user</label><span class="block text-[13px] leading-[18px] text-muted-foreground">Enrolled devices and open codes count</span></span>
               <Input id="quota-devices" v-model="draft.maxDevices" type="number" min="1" placeholder="No limit" class="w-36" />
             </div>
           </div>
-          <p class="mt-2 text-xs text-muted-foreground">Changes apply to the whole realm once you save them.</p>
         </section>
 
         <section id="group-overrides" class="scroll-mt-24" aria-labelledby="admin-group-overrides-heading">
@@ -405,7 +402,7 @@ async function save() {
                 </template>
               </div>
             </div>
-            <EmptyState v-if="!draft.overrides.length" compact bare class="!p-0" :icon="Users" title="No group overrides" description="Every group uses the default quota." />
+            <EmptyState v-if="!draft.overrides.length" compact bare class="!p-0" :icon="Users" title="No group overrides" />
           </div>
         </section>
 
@@ -426,13 +423,13 @@ async function save() {
               </div>
               <p class="mt-1.5 text-xs text-muted-foreground">{{ maxGroupsPreview(u.max_groups) }}</p>
             </div>
-            <EmptyState v-if="!draft.userCaps.length" compact bare class="!p-0" :icon="UserCog" title="No user has a cap of their own" description="The realm maximum applies to everyone." />
+            <EmptyState v-if="!draft.userCaps.length" compact bare class="!p-0" :icon="UserCog" title="No user overrides" />
             <div class="relative max-w-md">
-              <Input v-model="userQuery" placeholder="Search users to add (min 2 characters)" />
+              <Input v-model="userQuery" placeholder="Find user (2+ characters)" />
               <div v-if="userQuery.trim().length >= 2" class="absolute z-10 mt-1 w-full overflow-hidden rounded-md border border-border bg-popover shadow-md">
                 <div v-if="users.state.value === 'loading'" class="px-3 py-2 text-xs text-muted-foreground">Searching…</div>
                 <div v-else-if="users.error.value" class="px-3 py-2 text-xs text-destructive">{{ users.error.value }}</div>
-                <div v-else-if="!visibleUsers.length" class="px-3 py-2 text-xs text-muted-foreground">{{ users.excluded.value ? 'Everyone on this page has an override already.' : 'No matching users.' }}</div>
+                <div v-else-if="!visibleUsers.length" class="px-3 py-2 text-xs text-muted-foreground">{{ users.excluded.value ? 'All listed users have overrides' : 'No matching users.' }}</div>
                 <button
                   v-for="hit in visibleUsers"
                   :key="hit.user_id"

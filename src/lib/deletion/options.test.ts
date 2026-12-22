@@ -44,7 +44,7 @@ describe('deletion options', () => {
     // The file itself names no version, so this outcome has to ask for one.
     const single = deletionOptions(target()).find((option) => option.id === 'delete-version')
     expect(single?.label).toBe('Delete one version permanently')
-    expect(single?.description).toContain('You choose which one')
+    expect(single?.description).toContain('Permanently removes one selected version or deletion mark on')
   })
 
   it('offers restore instead of delete once the head is a marker', () => {
@@ -127,7 +127,7 @@ describe('deletion options', () => {
       deletionOptions(target(overrides)).find((option) => option.id === 'delete-permanently')
         ?.disabledReason
 
-    expect(permanent({ remote: true })).toContain('node that holds this bucket')
+    expect(permanent({ remote: true })).toContain('Open the bucket on its hosting node to delete permanently')
     expect(permanent({ permissions: { canWrite: true, canPurge: null } })).toContain('Checking')
     // A failed preflight says so instead of checking forever.
     const failed = permanent({ permissions: { canWrite: true, canPurge: null, purgeError: 'The node did not answer.' } })

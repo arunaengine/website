@@ -81,7 +81,7 @@ const AdminOnboardingView = compileClientComponent(new URL('./AdminOnboardingVie
 })
 
 async function realmLane(root: HostNode) {
-  await click(button(root, 'Pick A node for my realm'))
+  await click(button(root, 'Pick Realm node'))
   await click(button(root, 'Continue'))
   await click(button(root, 'Pick Storage'))
   await click(button(root, 'Continue'))
@@ -103,7 +103,7 @@ describe('node onboarding access', () => {
   it('names the missing onboarding permission and reads no secrets', async () => {
     canManageOnboarding.value = false
     const { root, app } = await mountApp(AdminOnboardingView)
-    expect(content(root)).toContain('Only realm admins may add nodes to this realm.')
+    expect(content(root)).toContain('Realm admin access required')
     expect(onboarding.refreshSecrets).not.toHaveBeenCalled()
     app.unmount()
   })
@@ -123,9 +123,9 @@ describe('adding a realm node', () => {
     await click(button(root, 'Continue to configuration'))
     const run = content(element(root, (node) => node.props['data-snippet'] === 'docker run'))
     expect(run).toContain("-e ONBOARDING_SECRET='aruna-secret-1'")
-    await click(button(root, 'Start the node'))
+    await click(button(root, 'Start node'))
     expect(onboarding.startWatch).toHaveBeenCalledWith('e1', 2_000_000_000, ['node-local'])
-    expect(content(root)).toContain('Waiting for a node to claim the secret')
+    expect(content(root)).toContain('Awaiting node claim')
     app.unmount()
   })
 
@@ -147,7 +147,7 @@ describe('adding a realm node', () => {
     await realmLane(root)
     await click(button(root, 'Create secret'))
     await click(button(root, 'Continue to configuration'))
-    await click(button(root, 'Start the node'))
+    await click(button(root, 'Start node'))
     watchState.value = { ...watchState.value, phase: 'waiting-presence', claimedBy: '01JUSER@realm' }
     await flush()
     expect(content(root)).toContain('redeemed at registration (admin claim)')

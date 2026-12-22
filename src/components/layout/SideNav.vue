@@ -122,7 +122,6 @@ function toggle() {
       >
         <ChevronsRight v-if="collapsed" class="h-4 w-4 shrink-0" />
         <ChevronsLeft v-else class="h-4 w-4 shrink-0" />
-        <span v-if="!collapsed">Collapse</span>
       </button>
       <RouterLink
         v-if="showBackLink"

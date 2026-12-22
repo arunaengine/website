@@ -25,30 +25,30 @@ export const WATCH_EVENT_KINDS: WatchEventKindInfo[] = [
     kind: 'metadata_created',
     label: 'Dataset created',
     description:
-      'Notifies you when a new dataset is created under this path, including every path below it. Edits to a dataset that already exists are not covered.',
+      'New datasets under this path, including subpaths. Edits excluded.',
   },
   {
     kind: 'data_uploaded',
     label: 'Data uploaded',
     description:
-      'Notifies you when any file is uploaded under this folder, including all folders below it. A watch always covers a whole folder, never a single file.',
+      'Uploads in this folder and subfolders',
   },
   {
     kind: 'sync_completed',
     label: 'Sync completed',
-    description: 'Notifies you when a sync that copies data out of this folder finishes a run.',
+    description: 'Completed sync from this folder',
   },
   {
     kind: 'sync_failed',
     label: 'Sync failed',
-    description: 'Notifies you when a sync that copies data out of this folder reports a failure.',
+    description: 'Failed sync from this folder',
   },
 ]
 
 // What every watch surface must state: where notifications appear, that they
 // are in-app only, how long they are kept and how they stop.
 export const WATCH_DELIVERY_NOTE =
-  'Notifications appear under the bell icon in the top bar. They are in-app only and are kept for 30 days. If you lose read access, they stop.'
+  'In-app only. Kept for 30 days. Delivery stops if read access ends.'
 
 // Mirrors the backend rule in watch_permission_path: `meta/` accepts exactly
 // metadata_created, `s3/` any non-empty subset of the three data kinds.

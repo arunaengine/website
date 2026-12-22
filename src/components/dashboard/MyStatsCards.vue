@@ -142,7 +142,7 @@ const databaseText = computed(() => {
       <OverviewCell label="Storage" :icon="HardDrive" :parts="shares" :to="{ name: 'buckets' }" info="Stored data counts against quotas. Referenced data stays at its source.">
         <template #value>{{ figures.total }}</template>
         <!-- Without referenced data the total is the stored data, so one figure says it. -->
-        <template #unit>{{ onlyStored ? 'stored' : 'total' }}</template>
+        <template v-if="!onlyStored" #unit>total</template>
         <template v-if="!onlyStored">
           <span><b>{{ figures.stored }}</b> stored</span>
           <span><b>{{ figures.referenced }}</b> referenced</span>

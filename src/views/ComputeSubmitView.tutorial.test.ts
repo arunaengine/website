@@ -40,7 +40,7 @@ describe('compute tutorial walkthrough', () => {
   })
 
   it('starts on a seeded draft the reader can read', () => {
-    const name = element(mounted.root, (node) => node.props.placeholder === 'For example align-and-count')
+    const name = element(mounted.root, (node) => node.props.id === 'run-name')
     expect(name.value).toBe('merge-station-readings')
     expect(content(anchor(mounted.root, 'run-group'))).toContain('Group')
   })
@@ -129,7 +129,7 @@ describe('compute tutorial walkthrough', () => {
   })
 
   it('puts the draft back when the reader starts again', async () => {
-    const nameField = element(mounted.root, (node) => node.props.placeholder === 'For example align-and-count')
+    const nameField = element(mounted.root, (node) => node.props.id === 'run-name')
     await typeValue(nameField, 'my own attempt')
     expect(await showRequest()).toContain('my own attempt')
 

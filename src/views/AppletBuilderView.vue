@@ -53,8 +53,8 @@ const writes = computed(() => access(groupId.value).write)
 const portalFeatures = usePortalFeatures()
 const assistantOffered = computed(() => portalFeatures.shown('assistant'))
 const WAYS = [
-  { value: 'hand', label: 'Fill in the form', icon: Pencil },
-  { value: 'guided', label: 'Build with the assistant', icon: Sparkles },
+  { value: 'hand', label: 'Form', icon: Pencil },
+  { value: 'guided', label: 'Assistant', icon: Sparkles },
 ]
 const chatSubject = computed(() => `New applet ${draft.chat}`)
 providePageContext(() => ({ kind: APPLET_PAGE, title: 'New applet', details: { group: groupName.value, applet: 'not saved yet' } }))
@@ -191,14 +191,14 @@ const appletsLink = useSectionLink('applets', '#monitor-applets')
 
     <div class="w-full space-y-6 px-4 py-6 sm:px-6">
       <SectionSkeleton v-if="gate === 'loading'" />
-      <Notice v-else-if="gate === 'no-group'" tone="info" title="No group chosen">Choose a group to build an applet for it.</Notice>
-      <EmptyState v-else-if="gate === 'no-write'" :icon="AppWindow" :title="`You may not create applets in ${groupName}`" description="That needs write access to the data of the group. A group admin gives it.">
+      <Notice v-else-if="gate === 'no-group'" tone="info" title="No group chosen">Choose a group</Notice>
+      <EmptyState v-else-if="gate === 'no-write'" :icon="AppWindow" :title="`You may not create applets in ${groupName}`" description="Ask a group admin for data write access.">
         <Button v-if="appletsLink" variant="outline" size="sm" as-child><RouterLink :to="appletsLink">All applets</RouterLink></Button>
       </EmptyState>
-      <EmptyState v-else-if="gate === 'no-host'" :icon="AppWindow" :title="`No node hosts applets for ${groupName}`" description="New applets cannot be made until a node hosts them.">
+      <EmptyState v-else-if="gate === 'no-host'" :icon="AppWindow" :title="`No node hosts applets for ${groupName}`">
         <Button v-if="appletsLink" variant="outline" size="sm" as-child><RouterLink :to="appletsLink">All applets</RouterLink></Button>
       </EmptyState>
-      <Notice v-else-if="gate === 'unknown'" tone="error" title="Which nodes host applets is not known right now" class="flex flex-wrap items-center gap-2">
+      <Notice v-else-if="gate === 'unknown'" tone="error" title="Hosting nodes unknown" class="flex flex-wrap items-center gap-2">
         <span class="flex-1">{{ choices.hostsUnread.value.length ? `${choices.hostsUnread.value.join(', ')} did not answer.` : 'The nodes did not answer.' }}</span>
         <Button variant="outline" size="sm" @click="choices.reload()">Try again</Button>
       </Notice>
@@ -218,20 +218,18 @@ const appletsLink = useSectionLink('applets', '#monitor-applets')
         <Notice v-if="page.size.value && !locked" tone="error" role="alert" data-builder-size>{{ page.size.value }} Nothing is made until it fits.</Notice>
 
         <div v-if="!locked" class="flex flex-wrap items-center gap-3">
-          <span class="text-xs font-medium text-muted-foreground">How to build it</span>
           <OptionToggle :model-value="draft.way" :options="assistantOffered ? WAYS : WAYS.slice(0, 1)" aria-label="How to build it" data-builder-way @update:model-value="setWay" />
           <Button v-if="draft.way === 'guided' && assistantAvailable && !assistantOpen" variant="outline" size="sm" data-builder-assistant @click="openAssistant"><Sparkles class="size-3.5" /> Open the assistant</Button>
           <p v-if="draft.way === 'guided' && !assistantAvailable" class="text-xs text-muted-foreground">
-            No AI provider is ready yet. <RouterLink :to="{ name: 'settings', query: { tab: 'assistant' } }" class="text-primary hover:underline">Open the assistant settings</RouterLink>
+            No provider ready <RouterLink :to="{ name: 'settings', query: { tab: 'assistant' } }" class="text-primary hover:underline">Assistant settings</RouterLink>
           </p>
         </div>
 
         <div class="grid gap-6 xl:grid-cols-2">
           <section>
-            <SectionHeading :title="draft.way === 'guided' || locked ? 'The applet so far' : 'Fill in the form'" :icon="draft.way === 'guided' || locked ? AppWindow : Pencil" />
+            <SectionHeading :title="draft.way === 'guided' || locked ? 'The applet so far' : 'Applet details'" :icon="draft.way === 'guided' || locked ? AppWindow : Pencil" />
             <div class="surface p-5">
               <BuilderParts :taken="failure?.taken" :locked="locked" />
-              <p v-if="!locked" class="mt-4 border-t border-border-subtle pt-4 text-xs text-muted-foreground">Need more than this form offers? Once it is saved you can change its files on its Source tab.</p>
             </div>
           </section>
           <section>

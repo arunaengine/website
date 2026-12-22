@@ -122,7 +122,7 @@ watch([automation, () => whole.schemas.value.size], ([found]) => {
   values.value = { ...values.value, ...result.values }
   deskLeft.value = result.left
 }, { immediate: true })
-const filledText = computed(() => (whole.earlier.value?.trigger_event?.kind === 'manual' && fields.value.length ? `Filled in from the start of ${formatDateTime(whole.earlier.value.created_at)}. Nothing starts until you press Start.` : ''))
+const filledText = computed(() => (whole.earlier.value?.trigger_event?.kind === 'manual' && fields.value.length ? `From ${formatDateTime(whole.earlier.value.created_at)}. Review before starting.` : ''))
 
 const said = ref<{ tone: 'error'; text: string } | null>(null)
 const unconfirmed = ref(false)
@@ -164,16 +164,16 @@ const runsRoute = computed(() => ({ name: 'compute', query: { tab: 'monitor', wo
 
     <div class="w-full px-4 py-6 sm:px-6">
       <SectionSkeleton v-if="whole.loadState.value === 'loading'" />
-      <EmptyState v-else-if="whole.loadState.value === 'missing'" title="No workflow with this ID" description="It may have been deleted, or it belongs to a group you cannot read.">
+      <EmptyState v-else-if="whole.loadState.value === 'missing'" title="Workflow unavailable" description="Possibly deleted or inaccessible">
         <Button variant="outline" size="sm" as-child><RouterLink :to="{ name: 'compute', query: { tab: 'monitor' }, hash: '#monitor-workflows' }">All workflows</RouterLink></Button>
       </EmptyState>
-      <ErrorPanel v-else-if="whole.loadState.value === 'error'" :message="whole.error.value || 'The workflow could not be read.'" @retry="whole.reload" />
+      <ErrorPanel v-else-if="whole.loadState.value === 'error'" :message="whole.error.value || 'Workflow unavailable'" @retry="whole.reload" />
       <div v-else-if="automation" class="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,1fr)_400px]">
         <div class="min-w-0 space-y-8">
           <section data-about>
             <SectionHeading title="About this workflow" :icon="Info" />
             <div class="surface p-5">
-            <p class="text-sm text-foreground">This starts the whole workflow, every step in its order, as it is saved now.</p>
+            <p class="text-sm text-foreground">Runs the entire saved workflow</p>
             <dl class="mt-3 grid gap-x-6 gap-y-3 text-sm sm:grid-cols-[auto_minmax(0,1fr)]">
               <div>
                 <dt class="text-xs text-muted-foreground">State</dt>
@@ -199,7 +199,7 @@ const runsRoute = computed(() => ({ name: 'compute', query: { tab: 'monitor', wo
               </li>
             </ol>
             <p v-if="whole.earlier.value && whole.earlier.value.revision !== automation.revision" class="mt-3 text-xs text-muted-foreground" data-revision>
-              The workflow changed since the earlier start. This start uses the workflow as it is saved now.
+              Workflow changed. This start uses the current version.
             </p>
             </div>
           </section>
@@ -208,12 +208,12 @@ const runsRoute = computed(() => ({ name: 'compute', query: { tab: 'monitor', wo
             <SectionHeading title="Conditions" :icon="Filter" />
             <div class="surface p-5">
             <template v-if="conditions.length">
-              <p class="text-sm">Its conditions are checked first. If one does not hold, the start is skipped and no step runs.</p>
+              <p class="text-sm">Unmet conditions skip the entire start</p>
               <ul class="mt-2 list-disc space-y-1 pl-5 text-sm"><li v-for="line in conditions" :key="line">{{ line }}</li></ul>
             </template>
-            <p v-else class="text-sm">It has no conditions, so a start goes ahead.</p>
+            <p v-else class="text-sm">No conditions</p>
             <template v-if="limits.length">
-              <p class="mt-3 text-sm">A start beyond one of its limits is refused, and you can try again later.</p>
+              <p class="mt-3 text-sm">Starts over the limit are refused</p>
               <ul class="mt-2 list-disc space-y-1 pl-5 text-sm"><li v-for="line in limits" :key="line">{{ line }}</li></ul>
             </template>
             </div>
@@ -223,7 +223,7 @@ const runsRoute = computed(() => ({ name: 'compute', query: { tab: 'monitor', wo
             <SectionHeading title="What starts it" :icon="Radio" />
             <div class="surface p-5">
             <Notice v-if="keptGone" tone="warning" data-event-gone>
-              This kept event was started or removed in the meantime, so nothing can start from it here.
+              Event already started or removed
               <RouterLink :to="{ name: 'workflow-events', params: { automationId }, query: { node: automation.host_node } }" class="ml-1 text-primary hover:underline">Open the events of {{ automation.name }}</RouterLink>
             </Notice>
             <template v-else-if="kept">
@@ -232,16 +232,16 @@ const runsRoute = computed(() => ({ name: 'compute', query: { tab: 'monitor', wo
                 <div><dt class="text-xs text-muted-foreground">Kept since</dt><dd>{{ formatDateTime(kept.kept_at) }}</dd></div>
                 <div><dt class="text-xs text-muted-foreground">Kept because</dt><dd>{{ keptReason(kept.reason) }}</dd></div>
               </dl>
-              <p class="mt-3 text-xs text-muted-foreground">The node starts it from this event, as if the event arrived now. A started event is no longer kept.</p>
+              <p class="mt-3 text-xs text-muted-foreground">Runs this event now and removes it from kept events.</p>
             </template>
-            <p v-else class="text-sm text-muted-foreground">The kept events could not be read.</p>
+            <p v-else class="text-sm text-muted-foreground">Kept events unavailable</p>
             </div>
           </section>
 
           <section v-else-if="fields.length || whole.earlierMissing.value || filledText || deskLeft.length"  data-values>
             <SectionHeading title="Values" :icon="SlidersHorizontal" />
             <div class="surface p-5">
-            <Notice v-if="whole.earlierMissing.value" tone="warning" class="mb-4">The start to fill in from is not known here. The form is empty.</Notice>
+            <Notice v-if="whole.earlierMissing.value" tone="warning" class="mb-4">Previous start unavailable. Form empty.</Notice>
             <p v-else-if="filledText" class="mb-3 text-xs text-muted-foreground" data-again>{{ filledText }}</p>
             <Notice v-if="deskLeft.length" tone="warning" class="mb-4" :lines="deskLeft.map((file) => `${file.name}: ${file.reason}`)" data-desk-left>
               {{ deskLeft.length }} selected {{ deskLeft.length === 1 ? 'file is' : 'files are' }} not used here.

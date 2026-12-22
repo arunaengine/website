@@ -140,13 +140,13 @@ describe('AssistantView', () => {
 
   it('greets an empty chat with prompts that fill the message box', async () => {
     const { root } = await mountApp(AssistantView)
-    expect(content(root)).toContain('What can I help you with?')
+    expect(content(root)).toContain('How can I help?')
     expect(has(root, 'data-messages')).toBe(false)
 
     const chips = nodes(root).filter((node) => node.tag === 'button' && String(node.props.class ?? '').includes('surface-link'))
     await click(chips[0])
 
-    expect(chat.draft.value).toBe('Help me describe a dataset I want to publish.')
+    expect(chat.draft.value).toBe('Describe a dataset')
   })
 
   it('shows the conversation once a turn exists', async () => {
@@ -154,7 +154,7 @@ describe('AssistantView', () => {
     const { root } = await mountApp(AssistantView)
 
     expect(has(root, 'data-messages')).toBe(true)
-    expect(content(root)).not.toContain('What can I help you with?')
+    expect(content(root)).not.toContain('How can I help?')
   })
 
   it('keeps the chat on screen when the page mounts', async () => {
@@ -243,7 +243,7 @@ describe('AssistantView', () => {
 
     expect(has(root, 'data-empty')).toBe(true)
     expect(has(root, 'data-composer')).toBe(false)
-    expect(content(root)).toContain('No AI provider is ready yet')
+    expect(content(root)).toContain('No provider ready')
     expect(JSON.parse(String(element(root, (node) => node.tag === 'a').props['data-to'])))
       .toEqual({ name: 'settings', query: { tab: 'assistant' } })
   })

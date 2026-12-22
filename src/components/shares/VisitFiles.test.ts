@@ -80,7 +80,7 @@ describe('VisitFiles', () => {
     const { root } = await mountApp(VisitFiles, { props: { visit, rootName: 'results', uploads: false } })
 
     await vi.waitFor(() => expect(content(root)).toContain('This share is not available.'))
-    expect(content(root)).not.toContain('This folder is empty.')
+    expect(content(root)).not.toContain('Empty folder')
   })
 
   it('shows no empty folder when the listing failed and lists again on Retry', async () => {
@@ -89,7 +89,7 @@ describe('VisitFiles', () => {
     fetch.mockImplementationOnce(async () => new Response(JSON.stringify({ error: 'unreachable', code: 'range_unavailable' }), { status: 503 }))
     const { root } = await mountApp(VisitFiles, { props: { visit, rootName: 'results', uploads: false } })
     await vi.waitFor(() => expect(content(root)).toContain('Try again later.'))
-    expect(content(root)).not.toContain('This folder is empty.')
+    expect(content(root)).not.toContain('Empty folder')
 
     fetch.mockImplementation(answer)
     await click(button(root, 'Retry'))

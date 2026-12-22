@@ -76,8 +76,8 @@ watch(
 // Step 0 picks the lane; the realm lane runs 1..4 and the device lane 1..3.
 type WizardAudience = 'realm' | 'device'
 
-const SERVER_STEPS = ['Who it is for', 'Kind', 'Create secret', 'Configure node', 'Watch it join']
-const DEVICE_STEPS = ['Who it is for', 'Device', 'Hand off', 'Watch it join']
+const SERVER_STEPS = ['Node owner', 'Kind', 'Create secret', 'Configure node', 'Watch it join']
+const DEVICE_STEPS = ['Node owner', 'Device', 'Hand off', 'Watch it join']
 
 const audience = ref<WizardAudience | null>(null)
 const currentStep = ref(0)
@@ -86,15 +86,15 @@ const wizardSteps = computed(() => (audience.value === 'device' ? DEVICE_STEPS :
 const AUDIENCE_OPTIONS: KindOption[] = [
   {
     value: 'realm',
-    title: 'A node for my realm',
+    title: 'Realm node',
     icon: Server,
-    description: 'A server you operate. It stores and serves the data of the realm around the clock.',
+    description: 'Your server hosts realm data',
   },
   {
     value: 'device',
-    title: 'A device of mine',
+    title: 'Personal device',
     icon: Laptop,
-    description: 'A laptop or workstation of your own. The realm stores no other data on it.',
+    description: 'Holds only your own data',
   },
 ]
 
@@ -251,7 +251,7 @@ const watchStages = computed<WatchStage[]>(() => {
       key: 'claim',
       label: 'Claimed by a node',
       state: 'failed',
-      detail: 'The secret expired before any node claimed it.',
+      detail: 'Expired before use',
     })
     stages.push({ key: 'connect', label: 'Connected to the realm', state: 'pending' })
     return stages
@@ -280,7 +280,7 @@ const watchStages = computed<WatchStage[]>(() => {
     return stages
   }
 
-  stages.push({ key: 'claim', label: 'Waiting for a node to claim the secret', state: 'active' })
+  stages.push({ key: 'claim', label: 'Awaiting node claim', state: 'active' })
   stages.push({ key: 'connect', label: 'Connected to the realm', state: 'pending' })
   return stages
 })
@@ -332,7 +332,6 @@ const secretRows = computed<SecretRow[]>(() =>
     <PageHeader
       title="Node onboarding"
       :crumbs="[{ label: 'Node onboarding' }]"
-      description="Create a one-time secret, set up the node with it and watch it join."
       :icon="ServerCog"
       :docs="{ topic: 'realm-nodes-groups', section: 'Nodes and the realm' }"
     >
@@ -354,20 +353,14 @@ const secretRows = computed<SecretRow[]>(() =>
       <section class="surface mx-auto max-w-xl p-8 text-center">
         <ShieldCheck class="mx-auto h-8 w-8 text-muted-foreground/70" />
         <h2 class="mt-3 font-display text-base font-semibold text-foreground">Realm admin access required</h2>
-        <p class="mt-1.5 text-sm text-muted-foreground">
-          {{
-            currentUser
-              ? 'Only realm admins may add nodes to this realm.'
-              : 'Sign in with a realm admin account to add nodes.'
-          }}
-        </p>
+        <p v-if="!currentUser" class="mt-1.5 text-sm text-muted-foreground">Sign in as a realm admin.</p>
       </section>
     </div>
 
     <!-- Gated content: wizard + outstanding secrets -->
     <div v-else class="w-full space-y-8 px-4 py-6 sm:px-6">
       <section aria-labelledby="onboarding-wizard-heading">
-        <SectionHeading id="onboarding-wizard-heading" title="Add a node" :icon="ServerCog" />
+        <SectionHeading id="onboarding-wizard-heading" title="Add node" :icon="ServerCog" />
         <div class="surface">
         <div class="border-b border-border-subtle px-5 py-4">
           <WizardSteps :steps="wizardSteps" :current="currentStep" />
@@ -376,16 +369,12 @@ const secretRows = computed<SecretRow[]>(() =>
         <div class="p-5">
           <!-- Step 1: Audience -->
           <div v-if="currentStep === 0" class="space-y-5">
-            <p class="text-sm text-muted-foreground">
-              Who is this node for? It decides how the node joins and what it is trusted to do.
-            </p>
             <KindSelectStep
               :options="AUDIENCE_OPTIONS"
               :model-value="audience"
               @update:model-value="(v) => (audience = v as WizardAudience)"
             />
             <div class="flex items-center justify-end gap-3">
-              <span v-if="!audience" class="text-xs text-muted-foreground">Choose one to continue</span>
               <Button :disabled="!audience" @click="currentStep = 1">
                 Continue <ArrowRight class="h-4 w-4" />
               </Button>
@@ -402,7 +391,7 @@ const secretRows = computed<SecretRow[]>(() =>
           <!-- Step 2: Kind -->
           <div v-else-if="currentStep === 1" class="space-y-5">
             <p class="text-sm text-muted-foreground">
-              Choose what the new node is trusted to do in the realm. This is baked into the onboarding secret.
+              Secret determines the node’s role
             </p>
             <KindSelectStep
               :options="KIND_OPTIONS"
@@ -434,7 +423,7 @@ const secretRows = computed<SecretRow[]>(() =>
               <div class="max-w-xs">
                 <label class="text-xs font-medium text-foreground">Expires after</label>
                 <Select v-model="expiresIn" :options="EXPIRY_OPTIONS" class="mt-1" />
-                <p class="mt-1 text-xs text-muted-foreground">The node clamps this to between 1 minute and 24 hours.</p>
+                <p class="mt-1 text-xs text-muted-foreground">1 minute to 24 hours</p>
               </div>
               <Notice v-if="mintError" tone="error">{{ mintError }}</Notice>
               <div class="flex justify-between">
@@ -457,7 +446,7 @@ const secretRows = computed<SecretRow[]>(() =>
           <!-- Step 4: Configure -->
           <div v-else-if="currentStep === 3" class="space-y-5">
             <p class="text-sm text-muted-foreground">
-              Configure the new node and copy one of the snippets below onto it. The onboarding secret is embedded in both.
+              Copy either configuration. Both contain the onboarding secret.
             </p>
             <div class="grid gap-4 sm:grid-cols-3">
               <div>
@@ -522,12 +511,11 @@ const secretRows = computed<SecretRow[]>(() =>
             <CodeSnippet
               title="docker run"
               :code="runCommand"
-              hint="One command, same configuration as the compose file below."
             />
             <CodeSnippet
               title=".env"
               :code="envBlock"
-              hint="Boot the node with this environment (docker --env-file, or a .env next to the binary)."
+              hint="Use docker --env-file or put .env beside the binary."
             />
             <CodeSnippet title="docker-compose.yml" :code="composeSnippet" />
 
@@ -538,15 +526,14 @@ const secretRows = computed<SecretRow[]>(() =>
 
             <div class="flex justify-between">
               <Button variant="outline" @click="currentStep = 2"><ArrowLeft class="h-4 w-4" /> Back</Button>
-              <Button @click="goToWatch"><ServerCog class="h-4 w-4" /> Start the node &amp; watch it join</Button>
+              <Button @click="goToWatch"><ServerCog class="h-4 w-4" /> Start node</Button>
             </div>
           </div>
 
           <!-- Step 5: Watch -->
           <div v-else class="space-y-5">
             <p class="text-sm text-muted-foreground">
-              Boot the node with the configuration above. This page polls the realm and updates as the node claims the
-              secret and connects.
+              Start node. Status updates automatically.
             </p>
             <ClaimWatchStep :stages="watchStages" :error="watchState.lastError">
               <template #actions>
@@ -557,7 +544,7 @@ const secretRows = computed<SecretRow[]>(() =>
                   <Button size="sm"><ExternalLink class="h-4 w-4" /> Open in Status</Button>
                 </RouterLink>
                 <Button v-if="watchTerminal" variant="outline" size="sm" @click="reset">
-                  {{ watchTerminal === 'expired' ? 'Mint a new secret' : 'Onboard another node' }}
+                  {{ watchTerminal === 'expired' ? 'New secret' : 'Onboard another node' }}
                 </Button>
               </template>
             </ClaimWatchStep>
@@ -584,7 +571,6 @@ const secretRows = computed<SecretRow[]>(() =>
             compact
             :icon="KeyRound"
             title="No outstanding secrets"
-            description="Add a node above. Its secret waits here until the node has used it."
           >
           </EmptyState>
           <SecretsTable

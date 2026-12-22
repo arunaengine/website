@@ -231,22 +231,11 @@ watch([knownBucket, nodeId, sessionEpoch], async ([name, node]) => {
   if (run === usageRun) usage.value = counted
 }, { immediate: true })
 const plural = (count: number, one: string, many: string) => `${formatNumber(count)} ${count === 1 ? one : many}`
+// The figures stand on the Overview tab, so the header names only the place.
 const summary = computed(() => {
-  const held = usage.value
-  const parts: string[] = []
-  // The tables of a table bucket live in its catalog, so its file count says nothing.
-  if (held && !tableBucket.value) {
-    const lower = held.complete ? '' : 'at least '
-    parts.push(`${lower}${formatBytes(held.logical_bytes)} stored`)
-    if (held.referenced_bytes) parts.push(`${lower}${formatBytes(held.referenced_bytes)} referenced`)
-    parts.push(`${lower}${plural(held.objects, 'file', 'files')}`)
-    if (held.delete_markers) parts.push(plural(held.delete_markers, 'deletion mark', 'deletion marks'))
-    if (held.open_multipart_uploads) parts.push(plural(held.open_multipart_uploads, 'unfinished upload', 'unfinished uploads'))
-  }
   const where = memberNodes.value.length ? memberNodes.value : [nodeId.value]
   const names = where.map((id) => realmNodes.displayName(id ?? realmNodes.localNodeId.value))
-  parts.push(`on ${names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names[0]}`)
-  return parts.join(', ')
+  return names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : (names[0] ?? '')
 })
 
 const browserLink = computed(() => ({
@@ -267,9 +256,9 @@ const browserLink = computed(() => ({
       :crumbs="[{ label: bucket, to: browserLink }, { label: 'Settings' }]"
       :docs="{ topic: 'where-data-lives', section: 'Buckets' }"
     >
-      <template v-if="!resolving && !choices && summary" #description>{{ summary.replace(/^./, (first) => first.toUpperCase()) }}</template>
+      <template v-if="!resolving && !choices && summary" #description>{{ summary }}</template>
       <template #actions>
-        <Button variant="outline" size="sm" as-child><RouterLink :to="browserLink"><FolderOpen class="h-4 w-4" /> Open the files</RouterLink></Button>
+        <Button variant="outline" size="sm" as-child><RouterLink :to="browserLink"><FolderOpen class="h-4 w-4" /> Open files</RouterLink></Button>
       </template>
     </PageHeader>
 
@@ -284,9 +273,9 @@ const browserLink = computed(() => ({
     </div>
     <div v-else-if="choices" class="px-4 py-6 sm:px-6">
       <Notice :tone="choices.partial ? 'warning' : 'info'">
-        <p v-if="choices.holders.length > 1">Several buckets have this name. Choose the node of the one to open.</p>
-        <p v-if="choices.partial">Not every node answered, so a bucket with this name may be missing here. Choose a node or search again.</p>
-        <p v-else-if="!choices.holders.length">No bucket with this name was found.</p>
+        <p v-if="choices.holders.length > 1">Multiple matches. Choose a node.</p>
+        <p v-if="choices.partial">Some nodes unavailable. Choose a node or retry.</p>
+        <p v-else-if="!choices.holders.length">No matching bucket</p>
         <div class="mt-2 flex flex-wrap items-center gap-2">
           <Button v-for="hit in choices.holders" :key="hit.set_id ?? hit.node_id" variant="outline" size="sm" @click="choose(hit)">
             {{ choiceLabel(hit) }}
@@ -314,19 +303,18 @@ const browserLink = computed(() => ({
         <div v-if="usage && !tableBucket" class="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
           <OverviewCell label="Stored" :icon="HardDrive" :to="tabs.some((entry) => entry.value === 'storage') ? { query: { ...route.query, tab: 'storage' } } : undefined">
             <template #value>{{ usage.complete ? '' : 'at least ' }}{{ formatBytes(usage.logical_bytes) }}</template>
-            <span>{{ usage.referenced_bytes ? `${formatBytes(usage.referenced_bytes)} referenced` : 'All versions together' }}</span>
+            <span>{{ usage.referenced_bytes ? `${formatBytes(usage.referenced_bytes)} referenced` : 'All versions' }}</span>
           </OverviewCell>
           <OverviewCell label="Files" :icon="Files" :to="browserLink">
             <template #value>{{ formatNumber(usage.objects) }}</template>
             <span>{{ plural(usage.versions, 'version', 'versions') }}</span>
           </OverviewCell>
           <OverviewCell v-if="tabs.some((entry) => entry.value === 'access')" label="Access" :icon="Users" :to="{ query: { ...route.query, tab: 'access' } }">
-            <template #value><span class="text-lg">Who may read it</span></template>
-            <span>Group, public folders and links</span>
+            <template #value><span class="text-lg">Group</span></template>
+            <span>Public folders, links</span>
           </OverviewCell>
           <OverviewCell label="Encryption" :icon="Lock" :to="{ query: { ...route.query, tab: 'encryption' } }">
             <template #value><span class="text-lg">Keys and locks</span></template>
-            <span>Who can open the files</span>
           </OverviewCell>
         </div>
         <BucketLinkNote v-if="!nodeId" :bucket="bucket" :group-id="groupId" />
@@ -342,7 +330,7 @@ const browserLink = computed(() => ({
             <IconTile :icon="Trash2" tone="failed" size="sm" />
             <span class="min-w-0 flex-1">
               <span class="block text-sm font-medium text-status-failed">Delete bucket</span>
-              <span class="block text-[13px] leading-[18px] text-muted-foreground">Removes the bucket, or every file and version in it for good.</span>
+              <span class="block text-[13px] leading-[18px] text-muted-foreground">Can permanently delete all versions</span>
             </span>
             <ChevronDown class="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
           </summary>

@@ -27,9 +27,9 @@ async function header(make: () => unknown) {
 
 describe('detail dialog', () => {
   it('names and describes itself by the heading and the line under it, which stay as they are', async () => {
-    const { inside } = await header(() => [h('h2', { class: 'text-base' }, 'Install a plugin'), h('p', { class: 'text-xs' }, 'The plugin acts in its group.')])
+    const { inside } = await header(() => [h('h2', { class: 'text-base' }, 'Install plugin'), h('p', { class: 'text-xs' }, 'The plugin acts in its group.')])
     const title = element(inside('title-mark')!, (node) => node.tag === 'h2')
-    expect([content(title), title.props.class]).toEqual(['Install a plugin', 'text-base'])
+    expect([content(title), title.props.class]).toEqual(['Install plugin', 'text-base'])
     const line = element(inside('description-mark')!, (node) => node.tag === 'p')
     expect([content(line), line.props.class]).toEqual(['The plugin acts in its group.', 'text-xs'])
   })

@@ -55,7 +55,7 @@ describe('recent runs', () => {
   })
 
   it('says so while reading, when the read failed, and when there are none', async () => {
-    for (const [state, text] of [['loading', 'Reading your runs'], ['failed', 'could not be read'], ['ready', 'No runs yet.']] as const) {
+    for (const [state, text] of [['loading', 'Loading'], ['failed', 'could not be read'], ['ready', 'No runs']] as const) {
       const mounted = await mountApp(RecentRunsCard, { props: { runs: [], state } })
       expect(content(mounted.root)).toContain(text)
       mounted.app.unmount()

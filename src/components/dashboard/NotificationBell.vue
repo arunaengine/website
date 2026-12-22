@@ -154,7 +154,6 @@ function markOnly(event: Event, n: ApiNotification) {
         <EmptyState
           v-else-if="!items.length"
           title="You're all caught up"
-          description="Notifications about your groups and this realm will appear here."
         />
         <!-- rows -->
         <template v-else>

@@ -53,11 +53,11 @@ const files = (doc: MetadataDoc) => doc.linkedObjects?.length ?? 0
       </template>
     </SectionHeading>
     <div class="surface flex flex-1 flex-col overflow-hidden">
-      <p v-if="!settled" class="px-5 py-4 text-xs text-muted-foreground">Reading the latest datasets…</p>
+      <p v-if="!settled" class="px-5 py-4 text-xs text-muted-foreground">Loading…</p>
       <!-- The walk stopped early or only the loaded window was read: older datasets may exist. -->
       <p v-else-if="!shown.length && !knownNone" class="px-5 py-4 text-xs text-muted-foreground">No recent datasets.</p>
       <div v-else-if="!shown.length" class="flex items-center justify-between gap-3 px-5 py-4 text-xs text-muted-foreground">
-        <span>No datasets you can see yet.</span>
+        <span>No visible datasets</span>
         <RouterLink v-if="currentUser && writable.length" :to="{ name: 'dataset-new' }" class="font-medium text-primary hover:underline">New dataset</RouterLink>
       </div>
       <ul v-else class="divide-y divide-border-subtle">
@@ -71,7 +71,7 @@ const files = (doc: MetadataDoc) => doc.linkedObjects?.length ?? 0
               <span v-if="files(doc)" >{{ files(doc) }} {{ files(doc) === 1 ? 'file' : 'files' }}</span>
               <span v-if="groupName(doc)" >{{ groupName(doc) }}</span>
               <span v-if="doc.license" >{{ licenseOf(doc) }}</span>
-              <span>Updated {{ relativeTime(doc.updatedAt) }}</span>
+              <span><span class="sr-only">Updated </span>{{ relativeTime(doc.updatedAt) }}</span>
             </p>
           </div>
         </li>

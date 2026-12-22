@@ -11,6 +11,6 @@ defineProps<{ question: StorageQuestion; icon?: boolean }>()
     topic="storage-features"
     :section="STORAGE_QUESTIONS[question]"
     :icon="icon"
-    :label="icon ? undefined : 'Which storage feature do I need?'"
+    :label="icon ? undefined : 'Storage guide'"
   />
 </template>

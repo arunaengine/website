@@ -121,8 +121,7 @@ function close(value: boolean) {
     <div class="flex items-center gap-3 px-5 py-3">
       <IconTile :icon="UserPlus" size="sm" />
       <div class="min-w-0 flex-1">
-        <div class="text-sm font-medium text-foreground">Add another account</div>
-        <div class="text-xs text-muted-foreground">Sign in with it once to merge it into this one.</div>
+        <div class="text-xs text-muted-foreground">Sign in to merge accounts</div>
       </div>
       <Button size="sm" variant="outline" :disabled="open" @click="add">Add account</Button>
     </div>
@@ -145,13 +144,13 @@ function close(value: boolean) {
         <DialogDescription v-if="step === 'confirm' || step === 'merging'">
           {{ name }} is closed afterwards. Signing in with it opens this account.
         </DialogDescription>
-        <DialogDescription v-else-if="step === 'choose'">Choose how you sign in with the other account.</DialogDescription>
-        <DialogDescription v-else class="sr-only">Sign in with another account once to merge it into this one.</DialogDescription>
+        <DialogDescription v-else-if="step === 'choose'">Choose sign-in method</DialogDescription>
+        <DialogDescription v-else class="sr-only">Sign in once to merge accounts</DialogDescription>
       </DialogHeader>
 
       <LoginOptions v-if="step === 'choose'" @choose="start" />
       <Spinner v-else-if="step === 'signing'" show-label label="Sign in with the other account in the new window." />
-      <Spinner v-else-if="step === 'loading'" show-label label="Reading the other account…" />
+      <Spinner v-else-if="step === 'loading'" show-label label="Loading account" />
       <div v-else-if="stepTile && step !== 'attached'" class="flex items-start gap-3">
         <IconTile :icon="stepTile.icon" :tone="stepTile.tone" />
         <p v-if="step === 'unregistered'" class="text-sm text-muted-foreground">

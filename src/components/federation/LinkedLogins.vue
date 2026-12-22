@@ -57,7 +57,7 @@ function linkHere() {
       <p class="text-sm text-muted-foreground">Have an account here too? Sign in to link it.</p>
       <Button size="sm" @click="linkHere">Link to my account here</Button>
     </div>
-    <EmptyState v-else-if="!logins.length" compact bare :icon="Globe" title="No sign-ins from other realms" description="One appears here after you sign in to this realm with an account of another one." />
+    <EmptyState v-else-if="!logins.length" compact bare :icon="Globe" title="No external sign-ins" />
     <ul v-else class="divide-y divide-border-subtle">
       <li v-for="entry in logins" :key="entry.login" class="flex flex-wrap items-center gap-3 px-5 py-3">
         <RealmTag :realm-id="entry.realmId" :name="entry.name" />

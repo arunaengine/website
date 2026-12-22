@@ -24,7 +24,6 @@ const tutorial = featureEnabled('tes')
 
 interface Start {
   title: string
-  text: string
   icon: typeof Upload
   tone: TileTone
   to: RouteLocationRaw
@@ -33,52 +32,48 @@ interface Start {
 const starts = computed<Start[]>(() => [
   ...(writable.value.length
     ? [
-        { title: 'Upload files', text: 'Keep them in a bucket on the node you choose.', icon: Upload, tone: 'royal' as const, to: { name: 'buckets', query: { addData: '1' } } },
-        { title: 'Describe a dataset', text: 'Say what the files are, so others find and cite them.', icon: FileJson2, tone: 'aqua' as const, to: { name: 'dataset-new' } },
+        { title: 'Upload files', icon: Upload, tone: 'royal' as const, to: { name: 'buckets', query: { addData: '1' } } },
+        { title: 'Describe a dataset', icon: FileJson2, tone: 'aqua' as const, to: { name: 'dataset-new' } },
       ]
     : []),
   ...(tutorial && shown('compute')
-    ? [{ title: 'Run an analysis', text: 'Pick a tool or a workflow and run it next to the data.', icon: Workflow, tone: 'indigo' as const, to: { name: 'compute', query: { tab: 'catalog' } } }]
+    ? [{ title: 'Run an analysis', icon: Workflow, tone: 'indigo' as const, to: { name: 'compute', query: { tab: 'catalog' } } }]
     : []),
-  { title: 'Work as a group', text: 'Share storage, datasets and runs with your team.', icon: Users, tone: 'navy', to: { name: 'groups' } },
+  { title: 'Work in a group', icon: Users, tone: 'navy', to: { name: 'groups' } },
 ])
 </script>
 
 <template>
-  <section class="surface surface-guide relative overflow-hidden p-5 sm:p-6" aria-labelledby="welcome-heading">
+  <section class="surface surface-guide relative overflow-hidden p-4 sm:p-5" aria-labelledby="welcome-heading">
     <div class="relative">
-      <h2 id="welcome-heading" class="pr-10 font-display text-xl font-semibold leading-7">New here? Start with the basics.</h2>
-      <p class="mt-1 max-w-2xl text-sm text-muted-foreground max-sm:hidden">Aruna keeps research files, describes them as datasets and runs analyses where the data is.</p>
-      <ul class="mt-4 grid grid-cols-2 gap-2.5 sm:mt-5 sm:gap-4" :class="starts.length > 2 ? 'xl:grid-cols-4' : ''">
+      <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 pr-9">
+        <h2 id="welcome-heading" class="font-display text-xl font-semibold leading-7">Get started</h2>
+        <div class="flex flex-wrap items-center gap-2">
+          <Button size="sm" @click="$emit('tour')"><Compass class="h-3.5 w-3.5" /> Take the tour</Button>
+          <Button variant="outline" size="sm" as-child>
+            <RouterLink :to="{ name: 'docs', params: { topic: 'portal-tour' } }"><BookOpen class="h-3.5 w-3.5" /> Docs</RouterLink>
+          </Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger as-child>
+              <Button variant="outline" size="sm" class="max-sm:hidden">Tutorials <ChevronDown class="h-3.5 w-3.5" /></Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" class="w-56">
+              <DropdownMenuItem v-if="tutorial" @click="router.push({ name: 'tutorial-compute' })"><Workflow class="h-3.5 w-3.5" /> Compute tutorial</DropdownMenuItem>
+              <DropdownMenuItem @click="router.push({ name: 'tutorial-profile' })"><ListChecks class="h-3.5 w-3.5" /> Profile tutorial</DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+      </div>
+      <ul class="mt-4 grid grid-cols-2 gap-2.5 sm:gap-4" :class="starts.length > 2 ? 'xl:grid-cols-4' : ''">
         <li v-for="start in starts" :key="start.title">
-          <RouterLink :to="start.to" class="surface surface-link group/start flex h-full items-center gap-2.5 p-2.5 sm:items-start sm:gap-3 sm:p-4">
+          <RouterLink :to="start.to" class="surface surface-link group/start flex h-full items-center gap-2.5 p-2.5 sm:gap-3 sm:p-4">
             <IconTile :icon="start.icon" :tone="start.tone" class="max-sm:size-8" />
-            <span class="min-w-0 flex-1">
-              <span class="flex items-center justify-between gap-2 text-sm font-medium text-foreground">
-                {{ start.title }}
-                <ArrowRight class="size-4 shrink-0 text-muted-foreground transition-transform max-sm:hidden group-hover/start:translate-x-0.5 group-hover/start:text-primary" aria-hidden="true" />
-              </span>
-              <span class="mt-0.5 block text-[13px] leading-[18px] text-muted-foreground max-sm:hidden">{{ start.text }}</span>
-            </span>
+            <span class="min-w-0 flex-1 text-sm font-medium text-foreground">{{ start.title }}</span>
+            <ArrowRight class="size-4 shrink-0 text-muted-foreground transition-transform max-sm:hidden group-hover/start:translate-x-0.5 group-hover/start:text-primary" aria-hidden="true" />
           </RouterLink>
         </li>
       </ul>
-      <div class="mt-5 flex flex-wrap items-center gap-2">
-        <Button size="sm" @click="$emit('tour')"><Compass class="h-3.5 w-3.5" /> Take the tour</Button>
-        <Button variant="outline" size="sm" as-child>
-          <RouterLink :to="{ name: 'docs', params: { topic: 'portal-tour' } }"><BookOpen class="h-3.5 w-3.5" /> Open the docs</RouterLink>
-        </Button>
-        <DropdownMenu>
-          <DropdownMenuTrigger as-child>
-            <Button variant="outline" size="sm" class="max-sm:hidden">Tutorials <ChevronDown class="h-3.5 w-3.5" /></Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" class="w-56">
-            <DropdownMenuItem v-if="tutorial" @click="router.push({ name: 'tutorial-compute' })"><Workflow class="h-3.5 w-3.5" /> Compute tutorial</DropdownMenuItem>
-            <DropdownMenuItem @click="router.push({ name: 'tutorial-profile' })"><ListChecks class="h-3.5 w-3.5" /> Profile tutorial</DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </div>
     </div>
-    <IconButton label="Not now" class="absolute right-3 top-3" @click="$emit('hide')"><X class="h-4 w-4" /></IconButton>
+    <IconButton label="Not now" class="absolute right-3 top-3 sm:top-4" @click="$emit('hide')"><X class="h-4 w-4" /></IconButton>
   </section>
 </template>

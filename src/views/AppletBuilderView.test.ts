@@ -101,7 +101,7 @@ beforeEach(() => {
 describe('new applet page', () => {
   it('says why no applet can be made here', async () => {
     groupId.value = null
-    expect(content(await render())).toContain('Choose a group to build an applet for it.')
+    expect(content(await render())).toContain('Choose a group')
     groupId.value = 'g1'
     writes.value = false
     expect(content(await render())).toContain('You may not create applets in Reef lab')

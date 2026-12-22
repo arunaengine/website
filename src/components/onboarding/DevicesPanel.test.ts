@@ -169,7 +169,7 @@ describe('devices panel', () => {
 
   it('says the realm caps nothing when it does not', async () => {
     devices.value = [device()]
-    expect(await text()).toContain('Your devices 1 Add a device')
+    expect(await text()).toContain('Your devices 1 Add device')
   })
 
   it('states what removing a device costs before it is removed', () => {
@@ -178,7 +178,7 @@ describe('devices panel', () => {
   })
 
   it('offers an empty account nothing to remove', async () => {
-    expect(await text()).toContain('No devices on your account yet')
+    expect(await text()).toContain('No devices')
   })
 
   it('surfaces a refusal over the list', async () => {

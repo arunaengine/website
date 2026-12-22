@@ -47,7 +47,7 @@ describe('trigger proposals', () => {
     const result = accepted(proposeTrigger(draft(), offer(), { trigger: nightly }))
 
     expect(result.plan!.triggers).toEqual([{ kind: 'schedule', every: 'day', at: '02:00', zone: 'Europe/Berlin' }])
-    expect(result.lines).toEqual(['Every day at 02:00\u00a0CET.', 'In place of: Someone presses Run.'])
+    expect(result.lines).toEqual(['Every day at 02:00\u00a0CET.', 'In place of: Manual.'])
   })
 
   it('changes one trigger in place and keeps the rest of the draft', () => {

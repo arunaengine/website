@@ -58,7 +58,7 @@ watch(
             aria-labelledby="discard-draft-title"
             class="w-full max-w-xs rounded-lg border border-border bg-popover p-4 text-center shadow-xl"
           >
-            <h2 id="discard-draft-title" class="text-sm font-semibold text-foreground">Discard this draft?</h2>
+            <h2 id="discard-draft-title" class="text-sm font-semibold text-foreground">Discard draft</h2>
             <p class="mt-1 text-xs text-muted-foreground">Your changes will be lost and cannot be recovered.</p>
             <div class="mt-4 flex justify-center gap-2">
               <Button variant="outline" size="sm" @click="emit('keep')">Keep editing</Button>

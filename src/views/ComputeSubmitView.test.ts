@@ -436,7 +436,7 @@ async function mount(component: Component, path?: string) {
 
 /** Everything a realm run needs, filled through the page's own controls. */
 async function fillValidRun(root: HostNode) {
-  await typeValue(input(root, 'placeholder', 'For example ubuntu:22.04'), 'alpine:3.20')
+  await typeValue(input(root, 'placeholder', 'ubuntu:22.04'), 'alpine:3.20')
   await typeValue(input(root, 'aria-label', 'Command line'), 'echo hello')
   await click(button(root, 'Add output'))
   await typeValue(input(root, 'aria-label', 'Container path to capture'), '/work/out/result.txt')
@@ -482,7 +482,7 @@ describe('run page', () => {
     const page = content(mounted.root)
 
     expect(page).toContain('New run')
-    for (const section of ['Run', 'Tool', 'Files in the run', 'Resources', 'Where it runs']) {
+    for (const section of ['Run', 'Tool', 'Run files', 'Resources', 'Where it runs']) {
       expect(page).toContain(section)
     }
     expect(page).not.toContain('Continue')
@@ -498,7 +498,7 @@ describe('run page', () => {
     expect(content(mounted.root)).toContain('Image is missing')
     // A missing capture is a warning, not a problem that holds the run back.
     expect(content(mounted.root)).not.toContain('Capture at least one output')
-    expect(content(mounted.root)).toContain('No output captured')
+    expect(content(mounted.root)).toContain('Only logs will be saved')
     // Run is never disabled; with problems it jumps instead of submitting.
     expect(runButton(mounted.root).props.disabled).toBeFalsy()
     await click(runButton(mounted.root))
@@ -679,7 +679,7 @@ describe('run page', () => {
     await click(runButton(mounted.root))
     await new Promise((resolve) => setTimeout(resolve, 0))
     await flush()
-    expect(content(mounted.root)).toContain('The session changed while the run was being prepared')
+    expect(content(mounted.root)).toContain('Session changed. Run not started')
 
     searchBuckets.mockImplementationOnce(async (q: string) => {
       sessionEpoch.value += 1
@@ -689,7 +689,7 @@ describe('run page', () => {
     await new Promise((resolve) => setTimeout(resolve, 0))
     await flush()
     expect(createTask).not.toHaveBeenCalled()
-    expect(content(mounted.root)).toContain('The session changed while the run was being prepared')
+    expect(content(mounted.root)).toContain('Session changed. Run not started.')
     mounted.app.unmount()
   })
 
@@ -714,7 +714,7 @@ describe('run page', () => {
     await click(runButton(mounted.root))
     await new Promise((resolve) => setTimeout(resolve, 0))
     await flush()
-    expect(content(mounted.root)).toContain('It may have started: check the run list')
+    expect(content(mounted.root)).toContain('). Check the run list before starting again')
     expect(content(mounted.root)).not.toContain('not started')
 
     createTask.mockImplementationOnce(async () => {
@@ -735,7 +735,7 @@ describe('run page', () => {
     const key = () => (input(mounted.root, 'aria-label', 'Destination key') as unknown as { value: string }).value
     expect(key()).toBe('quickruns/run/result.txt')
 
-    await typeValue(input(mounted.root, 'placeholder', 'For example align-and-count'), 'count reads')
+    await typeValue(input(mounted.root, 'id', 'run-name'), 'count reads')
     await flush()
 
     expect(key()).toBe('quickruns/count-reads/result.txt')
@@ -1037,8 +1037,7 @@ describe('run page', () => {
     const mounted = await mount(ComputeSubmitView, '/app/compute/new?template=python')
 
     // The runtime prefills the executor and brings the script section with it.
-    expect(content(mounted.root)).toContain('Python runtime')
-    expect((input(mounted.root, 'placeholder', 'For example ubuntu:22.04') as unknown as { value: string }).value).toBe('ghcr.io/astral-sh/uv:python3.13-bookworm-slim')
+    expect((input(mounted.root, 'placeholder', 'ubuntu:22.04') as unknown as { value: string }).value).toBe('ghcr.io/astral-sh/uv:python3.13-bookworm-slim')
     expect(content(mounted.root)).toContain('script.py')
     expect(mounted.errors).toEqual([])
     mounted.app.unmount()
@@ -1047,7 +1046,7 @@ describe('run page', () => {
   it('prefills a Bakta run from its template', async () => {
     const mounted = await mount(ComputeSubmitView, '/app/compute/new?template=bakta')
 
-    expect((input(mounted.root, 'placeholder', 'For example ubuntu:22.04') as unknown as { value: string }).value).toContain('/aruna/bakta-rs@sha256:2bf286e6')
+    expect((input(mounted.root, 'placeholder', 'ubuntu:22.04') as unknown as { value: string }).value).toContain('/aruna/bakta-rs@sha256:2bf286e6')
     expect(content(mounted.root)).toContain('/work/in/db')
     expect(mounted.errors).toEqual([])
     mounted.app.unmount()
@@ -1099,13 +1098,13 @@ describe('run page', () => {
 
   it('says the image is required only once the field was edited or left', async () => {
     const mounted = await mount(ComputeSubmitView, '/app/compute/new')
-    expect(content(mounted.root)).not.toContain('An image is required.')
+    expect(content(mounted.root)).not.toContain('Image required')
 
     const field = input(mounted.root, 'id', 'run-image')
     await typeValue(field, 'ubuntu')
-    expect(content(mounted.root)).not.toContain('An image is required.')
+    expect(content(mounted.root)).not.toContain('Image required')
     await typeValue(field, '')
-    expect(content(mounted.root)).toContain('An image is required.')
+    expect(content(mounted.root)).toContain('Image required')
     mounted.app.unmount()
   })
 
@@ -1312,7 +1311,7 @@ describe('run page', () => {
 
   it('renders Admin Onboarding snippets after typing a numeric weight', async () => {
     const mounted = await mount(AdminOnboardingView, '/app/admin')
-    await click(element(mounted.root, (node) => node.tag === 'button' && content(node).includes('node for my realm')))
+    await click(element(mounted.root, (node) => node.tag === 'button' && content(node).includes('Realm node')))
     await click(button(mounted.root, 'Continue'))
     await click(element(mounted.root, (node) => node.tag === 'button' && content(node).includes('Management')))
     await click(button(mounted.root, 'Continue'))

@@ -23,8 +23,8 @@ describe('watch event availability', () => {
   it('says that a dataset watch covers new datasets only', () => {
     const [dataset] = eventsFor('meta')
 
-    expect(dataset.description).toContain('new dataset is created under this path')
-    expect(dataset.description).toContain('Edits to a dataset that already exists are not covered')
+    expect(dataset.description).toContain('New datasets under this path, including subpaths. Edits excluded')
+    expect(dataset.description).toContain('Edits excluded')
   })
 
   it('marks the two source-bound sync kinds', () => {

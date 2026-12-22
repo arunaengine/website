@@ -64,7 +64,7 @@ describe('preview finding placement', () => {
       ruleId: 'profile:name',
       pointer: '/name',
       fieldId: 'name',
-      message: 'Name is required.',
+      message: 'Name required',
       severity: 'error',
     }]
 

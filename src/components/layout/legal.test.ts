@@ -68,7 +68,7 @@ describe('legal links', () => {
     const html = await render(SideNav)
     const links = legalNav(html)
 
-    expect(html).toMatch(/<span>Collapse<\/span><\/button>.*<button[^>]*>.*<span>Legal<\/span><\/button>/s)
+    expect(html).toMatch(/aria-label="Collapse sidebar".*<button[^>]*>.*<span>Legal<\/span><\/button>/s)
     expect(links).toMatch(/<a href="https:\/\/uni\.example\.org\/imprint" target="_blank" rel="noopener noreferrer" class="text-primary hover:underline">Imprint<\/a>/)
     expect(links).toMatch(/<a href="\/legal\/1"[^>]*class="text-primary hover:underline">Terms of service<\/a>/)
     expect(links).not.toContain('<svg')

@@ -22,8 +22,8 @@ const install = (extra: Partial<InstallView>) => ({ id: 'i1', plugin: 'fastq-qc'
 
 describe('rows of what waits', () => {
   it('lists a first approval and a change, never a workflow without a request', () => {
-    expect(workflowRow(automation({ lifecycle: 'waiting_for_approval', pending }), true, NOW)).toMatchObject({ kind: 'workflow', what: 'First approval. Someone presses Run.', by: { person: 'u1' }, at: pending.requested_at })
-    expect(workflowRow(automation({ pending, approved_by: 'u3' }), false, NOW)?.what).toBe('A change to the approved workflow. The approved one keeps running meanwhile.')
+    expect(workflowRow(automation({ lifecycle: 'waiting_for_approval', pending }), true, NOW)).toMatchObject({ kind: 'workflow', what: 'First approval. Manual.', by: { person: 'u1' }, at: pending.requested_at })
+    expect(workflowRow(automation({ pending, approved_by: 'u3' }), false, NOW)?.what).toBe('Revision pending. Approved version still runs.')
     expect(workflowRow(automation({}), true, NOW)).toBeNull()
     expect(workflowRow(automation({ lifecycle: 'removed', pending }), true, NOW)).toBeNull()
   })
@@ -125,7 +125,7 @@ describe('the line after a review', () => {
     expect(endLine('approve', 'Count genes')).toEqual({ tone: 'success', text: 'Approved Count genes.' })
     expect(endLine('reject', 'Count genes')?.text).toBe('Rejected Count genes.')
     expect(endLine('meantime', 'Count genes')?.tone).toBe('warning')
-    expect(endLine('decided', 'Check FASTQ quality')?.text).toContain('no longer waits')
+    expect(endLine('decided', 'Check FASTQ quality')?.text).toContain('was decided or withdrawn')
     expect(endLine('stale', 'Count genes')).toBeNull()
   })
 })

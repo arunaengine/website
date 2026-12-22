@@ -17,11 +17,11 @@ export interface BuilderState {
 }
 
 export type PartKey = 'data' | 'look' | 'who' | 'name'
-export const PARTS: ReadonlyArray<{ key: PartKey; head: string; help: string }> = [
-  { key: 'data', head: 'The data', help: 'Choose what the applet does and the file or folder it works with.' },
-  { key: 'look', head: 'What people see', help: 'Choose how it shows. The preview changes at once.' },
-  { key: 'who', head: 'Who may open it', help: 'Choose who may open it once it is approved.' },
-  { key: 'name', head: 'Name and address', help: 'Name it and choose where its files are kept. You can change the name later.' },
+export const PARTS: ReadonlyArray<{ key: PartKey; head: string }> = [
+  { key: 'data', head: 'Data' },
+  { key: 'look', head: 'Display' },
+  { key: 'who', head: 'Access after approval' },
+  { key: 'name', head: 'Name and address' },
 ]
 
 export const KIND_CHOICES: Record<SpecKind, string> = {

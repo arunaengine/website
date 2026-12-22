@@ -109,7 +109,7 @@ function signIn() {
         </div>
       </header>
       <div class="p-5">
-        <EmptyState v-if="!ask" title="This sign-in is not complete" description="Start it again from the applet." class="border-0 shadow-none" data-applet-refused>
+        <EmptyState v-if="!ask" title="This sign-in is not complete" description="Restart sign-in from the applet" class="border-0 shadow-none" data-applet-refused>
           <template #icon><AppWindow class="h-6 w-6" /></template>
         </EmptyState>
         <Notice v-else-if="back === null" tone="error" data-applet-return-refused>This sign-in names a return address outside the applet, so it was stopped.</Notice>

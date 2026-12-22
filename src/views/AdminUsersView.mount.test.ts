@@ -180,7 +180,7 @@ describe('account actions in the user details', () => {
     bob.app.unmount()
 
     const cleo = await inspect('Cleo')
-    expect(content(cleo.root)).toContain('This user is banned and cannot sign in.')
+    expect(content(cleo.root)).toContain('Banned from signing in')
     expect(actions(cleo.root)).toEqual([])
     cleo.app.unmount()
   })

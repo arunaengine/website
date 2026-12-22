@@ -89,13 +89,13 @@ interface Suggestion {
   subject?: string
 }
 const prompts = computed<Suggestion[]>(() => [
-  ...(bridge.value ? [{ text: 'Explain the draft I have open.', icon: FileQuestion, tone: 'navy' as const }] : []),
-  { text: 'Help me describe a dataset I want to publish.', icon: FileJson2, tone: 'aqua' },
+  ...(bridge.value ? [{ text: 'Explain my draft', icon: FileQuestion, tone: 'navy' as const }] : []),
+  { text: 'Describe a dataset', icon: FileJson2, tone: 'aqua' },
   ...(shown('profiles')
-    ? [{ text: 'Build a metadata profile with me.', icon: ListChecks, tone: 'aqua' as const, route: { name: 'profile-new' }, subject: 'the profile form' }]
+    ? [{ text: 'Build a profile', icon: ListChecks, tone: 'aqua' as const, route: { name: 'profile-new' }, subject: 'the profile form' }]
     : []),
-  { text: 'Search my realm for datasets about water quality.', icon: Search, tone: 'navy' },
-  { text: 'Which buckets hold the most data right now?', icon: HardDrive, tone: 'royal' },
+  { text: 'Find datasets on water quality', icon: Search, tone: 'navy' },
+  { text: 'Show the largest buckets', icon: HardDrive, tone: 'royal' },
 ])
 
 onMounted(() => {
@@ -275,13 +275,13 @@ function continueInPanel() {
 
       <div v-if="!available" class="flex min-h-0 flex-1 items-center justify-center p-6">
         <EmptyState
-          title="No AI provider is ready yet"
-          description="Add a provider under Settings, test it, and the assistant appears here and in the top bar."
+          title="No provider ready"
+          description="Add one in Settings"
         >
           <template #icon><MessageSquare class="h-6 w-6" /></template>
           <Button variant="outline" size="sm" as-child>
             <RouterLink :to="{ name: 'settings', query: { tab: 'assistant' } }">
-              <Settings class="size-3.5 shrink-0" aria-hidden="true" /> Open the assistant settings
+              <Settings class="size-3.5 shrink-0" aria-hidden="true" /> Assistant settings
             </RouterLink>
           </Button>
         </EmptyState>
@@ -302,7 +302,7 @@ function continueInPanel() {
           <div class="flex flex-col items-center gap-2">
             <span class="mb-3 grid size-14 place-items-center rounded-2xl bg-aruna-hero text-white shadow-[0_10px_40px_-10px_rgba(36,169,230,0.6)]" aria-hidden="true"><Sparkles class="size-7" /></span>
             <h1 class="font-display text-2xl font-semibold tracking-tight text-foreground md:text-3xl">
-              What can I help you with?
+              How can I help?
             </h1>
             <p class="text-xs text-muted-foreground">
               {{ provider?.label ?? 'No provider' }}
@@ -323,7 +323,7 @@ function continueInPanel() {
           <DocsLink
             topic="assistant"
             section="What the assistant can do"
-            label="What the assistant can do"
+            label="Assistant guide"
           />
         </div>
 

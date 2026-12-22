@@ -101,7 +101,7 @@ describe('FederationSettings', () => {
   })
 
   it.each([
-    ['a node without realm configuration', new ApiError(503, 'no config', 'realm_config_missing'), 'no realm configuration'],
+    ['a node without realm configuration', new ApiError(503, 'no config', 'realm_config_missing'), 'No realm configuration'],
     ['a 404 without its code', new ApiError(404, 'Not found'), 'Not found'],
   ])('stays read-only for %s', async (_, error, note) => {
     getRealmFederation.mockRejectedValue(error)
@@ -117,7 +117,7 @@ describe('FederationSettings', () => {
     getRealmFederation.mockResolvedValue({ settings: stored, etag: null })
     const mounted = await mountApp(Settings)
     await flush()
-    expect(content(mounted.root)).toContain('no settings version')
+    expect(content(mounted.root)).toContain('Missing settings version. Editing unavailable')
     expect(fieldset(mounted.root).props.disabled).toBe(true)
     mounted.app.unmount()
   })

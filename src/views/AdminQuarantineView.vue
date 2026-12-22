@@ -245,7 +245,6 @@ async function runPrunePass() {
     <PageHeader
       title="Sync quarantine"
       :crumbs="[{ label: 'Admin', to: { name: 'admin' } }, { label: 'Sync quarantine' }]"
-      description="Replicated sync events this node rejected, kept as evidence for review."
       :icon="ShieldAlert"
       :docs="{ topic: 'where-data-lives', section: 'Syncs' }"
     >
@@ -266,13 +265,7 @@ async function runPrunePass() {
       <section class="surface mx-auto max-w-xl p-8 text-center">
         <ShieldCheck class="mx-auto h-8 w-8 text-muted-foreground/70" />
         <h2 class="mt-3 font-display text-base font-semibold text-foreground">Realm admin access required</h2>
-        <p class="mt-1.5 text-sm text-muted-foreground">
-          {{
-            isAuthenticated
-              ? 'Only realm admins may review rejected sync events.'
-              : 'Sign in with a realm admin account to review rejected sync events.'
-          }}
-        </p>
+        <p v-if="!isAuthenticated" class="mt-1.5 text-sm text-muted-foreground">Sign in as a realm admin.</p>
       </section>
     </div>
 
@@ -290,11 +283,11 @@ async function runPrunePass() {
               id="quarantine-topic-filter"
               v-model="topicDraft"
               type="search"
-              placeholder="Filter by hex sync topic"
+              placeholder="Sync topic (hex)"
               class="h-8 font-mono"
             />
             <p v-if="topicInvalid" class="mt-1 text-xs text-status-warn">
-              Topics are even-length hex strings; the filter is not applied.
+              Filter inactive. Enter even-length hex.
             </p>
           </div>
           </template>
@@ -318,8 +311,8 @@ async function runPrunePass() {
           title="No quarantined events"
           :description="
             topic
-              ? 'This node holds no rejected sync events for the filtered topic.'
-              : 'This node has not rejected any replicated sync events.'
+              ? 'No events for this topic'
+              : undefined
           "
           class="border-0"
         >
@@ -465,7 +458,7 @@ async function runPrunePass() {
                 v-else-if="inspected.event"
                 class="whitespace-pre-wrap break-words rounded-md bg-muted/40 px-3 py-2 font-mono text-xs leading-relaxed text-foreground"
                 >{{ inspected.event }}</pre>
-              <p v-else class="text-xs text-muted-foreground">The retained bytes do not decode into a sync event.</p>
+              <p v-else class="text-xs text-muted-foreground">Event decoding failed</p>
             </section>
 
             <div class="flex items-center justify-between gap-3">
@@ -499,7 +492,7 @@ async function runPrunePass() {
         <p v-if="pruneResult" class="text-sm text-foreground" aria-live="polite">
           Removed {{ formatNumber(prunedTotal) }} of {{ formatNumber(scannedTotal) }} scanned records.
           <span v-if="pruneResult.next_cursor">More records remain unscanned.</span>
-          <span v-else>All records have been scanned.</span>
+          <span v-else>Scan complete</span>
         </p>
         <Notice v-if="pruneError" tone="error">{{ pruneError }}</Notice>
         <DialogFooter>

@@ -82,7 +82,7 @@ export function workflowRow(automation: Automation, decides: boolean, now: Date)
   const first = (automation.pending?.spec ?? automation.spec).triggers[0]
   const what = waits === 'first_approval'
     ? `First approval.${first ? ` ${triggerSummary(first, now)}.` : ''}`
-    : 'A change to the approved workflow. The approved one keeps running meanwhile.'
+    : 'Revision pending. Approved version still runs.'
   const asker = automation.pending?.requested_by
   return { key: `workflow:${automation.automation_id}`, kind: 'workflow', subject: 'workflow', automation, name: automation.name, what, by: asker ? { person: asker } : null, at: automation.pending?.requested_at ?? null, decides }
 }
@@ -95,7 +95,7 @@ export function stepRows(run: HeldRun, workflowName: string | null, decides: (st
   return run.stages.filter((stage) => stage.state === 'waiting_for_approval').map((stage) => ({
     key: `step:${run.firing_id}:${stage.name}`, kind: 'workflow', subject: 'step', run, stage,
     name: `${workflowName ?? 'A workflow'}, one run`,
-    what: `A run waits at the step ${stage.name}. Approving lets the steps after it run.`,
+    what: `Approval continues the run after ${stage.name}`,
     by, at: stage.started_at ?? run.created_at, decides: decides(stage),
   }))
 }
@@ -162,7 +162,7 @@ export function endLine(outcome: ReviewEnd, name: string): { tone: 'success' | '
   if (outcome === 'approve') return { tone: 'success', text: `Approved ${name}.` }
   if (outcome === 'reject') return { tone: 'success', text: `Rejected ${name}.` }
   if (outcome === 'withdraw') return { tone: 'success', text: `Withdrew the request for ${name}.` }
-  if (outcome === 'meantime' || outcome === 'decided') return { tone: 'warning', text: `${name} no longer waits. It was decided or withdrawn in the meantime. The list shows what waits now.` }
+  if (outcome === 'meantime' || outcome === 'decided') return { tone: 'warning', text: `${name} was decided or withdrawn.` }
   return null
 }
 

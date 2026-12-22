@@ -46,7 +46,8 @@ export interface FeatureInfo {
   /** The key the node uses in the policy and in its answers. */
   node: FeatureKey
   label: string
-  description: string
+  /** Only where the name alone does not say it. */
+  description?: string
   icon: unknown
   /** The feature this one needs (Feature::parent). */
   needs?: PortalFeature
@@ -66,9 +67,9 @@ export const FEATURE_GROUPS: { label: string; features: FeatureInfo[] }[] = [
   {
     label: 'Compute',
     features: [
-      { key: 'compute', node: 'runs', label: 'Runs', icon: Workflow, description: 'Start tool runs and jobs on compute nodes.', stops: 'New runs and jobs', flags: ['tes', 'jobs'] },
-      { key: 'workflows', node: 'workflows', label: 'Workflows', icon: GitBranch, needs: 'compute', description: 'Build, import and run workflows.', stops: 'New workflow runs, new tools and new workflow versions', flags: ['workflows'] },
-      { key: 'notebooks', node: 'notebooks', label: 'Notebooks', icon: NotebookPen, needs: 'compute', description: 'Interactive notebook sessions.', stops: 'New notebook sessions', flags: ['tes'] },
+      { key: 'compute', node: 'runs', label: 'Runs', icon: Workflow, stops: 'New runs and jobs', flags: ['tes', 'jobs'] },
+      { key: 'workflows', node: 'workflows', label: 'Workflows', icon: GitBranch, needs: 'compute', stops: 'New workflow runs, new tools and new workflow versions', flags: ['workflows'] },
+      { key: 'notebooks', node: 'notebooks', label: 'Notebooks', icon: NotebookPen, needs: 'compute', stops: 'New notebook sessions', flags: ['tes'] },
       {
         key: 'automations',
         node: 'automations',
@@ -76,7 +77,7 @@ export const FEATURE_GROUPS: { label: string; features: FeatureInfo[] }[] = [
         icon: Zap,
         needs: 'workflows',
         offByDefault: true,
-        description: 'Workflows start by themselves: on a schedule, when data arrives or when a run ends.',
+        description: 'Starts on a schedule, when data arrives or when a run ends.',
         stops: 'New and changed triggers other than Manual',
         note: 'Workflows set to start by themselves start nothing while it is off.',
         still: 'People can still start a workflow by hand.',
@@ -86,33 +87,33 @@ export const FEATURE_GROUPS: { label: string; features: FeatureInfo[] }[] = [
   {
     label: 'Apps and assistant',
     features: [
-      { key: 'applets', node: 'applets', label: 'Applets', icon: AppWindow, offByDefault: true, description: 'Small pages and forms that others can use.', stops: 'New applets, builds and releases', note: 'Live applets are not served while it is off.' },
-      { key: 'assistant', node: 'assistant', label: 'Assistant', icon: Sparkles, description: 'The chat assistant and its providers.', stops: 'New chats and calls to assistant providers' },
-      { key: 'plugins', node: 'plugins', label: 'Plugins', icon: Plug, description: 'Install and run plugins in groups.', stops: 'New installs, plugin changes and hooks' },
+      { key: 'applets', node: 'applets', label: 'Applets', icon: AppWindow, offByDefault: true, description: 'Pages and forms that others can use.', stops: 'New applets, builds and releases', note: 'Live applets are not served while it is off.' },
+      { key: 'assistant', node: 'assistant', label: 'Assistant', icon: Sparkles, stops: 'New chats and calls to assistant providers' },
+      { key: 'plugins', node: 'plugins', label: 'Plugins', icon: Plug, stops: 'New installs, plugin changes and hooks' },
     ],
   },
   {
     label: 'Data and access',
     features: [
-      { key: 'vault', node: 'vault', label: 'Vault', icon: Lock, description: 'Encrypted secrets of people, groups and nodes.', stops: 'New secrets and reading secret values' },
+      { key: 'vault', node: 'vault', label: 'Vault', icon: Lock, description: 'Encrypted secrets for people, groups and nodes.', stops: 'New secrets and reading secret values' },
       { key: 'connectors', node: 'connectors', label: 'Connectors', icon: Cable, description: 'Link external storage to groups.', stops: 'New and changed connectors' },
-      { key: 'shares', node: 'shares', label: 'Shared links', icon: Link2, description: 'Links that open data without a sign-in.', stops: 'New shared links', note: 'Existing links stop opening while it is off.' },
+      { key: 'shares', node: 'shares', label: 'Shared links', icon: Link2, description: 'Opens without sign-in', stops: 'New shared links', note: 'Existing links stop opening while it is off.' },
       { key: 'placement', node: 'placement', label: 'Placement', icon: MapPinned, description: 'Choose where data and records are stored.', stops: 'Changes to where data and records are stored' },
-      { key: 's3-keys', node: 's3-keys', label: 'S3 access keys', icon: KeyRound, description: 'Keys for S3 tools.', stops: 'New S3 access keys' },
+      { key: 's3-keys', node: 's3-keys', label: 'S3 access keys', icon: KeyRound, stops: 'New S3 access keys' },
     ],
   },
   {
     label: 'Metadata',
     features: [
-      { key: 'profiles', node: 'profiles', label: 'Profiles', icon: ListChecks, description: 'Create and edit metadata profiles.', stops: 'New and changed profiles and new checks against them' },
-      { key: 'repositories', node: 'repositories', label: 'Repositories', icon: Library, description: 'Import from and publish to repositories.', stops: 'New imports and publications' },
+      { key: 'profiles', node: 'profiles', label: 'Profiles', icon: ListChecks, stops: 'New and changed profiles and new checks against them' },
+      { key: 'repositories', node: 'repositories', label: 'Repositories', icon: Library, stops: 'New imports and publications' },
     ],
   },
   {
     label: 'Notices and realms',
     features: [
-      { key: 'watches', node: 'watches', label: 'Watches', icon: Bell, description: 'Get notified about changes.', stops: 'New and changed watches' },
-      { key: 'federation', node: 'federation', label: 'Federation', icon: Globe, description: 'Trust and exchange with other realms.', stops: 'New and changed trust with other realms' },
+      { key: 'watches', node: 'watches', label: 'Watches', icon: Bell, description: 'Tells you about changes.', stops: 'New and changed watches' },
+      { key: 'federation', node: 'federation', label: 'Federation', icon: Globe, description: 'Sign-in and exchange with other realms.', stops: 'New and changed trust with other realms' },
     ],
   },
 ]

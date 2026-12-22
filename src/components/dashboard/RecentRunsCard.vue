@@ -25,7 +25,7 @@ function took(run: RecentRun): string {
   const start = log?.start_time ? Date.parse(log.start_time) : NaN
   const end = log?.end_time ? Date.parse(log.end_time) : isActiveTesState(run.task.state) ? Date.now() : NaN
   if (!Number.isFinite(start) || !Number.isFinite(end)) return ''
-  return `${formatDuration(end - start)}${log?.end_time ? '' : ' so far'}`
+  return `${formatDuration(end - start)}`
 }
 const where = (run: RecentRun) => run.nodeId ?? localNodeId.value
 // The tool is the image name without its registry, path and tag.
@@ -46,9 +46,9 @@ const stateLabel = (run: RecentRun) => TES_STATE_META[run.task.state ?? 'UNKNOWN
       </template>
     </SectionHeading>
     <div class="surface flex flex-1 flex-col overflow-hidden">
-      <p v-if="state === 'loading' || state === 'idle'" class="px-5 py-4 text-xs text-muted-foreground">Reading your runs…</p>
+      <p v-if="state === 'loading' || state === 'idle'" class="px-5 py-4 text-xs text-muted-foreground">Loading…</p>
       <p v-else-if="state === 'failed'" class="px-5 py-4 text-xs text-muted-foreground">Your runs could not be read right now.</p>
-      <p v-else-if="!shown.length" class="px-5 py-4 text-xs text-muted-foreground">{{ local ? 'No runs on this computer yet.' : 'No runs yet.' }}</p>
+      <p v-else-if="!shown.length" class="px-5 py-4 text-xs text-muted-foreground">{{ local ? 'No local runs' : 'No runs' }}</p>
       <ul v-else class="divide-y divide-border-subtle">
         <li v-for="run in shown" :key="run.task.id" class="flex items-center gap-3 px-4 py-3 hover:bg-muted/40 sm:px-5">
           <IconTile :icon="Workflow" size="sm" class="self-start" />
@@ -72,7 +72,7 @@ const stateLabel = (run: RecentRun) => TES_STATE_META[run.task.state ?? 'UNKNOWN
         </li>
         <li v-if="state === 'ready' && !local && shown.length < SHOWN">
           <RouterLink :to="{ name: 'compute', query: { tab: 'catalog' } }" class="flex items-center gap-3 px-4 py-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted/40 hover:text-foreground sm:px-5">
-            <IconTile :icon="Plus" tone="indigo" size="sm" /> Start an analysis
+            <IconTile :icon="Plus" tone="indigo" size="sm" /> New run
           </RouterLink>
         </li>
       </ul>

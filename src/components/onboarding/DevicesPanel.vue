@@ -115,7 +115,7 @@ function remove(id: string) {
     <SectionHeading id="devices-heading" title="Your devices" :icon="Laptop" :level="3" :count="currentUser && !loadingDevices ? capLabel : undefined" info="Computers that run Aruna Desktop under your account.">
       <template #actions>
         <Button v-if="!adding" variant="outline" size="sm" :disabled="!currentUser" @click="openAdd">
-          <Plus class="h-3.5 w-3.5" /> Add a device
+          <Plus class="h-3.5 w-3.5" /> Add device
         </Button>
       </template>
     </SectionHeading>
@@ -188,7 +188,7 @@ function remove(id: string) {
             </tr>
           </tbody>
         </table>
-        <EmptyHint v-else :icon="Laptop" title="No devices on your account yet." description="Aruna Desktop on your computer joins here. It keeps chosen folders and buckets in step." />
+        <EmptyHint v-else :icon="Laptop" title="No devices" />
       </template>
     </div>
     </div>

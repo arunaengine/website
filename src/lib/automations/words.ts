@@ -33,7 +33,7 @@ export const TRIGGER_NAMES: Record<TriggerKind, string> = {
 export const TRIGGER_LINES: Record<TriggerKind, string> = {
   manual: 'You start it with the Run button',
   data_uploaded: 'A new file lands in a folder',
-  applet_submission: 'Someone submits an applet form',
+  applet_submission: 'Form submission',
   run_finished: 'Another workflow finishes a run',
   schedule: 'At set times, like every day at 06:00',
 }
@@ -50,9 +50,9 @@ export const CONDITION_NAMES: Record<CheckKind, string> = {
 export const CONDITION_LINES: Record<CheckKind, string> = {
   time_of_day: 'Only between two times, like 15:00 to 17:00',
   weekdays: 'Only on some days, like Monday to Friday',
-  starts: 'At most so many starts per hour or day',
+  starts: 'Hourly or daily start limit',
   one_at_a_time: 'No new start while a run is still going',
-  file: 'Only files with a certain name or size',
+  file: 'Name or size',
 }
 
 export const STEP_NAMES: Record<AutomationStage['kind'], string> = {
@@ -118,7 +118,7 @@ const minutes = (clock: string) => {
 export function triggerSummary(trigger: AutomationTrigger, at: Date, names: Names = {}): string {
   switch (trigger.kind) {
     case 'manual':
-      return `Someone presses Run${trigger.form_json ? ' and fills in a form' : ''}`
+      return `Manual${trigger.form_json ? ' with form' : ''}`
     case 'data_uploaded':
       return `A file is uploaded to ${trigger.bucket || 'a bucket not chosen yet'}/${trigger.prefix ?? ''}${trigger.pattern ? ` that matches ${trigger.pattern}` : ''}`
     case 'run_finished': {
@@ -222,7 +222,7 @@ export function startedText(run: Pick<AutomationRun, 'trigger_kind' | 'trigger_e
   switch (event?.kind ?? run.trigger_kind) {
     case 'manual': {
       const who = event?.kind === 'manual' && event.actor ? names.person?.(event.actor) || shortId(event.actor) : null
-      return `${who ?? 'Someone'} started it with the Run button`
+      return `Manual start by ${who ?? 'someone'}`
     }
     case 'data_uploaded':
       if (event?.kind !== 'data_uploaded') break

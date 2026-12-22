@@ -354,7 +354,7 @@ export const ROTATION_NOTES = [
 
 export function maxUnlockOptions(current: number | null): { value: string; label: string }[] {
   const options = [
-    { value: '', label: 'No limit: until lock or restart' },
+    { value: '', label: 'Until lock or restart' },
     ...[HOUR, 8 * HOUR, DAY, 7 * DAY].map((ms) => ({ value: String(ms), label: spanLabel(ms) })),
   ]
   if (current !== null && !options.some((option) => option.value === String(current))) {

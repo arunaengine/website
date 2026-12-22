@@ -513,7 +513,7 @@ onBeforeUnmount(() => {
                 <Settings2 class="h-4 w-4" aria-hidden="true" />
               </Button>
               <template #content>
-                <p class="mb-2 text-xs font-medium text-foreground">Where files are searched</p>
+                <p class="mb-2 text-xs font-medium text-foreground">File search scope</p>
                 <Select
                   v-model="objectSearchMode"
                   :options="objectModeOptions"
@@ -521,7 +521,7 @@ onBeforeUnmount(() => {
                   class="h-8 text-xs"
                 />
                 <p class="mt-2 text-xs text-muted-foreground">
-                  How far data object search reaches across the realm's nodes, here and on the search page.
+                  Applies here and on the search page.
                 </p>
               </template>
             </Popover>
@@ -579,7 +579,7 @@ onBeforeUnmount(() => {
                     <div class="min-w-0 flex-1 truncate font-medium text-foreground">
                       {{ item.title }}
                     </div>
-                    <span class="shrink-0 text-xs text-muted-foreground">{{ QUICK_KIND_LABELS[item.section] }}</span>
+                    <span class="sr-only">{{ QUICK_KIND_LABELS[item.section] }}</span>
                   </div>
                   <div v-if="item.subtitle" class="truncate text-xs text-muted-foreground">
                     {{ item.subtitle }}
@@ -600,7 +600,7 @@ onBeforeUnmount(() => {
                   @mousedown.prevent
                   @click="openSearchPage"
                 >
-                  See all results for "{{ q }}" in Datasets <ArrowRight class="inline h-3 w-3 align-[-1px]" aria-hidden="true" />
+                  All dataset results <ArrowRight class="inline h-3 w-3 align-[-1px]" aria-hidden="true" />
                 </button>
                 <div
                   v-if="quickCoverageShown && !coverageComplete"

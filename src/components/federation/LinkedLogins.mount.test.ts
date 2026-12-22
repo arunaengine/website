@@ -36,7 +36,7 @@ describe('logins from other realms', () => {
     await flush()
     const text = content(root)
     expect(text).toContain('Sign-ins from other realms')
-    expect(text).toContain('No sign-ins from other realms')
+    expect(text).toContain('No external sign-ins')
     expect(text).not.toContain('Linked sign-ins')
     app.unmount()
   })

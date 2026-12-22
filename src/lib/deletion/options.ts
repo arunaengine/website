@@ -79,8 +79,8 @@ export interface DeletionOption {
 }
 
 const REMOTE_REASON =
-  'Deleting permanently runs on the node that holds this bucket. Open the bucket on that node to delete it there.'
-const PURGE_PENDING_REASON = 'Checking whether you may delete this permanently…'
+  'Open the bucket on its hosting node to delete permanently.'
+const PURGE_PENDING_REASON = 'Checking permanent deletion permissions…'
 const PURGE_DENIED_REASON =
   'This session may inspect this scope but it may not delete it permanently.'
 
@@ -110,8 +110,8 @@ function deleteOption(target: DeletionTarget): DeletionOption {
     id: 'delete',
     label: 'Delete',
     description: many
-      ? 'The files leave the list, every earlier version stays, and Include deleted brings each file back.'
-      : 'The file leaves the list, every earlier version stays, and Include deleted brings it back.',
+      ? 'Hides the files. Versions stay, and Include deleted brings them back.'
+      : 'Hides the file. Its versions stay, and Include deleted brings it back.',
     tier: many ? 'confirm' : 'one-click',
     call: { operation: many ? 'write-markers' : 'write-marker' },
     irreversible: false,
@@ -124,7 +124,7 @@ function restoreOption(target: DeletionTarget): DeletionOption {
     id: 'restore',
     label: 'Restore',
     description:
-      'Takes the deletion back, so the newest earlier version is the current one again.',
+      'Restores the latest earlier version',
     tier: 'one-click',
     call: { operation: 'delete-version' },
     irreversible: false,
@@ -141,7 +141,7 @@ function versionOption(target: DeletionTarget): DeletionOption {
     id: 'delete-version',
     label: picks ? 'Delete one version permanently' : 'Delete this version',
     description: picks
-      ? `Removes exactly one version or deletion mark of this file on ${target.nodeName ?? 'this node'}. You choose which one. Nothing brings it back.`
+      ? `Permanently removes one selected version or deletion mark on ${target.nodeName ?? 'this node'}.`
       : `Deletes this one version on ${target.nodeName ?? 'this node'}.${bytes} Nothing brings it back.`,
     tier: 'confirm',
     call: { operation: 'delete-version' },
@@ -175,7 +175,7 @@ function permanentOption(target: DeletionTarget): DeletionOption {
   return {
     id: 'delete-permanently',
     label: 'Delete permanently',
-    description: `Deletes every version and deletion mark of ${scope} on ${target.nodeName ?? 'this node'}, and aborts its open uploads. Nothing brings them back.`,
+    description: `Permanently deletes all versions and deletion marks of ${scope} on ${target.nodeName ?? 'this node'}. Aborts open uploads.`,
     tier: 'typed-name',
     call: { operation: 'purge' },
     irreversible: true,
