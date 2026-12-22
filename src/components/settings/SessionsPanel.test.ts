@@ -178,7 +178,7 @@ describe('SessionsPanel', () => {
 
     await click(button(root, 'Revoke'))
     expect(revoke).not.toHaveBeenCalled()
-    expect(content(root)).toContain('Revoke this sign-in?')
+    expect(content(root)).toContain('Revoke sign-in')
 
     await click(button(root, 'Revoke'))
     expect(revoke).toHaveBeenCalledWith('s1')

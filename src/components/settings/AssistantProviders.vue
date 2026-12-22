@@ -108,7 +108,7 @@ function kindTitle(provider: AssistantProvider): string {
 function where(provider: AssistantProvider): string {
   const storage = storageOf(provider.provider_id)
   if (storage === 'session') return 'This browser session'
-  if (provider.provider_id === CENTRAL_PROVIDER_ID) return 'Set up by the realm admin'
+  if (provider.provider_id === CENTRAL_PROVIDER_ID) return 'Realm provider'
   return storage === 'node' ? 'Sealed on this node' : 'Node'
 }
 
@@ -188,7 +188,7 @@ async function confirmRemove() {
     </SectionHeading>
     <div class="surface overflow-hidden">
 
-    <EmptyState v-if="!currentUser" compact title="Sign in to configure a provider." class="m-5" />
+    <EmptyState v-if="!currentUser" compact title="Sign in to add providers" class="m-5" />
     <template v-else>
       <Notice v-if="error" tone="error" class="mx-5 mt-4">{{ error }}</Notice>
       <Notice v-if="removeError" tone="error" class="mx-5 mt-4">{{ removeError }}</Notice>
@@ -196,7 +196,7 @@ async function confirmRemove() {
       <div v-if="vaultState === 'locked'" class="mx-5 mt-4 space-y-3">
         <Notice>
           <div class="flex flex-wrap items-center gap-2">
-            <span class="min-w-0 flex-1">Your vault is locked. Its providers stay hidden.</span>
+            <span class="min-w-0 flex-1">Unlock vault to view providers</span>
             <Button v-if="!unlocking" variant="outline" size="sm" @click="unlocking = true">Unlock</Button>
           </div>
         </Notice>
@@ -206,8 +206,8 @@ async function confirmRemove() {
       <EmptyState
         v-if="!providers.length"
         compact
-        title="No providers yet."
-        description="Add a key or sign in to turn on the assistant."
+        title="No providers"
+        description="Add key or sign in"
         class="m-5"
       >
         <Button size="sm" @click="add"><Plus class="size-3.5" /> Add provider</Button>

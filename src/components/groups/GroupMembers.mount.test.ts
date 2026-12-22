@@ -113,7 +113,7 @@ describe('group member picker', () => {
     })
     await typeValue(element(mounted.root, (node) => node.tag === 'input'), 'Member')
     await flush()
-    expect(content(mounted.root)).toContain('Everyone on this page is a member already.')
+    expect(content(mounted.root)).toContain('All listed users are members')
 
     await click(element(mounted.root, (node) => node.tag === 'button' && content(node).trim() === 'Next'))
     await flush()

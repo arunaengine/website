@@ -88,7 +88,7 @@ function branchOf(row: Row): Branch | null {
   if (row.kind === 'collection') return { state: 'ready', rows: linkRows(files.links.value, files.collections.value, states.value, row.name, displayName), more: false }
   const read = tree.branches.value.get(row.id)
   if (!read || read.state === 'loading') return read ?? null
-  if (read.state === 'failed') return { state: 'failed', text: noteOf(read.reason, displayName(row.nodeId ?? '')) ?? 'This folder could not be read.' }
+  if (read.state === 'failed') return { state: 'failed', text: noteOf(read.reason, displayName(row.nodeId ?? '')) ?? 'Folder unavailable' }
   const at = placeOfRow(row)
   const under = underOf(row)
   return { state: 'ready', rows: folderRows(at.nodeId, at.bucket, read.folders, read.files).map((child) => ({ ...child, under })), more: Boolean(read.cursor) }
@@ -319,7 +319,7 @@ const pieces = (text: string) => truncateMiddle(text, 24, 24).split(/(?<=\/)/)
 
 <template>
   <div ref="box" class="flex h-full min-w-0 flex-col" data-files>
-    <Notice v-if="files.unreadable.value" tone="warning" class="m-3 mb-0">My files was saved by a newer portal and shows here once this portal is updated.</Notice>
+    <Notice v-if="files.unreadable.value" tone="warning" class="m-3 mb-0">Update portal to view My files</Notice>
     <Notice v-else-if="status.state === 'failed'" tone="error" class="m-3 mb-0 flex flex-wrap items-center gap-2" data-files-save>
       <span class="flex-1">{{ status.message }}</span>
       <Button variant="outline" size="sm" @click="files.save()">Save again</Button>
@@ -345,16 +345,16 @@ const pieces = (text: string) => truncateMiddle(text, 24, 24).split(/(?<=\/)/)
       <Notice v-if="said" tone="success" role="status" class="mx-3 mt-2" data-files-said>{{ said }}</Notice>
 
       <div v-if="!files.links.value.length && !files.collections.value.length && !inFolder" data-files-empty>
-        <EmptyHint :icon="FolderPlus" title="No files linked yet" description="Link files and folders you use often. They stay in their buckets.">
+        <EmptyHint :icon="FolderPlus" title="No linked files">
           <Button v-if="win.groupId.value && !files.unreadable.value" variant="outline" size="sm" data-files-add-first @click="adding = true"><Plus class="size-4" aria-hidden="true" />Link files</Button>
-          <p v-else-if="!win.groupId.value" class="text-xs text-muted-foreground">Choose a group in the top bar to add files.</p>
+          <p v-else-if="!win.groupId.value" class="text-xs text-muted-foreground">Choose a group above</p>
         </EmptyHint>
       </div>
       <div v-else-if="inFolder && folder.state.value.state === 'loading'" class="px-4 py-4"><Spinner label="Loading the folder" show-label /></div>
       <p v-else-if="inFolder && !folder.listing.value" class="px-4 py-3 text-sm" data-files-folder-failed>
-        {{ folder.state.value.state === 'denied' ? 'You may not read this folder.' : folder.state.value.state === 'gone' ? 'Its bucket was deleted.' : folder.state.value.state === 'offline' ? `${root ? displayName(root.nodeId) : 'The node'} did not answer.` : 'This folder could not be read.' }}
+        {{ folder.state.value.state === 'denied' ? 'Folder access denied' : folder.state.value.state === 'gone' ? 'Bucket deleted' : folder.state.value.state === 'offline' ? `${root ? displayName(root.nodeId) : 'The node'} did not answer.` : 'Folder unavailable' }}
       </p>
-      <p v-else-if="!rows.length" class="px-4 py-3 text-sm font-medium" data-files-none>{{ find ? 'Nothing here matches.' : inside ? 'This collection is empty.' : 'This folder is empty.' }}</p>
+      <p v-else-if="!rows.length" class="px-4 py-3 text-sm font-medium" data-files-none>{{ find ? 'No matches' : inside ? 'Empty collection' : 'Empty folder' }}</p>
       <div v-else class="mt-2 min-h-0 flex-1 overflow-y-auto" data-files-list>
         <table class="w-full table-fixed text-sm">
           <thead>
@@ -424,15 +424,13 @@ const pieces = (text: string) => truncateMiddle(text, 24, 24).split(/(?<=\/)/)
       <ListPager v-if="entries.length > 10" v-model:page="page" v-model:page-size="pageSize" :total="entries.length" />
       <div v-if="inFolder && folder.listing.value?.cursor" class="flex flex-wrap items-center gap-2 px-4 pt-2 text-xs text-muted-foreground">
         <Button variant="outline" size="sm" class="h-7" data-files-folder-more @click="folder.load(true)">Load more</Button>
-        <span>Or find an entry by the start of its name.</span>
       </div>
-      <p v-if="inFolder && folder.listing.value?.folders.length" class="px-4 pt-2 text-xs text-muted-foreground">Folders show no size: the node does not add them up.</p>
 
       <div v-if="picked.size" class="mt-auto flex flex-wrap items-center gap-x-3 gap-y-1 border-t px-4 py-2 text-xs" data-files-foot>
           <span class="font-medium" data-files-picked>{{ pickedLine }}</span>
           <button type="button" class="text-primary hover:underline" data-files-clear @click="clear">Clear</button>
           <DropdownMenu v-if="pickedLinks.ids.length && !files.unreadable.value">
-            <DropdownMenuTrigger as-child><button type="button" class="text-primary hover:underline" data-files-put>Put in a collection</button></DropdownMenuTrigger>
+            <DropdownMenuTrigger as-child><button type="button" class="text-primary hover:underline" data-files-put>Add to collection</button></DropdownMenuTrigger>
             <DropdownMenuContent align="start" class="w-56 p-1.5">
               <DropdownMenuItem v-if="inside" class="cursor-pointer" @click="movePicked(null)">My files</DropdownMenuItem>
               <DropdownMenuItem v-for="name in files.collections.value.filter((entry) => entry !== inside)" :key="name" class="cursor-pointer" @click="movePicked(name)">{{ name }}</DropdownMenuItem>

@@ -111,13 +111,13 @@ async function withdraw() {
               <UserPlus class="h-4 w-4 text-primary" /> Request access to {{ groupName || 'this group' }}
             </DialogTitle>
             <DialogDescription>
-              Group admins review your request and decide whether to admit you.
+              Group admins review requests
             </DialogDescription>
           </DialogHeader>
 
           <div class="space-y-2">
-            <label class="text-xs font-medium text-foreground">Message to the group admins (optional)</label>
-            <Textarea v-model="message" rows="3" placeholder="Why would you like to join?" />
+            <label class="text-xs font-medium text-foreground">Message (optional)</label>
+            <Textarea v-model="message" rows="3" />
             <p v-if="submitError" class="text-xs text-destructive">{{ submitError }}</p>
           </div>
 

@@ -24,12 +24,12 @@ const props = defineProps<{
 
 const PAGE_SIZE = 50
 const OPERATIONS: Record<string, string> = {
-  create: 'Created the dataset',
-  replace_rocrate: 'Saved the dataset',
-  upsert_data_entity: 'Changed a file entry',
-  upsert_contextual_entity: 'Changed an entity',
+  create: 'Created dataset',
+  replace_rocrate: 'Saved dataset',
+  upsert_data_entity: 'Changed file entry',
+  upsert_contextual_entity: 'Changed entity',
   delete: 'Deleted the dataset',
-  set_visibility: 'Changed the visibility',
+  set_visibility: 'Changed visibility',
   place_replicas: 'Placed copies',
   withdraw_persistent_id: 'Withdrew the persistent id',
   checkpoint: 'Checkpoint',
@@ -124,7 +124,7 @@ function userName(userId: string): string {
       title="Audit trail"
       :icon="ScrollText"
       :count="count"
-      info="Every change to the datasets of this group, oldest first. Only group admins can read it."
+      info="Dataset changes, oldest first. Group admins only."
     >
       <template #actions>
         <Button v-if="dataset" variant="outline" size="sm" @click="filterDataset('')"><X class="size-3.5" /> Show every dataset</Button>
@@ -142,7 +142,7 @@ function userName(userId: string): string {
     <ListShell
       :state="state"
       :error="loadError ?? undefined"
-      :empty-title="dataset ? 'This dataset has no audit records.' : 'This group has no audit records yet.'"
+      :empty-title="dataset ? 'This dataset has no audit records.' : 'No audit records'"
       @retry="load()"
     >
       <ul class="divide-y divide-border-subtle">

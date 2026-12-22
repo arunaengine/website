@@ -16,6 +16,7 @@ import Notice from '@/components/ui/Notice.vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
 import Select from '@/components/ui/Select.vue'
 import Spinner from '@/components/ui/Spinner.vue'
+import InfoHint from '@/components/ui/InfoHint.vue'
 import FeaturePolicySave from '@/components/settings/FeaturePolicySave.vue'
 import { useAruna } from '@/composables/useAruna'
 import { useFeatureNodes } from '@/composables/useFeatureNodes'
@@ -84,7 +85,7 @@ function settingWord(info: FeatureInfo): string {
   const decided = nodes.cells(info.node).find((cell) => cell && ['group', 'realm', 'default'].includes(cell.reason))
   const answered = nodes.cells(info.node).filter((cell) => cell && cell.state !== 'unknown')
   if (!decided) return answered.length && answered.every((cell) => cell?.reason === 'dependency') ? '' : 'Not known'
-  return decided.reason === 'group' ? (decided.state === 'on' ? 'On' : 'Off') : `As the realm (${decided.state})`
+  return decided.reason === 'group' ? (decided.state === 'on' ? 'On' : 'Off') : `Inherit (${decided.state})`
 }
 
 function ownValue(info: FeatureInfo, policyView: FeaturePolicy | null): string | null {
@@ -97,7 +98,7 @@ function ownValue(info: FeatureInfo, policyView: FeaturePolicy | null): string |
 function choices(info: FeatureInfo) {
   const realm = switchOn(current.value, info.node, legacyCompute.value) ? 'on' : 'off'
   return [
-    { value: 'realm', label: `As the realm (${realm})` },
+    { value: 'realm', label: `Inherit (${realm})` },
     { value: 'on', label: 'On' },
     { value: 'off', label: 'Off' },
   ]
@@ -136,7 +137,6 @@ function confirmDiscard() {
 
 <template>
   <section class="space-y-4">
-    <p class="text-xs text-muted-foreground">The realm sets the default, a group setting wins over it, and a node can turn a feature off for itself.</p>
     <Notice v-if="nodes.silent.value.length" tone="error" :title="`${nodes.silent.value.map((node) => node.name).join(', ')} did not answer.`">
       <p>Its features are not known until it does.</p>
       <Button size="sm" variant="outline" class="mt-2" @click="nodes.retry()"><RefreshCw class="h-3.5 w-3.5" /> Ask again</Button>
@@ -169,8 +169,7 @@ function confirmDiscard() {
               <li v-for="info in group.features" :key="info.key" class="flex flex-wrap items-center gap-x-4 gap-y-2 py-2.5">
                 <component :is="info.icon" class="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                 <div class="min-w-0 flex-1 basis-48">
-                  <button type="button" class="text-left text-sm font-medium text-foreground hover:underline" @click="inspecting = info">{{ info.label }}</button>
-                  <div class="text-xs text-muted-foreground">{{ info.description }}</div>
+                  <span class="flex items-center gap-1.5"><button type="button" class="text-left text-sm font-medium text-foreground hover:underline" @click="inspecting = info">{{ info.label }}</button><InfoHint v-if="info.description" :label="info.description" :name="`About ${info.label}`" /></span>
                   <div v-if="line(info)" class="mt-0.5 text-xs text-foreground">{{ line(info) }}</div>
                   <div v-if="unsaved(info)" class="text-xs font-medium text-primary">Not saved</div>
                   <div v-else-if="moved(info)" class="text-xs font-medium text-primary">Changes with {{ featureInfo(info.needs!)?.label }}</div>
@@ -202,7 +201,7 @@ function confirmDiscard() {
       <DialogContent v-if="inspecting" class="max-w-2xl">
         <DialogHeader>
           <DialogTitle class="flex items-center gap-2"><component :is="inspecting.icon" class="h-4 w-4 text-primary" /> {{ inspecting.label }} for {{ groupName }}</DialogTitle>
-          <DialogDescription>{{ inspecting.description }}</DialogDescription>
+          <DialogDescription :class="inspecting.description ? '' : 'sr-only'">{{ inspecting.description ?? inspecting.label }}</DialogDescription>
         </DialogHeader>
         <div class="space-y-4 text-sm">
           <div>
@@ -231,7 +230,7 @@ function confirmDiscard() {
     <ConfirmDialog
       :open="discarding"
       title="Discard the changes"
-      description="The realm policy stays as it is stored. This also discards the changes made in Admin, Features."
+      description="Discards unsaved group and realm feature changes."
       confirm-label="Discard"
       @update:open="(open: boolean) => (discarding = open)"
       @confirm="confirmDiscard"

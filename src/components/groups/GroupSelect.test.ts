@@ -49,16 +49,16 @@ describe('group select', () => {
     const { root } = await mount({ modelValue: 'g1', options: [{ value: 'g1', label: 'Group one' }] })
 
     expect(element(root, (node) => node.tag === 'select').props.value).toBe('g1')
-    expect(content(root)).not.toContain('No groups yet.')
+    expect(content(root)).not.toContain('No groups')
   })
 
   it('points at group creation when empty', async () => {
     const { root } = await mount({ options: [] })
 
-    expect(content(root)).toContain('No groups yet.')
+    expect(content(root)).toContain('No groups')
     const link = element(root, (node) => node.tag === 'a')
     expect(link.props.href).toBe('/app/groups')
-    expect(content(link).trim()).toBe('Create one under Groups')
+    expect(content(link).trim()).toBe('Open Groups')
   })
 
   it('reports the jump so a host can close', async () => {

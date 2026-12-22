@@ -109,10 +109,6 @@ function saveChoice() {
     </div>
     <div class="flex flex-wrap items-center justify-between gap-3 px-5 py-3">
       <div class="min-w-0 space-y-1">
-        <p class="text-xs text-muted-foreground">
-          Where new datasets of this group store their files. Each dataset gets its own folder, named after the dataset id.
-          <DocsLink icon topic="dataset-git" section="Where pushed files are stored" class="ml-0.5" />
-        </p>
         <dl v-if="canAdmin" class="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-xs">
           <dt class="text-muted-foreground">Bucket</dt>
           <dd class="break-all">
@@ -147,7 +143,7 @@ function saveChoice() {
         <Notice v-if="error" tone="error">{{ error }}</Notice>
         <DialogFooter class="sm:justify-between">
           <Button variant="ghost" size="sm" :disabled="busy !== null" :aria-busy="busy === 'generated'" @click="save(null)">
-            <Spinner v-if="busy === 'generated'" label="Saving the location" class="text-current" /> Use the generated group bucket
+            <Spinner v-if="busy === 'generated'" label="Saving the location" class="text-current" /> Use generated bucket
           </Button>
           <div class="flex gap-2">
             <Button variant="outline" size="sm" :disabled="busy !== null" @click="open = false">Cancel</Button>

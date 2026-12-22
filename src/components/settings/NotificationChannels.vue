@@ -301,7 +301,7 @@ const passwordWithoutUser = computed(() => Boolean(password.value) && !username.
 const passwordHint = computed(() => {
   if (newUsername.value) return 'Required for this username'
   if (newServer.value) return 'Required for this mail server'
-  return realm.value?.profile?.has_password ? 'Stored, leave empty to keep it' : ''
+  return realm.value?.profile?.has_password ? 'Blank keeps saved password' : ''
 })
 
 const portInvalid = computed(() => {
@@ -319,8 +319,8 @@ const canSaveRealm = computed(() => Boolean(host.value.trim() && from.value.trim
     <SectionSkeleton v-if="loading && !realm" :lines="4" />
     <Notice v-else-if="loadError" tone="error">The notification settings could not be read: {{ loadError }}</Notice>
     <template v-else-if="realm">
-      <Notice v-if="onDevice" tone="info" title="Personal notifications are set on a realm server">
-        This device keeps no notification email or webhook. Set them in the web portal of a realm server.
+      <Notice v-if="onDevice" tone="info" title="Notifications use a realm server">
+        Set email and webhooks in the web portal.
       </Notice>
       <template v-else>
         <section aria-labelledby="notify-email-heading">
@@ -329,17 +329,17 @@ const canSaveRealm = computed(() => Boolean(host.value.trim() && from.value.trim
             <Notice v-if="optInReadError" tone="error" class="m-5">Your email notifications could not be read: {{ optInReadError }}</Notice>
             <template v-else>
               <p v-if="!realm.configured" class="px-5 py-4 text-sm text-muted-foreground">
-                This realm sends no email.{{ isRealmAdmin ? ' Set up the realm email below to turn it on.' : '' }}
+                Realm email off{{ isRealmAdmin ? ', set it up below' : '' }}
               </p>
               <div v-else class="grid gap-5 p-5 md:grid-cols-2">
                 <div>
                   <label for="notify-email-address" class="text-xs font-medium text-foreground">Email address</label>
                   <Input id="notify-email-address" v-model="address" type="email" class="mt-1" />
                   <p v-if="addressError" role="alert" class="mt-1 text-xs text-destructive">{{ addressError }}</p>
-                  <p v-else class="mt-1 text-xs text-muted-foreground">Must match the address your sign-in provider verified.</p>
+                  <p v-else class="mt-1 text-xs text-muted-foreground">Use your verified email address</p>
                 </div>
                 <fieldset>
-                  <legend class="text-xs font-medium text-foreground">Send an email for</legend>
+                  <legend class="text-xs font-medium text-foreground">Email me about</legend>
                   <label v-for="category in EMAIL_CATEGORIES" :key="category" class="mt-2 flex items-center gap-2 text-sm">
                     <input
                       type="checkbox"
@@ -365,7 +365,7 @@ const canSaveRealm = computed(() => Boolean(host.value.trim() && from.value.trim
         </section>
 
         <section aria-labelledby="notify-webhook-heading">
-          <SectionHeading id="notify-webhook-heading" title="Webhook" :icon="Send" info="Each upload through one of your shared links is sent to this URL as signed JSON." />
+          <SectionHeading id="notify-webhook-heading" title="Webhook" :icon="Send" info="This URL receives signed JSON for uploads through your shared links." />
           <div class="surface">
             <Notice v-if="hookReadError" tone="error" class="m-5">Your webhook could not be read: {{ hookReadError }}</Notice>
             <template v-else>
@@ -430,7 +430,7 @@ const canSaveRealm = computed(() => Boolean(host.value.trim() && from.value.trim
           </div>
           <div class="flex flex-wrap items-center justify-between gap-3 border-t border-border-subtle px-5 py-3">
             <p class="min-w-0 text-xs" :class="realmError ? 'text-destructive' : 'text-muted-foreground'">
-              {{ realmError ?? (portInvalid ? 'The port is a number from 1 to 65535.' : needsPassword ? needsPassword : passwordWithoutUser ? 'A password needs a username.' : realm.configured ? 'On' : 'Off') }}
+              {{ realmError ?? (portInvalid ? 'Port must be 1 to 65535' : needsPassword ? needsPassword : passwordWithoutUser ? 'A password needs a username.' : realm.configured ? 'On' : 'Off') }}
             </p>
             <div class="flex gap-2">
               <Button v-if="realm.configured" size="sm" variant="outline" :disabled="Boolean(busy)" @click="removeRealm">Remove</Button>

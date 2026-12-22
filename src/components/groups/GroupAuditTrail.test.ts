@@ -89,7 +89,7 @@ describe('group audit trail', () => {
     const root = await render()
 
     expect(listGroupAudit).toHaveBeenCalledWith('g1', { documentId: undefined, cursor: undefined, limit: 50 })
-    expect(content(root)).toContain('Saved the dataset')
+    expect(content(root)).toContain('Saved dataset')
     expect(content(root)).toContain('Ada')
     expect(count(root)).toBe('1 record')
   })
@@ -141,7 +141,7 @@ describe('group audit trail', () => {
     answerOld(page({ records: [record({ operation: 'delete' })] }))
     await flush()
 
-    expect(content(root)).toContain('Created the dataset')
+    expect(content(root)).toContain('Created dataset')
     expect(content(root)).not.toContain('Deleted the dataset')
   })
 })

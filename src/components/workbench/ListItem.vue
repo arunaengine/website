@@ -14,7 +14,7 @@ import AppletActions from '@/components/applets/AppletActions.vue'
 import { useAppletAccess } from '@/components/applets/access'
 import { useStartAccess } from '@/components/compute/starts/access'
 import { againRun, useWorkflowStarts } from './monitor'
-import { formatBytes, formatDateTime, truncateMiddle } from '@/lib/utils'
+import { formatBytes, formatDateTime, relativeTime, truncateMiddle } from '@/lib/utils'
 import { columnWriter } from './element'
 import type { Fields, Naming, Row } from './expression'
 import type { RowThing } from './sources'
@@ -65,6 +65,7 @@ function open() {
 }
 
 const when = (field: string) => (text(field) ? formatDateTime(text(field)) : '')
+const ago = (field: string) => (text(field) ? relativeTime(text(field)) : '')
 const line = computed(() => {
   const thing = props.thing
   if (!thing) {
@@ -72,9 +73,8 @@ const line = computed(() => {
     return Object.keys(props.fields).slice(1, 4).filter((field) => text(field)).map((field) => `${props.naming.word(field)} ${columnWriter(props.fields[field]!, [props.row[field] ?? null])(props.row[field] ?? null)}`).join(', ')
   }
   if (thing.kind === 'task' || thing.kind === 'run' || thing.kind === 'start') {
-    const kind = text('kind') || (thing.kind === 'task' ? (tile.value?.label ?? '') : 'Workflow run')
-    const at = when('ended') ? `ended ${when('ended')}` : when('started') ? `started ${when('started')}` : 'not started'
-    return `${kind}, ${at}`
+    // The tile names the kind; the exact times are in the tooltip.
+    return ago('ended') ? `Ended ${ago('ended')}` : ago('started') ? `Started ${ago('started')}` : 'Not started'
   }
   if (thing.kind === 'workflow') return when('changed') ? `Last change ${when('changed')}` : ''
   if (thing.kind === 'applet') return text('address') || 'No address yet'
@@ -99,7 +99,7 @@ const again = computed<RouteLocationRaw | null>(() => {
       <RouterLink v-if="to" :to="to" class="break-words text-sm font-medium text-foreground hover:underline" :title="name" data-row-open>{{ shortName }}</RouterLink>
       <button v-else-if="thing?.kind === 'task' || thing?.kind === 'file'" type="button" class="max-w-full break-words text-left text-sm font-medium text-foreground hover:underline" :title="name" data-row-open @click="open">{{ shortName }}</button>
       <span v-else class="break-words text-sm font-medium text-foreground" :title="name">{{ shortName }}</span>
-      <span v-if="line" class="block break-words text-xs text-muted-foreground">{{ line }}</span>
+      <span v-if="line" class="block break-words text-xs text-muted-foreground" :title="when('ended') || when('started') || undefined">{{ line }}</span>
       <span v-if="steps" class="block text-xs text-muted-foreground" data-steps>{{ steps }}</span>
     </div>
     <span v-if="size" class="shrink-0 whitespace-nowrap text-xs tabular-nums text-muted-foreground">{{ size }}</span>

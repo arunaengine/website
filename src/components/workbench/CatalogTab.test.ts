@@ -142,7 +142,7 @@ describe('the Catalog tab', () => {
     expect(names(mounted.root)).toEqual(['Nightly trim'])
 
     await typeValue(element(mounted.root, (node) => node.tag === 'input' && node.props['aria-label'] === 'Find in the Catalog'), 'no such thing')
-    expect(content(element(mounted.root, (node) => node.props['data-empty'] !== undefined))).toContain('Nothing in the Catalog matches')
+    expect(content(element(mounted.root, (node) => node.props['data-empty'] !== undefined))).toContain('No matches')
     await click(button(element(mounted.root, (node) => node.props['data-empty'] !== undefined), 'Clear filters'))
     expect(kind.value).toBe('all')
     expect(names(mounted.root)).toHaveLength(4)
@@ -153,8 +153,8 @@ describe('the Catalog tab', () => {
     items.value = []
     parts.value = [part('workflow', 'failed', ['Giessen 2']), part('tool')]
     const mounted = await mountApp(CatalogTab)
-    expect(content(mounted.root)).toContain('Not known right now')
-    expect(content(mounted.root)).not.toContain('Nothing to start yet')
+    expect(content(mounted.root)).toContain('Catalog status unknown')
+    expect(content(mounted.root)).not.toContain('No items')
     mounted.app.unmount()
   })
 

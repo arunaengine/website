@@ -47,7 +47,7 @@ describe('connecting an MCP client', () => {
       sessionsError.value = 'The node did not answer.'
     })
     const { root, app } = await mountApp(Connect)
-    await click(button(root, 'Create client session'))
+    await click(button(root, 'Create session'))
 
     expect(content(root)).toContain('mcp-token-1')
     expect(content(root)).toContain('The session list could not be read again: The node did not answer.')
@@ -57,13 +57,13 @@ describe('connecting an MCP client', () => {
 
   it('drops the token and its snippet when the sign-in changes', async () => {
     const { root, app } = await mountApp(Connect)
-    await click(button(root, 'Create client session'))
+    await click(button(root, 'Create session'))
     expect(content(root)).toContain('mcp-token-1')
 
     sessionEpoch.value++
     await flush()
     expect(content(root)).not.toContain('mcp-token-1')
-    expect(content(root)).toContain('Create a client session first')
+    expect(content(root)).toContain('The token appears after step 2')
     app.unmount()
   })
 
@@ -71,7 +71,7 @@ describe('connecting an MCP client', () => {
     let answer: (value: typeof SESSION) => void = () => {}
     createSession.mockReturnValue(new Promise((done) => (answer = done)))
     const { root, app } = await mountApp(Connect)
-    const sent = click(button(root, 'Create client session'))
+    const sent = click(button(root, 'Create session'))
     sessionEpoch.value++
     answer(SESSION)
     await sent

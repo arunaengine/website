@@ -85,7 +85,7 @@ onBeforeUnmount(() => {
       <Button variant="outline" size="sm" @click="desk.keepMine()">Keep mine</Button>
     </Notice>
 
-    <EmptyState v-if="desk.current.value && !desk.current.value.windows.length" title="This layout is empty" description="Add windows, tools and ready-made elements.">
+    <EmptyState v-if="desk.current.value && !desk.current.value.windows.length" title="Empty layout">
       <Button @click="adding = true"><Plus class="size-4" aria-hidden="true" />Add to Desk</Button>
     </EmptyState>
     <DeskGrid v-else-if="desk.current.value" :layout="desk.current.value" :fresh="fresh" />

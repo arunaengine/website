@@ -180,7 +180,7 @@ async function revoke(row: KeyRow) {
 
 <template>
   <section v-if="keys || !unsupported" aria-labelledby="s3-keys-heading">
-    <SectionHeading id="s3-keys-heading" :title="keys ? 'S3 access keys' : 'Temporary keys'" :icon="KeyRound" :level="3" :info="keys ? 'Keys for command-line tools. A secret is shown once.' : 'The portal makes these for itself while you work. They expire on their own.'">
+    <SectionHeading id="s3-keys-heading" :title="keys ? 'S3 access keys' : 'Temporary keys'" :icon="KeyRound" :level="3" :info="keys ? 'Keys for command-line tools. A secret is shown once.' : 'The portal creates temporary keys automatically.'">
       <template #actions>
         <Button v-if="inactiveCount" variant="outline" size="sm" @click="showInactive = !showInactive">
           <component :is="showInactive ? EyeOff : Eye" class="h-3.5 w-3.5" /> {{ showInactive ? 'Hide inactive' : `Show inactive (${inactiveCount})` }}
@@ -190,7 +190,7 @@ async function revoke(row: KeyRow) {
     </SectionHeading>
     <div class="surface overflow-hidden">
 
-    <p v-if="!currentUser" class="px-5 py-6 text-xs text-muted-foreground">Sign in to see your keys.</p>
+    <p v-if="!currentUser" class="px-5 py-6 text-xs text-muted-foreground">Sign in to view keys</p>
     <template v-else>
       <RefusalNote v-if="error" :message="error" class="mx-5 mt-4" />
       <Notice v-if="remote.failed.value.length" tone="warning" class="mx-5 mt-4">
@@ -242,7 +242,7 @@ async function revoke(row: KeyRow) {
             </tr>
             <tr v-if="!rows.length">
               <td colspan="6" class="px-5 py-6 text-center text-xs text-muted-foreground">
-                {{ loading || !remote.loaded.value ? 'Loading S3 access keys…' : remote.failed.value.length ? 'No keys listed by the nodes that answered.' : 'No keys yet' }}
+                {{ loading || !remote.loaded.value ? 'Loading keys…' : remote.failed.value.length ? 'No keys listed by the nodes that answered.' : 'No keys' }}
               </td>
             </tr>
           </tbody>
@@ -255,7 +255,7 @@ async function revoke(row: KeyRow) {
     <ConfirmDialog
       :open="Boolean(confirming)"
       :title="`Revoke the key ${confirming ? truncateMiddle(confirming.id, 6, 4) : ''}`"
-      description="Every tool that uses this key loses access at once. A revoked key cannot be used again."
+      description="All tools using this key lose access immediately and permanently."
       confirm-label="Revoke"
       :busy="Boolean(confirming && busyIds.includes(rowKey(confirming)))"
       :error="error"

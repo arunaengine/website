@@ -20,6 +20,7 @@ import Notice from '@/components/ui/Notice.vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
 import Spinner from '@/components/ui/Spinner.vue'
 import Switch from '@/components/ui/Switch.vue'
+import InfoHint from '@/components/ui/InfoHint.vue'
 import FeatureConsequences from '@/components/settings/FeatureConsequences.vue'
 import FeatureEditDialog from '@/components/settings/FeatureEditDialog.vue'
 import FeaturePolicySave from '@/components/settings/FeaturePolicySave.vue'
@@ -182,8 +183,8 @@ function confirmDiscard() {
               <li v-for="info in group.features" :key="info.key" class="flex flex-wrap items-center gap-x-4 gap-y-2 py-2.5">
                 <component :is="info.icon" class="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                 <div class="min-w-0 flex-1 basis-48">
-                  <button type="button" class="text-left text-sm font-medium text-foreground hover:underline" @click="details = info">{{ info.label }}</button>
-                  <div class="text-xs text-muted-foreground">{{ info.description }}<template v-if="info.needs"> Needs {{ parentLabel(info) }}.</template></div>
+                  <span class="flex items-center gap-1.5"><button type="button" class="text-left text-sm font-medium text-foreground hover:underline" @click="details = info">{{ info.label }}</button><InfoHint v-if="info.description" :label="info.description" :name="`About ${info.label}`" /></span>
+                  <div v-if="info.needs" class="text-xs text-muted-foreground">Needs {{ parentLabel(info) }}</div>
                   <div v-if="note(info)" :id="`feature-note-${info.key}`" class="mt-0.5 text-xs text-foreground">{{ note(info) }}</div>
                   <button v-if="!readOnly && holder(info)" type="button" class="text-xs text-primary hover:underline" @click="editing = holder(info)!">
                     Edit {{ nodeFeature(holder(info)!)?.label }}
@@ -260,7 +261,7 @@ function confirmDiscard() {
       <DialogContent v-if="details" class="max-w-2xl">
         <DialogHeader>
           <DialogTitle class="flex items-center gap-2"><component :is="details.icon" class="h-4 w-4 text-primary" /> {{ details.label }}</DialogTitle>
-          <DialogDescription>{{ details.description }}</DialogDescription>
+          <DialogDescription :class="details.description ? '' : 'sr-only'">{{ details.description ?? details.label }}</DialogDescription>
         </DialogHeader>
         <dl class="grid grid-cols-[minmax(8rem,12rem)_minmax(0,1fr)] gap-x-4 gap-y-2 text-sm">
           <dt class="text-muted-foreground">In effect</dt>
@@ -286,7 +287,7 @@ function confirmDiscard() {
     <ConfirmDialog
       :open="discarding"
       title="Discard the changes"
-      description="The tab goes back to the stored policy. This also discards changes made on a group's Features tab."
+      description="Discards unsaved realm and group feature changes."
       confirm-label="Discard"
       @update:open="(open: boolean) => (discarding = open)"
       @confirm="confirmDiscard"
@@ -295,7 +296,7 @@ function confirmDiscard() {
     <ConfirmDialog
       :open="leaveTarget !== null"
       title="Leave without saving"
-      description="The feature changes are not saved. Leaving discards them, also those made on a group's Features tab."
+      description="Leaving discards unsaved realm and group feature changes."
       confirm-label="Discard and leave"
       @update:open="(open: boolean) => !open && (leaveTarget = null)"
       @confirm="discardAndLeave"

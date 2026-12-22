@@ -119,7 +119,7 @@ describe('a List on the Desk', () => {
       wide.value = false
     })
     expect(listed(mounted.root)).toEqual(['run 00', 'run 01', 'run 02', 'run 03', 'run 04'])
-    expect(foot(mounted.root)).toBe('Showing 5 of 12 runs. The first 12 of 14 runs.')
+    expect(foot(mounted.root)).toBe('5 of 12 runs The first 12 of 14 runs.')
     expect(win.subtitle.value).toBeNull()
     mounted.app.unmount()
   })

@@ -149,7 +149,7 @@ describe('Delete group dialog', () => {
     const text = content(root)
 
     expect(getGroupDeletionBlockers).toHaveBeenCalledWith('g1')
-    expect(text).toContain('These must be removed before the group can be deleted.')
+    expect(text).toContain('Remove these items first')
     expect(text).toContain('metadata documents')
     expect(text).toContain('lab-data')
     expect(text).toContain('raw-scans')
@@ -281,7 +281,7 @@ describe('Delete group dialog', () => {
     deleteGroup.mockRejectedValueOnce(new Api.ApiError(409, 'group is not empty: node 01NODE: S3 buckets'))
     const { root, onDeleted } = await mount()
 
-    expect(content(root)).toContain('This only works when the group is empty.')
+    expect(content(root)).toContain('Only an empty group can be deleted.')
     expect(nodes(root).some((node) => content(node) === 'Check again')).toBe(false)
     await click(deleteButton(root))
 

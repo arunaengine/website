@@ -68,7 +68,7 @@ async function mint() {
 
 <template>
   <section data-tour="assistant-mcp" aria-labelledby="mcp-heading">
-    <SectionHeading id="mcp-heading" title="Connect an MCP client" :icon="Plug" :level="3" info="Point an AI client at this node's MCP endpoint. Its session is listed under Access." />
+    <SectionHeading id="mcp-heading" title="Connect MCP client" :icon="Plug" :level="3" info="Point an AI client at this node's MCP endpoint. Its session is listed under Access." />
     <div class="surface overflow-hidden">
 
     <div class="border-b border-border-subtle px-5 py-3">
@@ -77,14 +77,14 @@ async function mint() {
         <code class="min-w-0 break-all font-mono text-xs text-foreground">{{ mcpUrl }}</code>
         <CopyButton :value="mcpUrl" label="Copy the MCP endpoint" />
       </div>
-      <Notice v-else tone="info" class="mt-1">MCP is not available on this node.</Notice>
+      <Notice v-else tone="info" class="mt-1">MCP unavailable on this node</Notice>
     </div>
 
     <ol v-if="mcpUrl" class="divide-y divide-border-subtle">
       <li class="grid gap-3 px-5 py-4 md:grid-cols-[2rem_minmax(0,1fr)]">
         <span class="flex h-7 w-7 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary">1</span>
         <div class="min-w-0">
-          <p class="text-sm font-medium text-foreground">Pick the client</p>
+          <p class="text-sm font-medium text-foreground">Client</p>
           <Select
             :model-value="clientId"
             :options="clientOptions"
@@ -99,18 +99,15 @@ async function mint() {
         <span class="flex h-7 w-7 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary">2</span>
         <div class="min-w-0 space-y-3">
           <div>
-            <p class="text-sm font-medium text-foreground">Create a client session</p>
-            <p class="text-xs text-muted-foreground">
-              The client needs a session token of its own, so it can be revoked without signing you out.
-            </p>
+            <p class="text-sm font-medium text-foreground">Client session</p>
           </div>
           <div class="flex flex-wrap items-end gap-2">
             <div class="min-w-48 flex-1">
               <label class="text-xs font-medium text-foreground">Session label</label>
-              <Input v-model="label" class="mt-1" :placeholder="`${client.title} on my laptop`" />
+              <Input v-model="label" class="mt-1" />
             </div>
             <Button size="sm" class="h-9" :disabled="!currentUser || busy" @click="mint">
-              {{ busy ? 'Creating…' : token ? 'Create another session' : 'Create client session' }}
+              {{ busy ? 'Creating…' : token ? 'Create another session' : 'Create session' }}
             </Button>
           </div>
           <Notice v-if="failure" tone="error">{{ failure }}</Notice>
@@ -135,7 +132,7 @@ async function mint() {
         <div class="min-w-0 space-y-2">
           <div>
             <p class="text-sm font-medium text-foreground">Configure {{ client.title }}</p>
-            <p class="text-xs text-muted-foreground">{{ token ? client.hint : 'Create a client session first; the snippet then carries its token.' }}</p>
+            <p class="text-xs text-muted-foreground">{{ token ? client.hint : 'The token appears after step 2' }}</p>
           </div>
           <div class="rounded-md border border-border" :aria-disabled="!token">
             <div class="flex items-center justify-between gap-2 border-b border-border-subtle bg-muted/20 px-3 py-2">

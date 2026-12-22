@@ -125,7 +125,6 @@ describe('VaultSettings', () => {
 
     expect(load).toHaveBeenCalledOnce()
     expect(content(root)).toContain('Reading your vault')
-    expect(content(root)).not.toContain('Choose a passphrase to start.')
 
     state.value = 'locked'
     loaded.value = true
@@ -154,7 +153,6 @@ describe('VaultSettings', () => {
     state.value = 'absent'
     const { root } = await mountApp(VaultSettings)
 
-    expect(content(root)).toContain('Choose a passphrase to start.')
     expect(element(root, (node) => node.props['data-create'] !== undefined)).toBeDefined()
     expect(() => button(root, 'Lock')).toThrow()
   })
@@ -170,7 +168,7 @@ describe('VaultSettings', () => {
     state.value = 'locked'
     const { root } = await mountApp(VaultSettings)
 
-    expect(content(root)).toContain('sealed with your passphrase')
+    expect(content(root)).toContain('Unlock to use saved keys and secrets')
     expect(element(root, (node) => node.props['data-unlock'] !== undefined)).toBeDefined()
     expect(() => button(root, 'Lock')).toThrow()
   })
@@ -203,7 +201,7 @@ describe('VaultSettings', () => {
   it('takes the recovery code in place of a forgotten passphrase', async () => {
     const { root } = await mountApp(VaultSettings)
     await click(button(root, 'Change passphrase'))
-    await click(button(dialog(root), 'Use the recovery code'))
+    await click(button(dialog(root), 'Recovery code'))
 
     await typeValue(field(dialog(root), 'vault-current'), 'ABCD-EFGH')
     await typeValue(field(dialog(root), 'vault-next'), 'new horse battery')

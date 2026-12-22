@@ -121,7 +121,6 @@ async function confirmDelete(connector: RepositoryConnector) {
       v-else-if="connectors && !connectors.length"
       compact
       title="No repositories."
-      description="Add Invenio, Zenodo or OAI-PMH to import published records and publish datasets."
     >
       <Button
         v-if="canWrite"

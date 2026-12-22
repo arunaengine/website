@@ -314,7 +314,7 @@ watch(() => props.members.length, (count) => {
     <ConfirmDialog
       :open="revokeTarget !== null"
       title="Revoke access to this group"
-      :description="revokeTarget ? `Revokes the S3 keys of ${displayName(revokeTarget)} for this group on this node. A service account of the group loses every token. Membership and other groups stay as they are.` : undefined"
+      :description="revokeTarget ? `Revoke ${displayName(revokeTarget)}’s group S3 keys on this node. A group service account loses all tokens. Membership and other groups stay unchanged.` : undefined"
       confirm-label="Revoke access"
       :busy="revokeBusy"
       :error="revokeError"
@@ -326,17 +326,17 @@ watch(() => props.members.length, (count) => {
       <DialogContent class="max-w-lg">
         <DialogHeader>
           <DialogTitle :icon="UserPlus">Add member</DialogTitle>
-          <DialogDescription>A member works with the data, datasets and runs of the group, as far as the role allows.</DialogDescription>
+          <DialogDescription class="sr-only">A member works with the data, datasets and runs of the group, as far as the role allows.</DialogDescription>
         </DialogHeader>
         <div class="space-y-4">
           <label class="block">
             <span class="text-xs font-medium text-foreground">Person</span>
-            <Input v-model="query" class="mt-1.5" placeholder="Search users (min 2 characters)" />
+            <Input v-model="query" class="mt-1.5" placeholder="At least 2 characters" />
           </label>
           <div v-if="query.trim().length >= 2 && !selectedUser" class="overflow-hidden rounded-lg border border-border-subtle">
             <div v-if="people.state.value === 'loading'" class="px-3 py-2 text-xs text-muted-foreground">Searching…</div>
             <div v-else-if="people.error.value" class="px-3 py-2 text-xs text-destructive">{{ people.error.value }}</div>
-            <div v-else-if="!visibleResults.length" class="px-3 py-2 text-xs text-muted-foreground">{{ people.excluded.value ? 'Everyone on this page is a member already.' : 'No matching users.' }}</div>
+            <div v-else-if="!visibleResults.length" class="px-3 py-2 text-xs text-muted-foreground">{{ people.excluded.value ? 'All listed users are members' : 'No matching users.' }}</div>
             <button
               v-for="hit in visibleResults"
               :key="hit.user_id"

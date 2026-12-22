@@ -271,7 +271,6 @@ async function save() {
 
 <template>
   <div v-if="!kind" class="space-y-3">
-    <p class="text-xs text-muted-foreground">Pick what this provider connects to.</p>
     <div class="space-y-2">
       <button
         v-for="option in PROVIDER_KINDS"
@@ -353,7 +352,7 @@ async function save() {
               class="h-9 min-w-0 flex-1"
               aria-label="Default model"
               required
-              placeholder="Enter a model id"
+              placeholder="Model ID"
             />
             <Button variant="outline" :disabled="!canFetchModels || Boolean(busy)" @click="loadModels">Fetch models</Button>
           </div>
@@ -368,7 +367,7 @@ async function save() {
             @update:model-value="(value) => (webSearch = value as WebSearchChoice | '')"
           />
           <p class="mt-1.5 text-xs text-muted-foreground">
-            Whether the endpoint runs a web search for the model. Leave it to the model unless you know better.
+            Lets the endpoint search the web for the model.
           </p>
         </div>
 

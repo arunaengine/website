@@ -29,7 +29,7 @@ watch(
     <VaultCreateForm />
   </div>
   <div v-else-if="state === 'locked'" class="space-y-2">
-    <p class="text-xs text-muted-foreground">Your provider keys on this node are locked.</p>
+    <p class="text-xs text-muted-foreground">Provider keys locked on this node</p>
     <VaultUnlockForm />
   </div>
   <p v-else-if="error" class="text-xs text-destructive">

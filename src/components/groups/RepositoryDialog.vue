@@ -156,7 +156,7 @@ async function submit() {
           <Library class="h-4 w-4 text-primary" />
           {{ isEdit ? 'Edit repository' : 'Add repository' }}
         </DialogTitle>
-        <DialogDescription>
+        <DialogDescription class="sr-only">
           A repository lets this group import published records and publish datasets to it.
         </DialogDescription>
       </DialogHeader>

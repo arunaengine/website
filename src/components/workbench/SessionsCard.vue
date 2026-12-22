@@ -149,7 +149,7 @@ onUnmounted(() => {
       :error="`Notebook sessions on ${tasks.failed.value.map((node) => node.name).join(', ')} could not be read. They are not known right now.`"
       compact
       empty-title="No notebook sessions"
-      empty-description="A session starts when you start a notebook's kernel. Stopped ones stay listed for 48 hours."
+      empty-description="Stopped sessions remain for 48 hours"
       @retry="tasks.reload"
     >
       <div class="overflow-x-auto">
@@ -202,14 +202,14 @@ onUnmounted(() => {
           <ListPager v-if="rows.length > 10" class="w-full px-0 py-0" :page="page" :page-size="pageSize" :total="rows.length" :partial="tasks.failed.value.length > 0" @update:page="(next: number) => (page = next)" @update:page-size="(size: number) => (pageSize = size)" />
           <span v-else-if="tasks.failed.value.length" data-sessions-count>{{ rows.length }} of an unknown number of notebooks</span>
           <span v-else data-sessions-count>{{ rows.length }} {{ rows.length === 1 ? 'notebook' : 'notebooks' }}</span>
-          <span v-if="finder.state.value === 'error'">The notebook files could not be searched, so Open and Start are left out.</span>
+          <span v-if="finder.state.value === 'error'">Notebook search unavailable. Open and Start unavailable.</span>
         </div>
       </template>
     </ListShell>
 
     <ConfirmDialog
       :open="Boolean(stopping)"
-      :title="`Stop the kernel of ${stopping?.name ?? 'this notebook'}?`"
+      :title="`Stop kernel for ${stopping?.name ?? 'this notebook'}`"
       :description="`The kernel on ${displayName(stopping?.nodeId)} stops. Files it wrote into the bucket stay there. Its variables are cleared.`"
       confirm-label="Stop kernel"
       :busy="stopBusy"

@@ -83,7 +83,7 @@ describe('the Monitor of a group', () => {
   it('asks for a group before it shows anything', async () => {
     groupId.value = null
     const mounted = await mountApp(MonitorTab)
-    expect(content(mounted.root)).toContain('Choose a group in the top bar to see what runs in it.')
+    expect(content(mounted.root)).toContain('Choose a group above')
     expect(nodes(mounted.root).some((node) => node.props['data-monitor'] !== undefined)).toBe(false)
     mounted.app.unmount()
   })
@@ -141,8 +141,7 @@ describe('the Monitor of a group', () => {
     })
     await flush()
     const links = nodes(cell(mounted.root, 'workflows')).filter((node) => node.tag === 'a').map((node) => [content(node).trim(), JSON.parse(String(node.props['data-to']))])
-    expect(links).toContainEqual(['1 waiting for approval', { name: 'group', params: { id: 'g1' }, query: { tab: 'approvals', open: 'workflow:F2' } }])
-    expect(links).toContainEqual(['1 change waits for approval', { name: 'group', params: { id: 'g1' }, query: { tab: 'approvals' } }])
+    expect(links).toContainEqual(['2 to approve', { name: 'group', params: { id: 'g1' }, query: { tab: 'approvals' } }])
     expect(links).toContainEqual(['1 paused', { query: { state: 'paused' }, hash: '#monitor-workflows' }])
     mounted.app.unmount()
   })

@@ -13,6 +13,7 @@ import DialogHeader from '@/components/ui/DialogHeader.vue'
 import DialogTitle from '@/components/ui/DialogTitle.vue'
 import IconTile from '@/components/ui/IconTile.vue'
 import Input from '@/components/ui/Input.vue'
+import IconButton from '@/components/ui/IconButton.vue'
 import { assistantAvailable } from '@/composables/assistantState'
 import { usePortalFeatures } from '@/composables/usePortalFeatures'
 import { activeGroupId } from '@/composables/useGroupSelection'
@@ -33,7 +34,7 @@ const ABOUT: Partial<Record<WindowKind, string>> = {
   number: 'One value from a source you choose: how many, a total, a mean, a smallest or a largest',
   chart: 'Points or bars from the rows',
   table: 'Rows and columns that you choose',
-  list: 'Whole rows of runs, files, notebooks or workflows',
+  list: 'Runs, files, notebooks or workflows',
   note: 'Text that you write yourself',
   file: 'One file shown as it is',
   applet: 'A live applet in a labeled frame',
@@ -175,7 +176,7 @@ watch(() => desk.currentId.value, () => {
     <DialogContent v-if="draft" class="max-w-5xl" data-add-step="2" @close-auto-focus="focusLanded">
       <DialogHeader>
         <DialogTitle class="flex items-center gap-2"><component :is="KINDS[draft.kind].icon" class="size-5 text-muted-foreground" aria-hidden="true" />{{ addLabel(KINDS[draft.kind].name) }}</DialogTitle>
-        <DialogDescription>First choose the source, then what to show from it. The sentence under the form says what the {{ KINDS[draft.kind].name }} will show.</DialogDescription>
+        <DialogDescription class="sr-only">First choose the source, then what to show from it. The sentence under the form says what the {{ KINDS[draft.kind].name }} will show.</DialogDescription>
       </DialogHeader>
       <div class="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
         <ElementSettings v-model:settings="draft.settings" v-model:title="draft.title" :kind="draft.kind" :group-id="groupId" />
@@ -195,7 +196,7 @@ watch(() => desk.currentId.value, () => {
     <DialogContent v-else-if="picking && groupId" class="max-w-5xl" data-add-step="2" @close-auto-focus="focusLanded">
       <DialogHeader>
         <DialogTitle class="flex items-center gap-2"><component :is="KINDS[picking].icon" class="size-5 text-muted-foreground" aria-hidden="true" />{{ addLabel(KINDS[picking].name) }}</DialogTitle>
-        <DialogDescription>{{ picking === 'file' ? 'Choose the file the window shows, in a bucket of this group.' : 'Choose a live applet of this group. It runs in a labeled frame on the Desk.' }}</DialogDescription>
+        <DialogDescription class="sr-only">{{ picking === 'file' ? 'Choose the file the window shows, in a bucket of this group.' : 'Choose a live applet of this group. It runs in a labeled frame on the Desk.' }}</DialogDescription>
       </DialogHeader>
       <AddStep v-model:settings="picked" :kind="picking" :group-id="groupId" />
       <DialogFooter class="sm:justify-between">
@@ -209,23 +210,20 @@ watch(() => desk.currentId.value, () => {
     <DialogContent v-else class="max-w-3xl" @close-auto-focus="focusLanded">
       <DialogHeader>
         <DialogTitle :icon="LayoutDashboard">Add to Desk</DialogTitle>
-        <DialogDescription>Choose an element or a tool. Elements that show data ask for their source next. A window goes to the first free place on the Desk, where you can move it.</DialogDescription>
+        <DialogDescription class="sr-only">Elements and tools for this layout.</DialogDescription>
       </DialogHeader>
-      <Input v-model="query" placeholder="Find an element" aria-label="Find an element" />
+      <Input v-model="query" placeholder="Search" aria-label="Find an element" />
       <div class="space-y-4">
         <section v-for="section in sections" :key="section.title">
           <h3 class="mb-1 flex items-center gap-1.5 px-1 text-xs font-medium text-muted-foreground">
             <component :is="section.icon" class="size-3.5" aria-hidden="true" />{{ section.title }}
           </h3>
-          <ul class="divide-y divide-border-subtle">
-            <li v-for="entry in section.entries" :key="entry.key" class="flex items-center gap-3 px-1 py-2" :data-add="entry.key">
+          <ul class="grid gap-2 sm:grid-cols-2">
+            <li v-for="entry in section.entries" :key="entry.key" class="flex items-center gap-3 rounded-lg border border-border-subtle px-3 py-2" :title="entry.description" :data-add="entry.key">
               <IconTile :icon="entry.icon" size="sm" />
-              <div class="min-w-0 flex-1">
-                <p class="text-sm font-medium text-foreground">{{ entry.name }}</p>
-                <p class="text-xs text-muted-foreground">{{ entry.description }}</p>
-              </div>
-              <span v-if="entry.there" class="shrink-0 text-xs text-muted-foreground">On this layout</span>
-              <Button v-else variant="outline" size="sm" class="shrink-0" :aria-label="entry.label ?? addLabel(entry.name)" @click="pick(entry)">Add</Button>
+              <p class="min-w-0 flex-1 text-sm font-medium text-foreground">{{ entry.name }}</p>
+              <Check v-if="entry.there" class="size-4 shrink-0 text-status-ok" role="img" aria-label="On this layout" />
+              <IconButton v-else :label="entry.label ?? addLabel(entry.name)" class="shrink-0" @click="pick(entry)"><Plus class="size-4" /></IconButton>
             </li>
           </ul>
         </section>

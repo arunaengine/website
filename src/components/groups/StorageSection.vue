@@ -302,7 +302,7 @@ function newBucketsRow(backend: GroupBackendResponse): { where: string; names: s
   const template = routing.value?.bucket_template
   if (splitsBuckets(backend) && template) return { where: `${template} (one each)`, names: 'same as in Aruna' }
   const shared = routing.value?.bucket ?? defaultBucket(backend) ?? backend.name
-  return { where: splitsBuckets(backend) ? `${shared} (shared)` : shared, names: 'chosen by Aruna' }
+  return { where: splitsBuckets(backend) ? `${shared} (shared)` : shared, names: 'Automatic' }
 }
 
 function kindLabel(backend: GroupBackendResponse): string {
@@ -418,7 +418,7 @@ const EDIT = 'h-7 px-2 text-foreground'
             v-if="rowsOf(backend.backend_id).length || defaultId === backend.backend_id"
             :class="[GRID, 'border-b border-border-subtle py-1 text-xs text-muted-foreground max-sm:hidden']"
           >
-            <span>Aruna bucket</span><span /><span>S3 bucket</span><span>New uploads named</span><span>Synced</span><span />
+            <span>Aruna bucket</span><span /><span>S3 bucket</span><span>Upload names</span><span>Synced</span><span />
           </div>
           <template v-for="row in rowsOf(backend.backend_id)" :key="row.kind === 'link' ? row.link.import_id : row.entry.bucket">
             <div v-if="row.kind === 'bucket'" :class="[GRID, 'border-b border-border-subtle py-1.5']" data-testid="bucket-row">
@@ -430,7 +430,7 @@ const EDIT = 'h-7 px-2 text-foreground'
               </span>
               <span class="text-muted-foreground">→</span>
               <span class="truncate font-mono" :title="bucketPlace(row.entry)">{{ bucketPlace(row.entry) }}</span>
-              <span class="truncate text-muted-foreground max-sm:hidden">chosen by Aruna</span>
+              <span class="truncate text-muted-foreground max-sm:hidden">Automatic</span>
               <span /><span />
             </div>
             <div
@@ -514,7 +514,7 @@ const EDIT = 'h-7 px-2 text-foreground'
             :title="offline"
             @click="openLink(backend)"
           >
-            <Plus class="size-3.5" /> {{ backend.kind === 'fs' ? 'Link a folder' : 'Link an S3 bucket' }}
+            <Plus class="size-3.5" /> {{ backend.kind === 'fs' ? 'Link a folder' : 'Link S3 bucket' }}
           </Button>
         </div>
       </section>
@@ -524,9 +524,7 @@ const EDIT = 'h-7 px-2 text-foreground'
           <div class="min-w-0">
             <span class="text-sm font-medium text-foreground">Aruna storage</span>
             <span class="ml-2 text-xs text-muted-foreground">built in</span>
-            <p class="mt-0.5 text-xs text-muted-foreground">
-              {{ defaultId ? 'Managed by Aruna on this node.' : 'Gets new buckets.' }}
-            </p>
+            <Badge v-if="!defaultId" variant="secondary" size="sm" class="ml-2">Default</Badge>
           </div>
         </div>
         <div v-if="!defaultId || rowsOf(null).length" class="border-t border-border-subtle px-4 pb-2.5 pt-1.5 text-xs">
@@ -545,7 +543,7 @@ const EDIT = 'h-7 px-2 text-foreground'
               </span>
               <span class="text-muted-foreground">→</span>
               <span class="truncate font-mono">on this node</span>
-              <span class="truncate text-muted-foreground max-sm:hidden">chosen by Aruna</span>
+              <span class="truncate text-muted-foreground max-sm:hidden">Automatic</span>
               <span /><span />
             </template>
           </div>
@@ -553,7 +551,7 @@ const EDIT = 'h-7 px-2 text-foreground'
             <span class="truncate text-muted-foreground max-sm:basis-full">new buckets</span>
             <span class="text-muted-foreground">→</span>
             <span class="truncate font-mono">on this node</span>
-            <span class="truncate text-muted-foreground max-sm:hidden">chosen by Aruna</span>
+            <span class="truncate text-muted-foreground max-sm:hidden">Automatic</span>
             <span />
             <span class="flex justify-end max-sm:ml-auto">
               <Button v-if="canAdmin" variant="ghost" size="sm" :class="EDIT" title="Edit where new buckets are stored" aria-label="Edit where new buckets are stored" @click="newBucketsDialog = true">

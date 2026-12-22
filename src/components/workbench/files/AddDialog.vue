@@ -66,7 +66,7 @@ function target(): string | null | false {
   if (place.value !== NEW) return place.value || null
   const name = newName.value.trim()
   if (!name) {
-    said.value = { tone: 'error', text: 'Give the new collection a name.' }
+    said.value = { tone: 'error', text: 'Enter collection name' }
     return false
   }
   if (files.collections.value.some((entry) => entry.toLowerCase() === name.toLowerCase())) return files.collections.value.find((entry) => entry.toLowerCase() === name.toLowerCase())!
@@ -88,7 +88,7 @@ function link(targets: LinkTarget[]) {
   const where = into ? `the collection ${into}` : 'My files'
   const added = result.added === 1 ? '1 link is' : `${formatCount(result.added)} links are`
   const already = result.already ? ` ${result.already === 1 ? '1 was' : `${formatCount(result.already)} were`} there already.` : ''
-  said.value = { tone: 'success', text: result.added ? `${added} in ${where} now.${already}` : `These are in My files already.` }
+  said.value = { tone: 'success', text: result.added ? `${added} in ${where} now.${already}` : `Already in My files` }
 }
 
 function picked(pick: RemotePick) {
@@ -108,8 +108,8 @@ function wholeBucket() {
   <Dialog :open="open" @update:open="(value: boolean) => emit('update:open', value)">
     <DialogContent class="max-w-5xl" data-files-add>
       <DialogHeader>
-        <DialogTitle :icon="FolderPlus">Add files to My files</DialogTitle>
-        <DialogDescription>Files stay where they are. My files keeps links to them.</DialogDescription>
+        <DialogTitle :icon="FolderPlus">Link files</DialogTitle>
+        <DialogDescription>Only links. The files stay in their buckets.</DialogDescription>
       </DialogHeader>
       <div class="flex flex-wrap items-end gap-3">
         <label class="grid min-w-0 gap-1.5 text-xs font-medium text-muted-foreground">
@@ -127,7 +127,7 @@ function wholeBucket() {
           <Input v-model="query" placeholder="Find a bucket" aria-label="Find a bucket" class="h-9" />
           <div v-if="buckets.loading.value && !buckets.hits.value.length" class="py-4"><Spinner label="Loading buckets" show-label /></div>
           <p v-else-if="buckets.error.value" class="text-xs text-destructive">{{ buckets.error.value }}</p>
-          <p v-else-if="!buckets.hits.value.length" class="text-sm text-muted-foreground">{{ query ? 'No bucket matches.' : 'No bucket you may read is in this group.' }}</p>
+          <p v-else-if="!buckets.hits.value.length" class="text-sm text-muted-foreground">{{ query ? 'No bucket matches.' : 'No readable buckets in this group' }}</p>
           <ul v-else class="divide-y divide-border-subtle rounded-md border border-border">
             <li v-for="hit in shown" :key="`${hit.node_id}/${hit.bucket}`">
               <button

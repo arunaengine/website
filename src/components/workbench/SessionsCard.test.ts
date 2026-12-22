@@ -114,7 +114,7 @@ describe('the notebook sessions of the Monitor', () => {
     await flush()
     await click(element(row(mounted.root, 'coral'), (node) => node.props['data-session-stop'] !== undefined))
     expect(endSession).not.toHaveBeenCalled()
-    expect(content(element(mounted.root, (node) => node.props['data-confirm'] === 'Stop the kernel of coral?'))).toContain('The kernel on Giessen 2 stops.')
+    expect(content(element(mounted.root, (node) => node.props['data-confirm'] === 'Stop kernel for coral'))).toContain('The kernel on Giessen 2 stops.')
 
     await click(button(mounted.root, 'Stop kernel'))
     expect(nodeClientReady).toHaveBeenCalledWith('n2', 1)

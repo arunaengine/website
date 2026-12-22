@@ -86,7 +86,6 @@ async function save() {
           id="rename-group-name"
           v-model="draft"
           :invalid="problem ? 'error' : undefined"
-          placeholder="e.g. Climate Modeling Lab"
           @keyup.enter="save"
         />
         <p v-if="problem" class="text-xs text-destructive">{{ problem }}</p>

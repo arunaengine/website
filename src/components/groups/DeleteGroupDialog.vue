@@ -152,11 +152,11 @@ function bucketRoute(nodeId: string, bucket: string) {
     <DialogContent class="max-w-lg">
       <DialogHeader>
         <DialogTitle class="flex items-center gap-2">
-          <Trash2 class="h-4 w-4 text-destructive" /> Delete group?
+          <Trash2 class="h-4 w-4 text-destructive" /> Delete group
         </DialogTitle>
-        <DialogDescription v-if="unavailable">This only works when the group is empty.</DialogDescription>
+        <DialogDescription v-if="unavailable" class="sr-only">Only an empty group can be deleted.</DialogDescription>
         <DialogDescription v-else-if="check && check.blocking.length > 0">
-          These must be removed before the group can be deleted.
+          Remove these items first
         </DialogDescription>
         <DialogDescription v-else-if="check?.clear">Nothing blocks deletion.</DialogDescription>
         <DialogDescription v-else class="sr-only">The group can be deleted once it is empty.</DialogDescription>

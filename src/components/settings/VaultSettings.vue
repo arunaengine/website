@@ -107,7 +107,7 @@ async function confirmReset() {
     description="Named secrets your workflows can use, stored sealed on the realm. Readable ones can be shown again."
   />
   <section data-tour="vault-settings" aria-labelledby="vault-heading">
-    <SectionHeading id="vault-heading" title="Passphrase-sealed vault" :icon="Lock" :level="3" info="Holds your assistant provider keys, your key pairs and private secrets, sealed with a passphrase only you know. Lock it when you are done." />
+    <SectionHeading id="vault-heading" title="Passphrase-sealed vault" :icon="Lock" :level="3" info="Your passphrase protects provider keys, key pairs and private secrets. Lock the vault after use." />
     <div class="surface overflow-hidden">
     <div class="px-5 py-4">
       <VaultRecoveryCode class="mb-4" />
@@ -117,15 +117,12 @@ async function confirmReset() {
         This node cannot keep a vault. Provider keys stay in this browser session.
       </p>
       <template v-else-if="state === 'absent'">
-        <p class="text-xs text-muted-foreground">
-          Choose a passphrase to start. A recovery code is shown once; it opens the vault if you forget the passphrase.
-        </p>
         <VaultCreateForm class="mt-3" />
       </template>
       <template v-else-if="state === 'locked'">
         <p class="text-sm font-medium text-foreground">Locked</p>
         <p class="mt-0.5 text-xs text-muted-foreground">
-          Its keys and private secrets are sealed with your passphrase. Unlock it to use them in this browser.
+          Unlock to use saved keys and secrets
         </p>
         <VaultUnlockForm class="mt-3" />
       </template>
@@ -137,7 +134,7 @@ async function confirmReset() {
             <Badge state size="sm" variant="success">Unlocked</Badge>
           </div>
           <p class="mt-0.5 text-xs text-muted-foreground">
-            It stays unlocked in this browser until you lock it or sign out.
+            Unlocked until lock or sign-out
           </p>
         </div>
         <div class="flex shrink-0 flex-wrap items-center gap-2">
@@ -186,7 +183,7 @@ async function confirmReset() {
               :autocomplete="useRecovery ? 'off' : 'current-password'"
             />
             <button type="button" class="mt-1 text-xs text-primary hover:underline" @click="useRecovery = !useRecovery">
-              {{ useRecovery ? 'Use the current passphrase' : 'Use the recovery code' }}
+              {{ useRecovery ? 'Current passphrase' : 'Recovery code' }}
             </button>
           </div>
           <div>
@@ -223,7 +220,7 @@ async function confirmReset() {
     <Dialog :open="resetting" @update:open="(open: boolean) => (resetting = open)">
       <DialogContent class="max-w-md">
         <DialogHeader>
-          <DialogTitle :icon="Trash2" danger>Reset your vault?</DialogTitle>
+          <DialogTitle :icon="Trash2" danger>Reset vault</DialogTitle>
           <DialogDescription>
             This deletes the sealed vault from this node. Every provider key, key pair and private secret kept there
             is lost, in every browser, and the recovery code stops working. Keys in this browser session and a

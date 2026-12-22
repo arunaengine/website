@@ -49,10 +49,10 @@ const emit = defineEmits<{
       )
     "
   >
-    <span>No groups yet.</span>
+    <span>No groups</span>
     <slot name="action">
       <Button variant="link" size="sm" class="h-auto p-0 text-xs" as-child>
-        <RouterLink :to="{ name: 'groups' }" @click="emit('navigate')">Create one under Groups</RouterLink>
+        <RouterLink :to="{ name: 'groups' }" @click="emit('navigate')">Open Groups</RouterLink>
       </Button>
     </slot>
   </div>

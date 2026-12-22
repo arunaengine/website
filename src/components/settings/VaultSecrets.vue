@@ -124,7 +124,7 @@ async function confirmRemove() {
       <Button size="sm" variant="outline" data-add-private @click="openEdit(null)"><Plus class="size-3.5" /> Add</Button>
     </div>
 
-    <p v-if="!sorted.length" class="text-xs text-muted-foreground">No private secrets yet.</p>
+    <p v-if="!sorted.length" class="text-xs text-muted-foreground">No private secrets</p>
     <ul v-else class="divide-y divide-border-subtle rounded-md border border-border">
       <li v-for="entry in shown" :key="entry.id" class="px-3 py-2.5" :data-private="entry.name">
         <div class="flex flex-wrap items-center gap-2">
@@ -180,7 +180,7 @@ async function confirmRemove() {
     </Dialog>
     <ConfirmDialog
       v-model:open="removeOpen"
-      :title="`Delete ${removing?.name ?? ''}?`"
+      :title="`Delete ${removing?.name ?? ''}`"
       description="It is gone from the vault in every browser."
       confirm-label="Delete"
       :busy="busy"

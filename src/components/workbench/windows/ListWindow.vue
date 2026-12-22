@@ -130,7 +130,7 @@ const foot = computed(() => {
   const found = result.value
   if (!found || !found.rows.length) return ''
   const limited = found.count > found.rows.length ? `The first ${formatCount(found.rows.length)} of ${many(found.count)}.` : ''
-  return [count.value && !beside.value ? `Showing ${count.value}.` : '', limited].filter(Boolean).join(' ')
+  return [count.value && !beside.value ? `${count.value}` : '', limited].filter(Boolean).join(' ')
 })
 const partialLine = computed(() => (view.missing.value.length ? `${view.missing.value.join(', ')} did not answer. These are the rows of the nodes that answered.` : (view.note.value ?? 'Not every row could be read.')))
 

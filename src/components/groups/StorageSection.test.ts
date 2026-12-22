@@ -192,7 +192,7 @@ describe('StorageSection', () => {
     getGroupRouting.mockResolvedValue({ group_id: 'g1', warnings: [] })
     const { root } = await mount()
     const aruna = byTestId(root, 'aruna-storage')[0]
-    expect(content(aruna)).toContain('Gets new buckets.')
+    expect(content(aruna)).toContain('Default')
     expect(content(aruna)).toContain('on this node')
   })
 
@@ -244,7 +244,7 @@ describe('StorageSection', () => {
     expect(rows.map((row) => content(row).split('⇆')[0].split('→')[0].trim())).toEqual(['genes', 'samples', 'raw'])
     expect(content(rows[0])).toContain('3\u00a0days ago')
     expect(content(rows[1])).toContain('aruna-spire-default (shared)')
-    expect(content(rows[1])).toContain('chosen by Aruna')
+    expect(content(rows[1])).toContain('Automatic')
     const aruna = byTestId(root, 'aruna-storage')[0]
     expect(content(byTestId(aruna, 'bucket-row')[0])).toContain('scratch')
     expect(content(byTestId(aruna, 'bucket-row')[0])).toContain('on this node')
@@ -686,7 +686,7 @@ describe('StorageSection', () => {
 
   it('opens the dialogs for new buckets, linking and the connection', async () => {
     const { root } = await mount()
-    await click(buttonIn(root, 'Link an S3 bucket'))
+    await click(buttonIn(root, 'Link S3 bucket'))
     await click(buttonIn(root, 'Add storage'))
     expect(byTestId(root, 'link-dialog')).toHaveLength(1)
     expect(byTestId(root, 'storage-dialog')).toHaveLength(1)
@@ -697,12 +697,12 @@ describe('StorageSection', () => {
   it('hands the link dialog the bucket rule of the storage that gets new buckets', async () => {
     getGroupRouting.mockResolvedValue({ group_id: 'g1', default_target: { backend_id: 's1' }, bucket_template: 'aruna-spire-{bucket}', warnings: [] })
     const { root } = await mount()
-    await click(buttonIn(root, 'Link an S3 bucket'))
+    await click(buttonIn(root, 'Link S3 bucket'))
     expect(byTestId(root, 'link-dialog')[0].props['data-rule']).toBe('aruna-spire-{bucket}')
 
     getGroupRouting.mockResolvedValue({ group_id: 'g1', default_target: { backend_id: 'other' }, bucket_template: 'aruna-spire-{bucket}', warnings: [] })
     const elsewhere = await mount()
-    await click(buttonIn(elsewhere.root, 'Link an S3 bucket'))
+    await click(buttonIn(elsewhere.root, 'Link S3 bucket'))
     expect(byTestId(elsewhere.root, 'link-dialog')[0].props['data-rule']).toBeNull()
   })
 })

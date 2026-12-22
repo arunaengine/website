@@ -184,7 +184,6 @@ onBeforeUnmount(() => {
     <EmptyState
       v-else-if="connectors && !connectors.length"
       title="No data sources"
-      description="Data sources let this group ingest data from outside places like HTTP, S3, WebDAV, or FTP."
     >
       <Button
         v-if="canWrite"
@@ -249,7 +248,7 @@ onBeforeUnmount(() => {
           </Button>
           <template v-if="canWrite">
             <template v-if="confirmingId === connector.connector_id">
-              <span class="text-xs text-foreground">Delete this data source?</span>
+              <span class="text-xs text-foreground">Delete data source</span>
               <Button
                 variant="destructive"
                 size="sm"

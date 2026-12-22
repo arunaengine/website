@@ -53,7 +53,6 @@ async function submit() {
           type="password"
           class="mt-1.5"
           autocomplete="new-password"
-          :placeholder="`At least ${MIN_KEY_HOLDER_PASSPHRASE_LENGTH} characters`"
           :invalid="tooShort ? 'error' : undefined"
           @keydown.enter.prevent="submit"
         />
@@ -66,7 +65,6 @@ async function submit() {
           type="password"
           class="mt-1.5"
           autocomplete="new-password"
-          placeholder="The same passphrase"
           :invalid="mismatch ? 'error' : undefined"
           @keydown.enter.prevent="submit"
         />
@@ -74,11 +72,11 @@ async function submit() {
     </div>
     <label class="flex items-start gap-2 text-xs text-muted-foreground">
       <input type="checkbox" class="mt-0.5" :checked="withRecovery" @click="withRecovery = !withRecovery" />
-      <span>Also create a recovery code. It opens your keys if you forget the passphrase and is shown once.</span>
+      <span>Create recovery code (shown once)</span>
     </label>
     <p class="text-xs text-muted-foreground">
-      The passphrase never leaves this browser. Without it, or the recovery code, the keys on the node cannot be opened again.
-      It needs {{ MIN_KEY_HOLDER_PASSPHRASE_LENGTH }} characters because the same vault opens encrypted buckets.
+      Your passphrase stays in this browser. Without it or a recovery code, access is lost permanently.
+      Minimum {{ MIN_KEY_HOLDER_PASSPHRASE_LENGTH }} characters
     </p>
     <Notice v-if="failure" tone="error">{{ failure }}</Notice>
     <div class="flex justify-end">

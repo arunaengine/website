@@ -66,7 +66,7 @@ const facts = computed<Array<[string, string]>>(() => {
   <DetailDialog :open="open && Boolean(item)" fit @update:open="(value: boolean) => emit('update:open', value)">
     <template #header>
       <DialogTitle :icon="Library" class="font-sans text-base font-semibold tracking-normal text-foreground">{{ item?.name }}</DialogTitle>
-      <DialogDescription class="mt-0.5 text-xs text-muted-foreground">{{ kindWord }}</DialogDescription>
+      <DialogDescription class="sr-only">{{ kindWord }}</DialogDescription>
     </template>
     <div v-if="item" class="space-y-4 text-sm" data-catalog-details>
       <StatusPill v-if="item.state" :state="item.state" class="mb-2" />

@@ -94,7 +94,7 @@ describe('RealmAssistant', () => {
     const { root } = await mountApp(RealmAssistant)
 
     expect(field(root, 'API key').props.value).toBe('')
-    expect(field(root, 'API key').props.placeholder).toBe('Key saved. Type to replace it.')
+    expect(field(root, 'API key').props.placeholder).toBe('Saved. Type to replace.')
     expect(content(root)).toContain('Connected')
     expect(content(root)).toContain('Ada Admin')
     await click(button(root, 'Save'))
@@ -130,7 +130,7 @@ describe('RealmAssistant', () => {
     getCentralAssistant.mockResolvedValueOnce(null)
     const { root } = await mountApp(RealmAssistant)
 
-    expect(content(root)).toContain('Save first, then load the models.')
+    expect(content(root)).toContain('Save first to load models')
     expect(button(root, 'Load models').props.disabled).toBe(true)
     expect(content(root)).not.toContain('Remove')
     expect(testCentralAssistant).not.toHaveBeenCalled()

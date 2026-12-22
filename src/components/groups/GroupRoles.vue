@@ -202,7 +202,7 @@ async function removeRole(role: ApiRole) {
                 protected
               </span>
               <template v-else>
-                <span v-if="BUILTIN_NAMES.includes(role.name)" class="mr-1 text-xs text-muted-foreground" title="The rules of a built-in role cannot be changed. It can be deleted.">built in</span>
+                <span v-if="BUILTIN_NAMES.includes(role.name)" class="mr-1 text-xs text-muted-foreground" title="You can delete built-in roles. Their rules are fixed.">built in</span>
                 <Button
                   v-else
                   variant="ghost"
@@ -240,7 +240,7 @@ async function removeRole(role: ApiRole) {
       <DialogContent v-if="rulesOf" class="max-w-lg">
         <DialogHeader>
           <DialogTitle :icon="ShieldCheck">Custom rules of "{{ rulesOf.name }}"</DialogTitle>
-          <DialogDescription>Access rules on parts of this group, beside the broad scopes in the table.</DialogDescription>
+          <DialogDescription class="sr-only">Access rules on parts of this group, beside the broad scopes in the table.</DialogDescription>
         </DialogHeader>
         <ul class="divide-y divide-border-subtle rounded-md border border-border/60 text-xs">
           <li v-for="rule in customRules(rulesOf)" :key="rule.path" class="flex items-start gap-2 px-3 py-2">

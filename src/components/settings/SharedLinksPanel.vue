@@ -108,9 +108,9 @@ function openLog(row: Row) {
 
 <template>
   <section aria-labelledby="shared-links-heading">
-    <SectionHeading id="shared-links-heading" title="Shared links" :icon="Link2" :level="3" info="Links that open your data without an account. Create them from Share on a file, folder, bucket or dataset." />
+    <SectionHeading id="shared-links-heading" title="Shared links" :icon="Link2" :level="3" info="No account required. Share a file, folder, bucket or dataset." />
     <div class="surface overflow-hidden">
-      <p v-if="!currentUser" class="px-5 py-6 text-xs text-muted-foreground">Sign in to see your shared links.</p>
+      <p v-if="!currentUser" class="px-5 py-6 text-xs text-muted-foreground">Sign in to view links</p>
       <template v-else>
         <RefusalNote v-if="error" :message="error" class="mx-5 mt-4" />
         <Notice v-if="silentNodes && !error" tone="warning" class="mx-5 mt-4">
@@ -167,7 +167,7 @@ function openLog(row: Row) {
               </tr>
               <tr v-if="!rows.length">
                 <td colspan="10" class="px-5 py-6 text-center text-xs text-muted-foreground">
-                  {{ loading ? 'Loading shared links…' : 'No shared links yet' }}
+                  {{ loading ? 'Loading shared links…' : 'No shared links' }}
                 </td>
               </tr>
             </tbody>

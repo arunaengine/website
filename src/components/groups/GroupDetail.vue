@@ -608,7 +608,7 @@ async function leave() {
           <div v-if="usage" class="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
             <OverviewCell id="storage-use" class="scroll-mt-24" label="Storage" :icon="HardDrive" info="Stored data counts against the quota; referenced data stays at its source.">
               <template #value>{{ formatBytes(storageBytes) }}</template>
-              <template #unit>{{ quotaStatus?.quota_bytes != null ? `of ${formatBytes(quotaStatus.quota_bytes)}` : 'stored' }}</template>
+              <template v-if="quotaStatus?.quota_bytes != null" #unit>of {{ formatBytes(quotaStatus.quota_bytes) }}</template>
               <span v-if="referenceBytes"><b>{{ formatBytes(referenceBytes) }}</b> referenced</span>
               <span v-if="quotaStatus && quotaStatus.quota_bytes == null">No quota</span>
               <span v-else-if="!quotaStatus">Quota unknown</span>
@@ -659,7 +659,7 @@ async function leave() {
                 <div>
                   <p v-if="bucketsError" class="px-5 py-4 text-xs text-destructive">{{ bucketsError }}</p>
                   <p v-else-if="buckets === null" class="px-5 py-4 text-xs text-muted-foreground">Reading the group's buckets…</p>
-                  <p v-else-if="!bucketRows.length && !bucketPages.hasNext.value && !bucketPages.hasPrevious.value" class="px-5 py-4 text-xs text-muted-foreground">{{ bucketsComplete ? 'No buckets yet.' : 'Not every node answered, so buckets may be missing.' }}</p>
+                  <p v-else-if="!bucketRows.length && !bucketPages.hasNext.value && !bucketPages.hasPrevious.value" class="px-5 py-4 text-xs text-muted-foreground">{{ bucketsComplete ? 'No buckets' : 'Some nodes unavailable. Buckets may be missing.' }}</p>
                   <ul v-if="buckets !== null && bucketRows.length" class="divide-y divide-border-subtle">
                     <li v-for="row in bucketRows" :key="row.key" class="relative flex items-center gap-3 px-5 py-3 hover:bg-muted/40">
                       <IconTile :icon="Package" size="sm" />
@@ -701,14 +701,14 @@ async function leave() {
               <div class="surface flex-1 overflow-hidden">
                 <div>
                   <p v-if="docsError" class="px-5 py-4 text-xs text-destructive">{{ docsError }}</p>
-                  <p v-else-if="docs && !docs.length" class="px-5 py-4 text-xs text-muted-foreground">{{ isMember ? 'No datasets yet.' : 'No public datasets.' }}</p>
+                  <p v-else-if="docs && !docs.length" class="px-5 py-4 text-xs text-muted-foreground">{{ isMember ? 'No datasets' : 'No public datasets.' }}</p>
                   <ul v-else-if="docs" class="divide-y divide-border-subtle">
                     <li v-for="doc in docs.slice(0, DOC_LIMIT)" :key="doc.document_id">
                       <RouterLink :to="{ name: 'dataset', params: { id: doc.document_id } }" class="flex items-center gap-3 px-5 py-3 hover:bg-muted/40">
                         <IconTile :icon="kindWord(doc) === 'Run record' ? Workflow : kindWord(doc) === 'Profile' ? ListChecks : FileJson2" :tone="kindWord(doc) === 'Run record' ? 'indigo' : 'aqua'" size="sm" />
                         <span class="min-w-0 flex-1">
                           <span class="line-clamp-4 sm:line-clamp-2 text-sm font-medium text-foreground">{{ datasetTitle(doc) }}</span>
-                          <span class="block text-xs text-muted-foreground">{{ [kindWord(doc), doc.public ? 'Public' : 'Private', `updated ${relativeTime(doc.updated_at)}`].filter(Boolean).join(', ') }}</span>
+                          <span class="block text-xs text-muted-foreground">{{ [kindWord(doc), doc.public ? 'Public' : 'Private', relativeTime(doc.updated_at)].filter(Boolean).join(', ') }}</span>
                         </span>
                         <ChevronRight class="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                       </RouterLink>
@@ -750,7 +750,7 @@ async function leave() {
               <Skeleton v-if="historyLoading && !historyPoints" class="h-36" />
               <p v-else-if="historyUnsupported" class="text-xs text-muted-foreground">This node does not serve usage history yet.</p>
               <ErrorPanel v-else-if="historyError" :message="historyError" @retry="loadHistory" />
-              <p v-else-if="!historyPoints || historyPoints.length < 2" class="text-xs text-muted-foreground">No usage history yet.</p>
+              <p v-else-if="!historyPoints || historyPoints.length < 2" class="text-xs text-muted-foreground">No usage history</p>
               <template v-else>
                 <div :class="historyLoading ? 'opacity-60 transition-opacity' : ''">
                   <UsageHistoryChart
@@ -759,7 +759,6 @@ async function leave() {
                     :ceiling-bytes="quotaStatus?.ceiling_bytes"
                   />
                 </div>
-                <p class="mt-2 text-xs text-muted-foreground">Logical bytes, the counter quotas are enforced against.</p>
               </template>
             </div>
           </section>
@@ -787,7 +786,7 @@ async function leave() {
                 <Button size="sm" @click="addingMember = true"><UserPlus class="h-3.5 w-3.5" /> Add member</Button>
               </template>
             </SectionHeading>
-            <EmptyState v-if="membersHidden" title="Only group members see the member list" />
+            <EmptyState v-if="membersHidden" title="Members only" />
             <div v-else class="surface overflow-x-auto">
               <GroupMembers
                 v-model:adding="addingMember"
@@ -809,7 +808,7 @@ async function leave() {
         </TabsContent>
 
         <TabsContent value="roles" class="mt-0">
-          <SectionHeading title="Roles" :icon="ShieldCheck" info="Each role is a set of access rules on part of this group. Assign roles to members in the Members tab." />
+          <SectionHeading title="Roles" :icon="ShieldCheck" info="Roles grant access within this group. Assign them in Members." />
           <div class="surface overflow-hidden">
             <GroupRoles :group="group" :can-manage="canManage" @changed="reload" />
           </div>

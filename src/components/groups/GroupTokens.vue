@@ -85,7 +85,7 @@ function statusLabel(token: GroupToken): string {
   <div>
     <div v-if="loadError" class="p-4"><Notice tone="error">{{ loadError }}</Notice></div>
     <div v-else-if="tokens === null" class="flex justify-center p-6"><Spinner label="Loading tokens" /></div>
-    <EmptyState v-else-if="!tokens.length && !pages.hasPrevious.value" compact bare :icon="KeyRound" title="No tokens on this node" description="Sessions and keys that open the data of this group appear here while they are valid." />
+    <EmptyState v-else-if="!tokens.length && !pages.hasPrevious.value" compact bare :icon="KeyRound" title="No tokens on this node" />
     <table v-else class="data-table data-table-stack">
       <thead>
         <tr>
@@ -122,7 +122,7 @@ function statusLabel(token: GroupToken): string {
 
     <ConfirmDialog
       :open="target !== null"
-      title="Revoke this token"
+      title="Revoke token"
       :description="target ? `${KIND_LABELS[target.kind]} ${ending(target)} of ${owner(target)}. It stops working at once.` : undefined"
       confirm-label="Revoke"
       :busy="busy"

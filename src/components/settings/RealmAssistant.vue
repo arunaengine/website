@@ -162,7 +162,7 @@ onMounted(async () => {
           <IconTile :icon="Server" size="lg" />
           <div>
             <h3 class="type-card-title">Provider</h3>
-            <p class="mt-0.5 text-sm text-muted-foreground">Every signed-in member can chat with it. No own key needed.</p>
+            <p class="mt-0.5 text-sm text-muted-foreground">Signed-in members need no personal key</p>
           </div>
         </div>
         <div class="grid gap-4 px-5 pb-5 sm:grid-cols-2">
@@ -176,15 +176,12 @@ onMounted(async () => {
             />
           </label>
           <label class="space-y-1.5">
-            <span class="text-xs font-medium">Name shown to members</span>
+            <span class="text-xs font-medium">Display name</span>
             <Input v-model="label" aria-label="Name shown to members" />
           </label>
           <label class="space-y-1.5">
             <span class="text-xs font-medium">Address</span>
             <Input v-model="baseUrl" class="font-mono" aria-label="Address" placeholder="https://chat.example.org/api" />
-            <span v-if="kind === 'openai_compatible'" class="block text-xs text-muted-foreground">
-              For Open WebUI, end the address with /api.
-            </span>
           </label>
           <label class="space-y-1.5">
             <span class="text-xs font-medium">API key</span>
@@ -193,7 +190,7 @@ onMounted(async () => {
               type="password"
               autocomplete="off"
               aria-label="API key"
-              :placeholder="setup ? 'Key saved. Type to replace it.' : 'Paste the key'"
+              :placeholder="setup ? 'Saved. Type to replace.' : 'Paste the key'"
             />
           </label>
           <div class="space-y-1.5 sm:col-span-2">
@@ -204,7 +201,7 @@ onMounted(async () => {
               </Button>
             </div>
             <p v-if="!available.length" class="rounded-md border border-border px-3 py-2 text-xs text-muted-foreground">
-              {{ setup ? 'Load the models the provider offers.' : 'Save first, then load the models.' }}
+              {{ setup ? 'Load the models the provider offers.' : 'Save first to load models' }}
             </p>
             <div v-else class="divide-y divide-border-subtle rounded-md border border-border">
               <label
@@ -226,7 +223,6 @@ onMounted(async () => {
                 </button>
               </label>
             </div>
-            <p class="text-xs text-muted-foreground">Members can only pick these models.</p>
           </div>
           <label class="space-y-1.5">
             <span class="text-xs font-medium">Daily limit per member</span>
@@ -234,7 +230,7 @@ onMounted(async () => {
               <Input v-model="dailyLimit" inputmode="numeric" class="w-28 tabular-nums" aria-label="Daily limit per member" />
               <span class="text-sm text-muted-foreground">model calls</span>
             </span>
-            <span class="block text-xs text-muted-foreground">Empty means no limit. Resets at midnight UTC.</span>
+            <span class="block text-xs text-muted-foreground">Blank for unlimited. Resets 00:00 UTC.</span>
           </label>
           <details class="space-y-1.5 sm:col-span-2" open>
             <summary class="cursor-pointer text-xs font-medium">Session headers</summary>
@@ -248,11 +244,11 @@ onMounted(async () => {
                 <Input v-model="sessionHeader" class="font-mono" aria-label="Chat header" />
               </label>
             </div>
-            <p class="text-xs text-muted-foreground">Your server gets an anonymous user id and one id per chat. Never names or emails.</p>
+            <p class="text-xs text-muted-foreground">Sends anonymous user and chat IDs. No names or emails.</p>
           </details>
           <Notice v-if="error || notice" :tone="error ? 'error' : 'success'" class="sm:col-span-2">{{ error ?? notice }}</Notice>
           <Notice v-if="confirmRemove" tone="warning" class="flex flex-wrap items-center justify-between gap-3 sm:col-span-2">
-            <span>Remove the realm assistant for every member?</span>
+            <span>Remove realm assistant for all members</span>
             <span class="flex gap-2">
               <Button variant="destructive" size="sm" :disabled="busy" @click="remove">Remove</Button>
               <Button variant="outline" size="sm" @click="confirmRemove = false">Keep it</Button>

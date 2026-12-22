@@ -157,7 +157,7 @@ const said = computed(() => {
         v-model="text"
         class="min-h-24 resize-none font-sans [field-sizing:content]"
         aria-label="Text of the note"
-        placeholder="Write here. Markdown works: # starts a heading, - a list."
+        placeholder="Write in Markdown"
         data-note-text
       />
       <div v-else-if="text.trim()" data-note-shown @click="editAt">

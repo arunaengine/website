@@ -267,7 +267,7 @@ function made(iso: string): string {
         :icon="KeyRound"
         :level="3"
         :count="keys.length ? String(keys.length) : undefined"
-        info="A key is a user name and a password for your tools. Make one per tool, so you can remove it alone. A key works only at its place."
+        info="Keys work at their issuing location. Use one per tool for independent revocation."
       >
         <template #actions>
           <Button variant="outline" size="sm" :disabled="!canCreate" @click="createOpen = true">

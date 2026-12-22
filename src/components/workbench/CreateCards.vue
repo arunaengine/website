@@ -23,7 +23,6 @@ const emit = defineEmits<{ (e: 'count', value: number): void; (e: 'started'): vo
 interface Entry {
   key: 'workflow' | 'import' | 'applet' | 'notebook'
   title: string
-  line: string
   icon: Component
   tone: TileTone
   open: () => void
@@ -50,11 +49,11 @@ function chosen(value: { bucket: string; prefix: string; nodeId: string | null }
 const entries = computed<Entry[]>(() => {
   const list: Entry[] = []
   if (kinds.value.workflow && groups.canWrite(groupId.value)) {
-    list.push({ key: 'workflow', title: 'Create workflow', line: 'Chain tools into steps', icon: GitBranch, tone: 'indigo', open: () => void router.push({ name: 'workflow-new' }) })
-    list.push({ key: 'import', title: 'Import a workflow', line: 'From nf-core, Git or files', icon: Upload, tone: 'indigo', open: () => void router.push({ name: 'workflow-import' }) })
+    list.push({ key: 'workflow', title: 'Create workflow', icon: GitBranch, tone: 'indigo', open: () => void router.push({ name: 'workflow-new' }) })
+    list.push({ key: 'import', title: 'Import workflow', icon: Upload, tone: 'indigo', open: () => void router.push({ name: 'workflow-import' }) })
   }
-  if (appletHost.value) list.push({ key: 'applet', title: 'Create applet', line: 'A page or form for others', icon: AppWindow, tone: 'indigo', open: () => void router.push({ name: 'applet-new' }) })
-  if (kinds.value.notebook && write.value) list.push({ key: 'notebook', title: 'Create notebook', line: 'Explore data in code', icon: NotebookPen, tone: 'indigo', open: () => (choosing.value = true) })
+  if (appletHost.value) list.push({ key: 'applet', title: 'Create applet', icon: AppWindow, tone: 'indigo', open: () => void router.push({ name: 'applet-new' }) })
+  if (kinds.value.notebook && write.value) list.push({ key: 'notebook', title: 'Create notebook', icon: NotebookPen, tone: 'indigo', open: () => (choosing.value = true) })
   return list
 })
 
@@ -91,10 +90,7 @@ const solo = (index: number) => !props.compact && index === entries.value.length
         @click="entry.open()"
       >
         <IconTile :icon="entry.icon" :tone="entry.tone" :size="compact ? 'sm' : 'lg'" />
-        <span class="min-w-0 flex-1">
-          <span class="block text-sm font-medium text-foreground">{{ entry.title }}</span>
-          <span class="type-secondary block max-sm:hidden">{{ entry.line }}</span>
-        </span>
+        <span class="min-w-0 flex-1 text-sm font-medium text-foreground">{{ entry.title }}</span>
         <Plus v-if="!compact" class="size-4 shrink-0 text-muted-foreground transition-colors group-hover/create:text-primary" aria-hidden="true" />
       </button>
     </div>

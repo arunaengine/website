@@ -134,7 +134,7 @@ function tryAgain() {
     </SectionHeading>
     <div class="surface overflow-hidden">
 
-    <p v-if="!currentUser" class="px-5 py-6 text-xs text-muted-foreground">Sign in to see where you are signed in.</p>
+    <p v-if="!currentUser" class="px-5 py-6 text-xs text-muted-foreground">Sign in to view sessions</p>
     <template v-else>
       <RefusalNote v-if="error || remoteError" :message="(error || remoteError)!" class="mx-5 mt-4" />
       <Notice v-if="remote.failed.value.length" tone="warning" class="mx-5 mt-4">
@@ -176,7 +176,7 @@ function tryAgain() {
                 <!-- This browser signs out from the account menu, not by revoking its own row. -->
                 <template v-if="!row.session.revoked && !row.session.current">
                   <div v-if="confirming === rowKey(row)" class="flex items-center justify-end gap-2">
-                    <span class="text-xs text-muted-foreground">Revoke this sign-in?</span>
+                    <span class="text-xs text-muted-foreground">Revoke sign-in</span>
                     <Button
                       variant="ghost"
                       size="sm"

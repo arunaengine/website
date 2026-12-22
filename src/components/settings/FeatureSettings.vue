@@ -15,6 +15,7 @@ import IconButton from '@/components/ui/IconButton.vue'
 import Notice from '@/components/ui/Notice.vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
 import Switch from '@/components/ui/Switch.vue'
+import InfoHint from '@/components/ui/InfoHint.vue'
 import { useAruna } from '@/composables/useAruna'
 import { useFeatureNodes } from '@/composables/useFeatureNodes'
 import { activeGroupId } from '@/composables/useGroupSelection'
@@ -76,12 +77,12 @@ const sameEverywhere = computed(() => {
 
 <template>
   <section aria-labelledby="features-heading">
-    <SectionHeading id="features-heading" title="Features" :icon="SlidersHorizontal" :level="3" info="Hide parts of the portal you do not use. Hiding stops nothing and changes nothing for others." />
+    <SectionHeading id="features-heading" title="Features" :icon="SlidersHorizontal" :level="3" info="Hiding a feature affects only your view. Running work continues." />
     <Notice v-if="unknownNodes.length" tone="warning" class="mb-3" :title="`${unknownNodes.join(', ')}: not known right now.`">
       <p>The node cannot read the realm settings or did not answer. What it has on is not known.</p>
       <Button v-if="nodes.silent.value.length" size="sm" variant="outline" class="mt-2" @click="nodes.retry()"><RefreshCw class="h-3.5 w-3.5" /> Ask again</Button>
     </Notice>
-    <p v-if="groupName" class="mb-3 text-xs text-muted-foreground">You can hide what is on for {{ groupName }}. A feature that is off cannot be turned on here.</p>
+    <p v-if="groupName" class="mb-3 text-xs text-muted-foreground">Your view of {{ groupName }}</p>
     <div class="surface">
       <div class="space-y-6 p-5">
         <div v-for="group in groups" :key="group.label">
@@ -90,8 +91,7 @@ const sameEverywhere = computed(() => {
             <li v-for="info in group.features" :key="info.key" class="flex items-center gap-3 py-3">
               <IconTile :icon="info.icon as Component" :tone="iconTone(info.icon as Component)" size="sm" />
               <div class="min-w-0 flex-1">
-                <div class="text-sm font-medium text-foreground">{{ info.label }}</div>
-                <div class="text-xs text-muted-foreground">{{ info.description }}</div>
+                <div class="flex items-center gap-1.5 text-sm font-medium text-foreground">{{ info.label }}<InfoHint v-if="info.description" :label="info.description" :name="`About ${info.label}`" /></div>
                 </div>
               <span v-if="differ(info)" class="inline-flex shrink-0 items-center gap-1.5 text-xs text-status-warn max-sm:sr-only"><TriangleAlert class="size-3.5" aria-hidden="true" />{{ differ(info) }}</span>
               <template v-if="offHere(info)">
@@ -116,7 +116,7 @@ const sameEverywhere = computed(() => {
       <DialogContent v-if="why" :class="sameEverywhere || olderOff(why) ? 'max-w-md' : 'max-w-2xl'">
         <DialogHeader>
           <DialogTitle class="flex items-center gap-2"><component :is="why.icon" class="h-4 w-4 text-primary" /> {{ why.label }} {{ featureVerb(why) }} off</DialogTitle>
-          <DialogDescription>{{ why.description }}</DialogDescription>
+          <DialogDescription :class="why.description ? '' : 'sr-only'">{{ why.description ?? why.label }}</DialogDescription>
         </DialogHeader>
         <p v-if="olderOff(why)" class="text-sm text-foreground">A realm admin hid {{ why.label }} from members with an older portal switch. Ask a realm admin to turn {{ featureVerb(why) === 'are' ? 'them' : 'it' }} on.</p>
         <p v-else-if="sameEverywhere" class="text-sm text-foreground">{{ reasonWords(why, whyCells[0]!, nodes.list.value[0]?.name ?? 'This node', groupName) }}</p>

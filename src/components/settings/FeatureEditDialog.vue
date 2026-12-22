@@ -171,7 +171,7 @@ const GROUP = [
     <DialogContent v-if="info" class="max-w-4xl">
       <DialogHeader>
         <DialogTitle class="flex items-center gap-2"><Pencil class="h-4 w-4 text-primary" /> {{ info.label }} by group and node</DialogTitle>
-        <DialogDescription>{{ info.description }}</DialogDescription>
+        <DialogDescription :class="info.description ? '' : 'sr-only'">{{ info.description ?? info.label }}</DialogDescription>
       </DialogHeader>
       <div class="space-y-4 text-sm">
         <section class="space-y-2">

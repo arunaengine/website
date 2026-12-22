@@ -78,14 +78,14 @@ const listed = computed(() => (mode.value === 'search' ? searchItems(catalog.ite
 const offer = computed(() => (searching.value && mayImport.value ? importFor(text.value) : null))
 const line = computed(() => {
   if (mode.value === 'search') return `Results for "${text.value.trim()}"`
-  if (mode.value === 'pins') return suggested.value.length ? 'Suggestions from the Catalog. Pin what you use often.' : 'Select files to see what fits them.'
+  if (mode.value === 'pins') return suggested.value.length ? 'Suggestions' : 'Select files for suggestions'
   if (mode.value === 'fits') return fitLine(chosen.value)
-  return fitsLoading.value ? '' : 'Nothing is known to fit these files.'
+  return fitsLoading.value ? '' : 'No known matches for these files'
 })
 const empty = computed(() => {
-  if (mode.value === 'search') return allKnown.value ? 'Nothing in the Catalog matches.' : 'Nothing known right now matches.'
-  if (!pins.pins.value.length) return 'Nothing is pinned yet. Pin items in the Catalog.'
-  return allKnown.value ? 'Nothing is pinned in this group yet. Pin items in the Catalog.' : 'No pinned item is known right now.'
+  if (mode.value === 'search') return allKnown.value ? 'No catalog matches' : 'No known matches'
+  if (!pins.pins.value.length) return 'No pinned items'
+  return allKnown.value ? 'No pins in this group' : 'Pinned items unknown'
 })
 const missing = computed(() => missingLine(catalog.parts.value))
 
@@ -206,10 +206,10 @@ onBeforeUnmount(() => {
 
 <template>
   <div ref="root" class="flex min-h-full min-w-0 flex-col" data-start>
-    <p v-if="!group" class="px-4 py-4 text-sm text-muted-foreground">Choose a group in the top bar to see what you can start.</p>
+    <p v-if="!group" class="px-4 py-4 text-sm text-muted-foreground">Choose a group above</p>
     <template v-else>
       <div class="px-3 pt-3">
-        <Input v-model="text" type="search" class="h-9" placeholder="Find something to start" aria-label="Find something to start" data-start-find />
+        <Input v-model="text" type="search" class="h-9" placeholder="Search catalog" aria-label="Find something to start" data-start-find />
       </div>
       <p v-if="readOnly" class="px-4 pt-2 text-xs text-muted-foreground" data-start-readonly>You have read-only access in {{ groupName }}, so you cannot start runs.</p>
       <Notice v-if="missing" tone="warning" class="mx-3 mt-2 flex flex-wrap items-center gap-2" data-start-missing>
@@ -228,14 +228,14 @@ onBeforeUnmount(() => {
         </RouterLink>
         <div v-if="!listed.length && (loading || (mode === 'unfit' && fitsLoading))" class="px-4 py-3"><Spinner label="Reading the Catalog" show-label /></div>
         <EmptyHint v-else-if="!listed.length && !offer" :icon="mode === 'search' ? SearchX : Pin" :title="empty" data-start-empty>
-          <Button v-if="mode !== 'search'" variant="outline" size="sm" as-child><RouterLink :to="{ name: 'workbench', query: { tab: 'catalog' } }"><Library class="size-3.5" /> Open the Catalog</RouterLink></Button>
+          <Button v-if="mode !== 'search'" variant="outline" size="sm" as-child><RouterLink :to="{ name: 'workbench', query: { tab: 'catalog' } }"><Library class="size-3.5" /> Catalog</RouterLink></Button>
         </EmptyHint>
         <ul v-else-if="listed.length">
           <li v-for="item in rows" :key="item.key" class="flex items-center gap-3 border-b border-border-subtle px-4 py-2 last:border-0" :data-start-row="item.name" :data-kind="item.kind">
             <KindTile :icon="LOOK[item.kind].icon" :tone="LOOK[item.kind].tone" :label="kindWord(item)" />
             <span class="min-w-0 flex-1">
               <button type="button" class="block max-w-full text-left text-sm font-medium text-foreground [overflow-wrap:anywhere] hover:underline" data-start-name @click="openDetails(item)">{{ item.name }}</button>
-              <span class="block text-xs text-muted-foreground [overflow-wrap:anywhere]">{{ kindWord(item) }}, {{ item.from }}</span>
+              <span class="block text-xs text-muted-foreground [overflow-wrap:anywhere]">{{ item.from }}</span>
             </span>
             <span class="inline-flex shrink-0 items-center gap-1.5">
               <template v-if="item.launch">
@@ -269,8 +269,8 @@ onBeforeUnmount(() => {
 
       <ListPager v-if="paged" v-model:page="page" v-model:page-size="pageSize" :total="listed.length" />
       <div v-if="listed.length || mode === 'search'" class="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-border-subtle px-4 py-2 text-xs" data-start-foot>
-        <span v-if="cut && !aside" class="text-muted-foreground" data-start-rows>{{ rowsLine }} shown</span>
-        <RouterLink v-if="listed.length || mode === 'search'" :to="{ name: 'workbench', query: { tab: 'catalog' } }" class="text-primary hover:underline" data-start-catalog>Open the Catalog</RouterLink>
+        <span v-if="cut && !aside" class="text-muted-foreground" data-start-rows>{{ rowsLine }}</span>
+        <RouterLink v-if="listed.length || mode === 'search'" :to="{ name: 'workbench', query: { tab: 'catalog' } }" class="text-primary hover:underline" data-start-catalog>Catalog</RouterLink>
       </div>
     </template>
   </div>

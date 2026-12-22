@@ -199,13 +199,13 @@ onBeforeUnmount(stopWake)
 </script>
 
 <template>
-  <Notice v-if="!groupId" tone="info" title="No group chosen">Choose a group in the top bar to see what you can start in it.</Notice>
+  <Notice v-if="!groupId" tone="info" title="No group chosen">Choose a group above</Notice>
   <template v-else>
     <Notice v-if="offWords" tone="info" class="mb-4" data-feature-off>{{ offWords }}</Notice>
     <section v-show="creates > 0" class="mb-8" aria-labelledby="catalog-create">
       <SectionHeading id="catalog-create" title="Create" :icon="CirclePlus">
         <template #actions>
-          <Button v-if="desk.ready.value" variant="outline" size="sm" class="max-sm:hidden" data-create-to-desk @click="showOnDesk"><LayoutDashboard class="size-3.5" /> Show on the Desk</Button>
+          <Button v-if="desk.ready.value" variant="outline" size="sm" class="max-sm:hidden" data-create-to-desk @click="showOnDesk"><LayoutDashboard class="size-3.5" /> Show on Desk</Button>
         </template>
       </SectionHeading>
       <CreateCards :start="startNew" @count="(value: number) => (creates = value)" @started="newStarted" />
@@ -242,7 +242,7 @@ onBeforeUnmount(stopWake)
 
       <ListShell :state="shellState" error="The Catalog could not be read." :rows="6" @retry="catalog.reload()">
         <template #filters>
-          <Input v-model="text" type="search" placeholder="Find a workflow, tool or template" aria-label="Find in the Catalog" class="h-8 w-full text-xs sm:max-w-72" />
+          <Input v-model="text" type="search" placeholder="Search catalog" aria-label="Find in the Catalog" class="h-8 w-full text-xs sm:max-w-72" />
           <FilterChips :model-value="kindShown" :options="chips" aria-label="Filter the Catalog by kind" data-kind-chips @update:model-value="(value: string) => (kind = value)" />
         </template>
         <template #tools>
@@ -255,10 +255,10 @@ onBeforeUnmount(stopWake)
 
         <div v-if="!rows.length" class="px-5 py-8">
           <p v-if="emptyLoading" class="text-center text-sm text-muted-foreground">Loading the Catalog</p>
-          <EmptyState v-else-if="emptyUnknown" compact class="rounded-none border-0 shadow-none" title="Not known right now" description="A node did not answer for this part of the Catalog.">
+          <EmptyState v-else-if="emptyUnknown" compact class="rounded-none border-0 shadow-none" title="Catalog status unknown" description="Node unavailable">
             <Button variant="outline" size="sm" @click="catalog.reload()">Try again</Button>
           </EmptyState>
-          <EmptyState v-else compact class="rounded-none border-0 shadow-none" :title="filtered ? 'Nothing in the Catalog matches' : 'Nothing to start yet'">
+          <EmptyState v-else compact class="rounded-none border-0 shadow-none" :title="filtered ? 'No matches' : 'No items'">
             <Button v-if="filtered" variant="outline" size="sm" @click="clearFilters">Clear filters</Button>
           </EmptyState>
         </div>
@@ -280,7 +280,7 @@ onBeforeUnmount(stopWake)
                   <button type="button" class="min-w-0 truncate text-left font-medium text-foreground hover:underline" :title="item.name" data-catalog-name @click="openDetails(item)">{{ item.name }}</button>
                   <StatusPill v-if="item.state" :state="item.state" class="!h-5" />
                 </span>
-                <p class="mt-0.5 line-clamp-2 text-xs text-muted-foreground sm:line-clamp-1" :title="item.about">{{ kindWord(item.kind) }}<template v-if="item.about">, {{ item.about.replace(/^[A-Z](?=[a-z ])/, (first) => first.toLowerCase()) }}</template></p>
+                <p class="mt-0.5 line-clamp-2 text-xs text-muted-foreground sm:line-clamp-1" :title="item.about"><span class="sm:hidden">{{ kindWord(item.kind) }}<template v-if="item.about">, </template></span>{{ item.about }}</p>
               </td>
               <td class="hidden whitespace-nowrap text-[13px] md:table-cell">{{ item.from }}</td>
               <td v-if="levelsShown" class="hidden whitespace-nowrap text-[13px] lg:table-cell">{{ item.curation ? CURATION_WORDS[item.curation] : '-' }}</td>

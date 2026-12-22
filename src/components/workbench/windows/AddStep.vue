@@ -65,7 +65,7 @@ watch(() => [props.kind, props.groupId], () => {
           <Button variant="ghost" size="sm" @click="bucket = null; settings = null">Choose another bucket</Button>
         </div>
         <RemoteObjectPicker :bucket="bucket.bucket" :node-id="bucket.nodeId" @add="pickFile" />
-        <p v-if="many" class="text-xs text-destructive">Choose one file. A File view shows one file.</p>
+        <p v-if="many" class="text-xs text-destructive">Choose one file</p>
       </template>
     </div>
     <div v-else class="grid content-start gap-2">
@@ -82,7 +82,7 @@ watch(() => [props.kind, props.groupId], () => {
               </span>
             </label>
           </li>
-          <li v-if="!live.length" class="px-3 py-3 text-muted-foreground">No applet of this group is live.</li>
+          <li v-if="!live.length" class="px-3 py-3 text-muted-foreground">No live applets</li>
         </ul>
         <ListPager v-if="live.length > 10" :page="page" :page-size="pageSize" :total="live.length" @update:page="(next: number) => (page = next)" @update:page-size="(size: number) => (pageSize = size)" />
         <p v-if="hosted.failed.value.length" class="text-xs text-muted-foreground">{{ hosted.failed.value.map((node) => node.name).join(', ') }} did not answer; applets it hosts are not listed.</p>
@@ -98,7 +98,7 @@ watch(() => [props.kind, props.groupId], () => {
         <div v-else-if="kind === 'applet' && chosenApplet" class="flex h-80 flex-col pt-2">
           <AppletView :applet="chosenApplet" :group-id="groupId" />
         </div>
-        <p v-else class="px-4 py-3 text-sm text-muted-foreground">{{ kind === 'file' ? 'Choose a bucket, then one file in it.' : 'Choose an applet.' }}</p>
+        <p v-else class="px-4 py-3 text-sm text-muted-foreground">{{ kind === 'file' ? 'Choose a file' : 'Choose an applet' }}</p>
       </div>
     </div>
   </div>

@@ -82,14 +82,14 @@ async function submit() {
           <Users class="h-4 w-4 text-primary" /> New group
         </DialogTitle>
         <DialogDescription>
-          You become the group admin and can add members and manage roles.
+          You become group admin
         </DialogDescription>
       </DialogHeader>
 
       <div class="space-y-3">
         <div>
           <label class="text-xs font-medium text-foreground">Group name</label>
-          <Input v-model="name" class="mt-1" placeholder="e.g. Climate Modeling Lab" @keyup.enter="submit" />
+          <Input v-model="name" class="mt-1" @keyup.enter="submit" />
         </div>
         <Notice v-if="submitError" :tone="capReached ? 'warning' : 'error'">{{ submitError }}</Notice>
       </div>

@@ -197,7 +197,7 @@ describe('AssistantProviders', () => {
     vaultState.value = 'locked'
     const { root } = await mountApp(AssistantProviders)
 
-    expect(content(root)).toContain('Your vault is locked. Its providers stay hidden.')
+    expect(content(root)).toContain('Unlock vault to view providers')
     expect(() => element(root, (node) => node.props['data-gate'] !== undefined)).toThrow()
     await click(button(root, 'Unlock'))
     expect(element(root, (node) => node.props['data-gate'] !== undefined)).toBeTruthy()
@@ -282,6 +282,6 @@ describe('AssistantProviders', () => {
     providers.value = []
     const { root } = await mountApp(AssistantProviders)
 
-    expect(content(root)).toContain('No providers yet.')
+    expect(content(root)).toContain('No providers')
   })
 })
