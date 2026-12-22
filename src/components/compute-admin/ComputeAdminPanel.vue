@@ -20,6 +20,7 @@ import { useComputeAdmin } from '@/composables/useComputeAdmin'
 import { useRefresh } from '@/composables/useRefresh'
 import {
   BYTE_UNITS,
+  byteInputValue,
   computeAdminErrorMessage,
   computeConfigBodyFromDraft,
   computeConfigDraftFromBody,
@@ -28,6 +29,7 @@ import {
   validateComputeConfigDraft,
 } from '@/lib/computeAdmin'
 import type {
+  ByteInputDraft,
   ComputeConfigBody,
   ComputeConfigDraft,
   ComputeSnapshotsResponse,
@@ -64,6 +66,16 @@ const ready = computed(
 )
 const knownLocations = computed(() => placementLocations(realmInfo.value?.nodes ?? []))
 const bandwidthUnitOptions = BYTE_UNITS.map(({ value, label }) => ({ value, label: `${label}/s` }))
+/** What a plain number of bytes comes to, such as "About 119.2 MiB/s. "; other units read by themselves. */
+function readable(input: ByteInputDraft): string {
+  const bytes = input.unit === 'B' ? byteInputValue(input) : undefined
+  return bytes && bytes >= 1024 ? `About ${formatBytes(bytes)}/s. ` : ''
+}
+/** Milliseconds as people say them. */
+function lasts(ms: string | number | null | undefined): string {
+  const value = Number(ms)
+  return Number.isFinite(value) && value >= 1000 ? formatDuration(value) : ''
+}
 const groupOptions = computed(() => {
   const labels = new Map<string, string>()
   for (const group of [...myGroups.value, ...discoverableGroups.value]) labels.set(group.id, group.name)
@@ -300,6 +312,7 @@ watch(
                             <Input v-model="link.bandwidth.value" type="number" min="0" class="min-w-28" :aria-label="`Bandwidth for link ${index + 1}`" />
                             <Select v-model="link.bandwidth.unit" :options="bandwidthUnitOptions" class="w-28 shrink-0" :aria-label="`Bandwidth unit for link ${index + 1}`" />
                           </div>
+                          <p v-if="readable(link.bandwidth)" class="mt-1 text-xs text-muted-foreground">{{ readable(link.bandwidth) }}</p>
                         </td>
                         <td class="px-3 py-2 text-right">
                           <Button variant="ghost" size="icon-sm" class="text-destructive hover:text-destructive" :aria-label="`Remove link ${index + 1}`" @click="removeLink(index)">
@@ -325,23 +338,24 @@ watch(
                       <Select v-model="draft.pessimistic_bandwidth.unit" :options="bandwidthUnitOptions" class="w-28 shrink-0" aria-label="Default bandwidth unit" />
                     </div>
                     <p class="mt-1 text-xs text-muted-foreground">
-                      Used where no link is set. A low number keeps the plan careful.
+                      {{ readable(draft.pessimistic_bandwidth) }}Used where no link is set. A low number keeps the plan careful.
                     </p>
                   </div>
                   <div>
                     <label class="text-xs font-medium text-foreground">Availability stale after (ms)</label>
                     <Input v-model="draft.availability_stale_after_ms" type="number" min="0" step="1" class="mt-1" />
+                    <p v-if="lasts(draft.availability_stale_after_ms)" class="mt-1 text-xs text-muted-foreground">{{ lasts(draft.availability_stale_after_ms) }}</p>
                   </div>
                   <div>
                     <label class="text-xs font-medium text-foreground">Witness base delay (ms)</label>
                     <Input v-model="draft.witness_base_delay_ms" type="number" min="1" step="1" class="mt-1" />
-                    <p class="mt-1 text-xs text-muted-foreground">Must be greater than zero.</p>
+                    <p class="mt-1 text-xs text-muted-foreground">{{ lasts(draft.witness_base_delay_ms) || 'Must be greater than zero.' }}</p>
                   </div>
                   <div>
                     <label class="text-xs font-medium text-foreground">Session idle timeout (ms)</label>
                     <Input v-model="draft.session_idle_after_ms" type="number" min="1" step="1" class="mt-1" />
                     <p class="mt-1 text-xs text-muted-foreground">
-                      How long a notebook session may sit idle before the node ends it. A session may pick a shorter one.
+                      {{ lasts(draft.session_idle_after_ms) ? `${lasts(draft.session_idle_after_ms)}. ` : '' }}How long a notebook session may sit idle before the node ends it. A session may pick a shorter one.
                     </p>
                   </div>
                 </div>
@@ -356,7 +370,7 @@ watch(
                 <div>
                   <h4 class="text-xs font-semibold text-foreground">Realm default quota</h4>
                   <p class="mt-1 text-xs text-muted-foreground">
-                    An empty field is unbounded and is omitted from the request, never serialized as zero.
+                    An empty field means no limit.
                   </p>
                   <ComputeQuotaFields v-model="draft.default_group_quota" class="mt-3" />
                 </div>
@@ -366,7 +380,7 @@ watch(
                     <div>
                       <h4 class="text-xs font-semibold text-foreground">Per-group overrides</h4>
                       <p class="mt-1 text-xs text-muted-foreground">
-                        A group override replaces the realm default wholesale; omitted dimensions stay unbounded and are not merged from the default.
+                        An override replaces the whole realm default for its group. A field left empty in it means no limit, not the default.
                       </p>
                     </div>
                     <Button v-if="draft.group_quotas.length" size="sm" variant="outline" @click="addGroupQuota"><Plus class="h-3.5 w-3.5" /> Add override</Button>
