@@ -92,7 +92,7 @@ function jump(entityId: string) {
 
 <template>
   <!-- On a phone it stands on the bottom bar; at the right it leaves room for the assistant button. -->
-  <section class="sticky bottom-[4.5rem] z-20 border-t border-border-subtle bg-background/95 backdrop-blur md:bottom-0">
+  <section class="sticky bottom-[calc(3.5625rem+max(env(safe-area-inset-bottom),0.5rem))] z-20 border-t border-border-subtle bg-background/95 backdrop-blur md:bottom-0">
     <div v-if="expanded" class="w-full px-4 sm:px-6 max-h-48 overflow-y-auto py-3 md:max-h-64">
       <div v-for="group in groups" :key="group.entityId" class="border-b border-border-subtle py-2 last:border-0">
         <div class="flex items-center gap-3">

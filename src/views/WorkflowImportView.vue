@@ -57,15 +57,15 @@ import { MAX_SOURCE_BYTES, readAddress, type Pipeline, type Repository } from '@
 import { sourceRefusal } from '@/lib/workflows/gitSource'
 import { languageOf, readableName, type PickedFiles } from '@/lib/workflows/importFiles'
 import { formatBytes } from '@/lib/utils'
-import { CheckCheck, Database, FileCode, FileUp, GitBranch, Library, Package, ShieldCheck } from '@lucide/vue'
+import { CheckCheck, FileCode, GitBranch, ShieldCheck } from '@lucide/vue'
 
 type SourceKind = 'nfcore' | 'workflowhub' | 'git' | 'files' | 'bucket'
 const SOURCES = [
-  { value: 'nfcore', label: 'nf-core', icon: Package },
-  { value: 'workflowhub', label: 'WorkflowHub', icon: Library },
-  { value: 'git', label: 'Git URL', icon: GitBranch },
-  { value: 'files', label: 'Upload files', icon: FileUp },
-  { value: 'bucket', label: 'From a bucket', icon: Database },
+  { value: 'nfcore', label: 'nf-core' },
+  { value: 'workflowhub', label: 'WorkflowHub' },
+  { value: 'git', label: 'Git URL' },
+  { value: 'files', label: 'Upload files' },
+  { value: 'bucket', label: 'From a bucket' },
 ]
 const LANGUAGES = WORKFLOW_LANGUAGES.filter((entry) => entry.value !== 'wir').map((entry) => ({ value: entry.value, label: entry.label }))
 const FOUND_LANGUAGE = [{ value: '', label: 'Find it from the files' }, ...LANGUAGES]
@@ -503,7 +503,8 @@ const intoDetails = computed(() => [
         <section class="space-y-3">
           <SectionHeading title="Where it comes from" :icon="FileCode" />
           <div class="surface space-y-4 p-5">
-            <OptionToggle v-model="kind" :options="SOURCES" aria-label="Source" class="flex-wrap" />
+            <OptionToggle v-model="kind" :options="SOURCES" aria-label="Source" class="max-sm:hidden" />
+            <Select v-model="kind" :options="SOURCES" aria-label="Source" class="sm:hidden" />
 
             <div v-if="kind === 'nfcore'" class="space-y-3">
               <div>
@@ -645,7 +646,7 @@ const intoDetails = computed(() => [
               </label>
               <label class="space-y-1 text-xs font-medium text-foreground sm:col-span-2">
                 Description
-                <Textarea v-model="description" rows="2" class="font-sans" placeholder="Not stated" />
+                <Textarea v-model="description" rows="2" class="font-sans" placeholder="What this workflow does" />
                 <span class="block font-normal text-muted-foreground">{{ kind === 'nfcore' && pipeline ? 'From what nf-core states. You may change it.' : 'Optional.' }}</span>
               </label>
             </div>

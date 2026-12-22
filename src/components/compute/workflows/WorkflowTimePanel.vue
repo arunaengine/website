@@ -149,7 +149,7 @@ const taskName = (task: WorkflowTask) => `${task.step}${task.index !== null && t
       <Notice v-if="error" tone="warning">The times could not be read again: {{ error }}</Notice>
 
       <template v-if="data && tiles">
-        <section class="surface grid gap-x-6 gap-y-3 p-5 sm:grid-cols-3 lg:grid-cols-5" aria-label="Run times">
+        <section class="surface grid grid-cols-2 gap-x-6 gap-y-3 p-5 sm:grid-cols-3 lg:grid-cols-5" aria-label="Run times">
           <div><p class="text-xs text-muted-foreground">Length of the run</p><p class="tabular-nums text-sm font-medium">{{ ms(tiles.length) }}</p></div>
           <div><p class="text-xs text-muted-foreground">All tasks together</p><p class="tabular-nums text-sm font-medium">{{ ms(tiles.ran) }}</p></div>
           <div><p class="text-xs text-muted-foreground">Tasks at a time</p><p class="tabular-nums text-sm font-medium">{{ tiles.parallel.toFixed(1) }}</p></div>
@@ -184,19 +184,19 @@ const taskName = (task: WorkflowTask) => `${task.step}${task.index !== null && t
             <ul class="flex flex-wrap gap-x-5 gap-y-1 text-xs text-muted-foreground" aria-label="Parts of the path">
               <li v-for="part in PARTS" :key="part.kind" class="border-b-2 pb-0.5" :class="part.line">{{ part.label }} <span class="tabular-nums text-foreground">{{ ms(totals[part.kind]) }}</span></li>
             </ul>
-            <div class="overflow-x-auto rounded-md border border-border">
+            <div class="-mx-5 -mb-5 overflow-x-auto border-t border-border-subtle">
               <table class="data-table">
                 <thead>
-                  <tr><th class="pl-3">Task</th><th class="max-sm:hidden">Step</th><th class="num max-sm:hidden">Before it</th><th class="num">Waited</th><th class="num">Ran</th><th class="num pr-3 max-sm:hidden">Attempts</th></tr>
+                  <tr><th class="pl-5">Task</th><th class="max-sm:hidden">Step</th><th class="num max-sm:hidden">Before it</th><th class="num">Waited</th><th class="num max-sm:pr-5">Ran</th><th class="num pr-5 max-sm:hidden">Attempts</th></tr>
                 </thead>
                 <tbody>
                   <tr v-for="task in pathPages.shown.value" :key="task.task" class="cursor-pointer" @click="emit('open-task', task.task)">
-                    <td class="max-w-0 pl-3 text-xs"><MiddleText :text="task.name" :tail="6" data-path-task /></td>
+                    <td class="max-w-0 pl-5 text-xs max-sm:w-full"><MiddleText :text="task.name" :tail="6" data-path-task /></td>
                     <td class="font-mono text-xs max-sm:hidden">{{ task.step }}</td>
                     <td class="num whitespace-nowrap text-xs max-sm:hidden">{{ ms(task.gap) }}</td>
                     <td class="num whitespace-nowrap text-xs">{{ ms(task.waited) }}</td>
-                    <td class="num whitespace-nowrap text-xs">{{ task.reused ? (task.reused === 'cache' ? 'From cache' : `From run ${task.reused}`) : ms(task.ran) }}</td>
-                    <td class="num pr-3 text-xs max-sm:hidden">{{ formatCount(task.attempts) }}</td>
+                    <td class="num whitespace-nowrap text-xs max-sm:pr-5">{{ task.reused ? (task.reused === 'cache' ? 'From cache' : `From run ${task.reused}`) : ms(task.ran) }}</td>
+                    <td class="num pr-5 text-xs max-sm:hidden">{{ formatCount(task.attempts) }}</td>
                   </tr>
                 </tbody>
               </table>
@@ -210,16 +210,16 @@ const taskName = (task: WorkflowTask) => `${task.step}${task.index !== null && t
         <h3 id="task-times-heading" class="text-sm font-semibold text-foreground">Tasks over time</h3>
         <p class="text-xs text-muted-foreground">This node does not report the critical path, so each task shows from its start to its end.</p>
         <EmptyState v-if="!bars" compact title="No task has finished yet." />
-        <div v-else class="overflow-hidden rounded-md border border-border">
+        <div v-else class="-mx-5 -mb-5 overflow-hidden border-t border-border-subtle">
           <ul class="divide-y divide-border-subtle">
-            <li v-for="bar in barPages.shown.value" :key="bar.task.task_id" class="grid grid-cols-[minmax(6rem,12rem)_minmax(0,1fr)] items-center gap-3 px-3 py-1.5">
+            <li v-for="bar in barPages.shown.value" :key="bar.task.task_id" class="grid grid-cols-[minmax(6rem,12rem)_minmax(0,1fr)] items-center gap-3 px-5 py-1.5">
               <button type="button" class="truncate text-left font-mono text-xs text-foreground hover:underline" :title="taskName(bar.task)" @click="emit('open-task', bar.task.task_id)">{{ taskName(bar.task) }}</button>
               <div class="relative h-3 rounded-sm bg-muted">
                 <span class="absolute inset-y-0 min-w-[2px] rounded-sm" :class="barTone(bar.task)" :style="{ left: percent(bar.offset), width: percent(bar.width) }" :title="ms(Date.parse(bar.task.finished_at ?? '') - Date.parse(bar.task.started_at ?? ''))" />
               </div>
             </li>
           </ul>
-          <div class="flex justify-between border-t border-border-subtle px-3 py-1 text-[11px] tabular-nums text-muted-foreground"><span>0s</span><span>{{ ms(bars.ended - bars.started) }}</span></div>
+          <div class="flex justify-between border-t border-border-subtle px-5 py-1 text-[11px] tabular-nums text-muted-foreground"><span>0s</span><span>{{ ms(bars.ended - bars.started) }}</span></div>
           <ListPager v-if="barPages.paged.value" v-model:page="barPages.page.value" v-model:page-size="barPages.pageSize.value" :total="barPages.total.value" class="border-t border-border-subtle" />
         </div>
       </section>
@@ -232,35 +232,35 @@ const taskName = (task: WorkflowTask) => `${task.step}${task.index !== null && t
         <p v-if="!sorted.length" class="text-xs text-muted-foreground">
           {{ measured || order === 'ran' ? 'No step has a figure to show here.' : 'No task has a measure of CPU time, memory or I/O.' }}
         </p>
-        <div v-else class="overflow-x-auto rounded-md border border-border">
+        <div v-else class="-mx-5 -mb-5 overflow-x-auto border-t border-border-subtle">
           <table class="data-table">
             <thead>
               <tr>
-                <th class="pl-3">Step</th>
+                <th class="pl-5">Step</th>
                 <th class="num">Tasks</th>
                 <th class="num">Ran, together</th>
-                <th class="num">Waited</th>
+                <th class="num max-md:pr-5">Waited</th>
                 <th class="num max-md:hidden">CPU time</th>
                 <th class="num max-md:hidden">Peak memory</th>
                 <th class="num max-md:hidden">Read</th>
                 <th class="num max-md:hidden">Written</th>
-                <th class="num pr-3 max-md:hidden">Staged</th>
+                <th class="num pr-5 max-md:hidden">Staged</th>
               </tr>
             </thead>
             <tbody>
               <tr v-for="step in stepPages.shown.value" :key="step.step">
-                <td class="pl-3 font-mono text-xs">
+                <td class="pl-5 font-mono text-xs">
                   {{ step.step }}
                   <span class="mt-1 block h-1 rounded-full bg-muted" aria-hidden="true"><span class="block h-1 rounded-full bg-primary/70" :style="{ width: `${share(step)}%` }" /></span>
                 </td>
                 <td class="num text-xs">{{ formatCount(step.tasks) }}</td>
                 <td class="num whitespace-nowrap text-xs">{{ ms(step.ran) }}</td>
-                <td class="num whitespace-nowrap text-xs">{{ figure(step.waited, ms) }}</td>
+                <td class="num whitespace-nowrap text-xs max-md:pr-5">{{ figure(step.waited, ms) }}</td>
                 <td class="num whitespace-nowrap text-xs max-md:hidden">{{ figure(step.cpuMs, ms) }}</td>
                 <td class="num whitespace-nowrap text-xs max-md:hidden">{{ figure(step.memoryPeak, bytesText) }}</td>
                 <td class="num whitespace-nowrap text-xs max-md:hidden">{{ figure(step.readBytes, bytesText) }}</td>
                 <td class="num whitespace-nowrap text-xs max-md:hidden">{{ figure(step.writeBytes, bytesText) }}</td>
-                <td class="num whitespace-nowrap pr-3 text-xs max-md:hidden">{{ figure(step.stagedBytes, bytesText) }}</td>
+                <td class="num whitespace-nowrap pr-5 text-xs max-md:hidden">{{ figure(step.stagedBytes, bytesText) }}</td>
               </tr>
             </tbody>
           </table>

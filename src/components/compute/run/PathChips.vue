@@ -9,16 +9,6 @@ const emit = defineEmits<{
   (e: 'add-input', path: string): void
   (e: 'mount-script', path: string): void
 }>()
-
-const KIND_CLASS: Record<string, string> = {
-  script: 'bg-muted text-foreground',
-  input: 'bg-aruna-sky/10 text-sky-700 dark:text-aruna-aqua',
-  'input-folder': 'bg-aruna-sky/10 text-sky-700 dark:text-aruna-aqua',
-  captured: 'bg-amber-50 text-amber-800 dark:bg-amber-500/15 dark:text-amber-200',
-  'captured-folder': 'bg-amber-50 text-amber-800 dark:bg-amber-500/15 dark:text-amber-200',
-  'missing-input': 'bg-destructive/10 text-destructive',
-  'missing-capture': 'bg-destructive/10 text-destructive',
-}
 </script>
 
 <template>
@@ -28,14 +18,12 @@ const KIND_CLASS: Record<string, string> = {
       v-for="check in checks"
       :key="check.path"
       :class="[
-        'inline-flex items-center gap-1.5 rounded-full border py-0.5 pl-2 pr-1 font-mono text-xs text-foreground',
-        check.fix ? 'border-destructive bg-destructive/5' : 'border-border bg-card',
+        'inline-flex items-center gap-1.5 font-mono text-xs text-foreground',
+        check.fix ? 'rounded-full border border-destructive bg-destructive/5 py-0.5 pl-2 pr-1' : '',
       ]"
     >
       <span class="max-w-56 truncate" :title="check.path">{{ check.path }}</span>
-      <span :class="['rounded-full px-1.5 py-px font-sans text-xs font-semibold', KIND_CLASS[check.kind]]">
-        {{ check.label }}
-      </span>
+      <span class="font-sans text-xs" :class="check.fix ? 'text-destructive' : 'text-muted-foreground'">{{ check.label }}</span>
       <button
         v-if="check.fix === 'capture'"
         type="button"

@@ -244,7 +244,7 @@ function removeEnv(index: number) {
 
     <div
       v-if="executorMode === 'custom' && !hasScript"
-      class="mt-3 flex flex-wrap items-center gap-3 rounded-lg border border-dashed border-border px-3.5 py-2.5"
+      class="mt-3 flex flex-wrap items-center gap-3"
     >
       <Button variant="outline" size="sm" @click="addCustomScript"><FilePlus2 class="size-3.5" /> Add a script</Button>
       <p class="text-xs text-muted-foreground">

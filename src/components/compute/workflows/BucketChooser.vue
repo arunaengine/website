@@ -58,7 +58,7 @@ const listing = computed(() => picker.state.value === 'idle' || (picker.state.va
       <ul class="divide-y divide-border-subtle rounded-md border border-border text-xs" :aria-busy="picker.state.value === 'loading'">
         <li v-for="hit in shown" :key="`${hit.node_id}/${hit.group_id}/${hit.bucket}`">
           <button type="button" class="flex w-full flex-wrap items-center gap-x-3 gap-y-0.5 px-3 py-1.5 text-left hover:bg-muted/40" @click="emit('choose', { bucket: hit.bucket, nodeId: hit.node_id, groupId: hit.group_id })">
-            <span class="min-w-0 grow basis-48 truncate font-mono text-foreground" :title="hit.bucket">{{ hit.bucket }}</span>
+            <span class="min-w-0 grow basis-48 truncate max-sm:basis-full font-mono text-foreground" :title="hit.bucket">{{ hit.bucket }}</span>
             <span class="shrink-0 text-muted-foreground">{{ groupName(hit.group_id) }}</span>
             <NodeLabel :node-id="hit.node_id" size="sm" class="shrink-0" />
           </button>

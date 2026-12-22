@@ -195,7 +195,7 @@ describe('importing from a Git repository, which the node fetches', () => {
     await flush()
     expect(validateWorkflow).toHaveBeenCalledWith({ language: 'nextflow', group_id: 'g1', git: gitOf('https://github.com/nf-core/demo', '1.2.0') }, { node: null }, expect.any(AbortSignal))
     expect(element(root, (node) => node.props.placeholder === 'rnaseq').props.value).toBe('nf-core/demo')
-    expect(element(root, (node) => node.props.placeholder === 'Not stated').props.value).toBe('A small demo pipeline.')
+    expect(element(root, (node) => node.props.placeholder === 'What this workflow does').props.value).toBe('A small demo pipeline.')
   })
 
   it('lists the required inputs the node detected before the import', async () => {
