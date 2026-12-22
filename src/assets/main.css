@@ -102,7 +102,7 @@
     /* Every graph: its ground, the dots on it and its lines. */
     --graph: #eef2f9; --graph-dot: #c6d0e0; --graph-line: #8791a3;
     /* Bars and lines: royal leads, indigo and aqua are its lighter steps for the second and third part. */
-    --mark-royal: #335dc6; --mark-sky: #335dc6; --mark-indigo: #7c9be3; --mark-aqua: #bcccf0; --mark-navy: #8b95a7; --mark-idle: #b9c1cf;
+    --mark-royal: #335dc6; --mark-sky: #335dc6; --mark-indigo: #7c9be3; --mark-aqua: #a9beec; --mark-navy: #8b95a7; --mark-idle: #b9c1cf;
     --mark-ok: #289462; --mark-warn: #c67d14; --mark-failed: #d63a3a;
     /* Words in code. */
     --code-keyword: #335dc6; --code-string: #4f6b3a; --code-number: #8a4b14; --code-name: #33415f;
@@ -169,7 +169,7 @@
 
     --tone-neutral: #c9d2e4; --tone-neutral-ground: #212227; --tone-neutral-edge: #34353c; --tone-neutral-line: #454b5a;
     --graph: #08090c; --graph-dot: #2c303a; --graph-line: #666e80;
-    --mark-royal: #4e86d7; --mark-sky: #4e86d7; --mark-indigo: #3b66b3; --mark-aqua: #2a477e; --mark-navy: #7a8499; --mark-idle: #4d5667;
+    --mark-royal: #4e86d7; --mark-sky: #4e86d7; --mark-indigo: #3b66b3; --mark-aqua: #335894; --mark-navy: #7a8499; --mark-idle: #4d5667;
     --mark-ok: #289462; --mark-warn: #c67d14; --mark-failed: #d63a3a;
     --code-keyword: #7ca0e9; --code-string: #a9c58d; --code-number: #dfa878; --code-name: #c9d2e4;
     --guide: #141f34; --guide-edge: #2b416f; --guide-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
