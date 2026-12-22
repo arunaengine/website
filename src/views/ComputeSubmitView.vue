@@ -378,7 +378,7 @@ async function run() {
 
 <template>
   <div>
-    <PageHeader title="New run" :crumbs="[{ label: 'New run' }]" :docs="{ topic: 'compute-run', section: 'One page, six sections' }">
+    <PageHeader title="New run" :crumbs="[{ label: 'New run' }]" :docs="{ topic: 'compute-run', section: 'Set up the run' }">
       <template #actions>
         <Button variant="outline" size="sm" as-child><RouterLink :to="{ name: 'compute', query: { tab: 'catalog' } }"><Library class="h-3.5 w-3.5" /> Catalog</RouterLink></Button>
         <AskAiButton prompt="Help me set up this run." subject="the run form" />

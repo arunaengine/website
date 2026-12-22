@@ -159,7 +159,7 @@ const runsRoute = computed(() => ({ name: 'compute', query: { tab: 'monitor', wo
       :title="`Run ${name}`"
       :description="automation?.description || undefined"
       :crumbs="[{ label: 'Workflows', to: { name: 'compute', query: { tab: 'monitor' }, hash: '#monitor-workflows' } }, { label: name, to: studioTo(automationId, automation?.host_node ?? nodeId) }, { label: 'Run' }]"
-      :docs="{ topic: 'compute-run', section: 'One page, six sections' }"
+      :docs="{ topic: 'compute-run', section: 'Set up the run' }"
     />
 
     <div class="w-full px-4 py-6 sm:px-6">

@@ -233,7 +233,7 @@ export const docsTopics: DocsTopic[] = [
         route: '/app/buckets',
         anchor: 'bucket-list',
         title: 'Open a bucket',
-        body: 'Choose a bucket to open it, then drag files onto its list or use Upload: Upload files, or Add from… for other sources. Settings on its toolbar shows the storage, placement policies and syncs of the bucket.',
+        body: 'Choose a bucket to open it, then drag files onto its list or use Upload: Upload files, or Add from… for other sources. Settings in its header shows the storage, placement policies and syncs of the bucket.',
       },
     ],
     sections: [
@@ -256,7 +256,7 @@ export const docsTopics: DocsTopic[] = [
         image: {
           src: '/docs/v1/data-browser.jpg',
           alt: 'Data view with the laptop bucket open on its my-genome folder',
-          caption: 'A bucket with its files; the toolbar reaches Watch, Share and Settings.',
+          caption: 'A bucket with its files. Share, Watch and Settings stand in the page header.',
         },
       },
       {
@@ -290,13 +290,13 @@ export const docsTopics: DocsTopic[] = [
           'A share link opens a file, folder, bucket or dataset for people without an account. A link never replaces or deletes a stored file.',
         ],
         steps: [
-          'Choose Share bucket on the bucket toolbar, Share in the menu of a file or folder row, or Share under More on a dataset page.',
+          'Choose Share in the bucket header, Share in the menu of a file or folder row, or Share under More on a dataset page.',
           'Pick the access. Read only: visitors browse and download. Download and upload: visitors download and upload new files. Upload only: a file drop, visitors upload new files and see nothing stored. Files and datasets are always read only.',
           'Pick when the link expires, and optionally a password and a label only you see. Choose Create link and copy it.',
           'The dialog lists the links for this item. [Settings](page:settings), Shared links lists all your links with their downloads, uploads and last use, and revokes them.',
         ],
         bullets: [
-          'A bucket on this computer cannot be shared with a link. Its toolbar says so in place of Share bucket.',
+          'A bucket on this computer cannot be shared with a link. Its header says so in place of Share.',
         ],
       },
     ],
@@ -517,7 +517,7 @@ export const docsTopics: DocsTopic[] = [
         image: {
           src: '/docs/v1/datasets-catalog.jpg',
           alt: 'Datasets catalog with search, filters, and the list of datasets',
-          caption: 'The catalog: type, profile and group filters; More actions opens the SPARQL workbench.',
+          caption: 'Filter by type, profile and group. SPARQL query in the menu asks across all datasets.',
         },
       },
     ],
@@ -655,7 +655,7 @@ export const docsTopics: DocsTopic[] = [
         ],
       },
       {
-        title: 'One page, six sections',
+        title: 'Set up the run',
         icon: 'SquareTerminal',
         paragraphs: [
           'Run, Tool, Script, Files in the run, Resources and Where it runs sit on one page. Each card carries a check at the right end of its header: a green tick when it is complete, an orange mark with what is missing while it is not.',
@@ -671,11 +671,11 @@ export const docsTopics: DocsTopic[] = [
         image: {
           src: '/docs/v1/quick-run-script.jpg',
           alt: 'The script editor on the run page with the paths it names listed below',
-          caption: 'The script, with the paths it names below the editor.',
+          caption: 'Script paths',
         },
       },
       {
-        title: 'Resources, placement and the request',
+        title: 'Review the request',
         icon: 'Rocket',
         paragraphs: [
           'Resources and Placement show their decision as tiles; Edit turns the values into fields in place. Placement counts the nodes that still match the pinned node, the executor kind and the label constraints the nodes advertise.',
@@ -683,13 +683,13 @@ export const docsTopics: DocsTopic[] = [
         steps: [
           'Leave the node unpinned unless the run must sit on a specific [node](concept:glossary#node).',
           'Show request opens the exact body that is sent, verbatim.',
-          'The panel at the top right says Ready to run, or lists what is still needed. Each item jumps to its field.',
+          'The run summary says Ready to run, or lists what is still needed. Each item jumps to its field.',
           'Run once. [Accepted](concept:states-and-retry) means durable; Preparing means scheduling is still converging.',
         ],
         image: {
           src: '/docs/v1/quick-run-review.jpg',
           alt: 'The run page with the readiness panel, Show request and Run',
-          caption: 'The request is shown verbatim before anything is sent.',
+          caption: 'Run summary with Show request',
         },
       },
       {
@@ -704,7 +704,7 @@ export const docsTopics: DocsTopic[] = [
         image: {
           src: '/docs/v1/run-detail.jpg',
           alt: 'Run details with timing, the progress steps, inputs and results',
-          caption: 'A finished run: timing and progress on top, inputs and results below.',
+          caption: 'Completed run',
         },
       },
     ],
@@ -1865,7 +1865,7 @@ export const docsTopics: DocsTopic[] = [
   {
     slug: 'storage-features',
     kind: 'Guide',
-    title: 'Which storage feature do I need?',
+    title: 'Choosing a storage feature',
     summary: 'References, copies, syncs, storing a bucket on more nodes, storage rules and placement rules: what each one is for.',
     sections: [
       {
@@ -1873,7 +1873,7 @@ export const docsTopics: DocsTopic[] = [
         icon: 'Route',
         paragraphs: [
           'Storing a bucket on more nodes gives you one bucket with copies. A sync gives you two buckets. A reference is a pointer without a copy.',
-          'The table lists every way to put data in a bucket or keep it somewhere. The questions below pick the right one, in the order people usually ask them.',
+          'The table lists every way to put data in a bucket or keep it somewhere. The sections below start from what you need.',
         ],
       },
       {
