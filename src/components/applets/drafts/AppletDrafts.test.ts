@@ -126,7 +126,7 @@ describe('the drafts of an applet', () => {
     const { root, app } = await mountApp(Tab)
     await settle()
     await click(marked(root, 'data-applet-draft-delete'))
-    expect(marked(root, 'data-confirm').props['data-confirm']).toBe('Delete the draft?')
+    expect(marked(root, 'data-confirm').props['data-confirm']).toBe('Delete the draft')
     expect(deleteDraft).not.toHaveBeenCalled()
 
     workspace.failNext.value = 'The node did not answer.'

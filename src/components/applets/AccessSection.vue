@@ -159,7 +159,7 @@ async function confirmOff() {
     <GuestsDialog :open="editing" :guests="applet.guests" :busy="record.acting.value === 'guests'" @update:open="(open: boolean) => (editing = open)" @save="saveGuests" />
     <ConfirmDialog
       :open="turningOff"
-      title="Turn guest submissions off?"
+      title="Turn guest submissions off"
       description="People without an account can no longer send forms and files. What they sent stays."
       confirm-label="Turn off"
       :busy="record.acting.value === 'guests'"

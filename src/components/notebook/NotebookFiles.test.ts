@@ -695,7 +695,7 @@ describe('kernel file tree', () => {
     expect(content(starting.root)).toContain('The kernel is starting.')
     starting.app.unmount()
     const idle = await render({ live: false, running: false })
-    expect(content(idle.root)).toContain('Not running.')
+    expect(content(idle.root)).toContain('Not running')
     expect(listScratch).not.toHaveBeenCalled()
     await click(element(idle.root, (node) => node.tag === 'button' && content(node).includes('Start kernel')))
     expect(idle.onStart).toHaveBeenCalledOnce()

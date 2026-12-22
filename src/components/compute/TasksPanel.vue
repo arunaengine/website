@@ -939,7 +939,7 @@ onUnmounted(() => {
         v-if="!rows.length"
         compact
         class="rounded-none border-0 shadow-none"
-        :title="query.trim() ? 'No run matches this name.' : 'No matching runs'"
+        :title="query.trim() ? 'No run matches this name' : 'No matching runs'"
       >
         <Button variant="outline" size="sm" @click="clearFilters">Clear filters</Button>
       </EmptyState>

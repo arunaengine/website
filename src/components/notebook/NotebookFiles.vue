@@ -973,7 +973,7 @@ async function copyTo(destination: CopyDestination) {
       </nav>
 
       <div v-if="!session.running.value" class="space-y-2">
-        <EmptyState compact title="Not running." description="Start a kernel to browse files" />
+        <EmptyState compact title="Not running" description="Start a kernel to browse files" />
         <Button size="sm" class="w-full" @click="emit('start')"><Play class="size-3.5" /> Start kernel</Button>
       </div>
       <p v-else-if="root?.starting || (!root?.entries && !root?.error && !session.live.value)" class="flex items-center gap-2 text-xs text-muted-foreground">

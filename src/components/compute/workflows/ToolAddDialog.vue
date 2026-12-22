@@ -111,7 +111,7 @@ async function add() {
   <DetailDialog :open="open" fit @update:open="(value: boolean) => emit('update:open', value)">
     <template #header>
       <DialogTitle :icon="Wrench">Add a tool</DialogTitle>
-      <DialogDescription class="mt-0.5 text-xs text-muted-foreground">The tool goes into the catalog of the group and can then be added as a step.</DialogDescription>
+      <DialogDescription>The tool goes into the catalog of the group and can then be added as a step.</DialogDescription>
     </template>
     <div class="space-y-4 text-sm">
       <div class="grid gap-3 sm:grid-cols-2">

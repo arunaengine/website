@@ -104,7 +104,7 @@ async function withdraw() {
       <RequestDialog v-model:open="changing" :version="applet.pending.version" />
       <ConfirmDialog
         :open="withdrawing"
-        title="Withdraw the request?"
+        title="Withdraw the request"
         :description="applet.live_version !== null ? `Version ${applet.live_version} keeps serving.` : 'The applet is private again.'"
         confirm-label="Withdraw"
         :busy="record.acting.value === 'withdraw'"

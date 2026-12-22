@@ -181,7 +181,7 @@ async function copyJob(draft: AppletDraft) {
     <BuildDialog v-model:open="starting" :busy="busy('build')" :start="list.build" />
     <ConfirmDialog
       :open="Boolean(removing)"
-      title="Delete the draft?"
+      title="Delete the draft"
       :description="removing?.state === 'building' ? 'This frees its room. A running build is not canceled here; its job keeps running.' : 'Its files go away and its room is free.'"
       confirm-label="Delete"
       :busy="Boolean(removing && busy(`delete:${removing.build_id}`))"

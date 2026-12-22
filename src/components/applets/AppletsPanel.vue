@@ -155,7 +155,7 @@ async function changeRow(applet: Applet, what: RowChange) {
           <FilterChips :model-value="chip" :options="chipOptions" aria-label="Filter applets by state" data-applets-chips @update:model-value="(value: string) => (chip = value as ListChip)" />
         </div>
       </template>
-      <EmptyState v-if="!filtered.length" compact class="rounded-none border-0 shadow-none" :title="complete ? 'No applet matches these filters.' : 'No applet that could be read matches these filters.'">
+      <EmptyState v-if="!filtered.length" compact class="rounded-none border-0 shadow-none" :title="complete ? 'No applet matches these filters' : 'No applet that could be read matches these filters'">
         <Button variant="outline" size="sm" @click="clearFilters">Clear filters</Button>
       </EmptyState>
       <div v-else class="overflow-x-auto">
