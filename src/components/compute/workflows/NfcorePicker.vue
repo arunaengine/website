@@ -82,7 +82,7 @@ watch(text, () => (pager.page.value = 1))
           </tbody>
         </table>
       </div>
-      <ListPager v-if="pager.paged.value" v-model:page="pager.page.value" v-model:page-size="pager.pageSize.value" :total="pager.total.value" class="-mx-5 -mb-5 border-t border-border-subtle" :class="props.picked ? 'mb-0' : ''" />
+      <ListPager v-if="pager.paged.value" v-model:page="pager.page.value" v-model:page-size="pager.pageSize.value" :total="pager.total.value" class="-mx-5 border-t border-border-subtle" :class="props.picked ? '' : '-mb-4'" />
     </template>
   </div>
 </template>

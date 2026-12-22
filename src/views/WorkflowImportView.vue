@@ -393,6 +393,7 @@ function typeName(value: string) {
 const ready = computed(() => mayImport.value && Boolean(into.value || name.value.trim()) && (checked.value?.ok === true || unchecked.value))
 // What follows the source shows once there is a source to check, or an answer about one.
 const chosen = computed(() => readyToCheck.value || unchecked.value || Boolean(reading.value || checked.value || checkError.value) || (kind.value === 'git' && Boolean(git.value.url.trim())))
+const NEXT = { nfcore: 'Choose a pipeline', workflowhub: '', git: 'Enter a repository URL', files: 'Add the workflow files', bucket: 'Choose a bucket' }
 const saving = ref(false)
 const saveError = ref<string | null>(null)
 const done = ref<ImportDone | null>(null)
@@ -558,6 +559,12 @@ const intoDetails = computed(() => [
                 <label v-if="!into" class="space-y-1 text-xs font-medium text-foreground">Language<Select v-model="bucketSettings.language" :options="FOUND_LANGUAGE" aria-label="Language" /></label>
                 <label class="space-y-1 text-xs font-medium text-foreground">Entry file<Input v-model="bucketSettings.entry" placeholder="Detected from files" class="font-mono" /></label>
               </div>
+            </div>
+            <!-- What comes next shows before a source is chosen, so the way to the import is clear. -->
+            <div v-if="!chosen && kind !== 'workflowhub'" class="-mx-5 -mb-5 flex flex-wrap items-center justify-end gap-2 border-t border-border-subtle px-5 py-4" data-next-import>
+              <span class="mr-auto text-[13px] text-muted-foreground">{{ NEXT[kind] }}</span>
+              <Button variant="outline" as-child><RouterLink :to="backTo">Cancel</RouterLink></Button>
+              <Button disabled>{{ into ? 'Import version' : 'Import' }}</Button>
             </div>
           </div>
         </section>
