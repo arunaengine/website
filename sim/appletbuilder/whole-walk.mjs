@@ -72,10 +72,12 @@ try {
   await page.waitForURL(/\/app\/compute\/applets\/new$/)
   await settle()
   await page.getByRole('radio', { name: 'Chart' }).click()
+  // The type of the applet has its own step before the data.
+  await page.locator('[data-builder-continue]').click()
   await pick(page.locator('main'), page, 'Bucket', 'plant-genomics-raw')
   await choose('File', /metadata\/samples\.csv/)
   await page.locator('[data-builder-sample]').waitFor()
-  for (let index = 0; index < 3; index++) await page.locator('[data-builder-continue]').click()
+  for (let index = 0; index < 2; index++) await page.locator('[data-builder-continue]').click()
   await page.getByRole('textbox', { name: 'Name', exact: true }).fill('Yield overview')
   await page.locator('[data-builder-save]').click()
   await page.waitForURL(/\/app\/compute\/applets\/[0-9A-Z]{26}\?node=/)

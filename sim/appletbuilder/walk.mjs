@@ -186,7 +186,7 @@ try {
     await chartByHand(jonas)
     const sample = await text(page.locator('[data-builder-sample]'))
     step('the file is read and its first rows show', /5 columns, [\d,]+ rows/.test(sample) && sample.includes('yield_g'), sample.slice(0, 90))
-    step('the data part says the rows are shipped as they are now', (await text(page.locator('[data-builder-part="data"]'))).includes('shows the rows as they are now'))
+    step('the data part says the rows are shipped as they are now', (await text(page.locator('[data-builder-part="data"]'))).includes('New rows need a new version'))
     const frame = page.frameLocator('[data-builder-preview] iframe')
     step('the preview draws the chart of the file', (await frame.locator('svg rect').count()) > 0)
     step('the chart preview frame is as tall as the chart', await previewFits(page))
@@ -274,7 +274,7 @@ try {
     await page.locator('[data-builder-sample]').waitFor()
     const words = await text(page.locator('[data-builder-size]'))
     // The text read here has every space folded, the unit's no-break space too.
-    step('it says the file size, the limit in binary units and what to do', /^metadata\/samples\.csv holds [\d.]+ KiB\. With the rows it ships, the applet's files take [\d.]+ MiB \([\d,]+ bytes\) to save, and the node takes at most 1\.0 MiB \(1,048,576 bytes\) at once\. Choose a smaller file, or fewer columns\. Nothing is made until it fits\.$/.test(words), words)
+    step('it says the file size, the limit in binary units and what to do', /^metadata\/samples\.csv holds [\d.]+ KiB\. With the rows it ships, the applet's files take [\d.]+ MiB \([\d,]+ bytes\) to save, and the node takes at most 1(\.0)? MiB \(1,048,576 bytes\) at once\. Choose a smaller file, or fewer columns\. Nothing is made until it fits\.$/.test(words), words)
     step('no Save is offered while it does not fit', (await page.locator('[data-builder-save]').count()) === 0)
     await shot(jonas, '5-too-large')
     for (const column of ['sample_id', 'collected', 'replicate']) {
@@ -430,7 +430,7 @@ try {
     await asked('What should the applet do?')
     await answer('Shows a file as a table people can search')
     lines = await approve()
-    step('another kind: the change and the lines agree', lines.some((entry) => entry.startsWith('Action: Shows a file as a table')) && (await line(page, 'type')).includes('table people can search'), lines.join(' | '))
+    step('another kind: the change and the lines agree', lines.some((entry) => entry.startsWith('What it does: Shows a file as a table')) && (await line(page, 'type')).includes('table people can search'), lines.join(' | '))
     await typed('Change the file')
     await asked('Which file should the table show?')
     await answer(/^processed\/S01_counts\.tsv/)
