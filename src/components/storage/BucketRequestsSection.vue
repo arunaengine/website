@@ -75,7 +75,7 @@ watch(
 <template>
   <section v-if="state !== 'refused'" class="surface" data-requests>
     <header class="flex flex-wrap items-center gap-2 border-b border-border-subtle px-5 py-4">
-      <h2 class="font-display text-sm font-semibold text-aruna-navy">Key requests</h2>
+      <h2 class="font-display text-sm font-semibold text-foreground">Key requests</h2>
     </header>
     <div class="space-y-3 px-5 py-4">
       <Spinner v-if="state === 'loading'" show-label label="Loading the key requests" />

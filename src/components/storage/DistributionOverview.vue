@@ -37,7 +37,7 @@ const rows = computed(() => {
   <section class="surface">
     <header class="flex items-center gap-2 border-b border-border-subtle px-5 py-4">
       <HardDrive class="size-4 text-primary" />
-      <h2 class="font-display text-sm font-semibold text-aruna-navy">{{ bucket.live ? 'Stored on' : 'Storage' }}</h2>
+      <h2 class="font-display text-sm font-semibold text-foreground">{{ bucket.live ? 'Stored on' : 'Storage' }}</h2>
     </header>
     <div class="px-5 py-4">
       <RowList :rows="rows">

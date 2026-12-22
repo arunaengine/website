@@ -64,7 +64,7 @@ watch(props.source.revision, () => void load())
 <template>
   <section class="surface" data-tokens>
     <header class="flex flex-wrap items-center gap-2 border-b border-border-subtle px-5 py-4">
-      <h2 class="font-display text-sm font-semibold text-aruna-navy">Session tokens</h2>
+      <h2 class="font-display text-sm font-semibold text-foreground">Session tokens</h2>
       <Badge state v-if="staleCount" :variant="toneVariant('attention')">{{ staleCount }} stale</Badge>
     </header>
     <div class="space-y-3 px-5 py-4">

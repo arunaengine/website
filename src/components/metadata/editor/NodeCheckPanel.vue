@@ -95,7 +95,7 @@ function groupName(entityId: string): string {
   <section data-tour="editor-validation" data-tutorial="dataset-check" class="surface space-y-4 p-5">
     <div class="flex flex-wrap items-center justify-between gap-3">
       <div>
-        <h2 class="font-display text-sm font-semibold text-aruna-navy">Validation</h2>
+        <h2 class="font-display text-sm font-semibold text-foreground">Validation</h2>
         <p class="text-xs text-muted-foreground">The node validates the dataset exactly as it would on save, without saving anything.</p>
       </div>
       <Button variant="outline" size="sm" :disabled="previewRunning && !previewWaiting" @click="emit('preview')">

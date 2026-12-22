@@ -119,7 +119,7 @@ const chosenMissing = computed(() => {
     <header class="flex items-center justify-between gap-2 border-b border-border-subtle px-5 py-3">
       <div class="flex items-center gap-2">
         <Cpu class="h-4 w-4 text-primary" />
-        <h2 class="font-display text-sm font-semibold text-aruna-navy">Local runs</h2>
+        <h2 class="font-display text-sm font-semibold text-foreground">Local runs</h2>
       </div>
       <Badge state v-if="compute?.enabled" variant="success">On</Badge>
       <Badge state v-else-if="compute" variant="secondary">Off</Badge>

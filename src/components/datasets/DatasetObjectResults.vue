@@ -64,7 +64,7 @@ function objectHitRoute(hit: ObjectSearchHit): RouteLocationRaw {
   <section :aria-busy="objectsSearching || objectLoadingSection === 'objects'">
     <div class="mb-3 flex flex-wrap items-center gap-2">
       <Boxes class="h-4 w-4 text-primary" />
-      <h2 class="font-display text-sm font-semibold text-aruna-navy">Files</h2>
+      <h2 class="font-display text-sm font-semibold text-foreground">Files</h2>
       <Spinner v-if="objectsSearching" show-label label="Searching…" />
       <CoverageIcon
         v-if="objectCoverageShown"

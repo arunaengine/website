@@ -233,7 +233,7 @@ function glossaryLink(anchor: string) {
           <Play class="h-4 w-4" />
         </span>
         <div class="min-w-0 flex-1 basis-48">
-          <p class="font-display text-sm font-semibold text-aruna-navy">
+          <p class="font-display text-sm font-semibold text-foreground">
             {{ tutorial ? 'Interactive tutorial' : 'Guided tour' }}
           </p>
           <p class="text-xs text-muted-foreground">
@@ -263,7 +263,7 @@ function glossaryLink(anchor: string) {
             Docs home
           </RouterLink>
           <div v-for="group in topicGroups" :key="group.kind" class="mt-4">
-            <h2 class="px-2.5 font-display text-sm font-semibold text-aruna-navy">{{ group.label }}</h2>
+            <h2 class="px-2.5 font-display text-sm font-semibold text-foreground">{{ group.label }}</h2>
             <ul class="mt-1 space-y-0.5">
               <li v-for="entry in group.topics" :key="entry.slug">
                 <RouterLink
@@ -279,7 +279,7 @@ function glossaryLink(anchor: string) {
           </div>
           <!-- The API reference is a reference surface, not a docs topic. -->
           <div class="mt-4 border-t border-border-subtle pt-3">
-            <h2 class="px-2.5 font-display text-sm font-semibold text-aruna-navy">Reference</h2>
+            <h2 class="px-2.5 font-display text-sm font-semibold text-foreground">Reference</h2>
             <RouterLink
               :to="{ name: 'api-reference' }"
               class="mt-1 flex min-h-8 items-center rounded-md px-2.5 py-1.5 text-[13px] leading-[18px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
@@ -301,7 +301,7 @@ function glossaryLink(anchor: string) {
                 class="group/section px-5 py-5 sm:px-7"
                 :class="sectionIndex ? 'border-t border-border-subtle' : ''"
               >
-                <h2 class="flex items-center gap-2.5 font-display text-lg font-semibold text-aruna-navy">
+                <h2 class="flex items-center gap-2.5 font-display text-lg font-semibold text-foreground">
                   <span class="grid size-7 shrink-0 place-items-center rounded-md bg-primary/10 text-primary">
                     <component :is="sectionIcon(section.icon)" class="h-4 w-4" />
                   </span>
@@ -392,7 +392,7 @@ function glossaryLink(anchor: string) {
                 <Compass class="h-5 w-5" />
               </span>
               <span class="min-w-0 flex-1">
-                <span class="block font-display text-base font-semibold text-aruna-navy">Find your way around</span>
+                <span class="block font-display text-base font-semibold text-foreground">Find your way around</span>
                 <span class="mt-0.5 block text-xs leading-relaxed text-muted-foreground">
                   New here? Start with the tour: the dashboard, the top bar, the sidebar, and search.
                 </span>
@@ -510,7 +510,7 @@ function glossaryLink(anchor: string) {
                     <ListChecks v-if="group.kind === 'Guide'" class="h-4 w-4" />
                     <BookMarked v-else class="h-4 w-4" />
                   </span>
-                  <h2 class="font-display text-base font-semibold text-aruna-navy">{{ group.label }}</h2>
+                  <h2 class="font-display text-base font-semibold text-foreground">{{ group.label }}</h2>
                   <ArrowRight
                     class="ml-auto h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover/card:translate-x-0.5 group-hover/card:text-primary"
                   />
@@ -530,7 +530,7 @@ function glossaryLink(anchor: string) {
                 <Braces class="h-5 w-5" />
               </span>
               <span class="min-w-0 flex-1">
-                <span class="block font-display text-base font-semibold text-aruna-navy">API reference</span>
+                <span class="block font-display text-base font-semibold text-foreground">API reference</span>
                 <span class="mt-0.5 block text-xs leading-relaxed text-muted-foreground">
                   Every REST endpoint of this node, styled and searchable, straight from its OpenAPI document.
                 </span>

@@ -105,7 +105,7 @@ function saveChoice() {
   <div v-if="location">
     <div class="flex items-center gap-2 px-5 pb-1 pt-4">
       <MapPin class="h-3.5 w-3.5 text-primary" />
-      <h2 class="font-display text-sm font-semibold text-aruna-navy">Dataset location</h2>
+      <h2 class="font-display text-sm font-semibold text-foreground">Dataset location</h2>
     </div>
     <div class="flex flex-wrap items-center justify-between gap-3 px-5 py-3">
       <div class="min-w-0 space-y-1">
@@ -128,7 +128,7 @@ function saveChoice() {
         <p v-if="stored" class="text-xs text-muted-foreground">{{ stored }}</p>
         <p v-if="canAdmin" class="text-xs text-muted-foreground">Changing it does not move existing datasets or their files.</p>
       </div>
-      <Button v-if="canAdmin" variant="ghost" size="sm" class="h-7 px-2 text-aruna-navy dark:text-foreground" @click="edit">Edit</Button>
+      <Button v-if="canAdmin" variant="ghost" size="sm" class="h-7 px-2 text-foreground" @click="edit">Edit</Button>
     </div>
 
     <Dialog :open="open" @update:open="(value: boolean) => (open = value)">

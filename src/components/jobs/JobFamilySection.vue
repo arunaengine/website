@@ -21,7 +21,7 @@ function outputUrl(output: JobOutputResponse): string {
 
 <template>
   <section class="space-y-3">
-    <h3 class="font-display text-sm font-semibold text-aruna-navy">Distributed execution</h3>
+    <h3 class="font-display text-sm font-semibold text-foreground">Distributed execution</h3>
 
     <div class="surface space-y-3 p-3">
       <div class="flex flex-wrap items-center gap-2">

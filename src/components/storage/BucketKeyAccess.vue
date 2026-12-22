@@ -70,7 +70,7 @@ function extendKey(key: BucketKeyGeneration) {
 <template>
   <section class="surface" data-key-access>
     <header class="flex items-center gap-2 border-b border-border-subtle px-5 py-4">
-      <h2 class="font-display text-sm font-semibold text-aruna-navy">Key access</h2>
+      <h2 class="font-display text-sm font-semibold text-foreground">Key access</h2>
     </header>
     <div class="space-y-3 px-5 py-4">
       <Notice v-if="!keys.reported" tone="info">

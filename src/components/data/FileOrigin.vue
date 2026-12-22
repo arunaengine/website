@@ -148,7 +148,7 @@ const recorded = computed(() => Boolean(origin.value || hop.value))
       </div>
       <DetailDialog v-if="start" :open="showing" @update:open="(open) => (showing = open)">
         <template #header>
-          <h2 class="font-display text-lg font-semibold text-aruna-navy">Provenance</h2>
+          <h2 class="font-display text-lg font-semibold text-foreground">Provenance</h2>
           <p class="text-xs text-muted-foreground">{{ fileName }}</p>
         </template>
         <ProvenanceView v-if="showing" :start="start" />

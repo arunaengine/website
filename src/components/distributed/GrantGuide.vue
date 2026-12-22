@@ -12,7 +12,7 @@ defineProps<{ live: LiveState }>()
   <section class="surface">
     <header class="flex items-center gap-2 border-b border-border-subtle px-5 py-4">
       <KeyRound class="size-4 text-primary" />
-      <h2 class="font-display text-sm font-semibold text-aruna-navy">Grants on every node</h2>
+      <h2 class="font-display text-sm font-semibold text-foreground">Grants on every node</h2>
       <StorageFeatureLink icon question="nodes" />
     </header>
     <div class="space-y-2 px-5 py-4 text-xs text-muted-foreground">

@@ -92,7 +92,7 @@ async function save() {
 <template>
   <section class="surface">
     <header class="flex items-center gap-2 border-b border-border-subtle px-5 py-4">
-      <h2 class="font-display text-sm font-semibold text-aruna-navy">Node attributes</h2>
+      <h2 class="font-display text-sm font-semibold text-foreground">Node attributes</h2>
       <span class="text-xs font-normal text-muted-foreground">Matched by placement policies</span>
     </header>
 

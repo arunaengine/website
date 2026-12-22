@@ -124,7 +124,7 @@ function confirmRemoval() {
 <template>
   <section class="surface" data-holders>
     <header class="flex flex-wrap items-center gap-2 border-b border-border-subtle px-5 py-4">
-      <h2 class="font-display text-sm font-semibold text-aruna-navy">Key holders</h2>
+      <h2 class="font-display text-sm font-semibold text-foreground">Key holders</h2>
       <Badge state v-if="holders" :variant="stateVariant(recovery.label)">Recovery: {{ recovery.label }}</Badge>
     </header>
     <div class="space-y-3 px-5 py-4">

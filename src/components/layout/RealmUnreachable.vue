@@ -31,7 +31,7 @@ function toWelcome(): void {
       />
       <div class="relative">
         <ServerOff class="h-5 w-5 text-destructive" aria-hidden="true" />
-        <h1 class="mt-3 font-display text-lg font-semibold tracking-tight text-aruna-navy">Realm unreachable</h1>
+        <h1 class="mt-3 font-display text-lg font-semibold tracking-tight text-foreground">Realm unreachable</h1>
         <p class="mt-2 text-sm leading-relaxed text-muted-foreground">
           Aruna Desktop could not reach <span class="font-mono text-foreground">{{ origin }}</span
           >. It may be down, or unreachable from this computer.

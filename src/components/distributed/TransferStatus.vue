@@ -15,7 +15,7 @@ function bounds(rangeId: string): string {
 <template>
   <section class="surface">
     <header class="border-b border-border-subtle px-5 py-4">
-      <h2 class="font-display text-sm font-semibold text-aruna-navy">Moves in progress</h2>
+      <h2 class="font-display text-sm font-semibold text-foreground">Moves in progress</h2>
     </header>
     <ul class="divide-y divide-border-subtle text-xs">
       <li v-for="transfer in transfers" :key="transfer.id" class="flex flex-wrap items-center gap-x-3 gap-y-1 px-5 py-3">

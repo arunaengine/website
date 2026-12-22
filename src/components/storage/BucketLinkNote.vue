@@ -47,7 +47,7 @@ watch(() => [props.bucket, props.groupId, sessionEpoch.value], load, { immediate
 <template>
   <section v-for="{ link, storage, place } in lines" :key="link.import_id" class="surface flex items-center gap-3 px-5 py-4 lg:col-span-2" data-testid="link-note">
     <div class="min-w-0 flex-1">
-      <h2 class="font-display text-sm font-semibold text-aruna-navy">Where the files are</h2>
+      <h2 class="font-display text-sm font-semibold text-foreground">Where the files are</h2>
       <p class="mt-1 text-xs text-muted-foreground">
         {{ storage }} / <span class="font-mono text-foreground">{{ place }}</span>. New uploads are named
         <span class="font-mono text-foreground">{{ shownPattern(link.write_pattern) }}</span>.

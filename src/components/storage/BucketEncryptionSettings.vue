@@ -133,7 +133,7 @@ async function confirm() {
 <template>
   <section class="surface" data-encryption-settings>
     <header class="flex items-center gap-2 border-b border-border-subtle px-5 py-4">
-      <h2 class="font-display text-sm font-semibold text-aruna-navy">Encryption settings</h2>
+      <h2 class="font-display text-sm font-semibold text-foreground">Encryption settings</h2>
     </header>
     <div class="space-y-3 px-5 py-4">
       <div class="grid gap-3 sm:grid-cols-2">

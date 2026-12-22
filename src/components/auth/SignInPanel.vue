@@ -58,7 +58,7 @@ function startSignIn() {
         />
         <div class="relative">
           <p class="eyebrow">Realm</p>
-          <h2 id="signin-realm-name" class="mt-2 font-display text-xl font-semibold tracking-tight text-aruna-navy">
+          <h2 id="signin-realm-name" class="mt-2 font-display text-xl font-semibold tracking-tight text-foreground">
             {{ realm.name }}
           </h2>
           <p

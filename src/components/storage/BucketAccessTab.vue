@@ -37,7 +37,7 @@ async function removeRule(entry: PublicRule) {
   <section class="surface">
     <header class="flex items-center gap-2 border-b border-border-subtle px-5 py-4">
       <Globe class="size-4 text-primary" />
-      <h2 class="font-display text-sm font-semibold text-aruna-navy">Public access</h2>
+      <h2 class="font-display text-sm font-semibold text-foreground">Public access</h2>
       <DocsLink icon topic="data-and-deletion" section="Public access" />
       <Button
         v-if="access.canManage.value"

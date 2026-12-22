@@ -27,7 +27,7 @@ function deleted() {
     <header class="flex items-center gap-2 border-b border-border-subtle px-5 py-4">
       <template v-if="!bare">
         <Trash2 class="size-4 text-primary" />
-        <h2 class="font-display text-sm font-semibold text-aruna-navy">Delete bucket</h2>
+        <h2 class="font-display text-sm font-semibold text-foreground">Delete bucket</h2>
       </template>
       <Button
         v-if="admin && !bucket.live?.deletion && !requested"

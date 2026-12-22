@@ -61,7 +61,7 @@ const { realm } = useAruna()
   <section v-else-if="visibleResults.length" :aria-busy="searchBusy">
     <div class="mb-3 flex items-center gap-2">
       <FileJson2 class="h-4 w-4 text-primary" />
-      <h2 class="font-display text-sm font-semibold text-aruna-navy">{{ textQuery ? 'Dataset results' : 'Datasets with this profile' }}</h2>
+      <h2 class="font-display text-sm font-semibold text-foreground">{{ textQuery ? 'Dataset results' : 'Datasets with this profile' }}</h2>
       <span v-if="searchStale" class="text-xs text-muted-foreground">(previous results)</span>
     </div>
     <div class="grid gap-4 transition-opacity sm:grid-cols-2 lg:grid-cols-3" :class="searchStale ? 'opacity-40' : ''">
@@ -84,8 +84,8 @@ const { realm } = useAruna()
         >
           <span class="w-fit text-xs text-muted-foreground">Purpose unknown</span>
           <div>
-            <h3 v-if="line.title" class="font-display text-sm font-semibold text-aruna-navy">{{ line.title }}</h3>
-            <h3 v-else class="break-all font-mono text-xs font-semibold text-aruna-navy">{{ line.hit.document_path }}</h3>
+            <h3 v-if="line.title" class="font-display text-sm font-semibold text-foreground">{{ line.title }}</h3>
+            <h3 v-else class="break-all font-mono text-xs font-semibold text-foreground">{{ line.hit.document_path }}</h3>
             <p v-if="line.snippet" class="mt-1 line-clamp-2 text-xs text-muted-foreground">{{ line.snippet }}</p>
           </div>
           <div class="mt-auto flex items-center justify-between gap-2 text-xs text-muted-foreground">

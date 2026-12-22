@@ -221,7 +221,7 @@ function onPublished(policy: PolicyResponse) {
     <header class="flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle px-5 py-4">
       <div class="flex items-center gap-2">
         <ShieldCheck class="size-4 text-primary" />
-        <h2 class="font-display text-sm font-semibold text-aruna-navy">Where copies may be stored</h2>
+        <h2 class="font-display text-sm font-semibold text-foreground">Where copies may be stored</h2>
       </div>
       <div class="flex items-center gap-2">
         <Button v-if="canPublish" variant="outline" size="sm" @click="editorOpen = true">

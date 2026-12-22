@@ -81,7 +81,7 @@ const groupDefault = computed(() => targetLabel(groupTarget.value, backends.valu
     <section class="surface">
       <header class="flex items-center gap-2 border-b border-border-subtle px-5 py-4">
         <Route class="size-4 text-primary" />
-        <h2 class="font-display text-sm font-semibold text-aruna-navy">Group default</h2>
+        <h2 class="font-display text-sm font-semibold text-foreground">Group default</h2>
       </header>
       <div class="px-5 py-4">
         <Skeleton v-if="!loaded" class="h-4 w-40" />
@@ -102,7 +102,7 @@ const groupDefault = computed(() => targetLabel(groupTarget.value, backends.valu
 
     <section class="surface">
       <header class="flex items-center gap-2 border-b border-border-subtle px-5 py-4">
-        <h2 class="font-display text-sm font-semibold text-aruna-navy">Rules for this bucket</h2>
+        <h2 class="font-display text-sm font-semibold text-foreground">Rules for this bucket</h2>
       </header>
       <div class="px-5 py-4">
         <BucketRoutingSection open :bucket="props.bucket" :group-id="props.groupId" :node-id="node" />

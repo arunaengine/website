@@ -103,7 +103,7 @@ async function replaceKeys() {
   <!-- A Protect on its way, or its error, keeps the card even when a read says no raise is due. -->
   <section v-if="waiting || raised || raising || raiseError" class="surface" data-removed-access>
     <header class="flex flex-wrap items-center gap-2 border-b border-border-subtle px-5 py-4">
-      <h2 class="font-display text-sm font-semibold text-aruna-navy">Removed access</h2>
+      <h2 class="font-display text-sm font-semibold text-foreground">Removed access</h2>
       <Badge state v-if="waiting || raising" :variant="toneVariant('attention')">Waiting</Badge>
       <Badge state v-else :variant="toneVariant('done')">Protected</Badge>
     </header>
@@ -124,7 +124,7 @@ async function replaceKeys() {
 
   <section class="surface" data-rekey>
     <header class="flex flex-wrap items-center gap-2 border-b border-border-subtle px-5 py-4">
-      <h2 class="font-display text-sm font-semibold text-aruna-navy">Replace keys for existing files</h2>
+      <h2 class="font-display text-sm font-semibold text-foreground">Replace keys for existing files</h2>
       <Badge state v-if="running || reported" :variant="toneVariant('progress')">Running</Badge>
     </header>
     <div class="space-y-3 px-5 py-4 text-xs text-muted-foreground">

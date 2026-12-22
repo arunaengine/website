@@ -132,7 +132,7 @@ const summary = computed(() => {
 <template>
   <section class="space-y-2">
     <div class="flex flex-wrap items-baseline justify-between gap-2">
-      <h3 class="font-display text-sm font-semibold text-aruna-navy">Report</h3>
+      <h3 class="font-display text-sm font-semibold text-foreground">Report</h3>
       <span v-if="panelState === 'ready' && digest" class="font-mono text-xs text-muted-foreground" :title="digest">
         snapshot {{ truncateMiddle(digest) }}
       </span>

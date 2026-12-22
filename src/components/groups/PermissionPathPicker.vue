@@ -141,7 +141,7 @@ watch(
 
 <template>
   <div>
-    <h2 class="font-display text-sm font-semibold text-aruna-navy">Scopes</h2>
+    <h2 class="font-display text-sm font-semibold text-foreground">Scopes</h2>
     <div class="mt-1.5 flex flex-wrap gap-1.5">
       <button
         v-for="scope in SCOPES"
@@ -204,7 +204,7 @@ watch(
 
       <section v-if="customMode === 'meta'" class="mt-2 rounded-lg border border-border bg-background">
         <div class="flex items-center justify-between border-b border-border-subtle px-3 py-2">
-          <h2 class="font-display text-sm font-semibold text-aruna-navy">Datasets</h2>
+          <h2 class="font-display text-sm font-semibold text-foreground">Datasets</h2>
           <RefreshButton :busy="spinning" size="xs" label="Reload" @click="onReload" />
         </div>
         <div class="px-3 pb-3 pt-2">
@@ -242,7 +242,7 @@ watch(
 
       <section v-else class="mt-2 rounded-lg border border-border bg-background">
         <div class="flex items-center justify-between gap-2 border-b border-border-subtle px-3 py-2">
-          <h2 class="font-display text-sm font-semibold text-aruna-navy">Files</h2>
+          <h2 class="font-display text-sm font-semibold text-foreground">Files</h2>
           <div class="flex min-w-0 items-center gap-1.5">
             <span class="shrink-0 text-xs text-muted-foreground">Node</span>
             <Select

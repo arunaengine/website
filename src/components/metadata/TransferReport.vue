@@ -113,7 +113,7 @@ function rowTarget(row: TransferRow): string {
 <template>
   <div v-if="settled" class="space-y-2">
     <div class="flex items-center gap-2">
-      <h3 class="font-display text-sm font-semibold text-aruna-navy">Report</h3>
+      <h3 class="font-display text-sm font-semibold text-foreground">Report</h3>
       <span v-if="visibleRows.length" class="text-xs text-muted-foreground">{{ visibleRows.length }} rows</span>
     </div>
     <div v-if="reportPending || reportError" class="flex items-center gap-2">

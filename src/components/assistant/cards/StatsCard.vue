@@ -21,13 +21,13 @@ const singleLabel = computed(() =>
     </div>
     <div v-if="single" class="px-3 py-2.5">
       <p v-if="singleLabel" class="type-label">{{ singleLabel }}</p>
-      <p class="font-display text-2xl font-semibold tabular-nums text-aruna-navy">{{ single.value }}</p>
+      <p class="font-display text-2xl font-semibold tabular-nums text-foreground">{{ single.value }}</p>
       <p v-if="single.hint" class="mt-0.5 text-muted-foreground">{{ single.hint }}</p>
     </div>
     <div v-else class="grid divide-x divide-border-subtle" :class="items.length > 2 ? 'grid-cols-3' : 'grid-cols-2'">
       <div v-for="item in items" :key="item.label" class="min-w-0 px-3 py-2.5">
         <p class="type-label truncate">{{ item.label }}</p>
-        <p class="font-display text-lg font-semibold tabular-nums text-aruna-navy">{{ item.value }}</p>
+        <p class="font-display text-lg font-semibold tabular-nums text-foreground">{{ item.value }}</p>
         <p v-if="item.hint" class="text-muted-foreground">{{ item.hint }}</p>
       </div>
     </div>

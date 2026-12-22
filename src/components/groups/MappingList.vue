@@ -169,7 +169,7 @@ const COLUMNS = 'grid grid-cols-[minmax(0,1fr)_1.5rem_minmax(0,1fr)_11rem] items
   <div>
     <div class="flex items-center gap-2">
       <span class="flex-1 text-xs font-medium">Mappings</span>
-      <Button variant="ghost" size="sm" class="h-7 px-2 text-aruna-navy dark:text-foreground" @click="add">+ Add mapping</Button>
+      <Button variant="ghost" size="sm" class="h-7 px-2 text-foreground" @click="add">+ Add mapping</Button>
     </div>
     <div class="mt-1 rounded-md border border-border text-xs">
       <div :class="[COLUMNS, 'border-b border-border-subtle px-3 py-1.5 text-xs text-muted-foreground']">
@@ -196,7 +196,7 @@ const COLUMNS = 'grid grid-cols-[minmax(0,1fr)_1.5rem_minmax(0,1fr)_11rem] items
             <Button
               variant="ghost"
               size="sm"
-              class="h-7 px-2 text-aruna-navy dark:text-foreground"
+              class="h-7 px-2 text-foreground"
               :disabled="Boolean(mappingProblem(mapping))"
               @click="toggleExample(index)"
             >
@@ -205,7 +205,7 @@ const COLUMNS = 'grid grid-cols-[minmax(0,1fr)_1.5rem_minmax(0,1fr)_11rem] items
             <Button
               variant="ghost"
               size="sm"
-              class="h-7 px-2 text-aruna-navy dark:text-foreground"
+              class="h-7 px-2 text-foreground"
               :disabled="!isSaved(mapping) || busy || Boolean(job)"
               :aria-busy="counting === index"
               :title="isSaved(mapping) ? undefined : 'Save first'"

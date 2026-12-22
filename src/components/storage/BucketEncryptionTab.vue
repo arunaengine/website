@@ -118,7 +118,7 @@ const WARNINGS = [
       <section class="surface">
         <header class="flex flex-wrap items-center gap-2 border-b border-border-subtle px-5 py-4">
           <KeyRound class="size-4 text-primary" />
-          <h2 class="font-display text-sm font-semibold text-aruna-navy">Encryption</h2>
+          <h2 class="font-display text-sm font-semibold text-foreground">Encryption</h2>
           <DocsLink icon topic="encrypted-buckets" />
           <Badge state v-if="lock" :variant="stateVariant(lock.label)" data-lock-state>{{ lock.label }}</Badge>
           <span class="ml-auto inline-flex items-center gap-2 text-xs text-muted-foreground">
@@ -143,7 +143,7 @@ const WARNINGS = [
 
       <section v-if="transition" class="surface" data-transition>
         <header class="flex flex-wrap items-center gap-2 border-b border-border-subtle px-5 py-4">
-          <h2 class="font-display text-sm font-semibold text-aruna-navy">{{ transition.title }}</h2>
+          <h2 class="font-display text-sm font-semibold text-foreground">{{ transition.title }}</h2>
           <Badge state :variant="stateVariant(transition.state)">{{ transition.state }}</Badge>
         </header>
         <div class="space-y-2 px-5 py-4 text-xs text-muted-foreground">

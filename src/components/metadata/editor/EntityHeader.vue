@@ -128,7 +128,7 @@ function applyRor() {
     <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
       <!-- The dataset itself is named by its title and its types below. -->
       <Badge v-if="group !== 'root'" :variant="group === 'data' ? 'sky' : 'secondary'">{{ badge }}</Badge>
-      <h2 class="min-w-0 flex-1 truncate font-display text-sm font-semibold text-aruna-navy">
+      <h2 class="min-w-0 flex-1 truncate font-display text-sm font-semibold text-foreground">
         {{ displayName(entity) }}
       </h2>
       <Popover v-if="uses.length" align="start">
