@@ -6,13 +6,13 @@ export const buttonVariants = cva(
     variants: {
       variant: {
         default:
-          'bg-aruna-royal text-white shadow-sm hover:bg-aruna-navy dark:hover:bg-aruna-tagline',
+          'bg-aruna-royal bg-linear-to-b from-white/12 to-transparent text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_1px_3px_rgba(8,33,108,0.35)] hover:bg-aruna-navy dark:hover:bg-aruna-tagline',
         solid:
           'bg-aruna-navy text-white shadow-sm hover:bg-aruna-navy/90 dark:bg-white dark:text-aruna-navy dark:hover:bg-white/90',
         destructive:
           'bg-destructive text-destructive-foreground hover:bg-destructive/90',
         outline:
-          'border border-border bg-transparent text-foreground hover:bg-accent hover:text-accent-foreground',
+          'border border-border bg-card text-foreground shadow-[var(--control-shadow)] hover:border-aruna-sky/40 hover:bg-accent hover:text-accent-foreground',
         secondary:
           'border border-border bg-secondary text-secondary-foreground shadow-sm hover:bg-accent hover:text-accent-foreground',
         ghost: 'hover:bg-accent hover:text-accent-foreground',
@@ -29,9 +29,9 @@ export const buttonVariants = cva(
         'icon-sm': 'size-8',
       },
     },
-    // An icon alone needs no box: it sits quiet and gets a ground on hover and focus.
+    // An icon alone needs no box in a row of a list; page and section actions give it one (main.css).
     compoundVariants: [
-      { variant: 'outline', size: ['icon', 'icon-sm'], class: 'border-transparent text-muted-foreground hover:text-foreground' },
+      { variant: 'outline', size: ['icon', 'icon-sm'], class: 'icon-quiet border-transparent bg-transparent text-muted-foreground shadow-none hover:text-foreground' },
     ],
     defaultVariants: { variant: 'default', size: 'default' },
   },

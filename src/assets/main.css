@@ -47,7 +47,14 @@
 
     /* Controls 8, containers 12, pills full. */
     --radius: 0.5rem;
-    --radius-container: 0.75rem;
+    --radius-container: 0.875rem;
+
+    /* The light that falls on a card, as on the landing page: a soft shadow on white, a lit upper
+       edge on near-black. */
+    --surface-light: none;
+    --surface-shadow: 0 1px 2px rgba(8, 33, 108, 0.05), 0 6px 20px -8px rgba(8, 33, 108, 0.1);
+
+    --control-shadow: 0 1px 2px rgba(8, 33, 108, 0.08);
 
     /* Status hues: one per state, used by StatusMark and StatusPill. */
     --status-ok: 152 61% 34%; /* #21875A */
@@ -92,9 +99,13 @@
 
     --border: 240 6% 26%; /* #3E3E46: clearer structural edges (was #26262C, ~1.3:1) */
     --border-subtle: 240 6% 17%; /* #25272F card edges and table dividers */
+    --surface-light: linear-gradient(180deg, rgba(255, 255, 255, 0.03), transparent 14rem);
+    --surface-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 8px 24px -16px rgba(0, 0, 0, 0.8);
     --input: 240 6% 34%; /* #51515C: interactive control edge, ~2.5:1 (was ~1.5:1) */
     --field: 240 8% 12%; /* #1C1C21 input surfaces */
     --ring: 191 67% 60%; /* #55C4DE aqua */
+
+    --control-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 1px 2px rgba(0, 0, 0, 0.5);
 
     --status-ok: 150 65% 54%; /* #3DD68C */
     --status-running: 215 63% 57%; /* #4E86D7 */
@@ -157,6 +168,44 @@
     stroke-width: 1.75;
   }
 
+  /* Checkboxes and radios in the portal's own look, the same in both themes. */
+  input:is([type='checkbox'], [type='radio']):not(.sr-only, [role='switch']) {
+    appearance: none;
+    flex-shrink: 0;
+    width: 1rem;
+    height: 1rem;
+    border: 1px solid hsl(var(--input));
+    border-radius: 5px;
+    background: hsl(var(--field)) center / 0.75rem no-repeat;
+    transition: background-color 120ms ease, border-color 120ms ease;
+  }
+  input[type='radio']:not(.sr-only) {
+    border-radius: 9999px;
+  }
+  input:is([type='checkbox'], [type='radio']):not(.sr-only, [role='switch'], :disabled):hover {
+    border-color: hsl(var(--primary));
+  }
+  input:is([type='checkbox'], [type='radio']):not(.sr-only, [role='switch']):is(:checked, :indeterminate) {
+    border-color: #335dc6;
+    background-color: #335dc6;
+  }
+  input[type='checkbox']:not(.sr-only, [role='switch']):checked {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E");
+  }
+  input[type='checkbox']:not(.sr-only, [role='switch']):indeterminate {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' stroke='white' stroke-width='3.5' stroke-linecap='round'%3E%3Cpath d='M6 12h12'/%3E%3C/svg%3E");
+  }
+  input[type='radio']:not(.sr-only):checked {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='white'%3E%3Ccircle cx='12' cy='12' r='6.5'/%3E%3C/svg%3E");
+  }
+  input:is([type='checkbox'], [type='radio']):focus-visible {
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: 2px;
+  }
+  input:is([type='checkbox'], [type='radio']):disabled {
+    opacity: 0.5;
+  }
+
   html.route-loading::after {
     content: '';
     position: fixed;
@@ -201,13 +250,26 @@
     @apply mx-0 w-full max-w-[1400px] px-6;
   }
 
-  /* Consistent surfaces across the app: a container radius and a subtle edge; dark mode lifts
-     cards by their fill alone, without a shadow. */
+  /* Consistent surfaces across the app: a container radius, a subtle edge and the light of the
+     landing page's cards. */
   .surface {
-    @apply rounded-xl border border-border-subtle bg-card shadow-[0_1px_2px_rgba(8,33,108,0.04),0_2px_8px_rgba(8,33,108,0.05)];
+    @apply rounded-xl border border-border-subtle bg-card;
+    background-image: var(--surface-light);
+    box-shadow: var(--surface-shadow);
   }
-  .dark .surface {
-    box-shadow: none;
+  /* A card that opens something answers the pointer with an aqua edge. */
+  .surface-link {
+    @apply transition-colors hover:border-aruna-sky/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:hover:border-aruna-aqua/40;
+  }
+  /* The one card of a page that matters now, as the joined dataset on the landing page. */
+  .surface-focus {
+    @apply border-aruna-sky/40 dark:border-aruna-aqua/40;
+    background-image: linear-gradient(180deg, rgba(85, 196, 222, 0.1), rgba(85, 196, 222, 0.03));
+    box-shadow: 0 10px 40px -16px rgba(36, 169, 230, 0.45);
+  }
+  .dark .surface-focus {
+    background-image: linear-gradient(180deg, rgba(85, 196, 222, 0.08), rgba(85, 196, 222, 0.03));
+    box-shadow: 0 0 40px -14px rgba(85, 196, 222, 0.4);
   }
   .surface-muted {
     @apply rounded-xl border border-border-subtle bg-muted/40;
@@ -343,7 +405,7 @@
 
 /* The type scale. Display for titles and big numbers, Inter for the rest; nothing below 12 px. */
 @utility type-page-title {
-  @apply font-display text-2xl leading-8 font-semibold tracking-tight text-foreground;
+  @apply font-display text-2xl leading-8 font-semibold tracking-tight text-foreground sm:text-[28px] sm:leading-9;
 }
 @utility type-section-title {
   @apply font-display text-lg leading-6 font-semibold text-foreground;
@@ -383,6 +445,24 @@
     .data-table-stack > tbody > tr > td:empty { display: none; }
     .data-table-stack > tbody > tr > td[data-label]::before { content: attr(data-label); display: block; @apply type-label font-sans; }
   }
+  /* The magnifier inside a search field, in the color of its placeholder. */
+  .field-search {
+    padding-left: 2rem;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235D6470' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='8'/%3E%3Cpath d='m21 21-4.3-4.3'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: 0.625rem center;
+    background-size: 0.875rem;
+  }
+  .dark .field-search {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2399A2B8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='8'/%3E%3Cpath d='m21 21-4.3-4.3'/%3E%3C/svg%3E");
+  }
+  /* Icon buttons in a page's or a section's row of actions get the edge of the buttons beside them. */
+  .page-actions .icon-quiet {
+    border-color: hsl(var(--border));
+    background-color: hsl(var(--card));
+    box-shadow: var(--control-shadow);
+    color: hsl(var(--foreground));
+  }
   /* Subtle brand gradient: hero, splash and page-header accents only */
   .wash-primary {
     background-image: radial-gradient(
@@ -407,6 +487,13 @@
         rgba(54, 62, 201, 0.14),
         transparent 52%
       );
+  }
+  /* The landing grid fading out from the middle, behind an empty place. */
+  .empty-ground {
+    background-image: linear-gradient(to right, hsl(var(--border-subtle) / 0.8) 1px, transparent 1px), linear-gradient(to bottom, hsl(var(--border-subtle) / 0.8) 1px, transparent 1px);
+    background-position: center;
+    background-size: 28px 28px;
+    mask-image: radial-gradient(ellipse 50% 70% at 50% 35%, black, transparent);
   }
   .grid-faint {
     background-image:

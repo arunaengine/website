@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, useAttrs } from 'vue'
 import { cn } from '@/lib/utils'
 import { useVModel } from '@vueuse/core'
 
@@ -15,6 +15,11 @@ const modelValue = useVModel(props, 'modelValue', emits, {
   defaultValue: props.defaultValue,
 })
 
+// A field that finds something wears a magnifier, unless its caller already draws an icon.
+const attrs = useAttrs()
+const finds = computed(() =>
+  (attrs.type === 'search' || /^(Find|Search|Name, ID)\b/.test(String(attrs.placeholder ?? ''))) && !/\bpl-/.test(props.class ?? ''))
+
 const classes = computed(() =>
   cn(
     'flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-sm transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50',
@@ -23,6 +28,7 @@ const classes = computed(() =>
     props.invalid === 'warning' &&
       'border-amber-500/70 focus-visible:border-amber-500 focus-visible:ring-amber-500',
     props.class,
+    finds.value && 'field-search',
   ),
 )
 </script>

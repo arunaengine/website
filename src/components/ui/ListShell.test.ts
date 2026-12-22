@@ -34,7 +34,7 @@ describe('list shell', () => {
     const markup = await render({ state: 'empty', emptyTitle: 'Nothing ran here yet' }, rows)
 
     expect(markup).toContain('Nothing ran here yet')
-    expect(markup).not.toContain('one')
+    expect(markup).not.toContain('>one<')
     expect(markup).not.toContain('mb-3 flex justify-center')
   })
 

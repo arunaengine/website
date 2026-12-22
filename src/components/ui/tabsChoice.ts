@@ -4,6 +4,8 @@ import type { ComputedRef, InjectionKey } from 'vue'
 export interface TabsChoice {
   value: ComputedRef<string>
   set: (value: string) => void
+  /** The list stands beside the content instead of above it. */
+  side?: ComputedRef<boolean>
 }
 
 export const TABS_CHOICE: InjectionKey<TabsChoice> = Symbol('tabs choice')
