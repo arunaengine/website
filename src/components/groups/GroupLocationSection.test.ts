@@ -46,6 +46,7 @@ const GroupLocationSection = compileClientComponent(new URL('./GroupLocationSect
   '@/components/ui/DialogTitle.vue': moduleDefault(Slot),
   '@/components/ui/DocsLink.vue': moduleDefault(Empty),
   '@/components/ui/Notice.vue': moduleDefault(Slot),
+  '@/components/ui/SectionHeading.vue': moduleDefault(defineComponent({ props: { title: String }, setup: (p, { slots }) => () => h('header', [p.title, slots.actions?.()]) })),
   '@/components/ui/Spinner.vue': moduleDefault(defineComponent({ props: { label: String }, setup: (p) => () => h('i', p.label) })),
   '@/components/metadata/StorageLocationFields.vue': moduleDefault(FieldsStub),
   '@/composables/useAruna': { useAruna: () => ({ setGroupLocation, getBucketRouting, getGroupRouting, listGroupBackends }) },
@@ -84,7 +85,7 @@ describe('GroupLocationSection', () => {
     const mounted = await render({ bucket: 'datasets-g1', prefix: '' }, false)
     const text = content(mounted.root)
 
-    expect(text).toContain('New datasets go to: datasets-g1/')
+    expect(text).toMatch(/Bucket\s*datasets-g1/)
     expect(text).toContain('Generated group bucket')
     expect(text).not.toContain('Edit')
     mounted.app.unmount()
@@ -96,7 +97,6 @@ describe('GroupLocationSection', () => {
     const onChanged = vi.fn()
     const mounted = await render({ bucket: 'lab', prefix: 'projects/' }, true, onChanged)
 
-    expect(content(mounted.root)).toContain('Changing it does not move existing datasets')
     await click(button(mounted.root, 'Edit'))
     expect(content(mounted.root)).toContain('Choice {"bucket":"lab","prefix":"projects/"}')
     await click(button(mounted.root, 'Pick raw'))
@@ -156,12 +156,12 @@ describe('GroupLocationSection', () => {
 
   it('says where the files are stored', async () => {
     let mounted = await render({ bucket: 'datasets-g1', prefix: '' })
-    expect(content(mounted.root)).toContain('Files are stored on this node.')
+    expect(content(mounted.root)).toContain('This node')
     mounted.app.unmount()
 
     getGroupRouting.mockResolvedValue({ group_id: 'G1', default_target: { backend_id: 's1' }, warnings: [] })
     mounted = await render({ bucket: 'datasets-g1', prefix: '' })
-    expect(content(mounted.root)).toContain('Files are stored in de.NBI-spire.')
+    expect(content(mounted.root)).toContain('de.NBI-spire')
     mounted.app.unmount()
 
     getBucketRouting.mockResolvedValue({
@@ -169,7 +169,7 @@ describe('GroupLocationSection', () => {
       rules: [{ key_prefix: '', exact: false, target: { class: 'cold' } }],
     })
     mounted = await render({ bucket: 'datasets-g1', prefix: '' })
-    expect(content(mounted.root)).not.toContain('Files are stored')
+    expect(content(mounted.root)).not.toMatch(/Storage(?! location)/)
     mounted.app.unmount()
   })
 
@@ -190,10 +190,10 @@ describe('GroupLocationSection', () => {
       ],
     })
     const covered = await render({ bucket: 'lab', prefix: 'projects/' })
-    expect(content(covered.root)).toContain('Files are stored in Beta.')
+    expect(content(covered.root)).toContain('Beta')
     covered.app.unmount()
     const plain = await render({ bucket: 'lab', prefix: '' })
-    expect(content(plain.root)).toContain('Files are stored in Alpha.')
+    expect(content(plain.root)).toContain('Alpha')
     plain.app.unmount()
   })
 
@@ -206,21 +206,21 @@ describe('GroupLocationSection', () => {
     })
     const mounted = await mountApp(host)
     await flush()
-    expect(content(mounted.root)).toContain('Files are stored in de.NBI-spire.')
+    expect(content(mounted.root)).toContain('de.NBI-spire')
 
     let answer: (value: unknown) => void = () => {}
     listGroupBackends.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)))
     reload.value = 1
     await flush()
-    expect(content(mounted.root)).toContain('Files are stored in de.NBI-spire.')
+    expect(content(mounted.root)).toContain('de.NBI-spire')
     answer({ backends: [{ backend_id: 's1', name: 'Alpha', kind: 's3', public_config: {} }] })
     await flush()
-    expect(content(mounted.root)).toContain('Files are stored in Alpha.')
+    expect(content(mounted.root)).toContain('Alpha')
 
     listGroupBackends.mockReturnValueOnce(new Promise(() => {}))
     location.value = { bucket: 'raw', prefix: '' }
     await flush()
-    expect(content(mounted.root)).not.toContain('Files are stored')
+    expect(content(mounted.root)).not.toMatch(/Storage(?! location)/)
     mounted.app.unmount()
   })
 
@@ -236,7 +236,7 @@ describe('GroupLocationSection', () => {
     })
     const mounted = await mountApp(host)
     await flush()
-    expect(content(mounted.root)).toContain('Alpha is disabled.')
+    expect(content(mounted.root)).toContain('Alpha, disabled')
     expect(content(mounted.root)).not.toContain('Files are stored in')
 
     listGroupBackends.mockResolvedValue({
@@ -244,7 +244,7 @@ describe('GroupLocationSection', () => {
     })
     reload.value = 1
     await flush()
-    expect(content(mounted.root)).toContain('Files are stored in Alpha.')
+    expect(content(mounted.root)).toContain('Alpha')
     mounted.app.unmount()
   })
 })

@@ -770,7 +770,7 @@ async function leave() {
             </div>
           </section>
 
-          <GroupLocationSection v-if="isMember && !canAdminStorage" :group="group" :can-admin="false" class="surface" />
+          <GroupLocationSection v-if="isMember && !canAdminStorage" :group="group" :can-admin="false" />
         </TabsContent>
 
         <TabsContent value="members" :force-mount="canManage && joinRequestsEnabled" :class="tab === 'members' ? 'mt-0 space-y-8' : 'mt-0 hidden'">
@@ -852,7 +852,7 @@ async function leave() {
               @count="backendCount = $event"
               @backends="(groupBackends = $event), storageTick++"
             />
-            <GroupLocationSection :group="group" can-admin :reload="storageTick" class="surface" @changed="group = $event" />
+            <GroupLocationSection :group="group" can-admin :reload="storageTick" @changed="group = $event" />
           </div>
         </TabsContent>
 

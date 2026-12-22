@@ -68,6 +68,7 @@ const StorageSection = compileClientComponent(new URL('./StorageSection.vue', im
   vue: VueRuntime,
   'vue-router': { RouterLink: Slot },
   '@lucide/vue': new Proxy({}, { get: () => Empty }),
+  '@/components/ui/EmptyState.vue': moduleDefault(defineComponent({ props: { title: String }, setup: (props) => () => h('p', props.title) })),
   '@/components/ui/SectionHeading.vue': moduleDefault(defineComponent({ props: { title: String }, setup: (props, { slots }) => () => h('div', [props.title, slots.actions?.()]) })),
   '@/components/ui/Button.vue': moduleDefault(ButtonStub),
   '@/components/ui/Badge.vue': moduleDefault(Slot),
@@ -193,7 +194,7 @@ describe('StorageSection', () => {
     const { root } = await mount()
     const aruna = byTestId(root, 'aruna-storage')[0]
     expect(content(aruna)).toContain('Default')
-    expect(content(aruna)).toContain('on this node')
+    expect(content(aruna)).toContain('On this node')
   })
 
   it('warns about files a sync did not add and lists them on click', async () => {
@@ -247,7 +248,7 @@ describe('StorageSection', () => {
     expect(content(rows[1])).toContain('Automatic')
     const aruna = byTestId(root, 'aruna-storage')[0]
     expect(content(byTestId(aruna, 'bucket-row')[0])).toContain('scratch')
-    expect(content(byTestId(aruna, 'bucket-row')[0])).toContain('on this node')
+    expect(content(byTestId(aruna, 'bucket-row')[0])).toContain('On this node')
   })
 
   it('marks each bucket that has a step running', async () => {
@@ -285,7 +286,7 @@ describe('StorageSection', () => {
   it('shows no storage and no label to a caller the listing refuses', async () => {
     listStorageBuckets.mockRejectedValue(new Api.ApiError(403, 'forbidden'))
     const { root } = await mount()
-    expect(content(root)).toContain('Storage is only visible to group admins.')
+    expect(content(root)).toContain('Only group admins see the storage')
     expect(byTestId(root, 'bucket-row')).toHaveLength(0)
   })
 

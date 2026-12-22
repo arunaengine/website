@@ -2,6 +2,8 @@
 // The group's storage: per storage a table of its buckets and where new buckets go, then Aruna storage.
 import Button from '@/components/ui/Button.vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
+import EmptyState from '@/components/ui/EmptyState.vue'
+import IconTile from '@/components/ui/IconTile.vue'
 import Badge from '@/components/ui/Badge.vue'
 import ErrorPanel from '@/components/ui/ErrorPanel.vue'
 import IconButton from '@/components/ui/IconButton.vue'
@@ -14,7 +16,7 @@ import NewBucketsDialog from '@/components/groups/NewBucketsDialog.vue'
 import StorageBackendDialog from '@/components/groups/StorageBackendDialog.vue'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
-import { HardDrive, Plus, RefreshCw } from '@lucide/vue'
+import { Database, HardDrive, Plus, RefreshCw } from '@lucide/vue'
 import { isUnsupportedEndpoint, useAruna } from '@/composables/useAruna'
 import { OFFLINE_WRITE_HINT, useConnectivity } from '@/lib/connectivity'
 import {
@@ -382,22 +384,25 @@ const EDIT = 'h-7 px-2 text-foreground'
       </template>
     </SectionHeading>
 
-    <div v-if="hidden" class="text-xs text-muted-foreground">Storage is only visible to group admins.</div>
+    <EmptyState v-if="hidden" compact :icon="HardDrive" title="Only group admins see the storage" />
     <Skeleton v-else-if="loading && !backends" class="h-24" />
     <ErrorPanel v-else-if="loadError" :message="loadError" @retry="load" />
     <template v-else-if="backends">
       <section
         v-for="backend in backends"
         :key="backend.backend_id"
-        class="surface mb-3 overflow-hidden"
+        class="surface mb-4 overflow-hidden"
         :data-testid="`storage-${backend.backend_id}`"
       >
-        <div class="flex items-center gap-2 px-4 py-2.5">
+        <div class="flex items-center gap-3 px-5 py-3">
+          <IconTile :icon="Database" size="sm" />
           <div class="min-w-0">
-            <span class="text-sm font-medium text-foreground">{{ backend.name }}</span>
-            <span class="ml-2 text-xs text-muted-foreground">{{ kindLabel(backend) }}</span>
-            <Badge v-if="backend.disabled" size="sm" variant="warn" class="ml-1">removed</Badge>
-            <p class="mt-0.5 truncate text-xs text-muted-foreground">{{ backend.public_config.endpoint ?? storeName(backend) }}</p>
+            <p class="flex flex-wrap items-center gap-x-3">
+              <span class="text-sm font-medium text-foreground">{{ backend.name }}</span>
+              <span class="text-[13px] text-muted-foreground">{{ kindLabel(backend) }}</span>
+              <Badge v-if="backend.disabled" state size="sm" variant="warn">Removed</Badge>
+            </p>
+            <p class="truncate type-secondary">{{ backend.public_config.endpoint ?? storeName(backend) }}</p>
           </div>
           <span class="flex-1" />
           <Button
@@ -413,7 +418,7 @@ const EDIT = 'h-7 px-2 text-foreground'
           </Button>
         </div>
 
-        <div class="border-t border-border-subtle px-4 pb-2.5 pt-1.5 text-xs">
+        <div class="border-t border-border-subtle px-5 pb-3 pt-1.5 text-[13px]">
           <div
             v-if="rowsOf(backend.backend_id).length || defaultId === backend.backend_id"
             :class="[GRID, 'border-b border-border-subtle py-1 text-xs text-muted-foreground max-sm:hidden']"
@@ -421,34 +426,34 @@ const EDIT = 'h-7 px-2 text-foreground'
             <span>Aruna bucket</span><span /><span>S3 bucket</span><span>Upload names</span><span>Synced</span><span />
           </div>
           <template v-for="row in rowsOf(backend.backend_id)" :key="row.kind === 'link' ? row.link.import_id : row.entry.bucket">
-            <div v-if="row.kind === 'bucket'" :class="[GRID, 'border-b border-border-subtle py-1.5']" data-testid="bucket-row">
+            <div v-if="row.kind === 'bucket'" :class="[GRID, 'border-b border-border-subtle py-2']" data-testid="bucket-row">
               <span class="flex min-w-0 items-center gap-2 max-sm:basis-full">
-                <RouterLink :to="{ name: 'bucket', params: { bucketId: row.entry.bucket } }" class="truncate font-mono text-primary hover:underline">
+                <RouterLink :to="{ name: 'bucket', params: { bucketId: row.entry.bucket } }" class="truncate font-mono text-xs text-primary hover:underline">
                   {{ row.entry.bucket }}
                 </RouterLink>
                 <BucketJobLabel v-if="row.entry.job" :job="row.entry.job" />
               </span>
               <span class="text-muted-foreground">→</span>
-              <span class="truncate font-mono" :title="bucketPlace(row.entry)">{{ bucketPlace(row.entry) }}</span>
+              <span class="truncate font-mono text-xs" :title="bucketPlace(row.entry)">{{ bucketPlace(row.entry) }}</span>
               <span class="truncate text-muted-foreground max-sm:hidden">Automatic</span>
               <span /><span />
             </div>
             <div
               v-else
-              :class="[GRID, 'border-b border-border-subtle py-1.5']"
+              :class="[GRID, 'border-b border-border-subtle py-2']"
               data-testid="bucket-row"
             >
               <span class="flex min-w-0 items-center gap-2 max-sm:basis-full">
                 <RouterLink
                   :to="{ name: 'bucket', params: { bucketId: row.link.bucket } }"
-                  class="truncate font-mono text-primary hover:underline"
+                  class="truncate font-mono text-xs text-primary hover:underline"
                 >
                   {{ row.link.key_prefix ? `${row.link.bucket}/${row.link.key_prefix}` : row.link.bucket }}
                 </RouterLink>
                 <BucketJobLabel v-if="row.entry?.job" :job="row.entry.job" />
               </span>
               <span class="text-muted-foreground">⇆</span>
-              <span class="truncate font-mono" :title="place(row.link)">{{ place(row.link) }}</span>
+              <span class="truncate font-mono text-xs" :title="place(row.link)">{{ place(row.link) }}</span>
               <span class="truncate max-sm:hidden" :class="namingChoice(row.link.write_pattern) === 'plain' ? '' : 'font-mono'">{{ namingChoice(row.link.write_pattern) === 'plain' ? 'As uploaded' : shownPattern(row.link.write_pattern) }}</span>
               <component
                 :is="['warn', 'error'].includes(syncStatus(row.link.last_run, row.link.schedule).tone) ? 'button' : 'span'"
@@ -462,7 +467,7 @@ const EDIT = 'h-7 px-2 text-foreground'
                 :title="syncStatus(row.link.last_run, row.link.schedule).title"
                 @click="['warn', 'error'].includes(syncStatus(row.link.last_run, row.link.schedule).tone) && showProblems(row.link)"
               >
-                {{ syncStatus(row.link.last_run, row.link.schedule).text }}
+                <span v-if="syncStatus(row.link.last_run, row.link.schedule).tone === 'ok'" class="sm:hidden">Synced </span>{{ syncStatus(row.link.last_run, row.link.schedule).text }}
               </component>
               <span v-if="canAdmin" class="flex justify-end gap-0.5 max-sm:ml-auto">
                 <IconButton
@@ -491,10 +496,10 @@ const EDIT = 'h-7 px-2 text-foreground'
           </template>
           <div
             v-if="defaultId === backend.backend_id"
-            :class="[GRID, 'border-b border-border-subtle py-1.5']"
+            :class="[GRID, 'border-b border-border-subtle py-2']"
             data-testid="new-buckets-row"
           >
-            <span class="truncate text-muted-foreground max-sm:basis-full">new buckets</span>
+            <span class="truncate text-muted-foreground max-sm:basis-full">New buckets</span>
             <span class="text-muted-foreground">→</span>
             <span class="truncate font-mono">{{ newBucketsRow(backend).where }}</span>
             <span class="truncate text-muted-foreground max-sm:hidden">{{ newBucketsRow(backend).names }}</span>
@@ -519,38 +524,39 @@ const EDIT = 'h-7 px-2 text-foreground'
         </div>
       </section>
 
-      <section class="surface mb-3 overflow-hidden" data-testid="aruna-storage">
-        <div class="flex items-center gap-2 px-4 py-2.5">
-          <div class="min-w-0">
+      <section class="surface mb-4 overflow-hidden" data-testid="aruna-storage">
+        <div class="flex items-center gap-3 px-5 py-3">
+          <IconTile :icon="HardDrive" size="sm" />
+          <p class="flex flex-wrap items-center gap-x-3">
             <span class="text-sm font-medium text-foreground">Aruna storage</span>
-            <span class="ml-2 text-xs text-muted-foreground">built in</span>
-            <Badge v-if="!defaultId" variant="secondary" size="sm" class="ml-2">Default</Badge>
-          </div>
+            <span class="text-[13px] text-muted-foreground">Built in</span>
+            <span v-if="!defaultId" class="text-[13px] text-muted-foreground">Default</span>
+          </p>
         </div>
-        <div v-if="!defaultId || rowsOf(null).length" class="border-t border-border-subtle px-4 pb-2.5 pt-1.5 text-xs">
+        <div v-if="!defaultId || rowsOf(null).length" class="border-t border-border-subtle px-5 pb-3 pt-1.5 text-[13px]">
           <div
             v-for="row in rowsOf(null)"
             :key="row.kind === 'bucket' ? row.entry.bucket : row.link.import_id"
-            :class="[GRID, 'border-b border-border-subtle py-1.5']"
+            :class="[GRID, 'border-b border-border-subtle py-2']"
             data-testid="bucket-row"
           >
             <template v-if="row.kind === 'bucket'">
               <span class="flex min-w-0 items-center gap-2 max-sm:basis-full">
-                <RouterLink :to="{ name: 'bucket', params: { bucketId: row.entry.bucket } }" class="truncate font-mono text-primary hover:underline">
+                <RouterLink :to="{ name: 'bucket', params: { bucketId: row.entry.bucket } }" class="truncate font-mono text-xs text-primary hover:underline">
                   {{ row.entry.bucket }}
                 </RouterLink>
                 <BucketJobLabel v-if="row.entry.job" :job="row.entry.job" />
               </span>
               <span class="text-muted-foreground">→</span>
-              <span class="truncate font-mono">on this node</span>
+              <span class="truncate">On this node</span>
               <span class="truncate text-muted-foreground max-sm:hidden">Automatic</span>
               <span /><span />
             </template>
           </div>
           <div v-if="!defaultId" :class="[GRID, 'py-1.5']" data-testid="new-buckets-row">
-            <span class="truncate text-muted-foreground max-sm:basis-full">new buckets</span>
+            <span class="truncate text-muted-foreground max-sm:basis-full">New buckets</span>
             <span class="text-muted-foreground">→</span>
-            <span class="truncate font-mono">on this node</span>
+            <span class="truncate">On this node</span>
             <span class="truncate text-muted-foreground max-sm:hidden">Automatic</span>
             <span />
             <span class="flex justify-end max-sm:ml-auto">

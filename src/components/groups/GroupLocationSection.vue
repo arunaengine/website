@@ -3,7 +3,7 @@
 // members see it read only. Non-members get no location and see nothing.
 import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
-import { MapPin } from '@lucide/vue'
+import { Folder, HardDrive, MapPin, Package } from '@lucide/vue'
 import Button from '@/components/ui/Button.vue'
 import Dialog from '@/components/ui/Dialog.vue'
 import DialogContent from '@/components/ui/DialogContent.vue'
@@ -12,7 +12,9 @@ import DialogFooter from '@/components/ui/DialogFooter.vue'
 import DialogHeader from '@/components/ui/DialogHeader.vue'
 import DialogTitle from '@/components/ui/DialogTitle.vue'
 import DocsLink from '@/components/ui/DocsLink.vue'
+import FactTile from '@/components/ui/FactTile.vue'
 import Notice from '@/components/ui/Notice.vue'
+import SectionHeading from '@/components/ui/SectionHeading.vue'
 import Spinner from '@/components/ui/Spinner.vue'
 import StorageLocationFields from '@/components/metadata/StorageLocationFields.vue'
 import { useAruna } from '@/composables/useAruna'
@@ -57,10 +59,10 @@ watch(
         .sort((x, y) => y.key_prefix.length - x.key_prefix.length)
       const target = covering.length ? covering[0].target : group.default_target
       let line = ''
-      if (!target) line = 'Files are stored on this node.'
+      if (!target) line = 'This node'
       else if (target.backend_id) {
         const backend = list.backends.find((entry) => entry.backend_id === target.backend_id)
-        if (backend) line = backend.disabled ? `${backend.name} is disabled.` : `Files are stored in ${backend.name}.`
+        if (backend) line = backend.disabled ? `${backend.name}, disabled` : backend.name
       }
       stored.value = line
     } catch {
@@ -102,33 +104,18 @@ function saveChoice() {
 </script>
 
 <template>
-  <div v-if="location">
-    <div class="flex items-center gap-2 px-5 pb-1 pt-4">
-      <MapPin class="h-3.5 w-3.5 text-primary" />
-      <h2 class="font-display text-sm font-semibold text-foreground">Dataset location</h2>
-    </div>
-    <div class="flex flex-wrap items-center justify-between gap-3 px-5 py-3">
-      <div class="min-w-0 space-y-1">
-        <dl v-if="canAdmin" class="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-xs">
-          <dt class="text-muted-foreground">Bucket</dt>
-          <dd class="break-all">
-            <RouterLink :to="folderRoute(location.bucket, '', group.group_id)" class="font-mono text-primary hover:underline">{{ location.bucket }}</RouterLink>
-          </dd>
-          <dt class="text-muted-foreground">Folder</dt>
-          <dd class="break-all font-mono text-foreground">{{ location.prefix || '(none)' }}</dd>
-        </dl>
-        <p v-else class="break-all text-xs text-foreground">
-          New datasets go to: <span class="font-mono">{{ location.bucket }}/{{ location.prefix }}</span>
-          <span v-if="isGenerated" class="ml-1 text-xs font-normal text-muted-foreground">Generated group bucket</span>
-        </p>
-        <p v-if="stored" class="text-xs text-muted-foreground">{{ stored }}</p>
-        <p v-if="canAdmin" class="text-xs text-muted-foreground">Changing it does not move existing datasets or their files.</p>
-      </div>
-      <Button v-if="canAdmin" variant="ghost" size="sm" class="h-7 px-2 text-foreground" @click="edit">Edit</Button>
-    </div>
+  <section v-if="location">
+    <SectionHeading title="Dataset location" :icon="MapPin" :level="3" info="Where new datasets of the group store their files. A change does not move existing datasets.">
+      <template v-if="canAdmin" #actions><Button variant="outline" size="sm" @click="edit">Edit</Button></template>
+    </SectionHeading>
+    <dl class="surface grid gap-x-4 gap-y-5 px-5 py-4 sm:grid-cols-3">
+      <FactTile :icon="Package" label="Bucket"><RouterLink :to="folderRoute(location.bucket, '', group.group_id)" class="break-all text-primary hover:underline">{{ location.bucket }}</RouterLink><span v-if="isGenerated" class="block type-secondary font-normal">Generated group bucket</span></FactTile>
+      <FactTile :icon="Folder" label="Folder"><span class="break-all">{{ location.prefix || 'Whole bucket' }}</span></FactTile>
+      <FactTile v-if="stored" :icon="HardDrive" label="Storage">{{ stored }}</FactTile>
+    </dl>
 
     <Dialog :open="open" @update:open="(value: boolean) => (open = value)">
-      <DialogContent class="max-w-lg">
+      <DialogContent class="max-w-2xl">
         <DialogHeader>
           <DialogTitle :icon="MapPin">Change the dataset location</DialogTitle>
           <DialogDescription>
@@ -154,5 +141,5 @@ function saveChoice() {
         </DialogFooter>
       </DialogContent>
     </Dialog>
-  </div>
+  </section>
 </template>
