@@ -19,7 +19,7 @@ const range = computed(() => {
 </script>
 
 <template>
-  <div class="flex flex-wrap items-center justify-between gap-3 px-3 py-2 text-xs text-muted-foreground">
+  <div class="flex flex-wrap items-center justify-between gap-3 px-5 py-2 text-xs text-muted-foreground">
     <span class="tabular-nums">{{ range }}</span>
     <div class="flex flex-wrap items-center gap-2">
       <span class="max-sm:hidden">Rows per page</span>

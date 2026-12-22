@@ -1,21 +1,22 @@
 <script setup lang="ts">
-// The heading above a card: the icon in a small tile, the title, an optional info icon whose
+// The heading above a card: the icon in a small tile in the color of its kind, the title, an optional info icon whose
 // tooltip explains the section, and the section's own actions at the right.
 import type { Component } from 'vue'
 import { Info } from '@lucide/vue'
 import IconTile, { type TileTone } from '@/components/ui/IconTile.vue'
 import Tooltip from '@/components/ui/Tooltip.vue'
+import { iconTone } from '@/lib/iconTone'
 
 withDefaults(
   defineProps<{ title: string; icon?: Component; tone?: TileTone; info?: string; level?: 2 | 3; id?: string; count?: string }>(),
-  { icon: undefined, tone: 'plain', info: undefined, level: 2, id: undefined, count: undefined },
+  { icon: undefined, tone: undefined, info: undefined, level: 2, id: undefined, count: undefined },
 )
 </script>
 
 <template>
   <div class="mb-3 flex min-h-8 flex-wrap items-center justify-between gap-x-4 gap-y-2">
     <div class="flex min-w-0 items-center gap-2.5">
-      <IconTile v-if="icon" :icon="icon" :tone="tone" size="xs" />
+      <IconTile v-if="icon" :icon="icon" :tone="tone ?? iconTone(icon) ?? 'plain'" size="xs" />
       <component :is="`h${level}`" :id="id" class="type-section-title min-w-0 truncate">{{ title }}</component>
       <span v-if="count" class="shrink-0 text-sm tabular-nums text-muted-foreground">{{ count }}</span>
       <Tooltip v-if="info" :label="info">

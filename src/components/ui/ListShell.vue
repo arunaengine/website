@@ -49,7 +49,7 @@ defineEmits<{ (e: 'retry'): void }>()
   <div v-else :class="bare ? '' : 'surface overflow-hidden'">
     <div
       v-if="state === 'ready' && ($slots.filters || $slots.tools)"
-      class="flex flex-wrap items-center gap-2 border-b border-border-subtle px-3 py-2"
+      class="flex flex-wrap items-center gap-2 border-b border-border-subtle px-5 py-2.5"
     >
       <slot name="filters" />
       <div v-if="$slots.tools" class="flex flex-wrap items-center gap-2 lg:ml-auto"><slot name="tools" /></div>

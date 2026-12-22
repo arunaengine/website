@@ -6,7 +6,7 @@ export const buttonVariants = cva(
     variants: {
       variant: {
         default:
-          'bg-aruna-royal bg-linear-to-b from-white/12 to-transparent text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_1px_3px_rgba(8,33,108,0.35)] hover:bg-aruna-navy dark:hover:bg-aruna-tagline',
+          'bg-aruna-royal bg-linear-to-b from-white/12 to-transparent text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_1px_3px_rgba(8,33,108,0.35)] hover:bg-aruna-navy disabled:bg-aruna-royal/15 disabled:bg-none disabled:text-aruna-royal/80 disabled:opacity-100 disabled:shadow-none dark:hover:bg-aruna-tagline dark:disabled:bg-aruna-royal/30 dark:disabled:text-white/60',
         solid:
           'bg-aruna-navy text-white shadow-sm hover:bg-aruna-navy/90 dark:bg-white dark:text-aruna-navy dark:hover:bg-white/90',
         destructive:
