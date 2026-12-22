@@ -93,7 +93,7 @@ describe('the applets API against the simulated node', () => {
     const rest = await api.listApplets({ group_id: plant, cursor: first.next_cursor! }, lena)
     expect(rest.next_cursor).toBeNull()
     expect([...first.items, ...rest.items].map((item) => item.name).sort()).toEqual([
-      'Field survey 2025', 'Field trial yields for partners', 'Isolate assembly table', 'Leaf image upload', 'Primer order form', 'Read QC runs today', 'Sample sheet check', 'Submit reads',
+      'Field survey 2025', 'Field trial yields for partners', 'Genome annotation', 'Isolate assembly table', 'Leaf image upload', 'Primer order form', 'Read QC runs today', 'Sample sheet check', 'Submit reads',
     ])
 
     const made = await api.createApplet({ group_id: plant, name: 'Plot viewer', slug: 'plot-viewer' }, lena)

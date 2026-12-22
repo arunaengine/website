@@ -134,6 +134,25 @@ export function seedApplets(state: SimState): AppletArea {
     versions: [version('field-survey', 1, 'approved', jonas, 200 * DAY_MS, maria, site)], revision: 7,
   }, plant.id, main, 210 * DAY_MS)
 
+  // Whole web apps: pages, a form and results, built from their own source by a framework.
+  const app = { ...site, 'assets/pages.js': 'v1', 'assets/results.js': 'v1', 'assets/logo.svg': 'v1' }
+  const annotation = make('genome-annotation', {
+    name: 'Genome annotation', slug: 'annotation', lifecycle: 'live', access: 'group_members', live: 2, grants: form,
+    repository: makeUlid(now - 45 * DAY_MS, state.seed, 'repository', 'genome-annotation'),
+    versions: [
+      version('genome-annotation', 1, 'approved', lena, 34 * DAY_MS, jonas, app),
+      version('genome-annotation', 2, 'approved', lena, 6 * DAY_MS, jonas, { ...app, 'assets/results.js': 'v2' }),
+    ],
+    revision: 8,
+  }, plant.id, main, 45 * DAY_MS)
+  area.sources.set(annotation.repository!, source('genome-annotation', webApp('Genome annotation', ['Annotate', 'Runs', 'Result'])))
+  const atlas = make('soil-atlas', {
+    name: 'Soil atlas', slug: 'soil-atlas', lifecycle: 'live', access: 'public', live: 1, createdBy: maria,
+    repository: makeUlid(now - 21 * DAY_MS, state.seed, 'repository', 'soil-atlas'),
+    versions: [version('soil-atlas', 1, 'approved', maria, 8 * DAY_MS, tom, app)], revision: 4,
+  }, soil.id, main, 21 * DAY_MS)
+  area.sources.set(atlas.repository!, source('soil-atlas', webApp('Soil atlas', ['Map', 'Samples', 'Compare'])))
+
   // On Marburg storage, where workflows are off: the node refuses to link a workflow to its form.
   const soilBucket = state.world.buckets.find((bucket) => bucket.groupId === soil.id && bucket.nodeSlug === 'n2') ?? state.world.buckets.find((bucket) => bucket.groupId === soil.id)
   make('soil-intake', {
@@ -143,6 +162,19 @@ export function seedApplets(state: SimState): AppletArea {
   }, soil.id, marburg, 11 * DAY_MS)
 
   return area
+}
+
+/** The source of a web app made with a framework: one file per page, built with Build draft. */
+function webApp(name: string, pages: string[]): Record<string, string> {
+  const views = Object.fromEntries(pages.map((page) => [`src/pages/${page}.vue`, `<template>\n  <h1>${page}</h1>\n</template>\n`]))
+  return {
+    'index.html': `<!doctype html>\n<title>${name}</title>\n<div id="app"></div>\n<script type="module" src="/src/main.ts"></script>\n`,
+    'package.json': `${JSON.stringify({ name: name.toLowerCase().replace(/ /g, '-'), private: true, scripts: { build: 'vite build' }, dependencies: { vue: '3.5.42' } }, null, 2)}\n`,
+    'package-lock.json': '{}\n',
+    'src/main.ts': "import { createApp } from 'vue'\nimport App from './App.vue'\n\ncreateApp(App).mount('#app')\n",
+    'src/App.vue': `<template>\n  <nav>${pages.join(' ')}</nav>\n  <RouterView />\n</template>\n`,
+    ...views,
+  }
 }
 
 function source(key: string, files: Record<string, string>): SourceEntry {

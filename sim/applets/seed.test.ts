@@ -23,7 +23,7 @@ describe('the seeded applets', () => {
     expect((await api.linkAutomations(leaf.applet_id, [], linked.revision, jonas)).automation_ids).toEqual([])
 
     const marburg = as('Jonas Weber', 'n2')
-    const intake = (await api.listApplets({ group_id: groupId(sim, 'Soil microbiome') }, marburg)).items[0]!
+    const intake = (await api.listApplets({ group_id: groupId(sim, 'Soil microbiome') }, marburg)).items.find((item) => item.name === 'Soil sample intake')!
     expect(intake.grants.submissions?.prefix).toBe('intake/')
     const refused = await api.linkAutomations(intake.applet_id, [sort.id], intake.revision, marburg).then(() => null, (error: unknown) => api.appletRefusal(error))
     expect(refused).toMatchObject({ kind: 'feature_off', feature: 'automations' })
