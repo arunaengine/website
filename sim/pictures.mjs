@@ -104,6 +104,8 @@ const pictures = {
   },
   'assistant-providers': async () => {
     await open('/app/settings?tab=assistant', 1400)
+    await main.getByRole('button', { name: 'Set up' }).first().click()
+    await settle()
     // The heading with its tile, and the first row of the card below it.
     return [main.getByRole('heading', { name: 'Connect MCP client' }).locator('xpath=..'), main.getByText('MCP endpoint').first().locator('xpath=../..')]
   },
