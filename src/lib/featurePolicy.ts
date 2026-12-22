@@ -126,9 +126,10 @@ export function realmSentence(
       : groups.length ? `Off, on for ${which}` : 'Off'
   const anyOn = realm.on || groups.length > 0
   const known = nodes.filter((node) => node.off)
-  const taken = anyOn ? known.filter((node) => nodeTakes(node.off!, key)).length : 0
+  const taken = anyOn ? known.filter((node) => nodeTakes(node.off!, key)) : []
   const unknown = nodes.length - known.length
-  const tail = (taken ? `, off on ${taken} of ${nodes.length} nodes` : '') + (unknown && anyOn ? `, not known for ${plural(unknown, 'node')}` : '')
+  // One node is named, of more only the number fits the line.
+  const tail = (taken.length ? `, off on ${taken.length === 1 ? taken[0]!.name : `${taken.length} of ${nodes.length} nodes`}` : '') + (unknown && anyOn ? `, not known for ${plural(unknown, 'node')}` : '')
   return head === 'On' && !tail ? 'On everywhere' : head + tail
 }
 

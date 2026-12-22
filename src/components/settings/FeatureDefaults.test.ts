@@ -114,7 +114,7 @@ describe('realm feature switches', () => {
     expect(content(root)).toContain('Older portal switch')
     expect(content(root)).toContain('Off by an older portal switch.')
     expect(content(root)).toContain('Off for all groups. Group settings do not apply.')
-    expect(content(root)).toContain('Off on 1 of 2 nodes')
+    expect(content(root)).toMatch(/Off on (?!1 of)/)
   })
 
   it('holds a dependent off with its parent and marks what is not saved', async () => {

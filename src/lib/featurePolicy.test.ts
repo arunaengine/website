@@ -40,7 +40,7 @@ describe('feature policy', () => {
     const notebooks = policy({ notebooks: { mode: 'scoped', default: false, groups: { [PLANT]: true } } })
     expect(realmSentence(notebooks, 'notebooks', NODES)).toBe('Off, on for 1 group')
     expect(switchNote(notebooks, 'notebooks', NODES)).toBe('On for 1 group')
-    expect(realmSentence(null, 'workflows', NODES)).toBe('On, off on 1 of 2 nodes')
+    expect(realmSentence(null, 'workflows', NODES)).toBe(`On, off on ${NODES.find((node) => node.off?.length)!.name}`)
     expect(realmSentence(null, 'automations', [...NODES, { id: 'n3', name: 'Frankfurt compute', off: null }])).toBe('Off')
     expect(realmSentence(null, 'vault', [{ id: 'n3', name: 'Frankfurt compute', off: null }])).toBe('On, not known for 1 node')
     const runsOff = policy({ runs: { mode: 'scoped', default: false, groups: {} }, automations: { mode: 'scoped', default: true, groups: {} } })

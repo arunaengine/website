@@ -31,12 +31,11 @@ const nodeStub = {
 const Slotted = (tag: string) =>
   defineComponent({ inheritAttrs: false, setup: (_, { attrs, slots }) => () => h(tag, { onClick: attrs.onClick, disabled: attrs.disabled }, slots.default?.()) })
 const Empty = defineComponent(() => () => null)
-const SelectStub = defineComponent({
+const SwitchStub = defineComponent({
   inheritAttrs: false,
-  props: { modelValue: String, options: Array },
-  emits: ['update:modelValue'],
-  setup: (props, { attrs, emit }) => () =>
-    h('select', { 'aria-label': attrs['aria-label'], value: props.modelValue, options: props.options, onChange: (value: string) => emit('update:modelValue', value) }),
+  props: { checked: Boolean },
+  emits: ['update:checked'],
+  setup: (props, { attrs, emit }) => () => h('input', { 'aria-label': attrs['aria-label'], checked: props.checked, onClick: () => emit('update:checked', !props.checked) }),
 })
 const NoticeStub = defineComponent({ props: { title: String }, setup: (props, { slots }) => () => h('div', [props.title, slots.default?.()]) })
 const HeadingStub = defineComponent({ props: { title: String }, setup: (props, { slots }) => () => h('div', [props.title, slots.actions?.()]) })
@@ -81,7 +80,7 @@ beforeAll(async () => {
     '@/components/ui/DropdownMenuTrigger.vue': stub(),
     '@/components/ui/Notice.vue': moduleDefault(NoticeStub),
     '@/components/settings/FeatureList.vue': moduleDefault(compileClientComponent(new URL('./FeatureList.vue', import.meta.url), { vue: VueRuntime, '@/lib/features': Features })),
-      '@/components/ui/Select.vue': moduleDefault(SelectStub),
+    '@/components/ui/Switch.vue': moduleDefault(SwitchStub),
     '@/components/ui/Spinner.vue': moduleDefault(Empty),
     '@/components/settings/FeaturePolicySave.vue': moduleDefault(defineComponent((_, { expose }) => (expose({ openReview }), () => null))),
     '@/composables/useAruna': { useAruna: () => ({ isRealmAdmin }) },
@@ -115,7 +114,7 @@ function row(root: HostNode, label: string): HostNode {
 }
 
 function setting(root: HostNode, label: string): HostNode {
-  return element(root, (node) => node.tag === 'select' && node.props['aria-label'] === `Setting of Reef for ${label}`)
+  return element(root, (node) => node.tag === 'input' && node.props['aria-label'] === `${label} on for Reef`)
 }
 
 describe('the features of a group for a member', () => {
@@ -127,10 +126,10 @@ describe('the features of a group for a member', () => {
     const root = await mounted()
     expect(getFeaturePolicy).not.toHaveBeenCalled()
     expect(content(row(root, 'Shared links'))).toContain('Off on Marburg storage')
-    expect(content(row(root, 'Shared links'))).toContain('On (inherited)')
+    expect(content(row(root, 'Shared links'))).not.toContain('Set here')
     expect(content(row(root, 'Vault'))).toContain('Off')
-    expect(content(row(root, 'Vault'))).not.toContain('As the realm')
-    expect(nodes(root).some((node) => node.tag === 'select')).toBe(false)
+    expect(content(row(root, 'Vault'))).toContain('Set here')
+    expect(nodes(root).some((node) => node.tag === 'input')).toBe(false)
     expect(() => button(root, 'Save')).toThrow()
   })
 
@@ -154,22 +153,23 @@ describe('the features of a group for a realm admin', () => {
     })
   })
 
-  it('shows the own setting of the group beside the realm default', async () => {
+  it('shows what holds now and marks only a setting of the group', async () => {
     const root = await mounted()
     expect(button(root, 'Save').props.disabled).toBe(true)
-    expect(setting(root, 'Vault').props.value).toBe('off')
-    expect(setting(root, 'Shared links').props.value).toBe('realm')
-    expect((setting(root, 'Shared links').props.options as Array<{ label: string }>).map((option) => option.label)).toEqual(['On (inherited)', 'On', 'Off'])
-    expect((setting(root, 'Applets').props.options as Array<{ label: string }>)[0]).toEqual({ value: 'realm', label: 'Off (inherited)' })
+    expect(setting(root, 'Vault').props.checked).toBe(false)
+    expect(content(row(root, 'Vault'))).toContain('Set here')
+    expect(setting(root, 'Shared links').props.checked).toBe(true)
+    expect(content(row(root, 'Shared links'))).not.toContain('Set here')
+    expect(setting(root, 'Applets').props.checked).toBe(false)
     expect(content(row(root, 'Federation'))).toContain('Off for all groups')
     expect(content(row(root, 'Shared links'))).toContain('Off on Marburg storage')
   })
 
   it('marks a changed setting, saves it through the review and discards it', async () => {
     const root = await mounted()
-    ;(setting(root, 'Shared links').props.onChange as (value: string) => void)('off')
-    await flush()
-    expect(setting(root, 'Shared links').props.value).toBe('off')
+    await click(setting(root, 'Shared links'))
+    expect(setting(root, 'Shared links').props.checked).toBe(false)
+    expect(content(row(root, 'Shared links'))).toContain('Set here')
     expect(content(row(root, 'Shared links'))).toContain('Not saved')
     expect(content(root)).toContain('1 change not saved.')
     expect(button(root, 'Save').props.disabled).toBe(false)
@@ -179,16 +179,26 @@ describe('the features of a group for a realm admin', () => {
 
     await click(button(root, 'Discard'))
     await click(button(root, 'Confirm Discard'))
-    expect(setting(root, 'Shared links').props.value).toBe('realm')
+    expect(setting(root, 'Shared links').props.checked).toBe(true)
     expect(content(root)).not.toContain('Not saved')
     expect(button(root, 'Save').props.disabled).toBe(true)
   })
 
   it('takes a group back to the realm setting', async () => {
     const root = await mounted()
-    ;(setting(root, 'Vault').props.onChange as (value: string) => void)('realm')
-    await flush()
-    expect(setting(root, 'Vault').props.value).toBe('realm')
+    await click(button(row(root, 'Vault'), 'Use realm value'))
+    expect(setting(root, 'Vault').props.checked).toBe(true)
+    expect(content(row(root, 'Vault'))).not.toContain('Set here')
     expect(content(row(root, 'Vault'))).toContain('Not saved')
+  })
+
+  it('leaves no setting after switching back and keeps the realm value on request', async () => {
+    const root = await mounted()
+    await click(setting(root, 'Shared links'))
+    await click(setting(root, 'Shared links'))
+    expect(content(row(root, 'Shared links'))).not.toContain('Set here')
+    await click(button(row(root, 'Shared links'), 'Set for this group'))
+    expect(setting(root, 'Shared links').props.checked).toBe(true)
+    expect(content(row(root, 'Shared links'))).toContain('Set here')
   })
 })
