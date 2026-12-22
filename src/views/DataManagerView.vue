@@ -25,7 +25,7 @@ import BindFolderDialog from '@/components/desktop/BindFolderDialog.vue'
 import NewBucketDialog from '@/components/desktop/NewBucketDialog.vue'
 import CreateBucketDialog from '@/components/data/CreateBucketDialog.vue'
 import BucketSidebar from '@/components/data/manager/BucketSidebar.vue'
-import BucketChooser from '@/components/data/manager/BucketChooser.vue'
+import BucketStorage from '@/components/data/manager/BucketStorage.vue'
 import NodePicker from '@/components/data/NodePicker.vue'
 import DeleteDialog from '@/components/data/DeleteDialog.vue'
 import FileDetailsDialog from '@/components/data/FileDetailsDialog.vue'
@@ -129,6 +129,7 @@ watch(viewReady, (ready) => ready && (viewKept.value = true), { immediate: true 
 watch([selectedGroupId, () => currentUser.value?.id], () => (viewKept.value = false))
 const phone = computed(() => viewWidth.value > 0 && viewWidth.value < 600)
 const pickerOpen = ref(false)
+const actionsHost = ref<HTMLElement | null>(null)
 watch(narrow, (value) => {
   if (!value) pickerOpen.value = false
 })
@@ -380,6 +381,18 @@ watch([bucket, contextReady, uploadPending], () => {
   uploadPending.value = false
   addDataOpen.value = true
 })
+// Files chosen before a bucket was open upload into the one the person opens next, once its node
+// has said that it takes files; a bucket that takes none says why above its list.
+const pendingFiles = ref<File[]>([])
+const mayUpload = computed(() => !selectedGroupId.value || writableGroups.canWrite(selectedGroupId.value))
+watch([bucket, contextReady, bucketKind, bucketKindFailure, pendingFiles], () => {
+  if (!pendingFiles.value.length || !bucket.value || !contextReady.value) return
+  if (!bucketKind.value && !bucketKindFailure.value) return
+  const files = pendingFiles.value
+  pendingFiles.value = []
+  void manager.requestUpload(files)
+})
+watch([selectedGroupId, () => currentUser.value?.id], () => (pendingFiles.value = []))
 // The retired bucket-builder route redirects here with ?addData=1 so old links
 // land in the consolidated dialog; strip the marker once consumed.
 watch(
@@ -521,6 +534,8 @@ async function createFolder() {
         </span>
       </template>
       <template #actions>
+        <!-- The open bucket puts its own actions here. -->
+        <span ref="actionsHost" class="contents" />
         <RefreshButton v-if="contextReady" :busy="refreshSpinning" :sr-label="phone ? 'Refresh' : undefined" @click="refreshAll" />
       </template>
     </PageHeader>
@@ -596,7 +611,7 @@ async function createFolder() {
           @new-bucket="newBucketOpen = true"
         />
 
-        <BucketChooser v-if="!bucket && !narrow" />
+        <BucketStorage v-if="!bucket && !narrow" :manager="manager" :files="pendingFiles.length" :can-upload="mayUpload" @files="(files: File[]) => (pendingFiles = files)" />
         <DataViewSkeleton v-else-if="bucket && (contextBusy || !viewReady)" files />
         <EmptyState
           v-else-if="bucket && bucketMissing"
@@ -615,6 +630,7 @@ async function createFolder() {
           :set-id="bucketSetId"
           :notebooks="notebooksView"
           :workflows="shown('workflows')"
+          :actions-host="actionsHost"
           @add-data="addDataOpen = true"
           @new-folder="openNewFolder"
           @new-notebook="newNotebookOpen = true"
