@@ -265,8 +265,9 @@ const { displayName } = useRealmNodes()
 const ruleName = (id: string) => config.value?.strategies.find((strategy) => strategy.strategy_id === id)?.name || id
 const nodeNames = (ids: string[]) => ids.map((id) => displayName(id)).join(', ')
 // What the API sets beside the group rules: listed here, not edited.
-const otherRules = computed<Array<{ key: string; icon: Component; name: string; detail: string }>>(() => {
-  const scopes = (config.value?.bindings ?? []).flatMap(({ scope, strategy_id }) => {
+interface OtherRule { key: string; icon: Component; name: string; detail: string }
+const otherRules = computed<OtherRule[]>(() => {
+  const scopes = (config.value?.bindings ?? []).flatMap(({ scope, strategy_id }): OtherRule[] => {
     const detail = `Rule: ${ruleName(strategy_id)}`
     if (scope.kind === 'class') return [{ key: scope.document_class, detail, ...(CLASSES[scope.document_class] ?? { name: scope.document_class, icon: FileJson2 }) }]
     if (scope.kind === 'metadata_path_prefix') return [{ key: `path ${scope.prefix}`, detail, name: `Datasets in ${scope.prefix}`, icon: Folder }]
