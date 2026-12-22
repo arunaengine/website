@@ -12,10 +12,8 @@ withDefaults(defineProps<{ title: string; icon: Component; info?: string; note?:
   <section data-section-row class="surface flex min-h-14 flex-wrap items-center gap-x-3 gap-y-2 px-5 py-3 has-[+[data-section-row]]:mb-0 has-[+[data-section-row]]:rounded-b-none has-[+[data-section-row]]:border-b-0 [[data-section-row]+&]:rounded-t-none" :aria-labelledby="id">
     <IconTile :icon="icon" size="sm" />
     <div class="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 sm:grid sm:grid-cols-[minmax(0,15rem)_minmax(0,1fr)] sm:gap-x-6">
-      <span class="flex min-w-0 items-center gap-2">
-        <h3 :id="id" class="text-sm font-medium text-foreground">{{ title }}</h3>
-        <InfoHint v-if="info" :label="info" :name="`About ${title}`" />
-      </span>
+      <!-- The info icon keeps to the last word, also where the name breaks into two lines. -->
+      <span class="min-w-0 text-sm font-medium text-foreground"><h3 :id="id" class="inline">{{ title }}</h3><span v-if="info" class="whitespace-nowrap">&nbsp;&nbsp;<InfoHint :label="info" :name="`About ${title}`" /></span></span>
       <span class="type-secondary">{{ note }}</span>
     </div>
     <div v-if="$slots.actions" class="flex flex-wrap items-center gap-2"><slot name="actions" /></div>
