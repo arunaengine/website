@@ -40,6 +40,9 @@ function groupAutomations(state: SimState, group: Group, workflows: WorkflowEntr
   const results = state.world.buckets.find((bucket) => bucket.groupId === group.id && bucket.nodeSlug === 'n3')!
   const data = (bucket: string, prefix: string) => `/${state.world.realmId}/g/${group.id}/data/${state.node(state.world.buckets.find((entry) => entry.name === bucket)!.nodeSlug).id}/${bucket}/${prefix}**`
   const run = (name: string, workflow: WorkflowEntry, version: number, prefix: string, values: object = {}) => ({ name, kind: 'run', workflow_id: workflow.id, version, values_json: JSON.stringify(values), output_bucket: results.name, output_prefix: prefix, secrets: {}, provenance_crate: false })
+  // Every required input is set, as the Studio saves no step that leaves one open.
+  const pairOfReads = { reads: [`s3://${raw.name}/raw/S01_R1.fastq`, `s3://${raw.name}/raw/S01_R2.fastq`] }
+  const countInputs = { input: `s3://${raw.name}/metadata/samples.csv`, genome_index: `s3://${raw.name}/archive/`, annotation: `s3://${raw.name}/metadata/genes.gtf` }
   const scope = (workflow: WorkflowEntry, version: number, prefix: string, extra: Partial<Spec['scope']> = {}) => ({ read: [data(raw.name, 'raw/')], write: [data(results.name, prefix)], metadata: [], workflows: [{ workflow_id: workflow.id, version }], audiences: ['group_admins'], secrets: [], allow_downgrade: false, allow_outside_input: false, limits: {}, ...extra })
   const admin = group.admins[0]!
   const author = writersOf(group).at(-1) ?? admin
@@ -70,7 +73,7 @@ function groupAutomations(state: SimState, group: Group, workflows: WorkflowEntr
   const nightly = make('nightly', nightlyTools.name, nightlyTools.description!, 'active', {
     triggers: [{ kind: 'manual' }, { kind: 'schedule', every: 'day', at: '06:00', zone: ZONE }],
     conditions: { mode: 'all', items: [{ kind: 'weekdays', days: ['mon', 'tue', 'wed', 'thu', 'fri'], zone: ZONE }] },
-    stages: [run('quality', nightlyTools, 3, 'nightly/'), { name: 'tell', kind: 'notify', audience: 'group_admins', message: 'The nightly quality check finished.' }],
+    stages: [run('quality', nightlyTools, 3, 'nightly/', pairOfReads), { name: 'tell', kind: 'notify', audience: 'group_admins', message: 'The nightly quality check finished.' }],
     scope: scope(nightlyTools, 3, 'nightly/'),
   }, nightlyTools, 20 * 24 * HOUR_MS)
   seeded.firings.push(pastFiring(state, nightly, 'done', lastWeekday(now - 30 * HOUR_MS), 'succeeded'))
@@ -80,7 +83,7 @@ function groupAutomations(state: SimState, group: Group, workflows: WorkflowEntr
   const ingest = make('ingest', ingestTools.name, ingestTools.description!, 'paused', {
     triggers: [{ kind: 'data_uploaded', bucket: raw.name, prefix: 'raw/', pattern: '*.fastq' }],
     conditions: { mode: 'all', items: [{ kind: 'file', min_bytes: 1024 }] },
-    stages: [run('count', ingestTools, 2, 'ingest/')],
+    stages: [run('count', ingestTools, 2, 'ingest/', countInputs)],
     scope: { ...scope(ingestTools, 2, 'ingest/'), audiences: [] },
   }, ingestTools, 9 * 24 * HOUR_MS)
   for (const [turn, key] of ['raw/S05_R1.fastq', 'raw/S06_R1.fastq'].entries()) {
@@ -96,13 +99,13 @@ function groupAutomations(state: SimState, group: Group, workflows: WorkflowEntr
   const review = make('review', 'Count genes in office hours', 'Counts genes, only between 08:00 and 18:00.', 'waiting_for_approval', {
     triggers: [{ kind: 'manual' }],
     conditions: { mode: 'all', items: [{ kind: 'time_of_day', from: '08:00', to: '18:00', zone: ZONE }] },
-    stages: [run('count', counts, 1, 'office/'), { name: 'check', kind: 'approval', message: 'Look at the counts before they are shared.' }],
+    stages: [run('count', counts, 1, 'office/', countInputs), { name: 'check', kind: 'approval', message: 'Look at the counts before they are shared.' }],
     scope: scope(counts, 1, 'office/'),
   }, null, 2 * 24 * HOUR_MS)
   review.pending = { spec: review.spec, requestedBy: author, requestedAtMs: now - 26 * HOUR_MS }
 
   // An approved workflow whose wider change waits: the approved spec keeps running meanwhile (change.rs).
-  const archiveSpec = { triggers: [{ kind: 'manual' }], stages: [run('archive', quality, 3, 'archive/')], scope: scope(quality, 3, 'archive/') }
+  const archiveSpec = { triggers: [{ kind: 'manual' }], stages: [run('archive', quality, 3, 'archive/', pairOfReads)], scope: scope(quality, 3, 'archive/') }
   const archive = make('archive', 'Archive quality reports', 'Keeps the quality reports in the archive folder.', 'active', archiveSpec, null, 12 * 24 * HOUR_MS)
   archive.pending = { spec: normalSpec({ ...archiveSpec, stages: [...archiveSpec.stages, { name: 'tell', kind: 'notify', audience: 'group_admins', message: 'The reports are archived.' }] }), requestedBy: author, requestedAtMs: now - 5 * HOUR_MS }
 

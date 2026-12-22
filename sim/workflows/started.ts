@@ -37,7 +37,7 @@ function groupStarts(state: SimState, group: Group, workflows: WorkflowEntry[], 
     triggers: [{ kind: 'manual' }],
     conditions: { mode: 'all', items: [] },
     stages: [
-      { name: 'check', kind: 'run', workflow_id: quality.id, version: 3, values_json: '{}', output_bucket: results.name, output_prefix: 'checked/', secrets: {}, provenance_crate: false },
+      { name: 'check', kind: 'run', workflow_id: quality.id, version: 3, values_json: JSON.stringify({ reads: [`s3://${raw.name}/raw/S01_R1.fastq`, `s3://${raw.name}/raw/S01_R2.fastq`] }), output_bucket: results.name, output_prefix: 'checked/', secrets: {}, provenance_crate: false },
       { name: 'review', kind: 'approval', message: 'Look at the quality report before the reads are shared.', timeout_ms: 2 * DAY_MS },
       { name: 'share', kind: 'copy', needs: ['check', 'review'], from_stage: 'check', dest_bucket: results.name, dest_template: 'shared/{date}/{filename}' },
       { name: 'tell', kind: 'notify', audience: 'group_members', message: 'Checked reads are shared.' },
