@@ -429,7 +429,7 @@ const filesText = computed(() => {
                   <div class="flex flex-wrap items-center gap-2">
                     <span class="truncate font-mono text-[12px] text-foreground" :title="entry.path">{{ entry.path }}</span>
                     <Badge
-                      state
+                      :state="entry.state !== 'in_sync' || movingByPath.has(entry.path)"
                       :variant="movingByPath.has(entry.path) ? stateVariant('running') : entryBadge(entry.state)"
                       size="sm"
                     >{{ chipLabel(entry) }}</Badge>

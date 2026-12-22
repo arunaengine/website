@@ -61,7 +61,7 @@ const showSize = computed(() => rows.value.some((row) => row.facts.Size?.value))
           class="cursor-pointer"
           @click="router.push({ name: 'dataset', params: { id: row.doc.ulid } })"
         >
-          <td class="py-2">
+          <td class="py-2 max-sm:row-start-1! max-sm:pr-12!">
             <span class="flex items-start gap-2">
               <component :is="row.icon" class="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
               <RouterLink :to="{ name: 'dataset', params: { id: row.doc.ulid } }" class="font-medium hover:underline" @click.stop>{{ row.doc.title }}</RouterLink>
@@ -73,7 +73,7 @@ const showSize = computed(() => rows.value.some((row) => row.facts.Size?.value))
           <td data-label="By" class="max-w-[12rem] truncate whitespace-nowrap py-2" :title="row.facts.By?.value">{{ row.facts.By?.value || '-' }}</td>
           <td data-label="Size" v-if="showSize" class="whitespace-nowrap py-2 text-right tabular-nums">{{ row.facts.Size?.value || '-' }}</td>
           <td data-label="Updated" class="whitespace-nowrap py-2 tabular-nums" :title="row.doc.updatedAt">{{ row.facts.Updated?.value || '-' }}</td>
-          <td v-if="canFavourite" class="px-2 py-2" @click.stop>
+          <td v-if="canFavourite" class="px-2 py-2 max-sm:row-start-1! max-sm:self-start! max-sm:text-right" @click.stop>
             <FavouriteStar :favourite="isFavourite(row.doc.ulid)" :busy="busy.has(row.doc.ulid)" @toggle="emit('toggle-favourite', row.doc.ulid)" />
           </td>
         </tr>

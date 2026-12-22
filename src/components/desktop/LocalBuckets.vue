@@ -59,7 +59,7 @@ function bucketLink(hit: BucketSearchHit) {
     <div class="flex items-center gap-2 border-b border-border-subtle px-5 py-3">
       <Boxes class="h-4 w-4 text-muted-foreground" />
       <h3 class="text-sm font-medium text-foreground">Buckets stored here</h3>
-      <span v-if="hits" class="text-sm text-muted-foreground"><b class="font-medium text-foreground">{{ hits.length }}</b></span>
+      <span v-if="hits?.length" class="text-sm text-muted-foreground"><b class="font-medium text-foreground">{{ hits.length }}</b></span>
       <Tooltip label="Only this computer keeps these. Create buckets in Data.">
         <span class="inline-flex text-muted-foreground" tabindex="0" aria-label="Only this computer keeps these. Create buckets in Data."><Info class="size-3.5" /></span>
       </Tooltip>
