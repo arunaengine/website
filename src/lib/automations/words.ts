@@ -222,7 +222,7 @@ export function startedText(run: Pick<AutomationRun, 'trigger_kind' | 'trigger_e
   switch (event?.kind ?? run.trigger_kind) {
     case 'manual': {
       const who = event?.kind === 'manual' && event.actor ? names.person?.(event.actor) || shortId(event.actor) : null
-      return `Manual start by ${who ?? 'someone'}`
+      return `Started by ${who ?? 'someone'}`
     }
     case 'data_uploaded':
       if (event?.kind !== 'data_uploaded') break
@@ -234,7 +234,7 @@ export function startedText(run: Pick<AutomationRun, 'trigger_kind' | 'trigger_e
       if (event?.kind !== 'run_finished') break
       return `A run of ${workflowName(event.workflow_id, names)} ${event.status === 'failed' ? 'failed' : 'completed'}`
     case 'schedule':
-      return `The schedule: ${trigger?.kind === 'schedule' ? lower(triggerSummary(trigger, at, names)) : 'a time trigger'}`
+      return trigger?.kind === 'schedule' ? triggerSummary(trigger, at, names) : 'Started by its schedule'
   }
   return TRIGGER_NAMES[run.trigger_kind] ?? 'Not stated'
 }

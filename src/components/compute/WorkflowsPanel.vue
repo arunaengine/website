@@ -251,7 +251,7 @@ async function changeFlow(target: Automation, what: HostedChange) {
             <tr>
               <th class="w-12 pl-5 pr-0"><span class="max-sm:sr-only">Kind</span></th>
               <th class="pl-5">Workflow</th>
-              <th class="hidden md:table-cell">Starts when</th>
+              <th class="hidden md:table-cell">Trigger</th>
               <th class="hidden sm:table-cell">State</th>
               <th v-if="!grouped" class="hidden md:table-cell">Group</th>
               <th class="hidden 2xl:table-cell">Version</th>

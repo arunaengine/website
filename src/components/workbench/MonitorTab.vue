@@ -4,8 +4,9 @@
 // a feature that is off for the group leaves its cell and section out.
 import Button from '@/components/ui/Button.vue'
 import IconTile from '@/components/ui/IconTile.vue'
-import type { Share } from '@/components/ui/ShareBar.vue'
-import { computed, nextTick, onUnmounted, ref, watch } from 'vue'
+import InfoHint from '@/components/ui/InfoHint.vue'
+import ShareBar, { type Share } from '@/components/ui/ShareBar.vue'
+import { computed, nextTick, onUnmounted, ref, watch, type Component } from 'vue'
 import { RouterLink, useRoute, type RouteLocationRaw } from 'vue-router'
 import OverviewCell from '@/components/dashboard/OverviewCell.vue'
 import Notice from '@/components/ui/Notice.vue'
@@ -24,7 +25,7 @@ import type { ListRow } from '@/lib/automations/listing'
 import type { PortalFeature } from '@/lib/features'
 import { waitingFor } from '@/lib/automations/states'
 import { formatCount } from '@/lib/formatCount'
-import { AppWindow, CircleX, ClipboardCheck, GitBranch, ListTodo, NotebookPen, Settings, TriangleAlert, Workflow } from '@lucide/vue'
+import { AppWindow, CircleX, ClipboardCheck, GitBranch, ListTodo, NotebookPen, Workflow } from '@lucide/vue'
 import SessionsCard from './SessionsCard.vue'
 import { clearProgress, reportProgress, useMonitorShown, type RunTally, type SessionTally } from './monitor'
 import { useOffWords } from './switched'
@@ -63,13 +64,6 @@ const known = (part: { missing: string[] } | null) => Boolean(part && !part.miss
 const figure = (part: { missing: string[] } | null, count: number) => (known(part) ? formatCount(count) : part ? 'Not known' : 'Loading')
 
 const toSection = (id: string, query: Record<string, string> = {}): RouteLocationRaw => ({ query: { ...route.query, ...query }, hash: `#${id}` })
-const approvals = computed<RouteLocationRaw>(() => ({ name: 'group', params: { id: groupId.value }, query: { tab: 'approvals' } }))
-// One waiting workflow opens its review on the Approvals page at once; several leave the list to choose from.
-const firstWaiting = computed<RouteLocationRaw>(() => {
-  const waiting = (flows.value?.rows ?? []).filter((row) => row.state === 'waiting_for_approval' && row.automation)
-  return waiting.length === 1 ? { name: 'group', params: { id: groupId.value }, query: { tab: 'approvals', open: `workflow:${waiting[0]!.automation!.automation_id}` } } : approvals.value
-})
-
 // One list stands open, the one the address names or else the first; the cards above switch it.
 const sections = computed(() => (['runs', 'notebooks', 'applets', 'workflows', 'jobs'] as const).filter((key) => shown[key].value).map((key) => `monitor-${key}`))
 const open = computed(() => (sections.value.includes(route.hash.slice(1)) ? route.hash.slice(1) : sections.value[0]))
@@ -77,8 +71,6 @@ const open = computed(() => (sections.value.includes(route.hash.slice(1)) ? rout
 const inUse = computed(() => (applets.value?.applets ?? []).filter((applet) => applet.lifecycle !== 'taken_down'))
 const appletCount = (label: string) => inUse.value.filter((applet) => appletState(applet).label === label).length
 const flowCount = (state: string) => (flows.value?.rows ?? []).filter((row) => row.state === state).length
-const changesWaiting = computed(() => (flows.value?.rows ?? []).filter((row) => row.automation && waitingFor(row.automation) === 'change').length)
-const toApprove = computed(() => flowCount('waiting_for_approval') + changesWaiting.value)
 
 // The tab's count is the overview's runs in progress, given only when known. Notebook sessions count
 // under Notebooks only.
@@ -118,39 +110,60 @@ const waiting = computed(() => {
     return {
       key: row.key,
       title: row.name,
-      text: change ? 'Change to approve' : 'New, to approve',
+      text: change ? 'Changed workflow' : 'New workflow',
       act: 'Review',
       to: review(row),
     }
   })
   const failed = runs.value?.failed ?? 0
   return failed
-    ? [...rows, { key: 'failed-runs', title: `${formatCount(failed)} ${failed === 1 ? 'run' : 'runs'} failed`, text: '', act: 'Show', to: toSection('monitor-runs', { 'run-state': 'failed' }) }]
+    ? [...rows, { key: 'failed-runs', title: `${formatCount(failed)} ${failed === 1 ? 'run' : 'runs'} failed`, text: '', act: 'View', to: toSection('monitor-runs', { 'run-state': 'failed' }) }]
     : rows
 })
-// The runs by what asks for attention, and the workflows by state, as the bars of their cells.
-const runShares = computed<Share[]>(() => [
-  { label: 'In progress', value: runs.value?.active ?? 0, tone: 'running' },
-  { label: 'Failed', value: runs.value?.failed ?? 0, tone: 'failed' },
-  { label: 'Ended', value: Math.max(0, (runs.value?.total ?? 0) - (runs.value?.active ?? 0) - (runs.value?.failed ?? 0)), tone: 'muted' },
-])
-const flowShares = computed<Share[]>(() => [
-  { label: 'On', value: flowCount('on'), tone: 'ok' },
-  { label: 'Paused', value: flowCount('paused'), tone: 'muted' },
-  { label: 'Draft', value: flowCount('draft'), tone: 'navy' },
-  { label: 'Waiting for approval', value: flowCount('waiting_for_approval'), tone: 'warn' },
-])
+// One tile per section, each with its count, a bar of its parts and the parts in words. The parts of
+// a tile add up to its count; a count no node gave whole shows neither bar nor parts.
+type Key = 'runs' | 'notebooks' | 'applets' | 'workflows' | 'jobs'
+interface Tile {
+  key: Key
+  label: string
+  icon: Component
+  value: string
+  parts?: Share[]
+  /** What the tile says when it counts nothing. */
+  none: string
+}
+const share = (label: string, value: number, tone: Share['tone']): Share => ({ label, value, tone })
+const tiles = computed<Tile[]>(() => {
+  const run = runs.value
+  const session = sessions.value
+  const job = jobs.value
+  const all: Tile[] = [
+    { key: 'runs', label: 'Runs', icon: Workflow, value: figure(run, run?.total ?? 0), none: 'None yet',
+      parts: known(run) ? [share('in progress', run!.active, 'running'), share('failed', run!.failed, 'failed'), share('ended', Math.max(0, run!.total - run!.active - run!.failed), 'muted')] : undefined },
+    { key: 'notebooks', label: 'Notebooks', icon: NotebookPen, value: figure(session, session?.total ?? 0), none: 'None running',
+      parts: known(session) ? [share('running', session!.running, 'running'), share('starting', session!.starting, 'sky'), share('stopped', session!.stopped, 'muted')] : undefined },
+    { key: 'applets', label: 'Applets', icon: AppWindow, value: figure(applets.value, inUse.value.length), none: 'None live',
+      parts: known(applets.value) ? [share('live', appletCount('Live'), 'ok'), share('paused', appletCount('Paused'), 'muted'), share('waiting for approval', appletCount('Waiting for approval'), 'warn'), share('not served', appletCount('Not served'), 'failed'), share('private', appletCount('Private'), 'navy')] : undefined },
+    { key: 'workflows', label: 'Workflows', icon: GitBranch, value: figure(flows.value, flows.value?.rows.length ?? 0), none: 'None yet',
+      parts: known(flows.value) ? [share('on', flowCount('on'), 'ok'), share('paused', flowCount('paused'), 'muted'), share('draft', flowCount('draft'), 'navy'), share('to approve', flowCount('waiting_for_approval'), 'warn')] : undefined },
+    { key: 'jobs', label: 'System jobs', icon: ListTodo, value: `${job?.more && known(job) ? 'at least ' : ''}${figure(job, job?.total ?? 0)}`, none: 'None in progress',
+      parts: known(job) ? [share('in progress', job!.active, 'running'), ...(job!.more ? [] : [share('ended', Math.max(0, job!.total - job!.active), 'muted')])] : undefined },
+  ]
+  return all.filter((tile) => shown[tile.key].value)
+})
+const facts = (tile: Tile) => (tile.parts ?? []).filter((part) => part.value > 0)
+const chosenTile = computed(() => tiles.value.find((tile) => `monitor-${tile.key}` === open.value) ?? null)
 </script>
 
 <template>
   <Notice v-if="!groupId" tone="info" title="No group chosen">Choose a group above</Notice>
   <!-- A scroll area holds its own hidden labels, which would otherwise widen the page. -->
-  <div v-else class="space-y-8 [&_.overflow-x-auto]:relative" data-monitor>
+  <div v-else class="space-y-4 sm:space-y-8 [&_.overflow-x-auto]:relative" data-monitor>
     <Notice v-if="offWords" tone="info" data-feature-off>{{ offWords }}</Notice>
     <section v-if="waiting.length" class="surface overflow-hidden border-status-warn/40" aria-labelledby="monitor-waiting-heading" data-monitor-waiting>
-      <h2 id="monitor-waiting-heading" class="flex items-center gap-2.5 border-b border-border-subtle px-5 py-3 type-card-title"><IconTile :icon="ClipboardCheck" tone="warn" size="xs" /> Needs you</h2>
+      <h2 id="monitor-waiting-heading" class="flex items-center gap-2.5 border-b border-border-subtle px-5 py-2.5 type-card-title sm:py-3"><IconTile :icon="ClipboardCheck" tone="warn" size="xs" /> Needs you <span class="text-sm font-normal tabular-nums text-muted-foreground">{{ formatCount(waiting.length) }}</span></h2>
       <ul class="divide-y divide-border-subtle">
-        <li v-for="item in waiting" :key="item.key" class="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3">
+        <li v-for="item in waiting" :key="item.key" class="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-2.5 sm:py-3">
           <IconTile :icon="item.key === 'failed-runs' ? CircleX : GitBranch" :tone="item.key === 'failed-runs' ? 'failed' : 'warn'" size="sm" class="max-sm:hidden" />
           <span class="min-w-0 flex-1 basis-56">
             <span class="block text-sm font-medium text-foreground">{{ item.title }}</span>
@@ -163,85 +176,66 @@ const flowShares = computed<Share[]>(() => [
 
     <section aria-labelledby="monitor-overview">
       <h2 id="monitor-overview" class="sr-only">Overview</h2>
-      <div class="grid gap-3 sm:gap-4" :class="cells">
-        <OverviewCell
-          v-if="shown.runs.value"
-          label="Runs"
-          :icon="Workflow"
-          :parts="known(runs) ? runShares : undefined"
-          :to="toSection('monitor-runs')"
-          :chosen="open === 'monitor-runs'"
-          data-monitor-cell="runs"
-        >
-          <template #value>{{ figure(runs, runs?.total ?? 0) }}</template>
-          <template v-if="known(runs)">
-            <!-- What asks for attention; the state filter below holds every other count. -->
-            <span v-if="runs!.active"><b>{{ formatCount(runs!.active) }}</b> in progress</span>
-            <span v-if="runs!.failed"><b>{{ formatCount(runs!.failed) }}</b> failed</span>
-            <span v-if="runs!.total - runs!.active - runs!.failed > 0"><b>{{ formatCount(runs!.total - runs!.active - runs!.failed) }}</b> ended</span>
+      <div class="grid gap-4 max-sm:hidden" :class="cells">
+        <OverviewCell v-for="tile in tiles" :key="tile.key" :label="tile.label" :icon="tile.icon" :parts="tile.parts" :to="toSection(`monitor-${tile.key}`)" :chosen="open === `monitor-${tile.key}`" :data-monitor-cell="tile.key">
+          <template #value>{{ tile.value }}</template>
+          <template v-if="tile.parts">
+            <span v-for="part in facts(tile)" :key="part.label"><b>{{ formatCount(part.value) }}</b> {{ part.label }}</span>
+            <span v-if="!facts(tile).length">{{ tile.none }}</span>
           </template>
         </OverviewCell>
-        <OverviewCell v-if="shown.notebooks.value" label="Notebooks" :icon="NotebookPen" :to="toSection('monitor-notebooks')" :chosen="open === 'monitor-notebooks'" data-monitor-cell="notebooks">
-          <template #value>{{ figure(sessions, sessions?.total ?? 0) }}</template>
-          <template v-if="known(sessions)">
-            <span v-if="sessions!.running"><b>{{ formatCount(sessions!.running) }}</b> running</span>
-            <span v-if="sessions!.starting"><b>{{ formatCount(sessions!.starting) }}</b> starting</span>
-            <span v-if="sessions!.stopped"><b>{{ formatCount(sessions!.stopped) }}</b> stopped</span>
-          </template>
-        </OverviewCell>
-        <OverviewCell v-if="shown.applets.value" label="Applets" :icon="AppWindow" :to="toSection('monitor-applets')" :chosen="open === 'monitor-applets'" data-monitor-cell="applets">
-          <template #value>{{ figure(applets, inUse.length) }}</template>
-          <template v-if="known(applets)">
-            <span v-if="appletCount('Live')"><b>{{ formatCount(appletCount('Live')) }}</b> live</span>
-            <span v-if="appletCount('Paused')"><b>{{ formatCount(appletCount('Paused')) }}</b> paused</span>
-            <span v-if="appletCount('Waiting for approval')"><TriangleAlert /><b>{{ formatCount(appletCount('Waiting for approval')) }}</b> waiting for approval</span>
-            <span v-if="appletCount('Not served')"><b>{{ formatCount(appletCount('Not served')) }}</b> not served</span>
-            <span v-if="appletCount('Private')"><b>{{ formatCount(appletCount('Private')) }}</b> private</span>
-          </template>
-        </OverviewCell>
-        <!-- Its facts lead to different places, so the cell itself is no link (as OverviewCell without `to`). -->
-        <OverviewCell v-if="shown.workflows.value" label="Workflows" :icon="GitBranch" :parts="known(flows) ? flowShares : undefined" :chosen="open === 'monitor-workflows'" data-monitor-cell="workflows">
-          <template #value>
-            <RouterLink :to="toSection('monitor-workflows')" class="hover:underline">{{ figure(flows, flows?.rows.length ?? 0) }}</RouterLink>
-          </template>
-          <template v-if="known(flows)">
-            <span v-if="flowCount('on')"><RouterLink :to="toSection('monitor-workflows', { state: 'on' })" class="hover:text-foreground hover:underline"><b>{{ formatCount(flowCount('on')) }}</b> on</RouterLink></span>
-            <span v-if="flowCount('paused')"><RouterLink :to="toSection('monitor-workflows', { state: 'paused' })" class="hover:text-foreground hover:underline"><b>{{ formatCount(flowCount('paused')) }}</b> paused</RouterLink></span>
-            <span v-if="flowCount('draft')"><RouterLink :to="toSection('monitor-workflows', { state: 'draft' })" class="hover:text-foreground hover:underline"><b>{{ formatCount(flowCount('draft')) }}</b> draft</RouterLink></span>
-            <span v-if="toApprove" class="text-status-warn"><RouterLink :to="changesWaiting ? approvals : firstWaiting" class="hover:text-foreground hover:underline"><b>{{ formatCount(toApprove) }}</b> to approve</RouterLink></span>
-          </template>
-        </OverviewCell>
-        <OverviewCell v-if="shown.jobs.value" label="System jobs" :icon="ListTodo" :to="toSection('monitor-jobs')" :chosen="open === 'monitor-jobs'" data-monitor-cell="jobs">
-          <template #value>{{ jobs?.more && known(jobs) ? 'at least ' : '' }}{{ figure(jobs, jobs?.total ?? 0) }}</template>
-          <span v-if="known(jobs) && jobs!.active"><b>{{ formatCount(jobs!.active) }}</b> in progress</span>
-          <span v-else-if="known(jobs)">None in progress</span>
-        </OverviewCell>
+      </div>
+      <!-- A phone has one row to choose from, and the parts of the chosen one below it. -->
+      <div class="surface overflow-hidden sm:hidden">
+        <nav class="flex gap-1 p-1.5" aria-label="Sections">
+          <RouterLink
+            v-for="tile in tiles"
+            :key="tile.key"
+            :to="toSection(`monitor-${tile.key}`)"
+            class="flex min-w-0 flex-1 flex-col items-center rounded-lg py-2 text-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            :class="chosenTile?.key === tile.key ? 'bg-primary/10 text-primary' : 'text-muted-foreground'"
+            :aria-current="chosenTile?.key === tile.key ? 'true' : undefined"
+            :data-monitor-pick="tile.key"
+          >
+            <span class="font-display text-lg font-semibold leading-6 tabular-nums" :class="chosenTile?.key === tile.key ? '' : 'text-foreground'">{{ tile.parts ? tile.value.replace(/^at least (.+)$/, '$1+') : '-' }}</span>
+            <span class="whitespace-nowrap text-[11px] font-medium leading-4 tracking-tight">{{ tile.label }}</span>
+          </RouterLink>
+        </nav>
+        <div v-if="chosenTile" class="border-t border-border-subtle px-4 py-3">
+          <ShareBar v-if="chosenTile.parts" :parts="chosenTile.parts" />
+          <p class="flex flex-wrap gap-x-4 text-[13px] leading-[18px] text-muted-foreground" :class="chosenTile.parts ? 'mt-2' : ''">
+            <template v-if="!chosenTile.parts">{{ chosenTile.value }}</template>
+            <span v-for="part in facts(chosenTile)" :key="part.label"><b class="font-medium text-foreground">{{ formatCount(part.value) }}</b> {{ part.label }}</span>
+            <span v-if="chosenTile.parts && !facts(chosenTile).length">{{ chosenTile.none }}</span>
+            <InfoHint v-if="chosenTile.key === 'runs' && runsNote" :label="runsNote" name="About these runs" class="ml-auto" />
+          </p>
+        </div>
       </div>
     </section>
 
     <section v-if="shown.runs.value" v-show="open === 'monitor-runs'" id="monitor-runs" class="scroll-mt-20" aria-labelledby="monitor-runs-heading">
-      <SectionHeading id="monitor-runs-heading" title="Runs" :icon="Workflow" :info="runsNote" class="!mb-3" />
+      <SectionHeading id="monitor-runs-heading" title="Runs" :icon="Workflow" :info="runsNote" class="!mb-3 max-sm:sr-only" />
       <p v-if="runs?.partial" class="-mt-1 mb-3 type-secondary">Loaded runs only</p>
       <TasksPanel in-place :refresh-revision="runsRevision" :group-id="groupId" :sessions="false" :overview="false" :tes="shown.tes.value" :workflows="shown.workflows.value" @tally="(value) => (runs = value)" />
     </section>
 
     <section v-if="shown.notebooks.value" v-show="open === 'monitor-notebooks'" id="monitor-notebooks" class="scroll-mt-20" aria-labelledby="monitor-notebooks-heading">
-      <SectionHeading id="monitor-notebooks-heading" title="Notebooks" :icon="NotebookPen" class="!mb-3" />
+      <SectionHeading id="monitor-notebooks-heading" title="Notebooks" :icon="NotebookPen" class="!mb-3 max-sm:sr-only" />
       <SessionsCard :group-id="groupId" :refresh-revision="runsRevision" @tally="(value) => (sessions = value)" />
     </section>
 
     <section v-if="shown.applets.value" v-show="open === 'monitor-applets'" id="monitor-applets" class="scroll-mt-20" aria-labelledby="monitor-applets-heading">
-      <SectionHeading id="monitor-applets-heading" title="Applets" :icon="AppWindow" class="!mb-3" />
+      <SectionHeading id="monitor-applets-heading" title="Applets" :icon="AppWindow" class="!mb-3 max-sm:sr-only" />
       <AppletsPanel :refresh-revision="props.refreshRevision" :heading="false" reviews :group-name="groupName" @listed="(value) => (applets = value)" />
     </section>
 
     <section v-if="shown.workflows.value" v-show="open === 'monitor-workflows'" id="monitor-workflows" class="scroll-mt-20" aria-labelledby="monitor-workflows-heading">
-      <SectionHeading id="monitor-workflows-heading" title="Workflows" :icon="GitBranch" class="!mb-3" />
+      <SectionHeading id="monitor-workflows-heading" title="Workflows" :icon="GitBranch" class="!mb-3 max-sm:sr-only" />
       <WorkflowsPanel :refresh-revision="props.refreshRevision" :heading="false" @listed="(value) => (flows = value)" />
     </section>
 
     <section v-if="shown.jobs.value" v-show="open === 'monitor-jobs'" id="monitor-jobs" class="scroll-mt-20" aria-labelledby="monitor-jobs-heading">
-      <SectionHeading id="monitor-jobs-heading" title="System jobs" :icon="ListTodo" info="Track or cancel staging, provenance and maintenance jobs." />
+      <SectionHeading id="monitor-jobs-heading" title="System jobs" :icon="ListTodo" info="Track or cancel staging, provenance and maintenance jobs." class="max-sm:sr-only" />
       <JobsPanel in-place :refresh-revision="runsRevision" :runs="false" @tally="(value) => (jobs = value)" />
     </section>
   </div>

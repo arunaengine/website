@@ -172,7 +172,7 @@ const person = (id: string) => names.person?.(id) || truncateMiddle(id, 8, 4)
               <dt>Workflow</dt>
               <dd><RouterLink :to="studioTo(automation.automation_id, automation.host_node ?? nodeId)" class="text-primary hover:underline">{{ automation.name }}</RouterLink></dd>
             </div>
-            <div class="max-sm:col-span-2"><dt>Started because</dt><dd>{{ started }}</dd></div>
+            <div class="max-sm:col-span-2"><dt>Start</dt><dd>{{ started }}</dd></div>
             <div v-for="value in given" :key="value.key" :data-value="value.key"><dt>{{ value.label }}</dt><dd :title="value.value">{{ truncateMiddle(value.value, 24, 20) }}</dd></div>
             <div><dt>Trigger</dt><dd>{{ TRIGGER_NAMES[run.trigger_kind] ?? 'Not stated' }}</dd></div>
             <div><dt>Created</dt><dd>{{ formatDateTime(run.created_at) }}</dd></div>

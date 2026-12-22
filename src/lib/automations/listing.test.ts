@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Automation, AutomationRun } from '@/lib/api/automations'
-import { fromEvent, hasEvents, listRows, listState, progressText, publicRows, rowState, startGroup, waitingLine } from './listing'
+import { fromEvent, hasEvents, listRows, listState, progressText, publicRows, rowState, startGroup, stepCount, waitingLine } from './listing'
 
 const spec = { triggers: [{ kind: 'manual' as const }], conditions: { mode: 'all' as const, items: [] }, stages: [], scope: {} as Automation['spec']['scope'] }
 const automation = (id: string, extra: Partial<Automation> = {}): Automation => ({
@@ -38,6 +38,8 @@ describe('starts in the list of runs', () => {
     expect(progressText({ state: 'running', stages: [stage('succeeded'), stage('running'), stage('pending')], reason: null })).toBe('1 of 3 steps completed')
     expect(progressText({ state: 'running', stages: [], reason: null })).toBe('Not stated')
     expect(progressText({ state: 'skipped', stages: [], reason: 'It was Saturday.' })).toBe('Not started. It was Saturday.')
+    expect(stepCount({ state: 'running', stages: [stage('succeeded'), stage('running'), stage('pending')] })).toBe('1 of 3')
+    expect(stepCount({ state: 'skipped', stages: [] })).toBeNull()
   })
 
   it('groups the states the list filters by and knows which starts came from events', () => {

@@ -101,6 +101,7 @@ const TasksPanel = compileClientComponent(new URL('./TasksPanel.vue', import.met
   '@/components/compute/KindTile.vue': moduleDefault(Empty),
   '@/components/ui/SectionHeading.vue': moduleDefault(Empty),
   '@/components/ui/StatusPill.vue': moduleDefault(Empty),
+  '@/components/ui/Tooltip.vue': moduleDefault(Empty),
   '@/components/compute/TaskDetailPanel.vue': moduleDefault(DetailStub),
   '@/components/compute/NewRunMenu.vue': moduleDefault(Empty),
   '@/composables/useTes': {
@@ -666,7 +667,7 @@ describe('starts of workflows in the run list', () => {
     await flush()
 
     expect(startRows(mounted.root)[0]).toContain('Share checked reads')
-    expect(startRows(mounted.root)[0]).toContain('Manual start by Lena Fischer')
+    expect(startRows(mounted.root)[0]).toContain('Started by Lena Fischer')
     expect(startRows(mounted.root)[0]).toContain('1 of 2 steps completed')
     await bubbleClick(element(mounted.root, (node) => node.tag === 'tr' && node.props['data-start-run'] !== undefined))
     expect(push).toHaveBeenLastCalledWith({ name: 'workflow-start', params: { startId: 'F1' }, query: { node: 'node-3' } })

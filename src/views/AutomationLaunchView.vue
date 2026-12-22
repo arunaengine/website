@@ -183,7 +183,7 @@ const runsRoute = computed(() => ({ name: 'compute', query: { tab: 'monitor', wo
                 </dd>
               </div>
               <div>
-                <dt class="text-xs text-muted-foreground">Starts when</dt>
+                <dt class="text-xs text-muted-foreground">Trigger</dt>
                 <dd v-for="(trigger, index) in automation.spec.triggers" :key="index">{{ triggerSummary(trigger, at, names) }}</dd>
               </div>
             </dl>

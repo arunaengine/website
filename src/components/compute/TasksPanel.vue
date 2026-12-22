@@ -15,6 +15,7 @@ import IconButton from '@/components/ui/IconButton.vue'
 import Input from '@/components/ui/Input.vue'
 import ListPager from '@/components/ui/ListPager.vue'
 import StatusPill from '@/components/ui/StatusPill.vue'
+import Tooltip from '@/components/ui/Tooltip.vue'
 import { stateTone } from '@/lib/stateBadge'
 import ListShell from '@/components/ui/ListShell.vue'
 import ListSkeleton from '@/components/ui/ListSkeleton.vue'
@@ -29,7 +30,7 @@ import { useNow } from '@/composables/useNow'
 import { useRefresh } from '@/composables/useRefresh'
 import { useFirstPaint } from '@/composables/useFirstPaint'
 import { useRealmNodes } from '@/composables/useRealmNodes'
-import { errorMessage, formatBytes, formatDateTime, formatDuration, relativeTime, truncateMiddle } from '@/lib/utils'
+import { errorMessage, formatBytes, formatDateTime, formatDuration, relativeTime, spaced, truncateMiddle } from '@/lib/utils'
 import { follow, onWake } from '@/lib/poll'
 import { sessionRuntime } from '@/lib/notebook/submit'
 import { sessionRuntimeById } from '@/lib/notebook/runtimes'
@@ -42,7 +43,7 @@ import { useStartNames } from '@/components/compute/starts/names'
 import { useStartAccess } from '@/components/compute/starts/access'
 import { activeGroupId } from '@/composables/useGroupSelection'
 import { featureEnabled } from '@/lib/config'
-import { progressText, startGroup } from '@/lib/automations/listing'
+import { progressText, startGroup, stepCount } from '@/lib/automations/listing'
 import { againLead } from '@/lib/automations/starting'
 import { runEnded, runRejected, runState } from '@/lib/automations/states'
 import { startedText } from '@/lib/automations/words'
@@ -521,7 +522,7 @@ function taskResources(task: TesTask): string {
   if (r.cpu_cores != null) parts.push(`${r.cpu_cores}\u00a0CPU`)
   if (r.ram_gb != null) parts.push(formatBytes(r.ram_gb * 1e9))
   if (r.disk_gb != null) parts.push(`${formatBytes(r.disk_gb * 1e9)} disk`)
-  return parts.join(', ')
+  return spaced(parts)
 }
 
 function resourcesHint(task: TesTask): string | undefined {
@@ -945,9 +946,9 @@ onUnmounted(() => {
 
       <div v-else class="overflow-x-auto">
         <table class="data-table data-table-tall">
-          <thead>
+          <thead class="max-sm:hidden">
             <tr>
-              <th class="w-12 pl-5 pr-0"><span class="max-sm:sr-only">Kind</span></th>
+              <th class="w-12 pl-5 pr-0">Kind</th>
               <th class="pl-5">Run</th>
               <th class="hidden sm:table-cell">State</th>
               <th v-if="desktop" class="hidden lg:table-cell">Runs on</th>
@@ -979,7 +980,7 @@ onUnmounted(() => {
                       @click.stop
                     >{{ runTitle(task) }}</RouterLink>
                     <span v-else class="line-clamp-2 break-words font-medium text-foreground">{{ runTitle(task) }}</span>
-                    <span class="mt-1 block text-xs text-muted-foreground">{{ kindLine(task) }}<span v-if="taskResources(task)" :title="resourcesHint(task)">, {{ taskResources(task) }}</span></span>
+                    <span class="mt-1 block text-xs text-muted-foreground"><span :title="resourcesHint(task)">{{ spaced([kindLine(task), taskResources(task)]) }}</span></span>
                   </span>
                 </span>
                 <span class="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 sm:hidden">
@@ -1063,19 +1064,22 @@ onUnmounted(() => {
               <td class="w-12 pl-5 pr-0 max-sm:align-top max-sm:pt-3">
                 <KindTile :icon="GitBranch" label="Workflow start" />
               </td>
-              <td class="w-full max-w-0 !py-2.5 pl-5">
+              <td class="w-full max-w-0 pl-5">
                 <button type="button" class="line-clamp-2 break-words text-left font-medium text-foreground hover:underline" @click.stop="openStart(run)">{{ startName(run) }}</button>
                 <span class="mt-1 block text-xs text-muted-foreground sm:truncate" :title="startText(run)">{{ startText(run) }}</span>
-                <span class="block text-xs text-muted-foreground sm:truncate" :title="progressText(run)">{{ progressText(run) }}</span>
                 <span class="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 sm:hidden">
-                  <StatusPill v-if="runState(run).tone === 'done'" :state="runState(run).label" tone="done" />
-                  <StatusPill v-else :state="runState(run).label" :tone="runState(run).tone" />
+                  <Tooltip :label="progressText(run)"><StatusPill :state="runState(run).label" :tone="runState(run).tone" tabindex="0" /></Tooltip>
+                  <span v-if="stepCount(run)" class="text-xs tabular-nums text-muted-foreground">{{ stepCount(run) }}<span class="sr-only"> steps completed</span></span>
+                  <span v-else class="sr-only">{{ progressText(run) }}</span>
                   <span v-if="run.created_at" class="text-xs text-muted-foreground">{{ relativeTime(run.created_at) }}</span>
                 </span>
               </td>
               <td class="hidden whitespace-nowrap sm:table-cell">
-                <StatusPill v-if="runState(run).tone === 'done'" :state="runState(run).label" tone="done" />
-                <StatusPill v-else :state="runState(run).label" :tone="runState(run).tone" />
+                <span class="inline-flex items-center gap-2">
+                  <Tooltip :label="progressText(run)"><StatusPill :state="runState(run).label" :tone="runState(run).tone" tabindex="0" /></Tooltip>
+                  <span v-if="stepCount(run)" class="text-xs tabular-nums text-muted-foreground">{{ stepCount(run) }}<span class="sr-only"> steps completed</span></span>
+                  <span v-else class="sr-only">{{ progressText(run) }}</span>
+                </span>
               </td>
               <td v-if="desktop" class="hidden whitespace-nowrap text-[13px] lg:table-cell">Realm</td>
               <td v-else class="hidden whitespace-nowrap text-[13px] lg:table-cell">{{ displayName(run.holder ?? localNodeId) }}</td>
@@ -1095,10 +1099,12 @@ onUnmounted(() => {
       </div>
 
       <template #footer>
-        <div class="flex flex-wrap items-center justify-between gap-2 text-xs tabular-nums text-muted-foreground">
-          <ListPager v-if="rows.length > 10" class="w-full px-0 py-0" :page="page" :page-size="pageSize" :total="rows.length" :partial="unanswered" @update:page="(next: number) => (page = next)" @update:page-size="(size: number) => (pageSize = size)" />
-          <span v-else-if="unanswered" data-runs-count>{{ rows.length }} of an unknown number of runs</span>
-          <span v-else data-runs-count>{{ rows.length }} of {{ placedTasks.length + placedWorkflowRuns.length + placedStarts.length }} {{ placedTasks.length + placedWorkflowRuns.length + placedStarts.length === 1 ? 'run' : 'runs' }}</span>
+        <ListPager v-if="rows.length > 10" :page="page" :page-size="pageSize" :total="rows.length" :partial="unanswered" @update:page="(next: number) => (page = next)" @update:page-size="(size: number) => (pageSize = size)" />
+        <div v-if="rows.length <= 10 || anyMore || olderHidden || pagesLoaded > 1" class="flex flex-wrap items-center justify-between gap-2 text-xs tabular-nums text-muted-foreground" :class="rows.length > 10 ? 'px-5 pb-2.5' : ''">
+          <template v-if="rows.length <= 10">
+            <span v-if="unanswered" data-runs-count>{{ rows.length }} of an unknown number of runs</span>
+            <span v-else data-runs-count>{{ rows.length }} of {{ placedTasks.length + placedWorkflowRuns.length + placedStarts.length }} {{ placedTasks.length + placedWorkflowRuns.length + placedStarts.length === 1 ? 'run' : 'runs' }}</span>
+          </template>
           <Button v-if="anyMore" variant="outline" size="sm" :disabled="refreshing" :aria-busy="refreshing" @click="fetchList({ more: true })">
             <Spinner v-if="refreshing" label="Loading more runs" class="text-current" /> Load more
           </Button>

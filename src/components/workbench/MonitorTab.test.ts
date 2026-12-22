@@ -48,6 +48,8 @@ const MonitorTab = compileClientComponent(new URL('./MonitorTab.vue', import.met
   'vue-router': { RouterLink: Link, useRoute: () => route },
   '@lucide/vue': new Proxy({}, { get: () => Empty }),
   '@/components/dashboard/OverviewCell.vue': moduleDefault(Cell),
+  '@/components/ui/InfoHint.vue': moduleDefault(Empty),
+  '@/components/ui/ShareBar.vue': moduleDefault(Empty),
   '@/components/ui/Notice.vue': moduleDefault(Plain('aside')),
   '@/components/ui/SectionHeading.vue': moduleDefault(Empty),
   '@/components/applets/AppletsPanel.vue': moduleDefault(Section('applets', 'listed')),
@@ -129,7 +131,7 @@ describe('the Monitor of a group', () => {
     mounted.app.unmount()
   })
 
-  it('opens the review of the one waiting workflow and the approvals list for a waiting change', async () => {
+  it('opens the review of every waiting workflow and counts each workflow once', async () => {
     const mounted = await mountApp(MonitorTab)
     emits.workflows!('listed', {
       rows: [
@@ -140,9 +142,12 @@ describe('the Monitor of a group', () => {
       missing: [],
     })
     await flush()
-    const links = nodes(cell(mounted.root, 'workflows')).filter((node) => node.tag === 'a').map((node) => [content(node).trim(), JSON.parse(String(node.props['data-to']))])
-    expect(links).toContainEqual(['2 to approve', { name: 'group', params: { id: 'g1' }, query: { tab: 'approvals' } }])
-    expect(links).toContainEqual(['1 paused', { query: { state: 'paused' }, hash: '#monitor-workflows' }])
+    const waiting = element(mounted.root, (node) => node.props['data-monitor-waiting'] !== undefined)
+    const links = nodes(waiting).filter((node) => node.tag === 'a').map((node) => [content(node).trim(), JSON.parse(String(node.props['data-to'])).query])
+    expect(links).toEqual([['Review', { tab: 'approvals', open: 'workflow:F1' }], ['Review', { tab: 'approvals', open: 'workflow:F2' }]])
+    // The parts add up to the three workflows, also while a change of one that is on waits.
+    expect(content(cell(mounted.root, 'workflows')).replace(/\s+/g, ' ')).toContain('1 on1 paused1 to approve')
+    expect(cell(mounted.root, 'workflows').props['data-to']).toBe(JSON.stringify({ query: {}, hash: '#monitor-workflows' }))
     mounted.app.unmount()
   })
 

@@ -106,6 +106,12 @@ export function progressText(run: Pick<AutomationRun, 'state' | 'stages' | 'reas
   return `${formatNumber(done)} of ${formatNumber(total)} ${total === 1 ? 'step' : 'steps'} completed`
 }
 
+/** "2 of 4", the count beside a state; null for a start without steps. */
+export function stepCount(run: Pick<AutomationRun, 'state' | 'stages'>): string | null {
+  if (run.state === 'skipped' || !run.stages.length) return null
+  return `${formatNumber(run.stages.filter((stage) => stage.state === 'succeeded').length)} of ${formatNumber(run.stages.length)}`
+}
+
 /** The groups of the runs list a start counts in; starts add waiting, attention and skipped. */
 export type StartGroup = 'active' | 'done' | 'failed' | 'canceled' | 'waiting' | 'attention' | 'skipped' | 'unknown'
 
