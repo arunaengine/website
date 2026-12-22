@@ -355,7 +355,7 @@ async function save() {
             </OverviewCell>
             <OverviewCell v-if="groupOptions.length" class="@container" :label="bars ? 'Stored by group' : 'Groups'" :icon="Users" :parts="bars?.groups" :to="{ query: { tab: 'groups' } }">
               <template #value>{{ bars ? formatBinary(storedByGroups) : formatNumber(groupOptions.length) }}</template>
-              <template v-if="bars" #unit>in {{ formatNumber(groupFigures!.length) }} {{ groupFigures!.length === 1 ? 'group' : 'groups' }}</template>
+              <template v-if="bars" #unit><span class="@max-[17rem]:hidden">in </span>{{ formatNumber(groupFigures!.length) }} {{ groupFigures!.length === 1 ? 'group' : 'groups' }}</template>
               <ShareNames v-if="bars" :parts="bars.groups" />
             </OverviewCell>
           </div>
