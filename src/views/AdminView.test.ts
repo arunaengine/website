@@ -235,7 +235,7 @@ describe('the realm secrets tab', () => {
 
     await click(button(root, 'Refresh page'))
     expect(content(realm)).toBe('Realm secrets writable r1')
-    expect(content(node)).toBe('Node\'s secrets writable r1')
+    expect(content(node)).toBe('Node secrets writable r1')
     app.unmount()
   })
 
