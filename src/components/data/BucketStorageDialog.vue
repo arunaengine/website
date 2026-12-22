@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Where a new bucket is stored. The default is this node. Several nodes show the ways
 // to keep copies, and the advanced options hold the per-node settings.
-import { HardDrive } from '@lucide/vue'
+import { ChevronDown, HardDrive } from '@lucide/vue'
 import { computed, ref, watch } from 'vue'
 import CreateSettings from '@/components/distributed/CreateSettings.vue'
 import StorageFeatureLink from '@/components/distributed/StorageFeatureLink.vue'
@@ -93,8 +93,8 @@ function apply() {
           <MemberPicker v-model="draft.members" :preset="draft.preset" />
           <Notice v-if="problem" tone="warning">{{ problem }}</Notice>
         </div>
-        <details class="rounded-md border border-border px-4 py-3">
-          <summary class="cursor-pointer text-sm font-medium text-foreground">Advanced options</summary>
+        <details class="group/more rounded-md border border-border px-4 py-3">
+          <summary class="flex cursor-pointer list-none items-center justify-between gap-2 text-sm font-medium text-foreground">Advanced <ChevronDown class="size-4 shrink-0 transition-transform group-open/more:rotate-180" aria-hidden="true" /></summary>
           <div class="mt-4 space-y-5">
             <div class="space-y-2">
               <h3 class="text-sm font-medium text-foreground">Per node</h3>

@@ -3,7 +3,7 @@
 // the node that holds the bucket, or with aruna-cli over its HTTPS tunnel. Direct SMB needs only a
 // key; NFS binds an enrolled computer through a key. Every call goes to the bucket's node.
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
-import { ArchiveRestore, ChevronRight, HardDrive, Plus, RotateCw } from '@lucide/vue'
+import { ArchiveRestore, ChevronDown, HardDrive, Plus, RotateCw } from '@lucide/vue'
 import Button from '@/components/ui/Button.vue'
 import CopyButton from '@/components/ui/CopyButton.vue'
 import Dialog from '@/components/ui/Dialog.vue'
@@ -653,8 +653,8 @@ const userId = computed(() => currentUser.value?.id ?? '')
                     </template>
                   </div>
                   <div>
-                    <button type="button" class="flex items-center gap-1 text-xs font-medium text-foreground/80 hover:text-foreground" :aria-expanded="more" @click="more = !more">
-                      <ChevronRight :class="['h-3.5 w-3.5 transition-transform', more && 'rotate-90']" /> More settings
+                    <button type="button" class="flex w-full items-center justify-between gap-2 py-1 text-left text-sm font-medium text-foreground" :aria-expanded="more" @click="more = !more">
+                      More settings <ChevronDown class="size-4 shrink-0 transition-transform" :class="more ? 'rotate-180' : ''" aria-hidden="true" />
                     </button>
                     <div v-if="more" class="mt-3 grid gap-3 sm:grid-cols-3">
                       <label class="block space-y-1 sm:col-span-3">

@@ -18,7 +18,7 @@ import type { DatasetHistoryState } from '@/composables/useDatasetHistory'
 import { compareVersions, type VersionComparison } from '@/lib/api'
 import { branchLabel, fileChangeLabel, propertyRow, shortVersion } from '@/lib/versions'
 import { errorMessage, truncateMiddle } from '@/lib/utils'
-import { ArrowRight, GitCompare } from '@lucide/vue'
+import { ArrowRight, ChevronDown, GitCompare } from '@lucide/vue'
 
 // A title and description name one opened version; picking other sides shows plain Changes.
 const props = defineProps<{ history: DatasetHistoryState; from: string; to: string; title?: string; description?: string }>()
@@ -167,9 +167,10 @@ const same = computed(() => Boolean(result.value?.from) && result.value?.from ==
           </table>
         </div>
 
-        <details v-if="result.files.length">
-          <summary class="cursor-pointer text-xs font-medium text-muted-foreground hover:text-foreground">
+        <details v-if="result.files.length" class="group/files">
+          <summary class="flex cursor-pointer list-none items-center justify-between gap-2 py-1 text-sm font-medium text-foreground">
             {{ result.files.length === 1 ? '1 file changed' : `${result.files.length} files changed` }}
+            <ChevronDown class="size-4 shrink-0 transition-transform group-open/files:rotate-180" aria-hidden="true" />
           </summary>
           <ul class="mt-2 space-y-1 text-xs">
             <li v-for="file in result.files" :key="file.path">

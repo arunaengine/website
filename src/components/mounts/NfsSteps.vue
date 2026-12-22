@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // The steps on a Linux computer for one NFS mount: TLS once, then mount, then unmount.
 import { computed, ref } from 'vue'
-import { ChevronRight } from '@lucide/vue'
+import { ChevronDown } from '@lucide/vue'
 import CommandBox from '@/components/mounts/CommandBox.vue'
 import MountStep from '@/components/mounts/MountStep.vue'
 import type { NfsMount } from '@/lib/api'
@@ -20,8 +20,8 @@ const atStart = ref(false)
     </MountStep>
     <MountStep :number="2" title="Mount" where="The same computer" needs="Step 1">
       <CommandBox :text="lines.mount" label="Copy the mount command" />
-      <button type="button" class="flex items-center gap-1 text-xs font-medium text-foreground/80 hover:text-foreground" :aria-expanded="atStart" @click="atStart = !atStart">
-        <ChevronRight :class="['h-3.5 w-3.5 transition-transform', atStart && 'rotate-90']" /> Mount at every start
+      <button type="button" class="flex w-full items-center justify-between gap-2 py-1 text-left text-sm font-medium text-foreground" :aria-expanded="atStart" @click="atStart = !atStart">
+        Mount at every start <ChevronDown class="size-4 shrink-0 transition-transform" :class="atStart ? 'rotate-180' : ''" aria-hidden="true" />
       </button>
       <template v-if="atStart">
         <p class="text-xs text-muted-foreground">Add this line to /etc/fstab.</p>

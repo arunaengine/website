@@ -27,7 +27,7 @@ import { IMPORT_LIMIT_BYTES, importTableFile, previewTableImport, type ImportOpt
 import { failureText } from '@/lib/api/client'
 import { formatCount } from '@/lib/formatCount'
 import { formatBytes } from '@/lib/utils'
-import { Table2, X } from '@lucide/vue'
+import { ChevronDown, Table2, X } from '@lucide/vue'
 
 const props = defineProps<{ open: boolean; mode: 'file' | 'empty'; bucket: string; nodeId: string | null; namespaces: string[]; tables: TableRef[] }>()
 const emit = defineEmits<{ (e: 'update:open', value: boolean): void; (e: 'done'): void }>()
@@ -350,8 +350,8 @@ const resultItems = computed(() => (result.value ? [
           <ResultGrid :columns="sampleColumns" :rows="preview.sample_rows" label="Sample rows" />
         </section>
 
-        <details v-if="start === 'file' && preview" class="rounded-md border border-border px-3 py-2">
-          <summary class="cursor-pointer text-sm">Sorting and lookup columns</summary>
+        <details v-if="start === 'file' && preview" class="group/more rounded-md border border-border px-3 py-2">
+          <summary class="flex cursor-pointer list-none items-center justify-between gap-2 text-sm font-medium text-foreground">Sorting and lookup columns <ChevronDown class="size-4 shrink-0 transition-transform group-open/more:rotate-180" aria-hidden="true" /></summary>
           <div class="mt-2 grid gap-2 sm:grid-cols-2">
             <label class="block">
               <span class="text-xs font-medium text-muted-foreground">Sort by columns</span>

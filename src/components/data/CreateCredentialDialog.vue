@@ -16,7 +16,7 @@ import CopyButton from '@/components/ui/CopyButton.vue'
 import CreateGroupDialog from '@/components/groups/CreateGroupDialog.vue'
 import SecretPanel from '@/components/onboarding/SecretPanel.vue'
 import { computed, ref, watch } from 'vue'
-import { ChevronRight, Code2, KeyRound, Plus, ShieldAlert, X } from '@lucide/vue'
+import { ChevronDown, Code2, KeyRound, Plus, ShieldAlert, X } from '@lucide/vue'
 import { useAruna } from '@/composables/useAruna'
 import { useS3 } from '@/composables/useS3'
 import { shellQuote } from '@/lib/onboarding-config'
@@ -328,11 +328,12 @@ async function submitToken() {
           <div>
             <button
               type="button"
-              class="flex items-center gap-1 text-xs font-medium text-foreground/80 hover:text-foreground"
+              class="flex w-full items-center justify-between gap-2 py-1 text-left text-sm font-medium text-foreground"
+              :aria-expanded="showRestrictions"
               @click="showRestrictions = !showRestrictions"
             >
-              <ChevronRight :class="['h-3.5 w-3.5 transition-transform', showRestrictions && 'rotate-90']" />
               Path restrictions
+              <ChevronDown class="size-4 shrink-0 transition-transform" :class="showRestrictions ? 'rotate-180' : ''" aria-hidden="true" />
             </button>
             <div v-if="showRestrictions" class="mt-2 space-y-2">
               <div v-for="(restriction, index) in restrictions" :key="index" class="flex items-center gap-2">
@@ -351,11 +352,12 @@ async function submitToken() {
           <div>
             <button
               type="button"
-              class="flex items-center gap-1 text-xs font-medium text-foreground/80 hover:text-foreground"
+              class="flex w-full items-center justify-between gap-2 py-1 text-left text-sm font-medium text-foreground"
+              :aria-expanded="showEncrypted"
               @click="showEncrypted = !showEncrypted"
             >
-              <ChevronRight :class="['h-3.5 w-3.5 transition-transform', showEncrypted && 'rotate-90']" />
               Encrypted buckets
+              <ChevronDown class="size-4 shrink-0 transition-transform" :class="showEncrypted ? 'rotate-180' : ''" aria-hidden="true" />
             </button>
             <div v-if="showEncrypted" class="mt-2 space-y-2">
               <p class="text-xs leading-relaxed text-muted-foreground">

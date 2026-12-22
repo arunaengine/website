@@ -17,7 +17,7 @@ import type { DatasetHistoryState } from '@/composables/useDatasetHistory'
 import { ApiError, compareVersions, createBranch, type MergeConflictBody, type MergeResult } from '@/lib/api'
 import { fileChangeLabel, mergePreview, valueText, writeMessage, type MergePreview } from '@/lib/versions'
 import { errorMessage } from '@/lib/utils'
-import { GitCompare, GitMerge } from '@lucide/vue'
+import { ChevronDown, GitCompare, GitMerge } from '@lucide/vue'
 
 const props = defineProps<{
   history: DatasetHistoryState
@@ -244,9 +244,10 @@ const valueList = (values: unknown[]) => (values.length ? values.map(valueText).
               </tbody>
             </table>
           </div>
-          <details v-if="preview.files.length">
-            <summary class="cursor-pointer text-xs font-medium text-muted-foreground hover:text-foreground">
+          <details v-if="preview.files.length" class="group/files">
+            <summary class="flex cursor-pointer list-none items-center justify-between gap-2 py-1 text-sm font-medium text-foreground">
               {{ preview.files.length === 1 ? '1 file changed' : `${preview.files.length} files changed` }}
+              <ChevronDown class="size-4 shrink-0 transition-transform group-open/files:rotate-180" aria-hidden="true" />
             </summary>
             <ul class="mt-2 space-y-1 text-xs">
               <li v-for="file in preview.files" :key="file.path">
