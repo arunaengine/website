@@ -2,15 +2,12 @@
 // Where notices go besides the bell: the caller's notification emails and webhook, and for realm
 // admins the mail server the realm sends with. The bell's inbox stays the full record.
 import { computed, nextTick, ref, watch, type Ref } from 'vue'
-import { ChevronDown, Mail, Save, Send, Server } from '@lucide/vue'
-import IconTile from '@/components/ui/IconTile.vue'
+import { Mail, Save, Send, Server } from '@lucide/vue'
 import Button from '@/components/ui/Button.vue'
 import CopyButton from '@/components/ui/CopyButton.vue'
-import EmptyState from '@/components/ui/EmptyState.vue'
 import Input from '@/components/ui/Input.vue'
 import Notice from '@/components/ui/Notice.vue'
 import SectionRow from '@/components/settings/SectionRow.vue'
-import SectionHeading from '@/components/ui/SectionHeading.vue'
 import SectionSkeleton from '@/components/ui/SectionSkeleton.vue'
 import Select from '@/components/ui/Select.vue'
 import { useAruna } from '@/composables/useAruna'
@@ -74,7 +71,9 @@ const emailError = ref<string | null>(null)
 const hookError = ref<string | null>(null)
 const realmError = ref<string | null>(null)
 
-// The realm's mail server is set up further down this page.
+// Each channel is a row; its form opens below it. The realm's mail server is the last row.
+const emailOpen = ref(false)
+const hookOpen = ref(false)
 const realmOpen = ref(false)
 async function openRealmEmail() {
   realmOpen.value = true
@@ -326,140 +325,132 @@ const canSaveRealm = computed(() => Boolean(host.value.trim() && from.value.trim
 </script>
 
 <template>
-  <div class="space-y-8">
+  <div>
     <SectionSkeleton v-if="loading && !realm" :lines="4" />
-    <Notice v-else-if="loadError" tone="error">The notification settings could not be read: {{ loadError }}</Notice>
+    <Notice v-else-if="loadError" tone="error" class="mb-6">The notification settings could not be read: {{ loadError }}</Notice>
     <template v-else-if="realm">
-      <Notice v-if="onDevice" tone="info" title="Notifications use a realm server">
+      <Notice v-if="onDevice" tone="info" title="Notifications use a realm server" class="mb-6">
         Set email and webhooks in the web portal.
       </Notice>
       <template v-else>
-        <SectionRow v-if="!realm.configured && !optIn && !optInReadError" id="notify-email-heading" title="Email notifications" :note="isRealmAdmin ? 'Off' : 'Realm email is off'" :icon="Mail" info="An email only says that a notice arrived. The bell keeps the details.">
-          <template v-if="isRealmAdmin" #actions><Button size="sm" variant="outline" @click="openRealmEmail">Set up</Button></template>
+        <SectionRow id="notify-email-heading" title="Email" :note="optInReadError ? 'Unknown' : !realm.configured ? 'Realm email is off' : optIn ? 'On' : 'Off'" :icon="Mail">
+          <template #actions>
+            <Button v-if="realm.configured && !optInReadError" size="sm" variant="outline" :aria-expanded="emailOpen" @click="emailOpen = !emailOpen">{{ emailOpen ? 'Close' : optIn ? 'Edit' : 'Set up' }}</Button>
+            <Button v-else-if="!realm.configured && isRealmAdmin" size="sm" variant="outline" @click="openRealmEmail">Set up</Button>
+          </template>
+          <Notice v-if="optInReadError" tone="error" class="m-5">Your email notifications could not be read: {{ optInReadError }}</Notice>
+          <!-- A kept opt-in can be turned off while the realm sends no email. -->
+          <div v-else-if="realm.configured || optIn" :class="emailOpen || !realm.configured ? '' : 'hidden'">
+            <div v-if="realm.configured" class="grid gap-5 p-5 md:grid-cols-2">
+              <div>
+                <label for="notify-email-address" class="text-xs font-medium text-foreground">Email address</label>
+                <Input id="notify-email-address" v-model="address" type="email" class="mt-1" />
+                <p v-if="addressError" role="alert" class="mt-1 text-xs text-destructive">{{ addressError }}</p>
+                <p v-else class="mt-1 text-xs text-muted-foreground">Use your verified email address</p>
+              </div>
+              <fieldset>
+                <legend class="text-xs font-medium text-foreground">Email me about</legend>
+                <label v-for="category in EMAIL_CATEGORIES" :key="category" class="mt-2 flex items-center gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    class="accent-primary"
+                    :checked="categories.includes(category)"
+                    @change="toggle(category, ($event.target as HTMLInputElement).checked)"
+                  />
+                  {{ CATEGORY_LABELS[category] }}
+                </label>
+              </fieldset>
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-3 px-5 py-3" :class="realm.configured ? 'border-t border-border-subtle' : ''">
+              <p class="min-w-0 text-xs" :class="emailError ? 'text-destructive' : 'text-muted-foreground'">
+                {{ emailError ?? (optIn ? `On since ${formatDateTime(optIn.created_at_ms)}` : '') }}
+              </p>
+              <div class="flex gap-2">
+                <Button v-if="optIn" size="sm" variant="outline" :disabled="Boolean(busy)" @click="stopEmail">Turn off</Button>
+                <Button v-if="realm.configured" size="sm" :disabled="!canSaveEmail" @click="saveEmail"><Save v-if="optIn" class="size-3.5" /> {{ optIn ? 'Save' : 'Turn on' }}</Button>
+              </div>
+            </div>
+          </div>
         </SectionRow>
-        <section v-else aria-labelledby="notify-email-heading">
-          <SectionHeading id="notify-email-heading" title="Email notifications" :icon="Mail" :count="optInReadError ? undefined : optIn ? 'On' : 'Off'" info="An email only says that a notice arrived. The bell keeps the details.">
-            <template v-if="!realm.configured && isRealmAdmin" #actions><Button size="sm" variant="outline" @click="openRealmEmail">Set up</Button></template>
-          </SectionHeading>
-          <div class="surface">
-            <Notice v-if="optInReadError" tone="error" class="m-5">Your email notifications could not be read: {{ optInReadError }}</Notice>
-            <template v-else>
-              <EmptyState v-if="!realm.configured" compact bare :icon="Mail" title="Realm email is off" />
-              <div v-else class="grid gap-5 p-5 md:grid-cols-2">
-                <div>
-                  <label for="notify-email-address" class="text-xs font-medium text-foreground">Email address</label>
-                  <Input id="notify-email-address" v-model="address" type="email" class="mt-1" />
-                  <p v-if="addressError" role="alert" class="mt-1 text-xs text-destructive">{{ addressError }}</p>
-                  <p v-else class="mt-1 text-xs text-muted-foreground">Use your verified email address</p>
-                </div>
-                <fieldset>
-                  <legend class="text-xs font-medium text-foreground">Email me about</legend>
-                  <label v-for="category in EMAIL_CATEGORIES" :key="category" class="mt-2 flex items-center gap-2 text-sm">
-                    <input
-                      type="checkbox"
-                      class="accent-primary"
-                      :checked="categories.includes(category)"
-                      @change="toggle(category, ($event.target as HTMLInputElement).checked)"
-                    />
-                    {{ CATEGORY_LABELS[category] }}
-                  </label>
-                </fieldset>
-              </div>
-              <div v-if="realm.configured || optIn" class="flex flex-wrap items-center justify-between gap-3 border-t border-border-subtle px-5 py-3">
-                <p class="min-w-0 text-xs" :class="emailError ? 'text-destructive' : 'text-muted-foreground'">
-                  {{ emailError ?? (optIn ? `On since ${formatDateTime(optIn.created_at_ms)}` : '') }}
-                </p>
-                <div class="flex gap-2">
-                  <Button v-if="optIn" size="sm" variant="outline" :disabled="Boolean(busy)" @click="stopEmail">Turn off</Button>
-                  <Button v-if="realm.configured" size="sm" :disabled="!canSaveEmail" @click="saveEmail"><Save v-if="optIn" class="size-3.5" /> {{ optIn ? 'Save' : 'Turn on' }}</Button>
-                </div>
-              </div>
-            </template>
-          </div>
-        </section>
 
-        <section aria-labelledby="notify-webhook-heading">
-          <SectionHeading id="notify-webhook-heading" title="Webhook" :icon="Send" :count="hookReadError ? undefined : hook ? 'On' : 'Off'" info="This URL receives signed JSON for uploads through your shared links." />
-          <div class="surface">
-            <Notice v-if="hookReadError" tone="error" class="m-5">Your webhook could not be read: {{ hookReadError }}</Notice>
-            <template v-else>
-              <div class="p-5">
-                <label for="notify-webhook-url" class="text-xs font-medium text-foreground">URL</label>
-                <Input id="notify-webhook-url" v-model="hookUrl" type="url" class="mt-1" placeholder="https://hooks.example.org/aruna" />
-                <p v-if="hook" class="mt-1 text-xs text-muted-foreground">Set since {{ formatDateTime(hook.created_at_ms) }}. Saving makes a new signing secret.</p>
+        <SectionRow id="notify-webhook-heading" title="Webhook" :note="hookReadError ? 'Unknown' : hook ? 'On' : 'Off'" :icon="Send">
+          <template v-if="!hookReadError" #actions>
+            <Button size="sm" variant="outline" :aria-expanded="hookOpen" @click="hookOpen = !hookOpen">{{ hookOpen ? 'Close' : hook ? 'Edit' : 'Set up' }}</Button>
+          </template>
+          <Notice v-if="hookReadError" tone="error" class="m-5">Your webhook could not be read: {{ hookReadError }}</Notice>
+          <div v-else :class="hookOpen ? '' : 'hidden'">
+            <div class="p-5">
+              <label for="notify-webhook-url" class="text-xs font-medium text-foreground">URL</label>
+              <Input id="notify-webhook-url" v-model="hookUrl" type="url" class="mt-1" placeholder="https://hooks.example.org/aruna" />
+              <p class="mt-1 text-xs text-muted-foreground">{{ hook ? `Set since ${formatDateTime(hook.created_at_ms)}. Saving makes a new signing secret.` : 'Receives signed JSON for uploads through your shared links' }}</p>
+            </div>
+            <Notice v-if="secret" tone="success" class="mx-5 mb-4" title="Signing secret, shown only now">
+              <div class="mt-2 flex items-center gap-2">
+                <code class="min-w-0 flex-1 break-all font-mono text-xs">{{ secret }}</code>
+                <CopyButton :value="secret" label="Copy the signing secret" />
               </div>
-              <Notice v-if="secret" tone="success" class="mx-5 mb-4" title="Signing secret, shown only now">
-                <div class="mt-2 flex items-center gap-2">
-                  <code class="min-w-0 flex-1 break-all font-mono text-xs">{{ secret }}</code>
-                  <CopyButton :value="secret" label="Copy the signing secret" />
-                </div>
-              </Notice>
-              <div class="flex flex-wrap items-center justify-between gap-3 border-t border-border-subtle px-5 py-3">
-                <p class="min-w-0 text-xs text-destructive">{{ hookError }}</p>
-                <div class="flex gap-2">
-                  <Button v-if="hook" size="sm" variant="outline" :disabled="Boolean(busy)" @click="removeHook">Remove</Button>
-                  <Button size="sm" :disabled="!hookUrl.trim() || Boolean(busy)" @click="saveHook"><Save class="size-3.5" /> Save</Button>
-                </div>
+            </Notice>
+            <div class="flex flex-wrap items-center justify-between gap-3 border-t border-border-subtle px-5 py-3">
+              <p class="min-w-0 text-xs text-destructive">{{ hookError }}</p>
+              <div class="flex gap-2">
+                <Button v-if="hook" size="sm" variant="outline" :disabled="Boolean(busy)" @click="removeHook">Remove</Button>
+                <Button size="sm" :disabled="!hookUrl.trim() || Boolean(busy)" @click="saveHook"><Save class="size-3.5" /> Save</Button>
               </div>
-            </template>
+            </div>
           </div>
-        </section>
+        </SectionRow>
       </template>
-
-      <section v-if="isRealmAdmin && (realm.configured || realmOpen || onDevice)" aria-labelledby="notify-realm-heading">
-        <!-- The realm's mail server. While it is off, only Set up above speaks of it. -->
-        <details class="group/realm surface" :open="realmOpen" @toggle="realmOpen = ($event.target as HTMLDetailsElement).open">
-          <summary class="flex min-h-14 cursor-pointer list-none items-center gap-3 px-5 py-3 hover:bg-muted/40">
-            <IconTile :icon="Server" size="sm" />
-            <span class="flex min-w-0 flex-1 flex-wrap items-center gap-x-3"><h2 id="notify-realm-heading" class="type-card-title" title="The mail server every server node sends notification emails with">Realm email</h2><span class="type-secondary">{{ realm.configured ? 'On' : 'Off' }}</span></span>
-            <ChevronDown class="size-4 shrink-0 text-muted-foreground transition-transform group-open/realm:rotate-180" aria-hidden="true" />
-          </summary>
-          <div class="border-t border-border-subtle">
-          <div class="grid gap-5 p-5 md:grid-cols-3">
-            <div class="md:col-span-2">
-              <label for="notify-realm-host" class="text-xs font-medium text-foreground">Mail server</label>
-              <Input id="notify-realm-host" v-model="host" class="mt-1" placeholder="smtp.example.org" />
-            </div>
-            <div>
-              <label for="notify-realm-port" class="text-xs font-medium text-foreground">Port</label>
-              <Input id="notify-realm-port" v-model="port" inputmode="numeric" class="mt-1" placeholder="587" />
-            </div>
-            <div>
-              <span class="text-xs font-medium text-foreground">Encryption</span>
-              <Select v-model="tls" :options="TLS_OPTIONS" aria-label="Encryption" class="mt-1" />
-            </div>
-            <div>
-              <label for="notify-realm-user" class="text-xs font-medium text-foreground">Username</label>
-              <Input id="notify-realm-user" v-model="username" class="mt-1" autocomplete="off" />
-            </div>
-            <div>
-              <label for="notify-realm-password" class="text-xs font-medium text-foreground">Password</label>
-              <Input
-                id="notify-realm-password"
-                v-model="password"
-                type="password"
-                class="mt-1"
-                autocomplete="new-password"
-                :placeholder="passwordHint"
-              />
-            </div>
-            <div class="md:col-span-3">
-              <label for="notify-realm-from" class="text-xs font-medium text-foreground">Sender</label>
-              <Input id="notify-realm-from" v-model="from" class="mt-1" placeholder="Aruna <aruna@example.org>" />
-            </div>
+    </template>
+    <!-- What else stands in the same card, such as the watched resources. -->
+    <slot />
+    <SectionRow v-if="realm && isRealmAdmin && (realm.configured || realmOpen || onDevice)" id="notify-realm-heading" title="Realm email" :note="realm.configured ? 'On' : 'Off'" :icon="Server">
+      <template #actions>
+        <Button size="sm" variant="outline" :aria-expanded="realmOpen" @click="realmOpen = !realmOpen">{{ realmOpen ? 'Close' : realm.configured ? 'Edit' : 'Set up' }}</Button>
+      </template>
+      <div :class="realmOpen ? '' : 'hidden'">
+        <div class="grid gap-5 p-5 md:grid-cols-3">
+          <div class="md:col-span-2">
+            <label for="notify-realm-host" class="text-xs font-medium text-foreground">Mail server</label>
+            <Input id="notify-realm-host" v-model="host" class="mt-1" placeholder="smtp.example.org" />
           </div>
-          <div class="flex flex-wrap items-center justify-between gap-3 border-t border-border-subtle px-5 py-3">
-            <p class="min-w-0 text-xs" :class="realmError ? 'text-destructive' : 'text-muted-foreground'">
-              {{ realmError ?? (portInvalid ? 'Port must be 1 to 65535' : needsPassword ? needsPassword : passwordWithoutUser ? 'A password needs a username.' : '') }}
-            </p>
-            <div class="flex gap-2">
-              <Button v-if="realm.configured" size="sm" variant="outline" :disabled="Boolean(busy)" @click="removeRealm">Remove</Button>
-              <Button size="sm" :disabled="!canSaveRealm" @click="saveRealm"><Save class="size-3.5" /> Save</Button>
-            </div>
+          <div>
+            <label for="notify-realm-port" class="text-xs font-medium text-foreground">Port</label>
+            <Input id="notify-realm-port" v-model="port" inputmode="numeric" class="mt-1" placeholder="587" />
+          </div>
+          <div>
+            <span class="text-xs font-medium text-foreground">Encryption</span>
+            <Select v-model="tls" :options="TLS_OPTIONS" aria-label="Encryption" class="mt-1" />
+          </div>
+          <div>
+            <label for="notify-realm-user" class="text-xs font-medium text-foreground">Username</label>
+            <Input id="notify-realm-user" v-model="username" class="mt-1" autocomplete="off" />
+          </div>
+          <div>
+            <label for="notify-realm-password" class="text-xs font-medium text-foreground">Password</label>
+            <Input
+              id="notify-realm-password"
+              v-model="password"
+              type="password"
+              class="mt-1"
+              autocomplete="new-password"
+              :placeholder="passwordHint"
+            />
+          </div>
+          <div class="md:col-span-3">
+            <label for="notify-realm-from" class="text-xs font-medium text-foreground">Sender</label>
+            <Input id="notify-realm-from" v-model="from" class="mt-1" placeholder="Aruna <aruna@example.org>" />
           </div>
         </div>
-        </details>
-      </section>
-    </template>
+        <div class="flex flex-wrap items-center justify-between gap-3 border-t border-border-subtle px-5 py-3">
+          <p class="min-w-0 text-xs" :class="realmError ? 'text-destructive' : 'text-muted-foreground'">
+            {{ realmError ?? (portInvalid ? 'Port must be 1 to 65535' : needsPassword ? needsPassword : passwordWithoutUser ? 'A password needs a username.' : '') }}
+          </p>
+          <div class="flex gap-2">
+            <Button v-if="realm.configured" size="sm" variant="outline" :disabled="Boolean(busy)" @click="removeRealm">Remove</Button>
+            <Button size="sm" :disabled="!canSaveRealm" @click="saveRealm"><Save class="size-3.5" /> Save</Button>
+          </div>
+        </div>
+      </div>
+    </SectionRow>
   </div>
 </template>

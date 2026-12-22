@@ -2,11 +2,10 @@
 // Connect an outside MCP client to this node in three steps: pick the client,
 // mint the session it authenticates with, paste the snippet. The token is
 // shown once, exactly like an S3 secret.
-import SectionHeading from '@/components/ui/SectionHeading.vue'
+import SectionRow from '@/components/settings/SectionRow.vue'
 import { computed, ref, watch } from 'vue'
 import Button from '@/components/ui/Button.vue'
 import CopyButton from '@/components/ui/CopyButton.vue'
-import EmptyState from '@/components/ui/EmptyState.vue'
 import Input from '@/components/ui/Input.vue'
 import Notice from '@/components/ui/Notice.vue'
 import Select from '@/components/ui/Select.vue'
@@ -24,6 +23,8 @@ const { load: reloadSessions, error: sessionsError } = useUserSessions()
 const mcpUrl = computed(() => realmInfo.value?.interfaces.mcp?.url ?? '')
 const clientId = ref<McpClientId>('claude-code')
 const label = ref('')
+// The steps open below the row once someone wants them.
+const open = ref(false)
 const token = ref('')
 const expiresAt = ref('')
 const busy = ref(false)
@@ -68,12 +69,10 @@ async function mint() {
 </script>
 
 <template>
-  <section data-tour="assistant-mcp" aria-labelledby="mcp-heading">
-    <SectionHeading id="mcp-heading" title="Connect MCP client" :icon="Plug" :level="3" info="Point an AI client at this node's MCP endpoint. Its session is listed under Access." />
-    <div class="surface overflow-hidden">
-
-    <EmptyState v-if="!mcpUrl" compact bare :icon="Plug" title="MCP is not available on this node" />
-    <div v-else class="flex items-center gap-3 border-b border-border-subtle px-5 py-3">
+  <SectionRow id="mcp-heading" data-tour="assistant-mcp" title="Connect MCP client" :note="mcpUrl ? '' : 'Not available on this node'" :icon="Plug" info="Point an AI client at this node's MCP endpoint. Its session is listed under Access.">
+    <template v-if="mcpUrl" #actions><Button variant="outline" size="sm" :aria-expanded="open" @click="open = !open">{{ open ? 'Close' : 'Set up' }}</Button></template>
+    <div :class="open && mcpUrl ? '' : 'hidden'">
+    <div v-if="mcpUrl" class="flex items-center gap-3 border-b border-border-subtle px-5 py-3">
       <div class="min-w-0 flex-1">
         <div class="type-label">MCP endpoint</div>
         <code class="mt-0.5 block break-all font-mono text-[13px] text-foreground">{{ mcpUrl }}</code>
@@ -144,5 +143,5 @@ async function mint() {
       </li>
     </ol>
     </div>
-  </section>
+  </SectionRow>
 </template>

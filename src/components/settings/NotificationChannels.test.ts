@@ -32,7 +32,6 @@ const InputStub = defineComponent({
   setup: (props, { attrs, emit }) => () => h('input', { id: attrs.id, value: props.modelValue, onInput: (event: { target: { value: string } }) => emit('update:modelValue', event.target.value) }),
 })
 const NoticeStub = defineComponent({ props: { title: String }, setup: (props, { slots }) => () => h('div', [props.title, slots.default?.()]) })
-const HeadingStub = defineComponent({ props: { title: String, count: String }, setup: (props) => () => h('h2', [props.title, ' ', props.count]) })
 const SelectStub = defineComponent({
   props: { modelValue: String },
   emits: ['update:modelValue'],
@@ -41,14 +40,12 @@ const SelectStub = defineComponent({
 
 const NotificationChannels = compileClientComponent(new URL('./NotificationChannels.vue', import.meta.url), {
   vue: VueRuntime,
-  '@/components/settings/SectionRow.vue': { __esModule: true, default: defineComponent({ props: { title: String, note: { type: String, default: 'None' } }, setup: (props, { slots }) => () => h('section', [`${props.title} ${props.note}`, slots.actions?.()]) }) },
+  '@/components/settings/SectionRow.vue': { __esModule: true, default: defineComponent({ props: { title: String, note: { type: String, default: 'None' } }, setup: (props, { slots }) => () => h('section', [`${props.title} ${props.note}`, slots.actions?.(), slots.default?.()]) }) },
   '@lucide/vue': new Proxy({}, { get: () => Empty }),
   '@/components/ui/Button.vue': moduleDefault(ButtonStub),
   '@/components/ui/CopyButton.vue': moduleDefault(Empty),
-  '@/components/ui/EmptyState.vue': moduleDefault(defineComponent({ props: { title: String }, setup: (props, { slots }) => () => h('div', [props.title, slots.default?.()]) })),
   '@/components/ui/Input.vue': moduleDefault(InputStub),
   '@/components/ui/Notice.vue': moduleDefault(NoticeStub),
-  '@/components/ui/SectionHeading.vue': moduleDefault(HeadingStub),
   '@/components/ui/SectionSkeleton.vue': moduleDefault(Empty),
   '@/components/ui/Select.vue': moduleDefault(SelectStub),
   '@/composables/useAruna': { useAruna: () => ({ apiBaseUrl: ref('https://node.test'), authToken: ref('T'), currentUser, isRealmAdmin, sessionEpoch }) },
@@ -169,7 +166,7 @@ describe('the realm email for realm admins', () => {
     const removes = nodes(root).filter((node) => node.tag === 'button' && content(node).trim() === 'Remove')
     await click(removes.at(-1)!)
     expect(api.deleteRealmEmail).toHaveBeenCalledOnce()
-    expect(content(root)).toContain('Email notifications Off')
+    expect(content(root)).toContain('Email Realm email is off')
     app.unmount()
   })
 })

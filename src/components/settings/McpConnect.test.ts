@@ -17,10 +17,9 @@ const createSession = vi.fn()
 const Connect = compileClientComponent(new URL('./McpConnect.vue', import.meta.url), {
   vue: VueRuntime,
   '@lucide/vue': new Proxy({}, { get: () => Empty }),
-  '@/components/ui/SectionHeading.vue': moduleDefault(Empty),
+  '@/components/settings/SectionRow.vue': moduleDefault(defineComponent({ props: { title: String }, setup: (props, { slots }) => () => h('section', [props.title, slots.actions?.(), slots.default?.()]) })),
   '@/components/ui/Button.vue': moduleDefault(Plain('button')),
   '@/components/ui/CopyButton.vue': moduleDefault(Empty),
-  '@/components/ui/EmptyState.vue': moduleDefault(defineComponent({ props: { title: String }, setup: (props, { slots }) => () => h('div', [props.title, slots.default?.()]) })),
   '@/components/ui/Input.vue': moduleDefault(Empty),
   '@/components/ui/Notice.vue': moduleDefault(NoticeStub),
   '@/components/ui/Select.vue': moduleDefault(Empty),
