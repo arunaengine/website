@@ -6,10 +6,14 @@ import {
   AppWindow,
   ArrowLeftRight,
   Blocks,
+  BookMarked,
   Boxes,
   Cable,
+  ChartGantt,
+  Compass,
   Database,
   File,
+  FileArchive,
   FileCode,
   FileCode2,
   FileInput,
@@ -26,6 +30,7 @@ import {
   FolderTree,
   Gauge,
   GitBranch,
+  GitFork,
   Hammer,
   HardDrive,
   Info,
@@ -39,6 +44,7 @@ import {
   NotebookPen,
   Package,
   Play,
+  Route,
   Scale,
   Shapes,
   ShoppingBasket,
@@ -51,6 +57,7 @@ import {
   Terminal,
   TriangleAlert,
   Upload,
+  Waypoints,
   Workflow,
   Wrench,
   Zap,
@@ -58,9 +65,9 @@ import {
 import type { TileTone } from '@/components/ui/IconTile.vue'
 
 const GROUPS: Array<[TileTone, Component[]]> = [
-  ['royal', [ArrowLeftRight, Boxes, Cable, Database, File, FileInput, FileOutput, FileText, Files, Folder, FolderInput, FolderOpen, FolderOutput, FolderPlus, FolderSync, FolderTree, Gauge, HardDrive, Info, Layers, LayoutDashboard, List, ListOrdered, Package, ShoppingBasket, Sparkles, Star, Table2, Upload]],
-  ['aqua', [FileJson2, ListChecks, Scale, Shapes, Stamp, Tag]],
-  ['indigo', [AppWindow, Blocks, FileCode, FileCode2, GitBranch, Hammer, Library, ListTodo, NotebookPen, Play, SquareTerminal, Terminal, Workflow, Wrench, Zap]],
+  ['royal', [ArrowLeftRight, Boxes, Cable, Compass, Database, File, FileArchive, FileInput, FileOutput, FileText, Files, Folder, FolderInput, FolderOpen, FolderOutput, FolderPlus, FolderSync, FolderTree, Gauge, HardDrive, Layers, LayoutDashboard, List, Package, ShoppingBasket, Sparkles, Table2, Upload]],
+  ['aqua', [BookMarked, FileJson2, GitFork, Info, ListChecks, Scale, Shapes, Stamp, Tag, Waypoints]],
+  ['indigo', [AppWindow, Blocks, ChartGantt, FileCode, FileCode2, GitBranch, Hammer, Library, ListOrdered, ListTodo, NotebookPen, Play, Route, SquareTerminal, Star, Terminal, Workflow, Wrench, Zap]],
   ['warn', [TriangleAlert]],
 ]
 const TONES = new Map(GROUPS.flatMap(([tone, icons]) => icons.map((icon) => [icon, tone] as const)))

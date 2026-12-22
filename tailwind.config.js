@@ -14,12 +14,12 @@ export default {
           DEFAULT: 'hsl(var(--border))',
           subtle: 'hsl(var(--border-subtle))',
         },
-        status: {
-          ok: 'hsl(var(--status-ok))',
-          running: 'hsl(var(--status-running))',
-          warn: 'hsl(var(--status-warn))',
-          failed: 'hsl(var(--status-failed))',
-        },
+        status: Object.fromEntries(
+          ['ok', 'running', 'warn', 'failed'].map((name) => [
+            name,
+            { DEFAULT: `hsl(var(--status-${name}))`, ground: `var(--status-${name}-ground)`, edge: `var(--status-${name}-edge)` },
+          ]),
+        ),
         input: 'hsl(var(--input))',
         ring: 'hsl(var(--ring))',
         background: 'hsl(var(--background))',
@@ -62,6 +62,8 @@ export default {
         ),
         mark: Object.fromEntries(['royal', 'aqua', 'indigo', 'navy', 'sky', 'idle', 'ok', 'warn', 'failed'].map((name) => [name, `var(--mark-${name})`])),
         chosen: { DEFAULT: 'var(--chosen)', edge: 'var(--chosen-edge)' },
+        guide: { DEFAULT: 'var(--guide)', edge: 'var(--guide-edge)' },
+        raised: 'var(--raised)',
         /* Official brand palette — exact hexes from color-palette.png */
         aruna: {
           navy: '#08216C',

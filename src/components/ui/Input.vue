@@ -26,7 +26,7 @@ const classes = computed(() =>
     props.invalid === 'error' &&
       'border-destructive focus-visible:border-destructive focus-visible:ring-destructive',
     props.invalid === 'warning' &&
-      'border-status-warn/70 focus-visible:border-status-warn focus-visible:ring-status-warn',
+      'border-mark-warn focus-visible:border-status-warn focus-visible:ring-status-warn',
     props.class,
     finds.value && 'field-search',
   ),

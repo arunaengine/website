@@ -59,7 +59,7 @@ function go(page: number) {
         type="button"
         class="h-7 min-w-7 rounded-md border px-2 text-xs tabular-nums transition-colors disabled:cursor-not-allowed"
         :class="entry === page
-          ? 'border-primary/50 bg-primary/10 font-medium text-primary'
+          ? 'border-chosen-edge bg-chosen font-medium text-foreground'
           : 'border-border bg-background text-foreground/70 hover:bg-muted disabled:opacity-40'"
         :disabled="disabled && entry !== page"
         :aria-current="entry === page ? 'page' : undefined"

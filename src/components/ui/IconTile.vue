@@ -12,12 +12,12 @@ const TONES: Record<TileTone, string> = {
   aqua: 'border-tone-aqua-edge bg-tone-aqua-ground text-tone-aqua',
   indigo: 'border-tone-indigo-edge bg-tone-indigo-ground text-tone-indigo',
   navy: 'border-tone-navy-edge bg-tone-navy-ground text-tone-navy',
-  running: 'border-status-running/25 bg-status-running/10 text-status-running',
-  ok: 'border-status-ok/25 bg-status-ok/10 text-status-ok',
-  warn: 'border-status-warn/25 bg-status-warn/10 text-status-warn',
-  failed: 'border-status-failed/25 bg-status-failed/10 text-status-failed',
+  running: 'border-status-running-edge bg-status-running-ground text-status-running',
+  ok: 'border-status-ok-edge bg-status-ok-ground text-status-ok',
+  warn: 'border-status-warn-edge bg-status-warn-ground text-status-warn',
+  failed: 'border-status-failed-edge bg-status-failed-ground text-status-failed',
   muted: 'border-border-subtle bg-muted text-muted-foreground',
-  plain: 'border-border bg-card text-primary dark:bg-white/[0.03]',
+  plain: 'border-border bg-card text-primary',
 }
 const SIZES: Record<TileSize, { box: string; icon: string }> = {
   xs: { box: 'size-7 rounded-lg', icon: 'size-4' },

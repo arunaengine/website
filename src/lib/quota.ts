@@ -89,9 +89,9 @@ export function assessQuota(
 // Single source of truth for the quota bar segment tones so callers and the
 // bar never scatter hex literals; stored and referenced follow the theme (main.css).
 export const QUOTA_BAR_COLORS = {
-  counted: 'var(--quota-stored)',
-  warn: 'hsl(var(--status-warn))',
-  danger: 'hsl(var(--status-failed))',
+  counted: 'var(--mark-royal)',
+  warn: 'var(--mark-warn)',
+  danger: 'var(--mark-failed)',
 } as const
 
 // One badge vocabulary for every quota surface.

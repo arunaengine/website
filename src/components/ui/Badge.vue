@@ -16,11 +16,11 @@ const badgeVariants = cva(
         outline:
           'border-border text-foreground/70',
         success:
-          'border-transparent bg-status-ok/10 text-status-ok ring-1 ring-inset ring-status-ok/25',
+          'border-transparent bg-status-ok-ground text-status-ok ring-1 ring-inset ring-status-ok-edge',
         warn:
-          'border-transparent bg-status-warn/10 text-status-warn ring-1 ring-inset ring-status-warn/25',
+          'border-transparent bg-status-warn-ground text-status-warn ring-1 ring-inset ring-status-warn-edge',
         destructive:
-          'border-transparent bg-destructive/10 text-destructive ring-1 ring-inset ring-destructive/30',
+          'border-transparent bg-status-failed-ground text-destructive ring-1 ring-inset ring-status-failed-edge',
         accent:
           'border-tone-aqua-edge bg-tone-aqua-ground text-tone-aqua',
         royal:
@@ -49,10 +49,10 @@ const props = defineProps<{
   state?: boolean
 }>()
 const STATE_LOOKS: Partial<Record<NonNullable<Variant>, { icon: Component; color: string }>> = {
-  success: { icon: CircleCheck, color: 'border-status-ok/25 bg-status-ok/10 text-status-ok' },
-  warn: { icon: TriangleAlert, color: 'border-status-warn/25 bg-status-warn/10 text-status-warn' },
-  destructive: { icon: CircleX, color: 'border-status-failed/25 bg-status-failed/10 text-status-failed' },
-  sky: { icon: LoaderCircle, color: 'border-status-running/25 bg-status-running/10 text-status-running dark:bg-status-running/10 dark:text-status-running' },
+  success: { icon: CircleCheck, color: 'border-status-ok-edge bg-status-ok-ground text-status-ok' },
+  warn: { icon: TriangleAlert, color: 'border-status-warn-edge bg-status-warn-ground text-status-warn' },
+  destructive: { icon: CircleX, color: 'border-status-failed-edge bg-status-failed-ground text-status-failed' },
+  sky: { icon: LoaderCircle, color: 'border-status-running-edge bg-status-running-ground text-status-running' },
 }
 const NEUTRAL = { icon: CircleAlert, color: 'border-border-subtle bg-muted text-muted-foreground' }
 const look = computed(() => (props.state ? STATE_LOOKS[props.variant ?? 'default'] ?? NEUTRAL : null))

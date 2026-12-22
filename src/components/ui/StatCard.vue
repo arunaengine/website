@@ -16,7 +16,7 @@ defineProps<{
     :class="
       cn(
         'surface flex flex-col gap-1.5 p-4',
-        accent && 'ring-1 ring-primary/20',
+        accent && 'border-chosen-edge',
         $props.class,
       )
     "

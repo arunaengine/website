@@ -18,10 +18,10 @@ const props = withDefaults(
 )
 
 const TONE_CLASS = {
-  error: 'border-status-failed/30 bg-status-failed/10 text-status-failed',
-  warning: 'border-status-warn/30 bg-status-warn/10 text-status-warn',
-  info: 'border-primary/20 bg-primary/5 text-foreground/80',
-  success: 'border-status-ok/30 bg-status-ok/10 text-status-ok',
+  error: 'border-status-failed-edge bg-status-failed-ground text-status-failed',
+  warning: 'border-status-warn-edge bg-status-warn-ground text-status-warn',
+  info: 'border-guide-edge bg-guide text-foreground/80',
+  success: 'border-status-ok-edge bg-status-ok-ground text-status-ok',
 } as const
 
 const ICONS = { error: CircleAlert, warning: TriangleAlert, info: Info, success: CircleCheck } as const

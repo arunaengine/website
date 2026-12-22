@@ -13,11 +13,11 @@ const props = withDefaults(
 
 const tone = computed(() => props.tone ?? stateTone(props.state))
 const look = computed<{ icon: Component; color: string; spin?: boolean }>(() => {
-  if (tone.value === 'progress') return { icon: LoaderCircle, color: 'text-status-running bg-status-running/10 border-status-running/25', spin: true }
+  if (tone.value === 'progress') return { icon: LoaderCircle, color: 'text-status-running bg-status-running-ground border-status-running-edge', spin: true }
   // Waiting for a colleague reads differently from something that is wrong.
-  if (tone.value === 'attention') return { icon: /^waiting\b/i.test(props.state) ? Clock : TriangleAlert, color: 'text-status-warn bg-status-warn/10 border-status-warn/25' }
-  if (tone.value === 'done') return { icon: CircleCheck, color: 'text-status-ok bg-status-ok/10 border-status-ok/25' }
-  if (tone.value === 'failed') return { icon: CircleX, color: 'text-status-failed bg-status-failed/10 border-status-failed/25' }
+  if (tone.value === 'attention') return { icon: /^waiting\b/i.test(props.state) ? Clock : TriangleAlert, color: 'text-status-warn bg-status-warn-ground border-status-warn-edge' }
+  if (tone.value === 'done') return { icon: CircleCheck, color: 'text-status-ok bg-status-ok-ground border-status-ok-edge' }
+  if (tone.value === 'failed') return { icon: CircleX, color: 'text-status-failed bg-status-failed-ground border-status-failed-edge' }
   return { icon: CircleAlert, color: 'text-muted-foreground bg-muted border-border-subtle' }
 })
 </script>

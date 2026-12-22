@@ -40,7 +40,7 @@ function select(value: string) {
       size="sm"
       variant="ghost"
       :class="cn('h-[26px]', iconOnly && 'w-8 px-0', modelValue === option.value
-        ? 'bg-card text-foreground shadow-sm hover:bg-card hover:text-foreground dark:bg-white/10 dark:hover:bg-white/10 [&>svg]:text-primary'
+        ? 'bg-raised text-foreground shadow-[var(--raised-shadow)] hover:bg-raised hover:text-foreground [&>svg]:text-primary'
         : 'text-muted-foreground hover:bg-transparent hover:text-foreground', option.class)"
       :aria-pressed="modelValue === option.value"
       :aria-label="iconOnly ? option.label : undefined"
