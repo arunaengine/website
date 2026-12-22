@@ -18,6 +18,8 @@ import ImportProfileSection from '@/components/metadata/profile-builder/ImportPr
 import ProfileBasicsStep from '@/components/metadata/profile-builder/ProfileBasicsStep.vue'
 import ProfileEntityRulesStep from '@/components/metadata/profile-builder/ProfileEntityRulesStep.vue'
 import ProfileReviewStep from '@/components/metadata/profile-builder/ProfileReviewStep.vue'
+import ProfileVisibility from '@/components/metadata/profile-builder/ProfileVisibility.vue'
+import NodeLabel from '@/components/ui/NodeLabel.vue'
 import { profileBlockers } from '@/components/metadata/profile-builder/state/blockers'
 import { PROFILE_BUILDER, useProfileBuilder } from '@/components/metadata/profile-builder/useProfileBuilder'
 import { provideProfileFormBridge } from '@/composables/useAssistantProfileForm'
@@ -41,7 +43,7 @@ import { readStored, storeValue } from '@/composables/aruna/state'
 
 const route = useRoute()
 const router = useRouter()
-const {
+const { nodeInfo,
   groups,
   profiles,
   profileItems,
@@ -51,6 +53,7 @@ const {
   fetchRoCrateRaw,
   sessionEpoch,
 } = useAruna()
+const localNodeId = computed(() => nodeInfo.value?.node.peer_id ?? null)
 
 // The edit route carries the profile's document id or slug; the create route carries none. The
 // profile itself comes from the loaded list, so its rules arrive with the crate.
@@ -515,6 +518,8 @@ async function submit() {
            than an absent control. -->
       <section v-if="step === 3" class="border-t border-border-subtle p-5" aria-labelledby="destination-heading">
         <SectionHeading id="destination-heading" title="Publish destination" :icon="FolderOutput" :level="3" />
+        <!-- Visibility is chosen once, on the basics step; here it stands beside what it opens. -->
+        <ProfileVisibility :builder="builder" readonly class="mb-4" @change="goStep(1)" />
 
         <!-- Group only: nothing is uploaded, so there is no bucket to choose. -->
         <p v-if="!builder.isPublic" class="flex items-center gap-3 text-sm text-foreground">
@@ -536,6 +541,7 @@ async function submit() {
               aria-label="Publish destination bucket"
               @update:model-value="onDestBucketChange"
             />
+            <p v-if="localNodeId" class="mt-1.5 flex gap-1 text-xs text-muted-foreground">Node: <NodeLabel :node-id="localNodeId" class="[&>span]:text-xs" /></p>
           </div>
           <div class="min-w-0">
             <label class="text-xs font-medium text-foreground">Folder</label>
@@ -549,7 +555,7 @@ async function submit() {
           </div>
         </div>
         <Notice v-if="builder.isPublic && !publishBlocked" tone="warning" class="mt-4">
-          <p class="font-medium">Publishing makes every file in this {{ wholeBucketPublic ? 'bucket public, also outside the folder' : 'folder public' }}</p>
+          <p class="font-medium">Every file in this {{ wholeBucketPublic ? 'bucket becomes public, including files outside this folder' : 'folder becomes public' }}</p>
           <p class="mt-0.5 font-mono text-[12.5px] [overflow-wrap:anywhere]"><template v-for="(part, index) in urlSegments(wholeBucketPublic ? selectedDestBucket : `${selectedDestBucket}/${destFolder}/`)" :key="index"><wbr v-if="index" />{{ part }}</template></p>
         </Notice>
       </section>

@@ -11,7 +11,6 @@ import TabsContent from '@/components/ui/TabsContent.vue'
 import Tooltip from '@/components/ui/Tooltip.vue'
 import ProfileControlField from '@/components/metadata/ProfileControlField.vue'
 import LiftNotesPanel from './LiftNotesPanel.vue'
-import ProfileVisibility from './ProfileVisibility.vue'
 import { CheckCircle2, AlertTriangle, ChevronDown, Download, Eye, FileCode2, Lightbulb, ListChecks } from '@lucide/vue'
 import { controlsFromRules, defaultControlValues } from '@/lib/profiles/controls'
 import { buildProfileArtifactTexts, parseProfileCrate } from '@/lib/profiles/rocrate'
@@ -193,9 +192,6 @@ watch(controls, (list) => { values.value = defaultControlValues(list) }, { immed
          step so it is still in view at the point of committing. -->
     <LiftNotesPanel :notes="builder.liftNotes" :attached="Boolean(builder.customShapesText.trim())" />
     </div>
-
-    <!-- Visibility is chosen once, on the basics step; here it is only stated. -->
-    <div class="px-5 py-4"><ProfileVisibility :builder="builder" readonly @change="emit('step', 1)" /></div>
 
     <!-- What the profile requires, per entity. -->
     <section aria-labelledby="review-rules-heading" class="p-5">

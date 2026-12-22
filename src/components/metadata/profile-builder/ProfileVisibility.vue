@@ -68,7 +68,7 @@ const TOOLTIP = 'Public profiles are registered so any dataset can be validated 
         <span class="min-w-0 flex-1">
           <span class="block text-sm font-medium text-foreground">{{ option.label }}</span>
           <span class="mt-0.5 block text-xs text-muted-foreground">{{ option.hint }}</span>
-          <span v-if="option.value" class="mt-0.5 block text-xs text-foreground">Every file in its {{ opens ?? 'bucket' }} becomes public</span>
+          <span v-if="option.value" class="mt-0.5 block text-xs" :class="builder.isPublic ? 'font-medium text-status-warn' : 'text-foreground'">Every file in its {{ opens ?? 'bucket' }} becomes public</span>
         </span>
         <input type="radio" :checked="builder.isPublic === option.value" tabindex="-1" aria-hidden="true" class="pointer-events-none mt-0.5" />
       </button>

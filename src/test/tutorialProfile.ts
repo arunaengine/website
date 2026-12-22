@@ -226,6 +226,8 @@ const ProfileNewView = compileClientComponent(url('views/ProfileNewView.vue'), {
   '@/components/metadata/profile-builder/ProfileBasicsStep.vue': moduleDefault(ProfileBasicsStep),
   '@/components/metadata/profile-builder/ProfileEntityRulesStep.vue': moduleDefault(ProfileEntityRulesStep),
   '@/components/metadata/profile-builder/ProfileReviewStep.vue': moduleDefault(ProfileReviewStep),
+  '@/components/metadata/profile-builder/ProfileVisibility.vue': moduleDefault(ProfileVisibility),
+  '@/components/ui/NodeLabel.vue': moduleDefault(defineComponent(() => () => null)),
   '@/components/metadata/profile-builder/state/blockers': Blockers,
   '@/composables/useAruna': Aruna,
   '@/composables/useS3': { useS3: () => ({ endpoint: ref(''), hasActiveKey: ref(false), listBuckets: vi.fn() }) },

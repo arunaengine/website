@@ -76,6 +76,7 @@ arunaModule.value = {
   replaceMetadataRoCrate,
   loadProfileCrate,
   fetchRoCrateRaw,
+  nodeInfo: ref(null),
   sessionEpoch,
   saving,
   currentUser,
@@ -216,6 +217,8 @@ const ProfileNewView = compileClientComponent(new URL('./ProfileNewView.vue', im
   '@/components/metadata/profile-builder/ProfileBasicsStep.vue': moduleDefault(BasicsStub),
   '@/components/metadata/profile-builder/ProfileEntityRulesStep.vue': moduleDefault(RulesStub),
   '@/components/metadata/profile-builder/ProfileReviewStep.vue': moduleDefault(ReviewStub),
+  '@/components/metadata/profile-builder/ProfileVisibility.vue': moduleDefault(EmptyStub),
+  '@/components/ui/NodeLabel.vue': moduleDefault(EmptyStub),
   '@/components/metadata/profile-builder/state/blockers': Blockers,
   '@/components/metadata/profile-builder/useProfileBuilder': ProfileBuilder,
   '@/components/assistant/AskAiButton.vue': moduleDefault(Passthrough),
@@ -410,12 +413,12 @@ describe('ProfileNewView create', () => {
     await fillBasics(mounted.root)
     await click(button(mounted.root, 'Next'))
     await click(button(mounted.root, 'Next'))
-    expect(content(mounted.root)).toContain('Publishing makes every file in this bucket public, also outside the folder')
+    expect(content(mounted.root)).toContain('Every file in this bucket becomes public, including files outside this folder')
     // The bucket stands alone; the folder has its own field.
     expect(content(mounted.root)).not.toContain('profiles-group-1/profiles/example-profile/')
 
     await typeValue(input(mounted.root, 'aria-label', 'Publish destination folder'), '/shared//rules/')
-    expect(content(mounted.root)).toContain('Publishing makes every file in this folder public')
+    expect(content(mounted.root)).toContain('Every file in this folder becomes public')
     expect(content(mounted.root)).toContain('profiles-group-1/shared/rules/')
     mounted.app.unmount()
   })
