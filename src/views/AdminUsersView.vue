@@ -16,6 +16,7 @@ import DropdownMenuItem from '@/components/ui/DropdownMenuItem.vue'
 import DropdownMenuTrigger from '@/components/ui/DropdownMenuTrigger.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import ErrorPanel from '@/components/ui/ErrorPanel.vue'
+import InfoHint from '@/components/ui/InfoHint.vue'
 import Input from '@/components/ui/Input.vue'
 import ListPager from '@/components/ui/ListPager.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
@@ -361,8 +362,6 @@ const sharedGroups = computed(() => {
               placeholder="Name, ID, email or attribute"
               :aria-describedby="query.trim().length === 1 ? 'user-search-hint' : undefined"
             />
-            <!-- The node names its admins only after a change here, so until then the other roles are not known. -->
-            <span v-if="isRealmAdmin && !knownAdmins" class="type-secondary sm:ml-auto">Other realm admins: not reported</span>
           </div>
 
         <div v-if="activeLoading && !visibleRows.length" class="space-y-2 p-5" aria-hidden="true">
@@ -394,7 +393,8 @@ const sharedGroups = computed(() => {
             <caption class="sr-only">Realm users</caption>
             <thead class="max-sm:hidden">
               <tr>
-                <th scope="col" class="px-5! sm:w-1/2 lg:w-[34%]">Name</th>
+                <!-- The node names its admins only after a change here, so until then the other roles are not known. -->
+                <th scope="col" class="px-5! sm:w-1/2 lg:w-[34%]"><span class="inline-flex items-center gap-1.5">Name <InfoHint v-if="isRealmAdmin && !knownAdmins" label="This node does not report the other realm admins." name="About realm admins" /></span></th>
                 <th scope="col" class="px-5! max-lg:hidden">Email</th>
                 <th scope="col" class="px-5!">Affiliation</th>
                 <th scope="col" class="w-12"><span class="sr-only">Actions</span></th>
@@ -550,7 +550,7 @@ const sharedGroups = computed(() => {
       :open="askAdmin !== null"
       :title="askAdmin?.admin ? `Make ${askAdmin.user.name || 'this person'} realm admin` : `Remove ${askAdmin?.user.name || 'this person'} as realm admin`"
       :icon="askAdmin?.admin ? ShieldCheck : undefined"
-      :description="askAdmin ? (askAdmin.admin ? 'Can manage all groups, nodes and settings of the whole realm.' : 'Keeps the account and the groups, but may no longer manage the realm.') : undefined"
+      :description="askAdmin ? (askAdmin.admin ? 'Full control over groups, nodes and settings.' : 'Keeps the account and the groups, but may no longer manage the realm.') : undefined"
       :confirm-label="askAdmin?.admin ? 'Make realm admin' : 'Remove realm admin'"
       :busy="adminBusy !== null"
       :error="adminError"

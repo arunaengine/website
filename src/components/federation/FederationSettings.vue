@@ -151,7 +151,7 @@ async function save() {
         </div>
         <div>
           <label for="federation-registry" class="text-xs font-medium text-foreground">Registry address</label>
-          <Input id="federation-registry" v-model="registryUrl" placeholder="https://registry.example.org" class="mt-1" />
+          <Input id="federation-registry" v-model="registryUrl" placeholder="No registry" class="mt-1" />
         </div>
       </div>
       <label class="flex items-center justify-between gap-6 px-5 py-3">
@@ -166,11 +166,11 @@ async function save() {
           @update:checked="listed = $event"
         />
       </label>
-      <div class="space-y-2.5 px-5 py-4" role="radiogroup" aria-labelledby="federation-sign-in">
-        <p id="federation-sign-in" class="text-sm font-medium text-foreground">External realm sign-in</p>
-        <label class="flex items-center gap-2.5 text-sm"><input v-model="mode" type="radio" value="none" /> Nobody</label>
-        <label class="flex items-center gap-2.5 text-sm"><input v-model="mode" type="radio" value="only" /> Only these realms</label>
-        <div v-if="mode === 'only'" class="ml-6 space-y-2">
+      <div class="space-y-0.5 p-1.5" role="radiogroup" aria-labelledby="federation-sign-in">
+        <p id="federation-sign-in" class="px-3.5 pb-1 pt-2.5 text-sm font-medium text-foreground">External realm sign-in</p>
+        <label class="flex items-center gap-2.5 rounded-lg px-3.5 py-2.5 text-sm" :class="mode === 'none' ? 'bg-chosen ring-1 ring-inset ring-chosen-edge' : 'hover:bg-muted/40'"><input v-model="mode" type="radio" value="none" /> Nobody</label>
+        <label class="flex items-center gap-2.5 rounded-lg px-3.5 py-2.5 text-sm" :class="mode === 'only' ? 'bg-chosen ring-1 ring-inset ring-chosen-edge' : 'hover:bg-muted/40'"><input v-model="mode" type="radio" value="only" /> Only these realms</label>
+        <div v-if="mode === 'only'" class="space-y-2 py-2 pl-10 pr-3.5">
           <div v-for="realmId in realms" :key="realmId" class="flex items-center gap-2">
             <RealmTag :realm-id="realmId" :name="knownRealm(realmId)?.name" />
             <button
@@ -190,8 +190,8 @@ async function save() {
             </Button>
           </form>
         </div>
-        <label class="flex items-start gap-2.5 text-sm">
-          <input v-model="mode" type="radio" value="any" class="mt-1" />
+        <label class="flex items-start gap-2.5 rounded-lg px-3.5 py-2.5 text-sm" :class="mode === 'any' ? 'bg-chosen ring-1 ring-inset ring-chosen-edge' : 'hover:bg-muted/40'">
+          <input v-model="mode" type="radio" value="any" class="mt-0.5" />
           <span>Any realm<span v-if="mode === 'any'" class="block type-secondary">Anyone with a realm can sign in here</span></span>
         </label>
       </div>

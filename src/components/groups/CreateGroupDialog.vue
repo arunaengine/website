@@ -78,11 +78,8 @@ async function submit() {
   <Dialog :open="props.open" @update:open="requestClose">
     <DialogContent class="max-w-md" @interact-outside="(event: Event) => event.preventDefault()">
       <DialogHeader>
-        <DialogTitle :icon="Users">New group
-        </DialogTitle>
-        <DialogDescription>
-          You become group admin
-        </DialogDescription>
+        <DialogTitle :icon="Users">New group</DialogTitle>
+        <DialogDescription class="sr-only">Name the new group.</DialogDescription>
       </DialogHeader>
 
       <div class="space-y-3">
