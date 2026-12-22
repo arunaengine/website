@@ -1,21 +1,19 @@
 <script setup lang="ts">
-import Badge from '@/components/ui/Badge.vue'
-import RefreshButton from '@/components/ui/RefreshButton.vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
 import ErrorPanel from '@/components/ui/ErrorPanel.vue'
 import IconTile from '@/components/ui/IconTile.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import { computed, ref, watch } from 'vue'
-import { Globe, ShieldCheck, Users } from '@lucide/vue'
+import { ChevronDown, ShieldAlert, ShieldCheck } from '@lucide/vue'
 import { ApiError } from '@/lib/api'
 import { errorMessage } from '@/lib/utils'
 import { isPoliciesUnsupported, usePolicies } from '@/composables/usePolicies'
-import { useRefresh } from '@/composables/useRefresh'
-import { scopeLabel, type ScopedPolicy } from '@/lib/policies'
+import { effectLabel, type ScopedPolicy } from '@/lib/policies'
 
-// Read-only merge of realm and group policies, in the order they are evaluated.
-const props = defineProps<{ groupId?: string }>()
+// Read-only merge of realm and group policies, in the order they are evaluated; those that are off
+// wait in a fold. A change of `revision` reads them again.
+const props = defineProps<{ groupId?: string; revision?: number }>()
 
 const { getEffective } = usePolicies()
 
@@ -25,7 +23,7 @@ const error = ref<string | null>(null)
 const hidden = ref(false)
 const unsupported = ref(false)
 
-const summary = computed(() => (policies.value.length ? `${policies.value.filter((policy) => policy.enabled).length} active` : undefined))
+const lists = computed(() => ({ on: policies.value.filter((policy) => policy.enabled), off: policies.value.filter((policy) => !policy.enabled) }))
 
 let loadSeq = 0
 async function load() {
@@ -48,41 +46,45 @@ async function load() {
   }
 }
 
-const { busy: reloadBusy, refresh: onReload } = useRefresh(load)
-const spinning = computed(() => reloadBusy.value || loading.value)
-
-watch(() => props.groupId, () => void load(), { immediate: true })
-
-defineExpose({ reload: load })
+watch([() => props.groupId, () => props.revision], () => void load(), { immediate: true })
 </script>
 
 <template>
   <section v-if="!hidden && !unsupported">
-    <SectionHeading title="Effective policies" :icon="ShieldCheck" :level="3" :count="summary" info="Realm rules run first. The first denial stops the request.">
-      <template #actions><RefreshButton :busy="spinning" sr-label="Reload the effective policies" @click="onReload" /></template>
-    </SectionHeading>
+    <SectionHeading title="Active policies" :icon="ShieldCheck" :level="3" :count="policies.length ? String(lists.on.length) : undefined" info="Realm rules run first. The first denial stops the request." />
 
     <div v-if="loading && !policies.length" class="space-y-2">
       <Skeleton v-for="n in 2" :key="n" class="h-12 w-full" />
     </div>
     <ErrorPanel v-else-if="error" :message="error" @retry="load" />
     <EmptyState v-else-if="!policies.length" compact :icon="ShieldCheck" title="No policies apply here" />
-    <ul v-else class="surface divide-y divide-border-subtle">
-      <li v-for="(policy, index) in policies" :key="`${policy.policy_id}-${index}`" class="flex items-start gap-3 px-5 py-3">
-        <IconTile :icon="policy.scope === 'realm' ? Globe : Users" :tone="policy.enabled ? undefined : 'muted'" size="sm" />
-        <div class="min-w-0 flex-1">
-          <div class="flex flex-wrap items-center gap-x-3 gap-y-0.5">
-            <span class="text-sm font-medium" :class="policy.enabled ? 'text-foreground' : 'text-muted-foreground'">{{ policy.name }}</span>
-            <Badge v-if="!policy.enabled" variant="secondary" size="sm">Off</Badge>
-          </div>
-          <p class="flex flex-wrap gap-x-4 type-secondary">
-            <span>Effect: {{ policy.kind === 'require' ? 'Require' : 'Deny' }}</span>
-            <span>Scope: {{ policy.scope === 'realm' ? 'Whole realm' : scopeLabel(policy.scope) }}</span>
-          </p>
-          <p class="mt-0.5 break-words font-mono text-xs leading-[18px] text-muted-foreground">{{ policy.expression }}</p>
-          <p v-if="policy.when" class="break-words font-mono text-xs leading-[18px] text-muted-foreground">when {{ policy.when }}</p>
-        </div>
-      </li>
-    </ul>
+    <div v-else class="surface overflow-hidden">
+      <EmptyState v-if="!lists.on.length" compact bare :icon="ShieldCheck" title="No active policies" />
+      <template v-for="group in (['on', 'off'] as const)" :key="group">
+        <component :is="group === 'off' ? 'details' : 'div'" v-if="lists[group].length" class="group/off border-border-subtle [*+&]:border-t">
+          <summary v-if="group === 'off'" class="flex cursor-pointer list-none items-center gap-2 px-5 py-3 text-sm font-medium text-foreground hover:bg-muted/40">
+            Off <span class="flex-1 font-normal tabular-nums text-muted-foreground">{{ lists.off.length }}</span><ChevronDown class="size-4 transition-transform group-open/off:rotate-180" aria-hidden="true" />
+          </summary>
+          <ul class="divide-y divide-border-subtle" :class="group === 'off' ? 'border-t border-border-subtle' : ''">
+            <li v-for="(policy, index) in lists[group]" :key="`${policy.policy_id}-${index}`">
+              <details class="group/policy">
+                <summary class="flex cursor-pointer list-none items-center gap-3 px-5 py-3 hover:bg-muted/40">
+                  <IconTile :icon="ShieldAlert" :tone="policy.enabled ? undefined : 'muted'" size="sm" class="self-start" />
+                  <span class="min-w-0 flex-1">
+                    <span class="block text-sm font-medium" :class="policy.enabled ? 'text-foreground' : 'text-muted-foreground'">{{ policy.name }}</span>
+                    <span class="flex flex-wrap gap-x-4 type-secondary"><span>{{ effectLabel(policy) }}</span><span>{{ policy.scope === 'realm' ? 'Whole realm' : 'This group' }}</span></span>
+                  </span>
+                  <ChevronDown class="size-4 shrink-0 text-muted-foreground transition-transform group-open/policy:rotate-180" aria-hidden="true" />
+                </summary>
+                <dl class="grid gap-4 border-t border-border-subtle px-5 py-4 sm:grid-cols-2 sm:pl-16">
+                  <div><dt class="type-label">Condition</dt><dd class="mt-1 whitespace-pre-wrap font-mono text-xs leading-[18px] text-foreground [overflow-wrap:anywhere]" :class="policy.when ? '' : 'font-sans text-[13px] text-muted-foreground'">{{ policy.when || 'Every request' }}</dd></div>
+                  <div><dt class="type-label">{{ policy.kind === 'require' ? 'Denies unless' : 'Denies when' }}</dt><dd class="mt-1 whitespace-pre-wrap font-mono text-xs leading-[18px] text-foreground [overflow-wrap:anywhere]">{{ policy.expression }}</dd></div>
+                </dl>
+              </details>
+            </li>
+          </ul>
+        </component>
+      </template>
+    </div>
   </section>
 </template>

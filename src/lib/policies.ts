@@ -54,6 +54,19 @@ export interface Policy {
   enabled: boolean
 }
 
+/**
+ * The effect in two words, such as "Deny write". The permission or operation is named only where the
+ * rule states it plainly; any other condition stays for the full expression.
+ */
+export function effectLabel(policy: Policy): string {
+  const word = policy.kind === 'require' ? 'Require' : 'Deny'
+  const parts = (text: string) => (/\|\||\?/.test(text) ? [] : text.split('&&'))
+  const stated = [...parts(policy.when ?? ''), ...(policy.kind === 'require' ? [] : parts(policy.expression))]
+    .map((part) => /^\s*(?:permission|operation)\s*==\s*"(\w+)"\s*$/.exec(part)?.[1])
+    .find(Boolean)
+  return stated ? `${word} ${policy.kind === 'require' ? 'for ' : ''}${stated}` : word
+}
+
 export interface PoliciesResponse {
   policies: Policy[]
   /** Content address of the stored set, for optimistic concurrency. */
@@ -186,7 +199,7 @@ export function policyProblems(policy: Policy): PolicyProblem[] {
     })
   }
   if (policy.when && expressionBytes(policy.when) > MAX_POLICY_EXPRESSION_BYTES) {
-    problems.push({ field: 'when', message: `Guard exceeds ${MAX_POLICY_EXPRESSION_BYTES} bytes.` })
+    problems.push({ field: 'when', message: `Condition exceeds ${MAX_POLICY_EXPRESSION_BYTES} bytes.` })
   }
   return problems
 }

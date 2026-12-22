@@ -254,7 +254,7 @@ async function run() {
             >
               {{ traceLabel(entry.result) }}
             </Badge>
-            <span v-if="!entry.applicable" class="text-muted-foreground">guard did not match</span>
+            <span v-if="!entry.applicable" class="text-muted-foreground">condition did not match</span>
             <span v-if="entry.detail" class="text-muted-foreground">{{ entry.detail }}</span>
           </li>
         </ul>

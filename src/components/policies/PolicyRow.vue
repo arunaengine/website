@@ -13,13 +13,14 @@ import { errorMessage } from '@/lib/utils'
 import {
   MAX_POLICY_EXPRESSION_BYTES,
   POLICY_KINDS,
+  effectLabel,
   expressionBytes,
   policyProblems,
   type Policy,
   type ValidatePolicyResponse,
 } from '@/lib/policies'
 
-const props = defineProps<{ policy: Policy; canAdmin: boolean; startOpen?: boolean }>()
+const props = defineProps<{ policy: Policy; canAdmin: boolean; startOpen?: boolean; scope?: string }>()
 const emit = defineEmits<{
   (e: 'update', policy: Policy): void
   (e: 'remove'): void
@@ -73,8 +74,6 @@ async function check() {
     checking.value = false
   }
 }
-
-const summary = computed(() => props.policy.expression.trim() || 'No expression')
 </script>
 
 <template>
@@ -84,10 +83,9 @@ const summary = computed(() => props.policy.expression.trim() || 'No expression'
       <div class="min-w-0 flex-1">
         <div class="flex flex-wrap items-center gap-x-3 gap-y-0.5">
           <span class="text-sm font-medium" :class="policy.enabled ? 'text-foreground' : 'text-muted-foreground'">{{ policy.name || 'Unnamed policy' }}</span>
-          <span class="text-[13px] text-muted-foreground">Effect: {{ policy.kind === 'require' ? 'Require' : 'Deny' }}</span>
           <Badge v-if="problems.length" state variant="warn" size="sm">Incomplete</Badge>
         </div>
-        <p v-if="!open" class="mt-0.5 truncate font-mono text-xs leading-[18px] text-muted-foreground max-sm:hidden">{{ summary }}</p>
+        <p class="flex flex-wrap gap-x-4 type-secondary"><span>{{ effectLabel(policy) }}</span><span v-if="scope">{{ scope }}</span></p>
       </div>
 
       <Switch
@@ -96,15 +94,10 @@ const summary = computed(() => props.policy.expression.trim() || 'No expression'
         :aria-label="`Enable ${policy.name || 'policy'}`"
         @update:checked="patch({ enabled: $event })"
       />
-      <Button v-if="canAdmin" variant="ghost" size="icon-sm" class="text-muted-foreground max-sm:-mx-1" :aria-label="`Remove ${policy.name || 'policy'}`" @click="emit('remove')">
-        <Trash2 class="h-4 w-4" />
-      </Button>
       <Button variant="ghost" size="icon-sm" class="text-muted-foreground" :aria-expanded="open" :aria-label="open ? 'Collapse policy' : 'Expand policy'" @click="open = !open">
         <ChevronDown class="h-4 w-4 transition-transform" :class="open ? 'rotate-180' : ''" />
       </Button>
     </div>
-    <!-- On a phone the expression takes the whole width below the controls. -->
-    <p v-if="!open" class="mt-1 pl-11 font-mono text-xs leading-[18px] text-muted-foreground [overflow-wrap:anywhere] sm:hidden">{{ summary }}</p>
 
     <div v-if="open" class="mt-3 space-y-3 border-t border-border-subtle pt-3">
       <div class="grid gap-3 sm:grid-cols-2">
@@ -136,7 +129,7 @@ const summary = computed(() => props.policy.expression.trim() || 'No expression'
 
       <label class="block">
         <span class="mb-1 block text-xs font-medium text-muted-foreground">
-          Guard
+          Condition
         </span>
         <Textarea
           :model-value="policy.when ?? ''"
@@ -169,6 +162,7 @@ const summary = computed(() => props.policy.expression.trim() || 'No expression'
         <span v-if="problemFor('expression')" class="mt-1 block text-xs text-destructive">
           {{ problemFor('expression') }}
         </span>
+        <span v-else-if="canAdmin" class="mt-1 block text-xs text-muted-foreground">An expression that fails to evaluate denies the request</span>
       </label>
 
       <div class="flex flex-wrap items-center gap-2">
@@ -182,6 +176,9 @@ const summary = computed(() => props.policy.expression.trim() || 'No expression'
         <span v-else-if="analysis" class="flex items-center gap-1 text-xs text-destructive">
           <XCircle class="h-3.5 w-3.5" /> Does not compile
         </span>
+        <Button v-if="canAdmin" variant="ghost" size="sm" class="-mr-3 ml-auto text-destructive hover:text-destructive" :aria-label="`Remove ${policy.name || 'policy'}`" @click="emit('remove')">
+          <Trash2 class="h-3.5 w-3.5" /> Remove policy
+        </Button>
       </div>
 
       <div v-if="analysis" class="space-y-1.5 text-xs">

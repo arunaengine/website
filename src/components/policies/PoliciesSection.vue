@@ -2,6 +2,7 @@
 import Button from '@/components/ui/Button.vue'
 import RefreshButton from '@/components/ui/RefreshButton.vue'
 import SectionBar from '@/components/settings/SectionBar.vue'
+import SectionHeading from '@/components/ui/SectionHeading.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
 import ErrorPanel from '@/components/ui/ErrorPanel.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
@@ -10,7 +11,7 @@ import TechnicalDetails from '@/components/ui/TechnicalDetails.vue'
 import PolicyRow from '@/components/policies/PolicyRow.vue'
 import PolicyDryRun from '@/components/policies/PolicyDryRun.vue'
 import { computed, ref, toRaw, watch } from 'vue'
-import { Plus, Save, ShieldAlert } from '@lucide/vue'
+import { ChevronDown, Plus, Save, ShieldAlert } from '@lucide/vue'
 import { ApiError, apiErrorMessage } from '@/lib/api'
 import { OFFLINE_WRITE_HINT, useConnectivity } from '@/lib/connectivity'
 import { isPoliciesUnsupported, isStaleWrite, usePolicies } from '@/composables/usePolicies'
@@ -26,6 +27,9 @@ import {
 
 /** `revision`: the page header reloads this section, which then shows no reload button of its own. */
 const props = defineProps<{ scope: 'realm' | 'group'; groupId?: string; canAdmin: boolean; revision?: number }>()
+
+// The page reads what holds together with this set again.
+const emit = defineEmits<{ (e: 'read'): void }>()
 
 const { getRealmPolicies, getGroupPolicies, setRealmPolicies, setGroupPolicies, saving } =
   usePolicies()
@@ -97,7 +101,10 @@ async function load(): Promise<boolean> {
   }
 }
 
-const { busy: reloadBusy, refresh: onReload } = useRefresh(load)
+const { busy: reloadBusy, refresh: onReload } = useRefresh(async () => {
+  emit('read')
+  await load()
+})
 const spinning = computed(() => reloadBusy.value || loading.value)
 
 watch(() => [props.scope, props.groupId], () => void load(), { immediate: true })
@@ -157,6 +164,7 @@ async function save() {
     stored.value = response.policies
     draft.value = response.policies.map((policy) => ({ ...policy }))
     setHash.value = response.set_hash
+    emit('read')
   } catch (err) {
     if (!current()) return
     // A 409 means the stored set moved under us; Reload reads the newer set and
@@ -167,6 +175,13 @@ async function save() {
 }
 
 const scopeNoun = computed(() => (props.scope === 'group' ? 'group' : 'realm'))
+// Policies stored as off wait in a fold of their own; one switched now moves there after Save.
+const storedOff = computed(() => new Set(stored.value.filter((policy) => !policy.enabled).map((policy) => policy.policy_id)))
+const lists = computed(() => {
+  const all = draft.value.map((policy, index) => ({ policy, index }))
+  const off = all.filter(({ policy }) => policy.policy_id && storedOff.value.has(policy.policy_id))
+  return { on: all.filter((entry) => !off.includes(entry)), off }
+})
 </script>
 
 <template>
@@ -181,30 +196,38 @@ const scopeNoun = computed(() => (props.scope === 'group' ? 'group' : 'realm'))
     </div>
     <ErrorPanel v-else-if="loadError" :message="loadError" @retry="load" />
 
-    <div v-else class="surface overflow-hidden">
-      <SectionBar
-        name="request policies"
-        :count="draft.length ? `${draft.length} ${draft.length === 1 ? 'policy' : 'policies'}` : undefined"
-        :info="`CEL rules that narrow what an already authorized caller may do in this ${scopeNoun}. They only deny and never grant access; a rule that fails to evaluate denies the request.`"
-      >
-        <template #actions>
-          <!-- A phone reads the policies again when the section opens. -->
-          <RefreshButton v-if="revision === undefined" :busy="spinning" sr-label="Reload the policies" class="max-sm:hidden" @click="onReload" />
-          <Button v-if="canAdmin && !atCap" size="sm" @click="addPolicy"><Plus class="h-3.5 w-3.5" /> Add policy</Button>
-        </template>
-      </SectionBar>
+    <template v-else>
+    <!-- The group page has its actions in the row of tabs, beside the policies of the realm below. -->
+    <SectionHeading v-if="scope === 'realm'" title="Realm policies" :icon="ShieldAlert" :level="3" :count="draft.length ? String(draft.length) : undefined">
+      <template v-if="canAdmin && !atCap" #actions><Button size="sm" @click="addPolicy"><Plus class="h-3.5 w-3.5" /> Add policy</Button></template>
+    </SectionHeading>
+    <SectionBar v-else name="request policies">
+      <template #actions>
+        <RefreshButton :busy="spinning" sr-label="Reload the policies" @click="onReload" />
+        <Button v-if="canAdmin && !atCap" size="sm" @click="addPolicy"><Plus class="h-3.5 w-3.5" /> Add policy</Button>
+      </template>
+    </SectionBar>
+    <div class="surface overflow-hidden">
       <EmptyState v-if="!draft.length" compact bare :icon="ShieldAlert" :title="`No ${scopeNoun} policies`" />
-      <div v-else class="divide-y divide-border-subtle">
-        <PolicyRow
-          v-for="(policy, index) in draft"
-          :key="rowKey(policy)"
-          :policy="policy"
-          :can-admin="canAdmin"
-          :start-open="openIds.includes(rowKey(policy))"
-          @update="updatePolicy(index, $event)"
-          @remove="removePolicy(index)"
-        />
-      </div>
+      <template v-for="group in (['on', 'off'] as const)" v-else :key="group">
+        <component :is="group === 'off' ? 'details' : 'div'" v-if="lists[group].length" class="group/off border-border-subtle [*+&]:border-t">
+          <summary v-if="group === 'off'" class="flex cursor-pointer list-none items-center gap-2 px-5 py-3 text-sm font-medium text-foreground hover:bg-muted/40">
+            Off <span class="flex-1 font-normal tabular-nums text-muted-foreground">{{ lists.off.length }}</span><ChevronDown class="size-4 transition-transform group-open/off:rotate-180" aria-hidden="true" />
+          </summary>
+          <div class="divide-y divide-border-subtle" :class="group === 'off' ? 'border-t border-border-subtle' : ''">
+            <PolicyRow
+              v-for="{ policy, index } in lists[group]"
+              :key="rowKey(policy)"
+              :policy="policy"
+              :can-admin="canAdmin"
+              :scope="scope === 'realm' ? 'Whole realm' : 'This group'"
+              :start-open="openIds.includes(rowKey(policy))"
+              @update="updatePolicy(index, $event)"
+              @remove="removePolicy(index)"
+            />
+          </div>
+        </component>
+      </template>
 
       <Notice v-if="staleWrite" tone="warning" title="Someone else changed this policy set." class="mx-5 my-4">
         <p class="mt-1">Reload keeps your edits over their changes.</p>
@@ -234,5 +257,6 @@ const scopeNoun = computed(() => (props.scope === 'group' ? 'group' : 'realm'))
         <PolicyDryRun :scope="scope" :group-id="groupId" :draft="draft" :dirty="dirty" />
       </TechnicalDetails>
     </div>
+    </template>
   </section>
 </template>

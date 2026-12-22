@@ -89,17 +89,18 @@ beforeEach(() => {
 })
 
 describe('a policy row', () => {
-  it('shows the expression collapsed and edits the fields once opened', async () => {
+  it('shows the effect collapsed and edits the fields once opened', async () => {
     const { root, app } = await mountApp(host(true))
     expect(content(root)).toContain('no-public')
-    expect(content(root)).toContain('anonymous')
+    expect(content(root)).toContain('Deny')
+    expect(content(root)).not.toContain('anonymous')
     expect(nodes(root).some((node) => node.props.placeholder === 'no-public-writes')).toBe(false)
 
     await click(byLabel(root, 'Expand policy'))
     await type(byPlaceholder(root, 'no-public-writes'), 'no-anonymous')
     await type(byLabel(root, 'Policy kind'), 'require')
     expect(updates.at(-1)).toEqual({ ...STORED, name: 'no-anonymous', kind: 'require' })
-    expect(content(root)).toContain('Effect: Require')
+    expect(content(root)).toContain('Require')
     app.unmount()
   })
 
@@ -108,6 +109,7 @@ describe('a policy row', () => {
     ;(byLabel(root, 'Enable no-public').props.onChange as () => void)()
     await flush()
     expect(updates.at(-1)).toMatchObject({ enabled: false })
+    await click(byLabel(root, 'Expand policy'))
     await click(byLabel(root, 'Remove no-public'))
     expect(removed).toHaveBeenCalledOnce()
     app.unmount()

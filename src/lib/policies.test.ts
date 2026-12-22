@@ -4,6 +4,7 @@ import {
   emptyPolicy,
   expressionBytes,
   policyProblems,
+  effectLabel,
   scopeLabel,
   toWirePolicy,
   traceLabel,
@@ -82,5 +83,17 @@ describe('traceLabel', () => {
 
   it('marks an error as denying', () => {
     expect(traceLabel('error')).toBe('error (denies)')
+  })
+})
+
+describe('effectLabel', () => {
+  const rule = (fields: Partial<Policy>): Policy => ({ name: 'rule', kind: 'deny', expression: 'true', enabled: true, ...fields })
+
+  it('names the permission or operation only where the rule states it plainly', () => {
+    expect(effectLabel(rule({ when: 'permission == "write"', expression: 'path.contains("-archive/")' }))).toBe('Deny write')
+    expect(effectLabel(rule({ expression: 'operation == "upload" && params.hour in ["0", "1"]' }))).toBe('Deny upload')
+    expect(effectLabel(rule({ kind: 'require', when: 'permission == "write"' }))).toBe('Require for write')
+    expect(effectLabel(rule({ when: 'permission == "write" || anonymous' }))).toBe('Deny')
+    expect(effectLabel(rule({ kind: 'require', expression: 'permission == "read"' }))).toBe('Require')
   })
 })
