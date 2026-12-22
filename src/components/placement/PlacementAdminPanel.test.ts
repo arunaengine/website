@@ -175,6 +175,7 @@ const PlacementAdminPanel = compileClientComponent(
         mutateRealmPlacement,
       }),
     },
+    '@/composables/useRealmNodes': { useRealmNodes: () => ({ displayName: (id: string) => (id === 'n1' ? 'Giessen main' : id) }) },
     '@/lib/placement': Placement,
     '@lucide/vue': icons,
   },
@@ -294,6 +295,29 @@ describe('record placement on a node that is not a management node', () => {
     const mounted = await mountPanel(familyId)
 
     expect(content(mounted.root)).toContain(NO_MANAGEMENT_NODE_MESSAGE)
+    expect(mounted.errors).toEqual([])
+    mounted.app.unmount()
+  })
+})
+
+describe('assigned rules', () => {
+  it('names every rule of the realm, also those only the API edits', async () => {
+    getRealmPlacement.mockResolvedValueOnce({
+      ...placementConfig(familyId),
+      bindings: [
+        { scope: { kind: 'class', document_class: 'metadata' }, strategy_id: otherId },
+        { scope: { kind: 'metadata_path_prefix', prefix: 'lab/soil' }, strategy_id: otherId },
+      ],
+      overrides: [{ subject: 'abc123', pinned: ['n1'], excluded: [], strategy_id: null }],
+    })
+    const mounted = await mountPanel(familyId)
+
+    const text = content(mounted.root)
+    expect(text).toContain('Dataset recordsRule: General records')
+    expect(text).toContain('Datasets in lab/soil')
+    expect(text).toContain('Record abc123Pinned: Giessen main')
+    expect(text).not.toContain('No assigned rules')
+    expect(nodes(mounted.root).filter((node) => node.props['data-other-rule'] !== undefined)).toHaveLength(3)
     expect(mounted.errors).toEqual([])
     mounted.app.unmount()
   })

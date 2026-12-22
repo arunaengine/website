@@ -30,7 +30,7 @@ import { useRealmNodes } from '@/composables/useRealmNodes'
 import { allowedPlaces, placementPoliciesErrorMessage, policyOwnerLabel, policyRefKey } from '@/lib/placementPolicies'
 import type { PolicyRefBody, PolicyResponse } from '@/lib/placementPolicies'
 import { formatDateTime, truncateMiddle } from '@/lib/utils'
-import { ChevronDown, Ellipsis, Plus, Search, ShieldCheck } from '@lucide/vue'
+import { ChevronDown, Ellipsis, Plus, Search, MapPinCheck } from '@lucide/vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
 
 const { myGroups, discoverableGroups } = useAruna()
@@ -137,7 +137,7 @@ async function look(policy: PolicyRefBody = lookup.value) {
 
 <template>
   <section>
-    <SectionHeading title="Placement policies" :icon="ShieldCheck" :level="3" :count="String(visible.length)" info="A policy limits where copies may be stored. The list is as this node holds it: a very recent publication elsewhere may not be here yet.">
+    <SectionHeading title="Placement policies" :icon="MapPinCheck" :level="3" :count="String(visible.length)" info="A policy limits where copies may be stored. The list is as this node holds it: a very recent publication elsewhere may not be here yet.">
       <template #actions>
         <Select
           v-if="ownerOptions.length > 2"
@@ -176,7 +176,7 @@ async function look(policy: PolicyRefBody = lookup.value) {
         <li v-for="entry in shown" :key="policyRefKey(entry.ref)">
           <details v-if="entry.document" class="group/policy">
             <summary class="grid cursor-pointer list-none grid-cols-[2rem_minmax(0,1fr)_1rem] items-center gap-x-3 gap-y-1 px-5 py-3 hover:bg-muted/40 sm:grid-cols-[2rem_minmax(0,1fr)_minmax(0,1fr)_1rem]">
-              <IconTile :icon="ShieldCheck" size="sm" />
+              <IconTile :icon="MapPinCheck" size="sm" />
               <span class="min-w-0">
                 <span class="block text-sm font-medium text-foreground">{{ entry.document.name }}</span>
                 <span class="block type-secondary">{{ owner(entry) }}</span>
@@ -197,13 +197,13 @@ async function look(policy: PolicyRefBody = lookup.value) {
             </dl>
           </details>
           <div v-else class="flex flex-wrap items-center gap-3 px-5 py-3">
-            <IconTile :icon="ShieldCheck" size="sm" />
+            <IconTile :icon="MapPinCheck" size="sm" />
             <span class="min-w-0 flex-1 text-sm font-medium text-foreground">Policy this node has not loaded</span>
             <Button variant="outline" size="sm" :disabled="lookupBusy" @click="look(entry.ref)">Load the definition</Button>
           </div>
         </li>
       </ul>
-      <EmptyState v-else compact bare :icon="ShieldCheck" :title="listed ? 'No published policies' : 'No policies this session'" />
+      <EmptyState v-else compact bare :icon="MapPinCheck" :title="listed ? 'No published policies' : 'No policies this session'" />
 
       <ListPager v-if="paged" v-model:page="page" v-model:page-size="pageSize" :total="total" :partial="listed && !listComplete" class="border-t border-border-subtle" />
       <div v-if="listed && listCursor" class="flex flex-wrap items-center gap-2 border-t border-border-subtle px-5 py-3">
@@ -221,7 +221,7 @@ async function look(policy: PolicyRefBody = lookup.value) {
     <Dialog v-model:open="creating">
       <DialogContent class="max-w-2xl">
         <DialogHeader>
-          <DialogTitle :icon="ShieldCheck">New realm policy</DialogTitle>
+          <DialogTitle :icon="MapPinCheck">New realm policy</DialogTitle>
           <DialogDescription>Existing buckets keep their policies</DialogDescription>
         </DialogHeader>
         <PlacementRuleEditor :owner-group-id="null" owner-label="Realm" @published="onPublished" />

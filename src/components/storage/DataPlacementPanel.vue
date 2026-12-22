@@ -10,7 +10,7 @@ import PlacementEnforcement from '@/components/storage/PlacementEnforcement.vue'
 import PolicyLibrary from '@/components/storage/PolicyLibrary.vue'
 import { useAruna } from '@/composables/useAruna'
 import { usePlacementPolicies } from '@/composables/usePlacementPolicies'
-import { ShieldCheck } from '@lucide/vue'
+import { MapPinCheck } from '@lucide/vue'
 
 defineProps<{ revision?: number }>()
 const { bootstrapped, currentUser, isRealmAdmin } = useAruna()
@@ -45,7 +45,7 @@ watch(
           title="Data placement is not enabled on this portal"
           description="Set features.placementAdmin in portal-config.json for a backend that serves the placement routes."
         >
-          <template #icon><ShieldCheck class="size-8" /></template>
+          <template #icon><MapPinCheck class="size-8" /></template>
         </EmptyState>
       </section>
     </div>

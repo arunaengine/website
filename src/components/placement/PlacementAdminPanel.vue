@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import SectionHeading from '@/components/ui/SectionHeading.vue'
-import { computed, ref, toRaw, watch } from 'vue'
+import { computed, ref, toRaw, watch, type Component } from 'vue'
 import { RouterLink } from 'vue-router'
 import StrategyEditor from '@/components/placement/StrategyEditor.vue'
 import NodeAttributesSection from '@/components/storage/NodeAttributesSection.vue'
@@ -20,14 +20,15 @@ import {
   placementMutationErrorMessage,
   usePlacement,
 } from '@/composables/usePlacement'
+import { useRealmNodes } from '@/composables/useRealmNodes'
 import { apiErrorMessage, type RealmPlacementBinding, type RealmPlacementStrategy } from '@/lib/api'
 import {
   knownLocations as computeKnownLocations,
   locationPins,
   type RealmPlacementConfigResponse,
 } from '@/lib/placement'
-import { spaced } from '@/lib/utils'
-import { ChevronDown, Layers, MapPin, Plus, Save, SlidersHorizontal, Trash2, Users } from '@lucide/vue'
+import { spaced, truncateMiddle } from '@/lib/utils'
+import { ChevronDown, FileJson2, Folder, Layers, ListTodo, MapPin, MapPinCheck, Network, Plus, Save, ShieldCheck, Trash2, UserRound, Users } from '@lucide/vue'
 
 // The refresh button stands in the page header, so AdminView counts its clicks in `revision`.
 const props = defineProps<{ revision?: number }>()
@@ -251,14 +252,37 @@ const groupBindings = computed(() =>
       binding.scope.kind === 'group',
   ),
 )
-// Rules this page does not edit are counted below the list.
-const notListed = computed(() => {
-  const others = (config.value?.bindings.length ?? 0) - groupBindings.value.length
-  const pins = config.value?.overrides.length ?? 0
-  return [
-    others > 0 && `${others} other ${others === 1 ? 'rule' : 'rules'} not shown here`,
-    pins > 0 && `${pins} node ${pins === 1 ? 'pin' : 'pins'} not shown here`,
-  ].filter(Boolean).join(' ')
+const CLASSES: Record<string, { name: string; icon: Component }> = {
+  admin: { name: 'Realm settings', icon: ShieldCheck },
+  group: { name: 'Group records', icon: Users },
+  user: { name: 'User records', icon: UserRound },
+  metadata: { name: 'Dataset records', icon: FileJson2 },
+  metadata_registry: { name: 'Dataset registry', icon: FileJson2 },
+  job_control: { name: 'System jobs', icon: ListTodo },
+  placement_policy: { name: 'Placement policies', icon: MapPinCheck },
+}
+const { displayName } = useRealmNodes()
+const ruleName = (id: string) => config.value?.strategies.find((strategy) => strategy.strategy_id === id)?.name || id
+const nodeNames = (ids: string[]) => ids.map((id) => displayName(id)).join(', ')
+// What the API sets beside the group rules: listed here, not edited.
+const otherRules = computed<Array<{ key: string; icon: Component; name: string; detail: string }>>(() => {
+  const scopes = (config.value?.bindings ?? []).flatMap(({ scope, strategy_id }) => {
+    const detail = `Rule: ${ruleName(strategy_id)}`
+    if (scope.kind === 'class') return [{ key: scope.document_class, detail, ...(CLASSES[scope.document_class] ?? { name: scope.document_class, icon: FileJson2 }) }]
+    if (scope.kind === 'metadata_path_prefix') return [{ key: `path ${scope.prefix}`, detail, name: `Datasets in ${scope.prefix}`, icon: Folder }]
+    return scope.kind === 'realm' ? [{ key: 'realm', detail, name: 'Whole realm', icon: Network }] : []
+  })
+  const pins = (config.value?.overrides ?? []).map((entry) => ({
+    key: `record ${entry.subject}`,
+    icon: MapPin,
+    name: `Record ${truncateMiddle(entry.subject)}`,
+    detail: spaced([
+      entry.pinned.length > 0 && `Pinned: ${nodeNames(entry.pinned)}`,
+      entry.excluded.length > 0 && `Excluded: ${nodeNames(entry.excluded)}`,
+      entry.strategy_id && `Rule: ${ruleName(entry.strategy_id)}`,
+    ]),
+  }))
+  return [...scopes, ...pins]
 })
 const bindingGroupId = ref('')
 const bindingStrategyId = ref('')
@@ -331,7 +355,7 @@ watch(
 
     <div v-else class="w-full space-y-8 page-x py-6">
       <section id="strategies" class="scroll-mt-24">
-        <SectionHeading title="Placement rules" :icon="SlidersHorizontal" :level="3" info="Where dataset records and system jobs are kept. The data itself follows Data placement.">
+        <SectionHeading title="Placement rules" :icon="MapPinCheck" :level="3" info="Where dataset records and system jobs are kept. The data itself follows Data placement.">
           <template v-if="config" #actions>
             <Button size="sm" :disabled="busy" @click="createStrategy"><Plus class="h-3.5 w-3.5" /> New rule</Button>
           </template>
@@ -340,17 +364,17 @@ watch(
           <Skeleton class="h-8" />
           <Skeleton class="h-32" />
         </div>
-        <EmptyState v-else-if="unsupported" compact :icon="SlidersHorizontal" title="This node does not serve record placement" />
+        <EmptyState v-else-if="unsupported" compact :icon="MapPinCheck" title="This node does not serve record placement" />
         <ErrorPanel v-else-if="loadError" :message="loadError" @retry="loadPlacement" />
         <!-- Each rule is a row with what it does now; its form opens below it. -->
         <ul v-else-if="config" class="surface divide-y divide-border-subtle">
           <li v-for="rule in rules" :key="rule.strategy_id">
             <div v-if="creatingStrategy && !rule.strategy_id" class="flex items-center gap-3 px-5 py-3">
-              <IconTile :icon="SlidersHorizontal" size="sm" />
+              <IconTile :icon="MapPinCheck" size="sm" />
               <Input v-model="strategyDraft!.strategy_id" class="max-w-sm font-mono" placeholder="Rule ID" aria-label="Rule ID" :disabled="busy" />
             </div>
             <button v-else type="button" class="flex w-full items-center gap-3 px-5 py-3 text-left transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring" :aria-expanded="isOpen(rule)" @click="toggleRule(rule.strategy_id)">
-              <IconTile :icon="SlidersHorizontal" size="sm" />
+              <IconTile :icon="MapPinCheck" size="sm" />
               <span class="min-w-0 flex-1">
                 <span class="flex flex-wrap items-center gap-x-3"><span class="break-all text-sm font-medium text-foreground">{{ rule.name }}</span>
                   <span v-if="rule.strategy_id === config.default_strategy_id" class="whitespace-nowrap type-secondary">Realm default</span>
@@ -384,26 +408,32 @@ watch(
       </section>
 
       <section id="group-bindings" class="scroll-mt-24">
-        <SectionHeading title="Group rules" :icon="Users" :level="3" />
+        <SectionHeading title="Assigned rules" :icon="Users" :level="3" info="What has no rule of its own follows the realm default." />
         <div class="surface divide-y divide-border-subtle">
           <div class="space-y-3 px-5 py-4">
             <div class="grid items-end gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
-              <label class="min-w-0"><span class="mb-1 block type-label">Group</span><SearchableSelect v-model="bindingGroupId" :options="groupOptions" placeholder="Choose a group" aria-label="Group" :disabled="busy || !config" /></label>
-              <label class="min-w-0"><span class="mb-1 block type-label">Rule</span><Select v-model="bindingStrategyId" :options="strategyOptions" aria-label="Rule of the group" :disabled="busy || !config" /></label>
-              <Button variant="outline" class="max-sm:w-fit" :disabled="busy || !bindingGroupId.trim() || !bindingStrategyId" @click="saveGroupBinding">Assign rule</Button>
+              <label class="min-w-0"><span class="mb-1 block text-xs font-medium text-foreground">Group</span><SearchableSelect v-model="bindingGroupId" :options="groupOptions" placeholder="Choose a group" aria-label="Group" :disabled="busy || !config" /></label>
+              <label class="min-w-0"><span class="mb-1 block text-xs font-medium text-foreground">Rule</span><Select v-model="bindingStrategyId" :options="strategyOptions" aria-label="Rule of the group" :disabled="busy || !config" /></label>
+              <Button class="max-sm:w-fit" :disabled="busy || !bindingGroupId.trim() || !bindingStrategyId" @click="saveGroupBinding">Assign rule</Button>
             </div>
             <p v-if="bindingError" class="text-xs text-destructive">{{ bindingError }}</p>
           </div>
-          <EmptyState v-if="config && !groupBindings.length" compact bare :icon="Users" title="No group rules" />
-          <div v-for="binding in groupBindings" v-else :key="binding.scope.group_id" class="flex items-center gap-3 px-5 py-3">
+          <EmptyState v-if="config && !groupBindings.length && !otherRules.length" compact bare :icon="Users" title="No assigned rules" />
+          <div v-for="binding in groupBindings" :key="binding.scope.group_id" class="flex items-center gap-3 px-5 py-3">
             <GroupMark :id="binding.scope.group_id" :name="groupName(binding.scope.group_id)" size="sm" />
             <div class="min-w-0 flex-1">
               <div class="text-sm font-medium text-foreground" :title="binding.scope.group_id">{{ groupName(binding.scope.group_id) }}</div>
-              <div class="break-all type-secondary">Rule: {{ config?.strategies.find((strategy) => strategy.strategy_id === binding.strategy_id)?.name || binding.strategy_id }}</div>
+              <div class="break-all type-secondary">Rule: {{ ruleName(binding.strategy_id) }}</div>
             </div>
             <Button variant="outline" size="sm" :disabled="busy" @click="removeGroupBinding(binding)">Remove</Button>
           </div>
-          <p v-if="notListed" class="px-5 py-3 type-secondary">{{ notListed }}</p>
+          <div v-for="other in otherRules" :key="other.key" class="flex items-center gap-3 px-5 py-3" data-other-rule>
+            <IconTile :icon="other.icon" size="sm" />
+            <div class="min-w-0 flex-1">
+              <div class="text-sm font-medium text-foreground [overflow-wrap:anywhere]">{{ other.name }}</div>
+              <div class="type-secondary [overflow-wrap:anywhere]">{{ other.detail }}</div>
+            </div>
+          </div>
         </div>
       </section>
 

@@ -3,7 +3,7 @@
 // checks the generation read here, so a change somebody else made is refused instead of overwritten.
 import { computed, onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
-import { Check, ShieldCheck } from '@lucide/vue'
+import { Check, MapPinCheck } from '@lucide/vue'
 import Button from '@/components/ui/Button.vue'
 import Dialog from '@/components/ui/Dialog.vue'
 import DialogContent from '@/components/ui/DialogContent.vue'
@@ -99,7 +99,7 @@ async function save() {
   <Dialog :open="true" @update:open="(value: boolean) => { if (!value && !saving) emit('close') }">
     <DialogContent class="max-w-xl">
       <DialogHeader>
-        <DialogTitle :icon="ShieldCheck">Policies of {{ bucket }}</DialogTitle>
+        <DialogTitle :icon="MapPinCheck">Policies of {{ bucket }}</DialogTitle>
         <DialogDescription>{{ spaced([groupName, displayName(nodeId)]) }}</DialogDescription>
       </DialogHeader>
 
@@ -117,7 +117,7 @@ async function save() {
             :aria-pressed="picked.includes(entry.key)"
             @click="toggle(entry.key)"
           >
-            <IconTile :icon="ShieldCheck" size="sm" />
+            <IconTile :icon="MapPinCheck" size="sm" />
             <span class="min-w-0 flex-1">
               <span class="block text-sm font-medium text-foreground">{{ entry.name }}</span>
               <span class="block type-secondary">{{ entry.detail }}</span>
@@ -126,7 +126,7 @@ async function save() {
           </button>
           <ListPager v-if="pager.paged.value" v-model:page="pager.page.value" v-model:page-size="pager.pageSize.value" :total="pager.total.value" class="px-0" />
         </div>
-        <EmptyState v-else compact :icon="ShieldCheck" title="No policies" />
+        <EmptyState v-else compact :icon="MapPinCheck" title="No policies" />
         <p class="type-secondary">For new files. Files already stored keep their policies.</p>
       </template>
       <RefusalNote v-if="saveError" :message="saveError" />
