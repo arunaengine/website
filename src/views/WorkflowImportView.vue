@@ -60,12 +60,12 @@ import { MAX_SOURCE_BYTES, readAddress, type Pipeline, type Repository } from '@
 import { sourceRefusal } from '@/lib/workflows/gitSource'
 import { languageOf, readableName, type PickedFiles } from '@/lib/workflows/importFiles'
 import { formatBytes } from '@/lib/utils'
-import { BookMarked, CheckCheck, FileText, GitBranch, Import, Library, Link, Package, Upload } from '@lucide/vue'
+import { Blocks, BookMarked, CheckCheck, FileText, GitBranch, Import, Link, Package, Upload } from '@lucide/vue'
 
 type SourceKind = 'nfcore' | 'workflowhub' | 'git' | 'files' | 'bucket'
 const SOURCES = [
   { value: 'nfcore', label: 'nf-core', icon: BookMarked },
-  { value: 'workflowhub', label: 'WorkflowHub', icon: Library },
+  { value: 'workflowhub', label: 'WorkflowHub', icon: Blocks },
   { value: 'git', label: 'Git URL', icon: Link },
   { value: 'files', label: 'Upload files', icon: Upload },
   { value: 'bucket', label: 'From a bucket', icon: Package },
