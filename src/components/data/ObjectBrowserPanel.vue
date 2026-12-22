@@ -351,9 +351,6 @@ function toggleFolder(folder: FolderEntry, checked: boolean) {
 }
 
 const selectedList = computed(() => [...selected.value.values()])
-const selectedFolderCount = computed(
-  () => selectedList.value.filter((entry) => entry.kind === 'folder').length,
-)
 
 function selectionSnapshot(): Selection {
   return {
@@ -582,7 +579,6 @@ const isEmpty = computed(
             </span>
             <Button size="sm" :disabled="!selectedList.length" @click="addSelected">
               Add {{ selectedList.length || '' }}
-              <span v-if="selectedFolderCount" class="ml-1 text-xs font-normal text-muted-foreground">incl. folders</span>
             </Button>
           </div>
         </template>

@@ -435,7 +435,7 @@ function addUrl() {
       <DialogHeader>
         <DialogTitle :icon="FilePlus">Add files</DialogTitle>
         <DialogDescription>
-          Everything you add becomes a part of {{ targetName ? targetName : 'this dataset' }}.
+          Added to {{ targetName ? targetName : 'this dataset' }}
         </DialogDescription>
       </DialogHeader>
 
