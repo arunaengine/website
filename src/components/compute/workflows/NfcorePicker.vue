@@ -11,7 +11,6 @@ import Spinner from '@/components/ui/Spinner.vue'
 import { usePagedList } from '@/composables/usePagedList'
 import { nfcorePipelines, type Pipeline } from '@/lib/workflows/github'
 import { errorMessage } from '@/lib/utils'
-import { Circle, CircleDot } from '@lucide/vue'
 
 const props = defineProps<{ picked: string }>()
 const emit = defineEmits<{ (e: 'pick', pipeline: Pipeline): void }>()
@@ -67,8 +66,7 @@ watch(text, () => (pager.page.value = 1))
             <tr v-for="pipeline in pager.shown.value" :key="pipeline.name" :aria-selected="pipeline.name === props.picked" :class="pipeline.name === props.picked ? 'bg-chosen outline outline-1 -outline-offset-1 outline-chosen-edge' : ''">
               <td class="w-14 pl-4 pr-0">
                 <IconButton :label="pipeline.name === props.picked ? `${pipeline.name} is chosen` : `Choose ${pipeline.name}`" :aria-pressed="pipeline.name === props.picked" @click="emit('pick', pipeline)">
-                  <CircleDot v-if="pipeline.name === props.picked" class="size-4 text-primary" />
-                  <Circle v-else class="size-4 text-muted-foreground" />
+                  <input type="radio" :checked="pipeline.name === props.picked" tabindex="-1" aria-hidden="true" class="pointer-events-none" />
                 </IconButton>
               </td>
               <td class="py-2.5 max-sm:pr-5 sm:whitespace-nowrap">
