@@ -67,6 +67,7 @@ const AssistantStudio = await import('@/composables/useAssistantStudio')
 const PageContext = await import('@/composables/usePageContext')
 const Prompt = await import('@/lib/assistant/prompt')
 const assistantShown = ref(true)
+const narrow = ref(false)
 
 // Renders every slot, so headers, actions and footers of the real views show.
 const Stub = (tag: string, marker?: Record<string, unknown>) =>
@@ -172,6 +173,7 @@ const view = compileClientComponent(new URL('../../../views/WorkflowStudioView.v
     useRouter: () => router,
     onBeforeRouteLeave: (guard: (to: { fullPath: string }) => boolean) => (leaveGuard.current = guard),
   },
+  '@vueuse/core': { useMediaQuery: () => narrow },
   '@/components/dashboard/PageHeader.vue': moduleDefault(Stub('header')),
   ...Object.fromEntries([
     ui('Button', Stub('button')),
@@ -281,6 +283,7 @@ beforeEach(() => {
   leaveGuard.current = null
   canvas.props = null
   assistantShown.value = true
+  narrow.value = false
 })
 afterEach(() => vi.clearAllMocks())
 
@@ -559,6 +562,21 @@ describe('workflow studio', () => {
 
     expect(nodes(root).some((node) => node.props['data-detail-dialog'] === 'centered')).toBe(false)
     expect(router.replace).toHaveBeenCalledWith({ query: { view: 'split' } })
+  })
+
+  it('shows the graph or the code and offers no Split where only one fits', async () => {
+    narrow.value = true
+    route.query = { view: 'split' }
+    const { root } = await mountStudio()
+    await flush()
+    const views = nodes(root).find((node) => node.props['aria-label'] === 'View')!
+    expect((views.props.options as Array<{ value: string }>).map((entry) => entry.value)).toEqual(['visual', 'code'])
+    expect(views.props['model-value']).toBe('visual')
+
+    const strip = nodes(root).find((node) => typeof node.props.onJump === 'function')!
+    ;(strip.props.onJump as (entry: unknown) => void)({ key: 'server:0', severity: 'error', message: 'a line', line: 2, source: 'node' })
+    await flush()
+    expect(router.replace).toHaveBeenCalledWith({ query: { view: 'code' } })
   })
 
   it('asks before leaving unsaved changes and leaves after discard', async () => {

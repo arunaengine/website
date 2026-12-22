@@ -5,6 +5,7 @@
 // catalog; every check, setting and wire opens in the shared centered modal.
 import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { onBeforeRouteLeave, useRoute, useRouter, type RouteLocationRaw } from 'vue-router'
+import { useMediaQuery } from '@vueuse/core'
 import PageHeader from '@/components/dashboard/PageHeader.vue'
 import Button from '@/components/ui/Button.vue'
 import DiscardDraftConfirm from '@/components/ui/DiscardDraftConfirm.vue'
@@ -160,13 +161,22 @@ const groupName = computed(() => userInfo.value?.groups.find((group) => group.gr
 // ── View mode in the URL ─────────────────────────────────────────────────────
 
 type ViewMode = 'visual' | 'split' | 'code'
-const mode = computed<ViewMode>(() => (['visual', 'split', 'code'].includes(String(route.query.view)) ? (route.query.view as ViewMode) : 'visual'))
-// Below 1024 px there is no room for two panes side by side, so Split is offered on wider screens only.
+// Below 1024 px two panes do not fit side by side, so there is the graph or the code and no Split.
+const narrow = useMediaQuery('(max-width: 1023.98px)')
+const mode = computed<ViewMode>(() => {
+  const asked = String(route.query.view)
+  if (asked === 'split' && narrow.value) return 'visual'
+  return ['visual', 'split', 'code'].includes(asked) ? (asked as ViewMode) : 'visual'
+})
 const MODES = computed(() => [
   { value: 'visual', label: 'Visual' },
-  { value: 'split', label: 'Split', class: mode.value === 'split' ? '' : 'max-lg:hidden' },
+  ...(narrow.value ? [] : [{ value: 'split', label: 'Split' }]),
   { value: 'code', label: 'Code' },
 ])
+/** Opens the graph or the code beside what is shown, or in its place where only one fits. */
+function reveal(part: 'visual' | 'code') {
+  setMode(narrow.value ? part : 'split')
+}
 function setMode(next: string) {
   void router.replace({ query: { ...route.query, view: next === 'visual' ? undefined : next } })
 }
@@ -177,7 +187,7 @@ const LANGUAGES = WORKFLOW_LANGUAGES.filter((entry) => entry.value !== 'wir').ma
 // Code of another language is edited as text, with the node's graph beside it.
 function chooseLanguage(value: string) {
   studio.setLanguage(value as WorkflowLanguage)
-  if (value !== 'uwe' && mode.value === 'visual') setMode('split')
+  if (value !== 'uwe' && mode.value === 'visual') reveal('code')
 }
 const groupOptions = computed(() => groups.writable.value.map((group) => ({ value: group.group_id, label: group.display_name || group.group_id })))
 
@@ -561,18 +571,18 @@ function jumpTo(entry: StudioDiagnostic) {
     return
   }
   if (entry.field === 'extra_args' && !canEdit.value && entry.line) {
-    if (!showCode.value) setMode('split')
+    if (!showCode.value) reveal('code')
     jump.value = { file: entry.file, line: entry.line, at: Date.now() }
     return
   }
   if (entry.node) {
-    if (!showCanvas.value) setMode('split')
+    if (!showCanvas.value) reveal('visual')
     focus.value = null
     queueMicrotask(() => (focus.value = entry.node!))
     return
   }
   if (entry.line) {
-    if (!showCode.value) setMode('split')
+    if (!showCode.value) reveal('code')
     jump.value = { file: entry.file, line: entry.line, at: Date.now() }
   }
 }
@@ -753,6 +763,7 @@ const chatSubject = computed(() => {
   const id = studio.workflow.value?.workflow_id ?? stored.value?.automation_id
   return id ? `Workflow ${id}` : `New workflow ${studio.chatToken.value}`
 })
+const mayCopy = computed(() => isNew.value && canWrite.value && canEdit.value && !studio.model.value.steps.length && !plan.value.stages.length)
 const fresh = computed(() => isNew.value && !studio.model.value.steps.length && !plan.value.stages.length && !studio.startsItself.value)
 providePageContext(() => ({ kind: STUDIO_PAGE, title: title.value, details: { group: groupName.value, workflow: studio.workflow.value?.workflow_id ?? 'not saved yet' } }))
 provideStudioBridge(studioBridge({
@@ -791,7 +802,7 @@ const runTarget = computed(() => {
       <template #actions>
         <div class="flex flex-nowrap items-center gap-2">
           <OptionToggle :model-value="mode" :options="MODES" aria-label="View" @update:model-value="setMode" />
-          <!-- On a phone Undo, Redo, Run and Check move into the "..." menu, so the row fits. -->
+          <!-- On a phone the rarer actions move into the "..." menu, so the rows fit. -->
           <template v-if="canEdit">
             <IconButton label="Undo" variant="outline" size="icon-sm" class="hidden sm:inline-flex" :disabled="!studio.canUndo.value" @click="studio.undo"><Undo2 class="size-4" /></IconButton>
             <IconButton label="Redo" variant="outline" size="icon-sm" class="hidden sm:inline-flex" :disabled="!studio.canRedo.value" @click="studio.redo"><Redo2 class="size-4" /></IconButton>
@@ -814,6 +825,11 @@ const runTarget = computed(() => {
               <DropdownMenuItem v-if="canEdit && studio.canRedo.value" class="cursor-pointer sm:hidden" @click="studio.redo">Redo</DropdownMenuItem>
               <DropdownMenuItem v-if="runTarget" class="cursor-pointer sm:hidden" as-child><RouterLink :to="runTarget">Run</RouterLink></DropdownMenuItem>
               <DropdownMenuItem v-if="!studio.validating.value" class="cursor-pointer sm:hidden" @click="check">Check</DropdownMenuItem>
+              <template v-if="canWrite && canEdit && showCanvas">
+                <DropdownMenuItem class="cursor-pointer sm:hidden" @click="addInput">Add input</DropdownMenuItem>
+                <DropdownMenuItem class="cursor-pointer sm:hidden" @click="addOutput">Add output</DropdownMenuItem>
+              </template>
+              <DropdownMenuItem v-if="mayCopy" class="cursor-pointer sm:hidden" @click="copyOpen = true">Start from a copy</DropdownMenuItem>
               <DropdownMenuItem v-if="stored && waitingFor(stored)" class="cursor-pointer" @click="reviewOpen = true">{{ reviewWord }}</DropdownMenuItem>
               <DropdownMenuItem v-if="mayAsk" class="cursor-pointer" @click="act('request-approval')">Ask for approval</DropdownMenuItem>
               <DropdownMenuItem v-if="mayStop" class="cursor-pointer" @click="act('pause')">Pause</DropdownMenuItem>
@@ -832,7 +848,7 @@ const runTarget = computed(() => {
         <Notice v-if="isNew && !canWrite" tone="info" title="Read only">You can read workflows, but no group lets you create one.</Notice>
 
         <div v-if="stored" class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground" data-state-line>
-          <Badge :variant="PILL[workflowState(stored).tone] ?? 'secondary'" data-state>{{ workflowState(stored).label }}</Badge>
+          <Badge state :variant="PILL[workflowState(stored).tone] ?? 'secondary'" data-state>{{ workflowState(stored).label }}</Badge>
           <span>{{ stateLine }}</span>
           <span v-if="pauseText(stored)">{{ pauseText(stored) }}</span>
         </div>
@@ -894,7 +910,7 @@ const runTarget = computed(() => {
               <template v-if="canWrite">
               <Button v-if="canEdit || outerEditable" variant="outline" size="sm" class="lg:hidden" @click="paletteOpen = true"><Plus class="size-3.5" /> Add a part</Button>
               <template v-if="canEdit">
-                <Button variant="ghost" size="sm" @click="addInput">Add input</Button>
+                <Button variant="ghost" size="sm" class="max-sm:hidden" @click="addInput">Add input</Button>
                 <span v-if="failedSchemas.length" class="text-xs text-destructive">Could not read inputs for {{ failedSchemas.map((stage) => stage.name).join(', ') }}.
                   <Button variant="ghost" size="sm" @click="readSchemas">Retry</Button>
                 </span>
@@ -911,10 +927,10 @@ const runTarget = computed(() => {
                     </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
-                <Button variant="ghost" size="sm" @click="addOutput">Add output</Button>
+                <Button variant="ghost" size="sm" class="max-sm:hidden" @click="addOutput">Add output</Button>
               </template>
               <Button v-if="!studio.editable.value" variant="ghost" size="sm" @click="extractOpen = true">Extract steps</Button>
-              <Button v-if="isNew && canEdit && !studio.model.value.steps.length && !plan.stages.length" variant="ghost" size="sm" @click="copyOpen = true">Start from a copy</Button>
+              <Button v-if="mayCopy" variant="ghost" size="sm" class="max-sm:hidden" @click="copyOpen = true">Start from a copy</Button>
               <Button v-if="outerEditable && studio.startsItself.value && studio.hasTools.value" variant="ghost" size="sm" @click="stageForm = { stage: null, adding: false, own: plan.own }">Where results go</Button>
               <div v-if="isNew" class="ml-auto flex flex-wrap items-center gap-2">
                 <Select v-if="groupId !== activeGroupId" v-model="groupId" :options="groupOptions" label="Group" aria-label="Group" class="h-8 w-auto max-w-56 border-border bg-transparent text-xs shadow-none" />
@@ -922,7 +938,7 @@ const runTarget = computed(() => {
               </div>
               </template>
             </div>
-            <div class="grid gap-3" :class="mode === 'split' ? 'lg:grid-cols-2' : ''">
+            <div class="grid gap-3" :class="mode === 'split' ? 'grid-cols-2' : 'grid-cols-1'">
               <WorkflowDagCanvas
                 v-if="showCanvas"
                 :nodes="graph.nodes"
