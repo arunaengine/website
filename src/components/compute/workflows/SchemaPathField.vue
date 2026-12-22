@@ -20,7 +20,7 @@ import type { PinnedInput } from '@/lib/api/workflows'
 import { formatLabel } from '@/lib/workflows/portCompat'
 import { isFastq } from '@/lib/workflows/sampleSheet'
 import { fieldKind, takesText, type FormField } from '@/lib/workflows/schemaForm'
-import { Files, FolderOpen, Table2, X } from '@lucide/vue'
+import { Files, FolderOpen, Package, Table2, X } from '@lucide/vue'
 
 const props = defineProps<{
   field: FormField
@@ -123,10 +123,13 @@ function remove(index: number) {
           <IconButton :label="`Remove ${pin.key}`" @click="remove(index)"><X class="size-3.5" /></IconButton>
         </li>
       </ul>
-      <!-- Nothing chosen yet: what the input takes and the way to it, as one clear place. -->
+      <!-- Nothing chosen yet: what the input takes, the author's words on it and the way to it, as one clear place. -->
       <div v-if="empty" class="flex min-h-20 flex-wrap items-center gap-x-4 gap-y-3 rounded-xl border border-dashed bg-guide px-4 py-3.5" :class="invalid ? 'border-mark-failed' : 'border-guide-edge'" data-empty-input>
         <IconTile :icon="field.kind === 'sample-sheet' ? Table2 : folders ? FolderOpen : Files" />
-        <span class="min-w-0 flex-1 basis-28 text-sm font-medium text-foreground">{{ takes }}</span>
+        <span class="min-w-0 flex-1 basis-28">
+          <span class="block text-sm font-medium text-foreground">{{ takes }}</span>
+          <span v-if="field.description" class="block text-[13px] leading-[18px] text-muted-foreground" data-input-about>{{ field.description }}</span>
+        </span>
         <Button :id="`field-${field.pointer}`" size="sm" @click="open"><FolderOpen class="size-3.5" /> Browse data</Button>
       </div>
       <div v-else class="flex flex-wrap items-center gap-2">
@@ -143,6 +146,7 @@ function remove(index: number) {
         <span v-else-if="!list.length && typeof value === 'string' && value" class="min-w-0 truncate font-mono text-xs text-foreground" :title="value" data-typed>{{ value }}</span>
       </div>
     </template>
+    <p v-if="field.description && !empty && !typed" class="text-xs text-muted-foreground" data-input-about>{{ field.description }}</p>
     <div v-if="(typed && field.fileFormats.length) || field.secondaryFiles.length || field.kind === 'sample-sheet'" class="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
       <span v-if="typed && field.fileFormats.length">{{ takes }}</span>
       <span v-if="field.secondaryFiles.length">With <span class="font-mono">{{ field.secondaryFiles.join(', ') }}</span> next to it</span>
@@ -151,7 +155,7 @@ function remove(index: number) {
 
     <DetailDialog :open="browsing" fit @update:open="(value: boolean) => (browsing = value)">
       <template #header>
-        <DialogTitle :icon="FolderOpen">Choose {{ field.title.toLowerCase() }}</DialogTitle>
+        <DialogTitle :icon="bucket ? FolderOpen : Package">{{ bucket ? `Choose ${field.title.toLowerCase()}` : 'Choose a bucket' }}</DialogTitle>
         <DialogDescription>{{ takes }}</DialogDescription>
       </template>
       <div class="space-y-3">

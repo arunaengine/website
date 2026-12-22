@@ -51,7 +51,7 @@ const setDataset = (patch: Partial<ResultsDataset>) => emit('update:dataset', { 
           <span class="min-w-0 font-medium text-foreground [overflow-wrap:anywhere]">{{ target.bucket }}</span>
           <NodeLabel v-if="target.nodeId" :node-id="target.nodeId" class="mr-auto text-muted-foreground *:text-[13px]" />
         </template>
-        <span v-else class="flex-1 text-foreground">Same bucket as the first input</span>
+        <span v-else class="flex-1 text-foreground">First input's bucket</span>
         <Button variant="outline" size="sm" @click="choosing = true">Choose bucket</Button>
       </div>
       <label for="output-prefix" class="self-start pt-3 sm:pt-2 font-medium text-foreground">Folder</label>

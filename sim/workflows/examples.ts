@@ -29,7 +29,7 @@ inputs:
     pair: true
     formats:
       - ${FASTQ}
-    description: The two read files of one sample.
+    description: Forward and reverse reads of one sample.
 steps:
   trim:
     tool: fastp

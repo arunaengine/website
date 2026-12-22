@@ -996,7 +996,7 @@ const view = compileClientComponent(new URL('../../../views/WorkflowLaunchView.v
   })),
   '@/components/ui/ErrorPanel.vue': moduleDefault(Plain('div')),
   '@/components/ui/Notice.vue': moduleDefault(Plain('aside')),
-  '@/components/ui/EmptyState.vue': moduleDefault(Plain('div')),
+  '@/components/ui/InfoHint.vue': moduleDefault(Empty),
   '@/components/ui/OptionToggle.vue': moduleDefault(Toggle),
   '@/components/ui/SectionHeading.vue': moduleDefault(Empty),
   '@/components/ui/SectionSkeleton.vue': moduleDefault(Empty),

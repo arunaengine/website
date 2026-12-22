@@ -39,6 +39,16 @@ describe('the focus target of a data input', () => {
     expect(nodes(root).filter((node) => node.props.id === 'field-/reads')).toHaveLength(1)
   })
 
+  it('says the words of the author once, in the place that asks for the data', async () => {
+    const about = { ...field('file-path'), description: 'Forward and reverse reads of one sample.' }
+    const told = (root: Parameters<typeof nodes>[0]) => nodes(root).filter((node) => node.props['data-input-about'] !== undefined)
+    const asking = await mountApp(SchemaPathField, { props: { field: about } })
+    expect(told(asking.root)).toHaveLength(1)
+    expect(content(nodes(asking.root).find((node) => node.props['data-empty-input'] !== undefined)!)).toContain('Forward and reverse reads of one sample.')
+    const chosen = await mountApp(SchemaPathField, { props: { field: about, pins: { bucket: 'raw', key: 'a.fastq.gz', version_id: 'v1', source_node_id: null } } })
+    expect(told(chosen.root)).toHaveLength(1)
+  })
+
   it('says what the input takes, with a number only where the schema states one', () => {
     const one = (schema: Record<string, unknown>) => takesText(buildForm({ type: 'object', properties: { reads: schema } }).children[0]!, () => 'FASTQ')
     const item = { type: 'string', format: 'file-path', fileFormat: 'edam:format_1930' }

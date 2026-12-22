@@ -2,13 +2,13 @@
 // Starting a workflow: what it is and which version, its data inputs and settings as a form from the
 // version's JSON Schema, where the results go, and beside them where the run would go, planned while
 // the form changes. ?again=<run>&node=<holder> fills the form from an earlier run; nothing starts.
-import EmptyState from '@/components/ui/EmptyState.vue'
 import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import PageHeader from '@/components/dashboard/PageHeader.vue'
 import Button from '@/components/ui/Button.vue'
 import IconButton from '@/components/ui/IconButton.vue'
 import IconTile from '@/components/ui/IconTile.vue'
+import InfoHint from '@/components/ui/InfoHint.vue'
 import Input from '@/components/ui/Input.vue'
 import ErrorPanel from '@/components/ui/ErrorPanel.vue'
 import FactTile from '@/components/ui/FactTile.vue'
@@ -36,14 +36,14 @@ import { useWorkflowLaunchContext } from '@/composables/useWorkflowLaunchContext
 import { fileName, useLaunchFiles } from '@/components/workbench/launch'
 import { useRealmNodes } from '@/composables/useRealmNodes'
 import { useWorkflowGroups } from '@/composables/useWorkflowCatalog'
-import { languageLabel, type PinnedInput } from '@/lib/api/workflows'
+import type { PinnedInput } from '@/lib/api/workflows'
 import { formatCount } from '@/lib/formatCount'
 import { inInputs } from '@/lib/workflows/runFill'
 import { runStateLabel } from '@/lib/workflows/runState'
 import { formFields, joinPointer, type FormField } from '@/lib/workflows/schemaForm'
 import { isDesktop } from '@/lib/desktop'
 import { formatDateTime, formatDuration } from '@/lib/utils'
-import { ArrowRight, CalendarDays, CircleDashed, Code, FileInput, FileOutput, GitBranch, History, Key, ListChecks, Pencil, Play, Plus, Server, SlidersHorizontal, Trash2 } from '@lucide/vue'
+import { ArrowRight, CircleDashed, FileInput, FileOutput, GitBranch, Key, ListChecks, Play, Plus, Server, SlidersHorizontal, Trash2 } from '@lucide/vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -79,7 +79,6 @@ const versionOptions = computed(() => launch.versions.value.map((entry) => ({
   value: entry.version,
   label: `Version ${entry.version}${entry.version === launch.workflow.value?.latest_version ? ' (latest)' : ''}`,
 })))
-const chosenVersion = computed(() => launch.versions.value.find((entry) => entry.version === launch.version.value) ?? null)
 const hasSettings = computed(() => Boolean(launch.form.value?.children.some((field) => !inInputs(field))))
 
 // Every value the run needs, through required groups, and whether it is filled in yet.
@@ -157,6 +156,7 @@ function chooseVersion(next: string) {
 }
 
 const name = computed(() => launch.workflow.value?.name ?? 'Workflow')
+const SECRETS_INFO = 'Maps workflow names to stored secrets. Runs receive references only.'
 
 // A sample sheet field filled from picked FASTQ files: the user reviews the sheet before it is written.
 const sheet = ref<{ pointer: string; files: PinnedInput[] } | null>(null)
@@ -227,7 +227,8 @@ async function run() {
           <div class="space-y-3" data-about>
             <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
               <p v-if="launch.workflow.value?.description" class="min-w-0 flex-1 basis-72 text-[15px] leading-6 text-foreground">{{ launch.workflow.value.description }}</p>
-              <Select v-if="versionOptions.length > 1" :model-value="launch.version.value" :options="versionOptions" aria-label="Version" class="h-8 w-44 text-xs" @update:model-value="chooseVersion" />
+              <span v-if="versionOptions.length === 1" class="text-[13px] text-muted-foreground">Version {{ launch.version.value }}</span>
+              <Select v-else-if="versionOptions.length > 1" :model-value="launch.version.value" :options="versionOptions" aria-label="Version" class="h-8 w-44 text-xs" @update:model-value="chooseVersion" />
             </div>
             <Notice v-if="launch.unknownVersion.value" tone="warning">Version {{ launch.unknownVersion.value }} of this workflow is not known. The newest version shows instead.</Notice>
             <Notice v-if="route.query.automation" tone="info" data-on-its-own>{{ name }} runs on its own here, without the triggers, conditions and other steps of the workflow it belongs to.</Notice>
@@ -333,15 +334,20 @@ async function run() {
             </div>
           </section>
           <section data-vault-secrets>
-            <SectionHeading title="Vault secrets" :icon="Key" info="Maps workflow names to stored secrets. Runs receive references only.">
-              <template v-if="launch.secretRows.value.length" #actions>
+            <!-- Most runs need no secret, so without one the section is a single row. -->
+            <div v-if="!launch.secretRows.value.length && !launch.secretsProblem.value" class="surface flex items-center gap-3 px-5 py-3" data-no-secrets>
+              <IconTile :icon="Key" size="sm" />
+              <h2 class="flex items-center gap-1.5 text-sm font-medium text-foreground">Vault secrets <InfoHint :label="SECRETS_INFO" name="About Vault secrets" /></h2>
+              <span class="flex-1 text-sm text-muted-foreground">None</span>
+              <Button variant="outline" size="sm" data-add-secret @click="launch.secretRows.value.push({ name: '', binding: null })"><Plus class="size-3.5" /> Add secret</Button>
+            </div>
+            <template v-else>
+            <SectionHeading title="Vault secrets" :icon="Key" :info="SECRETS_INFO">
+              <template #actions>
                 <Button variant="outline" size="sm" data-add-secret @click="launch.secretRows.value.push({ name: '', binding: null })"><Plus class="size-3.5" /> Add secret</Button>
               </template>
             </SectionHeading>
-            <EmptyState v-if="!launch.secretRows.value.length && !launch.secretsProblem.value" compact :icon="Key" title="No secrets">
-              <Button variant="outline" size="sm" data-add-secret @click="launch.secretRows.value.push({ name: '', binding: null })"><Plus class="size-3.5" /> Add secret</Button>
-            </EmptyState>
-            <div v-else class="surface p-5">
+            <div class="surface p-5">
             <div v-for="(row, index) in launch.secretRows.value" :key="index" class="mb-3 flex flex-wrap items-start gap-2 last:mb-0" data-secret-row>
               <Input v-model="row.name" class="w-48 font-mono" autocomplete="off" placeholder="Name in the workflow" :aria-label="`Secret name ${index + 1}`" />
               <SecretBindingPicker :model-value="row.binding" :group-id="activeGroupId" :label="`Stored secret ${index + 1}`" class="min-w-0 flex-1" @update:model-value="(value) => (row.binding = value)" />
@@ -349,15 +355,7 @@ async function run() {
             </div>
             <Notice v-if="launch.secretsProblem.value" tone="warning" data-secrets-problem>{{ launch.secretsProblem.value }}</Notice>
             </div>
-          </section>
-          <section>
-            <SectionHeading title="Workflow" :icon="GitBranch" />
-            <dl class="surface grid grid-cols-2 gap-x-6 gap-y-5 p-5 sm:grid-cols-[auto_auto_auto_minmax(0,1fr)] sm:gap-x-10">
-              <FactTile v-if="versionOptions.length <= 1" :icon="History" label="Version">{{ launch.version.value }}</FactTile>
-              <FactTile :icon="Code" label="Language">{{ languageLabel(launch.workflow.value?.language).replace(' (.uwe.yaml)', '') }}</FactTile>
-              <FactTile v-if="chosenVersion?.created_at" :icon="CalendarDays" label="Saved">{{ formatDateTime(chosenVersion.created_at) }}</FactTile>
-              <FactTile v-if="chosenVersion?.message" :icon="Pencil" :label="versionOptions.length > 1 ? `Change in version ${launch.version.value}` : 'Change'" class="max-sm:col-span-2"><span class="break-words">{{ chosenVersion.message }}</span></FactTile>
-            </dl>
+            </template>
           </section>
         </div>
 
