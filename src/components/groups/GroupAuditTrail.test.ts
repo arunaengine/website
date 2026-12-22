@@ -2,6 +2,7 @@ import * as VueRuntime from 'vue'
 import { defineComponent, h, reactive, ref } from 'vue'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AuditPage, AuditRecord } from '@/lib/api'
+import * as PagedList from '@/composables/usePagedList'
 import * as Utils from '@/lib/utils'
 import { click, compileClientComponent, content, element, flush, moduleDefault, mountApp, nodes } from '@/test/clientRender'
 
@@ -18,15 +19,18 @@ const Slotted = (tag: string) =>
 const ListShellStub = defineComponent({
   props: { state: String, emptyTitle: String, error: String },
   setup: (props, { slots }) => () =>
-    h('div', { 'data-state': props.state }, props.state === 'ready' ? [slots.default?.(), slots.footer?.()] : [props.emptyTitle ?? '', props.error ?? '']),
+    h('div', { 'data-state': props.state }, props.state === 'ready' ? [slots.filters?.(), slots.default?.(), slots.footer?.()] : [props.emptyTitle ?? '', props.error ?? '']),
 })
 const HeadingStub = defineComponent({
   props: { title: String, count: String },
   setup: (props, { slots }) => () => h('header', { 'data-count': props.count }, [props.title, slots.actions?.()]),
 })
-const IconButtonStub = defineComponent({
-  props: { label: String },
-  setup: (props, { attrs }) => () => h('button', { ...attrs, 'aria-label': props.label }),
+// A field that hands a chosen or typed value back, by its accessible name.
+const FieldStub = defineComponent({
+  inheritAttrs: false,
+  props: { modelValue: String, options: Array },
+  emits: ['update:modelValue'],
+  setup: (props, { attrs, emit }) => () => h('input', { ...attrs, 'data-options': (props.options as Array<{ label: string }> | undefined)?.map((option) => option.label).join('|'), onInput: (value: string) => emit('update:modelValue', value) }),
 })
 const LinkStub = defineComponent({
   props: { to: Object },
@@ -38,13 +42,17 @@ const trail = compileClientComponent(new URL('./GroupAuditTrail.vue', import.met
   'vue-router': { RouterLink: LinkStub, useRoute: () => route, useRouter: () => ({ replace }) },
   '@lucide/vue': new Proxy({}, { get: () => Slotted('i') }),
   '@/components/ui/Button.vue': moduleDefault(Slotted('button')),
-  '@/components/ui/IconButton.vue': moduleDefault(IconButtonStub),
+  '@/components/ui/EmptyState.vue': moduleDefault(defineComponent({ props: { title: String }, setup: (props) => () => h('p', props.title) })),
+  '@/components/ui/Input.vue': moduleDefault(FieldStub),
+  '@/components/ui/Select.vue': moduleDefault(FieldStub),
+  '@/components/ui/ListPager.vue': moduleDefault(Slotted('nav')),
   '@/components/ui/ListShell.vue': moduleDefault(ListShellStub),
   '@/components/ui/NodeLabel.vue': moduleDefault(defineComponent({ props: { nodeId: String }, setup: (p) => () => h('span', p.nodeId) })),
   '@/components/ui/Notice.vue': moduleDefault(Slotted('aside')),
   '@/components/ui/RefreshButton.vue': moduleDefault(Slotted('button')),
   '@/components/settings/SectionBar.vue': moduleDefault(defineComponent({ props: { count: String }, setup: (props, { slots }) => () => h('header', { 'data-count': props.count }, [slots.default?.(), slots.actions?.()]) })),
   '@/composables/useAruna': { useAruna: () => ({ listGroupAudit, sessionEpoch: ref(1) }) },
+  '@/composables/usePagedList': PagedList,
   '@/composables/useUserDirectory': {
     useUserDirectory: () => ({ resolveUsers, cachedUser: (id: string) => (id === 'u-1' ? { user_id: 'u-1', name: 'Ada' } : null) }),
   },
@@ -71,6 +79,11 @@ async function render() {
   return mounted.root
 }
 
+const field = (root: Awaited<ReturnType<typeof render>>, label: string) => element(root, (node) => node.props['aria-label'] === label)
+async function type(root: Awaited<ReturnType<typeof render>>, label: string, value: string) {
+  ;(field(root, label).props.onInput as (value: string) => void)(value)
+  await flush()
+}
 const count = (root: Awaited<ReturnType<typeof render>>) => element(root, (node) => node.tag === 'header').props['data-count']
 
 afterEach(() => {
@@ -129,17 +142,41 @@ describe('group audit trail', () => {
     expect(content(root)).not.toContain('Load more')
   })
 
-  it('narrows the trail to one dataset on the node', async () => {
-    listGroupAudit.mockResolvedValue(page())
-    const root = await render()
+  it('lets the node narrow a trail that is longer than the records read', async () => {
+    listGroupAudit.mockResolvedValueOnce(page())
+    const complete = await render()
+    expect(nodes(complete).some((node) => node.props['aria-label'] === 'Show one dataset')).toBe(false)
 
-    await click(element(root, (node) => node.props['aria-label'] === 'Show only this dataset'))
-    await flush()
+    listGroupAudit.mockResolvedValue(page({ next_cursor: 'c-1' }))
+    const root = await render()
+    await type(root, 'Show one dataset', 'doc-1')
 
     expect(replace).toHaveBeenCalledWith({ query: { audit_dataset: 'doc-1' } })
     expect(listGroupAudit).toHaveBeenLastCalledWith('g1', { documentId: 'doc-1', cursor: undefined, limit: 50 })
     expect(content(root)).toContain('Showing one dataset')
-    expect(nodes(root).some((node) => node.props['aria-label'] === 'Show only this dataset')).toBe(false)
+    expect(nodes(root).some((node) => node.props['aria-label'] === 'Show one dataset')).toBe(false)
+  })
+
+  it('finds records by text, action and person among those read', async () => {
+    listGroupAudit.mockResolvedValue(page({ records: [
+      record({ operation: 'create', document_id: 'doc-1' }),
+      record({ operation: 'delete', document_id: 'doc-2', user_id: 'user-without-a-name' }),
+    ] }))
+    const root = await render()
+    const table = () => content(element(root, (node) => node.tag === 'tbody'))
+    expect(field(root, 'Filter the records by action').props['data-options']).toBe('Any|Created dataset|Deleted dataset')
+
+    await type(root, 'Filter the records by action', 'delete')
+    expect(table()).toContain('Deleted dataset')
+    expect(table()).not.toContain('Created dataset')
+    await type(root, 'Filter the records by person', 'u-1')
+    expect(content(root)).toContain('No record matches')
+    await type(root, 'Filter the records by action', '')
+    expect(table()).toContain('Created dataset')
+    expect(table()).not.toContain('Deleted dataset')
+    await type(root, 'Filter the records by person', '')
+    await type(root, 'Find a record', 'DOC-2')
+    expect(table()).not.toContain('Created dataset')
   })
 
   it('drops an answer for a filter that is no longer chosen', async () => {

@@ -1,21 +1,26 @@
 <script setup lang="ts">
 // The group's metadata audit trail. The node pages it oldest first: a trail that fits one page shows
-// the newest first, a longer one keeps the order of the node. `?audit_dataset=` narrows it on the node.
+// the newest first, a longer one keeps the order of the node. The filters look through the records read so
+// far; `?audit_dataset=` narrows the trail to one dataset on the node.
 import { computed, ref, watch, type Component } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import Button from '@/components/ui/Button.vue'
-import IconButton from '@/components/ui/IconButton.vue'
+import EmptyState from '@/components/ui/EmptyState.vue'
 import IconTile from '@/components/ui/IconTile.vue'
+import Input from '@/components/ui/Input.vue'
+import ListPager from '@/components/ui/ListPager.vue'
 import ListShell from '@/components/ui/ListShell.vue'
 import NodeLabel from '@/components/ui/NodeLabel.vue'
 import Notice from '@/components/ui/Notice.vue'
 import RefreshButton from '@/components/ui/RefreshButton.vue'
+import Select from '@/components/ui/Select.vue'
 import SectionBar from '@/components/settings/SectionBar.vue'
 import { useAruna } from '@/composables/useAruna'
+import { usePagedList } from '@/composables/usePagedList'
 import { useUserDirectory } from '@/composables/useUserDirectory'
 import type { AuditRecord } from '@/lib/api'
 import { errorMessage, formatDateTime, truncateMiddle } from '@/lib/utils'
-import { ChevronDown, Copy, Eye, FileInput, Filter, Flag, Pencil, Plus, ScrollText, Tag, Trash2, Unlink, X } from '@lucide/vue'
+import { ChevronDown, Copy, Eye, FileInput, Flag, Pencil, Plus, ScrollText, Tag, Trash2, Unlink, X } from '@lucide/vue'
 
 const props = defineProps<{
   groupId: string
@@ -66,6 +71,29 @@ const count = computed(() =>
 const newestFirst = ref(true)
 const rows = computed(() => (newestFirst.value ? [...records.value].reverse() : records.value))
 
+const text = ref('')
+const action = ref('')
+const person = ref('')
+const datasetName = (id: string) => props.titles?.[id] ?? id
+const visible = computed(() => {
+  const words = text.value.trim().toLowerCase()
+  return rows.value.filter((record) =>
+    (!action.value || record.operation === action.value)
+    && (!person.value || record.user_id === person.value)
+    && (!words || [datasetName(record.document_id), record.document_id, operationLabel(record.operation), userName(record.user_id), record.details ?? ''].some((part) => part.toLowerCase().includes(words))),
+  )
+})
+const pager = usePagedList(visible)
+watch([text, action, person], () => { pager.page.value = 1 })
+/** The values the records read so far hold, by name, and one that chooses none of them. */
+function choices(value: (record: AuditRecord) => string, label: (id: string) => string) {
+  const ids = [...new Set(records.value.map(value))]
+  return [{ value: '', label: 'Any' }, ...ids.map((id) => ({ value: id, label: label(id) })).sort((a, b) => a.label.localeCompare(b.label))]
+}
+const actionOptions = computed(() => choices((record) => record.operation, operationLabel))
+const personOptions = computed(() => choices((record) => record.user_id, userName))
+const datasetOptions = computed(() => choices((record) => record.document_id, (id) => props.titles?.[id] ?? truncateMiddle(id)))
+
 // A group whose datasets are all described on one node names it nowhere; from two on every row says it.
 const manyNodes = computed(() => new Set(records.value.map((record) => record.node_id)).size > 1)
 
@@ -108,7 +136,10 @@ async function load(more = false) {
   }
 }
 
-watch([() => props.groupId, dataset, sessionEpoch], () => void load(), { immediate: true })
+watch([() => props.groupId, dataset, sessionEpoch], () => {
+  text.value = action.value = person.value = ''
+  void load()
+}, { immediate: true })
 
 function filterDataset(id: string) {
   const query = { ...route.query }
@@ -150,43 +181,57 @@ function userName(userId: string): string {
       :empty-title="dataset ? 'No audit records for this dataset' : 'No audit records'"
       @retry="load()"
     >
-      <table class="data-table data-table-tall data-table-stack">
-        <thead>
+      <template #filters>
+        <Input v-model="text" type="search" class="h-8 sm:max-w-64" placeholder="Find a record" aria-label="Find a record" />
+        <Select v-model="action" :options="actionOptions" label="Action" aria-label="Filter the records by action" class="h-8 w-auto max-w-full text-xs" />
+        <Select v-model="person" :options="personOptions" label="By" aria-label="Filter the records by person" class="h-8 w-auto max-w-full text-xs" />
+        <!-- With more records on the node than read so far, the node itself finds those of one dataset. -->
+        <Select v-if="cursor && !dataset" model-value="" :options="datasetOptions" label="Dataset" aria-label="Show one dataset" class="h-8 w-auto max-w-full text-xs" @update:model-value="filterDataset" />
+      </template>
+      <EmptyState v-if="!visible.length" compact bare :icon="ScrollText" title="No record matches" />
+      <table v-else class="data-table data-table-tall">
+        <thead class="max-sm:hidden">
           <tr>
             <th scope="col" class="pl-5!">Action</th>
             <th scope="col">Dataset</th>
             <th scope="col">By</th>
-            <th scope="col">{{ newestFirst ? 'Time' : 'Time, oldest first' }}</th>
-            <th v-if="manyNodes" scope="col">Node</th>
-            <th v-if="!dataset" scope="col">Filter</th>
+            <th scope="col" :class="manyNodes ? '' : 'pr-5!'">{{ newestFirst ? 'Time' : 'Time, oldest first' }}</th>
+            <th v-if="manyNodes" scope="col" class="pr-5!">Node</th>
           </tr>
         </thead>
         <tbody>
-          <tr v-for="(record, index) in rows" :key="`${record.node_id}-${record.occurred_at_ms}-${index}`" class="max-sm:relative">
-            <td class="whitespace-nowrap pl-5!">
+          <tr v-for="(record, index) in pager.shown.value" :key="`${record.node_id}-${record.occurred_at_ms}-${index}`">
+            <td class="pl-5! max-sm:pr-5! sm:whitespace-nowrap">
               <span class="flex items-center gap-3 font-medium text-foreground">
-                <IconTile :icon="OPERATIONS[record.operation]?.icon ?? ScrollText" size="sm" />{{ operationLabel(record.operation) }}
+                <IconTile :icon="OPERATIONS[record.operation]?.icon ?? ScrollText" size="sm" />
+                <span class="min-w-0">{{ operationLabel(record.operation) }}
+                  <!-- A phone has no columns: the dataset, then who and when. -->
+                  <span class="block font-normal sm:hidden">
+                    <RouterLink :to="{ name: 'dataset', params: { id: record.document_id } }" class="text-[13px] leading-[18px] text-foreground [overflow-wrap:anywhere] hover:underline" :class="titles?.[record.document_id] ? '' : 'font-mono'">{{ titles?.[record.document_id] ?? truncateMiddle(record.document_id) }}</RouterLink>
+                    <span class="flex flex-wrap gap-x-4 type-secondary"><RouterLink :to="{ name: 'user', params: { id: record.user_id } }" class="hover:text-foreground hover:underline">{{ userName(record.user_id) }}</RouterLink><span class="tabular-nums">{{ formatDateTime(record.occurred_at_ms) }}</span><span v-if="manyNodes" class="flex gap-1">Node: <NodeLabel :node-id="record.node_id" size="sm" class="[&>span]:text-[13px]" /></span></span>
+                    <span v-if="record.details" class="block font-mono text-xs text-muted-foreground [overflow-wrap:anywhere]">{{ record.details }}</span>
+                  </span>
+                </span>
               </span>
             </td>
-            <td data-label="Dataset" class="max-sm:col-span-2 max-sm:pl-5! sm:w-1/2">
-              <RouterLink :to="{ name: 'dataset', params: { id: record.document_id } }" class="line-clamp-2 break-words text-foreground hover:underline max-sm:line-clamp-none" :class="titles?.[record.document_id] ? '' : 'font-mono text-xs'">{{ titles?.[record.document_id] ?? truncateMiddle(record.document_id) }}</RouterLink>
+            <td class="w-1/2 max-sm:hidden">
+              <RouterLink :to="{ name: 'dataset', params: { id: record.document_id } }" class="text-foreground [overflow-wrap:anywhere] hover:underline" :class="titles?.[record.document_id] ? '' : 'font-mono text-xs'">{{ titles?.[record.document_id] ?? truncateMiddle(record.document_id) }}</RouterLink>
               <p v-if="record.details" class="truncate font-mono text-xs text-muted-foreground" :title="record.details">{{ record.details }}</p>
             </td>
-            <td data-label="By" class="max-sm:pl-5! sm:whitespace-nowrap"><RouterLink :to="{ name: 'user', params: { id: record.user_id } }" class="text-muted-foreground hover:text-foreground hover:underline">{{ userName(record.user_id) }}</RouterLink></td>
-            <td data-label="Time" class="whitespace-nowrap tabular-nums text-muted-foreground">{{ formatDateTime(record.occurred_at_ms) }}</td>
-            <td v-if="manyNodes" data-label="Node" class="max-sm:pl-5! sm:whitespace-nowrap"><NodeLabel :node-id="record.node_id" size="sm" class="text-muted-foreground" /></td>
-            <td v-if="!dataset" class="w-12 pr-3! text-right max-sm:absolute max-sm:right-0 max-sm:top-2 max-sm:w-auto!">
-              <IconButton label="Show only this dataset" class="text-muted-foreground" @click="filterDataset(record.document_id)"><Filter class="size-4" /></IconButton>
-            </td>
+            <td class="whitespace-nowrap max-sm:hidden"><RouterLink :to="{ name: 'user', params: { id: record.user_id } }" class="text-muted-foreground hover:text-foreground hover:underline">{{ userName(record.user_id) }}</RouterLink></td>
+            <td class="whitespace-nowrap tabular-nums text-muted-foreground max-sm:hidden" :class="manyNodes ? '' : 'pr-5!'">{{ formatDateTime(record.occurred_at_ms) }}</td>
+            <td v-if="manyNodes" class="whitespace-nowrap pr-5! max-sm:hidden"><NodeLabel :node-id="record.node_id" size="sm" class="text-muted-foreground" /></td>
           </tr>
         </tbody>
       </table>
+      <ListPager v-if="pager.paged.value" v-model:page="pager.page.value" v-model:page-size="pager.pageSize.value" :total="pager.total.value" :partial="Boolean(cursor)" class="border-t border-border-subtle" />
       <template v-if="cursor || moreError" #footer>
         <div class="flex items-center justify-center gap-3 py-1">
           <span v-if="moreError" class="text-xs text-destructive">{{ moreError }}</span>
           <Button v-if="cursor" variant="outline" size="sm" :disabled="loadingMore" @click="load(true)">
             <ChevronDown class="size-3.5" /> {{ loadingMore ? 'Loading…' : 'Load more' }}
           </Button>
+          <span v-if="cursor" class="text-xs tabular-nums text-muted-foreground">{{ records.length }} read</span>
         </div>
       </template>
     </ListShell>
