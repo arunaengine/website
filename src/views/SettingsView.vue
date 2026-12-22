@@ -8,6 +8,7 @@ import { useLocalPicker } from '@/composables/usePicker'
 import Avatar from '@/components/ui/Avatar.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
 import IconTile from '@/components/ui/IconTile.vue'
+import EmptyState from '@/components/ui/EmptyState.vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
 import ThemePreview from '@/components/settings/ThemePreview.vue'
 import DevicesPanel from '@/components/onboarding/DevicesPanel.vue'
@@ -43,7 +44,7 @@ import { apiOrigin } from '@/lib/api'
 import { isDesktop } from '@/lib/desktop'
 import { errorMessage } from '@/lib/utils'
 import { computed, defineAsyncComponent, ref, watch } from 'vue'
-import { Bell, Check, ChevronRight, Circle, CircleCheck, CircleDot, ExternalLink, Eye, KeyRound, Laptop, Link2, ListChecks, Lock, LogIn, Monitor, Moon, Palette, Save, Sparkles, Sun, UserRound } from '@lucide/vue'
+import { Bell, Check, ChevronDown, ChevronRight, CircleSlash2, ExternalLink, Eye, KeyRound, Laptop, Link2, ListChecks, Lock, LogIn, Monitor, Moon, Palette, Save, Sparkles, Sun, Unplug, UserRound } from '@lucide/vue'
 import { SETTINGS_TAB_ANCHORS } from '@/components/layout/nav'
 import { asyncChunkError } from '@/lib/chunk-recovery'
 
@@ -137,6 +138,14 @@ const profileFields = computed(() => [...new Set([
   ...Object.keys(userInfo.value?.user.attributes ?? {}).filter((key) =>
     !key.startsWith('ui.') && !key.startsWith('profile.visibility.')),
 ])])
+const accountFields = [
+  { key: 'name', value: name, placeholder: '' },
+  { key: 'email', value: email, placeholder: '' },
+  { key: 'affiliation', value: affiliation, placeholder: '' },
+  { key: 'orcid', value: orcid, placeholder: '0000-0000-0000-0000' },
+]
+// Attributes a node or an admin added have no input here, only their visibility.
+const otherFields = computed(() => profileFields.value.filter((key) => !accountFields.some((field) => field.key === key)))
 const fieldLabels: Record<string, string> = { name: 'Full name', email: 'Email', affiliation: 'Affiliation', orcid: 'ORCID' }
 function fieldPublic(key: string): boolean {
   const value = userInfo.value?.user.attributes?.[`profile.visibility.${key}`]
@@ -186,6 +195,7 @@ watch(profileDirty, (dirty) => {
   }
 })
 
+const defaultDirty = computed(() => Boolean(currentUser.value) && preferredProfileId.value !== (currentUser.value?.preferredProfileId ?? ''))
 const preferredProfile = computed(() => profiles.value.find((profile) => profile.id === preferredProfileId.value))
 
 // Only a profile a dataset of yours could actually declare can be the default;
@@ -236,6 +246,7 @@ async function saveProfile() {
         orcid: orcid.value,
         ...(preferredProfileId.value ? { 'ui.preferred_profile_path': `profiles/${preferredProfileId.value}` } : {}),
       },
+      ...(defaultDirty.value && !preferredProfileId.value ? { remove_attributes: ['ui.preferred_profile_path'] } : {}),
     })
     profileMessage.value = 'Saved.'
   } catch (err) {
@@ -311,9 +322,10 @@ const { mode: appearance, resolved: resolvedTheme, setTheme } = useTheme()
         <S3SessionsPanel :keys="shown('s3-keys') && !desktop" :refresh-revision="panelRevision" />
         <FileServerPanel :refresh-revision="panelRevision" />
         <!-- API address, bearer token, identity and the API reference, folded away. -->
-        <details class="surface overflow-hidden">
-          <summary class="cursor-pointer px-5 py-3.5">
-            <span class="font-display text-sm font-semibold text-foreground">API connection</span>
+        <details class="surface group/api overflow-hidden">
+          <summary class="flex cursor-pointer list-none items-center gap-3 px-5 py-3 text-sm font-medium text-foreground hover:bg-muted/40">
+            <IconTile :icon="Unplug" size="sm" />
+            <span class="flex-1">API connection</span><ChevronDown class="size-4 text-muted-foreground transition-transform group-open/api:rotate-180" aria-hidden="true" />
           </summary>
           <div class="border-t border-border-subtle">
           <div v-if="isAuthenticated && userInfo" class="border-b border-border-subtle px-5 py-3">
@@ -384,7 +396,7 @@ const { mode: appearance, resolved: resolvedTheme, setTheme } = useTheme()
       <TabsContent value="profile" class="w-full px-4 sm:px-6 mt-0 min-w-0 space-y-8 py-6">
         <LinkAccount />
         <section aria-labelledby="settings-profile-heading">
-          <SectionHeading id="settings-profile-heading" title="Account" :icon="UserRound" info="Choose which fields other signed-in users in this realm can see and search.">
+          <SectionHeading id="settings-profile-heading" title="Account" :icon="UserRound" info="Realm members can see and search the fields marked as public. Admins see all fields.">
             <template v-if="currentUser" #actions>
               <Button variant="outline" size="sm" as-child>
                 <RouterLink :to="{ name: 'user', params: { id: currentUser.id } }"><Eye class="h-3.5 w-3.5" /> View public profile</RouterLink>
@@ -392,30 +404,27 @@ const { mode: appearance, resolved: resolvedTheme, setTheme } = useTheme()
             </template>
           </SectionHeading>
           <div class="surface">
-          <div v-if="currentUser" class="flex items-center gap-4 border-b border-border-subtle px-5 py-5">
-            <Avatar :user="currentUser" size="lg" />
-            <div>
-              <div class="font-medium text-foreground">{{ currentUser.name }}</div>
-              <div v-if="currentUser.email" class="text-xs text-muted-foreground">{{ currentUser.email }}</div>
-            </div>
-          </div>
-          <div v-else class="px-5 py-5 text-sm text-muted-foreground">Sign in to manage your account</div>
+          <div v-if="!currentUser" class="px-5 py-5 text-sm text-muted-foreground">Sign in to manage your account</div>
           <template v-if="currentUser">
-          <div class="grid gap-5 p-5 md:grid-cols-2">
-            <div><label for="settings-name" class="text-xs font-medium text-foreground">Full name</label><Input id="settings-name" v-model="name" class="mt-1" /></div>
-            <div><label for="settings-email" class="text-xs font-medium text-foreground">Email</label><Input id="settings-email" v-model="email" class="mt-1" /></div>
-            <div><label for="settings-affiliation" class="text-xs font-medium text-foreground">Affiliation</label><Input id="settings-affiliation" v-model="affiliation" class="mt-1" /></div>
-            <div><label for="settings-orcid" class="text-xs font-medium text-foreground">ORCID</label><Input id="settings-orcid" v-model="orcid" placeholder="0000-0000-0000-0000" class="mt-1" /></div>
-          </div>
-          <div class="border-t border-border-subtle px-5 py-4">
-            <h4 class="text-sm font-medium text-foreground">Public fields</h4>
-            <p class="mt-1 text-xs text-muted-foreground">Realm members see checked fields. Admins see all.</p>
-            <div class="mt-3 flex flex-wrap gap-x-6 gap-y-3">
-              <label v-for="field in profileFields" :key="field" class="flex items-center gap-2 text-sm">
-                <input v-model="visibility[field]" type="checkbox" :aria-label="`Make ${fieldLabels[field] ?? field} public`" class="accent-primary" :disabled="!currentUser || saving" />
-                {{ fieldLabels[field] ?? field }}
-              </label>
+          <div class="flex gap-5 p-5 max-sm:flex-col">
+            <Avatar :user="currentUser" size="lg" class="sm:mt-5 sm:size-14 sm:text-lg" />
+            <div class="grid min-w-0 flex-1 gap-5 md:grid-cols-2">
+              <div v-for="field in accountFields" :key="field.key">
+                <div class="flex items-center justify-between gap-3">
+                  <label :for="`settings-${field.key}`" class="text-xs font-medium text-foreground">{{ fieldLabels[field.key] }}</label>
+                  <label class="flex items-center gap-1.5 text-xs text-muted-foreground">
+                    <input v-model="visibility[field.key]" type="checkbox" :aria-label="`Make ${fieldLabels[field.key]} public`" class="size-3.5! rounded-[4px]!" :disabled="saving" /> Public
+                  </label>
+                </div>
+                <Input :id="`settings-${field.key}`" v-model="field.value.value" :placeholder="field.placeholder" class="mt-1.5" />
+              </div>
             </div>
+          </div>
+          <div v-if="otherFields.length" class="flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-border-subtle px-5 py-4">
+            <span class="text-sm font-medium text-foreground">Other public fields</span>
+            <label v-for="field in otherFields" :key="field" class="flex items-center gap-2 text-sm">
+              <input v-model="visibility[field]" type="checkbox" :aria-label="`Make ${field} public`" :disabled="saving" /> {{ field }}
+            </label>
           </div>
           <div class="flex items-center justify-between gap-3 border-t border-border-subtle px-5 py-3">
             <p class="min-w-0 text-xs" :class="profileError ? 'text-destructive' : profileMessage ? 'text-status-ok' : 'text-muted-foreground'">
@@ -438,18 +447,26 @@ const { mode: appearance, resolved: resolvedTheme, setTheme } = useTheme()
           <div class="surface">
           <div v-if="defaultProfiles.length > 10" class="px-5 pt-5"><Input v-model="profileChoices.query.value" type="search" class="h-8 max-w-sm text-xs" placeholder="Find a profile" aria-label="Find a default profile" /></div>
           <div class="divide-y divide-border-subtle" role="radiogroup" aria-labelledby="settings-default-profile-heading">
-            <button v-for="profile in profileChoices.items.value" :key="profile.id" type="button" role="radio" :aria-checked="preferredProfileId === profile.id" class="flex w-full items-start gap-3 px-5 py-3 text-left transition-colors hover:bg-muted/40" @click="preferredProfileId = profile.id">
-              <IconTile :icon="ListChecks" size="sm" />
-              <span class="min-w-0 flex-1 self-center text-sm font-medium text-foreground" :title="profile.description">{{ profile.name }}</span>
-              <span class="flex shrink-0 items-center gap-2 self-center text-xs font-medium" :class="preferredProfileId === profile.id ? 'text-primary' : 'text-muted-foreground'"><span v-if="preferredProfileId === profile.id" class="max-sm:hidden">Default</span><component :is="preferredProfileId === profile.id ? CircleDot : Circle" class="size-4" aria-hidden="true" /></span>
+            <button v-if="defaultProfiles.length" type="button" role="radio" :aria-checked="!preferredProfileId" class="flex w-full items-center gap-3 px-5 py-3 text-left transition-colors hover:bg-muted/40" @click="preferredProfileId = ''">
+              <IconTile :icon="CircleSlash2" tone="muted" size="sm" />
+              <span class="min-w-0 flex-1 text-sm font-medium text-foreground">No default</span>
+              <input type="radio" :checked="!preferredProfileId" class="pointer-events-none" tabindex="-1" aria-hidden="true" />
             </button>
-            <div v-if="!defaultProfiles.length" class="px-5 py-4 text-sm text-muted-foreground">No available profiles</div>
+            <button v-for="profile in profileChoices.items.value" :key="profile.id" type="button" role="radio" :aria-checked="preferredProfileId === profile.id" class="flex w-full items-center gap-3 px-5 py-3 text-left transition-colors hover:bg-muted/40" @click="preferredProfileId = profile.id">
+              <IconTile :icon="ListChecks" size="sm" />
+              <span class="min-w-0 flex-1 text-sm font-medium text-foreground" :title="profile.description">{{ profile.name }}</span>
+              <input type="radio" :checked="preferredProfileId === profile.id" class="pointer-events-none" tabindex="-1" aria-hidden="true" />
+            </button>
+            <EmptyState v-if="!defaultProfiles.length" compact bare :icon="ListChecks" title="No available profiles" />
           </div>
           <ListPager v-if="profileChoices.total.value > 10" v-model:page="profileChoices.page.value" v-model:page-size="profileChoices.pageSize.value" :total="profileChoices.total.value" class="border-t border-border-subtle" />
           <p v-if="hiddenProfiles" class="px-5 pb-3 text-xs text-muted-foreground">
             {{ PROFILE_SCOPE_REASON }} {{ hiddenProfiles }} {{ hiddenProfiles === 1 ? 'profile is' : 'profiles are' }} not listed here.
           </p>
-          <div v-if="preferredProfile" class="border-t border-border-subtle bg-muted/20 px-5 py-3 text-xs text-muted-foreground">Selected: <span class="font-medium text-foreground">{{ preferredProfile.name }}</span><span v-if="profileDirty">, apply with "Save" above.</span></div>
+          <div v-if="defaultDirty" class="flex items-center justify-between gap-3 border-t border-border-subtle px-5 py-3">
+            <p class="min-w-0 text-[13px] text-muted-foreground">{{ preferredProfile?.name ?? 'No default' }}, not saved</p>
+            <Button size="sm" :disabled="saving" @click="saveProfile"><Save class="h-3.5 w-3.5" /> {{ saving ? 'Saving…' : 'Save' }}</Button>
+          </div>
           </div>
         </section>
         <ProviderLinks />

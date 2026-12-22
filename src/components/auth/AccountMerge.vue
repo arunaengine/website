@@ -121,7 +121,7 @@ function close(value: boolean) {
     <div class="flex items-center gap-3 px-5 py-3">
       <IconTile :icon="UserPlus" size="sm" />
       <div class="min-w-0 flex-1">
-        <div class="text-xs text-muted-foreground">Sign in to merge accounts</div>
+        <div class="text-sm font-medium text-foreground">Another account of yours</div>
       </div>
       <Button size="sm" variant="outline" :disabled="open" @click="add">Add account</Button>
     </div>
