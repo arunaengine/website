@@ -310,7 +310,16 @@ describe('a table bucket in the object browser', () => {
     expect(nodes(root).some((node) => node.props['aria-label'] === 'Upload' || node.props['aria-label'] === 'New folder')).toBe(false)
     expect(nodes(root).some((node) => node.tag === 'tr' && content(node).includes('_tables'))).toBe(false)
     expect(nodes(root).some((node) => node.tag === 'tr' && content(node).includes('genomes'))).toBe(true)
-    expect(content(root)).toContain('1-2 of 2 in this folder')
+  })
+
+  it('counts a folder below its list only when it holds more than ten entries', async () => {
+    const many = (count: number) => ref(Array.from({ length: count }, (_, index) => ({ prefix: `f${index}/`, name: `f${index}` })))
+    const list = async (count: number) => {
+      const folders = many(count)
+      return content(await render({ folders, visibleFolders: folders, objects: ref([]), visibleObjects: ref([]) }))
+    }
+    expect(await list(10)).not.toContain('in this folder')
+    expect(await list(11)).toContain('1-11 of 11 in this folder')
   })
 
   it('says only that no files are there besides the tables when the catalog folder is left', async () => {

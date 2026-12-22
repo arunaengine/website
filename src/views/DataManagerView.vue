@@ -58,7 +58,7 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useElementSize } from '@vueuse/core'
 import { RouterLink } from 'vue-router'
 import type { ObjectSearchHit, ShareTarget } from '@/lib/api'
-import { ArrowLeft, ChevronDown, FolderPlus, KeyRound, Package, Server, ShieldAlert } from '@lucide/vue'
+import { ArrowLeft, ChevronDown, FolderPlus, KeyRound, Package, Server, ShieldAlert, Table2 } from '@lucide/vue'
 
 const { bootstrapped, currentUser, myGroups, sessionEpoch } = useAruna()
 const s3 = useS3()
@@ -350,8 +350,10 @@ const nodesShown = computed(() => route.name === 'bucket' && !notebooksView.valu
 // the kinds of every listed node again, as it reads the bucket lists.
 const tableBuckets = useTableBuckets()
 const tableBucket = computed(() => bucketKind.value === 'table')
+const tablesRevision = ref(0)
 function refreshAll() {
   onRefresh()
+  tablesRevision.value++
   void tableBuckets.reloadAll()
 }
 const NODE_LINK = 'inline-flex items-center gap-1 whitespace-nowrap text-foreground hover:underline'
@@ -486,7 +488,7 @@ async function createFolder() {
   <div ref="root" class="@container">
     <PageHeader
       :title="headerTitle"
-      :icon="route.name === 'bucket' && !notebooksView ? Package : undefined"
+      :icon="route.name === 'bucket' && !notebooksView ? (tableBucket ? Table2 : Package) : undefined"
       :crumbs="route.name === 'bucket' && !notebooksView && bucket ? [{ label: bucket }] : []"
       :docs="{ topic: 'upload-data', section: 'Create a bucket and upload' }"
     >
@@ -657,7 +659,7 @@ async function createFolder() {
               <span>Whether this bucket holds tables could not be read: {{ bucketKindFailure }}</span>
               <Button variant="outline" size="sm" @click="reloadBucketKind()">Retry</Button>
             </Notice>
-            <TableBucketPanel v-if="tableBucket && !notebooksView" :bucket="bucket" :node-id="remoteNodeId" :group-id="activeGroupId" />
+            <TableBucketPanel v-if="tableBucket && !notebooksView" :bucket="bucket" :node-id="remoteNodeId" :group-id="activeGroupId" :revision="tablesRevision" />
           </template>
           <UploadPanel :manager="manager" />
         </ObjectBrowser>

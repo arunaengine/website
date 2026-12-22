@@ -646,6 +646,8 @@ const rangeText = computed(() => {
     const known = `${formatCount(objectRows.value.length - unknown)} of ${formatCount(listed)} from this run`
     return unknown ? `${known}, ${formatCount(unknown)} of unknown origin` : known
   }
+  // A short folder shown whole is counted at a glance.
+  if (!nameFilter.value && shownCount === listed && page.value === 1 && !nextToken.value && listed <= 10) return ''
   if (!nameFilter.value && shownCount === listed) return `${pageRange(page.value, pageSize.value, listed, !nextToken.value)}${nextToken.value ? '' : ' in this folder'}`
   return `${formatCount(shownCount)} of ${formatCount(listed)} in ${prefix.value.split('/').at(-1) || bucket.value}`
 })
@@ -731,9 +733,9 @@ async function onDrop(event: DragEvent) {
           />
         </span>
         <!-- A phone cannot mount a bucket. -->
-        <span v-if="!onThisComputer" class="inline-flex @max-[600px]:hidden [&>button]:w-8 [&>button]:px-0"><MountButton :target="{ bucket, nodeId: remoteNodeId, groupId: activeGroupId ?? '', prefix: s3Prefix, distributed: Boolean(setId), locked: lockedOnNode }" label-class="sr-only" /></span>
+        <span v-if="!onThisComputer" class="inline-flex @max-[600px]:hidden"><MountButton :target="{ bucket, nodeId: remoteNodeId, groupId: activeGroupId ?? '', prefix: s3Prefix, distributed: Boolean(setId), locked: lockedOnNode }" label="Mount" /></span>
         <span v-if="showStorageButton" data-tour="bucket-settings" class="inline-flex @max-[600px]:hidden">
-          <IconButton label="Bucket settings" variant="outline" size="icon" class="h-8 w-8" @click="openBucketSettings"><Settings class="size-4" /></IconButton>
+          <Button variant="outline" size="sm" aria-label="Bucket settings" @click="openBucketSettings"><Settings class="size-4" /> Settings</Button>
         </span>
         <span class="hidden @max-[600px]:inline-flex">
           <DropdownMenu>
@@ -748,7 +750,7 @@ async function onDrop(event: DragEvent) {
           <WatchButton ref="phoneWatch" surface="bucket" :path-prefix="watchPathPrefix" :group-id="activeGroupId" :resource-label="`${bucket}/${s3Prefix}`" hide-trigger />
         </span>
       </Teleport>
-      <SectionHeading v-if="!tableBucket || notebooks" title="Files" :count="usage && !(onlyTables && !notebooks) ? usageText(usage) : undefined" :icon="Files" :info="retainedInfo" />
+      <SectionHeading v-if="!tableBucket || notebooks" title="Files" :count="usage && !(onlyTables && !notebooks) ? spaced([usageText(usage), s3Prefix && 'in the whole bucket']) : undefined" :icon="Files" :info="retainedInfo" />
       <!-- What the bucket is: its source, sync and size; the slot adds what is wrong. -->
       <DatabaseHeader :bucket="bucket" :node-id="remoteNodeId" :set-id="setId" :synced-with="syncPartners" :is-public="bucketPublic">
         <template v-if="syncPartners.length">
@@ -1223,7 +1225,7 @@ async function onDrop(event: DragEvent) {
             </tr>
           </tbody>
         </table>
-        <div v-if="(!isEmpty && !onlyTables) || page > 1 || nextToken" class="flex flex-wrap items-center justify-between gap-3 px-4 py-2 text-xs text-muted-foreground @max-[600px]:px-3">
+        <div v-if="rangeText && ((!isEmpty && !onlyTables) || page > 1 || nextToken)" class="flex flex-wrap items-center justify-between gap-3 px-4 py-2 text-xs text-muted-foreground @max-[600px]:px-3">
           <span class="tabular-nums">{{ rangeText }}</span>
           <!-- Rows per page and the pager show once there is more than one page. -->
           <div v-if="page > 1 || nextToken" class="flex flex-wrap items-center gap-3">

@@ -14,7 +14,7 @@ import DropdownMenuTrigger from '@/components/ui/DropdownMenuTrigger.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import ListPager from '@/components/ui/ListPager.vue'
 import Notice from '@/components/ui/Notice.vue'
-import RefreshButton from '@/components/ui/RefreshButton.vue'
+import IconTile from '@/components/ui/IconTile.vue'
 import RefusalNote from '@/components/ui/RefusalNote.vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
 import Spinner from '@/components/ui/Spinner.vue'
@@ -35,13 +35,15 @@ import { dropNamespace, dropTable, loadTable } from '@/lib/api/tables'
 import { ApiError, failureText } from '@/lib/api/client'
 import { formatCount } from '@/lib/formatCount'
 import { allowedSteps } from '@/lib/tableSteps'
-import { Download, Ellipsis, Eraser, FileInput, Shrink, SquareTerminal, Table2, Tag, Trash2 } from '@lucide/vue'
+import { Cable, Download, Ellipsis, Eraser, FileInput, Shrink, SquareTerminal, Table2, Tag, Trash2 } from '@lucide/vue'
 
-const props = defineProps<{ bucket: string; nodeId: string | null; groupId: string | null }>()
+// `revision`: counted up by the refresh of the page, which reads the tables again too.
+const props = defineProps<{ bucket: string; nodeId: string | null; groupId: string | null; revision?: number }>()
 
 const realmNodes = useRealmNodes()
 const explorer = useTableExplorer(toRef(props, 'bucket'), toRef(props, 'nodeId'))
 const { state, error, namespaces, tables, partial } = explorer
+watch(() => props.revision, () => void explorer.reload())
 
 const page = ref(1)
 const pageSize = ref(10)
@@ -193,11 +195,10 @@ async function confirmDrop() {
   <section aria-label="Tables">
     <SectionHeading title="Tables" :icon="Table2" :count="count || undefined">
       <template #actions>
-        <RefreshButton sr-label="Read the tables again" :busy="state === 'loading'" @click="explorer.reload()" />
-        <Button variant="outline" size="sm" @click="catalogOpen = true">Connect</Button>
+        <Button variant="outline" size="sm" @click="catalogOpen = true"><Cable class="size-4" /> Connect</Button>
         <AskAiButton variant="outline" class="max-sm:hidden" :prompt="`Which SQL query over the tables of ${bucket} answers this: `" :subject="`SQL over ${bucket}`" />
-        <Button variant="outline" size="sm" @click="openQuery(null)">Query</Button>
-        <Button v-if="canImport" size="sm" @click="openImport('file')">Import</Button>
+        <Button variant="outline" size="sm" @click="openQuery(null)"><SquareTerminal class="size-4" /> Query</Button>
+        <Button v-if="canImport" size="sm" @click="openImport('file')"><FileInput class="size-4" /> Import</Button>
       </template>
     </SectionHeading>
 
@@ -210,8 +211,8 @@ async function confirmDrop() {
       </EmptyState>
       <div v-else-if="tables.length">
         <ul class="divide-y divide-border-subtle">
-          <li v-for="table in shown" :key="nameOf(table)" class="flex min-h-11 items-center gap-1 py-1.5 pl-4 pr-3">
-            <Table2 class="mr-2 size-4 shrink-0 text-primary" aria-hidden="true" />
+          <li v-for="table in shown" :key="nameOf(table)" class="flex items-center gap-1 py-2.5 pl-5 pr-3 hover:bg-muted/40">
+            <IconTile :icon="Table2" size="sm" class="mr-2" />
             <button type="button" class="min-w-0 flex-1 truncate text-left font-mono text-sm text-foreground hover:text-primary" :title="nameOf(table)" @click="openDetails(table)">
               {{ nameOf(table) }}
             </button>
