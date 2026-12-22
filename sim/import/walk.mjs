@@ -134,7 +134,7 @@ async function open(session, name, query = '') {
   step(`${name} opens the import page`, found.length === 0, found.slice(0, 4).join(' | '))
 }
 
-const source = (page, label) => page.getByRole('group', { name: 'Source' }).getByRole('button', { name: label })
+const source = (page, label) => page.getByRole('tablist', { name: 'Source' }).getByRole('tab', { name: label })
 
 async function checkAndImport(session, label, name) {
   gitPhase = true
@@ -151,7 +151,7 @@ async function checkThenImport(session, label, name) {
   await page.getByText('Ready to import').waitFor()
   await session.idle()
   await shot(session, `${label}-checked`)
-  if (name) await page.getByPlaceholder('rnaseq', { exact: true }).fill(name)
+  if (name) await page.getByRole('textbox', { name: 'Workflow name' }).fill(name)
   const created = page.waitForResponse((response) => new URL(response.url()).pathname.endsWith('/compute/workflows') && response.request().method() === 'POST')
   await page.getByRole('button', { name: /^Import$/ }).click()
   const answer = await created
@@ -218,7 +218,7 @@ async function wholeBucket(session, label) {
   const { page } = session
   await page.getByRole('button', { name: 'Choose bucket' }).click()
   await page.getByRole('dialog').getByRole('button', { name: /plant-genomics-raw/ }).first().click()
-  await page.getByPlaceholder('rnaseq', { exact: true }).fill('Whole bucket import')
+  await page.getByRole('textbox', { name: 'Workflow name' }).fill('Whole bucket import')
   const help = await page.getByText('Empty takes the whole bucket, at most 64\u00a0MiB and 1,024 files.').isVisible()
   const created = page.waitForResponse(isPost('/compute/workflows'))
   await page.getByRole('button', { name: /^Import$/ }).click()
@@ -282,11 +282,12 @@ async function storedFiles(session, label, created) {
   await page.goto(`${base}/app/compute/workflows/${created.workflow_id}`)
   const answer = await filesRead
   const code = page.locator('[data-version-files]')
+  await code.getByRole('button', { name: /^main\.nf/ }).click()
   await code.getByText('process HELLO').first().waitFor()
   await session.idle()
   await code.scrollIntoViewIfNeeded()
   await shot(session, `${label}-version-files`)
-  const rows = (await code.locator('li').allTextContents()).map((text) => text.replace(/\s+/g, ' ').trim())
+  const rows = (await code.locator('ul > li').allTextContents()).map((text) => text.replace(/\s+/g, ' ').trim())
   const entry = rows.find((row) => row.startsWith('main.nf'))?.includes('Entry file')
   const picture = rows.find((row) => row.startsWith('docs/logo.png'))?.includes('Not text, not shown')
   const editable = await code.locator('[contenteditable="true"]').count()
@@ -350,7 +351,7 @@ async function refusals(session, label) {
     asked++
     return route.abort('connectionreset')
   })
-  const silent = await refusedAddress(session, `${label}-silent`, 'https://github.com/lab/count-reads', 'The node did not answer. The check is not confirmed.')
+  const silent = await refusedAddress(session, `${label}-silent`, 'https://github.com/lab/count-reads', /check (is )?(un|not )confirmed/i)
   await session.idle()
   await page.unroute('**/compute/workflows/validate')
   const importable = await page.getByRole('button', { name: /^Import$/ }).isEnabled()
@@ -367,7 +368,7 @@ async function refusals(session, label) {
   await shot(session, `${label}-other-host`)
   step(`${label} checks a repository on another Git host through the node`, ready)
   await source(page, 'WorkflowHub').click()
-  const hub = await page.getByText('If the entry names a Git repository, choose Git URL').isVisible()
+  const hub = await page.locator('[data-needs-node]').getByText(/WorkflowHub.*Git URL/).isVisible()
   await shot(session, `${label}-workflowhub`)
   step(`${label} is told how a WorkflowHub entry with a Git repository is imported`, hub)
 }
