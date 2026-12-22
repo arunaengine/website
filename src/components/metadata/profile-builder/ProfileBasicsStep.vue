@@ -9,7 +9,7 @@ import Badge from '@/components/ui/Badge.vue'
 import Notice from '@/components/ui/Notice.vue'
 import Tooltip from '@/components/ui/Tooltip.vue'
 import ProfileVisibility from './ProfileVisibility.vue'
-import { ChevronDown, FileCode2, Globe, PencilLine, Scale, Upload, X } from '@lucide/vue'
+import { ChevronDown, FileCode2, FolderOpen, Globe, PencilLine, Scale, X } from '@lucide/vue'
 import Spinner from '@/components/ui/Spinner.vue'
 import { useArtifactFetch } from './useArtifactFetch'
 import { sameSchemaOrgType } from '@/lib/profiles/uri'
@@ -274,7 +274,7 @@ watch(
         <div class="flex flex-wrap items-center gap-2">
           <input ref="shapesFileInput" type="file" accept=".ttl,text/turtle" class="hidden" @change="onShapesFile" />
           <Button v-if="!builder.customShapesMeta" type="button" variant="outline" size="sm" :disabled="shapesBusy" @click="shapesFileInput?.click()">
-            <Upload class="size-3.5" /> Upload .ttl
+            <FolderOpen class="size-3.5" /> Browse
           </Button>
           <span v-if="!builder.customShapesMeta" class="text-xs text-muted-foreground">or</span>
           <div class="flex min-w-[220px] flex-1 items-center gap-2">

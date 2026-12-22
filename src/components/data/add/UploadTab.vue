@@ -14,6 +14,8 @@ import { pickFiles, pickFolder, pickersSupported } from '@/lib/upload/pickers'
 import { ref } from 'vue'
 import { ChevronDown, Files, Folder, FolderOpen, Upload } from '@lucide/vue'
 
+/** `started`: something is chosen, so Start upload is the next step and Browse steps back. */
+withDefaults(defineProps<{ started?: boolean }>(), { started: false })
 const emit = defineEmits<{ (e: 'add', files: File[]): void }>()
 
 const { writesDisabled } = useConnectivity()
@@ -76,12 +78,12 @@ async function onDrop(event: DragEvent) {
       <DropdownMenu v-if="pickers">
         <DropdownMenuTrigger as-child>
           <Button
-            variant="outline"
+            :variant="started ? 'outline' : 'default'"
             size="sm"
             :disabled="writesDisabled"
             :title="writesDisabled ? OFFLINE_WRITE_HINT : undefined"
           >
-            <FolderOpen class="h-3.5 w-3.5" /> <span>Browse<span class="sm:hidden"> files or folders</span></span> <ChevronDown class="h-3.5 w-3.5 opacity-70" />
+            <FolderOpen class="h-3.5 w-3.5" /> Browse <ChevronDown class="h-3.5 w-3.5 opacity-70" />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="center" class="w-44">
@@ -95,13 +97,13 @@ async function onDrop(event: DragEvent) {
       </DropdownMenu>
       <Button
         v-else
-        variant="outline"
+        :variant="started ? 'outline' : 'default'"
         size="sm"
         :disabled="writesDisabled"
         :title="writesDisabled ? OFFLINE_WRITE_HINT : undefined"
         @click="fileInput?.click()"
       >
-        <FolderOpen class="h-3.5 w-3.5" /> <span>Browse<span class="sm:hidden"> files</span></span>
+        <FolderOpen class="h-3.5 w-3.5" /> Browse
       </Button>
     </div>
     <button

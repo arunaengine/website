@@ -21,7 +21,7 @@ import { useRealmNodes } from '@/composables/useRealmNodes'
 import { isTerminalJobState } from '@/lib/jobs'
 import { errorMessage, formatBytes } from '@/lib/utils'
 import { ARCHIVE_FILE_ACCEPT, archiveMediaType, importJobResult, submitImport, uploadArchive } from '@/lib/rocrateArchive'
-import { Upload } from '@lucide/vue'
+import { FolderOpen, Upload } from '@lucide/vue'
 
 // active: the panel is on screen, so its target pickers may load.
 const props = defineProps<{ active: boolean }>()
@@ -210,9 +210,7 @@ function reset() {
           </p>
           <p v-else class="type-card-title">Drop .zip or .eln</p>
           <input ref="fileInput" type="file" :accept="ARCHIVE_FILE_ACCEPT" class="hidden" @change="onBrowse" />
-          <Button variant="outline" size="sm" @click="fileInput?.click()">
-            {{ file ? 'Choose another file' : 'Choose file' }}
-          </Button>
+          <Button variant="outline" size="sm" @click="fileInput?.click()"><FolderOpen class="size-3.5" /> Browse</Button>
         </div>
 
         <div class="grid gap-3 sm:grid-cols-2">

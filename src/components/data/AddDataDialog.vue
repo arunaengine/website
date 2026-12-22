@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Cable, Database, Upload, Package, List } from '@lucide/vue'
+import { Cable, Database, Files, Package, List } from '@lucide/vue'
 import Tabs from '@/components/ui/Tabs.vue'
 import TabsList from '@/components/ui/TabsList.vue'
 import TabsTrigger from '@/components/ui/TabsTrigger.vue'
@@ -75,7 +75,7 @@ const { shown } = usePortalFeatures()
 const firstTab = () => ((props.tab === 'connector' || props.tab === 'list') && !shown('connectors') ? 'local' : props.tab ?? 'local')
 const tab = ref(firstTab())
 const tabs = computed(() => [
-  { value: 'local', label: 'Local files', icon: Upload },
+  { value: 'local', label: 'Local files', icon: Files },
   ...(shown('connectors') ? [{ value: 'connector', label: 'Connector', icon: Cable }, { value: 'list', label: 'File list', icon: List }] : []),
   { value: 'other', label: 'Other buckets', icon: Package },
   { value: 'databases', label: 'Databases', icon: Database },
@@ -123,7 +123,7 @@ function onImportsCreated() {
       </div>
 
       <TabsContent value="local" class="space-y-3">
-        <UploadTab @add="(files: File[]) => basket.addUploads(files)" />
+        <UploadTab :started="basket.rows.value.length > 0" @add="(files: File[]) => basket.addUploads(files)" />
       </TabsContent>
 
       <TabsContent v-if="shown('connectors')" value="connector" class="space-y-3">

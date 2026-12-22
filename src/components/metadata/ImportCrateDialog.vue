@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, defineAsyncComponent, ref, watch } from 'vue'
-import { AlertTriangle, FileJson, FileJson2, Upload } from '@lucide/vue'
+import { AlertTriangle, FileJson, FileJson2, FolderOpen } from '@lucide/vue'
 import Dialog from '@/components/ui/Dialog.vue'
 import DialogContent from '@/components/ui/DialogContent.vue'
 import DialogHeader from '@/components/ui/DialogHeader.vue'
@@ -118,15 +118,12 @@ watch(
         </DialogHeader>
 
         <div class="max-h-[70vh] space-y-4 overflow-y-auto px-1 scrollbar-thin">
-          <p class="text-xs text-muted-foreground">
-            Upload or paste an existing <code class="font-mono">ro-crate-metadata.json</code>. Nothing is created until you review and save the draft.
-          </p>
           <div class="flex flex-wrap items-center gap-2">
             <input ref="importFileInput" type="file" accept="application/json,application/ld+json,.json,.jsonld" class="hidden" @change="onImportFile" />
             <Button type="button" variant="outline" size="sm" @click="importFileInput?.click()">
-              <Upload class="size-3.5" /> Upload file
+              <FolderOpen class="size-3.5" /> Browse
             </Button>
-            <span class="text-xs text-muted-foreground">or paste the JSON-LD below</span>
+            <span class="text-xs text-muted-foreground"><code class="font-mono">ro-crate-metadata.json</code> or paste it below</span>
           </div>
           <div class="space-y-2">
             <Textarea v-model="importPaste" rows="6" class="font-mono text-xs" spellcheck="false" placeholder='{ "@context": "https://w3id.org/ro/crate/1.1/context", "@graph": [ … ] }' />

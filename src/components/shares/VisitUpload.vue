@@ -2,8 +2,9 @@
 // The upload area of a share link: drop or choose files, progress per file, and for upload-only
 // links a summary of what this visit sent. Nothing else in the bucket is shown.
 import { computed, ref } from 'vue'
-import { CircleCheck, CircleX, Upload } from '@lucide/vue'
+import { CircleCheck, CircleX, FolderOpen, Upload } from '@lucide/vue'
 import Button from '@/components/ui/Button.vue'
+import IconTile from '@/components/ui/IconTile.vue'
 import Progress from '@/components/ui/Progress.vue'
 import { useVisitUploads } from '@/composables/useVisitUploads'
 import { collectDropFiles } from '@/lib/upload/dropEntries'
@@ -40,15 +41,15 @@ const percent = (sentBytes: number, size: number) => (size ? Math.round((sentByt
 <template>
   <section class="space-y-3" aria-label="Upload files">
     <div
-      class="surface flex flex-col items-center gap-3 border-2 border-dashed px-6 py-10 text-center"
-      :class="dragging ? 'border-chosen-edge bg-chosen' : 'border-border'"
+      class="flex min-h-36 flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed px-6 py-5 text-center sm:flex-row sm:gap-4"
+      :class="dragging ? 'border-chosen-edge bg-chosen' : 'border-guide-edge bg-guide'"
       @dragover.prevent="dragging = true"
       @dragleave="dragging = false"
       @drop.prevent="onDrop"
     >
-      <Upload class="h-6 w-6 text-primary" aria-hidden="true" />
-      <p class="text-sm text-foreground">Drop files or folders here</p>
-      <Button variant="outline" size="sm" @click="picker?.click()">Choose files</Button>
+      <IconTile :icon="Upload" />
+      <p class="type-card-title max-sm:hidden">Drop files or folders</p>
+      <Button variant="outline" size="sm" @click="picker?.click()"><FolderOpen class="size-3.5" /> Browse</Button>
       <input ref="picker" type="file" multiple class="hidden" aria-label="Choose files" @change="onPicked" />
     </div>
 

@@ -13,7 +13,7 @@ import {
   Copy,
   Download,
   FileJson,
-  Upload,
+  FolderOpen,
 } from '@lucide/vue'
 import Spinner from '@/components/ui/Spinner.vue'
 import { useAruna } from '@/composables/useAruna'
@@ -191,7 +191,7 @@ async function confirmImport() {
       <div class="flex flex-wrap items-center gap-2">
         <input ref="fileInput" type="file" accept="application/json,application/ld+json,.json,.jsonld" class="hidden" @change="onFile" />
         <Button type="button" variant="outline" size="sm" @click="fileInput?.click()">
-          <Upload class="size-3.5" /> Upload file
+          <FolderOpen class="size-3.5" /> Browse
         </Button>
         <span class="text-xs text-muted-foreground">or paste the JSON-LD below</span>
       </div>

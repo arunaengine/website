@@ -107,7 +107,7 @@ function deleteOption(target: DeletionTarget): DeletionOption {
   return {
     id: 'delete',
     label: 'Move to deleted files',
-    description: 'Restore via Include deleted',
+    description: 'Can be restored',
     tier: many ? 'confirm' : 'one-click',
     call: { operation: many ? 'write-markers' : 'write-marker' },
     irreversible: false,
@@ -158,10 +158,12 @@ function currentOption(target: DeletionTarget): DeletionOption {
 }
 
 function permanentOption(target: DeletionTarget): DeletionOption {
+  // One file names it beside "Delete one version"; a folder, a selection and a bucket hold many files.
+  const one = target.kind === 'object' || target.kind === 'deleted-object'
   return {
     id: 'delete-permanently',
-    label: 'Delete permanently',
-    description: 'All versions. Cannot be undone. Stops open uploads.',
+    label: one ? 'Delete all versions' : 'Delete permanently',
+    description: `${one ? '' : 'All versions. '}Cannot be undone. Stops open uploads.`,
     tier: 'typed-name',
     call: { operation: 'purge' },
     irreversible: true,

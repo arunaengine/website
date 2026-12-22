@@ -15,7 +15,7 @@ import {
   rowPasses, rowsOf, unknownColumns, type ColumnChoice, type ColumnUse,
 } from '@/lib/tableImport'
 import { errorMessage } from '@/lib/utils'
-import { ArrowRight, FileUp } from '@lucide/vue'
+import { ArrowRight, FolderOpen } from '@lucide/vue'
 
 const props = defineProps<{ bucket: string; prefix?: string; nodeId?: string | null; source: ConnectorSource; link?: string }>()
 const emit = defineEmits<{ started: [jobId: string] }>()
@@ -254,7 +254,7 @@ const SELECT = 'h-9 w-full rounded-md border border-input bg-field px-2 text-sm'
         <Input :model-value="listKey" @change="listKey = ($event.target as HTMLInputElement).value" class="min-w-0 flex-1 font-mono text-xs" placeholder="lists/run1.csv" aria-label="Key of the list" />
       </template>
       <template v-else>
-        <Button variant="outline" size="sm" @click="picker?.click()"><FileUp class="h-3.5 w-3.5" /> Choose a list file</Button>
+        <Button variant="outline" size="sm" @click="picker?.click()"><FolderOpen class="h-3.5 w-3.5" /> Browse</Button>
         <span class="min-w-0 truncate text-xs text-muted-foreground">{{ file ? `${file.name}, kept as lists/${file.name}` : 'No file chosen' }}</span>
         <input ref="picker" type="file" accept=".csv,.tsv,.txt,.gz" aria-label="List file" class="hidden" @change="file = ($event.target as HTMLInputElement).files?.[0] ?? null" />
       </template>

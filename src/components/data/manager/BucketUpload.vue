@@ -4,7 +4,7 @@ import { ref } from 'vue'
 import Button from '@/components/ui/Button.vue'
 import IconTile from '@/components/ui/IconTile.vue'
 import { collectDropFiles } from '@/lib/upload/dropEntries'
-import { Upload } from '@lucide/vue'
+import { FolderOpen, Upload } from '@lucide/vue'
 
 // `files`: how many files wait for a bucket.
 defineProps<{ files: number }>()
@@ -43,7 +43,7 @@ async function dropped(event: DragEvent) {
     >
       <IconTile :icon="Upload" />
       <span class="type-card-title"><span class="max-sm:hidden">Drop files or folders</span><span class="sm:hidden">Upload files</span></span>
-      <Button variant="outline" size="sm" class="sm:ml-2" aria-label="Choose files to upload" @click="picker?.click()">Browse</Button>
+      <Button variant="outline" size="sm" class="sm:ml-2" aria-label="Choose files to upload" @click="picker?.click()"><FolderOpen class="size-3.5" /> Browse</Button>
     </div>
     <input ref="picker" type="file" multiple class="hidden" aria-hidden="true" tabindex="-1" @change="picked" />
   </section>

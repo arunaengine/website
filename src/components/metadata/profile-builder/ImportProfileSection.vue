@@ -4,7 +4,7 @@ import Input from '@/components/ui/Input.vue'
 import Button from '@/components/ui/Button.vue'
 import SearchableSelect from '@/components/ui/SearchableSelect.vue'
 import Notice from '@/components/ui/Notice.vue'
-import { Upload, Globe, FileJson, FileCode2, CheckCircle2, AlertTriangle, ListChecks } from '@lucide/vue'
+import { FolderOpen, Globe, FileJson, FileCode2, CheckCircle2, AlertTriangle, ListChecks } from '@lucide/vue'
 import Spinner from '@/components/ui/Spinner.vue'
 import { isModeFile, MODELED_MODE_KEYS, modeBasics, modeToEntityRules } from '@/lib/profiles/mode'
 import { missingShapesArtifacts, parseProfileCrate, resolveProfileArtifacts } from '@/lib/profiles/rocrate'
@@ -275,7 +275,7 @@ async function fromUrl() {
     // instead, so a TypeError here means an external server that blocks browser
     // access, which no client-side change can work around.
     if (err instanceof TypeError) {
-      error.value = 'Could not fetch that URL. If it is hosted on another server (or redirects to one, like a w3id.org id), that server does not allow browser (cross-origin) access. Download the file and use Upload file instead.'
+      error.value = 'Could not fetch that URL. If it is hosted on another server (or redirects to one, like a w3id.org id), that server does not allow browser (cross-origin) access. Download the file and open it with Browse instead.'
       pendingImport.value = null
     } else {
       fail(err)
@@ -313,7 +313,7 @@ async function fromUrl() {
     <div class="flex flex-wrap items-center gap-2">
       <input ref="fileInput" type="file" accept="application/json,.json,.ttl,text/turtle" class="hidden" @change="onFile" />
       <Button type="button" variant="outline" size="sm" @click="fileInput?.click()">
-        <Upload class="size-3.5" /> Upload file
+        <FolderOpen class="size-3.5" /> Browse
       </Button>
       <span class="text-xs text-muted-foreground">or</span>
       <div class="flex min-w-[220px] flex-1 items-center gap-2">

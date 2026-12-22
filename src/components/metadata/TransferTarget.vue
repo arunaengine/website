@@ -15,7 +15,7 @@ import { useRealmNodes } from '@/composables/useRealmNodes'
 import { useS3 } from '@/composables/useS3'
 import { errorMessage } from '@/lib/utils'
 import { isHiddenBucket } from '@/lib/workspaces'
-import { FolderPlus, FolderTree, Package } from '@lucide/vue'
+import { FolderOpen, FolderPlus, Package } from '@lucide/vue'
 
 const props = defineProps<{ active: boolean }>()
 const groupId = defineModel<string>('groupId', { required: true })
@@ -150,13 +150,16 @@ watch(
 
 <template>
   <!-- The top bar chooses the group. -->
-  <p class="text-sm sm:col-span-2"><span class="mr-3 text-muted-foreground">Group</span><span class="font-medium text-foreground">{{ groupName }}</span></p>
+  <div class="sm:col-span-2">
+    <p class="text-xs font-medium text-foreground">Group</p>
+    <p class="mt-1 text-sm text-foreground">{{ groupName }}</p>
+  </div>
   <div class="sm:col-span-2" role="group" :aria-labelledby="`${uid}-target`">
     <p :id="`${uid}-target`" class="text-xs font-medium text-foreground">Target bucket</p>
-    <div v-if="bucket" class="mt-1 flex items-center gap-3 rounded-lg border border-border px-3 py-2 text-sm">
+    <div v-if="bucket" class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-border px-3 py-2 text-sm">
       <Package class="size-4 shrink-0 text-tone-neutral" aria-hidden="true" />
       <span class="min-w-0 flex-1 truncate font-medium text-foreground" :title="bucket">{{ bucket }}</span>
-      <NodeLabel v-if="nodeId || localNodeId" :node-id="(nodeId || localNodeId)!" size="sm" class="shrink-0" />
+      <span v-if="nodeId || localNodeId" class="inline-flex shrink-0 items-baseline gap-1.5 text-xs text-muted-foreground max-sm:order-last max-sm:basis-full max-sm:pl-7">Node <NodeLabel :node-id="(nodeId || localNodeId)!" size="sm" class="text-foreground" /></span>
       <Button variant="outline" size="sm" @click="choose({ bucket: '', nodeId: null })">Change</Button>
     </div>
     <div v-else-if="groupId" class="mt-1 space-y-2">
@@ -171,19 +174,13 @@ watch(
   </div>
   <slot />
   <div>
-    <div class="flex h-5 items-center justify-between gap-2">
-      <label :for="`${uid}-prefix`" class="text-xs font-medium text-foreground">Bucket folder</label>
-      <Button
-        v-if="canBrowse && !authRejected && bucket"
-        variant="ghost"
-        size="sm"
-        class="h-5 px-1 text-xs"
-        @click="browserOpen = !browserOpen"
-      >
-        <FolderTree class="size-3" /> {{ browserOpen ? 'Hide folders' : 'Browse folders' }}
+    <label :for="`${uid}-prefix`" class="flex h-5 items-center text-xs font-medium text-foreground">Bucket folder</label>
+    <div class="mt-1 flex items-center gap-2">
+      <Input :id="`${uid}-prefix`" v-model="prefix" placeholder="Bucket root" class="min-w-0 flex-1" />
+      <Button v-if="canBrowse && !authRejected && bucket" variant="outline" class="px-3" :aria-expanded="browserOpen" aria-label="Browse folders" @click="browserOpen = !browserOpen">
+        <FolderOpen class="size-4" /> Browse
       </Button>
     </div>
-    <Input :id="`${uid}-prefix`" v-model="prefix" placeholder="Bucket root" class="mt-1" />
   </div>
 
   <div v-if="browserOpen && canBrowse && bucket" class="space-y-2 rounded-md border border-border p-2 sm:col-span-2">
