@@ -2,7 +2,9 @@
 // What a workflow needs, read from its input schema: each required value with its type, then the
 // optional parameters. `compact` names only how many optional ones there are.
 import { computed } from 'vue'
+import IconTile from '@/components/ui/IconTile.vue'
 import ListPager from '@/components/ui/ListPager.vue'
+import { FileInput } from '@lucide/vue'
 import { usePagedList } from '@/composables/usePagedList'
 import { formatLabel } from '@/lib/workflows/portCompat'
 import { buildForm, fieldKind, isOutputPathField, takesText, type FieldKind, type FormField, type Schema } from '@/lib/workflows/schemaForm'
@@ -58,7 +60,9 @@ const shown = (value: unknown) => (typeof value === 'string' ? value : JSON.stri
     <template v-else>
       <p v-if="!required.length" class="text-xs text-muted-foreground">Nothing is required.</p>
       <ul v-else class="divide-y divide-border-subtle" data-required>
-        <li v-for="field in required" :key="field.pointer" class="space-y-0.5 py-2">
+        <li v-for="field in required" :key="field.pointer" class="flex items-center gap-3 py-2">
+          <IconTile v-if="!compact" :icon="FileInput" size="sm" class="self-start" />
+          <div class="min-w-0 flex-1 space-y-0.5">
           <div class="flex flex-wrap items-center gap-2">
             <span class="font-medium text-foreground">{{ field.title }}</span>
             <span v-if="field.name.toLowerCase() !== (field.title ?? '').toLowerCase()" class="font-mono text-xs text-muted-foreground">{{ field.name }}</span>
@@ -66,6 +70,7 @@ const shown = (value: unknown) => (typeof value === 'string' ? value : JSON.stri
           </div>
           <p v-if="field.description" class="text-xs text-muted-foreground">{{ field.description }}</p>
           <p v-if="field.default !== undefined" class="text-xs text-muted-foreground">Default: <span class="font-mono">{{ shown(field.default) }}</span></p>
+          </div>
         </li>
       </ul>
       <p v-if="compact && optional.length" class="text-xs text-muted-foreground" data-optional-count>

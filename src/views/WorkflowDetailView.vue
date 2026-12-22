@@ -226,6 +226,7 @@ async function confirmDelete() {
   <div>
     <PageHeader :icon="GitBranch" :title="workflow?.name ?? 'Workflow'" :crumbs="[{ label: 'Workflows', to: { name: 'compute', query: { tab: 'monitor' }, hash: '#monitor-workflows' } }, { label: workflow?.name ?? 'Workflow' }]" :docs="{ topic: 'compute-run', section: 'Follow the run' }">
       <template v-if="workflow" #actions>
+        <SearchableSelect v-if="versionOptions.length > 1" :model-value="version" :options="versionOptions" label="Version" aria-label="Version" class="h-8 w-auto min-w-28 text-xs" @update:model-value="chooseVersion" />
         <Button v-if="editable" variant="outline" size="sm" as-child>
           <RouterLink :to="{ name: 'workflow-edit', params: { workflowId } }"><Pencil class="size-3.5" /> Edit</RouterLink>
         </Button>
@@ -256,10 +257,10 @@ async function confirmDelete() {
         <section class="surface space-y-5 p-5">
           <p v-if="workflow.description" class="max-w-[90ch] whitespace-pre-line text-[15px] leading-6">{{ workflow.description }}</p>
           <dl class="grid grid-cols-2 gap-x-6 gap-y-5 lg:grid-cols-[repeat(auto-fit,minmax(11rem,1fr))]">
-            <FactTile :icon="History" label="Version" class="col-span-2">
-              <SearchableSelect v-if="versionOptions.length > 1" :model-value="version" :options="versionOptions" aria-label="Version" class="h-8 w-24 text-[13px]" @update:model-value="chooseVersion" />
-              <template v-else>{{ version || '-' }}</template>
-              <span v-if="changeNote" class="mt-1 block text-[13px] font-normal leading-[18px] text-muted-foreground" data-change-note>{{ changeNote }}</span>
+            <!-- The header chooses among several versions; here stands what the shown one changed. -->
+            <FactTile v-if="versionOptions.length <= 1 || changeNote" :icon="History" :label="versionOptions.length > 1 ? 'In this version' : 'Version'" :class="changeNote ? 'max-sm:col-span-2' : ''">
+              <template v-if="versionOptions.length <= 1">{{ version || '-' }}</template>
+              <span v-if="changeNote" class="block text-[13px] font-normal leading-[18px]" data-change-note>{{ changeNote }}</span>
             </FactTile>
             <FactTile :icon="Code" label="Language">{{ languageLabel(workflow.language) }}</FactTile>
             <!-- The top bar names the active group, so only another group or a public workflow says whose it is. -->
