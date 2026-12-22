@@ -285,7 +285,7 @@ await check('the three Features headings share one icon, and the system theme sa
   const group = await headingIcon(maria, 'group-features-heading')
   await open(lena, '/app/settings?tab=appearance')
   const mine = await headingIcon(lena, 'features-heading')
-  if (!(admin === group && group === mine && admin.includes('lucide'))) return `admin ${admin}, group ${group}, settings ${mine}`
+  if (!(admin === group && group === mine && admin.includes('place-items-center'))) return `admin ${admin}, group ${group}, settings ${mine}`
   await lena.page.getByRole('button', { name: /^System/ }).click()
   const line = await has(lena, 'Follows your system setting, now light.')
   await shot(lena, 'settings-system-theme')

@@ -275,6 +275,8 @@ async function dialogs(session, workflowId) {
   }
   await visit(session, `/app/compute/workflows/${workflowId}/edit`, 'member-dialogs')
   await page.locator('.vue-flow__edge').first().waitFor()
+  await page.getByRole('button', { name: 'Fit view' }).click()
+  await session.idle()
   await page.locator('button[title]').filter({ hasText: /FastQC/ }).first().click()
   await close('tool details')
   await page.locator('.vue-flow__node').getByRole('button', { name: 'Configure' }).first().click()
