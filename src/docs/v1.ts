@@ -602,7 +602,7 @@ export const docsTopics: DocsTopic[] = [
         title: 'The Desk',
         icon: 'LayoutDashboard',
         paragraphs: [
-          'Open [Workbench](page:compute) in the sidebar. The Desk is your own page of windows: Files, Start, Create, Number, Chart, Table, List, Note, File view, Applet and Assistant.',
+          'Open [Workbench](page:compute) in the sidebar. The Desk is your own page of windows: Buckets, Run from catalog, Create, Number, Chart, Table, List, Note, File view, Applet and Assistant.',
           'Drag a window by its title row and pull its edges to resize it. The menu of a window opens its settings or removes it from the Desk. Undo takes back the last change.',
         ],
       },

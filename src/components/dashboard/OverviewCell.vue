@@ -39,8 +39,8 @@ withDefaults(
       <IconTile :icon="icon" :tone="tone" class="max-sm:size-8" />
     </div>
     <ShareBar v-if="parts?.length" :parts="parts" class="mt-3" />
-    <!-- Without a line of facts the arrow moves up beside the figure, so no empty line is left. -->
-    <div v-if="$slots.default || to" class="mt-auto flex items-end justify-between gap-2 pt-3 has-[>div:empty]:-mt-3 has-[>div:empty]:pt-0">
+    <!-- Without a bar or a line of facts the arrow moves up beside the figure, so no empty line is left. -->
+    <div v-if="$slots.default || to" class="mt-auto flex items-end justify-between gap-2 pt-3" :class="parts?.length ? '' : 'has-[>div:empty]:-mt-3 has-[>div:empty]:pt-0'">
       <div
         class="flex min-w-0 gap-x-4 gap-y-0.5 type-secondary [&_b]:whitespace-nowrap [&_b]:font-medium [&_b]:text-foreground [&>span]:inline-flex [&>span]:items-center [&>span]:gap-1.5 [&_svg]:size-3.5 [&_svg]:shrink-0"
         :class="stacked ? 'flex-col' : 'flex-wrap'"
