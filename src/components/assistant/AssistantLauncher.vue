@@ -18,15 +18,10 @@ const label = computed(() => {
 // The transfers panel owns the corner while uploads run: step left of it, hide on phones.
 const transfers = computed(() => uploadQueueItems.value.length > 0)
 
-// On a phone the button leaves while the page scrolls down, so it never covers what is read, and is
-// back on the way up and at the end of the page.
-const away = ref(false)
-let last = 0
+// On a phone the button moves half over the edge once the page is scrolled, so it covers no control.
+const tucked = ref(false)
 function onScroll() {
-  const y = window.scrollY
-  if (Math.abs(y - last) < 8) return
-  away.value = y > last && y > 120 && y + window.innerHeight < document.documentElement.scrollHeight - 8
-  last = y
+  tucked.value = window.scrollY > 24
 }
 onMounted(() => { if (typeof window !== 'undefined') window.addEventListener?.('scroll', onScroll, { passive: true }) })
 onBeforeUnmount(() => { if (typeof window !== 'undefined') window.removeEventListener?.('scroll', onScroll) })
@@ -46,10 +41,10 @@ function open() {
     :aria-label="label"
     data-assistant-layer
     class="pointer-events-auto fixed z-40 inline-flex size-10 items-center md:size-9 justify-center rounded-full bg-aruna-royal text-white shadow-lg ring-2 ring-background transition-[background-color,transform] duration-200 motion-reduce:transition-none hover:bg-[#2b4fa8] dark:hover:bg-[#476dcc] focus-visible:outline-none focus-visible:ring-ring max-md:[body:has([role=dialog][data-state=open])_&]:hidden"
-    :class="[transfers ? 'bottom-6 right-[22.5rem] max-md:hidden' : 'bottom-20 right-1.5 md:bottom-5 lg:right-1', away ? 'max-md:translate-y-40' : '']"
+    :class="[transfers ? 'bottom-6 right-[22.5rem] max-md:hidden' : 'bottom-20 right-1.5 md:bottom-5 lg:right-1', tucked ? 'max-md:translate-x-[calc(50%+0.375rem)] max-md:justify-start max-md:pl-1' : '']"
     @click="open"
   >
-    <Sparkles class="size-5" />
+    <Sparkles class="size-5" :class="tucked ? 'max-md:size-4' : ''" />
     <span
       v-if="assistantUnread || assistantWarning"
       data-unread
