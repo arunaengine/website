@@ -30,7 +30,8 @@ describe('group storage line', () => {
     expect(limited.html.replace(/\u00a0/g, ' ')).toContain('aria-label="2 KiB of 9.8 KiB used, 20%"')
 
     const free = await render(entry(null))
-    expect(free.text).toContain('2 KiB stored, no quota')
+    expect(free.text).toContain('2 KiB stored')
+    expect(free.text).not.toContain('quota')
     expect(free.text).not.toContain('referenced')
     expect(free.html).not.toContain('role="meter"')
   })

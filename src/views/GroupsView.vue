@@ -6,6 +6,7 @@ import RefreshButton from '@/components/ui/RefreshButton.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import GroupMark from '@/components/groups/GroupMark.vue'
 import IconTile from '@/components/ui/IconTile.vue'
+import ListPager from '@/components/ui/ListPager.vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
 import StatusMark from '@/components/ui/StatusMark.vue'
 import StatusPill from '@/components/ui/StatusPill.vue'
@@ -22,6 +23,7 @@ import { useAuth } from '@/composables/useAuth'
 import { useJoinRequests } from '@/composables/useJoinRequests'
 import { reportGlobalError } from '@/composables/useGlobalErrors'
 import { reloadGroups } from '@/composables/useGroupSelection'
+import { usePagedList } from '@/composables/usePagedList'
 import { useRefresh } from '@/composables/useRefresh'
 import { useViewMode } from '@/composables/useViewMode'
 import { useFirstPaint } from '@/composables/useFirstPaint'
@@ -61,6 +63,7 @@ const matchingGroups = computed(() => {
   const asked = new Set(visibleOwnRequests.value.filter((request) => request.status === 'pending').map((request) => request.group_id))
   return discoverableGroups.value.filter((group) => !asked.has(group.id) && `${group.name} ${group.id}`.toLowerCase().includes(query))
 })
+const groupPages = usePagedList(matchingGroups)
 const createGroupOpen = ref(false)
 // The top bar's Create menu opens the dialog with ?create=group; the marker goes once read.
 watch(
@@ -252,7 +255,7 @@ const emptyGroupsMessage = computed(() =>
         </section>
 
         <section v-if="matchingGroups.length || groupQuery" aria-labelledby="other-groups-heading">
-          <SectionHeading id="other-groups-heading" title="Other groups" :icon="Globe" info="Groups in this realm you are not in. Request access from their admins.">
+          <SectionHeading id="other-groups-heading" title="Other groups" :icon="Globe">
             <template #actions>
               <Input v-model="groupQuery" class="h-8 w-full sm:w-64" placeholder="Find a group" aria-label="Search other groups" />
             </template>
@@ -260,7 +263,7 @@ const emptyGroupsMessage = computed(() =>
           <div class="surface overflow-hidden">
             <p v-if="!matchingGroups.length" class="px-5 py-4 text-sm text-muted-foreground">No matching groups</p>
             <ul v-else class="divide-y divide-border-subtle">
-              <li v-for="group in matchingGroups" :key="group.id" class="flex items-center gap-3 px-5 py-3">
+              <li v-for="group in groupPages.shown.value" :key="group.id" class="flex items-center gap-3 px-5 py-3">
                 <RouterLink :to="{ name: 'group', params: { id: group.id } }" class="flex min-w-0 flex-1 items-center gap-3 hover:underline">
                   <GroupMark :id="group.id" :name="group.name" size="sm" />
                   <span class="min-w-0">
@@ -270,6 +273,7 @@ const emptyGroupsMessage = computed(() =>
                 <JoinRequestButton v-if="joinRequestsEnabled" :group-id="group.id" :group-name="group.name" />
               </li>
             </ul>
+            <ListPager v-if="groupPages.paged.value" v-model:page="groupPages.page.value" v-model:page-size="groupPages.pageSize.value" :total="matchingGroups.length" class="border-t border-border-subtle" />
           </div>
         </section>
       </div>

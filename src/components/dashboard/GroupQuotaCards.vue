@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
+import { useMediaQuery } from '@vueuse/core'
 import { ArrowRight, ChevronRight } from '@lucide/vue'
 import Badge from '@/components/ui/Badge.vue'
 import Button from '@/components/ui/Button.vue'
@@ -17,6 +18,7 @@ import type { ViewMode } from '@/composables/useViewMode'
 import { distinctCount } from '@/lib/distribution'
 import { formatCount } from '@/lib/formatCount'
 import { QUOTA_STATE_BADGES } from '@/lib/quota'
+import { spaced } from '@/lib/utils'
 
 const { entries, membershipKey, refresh, retry } = useMyGroupsUsage()
 const reach = useReachableUsage()
@@ -26,10 +28,11 @@ const memberships = computed(() => new Map(myGroups.value.map((group) => [group.
 /** `view`: cards or table, as the heading's toggle holds it; `members` adds members and your roles. */
 const props = withDefaults(defineProps<{ refreshRevision: number; view?: ViewMode; members?: boolean }>(), { view: 'cards', members: false })
 const router = useRouter()
+const phone = useMediaQuery('(max-width: 639.98px)')
 const groupPage = (entry: GroupUsageEntry) => ({ name: 'group', params: { id: entry.groupId } })
 const createGroup = { name: 'groups', query: { create: 'group' } }
 
-// Only states that need attention get a badge; an unlimited group shows "no quota" in its line.
+// Only states that need attention get a badge; an unlimited group shows only what it stores.
 function badgeFor(entry: GroupUsageEntry) {
   const state = entryState(entry)
   return state === 'unlimited' ? null : QUOTA_STATE_BADGES[state]
@@ -94,8 +97,8 @@ watch(() => props.refreshRevision, (revision, previousRevision) => {
       @retry="refresh"
     />
 
-    <!-- Cards of equal height. -->
-    <div v-if="view === 'cards'" class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+    <!-- Cards of equal height; the dashboard of a phone keeps the short rows, so recent work comes sooner. -->
+    <div v-if="view === 'cards' && !(phone && !members)" class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
       <!-- The name's link covers the card, so the whole card opens the group. -->
       <div v-for="entry in shownEntries" :key="entry.groupId" class="surface surface-link group/card relative flex h-full flex-col p-4 sm:p-5">
         <div class="flex items-center gap-3">
@@ -149,8 +152,8 @@ watch(() => props.refreshRevision, (revision, previousRevision) => {
             <span v-else-if="entry.status === 'error'" class="block text-xs text-destructive">{{ entry.error }}</span>
             <template v-else>
               <GroupStorage compact class="mt-0.5" :entry="entry" />
-              <span class="block text-xs tabular-nums text-muted-foreground">
-                {{ counts(entry).slice(1).map((count) => `${count.value} ${count.label}`).join(', ') }}
+              <span class="block tabular-nums type-secondary">
+                {{ spaced(counts(entry).map((count) => `${count.value} ${count.label}`)) }}
               </span>
             </template>
           </span>

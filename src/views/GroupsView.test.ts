@@ -1,6 +1,7 @@
 import * as VueRuntime from 'vue'
 import { defineComponent, h, reactive, ref } from 'vue'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import * as PagedList from '@/composables/usePagedList'
 import * as Utils from '@/lib/utils'
 import { button, compileClientComponent, content, flush, moduleDefault, mountApp, nodes } from '@/test/clientRender'
 
@@ -30,6 +31,8 @@ const GroupsView = compileClientComponent(new URL('./GroupsView.vue', import.met
   '@/components/ui/RefreshButton.vue': moduleDefault(Empty),
   '@/components/ui/EmptyState.vue': moduleDefault(Empty),
   '@/components/ui/IconTile.vue': moduleDefault(Empty),
+  '@/components/ui/ListPager.vue': moduleDefault(Slot),
+  '@/composables/usePagedList': PagedList,
   '@/components/ui/SectionHeading.vue': moduleDefault(Slot),
   '@/components/ui/StatusMark.vue': moduleDefault(Empty),
   '@/components/ui/StatusPill.vue': moduleDefault(Empty),

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// One group's storage: used against the quota with its share, or "no quota", and referenced data.
+// One group's storage: used against the quota with its share, or only what is stored, and referenced data.
 // The bar shows only for a group that has a quota; `compact` is the slim one of tables and lists.
 import QuotaBar from '@/components/ui/QuotaBar.vue'
 import Tooltip from '@/components/ui/Tooltip.vue'
@@ -25,7 +25,7 @@ function quotaTip(quota: number): string {
       <span class="inline-flex items-center gap-1.5">
         <b class="font-medium text-foreground">{{ formatBytes(entry.usedBytes ?? 0) }}</b>
         <template v-if="entry.quota?.quota_bytes != null">of {{ formatBytes(entry.quota.quota_bytes) }}, {{ quotaPercent() }}%</template>
-        <template v-else>stored, no quota</template>
+        <template v-else>stored</template>
       </span>
       <span v-if="entry.referencedBytes" class="inline-flex items-center gap-1.5">
         <b class="font-medium text-foreground">{{ formatBytes(entry.referencedBytes) }}</b> referenced

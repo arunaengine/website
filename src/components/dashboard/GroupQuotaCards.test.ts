@@ -67,6 +67,7 @@ function compileClientComponent(url: URL, modules: Record<string, unknown>): Com
 
 const GroupQuotaCards = compileClientComponent(new URL('./GroupQuotaCards.vue', import.meta.url), {
   vue: VueRuntime,
+  '@vueuse/core': { useMediaQuery: () => VueRuntime.ref(false) },
   'vue-router': { RouterLink: RouterLinkStub, useRouter: () => ({ push }) },
   '@lucide/vue': icons,
   '@/components/groups/GroupMark.vue': moduleDefault({ render: () => null }),
@@ -84,6 +85,7 @@ const GroupQuotaCards = compileClientComponent(new URL('./GroupQuotaCards.vue', 
   '@/lib/distribution': Distribution,
   '@/lib/formatCount': FormatCount,
   '@/lib/quota': Quota,
+  '@/lib/utils': Utils,
 })
 
 beforeEach(() => {
@@ -246,7 +248,7 @@ describe('group purpose counts', () => {
     expect(text).toContain('Storage Files Buckets Datasets Run records Open')
     expect(text).toMatch(/Research group (v-if )*2 1 4 5/)
     // Phones read the counts in one line.
-    expect(text).toContain('1 bucket, 4 datasets, 5 run records')
+    expect(text).toContain('1 bucket 4 datasets 5 run records')
   })
 
   it('badges a group near its quota and leaves an unlimited one plain', async () => {
