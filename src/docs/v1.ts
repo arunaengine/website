@@ -436,7 +436,7 @@ export const docsTopics: DocsTopic[] = [
         route: '/app/datasets/new',
         anchor: 'editor-validation',
         title: 'Validation',
-        body: 'The node checks the draft as you edit, exactly as a save would, without saving anything. Validate runs the check again.',
+        body: 'The node checks the draft as you edit, exactly as a save would, without saving anything. Its verdict stands in the bar; Validate again repeats the check.',
       },
       {
         route: '/app/datasets/new',
@@ -467,18 +467,18 @@ export const docsTopics: DocsTopic[] = [
         image: {
           src: '/docs/v1/dataset-editor.jpg',
           alt: 'Dataset editor with name, description, license, and keyword fields filled in',
-          caption: 'The editor: entities on the left, fields in the middle, issues and Create dataset in the bar at the bottom.',
+          caption: 'The editor: files and related items on the left, fields in the middle, issues and Create dataset in the bar at the bottom.',
         },
       },
       {
         title: 'Attach files from a bucket',
         icon: 'Files',
         steps: [
-          'Choose Add files in the left panel, or Add files on the Has part row of any dataset or folder.',
+          'Choose Add files in the left panel, or Add files on the Files row of any dataset or folder.',
           'Set Source to From a bucket, select the [bucket](concept:data-and-deletion#buckets-hold-the-bytes), tick the [files](concept:glossary#file).',
-          'Add the selection; the files become entities of the dataset and appear on the Has part row.',
+          'Add the selection; the files appear in the list at the left and on the Files row.',
           'The other sources upload new files, read from a database, link another dataset, reuse something already here, or record an external URL.',
-          'Has part is an ordinary row: its menu unlinks an entry, and unlinking the last link to a file offers to remove the file as well. A file the dataset cannot reach is flagged, because the node refuses it.',
+          'The Files row works as any other: its menu unlinks an entry, and unlinking the last link to a file offers to remove the file as well. A file the dataset cannot reach is flagged, because the node refuses it.',
         ],
         image: {
           src: '/docs/v1/dataset-addfiles.jpg',
@@ -1518,7 +1518,7 @@ export const docsTopics: DocsTopic[] = [
           'The title line shows the type pill and the authors, or the run that made the dataset. Beside it sit Watch, Cite, Export and Edit. More holds Share, the other exports, Publish to repository and Import.',
         ],
         bullets: [
-          'Overview: About with the facts, keywords and identifiers, then People and organizations, Runs, Files, Entities as a List or a Graph, Links and Details.',
+          'Overview: About with the facts, keywords and identifiers, then People and organizations, Runs, Files, Related items as a List or a Graph, Links and Record.',
           'Provenance: where the files came from, step by step. Earlier steps are marked Upstream, and Show full graph reads every step you are allowed to see.',
           'History: the versions of the dataset, when the node keeps them.',
           'JSON-LD: the RO-Crate metadata as stored.',
