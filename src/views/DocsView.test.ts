@@ -193,7 +193,9 @@ describe('versioned in-portal Docs', () => {
     expect(figure).toContain('text-foreground')
     expect(figure).not.toContain('<img')
     expect(figure).not.toMatch(/#[0-9a-fA-F]{6}/)
-    expect(figure).toContain('A storage backend takes the write')
+    // The figure explains itself, so no caption repeats it.
+    expect(figure).toContain('an upload becomes a copy')
+    expect(figure).not.toContain('<figcaption')
   })
 
   it('offers a guided tour only on the guides that declare one', async () => {

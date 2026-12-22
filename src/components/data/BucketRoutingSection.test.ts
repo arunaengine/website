@@ -117,7 +117,7 @@ describe('bucket routing rules', () => {
 
     await click(element(root, (node) => node.props['aria-label'] === 'Remove rule 1'))
 
-    expect(content(root)).toContain('No bucket rules')
+    expect(content(root)).toContain('No upload rules')
   })
 
   it('offers a new rule once an enabled group backend exists', async () => {
