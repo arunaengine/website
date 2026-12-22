@@ -418,6 +418,7 @@ const { mode: appearance, resolved: resolvedTheme, setTheme } = useTheme()
                 </div>
                 <Input :id="`settings-${field.key}`" v-model="field.value.value" :placeholder="field.placeholder" class="mt-1.5" />
               </div>
+              <p class="-mt-2 type-secondary md:col-span-2">Admins see all fields</p>
             </div>
           </div>
           <div v-if="otherFields.length" class="flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-border-subtle px-5 py-4">
@@ -430,7 +431,6 @@ const { mode: appearance, resolved: resolvedTheme, setTheme } = useTheme()
             <Button variant="outline" size="sm" as-child>
               <RouterLink :to="{ name: 'user', params: { id: currentUser.id } }"><Eye class="h-3.5 w-3.5" /> View public profile</RouterLink>
             </Button>
-            <span class="type-secondary">Admins see all fields</span>
             <span class="ml-auto flex min-w-0 items-center gap-3">
             <p class="min-w-0 text-xs" :class="profileError ? 'text-destructive' : profileMessage ? 'text-status-ok' : 'text-muted-foreground'">
               {{ profileError ?? profileMessage ?? (profileDirty ? 'Unsaved changes' : '') }}

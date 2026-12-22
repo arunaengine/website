@@ -658,7 +658,7 @@ async function leave() {
         </div>
 
         <TabsContent value="stats" class="mt-0 space-y-8">
-          <NextStep v-if="mayJoin" :icon="UserPlus" title="Join this group" text="Needs admin approval">
+          <NextStep v-if="mayJoin" :icon="UserPlus" title="Requires admin approval">
             <JoinRequestButton :group-id="group.group_id" :group-name="group.display_name" primary />
           </NextStep>
           <!-- Storage and Files name buckets under their bars, so they take the wider places. -->

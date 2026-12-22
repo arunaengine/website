@@ -413,9 +413,9 @@ watch(
         <div class="surface divide-y divide-border-subtle">
           <div class="space-y-3 px-5 py-4">
             <div class="grid items-end gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
-              <label class="min-w-0"><span class="mb-1 block text-xs font-medium text-foreground">Group</span><SearchableSelect v-model="bindingGroupId" :options="groupOptions" placeholder="Choose a group" aria-label="Group" :disabled="busy || !config" /></label>
+              <label class="min-w-0"><span class="mb-1 block text-xs font-medium text-foreground">Group</span><SearchableSelect v-model="bindingGroupId" :options="groupOptions" placeholder="Select group" aria-label="Group" :disabled="busy || !config" /></label>
               <label class="min-w-0"><span class="mb-1 block text-xs font-medium text-foreground">Rule</span><Select v-model="bindingStrategyId" :options="strategyOptions" aria-label="Rule of the group" :disabled="busy || !config" /></label>
-              <Button class="max-sm:w-fit" :disabled="busy || !bindingGroupId.trim() || !bindingStrategyId" @click="saveGroupBinding">Assign rule</Button>
+              <Button class="max-sm:w-fit" :disabled="busy || !bindingGroupId.trim() || !bindingStrategyId" @click="saveGroupBinding">Assign</Button>
             </div>
             <p v-if="bindingError" class="text-xs text-destructive">{{ bindingError }}</p>
           </div>

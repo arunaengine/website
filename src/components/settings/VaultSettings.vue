@@ -106,7 +106,7 @@ async function confirmReset() {
     title="My secrets"
   />
   <section data-tour="vault-settings" aria-labelledby="vault-heading">
-    <SectionHeading id="vault-heading" title="My vault" :icon="Lock" :level="3" info="Your passphrase protects provider keys, key pairs and vault secrets. Lock the vault after use." />
+    <SectionHeading id="vault-heading" :title="state === 'absent' ? 'Passphrase and recovery' : 'My vault'" :icon="Lock" :level="3" info="Your passphrase protects provider keys, key pairs and vault secrets. Lock the vault after use." />
     <div class="surface overflow-hidden">
     <div class="px-5 py-4">
       <VaultRecoveryCode class="mb-4" />
