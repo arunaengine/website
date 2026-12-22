@@ -73,7 +73,7 @@ function removeGroup(group: InputGroup<Picked>) {
 <template>
   <div class="space-y-3">
     <p v-if="!modelValue.length" class="text-sm text-muted-foreground">
-      No inputs; the run starts with an empty working directory.
+      No inputs. Empty working directory.
     </p>
     <div v-else data-tutorial="run-inputs" class="space-y-2">
       <!-- Shared row grid with the outputs step (ComputeSubmitView): flexible

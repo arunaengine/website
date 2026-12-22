@@ -51,8 +51,8 @@ describe('AskAiButton', () => {
   it('stays hidden without a provider', async () => {
     const mounted = await mountApp(AskAiButton, { props: { prompt: 'Do a thing' } })
 
-    expect(content(mounted.root)).not.toContain('Ask the assistant')
-    expect(() => button(mounted.root, 'Ask the assistant')).toThrow()
+    expect(content(mounted.root)).not.toContain('Assistant')
+    expect(() => button(mounted.root, 'Assistant')).toThrow()
     mounted.app.unmount()
   })
 
@@ -60,7 +60,7 @@ describe('AskAiButton', () => {
     assistantAvailable.value = true
     const mounted = await mountApp(AskAiButton, { props: { prompt: 'Explain run r1' } })
 
-    await click(button(mounted.root, 'Ask the assistant'))
+    await click(button(mounted.root, 'Assistant'))
     await flush()
 
     expect(openWith).toHaveBeenCalledWith('Explain run r1', undefined)
@@ -73,7 +73,7 @@ describe('AskAiButton', () => {
       props: { prompt: 'Explain run r1', subject: 'run r1' },
     })
 
-    await click(button(mounted.root, 'Ask the assistant'))
+    await click(button(mounted.root, 'Assistant'))
     await flush()
 
     expect(openWith).toHaveBeenCalledWith('Explain run r1', 'run r1')
@@ -90,7 +90,7 @@ describe('AskAiButton', () => {
     const tooltip = element(mounted.root, (node) => node.props['data-tooltip'] === 'Ask the assistant about this')
     const control = element(mounted.root, (node) => node.tag === 'button')
 
-    expect(content(tooltip)).not.toContain('Ask the assistant')
+    expect(content(tooltip)).not.toContain('Assistant')
     expect(control.props['aria-label']).toBe('Ask the assistant about this')
     expect(control.props.size).toBe('icon-sm')
     await click(control)
@@ -107,7 +107,7 @@ describe('AskAiButton', () => {
     const icon = element(mounted.root, (node) => node.tag === 'i')
 
     expect(String(icon.props.class)).toContain('size-3.5')
-    expect(String(button(mounted.root, 'Ask the assistant').props.class)).toContain('px-3.5')
+    expect(String(button(mounted.root, 'Assistant').props.class)).toContain('px-3.5')
     mounted.app.unmount()
   })
 })

@@ -73,8 +73,7 @@ const nameOf = (key: string) => key.slice(folderOf(key).length)
     <ListShell
       :state="shellState"
       :error="finder.error.value || 'The notebooks could not be found.'"
-      empty-title="No notebooks yet"
-      empty-description="Create one, or open a notebook from a bucket of another group."
+      empty-title="No notebooks"
       @retry="finder.load"
     >
       <template #empty-actions>

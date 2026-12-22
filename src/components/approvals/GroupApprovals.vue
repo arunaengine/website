@@ -53,11 +53,6 @@ const notes = computed(() => KINDS.flatMap((kind) => {
   return [`${kind.label} do not show here: ${off}.`]
 }))
 const asked = computed(() => KINDS.filter((kind) => !['off', 'refused'].includes(parts.value[kind.key].state)))
-const emptyText = computed(() => {
-  const labels = asked.value.map((kind, index) => (index ? kind.label.toLowerCase() : kind.label))
-  const list = labels.length > 1 ? `${labels.slice(0, -1).join(', ')} and ${labels[labels.length - 1]}` : labels[0] ?? ''
-  return list ? `${list} that wait in ${props.groupName} show here.` : ''
-})
 
 // ---- Search, a chip per kind and the pages.
 const text = ref('')
@@ -126,7 +121,7 @@ watch([() => route.query.open, all, parts], async ([asked]) => {
   const query = { ...route.query }
   delete query.open
   void router.replace({ query })
-  if (row === 'gone') said.value = { tone: 'info', text: 'This request no longer waits for approval.' }
+  if (row === 'gone') said.value = { tone: 'info', text: 'Request no longer pending' }
   if (typeof row === 'string') return
   clearFilters()
   await nextTick()
@@ -143,7 +138,7 @@ watch([() => route.query.open, all, parts], async ([asked]) => {
   <section class="space-y-4" aria-labelledby="approvals-heading">
     <Notice v-if="said" :tone="said.tone" aria-live="polite" data-approvals-said>{{ said.text }}</Notice>
     <div>
-      <SectionHeading id="approvals-heading" title="Waiting for approval" :icon="ClipboardCheck" :info="decides ? who : undefined" class="!mb-0" />
+      <SectionHeading id="approvals-heading" title="Pending requests" :icon="ClipboardCheck" :info="decides ? who : undefined" class="!mb-0" />
       <!-- A person who does not decide reads here who does; a kind that is off or unknown is always named. -->
       <p v-if="!decides || notes.length" class="mt-1 text-[13px] text-muted-foreground" data-approvals-who>{{ [...(decides ? [] : [who]), ...notes].join(' ') }}</p>
     </div>
@@ -204,7 +199,7 @@ watch([() => route.query.open, all, parts], async ([asked]) => {
       </div>
       <div v-if="hits.length > 10" class="border-t border-border-subtle px-4 py-2"><ListPager v-model:page="page" v-model:page-size="size" :total="hits.length" /></div>
     </div>
-    <EmptyState v-else-if="known && emptyText" title="Nothing waits for approval" :description="emptyText">
+    <EmptyState v-else-if="known && asked.length" title="No pending requests">
       <template #icon><ClipboardCheck class="size-6" /></template>
     </EmptyState>
 

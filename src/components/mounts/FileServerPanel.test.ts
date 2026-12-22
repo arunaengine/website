@@ -122,7 +122,7 @@ describe('file server mounts and computers', () => {
 
     expect(content(root)).toContain('Node A did not answer:')
     expect(content(root)).toContain('Its mounts and computers are unknown.')
-    expect(content(root)).not.toContain('Enroll a computer')
+    expect(content(root)).not.toContain('Enroll computer')
   })
 
   it('hides revoked computers until asked', async () => {

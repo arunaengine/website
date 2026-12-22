@@ -47,7 +47,6 @@ const state = (index: number) => {
       </div>
       <div class="mt-2 pl-9">
         <template v-if="state(index) === 'open'">
-          <p class="mb-3 text-xs text-muted-foreground">{{ part.help }}</p>
           <DataFields v-if="index === 0" />
           <LookFields v-else-if="index === 1" />
           <div v-else-if="index === 2" class="space-y-2">
@@ -58,7 +57,6 @@ const state = (index: number) => {
           <Button v-if="index < PARTS.length - 1" variant="outline" size="sm" class="mt-4" :disabled="!done(index)" data-builder-continue @click="next(index)">Continue</Button>
         </template>
         <p v-else-if="state(index) === 'done'" class="text-sm text-foreground" data-builder-line>{{ words(index) }}</p>
-        <p v-else class="text-xs text-muted-foreground">{{ part.help }}</p>
       </div>
     </li>
   </ol>

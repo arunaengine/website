@@ -222,7 +222,7 @@ function onKeydown(event: KeyboardEvent) {
       <span>
         Your provider keys are locked.
         <RouterLink :to="{ name: 'settings', query: { tab: 'keys' } }" class="text-primary hover:underline">
-          Manage them in Settings, Vault.
+          Manage them in the Vault.
         </RouterLink>
       </span>
       <Button variant="outline" size="sm" @click="unlockOpen = true">Unlock</Button>
@@ -234,7 +234,7 @@ function onKeydown(event: KeyboardEvent) {
       </AssistantSettings>
     </Notice>
     <Notice v-if="centralUnavailable && !provider" tone="warning">
-      The realm assistant cannot be reached right now. Try again later or pick your own provider.
+      Realm assistant unavailable. Retry later or choose another provider.
     </Notice>
     <Notice v-if="switchNotice" tone="info" class="flex flex-wrap items-center justify-between gap-3">
       <span>
@@ -279,7 +279,6 @@ function onKeydown(event: KeyboardEvent) {
       v-if="props.size === 'full' || quota"
       class="flex items-center justify-between gap-3 px-1 text-xs text-muted-foreground"
     >
-      <span v-if="props.size === 'full'">Enter sends, Shift+Enter starts a new line.</span>
       <span
         v-if="quota"
         class="ml-auto inline-flex items-center gap-1.5 whitespace-nowrap tabular-nums"
@@ -292,7 +291,7 @@ function onKeydown(event: KeyboardEvent) {
       <DialogContent class="max-w-md">
         <DialogHeader>
           <DialogTitle :icon="LockKeyhole">Unlock your provider keys</DialogTitle>
-          <DialogDescription>The keys on this node open with the passphrase you chose in settings.</DialogDescription>
+          <DialogDescription class="sr-only">The keys on this node open with the passphrase you chose in settings.</DialogDescription>
         </DialogHeader>
         <VaultUnlockForm @done="unlockOpen = false" />
       </DialogContent>

@@ -71,7 +71,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', guard))
   <section data-applet-source>
     <SectionHeading title="Source" :icon="FileCode" />
     <div v-if="applet.repository === null" class="surface">
-      <EmptyState compact class="rounded-none border-0 shadow-none" title="This applet has no source" description="It was made without a source repository, so it takes no commits or builds. Its versions stay as they are." />
+      <EmptyState compact class="rounded-none border-0 shadow-none" title="This applet has no source" description="No source repository. Commits and builds unavailable." />
     </div>
     <div v-else-if="state.load === 'loading'" class="surface p-5"><Spinner label="Reading the source" show-label /></div>
     <Notice v-else-if="state.load === 'failed'" tone="error" title="The source is not known right now" class="flex flex-wrap items-center gap-2" data-applet-source-unread>

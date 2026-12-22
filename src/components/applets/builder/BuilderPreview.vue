@@ -43,6 +43,6 @@ watch(width, () => void nextTick(measure))
       class="block w-full rounded-md border border-border bg-white"
       @load="measure"
     />
-    <p v-else class="rounded-md border border-dashed border-border px-3 py-2 text-xs text-muted-foreground">The preview shows as soon as the data and what people see are chosen.</p>
+    <p v-else class="rounded-md border border-dashed border-border px-3 py-2 text-xs text-muted-foreground">Choose data and display settings</p>
   </div>
 </template>

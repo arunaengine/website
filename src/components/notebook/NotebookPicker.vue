@@ -236,7 +236,7 @@ const ROW_ICON = { bucket: Package, folder: Folder, notebook: NotebookPen, file:
 
     <div class="space-y-4">
       <div class="flex flex-wrap items-center gap-x-4 gap-y-3">
-        <Input v-model="query" class="h-9 min-w-0 flex-1 basis-56" placeholder="Find notebooks in all buckets" aria-label="Find notebooks in all buckets" />
+        <Input v-model="query" class="h-9 min-w-0 flex-1 basis-56" placeholder="Search notebooks across buckets" aria-label="Find notebooks in all buckets" />
         <label class="inline-flex items-center gap-2 text-sm text-foreground">
           <Switch :checked="showAll" @update:checked="(value: boolean) => (showAll = value)" />
           Show all files

@@ -31,7 +31,7 @@ describe('ToolCallCard', () => {
 
     expect(text).toContain('Trigger')
     expect(text).toContain('Every day at 02:00 CET.')
-    expect(text).toContain('Apply these 2 changes?')
+    expect(text).toContain('Apply 2 changes')
     expect(text).not.toContain('set_workflow_trigger')
     expect(text).not.toContain('"kind"')
 
@@ -47,6 +47,6 @@ describe('ToolCallCard', () => {
     expect(text).toContain(callSummary(call.name, call.input))
     expect(text).toContain('set_run_field')
     expect(text).toContain('"value": "counts"')
-    expect(text).toContain('Run this tool?')
+    expect(text).toContain('Run tool')
   })
 })

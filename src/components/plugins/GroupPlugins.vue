@@ -106,8 +106,8 @@ function line(install: InstallView): string {
     return `Version ${install.version} asks for ${count} new ${count === 1 ? 'right' : 'rights'}. It runs nothing until a group admin approves it.`
   }
   if (key === 'unavailable') return 'The node that runs it cannot run it right now.'
-  if (key === 'paused') return 'Paused by an admin. It starts no runs and refuses incoming hooks.'
-  if (key === 'attention') return 'The install stopped before it finished. Resume the install to finish it.'
+  if (key === 'paused') return 'Paused by admin. Runs and incoming hooks blocked.'
+  if (key === 'attention') return 'Installation incomplete'
   const found = newer(install)
   return found ? `Version ${found.version} is published.` : ''
 }
@@ -117,7 +117,7 @@ function actionsFor(install: InstallView): MenuAction[][] {
   const key = installKey(install)
   const first: MenuAction[] = []
   if (key === 'active' && install.summary.triggers.includes('manual')) first.push({ key: 'run', label: 'Run now', icon: Play })
-  if (key === 'waiting') first.push({ key: 'review', label: 'Review the update', icon: ClipboardCheck })
+  if (key === 'waiting') first.push({ key: 'review', label: 'Review update', icon: ClipboardCheck })
   if (key === 'attention') first.push({ key: 'finish', label: 'Resume the install', icon: RotateCcw })
   if (key === 'active') first.push({ key: 'pause', label: 'Pause', icon: Pause })
   if (key === 'paused') first.push({ key: 'resume', label: 'Resume', icon: Play })
@@ -256,13 +256,13 @@ function openReview(id: string) {
       <PluginRegistry mode="group" :group-id="groupId" :group-name="groupName" :group="group" :is-admin="isAdmin" :installed="isAdmin ? installs.value.value?.map((install) => install.plugin) ?? null : null" @installed-list="shown = 'installed'" @install="(name) => { shown = 'installed'; openInstall(name) }" />
     </template>
 
-    <EmptyState v-else-if="!isAdmin" title="Only group admins see the plugins of a group" :description="`Ask an admin of ${groupName} to install or change a plugin.`">
+    <EmptyState v-else-if="!isAdmin" title="Group admins only" :description="`Ask an admin of ${groupName} to install or change a plugin.`">
       <template #icon><Lock class="size-6" /></template>
       <Button variant="outline" size="sm" @click="shown = 'published'"><Blocks class="size-3.5" /> Published plugins</Button>
     </EmptyState>
 
     <section v-else aria-labelledby="plugins-installed-heading">
-      <Notice v-if="feature?.state === 'unknown' && feature.reason === 'unreadable'" tone="warning" title="Not known whether plugins are on" class="mb-3">The node cannot read the realm settings right now. Changes may be refused.</Notice>
+      <Notice v-if="feature?.state === 'unknown' && feature.reason === 'unreadable'" tone="warning" title="Plugin status unknown" class="mb-3">Realm settings unavailable. Changes may fail.</Notice>
       <Notice v-if="say" :tone="say.tone" class="mb-3" data-say>
         {{ say.text }}
         <Button v-if="say.review" variant="link" size="sm" class="h-auto p-0 text-xs" @click="openReview(say.review)">Review the update</Button>
@@ -270,16 +270,16 @@ function openReview(id: string) {
       <SectionHeading id="plugins-installed-heading" title="Installed plugins" :icon="Plug" :count="installs.value.value && all.length ? String(all.length) : undefined">
         <template #actions>
           <Button variant="outline" size="sm" @click="shown = 'published'"><Blocks class="size-3.5" /> Published plugins</Button>
-          <Button v-if="installs.value.value && installable.length" size="sm" @click="openInstall()"><Plug class="size-3.5" /> Install a plugin</Button>
+          <Button v-if="installs.value.value && installable.length" size="sm" @click="openInstall()"><Plug class="size-3.5" /> Install plugin</Button>
         </template>
       </SectionHeading>
 
       <SectionSkeleton v-if="installs.state.value === 'loading' && !installs.value.value" :lines="4" />
-      <ErrorPanel v-else-if="installs.state.value === 'error'" :message="`The plugins of ${groupName} could not be read. ${installs.error.value} Nothing is known about them right now.`" @retry="installs.reload" />
-      <EmptyState :icon="Plug" v-else-if="!all.length" :title="`No plugins in ${groupName} yet`" description="A plugin acts in the group as its own account, with the rights you grant it." />
+      <ErrorPanel v-else-if="installs.state.value === 'error'" :message="`Plugins unavailable for ${groupName}. ${installs.error.value}`" @retry="installs.reload" />
+      <EmptyState :icon="Plug" v-else-if="!all.length" title="No plugins installed" />
       <div v-else class="surface overflow-hidden">
         <div class="flex flex-wrap items-center gap-2 border-b border-border-subtle px-4 py-2.5">
-          <Input v-model="text" type="search" placeholder="Find a plugin" aria-label="Find a plugin" class="h-8 w-full max-w-xs text-xs" />
+          <Input v-model="text" type="search" placeholder="Find plugin" aria-label="Find a plugin" class="h-8 w-full max-w-xs text-xs" />
           <FilterChips v-model="chip" :options="chips" aria-label="Filter by state" />
         </div>
         <div class="overflow-x-auto">

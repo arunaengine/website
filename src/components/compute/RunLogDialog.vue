@@ -109,7 +109,7 @@ function download() {
       </Tabs>
 
       <div class="flex flex-wrap items-center gap-2">
-        <Input v-model="find" class="h-8 max-w-xs" placeholder="Find in this stream" aria-label="Find in this stream" />
+        <Input v-model="find" class="h-8 max-w-xs" placeholder="Search stream" aria-label="Find in this stream" />
         <Button variant="outline" size="sm" :aria-pressed="wrap" @click="wrap = !wrap">
           {{ wrap ? 'No wrap' : 'Wrap lines' }}
         </Button>

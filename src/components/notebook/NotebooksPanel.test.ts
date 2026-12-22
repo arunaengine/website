@@ -153,7 +153,7 @@ describe('the Notebooks tab', () => {
     finder.state.value = 'ready'
     const reader = await mountApp(Panel, { props: { startNew: true } })
     await flush()
-    expect(content(reader.root)).toContain('No notebooks yet')
+    expect(content(reader.root)).toContain('No notebooks')
     expect(nodes(reader.root).some((node) => node.tag === 'button' && content(node).includes('New notebook'))).toBe(false)
     expect(picker(reader.root, 'new').props['data-open']).toBe(false)
     reader.app.unmount()

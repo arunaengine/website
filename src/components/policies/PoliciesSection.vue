@@ -9,7 +9,7 @@ import Notice from '@/components/ui/Notice.vue'
 import PolicyRow from '@/components/policies/PolicyRow.vue'
 import PolicyDryRun from '@/components/policies/PolicyDryRun.vue'
 import { computed, ref, toRaw, watch } from 'vue'
-import { Plus, Save, ShieldAlert } from '@lucide/vue'
+import { ChevronRight, Plus, Save, ShieldAlert } from '@lucide/vue'
 import { ApiError, apiErrorMessage } from '@/lib/api'
 import { OFFLINE_WRITE_HINT, useConnectivity } from '@/lib/connectivity'
 import { isPoliciesUnsupported, isStaleWrite, usePolicies } from '@/composables/usePolicies'
@@ -196,11 +196,11 @@ const scopeNoun = computed(() => (props.scope === 'group' ? 'group' : 'realm'))
       <EmptyState
         v-else-if="!draft.length"
         title="No policies"
-        :description="`Every authorized request in this ${scopeNoun} is allowed through. Add a policy to narrow that.`"
+       
       >
         <template #icon><ShieldAlert class="h-5 w-5" /></template>
         <Button v-if="canAdmin" variant="outline" size="sm" @click="addPolicy">
-          <Plus class="h-3.5 w-3.5" /> Add the first policy
+          <Plus class="h-3.5 w-3.5" /> Add policy
         </Button>
       </EmptyState>
 
@@ -218,7 +218,7 @@ const scopeNoun = computed(() => (props.scope === 'group' ? 'group' : 'realm'))
 
       <Notice v-if="staleWrite" tone="warning" title="Someone else changed this policy set." class="text-sm">
         <p class="mt-1">
-          Your edits are still here. Reload reads their version and keeps your edits on top of it.
+          Reload keeps your edits over their changes.
         </p>
         <Button variant="outline" size="sm" class="mt-2" @click="reloadKeepingEdits">Reload</Button>
       </Notice>
@@ -238,10 +238,11 @@ const scopeNoun = computed(() => (props.scope === 'group' ? 'group' : 'realm'))
         <Button v-if="dirty" variant="ghost" size="sm" @click="revert">Discard changes</Button>
         <button
           type="button"
-          class="text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground"
+          class="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
+          :aria-expanded="showVariables"
           @click="showVariables = !showVariables"
         >
-          {{ showVariables ? 'Hide' : 'Show' }} available variables
+          <ChevronRight class="size-3.5 transition-transform" :class="showVariables ? 'rotate-90' : ''" aria-hidden="true" /> Variables
         </button>
       </div>
 

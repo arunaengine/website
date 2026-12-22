@@ -730,7 +730,7 @@ const resultsTitle = computed(() => {
   const count = capturedCount.value
   if (count) return `${count} ${count === 1 ? 'file' : 'files'}`
   if (active.value) return 'Results are written when the run ends'
-  return outputRows.value.length ? 'No files captured yet' : 'No files captured for this run'
+  return outputRows.value.length ? 'No captures yet' : 'No files captured'
 })
 
 // A run may capture hundreds of files, so the table pages.

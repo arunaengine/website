@@ -131,7 +131,7 @@ async function run() {
   <details class="surface px-4 py-3">
     <summary class="cursor-pointer text-sm font-medium text-foreground">Test a request</summary>
     <div class="mt-3 space-y-3">
-    <p class="text-sm text-muted-foreground">Evaluates a sample request. Nothing is recorded and no real request is affected.</p>
+    <p class="text-sm text-muted-foreground">Simulation only. Nothing is recorded.</p>
 
     <div class="grid gap-3 sm:grid-cols-2">
       <label class="block">

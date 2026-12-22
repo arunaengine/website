@@ -73,7 +73,7 @@ async function check() {
   }
 }
 
-const summary = computed(() => props.policy.expression.trim() || 'No expression yet')
+const summary = computed(() => props.policy.expression.trim() || 'No expression')
 </script>
 
 <template>
@@ -150,7 +150,7 @@ const summary = computed(() => props.policy.expression.trim() || 'No expression 
 
       <label class="block">
         <span class="mb-1 block text-xs font-medium text-muted-foreground">
-          Guard <span class="font-normal">(optional; the policy only applies when this is true)</span>
+          Guard <span class="font-normal">(optional condition)</span>
         </span>
         <Textarea
           :model-value="policy.when ?? ''"

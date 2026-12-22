@@ -38,8 +38,8 @@ const input = computed(() => preview(props.call.input))
 const output = computed(() => preview(props.call.output))
 const question = computed(() => {
   const count = props.call.changes?.length ?? 0
-  if (count) return count === 1 ? 'Apply this change?' : `Apply these ${count} changes?`
-  return props.awaitingDelete ? 'Remove this entity from the draft?' : 'Run this tool?'
+  if (count) return count === 1 ? 'Apply change' : `Apply ${count} changes`
+  return props.awaitingDelete ? 'Remove draft entity' : 'Run tool'
 })
 const hasBody = computed(() =>
   (input.value && input.value !== '{}') || props.call.state === 'approval' || props.call.state === 'denied'

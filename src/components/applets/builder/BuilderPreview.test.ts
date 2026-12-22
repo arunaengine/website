@@ -27,7 +27,7 @@ describe('applet builder preview', () => {
     const { root } = await mountApp(Preview)
 
     expect(nodes(root).some((node) => node.tag === 'iframe')).toBe(false)
-    expect(content(root)).toContain('The preview shows as soon as the data and what people see are chosen.')
+    expect(content(root)).toContain('Choose data and display settings')
   })
 
   it('shows the page in a frame that runs no script and sends no referrer', async () => {

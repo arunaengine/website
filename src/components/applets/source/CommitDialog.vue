@@ -54,7 +54,7 @@ function readAgain() {
       </DialogHeader>
       <label class="block">
         <span class="text-xs font-medium text-muted-foreground">Message</span>
-        <Input v-model="message" class="mt-1" placeholder="Add a field for the sample date" aria-label="Message" data-applet-commit-message @keydown.enter="save" />
+        <Input v-model="message" class="mt-1" aria-label="Message" data-applet-commit-message @keydown.enter="save" />
       </label>
       <ul class="space-y-1 text-sm">
         <li v-for="[path, kind] in files" :key="path" class="flex items-center gap-2">

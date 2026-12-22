@@ -178,7 +178,7 @@ describe('importing and downloading tables', () => {
     tables.value = []
     try {
       const root = await mount()
-      expect(content(root)).toContain('No tables yet. Import a file or start with an empty table.')
+      expect(content(root)).toContain('No tables')
 
       await click(buttons(root, 'New empty table')[0])
       expect(content(root)).toContain('import empty into lab,empty')
@@ -196,7 +196,7 @@ describe('importing and downloading tables', () => {
       const root = await mount()
       expect(buttons(root, 'Import')).toHaveLength(0)
       expect(buttons(root, 'Import file')).toHaveLength(0)
-      expect(content(root)).toContain('No tables yet. Connect shows')
+      expect(content(root)).toContain('No tables')
     } finally {
       writable.value = true
       tables.value = [{ namespace: 'lab', table: 'samples' }]

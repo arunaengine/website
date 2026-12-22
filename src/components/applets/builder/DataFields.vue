@@ -80,14 +80,14 @@ const sample = computed(() => builder.table.value)
 <template>
   <div class="space-y-4">
     <div class="grid gap-3 sm:grid-cols-2">
-      <label class="space-y-1 text-xs font-medium text-foreground">What it does<Select :model-value="spec.kind ?? ''" :options="kindOptions" placeholder="Not chosen yet" aria-label="What it does" data-builder-kind @update:model-value="setKind" /></label>
+      <label class="space-y-1 text-xs font-medium text-foreground">Action<Select :model-value="spec.kind ?? ''" :options="kindOptions" placeholder="Select action" aria-label="What it does" data-builder-kind @update:model-value="setKind" /></label>
     </div>
 
     <template v-if="spec.kind === 'chart' || spec.kind === 'table'">
       <div class="grid gap-3 sm:grid-cols-2">
         <BucketField v-model="bucket" label="Bucket" :node-id="choices.nodeOf(bucket)" :group-id="groupId" data-builder-bucket @choose="choices.remember" />
         <label v-if="bucket" class="space-y-1 text-xs font-medium text-foreground">
-          File<Select v-if="!truncated" :model-value="file?.bucket === bucket ? file.key : ''" :options="fileOptions" placeholder="Choose a CSV or TSV file" aria-label="File" data-builder-file @update:model-value="pickFile" />
+          File<Select v-if="!truncated" :model-value="file?.bucket === bucket ? file.key : ''" :options="fileOptions" placeholder="CSV or TSV file" aria-label="File" data-builder-file @update:model-value="pickFile" />
           <Input v-else v-model="typedKey" placeholder="folder/table.csv" aria-label="Path of the file" @change="pickFile(typedKey)" />
           <span v-if="listState === 'loading'" class="block font-normal text-muted-foreground">Looking for CSV and TSV files.</span>
           <span v-else-if="listState === 'failed'" class="block font-normal text-destructive">The files of {{ bucket }} could not be read.</span>

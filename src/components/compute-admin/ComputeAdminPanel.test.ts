@@ -128,7 +128,7 @@ describe('the compute administration', () => {
       default_group_quota: { max_jobs: 10 },
       group_quotas: [],
     }))
-    expect(content(root)).toContain('Whole compute configuration saved.')
+    expect(content(root)).toContain('Compute settings saved')
     app.unmount()
   })
 

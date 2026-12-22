@@ -71,7 +71,7 @@ const bandwidthUnitOptions = BYTE_UNITS.map(({ value, label }) => ({ value, labe
 /** What a plain number of bytes comes to, such as "About 119.2 MiB/s. "; other units read by themselves. */
 function readable(input: ByteInputDraft): string {
   const bytes = input.unit === 'B' ? byteInputValue(input) : undefined
-  return bytes && bytes >= 1024 ? `About ${formatBytes(bytes)}/s. ` : ''
+  return bytes && bytes >= 1024 ? `≈ ${formatBytes(bytes)}/s ` : ''
 }
 /** Milliseconds as people say them. */
 function lasts(ms: string | number | null | undefined): string {
@@ -140,7 +140,7 @@ async function saveConfig() {
     // whole-config PUT, so links and quota sections are never sent as patches.
     const stored = await putComputeConfig(computeConfigBodyFromDraft(draft.value))
     seedConfig(stored)
-    saveMessage.value = 'Whole compute configuration saved.'
+    saveMessage.value = 'Compute settings saved'
   } catch (error) {
     saveError.value = computeAdminErrorMessage(error)
   } finally {
@@ -272,7 +272,7 @@ watch(
           <section v-else-if="unsupported" class="surface p-5">
             <EmptyState
               title="Compute configuration is unavailable"
-              description="This node returned no compute configuration; it may not hold the realm configuration or may not serve /compute/config."
+              description="This node may lack the realm configuration."
             >
               <Button @click="loadConfig">Try again</Button>
             </EmptyState>
@@ -281,7 +281,7 @@ watch(
 
           <template v-else-if="draft">
             <section id="compute-links" class="scroll-mt-24">
-              <SectionHeading title="Bandwidth links" :icon="Network" :level="3" info="Links have a direction: eu to us and us to eu are two entries and may differ.">
+              <SectionHeading title="Bandwidth links" :icon="Network" :level="3" info="Bandwidth is directional. Set each direction separately.">
                 <template v-if="draft.links.length" #actions>
                   <Button size="sm" variant="outline" @click="addLink"><Plus class="h-3.5 w-3.5" /> Add link</Button>
                 </template>
@@ -293,9 +293,9 @@ watch(
                     <caption class="sr-only">Bandwidth links</caption>
                     <thead class="border-b border-border-subtle text-muted-foreground">
                       <tr>
-                        <th class="px-3 py-2 font-medium">From location</th>
+                        <th class="px-3 py-2 font-medium">From</th>
                         <th class="w-8 px-1 py-2"><span class="sr-only">Direction</span></th>
-                        <th class="px-3 py-2 font-medium">To location</th>
+                        <th class="px-3 py-2 font-medium">To</th>
                         <th class="px-3 py-2 font-medium">Bandwidth</th>
                         <th class="w-12 px-3 py-2"><span class="sr-only">Actions</span></th>
                       </tr>
@@ -325,7 +325,7 @@ watch(
                     </tbody>
                   </table>
                 </div>
-                <EmptyState :icon="Cable" v-else title="No bandwidth links" description="Add a link to replace the default below for one direction.">
+                <EmptyState :icon="Cable" v-else title="No bandwidth links" description="A link overrides the default in one direction.">
                   <Button @click="addLink"><Plus class="h-3.5 w-3.5" /> Add link</Button>
                 </EmptyState>
                 <datalist id="compute-locations">
@@ -340,7 +340,7 @@ watch(
                       <Select v-model="draft.pessimistic_bandwidth.unit" :options="bandwidthUnitOptions" class="w-28 shrink-0" aria-label="Default bandwidth unit" />
                     </div>
                     <p class="mt-1 text-xs text-muted-foreground">
-                      {{ readable(draft.pessimistic_bandwidth) }}Used where no link is set. A low number keeps the plan careful.
+                      {{ readable(draft.pessimistic_bandwidth) }}Used where no link is set
                     </p>
                   </div>
                   <div>
@@ -351,13 +351,13 @@ watch(
                   <div>
                     <label class="text-xs font-medium text-foreground">Witness base delay (ms)</label>
                     <Input v-model="draft.witness_base_delay_ms" type="number" min="1" step="1" class="mt-1" />
-                    <p class="mt-1 text-xs text-muted-foreground">{{ lasts(draft.witness_base_delay_ms) || 'Must be greater than zero.' }}</p>
+                    <p class="mt-1 text-xs text-muted-foreground">{{ lasts(draft.witness_base_delay_ms) || 'Must exceed zero' }}</p>
                   </div>
                   <div>
                     <label class="text-xs font-medium text-foreground">Session idle timeout (ms)</label>
                     <Input v-model="draft.session_idle_after_ms" type="number" min="1" step="1" class="mt-1" />
                     <p class="mt-1 text-xs text-muted-foreground">
-                      {{ lasts(draft.session_idle_after_ms) ? `${lasts(draft.session_idle_after_ms)}. ` : '' }}How long a notebook session may sit idle before the node ends it. A session may pick a shorter one.
+                      {{ lasts(draft.session_idle_after_ms) }}
                     </p>
                   </div>
                 </div>
@@ -371,9 +371,6 @@ watch(
               <div class="space-y-6 p-5">
                 <div>
                   <h4 class="text-xs font-semibold text-foreground">Realm default quota</h4>
-                  <p class="mt-1 text-xs text-muted-foreground">
-                    An empty field means no limit.
-                  </p>
                   <ComputeQuotaFields v-model="draft.default_group_quota" class="mt-3" />
                 </div>
 
@@ -382,7 +379,7 @@ watch(
                     <div>
                       <h4 class="text-xs font-semibold text-foreground">Per-group overrides</h4>
                       <p class="mt-1 text-xs text-muted-foreground">
-                        An override replaces the whole realm default for its group. A field left empty in it means no limit, not the default.
+                        Overrides replace all defaults. Blank means unlimited.
                       </p>
                     </div>
                     <Button v-if="draft.group_quotas.length" size="sm" variant="outline" @click="addGroupQuota"><Plus class="h-3.5 w-3.5" /> Add override</Button>
@@ -398,13 +395,13 @@ watch(
                       <ComputeQuotaFields v-model="entry.quota" />
                     </div>
                   </div>
-                  <EmptyState :icon="Users" v-else class="mt-4" title="No group overrides" description="Every group currently uses the realm default compute quota.">
+                  <EmptyState :icon="Users" v-else class="mt-4" title="No group overrides">
                     <Button @click="addGroupQuota"><Plus class="h-3.5 w-3.5" /> Add override</Button>
                   </EmptyState>
                 </div>
 
                 <Notice tone="warning">
-                  Saving replaces the whole compute configuration, including every bandwidth link and group quota shown here.
+                  Saving replaces all compute settings, including links and group quotas.
                 </Notice>
                 <ul v-if="clientErrors.length" class="list-disc space-y-1 pl-5 text-xs text-destructive">
                   <li v-for="error in clientErrors" :key="error">{{ error }}</li>
@@ -430,9 +427,6 @@ watch(
             </SectionHeading>
             <div class="surface">
             <div class="space-y-5 p-5">
-              <p class="text-xs text-muted-foreground">
-                Reserved resources are physical per-node capacity; group demand is logical admitted work. They are separate controls and are never summed.
-              </p>
               <ErrorPanel v-if="snapshotError" :message="snapshotError" @retry="loadSnapshots" />
               <template v-else-if="snapshots">
                 <div v-if="snapshots.nodes.length" class="overflow-x-auto rounded-md border border-border">
@@ -475,12 +469,12 @@ watch(
                     </tbody>
                   </table>
                 </div>
-                <EmptyState v-else title="No node snapshots" description="This responder has not replicated any compute advertisements yet." />
+                <EmptyState v-else title="No node snapshots" description="No replicated compute reports yet" />
 
                 <div class="rounded-lg border border-border p-4">
                   <div class="flex flex-wrap items-end gap-2">
                     <div class="min-w-56 flex-1">
-                      <label class="text-xs font-medium text-foreground">Optional group-demand lookup</label>
+                      <label class="text-xs font-medium text-foreground">Group demand</label>
                       <SearchableSelect v-model="snapshotGroupId" :options="groupOptions" placeholder="Select group" class="mt-1 max-w-sm" aria-label="Group demand lookup" />
                     </div>
                     <Button variant="outline" size="sm" :disabled="snapshotLoading" @click="loadSnapshots">Look up demand</Button>
@@ -506,7 +500,6 @@ watch(
                       {{ quotaValue(snapshots.group.quota.max_job_walltime_ms, 'duration') }} walltime.
                     </p>
                   </div>
-                  <p v-else class="mt-3 text-xs text-muted-foreground">Select a group to compare logical demand with its effective quota.</p>
                 </div>
 
                 <Notice v-if="snapshots.departure" tone="warning">
@@ -529,10 +522,10 @@ watch(
               <label class="inline-flex items-center gap-2 text-sm font-medium text-foreground">
                 <!-- On while the node accepts work, as the node table above says. -->
                 <Switch :checked="Boolean(snapshots) && !snapshots?.operator_draining" :disabled="drainBusy || !snapshots" aria-label="Accept new compute work on this node" @update:checked="(accepting: boolean) => setDrain(!accepting)" />
-                {{ snapshots?.operator_draining ? 'Draining' : 'Accepting new compute work' }}
+                {{ snapshots?.operator_draining ? 'Draining' : 'Accept new runs' }}
               </label>
               <p class="text-xs text-muted-foreground">
-                Draining stops new selections and launch offers. Admitted, queued, preparing, and running work is unaffected; returning requires an explicit undrain.
+                Draining blocks new work until resumed. Admitted and queued work continues.
               </p>
               <p v-if="drainError" class="text-xs text-destructive">{{ drainError }}</p>
               <p v-else-if="drainMessage" class="text-xs text-status-ok">{{ drainMessage }}</p>

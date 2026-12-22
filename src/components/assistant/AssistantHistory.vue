@@ -54,7 +54,6 @@ function when(updatedAt: number): string {
       v-if="historyReady && !chats.length"
       compact
       title="No chats yet."
-      description="A new conversation appears here once you send the first message."
       class="m-3 shrink-0"
     />
 
@@ -101,7 +100,7 @@ function when(updatedAt: number): string {
               </span>
             </span>
             <span class="mt-0.5 block truncate text-xs text-muted-foreground">
-              {{ when(chat.updatedAt) }}{{ chat.messages.length ? `, ${chat.messages.length} ${chat.messages.length === 1 ? 'message' : 'messages'}` : ', no messages yet' }}
+              {{ when(chat.updatedAt) }}{{ chat.messages.length ? `, ${chat.messages.length} ${chat.messages.length === 1 ? 'message' : 'messages'}` : '' }}
             </span>
           </button>
           <DropdownMenu v-if="!props.readOnly">

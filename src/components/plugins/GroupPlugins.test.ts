@@ -135,7 +135,7 @@ describe('the plugins of a group', () => {
     expect(rowOf(root, 'fastq-check')).toContain('Version 1.3.0 is published.')
     expect(rowOf(root, 'fastq-check')).toContain('Active')
     expect(rowOf(root, 'fastq-check')).toContain('1')
-    expect(rowOf(root, 'plate-reader')).toContain('Paused by an admin.')
+    expect(rowOf(root, 'plate-reader')).toContain('Paused by admin. Runs and incoming hooks blocked')
     expect(rowOf(root, 'plate-reader')).toContain('Unknown')
     expect(nodes(root).filter((node) => String(node.props['data-action'] ?? '').startsWith('fastq-check title:')).map((node) => content(node))).toEqual(['Run now', 'Pause', 'Change rights', 'Update to 1.3.0', 'Remove'])
     expect(nodes(root).filter((node) => String(node.props['data-action'] ?? '').startsWith('plate-reader title:')).map((node) => content(node))).toEqual(['Resume', 'Change rights', 'Remove'])
@@ -185,7 +185,7 @@ describe('the plugins of a group', () => {
   it('reads no installs for a member and says who may see them', async () => {
     const { root, app } = await shown(false)
     expect(api.listInstalls).not.toHaveBeenCalled()
-    expect(content(root)).toContain('Only group admins see the plugins of a group')
+    expect(content(root)).toContain('Group admins only')
     app.unmount()
   })
 
@@ -193,14 +193,14 @@ describe('the plugins of a group', () => {
     feature = { state: 'off', reason: 'group' }
     const { root, app } = await shown()
     expect(content(root)).toContain('Plugins are turned off for Reef.')
-    expect(() => button(root, 'Install a plugin')).toThrow()
+    expect(() => button(root, 'Install plugin')).toThrow()
     app.unmount()
   })
 
   it('says the installs are not known when they cannot be read', async () => {
     api.listInstalls.mockRejectedValue(new Error('The node did not answer.'))
     const { root, app } = await shown()
-    expect(content(root)).toContain('The plugins of Reef could not be read. The node did not answer. Nothing is known about them right now.')
+    expect(content(root)).toContain('Plugins unavailable for Reef. The node did not answer.')
     expect(content(root)).not.toContain('No plugins in Reef yet')
     app.unmount()
   })

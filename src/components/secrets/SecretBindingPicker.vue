@@ -89,7 +89,7 @@ async function created(saved: SecretView) {
       <Select
         :model-value="chosen"
         :options="options"
-        :placeholder="loading ? 'Reading secrets' : options.length ? 'Choose a secret' : 'No secrets yet'"
+        :placeholder="loading ? 'Reading secrets' : options.length ? 'Choose a secret' : 'No secrets'"
         :aria-label="label"
         :disabled="!options.length"
         class="min-w-48 flex-1"

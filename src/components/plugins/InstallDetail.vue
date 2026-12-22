@@ -248,7 +248,7 @@ const headerActions = computed(() => props.actions.map((group) => group.filter((
         <Notice v-if="paneNote" :tone="paneNote.tone">{{ paneNote.text }}</Notice>
         <SectionSkeleton v-if="work.state.value === 'loading' && !work.value.value" :lines="3" :header="false" />
         <ErrorPanel v-else-if="work.state.value === 'error'" :message="unreadable(work.error.value)" @retry="work.reload" />
-        <EmptyState :icon="Briefcase" v-else-if="!(work.value.value ?? []).length" title="No work yet" description="Copies, transfers and container tasks the plugin starts appear here." />
+        <EmptyState :icon="Briefcase" v-else-if="!(work.value.value ?? []).length" title="No work yet" />
         <template v-else>
           <p class="text-xs text-muted-foreground">Copies, transfers and container tasks the plugin started. Their arguments and answers stay hidden.</p>
           <div class="surface overflow-hidden">

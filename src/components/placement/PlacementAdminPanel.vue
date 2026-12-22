@@ -280,12 +280,10 @@ watch(
     <div v-else class="w-full space-y-8 px-4 py-6 sm:px-6">
       <div class="surface flex flex-wrap items-center justify-between gap-3 px-5 py-4">
         <p class="max-w-3xl text-sm text-muted-foreground">
-          Record placement decides which nodes hold dataset records and system jobs. It never
-          decides where files are stored: that is the storage backend of the node taking the upload,
-          and the placement policies the bucket carries.
+          Dataset records and system jobs only
         </p>
         <Button variant="outline" size="sm" as-child>
-          <RouterLink :to="{ name: 'status' }"><MapPinned class="h-3.5 w-3.5" /> Locations on Status</RouterLink>
+          <RouterLink :to="{ name: 'status' }"><MapPinned class="h-3.5 w-3.5" /> Node locations</RouterLink>
         </Button>
       </div>
 
@@ -320,7 +318,7 @@ watch(
                 <div v-else>
                   <div class="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                     <span v-if="!strategyDraft.name" class="font-mono">{{ strategyDraft.strategy_id }}</span>
-                    <span v-if="selectedIsDefault">Default of the realm</span>
+                    <span v-if="selectedIsDefault">Realm default</span>
                     <span v-if="selectedIsJobFamily">Run family</span>
                   </div>
                   <p v-if="selectedIsJobFamily" class="mt-1 text-xs text-muted-foreground">
@@ -339,7 +337,7 @@ watch(
                 <div class="flex flex-wrap items-center gap-2">
                   <Button size="sm" :disabled="!strategyDirty || busy" @click="saveStrategy">Save rule</Button>
                   <Button variant="ghost" size="sm" :disabled="!strategyDirty || busy" @click="resetStrategy">Reset</Button>
-                  <Button variant="outline" size="sm" :disabled="selectedIsDefault || strategyDirty || busy" @click="setDefaultStrategy">Use for the whole realm</Button>
+                  <Button variant="outline" size="sm" :disabled="selectedIsDefault || strategyDirty || busy" @click="setDefaultStrategy">Set realm default</Button>
                   <Button
                     v-if="!creatingStrategy"
                     variant="destructive"
@@ -368,9 +366,9 @@ watch(
             </div>
             <p v-if="bindingError" class="text-xs text-destructive">{{ bindingError }}</p>
             <p v-if="otherBindingCount || config?.overrides.length" class="text-xs text-muted-foreground">
-              Kept as they are: {{ [otherBindingCount ? `${otherBindingCount} other ${otherBindingCount === 1 ? 'binding' : 'bindings'}` : '', config?.overrides.length ? `${config.overrides.length} node ${config.overrides.length === 1 ? 'pin' : 'pins'}` : ''].filter(Boolean).join(', ') }}. This page does not change them.
+              Unchanged {{ [otherBindingCount ? `${otherBindingCount} other ${otherBindingCount === 1 ? 'binding' : 'bindings'}` : '', config?.overrides.length ? `${config.overrides.length} node ${config.overrides.length === 1 ? 'pin' : 'pins'}` : ''].filter(Boolean).join(', ') }}
             </p>
-            <EmptyState :icon="Users" v-if="config && !groupBindings.length" compact title="No group uses a rule of its own." description="Every group follows the realm default until a binding is added here." />
+            <EmptyState :icon="Users" v-if="config && !groupBindings.length" compact title="No group bindings" />
             <ul v-else class="divide-y divide-border-subtle rounded-md border border-border">
               <li v-for="binding in groupBindings" :key="binding.scope.group_id" class="flex flex-wrap items-center justify-between gap-3 px-3 py-2 text-xs">
                 <div>

@@ -179,8 +179,7 @@ onMounted(() => void list.load())
       v-else-if="!(remoteFailed && shellState === 'empty')"
       :state="shellState"
       :error="listError || 'The system jobs could not be listed.'"
-      :empty-title="remoteFailed ? 'No system jobs found' : 'No system jobs yet'"
-      empty-description="Background work a node runs for your account appears here."
+      :empty-title="remoteFailed ? 'No system jobs found' : 'No system jobs'"
       @retry="reload"
     >
       <template #icon><ListTodo class="h-7 w-7" /></template>

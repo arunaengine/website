@@ -206,7 +206,7 @@ async function changeFlow(target: Automation, what: HostedChange) {
 
 <template>
   <section>
-    <SectionHeading v-if="heading" title="Workflows" :icon="GitBranch" info="Workflows run tools in order. Build one visually or import Nextflow, Snakemake, CWL, WDL, Galaxy or Argo.">
+    <SectionHeading v-if="heading" title="Workflows" :icon="GitBranch" info="Build workflows visually or import Nextflow, Snakemake, CWL, WDL, Galaxy or Argo.">
       <template v-if="canCreate" #actions>
         <Button variant="outline" size="sm" @click="router.push({ name: 'workflow-import' })"><Upload class="h-3.5 w-3.5" /> Import</Button>
         <Button variant="outline" size="sm" @click="router.push({ name: 'workflow-new' })"><Plus class="h-3.5 w-3.5" /> New workflow</Button>
@@ -228,13 +228,12 @@ async function changeFlow(target: Automation, what: HostedChange) {
     </Notice>
     <Notice v-if="said" :tone="said.ok ? 'success' : 'error'" class="mb-3" role="status" data-workflow-said>{{ said.text }}</Notice>
 
-    <Notice v-if="scope === 'group' && !groupId" tone="info" title="No group chosen">Choose a group to see its workflows.</Notice>
+    <Notice v-if="scope === 'group' && !groupId" tone="info" title="No group chosen">Choose a group above</Notice>
     <ListShell
       v-else
       :state="shellState"
-      :error="whole.error.value || readable.error.value || 'The workflows could not be listed.'"
-      :empty-title="text || language ? 'No workflows match' : 'No workflows yet'"
-      :empty-description="canCreate ? 'Build one visually, or import one from Git or files.' : undefined"
+      :error="whole.error.value || readable.error.value || 'Workflows unavailable'"
+      :empty-title="text || language ? 'No workflows match' : 'No workflows'"
       @retry="whole.error.value ? whole.reload() : readable.reload()"
     >
       <template #filters>
@@ -243,7 +242,7 @@ async function changeFlow(target: Automation, what: HostedChange) {
       <template v-if="canCreate && !text && !language" #empty-actions>
         <Button variant="outline" size="sm" @click="router.push({ name: 'workflow-new' })"><Plus class="h-3.5 w-3.5" /> New workflow</Button>
       </template>
-      <EmptyState v-if="!filtered.length" compact class="rounded-none border-0 shadow-none" title="No workflow matches these filters.">
+      <EmptyState v-if="!filtered.length" compact class="rounded-none border-0 shadow-none" title="No matching workflows">
         <Button variant="outline" size="sm" @click="clearFilters">Clear filters</Button>
       </EmptyState>
       <div v-else class="overflow-x-auto">
@@ -344,7 +343,7 @@ async function changeFlow(target: Automation, what: HostedChange) {
 
     <ConfirmDialog
       :open="Boolean(deleting)"
-      :title="`Delete ${deleting?.name ?? 'workflow'}?`"
+      :title="`Delete ${deleting?.name ?? 'workflow'}`"
       :description="['This deletes the workflow and its versions. It cannot be undone.', dependents.note.value].filter(Boolean).join(' ')"
       confirm-label="Delete"
       :busy="Boolean(whole.removing.value) || dependents.checking.value"
@@ -354,7 +353,7 @@ async function changeFlow(target: Automation, what: HostedChange) {
     />
     <ConfirmDialog
       :open="Boolean(removingFlow)"
-      :title="`Delete ${removingFlow?.name ?? 'workflow'}?`"
+      :title="`Delete ${removingFlow?.name ?? 'workflow'}`"
       :description="removingFlow?.workflow_id ? 'Its triggers, conditions and steps are deleted, and it starts nothing more. The workflow of tools it holds stays. Ended runs stay listed. It cannot be undone.' : 'Its triggers, conditions and steps are deleted, and it starts nothing more. Ended runs stay listed. It cannot be undone.'"
       confirm-label="Delete"
       :busy="Boolean(hosted.acting.value)"

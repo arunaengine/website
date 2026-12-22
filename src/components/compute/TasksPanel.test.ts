@@ -451,7 +451,7 @@ describe('the kind and state filters', () => {
     const mounted = await mountApp(TasksPanel)
     await flush()
 
-    expect(rows(mounted.root).find((row) => row.includes('bakta-summary'))).toContain('Notebook session, Python')
+    expect(rows(mounted.root).find((row) => row.includes('bakta-summary'))).toContain('Python')
     await click(chip(mounted.root, 'Tool runs 2'))
     expect(rows(mounted.root).join(' ')).not.toContain('bakta-summary')
     await click(chip(mounted.root, 'Active 2'))
@@ -474,7 +474,7 @@ describe('workflow runs in the run list', () => {
     await flush()
 
     expect(nodeClientReady.mock.calls.map(([nodeId]) => nodeId)).toEqual([null, 'node-2'])
-    expect(rows(mounted.root).find((row) => row.includes('Align far reads'))).toContain('Workflow run, version 3')
+    expect(rows(mounted.root).find((row) => row.includes('Align far reads'))).toContain('Version 3')
     await click(chip(mounted.root, 'Workflows 2'))
     expect(rows(mounted.root).join(' ')).toContain('Align reads')
     expect(rows(mounted.root).join(' ')).not.toContain('qc-sample42')
@@ -666,7 +666,7 @@ describe('starts of workflows in the run list', () => {
     await flush()
 
     expect(startRows(mounted.root)[0]).toContain('Share checked reads')
-    expect(startRows(mounted.root)[0]).toContain('Lena Fischer started it with the Run button')
+    expect(startRows(mounted.root)[0]).toContain('Manual start by Lena Fischer')
     expect(startRows(mounted.root)[0]).toContain('1 of 2 steps completed')
     await bubbleClick(element(mounted.root, (node) => node.tag === 'tr' && node.props['data-start-run'] !== undefined))
     expect(push).toHaveBeenLastCalledWith({ name: 'workflow-start', params: { startId: 'F1' }, query: { node: 'node-3' } })

@@ -157,10 +157,10 @@ const revokeComputer = () => change(() => revokeHost(revoking.value!.host_id, no
 <template>
   <div class="space-y-8">
     <section aria-labelledby="file-mounts-heading">
-      <SectionHeading id="file-mounts-heading" title="File server mounts" :icon="HardDrive" :level="3" info="Buckets and folders mounted on your computers over NFS. Each node keeps its own mounts and computers.">
+      <SectionHeading id="file-mounts-heading" title="File server mounts" :icon="HardDrive" :level="3" info="Each node manages its own computers and NFS mounts.">
         <template #actions>
           <Select v-if="nodeOptions.length > 1" v-model="nodeId" :options="nodeOptions" label="Node" aria-label="Node" class="h-8 w-auto text-xs" />
-          <Button variant="outline" size="sm" :disabled="!currentUser" @click="mountOpen = true"><HardDrive class="h-3.5 w-3.5" /> Mount a bucket</Button>
+          <Button variant="outline" size="sm" :disabled="!currentUser" @click="mountOpen = true"><HardDrive class="h-3.5 w-3.5" /> Mount bucket</Button>
         </template>
       </SectionHeading>
       <div class="surface overflow-hidden">
@@ -216,7 +216,7 @@ const revokeComputer = () => change(() => revokeHost(revoking.value!.host_id, no
                   </td>
                 </tr>
                 <tr v-if="!mountRows.length">
-                  <td colspan="5" class="px-5 py-6 text-center text-xs text-muted-foreground">{{ mounts ? `No mounts on ${inSentence}.` : 'Reading mounts…' }}</td>
+                  <td colspan="5" class="px-5 py-6 text-center text-xs text-muted-foreground">{{ mounts ? `No mounts on ${inSentence}` : 'Reading mounts…' }}</td>
                 </tr>
               </tbody>
             </table>
@@ -232,10 +232,9 @@ const revokeComputer = () => change(() => revokeHost(revoking.value!.host_id, no
           <Button v-if="revokedCount" variant="outline" size="sm" @click="showRevoked = !showRevoked">
             <component :is="showRevoked ? EyeOff : Eye" class="h-3.5 w-3.5" /> {{ showRevoked ? 'Hide revoked' : `Show revoked (${revokedCount})` }}
           </Button>
-          <Button variant="outline" size="sm" :disabled="!node" @click="enrollOpen = true"><Plus class="h-3.5 w-3.5" /> Enroll a computer</Button>
+          <Button variant="outline" size="sm" :disabled="!node" @click="enrollOpen = true"><Plus class="h-3.5 w-3.5" /> Enroll computer</Button>
         </template>
       </SectionHeading>
-      <p class="-mt-1 mb-3 text-xs text-muted-foreground">Computers that may mount buckets as folders. A computer with Aruna Desktop stands under Devices.</p>
       <div class="surface overflow-hidden">
         <div class="relative min-w-0 overflow-x-auto">
           <table class="data-table data-table-stack min-w-max">
@@ -282,7 +281,7 @@ const revokeComputer = () => change(() => revokeHost(revoking.value!.host_id, no
                 </td>
               </tr>
               <tr v-if="!hostRows.length">
-                <td colspan="7" class="px-5 py-6 text-center text-xs text-muted-foreground">{{ hosts ? `No computer is enrolled on ${inSentence}.` : 'Reading computers…' }}</td>
+                <td colspan="7" class="px-5 py-6 text-center text-xs text-muted-foreground">{{ hosts ? `No computers enrolled on ${inSentence}` : 'Reading computers…' }}</td>
               </tr>
             </tbody>
           </table>

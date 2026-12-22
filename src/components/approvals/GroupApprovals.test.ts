@@ -102,7 +102,7 @@ describe('the approvals of a group', () => {
     const text = content(root)
     expect(text).toContain('A group admin of Reef decides workflows, runs that wait at a step and plugin updates.')
     expect(text).toContain('Plugin updates show only to a group admin.')
-    expect(text).toContain('Nothing waits for approval. Workflows and applet versions that wait in Reef show here.')
+    expect(text).toContain('No pending requests')
     app.unmount()
   })
 
@@ -131,7 +131,7 @@ describe('the approvals of a group', () => {
     const { root, app } = await shown(list)
     const text = content(root)
     expect(text).toContain('Applet versions that wait for approval are not known here. node-2 did not answer.')
-    expect(text).not.toContain('Nothing waits for approval')
+    expect(text).not.toContain('No pending requests')
     await click(button(root, 'Retry'))
     expect(list.reload).toHaveBeenCalledOnce()
     app.unmount()
@@ -157,7 +157,7 @@ describe('the approvals of a group', () => {
     route.query = { open: 'plugin:gone' }
     const { root, app } = await shown(approvals([pluginRow(1)]))
     await flush()
-    expect(content(root)).toContain('This request no longer waits for approval.')
+    expect(content(root)).toContain('Request no longer pending')
     app.unmount()
   })
 })

@@ -22,7 +22,7 @@ const props = withDefaults(
   }>(),
   {
     subject: undefined,
-    label: 'Ask the assistant',
+    label: 'Assistant',
     iconOnly: false,
     size: 'sm',
     variant: 'outline',

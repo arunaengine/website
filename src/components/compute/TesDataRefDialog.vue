@@ -302,7 +302,7 @@ watch(
         </div>
       </template>
       <DatabasesTab v-else-if="source === 'databases'" bucket="" @choose="chooseDatabase" />
-      <BucketSearchBox v-else mode="picker" placeholder="Find a bucket you may read…" @select="chooseBucket" />
+      <BucketSearchBox v-else mode="picker" placeholder="Find readable bucket" @select="chooseBucket" />
       <div v-if="previewPaths.length" class="rounded-md border border-border bg-muted/20 px-3 py-2">
         <p class="text-xs font-medium text-foreground">Will be staged as</p>
         <ul class="mt-1 space-y-0.5 font-mono text-xs text-muted-foreground">

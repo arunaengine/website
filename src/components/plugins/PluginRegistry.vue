@@ -58,7 +58,7 @@ const versionsOf = ref('')
 const versionsOpen = ref(false)
 function menu(name: string): MenuAction[][] {
   const first: MenuAction[] = [{ key: 'details', label: 'Details and versions', icon: FileText }]
-  if (props.mode === 'admin' && !realmOff.value) first.push({ key: 'publish', label: 'Publish a version', icon: Upload })
+  if (props.mode === 'admin' && !realmOff.value) first.push({ key: 'publish', label: 'Publish version', icon: Upload })
   if (canInstall(name)) first.push({ key: 'install', label: `Install in ${props.groupName}`, icon: Plug })
   return [first]
 }
@@ -83,16 +83,16 @@ function published(tone: 'success' | 'warning', value: string) {
     <SectionHeading id="plugins-registry-heading" title="Published plugins" :icon="Blocks" :count="registry.value.value ? String(grouped.size) : undefined">
       <template #actions>
         <Button v-if="mode === 'group' && isAdmin" variant="outline" size="sm" @click="emit('installed-list')"><Plug class="size-3.5" /> Installed plugins</Button>
-        <Button v-if="mode === 'admin' && !realmOff" size="sm" @click="publishOpen = true"><Upload class="size-3.5" /> Publish a version</Button>
+        <Button v-if="mode === 'admin' && !realmOff" size="sm" @click="publishOpen = true"><Upload class="size-3.5" /> Publish version</Button>
       </template>
     </SectionHeading>
     <p v-if="mode === 'group'" class="text-xs text-muted-foreground">Plugins a realm admin published for every group. {{ hint }}</p>
 
     <SectionSkeleton v-if="registry.state.value === 'loading' && !registry.value.value" :lines="4" />
     <ErrorPanel v-else-if="registry.state.value === 'error'" :message="`The published plugins could not be read. ${registry.error.value}`" @retry="registry.reload" />
-    <EmptyState :icon="Plug" v-else-if="!grouped.size" title="No plugins are published yet" :description="mode === 'admin' ? 'Publish an artifact built with aruna-cli plugin build.' : 'A realm admin publishes plugins for every group.'" />
+    <EmptyState :icon="Plug" v-else-if="!grouped.size" title="No published plugins" :description="mode === 'admin' ? 'Publish an artifact built with aruna-cli plugin build.' : 'A realm admin publishes plugins for every group.'" />
     <div v-else class="surface overflow-hidden">
-      <div class="border-b border-border-subtle px-4 py-2.5"><Input v-model="text" type="search" placeholder="Find a plugin" aria-label="Find a plugin" class="h-8 w-full max-w-xs text-xs" /></div>
+      <div class="border-b border-border-subtle px-4 py-2.5"><Input v-model="text" type="search" placeholder="Find plugin" aria-label="Find a plugin" class="h-8 w-full max-w-xs text-xs" /></div>
       <div class="overflow-x-auto">
         <table class="data-table data-table-tall">
           <thead>

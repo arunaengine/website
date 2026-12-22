@@ -81,13 +81,12 @@ async function chosen(event: Event) {
       </template>
     </SectionHeading>
     <p class="-mt-2 mb-4 text-sm text-muted-foreground">
-      A run template is a saved tool, inputs and settings you can start again.
-      Your own templates are saved only on this computer. Export them as a file to use them elsewhere.
+      Saved on this computer only. Export to use them elsewhere.
     </p>
     <Notice v-if="failure || saved.failure.value" tone="error" class="mb-4">{{ failure || saved.failure.value }}</Notice>
     <p v-else-if="done" role="status" class="mb-4 text-xs text-muted-foreground">{{ done }}</p>
 
-    <Input v-if="saved.runs.value.length > 10" v-model="list.query.value" type="search" class="mb-3 h-8 max-w-sm text-xs" placeholder="Find a run template" aria-label="Find a run template" />
+    <Input v-if="saved.runs.value.length > 10" v-model="list.query.value" type="search" class="mb-3 h-8 max-w-sm text-xs" placeholder="Find template" aria-label="Find a run template" />
     <div class="surface overflow-hidden">
       <div class="overflow-x-auto">
         <table class="data-table data-table-tall">

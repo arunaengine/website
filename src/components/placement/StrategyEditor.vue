@@ -123,9 +123,6 @@ function ruleLabel(rule: RealmPlacementStrategy['affinity'][number]): string {
         <Input v-model="replicaCount" type="number" min="1" step="1" class="w-28" :disabled="disabled" />
         <span class="text-xs text-muted-foreground">copies per record</span>
       </div>
-      <p class="mt-1 text-xs text-muted-foreground">
-        How many copies of each record the realm keeps for this scope.
-      </p>
     </div>
 
     <div>
@@ -162,10 +159,10 @@ function ruleLabel(rule: RealmPlacementStrategy['affinity'][number]): string {
         </button>
       </div>
       <p v-else class="mt-1.5 text-xs text-muted-foreground">
-        The realm reports no placement locations yet, pinning becomes available once nodes are mapped.
+        No locations available for pinning
       </p>
       <p class="mt-1 text-xs text-muted-foreground">
-        Pinning restricts placement to the selected locations (affinity filter rules).
+        Selected locations only
       </p>
     </div>
 

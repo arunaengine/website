@@ -307,7 +307,7 @@ function startDuration(run: HeldStart): string {
   const begin = Date.parse(run.created_at)
   const end = run.finished_at ? Date.parse(run.finished_at) : now.value
   const label = Number.isFinite(begin) && Number.isFinite(end) && end >= begin ? formatDuration(end - begin) : ''
-  return label && !run.finished_at ? `${label} so far` : label
+  return label && !run.finished_at ? `${label}` : label
 }
 // Run again of a start opens a launch page by the one rule of every page; a row leaves it out when it
 // cannot go or is not known yet, such as a start made by an event, whose kept events the list does not read.
@@ -398,7 +398,7 @@ function workflowDuration(run: WorkflowRun): string {
   const start = run.created_at ? Date.parse(run.created_at) : NaN
   const end = run.finished_at ? Date.parse(run.finished_at) : isActiveRun(run.state) ? Date.now() : NaN
   const label = Number.isFinite(start) && Number.isFinite(end) && end >= start ? formatDuration(end - start) : ''
-  return label && !run.finished_at ? `${label} so far` : label
+  return label && !run.finished_at ? `${label}` : label
 }
 
 // TES runs, workflow runs and starts of workflows in one list, newest first.
@@ -427,12 +427,12 @@ const runTitle = (task: TesTask) => {
   const build = appletBuild(task)
   return build ? buildTitle(build) : task.name || 'Untitled run'
 }
-// What a row says under its name: the kind and the tool or notebook runtime.
+// What a row says under its name: the tool or the notebook runtime; its tile names the kind.
 function kindLine(task: TesTask): string {
   if (appletBuild(task)) return BUILD_KIND
   const runtime = sessionRuntime(task.tags)
   const detail = runtime !== null ? (sessionRuntimeById(runtime)?.label ?? runtime) : tool(task)
-  return detail ? `${KIND_META[kindOf(task)].label}, ${detail}` : KIND_META[kindOf(task)].label
+  return detail || KIND_META[kindOf(task)].label
 }
 
 // The API of the other node that owns the open run; the serving node's own runs need none.
@@ -547,7 +547,7 @@ function taskDuration(task: TesTask): string {
   const ms = runMs(task)
   const label = ms === null ? '' : formatDuration(ms)
   if (!label) return ''
-  return taskLog(task)?.end_time ? label : `${label} so far`
+  return taskLog(task)?.end_time ? label : `${label}`
 }
 
 // Figures over the loaded runs only; older pages and nodes that did not answer are not in them.
@@ -788,7 +788,7 @@ const emptyTitle = computed(() => {
 const emptyDescription = computed(() => {
   if (listState.value !== 'ready' || otherNodes.value.failed.length || workflowFailed.value.length || starts.failed.value.length) return undefined
   return olderHidden.value
-    ? 'Older finished runs are not listed. Start a new run from a script or a container image.'
+    ? 'Older finished runs excluded'
     : 'Start your first run from a script or a container image.'
 })
 
@@ -868,7 +868,7 @@ onUnmounted(() => {
     <p v-if="workflowTruncated.length" class="text-xs text-muted-foreground">More workflow runs of {{ workflowTruncated.join(', ') }} are not listed yet.</p>
 
     <section v-if="overview && painted && shellState === 'ready'">
-    <SectionHeading title="Overview" :icon="Gauge" info="The cards count the runs in the list below. Finished tool runs and notebook sessions count from the last 48 hours only, workflow runs without that limit." />
+    <SectionHeading title="Overview" :icon="Gauge" info="Finished tools and notebooks cover 48 hours. Workflow runs have no time limit." />
     <div class="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
       <OverviewCell label="Runs" :icon="Workflow" :info="statsNote">
         <template #value>{{ stats.total }}</template>
@@ -938,7 +938,7 @@ onUnmounted(() => {
         v-if="!rows.length"
         compact
         class="rounded-none border-0 shadow-none"
-        :title="query.trim() ? 'No run matches this name.' : 'No runs match these filters.'"
+        :title="query.trim() ? 'No run matches this name.' : 'No matching runs'"
       >
         <Button variant="outline" size="sm" @click="clearFilters">Clear filters</Button>
       </EmptyState>
@@ -1036,7 +1036,7 @@ onUnmounted(() => {
               </td>
               <td class="w-full max-w-0 pl-5">
                 <button type="button" class="line-clamp-2 break-words text-left font-medium text-foreground hover:underline" @click.stop="openWorkflowRun(run)">{{ run.workflow_name || run.workflow_id }}</button>
-                <span class="mt-1 block text-xs text-muted-foreground sm:truncate">{{ KIND_META.workflow.label }}, version {{ run.version }}</span>
+                <span class="mt-1 block text-xs text-muted-foreground sm:truncate">Version {{ run.version }}</span>
                 <span class="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 sm:hidden">
                   <StatusPill v-if="stateTone(run.state) === 'done'" :state="runStateLabel(run.state)" :icon="CircleCheck" class="border-transparent bg-status-ok/10 text-status-ok" />
                   <StatusPill v-else :state="runStateLabel(run.state)" />

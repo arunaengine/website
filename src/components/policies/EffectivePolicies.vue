@@ -57,7 +57,7 @@ defineExpose({ reload: load })
 
 <template>
   <section v-if="!hidden && !unsupported" class="space-y-3">
-    <SectionHeading title="Effective policies" :icon="ShieldCheck" :level="3" info="Every rule that applies here, realm-wide rules first. Requests are checked against these in order and stop at the first denial.">
+    <SectionHeading title="Effective policies" :icon="ShieldCheck" :level="3" info="Realm rules run first. The first denial stops the request.">
       <template #actions><RefreshButton :busy="spinning" sr-label="Reload the effective policies" @click="onReload" /></template>
     </SectionHeading>
 
@@ -70,7 +70,6 @@ defineExpose({ reload: load })
     <EmptyState
       v-else-if="!policies.length"
       title="No policies apply here"
-      description="Authorized requests are not narrowed any further."
     >
       <template #icon><ShieldCheck class="h-5 w-5" /></template>
     </EmptyState>

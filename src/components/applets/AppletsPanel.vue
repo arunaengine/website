@@ -144,7 +144,6 @@ async function changeRow(applet: Applet, what: RowChange) {
       :state="state"
       :error="`Applets on ${hosted.failed.value.map((node) => node.name).join(', ')} could not be read. They are not known right now.`"
       :empty-title="'No applets yet'"
-      empty-description="An applet is a small page or form that others can use."
       @retry="hosted.reload"
     >
       <template v-if="canCreate" #empty-actions>

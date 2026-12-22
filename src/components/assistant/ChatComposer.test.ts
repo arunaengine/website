@@ -190,7 +190,7 @@ describe('ChatComposer', () => {
     centralUnavailable.value = true
     const { root } = await mountApp(ChatComposer)
 
-    expect(content(root)).toContain('The realm assistant cannot be reached right now.')
+    expect(content(root)).toContain('Realm assistant unavailable. Retry later or choose another provider')
     expect(control(root, 'Send').props.disabled).toBe(true)
   })
 
@@ -420,6 +420,5 @@ describe('ChatComposer', () => {
     const { root } = await mountApp(ChatComposer, { props: { size: 'full' } })
 
     expect(content(root)).toContain('The node tools are unavailable.')
-    expect(content(root)).toContain('Enter sends, Shift+Enter starts a new line.')
   })
 })

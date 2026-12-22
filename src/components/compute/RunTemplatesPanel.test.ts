@@ -60,7 +60,7 @@ describe('run templates panel', () => {
     await click(button(root, 'Start'))
     expect(push).toHaveBeenCalledWith({ name: 'compute-new', query: { saved: 'r1' } })
 
-    expect(content(root)).toContain('saved only on this computer')
+    expect(content(root)).toContain('Saved on this computer only')
     await click(element(root, (node) => node.tag === 'button' && node.props['aria-label'] === 'Remove Bakta annotation'))
     expect(store.remove).not.toHaveBeenCalled()
     const dialog = element(root, (node) => node.props['data-confirm'] === 'Remove Bakta annotation')

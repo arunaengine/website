@@ -35,6 +35,6 @@ defineProps<{ aggregates: LocationAggregate[] }>()
         <span v-else class="text-muted-foreground">No usage reported</span>
       </li>
     </ul>
-    <EmptyState v-else compact title="No nodes are mapped to placement locations yet." />
+    <EmptyState v-else compact title="No mapped locations" />
   </div>
 </template>

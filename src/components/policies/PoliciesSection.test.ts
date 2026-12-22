@@ -80,8 +80,7 @@ describe('the request policies of a scope', () => {
   it('reads the group set and offers the first policy to an admin', async () => {
     const { root, app } = await mountApp(PoliciesSection, { props: { scope: 'group', groupId: 'g1', canAdmin: true } })
     expect(getGroupPolicies).toHaveBeenCalledWith('g1')
-    expect(content(root)).toContain('Every authorized request in this group is allowed through.')
-    await click(button(root, 'Add the first policy'))
+    await click(button(root, 'Add policy'))
     expect(rows(root)).toEqual([''])
     expect(button(root, 'Save policies').props.disabled).toBe(true)
     expect(content(root)).toContain('Finish the incomplete policies before saving.')

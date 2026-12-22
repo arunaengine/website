@@ -209,7 +209,7 @@ async function confirmDrop() {
     <template v-else>
       <div v-if="!tables.length && !partial" class="space-y-3 px-4 pb-4">
         <p class="text-sm text-muted-foreground">
-          No tables yet.{{ canImport ? ' Import a file or start with an empty table.' : '' }} Connect shows how a client such as PyIceberg creates one.
+          No tables
         </p>
         <div v-if="canImport" class="flex flex-wrap gap-2">
           <Button size="sm" @click="openImport('file')">Import file</Button>
@@ -268,7 +268,7 @@ async function confirmDrop() {
           <Button v-if="canDropNamespace(name)" variant="ghost" size="sm" class="h-7 px-2 text-destructive" :aria-label="`Drop namespace ${name}`" @click="askDrop({ kind: 'namespace', name })">Drop</Button>
         </span>
       </div>
-      <Notice v-if="unread.length" tone="warning" class="mt-3" title="Some namespaces could not be read, so tables may be missing." :lines="unread" />
+      <Notice v-if="unread.length" tone="warning" class="mt-3" title="Some namespaces unavailable. Tables may be missing." :lines="unread" />
       <Spinner v-if="download.downloading.value" show-label :label="`Preparing ${download.downloading.value} for download…`" class="mt-3" />
       <RefusalNote v-if="download.error.value" :message="download.error.value" class="mt-3" />
     </template>
