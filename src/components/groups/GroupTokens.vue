@@ -8,7 +8,7 @@ import Notice from '@/components/ui/Notice.vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
 import Spinner from '@/components/ui/Spinner.vue'
 import { computed, ref, watch } from 'vue'
-import { Ban, KeyRound } from '@lucide/vue'
+import { KeyRound } from '@lucide/vue'
 import { useUserDirectory } from '@/composables/useUserDirectory'
 import { useRemotePicker } from '@/composables/usePicker'
 import { refreshContext, sessionEpoch } from '@/composables/aruna/state'
@@ -90,30 +90,30 @@ function statusLabel(token: GroupToken): string {
     <div class="surface overflow-x-auto">
     <div v-if="loadError" class="p-4"><Notice tone="error">{{ loadError }}</Notice></div>
     <div v-else-if="tokens === null" class="flex justify-center p-6"><Spinner label="Loading tokens" /></div>
-    <table v-else class="data-table data-table-stack">
-      <thead>
+    <table v-else class="data-table">
+      <thead class="max-sm:hidden">
         <tr>
-          <th scope="col" class="px-5 py-2 text-left font-semibold">Owner</th>
-          <th scope="col" class="px-5 py-2 text-left font-semibold">Kind</th>
-          <th scope="col" class="px-5 py-2 text-left font-semibold">Created</th>
-          <th scope="col" class="px-5 py-2 text-left font-semibold">Last used</th>
-          <th scope="col" class="px-5 py-2 text-left font-semibold">Expires</th>
-          <th scope="col" class="px-5 py-2 text-left font-semibold">Status</th>
-          <th scope="col" class="px-5 py-2 text-right font-semibold">Actions</th>
+          <th scope="col" class="px-5!">Token</th>
+          <th scope="col">Owner</th>
+          <th scope="col">Created</th>
+          <th scope="col">Last used</th>
+          <th scope="col">Expires</th>
+          <th scope="col"><span class="sr-only">Actions</span></th>
         </tr>
       </thead>
       <tbody>
-        <tr v-for="token in tokens" :key="`${token.kind}/${token.id}`" class="border-t border-border-subtle">
-          <td class="px-5 py-2.5 text-sm text-foreground">{{ owner(token) }}</td>
-          <td data-label="Kind" class="px-5 py-2.5 text-xs">{{ KIND_LABELS[token.kind] }}<span class="block font-mono text-muted-foreground" :title="`ID ${token.id}`">{{ ending(token) }}</span></td>
-          <td data-label="Created" class="px-5 py-2.5 text-xs text-muted-foreground">{{ when(token.created_at) }}</td>
-          <td data-label="Last used" class="px-5 py-2.5 text-xs text-muted-foreground">{{ when(token.last_used_at) }}</td>
-          <td data-label="Expires" class="px-5 py-2.5 text-xs text-muted-foreground">{{ when(token.expires_at) }}</td>
-          <td data-label="Status" class="px-5 py-2.5"><Badge state :variant="stateVariant(token.status)">{{ statusLabel(token) }}</Badge></td>
-          <td class="px-5 py-2.5 text-right">
-            <Button v-if="token.status === 'active'" variant="outline" size="sm" :disabled="busy" @click="target = token; revokeError = null">
-              <Ban class="h-3.5 w-3.5" /> Revoke
-            </Button>
+        <tr v-for="token in tokens" :key="`${token.kind}/${token.id}`">
+          <td class="px-5! text-foreground">
+            <span class="flex flex-wrap items-center gap-x-2" :title="`ID ${token.id}`">{{ KIND_LABELS[token.kind] }}<span class="font-mono text-xs text-muted-foreground">{{ ending(token) }}</span><Badge v-if="token.status !== 'active'" state size="sm" :variant="stateVariant(token.status)">{{ statusLabel(token) }}</Badge></span>
+            <!-- A phone keeps two lines; the question before a revoke names the other times. -->
+            <span class="mt-0.5 flex flex-wrap gap-x-3 type-secondary sm:hidden"><span>{{ owner(token) }}</span><span class="whitespace-nowrap">Expires {{ when(token.expires_at) }}</span></span>
+          </td>
+          <td class="text-muted-foreground max-sm:hidden">{{ owner(token) }}</td>
+          <td class="whitespace-nowrap tabular-nums text-muted-foreground max-sm:hidden">{{ when(token.created_at) }}</td>
+          <td class="whitespace-nowrap tabular-nums text-muted-foreground max-sm:hidden">{{ when(token.last_used_at) }}</td>
+          <td class="whitespace-nowrap tabular-nums text-muted-foreground max-sm:hidden">{{ when(token.expires_at) }}</td>
+          <td class="px-5! text-right">
+            <Button v-if="token.status === 'active'" variant="outline" size="sm" class="h-7 px-2.5 text-xs" :disabled="busy" @click="target = token; revokeError = null">Revoke</Button>
           </td>
         </tr>
       </tbody>
@@ -128,7 +128,7 @@ function statusLabel(token: GroupToken): string {
     <ConfirmDialog
       :open="target !== null"
       title="Revoke token"
-      :description="target ? `${KIND_LABELS[target.kind]} ${ending(target)} of ${owner(target)}. It stops working at once.` : undefined"
+      :description="target ? `${KIND_LABELS[target.kind]} ${ending(target)} of ${owner(target)}, created ${when(target.created_at)}, last used ${when(target.last_used_at).replace('Unknown', 'at an unknown time')}. It stops working at once.` : undefined"
       confirm-label="Revoke"
       :busy="busy"
       :error="revokeError"

@@ -29,6 +29,11 @@ const roles = compileClientComponent(new URL('./GroupRoles.vue', import.meta.url
   '@lucide/vue': new Proxy({}, { get: () => IconStub }),
   '@/components/ui/Button.vue': moduleDefault(Slotted('button')),
   '@/components/ui/Badge.vue': moduleDefault(Slotted('span')),
+  '@/components/ui/DropdownMenu.vue': moduleDefault(Slotted('div')),
+  '@/components/ui/DropdownMenuContent.vue': moduleDefault(Slotted('div')),
+  '@/components/ui/DropdownMenuItem.vue': moduleDefault(Slotted('button')),
+  '@/components/ui/DropdownMenuTrigger.vue': moduleDefault(Slotted('div')),
+  '@/components/ui/IconTile.vue': moduleDefault(IconStub),
   '@/components/ui/Dialog.vue': moduleDefault(DialogStub),
   '@/components/ui/DialogContent.vue': moduleDefault(Slotted('div')),
   '@/components/ui/DialogDescription.vue': moduleDefault(Slotted('p')),
@@ -118,10 +123,10 @@ describe('group roles table', () => {
     expect(content(modal)).not.toContain('data/**\n')
   })
 
-  it('opens the builder as a public role from its own button', async () => {
+  it('opens the builder as a public role from the menu of New role', async () => {
     const root = await render()
 
-    await click(button(root, 'New public role'))
+    await click(element(root, (node) => node.tag === 'button' && content(node).includes('Public role')))
 
     expect(element(root, (node) => node.props['data-builder'] !== undefined).props['data-builder']).toBe('public')
   })

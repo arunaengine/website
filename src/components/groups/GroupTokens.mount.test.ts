@@ -48,7 +48,7 @@ const GroupTokens = compileClientComponent(new URL('./GroupTokens.vue', import.m
 afterEach(() => vi.clearAllMocks())
 
 describe('group tokens', () => {
-  it('lists owner, kind and status and offers revoke only on active tokens', async () => {
+  it('lists owner and kind, names only a state that is not active and offers revoke on active tokens', async () => {
     const mounted = await mountApp(GroupTokens, { props: { groupId: 'g1' } })
     await flush()
     const text = content(mounted.root)

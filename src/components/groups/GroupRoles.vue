@@ -8,12 +8,17 @@ import DialogContent from '@/components/ui/DialogContent.vue'
 import DialogDescription from '@/components/ui/DialogDescription.vue'
 import DialogHeader from '@/components/ui/DialogHeader.vue'
 import DialogTitle from '@/components/ui/DialogTitle.vue'
+import DropdownMenu from '@/components/ui/DropdownMenu.vue'
+import DropdownMenuContent from '@/components/ui/DropdownMenuContent.vue'
+import DropdownMenuItem from '@/components/ui/DropdownMenuItem.vue'
+import DropdownMenuTrigger from '@/components/ui/DropdownMenuTrigger.vue'
+import IconTile from '@/components/ui/IconTile.vue'
 import Spinner from '@/components/ui/Spinner.vue'
 import ActionMenu, { type MenuAction } from '@/components/plugins/ActionMenu.vue'
 import RoleBuilder from './RoleBuilder.vue'
 import { describeTarget, pathProblem } from './permission-paths'
 import { computed, ref } from 'vue'
-import { Globe, Info, Pencil, Plus, ShieldCheck, Trash2 } from '@lucide/vue'
+import { ChevronDown, Globe, Info, Pencil, Plus, ShieldCheck, Trash2, Users } from '@lucide/vue'
 import { useAruna } from '@/composables/useAruna'
 import type { ApiRole, GroupDetailResponse } from '@/lib/api'
 import { errorMessage, spaced } from '@/lib/utils'
@@ -174,11 +179,19 @@ const actionsFor = (role: ApiRole): MenuAction[] => [
 
 <template>
   <section aria-label="Roles">
-    <SectionBar name="roles" info="Roles grant access within this group. Assign them in Members.">
+    <SectionBar name="roles">
       <template v-if="canManage && !editor" #actions>
-        <!-- Where the row is short, the form of a new role offers the same choice. -->
-        <Button variant="outline" size="sm" class="max-[1399px]:hidden" title="A role everyone holds, signed in or not; it can only view" @click="editor = { role: null, isPublic: true }"><Globe class="h-3.5 w-3.5" /> New public role</Button>
-        <Button size="sm" @click="editor = { role: null }"><Plus class="h-3.5 w-3.5" /> New role</Button>
+        <DropdownMenu>
+          <DropdownMenuTrigger as-child>
+            <Button size="sm"><Plus class="h-3.5 w-3.5" /> New role <ChevronDown class="h-3.5 w-3.5" /></Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" class="w-64">
+            <DropdownMenuItem @click="editor = { role: null }"><Users class="h-4 w-4" /> Group role</DropdownMenuItem>
+            <DropdownMenuItem @click="editor = { role: null, isPublic: true }">
+              <Globe class="h-4 w-4 self-start" /><span>Public role<span class="block type-secondary">Everyone can view, without an account</span></span>
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </template>
     </SectionBar>
     <div class="surface overflow-hidden">
@@ -198,13 +211,22 @@ const actionsFor = (role: ApiRole): MenuAction[] => [
         <tbody>
           <tr v-for="role in shownRoles" :key="role.role_id" >
             <td class="px-5! font-medium text-foreground">
-              <span class="inline-block first-letter:uppercase">{{ role.name }}</span>
-              <span class="block font-normal type-secondary sm:hidden">{{ phoneLine(role) }}</span>
-              <span v-if="role.public" class="ml-1.5 text-xs font-normal text-muted-foreground" title="Applies to everyone, including anonymous requests">Public</span>
+              <span class="flex items-center gap-3">
+                <IconTile :icon="role.public ? Globe : ShieldCheck" size="sm" class="max-sm:self-start" />
+                <span class="min-w-0">
+                  <span class="flex flex-wrap items-baseline gap-x-2">
+                    <span class="inline-block first-letter:uppercase">{{ role.name }}</span>
+                    <span v-if="role.public" class="type-secondary font-normal" title="Applies to everyone, including anonymous requests">Public</span>
+                    <span v-else-if="canManage && role.name === 'admin'" class="type-secondary font-normal" title="The admin role cannot be changed or deleted.">Protected</span>
+                    <span v-else-if="canManage && BUILTIN_NAMES.includes(role.name)" class="type-secondary font-normal" title="You can delete built-in roles. Their rules are fixed.">Built in</span>
+                  </span>
+                  <span class="block font-normal type-secondary sm:hidden">{{ phoneLine(role) }}</span>
+                </span>
+              </span>
             </td>
             <td v-for="scope in scopes" :key="scope.label" class="max-sm:hidden">
               <span v-if="cellLevel(role, scope.paths)" class="inline-block text-foreground first-letter:uppercase">{{ cellLevel(role, scope.paths) }}</span>
-              <span v-else-if="overall(role)" class="text-muted-foreground" title="Through its access to everything">Included</span>
+              <span v-else-if="overall(role)" class="inline-block text-muted-foreground first-letter:uppercase" title="Through its access to everything">{{ overall(role) }}</span>
               <span v-else class="text-muted-foreground">None</span>
             </td>
             <td v-if="anyCustom" :class="customRules(role).length ? 'max-sm:text-right' : 'max-sm:hidden'">
@@ -225,11 +247,7 @@ const actionsFor = (role: ApiRole): MenuAction[] => [
               {{ role.public ? 'Everyone' : role.assigned_users ? role.assigned_users.length : 'Not reported' }}
             </td>
             <td v-if="canManage" class="px-5! text-right whitespace-nowrap">
-              <span v-if="role.name === 'admin'" class="text-[13px] text-muted-foreground" title="The admin role cannot be changed or deleted.">
-                Protected
-              </span>
-              <span v-else class="inline-flex items-center">
-                <span v-if="BUILTIN_NAMES.includes(role.name)" class="mr-1 text-[13px] text-muted-foreground" title="You can delete built-in roles. Their rules are fixed.">Built in</span>
+              <span v-if="role.name !== 'admin'" class="inline-flex items-center">
                 <Spinner v-if="deletingId === role.role_id" label="Deleting the role" class="mr-2" />
                 <ActionMenu v-else-if="!saving && deletingId === null" :name="role.name" :groups="[actionsFor(role)]" @pick="(key) => (key === 'edit' ? (editor = { role }) : removeRole(role))" />
               </span>

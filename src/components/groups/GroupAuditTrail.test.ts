@@ -94,6 +94,18 @@ describe('group audit trail', () => {
     expect(count(root)).toBe('1 record')
   })
 
+  it('shows a trail that fits one page newest first and keeps the order of a longer one', async () => {
+    const two = [record({ operation: 'create', occurred_at_ms: 1 }), record({ operation: 'delete', occurred_at_ms: 2 })]
+    listGroupAudit.mockResolvedValueOnce(page({ records: two }))
+    const short = content(await render())
+    expect(short.indexOf('Deleted dataset')).toBeLessThan(short.indexOf('Created dataset'))
+
+    listGroupAudit.mockResolvedValueOnce(page({ records: two, next_cursor: 'c-1' }))
+    const long = content(await render())
+    expect(long.indexOf('Created dataset')).toBeLessThan(long.indexOf('Deleted dataset'))
+    expect(long).toContain('Time, oldest first')
+  })
+
   it('continues the trail with the cursor and only then counts it', async () => {
     listGroupAudit.mockResolvedValueOnce(page({ next_cursor: 'c-1' }))
     listGroupAudit.mockResolvedValueOnce(page({ records: [record({ operation: 'delete' })] }))

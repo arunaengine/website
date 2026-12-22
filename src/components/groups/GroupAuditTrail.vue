@@ -1,6 +1,6 @@
 <script setup lang="ts">
-// The group's metadata audit trail, oldest first as the node merges it. `?audit_dataset=` narrows
-// it to one dataset on the node, so the filter covers the whole trail, not only loaded rows.
+// The group's metadata audit trail. The node pages it oldest first: a trail that fits one page shows
+// the newest first, a longer one keeps the order of the node. `?audit_dataset=` narrows it on the node.
 import { computed, ref, watch, type Component } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import Button from '@/components/ui/Button.vue'
@@ -62,6 +62,10 @@ const count = computed(() =>
   state.value === 'ready' && !cursor.value && !partial.value ? `${records.value.length} ${records.value.length === 1 ? 'record' : 'records'}` : undefined,
 )
 
+// Fixed by the first page, so loading more never turns the list around.
+const newestFirst = ref(true)
+const rows = computed(() => (newestFirst.value ? [...records.value].reverse() : records.value))
+
 // A group whose datasets are all described on one node names it nowhere; from two on every row says it.
 const manyNodes = computed(() => new Set(records.value.map((record) => record.node_id)).size > 1)
 
@@ -86,6 +90,7 @@ async function load(more = false) {
       limit: PAGE_SIZE,
     })
     if (run !== generation) return
+    if (!more) newestFirst.value = !page.next_cursor
     records.value = [...records.value, ...page.records]
     cursor.value = page.next_cursor ?? null
     partial.value = page.partial
@@ -123,11 +128,7 @@ function userName(userId: string): string {
 
 <template>
   <section aria-label="Audit trail">
-    <SectionBar
-      name="the audit trail"
-      :count="count"
-      info="Dataset changes, oldest first. Group admins only."
-    >
+    <SectionBar name="the audit trail" :count="count">
       <template #actions>
         <RefreshButton :busy="loading" sr-label="Reload the audit trail" @click="load()" />
       </template>
@@ -155,20 +156,20 @@ function userName(userId: string): string {
             <th scope="col" class="pl-5!">Action</th>
             <th scope="col">Dataset</th>
             <th scope="col">By</th>
-            <th scope="col">Time</th>
+            <th scope="col">{{ newestFirst ? 'Time' : 'Time, oldest first' }}</th>
             <th v-if="manyNodes" scope="col">Node</th>
-            <th v-if="!dataset" scope="col"><span class="sr-only">Filter</span></th>
+            <th v-if="!dataset" scope="col">Filter</th>
           </tr>
         </thead>
         <tbody>
-          <tr v-for="(record, index) in records" :key="`${record.node_id}-${record.occurred_at_ms}-${index}`" class="max-sm:relative">
+          <tr v-for="(record, index) in rows" :key="`${record.node_id}-${record.occurred_at_ms}-${index}`" class="max-sm:relative">
             <td class="whitespace-nowrap pl-5!">
               <span class="flex items-center gap-3 font-medium text-foreground">
                 <IconTile :icon="OPERATIONS[record.operation]?.icon ?? ScrollText" size="sm" />{{ operationLabel(record.operation) }}
               </span>
             </td>
             <td data-label="Dataset" class="max-sm:col-span-2 max-sm:pl-5! sm:w-1/2">
-              <RouterLink :to="{ name: 'dataset', params: { id: record.document_id } }" class="line-clamp-2 break-words text-foreground hover:underline" :class="titles?.[record.document_id] ? '' : 'font-mono text-xs'">{{ titles?.[record.document_id] ?? truncateMiddle(record.document_id) }}</RouterLink>
+              <RouterLink :to="{ name: 'dataset', params: { id: record.document_id } }" class="line-clamp-2 break-words text-foreground hover:underline max-sm:line-clamp-none" :class="titles?.[record.document_id] ? '' : 'font-mono text-xs'">{{ titles?.[record.document_id] ?? truncateMiddle(record.document_id) }}</RouterLink>
               <p v-if="record.details" class="truncate font-mono text-xs text-muted-foreground" :title="record.details">{{ record.details }}</p>
             </td>
             <td data-label="By" class="max-sm:pl-5! sm:whitespace-nowrap"><RouterLink :to="{ name: 'user', params: { id: record.user_id } }" class="text-muted-foreground hover:text-foreground hover:underline">{{ userName(record.user_id) }}</RouterLink></td>
