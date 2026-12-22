@@ -97,10 +97,9 @@ beforeEach(() => {
 })
 
 describe('the approvals of a group', () => {
-  it('says who decides and that nothing waits once every kind answered', async () => {
+  it('says that nothing waits once every kind answered', async () => {
     const { root, app } = await shown(approvals([], { plugin: 'refused' }))
     const text = content(root)
-    expect(text).toContain('A group admin of Reef decides workflows, runs that wait at a step and plugin updates.')
     expect(text).toContain('Plugin updates show only to a group admin.')
     expect(text).toContain('No pending requests')
     app.unmount()

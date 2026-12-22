@@ -193,7 +193,7 @@ onBeforeUnmount(() => {
     </template>
   </SectionRow>
   <section v-else aria-label="Data sources">
-    <SectionBar name="data sources" info="Outside places such as HTTP, S3, WebDAV or FTP this group reads data from.">
+    <SectionBar name="data sources">
       <template v-if="canWrite && connectors && !hidden" #actions>
         <Button size="sm" :disabled="writesDisabled" :title="writesDisabled ? OFFLINE_WRITE_HINT : undefined" @click="openCreate">
           <Plus class="h-3.5 w-3.5" /> Add data source

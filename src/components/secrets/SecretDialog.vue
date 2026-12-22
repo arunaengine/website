@@ -38,9 +38,9 @@ const KIND_OPTIONS: Array<{ value: SecretKind; label: string }> = SECRET_KINDS.m
 }))
 const SCOPE_NOTES: Record<SecretScope, string> = {
   user: 'Sealed to the realm. Workflows you start can use it.',
-  group: 'Plugins and workflows of this group can use it.',
-  realm: 'Its use rules name the groups that can use it.',
-  node: 'Kept on this node only.',
+  group: 'Plugins and workflows of this group can use it. The value is never shown again.',
+  realm: 'Its use rules name the groups that can use it. The value is never shown again.',
+  node: 'Kept on this node only. The value is never shown again.',
 }
 
 interface Row {

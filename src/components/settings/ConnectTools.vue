@@ -218,7 +218,7 @@ function made(iso: string): string {
 <template>
   <div class="space-y-8">
     <section>
-      <SectionHeading title="Connect your tools" :icon="Cable" :level="3" info="Use aws, rclone, Python, Nextflow or an AI assistant with your data." />
+      <SectionHeading title="Connect your tools" :icon="Cable" :level="3" />
       <div class="surface space-y-3 px-5 py-4">
         <div class="flex flex-wrap items-center gap-3">
           <Tabs v-model="placeId">

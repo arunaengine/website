@@ -113,7 +113,7 @@ function openLog(row: Row) {
     <EmptyState v-if="currentUser && !loading && !error && !silentNodes && !rows.length" :icon="Link2" title="No shared links" />
     <div v-else class="surface overflow-hidden">
       <!-- A node that did not answer leaves the whole number unknown. -->
-      <SectionBar v-if="rows.length" name="shared links" :count="silentNodes ? undefined : `${rows.length} ${rows.length === 1 ? 'link' : 'links'}`" info="No account required. Share a file, folder, bucket or dataset." />
+      <SectionBar v-if="rows.length" name="shared links" :count="silentNodes ? 'Open without an account' : `${rows.length} ${rows.length === 1 ? 'link opens' : 'links open'} without an account`" />
       <p v-if="!currentUser" class="px-5 py-6 text-xs text-muted-foreground">Sign in to view links</p>
       <template v-else>
         <RefusalNote v-if="error" :message="error" class="mx-5 mt-4" />

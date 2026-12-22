@@ -38,11 +38,10 @@ const props = withDefaults(defineProps<{
   /** A change wipes shown values, such as a vault lock. */
   wipeKey?: number
   title?: string
-  description?: string
   /** A section further down the page, so its button is not the blue one. */
   secondary?: boolean
   readableDefault?: boolean
-}>(), { groupId: '', canWrite: false, revision: 0, wipeKey: 0, title: '', description: '', secondary: false, readableDefault: false })
+}>(), { groupId: '', canWrite: false, revision: 0, wipeKey: 0, title: '', secondary: false, readableDefault: false })
 
 /** How long read-back values stay on screen. */
 const SHOW_MS = 30_000
@@ -190,13 +189,13 @@ async function confirmDelete() {
 </script>
 
 <template>
-  <SectionRow v-if="asRow" :title="title" :icon="Key" :info="description || undefined">
+  <SectionRow v-if="asRow" :title="title" :icon="Key">
     <template v-if="canWrite" #actions>
       <Button size="sm" :variant="secondary ? 'outline' : 'default'" data-new-secret @click="openDialog('create')"><Plus class="size-3.5" /> {{ NEW[scope] }}</Button>
     </template>
   </SectionRow>
   <section v-else :aria-label="title || 'Secrets'">
-    <SectionHeading v-if="title" :title="title" :icon="Key" :level="3" :info="description || undefined">
+    <SectionHeading v-if="title" :title="title" :icon="Key" :level="3">
       <!-- A tab without a secret has its button in the middle, under the empty label. -->
       <template v-if="canWrite && (rows.length || state === 'loading')" #actions>
         <Button size="sm" :variant="secondary ? 'outline' : 'default'" data-new-secret @click="openDialog('create')"><Plus class="size-3.5" /> {{ NEW[scope] }}</Button>
@@ -204,7 +203,7 @@ async function confirmDelete() {
     </SectionHeading>
     <div class="surface overflow-hidden">
       <!-- A tab of its own names the secrets already, so its button stands with the tabs. -->
-      <SectionBar v-if="state === 'ready' && (!title || searchable)" name="secrets" :info="title ? undefined : description || undefined">
+      <SectionBar v-if="state === 'ready' && (!title || searchable)" name="secrets">
         <template v-if="searchable" #default><Input v-model="search" class="h-8 max-w-xs text-xs" placeholder="Search secrets" aria-label="Search secrets" /></template>
         <template v-if="!title && canWrite && rows.length" #actions><Button size="sm" data-new-secret @click="openDialog('create')"><Plus class="size-3.5" /> New secret</Button></template>
       </SectionBar>

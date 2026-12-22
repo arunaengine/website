@@ -200,7 +200,7 @@ const emptyGroupsMessage = computed(() =>
 
       <div v-else class="w-full space-y-8 page-x py-6">
         <section data-tour="groups-yours" aria-labelledby="your-groups-heading">
-          <SectionHeading id="your-groups-heading" title="Your groups" :icon="Users" info="A bucket on several nodes counts once.">
+          <SectionHeading id="your-groups-heading" title="Your groups" :icon="Users">
             <template v-if="myGroups.length" #actions>
               <ViewToggle v-model="groupView" class="max-sm:hidden" />
             </template>

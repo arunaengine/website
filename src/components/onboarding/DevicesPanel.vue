@@ -121,7 +121,7 @@ function remove(id: string) {
       <Button size="sm" @click="openAdd"><Plus class="h-3.5 w-3.5" /> Add device</Button>
     </EmptyState>
     <div v-else class="surface overflow-hidden">
-    <SectionBar name="devices" :count="currentUser && !loadingDevices ? capLabel : undefined" info="Computers that run Aruna Desktop under your account.">
+    <SectionBar name="devices" :count="currentUser && !loadingDevices ? capLabel : undefined">
       <template v-if="!adding" #actions>
         <Button size="sm" :disabled="!currentUser" @click="openAdd"><Plus class="h-3.5 w-3.5" /> Add device</Button>
       </template>

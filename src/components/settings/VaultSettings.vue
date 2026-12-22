@@ -104,7 +104,6 @@ async function confirmReset() {
     :wipe-key="locks"
     readable-default
     title="My secrets"
-    description="Named secrets your workflows can use, stored sealed on the realm. Readable ones can be shown again."
   />
   <section data-tour="vault-settings" aria-labelledby="vault-heading">
     <SectionHeading id="vault-heading" title="Private vault" :icon="Lock" :level="3" info="Your passphrase protects provider keys, key pairs and private secrets. Lock the vault after use." />

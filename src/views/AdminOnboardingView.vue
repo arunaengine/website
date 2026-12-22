@@ -555,11 +555,11 @@ const secretRows = computed<SecretRow[]>(() =>
       </section>
 
       <!-- Outstanding secrets -->
-      <SectionRow v-if="!listError && !secretRows.length" id="onboarding-secrets-heading" title="Outstanding secrets" :icon="KeyRound" info="Secrets that no node has used yet.">
+      <SectionRow v-if="!listError && !secretRows.length" id="onboarding-secrets-heading" title="Outstanding secrets" :icon="KeyRound">
         <template #actions><RefreshButton :busy="spinning" sr-label="Reload the secrets" @click="onRefresh" /></template>
       </SectionRow>
       <section v-else aria-labelledby="onboarding-secrets-heading">
-        <SectionHeading id="onboarding-secrets-heading" title="Outstanding secrets" :icon="KeyRound" info="Secrets that no node has used yet. Revoke one you no longer need.">
+        <SectionHeading id="onboarding-secrets-heading" title="Outstanding secrets" :icon="KeyRound">
           <template #actions>
             <RefreshButton :busy="spinning" sr-label="Reload the secrets" @click="onRefresh" />
           </template>

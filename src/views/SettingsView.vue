@@ -8,7 +8,6 @@ import { useLocalPicker } from '@/composables/usePicker'
 import Avatar from '@/components/ui/Avatar.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
 import IconTile from '@/components/ui/IconTile.vue'
-import InfoHint from '@/components/ui/InfoHint.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
 import SectionRow from '@/components/settings/SectionRow.vue'
@@ -325,10 +324,10 @@ const { mode: appearance, resolved: resolvedTheme, setTheme } = useTheme()
         <S3SessionsPanel :keys="shown('s3-keys') && !desktop" :refresh-revision="panelRevision" />
         <FileServerPanel :refresh-revision="panelRevision" />
         <!-- API address, bearer token, identity and the API reference, folded away. -->
-        <details data-section-row class="surface group/api overflow-hidden">
+        <details data-section-row class="surface group/api overflow-hidden [[data-section-row]+&]:rounded-t-none">
           <summary class="flex cursor-pointer list-none items-center gap-3 px-5 py-3 text-sm font-medium text-foreground hover:bg-muted/40">
             <IconTile :icon="Unplug" size="sm" />
-            <span class="type-card-title flex-1">API connection</span><ChevronDown class="size-4 text-muted-foreground transition-transform group-open/api:rotate-180" aria-hidden="true" />
+            <span class="flex-1">API connection</span><ChevronDown class="size-4 text-muted-foreground transition-transform group-open/api:rotate-180" aria-hidden="true" />
           </summary>
           <div class="border-t border-border-subtle">
           <div v-if="isAuthenticated && userInfo" class="border-b border-border-subtle px-5 py-3">
@@ -426,7 +425,7 @@ const { mode: appearance, resolved: resolvedTheme, setTheme } = useTheme()
             <Button variant="outline" size="sm" as-child>
               <RouterLink :to="{ name: 'user', params: { id: currentUser.id } }"><Eye class="h-3.5 w-3.5" /> View public profile</RouterLink>
             </Button>
-            <InfoHint label="Realm members can see and search the fields marked as public. Admins see all fields." name="About public fields" />
+            <span class="type-secondary">Admins see all fields</span>
             <p class="ml-auto min-w-0 text-xs" :class="profileError ? 'text-destructive' : profileMessage ? 'text-status-ok' : 'text-muted-foreground'">
               {{ profileError ?? profileMessage ?? (profileDirty ? 'Unsaved changes' : '') }}
             </p>
@@ -439,7 +438,7 @@ const { mode: appearance, resolved: resolvedTheme, setTheme } = useTheme()
         </section>
 
         <section v-if="currentUser" aria-labelledby="settings-default-profile-heading">
-          <SectionHeading id="settings-default-profile-heading" title="Default dataset profile" :icon="ListChecks" info="New datasets start with the fields of this metadata profile.">
+          <SectionHeading id="settings-default-profile-heading" title="Default dataset profile" :icon="ListChecks">
             <template v-if="shown('profiles')" #actions>
               <Button variant="outline" size="sm" as-child><RouterLink :to="{ name: 'profiles' }"><ListChecks class="h-3.5 w-3.5" /> Browse profiles</RouterLink></Button>
             </template>
@@ -479,10 +478,11 @@ const { mode: appearance, resolved: resolvedTheme, setTheme } = useTheme()
       </TabsContent>
 
       <TabsContent value="notifications" class="w-full page-x mt-0 min-w-0 space-y-8 py-6">
-        <NotificationChannels :refresh-revision="panelRevision" />
-        <SectionRow v-if="watchesAvailable && shown('watches')" title="Watched resources" :icon="Eye" note="">
-          <template #actions><Button variant="outline" size="sm" as-child><RouterLink :to="{ name: 'settings-watches' }">Open</RouterLink></Button></template>
-        </SectionRow>
+        <NotificationChannels :refresh-revision="panelRevision">
+          <SectionRow v-if="watchesAvailable && shown('watches')" title="Watched resources" :icon="Eye" note="">
+            <template #actions><Button variant="outline" size="sm" as-child><RouterLink :to="{ name: 'settings-watches' }">Open</RouterLink></Button></template>
+          </SectionRow>
+        </NotificationChannels>
       </TabsContent>
 
       <TabsContent value="assistant" class="w-full page-x mt-0 min-w-0 space-y-8 py-6">
@@ -500,7 +500,7 @@ const { mode: appearance, resolved: resolvedTheme, setTheme } = useTheme()
             <button v-for="option in themeOptions" :key="option.id" type="button" :aria-pressed="appearance === option.id" class="group/theme rounded-xl border p-2 text-left sm:p-3 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" :class="appearance === option.id ? 'surface surface-chosen' : 'surface hover:border-primary/50'" @click="setTheme(option.id)">
               <ThemePreview :scheme="option.id" />
               <span class="mt-3 flex items-center gap-2 text-sm font-medium text-foreground">
-                <component :is="option.icon" class="size-4 text-primary" aria-hidden="true" /> {{ option.title }}
+                <component :is="option.icon" class="size-4" :class="appearance === option.id ? 'text-primary' : 'text-tone-neutral'" aria-hidden="true" /> {{ option.title }}
                 <span v-if="appearance === option.id" class="ml-auto grid size-5 place-items-center rounded-full bg-aruna-royal text-white" aria-hidden="true"><Check class="size-3.5" /></span>
               </span>
               <span v-if="option.id === 'system' && appearance === 'system'" class="mt-0.5 block text-xs text-muted-foreground">Follows your system setting, now {{ resolvedTheme }}.</span>

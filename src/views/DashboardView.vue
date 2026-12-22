@@ -387,7 +387,6 @@ const pageDescription = computed(() => (currentUser.value || authPending.value ?
               :icon="Wrench"
               :parts="runCounts.parts"
               :to="{ name: 'compute', query: { tab: 'monitor' }, hash: '#monitor-runs' }"
-              info="Your own runs of a tool. Monitor also counts the workflow runs of a group."
             >
               <template #value>{{ formatCount(runCounts.total) }}</template>
               <span v-for="part in runCounts.parts.filter((entry) => entry.value)" :key="part.label"><b>{{ formatCount(part.value) }}</b> {{ part.label }}</span>
@@ -421,7 +420,7 @@ const pageDescription = computed(() => (currentUser.value || authPending.value ?
 
       <!-- The scope picks the band below the Overview: my groups, or the realm's nodes. -->
       <section v-if="currentUser && scope === 'personal'" aria-labelledby="dashboard-groups-heading">
-        <SectionHeading id="dashboard-groups-heading" title="Groups" :icon="Users" info="A bucket on several nodes counts once.">
+        <SectionHeading id="dashboard-groups-heading" title="Groups" :icon="Users">
           <template v-if="myGroups.length" #actions>
             <Button variant="outline" size="sm" as-child>
               <RouterLink :to="{ name: 'groups', query: { create: 'group' } }"><Plus class="h-3.5 w-3.5" /> New group</RouterLink>

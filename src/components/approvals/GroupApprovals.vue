@@ -12,7 +12,6 @@ import FilterChips from '@/components/ui/FilterChips.vue'
 import Input from '@/components/ui/Input.vue'
 import ListPager from '@/components/ui/ListPager.vue'
 import Notice from '@/components/ui/Notice.vue'
-import SectionBar from '@/components/settings/SectionBar.vue'
 import SectionSkeleton from '@/components/ui/SectionSkeleton.vue'
 import KindTile from '@/components/compute/KindTile.vue'
 import { useStartAccess } from '@/components/compute/starts/access'
@@ -142,7 +141,6 @@ watch([() => route.query.open, all, parts], async ([asked]) => {
 <template>
   <section class="space-y-4" aria-label="Approvals">
     <Notice v-if="said" :tone="said.tone" aria-live="polite" data-approvals-said>{{ said.text }}</Notice>
-    <SectionBar v-if="decides" name="approvals" :info="who" />
     <!-- A person who does not decide reads here who does; a kind that is off or unknown is always named. -->
     <p v-if="!decides || notes.length" class="text-[13px] text-muted-foreground" data-approvals-who>{{ [...(decides ? [] : [who]), ...notes].join(' ') }}</p>
 

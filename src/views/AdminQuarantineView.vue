@@ -5,7 +5,6 @@ import PageHeader from '@/components/dashboard/PageHeader.vue'
 import Badge from '@/components/ui/Badge.vue'
 import Button from '@/components/ui/Button.vue'
 import SectionBar from '@/components/settings/SectionBar.vue'
-import InfoHint from '@/components/ui/InfoHint.vue'
 import StatusMark from '@/components/ui/StatusMark.vue'
 import StatusPill from '@/components/ui/StatusPill.vue'
 import RefreshButton from '@/components/ui/RefreshButton.vue'
@@ -48,8 +47,12 @@ const { isAuthenticated } = useAuth()
 const ready = computed(() => bootstrapped.value && !!currentUser.value && canManageQuarantine.value)
 
 // How full the quarantine is: the records beside the heading, the bytes in its info icon.
-const capacity = computed(() => (usage.value ? `${formatNumber(usage.value.records)} of ${formatNumber(usage.value.max_records)}` : undefined))
-const capacityInfo = computed(() => (usage.value ? `Keeps at most ${formatNumber(usage.value.max_records)} records and ${formatBytes(usage.value.max_bytes)}. ${formatBytes(usage.value.bytes)} used now.` : undefined))
+const capacity = computed(() => {
+  if (!usage.value) return undefined
+  const limit = formatNumber(usage.value.max_records)
+  return usage.value.records ? `${formatNumber(usage.value.records)} of ${limit} events held` : `Limit ${limit} events`
+})
+const spaceUsed = computed(() => (usage.value?.records ? `${formatBytes(usage.value.bytes)} of ${formatBytes(usage.value.max_bytes)} used` : undefined))
 
 function client() {
   return { baseUrl: apiBaseUrl.value, token: authToken.value }
@@ -254,7 +257,7 @@ async function runPrunePass() {
       :docs="{ topic: 'where-data-lives', section: 'Syncs' }"
     >
       <template v-if="ready && capacity" #description>
-        <span class="inline-flex items-center gap-1.5 tabular-nums">{{ capacity }} events held <InfoHint v-if="capacityInfo" :label="capacityInfo" name="About the quarantine" /></span>
+        <span class="flex flex-wrap gap-x-4 tabular-nums"><span>{{ capacity }}</span><span v-if="spaceUsed">{{ spaceUsed }}</span></span>
       </template>
       <template #actions>
         <RefreshButton v-if="ready" :busy="spinning" @click="onRefresh" />

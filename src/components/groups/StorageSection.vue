@@ -380,7 +380,7 @@ const EDIT = 'h-7 px-2.5'
 
 <template>
   <section aria-label="Storage">
-    <SectionBar name="storage" info="Where the files of this group's buckets are kept.">
+    <SectionBar name="storage">
       <template v-if="canAdmin && !hidden" #actions>
         <Button size="sm" :disabled="writesDisabled" :title="offline" @click="openStorage(null)"><Plus class="size-3.5" /> Add storage</Button>
       </template>

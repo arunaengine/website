@@ -304,8 +304,8 @@ async function save() {
       </TabsContent>
 
       <TabsContent value="secrets" class="w-full page-x mt-0 space-y-8 py-6">
-        <SecretsPanel scope="realm" :can-write="isRealmAdmin" :revision="panelRevision" title="Realm secrets" description="Credentials the groups named in their use rules may use." />
-        <SecretsPanel scope="node" :can-write="isRealmAdmin" :revision="panelRevision" title="This node's secrets" description="Credentials kept on this node only." secondary />
+        <SecretsPanel scope="realm" :can-write="isRealmAdmin" :revision="panelRevision" title="Realm secrets" />
+        <SecretsPanel scope="node" :can-write="isRealmAdmin" :revision="panelRevision" title="This node's secrets" secondary />
       </TabsContent>
 
       <TabsContent value="federation" class="w-full page-x mt-0 py-6"><FederationSettings /></TabsContent>

@@ -351,10 +351,10 @@ watch(
             <span class="min-w-0 flex-1">
               <span class="flex items-center gap-1.5 text-sm font-medium text-foreground">
                 {{ snapshots.operator_draining ? 'Draining' : 'Accept new runs' }}{{ thisNode ? ` on ${thisNode}` : '' }}
-                <InfoHint label="Only this node. Current and queued work continues either way." name="About accepting new runs" />
               </span>
               <span v-if="drainError" class="block text-[13px] leading-[18px] text-destructive">{{ drainError }}</span>
               <span v-else-if="drainMessage" class="block text-[13px] leading-[18px] text-status-ok">{{ drainMessage }}</span>
+              <span v-else class="block type-secondary">Work already queued continues</span>
             </span>
             <!-- On while the node accepts work, as the node table above says. -->
             <Switch :checked="!snapshots.operator_draining" :disabled="drainBusy" aria-label="Accept new compute work on this node" @update:checked="(accepting: boolean) => setDrain(!accepting)" />
@@ -457,7 +457,7 @@ watch(
         <section id="compute-overrides" class="scroll-mt-24">
           <div class="flex min-h-14 items-center gap-3 px-5 py-3">
             <IconTile :icon="Users" size="sm" />
-            <h4 class="type-card-title flex min-w-0 flex-1 items-center gap-1.5">Group overrides <InfoHint label="An override replaces all default quotas of its group. A blank field means no limit." name="About group overrides" /></h4>
+            <h4 class="min-w-0 flex-1 text-sm font-medium text-foreground">Group overrides <span class="block type-secondary font-normal">Replace all default quotas of a group</span></h4>
             <span v-if="!draft.group_quotas.length" class="type-secondary max-sm:hidden">None</span>
             <Button size="sm" variant="outline" @click="addGroupQuota"><Plus class="h-3.5 w-3.5" /> Add override</Button>
           </div>

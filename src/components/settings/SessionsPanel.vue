@@ -129,7 +129,7 @@ function tryAgain() {
 
 <template>
   <section aria-labelledby="sign-ins-heading">
-    <SectionHeading id="sign-ins-heading" title="Sign-ins" :icon="LogIn" :level="3" info="Where your account is signed in. Revoke one to sign it out everywhere.">
+    <SectionHeading id="sign-ins-heading" title="Sign-ins" :icon="LogIn" :level="3">
       <template #actions>
         <template v-if="others.length">
           <template v-if="confirmingOthers">

@@ -23,7 +23,6 @@ import Spinner from '@/components/ui/Spinner.vue'
 import CopyButton from '@/components/ui/CopyButton.vue'
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
 import Notice from '@/components/ui/Notice.vue'
-import InfoHint from '@/components/ui/InfoHint.vue'
 import { hasRealmGrant } from '@/composables/aruna/identity'
 import { refreshContext, sessionEpoch } from '@/composables/aruna/state'
 import { useAruna } from '@/composables/useAruna'
@@ -363,7 +362,7 @@ const sharedGroups = computed(() => {
               :aria-describedby="query.trim().length === 1 ? 'user-search-hint' : undefined"
             />
             <!-- The node names its admins only after a change here, so until then the other roles are not known. -->
-            <span v-if="isRealmAdmin && !knownAdmins" class="ml-auto inline-flex"><InfoHint label="Other realm admins are not reported: this node does not say who they are." name="Other realm admins not reported" /></span>
+            <span v-if="isRealmAdmin && !knownAdmins" class="type-secondary sm:ml-auto">Other realm admins: not reported</span>
           </div>
 
         <div v-if="activeLoading && !visibleRows.length" class="space-y-2 p-5" aria-hidden="true">

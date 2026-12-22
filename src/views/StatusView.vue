@@ -354,12 +354,12 @@ function closeNode() {
           </template>
           <span v-if="metadataCopies">{{ metadataCopies }}</span>
         </OverviewCell>
-        <OverviewCell label="Stored" :icon="HardDrive" :parts="stored.parts" info="The disk use each node last reported.">
+        <OverviewCell label="Stored" :icon="HardDrive" :parts="stored.parts">
           <template #value>{{ stored.parts.length ? `${stored.atLeast ? 'at least ' : ''}${formatBinary(stored.total)}` : 'Unknown' }}</template>
           <template v-if="stored.parts.length" #unit>on disk</template>
           <span v-if="usageInfo?.realm"><b>{{ formatNumber(usageInfo.realm.objects) }}</b> files</span>
         </OverviewCell>
-        <OverviewCell label="Jobs" :icon="ListTodo" :parts="jobs.parts" info="The system jobs each node last reported.">
+        <OverviewCell label="Jobs" :icon="ListTodo" :parts="jobs.parts">
           <template #value>{{ jobs.known ? `${jobs.atLeast ? 'at least ' : ''}${formatNumber(jobs.total)}` : 'Unknown' }}</template>
           <template v-if="jobs.known" #unit>running</template>
           <span v-if="jobs.busy"><b>{{ jobs.busy }}</b> of {{ cardNodes.length }} nodes busy</span>
@@ -383,7 +383,7 @@ function closeNode() {
       </div>
 
       <section v-if="currentUser" aria-labelledby="status-map-heading">
-        <SectionHeading id="status-map-heading" title="Node map" :icon="Network" info="Pick a node to see its details." />
+        <SectionHeading id="status-map-heading" title="Node map" :icon="Network" />
         <div class="relative h-[300px] overflow-hidden rounded-xl border border-border-subtle bg-background shadow-[var(--surface-shadow)]">
           <RealmTopology
             :nodes="panelInfra"
