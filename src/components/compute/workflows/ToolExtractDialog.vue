@@ -188,7 +188,7 @@ const pager = usePagedList(tools)
 <template>
   <DetailDialog :open="open" fit @update:open="(value: boolean) => emit('update:open', value)">
     <template #header>
-      <DialogTitle :icon="Wrench" class="font-sans tracking-normal text-base font-semibold text-foreground">Extract steps as tools</DialogTitle>
+      <DialogTitle :icon="Wrench">Extract steps as tools</DialogTitle>
       <DialogDescription class="mt-1 text-xs text-muted-foreground">Each step of the workflow becomes a tool with typed ports.</DialogDescription>
     </template>
 

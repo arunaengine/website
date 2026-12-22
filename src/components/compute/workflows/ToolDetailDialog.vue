@@ -130,7 +130,7 @@ watch(() => [props.open, props.tool?.tool_id, props.tool?.version, props.groupId
 <template>
   <DetailDialog :open="open && Boolean(tool)" fit @update:open="(value: boolean) => emit('update:open', value)">
     <template #header>
-      <DialogTitle :icon="Wrench" class="font-sans tracking-normal text-base font-semibold text-foreground">{{ tool?.title }}</DialogTitle>
+      <DialogTitle :icon="Wrench">{{ tool?.title }}</DialogTitle>
       <DialogDescription v-if="tool" class="mt-0.5 font-mono text-xs text-muted-foreground">{{ tool.tool_id }}@{{ tool.version }}</DialogDescription>
     </template>
     <div v-if="tool" class="space-y-4 text-sm" data-tool-detail>

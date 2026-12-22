@@ -70,7 +70,7 @@ function choose(workflow: WorkflowSummary) {
 <template>
   <DetailDialog :open="open" fit @update:open="(value: boolean) => emit('update:open', value)">
     <template #header>
-      <DialogTitle :icon="Workflow" class="font-sans tracking-normal text-base font-semibold text-foreground">Run a workflow</DialogTitle>
+      <DialogTitle :icon="Workflow">Run a workflow</DialogTitle>
       <DialogDescription class="mt-0.5 text-xs text-muted-foreground">On {{ picked || 'the picked data' }}. Workflows that take these formats come first.</DialogDescription>
     </template>
     <div class="space-y-3">

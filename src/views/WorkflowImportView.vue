@@ -662,7 +662,7 @@ const intoDetails = computed(() => [
 
     <DetailDialog :open="choosingBucket" fit @update:open="(open: boolean) => (choosingBucket = open)">
       <template #header>
-        <DialogTitle :icon="Package" class="font-sans tracking-normal text-base font-semibold text-foreground">Choose bucket</DialogTitle>
+        <DialogTitle :icon="Package">Choose bucket</DialogTitle>
         <DialogDescription class="mt-1 text-xs text-muted-foreground">A bucket of {{ groupName }}; the node that holds it reads the files.</DialogDescription>
       </template>
       <BucketChooser :group-id="groupId" @choose="(chosen) => { bucket = { bucket: chosen.bucket, nodeId: chosen.nodeId }; choosingBucket = false }" />

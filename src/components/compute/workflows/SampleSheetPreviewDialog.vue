@@ -136,7 +136,7 @@ async function save() {
 <template>
   <DetailDialog :open="open" fit @update:open="(value: boolean) => emit('update:open', value)">
     <template #header>
-      <DialogTitle :icon="Table2" class="font-sans tracking-normal text-base font-semibold text-foreground">Sample sheet for {{ field.title }}</DialogTitle>
+      <DialogTitle :icon="Table2">Sample sheet for {{ field.title }}</DialogTitle>
       <DialogDescription class="mt-0.5 text-xs text-muted-foreground">
         {{ formatCount(rows.length) }} {{ rows.length === 1 ? 'row' : 'rows' }} from {{ formatCount(files.length - skipped) }} FASTQ {{ files.length - skipped === 1 ? 'file' : 'files' }}.
         <template v-if="skipped">{{ formatCount(skipped) }} other {{ skipped === 1 ? 'file is' : 'files are' }} left out.</template>

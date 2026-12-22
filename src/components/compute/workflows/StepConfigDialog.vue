@@ -347,7 +347,7 @@ const title = computed(() => {
 <template>
   <DetailDialog :open="open" :fit="!step" @update:open="(value: boolean) => emit('update:open', value)">
     <template #header>
-      <DialogTitle :icon="Settings2" class="font-sans tracking-normal truncate text-base font-semibold text-foreground">{{ title }}</DialogTitle>
+      <DialogTitle :icon="Settings2" class="truncate">{{ title }}</DialogTitle>
       <DialogDescription v-if="step" class="mt-1 truncate font-mono text-xs text-muted-foreground">
         {{ step.tool }}<template v-if="step.version">@{{ step.version }}</template>
         <template v-if="step.card?.language"> · {{ languageLabel(step.card.language) }}</template>

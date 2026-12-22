@@ -193,7 +193,7 @@ const show = (value: unknown) => (value === undefined ? 'absent' : typeof value 
   <DetailDialog fit :open="open" @update:open="(value: boolean) => emit('update:open', value)">
     <template #header>
       <div class="flex flex-wrap items-center gap-2">
-        <DialogTitle :icon="ListTodo" class="font-sans tracking-normal min-w-0 break-words text-base font-semibold text-foreground">Task {{ shown?.step ?? '' }}<template v-if="shown?.index !== null && shown?.index !== undefined"> #{{ shown.index + 1 }}</template></DialogTitle>
+        <DialogTitle :icon="ListTodo" class="min-w-0 break-words">Task {{ shown?.step ?? '' }}<template v-if="shown?.index !== null && shown?.index !== undefined"> #{{ shown.index + 1 }}</template></DialogTitle>
         <StatusPill v-if="shown && !shown.cached && stateTone(shown.state ?? '') === 'done'" :state="runStateLabel(shown.state)" tone="done" />
         <StatusPill v-else-if="shown" :state="shown.cached && shown.state === 'succeeded' ? 'From cache' : runStateLabel(shown.state)" :tone="shown.cached ? 'info' : undefined" />
       </div>

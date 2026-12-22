@@ -95,7 +95,7 @@ function choose(other: WorkflowRun) {
 <template>
   <DetailDialog :open="open" fit @update:open="(value: boolean) => emit('update:open', value)">
     <template #header>
-      <DialogTitle :icon="GitCompare" class="font-sans tracking-normal text-base font-semibold text-foreground">Compare with another run</DialogTitle>
+      <DialogTitle :icon="GitCompare">Compare with another run</DialogTitle>
       <DialogDescription class="mt-0.5 text-xs text-muted-foreground">Other runs of <span class="font-mono">{{ run.workflow_name || run.workflow_id }}</span>.</DialogDescription>
     </template>
     <div class="space-y-3">
