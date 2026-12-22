@@ -5,7 +5,7 @@ import { defineComponent, h, ref } from 'vue'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AssistantProvider, UserInfoResponse } from '@/lib/api'
 import type { ChatMessage } from '@/lib/assistant/types'
-import { click, compileClientComponent, content, element, moduleDefault, mountApp } from '@/test/clientRender'
+import { button, click, compileClientComponent, content, element, moduleDefault, mountApp } from '@/test/clientRender'
 
 const provider = {
   provider_id: 'p-1',
@@ -128,8 +128,8 @@ const AssistantView = compileClientComponent(new URL('../views/AssistantView.vue
   ...shared,
   '@/components/ui/EmptyState.vue': moduleDefault(PassthroughStub),
   '@/components/ui/Input.vue': moduleDefault(PassthroughStub),
-  '@/components/ui/Sheet.vue': moduleDefault(PassthroughStub),
-  '@/components/ui/SheetContent.vue': moduleDefault(PassthroughStub),
+  '@/components/ui/Dialog.vue': moduleDefault(PassthroughStub),
+  '@/components/ui/DialogContent.vue': moduleDefault(PassthroughStub),
   '@/components/ui/DialogTitle.vue': moduleDefault(PassthroughStub),
   '@/components/ui/DialogDescription.vue': moduleDefault(PassthroughStub),
   '@/components/ui/DocsLink.vue': moduleDefault(PassthroughStub),
@@ -257,7 +257,7 @@ describe('panel and full page', () => {
     await click(control(panel.root, 'Open the full view'))
     const page = await mountApp(AssistantView)
 
-    await click(control(page.root, 'Start a new chat'))
+    await click(button(page.root, 'New chat'))
     const fresh = chat.activeChatId.value
     await click(control(page.root, 'Continue in the panel'))
     page.app.unmount()

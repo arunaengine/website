@@ -6,8 +6,8 @@ import { RouterLink, useRouter } from 'vue-router'
 import Button from '@/components/ui/Button.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import Input from '@/components/ui/Input.vue'
-import Sheet from '@/components/ui/Sheet.vue'
-import SheetContent from '@/components/ui/SheetContent.vue'
+import Dialog from '@/components/ui/Dialog.vue'
+import DialogContent from '@/components/ui/DialogContent.vue'
 import DialogDescription from '@/components/ui/DialogDescription.vue'
 import DialogTitle from '@/components/ui/DialogTitle.vue'
 import AssistantFileDialog from '@/components/assistant/AssistantFileDialog.vue'
@@ -23,7 +23,7 @@ import { usePortalFeatures } from '@/composables/usePortalFeatures'
 import { assistantPageOpen } from '@/composables/assistantState'
 import { provideLeaveHandler } from '@/composables/useAssistantObject'
 import { readStored, storeValue } from '@/composables/aruna/state'
-import { MessageSquare, Minimize2, PanelLeft, Pencil, Plus, Settings, Sparkles } from '@lucide/vue'
+import { MessageSquare, Minimize2, PanelLeft, Pencil, Plus, Settings } from '@lucide/vue'
 
 const SIDEBAR_KEY = 'aruna.assistant.sidebar'
 
@@ -157,17 +157,7 @@ function continueInPanel() {
       aria-label="Chat list"
       class="hidden w-72 max-w-[80vw] shrink-0 flex-col border-r border-border bg-muted/20 md:flex"
     >
-      <div class="flex h-12 shrink-0 items-center justify-end gap-1 border-b border-border-subtle px-2">
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          aria-label="Start a new chat"
-          title="Start a new chat"
-          :disabled="!available || !historyReady"
-          @click="startChat"
-        >
-          <Plus class="size-4" />
-        </Button>
+      <div class="flex h-12 shrink-0 items-center justify-end border-b border-border-subtle px-2">
         <Button
           variant="ghost"
           size="icon-sm"
@@ -194,10 +184,10 @@ function continueInPanel() {
       </div>
     </aside>
 
-    <Sheet :open="drawerOpen && !wide" @update:open="(value: boolean) => (drawerOpen = value)">
-      <SheetContent side="left" class="flex w-80 max-w-[85vw] flex-col gap-0 p-0">
-        <div class="flex h-12 shrink-0 items-center border-b border-border-subtle px-3 pr-12">
-          <DialogTitle class="sr-only">Chats</DialogTitle>
+    <Dialog :open="drawerOpen && !wide" @update:open="(value: boolean) => (drawerOpen = value)">
+      <DialogContent class="flex h-[80dvh] flex-col gap-0 overflow-hidden p-0">
+        <div class="flex h-14 shrink-0 items-center border-b border-border-subtle px-4 pr-12">
+          <DialogTitle class="text-base">Chats</DialogTitle>
           <DialogDescription class="sr-only">Your chats with the assistant.</DialogDescription>
         </div>
         <AssistantHistory v-if="historyReady" :read-only="!available" class="min-h-0 flex-1" />
@@ -213,8 +203,8 @@ function continueInPanel() {
             <Plus class="size-3.5" /> New chat
           </Button>
         </div>
-      </SheetContent>
-    </Sheet>
+      </DialogContent>
+    </Dialog>
 
     <div class="flex min-w-0 flex-1 flex-col">
       <header class="sticky top-0 z-10 flex h-12 shrink-0 items-center gap-2 border-b border-border-subtle bg-background px-3">
@@ -243,7 +233,7 @@ function continueInPanel() {
           <Plus class="size-4" />
         </Button>
         <div class="flex min-w-0 flex-1 items-baseline gap-2">
-          <span class="hidden shrink-0 items-center gap-1.5 text-sm text-muted-foreground sm:inline-flex"><Sparkles class="size-4" />Assistant</span>
+          <span class="hidden shrink-0 text-sm text-muted-foreground sm:inline">Assistant</span>
           <Input
             v-if="renaming"
             v-model="titleDraft"
@@ -260,19 +250,18 @@ function continueInPanel() {
             :title="`Rename ${chatName}`"
             @click="beginRename"
           >
-            <Pencil class="size-3.5 shrink-0" aria-hidden="true" />
             <span class="truncate">{{ chatName }}</span>
+            <Pencil class="size-3.5 shrink-0 text-muted-foreground max-sm:hidden" aria-hidden="true" />
           </button>
         </div>
-        <DocsLink topic="assistant" icon />
+        <span class="inline-flex max-sm:hidden"><DocsLink topic="assistant" icon /></span>
         <AssistantSettings side="bottom" align="end">
           <button
             type="button"
-            class="chip min-w-0 max-w-[8rem] hover:bg-muted sm:max-w-[14rem]"
+            class="chip min-w-0 max-w-[6rem] hover:bg-muted sm:max-w-[14rem]"
             aria-label="Model and provider"
             @click="loadModels"
           >
-            <Sparkles class="size-3 shrink-0 text-muted-foreground" aria-hidden="true" />
             <span class="truncate" :class="model ? 'font-mono' : undefined">{{ model || 'Choose a model' }}</span>
           </button>
         </AssistantSettings>

@@ -39,7 +39,7 @@ watch(activeChatId, () => {
       <div
         v-for="tab in tabs"
         :key="tab.id"
-        class="flex max-w-44 shrink-0 items-center border-b-2 text-xs"
+        class="flex min-w-24 max-w-44 flex-1 items-center border-b-2 text-xs"
         :class="tab.active ? 'border-primary bg-primary/5 text-primary' : 'border-transparent opacity-75 hover:bg-muted/40 hover:opacity-100'"
       >
         <button
@@ -47,7 +47,7 @@ watch(activeChatId, () => {
           role="tab"
           :aria-selected="tab.active"
           :title="tab.title"
-          class="flex min-w-0 items-center gap-1.5 py-1 pl-2 pr-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          class="flex min-w-0 flex-1 items-center gap-1.5 py-1 pl-2 pr-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           @click="selectChat(tab.id)"
         >
           <span class="truncate" :class="tab.active ? 'font-medium' : ''">{{ tab.title }}</span>
