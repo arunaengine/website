@@ -1,10 +1,11 @@
 <script setup lang="ts">
-// The realm nodes in calm cards: a readable name, its location, an online mark and one line of
-// facts. Devices are summed up in one line, never listed. The Status page adds a Details link.
+// The realm nodes in calm cards: a readable name, its location, an online mark and what the node is
+// for. Devices are summed up in one line, never listed. The Status page adds a Details link.
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
 import Badge from '@/components/ui/Badge.vue'
 import Button from '@/components/ui/Button.vue'
+import DetailList, { type Detail } from '@/components/ui/DetailList.vue'
 import IconTile from '@/components/ui/IconTile.vue'
 import StatusPill from '@/components/ui/StatusPill.vue'
 import NodeJobsPopover from '@/components/nodes/NodeJobsPopover.vue'
@@ -15,7 +16,7 @@ import { useNow } from '@/composables/useNow'
 import type { RealmNodeInfo } from '@/lib/api'
 import { formatCount } from '@/lib/formatCount'
 import { LOCATION_AFFINITY_KEY } from '@/lib/placement'
-import { formatBinary, spaced } from '@/lib/utils'
+import { formatBinary } from '@/lib/utils'
 
 const props = defineProps<{
   nodes: RealmNodeInfo[]
@@ -26,7 +27,9 @@ const props = defineProps<{
   details?: boolean
   /** Offered to a realm admin: names a node, null resets it. */
   rename?: (nodeId: string, name: string | null) => Promise<void>
-  /** Replaces the role at the start of the facts, such as where a promotion stands. */
+  /** Names the stored data and the jobs of each node too, for a realm with more nodes than the bars of the page name. */
+  figures?: boolean
+  /** Replaces the role, such as where a promotion stands. */
   lead?: (node: RealmNodeInfo) => string | null
   /** The realm's last answer failed: no node's state or load is known now. */
   stale?: boolean
@@ -41,24 +44,26 @@ function location(node: RealmNodeInfo): string | null {
 }
 
 // load_permille is the 1-minute load average per logical core, so it reads as a CPU share.
-// The icon and the map name the role; `lead` puts what changes now, such as a promotion, first.
 const now = useNow(60_000)
+const capital = (word: string) => word.charAt(0).toUpperCase() + word.slice(1)
 
-function facts(node: RealmNodeInfo): string {
-  const role = props.lead ? props.lead(node) : null
+function facts(node: RealmNodeInfo): Detail[] {
   const uptime = uptimeLabel(props.startedAt?.[node.node_id], now.value)
-  const up = uptime ? `Up ${uptime}` : null
-  const utilization = node.info?.utilization
-  if (!utilization) return spaced([role, 'No report yet', up])
-  const parts = [role, `${formatBinary(utilization.storage_bytes_used)} on disk`].filter((part): part is string => Boolean(part))
-  if (utilization.load_permille !== undefined && !props.stale) parts.push(`CPU ${Math.round(utilization.load_permille / 10)}%`)
-  if (node.placement?.full) parts.push('Full')
-  if (node.placement?.draining) parts.push('Draining')
-  if (up) parts.push(up)
-  return spaced(parts)
+  const load = props.stale ? undefined : node.info?.utilization?.load_permille
+  return [
+    { label: 'Role', value: props.lead?.(node) ?? nodeType(node, null).replace(' node', '') },
+    { label: 'Runtime', value: node.info ? node.info.executors.map((executor) => capital(executor.kind)).join(', ') || 'None' : 'Not reported' },
+    ...(props.figures ? [{ label: 'On disk', value: node.info?.utilization ? formatBinary(node.info.utilization.storage_bytes_used) : 'Not reported' }] : []),
+    ...(load === undefined ? [] : [{ label: 'CPU load', value: `${Math.round(load / 10)}%` }]),
+    ...(uptime ? [{ label: 'Up', value: uptime }] : []),
+  ]
 }
 
-const activity = nodeActivity
+// The bars of the page count the jobs; the button opens their list.
+function activity(node: RealmNodeInfo): string | null {
+  const counted = nodeActivity(node)
+  return !counted || props.figures ? counted : node.info?.utilization?.imports_running ? 'Importing' : 'Running jobs'
+}
 
 const devicesLine = computed(() => {
   const count = props.devices.length
@@ -82,6 +87,8 @@ const devicesLine = computed(() => {
             <p class="flex flex-wrap items-center gap-x-2 type-secondary">
               <Badge v-if="node.node_id === localNodeId" variant="secondary" size="sm">This node</Badge>
               <span v-if="location(node)">{{ location(node) }}</span>
+              <Badge v-if="node.placement?.full" state variant="warn" size="sm">Full</Badge>
+              <Badge v-if="node.placement?.draining" state variant="warn" size="sm">Draining</Badge>
             </p>
           </div>
           <StatusPill v-if="stale" state="Unknown" tone="idle" />
@@ -89,7 +96,7 @@ const devicesLine = computed(() => {
           <!-- Without a probe of its address, a node the realm has not confirmed is not known to be down. -->
           <StatusPill v-else :state="presenceLabel.unconfirmed" tone="idle" />
         </div>
-        <p class="type-secondary">{{ facts(node) }}</p>
+        <DetailList :items="facts(node)" class="grid-cols-2" />
         <div v-if="activity(node) || details" class="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-border-subtle pt-3">
           <NodeJobsPopover v-if="activity(node)" :node-id="node.node_id" :label="activity(node)!" />
           <!-- Without a count nothing is said about the load. -->

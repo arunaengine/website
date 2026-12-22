@@ -44,6 +44,7 @@ const AdminView = compileClientComponent(new URL('./AdminView.vue', import.meta.
   'vue-router': { RouterLink: Passthrough, useRouter: () => ({ push }) },
   '@lucide/vue': new Proxy({}, { get: () => Empty }),
   '@/components/dashboard/PageHeader.vue': moduleDefault(defineComponent((_, { slots }) => () => h('header', slots.actions?.()))),
+  '@/components/dashboard/ShareNames.vue': moduleDefault(defineComponent({ props: { parts: Array }, setup: (props) => () => h('i', (props.parts as Array<{ label: string }>).map((part) => part.label).join(' ')) })),
   '@/components/dashboard/OverviewCell.vue': moduleDefault(defineComponent({ props: { label: String }, setup: (props, { slots }) => () => h('div', [props.label, ' ', slots.value?.(), ' ', slots.default?.()]) })),
   '@/components/ui/EmptyState.vue': moduleDefault(defineComponent({ props: { title: String, description: String }, setup: (props, { slots }) => () => h('div', [props.title, props.description, slots.default?.()]) })),
   '@/components/ui/SectionHeading.vue': moduleDefault(defineComponent((_, { slots }) => () => h('h2', slots.actions?.()))),

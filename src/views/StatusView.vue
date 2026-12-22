@@ -309,7 +309,7 @@ function closeNode() {
       <template #description>
         <span class="flex flex-wrap items-center gap-x-4 gap-y-1">
           <span v-if="realm.description && realm.description !== realm.name">{{ realm.description }}</span>
-          <span class="inline-flex items-center gap-1.5 max-sm:hidden">Realm ID <span class="font-mono text-xs" :title="realm.id">{{ truncateMiddle(realm.id) }}</span><CopyButton :value="realm.id" label="Copy realm ID" /></span>
+          <span class="inline-flex items-center gap-1.5">Realm ID <span class="font-mono text-xs" :title="realm.id">{{ truncateMiddle(realm.id) }}</span><CopyButton :value="realm.id" label="Copy realm ID" /></span>
           <span class="tabular-nums">Updated {{ lastUpdatedLabel }}</span>
         </span>
       </template>
@@ -355,9 +355,9 @@ function closeNode() {
           </template>
           <span v-if="metadataCopies">{{ metadataCopies }}</span>
         </OverviewCell>
-        <OverviewCell class="@container" label="Stored" :icon="HardDrive" :parts="stored.parts">
+        <OverviewCell class="@container" label="Data on disk" :icon="HardDrive" :parts="stored.parts">
           <template #value>{{ stored.parts.length ? `${stored.atLeast ? 'at least ' : ''}${formatBinary(stored.total)}` : 'Unknown' }}</template>
-          <template v-if="stored.parts.length" #unit>on disk<span v-if="usageInfo?.realm" class="@max-[17rem]:hidden"> in {{ formatNumber(usageInfo.realm.objects) }} files</span></template>
+          <template v-if="stored.parts.length && usageInfo?.realm" #unit><span class="@max-[17rem]:hidden">in {{ formatNumber(usageInfo.realm.objects) }} files</span></template>
           <ShareNames v-if="stored.parts.length > 1" :parts="stored.parts" />
           <span v-if="usageInfo?.realm" :class="stored.parts.length ? '@min-[17rem]:hidden!' : ''"><b>{{ formatNumber(usageInfo.realm.objects) }}</b> files</span>
         </OverviewCell>
@@ -407,6 +407,7 @@ function closeNode() {
             :devices="[]"
             :local-node-id="localPeerId"
             details
+            :figures="cardNodes.length > 3"
             :rename="rename"
             :lead="cardLeadOf"
             :stale="Boolean(statusError)"

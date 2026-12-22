@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { Share } from '@/components/ui/ShareBar.vue'
-import { steppedShares } from '@/components/dashboard/shareSteps'
+import ShareNames from '@/components/dashboard/ShareNames.vue'
+import { fixedShares } from '@/components/dashboard/shareSteps'
 import OptionToggle from '@/components/ui/OptionToggle.vue'
 import PageHeader from '@/components/dashboard/PageHeader.vue'
 import OverviewCell from '@/components/dashboard/OverviewCell.vue'
@@ -60,8 +61,8 @@ import { ChevronDown, Files, Gauge, HardDrive, Plus, Save, ServerCog, ShieldAler
 const router = useRouter()
 const realmNodeCount = computed(() => (realmInfo.value?.nodes ?? []).filter((node) => node.kind !== 'user').length)
 const { realmInfo, usageInfo, isRealmAdmin, canInspectUsers, canManageOnboarding, canManageQuarantine, setRealmQuota, saving, myGroups, discoverableGroups, searchUsers, refresh } = useAruna()
-// The three bars show together or not at all: the disk use of each node, the files of each group and
-// the groups with a quota of their own. A node or group that was not read leaves them out.
+// The three bars show together or not at all: the disk use of each node in the order of the Status
+// page, then the files and the data of each group. A node or group that was not read leaves them out.
 const groupFigures = ref<GroupStatistics[] | null>(null)
 async function readGroupFigures() {
   const { epoch, client } = refreshContext()
@@ -70,13 +71,13 @@ async function readGroupFigures() {
 }
 const bars = computed<{ disk: Share[]; files: Share[]; groups: Share[] } | null>(() => {
   const nodes = (realmInfo.value?.nodes ?? []).filter((node) => node.kind !== 'user')
-  const groups = groupFigures.value
-  if (!nodes.length || !groups?.length || nodes.some((node) => node.info?.utilization?.storage_bytes_used == null)) return null
-  const own = realmInfo.value?.quota?.group_overrides.length ?? 0
+    .sort((a, b) => Number(b.kind === 'management') - Number(a.kind === 'management') || a.node_id.localeCompare(b.node_id))
+  const groups = [...(groupFigures.value ?? [])].sort((a, b) => b.logical_bytes - a.logical_bytes)
+  if (!nodes.length || !groups.length || nodes.some((node) => node.info?.utilization?.storage_bytes_used == null)) return null
   return {
-    disk: steppedShares(nodes.map((node) => ({ label: nodeName(node), value: node.info!.utilization!.storage_bytes_used, text: formatBinary(node.info!.utilization!.storage_bytes_used) }))),
-    files: steppedShares(groups.map((group) => ({ label: group.display_name, value: group.objects, text: `${formatNumber(group.objects)} files` }))),
-    groups: [{ label: 'Own quota', value: own, tone: 'royal' }, { label: 'Default quota', value: Math.max(0, groupOptions.value.length - own), tone: 'muted' }],
+    disk: fixedShares(nodes.map((node) => ({ label: nodeName(node), value: node.info!.utilization!.storage_bytes_used, text: formatBinary(node.info!.utilization!.storage_bytes_used) }))),
+    files: fixedShares(groups.map((group) => ({ label: group.display_name, value: group.objects, text: formatNumber(group.objects) }))),
+    groups: fixedShares(groups.map((group) => ({ label: group.display_name, value: group.logical_bytes, text: formatBinary(group.logical_bytes) }))),
   }
 })
 const realmBuckets = useRealmBucketCount(computed(() => usageInfo.value?.realm))
@@ -338,22 +339,24 @@ async function save() {
       <TabsContent value="realm" class="w-full page-x mt-0 space-y-8 py-6">
         <section id="usage" class="scroll-mt-24" aria-label="Realm usage">
           <div v-if="usageInfo?.realm" class="grid gap-3 sm:grid-cols-3 sm:gap-4">
-            <OverviewCell label="Data on disk" :icon="HardDrive" :parts="bars?.disk" info="Linked data stays at its source and counts toward no quota.">
+            <OverviewCell class="@container" label="Data on disk" :icon="HardDrive" :parts="bars?.disk" info="Linked data stays at its source and counts toward no quota.">
               <template #value>{{ formatBinary(usageInfo.realm.stored_bytes ?? 0) }}</template>
               <!-- The logical size says something only where it differs from the bytes on disk. -->
               <span v-if="formatBinary(usageInfo.realm.logical_bytes) !== formatBinary(usageInfo.realm.stored_bytes ?? 0)"><b>{{ formatBinary(usageInfo.realm.logical_bytes) }}</b> logical</span>
-              <span v-if="realmNodeCount">On <b>{{ formatNumber(realmNodeCount) }}</b> {{ realmNodeCount === 1 ? 'node' : 'nodes' }}</span>
+              <ShareNames v-if="bars" :parts="bars.disk" />
+              <span v-else-if="realmNodeCount">On <b>{{ formatNumber(realmNodeCount) }}</b> {{ realmNodeCount === 1 ? 'node' : 'nodes' }}</span>
               <span v-if="usageInfo.realm.referenced_bytes"><b>{{ formatBinary(usageInfo.realm.referenced_bytes) }}</b> linked</span>
             </OverviewCell>
-            <OverviewCell label="Files" :icon="Files" :parts="bars?.files" :to="{ name: 'buckets' }">
+            <OverviewCell class="@container" label="Files" :icon="Files" :parts="bars?.files" :to="{ name: 'buckets' }">
               <template #value>{{ formatNumber(usageInfo.realm.objects) }}</template>
-              <span v-if="usageInfo.realm.stored_blobs"><b>{{ formatNumber(usageInfo.realm.stored_blobs) }}</b> stored copies</span>
               <!-- A bucket on several nodes counts once. -->
-              <span>In <b>{{ realmBuckets ? countText(realmBuckets, formatNumber) : formatNumber(usageInfo.realm.buckets) }}</b> buckets</span>
+              <template #unit>in {{ realmBuckets ? countText(realmBuckets, formatNumber) : formatNumber(usageInfo.realm.buckets) }} buckets</template>
+              <ShareNames v-if="bars" :parts="bars.files" />
+              <span v-if="usageInfo.realm.stored_blobs"><b>{{ formatNumber(usageInfo.realm.stored_blobs) }}</b> stored copies</span>
             </OverviewCell>
-            <OverviewCell v-if="groupOptions.length" label="Groups" :icon="Users" :parts="bars?.groups" :to="{ query: { tab: 'groups' } }">
+            <OverviewCell v-if="groupOptions.length" class="@container" label="Groups" :icon="Users" :parts="bars?.groups" :info="bars ? 'The bar shows the data each group stores.' : undefined" :to="{ query: { tab: 'groups' } }">
               <template #value>{{ formatNumber(groupOptions.length) }}</template>
-              <span v-if="realmInfo?.quota"><b>{{ formatNumber(realmInfo.quota.group_overrides.length) }}</b> with their own quota</span>
+              <ShareNames v-if="bars" :parts="bars.groups" />
             </OverviewCell>
           </div>
           <EmptyState v-else compact :icon="Gauge" title="Realm totals need a signed-in session on a quota-aware node" />
@@ -366,9 +369,9 @@ async function save() {
             <!-- What holds without an exception, beside what holds for every quota. -->
             <div class="grid lg:grid-cols-2 lg:divide-x lg:divide-border-subtle max-lg:divide-y max-lg:divide-border-subtle">
               <div class="pb-2 pt-4">
-                <h3 class="px-5 pb-1 text-sm font-medium text-foreground">Default limits <span class="block type-secondary font-normal">Groups and users without a value of their own</span></h3>
+                <h3 class="px-5 pb-1 text-sm font-medium text-foreground">Default limits</h3>
                 <div class="quota-row">
-                  <span class="quota-name">Quota of a group</span>
+                  <span class="quota-name">Group quota</span>
                   <span class="flex flex-wrap items-center gap-2">
                     <template v-if="!draft.defaultQuota.unlimited">
                       <Input v-model="draft.defaultQuota.value" type="number" min="0" placeholder="0" class="w-24" aria-label="Default group quota" />
@@ -376,7 +379,7 @@ async function save() {
                     </template>
                     <OptionToggle
                       :model-value="draft.defaultQuota.unlimited ? 'none' : 'limit'"
-                      :options="[{ value: 'none', label: 'No limit' }, { value: 'limit', label: 'Set a limit' }]"
+                      :options="[{ value: 'none', label: 'No limit' }, { value: 'limit', label: 'Set limit' }]"
                       aria-label="Default group quota"
                       @update:model-value="(value: string) => (draft.defaultQuota.unlimited = value === 'none')"
                     />
@@ -392,13 +395,13 @@ async function save() {
                 </div>
               </div>
               <div class="pb-2 pt-4">
-                <h3 class="px-5 pb-1 text-sm font-medium text-foreground">Thresholds <span class="block type-secondary font-normal">Every group with a quota</span></h3>
+                <h3 class="px-5 pb-1 text-sm font-medium text-foreground">Thresholds</h3>
                 <div class="quota-row">
-                  <label for="quota-warn" class="quota-name">Warn at <span class="block type-secondary font-normal">Share of the quota in use</span></label>
+                  <label for="quota-warn" class="quota-name">Warn at</label>
                   <span class="relative"><Input id="quota-warn" v-model="draft.warn" type="number" min="1" max="100" class="w-36 pr-8" :invalid="warnInvalid ? 'error' : undefined" /><span class="pointer-events-none absolute right-3 top-2 text-sm text-muted-foreground">%</span></span>
                 </div>
                 <div class="quota-row">
-                  <label for="quota-grace" class="quota-name">Upload cutoff <span class="block type-secondary font-normal">Uploads fail above this share</span></label>
+                  <label for="quota-grace" class="quota-name">Uploads fail above</label>
                   <span class="relative"><Input id="quota-grace" v-model="draft.grace" type="number" min="100" class="w-36 pr-8" :invalid="graceInvalid ? 'error' : undefined" /><span class="pointer-events-none absolute right-3 top-2 text-sm text-muted-foreground">%</span></span>
                 </div>
               </div>
@@ -407,7 +410,7 @@ async function save() {
             <section id="group-overrides" class="scroll-mt-24">
               <div class="flex min-h-14 flex-wrap items-center gap-x-3 gap-y-2 px-5 py-3">
                 <IconTile :icon="Users" size="sm" />
-                <h3 class="min-w-0 flex-1 text-sm font-medium text-foreground">Group overrides <span class="block type-secondary font-normal">Quota and cutoff of single groups</span></h3>
+                <h3 class="min-w-0 flex-1 text-sm font-medium text-foreground">Group overrides</h3>
                 <span v-if="!draft.overrides.length" class="type-secondary max-sm:hidden">None</span>
                 <Button size="sm" variant="outline" @click="addOverride"><Plus class="h-3.5 w-3.5" /> Add override</Button>
               </div>
@@ -416,7 +419,7 @@ async function save() {
                   <SearchableSelect v-model="o.group_id" :options="groupOptions" placeholder="Select group" aria-label="Group of the quota override" class="w-56" :invalid="duplicateGroupIds.has(o.group_id) ? 'error' : undefined" />
                   <OptionToggle
                     :model-value="o.quota.unlimited ? 'none' : 'limit'"
-                    :options="[{ value: 'none', label: 'No limit' }, { value: 'limit', label: 'Set a limit' }]"
+                    :options="[{ value: 'none', label: 'No limit' }, { value: 'limit', label: 'Set limit' }]"
                     aria-label="Quota of the group"
                     @update:model-value="(value: string) => setOverrideUnlimited(o, value === 'none')"
                   />
@@ -426,7 +429,7 @@ async function save() {
                       <Select v-model="o.quota.unit" :options="unitOptions" class="w-20" aria-label="Unit of the quota" />
                     </span>
                     <label class="flex items-center gap-2 text-sm text-muted-foreground" title="Empty uses the upload cutoff of the realm">
-                      Cutoff <Input v-model="o.grace" type="number" min="100" :placeholder="String(draft.grace)" class="w-20 text-foreground" aria-label="Upload cutoff of the group in percent" /> %
+                      Uploads fail above <Input v-model="o.grace" type="number" min="100" :placeholder="String(draft.grace)" class="w-20 text-foreground" aria-label="Upload cutoff of the group in percent" /> %
                     </label>
                   </template>
                   <IconButton label="Remove this override" class="ml-auto text-muted-foreground" @click="removeOverride(i)"><Trash2 class="size-4" /></IconButton>
@@ -437,7 +440,7 @@ async function save() {
             <section id="user-overrides" class="scroll-mt-24">
               <div class="flex min-h-14 flex-wrap items-center gap-x-3 gap-y-2 px-5 py-3">
                 <IconTile :icon="UserCog" size="sm" />
-                <h3 class="min-w-0 flex-1 text-sm font-medium text-foreground">User caps <span class="block type-secondary font-normal">Groups that single users may create</span></h3>
+                <h3 class="min-w-0 flex-1 text-sm font-medium text-foreground">Group limits by user</h3>
                 <span v-if="!draft.userCaps.length" class="type-secondary max-sm:hidden">None</span>
                 <div class="relative w-full sm:w-64">
                   <Input v-model="userQuery" class="h-8" placeholder="Find a user" aria-label="Find a user" />

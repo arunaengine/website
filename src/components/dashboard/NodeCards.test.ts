@@ -42,8 +42,8 @@ describe('node cards', () => {
   it('adds how long a node runs to its facts only when its start is known', async () => {
     const started = new Date(Date.now() - (3 * 86_400 + 4 * 3_600 + 30) * 1000).toISOString()
     const shown = await text([node(), node({ node_id: 'b', api: 'https://api.node-3.example.org' })], [], { startedAt: { '12D3KooWHashHashHash': started } })
-    expect(shown).toContain('node-2 Online 2 KiB on disk Up 3 days 4 hours')
-    expect(shown).toContain('node-3 Online 2 KiB on disk')
+    expect(shown).toContain('node-2 Online Role Storage Runtime None Up 3 days 4 hours')
+    expect(shown).toContain('node-3 Online Role Storage Runtime None')
     expect(shown).not.toContain('Up 0')
     expect(shown.match(/ Up /g)).toHaveLength(1)
   })
@@ -59,9 +59,9 @@ describe('node cards', () => {
 
   it('marks an online node with a check and names only an unconfirmed one, with one line of facts', async () => {
     const shown = await text([node({ load: 790 }), node({ node_id: 'b', present: false, api: 'https://api.node-3.example.org' })])
-    expect(shown).toContain('node-2 Online 2 KiB on disk CPU 79%')
+    expect(shown).toContain('node-2 Online Role Storage Runtime None CPU load 79%')
     // `configured` presence is no evidence of an outage, so the card never says Offline.
-    expect(shown).toContain('node-3 Not confirmed 2 KiB on disk')
+    expect(shown).toContain('node-3 Not confirmed Role Storage Runtime None')
     expect(shown).not.toContain('Offline')
     expect(shown).not.toMatch(/connected/i)
   })
@@ -71,9 +71,9 @@ describe('node cards', () => {
       node({ labels: { 'aruna-engine.org/location': 'Giessen' } }),
       node({ node_id: 'm', kind: 'management', placement: { location: 'default', weight: 1, full: false, draining: false }, api: 'https://api.mgmt.example.org' }),
     ])
-    expect(shown).toContain('node-2 Giessen Online 2 KiB on disk')
+    expect(shown).toContain('node-2 Giessen Online Role Storage Runtime None')
     // The header keeps only name and state, so a long name has room.
-    expect(shown).toContain('mgmt Online 2 KiB on disk')
+    expect(shown).toContain('mgmt Online Role Management Runtime None')
     expect(shown).not.toContain('default')
     expect(shown).not.toContain('server')
   })
@@ -86,12 +86,21 @@ describe('node cards', () => {
       node({ node_id: 'c', api: 'https://api.node-4.example.org', jobs: 0, imports: 0 }),
       node({ node_id: 'd', api: 'https://api.node-5.example.org' }),
     ], devices)
-    expect(shown).toContain('node-2 Online 2 KiB on disk Importing, 8 jobs')
-    expect(shown).toContain('node-3 Online 2 KiB on disk Busy, 1 job')
+    expect(shown).toContain('node-2 Online Role Storage Runtime None Importing')
+    expect(shown).toContain('node-3 Online Role Storage Runtime None Running jobs')
     // No count, or a zero, shows nothing.
-    expect(shown).toContain('node-4 Online 2 KiB on disk node-5')
-    expect(shown.match(/Importing|Busy/g)).toHaveLength(2)
+    expect(shown).toContain('node-4 Online Role Storage Runtime None node-5')
+    expect(shown.match(/Importing|Running jobs/g)).toHaveLength(2)
     expect(shown).toContain('2 devices, 1 active')
+  })
+
+  it('names the stored data and the jobs of each node when the page has no place for them', async () => {
+    const shown = await text([node({ jobs: 1 })], [], { figures: true })
+    expect(shown).toContain('Role Storage Runtime None On disk 2 KiB Busy, 1 job')
+  })
+
+  it('says what a node without a report does not tell', async () => {
+    expect(await text([{ ...node(), info: null }], [], { figures: true })).toContain('Role Storage Runtime Not reported On disk Not reported')
   })
 
   it('names the serving node, adds full or draining to the facts, and offers details on request', async () => {
@@ -100,8 +109,8 @@ describe('node cards', () => {
     expect(await text([full, other])).not.toContain('Details')
 
     const shown = await text([full, other], [], { details: true, localNodeId: '12D3KooWHashHashHash' })
-    expect(shown).toContain('node-2 This node Online 2 KiB on disk Full Draining Details')
-    expect(shown).toContain('node-3 Online 2 KiB on disk Details')
+    expect(shown).toContain('node-2 This node Full Draining Online Role Storage Runtime None Details')
+    expect(shown).toContain('node-3 Online Role Storage Runtime None Details')
   })
 
   it('offers a rename on each card only when renaming is allowed', async () => {

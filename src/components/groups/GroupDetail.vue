@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import PageHeader from '@/components/dashboard/PageHeader.vue'
 import OverviewCell from '@/components/dashboard/OverviewCell.vue'
+import ShareNames from '@/components/dashboard/ShareNames.vue'
 import RecentRunsCard from '@/components/dashboard/RecentRunsCard.vue'
 import Button from '@/components/ui/Button.vue'
 import CopyButton from '@/components/ui/CopyButton.vue'
@@ -519,22 +520,21 @@ function withRest(parts: Share[], total: number, text: (value: number) => string
   const all: Share[] = rest > 0 ? [...parts, { label: 'Other buckets', value: rest, tone: 'muted', text: text(rest) }] : parts
   return all.length ? all : [{ label: 'None', value: 0, tone: 'muted' }]
 }
-const filesText = (count: number) => `${formatCount(count)} ${count === 1 ? 'file' : 'files'}`
 const bars = computed(() => {
   const total = objectCounts.value?.total
   const rows = bucketRows.value.map((row) => ({ name: row.bucket, node: usageNode(row.hits[0]!) }))
   if (buckets.value === null || total === undefined || !docsRead.value || !rows.every((row) => listed.answered(row.name, row.node))) return null
-  const read = rows.flatMap((row) => { const found = listed.usageOf(row.name, row.node); return found ? [{ label: row.name, bytes: found.logical_bytes, objects: found.objects }] : [] })
+  const read = rows.flatMap((row) => { const found = listed.usageOf(row.name, row.node); return found ? [{ label: truncateMiddle(row.name, 14, 12), bytes: found.logical_bytes, objects: found.objects }] : [] })
   if (rows.length && !read.length) return null
   const stored = steppedShares(read.map((row) => ({ label: row.label, value: row.bytes, text: formatBinary(row.bytes) })))
-  const files = stored.map((share) => { const objects = read.find((row) => row.label === share.label)!.objects; return { ...share, value: objects, text: filesText(objects) } })
+  const files = stored.map((share) => { const objects = read.find((row) => row.label === share.label)!.objects; return { ...share, value: objects, text: formatCount(objects) } })
   const access = (records: MetadataDocumentListItem[]): Share[] => {
     const open = records.filter((doc) => doc.public).length
     return [{ label: 'Public', value: open, tone: 'royal' }, { label: 'Private', value: records.length - open, tone: 'indigo' }]
   }
   return {
     stored: withRest(stored, storageBytes.value, formatBinary),
-    files: withRest(files, total, filesText),
+    files: withRest(files, total, formatCount),
     datasets: access((docs.value ?? []).filter((doc) => !kindWord(doc))),
     runs: access((docs.value ?? []).filter((doc) => kindWord(doc) === 'Run record')),
   }
@@ -665,13 +665,14 @@ async function leave() {
           <NextStep v-if="mayJoin" :icon="UserPlus" title="Join this group" text="Needs approval by a group admin">
             <JoinRequestButton :group-id="group.group_id" :group-name="group.display_name" primary />
           </NextStep>
-          <div v-if="usage" class="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-            <OverviewCell id="storage-use" class="scroll-mt-24" label="Storage" :icon="HardDrive" :parts="quotaStatus?.quota_bytes == null ? bars?.stored : undefined" :to="isMember && quotaStatus?.quota_bytes == null ? { name: 'buckets', query: { group: group.group_id } } : undefined" info="Stored data counts against the quota; referenced data stays at its source.">
+          <!-- Storage and Files name buckets under their bars, so they take the wider places. -->
+          <div v-if="usage" class="grid grid-cols-2 gap-3 max-sm:[&>:nth-child(-n+2)]:col-span-2 sm:gap-4 xl:grid-cols-[1.5fr_1.5fr_1fr_1fr]">
+            <OverviewCell id="storage-use" class="@container scroll-mt-24" label="Storage" :icon="HardDrive" :parts="quotaStatus?.quota_bytes == null ? bars?.stored : undefined" :to="isMember && quotaStatus?.quota_bytes == null ? { name: 'buckets', query: { group: group.group_id } } : undefined" info="Stored data counts against the quota; referenced data stays at its source.">
               <template #value>{{ formatBinary(storageBytes) }}</template>
               <template v-if="quotaStatus?.quota_bytes != null" #unit>of {{ formatBytes(quotaStatus.quota_bytes) }}</template>
+              <template v-else #unit>{{ quotaStatus ? 'no quota' : 'quota unknown' }}</template>
+              <ShareNames v-if="quotaStatus?.quota_bytes == null && bars" :parts="bars.stored" />
               <span v-if="referenceBytes"><b>{{ formatBytes(referenceBytes) }}</b> referenced</span>
-              <span v-if="quotaStatus && quotaStatus.quota_bytes == null">No quota</span>
-              <span v-else-if="!quotaStatus">Quota unknown</span>
               <span v-if="quotaStatus?.ceiling_bytes != null"><b>{{ formatBytes(quotaStatus.ceiling_bytes) }}</b> hard cap</span>
               <template v-if="quotaStatus?.quota_bytes != null" #action>
                 <QuotaBar
@@ -686,9 +687,10 @@ async function leave() {
                 />
               </template>
             </OverviewCell>
-            <OverviewCell label="Files" :icon="Files" :parts="bars?.files" :to="isMember ? { name: 'buckets', query: { group: group.group_id } } : undefined">
+            <OverviewCell class="@container" label="Files" :icon="Files" :parts="bars?.files" :to="isMember ? { name: 'buckets', query: { group: group.group_id } } : undefined">
               <template #value>{{ objectCounts ? formatCount(objectCounts.total) : 'Unknown' }}</template>
-              <span v-if="bucketsCounted"><b>{{ bucketsComplete ? '' : 'at least ' }}{{ formatCount(bucketRows.length) }}</b> {{ bucketRows.length === 1 ? 'bucket' : 'buckets' }}</span>
+              <template v-if="bucketsCounted" #unit>in {{ bucketsComplete ? '' : 'at least ' }}{{ formatCount(bucketRows.length) }} {{ bucketRows.length === 1 ? 'bucket' : 'buckets' }}</template>
+              <ShareNames v-if="bars" :parts="bars.files" />
             </OverviewCell>
             <OverviewCell label="Datasets" :icon="FileJson2" :parts="bars?.datasets" :to="{ name: 'datasets', query: { group: group.group_id } }">
               <template #value>{{ purposeCountLabel(purposeCounts.datasets) }}</template>

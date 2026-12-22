@@ -154,6 +154,7 @@ const GroupDetail = compileClientComponent(new URL('./GroupDetail.vue', import.m
   '@/components/dashboard/PageHeader.vue': moduleDefault(
     defineComponent((_, { slots }) => () => h('header', [h('h1', slots.title?.()), slots.description?.(), h('div', slots.actions?.())])),
   ),
+  '@/components/dashboard/ShareNames.vue': moduleDefault(defineComponent({ props: { parts: Array }, setup: (props) => () => h('i', (props.parts as Array<{ label: string }>).map((part) => part.label).join(' ')) })),
   '@/components/dashboard/OverviewCell.vue': moduleDefault(OverviewCellStub),
   '@/components/dashboard/RecentRunsCard.vue': moduleDefault(Empty),
   '@/components/ui/CopyButton.vue': moduleDefault(Empty),

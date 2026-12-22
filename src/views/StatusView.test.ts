@@ -110,7 +110,7 @@ describe('realm node cards', () => {
 
     const text = await renderedText()
 
-    expect(text).toContain('Giessen storage This node eu-west Online 2 KiB on disk Details')
+    expect(text).toContain('Giessen storage This node eu-west Online Role Storage Runtime None Details')
     expect(text).not.toMatch(/connected/i)
     expect(text).not.toContain('SERVER')
     // Labels wait behind Details.
@@ -222,7 +222,7 @@ describe('device summary', () => {
     // One node per place needs no list of places; the card names it.
     expect(text).not.toContain('eu-west=1')
     // A node that reports nothing leaves its figures unknown, never zero.
-    expect(text).toContain('Stored Unknown Jobs Unknown')
+    expect(text).toContain('Data on disk Unknown Jobs Unknown')
     expect(text).not.toContain('(not in placement map)')
     // A plain line instead of the DHT term, with the replication beside it.
     expect(text).toContain('1/1 online Metadata on 2 nodes')
