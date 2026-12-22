@@ -61,7 +61,7 @@ function timeLabel(iso: string): string {
         :class="highlightId === entity.id ? 'ring-2 ring-inset ring-chosen-edge' : ''"
       >
         <div class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-          <component :is="iconOf(entity.kind)" class="h-4 w-4 shrink-0 text-primary/70" />
+          <component :is="iconOf(entity.kind)" class="h-4 w-4 shrink-0 text-tone-aqua" />
           <h3 class="min-w-0 truncate text-sm font-semibold text-foreground" :title="entity.id">{{ entity.name }}</h3>
           <span v-if="entity.profileLabel" class="text-xs font-normal text-muted-foreground">{{ entity.profileLabel }}</span>
           <span v-if="entity.types.length" class="font-mono text-xs text-muted-foreground/70">{{ spaced(entity.types) }}</span>
@@ -80,7 +80,7 @@ function timeLabel(iso: string): string {
 
       <div v-if="comments.length" class="px-5 py-4">
         <h3 class="mb-2 flex items-center gap-1.5 font-display text-sm font-semibold text-foreground">
-          <MessageSquare class="h-3.5 w-3.5 text-primary/60" />
+          <MessageSquare class="h-3.5 w-3.5 text-muted-foreground" />
           Comments
           <span class="text-xs font-normal text-muted-foreground">{{ comments.length }}</span>
         </h3>

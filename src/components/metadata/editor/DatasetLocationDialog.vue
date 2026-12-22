@@ -249,7 +249,7 @@ const fullPath = computed(() => {
               @click="emit('update', { ...draft, visibility: option.value })"
             >
               <span class="flex items-center gap-1.5 text-xs font-medium text-foreground">
-                <component :is="option.icon" class="h-3.5 w-3.5 text-primary/70" />
+                <component :is="option.icon" class="h-3.5 w-3.5 text-tone-navy" />
                 {{ option.label }}
               </span>
               <span class="mt-0.5 block text-xs text-muted-foreground">{{ option.hint }}</span>

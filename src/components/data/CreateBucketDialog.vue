@@ -30,7 +30,7 @@ import { fillTemplate } from '@/lib/bucketNaming'
 import { readFreeSpace } from '@/lib/bucketPlace'
 import { defaultPlacement, type Placement } from '@/lib/distribution'
 import { formatBytes } from '@/lib/utils'
-import { FolderPlus, Link, Network, PackagePlus, Server, Table2 } from '@lucide/vue'
+import { FolderPlus, Link, PackagePlus, Server, Table2 } from '@lucide/vue'
 
 const props = defineProps<{ open: boolean; groupId: string | null; nodeId: string | null }>()
 const emit = defineEmits<{
@@ -311,14 +311,14 @@ function spreadCreated(outcome: AdmissionResponse) {
               :class="spread ? 'border-chosen-edge bg-chosen' : 'border-input hover:bg-muted/50'"
             >
               <input type="radio" name="bucket-node" class="accent-primary" :checked="spread" @change="pick(SPREAD)" />
-              <Network class="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+              <Server class="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
               <span class="min-w-0 flex-1">
                 <span class="block font-medium text-foreground">Spread over several nodes</span>
               </span>
             </label>
           </div>
         </fieldset>
-        <Button v-if="spread" variant="outline" @click="storageOpen = true"><Network class="h-4 w-4" /> Change the nodes and copies</Button>
+        <Button v-if="spread" variant="outline" @click="storageOpen = true"><Server class="h-4 w-4" /> Change the nodes and copies</Button>
         <p v-if="!places.length" class="text-xs text-muted-foreground">No reachable node known</p>
 
         <RefusalNote v-if="error" :message="error" />

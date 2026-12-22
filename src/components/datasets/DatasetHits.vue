@@ -5,6 +5,7 @@ import Button from '@/components/ui/Button.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import ErrorPanel from '@/components/ui/ErrorPanel.vue'
 import Pagination from '@/components/ui/Pagination.vue'
+import SectionHeading from '@/components/ui/SectionHeading.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
 import DatasetCard from '@/components/datasets/DatasetCard.vue'
 import { useAruna } from '@/composables/useAruna'
@@ -59,11 +60,7 @@ const { realm } = useAruna()
   </section>
 
   <section v-else-if="visibleResults.length" :aria-busy="searchBusy">
-    <div class="mb-3 flex items-center gap-2">
-      <FileJson2 class="h-4 w-4 text-primary" />
-      <h2 class="font-display text-sm font-semibold text-foreground">{{ textQuery ? 'Dataset results' : 'Datasets with this profile' }}</h2>
-      <span v-if="searchStale" class="text-xs text-muted-foreground">(previous results)</span>
-    </div>
+    <SectionHeading :title="textQuery ? 'Datasets' : 'Datasets with this profile'" :icon="FileJson2" :count="searchStale ? 'Previous results' : undefined" />
     <div class="grid gap-4 transition-opacity sm:grid-cols-2 lg:grid-cols-3" :class="searchStale ? 'opacity-40' : ''">
       <template v-for="line in visibleResults" :key="line.hit.document_id">
         <DatasetCard
@@ -80,7 +77,7 @@ const { realm } = useAruna()
         <RouterLink
           v-else
           :to="{ name: 'dataset', params: { id: line.hit.document_id } }"
-          class="surface group flex h-full flex-col gap-3 p-4 transition-shadow hover:shadow-md"
+          class="surface surface-link group flex h-full flex-col gap-3 p-4"
         >
           <span class="w-fit text-xs text-muted-foreground">Purpose unknown</span>
           <div>

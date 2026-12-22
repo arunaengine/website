@@ -520,7 +520,7 @@ const isEmpty = computed(
                           title="Contains files referenced from an external source"
                         >
                           <Link2
-                            class="h-3 w-3 text-primary/40"
+                            class="h-3 w-3 text-muted-foreground"
                             aria-label="Contains files referenced from an external source"
                           />
                         </span>
@@ -554,7 +554,7 @@ const isEmpty = computed(
                           title="Referenced from an external source"
                         >
                           <Link2
-                            class="h-3 w-3 text-primary/40"
+                            class="h-3 w-3 text-muted-foreground"
                             aria-label="Referenced from an external source"
                           />
                         </span>

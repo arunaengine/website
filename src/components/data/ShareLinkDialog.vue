@@ -229,7 +229,7 @@ const expiresText = (at: string | null) => (at ? formatDateTime(at) : 'No expiry
                 <td class="whitespace-nowrap py-1.5 text-right">
                   <template v-if="share.status === 'active'">
                     <Button variant="ghost" size="icon-sm" :disabled="rowBusy === share.id" aria-label="Copy link" title="Copy link" @click="copyExisting(share)"><Copy class="h-3.5 w-3.5" /></Button>
-                    <Button variant="ghost" size="sm" class="text-destructive" :disabled="rowBusy === share.id" @click="revoke(share)">Revoke</Button>
+                    <Button variant="outline" size="sm" :disabled="rowBusy === share.id" @click="revoke(share)">Revoke</Button>
                   </template>
                 </td>
               </tr>

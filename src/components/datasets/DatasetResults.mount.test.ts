@@ -59,6 +59,8 @@ const DatasetResults = compileClientComponent(new URL('./DatasetResults.vue', im
   '@/components/ui/Button.vue': moduleDefault(ButtonStub),
   '@/components/ui/EmptyState.vue': moduleDefault(defineComponent({ props: { title: String, description: String }, setup: (props) => () => h('div', `${props.title}. ${props.description}`) })),
   '@/components/ui/Notice.vue': moduleDefault(Pass),
+  '@/components/groups/GroupMark.vue': moduleDefault({ render: () => null }),
+  '@/components/ui/SectionHeading.vue': moduleDefault(defineComponent({ props: { title: String, count: String }, setup: (props, { slots }) => () => h('header', [props.title, props.count, slots.actions?.()]) })),
   '@/components/ui/Spinner.vue': moduleDefault(defineComponent({ props: { label: String }, setup: (props) => () => h('span', props.label) })),
   '@/components/datasets/DatasetHits.vue': moduleDefault(defineComponent(() => () => null)),
   '@/components/datasets/DatasetObjectResults.vue': moduleDefault(defineComponent(() => () => null)),

@@ -7,7 +7,9 @@ import Badge from '@/components/ui/Badge.vue'
 import Button from '@/components/ui/Button.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import Notice from '@/components/ui/Notice.vue'
+import SectionHeading from '@/components/ui/SectionHeading.vue'
 import Spinner from '@/components/ui/Spinner.vue'
+import GroupMark from '@/components/groups/GroupMark.vue'
 import DatasetHits from '@/components/datasets/DatasetHits.vue'
 import DatasetObjectResults from '@/components/datasets/DatasetObjectResults.vue'
 import { useAruna } from '@/composables/useAruna'
@@ -80,35 +82,33 @@ function bucketHitRoute(hit: BucketSearchHit): RouteLocationRaw {
   <DatasetObjectResults v-if="showKind('objects')" :state="state" />
 
   <section v-if="showKind('groups') && groupMatches.length">
-    <div class="mb-3 flex items-center gap-2">
-      <Users class="h-4 w-4 text-primary" />
-      <h2 class="font-display text-sm font-semibold text-foreground">Groups</h2>
-      <span class="text-xs text-muted-foreground">{{ groupMatches.length }}</span>
-    </div>
+    <SectionHeading title="Groups" :icon="Users" :count="String(groupMatches.length)" />
     <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
       <RouterLink
         v-for="group in groupMatches"
         :key="group.id"
         :to="{ name: 'group', params: { id: group.id } }"
-        class="surface flex flex-col gap-1 p-4 transition-shadow hover:shadow-md"
+        class="surface surface-link flex items-start gap-3 p-4"
       >
-        <div class="text-sm font-medium text-foreground">{{ group.name }}</div>
-        <p v-if="group.description" class="line-clamp-2 text-xs text-muted-foreground">{{ group.description }}</p>
+        <GroupMark :id="group.id" :name="group.name" size="sm" />
+        <span class="min-w-0">
+          <span class="block text-sm font-medium text-foreground">{{ group.name }}</span>
+          <span v-if="group.description" class="line-clamp-2 text-[13px] leading-[18px] text-muted-foreground">{{ group.description }}</span>
+        </span>
       </RouterLink>
     </div>
   </section>
 
   <section v-if="showKind('buckets') && (bucketResults.length || bucketsSearching || bucketsError || bucketsPartial)" :aria-busy="bucketsSearching">
-    <div class="mb-3 flex flex-wrap items-center gap-2">
-      <Package class="h-4 w-4 text-primary" />
-      <h2 class="font-display text-sm font-semibold text-foreground">Buckets</h2>
-      <Spinner v-if="bucketsSearching" show-label label="Searching…" />
-      <span v-else class="text-xs text-muted-foreground">{{ bucketResults.length }}</span>
-      <span v-if="bucketsPartial && !bucketsSearching" role="status" class="flex items-center gap-1 text-xs text-status-warn">
-        <AlertTriangle class="h-3.5 w-3.5" />
-        {{ bucketNodesQueried - bucketNodesFailed }} of {{ bucketNodesQueried }} nodes answered
-      </span>
-    </div>
+    <SectionHeading title="Buckets" :icon="Package" :count="bucketsSearching ? undefined : String(bucketResults.length)">
+      <template #actions>
+        <Spinner v-if="bucketsSearching" show-label label="Searching…" />
+        <span v-else-if="bucketsPartial" role="status" class="flex items-center gap-1 text-xs text-status-warn">
+          <AlertTriangle class="h-3.5 w-3.5" />
+          {{ bucketNodesQueried - bucketNodesFailed }} of {{ bucketNodesQueried }} nodes answered
+        </span>
+      </template>
+    </SectionHeading>
     <p v-if="bucketsError" class="mb-3 text-xs text-destructive">{{ bucketsError }}</p>
     <p v-else-if="bucketsPartial && !bucketsSearching && !bucketResults.length" class="text-xs text-muted-foreground">No bucket matched on the nodes that answered.</p>
     <div class="flex flex-wrap gap-2 transition-opacity" :class="bucketsSearching && bucketResults.length ? 'opacity-40' : ''">
@@ -116,9 +116,9 @@ function bucketHitRoute(hit: BucketSearchHit): RouteLocationRaw {
         v-for="hit in bucketResults"
         :key="hit.arn"
         :to="bucketHitRoute(hit)"
-        class="surface inline-flex items-center gap-2 px-3 py-2 text-sm transition-shadow hover:shadow-md"
+        class="surface surface-link inline-flex items-center gap-2 px-3 py-2 text-sm"
       >
-        <Package class="h-3.5 w-3.5 text-primary/70" />
+        <Package class="h-3.5 w-3.5 text-tone-royal" />
         <span class="font-mono text-xs font-medium text-foreground">{{ hit.bucket }}</span>
         <Badge :variant="isLocalNode(hit.node_id) ? 'accent' : 'outline'" size="sm" :title="hit.node_id">
           {{ isLocalNode(hit.node_id) ? 'this node' : nodeDisplayName(hit.node_id) }}
@@ -131,12 +131,9 @@ function bucketHitRoute(hit: BucketSearchHit): RouteLocationRaw {
   </section>
 
   <section v-if="showKind('people') && (peopleResults.length || peopleSearching || peopleError)" :aria-busy="peopleSearching">
-    <div class="mb-3 flex items-center gap-2">
-      <UserRound class="h-4 w-4 text-primary" />
-      <h2 class="font-display text-sm font-semibold text-foreground">Users</h2>
-      <Spinner v-if="peopleSearching" show-label label="Searching…" />
-      <span v-else-if="!peopleError" class="text-xs text-muted-foreground">{{ peopleResults.length }}</span>
-    </div>
+    <SectionHeading title="Users" :icon="UserRound" :count="peopleSearching || peopleError ? undefined : String(peopleResults.length)">
+      <template #actions><Spinner v-if="peopleSearching" show-label label="Searching…" /></template>
+    </SectionHeading>
     <Notice v-if="peopleError && !peopleSearching" tone="error" class="mb-3 flex flex-wrap items-center gap-2">
       <span>{{ peopleError }}</span>
       <Button variant="outline" size="sm" class="ml-auto" @click="retryPeople">Retry</Button>
@@ -146,9 +143,9 @@ function bucketHitRoute(hit: BucketSearchHit): RouteLocationRaw {
         v-for="hit in peopleResults"
         :key="hit.user_id"
         :to="{ name: 'user', params: { id: hit.user_id } }"
-        class="surface inline-flex items-center gap-2 px-3 py-2 text-sm transition-shadow hover:shadow-md"
+        class="surface surface-link inline-flex items-center gap-2 px-3 py-2 text-sm"
       >
-        <UserRound class="h-3.5 w-3.5 text-primary/70" />
+        <UserRound class="h-3.5 w-3.5 text-tone-navy" />
         <span class="font-medium text-foreground">{{ hit.name }}</span>
         <span class="font-mono text-xs text-muted-foreground" :title="hit.user_id">{{ shortUserId(hit.user_id) }}</span>
       </RouterLink>

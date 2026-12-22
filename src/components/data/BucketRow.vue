@@ -8,7 +8,7 @@ import { spaced } from '@/lib/utils'
 import { useRealmNodes } from '@/composables/useRealmNodes'
 import type { BucketJob } from '@/lib/api'
 import type { UsageParts } from '@/composables/useBucketUsage'
-import { Database, Files, FolderSync, Globe, Network, Package, Pin, Table2, TriangleAlert } from '@lucide/vue'
+import { Database, Files, FolderSync, Globe, Package, Pin, Server, Table2, TriangleAlert } from '@lucide/vue'
 import { computed, onMounted, ref, watch, type Component } from 'vue'
 import { RouterLink } from 'vue-router'
 import { splitName } from '@/lib/objectListing'
@@ -134,9 +134,9 @@ const marks = computed<Mark[]>(() => {
     list.push({ id: 'sync', icon: FolderSync, tooltip, heading: 'Synced with', links: props.syncedWith, note: partners.length ? undefined : 'Another bucket on the same node' })
   }
   if (props.nodes.length) {
-    list.push({ id: 'spread', icon: Network, tooltip: `Spread over ${names(props.nodes.map((id) => realmNodes.displayName(id)))}`, heading: 'Spread over', links: props.nodes })
+    list.push({ id: 'spread', icon: Server, tooltip: `Spread over ${names(props.nodes.map((id) => realmNodes.displayName(id)))}`, heading: 'Spread over', links: props.nodes })
   } else if (props.nodeCount) {
-    list.push({ id: 'spread', icon: Network, tooltip: `Spread over ${props.nodeCount} nodes`, heading: 'Spread over', links: [], note: `${props.nodeCount} nodes` })
+    list.push({ id: 'spread', icon: Server, tooltip: `Spread over ${props.nodeCount} nodes`, heading: 'Spread over', links: [], note: `${props.nodeCount} nodes` })
   }
   return list
 })
@@ -200,8 +200,8 @@ function onClick() {
     @contextmenu="pressed && $event.preventDefault()"
   >
     <IconTile v-if="columns" :icon="kindIcon" size="sm" />
-    <Table2 v-else-if="table" class="mt-0.5 h-4 w-4 shrink-0 text-primary" role="img" aria-label="Table bucket" />
-    <component :is="database ? Database : Package" v-else class="mt-0.5 h-4 w-4 shrink-0" :class="database || active ? 'text-primary' : 'text-primary/80'" aria-hidden="true" />
+    <Table2 v-else-if="table" class="mt-0.5 h-4 w-4 shrink-0 text-tone-royal" role="img" aria-label="Table bucket" />
+    <component :is="database ? Database : Package" v-else class="mt-0.5 h-4 w-4 shrink-0 text-tone-royal" aria-hidden="true" />
     <div class="min-w-0 flex-1">
       <div class="flex min-w-0 items-center gap-1.5">
         <Tooltip v-if="$slots.tooltip" side="right">

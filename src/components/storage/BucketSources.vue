@@ -14,7 +14,7 @@ import { usePagedList } from '@/composables/usePagedList'
 import { useRealmNodes } from '@/composables/useRealmNodes'
 import { sourceRows } from '@/lib/bucketSources'
 import { truncateMiddle } from '@/lib/utils'
-import { FolderInput, FolderOpen, FolderSync } from '@lucide/vue'
+import { FolderInput, FolderSync, HardDrive } from '@lucide/vue'
 
 // `nodes`: the nodes that own the bucket, null for this node; null while they are not known.
 const props = defineProps<{ bucket: string; nodes: (string | null)[] | null; groupId?: string | null }>()
@@ -59,7 +59,7 @@ const unknown = computed(() => {
       <div v-if="loading && !rows.length" class="p-5"><Skeleton class="h-8 w-64" /></div>
       <ul v-else-if="rows.length" class="divide-y divide-border-subtle">
         <li v-for="row in shown" :key="row.key" class="flex items-center gap-3 px-5 py-3.5">
-          <IconTile :icon="row.question === 'sync' ? FolderSync : FolderOpen" size="sm" />
+          <IconTile :icon="row.question === 'sync' ? FolderSync : HardDrive" size="sm" />
           <div class="min-w-0 flex-1">
             <p class="break-words text-sm font-medium text-foreground">{{ row.label }}</p>
             <p class="break-words text-[13px] leading-[18px] text-muted-foreground">{{ row.value }}</p>

@@ -6,7 +6,7 @@ import EmptyState from '@/components/ui/EmptyState.vue'
 import ExternalLink from '@/components/ui/ExternalLink.vue'
 import ListPager from '@/components/ui/ListPager.vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
-import { Layers, Link2, Pencil } from '@lucide/vue'
+import { FileJson2, Link2, Pencil } from '@lucide/vue'
 import { useAruna } from '@/composables/useAruna'
 import { usePagedList } from '@/composables/usePagedList'
 import type { MetadataDocumentListItem } from '@/lib/api'
@@ -73,7 +73,7 @@ function displayName(link: SubcrateLink): string {
 
 <template>
   <section>
-    <SectionHeading title="Linked datasets" :icon="Layers" :count="links.length ? String(links.length) : undefined">
+    <SectionHeading title="Linked datasets" :icon="FileJson2" :count="links.length ? String(links.length) : undefined">
       <template #actions>
         <span v-if="isProject" class="text-xs font-normal text-muted-foreground">Project dataset</span>
         <Button v-if="canWrite" as-child variant="outline" size="sm">
@@ -87,7 +87,7 @@ function displayName(link: SubcrateLink): string {
       <ul v-if="links.length" class="divide-y divide-border-subtle">
         <li v-for="link in shown" :key="link.iri" class="flex items-center justify-between gap-3 px-5 py-2.5 text-sm">
           <div class="flex min-w-0 items-center gap-2.5">
-            <Layers class="h-4 w-4 shrink-0 text-muted-foreground" />
+            <FileJson2 class="h-4 w-4 shrink-0 text-muted-foreground" />
             <div class="min-w-0">
               <RouterLink
                 v-if="resolveDocumentId(link)"

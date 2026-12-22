@@ -7,6 +7,7 @@ import Button from '@/components/ui/Button.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import Notice from '@/components/ui/Notice.vue'
 import Select from '@/components/ui/Select.vue'
+import SectionHeading from '@/components/ui/SectionHeading.vue'
 import Spinner from '@/components/ui/Spinner.vue'
 import CoverageIcon from '@/components/search/CoverageIcon.vue'
 import CoverageStatsModal from '@/components/search/CoverageStatsModal.vue'
@@ -62,28 +63,28 @@ function objectHitRoute(hit: ObjectSearchHit): RouteLocationRaw {
 
 <template>
   <section :aria-busy="objectsSearching || objectLoadingSection === 'objects'">
-    <div class="mb-3 flex flex-wrap items-center gap-2">
-      <Files class="h-4 w-4 text-primary" />
-      <h2 class="font-display text-sm font-semibold text-foreground">Files</h2>
-      <Spinner v-if="objectsSearching" show-label label="Searching…" />
-      <CoverageIcon
-        v-if="objectCoverageShown"
-        :complete="objectCoverageComplete"
-        @click="showCoverageStats = true"
-      />
-      <div class="ml-auto flex flex-wrap items-center gap-2">
-        <Select
-          v-model="objectSearchMode"
-          :options="objectModeOptions"
-          aria-label="File search mode"
-          class="h-8 w-auto text-xs"
+    <SectionHeading title="Files" :icon="Files">
+      <template #actions>
+        <Spinner v-if="objectsSearching" show-label label="Searching…" />
+        <CoverageIcon
+          v-if="objectCoverageShown"
+          :complete="objectCoverageComplete"
+          @click="showCoverageStats = true"
         />
-        <Button v-if="objectResults.length && objectCoverage" variant="outline" size="sm" @click="downloadObjectResults">
-          <Download class="h-3.5 w-3.5" />
-          {{ objectInventoryPartial ? 'Export with manifest' : 'Export JSON' }}
-        </Button>
-      </div>
-    </div>
+        <div class="ml-auto flex flex-wrap items-center gap-2">
+          <Select
+            v-model="objectSearchMode"
+            :options="objectModeOptions"
+            aria-label="File search mode"
+            class="h-8 w-auto text-xs"
+          />
+          <Button v-if="objectResults.length && objectCoverage" variant="outline" size="sm" @click="downloadObjectResults">
+            <Download class="h-3.5 w-3.5" />
+            {{ objectInventoryPartial ? 'Export with manifest' : 'Export JSON' }}
+          </Button>
+        </div>
+      </template>
+    </SectionHeading>
 
     <!-- Object inventory coverage is intentionally before every hit. -->
     <Notice

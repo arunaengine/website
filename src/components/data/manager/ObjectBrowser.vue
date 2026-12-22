@@ -1056,13 +1056,13 @@ async function onDrop(event: DragEvent) {
                   </Badge>
                   <ArrowLeftRight
                     v-if="!wholeBucketSynced && keyIsSynced(folder.prefix)"
-                    class="h-3 w-3 shrink-0 text-primary/40"
+                    class="h-3 w-3 shrink-0 text-muted-foreground"
                     aria-label="Covered by a sync relationship"
                   />
                   <!-- Tooltip lives on a span: title on inline svg is unreliable. -->
                   <Tooltip v-if="references.prefixHasReferences(folder.prefix)">
                     <span class="shrink-0" tabindex="0">
-                      <Link2 class="h-3 w-3 text-primary/40" aria-label="Contains referenced files" />
+                      <Link2 class="h-3 w-3 text-muted-foreground" aria-label="Contains referenced files" />
                     </span>
                     <template #content>{{ prefixReferenceSummary(folder.prefix) }}</template>
                   </Tooltip>
@@ -1140,12 +1140,12 @@ async function onDrop(event: DragEvent) {
                   </Badge>
                   <ArrowLeftRight
                     v-if="!wholeBucketSynced && keyIsSynced(object.key)"
-                    class="h-3 w-3 shrink-0 text-primary/40"
+                    class="h-3 w-3 shrink-0 text-muted-foreground"
                     aria-label="Covered by a sync relationship"
                   />
                   <Tooltip v-if="references.keyIsReferenced(object.key)">
                     <span class="shrink-0" tabindex="0">
-                      <Link2 class="h-3 w-3 text-primary/40" :aria-label="referencedFrom(object.key)" />
+                      <Link2 class="h-3 w-3 text-muted-foreground" :aria-label="referencedFrom(object.key)" />
                     </span>
                     <template #content>{{ referencedFrom(object.key) }}</template>
                   </Tooltip>

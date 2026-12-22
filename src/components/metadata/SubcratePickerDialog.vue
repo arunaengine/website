@@ -12,7 +12,7 @@ import DialogClose from '@/components/ui/DialogClose.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import Notice from '@/components/ui/Notice.vue'
 import Spinner from '@/components/ui/Spinner.vue'
-import { Check, Layers } from '@lucide/vue'
+import { Check, FileJson2 } from '@lucide/vue'
 import { useAruna } from '@/composables/useAruna'
 import { listMetadataPage } from '@/composables/aruna/catalog'
 import { useRemotePicker } from '@/composables/usePicker'
@@ -129,7 +129,7 @@ async function confirm() {
   <Dialog :open="props.open" @update:open="(v: boolean) => emit('update:open', v)">
     <DialogContent class="max-w-md">
       <DialogHeader>
-        <DialogTitle :icon="Layers">Link datasets</DialogTitle>
+        <DialogTitle :icon="FileJson2">Link datasets</DialogTitle>
         <DialogDescription>
           Reference other datasets as parts of this one. Linked datasets stay independent; this one only points at them and becomes a project-level Collection.
         </DialogDescription>

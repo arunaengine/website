@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { CloudDownload, Database, Upload, Package, List } from '@lucide/vue'
+import { Cable, Database, Upload, Package, List } from '@lucide/vue'
 import Tabs from '@/components/ui/Tabs.vue'
 import TabsList from '@/components/ui/TabsList.vue'
 import TabsTrigger from '@/components/ui/TabsTrigger.vue'
@@ -76,7 +76,7 @@ const firstTab = () => ((props.tab === 'connector' || props.tab === 'list') && !
 const tab = ref(firstTab())
 const tabs = computed(() => [
   { value: 'local', label: 'Local files', icon: Upload },
-  ...(shown('connectors') ? [{ value: 'connector', label: 'Connector', icon: CloudDownload }, { value: 'list', label: 'File list', icon: List }] : []),
+  ...(shown('connectors') ? [{ value: 'connector', label: 'Connector', icon: Cable }, { value: 'list', label: 'File list', icon: List }] : []),
   { value: 'other', label: 'Other buckets', icon: Package },
   { value: 'databases', label: 'Databases', icon: Database },
 ])
