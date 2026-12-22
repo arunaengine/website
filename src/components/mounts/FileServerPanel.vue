@@ -155,14 +155,14 @@ const revokeComputer = () => change(() => revokeHost(revoking.value!.host_id, no
 </script>
 
 <template>
-  <SectionRow v-if="currentUser && !error && mounts && !mounts.length" id="file-mounts-heading" title="File server mounts" :icon="HardDrive" info="Each node manages its own computers and NFS mounts.">
+  <SectionRow v-if="currentUser && !error && mounts && !mounts.length" id="file-mounts-heading" title="File server mounts" :icon="HardDrive">
     <template #actions>
       <Select v-if="nodeOptions.length > 1" v-model="nodeId" :options="nodeOptions" label="Node" aria-label="Node" class="h-8 w-auto text-xs" />
       <Button variant="outline" size="sm" @click="mountOpen = true"><HardDrive class="h-3.5 w-3.5" /> Mount bucket</Button>
     </template>
   </SectionRow>
   <section v-else aria-labelledby="file-mounts-heading">
-    <SectionHeading id="file-mounts-heading" title="File server mounts" :icon="HardDrive" :level="3" info="Each node manages its own computers and NFS mounts.">
+    <SectionHeading id="file-mounts-heading" title="File server mounts" :icon="HardDrive" :level="3">
       <template #actions>
         <Select v-if="nodeOptions.length > 1" v-model="nodeId" :options="nodeOptions" label="Node" aria-label="Node" class="h-8 w-auto text-xs" />
         <Button variant="outline" size="sm" :disabled="!currentUser" @click="mountOpen = true"><HardDrive class="h-3.5 w-3.5" /> Mount bucket</Button>
