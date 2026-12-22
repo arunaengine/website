@@ -135,7 +135,7 @@ const excludedForms = computed(() =>
 
 <template>
   <section aria-label="Dataset references" class="space-y-2 rounded-md border border-border px-3 py-2 text-xs">
-    <h4 class="font-medium text-foreground">Dataset references</h4>
+    <h4 class="font-medium text-foreground">Datasets that use this</h4>
     <Spinner
       v-if="busy"
       show-label
@@ -143,7 +143,7 @@ const excludedForms = computed(() =>
     />
     <Notice v-else-if="error" tone="warning">
       <p class="font-medium">
-        {{ selection ? 'Dataset-reference lookup failed for part or all of the selection.' : 'Dataset-reference lookup failed.' }}
+        {{ selection ? 'The datasets that use the selection could not all be read.' : 'The datasets that use this could not be read.' }}
       </p>
       <p>
         {{ selection
@@ -154,10 +154,10 @@ const excludedForms = computed(() =>
     </Notice>
     <template v-else-if="preflight">
       <Notice v-if="partial" tone="warning" class="font-medium">
-        Dataset-reference coverage is partial. References or remaining locations may be missing.
+        Not every node answered. Datasets or remaining copies may be missing here.
       </Notice>
       <p v-if="!referencesReported" class="text-muted-foreground">
-        No visible or restricted dataset references were reported for the covered forms.
+        None was found.
       </p>
       <CompactList v-if="referenceRows.length" label="dataset reference" :items="referenceRows" />
       <p v-if="hiddenReferences" class="font-medium text-amber-800 dark:text-amber-300">

@@ -110,8 +110,8 @@ function deleteOption(target: DeletionTarget): DeletionOption {
     id: 'delete',
     label: 'Delete',
     description: many
-      ? 'Writes a delete marker for every current file in this scope. Earlier versions stay, and Include deleted brings each file back.'
-      : 'Writes a delete marker. The file leaves the listing, every earlier version stays, and Include deleted brings it back.',
+      ? 'The files leave the list, every earlier version stays, and Include deleted brings each file back.'
+      : 'The file leaves the list, every earlier version stays, and Include deleted brings it back.',
     tier: many ? 'confirm' : 'one-click',
     call: { operation: many ? 'write-markers' : 'write-marker' },
     irreversible: false,
@@ -124,7 +124,7 @@ function restoreOption(target: DeletionTarget): DeletionOption {
     id: 'restore',
     label: 'Restore',
     description:
-      'Deletes the delete marker, so the newest earlier version becomes the current one again.',
+      'Takes the deletion back, so the newest earlier version is the current one again.',
     tier: 'one-click',
     call: { operation: 'delete-version' },
     irreversible: false,
@@ -141,7 +141,7 @@ function versionOption(target: DeletionTarget): DeletionOption {
     id: 'delete-version',
     label: picks ? 'Delete one version permanently' : 'Delete this version',
     description: picks
-      ? 'Deletes exactly one stored version or delete marker of this file on this node. Choose it below. Nothing brings it back.'
+      ? 'Removes exactly one version or deletion mark of this file on this node. Choose it below. Nothing brings it back.'
       : `Deletes this one version on this node.${bytes} Nothing brings it back.`,
     tier: 'confirm',
     call: { operation: 'delete-version' },

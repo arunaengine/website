@@ -238,8 +238,8 @@ const quotaNote = computed(() => {
   if (!selected.value || selected.value.irreversible || selected.value.id !== 'delete') return null
   const bytes = request.value?.bytes
   return bytes === undefined
-    ? 'A delete marker frees no storage: the data keeps using your quota until it is deleted permanently.'
-    : `A delete marker frees no storage: this keeps using ${formatBytes(bytes)} of your quota until it is deleted permanently.`
+    ? 'This frees no storage. The data counts against your quota until it is deleted permanently.'
+    : `This frees no storage. ${formatBytes(bytes)} count against your quota until it is deleted permanently.`
 })
 // A whole file names no version, so this outcome asks for one before it runs.
 const picksVersion = computed(

@@ -412,7 +412,7 @@ describe('delete dialog', () => {
   it('names the target and the node it acts on', async () => {
     const { root } = await open({ kind: 'object', bucket: 'reef', nodeId: null, key: 'raw/a.txt' })
 
-    expect(content(root)).toContain('Delete object')
+    expect(content(root)).toContain('Delete file')
     expect(content(root)).toContain('reef/raw/a.txt')
     expect(content(root)).toContain('this node')
   })
@@ -464,7 +464,7 @@ describe('delete dialog', () => {
       key: 'a.txt',
       bytes: 1024,
     })
-    expect(content(root)).toContain('keeps using 1\u00a0KiB of your quota')
+    expect(content(root)).toContain('1\u00a0KiB count against your quota')
 
     await click(confirmButton(root))
 

@@ -60,8 +60,8 @@ export function requestScope(request: DeleteRequest): StorageDeletionScope | nul
 }
 
 const NOUNS: Record<DeletionKind, string> = {
-  object: 'object',
-  'deleted-object': 'deleted object',
+  object: 'file',
+  'deleted-object': 'deleted file',
   version: 'version',
   marker: 'delete marker',
   folder: 'folder',

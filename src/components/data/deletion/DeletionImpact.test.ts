@@ -164,6 +164,6 @@ describe('deletion impact lists', () => {
 
     const failed = await render({ backlinkPreflight: null, backlinkError: 'the node did not answer' })
     expect(content(failed)).toContain('the node did not answer')
-    expect(content(failed)).toContain('Dataset-reference lookup failed.')
+    expect(content(failed)).toContain('The datasets that use this could not be read.')
   })
 })
