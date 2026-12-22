@@ -126,7 +126,7 @@ function applyRor() {
 <template>
   <header class="mb-3 space-y-1.5">
     <div class="page-actions flex min-h-8 min-w-0 items-center gap-2.5">
-      <IconTile :icon="group === 'root' ? FileJson2 : entityIcon(entity, false)" tone="aqua" size="xs" />
+      <IconTile :icon="group === 'root' ? FileJson2 : entityIcon(entity, false)" size="xs" />
       <h2 class="type-section-title min-w-0 flex-1 break-words">
         {{ group === 'root' ? 'General' : displayName(entity) }}
       </h2>

@@ -6,18 +6,20 @@ import {
   displayName,
   entityName,
   findEntity,
+  propertyLabel,
   rootId,
   type CrateDraft,
   type LiveIssue,
 } from '@/lib/crate/editor'
 import type { CheckIssue } from '@/lib/crate/issues'
+import type { VocabIndex } from '@/lib/profiles/vocabulary'
 import { spaced } from '@/lib/utils'
 import { ChevronDown, ChevronUp, CircleCheck } from '@lucide/vue'
 
 // Everything outstanding in one place: the editor's own advisory checks and
 // what the node answered (a rejected preview or write), each with a jump. The
 // default slot holds the save action at the end of the bar.
-const props = defineProps<{ draft: CrateDraft; issues: LiveIssue[]; nodeIssues?: CheckIssue[]; calm?: boolean }>()
+const props = defineProps<{ draft: CrateDraft; issues: LiveIssue[]; nodeIssues?: CheckIssue[]; calm?: boolean; vocab?: VocabIndex | null }>()
 /** `issue`: the key of the entry, so the page can go to its field. */
 const emit = defineEmits<{ (e: 'jump', entityId: string, issue?: string): void; (e: 'next'): void }>()
 
@@ -79,6 +81,15 @@ const summary = computed(() => {
   return total === 1 ? '1 open issue' : `${total} open issues`
 })
 
+// The next required field of a fresh draft, by its name.
+const missing = computed(() => {
+  const next = props.calm ? props.issues.find((issue) => issue.severity === 'error' && issue.property) : undefined
+  if (!next) return null
+  // "datePublished" reads as "Date published", like the label of its field.
+  const words = propertyLabel(props.vocab ?? null, next.property!).replace(/([a-z])([A-Z])/g, (_, end: string, start: string) => `${end} ${start.toLowerCase()}`)
+  return { key: next.key, entityId: next.entityId, label: words.charAt(0).toUpperCase() + words.slice(1) }
+})
+
 const groups = computed(() => {
   const grouped = new Map<string, Entry[]>()
   for (const entry of entries.value) {
@@ -100,9 +111,10 @@ function jump(entityId: string, issue?: string) {
 </script>
 
 <template>
-  <!-- On a phone it stands on the bottom bar; at the right it leaves room for the assistant button. -->
-  <section class="sticky mt-auto bottom-[calc(3.5625rem+max(env(safe-area-inset-bottom),0.5rem))] z-20 border-t border-border-subtle bg-background/95 backdrop-blur md:bottom-0">
-    <div v-if="expanded" class="w-full px-4 sm:px-6 max-h-48 overflow-y-auto py-3 md:max-h-64">
+  <!-- It reaches to the edges of the window; on a phone it stands on the bottom bar. At the right it
+       leaves room for the assistant button. -->
+  <section class="sticky -mx-4 mt-auto bottom-[calc(3.5625rem+max(env(safe-area-inset-bottom),0.5rem))] z-20 border-t border-border-subtle bg-card shadow-[var(--surface-shadow)] sm:-mx-6 md:bottom-0 @min-[60rem]:ml-0 @min-[60rem]:rounded-tl-xl @min-[60rem]:border-l">
+    <div v-if="expanded" class="w-full px-4 sm:px-6 @min-[60rem]:px-5 max-h-48 overflow-y-auto py-3 md:max-h-64">
       <div v-for="group in groups" :key="group.entityId" class="border-b border-border-subtle py-2 last:border-0">
         <div class="flex items-center gap-3">
           <p class="min-w-0 flex-1 truncate text-xs font-medium text-foreground">{{ group.name }}</p>
@@ -123,7 +135,7 @@ function jump(entityId: string, issue?: string) {
       </div>
     </div>
 
-    <div data-tutorial="dataset-issues" class="flex w-full flex-wrap items-center gap-x-3 gap-y-1 py-2 pl-4 pr-20 sm:pl-6">
+    <div data-tutorial="dataset-issues" class="flex w-full flex-wrap items-center gap-x-3 gap-y-1 py-2 pl-4 pr-20 sm:pl-6 @min-[60rem]:pl-5">
       <template v-if="entries.length">
         <button
           type="button"
@@ -135,6 +147,8 @@ function jump(entityId: string, issue?: string) {
           <ChevronUp v-else class="h-3.5 w-3.5" />
           {{ summary }}
         </button>
+        <!-- A fresh draft names the next field to fill in; later the steps go through every open issue. -->
+        <button v-if="missing" type="button" class="text-xs font-medium text-primary hover:underline" :title="`Go to ${missing.label}`" @click="jump(missing.entityId, missing.key)">{{ missing.label }}</button>
         <Button v-if="issues.length && !calm" variant="ghost" size="sm" class="h-7 px-2 text-primary" title="Go to the next open issue" @click="emit('next')">Next</Button>
       </template>
       <span v-else class="inline-flex items-center gap-1.5 text-xs font-medium text-foreground">

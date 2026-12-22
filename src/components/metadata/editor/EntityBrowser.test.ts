@@ -41,7 +41,7 @@ const EntityBrowser = compileClientComponent(new URL('./EntityBrowser.vue', impo
   '@lucide/vue': new Proxy({}, { get: () => EmptyStub }),
   '@/components/ui/Badge.vue': moduleDefault(BadgeStub),
   '@/components/ui/Button.vue': moduleDefault(ButtonStub),
-  '@/lib/utils': { formatBytes: (bytes: number) => `${bytes} B` },
+  '@/lib/utils': { formatBinary: (bytes: number) => `${bytes} B` },
   '@/components/ui/Input.vue': moduleDefault(InputStub),
   './icons': { entityIcon: () => EmptyStub, entityKind: (entity: Editor.DraftEntity) => entity.types.map(Editor.typeName).join(', ') },
   './AddEntityDialog.vue': moduleDefault(EmptyStub),

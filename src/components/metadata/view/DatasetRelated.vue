@@ -87,7 +87,7 @@ watch(relatedDocs, (rows) => {
 
 <template>
   <section v-if="relatedDocs.length">
-    <SectionHeading title="Links" :icon="Link2" tone="aqua" :count="String(relatedDocs.length)" />
+    <SectionHeading title="Links" :icon="Link2" :count="String(relatedDocs.length)" />
     <div class="surface overflow-hidden">
       <ul class="divide-y divide-border-subtle">
         <li v-for="row in shown" :key="row.iri" class="flex items-center justify-between gap-3 px-5 py-2.5 text-sm">

@@ -28,7 +28,6 @@ import * as EditorTools from '@/lib/assistant/editorTools'
 import { PROCESS_RUN_CRATE_PROFILE } from '@/lib/profiles/builtinProfiles'
 import * as Utils from '@/lib/utils'
 import * as GroupAdmin from '@/lib/groupAdmin'
-import { assistantAvailable } from '@/composables/assistantState'
 
 const route = reactive<{ name: string; params: Record<string, string>; query: Record<string, string> }>({
   name: 'dataset-new',
@@ -327,17 +326,6 @@ const DiscardStub = defineComponent({
       ])
     : null,
 })
-// The real button, so the header is checked against its own availability gate.
-const AskAiButton = compileClientComponent(new URL('../components/assistant/AskAiButton.vue', import.meta.url), {
-  vue: VueRuntime,
-  '@lucide/vue': new Proxy({}, { get: () => EmptyStub }),
-  '@/components/ui/Button.vue': moduleDefault(ButtonStub),
-  '@/components/ui/IconButton.vue': moduleDefault(ButtonStub),
-  '@/composables/assistantState': { assistantAvailable },
-  '@/composables/useAssistantChat': { useAssistantChat: () => ({ openWith: vi.fn() }) },
-  '@/lib/utils': Utils,
-})
-
 const DatasetEditorView = compileClientComponent(new URL('./DatasetEditorView.vue', import.meta.url), {
   vue: VueRuntime,
   'vue-router': {
@@ -348,7 +336,6 @@ const DatasetEditorView = compileClientComponent(new URL('./DatasetEditorView.vu
     onBeforeRouteUpdate: (guard: () => Promise<boolean>) => { updateGuard = guard },
   },
   '@lucide/vue': new Proxy({}, { get: () => EmptyStub }),
-  '@/components/assistant/AskAiButton.vue': moduleDefault(AskAiButton),
   '@/components/dashboard/PageHeader.vue': moduleDefault(PageHeaderStub),
   '@/components/ui/DropdownMenu.vue': moduleDefault(EmptyStub),
   '@/components/ui/DropdownMenuContent.vue': moduleDefault(EmptyStub),
@@ -524,7 +511,6 @@ beforeEach(() => {
   importDraft.value = null
   leaveGuard = null
   updateGuard = null
-  assistantAvailable.value = false
 })
 
 describe('DatasetEditorView', () => {
@@ -1988,19 +1974,6 @@ describe('DatasetEditorView draft guard', () => {
 
     await expect(leaveGuard?.()).resolves.toBe(true)
     expect(content(mounted.root)).not.toContain('Discard draft')
-    mounted.app.unmount()
-  })
-
-  it('offers the assistant once a provider is configured', async () => {
-    const asks = (root: Parameters<typeof content>[0]) => nodes(root).filter((node) => node.props['aria-label'] === 'Ask the assistant about this')
-    const without = await mountApp(DatasetEditorView)
-    expect(asks(without.root)).toHaveLength(0)
-    without.app.unmount()
-
-    assistantAvailable.value = true
-    const mounted = await mountApp(DatasetEditorView)
-
-    expect(asks(mounted.root)).toHaveLength(1)
     mounted.app.unmount()
   })
 })

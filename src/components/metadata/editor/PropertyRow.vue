@@ -29,6 +29,7 @@ import {
   propertyLabel,
   propertyTerm,
   removeValue,
+  rootId,
   setProperty,
   updateValue,
   VALUE_KIND_LABELS,
@@ -82,6 +83,8 @@ const enumOptions = computed(() => (props.rule?.enumOptions ?? []).map((value) =
 
 const picker = computed(() => pickerFor(props.property))
 const target = computed(() => ({ entityId: props.entity.id, property: props.property }))
+// The list beside the form adds the files of the dataset itself.
+const listed = computed(() => picker.value === 'data' && props.entity.id === rootId(props.draft))
 const addText = computed(() => (picker.value === 'data' ? 'Add files' : 'Add'))
 const term = computed(() => propertyTerm(props.vocab, props.property))
 // The profile's own description of the field leads; the vocabulary's term description is the fallback.
@@ -311,7 +314,7 @@ function created(next: CrateDraft, entityId: string) {
         </DropdownMenu>
       </div>
 
-      <div v-if="stored.length && multiple">
+      <div v-if="stored.length && multiple && !listed">
         <Button v-if="kinds.length === 1" variant="ghost" size="sm" class="h-7 px-2 text-xs" :aria-label="picker === 'data' ? undefined : `Add to ${label}`" @click="addEntry(kinds[0])">
           <Plus class="h-3.5 w-3.5" /> {{ addText }}
         </Button>

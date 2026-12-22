@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { formatBytes } from '@/lib/utils'
+import { formatBinary } from '@/lib/utils'
 import ObjectIcon from '@/components/data/ObjectIcon.vue'
 import { computed, ref, watch } from 'vue'
 import Badge from '@/components/ui/Badge.vue'
@@ -52,11 +52,10 @@ function iconFor(entity: DraftEntity) {
   return entityIcon(entity, entity.id === props.draft.entities[0]?.id)
 }
 
-// A file says its kind and size, as every row of the list is a file.
+// A file says its size; its name and icon tell the kind.
 function fileFacts(entity: DraftEntity): string {
   const size = Number(entity.properties.contentSize?.[0]?.value)
-  const kind = /\.([a-z0-9]+)(?:\.gz)?$/i.exec(displayName(entity))?.[1]?.toUpperCase()
-  return [kind, size > 0 ? formatBytes(size) : ''].filter(Boolean).join('\u2003')
+  return size > 0 ? formatBinary(size) : ''
 }
 
 function matches(entity: DraftEntity): boolean {
@@ -93,7 +92,7 @@ function pick(entityId: string) {
 </script>
 
 <template>
-  <aside class="w-full shrink-0 @min-[60rem]:w-72">
+  <aside class="w-full shrink-0 @min-[60rem]:w-72 @min-[60rem]:pb-6">
     <div class="surface flex flex-col overflow-hidden" :class="draft.entities.length > 40 ? '@min-[60rem]:sticky @min-[60rem]:top-[4.5rem] @min-[60rem]:max-h-[calc(100vh-10rem)]' : ''">
       <button
         type="button"
@@ -137,12 +136,12 @@ function pick(entityId: string) {
               <button
                 type="button"
                 class="mx-1.5 flex w-[calc(100%-0.75rem)] items-center gap-2.5 rounded-lg px-2 py-2 text-left"
-                :class="entity.id === selected ? 'bg-chosen text-foreground' : 'hover:bg-muted/40'"
+                :class="entity.id === selected ? 'bg-chosen text-foreground ring-1 ring-inset ring-chosen-edge' : 'hover:bg-muted/40'"
                 :aria-current="entity.id === selected ? 'true' : undefined"
                 @click="pick(entity.id)"
               >
                 <ObjectIcon v-if="group.key === 'data' && !entity.types.some((type) => typeLabel(type) === 'Dataset')" :name="displayName(entity)" class="size-4" />
-                <component :is="iconFor(entity)" v-else class="size-4 shrink-0 text-tone-aqua" />
+                <component :is="iconFor(entity)" v-else class="size-4 shrink-0 text-tone-navy" />
                 <span class="min-w-0 flex-1">
                   <span class="line-clamp-2 break-words text-[13px] font-medium leading-[18px]">{{ displayName(entity) }}</span>
                   <span v-if="group.key !== 'root'" class="block truncate text-xs text-muted-foreground" :title="entity.types.map(typeLabel).join(', ')">

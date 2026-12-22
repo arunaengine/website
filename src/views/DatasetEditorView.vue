@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, defineAsyncComponent, nextTick, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue'
 import { onBeforeRouteLeave, onBeforeRouteUpdate, RouterLink, useRoute, useRouter, type RouteLocationRaw } from 'vue-router'
-import AskAiButton from '@/components/assistant/AskAiButton.vue'
 import PageHeader from '@/components/dashboard/PageHeader.vue'
 import Button from '@/components/ui/Button.vue'
 import DropdownMenu from '@/components/ui/DropdownMenu.vue'
@@ -728,10 +727,6 @@ async function leaveTo(target: RouteLocationRaw): Promise<void> {
   }
 }
 
-// The chat belongs to this draft alone, so reopening the editor for another
-// dataset never resumes the conversation about the one before it.
-const assistantSubject = computed(() => `the dataset draft ${documentId.value || 'new'}`)
-
 function leaveEditor() {
   void leaveTo(mode.value === 'edit'
     ? { name: 'dataset', params: { id: documentId.value } }
@@ -957,7 +952,7 @@ async function save(anyway = false) {
               Choose a group
             </Button>
           </span>
-          <span class="min-w-0 max-sm:hidden">
+          <span class="min-w-0">
             <span class="text-muted-foreground">Path</span>
             <span v-if="location.slug" class="ml-1.5 font-mono text-xs text-foreground" :title="locationPath">{{ truncateMiddle(locationPath, 14, 14) }}</span>
             <span v-else class="ml-1.5 text-foreground">From name</span>
@@ -966,12 +961,11 @@ async function save(anyway = false) {
           <span class="min-w-0">
             <span class="text-muted-foreground">Visibility</span>
             <span class="ml-1.5 text-foreground">{{ visibilityText }}</span>
+            <Button variant="link" size="sm" class="ml-3 h-auto p-0 text-sm" aria-label="Change group, path or visibility" @click="locationOpen = true">Change</Button>
           </span>
-          <Button variant="link" size="sm" class="h-auto p-0 text-sm" @click="locationOpen = true">Change</Button>
         </span>
       </template>
       <template #actions>
-        <AskAiButton prompt="Help me describe this dataset." :subject="assistantSubject" />
         <Button v-if="mode === 'create'" variant="outline" size="sm" class="max-sm:hidden" @click="importOpen = true"><FileJson2 class="h-3.5 w-3.5" /> Import RO-Crate</Button>
         <Button variant="outline" size="sm" class="max-sm:hidden" @click="discard"><X class="h-3.5 w-3.5" /> Discard</Button>
         <DropdownMenu>
@@ -998,10 +992,10 @@ async function save(anyway = false) {
       <div v-if="readOnly" class="w-full px-4 pt-6 sm:px-6">
         <Notice tone="info">You may only read datasets of {{ groupName || 'this group' }}.</Notice>
       </div>
-      <div class="@container">
+      <div class="@container flex flex-1 flex-col">
         <!-- Every field is locked while the draft is written, so no edit is dropped after the save. -->
-        <fieldset :disabled="writing" class="m-0 min-w-0 border-0 p-0">
-        <div class="w-full px-4 sm:px-6 flex flex-col gap-4 py-6 @min-[60rem]:flex-row @min-[60rem]:items-start @min-[60rem]:gap-5">
+        <fieldset :disabled="writing" class="m-0 flex min-w-0 flex-1 flex-col border-0 p-0">
+        <div class="flex w-full flex-1 flex-col gap-4 px-4 pt-6 sm:px-6 @min-[60rem]:flex-row @min-[60rem]:gap-5">
           <EntityBrowser
             :draft="draft"
             :vocab="vocab"
@@ -1013,7 +1007,8 @@ async function save(anyway = false) {
             @select="(id) => (selected = id)"
             @update="update"
           />
-          <div class="min-w-0 flex-1 space-y-6">
+          <!-- The save bar belongs to the form: it ends its column and never covers the list beside it. -->
+          <div class="flex min-w-0 flex-1 flex-col gap-6">
             <div class="flex items-center gap-x-5 border-b border-border text-muted-foreground" role="tablist">
               <button
                 v-for="pane in (['editor', 'graph', 'json'] as const)"
@@ -1095,39 +1090,38 @@ async function save(anyway = false) {
                 </span>
               </Notice>
             </div>
+            <IssueDrawer :draft="draft" :issues="issues" :node-issues="nodeIssues" :calm="mode === 'create' && !saveTried" :vocab="vocab" @jump="openIssue" @next="nextIssue">
+              <template #status>
+                <NodeCheckPanel
+                  :draft="draft"
+                  :rocrate="crate"
+                  :profile-name="selectedProfile?.name"
+                  :profile-loading="profileRulesLoading"
+                  :profile-error="profileRulesError"
+                  :preview-result="preview.result.value"
+                  :preview-running="preview.running.value"
+                  :preview-waiting="preview.waiting.value"
+                  :preview-error="preview.error.value"
+                  :preview-unavailable="preview.unavailable.value"
+                  :write-issues="writeIssues"
+                  @preview="preview.previewNow(crate)"
+                  @retry-profile="retryProfileRules"
+                />
+              </template>
+              <p v-if="staleSave || submitError" class="min-w-0 text-xs text-destructive">{{ staleSave ? STALE_SAVE : submitError }}</p>
+              <!-- A missing field is counted at the left, and the node's verdict stands beside it. -->
+              <p v-else-if="saveHint && !(saving || submitting)" class="min-w-0 text-xs text-muted-foreground">{{ saveHint }}</p>
+              <Input v-if="mode === 'edit' && !readOnly" v-model="versionMessage" class="h-9 w-64 max-sm:w-[8.25rem] max-sm:text-[13px]" placeholder="Version message" aria-label="Version message" />
+              <Button v-if="!readOnly" data-tour="editor-save" data-tutorial="dataset-save" :disabled="!canSave || saving || submitting" @click="void save()">
+                <Spinner v-if="saving || submitting" class="text-current" aria-hidden="true" />
+                <component :is="mode === 'edit' ? Save : Plus" v-else class="h-4 w-4" />
+                {{ saving || submitting ? (mode === 'edit' ? 'Saving' : 'Creating') : (mode === 'edit' ? 'Save changes' : 'Create dataset') }}
+              </Button>
+            </IssueDrawer>
           </div>
         </div>
         </fieldset>
       </div>
-
-      <IssueDrawer :draft="draft" :issues="issues" :node-issues="nodeIssues" :calm="mode === 'create' && !saveTried" @jump="openIssue" @next="nextIssue">
-        <template #status>
-          <NodeCheckPanel
-            :draft="draft"
-            :rocrate="crate"
-            :profile-name="selectedProfile?.name"
-            :profile-loading="profileRulesLoading"
-            :profile-error="profileRulesError"
-            :preview-result="preview.result.value"
-            :preview-running="preview.running.value"
-            :preview-waiting="preview.waiting.value"
-            :preview-error="preview.error.value"
-            :preview-unavailable="preview.unavailable.value"
-            :write-issues="writeIssues"
-            @preview="preview.previewNow(crate)"
-            @retry-profile="retryProfileRules"
-          />
-        </template>
-        <p v-if="staleSave || submitError" class="min-w-0 text-xs text-destructive">{{ staleSave ? STALE_SAVE : submitError }}</p>
-        <!-- A missing field is counted at the left, and the node's verdict stands beside it. -->
-        <p v-else-if="saveHint && !(saving || submitting)" class="min-w-0 text-xs text-muted-foreground">{{ saveHint }}</p>
-        <Input v-if="mode === 'edit' && !readOnly" v-model="versionMessage" class="h-9 w-64 max-sm:w-[8.25rem] max-sm:text-[13px]" placeholder="Version message" aria-label="Version message" />
-        <Button v-if="!readOnly" data-tour="editor-save" data-tutorial="dataset-save" :disabled="!canSave || saving || submitting" @click="void save()">
-          <Spinner v-if="saving || submitting" class="text-current" aria-hidden="true" />
-          <component :is="mode === 'edit' ? Save : Plus" v-else class="h-4 w-4" />
-          {{ saving || submitting ? (mode === 'edit' ? 'Saving' : 'Creating') : (mode === 'edit' ? 'Save changes' : 'Create dataset') }}
-        </Button>
-      </IssueDrawer>
     </template>
 
     <DatasetLocationDialog

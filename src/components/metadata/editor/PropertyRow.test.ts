@@ -545,15 +545,19 @@ describe('PropertyRow', () => {
     expect(await preset('https://example.org/own', 'url')).toBe('other')
   })
 
-  it('gives the parts row a menu and the data picker', async () => {
+  it('gives the parts row a menu, and the data picker where the list beside the form has none', async () => {
     const draft = References.addFilePart(seeded(), { id: 's3://bucket/one.csv', name: 'one.csv' })
     const mounted = await mount('hasPart', [], draft)
-
-    expect(labels(mounted.root)).toEqual(expect.arrayContaining(['Unlink', 'Remove entry', 'Add files']))
-
-    await click(button(mounted.root, 'Add files'))
-    expect(content(mounted.root)).toContain('Picker ./ hasPart')
+    expect(labels(mounted.root)).toEqual(expect.arrayContaining(['Unlink', 'Remove entry']))
+    expect(labels(mounted.root)).not.toContain('Add files')
     mounted.app.unmount()
+
+    const added = Editor.addEntity(draft, { type: 'Dataset', id: 'folder/' })
+    const nested = Editor.addValue(added.draft, 'folder/', 'hasPart', { kind: 'reference', value: 's3://bucket/one.csv' })
+    const inner = await mount('hasPart', [], nested, { entity: Editor.findEntity(nested, 'folder/') })
+    await click(button(inner.root, 'Add files'))
+    expect(content(inner.root)).toContain('Picker folder/ hasPart')
+    inner.app.unmount()
   })
 
   it('offers the picker instead of Create and Link on an empty parts row', async () => {

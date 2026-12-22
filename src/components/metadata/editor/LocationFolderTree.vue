@@ -123,7 +123,7 @@ function indent(depth: number) {
         <button
           type="button"
           class="flex w-full items-center gap-1.5 rounded px-1.5 py-1 text-xs hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50"
-          :class="modelValue === '' ? 'bg-chosen text-primary' : 'text-foreground'"
+          :class="modelValue === '' ? 'bg-chosen text-foreground ring-1 ring-inset ring-chosen-edge' : 'text-foreground'"
           :disabled="blocked('')"
           :title="blocked('') ? 'Your roles cannot write here' : undefined"
           @click="emit('update:modelValue', '')"
@@ -155,7 +155,7 @@ function indent(depth: number) {
           <button
             type="button"
             class="flex min-w-0 flex-1 items-center gap-1.5 rounded px-1.5 py-1 text-xs hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50"
-            :class="modelValue === row.path ? 'bg-chosen text-primary' : 'text-foreground'"
+            :class="modelValue === row.path ? 'bg-chosen text-foreground ring-1 ring-inset ring-chosen-edge' : 'text-foreground'"
             :disabled="row.disabled"
             :title="row.disabled ? 'Your roles cannot write here' : undefined"
             @click="emit('update:modelValue', row.path)"

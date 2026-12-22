@@ -126,7 +126,6 @@ function addKeyword() {
             :invalid="issueState(issuesFor('description'))"
             :title="ruleTitle(ruleFor('description'))"
             aria-label="Dataset description"
-            placeholder="Contents and methods"
             @blur="touch('description')"
             @update:model-value="(value: string) => setText('description', value, 'longtext')"
           />

@@ -242,7 +242,7 @@ describe('RootForm', () => {
     const text = content(mounted.root)
 
     expect(text).toContain('one.csv')
-    for (const action of ['Unlink', 'Change type', 'Remove entry', 'Add files']) {
+    for (const action of ['Unlink', 'Change type', 'Remove entry']) {
       expect(text).toContain(action)
     }
     mounted.app.unmount()

@@ -62,7 +62,7 @@ const identifiers = computed(() => (described.value?.identifiers ?? []).map((ite
 <template>
   <!-- An ordinary bucket has only its facts to say: the page title names it already. -->
   <section :class="cn('flex flex-wrap items-center gap-x-4 gap-y-2', bare || plain ? '' : 'surface p-4', plain && 'not-has-[p:not(:empty),a,button]:hidden')">
-    <IconTile v-if="!plain" :icon="entry ? Database : FolderSync" :tone="entry ? 'royal' : 'aqua'" />
+    <IconTile v-if="!plain" :icon="entry ? Database : FolderSync" />
     <div class="min-w-[min(100%,14rem)] flex-1">
       <p v-if="!plain" class="text-sm font-medium text-foreground [overflow-wrap:anywhere]">
         <template v-if="entry">{{ title }}</template>
