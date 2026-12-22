@@ -20,7 +20,6 @@ import SectionHeading from '@/components/ui/SectionHeading.vue'
 import Spinner from '@/components/ui/Spinner.vue'
 import CatalogDialog from '@/components/tables/CatalogDialog.vue'
 import SqlQueryDialog from '@/components/tables/SqlQueryDialog.vue'
-import AskAiButton from '@/components/assistant/AskAiButton.vue'
 import TableActionDialog from '@/components/tables/TableActionDialog.vue'
 import TableDetailsDialog from '@/components/tables/TableDetailsDialog.vue'
 import TableImportDialog from '@/components/tables/TableImportDialog.vue'
@@ -196,7 +195,6 @@ async function confirmDrop() {
     <SectionHeading title="Tables" :icon="Table2" :count="count || undefined">
       <template #actions>
         <Button variant="outline" size="sm" @click="catalogOpen = true"><Cable class="size-4" /> Connect</Button>
-        <AskAiButton variant="outline" class="max-sm:hidden" :prompt="`Which SQL query over the tables of ${bucket} answers this: `" :subject="`SQL over ${bucket}`" />
         <Button variant="outline" size="sm" @click="openQuery(null)"><SquareTerminal class="size-4" /> Query</Button>
         <Button v-if="canImport" size="sm" @click="openImport('file')"><FileInput class="size-4" /> Import</Button>
       </template>
@@ -210,6 +208,7 @@ async function confirmDrop() {
         <Button v-if="canImport" variant="outline" size="sm" @click="openImport('empty')">New empty table</Button>
       </EmptyState>
       <div v-else-if="tables.length">
+        <p class="type-label flex h-9 items-center border-b border-border-subtle px-5" aria-hidden="true">Name</p>
         <ul class="divide-y divide-border-subtle">
           <li v-for="table in shown" :key="nameOf(table)" class="flex items-center gap-1 py-2.5 pl-5 pr-3 hover:bg-muted/40">
             <IconTile :icon="Table2" size="sm" class="mr-2" />

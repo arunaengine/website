@@ -375,11 +375,11 @@ const generalItems = computed<Detail[]>(() => [
       <div class="flex items-center gap-3">
       <LogoTile><ObjectIcon :name="props.name" :folder="props.folder" class="size-5" /></LogoTile>
       <div class="min-w-0">
-      <DialogTitle class="truncate text-base font-semibold text-foreground" :title="props.name">
+      <DialogTitle class="truncate" :title="props.name">
         {{ props.name || props.objectKey || 'File' }}
       </DialogTitle>
       <p class="mt-0.5 font-mono text-xs text-muted-foreground">
-        <span class="[overflow-wrap:anywhere]"><template v-for="(part, index) in urlSegments(parentPath)" :key="index"><wbr v-if="index" />{{ part }}</template></span>
+        <span class="[overflow-wrap:anywhere]"><template v-for="(part, index) in urlSegments(parentPath)" :key="index"><wbr v-if="index" />{{ part }}</template></span> <span class="font-sans text-[13px]">on {{ nodeName(props.nodeId ?? localNodeId()) }}</span>
       </p>
       </div>
       </div>
