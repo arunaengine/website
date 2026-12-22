@@ -54,8 +54,8 @@ function ask() {
       :variant="variant"
       :size="props.size"
       :class="cn('px-3.5', props.class)"
-      aria-label="Ask the assistant about this"
-      title="Ask the assistant about this"
+      :aria-label="label === 'Assistant' ? 'Ask the assistant about this' : undefined"
+      :title="label === 'Assistant' ? 'Ask the assistant about this' : undefined"
       @click="ask"
     >
       <Sparkles class="size-3.5" />{{ label }}

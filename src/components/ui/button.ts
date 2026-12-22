@@ -6,7 +6,7 @@ export const buttonVariants = cva(
     variants: {
       variant: {
         default:
-          'bg-aruna-royal text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_1px_3px_rgba(8,33,108,0.35)] hover:bg-[#2b4fa8] disabled:opacity-100 disabled:bg-muted disabled:text-muted-foreground disabled:shadow-[inset_0_0_0_1px_hsl(var(--border))] aria-disabled:bg-muted aria-disabled:text-muted-foreground aria-disabled:shadow-[inset_0_0_0_1px_hsl(var(--border))] dark:hover:bg-[#476dcc] aria-disabled:hover:bg-muted dark:disabled:bg-transparent dark:disabled:text-[#7c8294] dark:disabled:shadow-[inset_0_0_0_1px_hsl(var(--border-subtle))] dark:aria-disabled:bg-transparent dark:aria-disabled:text-[#7c8294] dark:aria-disabled:shadow-[inset_0_0_0_1px_hsl(var(--border-subtle))] dark:aria-disabled:hover:bg-transparent',
+          'bg-aruna-royal text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_1px_3px_rgba(8,33,108,0.35)] hover:bg-[#2b4fa8] disabled:opacity-100 disabled:bg-muted disabled:text-muted-foreground disabled:shadow-none aria-disabled:bg-muted aria-disabled:text-muted-foreground aria-disabled:shadow-none dark:hover:bg-[#476dcc] aria-disabled:hover:bg-muted dark:disabled:bg-[#2a2b31] dark:disabled:text-[#8d93a5] dark:aria-disabled:bg-[#2a2b31] dark:aria-disabled:text-[#8d93a5] dark:aria-disabled:hover:bg-[#2a2b31]',
         solid:
           'bg-aruna-navy text-white shadow-sm hover:bg-aruna-navy/90 dark:bg-white dark:text-aruna-navy dark:hover:bg-white/90',
         destructive:
