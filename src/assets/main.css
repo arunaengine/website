@@ -169,7 +169,7 @@
 
     --tone-neutral: #c9d2e4; --tone-neutral-ground: #212227; --tone-neutral-edge: #34353c; --tone-neutral-line: #454b5a;
     --graph: #08090c; --graph-dot: #2c303a; --graph-line: #666e80;
-    --outline: #3e3e46;
+    --outline: #4b4d59;
     --mark-royal: #86a9ee; --mark-sky: #86a9ee; --mark-indigo: #4f7bd0; --mark-aqua: #35599c; --mark-navy: #8a94a9; --mark-idle: #667085; --mark-track: #2c2f37;
     --mark-ok: #289462; --mark-warn: #c67d14; --mark-failed: #d63a3a;
     --code-keyword: #7ca0e9; --code-string: #a9c58d; --code-number: #dfa878; --code-name: #c9d2e4;
@@ -333,8 +333,8 @@
     box-shadow: var(--guide-shadow);
   }
   .dark .surface-guide .surface {
-    border-color: #3a3d47;
-    background: #25272d;
+    border-color: #3d4659;
+    background: #232a38;
   }
   /* The one of several cards that is chosen now. */
   .surface-chosen {

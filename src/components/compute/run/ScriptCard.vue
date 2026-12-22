@@ -7,6 +7,7 @@ import Input from '@/components/ui/Input.vue'
 import Notice from '@/components/ui/Notice.vue'
 import Select from '@/components/ui/Select.vue'
 import BucketField from '@/components/compute/workflows/BucketField.vue'
+import NodeLabel from '@/components/ui/NodeLabel.vue'
 import OptionToggle from '@/components/ui/OptionToggle.vue'
 import DropdownMenu from '@/components/ui/DropdownMenu.vue'
 import DropdownMenuContent from '@/components/ui/DropdownMenuContent.vue'
@@ -196,6 +197,8 @@ const checkLabel = computed(() => {
           No buckets
         </p>
         <p v-else-if="!stagingBucketValid" class="mt-1 text-xs text-destructive">Pick a bucket</p>
+        <!-- Two nodes may hold a bucket of the same name. -->
+        <p v-else-if="bucketsLoaded && stagingBucket && stagingNode" class="mt-1 text-xs text-muted-foreground">Node: <NodeLabel :node-id="stagingNode" /></p>
       </div>
       <div class="min-w-0">
         <label for="run-script-key" class="flex items-center gap-1.5 text-xs font-medium text-foreground">

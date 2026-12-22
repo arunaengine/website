@@ -189,6 +189,7 @@ const ui = {
   '@/components/ui/DropdownMenuContent.vue': moduleDefault(MenuStub),
   '@/components/ui/DropdownMenuItem.vue': moduleDefault(MenuStub),
   '@/components/ui/DropdownMenuTrigger.vue': moduleDefault(MenuStub),
+  '@/components/ui/NodeLabel.vue': moduleDefault(GenericStub),
   '@/components/ui/OptionToggle.vue': moduleDefault(FilterChipsStub),
   '@/components/dashboard/PageHeader.vue': moduleDefault(PageHeaderStub),
 }
