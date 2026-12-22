@@ -653,6 +653,7 @@ async function createFolder() {
           :workflows="shown('workflows')"
           :actions-host="actionsHost"
           :facts-host="factsHost"
+          :listed="!narrow"
           @add-data="addDataOpen = true"
           @new-folder="openNewFolder"
           @new-notebook="newNotebookOpen = true"

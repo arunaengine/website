@@ -107,8 +107,8 @@ import {
 // `workflows`: rows and ticked rows can start a workflow run.
 // `phone`: the menu of the bucket also holds what a phone's header has no room for.
 // `actionsHost`, `factsHost`: the places in the page header for the bucket's actions and for what the
-// whole bucket holds, null until they are there.
-const props = defineProps<{ manager: DataManager; notebooks?: boolean; setId?: string | null; workflows?: boolean; actionsHost?: HTMLElement | null; factsHost?: HTMLElement | null; phone?: boolean; refreshing?: boolean }>()
+// whole bucket holds, null until they are there. `listed`: the list of buckets stands beside it.
+const props = defineProps<{ manager: DataManager; notebooks?: boolean; setId?: string | null; workflows?: boolean; actionsHost?: HTMLElement | null; factsHost?: HTMLElement | null; listed?: boolean; phone?: boolean; refreshing?: boolean }>()
 const emit = defineEmits<{
   (e: 'add-data'): void
   (e: 'new-folder'): void
@@ -217,8 +217,8 @@ const usage = useBucketUsage(bucket, remoteNodeId)
 const totals = computed(() => {
   if (!usage.value || (onlyTables.value && !props.notebooks)) return []
   const { files, stored, referenced } = usageParts(usage.value)
-  // At the root the heading of the list counts the files.
-  return [s3Prefix.value ? `${files}\u00a0${files === '1' ? 'file' : 'files'}` : '', stored ?? '', referenced ? `${referenced} referenced` : ''].filter(Boolean)
+  // At the root the heading of the list counts the files, and beside the list of buckets its row does.
+  return [s3Prefix.value && !props.listed ? `${files}\u00a0${files === '1' ? 'file' : 'files'}` : '', stored ?? '', referenced ? `${referenced} referenced` : ''].filter(Boolean)
 })
 const filesCount = computed(() => {
   if (!usage.value || (onlyTables.value && !props.notebooks)) return undefined
