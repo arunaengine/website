@@ -43,7 +43,7 @@ describe('the buckets of data placement', () => {
     await flush()
     const rows = nodes(root).filter((node) => node.props['data-bucket-policy'] !== undefined)
     expect(rows).toHaveLength(4)
-    expect(content(rows[0]!)).toContain('Keep in Hesse')
+    expect(content(rows[0]!)).toContain('Policy: Keep in Hesse')
     expect(content(rows[1]!)).toContain('None')
     expect(content(rows[2]!)).toContain('Not reported')
     expect(getBucketPlacement).toHaveBeenCalledWith('raw', null)

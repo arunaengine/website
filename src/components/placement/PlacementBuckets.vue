@@ -108,13 +108,13 @@ function onSaved(row: ListedBucket, policies: PolicyRefBody[]) {
                 <IconTile :icon="Package" size="sm" />
                 <span class="min-w-0">
                   <button type="button" class="block text-left font-medium text-foreground [overflow-wrap:anywhere] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">{{ row.bucket }}</button>
-                  <span class="flex flex-wrap gap-x-4 type-secondary sm:hidden [&>span]:whitespace-nowrap"><span>{{ groupName(row.group_id) }}</span><span>{{ nodeNames(row) }}</span><span v-if="policyText(row) !== 'None'" class="whitespace-normal!">{{ policyText(row) }}</span></span>
+                  <span class="flex flex-wrap gap-x-4 type-secondary sm:hidden"><span>Group: {{ groupName(row.group_id) }}</span><span>Node: {{ nodeNames(row) }}</span><span>Policy: {{ policyText(row) }}</span></span>
                 </span>
               </div>
             </td>
             <td class="text-muted-foreground max-sm:hidden">{{ groupName(row.group_id) }}</td>
             <td class="text-muted-foreground max-sm:hidden">{{ nodeNames(row) }}</td>
-            <td class="max-sm:hidden" :class="governed(row) ? 'font-medium text-foreground' : 'text-muted-foreground'"><span v-if="policyText(row) === 'None'" class="sr-only">None</span><template v-else>{{ policyText(row) }}</template></td>
+            <td class="max-sm:hidden" :class="governed(row) ? 'font-medium text-foreground' : 'text-muted-foreground'">{{ policyText(row) }}</td>
             <td class="pr-5! text-right"><ChevronRight class="inline size-4 text-muted-foreground" aria-hidden="true" /></td>
           </tr>
         </tbody>
