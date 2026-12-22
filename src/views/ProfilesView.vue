@@ -16,7 +16,6 @@ import DialogDescription from '@/components/ui/DialogDescription.vue'
 import DialogFooter from '@/components/ui/DialogFooter.vue'
 import DialogHeader from '@/components/ui/DialogHeader.vue'
 import DialogTitle from '@/components/ui/DialogTitle.vue'
-import { typeIcon } from '@/components/metadata/editor/icons'
 import LiftNotesPanel from '@/components/metadata/profile-builder/LiftNotesPanel.vue'
 import ExternalLink from '@/components/ui/ExternalLink.vue'
 import { computed, ref, watch, onMounted } from 'vue'
@@ -31,13 +30,14 @@ import { ChevronDown, Download, Globe, ListChecks, Pencil, Plus, Star, Trash2 } 
 import { GROUP_PROFILE_HINT, profileScope } from '@/lib/profiles/assignable'
 import {
   OBLIGATION_ORDER,
+  PROFILE_LEVEL_TEXT,
   PROFILE_OBLIGATION_LABELS,
   PROFILE_VALUE_KIND_LABELS,
 } from '@/lib/profiles/labels'
 import { deriveEntityObligation, entityRulesToMode } from '@/lib/profiles/mode'
 import { buildProfileCrate } from '@/lib/profiles/rocrate'
 import { isRecord } from '@/lib/profiles/uri'
-import { entityTypeLabel, entityTypeWords } from '@/lib/profiles/entityTypes'
+import { entityTypeLabel, entityTypeWords, typeIcon } from '@/lib/profiles/entityTypes'
 import { cloneLiftNotes } from '@/lib/shacl/lift'
 import type { MetadataProfile } from '@/data/types'
 import type { ProfilePropertyRule } from '@/lib/profiles/types'
@@ -215,15 +215,14 @@ const allPropertyRules = computed<ProfilePropertyRule[]>(() => {
 })
 const requiredPropertyCount = computed(() => allPropertyRules.value.filter((rule) => rule.obligation === 'MUST').length)
 const recommendedPropertyCount = computed(() => allPropertyRules.value.filter((rule) => rule.obligation === 'SHOULD').length)
-// How much a profile asks for a property, in one hue: the word in the tables and its part of the bar.
-const LEVEL_TEXT = { MUST: 'font-medium text-tone-aqua', SHOULD: 'text-tone-aqua', MAY: 'text-muted-foreground' } as const
 // The code names and schema addresses of the properties wait until someone asks for them.
 const technical = ref(false)
 const requiredNames = computed(() => [...new Set((selected.value?.entityRules ?? []).flatMap((entity) => entity.propertyRules.filter((rule) => rule.obligation === 'MUST').map((rule) => rule.label)))].slice(0, 6).join(', '))
+// How much the profile asks for, as numbers and as the bar.
 const levels = computed(() => [
-  { label: 'required', value: requiredPropertyCount.value, text: LEVEL_TEXT.MUST, bar: 'bg-mark-aqua', names: requiredNames.value },
-  { label: 'recommended', value: recommendedPropertyCount.value, text: LEVEL_TEXT.SHOULD, bar: 'bg-tone-aqua-edge', names: '' },
-  { label: 'optional', value: allPropertyRules.value.length - requiredPropertyCount.value - recommendedPropertyCount.value, text: LEVEL_TEXT.MAY, bar: 'bg-border', names: '' },
+  { label: 'required', value: requiredPropertyCount.value, text: PROFILE_LEVEL_TEXT.MUST, bar: 'bg-mark-aqua', names: requiredNames.value },
+  { label: 'recommended', value: recommendedPropertyCount.value, text: PROFILE_LEVEL_TEXT.SHOULD, bar: 'bg-tone-aqua-edge', names: '' },
+  { label: 'optional', value: allPropertyRules.value.length - requiredPropertyCount.value - recommendedPropertyCount.value, text: PROFILE_LEVEL_TEXT.MAY, bar: 'bg-border', names: '' },
 ].filter((level) => level.value))
 
 // Entity-level obligation is derived (not stored): an entity type is required /
@@ -523,7 +522,7 @@ function constraintSummary(rule: ProfilePropertyRule): string[] {
                   </span>
                   <span class="flex shrink-0 items-center gap-x-4 text-[13px] tabular-nums text-muted-foreground">
                     <span class="max-sm:hidden">{{ entry.rule.propertyRules.length }} {{ entry.rule.propertyRules.length === 1 ? 'property' : 'properties' }}</span>
-                    <span class="sm:w-24" :class="LEVEL_TEXT[entry.obligation]">{{ PROFILE_OBLIGATION_LABELS[entry.obligation].label }}</span>
+                    <span class="sm:w-24" :class="PROFILE_LEVEL_TEXT[entry.obligation]">{{ PROFILE_OBLIGATION_LABELS[entry.obligation].label }}</span>
                   </span>
                   <ChevronDown class="size-4 shrink-0 text-muted-foreground transition-transform" :class="isOpen(entry.rule.id) ? 'rotate-180' : ''" aria-hidden="true" />
                 </button>
@@ -560,7 +559,7 @@ function constraintSummary(rule: ProfilePropertyRule): string[] {
                         :title="rule.propertyUri"
                       />
                     </span>
-                    <span :class="LEVEL_TEXT[rule.obligation]" :title="PROFILE_OBLIGATION_LABELS[rule.obligation].help">{{ PROFILE_OBLIGATION_LABELS[rule.obligation].label }}</span>
+                    <span :class="PROFILE_LEVEL_TEXT[rule.obligation]" :title="PROFILE_OBLIGATION_LABELS[rule.obligation].help">{{ PROFILE_OBLIGATION_LABELS[rule.obligation].label }}</span>
                   </li>
                 </ul>
                 <EmptyState v-else compact bare :icon="ListChecks" title="No property rules" />

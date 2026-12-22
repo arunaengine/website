@@ -444,10 +444,11 @@ async function submit() {
 
     <div class="w-full px-4 sm:px-6 space-y-5 py-6">
       <Notice v-if="readOnly" tone="info">You may only read profiles of {{ readOnlyGroup }}.</Notice>
-      <WizardSteps :steps="steps" :current="step - 1" :missing="missingSteps" />
-
-      <!-- The basics are one form in one card; the other steps bring cards of their own. -->
-      <div :class="step === 1 ? 'surface space-y-4 p-5' : 'space-y-6'">
+      <!-- The steps, the open step and its buttons are one card. The basics are one form; the other
+           steps bring cards of their own, which stand on the ground of the page. -->
+      <section class="surface overflow-clip" aria-label="Profile">
+      <div class="border-b border-border-subtle px-5 py-4"><WizardSteps :steps="steps" :current="step - 1" :missing="missingSteps" /></div>
+      <div class="p-5" :class="step === 1 ? 'space-y-4' : 'space-y-6 bg-background'">
         <ProfileBasicsStep
           v-if="step === 1 && isEditing"
           :builder="builder"
@@ -482,7 +483,6 @@ async function submit() {
         />
 
         <Notice v-if="builder.submitError" tone="error">{{ builder.submitError }}</Notice>
-      </div>
 
       <Notice
         v-if="step < 3 && currentStepCallout.length"
@@ -542,7 +542,8 @@ async function submit() {
         </div>
       </section>
 
-      <div class="flex items-center justify-between gap-2">
+      </div>
+      <div class="flex items-center justify-between gap-2 border-t border-border-subtle px-5 py-3">
         <Button variant="outline" @click="cancel">Cancel</Button>
         <div class="flex items-center gap-2">
           <Button v-if="step > 1" variant="outline" @click="goBack">
@@ -561,6 +562,7 @@ async function submit() {
           </Button>
         </div>
       </div>
+      </section>
     </div>
 
     <DiscardDraftConfirm :open="confirmDiscardOpen" @keep="keepDraft" @discard="discardDraft" />

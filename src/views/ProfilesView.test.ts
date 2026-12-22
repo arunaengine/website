@@ -83,7 +83,6 @@ const ProfilesView = compileClientComponent(new URL('./ProfilesView.vue', import
   '@/components/ui/EmptyState.vue': moduleDefault(Passthrough),
   '@/components/ui/ListSkeleton.vue': moduleDefault(EmptyStub),
   '@/components/ui/SectionSkeleton.vue': moduleDefault(EmptyStub),
-  '@/components/metadata/editor/icons': { typeIcon: () => EmptyStub },
   '@/components/metadata/profile-builder/LiftNotesPanel.vue': moduleDefault(EmptyStub),
   '@/composables/useFirstPaint': FirstPaint,
   '@/composables/useRepository': { useGroupRights: (groupId: () => string) => ({ canWriteMeta: VueRuntime.computed(() => userInfo.value.groups.some((group) => group.group_id === groupId())) }) },

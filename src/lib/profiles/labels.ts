@@ -43,6 +43,13 @@ export const PROFILE_OBLIGATION_LABELS: Record<ProfileObligation, { label: strin
   MAY: { label: 'Optional', help: 'Optional' },
 }
 
+// The words of the three levels in one hue: full for what is required, plain for advice, gray for the rest.
+export const PROFILE_LEVEL_TEXT: Record<ProfileObligation, string> = {
+  MUST: 'font-medium text-tone-aqua',
+  SHOULD: 'text-tone-aqua',
+  MAY: 'text-muted-foreground',
+}
+
 // One sentence for the obligation control itself, beside the per-level help.
 export const OBLIGATION_HELP =
   'How strictly the profile asks for this property: Required fails validation when missing, Recommended warns, Optional never complains.'

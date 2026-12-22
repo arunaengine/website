@@ -172,7 +172,7 @@ watch(
       </div>
       <div class="sm:col-span-3">
         <Tooltip label="The short name in the profile's path and in the w3id address datasets point at. It cannot change once the profile is stored.">
-          <label class="text-xs font-medium text-foreground">Slug <span class="font-normal text-muted-foreground">Required</span></label>
+          <label class="text-xs font-medium text-foreground">Path <span class="font-normal text-muted-foreground">Required</span></label>
         </Tooltip>
         <div class="relative mt-1">
           <span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-sm text-muted-foreground" aria-hidden="true">profiles/</span>

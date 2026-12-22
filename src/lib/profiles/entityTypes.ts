@@ -3,7 +3,34 @@
 // (suffix `/Dataset`) and schemaFromEntityRules resolve types unchanged. Authors
 // can add their own types, remembered as a user preference in localStorage.
 
+import type { Component } from 'vue'
+import { Building2, Container, File as FileIcon, FileJson2, FolderTree, ListChecks, MapPin, Tag, UserRound, Workflow, Wrench } from '@lucide/vue'
 import { termNameFromUri } from './uri'
+
+// One icon per entity kind, so the same thing never appears under two symbols in the profile pages,
+// the dataset editor and the graph.
+const TYPE_ICONS: Record<string, Component> = {
+  Person: UserRound,
+  Organization: Building2,
+  File: FileIcon,
+  MediaObject: FileIcon,
+  Dataset: FolderTree,
+  Place: MapPin,
+  SoftwareApplication: Wrench,
+  ContainerImage: Container,
+  CreateAction: Workflow,
+  Profile: ListChecks,
+}
+
+export function typeIcon(types: readonly string[], isRoot = false): Component {
+  if (isRoot) return FileJson2
+  // A profile is also a creative work; the more telling type gives the icon.
+  for (const type of types) {
+    const icon = TYPE_ICONS[termNameFromUri(type)]
+    if (icon) return icon
+  }
+  return Tag
+}
 
 // Short human label for a type URI ("http://schema.org/Person" -> "Person").
 // A thin re-export of the shared term-name helper so entity-type call sites read

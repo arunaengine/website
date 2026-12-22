@@ -27,7 +27,7 @@ const MAX_NAMES = 8
 const listed = computed(() => props.referenceWarning?.datasets.slice(0, MAX_NAMES) ?? [])
 const moreCount = computed(() => (props.referenceWarning?.datasets.length ?? 0) - listed.value.length)
 
-const PUBLIC_HINT = 'Publishes files to the group bucket. Any realm dataset can use this profile.'
+const PUBLIC_HINT = 'Any dataset of the realm can use it. Its files become public.'
 const OPTIONS = [
   { value: false, label: 'Group only', hint: GROUP_PROFILE_HINT, icon: Users },
   { value: true, label: 'Public', hint: PUBLIC_HINT, icon: Globe },
@@ -62,10 +62,11 @@ const TOOLTIP = 'Public profiles are registered so any dataset can be validated 
         @click="builder.isPublic = option.value"
       >
         <IconTile :icon="option.icon" size="sm" />
-        <span class="min-w-0">
+        <span class="min-w-0 flex-1">
           <span class="block text-sm font-medium text-foreground">{{ option.label }}</span>
           <span class="mt-0.5 block text-xs text-muted-foreground">{{ option.hint }}</span>
         </span>
+        <input type="radio" :checked="builder.isPublic === option.value" tabindex="-1" aria-hidden="true" class="pointer-events-none mt-0.5" />
       </button>
     </div>
 

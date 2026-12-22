@@ -15,9 +15,9 @@ import ProfileVisibility from './ProfileVisibility.vue'
 import { CheckCircle2, AlertTriangle, ChevronDown, Download, Eye, FileCode2, Globe, Lightbulb, ListChecks } from '@lucide/vue'
 import { controlsFromRules, defaultControlValues } from '@/lib/profiles/controls'
 import { buildProfileArtifactTexts, parseProfileCrate } from '@/lib/profiles/rocrate'
-import { PROFILE_ENTITY_SOURCE_LABELS, PROFILE_OBLIGATION_LABELS, PROFILE_VALUE_KIND_LABELS } from '@/lib/profiles/labels'
+import { PROFILE_ENTITY_SOURCE_LABELS, PROFILE_LEVEL_TEXT, PROFILE_OBLIGATION_LABELS, PROFILE_VALUE_KIND_LABELS } from '@/lib/profiles/labels'
 import { entityTypeLabel, entityTypeWords } from '@/lib/profiles/entityTypes'
-import { errorMessage, spaced } from '@/lib/utils'
+import { errorMessage } from '@/lib/utils'
 import type { ProfilePropertyRule } from '@/lib/profiles/types'
 import type { ProfileBlocker } from './state/blockers'
 import type { ProfileBuilder } from './useProfileBuilder'
@@ -27,6 +27,9 @@ const props = withDefaults(
   defineProps<{ builder: ProfileBuilder; blockers?: ProfileBlocker[]; warnings?: string[] }>(),
   { blockers: () => [], warnings: () => [] },
 )
+// Every blocker is an empty field of the basics, so the list can be their names.
+const FIELD = / required$/
+const onlyFields = computed(() => props.blockers.every((blocker) => blocker.action?.direct && FIELD.test(blocker.message)))
 const emit = defineEmits<{ (e: 'step', step: number): void }>()
 const builder = props.builder
 
@@ -150,9 +153,10 @@ watch(controls, (list) => { values.value = defaultControlValues(list) }, { immed
          button reads, each with the next step where one exists. -->
     <Notice v-if="blockers.length" tone="warning" class="rounded-lg p-3" data-tour="profile-review" data-tutorial="profile-review" :icon="false">
       <div class="flex items-center gap-2 text-sm font-medium">
-        <AlertTriangle class="h-4 w-4" /> Fix before creating
+        <AlertTriangle class="h-4 w-4" /> {{ onlyFields ? 'Missing fields' : 'Fix before creating' }}
       </div>
-      <ul class="mt-1.5 space-y-1">
+      <!-- Missing fields are links by name; anything else says what is wrong and where to fix it. -->
+      <ul class="mt-1.5" :class="onlyFields ? 'flex flex-wrap gap-x-4 gap-y-1' : 'space-y-1'">
         <li v-for="blocker in blockers" :key="blocker.message" class="flex flex-wrap items-baseline gap-x-3">
           <template v-if="!blocker.action?.direct">{{ blocker.message }}</template>
           <button
@@ -161,7 +165,7 @@ watch(controls, (list) => { values.value = defaultControlValues(list) }, { immed
             class="font-medium text-primary hover:underline"
             :title="blocker.action.label"
             @click="emit('step', blocker.action.step)"
-          >{{ blocker.action.direct ? blocker.message : blocker.action.label }}</button>
+          >{{ blocker.action.direct ? (onlyFields ? blocker.message.replace(FIELD, '') : blocker.message) : blocker.action.label }}</button>
         </li>
       </ul>
     </Notice>
@@ -208,7 +212,7 @@ watch(controls, (list) => { values.value = defaultControlValues(list) }, { immed
                 {{ rule.target }}
                 <span v-if="rule.repeatable">Repeatable</span>
               </span>
-              <span class="text-muted-foreground">{{ PROFILE_OBLIGATION_LABELS[rule.obligation].label }}</span>
+              <span :class="PROFILE_LEVEL_TEXT[rule.obligation]">{{ PROFILE_OBLIGATION_LABELS[rule.obligation].label }}</span>
             </li>
           </ul>
         </div>
@@ -294,7 +298,7 @@ watch(controls, (list) => { values.value = defaultControlValues(list) }, { immed
           <Tooltip label="Your rules are written out as four files that travel inside the profile; the node validates against shapes.ttl.">
             <span>Generated files</span>
           </Tooltip>
-          <span class="text-xs font-normal text-muted-foreground">{{ spaced(['profile.html', 'mode.json', 'schema.json', 'shapes.ttl']) }}</span>
+          <span class="text-xs font-normal text-muted-foreground">4</span>
           <!-- Imported source shapes: read-only chip with count. -->
           <Badge v-if="builder.customShapesMeta" variant="secondary" size="sm" class="inline-flex items-center gap-1">
             <FileCode2 class="h-3 w-3" /> {{ builder.customShapesMeta.fileName }} merged into shapes.ttl<span v-if="builder.customShapesMeta.shapeCount !== undefined" class="ml-2">{{ builder.customShapesMeta.shapeCount }} {{ builder.customShapesMeta.shapeCount === 1 ? 'shape' : 'shapes' }}</span>

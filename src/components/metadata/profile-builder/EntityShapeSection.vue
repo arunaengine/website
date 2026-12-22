@@ -11,9 +11,9 @@ import PropertyRuleRow from './PropertyRuleRow.vue'
 import PropertyTermPicker from './PropertyTermPicker.vue'
 import ClassPropertyChecklist from './ClassPropertyChecklist.vue'
 import EntityTypePicker from './EntityTypePicker.vue'
-import { ChevronDown, Info, Settings2, Shapes, Trash2 } from '@lucide/vue'
+import { ChevronDown, Info, Settings2, Trash2 } from '@lucide/vue'
 import { PROFILE_OBLIGATION_LABELS } from '@/lib/profiles/labels'
-import { entityTypeLabel, entityTypeWords } from '@/lib/profiles/entityTypes'
+import { entityTypeLabel, entityTypeWords, typeIcon } from '@/lib/profiles/entityTypes'
 import { isSchemaOrgUri } from '@/lib/profiles/propertyCatalog'
 import { isDatasetType, normalizeTypeUri, termNameFromUri } from '@/lib/profiles/uri'
 import type { DraftEntityRule, ProfileBuilder } from './useProfileBuilder'
@@ -115,7 +115,7 @@ function changeType(choice: { uri: string; label: string }) {
         :aria-label="`${expanded ? 'Collapse' : 'Expand'} ${entity.label || 'this shape'}`"
         @click="open = !expanded"
       >
-        <IconTile :icon="Shapes" size="sm" />
+        <IconTile :icon="typeIcon([entity.type], isRoot)" tone="aqua" size="sm" />
         <Tooltip label="An entity shape holds the rules for one kind of thing. Every property that references that type reuses this one shape.">
           <h4 data-tour="profile-shape" data-tutorial="profile-shape" class="type-card-title">{{ entity.label || 'Untitled entity' }}</h4>
         </Tooltip>
