@@ -94,7 +94,8 @@ async function savePolicy(session, expect = '') {
 // Returns a key to its built-in default through its dialog, so the realm ends as it started.
 async function useBuiltIn(session, label) {
   const page = session.page
-  await page.getByRole('button', { name: `Groups and nodes of ${label}` }).click()
+  await page.getByRole('button', { name: `More for ${label}` }).click()
+  await page.getByRole('menuitem', { name: 'Groups and nodes' }).click()
   const dialog = page.getByRole('dialog', { name: `${label} by group and node` })
   await dialog.getByRole('button', { name: 'Use the built-in default' }).click()
   await dialog.getByRole('button', { name: 'Apply' }).click()
@@ -170,16 +171,19 @@ await check('Maria sets Workflows on for Plant genomics on the group page', asyn
 // The draft lives in the page, so Admin and the group tab are reached by links and Back, not reloads.
 const groupRow = (session, label) => session.page.getByRole('listitem').filter({ has: session.page.getByRole('button', { name: label, exact: true }) })
 const groupSetting = async (session, label, option) => {
-  await session.page.getByRole('combobox', { name: `Setting of Plant genomics for ${label}` }).click()
-  await session.page.getByRole('option', { name: option }).click()
+  await session.page.getByRole('group', { name: `Setting of Plant genomics for ${label}` }).getByRole('button', { name: option, exact: true }).click()
+}
+const perNode = async (session, label) => {
+  await session.page.getByRole('button', { name: `More for ${label}` }).click()
+  await session.page.getByRole('menuitem', { name: 'Per node' }).click()
 }
 
-await check('on the group tab Off and then As the realm leaves nothing to save', async () => {
+await check('on the group tab Off and then Inherit leaves nothing to save', async () => {
   await open(maria, `/app/groups/${plant}?tab=features`)
   await groupSetting(maria, 'Vault', 'Off')
   if (!(await has(maria, '1 change not saved.'))) return 'no pending change after Off'
-  await groupSetting(maria, 'Vault', /^As the realm/)
-  return (!(await has(maria, 'not saved')) && !(await groupRow(maria, 'Vault').innerText()).includes('Not saved')) || 'a change stays after As the realm'
+  await groupSetting(maria, 'Vault', 'Inherit')
+  return (!(await has(maria, 'not saved')) && !(await groupRow(maria, 'Vault').innerText()).includes('Not saved')) || 'a change stays after Inherit'
 })
 
 await check('a realm change marks only the rows it changes, and the node dialog says what holds after saving', async () => {
@@ -194,12 +198,12 @@ await check('a realm change marks only the rows it changes, and the node dialog 
   const vault = await groupRow(maria, 'Vault').innerText()
   if (workflows.includes('Not saved')) return 'the group\'s own On is marked Not saved'
   if (!vault.includes('Not saved')) return 'the changed row is not marked'
-  await maria.page.getByRole('button', { name: 'Each node for Vault' }).click()
+  await perNode(maria, 'Vault')
   const each = await maria.page.getByRole('dialog').innerText()
   await shot(maria, 'group-features-after-saving')
   await maria.page.keyboard.press('Escape')
   if (!each.includes('In effect for Plant genomics') || !each.includes('After saving: Off for this group.')) return each.slice(0, 300)
-  await groupSetting(maria, 'Vault', /^As the realm/)
+  await groupSetting(maria, 'Vault', 'Inherit')
   await maria.page.getByRole('link', { name: 'Admin, Features' }).click()
   await maria.settle()
   await realmSwitch(maria, 'Workflows').click()
@@ -256,7 +260,7 @@ await check('a node that does not answer stays unknown on the group page', async
   await open(lena, '/app/settings?tab=appearance')
   await open(lena, `/app/groups/${plant}?tab=features`, 'group-features-node-silent')
   const words = await text(lena)
-  await lena.page.getByRole('button', { name: 'Each node for Runs' }).click()
+  await perNode(lena, 'Runs')
   const each = await lena.page.getByRole('dialog').innerText()
   await lena.page.keyboard.press('Escape')
   await sim({ action: 'offline', value: '' })

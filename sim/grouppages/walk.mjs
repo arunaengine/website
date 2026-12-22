@@ -285,8 +285,7 @@ async function workflowsOff(session) {
   const { page } = session
   await act(session, 'maria', 'turns Workflows off for Plant genomics and reads no node hint under it (finding 13)', async () => {
     await open(session, `/app/groups/${plant}?tab=features`)
-    await page.getByRole('combobox', { name: 'Setting of Plant genomics for Workflows' }).click()
-    await page.getByRole('option', { name: 'Off', exact: true }).click()
+    await page.getByRole('group', { name: 'Setting of Plant genomics for Workflows' }).getByRole('button', { name: 'Off', exact: true }).click()
     await main(session).getByRole('button', { name: 'Save', exact: true }).click()
     await page.getByRole('dialog', { name: 'Save the feature policy' }).getByRole('button', { name: 'Save policy' }).click()
     await page.getByText('The feature policy was saved.').waitFor()
@@ -330,8 +329,7 @@ async function notebooksOff(session) {
   const { page } = session
   await act(session, 'maria', 'turns Notebooks off for Plant genomics (point 2)', async () => {
     await open(session, `/app/groups/${plant}?tab=features`)
-    await page.getByRole('combobox', { name: 'Setting of Plant genomics for Notebooks' }).click()
-    await page.getByRole('option', { name: 'Off', exact: true }).click()
+    await page.getByRole('group', { name: 'Setting of Plant genomics for Notebooks' }).getByRole('button', { name: 'Off', exact: true }).click()
     await main(session).getByRole('button', { name: 'Save', exact: true }).click()
     await page.getByRole('dialog', { name: 'Save the feature policy' }).getByRole('button', { name: 'Save policy' }).click()
     return page.getByText('The feature policy was saved.').waitFor().then(() => true)

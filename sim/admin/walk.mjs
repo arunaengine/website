@@ -100,7 +100,7 @@ async function createVault(session, label) {
   const fields = page.locator('input[type=password]')
   await fields.nth(0).fill(passphrase)
   await fields.nth(1).fill(passphrase)
-  await page.getByRole('button', { name: /^Create$/ }).click()
+  await page.getByRole('button', { name: /^Create vault$/ }).click()
   const unlocked = await page.getByText('Unlocked').first().waitFor().then(() => true, () => false)
   await shot(session, label, 'vault-created')
   await page.reload()

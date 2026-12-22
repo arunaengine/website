@@ -79,9 +79,9 @@ try {
     step('unsupported transitions are not advertised', !placeBody.includes('Transitions'))
 
     // Toggle an existing strategy and save through PATCH /info/realm/placement.
-    await page.getByText('Spread replicas across distinct locations').click().catch(() => {})
+    await page.getByText('Spread over different locations').click().catch(() => {})
     await page.locator('button[aria-pressed]').first().click().catch(() => {})
-    await page.getByRole('button', { name: /Save strategy/ }).click().catch(() => {})
+    await page.locator('#strategies').getByRole('button', { name: 'Save', exact: true }).click().catch(() => {})
     await page.waitForTimeout(2000)
     const afterSave = await page.textContent('body')
     step('save returns confirmation or a server message', afterSave.includes('rule saved') || afterSave.includes('Record placement'))
@@ -92,8 +92,8 @@ try {
     const dataBody = await page.textContent('body')
     step('data placement holds the library, the editor and the enforcement surface',
       dataBody.includes('Published policies')
-        && dataBody.includes('Copies may be stored on')
-        && dataBody.includes('Placement enforcement on this node'))
+        && dataBody.includes('Publish realm policy')
+        && dataBody.includes('Local enforcement'))
     step('the editor offers no operator the backend lacks',
       !dataBody.includes('Forbid') && !dataBody.includes('Preferred') && !dataBody.includes('Minimum copies'))
 
