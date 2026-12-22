@@ -1,8 +1,7 @@
 <script setup lang="ts">
-// Record: the dataset's own facts in Aruna, then the way to its metadata graph, its persistent id,
+// Record: when Aruna saved the dataset and its version, then the way to its metadata graph, its persistent id,
 // Git repository and storage location.
 import { computed, ref } from 'vue'
-import { RouterLink } from 'vue-router'
 import Button from '@/components/ui/Button.vue'
 import FactTile from '@/components/ui/FactTile.vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
@@ -14,17 +13,15 @@ import type { DatasetViewState } from '@/composables/useDatasetView'
 import type { RepositoryLink } from '@/lib/api'
 import { crateGraph, crateRootId, stringProp } from '@/lib/dataEntities'
 import { formatCount } from '@/lib/formatCount'
-import { formatDateTime, truncateMiddle } from '@/lib/utils'
-import { CalendarPlus, List, Users, Waypoints, History, CalendarDays } from '@lucide/vue'
+import { formatDateTime } from '@/lib/utils'
+import { CalendarPlus, List, Waypoints, History, CalendarDays } from '@lucide/vue'
 
 // `graph`: the page has no list of entities, so this card offers their graph.
 const props = defineProps<{ state: DatasetViewState; links: RepositoryLink[] | null; graph?: boolean }>()
 const emit = defineEmits<{ (e: 'graph'): void }>()
 const { detailId, fetchedSummary, currentCrate, canWrite } = props.state
-const { currentUser, myGroups } = useAruna()
+const { currentUser } = useAruna()
 
-const groupId = computed(() => fetchedSummary.value?.group_id ?? '')
-const group = computed(() => myGroups.value.find((entry) => entry.id === groupId.value))
 const entityCount = computed(() => crateGraph(currentCrate.value).length)
 const version = computed(() => {
   const graph = crateGraph(currentCrate.value)
@@ -40,10 +37,6 @@ defineExpose({ reload: () => pidSection.value?.reload() })
     <SectionHeading id="details-heading" title="Record" :icon="List" />
     <div class="surface overflow-hidden">
       <dl class="grid grid-cols-2 gap-x-4 gap-y-5 p-5 lg:grid-cols-4">
-        <FactTile v-if="groupId" :icon="Users" label="Group">
-          <RouterLink v-if="group" :to="{ name: 'group', params: { id: groupId } }" class="text-primary hover:underline">{{ group.name }}</RouterLink>
-          <span v-else :title="groupId">{{ truncateMiddle(groupId) }}</span>
-        </FactTile>
         <FactTile v-if="version" :icon="History" label="Version">{{ version }}</FactTile>
         <template v-if="fetchedSummary">
           <FactTile :icon="CalendarPlus" label="Created"><span class="tabular-nums">{{ formatDateTime(fetchedSummary.created_at) }}</span></FactTile>

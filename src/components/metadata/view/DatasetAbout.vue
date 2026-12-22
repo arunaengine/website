@@ -1,6 +1,6 @@
 <script setup lang="ts">
-// About: the description, a grid of labeled facts, keyword pills, identifiers and every other root
-// property of the crate. A reference opens its entity in the page's modal.
+// About: the description, a grid of labeled facts with the group and who can read, keyword pills,
+// identifiers and every other root property of the crate. A reference opens its entity in the page's modal.
 import FactTile from '@/components/ui/FactTile.vue'
 import { computed, nextTick, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
@@ -11,16 +11,21 @@ import Skeleton from '@/components/ui/Skeleton.vue'
 import EntityFieldList from '@/components/metadata/EntityFieldList.vue'
 import ProfileSummary from '@/components/metadata/view/ProfileSummary.vue'
 import PersistentIdRow from '@/components/metadata/view/PersistentIdRow.vue'
+import { useAruna } from '@/composables/useAruna'
 import type { DatasetViewState } from '@/composables/useDatasetView'
 import { ABOUT_KEYS, aboutFacts } from '@/lib/datasetAbout'
-import { isHttpUrl } from '@/lib/utils'
-import { CalendarDays, ChevronDown, ChevronUp, HardDrive, Info, ListChecks, MapPin, Scale } from '@lucide/vue'
+import { isHttpUrl, truncateMiddle } from '@/lib/utils'
+import { CalendarDays, ChevronDown, ChevronUp, Globe, HardDrive, Info, ListChecks, MapPin, Scale, Users } from '@lucide/vue'
 
 const props = defineProps<{ state: DatasetViewState }>()
 const emit = defineEmits<{ (e: 'open', id: string): void; (e: 'persistent-id', address: string | null): void }>()
 const { current, currentCrate, presentation, licenseLabel, loadingCrate, crateNotReady, crateError, cratePending, detailId, fetchCrate, fetchedSummary } = props.state
 
+const { myGroups } = useAruna()
+
 const facts = computed(() => aboutFacts(currentCrate.value))
+const groupId = computed(() => fetchedSummary.value?.group_id ?? '')
+const group = computed(() => myGroups.value.find((entry) => entry.id === groupId.value))
 const fields = computed(() => presentation.value.fields.filter((field) => !ABOUT_KEYS.has(field.key)))
 
 // "Show more" only when the description is cut off.
@@ -54,7 +59,7 @@ const places = computed(() => {
         </Button>
       </div>
 
-      <dl class="mb-5 grid grid-cols-2 gap-x-4 gap-y-5 border-y border-border-subtle py-5 sm:grid-cols-3 lg:grid-cols-[repeat(auto-fit,minmax(9.5rem,1fr))]">
+      <dl class="mb-5 grid grid-cols-2 gap-x-4 gap-y-5 border-y border-border-subtle py-5 sm:grid-cols-3 lg:grid-cols-[repeat(auto-fit,minmax(9rem,1fr))]">
         <FactTile :icon="Scale" label="License">
           <a v-if="current?.license && isHttpUrl(current.license)" :href="current.license" target="_blank" rel="noopener noreferrer" class="text-primary hover:underline" :title="current.license">{{ licenseLabel }}</a>
           <span v-else-if="current?.license" :title="current.license">{{ licenseLabel }}</span>
@@ -66,7 +71,13 @@ const places = computed(() => {
         <FactTile v-if="places.length" :icon="MapPin" :label="places.length === 1 ? 'Place' : 'Places'">
           <template v-for="(place, index) in places" :key="place.id"><template v-if="index">, </template><button type="button" class="text-left text-primary hover:underline" @click="emit('open', place.id)">{{ place.name }}</button></template>
         </FactTile>
-        <FactTile :icon="ListChecks" label="Profile" class="max-sm:[&:nth-child(odd):last-child]:col-span-2"><ProfileSummary :state="state" /></FactTile>
+        <FactTile v-if="groupId" :icon="Users" label="Group">
+          <RouterLink v-if="group" :to="{ name: 'group', params: { id: groupId } }" class="text-primary hover:underline">{{ group.name }}</RouterLink>
+          <span v-else :title="groupId">{{ truncateMiddle(groupId) }}</span>
+        </FactTile>
+        <FactTile :icon="ListChecks" label="Profile"><ProfileSummary :state="state" /></FactTile>
+        <!-- Until it is known who can read the dataset, nothing is said about it. -->
+        <FactTile v-if="fetchedSummary" :icon="fetchedSummary.public ? Globe : Users" label="Access" class="max-sm:[&:nth-child(odd):last-child]:col-span-2">{{ fetchedSummary.public ? 'Public' : 'Group only' }}</FactTile>
       </dl>
 
       <dl class="grid gap-x-6 gap-y-2.5 text-sm sm:grid-cols-[7rem_minmax(0,1fr)]">
