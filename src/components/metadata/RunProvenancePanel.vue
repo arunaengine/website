@@ -226,7 +226,7 @@ const inputPager = reactive(usePagedList(computed(() => listRows(props.run.input
 const resultPager = reactive(usePagedList(computed(() => listRows(props.run.outputs, 'results'))))
 // Inputs and results share one card layout: a summary row, then the paged file list.
 const cards = computed(() => [
-  { key: 'inputs' as const, title: 'Inputs', icon: LogIn, tone: 'muted' as const, files: props.run.inputs, empty: 'No declared inputs.', pager: inputPager, runId: undefined },
+  { key: 'inputs' as const, title: 'Inputs', icon: LogIn, tone: 'sky' as const, files: props.run.inputs, empty: 'No declared inputs.', pager: inputPager, runId: undefined },
   { key: 'results' as const, title: 'Results', icon: Files, tone: 'aqua' as const, files: props.run.outputs, empty: 'No results were captured.', pager: resultPager, runId: props.run.runId },
 ].map((card) => ({ ...card, bytes: bytesOf(card.files), kinds: kindsOf(card.files), place: placeOf(card.files) })))
 
@@ -261,9 +261,9 @@ function groupLinks(group: FileGroup): { href: string; label: string }[] {
 function groupSize(group: FileGroup): string {
   return group.bytes.complete ? formatBytes(group.bytes.total) : ''
 }
-// The dataset lists every file in its Files section, so a long list opens here on request.
+// The dataset lists every file in its Files section, so more than one opens here on request.
 const switched = ref<Set<string>>(new Set())
-const listed = (key: string, count: number) => (count <= 3) !== switched.value.has(key)
+const listed = (key: string, count: number) => (count <= 1) !== switched.value.has(key)
 function toggleList(key: string) {
   const next = new Set(switched.value)
   if (!next.delete(key)) next.add(key)

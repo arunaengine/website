@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import IconTile from '@/components/ui/IconTile.vue'
 import { computed } from 'vue'
 import Button from '@/components/ui/Button.vue'
 import Notice from '@/components/ui/Notice.vue'
@@ -7,7 +8,7 @@ import type { ProfileValidationPreviewResponse } from '@/lib/api'
 import { collectIssues, type WriteIssue } from '@/lib/crate/issues'
 import { displayName, entityName, findEntity, rootId, type CrateDraft } from '@/lib/crate/editor'
 import { truncateMiddle } from '@/lib/utils'
-import { RefreshCw, TriangleAlert } from '@lucide/vue'
+import { RefreshCw, ShieldCheck, TriangleAlert } from '@lucide/vue'
 
 // The node validates the draft exactly as a save would, without saving. It runs
 // on demand and once more before every save. Only its verdict (or a refused
@@ -94,9 +95,12 @@ function groupName(entityId: string): string {
 <template>
   <section data-tour="editor-validation" data-tutorial="dataset-check" class="surface space-y-4 p-5">
     <div class="flex flex-wrap items-center justify-between gap-3">
-      <div>
-        <h2 class="font-display text-sm font-semibold text-foreground">Validation</h2>
-        <p class="text-xs text-muted-foreground">The node validates the dataset exactly as it would on save, without saving anything.</p>
+      <div class="flex min-w-0 items-center gap-3">
+        <IconTile :icon="ShieldCheck" tone="ok" size="sm" />
+        <div class="min-w-0">
+          <h2 class="type-card-title">Validation</h2>
+          <p class="text-xs text-muted-foreground">Checks the dataset as saving would, without saving it.</p>
+        </div>
       </div>
       <Button variant="outline" size="sm" :disabled="previewRunning && !previewWaiting" @click="emit('preview')">
         <Spinner v-if="previewRunning" class="text-current" aria-hidden="true" />

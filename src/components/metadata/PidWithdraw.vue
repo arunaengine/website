@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { Fingerprint } from '@lucide/vue'
+import IconTile from '@/components/ui/IconTile.vue'
+import { Fingerprint, ShieldAlert } from '@lucide/vue'
 import { computed, ref, watch } from 'vue'
 import Badge from '@/components/ui/Badge.vue'
 import Button from '@/components/ui/Button.vue'
@@ -108,8 +109,9 @@ async function confirm() {
 
 <template>
   <section v-if="canWithdraw" class="surface overflow-hidden">
-    <header class="border-b border-border-subtle px-5 py-3.5 text-sm font-medium text-foreground">
-      Administration
+    <header class="flex items-center gap-3 border-b border-border-subtle px-5 py-3.5">
+      <IconTile :icon="ShieldAlert" tone="warn" size="sm" />
+      <h2 class="type-card-title">Administration</h2>
     </header>
 
     <div class="flex flex-wrap items-center gap-2 p-5">

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { formatBytes } from '@/lib/utils'
+import ObjectIcon from '@/components/data/ObjectIcon.vue'
 import { computed, ref, watch } from 'vue'
 import Badge from '@/components/ui/Badge.vue'
 import Button from '@/components/ui/Button.vue'
@@ -49,6 +51,13 @@ watch(query, (text) => {
 
 function iconFor(entity: DraftEntity) {
   return entityIcon(entity, entity.id === props.draft.entities[0]?.id)
+}
+
+// A file says its kind and size, as every row of the list is a file.
+function fileFacts(entity: DraftEntity): string {
+  const size = Number(entity.properties.contentSize?.[0]?.value)
+  const kind = /\.([a-z0-9]+)(?:\.gz)?$/i.exec(displayName(entity))?.[1]?.toUpperCase()
+  return [kind, size > 0 ? formatBytes(size) : ''].filter(Boolean).join(', ')
 }
 
 function matches(entity: DraftEntity): boolean {
@@ -128,11 +137,12 @@ function pick(entityId: string) {
                 :aria-current="entity.id === selected ? 'true' : undefined"
                 @click="pick(entity.id)"
               >
-                <component :is="iconFor(entity)" class="size-4 shrink-0" :class="entity.id === selected ? 'text-primary' : 'text-sky-700 dark:text-aruna-sky'" />
+                <ObjectIcon v-if="group.key === 'data' && !entity.types.some((type) => typeLabel(type) === 'Dataset')" :name="displayName(entity)" class="size-4" />
+                <component :is="iconFor(entity)" v-else class="size-4 shrink-0" :class="entity.id === selected ? 'text-primary' : 'text-sky-700 dark:text-aruna-sky'" />
                 <span class="min-w-0 flex-1">
                   <span class="block truncate text-xs font-medium">{{ displayName(entity) }}</span>
                   <span class="block truncate text-xs text-muted-foreground" :title="entity.types.map(typeLabel).join(', ')">
-                    {{ entity.types.map(typeName).join(', ') }}
+                    {{ (group.key === 'data' && fileFacts(entity)) || entity.types.map(typeName).join(', ') }}
                   </span>
                 </span>
                 <Badge
@@ -146,6 +156,7 @@ function pick(entityId: string) {
             </li>
           </ul>
         </section>
+        <p v-if="!query && draft.entities.length === 1" class="m-3 rounded-lg border border-dashed border-border px-3 py-4 text-center text-xs leading-[18px] text-muted-foreground">Files, people and places you add show here.</p>
         <p v-if="!groups.length" class="px-3 py-6 text-center text-xs text-muted-foreground">
           Nothing here matches that search.
         </p>

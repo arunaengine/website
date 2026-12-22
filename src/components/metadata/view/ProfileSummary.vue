@@ -15,7 +15,7 @@ import { profileIdFromConformanceId } from '@/composables/aruna/profileIri'
 import { crateGraph, stringProp } from '@/lib/dataEntities'
 import { isHttpUrl } from '@/lib/utils'
 import type { DatasetViewState } from '@/composables/useDatasetView'
-import { ListChecks, TriangleAlert } from '@lucide/vue'
+import { CircleCheck, ListChecks, TriangleAlert } from '@lucide/vue'
 
 const props = defineProps<{ state: DatasetViewState }>()
 const { current, currentCrate, detailId } = props.state
@@ -62,12 +62,12 @@ const issuesOpen = ref(false)
 
 <template>
   <span v-if="!profiles.length" class="text-muted-foreground">No profile</span>
-  <span v-else class="flex flex-col gap-1">
+  <span v-else class="flex flex-row-reverse flex-wrap items-center justify-end gap-x-2 gap-y-1">
     <span class="flex flex-wrap items-center gap-2">
       <button v-if="validation?.status === 'invalid'" type="button" class="rounded-full" @click="issuesOpen = true">
         <Badge variant="warn" class="cursor-pointer gap-1"><TriangleAlert class="size-3" aria-hidden="true" />{{ issueCount || findings.length }} {{ (issueCount || findings.length) === 1 ? 'issue' : 'issues' }}</Badge>
       </button>
-      <span v-else class="text-xs" :class="validation?.status === 'verified' ? 'font-medium text-status-ok' : 'text-muted-foreground'" :title="validation?.message">{{ statusText }}</span>
+      <span v-else class="inline-flex items-center gap-1 text-xs" :class="validation?.status === 'verified' ? 'font-medium text-status-ok' : 'text-muted-foreground'" :title="validation?.message"><CircleCheck v-if="validation?.status === 'verified'" class="size-3.5" aria-hidden="true" />{{ statusText }}</span>
       <button v-if="validation?.stale" type="button" class="text-xs font-medium text-primary hover:underline" @click="revalidateProfileValidationStatus(detailId).catch(() => undefined)">Check again</button>
       <button v-else-if="validation?.status === 'unavailable'" type="button" class="text-xs font-medium text-primary hover:underline" @click="loadProfileValidationStatus(detailId, true).catch(() => undefined)">Retry</button>
       <button v-if="validation?.status === 'partial' && findings.length" type="button" class="text-xs font-medium text-primary hover:underline" @click="issuesOpen = true">Show findings</button>

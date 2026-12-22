@@ -55,7 +55,7 @@ const places = computed(() => {
         </Button>
       </div>
 
-      <dl class="mb-5 grid grid-cols-2 gap-x-6 gap-y-5 border-y border-border-subtle py-5 sm:grid-cols-3 xl:flex xl:flex-wrap xl:gap-x-14">
+      <dl class="mb-5 grid grid-cols-2 gap-x-6 gap-y-5 border-y border-border-subtle py-5 sm:grid-cols-3 lg:grid-cols-[repeat(auto-fit,minmax(9rem,1fr))]">
         <div class="min-w-0">
           <dt class="type-label">License</dt>
           <dd class="mt-1 truncate text-sm">

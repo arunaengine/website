@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ObjectIcon from '@/components/data/ObjectIcon.vue'
 import { computed } from 'vue'
 import Button from '@/components/ui/Button.vue'
 import { entityIcon } from './icons'
@@ -57,7 +58,8 @@ const tint = computed(() => {
       :title="value"
       @click="emit('select', target.id)"
     >
-      <component :is="icon" class="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+      <ObjectIcon v-if="target.types.includes('File')" :name="displayName(target)" class="size-4" />
+      <component :is="icon" v-else class="size-4 shrink-0 text-sky-700 dark:text-aruna-sky" />
       <span class="min-w-0 flex-1 truncate text-sm text-foreground">{{ displayName(target) }}</span>
       <span :title="target.types.map(typeLabel).join(', ')" class="text-xs font-normal text-muted-foreground">{{ target.types.map(typeName).join(', ') }}</span>
     </button>

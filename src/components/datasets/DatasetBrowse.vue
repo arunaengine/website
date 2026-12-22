@@ -46,7 +46,7 @@ const { writable } = useWorkflowGroups()
 const view = useViewMode('datasets', 'list')
 const VIEWS = [
   { value: 'cards', label: 'Cards', icon: LayoutGrid },
-  { value: 'table', label: 'Table', icon: Table },
+  { value: 'table', label: 'Table', icon: Table, class: 'max-sm:hidden' },
   { value: 'list', label: 'List', icon: List },
 ]
 </script>

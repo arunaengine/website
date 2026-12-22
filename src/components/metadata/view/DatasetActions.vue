@@ -245,7 +245,7 @@ async function toggleFav() {
           <Pencil class="h-4 w-4 shrink-0 text-muted-foreground" /> Edit
         </DropdownMenuItem>
         <DropdownMenuItem v-if="current && assistantAvailable" class="cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-2" @click="askAi">
-          <Sparkles class="h-4 w-4 shrink-0 text-muted-foreground" /> Ask AI
+          <Sparkles class="h-4 w-4 shrink-0 text-muted-foreground" /> Ask the assistant
         </DropdownMenuItem>
         <DropdownMenuSeparator />
       </template>

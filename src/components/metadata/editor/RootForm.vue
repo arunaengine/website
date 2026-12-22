@@ -93,7 +93,7 @@ function addKeyword() {
   <div>
     <div class="divide-y divide-border-subtle" :class="ROW_LIST">
       <div :class="ROW_GRID" data-tutorial="dataset-name">
-        <label :class="ROW_LABEL" for="root-name">Name</label>
+        <label :class="ROW_LABEL" for="root-name">Name <span class="text-xs font-normal text-muted-foreground">Required</span></label>
         <div :class="ROW_VALUE">
           <Input
             id="root-name"
@@ -109,8 +109,26 @@ function addKeyword() {
         </div>
       </div>
 
+      <div :class="ROW_GRID" data-tutorial="dataset-profile">
+        <span :class="ROW_LABEL">Profile</span>
+        <div :class="ROW_VALUE">
+          <SearchableSelect
+            :model-value="profileId"
+            :options="[{ value: '', label: 'No profile' }, ...profiles]"
+            placeholder="No profile"
+            :invalid="issueState(issuesFor('conformsTo'))"
+            aria-label="Profile"
+            @update:model-value="(value: string) => emit('profile', value)"
+          />
+          <p class="mt-1 text-xs text-muted-foreground">
+            Says which fields this kind of dataset needs, and checks them. Private profiles of other groups are not listed.
+          </p>
+          <IssueMark :issues="issuesFor('conformsTo')" />
+        </div>
+      </div>
+
       <div :class="ROW_GRID" data-tutorial="dataset-description">
-        <label :class="ROW_LABEL" for="root-description">Description</label>
+        <label :class="ROW_LABEL" for="root-description">Description <span v-if="ruleFor('description')?.obligation === 'MUST'" class="text-xs font-normal text-muted-foreground">Required</span></label>
         <div :class="ROW_VALUE">
           <Textarea
             id="root-description"
@@ -129,7 +147,7 @@ function addKeyword() {
       </div>
 
       <div :class="ROW_GRID">
-        <label :class="ROW_LABEL" for="root-date">Date published</label>
+        <label :class="ROW_LABEL" for="root-date">Date published <span v-if="ruleFor('datePublished')?.obligation === 'MUST'" class="text-xs font-normal text-muted-foreground">Required</span></label>
         <div :class="ROW_VALUE">
           <DateField
             id="root-date"
@@ -159,7 +177,7 @@ function addKeyword() {
       />
 
       <div :class="ROW_GRID">
-        <label :class="ROW_LABEL" for="root-keywords">Keywords</label>
+        <label :class="ROW_LABEL" for="root-keywords">Keywords <span v-if="ruleFor('keywords')?.obligation === 'MUST'" class="text-xs font-normal text-muted-foreground">Required</span></label>
         <div :class="ROW_VALUE">
           <div v-if="keywords.length" class="flex flex-wrap gap-1.5">
             <span v-for="(keyword, index) in keywords" :key="index" class="chip h-6">
@@ -184,24 +202,6 @@ function addKeyword() {
             @keydown.enter="addKeyword"
           />
           <IssueMark :issues="issuesFor('keywords')" />
-        </div>
-      </div>
-
-      <div :class="ROW_GRID" data-tutorial="dataset-profile">
-        <span :class="ROW_LABEL">Profile</span>
-        <div :class="ROW_VALUE">
-          <SearchableSelect
-            :model-value="profileId"
-            :options="[{ value: '', label: 'No profile' }, ...profiles]"
-            placeholder="No profile"
-            :invalid="issueState(issuesFor('conformsTo'))"
-            aria-label="Profile"
-            @update:model-value="(value: string) => emit('profile', value)"
-          />
-          <p class="mt-1 text-xs text-muted-foreground">
-            Fills in what it asks for and checks the draft. Private profiles of other groups are not listed.
-          </p>
-          <IssueMark :issues="issuesFor('conformsTo')" />
         </div>
       </div>
     </div>

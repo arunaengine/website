@@ -974,7 +974,7 @@ async function save(anyway = false) {
           <TriangleAlert v-else class="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />
           {{ mode === 'create' && !saveTried ? 'Next field' : 'Next issue' }}
         </Button>
-        <AskAiButton prompt="Help me describe this dataset." :subject="assistantSubject" />
+        <AskAiButton icon-only prompt="Help me describe this dataset." :subject="assistantSubject" />
         <Button v-if="mode === 'create'" variant="outline" size="sm" class="max-sm:hidden" @click="importOpen = true">
           <FileJson2 class="h-3.5 w-3.5" /> Import an RO-Crate
         </Button>

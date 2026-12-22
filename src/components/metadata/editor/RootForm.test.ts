@@ -365,7 +365,8 @@ describe('RootForm', () => {
     expect(name.props.title).toBe('Required')
     expect(description.props.invalid).toBe('error')
     expect(description.props.title).toBeUndefined()
-    expect(content(empty.root)).not.toContain('Required')
+    // The label says it too, once, on the field the profile asks for.
+    expect(content(empty.root).split('Required')).toHaveLength(2)
     empty.app.unmount()
 
     const draft = Editor.updateValue(Editor.newDraft(), './', 'name', 0, 'Example dataset')

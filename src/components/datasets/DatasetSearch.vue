@@ -30,7 +30,7 @@ defineExpose({ focus: () => searchBox.value?.focus() })
   <div class="flex flex-wrap items-start gap-2">
     <div class="relative min-w-0 flex-1 basis-64">
       <Search class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-      <input ref="searchBox" v-model="q" :aria-busy="busy" placeholder="Search datasets, data, groups and users" class="h-9 w-full rounded-md border border-input bg-field pl-9 pr-10 text-sm shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring" />
+      <input ref="searchBox" v-model="q" :aria-busy="busy" placeholder="Search datasets and files" aria-label="Search datasets, data, groups and users" class="h-9 w-full rounded-md border border-input bg-field pl-9 pr-10 text-sm shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring" />
       <Spinner v-if="busy" label="Searching…" class="absolute right-3 top-1/2 -translate-y-1/2 text-primary" />
     </div>
     <DatasetFilters v-model="filterModel" :group-options="groupOptions" />

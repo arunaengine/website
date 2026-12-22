@@ -183,6 +183,9 @@ function formatsOf(row: DataEntityNode): string {
 // "text/tab-separated-values" is a word for programs; people know it as TSV.
 const FORMAT_WORDS: Record<string, string> = { 'text/tab-separated-values': 'TSV', 'text/csv': 'CSV', 'text/plain': 'Text', 'application/json': 'JSON', 'application/ld+json': 'JSON-LD', 'application/pdf': 'PDF', 'application/gzip': 'GZIP', 'application/zip': 'ZIP', 'application/vnd.apache.parquet': 'Parquet', 'text/html': 'HTML', 'text/markdown': 'Markdown' }
 const formatWords = (formats: string) => formats.split(', ').map((format) => FORMAT_WORDS[format] ?? (/^image\/(\w+)$/.exec(format)?.[1]?.toUpperCase() ?? format)).join(', ')
+// Sequence files are stored as plain text; their extension says what they hold.
+const SEQUENCE_WORDS: Record<string, string> = { fastq: 'FASTQ', fq: 'FASTQ', fasta: 'FASTA', fa: 'FASTA', fna: 'FASTA', faa: 'FASTA', sam: 'SAM', bam: 'BAM', vcf: 'VCF', gff: 'GFF', gff3: 'GFF3', gtf: 'GTF', bed: 'BED' }
+const rowFormat = (row: DataEntityNode) => (!row.directory && SEQUENCE_WORDS[/\.([a-z0-9]+)(?:\.gz)?$/i.exec(row.name ?? row.id)?.[1]?.toLowerCase() ?? '']) || formatWords(formatsOf(row))
 const storedOn = (row: DataEntityNode) => partOf(row)?.nodes ?? []
 const storedShown = computed(() => shown.value.some((row) => storedOn(row).length))
 // A flat list of files has no folder whose files could be counted.
@@ -340,7 +343,7 @@ function openPreview(row: DataEntity) {
                   <span v-if="sizeOf(row)" class="block text-xs tabular-nums text-muted-foreground sm:hidden" :style="{ paddingLeft: `${4 + row.depth * 1.5}rem` }">{{ sizeOf(row) }}</span>
                   <span v-if="partOf(row)?.problem" class="block text-xs text-muted-foreground" :style="{ paddingLeft: `${3.75 + row.depth * 1.5}rem` }">{{ partOf(row)!.problem }}</span>
                 </td>
-                <td class="truncate px-3 py-1.5 text-right text-xs text-muted-foreground max-sm:hidden" :title="formatsOf(row)">{{ formatWords(formatsOf(row)) }}</td>
+                <td class="truncate px-3 py-1.5 text-right text-xs text-muted-foreground max-sm:hidden" :title="formatsOf(row)">{{ rowFormat(row) }}</td>
                 <td v-if="foldersShown" class="whitespace-nowrap px-3 py-1.5 text-right text-xs tabular-nums text-muted-foreground max-sm:hidden">{{ filesOf(row) }}</td>
                 <td class="whitespace-nowrap px-3 py-1.5 text-right text-xs tabular-nums text-muted-foreground max-sm:hidden">{{ sizeOf(row) }}</td>
                 <td v-if="storedShown" class="px-3 py-1.5 max-md:hidden"><NodeChips :nodes="storedOn(row)" /></td>

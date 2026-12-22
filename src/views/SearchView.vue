@@ -83,7 +83,7 @@ function askAi() {
           <Import class="h-4 w-4" /> Import
         </Button>
         <Button v-if="currentUser && writable.length" size="sm" as-child>
-          <RouterLink :to="{ name: 'dataset-new' }" aria-label="New dataset"><Plus class="h-4 w-4" /> New<span class="max-sm:hidden"> dataset</span></RouterLink>
+          <RouterLink :to="{ name: 'dataset-new' }" aria-label="New dataset"><Plus class="h-4 w-4" /><span>New<span class="max-sm:hidden"> dataset</span></span></RouterLink>
         </Button>
         <DropdownMenu>
           <DropdownMenuTrigger as-child>
@@ -96,7 +96,7 @@ function askAi() {
               <Code2 class="h-3.5 w-3.5" /> SPARQL workbench
               <Check v-if="expertMode" class="ml-auto h-3.5 w-3.5" />
             </DropdownMenuItem>
-            <DropdownMenuItem v-if="assistantAvailable" @click="askAi"><Sparkles class="h-3.5 w-3.5" /> Ask AI</DropdownMenuItem>
+            <DropdownMenuItem v-if="assistantAvailable" @click="askAi"><Sparkles class="h-3.5 w-3.5" /> Ask the assistant</DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
       </template>
