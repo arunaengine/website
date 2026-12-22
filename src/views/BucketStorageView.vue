@@ -325,6 +325,7 @@ const browserLink = computed(() => ({
           <OverviewCell label="Stored" :icon="HardDrive" :to="tabs.some((entry) => entry.value === 'storage') ? { query: { ...route.query, tab: 'storage' } } : undefined">
             <template #value>{{ usage.complete ? '' : 'at least ' }}{{ formatBinary(usage.logical_bytes) }}</template>
             <span v-if="usage.referenced_bytes">{{ formatBinary(usage.referenced_bytes) }} referenced</span>
+            <span v-else-if="usage.complete">Nothing referenced</span>
           </OverviewCell>
           <OverviewCell label="Files" :icon="Files" :to="browserLink">
             <template #value>{{ formatNumber(usage.objects) }}</template>

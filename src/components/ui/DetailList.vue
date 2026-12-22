@@ -20,7 +20,7 @@ withDefaults(defineProps<{ items: readonly Detail[]; class?: string }>(), { clas
   <dl :class="['grid gap-x-6 gap-y-4 sm:grid-cols-2', $props.class]">
     <div v-for="item in items" :key="item.key ?? item.label" class="min-w-0" :class="item.icon ? 'relative pl-8' : ''">
       <dt class="type-label"><component :is="item.icon" v-if="item.icon" class="absolute left-0 top-2.5 size-5 text-tone-neutral" aria-hidden="true" />{{ item.label }}</dt>
-      <dd :class="['mt-1 text-sm leading-5 text-foreground', item.mono ? 'break-all font-mono text-[12.5px]' : 'break-words']">
+      <dd :class="[item.icon ? 'mt-0.5 text-[15px] font-medium leading-[22px]' : 'mt-1 text-sm leading-5', 'text-foreground', item.mono ? 'break-all font-mono text-[12.5px] font-normal' : 'break-words']">
         <slot :name="item.key ?? item.label" :item="item">{{ item.value }}</slot>
       </dd>
     </div>

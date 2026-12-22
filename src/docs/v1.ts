@@ -953,7 +953,7 @@ export const docsTopics: DocsTopic[] = [
         icon: 'KeyRound',
         steps: [
           'Open [Settings](page:settings), then Access.',
-          'Under S3 access keys choose Create key.',
+          'Under S3 access keys choose New key.',
           'Confirm the issuing [node](concept:glossary#node), restrictions, and the intended client.',
           'Copy the access key and one-time secret into the client; the portal never shows the secret again.',
           'Point the client at the issuing node; the key is invalid elsewhere.',
