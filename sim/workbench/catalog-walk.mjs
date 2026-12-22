@@ -201,7 +201,10 @@ async function otherWalk(session) {
   const { page } = session
   await openCatalog(session)
   const words = await page.locator('main').innerText()
-  step('Tom in Soil microbiome sees nothing of Plant genomics', !/Plant genomics|plant-genomics/.test(words) && words.includes('Soil microbiome'))
+  // The top bar names the group, the page does not repeat it.
+  const group = await page.getByRole('button', { name: 'Switch group or realm' }).innerText()
+  const other = words.match(/.{0,60}(Plant genomics|plant-genomics).{0,40}/)?.[0]
+  step('Tom in Soil microbiome sees nothing of Plant genomics', !other && group.includes('Soil microbiome'), other ?? group.replace(/\s+/g, ' '))
 }
 
 async function offlineWalk(session) {
@@ -230,8 +233,7 @@ async function featureOff(browser) {
   const plant = page.url().match(/groups\/([0-9A-Z]{26})/)[1]
   await page.goto(`${base}/app/groups/${plant}?tab=features`)
   await maria.settle()
-  await page.getByRole('combobox', { name: 'Setting of Plant genomics for Applets' }).click()
-  await page.getByRole('option', { name: 'Off', exact: true }).click()
+  await page.getByRole('switch', { name: 'Applets on for Plant genomics' }).click()
   await page.getByRole('main').getByRole('button', { name: 'Save', exact: true }).click()
   const dialog = page.getByRole('dialog', { name: 'Save the feature policy' })
   await dialog.getByRole('button', { name: 'Save policy' }).click()
