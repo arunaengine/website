@@ -241,7 +241,7 @@ function addFile() {
 </script>
 
 <template>
-  <div class="flex h-full min-h-0 flex-col overflow-hidden rounded-md border border-input bg-field shadow-sm">
+  <div class="flex h-full min-h-0 flex-col surface overflow-hidden">
     <div v-if="files.length > 1 || multiFile" class="flex flex-wrap items-center gap-1 border-b border-border-subtle px-2 py-1.5" role="tablist" aria-label="Files">
       <button
         v-for="file in files"

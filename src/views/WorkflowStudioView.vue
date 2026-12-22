@@ -39,13 +39,14 @@ import AssistantEntry from '@/components/compute/automations/AssistantEntry.vue'
 import { studioBridge } from '@/components/compute/automations/studioBridge'
 import DiagnosticsStrip from '@/components/compute/workflows/DiagnosticsStrip.vue'
 import EdgeInspectorDialog from '@/components/compute/workflows/EdgeInspectorDialog.vue'
+import GraphNodeDialog from '@/components/compute/workflows/GraphNodeDialog.vue'
 import StepConfigDialog from '@/components/compute/workflows/StepConfigDialog.vue'
 import ToolExtractDialog from '@/components/compute/workflows/ToolExtractDialog.vue'
 import ToolPalette from '@/components/compute/workflows/ToolPalette.vue'
 import ToolPaletteDialog from '@/components/compute/workflows/ToolPaletteDialog.vue'
 import WorkflowDagCanvas from '@/components/compute/workflows/WorkflowDagCanvas.vue'
 import { useStartNames } from '@/components/compute/starts/names'
-import { cardRoom, FLOW_IN, FLOW_OUT, flowGraph, flowHeights, handleOut, previewGraph, studioGraph, type CanvasEdge, type CanvasNode } from '@/components/compute/workflows/nodeData'
+import { arrangeGraph, cardSize, FLOW_IN, FLOW_OUT, flowGraph, graphPlacer, handleOut, previewGraph, studioGraph, type CanvasEdge, type CanvasGraph, type CanvasNode } from '@/components/compute/workflows/nodeData'
 import { featureAnswer, featureInEffect, loadFeatures } from '@/composables/aruna/effectiveFeatures'
 import { nodeClientReady } from '@/composables/aruna/state'
 import { useAruna } from '@/composables/useAruna'
@@ -58,9 +59,10 @@ import { copySources, useStudioChoices, type CopySource } from '@/composables/us
 import { useUserDirectory } from '@/composables/useUserDirectory'
 import { useWorkflowLifecycle, type LifecycleStep } from '@/composables/useWorkflowLifecycle'
 import { useWorkflowGroups } from '@/composables/useWorkflowCatalog'
-import { autoLayout, ENTRYPOINTS, FOLD_GAP, foldLayout, NODE_HEIGHT, useWorkflowStudio, type SaveResult, type StudioDiagnostic } from '@/composables/useWorkflowStudio'
+import { ENTRYPOINTS, useWorkflowStudio, type SaveResult, type StudioDiagnostic } from '@/composables/useWorkflowStudio'
 import { automationRefusal, checkAutomation, type Automation, type AutomationLimits, type AutomationScope, type AutomationStage, type AutomationTrigger, type CheckKind, type TriggerKind } from '@/lib/api/automations'
-import { flowIds, flowWires, stageId, toolEnds } from '@/lib/automations/flow'
+import { stageId, toolEnds } from '@/lib/automations/flow'
+import { GAPS, type Direction } from '@/lib/workflows/graphLayout'
 import { askedInputs, askedKeys, askInput, eventKeys, openInputs } from '@/lib/automations/bindings'
 import { pickDefaultBucket } from '@/lib/workspaces'
 import { NEW_WORKFLOW, newStage, planProblems, specFrom, type OwnRun, type Plan, type Problem } from '@/lib/automations/plan'
@@ -98,7 +100,8 @@ const workflowId = () => param('workflowId')
 const automationId = () => param('automationId')
 const groupId = ref('')
 const choices = useStudioChoices(groupId, () => query('node'))
-const studio = useWorkflowStudio({ workflowId, groupId, automationId, node: () => query('node'), copyOf: () => query('copy'), copyAutomation: () => query('copyAutomation'), pathOf: () => choices.pathOf.value })
+const outerShown = ref(false)
+const studio = useWorkflowStudio({ outer: outerShown, workflowId, groupId, automationId, node: () => query('node'), copyOf: () => query('copy'), copyAutomation: () => query('copyAutomation'), pathOf: () => choices.pathOf.value })
 
 // A new workflow starts in the active group when the caller may write there.
 watch([() => activeGroupId.value, () => groups.writable.value.length], () => {
@@ -140,6 +143,7 @@ const stored = computed(() => studio.automation.value)
 const removed = computed(() => stored.value?.lifecycle === 'removed')
 /** The outer level shows once the feature is on, or for a workflow that already starts by itself. */
 const showOuter = computed(() => (automationsFeature.value === 'on' || Boolean(stored.value)) && !studio.startsUnread.value)
+watch(showOuter, (shown) => (outerShown.value = shown), { immediate: true })
 const outerEditable = computed(() => canWrite.value && automationsFeature.value === 'on' && !removed.value && !studio.startsUnread.value)
 const now = ref(new Date())
 let clock: ReturnType<typeof setInterval> | undefined
@@ -200,38 +204,20 @@ const FIRST_TOOL = 'first-tool'
 
 // ── The graph ────────────────────────────────────────────────────────────────
 
-// The width the canvas shows at a readable zoom; a graph wider than that folds into rows.
-const room = ref(0)
-function setRoom(width: number) {
-  room.value = width
-  studio.setRoom(width)
-}
-const toolGraph = computed(() => {
-  if (studio.editable.value) return studioGraph(studio.model.value, studio.check.value, studio.positions.value, canEdit.value)
-  const shape = studio.serverGraph.value
-  if (!shape) return { nodes: [], edges: [] }
-  const heights = cardRoom(previewGraph(shape, {}).nodes)
-  return previewGraph(shape, foldLayout(autoLayout(shape.nodes.map((node) => node.id), shape.edges.map((edge) => ({ from: edge.from.node, to: edge.to.node })), heights), heights, room.value))
+const toolGraph = computed<CanvasGraph>(() => {
+  if (studio.editable.value) return studioGraph(studio.model.value, studio.check.value, canEdit.value)
+  return studio.serverGraph.value ? previewGraph(studio.serverGraph.value) : { nodes: [], edges: [] }
 })
 // Imported code has no places of its own: its graph and the outer cards are laid out together.
-const outerPositions = computed(() => {
-  if (studio.editable.value) return studio.positions.value
-  const tools = toolGraph.value
-  const toolIds = tools.nodes.map((node) => node.id)
-  const toolWires = tools.edges.map((edge) => ({ from: edge.source, to: edge.target }))
-  const wires = [...toolWires, ...flowWires(studio.plan.value, { ids: toolIds, wires: toolWires })]
-  const heights = { ...cardRoom(tools.nodes), ...flowHeights(studio.plan.value) }
-  return foldLayout(autoLayout([...flowIds(studio.plan.value), ...toolIds], wires, heights), heights, room.value)
-})
+const placed = graphPlacer()
 const graph = computed(() => {
   const tools = toolGraph.value
-  if (!showOuter.value) return withFirstTool(tools)
+  if (!showOuter.value) return onCanvas(tools)
   const wires = tools.edges.filter((edge) => !edge.data.outer).map((edge) => ({ from: edge.source, to: edge.target }))
   const toolIds = tools.nodes.map((node) => node.id)
   const { entries, sinks } = toolEnds({ ids: toolIds, wires })
-  const positioned = studio.editable.value ? tools.nodes : tools.nodes.map((node) => ({ ...node, position: outerPositions.value[node.id] ?? node.position }))
-  const flagged = positioned.map((node): CanvasNode => (entries.includes(node.id) || sinks.includes(node.id) ? { ...node, data: { ...node.data, flow: true } as CanvasNode['data'] } : node))
-  const outer = flowGraph(studio.plan.value, { ids: toolIds, wires }, outerPositions.value, {
+  const flagged = tools.nodes.map((node): CanvasNode => (entries.includes(node.id) || sinks.includes(node.id) ? { ...node, data: { ...node.data, flow: true } as CanvasNode['data'] } : node))
+  const outer = flowGraph(studio.plan.value, { ids: toolIds, wires }, {
     editable: outerEditable.value,
     now: now.value,
     names: names.value,
@@ -248,17 +234,26 @@ const graph = computed(() => {
     class: 'wf-edge is-start',
     data: { wire: null, output: null, flow: 'plain', fit: 'fits', outer: true },
   }))
-  return withFirstTool({ nodes: [...outer.nodes, ...flagged], edges: [...tools.edges, ...outer.edges, ...asked] })
+  return onCanvas({ nodes: [...outer.nodes, ...flagged], edges: [...tools.edges, ...outer.edges, ...asked] })
 })
-/** A new workflow ends in the button that adds its first tool: beside the last card, or below it on a narrow canvas. */
-function withFirstTool(shape: { nodes: CanvasNode[]; edges: CanvasEdge[] }) {
+/** The cards at their places: where the studio keeps them, or laid out anew for imported code. */
+function onCanvas(shape: CanvasGraph): CanvasGraph & { direction: Direction } {
+  if (!studio.editable.value) return placed(shape, studio.room.value)
+  const { direction, bends } = studio.flow.value
+  return { ...withFirstTool(arrangeGraph(shape, { direction, bends, places: studio.positions.value }, studio.room.value), direction), direction }
+}
+/** A new workflow ends in the button that adds its first tool, after the last card. */
+function withFirstTool(shape: CanvasGraph, direction: Direction): CanvasGraph {
   if (!canEdit.value || !isNew.value || studio.hasTools.value) return shape
   const last = shape.nodes.find((node) => node.type === 'wf-conditions')
-  const heights = flowHeights(studio.plan.value)
-  const beside = last && last.position.x + 300 + 90 + 130 <= room.value && shape.nodes.every((node) => node.position.x <= last.position.x)
-  const low = Math.max(0, ...shape.nodes.map((node) => node.position.y + (heights[node.id] ?? NODE_HEIGHT) + FOLD_GAP))
-  const position = beside ? { x: last.position.x + 390, y: last.position.y + 3 } : { x: Math.min(...shape.nodes.map((node) => node.position.x), last?.position.x ?? 0), y: low }
-  const node: CanvasNode = { id: FIRST_TOOL, type: 'wf-add', position, data: { kind: 'add', id: FIRST_TOOL } }
+  const data = { kind: 'add' as const, id: FIRST_TOOL }
+  const own = cardSize(data, direction, studio.room.value)
+  const before = last ? cardSize(last.data, direction, studio.room.value) : own
+  const from = last?.position ?? { x: 0, y: Math.max(0, ...shape.nodes.map((node) => node.position.y + cardSize(node.data, direction, studio.room.value).height)) }
+  const position = direction === 'right' && last
+    ? { x: from.x + before.width + GAPS.right.layer, y: from.y + (before.height - own.height) / 2 }
+    : { x: from.x + (before.width - own.width) / 2, y: from.y + (last ? before.height : 0) + GAPS.down.layer }
+  const node: CanvasNode = { id: FIRST_TOOL, type: 'wf-add', position, style: { width: `${own.width}px` }, data }
   const wire: CanvasEdge | null = last
     ? { id: FIRST_TOOL, source: last.id, target: FIRST_TOOL, sourceHandle: FLOW_OUT, targetHandle: FLOW_IN, class: 'wf-edge is-start', data: { wire: null, output: null, flow: 'plain', fit: 'fits', outer: true } }
     : null
@@ -311,6 +306,9 @@ function connectPorts(from: End, to: End) {
 
 const configuring = ref<string | null>(null)
 const inspecting = ref<CanvasEdge | null>(null)
+// A card of a graph that is only read opens its details instead of its settings.
+const readCard = ref<string | null>(null)
+const cardOpen = ref(false)
 
 // ── The forms of the outer level ─────────────────────────────────────────────
 
@@ -364,7 +362,11 @@ function configure(id: string) {
     stage: (name) => plan.value.stages.find((stage) => stage.name === name)?.kind,
   })
   if (!action) {
-    configuring.value = id
+    if (canEdit.value) configuring.value = id
+    else {
+      readCard.value = id
+      cardOpen.value = true
+    }
     return
   }
   if (action.open === 'trigger') triggerForm.value = { kind: action.kind, index: action.index }
@@ -941,7 +943,6 @@ const runTarget = computed(() => {
           <!-- The canvas ends where the list of parts ends, whichever is taller. -->
           <div class="flex min-w-0 flex-1 flex-col gap-2">
             <div v-if="(assistantOffered || canWrite) && showCanvas" class="flex flex-wrap items-center gap-2">
-              <AssistantEntry v-if="assistantOffered" :subject="chatSubject" :fresh="fresh" />
               <template v-if="canWrite">
               <Button v-if="(canEdit || outerEditable) && !partsShown" variant="outline" size="sm" @click="paletteOpen = true"><Plus class="size-3.5" /> Add part</Button>
               <template v-if="canEdit">
@@ -968,12 +969,14 @@ const runTarget = computed(() => {
               <Button v-if="outerEditable && studio.startsItself.value && studio.hasTools.value" variant="outline" size="sm" @click="stageForm = { stage: null, adding: false, own: plan.own }">Where results go</Button>
               <Select v-if="isNew && groupId !== activeGroupId" v-model="groupId" :options="groupOptions" label="Group" aria-label="Group" class="ml-auto h-8 w-auto max-w-56 border-border bg-transparent text-xs shadow-none" />
               </template>
+              <AssistantEntry v-if="assistantOffered" :subject="chatSubject" :fresh="fresh" />
             </div>
             <div class="grid flex-1 gap-3" :class="[mode === 'split' ? 'grid-cols-2' : 'grid-cols-1', partsShown ? 'min-h-[560px]' : mode === 'split' ? 'h-[calc(100dvh-18rem)] min-h-[720px]' : 'h-[calc(100dvh-18rem)] min-h-[560px]']">
               <WorkflowDagCanvas
                 v-if="showCanvas"
                 :nodes="graph.nodes"
                 :edges="graph.edges"
+                :direction="graph.direction"
                 :editable="canEdit"
                 :accepts="accepts"
                 :focus="focus"
@@ -982,7 +985,7 @@ const runTarget = computed(() => {
                 @inspect="(edge: CanvasEdge) => { if (!edge.data?.outer) inspecting = edge }"
                 @move="(id: string, position: { x: number; y: number }) => { if (id !== FIRST_TOOL) studio.moveNode(id, position) }"
                 @layout="studio.layout"
-                @room="setRoom"
+                @room="studio.setRoom"
                 @add="paletteOpen = true"
               />
               <!-- A saved workflow of triggers and steps alone holds no tool code to show. -->
@@ -1036,6 +1039,7 @@ const runTarget = computed(() => {
       @ask="askStageInput"
       @remove="studio.removeNode"
     />
+    <GraphNodeDialog v-model:open="cardOpen" :card="graph.nodes.find((node) => node.id === readCard)?.data ?? null" />
     <EdgeInspectorDialog
       :open="Boolean(inspecting)"
       :model="studio.model.value"

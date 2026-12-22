@@ -218,6 +218,7 @@ const view = compileClientComponent(new URL('../../../views/WorkflowStudioView.v
   '@/components/compute/workflows/DiagnosticsStrip.vue': moduleDefault(Stub('div')),
   '@/components/compute/workflows/EdgeInspectorDialog.vue': moduleDefault(Stub('div')),
   '@/components/compute/workflows/StepConfigDialog.vue': moduleDefault(stepConfig),
+  '@/components/compute/workflows/GraphNodeDialog.vue': moduleDefault(Stub('div')),
   '@/components/compute/workflows/ToolExtractDialog.vue': moduleDefault(Stub('div')),
   '@/components/compute/workflows/ToolPalette.vue': moduleDefault(Palette),
   '@/components/compute/workflows/ToolPaletteDialog.vue': moduleDefault(Stub('div')),
@@ -255,6 +256,7 @@ const view = compileClientComponent(new URL('../../../views/WorkflowStudioView.v
   '@/lib/workflows/composedModel': ComposedModel,
   '@/lib/workflows/portCompat': PortCompat,
   '@/lib/chunk-recovery': { asyncChunkError: () => {} },
+  '@/lib/workflows/graphLayout': await import('@/lib/workflows/graphLayout'),
   '@lucide/vue': icons,
   '@/components/ui/IconTile.vue': moduleDefault({ render: () => null }),
 })

@@ -43,7 +43,7 @@ import RunComparePicker from '@/components/compute/workflows/RunComparePicker.vu
 import WorkflowDagCanvas from '@/components/compute/workflows/WorkflowDagCanvas.vue'
 import WorkflowTaskDialog from '@/components/compute/workflows/WorkflowTaskDialog.vue'
 import WorkflowTimePanel from '@/components/compute/workflows/WorkflowTimePanel.vue'
-import { runGraph, type RunStepNodeData } from '@/components/compute/workflows/nodeData'
+import { graphPlacer, runGraph, type RunStepNodeData } from '@/components/compute/workflows/nodeData'
 import { saveBlob } from '@/composables/useKeyedRead'
 import { PAGE_SIZES } from '@/composables/useListPages'
 import { usePagedList } from '@/composables/usePagedList'
@@ -53,7 +53,6 @@ import { sessionEpoch } from '@/composables/aruna/state'
 import { useAruna } from '@/composables/useAruna'
 import { ApiError } from '@/lib/api'
 import { getWorkflowRunSnapshot } from '@/lib/api/workflows'
-import { autoLayout } from '@/composables/useWorkflowStudio'
 import type { WorkflowRunState } from '@/lib/api/workflows'
 import { folderRoute } from '@/lib/crate/dataIdentity'
 import { formatCount } from '@/lib/formatCount'
@@ -171,15 +170,10 @@ const LIVE_TEXT: Record<string, string> = { connecting: 'Connecting', live: 'Liv
 
 // ── Graph ────────────────────────────────────────────────────────────────────
 
-// The layout is kept while the set of cards stays; a state change only recolours them.
-let laid: { key: string; positions: Record<string, { x: number; y: number }> } = { key: '', positions: {} }
-const RUN_GRID = { width: 214, height: 72, column: 44, row: 24 }
-function place(ids: string[], wires: Array<{ from: string; to: string }>) {
-  const key = `${ids.join('|')}#${wires.map((wire) => `${wire.from}>${wire.to}`).join('|')}`
-  if (key !== laid.key) laid = { key, positions: autoLayout(ids, wires, {}, RUN_GRID) }
-  return laid.positions
-}
-const canvas = computed(() => (run.graph.value ? runGraph(run.graph.value, snapshot.value?.steps ?? [], place) : { nodes: [], edges: [] }))
+// The layout is kept while the set of cards stays; a state change only recolors them.
+const place = graphPlacer()
+const room = ref(0)
+const canvas = computed(() => place(run.graph.value ? runGraph(run.graph.value, snapshot.value?.steps ?? []) : { nodes: [], edges: [] }, room.value))
 const stepNames = computed(() => (run.graph.value?.nodes ?? []).filter((entry) => entry.kind === 'step' || entry.kind === 'subworkflow').map((entry) => entry.id))
 
 function expand(step: string) {
@@ -392,7 +386,7 @@ async function publish() {
           </TabsList>
 
           <TabsContent value="graph">
-            <WorkflowDagCanvas v-if="run.graph.value" mode="run" :nodes="canvas.nodes" :edges="canvas.edges" :editable="false" height="420px" @open="openCard" @expand="expand" />
+            <WorkflowDagCanvas v-if="run.graph.value" mode="run" :nodes="canvas.nodes" :edges="canvas.edges" :direction="canvas.direction" :editable="false" @room="(width: number) => (room = width)" @open="openCard" @expand="expand" />
             <EmptyState v-else title="Graph unavailable" />
           </TabsContent>
 

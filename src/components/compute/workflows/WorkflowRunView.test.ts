@@ -32,11 +32,10 @@ const STEPS: WorkflowStepSummary[] = [
   { step: 'align', state: 'running', total: 400, counts: { running: 12, succeeded: 300, queued: 88 }, node_id: 'node-2', tasks: [] },
   { step: 'count', state: 'running', total: 3, counts: { running: 2, succeeded: 1 }, tasks: [task('c0', 0), task('c1', 1), task('c2', 2, 'succeeded', true)] },
 ]
-const place = (ids: string[]) => Object.fromEntries(ids.map((id, index) => [id, { x: index * 300, y: 0 }]))
 
 describe('the run graph', () => {
   it('folds a scatter wider than five tasks into one card and draws each task of a small one', () => {
-    const { nodes: cards, edges } = NodeData.runGraph(GRAPH, STEPS, place)
+    const { nodes: cards, edges } = NodeData.runGraph(GRAPH, STEPS)
     const align = cards.find((card) => card.id === 'align')?.data as { folded: boolean; total: number }
 
     expect(cards.map((card) => card.id)).toEqual(['reads', 'align', 'count#0', 'count#1', 'count#2', 'table'])
@@ -49,7 +48,7 @@ describe('the run graph', () => {
 
   it('folds a scatter of six tasks even when the node lists them', () => {
     const six = Array.from({ length: 6 }, (_, index) => task(`t${index}`, index))
-    const { nodes: cards } = NodeData.runGraph(GRAPH, [{ step: 'count', state: 'running', total: 6, counts: { running: 6 }, tasks: six }], place)
+    const { nodes: cards } = NodeData.runGraph(GRAPH, [{ step: 'count', state: 'running', total: 6, counts: { running: 6 }, tasks: six }])
 
     expect(cards.filter((card) => card.id.startsWith('count'))).toHaveLength(1)
     expect(cards.find((card) => card.id === 'count')?.data).toMatchObject({ folded: true, total: 6 })
@@ -218,7 +217,6 @@ const view = compileClientComponent(new URL('../../../views/WorkflowRunView.vue'
   '@/composables/useListPages': { PAGE_SIZES: [10, 25, 50, 100] },
   '@/composables/usePagedList': await import('@/composables/usePagedList'),
   '@/composables/useWorkflowRun': { useWorkflowRun },
-  '@/composables/useWorkflowStudio': { autoLayout: place },
   '@/lib/crate/dataIdentity': await import('@/lib/crate/dataIdentity'),
   '@/lib/formatCount': FormatCount,
   '@/lib/workflows/runState': RunState,

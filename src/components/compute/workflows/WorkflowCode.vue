@@ -8,7 +8,7 @@ import { useTheme } from '@/composables/useTheme'
 import { formatCount } from '@/lib/formatCount'
 
 const props = defineProps<{ path: string; content: string }>()
-const FIRST = 15
+const FIRST = 60
 const LANGUAGES: Array<[RegExp, string]> = [
   [/\.(nf|config|groovy)$/i, 'groovy'],
   [/(snakefile|\.smk|\.py)$/i, 'python'],
@@ -51,7 +51,7 @@ onBeforeUnmount(() => generation++)
     </ol>
     <div v-if="long" class="border-t border-border-subtle px-3 py-2">
       <Button variant="ghost" size="sm" :aria-expanded="whole" @click="whole = !whole">
-        <component :is="whole ? ChevronUp : ChevronDown" class="size-3.5" aria-hidden="true" /> {{ whole ? 'Show less' : `Whole code ${formatCount(lines.length)} lines` }}
+        <component :is="whole ? ChevronUp : ChevronDown" class="size-3.5" aria-hidden="true" /> {{ whole ? 'Show less' : `All ${formatCount(lines.length)} lines` }}
       </Button>
     </div>
   </div>

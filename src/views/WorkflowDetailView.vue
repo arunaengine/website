@@ -22,7 +22,8 @@ import SearchableSelect from '@/components/ui/SearchableSelect.vue'
 import InputSummary from '@/components/compute/workflows/InputSummary.vue'
 import WorkflowCode from '@/components/compute/workflows/WorkflowCode.vue'
 import WorkflowDagCanvas from '@/components/compute/workflows/WorkflowDagCanvas.vue'
-import { cardRoom, previewGraph } from '@/components/compute/workflows/nodeData'
+import GraphNodeDialog from '@/components/compute/workflows/GraphNodeDialog.vue'
+import { graphPlacer, previewGraph } from '@/components/compute/workflows/nodeData'
 import { nodeClientReady } from '@/composables/aruna/state'
 import { useAruna } from '@/composables/useAruna'
 import { usePagedList } from '@/composables/usePagedList'
@@ -32,7 +33,6 @@ import { useStartAccess } from '@/components/compute/starts/access'
 import { activeGroupId } from '@/composables/useGroupSelection'
 import { useWorkflowGroups } from '@/composables/useWorkflowCatalog'
 import { useWorkflowDeleteCheck } from '@/composables/useWorkflowDeleteCheck'
-import { autoLayout, foldLayout } from '@/composables/useWorkflowStudio'
 import { ApiError, failureText } from '@/lib/api'
 import {
   checkWorkflowVersion,
@@ -51,8 +51,9 @@ import {
   type WorkflowVersion,
 } from '@/lib/api/workflows'
 import { isDesktop } from '@/lib/desktop'
+import { formatCount } from '@/lib/formatCount'
 import { formatBytes, formatDateTime } from '@/lib/utils'
-import { Code, Ellipsis, FileCode, FileInput, GitBranch, History, Pencil, Play, Trash2, Users, Waypoints, CalendarDays, ClipboardCheck } from '@lucide/vue'
+import { ChevronDown, Code, Ellipsis, FileCode, FileInput, GitBranch, History, Pencil, Play, Trash2, Users, Waypoints, CalendarDays, ClipboardCheck } from '@lucide/vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -101,6 +102,7 @@ async function load() {
   checkError.value = null
   graph.value = null
   files.value = null
+  shownPath.value = ''
   filesError.value = null
   schema.value = null
   schemaError.value = null
@@ -136,7 +138,6 @@ async function load() {
     graph.value = shape
     files.value = stored
     schema.value = inputs
-    shownPath.value = stored?.entrypoint ?? ''
   } catch (cause) {
     if (!current() || active.signal.aborted) return
     state.value = 'error'
@@ -162,19 +163,25 @@ function chooseVersion(next: string) {
   void router.replace({ query: { ...route.query, version: next === workflow.value?.latest_version ? undefined : next } })
 }
 
-// The width the canvas shows at a readable zoom; a wider graph folds into rows.
 const room = ref(0)
-const canvas = computed(() => {
-  const shape = graph.value
-  if (!shape) return { nodes: [], edges: [] }
-  const heights = cardRoom(previewGraph(shape, {}).nodes)
-  return previewGraph(shape, foldLayout(autoLayout(shape.nodes.map((node) => node.id), shape.edges.map((edge) => ({ from: edge.from.node, to: edge.to.node })), heights), heights, room.value))
-})
+const place = graphPlacer()
+const canvas = computed(() => place(graph.value ? previewGraph(graph.value) : { nodes: [], edges: [] }, room.value))
+// The card a person opened; it stays while the dialog closes.
+const openedCard = ref<string | null>(null)
+const cardOpen = ref(false)
+const card = computed(() => canvas.value.nodes.find((node) => node.id === openedCard.value)?.data ?? null)
+function openCard(id: string) {
+  openedCard.value = id
+  cardOpen.value = true
+}
 const errors = computed(() => check.value?.diagnostics.filter((entry) => entry.severity === 'error') ?? [])
 const warnings = computed(() => check.value?.diagnostics.filter((entry) => entry.severity !== 'error') ?? [])
 const fileList = computed(() => files.value?.files ?? [])
 const filePager = usePagedList(fileList)
-const shown = computed(() => fileList.value.find((file) => file.path === shownPath.value && file.encoding === 'utf8') ?? null)
+function linesOf(content: string): string {
+  const lines = content.replace(/\n$/, '').split('\n').length
+  return `${formatCount(lines)}\u00a0${lines === 1 ? 'line' : 'lines'}`
+}
 const runRoute = computed(() => ({ name: 'workflow-launch', params: { workflowId: workflowId.value }, query: asked.value ? { version: asked.value } : {} }))
 
 const deleting = ref(false)
@@ -246,9 +253,9 @@ async function confirmDelete() {
       <template v-else-if="workflow">
         <section class="surface space-y-5 p-5">
           <p v-if="workflow.description" class="max-w-[90ch] whitespace-pre-line text-[15px] leading-6">{{ workflow.description }}</p>
-          <dl class="grid grid-cols-2 gap-x-6 gap-y-5 lg:flex lg:flex-wrap lg:gap-x-12">
-            <FactTile :icon="History" label="Version" class="max-lg:col-span-2">
-              <SearchableSelect v-if="versionOptions.length > 1" :model-value="version" :options="versionOptions" aria-label="Version" class="h-8 w-72 max-w-full text-[13px]" @update:model-value="chooseVersion" />
+          <dl class="grid grid-cols-2 gap-x-6 gap-y-5 lg:grid-cols-[repeat(auto-fit,minmax(11rem,1fr))]">
+            <FactTile :icon="History" label="Version" class="col-span-2">
+              <SearchableSelect v-if="versionOptions.length > 1" :model-value="version" :options="versionOptions" aria-label="Version" class="h-8 w-full max-w-72 text-[13px]" @update:model-value="chooseVersion" />
               <template v-else>{{ version || '-' }}</template>
             </FactTile>
             <FactTile :icon="Code" label="Language">{{ languageLabel(workflow.language) }}</FactTile>
@@ -274,45 +281,50 @@ async function confirmDelete() {
           <Notice v-else-if="errors.length || warnings.length" :tone="errors.length ? 'error' : 'warning'" :lines="[...errors, ...warnings].map((entry) => (entry.node ? `${entry.node}: ${entry.message}` : entry.message))" />
         </section>
 
-        <section v-if="version" class="space-y-3" data-inputs>
-          <SectionHeading title="Inputs and parameters" :icon="FileInput" />
+        <section>
+          <SectionHeading title="Graph" :icon="Waypoints" tone="indigo" />
+          <Notice v-if="graphError" tone="warning">The graph could not be read: {{ graphError }}</Notice>
+          <p v-if="graph && !graph.complete" class="mb-2 text-xs text-muted-foreground">Some branches or scatters are known only at run time.</p>
+          <WorkflowDagCanvas v-if="graph" mode="run" :nodes="canvas.nodes" :edges="canvas.edges" :direction="canvas.direction" :editable="false" @room="(width: number) => (room = width)" @configure="openCard" />
+        </section>
+
+        <section v-if="version" data-inputs>
+          <SectionHeading title="Inputs" :icon="FileInput" />
           <Notice v-if="schemaError" tone="warning">The inputs could not be read: {{ schemaError }}</Notice>
           <SectionSkeleton v-else-if="!schema" />
           <div v-else class="surface px-5 py-3"><InputSummary :schema="schema" /></div>
         </section>
 
-        <section>
-          <SectionHeading title="Graph" :icon="Waypoints" />
-          <Notice v-if="graphError" tone="warning">The graph could not be read: {{ graphError }}</Notice>
-          <p v-if="graph && !graph.complete" class="mb-2 text-xs text-muted-foreground">Some branches or scatters are known only at run time.</p>
-          <WorkflowDagCanvas v-if="graph" :nodes="canvas.nodes" :edges="canvas.edges" :editable="false" grow height="min(400px, 90vw)" @room="(width: number) => (room = width)" />
-        </section>
-
-        <section v-if="version" class="space-y-3" data-version-files>
+        <section v-if="version" data-version-files>
           <SectionHeading title="Code" :icon="FileCode" />
           <Notice v-if="filesError" tone="warning">The files could not be read: {{ filesError }}</Notice>
           <SectionSkeleton v-else-if="!files" />
           <div v-else class="surface overflow-hidden">
-            <ul class="divide-y divide-border-subtle text-xs">
+            <ul class="divide-y divide-border-subtle text-[13px]">
               <li v-for="file in filePager.shown.value" :key="file.path">
-                <button v-if="file.encoding === 'utf8'" type="button" class="flex w-full items-center gap-3 px-4 py-2 text-left hover:bg-muted/40" :class="file.path === shownPath ? 'bg-muted/40' : ''" :aria-pressed="file.path === shownPath" @click="shownPath = file.path">
+                <button v-if="file.encoding === 'utf8'" type="button" class="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-muted" :aria-expanded="file.path === shownPath" @click="shownPath = file.path === shownPath ? '' : file.path">
+                  <FileCode class="size-4 shrink-0 text-tone-indigo" aria-hidden="true" />
                   <span class="min-w-0 flex-1 truncate font-mono text-foreground">{{ file.path }}</span>
-                  <span v-if="file.path === files.entrypoint" class="shrink-0 text-muted-foreground">Entry file</span>
-                  <span class="shrink-0 tabular-nums text-muted-foreground">{{ formatBytes(file.size_bytes) }}</span>
+                  <span v-if="file.path === files.entrypoint && fileList.length > 1" class="shrink-0 text-muted-foreground max-sm:hidden">Entry file</span>
+                  <span class="shrink-0 tabular-nums text-muted-foreground">{{ linesOf(file.content) }}</span>
+                  <span class="shrink-0 tabular-nums text-muted-foreground max-sm:hidden">{{ formatBytes(file.size_bytes) }}</span>
+                  <ChevronDown class="size-4 shrink-0 text-muted-foreground transition-transform" :class="file.path === shownPath ? 'rotate-180' : ''" aria-hidden="true" />
                 </button>
-                <div v-else class="flex items-center gap-3 px-4 py-2">
+                <div v-else class="flex items-center gap-3 px-4 py-3">
+                  <FileCode class="size-4 shrink-0 text-tone-indigo" aria-hidden="true" />
                   <span class="min-w-0 flex-1 truncate font-mono text-foreground">{{ file.path }}</span>
                   <span class="shrink-0 text-muted-foreground">Not text, not shown</span>
-                  <span class="shrink-0 tabular-nums text-muted-foreground">{{ formatBytes(file.size_bytes) }}</span>
+                  <span class="shrink-0 tabular-nums text-muted-foreground max-sm:hidden">{{ formatBytes(file.size_bytes) }}</span>
                 </div>
+                <WorkflowCode v-if="file.path === shownPath && file.encoding === 'utf8'" :path="file.path" :content="file.content" class="border-t border-border-subtle" />
               </li>
             </ul>
             <ListPager v-if="filePager.paged.value" v-model:page="filePager.page.value" v-model:page-size="filePager.pageSize.value" :total="filePager.total.value" class="border-t border-border-subtle" />
-            <WorkflowCode v-if="shown" :path="shown.path" :content="shown.content" class="border-t border-border-subtle" />
           </div>
         </section>
       </template>
     </div>
+    <GraphNodeDialog v-model:open="cardOpen" :card="card" />
     <ConfirmDialog
       :open="deleting"
       title="Delete workflow"
