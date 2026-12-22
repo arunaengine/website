@@ -12,6 +12,7 @@ import DropdownMenuLabel from '@/components/ui/DropdownMenuLabel.vue'
 import DropdownMenuSeparator from '@/components/ui/DropdownMenuSeparator.vue'
 import DropdownMenuTrigger from '@/components/ui/DropdownMenuTrigger.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
+import Input from '@/components/ui/Input.vue'
 import ListPager from '@/components/ui/ListPager.vue'
 import Notice from '@/components/ui/Notice.vue'
 import IconTile from '@/components/ui/IconTile.vue'
@@ -24,6 +25,7 @@ import TableActionDialog from '@/components/tables/TableActionDialog.vue'
 import TableDetailsDialog from '@/components/tables/TableDetailsDialog.vue'
 import TableImportDialog from '@/components/tables/TableImportDialog.vue'
 import { featureInEffect, loadFeatures } from '@/composables/aruna/effectiveFeatures'
+import { PAGE_MIN, usePagedList } from '@/composables/usePagedList'
 import { useRealmNodes } from '@/composables/useRealmNodes'
 import { useS3 } from '@/composables/useS3'
 import type { SqlSeed } from '@/composables/useSqlQuery'
@@ -46,10 +48,18 @@ const explorer = useTableExplorer(toRef(props, 'bucket'), toRef(props, 'nodeId')
 const { state, error, namespaces, tables, partial } = explorer
 watch(() => props.revision, () => void explorer.reload())
 
-const page = ref(1)
-const pageSize = ref(10)
-watch(() => [props.bucket, props.nodeId], () => (page.value = 1))
-const shown = computed(() => tables.value.slice((page.value - 1) * pageSize.value, page.value * pageSize.value))
+const nameOf = (table: TableRef) => `${table.namespace}.${table.table}`
+// A list longer than one page can be searched by name.
+const find = ref('')
+const found = computed(() => {
+  const words = tables.value.length > PAGE_MIN ? find.value.trim().toLowerCase() : ''
+  return tables.value.filter((table) => nameOf(table).toLowerCase().includes(words))
+})
+const { page, pageSize, shown } = usePagedList(found)
+watch(() => [props.bucket, props.nodeId], () => {
+  page.value = 1
+  find.value = ''
+})
 const factsOf = useTableFacts(toRef(props, 'bucket'), toRef(props, 'nodeId'), shown)
 // Rows, size and last change as people read them; nothing until the node answered.
 function shownFacts(table: TableRef) {
@@ -90,7 +100,6 @@ const detailsOpen = ref(false)
 const actionOpen = ref(false)
 const actionKind = ref<TableActionKind>('ingest')
 const target = ref<TableRef | null>(null)
-const nameOf = (table: TableRef) => `${table.namespace}.${table.table}`
 const download = useTableDownload(toRef(props, 'bucket'), toRef(props, 'nodeId'))
 
 // Importing writes below the catalog folder; a session that may not write there is not offered it.
@@ -204,14 +213,26 @@ async function confirmDrop() {
 
 <template>
   <section aria-label="Tables">
-    <SectionHeading title="Tables" :icon="Table2" :count="count || undefined" />
+    <SectionHeading title="Tables" :icon="Table2" :count="count || undefined">
+      <template #actions>
+        <Button v-if="canImport" size="sm" @click="openImport('file')"><FileInput class="size-4" /> Import</Button>
+        <Button variant="outline" size="sm" class="max-sm:hidden" @click="openQuery(null)"><SquareTerminal class="size-4" /> Query</Button>
+        <Button variant="outline" size="sm" class="max-sm:hidden" @click="catalogOpen = true"><Cable class="size-4" /> Connect</Button>
+        <DropdownMenu>
+          <DropdownMenuTrigger as-child>
+            <Button variant="outline" size="icon-sm" class="sm:hidden" title="More actions" aria-label="More actions"><Ellipsis class="size-4" /></Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem @click="openQuery(null)"><SquareTerminal class="size-4" /> Query</DropdownMenuItem>
+            <DropdownMenuItem @click="catalogOpen = true"><Cable class="size-4" /> Connect</DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </template>
+    </SectionHeading>
 
     <div class="surface overflow-hidden">
-    <!-- The actions stand where those of the files do. -->
-    <div class="flex flex-wrap items-center justify-end gap-2 border-b border-border-subtle px-4 py-3">
-      <Button v-if="canImport" size="sm" @click="openImport('file')"><FileInput class="size-4" /> Import</Button>
-      <Button variant="outline" size="sm" @click="openQuery(null)"><SquareTerminal class="size-4" /> Query</Button>
-      <Button variant="outline" size="sm" @click="catalogOpen = true"><Cable class="size-4" /> Connect</Button>
+    <div v-if="tables.length > PAGE_MIN" class="border-b border-border-subtle px-5 py-2.5">
+      <Input v-model="find" type="search" class="h-8 w-full sm:w-72" placeholder="Find a table" aria-label="Find a table" />
     </div>
     <Spinner v-if="state === 'loading' || state === 'idle'" show-label label="Reading the tables…" class="p-5" />
     <RefusalNote v-else-if="state === 'failed' && error" :message="error" class="m-5" />
@@ -223,6 +244,7 @@ async function confirmDrop() {
         <p class="type-label flex h-9 items-center gap-1 border-b border-border-subtle pl-5 pr-3 @max-[1100px]:hidden" aria-hidden="true">
           <span class="min-w-0 flex-1">Name</span><span class="w-24 text-right">Rows</span><span class="w-24 text-right">Size</span><span class="w-36 pl-6">Modified</span><span class="w-[68px]" />
         </p>
+        <p v-if="!found.length" class="px-5 py-4 text-[13px] text-muted-foreground">No table matches {{ find.trim() }}</p>
         <ul class="divide-y divide-border-subtle">
           <li v-for="table in shown" :key="nameOf(table)" class="flex items-center gap-1 py-2.5 pl-5 pr-3 hover:bg-muted/40">
             <IconTile :icon="Table2" size="sm" class="mr-2" />
@@ -276,7 +298,7 @@ async function confirmDrop() {
             </DropdownMenu>
           </li>
         </ul>
-        <ListPager v-if="tables.length > 10" v-model:page="page" v-model:page-size="pageSize" :total="tables.length" :partial="partial" class="border-t border-border-subtle" />
+        <ListPager v-if="found.length > PAGE_MIN" v-model:page="page" v-model:page-size="pageSize" :total="found.length" :partial="partial" class="border-t border-border-subtle" />
       </div>
       <div v-if="emptyNamespaces.length" class="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-border-subtle px-5 py-3 text-xs text-muted-foreground">
         <span>Namespaces without tables:</span>

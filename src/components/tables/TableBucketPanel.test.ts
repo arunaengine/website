@@ -3,7 +3,7 @@ import * as VueRuntime from 'vue'
 import { describe, expect, it, vi } from 'vitest'
 import * as FormatCount from '@/lib/formatCount'
 import { ApiError, failureText } from '@/lib/api/client'
-import { click, compileClientComponent, content, flush, moduleDefault, mountApp, nodes, type HostNode } from '@/test/clientRender'
+import { click, compileClientComponent, content, flush, moduleDefault, mountApp, nodes, typeValue, type HostNode } from '@/test/clientRender'
 
 const Slotted = (tag: string) => defineComponent({ inheritAttrs: false, setup: (_, { attrs, slots }) => () => h(tag, attrs, slots.default?.()) })
 const Empty = defineComponent(() => () => null)
@@ -52,6 +52,12 @@ const Panel = compileClientComponent(new URL('./TableBucketPanel.vue', import.me
   '@/components/ui/DropdownMenuTrigger.vue': moduleDefault(Slotted('span')),
   '@/components/ui/IconButton.vue': moduleDefault(Slotted('button')),
   '@/components/ui/ListPager.vue': moduleDefault(Empty),
+  '@/components/ui/Input.vue': moduleDefault(defineComponent({
+    props: { modelValue: String },
+    emits: ['update:modelValue'],
+    setup: (props, { attrs, emit }) => () => h('input', { ...attrs, value: props.modelValue, onInput: (event: { target: { value: string } }) => emit('update:modelValue', event.target.value) }),
+  })),
+  '@/composables/usePagedList': await import('@/composables/usePagedList'),
   '@/components/ui/Notice.vue': moduleDefault(Slotted('aside')),
   '@/components/ui/RefusalNote.vue': moduleDefault(Empty),
   '@/components/ui/Spinner.vue': moduleDefault(Empty),
@@ -94,6 +100,22 @@ it('names the rows of a table and what its node did not report', async () => {
   const { root } = await mountApp(Panel, { props: { bucket: 'lake', nodeId: 'node-2', groupId: 'g1' } })
   expect(content(root)).toContain('Rows 1,200')
   expect(content(root)).toContain('Size Unknown')
+})
+
+it('searches the tables by name once they fill more than one page', async () => {
+  const search = (root: HostNode) => nodes(root).find((node) => node.props['aria-label'] === 'Find a table')
+  const { root } = await mountApp(Panel, { props: { bucket: 'lake', nodeId: 'node-2', groupId: 'g1' } })
+  expect(search(root)).toBeUndefined()
+  tables.value = Array.from({ length: 11 }, (_, index) => ({ namespace: 'lab', table: `plate_${index + 1}` }))
+  try {
+    await flush()
+    expect(content(root)).not.toContain('lab.plate_11')
+    await typeValue(search(root)!, 'PLATE_11')
+    expect(content(root)).toContain('lab.plate_11')
+    expect(content(root)).not.toContain('lab.plate_2')
+  } finally {
+    tables.value = [{ namespace: 'lab', table: 'samples' }]
+  }
 })
 
 describe('dropping tables and namespaces', () => {
