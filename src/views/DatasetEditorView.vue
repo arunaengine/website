@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, defineAsyncComponent, nextTick, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue'
 import { onBeforeRouteLeave, onBeforeRouteUpdate, RouterLink, useRoute, useRouter, type RouteLocationRaw } from 'vue-router'
+import AskAiButton from '@/components/assistant/AskAiButton.vue'
 import PageHeader from '@/components/dashboard/PageHeader.vue'
 import Button from '@/components/ui/Button.vue'
 import DropdownMenu from '@/components/ui/DropdownMenu.vue'
@@ -33,7 +34,7 @@ import { getGroup } from '@/composables/aruna/groups'
 import { grantPublicRead } from '@/composables/usePublicRead'
 import { isGroupAdmin } from '@/lib/groupAdmin'
 import { useDeviceStatus } from '@/composables/useDeviceStatus'
-import { provideEditorBridge } from '@/composables/useAssistantEditor'
+import { askAssistant, assistantAvailable, provideEditorBridge } from '@/composables/useAssistantEditor'
 import {
   fieldsOf,
   type AppliedProfile,
@@ -73,7 +74,7 @@ import {
 } from '@/lib/crate/editor'
 import { addFilePart } from '@/lib/crate/references'
 import { looksLikePart } from '@/lib/linkedPart'
-import { Braces, Ellipsis, FileJson2, PenLine, Plus, Save, Waypoints, X } from '@lucide/vue'
+import { Braces, Ellipsis, FileJson2, PenLine, Plus, Save, Sparkles, Waypoints, X } from '@lucide/vue'
 
 // The graph carries Vue Flow and dagre; only the Graph tab pays for them.
 const CrateGraph = defineAsyncComponent(() => import('@/components/metadata/CrateGraph.vue'))
@@ -122,6 +123,9 @@ const submitting = ref(false)
 // The write itself runs: the draft is locked, so no edit lands after what was sent.
 const writing = ref(false)
 const versionMessage = ref('')
+
+// The assistant opens with a question about a new dataset; on a phone the header menu asks it.
+const ASSISTANT = { prompt: 'Help me describe this dataset.', subject: 'the dataset draft new' }
 
 // Unsaved work: the baseline is the draft as the page settled it, so a form
 // nobody edited leaves without a question.
@@ -982,6 +986,7 @@ async function save(anyway = false) {
         </span>
       </template>
       <template #actions>
+        <AskAiButton v-if="mode === 'create'" label="Build with the assistant" :prompt="ASSISTANT.prompt" :subject="ASSISTANT.subject" class="max-sm:hidden" />
         <Button v-if="mode === 'create'" variant="outline" size="sm" class="max-sm:hidden" @click="importOpen = true"><FileJson2 class="h-3.5 w-3.5" /> Import RO-Crate</Button>
         <Button variant="outline" size="sm" class="max-sm:hidden" @click="discard"><X class="h-3.5 w-3.5" /> Discard</Button>
         <DropdownMenu>
@@ -989,6 +994,7 @@ async function save(anyway = false) {
             <Button variant="outline" size="icon-sm" class="sm:hidden" aria-label="More actions" title="More actions"><Ellipsis class="h-4 w-4" /></Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" class="w-56">
+            <DropdownMenuItem v-if="mode === 'create' && assistantAvailable" @click="void askAssistant(ASSISTANT.prompt, ASSISTANT.subject)"><Sparkles class="h-3.5 w-3.5" /> Build with the assistant</DropdownMenuItem>
             <DropdownMenuItem v-if="mode === 'create'" @click="importOpen = true"><FileJson2 class="h-3.5 w-3.5" /> Import RO-Crate</DropdownMenuItem>
             <DropdownMenuItem @click="discard"><X class="h-3.5 w-3.5" /> Discard</DropdownMenuItem>
           </DropdownMenuContent>

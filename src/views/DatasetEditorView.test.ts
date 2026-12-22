@@ -418,6 +418,7 @@ const DatasetEditorView = compileClientComponent(new URL('./DatasetEditorView.vu
   '@/composables/usePublicRead': { grantPublicRead },
   '@/lib/groupAdmin': GroupAdmin,
   '@/composables/useDeviceStatus': { useDeviceStatus: () => ({ deviceClient: ref(null) }) },
+  '@/components/assistant/AskAiButton.vue': moduleDefault(defineComponent({ props: { label: String }, setup: (props) => () => h('button', props.label) })),
   '@/composables/useAssistantEditor': { provideEditorBridge },
   '@/lib/assistant/editorTools': EditorTools,
   '@/lib/desktop': { isDesktop: () => false },
