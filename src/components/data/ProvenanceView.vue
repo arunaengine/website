@@ -11,7 +11,7 @@ import Notice from '@/components/ui/Notice.vue'
 import ExternalLink from '@/components/ui/ExternalLink.vue'
 import IconTile from '@/components/ui/IconTile.vue'
 import Spinner from '@/components/ui/Spinner.vue'
-import { ArrowDown, ChevronRight, CloudOff, Database, Download, EyeOff, File, FileJson2, Files, Globe, ListTodo, MoveRight, RotateCw, UserRound, Workflow, Waypoints } from '@lucide/vue'
+import { ArrowDown, ChevronRight, ChevronsLeft, ChevronsRight, CloudOff, Database, Download, EyeOff, File, FileJson2, Files, Globe, ListTodo, MoveRight, RotateCw, UserRound, Workflow, Waypoints } from '@lucide/vue'
 import { useAruna } from '@/composables/useAruna'
 import { useJobs } from '@/composables/useJobs'
 import { useRealmNodes } from '@/composables/useRealmNodes'
@@ -347,9 +347,9 @@ function earlierOf(card: ChainCard): Shown['earlier'] {
   if (!card.into || card.node.repeat) return undefined
   const { count, unread } = before(card.node, true)
   if (!count && !unread) return undefined
-  if (card.open) return { open: true, text: 'Hide steps', label: 'Hide earlier steps' }
+  if (card.open) return { open: true, text: 'Hide earlier', label: 'Hide earlier steps' }
   const steps = `${count}${unread ? '+' : ''} ${count === 1 && !unread ? 'step' : 'steps'}`
-  return { open: false, text: count ? steps : 'More', label: count ? `Show ${steps} before this` : 'Show earlier steps' }
+  return { open: false, text: count ? `${count}${unread ? '+' : ''} earlier` : 'Earlier', label: count ? `Show ${steps} before this` : 'Show earlier steps' }
 }
 
 function toggleEarlier(card: ChainCard) {
@@ -485,7 +485,7 @@ const CardView = defineComponent({
           'aria-label': earlier.label,
           'aria-expanded': earlier.open,
           onClick: () => toggleEarlier(cardProps.card),
-        }, [earlier.text, h(ChevronRight, { class: ['h-3.5 w-3.5 transition-transform', earlier.open ? 'rotate-90' : ''], 'aria-hidden': 'true' })]))
+        }, [earlier.text, h(earlier.open ? ChevronsRight : ChevronsLeft, { class: 'h-3.5 w-3.5 max-sm:rotate-90', 'aria-hidden': 'true' })]))
       }
       return h('div', {
         class: [

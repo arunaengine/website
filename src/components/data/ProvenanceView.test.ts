@@ -185,7 +185,7 @@ describe('provenance view', () => {
     getJob.mockClear()
     const root = await render({ origin: { kind: 'job', run_id: 'r1', started_by: 'u' } })
     await vi.waitFor(() => expect(content(root)).toContain('Data source: Lab archive'))
-    expect(content(root)).toContain('System jobHide stepsImport RO-Crate')
+    expect(content(root)).toContain('System jobHide earlierImport RO-Crate')
     // A download is an arrow from its source, so its job is not drawn or asked for.
     expect(getJob).toHaveBeenCalledWith('j1')
     expect(getJob).not.toHaveBeenCalledWith('j0')
@@ -214,8 +214,8 @@ describe('provenance view', () => {
     const { root } = await mountApp(component, { props: { start: { kind: 'dataset', documentId: 'd1', title: 'Assembly result', crate } } })
 
     // The closed input still shows the run that made it, closed with its inputs unread.
-    await vi.waitFor(() => expect(content(root)).toContain('UpstreamMoreDownload'))
-    expect(content(root)).toContain('UpstreamHide stepsTrimming')
+    await vi.waitFor(() => expect(content(root)).toContain('UpstreamEarlierDownload'))
+    expect(content(root)).toContain('UpstreamHide earlierTrimming')
     expect(content(root)).toContain('Upstreamy.fa')
     expect(content(root)).not.toContain('Reading')
     expect(aruna.getVersionOrigin).not.toHaveBeenCalledWith(z)
@@ -223,7 +223,7 @@ describe('provenance view', () => {
     await click(button(root, 'Full graph'))
     await vi.waitFor(() => expect(content(root)).toContain('Direct steps'))
     expect(aruna.getVersionOrigin).toHaveBeenCalledWith(z)
-    expect(content(root)).toContain('UpstreamHide stepsDownload')
+    expect(content(root)).toContain('UpstreamHide earlierDownload')
     expect(content(root)).toContain('z.fa')
 
     await click(button(root, 'Direct steps'))
@@ -354,7 +354,7 @@ describe('provenance view', () => {
     await vi.waitFor(() => expect(content(root)).toContain('Prepare Bakta DB 6.0 light'))
     expect(content(root)).toContain('66 files')
     expect(content(root)).not.toContain('Release 6.0 light')
-    expect(content(root)).toContain('UpstreamHide stepsPrepare Bakta DB 6.0 light')
+    expect(content(root)).toContain('UpstreamHide earlierPrepare Bakta DB 6.0 light')
     // The archive the run unpacked is closed but shows the source it was downloaded from.
     await vi.waitFor(() => expect(content(root)).toContain('External sourcezenodo.org'))
     expect(content(root)).not.toContain('System job')
