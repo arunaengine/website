@@ -70,6 +70,13 @@ async function openMonitor(session) {
   await session.settle()
 }
 
+// One list of the Monitor stands open; the cards above it, or the row on a phone, switch it.
+async function showList(session, key) {
+  await session.page.locator(`[data-monitor-cell="${key}"]:visible, [data-monitor-pick="${key}"]:visible`).click()
+  await session.page.locator(`#monitor-${key}`).waitFor()
+  await session.settle()
+}
+
 // Every window's place in grid steps, read from its px place (24 px steps, 6 px inside its cells).
 const places = (page) =>
   page.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-desk] [data-window]')].map((node) => {
@@ -245,9 +252,11 @@ try {
       await choose(lena.page, lena.page, label, option)
       await lena.settle()
     }
+    // The type of the applet has its own step before the data.
     await lena.page.getByRole('radio', { name: 'Upload form' }).click()
+    await lena.page.locator('[data-builder-continue]').click()
     await pickOption('Uploads go to', 'plant-genomics-raw')
-    for (let index = 0; index < 3; index++) await lena.page.locator('[data-builder-continue]').click()
+    for (let index = 0; index < 2; index++) await lena.page.locator('[data-builder-continue]').click()
     await lena.page.getByRole('textbox', { name: 'Name', exact: true }).fill('Field upload review')
     await lena.page.getByRole('textbox', { name: 'Address' }).fill('submit-reads')
     await lena.page.locator('[data-builder-save]').click()
@@ -260,6 +269,7 @@ try {
   // Finding 13: the failed draft of an applet opens its build job on the Monitor.
   await check('a failed applet build opens its job in the Monitor', async () => {
     await openMonitor(lena)
+    await showList(lena, 'applets')
     await lena.page.locator('#monitor-applets').getByRole('link', { name: 'Isolate assembly table' }).click()
     await lena.page.waitForURL(/\/applets\//)
     const at = new URL(lena.page.url())
@@ -324,7 +334,8 @@ try {
     await lena.page.keyboard.press('Enter')
     await lena.page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))))
     const create = lena.page.locator('[data-desk] [data-window][data-kind="create"]')
-    const more = await create.locator('[data-create-more]').count() ? await create.locator('[data-create-more]').innerText() : ''
+    // The window counts its cards after it has measured itself.
+    const more = await create.locator('[data-create-more]').innerText({ timeout: 10_000 }).catch(() => '')
     const id = await create.getAttribute('data-window')
     const inner = (await innerScroll(lena.page)).filter((entry) => entry.startsWith(id))
     await shot(lena, 'create-small')
@@ -348,17 +359,23 @@ try {
   sessions.push(phone)
   await check('every section of the Monitor fits a phone without scrolling sideways or cutting an action', async () => {
     await openMonitor(phone)
-    // Every section of the Monitor: nothing scrolls sideways and no button or link is cut at the right.
-    const found = await phone.page.evaluate(() => ({
-      page: document.documentElement.scrollWidth - window.innerWidth,
-      sections: [...document.querySelectorAll('[data-monitor] > section[id]')].flatMap((section) => {
+    // Every list of the Monitor: nothing scrolls sideways and no button or link is cut at the right.
+    const lists = []
+    const found = { page: 0, sections: [] }
+    for (const key of ['runs', 'notebooks', 'applets', 'workflows', 'jobs']) {
+      if (!(await phone.page.locator(`[data-monitor-pick="${key}"]`).count())) continue
+      await showList(phone, key)
+      lists.push(key)
+      const measured = await phone.page.locator(`#monitor-${key}`).evaluate((section) => {
         const wide = [...section.querySelectorAll('*')].filter((node) => ['auto', 'scroll'].includes(getComputedStyle(node).overflowX) && node.scrollWidth > node.clientWidth + 1)
         const cut = [...section.querySelectorAll('button, a')].filter((node) => { const box = node.getBoundingClientRect(); return box.width && box.right > Math.min(section.getBoundingClientRect().right, window.innerWidth) + 1 })
-        return wide.length || cut.length ? [`${section.id}: ${wide.length} wide, ${cut.length} cut`] : []
-      }),
-    }))
-    await shot(phone, 'monitor')
-    return (found.page <= 0 && !found.sections.length) || JSON.stringify(found)
+        return { page: document.documentElement.scrollWidth - window.innerWidth, problem: wide.length || cut.length ? `${section.id}: ${wide.length} wide, ${cut.length} cut` : '' }
+      })
+      found.page = Math.max(found.page, measured.page)
+      if (measured.problem) found.sections.push(measured.problem)
+      await shot(phone, `monitor-${key}`)
+    }
+    return (lists.includes('runs') && lists.includes('applets') && found.page <= 0 && !found.sections.length) || JSON.stringify({ lists, ...found })
   })
 
   // Finding 16: Review is a button on the row of a waiting applet, as on a waiting workflow.
@@ -366,6 +383,7 @@ try {
   sessions.push(jonas)
   await check('a waiting applet has Review on its row for a reviewer', async () => {
     await openMonitor(jonas)
+    await showList(jonas, 'applets')
     const waiting = jonas.page.locator('#monitor-applets tbody tr').filter({ hasText: 'Waiting for approval' }).first()
     const name = await waiting.getAttribute('data-applet-row')
     await waiting.getByRole('button', { name: `Review ${name}` }).click()
@@ -382,18 +400,18 @@ try {
   await check('with Frankfurt compute offline the Monitor names it and shows no empty state or solid count', async () => {
     await control('offline', 'n3')
     await openMonitor(lena)
-    await lena.page.locator('#monitor-jobs').getByText('did not answer').waitFor()
-    const found = await lena.page.evaluate(() => {
-      const text = (id) => document.querySelector(`#${id}`)?.innerText ?? ''
-      const chipNumbers = (id) => [...document.querySelectorAll(`#${id} [role="group"][aria-label^="Filter"] button`)].filter((node) => /\d/.test(node.innerText)).map((node) => node.innerText.replace(/\s+/g, ' '))
-      return {
-        notebooks: text('monitor-notebooks'),
-        workflowChips: chipNumbers('monitor-workflows'),
-        jobs: text('monitor-jobs'),
-        jobChips: chipNumbers('monitor-jobs'),
-        chips: document.querySelectorAll('#monitor-jobs [role="group"][aria-label^="Filter"] button, #monitor-workflows [role="group"][aria-label^="Filter"] button').length,
-      }
-    })
+    const read = async (key) => {
+      await showList(lena, key)
+      if (key === 'jobs') await lena.page.locator('#monitor-jobs').getByText('did not answer').waitFor()
+      return lena.page.locator(`#monitor-${key}`).evaluate((section) => {
+        const chips = [...section.querySelectorAll('[role="group"][aria-label^="Filter"] button')]
+        return { text: section.innerText, chips: chips.length, numbers: chips.filter((node) => /\d/.test(node.innerText)).map((node) => node.innerText.replace(/\s+/g, ' ')) }
+      })
+    }
+    const notebooks = await read('notebooks')
+    const workflows = await read('workflows')
+    const jobs = await read('jobs')
+    const found = { notebooks: notebooks.text, workflowChips: workflows.numbers, jobs: jobs.text, jobChips: jobs.numbers, chips: workflows.chips + jobs.chips }
     await shot(lena, 'monitor-offline')
     await control('offline', '')
     const wrong = []
@@ -410,6 +428,7 @@ try {
   await check('with Marburg storage offline Tom reads the applets count in the plural', async () => {
     await control('offline', 'n2')
     await openMonitor(tom)
+    await showList(tom, 'applets')
     const said = await tom.page.locator('#monitor-applets').innerText()
     await shot(tom, 'monitor-offline')
     await control('offline', '')
@@ -427,7 +446,7 @@ try {
     await openMonitor(session)
     const cell = await session.page.locator('[data-monitor-cell="runs"]').count()
     const section = await session.page.locator('#monitor-runs').count()
-    const workflowRows = section ? await session.page.locator('#monitor-runs tbody tr').filter({ hasText: 'Workflow run' }).count() : 0
+    const workflowRows = section ? await session.page.locator('#monitor-runs tbody tr').filter({ has: session.page.getByRole('img', { name: 'Workflow run' }) }).count() : 0
     const workflowsSection = await session.page.locator('#monitor-workflows').count()
     return { cell, section, workflowRows, workflowsSection }
   }
@@ -566,6 +585,7 @@ try {
     }
     const before = await figures()
     await openMonitor(lena)
+    await showList(lena, 'applets')
     await lena.page.locator('#monitor-applets').getByRole('link', { name: 'Isolate assembly table' }).click()
     await lena.page.waitForURL(/\/applets\//)
     const at = new URL(lena.page.url())
@@ -591,6 +611,7 @@ try {
       await openMonitor(lena)
       const said = {}
       for (const id of ['monitor-runs', 'monitor-notebooks', 'monitor-workflows']) {
+        await showList(lena, id.slice('monitor-'.length))
         const text = (await lena.page.locator(`#${id}`).innerText()).replace(/\s+/g, ' ')
         said[id] = text.match(/(\d+(-\d+)? of [^.]*?(runs|notebooks|workflows|number))|(\d+ (notebook|notebooks|runs?|workflows?))\b/g) ?? []
       }
@@ -606,6 +627,7 @@ try {
   // Third turn 3 and 4: the whole row of a system job opens it; the row shows no raw ID.
   await check('a system job row opens its details from any cell and shows no ID', async () => {
     await openMonitor(lena)
+    await showList(lena, 'jobs')
     const row = lena.page.locator('#monitor-jobs [data-job-row]').first()
     await row.waitFor()
     const text = await row.innerText()
