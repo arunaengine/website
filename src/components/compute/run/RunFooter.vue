@@ -28,6 +28,8 @@ const {
   hasScript,
   image,
   placementSummary,
+  groupId,
+  groupOptions,
   unassignedPaths,
   savedStart,
   rememberInputs,
@@ -40,7 +42,9 @@ const inputCount = computed(() => {
   if (!asked) return inputs.value.length
   return asked.length + inputs.value.filter((entry) => !asked.some((path) => atOrBelow(entry, path))).length
 })
+const groupName = computed(() => groupOptions.value.find((option) => option.value === groupId.value)?.label)
 const summary = computed(() => [
+  ...(groupName.value ? [{ label: 'Group', value: groupName.value }] : []),
   { label: 'Tool', value: what.value },
   { label: 'Inputs', value: String(inputCount.value) },
   { label: 'Outputs', value: String(outputRows.value.length) },

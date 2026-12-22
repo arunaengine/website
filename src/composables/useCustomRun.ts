@@ -1255,6 +1255,10 @@ function createStore(deps: CustomRunDeps) {
     if (typeof saved === 'string' && saved) void applySaved(saved)
   })
   watch([currentUser, () => s3.hasActiveKey.value, myGroups], initDefaults)
+  // The form follows the group of the top bar, unless a rerun or template brought another one.
+  watch(activeGroupId, (group, before) => {
+    if (group && groupId.value === before && myGroups.value.some((mine) => mine.id === group)) groupId.value = group
+  })
 
   // ── Re-run prefill (?rerun=<taskId>) ───────────────────────────────────────
   const rerunSource = ref<{ id: string; name: string } | null>(null)

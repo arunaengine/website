@@ -8,7 +8,6 @@ import Notice from '@/components/ui/Notice.vue'
 import Select from '@/components/ui/Select.vue'
 import BucketField from '@/components/compute/workflows/BucketField.vue'
 import OptionToggle from '@/components/ui/OptionToggle.vue'
-import DocsLink from '@/components/ui/DocsLink.vue'
 import IconButton from '@/components/ui/IconButton.vue'
 import RunSection from '@/components/compute/run/RunSection.vue'
 import PathChips from '@/components/compute/run/PathChips.vue'
@@ -218,7 +217,7 @@ const checkLabel = computed(() => {
         <OptionToggle v-model="editorTab" :options="tabs" aria-label="Script editor tabs" />
         <span class="flex-1" />
         <span v-if="dependencies.length" class="text-xs text-muted-foreground">
-          Dependencies need network access. <DocsLink topic="compute-run" label="Docs" />
+          Dependencies need network access.
         </span>
       </div>
       <div v-if="editorTab === 'script'" data-tutorial="run-script" class="min-w-0">

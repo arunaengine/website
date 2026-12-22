@@ -193,6 +193,7 @@ const cardModules = {
   '@lucide/vue': icons,
   ...ui,
   '@/composables/useCustomRun': CustomRun,
+  '@/composables/useGroupSelection': { activeGroupId: ref('') },
   '@/lib/tes': TesLib,
   '@/lib/notebook/submit': { sessionRuntime: () => null },
   '@/lib/jobs': JobsLib,

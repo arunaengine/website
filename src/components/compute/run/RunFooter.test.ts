@@ -27,6 +27,8 @@ const component = compileClientComponent(new URL('./RunFooter.vue', import.meta.
       placementSummary: ref('Any node'),
       unassignedPaths: ref([]),
       rememberInputs: ref(false),
+      groupId: ref('g1'),
+      groupOptions: ref([{ value: 'g1', label: 'Plant genomics' }]),
       savedStart: ref(asked.value ? { run: { ask: { inputs: asked.value } } } : null),
     }),
   },
@@ -43,6 +45,7 @@ describe('run summary', () => {
     const { root } = await mountApp(component)
 
     expect(content(root)).toMatch(/Inputs\s*2/)
+    expect(content(root)).toMatch(/Group\s*Plant genomics/)
   })
 
   it('counts every listed input of a run that is not saved', async () => {

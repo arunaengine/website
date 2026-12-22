@@ -8,7 +8,6 @@ import Button from '@/components/ui/Button.vue'
 import OptionToggle from '@/components/ui/OptionToggle.vue'
 import Input from '@/components/ui/Input.vue'
 import Select from '@/components/ui/Select.vue'
-import DocsLink from '@/components/ui/DocsLink.vue'
 import ContainerFsTree from '@/components/compute/ContainerFsTree.vue'
 import TesInputsEditor from '@/components/compute/TesInputsEditor.vue'
 import RunSection from '@/components/compute/run/RunSection.vue'
@@ -91,11 +90,10 @@ const checkLabel = computed(() => {
     </template>
 
     <ResultsHome :disabled="noOutputs" class="mb-2" @choose="sendOutputsTo" />
-    <section v-if="dataView === 'tree'" data-tutorial="run-filesystem" class="surface-inline space-y-2.5 p-3.5">
+    <section v-if="dataView === 'tree'" data-tutorial="run-filesystem" class="space-y-2.5">
       <div class="flex flex-wrap items-center gap-2">
         <p class="min-w-56 flex-1 text-xs text-muted-foreground">
           What the run sees at run time. Use a folder's + menu to add things there.
-          <DocsLink topic="compute-run" label="Docs" />
         </p>
         <Button id="run-add-input" data-tutorial="run-add-input" variant="outline" size="sm" @click="openInputDialog()">
           <ListPlus class="size-3.5" /> Add input

@@ -4,7 +4,6 @@
 import { computed, nextTick, ref } from 'vue'
 import Button from '@/components/ui/Button.vue'
 import Input from '@/components/ui/Input.vue'
-import DocsLink from '@/components/ui/DocsLink.vue'
 import RunSection from '@/components/compute/run/RunSection.vue'
 import RunTile from '@/components/compute/run/RunTile.vue'
 import AiMark from '@/components/compute/run/AiMark.vue'
@@ -57,7 +56,6 @@ const checkLabel = computed(() => (resourcesValid.value ? 'Complete' : 'Check th
   >
     <template #state>
       What the node must offer the run.
-      <DocsLink topic="compute-run" label="Docs" />
     </template>
     <template #controls>
       <Button v-if="resourcesEdited" variant="outline" size="sm" @click="resetResources">

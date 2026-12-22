@@ -4,7 +4,6 @@
 import { computed, ref } from 'vue'
 import Button from '@/components/ui/Button.vue'
 import Input from '@/components/ui/Input.vue'
-import DocsLink from '@/components/ui/DocsLink.vue'
 import OptionToggle from '@/components/ui/OptionToggle.vue'
 import RunSection from '@/components/compute/run/RunSection.vue'
 import PathChips from '@/components/compute/run/PathChips.vue'
@@ -150,7 +149,7 @@ function removeEnv(index: number) {
           @blur="see('image')"
         />
         <p id="run-image-message" class="mt-1 text-xs" :class="imageError ? 'text-destructive' : 'text-muted-foreground'">
-          <template v-if="!imageError">Any registry the node can reach. <DocsLink topic="compute-run" label="Docs" /></template>
+          <template v-if="!imageError">Any registry the node can reach.</template>
           <template v-else>An image is required.</template>
         </p>
       </div>
@@ -176,7 +175,7 @@ function removeEnv(index: number) {
         <p id="run-command-message" class="mt-1 text-xs" :class="commandError ? 'text-destructive' : 'text-muted-foreground'">
           <template v-if="commandTokens.error">{{ commandTokens.error }}</template>
           <template v-else-if="commandError">A command is required.</template>
-          <template v-else>Split like a shell, run without one. <DocsLink topic="compute-run" label="Docs" /></template>
+          <template v-else>Split like a shell, run without one.</template>
         </p>
         <PathChips
           class="mt-1.5"
@@ -250,7 +249,6 @@ function removeEnv(index: number) {
       <Button variant="outline" size="sm" @click="addCustomScript"><FilePlus2 class="size-3.5" /> Add a script</Button>
       <p class="text-xs text-muted-foreground">
         Stored in your bucket, mounted into the container, called by your command.
-        <DocsLink topic="compute-run" label="Docs" />
       </p>
     </div>
   </RunSection>

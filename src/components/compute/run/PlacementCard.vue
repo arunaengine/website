@@ -6,7 +6,6 @@ import Button from '@/components/ui/Button.vue'
 import Input from '@/components/ui/Input.vue'
 import Select from '@/components/ui/Select.vue'
 import Notice from '@/components/ui/Notice.vue'
-import DocsLink from '@/components/ui/DocsLink.vue'
 import RunSection from '@/components/compute/run/RunSection.vue'
 import RunTile from '@/components/compute/run/RunTile.vue'
 import { MAX_LABEL_CONSTRAINTS, injectCustomRun } from '@/composables/useCustomRun'
@@ -118,7 +117,6 @@ function isCustom(rowId: number): boolean {
   <RunSection id="section-placement" :icon="Target" title="Placement" :complete="complete" :check-label="checkLabel">
     <template #state>
       Where the run may execute.
-      <DocsLink topic="compute-run" label="Docs" />
     </template>
     <template #controls>
       <Button variant="outline" size="sm" :aria-expanded="editing" :aria-label="editing ? 'Done editing placement' : 'Edit placement'" @click="toggle">
@@ -252,7 +250,6 @@ function isCustom(rowId: number): boolean {
           </Button>
           <p class="text-xs text-muted-foreground">
             Keys and values come from what the nodes advertise.
-            <DocsLink topic="compute-run" label="Docs" />
           </p>
         </div>
       </div>

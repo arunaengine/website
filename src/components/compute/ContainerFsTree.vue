@@ -469,7 +469,7 @@ const MARKER_VARIANT: Record<MarkerKind, 'secondary' | 'sky' | 'warn' | 'outline
           <span class="truncate font-mono text-foreground">{{ row.name }}{{ row.isDir && row.path !== '/' ? '/' : '' }}</span>
           <AiMark v-if="aiPaths?.some((path) => normPath(path) === row.path)" />
           <Badge
-            v-for="(marker, i) in row.markers"
+            v-for="(marker, i) in row.markers.filter((entry) => entry.kind !== 'ws')"
             :key="i"
             :variant="MARKER_VARIANT[marker.kind]"
             size="sm"

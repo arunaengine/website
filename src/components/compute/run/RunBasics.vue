@@ -6,11 +6,14 @@ import GroupSelect from '@/components/groups/GroupSelect.vue'
 import RunSection from '@/components/compute/run/RunSection.vue'
 import AiMark from '@/components/compute/run/AiMark.vue'
 import { injectCustomRun } from '@/composables/useCustomRun'
+import { activeGroupId } from '@/composables/useGroupSelection'
 import { FileText } from '@lucide/vue'
 
 const { name, description, groupId, groupOptions, hasAi, clearAi } = injectCustomRun()
 
 const complete = computed(() => groupId.value.length > 0)
+// The top bar names the group; the choice shows only for a run that belongs to another one.
+const choosesGroup = computed(() => !complete.value || groupId.value !== activeGroupId.value)
 </script>
 
 <template>
@@ -25,7 +28,7 @@ const complete = computed(() => groupId.value.length > 0)
       <template v-if="!complete">Needs a group.</template>
     </template>
 
-    <div class="grid gap-4 sm:grid-cols-[2fr_1.3fr_2.2fr]">
+    <div class="grid gap-4" :class="choosesGroup ? 'sm:grid-cols-[2fr_1.3fr_2.2fr]' : 'sm:grid-cols-2'">
       <div data-tutorial="run-name" class="min-w-0">
         <label for="run-name" class="flex items-center gap-1.5 text-xs font-medium text-foreground">
           Name <AiMark v-if="hasAi('name')" />
@@ -38,7 +41,7 @@ const complete = computed(() => groupId.value.length > 0)
           @update:model-value="clearAi('name')"
         />
       </div>
-      <div data-tutorial="run-group" id="run-group" class="min-w-0">
+      <div v-if="choosesGroup" data-tutorial="run-group" id="run-group" class="min-w-0">
         <label class="flex items-center gap-1.5 text-xs font-medium text-foreground">
           <span>Group<span class="ml-0.5 text-destructive" aria-hidden="true">*</span><span class="sr-only">(required)</span></span>
         </label>

@@ -662,7 +662,7 @@ export const docsTopics: DocsTopic[] = [
           'A run creates no bucket of its own. It reads each input from the bucket that holds it, at the version current when the run was accepted, and writes every output into the bucket and key the run names.',
         ],
         steps: [
-          'Name the run and pick the owning [group](concept:realm-nodes-groups#groups-own-your-work).',
+          'Name the run. It belongs to the [group](concept:realm-nodes-groups#groups-own-your-work) chosen in the top bar.',
           'Choose a script runtime or a custom image, and edit the command line.',
           'Write the script; the paths it names are listed as chips under the editor.',
           'Add inputs and captures in the container filesystem; a folder\u2019s + menu adds them in place.',

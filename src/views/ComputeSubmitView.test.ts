@@ -22,6 +22,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import * as VueUse from '@vueuse/core'
 import { useRefresh } from '@/composables/useRefresh'
 import * as CustomRun from '@/composables/useCustomRun'
+import * as GroupSelection from '@/composables/useGroupSelection'
 import * as Api from '@/lib/api'
 import * as NodeDisplay from '@/components/nodes/node-display'
 import * as OnboardingConfig from '@/lib/onboarding-config'
@@ -296,6 +297,7 @@ const cardModules = {
   '@/components/compute/TesInputsEditor.vue': moduleDefault(GenericStub),
   '@/components/compute/TaskJsonPreview.vue': moduleDefault(TaskJsonPreviewStub),
   '@/composables/useCustomRun': CustomRun,
+  '@/composables/useGroupSelection': GroupSelection,
   '@/lib/tes': Tes,
   '@/lib/runPaths': RunPaths,
   '@/lib/quickRuntimes': QuickRuntimes,
@@ -343,6 +345,7 @@ const ComputeSubmitView = compileClientComponent(new URL('./ComputeSubmitView.vu
   '@/components/data/CreateCredentialDialog.vue': moduleDefault(DialogStub),
   '@/components/assistant/AskAiButton.vue': moduleDefault(GenericStub),
   '@/composables/useCustomRun': CustomRun,
+  '@/composables/useGroupSelection': GroupSelection,
   '@/composables/useDatabases': { useDatabases: () => ({ rows: databaseRows, state: ref('ready'), ensure: () => {} }) },
   '@/composables/useTes': {
     isTesUnsupported: () => false,
