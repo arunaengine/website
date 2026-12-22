@@ -172,7 +172,7 @@
     --tone-neutral: #c9d2e4; --tone-neutral-ground: #212227; --tone-neutral-edge: #34353c; --tone-neutral-line: #454b5a;
     --graph: #08090c; --graph-dot: #2c303a; --graph-line: #666e80;
     --outline: #3e3e46;
-    --mark-royal: #7ca0e9; --mark-sky: #7ca0e9; --mark-indigo: #4474c4; --mark-aqua: #2f5291; --mark-navy: #7a8499; --mark-idle: #4d5667; --mark-track: #2f323a;
+    --mark-royal: #86a9ee; --mark-sky: #86a9ee; --mark-indigo: #4f7bd0; --mark-aqua: #35599c; --mark-navy: #8a94a9; --mark-idle: #667085; --mark-track: #2c2f37;
     --mark-ok: #289462; --mark-warn: #c67d14; --mark-failed: #d63a3a;
     --code-keyword: #7ca0e9; --code-string: #a9c58d; --code-number: #dfa878; --code-name: #c9d2e4;
     --guide: #141f34; --guide-edge: #2b416f; --guide-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
@@ -335,8 +335,8 @@
     box-shadow: var(--guide-shadow);
   }
   .dark .surface-guide .surface {
-    border-color: #34353c;
-    background: #1b1c20;
+    border-color: #3a3d47;
+    background: #25272d;
   }
   /* The one of several cards that is chosen now. */
   .surface-chosen {
@@ -358,8 +358,8 @@
     --tone-neutral-edge: #3d3f49;
   }
   .dark .surface-guide .surface {
-    --tone-neutral-ground: #212227;
-    --tone-neutral-edge: #34353c;
+    --tone-neutral-ground: #2f3239;
+    --tone-neutral-edge: #42454f;
   }
   .dark :is(.surface-chosen, .bg-chosen) {
     --tone-neutral-ground: #223253;
@@ -386,7 +386,7 @@
   [data-dialog-panel] > .dialog-head {
     margin: calc(-1 * var(--dialog-pad)) calc(-1 * var(--dialog-pad)) 0;
     padding: 1rem 4rem 1rem var(--dialog-pad);
-    border-bottom: 1px solid hsl(var(--border-subtle));
+    border-bottom: 1px solid var(--tone-neutral-edge);
   }
   [data-dialog-panel] > .dialog-head:has(.dialog-tile) {
     min-height: 4.75rem;
@@ -411,7 +411,7 @@
     bottom: calc(-1 * var(--dialog-pad)) !important;
     margin: 0 calc(-1 * var(--dialog-pad)) calc(-1 * var(--dialog-pad));
     padding: 0.75rem var(--dialog-pad);
-    border-top: 1px solid hsl(var(--border-subtle));
+    border-top: 1px solid var(--tone-neutral-edge);
     box-shadow: none;
   }
   .surface-muted {
