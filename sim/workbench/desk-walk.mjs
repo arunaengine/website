@@ -124,7 +124,9 @@ async function memberWalk(session) {
   const before = await places(page)
   const startBox = await page.locator('[data-window="start"]').boundingBox()
   const from = await titleOf(page, note)
-  const target = { x: startBox.x + 40, y: startBox.y + 20 }
+  const noteBox = await page.locator(`[data-window="${note}"]`).boundingBox()
+  // The Note's corner lands on Start's corner, wherever its title is grabbed.
+  const target = { x: startBox.x + from.x - noteBox.x, y: startBox.y + from.y - noteBox.y }
   await drag(page, from, target)
   const after = await places(page)
   const startMoved = JSON.stringify(before.start) !== JSON.stringify(after.start)
