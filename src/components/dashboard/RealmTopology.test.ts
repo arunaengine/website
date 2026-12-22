@@ -3,7 +3,6 @@ import { createSSRApp, defineComponent, h } from 'vue'
 import { renderToString } from '@vue/server-renderer'
 import { describe, expect, it, vi } from 'vitest'
 import * as NodeDisplay from '@/components/nodes/node-display'
-import * as Promotion from '@/components/nodes/promotion'
 import * as Utils from '@/lib/utils'
 import { compileClientComponent, element, mountApp } from '@/test/clientRender'
 import RealmTopology from './RealmTopology.vue'
@@ -20,10 +19,13 @@ const LINE = /<path d="M [^"]*Q [^"]*"/g
 const render = (props: Record<string, unknown>) => renderToString(createSSRApp({ render: () => h(RealmTopology as never, props) }))
 
 describe('realm topology', () => {
-  it('names each node, its type and its state and arcs only an importing node', async () => {
+  it('names each node and only its unusual state and arcs only an importing node', async () => {
     const html = await render({ nodes, localPeerId: 'aaaa-mgmt' })
 
-    for (const text of ['Giessen management', 'Management\u2003This node', 'Giessen storage 1', 'Storage\u2003Importing', 'Storage\u2003Not confirmed']) expect(html).toMatch(new RegExp(`>\\s*${text}\\s*</text>`))
+    for (const text of ['Giessen management', 'Giessen storage 1', 'Importing', 'Giessen storage 2', 'Not confirmed']) expect(html).toMatch(new RegExp(`>\\s*${text}\\s*</text>`))
+    // The role and which node this is stand on the card of the node.
+    expect(html).not.toContain('Management')
+    expect(html).not.toContain('This node')
     expect(html.match(/stroke="var\(--mark-sky\)" stroke-width="2.5"/g)).toHaveLength(1)
     // The hub's own view: one gray line, one dashed line to the node it has not confirmed.
     expect(html.match(LINE)).toHaveLength(2)
@@ -36,15 +38,16 @@ describe('realm topology', () => {
     const html = await render({ nodes, localPeerId: 'aaaa-mgmt', offline: ['cccc-store'] })
 
     expect(html).toMatch(/<path[^>]*stroke="var\(--mark-failed\)"[^>]*stroke-dasharray="4 5"/)
-    expect(html).toContain('Storage\u2003Offline')
+    expect(html).toMatch(/>\s*Offline\s*<\/text>/)
   })
 
-  it('names a server that runs jobs Compute, as its node card does', async () => {
-    const html = await render({ nodes: [...nodes, realmNode('dddd-compute', 'server', 'Frankfurt compute', { info: { executors: [{ kind: 'tes' }] } })] })
+  it('draws the nodes from left to right in the order of their cards, none on another', async () => {
+    const five = [...nodes, realmNode('dddd-store', 'server', 'Marburg storage'), realmNode('eeee-store', 'server', 'Frankfurt compute')]
+    const html = await render({ nodes: five, localPeerId: 'aaaa-mgmt' })
+    const spots = [...html.matchAll(/data-node="([^"]+)"[\s\S]*?<circle cx="([^"]+)" cy="([^"]+)"/g)].map(([, id, x, y]) => ({ id, x: Number(x), y: Number(y) }))
 
-    expect(html).toMatch(/>\s*Frankfurt compute\s*<\/text>/)
-    expect(html.match(/>\s*Compute\s*<\/text>/g)).toHaveLength(1)
-    expect(html.match(/>\s*Storage[^<]*<\/text>/g)).toHaveLength(2)
+    expect([...spots].sort((a, b) => a.x - b.x).map((spot) => spot.id)).toEqual(NodeDisplay.mapOrder(five, 'aaaa-mgmt').map((node) => node.node_id))
+    for (const a of spots) for (const b of spots) if (a !== b) expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThan(56)
   })
 
   it('lifts the storage nodes above the hub, where their lines meet', async () => {
@@ -53,7 +56,7 @@ describe('realm topology', () => {
 
     // The nodes report no line between the storage nodes themselves.
     expect(html.match(LINE)).toHaveLength(2)
-    const ring = (stroke: string) => html.match(new RegExp(`<circle cx="[^"]+" cy="([^"]+)" r="2[02]" fill="hsl\\(var\\(--card\\)\\)" stroke="${stroke}"`))
+    const ring = (stroke: string) => html.match(new RegExp(`<circle cx="[^"]+" cy="([^"]+)" r="28" fill="hsl\\(var\\(--card\\)\\)" stroke="${stroke}"`))
     expect(Number(ring('var\\(--mark-idle\\)')?.[1])).toBeLessThan(Number(ring('var\\(--mark-royal\\)')?.[1]))
   })
 
@@ -78,7 +81,6 @@ describe('realm topology', () => {
       vue: VueRuntime,
       '@lucide/vue': new Proxy({}, { get: () => defineComponent(() => () => null) }),
       '@/components/nodes/node-display': NodeDisplay,
-      '@/components/nodes/promotion': Promotion,
       '@/composables/useRealmNodes': { THIS_COMPUTER: 'This computer' },
       '@/lib/graphGround': { GRAPH_GROUND: '' },
       '@/lib/utils': Utils,

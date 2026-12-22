@@ -13,6 +13,13 @@ export function roleIcon(node: Pick<RealmNodeInfo, 'kind' | 'info'>): Component 
   return node.kind === 'management' ? Server : node.info?.executors?.length ? Cpu : HardDrive
 }
 
+/** The nodes from left to right as the node map draws them: the serving node in the middle of the others. */
+export function mapOrder<T extends { node_id: string }>(nodes: readonly T[], servingId?: string): T[] {
+  const others = nodes.filter((node) => node.node_id !== servingId).sort((a, b) => a.node_id.localeCompare(b.node_id))
+  const half = Math.ceil(others.length / 2)
+  return [...others.slice(0, half), ...nodes.filter((node) => node.node_id === servingId), ...others.slice(half)]
+}
+
 /**
  * Whether a node is online: a realm node once the realm confirms it or its heartbeat is fresh, a
  * device by its recent contact.

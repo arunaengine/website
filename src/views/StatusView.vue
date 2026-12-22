@@ -20,7 +20,7 @@ import LocalNodeDetails from '@/components/nodes/LocalNodeDetails.vue'
 import NodeDialog from '@/components/nodes/NodeDialog.vue'
 import LocationAggregates from '@/components/placement/LocationAggregates.vue'
 import SectionSkeleton from '@/components/ui/SectionSkeleton.vue'
-import { givenName, isDegradedStatus, nodeName, nodeOnline, nodePresence, statusProblem } from '@/components/nodes/node-display'
+import { givenName, isDegradedStatus, mapOrder, nodeName, nodeOnline, nodePresence, statusProblem } from '@/components/nodes/node-display'
 import { nodeApiBase, probeNode, type NodeProbe } from '@/components/nodes/node-probe'
 import { cardLead, promotionNote, promotionScope, promotionStage, rememberPromotion } from '@/components/nodes/promotion'
 import { useAruna } from '@/composables/useAruna'
@@ -272,9 +272,11 @@ const startedAt = computed(() =>
     return started ? [[node.node_id, started]] : []
   })),
 )
-const cardNodes = computed(() =>
-  [...panelInfra.value].sort((a, b) => kindOrder[a.kind] - kindOrder[b.kind] || a.node_id.localeCompare(b.node_id)),
-)
+// The map, the bars and the cards keep one order: the map's, from left to right.
+const servingId = computed(() => (realmView.value?.info ?? nodeInfo.value)?.node.peer_id)
+const cardNodes = computed(() => mapOrder(panelInfra.value, servingId.value))
+// A row of more nodes stands on an arch, and this computer below needs room of its own.
+const mapHeight = computed(() => `${220 + (cardNodes.value.length > 3 ? 60 : 0) + (computer.value ? 120 : 0)}px`)
 const hasOwnCard = computed(() => cardNodes.value.some((node) => node.node_id === localPeerId.value))
 const cells = computed(() => 3 + (deviceNodes.value.length ? 1 : 0) + (usageInfo.value && !hasOwnCard.value ? 1 : 0))
 // The bars of the tiles, one part per node in the order of the cards; a node without a report makes a sum a lower bound.
@@ -344,7 +346,7 @@ function closeNode() {
 
       <!-- On a phone the data on disk stands last and takes the whole width, so the node names stay whole. -->
       <div class="grid grid-cols-2 gap-3 sm:gap-4" :class="cells === 4 ? 'max-sm:[&>:last-child]:col-span-2 xl:grid-cols-4' : cells === 3 ? 'sm:max-lg:[&>:last-child]:col-span-2 lg:grid-cols-3' : 'sm:max-xl:[&>:last-child]:col-span-2 xl:grid-cols-5'">
-        <OverviewCell label="Nodes" :icon="Server" :parts="presenceShares">
+        <OverviewCell label="Nodes" :icon="Server" :parts="presenceShares" class="[&>.mt-auto]:mt-0">
           <template #value>{{ onlineCount }}/{{ cardNodes.length }}</template>
           <template #unit>online</template>
           <template v-if="cardNodes.length">
@@ -385,10 +387,10 @@ function closeNode() {
 
       <section v-if="currentUser" aria-labelledby="status-map-heading">
         <SectionHeading id="status-map-heading" title="Node map" :icon="Network" />
-        <div class="relative h-[300px] overflow-hidden rounded-xl border border-border-subtle bg-background shadow-[var(--surface-shadow)]">
+        <div class="relative overflow-hidden rounded-xl border border-border-subtle bg-background shadow-[var(--surface-shadow)]" :style="{ height: mapHeight }">
           <RealmTopology
             :nodes="panelInfra"
-            :local-peer-id="(realmView?.info ?? nodeInfo)?.node.peer_id"
+            :local-peer-id="servingId"
             :computer="computer"
             :offline="unreachableNodes.map((node) => node.node_id)"
             :highlight="openNodeId || null"

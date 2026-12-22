@@ -446,7 +446,7 @@ const pageDescription = computed(() => (currentUser.value || authPending.value ?
           </template>
         </SectionHeading>
         <div class="grid surface overflow-hidden lg:grid-cols-[minmax(480px,34%)_minmax(0,1fr)]">
-          <div class="relative h-[360px] overflow-hidden border-b border-border-subtle bg-background lg:h-auto lg:min-h-[280px] lg:border-b-0 lg:border-r">
+          <div class="relative h-[360px] overflow-hidden border-b border-border-subtle bg-background lg:h-auto lg:border-b-0 lg:border-r" :class="mapComputer ? 'lg:min-h-[340px]' : 'lg:min-h-[280px]'">
             <RealmTopology
               :nodes="infraNodes"
               :local-peer-id="(realmView?.info ?? nodeInfo)?.node.peer_id"
