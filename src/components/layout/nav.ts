@@ -60,7 +60,7 @@ function computeEnabled(): boolean {
 // nav is the one place that reaches them.
 function adminItems(options: NavOptions): NavItem[] {
   return [
-    ...(options.isRealmAdmin ? [{ to: '/app/admin', icon: ShieldCheck, label: 'Admin', exact: true }] : []),
+    ...(options.isRealmAdmin ? [{ to: '/app/admin', icon: ShieldCheck, label: 'Admin', exact: true, match: ['/app/admin/onboarding', '/app/admin/quarantine'] }] : []),
     ...(options.canInspectUsers ? [{ to: '/app/admin/users', icon: UserSearch, label: 'Users' }] : []),
   ]
 }

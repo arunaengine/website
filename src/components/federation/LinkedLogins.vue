@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // Logins of other realms that open this account, with removal. A user who came from
 // another realm gets the link action here instead.
+import EmptyState from '@/components/ui/EmptyState.vue'
 import { computed, ref } from 'vue'
 import Button from '@/components/ui/Button.vue'
 import Notice from '@/components/ui/Notice.vue'
@@ -10,7 +11,7 @@ import { useAuth } from '@/composables/useAuth'
 import { homeRealmLabel } from '@/composables/useFederation'
 import { linkFailure, removeLogin, setPendingLink } from '@/composables/useLinking'
 import { knownRealm } from '@/lib/federation/realms'
-import { Link2 } from '@lucide/vue'
+import { Globe, Link2 } from '@lucide/vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
 
 const { currentUser, userInfo, realm, apiBaseUrl } = useAruna()
@@ -56,7 +57,7 @@ function linkHere() {
       <p class="text-sm text-muted-foreground">Have an account here too? Sign in to link it.</p>
       <Button size="sm" @click="linkHere">Link to my account here</Button>
     </div>
-    <p v-else-if="!logins.length" class="p-5 text-sm text-muted-foreground">No sign-ins from other realms.</p>
+    <EmptyState v-else-if="!logins.length" compact bare :icon="Globe" title="No sign-ins from other realms" description="One appears here after you sign in to this realm with an account of another one." />
     <ul v-else class="divide-y divide-border-subtle">
       <li v-for="entry in logins" :key="entry.login" class="flex flex-wrap items-center gap-3 px-5 py-3">
         <RealmTag :realm-id="entry.realmId" :name="entry.name" />

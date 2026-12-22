@@ -219,8 +219,9 @@ describe('device summary', () => {
     expect(text).toContain('Nodes Unnamed node eu-west')
     expect(text).not.toContain('laptop-')
     expect(text).not.toContain('user-2')
-    // Devices are owner-bound computers: they stay out of the placement buckets.
-    expect(text).toContain('eu-west=1')
+    // One node per place needs no list of places; the card names it.
+    expect(text).not.toContain('eu-west=1')
+    expect(text).toContain('Locations 1 location eu-west')
     expect(text).not.toContain('(not in placement map)')
     // A plain line instead of the DHT term, with the replication beside it.
     expect(text).toContain('1/1 online All reachable Metadata on 2 nodes')

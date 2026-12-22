@@ -321,7 +321,7 @@ async function save() {
               <template #value>{{ formatBytes(usageInfo.realm.stored_bytes ?? 0) }}</template>
               <span><b>{{ formatBytes(usageInfo.realm.logical_bytes) }}</b> logical</span>
             </OverviewCell>
-            <OverviewCell label="Referenced data" :icon="Link2" tone="aqua" info="Data that stays at its source. Quotas do not count it.">
+            <OverviewCell label="Linked data" :icon="Link2" tone="aqua" info="Data that stays at its source. Quotas do not count it.">
               <template #value>{{ formatBytes(usageInfo.realm.referenced_bytes) }}</template>
               <span>Stays at its source</span>
             </OverviewCell>
@@ -403,7 +403,7 @@ async function save() {
                 </template>
               </div>
             </div>
-            <p v-if="!draft.overrides.length" class="text-xs text-muted-foreground">No per-group overrides. Every group uses the default quota.</p>
+            <EmptyState v-if="!draft.overrides.length" compact bare class="!p-0" :icon="Users" title="No group overrides" description="Every group uses the default quota." />
           </div>
         </section>
 
@@ -424,7 +424,7 @@ async function save() {
               </div>
               <p class="mt-1.5 text-xs text-muted-foreground">{{ maxGroupsPreview(u.max_groups) }}</p>
             </div>
-            <p v-if="!draft.userCaps.length" class="text-xs text-muted-foreground">No per-user overrides. The global maximum applies to everyone.</p>
+            <EmptyState v-if="!draft.userCaps.length" compact bare class="!p-0" :icon="UserCog" title="No user has a cap of their own" description="The realm maximum applies to everyone." />
             <div class="relative max-w-md">
               <Input v-model="userQuery" placeholder="Search users to add (min 2 characters)" />
               <div v-if="userQuery.trim().length >= 2" class="absolute z-10 mt-1 w-full overflow-hidden rounded-md border border-border bg-popover shadow-md">

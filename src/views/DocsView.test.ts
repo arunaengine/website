@@ -106,7 +106,7 @@ describe('versioned in-portal Docs', () => {
     expect(html).toContain('Find your way around')
     expect(html).toContain('docs-map-title')
     expect(html).toContain('one RO-Crate bundle')
-    expect(html).toContain('query · validate · share')
+    expect(html).toContain('query, validate, share')
     expect(html.indexOf('How-to guides')).toBeGreaterThan(-1)
     expect(html.indexOf('How-to guides')).toBeLessThan(html.indexOf('Concepts &amp; glossary'))
   })

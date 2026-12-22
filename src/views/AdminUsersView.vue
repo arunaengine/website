@@ -130,7 +130,7 @@ interface UserRow {
 }
 
 // ── Directory paging (cursor-based: start_after from GET /users) ────────────
-const PAGE_SIZE = 25
+const PAGE_SIZE = 10
 
 // cursors[i] is the exclusive start_after for page i; page 0 starts unset.
 const cursors = ref<Array<string | undefined>>([undefined])
@@ -401,8 +401,8 @@ const sharedGroups = computed(() => {
               <tr>
                 <th scope="col" class="px-5 py-2.5 font-medium sm:min-w-56">Name</th>
                 <th v-if="isRealmAdmin" scope="col" class="whitespace-nowrap px-5 py-2.5 font-medium">Realm role</th>
-                <th scope="col" class="px-5 py-2.5 font-medium max-lg:hidden">Subjects</th>
-                <th scope="col" class="px-5 py-2.5 font-medium max-lg:hidden">Attributes</th>
+                <th scope="col" class="px-5 py-2.5 font-medium max-lg:hidden">Sign-ins</th>
+                <th scope="col" class="px-5 py-2.5 font-medium max-lg:hidden">Affiliation</th>
                 <th scope="col" class="px-5 py-2.5 text-right font-medium"><span class="sr-only">Actions</span></th>
               </tr>
             </thead>
@@ -410,18 +410,20 @@ const sharedGroups = computed(() => {
               <tr
                 v-for="row in visibleRows"
                 :key="row.user.user_id"
-                class="border-b border-border-subtle last:border-b-0 hover:bg-muted/40"
+                class="cursor-pointer border-b border-border-subtle last:border-b-0 hover:bg-muted/40"
+                @click="inspect(row)"
               >
                 <td class="px-5 py-3">
                   <span class="flex items-center gap-3">
                     <PersonAvatar :id="row.user.user_id" :name="row.user.name" />
                     <span class="min-w-0">
-                      <RouterLink :to="{ name: 'user', params: { id: row.user.user_id } }" class="block font-medium text-foreground hover:underline">{{ row.user.name || 'Unnamed user' }}</RouterLink>
-                      <span class="block whitespace-nowrap font-mono text-xs text-muted-foreground" :title="row.user.user_id">{{ truncateMiddle(row.user.user_id, 6, 6) }}</span>
+                      <RouterLink :to="{ name: 'user', params: { id: row.user.user_id } }" class="block font-medium text-foreground hover:underline" @click.stop>{{ row.user.name || 'Unnamed user' }}</RouterLink>
+                      <span v-if="row.user.attributes?.email" class="block text-xs text-muted-foreground" :title="row.user.user_id">{{ row.user.attributes.email }}</span>
+                      <span v-else class="block whitespace-nowrap font-mono text-xs text-muted-foreground" :title="row.user.user_id">{{ truncateMiddle(row.user.user_id, 6, 6) }}</span>
                     </span>
                   </span>
                 </td>
-                <td v-if="isRealmAdmin" class="whitespace-nowrap px-5 py-3">
+                <td v-if="isRealmAdmin" class="whitespace-nowrap px-5 py-3" @click.stop>
                   <AccessBadge v-if="realmAdmin(row.user.user_id)" access="realm-admin" label="Realm admin">
                     <button
                       type="button"
@@ -444,20 +446,17 @@ const sharedGroups = computed(() => {
                   {{ row.user.subject_ids.length }}
                 </td>
                 <td class="px-5 py-3 max-lg:hidden">
-                  <span v-if="!attributeKeys(row.user).length" class="text-muted-foreground">none</span>
-                  <span v-else class="text-xs text-muted-foreground">{{ attributeKeys(row.user).slice(0, 3).join(', ') }}<template v-if="attributeKeys(row.user).length > 3">, +{{ attributeKeys(row.user).length - 3 }}</template></span>
+                  <span v-if="row.user.attributes?.affiliation" class="text-foreground">{{ row.user.attributes.affiliation }}</span>
+                  <span v-else class="text-muted-foreground">-</span>
                 </td>
-                <td class="space-x-1 whitespace-nowrap py-3 pr-3 text-right">
-                  <Button variant="outline" size="sm" class="max-sm:hidden" :aria-label="`Inspect ${row.user.name || row.user.user_id}`" @click="inspect(row)">
-                    <Search class="h-3.5 w-3.5" /> Inspect
-                  </Button>
+                <td class="space-x-1 whitespace-nowrap py-3 pr-3 text-right" @click.stop>
                   <Spinner v-if="adminBusy === row.user.user_id && !realmAdmin(row.user.user_id)" label="Granting admin" />
                   <DropdownMenu>
                     <DropdownMenuTrigger as-child>
-                      <Button variant="ghost" size="icon-sm" class="text-muted-foreground" :class="isRealmAdmin && !realmAdmin(row.user.user_id) ? '' : 'sm:invisible'" :aria-label="`Actions for ${row.user.name || row.user.user_id}`"><Ellipsis class="size-4" /></Button>
+                      <Button variant="ghost" size="icon-sm" class="text-muted-foreground" :aria-label="`Actions for ${row.user.name || row.user.user_id}`"><Ellipsis class="size-4" /></Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
-                      <DropdownMenuItem class="sm:hidden" @click="inspect(row)"><Search class="h-3.5 w-3.5" /> Inspect</DropdownMenuItem>
+                      <DropdownMenuItem @click="inspect(row)"><Search class="h-3.5 w-3.5" /> Inspect</DropdownMenuItem>
                       <DropdownMenuItem v-if="isRealmAdmin && !realmAdmin(row.user.user_id) && adminBusy === null" @click="askAdmin = { user: row.user, admin: true }"><ShieldCheck class="h-3.5 w-3.5" /> Make admin</DropdownMenuItem>
                     </DropdownMenuContent>
                   </DropdownMenu>
@@ -475,7 +474,7 @@ const sharedGroups = computed(() => {
           :aria-busy="activeLoading"
         >
           <span class="flex items-center gap-2" aria-live="polite">
-            <Spinner v-if="activeLoading" label="Loading the user page" /> Page {{ (searching ? searchPage : pageIndex) + 1 }}, {{ visibleRows.length }} people
+            <Spinner v-if="activeLoading" label="Loading the user page" /> {{ (searching ? searchPage : pageIndex) * PAGE_SIZE + 1 }}-{{ (searching ? searchPage : pageIndex) * PAGE_SIZE + visibleRows.length }}, page {{ (searching ? searchPage : pageIndex) + 1 }}
           </span>
           <div class="flex items-center gap-1">
             <button

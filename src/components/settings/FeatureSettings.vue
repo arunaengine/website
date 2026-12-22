@@ -1,8 +1,10 @@
 <script setup lang="ts">
 // Settings, Appearance, Features: a person hides parts of the portal they do not use. Hiding only
 // hides what is on for their group; a feature that is off there has no switch and says why.
-import { computed, ref } from 'vue'
-import { Info, RefreshCw, SlidersHorizontal } from '@lucide/vue'
+import { iconTone } from '@/lib/iconTone'
+import IconTile from '@/components/ui/IconTile.vue'
+import { computed, ref, type Component } from 'vue'
+import { Info, RefreshCw, SlidersHorizontal, TriangleAlert } from '@lucide/vue'
 import Button from '@/components/ui/Button.vue'
 import Dialog from '@/components/ui/Dialog.vue'
 import DialogContent from '@/components/ui/DialogContent.vue'
@@ -81,16 +83,17 @@ const sameEverywhere = computed(() => {
     </Notice>
     <p v-if="groupName" class="mb-3 text-xs text-muted-foreground">You can hide what is on for {{ groupName }}. A feature that is off cannot be turned on here.</p>
     <div class="surface">
-      <div class="space-y-5 p-5">
+      <div class="space-y-6 p-5">
         <div v-for="group in groups" :key="group.label">
-          <h4 class="text-xs font-medium text-muted-foreground">{{ group.label }}</h4>
+          <h4 class="text-sm font-semibold text-foreground">{{ group.label }}</h4>
           <ul class="mt-1 divide-y divide-border-subtle">
-            <li v-for="info in group.features" :key="info.key" class="flex items-center gap-4 py-2.5">
+            <li v-for="info in group.features" :key="info.key" class="flex items-center gap-3 py-3">
+              <IconTile :icon="info.icon as Component" :tone="iconTone(info.icon as Component)" size="sm" />
               <div class="min-w-0 flex-1">
                 <div class="text-sm font-medium text-foreground">{{ info.label }}</div>
                 <div class="text-xs text-muted-foreground">{{ info.description }}</div>
-                <div v-if="differ(info)" class="mt-0.5 text-xs text-foreground">{{ differ(info) }}</div>
-              </div>
+                </div>
+              <span v-if="differ(info)" class="inline-flex shrink-0 items-center gap-1.5 text-xs text-status-warn max-sm:sr-only"><TriangleAlert class="size-3.5" aria-hidden="true" />{{ differ(info) }}</span>
               <template v-if="offHere(info)">
                 <span class="text-xs text-muted-foreground">{{ offWords(info) }}</span>
                 <IconButton :label="`Why ${info.label} ${featureVerb(info)} off`" @click="why = info"><Info class="size-4" /></IconButton>

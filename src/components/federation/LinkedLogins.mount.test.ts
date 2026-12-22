@@ -7,6 +7,7 @@ const Empty = defineComponent(() => () => null)
 const Passthrough = defineComponent((_, { slots }) => () => h('div', slots.default?.()))
 const LinkedLogins = compileClientComponent(new URL('./LinkedLogins.vue', import.meta.url), {
   vue: VueRuntime,
+  '@/components/ui/EmptyState.vue': moduleDefault({ props: ['title'], render() { return [this.title, this.$slots.default?.(), this.$slots.actions?.()] } }),
   '@lucide/vue': new Proxy({}, { get: () => Empty }),
   '@/components/ui/Button.vue': moduleDefault(Passthrough),
   '@/components/ui/Notice.vue': moduleDefault(Passthrough),
@@ -35,7 +36,7 @@ describe('logins from other realms', () => {
     await flush()
     const text = content(root)
     expect(text).toContain('Sign-ins from other realms')
-    expect(text).toContain('No sign-ins from other realms.')
+    expect(text).toContain('No sign-ins from other realms')
     expect(text).not.toContain('Linked sign-ins')
     app.unmount()
   })

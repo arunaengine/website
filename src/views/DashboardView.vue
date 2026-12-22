@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { Share } from '@/components/ui/ShareBar.vue'
 import Button from '@/components/ui/Button.vue'
 import ViewToggle from '@/components/ui/ViewToggle.vue'
 import RefreshButton from '@/components/ui/RefreshButton.vue'
@@ -215,6 +216,19 @@ const runsLine = computed(() => {
   if (atLeast || !runs.length) return null
   return { running: 0, atLeast: false, completed: runs.filter((run) => run.task.state === 'COMPLETE').length, total: runs.length }
 })
+// The runs by state, only when every run is listed, so the card agrees with the list below it.
+const runCounts = computed(() => {
+  if (recentRuns.state.value !== 'ready' || recentRuns.running.value.atLeast || !recentRuns.runs.value.length) return null
+  const total = recentRuns.runs.value.length
+  const running = recentRuns.running.value.count
+  const completed = recentRuns.runs.value.filter((run) => run.task.state === 'COMPLETE').length
+  const parts: Share[] = [
+    { label: 'in progress', value: running, tone: 'running' },
+    { label: 'completed', value: completed, tone: 'ok' },
+    { label: 'ended otherwise', value: Math.max(0, total - running - completed), tone: 'muted' },
+  ]
+  return { total, parts }
+})
 // This computer on the map, in the desktop: the realm nodes it is connected to now.
 const mapComputer = computed(() => {
   const info = nodeInfo.value
@@ -365,6 +379,18 @@ const pageDescription = computed(() =>
           <!-- Totals wait for every group, so a partial sum never reads as the count. -->
           <template v-if="currentUser">
             <Skeleton v-if="groupsUsage.pending" class="h-[132px] rounded-xl" />
+            <OverviewCell
+              v-else-if="runCounts"
+              label="Runs"
+              :icon="Workflow"
+              tone="indigo"
+              :parts="runCounts.parts"
+              :to="{ name: 'compute', query: { tab: 'monitor' }, hash: '#monitor-runs' }"
+              info="The runs you can see, those of the last days first."
+            >
+              <template #value>{{ formatCount(runCounts.total) }}</template>
+              <span v-for="part in runCounts.parts.filter((entry) => entry.value)" :key="part.label"><b>{{ formatCount(part.value) }}</b> {{ part.label }}</span>
+            </OverviewCell>
             <OverviewCell
               v-else
               label="Run records"

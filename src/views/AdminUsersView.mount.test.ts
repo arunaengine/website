@@ -130,14 +130,14 @@ describe('realm admins in the user directory', () => {
     const field = element(mounted.root, (node) => node.tag === 'input' && typeof node.props['onUpdate:modelValue'] === 'function')
     ;(field.props['onUpdate:modelValue'] as (value: string) => void)('private.test')
     for (let tick = 0; tick < 5; tick++) await flush()
-    expect(listUsers).toHaveBeenLastCalledWith({ limit: 25, startAfter: undefined, query: 'private.test' })
-    expect(content(rowOf(mounted.root, 'Carla'))).toContain('email')
+    expect(listUsers).toHaveBeenLastCalledWith({ limit: 10, startAfter: undefined, query: 'private.test' })
+    expect(content(rowOf(mounted.root, 'Carla'))).toContain('carla@private.test')
 
     await click(element(mounted.root, (node) => node.props['aria-label'] === 'Next page'))
     for (let tick = 0; tick < 5; tick++) await flush()
-    expect(listUsers).toHaveBeenLastCalledWith({ limit: 25, startAfter: 'c@r', query: 'private.test' })
+    expect(listUsers).toHaveBeenLastCalledWith({ limit: 10, startAfter: 'c@r', query: 'private.test' })
     expect(content(rowOf(mounted.root, 'Dan'))).toMatch(/Dan.*1/)
-    expect(content(mounted.root)).toContain('Page 2')
+    expect(content(mounted.root)).toContain('11-11, page 2')
     mounted.app.unmount()
   })
 

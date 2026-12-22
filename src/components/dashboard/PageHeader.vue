@@ -69,7 +69,7 @@ const parents = computed(() => [...(section.value ? [section.value] : []), ...pr
           class="inline-flex min-w-0 items-center gap-1.5"
           :class="index < parents.length - 1 ? 'max-sm:hidden' : ''"
         >
-          <ChevronLeft class="size-3.5 shrink-0 sm:hidden" aria-hidden="true" />
+          <ChevronLeft class="size-3.5 shrink-0" :class="index ? 'sm:hidden' : ''" aria-hidden="true" />
           <ChevronRight v-if="index" class="size-3.5 shrink-0 max-sm:hidden" aria-hidden="true" />
           <RouterLink v-if="crumb.to" :to="crumb.to" class="truncate hover:text-foreground hover:underline">{{ crumb.label }}</RouterLink>
           <span v-else class="truncate">{{ crumb.label }}</span>

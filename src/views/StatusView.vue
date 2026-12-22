@@ -402,7 +402,8 @@ function closeNode() {
         </EmptyState>
       </section>
 
-      <section aria-labelledby="status-locations-heading">
+      <!-- The node cards name each place; a list of places helps once a place holds several nodes. -->
+      <section v-if="locationAggregates.some((a) => a.nodeCount > 1 || !a.mapped)" aria-labelledby="status-locations-heading">
         <SectionHeading id="status-locations-heading" title="Locations" :icon="MapPinned" />
         <div class="surface px-5 py-4">
           <LocationAggregates :aggregates="locationAggregates" />

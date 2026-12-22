@@ -3,7 +3,7 @@
 // any other state, the name as a link and a line of facts: tool, node, how long it took and when.
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
-import { CircleCheck, History, Workflow } from '@lucide/vue'
+import { CircleCheck, History, Plus, Workflow } from '@lucide/vue'
 import Button from '@/components/ui/Button.vue'
 import IconTile from '@/components/ui/IconTile.vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
@@ -38,7 +38,7 @@ const stateLabel = (run: RecentRun) => TES_STATE_META[run.task.state ?? 'UNKNOWN
 
 <template>
   <section class="flex flex-col" aria-labelledby="recent-runs-heading">
-    <SectionHeading id="recent-runs-heading" title="Recent runs" :icon="History">
+    <SectionHeading id="recent-runs-heading" title="Recent runs" :icon="History" tone="indigo">
       <template #actions>
         <slot name="actions">
           <Button variant="outline" size="sm" as-child><RouterLink :to="{ name: 'compute', query: { tab: 'monitor' }, hash: '#monitor-runs' }">All runs</RouterLink></Button>
@@ -69,6 +69,11 @@ const stateLabel = (run: RecentRun) => TES_STATE_META[run.task.state ?? 'UNKNOWN
           </div>
           <StatusPill v-if="run.task.state === 'COMPLETE'" :state="stateLabel(run)" :icon="CircleCheck" class="border-transparent bg-status-ok/10 text-status-ok" />
           <StatusPill v-else :state="stateLabel(run)" />
+        </li>
+        <li v-if="state === 'ready' && !local && shown.length < SHOWN">
+          <RouterLink :to="{ name: 'compute', query: { tab: 'catalog' } }" class="flex items-center gap-3 px-4 py-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted/40 hover:text-foreground sm:px-5">
+            <IconTile :icon="Plus" tone="plain" size="sm" /> Start an analysis
+          </RouterLink>
         </li>
       </ul>
     </div>

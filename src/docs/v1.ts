@@ -658,7 +658,7 @@ export const docsTopics: DocsTopic[] = [
         title: 'One page, six sections',
         icon: 'SquareTerminal',
         paragraphs: [
-          'Run, Executor, Script, Container filesystem, Resources and Placement sit on one page. Each card carries a check at the right end of its header: a green tick when it is complete, an orange mark with what is missing while it is not.',
+          'Run, Tool, Script, Files in the run, Resources and Where it runs sit on one page. Each card carries a check at the right end of its header: a green tick when it is complete, an orange mark with what is missing while it is not.',
           'A run creates no bucket of its own. It reads each input from the bucket that holds it, at the version current when the run was accepted, and writes every output into the bucket and key the run names.',
         ],
         steps: [

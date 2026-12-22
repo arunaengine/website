@@ -116,7 +116,7 @@ describe('adding a realm node', () => {
     expect(button(root, 'Continue').props.disabled).toBe(true)
     await realmLane(root)
     expect(element(root, (node) => node.tag === 'input' && node.props.placeholder === 'https://node.example.org').props.value).toBe('https://seed.example.org')
-    await click(button(root, 'Mint'))
+    await click(button(root, 'Create secret'))
     expect(onboarding.mint).toHaveBeenCalledWith({ seed_url: 'https://seed.example.org', mode: 'Server', expires_in_seconds: 3600 })
     expect(content(root)).toContain('secret aruna-secret-1')
 
@@ -136,7 +136,7 @@ describe('adding a realm node', () => {
     })
     const { root, app } = await mountApp(AdminOnboardingView)
     await realmLane(root)
-    await click(button(root, 'Mint'))
+    await click(button(root, 'Create secret'))
     expect(content(root)).toContain('The seed URL is not reachable.')
     expect(content(root)).not.toContain('secret aruna-secret-1')
     app.unmount()
@@ -145,7 +145,7 @@ describe('adding a realm node', () => {
   it('tells a sign-up claim apart from a node that joined', async () => {
     const { root, app } = await mountApp(AdminOnboardingView)
     await realmLane(root)
-    await click(button(root, 'Mint'))
+    await click(button(root, 'Create secret'))
     await click(button(root, 'Continue to configuration'))
     await click(button(root, 'Start the node'))
     watchState.value = { ...watchState.value, phase: 'waiting-presence', claimedBy: '01JUSER@realm' }

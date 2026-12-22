@@ -34,7 +34,7 @@ const starts = computed<Start[]>(() => [
   ...(writable.value.length
     ? [
         { title: 'Upload files', text: 'Keep them in a bucket on the node you choose.', icon: Upload, tone: 'royal' as const, to: { name: 'buckets', query: { addData: '1' } } },
-        { title: 'Describe a dataset', text: 'Say what the files are, so others can find and cite them.', icon: FileJson2, tone: 'aqua' as const, to: { name: 'dataset-new' } },
+        { title: 'Describe a dataset', text: 'Say what the files are, so others find and cite them.', icon: FileJson2, tone: 'aqua' as const, to: { name: 'dataset-new' } },
       ]
     : []),
   ...(tutorial && shown('compute')
@@ -50,14 +50,14 @@ const starts = computed<Start[]>(() => [
     <div class="relative">
       <h2 id="welcome-heading" class="pr-10 font-display text-xl font-semibold leading-7">New here? Start with the basics.</h2>
       <p class="mt-1 max-w-2xl text-sm text-muted-foreground max-sm:hidden">Aruna keeps research files, describes them as datasets and runs analyses where the data is.</p>
-      <ul class="mt-5 grid gap-3 sm:grid-cols-2 sm:gap-4" :class="starts.length > 2 ? 'xl:grid-cols-4' : ''">
+      <ul class="mt-4 grid grid-cols-2 gap-2.5 sm:mt-5 sm:gap-4" :class="starts.length > 2 ? 'xl:grid-cols-4' : ''">
         <li v-for="start in starts" :key="start.title">
-          <RouterLink :to="start.to" class="surface surface-link group/start flex h-full items-center gap-3 p-3 sm:items-start sm:p-4">
-            <IconTile :icon="start.icon" :tone="start.tone" />
+          <RouterLink :to="start.to" class="surface surface-link group/start flex h-full items-center gap-2.5 p-2.5 sm:items-start sm:gap-3 sm:p-4">
+            <IconTile :icon="start.icon" :tone="start.tone" class="max-sm:size-8" />
             <span class="min-w-0 flex-1">
               <span class="flex items-center justify-between gap-2 text-sm font-medium text-foreground">
                 {{ start.title }}
-                <ArrowRight class="size-4 shrink-0 text-muted-foreground transition-transform group-hover/start:translate-x-0.5 group-hover/start:text-primary" aria-hidden="true" />
+                <ArrowRight class="size-4 shrink-0 text-muted-foreground transition-transform max-sm:hidden group-hover/start:translate-x-0.5 group-hover/start:text-primary" aria-hidden="true" />
               </span>
               <span class="mt-0.5 block text-[13px] leading-[18px] text-muted-foreground max-sm:hidden">{{ start.text }}</span>
             </span>
@@ -65,10 +65,10 @@ const starts = computed<Start[]>(() => [
         </li>
       </ul>
       <div class="mt-5 flex flex-wrap items-center gap-2">
-        <Button size="sm" as-child>
+        <Button size="sm" @click="$emit('tour')"><Compass class="h-3.5 w-3.5" /> Take the tour</Button>
+        <Button variant="outline" size="sm" as-child>
           <RouterLink :to="{ name: 'docs', params: { topic: 'portal-tour' } }"><BookOpen class="h-3.5 w-3.5" /> Open the docs</RouterLink>
         </Button>
-        <Button variant="outline" size="sm" @click="$emit('tour')"><Compass class="h-3.5 w-3.5" /> Take the tour</Button>
         <DropdownMenu>
           <DropdownMenuTrigger as-child>
             <Button variant="outline" size="sm" class="max-sm:hidden">Tutorials <ChevronDown class="h-3.5 w-3.5" /></Button>

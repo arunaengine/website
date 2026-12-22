@@ -175,7 +175,7 @@ const stages = computed(() => watchStages(watchState.value))
       <ShieldCheck class="mx-auto h-7 w-7 text-muted-foreground/70" />
       <h3 class="mt-2 font-display text-sm font-semibold text-foreground">Sign in to enroll a device</h3>
       <p class="mt-1 text-xs text-muted-foreground">
-        A device is bound to your account at enrollment, so the code is minted against the credential you are signed in
+        A device is bound to your account at enrollment, so the code belongs to the credential you are signed in
         with. A path-restricted token cannot enroll one.
       </p>
     </section>
@@ -184,7 +184,7 @@ const stages = computed(() => watchStages(watchState.value))
       <!-- Step 1: Device -->
       <div v-if="step === DETAILS_STEP" class="space-y-5">
         <div class="space-y-2 text-sm text-muted-foreground">
-          <p>A device joins as a user node bound to your account. Enrolling mints a one-time code you carry to it.</p>
+          <p>A device joins as a user node bound to your account. Enrolling creates a one-time code you carry to it.</p>
           <ul class="space-y-1 text-xs">
             <li class="flex items-start gap-2">
               <Check class="mt-0.5 h-3.5 w-3.5 shrink-0 text-aruna-aqua" /> Holds only your own data

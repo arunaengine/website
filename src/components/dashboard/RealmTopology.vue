@@ -4,7 +4,7 @@
 // state, an arc an import. Edges are the hub's own connections only, never a guessed mesh.
 import { computed, ref } from 'vue'
 import { useElementSize } from '@vueuse/core'
-import { Laptop, MapPin } from '@lucide/vue'
+import { CircleCheck, Cpu, HardDrive, Laptop, MapPin, Server } from '@lucide/vue'
 import type { RealmNodeInfo } from '@/lib/api'
 import { nodeName, nodeOnline } from '@/components/nodes/node-display'
 import { nodeType } from '@/components/nodes/promotion'
@@ -27,6 +27,8 @@ const DEVICE_RING = 18
 const ARC = RING + 6
 const LABEL_MAX = 22
 
+// A management node keeps the realm, a node with executors computes, every other one stores.
+const spotIcon = (node: RealmNodeInfo) => (node.kind === 'management' ? Server : node.info?.executors?.length ? Cpu : HardDrive)
 const KIND_STROKE: Record<RealmNodeInfo['kind'], string> = { management: '#335DC6', server: '#24A9E6', user: 'hsl(var(--muted-foreground))' }
 
 // Drawn in the pane's own pixels, so rings and labels keep their size at every width. The other
@@ -198,7 +200,11 @@ const label = computed(() =>
         <circle v-if="spot.isHub" :cx="spot.x" :cy="spot.y" :r="spot.r + 18" fill="url(#topology-glow-hub)" />
         <circle :cx="spot.x" :cy="spot.y" :r="spot.r" fill="hsl(var(--card))" :stroke="spot.isHub ? '#55C4DE' : KIND_STROKE[spot.node.kind]" stroke-width="2" />
         <path v-if="importing(spot.node)" :d="arc(spot.x, spot.y)" fill="none" stroke="#55C4DE" stroke-width="2.5" stroke-linecap="round" />
-        <circle :cx="spot.x" :cy="spot.y" :r="spot.isHub ? 6.5 : 6" :fill="spot.isHub ? '#55C4DE' : nodeOnline(spot.node) ? '#10b981' : 'hsl(var(--muted-foreground))'" />
+        <component :is="spotIcon(spot.node)" :x="spot.x - 9" :y="spot.y - 9" :size="18" :color="spot.isHub ? '#55C4DE' : nodeOnline(spot.node) ? 'hsl(var(--primary))' : 'hsl(var(--muted-foreground))'" />
+        <template v-if="nodeOnline(spot.node)">
+          <circle :cx="spot.x + spot.r * 0.72" :cy="spot.y + spot.r * 0.72" r="8" fill="hsl(var(--background))" />
+          <CircleCheck :x="spot.x + spot.r * 0.72 - 7" :y="spot.y + spot.r * 0.72 - 7" :size="14" color="hsl(var(--status-ok))" />
+        </template>
         <text :x="spot.x" :y="spot.y + spot.r + 18" text-anchor="middle" font-family="Inter, sans-serif" font-size="13" font-weight="600" fill="hsl(var(--foreground))" stroke="hsl(var(--background))" stroke-width="4" stroke-linejoin="round" paint-order="stroke">{{ short(nodeName(spot.node)) }}</text>
         <text :x="spot.x" :y="spot.y + spot.r + 33" text-anchor="middle" font-family="Inter, sans-serif" font-size="11.5" fill="hsl(var(--muted-foreground))" stroke="hsl(var(--background))" stroke-width="4" stroke-linejoin="round" paint-order="stroke">{{ typeOf(spot.node) }}</text>
       </g>
@@ -231,7 +237,7 @@ const label = computed(() =>
       <span class="inline-flex items-center gap-1.5">
         <svg width="18" height="8" aria-hidden="true"><line x1="1" y1="4" x2="17" y2="4" stroke="#10b981" stroke-opacity="0.7" stroke-width="2" stroke-linecap="round" /></svg>Connected
       </span>
-      <span class="inline-flex items-center gap-1.5">
+      <span v-if="nodes.some(importing)" class="inline-flex items-center gap-1.5">
         <svg width="14" height="14" viewBox="-7 -7 14 14" aria-hidden="true"><path d="M 0 -5.5 A 5.5 5.5 0 1 1 -5.5 0" fill="none" stroke="#55C4DE" stroke-width="2" stroke-linecap="round" /></svg>Importing
       </span>
       <span v-if="computerSpot" class="inline-flex items-center gap-1.5">

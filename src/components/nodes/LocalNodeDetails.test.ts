@@ -109,9 +109,9 @@ describe('node interfaces', () => {
     const { root } = await mountApp(details, { props: { info: working } })
     const row = (label: string) => content(element(root, (node) => node.tag === 'li' && content(node).startsWith(label)))
 
-    expect(row('REST')).toContain('available')
-    expect(row('OAI-PMH')).toContain('available')
-    expect(row('S3')).toContain('not configured')
+    expect(row('REST')).toContain('Available')
+    expect(row('OAI-PMH')).toContain('Available')
+    expect(row('S3')).toContain('Not configured')
     expect(content(root)).not.toContain('AVAILABLE')
   })
 
@@ -120,7 +120,7 @@ describe('node interfaces', () => {
     Object.assign(served.services, { network: { status: 'available' }, blob: { status: 'available' }, database: { status: 'degraded' } })
     const { root } = await mountApp(details, { props: { info: served } })
 
-    expect(content(root)).toMatch(/Network\s*available\s*Blob storage\s*available\s*Database\s*degraded/)
+    expect(content(root)).toMatch(/Network\s*Available\s*Blob storage\s*Available\s*Database\s*Degraded/)
   })
 
   it('names a storage backend only when it has a problem, and never next to a pill', async () => {

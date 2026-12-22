@@ -70,7 +70,7 @@ const devicesLine = computed(() => {
 
 <template>
   <div class="space-y-2">
-    <ul class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+    <ul class="grid gap-3 sm:gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
       <li v-for="node in nodes" :key="node.node_id" class="group surface flex min-w-0 flex-col gap-3 p-4 sm:p-5">
         <div class="flex min-w-0 items-center gap-3">
           <IconTile :icon="Server" :tone="stale ? 'muted' : nodeOnline(node) ? (node.node_id === localNodeId ? 'aqua' : 'royal') : 'muted'" />

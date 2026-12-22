@@ -76,8 +76,8 @@ watch(
 // Step 0 picks the lane; the realm lane runs 1..4 and the device lane 1..3.
 type WizardAudience = 'realm' | 'device'
 
-const SERVER_STEPS = ['Audience', 'Kind', 'Mint secret', 'Configure node', 'Watch it join']
-const DEVICE_STEPS = ['Audience', 'Device', 'Hand off', 'Watch it join']
+const SERVER_STEPS = ['Who it is for', 'Kind', 'Create secret', 'Configure node', 'Watch it join']
+const DEVICE_STEPS = ['Who it is for', 'Device', 'Hand off', 'Watch it join']
 
 const audience = ref<WizardAudience | null>(null)
 const currentStep = ref(0)
@@ -336,7 +336,7 @@ const secretRows = computed<SecretRow[]>(() =>
     <PageHeader
       title="Node onboarding"
       :crumbs="[{ label: 'Admin', to: { name: 'admin' } }, { label: 'Node onboarding' }]"
-      description="Mint a single-use secret, generate the node's configuration and watch it join."
+      description="Create a one-time secret, set up the node with it and watch it join."
       :icon="ServerCog"
       tone="indigo"
       :docs="{ topic: 'realm-nodes-groups', section: 'Nodes and the realm' }"
@@ -363,7 +363,7 @@ const secretRows = computed<SecretRow[]>(() =>
           {{
             currentUser
               ? 'Only realm admins may add nodes to this realm.'
-              : 'Sign in with a realm admin account to mint node onboarding secrets.'
+              : 'Sign in with a realm admin account to add nodes.'
           }}
         </p>
       </section>
@@ -382,8 +382,7 @@ const secretRows = computed<SecretRow[]>(() =>
           <!-- Step 1: Audience -->
           <div v-if="currentStep === 0" class="space-y-5">
             <p class="text-sm text-muted-foreground">
-              Who is this node for? Realm nodes and personal devices join under different rules and get different
-              trust.
+              Who is this node for? It decides how the node joins and what it is trusted to do.
             </p>
             <KindSelectStep
               :options="AUDIENCE_OPTIONS"
@@ -426,7 +425,7 @@ const secretRows = computed<SecretRow[]>(() =>
           <div v-else-if="currentStep === 2" class="space-y-5">
             <template v-if="!minted">
               <p class="text-sm text-muted-foreground">
-                Minting a <span class="font-medium text-foreground">{{ selectedMode }}</span> onboarding secret. It is
+                Creating a <span class="font-medium text-foreground">{{ selectedMode }}</span> onboarding secret. It is
                 single-use and shown only once.
               </p>
               <div>
@@ -445,7 +444,7 @@ const secretRows = computed<SecretRow[]>(() =>
               <div class="flex justify-between">
                 <Button variant="outline" @click="currentStep = 1"><ArrowLeft class="h-4 w-4" /> Back</Button>
                 <Button :disabled="minting || !seedUrl.trim()" @click="doMint">
-                  {{ minting ? 'Minting…' : 'Mint secret' }}
+                  {{ minting ? 'Creating…' : 'Create secret' }}
                 </Button>
               </div>
             </template>

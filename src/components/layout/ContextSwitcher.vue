@@ -60,13 +60,13 @@ function roleOf(id: string) {
         aria-label="Switch group or realm"
       >
         <span
-          class="grid h-6 w-6 shrink-0 place-items-center rounded text-white"
+          class="grid h-6 w-6 shrink-0 place-items-center rounded text-white max-sm:hidden"
           :style="{ backgroundColor: realm.color }"
         >
           <Globe2 class="h-3.5 w-3.5" aria-hidden="true" />
         </span>
         <!-- The group in full with its realm below; the ids are one click away in the menu. -->
-        <span class="flex min-w-0 max-w-32 flex-col sm:max-w-52">
+        <span class="flex min-w-0 max-w-40 flex-col sm:max-w-52">
           <span class="truncate text-[13px] font-medium leading-[17px] text-foreground" :title="hasGroups ? activeGroupId : realmId">
             {{ hasGroups ? activeGroup?.name || activeGroupId : realmDisplayName }}
           </span>

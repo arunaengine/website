@@ -102,6 +102,8 @@ const warnings = computed(() =>
   props.info.warnings.filter((text) => nodeById(warningPeer(text))?.kind !== 'user').map((text) => readableWarning(text, displayName)),
 )
 const META = 'flex flex-wrap items-center gap-x-5 gap-y-1 type-secondary [&>span]:inline-flex [&>span]:items-center [&>span]:gap-1.5'
+// A state as a word for people: "running" reads "Running".
+const word = (status?: string | null) => (status || 'unknown').replace(/_/g, ' ').replace(/^./, (first) => first.toUpperCase())
 </script>
 
 <template>
@@ -113,15 +115,15 @@ const META = 'flex flex-wrap items-center gap-x-5 gap-y-1 type-secondary [&>span
         {{ device ? 'Local addresses' : 'Interfaces' }}
         <InfoHint :label="device ? 'Tools on this computer can connect here.' : 'OAI-PMH lets other services collect the metadata of public datasets.'" />
       </h2>
-      <ul class="mt-1.5 space-y-1.5">
+      <ul class="mt-1 divide-y divide-border-subtle">
         <li
           v-for="iface in interfaces"
           :key="iface.label"
-          class="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border border-border-subtle bg-background/60 px-3 py-2"
+          class="flex flex-wrap items-center gap-x-2 gap-y-1 py-2.5"
         >
           <span class="min-w-16 shrink-0 whitespace-nowrap text-xs font-medium text-foreground">{{ iface.label }}</span>
           <!-- One state word per interface, as for the services; a problem reads in red. -->
-          <span :class="['inline-flex shrink-0 items-center gap-1.5 text-xs', statusProblem(iface.status) ? 'text-destructive' : 'text-foreground']"><component :is="statusProblem(iface.status) ? CircleX : CircleCheck" class="size-3.5" :class="statusProblem(iface.status) ? '' : 'text-status-ok'" aria-hidden="true" />{{ (iface.status || 'unknown').replace(/_/g, ' ') }}</span>
+          <span :class="['inline-flex shrink-0 items-center gap-1.5 text-xs', statusProblem(iface.status) ? 'text-destructive' : 'text-foreground']"><component :is="statusProblem(iface.status) ? CircleX : CircleCheck" class="size-3.5" :class="statusProblem(iface.status) ? '' : 'text-status-ok'" aria-hidden="true" />{{ word(iface.status) }}</span>
           <span class="min-w-0 flex-1 truncate font-mono text-xs text-muted-foreground max-sm:order-last max-sm:basis-full sm:text-right" :title="iface.url">
             {{ iface.url || '-' }}
           </span>
@@ -139,18 +141,18 @@ const META = 'flex flex-wrap items-center gap-x-5 gap-y-1 type-secondary [&>span
         <span v-for="service in services" :key="service.name">
           {{ service.label }}
           <!-- One state word per service; a problem reads in red. -->
-          <span class="ml-1.5 inline-flex items-center gap-1.5" :class="statusProblem(service.status) ? 'text-destructive' : 'text-foreground'"><component :is="statusProblem(service.status) ? CircleX : CircleCheck" class="size-3.5" :class="statusProblem(service.status) ? '' : 'text-status-ok'" aria-hidden="true" />{{ service.status!.replace(/_/g, ' ') }}</span>
+          <span class="ml-1.5 inline-flex items-center gap-1.5" :class="statusProblem(service.status) ? 'text-destructive' : 'text-foreground'"><component :is="statusProblem(service.status) ? CircleX : CircleCheck" class="size-3.5" :class="statusProblem(service.status) ? '' : 'text-status-ok'" aria-hidden="true" />{{ word(service.status) }}</span>
         </span>
       </p>
     </div>
 
     <div v-if="backends.length">
       <h2 class="type-card-title">Storage backends</h2>
-      <ul class="mt-1.5 space-y-1.5">
+      <ul class="mt-1 divide-y divide-border-subtle">
         <li
           v-for="backend in backends"
           :key="backend.name"
-          class="rounded-lg border border-border-subtle bg-background/60 px-3 py-2"
+          class="py-2.5"
         >
           <div :class="META">
             <span class="font-medium text-foreground">{{ backend.name }}</span>

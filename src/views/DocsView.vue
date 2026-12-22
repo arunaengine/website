@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import Input from '@/components/ui/Input.vue'
+import { iconTone } from '@/lib/iconTone'
+import IconTile from '@/components/ui/IconTile.vue'
 import PageHeader from '@/components/dashboard/PageHeader.vue'
 import Button from '@/components/ui/Button.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
@@ -22,8 +25,9 @@ import {
   Eye,
   File,
   FileJson,
-  FileText,
+  FileJson2,
   Files,
+  FileText,
   Fingerprint,
   Gauge,
   GitBranch,
@@ -65,9 +69,10 @@ import {
   Upload,
   Users,
   Waypoints,
+  Workflow,
   Wrench,
 } from '@lucide/vue'
-import { computed, defineComponent, h, type Component } from 'vue'
+import { computed, defineComponent, h, ref, type Component } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { startTour } from '@/composables/useTour'
 import { parseInline } from '@/docs/inline'
@@ -202,6 +207,19 @@ const topicGroups = computed(() => {
   ]
   return groups
 })
+// The list of topics narrows to those whose title, summary or section titles hold every word.
+const docsQuery = ref('')
+function matchesQuery(entry: (typeof docsTopics)[number]): boolean {
+  const text = [entry.title, entry.summary, ...entry.sections.map((section) => section.title)].join(' ').toLowerCase()
+  return docsQuery.value.toLowerCase().split(/\s+/).every((word) => text.includes(word))
+}
+// The usual ways in, in the colors of the welcome panel on the dashboard.
+const STARTS: Array<{ slug: string; title: string; text: string; icon: Component }> = [
+  { slug: 'upload-data', title: 'Upload files', text: 'Create a bucket and bring your files in.', icon: HardDrive },
+  { slug: 'first-dataset', title: 'Describe a dataset', text: 'Say what the files are and publish it.', icon: FileJson2 },
+  { slug: 'compute-run', title: 'Run an analysis', text: 'Start a tool or workflow and follow it.', icon: Workflow },
+  { slug: 'first-group', title: 'Work as a group', text: 'Invite people and share the storage.', icon: Users },
+]
 const topicOptions = computed(() => topicGroups.value.flatMap((group) => group.topics.map((entry) => ({ value: entry.slug, label: entry.title }))))
 
 // The home diagram's nodes deep-link into the glossary entry for each term.
@@ -262,10 +280,12 @@ function glossaryLink(anchor: string) {
           >
             Docs home
           </RouterLink>
-          <div v-for="group in topicGroups" :key="group.kind" class="mt-4">
+          <Input v-model="docsQuery" type="search" placeholder="Search the docs" aria-label="Search the docs" class="mt-2 h-8 text-xs" />
+          <p v-if="docsQuery.trim() && !docsTopics.some(matchesQuery)" class="px-2.5 pt-3 text-xs text-muted-foreground">No topic matches.</p>
+          <div v-for="group in topicGroups" v-show="group.topics.some(matchesQuery)" :key="group.kind" class="mt-4">
             <h2 class="px-2.5 font-display text-sm font-semibold text-foreground">{{ group.label }}</h2>
             <ul class="mt-1 space-y-0.5">
-              <li v-for="entry in group.topics" :key="entry.slug">
+              <li v-for="entry in group.topics.filter(matchesQuery)" :key="entry.slug">
                 <RouterLink
                   :to="{ name: 'docs', params: { topic: entry.slug } }"
                   class="flex min-h-8 items-center rounded-md px-2.5 py-1.5 text-[13px] leading-[18px] transition-colors hover:bg-muted hover:text-foreground"
@@ -302,9 +322,7 @@ function glossaryLink(anchor: string) {
                 :class="sectionIndex ? 'border-t border-border-subtle' : ''"
               >
                 <h2 class="flex items-center gap-2.5 font-display text-lg font-semibold text-foreground">
-                  <span class="grid size-7 shrink-0 place-items-center rounded-md bg-primary/10 text-primary">
-                    <component :is="sectionIcon(section.icon)" class="h-4 w-4" />
-                  </span>
+                  <IconTile :icon="sectionIcon(section.icon)" :tone="iconTone(sectionIcon(section.icon)) ?? 'plain'" size="xs" />
                   <span class="min-w-0">{{ section.title }}</span>
                   <RouterLink
                     :to="{ name: 'docs', params: { topic: topic.slug }, hash: `#${sectionId(section.title)}` }"
@@ -386,19 +404,27 @@ function glossaryLink(anchor: string) {
 
             <RouterLink
               :to="{ name: 'docs', params: { topic: 'portal-tour' } }"
-              class="mt-5 flex flex-wrap items-center gap-4 rounded-lg border border-primary/25 bg-gradient-to-r from-primary/10 via-primary/[0.04] to-transparent px-4 py-4 transition-colors hover:border-primary/40"
+              class="surface surface-focus mt-5 flex flex-wrap items-center gap-4 p-5"
             >
-              <span class="grid size-10 shrink-0 place-items-center rounded-md bg-primary/15 text-primary">
-                <Compass class="h-5 w-5" />
-              </span>
+              <IconTile :icon="Compass" tone="aqua" />
               <span class="min-w-0 flex-1">
                 <span class="block font-display text-base font-semibold text-foreground">Find your way around</span>
-                <span class="mt-0.5 block text-xs leading-relaxed text-muted-foreground">
+                <span class="mt-0.5 block text-[13px] leading-[18px] text-muted-foreground">
                   New here? Start with the tour: the dashboard, the top bar, the sidebar, and search.
                 </span>
               </span>
               <ArrowRight class="h-4 w-4 shrink-0 text-primary" />
             </RouterLink>
+
+            <ul class="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+              <li v-for="start in STARTS" :key="start.slug">
+                <RouterLink :to="{ name: 'docs', params: { topic: start.slug } }" class="surface surface-link flex h-full flex-col p-4">
+                  <IconTile :icon="start.icon" :tone="iconTone(start.icon)" />
+                  <span class="mt-3 block text-sm font-medium text-foreground">{{ start.title }}</span>
+                  <span class="mt-0.5 block text-[13px] leading-[18px] text-muted-foreground">{{ start.text }}</span>
+                </RouterLink>
+              </li>
+            </ul>
 
             <!-- The core idea, drawn: data + metadata become a dataset, datasets form a graph. -->
             <section class="surface mt-4 overflow-hidden max-sm:hidden" aria-label="How Aruna organizes your work">
@@ -453,11 +479,11 @@ function glossaryLink(anchor: string) {
                     <RouterLink v-slot="{ href, navigate }" :to="glossaryLink('dataset')" custom>
                       <a :href="href" role="link" aria-label="Dataset: open glossary entry" class="group/gnode cursor-pointer" @click="navigate">
                         <title>Dataset: open glossary entry</title>
-                        <rect x="272" y="68" width="184" height="72" rx="12" class="fill-primary/10 stroke-primary transition-[stroke-width] group-hover/gnode:[stroke-width:2.5]" stroke-width="1.5" />
+                        <rect x="272" y="68" width="184" height="72" rx="12" class="fill-aruna-aqua/10 stroke-aruna-aqua transition-[stroke-width] group-hover/gnode:[stroke-width:2.5]" stroke-width="1.5" />
                         <path
-                          d="M292 96 l12 -7 12 7 v14 l-12 7 -12 -7 z M292 96 l12 7 12 -7 M304 103 v14"
+                          d="M294 90 h13 l7 7 v21 h-20 z M307 90 v7 h7 M299 104 h10 M299 111 h10"
                           fill="none"
-                          class="stroke-primary"
+                          class="stroke-aruna-aqua"
                           stroke-width="1.5"
                           stroke-linejoin="round"
                         />
@@ -486,7 +512,7 @@ function glossaryLink(anchor: string) {
                         <circle cx="657" cy="142" r="6" class="fill-card stroke-primary" stroke-width="1.5" />
                         <text x="606" y="178" font-size="13" font-weight="600" text-anchor="middle" class="fill-foreground transition-colors group-hover/gnode:fill-primary">A graph</text>
                         <text x="606" y="195" font-size="10.5" text-anchor="middle" class="fill-muted-foreground">
-                          query · validate · share
+                          query, validate, share
                         </text>
                       </a>
                     </RouterLink>
@@ -503,13 +529,10 @@ function glossaryLink(anchor: string) {
                 v-for="group in topicGroups"
                 :key="group.kind"
                 :to="{ name: 'docs', params: { topic: group.topics[0]?.slug } }"
-                class="surface group/card flex flex-col gap-3 p-5 transition-colors hover:bg-muted"
+                class="surface surface-link group/card flex flex-col gap-3 p-5"
               >
                 <div class="flex items-center gap-2.5">
-                  <span class="grid size-9 shrink-0 place-items-center rounded-md bg-primary/10 text-primary">
-                    <ListChecks v-if="group.kind === 'Guide'" class="h-4 w-4" />
-                    <BookMarked v-else class="h-4 w-4" />
-                  </span>
+                  <IconTile :icon="group.kind === 'Guide' ? ListChecks : BookMarked" :tone="group.kind === 'Guide' ? 'indigo' : 'aqua'" />
                   <h2 class="font-display text-base font-semibold text-foreground">{{ group.label }}</h2>
                   <ArrowRight
                     class="ml-auto h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover/card:translate-x-0.5 group-hover/card:text-primary"
@@ -524,11 +547,9 @@ function glossaryLink(anchor: string) {
 
             <RouterLink
               :to="{ name: 'api-reference' }"
-              class="surface mt-4 flex flex-wrap items-center gap-4 p-5 transition-colors hover:bg-muted"
+              class="surface surface-link mt-4 flex flex-wrap items-center gap-4 p-5"
             >
-              <span class="grid size-10 shrink-0 place-items-center rounded-md bg-primary/10 text-primary">
-                <Braces class="h-5 w-5" />
-              </span>
+              <IconTile :icon="Braces" />
               <span class="min-w-0 flex-1">
                 <span class="block font-display text-base font-semibold text-foreground">API reference</span>
                 <span class="mt-0.5 block text-xs leading-relaxed text-muted-foreground">

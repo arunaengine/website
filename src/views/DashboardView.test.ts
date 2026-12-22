@@ -945,7 +945,8 @@ describe('realm nodes in the overview', () => {
     groupsAggregate.value = { datasets: 0, processRuns: 3 }
     const run = (state: string) => ({ task: { id: state + Math.random(), state }, nodeId: null })
     recentRunList.value = [run('COMPLETE'), run('COMPLETE'), run('EXECUTOR_ERROR')]
-    expect(await renderedText()).toContain('Run records 3 2 of 3 recent runs completed')
+    // The card counts what the list below it shows.
+    expect(await renderedText()).toContain('Runs 3 2 completed 1 ended otherwise')
 
     runningRuns.value = { count: 1, atLeast: true }
     expect(await renderedText()).toContain('Run records 3 at least 1 run in progress')
