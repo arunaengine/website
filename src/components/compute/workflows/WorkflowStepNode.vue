@@ -40,7 +40,7 @@ const tool = computed(() => [props.data.tool.toLowerCase() === props.data.title.
     <div class="flex items-center gap-2.5 px-3" :class="data.ports && direction === 'down' ? 'py-1.5' : 'py-2.5'">
       <IconTile :icon="subworkflow ? GitBranch : Wrench" size="sm" />
       <div class="min-w-0 flex-1">
-        <p class="line-clamp-2 text-[13px] font-semibold leading-[18px] text-foreground [overflow-wrap:anywhere]" :title="data.title">{{ data.title }}</p>
+        <p class="line-clamp-2 text-sm font-semibold text-foreground [overflow-wrap:anywhere]" :title="data.title">{{ data.title }}</p>
         <p v-if="tool" class="truncate text-xs text-muted-foreground" :title="tool">{{ tool }}</p>
       </div>
       <CardConfigure v-if="data.editable" @click.stop="emit('configure', data.id)" />

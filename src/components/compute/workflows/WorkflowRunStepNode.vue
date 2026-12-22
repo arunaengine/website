@@ -50,7 +50,7 @@ const tool = computed(() => runTool(props.data))
     <button type="button" class="nodrag flex w-full items-start gap-2.5 px-3 py-2.5 text-left hover:bg-muted/40" @click="emit('open', data)">
       <IconTile :icon="look.icon" :tone="look.tone" size="sm" />
       <span class="min-w-0 flex-1">
-      <span class="line-clamp-2 text-[13px] font-semibold leading-[18px] text-foreground [overflow-wrap:anywhere]" :title="heading">{{ heading }}</span>
+      <span class="line-clamp-2 text-sm font-semibold text-foreground [overflow-wrap:anywhere]" :title="heading">{{ heading }}</span>
       <span v-if="tool" class="block truncate text-xs text-muted-foreground" :title="data.tool">{{ tool }}</span>
       <span class="flex min-w-0 items-center gap-x-2 text-xs text-muted-foreground">
         <span class="font-medium" :class="look.text">{{ look.label }}</span>

@@ -18,7 +18,7 @@ const emit = defineEmits<{ (e: 'configure', id: string): void }>()
     <div class="flex items-center gap-2.5 px-3 pt-2.5">
       <IconTile :icon="STEP_ICONS[data.stageKind]" size="sm" />
       <div class="min-w-0 flex-1">
-        <p class="truncate text-[13px] font-semibold leading-[18px] text-foreground" :title="data.name">{{ data.name }}</p>
+        <p class="truncate text-sm font-semibold text-foreground" :title="data.name">{{ data.name }}</p>
         <p class="text-xs text-muted-foreground">{{ data.title }}</p>
       </div>
       <CardConfigure :label="data.editable ? 'Configure' : 'Details'" @click.stop="emit('configure', data.id)" />

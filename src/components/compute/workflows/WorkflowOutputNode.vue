@@ -16,9 +16,10 @@ const emit = defineEmits<{ (e: 'configure', id: string): void }>()
     <Handle :id="handleIn(data.name)" type="target" :position="direction === 'right' ? Position.Left : Position.Top" :connectable="data.editable" />
     <IconTile :icon="FileOutput" size="sm" />
     <div class="min-w-0 flex-1">
-      <p class="line-clamp-2 text-[13px] font-semibold leading-[18px] text-foreground [overflow-wrap:anywhere]" :title="data.name">{{ data.name }}</p>
+      <!-- What it is comes first, so an output is never taken for the step of the same name. -->
       <p v-if="data.connected" class="text-xs text-muted-foreground">Output</p>
       <p v-else class="text-xs text-status-warn">Not connected</p>
+      <p class="line-clamp-2 text-sm font-semibold text-foreground [overflow-wrap:anywhere]" :title="data.name">{{ data.name }}</p>
     </div>
     <CardConfigure v-if="data.editable" @click.stop="emit('configure', data.id)" />
     <Handle v-if="data.flow" :id="FLOW_OUT" type="source" :position="direction === 'right' ? Position.Right : Position.Bottom" :connectable="false" />

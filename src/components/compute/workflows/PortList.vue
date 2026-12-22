@@ -19,7 +19,7 @@ const takes = (port: PortView) => [port.name, ...port.formatLabels, ...(port.kin
 
 <template>
   <ul v-if="ports.length" :class="LOOKS[side].list" :aria-label="reads ? 'Inputs' : 'Outputs'">
-    <li v-for="port in ports" :key="port.name" class="relative h-5 text-[11px] leading-5" :class="LOOKS[side].port" :title="takes(port)">
+    <li v-for="port in ports" :key="port.name" class="relative h-5 text-xs leading-5" :class="LOOKS[side].port" :title="takes(port)">
       <Handle :id="reads ? handleIn(port.name) : handleOut(port.name)" :type="reads ? 'target' : 'source'" :position="POSITIONS[side]" :connectable="connectable" />
       <span class="block truncate font-mono text-muted-foreground">{{ port.name }}</span>
     </li>

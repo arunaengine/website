@@ -29,7 +29,7 @@ const MODES = [{ value: 'all', label: 'All hold' }, { value: 'any', label: 'One 
     <div class="flex items-center gap-2.5 px-3 pt-2.5">
       <IconTile :icon="Filter" size="sm" />
       <div class="min-w-0 flex-1">
-        <p class="text-[13px] font-semibold leading-[18px] text-foreground">Conditions</p>
+        <p class="text-sm font-semibold text-foreground">Conditions</p>
         <p v-if="data.rows.length" class="text-xs text-muted-foreground">{{ data.mode === 'any' ? 'One must hold' : 'All must hold' }}</p>
       </div>
     </div>

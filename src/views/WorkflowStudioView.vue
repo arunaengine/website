@@ -681,7 +681,11 @@ function startCopy(source: CopySource) {
 // The node's dry run of the saved steps, beside its check of the tools; nothing runs.
 const outerCheck = ref<{ ok: boolean; lines: string[] } | null>(null)
 async function check() {
-  void studio.validate()
+  await Promise.all([studio.validate(), checkStarts()])
+  // A check that found something leads to the list that says it.
+  if (diagnostics.value.some((entry) => entry.severity === 'error')) showProblems()
+}
+async function checkStarts() {
   const found = stored.value
   outerCheck.value = null
   if (!found) return
@@ -789,7 +793,7 @@ const problemsOpen = ref(false)
 const checkWord = computed(() => {
   const errors = diagnostics.value.filter((entry) => entry.severity === 'error').length
   if (errors) return { text: `${errors} ${errors === 1 ? 'problem' : 'problems'}`, icon: CircleX, look: 'text-status-failed' }
-  return studio.serverCheck.value && !studio.validateError.value ? { text: 'Passed', icon: CircleCheck, look: 'text-status-ok' } : null
+  return studio.serverCheck.value && !studio.validateError.value ? { text: 'Passed', icon: CircleCheck, look: 'text-status-ok' } : { text: 'Not checked', icon: ClipboardCheck, look: '' }
 })
 function showProblems() {
   problemsOpen.value = true
@@ -853,13 +857,10 @@ const runTarget = computed(() => {
           <Button v-if="runTarget" variant="outline" size="sm" class="hidden sm:inline-flex" as-child>
             <RouterLink :to="runTarget"><Play class="size-3.5" /> Run</RouterLink>
           </Button>
-          <Button variant="outline" size="sm" class="hidden sm:inline-flex" :disabled="studio.validating.value" @click="check">
-            <Spinner v-if="studio.validating.value" class="size-3.5" /><ClipboardCheck v-else class="size-3.5" /> Check
+          <!-- The icon of the button is the state of the check, so no other button moves; the list below says the rest. -->
+          <Button variant="outline" size="sm" class="hidden sm:inline-flex" :disabled="studio.validating.value" :title="checkWord.text" data-check @click="check">
+            <Spinner v-if="studio.validating.value" class="size-3.5" /><component :is="checkWord.icon" v-else class="size-3.5" :class="checkWord.look" /> Check<span class="sr-only">, {{ checkWord.text }}</span>
           </Button>
-          <!-- The result of the check stands beside it and leads to the list below. -->
-          <button v-if="checkWord && !studio.validating.value" type="button" class="hidden items-center gap-1.5 whitespace-nowrap rounded text-xs font-medium hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:inline-flex" :class="checkWord.look" data-check-result @click="showProblems">
-            <component :is="checkWord.icon" class="size-3.5" aria-hidden="true" />{{ checkWord.text }}
-          </button>
           <Button v-if="canWrite && !removed" size="sm" :disabled="studio.saving.value || !studio.dirty.value || (isNew && !groupId) || blocked" @click="save">
             <Spinner v-if="studio.saving.value" class="size-3.5" /><Save v-else class="size-3.5" /> Save version
           </Button>
@@ -871,7 +872,7 @@ const runTarget = computed(() => {
               <DropdownMenuItem v-if="canEdit && studio.canUndo.value" class="cursor-pointer sm:hidden" @click="studio.undo">Undo</DropdownMenuItem>
               <DropdownMenuItem v-if="canEdit && studio.canRedo.value" class="cursor-pointer sm:hidden" @click="studio.redo">Redo</DropdownMenuItem>
               <DropdownMenuItem v-if="runTarget" class="cursor-pointer sm:hidden" as-child><RouterLink :to="runTarget">Run</RouterLink></DropdownMenuItem>
-              <DropdownMenuItem v-if="!studio.validating.value" class="cursor-pointer sm:hidden" @click="check">Check</DropdownMenuItem>
+              <DropdownMenuItem v-if="!studio.validating.value" class="cursor-pointer sm:hidden" @click="check">Check<component :is="checkWord.icon" class="ml-auto size-3.5" :class="checkWord.look" /></DropdownMenuItem>
               <template v-if="canWrite && canEdit && showCanvas">
                 <DropdownMenuItem class="cursor-pointer sm:hidden" @click="addInput">Add input</DropdownMenuItem>
                 <DropdownMenuItem class="cursor-pointer sm:hidden" @click="addOutput">Add output</DropdownMenuItem>

@@ -64,12 +64,12 @@ export function wirePath(points: readonly Point[], direction: Direction): string
 
 // ── The sizes of the cards ───────────────────────────────────────────────────
 
-const HEAD = 56
-const LINE = 18
+const HEAD = 58
+const LINE = 20
 const PORT = 20
 /** The width of one letter of a port name, and of a card's name with some room to wrap. */
-const PORT_LETTER = 6.6
-const NAME_LETTER = 7.4
+const PORT_LETTER = 7.2
+const NAME_LETTER = 7.9
 const WIDEST = 400
 
 /** On a phone two cards stand beside each other at full size. */

@@ -69,9 +69,9 @@ const { fitView, getNodes, onNodesInitialized, setViewport, viewport, zoomIn, zo
 const percent = computed(() => `${Math.round((viewport.value.zoom || 1) * 100)}%`)
 const pane = ref<HTMLElement | null>(null)
 const narrow = ref(false)
-// The smallest zoom at which the cards stay readable; a phone shows them at full size.
+// The smallest zoom at which a name on a card is still 12 px high; a phone shows them at full size.
 const NARROW = 480
-const frameOf = (width: number) => (width < NARROW ? { readable: 1, margin: 12 } : { readable: 0.75, margin: 32 })
+const frameOf = (width: number) => (width < NARROW ? { readable: 1, margin: 12 } : { readable: 0.86, margin: 32 })
 // The canvas is as tall as its cards need, within these bounds; a longer graph is panned.
 const GROWN = { least: 260, most: 1400, bar: 50 }
 const grown = ref<string | null>(null)
@@ -354,7 +354,7 @@ function relayout() {
 }
 .workflow-canvas .vue-flow__edge-text {
   fill: hsl(var(--muted-foreground));
-  font-size: 11px;
+  font-size: 12px;
 }
 .workflow-canvas .vue-flow__node {
   cursor: pointer;
