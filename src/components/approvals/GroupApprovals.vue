@@ -145,7 +145,7 @@ watch([() => route.query.open, all, parts], async ([asked]) => {
 
     <SectionSkeleton v-if="loading" :lines="4" />
     <div v-else-if="all.length" class="surface overflow-hidden">
-      <div class="flex flex-wrap items-center gap-2 border-b border-border-subtle px-4 py-2.5">
+      <div class="flex flex-wrap items-center gap-2 border-b border-border-subtle px-5 py-2.5">
         <Input v-model="text" type="search" placeholder="Find a request" aria-label="Find a request" class="h-8 w-full max-w-xs text-xs" />
         <FilterChips v-if="chips.length > 2" v-model="chip" :options="chips" aria-label="Filter by kind" data-approval-chips />
       </div>
@@ -153,7 +153,7 @@ watch([() => route.query.open, all, parts], async ([asked]) => {
         <table class="data-table data-table-tall">
           <thead>
             <tr>
-              <th class="hidden w-12 pl-4 pr-0 sm:table-cell">Kind</th>
+              <th class="hidden w-12 pl-5! pr-0! sm:table-cell">Kind</th>
               <th class="pl-4">Name</th>
               <th class="hidden md:table-cell">Request</th>
               <th class="hidden whitespace-nowrap lg:table-cell">Requested by</th>
@@ -163,7 +163,7 @@ watch([() => route.query.open, all, parts], async ([asked]) => {
           </thead>
           <tbody>
             <tr v-for="row in shownRows" :key="row.key" :data-approval-row="row.name" :data-approval-kind="row.subject">
-              <td class="hidden w-12 pl-4 pr-0 sm:table-cell"><KindTile :icon="row.kind === 'plugin' ? Plug : row.kind === 'applet' ? AppWindow : GitBranch" :label="single(row.kind)" /></td>
+              <td class="hidden w-12 pl-5! pr-0! sm:table-cell"><KindTile :icon="row.kind === 'plugin' ? Plug : row.kind === 'applet' ? AppWindow : GitBranch" :label="single(row.kind)" /></td>
               <td class="w-full max-w-0 pl-4 md:w-auto md:min-w-48 md:max-w-64">
                 <RouterLink :to="nameRoute(row)" class="line-clamp-2 break-words font-medium text-foreground hover:underline" :title="row.name">{{ row.name }}</RouterLink>
                 <p class="text-xs text-muted-foreground">{{ single(row.kind) }}</p>
@@ -171,9 +171,9 @@ watch([() => route.query.open, all, parts], async ([asked]) => {
                 <p class="mt-1 text-xs tabular-nums text-muted-foreground lg:hidden">{{ asker(row) }}{{ row.at ? `, ${formatDateTime(row.at)}` : '' }}</p>
               </td>
               <td class="hidden min-w-64 text-[13px] md:table-cell">{{ row.what }}</td>
-              <td class="hidden text-xs lg:table-cell">{{ asker(row) }}</td>
-              <td class="hidden whitespace-nowrap text-xs tabular-nums lg:table-cell">{{ row.at ? formatDateTime(row.at) : 'Not stated' }}</td>
-              <td class="whitespace-nowrap pr-4 text-right">
+              <td class="hidden text-[13px] lg:table-cell">{{ asker(row) }}</td>
+              <td class="hidden whitespace-nowrap text-[13px] tabular-nums lg:table-cell">{{ row.at ? formatDateTime(row.at) : 'Not stated' }}</td>
+              <td class="whitespace-nowrap pr-5! text-right">
                 <ReviewEntry
                   v-if="row.subject === 'workflow'"
                   :opening="opening === row.key"
@@ -182,10 +182,10 @@ watch([() => route.query.open, all, parts], async ([asked]) => {
                   :features="features(groupId, row.automation.host_node)"
                   @reviewed="(outcome, answer) => ended(row, outcome, answer)"
                 />
-                <Button v-else-if="row.subject === 'step'" variant="outline" size="sm" as-child>
+                <Button v-else-if="row.subject === 'step'" :variant="row.decides ? 'default' : 'outline'" size="sm" as-child>
                   <RouterLink :to="runRoute(row)">{{ row.decides ? 'Review' : 'Open run' }}</RouterLink>
                 </Button>
-                <Button v-else variant="outline" size="sm" @click="openReview(row)">{{ row.decides ? 'Review' : 'Show changes' }}</Button>
+                <Button v-else :variant="row.decides ? 'default' : 'outline'" size="sm" @click="openReview(row)">{{ row.decides ? 'Review' : 'Show changes' }}</Button>
               </td>
             </tr>
             <tr v-if="!shownRows.length">
@@ -197,7 +197,7 @@ watch([() => route.query.open, all, parts], async ([asked]) => {
           </tbody>
         </table>
       </div>
-      <div v-if="hits.length > 10" class="border-t border-border-subtle px-4 py-2"><ListPager v-model:page="page" v-model:page-size="size" :total="hits.length" /></div>
+      <div v-if="hits.length > 10" class="border-t border-border-subtle"><ListPager v-model:page="page" v-model:page-size="size" :total="hits.length" /></div>
     </div>
     <EmptyState v-else-if="known && asked.length" title="No pending requests">
       <template #icon><ClipboardCheck class="size-6" /></template>

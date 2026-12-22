@@ -1,6 +1,7 @@
 // What waits for approval in a group, of every kind, and who may decide each kind as the node
 // checks it today. A further kind adds one entry to KINDS, one row shape and its rule in
 // DECIDES; the list, its chips and the tab count follow from these.
+import { spaced } from '@/lib/utils'
 import type { Applet } from '@/lib/api/applets'
 import type { Automation, AutomationRun, StageRun } from '@/lib/api/automations'
 import type { FeatureState } from '@/lib/api/effectiveFeatures'
@@ -81,8 +82,8 @@ export function workflowRow(automation: Automation, decides: boolean, now: Date)
   if (!waits) return null
   const first = (automation.pending?.spec ?? automation.spec).triggers[0]
   const what = waits === 'first_approval'
-    ? `First approval.${first ? ` ${triggerSummary(first, now)}.` : ''}`
-    : 'Revision pending. Approved version still runs.'
+    ? spaced(['New workflow', first && triggerSummary(first, now)])
+    : spaced(['Changed workflow', 'Approved version still runs'])
   const asker = automation.pending?.requested_by
   return { key: `workflow:${automation.automation_id}`, kind: 'workflow', subject: 'workflow', automation, name: automation.name, what, by: asker ? { person: asker } : null, at: automation.pending?.requested_at ?? null, decides }
 }
@@ -95,7 +96,7 @@ export function stepRows(run: HeldRun, workflowName: string | null, decides: (st
   return run.stages.filter((stage) => stage.state === 'waiting_for_approval').map((stage) => ({
     key: `step:${run.firing_id}:${stage.name}`, kind: 'workflow', subject: 'step', run, stage,
     name: `${workflowName ?? 'A workflow'}, one run`,
-    what: `Approval continues the run after ${stage.name}`,
+    what: spaced(['Waiting run', `After ${stage.name}`]),
     by, at: stage.started_at ?? run.created_at, decides: decides(stage),
   }))
 }

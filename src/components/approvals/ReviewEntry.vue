@@ -49,7 +49,7 @@ watch(() => props.opening, (value) => void (value && review()), { immediate: tru
 </script>
 
 <template>
-  <Button variant="outline" size="sm" :disabled="reading" @click="review"><Spinner v-if="reading" class="size-3.5" /> {{ decides ? 'Review' : 'Show changes' }}</Button>
+  <Button :variant="decides ? 'default' : 'outline'" size="sm" :disabled="reading" @click="review"><Spinner v-if="reading" class="size-3.5" /> {{ decides ? 'Review' : 'Show changes' }}</Button>
   <ReviewDialog
     v-if="subject"
     v-model:open="shown"

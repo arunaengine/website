@@ -2,6 +2,7 @@
 import Button from '@/components/ui/Button.vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
 import Badge from '@/components/ui/Badge.vue'
+import IconTile from '@/components/ui/IconTile.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import ErrorPanel from '@/components/ui/ErrorPanel.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
@@ -170,7 +171,7 @@ onBeforeUnmount(() => {
 <template>
   <section>
     <SectionHeading title="Data sources" :icon="Cable" info="Outside places such as HTTP, S3, WebDAV or FTP this group reads data from.">
-      <template v-if="canWrite && connectors?.length && !hidden" #actions>
+      <template v-if="canWrite && connectors && !hidden" #actions>
         <Button variant="outline" size="sm" :disabled="writesDisabled" :title="writesDisabled ? OFFLINE_WRITE_HINT : undefined" @click="openCreate">
           <Plus class="h-3.5 w-3.5" /> Add data source
         </Button>
@@ -181,70 +182,59 @@ onBeforeUnmount(() => {
     </div>
     <Skeleton v-else-if="loading && !connectors" class="h-16" />
     <ErrorPanel v-else-if="loadError" :message="loadError" @retry="load" />
-    <EmptyState
-      v-else-if="connectors && !connectors.length"
-      title="No data sources"
-    >
-      <Button
-        v-if="canWrite"
-        variant="outline"
-        size="sm"
-        :disabled="writesDisabled"
-        :title="writesDisabled ? OFFLINE_WRITE_HINT : undefined"
-        @click="openCreate"
-      >
-        <Plus class="h-3.5 w-3.5" /> Add data source
-      </Button>
-    </EmptyState>
+    <EmptyState v-else-if="connectors && !connectors.length" compact :icon="Cable" title="No data sources" />
     <template v-else-if="connectors">
       <ul class="surface divide-y divide-border-subtle overflow-hidden">
         <li
           v-for="connector in connectors"
           :id="`connector-${connector.connector_id}`"
           :key="connector.connector_id"
-          class="flex min-h-12 flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2 transition-shadow hover:bg-muted/40"
+          class="flex flex-wrap items-center gap-x-3 gap-y-2 px-5 py-3 transition-shadow hover:bg-muted/40"
           :class="highlightedId === connector.connector_id ? 'bg-primary/5 ring-2 ring-primary/50' : ''"
         >
-          <span class="text-sm font-medium text-foreground">{{ connector.name }}</span>
-          <span class="text-xs text-muted-foreground">{{ connector.kind }}</span>
-          <span v-if="connector.has_secret_config" class="text-xs text-muted-foreground" title="Stored credentials; write-only, never displayed">with credentials</span>
-          <span class="min-w-0 flex-1 truncate font-mono text-xs text-muted-foreground max-sm:basis-full">{{ endpointOf(connector) }}</span>
-          <span class="shrink-0 text-xs text-muted-foreground max-sm:basis-full">Changed {{ relativeTime(connector.updated_at) }}</span>
+          <IconTile :icon="Cable" size="sm" />
+          <div class="min-w-0 flex-1 basis-52">
+            <p class="text-sm font-medium text-foreground">{{ connector.name }}</p>
+            <p class="flex min-w-0 flex-wrap gap-x-4 type-secondary">
+              <span class="uppercase">{{ connector.kind }}</span>
+              <span class="min-w-0 break-all font-mono text-xs leading-[18px]">{{ endpointOf(connector) }}</span>
+              <span v-if="connector.has_secret_config" title="Stored credentials; write-only, never displayed">With credentials</span>
+              <span>Changed {{ relativeTime(connector.updated_at) }}</span>
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-1">
           <template v-if="checkResults[connector.connector_id]">
-            <Badge size="sm"
-              v-if="checkResults[connector.connector_id].ok"
-              variant="success"
-             
+            <Badge v-if="checkResults[connector.connector_id].ok" state size="sm" variant="success" class="mr-1"
               :title="'latency_ms' in checkResults[connector.connector_id] && (checkResults[connector.connector_id] as ConnectorCheckResponse).latency_ms !== undefined ? `${(checkResults[connector.connector_id] as ConnectorCheckResponse).latency_ms} ms` : undefined"
             >
-              ok{{ (checkResults[connector.connector_id] as ConnectorCheckResponse).latency_ms !== undefined ? ` · ${(checkResults[connector.connector_id] as ConnectorCheckResponse).latency_ms} ms` : '' }}
+              Reachable{{ (checkResults[connector.connector_id] as ConnectorCheckResponse).latency_ms !== undefined ? ` in ${(checkResults[connector.connector_id] as ConnectorCheckResponse).latency_ms}\u00a0ms` : '' }}
             </Badge>
-            <Badge v-else size="sm" variant="destructive" class="max-w-[16rem] truncate" :title="checkResults[connector.connector_id].error">
-              {{ checkResults[connector.connector_id].error || 'failed' }}
+            <Badge v-else size="sm" variant="destructive" class="mr-1 max-w-[16rem] truncate" :title="checkResults[connector.connector_id].error">
+              {{ checkResults[connector.connector_id].error || 'Failed' }}
             </Badge>
           </template>
           <Button
             v-if="!checkUnsupported && connector.kind !== 'aruna_native'"
             variant="ghost"
             size="sm"
-            class="h-6 px-2 text-xs text-muted-foreground"
+            class="text-muted-foreground"
             :aria-label="`Test data source ${connector.name}`"
             :disabled="checkingId !== null"
             @click="testConnector(connector)"
           >
             <Spinner v-if="checkingId === connector.connector_id" />
-            <PlugZap v-else class="h-3 w-3" />
+            <PlugZap v-else class="h-3.5 w-3.5" />
             Test
           </Button>
           <Button
             v-if="!browseUnsupported && connector.kind !== 'aruna_native'"
             variant="ghost"
             size="sm"
-            class="h-6 px-2 text-xs text-muted-foreground"
+            class="text-muted-foreground"
             :aria-label="`Browse data source ${connector.name}`"
             @click="browseTarget = connector"
           >
-            <FolderSearch class="h-3 w-3" /> Browse
+            <FolderSearch class="h-3.5 w-3.5" /> Browse
           </Button>
           <template v-if="canWrite">
             <template v-if="confirmingId === connector.connector_id">
@@ -285,6 +275,7 @@ onBeforeUnmount(() => {
               </Button>
             </template>
           </template>
+          </div>
         </li>
       </ul>
       <p v-if="deleteError" class="mt-2 text-xs text-destructive">{{ deleteError }}</p>

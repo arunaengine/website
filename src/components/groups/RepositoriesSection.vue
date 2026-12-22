@@ -2,6 +2,7 @@
 // Repository connectors of one group: Invenio or Zenodo and OAI-PMH endpoints.
 import Button from '@/components/ui/Button.vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
+import IconTile from '@/components/ui/IconTile.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import ErrorPanel from '@/components/ui/ErrorPanel.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
@@ -105,8 +106,8 @@ async function confirmDelete(connector: RepositoryConnector) {
 
 <template>
   <section v-if="!unsupported">
-    <SectionHeading title="Repositories" :icon="Library" info="Places such as Zenodo to import published records from and to publish datasets to.">
-      <template v-if="canWrite && connectors?.length && !hidden" #actions>
+    <SectionHeading title="Repositories" :icon="Library" tone="aqua" info="Places such as Zenodo to import published records from and to publish datasets to.">
+      <template v-if="canWrite && connectors && !hidden" #actions>
         <Button variant="outline" size="sm" :disabled="writesDisabled" :title="writesDisabled ? OFFLINE_WRITE_HINT : undefined" @click="openCreate">
           <Plus class="h-3.5 w-3.5" /> Add repository
         </Button>
@@ -117,36 +118,25 @@ async function confirmDelete(connector: RepositoryConnector) {
     </p>
     <Skeleton v-else-if="loading && !connectors" class="h-12" />
     <ErrorPanel v-else-if="loadError" :message="loadError" @retry="load" />
-    <EmptyState :icon="Library"
-      v-else-if="connectors && !connectors.length"
-      compact
-      title="No repositories."
-    >
-      <Button
-        v-if="canWrite"
-        variant="outline"
-        size="sm"
-        :disabled="writesDisabled"
-        :title="writesDisabled ? OFFLINE_WRITE_HINT : undefined"
-        @click="openCreate"
-      >
-        <Plus class="h-3.5 w-3.5" /> Add repository
-      </Button>
-    </EmptyState>
+    <EmptyState v-else-if="connectors && !connectors.length" compact title="No repositories"><template #icon><Library /></template></EmptyState>
     <template v-else-if="connectors">
       <ul class="surface divide-y divide-border-subtle overflow-hidden">
         <li
           v-for="connector in connectors"
           :key="connector.connector_id"
-          class="flex min-h-12 flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2 hover:bg-muted/40"
+          class="flex flex-wrap items-center gap-x-3 gap-y-2 px-5 py-3 hover:bg-muted/40"
         >
-          <span class="text-sm font-medium text-foreground">{{ connector.name }}</span>
-          <span class="text-xs text-muted-foreground">{{ connector.kind === 'invenio' ? 'Invenio' : 'OAI-PMH' }}</span>
-          <span v-if="connector.has_secret_config" class="text-xs text-muted-foreground" title="A stored read token; write-only, never displayed">with a read token</span>
-          <span class="min-w-0 flex-1 truncate font-mono text-xs text-muted-foreground">
-            {{ connector.endpoint }}<template v-if="connector.community"> · {{ connector.community }}</template>
-          </span>
-          <span class="shrink-0 text-xs text-muted-foreground">{{ relativeTime(connector.updated_at) }}</span>
+          <IconTile :icon="Library" tone="aqua" size="sm" />
+          <div class="min-w-0 flex-1 basis-52">
+            <p class="text-sm font-medium text-foreground">{{ connector.name }}</p>
+            <p class="flex min-w-0 flex-wrap gap-x-4 type-secondary">
+              <span>{{ connector.kind === 'invenio' ? 'Invenio' : 'OAI-PMH' }}</span>
+              <span class="min-w-0 break-all font-mono text-xs leading-[18px]">{{ connector.endpoint }}</span>
+              <span v-if="connector.community">{{ connector.community }}</span>
+              <span v-if="connector.has_secret_config" title="A stored read token; write-only, never displayed">With a read token</span>
+              <span>Changed {{ relativeTime(connector.updated_at) }}</span>
+            </p>
+          </div>
           <template v-if="canWrite">
             <template v-if="confirmingId === connector.connector_id">
               <span class="text-xs text-foreground">Delete this repository? It cannot be deleted while dataset links still use it.</span>
