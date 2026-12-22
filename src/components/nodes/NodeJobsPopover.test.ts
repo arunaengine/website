@@ -27,6 +27,7 @@ const getNodeJobs = vi.fn<(...args: unknown[]) => Promise<NodeJobsResponse>>()
 const NodeJobsPopover = compileClientComponent(new URL('./NodeJobsPopover.vue', import.meta.url), {
   vue: VueRuntime,
   'vue-router': { RouterLink: LinkStub },
+  '@/components/ui/Button.vue': moduleDefault(defineComponent((_, { slots }) => () => h('button', slots.default?.()))),
   '@/components/ui/Popover.vue': moduleDefault(PopoverStub),
   '@/components/ui/Spinner.vue': moduleDefault(defineComponent({ props: { label: String }, setup: (props) => () => h('span', props.label) })),
   '@/composables/aruna/state': { authToken, nodeClient: (nodeId: string) => ({ baseUrl: `https://${nodeId}.test/api/v1`, token: authToken.value }) },

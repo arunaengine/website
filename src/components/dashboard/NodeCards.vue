@@ -61,8 +61,7 @@ function facts(node: RealmNodeInfo): Detail[] {
 
 // The bars of the page count the jobs; the button opens their list.
 function activity(node: RealmNodeInfo): string | null {
-  const counted = nodeActivity(node)
-  return !counted || props.figures ? counted : node.info?.utilization?.imports_running ? 'Importing' : 'Running jobs'
+  return nodeActivity(node)
 }
 
 const devicesLine = computed(() => {

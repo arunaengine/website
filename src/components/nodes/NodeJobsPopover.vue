@@ -3,6 +3,7 @@
 // only while the list is open. The heartbeat behind the status line may be older than the list.
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
+import Button from '@/components/ui/Button.vue'
 import Popover from '@/components/ui/Popover.vue'
 import Spinner from '@/components/ui/Spinner.vue'
 import { authToken, nodeClient } from '@/composables/aruna/state'
@@ -91,14 +92,11 @@ function others(count: number): string {
 
 <template>
   <Popover v-model:open="open" :wide="signedIn">
-    <button
-      type="button"
-      class="inline-flex h-[26px] items-center gap-1 self-center rounded-full border border-status-running-edge bg-status-running-ground px-2.5 text-xs font-medium text-status-running transition-colors hover:bg-status-running/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-    >
+    <Button variant="outline" size="sm">
       {{ label }}
-      <ChevronUp v-if="open" class="h-3 w-3" />
-      <ChevronDown v-else class="h-3 w-3" />
-    </button>
+      <ChevronUp v-if="open" class="size-3.5" />
+      <ChevronDown v-else class="size-3.5" />
+    </Button>
     <template #content>
       <p class="mb-1 flex items-center gap-2 text-sm font-medium">
         <Activity class="size-4 text-muted-foreground" /> Running jobs

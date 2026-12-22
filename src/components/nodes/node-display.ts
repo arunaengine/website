@@ -43,7 +43,7 @@ export function nodeActivity(node: Pick<RealmNodeInfo, 'info'>): string | null {
   const utilization = node.info?.utilization
   const jobs = (count: number) => `${formatCount(count)} ${count === 1 ? 'job' : 'jobs'}`
   if (utilization?.imports_running) return `Importing, ${jobs(utilization.imports_running)}`
-  if (utilization?.jobs_running) return `Busy, ${jobs(utilization.jobs_running)}`
+  if (utilization?.jobs_running) return `${formatCount(utilization.jobs_running)} running ${utilization.jobs_running === 1 ? 'job' : 'jobs'}`
   return null
 }
 

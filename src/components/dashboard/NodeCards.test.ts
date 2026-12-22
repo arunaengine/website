@@ -86,17 +86,17 @@ describe('node cards', () => {
       node({ node_id: 'c', api: 'https://api.node-4.example.org', jobs: 0, imports: 0 }),
       node({ node_id: 'd', api: 'https://api.node-5.example.org' }),
     ], devices)
-    expect(shown).toContain('node-2 Online Role Storage Runtime None Importing')
-    expect(shown).toContain('node-3 Online Role Storage Runtime None Running jobs')
+    expect(shown).toContain('node-2 Online Role Storage Runtime None Importing, 8 jobs')
+    expect(shown).toContain('node-3 Online Role Storage Runtime None 1 running job')
     // No count, or a zero, shows nothing.
     expect(shown).toContain('node-4 Online Role Storage Runtime None node-5')
-    expect(shown.match(/Importing|Running jobs/g)).toHaveLength(2)
+    expect(shown.match(/Importing|running job/g)).toHaveLength(2)
     expect(shown).toContain('2 devices, 1 active')
   })
 
   it('names the stored data and the jobs of each node when the page has no place for them', async () => {
     const shown = await text([node({ jobs: 1 })], [], { figures: true })
-    expect(shown).toContain('Role Storage Runtime None On disk 2 KiB Busy, 1 job')
+    expect(shown).toContain('Role Storage Runtime None On disk 2 KiB 1 running job')
   })
 
   it('says what a node without a report does not tell', async () => {
