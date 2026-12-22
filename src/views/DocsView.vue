@@ -7,72 +7,8 @@ import Button from '@/components/ui/Button.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import Select from '@/components/ui/Select.vue'
 import WhereDataLivesFigure from '@/components/docs/WhereDataLivesFigure.vue'
-import {
-  Activity,
-  ArrowRight,
-  BadgeCheck,
-  BookMarked,
-  Bot,
-  Box,
-  Braces,
-  CircleCheck,
-  CirclePlus,
-  Clock,
-  Compass,
-  Copy,
-  Database,
-  Eraser,
-  Eye,
-  File,
-  FileJson,
-  FileJson2,
-  Files,
-  FileText,
-  Fingerprint,
-  Gauge,
-  GitBranch,
-  Globe,
-  HardDrive,
-  Hash,
-  History,
-  IdCard,
-  Import,
-  KeyRound,
-  LayoutDashboard,
-  Link2,
-  ListChecks,
-  MapPin,
-  NotebookPen,
-  Package,
-  PanelLeft,
-  PencilLine,
-  Play,
-  Plug,
-  RefreshCw,
-  Rocket,
-  Route,
-  Scale,
-  Search,
-  Send,
-  Server,
-  Settings,
-  Share2,
-  Shield,
-  ShieldCheck,
-  Smartphone,
-  Sparkles,
-  Split,
-  SquareTerminal,
-  Tag,
-  Tags,
-  Trash2,
-  Upload,
-  Users,
-  Waypoints,
-  Workflow,
-  Wrench,
-} from '@lucide/vue'
-import { computed, defineComponent, h, ref, type Component } from 'vue'
+import { Activity, ArrowRight, BadgeCheck, BookMarked, Bot, Box, Braces, ChevronDown, CircleCheck, CirclePlus, Clock, Compass, Copy, Database, Eraser, Eye, File, FileJson, FileJson2, Files, FileText, Fingerprint, Gauge, GitBranch, Globe, HardDrive, Hash, History, IdCard, Import, KeyRound, LayoutDashboard, Link2, ListChecks, MapPin, NotebookPen, Package, PanelLeft, PencilLine, Play, Plug, RefreshCw, Rocket, Route, Scale, Search, Send, Server, Settings, Share2, Shield, ShieldCheck, Smartphone, Sparkles, Split, SquareTerminal, Tag, Tags, Trash2, Upload, Users, Waypoints, Workflow, Wrench } from '@lucide/vue'
+import { computed, defineComponent, h, ref, watch, type Component } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { startTour } from '@/composables/useTour'
 import { parseInline } from '@/docs/inline'
@@ -207,6 +143,15 @@ const topicGroups = computed(() => {
   ]
   return groups
 })
+// One group stands open, the one of the page or else the guides; a search opens both.
+const flipped = ref(new Set<DocsTopicKind>())
+const groupOpen = (kind: DocsTopicKind) => Boolean(docsQuery.value.trim()) || ((topic.value?.kind ?? 'Guide') === kind) !== flipped.value.has(kind)
+function toggleGroup(kind: DocsTopicKind) {
+  const next = new Set(flipped.value)
+  if (!next.delete(kind)) next.add(kind)
+  flipped.value = next
+}
+watch(() => topic.value?.kind, () => (flipped.value = new Set()))
 // The list of topics narrows to those whose title, summary or section titles hold every word.
 const docsQuery = ref('')
 function matchesQuery(entry: (typeof docsTopics)[number]): boolean {
@@ -283,8 +228,14 @@ function glossaryLink(anchor: string) {
           <Input v-model="docsQuery" type="search" placeholder="Search the docs" aria-label="Search the docs" class="mt-2 h-8 text-xs" />
           <p v-if="docsQuery.trim() && !docsTopics.some(matchesQuery)" class="px-2.5 pt-3 text-xs text-muted-foreground">No topic matches.</p>
           <div v-for="group in topicGroups" v-show="group.topics.some(matchesQuery)" :key="group.kind" class="mt-4">
-            <h2 class="px-2.5 font-display text-sm font-semibold text-foreground">{{ group.label }}</h2>
-            <ul class="mt-1 space-y-0.5">
+            <h2>
+              <button type="button" class="flex w-full items-center gap-1.5 rounded-md px-2.5 py-1 text-left font-display text-sm font-semibold text-foreground hover:bg-muted" :aria-expanded="groupOpen(group.kind)" @click="toggleGroup(group.kind)">
+                <span class="min-w-0 flex-1">{{ group.label }}</span>
+                <span class="font-sans text-xs font-normal tabular-nums text-muted-foreground">{{ group.topics.length }}</span>
+                <ChevronDown class="size-4 text-muted-foreground transition-transform" :class="groupOpen(group.kind) ? '' : '-rotate-90'" aria-hidden="true" />
+              </button>
+            </h2>
+            <ul v-show="groupOpen(group.kind)" class="mt-1 space-y-0.5">
               <li v-for="entry in group.topics.filter(matchesQuery)" :key="entry.slug">
                 <RouterLink
                   :to="{ name: 'docs', params: { topic: entry.slug } }"

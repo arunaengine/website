@@ -128,7 +128,7 @@ describe('S3SessionsPanel', () => {
     await vi.waitFor(() => expect(content(root)).toContain('AK1'))
     expect(calls[0]).toEqual({ url: 'https://api.test/api/v1/access/s3/sessions', method: 'GET' })
     expect(content(root)).toContain('Genomics')
-    expect(content(root)).toContain('in 1h')
+    expect(content(root)).toContain('in 1\u00a0hour')
   })
 
   it('revokes a session and drops its row', async () => {

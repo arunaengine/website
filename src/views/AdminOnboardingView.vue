@@ -335,7 +335,7 @@ const secretRows = computed<SecretRow[]>(() =>
   <div>
     <PageHeader
       title="Node onboarding"
-      :crumbs="[{ label: 'Admin', to: { name: 'admin' } }, { label: 'Node onboarding' }]"
+      :crumbs="[{ label: 'Node onboarding' }]"
       description="Create a one-time secret, set up the node with it and watch it join."
       :icon="ServerCog"
       tone="indigo"

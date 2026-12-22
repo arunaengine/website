@@ -145,7 +145,7 @@ watch([listed, () => win.focused.value, missing, line, offer, readOnly], () => v
 // "3 of 8 rows" beside the title; a phone or a narrow window says it under the list instead.
 const wide = useMediaQuery('(min-width: 640px)')
 const aside = computed(() => cut.value && roomy.value && wide.value)
-const rowsLine = computed(() => `${formatCount(rows.value.length)} of ${formatCount(listed.value.length)} rows`)
+const rowsLine = computed(() => `${formatCount(rows.value.length)} of ${formatCount(listed.value.length)}`)
 watch([aside, rowsLine], () => (win.subtitle.value = aside.value ? rowsLine.value : null), { immediate: true })
 
 const details = ref<CatalogItem | null>(null)

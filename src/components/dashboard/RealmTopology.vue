@@ -4,9 +4,9 @@
 // state, an arc an import. Edges are the hub's own connections only, never a guessed mesh.
 import { computed, ref } from 'vue'
 import { useElementSize } from '@vueuse/core'
-import { CircleCheck, Cpu, HardDrive, Laptop, MapPin, Server } from '@lucide/vue'
+import { CircleCheck, Laptop, MapPin } from '@lucide/vue'
 import type { RealmNodeInfo } from '@/lib/api'
-import { nodeName, nodeOnline } from '@/components/nodes/node-display'
+import { nodeName, nodeOnline, roleIcon } from '@/components/nodes/node-display'
 import { nodeType } from '@/components/nodes/promotion'
 import { THIS_COMPUTER } from '@/composables/useRealmNodes'
 
@@ -27,8 +27,6 @@ const DEVICE_RING = 18
 const ARC = RING + 6
 const LABEL_MAX = 22
 
-// A management node keeps the realm, a node with executors computes, every other one stores.
-const spotIcon = (node: RealmNodeInfo) => (node.kind === 'management' ? Server : node.info?.executors?.length ? Cpu : HardDrive)
 const KIND_STROKE: Record<RealmNodeInfo['kind'], string> = { management: '#335DC6', server: '#24A9E6', user: 'hsl(var(--muted-foreground))' }
 
 // Drawn in the pane's own pixels, so rings and labels keep their size at every width. The other
@@ -114,12 +112,12 @@ function arc(x: number, y: number): string {
   return `M ${sx} ${sy} A ${ARC} ${ARC} 0 1 1 ${ex} ${ey}`
 }
 
-// One place for every node is said once; several are counted.
+// One place for every node is said here; several stand in the card and on each node.
 const placeLabel = computed(() => {
   const places = props.nodes.map((node) => node.place?.trim() || null)
   const distinct = new Set(places.filter(Boolean))
   if (distinct.size === 1 && places.every(Boolean)) return `All nodes are in ${[...distinct][0]}`
-  return distinct.size > 1 ? `${distinct.size} places` : null
+  return null
 })
 
 const select = (nodeId: string) => emit('select', nodeId)
@@ -200,7 +198,7 @@ const label = computed(() =>
         <circle v-if="spot.isHub" :cx="spot.x" :cy="spot.y" :r="spot.r + 18" fill="url(#topology-glow-hub)" />
         <circle :cx="spot.x" :cy="spot.y" :r="spot.r" fill="hsl(var(--card))" :stroke="spot.isHub ? '#55C4DE' : KIND_STROKE[spot.node.kind]" stroke-width="2" />
         <path v-if="importing(spot.node)" :d="arc(spot.x, spot.y)" fill="none" stroke="#55C4DE" stroke-width="2.5" stroke-linecap="round" />
-        <component :is="spotIcon(spot.node)" :x="spot.x - 9" :y="spot.y - 9" :size="18" :color="spot.isHub ? '#55C4DE' : nodeOnline(spot.node) ? 'hsl(var(--primary))' : 'hsl(var(--muted-foreground))'" />
+        <component :is="roleIcon(spot.node)" :x="spot.x - 9" :y="spot.y - 9" :size="18" :color="spot.isHub ? '#55C4DE' : nodeOnline(spot.node) ? 'hsl(var(--primary))' : 'hsl(var(--muted-foreground))'" />
         <template v-if="nodeOnline(spot.node)">
           <circle :cx="spot.x + spot.r * 0.72" :cy="spot.y + spot.r * 0.72" r="8" fill="hsl(var(--background))" />
           <CircleCheck :x="spot.x + spot.r * 0.72 - 7" :y="spot.y + spot.r * 0.72 - 7" :size="14" color="hsl(var(--status-ok))" />

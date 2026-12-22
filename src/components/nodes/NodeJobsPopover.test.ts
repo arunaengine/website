@@ -85,10 +85,10 @@ describe('node jobs popover', () => {
 
     expect(rows(mounted.root)).toEqual([
       'Job | Works on | Progress | Started',
-      'Importing datasets | bakrep-referencerecords/part-1/ | 72%14,402 of 20,000 entries | 41m ago',
-      'Copying data | soil-metagenomesassemblies/2025/ | 42%1.8 GiB of 4.2 GiB | 6m ago',
-      'Harvesting datasets |  | 1,204 records | 3m ago',
-      'Registering identifiers | Dataset01JABCDEF0123456789ABCDEFG | Not known | 0s ago',
+      'Importing datasets | bakrep-referencerecords/part-1/ | 72%14,402 of 20,000 entries | 41 min ago',
+      'Copying data | soil-metagenomesassemblies/2025/ | 42%1.8 GiB of 4.2 GiB | 6 min ago',
+      'Harvesting datasets |  | 1,204 records | 3 min ago',
+      'Registering identifiers | Dataset01JABCDEF0123456789ABCDEFG | Not known | just now',
     ])
     mounted.app.unmount()
   })
@@ -138,7 +138,7 @@ describe('node jobs popover', () => {
       await vi.waitFor(() => expect(text(mounted.root)).toContain('my-bucket'))
 
       expect(urls).toEqual(['https://node-3.test/api/v1/system/jobs', 'https://node-3.test/api/v1/system/jobs?cursor=p2'])
-      expect(rows(mounted.root).slice(1)).toEqual(['Copying data | my-bucket | Not known | 2m ago', '103 jobs in other groups'])
+      expect(rows(mounted.root).slice(1)).toEqual(['Copying data | my-bucket | Not known | 2 min ago', '103 jobs in other groups'])
       mounted.app.unmount()
     } finally {
       vi.unstubAllGlobals()

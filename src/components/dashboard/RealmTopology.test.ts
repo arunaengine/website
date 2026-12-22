@@ -50,9 +50,9 @@ describe('realm topology', () => {
     expect(Number(ring('#24A9E6')?.[1])).toBeLessThan(Number(ring('#55C4DE')?.[1] ?? ring('#335DC6')?.[1]))
   })
 
-  it('counts places when the nodes stand apart', async () => {
+  it('leaves places to the node cards when the nodes stand apart', async () => {
     const html = await render({ nodes: [nodes[0], { ...nodes[1], place: 'Marburg' }], localPeerId: 'aaaa-mgmt' })
-    expect(html).toContain('2 places')
+    expect(html).not.toContain('Marburg')
   })
 
   it('puts this computer below with a dashed link to each realm node it is connected to', async () => {

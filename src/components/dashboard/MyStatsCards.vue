@@ -14,7 +14,7 @@ import { countText } from '@/composables/useBucketCount'
 import { useReachableUsage } from '@/composables/useReachableUsage'
 import { distinctCount } from '@/lib/distribution'
 import { formatCount } from '@/lib/formatCount'
-import { groupTone } from '@/lib/groupTone'
+import { GROUP_TEXT, groupInitials, groupTone } from '@/lib/groupTone'
 import { formatBytes } from '@/lib/utils'
 
 const props = withDefaults(defineProps<{ refreshRevision?: number }>(), { refreshRevision: 0 })
@@ -139,7 +139,11 @@ const databaseText = computed(() => {
           <span><b>{{ figures.stored }}</b> stored</span>
           <span><b>{{ figures.referenced }}</b> referenced</span>
         </template>
-        <span v-else-if="shares.length">In {{ shares.length }} groups, most in {{ shares[0].label }}</span>
+        <!-- The initials and colors of the group cards below name the parts of the bar. -->
+        <template v-else-if="shares.length">
+          <span v-for="share in shares.slice(0, 3)" :key="share.label" :title="`${share.label}: ${share.text}`"><b class="!font-semibold" :class="GROUP_TEXT[share.tone]" aria-hidden="true">{{ groupInitials(share.label) }}</b><span class="sr-only">{{ share.label }}</span>{{ share.text }}</span>
+          <span v-if="shares.length > 3">and {{ shares.length - 3 }} more</span>
+        </template>
       </OverviewCell>
       <OverviewCell label="Files" :icon="Files" tone="sky" :to="{ name: 'buckets' }">
         <template #value>{{ figures.files }}</template>

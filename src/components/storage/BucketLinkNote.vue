@@ -58,7 +58,7 @@ watch(() => [props.bucket, props.groupId, sessionEpoch.value], load, { immediate
     <dl class="surface grid gap-x-6 gap-y-4 p-5 text-sm sm:grid-cols-3">
       <div class="min-w-0"><dt class="type-label">Storage</dt><dd class="mt-1">{{ storage }}</dd></div>
       <div class="min-w-0"><dt class="type-label">Folder</dt><dd class="mt-1 break-all font-mono text-[13px]">{{ place }}</dd></div>
-      <div class="min-w-0"><dt class="type-label">New uploads are named</dt><dd class="mt-1 break-all"><template v-if="shownPattern(link.write_pattern) === '{name}'">Like the file</template><span v-else class="font-mono text-[13px]">{{ shownPattern(link.write_pattern) }}</span></dd></div>
+      <div class="min-w-0"><dt class="type-label">New uploads</dt><dd class="mt-1 break-all"><template v-if="shownPattern(link.write_pattern) === '{name}'">Keep their file name</template><span v-else class="font-mono text-[13px]">{{ shownPattern(link.write_pattern) }}</span></dd></div>
     </dl>
   </section>
 </template>

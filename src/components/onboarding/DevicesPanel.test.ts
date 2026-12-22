@@ -107,7 +107,7 @@ describe('devices panel', () => {
 
     expect(rendered).toContain('Name Enrollment id Status Last seen')
     // The id stays in its own column; the name column never falls back to it.
-    expect(rendered).toContain('Microbiology laptop 73ea340a1234 Online 2m ago')
+    expect(rendered).toContain('Microbiology laptop 73ea340a1234 Online 2 min ago')
     expect(rendered).toContain('enr-9abc enr-9abcdef12 Pending -')
   })
 
@@ -134,7 +134,7 @@ describe('devices panel', () => {
     devices.value = [device({ id: 'seen1234abcd', node_id: 'seen1234abcd' }), device({ id: 'quiet234abcd', node_id: 'quiet234abcd' })]
     const rendered = await text()
 
-    expect(rendered).toContain('Online 5m ago')
+    expect(rendered).toContain('Online 5 min ago')
     expect(rendered).toContain('Offline -')
     expect(rendered).not.toContain('Unknown')
   })

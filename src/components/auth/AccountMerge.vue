@@ -119,7 +119,7 @@ function close(value: boolean) {
 <template>
   <div class="border-t border-border-subtle first:border-t-0">
     <div class="flex items-center gap-3 px-5 py-3">
-      <UserPlus class="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
+      <IconTile :icon="UserPlus" tone="sky" size="sm" />
       <div class="min-w-0 flex-1">
         <div class="text-sm font-medium text-foreground">Add another account</div>
         <div class="text-xs text-muted-foreground">Sign in with it once to merge it into this one.</div>

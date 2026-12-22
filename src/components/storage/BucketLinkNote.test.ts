@@ -43,7 +43,7 @@ describe('bucket link note', () => {
     expect(text).toContain('Where the files are')
     expect(text).toContain('Storagespire')
     expect(text).toContain('Folderaruna-spire-reef')
-    expect(text).toContain('New uploads are namedLike the file')
+    expect(text).toContain('New uploadsKeep their file name')
     expect(text).toContain('Change')
     const to = JSON.parse(String(element(root, (node) => node.tag === 'a').props['data-to']))
     expect(to).toEqual({ name: 'group', params: { id: 'g1' }, query: { tab: 'storage', link: 'i1' } })

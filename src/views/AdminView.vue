@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import OptionToggle from '@/components/ui/OptionToggle.vue'
 import PageHeader from '@/components/dashboard/PageHeader.vue'
 import OverviewCell from '@/components/dashboard/OverviewCell.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
@@ -234,7 +235,7 @@ async function save() {
         <!-- The other admin pages in one menu, so the header keeps few controls. -->
         <DropdownMenu v-if="isRealmAdmin && (canInspectUsers || canManageOnboarding || canManageQuarantine)">
           <DropdownMenuTrigger as-child>
-            <Button size="sm" variant="outline"><ShieldCheck class="h-4 w-4" /> Admin pages <ChevronDown class="h-4 w-4" /></Button>
+            <Button size="sm" variant="outline"><Users class="h-4 w-4" /> Users and nodes <ChevronDown class="h-4 w-4" /></Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" class="w-56 p-1.5">
             <DropdownMenuItem v-if="isRealmAdmin && canInspectUsers" class="cursor-pointer" @click="router.push({ name: 'admin-users' })"><Users class="h-4 w-4" /> Users</DropdownMenuItem>
@@ -328,7 +329,7 @@ async function save() {
             <OverviewCell label="Files" :icon="Files" tone="sky">
               <template #value>{{ formatNumber(usageInfo.realm.objects) }}</template>
               <span v-if="usageInfo.realm.stored_blobs"><b>{{ formatNumber(usageInfo.realm.stored_blobs) }}</b> stored copies</span>
-              <span v-else>In every group</span>
+              <span v-else>Across all groups</span>
             </OverviewCell>
             <OverviewCell label="Buckets" :icon="Boxes" tone="royal" info="A bucket on several nodes counts once." :to="{ name: 'buckets' }">
               <template #value>{{ realmBuckets ? countText(realmBuckets, formatNumber) : formatNumber(usageInfo.realm.buckets) }}</template>
@@ -342,11 +343,14 @@ async function save() {
           <SectionHeading id="admin-policy-heading" title="Quota policy" :icon="ShieldCheck" />
           <div class="surface space-y-5 p-5">
             <div>
-              <label class="flex items-center gap-1.5 text-xs font-medium text-foreground">Default group quota<InfoHint label="Applies to every group without an override. Unlimited disables byte enforcement." /></label>
+              <label class="flex items-center gap-1.5 text-xs font-medium text-foreground">Default group quota<InfoHint label="Applies to every group without an override. Without a limit, a group can store as much as fits." /></label>
               <div class="mt-1.5 flex flex-wrap items-center gap-2">
-                <label class="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
-                  <Switch v-model:checked="draft.defaultQuota.unlimited" /> Unlimited
-                </label>
+                <OptionToggle
+                  :model-value="draft.defaultQuota.unlimited ? 'none' : 'limit'"
+                  :options="[{ value: 'none', label: 'No limit' }, { value: 'limit', label: 'Set a limit' }]"
+                  aria-label="Default group quota"
+                  @update:model-value="(value: string) => (draft.defaultQuota.unlimited = value === 'none')"
+                />
                 <template v-if="!draft.defaultQuota.unlimited">
                   <Input v-model="draft.defaultQuota.value" type="number" min="0" placeholder="0" class="w-32" />
                   <Select v-model="draft.defaultQuota.unit" :options="unitOptions" class="w-24" />
@@ -357,19 +361,19 @@ async function save() {
             <div class="grid gap-5 md:grid-cols-2">
               <div>
                 <label class="flex items-center gap-1.5 text-xs font-medium text-foreground">Grace factor (%)<InfoHint label="Hard cap = quota × grace factor. Must be at least 100." /></label>
-                <Input v-model="draft.grace" type="number" min="100" class="mt-1" :invalid="graceInvalid ? 'error' : undefined" />
+                <Input v-model="draft.grace" type="number" min="100" class="mt-1 max-w-56" :invalid="graceInvalid ? 'error' : undefined" />
               </div>
               <div>
                 <label class="flex items-center gap-1.5 text-xs font-medium text-foreground">Warn threshold (%)<InfoHint label="Groups are flagged on their detail page at this share of the quota. 1–100." /></label>
-                <Input v-model="draft.warn" type="number" min="1" max="100" class="mt-1" :invalid="warnInvalid ? 'error' : undefined" />
+                <Input v-model="draft.warn" type="number" min="1" max="100" class="mt-1 max-w-56" :invalid="warnInvalid ? 'error' : undefined" />
               </div>
               <div>
                 <label class="flex items-center gap-1.5 text-xs font-medium text-foreground">Max groups per user<InfoHint label="Empty means unlimited." /></label>
-                <Input v-model="draft.maxGroups" type="number" min="0" placeholder="Unlimited" class="mt-1" />
+                <Input v-model="draft.maxGroups" type="number" min="0" placeholder="Unlimited" class="mt-1 max-w-56" />
               </div>
               <div>
                 <label class="flex items-center gap-1.5 text-xs font-medium text-foreground">Max devices per user<InfoHint label="Empty means unlimited; zero is refused. Enrolled devices and outstanding enrollment codes both take a slot." /></label>
-                <Input v-model="draft.maxDevices" type="number" min="1" placeholder="Unlimited" class="mt-1" />
+                <Input v-model="draft.maxDevices" type="number" min="1" placeholder="Unlimited" class="mt-1 max-w-56" />
               </div>
             </div>
           </div>

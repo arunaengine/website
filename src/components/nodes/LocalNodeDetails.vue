@@ -107,10 +107,11 @@ const word = (status?: string | null) => (status || 'unknown').replace(/_/g, ' '
 </script>
 
 <template>
-  <div class="space-y-6">
+  <div class="@container space-y-6">
     <DetailList :items="details" class="sm:grid-cols-4" />
 
-    <div>
+    <div class="grid gap-x-10 gap-y-6 @min-[56rem]:grid-cols-2">
+    <div class="min-w-0">
       <h2 class="flex items-center gap-1.5 type-card-title">
         {{ device ? 'Local addresses' : 'Interfaces' }}
         <InfoHint :label="device ? 'Tools on this computer can connect here.' : 'OAI-PMH lets other services collect the metadata of public datasets.'" />
@@ -119,12 +120,12 @@ const word = (status?: string | null) => (status || 'unknown').replace(/_/g, ' '
         <li
           v-for="iface in interfaces"
           :key="iface.label"
-          class="flex flex-wrap items-center gap-x-2 gap-y-1 py-2.5"
+          class="flex min-h-10 flex-wrap items-center gap-x-2 gap-y-1 py-1.5"
         >
-          <span class="min-w-16 shrink-0 whitespace-nowrap text-xs font-medium text-foreground">{{ iface.label }}</span>
+          <span class="w-20 shrink-0 whitespace-nowrap text-[13px] font-medium text-foreground">{{ iface.label }}</span>
           <!-- One state word per interface, as for the services; a problem reads in red. -->
-          <span :class="['inline-flex shrink-0 items-center gap-1.5 text-xs', statusProblem(iface.status) ? 'text-destructive' : 'text-foreground']"><component :is="statusProblem(iface.status) ? CircleX : CircleCheck" class="size-3.5" :class="statusProblem(iface.status) ? '' : 'text-status-ok'" aria-hidden="true" />{{ word(iface.status) }}</span>
-          <span class="min-w-0 flex-1 truncate font-mono text-xs text-muted-foreground max-sm:order-last max-sm:basis-full sm:text-right" :title="iface.url">
+          <span :class="['inline-flex min-w-20 shrink-0 items-center gap-1.5 text-[13px]', statusProblem(iface.status) ? 'text-destructive' : 'text-foreground']"><component :is="statusProblem(iface.status) ? CircleX : CircleCheck" class="size-3.5" :class="statusProblem(iface.status) ? '' : 'text-status-ok'" aria-hidden="true" />{{ word(iface.status) }}</span>
+          <span class="min-w-0 flex-1 truncate font-mono text-xs text-muted-foreground max-sm:order-last max-sm:basis-full" :title="iface.url">
             {{ iface.url || '-' }}
           </span>
           <CopyButton v-if="iface.url" :value="iface.url" :label="'oai' in iface ? 'Copy OAI-PMH base URL' : `Copy the ${iface.label} address`" />
@@ -135,15 +136,16 @@ const word = (status?: string | null) => (status || 'unknown').replace(/_/g, ' '
       </ul>
     </div>
 
+    <div v-if="services.length || backends.length" class="min-w-0 space-y-6">
     <div v-if="services.length">
       <h2 class="type-card-title">Services</h2>
-      <p :class="['mt-1.5', META]">
-        <span v-for="service in services" :key="service.name">
-          {{ service.label }}
+      <ul class="mt-1 divide-y divide-border-subtle">
+        <li v-for="service in services" :key="service.name" class="flex min-h-10 items-center gap-2 py-1.5">
+          <span class="w-28 shrink-0 text-[13px] font-medium text-foreground">{{ service.label }}</span>
           <!-- One state word per service; a problem reads in red. -->
-          <span class="ml-1.5 inline-flex items-center gap-1.5" :class="statusProblem(service.status) ? 'text-destructive' : 'text-foreground'"><component :is="statusProblem(service.status) ? CircleX : CircleCheck" class="size-3.5" :class="statusProblem(service.status) ? '' : 'text-status-ok'" aria-hidden="true" />{{ word(service.status) }}</span>
-        </span>
-      </p>
+          <span class="inline-flex items-center gap-1.5 text-[13px]" :class="statusProblem(service.status) ? 'text-destructive' : 'text-foreground'"><component :is="statusProblem(service.status) ? CircleX : CircleCheck" class="size-3.5" :class="statusProblem(service.status) ? '' : 'text-status-ok'" aria-hidden="true" />{{ word(service.status) }}</span>
+        </li>
+      </ul>
     </div>
 
     <div v-if="backends.length">
@@ -155,9 +157,9 @@ const word = (status?: string | null) => (status || 'unknown').replace(/_/g, ' '
           class="py-2.5"
         >
           <div :class="META">
-            <span class="font-medium text-foreground">{{ backend.name }}</span>
+            <span class="min-w-28 text-[13px] font-medium text-foreground !-mr-3">{{ backend.name }}</span>
             <span>{{ backend.backend === 's3' ? 'S3' : backend.backend.charAt(0).toUpperCase() + backend.backend.slice(1) }}</span>
-            <span v-if="backend.default">Default</span>
+            <span v-if="backend.default">Used by default</span>
             <span v-if="backend.class">Class {{ backend.class }}</span>
             <span v-if="backend.allow_tenants" title="Groups can send their uploads to this storage class">Available to groups</span>
             <span class="flex-1" />
@@ -186,6 +188,8 @@ const word = (status?: string | null) => (status || 'unknown').replace(/_/g, ' '
           </div>
         </li>
       </ul>
+    </div>
+    </div>
     </div>
 
     <div v-if="warnings.length">

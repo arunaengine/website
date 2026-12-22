@@ -24,15 +24,7 @@ import type { ListRow } from '@/lib/automations/listing'
 import type { PortalFeature } from '@/lib/features'
 import { waitingFor } from '@/lib/automations/states'
 import { formatCount } from '@/lib/formatCount'
-import {
-  AppWindow,
-  ClipboardCheck,
-  GitBranch,
-  NotebookPen,
-  Settings,
-  TriangleAlert,
-  Workflow,
-} from '@lucide/vue'
+import { AppWindow, CircleX, ClipboardCheck, GitBranch, NotebookPen, Settings, TriangleAlert, Workflow } from '@lucide/vue'
 import SessionsCard from './SessionsCard.vue'
 import { clearProgress, reportProgress, useMonitorShown, type RunTally, type SessionTally } from './monitor'
 import { useOffWords } from './switched'
@@ -209,6 +201,7 @@ const flowShares = computed<Share[]>(() => [
       <h2 id="monitor-waiting-heading" class="flex items-center gap-2.5 border-b border-border-subtle px-5 py-3 type-card-title"><IconTile :icon="ClipboardCheck" tone="warn" size="xs" /> Waits for you</h2>
       <ul class="divide-y divide-border-subtle">
         <li v-for="item in waiting" :key="item.key" class="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3">
+          <IconTile :icon="item.key === 'failed-runs' ? CircleX : GitBranch" :tone="item.key === 'failed-runs' ? 'failed' : 'warn'" size="sm" class="max-sm:hidden" />
           <span class="min-w-0 flex-1 basis-56">
             <span class="block text-sm font-medium text-foreground">{{ item.title }}</span>
             <span class="block text-xs text-muted-foreground">{{ item.text }}</span>

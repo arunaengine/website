@@ -58,6 +58,7 @@ const AdminView = compileClientComponent(new URL('./AdminView.vue', import.meta.
   '@/components/ui/SearchableSelect.vue': moduleDefault(SelectStub),
   '@/components/ui/Select.vue': moduleDefault(SelectStub),
   '@/components/ui/Switch.vue': moduleDefault(Empty),
+  '@/components/ui/OptionToggle.vue': moduleDefault(Empty),
   '@/components/ui/Skeleton.vue': moduleDefault(defineComponent(() => () => h('i', 'skeleton'))),
   '@/components/compute-admin/ComputeAdminPanel.vue': moduleDefault(named('compute panel')),
   '@/components/groups/AdminGroupsPanel.vue': moduleDefault(named('groups panel')),
