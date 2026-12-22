@@ -11,33 +11,34 @@ import DropdownMenuTrigger from '@/components/ui/DropdownMenuTrigger.vue'
 import IconTile from '@/components/ui/IconTile.vue'
 import OptionToggle from '@/components/ui/OptionToggle.vue'
 import { FLOW_IN, FLOW_OUT, type ConditionsNodeData } from '@/components/compute/workflows/nodeData'
+import type { Direction } from '@/lib/workflows/graphLayout'
 import { CONDITION_LINES, CONDITION_NAMES } from '@/lib/automations/words'
 import { CONDITION_KINDS } from './parts'
 import { CONDITION_ICONS } from './icons'
 import { Filter, Plus } from '@lucide/vue'
 
-defineProps<{ data: ConditionsNodeData }>()
+defineProps<{ data: ConditionsNodeData; direction: Direction }>()
 const emit = defineEmits<{ (e: 'configure', id: string): void }>()
 const MODES = [{ value: 'all', label: 'All hold' }, { value: 'any', label: 'One holds' }]
 </script>
 
 <template>
-  <div class="surface w-[300px] text-left" data-conditions>
-    <div class="relative flex items-center gap-2 px-3 pt-2">
-      <Handle :id="FLOW_IN" type="target" :position="Position.Left" :connectable="false" />
+  <div class="surface relative text-left" data-conditions>
+    <Handle :id="FLOW_IN" type="target" :position="direction === 'right' ? Position.Left : Position.Top" :connectable="false" />
+    <Handle :id="FLOW_OUT" type="source" :position="direction === 'right' ? Position.Right : Position.Bottom" :connectable="false" />
+    <div class="flex items-center gap-2.5 px-3 pt-2.5">
       <IconTile :icon="Filter" tone="indigo" size="sm" />
       <div class="min-w-0 flex-1">
-        <p class="text-xs font-semibold text-foreground">Conditions</p>
+        <p class="text-[13px] font-semibold leading-[18px] text-foreground">Conditions</p>
         <p v-if="data.rows.length" class="text-xs text-muted-foreground">{{ data.mode === 'any' ? 'One must hold' : 'All must hold' }}</p>
       </div>
-      <Handle :id="FLOW_OUT" type="source" :position="Position.Right" :connectable="false" />
     </div>
     <p v-if="!data.rows.length && !data.editable" class="px-3 pt-1.5 text-xs text-muted-foreground">None</p>
     <ul v-else-if="data.rows.length" class="space-y-0.5 px-1 pt-1" aria-label="Conditions">
       <li v-for="row in data.rows" :key="row.key">
         <button
           type="button"
-          class="nodrag flex w-full items-start gap-2 rounded-md px-2 py-1.5 text-left hover:bg-accent/40"
+          class="nodrag flex w-full items-start gap-2 rounded-md px-2 py-1.5 text-left hover:bg-muted"
           :aria-label="`${data.editable ? 'Change' : 'Details of'} ${row.title}`"
           @click.stop="emit('configure', row.key)"
         >

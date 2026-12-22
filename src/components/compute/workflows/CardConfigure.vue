@@ -7,7 +7,7 @@ withDefaults(defineProps<{ label?: string }>(), { label: 'Configure' })
 </script>
 
 <template>
-  <Button variant="outline" size="icon-sm" class="nodrag -my-1 -mr-1.5 size-7 shrink-0" :aria-label="label" :title="label">
+  <Button variant="outline" size="icon-sm" class="card-configure nodrag -my-1 -mr-1.5 size-7 shrink-0" :aria-label="label" :title="label">
     <Settings2 class="size-3.5" />
   </Button>
 </template>

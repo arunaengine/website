@@ -1,10 +1,10 @@
 <script setup lang="ts">
-// The workflow graph: inputs, steps and outputs with typed ports, and in the Studio the triggers,
+// The workflow graph: inputs, steps and outputs, and in the Studio their ports with the triggers,
 // conditions and steps around them. Dragging from an output port to an input port wires them; a
 // wire that maps over a list is dashed, an unknown fit is amber and a wire that does not fit is red.
-// The zoom and the legend sit in a bar of their own, so they never cover a card.
+// It grows with its cards; the zoom and the legend sit in a bar below them.
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { BaseEdge, Handle, Position, useVueFlow, VueFlow, type Connection, type EdgeMouseEvent, type NodeDragEvent } from '@vue-flow/core'
+import { BaseEdge, getBezierPath, Handle, MarkerType, Position, useVueFlow, VueFlow, type Connection, type EdgeMouseEvent, type EdgeProps, type NodeDragEvent, type NodeMouseEvent } from '@vue-flow/core'
 import { Background } from '@vue-flow/background'
 import { MiniMap } from '@vue-flow/minimap'
 import Button from '@/components/ui/Button.vue'
@@ -19,25 +19,23 @@ import WorkflowStepNode from './WorkflowStepNode.vue'
 import WorkflowSubworkflowNode from './WorkflowSubworkflowNode.vue'
 import { FLOW_IN, portOf, type CanvasEdge, type CanvasNode, type RunStepNodeData } from './nodeData'
 import type { End } from '@/lib/workflows/composedModel'
+import { wirePath, type Direction } from '@/lib/workflows/graphLayout'
 import { LayoutGrid, Maximize, Plus, ZoomIn, ZoomOut } from '@lucide/vue'
 
 const props = withDefaults(
   defineProps<{
     nodes: CanvasNode[]
     edges: CanvasEdge[]
+    /** The way the graph reads; wires leave and enter the cards along it. */
+    direction?: Direction
     editable: boolean
-    /** `run` hides editor-only wire fit legends and switches Auto layout to Fit view. */
+    /** `run` is a graph to read: no Auto layout and no dots to draw wires from. */
     mode?: 'studio' | 'run'
     /** A quick check while dragging: false refuses a wire before it is drawn. */
     accepts?: (from: End, to: End) => boolean
-    height?: string
     focus?: string | null
-    /** The smallest zoom a fit goes to before it shows the start instead. */
-    readable?: number
-    /** As tall as its cards need, within bounds, instead of `height`. */
-    grow?: boolean
   }>(),
-  { mode: 'studio', accepts: undefined, height: '100%', focus: null, readable: 0.75 },
+  { direction: 'right', mode: 'studio', accepts: undefined, focus: null },
 )
 const emit = defineEmits<{
   (e: 'connect', from: End, to: End): void
@@ -69,70 +67,59 @@ const MINIMAP_LIMIT = 20
 const FIT = { padding: 0.2, maxZoom: 1, duration: 0 }
 const { fitView, getNodes, onNodesInitialized, setViewport, viewport, zoomIn, zoomOut } = useVueFlow()
 const percent = computed(() => `${Math.round((viewport.value.zoom || 1) * 100)}%`)
-// The canvas fits the cards, but never below a zoom where their text stays readable; then it starts
-// at the left end, where the triggers are.
 const pane = ref<HTMLElement | null>(null)
-const margin = 32
-// A graph that grows is as tall as its cards need, within these bounds, so no empty field surrounds them.
-const GROWN = { least: 260, most: { run: 560, studio: 720 }, bar: 50 }
+const narrow = ref(false)
+// The smallest zoom at which the cards stay readable; a phone shows them at full size.
+const NARROW = 480
+const frameOf = (width: number) => (width < NARROW ? { readable: 1, margin: 12 } : { readable: 0.75, margin: 32 })
+// The canvas is as tall as its cards need, within these bounds; a longer graph is panned.
+const GROWN = { least: 260, most: 1400, bar: 50 }
 const grown = ref<string | null>(null)
 // Where each card stands: the place the caller gave and its measured size, or a card's usual size.
 const boxes = computed(() => {
   const sizes = new Map(getNodes.value.map((node) => [node.id, node.dimensions]))
   return props.nodes.map((node) => {
     const size = sizes.get(node.id)
-    return { id: node.id, x: node.position.x, y: node.position.y, width: size?.width || 260, height: size?.height || 150 }
+    return { x: node.position.x, y: node.position.y, width: size?.width || 200, height: size?.height || 60 }
   })
 })
-// The heights at which no card stands. A wire back to a card further left runs along one of them.
-const lanes = computed(() => {
-  const found: number[] = []
-  let low = -Infinity
-  for (const box of [...boxes.value].sort((left, right) => left.y - right.y)) {
-    if (Number.isFinite(low) && box.y > low + 8) found.push((low + box.y) / 2)
-    low = Math.max(low, box.y + box.height)
-  }
-  return found
+const ARROW = { type: MarkerType.ArrowClosed, color: 'context-stroke', width: 14, height: 14 }
+const drawnEdges = computed(() => props.edges.map((edge) => ({ ...edge, type: 'wire', markerEnd: ARROW })))
+const drawnNodes = computed(() => {
+  const [targetPosition, sourcePosition] = props.direction === 'right' ? [Position.Left, Position.Right] : [Position.Top, Position.Bottom]
+  return props.nodes.map((node) => ({ ...node, targetPosition, sourcePosition }))
 })
-const drawnEdges = computed(() => {
-  const at = new Map(boxes.value.map((box) => [box.id, box]))
-  return props.edges.map((edge) => {
-    const from = at.get(edge.source)
-    const to = at.get(edge.target)
-    if (!from || !to || to.x > from.x + from.width) return edge
-    const lane = lanes.value.filter((height) => height > from.y && height < to.y + to.height).at(-1)
-    return lane === undefined ? edge : { ...edge, type: 'fold', data: { ...edge.data, lane } }
+/** A wire past the cards between its ends; once one of them was moved it takes the short way. */
+function pathOf(edge: EdgeProps): string {
+  const [start, end] = [{ x: edge.sourceX, y: edge.sourceY }, { x: edge.targetX, y: edge.targetY }]
+  const ahead = props.direction === 'right' ? end.x - start.x : end.y - start.y
+  if (ahead < 8) return getBezierPath(edge)[0]
+  const still = [edge.sourceNode, edge.targetNode].every((node) => {
+    const at = props.nodes.find((entry) => entry.id === node.id)?.position
+    return at?.x === node.position.x && at.y === node.position.y
   })
-})
-const BEND = 16
-/** A wire with round corners: out of the card, along the lane between two rows and into the next row. */
-function foldPath(sx: number, sy: number, tx: number, ty: number, lane: number): string {
-  const radius = 8
-  const right = sx + BEND
-  const left = tx - BEND
-  return `M${sx} ${sy}H${right - radius}Q${right} ${sy} ${right} ${sy + radius}V${lane - radius}Q${right} ${lane} ${right - radius} ${lane}H${left + radius}Q${left} ${lane} ${left} ${lane + radius}V${ty - radius}Q${left} ${ty} ${left + radius} ${ty}H${tx}`
+  return wirePath([start, ...(still ? edge.data.bends ?? [] : []), end], props.direction)
 }
+const middleOf = (edge: EdgeProps) => edge.data.bends?.[1] ?? { x: (edge.sourceX + edge.targetX) / 2, y: (edge.sourceY + edge.targetY) / 2 }
+// The whole graph shows where it stays readable; else it starts at its first cards.
 async function fit() {
   if (!props.nodes.length || !pane.value) return fitView(FIT)
   const left = Math.min(...boxes.value.map((box) => box.x))
   const top = Math.min(...boxes.value.map((box) => box.y))
-  const right = Math.max(...boxes.value.map((box) => box.x + box.width))
-  const bottom = Math.max(...boxes.value.map((box) => box.y + box.height))
-  if (props.mode === 'run' || props.grow) {
-    const wide = Math.max(props.readable, Math.min(1, (pane.value.clientWidth - 2 * margin) / (right - left)))
-    const next = `${Math.round(Math.min(GROWN.most[props.mode], Math.max(GROWN.least, (bottom - top) * wide + 2 * margin + GROWN.bar)))}px`
-    if (grown.value !== next) {
-      grown.value = next
-      await nextTick()
-      if (!pane.value) return
-    }
+  const wide = Math.max(...boxes.value.map((box) => box.x + box.width)) - left
+  const tall = Math.max(...boxes.value.map((box) => box.y + box.height)) - top
+  const { readable, margin } = frameOf(pane.value.clientWidth)
+  const across = Math.max(readable, Math.min(1, (pane.value.clientWidth - 2 * margin) / wide))
+  const next = `${Math.round(Math.min(GROWN.most, Math.max(GROWN.least, tall * across + 2 * margin + GROWN.bar)))}px`
+  if (grown.value !== next) {
+    grown.value = next
+    await nextTick()
+    if (!pane.value) return
   }
   const { clientWidth: width, clientHeight: height } = pane.value
-  const fitted = Math.min(1, (width - 2 * margin) / (right - left), (height - 2 * margin) / (bottom - top))
-  // Where the cards only run on downward on a phone, their width decides the zoom.
-  const zoom = fitted >= props.readable ? fitted : width < 480 ? Math.max(props.readable, Math.min(1, (width - 2 * margin) / (right - left))) : props.readable
-  const x = fitted >= props.readable ? (width - (right - left) * zoom) / 2 - left * zoom : margin - left * zoom
-  const y = Math.max(margin, (height - (bottom - top) * zoom) / 2) - top * zoom
+  const zoom = Math.max(readable, Math.min(across, (height - 2 * margin) / tall))
+  const x = Math.max(margin, (width - wide * zoom) / 2) - left * zoom
+  const y = Math.max(margin, (height - tall * zoom) / 2) - top * zoom
   await setViewport({ x, y, zoom })
 }
 onNodesInitialized(() => void fit())
@@ -158,7 +145,8 @@ onMounted(() => {
     const next = Math.round(entry?.contentRect.width ?? 0)
     const tall = Math.round(entry?.contentRect.height ?? 0)
     const wider = next !== paneWidth
-    if (wider && next) emit('room', Math.floor((next - 2 * margin) / props.readable))
+    narrow.value = next > 0 && next < NARROW
+    if (wider && next) emit('room', Math.floor((next - 2 * frameOf(next).margin) / frameOf(next).readable))
     if (next && (wider || (tall !== paneHeight && !touched))) void nextTick(() => afterDraw())
     if (wider) touched = false
     paneWidth = next
@@ -199,6 +187,11 @@ function moved(event: NodeDragEvent) {
   for (const node of event.nodes) emit('move', node.id, { x: Math.round(node.position.x), y: Math.round(node.position.y) })
 }
 
+/** A click on a card opens it, like its Configure button; the cards of a run bring their own. */
+function clicked({ node }: NodeMouseEvent) {
+  if (node.type !== 'wf-run-step' && node.type !== 'wf-add' && node.type !== 'wf-conditions') emit('configure', node.id)
+}
+
 function relayout() {
   emit('layout')
   void nextTick(() => fit())
@@ -206,11 +199,11 @@ function relayout() {
 </script>
 
 <template>
-  <div class="workflow-canvas surface flex flex-col overflow-hidden" :style="{ height: grown ?? height }">
+  <div class="workflow-canvas surface flex flex-col overflow-hidden" :class="[mode === 'run' ? 'is-read' : 'h-full', narrow ? 'is-narrow' : '']" :style="{ minHeight: grown ?? `${GROWN.least}px` }">
     <div ref="pane" class="relative min-h-0 flex-1">
       <div class="absolute inset-0 bg-background">
         <VueFlow
-          :nodes="nodes"
+          :nodes="drawnNodes"
           :edges="drawnEdges"
           :nodes-connectable="editable"
           :nodes-draggable="true"
@@ -223,42 +216,43 @@ function relayout() {
           @connect="connected"
           @move-start="({ event }) => event && touch()"
           @node-drag-stop="moved"
+          @node-click="clicked"
           @edge-click="(event: EdgeMouseEvent) => emit('inspect', event.edge as unknown as CanvasEdge)"
         >
           <Background :gap="18" />
           <MiniMap v-if="nodes.length > MINIMAP_LIMIT" pannable zoomable />
-          <template #edge-fold="edge">
-            <BaseEdge :id="edge.id" :path="foldPath(edge.sourceX, edge.sourceY, edge.targetX, edge.targetY, edge.data.lane)" />
+          <template #edge-wire="edge">
+            <BaseEdge :id="edge.id" :path="pathOf(edge)" :marker-end="edge.markerEnd" :label="edge.label" :label-x="middleOf(edge).x" :label-y="middleOf(edge).y" :label-bg-padding="[6, 3]" :label-bg-border-radius="4" />
           </template>
           <template #node-wf-add>
             <div class="relative" data-next-step>
-              <Handle :id="FLOW_IN" type="target" :position="Position.Left" :connectable="false" />
-              <Button class="nodrag" @click.stop="emit('add')"><Plus class="size-4" /> Add tool</Button>
+              <Handle :id="FLOW_IN" type="target" :position="direction === 'right' ? Position.Left : Position.Top" :connectable="false" />
+              <Button class="nodrag w-full" @click.stop="emit('add')"><Plus class="size-4" /> Add tool</Button>
             </div>
           </template>
           <template #node-wf-input="{ data }">
-            <WorkflowInputNode :data="data" @configure="(id: string) => emit('configure', id)" />
+            <WorkflowInputNode :data="data" :direction="direction" @configure="(id: string) => emit('configure', id)" />
           </template>
           <template #node-wf-step="{ data }">
-            <WorkflowStepNode :data="data" @configure="(id: string) => emit('configure', id)" />
+            <WorkflowStepNode :data="data" :direction="direction" @configure="(id: string) => emit('configure', id)" />
           </template>
           <template #node-wf-subworkflow="{ data }">
-            <WorkflowSubworkflowNode :data="data" @configure="(id: string) => emit('configure', id)" />
+            <WorkflowSubworkflowNode :data="data" :direction="direction" @configure="(id: string) => emit('configure', id)" />
           </template>
           <template #node-wf-output="{ data }">
-            <WorkflowOutputNode :data="data" @configure="(id: string) => emit('configure', id)" />
+            <WorkflowOutputNode :data="data" :direction="direction" @configure="(id: string) => emit('configure', id)" />
           </template>
           <template #node-wf-run-step="{ data }">
-            <WorkflowRunStepNode :data="data" @open="(step: RunStepNodeData) => emit('open', step)" @expand="(step: string) => emit('expand', step)" />
+            <WorkflowRunStepNode :data="data" :direction="direction" @open="(step: RunStepNodeData) => emit('open', step)" @expand="(step: string) => emit('expand', step)" />
           </template>
           <template #node-wf-trigger="{ data }">
-            <TriggerNode :data="data" @configure="(id: string) => emit('configure', id)" />
+            <TriggerNode :data="data" :direction="direction" @configure="(id: string) => emit('configure', id)" />
           </template>
           <template #node-wf-conditions="{ data }">
-            <ConditionsNode :data="data" @configure="(id: string) => emit('configure', id)" />
+            <ConditionsNode :data="data" :direction="direction" @configure="(id: string) => emit('configure', id)" />
           </template>
           <template #node-wf-stage="{ data }">
-            <StageNode :data="data" @configure="(id: string) => emit('configure', id)" />
+            <StageNode :data="data" :direction="direction" @configure="(id: string) => emit('configure', id)" />
           </template>
         </VueFlow>
       </div>
@@ -292,61 +286,66 @@ function relayout() {
   padding: 0;
   border: none;
   background: transparent;
-  width: auto;
+  display: grid;
+}
+/* On a phone the name needs the room; a tap on the card opens it, and the button stays for screen readers. */
+.workflow-canvas.is-narrow .card-configure {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  opacity: 0;
 }
 .workflow-canvas .vue-flow__edge-path,
-.workflow-canvas .legend-plain {
-  stroke: hsl(var(--muted-foreground) / 0.6);
-  stroke-width: 1.75;
+.workflow-canvas .legend-start,
+.workflow-canvas .legend-after,
+.workflow-canvas .legend-scatter {
+  stroke: var(--mark-idle);
+  stroke-width: 1.5;
 }
 .workflow-canvas .vue-flow__edge.is-scatter .vue-flow__edge-path,
 .workflow-canvas .legend-scatter {
-  stroke: hsl(var(--muted-foreground) / 0.6);
-  stroke-width: 1.75;
   stroke-dasharray: 6 4;
+}
+.workflow-canvas .vue-flow__edge.is-after .vue-flow__edge-path,
+.workflow-canvas .legend-after {
+  stroke-dasharray: 2 4;
 }
 .workflow-canvas .vue-flow__edge.is-unknown .vue-flow__edge-path,
 .workflow-canvas .legend-unknown {
-  stroke: rgb(245 158 11);
+  stroke: var(--mark-warn);
   stroke-width: 1.75;
 }
 .workflow-canvas .vue-flow__edge.is-bad .vue-flow__edge-path,
 .workflow-canvas .legend-bad {
-  stroke: hsl(var(--destructive));
+  stroke: var(--mark-failed);
   stroke-width: 2;
 }
-.workflow-canvas .vue-flow__edge.is-scatter.is-unknown .vue-flow__edge-path,
-.workflow-canvas .vue-flow__edge.is-scatter.is-bad .vue-flow__edge-path {
-  stroke-dasharray: 6 4;
-}
 .workflow-canvas .vue-flow__edge.selected .vue-flow__edge-path {
-  stroke-width: 2.5;
+  stroke: var(--mark-royal);
+  stroke-width: 2;
 }
 .workflow-canvas .vue-flow__handle {
   width: 9px;
   height: 9px;
-  background: hsl(var(--primary));
+  background: var(--mark-royal);
   border: 2px solid hsl(var(--card));
-}
-.workflow-canvas .vue-flow__handle[data-handleid='flow-in'],
-.workflow-canvas .vue-flow__handle[data-handleid='flow-out'] {
-  background: hsl(var(--card));
-  border-color: hsl(var(--primary) / 0.55);
 }
 .workflow-canvas .vue-flow__handle.connectingfrom,
 .workflow-canvas .vue-flow__handle.valid {
-  background: rgb(16 185 129);
+  background: var(--mark-ok);
 }
-.workflow-canvas .vue-flow__edge.is-start .vue-flow__edge-path,
-.workflow-canvas .legend-start {
-  stroke: hsl(var(--primary) / 0.55);
-  stroke-width: 1.75;
-}
-.workflow-canvas .vue-flow__edge.is-after .vue-flow__edge-path,
-.workflow-canvas .legend-after {
-  stroke: hsl(var(--primary) / 0.55);
-  stroke-width: 1.75;
-  stroke-dasharray: 2 4;
+/* Starts and later steps join whole cards, and so does every wire of a graph to read: no dots there. */
+.workflow-canvas .vue-flow__handle[data-handleid='flow-in'],
+.workflow-canvas .vue-flow__handle[data-handleid='flow-out'],
+.workflow-canvas.is-read .vue-flow__handle {
+  width: 1px;
+  height: 1px;
+  min-width: 0;
+  min-height: 0;
+  border: 0;
+  opacity: 0;
+  pointer-events: none;
 }
 .workflow-canvas .vue-flow__edge-textbg {
   fill: hsl(var(--card));
@@ -354,6 +353,9 @@ function relayout() {
 .workflow-canvas .vue-flow__edge-text {
   fill: hsl(var(--muted-foreground));
   font-size: 11px;
+}
+.workflow-canvas .vue-flow__node {
+  cursor: pointer;
 }
 .workflow-canvas .vue-flow__minimap {
   background: hsl(var(--card));

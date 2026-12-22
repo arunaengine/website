@@ -4,24 +4,24 @@ import { Handle, Position } from '@vue-flow/core'
 import CardConfigure from '@/components/compute/workflows/CardConfigure.vue'
 import IconTile from '@/components/ui/IconTile.vue'
 import { FLOW_OUT, type TriggerNodeData } from '@/components/compute/workflows/nodeData'
+import type { Direction } from '@/lib/workflows/graphLayout'
 import { TRIGGER_ICONS } from './icons'
 
-defineProps<{ data: TriggerNodeData }>()
+defineProps<{ data: TriggerNodeData; direction: Direction }>()
 const emit = defineEmits<{ (e: 'configure', id: string): void }>()
 </script>
 
 <template>
-  <div class="surface w-[260px] text-left" :data-trigger="data.index">
-    <div class="relative flex items-center gap-2 px-3 pt-2">
+  <div class="surface relative text-left" :data-trigger="data.index">
+    <Handle :id="FLOW_OUT" type="source" :position="direction === 'right' ? Position.Right : Position.Bottom" :connectable="false" />
+    <div class="flex items-center gap-2.5 px-3 py-2.5">
       <IconTile :icon="TRIGGER_ICONS[data.triggerKind]" tone="indigo" size="sm" />
       <div class="min-w-0 flex-1">
-        <p class="truncate text-xs font-semibold text-foreground">{{ data.title }}</p>
+        <p class="truncate text-[13px] font-semibold leading-[18px] text-foreground">{{ data.title }}</p>
         <p class="text-xs text-muted-foreground">Trigger</p>
       </div>
       <CardConfigure :label="data.editable ? 'Configure' : 'Details'" @click.stop="emit('configure', data.id)" />
-      <Handle :id="FLOW_OUT" type="source" :position="Position.Right" :connectable="false" />
     </div>
-    <p v-if="data.line !== data.title" class="px-3 pt-1.5 text-xs text-foreground">{{ data.line }}</p>
-    <div class="h-2.5" aria-hidden="true" />
+    <p v-if="data.line !== data.title" class="px-3 pb-2.5 text-xs text-foreground">{{ data.line }}</p>
   </div>
 </template>

@@ -9,9 +9,10 @@ import IconTile, { type TileTone } from '@/components/ui/IconTile.vue'
 import NodeLabel from '@/components/ui/NodeLabel.vue'
 import { formatCount } from '@/lib/formatCount'
 import { STATE_WORDS } from '@/lib/terms'
-import { RUN_IN, RUN_OUT, type RunNodeState, type RunStepNodeData } from './nodeData'
+import type { Direction } from '@/lib/workflows/graphLayout'
+import { RUN_IN, RUN_OUT, runTool, type RunNodeState, type RunStepNodeData } from './nodeData'
 
-const props = defineProps<{ data: RunStepNodeData }>()
+const props = defineProps<{ data: RunStepNodeData; direction: Direction }>()
 const emit = defineEmits<{ (e: 'open', data: RunStepNodeData): void; (e: 'expand', step: string): void }>()
 
 // The frame and the state word carry the state; the word keeps the colour of the frame.
@@ -19,7 +20,7 @@ const LOOK: Record<RunNodeState, { label: string; frame: string; text: string; i
   queued: { label: 'Queued', frame: 'border-border', text: 'text-muted-foreground', icon: Clock, tone: 'muted' },
   running: { label: 'Running', frame: 'border-mark-sky', text: 'text-status-running', icon: LoaderCircle, tone: 'running' },
   succeeded: { label: STATE_WORDS.completed, frame: 'border-mark-ok', text: 'text-status-ok', icon: CircleCheck, tone: 'ok' },
-  cached: { label: 'From cache', frame: 'border-tone-navy-edge', text: 'text-tone-navy', icon: Zap, tone: 'indigo' },
+  cached: { label: 'From cache', frame: 'border-mark-indigo', text: 'text-tone-indigo', icon: Zap, tone: 'indigo' },
   failed: { label: 'Failed', frame: 'border-mark-failed', text: 'text-status-failed', icon: CircleX, tone: 'failed' },
   cancelled: { label: 'Canceled', frame: 'border-dashed border-border', text: 'text-muted-foreground', icon: Ban, tone: 'muted' },
   unknown: { label: 'Unknown', frame: 'border-border', text: 'text-muted-foreground', icon: CircleHelp, tone: 'muted' },
@@ -40,16 +41,16 @@ const counts = computed(() => COUNTED
   .filter((entry) => entry.value > 0))
 const heading = computed(() => (props.data.index !== null ? `${props.data.title} #${props.data.index + 1}` : props.data.title))
 // The tool is named only where its name says more than the step's.
-const tool = computed(() => (props.data.tool.toLowerCase() === props.data.title.toLowerCase() ? (props.data.step === props.data.title ? '' : props.data.step) : props.data.tool))
+const tool = computed(() => runTool(props.data))
 </script>
 
 <template>
-  <div class="surface w-[214px] border text-left" :class="look.frame" :data-run-step="data.id" :data-state="data.state">
-    <Handle :id="RUN_IN" type="target" :position="Position.Left" :connectable="false" />
+  <div class="surface border text-left" :class="look.frame" :data-run-step="data.id" :data-state="data.state">
+    <Handle :id="RUN_IN" type="target" :position="direction === 'right' ? Position.Left : Position.Top" :connectable="false" />
     <button type="button" class="nodrag flex w-full items-start gap-2.5 px-3 py-2.5 text-left hover:bg-muted/40" @click="emit('open', data)">
       <IconTile :icon="look.icon" :tone="look.tone" size="sm" />
       <span class="min-w-0 flex-1">
-      <span class="block truncate text-[13px] font-semibold leading-[18px] text-foreground" :title="heading">{{ heading }}</span>
+      <span class="line-clamp-2 text-[13px] font-semibold leading-[18px] text-foreground [overflow-wrap:anywhere]" :title="heading">{{ heading }}</span>
       <span v-if="tool" class="block truncate text-xs text-muted-foreground" :title="data.tool">{{ tool }}</span>
       <span class="mt-0.5 flex min-w-0 items-center gap-x-2 text-xs text-muted-foreground">
         <span class="font-medium" :class="look.text">{{ look.label }}</span>
@@ -65,6 +66,6 @@ const tool = computed(() => (props.data.tool.toLowerCase() === props.data.title.
       </p>
       <Button variant="outline" size="sm" class="nodrag mt-1.5 h-7 w-full text-xs" @click.stop="emit('expand', data.step)">Expand tasks</Button>
     </div>
-    <Handle :id="RUN_OUT" type="source" :position="Position.Right" :connectable="false" />
+    <Handle :id="RUN_OUT" type="source" :position="direction === 'right' ? Position.Right : Position.Bottom" :connectable="false" />
   </div>
 </template>
