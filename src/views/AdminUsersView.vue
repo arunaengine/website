@@ -396,7 +396,7 @@ const sharedGroups = computed(() => {
               <tr
                 v-for="row in visibleRows"
                 :key="row.user.user_id"
-                class="border-b border-border/60 last:border-b-0 hover:bg-muted/40"
+                class="border-b border-border-subtle last:border-b-0 hover:bg-muted/40"
               >
                 <td class="px-5 py-3">
                   <RouterLink :to="{ name: 'user', params: { id: row.user.user_id } }" class="font-medium text-foreground hover:underline">{{ row.user.name || 'Unnamed user' }}</RouterLink>
@@ -449,11 +449,11 @@ const sharedGroups = computed(() => {
           </table>
         </div>
 
-        <div v-if="adminError" class="border-t border-border px-5 py-2 text-xs text-destructive">{{ adminError }}</div>
+        <div v-if="adminError" class="border-t border-border-subtle px-5 py-2 text-xs text-destructive">{{ adminError }}</div>
 
         <footer
           v-if="!activeError && (searching ? searchPage > 0 || searchNext : pageIndex > 0 || nextCursor)"
-          class="flex items-center justify-between gap-3 border-t border-border bg-muted/20 px-5 py-2 text-xs text-muted-foreground"
+          class="flex items-center justify-between gap-3 border-t border-border-subtle bg-muted/20 px-5 py-2 text-xs text-muted-foreground"
           :aria-busy="activeLoading"
         >
           <span class="flex items-center gap-2" aria-live="polite">

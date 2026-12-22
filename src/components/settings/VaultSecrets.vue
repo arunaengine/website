@@ -125,7 +125,7 @@ async function confirmRemove() {
     </div>
 
     <p v-if="!sorted.length" class="text-xs text-muted-foreground">No private secrets yet.</p>
-    <ul v-else class="divide-y divide-border rounded-md border border-border">
+    <ul v-else class="divide-y divide-border-subtle rounded-md border border-border">
       <li v-for="entry in shown" :key="entry.id" class="px-3 py-2.5" :data-private="entry.name">
         <div class="flex flex-wrap items-center gap-2">
           <div class="min-w-0 flex-1">

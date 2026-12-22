@@ -36,7 +36,7 @@ function submitPassword() {
 
 <template>
   <div class="flex min-h-full flex-col bg-background">
-    <div class="sticky top-0 z-30 border-b border-border/80 bg-background/90 backdrop-blur-xl">
+    <div class="sticky top-0 z-30 border-b border-border-subtle bg-background/90 backdrop-blur-xl">
       <div class="flex h-14 w-full items-center gap-3 px-4 sm:px-6">
         <RouterLink to="/" aria-label="Aruna home"><AppLogo :size="22" /></RouterLink>
         <span class="flex-1"></span>

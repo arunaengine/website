@@ -237,7 +237,7 @@ async function submit() {
           <span class="text-xs font-medium text-foreground">Where is it stored?</span>
           <div class="mt-2 overflow-x-auto rounded-md border border-border">
             <table class="w-full text-left text-xs">
-              <thead class="border-b border-border bg-muted/40 text-muted-foreground">
+              <thead class="border-b border-border-subtle bg-muted/40 text-muted-foreground">
                 <tr>
                   <th class="w-8 px-3 py-2"><span class="sr-only">Choose</span></th>
                   <th class="px-3 py-2 font-medium">Place</th>
@@ -250,7 +250,7 @@ async function submit() {
                 <tr
                   v-for="entry in places"
                   :key="entry.nodeId"
-                  class="border-b border-border/70 last:border-0"
+                  class="border-b border-border-subtle last:border-0"
                   :class="[
                     entry.nodeId === nodeId ? 'bg-primary/5' : '',
                     blocked(entry) ? 'opacity-60' : 'cursor-pointer hover:bg-muted/50',

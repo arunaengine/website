@@ -455,7 +455,7 @@ const pageDescription = computed(() =>
           </template>
         </SectionHeading>
         <div class="grid overflow-hidden rounded-xl border border-border-subtle bg-card shadow-sm dark:shadow-none lg:grid-cols-[minmax(480px,34%)_minmax(0,1fr)]">
-          <div class="relative h-[360px] overflow-hidden border-b border-border/60 bg-background lg:h-auto lg:min-h-[280px] lg:border-b-0 lg:border-r">
+          <div class="relative h-[360px] overflow-hidden border-b border-border-subtle bg-background lg:h-auto lg:min-h-[280px] lg:border-b-0 lg:border-r">
             <RealmTopology
               :nodes="infraNodes"
               :local-peer-id="(realmView?.info ?? nodeInfo)?.node.peer_id"

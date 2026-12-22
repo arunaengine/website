@@ -66,7 +66,7 @@ function leave(): void {
         class="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-aruna-aqua/60 to-transparent"
       />
       <div class="grid md:grid-cols-[0.95fr_1.05fr]">
-        <div class="relative overflow-hidden border-b border-border/70 p-6 md:border-b-0 md:border-r md:p-7">
+        <div class="relative overflow-hidden border-b border-border-subtle p-6 md:border-b-0 md:border-r md:p-7">
           <div
             aria-hidden="true"
             class="grid-faint pointer-events-none absolute inset-0 [mask-image:radial-gradient(ellipse_at_0%_0%,black_35%,transparent_80%)]"
@@ -141,7 +141,7 @@ function leave(): void {
             </Button>
           </template>
 
-          <div class="border-t border-border/70 pt-3">
+          <div class="border-t border-border-subtle pt-3">
             <Button variant="ghost" size="sm" class="-ml-2" @click="leave">Skip for now</Button>
             <p class="mt-1 text-xs text-muted-foreground">
               The portal opens without a node of your own. Enroll this device later under This computer.

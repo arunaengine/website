@@ -157,7 +157,7 @@ function continueInPanel() {
       aria-label="Chat list"
       class="hidden w-72 max-w-[80vw] shrink-0 flex-col border-r border-border bg-muted/20 md:flex"
     >
-      <div class="flex h-12 shrink-0 items-center justify-end gap-1 border-b border-border px-2">
+      <div class="flex h-12 shrink-0 items-center justify-end gap-1 border-b border-border-subtle px-2">
         <Button
           variant="ghost"
           size="icon-sm"
@@ -181,7 +181,7 @@ function continueInPanel() {
       </div>
       <AssistantHistory v-if="historyReady" :read-only="!available" class="min-h-0 flex-1" />
       <div v-else class="min-h-0 flex-1" aria-hidden="true" />
-      <div class="shrink-0 border-t border-border p-2">
+      <div class="shrink-0 border-t border-border-subtle p-2">
         <Button
           variant="outline"
           size="sm"
@@ -196,13 +196,13 @@ function continueInPanel() {
 
     <Sheet :open="drawerOpen && !wide" @update:open="(value: boolean) => (drawerOpen = value)">
       <SheetContent side="left" class="flex w-80 max-w-[85vw] flex-col gap-0 p-0">
-        <div class="flex h-12 shrink-0 items-center border-b border-border px-3 pr-12">
+        <div class="flex h-12 shrink-0 items-center border-b border-border-subtle px-3 pr-12">
           <DialogTitle class="sr-only">Chats</DialogTitle>
           <DialogDescription class="sr-only">Your chats with the assistant.</DialogDescription>
         </div>
         <AssistantHistory v-if="historyReady" :read-only="!available" class="min-h-0 flex-1" />
         <div v-else class="min-h-0 flex-1" aria-hidden="true" />
-        <div class="shrink-0 border-t border-border p-2">
+        <div class="shrink-0 border-t border-border-subtle p-2">
           <Button
             variant="outline"
             size="sm"
@@ -217,7 +217,7 @@ function continueInPanel() {
     </Sheet>
 
     <div class="flex min-w-0 flex-1 flex-col">
-      <header class="sticky top-0 z-10 flex h-12 shrink-0 items-center gap-2 border-b border-border bg-background px-3">
+      <header class="sticky top-0 z-10 flex h-12 shrink-0 items-center gap-2 border-b border-border-subtle bg-background px-3">
         <Button
           v-if="!railOpen"
           variant="ghost"

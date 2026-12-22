@@ -351,7 +351,7 @@ const canSaveRealm = computed(() => Boolean(host.value.trim() && from.value.trim
                   </label>
                 </fieldset>
               </div>
-              <div v-if="realm.configured || optIn" class="flex flex-wrap items-center justify-between gap-3 border-t border-border px-5 py-3">
+              <div v-if="realm.configured || optIn" class="flex flex-wrap items-center justify-between gap-3 border-t border-border-subtle px-5 py-3">
                 <p class="min-w-0 text-xs" :class="emailError ? 'text-destructive' : 'text-muted-foreground'">
                   {{ emailError ?? (optIn ? `On since ${formatDateTime(optIn.created_at_ms)}` : 'Off') }}
                 </p>
@@ -380,7 +380,7 @@ const canSaveRealm = computed(() => Boolean(host.value.trim() && from.value.trim
                   <CopyButton :value="secret" label="Copy the signing secret" />
                 </div>
               </Notice>
-              <div class="flex flex-wrap items-center justify-between gap-3 border-t border-border px-5 py-3">
+              <div class="flex flex-wrap items-center justify-between gap-3 border-t border-border-subtle px-5 py-3">
                 <p class="min-w-0 text-xs" :class="hookError ? 'text-destructive' : 'text-muted-foreground'">{{ hookError ?? (hook ? 'On' : 'Off') }}</p>
                 <div class="flex gap-2">
                   <Button v-if="hook" size="sm" variant="outline" :disabled="Boolean(busy)" @click="removeHook">Remove</Button>
@@ -428,7 +428,7 @@ const canSaveRealm = computed(() => Boolean(host.value.trim() && from.value.trim
               <Input id="notify-realm-from" v-model="from" class="mt-1" placeholder="Aruna <aruna@example.org>" />
             </div>
           </div>
-          <div class="flex flex-wrap items-center justify-between gap-3 border-t border-border px-5 py-3">
+          <div class="flex flex-wrap items-center justify-between gap-3 border-t border-border-subtle px-5 py-3">
             <p class="min-w-0 text-xs" :class="realmError ? 'text-destructive' : 'text-muted-foreground'">
               {{ realmError ?? (portInvalid ? 'The port is a number from 1 to 65535.' : needsPassword ? needsPassword : passwordWithoutUser ? 'A password needs a username.' : realm.configured ? 'On' : 'Off') }}
             </p>

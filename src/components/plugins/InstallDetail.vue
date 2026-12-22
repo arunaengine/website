@@ -217,7 +217,7 @@ const headerActions = computed(() => props.actions.map((group) => group.filter((
         <ErrorPanel v-else-if="runs.state.value === 'error'" :message="unreadable(runs.error.value)" @retry="runs.reload" />
         <EmptyState v-else-if="!allRuns.length" title="No runs yet" :description="`Runs appear here ${view.summary.triggers.length === 1 && view.summary.triggers[0] === 'manual' ? 'when someone starts one by hand' : triggerList(view.summary.triggers).toLowerCase()}.`" />
         <div v-else class="surface overflow-hidden">
-          <div v-if="many" class="border-b border-border px-4 py-2.5"><FilterChips v-model="chip" :options="chips" aria-label="Filter runs by state" @update:model-value="page = 1" /></div>
+          <div v-if="many" class="border-b border-border-subtle px-4 py-2.5"><FilterChips v-model="chip" :options="chips" aria-label="Filter runs by state" @update:model-value="page = 1" /></div>
           <table class="data-table data-table-tall">
             <thead><tr><th class="hidden w-12 pl-4 pr-0 sm:table-cell"><span class="sr-only">Kind</span></th><th class="pl-4">Run</th><th>State</th><th class="hidden sm:table-cell">Started</th><th class="hidden whitespace-nowrap text-right sm:table-cell">Attempts</th><th class="text-right"><span class="sr-only">Actions</span></th></tr></thead>
             <tbody>
@@ -240,7 +240,7 @@ const headerActions = computed(() => props.actions.map((group) => group.filter((
               <tr v-if="!pageRuns.length"><td colspan="6" class="py-6 text-center text-xs text-muted-foreground">No run in this state.</td></tr>
             </tbody>
           </table>
-          <div v-if="shownRuns.length > 10" class="border-t border-border px-4 py-2"><ListPager v-model:page="page" v-model:page-size="size" :total="shownRuns.length" /></div>
+          <div v-if="shownRuns.length > 10" class="border-t border-border-subtle px-4 py-2"><ListPager v-model:page="page" v-model:page-size="size" :total="shownRuns.length" /></div>
         </div>
       </TabsContent>
 

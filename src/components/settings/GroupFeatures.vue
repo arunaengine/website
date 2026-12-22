@@ -164,7 +164,7 @@ function confirmDiscard() {
         <div class="grid gap-x-8 gap-y-5 p-5 lg:grid-cols-2">
           <div v-for="group in FEATURE_GROUPS" :key="group.label">
             <h4 class="text-xs font-semibold text-muted-foreground">{{ group.label }}</h4>
-            <ul class="mt-1 divide-y divide-border">
+            <ul class="mt-1 divide-y divide-border-subtle">
               <!-- On a narrow screen the controls move below the text instead of past the right edge. -->
               <li v-for="info in group.features" :key="info.key" class="flex flex-wrap items-center gap-x-4 gap-y-2 py-2.5">
                 <component :is="info.icon" class="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />

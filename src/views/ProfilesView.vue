@@ -352,7 +352,7 @@ function constraintSummary(rule: ProfilePropertyRule): string[] {
         </SectionHeading>
         <Input v-if="visibleProfiles.length > 10" v-model="profileList.query.value" type="search" class="mb-2 h-8 text-xs" placeholder="Find a profile" aria-label="Find a profile" />
         <div class="surface max-h-[80vh] overflow-y-auto scrollbar-thin">
-        <ul v-if="visibleProfiles.length" class="divide-y divide-border">
+        <ul v-if="visibleProfiles.length" class="divide-y divide-border-subtle">
           <li v-for="profile in profileList.items.value" :key="profile.documentId ?? profile.id">
             <button
               type="button"
@@ -376,7 +376,7 @@ function constraintSummary(rule: ProfilePropertyRule): string[] {
         <div v-else class="p-8 text-center text-xs text-muted-foreground">
           No visible profiles under <code>profiles/</code>.
         </div>
-        <ListPager v-if="profileList.total.value > 10" v-model:page="profileList.page.value" v-model:page-size="profileList.pageSize.value" :total="profileList.total.value" class="border-t border-border" />
+        <ListPager v-if="profileList.total.value > 10" v-model:page="profileList.page.value" v-model:page-size="profileList.pageSize.value" :total="profileList.total.value" class="border-t border-border-subtle" />
         </div>
       </aside>
 
@@ -494,7 +494,7 @@ function constraintSummary(rule: ProfilePropertyRule): string[] {
         <!-- Grouped entity-rule sections: what entities this profile expects and how they must be described. -->
         <template v-if="selectedRuleState !== 'unavailable' && selected.entityRules.length">
           <div v-for="entry in entityRulesWithObligation" :key="entry.rule.id" class="surface overflow-hidden">
-            <header class="border-b border-border px-5 py-4">
+            <header class="border-b border-border-subtle px-5 py-4">
               <div class="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm text-foreground">
                 <component :is="OBLIGATION_ICON[entry.obligation]" class="size-4 text-muted-foreground" aria-hidden="true" />
                 <b class="font-semibold text-aruna-navy">{{ entityTypeLabel(entry.rule.type) }}</b>
@@ -515,7 +515,7 @@ function constraintSummary(rule: ProfilePropertyRule): string[] {
                   <span class="font-normal tabular-nums text-muted-foreground">{{ group.rules.length }}</span>
                   <InfoHint :label="PROFILE_OBLIGATION_LABELS[group.obligation].help" :name="`About ${PROFILE_OBLIGATION_LABELS[group.obligation].label}`" />
                 </h4>
-                <ul class="divide-y divide-border/60">
+                <ul class="divide-y divide-border-subtle">
                   <li v-for="rule in group.rules" :key="rule.id" class="px-5 py-3">
                     <div class="flex flex-wrap items-center gap-2">
                       <span class="text-sm font-medium text-foreground">{{ rule.label }}</span>

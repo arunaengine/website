@@ -242,7 +242,7 @@ async function quit(): Promise<void> {
 
       <Notice v-if="failure" tone="error">{{ failure }}</Notice>
 
-      <div class="space-y-2 border-t border-border pt-4">
+      <div class="space-y-2 border-t border-border-subtle pt-4">
         <p class="text-xs leading-relaxed text-muted-foreground">
           Update does not work? You can start from scratch. This deletes what Aruna keeps on this computer. Data that
           exists only on this computer is lost, and your folder links disappear. The files in your linked folders stay

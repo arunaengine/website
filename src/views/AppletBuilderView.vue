@@ -231,7 +231,7 @@ const appletsLink = useSectionLink('applets', '#monitor-applets')
             <SectionHeading :title="draft.way === 'guided' || locked ? 'The applet so far' : 'Fill in the form'" :icon="draft.way === 'guided' || locked ? AppWindow : Pencil" />
             <div class="surface p-5">
               <BuilderParts :taken="failure?.taken" :locked="locked" />
-              <p v-if="!locked" class="mt-4 border-t border-border pt-4 text-xs text-muted-foreground">Need more than this form offers? Once it is saved you can change its files on its Source tab.</p>
+              <p v-if="!locked" class="mt-4 border-t border-border-subtle pt-4 text-xs text-muted-foreground">Need more than this form offers? Once it is saved you can change its files on its Source tab.</p>
             </div>
           </section>
           <section>

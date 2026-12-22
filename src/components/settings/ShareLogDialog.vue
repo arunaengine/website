@@ -102,7 +102,7 @@ function fileLink(key: string) {
               </tr>
             </thead>
             <tbody>
-              <tr v-for="entry in shown" :key="entry.id" class="border-t border-border">
+              <tr v-for="entry in shown" :key="entry.id" class="border-t border-border-subtle">
                 <td class="whitespace-nowrap px-4 py-2 text-muted-foreground">{{ formatDateTime(entry.at) }}</td>
                 <td class="px-4 py-2 text-foreground">{{ ACTIONS[entry.action] ?? entry.action }}</td>
                 <td class="max-w-[18rem] truncate px-4 py-2" :title="entry.key ?? undefined">
@@ -117,7 +117,7 @@ function fileLink(key: string) {
             </tbody>
           </table>
         </div>
-        <ListPager v-if="entries.length > 10" v-model:page="page" v-model:page-size="pageSize" :total="entries.length" class="border-t border-border" />
+        <ListPager v-if="entries.length > 10" v-model:page="page" v-model:page-size="pageSize" :total="entries.length" class="border-t border-border-subtle" />
       </div>
     </DialogContent>
   </Dialog>

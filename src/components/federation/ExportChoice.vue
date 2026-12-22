@@ -110,7 +110,7 @@ function send() {
       <Spinner v-if="picker.state.value === 'loading' && !matches.length" show-label label="Finding datasets…" class="mt-3 text-xs" />
       <Notice v-else-if="picker.state.value === 'failed'" tone="error" class="mt-3">{{ picker.error.value }}</Notice>
       <p v-else-if="!matches.length" class="mt-3 text-sm text-muted-foreground">No datasets found.</p>
-      <ul v-else class="mt-2 max-h-72 divide-y divide-border overflow-y-auto rounded-md border border-border">
+      <ul v-else class="mt-2 max-h-72 divide-y divide-border-subtle overflow-y-auto rounded-md border border-border">
         <li v-for="doc in matches" :key="doc.ulid">
           <button type="button" class="w-full px-3 py-2 text-left text-sm hover:bg-muted/60" @click="chosen = doc">
             {{ doc.title }}
@@ -154,7 +154,7 @@ function send() {
         <Notice v-if="filesError" tone="error">{{ filesError }}</Notice>
         <Spinner v-else-if="!files" show-label label="Loading files…" class="text-xs" />
         <p v-else-if="!files.length" class="text-sm text-muted-foreground">This dataset has no files to copy.</p>
-        <div v-else class="divide-y divide-border rounded-md border border-border">
+        <div v-else class="divide-y divide-border-subtle rounded-md border border-border">
           <label v-for="file in files" :key="file.id" class="flex items-center gap-2.5 px-3 py-2 text-sm">
             <input v-model="checked" type="checkbox" :value="file.id" />
             <FileText class="h-4 w-4 text-muted-foreground" aria-hidden="true" />

@@ -300,7 +300,7 @@ async function runPrunePass() {
         </SectionHeading>
         <div class="surface overflow-hidden">
 
-        <p v-if="ackError" class="border-b border-border bg-destructive/5 px-5 py-2 text-xs text-destructive">
+        <p v-if="ackError" class="border-b border-border-subtle bg-destructive/5 px-5 py-2 text-xs text-destructive">
           Acknowledge failed: {{ ackError }}
         </p>
 
@@ -343,7 +343,7 @@ async function runPrunePass() {
               <tr
                 v-for="record in records"
                 :key="record.id"
-                class="border-b border-border/60 last:border-b-0 hover:bg-muted/40"
+                class="border-b border-border-subtle last:border-b-0 hover:bg-muted/40"
               >
                 <td class="px-5 py-3">
                   <Badge v-if="record.family" variant="secondary" class="font-mono">{{ record.family }}</Badge>
@@ -391,7 +391,7 @@ async function runPrunePass() {
 
         <footer
           v-if="!listError && (pageIndex > 0 || nextCursor)"
-          class="flex items-center justify-between gap-3 border-t border-border bg-muted/20 px-5 py-2 text-xs text-muted-foreground"
+          class="flex items-center justify-between gap-3 border-t border-border-subtle bg-muted/20 px-5 py-2 text-xs text-muted-foreground"
           :aria-busy="listLoading"
         >
           <span class="flex items-center gap-2" aria-live="polite">

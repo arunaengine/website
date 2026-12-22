@@ -127,7 +127,7 @@ function markOnly(event: Event, n: ApiNotification) {
       </Button>
     </DropdownMenuTrigger>
     <DropdownMenuContent align="end" class="w-96 max-w-[calc(100vw-2rem)] p-0">
-      <div class="flex items-center justify-between border-b border-border px-3 py-2">
+      <div class="flex items-center justify-between border-b border-border-subtle px-3 py-2">
         <span class="text-sm font-medium">Notifications</span>
         <Button
           variant="ghost"
@@ -161,7 +161,7 @@ function markOnly(event: Event, n: ApiNotification) {
           <DropdownMenuItem
             v-for="{ n, display } in pageRows"
             :key="n.id"
-            class="group items-start gap-3 border-b border-border/60 px-3 py-2.5 last:border-0"
+            class="group items-start gap-3 border-b border-border-subtle px-3 py-2.5 last:border-0"
             @select="openNotification(n)"
           >
             <component :is="display.icon" class="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
@@ -210,7 +210,7 @@ function markOnly(event: Event, n: ApiNotification) {
           </div>
         </template>
       </div>
-      <div v-if="watchesAvailable && shown('watches')" class="border-t border-border">
+      <div v-if="watchesAvailable && shown('watches')" class="border-t border-border-subtle">
         <DropdownMenuItem
           class="gap-2 px-3 py-2 text-xs text-muted-foreground"
           @select="router.push({ name: 'settings-watches' })"

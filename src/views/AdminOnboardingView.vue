@@ -366,7 +366,7 @@ const secretRows = computed<SecretRow[]>(() =>
       <section aria-labelledby="onboarding-wizard-heading">
         <SectionHeading id="onboarding-wizard-heading" title="Add a node" :icon="ServerCog" />
         <div class="surface">
-        <div class="border-b border-border px-5 py-4">
+        <div class="border-b border-border-subtle px-5 py-4">
           <WizardSteps :steps="wizardSteps" :current="currentStep" />
         </div>
 

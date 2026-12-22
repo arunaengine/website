@@ -176,7 +176,7 @@ function confirmDiscard() {
         <div class="grid gap-x-8 gap-y-5 p-5 lg:grid-cols-2">
           <div v-for="group in FEATURE_GROUPS" :key="group.label">
             <h4 class="text-xs font-semibold text-muted-foreground">{{ group.label }}</h4>
-            <ul class="mt-1 divide-y divide-border">
+            <ul class="mt-1 divide-y divide-border-subtle">
               <!-- On a narrow screen the controls move below the text instead of past the right edge. -->
               <li v-for="info in group.features" :key="info.key" class="flex flex-wrap items-center gap-x-4 gap-y-2 py-2.5">
                 <component :is="info.icon" class="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
@@ -224,7 +224,7 @@ function confirmDiscard() {
             </ul>
           </div>
         </div>
-        <div v-if="draft && !readOnly" class="space-y-2 border-t border-border px-5 py-3">
+        <div v-if="draft && !readOnly" class="space-y-2 border-t border-border-subtle px-5 py-3">
           <p class="text-sm font-medium text-foreground">{{ changed.length }} change{{ changed.length === 1 ? '' : 's' }} not saved</p>
           <FeatureConsequences :before="stored" :after="current" :nodes="views" :legacy-compute="legacyCompute" :group-name="policy.groupName" after-lines />
         </div>
@@ -238,8 +238,8 @@ function confirmDiscard() {
       </p>
       <div class="surface overflow-hidden">
         <table class="w-full text-sm">
-          <thead><tr class="border-b border-border text-left text-xs text-muted-foreground"><th class="px-5 py-2 font-medium">Switch</th><th class="px-5 py-2 font-medium">Value</th></tr></thead>
-          <tbody class="divide-y divide-border">
+          <thead><tr class="border-b border-border-subtle text-left text-xs text-muted-foreground"><th class="px-5 py-2 font-medium">Switch</th><th class="px-5 py-2 font-medium">Value</th></tr></thead>
+          <tbody class="divide-y divide-border-subtle">
             <tr v-for="row in olderRows" :key="row.key"><td class="px-5 py-2">{{ row.label }}</td><td class="px-5 py-2">{{ row.value }}</td></tr>
           </tbody>
         </table>

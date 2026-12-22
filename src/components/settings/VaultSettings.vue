@@ -160,7 +160,7 @@ async function confirmReset() {
           <dd class="truncate font-mono text-xs" :title="activeKeyId ?? undefined">{{ activeKeyId ?? 'None' }}</dd>
         </div>
       </dl>
-      <VaultSecrets class="mt-4 border-t border-border pt-4" />
+      <VaultSecrets class="mt-4 border-t border-border-subtle pt-4" />
       </template>
     </div>
 

@@ -178,7 +178,7 @@ async function allowLogin() {
 <template>
   <div class="flex min-h-full justify-center bg-background px-4 py-6">
     <div class="surface w-full max-w-md self-start overflow-hidden">
-      <header class="flex items-center gap-2 border-b border-border px-5 py-3">
+      <header class="flex items-center gap-2 border-b border-border-subtle px-5 py-3">
         <span class="grid h-6 w-6 place-items-center rounded text-white" :style="{ backgroundColor: realm.color }">
           <Globe2 class="h-3.5 w-3.5" />
         </span>

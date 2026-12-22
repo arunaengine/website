@@ -65,7 +65,7 @@ onUpdated(mark)
 
 <template>
   <div class="flex min-h-0 min-w-0 flex-col">
-    <div class="relative border-b border-border bg-muted/40 px-3 py-2">
+    <div class="relative border-b border-border-subtle bg-muted/40 px-3 py-2">
       <Search
         class="pointer-events-none absolute left-5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
         aria-hidden="true"
@@ -86,7 +86,7 @@ onUpdated(mark)
     <div ref="list" role="listbox" class="scrollbar-thin max-h-[50vh] min-h-0 min-w-0 flex-1 overflow-y-auto p-2">
       <slot />
     </div>
-    <div v-if="$slots.footer" class="min-w-0 border-t border-border px-3 py-2">
+    <div v-if="$slots.footer" class="min-w-0 border-t border-border-subtle px-3 py-2">
       <slot name="footer" />
     </div>
   </div>

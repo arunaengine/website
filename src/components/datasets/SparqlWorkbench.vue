@@ -61,7 +61,7 @@ const sparqlModeOptions = Object.entries(SPARQL_MODE_LABELS).map(([value, label]
   </section>
 
   <section v-if="sparqlFailure" class="surface overflow-hidden">
-    <header class="flex flex-wrap items-center gap-2 border-b border-border bg-muted/20 px-4 py-2.5 text-xs text-muted-foreground">
+    <header class="flex flex-wrap items-center gap-2 border-b border-border-subtle bg-muted/20 px-4 py-2.5 text-xs text-muted-foreground">
       <Badge variant="destructive" size="sm">Unavailable</Badge>
       <span v-if="sparqlFailureMode">Mode: {{ sparqlModeLabels[sparqlFailureMode] }}</span>
       <span v-if="documentScope" class="font-mono">Fixed dataset scope: {{ documentScope }}</span>
@@ -75,7 +75,7 @@ const sparqlModeOptions = Object.entries(SPARQL_MODE_LABELS).map(([value, label]
   </section>
 
   <section v-if="sparqlResult" class="surface overflow-hidden">
-    <header class="flex flex-wrap items-center gap-2 border-b border-border bg-muted/20 px-4 py-2.5 text-xs text-muted-foreground">
+    <header class="flex flex-wrap items-center gap-2 border-b border-border-subtle bg-muted/20 px-4 py-2.5 text-xs text-muted-foreground">
       <Badge
         :variant="sparqlCoverageStatus(sparqlResult) === 'Complete' ? 'success' : sparqlCoverageStatus(sparqlResult) === 'Partial' ? 'warn' : 'destructive'"
         size="sm"
@@ -107,7 +107,7 @@ const sparqlModeOptions = Object.entries(SPARQL_MODE_LABELS).map(([value, label]
           <tr><th v-for="column in sparqlResult.columns" :key="column" class="px-3 py-2 text-left font-semibold">{{ column }}</th></tr>
         </thead>
         <tbody>
-          <tr v-for="(row, index) in sparqlResult.rows" :key="index" class="border-t border-border">
+          <tr v-for="(row, index) in sparqlResult.rows" :key="index" class="border-t border-border-subtle">
             <td v-for="column in sparqlResult.columns" :key="column" class="px-3 py-2 font-mono text-[11.5px] text-foreground/80">{{ row[column] }}</td>
           </tr>
           <tr v-if="!sparqlResult.rows.length"><td :colspan="Math.max(1, sparqlResult.columns.length)" class="px-3 py-6 text-center text-xs text-muted-foreground">No rows returned.</td></tr>

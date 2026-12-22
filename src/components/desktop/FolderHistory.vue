@@ -27,7 +27,7 @@ defineExpose({ reload: () => decisions.load(props.folderId) })
 
 <template>
   <section class="surface overflow-hidden">
-    <header class="flex items-center justify-between gap-2 border-b border-border px-4 py-3">
+    <header class="flex items-center justify-between gap-2 border-b border-border-subtle px-4 py-3">
       <div class="flex items-center gap-2">
         <History class="h-4 w-4 text-primary" />
         <h2 class="font-display text-sm font-semibold text-aruna-navy">History</h2>
@@ -43,7 +43,7 @@ defineExpose({ reload: () => decisions.load(props.folderId) })
     <p v-else-if="decisions.state.value !== 'ready'" class="px-4 py-3 text-xs text-destructive">
       The history could not be read{{ decisions.error.value ? `: ${decisions.error.value}` : '.' }}
     </p>
-    <ul v-else-if="entries.length" class="divide-y divide-border/70">
+    <ul v-else-if="entries.length" class="divide-y divide-border-subtle">
       <li
         v-for="(entry, index) in entries"
         :key="index"
@@ -58,7 +58,7 @@ defineExpose({ reload: () => decisions.load(props.folderId) })
     <p v-if="decisions.partial.value" class="px-4 pb-2 text-xs text-muted-foreground">
       Part of the history could not be read.
     </p>
-    <p class="border-t border-border/70 px-4 py-2 text-xs text-muted-foreground">
+    <p class="border-t border-border-subtle px-4 py-2 text-xs text-muted-foreground">
       Every file is listed, not only these. Open
       <RouterLink :to="{ name: 'device' }" class="text-primary hover:underline">This computer</RouterLink>
       for what is moving now.

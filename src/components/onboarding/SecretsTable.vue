@@ -112,7 +112,7 @@ onUnmounted(() => window.clearTimeout(confirmTimer))
   <div class="overflow-x-auto">
     <table class="w-full text-left text-sm">
       <thead>
-        <tr class="border-b border-border text-xs text-muted-foreground">
+        <tr class="border-b border-border-subtle text-xs text-muted-foreground">
           <th class="px-3 py-2 font-medium">{{ props.kindHeader }}</th>
           <th v-if="props.showOwner" class="px-3 py-2 font-medium">Owner</th>
           <th class="px-3 py-2 font-medium">Enrollment id</th>
@@ -121,7 +121,7 @@ onUnmounted(() => window.clearTimeout(confirmTimer))
           <th class="px-3 py-2" />
         </tr>
       </thead>
-      <tbody class="divide-y divide-border">
+      <tbody class="divide-y divide-border-subtle">
         <tr v-for="row in rows" :key="row.id" class="align-middle">
           <td class="px-3 py-2.5">
             <Badge size="sm" :variant="row.kindVariant">{{ row.kindLabel }}</Badge>

@@ -93,7 +93,7 @@ function toEnroll(): void {
       <div class="grid md:grid-cols-[0.95fr_1.05fr]">
         <!-- First impression: the brand column carries the lockup and what
              this window is for; the realm itself is still unknown here. -->
-        <div class="relative overflow-hidden border-b border-border/70 p-6 md:border-b-0 md:border-r md:p-7">
+        <div class="relative overflow-hidden border-b border-border-subtle p-6 md:border-b-0 md:border-r md:p-7">
           <div
             aria-hidden="true"
             class="grid-faint pointer-events-none absolute inset-0 [mask-image:radial-gradient(ellipse_at_0%_0%,black_35%,transparent_80%)]"
@@ -154,7 +154,7 @@ function toEnroll(): void {
           </Button>
           <Button v-if="changing" variant="ghost" class="w-full" :disabled="checking" @click="cancel">Cancel</Button>
 
-          <div class="border-t border-border/70 pt-3">
+          <div class="border-t border-border-subtle pt-3">
             <Button variant="ghost" size="sm" class="-ml-2" @click="toEnroll">
               <KeyRound class="h-4 w-4" /> I have an enrollment code
             </Button>

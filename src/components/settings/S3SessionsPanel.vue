@@ -212,7 +212,7 @@ async function revoke(row: KeyRow) {
             </tr>
           </thead>
           <tbody>
-            <tr v-for="row in rows" :key="rowKey(row)" class="border-t border-border">
+            <tr v-for="row in rows" :key="rowKey(row)" class="border-t border-border-subtle">
               <td data-label="Access key" v-if="row.kind === 'Key' && names[row.id]" class="px-5 py-2.5 text-xs text-foreground" :title="row.id">
                 {{ names[row.id] }}<span class="block font-mono text-muted-foreground">{{ truncateMiddle(row.id, 6, 4) }}</span>
               </td>
@@ -248,7 +248,7 @@ async function revoke(row: KeyRow) {
           </tbody>
         </table>
       </div>
-      <ListPager v-if="allRows.length > 10" v-model:page="page" v-model:page-size="pageSize" :total="allRows.length" class="border-t border-border" />
+      <ListPager v-if="allRows.length > 10" v-model:page="page" v-model:page-size="pageSize" :total="allRows.length" class="border-t border-border-subtle" />
     </template>
     </div>
     <CreateCredentialDialog v-if="keys" v-model:open="createOpen" />

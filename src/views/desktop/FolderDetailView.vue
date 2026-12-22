@@ -418,7 +418,7 @@ const filesText = computed(() => {
             :description="filter !== 'all' ? 'No file in this folder is in that state.' : 'This folder holds no tracked files yet.'"
           />
 
-          <ul v-else class="surface divide-y divide-border overflow-hidden">
+          <ul v-else class="surface divide-y divide-border-subtle overflow-hidden">
             <li v-for="entry in visible" :key="entry.path" class="px-4 py-3">
               <div class="flex flex-wrap items-start justify-between gap-3">
                 <div class="min-w-0 flex-1">

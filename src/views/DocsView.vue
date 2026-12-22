@@ -278,7 +278,7 @@ function glossaryLink(anchor: string) {
             </ul>
           </div>
           <!-- The API reference is a reference surface, not a docs topic. -->
-          <div class="mt-4 border-t border-border pt-3">
+          <div class="mt-4 border-t border-border-subtle pt-3">
             <h2 class="px-2.5 font-display text-sm font-semibold text-aruna-navy">Reference</h2>
             <RouterLink
               :to="{ name: 'api-reference' }"
@@ -297,7 +297,7 @@ function glossaryLink(anchor: string) {
                 :id="sectionId(section.title)"
                 :key="section.title"
                 class="group/section px-5 py-5 sm:px-7"
-                :class="sectionIndex ? 'border-t border-border' : ''"
+                :class="sectionIndex ? 'border-t border-border-subtle' : ''"
               >
                 <h2 class="flex items-center gap-2.5 font-display text-lg font-semibold text-aruna-navy">
                   <span class="grid size-7 shrink-0 place-items-center rounded-md bg-primary/10 text-primary">
@@ -337,7 +337,7 @@ function glossaryLink(anchor: string) {
                       </tr>
                     </thead>
                     <tbody>
-                      <tr v-for="(row, rowIndex) in section.table.rows" :key="rowIndex" class="border-t border-border align-top">
+                      <tr v-for="(row, rowIndex) in section.table.rows" :key="rowIndex" class="border-t border-border-subtle align-top">
                         <td
                           v-for="(cell, cellIndex) in row"
                           :key="cellIndex"
@@ -494,7 +494,7 @@ function glossaryLink(anchor: string) {
                   </svg>
                 </div>
               </div>
-              <p class="border-t border-border/60 px-6 py-2.5 text-center text-xs text-muted-foreground">
+              <p class="border-t border-border-subtle px-6 py-2.5 text-center text-xs text-muted-foreground">
                 Select any step to open its glossary entry.
               </p>
             </section>

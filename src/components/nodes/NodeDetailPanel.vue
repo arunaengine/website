@@ -45,7 +45,7 @@ defineProps<{
       </div>
     </dl>
 
-    <div class="border-t border-border/70 pt-3">
+    <div class="border-t border-border-subtle pt-3">
       <h2 class="font-display text-sm font-semibold text-aruna-navy">Record placement</h2>
       <dl v-if="node.placement" class="mt-1.5 grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-4">
         <!-- "default" names no place, so only a real location shows. -->
@@ -70,7 +70,7 @@ defineProps<{
     </div>
 
     <!-- Labels are for admins; they wait folded until asked for. -->
-    <details v-if="Object.keys(node.info?.labels ?? {}).length" class="border-t border-border/70 pt-3">
+    <details v-if="Object.keys(node.info?.labels ?? {}).length" class="border-t border-border-subtle pt-3">
       <summary class="cursor-pointer font-display text-sm font-semibold text-aruna-navy">Labels ({{ Object.keys(node.info?.labels ?? {}).length }})</summary>
       <ul class="mt-1.5 space-y-0.5 font-mono text-xs text-foreground/90">
         <li v-for="(value, key) in node.info?.labels" :key="key" class="break-all">{{ key }}={{ value }}</li>
@@ -93,7 +93,7 @@ defineProps<{
       <span class="min-w-0 break-words">REST endpoint unreachable{{ probe.error ? `: ${probe.error}` : '' }}</span>
     </div>
 
-    <div v-if="probe?.usage" class="border-t border-border/70 pt-3">
+    <div v-if="probe?.usage" class="border-t border-border-subtle pt-3">
       <h2 class="font-display text-sm font-semibold text-aruna-navy">Storage usage</h2>
       <dl class="mt-1.5 grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-3">
         <div>
@@ -113,7 +113,7 @@ defineProps<{
     </div>
 
     <template v-if="probe?.info">
-      <div class="border-t border-border/70 pt-3">
+      <div class="border-t border-border-subtle pt-3">
         <div class="mb-2 flex items-center gap-2">
           <span class="type-label text-primary">{{ isLocal ? 'This node' : 'Node details' }}</span>
           <!-- A fine status says nothing; only a problem is named. -->

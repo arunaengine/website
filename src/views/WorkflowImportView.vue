@@ -604,11 +604,11 @@ const intoDetails = computed(() => [
                 <InputSummary :schema="checked.schema" compact />
               </div>
               <div v-if="steps.length" class="overflow-hidden rounded-md border border-border">
-                <p class="border-b border-border px-3 py-2 text-xs font-medium text-foreground">Steps found</p>
-                <ul class="divide-y divide-border text-xs">
+                <p class="border-b border-border-subtle px-3 py-2 text-xs font-medium text-foreground">Steps found</p>
+                <ul class="divide-y divide-border-subtle text-xs">
                   <li v-for="step in stepPager.shown.value" :key="step" class="truncate px-3 py-1.5">{{ step }}</li>
                 </ul>
-                <ListPager v-if="stepPager.paged.value" v-model:page="stepPager.page.value" v-model:page-size="stepPager.pageSize.value" :total="stepPager.total.value" class="border-t border-border" />
+                <ListPager v-if="stepPager.paged.value" v-model:page="stepPager.page.value" v-model:page-size="stepPager.pageSize.value" :total="stepPager.total.value" class="border-t border-border-subtle" />
               </div>
               <p v-if="checked.ok && checked.language !== 'uwe'" class="text-xs text-muted-foreground">{{ languageLabel(checked.language) }} may run more steps than the node finds before a run. The Studio shows its steps and does not change them.</p>
             </template>

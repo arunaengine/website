@@ -84,7 +84,7 @@ const sameEverywhere = computed(() => {
       <div class="space-y-5 p-5">
         <div v-for="group in groups" :key="group.label">
           <h4 class="text-xs font-medium text-muted-foreground">{{ group.label }}</h4>
-          <ul class="mt-1 divide-y divide-border">
+          <ul class="mt-1 divide-y divide-border-subtle">
             <li v-for="info in group.features" :key="info.key" class="flex items-center gap-4 py-2.5">
               <div class="min-w-0 flex-1">
                 <div class="text-sm font-medium text-foreground">{{ info.label }}</div>

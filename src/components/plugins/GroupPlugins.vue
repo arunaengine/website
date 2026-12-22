@@ -278,7 +278,7 @@ function openReview(id: string) {
       <ErrorPanel v-else-if="installs.state.value === 'error'" :message="`The plugins of ${groupName} could not be read. ${installs.error.value} Nothing is known about them right now.`" @retry="installs.reload" />
       <EmptyState v-else-if="!all.length" :title="`No plugins in ${groupName} yet`" description="A plugin acts in the group as its own account, with the rights you grant it." />
       <div v-else class="surface overflow-hidden">
-        <div class="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2.5">
+        <div class="flex flex-wrap items-center gap-2 border-b border-border-subtle px-4 py-2.5">
           <Input v-model="text" type="search" placeholder="Find a plugin" aria-label="Find a plugin" class="h-8 w-full max-w-xs text-xs" />
           <FilterChips v-model="chip" :options="chips" aria-label="Filter by state" />
         </div>
@@ -314,7 +314,7 @@ function openReview(id: string) {
             </tbody>
           </table>
         </div>
-        <div v-if="hits.length > 10" class="border-t border-border px-4 py-2"><ListPager v-model:page="page" v-model:page-size="size" :total="hits.length" /></div>
+        <div v-if="hits.length > 10" class="border-t border-border-subtle px-4 py-2"><ListPager v-model:page="page" v-model:page-size="size" :total="hits.length" /></div>
       </div>
     </section>
 

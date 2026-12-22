@@ -44,12 +44,12 @@ const WIDTHS = ['w-1/3', 'w-2/5', 'w-1/4', 'w-1/2', 'w-1/3']
 
   <div v-else :class="cn(bare ? '' : 'surface overflow-hidden', props.class)" aria-busy="true">
     <span class="sr-only">{{ label }}</span>
-    <div v-if="header" class="flex items-center gap-2 border-b border-border bg-muted/20 px-3 py-2">
+    <div v-if="header" class="flex items-center gap-2 border-b border-border-subtle bg-muted/20 px-3 py-2">
       <Skeleton class="h-4 w-4 rounded-sm" />
       <Skeleton class="h-4 w-28" />
       <Skeleton class="ml-auto h-7 w-7" />
     </div>
-    <div class="divide-y divide-border">
+    <div class="divide-y divide-border-subtle">
       <div v-for="row in rows" :key="row" class="flex items-center gap-3 px-5 py-3" data-skeleton-row>
         <Skeleton class="h-2 w-2 shrink-0 rounded-full" />
         <div class="min-w-0 flex-1 space-y-1.5">

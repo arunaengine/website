@@ -370,7 +370,7 @@ watch(
               {{ config?.overrides.length ?? 0 }} node pin(s) are kept and stay readable through the API.
             </p>
             <EmptyState v-if="config && !groupBindings.length" compact title="No group uses a rule of its own." description="Every group follows the realm default until a binding is added here." />
-            <ul v-else class="divide-y divide-border rounded-md border border-border">
+            <ul v-else class="divide-y divide-border-subtle rounded-md border border-border">
               <li v-for="binding in groupBindings" :key="binding.scope.group_id" class="flex flex-wrap items-center justify-between gap-3 px-3 py-2 text-xs">
                 <div>
                   <div class="font-mono text-foreground">{{ binding.scope.group_id }}</div>

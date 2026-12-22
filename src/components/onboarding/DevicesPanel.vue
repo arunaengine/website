@@ -121,7 +121,7 @@ function remove(id: string) {
     </SectionHeading>
     <div class="surface overflow-hidden">
 
-    <div v-if="adding" class="border-b border-border bg-muted/20 px-5 py-4">
+    <div v-if="adding" class="border-b border-border-subtle bg-muted/20 px-5 py-4">
       <div class="mb-4 flex items-start justify-between gap-3">
         <WizardSteps :steps="DEVICE_STEPS" :current="deviceStep - 1" />
         <Button variant="ghost" size="icon-sm" aria-label="Close" @click="closeAdd">
@@ -152,7 +152,7 @@ function remove(id: string) {
             </tr>
           </thead>
           <tbody>
-            <tr v-for="row in rows" :key="row.id" class="border-t border-border">
+            <tr v-for="row in rows" :key="row.id" class="border-t border-border-subtle">
               <td class="py-2.5 pr-4">
                 <!-- The owner names an enrolled device; an enrollment in flight has no node to name yet. -->
                 <NodeNameEdit v-if="row.nodeId" :name="row.name ?? row.shortId" :value="row.value" :save="(name) => renameDevice(row.nodeId!, name)">

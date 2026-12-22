@@ -88,7 +88,7 @@ async function start(): Promise<void> {
       </Button>
     </div>
 
-    <div class="space-y-3 border-t border-border px-5 py-4 empty:hidden">
+    <div class="space-y-3 border-t border-border-subtle px-5 py-4 empty:hidden">
       <Notice v-if="statusError" tone="error">{{ statusError }}</Notice>
       <Notice v-if="control.error.value" tone="error">{{ control.error.value }}</Notice>
       <Notice v-if="status?.message && !running && pill.label !== 'Paused'" tone="warning">{{ status.message }}</Notice>

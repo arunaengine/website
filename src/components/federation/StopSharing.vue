@@ -51,7 +51,7 @@ async function stop() {
 </script>
 
 <template>
-  <section class="space-y-2 border-t border-border pt-4">
+  <section class="space-y-2 border-t border-border-subtle pt-4">
     <p v-if="step === 'stopped'" class="text-xs text-foreground">
       Sharing stopped. Copies the other realm already made stay there.
     </p>

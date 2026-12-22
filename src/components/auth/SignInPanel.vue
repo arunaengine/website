@@ -43,7 +43,7 @@ function startSignIn() {
     />
     <div :class="props.compact ? '' : 'grid md:grid-cols-[1.1fr_1fr]'">
       <!-- The realm the visitor is about to enter. -->
-      <div v-if="!props.compact" class="relative overflow-hidden border-b border-border/70 p-6 md:border-b-0 md:border-r md:p-7">
+      <div v-if="!props.compact" class="relative overflow-hidden border-b border-border-subtle p-6 md:border-b-0 md:border-r md:p-7">
         <div
           aria-hidden="true"
           class="grid-faint pointer-events-none absolute inset-0 [mask-image:radial-gradient(ellipse_at_0%_0%,black_35%,transparent_80%)]"
@@ -94,7 +94,7 @@ function startSignIn() {
           </Button>
         </template>
         <Notice v-if="stageError" tone="error">{{ stageError }}</Notice>
-        <div v-if="!props.compact" class="border-t border-border/70 pt-3">
+        <div v-if="!props.compact" class="border-t border-border-subtle pt-3">
           <button
             type="button"
             class="flex items-center gap-1.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"

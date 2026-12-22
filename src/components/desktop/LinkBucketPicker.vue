@@ -112,7 +112,7 @@ function onFocusOut(event: FocusEvent) {
       <button
         v-if="more"
         type="button"
-        class="w-full border-t border-border px-3 py-2 text-left text-xs text-muted-foreground hover:bg-muted hover:text-foreground"
+        class="w-full border-t border-border-subtle px-3 py-2 text-left text-xs text-muted-foreground hover:bg-muted hover:text-foreground"
         :disabled="searching"
         @mousedown.prevent
         @click="loadMore"
@@ -121,7 +121,7 @@ function onFocusOut(event: FocusEvent) {
       </button>
       <button
         type="button"
-        class="flex w-full items-center gap-2 border-t border-border px-3 py-2 text-left text-xs text-primary hover:bg-muted"
+        class="flex w-full items-center gap-2 border-t border-border-subtle px-3 py-2 text-left text-xs text-primary hover:bg-muted"
         @mousedown.prevent
         @click="askNew"
       >

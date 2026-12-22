@@ -9,7 +9,7 @@ defineProps<{ aggregates: LocationAggregate[] }>()
 
 <template>
   <div>
-    <ul v-if="aggregates.length" class="divide-y divide-border">
+    <ul v-if="aggregates.length" class="divide-y divide-border-subtle">
       <li
         v-for="a in aggregates"
         :key="a.location"

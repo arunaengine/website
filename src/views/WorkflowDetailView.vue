@@ -303,7 +303,7 @@ async function confirmDelete() {
           <Notice v-if="filesError" tone="warning">The files could not be read: {{ filesError }}</Notice>
           <SectionSkeleton v-else-if="!files" />
           <div v-else class="surface overflow-hidden">
-            <ul class="divide-y divide-border text-xs">
+            <ul class="divide-y divide-border-subtle text-xs">
               <li v-for="file in filePager.shown.value" :key="file.path">
                 <button v-if="file.encoding === 'utf8'" type="button" class="flex w-full items-center gap-3 px-4 py-2 text-left hover:bg-muted/40" :class="file.path === shownPath ? 'bg-muted/40' : ''" :aria-pressed="file.path === shownPath" @click="shownPath = file.path">
                   <span class="min-w-0 flex-1 truncate font-mono text-foreground">{{ file.path }}</span>
@@ -317,8 +317,8 @@ async function confirmDelete() {
                 </div>
               </li>
             </ul>
-            <ListPager v-if="filePager.paged.value" v-model:page="filePager.page.value" v-model:page-size="filePager.pageSize.value" :total="filePager.total.value" class="border-t border-border" />
-            <div v-if="shown" class="h-[480px] border-t border-border">
+            <ListPager v-if="filePager.paged.value" v-model:page="filePager.page.value" v-model:page-size="filePager.pageSize.value" :total="filePager.total.value" class="border-t border-border-subtle" />
+            <div v-if="shown" class="h-[480px] border-t border-border-subtle">
               <WorkflowCodeEditor :files="[{ path: shown.path, content: shown.content }]" :active="shown.path" read-only />
             </div>
           </div>

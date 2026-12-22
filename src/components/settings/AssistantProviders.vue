@@ -212,7 +212,7 @@ async function confirmRemove() {
         <Button size="sm" @click="add"><Plus class="size-3.5" /> Add provider</Button>
       </EmptyState>
 
-      <ul v-else class="divide-y divide-border">
+      <ul v-else class="divide-y divide-border-subtle">
         <li v-for="provider in providers" :key="provider.provider_id" class="px-5 py-3">
           <div class="flex items-center gap-3">
             <ProviderIcon :choice="choice(provider)" />

@@ -288,7 +288,7 @@ async function save() {
         <ChevronRight class="size-4 shrink-0 text-muted-foreground" />
       </button>
     </div>
-    <div class="flex justify-end border-t border-border pt-3">
+    <div class="flex justify-end border-t border-border-subtle pt-3">
       <Button variant="ghost" size="sm" @click="emit('cancel')">Cancel</Button>
     </div>
   </div>
@@ -307,7 +307,7 @@ async function save() {
 
     <template v-if="kind.id === 'chatgpt'">
       <ChatGptLogin @ready="emit('done')" />
-      <div class="flex justify-end border-t border-border pt-3">
+      <div class="flex justify-end border-t border-border-subtle pt-3">
         <Button variant="ghost" size="sm" @click="emit('cancel')">Close</Button>
       </div>
     </template>
@@ -432,7 +432,7 @@ async function save() {
         <Notice v-else-if="message" tone="success">{{ message }}</Notice>
       </div>
 
-      <div class="flex flex-wrap items-center justify-end gap-2 border-t border-border pt-3">
+      <div class="flex flex-wrap items-center justify-end gap-2 border-t border-border-subtle pt-3">
         <Spinner v-if="busy === 'test'" label="Testing the connection" show-label class="mr-auto" />
         <Button variant="ghost" size="sm" @click="emit('cancel')">Cancel</Button>
         <Button variant="outline" size="sm" :disabled="!canTest || Boolean(busy)" @click="test">Test only</Button>

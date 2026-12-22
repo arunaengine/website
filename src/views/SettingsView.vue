@@ -285,7 +285,7 @@ const { mode: appearance, resolved: resolvedTheme, setTheme } = useTheme()
         <section v-if="authPending || !isAuthenticated" class="surface">
           <!-- While the stored session restores, show a placeholder instead of
                flashing "Not signed in" plus a Sign in button. -->
-          <div v-if="authPending" class="flex items-center justify-between gap-3 border-b border-border px-5 py-4">
+          <div v-if="authPending" class="flex items-center justify-between gap-3 border-b border-border-subtle px-5 py-4">
             <div class="min-w-0 flex-1 space-y-1.5">
               <Skeleton class="h-4 w-44" />
               <Skeleton class="h-3 w-64" />
@@ -293,7 +293,7 @@ const { mode: appearance, resolved: resolvedTheme, setTheme } = useTheme()
           </div>
           <!-- Signed in, the sessions panel below already names this browser's
                session and revoking it is the sign-out. -->
-          <div v-else-if="!isAuthenticated" class="flex items-center justify-between gap-3 border-b border-border px-5 py-4">
+          <div v-else-if="!isAuthenticated" class="flex items-center justify-between gap-3 border-b border-border-subtle px-5 py-4">
             <div class="text-sm">
               <div class="font-medium text-foreground">Not signed in</div>
               <div class="text-xs text-muted-foreground">Public endpoints only, sign in to manage data.</div>
@@ -313,8 +313,8 @@ const { mode: appearance, resolved: resolvedTheme, setTheme } = useTheme()
             <span class="inline-flex items-center gap-2 font-display text-sm font-semibold text-aruna-navy"><Code2 class="h-4 w-4 text-primary" /> Advanced: API connection</span>
             <span class="block text-xs text-muted-foreground">API address, bearer token and the API reference.</span>
           </summary>
-          <div class="border-t border-border">
-          <div v-if="isAuthenticated && userInfo" class="border-b border-border px-5 py-3">
+          <div class="border-t border-border-subtle">
+          <div v-if="isAuthenticated && userInfo" class="border-b border-border-subtle px-5 py-3">
             <button
               type="button"
               class="flex items-center gap-1.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
@@ -332,7 +332,7 @@ const { mode: appearance, resolved: resolvedTheme, setTheme } = useTheme()
               <CopyButton :value="userInfo.user.user_id" label="Copy user identity" />
             </div>
           </div>
-          <div v-if="!isAuthenticated && !authPending" class="grid gap-5 border-b border-border p-5 md:grid-cols-2">
+          <div v-if="!isAuthenticated && !authPending" class="grid gap-5 border-b border-border-subtle p-5 md:grid-cols-2">
             <div>
               <label for="settings-onboarding" class="text-xs font-medium text-foreground">Onboarding secret (first admin, optional)</label>
               <Input id="settings-onboarding" v-model="onboardingSecret" class="mt-1" type="password" placeholder="Paste onboarding secret" />
@@ -361,7 +361,7 @@ const { mode: appearance, resolved: resolvedTheme, setTheme } = useTheme()
               <p class="mt-1 text-xs text-muted-foreground">Filled automatically by sign-in; paste a token here to authenticate manually.</p>
             </div>
           </div>
-          <div class="flex items-center justify-between gap-3 border-t border-border px-5 py-3">
+          <div class="flex items-center justify-between gap-3 border-t border-border-subtle px-5 py-3">
             <div class="text-xs" :class="authError || stageError ? 'text-amber-700 dark:text-amber-300' : 'text-muted-foreground'">
               {{ stageError || authError || '' }}
             </div>
@@ -391,21 +391,21 @@ const { mode: appearance, resolved: resolvedTheme, setTheme } = useTheme()
             </template>
           </SectionHeading>
           <div class="surface">
-          <div v-if="currentUser" class="flex items-center gap-4 border-b border-border px-5 py-5">
+          <div v-if="currentUser" class="flex items-center gap-4 border-b border-border-subtle px-5 py-5">
             <Avatar :user="currentUser" size="lg" />
             <div>
               <div class="font-medium text-foreground">{{ currentUser.name }}</div>
               <div v-if="currentUser.email" class="text-xs text-muted-foreground">{{ currentUser.email }}</div>
             </div>
           </div>
-          <div v-else class="border-b border-border px-5 py-5 text-sm text-muted-foreground">No authenticated user loaded.</div>
+          <div v-else class="border-b border-border-subtle px-5 py-5 text-sm text-muted-foreground">No authenticated user loaded.</div>
           <div class="grid gap-5 p-5 md:grid-cols-2">
             <div><label for="settings-name" class="text-xs font-medium text-foreground">Full name</label><Input id="settings-name" v-model="name" class="mt-1" /></div>
             <div><label for="settings-email" class="text-xs font-medium text-foreground">Email</label><Input id="settings-email" v-model="email" class="mt-1" /></div>
             <div><label for="settings-affiliation" class="text-xs font-medium text-foreground">Affiliation</label><Input id="settings-affiliation" v-model="affiliation" class="mt-1" /></div>
             <div><label for="settings-orcid" class="text-xs font-medium text-foreground">ORCID</label><Input id="settings-orcid" v-model="orcid" placeholder="0000-0000-0000-0000" class="mt-1" /></div>
           </div>
-          <div class="border-t border-border px-5 py-4">
+          <div class="border-t border-border-subtle px-5 py-4">
             <h4 class="text-sm font-medium text-foreground">Public fields</h4>
             <p class="mt-1 text-xs text-muted-foreground">Your name is always public. Realm admins see every field.</p>
             <div class="mt-3 flex flex-wrap gap-x-6 gap-y-3">
@@ -415,7 +415,7 @@ const { mode: appearance, resolved: resolvedTheme, setTheme } = useTheme()
               </label>
             </div>
           </div>
-          <div class="flex items-center justify-between gap-3 border-t border-border px-5 py-3">
+          <div class="flex items-center justify-between gap-3 border-t border-border-subtle px-5 py-3">
             <p class="min-w-0 text-xs" :class="profileError ? 'text-destructive' : profileMessage ? 'text-emerald-700 dark:text-emerald-300' : 'text-muted-foreground'">
               {{ profileError ?? profileMessage ?? (profileDirty ? 'Unsaved changes.' : '') }}
             </p>
@@ -441,11 +441,11 @@ const { mode: appearance, resolved: resolvedTheme, setTheme } = useTheme()
             </button>
             <div v-if="!defaultProfiles.length" class="text-sm text-muted-foreground">No profile you can use is visible to you.</div>
           </div>
-          <ListPager v-if="profileChoices.total.value > 10" v-model:page="profileChoices.page.value" v-model:page-size="profileChoices.pageSize.value" :total="profileChoices.total.value" class="border-t border-border" />
+          <ListPager v-if="profileChoices.total.value > 10" v-model:page="profileChoices.page.value" v-model:page-size="profileChoices.pageSize.value" :total="profileChoices.total.value" class="border-t border-border-subtle" />
           <p v-if="hiddenProfiles" class="px-5 pb-3 text-xs text-muted-foreground">
             {{ PROFILE_SCOPE_REASON }} {{ hiddenProfiles }} {{ hiddenProfiles === 1 ? 'profile is' : 'profiles are' }} not listed here.
           </p>
-          <div v-if="preferredProfile" class="border-t border-border bg-muted/20 px-5 py-3 text-xs text-muted-foreground">Selected: <span class="font-medium text-foreground">{{ preferredProfile.name }}</span><span v-if="profileDirty">, apply with "Save" above.</span></div>
+          <div v-if="preferredProfile" class="border-t border-border-subtle bg-muted/20 px-5 py-3 text-xs text-muted-foreground">Selected: <span class="font-medium text-foreground">{{ preferredProfile.name }}</span><span v-if="profileDirty">, apply with "Save" above.</span></div>
           </div>
         </section>
         <ProviderLinks />

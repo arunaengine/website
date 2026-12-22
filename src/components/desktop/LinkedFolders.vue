@@ -106,7 +106,7 @@ function toggleFolder(folder: SyncedFolder): void {
       :error="surface.error"
       @retry="surface.retry()"
     />
-    <ul v-else-if="items.length" class="divide-y divide-border/70">
+    <ul v-else-if="items.length" class="divide-y divide-border-subtle">
       <SyncItemRow
         v-for="item in shownItems"
         :key="itemKey(item)"
@@ -116,7 +116,7 @@ function toggleFolder(folder: SyncedFolder): void {
         @pause="item.kind === 'folder' && toggleFolder(item.folder)"
       />
     </ul>
-    <ListPager v-if="items.length > 10 && !waiting && !surface" v-model:page="page" v-model:page-size="pageSize" :total="items.length" class="border-t border-border/70" />
+    <ListPager v-if="items.length > 10 && !waiting && !surface" v-model:page="page" v-model:page-size="pageSize" :total="items.length" class="border-t border-border-subtle" />
     <EmptyState
       v-if="!waiting && !surface && !items.length"
       compact

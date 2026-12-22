@@ -176,7 +176,7 @@ const when = (ms: number | null): string => (ms ? relativeTime(new Date(ms).toIS
     <DeviceSurfaceState v-else-if="surface" class="m-5" :state="surface.state" :subject="surface.subject" :error="surface.error" />
 
     <template v-else>
-      <div class="flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-border/70 px-5 py-3">
+      <div class="flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-border-subtle px-5 py-3">
         <p>
           <span class="font-display text-lg font-semibold text-foreground">{{ moving }}</span>
           <span class="ml-1 text-xs text-muted-foreground">moving now</span>
@@ -233,7 +233,7 @@ const when = (ms: number | null): string => (ms ? relativeTime(new Date(ms).toIS
         }}
       </p>
 
-      <ul v-else class="mt-2 divide-y divide-border/70 border-t border-border/70">
+      <ul v-else class="mt-2 divide-y divide-border-subtle border-t border-border-subtle">
         <li v-for="{ row, folder } in shownRows" :key="row.id" class="flex flex-wrap items-center gap-3 px-5 py-2.5">
           <ArrowUpFromLine v-if="row.direction === 'upload'" class="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
           <ArrowDownToLine v-else class="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
@@ -275,7 +275,7 @@ const when = (ms: number | null): string => (ms ? relativeTime(new Date(ms).toIS
       <button
         v-if="hidden > 0 || expanded"
         type="button"
-        class="block w-full border-t border-border/70 px-5 py-2.5 text-left text-xs font-medium text-primary hover:underline"
+        class="block w-full border-t border-border-subtle px-5 py-2.5 text-left text-xs font-medium text-primary hover:underline"
         @click="expanded = !expanded"
       >
         {{ expanded ? 'Show less' : `Show all ${rows.length + decided.length}` }}

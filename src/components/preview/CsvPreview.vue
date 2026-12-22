@@ -31,7 +31,7 @@ const totalRows = computed(() => Math.max(rows.value.length - 1, 0))
             <th
               v-for="(cell, index) in header"
               :key="index"
-              class="whitespace-nowrap border-b border-border px-3 py-2 font-semibold"
+              class="whitespace-nowrap border-b border-border-subtle px-3 py-2 font-semibold"
             >
               {{ cell }}
             </th>
@@ -42,7 +42,7 @@ const totalRows = computed(() => Math.max(rows.value.length - 1, 0))
             <td
               v-for="(cell, cellIndex) in row"
               :key="cellIndex"
-              class="whitespace-nowrap border-b border-border px-3 py-1.5 font-mono text-foreground/85"
+              class="whitespace-nowrap border-b border-border-subtle px-3 py-1.5 font-mono text-foreground/85"
             >
               {{ cell }}
             </td>

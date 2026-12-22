@@ -217,7 +217,7 @@ function made(iso: string): string {
 <template>
   <div class="space-y-5">
     <section class="surface overflow-hidden">
-      <header class="flex items-center gap-2 border-b border-border px-5 py-3">
+      <header class="flex items-center gap-2 border-b border-border-subtle px-5 py-3">
         <SquareTerminal class="h-4 w-4 text-primary" />
         <h3 class="font-display text-sm font-semibold text-aruna-navy">Connect your tools</h3>
       </header>
@@ -268,7 +268,7 @@ function made(iso: string): string {
     </section>
 
     <section class="surface overflow-hidden">
-      <header class="flex flex-wrap items-center justify-between gap-2 border-b border-border px-5 py-3">
+      <header class="flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle px-5 py-3">
         <div class="flex items-center gap-2">
           <KeyRound class="h-4 w-4 text-primary" />
           <h3 class="font-display text-sm font-semibold text-aruna-navy">Access keys</h3>
@@ -304,7 +304,7 @@ function made(iso: string): string {
           <p class="mt-2">The lines below use this key while its place is chosen above.</p>
         </Notice>
       </div>
-      <ul v-if="keys.length" class="mt-3 divide-y divide-border/70 border-t border-border/70">
+      <ul v-if="keys.length" class="mt-3 divide-y divide-border-subtle border-t border-border-subtle">
         <li v-for="{ key, node: owner } in keys" :key="`${owner?.nodeId ?? DEVICE}/${key.access_key_id}`" class="flex flex-wrap items-center gap-3 px-5 py-3">
           <KeyRound class="h-4 w-4 shrink-0 text-muted-foreground" />
           <div class="min-w-0 flex-1">
@@ -344,7 +344,7 @@ function made(iso: string): string {
     </section>
 
     <section class="surface overflow-hidden">
-      <header class="flex items-center gap-2 border-b border-border px-5 py-3">
+      <header class="flex items-center gap-2 border-b border-border-subtle px-5 py-3">
         <SquareTerminal class="h-4 w-4 text-primary" />
         <h3 class="font-display text-sm font-semibold text-aruna-navy">Set up a program</h3>
       </header>

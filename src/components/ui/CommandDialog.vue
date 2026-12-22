@@ -28,14 +28,14 @@ const emit = defineEmits<{
 <template>
   <Dialog :open="open" @update:open="(value: boolean) => emit('update:open', value)">
     <DialogContent class="max-w-lg gap-0 overflow-hidden p-0">
-      <div class="min-w-0 border-b border-border px-4 py-3 pr-10">
+      <div class="min-w-0 border-b border-border-subtle px-4 py-3 pr-10">
         <DialogTitle class="text-sm">{{ title }}</DialogTitle>
         <DialogDescription v-if="description" class="mt-0.5 text-xs">{{ description }}</DialogDescription>
         <slot name="subtitle" />
       </div>
       <template v-if="picked">
         <div class="scrollbar-thin max-h-[50vh] min-w-0 overflow-y-auto p-4"><slot /></div>
-        <div v-if="$slots.footer" class="min-w-0 border-t border-border px-4 py-3">
+        <div v-if="$slots.footer" class="min-w-0 border-t border-border-subtle px-4 py-3">
           <slot name="footer" />
         </div>
       </template>

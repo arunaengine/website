@@ -117,7 +117,7 @@ function close(value: boolean) {
 </script>
 
 <template>
-  <div class="border-t border-border first:border-t-0">
+  <div class="border-t border-border-subtle first:border-t-0">
     <div class="flex items-center gap-3 px-5 py-3">
       <UserPlus class="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
       <div class="min-w-0 flex-1">
@@ -126,7 +126,7 @@ function close(value: boolean) {
       </div>
       <Button size="sm" variant="outline" :disabled="open" @click="add">Add account</Button>
     </div>
-    <div v-if="merged.length" class="border-t border-border px-5 py-3">
+    <div v-if="merged.length" class="border-t border-border-subtle px-5 py-3">
       <div class="type-label">Merged accounts</div>
       <ul class="mt-1 space-y-1">
         <li v-for="account in merged" :key="account.user_id" class="flex items-center gap-2 text-xs text-muted-foreground" :title="account.user_id">

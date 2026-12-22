@@ -155,7 +155,7 @@ function tryAgain() {
             </tr>
           </thead>
           <tbody>
-            <tr v-for="row in rows" :key="rowKey(row)" class="border-t border-border">
+            <tr v-for="row in rows" :key="rowKey(row)" class="border-t border-border-subtle">
               <td data-label="Where" class="px-5 py-2.5 text-[12px] text-foreground" :title="[row.session.label, row.session.session_id].filter(Boolean).join(', ')">
                 {{ SESSION_KIND_LABELS[row.session.kind] }}
                 <span v-if="row.session.current" class="ml-1.5 text-muted-foreground">(this browser)</span>
@@ -204,7 +204,7 @@ function tryAgain() {
           </tbody>
         </table>
       </div>
-      <ListPager v-if="sorted.length > 10" v-model:page="page" v-model:page-size="pageSize" :total="sorted.length" class="border-t border-border" />
+      <ListPager v-if="sorted.length > 10" v-model:page="page" v-model:page-size="pageSize" :total="sorted.length" class="border-t border-border-subtle" />
     </template>
     </div>
   </section>

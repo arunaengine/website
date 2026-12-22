@@ -239,7 +239,7 @@ const totalsRows = computed(() => {
         </section>
 
         <section class="surface overflow-hidden" aria-labelledby="tasks-heading">
-          <div class="flex flex-wrap items-center gap-3 border-b border-border px-5 py-3">
+          <div class="flex flex-wrap items-center gap-3 border-b border-border-subtle px-5 py-3">
             <h2 id="tasks-heading" class="text-sm font-semibold text-foreground">Tasks</h2>
             <FilterChips :model-value="filter" :options="chips" aria-label="Task pairs" @update:model-value="setFilter" />
           </div>

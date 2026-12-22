@@ -92,7 +92,7 @@ function published(tone: 'success' | 'warning', value: string) {
     <ErrorPanel v-else-if="registry.state.value === 'error'" :message="`The published plugins could not be read. ${registry.error.value}`" @retry="registry.reload" />
     <EmptyState v-else-if="!grouped.size" title="No plugins are published yet" :description="mode === 'admin' ? 'Publish an artifact built with aruna-cli plugin build.' : 'A realm admin publishes plugins for every group.'" />
     <div v-else class="surface overflow-hidden">
-      <div class="border-b border-border px-4 py-2.5"><Input v-model="text" type="search" placeholder="Find a plugin" aria-label="Find a plugin" class="h-8 w-full max-w-xs text-xs" /></div>
+      <div class="border-b border-border-subtle px-4 py-2.5"><Input v-model="text" type="search" placeholder="Find a plugin" aria-label="Find a plugin" class="h-8 w-full max-w-xs text-xs" /></div>
       <div class="overflow-x-auto">
         <table class="data-table data-table-tall">
           <thead>
@@ -131,7 +131,7 @@ function published(tone: 'success' | 'warning', value: string) {
           </tbody>
         </table>
       </div>
-      <div v-if="names.length > 10" class="border-t border-border px-4 py-2"><ListPager v-model:page="page" v-model:page-size="size" :total="names.length" /></div>
+      <div v-if="names.length > 10" class="border-t border-border-subtle px-4 py-2"><ListPager v-model:page="page" v-model:page-size="size" :total="names.length" /></div>
     </div>
 
     <PublishDialog v-if="mode === 'admin'" v-model:open="publishOpen" :published="registry.value.value ?? []" @done="published" />

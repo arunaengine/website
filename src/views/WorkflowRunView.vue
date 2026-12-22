@@ -441,7 +441,7 @@ async function publish() {
 
           <TabsContent value="outputs">
             <div class="surface overflow-hidden">
-              <p v-if="snapshot.output && !outputFolder" class="flex flex-wrap items-center gap-2 border-b border-border px-5 py-2 text-xs text-muted-foreground">
+              <p v-if="snapshot.output && !outputFolder" class="flex flex-wrap items-center gap-2 border-b border-border-subtle px-5 py-2 text-xs text-muted-foreground">
                 Written to <span class="font-mono text-foreground">s3://{{ snapshot.output.bucket }}/{{ snapshot.output.prefix ?? '' }}</span>
                 <NodeLabel v-if="snapshot.output.node_id" :node-id="snapshot.output.node_id" />
               </p>
@@ -472,7 +472,7 @@ async function publish() {
                 </template>
               </dl>
               <p v-else class="text-sm text-muted-foreground">No values were given.</p>
-              <ul v-if="pinRows.length" class="divide-y divide-border rounded-md border border-border text-xs">
+              <ul v-if="pinRows.length" class="divide-y divide-border-subtle rounded-md border border-border text-xs">
                 <li v-for="(row, index) in shownPins" :key="index" class="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-1.5" data-run-input>
                   <span class="shrink-0 font-mono text-muted-foreground">{{ row.name }}</span>
                   <span class="min-w-0 flex-1 truncate font-mono">s3://{{ row.pin.bucket }}/{{ row.pin.key }}</span>

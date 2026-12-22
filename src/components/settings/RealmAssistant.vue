@@ -206,7 +206,7 @@ onMounted(async () => {
             <p v-if="!available.length" class="rounded-md border border-border px-3 py-2 text-xs text-muted-foreground">
               {{ setup ? 'Load the models the provider offers.' : 'Save first, then load the models.' }}
             </p>
-            <div v-else class="divide-y divide-border rounded-md border border-border">
+            <div v-else class="divide-y divide-border-subtle rounded-md border border-border">
               <label
                 v-for="id in available"
                 :key="id"

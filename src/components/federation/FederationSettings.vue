@@ -205,7 +205,7 @@ async function save() {
       <Notice v-if="failure" tone="error">{{ failure }}</Notice>
       <Notice v-else-if="saved" tone="success">Saved.</Notice>
     </fieldset>
-    <footer class="flex justify-end border-t border-border bg-muted/30 px-5 py-3">
+    <footer class="flex justify-end border-t border-border-subtle bg-muted/30 px-5 py-3">
       <Button :disabled="!editable || !ready || saving || loading" @click="save">
         <Spinner v-if="saving" class="text-current" aria-hidden="true" /><Save v-else class="h-4 w-4" /> Save
       </Button>

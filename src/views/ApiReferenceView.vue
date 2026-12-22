@@ -55,7 +55,7 @@ const configuration = computed<Partial<ApiReferenceConfiguration>>(() => ({
        and owns its own scroll so its sidebar stays pinned. The header bar is a
        fixed height so the scroll region's size is exact. Narrower, it flows. -->
   <div class="min-[1000px]:flex min-[1000px]:h-[calc(100dvh-3.5rem)] min-[1000px]:flex-col">
-    <div class="flex h-14 shrink-0 items-center gap-3 border-b border-border px-4 sm:px-6">
+    <div class="flex h-14 shrink-0 items-center gap-3 border-b border-border-subtle px-4 sm:px-6">
       <nav aria-label="Breadcrumb" class="flex min-w-0 items-center gap-1.5 text-sm text-muted-foreground">
         <RouterLink :to="{ name: 'docs' }" class="shrink-0 hover:text-foreground hover:underline">Docs</RouterLink>
         <ChevronRight class="size-3.5 shrink-0" aria-hidden="true" />

@@ -36,7 +36,7 @@ const busy = computed(() => stage.value === 'redirecting')
         <p class="px-5 py-4 text-sm text-muted-foreground">
           Link another sign-in to this account. You sign in with it once to confirm.
         </p>
-        <ul class="divide-y divide-border border-t border-border">
+        <ul class="divide-y divide-border-subtle border-t border-border-subtle">
           <li v-for="provider in linkable" :key="provider.name" class="flex items-center gap-3 px-5 py-3">
             <ProviderLogo :logo="provider.logo" :logo-light="provider.logoLight" />
             <div class="min-w-0 flex-1">
@@ -52,7 +52,7 @@ const busy = computed(() => stage.value === 'redirecting')
           <template v-if="providerLink.linked">{{ providerLink.name }} is linked. You can now sign in with it.</template>
           <template v-else>{{ providerLink.name }} was not linked. {{ providerLink.message }}</template>
         </Notice>
-        <p class="border-t border-border px-5 py-3 text-xs text-muted-foreground">
+        <p class="border-t border-border-subtle px-5 py-3 text-xs text-muted-foreground">
           Sign-ins you already linked are not shown here.
           <ExternalLink v-if="accountUrl" :href="accountUrl" :show-icon="false">See or remove them in your account</ExternalLink>
         </p>

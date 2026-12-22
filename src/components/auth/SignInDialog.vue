@@ -130,7 +130,7 @@ async function loginElsewhere(home: VerifiedRealm) {
       <p class="text-xs leading-relaxed text-muted-foreground">
         New sign-in with the email of an existing account? You sign in once with that account to link both.
       </p>
-      <div class="border-t border-border/70 pt-3">
+      <div class="border-t border-border-subtle pt-3">
         <button
           type="button"
           class="flex items-center gap-1.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"

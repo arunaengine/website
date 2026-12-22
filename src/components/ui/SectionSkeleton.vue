@@ -23,7 +23,7 @@ const WIDTHS = ['w-3/4', 'w-full', 'w-2/3', 'w-5/6', 'w-1/2']
 <template>
   <section :class="cn('surface overflow-hidden', props.class)" aria-busy="true">
     <span class="sr-only">{{ label }}</span>
-    <div v-if="header" class="flex items-center gap-2 border-b border-border px-5 py-3.5">
+    <div v-if="header" class="flex items-center gap-2 border-b border-border-subtle px-5 py-3.5">
       <Skeleton class="h-4 w-4 rounded-sm" />
       <Skeleton class="h-4 w-32" />
     </div>

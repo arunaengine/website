@@ -186,7 +186,7 @@ async function confirmDelete() {
       </template>
     </SectionHeading>
     <div class="surface overflow-hidden">
-      <div v-if="state === 'ready' && (rows.length || (compact && canWrite))" class="flex flex-wrap items-center gap-2 border-b border-border px-5 py-3">
+      <div v-if="state === 'ready' && (rows.length || (compact && canWrite))" class="flex flex-wrap items-center gap-2 border-b border-border-subtle px-5 py-3">
         <Input v-if="rows.length" v-model="search" class="h-8 max-w-xs text-xs" placeholder="Search secrets" aria-label="Search secrets" />
         <Button v-if="compact && canWrite" size="sm" class="ml-auto" data-new-secret @click="openDialog('create')"><Plus class="size-3.5" /> New secret</Button>
       </div>
@@ -200,7 +200,7 @@ async function confirmDelete() {
       </EmptyState>
       <p v-else-if="!filtered.length" class="px-5 py-6 text-xs text-muted-foreground">No secret matches.</p>
 
-      <ul v-if="state === 'ready' && filtered.length" class="divide-y divide-border">
+      <ul v-if="state === 'ready' && filtered.length" class="divide-y divide-border-subtle">
         <li v-for="row in shown" :key="row.name" class="px-5 py-3" :data-secret="row.name">
           <div class="flex flex-wrap items-start gap-3">
             <div class="min-w-0 flex-1">
@@ -245,7 +245,7 @@ async function confirmDelete() {
           </dl>
         </li>
       </ul>
-      <ListPager v-if="filtered.length > 10" v-model:page="page" v-model:page-size="pageSize" :total="filtered.length" class="border-t border-border" />
+      <ListPager v-if="filtered.length > 10" v-model:page="page" v-model:page-size="pageSize" :total="filtered.length" class="border-t border-border-subtle" />
     </div>
 
     <SecretDialog v-model:open="dialogOpen" :scope="scope" :group-id="groupId" :mode="dialogMode" :secret="dialogSecret" :readable-default="readableDefault" @saved="load" />

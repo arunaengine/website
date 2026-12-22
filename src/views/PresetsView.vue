@@ -17,7 +17,7 @@ const rows = Object.entries(VALUE_PRESETS).flatMap(([property, presets]) =>
       <p class="text-sm text-muted-foreground">Ready-made values the dataset editor offers. Datasets refer to them by their @id.</p>
       <div class="surface overflow-x-auto">
         <table class="w-full table-fixed text-left text-sm">
-          <thead class="border-b border-border text-xs text-muted-foreground">
+          <thead class="border-b border-border-subtle text-xs text-muted-foreground">
             <tr>
               <th class="w-1/5 px-4 py-2 font-medium max-sm:w-2/5">Name</th>
               <th class="w-32 px-4 py-2 font-medium max-sm:hidden">Type</th>

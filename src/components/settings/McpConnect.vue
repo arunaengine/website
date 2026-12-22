@@ -71,7 +71,7 @@ async function mint() {
     <SectionHeading id="mcp-heading" title="Connect an MCP client" :icon="Plug" :level="3" info="Point an AI client at this node's MCP endpoint. Its session is listed under Access." />
     <div class="surface overflow-hidden">
 
-    <div class="border-b border-border px-5 py-3">
+    <div class="border-b border-border-subtle px-5 py-3">
       <div class="text-xs font-semibold text-muted-foreground">MCP endpoint</div>
       <div v-if="mcpUrl" class="mt-1 flex flex-wrap items-center gap-1.5 rounded-md border border-border bg-muted/30 px-3 py-2">
         <code class="min-w-0 break-all font-mono text-xs text-foreground">{{ mcpUrl }}</code>
@@ -80,7 +80,7 @@ async function mint() {
       <Notice v-else tone="info" class="mt-1">MCP is not available on this node.</Notice>
     </div>
 
-    <ol v-if="mcpUrl" class="divide-y divide-border">
+    <ol v-if="mcpUrl" class="divide-y divide-border-subtle">
       <li class="grid gap-3 px-5 py-4 md:grid-cols-[2rem_minmax(0,1fr)]">
         <span class="flex h-7 w-7 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary">1</span>
         <div class="min-w-0">
@@ -138,7 +138,7 @@ async function mint() {
             <p class="text-xs text-muted-foreground">{{ token ? client.hint : 'Create a client session first; the snippet then carries its token.' }}</p>
           </div>
           <div class="rounded-md border border-border" :aria-disabled="!token">
-            <div class="flex items-center justify-between gap-2 border-b border-border bg-muted/20 px-3 py-2">
+            <div class="flex items-center justify-between gap-2 border-b border-border-subtle bg-muted/20 px-3 py-2">
               <span class="text-xs font-medium text-foreground">{{ snippet.title }}</span>
               <CopyButton v-if="token" :value="snippet.code" :label="`Copy the ${snippet.title} snippet`" />
             </div>

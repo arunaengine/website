@@ -99,7 +99,7 @@ function signIn() {
 <template>
   <div class="flex min-h-full justify-center bg-background px-4 py-6" data-applet-signin>
     <div class="surface w-full max-w-md self-start overflow-hidden">
-      <header class="flex items-center gap-2 border-b border-border px-5 py-3">
+      <header class="flex items-center gap-2 border-b border-border-subtle px-5 py-3">
         <span class="grid h-6 w-6 place-items-center rounded text-white" :style="{ backgroundColor: realm.color }">
           <Globe2 class="h-3.5 w-3.5" />
         </span>
@@ -131,7 +131,7 @@ function signIn() {
         <Spinner v-else-if="leaving" show-label :label="`Going back to ${info.host}`" class="justify-center py-6 text-sm" data-applet-leaving />
         <VisitorConsent v-else :info="info" :user="currentUser" :preview="ask.preview" :busy="busy" :error="codeError" @allow="allow" />
       </div>
-      <footer class="border-t border-border px-5 py-2.5 text-xs">
+      <footer class="border-t border-border-subtle px-5 py-2.5 text-xs">
         <DocsLink topic="applets" section="What a visitor meets" label="About applets and visitors" />
       </footer>
     </div>

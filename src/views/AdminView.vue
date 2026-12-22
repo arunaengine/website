@@ -440,7 +440,7 @@ async function save() {
                   <span class="truncate text-foreground">{{ hit.name || shortUserId(hit.user_id) }}</span>
                   <span class="shrink-0 font-mono text-xs text-muted-foreground" :title="hit.user_id">{{ shortUserId(hit.user_id) }}</span>
                 </button>
-                <div v-if="users.hasPrevious.value || users.hasNext.value" class="flex justify-end gap-1 border-t border-border px-2 py-1">
+                <div v-if="users.hasPrevious.value || users.hasNext.value" class="flex justify-end gap-1 border-t border-border-subtle px-2 py-1">
                   <Button v-if="users.hasPrevious.value" variant="ghost" size="sm" @click="users.previousPage()">Previous</Button>
                   <Button v-if="users.hasNext.value" variant="ghost" size="sm" @click="users.nextPage()">Next</Button>
                 </div>

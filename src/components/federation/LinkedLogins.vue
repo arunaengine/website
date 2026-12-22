@@ -57,7 +57,7 @@ function linkHere() {
       <Button size="sm" @click="linkHere">Link to my account here</Button>
     </div>
     <p v-else-if="!logins.length" class="p-5 text-sm text-muted-foreground">No sign-ins from other realms.</p>
-    <ul v-else class="divide-y divide-border">
+    <ul v-else class="divide-y divide-border-subtle">
       <li v-for="entry in logins" :key="entry.login" class="flex flex-wrap items-center gap-3 px-5 py-3">
         <RealmTag :realm-id="entry.realmId" :name="entry.name" />
         <span class="min-w-0 flex-1 truncate font-mono text-xs text-muted-foreground" :title="entry.login">{{ entry.login }}</span>
