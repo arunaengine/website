@@ -179,7 +179,9 @@ async function inputForm(session) {
   const { page } = session
   await open(session, '/app/compute/workflows/new')
   await act(session, 'an input renamed in its form keeps its wire and its place', async () => {
+    // A new input opens its form at once; it keeps the proposed name here.
     await page.getByRole('button', { name: 'Add input' }).click()
+    await page.getByRole('dialog').getByRole('button', { name: 'Done' }).click()
     await page.getByRole('button', { name: 'Add fastp' }).click()
     await page.getByRole('button', { name: /Auto layout/ }).click()
     await session.settle()
@@ -191,7 +193,9 @@ async function inputForm(session) {
     await page.mouse.up()
     await session.settle()
     const before = await page.locator('.vue-flow__edge[data-id^="input:input/"]').count()
-    const was = await page.locator('[data-input="input"]').boundingBox()
+    // The place on the canvas, as the page itself may scroll when the form closes.
+    const placeOf = (name) => page.locator(`[data-input="${name}"]`).evaluate((card) => card.closest('.vue-flow__node').style.transform)
+    const was = await placeOf('input')
     await page.locator('[data-input="input"]').getByRole('button', { name: 'Configure' }).click()
     const form = page.getByRole('dialog')
     await form.getByRole('textbox', { name: 'Name', exact: true }).fill('reads')
@@ -199,13 +203,12 @@ async function inputForm(session) {
     await form.waitFor({ state: 'detached' })
     await session.settle()
     const wired = await page.locator('.vue-flow__edge[data-id="input:reads/reads->fastp/reads"]').count()
-    const now = await page.locator('[data-input="reads"]').boundingBox()
-    const kept = Boolean(was && now) && Math.abs(was.x - now.x) < 1 && Math.abs(was.y - now.y) < 1
+    const now = await placeOf('reads')
+    const kept = Boolean(was) && was === now
     return (before === 1 && wired === 1 && kept) || (console.log(`  wires before ${before}, after ${wired}, card ${JSON.stringify(was)} then ${JSON.stringify(now)}`), false)
   })
   await act(session, 'the input form refuses a name another input has, next to the field', async () => {
     await page.getByRole('button', { name: 'Add input' }).click()
-    await page.locator('[data-input="input"]').getByRole('button', { name: 'Configure' }).click()
     const form = page.getByRole('dialog')
     await form.getByRole('textbox', { name: 'Name', exact: true }).fill('reads')
     await form.getByRole('button', { name: 'Done' }).click()
@@ -216,7 +219,7 @@ async function inputForm(session) {
   await act(session, 'the input form chooses formats by name and shows them as pills', async () => {
     await page.locator('[data-input="reads"]').getByRole('button', { name: 'Configure' }).click()
     const form = page.getByRole('dialog')
-    const paged = await seen(form.getByRole('navigation').or(form.getByText(/of 41/)))
+    const paged = await seen(form.getByRole('button', { name: 'Next' }))
     await form.getByRole('textbox', { name: 'Search formats' }).fill('fastq')
     await form.getByRole('button', { name: 'Add FASTQ', exact: true }).click()
     await form.getByRole('textbox', { name: 'Search formats' }).fill('fasta')
@@ -416,6 +419,8 @@ async function bucketPage(session) {
   const mount = dialog(session, /Mount as folder/)
   await session.settle()
   await act(session, 'a key and a Linux computer are made from Mount as folder', async () => {
+    // This node also takes aruna-cli over HTTPS; the key belongs to the direct way.
+    await mount.getByRole('button', { name: /^Direct/ }).click()
     await page.getByRole('button', { name: /^Create a key$/ }).first().click()
     const made = dialog(session, /Create a key/)
     await made.getByLabel('Key name').fill('Walk follow-ups')

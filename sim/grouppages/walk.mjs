@@ -155,7 +155,9 @@ async function retainedWithoutKey(session) {
   const { page } = session
   await act(session, 'jonas', 'reads on the bucket page that retained writes need a long-lived S3 key on Giessen main (point 6)', async () => {
     await open(session, `/app/buckets/${raw.name}?group=${plant}`)
-    return seen(main(session).getByText('Retained writes show here once you have a long-lived S3 key on Giessen main.'))
+    // The hint is in the info of the Files heading, so it is there without taking a line.
+    await main(session).getByRole('button', { name: 'About Files' }).hover()
+    return seen(page.getByText('Retained writes show here once you have a long-lived S3 key on Giessen main.'))
   })
   await act(session, 'jonas', 'reads in Retained writes that only a long-lived S3 key reads them (point 6)', async () => {
     await main(session).getByRole('button', { name: /^Mount as folder$/ }).click()

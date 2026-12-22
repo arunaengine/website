@@ -120,9 +120,11 @@ async function mountsAsMember(session, bucket) {
   const mount = await openMount(session, bucket)
   await act(session, label, 'sees the SMB steps on Windows after making a key of the bucket node', async () => {
     await mount.getByRole('button', { name: 'Windows', exact: true }).click()
+    // Windows can use aruna-cli with every node; this step is about the way with a key.
+    await mount.getByRole('button', { name: 'Direct SMB' }).click()
     session.keyId = await createKey(session, 'Walk laptop')
     const text = await mount.innerText()
-    return text.includes('Direct SMB') && text.includes('Copy the secret now') && /net use Z: \\\\.+\\/.test(text) && !text.includes('Aruna CLI')
+    return text.includes('Direct SMB') && text.includes('Copy the secret now') && /net use \* '\\\\.+\\/.test(text)
   })
   await act(session, label, 'sees the SMB steps on macOS', async () => {
     await mount.getByRole('button', { name: 'macOS', exact: true }).click()
