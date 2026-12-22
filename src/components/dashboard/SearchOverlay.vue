@@ -514,9 +514,9 @@ onBeforeUnmount(() => {
             </div>
             <Popover v-if="authToken" align="end">
               <Button
-                variant="ghost"
+                variant="secondary"
                 size="icon"
-                class="h-9 w-9 shrink-0"
+                class="h-9 w-9 shrink-0 bg-control shadow-[var(--control-shadow)]"
                 aria-label="Search settings"
                 title="Search settings"
               >

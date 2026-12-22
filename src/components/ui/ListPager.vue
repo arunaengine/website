@@ -15,7 +15,7 @@ const pageCount = computed(() => Math.max(1, Math.ceil(props.total / props.pageS
 const range = computed(() => {
   const first = (props.page - 1) * props.pageSize + 1
   const last = Math.min(props.page * props.pageSize, props.total)
-  if (props.more) return `${formatCount(first)}-${formatCount(last)} of more than ${formatCount(last)}`
+  if (props.more) return `${formatCount(first)}-${formatCount(last)}`
   return `${formatCount(first)}-${formatCount(last)} of ${props.partial ? 'an unknown number' : formatCount(props.total)}`
 })
 </script>
