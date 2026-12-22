@@ -204,15 +204,15 @@ async function confirmDrop() {
 
 <template>
   <section aria-label="Tables">
-    <SectionHeading title="Tables" :icon="Table2" :count="count || undefined">
-      <template #actions>
-        <Button variant="outline" size="sm" @click="catalogOpen = true"><Cable class="size-4" /> Connect</Button>
-        <Button variant="outline" size="sm" @click="openQuery(null)"><SquareTerminal class="size-4" /> Query</Button>
-        <Button v-if="canImport" size="sm" @click="openImport('file')"><FileInput class="size-4" /> Import</Button>
-      </template>
-    </SectionHeading>
+    <SectionHeading title="Tables" :icon="Table2" :count="count || undefined" />
 
     <div class="surface overflow-hidden">
+    <!-- The actions stand where those of the files do. -->
+    <div class="flex flex-wrap items-center justify-end gap-2 border-b border-border-subtle px-4 py-3">
+      <Button v-if="canImport" size="sm" @click="openImport('file')"><FileInput class="size-4" /> Import</Button>
+      <Button variant="outline" size="sm" @click="openQuery(null)"><SquareTerminal class="size-4" /> Query</Button>
+      <Button variant="outline" size="sm" @click="catalogOpen = true"><Cable class="size-4" /> Connect</Button>
+    </div>
     <Spinner v-if="state === 'loading' || state === 'idle'" show-label label="Reading the tables…" class="p-5" />
     <RefusalNote v-else-if="state === 'failed' && error" :message="error" class="m-5" />
     <template v-else>

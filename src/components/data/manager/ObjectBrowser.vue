@@ -217,7 +217,13 @@ const usage = useBucketUsage(bucket, remoteNodeId)
 const totals = computed(() => {
   if (!usage.value || (onlyTables.value && !props.notebooks)) return []
   const { files, stored, referenced } = usageParts(usage.value)
-  return [`${files}\u00a0${files === '1' ? 'file' : 'files'}`, stored ?? '', referenced ? `${referenced} referenced` : ''].filter(Boolean)
+  // At the root the heading of the list counts the files.
+  return [s3Prefix.value ? `${files}\u00a0${files === '1' ? 'file' : 'files'}` : '', stored ?? '', referenced ? `${referenced} referenced` : ''].filter(Boolean)
+})
+const filesCount = computed(() => {
+  if (!usage.value || (onlyTables.value && !props.notebooks)) return undefined
+  if (props.factsHost) return s3Prefix.value ? undefined : usageParts(usage.value).files
+  return s3Prefix.value ? usageText(usage.value).replace(' stored', ' in bucket') : usageText(usage.value)
 })
 // The run that wrote a file only filters the list here; file details name it.
 const { byKey: originOf } = useFolderOrigin(bucket, remoteNodeId, visibleObjects)
@@ -776,7 +782,7 @@ async function onDrop(event: DragEvent) {
         <span v-for="total in totals" :key="total" class="tabular-nums">{{ total }}</span>
       </Teleport>
       <div v-if="!tableBucket || notebooks" class="mb-3 flex min-w-0 items-center gap-4">
-        <SectionHeading class="!mb-0 shrink-0" title="Files" :count="!factsHost && usage && !(onlyTables && !notebooks) ? s3Prefix ? usageText(usage).replace(' stored', ' in bucket') : usageText(usage) : undefined" :icon="Files" />
+        <SectionHeading class="!mb-0 shrink-0" title="Files" :count="filesCount" :icon="Files" />
         <FolderPath />
       </div>
       <!-- What the bucket is: its source, sync and size; the slot adds what is wrong. -->
@@ -891,7 +897,7 @@ async function onDrop(event: DragEvent) {
       </Notice>
 
       <div v-if="tableBucket && !notebooks && !tablesOnly" class="mb-3 flex min-w-0 items-center gap-4 pt-2">
-        <SectionHeading class="!mb-0 shrink-0" title="Files" :count="!factsHost && usage && !onlyTables ? usageText(usage) : undefined" :icon="Files" />
+        <SectionHeading class="!mb-0 shrink-0" title="Files" :count="filesCount" :icon="Files" />
         <FolderPath />
       </div>
       <div
