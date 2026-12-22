@@ -62,7 +62,7 @@ defineExpose({ reload: () => pidSection.value?.reload() })
           </Button>
         </dd>
       </dl>
-      <div v-if="fetchedSummary" class="border-t border-border-subtle px-5 py-4">
+      <div v-if="fetchedSummary" class="hidden border-t border-border-subtle px-5 py-4 has-[section]:block">
         <PersistentIdSection ref="pidSection" :document-id="detailId" :is-public="fetchedSummary.public" :links="links" />
       </div>
       <DatasetGitRow v-if="currentUser" :document-id="detailId" :can-write="canWrite" />

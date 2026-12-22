@@ -922,7 +922,7 @@ describe('DatasetEditorView', () => {
     verify.mockResolvedValueOnce(false)
     const mounted = await mountApp(DatasetEditorView)
     await click(button(mounted.root, 'Seed dataset'))
-    const message = () => element(mounted.root, (node) => node.tag === 'input' && String(node.props.placeholder ?? '').startsWith('Describe this change'))
+    const message = () => element(mounted.root, (node) => node.tag === 'input' && String(node.props.placeholder ?? '').startsWith('For example: Raw files'))
     await typeValue(message(), '  Add the run 42 files ')
     await click(button(mounted.root, 'Create dataset'))
     await flush()
@@ -1981,7 +1981,7 @@ describe('DatasetEditorView draft guard', () => {
   })
 
   it('offers the assistant once a provider is configured', async () => {
-    const asks = (root: Parameters<typeof content>[0]) => nodes(root).filter((node) => node.tag === 'button' && node.props.label === 'Ask the assistant about this')
+    const asks = (root: Parameters<typeof content>[0]) => nodes(root).filter((node) => node.props['aria-label'] === 'Ask the assistant about this')
     const without = await mountApp(DatasetEditorView)
     expect(asks(without.root)).toHaveLength(0)
     without.app.unmount()

@@ -96,7 +96,7 @@ function groupName(entityId: string): string {
   <section data-tour="editor-validation" data-tutorial="dataset-check" class="surface space-y-4 p-5">
     <div class="flex flex-wrap items-center justify-between gap-3">
       <div class="flex min-w-0 items-center gap-3">
-        <IconTile :icon="ShieldCheck" tone="ok" size="sm" />
+        <IconTile :icon="ShieldCheck" :tone="outcome === 'accepted' && !profileUnchecked ? 'ok' : outcome === 'rejected' ? 'failed' : 'indigo'" size="sm" />
         <div class="min-w-0">
           <h2 class="type-card-title">Validation</h2>
           <p class="text-xs text-muted-foreground">Checks the dataset as saving would, without saving it.</p>

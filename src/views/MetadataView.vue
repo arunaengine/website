@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import IconTile from '@/components/ui/IconTile.vue'
 import PageHeader from '@/components/dashboard/PageHeader.vue'
 import Badge from '@/components/ui/Badge.vue'
 import Button from '@/components/ui/Button.vue'
@@ -421,7 +422,7 @@ function jumpTo(entityId: string) {
 
           <div>
             <SectionHeading
-              v-if="hasEntities || entityView === 'graph'"
+              v-if="(hasEntities && listed) || entityView === 'graph'"
               id="entities-heading"
               title="Entities"
               :icon="Shapes"
@@ -436,7 +437,14 @@ function jumpTo(entityId: string) {
                 />
               </template>
             </SectionHeading>
-            <p v-if="hasEntities && entityView === 'list' && !listed" class="mb-6 text-sm text-muted-foreground">Everything is shown above. Graph draws how it connects.</p>
+            <div v-if="hasEntities && entityView === 'list' && !listed" class="surface mb-6 flex flex-wrap items-center gap-x-4 gap-y-3 px-5 py-4">
+              <IconTile :icon="Shapes" size="sm" tone="aqua" />
+              <span class="min-w-0 flex-1 basis-56">
+                <span class="block text-sm font-medium text-foreground">See how everything connects</span>
+                <span class="block text-[13px] leading-[18px] text-muted-foreground">People, files, tools and places of this dataset in one graph.</span>
+              </span>
+              <Button variant="outline" size="sm" @click="entityView = 'graph'">Show graph</Button>
+            </div>
             <div class="grid gap-6 lg:grid-cols-2">
               <template v-if="entityView === 'list'">
                 <div :class="[cell, first]">

@@ -68,16 +68,15 @@ function viewState() {
 }
 
 describe('run record actions', () => {
-  it('leads with Show results, keeps Cite and Export beside it and link and edit in the menu', async () => {
+  it('leads with Show results, keeps Export beside it and cite, link and edit in the menu', async () => {
     const results = { name: 'bucket', params: { bucketId: 'laptop' }, query: { prefix: 'results/bakta', run: 'r1' } }
     const { root } = await mountApp(component, { props: { state: viewState(), run: true, results } })
     const text = content(root)
 
     expect(element(root, (node) => node.props['aria-label'] === 'More actions')).toBeTruthy()
     expect(element(root, (node) => node.tag === 'a' && content(node).includes('Show results')).props.to).toEqual(results)
-    expect(button(root, 'Cite')).toBeTruthy()
     expect(button(root, 'Export')).toBeTruthy()
-    for (const label of ['Copy link', 'Edit']) expect(text).toContain(label)
+    for (const label of ['Cite', 'Copy link', 'Edit']) expect(text).toContain(label)
   })
 })
 

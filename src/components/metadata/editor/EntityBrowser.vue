@@ -133,7 +133,7 @@ function pick(entityId: string) {
               <button
                 type="button"
                 class="flex w-full items-center gap-2.5 px-3 py-2 text-left"
-                :class="entity.id === selected ? 'bg-primary/[0.12] text-foreground shadow-[inset_2px_0_0_#24A9E6]' : 'hover:bg-muted/40'"
+                :class="entity.id === selected ? 'text-foreground bg-primary/[0.09] shadow-[inset_0_0_0_1px_hsl(var(--primary)/0.16)]' : 'hover:bg-muted/40'"
                 :aria-current="entity.id === selected ? 'true' : undefined"
                 @click="pick(entity.id)"
               >
@@ -147,7 +147,7 @@ function pick(entityId: string) {
                 </span>
                 <Badge
                   v-if="countFor(entity.id).total"
-                  :variant="calm ? 'secondary' : countFor(entity.id).blocking ? 'destructive' : 'warn'"
+                  :variant="!calm && countFor(entity.id).blocking ? 'destructive' : 'secondary'"
                   size="sm"
                 >
                   {{ countFor(entity.id).total }}

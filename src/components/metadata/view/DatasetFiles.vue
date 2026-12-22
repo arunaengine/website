@@ -190,6 +190,8 @@ const storedOn = (row: DataEntityNode) => partOf(row)?.nodes ?? []
 const storedShown = computed(() => shown.value.some((row) => storedOn(row).length))
 // A flat list of files has no folder whose files could be counted.
 const foldersShown = computed(() => !dataEntities.value.length || dataEntities.value.some((row) => row.directory))
+// Without a folder no row needs room for an arrow.
+const flat = computed(() => dataEntities.value.length > 0 && !foldersShown.value)
 const columns = computed(() => 4 + Number(foldersShown.value) + Number(storedShown.value))
 
 function identityOf(row: DataEntity) {
@@ -291,8 +293,8 @@ function openPreview(row: DataEntity) {
       <table v-if="loadingCrate || dataEntities.length" class="w-full text-sm">
         <thead class="border-b border-border-subtle text-xs text-muted-foreground">
           <tr>
-            <th class="py-2 pl-[3.25rem] pr-3 text-left font-medium">Name</th>
-            <th class="px-3 py-2 text-right font-medium max-sm:hidden">Format</th>
+            <th class="py-2 pr-3 text-left font-medium" :class="flat ? 'pl-5' : 'pl-[3.25rem]'">Name</th>
+            <th class="w-40 px-3 py-2 text-left font-medium max-sm:hidden">Format</th>
             <th v-if="foldersShown" class="px-3 py-2 text-right font-medium max-sm:hidden">Files</th>
             <th class="px-3 py-2 text-right font-medium max-sm:hidden">Size</th>
             <th v-if="storedShown" class="px-3 py-2 text-left font-medium max-md:hidden">Stored on</th>
@@ -302,8 +304,8 @@ function openPreview(row: DataEntity) {
         <tbody>
           <template v-if="loadingCrate && !dataEntities.length">
             <tr v-for="n in 3" :key="n" class="border-t border-border-subtle">
-              <td class="py-2 pl-[3.25rem] pr-3"><Skeleton class="h-4 w-40" /></td>
-              <td class="px-3 py-2 max-sm:hidden"><Skeleton class="ml-auto h-4 w-16" /></td>
+              <td class="py-2 pl-5 pr-3"><Skeleton class="h-4 w-40" /></td>
+              <td class="px-3 py-2 max-sm:hidden"><Skeleton class="h-4 w-16" /></td>
               <td class="px-3 py-2 max-sm:hidden"><Skeleton class="ml-auto h-4 w-10" /></td>
               <td class="px-3 py-2 max-sm:hidden"><Skeleton class="ml-auto h-4 w-12" /></td>
               <td class="px-3 py-2"></td>
@@ -313,8 +315,8 @@ function openPreview(row: DataEntity) {
             <template v-for="row in shown" :key="row.id">
               <tr class="border-t border-border-subtle first:border-t-0">
                 <td class="max-w-0 py-1.5 pr-3" :title="row.id">
-                  <span class="flex min-w-0 items-center gap-2" :style="{ paddingLeft: `${0.5 + row.depth * 1.5}rem` }">
-                    <span class="flex w-6 shrink-0 justify-center">
+                  <span class="flex min-w-0 items-center gap-2" :style="{ paddingLeft: `${(flat ? 1.25 : 0.5) + row.depth * 1.5}rem` }">
+                    <span v-if="!flat" class="flex w-6 shrink-0 justify-center">
                       <IconButton
                         v-if="row.directory && (row.childIds.length || entriesOf(row).length)"
                         :label="isOpen(row) ? `Close ${row.name}` : `Open ${row.name}`"
@@ -343,7 +345,7 @@ function openPreview(row: DataEntity) {
                   <span v-if="sizeOf(row)" class="block text-xs tabular-nums text-muted-foreground sm:hidden" :style="{ paddingLeft: `${4 + row.depth * 1.5}rem` }">{{ sizeOf(row) }}</span>
                   <span v-if="partOf(row)?.problem" class="block text-xs text-muted-foreground" :style="{ paddingLeft: `${3.75 + row.depth * 1.5}rem` }">{{ partOf(row)!.problem }}</span>
                 </td>
-                <td class="truncate px-3 py-1.5 text-right text-xs text-muted-foreground max-sm:hidden" :title="formatsOf(row)">{{ rowFormat(row) }}</td>
+                <td class="truncate px-3 py-1.5 text-left text-xs text-muted-foreground max-sm:hidden" :title="formatsOf(row)">{{ rowFormat(row) }}</td>
                 <td v-if="foldersShown" class="whitespace-nowrap px-3 py-1.5 text-right text-xs tabular-nums text-muted-foreground max-sm:hidden">{{ filesOf(row) }}</td>
                 <td class="whitespace-nowrap px-3 py-1.5 text-right text-xs tabular-nums text-muted-foreground max-sm:hidden">{{ sizeOf(row) }}</td>
                 <td v-if="storedShown" class="px-3 py-1.5 max-md:hidden"><NodeChips :nodes="storedOn(row)" /></td>

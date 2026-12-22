@@ -62,7 +62,7 @@ const issuesOpen = ref(false)
 
 <template>
   <span v-if="!profiles.length" class="text-muted-foreground">No profile</span>
-  <span v-else class="flex flex-row-reverse flex-wrap items-center justify-end gap-x-2 gap-y-1">
+  <span v-else class="flex flex-col-reverse gap-0.5">
     <span class="flex flex-wrap items-center gap-2">
       <button v-if="validation?.status === 'invalid'" type="button" class="rounded-full" @click="issuesOpen = true">
         <Badge variant="warn" class="cursor-pointer gap-1"><TriangleAlert class="size-3" aria-hidden="true" />{{ issueCount || findings.length }} {{ (issueCount || findings.length) === 1 ? 'issue' : 'issues' }}</Badge>

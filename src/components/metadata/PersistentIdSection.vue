@@ -129,7 +129,8 @@ const dois = computed(() => doiRows(secondaryIdentifiers(rows.value, 'doi'), pro
 </script>
 
 <template>
-  <section>
+  <!-- The About section names a working ID, so it is not said twice. -->
+  <section v-if="!(shown && state === 'active' && !dois.length)">
     <header class="flex items-center justify-between gap-2">
       <div class="flex items-center gap-2 text-sm font-medium text-foreground">Persistent ID</div>
       <RefreshButton :busy="spinning" sr-label="Re-check PID status" @click="onRefresh" />
@@ -160,7 +161,6 @@ const dois = computed(() => doiRows(secondaryIdentifiers(rows.value, 'doi'), pro
           </p>
           <p v-else-if="state === 'active' && isPublic" class="text-xs text-muted-foreground">
             The identifier redirects anonymous visitors to this dataset's RO-Crate.
-            <ExternalLink :href="pid" label="Open landing page" class="text-xs" />
           </p>
           <p v-else-if="state === 'active'" class="text-xs text-muted-foreground">
             The link works for others once this dataset is public.

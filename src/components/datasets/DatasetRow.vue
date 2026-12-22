@@ -14,7 +14,8 @@ import type { MetadataDoc } from '@/data/types'
 const props = defineProps<{ doc: MetadataDoc; favourite?: boolean; busy?: boolean }>()
 const emit = defineEmits<{ (e: 'toggle-favourite', id: string): void }>()
 
-const { currentUser } = useAruna()
+const { currentUser, myGroups } = useAruna()
+const groupName = computed(() => myGroups.value.find((group) => group.id === props.doc.realmId)?.name ?? '')
 const type = computed(() => crateTypeOf(props.doc))
 </script>
 
@@ -29,6 +30,7 @@ const type = computed(() => crateTypeOf(props.doc))
       <p v-if="doc.description" class="line-clamp-1 text-[13px] leading-[18px] text-muted-foreground max-sm:hidden">{{ doc.description }}</p>
       <DatasetFactGrid :doc="doc" />
     </div>
+    <span v-if="groupName" class="hidden h-8 max-w-52 shrink-0 items-center truncate text-[13px] text-muted-foreground lg:flex" title="The group this dataset belongs to">{{ groupName }}</span>
     <div class="relative z-10 flex h-8 shrink-0 items-center gap-1.5">
       <!-- A phone keeps the outcome and leaves the type to the dataset's own page. -->
       <span v-if="type !== 'dataset'" class="max-sm:hidden"><CrateTypeBadge :type="type" part="type" /></span>

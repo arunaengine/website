@@ -55,6 +55,7 @@ const PageHeaderStub = defineComponent({
 
 const ProfilesView = compileClientComponent(new URL('./ProfilesView.vue', import.meta.url), {
   vue: VueRuntime,
+  '@/components/ui/Switch.vue': moduleDefault({ render: () => null }),
   '@/components/ui/ListPager.vue': moduleDefault(defineComponent(() => () => null)),
   '@/composables/usePicker': await import('@/composables/usePicker'),
   '@/components/ui/Input.vue': moduleDefault(defineComponent(() => () => null)),
@@ -71,7 +72,7 @@ const ProfilesView = compileClientComponent(new URL('./ProfilesView.vue', import
   '@/components/ui/DialogFooter.vue': moduleDefault(Passthrough),
   '@/components/ui/DialogHeader.vue': moduleDefault(Passthrough),
   '@/components/ui/DialogTitle.vue': moduleDefault(Passthrough),
-  '@/components/dashboard/OverviewCell.vue': moduleDefault(Passthrough),
+  '@/components/ui/ShareBar.vue': moduleDefault({ render: () => null }),
   '@/components/ui/SectionHeading.vue': moduleDefault(Passthrough),
   '@/components/ui/DropdownMenu.vue': moduleDefault(Passthrough),
   '@/components/ui/DropdownMenuTrigger.vue': moduleDefault(Passthrough),

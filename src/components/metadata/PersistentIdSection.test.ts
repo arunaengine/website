@@ -85,7 +85,8 @@ describe('PersistentIdSection polling', () => {
     expect(listPersistentIds).toHaveBeenCalledTimes(1)
     await tick(1)
     expect(listPersistentIds).toHaveBeenCalledTimes(2)
-    expect(content(mounted.root)).toContain('The identifier redirects')
+    // A working ID stands in the About section, so nothing is left to say here.
+    expect(content(mounted.root)).toBe('')
 
     await tick(60000)
     expect(listPersistentIds).toHaveBeenCalledTimes(2)

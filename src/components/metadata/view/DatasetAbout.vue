@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // About: the description, a grid of labeled facts, keyword pills, identifiers and every other root
 // property of the crate. A reference opens its entity in the page's modal.
+import FactTile from '@/components/ui/FactTile.vue'
 import { computed, nextTick, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useResizeObserver } from '@vueuse/core'
@@ -14,7 +15,7 @@ import type { DatasetViewState } from '@/composables/useDatasetView'
 import { ABOUT_KEYS, aboutFacts } from '@/lib/datasetAbout'
 import { formatCount } from '@/lib/formatCount'
 import { isHttpUrl } from '@/lib/utils'
-import { ChevronDown, ChevronUp, Info } from '@lucide/vue'
+import { CalendarDays, ChevronDown, ChevronUp, Files, HardDrive, Info, ListChecks, MapPin, Scale } from '@lucide/vue'
 
 const props = defineProps<{ state: DatasetViewState }>()
 const emit = defineEmits<{ (e: 'open', id: string): void; (e: 'persistent-id', address: string | null): void }>()
@@ -49,47 +50,26 @@ const places = computed(() => {
     <div class="surface p-5">
       <div v-if="current?.description" class="mb-5">
         <p class="type-label">Description</p>
-        <p ref="description" class="mt-1 max-w-[90ch] whitespace-pre-line text-sm" :class="expanded ? '' : 'line-clamp-3'">{{ current.description }}</p>
+        <p ref="description" class="mt-1 max-w-[90ch] whitespace-pre-line text-[15px] leading-6" :class="expanded ? '' : 'line-clamp-3'">{{ current.description }}</p>
         <Button v-if="clamped || expanded" variant="ghost" size="sm" class="mt-1 h-7 px-2" :aria-expanded="expanded" @click="expanded = !expanded">
           <component :is="expanded ? ChevronUp : ChevronDown" class="h-3.5 w-3.5" /> {{ expanded ? 'Show less' : 'Show more' }}
         </Button>
       </div>
 
-      <dl class="mb-5 grid grid-cols-2 gap-x-6 gap-y-5 border-y border-border-subtle py-5 sm:grid-cols-3 lg:grid-cols-[repeat(auto-fit,minmax(9rem,1fr))]">
-        <div class="min-w-0">
-          <dt class="type-label">License</dt>
-          <dd class="mt-1 truncate text-sm">
-            <a v-if="current?.license && isHttpUrl(current.license)" :href="current.license" target="_blank" rel="noopener noreferrer" class="text-primary hover:underline" :title="current.license">{{ licenseLabel }}</a>
-            <span v-else-if="current?.license" :title="current.license">{{ licenseLabel }}</span>
-            <span v-else class="text-muted-foreground">Not given</span>
-          </dd>
-        </div>
-        <div v-if="facts.published" class="min-w-0">
-          <dt class="type-label">Published</dt>
-          <dd class="mt-1 truncate text-sm tabular-nums">{{ facts.published }}</dd>
-        </div>
-        <div v-if="facts.modified" class="min-w-0">
-          <dt class="type-label">Modified</dt>
-          <dd class="mt-1 truncate text-sm tabular-nums">{{ facts.modified }}</dd>
-        </div>
-        <div v-if="facts.size" class="min-w-0">
-          <dt class="type-label">Size</dt>
-          <dd class="mt-1 truncate text-sm tabular-nums">{{ facts.size }}</dd>
-        </div>
-        <div v-if="facts.files" class="min-w-0">
-          <dt class="type-label">Files</dt>
-          <dd class="mt-1 truncate text-sm tabular-nums">{{ formatCount(facts.files) }}</dd>
-        </div>
-        <div v-if="places.length" class="min-w-0">
-          <dt class="type-label">{{ places.length === 1 ? 'Place' : 'Places' }}</dt>
-          <dd class="mt-1 text-sm">
-            <template v-for="(place, index) in places" :key="place.id"><template v-if="index">, </template><button type="button" class="text-left text-primary hover:underline" @click="emit('open', place.id)">{{ place.name }}</button></template>
-          </dd>
-        </div>
-        <div class="min-w-0">
-          <dt class="type-label">Profile</dt>
-          <dd class="mt-1 text-sm"><ProfileSummary :state="state" /></dd>
-        </div>
+      <dl class="mb-5 grid grid-cols-2 gap-x-4 gap-y-5 border-y border-border-subtle py-5 sm:grid-cols-3 lg:grid-cols-[repeat(auto-fit,minmax(9.5rem,1fr))]">
+        <FactTile :icon="Scale" label="License">
+          <a v-if="current?.license && isHttpUrl(current.license)" :href="current.license" target="_blank" rel="noopener noreferrer" class="text-primary hover:underline" :title="current.license">{{ licenseLabel }}</a>
+          <span v-else-if="current?.license" :title="current.license">{{ licenseLabel }}</span>
+          <span v-else class="font-normal text-muted-foreground">Not given</span>
+        </FactTile>
+        <FactTile v-if="facts.published" :icon="CalendarDays" label="Published">{{ facts.published }}</FactTile>
+        <FactTile v-if="facts.modified" :icon="CalendarDays" label="Modified">{{ facts.modified }}</FactTile>
+        <FactTile v-if="facts.size" :icon="HardDrive" label="Size">{{ facts.size }}</FactTile>
+        <FactTile v-if="facts.files" :icon="Files" label="Files"><span class="tabular-nums">{{ formatCount(facts.files) }}</span></FactTile>
+        <FactTile v-if="places.length" :icon="MapPin" :label="places.length === 1 ? 'Place' : 'Places'">
+          <template v-for="(place, index) in places" :key="place.id"><template v-if="index">, </template><button type="button" class="text-left text-primary hover:underline" @click="emit('open', place.id)">{{ place.name }}</button></template>
+        </FactTile>
+        <FactTile :icon="ListChecks" label="Profile"><ProfileSummary :state="state" /></FactTile>
       </dl>
 
       <dl class="grid gap-x-6 gap-y-2.5 text-sm sm:grid-cols-[7rem_minmax(0,1fr)]">

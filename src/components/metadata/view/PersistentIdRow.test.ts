@@ -11,6 +11,7 @@ const CopyStub = defineComponent({ props: { value: String, label: String }, setu
 
 const Row = compileClientComponent(new URL('./PersistentIdRow.vue', import.meta.url), {
   vue: VueRuntime,
+  '@/components/ui/ExternalLink.vue': moduleDefault({ render: () => null }),
   '@/components/ui/Badge.vue': moduleDefault(Slotted),
   '@/components/ui/CopyButton.vue': moduleDefault(CopyStub),
   '@/composables/useAruna': { useAruna: () => ({ apiBaseUrl: ref('/api/v1'), authToken: ref('t'), sessionEpoch: ref(0) }) },

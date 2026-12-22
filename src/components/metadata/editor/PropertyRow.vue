@@ -44,7 +44,7 @@ import { DATA_PICKER_LABEL, pickerFor } from '@/lib/crate/pickers'
 import { ruleKind } from '@/lib/crate/profileSeed'
 import type { ProfilePropertyRule } from '@/lib/profiles/types'
 import type { VocabIndex } from '@/lib/profiles/vocabulary'
-import { Info, MoreHorizontal, Plus } from '@lucide/vue'
+import { ChevronDown, Files, Info, MoreHorizontal, Plus } from '@lucide/vue'
 
 const props = defineProps<{
   draft: CrateDraft
@@ -101,6 +101,9 @@ const stored = computed(() => props.entity.properties[props.property] ?? [])
 // The blank row an always-shown field offers before anything is typed.
 const blank = computed<DraftValue>(() => defaultValue(kinds.value.find((kind) => kind !== 'reference') ?? 'text'))
 const values = computed(() => (stored.value.length || !props.always ? stored.value : [blank.value]))
+// A long list of files stands folded, as the list beside the form shows each one too.
+const long = computed(() => props.property === 'hasPart' && values.value.length > 4 && !props.issues?.length)
+const unfolded = ref(false)
 // Add entry belongs to list-like properties; a single-valued one offers it only once it holds more.
 const multiple = computed(() => {
   if (stored.value.length > 1) return true
@@ -218,7 +221,12 @@ function created(next: CrateDraft, entityId: string) {
     </div>
 
     <div :class="ROW_VALUE">
-      <div v-for="(value, index) in values" :key="index" class="flex items-start gap-1">
+      <button v-if="long" type="button" class="flex h-9 w-full items-center gap-2 rounded-md border border-input bg-field px-3 text-left text-sm text-foreground hover:border-aruna-sky/40" :aria-expanded="unfolded" @click="unfolded = !unfolded">
+        <Files class="size-4 text-sky-700 dark:text-aruna-sky" aria-hidden="true" />
+        <span class="flex-1">{{ values.length }} files and folders</span>
+        <ChevronDown class="size-4 text-muted-foreground transition-transform" :class="unfolded ? 'rotate-180' : ''" aria-hidden="true" />
+      </button>
+      <div v-for="(value, index) in values" v-show="!long || unfolded" :key="index" class="flex items-start gap-1">
         <div class="relative min-w-0 flex-1">
           <ValueInput
             v-if="value.kind === 'reference' && presets && (!value.value.trim() || isExternalReference(draft, value))"

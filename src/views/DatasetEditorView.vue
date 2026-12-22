@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import NextStep from '@/components/ui/NextStep.vue'
 import { computed, defineAsyncComponent, nextTick, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue'
 import { onBeforeRouteLeave, onBeforeRouteUpdate, RouterLink, useRoute, useRouter, type RouteLocationRaw } from 'vue-router'
 import AskAiButton from '@/components/assistant/AskAiButton.vue'
@@ -45,7 +46,7 @@ import {
 import { isDesktop } from '@/lib/desktop'
 import { previewDeviceDraft, requireDevice } from '@/lib/deviceApi'
 import { ApiError, apiErrorMessage, type RestrictedFile } from '@/lib/api'
-import { errorMessage } from '@/lib/utils'
+import { errorMessage, truncateMiddle } from '@/lib/utils'
 import { slugify } from '@/lib/profiles/emit'
 import { isAssignableProfile } from '@/lib/profiles/assignable'
 import { loadVocabIndex, type VocabIndex } from '@/lib/profiles/vocabulary'
@@ -75,7 +76,7 @@ import {
 } from '@/lib/crate/editor'
 import { addFilePart } from '@/lib/crate/references'
 import { looksLikePart } from '@/lib/linkedPart'
-import { Braces, CircleAlert, Ellipsis, FileJson2, ListTodo, PenLine, Plus, Save, Share2, TriangleAlert, X } from '@lucide/vue'
+import { Braces, CircleAlert, Ellipsis, FileJson2, Lightbulb, ListTodo, PenLine, Plus, Save, Share2, TriangleAlert, X } from '@lucide/vue'
 
 // The graph carries Vue Flow and dagre; only the Graph tab pays for them.
 const CrateGraph = defineAsyncComponent(() => import('@/components/metadata/CrateGraph.vue'))
@@ -930,12 +931,12 @@ async function save(anyway = false) {
 <template>
   <div class="relative">
     <PageHeader
-      :title="title"
+      :title="mode === 'edit' ? 'Edit dataset' : title"
       :crumbs="mode === 'edit' ? [{ label: title, to: { name: 'dataset', params: { id: documentId } } }, { label: 'Edit' }] : [{ label: 'New dataset' }]"
       :docs="{ topic: 'first-dataset', section: 'Describe the dataset' }"
     >
       <template #description>
-        <span class="inline-flex min-w-0 flex-wrap items-center gap-x-6 gap-y-1">
+        <span class="inline-flex min-w-0 flex-wrap items-center gap-x-5 gap-y-1">
           <span class="min-w-0">
             <span class="text-muted-foreground">Group</span>
             <RouterLink
@@ -955,7 +956,7 @@ async function save(anyway = false) {
           </span>
           <span class="min-w-0 max-sm:hidden">
             <span class="text-muted-foreground">Path</span>
-            <span v-if="location.slug" class="ml-1.5 break-all font-mono text-xs text-foreground">{{ locationPath }}</span>
+            <span v-if="location.slug" class="ml-1.5 font-mono text-xs text-foreground" :title="locationPath">{{ truncateMiddle(locationPath, 14, 14) }}</span>
             <span v-else class="ml-1.5 text-foreground">Set from the name</span>
             <span v-if="pathTaken" class="ml-1.5 text-destructive">already in use</span>
           </span>
@@ -971,13 +972,10 @@ async function save(anyway = false) {
           <!-- A fresh draft lacks things by nature, so nothing is red before the first try to save. -->
           <ListTodo v-if="mode === 'create' && !saveTried" class="h-3.5 w-3.5" />
           <CircleAlert v-else-if="issueCounts.error" class="h-3.5 w-3.5 text-destructive" />
-          <TriangleAlert v-else class="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />
-          {{ mode === 'create' && !saveTried ? 'Next field' : 'Next issue' }}
+          <Lightbulb v-else class="h-3.5 w-3.5 text-cyan-700 dark:text-aruna-aqua" />
+          {{ mode === 'create' && !saveTried ? 'Next field' : issueCounts.error ? 'Next issue' : 'Next suggestion' }}
         </Button>
-        <AskAiButton icon-only prompt="Help me describe this dataset." :subject="assistantSubject" />
-        <Button v-if="mode === 'create'" variant="outline" size="sm" class="max-sm:hidden" @click="importOpen = true">
-          <FileJson2 class="h-3.5 w-3.5" /> Import an RO-Crate
-        </Button>
+        <AskAiButton v-if="mode === 'edit'" prompt="Help me describe this dataset." :subject="assistantSubject" />
         <Button variant="outline" size="sm" class="max-sm:hidden" @click="discard"><X class="h-3.5 w-3.5" /> Discard</Button>
         <DropdownMenu>
           <DropdownMenuTrigger as-child>
@@ -1036,6 +1034,10 @@ async function save(anyway = false) {
             </div>
 
             <template v-if="tab === 'editor'">
+              <NextStep v-if="mode === 'create'" :icon="FileJson2" title="Start with a name and a short description" text="Files, people and places can follow later.">
+                <AskAiButton label="Build with the assistant" prompt="Help me describe this dataset." :subject="assistantSubject" />
+                <Button variant="outline" size="sm" class="max-sm:hidden" @click="importOpen = true"><FileJson2 class="h-3.5 w-3.5" /> Import an RO-Crate</Button>
+              </NextStep>
               <EntityEditor
                 :draft="draft"
                 :selected="selected"
@@ -1099,8 +1101,8 @@ async function save(anyway = false) {
                   </Notice>
                 </div>
                 <label class="grid gap-1.5 text-sm">
-                  <span class="font-medium text-foreground">Version message <span class="font-normal text-muted-foreground">(optional)</span></span>
-                  <Input v-model="versionMessage" placeholder="Describe this change, for example: Add the LC-MS run 42 files" />
+                  <span class="font-medium text-foreground">{{ mode === 'edit' ? 'Version message' : 'First note' }}</span>
+                  <Input v-model="versionMessage" :placeholder="mode === 'edit' ? 'Describe this change, for example: Add the LC-MS run 42 files' : 'For example: Raw files from the summer survey'" />
                   <span class="text-xs text-muted-foreground">Shown in the dataset history.</span>
                 </label>
               </NodeCheckPanel>

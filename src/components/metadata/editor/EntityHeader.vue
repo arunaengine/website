@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import IconTile from '@/components/ui/IconTile.vue'
 import { computed, ref, watch } from 'vue'
 import Badge from '@/components/ui/Badge.vue'
 import Button from '@/components/ui/Button.vue'
@@ -30,7 +31,7 @@ import { matchRorByName } from '@/lib/lookup/ror'
 import { truncateMiddle } from '@/lib/utils'
 import type { LookupHit } from '@/lib/lookup/types'
 import type { VocabIndex } from '@/lib/profiles/vocabulary'
-import { Pencil, Plus, Trash2, X } from '@lucide/vue'
+import { FileJson2, Pencil, Plus, Trash2, X } from '@lucide/vue'
 
 const props = defineProps<{ draft: CrateDraft; entity: DraftEntity; vocab: VocabIndex | null }>()
 const emit = defineEmits<{
@@ -124,8 +125,9 @@ function applyRor() {
 </script>
 
 <template>
-  <header class="space-y-1.5 border-b border-border-subtle px-5 py-3">
-    <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+  <header class="border-b border-border-subtle px-5 py-3" :class="group === 'root' ? 'flex flex-wrap items-center gap-x-4 gap-y-2' : 'space-y-1.5'">
+    <div class="flex flex-wrap items-center gap-x-2 gap-y-1" :class="group === 'root' ? 'flex-1' : ''">
+      <IconTile v-if="group === 'root'" :icon="FileJson2" tone="aqua" size="sm" class="mr-1" />
       <!-- The dataset itself is named by its title and its types below. -->
       <Badge v-if="group !== 'root'" :variant="group === 'data' ? 'sky' : 'secondary'">{{ badge }}</Badge>
       <h2 class="min-w-0 flex-1 truncate type-card-title">
@@ -185,11 +187,6 @@ function applyRor() {
         </template>
         <Separator orientation="vertical" class="mx-1 h-4" />
       </template>
-      <template v-else-if="datasetId">
-        <span class="hash truncate" :title="datasetId">{{ truncateMiddle(datasetId, 12, 8) }}</span>
-        <CopyButton :value="datasetId" label="Copy the dataset id" />
-        <Separator orientation="vertical" class="mx-1 h-4" />
-      </template>
 
       <span v-for="type in entity.types" :key="type" class="chip h-6" :title="typeLabel(type)">
         {{ typeName(type) }}
@@ -216,6 +213,7 @@ function applyRor() {
       >
         {{ rorBusy ? 'Searching ROR' : 'Find ROR' }}
       </Button>
+      <CopyButton v-if="group === 'root' && datasetId" :value="datasetId" label="Copy the dataset id" />
       <TypeDialog v-if="typeOpen" :open="typeOpen" :vocab="vocab" @update:open="(value) => (typeOpen = value)" @pick="addType" />
     </div>
 
