@@ -276,11 +276,11 @@ onBeforeUnmount(stopWake)
           </thead>
           <tbody>
             <tr v-for="item in shown" :key="item.key" class="max-sm:grid max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:border-b max-sm:border-border-subtle max-sm:py-2.5 max-sm:last:border-b-0" :data-catalog-row="item.name" :data-kind="item.kind">
-              <td class="w-full max-w-0 pl-5 max-sm:h-auto! max-sm:max-w-none max-sm:border-b-0 max-sm:py-0 max-sm:pl-4 max-sm:pr-2 lg:w-[42%]">
+              <td class="w-full max-w-0 pl-5 max-sm:h-auto! max-sm:max-w-none max-sm:border-b-0 max-sm:py-0 max-sm:pl-4 max-sm:pr-2 lg:w-[38%]">
                 <div class="flex items-center gap-3">
                   <KindTile :icon="LOOK[item.kind]" :label="kindWord(item.kind)" />
                   <div class="min-w-0">
-                    <span class="flex min-w-0 gap-x-2 gap-y-1 max-sm:flex-col max-sm:items-start sm:flex-wrap sm:items-center">
+                    <span class="flex min-w-0 flex-col items-start gap-y-1">
                       <button type="button" class="line-clamp-2 min-w-0 text-left font-medium text-foreground hover:underline" :title="item.name" data-catalog-name @click="openDetails(item)">{{ item.name }}</button>
                       <StatusPill v-if="item.state" :state="item.state" class="!h-5" />
                     </span>
@@ -289,7 +289,7 @@ onBeforeUnmount(stopWake)
                   </div>
                 </div>
               </td>
-              <td class="hidden w-[58%] max-w-0 text-[13px] leading-[18px] text-muted-foreground lg:table-cell">{{ item.about }}</td>
+              <td class="hidden w-[62%] max-w-0 text-[13px] leading-[18px] text-muted-foreground lg:table-cell">{{ item.about }}</td>
               <td v-if="kindsShown" class="hidden whitespace-nowrap text-[13px] text-muted-foreground md:table-cell">{{ kindWord(item.kind) }}</td>
               <td v-if="originsShown" class="hidden whitespace-nowrap text-[13px] text-muted-foreground md:table-cell" data-from>{{ item.from }}</td>
               <td v-if="levelsShown" class="hidden whitespace-nowrap text-[13px] text-muted-foreground lg:table-cell">{{ item.curation ? CURATION_WORDS[item.curation] : '-' }}</td>

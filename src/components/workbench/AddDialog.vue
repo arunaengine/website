@@ -217,7 +217,7 @@ watch(() => desk.currentId.value, () => {
         </div>
       </DialogFooter>
     </DialogContent>
-    <DialogContent v-else class="max-w-2xl" @close-auto-focus="focusLanded">
+    <DialogContent v-else class="max-w-4xl" @close-auto-focus="focusLanded">
       <DialogHeader>
         <DialogTitle :icon="LayoutDashboard">Add to Desk</DialogTitle>
         <DialogDescription class="sr-only">Elements and tools for this layout.</DialogDescription>
@@ -227,7 +227,7 @@ watch(() => desk.currentId.value, () => {
         <OptionToggle v-if="!query.trim()" v-model="part" :options="sections.map(({ title }) => ({ value: title, label: title }))" aria-label="Kind of window" class="sm:hidden" />
         <section v-for="section in sections" :key="section.title" :class="!query.trim() && section.title !== part ? 'max-sm:hidden' : ''">
           <h3 class="mb-2 text-sm font-medium text-foreground" :class="query.trim() ? '' : 'max-sm:sr-only'">{{ section.title }}</h3>
-          <ul class="grid grid-cols-2 gap-2 sm:grid-cols-3">
+          <ul class="grid grid-cols-2 gap-2 sm:grid-cols-3" :class="section.entries[0]?.sketch ? 'lg:grid-cols-5' : 'lg:grid-cols-4'">
             <li v-for="entry in section.entries" :key="entry.key" class="max-sm:last:odd:col-span-2" :title="entry.description" :data-add="entry.key">
               <button
                 type="button"
