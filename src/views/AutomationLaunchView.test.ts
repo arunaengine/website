@@ -71,6 +71,7 @@ const view = compileClientComponent(new URL('./AutomationLaunchView.vue', import
   '@/components/ui/ErrorPanel.vue': moduleDefault(Empty),
   '@/components/ui/Input.vue': moduleDefault(Field('input')),
   '@/components/ui/NodeLabel.vue': moduleDefault(Empty),
+  '@/components/compute/run/RunBar.vue': moduleDefault(Empty),
   '@/components/ui/Notice.vue': moduleDefault(Plain('aside')),
   '@/components/ui/SectionHeading.vue': moduleDefault(Empty),
   '@/components/ui/SectionSkeleton.vue': moduleDefault(Empty),

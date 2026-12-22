@@ -9,6 +9,7 @@ import Button from '@/components/ui/Button.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import ErrorPanel from '@/components/ui/ErrorPanel.vue'
 import Input from '@/components/ui/Input.vue'
+import RunBar from '@/components/compute/run/RunBar.vue'
 import NodeLabel from '@/components/ui/NodeLabel.vue'
 import Notice from '@/components/ui/Notice.vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
@@ -126,6 +127,9 @@ const filledText = computed(() => (whole.earlier.value?.trigger_event?.kind === 
 
 const said = ref<{ tone: 'error'; text: string } | null>(null)
 const unconfirmed = ref(false)
+function showValue(key: string) {
+  if (typeof document !== 'undefined') document.getElementById(`value-${key}`)?.focus()
+}
 const canStart = computed(() => why.value === '' && whole.loadState.value === 'ready' && !keptGone.value && (from.value === 'hand' || Boolean(kept.value)))
 async function start() {
   const found = automation.value
@@ -312,13 +316,14 @@ const runsRoute = computed(() => ({ name: 'compute', query: { tab: 'monitor', wo
           <template v-else-if="canStart">
             <p v-if="nowLine" class="text-xs text-status-warn" data-now>{{ nowLine }}</p>
             <p v-if="touched && missing.length" class="text-xs text-destructive" data-fill>Fill in {{ missing.map((field) => inputOf(field).title).join(', ') }} to run it.</p>
-            <Button class="w-full" :disabled="whole.sending.value" data-start @click="start">
+            <Button class="w-full max-lg:hidden" :disabled="whole.sending.value" data-start @click="start">
               <Spinner v-if="whole.sending.value" label="Starting" class="text-current" />
               <Play v-else class="size-4" />
               Run
             </Button>
           </template>
         </aside>
+        <RunBar v-if="canStart && !why" :next="missing[0] && inputOf(missing[0]).title" :refused="touched" :running="whole.sending.value" :waits="missing.length > 0" @go="showValue(missing[0]!.key)" @run="start" />
       </div>
     </div>
   </div>

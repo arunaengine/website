@@ -1005,6 +1005,7 @@ const view = compileClientComponent(new URL('../../../views/WorkflowLaunchView.v
   '@/components/ui/Spinner.vue': moduleDefault(Empty),
   '@/components/ui/NodeLabel.vue': moduleDefault(Empty),
   '@/components/compute/workflows/OutputTargetCard.vue': moduleDefault(Empty),
+  '@/components/compute/run/RunBar.vue': moduleDefault(Empty),
   '@/components/compute/workflows/SampleSheetPreviewDialog.vue': moduleDefault(SheetDialog),
   '@/components/compute/workflows/SchemaForm.vue': moduleDefault(Empty),
   '@/components/compute/workflows/WorkflowPlanPreview.vue': moduleDefault(Empty),
@@ -1152,18 +1153,6 @@ describe('the vault secrets of a launch', () => {
     await flush()
     expect(nodes(mounted.root).some((node) => node.props['data-secrets-problem'] !== undefined)).toBe(false)
     expect(runButton(mounted.root).props.disabled).toBe(false)
-    mounted.app.unmount()
-  })
-})
-
-describe('the group of a launch', () => {
-  it('names the group the run belongs to', async () => {
-    const mounted = await mountApp(view)
-    await settle()
-    await flush()
-
-    const line = nodes(mounted.root).find((node) => node.props['data-group'] !== undefined)!
-    expect(content(line).replace(/\s+/g, ' ').trim()).toBe('GroupLab one')
     mounted.app.unmount()
   })
 })
