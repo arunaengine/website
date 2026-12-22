@@ -137,7 +137,7 @@ export const docsTopics: DocsTopic[] = [
         bullets: [
           'Dashboard, [Data](page:buckets), [Datasets](page:datasets), [Profiles](page:profiles), and [Workbench](page:compute): the everyday views. The Workbench has the tabs Desk, Catalog and Monitor.',
           '[Groups](page:groups), [Status](page:status), [Settings](page:settings), and Docs: membership, health, and your account.',
-          'Admin and Users appear only for realm administrators. Background jobs such as imports are listed under Admin > Jobs.',
+          'Admin and Users appear only for realm administrators. Background jobs such as imports are listed under Admin > System jobs.',
           'Narrow windows collapse the sidebar to an icon rail automatically; the bottom button sets your wide-screen preference.',
         ],
       },
