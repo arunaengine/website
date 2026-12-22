@@ -320,7 +320,7 @@ async function save() {
         </div>
 
         <DialogFooter>
-          <Button variant="outline" :disabled="saving" @click="open = false">Close</Button>
+          <Button variant="outline" :disabled="saving" @click="open = false">{{ saved ? 'Close' : 'Cancel' }}</Button>
           <Button :disabled="saving || loading || !head" @click="save">
             {{ saving ? 'Saving…' : 'Save rules' }}
           </Button>

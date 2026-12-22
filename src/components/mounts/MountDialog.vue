@@ -695,7 +695,7 @@ const userId = computed(() => currentUser.value?.id ?? '')
         <Button v-if="target && bucketAdmin && !target.distributed" variant="ghost" @click="emit('retained', target)"><ArchiveRestore class="h-4 w-4" /> Retained writes</Button>
         <span v-else />
         <div class="flex flex-wrap justify-end gap-2">
-          <Button variant="outline" @click="emit('update:open', false)">Close</Button>
+          <Button variant="outline" @click="emit('update:open', false)">{{ canCreate && !busy ? 'Cancel' : 'Close' }}</Button>
           <Button v-if="canCreate" :disabled="busy" @click="create"><Spinner v-if="busy" label="Creating the mount" class="text-current" /> Create mount</Button>
         </div>
       </DialogFooter>

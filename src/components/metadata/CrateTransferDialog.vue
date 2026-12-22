@@ -182,7 +182,7 @@ watch(() => props.documentId, reset)
       </div>
 
       <DialogFooter>
-        <Button variant="outline" @click="emit('update:open', false)">Close</Button>
+        <Button variant="outline" @click="emit('update:open', false)">{{ activeJobId || busy ? 'Close' : 'Cancel' }}</Button>
         <Button v-if="activeJobId && terminal" variant="outline" @click="reset">
           Run again
         </Button>

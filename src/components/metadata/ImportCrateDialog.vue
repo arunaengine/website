@@ -120,7 +120,7 @@ watch(
         <div class="max-h-[70vh] space-y-4 overflow-y-auto px-1 scrollbar-thin">
           <div class="flex flex-wrap items-center gap-2">
             <input ref="importFileInput" type="file" accept="application/json,application/ld+json,.json,.jsonld" class="hidden" @change="onImportFile" />
-            <Button type="button" variant="outline" size="sm" @click="importFileInput?.click()">
+            <Button type="button" :variant="importPreview || importPaste.trim() ? 'outline' : 'default'" size="sm" @click="importFileInput?.click()">
               <FolderOpen class="size-3.5" /> Browse
             </Button>
             <span class="text-xs text-muted-foreground"><code class="font-mono">ro-crate-metadata.json</code> or paste it below</span>

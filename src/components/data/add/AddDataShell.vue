@@ -265,7 +265,8 @@ function rowEditable(row: BuilderRow): boolean {
 
     <template #footer>
       <DialogFooter>
-        <DialogClose as-child><Button variant="outline">Close</Button></DialogClose>
+        <!-- Closing cancels only what has not started. -->
+        <DialogClose as-child><Button variant="outline">{{ !basketShown || basket.busy.value || basket.summary.value.done ? 'Close' : 'Cancel' }}</Button></DialogClose>
         <Button
           v-if="basketShown"
           :disabled="submitting || !basket.canSubmit.value || writesDisabled"
@@ -273,7 +274,7 @@ function rowEditable(row: BuilderRow): boolean {
           @click="exclusive(submitAll)"
         >
           <Spinner v-if="basket.busy.value" label="Adding" class="text-current" /><Upload v-else class="h-4 w-4" />
-          Start upload{{ basket.summary.value.ready ? ` (${basket.summary.value.ready})` : '' }}
+          Upload{{ basket.summary.value.ready ? ` (${basket.summary.value.ready})` : '' }}
         </Button>
       </DialogFooter>
     </template>

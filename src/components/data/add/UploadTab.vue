@@ -14,7 +14,7 @@ import { pickFiles, pickFolder, pickersSupported } from '@/lib/upload/pickers'
 import { ref } from 'vue'
 import { ChevronDown, Files, Folder, FolderOpen, Upload } from '@lucide/vue'
 
-/** `started`: something is chosen, so Start upload is the next step and Browse steps back. */
+/** `started`: something is chosen, so Upload is the next step and Browse steps back. */
 withDefaults(defineProps<{ started?: boolean }>(), { started: false })
 const emit = defineEmits<{ (e: 'add', files: File[]): void }>()
 

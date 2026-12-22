@@ -656,7 +656,7 @@ async function submit() {
       </div>
 
       <DialogFooter>
-        <Button variant="outline" @click="emit('update:open', false)">Close</Button>
+        <Button variant="outline" @click="emit('update:open', false)">{{ link || activeJobId || busy ? 'Close' : 'Cancel' }}</Button>
         <Button v-if="!link && !activeJobId" :disabled="!ready" @click="submit">
           <Spinner v-if="busy" class="text-current" aria-hidden="true" />
           <Send v-else class="h-4 w-4" />
