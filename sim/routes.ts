@@ -569,4 +569,5 @@ export const ROUTE_TABLE: ReadonlyArray<readonly [method: string, pattern: strin
   ['GET', '/data/buckets/{bucket}/objects/inspect', 'data'],
   ['POST', '/data/buckets/{bucket}/sql', 'data'],
   ['POST', '/data/sql/jobs', 'data'],
+  ['HEAD', '/data/vfs/smb/tunnel', 'data'],
 ]

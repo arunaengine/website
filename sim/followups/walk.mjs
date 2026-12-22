@@ -476,7 +476,7 @@ async function pluginPages(session) {
   await act(session, 'the Delivery tab names a long wait in days and hours', async () => {
     await install.getByRole('tab', { name: /Delivery/ }).click()
     await session.settle()
-    return /\d+ d \d+ h/.test(await install.innerText())
+    return /\d+d \d+h/.test(await install.innerText())
   })
   await act(session, 'the run that needs attention names its dataset and keeps its buttons on one row', async () => {
     await install.getByRole('tab', { name: /Runs/ }).click()
