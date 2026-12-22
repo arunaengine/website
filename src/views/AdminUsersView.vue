@@ -338,16 +338,16 @@ const sharedGroups = computed(() => {
       </template>
     </PageHeader>
 
-    <div v-if="!bootstrapped" class="w-full px-4 sm:px-6 space-y-3 py-6">
+    <div v-if="!bootstrapped" class="w-full page-x space-y-3 py-6">
       <Skeleton class="h-24" />
       <Skeleton class="h-64" />
     </div>
 
-    <div v-else-if="!ready" class="w-full px-4 sm:px-6 py-6">
+    <div v-else-if="!ready" class="w-full page-x py-6">
       <EmptyState :icon="ShieldCheck" title="Realm admin access required" :description="isAuthenticated ? undefined : 'Sign in as a realm admin.'" />
     </div>
 
-    <div v-else class="w-full px-4 py-6 sm:px-6">
+    <div v-else class="w-full page-x py-6">
       <section aria-labelledby="realm-users-heading">
         <h2 id="realm-users-heading" class="sr-only">Users</h2>
         <div class="surface overflow-hidden">
@@ -550,6 +550,7 @@ const sharedGroups = computed(() => {
     <ConfirmDialog
       :open="askAdmin !== null"
       :title="askAdmin?.admin ? 'Make realm admin' : 'Remove realm admin'"
+      :icon="askAdmin?.admin ? ShieldCheck : undefined"
       :description="askAdmin ? (askAdmin.admin ? `${askAdmin.user.name || 'This person'} will be able to manage all groups, nodes and realm settings.` : `${askAdmin.user.name || 'This person'} keeps the account and the groups, but may no longer manage the realm.`) : undefined"
       :confirm-label="askAdmin?.admin ? 'Make realm admin' : 'Remove realm admin'"
       :busy="adminBusy !== null"

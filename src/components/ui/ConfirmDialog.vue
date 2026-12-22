@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // A centered confirmation for one irreversible action. With `typed`, the action
-// stays disabled until the user types that exact text.
+// stays disabled until the user types that exact text. An `icon` of its own makes it a calm question.
 import { TriangleAlert } from '@lucide/vue'
 import Dialog from '@/components/ui/Dialog.vue'
 import DialogContent from '@/components/ui/DialogContent.vue'
@@ -14,7 +14,7 @@ import Input from '@/components/ui/Input.vue'
 import Notice from '@/components/ui/Notice.vue'
 import Spinner from '@/components/ui/Spinner.vue'
 import { DialogDescription as MessageDescription } from 'radix-vue'
-import { computed, ref, watch } from 'vue'
+import { computed, ref, watch, type Component } from 'vue'
 
 const props = defineProps<{
   open: boolean
@@ -25,6 +25,7 @@ const props = defineProps<{
   error?: string | null
   typed?: string
   blocked?: boolean
+  icon?: Component
 }>()
 const emit = defineEmits<{
   (e: 'update:open', v: boolean): void
@@ -41,7 +42,7 @@ const ready = computed(() => !props.busy && !props.blocked && (!props.typed || a
   <Dialog :open="props.open" @update:open="(v: boolean) => emit('update:open', v)">
     <DialogContent class="max-w-md">
       <DialogHeader>
-        <DialogTitle :icon="TriangleAlert" danger>{{ props.title }}</DialogTitle>
+        <DialogTitle :icon="props.icon ?? TriangleAlert" :danger="!props.icon">{{ props.title }}</DialogTitle>
         <DialogDescription v-if="props.description">{{ props.description }}</DialogDescription>
       </DialogHeader>
 
@@ -60,7 +61,7 @@ const ready = computed(() => !props.busy && !props.blocked && (!props.typed || a
 
       <DialogFooter>
         <DialogClose as-child><Button variant="outline">Cancel</Button></DialogClose>
-        <Button variant="destructive" :disabled="!ready" @click="emit('confirm')">
+        <Button :variant="props.icon ? 'default' : 'destructive'" :disabled="!ready" @click="emit('confirm')">
           <Spinner v-if="props.busy" :label="props.confirmLabel" class="text-current" /> {{ props.confirmLabel }}
         </Button>
       </DialogFooter>
