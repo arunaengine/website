@@ -11,6 +11,7 @@ import ObjectBrowserPanel from '@/components/data/ObjectBrowserPanel.vue'
 import { useAruna } from '@/composables/useAruna'
 import { exactBuckets } from '@/composables/useBucketCount'
 import { useBucketShortcuts } from '@/composables/useBucketShortcuts'
+import { activeGroupId } from '@/composables/useGroupSelection'
 import { useRealmNodes } from '@/composables/useRealmNodes'
 import { useS3 } from '@/composables/useS3'
 import { errorMessage } from '@/lib/utils'
@@ -67,6 +68,11 @@ async function useTyped() {
     if (run === typedRun) resolving.value = false
   }
 }
+
+// The target starts with the group of the top bar; another one may be chosen here.
+watch(() => props.active, (active) => {
+  if (active && !groupId.value && groups.value.some((group) => group.id === activeGroupId.value)) groupId.value = activeGroupId.value!
+}, { immediate: true })
 
 // Prefer the last browsed bucket of this group that the nodes still hold, then the only one. A node
 // that did not answer may hold another bucket, so a lone hit is not the only one then.

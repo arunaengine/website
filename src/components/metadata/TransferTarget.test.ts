@@ -31,6 +31,7 @@ const searchBuckets = vi.fn(async (q: string, options: { groupId?: string }) => 
   next_cursor: null,
 }))
 
+const activeGroupId = ref('g1')
 const TransferTarget = compileClientComponent(new URL('./TransferTarget.vue', import.meta.url), {
   vue: VueRuntime,
   '@lucide/vue': new Proxy({}, { get: () => Empty }),
@@ -44,6 +45,7 @@ const TransferTarget = compileClientComponent(new URL('./TransferTarget.vue', im
     useAruna: () => ({ groups: ref([{ id: 'g1', name: 'Lab' }]), searchBuckets, sessionEpoch: ref(0) }),
   },
   '@/composables/useBucketCount': { exactBuckets },
+  '@/composables/useGroupSelection': { activeGroupId },
   '@/composables/useBucketShortcuts': { useBucketShortcuts: () => ({ recent: ref([]), pinned: ref([]) }) },
   '@/composables/useRealmNodes': {
     useRealmNodes: () => ({ isTarget: (id: string) => id !== 'laptop', isLocalNode: (id: string) => id === 'node-1' }),
@@ -68,6 +70,15 @@ function mountTarget() {
 }
 
 describe('TransferTarget', () => {
+  it('starts with the group of the top bar and keeps one chosen before', async () => {
+    const chosen: string[] = []
+    const mount = (groupId: string) => mountApp(defineComponent(() => () => h(TransferTarget, { active: true, groupId, bucket: '', nodeId: null, prefix: '', 'onUpdate:groupId': (value: string) => chosen.push(value) })))
+    ;(await mount('')).app.unmount()
+    expect(chosen).toEqual(['g1'])
+    ;(await mount('g2')).app.unmount()
+    expect(chosen).toEqual(['g1'])
+  })
+
   it('takes a chosen bucket with its node and picks none of several for the user', async () => {
     const { mounted, target } = mountTarget()
     const { root, app } = await mounted
