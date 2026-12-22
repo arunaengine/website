@@ -30,6 +30,7 @@ const namespaces = ref([{ name: 'lab', tables: ['samples'] }, { name: 'empty', t
 const writable = ref(true)
 const tables = ref([{ namespace: 'lab', table: 'samples' }])
 const download = vi.fn()
+const facts = { rows: '1200', bytes: null, changedMs: null }
 // The import dialog shows which start it was opened with while it is open.
 const ImportDialog = defineComponent({
   props: { open: Boolean, mode: String, namespaces: Array },
@@ -60,6 +61,8 @@ const Panel = compileClientComponent(new URL('./TableBucketPanel.vue', import.me
   '@/components/tables/TableActionDialog.vue': moduleDefault(Empty),
   '@/components/tables/TableDetailsDialog.vue': moduleDefault(Empty),
   '@/components/tables/TableImportDialog.vue': moduleDefault(ImportDialog),
+  '@/components/tables/useTableFacts': { useTableFacts: () => () => facts },
+  '@/lib/utils': await import('@/lib/utils'),
   '@/composables/useTableDownload': {
     EXPORT_CHOICES: [{ format: 'csv', label: 'CSV (.csv)' }, { format: 'xlsx', label: 'Excel (.xlsx)' }],
     useTableDownload: () => ({ downloading: ref(null), error: ref(null), download }),
@@ -86,6 +89,12 @@ const Panel = compileClientComponent(new URL('./TableBucketPanel.vue', import.me
 })
 
 const buttons = (root: HostNode, label: string) => nodes(root).filter((node) => node.tag === 'button' && content(node).trim() === label)
+
+it('names the rows of a table and what its node did not report', async () => {
+  const { root } = await mountApp(Panel, { props: { bucket: 'lake', nodeId: 'node-2', groupId: 'g1' } })
+  expect(content(root)).toContain('Rows 1,200')
+  expect(content(root)).toContain('Size Unknown')
+})
 
 describe('dropping tables and namespaces', () => {
   it('drops a table and an empty namespace only after a confirmation, then reads the tables again', async () => {

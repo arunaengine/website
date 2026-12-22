@@ -27,6 +27,7 @@ import { featureInEffect, loadFeatures } from '@/composables/aruna/effectiveFeat
 import { useRealmNodes } from '@/composables/useRealmNodes'
 import { useS3 } from '@/composables/useS3'
 import type { SqlSeed } from '@/composables/useSqlQuery'
+import { useTableFacts } from '@/components/tables/useTableFacts'
 import { EXPORT_CHOICES, useTableDownload } from '@/composables/useTableDownload'
 import { useTableExplorer, type TableActionKind, type TableRef } from '@/composables/useTableExplorer'
 import { nodeClientReady, sessionEpoch } from '@/composables/aruna/state'
@@ -34,6 +35,7 @@ import { dropNamespace, dropTable, loadTable } from '@/lib/api/tables'
 import { ApiError, failureText } from '@/lib/api/client'
 import { formatCount } from '@/lib/formatCount'
 import { allowedSteps } from '@/lib/tableSteps'
+import { formatBinary, relativeTime } from '@/lib/utils'
 import { Cable, Download, Ellipsis, Eraser, FileInput, Shrink, SquareTerminal, Table2, Tag, Trash2 } from '@lucide/vue'
 
 // `revision`: counted up by the refresh of the page, which reads the tables again too.
@@ -48,6 +50,16 @@ const page = ref(1)
 const pageSize = ref(10)
 watch(() => [props.bucket, props.nodeId], () => (page.value = 1))
 const shown = computed(() => tables.value.slice((page.value - 1) * pageSize.value, page.value * pageSize.value))
+const factsOf = useTableFacts(toRef(props, 'bucket'), toRef(props, 'nodeId'), shown)
+// Rows, size and last change as people read them; nothing until the node answered.
+function shownFacts(table: TableRef) {
+  const facts = factsOf(table)
+  return facts && {
+    rows: facts.rows === null ? 'Unknown' : formatCount(facts.rows),
+    size: facts.bytes === null ? 'Unknown' : formatBinary(facts.bytes),
+    changed: facts.changedMs === null ? 'Unknown' : relativeTime(new Date(facts.changedMs).toISOString()),
+  }
+}
 const emptyNamespaces = computed(() => namespaces.value.filter((entry) => entry.tables?.length === 0).map((entry) => entry.name))
 const unread = computed(() => namespaces.value.filter((entry) => entry.tables === null).map((entry) => `${entry.name}: ${entry.error ?? 'not read'}`))
 const count = computed(() => (state.value === 'ready' && !partial.value ? formatCount(tables.value.length) : undefined))
@@ -208,13 +220,25 @@ async function confirmDrop() {
         <Button v-if="canImport" variant="outline" size="sm" @click="openImport('empty')">New empty table</Button>
       </EmptyState>
       <div v-else-if="tables.length">
-        <p class="type-label flex h-9 items-center border-b border-border-subtle px-5" aria-hidden="true">Name</p>
+        <p class="type-label flex h-9 items-center gap-1 border-b border-border-subtle pl-5 pr-3 @max-[1100px]:hidden" aria-hidden="true">
+          <span class="min-w-0 flex-1">Name</span><span class="w-24 text-right">Rows</span><span class="w-24 text-right">Size</span><span class="w-36 pl-6">Changed</span><span class="w-[68px]" />
+        </p>
         <ul class="divide-y divide-border-subtle">
           <li v-for="table in shown" :key="nameOf(table)" class="flex items-center gap-1 py-2.5 pl-5 pr-3 hover:bg-muted/40">
             <IconTile :icon="Table2" size="sm" class="mr-2" />
-            <button type="button" class="min-w-0 flex-1 truncate text-left font-mono text-sm text-foreground hover:text-primary" :title="nameOf(table)" @click="openDetails(table)">
-              {{ nameOf(table) }}
-            </button>
+            <span class="min-w-0 flex-1">
+              <button type="button" class="block max-w-full truncate text-left font-mono text-sm text-foreground hover:text-primary" :title="nameOf(table)" @click="openDetails(table)">
+                {{ nameOf(table) }}
+              </button>
+              <span v-if="shownFacts(table)" class="hidden flex-wrap gap-x-3 text-xs tabular-nums text-muted-foreground @max-[1100px]:flex">
+                <span>Rows {{ shownFacts(table)!.rows }}</span><span>Size {{ shownFacts(table)!.size }}</span><span>Changed {{ shownFacts(table)!.changed }}</span>
+              </span>
+            </span>
+            <span class="flex shrink-0 gap-1 whitespace-nowrap text-[13px] tabular-nums text-muted-foreground @max-[1100px]:hidden">
+              <span class="w-24 text-right">{{ shownFacts(table)?.rows }}</span>
+              <span class="w-24 text-right">{{ shownFacts(table)?.size }}</span>
+              <span class="w-36 pl-6">{{ shownFacts(table)?.changed }}</span>
+            </span>
             <DropdownMenu>
               <DropdownMenuTrigger as-child>
                 <Button variant="outline" size="icon" class="h-8 w-8" :title="`Download ${nameOf(table)}`" :aria-label="`Download ${nameOf(table)}`" data-download>
