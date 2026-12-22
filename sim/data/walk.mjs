@@ -173,19 +173,20 @@ async function importCrate(session, bucket, groupName) {
   const { page } = session
   await page.goto(`${base}/app/datasets`)
   await session.settle()
+  // The import takes the group of the top bar; the dialog says which.
+  await page.getByRole('button', { name: 'Switch group or realm' }).click()
+  await page.getByRole('menuitem', { name: new RegExp(groupName) }).click()
   await page.getByRole('button', { name: /^Import$/ }).click()
   const dialog = page.getByRole('dialog')
   await dialog.getByText('RO-Crate archive', { exact: true }).click()
   await dialog.locator('input[type=file]').setInputFiles({ name: 'walk-export.zip', mimeType: 'application/zip', buffer: session.archive })
-  // It starts with the group of the top bar.
-  await dialog.locator('button:visible', { hasText: /^(Choose a group|Plant genomics|Climate models)$/ }).first().click()
-  await page.getByRole('option', { name: groupName }).click()
+  await dialog.locator('p:visible', { hasText: `Group${groupName}` }).first().waitFor()
   // The bucket used last may stand there already.
   const change = dialog.getByRole('group', { name: 'Target bucket' }).getByRole('button', { name: 'Change' })
   await session.settle()
   if (await change.isVisible()) await change.click()
   await choose(dialog, page, 'Target bucket', bucket.name)
-  await dialog.locator('input[placeholder="optional/folder"]:visible').fill('imported/')
+  await dialog.getByRole('textbox', { name: 'Bucket folder' }).fill('imported/')
   await dialog.locator('input[placeholder="datasets/my-dataset"]:visible').fill(`datasets/walk-import-${Date.now().toString(36)}`)
   await dialog.getByRole('button', { name: /Import/ }).click()
   await dialog.getByRole('link', { name: /Open dataset/ }).waitFor({ timeout: 20_000 })
