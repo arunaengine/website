@@ -5,7 +5,7 @@ import ErrorPanel from '@/components/ui/ErrorPanel.vue'
 import IconTile from '@/components/ui/IconTile.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import { computed, ref, watch } from 'vue'
-import { ChevronDown, ShieldAlert } from '@lucide/vue'
+import { ChevronDown, Gavel } from '@lucide/vue'
 import { ApiError } from '@/lib/api'
 import { errorMessage } from '@/lib/utils'
 import { isPoliciesUnsupported, usePolicies } from '@/composables/usePolicies'
@@ -51,25 +51,25 @@ watch([() => props.groupId, () => props.revision], () => void load(), { immediat
 
 <template>
   <section v-if="!hidden && !unsupported">
-    <SectionHeading title="Realm policies" :icon="ShieldAlert" :level="3" :count="policies.length ? `${lists.on.length} active` : undefined" info="Realm rules run first. The first denial stops the request." />
+    <SectionHeading title="Realm policies" :icon="Gavel" :level="3" :count="policies.length ? `${lists.on.length} active` : undefined" info="Realm rules run first. The first denial stops the request." />
 
     <div v-if="loading && !policies.length" class="space-y-2">
       <Skeleton v-for="n in 2" :key="n" class="h-12 w-full" />
     </div>
     <ErrorPanel v-else-if="error" :message="error" @retry="load" />
-    <EmptyState v-else-if="!policies.length" compact :icon="ShieldAlert" title="No policies" />
+    <EmptyState v-else-if="!policies.length" compact :icon="Gavel" title="No policies" />
     <div v-else class="surface overflow-hidden">
-      <EmptyState v-if="!lists.on.length" compact bare :icon="ShieldAlert" title="None active" />
+      <EmptyState v-if="!lists.on.length" compact bare :icon="Gavel" title="None active" />
       <template v-for="group in (['on', 'off'] as const)" :key="group">
         <component :is="group === 'off' ? 'details' : 'div'" v-if="lists[group].length" class="group/off border-border-subtle [*+&]:border-t">
           <summary v-if="group === 'off'" class="flex cursor-pointer list-none items-center gap-3 px-5 py-3 text-sm font-medium text-foreground hover:bg-muted/40">
-            <IconTile :icon="ShieldAlert" tone="muted" size="sm" /><span class="flex-1">{{ lists.off.length }} turned off</span><ChevronDown class="size-4 text-muted-foreground transition-transform group-open/off:rotate-180" aria-hidden="true" />
+            <IconTile :icon="Gavel" tone="muted" size="sm" /><span class="flex-1">{{ lists.off.length }} turned off</span><ChevronDown class="size-4 text-muted-foreground transition-transform group-open/off:rotate-180" aria-hidden="true" />
           </summary>
           <ul class="divide-y divide-border-subtle" :class="group === 'off' ? 'border-t border-border-subtle' : ''">
             <li v-for="(policy, index) in lists[group]" :key="`${policy.policy_id}-${index}`">
               <details class="group/policy">
                 <summary class="flex cursor-pointer list-none items-center gap-3 px-5 py-3 hover:bg-muted/40">
-                  <IconTile :icon="ShieldAlert" :tone="policy.enabled ? undefined : 'muted'" size="sm" />
+                  <IconTile :icon="Gavel" :tone="policy.enabled ? undefined : 'muted'" size="sm" />
                   <span class="min-w-0 flex-1">
                     <span class="block text-sm font-medium" :class="policy.enabled ? 'text-foreground' : 'text-muted-foreground'">{{ policy.name }}</span>
                     <span class="block type-secondary">{{ effectLabel(policy) }}</span>

@@ -98,7 +98,7 @@ async function releaseCopy() {
 
 <template>
   <section>
-    <SectionHeading title="Local enforcement" :icon="ShieldAlert" :level="3" info="What this node did with the copies it holds. Nothing is moved or deleted.">
+    <SectionHeading title="Local enforcement" :icon="HardDrive" :level="3" info="What this node did with the copies it holds. Nothing is moved or deleted.">
       <template #actions>
         <Button variant="outline" size="sm" :disabled="busy" @click="revalidateAll">
           <RotateCcw class="size-3.5" /> {{ busy ? 'Checking…' : 'Recheck' }}

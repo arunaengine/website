@@ -51,7 +51,7 @@ import TabsTrigger from '@/components/ui/TabsTrigger.vue'
 import TabsContent from '@/components/ui/TabsContent.vue'
 import { computed, nextTick, provide, ref, watch, type Component } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
-import { Activity, Cable, ChartArea, ChevronDown, ChevronRight, ClipboardCheck, Copy, Ellipsis, FileJson2, Files, HardDrive, IdCard, Inbox, Key, LayoutDashboard, ListChecks, LogOut, Package, Pencil, Plug, ScrollText, ShieldAlert, SlidersHorizontal, Table2, Trash2, UserPlus, Users, Workflow } from '@lucide/vue'
+import { Activity, Cable, ChartArea, ChevronDown, ChevronRight, ClipboardCheck, Copy, Ellipsis, FileJson2, Files, Gavel, HardDrive, IdCard, Inbox, Key, LayoutDashboard, ListChecks, LogOut, Package, Pencil, Plug, ScrollText, SlidersHorizontal, Table2, Trash2, UserPlus, Users, Workflow } from '@lucide/vue'
 import { useAruna } from '@/composables/useAruna'
 import { crateTypeOf } from '@/lib/crateType'
 import { useJoinRequests } from '@/composables/useJoinRequests'
@@ -301,7 +301,7 @@ const groupTabs = computed<Array<{ value: string; label: string; icon: Component
   { value: 'roles', label: 'Roles', icon: IdCard, count: group.value?.roles.length },
   ...(sourcesVisible.value ? [{ value: 'sources', label: 'Data sources', icon: Cable, count: shown('connectors') ? connectorCount.value : undefined }] : []),
   ...(canAdminStorage.value ? [{ value: 'storage', label: 'Storage', icon: HardDrive, count: backendCount.value }] : []),
-  ...(policiesTabVisible.value ? [{ value: 'policies', label: 'Request policies', icon: ShieldAlert }] : []),
+  ...(policiesTabVisible.value ? [{ value: 'policies', label: 'Request policies', icon: Gavel }] : []),
   ...(isMember.value ? [{ value: 'approvals', label: 'Approvals', icon: ClipboardCheck, waiting: approvals.count.value || undefined }] : []),
   ...(isMember.value ? [{ value: 'plugins', label: 'Plugins', icon: Plug }] : []),
   ...(featuresVisible.value ? [{ value: 'features', label: 'Features', icon: SlidersHorizontal }] : []),
@@ -654,7 +654,7 @@ async function leave() {
               </DropdownMenuContent>
             </DropdownMenu>
           </TabsList>
-          <div ref="tabEnd" class="page-actions flex shrink-0 items-center justify-end gap-2 empty:hidden lg:flex-auto lg:border-b lg:border-border lg:pl-4" />
+          <div ref="tabEnd" class="page-actions flex shrink-0 items-center justify-end gap-2 empty:hidden lg:flex-auto lg:border-b lg:border-border-subtle lg:pl-4" />
         </div>
 
         <TabsContent value="stats" class="mt-0 space-y-8">

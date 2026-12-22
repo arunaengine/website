@@ -12,7 +12,7 @@ import SettingsFold from '@/components/settings/SettingsFold.vue'
 import PolicyRow from '@/components/policies/PolicyRow.vue'
 import PolicyDryRun from '@/components/policies/PolicyDryRun.vue'
 import { computed, ref, toRaw, watch } from 'vue'
-import { Braces, ChevronDown, FlaskConical, Plus, Save, ShieldAlert } from '@lucide/vue'
+import { Braces, ChevronDown, FlaskConical, Gavel, Plus, Save } from '@lucide/vue'
 import { ApiError, apiErrorMessage } from '@/lib/api'
 import { OFFLINE_WRITE_HINT, useConnectivity } from '@/lib/connectivity'
 import { isPoliciesUnsupported, isStaleWrite, usePolicies } from '@/composables/usePolicies'
@@ -190,14 +190,14 @@ const lists = computed(() => {
       This scope holds the maximum of {{ MAX_POLICIES_PER_SCOPE }} policies.
     </p>
 
-    <EmptyState v-if="unsupported" :icon="ShieldAlert" title="This node does not serve request policies" />
+    <EmptyState v-if="unsupported" :icon="Gavel" title="This node does not serve request policies" />
     <div v-else-if="loading && !draft.length" class="space-y-2">
       <Skeleton v-for="n in 3" :key="n" class="h-14 w-full" />
     </div>
     <ErrorPanel v-else-if="loadError" :message="loadError" @retry="load" />
 
     <template v-else>
-    <SectionHeading :title="scope === 'realm' ? 'Realm policies' : 'Group policies'" :icon="ShieldAlert" :level="3" :count="draft.length ? `${lists.on.length} active` : undefined">
+    <SectionHeading :title="scope === 'realm' ? 'Realm policies' : 'Group policies'" :icon="Gavel" :level="3" :count="draft.length ? `${lists.on.length} active` : undefined">
       <template v-if="scope === 'realm' && canAdmin && !atCap" #actions><Button size="sm" @click="addPolicy"><Plus class="h-3.5 w-3.5" /> Add policy</Button></template>
     </SectionHeading>
     <!-- The group page has its actions in the row of tabs. -->
@@ -208,11 +208,11 @@ const lists = computed(() => {
       </template>
     </SectionBar>
     <div class="surface overflow-hidden">
-      <EmptyState v-if="!draft.length" compact bare :icon="ShieldAlert" title="No policies" />
+      <EmptyState v-if="!draft.length" compact bare :icon="Gavel" title="No policies" />
       <template v-for="group in (['on', 'off'] as const)" v-else :key="group">
         <component :is="group === 'off' ? 'details' : 'div'" v-if="lists[group].length" class="group/off border-border-subtle [*+&]:border-t">
           <summary v-if="group === 'off'" class="flex cursor-pointer list-none items-center gap-3 px-5 py-3 text-sm font-medium text-foreground hover:bg-muted/40">
-            <IconTile :icon="ShieldAlert" tone="muted" size="sm" /><span class="flex-1">{{ lists.off.length }} turned off</span><ChevronDown class="size-4 text-muted-foreground transition-transform group-open/off:rotate-180" aria-hidden="true" />
+            <IconTile :icon="Gavel" tone="muted" size="sm" /><span class="flex-1">{{ lists.off.length }} turned off</span><ChevronDown class="size-4 text-muted-foreground transition-transform group-open/off:rotate-180" aria-hidden="true" />
           </summary>
           <div class="divide-y divide-border-subtle" :class="group === 'off' ? 'border-t border-border-subtle' : ''">
             <PolicyRow

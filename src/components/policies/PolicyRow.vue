@@ -7,7 +7,7 @@ import Select from '@/components/ui/Select.vue'
 import Switch from '@/components/ui/Switch.vue'
 import Textarea from '@/components/ui/Textarea.vue'
 import { computed, ref, watch } from 'vue'
-import { CheckCircle2, ChevronDown, ShieldAlert, Trash2, XCircle } from '@lucide/vue'
+import { CheckCircle2, ChevronDown, Gavel, Trash2, XCircle } from '@lucide/vue'
 import { usePolicies } from '@/composables/usePolicies'
 import { errorMessage } from '@/lib/utils'
 import {
@@ -79,7 +79,7 @@ async function check() {
 <template>
   <div class="px-5 py-3">
     <div class="flex items-center gap-3">
-      <IconTile :icon="ShieldAlert" :tone="policy.enabled ? undefined : 'muted'" size="sm" />
+      <IconTile :icon="Gavel" :tone="policy.enabled ? undefined : 'muted'" size="sm" />
       <div class="min-w-0 flex-1">
         <div class="flex flex-wrap items-center gap-x-3 gap-y-0.5">
           <span class="text-sm font-medium" :class="policy.enabled ? 'text-foreground' : 'text-muted-foreground'">{{ policy.name || 'Unnamed policy' }}</span>
