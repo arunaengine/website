@@ -564,6 +564,7 @@ async function publish() {
       <template #footer>
         <div class="flex items-center justify-end gap-2">
           <Notice v-if="failureOf('publish') && run.acting.value === ''" tone="error" class="mr-auto">{{ failureOf('publish') }}</Notice>
+          <Button variant="outline" @click="publishing = false">Cancel</Button>
           <Button :disabled="!publishTarget || run.acting.value === 'publish'" @click="publish">Publish</Button>
         </div>
       </template>

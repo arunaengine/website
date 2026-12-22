@@ -8,6 +8,7 @@ import PageHeader from '@/components/dashboard/PageHeader.vue'
 import Button from '@/components/ui/Button.vue'
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
 import CopyButton from '@/components/ui/CopyButton.vue'
+import FactTile from '@/components/ui/FactTile.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import ErrorPanel from '@/components/ui/ErrorPanel.vue'
 import Notice from '@/components/ui/Notice.vue'
@@ -33,7 +34,7 @@ import { runRejected, runState } from '@/lib/automations/states'
 import { copyFolder, runSteps, stepOf } from '@/lib/automations/steps'
 import { checkResult, SKIPPED_NOTE, startedText, TRIGGER_NAMES } from '@/lib/automations/words'
 import { formatDateTime, truncateMiddle } from '@/lib/utils'
-import { CircleCheck, Filter, ListOrdered, Stamp } from '@lucide/vue'
+import { Activity, Ban, CalendarDays, CircleCheck, FileInput, Filter, GitBranch, ListOrdered, Play, RotateCcw, Stamp, Workflow, Zap } from '@lucide/vue'
 
 const route = useRoute()
 const runId = computed(() => String(route.params.startId ?? ''))
@@ -141,10 +142,10 @@ const person = (id: string) => names.person?.(id) || truncateMiddle(id, 8, 4)
     <PageHeader :title="title" :crumbs="[{ label: 'Runs', to: { name: 'compute', query: { tab: 'monitor' }, hash: '#monitor-runs' } }, { label: `Run ${shortId}` }]" :docs="{ topic: 'compute-run', section: 'Follow the run' }">
       <template v-if="run" #actions>
         <div class="flex flex-nowrap items-center gap-2">
-          <Button v-if="cancellable" variant="outline" size="sm" :disabled="Boolean(start.acting.value)" @click="cancelOpen = true">Cancel run</Button>
-          <Button v-if="resumable" size="sm" :disabled="Boolean(start.acting.value)" @click="resume">Resume</Button>
+          <Button v-if="cancellable" variant="outline" size="sm" :disabled="Boolean(start.acting.value)" @click="cancelOpen = true"><Ban class="size-3.5" /> Cancel run</Button>
+          <Button v-if="resumable" size="sm" :disabled="Boolean(start.acting.value)" title="Repeats the unfinished steps" @click="resume"><Play class="size-3.5" /> Resume</Button>
           <Button v-if="again && again.kind !== 'why'" :variant="resumable ? 'outline' : 'default'" size="sm" as-child data-run-again>
-            <RouterLink :to="again.to">{{ run.state === 'skipped' ? 'Run now' : 'Run again' }}</RouterLink>
+            <RouterLink :to="again.to"><RotateCcw class="size-3.5" /> {{ run.state === 'skipped' ? 'Run now' : 'Run again' }}</RouterLink>
           </Button>
         </div>
       </template>
@@ -159,26 +160,20 @@ const person = (id: string) => names.person?.(id) || truncateMiddle(id, 8, 4)
       <template v-else-if="run && pill">
         <Notice v-if="said" :tone="said.ok ? 'success' : 'error'" role="status" data-start-said>{{ said.text }}</Notice>
 
-        <section class="surface px-5 py-4 text-sm" aria-label="Summary">
-          <dl class="flex flex-wrap gap-x-10 gap-y-3 text-sm max-sm:grid max-sm:grid-cols-2 max-sm:gap-x-4 [&_dt]:text-xs [&_dt]:text-muted-foreground [&_dd]:mt-0.5 [&_dd]:min-w-0">
-            <div>
-              <dt>State</dt>
-              <dd>
-                <StatusPill v-if="pill.tone === 'done'" :state="pill.label" tone="done" />
-                <StatusPill v-else :state="pill.label" :tone="pill.tone" />
-              </dd>
-            </div>
-            <div v-if="automation">
-              <dt>Workflow</dt>
-              <dd><RouterLink :to="studioTo(automation.automation_id, automation.host_node ?? nodeId)" class="text-primary hover:underline">{{ automation.name }}</RouterLink></dd>
-            </div>
-            <div class="max-sm:col-span-2"><dt>Start</dt><dd>{{ started }}</dd></div>
-            <div v-for="value in given" :key="value.key" :data-value="value.key"><dt>{{ value.label }}</dt><dd :title="value.value">{{ truncateMiddle(value.value, 24, 20) }}</dd></div>
-            <div><dt>Trigger</dt><dd>{{ TRIGGER_NAMES[run.trigger_kind] ?? 'Not stated' }}</dd></div>
-            <div><dt>Created</dt><dd>{{ formatDateTime(run.created_at) }}</dd></div>
-            <div v-if="run.state !== 'skipped'"><dt>Ended</dt><dd>{{ run.finished_at ? formatDateTime(run.finished_at) : 'Not yet' }}</dd></div>
-            <div v-if="run.attempt > 1"><dt>Attempt</dt><dd class="tabular-nums">{{ run.attempt }}</dd></div>
-            <div><dt>Run ID</dt><dd class="flex items-center gap-1.5"><span class="font-mono text-xs" :title="run.firing_id">{{ shortId }}</span><CopyButton :value="run.firing_id" label="Copy the run ID" /></dd></div>
+        <section class="surface p-5" aria-label="Summary">
+          <dl class="grid grid-cols-2 gap-x-6 gap-y-5 lg:grid-cols-4">
+            <FactTile :icon="Activity" label="State">
+              <StatusPill v-if="pill.tone === 'done'" :state="pill.label" tone="done" />
+              <StatusPill v-else :state="pill.label" :tone="pill.tone" />
+            </FactTile>
+            <FactTile v-if="automation" :icon="GitBranch" label="Workflow"><RouterLink :to="studioTo(automation.automation_id, automation.host_node ?? nodeId)" class="text-primary hover:underline">{{ automation.name }}</RouterLink></FactTile>
+            <FactTile :icon="Play" label="Start" class="max-sm:col-span-2">{{ started }}</FactTile>
+            <FactTile v-for="value in given" :key="value.key" :icon="FileInput" :label="value.label" :data-value="value.key"><span :title="value.value">{{ truncateMiddle(value.value, 24, 20) }}</span></FactTile>
+            <FactTile :icon="Zap" label="Trigger">{{ TRIGGER_NAMES[run.trigger_kind] ?? 'Not stated' }}</FactTile>
+            <FactTile :icon="CalendarDays" label="Created">{{ formatDateTime(run.created_at) }}</FactTile>
+            <FactTile v-if="run.state !== 'skipped'" :icon="CalendarDays" label="Ended"><span :class="run.finished_at ? '' : 'font-normal text-muted-foreground'">{{ run.finished_at ? formatDateTime(run.finished_at) : 'Not yet' }}</span></FactTile>
+            <FactTile v-if="run.attempt > 1" :icon="RotateCcw" label="Attempt"><span class="tabular-nums">{{ run.attempt }}</span></FactTile>
+            <FactTile :icon="Workflow" label="Run ID"><span class="flex items-center gap-1.5"><span class="font-mono text-xs" :title="run.firing_id">{{ shortId }}</span><CopyButton :value="run.firing_id" label="Copy the run ID" /></span></FactTile>
           </dl>
         </section>
 
