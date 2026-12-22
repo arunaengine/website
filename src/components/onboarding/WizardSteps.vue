@@ -3,6 +3,7 @@
 // pass any step labels and the 0-based current index. The device-enrollment
 // flow (aruna#271) reuses it as-is with its own labels, so keep it free of
 // onboarding-specific copy.
+import PathSign from '@/components/ui/PathSign.vue'
 import { Check, TriangleAlert } from '@lucide/vue'
 
 // `missing`: earlier steps, by index, that still lack something; they show a warning instead of a check.
@@ -11,11 +12,11 @@ defineProps<{ steps: string[]; current: number; missing?: readonly number[] }>()
 
 <template>
   <!-- On a phone the numbers stay and only the current step says its name. -->
-  <ol class="flex items-center gap-2" aria-label="Progress">
+  <ol class="flex flex-wrap items-center gap-x-2 gap-y-3 sm:gap-x-3" aria-label="Progress">
     <li
       v-for="(label, index) in steps"
       :key="index"
-      class="flex items-center gap-2 sm:flex-1 sm:last:flex-none"
+      class="flex items-center gap-2 sm:gap-3"
       :aria-current="index === current ? 'step' : undefined"
     >
       <div class="flex items-center gap-2">
@@ -44,11 +45,7 @@ defineProps<{ steps: string[]; current: number; missing?: readonly number[] }>()
           {{ label }}
         </span>
       </div>
-      <span
-        v-if="index < steps.length - 1"
-        :class="['hidden h-px flex-1 sm:block', index < current ? 'bg-aruna-royal' : 'bg-border']"
-        aria-hidden="true"
-      />
+      <PathSign v-if="index < steps.length - 1" class="text-muted-foreground max-sm:hidden" />
     </li>
   </ol>
 </template>

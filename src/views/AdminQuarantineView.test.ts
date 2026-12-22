@@ -39,7 +39,7 @@ const AdminQuarantineView = compileClientComponent(new URL('./AdminQuarantineVie
   '@/components/dashboard/PageHeader.vue': moduleDefault(HeaderStub),
   '@/components/ui/Badge.vue': moduleDefault(Passthrough),
   '@/components/ui/Button.vue': moduleDefault(ButtonStub),
-  '@/components/ui/SectionHeading.vue': moduleDefault(HeadingStub),
+  '@/components/settings/SectionBar.vue': moduleDefault(defineComponent({ props: { count: String }, setup: (props, { slots }) => () => h('header', { 'data-count': props.count }, [slots.default?.(), slots.actions?.()]) })),
   '@/components/ui/StatusMark.vue': moduleDefault(Empty),
   '@/components/ui/StatusPill.vue': moduleDefault(defineComponent({ props: { state: String }, setup: (props) => () => h('span', props.state) })),
   '@/components/ui/RefreshButton.vue': moduleDefault(Empty),

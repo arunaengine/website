@@ -4,7 +4,8 @@ import { RouterLink } from 'vue-router'
 import PageHeader from '@/components/dashboard/PageHeader.vue'
 import Badge from '@/components/ui/Badge.vue'
 import Button from '@/components/ui/Button.vue'
-import SectionHeading from '@/components/ui/SectionHeading.vue'
+import SectionBar from '@/components/settings/SectionBar.vue'
+import InfoHint from '@/components/ui/InfoHint.vue'
 import StatusMark from '@/components/ui/StatusMark.vue'
 import StatusPill from '@/components/ui/StatusPill.vue'
 import RefreshButton from '@/components/ui/RefreshButton.vue'
@@ -252,6 +253,9 @@ async function runPrunePass() {
       :icon="ShieldAlert"
       :docs="{ topic: 'where-data-lives', section: 'Syncs' }"
     >
+      <template v-if="ready && capacity" #description>
+        <span class="inline-flex items-center gap-1.5 tabular-nums">{{ capacity }} events held <InfoHint v-if="capacityInfo" :label="capacityInfo" name="About the quarantine" /></span>
+      </template>
       <template #actions>
         <RefreshButton v-if="ready" :busy="spinning" @click="onRefresh" />
         <Button v-if="ready && usage?.records" size="sm" variant="outline" class="text-destructive hover:text-destructive" @click="openPrune">
@@ -274,9 +278,9 @@ async function runPrunePass() {
     </div>
 
     <div v-else class="w-full px-4 py-6 sm:px-6">
-      <section aria-labelledby="quarantine-heading">
-        <SectionHeading id="quarantine-heading" title="Quarantined events" :icon="ShieldAlert" :count="capacity" :info="capacityInfo">
-          <template v-if="records.length || topicDraft" #actions>
+      <section aria-label="Quarantined events">
+        <div class="surface overflow-hidden">
+        <SectionBar v-if="records.length || topicDraft" name="quarantined events">
           <div class="w-full sm:w-64">
             <label for="quarantine-topic-filter" class="sr-only">Filter by hex sync topic</label>
             <Input
@@ -290,9 +294,7 @@ async function runPrunePass() {
               Filter inactive. Enter even-length hex.
             </p>
           </div>
-          </template>
-        </SectionHeading>
-        <div class="surface overflow-hidden">
+        </SectionBar>
 
         <p v-if="ackError" class="border-b border-border-subtle bg-status-failed-ground px-5 py-2 text-xs text-destructive">
           Acknowledge failed: {{ ackError }}
