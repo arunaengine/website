@@ -49,7 +49,7 @@ const percent = (sentBytes: number, size: number) => (size ? Math.round((sentByt
     >
       <IconTile :icon="Upload" />
       <p class="type-card-title max-sm:hidden">Drop files or folders</p>
-      <Button variant="outline" size="sm" @click="picker?.click()"><FolderOpen class="size-3.5" /> Browse</Button>
+      <Button :variant="uploadOnly && !uploads.length ? 'default' : 'outline'" size="sm" @click="picker?.click()"><FolderOpen class="size-3.5" /> Browse</Button>
       <input ref="picker" type="file" multiple class="hidden" aria-label="Choose files" @change="onPicked" />
     </div>
 

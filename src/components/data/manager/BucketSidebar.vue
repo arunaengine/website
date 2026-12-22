@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import Badge from '@/components/ui/Badge.vue'
 import Button from '@/components/ui/Button.vue'
 import IconButton from '@/components/ui/IconButton.vue'
 import Input from '@/components/ui/Input.vue'
@@ -44,7 +43,7 @@ import { placeName, placeTitle } from '@/lib/bucketPlace'
 import { isFolderBucket, isHiddenBucket } from '@/lib/workspaces'
 import { moveBucket, orderCompare } from '@/lib/bucketOrder'
 import type { BucketShortcut } from '@/composables/useBucketShortcuts'
-import { ArrowDown, ArrowUp, ArrowUpDown, Check, ChevronLeft, ChevronRight, FolderSync, History, KeyRound, Filter, RotateCcw, Trash2, X, Package, PackagePlus } from '@lucide/vue'
+import { ArrowDown, ArrowUp, ArrowUpDown, Check, ChevronDown, ChevronLeft, ChevronRight, FolderSync, History, KeyRound, Filter, RotateCcw, Trash2, X, Package, PackagePlus } from '@lucide/vue'
 import { computed, nextTick, ref, useId, watch } from 'vue'
 
 // `sheet`: the list inside the bucket picker of a narrow view, without its card and header.
@@ -911,13 +910,14 @@ const hitSource = (hit: BucketSearchHit) => (desktop ? bindSourceFor(hit.bucket,
           <div v-if="workspaceBuckets.length" class="border-t border-border-subtle py-1">
             <button
               type="button"
-              class="flex w-full items-center gap-1 px-3 py-2 text-left text-xs font-medium text-muted-foreground hover:text-foreground"
+              class="flex w-full items-center gap-3 px-3 py-2 text-left text-sm font-medium text-foreground hover:bg-muted/40"
               title="Scratch buckets (ws-…) created by runs"
+              :aria-expanded="workspacesOpen"
               @click="workspacesOpen = !workspacesOpen"
             >
-              <ChevronRight :class="['h-3.5 w-3.5 shrink-0 transition-transform', workspacesOpen && 'rotate-90']" />
               System workspaces
-              <Badge variant="outline" size="count" class="ml-auto">{{ workspaceBuckets.length }}</Badge>
+              <span class="text-xs font-normal tabular-nums text-muted-foreground">{{ workspaceBuckets.length }}</span>
+              <ChevronDown class="ml-auto size-4 shrink-0 transition-transform" :class="workspacesOpen ? 'rotate-180' : ''" aria-hidden="true" />
             </button>
             <ul v-if="workspacesOpen" class="max-h-56 overflow-y-auto pb-1">
               <li v-for="entry in workspaceBuckets" :key="entry.name">
