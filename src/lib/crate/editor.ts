@@ -91,14 +91,14 @@ export function findEntity(draft: CrateDraft, id: string): DraftEntity | undefin
   return draft.entities.find((entity) => entity.id === id)
 }
 
-/** Name, else a given/family name pair, else the raw identifier. */
+/** Name, else a given/family name pair, else the raw identifier; a dataset without a name says so. */
 export function displayName(entity: DraftEntity | undefined): string {
   if (!entity) return ''
   const first = (property: string) => entity.properties[property]?.[0]?.value.trim() ?? ''
   const name = first('name')
   if (name) return name
   const person = [first('givenName'), first('familyName')].filter(Boolean).join(' ')
-  return person || entity.id
+  return person || (entity.id === './' ? 'Unnamed dataset' : entity.id)
 }
 
 /** The name someone typed, without the identifier fallback of displayName. */

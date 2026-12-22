@@ -433,7 +433,7 @@ describe('bucket storage page', () => {
   it('keeps the policy tabs from a reader', async () => {
     const root = await render()
 
-    expect(content(root)).toContain('reef-survey')
+    expect(content(root)).toContain('Bucket settings')
     expect(tabs(root)).toEqual(['overview', 'access', 'encryption', 'transfers'])
     expect(content(root)).toContain('bucket metadata')
   })

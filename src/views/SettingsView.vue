@@ -254,7 +254,7 @@ const { mode: appearance, resolved: resolvedTheme, setTheme } = useTheme()
     <PageHeader title="Settings" :docs="TAB_DOCS[tab]">
       <template #actions>
         <RefreshButton :busy="refreshBusy" @click="onRefresh" />
-        <Button v-if="watchesAvailable && shown('watches')" variant="outline" size="sm" as-child>
+        <Button v-if="watchesAvailable && shown('watches') && tab === 'notifications'" variant="outline" size="sm" as-child>
           <RouterLink :to="{ name: 'settings-watches' }"><Eye class="h-4 w-4" /> Watched resources</RouterLink>
         </Button>
       </template>

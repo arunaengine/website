@@ -3,7 +3,6 @@
 // on any readable bucket of the realm; a pick keeps the exact object version and the node that
 // holds it. A file pattern is typed, since it names many files at once.
 import { computed, ref } from 'vue'
-import Badge from '@/components/ui/Badge.vue'
 import Button from '@/components/ui/Button.vue'
 import DetailDialog from '@/components/ui/DetailDialog.vue'
 import DialogDescription from '@/components/ui/DialogDescription.vue'
@@ -136,7 +135,7 @@ function remove(index: number) {
       </div>
     </template>
     <div v-if="field.fileFormats.length || field.secondaryFiles.length || field.kind === 'sample-sheet'" class="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
-      <Badge v-for="format in field.fileFormats" :key="format" variant="outline" size="sm">{{ formatLabel(format) }}</Badge>
+      <span v-if="field.fileFormats.length" class="text-xs text-muted-foreground">Takes {{ field.fileFormats.map((format) => formatLabel(format)).join(', ') }}</span>
       <span v-if="field.secondaryFiles.length">With <span class="font-mono">{{ field.secondaryFiles.join(', ') }}</span> next to it</span>
       <span v-if="field.kind === 'sample-sheet' && !typed" data-sheet-hint>Pick a sample sheet, or pick FASTQ files to build one.</span>
     </div>

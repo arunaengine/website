@@ -25,7 +25,7 @@ import Input from '@/components/ui/Input.vue'
 import ListPager from '@/components/ui/ListPager.vue'
 import { useGroupRights } from '@/composables/useRepository'
 import { useWorkflowGroups } from '@/composables/useWorkflowCatalog'
-import { Asterisk, ChevronDown, CircleDashed, FileJson2, Lightbulb, ListChecks, Pencil, Plus, Star, Lock, Download, Globe, Tag, Trash2 } from '@lucide/vue'
+import { Asterisk, ChevronDown, CircleDashed, FileJson2, Lightbulb, ListChecks, Pencil, Plus, Star, Download, Globe, Tag, Trash2 } from '@lucide/vue'
 import { GROUP_PROFILE_HINT, profileScope } from '@/lib/profiles/assignable'
 import {
   OBLIGATION_ORDER,
@@ -348,10 +348,7 @@ function constraintSummary(rule: ProfilePropertyRule): string[] {
 
     <div v-else class="w-full px-4 sm:px-6 grid gap-6 py-6 lg:grid-cols-[360px_1fr]">
       <aside aria-labelledby="profiles-list-heading">
-        <SectionHeading id="profiles-list-heading" title="All profiles" :icon="ListChecks" info="Profiles are RO-Crate datasets stored under profiles/.">
-          <template #actions>
-            <span class="text-sm text-muted-foreground"><b class="font-medium text-foreground">{{ visibleProfiles.length }}</b> visible</span>
-          </template>
+        <SectionHeading id="profiles-list-heading" title="All profiles" :icon="ListChecks" :count="String(visibleProfiles.length)" info="Profiles are RO-Crate datasets stored under profiles/.">
         </SectionHeading>
         <Input v-if="visibleProfiles.length > 10" v-model="profileList.query.value" type="search" class="mb-2 h-8 text-xs" placeholder="Find a profile" aria-label="Find a profile" />
         <div class="surface max-h-[80vh] overflow-y-auto scrollbar-thin">
@@ -363,19 +360,15 @@ function constraintSummary(rule: ProfilePropertyRule): string[] {
               :class="isSelected(profile) ? 'border-primary bg-primary/5' : 'border-transparent'"
               @click="select(profile)"
             >
-              <div class="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground">
-                <ListChecks class="h-4 w-4" />
-              </div>
               <div class="min-w-0 flex-1">
                 <div class="flex items-center gap-1.5">
                   <span class="truncate text-sm font-medium text-foreground">{{ profile.name }}</span>
                   <Star v-if="preferredId === profile.id" class="h-3.5 w-3.5 shrink-0 text-amber-500" fill="currentColor" aria-label="Your default" />
                 </div>
                 <div class="flex flex-wrap items-center gap-x-3 text-xs text-muted-foreground">
-                  <span class="inline-flex items-center gap-1"><component :is="profile.managed ? Globe : Lock" class="size-3.5" />{{ profileScope(profile) }}</span>
-                  <span><b class="font-medium text-foreground">{{ propertyCount(profile) }}</b> properties</span>
+                  <span>{{ profileScope(profile) }}, {{ propertyCount(profile) }} properties</span>
                 </div>
-                <p v-if="profile.description" class="mt-1 line-clamp-2 text-xs text-muted-foreground/90">{{ profile.description }}</p>
+                <p v-if="profile.description && visibleProfiles.length > 1" class="mt-1 line-clamp-2 text-xs text-muted-foreground/90">{{ profile.description }}</p>
               </div>
             </button>
           </li>
@@ -388,17 +381,13 @@ function constraintSummary(rule: ProfilePropertyRule): string[] {
       </aside>
 
       <section v-if="selected" class="space-y-5">
-        <div class="surface p-6">
+        <div class="surface p-5">
           <div class="flex flex-wrap items-start justify-between gap-3">
             <div class="flex min-w-0 items-start gap-3">
-              <div class="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-muted text-muted-foreground">
-                <ListChecks class="h-6 w-6" />
-              </div>
               <div class="min-w-0">
                 <h2 class="type-section-title">{{ selected.name }}</h2>
                 <div class="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
-                  <span class="inline-flex items-center gap-1.5"><FileJson2 class="size-4" />{{ selected.domain }}</span>
-                  <span class="inline-flex items-center gap-1.5"><component :is="selected.managed ? Globe : Lock" class="size-4" />{{ profileScope(selected) }}</span>
+                  <span>{{ selected.domain }}, {{ profileScope(selected) }}</span>
                 </div>
                 <p v-if="selected.description" class="mt-2 max-w-3xl text-sm text-muted-foreground">{{ selected.description }}</p>
                 <p v-if="!selected.managed && !selected.builtIn" class="mt-1 max-w-3xl text-xs text-muted-foreground">

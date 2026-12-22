@@ -124,11 +124,10 @@ function applyRor() {
 </script>
 
 <template>
-  <header class="space-y-2.5 border-b border-border px-5 py-4">
+  <header class="space-y-1.5 border-b border-border-subtle px-5 py-3">
     <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
-      <Badge :variant="group === 'root' ? 'default' : group === 'data' ? 'sky' : 'secondary'">
-        {{ badge }}
-      </Badge>
+      <!-- The dataset itself is named by its title and its types below. -->
+      <Badge v-if="group !== 'root'" :variant="group === 'data' ? 'sky' : 'secondary'">{{ badge }}</Badge>
       <h2 class="min-w-0 flex-1 truncate font-display text-sm font-semibold text-aruna-navy">
         {{ displayName(entity) }}
       </h2>

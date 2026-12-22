@@ -3,71 +3,7 @@ import PageHeader from '@/components/dashboard/PageHeader.vue'
 import Button from '@/components/ui/Button.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import WhereDataLivesFigure from '@/components/docs/WhereDataLivesFigure.vue'
-import {
-  Activity,
-  ArrowRight,
-  BadgeCheck,
-  BookMarked,
-  BookOpen,
-  Bot,
-  Box,
-  Braces,
-  ChevronLeft,
-  CircleCheck,
-  CirclePlus,
-  Clock,
-  Compass,
-  Copy,
-  Database,
-  Eraser,
-  Eye,
-  File,
-  FileJson,
-  FileText,
-  Files,
-  Fingerprint,
-  Gauge,
-  GitBranch,
-  Globe,
-  HardDrive,
-  Hash,
-  History,
-  IdCard,
-  Import,
-  KeyRound,
-  LayoutDashboard,
-  Link2,
-  ListChecks,
-  MapPin,
-  NotebookPen,
-  Package,
-  PanelLeft,
-  PencilLine,
-  Play,
-  Plug,
-  RefreshCw,
-  Rocket,
-  Route,
-  Scale,
-  Search,
-  Send,
-  Server,
-  Settings,
-  Share2,
-  Shield,
-  ShieldCheck,
-  Smartphone,
-  Sparkles,
-  Split,
-  SquareTerminal,
-  Tag,
-  Tags,
-  Trash2,
-  Upload,
-  Users,
-  Waypoints,
-  Wrench,
-} from '@lucide/vue'
+import { Activity, ArrowRight, BadgeCheck, BookMarked, Bot, Box, Braces, ChevronLeft, CircleCheck, CirclePlus, Clock, Compass, Copy, Database, Eraser, Eye, File, FileJson, FileText, Files, Fingerprint, Gauge, GitBranch, Globe, HardDrive, Hash, History, IdCard, Import, KeyRound, LayoutDashboard, Link2, ListChecks, MapPin, NotebookPen, Package, PanelLeft, PencilLine, Play, Plug, RefreshCw, Rocket, Route, Scale, Search, Send, Server, Settings, Share2, Shield, ShieldCheck, Smartphone, Sparkles, Split, SquareTerminal, Tag, Tags, Trash2, Upload, Users, Waypoints, Wrench } from '@lucide/vue'
 import { computed, defineComponent, h, type Component } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { startTour } from '@/composables/useTour'
@@ -261,7 +197,7 @@ function glossaryLink(anchor: string) {
             class="flex min-h-10 items-center gap-2 rounded-md px-2.5 py-2 text-sm font-medium transition-colors hover:bg-muted"
             :class="!topicSlug ? 'bg-primary/10 text-primary' : 'text-foreground'"
           >
-            <BookOpen class="h-4 w-4" /> Docs home
+            Docs home
           </RouterLink>
           <div v-for="group in topicGroups" :key="group.kind" class="mt-4">
             <h2 class="px-2.5 font-display text-sm font-semibold text-aruna-navy">{{ group.label }}</h2>
@@ -269,13 +205,11 @@ function glossaryLink(anchor: string) {
               <li v-for="entry in group.topics" :key="entry.slug">
                 <RouterLink
                   :to="{ name: 'docs', params: { topic: entry.slug } }"
-                  class="flex min-h-10 items-center gap-2 rounded-md px-2.5 py-2 text-xs font-medium transition-colors hover:bg-muted hover:text-foreground"
+                  class="flex min-h-8 items-center rounded-md px-2.5 py-1.5 text-[13px] leading-[18px] transition-colors hover:bg-muted hover:text-foreground"
                   :class="topicSlug === entry.slug ? 'bg-primary/10 text-primary' : 'text-muted-foreground'"
                   :aria-current="topicSlug === entry.slug ? 'page' : undefined"
                 >
-                  <ListChecks v-if="entry.kind === 'Guide'" class="h-3.5 w-3.5 shrink-0" />
-                  <FileText v-else class="h-3.5 w-3.5 shrink-0" />
-                  <span>{{ entry.title }}</span>
+                  {{ entry.title }}
                 </RouterLink>
               </li>
             </ul>
@@ -285,9 +219,9 @@ function glossaryLink(anchor: string) {
             <h2 class="px-2.5 font-display text-sm font-semibold text-aruna-navy">Reference</h2>
             <RouterLink
               :to="{ name: 'api-reference' }"
-              class="mt-1 flex min-h-10 items-center gap-2 rounded-md px-2.5 py-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+              class="mt-1 flex min-h-8 items-center rounded-md px-2.5 py-1.5 text-[13px] leading-[18px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
             >
-              <Braces class="h-3.5 w-3.5 shrink-0" /> <span>REST API</span>
+              REST API
             </RouterLink>
           </div>
         </nav>

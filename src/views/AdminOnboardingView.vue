@@ -88,15 +88,11 @@ const AUDIENCE_OPTIONS: KindOption[] = [
     value: 'realm',
     title: 'A node for my realm',
     description: 'Infrastructure you operate: it stores and serves realm data around the clock.',
-    badgeLabel: 'realm node',
-    badgeVariant: 'sky',
   },
   {
     value: 'device',
     title: 'A device of mine',
     description: 'A laptop or workstation bound to your account. Never a replication or routing target.',
-    badgeLabel: 'user device',
-    badgeVariant: 'secondary',
   },
 ]
 

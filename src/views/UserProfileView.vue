@@ -7,7 +7,6 @@ import Skeleton from '@/components/ui/Skeleton.vue'
 import CopyButton from '@/components/ui/CopyButton.vue'
 import Button from '@/components/ui/Button.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
-import IconTile from '@/components/ui/IconTile.vue'
 import Notice from '@/components/ui/Notice.vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
 import AskAiButton from '@/components/assistant/AskAiButton.vue'
@@ -15,7 +14,7 @@ import { useAruna, colorFor, initials } from '@/composables/useAruna'
 import { useUserDirectory } from '@/composables/useUserDirectory'
 import { shortUserId } from '@/lib/utils'
 import type { GetUserResponse } from '@/lib/api'
-import { Building2, ChevronRight, ExternalLink, Mail, Pencil, RefreshCw, ShieldCheck, UserRound, Users } from '@lucide/vue'
+import { ChevronRight, ExternalLink, Pencil, RefreshCw, UserRound, Users } from '@lucide/vue'
 
 const route = useRoute()
 const { currentUser, sessionEpoch, apiGroups, canInspectUsers } = useAruna()
@@ -81,8 +80,8 @@ const askPrompt = computed(() =>
       </template>
       <template v-if="user" #description>
         <span class="flex flex-wrap items-center gap-x-4 gap-y-1">
-          <span v-if="attributes.affiliation" class="inline-flex items-center gap-1.5"><Building2 class="size-4" />{{ attributes.affiliation }}</span>
-          <a v-if="attributes.email" :href="`mailto:${attributes.email}`" class="inline-flex items-center gap-1.5 hover:text-foreground hover:underline"><Mail class="size-4" />{{ attributes.email }}</a>
+          <span v-if="attributes.affiliation">{{ attributes.affiliation }}</span>
+          <a v-if="attributes.email" :href="`mailto:${attributes.email}`" class="hover:text-foreground hover:underline">{{ attributes.email }}</a>
           <a
             v-if="attributes.orcid"
             :href="`https://orcid.org/${attributes.orcid}`"
@@ -129,10 +128,10 @@ const askPrompt = computed(() =>
         <ul v-else class="surface divide-y divide-border-subtle overflow-hidden">
           <li v-for="entry in sharedGroups" :key="entry.groupId">
             <RouterLink :to="{ name: 'group', params: { id: entry.groupId } }" class="flex items-center gap-3 px-5 py-3 hover:bg-muted/40">
-              <IconTile :icon="Users" size="sm" />
+              <Users class="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
               <span class="min-w-0 flex-1">
                 <span class="block truncate text-sm font-medium text-foreground">{{ entry.name || entry.groupId }}</span>
-                <span class="inline-flex items-center gap-1.5 text-xs text-muted-foreground"><ShieldCheck class="size-3.5" />{{ entry.roles.join(', ') }}</span>
+                <span class="block text-xs text-muted-foreground">{{ entry.roles.join(', ') }}</span>
               </span>
               <ChevronRight class="h-4 w-4 shrink-0 text-muted-foreground" />
             </RouterLink>

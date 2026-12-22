@@ -354,7 +354,7 @@ const onDelete = () => exclusive(async () => {
   <Dialog v-else-if="available" :open="open" @update:open="onOpenChange">
     <DialogTrigger v-if="!hideTrigger" as-child>
       <Button
-        variant="outline"
+        variant="ghost"
         :size="size ?? 'default'"
         :aria-pressed="watching"
         :title="watching ? `You are watching this ${isData ? 'folder' : 'path'}` : title"

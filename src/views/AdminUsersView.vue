@@ -340,7 +340,7 @@ const sharedGroups = computed(() => {
 
     <div v-else class="w-full px-4 py-6 sm:px-6">
       <section aria-labelledby="realm-users-heading">
-        <SectionHeading id="realm-users-heading" title="Users" :icon="Users" info="Every user registered in this realm.">
+        <SectionHeading id="realm-users-heading" title="Everyone in this realm" :icon="Users">
           <template #actions>
             <label for="user-directory-search" class="sr-only">Search users by name, user ID, email or attribute</label>
             <span v-if="query.trim().length === 1" id="user-search-hint" role="status" class="whitespace-nowrap text-xs text-muted-foreground">Type at least 2 characters</span>

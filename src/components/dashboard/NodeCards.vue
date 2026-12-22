@@ -4,7 +4,6 @@
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
 import Button from '@/components/ui/Button.vue'
-import IconTile from '@/components/ui/IconTile.vue'
 import StatusMark from '@/components/ui/StatusMark.vue'
 import StatusPill from '@/components/ui/StatusPill.vue'
 import NodeJobsPopover from '@/components/nodes/NodeJobsPopover.vue'
@@ -15,7 +14,6 @@ import type { RealmNodeInfo } from '@/lib/api'
 import { formatCount } from '@/lib/formatCount'
 import { LOCATION_AFFINITY_KEY } from '@/lib/placement'
 import { formatBytes } from '@/lib/utils'
-import { Info, MapPin, Server } from '@lucide/vue'
 
 const props = defineProps<{
   nodes: RealmNodeInfo[]
@@ -71,9 +69,8 @@ const devicesLine = computed(() => {
 <template>
   <div class="space-y-2">
     <ul class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
-      <li v-for="node in nodes" :key="node.node_id" class="group surface flex min-w-0 flex-col gap-3 p-4">
+      <li v-for="node in nodes" :key="node.node_id" class="group surface flex min-w-0 flex-col gap-2 p-4">
         <div class="flex min-w-0 items-center gap-3">
-          <IconTile :icon="Server" :tone="nodeOnline(node) ? 'royal' : 'muted'" size="sm" />
           <div class="min-w-0 flex-1">
             <NodeNameEdit v-if="rename" quiet :name="nodeName(node)" :value="node.display_name" :save="(name) => rename!(node.node_id, name)">
               <RouterLink :to="{ name: 'node', params: { nodeId: node.node_id } }" class="truncate text-sm font-medium text-foreground hover:underline" :title="node.node_id">{{ nodeName(node) }}</RouterLink>
@@ -81,7 +78,7 @@ const devicesLine = computed(() => {
             <RouterLink v-else :to="{ name: 'node', params: { nodeId: node.node_id } }" class="block truncate text-sm font-medium text-foreground hover:underline" :title="node.node_id">{{ nodeName(node) }}</RouterLink>
             <p class="flex flex-wrap items-center gap-x-3 text-xs text-muted-foreground">
               <span v-if="node.node_id === localNodeId">This node</span>
-              <span v-if="location(node)" class="inline-flex items-center gap-1"><MapPin class="size-3.5" />{{ location(node) }}</span>
+              <span v-if="location(node)">{{ location(node) }}</span>
             </p>
           </div>
           <StatusPill v-if="stale" state="Unknown" tone="idle" />
@@ -93,12 +90,12 @@ const devicesLine = computed(() => {
         <NodeJobsPopover v-if="activity(node)" :node-id="node.node_id" :label="activity(node)!" />
         <Button
           v-if="details"
-          variant="outline"
+          variant="ghost"
           size="sm"
-          class="mt-auto self-start"
+          class="-mx-3 mt-auto self-start text-muted-foreground"
           @click="$emit('details', node.node_id)"
         >
-          <Info class="h-3.5 w-3.5" /> Details
+          Details
         </Button>
       </li>
     </ul>

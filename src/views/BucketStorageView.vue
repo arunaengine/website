@@ -42,7 +42,6 @@ import { isMulti } from '@/lib/distribution'
 import { isGroupAdmin } from '@/lib/groupAdmin'
 import type { BucketSearchHit, BucketUsageResponse, GroupDetailResponse } from '@/lib/api'
 import { errorMessage, formatBytes, formatNumber } from '@/lib/utils'
-import { ChevronLeft } from '@lucide/vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -251,16 +250,11 @@ const browserLink = computed(() => ({
 <template>
   <div>
     <PageHeader
-      :title="bucket"
+      title="Bucket settings"
       :description="resolving || choices ? undefined : summary"
       :crumbs="[{ label: bucket, to: browserLink }, { label: 'Settings' }]"
       :docs="{ topic: 'where-data-lives', section: 'Buckets' }"
     >
-      <template #actions>
-        <Button size="sm" variant="outline" as-child>
-          <RouterLink :to="browserLink"><ChevronLeft class="size-4" /> Back to the files</RouterLink>
-        </Button>
-      </template>
     </PageHeader>
 
     <Spinner v-if="resolving" label="Finding the node of this bucket" class="m-6" />
@@ -292,7 +286,7 @@ const browserLink = computed(() => ({
           <Button variant="outline" size="sm" @click="loadGroup">Retry</Button>
         </div>
       </Notice>
-      <div class="overflow-x-auto">
+      <div>
         <TabsList aria-label="Bucket settings sections">
           <TabsTrigger value="overview">Overview</TabsTrigger>
           <TabsTrigger v-if="nodesTab" value="nodes">Nodes</TabsTrigger>
