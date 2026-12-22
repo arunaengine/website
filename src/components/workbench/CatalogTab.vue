@@ -5,7 +5,7 @@
 import StatusPill from '@/components/ui/StatusPill.vue'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter, type RouteLocationRaw } from 'vue-router'
-import { AppWindow, CirclePlus, Download, Ellipsis, FolderOpen, GitBranch, Info, LayoutDashboard, Library, NotebookPen, Pin, Play, Star, Trash2, Upload, Wrench } from '@lucide/vue'
+import { AppWindow, ArrowRight, CirclePlus, Download, Ellipsis, FolderOpen, GitBranch, Info, LayoutDashboard, Library, NotebookPen, Pin, Play, Star, Trash2, Upload, Wrench } from '@lucide/vue'
 import Button from '@/components/ui/Button.vue'
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
 import DropdownMenu from '@/components/ui/DropdownMenu.vue'
@@ -148,8 +148,9 @@ function moreOf(item: CatalogItem): Array<{ label: string; to: RouteLocationRaw 
 }
 
 // The Create window goes onto the open layout once; the Desk then shows it.
+const onDesk = computed(() => Boolean(desk.current.value?.windows.some((spec) => spec.kind === 'create')))
 function showOnDesk() {
-  if (!desk.current.value?.windows.some((spec) => spec.kind === 'create')) desk.add('create')
+  if (!onDesk.value) desk.add('create')
   void router.push({ name: 'workbench' })
 }
 
@@ -205,14 +206,14 @@ onBeforeUnmount(stopWake)
     <section v-show="creates > 0" class="mb-8" aria-labelledby="catalog-create">
       <SectionHeading id="catalog-create" title="Create" :icon="CirclePlus">
         <template #actions>
-          <Button v-if="desk.ready.value" variant="outline" size="sm" class="max-sm:hidden" data-create-to-desk @click="showOnDesk"><LayoutDashboard class="size-3.5" /> Show on Desk</Button>
+          <Button v-if="desk.ready.value" variant="outline" size="sm" class="max-sm:hidden" data-create-to-desk @click="showOnDesk"><LayoutDashboard class="size-3.5" /> {{ onDesk ? 'Open on Desk' : 'Add to Desk' }}</Button>
         </template>
       </SectionHeading>
       <CreateCards :start="startNew" @count="(value: number) => (creates = value)" @started="newStarted" />
     </section>
 
     <section aria-labelledby="catalog-list">
-      <SectionHeading id="catalog-list" title="Ready to use" :icon="Library">
+      <SectionHeading id="catalog-list" title="Catalog items" :icon="Library">
         <template v-if="catalog.kinds.value.notebook || catalog.kinds.value.template" #actions>
           <DropdownMenu>
             <DropdownMenuTrigger as-child>
@@ -263,9 +264,9 @@ onBeforeUnmount(stopWake)
           </EmptyState>
         </div>
         <table v-else class="data-table data-table-tall">
-          <thead>
+          <thead class="max-sm:hidden">
             <tr>
-              <th class="hidden w-12 pl-5 pr-0 sm:table-cell"><span class="sr-only">Kind</span></th>
+              <th class="w-12 pl-5 pr-0">Kind</th>
               <th class="pl-5">Name</th>
               <th class="hidden md:table-cell">From</th>
               <th v-if="levelsShown" class="hidden whitespace-nowrap lg:table-cell">Checked by</th>
@@ -274,24 +275,24 @@ onBeforeUnmount(stopWake)
           </thead>
           <tbody>
             <tr v-for="item in shown" :key="item.key" :data-catalog-row="item.name" :data-kind="item.kind">
-              <td class="hidden w-12 pl-5 pr-0 sm:table-cell"><KindTile :icon="LOOK[item.kind].icon" :tone="LOOK[item.kind].tone" :label="kindWord(item.kind)" /></td>
-              <td class="w-full max-w-0 pl-5">
-                <span class="flex min-w-0 items-center gap-2">
-                  <button type="button" class="min-w-0 truncate text-left font-medium text-foreground hover:underline" :title="item.name" data-catalog-name @click="openDetails(item)">{{ item.name }}</button>
+              <td class="w-12 pl-5 pr-0 max-sm:pl-4"><KindTile :icon="LOOK[item.kind].icon" :tone="LOOK[item.kind].tone" :label="kindWord(item.kind)" /></td>
+              <td class="w-full max-w-0 pl-5 max-sm:px-3">
+                <span class="flex min-w-0 gap-x-2 gap-y-1 max-sm:flex-col max-sm:items-start sm:items-center">
+                  <button type="button" class="line-clamp-2 min-w-0 text-left font-medium text-foreground hover:underline sm:line-clamp-1" :title="item.name" data-catalog-name @click="openDetails(item)">{{ item.name }}</button>
                   <StatusPill v-if="item.state" :state="item.state" class="!h-5" />
                 </span>
-                <p class="mt-0.5 line-clamp-2 text-xs text-muted-foreground sm:line-clamp-1" :title="item.about"><span class="sm:hidden">{{ kindWord(item.kind) }}<template v-if="item.about">, </template></span>{{ item.about }}</p>
+                <p class="mt-0.5 line-clamp-1 text-xs text-muted-foreground" :title="item.about">{{ item.about }}</p>
               </td>
               <td class="hidden whitespace-nowrap text-[13px] md:table-cell">{{ item.from }}</td>
               <td v-if="levelsShown" class="hidden whitespace-nowrap text-[13px] lg:table-cell">{{ item.curation ? CURATION_WORDS[item.curation] : '-' }}</td>
-              <td class="whitespace-nowrap pr-4 text-right">
-                <div class="inline-flex items-center gap-1.5">
+              <td class="whitespace-nowrap pr-4 text-right max-sm:pl-0 max-sm:pr-3">
+                <div class="inline-flex items-center gap-1.5 max-sm:gap-0.5">
                   <template v-if="launchRoute(item)">
-                    <Button v-if="'to' in launchRoute(item)!" variant="outline" size="sm" as-child>
-                      <RouterLink :to="(launchRoute(item) as { to: RouteLocationRaw }).to" :aria-label="`${actionWord(item)} ${item.name}`" data-catalog-act><Play v-if="actionWord(item) === 'Run'" class="size-3.5" />{{ actionWord(item) }}</RouterLink>
+                    <Button v-if="'to' in launchRoute(item)!" variant="outline" size="sm" class="max-sm:size-9 max-sm:px-0" as-child>
+                      <RouterLink :to="(launchRoute(item) as { to: RouteLocationRaw }).to" :aria-label="`${actionWord(item)} ${item.name}`" data-catalog-act><component :is="actionWord(item) === 'Run' ? Play : ArrowRight" class="size-3.5" :class="actionWord(item) === 'Run' ? '' : 'sm:hidden'" /><span class="max-sm:hidden">{{ actionWord(item) }}</span></RouterLink>
                     </Button>
-                    <Button v-else variant="outline" size="sm" as-child>
-                      <a :href="(launchRoute(item) as { href: string }).href" target="_blank" rel="noopener" :aria-label="`Open ${item.name} in a new tab`" data-catalog-act>Open</a>
+                    <Button v-else variant="outline" size="sm" class="max-sm:size-9 max-sm:px-0" as-child>
+                      <a :href="(launchRoute(item) as { href: string }).href" target="_blank" rel="noopener" :aria-label="`Open ${item.name} in a new tab`" data-catalog-act><ArrowRight class="size-3.5 sm:hidden" /><span class="max-sm:hidden">Open</span></a>
                     </Button>
                   </template>
                   <IconButton

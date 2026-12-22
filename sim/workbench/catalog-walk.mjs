@@ -133,7 +133,7 @@ async function memberWalk(session) {
   await dialog.waitFor()
   await opened(dialog)
   const toolFacts = await dialog.innerText()
-  step('Details of a tool open in a centered dialog', (await centered(page, dialog)) && toolFacts.includes('Curation level') && toolFacts.includes('Takes'))
+  step('Details of a tool open in a centered dialog', (await centered(page, dialog)) && toolFacts.includes('Checked by') && toolFacts.includes('Takes'))
   await shot(session, 'details-tool')
   await page.keyboard.press('Escape')
   await search(page).fill('Soil amplicons')
@@ -256,7 +256,7 @@ async function phoneWalk(session) {
   await shot(session, 'catalog')
   const wide = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
   const controls = page.locator('[data-kind-chips] button, [data-create], [data-catalog-row] [data-pin], [data-catalog-row] [data-catalog-menu], [data-catalog-row] [data-catalog-act]')
-    .or(page.getByRole('button', { name: /^(From|Curation level):/ }))
+    .or(page.getByRole('button', { name: /^(From|Checked by):/ }))
   const outside = await controls.evaluateAll((nodes) =>
     nodes.filter((node) => { const box = node.getBoundingClientRect(); return box.width === 0 || box.left < 0 || box.right > window.innerWidth }).length)
   step('at 390 px every control is reachable and nothing scrolls sideways', wide <= 0 && outside === 0, `sideways ${wide}, outside ${outside}`)

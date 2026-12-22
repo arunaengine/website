@@ -2,13 +2,15 @@
 // One item of the Catalog in the shared centered modal: what it is, where it comes from, what the
 // node says of it, and Pin, Run or Open. A start offered here is the same as in the item's row.
 import StatusPill from '@/components/ui/StatusPill.vue'
-import { GitBranch } from '@lucide/vue'
-import { computed } from 'vue'
+import { Activity, AppWindow, Box, Calendar, CalendarClock, Code, FileInput, FileOutput, GitBranch, Globe, HardDrive, History, NotebookPen, Pin, Play, Server, ShieldCheck, Star, Users, Wrench } from '@lucide/vue'
+import { computed, type Component } from 'vue'
 import { RouterLink } from 'vue-router'
 import Button from '@/components/ui/Button.vue'
 import DetailDialog from '@/components/ui/DetailDialog.vue'
 import DialogDescription from '@/components/ui/DialogDescription.vue'
 import DialogTitle from '@/components/ui/DialogTitle.vue'
+import FactTile from '@/components/ui/FactTile.vue'
+import IconButton from '@/components/ui/IconButton.vue'
 import { useRealmNodes } from '@/composables/useRealmNodes'
 import { languageLabel } from '@/lib/api/workflows'
 import { ACCESS_WORDS, servedAt } from '@/lib/applets/access'
@@ -16,8 +18,15 @@ import { appletState } from '@/lib/applets/states'
 import { triggerSummary } from '@/lib/automations/words'
 import { formatLabel } from '@/lib/workflows/portCompat'
 import { formatBytes, formatDateTime, truncateMiddle } from '@/lib/utils'
-import { CATALOG_KINDS, CURATION_WORDS, launchRoute, type CatalogItem } from './catalog'
+import { CATALOG_KINDS, CURATION_WORDS, launchRoute, type CatalogItem, type CatalogKind } from './catalog'
 import { usePins } from './pins'
+
+const KIND_ICONS: Record<CatalogKind, Component> = { workflow: GitBranch, tool: Wrench, notebook: NotebookPen, applet: AppWindow, template: Star }
+/** The icon of a fact by its label; a fact without one wears that of its kind. */
+const FACT_ICONS: Record<string, Component> = {
+  From: Users, Language: Code, Version: History, 'Latest version': History, Trigger: CalendarClock, 'Checked by': ShieldCheck, Image: Box, Takes: FileInput, Gives: FileOutput,
+  Node: Server, Size: HardDrive, 'Last saved': Calendar, Saved: Calendar, State: Activity, Address: Globe, 'Who can open it': Users, 'Runs with': Box,
+}
 
 const props = defineProps<{ open: boolean; item: CatalogItem | null }>()
 const emit = defineEmits<{ (e: 'update:open', value: boolean): void }>()
@@ -35,13 +44,13 @@ const ports = (list: ReadonlyArray<{ name: string; title?: string | null; format
 const facts = computed<Array<[string, string]>>(() => {
   const item = props.item
   if (!item) return []
-  const list: Array<[string, string]> = [['Kind', kindWord.value], ['From', item.from]]
+  const list: Array<[string, string]> = [['From', item.from]]
   if (item.kind === 'workflow') {
     if (item.workflow) list.push(['Language', languageLabel(item.workflow.language)], ['Latest version', item.workflow.latest_version ?? 'Not stated'])
-    if (item.automation) list.push(['Starts when', item.automation.spec.triggers.map((trigger) => triggerSummary(trigger, new Date())).join('. ')])
+    if (item.automation) list.push(['Trigger', item.automation.spec.triggers.map((trigger) => triggerSummary(trigger, new Date())).join('. ')])
   }
   if (item.kind === 'tool') {
-    list.push(['Curation level', CURATION_WORDS[item.tool.curation ?? 'unchecked']], ['Version', item.tool.version])
+    list.push(['Checked by', CURATION_WORDS[item.tool.curation ?? 'unchecked']], ['Version', item.tool.version])
     list.push(['Image', item.tool.image ? truncateMiddle(item.tool.image, 34, 20) : 'Not stated'])
     list.push(['Takes', ports(item.tool.inputs)], ['Gives', ports(item.tool.outputs)])
   }
@@ -63,31 +72,28 @@ const facts = computed<Array<[string, string]>>(() => {
 </script>
 
 <template>
-  <DetailDialog :open="open && Boolean(item)" fit @update:open="(value: boolean) => emit('update:open', value)">
+  <DetailDialog :open="open && Boolean(item)" fit content-class="max-w-2xl" @update:open="(value: boolean) => emit('update:open', value)">
     <template #header>
-      <DialogTitle :icon="GitBranch">{{ item?.name }}</DialogTitle>
-      <DialogDescription class="sr-only">{{ kindWord }}</DialogDescription>
+      <DialogTitle :icon="KIND_ICONS[item?.kind ?? 'workflow']">{{ item?.name }}</DialogTitle>
+      <DialogDescription>{{ kindWord }}</DialogDescription>
     </template>
-    <div v-if="item" class="space-y-4 text-sm" data-catalog-details>
-      <StatusPill v-if="item.state" :state="item.state" class="mb-2" />
-      <p class="text-foreground">{{ item.about }}</p>
-      <dl class="grid gap-x-6 gap-y-3 sm:grid-cols-2">
-        <div v-for="[label, value] in facts" :key="label" class="min-w-0">
-          <dt class="text-xs text-muted-foreground">{{ label }}</dt>
-          <dd class="break-words text-foreground">{{ value }}</dd>
-        </div>
+    <div v-if="item" class="space-y-5 text-sm" data-catalog-details>
+      <StatusPill v-if="item.state" :state="item.state" />
+      <p v-if="item.about" class="text-[15px] leading-6 text-foreground">{{ item.about }}</p>
+      <dl class="grid gap-x-6 gap-y-5 border-t border-border-subtle pt-5 sm:grid-cols-2">
+        <FactTile v-for="[label, value] in facts" :key="label" :icon="FACT_ICONS[label] ?? KIND_ICONS[item.kind]" :label="label"><span class="break-words">{{ value }}</span></FactTile>
       </dl>
     </div>
     <template #footer>
-      <div class="flex flex-wrap justify-end gap-2">
-        <Button v-if="item && pins.ready.value" variant="outline" size="sm" @click="pins.toggle(item.key)">{{ pins.isPinned(item.key) ? 'Unpin' : 'Pin' }}</Button>
-        <Button v-if="launch && 'to' in launch" variant="outline" size="sm" as-child>
-          <RouterLink :to="launch.to">{{ action }}</RouterLink>
-        </Button>
-        <Button v-else-if="launch" variant="outline" size="sm" as-child>
-          <a :href="launch.href" target="_blank" rel="noopener">{{ action }}</a>
-        </Button>
-        <Button variant="outline" size="sm" @click="emit('update:open', false)">Close</Button>
+      <div class="flex items-center justify-between gap-2">
+        <IconButton v-if="item && pins.ready.value" variant="outline" size="icon" :label="pins.isPinned(item.key) ? `Unpin ${item.name}` : `Pin ${item.name}`" :aria-pressed="pins.isPinned(item.key)" :class="pins.isPinned(item.key) ? 'text-primary' : ''" data-details-pin @click="pins.toggle(item.key)"><Pin class="size-4" :fill="pins.isPinned(item.key) ? 'currentColor' : 'none'" /></IconButton>
+        <span class="ml-auto flex gap-2">
+          <Button v-if="!launch" variant="outline" @click="emit('update:open', false)">Close</Button>
+          <Button v-else as-child>
+            <RouterLink v-if="'to' in launch" :to="launch.to"><Play v-if="action === 'Run'" class="size-4" /> {{ action }}</RouterLink>
+            <a v-else :href="launch.href" target="_blank" rel="noopener">{{ action }}</a>
+          </Button>
+        </span>
       </div>
     </template>
   </DetailDialog>
