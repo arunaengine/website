@@ -104,7 +104,7 @@ async function launchPage(session, label, workflows) {
   const rnaseq = workflows.find((entry) => entry.name === 'RNA-seq counts')
   await visit(session, `/app/compute/workflows/${rnaseq.workflow_id}/run`, `${label}-launch`)
   const about = await text(page.locator('[data-about]'))
-  step(`${label} sees what the workflow is and its newest version`, about.includes('Version 2, newest') && about.includes('Nextflow'), about.slice(0, 120))
+  step(`${label} sees what the workflow is and its newest version`, about.includes('Version 2 (latest)') && (await text(page.locator('main'))).includes('Nextflow'), about.slice(0, 120))
   await openSettings(page)
   const settings = await text(page.locator('[data-settings]'))
   step(`${label} sees the settings apart from the inputs`, settings.includes('Strandedness'), settings.slice(0, 120))

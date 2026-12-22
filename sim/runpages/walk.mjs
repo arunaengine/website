@@ -209,12 +209,12 @@ async function againVersion(session, world, token) {
   const chosen = await text(page.getByRole('combobox', { name: 'Version' }))
   step('Jonas: Run again on a version 1 run opens version 1', chosen === 'Version 1', chosen)
   await page.getByRole('combobox', { name: 'Version' }).click()
-  await page.getByRole('option', { name: 'Version 2, newest' }).click()
+  await page.getByRole('option', { name: 'Version 2 (latest)' }).click()
   await session.settle()
   await page.locator('[data-settings]').waitFor()
   const closed = page.locator('[data-settings] details:not([open]) > summary')
   while (await closed.count()) await closed.first().click()
-  step('Jonas: the newest version chosen after it shows its settings', (await text(page.locator('[data-settings]'))).includes('Strandedness') && (await text(page.getByRole('combobox', { name: 'Version' }))) === 'Version 2, newest')
+  step('Jonas: the newest version chosen after it shows its settings', (await text(page.locator('[data-settings]'))).includes('Strandedness') && (await text(page.getByRole('combobox', { name: 'Version' }))) === 'Version 2 (latest)')
 }
 parts.push(['Run again', againVersion, 'jonas'])
 

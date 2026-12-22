@@ -232,7 +232,7 @@ async function readable(session, path) {
     await page.setViewportSize({ width, height })
     await page.goto(`${base}${path}`)
     await session.idle()
-    await page.waitForFunction(() => Number.parseInt(document.querySelector('[data-zoom]')?.textContent ?? '100') < 100)
+    await page.locator('.workflow-canvas .vue-flow__node').first().waitFor()
     await shot(session, `member-studio-opens-${width}`)
     const zoom = Number.parseInt(await page.locator('[data-zoom]').innerText())
     const clear = await page.evaluate(() => {
