@@ -969,7 +969,7 @@ async function onDrop(event: DragEvent) {
             <col class="w-11" />
             <col class="@min-[1280px]:w-[40rem]" />
             <col class="w-24" />
-            <col class="w-24 @max-[720px]:w-0" />
+            <col class="w-32 @max-[720px]:w-0" />
             <col class="hidden @min-[1280px]:table-column" />
             <col class="w-[132px]" />
           </colgroup>

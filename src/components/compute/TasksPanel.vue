@@ -946,7 +946,7 @@ onUnmounted(() => {
         <table class="data-table data-table-tall">
           <thead>
             <tr>
-              <th class="hidden w-12 pl-5 pr-0 sm:table-cell">Kind</th>
+              <th class="w-12 pl-5 pr-0"><span class="max-sm:sr-only">Kind</span></th>
               <th class="pl-5">Run</th>
               <th class="hidden sm:table-cell">State</th>
               <th v-if="desktop" class="hidden lg:table-cell">Runs on</th>
@@ -965,7 +965,7 @@ onUnmounted(() => {
               :class="task.id ? 'cursor-pointer' : ''"
               @click="task.id && openTask(task.id)"
             >
-              <td class="hidden w-12 pl-5 pr-0 sm:table-cell">
+              <td class="w-12 pl-5 pr-0 max-sm:align-top max-sm:pt-3">
                 <KindTile :icon="KIND_META[kindOf(task)].icon" :tone="KIND_META[kindOf(task)].tone" :label="KIND_META[kindOf(task)].label" />
               </td>
               <td class="w-full max-w-0 pl-5">
@@ -1029,7 +1029,7 @@ onUnmounted(() => {
               </td>
             </tr>
             <tr v-for="run in row.workflow" :key="run.run_id" class="cursor-pointer" data-workflow-run @click="openWorkflowRun(run)">
-              <td class="hidden w-12 pl-5 pr-0 sm:table-cell">
+              <td class="w-12 pl-5 pr-0 max-sm:align-top max-sm:pt-3">
                 <KindTile :icon="KIND_META.workflow.icon" :tone="KIND_META.workflow.tone" :label="KIND_META.workflow.label" />
               </td>
               <td class="w-full max-w-0 pl-5">
@@ -1059,7 +1059,7 @@ onUnmounted(() => {
               </td>
             </tr>
             <tr v-for="run in row.start" :key="run.firing_id" class="cursor-pointer" :data-start-run="run.state" @click="openStart(run)">
-              <td class="hidden w-12 pl-5 pr-0 sm:table-cell">
+              <td class="w-12 pl-5 pr-0 max-sm:align-top max-sm:pt-3">
                 <KindTile :icon="GitBranch" tone="indigo" label="Workflow start" />
               </td>
               <td class="w-full max-w-0 !py-2.5 pl-5">

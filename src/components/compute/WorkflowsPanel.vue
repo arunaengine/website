@@ -250,7 +250,7 @@ async function changeFlow(target: Automation, what: HostedChange) {
         <table class="data-table data-table-tall">
           <thead>
             <tr>
-              <th class="hidden w-12 pl-5 pr-0 sm:table-cell">Kind</th>
+              <th class="w-12 pl-5 pr-0"><span class="max-sm:sr-only">Kind</span></th>
               <th class="pl-5">Workflow</th>
               <th class="hidden md:table-cell">Starts when</th>
               <th class="hidden sm:table-cell">State</th>
@@ -262,7 +262,7 @@ async function changeFlow(target: Automation, what: HostedChange) {
           </thead>
           <tbody>
             <tr v-for="row in shownRows" :key="row.key" :data-workflow-row="row.name">
-              <td class="hidden w-12 pl-5 pr-0 sm:table-cell"><KindTile :icon="GitBranch" tone="aqua" label="Workflow" /></td>
+              <td class="w-12 pl-5 pr-0 max-sm:align-top max-sm:pt-3"><KindTile :icon="GitBranch" tone="aqua" label="Workflow" /></td>
               <td class="w-full max-w-0 pl-5">
                 <RouterLink v-if="row.automation" :to="studioOf(row.automation)" class="line-clamp-2 break-words font-medium text-foreground hover:underline" :title="row.name">{{ row.name }}</RouterLink>
                 <RouterLink v-else-if="row.workflow" :to="{ name: 'workflow-detail', params: { workflowId: row.workflow.workflow_id } }" class="line-clamp-2 break-words font-medium text-foreground hover:underline" :title="row.name">{{ row.name }}</RouterLink>

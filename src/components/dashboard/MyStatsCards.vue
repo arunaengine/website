@@ -141,7 +141,7 @@ const databaseText = computed(() => {
         </template>
         <!-- The initials and colors of the group cards below name the parts of the bar. -->
         <template v-else-if="shares.length">
-          <span v-for="share in shares.slice(0, 3)" :key="share.label" :title="`${share.label}: ${share.text}`"><b class="!font-semibold" :class="GROUP_TEXT[share.tone]" aria-hidden="true">{{ groupInitials(share.label) }}</b><span class="sr-only">{{ share.label }}</span>{{ share.text }}</span>
+          <span v-for="share in shares.slice(0, 3)" :key="share.label" :title="`${share.label}: ${share.text}`"><span class="font-semibold" :class="GROUP_TEXT[share.tone]" aria-hidden="true">{{ groupInitials(share.label) }}</span><span class="sr-only">{{ share.label }}</span>{{ share.text }}</span>
           <span v-if="shares.length > 3">and {{ shares.length - 3 }} more</span>
         </template>
       </OverviewCell>
