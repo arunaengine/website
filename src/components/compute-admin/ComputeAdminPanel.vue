@@ -253,13 +253,15 @@ const observedTogether = computed(() => {
 })
 const idle = ({ reserved, demand_groups }: ComputeSnapshotsResponse['nodes'][number]) =>
   !reserved.count && !reserved.cpu_cores && !reserved.ram_bytes && !reserved.disk_bytes && !demand_groups
+/** The groups with unfinished runs; a report that was cut names at least so many. */
+const activeGroups = (node: ComputeSnapshotsResponse['nodes'][number]) => `${node.demand_truncated ? 'at least ' : ''}${formatNumber(node.demand_groups)}`
 /** The figures of one node as a line, for a window without room for columns. */
 const nodeLine = (node: ComputeSnapshotsResponse['nodes'][number]) => (idle(node) ? 'Nothing reserved' : spaced([
   `${formatNumber(node.reserved.count)} ${node.reserved.count === 1 ? 'run' : 'runs'}`,
   `${formatNumber(node.reserved.cpu_cores)} cores`,
   `${formatBytes(node.reserved.ram_bytes)} RAM`,
   `${formatBytes(node.reserved.disk_bytes)} disk`,
-  `Demand ${formatNumber(node.demand_groups)} ${node.demand_groups === 1 ? 'group' : 'groups'}`,
+  `${activeGroups(node)} active ${node.demand_groups === 1 ? 'group' : 'groups'}`,
 ].map((part) => part.replaceAll(' ', '\u00a0'))))
 const groupFacts = computed(() => {
   const group = snapshots.value?.group
@@ -313,13 +315,13 @@ watch(
             <thead class="max-sm:hidden">
               <tr>
                 <th>Node</th>
-                <th class="num">Runs</th>
-                <th class="num">CPU cores</th>
-                <th class="num">RAM</th>
-                <th class="num">Disk</th>
-                <th>Demand</th>
+                <th class="num w-[13%]">Runs</th>
+                <th class="num w-[13%]">CPU cores</th>
+                <th class="num w-[13%]">RAM</th>
+                <th class="num w-[13%]">Disk</th>
+                <th class="num w-[13%]" title="Groups with unfinished runs">Active groups</th>
                 <th v-if="!observedTogether">Observed</th>
-                <th>State</th>
+                <th class="w-[16%] text-right!">State</th>
               </tr>
             </thead>
             <tbody>
@@ -337,15 +339,12 @@ watch(
                 <td class="num max-sm:hidden">{{ formatNumber(node.reserved.cpu_cores) }}</td>
                 <td class="num max-sm:hidden">{{ formatBytes(node.reserved.ram_bytes) }}</td>
                 <td class="num max-sm:hidden">{{ formatBytes(node.reserved.disk_bytes) }}</td>
-                <td class="whitespace-nowrap max-sm:hidden">
-                  {{ formatNumber(node.demand_groups) }}{{ node.demand_groups === 1 ? ' group' : ' groups' }}
-                  <Badge v-if="node.demand_truncated" variant="warn" class="ml-1">List cut</Badge>
-                </td>
+                <td class="num max-sm:hidden">{{ activeGroups(node) }}</td>
                 <td v-if="!observedTogether" class="whitespace-nowrap text-muted-foreground max-sm:hidden">{{ formatDateTime(node.observed_at_ms) }}</td>
                 <td class="max-sm:align-top">
-                  <div class="flex flex-wrap gap-1 max-sm:justify-end">
+                  <div class="flex flex-wrap justify-end gap-1">
                     <Badge state v-if="node.compute_draining" variant="warn">Draining</Badge>
-                    <Badge state v-else variant="success">Accepting runs</Badge>
+                    <Badge state v-else variant="success" class="max-sm:hidden">Accepting runs</Badge>
                     <Badge state v-if="node.leaving" variant="destructive">Leaving</Badge>
                   </div>
                 </td>
@@ -361,10 +360,10 @@ watch(
             <span class="min-w-0 flex-1">
               <span class="flex items-center gap-1.5 text-sm font-medium text-foreground">
                 {{ snapshots.operator_draining ? 'Draining' : 'Accept new runs' }}{{ thisNode ? ` on ${thisNode}` : '' }}
+                <InfoHint label="Queued work continues while the switch is off." name="About accepting runs" />
               </span>
               <span v-if="drainError" class="block text-[13px] leading-[18px] text-destructive">{{ drainError }}</span>
               <span v-else-if="drainMessage" class="block text-[13px] leading-[18px] text-status-ok">{{ drainMessage }}</span>
-              <span v-else class="block type-secondary">Queued work continues</span>
             </span>
             <!-- On while the node accepts work, as the node table above says. -->
             <Switch :checked="!snapshots.operator_draining" :disabled="drainBusy" aria-label="Accept new compute work on this node" @update:checked="(accepting: boolean) => setDrain(!accepting)" />
