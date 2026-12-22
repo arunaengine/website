@@ -12,7 +12,7 @@ import { CONDITION_LINES, CONDITION_NAMES, STEP_NAMES, TRIGGER_LINES, TRIGGER_NA
 import type { ChoiceState } from '@/composables/useStudioChoices'
 import { CONDITION_ICONS, STEP_ICONS, TRIGGER_ICONS } from './icons'
 import { CONDITION_KINDS, FOLLOW_KINDS, TRIGGER_KINDS, type WorkflowChoice } from './parts'
-import { ChevronDown, ChevronRight, Filter, GitBranch, Zap, ListPlus } from '@lucide/vue'
+import { ChevronDown, ChevronUp, Filter, GitBranch, Zap, ListPlus } from '@lucide/vue'
 
 const props = defineProps<{
   workflows: readonly WorkflowChoice[]
@@ -54,7 +54,7 @@ const SECTIONS: Array<{ key: Section; title: string; icon: typeof Zap }> = [
       <button type="button" class="flex w-full items-center gap-2.5 px-3 py-2.5 text-left text-sm font-medium text-foreground hover:bg-muted" :aria-expanded="open.has(section.key)" @click="toggle(section.key)">
         <IconTile :icon="section.icon" size="xs" />
         <span class="flex-1">{{ section.title }}</span>
-        <component :is="open.has(section.key) ? ChevronDown : ChevronRight" class="size-4 text-muted-foreground" aria-hidden="true" />
+        <component :is="open.has(section.key) ? ChevronUp : ChevronDown" class="size-4 text-muted-foreground" aria-hidden="true" />
       </button>
       <ul v-if="open.has(section.key) && section.key === 'triggers'" class="px-1 pb-2">
         <li v-for="kind in triggers" :key="kind">

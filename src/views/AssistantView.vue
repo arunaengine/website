@@ -218,14 +218,13 @@ function continueInPanel() {
         <Button
           v-if="!railOpen"
           variant="ghost"
-          size="icon-sm"
+          size="sm"
           class="shrink-0"
           aria-label="Start a new chat"
-          title="Start a new chat"
           :disabled="!available || !historyReady"
           @click="startChat"
         >
-          <Plus class="size-4" />
+          <Plus class="size-3.5" /> New chat
         </Button>
         <div class="flex min-w-0 flex-1 items-baseline gap-2">
           <span v-if="messages.length || renaming || chatName !== 'New chat'" class="shrink-0 text-sm text-muted-foreground max-sm:hidden">Assistant</span>
