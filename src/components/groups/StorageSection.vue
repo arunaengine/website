@@ -372,7 +372,7 @@ function onLinked(runError?: string) {
 const offline = computed(() => (writesDisabled.value ? OFFLINE_WRITE_HINT : undefined))
 // Columns on a wide screen; on a phone the bucket name stands above where it is stored.
 const GRID =
-  'max-sm:flex max-sm:flex-wrap sm:grid sm:grid-cols-[minmax(0,1fr)_1rem_minmax(0,1.2fr)_minmax(0,1.4fr)_4.5rem_6rem] items-center gap-2'
+  'max-sm:flex max-sm:flex-wrap sm:grid sm:grid-cols-[minmax(0,1fr)_1rem_minmax(0,1.2fr)_minmax(0,1.4fr)_6rem_6rem] items-center gap-2'
 const EDIT = 'h-7 px-2 text-foreground'
 </script>
 
