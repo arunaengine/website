@@ -382,7 +382,7 @@ async function publish() {
           <p v-else-if="resumable" class="text-xs text-muted-foreground lg:order-last lg:col-span-2" data-resume-hint>{{ RESUME_HINT }}</p>
           <dl class="grid grid-cols-2 gap-x-6 gap-y-5 xl:grid-cols-3">
             <FactTile :icon="GitBranch" label="Workflow"><RouterLink :to="{ name: 'workflow-detail', params: { workflowId: snapshot.workflow_id }, query: { version: snapshot.version } }" class="text-primary hover:underline">{{ snapshot.workflow_name || 'Open the workflow' }}</RouterLink><span class="block text-xs font-normal text-muted-foreground">Version {{ snapshot.version }}</span></FactTile>
-            <FactTile v-if="outputFolder" :icon="FileOutput" label="Results" class="max-sm:order-last max-sm:col-span-2"><RouterLink :to="outputFolder.to" class="block font-mono text-xs leading-[18px] text-primary [overflow-wrap:anywhere] hover:underline" data-output-folder><template v-for="(part, index) in urlSegments(outputFolder.text)" :key="index"><wbr v-if="index" />{{ part }}</template></RouterLink></FactTile>
+            <FactTile v-if="outputFolder" :icon="FileOutput" label="Results" class="max-sm:order-last max-sm:col-span-2"><RouterLink :to="outputFolder.to" class="block font-mono text-xs leading-[18px] text-primary [overflow-wrap:anywhere] hover:underline" data-output-folder><span class="block">{{ outputFolder.text.split('/', 1)[0] }}/</span><template v-for="(part, index) in urlSegments(outputFolder.text.slice(outputFolder.text.indexOf('/') + 1))" :key="index"><wbr v-if="index" />{{ part }}</template></RouterLink></FactTile>
             <FactTile :icon="Server" label="Node">
               <span class="flex flex-wrap items-center gap-1.5">
                 <span v-if="local">This computer</span>
@@ -444,8 +444,8 @@ async function publish() {
                       <th>State</th>
                       <th class="hidden md:table-cell">Node</th>
                       <th class="hidden text-right sm:table-cell">Started</th>
-                      <th class="max-sm:hidden"><span class="sr-only">Compared with the longest</span></th>
-                      <th class="num max-sm:pr-5">Duration</th>
+                      <th class="pl-8 max-sm:hidden" colspan="2">Duration</th>
+                      <th class="num pr-5 sm:hidden">Duration</th>
                       <th class="pr-5 max-sm:hidden">Cache</th>
                     </tr>
                   </thead>
@@ -455,7 +455,7 @@ async function publish() {
                         <button type="button" class="block text-left font-mono text-xs text-foreground [overflow-wrap:anywhere] hover:underline" @click.stop="openTask(task.task_id)">
                           {{ task.step }}<template v-if="task.index !== null && task.index !== undefined"> #{{ task.index + 1 }}</template>
                         </button>
-                        <span class="bar-cut mx-1 mb-1 mt-2 block h-1.5 overflow-hidden bg-mark-track sm:hidden" aria-hidden="true"><span class="block h-full" :class="taskBar(task)" :style="{ width: taskShare(task) }" /></span>
+                        <span class="mx-1 mb-1 mt-2 block sm:hidden" aria-hidden="true"><span class="bar-cut block h-1.5" :class="taskBar(task)" :style="{ width: taskShare(task) }" /></span>
                       </td>
                       <td class="whitespace-nowrap">
                         <StatusPill v-if="stateTone(task.state ?? '') === 'done'" :state="runStateLabel(task.state)" tone="done" />
@@ -463,7 +463,7 @@ async function publish() {
                       </td>
                       <td class="hidden whitespace-nowrap text-muted-foreground md:table-cell"><NodeLabel v-if="task.node_id" :node-id="task.node_id" /></td>
                       <td class="hidden whitespace-nowrap text-right text-xs text-muted-foreground sm:table-cell">{{ startedText(task) }}</td>
-                      <td class="w-2/5 max-sm:hidden"><span class="bar-cut mx-1 block h-2 overflow-hidden bg-mark-track" aria-hidden="true" data-task-bar><span class="block h-full" :class="taskBar(task)" :style="{ width: taskShare(task) }" /></span></td>
+                      <td class="w-2/5 pl-8 max-sm:hidden"><span class="block" aria-hidden="true" data-task-bar><span class="bar-cut block h-2" :class="taskBar(task)" :style="{ width: taskShare(task) }" /></span></td>
                       <td class="num whitespace-nowrap text-[13px] font-medium max-sm:pr-5">{{ taskTime(task) }}</td>
                       <td class="whitespace-nowrap pr-5 text-xs text-muted-foreground max-sm:hidden">{{ cacheText(task) }}</td>
                     </tr>

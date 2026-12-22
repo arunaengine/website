@@ -277,8 +277,8 @@ const taskName = (task: WorkflowTask) => `${task.step}${task.index !== null && t
             <thead>
               <tr>
                 <th class="pl-5">Step</th>
-                <th class="max-sm:hidden"><span class="sr-only">Compared with the longest</span></th>
-                <th class="num">Run time</th>
+                <th class="max-sm:hidden" colspan="2">Run time</th>
+                <th class="num sm:hidden">Run time</th>
                 <th class="num">Tasks</th>
                 <th class="num max-md:pr-5" :class="resources.shown.length ? '' : 'pr-5'">Waited</th>
                 <th v-for="entry in resources.shown" :key="entry.key" class="num last:pr-5 max-md:hidden">{{ entry.label }}</th>
@@ -288,9 +288,9 @@ const taskName = (task: WorkflowTask) => `${task.step}${task.index !== null && t
               <tr v-for="step in stepPages.shown.value" :key="step.step">
                 <td class="pl-5 font-mono text-xs">
                   <span class="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 max-sm:flex-col max-sm:items-start">{{ step.step }}<StatusPill v-if="failedSteps.has(step.step)" state="Failed" class="font-sans" /></span>
-                  <span class="bar-cut mb-1 mt-2 block h-2 overflow-hidden bg-mark-track sm:hidden" aria-hidden="true"><span class="block h-2" :class="stepBar(step.step)" :style="{ width: `${share(step)}%` }" /></span>
+                  <span class="mb-1 mt-2 block sm:hidden" aria-hidden="true"><span class="bar-cut block h-1.5" :class="stepBar(step.step)" :style="{ width: `${share(step)}%` }" /></span>
                 </td>
-                <td class="w-1/2 max-sm:hidden"><span class="bar-cut mx-1 block h-2 overflow-hidden bg-mark-track" aria-hidden="true"><span class="block h-2" :class="stepBar(step.step)" :style="{ width: `${share(step)}%` }" /></span></td>
+                <td class="w-1/2 max-sm:hidden"><span class="block" aria-hidden="true"><span class="bar-cut block h-2" :class="stepBar(step.step)" :style="{ width: `${share(step)}%` }" /></span></td>
                 <td class="num whitespace-nowrap text-[13px] font-medium">{{ ms(step.ran) }}</td>
                 <td class="num text-xs text-muted-foreground">{{ formatCount(step.tasks) }}</td>
                 <td class="num whitespace-nowrap text-xs text-muted-foreground max-md:pr-5" :class="resources.shown.length ? '' : 'pr-5'">{{ figure(step.waited, ms) }}</td>
