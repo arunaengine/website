@@ -726,7 +726,8 @@ async function onDrop(event: DragEvent) {
               </Button>
             </span>
           </Tooltip>
-          <MountButton v-if="!onThisComputer" :target="{ bucket, nodeId: remoteNodeId, groupId: activeGroupId ?? '', prefix: s3Prefix, distributed: Boolean(setId), locked: lockedOnNode }" :label-class="toolbarLabel" />
+          <!-- A phone cannot mount a bucket. -->
+          <span v-if="!onThisComputer" class="inline-flex max-sm:hidden"><MountButton :target="{ bucket, nodeId: remoteNodeId, groupId: activeGroupId ?? '', prefix: s3Prefix, distributed: Boolean(setId), locked: lockedOnNode }" :label-class="toolbarLabel" /></span>
           <!-- The count of syncs and placement policies; the settings page names them. -->
           <span v-if="showStorageButton" data-tour="bucket-settings" class="inline-flex">
             <Button variant="ghost" size="sm" aria-label="Bucket settings" title="Bucket settings" @click="openBucketSettings">
@@ -863,16 +864,31 @@ async function onDrop(event: DragEvent) {
             <Spinner v-if="listLoading" label="Loading files" class="shrink-0" />
             <span role="status" class="shrink-0 text-xs text-muted-foreground">{{ shareNote }}</span>
           </div>
-          <div class="ml-auto flex min-w-[min(100%,300px)] flex-1 items-center justify-end gap-1.5">
+          <!-- On a phone the search takes a row of its own; the order of the rows and the buttons stand below it. -->
+          <div class="ml-auto flex min-w-[min(100%,300px)] flex-1 items-center justify-end gap-1.5 @max-[600px]:flex-wrap">
             <ObjectListBar
               v-model:text="searchText"
               v-model:hinting="hinting"
-              class="max-w-md"
+              class="max-w-md @max-[600px]:max-w-none @max-[600px]:basis-full"
               :manager="manager"
               :whole-bucket="wholeBucket"
               @search-bucket="searchBucket"
               @back="backToFolder"
             />
+            <span v-if="!wholeBucket && !remoteBlocked" class="mr-auto hidden @max-[600px]:inline-flex">
+              <DropdownMenu>
+                <DropdownMenuTrigger as-child>
+                  <Button variant="outline" size="sm" :aria-label="`Sort: ${sortLabel}`"><ArrowUpDown class="h-3.5 w-3.5" /> {{ sortLabel }} <ChevronDown class="h-3.5 w-3.5" /></Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="start">
+                  <p v-if="sortScope" class="px-2 py-1.5 text-xs font-medium text-muted-foreground">{{ sortScope }}</p>
+                  <DropdownMenuItem v-for="option in SORTS" :key="option.label" role="menuitemradio" :aria-checked="sameSort(option.sort, sort)" class="pl-8" @click="sort = option.sort">
+                    <span class="absolute left-2 flex h-3.5 w-3.5 items-center justify-center"><Check v-if="sameSort(option.sort, sort)" class="h-3.5 w-3.5" /></span>
+                    {{ option.label }}
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </span>
             <Button v-if="desktop && currentBindSource && !currentLinkedFolder && !remoteBlocked" variant="outline" size="sm" aria-label="Link a local folder" title="Keep a folder on this computer and this bucket in step" @click="emit('sync-to-computer', currentBindSource)"><FolderSync class="h-4 w-4" /><span :class="toolbarLabel">Link a local folder</span></Button>
             <Button v-if="notebooks && !remoteNodeId && !groupReads" variant="outline" size="sm" :disabled="!canWriteCurrentPrefix" aria-label="New notebook" :title="writeRestrictionMessage ?? 'Create a notebook here'" @click="emit('new-notebook')"><NotebookPen class="h-4 w-4" /><span :class="toolbarLabel">New notebook</span></Button>
             <!-- Upload files is the same upload a drop on the list starts; Add from opens every other
@@ -947,20 +963,6 @@ async function onDrop(event: DragEvent) {
         <Notice v-else-if="listStale" tone="warning" class="rounded-none border-x-0 border-t-0">
           Some folders are shown from a copy and may be out of date.
         </Notice>
-        <div class="hidden px-3 pb-1.5 @max-[600px]:flex">
-          <DropdownMenu>
-            <DropdownMenuTrigger as-child>
-              <Button variant="outline" size="sm" :aria-label="`Sort: ${sortLabel}`"><ArrowUpDown class="h-3.5 w-3.5" /> {{ sortLabel }} <ChevronDown class="h-3.5 w-3.5" /></Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="start">
-              <p v-if="sortScope" class="px-2 py-1.5 text-xs font-medium text-muted-foreground">{{ sortScope }}</p>
-              <DropdownMenuItem v-for="option in SORTS" :key="option.label" role="menuitemradio" :aria-checked="sameSort(option.sort, sort)" class="pl-8" @click="sort = option.sort">
-                <span class="absolute left-2 flex h-3.5 w-3.5 items-center justify-center"><Check v-if="sameSort(option.sort, sort)" class="h-3.5 w-3.5" /></span>
-                {{ option.label }}
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
         <!-- Fixed column widths: a column hidden on a narrow view keeps the actions in their place.
              On a phone the rows become a list with the size and date on a second line. -->
         <table class="w-full table-fixed text-sm @max-[600px]:block">

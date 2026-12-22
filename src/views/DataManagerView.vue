@@ -344,6 +344,7 @@ const storedBucket = computed(() => distribution.view.value ?? undefined)
 const spreadNodes = computed(() => storedBucket.value?.members.map((member) => member.nodeId) ?? [])
 // The nodes named next to the bucket name: every node of a spread bucket, else its one node.
 const headerNodes = computed(() => (spreadNodes.value.length > 1 ? spreadNodes.value : requiredNodeId.value ? [requiredNodeId.value] : []))
+const nodesShown = computed(() => route.name === 'bucket' && !notebooksView.value && headerNodes.value.length > 0)
 // A table bucket holds Iceberg tables: the node that holds it names it as one. A refresh reads
 // the kinds of every listed node again, as it reads the bucket lists.
 const tableBuckets = useTableBuckets()
@@ -352,7 +353,7 @@ function refreshAll() {
   onRefresh()
   void tableBuckets.reloadAll()
 }
-const NODE_CHIP = 'inline-flex items-center gap-1 whitespace-nowrap rounded-md border border-border-subtle px-2 py-0.5 font-sans text-xs font-normal tracking-normal text-muted-foreground hover:border-primary/40 hover:text-foreground'
+const NODE_LINK = 'inline-flex items-center gap-1 whitespace-nowrap text-foreground hover:underline'
 const bucketSetId = computed(() => distribution.view.value?.live?.setId ?? (distribution.state.value === 'ordinary' ? null : undefined))
 // The picker stands in for the list wherever the list itself would show.
 const listReachable = computed(() => Boolean(currentUser.value && s3.connectedEndpoint.value))
@@ -470,12 +471,10 @@ async function createFolder() {
   <div ref="root" class="@container">
     <PageHeader
       :title="headerTitle"
-      :description="headerDescription"
       :crumbs="route.name === 'bucket' && !notebooksView && bucket ? [{ label: bucket }] : []"
       :docs="{ topic: 'upload-data', section: 'Create a bucket and upload' }"
     >
       <template #title>
-        <!-- A narrow screen puts the node below the name instead of cutting the name short. -->
         <span class="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
           <button
             v-if="narrow && listReachable && bucket"
@@ -489,34 +488,37 @@ async function createFolder() {
             <ChevronDown class="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />
           </button>
           <span v-else class="max-w-full truncate" :title="headerTitle">{{ headerTitle }}</span>
-          <span v-if="route.name === 'bucket' && !notebooksView && tableBucket" class="text-xs font-normal text-muted-foreground">Table bucket</span>
-          <!-- Up to two nodes by name; more collapse into one menu so the header stays short. -->
-          <span v-if="route.name === 'bucket' && !notebooksView && headerNodes.length" class="inline-flex flex-wrap items-center gap-1.5" aria-label="Stored on">
-            <template v-if="headerNodes.length <= 2">
+        </span>
+      </template>
+      <template v-if="notebooksView" #description>{{ headerDescription }}</template>
+      <template v-else-if="nodesShown" #description>
+        <!-- Up to two nodes by name; more collapse into one menu so the header stays short. -->
+        <span class="inline-flex flex-wrap items-center gap-x-1.5" aria-label="Stored on">
+          Stored on
+          <template v-if="headerNodes.length <= 2">
+            <template v-for="(id, index) in headerNodes" :key="id">
+              <template v-if="index">and</template>
               <RouterLink
-                v-for="id in headerNodes"
-                :key="id"
                 :to="{ name: 'node', params: { nodeId: id } }"
-                :class="NODE_CHIP"
+                :class="NODE_LINK"
                 :title="headerNodes.length === 1 ? headerPlace.title : `Open ${realmNodes.displayName(id)}`"
               >{{ headerNodes.length === 1 ? headerPlace.name : realmNodes.displayName(id) }}</RouterLink>
             </template>
-            <DropdownMenu v-else>
-              <DropdownMenuTrigger as-child>
-                <button type="button" :class="NODE_CHIP">{{ headerNodes.length }}&nbsp;nodes <ChevronDown class="h-3 w-3" aria-hidden="true" /></button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="start" class="w-56">
-                <DropdownMenuLabel>Stored on {{ headerNodes.length }}&nbsp;nodes</DropdownMenuLabel>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem v-for="id in headerNodes" :key="id" as-child>
-                  <RouterLink :to="{ name: 'node', params: { nodeId: id } }"><Server class="h-3.5 w-3.5" /> {{ realmNodes.displayName(id) }}</RouterLink>
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </span>
+          </template>
+          <DropdownMenu v-else>
+            <DropdownMenuTrigger as-child>
+              <button type="button" :class="NODE_LINK">{{ headerNodes.length }}&nbsp;nodes <ChevronDown class="h-3 w-3" aria-hidden="true" /></button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start" class="w-56">
+              <DropdownMenuLabel>Stored on {{ headerNodes.length }}&nbsp;nodes</DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem v-for="id in headerNodes" :key="id" as-child>
+                <RouterLink :to="{ name: 'node', params: { nodeId: id } }"><Server class="h-3.5 w-3.5" /> {{ realmNodes.displayName(id) }}</RouterLink>
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </span>
       </template>
-      <template #description>{{ headerDescription }}</template>
       <template #actions>
         <RefreshButton v-if="contextReady" :busy="refreshSpinning" :sr-label="phone ? 'Refresh' : undefined" @click="refreshAll" />
       </template>

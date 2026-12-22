@@ -147,7 +147,7 @@ function rowEditable(row: BuilderRow): boolean {
           <div class="flex items-center gap-2">
             <FolderInput class="h-4 w-4 text-primary" />
             <h3 class="text-sm font-semibold text-foreground">Basket</h3>
-            <Badge variant="outline" size="count">{{ basket.summary.value.total }}</Badge>
+            <Badge v-if="basket.summary.value.total" variant="outline" size="count">{{ basket.summary.value.total }}</Badge>
           </div>
           <div class="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
             <span v-if="basket.summary.value.ready">{{ basket.summary.value.ready }} ready</span>
@@ -162,7 +162,7 @@ function rowEditable(row: BuilderRow): boolean {
           v-if="!basket.rows.value.length"
           compact
           title="The basket is empty."
-          description="Add files or connector sources from the tabs above."
+          description="Add files or connector sources above."
         />
         <table v-else class="w-full text-sm">
           <thead class="bg-muted/50 text-xs text-muted-foreground">

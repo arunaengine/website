@@ -49,7 +49,8 @@ const transition = computed(() => (status.value?.transition ? transitionView(sta
 const details = computed<Detail[]>(() => {
   const current = status.value
   if (!current) return []
-  const items: Detail[] = [{ label: 'Mode', value: modeLabel(current.mode) }]
+  // The settings below hold the mode for an admin, and the state above says when it is off.
+  const items: Detail[] = encrypted.value && !caller.value?.admin ? [{ label: 'Mode', value: modeLabel(current.mode) }] : []
   if (encrypted.value) {
     items.push(
       { label: 'Key fingerprint', value: current.fingerprint ?? 'Unknown', mono: true },
@@ -135,7 +136,7 @@ const WARNINGS = [
             <Badge state :variant="stateVariant(recovery.label)" data-recovery>{{ recovery.label }}</Badge>
             <span class="text-muted-foreground">{{ recovery.detail }}</span>
           </div>
-          <Notice tone="info" :lines="permitted" />
+          <p v-for="line in permitted" :key="line" class="text-xs text-muted-foreground">{{ line }}</p>
         </div>
       </section>
 

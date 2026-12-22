@@ -1118,7 +1118,7 @@ describe('object browser order', () => {
     const root = await render({ objects, visibleObjects: objects })
     const sortButton = () => element(root, (node) => String(node.props['aria-label'] ?? '').startsWith('Sort: '))
     expect(content(sortButton()).trim()).toBe('Name A to Z')
-    expect(String(sortButton().parent!.parent!.parent!.props.class)).toContain('hidden px-3 pb-1.5 @max-[600px]:flex')
+    expect(String(sortButton().parent!.parent!.parent!.props.class)).toContain('hidden @max-[600px]:inline-flex')
 
     await click(element(root, (node) => node.props.role === 'menuitemradio' && content(node).trim() === 'Newest first'))
     expect(content(sortButton()).trim()).toBe('Newest first')

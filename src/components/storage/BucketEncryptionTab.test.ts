@@ -189,8 +189,8 @@ describe('bucket encryption tab', () => {
     const plain = { mode: 'off' as const, unlock: null, public_key: null, fingerprint: null, generations: [] }
     const text = await render('ready', encrypted(plain))
 
-    expect(text).toContain('Mode: Off')
     expect(text).toContain('Not encrypted')
+    expect(text).not.toContain('Mode: Off')
     expect(text).not.toContain('key access')
     expect(text).not.toContain('Key fingerprint')
     expect(text).toContain('Compression: zstd level 3')

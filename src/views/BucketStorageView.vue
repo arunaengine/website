@@ -260,10 +260,10 @@ const browserLink = computed(() => ({
   <div>
     <PageHeader
       title="Bucket settings"
-      :description="resolving || choices ? undefined : summary"
       :crumbs="[{ label: bucket, to: browserLink }, { label: 'Settings' }]"
       :docs="{ topic: 'where-data-lives', section: 'Buckets' }"
     >
+      <template v-if="!resolving && !choices && summary" #description>{{ summary }}</template>
     </PageHeader>
 
     <Spinner v-if="resolving" label="Finding the node of this bucket" class="m-6" />

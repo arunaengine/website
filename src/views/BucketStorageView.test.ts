@@ -63,7 +63,7 @@ const Slotted = (tag: string) =>
 const PageHeaderStub = defineComponent({
   props: { title: String, description: String },
   setup: (props, { slots }) => () =>
-    h('header', [h('h1', props.title), h('p', props.description), slots.breadcrumbs?.(), slots.actions?.()]),
+    h('header', [h('h1', props.title), h('p', slots.description?.() ?? props.description), slots.breadcrumbs?.(), slots.actions?.()]),
 })
 const TabsStub = defineComponent({
   props: { modelValue: String },
