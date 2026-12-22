@@ -70,6 +70,7 @@ const WorkflowsPanel = compileClientComponent(new URL('./WorkflowsPanel.vue', im
   '@/components/ui/ConfirmDialog.vue': moduleDefault(Confirm),
   '@/components/ui/EmptyState.vue': moduleDefault(Plain),
   '@/components/ui/FilterChips.vue': moduleDefault(FilterChips),
+  '@/components/ui/FilterFold.vue': moduleDefault(defineComponent((_, { slots }) => () => slots.default?.())),
   '@/components/ui/Input.vue': moduleDefault(Empty),
   '@/components/ui/ListPager.vue': moduleDefault(Empty),
   '@/components/ui/ListShell.vue': moduleDefault(ShellStub),

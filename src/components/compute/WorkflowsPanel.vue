@@ -9,6 +9,7 @@ import Button from '@/components/ui/Button.vue'
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import FilterChips from '@/components/ui/FilterChips.vue'
+import FilterFold from '@/components/ui/FilterFold.vue'
 import Input from '@/components/ui/Input.vue'
 import ListPager from '@/components/ui/ListPager.vue'
 import ListShell from '@/components/ui/ListShell.vue'
@@ -213,9 +214,11 @@ async function changeFlow(target: Automation, what: HostedChange) {
     </SectionHeading>
 
     <div class="mb-3 flex flex-wrap items-center gap-2">
-      <FilterChips v-model="scope" :options="SCOPES" aria-label="Which workflows" />
-      <Select v-model="language" :options="LANGUAGES" aria-label="Language" class="h-8 w-44 text-xs" />
-      <Input v-model="text" type="search" placeholder="Search workflows" aria-label="Search workflows" class="h-8 w-full max-w-xs text-xs" />
+      <Input v-model="text" type="search" placeholder="Search workflows" aria-label="Search workflows" class="h-8 min-w-0 flex-1 text-xs sm:order-last sm:max-w-xs" />
+      <FilterFold :active="Number(scope !== 'group') + Number(Boolean(language))">
+        <FilterChips v-model="scope" :options="SCOPES" aria-label="Which workflows" />
+        <Select v-model="language" :options="LANGUAGES" aria-label="Language" class="h-8 w-44 text-xs" />
+      </FilterFold>
     </div>
 
     <Notice v-if="startsOff" tone="info" class="mb-3">{{ startsOff }} Workflows keep their state, and nothing starts by itself.</Notice>
@@ -247,7 +250,7 @@ async function changeFlow(target: Automation, what: HostedChange) {
         <table class="data-table data-table-tall">
           <thead>
             <tr>
-              <th class="hidden w-12 pl-5 pr-0 sm:table-cell"><span class="sr-only">Type</span></th>
+              <th class="hidden w-12 pl-5 pr-0 sm:table-cell">Kind</th>
               <th class="pl-5">Workflow</th>
               <th class="hidden md:table-cell">Starts when</th>
               <th class="hidden sm:table-cell">State</th>

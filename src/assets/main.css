@@ -292,10 +292,10 @@
     @apply h-9 border-b border-border-subtle bg-transparent px-3 text-left align-middle text-xs leading-4 font-medium text-muted-foreground;
   }
   .data-table > tbody > tr > td {
-    @apply h-11 border-b border-border-subtle px-3 align-middle;
+    @apply h-11 border-b border-border-subtle px-3 py-1.5 align-middle;
   }
   .data-table-tall > tbody > tr > td {
-    @apply h-14;
+    @apply h-14 py-2;
   }
   .data-table > tbody > tr {
     @apply transition-colors hover:bg-muted/40;

@@ -25,6 +25,8 @@ function select(value: string) {
         option.value === modelValue
           ? 'border-primary/40 bg-primary/[0.12] text-foreground'
           : 'border-transparent text-muted-foreground hover:bg-foreground/[0.05] hover:text-foreground',
+        // A phone shows only the choices that hold something.
+        option.count === 0 && option.value !== modelValue ? 'max-sm:hidden' : '',
       ]"
       @click="select(option.value)"
     >

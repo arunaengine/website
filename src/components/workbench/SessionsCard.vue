@@ -156,7 +156,7 @@ onUnmounted(() => {
         <table class="data-table data-table-tall">
           <thead>
             <tr>
-              <th class="hidden w-12 pl-5 pr-0 sm:table-cell"><span class="sr-only">Kind</span></th>
+              <th class="hidden w-12 pl-5 pr-0 sm:table-cell">Kind</th>
               <th class="pl-5">Notebook</th>
               <th>State</th>
               <th class="text-right"><span class="sr-only">Actions</span></th>

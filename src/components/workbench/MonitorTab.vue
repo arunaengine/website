@@ -96,6 +96,12 @@ watch(settled, async (ready) => {
   document.getElementById(route.hash.slice(1))?.scrollIntoView()
 }, { immediate: true })
 
+// Every row of the overview is full, however many sections the group and the place have.
+const cells = computed(() => {
+  const count = [shown.runs, shown.notebooks, shown.applets, shown.workflows].filter((entry) => entry.value).length
+  return count === 4 ? 'grid-cols-2 xl:grid-cols-4' : count === 3 ? 'sm:grid-cols-3' : count === 2 ? 'grid-cols-2' : ''
+})
+
 // Whose runs the numbers hold, in the info of the Runs card.
 const runsNote = computed(() => [
   shown.workflows.value ? `Workflow runs of ${groupName.value || 'the group'}.` : '',
@@ -111,7 +117,7 @@ const runsNote = computed(() => [
     <Notice v-if="offWords" tone="info" data-feature-off>{{ offWords }}</Notice>
     <section aria-labelledby="monitor-overview">
       <h2 id="monitor-overview" class="sr-only">Overview</h2>
-      <div class="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+      <div class="grid gap-3 sm:gap-4" :class="cells">
         <OverviewCell
           v-if="shown.runs.value"
           label="Runs"
@@ -124,7 +130,7 @@ const runsNote = computed(() => [
           <template #value>{{ figure(runs, runs?.total ?? 0) }}</template>
           <template v-if="known(runs)">
             <!-- What asks for attention; the state filter below holds every other count. -->
-            <span><b>{{ formatCount(runs!.active) }}</b> in progress</span>
+            <span v-if="runs!.active"><b>{{ formatCount(runs!.active) }}</b> in progress</span>
             <span v-if="runs!.failed"><b>{{ formatCount(runs!.failed) }}</b> failed</span>
           </template>
         </OverviewCell>
@@ -163,22 +169,22 @@ const runsNote = computed(() => [
     </section>
 
     <section v-if="shown.runs.value" id="monitor-runs" class="scroll-mt-20" aria-labelledby="monitor-runs-heading">
-      <SectionHeading id="monitor-runs-heading" title="Runs" :icon="Workflow" :count="known(runs) ? formatCount(runs!.total) : undefined" class="!mb-3" />
+      <SectionHeading id="monitor-runs-heading" title="Runs" :icon="Workflow" class="!mb-3" />
       <TasksPanel in-place :refresh-revision="runsRevision" :group-id="groupId" :sessions="false" :overview="false" :tes="shown.tes.value" :workflows="shown.workflows.value" @tally="(value) => (runs = value)" />
     </section>
 
     <section v-if="shown.notebooks.value" id="monitor-notebooks" class="scroll-mt-20" aria-labelledby="monitor-notebooks-heading">
-      <SectionHeading id="monitor-notebooks-heading" title="Notebooks" :icon="NotebookPen" :count="known(sessions) ? formatCount(sessions!.total) : undefined" class="!mb-3" />
+      <SectionHeading id="monitor-notebooks-heading" title="Notebooks" :icon="NotebookPen" class="!mb-3" />
       <SessionsCard :group-id="groupId" :refresh-revision="runsRevision" @tally="(value) => (sessions = value)" />
     </section>
 
     <section v-if="shown.applets.value" id="monitor-applets" class="scroll-mt-20" aria-labelledby="monitor-applets-heading">
-      <SectionHeading id="monitor-applets-heading" title="Applets" :icon="AppWindow" :count="known(applets) ? formatCount(inUse.length) : undefined" class="!mb-3" />
+      <SectionHeading id="monitor-applets-heading" title="Applets" :icon="AppWindow" class="!mb-3" />
       <AppletsPanel :refresh-revision="props.refreshRevision" :heading="false" reviews :group-name="groupName" @listed="(value) => (applets = value)" />
     </section>
 
     <section v-if="shown.workflows.value" id="monitor-workflows" class="scroll-mt-20" aria-labelledby="monitor-workflows-heading">
-      <SectionHeading id="monitor-workflows-heading" title="Workflows" :icon="GitBranch" :count="known(flows) ? formatCount(flows!.rows.length) : undefined" class="!mb-3" />
+      <SectionHeading id="monitor-workflows-heading" title="Workflows" :icon="GitBranch" class="!mb-3" />
       <WorkflowsPanel :refresh-revision="props.refreshRevision" :heading="false" @listed="(value) => (flows = value)" />
     </section>
 

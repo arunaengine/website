@@ -163,7 +163,7 @@ async function changeRow(applet: Applet, what: RowChange) {
         <table class="data-table data-table-tall">
           <thead>
             <tr>
-              <th class="hidden w-12 pl-5 pr-0 sm:table-cell"><span class="sr-only">Kind</span></th>
+              <th class="hidden w-12 pl-5 pr-0 sm:table-cell">Kind</th>
               <th class="pl-5" :aria-sort="descending ? 'descending' : 'ascending'">
                 <button type="button" class="inline-flex items-center gap-1 hover:text-foreground" :aria-label="`Applet name, ${descending ? 'Z to A' : 'A to Z'}`" @click="descending = !descending">
                   Applet <ArrowDown v-if="descending" class="h-3 w-3" /><ArrowUp v-else class="h-3 w-3" />
