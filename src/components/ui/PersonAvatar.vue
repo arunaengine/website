@@ -2,10 +2,10 @@
 // A person's initials in a quiet circle, as groups show theirs; your own is blue, as in the top bar.
 import { computed } from 'vue'
 import Avatar from '@/components/ui/Avatar.vue'
-import { personColor, initials } from '@/composables/aruna/format'
+import { PERSON_BLUE, initials } from '@/composables/aruna/format'
 
 const props = withDefaults(defineProps<{ id: string; name?: string; size?: 'xs' | 'sm' | 'md' | 'lg'; own?: boolean }>(), { name: '', size: 'md' })
-const user = computed(() => ({ name: props.name, initials: initials(props.name), avatarColor: props.own ? personColor(props.id) : '' }))
+const user = computed(() => ({ name: props.name, initials: initials(props.name), avatarColor: props.own ? PERSON_BLUE : '' }))
 </script>
 
 <template>

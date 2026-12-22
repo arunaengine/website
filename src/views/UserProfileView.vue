@@ -2,7 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import PageHeader from '@/components/dashboard/PageHeader.vue'
-import Avatar from '@/components/ui/Avatar.vue'
+import PersonAvatar from '@/components/ui/PersonAvatar.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
 import CopyButton from '@/components/ui/CopyButton.vue'
 import Button from '@/components/ui/Button.vue'
@@ -11,7 +11,7 @@ import Notice from '@/components/ui/Notice.vue'
 import GroupMark from '@/components/groups/GroupMark.vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
 import { providePageContext } from '@/composables/usePageContext'
-import { useAruna, personColor, initials } from '@/composables/useAruna'
+import { useAruna } from '@/composables/useAruna'
 import { useUserDirectory } from '@/composables/useUserDirectory'
 import { shortUserId } from '@/lib/utils'
 import type { GetUserResponse } from '@/lib/api'
@@ -71,7 +71,7 @@ providePageContext(() => ({ kind: 'user profile', title: user.value?.name ?? use
     <PageHeader :title="user?.name ?? 'User profile'" :crumbs="crumbs" :docs="{ topic: 'portal-tour' }">
       <template v-if="user" #title>
         <span class="inline-flex flex-wrap items-center gap-3">
-          <Avatar :user="{ name: user.name, initials: initials(user.name), avatarColor: personColor(user.user_id) }" size="md" />
+          <PersonAvatar :id="user.user_id" :name="user.name" :own="isSelf" size="md" />
           {{ user.name }}
           <span v-if="isSelf" class="text-sm font-normal text-muted-foreground">(you)</span>
         </span>

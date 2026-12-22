@@ -7,7 +7,7 @@ import {
   type ListS3CredentialsResponse,
   type UserInfoResponse,
 } from '@/lib/api'
-import { personColor, initials } from './format'
+import { PERSON_BLUE, initials } from './format'
 import { profileIdFromPath } from './profileIri'
 import { apiGroups, credentials, refreshContext, sessionEpoch, userInfo } from './state'
 
@@ -53,7 +53,7 @@ export const currentUser = computed<User | null>(() => {
     email: user.attributes.email ?? '',
     orcid: user.attributes.orcid,
     affiliation: user.attributes.affiliation ?? '',
-    avatarColor: personColor(user.user_id),
+    avatarColor: PERSON_BLUE,
     initials: initials(user.name),
     preferredProfileId: profileIdFromPath(userInfo.value?.preferences.preferred_profile_path ?? undefined),
     favouriteMetadataIds: userInfo.value?.preferences.favourite_metadata_ids ?? [],

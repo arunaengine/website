@@ -182,7 +182,7 @@ onPortalEvent(['usage', 'buckets'], () => {
 }, { delay: PORTAL_EVENT_DELAY_MS })
 
 export { readableIri } from '@/lib/identifiers'
-export { colorFor, personColor, initials } from './aruna/format'
+export { colorFor, initials } from './aruna/format'
 export { publicProfileIri, profileReferenceIri } from './aruna/profileIri'
 export { isRecencyOrdered, walkRecentPages, type RecentWalk } from './aruna/catalog'
 export { isUnsupportedEndpoint } from './aruna/connectors'

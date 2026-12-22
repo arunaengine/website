@@ -19,7 +19,7 @@ const UserProfileView = compileClientComponent(new URL('./UserProfileView.vue', 
   'vue-router': RouterRuntime,
   '@lucide/vue': new Proxy({}, { get: () => Empty }),
   '@/components/dashboard/PageHeader.vue': moduleDefault(Empty),
-  '@/components/ui/Avatar.vue': moduleDefault(Empty),
+  '@/components/ui/PersonAvatar.vue': moduleDefault(Empty),
   '@/components/ui/Skeleton.vue': moduleDefault(Empty),
   '@/components/ui/CopyButton.vue': moduleDefault(Empty),
   '@/components/ui/Button.vue': moduleDefault(Passthrough),
@@ -32,7 +32,6 @@ const UserProfileView = compileClientComponent(new URL('./UserProfileView.vue', 
   '@/composables/useAruna': {
     useAruna: () => ({ currentUser: ref({ id: 'me@R' }), sessionEpoch: ref(1), apiGroups: ref([]), canInspectUsers: ref(false) }),
     colorFor: () => '',
-    initials: () => '',
   },
   '@/composables/useUserDirectory': {
     useUserDirectory: () => ({

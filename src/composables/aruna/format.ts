@@ -1,8 +1,5 @@
-/** People wear slate, in three depths; white initials read on each of them. */
-export function personColor(id: string): string {
-  const shades = ['#3D5291', '#54699F', '#2F3F73']
-  return shades[[...id].reduce((sum, char) => sum + char.charCodeAt(0), 0) % shades.length]
-}
+/** The one blue of the portal, which only the signed-in person wears; everyone else is quiet. */
+export const PERSON_BLUE = '#335DC6'
 
 export function colorFor(value: string): string {
   // The brand's blues; white initials read on each of them, and green stays a state.
