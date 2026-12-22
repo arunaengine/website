@@ -74,3 +74,11 @@ export function datasetFacts(doc: MetadataDoc, names: Names): ListFact[] {
     { label: 'Updated', value: doc.updatedAt ? formatDate(doc.updatedAt) : '', title: doc.updatedAt },
   ]
 }
+
+/** The first sentence of a description for a list, or nothing when it is too long to show whole. */
+export function firstSentence(description: string, limit = 150): string {
+  const line = description.trim().replace(/\s+/g, ' ')
+  const end = /[.!?](?= [A-Z0-9])/.exec(line)
+  const sentence = end ? line.slice(0, end.index + 1) : line
+  return sentence.length <= limit ? sentence : ''
+}

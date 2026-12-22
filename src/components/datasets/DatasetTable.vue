@@ -1,6 +1,6 @@
 <script setup lang="ts">
-// The datasets as table rows with the same columns for every type: name, type, run outcome, license,
-// makers, size when any row has one, and the last change. A value the summary lacks shows a dash.
+// The datasets as table rows with the same columns for every type: name, type with the outcome of a
+// run, group, license, makers, size when any row has one, and the last change. A value the summary lacks shows a dash.
 import { computed, watch } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import CrateTypeBadge from '@/components/datasets/CrateTypeBadge.vue'
@@ -41,12 +41,12 @@ const showSize = computed(() => rows.value.some((row) => row.facts.Size?.value))
 
 <template>
   <div class="surface overflow-x-auto">
-    <table class="data-table data-table-stack">
+    <table class="data-table data-table-stack sm:[&_:is(th,td):first-child]:pl-5 sm:[&_:is(th,td):last-child]:pr-5">
       <thead>
         <tr>
           <th>Name</th>
           <th>Type</th>
-          <th>Status</th>
+          <th>Group</th>
           <th>License</th>
           <th>By</th>
           <th v-if="showSize" class="num">Size</th>
@@ -62,17 +62,17 @@ const showSize = computed(() => rows.value.some((row) => row.facts.Size?.value))
           @click="router.push({ name: 'dataset', params: { id: row.doc.ulid } })"
         >
           <td class="py-2 max-sm:row-start-1! max-sm:pr-12!">
-            <span class="flex items-start gap-2.5">
-              <DatasetTile :doc="row.doc" size="xs" class="size-6! rounded-md! [&>svg]:size-3.5!" />
-              <RouterLink :to="{ name: 'dataset', params: { id: row.doc.ulid } }" class="pt-0.5 font-medium hover:underline" @click.stop>{{ row.doc.title }}</RouterLink>
+            <span class="flex items-center gap-4">
+              <DatasetTile :doc="row.doc" />
+              <RouterLink :to="{ name: 'dataset', params: { id: row.doc.ulid } }" class="font-medium hover:underline" @click.stop>{{ row.doc.title }}</RouterLink>
             </span>
           </td>
-          <td data-label="Type" class="whitespace-nowrap py-2"><CrateTypeBadge :type="row.type" part="type" /></td>
-          <td data-label="Status" class="whitespace-nowrap py-2 [&>span]:align-middle" :class="row.type.endsWith('-run') ? '' : 'max-sm:hidden!'"><CrateTypeBadge :type="row.type" :crate="row.doc.roCrate" part="state" /></td>
-          <td data-label="License" class="max-w-[12rem] truncate whitespace-nowrap py-2" :title="row.doc.license">{{ row.facts.License?.value || '-' }}</td>
-          <td data-label="By" class="max-w-[12rem] truncate whitespace-nowrap py-2" :title="row.facts.By?.value">{{ row.facts.By?.value || '-' }}</td>
-          <td data-label="Size" v-if="showSize" class="whitespace-nowrap py-2 text-right tabular-nums">{{ row.facts.Size?.value || '-' }}</td>
-          <td data-label="Updated" class="whitespace-nowrap py-2 tabular-nums" :title="row.doc.updatedAt">{{ row.facts.Updated?.value || '-' }}</td>
+          <td data-label="Type" class="whitespace-nowrap py-2"><CrateTypeBadge :type="row.type" :crate="row.doc.roCrate" class="align-middle" /></td>
+          <td data-label="Group" class="max-w-[12rem] truncate whitespace-nowrap py-2 text-muted-foreground">{{ groupName(row.doc.realmId) || '-' }}</td>
+          <td data-label="License" class="max-w-[12rem] truncate whitespace-nowrap py-2 text-muted-foreground" :title="row.doc.license">{{ row.facts.License?.value || '-' }}</td>
+          <td data-label="By" class="max-w-[12rem] truncate whitespace-nowrap py-2 text-muted-foreground" :title="row.facts.By?.value">{{ row.facts.By?.value || '-' }}</td>
+          <td data-label="Size" v-if="showSize" class="whitespace-nowrap py-2 text-right tabular-nums text-muted-foreground">{{ row.facts.Size?.value || '-' }}</td>
+          <td data-label="Updated" class="whitespace-nowrap py-2 tabular-nums text-muted-foreground" :title="row.doc.updatedAt">{{ row.facts.Updated?.value || '-' }}</td>
           <td v-if="canFavourite" class="px-2 py-2 max-sm:row-start-1! max-sm:self-start! max-sm:text-right" @click.stop>
             <FavouriteStar :favourite="isFavourite(row.doc.ulid)" :busy="busy.has(row.doc.ulid)" @toggle="emit('toggle-favourite', row.doc.ulid)" />
           </td>

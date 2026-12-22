@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // One dataset as a list row: its title with a type other than a plain dataset and the outcome of a
-// run, one line of description, and its facts in the columns of the list, or as a gray line below.
+// run, the first sentence of its description, and its facts in the columns of the list, or as a gray line below.
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
 import CrateTypeBadge from '@/components/datasets/CrateTypeBadge.vue'
@@ -9,6 +9,7 @@ import DatasetTile from '@/components/datasets/DatasetTile.vue'
 import FavouriteStar from '@/components/datasets/FavouriteStar.vue'
 import { useAruna } from '@/composables/useAruna'
 import { crateTypeOf } from '@/lib/crateType'
+import { firstSentence } from '@/lib/datasetFacts'
 import type { MetadataDoc } from '@/data/types'
 
 const props = defineProps<{ doc: MetadataDoc; favourite?: boolean; busy?: boolean }>()
@@ -17,6 +18,7 @@ const emit = defineEmits<{ (e: 'toggle-favourite', id: string): void }>()
 const { currentUser, myGroups } = useAruna()
 const groupName = computed(() => myGroups.value.find((group) => group.id === props.doc.realmId)?.name ?? '')
 const type = computed(() => crateTypeOf(props.doc))
+const summary = computed(() => firstSentence(props.doc.description))
 </script>
 
 <template>
@@ -30,7 +32,7 @@ const type = computed(() => crateTypeOf(props.doc))
         >{{ doc.title }}</RouterLink>
         <span v-if="type !== 'dataset'" class="relative z-10 inline-flex"><CrateTypeBadge :type="type" :crate="doc.roCrate" /></span>
       </p>
-      <p v-if="doc.description" class="mt-0.5 line-clamp-1 text-[13px] leading-[18px] text-muted-foreground max-sm:hidden">{{ doc.description }}</p>
+      <p v-if="summary" class="mt-0.5 text-[13px] leading-[18px] text-muted-foreground max-sm:hidden">{{ summary }}</p>
     </div>
     <DatasetFactGrid :doc="doc" :group="groupName" columns class="max-lg:col-start-2 max-lg:row-start-2" />
     <div class="relative z-10 -my-1.5 flex h-8 items-center max-lg:col-start-3 max-lg:row-start-1 lg:self-center">

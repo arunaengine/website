@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { MetadataDoc } from '@/data/types'
-import { datasetFacts, licenseOf } from './datasetFacts'
+import { datasetFacts, firstSentence, licenseOf } from './datasetFacts'
 import { formatDate } from './utils'
 
 const REALM = 'Q0iiGwoTikaR1gx2t9n6V5yqcDbN0FGLVvxnOYRdsB4'
@@ -56,5 +56,13 @@ describe('datasetFacts', () => {
     const crate = { '@graph': [{ '@id': policies, '@type': 'CreativeWork', name: 'NCBI policies' }] }
     expect(licenseOf(doc({ license: policies, roCrate: crate }))).toBe('NCBI policies')
     expect(licenseOf(doc({ license: 'https://creativecommons.org/licenses/by/4.0/' }))).toBe('CC BY 4.0')
+  })
+})
+
+describe('firstSentence', () => {
+  it('gives the first full sentence and never a cut one', () => {
+    expect(firstSentence('Soil cores of 48 plots. Collected by hand.')).toBe('Soil cores of 48 plots.')
+    expect(firstSentence('Reads of the V4 region, release 1.2 of the survey')).toBe('Reads of the V4 region, release 1.2 of the survey')
+    expect(firstSentence(`${'long '.repeat(40)}sentence. Short one.`)).toBe('')
   })
 })

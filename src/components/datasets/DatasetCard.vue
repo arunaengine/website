@@ -8,6 +8,7 @@ import DatasetTile from '@/components/datasets/DatasetTile.vue'
 import FavouriteStar from '@/components/datasets/FavouriteStar.vue'
 import { useAruna } from '@/composables/useAruna'
 import { crateTypeOf } from '@/lib/crateType'
+import { firstSentence } from '@/lib/datasetFacts'
 import type { MetadataDoc } from '@/data/types'
 
 const props = defineProps<{
@@ -21,6 +22,7 @@ const emit = defineEmits<{ (e: 'toggle-favourite', id: string): void }>()
 const { currentUser, myGroups } = useAruna()
 const groupName = computed(() => myGroups.value.find((group) => group.id === props.doc.realmId)?.name ?? '')
 const type = computed(() => crateTypeOf(props.doc))
+const summary = computed(() => firstSentence(props.doc.description))
 </script>
 
 <template>
@@ -36,7 +38,7 @@ const type = computed(() => crateTypeOf(props.doc))
         <FavouriteStar v-if="currentUser" :favourite="Boolean(favourite)" :busy="busy" @toggle="emit('toggle-favourite', doc.ulid)" />
       </div>
     </div>
-    <p v-if="doc.description" class="line-clamp-2 text-[13px] leading-[18px] text-muted-foreground">{{ doc.description }}</p>
+    <p v-if="summary" class="text-[13px] leading-[18px] text-muted-foreground">{{ summary }}</p>
     <span v-if="score !== undefined" class="w-fit text-xs font-normal text-muted-foreground">Score {{ score.toFixed(2) }}</span>
     <div class="mt-auto"><DatasetFactGrid :doc="doc" :group="groupName" /></div>
   </div>

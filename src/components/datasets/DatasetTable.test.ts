@@ -36,10 +36,10 @@ describe('dataset table', () => {
       },
     }
     const text = await render([doc('a', 'Reef census'), doc('b', 'Coral run', run)], true)
-    expect(text).toContain('Name Type Status License By Updated')
+    expect(text).toContain('Name Type Group License By Updated')
     expect(text).not.toContain('Size')
-    expect(text).toContain('Reef census Dataset CC BY 4.0 Reef lab')
-    expect(text).toContain('Coral run Process run Failed CC BY 4.0 Ana Lima')
+    expect(text).toContain('Reef census Dataset Reef lab CC BY 4.0 Reef lab')
+    expect(text).toContain('Coral run Process run Failed Reef lab CC BY 4.0 Ana Lima')
     expect(text).not.toContain(USER)
     expect(resolveUsers).toHaveBeenCalledWith([USER])
     expect(text).toContain('Remove from favorites')
@@ -49,8 +49,8 @@ describe('dataset table', () => {
   it('adds size when a row has one and leaves the favourite column out for a guest', async () => {
     const sized = { roCrate: { '@graph': [{ '@id': './', contentSize: '2048' }] }, realmId: 'g2' }
     const text = await render([doc('a', 'Reef census'), doc('b', 'Coral survey', sized)], false)
-    expect(text).toContain('Name Type Status License By Size Updated')
-    expect(text).toContain('Coral survey Dataset CC BY 4.0 - 2.0 KiB')
+    expect(text).toContain('Name Type Group License By Size Updated')
+    expect(text).toContain('Coral survey Dataset - CC BY 4.0 - 2.0 KiB')
     expect(text).not.toContain('favorites')
   })
 })
