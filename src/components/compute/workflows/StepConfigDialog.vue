@@ -85,10 +85,13 @@ const inputName = ref('')
 const inputNameError = ref<string | null>(null)
 const chosenFormats = ref<string[]>([])
 const formatSearch = ref('')
-// The usual formats stand ready as chips; the node's whole list shows for a search or when asked for.
+// The usual formats lead the list; the node's whole list shows for a search or when asked for.
 const browsing = ref(false)
 const usualFormats = computed(() => COMMON_FORMATS.filter(([id]) => !chosenFormats.value.some((code) => termId(code) === id)))
 const listsFormats = computed(() => browsing.value || Boolean(formatSearch.value.trim()))
+const formatsOpen = ref(false)
+const FORMAT_ROW = 'flex w-full items-center gap-3 rounded-md px-2 py-1.5 text-left text-[13px] text-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
+const addFormat = (id: string) => (chosenFormats.value = [...chosenFormats.value, id])
 const knownFormat = (code: string) => props.formats?.some((row) => row.id === termId(code)) ?? true
 // The node searches its formats by the typed words and pages them by cursor, so a choice needs no
 // whole list; the list the check knows is read apart from it.
@@ -146,6 +149,7 @@ watch(() => [props.open, props.nodeId], () => {
     defaultText.value = input.value.default === undefined ? '' : typeof input.value.default === 'string' ? input.value.default : JSON.stringify(input.value.default)
     defaultStart.value = defaultText.value
     formatSearch.value = ''
+    formatsOpen.value = false
     browsing.value = false
     void formatPicker.search('')
   }
@@ -546,28 +550,27 @@ const title = computed(() => {
             </Badge>
           </li>
         </ul>
-        <Input v-model="formatSearch" placeholder="Search formats" aria-label="Search formats" />
-        <ul v-if="!listsFormats" class="flex flex-wrap gap-1.5 pt-1" aria-label="Usual formats">
-          <li v-for="[id, label] in usualFormats" :key="id">
-            <button type="button" class="inline-flex h-7 items-center gap-1 rounded-full border border-border bg-card px-2.5 text-xs font-medium text-foreground hover:border-chosen-edge focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" :aria-label="`Add ${label}`" @click="chosenFormats = [...chosenFormats, id]"><Plus class="size-3 text-muted-foreground" aria-hidden="true" />{{ label }}</button>
-          </li>
-          <li><Button variant="ghost" size="sm" class="h-7 px-2" @click="browsing = true">All formats</Button></li>
-        </ul>
-        <template v-else>
-        <p v-if="formatPicker.state.value === 'failed'" class="font-normal text-destructive">The node's formats could not be searched.</p>
-        <p v-else-if="formatPicker.state.value === 'ready' && !formatPicker.items.value.length && !formatPicker.hasNext.value" class="font-normal text-muted-foreground">No format matches.</p>
-        <ul v-if="formatPicker.items.value.length" class="divide-y divide-border-subtle rounded-lg border border-border-subtle" aria-label="Formats of the node" :aria-busy="formatPicker.state.value === 'loading'">
-          <li v-for="row in formatPicker.items.value" :key="row.id" class="flex items-center justify-between gap-3 px-3 py-1.5 font-normal">
-            <span class="min-w-0"><span class="text-foreground">{{ row.label }}</span> <span class="font-mono text-xs text-muted-foreground">{{ row.id }}</span></span>
-            <Button variant="outline" size="sm" :aria-label="`Add ${row.label}`" @click="chosenFormats = [...chosenFormats, row.id]">Add</Button>
-          </li>
-        </ul>
-        <div v-if="formatPicker.hasPrevious.value || formatPicker.hasNext.value" class="flex items-center justify-end gap-2 font-normal text-muted-foreground">
-          <span>Page {{ formatPicker.page.value }}</span>
-          <Button variant="outline" size="sm" :disabled="!formatPicker.hasPrevious.value" @click="formatPicker.previousPage()">Previous</Button>
-          <Button variant="outline" size="sm" :disabled="!formatPicker.hasNext.value" @click="formatPicker.nextPage()">Next</Button>
+        <Input v-model="formatSearch" type="search" :placeholder="chosenFormats.length ? 'Add a format' : 'Any format'" aria-label="Search formats" :aria-expanded="formatsOpen" @focus="formatsOpen = true" />
+        <div v-if="formatsOpen || formatSearch.trim()" class="overflow-hidden rounded-lg border border-border bg-card font-normal" data-formats>
+          <ul v-if="!listsFormats" class="grid grid-cols-2 p-1 sm:grid-cols-3" aria-label="Usual formats">
+            <li v-for="[id, label] in usualFormats" :key="id"><button type="button" :class="FORMAT_ROW" :aria-label="`Add ${label}`" @click="addFormat(id)">{{ label }}</button></li>
+          </ul>
+          <template v-else>
+            <p v-if="formatPicker.state.value === 'failed'" class="px-3 py-2 text-destructive">The node's formats could not be searched.</p>
+            <p v-else-if="formatPicker.state.value === 'ready' && !formatPicker.items.value.length && !formatPicker.hasNext.value" class="px-3 py-2 text-muted-foreground">No format matches.</p>
+            <ul v-if="formatPicker.items.value.length" class="p-1" aria-label="Formats of the node" :aria-busy="formatPicker.state.value === 'loading'">
+              <li v-for="row in formatPicker.items.value" :key="row.id"><button type="button" :class="FORMAT_ROW" :aria-label="`Add ${row.label}`" @click="addFormat(row.id)">{{ row.label }}<span class="ml-auto font-mono text-xs text-muted-foreground">{{ row.id }}</span></button></li>
+            </ul>
+          </template>
+          <div v-if="!listsFormats || formatPicker.hasPrevious.value || formatPicker.hasNext.value" class="flex items-center justify-end gap-2 border-t border-border-subtle px-2 py-1.5 text-muted-foreground">
+            <Button v-if="!listsFormats" variant="ghost" size="sm" class="h-7 px-2" @click="browsing = true">All formats</Button>
+            <template v-else>
+              <span>Page {{ formatPicker.page.value }}</span>
+              <Button variant="outline" size="sm" :disabled="!formatPicker.hasPrevious.value" @click="formatPicker.previousPage()">Previous</Button>
+              <Button variant="outline" size="sm" :disabled="!formatPicker.hasNext.value" @click="formatPicker.nextPage()">Next</Button>
+            </template>
+          </div>
         </div>
-        </template>
       </div>
     </div>
 
@@ -583,7 +586,7 @@ const title = computed(() => {
 
     <template #footer>
       <div class="flex flex-wrap items-center justify-between gap-2">
-        <Button v-if="nodeId" variant="outline" class="text-destructive" @click="emit('remove', nodeId); emit('update:open', false)">
+        <Button v-if="nodeId" variant="ghost" class="-ml-3 text-destructive" @click="emit('remove', nodeId); emit('update:open', false)">
           Remove {{ step ? 'step' : input ? 'input' : 'output' }}
         </Button>
         <div class="ml-auto flex gap-2">

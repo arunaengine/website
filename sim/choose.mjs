@@ -16,8 +16,8 @@ export async function fromCopy(page) {
   await page.getByRole('menuitem', { name: 'From copy' }).click()
 }
 
-/** Starts a new workflow from one of the examples beside "Build with the assistant". */
+/** Starts a new workflow from one of the starts under "Build with the assistant". */
 export async function startExample(page, sentence) {
-  await page.getByRole('button', { name: 'Examples' }).click()
+  await page.getByRole('button', { name: 'Build with the assistant' }).click()
   await page.getByRole('menuitem', { name: sentence }).click()
 }

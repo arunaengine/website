@@ -16,7 +16,7 @@ const emit = defineEmits<{ (e: 'jump', diagnostic: StudioDiagnostic): void }>()
 
 const errors = computed(() => props.diagnostics.filter((entry) => entry.severity === 'error').length)
 const warnings = computed(() => props.diagnostics.filter((entry) => entry.severity === 'warning').length)
-const open = ref(false)
+const open = defineModel<boolean>('open', { default: false })
 // New errors open the bar once; the user's own choice stands after that.
 watch(errors, (count, before) => {
   if (count > (before ?? 0)) open.value = true
@@ -31,7 +31,7 @@ const SOURCES = { text: 'Text', check: 'Check', node: 'Node' } as const
 </script>
 
 <template>
-  <section class="surface overflow-hidden" aria-label="Problems">
+  <section id="studio-problems" class="surface overflow-hidden" aria-label="Problems">
     <div class="flex flex-wrap items-center gap-2 px-3 py-1.5 text-xs">
       <Button variant="ghost" size="sm" class="h-7 px-2 text-xs" :aria-expanded="open" @click="open = !open">
         <ChevronUp v-if="!open" class="size-3.5" />

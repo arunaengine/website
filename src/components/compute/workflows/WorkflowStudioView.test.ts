@@ -210,6 +210,7 @@ const view = compileClientComponent(new URL('../../../views/WorkflowStudioView.v
     automation('AssistantEntry', []),
   ]),
   '@/components/compute/automations/studioBridge': Bridge,
+  '@/composables/assistantState': { assistantAvailable: ref(true) },
   '@/composables/useAssistantStudio': AssistantStudio,
   '@/composables/usePageContext': PageContext,
   '@/composables/usePortalFeatures': { usePortalFeatures: () => ({ shown: (key: string) => key === 'assistant' && assistantShown.value }) },
@@ -811,7 +812,7 @@ describe('what starts a workflow', () => {
     expect(nodes(root).some((node) => node.props['data-StudioParts'])).toBe(false)
   })
 
-  it('offers Assistant and lends the assistant the draft while the Studio is open', async () => {
+  it('offers Build with the assistant and lends the assistant the draft while the Studio is open', async () => {
     featureState.automations = 'on'
     const { app } = await mountStudio()
     const bridge = AssistantStudio.useAssistantStudio().bridge.value!

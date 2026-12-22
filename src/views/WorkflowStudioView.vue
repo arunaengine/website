@@ -3,7 +3,7 @@
 // or the code of an imported language with the node's graph preview, and around the tools what
 // starts it, its conditions, the steps after them and its limits. Tools come from the group's
 // catalog; every check, setting and wire opens in the shared centered modal.
-import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
+import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { onBeforeRouteLeave, useRoute, useRouter, type RouteLocationRaw } from 'vue-router'
 import { useMediaQuery } from '@vueuse/core'
 import PageHeader from '@/components/dashboard/PageHeader.vue'
@@ -50,6 +50,7 @@ import { arrangeGraph, cardSize, FLOW_IN, FLOW_OUT, flowGraph, graphPlacer, hand
 import { featureAnswer, featureInEffect, loadFeatures } from '@/composables/aruna/effectiveFeatures'
 import { nodeClientReady } from '@/composables/aruna/state'
 import { useAruna } from '@/composables/useAruna'
+import { assistantAvailable } from '@/composables/assistantState'
 import { provideStudioBridge } from '@/composables/useAssistantStudio'
 import { providePageContext } from '@/composables/usePageContext'
 import { usePortalFeatures } from '@/composables/usePortalFeatures'
@@ -79,7 +80,7 @@ import { addInput as addModelInput, exposePort, inputId, isOutputNode, unwiredPo
 import { checkConnection, inputSupply, outputSupply, type InputPortDef } from '@/lib/workflows/portCompat'
 import type { Schema } from '@/lib/workflows/schemaForm'
 import { asyncChunkError } from '@/lib/chunk-recovery'
-import { Check, Copy, Ellipsis, FileInput, FileOutput, GitBranch, Play, Plus, Redo2, Save, Undo2, ClipboardCheck } from '@lucide/vue'
+import { Check, Copy, Ellipsis, FileInput, FileOutput, GitBranch, Play, Plus, Redo2, Save, Undo2, ClipboardCheck, CircleCheck, CircleX } from '@lucide/vue'
 
 // CodeMirror loads on its own chunk, only when the code is shown.
 const WorkflowCodeEditor = defineAsyncComponent({
@@ -784,10 +785,23 @@ const diagnostics = computed<StudioDiagnostic[]>(() => [
   ...planChecks.value.map((problem, index): StudioDiagnostic => ({ key: `plan:${index}`, severity: problem.severity, message: problem.message, source: 'check' })),
   ...studio.diagnostics.value,
 ])
+const problemsOpen = ref(false)
+const checkWord = computed(() => {
+  const errors = diagnostics.value.filter((entry) => entry.severity === 'error').length
+  if (errors) return { text: `${errors} ${errors === 1 ? 'problem' : 'problems'}`, icon: CircleX, look: 'text-status-failed' }
+  return studio.serverCheck.value && !studio.validateError.value ? { text: 'Passed', icon: CircleCheck, look: 'text-status-ok' } : null
+})
+function showProblems() {
+  problemsOpen.value = true
+  void nextTick(() => document.getElementById('studio-problems')?.scrollIntoView({ block: 'center' }))
+}
 // ── Build with the assistant ─────────────────────────────────────────────────
 
 const portalFeatures = usePortalFeatures()
 const assistantOffered = computed(() => portalFeatures.shown('assistant') && (canEdit.value || outerEditable.value))
+// Once a workflow holds something, its chat opens from the "..." menu.
+const assistantEntry = ref<{ open: (sentence: string) => Promise<void> } | null>(null)
+const chatOffered = computed(() => assistantAvailable.value && assistantOffered.value && showCanvas.value && !fresh.value)
 const chatSubject = computed(() => {
   const id = studio.workflow.value?.workflow_id ?? stored.value?.automation_id
   return id ? `Workflow ${id}` : `New workflow ${studio.chatToken.value}`
@@ -842,12 +856,16 @@ const runTarget = computed(() => {
           <Button variant="outline" size="sm" class="hidden sm:inline-flex" :disabled="studio.validating.value" @click="check">
             <Spinner v-if="studio.validating.value" class="size-3.5" /><ClipboardCheck v-else class="size-3.5" /> Check
           </Button>
+          <!-- The result of the check stands beside it and leads to the list below. -->
+          <button v-if="checkWord && !studio.validating.value" type="button" class="hidden items-center gap-1.5 whitespace-nowrap rounded text-xs font-medium hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:inline-flex" :class="checkWord.look" data-check-result @click="showProblems">
+            <component :is="checkWord.icon" class="size-3.5" aria-hidden="true" />{{ checkWord.text }}
+          </button>
           <Button v-if="canWrite && !removed" size="sm" :disabled="studio.saving.value || !studio.dirty.value || (isNew && !groupId) || blocked" @click="save">
             <Spinner v-if="studio.saving.value" class="size-3.5" /><Save v-else class="size-3.5" /> Save version
           </Button>
           <DropdownMenu>
             <DropdownMenuTrigger as-child>
-              <IconButton label="More" variant="outline" size="icon-sm" :class="mayCopy || (isNew && canWrite) || (stored && (waitingFor(stored) || mayAsk || mayStop || mayGoOn || mayRemove)) ? '' : 'sm:hidden'"><Ellipsis class="size-4" /></IconButton>
+              <IconButton label="More" variant="outline" size="icon-sm" :class="chatOffered || mayCopy || (isNew && canWrite) || (stored && (waitingFor(stored) || mayAsk || mayStop || mayGoOn || mayRemove)) ? '' : 'sm:hidden'"><Ellipsis class="size-4" /></IconButton>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" class="w-56 p-1.5">
               <DropdownMenuItem v-if="canEdit && studio.canUndo.value" class="cursor-pointer sm:hidden" @click="studio.undo">Undo</DropdownMenuItem>
@@ -858,6 +876,7 @@ const runTarget = computed(() => {
                 <DropdownMenuItem class="cursor-pointer sm:hidden" @click="addInput">Add input</DropdownMenuItem>
                 <DropdownMenuItem class="cursor-pointer sm:hidden" @click="addOutput">Add output</DropdownMenuItem>
               </template>
+              <DropdownMenuItem v-if="chatOffered" class="cursor-pointer" @click="assistantEntry?.open('')">Build with the assistant</DropdownMenuItem>
               <DropdownMenuItem v-if="mayCopy" class="cursor-pointer" @click="copyOpen = true"><Copy class="size-3.5 text-muted-foreground" /> From copy</DropdownMenuItem>
               <DropdownMenuSub v-if="isNew && canWrite">
                 <DropdownMenuSubTrigger class="cursor-pointer">Language: {{ LANGUAGES.find((entry) => entry.value === studio.language.value)?.label }}</DropdownMenuSubTrigger>
@@ -969,7 +988,7 @@ const runTarget = computed(() => {
               <Button v-if="outerEditable && studio.startsItself.value && studio.hasTools.value" variant="outline" size="sm" @click="stageForm = { stage: null, adding: false, own: plan.own }">Where results go</Button>
               <Select v-if="isNew && groupId !== activeGroupId" v-model="groupId" :options="groupOptions" label="Group" aria-label="Group" class="ml-auto h-8 w-auto max-w-56 border-border bg-transparent text-xs shadow-none" />
               </template>
-              <AssistantEntry v-if="assistantOffered" :subject="chatSubject" :fresh="fresh" />
+              <AssistantEntry v-if="assistantOffered" ref="assistantEntry" :subject="chatSubject" :fresh="fresh" />
             </div>
             <div class="grid flex-1 gap-3" :class="[mode === 'split' ? 'grid-cols-2' : 'grid-cols-1', partsShown ? 'min-h-[560px]' : mode === 'split' ? 'h-[calc(100dvh-18rem)] min-h-[720px]' : 'h-[calc(100dvh-18rem)] min-h-[560px]']">
               <WorkflowDagCanvas
@@ -1005,6 +1024,7 @@ const runTarget = computed(() => {
               </div>
             </div>
             <DiagnosticsStrip
+              v-model:open="problemsOpen"
               :diagnostics="diagnostics"
               :validating="studio.validating.value"
               :validate-error="studio.validateError.value"

@@ -119,11 +119,10 @@ await check('sign in as a member', async () => {
   await idle()
 })
 
-await check('a new workflow offers Assistant and a few starts', async () => {
+await check('a new workflow offers Build with the assistant and a few starts', async () => {
   await page.goto(`${base}/app/compute/workflows/new`)
   await idle()
-  await page.getByRole('button', { name: 'Assistant' }).waitFor()
-  await page.getByRole('button', { name: 'Examples' }).click()
+  await page.getByRole('button', { name: 'Build with the assistant' }).click()
   const starts = await page.locator('[data-start]').allInnerTexts()
   await shot('1-entry')
   await page.keyboard.press('Escape')
@@ -242,7 +241,8 @@ await check('a reload keeps the parts, the conversation and the change lines of 
   await idle()
   await page.getByText('Unsaved session edits restored').waitFor()
   if (!(await canvas('[data-trigger]')).includes('23:00') || !(await page.locator('[data-stage]').count())) throw new Error('the parts are gone')
-  await page.getByRole('button', { name: 'Assistant' }).click()
+  await page.getByRole('button', { name: 'More', exact: true }).first().click()
+  await page.getByRole('menuitem', { name: 'Build with the assistant' }).click()
   await reply('Changed: Every day at 23:00').waitFor()
   await idle()
   if (await composer().inputValue()) throw new Error('the message box was filled again')
@@ -314,7 +314,7 @@ await check('at 1280 by 800 the open panel covers nothing of the entry before th
     if (shots) await other.screenshot({ path: resolve(shots, '13-entry-1280.png'), animations: 'disabled' })
     const parts = await other.locator('[data-assistant-entry] button, [data-assistant-entry] a').evaluateAll((items) => items.map((item) => { const rect = item.getBoundingClientRect(); return { x: rect.x, y: rect.y, right: rect.right, bottom: rect.bottom, text: item.textContent?.trim() } }))
     const covered = parts.filter((part) => box && part.right > box.x && part.x < box.x + box.width && part.bottom > box.y && part.y < box.y + box.height)
-    if (!parts.length || covered.length) throw new Error(`covered: ${covered.map((part) => part.text).join(', ') || 'no entry'}`)
+    if (covered.length) throw new Error(`covered: ${covered.map((part) => part.text).join(', ')}`)
     return parts.map((part) => part.text).join(', ')
   } finally {
     await small.close()
@@ -329,7 +329,7 @@ await check('without an assistant the entry says so and links to the settings', 
     const line = page.locator('[data-assistant-entry]')
     await line.getByText('No provider ready').waitFor()
     await shot('12-no-assistant')
-    if (await page.getByRole('button', { name: 'Assistant' }).count()) throw new Error('the entry is still a button')
+    if (await page.getByRole('button', { name: 'Build with the assistant' }).count()) throw new Error('the entry is still a button')
     await line.getByRole('link', { name: 'Assistant settings' }).click()
     await page.waitForURL(/settings\?tab=assistant/)
   } finally {

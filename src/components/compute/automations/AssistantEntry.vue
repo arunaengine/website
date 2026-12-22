@@ -1,7 +1,7 @@
 <script setup lang="ts">
-// "Build with the assistant" above the Studio's canvas: it opens the assistant on the chat of this
-// workflow with a start in the message box; nothing is sent before the person sends it. Without a
-// ready provider it says so in one line, with the way to set one up.
+// "Build with the assistant" above the canvas of a workflow with nothing in it yet: it opens the
+// assistant on the chat of this workflow with a start in the message box; nothing is sent before the
+// person sends it. Later the Studio's "..." menu opens the same chat through `open`.
 import { onMounted } from 'vue'
 import { RouterLink } from 'vue-router'
 import Button from '@/components/ui/Button.vue'
@@ -16,7 +16,7 @@ import { ChevronDown, Sparkles } from '@lucide/vue'
 const props = defineProps<{
   /** The chat of this workflow; the same subject returns to the same conversation. */
   subject: string
-  /** A workflow with nothing in it yet is offered a few examples. */
+  /** A workflow with nothing in it yet, which the starts are for. */
   fresh: boolean
 }>()
 
@@ -36,20 +36,21 @@ async function open(sentence: string) {
   const going = chat.chats.value.some((entry) => entry.subject === props.subject && entry.messages.length > 0)
   chat.openWith(going && !sentence ? '' : sentence || START, props.subject)
 }
+defineExpose({ open })
 </script>
 
 <template>
-  <div v-if="assistantAvailable" class="contents" data-assistant-entry>
-    <Button variant="outline" size="sm" @click="open('')"><Sparkles class="size-3.5" /> Assistant</Button>
-    <!-- While the panel is open the starts step aside, so it covers none of them. -->
-    <DropdownMenu v-if="fresh && !assistantOpen">
-      <DropdownMenuTrigger as-child><Button variant="outline" size="sm">Examples <ChevronDown class="size-3.5" /></Button></DropdownMenuTrigger>
+  <!-- While the panel is open the starts step aside, so it covers none of them. -->
+  <div v-if="assistantAvailable && fresh && !assistantOpen" class="contents" data-assistant-entry>
+    <DropdownMenu>
+      <DropdownMenuTrigger as-child><Button variant="outline" size="sm"><Sparkles class="size-3.5" /> Build with the assistant <ChevronDown class="size-3.5" /></Button></DropdownMenuTrigger>
       <DropdownMenuContent align="start" class="w-72">
         <DropdownMenuItem v-for="sentence in STARTS" :key="sentence" data-start @click="open(sentence)">{{ sentence }}</DropdownMenuItem>
+        <DropdownMenuItem @click="open('')">Something else</DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
   </div>
-  <p v-else-if="loaded" class="text-xs text-muted-foreground" data-assistant-entry>
+  <p v-else-if="loaded && fresh && !assistantAvailable" class="text-xs text-muted-foreground" data-assistant-entry>
     No AI provider is ready yet.
     <RouterLink :to="{ name: 'settings', query: { tab: 'assistant' } }" class="text-primary hover:underline">Open the assistant settings</RouterLink>
   </p>
