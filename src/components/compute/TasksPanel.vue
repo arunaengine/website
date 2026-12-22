@@ -995,6 +995,7 @@ onUnmounted(() => {
                       />
                       <StatusPill v-else :state="stateLabel(task)" />
                       <span v-if="task.creation_time" class="text-xs text-muted-foreground">Created {{ relativeTime(task.creation_time) }}</span>
+                      <span v-if="!desktop && nodeOf(task)" class="basis-full text-xs text-muted-foreground">Node: {{ displayName(nodeOf(task)) }}</span>
                     </span>
                   </span>
                 </span>
@@ -1044,6 +1045,7 @@ onUnmounted(() => {
                   <StatusPill v-if="stateTone(run.state) === 'done'" :state="runStateLabel(run.state)" tone="done" />
                   <StatusPill v-else :state="runStateLabel(run.state)" />
                   <span v-if="run.created_at" class="text-xs text-muted-foreground">Created {{ relativeTime(run.created_at) }}</span>
+                  <span v-if="!desktop && (run.holder || run.node_id)" class="basis-full text-xs text-muted-foreground">Node: {{ displayName(run.holder ?? run.node_id) }}</span>
                 </span>
                 </span></span>
               </td>
@@ -1075,6 +1077,7 @@ onUnmounted(() => {
                   <span v-if="stepCount(run)" class="text-xs tabular-nums text-muted-foreground">{{ stepCount(run) }} steps<span class="sr-only"> completed</span></span>
                   <span v-else class="sr-only">{{ progressText(run) }}</span>
                   <span v-if="run.created_at" class="text-xs text-muted-foreground">Created {{ relativeTime(run.created_at) }}</span>
+                  <span v-if="!desktop" class="basis-full text-xs text-muted-foreground">Node: {{ displayName(run.holder ?? localNodeId) }}</span>
                 </span>
                 </span></span>
               </td>
