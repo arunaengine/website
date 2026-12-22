@@ -43,7 +43,7 @@ const EntityBrowser = compileClientComponent(new URL('./EntityBrowser.vue', impo
   '@/components/ui/Button.vue': moduleDefault(ButtonStub),
   '@/lib/utils': { formatBytes: (bytes: number) => `${bytes} B` },
   '@/components/ui/Input.vue': moduleDefault(InputStub),
-  './icons': { entityIcon: () => EmptyStub },
+  './icons': { entityIcon: () => EmptyStub, entityKind: (entity: Editor.DraftEntity) => entity.types.map(Editor.typeName).join(', ') },
   './AddEntityDialog.vue': moduleDefault(EmptyStub),
   './AddFilesDialog.vue': moduleDefault(FilesStub),
   '@/lib/crate/editor': Editor,
@@ -81,15 +81,14 @@ describe('EntityBrowser', () => {
     const text = content(mounted.root)
 
     expect(text.indexOf('This dataset')).toBeLessThan(text.indexOf('Files'))
-    // The fold header names the entities too, so the group title is the last one.
-    expect(text.indexOf('Files')).toBeLessThan(text.lastIndexOf('Entities'))
+    expect(text.indexOf('Files')).toBeLessThan(text.indexOf('Related items'))
     expect(text.indexOf('reads.csv')).toBeLessThan(text.indexOf('Ada Lovelace'))
     mounted.app.unmount()
   })
 
   it('filters the rows by name, id or type', async () => {
     const mounted = await mount()
-    const search = element(mounted.root, (node) => node.props['aria-label'] === 'Search entities')
+    const search = element(mounted.root, (node) => node.props['aria-label'] === 'Search this dataset')
 
     await typeValue(search, 'ada')
     expect(content(mounted.root)).toContain('Ada Lovelace')
@@ -116,7 +115,7 @@ describe('EntityBrowser', () => {
     const mounted = await mount()
 
     expect(button(mounted.root, 'Add files')).toBeDefined()
-    expect(button(mounted.root, 'Add entity')).toBeDefined()
+    expect(button(mounted.root, 'Add item')).toBeDefined()
     // The graph is switched from the page's own toggle, never from here.
     expect(() => button(mounted.root, 'Graph')).toThrow()
     mounted.app.unmount()

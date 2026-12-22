@@ -82,6 +82,7 @@ const enumOptions = computed(() => (props.rule?.enumOptions ?? []).map((value) =
 
 const picker = computed(() => pickerFor(props.property))
 const target = computed(() => ({ entityId: props.entity.id, property: props.property }))
+const addText = computed(() => (picker.value === 'data' ? 'Add files' : 'Add'))
 const term = computed(() => propertyTerm(props.vocab, props.property))
 // The profile's own description of the field leads; the vocabulary's term description is the fallback.
 const about = computed(() => props.rule?.description || term.value?.description || '')
@@ -311,13 +312,13 @@ function created(next: CrateDraft, entityId: string) {
       </div>
 
       <div v-if="stored.length && multiple">
-        <Button v-if="kinds.length === 1" variant="ghost" size="sm" class="h-7 px-2 text-xs" @click="addEntry(kinds[0])">
-          <Plus class="h-3.5 w-3.5" /> Add entry
+        <Button v-if="kinds.length === 1" variant="ghost" size="sm" class="h-7 px-2 text-xs" :aria-label="picker === 'data' ? undefined : `Add to ${label}`" @click="addEntry(kinds[0])">
+          <Plus class="h-3.5 w-3.5" /> {{ addText }}
         </Button>
         <DropdownMenu v-else>
           <DropdownMenuTrigger as-child>
-            <Button variant="ghost" size="sm" class="h-7 px-2 text-xs">
-              <Plus class="h-3.5 w-3.5" /> Add entry
+            <Button variant="ghost" size="sm" class="h-7 px-2 text-xs" :aria-label="picker === 'data' ? undefined : `Add to ${label}`">
+              <Plus class="h-3.5 w-3.5" /> {{ addText }}
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="start">

@@ -494,14 +494,14 @@ describe('PropertyRow', () => {
     const draft = Editor.setProperty(seeded(), './', 'keywords', [{ kind: 'text', value: 'soil' }])
     const mounted = await mount('keywords', [], draft)
 
-    expect(labels(mounted.root)).toContain('Add entry')
+    expect(labels(mounted.root)).toContain('Add')
     mounted.app.unmount()
   })
 
   it('offers no further entry on a single-valued property', async () => {
     const mounted = await mount('name', [])
 
-    expect(() => button(mounted.root, 'Add entry')).toThrow()
+    expect(() => button(mounted.root, 'Add')).toThrow()
     mounted.app.unmount()
   })
 
@@ -549,9 +549,9 @@ describe('PropertyRow', () => {
     const draft = References.addFilePart(seeded(), { id: 's3://bucket/one.csv', name: 'one.csv' })
     const mounted = await mount('hasPart', [], draft)
 
-    expect(labels(mounted.root)).toEqual(expect.arrayContaining(['Unlink', 'Remove entry', 'Add entry']))
+    expect(labels(mounted.root)).toEqual(expect.arrayContaining(['Unlink', 'Remove entry', 'Add files']))
 
-    await click(button(mounted.root, 'Add entry'))
+    await click(button(mounted.root, 'Add files'))
     expect(content(mounted.root)).toContain('Picker ./ hasPart')
     mounted.app.unmount()
   })

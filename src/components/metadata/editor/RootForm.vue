@@ -24,7 +24,7 @@ import {
   type ProfileShape,
 } from '@/lib/crate/editor'
 import type { VocabIndex } from '@/lib/profiles/vocabulary'
-import { X } from '@lucide/vue'
+import { ChevronDown, X } from '@lucide/vue'
 
 // The dataset's own form: the fields every dataset has, followed by whatever
 // else the root carries as rows.
@@ -73,6 +73,12 @@ watch(() => [id.value, root.value?.properties] as const, ([entity, now], [before
   }
 })
 
+// Null until a person opens or closes the optional fields.
+const toggled = ref<boolean | null>(null)
+const MORE = ['license', 'keywords']
+const moreOpen = computed(() => props.tried || (toggled.value
+  ?? MORE.some((property) => ruleFor(property)?.obligation === 'MUST' || root.value?.properties[property]?.some((entry) => entry.value.trim()))))
+
 function issuesFor(property: string): LiveIssue[] {
   const found = props.issues.filter((issue) => issue.entityId === id.value && issue.property === property)
   return props.tried || touched.value.has(property) ? found : []
@@ -109,21 +115,6 @@ function addKeyword() {
         </div>
       </div>
 
-      <div :class="ROW_GRID" data-field="conformsTo" data-tutorial="dataset-profile">
-        <span :class="ROW_LABEL">Profile <InfoHint label="The profile decides which fields a dataset needs, and checks them. Private profiles of other groups are not listed." name="About Profile" /></span>
-        <div :class="ROW_VALUE">
-          <SearchableSelect
-            :model-value="profileId"
-            :options="[{ value: '', label: 'No profile' }, ...profiles]"
-            placeholder="No profile"
-            :invalid="issueState(issuesFor('conformsTo'))"
-            aria-label="Profile"
-            @update:model-value="(value: string) => emit('profile', value)"
-          />
-          <IssueMark :issues="issuesFor('conformsTo')" />
-        </div>
-      </div>
-
       <div :class="ROW_GRID" data-field="description" data-tutorial="dataset-description">
         <label :class="ROW_LABEL" for="root-description">Description <span class="text-xs font-normal text-muted-foreground">Required</span></label>
         <div :class="ROW_VALUE">
@@ -143,6 +134,21 @@ function addKeyword() {
         </div>
       </div>
 
+      <div :class="ROW_GRID" data-field="conformsTo" data-tutorial="dataset-profile">
+        <span :class="ROW_LABEL">Profile <InfoHint label="The profile decides which fields a dataset needs, and checks them. Private profiles of other groups are not listed." name="About Profile" /></span>
+        <div :class="ROW_VALUE">
+          <SearchableSelect
+            :model-value="profileId"
+            :options="[{ value: '', label: 'No profile' }, ...profiles]"
+            placeholder="No profile"
+            :invalid="issueState(issuesFor('conformsTo'))"
+            aria-label="Profile"
+            @update:model-value="(value: string) => emit('profile', value)"
+          />
+          <IssueMark :issues="issuesFor('conformsTo')" />
+        </div>
+      </div>
+
       <div :class="ROW_GRID" data-field="datePublished">
         <label :class="ROW_LABEL" for="root-date">Date published <span class="text-xs font-normal text-muted-foreground">Required</span></label>
         <div :class="ROW_VALUE">
@@ -159,54 +165,61 @@ function addKeyword() {
         </div>
       </div>
 
-      <PropertyRow
-        v-if="root"
-        :draft="draft"
-        :entity="root"
-        property="license"
-        :vocab="vocab"
-        :issues="issuesFor('license')"
-        :rule="shapeRule(shape, 'license')"
-        always
-        :promote-to="PROMOTED_TYPES.license"
-        @update="(next) => emit('update', next)"
-        @select="(entityId) => emit('select', entityId)"
-      />
+      <!-- On a new dataset the optional fields wait folded; a value, a rule or a save attempt opens them. -->
+      <details class="group/more" :open="moreOpen" @toggle="toggled = ($event.target as HTMLDetailsElement).open">
+        <summary class="flex cursor-pointer list-none items-center gap-3 px-5 py-3 text-sm hover:bg-muted/40" :class="tried ? 'hidden' : ''">
+          <span class="font-medium text-foreground">More fields</span>
+          <span class="min-w-0 flex-1 truncate text-muted-foreground">License, Keywords</span>
+          <ChevronDown class="size-4 shrink-0 text-muted-foreground transition-transform group-open/more:rotate-180" aria-hidden="true" />
+        </summary>
+        <div class="divide-y divide-border-subtle" :class="tried ? '' : 'border-t border-border-subtle'">
+        <PropertyRow
+          v-if="root"
+          :draft="draft"
+          :entity="root"
+          property="license"
+          :vocab="vocab"
+          :issues="issuesFor('license')"
+          :rule="shapeRule(shape, 'license')"
+          always
+          :promote-to="PROMOTED_TYPES.license"
+          @update="(next) => emit('update', next)"
+          @select="(entityId) => emit('select', entityId)"
+        />
 
-      <div :class="ROW_GRID" data-field="keywords">
-        <label :class="ROW_LABEL" for="root-keywords">Keywords <span v-if="ruleFor('keywords')?.obligation === 'MUST'" class="text-xs font-normal text-muted-foreground">Required</span></label>
-        <div :class="ROW_VALUE">
-          <div v-if="keywords.length" class="flex flex-wrap gap-1.5">
-            <span v-for="(keyword, index) in keywords" :key="index" class="chip h-6">
-              {{ keyword.value }}
-              <button
-                type="button"
-                :aria-label="`Remove the keyword ${keyword.value}`"
-                class="text-muted-foreground hover:text-destructive"
-                @click="emit('update', removeValue(draft, id, 'keywords', index))"
-              >
-                <X class="h-3 w-3" />
-              </button>
-            </span>
+        <div :class="ROW_GRID" data-field="keywords">
+          <label :class="ROW_LABEL" for="root-keywords">Keywords <span v-if="ruleFor('keywords')?.obligation === 'MUST'" class="text-xs font-normal text-muted-foreground">Required</span></label>
+          <div :class="ROW_VALUE">
+            <div v-if="keywords.length" class="flex flex-wrap gap-1.5">
+              <span v-for="(keyword, index) in keywords" :key="index" class="chip h-6">
+                {{ keyword.value }}
+                <button
+                  type="button"
+                  :aria-label="`Remove the keyword ${keyword.value}`"
+                  class="text-muted-foreground hover:text-destructive"
+                  @click="emit('update', removeValue(draft, id, 'keywords', index))"
+                >
+                  <X class="h-3 w-3" />
+                </button>
+              </span>
+            </div>
+            <Input
+              id="root-keywords"
+              v-model="keywordDraft"
+              :invalid="issueState(issuesFor('keywords'))"
+              :title="ruleTitle(ruleFor('keywords'))"
+              aria-label="Add a keyword"
+              placeholder="Add a keyword"
+              @keydown.enter="addKeyword"
+            />
+            <IssueMark :issues="issuesFor('keywords')" />
           </div>
-          <Input
-            id="root-keywords"
-            v-model="keywordDraft"
-            :invalid="issueState(issuesFor('keywords'))"
-            :title="ruleTitle(ruleFor('keywords'))"
-            aria-label="Add a keyword"
-            placeholder="Add a keyword"
-            @keydown.enter="addKeyword"
-          />
-          <IssueMark :issues="issuesFor('keywords')" />
         </div>
-      </div>
+        </div>
+      </details>
     </div>
 
     <div class="hidden border-t border-border-subtle has-[[data-property-row]]:block">
-      <p class="px-5 pb-1 pt-3 text-xs font-medium text-muted-foreground">
-        More properties
-      </p>
       <PropertyEditor
         v-if="root"
         :draft="draft"

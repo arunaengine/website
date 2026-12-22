@@ -222,9 +222,18 @@ describe('RootForm', () => {
     const draft = Editor.addValue(Editor.newDraft(), './', 'publisher', { kind: 'text', value: 'ACME Research' })
     const mounted = await mount([], draft)
 
-    expect(content(mounted.root)).toContain('More properties')
     expect(field(mounted.root, 'Publisher').props.value).toBe('ACME Research')
     mounted.app.unmount()
+  })
+
+  it('folds the optional fields of a new dataset until one holds a value', async () => {
+    const more = (root: HostNode) => element(root, (node) => node.tag === 'details').props.open
+    const fresh = await mount([], Editor.newDraft())
+    expect(more(fresh.root)).toBe(false)
+    fresh.app.unmount()
+    const filled = await mount([], Editor.addValue(Editor.newDraft(), './', 'keywords', { kind: 'text', value: 'soil' }))
+    expect(more(filled.root)).toBe(true)
+    filled.app.unmount()
   })
 
   it('lists the parts as an ordinary row with its own menu', async () => {
@@ -233,7 +242,7 @@ describe('RootForm', () => {
     const text = content(mounted.root)
 
     expect(text).toContain('one.csv')
-    for (const action of ['Unlink', 'Change type', 'Remove entry', 'Add entry']) {
+    for (const action of ['Unlink', 'Change type', 'Remove entry', 'Add files']) {
       expect(text).toContain(action)
     }
     mounted.app.unmount()

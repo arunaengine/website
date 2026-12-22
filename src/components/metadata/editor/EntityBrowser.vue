@@ -7,13 +7,12 @@ import Button from '@/components/ui/Button.vue'
 import Input from '@/components/ui/Input.vue'
 import AddEntityDialog from './AddEntityDialog.vue'
 import AddFilesDialog from './AddFilesDialog.vue'
-import { entityIcon } from './icons'
+import { entityIcon, entityKind } from './icons'
 import {
   displayName,
   entityGroup,
   partIds,
   typeLabel,
-  typeName,
   type CrateDraft,
   type DraftEntity,
   type LiveIssue,
@@ -75,7 +74,7 @@ const groups = computed(() => {
   return [
     { key: 'root', title: 'This dataset', entities: buckets.root },
     { key: 'data', title: 'Files', entities: buckets.data },
-    { key: 'contextual', title: 'Entities', entities: buckets.contextual },
+    { key: 'contextual', title: 'Related items', entities: buckets.contextual },
   ].filter((group) => group.entities.length)
 })
 
@@ -103,22 +102,25 @@ function pick(entityId: string) {
         @click="listOpen = !listOpen"
       >
         <component :is="listOpen ? ChevronDown : ChevronRight" class="h-3.5 w-3.5 text-muted-foreground" />
-        Entities <span class="tabular-nums text-muted-foreground">{{ draft.entities.length }}</span>
+        Contents <span class="tabular-nums text-muted-foreground">{{ draft.entities.length }}</span>
       </button>
 
       <div class="space-y-2 border-b border-border-subtle p-3">
+        <!-- A dataset on its own has nothing to search; on a phone the search belongs to the open list. -->
         <Input
+          v-if="draft.entities.length > 1 || query"
           v-model="query"
           class="h-9"
+          :class="listOpen ? '' : 'hidden @min-[60rem]:block'"
           placeholder="Search this dataset"
-          aria-label="Search entities"
+          aria-label="Search this dataset"
         />
         <div class="flex gap-2">
           <Button data-tour="editor-add-files" variant="outline" size="sm" class="flex-1" @click="filesOpen = true">
             <Upload class="h-3.5 w-3.5" /> Add files
           </Button>
           <Button variant="outline" size="sm" class="flex-1" @click="addOpen = true">
-            <Plus class="h-3.5 w-3.5" /> Add entity
+            <Plus class="h-3.5 w-3.5" /> Add item
           </Button>
         </div>
       </div>
@@ -144,11 +146,12 @@ function pick(entityId: string) {
                 <span class="min-w-0 flex-1">
                   <span class="line-clamp-2 break-words text-[13px] font-medium leading-[18px]">{{ displayName(entity) }}</span>
                   <span v-if="group.key !== 'root'" class="block truncate text-xs text-muted-foreground" :title="entity.types.map(typeLabel).join(', ')">
-                    {{ (group.key === 'data' && fileFacts(entity)) || entity.types.map(typeName).join(', ') }}
+                    {{ (group.key === 'data' && fileFacts(entity)) || entityKind(entity) }}
                   </span>
                 </span>
+                <!-- The bar at the bottom counts what a new dataset itself still needs. -->
                 <Badge
-                  v-if="countFor(entity.id)"
+                  v-if="countFor(entity.id) && !(calm && group.key === 'root')"
                   :variant="countFor(entity.id)!.blocking ? (calm ? 'secondary' : 'destructive') : 'secondary'"
                   size="sm"
                   :title="countFor(entity.id)!.words"

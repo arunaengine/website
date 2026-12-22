@@ -2,11 +2,15 @@
 import IconTile from '@/components/ui/IconTile.vue'
 import { computed, ref, watch } from 'vue'
 import Button from '@/components/ui/Button.vue'
-import CopyButton from '@/components/ui/CopyButton.vue'
+import DropdownMenu from '@/components/ui/DropdownMenu.vue'
+import DropdownMenuContent from '@/components/ui/DropdownMenuContent.vue'
+import DropdownMenuItem from '@/components/ui/DropdownMenuItem.vue'
+import DropdownMenuLabel from '@/components/ui/DropdownMenuLabel.vue'
+import DropdownMenuSeparator from '@/components/ui/DropdownMenuSeparator.vue'
+import DropdownMenuTrigger from '@/components/ui/DropdownMenuTrigger.vue'
 import Input from '@/components/ui/Input.vue'
 import Notice from '@/components/ui/Notice.vue'
 import Popover from '@/components/ui/Popover.vue'
-import Separator from '@/components/ui/Separator.vue'
 import TypeDialog from './TypeDialog.vue'
 import { entityIcon } from './icons'
 import {
@@ -28,10 +32,10 @@ import {
 import { orphanedDataEntities } from '@/lib/crate/orphans'
 import { linkReference, rootParts } from '@/lib/crate/references'
 import { matchRorByName } from '@/lib/lookup/ror'
-import { spaced, truncateMiddle } from '@/lib/utils'
+import { copyToClipboard, spaced, truncateMiddle } from '@/lib/utils'
 import type { LookupHit } from '@/lib/lookup/types'
 import type { VocabIndex } from '@/lib/profiles/vocabulary'
-import { FileJson2, Pencil, Plus, Trash2, X } from '@lucide/vue'
+import { Copy, Ellipsis, FileJson2, Pencil, Plus, Search, Trash2, X } from '@lucide/vue'
 
 const props = defineProps<{ draft: CrateDraft; entity: DraftEntity; vocab: VocabIndex | null }>()
 const emit = defineEmits<{
@@ -120,8 +124,8 @@ function applyRor() {
 </script>
 
 <template>
-  <header class="mb-3" :class="group === 'root' ? 'flex flex-wrap items-center gap-x-4 gap-y-2' : 'space-y-1.5'">
-    <div class="flex min-h-8 min-w-0 items-center gap-2.5" :class="group === 'root' ? 'flex-1' : ''">
+  <header class="mb-3 space-y-1.5">
+    <div class="page-actions flex min-h-8 min-w-0 items-center gap-2.5">
       <IconTile :icon="group === 'root' ? FileJson2 : entityIcon(entity, false)" tone="aqua" size="xs" />
       <h2 class="type-section-title min-w-0 flex-1 break-words">
         {{ group === 'root' ? 'General' : displayName(entity) }}
@@ -148,67 +152,50 @@ function applyRor() {
           </ul>
         </template>
       </Popover>
-      <div class="flex shrink-0 items-center gap-2">
-        <slot name="view" />
-        <Button
-          v-if="group !== 'root'"
-          variant="ghost"
-          size="icon-sm"
-          :aria-label="`Remove ${displayName(entity)}`"
-          @click="uses.length ? (confirmRemove = true) : remove()"
-        >
-          <Trash2 class="h-3.5 w-3.5" />
-        </Button>
-      </div>
-    </div>
-
-    <div class="flex flex-wrap items-center gap-1.5">
-      <template v-if="group !== 'root'">
-        <Input
-          v-if="idEditing"
-          v-model="idDraft"
-          class="h-8 w-72 max-w-full font-mono text-xs"
-          aria-label="Identifier"
-          @keydown.enter="commitId"
-          @blur="commitId"
-        />
-        <template v-else>
-          <span class="hash truncate" :title="entity.id">{{ truncateMiddle(entity.id, 18, 10) }}</span>
-          <Button variant="ghost" size="icon-sm" aria-label="Edit identifier" @click="startIdEdit">
-            <Pencil class="h-3.5 w-3.5" />
+      <slot name="view" />
+      <DropdownMenu>
+        <DropdownMenuTrigger as-child>
+          <Button variant="outline" size="icon" class="size-8 shrink-0" :aria-label="`Actions for ${group === 'root' ? 'this dataset' : displayName(entity)}`">
+            <Ellipsis class="size-4" />
           </Button>
-        </template>
-        <Separator orientation="vertical" class="mx-1 h-4" />
-      </template>
-
-      <span v-for="type in entity.types" :key="type" class="chip h-6" :title="typeLabel(type)">
-        {{ typeName(type) }}
-        <button
-          v-if="entity.types.length > 1"
-          type="button"
-          :aria-label="`Remove the type ${typeLabel(type)}`"
-          class="text-muted-foreground hover:text-destructive"
-          @click="emit('update', setTypes(draft, entity.id, entity.types.filter((candidate) => candidate !== type)))"
-        >
-          <X class="h-3 w-3" />
-        </button>
-      </span>
-      <Button variant="ghost" size="sm" class="h-6 px-2 text-xs" @click="typeOpen = true">
-        <Plus class="h-3 w-3" /> Add type
-      </Button>
-      <Button
-        v-if="needsRor"
-        variant="ghost"
-        size="sm"
-        class="h-6 px-2 text-xs text-muted-foreground"
-        :disabled="rorBusy"
-        @click="findRor"
-      >
-        {{ rorBusy ? 'Searching ROR' : 'Find ROR' }}
-      </Button>
-      <CopyButton v-if="group === 'root' && datasetId" :value="datasetId" label="Copy the dataset id" />
-      <TypeDialog v-if="typeOpen" :open="typeOpen" :vocab="vocab" @update:open="(value) => (typeOpen = value)" @pick="addType" />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" class="w-56">
+          <DropdownMenuLabel>Type: {{ entity.types.map(typeName).join(', ') }}</DropdownMenuLabel>
+          <DropdownMenuItem @click="typeOpen = true"><Plus class="size-3.5" /> Add type</DropdownMenuItem>
+          <template v-if="entity.types.length > 1">
+            <DropdownMenuItem
+              v-for="type in entity.types"
+              :key="type"
+              :title="typeLabel(type)"
+              @click="emit('update', setTypes(draft, entity.id, entity.types.filter((candidate) => candidate !== type)))"
+            >
+              <X class="size-3.5" /> Remove type {{ typeName(type) }}
+            </DropdownMenuItem>
+          </template>
+          <DropdownMenuItem v-if="needsRor" :disabled="rorBusy" @click="findRor"><Search class="size-3.5" /> {{ rorBusy ? 'Searching ROR' : 'Find ROR' }}</DropdownMenuItem>
+          <DropdownMenuItem v-if="datasetId" @click="copyToClipboard(datasetId)"><Copy class="size-3.5" /> Copy dataset ID</DropdownMenuItem>
+          <template v-if="group !== 'root'">
+            <DropdownMenuItem @click="startIdEdit"><Pencil class="size-3.5" /> Edit identifier</DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem class="text-destructive focus:text-destructive" @click="uses.length ? (confirmRemove = true) : remove()"><Trash2 class="size-3.5" /> Remove from dataset</DropdownMenuItem>
+          </template>
+        </DropdownMenuContent>
+      </DropdownMenu>
     </div>
+
+    <div v-if="group !== 'root'" class="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-muted-foreground">
+      <span>{{ entity.types.map(typeName).join(', ') }}</span>
+      <Input
+        v-if="idEditing"
+        v-model="idDraft"
+        class="h-8 w-72 max-w-full font-mono text-xs"
+        aria-label="Identifier"
+        @keydown.enter="commitId"
+        @blur="commitId"
+      />
+      <span v-else class="hash min-w-0 truncate" :title="entity.id">{{ truncateMiddle(entity.id, 18, 10) }}</span>
+    </div>
+    <TypeDialog v-if="typeOpen" :open="typeOpen" :vocab="vocab" @update:open="(value) => (typeOpen = value)" @pick="addType" />
 
     <Notice v-if="rorHit" tone="info">
       {{ rorHit.label }}, {{ rorHit.id.replace('https://', '') }}

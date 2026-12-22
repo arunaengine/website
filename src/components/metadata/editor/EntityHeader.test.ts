@@ -37,10 +37,6 @@ const ButtonStub = defineComponent((_, { attrs, slots }) => () => h('button', at
 const EmptyStub = defineComponent(() => () => null)
 const BadgeStub = defineComponent((_, { attrs, slots }) => () => h('span', attrs, slots.default?.()))
 const PopoverStub = defineComponent((_, { slots }) => () => h('div', [slots.default?.(), slots.content?.()]))
-const CopyStub = defineComponent({
-  props: { value: String, label: String },
-  setup: (props) => () => h('button', { 'aria-label': props.label }, props.value),
-})
 const InputStub = defineComponent({
   props: { modelValue: { type: [String, Number], default: '' } },
   emits: ['update:modelValue'],
@@ -59,23 +55,28 @@ afterEach(() => {
   rorMatch.mockResolvedValue(null)
 })
 
+const copied = vi.fn(async () => undefined)
 const EntityHeader = compileClientComponent(new URL('./EntityHeader.vue', import.meta.url), {
   './icons': await import('./icons'),
   vue: VueRuntime,
   '@lucide/vue': new Proxy({}, { get: () => EmptyStub }),
   '@/components/ui/Badge.vue': moduleDefault(BadgeStub),
   '@/components/ui/Button.vue': moduleDefault(ButtonStub),
-  '@/components/ui/CopyButton.vue': moduleDefault(CopyStub),
+  '@/components/ui/DropdownMenu.vue': moduleDefault(BadgeStub),
+  '@/components/ui/DropdownMenuContent.vue': moduleDefault(BadgeStub),
+  '@/components/ui/DropdownMenuItem.vue': moduleDefault(ButtonStub),
+  '@/components/ui/DropdownMenuLabel.vue': moduleDefault(BadgeStub),
+  '@/components/ui/DropdownMenuSeparator.vue': moduleDefault(EmptyStub),
+  '@/components/ui/DropdownMenuTrigger.vue': moduleDefault(BadgeStub),
   '@/components/ui/Input.vue': moduleDefault(InputStub),
   '@/components/ui/Notice.vue': moduleDefault(BadgeStub),
   '@/components/ui/Popover.vue': moduleDefault(PopoverStub),
-  '@/components/ui/Separator.vue': moduleDefault(EmptyStub),
   './TypeDialog.vue': moduleDefault(EmptyStub),
   '@/lib/crate/editor': Editor,
   '@/lib/crate/orphans': Orphans,
   '@/lib/crate/references': References,
   '@/lib/lookup/ror': { matchRorByName: rorMatch },
-  '@/lib/utils': Utils,
+  '@/lib/utils': { ...Utils, copyToClipboard: copied },
 })
 
 // A dataset whose author is a Person, so the Person is used once.
@@ -172,7 +173,7 @@ describe('EntityHeader', () => {
     const mounted = await mount('#ada-lovelace')
 
     expect(has(mounted.root, 'Identifier')).toBe(false)
-    await click(control(mounted.root, 'Edit identifier'))
+    await click(button(mounted.root, 'Edit identifier'))
 
     expect(has(mounted.root, 'Identifier')).toBe(true)
     mounted.app.unmount()
@@ -181,8 +182,8 @@ describe('EntityHeader', () => {
   it('offers no identifier for a dataset the node has not minted', async () => {
     const mounted = await mount('./')
 
-    expect(has(mounted.root, 'Edit identifier')).toBe(false)
-    expect(has(mounted.root, 'Copy the dataset id')).toBe(false)
+    expect(content(mounted.root)).not.toContain('Edit identifier')
+    expect(content(mounted.root)).not.toContain('Copy dataset ID')
     expect(content(mounted.root)).toContain('Dataset')
     mounted.app.unmount()
   })
@@ -194,8 +195,8 @@ describe('EntityHeader', () => {
       props: { draft, entity: Editor.rootEntity(draft), vocab: null },
     })
 
-    expect(content(mounted.root)).toContain(Utils.truncateMiddle(documentId, 12, 8))
-    expect(control(mounted.root, 'Copy the dataset id').props['aria-label']).toBe('Copy the dataset id')
+    await click(button(mounted.root, 'Copy dataset ID'))
+    expect(copied).toHaveBeenCalledWith(documentId)
     mounted.app.unmount()
   })
 
@@ -241,7 +242,7 @@ describe('EntityHeader', () => {
     const selections: string[] = []
     const mounted = await mount('#ada-lovelace', updates, selections)
 
-    await click(control(mounted.root, 'Edit identifier'))
+    await click(button(mounted.root, 'Edit identifier'))
     const input = control(mounted.root, 'Identifier')
     await typeValue(input, 'https://orcid.org/0000-0002-1825-0097')
     await (input.props.onKeydown as (event: { key: string }) => void)({ key: 'Enter' })

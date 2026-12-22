@@ -25,6 +25,8 @@ const emit = defineEmits<{
 }>()
 
 const target = computed(() => findEntity(props.draft, props.value))
+// A license is a creative work to schema.org, which tells a reader nothing.
+const kindText = computed(() => (target.value?.types ?? []).filter((type) => typeLabel(type) !== 'CreativeWork').map(typeName).join(', '))
 const external = computed(() => !target.value && isHttpUrl(props.value))
 const unresolved = computed(() => Boolean(props.value.trim()) && !target.value && !external.value)
 const icon = computed(() => entityIcon(target.value, target.value?.id === rootId(props.draft)))
@@ -53,15 +55,15 @@ const tint = computed(() => {
     <button
       v-if="target"
       type="button"
-      class="flex h-9 min-w-0 flex-1 items-center gap-2 rounded-md border bg-muted/30 px-2.5 text-left hover:bg-muted/60"
+      class="flex min-h-9 min-w-0 flex-1 items-center gap-2 rounded-md border bg-muted/30 px-2.5 py-1.5 text-left hover:bg-muted/60"
       :class="tint"
       :title="value"
       @click="emit('select', target.id)"
     >
       <ObjectIcon v-if="target.types.includes('File')" :name="displayName(target)" class="size-4" />
       <component :is="icon" v-else class="size-4 shrink-0 text-tone-aqua" />
-      <span class="min-w-0 flex-1 truncate text-sm text-foreground">{{ displayName(target) }}</span>
-      <span :title="target.types.map(typeLabel).join(', ')" class="text-xs font-normal text-muted-foreground">{{ target.types.map(typeName).join(', ') }}</span>
+      <span class="min-w-0 flex-1 break-words text-sm leading-5 text-foreground sm:truncate">{{ displayName(target) }}</span>
+      <span v-if="kindText" :title="target.types.map(typeLabel).join(', ')" class="shrink-0 text-xs font-normal text-muted-foreground">{{ kindText }}</span>
     </button>
     <a
       v-else-if="external"

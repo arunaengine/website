@@ -14,7 +14,7 @@ export const ROW_GRID = 'grid grid-cols-[minmax(0,1fr)] items-start gap-2 px-5 p
 
 export const ROW_LABEL = 'flex min-w-0 items-center gap-1 pt-2 text-sm font-medium text-foreground'
 
-export const ROW_VALUE = 'min-w-0 space-y-2 @container'
+export const ROW_VALUE = 'flex min-w-0 flex-col gap-2 @container'
 
 /** The border state of a field from its issues: blocking red, advisory amber. */
 export function issueState(issues: LiveIssue[]): 'error' | 'warning' | undefined {
