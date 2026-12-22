@@ -257,10 +257,10 @@ watch(
 )
 
 /** The email, the ID only where two people of this page share a name, and more than one linked account. */
-function secondLine(user: ApiUser): string {
+function secondLine(user: ApiUser, email = true): string {
   const twin = visibleRows.value.some((row) => row.user.user_id !== user.user_id && row.user.name === user.name)
   const accounts = user.subject_ids.length
-  return spaced([user.attributes?.email, (twin || !user.name) && shortUserId(user.user_id, visibleRows.value.map((row) => row.user.user_id)), accounts > 1 && `${accounts} linked accounts`])
+  return spaced([email && user.attributes?.email, (twin || !user.name) && shortUserId(user.user_id, visibleRows.value.map((row) => row.user.user_id)), accounts > 1 && `${accounts} linked accounts`])
 }
 
 // ── Detail dialog (centered modal; side sheets are banned in this app) ───────
@@ -362,12 +362,12 @@ const sharedGroups = computed(() => {
               id="user-directory-search"
               v-model="query"
               type="search"
-              class="h-8 w-full sm:w-72"
+              class="h-8 min-w-0 flex-1 sm:max-w-72"
               placeholder="Name, ID, email or attribute"
               :aria-describedby="query.trim().length === 1 ? 'user-search-hint' : undefined"
             />
             <!-- The node names its admins only after a change here, so until then the other roles are not known. -->
-            <span v-if="isRealmAdmin && !knownAdmins" class="flex items-center gap-1.5 type-secondary sm:ml-auto">Other realm admins not reported <InfoHint label="This node does not say who else is a realm admin." name="About realm admins" /></span>
+            <span v-if="isRealmAdmin && !knownAdmins" class="ml-auto inline-flex"><InfoHint label="Other realm admins are not reported: this node does not say who they are." name="Other realm admins not reported" /></span>
           </div>
 
         <div v-if="activeLoading && !visibleRows.length" class="space-y-2 p-5" aria-hidden="true">
@@ -399,7 +399,8 @@ const sharedGroups = computed(() => {
             <caption class="sr-only">Realm users</caption>
             <thead class="max-sm:hidden">
               <tr>
-                <th scope="col" class="px-5! sm:w-1/2">Name</th>
+                <th scope="col" class="px-5! sm:w-1/2 lg:w-[34%]">Name</th>
+                <th scope="col" class="px-5! max-lg:hidden">Email</th>
                 <th scope="col" class="px-5!">Affiliation</th>
                 <th scope="col" class="w-12"><span class="sr-only">Actions</span></th>
               </tr>
@@ -417,14 +418,14 @@ const sharedGroups = computed(() => {
                     <span class="min-w-0">
                       <RouterLink :to="{ name: 'user', params: { id: row.user.user_id } }" class="font-medium text-foreground hover:underline" @click.stop>{{ row.user.name || 'Unnamed user' }}</RouterLink>
                       <span v-if="isRealmAdmin && realmAdmin(row.user.user_id)" class="ml-2 inline-block text-[13px] leading-[18px] text-muted-foreground">Realm admin</span>
-                      <span class="block type-secondary break-all empty:hidden">{{ secondLine(row.user) }}</span>
+                      <!-- The email has a column of its own in a wide window. -->
+                      <span class="block type-secondary break-all empty:hidden lg:hidden">{{ secondLine(row.user) }}</span>
+                      <span class="block type-secondary empty:hidden max-lg:hidden">{{ secondLine(row.user, false) }}</span>
                     </span>
                   </span>
                 </td>
-                <td class="px-5! max-sm:hidden">
-                  <span v-if="row.user.attributes?.affiliation" class="text-foreground">{{ row.user.attributes.affiliation }}</span>
-                  <span v-else class="text-muted-foreground">Not set</span>
-                </td>
+                <td class="break-all px-5! text-muted-foreground max-lg:hidden">{{ row.user.attributes?.email || 'Not set' }}</td>
+                <td class="px-5! text-muted-foreground max-sm:hidden">{{ row.user.attributes?.affiliation || 'Not set' }}</td>
                 <td class="space-x-1 whitespace-nowrap pr-3! text-right" @click.stop>
                   <Spinner v-if="adminBusy === row.user.user_id" :label="realmAdmin(row.user.user_id) ? 'Removing realm admin' : 'Granting admin'" />
                   <DropdownMenu>
@@ -453,7 +454,7 @@ const sharedGroups = computed(() => {
           :total="knownTotal"
           :more="Boolean(following)"
           :aria-busy="activeLoading"
-          class="border-t border-border-subtle"
+          class="border-t border-border-subtle lg:pr-20!"
           @update:page="openPage"
           @update:page-size="(size: number) => (pageSize = size)"
         />
@@ -553,7 +554,7 @@ const sharedGroups = computed(() => {
     <ConfirmDialog
       :open="askAdmin !== null"
       :title="askAdmin?.admin ? 'Make realm admin' : 'Remove realm admin'"
-      :description="askAdmin ? (askAdmin.admin ? `${askAdmin.user.name || 'This person'} can manage every group, node and realm setting.` : `${askAdmin.user.name || 'This person'} keeps the account and the groups, but may no longer manage the realm.`) : undefined"
+      :description="askAdmin ? (askAdmin.admin ? `${askAdmin.user.name || 'This person'} will be able to manage all groups, nodes and realm settings.` : `${askAdmin.user.name || 'This person'} keeps the account and the groups, but may no longer manage the realm.`) : undefined"
       :confirm-label="askAdmin?.admin ? 'Make realm admin' : 'Remove realm admin'"
       :busy="adminBusy !== null"
       :error="adminError"
