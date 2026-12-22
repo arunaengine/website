@@ -71,13 +71,12 @@ async function submit() {
         />
       </div>
     </div>
-    <label class="flex items-start gap-2 text-xs text-muted-foreground">
+    <label class="flex items-start gap-2.5 text-sm text-foreground">
       <input type="checkbox" class="mt-0.5" :checked="withRecovery" @click="withRecovery = !withRecovery" />
-      <span>Create recovery code (shown once)</span>
+      <span>Create recovery code (shown once)<span class="block text-[13px] leading-[18px] text-status-warn">Without the passphrase or recovery code, access is lost</span></span>
     </label>
     <Notice v-if="failure" tone="error">{{ failure }}</Notice>
-    <div class="flex flex-wrap items-center justify-end gap-x-4 gap-y-2">
-      <p class="text-[13px] leading-[18px] text-status-warn">Without the passphrase or recovery code, access is lost</p>
+    <div class="flex justify-end">
       <Button size="sm" :disabled="!canCreate" @click="submit">{{ busy ? 'Creating' : 'Create vault' }}</Button>
     </div>
   </div>

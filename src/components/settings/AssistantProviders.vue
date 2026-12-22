@@ -178,8 +178,9 @@ async function confirmRemove() {
         : 'API keys stay in this browser tab and are never sent to Aruna; a ChatGPT sign-in is kept by the node.'"
     >
       <template #actions>
-        <Button v-if="nodeKeeps" variant="outline" size="sm" class="max-sm:hidden" as-child>
-          <RouterLink :to="{ name: 'settings', query: { tab: 'keys' } }"><Lock class="size-3.5" /> Vault</RouterLink>
+        <!-- Where the sections stand at the side, the vault is one of them. -->
+        <Button v-if="nodeKeeps" variant="outline" size="sm" class="max-sm:px-2 lg:hidden" as-child>
+          <RouterLink :to="{ name: 'settings', query: { tab: 'keys' } }"><Lock class="size-3.5" /> <span class="max-sm:sr-only">Vault</span></RouterLink>
         </Button>
         <Button size="sm" :disabled="!currentUser" @click="add">
           <Plus class="size-3.5" /> Add provider
@@ -215,14 +216,14 @@ async function confirmRemove() {
         <li v-for="provider in providers" :key="provider.provider_id" class="px-5 py-3">
           <!-- On a phone the state stands below the name, which then keeps the width. -->
           <div class="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5 sm:grid-cols-[auto_minmax(0,1fr)_auto_auto]">
-            <ProviderIcon :choice="choice(provider)" />
+            <ProviderIcon :choice="choice(provider)" :title="kindTitle(provider)" />
             <div class="min-w-0">
               <div class="flex min-w-0 flex-wrap items-baseline gap-x-2">
                 <span class="min-w-0 text-sm font-medium text-foreground">{{ provider.label }}</span>
                 <span v-if="provider.provider_id === defaultId" class="text-xs text-muted-foreground">Default</span>
               </div>
-              <p class="mt-0.5 flex flex-wrap gap-x-4 type-secondary">
-                <span>Type: {{ kindTitle(provider) }}</span><span>Model: {{ provider.default_model || 'None chosen' }}</span><span>Key: {{ where(provider) }}</span>
+              <p class="flex flex-wrap gap-x-4 type-secondary">
+                <span>Model: {{ provider.default_model || 'None chosen' }}</span><span>Key: {{ where(provider) }}</span>
               </p>
             </div>
             <Spinner v-if="testingId === provider.provider_id" label="Testing the provider" class="max-sm:order-last max-sm:col-start-2" />
