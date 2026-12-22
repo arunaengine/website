@@ -76,7 +76,7 @@ const firstTab = () => ((props.tab === 'connector' || props.tab === 'list') && !
 const tab = ref(firstTab())
 const tabs = computed(() => [
   { value: 'local', label: 'Local files', icon: Upload },
-  ...(shown('connectors') ? [{ value: 'connector', label: 'From connector', icon: CloudDownload }, { value: 'list', label: 'From a list', icon: ListChecks }] : []),
+  ...(shown('connectors') ? [{ value: 'connector', label: 'Connector', icon: CloudDownload }, { value: 'list', label: 'List', icon: ListChecks }] : []),
   { value: 'other', label: 'Other buckets', icon: Boxes },
   { value: 'databases', label: 'Databases', icon: Library },
 ])

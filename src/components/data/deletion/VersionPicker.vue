@@ -104,7 +104,7 @@ watch(
     <Spinner v-if="loading" show-label label="Loading versions…" class="py-2" />
     <ErrorPanel v-else-if="loadError" :message="loadError" @retry="load" />
     <p v-else-if="!versions.length" class="text-muted-foreground">
-      This node holds no version of this file.
+      No versions on this node
     </p>
     <fieldset v-else class="space-y-1" :disabled="props.disabled">
       <label
@@ -136,7 +136,7 @@ watch(
     <Spinner v-if="reading" show-label label="Loading versions…" class="py-2" />
     <ErrorPanel v-if="partError" :message="partError" @retry="readNext" />
     <p v-if="unreachable" class="text-muted-foreground">
-      More versions exist, but the node did not say where they continue.
+      More versions exist. Next page unavailable.
     </p>
   </div>
 </template>

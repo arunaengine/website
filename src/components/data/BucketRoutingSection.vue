@@ -187,8 +187,7 @@ async function save() {
           v-if="!rules.length"
           compact
           class="rounded-none border-0 bg-transparent p-0 shadow-none"
-          title="No rules yet."
-          description="New uploads follow the default of the group, then the default of the node that holds the bucket."
+          title="No rules"
         />
       </div>
 
@@ -234,10 +233,6 @@ async function save() {
         <span>{{ warning }}</span>
       </Notice>
 
-      <p class="text-xs text-muted-foreground">
-        The most specific rule wins.
-        <DocsLink icon topic="where-data-lives" section="Storage backend" class="ml-0.5" />
-      </p>
     </template>
   </section>
 </template>

@@ -138,7 +138,7 @@ async function replaceKeys() {
       <Notice v-if="locked" tone="info">Unlock the bucket first.</Notice>
       <template v-if="shownCount !== null">
         <p data-rekey-count>{{ shownCount }} files done.</p>
-        <p v-if="running || reported">You can leave this page. Start again with the same folder to continue.</p>
+        <p v-if="running || reported">Return to this folder to resume</p>
       </template>
       <Notice v-if="pending" tone="info">Some files are still uploading. Trying again shortly.</Notice>
       <Notice v-if="rekeyError" tone="error">{{ rekeyError }}</Notice>

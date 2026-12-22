@@ -40,7 +40,7 @@ const encrypted = computed(() => Boolean(status.value && status.value.mode !== '
 const stale = computed(() => state.value === 'stale')
 const lock = computed(() => {
   if (!status.value) return null
-  if (stale.value) return { label: 'Unknown', detail: 'The last read failed, so the lock state is not known right now.' }
+  if (stale.value) return { label: 'Unknown', detail: 'Last read failed. Lock state unknown.' }
   return lockView(status.value)
 })
 const recovery = computed(() => recoverySummary(status.value?.recovery ?? null))
@@ -72,10 +72,9 @@ const permitted = computed(() => {
   if (!caller) return []
   const lines: string[] = []
   // Key holding says nothing on a bucket without encryption.
-  if (encrypted.value && caller.holder && caller.ready_copy) lines.push('You hold a ready copy of the bucket key: you may unlock, extend and lock.')
-  else if (encrypted.value && caller.holder) lines.push('You are a key holder, but your copy is not ready. It is made at the next unlock.')
-  if (caller.admin) lines.push('As a group admin you may lock, change the mode, manage key holders and rotate the key.')
-  if (!lines.length) lines.push('You may read this state. Unlocking and settings need a key holder or a group admin.')
+  if (encrypted.value && caller.holder && caller.ready_copy) lines.push('Your key is ready')
+  else if (encrypted.value && caller.holder) lines.push('Your key is ready after the next unlock')
+  if (!lines.length) lines.push('Read only. Ask a key holder or group admin.')
   return lines
 })
 
@@ -91,7 +90,7 @@ const WARNINGS = [
 
 <template>
   <div class="space-y-5">
-    <Notice v-if="outcomeUnknown" tone="warning" title="The last unlock was not confirmed" data-unconfirmed>
+    <Notice v-if="outcomeUnknown" tone="warning" title="Unlock unconfirmed" data-unconfirmed>
       Unlocking stays blocked until the node reports its state again; the key is never sent twice on its own.
     </Notice>
     <SectionSkeleton v-if="state === 'loading'" label="Loading the encryption state" />
@@ -99,18 +98,18 @@ const WARNINGS = [
       The node that hosts this bucket does not report its encryption. It may run an older Aruna version.
     </Notice>
     <Notice v-else-if="state === 'refused'" tone="warning">
-      You may not read the encryption settings of this bucket.
+      Encryption settings access denied
     </Notice>
     <Notice v-else-if="state === 'unresolved'" tone="warning">
-      The node that hosts this bucket publishes no API address, so its encryption cannot be read from here.
+      Hosting node API unavailable. Encryption unknown.
     </Notice>
     <Notice v-else-if="state === 'failed'" tone="error" :title="error ?? undefined">
-      The encryption state is unknown until the node answers.
+      Waiting for node. Encryption unknown.
       <RefreshButton class="mt-2" label="Read the state again" :busy="refreshing" @click="encryption.load()" />
     </Notice>
 
     <template v-else-if="status">
-      <Notice v-if="stale" tone="warning" title="This state may be out of date" data-stale>
+      <Notice v-if="stale" tone="warning" title="Possibly outdated" data-stale>
         The node did not answer the last read: {{ error }}. Below is what it reported before. Changes wait until it
         answers again.
         <RefreshButton class="mt-2" label="Read the state again" :busy="refreshing" @click="encryption.load()" />

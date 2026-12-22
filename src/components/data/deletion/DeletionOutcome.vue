@@ -26,7 +26,7 @@ const props = defineProps<{ outcome: SelectionOutcome }>()
           <span class="font-mono text-xs">{{ issue.key }}</span>: {{ issue.message }}
         </li>
       </ul>
-      <p>Failed entries stay selected for review or retry.</p>
+      <p>Failed entries remain selected</p>
     </div>
     <div v-if="props.outcome.unknown.length" class="space-y-1 text-status-warn">
       <p class="font-medium">Unknown entries</p>
@@ -35,7 +35,7 @@ const props = defineProps<{ outcome: SelectionOutcome }>()
           <span class="font-mono text-xs">{{ issue.key }}</span>: {{ issue.message }}
         </li>
       </ul>
-      <p>The transport returned no definitive result. Unknown entries stay selected for review or retry.</p>
+      <p>Outcome unknown. Entries remain selected. Verify before retrying.</p>
     </div>
   </section>
 </template>

@@ -61,8 +61,7 @@ async function onDrop(event: DragEvent) {
     @drop.prevent="onDrop"
   >
     <IconTile :icon="UploadCloud" size="xl" class="mx-auto" />
-    <p class="mt-4 type-card-title">Drop files or folders here</p>
-    <p class="mt-1 text-sm text-muted-foreground">They wait in the basket until you start the upload.</p>
+    <p class="mt-4 type-card-title">Drop files or folders</p>
     <input ref="fileInput" type="file" multiple class="hidden" @change="onBrowse" />
     <input
       v-if="folderInputSupported"
@@ -109,10 +108,7 @@ async function onDrop(event: DragEvent) {
       :disabled="writesDisabled"
       @click="folderInput?.click()"
     >
-      …or pick a whole folder
+      Choose folder
     </button>
   </div>
-  <p class="mt-2 text-xs text-muted-foreground">
-    Folders keep their structure. Uploads go on while you browse.
-  </p>
 </template>

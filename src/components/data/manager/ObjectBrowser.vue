@@ -273,7 +273,7 @@ const writableGroups = useWorkflowGroups()
 const groupReads = computed(() => Boolean(activeGroupId.value) && !writableGroups.canWrite(activeGroupId.value))
 // Why nothing can be added here; Upload and New folder stay in place, disabled, with this hint.
 const addReason = computed(() =>
-  remoteBlocked.value ? 'This node cannot be browsed from here, so nothing can be added.'
+  remoteBlocked.value ? 'Node inaccessible. Adding files unavailable.'
     : !canWriteCurrentPrefix.value ? (writeRestrictionMessage.value ?? 'This session cannot add files here.') : null)
 const hinting = ref(false)
 const hintFolder = computed(() => prefix.value.split('/').at(-1) || bucket.value)
@@ -703,7 +703,7 @@ async function onDrop(event: DragEvent) {
 
 <template>
   <div class="min-w-0 space-y-4">
-    <EmptyState v-if="!bucket" title="Select a bucket to browse its files" />
+    <EmptyState v-if="!bucket" title="Choose a bucket" />
 
     <template v-else>
       <SectionHeading class="!-mb-1" :title="tableBucket && !notebooks ? 'Table bucket' : 'Files'" :count="usage && !(onlyTables && !notebooks) ? usageText(usage) : undefined" :icon="tableBucket && !notebooks ? Table2 : FolderOpen" :info="retainedUnknown ? `Retained writes show here once you have a long-lived S3 key on ${retainedUnknown}.` : undefined">
@@ -776,7 +776,7 @@ async function onDrop(event: DragEvent) {
                   {{ referencesPartial ? 'At least ' : '' }}{{ referenceStats.count }} file{{ referenceStats.count === 1 ? '' : 's' }} in this
                   bucket point{{ referenceStats.count === 1 ? 's' : '' }} at data held elsewhere,
                   {{ referencesPartial ? 'at least ' : '' }}{{ formatBytes(referenceStats.bytes) }} in total.
-                  <template v-if="referencesPartial">This node may not list every file of the bucket.</template>
+                  <template v-if="referencesPartial">File listing may be incomplete</template>
                 </p>
               </div>
               <ul class="space-y-1 border-t border-border-subtle pt-2">
@@ -821,7 +821,7 @@ async function onDrop(event: DragEvent) {
       <div v-if="deletedLoading || (showDeleted && deletedTruncated)" class="flex flex-wrap items-center gap-x-3 gap-y-1">
         <Spinner v-if="deletedLoading" label="Loading deleted files" />
         <p v-if="showDeleted && deletedTruncated" class="text-xs text-muted-foreground">
-          Only the first deleted files of this folder are listed.
+          Partial list of deleted files
         </p>
         <Button v-if="showDeleted && deletedNext && !deletedLoading" variant="outline" size="sm" @click="loadDeleted(true)">List more deleted files</Button>
       </div>
@@ -938,8 +938,8 @@ async function onDrop(event: DragEvent) {
           <p class="mx-auto mt-1 max-w-md text-xs text-muted-foreground">
             {{
               remoteEndpointMissing
-                ? 'The node does not publish an S3 endpoint, so its files cannot be listed here.'
-                : 'The node’s S3 endpoint is unreachable from this browser, or it does not allow cross-origin browsing.'
+                ? 'No S3 endpoint. Files unavailable.'
+                : 'Browser cannot reach S3 or cross-origin access is blocked.'
             }}
           </p>
           <div class="mt-4 flex justify-center gap-2">
@@ -951,7 +951,7 @@ async function onDrop(event: DragEvent) {
         </div>
         <template v-else>
         <Notice v-if="listError && listAuthError" tone="warning" class="rounded-none border-x-0 border-t-0">
-          <p>The temporary S3 session was rejected. Close it, then explicitly open this node and group again.</p>
+          <p>S3 session rejected. Close it and reopen this node and group.</p>
           <p class="mt-1 break-all font-mono text-xs">{{ listError }}</p>
           <Button variant="outline" size="sm" class="mt-2" @click="s3.clearSessions()"><KeyRound class="h-3.5 w-3.5" /> Close temporary sessions</Button>
         </Notice>
@@ -960,7 +960,7 @@ async function onDrop(event: DragEvent) {
           <button type="button" class="text-primary hover:underline" :disabled="retrySpinning" @click="onRetryObjects">Try again</button>
         </p>
         <Notice v-else-if="listStale" tone="warning" class="rounded-none border-x-0 border-t-0">
-          Some folders are shown from a copy and may be out of date.
+          Cached folders may be outdated
         </Notice>
         <!-- Fixed column widths: a column hidden on a narrow view keeps the actions in their place.
              On a phone the rows become a list with the size and date on a second line. -->
@@ -1203,9 +1203,9 @@ async function onDrop(event: DragEvent) {
             <tr v-else-if="isEmpty || onlyTables" class="@max-[600px]:block">
               <td :colspan="columns" class="px-4 py-10 text-center text-xs text-muted-foreground @max-[600px]:block">
                 <template v-if="nameFilter">No names here start with "{{ nameFilter }}".</template>
-                <template v-else-if="tableBucket">No files here besides the tables.</template>
+                <template v-else-if="tableBucket">Only tables here</template>
                 <template v-else-if="nextToken || folders.length || objects.length">No matches on this page.</template>
-                <template v-else>{{ canWriteCurrentPrefix ? 'This folder is empty. Drop files here or use Upload.' : 'This folder is empty. This session is read-only here.' }}</template>
+                <template v-else>{{ canWriteCurrentPrefix ? 'Drop files here' : 'Empty folder (read-only)' }}</template>
               </td>
             </tr>
           </tbody>

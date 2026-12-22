@@ -41,7 +41,7 @@ async function createOtherRelationships() {
 
 <template>
   <p class="text-xs text-muted-foreground">
-    Copy (once) copies the files now. Reference shows them here without copying.
+    Copy saves the files here. Reference reads them at the source.
   </p>
 
   <div>
@@ -51,7 +51,7 @@ async function createOtherRelationships() {
         v-model="sourceSearch"
         mode="picker"
         :exclude-local-bucket="bucket"
-        placeholder="Find a bucket on any node…"
+        placeholder="Find bucket across nodes"
         @select="pickSearchHit"
       />
     </div>
@@ -127,7 +127,7 @@ async function createOtherRelationships() {
           into {{ bucket }}/{{ otherTargetPrefix(row) }}
         </p>
         <p v-if="row.state === 'done'" class="text-xs text-muted-foreground">
-          Progress shows in the bucket settings under Sources and transfers.
+          See Sources and transfers in the bucket settings.
         </p>
         <label
           v-if="offerPlaintext(row) && (row.state === 'ready' || row.state === 'error')"
@@ -151,8 +151,5 @@ async function createOtherRelationships() {
       The copies marked to be stored unencrypted are written into {{ bucket }} without encryption. Anyone who may read
       this bucket can read them without a key.
     </Notice>
-    <p class="border-t border-border-subtle px-3 py-1.5 text-xs text-muted-foreground">
-      Each import becomes a sync relationship; created ones appear under the bucket's sync status.
-    </p>
   </section>
 </template>

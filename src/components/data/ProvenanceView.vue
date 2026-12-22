@@ -470,7 +470,7 @@ const CardView = defineComponent({
         detail.push(h('span', { class: 'relative z-10' }, [`${found.name} `, h(ExternalLink, { href: found.url, label: found.value, class: 'font-mono' })]))
       }
       if (view.fold) {
-        detail.unshift(h('button', { type: 'button', class: 'relative z-10 text-primary hover:underline', 'aria-expanded': view.fold.open, onClick: () => toggleFold(view.fold!.key) }, view.fold.open ? 'Hide the files' : 'Show the files'))
+        detail.unshift(h('button', { type: 'button', class: 'relative z-10 text-primary hover:underline', 'aria-expanded': view.fold.open, onClick: () => toggleFold(view.fold!.key) }, view.fold.open ? 'Hide files' : 'Show files'))
       }
       // Steps made by a run of an input read as upstream; the icon still tells a run from a file.
       const head = [
@@ -565,20 +565,20 @@ const legend = computed(() => {
   <div class="space-y-4">
     <SectionHeading v-if="start.kind === 'dataset'" id="provenance-heading" title="Provenance" :icon="GitBranch" :info="INFO">
       <template #actions>
-        <Button v-if="!full" size="sm" variant="outline" @click="showFull(true)"><Network class="h-4 w-4" /> Show full graph</Button>
+        <Button v-if="!full" size="sm" variant="outline" @click="showFull(true)"><Network class="h-4 w-4" /> Full graph</Button>
         <Button v-else-if="!walking && unread" size="sm" variant="outline" @click="readDirect"><Network class="h-4 w-4" /> Read the rest</Button>
-        <Button v-else-if="!walking" size="sm" variant="outline" @click="showFull(false)"><Network class="h-4 w-4" /> Show direct steps</Button>
-        <Button size="sm" variant="outline" :disabled="exporting" @click="exportCrate"><Download class="h-4 w-4" /> Export as RO-Crate</Button>
+        <Button v-else-if="!walking" size="sm" variant="outline" @click="showFull(false)"><Network class="h-4 w-4" /> Direct steps</Button>
+        <Button size="sm" variant="outline" :disabled="exporting" @click="exportCrate"><Download class="h-4 w-4" /> Export RO-Crate</Button>
       </template>
     </SectionHeading>
     <div v-else class="flex flex-wrap items-center gap-2">
       <Tooltip :label="INFO">
         <button type="button" class="inline-flex rounded-full text-muted-foreground hover:text-foreground" aria-label="About provenance"><Info class="size-4" /></button>
       </Tooltip>
-      <Button v-if="!full" size="sm" variant="outline" class="ml-auto" @click="showFull(true)"><Network class="h-4 w-4" /> Show full graph</Button>
+      <Button v-if="!full" size="sm" variant="outline" class="ml-auto" @click="showFull(true)"><Network class="h-4 w-4" /> Full graph</Button>
       <Button v-else-if="!walking && unread" size="sm" variant="outline" class="ml-auto" @click="readDirect"><Network class="h-4 w-4" /> Read the rest</Button>
-      <Button v-else-if="!walking" size="sm" variant="outline" class="ml-auto" @click="showFull(false)"><Network class="h-4 w-4" /> Show direct steps</Button>
-      <Button size="sm" variant="outline" :class="full && walking ? 'ml-auto' : ''" :disabled="exporting" @click="exportCrate"><Download class="h-4 w-4" /> Export as RO-Crate</Button>
+      <Button v-else-if="!walking" size="sm" variant="outline" class="ml-auto" @click="showFull(false)"><Network class="h-4 w-4" /> Direct steps</Button>
+      <Button size="sm" variant="outline" :class="full && walking ? 'ml-auto' : ''" :disabled="exporting" @click="exportCrate"><Download class="h-4 w-4" /> Export RO-Crate</Button>
     </div>
     <Notice v-if="exportError" tone="error">{{ exportError }}</Notice>
     <p v-else-if="exported" role="status" class="text-xs text-muted-foreground">Saved as provenance.zip.</p>

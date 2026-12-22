@@ -202,7 +202,7 @@ describe('placement rule editor', () => {
     await pick(root, 'Location of card 1', 'eu-west')
 
     expect(content(root)).toContain('Matches 1 of 2 nodes.')
-    expect(content(root)).toContain('This policy admits 1 of 2 nodes right now.')
+    expect(content(root)).toContain('Allowed 1 of 2 nodes')
   })
 
   it('counts and offers no device', async () => {
@@ -272,7 +272,7 @@ describe('placement rule editor', () => {
     const root = await render()
 
     const text = content(root)
-    expect(text).toContain('No node has joined this realm yet')
+    expect(text).toContain('No nodes')
     expect(text).not.toContain('One node')
     expect(text).not.toContain('Matches 0 of 0')
     expect(hostNodes(root).filter((entry) => entry.tag === 'select')).toHaveLength(0)
@@ -283,8 +283,8 @@ describe('placement rule editor', () => {
     const root = await render()
     const text = content(root)
 
-    expect(text).toContain('Copies may be stored on')
-    expect(text).toContain('anything not listed is excluded.')
+    expect(text).toContain('Allowed nodes')
+    expect(text).toContain('Match any rule')
     expect(text).toContain('Allow')
     expect(text).not.toContain('Learn about')
     expect(text).not.toContain('Forbid')

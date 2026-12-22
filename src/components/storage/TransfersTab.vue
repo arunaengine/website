@@ -73,7 +73,7 @@ const stagingOpen = ref(false)
   <div class="space-y-3">
     <div class="flex flex-wrap items-center justify-between gap-2">
       <p class="text-xs text-muted-foreground">
-        Data copied into or out of this bucket. Only syncs you created are listed.
+        Only your syncs are listed
       </p>
       <div class="flex flex-wrap items-center gap-2">
         <OptionToggle
@@ -93,8 +93,7 @@ const stagingOpen = ref(false)
             <DropdownMenuItem class="items-start" @click="syncOpen = true">
               <ArrowLeftRight class="mt-0.5 h-3.5 w-3.5" />
               <span>
-                <span class="block">Sync with another node</span>
-                <span class="block text-xs text-muted-foreground">Copy files to or from another node.</span>
+                <span class="block">Sync between nodes</span>
               </span>
             </DropdownMenuItem>
             <DropdownMenuItem
@@ -104,8 +103,7 @@ const stagingOpen = ref(false)
             >
               <CloudDownload class="mt-0.5 h-3.5 w-3.5" />
               <span>
-                <span class="block">Stage from a connector</span>
-                <span class="block text-xs text-muted-foreground">Copy data in from outside storage.</span>
+                <span class="block">Stage from connector</span>
               </span>
             </DropdownMenuItem>
           </DropdownMenuContent>
@@ -116,8 +114,7 @@ const stagingOpen = ref(false)
 
     <EmptyState
       v-if="kind === 'all' && allEmpty"
-      title="Nothing is copied into or out of this bucket"
-      :description="readsOnly ? undefined : 'Use Add to create a second bucket that follows this one, or to stage data.'"
+      title="No transfers listed"
     />
 
     <SyncsTab

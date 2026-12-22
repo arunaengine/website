@@ -99,20 +99,16 @@ async function releaseCopy() {
 
 <template>
   <section>
-    <SectionHeading title="Placement enforcement on this node" :icon="ShieldAlert" :level="3">
+    <SectionHeading title="Local enforcement" :icon="ShieldAlert" :level="3">
       <template #actions>
         <Button variant="outline" size="sm" :disabled="busy" @click="revalidateAll">
-          <RotateCcw class="size-3.5" /> {{ busy ? 'Checking again…' : 'Check every copy again' }}
+          <RotateCcw class="size-3.5" /> {{ busy ? 'Checking again…' : 'Recheck copies' }}
         </Button>
       </template>
     </SectionHeading>
     <div class="surface">
 
     <div class="space-y-4 px-5 py-4">
-      <p class="text-xs text-muted-foreground">
-        A copy that no longer fits its rules is held back here, never moved or deleted.
-        <DocsLink icon topic="where-data-lives" section="Placement policies" class="ml-0.5" />
-      </p>
 
       <div v-if="loading && !diagnostics" class="space-y-2"><Skeleton class="h-16" /><Skeleton class="h-32" /></div>
       <ErrorPanel v-else-if="loadError" :message="loadError" @retry="() => load()" />
@@ -127,7 +123,7 @@ async function releaseCopy() {
         </div>
 
         <div class="grid gap-3 sm:grid-cols-2" :class="diagnostics.quarantined && diagnostics.unresolved_departed ? 'lg:grid-cols-4' : diagnostics.quarantined || diagnostics.unresolved_departed ? 'lg:grid-cols-3' : ''">
-          <StatCard label="Copies looked at" :value="formatNumber(diagnostics.observed)" />
+          <StatCard label="Copies checked" :value="formatNumber(diagnostics.observed)" />
           <StatCard label="Stored here" :value="formatNumber(diagnostics.registered)" />
           <StatCard v-if="diagnostics.quarantined" label="Held back" :value="formatNumber(diagnostics.quarantined)" />
           <StatCard v-if="diagnostics.unresolved_departed" label="Owner left the realm" :value="formatNumber(diagnostics.unresolved_departed)" />
@@ -167,7 +163,7 @@ async function releaseCopy() {
             </tbody>
           </table>
         </div>
-        <EmptyState v-else compact title="This node holds no copy back right now." />
+        <EmptyState v-else compact title="No copies withheld" />
 
         <div v-if="diagnostics.cursor" class="flex justify-end">
           <Button variant="outline" size="sm" :disabled="loading" :aria-busy="loading" @click="load(diagnostics.cursor)">
@@ -187,7 +183,7 @@ async function releaseCopy() {
     <Dialog :open="releaseTarget !== null" @update:open="(value: boolean) => { if (!value && !busy) releaseTarget = null }">
       <DialogContent class="max-w-md">
         <DialogHeader>
-          <DialogTitle :icon="Unlink">Release this copy?</DialogTitle>
+          <DialogTitle :icon="Unlink">Release copy</DialogTitle>
           <DialogDescription>
             This node stops holding the exact version below. If it was the last one held back,
             governed data is served again here.

@@ -180,7 +180,7 @@ async function confirm() {
     <Dialog :open="pending !== null" @update:open="(open: boolean) => !open && (pending = null)">
       <DialogContent class="max-w-md">
         <DialogHeader>
-          <DialogTitle :icon="LockKeyhole">{{ pending?.action === 'rotate' ? 'Rotate the bucket key?' : 'Change the encryption?' }}</DialogTitle>
+          <DialogTitle :icon="LockKeyhole">{{ pending?.action === 'rotate' ? 'Rotate bucket key' : 'Change encryption' }}</DialogTitle>
           <DialogDescription>
             {{ pending?.action === 'rotate' ? 'Open uploads must finish first.' : 'Open uploads must finish first; new writes follow the new setting.' }}
           </DialogDescription>

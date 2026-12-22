@@ -259,7 +259,7 @@ async function loadObjects(more = false) {
     if (requestId === listRequestId) {
       if (targetNode && isS3NetworkError(err)) {
         listError.value =
-          'The hosting node\'s S3 endpoint is unreachable from this browser, or it does not allow cross-origin browsing.'
+          'Browser cannot reach S3 or cross-origin access is blocked.'
       } else {
         listError.value = s3ErrorMessage(err)
         if (isS3AuthError(err)) emit('auth-error')
@@ -439,7 +439,6 @@ const isEmpty = computed(
       v-else-if="!groupsLoading && !hasGroups"
       compact
       title="Join a group to browse data."
-      description="Buckets belong to a group."
     />
     <ObjectBrowserSkeleton v-else-if="contextBusy || !contextReady" :sidebar="!controlled" />
     <EmptyState v-else-if="!effectiveEndpoint" compact title="This node does not advertise an S3 endpoint." />
@@ -470,11 +469,11 @@ const isEmpty = computed(
             <Button variant="ghost" size="sm" :disabled="realm.loading.value" @click="realm.loadMore()">Load more</Button>
           </li>
         </ul>
-        <EmptyState v-else compact title="No buckets in this group yet." />
+        <EmptyState v-else compact title="No group buckets" />
       </aside>
 
       <div class="min-w-0">
-        <EmptyState v-if="!activeBucket" class="h-full" title="Select a bucket to browse its files" />
+        <EmptyState v-if="!activeBucket" class="h-full" title="Choose a bucket" />
         <template v-else>
           <div class="flex min-w-0 items-center gap-2 pb-2">
             <Breadcrumbs :bucket="activeBucket" :path="prefix" @navigate="navigateTo" />

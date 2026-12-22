@@ -119,14 +119,14 @@ describe('bucket encryption tab', () => {
     const missing = await render('missing')
     expect(missing).toContain('does not report its encryption')
     expect(missing).not.toContain('Off')
-    expect(await render('failed')).toContain('unknown until the node answers')
+    expect(await render('failed')).toContain('Waiting for node. Encryption unknown')
   })
 
   it('keeps the unconfirmed unlock and a way to read again when the state read fails', async () => {
     outcomeUnknown.value = true
     const root = await mount('failed')
 
-    expect(content(root)).toContain('The last unlock was not confirmed')
+    expect(content(root)).toContain('Unlock unconfirmed')
     expect(content(root)).toContain('Unlocking stays blocked')
     await click(element(root, (node) => node.props.label === 'Read the state again'))
     expect(load).toHaveBeenCalledOnce()
@@ -136,7 +136,7 @@ describe('bucket encryption tab', () => {
     const admin = { holder: true, ready_copy: true, admin: true }
     const text = await render('stale', encrypted({ caller: admin }))
 
-    expect(text).toContain('This state may be out of date')
+    expect(text).toContain('Possibly outdated')
     expect(text).toContain('The node did not answer.')
     expect(text).toContain('Unknown')
     expect(text).not.toContain('Locked since restart')
@@ -152,7 +152,7 @@ describe('bucket encryption tab', () => {
     expect(text).toContain('Compression: zstd level 3, applied as level 4 in Pithos')
     expect(text).toContain('Key holders: 1 ready, 0 without a key, others unknown')
     expect(text).toContain('Not met')
-    expect(text).toContain('you may unlock, extend and lock')
+    expect(text).toContain('Your key is ready')
     expect(text).toContain('A node restart locks vault-locked buckets.')
   })
 
@@ -229,7 +229,7 @@ describe('bucket encryption tab', () => {
 
   it('tells a key holder about their copy only on an encrypted bucket', async () => {
     const holder = { holder: true, ready_copy: false, admin: true }
-    expect(await render('ready', encrypted({ caller: holder }))).toContain('your copy is not ready')
+    expect(await render('ready', encrypted({ caller: holder }))).toContain('next unlock')
     expect(await render('ready', encrypted({ mode: 'off', caller: holder }))).not.toContain('your copy is not ready')
   })
 

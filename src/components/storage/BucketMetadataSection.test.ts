@@ -96,7 +96,7 @@ describe('bucket description from its dataset', () => {
     const { root } = await mountApp(component, { props: { bucket: 'bakta-database', nodeId: null, canAdmin: true } })
     await flush()
 
-    expect(content(root)).toContain('cannot be read now: the dataset could not be read now')
+    expect(content(root)).toContain('Linked dataset unavailable')
     const edit = anchors(root).find((anchor) => anchor.text.includes('Edit the dataset'))
     expect(JSON.parse(String(edit?.to))).toEqual({ name: 'dataset-edit', params: { id: DATASET } })
   })
@@ -107,10 +107,10 @@ describe('bucket description from its dataset', () => {
     await flush()
     const toggle = () => element(root, (node) => node.tag === 'input' && node.props.type === 'checkbox')
 
-    expect(content(root)).toContain('No dataset describes this bucket yet')
+    expect(content(root)).toContain('No linked dataset')
     expect(toggle().props.disabled).toBe(true)
-    expect(content(root)).toContain('Link an existing dataset')
-    await click(button(root, 'Describe this bucket'))
+    expect(content(root)).toContain('Link dataset')
+    await click(button(root, 'Describe bucket'))
     expect(element(root, (node) => node.props['data-mode'] === 'describe')).toBeTruthy()
 
     await click(button(root, 'Finish the form'))
@@ -126,7 +126,7 @@ describe('bucket description from its dataset', () => {
     await flush()
 
     await click(element(root, (node) => node.tag === 'input' && node.props.type === 'checkbox'))
-    await click(button(root, 'Add a link rule'))
+    await click(button(root, 'Add rule'))
     await click(button(root, 'Use these rules'))
     await flush()
     expect(aruna.putBucketMetadata).not.toHaveBeenCalled()
@@ -153,7 +153,7 @@ describe('bucket description from its dataset', () => {
     epoch.value += 1
     await flush()
     expect(content(root)).not.toContain('Annotation database')
-    expect(element(root, (node) => String(node.props.label).startsWith('Reading the description'))).toBeTruthy()
+    expect(element(root, (node) => String(node.props.label).startsWith('Loading description'))).toBeTruthy()
 
     epoch.value += 1
     await flush()
@@ -161,7 +161,7 @@ describe('bucket description from its dataset', () => {
     await flush()
     earlier(linkedAnswer)
     await flush()
-    expect(content(root)).toContain('No dataset describes this bucket yet')
+    expect(content(root)).toContain('No linked dataset')
     expect(content(root)).not.toContain('Annotation database')
   })
 })

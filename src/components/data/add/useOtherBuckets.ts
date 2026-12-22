@@ -136,10 +136,10 @@ export function useOtherBuckets(options: {
   function syncCreateError(err: unknown): string {
     if (err instanceof ApiError) {
       if (err.status === 409) return 'This sync relationship already exists.'
-      if (err.status === 501) return 'Reference mode is not supported by the source node yet.'
-      if (err.status === 502) return 'The source node could not reach the node of this bucket right now.'
+      if (err.status === 501) return 'Source node lacks reference support'
+      if (err.status === 502) return 'Source node cannot reach destination'
       if (err.status === 401 || err.status === 403) {
-        return copyRefusal(err) ?? 'You need read access on the source bucket to import from it.'
+        return copyRefusal(err) ?? 'Source bucket read access required'
       }
       return err.message
     }

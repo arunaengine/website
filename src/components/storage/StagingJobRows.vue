@@ -169,7 +169,6 @@ function percent(job: StagingJob): number {
     <EmptyState
       v-else-if="!quiet"
       :title="noRegistry ? 'The node does not list staging jobs.' : 'No staging job writes into this bucket.'"
-      description="Staging copies data from outside storage into a bucket."
     />
   </template>
   <div v-else class="surface overflow-hidden">

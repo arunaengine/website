@@ -464,7 +464,7 @@ describe('delete dialog', () => {
       key: 'a.txt',
       bytes: 1024,
     })
-    expect(content(root)).toContain('1\u00a0KiB count against your quota')
+    expect(content(root)).toContain('1\u00a0KiB still count toward quota')
 
     await click(confirmButton(root))
 
@@ -521,7 +521,7 @@ describe('delete dialog', () => {
 
     await choose(root, 'delete-version')
     // The current version is the default, and it says what removing it does.
-    expect(content(root)).toContain('makes the previous version current')
+    expect(content(root)).toContain('Removing the current version restores the previous one')
     const older = element(
       root,
       (node) => node.tag === 'input' && node.props.value === '01OLDER00000',
@@ -590,7 +590,7 @@ describe('delete dialog', () => {
     deleteApiBase.value = null
     const closed = await open({ kind: 'object', bucket: 'reef', nodeId: 'node-far', key: 'a.txt' })
     await choose(closed.root, 'delete-permanently')
-    expect(content(closed.root)).toContain('runs on the node that holds this bucket')
+    expect(content(closed.root)).toContain('Open the bucket on its hosting node to delete permanently')
 
     deleteApiBase.value = 'https://api.node-far'
     const { root } = await open({ kind: 'object', bucket: 'reef', nodeId: 'node-far', key: 'a.txt' })
@@ -743,7 +743,6 @@ describe('delete dialog', () => {
     })
     const { root } = await open({ kind: 'folder', bucket: 'reef', nodeId: null, key: 'a/', option: 'delete-permanently' })
     const text = content(root)
-    expect(text).toContain('at least 10 files')
     expect(text).toContain('Your storage holds at least 10 files')
     expect(text).toContain('Some storage files stay because other links or files still use them.')
   })

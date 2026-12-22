@@ -185,7 +185,7 @@ describe('imports from other buckets', () => {
     expect(state.otherRows.value.map((row) => row.error)).toEqual([
       'The source bucket is encrypted and the target bucket is not, so the copy was refused. A key holder of the source bucket may store it unencrypted instead.',
       'Only key holders of the source bucket may store a copy unencrypted.',
-      'You need read access on the source bucket to import from it.',
+      'Source bucket read access required',
     ])
   })
 })

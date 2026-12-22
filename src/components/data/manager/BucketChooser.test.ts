@@ -9,8 +9,7 @@ describe('bucket chooser', () => {
     const html = await renderToString(createSSRApp(BucketChooser))
     const text = html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ')
 
-    expect(text).toContain('No bucket open')
-    expect(text).toContain('Choose a bucket to see its files.')
+    expect(text).toContain('Choose a bucket')
     expect(html).not.toContain('<a')
     expect(html).not.toContain('<ul')
   })

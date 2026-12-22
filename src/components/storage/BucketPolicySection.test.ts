@@ -104,7 +104,7 @@ describe('bucket policy section', () => {
 
     const text = content(await render())
 
-    expect(text).toContain('Where copies may be stored')
+    expect(text).toContain('Allowed copy locations')
     expect(text).toContain('Copies inside the EU')
     expect(text).toContain('Realm')
     expect(text).not.toContain(digestOne)
@@ -144,7 +144,7 @@ describe('bucket policy section', () => {
     getBucketPlacement.mockResolvedValue({ bucket: 'reef-survey', generation: 1, policies: [] })
     listPoliciesForGroup.mockResolvedValue([])
 
-    expect(content(await render())).toContain('None: copies of this bucket are not governed')
+    expect(content(await render())).toContain('No bucket policies')
   })
 
   it('reads the default of every node of a distributed bucket and saves it on each with its own generation', async () => {

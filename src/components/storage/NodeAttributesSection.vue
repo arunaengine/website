@@ -93,13 +93,11 @@ async function save() {
   <section class="surface">
     <header class="flex items-center gap-2 border-b border-border-subtle px-5 py-4">
       <h2 class="font-display text-sm font-semibold text-foreground">Node attributes</h2>
-      <span class="text-xs font-normal text-muted-foreground">Matched by placement policies</span>
     </header>
 
     <div class="space-y-4 px-5 py-4">
       <Notice tone="warning">
-        A changed location or label makes that node re-check the copies it holds, and it holds back
-        the ones that no longer fit their rules.
+        Changes trigger a recheck. The node withholds copies that fail.
       </Notice>
 
       <div class="flex flex-wrap items-end gap-3">
@@ -149,7 +147,7 @@ async function save() {
             </Button>
           </div>
         </div>
-        <p v-else class="mt-1.5 text-xs text-muted-foreground">This node publishes no label.</p>
+        <p v-else class="mt-1.5 text-xs text-muted-foreground">No published labels</p>
       </div>
 
       <RefusalNote v-if="saveError" :message="saveError" />
@@ -160,7 +158,6 @@ async function save() {
           <Spinner v-if="saving === selected" label="Saving the attributes" class="text-current" /><Save v-else class="size-3.5" /> Save attributes
         </Button>
         <Button variant="ghost" size="sm" :disabled="!dirty || busy" @click="reset">Reset</Button>
-        <span v-if="!dirty" class="text-xs text-muted-foreground">Nothing changed yet.</span>
       </div>
     </div>
   </section>

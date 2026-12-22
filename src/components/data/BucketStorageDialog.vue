@@ -70,7 +70,7 @@ function apply() {
   <Dialog :open="open" @update:open="emit('update:open', $event)">
     <DialogContent class="max-w-3xl">
       <DialogHeader>
-        <DialogTitle :icon="HardDrive">Where should this bucket be stored?</DialogTitle>
+        <DialogTitle :icon="HardDrive">Bucket storage</DialogTitle>
         <DialogDescription>
           Each node creates its own bucket, so each can fail.
           <StorageFeatureLink question="nodes" class="ml-1" />

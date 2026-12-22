@@ -144,7 +144,7 @@ function linked(answer: BucketMetadataAnswer) {
   <section>
     <SectionHeading title="Description" :icon="FileJson2" />
     <div class="surface space-y-4 p-5">
-    <Spinner v-if="state === 'loading'" show-label label="Reading the description…" />
+    <Spinner v-if="state === 'loading'" show-label label="Loading description" />
     <Notice v-else-if="state === 'failed'" tone="error">The description could not be read: {{ failure }}</Notice>
     <template v-else>
       <div v-if="datasetId" class="space-y-3">
@@ -171,7 +171,7 @@ function linked(answer: BucketMetadataAnswer) {
             </dd>
           </dl>
         </template>
-        <Notice v-else tone="warning">The dataset that describes this bucket cannot be read now{{ unavailable ? `: ${unavailable}` : '' }}.</Notice>
+        <Notice v-else tone="warning">Linked dataset unavailable{{ unavailable ? `: ${unavailable}` : '' }}.</Notice>
         <div class="flex flex-wrap gap-2">
           <Button v-if="canAdmin" variant="outline" size="sm" as-child>
             <RouterLink :to="{ name: 'dataset-edit', params: { id: datasetId } }"><Pencil class="h-3.5 w-3.5" /> Edit the dataset</RouterLink>
@@ -182,10 +182,10 @@ function linked(answer: BucketMetadataAnswer) {
         </div>
       </div>
       <template v-else>
-        <EmptyState compact bare class="!p-0" :icon="FileJson2" title="No dataset describes this bucket yet" description="A dataset holds its title, description, version, license and identifiers.">
+        <EmptyState compact bare class="!p-0" :icon="FileJson2" title="No linked dataset">
           <div v-if="canAdmin && !choosing" class="flex flex-wrap gap-2">
-            <Button size="sm" @click="choosing = 'describe'"><FilePlus2 class="h-3.5 w-3.5" /> Describe this bucket</Button>
-            <Button variant="outline" size="sm" @click="choosing = 'link'"><Link2 class="h-3.5 w-3.5" /> Link an existing dataset</Button>
+            <Button size="sm" @click="choosing = 'describe'"><FilePlus2 class="h-3.5 w-3.5" /> Describe bucket</Button>
+            <Button variant="outline" size="sm" @click="choosing = 'link'"><Link2 class="h-3.5 w-3.5" /> Link dataset</Button>
           </div>
         </EmptyState>
         <BucketDatasetForm
@@ -200,15 +200,15 @@ function linked(answer: BucketMetadataAnswer) {
       </template>
       <div class="grid items-center gap-x-6 gap-y-2 border-t border-border-subtle pt-3 text-sm sm:grid-cols-[7rem_1fr_auto]">
         <span class="text-muted-foreground">Identifier links</span>
-        <span>{{ ruleCount ? `${ruleCount} ${ruleCount === 1 ? 'rule' : 'rules'}` : 'None yet' }}</span>
+        <span>{{ ruleCount ? `${ruleCount} ${ruleCount === 1 ? 'rule' : 'rules'}` : 'None' }}</span>
         <Button v-if="canAdmin && !editingRules" variant="outline" size="sm" @click="editingRules = true">
-          <Link2 class="h-3.5 w-3.5" /> {{ ruleCount ? 'Edit link rules' : 'Add a link rule' }}
+          <Link2 class="h-3.5 w-3.5" /> {{ ruleCount ? 'Edit link rules' : 'Add rule' }}
         </Button>
       </div>
       <label v-if="canAdmin && state === 'ready'" class="flex items-center gap-4 border-t border-border-subtle pt-4 text-sm">
         <span class="min-w-0 flex-1">
           <span class="block font-medium text-foreground">Show as database</span>
-          <span class="block text-[13px] leading-[18px] text-muted-foreground">{{ datasetId ? 'Lists the bucket under Databases, with its releases.' : 'Lists the bucket under Databases. Describe it as a dataset first.' }}</span>
+          <span class="block text-[13px] leading-[18px] text-muted-foreground">{{ datasetId ? 'Also shows its releases' : 'Requires a dataset' }}</span>
         </span>
         <Switch v-model:checked="draftDatabase" :disabled="!datasetId" aria-label="Show as database" />
       </label>
@@ -222,7 +222,6 @@ function linked(answer: BucketMetadataAnswer) {
       <div v-if="canAdmin && (busy || changed || savedNow || draftParser !== undefined)" class="flex items-center justify-end gap-2">
         <Spinner v-if="busy" />
         <span v-else-if="savedNow && !changed" role="status" class="text-xs text-muted-foreground">Saved.</span>
-        <span v-else-if="draftParser !== undefined" class="text-xs text-muted-foreground">Press Save to keep the rules.</span>
         <Button variant="ghost" size="sm" :disabled="busy || !changed" @click="discard">Discard</Button>
         <Button size="sm" :disabled="busy || !changed" @click="save">Save</Button>
       </div>

@@ -186,8 +186,7 @@ async function replicate() {
       <EmptyState
         v-else-if="missing"
         compact
-        title="Nothing recorded for this file."
-        description="Either this node does not know it, or it cannot say where files are stored yet."
+        title="Storage locations unknown"
       />
       <ErrorPanel v-else-if="loadError" :message="loadError" @retry="load" />
       <template v-else-if="summary">

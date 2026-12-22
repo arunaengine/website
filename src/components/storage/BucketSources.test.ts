@@ -33,7 +33,6 @@ describe('bucket sources', () => {
     sources.value = []
     complete.value = true
     expect(await text()).toContain('No sync or storage folder feeds this bucket')
-    expect(await text()).toContain('show it in their origin')
 
     complete.value = false
     expect(await text()).not.toContain('No sync or storage folder')

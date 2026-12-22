@@ -334,7 +334,7 @@ const details = computed(() => props.folder ? [
   { label: 'Node', value: nodeName(props.nodeId) },
 ] : [
   { label: 'Size', icon: HardDrive, value: shownSize.value === undefined ? '' : formatBytes(shownSize.value) },
-  { label: 'Last modified', icon: CalendarDays, value: shownModified.value ? `${formatDateTime(shownModified.value)} (${relativeTime(shownModified.value.toISOString())})` : '' },
+  { label: 'Last modified', icon: CalendarDays, value: shownModified.value ? formatDateTime(shownModified.value) : '' },
   { label: 'Content type', icon: FileText, value: head.value?.contentType || '' },
 ])
 // The origin answer of the shown version, read by the origin section below the details.
@@ -384,7 +384,7 @@ const generalItems = computed<Detail[]>(() => [
     </template>
     <template #actions>
       <Button v-if="props.browseHref" variant="outline" size="sm" as-child>
-        <RouterLink :to="props.browseHref" @click="openBrowser"><FolderOpen class="h-4 w-4" /> Open in the data browser</RouterLink>
+        <RouterLink :to="props.browseHref" @click="openBrowser"><FolderOpen class="h-4 w-4" /> Open in Data</RouterLink>
       </Button>
       <Button v-if="notebookLink && !previewMode" variant="outline" size="sm" as-child>
         <RouterLink :to="notebookLink" @click="leave"><NotebookPen class="h-4 w-4" /> Open notebook</RouterLink>

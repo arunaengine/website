@@ -132,7 +132,7 @@ describe('file origin provenance', () => {
     const root = await render()
     expect(content(root)).not.toContain('provenance https://')
 
-    await click(button(root, 'Show provenance'))
+    await click(button(root, 'Provenance'))
     expect(content(root)).toContain('provenance https://w3id.org/aruna/data/arn:aruna:realm1:node1:s3/spire/a.tsv@v1')
   })
 
@@ -140,7 +140,7 @@ describe('file origin provenance', () => {
     state.value = 'ready'
     origin.value = response({ global_id: 'https://w3id.org/aruna/data/realm1/01K8Y2' })
     const root = await render()
-    await click(button(root, 'Show provenance'))
+    await click(button(root, 'Provenance'))
 
     expect(content(root)).toContain('provenance https://w3id.org/aruna/data/realm1/01K8Y2')
   })

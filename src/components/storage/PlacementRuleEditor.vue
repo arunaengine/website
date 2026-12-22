@@ -202,7 +202,6 @@ async function publish() {
           id="policy-name"
           v-model="name"
           class="mt-1"
-          placeholder="Copies inside the EU"
           required
           aria-required="true"
         />
@@ -218,9 +217,9 @@ async function publish() {
     <section class="space-y-3">
       <div class="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <h4 class="text-sm font-semibold text-foreground">Copies may be stored on</h4>
+          <h4 class="text-sm font-semibold text-foreground">Allowed nodes</h4>
           <p class="mt-1 text-xs text-muted-foreground">
-            Nodes that fit any rule below; anything not listed is excluded.
+            Match any rule
           </p>
         </div>
         <Button size="sm" variant="outline" @click="addCard">
@@ -266,7 +265,7 @@ async function publish() {
         </div>
 
         <p v-if="!nodes.length" class="text-xs text-muted-foreground">
-          No node has joined this realm yet, so there is nothing to pick.
+          No nodes
         </p>
 
         <Select
@@ -290,7 +289,7 @@ async function publish() {
               @update:model-value="(value: string) => setField(index, 'location', value)"
             />
             <p v-else class="flex h-9 items-center text-xs text-muted-foreground">
-              No node publishes a location yet.
+              No locations reported
             </p>
             <Select
               v-if="executors.length"
@@ -301,7 +300,7 @@ async function publish() {
               @update:model-value="(value: string) => setField(index, 'executor_kind', value)"
             />
             <p v-else class="flex h-9 items-center text-xs text-muted-foreground">
-              No node advertises an executor yet.
+              No executors reported
             </p>
           </div>
 
@@ -344,7 +343,7 @@ async function publish() {
             >
               <Plus class="size-3.5" /> Add label
             </Button>
-            <p v-else class="text-xs text-muted-foreground">No node publishes a label yet.</p>
+            <p v-else class="text-xs text-muted-foreground">No labels reported</p>
           </div>
         </template>
 
@@ -354,7 +353,7 @@ async function publish() {
       </article>
 
       <p v-if="nodes.length" class="text-xs font-medium text-foreground">
-        This policy admits {{ matched }} of {{ nodes.length }} nodes right now.
+        Allowed {{ matched }} of {{ nodes.length }} nodes
       </p>
     </section>
 
@@ -365,8 +364,7 @@ async function publish() {
 
     <div class="space-y-2">
       <Notice tone="info">
-        Publishing creates a new policy id. Buckets keep the one they carry until you attach the
-        new one.
+        New policy ID. Existing buckets keep their policies until reassigned.
         <DocsLink icon topic="where-data-lives" section="Placement policies" class="ml-0.5" />
       </Notice>
       <Button :disabled="publishing || !nodes.length || shownProblems.length > 0" @click="publish">

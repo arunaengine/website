@@ -87,13 +87,13 @@ const groupDefault = computed(() => targetLabel(groupTarget.value, backends.valu
         <Skeleton v-if="!loaded" class="h-4 w-40" />
         <p v-else class="text-sm text-foreground">{{ groupDefault }}</p>
         <p class="mt-0.5 text-xs text-muted-foreground">
-          Where new uploads go unless a rule below says otherwise.
+          New uploads unless overridden
           <RouterLink
             v-if="props.groupId"
             :to="{ name: 'group', params: { id: props.groupId }, query: { tab: 'storage' } }"
             class="font-medium text-primary hover:underline"
           >
-            Change it on the group Storage tab
+            Group storage
           </RouterLink>
           <DocsLink icon topic="where-data-lives" section="Storage backend" class="ml-0.5" />
         </p>
@@ -102,7 +102,7 @@ const groupDefault = computed(() => targetLabel(groupTarget.value, backends.valu
 
     <section class="surface">
       <header class="flex items-center gap-2 border-b border-border-subtle px-5 py-4">
-        <h2 class="font-display text-sm font-semibold text-foreground">Rules for this bucket</h2>
+        <h2 class="font-display text-sm font-semibold text-foreground">Bucket rules</h2>
       </header>
       <div class="px-5 py-4">
         <BucketRoutingSection open :bucket="props.bucket" :group-id="props.groupId" :node-id="node" />

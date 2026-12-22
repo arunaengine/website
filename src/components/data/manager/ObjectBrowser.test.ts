@@ -317,7 +317,7 @@ describe('a table bucket in the object browser', () => {
     const folders = ref([{ prefix: '_tables/', name: '_tables' }])
     const root = await render({ bucketKind: ref('table'), folders, visibleFolders: folders, objects: ref([]), visibleObjects: ref([]) })
 
-    expect(content(root)).toContain('No files here besides the tables.')
+    expect(content(root)).toContain('Only tables here')
     expect(content(root)).not.toContain('in this folder')
   })
 
@@ -450,7 +450,7 @@ describe('object browser upload', () => {
     const root = await render({ remoteNodeId: ref('store-1'), remoteBlocked: ref(true) })
     const upload = action(root, 'Upload')
     expect(upload.props.disabled).toBe(true)
-    expect(upload.props.title).toBe('This node cannot be browsed from here, so nothing can be added.')
+    expect(upload.props.title).toBe('Node inaccessible. Adding files unavailable.')
     expect(action(root, 'New folder').props.disabled).toBe(true)
   })
 })

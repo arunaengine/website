@@ -51,14 +51,14 @@ describe('dataset reference coverage', () => {
   it('keeps the node rows behind the disclosure', async () => {
     const root = await render(coverage(['current', 'current', 'current']))
 
-    const toggle = button(root, 'Show the nodes')
+    const toggle = button(root, 'Nodes')
     expect(toggle.props['aria-expanded']).toBe(false)
     expect(rows(root)).toHaveLength(0)
     expect(content(root)).not.toContain('Scope:')
 
     await click(toggle)
 
-    expect(button(root, 'Hide the nodes').props['aria-expanded']).toBe(true)
+    expect(button(root, 'Nodes').props['aria-expanded']).toBe(true)
     expect(rows(root)).toEqual(['node-1', 'node-2', 'node-3'])
     expect(content(root)).toContain('Scope: bucket prefix')
     expect(content(root)).toContain('Forms: content w3id')
@@ -70,7 +70,7 @@ describe('dataset reference coverage', () => {
     expect(content(root)).toContain('Index current on 2 of 3 nodes')
     expect(icons(summary(root))).toEqual(['TriangleAlert'])
 
-    await click(button(root, 'Show the nodes'))
+    await click(button(root, 'Nodes'))
     const behind = element(root, (node) => node.tag === 'li' && content(node).includes('node-3'))
 
     expect(icons(behind)).toEqual(['TriangleAlert'])
@@ -89,12 +89,12 @@ describe('dataset reference coverage', () => {
     const dated = coverage(['current'])
     dated.coverage.node_freshness[0].oldest_status_updated_at_ms = Date.now() - 3_600_000
     const root = await render(dated)
-    await click(button(root, 'Show the nodes'))
+    await click(button(root, 'Nodes'))
 
     expect(content(root)).toContain('as of 1\u00a0hour ago')
 
     const undated = await render(coverage(['current']))
-    await click(button(undated, 'Show the nodes'))
+    await click(button(undated, 'Nodes'))
 
     expect(content(undated)).not.toContain('as of')
     expect(content(undated)).not.toContain('timestamp unavailable')
@@ -114,7 +114,7 @@ describe('dataset reference coverage', () => {
     expect(content(root)).toContain('Index freshness was not reported')
     expect(icons(summary(root))).toEqual(['TriangleAlert'])
 
-    await click(button(root, 'Show the nodes'))
+    await click(button(root, 'Nodes'))
 
     expect(content(root)).toContain('No node reported its index state.')
   })

@@ -218,13 +218,13 @@ describe('provenance view', () => {
     expect(content(root)).not.toContain('Reading')
     expect(aruna.getVersionOrigin).not.toHaveBeenCalledWith(z)
 
-    await click(button(root, 'Show full graph'))
-    await vi.waitFor(() => expect(content(root)).toContain('Show direct steps'))
+    await click(button(root, 'Full graph'))
+    await vi.waitFor(() => expect(content(root)).toContain('Direct steps'))
     expect(aruna.getVersionOrigin).toHaveBeenCalledWith(z)
     expect(content(root)).toContain('UpstreamHide inputsDownload')
     expect(content(root)).toContain('z.fa')
 
-    await click(button(root, 'Show direct steps'))
+    await click(button(root, 'Direct steps'))
     expect(content(root)).not.toContain('z.fa')
   })
 
@@ -260,8 +260,8 @@ describe('provenance view', () => {
     expect(calls).toContain('run d')
     expect(calls).not.toContain('z1')
 
-    await click(button(root, 'Show full graph'))
-    await vi.waitFor(() => expect(content(root)).toContain('Show direct steps'))
+    await click(button(root, 'Full graph'))
+    await vi.waitFor(() => expect(content(root)).toContain('Direct steps'))
     // Both files of one level are read before the run that made one of them.
     expect(calls.indexOf('z2')).toBeLessThan(calls.indexOf('run e'))
     expect(content(root)).toContain('Upstreamq1')
@@ -275,7 +275,7 @@ describe('provenance view', () => {
     await vi.waitFor(() => expect(content(root)).not.toContain('Reading'))
     expect(calls).toContain('run d')
 
-    await click(button(root, 'Show full graph'))
+    await click(button(root, 'Full graph'))
     await vi.waitFor(() => expect(content(root)).toMatch(/Reading the full graph, level 6: \d+ steps read, 1 waiting/))
     await click(button(root, 'Stop'))
     release()
@@ -289,7 +289,7 @@ describe('provenance view', () => {
     vi.stubGlobal('document', { body: { append: (node: unknown) => created.push(node) }, createElement: () => ({ click: vi.fn(), remove: vi.fn() }) })
     vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: () => 'blob:x', revokeObjectURL: vi.fn() }))
     const root = await render()
-    await click(button(root, 'Export as RO-Crate'))
+    await click(button(root, 'Export RO-Crate'))
     vi.unstubAllGlobals()
 
     expect(aruna.downloadProvenanceCrate).toHaveBeenCalledWith({ version: START })
@@ -350,7 +350,7 @@ describe('provenance view', () => {
     const root = await render()
     // Directly, the database files sit in their release's frame, made by a run marked upstream.
     await vi.waitFor(() => expect(content(root)).toContain('Prepare Bakta DB 6.0 light'))
-    expect(content(root)).toContain('66 filesShow the files')
+    expect(content(root)).toContain('66 filesShow files')
     expect(content(root)).not.toContain('Release 6.0 light')
     expect(content(root)).toContain('UpstreamHide inputsPrepare Bakta DB 6.0 light')
     // The archive the run unpacked is closed but shows the source it was downloaded from.
@@ -360,7 +360,7 @@ describe('provenance view', () => {
     await vi.waitFor(() => expect(content(root)).toContain('zenodo.org'))
     const text = content(root)
 
-    expect(text).toContain('66 filesShow the files')
+    expect(text).toContain('66 filesShow files')
     expect(text).toContain('Downloaded')
     expect(text).toContain('genome.fasta')
     expect(text).not.toContain('work/in/genome.fasta')
@@ -378,7 +378,7 @@ describe('provenance view', () => {
     expect(release?.props.to).toEqual({ name: 'dataset', params: { id: 'd1' } })
     expect(nodes(root).some((node) => String(node.props.class).split(' ').includes('break-all'))).toBe(false)
 
-    await click(button(root, 'Show the files'))
+    await click(button(root, 'Show files'))
     expect(content(root)).toContain('/work/in/db/f3')
   })
 

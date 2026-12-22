@@ -5,8 +5,8 @@ import { errorMessage } from '@/lib/utils'
 import type { ConnectorEntry, SourceConnectorSummary, StagingReferenceEntry } from '@/lib/api'
 
 export const STRATEGY_OPTIONS = [
-  { value: 'snapshot', label: 'Snapshot: copy the source into the bucket' },
-  { value: 'reference', label: 'Reference: register without copying; read on demand' },
+  { value: 'snapshot', label: 'Snapshot (copy)' },
+  { value: 'reference', label: 'Reference (read at source)' },
 ]
 
 export interface ConnectorStagingRow {

@@ -95,7 +95,7 @@ describe('connector entries browser', () => {
     await typeValue(filterInput(root), 'scan')
 
     expect(content(root)).toContain('No entries match.')
-    expect(content(root)).not.toContain('This folder is empty.')
+    expect(content(root)).not.toContain('Empty folder')
   })
 
   it('shows no empty folder when the listing failed and lists again on Retry', async () => {
@@ -103,7 +103,7 @@ describe('connector entries browser', () => {
     const { root } = await mountApp(browser, { props: { groupId: 'g-1', connectorId: 'c-1' } })
     await flush()
     expect(content(root)).toContain('connector refused')
-    expect(content(root)).not.toContain('This folder is empty.')
+    expect(content(root)).not.toContain('Empty folder')
 
     listConnectorEntries.mockResolvedValue({ entries: [file('reads.fastq')], truncated: false })
     await click(button(root, 'Retry'))

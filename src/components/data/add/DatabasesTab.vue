@@ -53,7 +53,7 @@ function choose(row: DatabaseRow) {
         <Button size="sm" variant="outline" @click="choose(row)">Add from this database</Button>
       </li>
     </ul>
-    <p v-else class="text-xs text-muted-foreground">No database is listed for you yet.</p>
+    <p v-else class="text-xs text-muted-foreground">No available databases</p>
     <p v-if="!databases.complete.value" class="text-xs text-muted-foreground">The list is partial.</p>
   </div>
 </template>

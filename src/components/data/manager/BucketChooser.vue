@@ -10,8 +10,7 @@ import { Boxes, FolderOpen } from '@lucide/vue'
     <SectionHeading title="Files" :icon="FolderOpen" />
     <div class="surface px-5 py-8 text-center">
       <div class="mb-3 flex justify-center"><IconTile :icon="Boxes" tone="muted" /></div>
-      <p class="text-sm font-medium text-foreground">No bucket open</p>
-      <p class="mt-1 text-sm text-muted-foreground">Choose a bucket to see its files.</p>
+      <p class="text-sm font-medium text-foreground">Choose a bucket</p>
     </div>
   </div>
 </template>

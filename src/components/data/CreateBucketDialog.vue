@@ -78,8 +78,8 @@ const spread = computed(() => choice.value === SPREAD)
 type Kind = 'stored' | 'referenced' | 'table'
 const KINDS = [
   { value: 'stored', label: 'Stored in the realm', icon: Server, line: '' },
-  { value: 'referenced', label: 'Referenced from a source', icon: Link, line: 'Files stay at their source. Aruna reads them in place.' },
-  { value: 'table', label: 'Iceberg tables', icon: Table2, line: 'Tables on one node, changed through the Iceberg catalog.' },
+  { value: 'referenced', label: 'Referenced from a source', icon: Link, line: 'Read at source without copying' },
+  { value: 'table', label: 'Iceberg tables', icon: Table2, line: 'Iceberg tables on one node' },
 ] as const
 // A referenced bucket goes on to the connector import, so it needs connectors shown.
 const { shown } = usePortalFeatures()
@@ -300,7 +300,7 @@ function spreadCreated(outcome: AdmissionResponse) {
                     Own S3 bucket <span class="font-mono text-foreground">{{ ownBucket(rules.get(entry.nodeId)!.template) }}</span>
                     <template v-if="rules.get(entry.nodeId)!.store"> on <span class="whitespace-nowrap">{{ rules.get(entry.nodeId)!.store }}</span></template>
                   </template>
-                  <template v-else>Plain Aruna bucket, no storage rule on this node</template>
+                  <template v-else>Node storage without a rule</template>
                 </span>
               </span>
               <span v-if="freeLabel(entry.nodeId)" class="shrink-0 text-xs text-muted-foreground">{{ freeLabel(entry.nodeId) }}</span>
@@ -314,13 +314,12 @@ function spreadCreated(outcome: AdmissionResponse) {
               <Network class="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
               <span class="min-w-0 flex-1">
                 <span class="block font-medium text-foreground">Spread over several nodes</span>
-                <span class="block text-xs text-muted-foreground">You pick the nodes and copies next.</span>
               </span>
             </label>
           </div>
         </fieldset>
         <Button v-if="spread" variant="outline" @click="storageOpen = true"><Network class="h-4 w-4" /> Change the nodes and copies</Button>
-        <p v-if="!places.length" class="text-xs text-muted-foreground">No reachable realm node is known yet.</p>
+        <p v-if="!places.length" class="text-xs text-muted-foreground">No reachable node known</p>
 
         <RefusalNote v-if="error" :message="error" />
       </div>

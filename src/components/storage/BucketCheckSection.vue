@@ -173,7 +173,7 @@ function cleanUp() {
       </Button>
     </header>
     <div class="space-y-2 px-5 py-4 text-xs text-muted-foreground">
-      <p>Finds files whose stored copy is gone. They show in red in the file list.</p>
+      <p>Finds missing stored copies</p>
       <p v-if="running && progress">Checking files: {{ formatNumber(progress.checked) }} checked</p>
       <Progress
         v-if="running"
@@ -197,7 +197,7 @@ function cleanUp() {
     <Dialog :open="confirming" @update:open="(v: boolean) => (confirming = v)">
       <DialogContent class="max-w-md">
         <DialogHeader>
-          <DialogTitle :icon="Trash2" danger>Clean up broken files?</DialogTitle>
+          <DialogTitle :icon="Trash2" danger>Remove broken files</DialogTitle>
           <DialogDescription>
             The {{ formatNumber(broken) }}{{ brokenMore ? '+' : '' }} broken files are removed from this bucket. Their stored copy is already gone.
           </DialogDescription>

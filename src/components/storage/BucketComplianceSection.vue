@@ -143,13 +143,12 @@ async function applyToExisting() {
   <section class="surface">
     <header class="flex items-center gap-2 border-b border-border-subtle px-5 py-4">
       <ClipboardCheck class="size-4 text-primary" />
-      <h2 class="font-display text-sm font-semibold text-foreground">Coverage of the bucket</h2>
+      <h2 class="font-display text-sm font-semibold text-foreground">Rule coverage</h2>
     </header>
 
     <div class="space-y-4 px-5 py-4">
       <p class="text-xs text-muted-foreground">
-        Counted once over the whole bucket and saved.
-        Covered means a file carries the rules, not that every copy of it sits in an allowed place.
+        Counts files with rules, not where their copies are.
         <DocsLink icon topic="where-data-lives" section="Placement policies" class="ml-0.5" />
       </p>
 
@@ -166,26 +165,26 @@ async function applyToExisting() {
             Counted {{ count.finished_at_ms ? formatDateTime(count.finished_at_ms) : '' }}
           </p>
           <p v-else class="flex items-center gap-2 text-xs text-muted-foreground">
-            <Spinner label="Counting" /> Counting, numbers so far
+            <Spinner label="Counting" /> Counting (partial)
           </p>
           <Button v-if="count.status === 'finished'" variant="outline" size="sm" :disabled="loading" @click="load(true)">
             Count again
           </Button>
         </div>
-        <Notice v-if="count.rules_changed" tone="warning">The bucket rules changed after this count.</Notice>
+        <Notice v-if="count.rules_changed" tone="warning">Rules changed since count</Notice>
         <Notice v-if="unreached.length" tone="warning">
           {{ unreached.length === 1 ? 'A node that writes' : `${unreached.length} nodes that write` }} part of this bucket did not
           answer, so its files are missing from these numbers.
         </Notice>
 
         <dl class="flex flex-wrap gap-x-10 gap-y-3 text-sm [&_dt]:text-xs [&_dt]:text-muted-foreground">
-          <div><dt>Files carrying the rules</dt><dd class="tabular-nums">{{ formatNumber(covered ?? 0) }} of {{ formatNumber(count.observed) }}</dd></div>
+          <div><dt>Files with rules</dt><dd class="tabular-nums">{{ formatNumber(covered ?? 0) }} of {{ formatNumber(count.observed) }}</dd></div>
           <div v-for="part in parts" :key="part.label"><dt>{{ part.label }}</dt><dd class="tabular-nums">{{ formatNumber(part.value) }}</dd></div>
         </dl>
 
         <div class="space-y-2 border-t border-border-subtle pt-4">
           <p class="text-xs text-muted-foreground">
-            Applying attaches the bucket's rules to files written before; it copies nothing.
+            Attaches rules without copying files
           </p>
           <div v-if="bulkProgress" class="space-y-2">
             <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">

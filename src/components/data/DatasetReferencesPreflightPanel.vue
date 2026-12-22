@@ -135,7 +135,7 @@ const excludedForms = computed(() =>
 
 <template>
   <section aria-label="Dataset references" class="space-y-2 border-t border-border-subtle pt-3 text-xs">
-    <h4 class="font-medium text-foreground">Datasets that use this</h4>
+    <h4 class="font-medium text-foreground">Dataset references</h4>
     <Spinner
       v-if="busy"
       show-label
@@ -157,7 +157,7 @@ const excludedForms = computed(() =>
         Not every node answered. Datasets or remaining copies may be missing here.
       </Notice>
       <p v-if="!referencesReported" class="text-muted-foreground">
-        None was found.
+        None found
       </p>
       <CompactList v-if="referenceRows.length" label="dataset reference" :items="referenceRows" />
       <p v-if="hiddenReferences" class="font-medium text-status-warn">
@@ -192,7 +192,7 @@ const excludedForms = computed(() =>
           @click="nodesShown = !nodesShown"
         >
           <ChevronDown class="h-3 w-3 transition-transform" :class="nodesShown ? 'rotate-180' : ''" aria-hidden="true" />
-          {{ nodesShown ? 'Hide the nodes' : 'Show the nodes' }}
+          {{ nodesShown ? 'Nodes' : 'Nodes' }}
         </button>
         <div v-if="nodesShown" class="space-y-1 text-muted-foreground">
           <ul v-if="nodeRows.length" class="space-y-1">

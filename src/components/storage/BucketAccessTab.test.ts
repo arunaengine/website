@@ -46,7 +46,7 @@ describe('bucket public access', () => {
     const root = await mountTab()
 
     expect(content(root)).toContain('Public access')
-    expect(content(root)).toContain('Nothing in this bucket is public.')
+    expect(content(root)).toContain('No public rules. Public rules allow anyone to read without signing in')
   })
 
   it('lists the bucket rules and removes one', async () => {

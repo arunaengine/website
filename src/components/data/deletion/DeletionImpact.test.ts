@@ -137,7 +137,7 @@ describe('deletion impact lists', () => {
   it('counts the sync relationships a bucket delete removes', async () => {
     const root = await render({ preflight: storagePreflight(3) })
 
-    expect(content(root)).toContain('This confirmed side effect is not a blocker.')
+    expect(content(root)).toContain('Also removes sync relationships and repairs remote mirrors')
     expect(content(root)).not.toContain('mirror/two-1')
 
     await click(button(root, '3 sync relationships'))

@@ -54,7 +54,6 @@ const unknown = computed(() => {
       <Waypoints class="size-4 text-primary" />
       <div>
         <h2 class="font-display text-sm font-semibold text-foreground">File sources</h2>
-        <p class="text-xs text-muted-foreground">How files got into this bucket</p>
       </div>
     </header>
     <div class="space-y-2 px-5 py-4">
@@ -69,7 +68,6 @@ const unknown = computed(() => {
       <p v-if="unknown" class="text-xs text-muted-foreground">{{ unknown }}</p>
       <template v-else-if="!loading">
         <p v-if="!listed.complete.value" class="text-xs text-muted-foreground">More sources exist than are listed.</p>
-        <p class="text-xs text-muted-foreground">Files from an external source or a database show it in their origin.</p>
       </template>
     </div>
   </section>

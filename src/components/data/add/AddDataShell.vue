@@ -145,7 +145,7 @@ function rowEditable(row: BuilderRow): boolean {
           <div class="flex items-center gap-2">
             <IconTile :icon="ShoppingBasket" size="xs" />
             <h3 class="text-sm font-semibold text-foreground">Basket</h3>
-            <span v-if="!basket.rows.value.length" class="text-[13px] text-muted-foreground">No files selected yet</span>
+            <span v-if="!basket.rows.value.length" class="text-[13px] tabular-nums text-muted-foreground" aria-label="No files selected">0</span>
             <Badge v-if="basket.summary.value.total" variant="outline" size="count">{{ basket.summary.value.total }}</Badge>
           </div>
           <div class="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
@@ -256,8 +256,8 @@ function rowEditable(row: BuilderRow): boolean {
           <strong>{{ formatBytes(precheck.current.usedBytes) }}</strong>, past the quota of
           <strong>{{ formatBytes(precheck.projected.quotaBytes ?? 0) }}</strong> into the grace headroom.
         </p>
-        <p v-if="precheck.projected.state === 'over-ceiling'" class="mt-1 text-muted-foreground">Counters on remote nodes can lag, so these numbers are approximate. The node is likely to reject these uploads.</p>
-        <p v-else class="mt-1 text-muted-foreground">Counters on remote nodes can lag, so these numbers are approximate. The check is advisory; you can still continue.</p>
+        <p v-if="precheck.projected.state === 'over-ceiling'" class="mt-1 text-muted-foreground">Approximate usage. Node likely to reject uploads.</p>
+        <p v-else class="mt-1 text-muted-foreground">Approximate usage. You can continue.</p>
         <div class="mt-2 flex items-center gap-2">
           <Button size="sm" @click="exclusive(confirmPrecheckSubmit)">Add anyway</Button>
           <Button variant="ghost" size="sm" @click="precheck = null">Cancel</Button>

@@ -52,7 +52,7 @@ function inventoryRows(preflight: StorageDeletionPreflight) {
         <p>Multipart uploads removed: {{ props.status.result.multipart_uploads_removed }}</p>
       </template>
       <Notice v-if="props.status?.state === 'failed'" tone="warning">
-        The deletion stopped after committing the progress shown above. Work committed by completed batches remains deleted.
+        Deletion stopped. Completed batches remain deleted.
       </Notice>
     </section>
 
@@ -69,7 +69,7 @@ function inventoryRows(preflight: StorageDeletionPreflight) {
         </div>
       </dl>
       <p v-if="props.remaining && !props.remaining.counts.complete" class="text-status-warn">
-        This remaining inventory is truncated. Total items may be more than shown.
+        Partial inventory. More items may remain.
       </p>
       <p v-if="props.remainingMissing" class="text-muted-foreground">The selected scope no longer exists.</p>
       <p v-if="props.remainingError" class="text-destructive">{{ props.remainingError }}</p>

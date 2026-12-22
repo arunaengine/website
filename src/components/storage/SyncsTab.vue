@@ -244,8 +244,7 @@ function remove(row: SyncRow) {
       v-if="!(quiet && listState === 'empty')"
       :state="listState"
       :error="listError ?? undefined"
-      empty-title="No sync you created touches this bucket."
-      empty-description="A sync makes a second bucket follow this one. The second bucket has its own owner."
+      empty-title="No syncs of yours here"
       @retry="load()"
     >
       <ul class="divide-y divide-border-subtle">

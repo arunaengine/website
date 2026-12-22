@@ -55,8 +55,7 @@ async function removeRule(entry: PublicRule) {
         The group's roles could not be loaded: {{ access.error.value }}
       </p>
       <p v-else-if="!publicRules.length" class="text-muted-foreground">
-        Nothing in this bucket is public. Everyone, including visitors who are not signed in, could read
-        what a public rule covers.
+        No public rules. Public rules allow anyone to read without signing in.
       </p>
       <ul v-else class="divide-y divide-border-subtle rounded-md border border-border/60 text-xs">
         <li v-for="entry in publicRules" :key="entry.rule" class="flex items-center justify-between gap-3 px-3 py-2">

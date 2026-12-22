@@ -221,7 +221,7 @@ function onPublished(policy: PolicyResponse) {
     <header class="flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle px-5 py-4">
       <div class="flex items-center gap-2">
         <ShieldCheck class="size-4 text-primary" />
-        <h2 class="font-display text-sm font-semibold text-foreground">Where copies may be stored</h2>
+        <h2 class="font-display text-sm font-semibold text-foreground">Allowed copy locations</h2>
       </div>
       <div class="flex items-center gap-2">
         <Button v-if="canPublish" variant="outline" size="sm" @click="editorOpen = true">
@@ -251,7 +251,7 @@ function onPublished(policy: PolicyResponse) {
           {{ unread.join(', ') }} did not answer, so {{ unread.length === 1 ? 'its' : 'their' }} rules are not shown and not changed.
         </p>
         <p class="text-xs text-muted-foreground">
-          A policy allows a copy; it never creates, moves or removes one.
+          Policies restrict where copies may go
           <DocsLink icon topic="where-data-lives" section="Placement policies" class="ml-0.5" />
         </p>
 
@@ -282,7 +282,7 @@ function onPublished(policy: PolicyResponse) {
           </li>
         </ul>
         <p v-else class="text-sm text-muted-foreground">
-          None: copies of this bucket are not governed.
+          No bucket policies
         </p>
 
         <div class="flex flex-wrap items-center gap-2">
@@ -298,8 +298,8 @@ function onPublished(policy: PolicyResponse) {
           <p v-else class="text-xs text-muted-foreground">
             {{
               libraryRead
-                ? 'No further policy of this realm or group is available to attach here.'
-                : 'This node lists no policies. Add one under Advanced.'
+                ? 'No more available policies'
+                : 'No listed policies. Use Advanced.'
             }}
           </p>
         </div>
@@ -315,10 +315,9 @@ function onPublished(policy: PolicyResponse) {
             <Save class="size-3.5" /> {{ saving ? 'Saving…' : 'Save' }}
           </Button>
           <Button variant="outline" :disabled="saving || !dirty" @click="reset">Discard changes</Button>
-          <span v-if="!dirty" class="text-xs text-muted-foreground">Nothing changed yet.</span>
         </div>
         <p class="text-xs text-muted-foreground">
-          Saving replaces the whole set and governs files written afterwards.
+          Replaces all rules for future writes
         </p>
 
         <details class="rounded-md border border-border px-3 py-2">
@@ -326,8 +325,7 @@ function onPublished(policy: PolicyResponse) {
           <div class="mt-3 space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <p class="text-xs text-muted-foreground">
-                A reference is the policy id plus the digest of its definition, for a policy this
-                node does not list.
+                For policies this node does not list: ID plus definition digest.
               </p>
               <Button variant="outline" size="sm" @click="addRef"><Plus class="size-3.5" /> Add reference</Button>
             </div>

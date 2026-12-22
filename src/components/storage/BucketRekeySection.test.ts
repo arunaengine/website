@@ -164,7 +164,7 @@ describe('replace keys card', () => {
     expect(rekeyBucketPrefix).toHaveBeenLastCalledWith('reef', '', NODE)
     expect(content(root)).toContain('Running')
     expect(content(root)).toContain('64 files done.')
-    expect(content(root)).toContain('You can leave this page.')
+    expect(content(root)).toContain('Return to this folder to resume')
     expect(button(root, 'Replace keys').props.disabled).toBe(true)
     finish(page(70, true, ''))
     await run

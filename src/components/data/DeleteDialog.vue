@@ -239,8 +239,8 @@ const quotaNote = computed(() => {
   if (!selected.value || selected.value.irreversible || selected.value.id !== 'delete') return null
   const bytes = request.value?.bytes
   return bytes === undefined
-    ? 'This frees no storage. The data counts against your quota until it is deleted permanently.'
-    : `This frees no storage. ${formatBytes(bytes)} count against your quota until it is deleted permanently.`
+    ? 'Counts toward quota until permanent deletion'
+    : `${formatBytes(bytes)} still count toward quota until permanent deletion.`
 })
 // A whole file names no version, so this outcome asks for one before it runs.
 const picksVersion = computed(
@@ -283,10 +283,10 @@ const versionConsequence = computed(() => {
   const marker = picked ? picked.deleteMarker : current.kind === 'marker'
   const head = picked ? picked.isLatest : Boolean(current.isCurrent)
   if (marker && head) {
-    return 'This is the delete marker: removing it makes the version below it current again, so the file is listed once more.'
+    return 'Removing this mark restores the version below it.'
   }
-  if (head) return 'This is the current version: removing it makes the previous version current.'
-  return 'This is an older version: the current version stays as it is.'
+  if (head) return 'Removing the current version restores the previous one.'
+  return 'Removing this older version leaves the current one unchanged.'
 })
 
 function apiClient() {
@@ -729,7 +729,7 @@ onUnmounted(() => {
         </ul>
 
         <fieldset class="space-y-2" :disabled="busy || finished">
-          <legend class="font-medium text-foreground">What should happen</legend>
+          <legend class="font-medium text-foreground">Action</legend>
           <label
             v-for="option in offered"
             :key="option.id"

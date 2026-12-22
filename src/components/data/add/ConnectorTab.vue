@@ -81,7 +81,7 @@ function addTypedConnectorPath() {
   <EmptyState :icon="Cable"
     v-else-if="!connectors.length"
     title="No source connectors"
-    description="This group has no registered source connectors yet. Register one to ingest data from an external HTTP, S3, or WebDAV source."
+    description="No connectors"
   >
     <Button
       v-if="groupSel"
@@ -106,7 +106,7 @@ function addTypedConnectorPath() {
     />
     <div class="space-y-2">
       <Notice v-if="entriesUnsupported" tone="warning">
-        Browsing connector contents is not supported by this node yet. Type the source path instead.
+        Browsing unavailable. Enter the source path.
       </Notice>
       <div>
         <label class="text-xs font-medium text-foreground">Source path</label>

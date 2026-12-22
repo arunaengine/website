@@ -243,7 +243,7 @@ describe('new bucket dialog', () => {
     const { root, rows, chosen, name } = await mount('one')
     expect(content(chosen()!)).toContain('name-two')
     const [one, two] = rows()
-    expect(content(one)).toContain('Plain Aruna bucket, no storage rule on this node')
+    expect(content(one)).toContain('Node storage without a rule')
     expect(content(two)).toContain('Own S3 bucket aruna-spire-{bucket}')
     expect(content(two)).toContain('on de.NBI-spire')
     await typeValue(name(), 'progenomes')

@@ -109,7 +109,7 @@ describe('version picker', () => {
     expect(listObjectVersions).toHaveBeenCalledTimes(2)
     expect(shownIds(root)).toEqual(['v1000', 'v1001', 'v1002'])
     expect(range(root)).toBe('1,001-1,003 of 1,003')
-    expect(content(root)).toContain('More versions exist, but the node did not say where they continue.')
+    expect(content(root)).toContain('More versions exist. Next page unavailable.')
   })
 
   it('keeps the versions read when the next part fails and reads it again on retry', async () => {

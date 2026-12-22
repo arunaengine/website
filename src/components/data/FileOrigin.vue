@@ -145,7 +145,7 @@ const recorded = computed(() => Boolean(origin.value || hop.value))
         <p v-if="!recorded" class="text-muted-foreground">Not recorded for this version.</p>
       </div>
       <div v-if="startId">
-        <Button size="sm" variant="outline" @click="showing = true"><GitBranch class="h-3.5 w-3.5" /> Show provenance</Button>
+        <Button size="sm" variant="outline" @click="showing = true"><GitBranch class="h-3.5 w-3.5" /> Provenance</Button>
       </div>
       <DetailDialog v-if="start" :open="showing" @update:open="(open) => (showing = open)">
         <template #header>

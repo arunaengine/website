@@ -42,12 +42,12 @@ describe('transfers tab', () => {
     const bucket = ref('reef')
     const host = defineComponent({ setup: () => () => h(tab, { bucket: bucket.value, nodeId: null, groupId: 'g-1' }) })
     const { root } = await mountApp(host)
-    expect(content(root)).toContain('Nothing is copied into or out of this bucket')
+    expect(content(root)).toContain('No transfers listed')
 
     bucket.value = 'archive'
     await flush()
 
-    expect(content(root)).not.toContain('Nothing is copied into or out of this bucket')
+    expect(content(root)).not.toContain('No transfers listed')
   })
 
   it('keeps linked storage out of the transfers and filters only between syncs and staging', async () => {
@@ -64,7 +64,7 @@ describe('transfers tab', () => {
 
   it('offers connector staging for a bucket on another node and stages it there', async () => {
     const { root } = await mountApp(defineComponent({ setup: () => () => h(tab, { bucket: 'reef', nodeId: 'n-2', ownerNodes: ['n-2'], groupId: 'g-1' }) }))
-    expect(content(root)).toContain('Stage from a connector')
+    expect(content(root)).toContain('Stage from connector')
     expect(element(root, (node) => node.props['data-add-node'] !== undefined).props['data-add-node']).toBe('n-2')
   })
 })

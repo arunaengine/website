@@ -49,7 +49,7 @@ watch(() => [props.bucket, props.groupId, sessionEpoch.value], load, { immediate
 
 <template>
   <section v-for="{ link, storage, place } in lines" :key="link.import_id" class="lg:col-span-2" data-testid="link-note">
-    <SectionHeading title="Where the files are" :icon="HardDrive">
+    <SectionHeading title="Storage location" :icon="HardDrive">
       <template #actions>
         <Button as-child variant="outline" size="sm">
           <RouterLink :to="{ name: 'group', params: { id: groupId! }, query: { tab: 'storage', link: link.import_id } }"><Pencil class="size-3.5" /> Change storage</RouterLink>
@@ -59,7 +59,7 @@ watch(() => [props.bucket, props.groupId, sessionEpoch.value], load, { immediate
     <dl class="surface grid gap-x-4 gap-y-5 p-5 sm:grid-cols-3">
       <FactTile :icon="HardDrive" label="Storage">{{ storage }}</FactTile>
       <FactTile :icon="FolderOpen" label="Folder"><span class="break-all font-mono text-[13px]">{{ place }}</span></FactTile>
-      <FactTile :icon="Upload" label="New uploads"><template v-if="shownPattern(link.write_pattern) === '{name}'">Keep their file name</template><span v-else class="break-all font-mono text-[13px]">{{ shownPattern(link.write_pattern) }}</span></FactTile>
+      <FactTile :icon="Upload" label="New uploads"><template v-if="shownPattern(link.write_pattern) === '{name}'">Original names</template><span v-else class="break-all font-mono text-[13px]">{{ shownPattern(link.write_pattern) }}</span></FactTile>
     </dl>
   </section>
 </template>

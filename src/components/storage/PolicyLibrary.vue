@@ -138,8 +138,8 @@ async function look(policy: PolicyRefBody = lookup.value) {
       <Notice v-if="!listed" tone="warning">
         {{
           listState === 'loading'
-            ? 'Reading the policy list…'
-            : 'This node serves no policy list, so only what this session touched is shown.'
+            ? 'Loading policies…'
+            : 'Session policies only. Node list unavailable.'
         }}
       </Notice>
 
@@ -167,7 +167,7 @@ async function look(policy: PolicyRefBody = lookup.value) {
             </Button>
           </div>
           <template v-if="entry.document">
-            <p class="mt-1 text-[13px] text-foreground"><span class="text-muted-foreground">Copies on nodes with</span> {{ entry.document.allowed.map((selector) => conditions(selector)).join(' or ') }}</p>
+            <p class="mt-1 text-[13px] text-foreground"><span class="text-muted-foreground">Allowed nodes</span> {{ entry.document.allowed.map((selector) => conditions(selector)).join(' or ') }}</p>
             <details class="mt-1">
               <summary class="cursor-pointer text-xs text-muted-foreground hover:text-foreground">ID and digest</summary>
               <dl class="mt-2 grid grid-cols-[4rem_minmax(0,1fr)] gap-x-2 text-xs text-muted-foreground">
@@ -190,17 +190,17 @@ async function look(policy: PolicyRefBody = lookup.value) {
           <span class="text-xs text-muted-foreground">{{ entries.length }} loaded</span>
         </div>
         <p v-else-if="listed && !listComplete" class="text-xs text-muted-foreground">
-          This is one page of a longer listing, so a policy may exist that it did not name.
+          Partial list. More policies may exist.
         </p>
       </div>
       <EmptyState
         v-else
         compact
-        :title="listed ? 'No placement policy is published for this realm yet.' : 'Nothing in this session yet.'"
+        :title="listed ? 'No published policies' : 'No policies this session'"
       />
 
       <details class="border-t border-border-subtle pt-3">
-        <summary class="cursor-pointer text-xs font-medium text-muted-foreground hover:text-foreground">Look one up by id and digest</summary>
+        <summary class="cursor-pointer text-xs font-medium text-muted-foreground hover:text-foreground">Find by ID and digest</summary>
         <div class="mt-3 space-y-2">
           <div class="grid gap-2 md:grid-cols-[minmax(12rem,0.8fr)_minmax(20rem,1.4fr)_auto]">
             <Input v-model="lookup.policy_id" class="font-mono text-xs" placeholder="Policy id" aria-label="Policy id to look up" />
@@ -209,9 +209,6 @@ async function look(policy: PolicyRefBody = lookup.value) {
               <Search class="size-3.5" /> {{ lookupBusy ? 'Looking up…' : 'Look up' }}
             </Button>
           </div>
-          <p v-if="!lookupReady" class="text-xs text-muted-foreground">
-            Both halves are needed: an id alone could be answered with other bytes.
-          </p>
           <p v-if="lookupError" class="text-xs text-destructive">{{ lookupError }}</p>
           <p v-else-if="lookupMessage" class="text-xs text-status-ok">{{ lookupMessage }}</p>
         </div>

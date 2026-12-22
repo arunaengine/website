@@ -60,15 +60,14 @@ watch(
 
     <div v-else class="w-full px-4 sm:px-6 space-y-5 py-6">
       <p class="text-sm text-muted-foreground">
-        A placement policy lists where copies of governed data may be stored; it allows or refuses
-        a copy and never creates, moves or removes one.
+        Limits where copies may be stored
         <DocsLink icon topic="where-data-lives" section="Placement policies" class="ml-0.5" />
       </p>
 
       <PolicyLibrary />
 
       <section>
-        <SectionHeading title="Publish a policy for the realm" :icon="ShieldCheck" :level="3" />
+        <SectionHeading title="Publish realm policy" :icon="ShieldCheck" :level="3" />
         <div class="surface">
         <div class="p-5">
           <PlacementRuleEditor :owner-group-id="null" owner-label="Realm" />
@@ -77,12 +76,9 @@ watch(
       </section>
 
       <section>
-        <SectionHeading title="Attach a policy to a bucket" :icon="Package" :level="3" />
+        <SectionHeading title="Attach to bucket" :icon="Package" :level="3" />
         <div class="surface">
         <div class="space-y-2 px-5 py-4">
-          <p class="text-xs text-muted-foreground">
-            A bucket carries its rules in its own settings, together with what its node observed about it. Choose one to open them.
-          </p>
           <BucketChooser @choose="openBucket" />
         </div>
         </div>
