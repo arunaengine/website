@@ -75,19 +75,15 @@ import {
   CircleCheck,
   Code,
   Container,
+  Cpu,
   Download,
-  ExternalLink as ExternalLinkIcon,
   Eye,
   File as FileIcon,
   FileInput,
   FileJson2,
-  Flag,
   Folder,
   FolderPlus,
-  Hourglass,
   Info,
-  MapPinned,
-  Play,
   RotateCcw,
   Server,
   SquareTerminal,
@@ -596,7 +592,6 @@ function stagesFor(state: TesState | undefined, created: boolean, started: boole
   }
 }
 // Each stage with its icon and, where the run records one, the time it was reached.
-const STAGE_ICONS = [Hourglass, Container, Play, Flag]
 const stages = computed(() => {
   const times = [task.value?.creation_time, undefined, latestLog.value?.start_time, latestLog.value?.end_time]
   const running = task.value?.state === 'RUNNING' ? runDuration.value : null
@@ -606,15 +601,14 @@ const stages = computed(() => {
     ...stage,
     // The running step counts up while the run works, so its progress shows at a glance.
     detail: (stage.key === 'running' && running) || stage.detail || (failed && stage.state === 'pending' ? 'not reached' : undefined),
-    icon: STAGE_ICONS[i]!,
     time: stage.state === 'pending' ? '' : clock(times[i]),
   }))
 })
 const STAGE_LOOK: Record<WatchStage['state'], string> = {
-  done: 'bg-status-ok-ground text-status-ok',
-  active: 'bg-status-running-ground text-status-running',
-  failed: 'bg-status-failed-ground text-status-failed',
-  pending: 'bg-muted text-muted-foreground',
+  done: 'bg-mark-ok',
+  active: 'bg-mark-sky',
+  failed: 'bg-mark-failed',
+  pending: 'bg-mark-idle',
 }
 // Only a state the header does not already say gets a line of its own.
 const showSummary = computed(() => failed.value || active.value || awaitingKey.value)
@@ -1005,7 +999,7 @@ async function confirmDelete() {
         <JobKeyWait v-if="awaitingKey" :waits="nativeJob?.awaiting_keys ?? []" />
         <p v-if="lastPollError" class="text-xs text-muted-foreground">Refresh failed, retrying.</p>
 
-        <DetailList :items="facts" class="grid-cols-2 md:grid-cols-4">
+        <DetailList :items="facts" class="surface grid-cols-2 p-5 md:grid-cols-4">
           <template #node>
             <RouterLink v-if="runNode" :to="{ name: 'node', params: { nodeId: runNode } }" class="text-primary hover:underline">{{ displayName(runNode) }}</RouterLink>
             <template v-else>{{ facts[1]!.value }}</template>
@@ -1017,20 +1011,11 @@ async function confirmDelete() {
         </DetailList>
 
         <section>
-          <h3 class="mb-3 flex items-center gap-2 type-card-title"><Activity class="size-4 text-muted-foreground" aria-hidden="true" />Progress</h3>
-          <ol class="flex">
-            <li v-for="(stage, i) in stages" :key="stage.key" class="relative flex min-w-0 flex-1 flex-col items-center text-center">
-              <!-- The connector leaves a small gap before this icon and the next one. -->
-              <span
-                v-if="i < stages.length - 1"
-                aria-hidden="true"
-                class="absolute left-[calc(50%+1.5rem)] top-[15px] h-0.5 w-[calc(100%-3rem)]"
-                :class="stage.state === 'done' && stages[i + 1]!.state !== 'pending' ? 'bg-mark-ok' : 'bg-border'"
-              />
-              <span class="relative grid size-8 place-items-center rounded-full" :class="STAGE_LOOK[stage.state]">
-                <component :is="stage.icon" class="size-4" aria-hidden="true" />
-              </span>
-              <span class="mt-2 text-[13px] font-medium" :class="stage.state === 'pending' ? 'text-muted-foreground' : 'text-foreground'">{{ stage.label }}</span>
+          <h3 class="mb-3 flex items-center gap-2.5 type-card-title"><IconTile :icon="Activity" size="xs" />Progress</h3>
+          <ol class="surface grid grid-cols-4 gap-1 p-5 pt-4">
+            <li v-for="stage in stages" :key="stage.key" class="flex min-w-0 flex-col">
+              <span class="bar-cut mb-2.5 h-2" :class="[STAGE_LOOK[stage.state], stage.state === 'active' ? 'animate-pulse' : '']" aria-hidden="true" />
+              <span class="text-[13px] font-medium" :class="stage.state === 'pending' ? 'text-muted-foreground' : 'text-foreground'">{{ stage.label }}</span>
               <span v-if="stage.detail" class="text-xs text-muted-foreground">{{ stage.detail }}</span>
               <span v-if="stage.time" class="text-xs tabular-nums text-muted-foreground">{{ stage.time }}</span>
             </li>
@@ -1039,10 +1024,10 @@ async function confirmDelete() {
 
         <div class="grid items-start gap-6 lg:grid-cols-2">
         <section>
-          <h3 class="mb-2 flex items-center gap-2 type-card-title"><FileInput class="size-4 text-muted-foreground" aria-hidden="true" />Inputs</h3>
-          <div v-if="task.inputs?.length" class="overflow-x-auto rounded-lg border border-border-subtle">
+          <h3 class="mb-3 flex items-center gap-2.5 type-card-title"><IconTile :icon="FileInput" size="xs" />Inputs</h3>
+          <div v-if="task.inputs?.length" class="surface overflow-x-auto">
             <table class="w-full text-sm">
-              <thead class="border-b border-border-subtle bg-muted/40 text-xs text-muted-foreground">
+              <thead class="border-b border-border-subtle text-xs text-muted-foreground">
                 <tr><th scope="col" class="h-9 px-3 text-left font-medium">Input</th><th scope="col" class="h-9 px-3 text-left font-medium">From</th></tr>
               </thead>
               <tbody class="divide-y divide-border-subtle">
@@ -1078,8 +1063,8 @@ async function confirmDelete() {
           <p v-else class="text-xs text-muted-foreground">This run reads no input files.</p>
         </section>
         <section data-tutorial="run-artifacts">
-          <h3 class="mb-2 flex items-center gap-2 type-card-title"><Folder class="size-4 text-muted-foreground" aria-hidden="true" />Results</h3>
-          <div class="divide-y divide-border-subtle overflow-hidden rounded-lg border border-border-subtle">
+          <h3 class="mb-3 flex items-center gap-2.5 type-card-title"><IconTile :icon="Folder" size="xs" />Results</h3>
+          <div class="surface divide-y divide-border-subtle overflow-hidden">
             <component
               :is="resultsFolder ? RouterLink : 'div'"
               :to="resultsFolder?.to"
@@ -1204,10 +1189,10 @@ async function confirmDelete() {
         </section>
 
         <section data-tutorial="run-executors">
-          <h3 class="mb-2 flex items-center gap-2 type-card-title"><Server class="size-4 text-muted-foreground" aria-hidden="true" />Execution</h3>
-          <div class="overflow-x-auto rounded-lg border border-border-subtle">
+          <h3 class="mb-3 flex items-center gap-2.5 type-card-title"><IconTile :icon="Cpu" size="xs" />Execution</h3>
+          <div class="surface overflow-x-auto">
             <table class="w-full text-sm">
-              <thead class="border-b border-border-subtle bg-muted/40 text-xs text-muted-foreground">
+              <thead class="border-b border-border-subtle text-xs text-muted-foreground">
                 <tr>
                   <th scope="col" class="h-9 px-3 text-left font-medium">Attempt</th>
                   <th scope="col" class="h-9 px-3 text-left font-medium">Executor</th>
@@ -1240,8 +1225,8 @@ async function confirmDelete() {
           </div>
         </section>
         <section>
-          <h3 class="mb-2 flex items-center gap-2 type-card-title">
-            <MapPinned class="size-4 text-muted-foreground" aria-hidden="true" />Placement
+          <h3 class="mb-3 flex items-center gap-2.5 type-card-title">
+            <IconTile :icon="Server" size="xs" />Placement
             <Tooltip :label="placementInfo">
               <span class="inline-flex text-muted-foreground" tabindex="0" :aria-label="placementInfo"><Info class="size-4" aria-hidden="true" /></span>
             </Tooltip>
@@ -1280,7 +1265,7 @@ async function confirmDelete() {
         </div>
 
         <section>
-          <h3 class="mb-2 type-card-title">What ran</h3>
+          <h3 class="mb-3 flex items-center gap-2.5 type-card-title"><IconTile :icon="Container" size="xs" />What ran</h3>
           <div class="space-y-4">
             <DetailList v-for="(executor, i) in task.executors" :key="i" :items="executorDetails(i)">
               <template #command>
