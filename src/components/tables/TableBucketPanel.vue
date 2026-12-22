@@ -11,10 +11,12 @@ import DropdownMenuItem from '@/components/ui/DropdownMenuItem.vue'
 import DropdownMenuLabel from '@/components/ui/DropdownMenuLabel.vue'
 import DropdownMenuSeparator from '@/components/ui/DropdownMenuSeparator.vue'
 import DropdownMenuTrigger from '@/components/ui/DropdownMenuTrigger.vue'
-import IconButton from '@/components/ui/IconButton.vue'
+import EmptyState from '@/components/ui/EmptyState.vue'
 import ListPager from '@/components/ui/ListPager.vue'
 import Notice from '@/components/ui/Notice.vue'
+import RefreshButton from '@/components/ui/RefreshButton.vue'
 import RefusalNote from '@/components/ui/RefusalNote.vue'
+import SectionHeading from '@/components/ui/SectionHeading.vue'
 import Spinner from '@/components/ui/Spinner.vue'
 import CatalogDialog from '@/components/tables/CatalogDialog.vue'
 import SqlQueryDialog from '@/components/tables/SqlQueryDialog.vue'
@@ -33,7 +35,7 @@ import { dropNamespace, dropTable, loadTable } from '@/lib/api/tables'
 import { ApiError, failureText } from '@/lib/api/client'
 import { formatCount } from '@/lib/formatCount'
 import { allowedSteps } from '@/lib/tableSteps'
-import { Download, Ellipsis, Eraser, FileInput, RotateCcw, Shrink, SquareTerminal, Tag, Trash2 } from '@lucide/vue'
+import { Download, Ellipsis, Eraser, FileInput, Shrink, SquareTerminal, Table2, Tag, Trash2 } from '@lucide/vue'
 
 const props = defineProps<{ bucket: string; nodeId: string | null; groupId: string | null }>()
 
@@ -188,37 +190,28 @@ async function confirmDrop() {
 </script>
 
 <template>
-  <section class="surface overflow-hidden" aria-label="Tables">
-    <!-- On a phone the actions take their own line under the title. -->
-    <div class="flex min-h-9 flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 py-2.5">
-      <div class="flex min-w-0 items-center gap-2">
-        <h2 class="min-w-0 break-words text-sm font-medium text-foreground">Tables</h2>
-        <span v-if="count" class="shrink-0 text-sm tabular-nums text-muted-foreground">{{ count }}</span>
-      </div>
-      <div class="flex shrink-0 flex-nowrap items-center gap-2">
-        <IconButton label="Read the tables again" :disabled="state === 'loading'" @click="explorer.reload()"><RotateCcw class="h-4 w-4" /></IconButton>
+  <section aria-label="Tables">
+    <SectionHeading title="Tables" :icon="Table2" :count="count || undefined">
+      <template #actions>
+        <RefreshButton sr-label="Read the tables again" :busy="state === 'loading'" @click="explorer.reload()" />
+        <Button variant="outline" size="sm" @click="catalogOpen = true">Connect</Button>
+        <AskAiButton variant="outline" class="max-sm:hidden" :prompt="`Which SQL query over the tables of ${bucket} answers this: `" :subject="`SQL over ${bucket}`" />
+        <Button variant="outline" size="sm" @click="openQuery(null)">Query</Button>
         <Button v-if="canImport" size="sm" @click="openImport('file')">Import</Button>
-        <Button variant="ghost" size="sm" @click="openQuery(null)">Query</Button>
-        <AskAiButton variant="ghost" class="max-sm:hidden" :prompt="`Which SQL query over the tables of ${bucket} answers this: `" :subject="`SQL over ${bucket}`" />
-        <Button variant="ghost" size="sm" @click="catalogOpen = true">Connect</Button>
-      </div>
-    </div>
+      </template>
+    </SectionHeading>
 
-    <Spinner v-if="state === 'loading' || state === 'idle'" show-label label="Reading the tables…" class="px-4 pb-4" />
-    <RefusalNote v-else-if="state === 'failed' && error" :message="error" class="mx-4 mb-4" />
+    <div class="surface overflow-hidden">
+    <Spinner v-if="state === 'loading' || state === 'idle'" show-label label="Reading the tables…" class="p-5" />
+    <RefusalNote v-else-if="state === 'failed' && error" :message="error" class="m-5" />
     <template v-else>
-      <div v-if="!tables.length && !partial" class="space-y-3 px-4 pb-4">
-        <p class="text-sm text-muted-foreground">
-          No tables
-        </p>
-        <div v-if="canImport" class="flex flex-wrap gap-2">
-          <Button size="sm" @click="openImport('file')">Import file</Button>
-          <Button variant="outline" size="sm" @click="openImport('empty')">New empty table</Button>
-        </div>
-      </div>
-      <div v-else-if="tables.length" class="border-t border-border-subtle">
+      <EmptyState v-if="!tables.length && !partial" compact bare :icon="Table2" title="No tables">
+        <Button v-if="canImport" variant="outline" size="sm" @click="openImport('empty')">New empty table</Button>
+      </EmptyState>
+      <div v-else-if="tables.length">
         <ul class="divide-y divide-border-subtle">
           <li v-for="table in shown" :key="nameOf(table)" class="flex min-h-11 items-center gap-1 py-1.5 pl-4 pr-3">
+            <Table2 class="mr-2 size-4 shrink-0 text-primary" aria-hidden="true" />
             <button type="button" class="min-w-0 flex-1 truncate text-left font-mono text-sm text-foreground hover:text-primary" :title="nameOf(table)" @click="openDetails(table)">
               {{ nameOf(table) }}
             </button>
@@ -261,17 +254,18 @@ async function confirmDrop() {
         </ul>
         <ListPager v-if="tables.length > 10" v-model:page="page" v-model:page-size="pageSize" :total="tables.length" :partial="partial" class="border-t border-border-subtle" />
       </div>
-      <div v-if="emptyNamespaces.length" class="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+      <div v-if="emptyNamespaces.length" class="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-border-subtle px-5 py-3 text-xs text-muted-foreground">
         <span>Namespaces without tables:</span>
         <span v-for="name in emptyNamespaces" :key="name" class="inline-flex items-center gap-1">
           <span class="font-mono text-foreground">{{ name }}</span>
           <Button v-if="canDropNamespace(name)" variant="ghost" size="sm" class="h-7 px-2 text-destructive" :aria-label="`Drop namespace ${name}`" @click="askDrop({ kind: 'namespace', name })">Drop</Button>
         </span>
       </div>
-      <Notice v-if="unread.length" tone="warning" class="mt-3" title="Some namespaces unavailable. Tables may be missing." :lines="unread" />
-      <Spinner v-if="download.downloading.value" show-label :label="`Preparing ${download.downloading.value} for download…`" class="mt-3" />
-      <RefusalNote v-if="download.error.value" :message="download.error.value" class="mt-3" />
+      <Notice v-if="unread.length" tone="warning" class="mx-5 my-3" title="Some namespaces unavailable. Tables may be missing." :lines="unread" />
+      <Spinner v-if="download.downloading.value" show-label :label="`Preparing ${download.downloading.value} for download…`" class="mx-5 my-3" />
+      <RefusalNote v-if="download.error.value" :message="download.error.value" class="mx-5 my-3" />
     </template>
+    </div>
   </section>
 
   <ConfirmDialog

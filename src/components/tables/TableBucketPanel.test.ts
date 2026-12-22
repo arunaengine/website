@@ -37,6 +37,9 @@ const ImportDialog = defineComponent({
 })
 
 const Panel = compileClientComponent(new URL('./TableBucketPanel.vue', import.meta.url), {
+  '@/components/ui/RefreshButton.vue': moduleDefault(defineComponent({ inheritAttrs: false, setup: (_, { attrs, slots }) => () => h('div', attrs, slots.default?.()) })),
+  '@/components/ui/EmptyState.vue': moduleDefault(defineComponent({ props: { title: String }, setup: (props, { slots }) => () => h('div', [h('p', props.title), slots.default?.()]) })),
+  '@/components/ui/SectionHeading.vue': moduleDefault(defineComponent({ props: { title: String }, setup: (props, { slots }) => () => h('header', [h('h2', props.title), slots.actions?.()]) })),
   vue: VueRuntime,
   '@/components/ui/Button.vue': moduleDefault(Slotted('button')),
   '@/components/ui/ConfirmDialog.vue': moduleDefault(Confirm),
