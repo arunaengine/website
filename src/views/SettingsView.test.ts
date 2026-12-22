@@ -479,6 +479,7 @@ describe('SettingsView default profile', () => {
   })
 
   it('offers only profiles a dataset could declare', async () => {
+    currentUser.value = { id: 'user-1', name: 'Ada' }
     const text = panelText((await mount('?tab=profile')).root, 'profile')
 
     expect(text).toContain('Public profile')

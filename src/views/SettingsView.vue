@@ -349,7 +349,7 @@ const { mode: appearance, resolved: resolvedTheme, setTheme } = useTheme()
               <template v-if="!isDesktop()">
                 <label for="settings-api-base" class="text-xs font-medium text-foreground">API base URL</label>
                 <Input id="settings-api-base" v-model="apiBaseDraft" class="mt-1" placeholder="/api/v1" />
-                <p class="mt-1 text-xs text-muted-foreground">Release builds can pin this with VITE_ARUNA_API_BASE_URL; the /api proxy is development-only.</p>
+                <p class="mt-1 text-xs text-muted-foreground">The node this portal talks to. Whoever runs the portal can fix it for everyone.</p>
               </template>
               <a :href="swaggerUrl" target="_blank" rel="noopener" class="mt-2 inline-flex items-center gap-1 text-xs text-primary hover:underline">
                 <ExternalLink class="h-3 w-3" /> API reference (Swagger UI)
@@ -398,7 +398,8 @@ const { mode: appearance, resolved: resolvedTheme, setTheme } = useTheme()
               <div v-if="currentUser.email" class="text-xs text-muted-foreground">{{ currentUser.email }}</div>
             </div>
           </div>
-          <div v-else class="border-b border-border-subtle px-5 py-5 text-sm text-muted-foreground">No authenticated user loaded.</div>
+          <div v-else class="px-5 py-5 text-sm text-muted-foreground">Sign in to see and change your account.</div>
+          <template v-if="currentUser">
           <div class="grid gap-5 p-5 md:grid-cols-2">
             <div><label for="settings-name" class="text-xs font-medium text-foreground">Full name</label><Input id="settings-name" v-model="name" class="mt-1" /></div>
             <div><label for="settings-email" class="text-xs font-medium text-foreground">Email</label><Input id="settings-email" v-model="email" class="mt-1" /></div>
@@ -407,7 +408,7 @@ const { mode: appearance, resolved: resolvedTheme, setTheme } = useTheme()
           </div>
           <div class="border-t border-border-subtle px-5 py-4">
             <h4 class="text-sm font-medium text-foreground">Public fields</h4>
-            <p class="mt-1 text-xs text-muted-foreground">Your name is always public. Realm admins see every field.</p>
+            <p class="mt-1 text-xs text-muted-foreground">Everyone in this realm sees the fields you tick. Realm admins see every field.</p>
             <div class="mt-3 flex flex-wrap gap-x-6 gap-y-3">
               <label v-for="field in profileFields" :key="field" class="flex items-center gap-2 text-sm">
                 <input v-model="visibility[field]" type="checkbox" :aria-label="`Make ${fieldLabels[field] ?? field} public`" class="accent-primary" :disabled="!currentUser || saving" />
@@ -423,10 +424,11 @@ const { mode: appearance, resolved: resolvedTheme, setTheme } = useTheme()
               <Save class="h-3.5 w-3.5" /> {{ saving ? 'Saving…' : 'Save' }}
             </Button>
           </div>
+          </template>
           </div>
         </section>
 
-        <section aria-labelledby="settings-default-profile-heading">
+        <section v-if="currentUser" aria-labelledby="settings-default-profile-heading">
           <SectionHeading id="settings-default-profile-heading" title="Default profile" :icon="ListChecks" info="New datasets start with this profile.">
             <template v-if="shown('profiles')" #actions>
               <Button variant="outline" size="sm" as-child><RouterLink :to="{ name: 'profiles' }"><ListChecks class="h-3.5 w-3.5" /> Browse profiles</RouterLink></Button>
@@ -434,7 +436,7 @@ const { mode: appearance, resolved: resolvedTheme, setTheme } = useTheme()
           </SectionHeading>
           <div class="surface">
           <div v-if="defaultProfiles.length > 10" class="px-5 pt-5"><Input v-model="profileChoices.query.value" type="search" class="h-8 max-w-sm text-xs" placeholder="Find a profile" aria-label="Find a default profile" /></div>
-          <div class="grid gap-2 p-5 sm:grid-cols-2">
+          <div class="grid gap-2 p-5" :class="profileChoices.items.value.length > 1 ? 'sm:grid-cols-2' : ''">
             <button v-for="profile in profileChoices.items.value" :key="profile.id" type="button" class="flex items-start gap-3 rounded-lg border border-border bg-background p-3 text-left transition-colors hover:border-primary/40" :class="preferredProfileId === profile.id ? 'border-primary/60 ring-1 ring-primary/30' : ''" @click="preferredProfileId = profile.id">
               <span class="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground"><ListChecks class="h-4 w-4" /></span>
               <div class="min-w-0 flex-1"><div class="flex items-center gap-2"><span class="text-sm font-medium text-foreground">{{ profile.name }}</span><CircleCheck v-if="preferredProfileId === profile.id" class="size-4 shrink-0 text-status-ok" aria-label="Default" /></div><p class="mt-0.5 line-clamp-2 text-xs text-muted-foreground">{{ profile.description }}</p></div>

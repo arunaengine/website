@@ -219,7 +219,7 @@ async function confirmRemove() {
             <div class="min-w-0 flex-1">
               <div class="flex min-w-0 items-center gap-2">
                 <span class="truncate text-sm font-medium text-foreground">{{ provider.label }}</span>
-                <Badge v-if="provider.provider_id === defaultId" size="sm">Default</Badge>
+                <span v-if="provider.provider_id === defaultId" class="text-xs text-muted-foreground">Default</span>
               </div>
               <p class="mt-0.5 truncate text-xs text-muted-foreground">
                 {{ kindTitle(provider) }} · {{ provider.default_model || 'No model chosen' }} · {{ where(provider) }}
