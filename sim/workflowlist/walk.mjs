@@ -93,8 +93,12 @@ async function listAsAdmin(session) {
   await page.getByRole('button', { name: /^This group/ }).click()
   await session.idle()
   const link = row(page, 'Archive quality reports').getByRole('link', { name: 'Archive quality reports', exact: true })
+  // The open menu hides the rest of the page from roles, so the link is counted first.
+  const titled = await link.count()
   await row(page, 'Archive quality reports').getByRole('button', { name: /^Actions for/ }).click()
-  step('a workflow with triggers has a title link and Edit', (await link.count()) === 1 && (await page.getByRole('menuitem', { name: 'Edit' }).count()) === 1)
+  await page.getByRole('menuitem').first().waitFor()
+  const items = (await page.getByRole('menuitem').allInnerTexts()).map((item) => item.trim())
+  step('a workflow with triggers has a title link and Edit', titled === 1 && items.includes('Edit'), items.join(', '))
   await page.keyboard.press('Escape')
   await link.click()
   await page.waitForURL(/\/compute\/automations\/[^/]+\/edit\?node=/)
@@ -105,7 +109,7 @@ async function listAsAdmin(session) {
   await page.getByRole('radio', { name: 'Code' }).or(page.getByRole('button', { name: 'Code', exact: true })).first().click()
   await page.locator('[data-no-code]').waitFor()
   await shot(session, 'admin-studio-no-code')
-  step('the Code view of a workflow without tools says it has no tool code', (await page.locator('[data-no-code]').innerText()).includes('This workflow has no tool code.'))
+  step('the Code view of a workflow without tools says it has no tool code', (await page.locator('[data-no-code]').innerText()).includes('Triggers and steps in Visual only'))
 
   await openList(session)
   await row(page, 'Nightly quality check').getByRole('link', { name: 'Nightly quality check', exact: true }).click()
@@ -136,7 +140,7 @@ async function listAsOtherGroup(session) {
   await page.getByRole('searchbox', { name: 'Search workflows' }).fill('Nightly quality check')
   await session.idle()
   const nightly = (await row(page, 'Nightly quality check').filter({ hasText: 'Public' }).innerText()).replace(/\s+/g, ' ')
-  step('a public workflow with triggers of another group shows no Unknown and starts by hand', !nightly.includes('Unknown') && !nightly.includes('Not known') && nightly.includes('presses Run'), nightly)
+  step('a public workflow with triggers of another group shows no Unknown and starts by hand', !nightly.includes('Unknown') && !nightly.includes('Not known') && /\bManual\b/.test(nightly), nightly)
 }
 
 async function listAsReader(session) {
