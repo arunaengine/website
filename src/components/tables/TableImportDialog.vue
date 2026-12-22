@@ -27,7 +27,7 @@ import { IMPORT_LIMIT_BYTES, importTableFile, previewTableImport, type ImportOpt
 import { failureText } from '@/lib/api/client'
 import { formatCount } from '@/lib/formatCount'
 import { formatBytes } from '@/lib/utils'
-import { ChevronDown, Table2, X } from '@lucide/vue'
+import { ChevronDown, Plus, Table2, X } from '@lucide/vue'
 
 const props = defineProps<{ open: boolean; mode: 'file' | 'empty'; bucket: string; nodeId: string | null; namespaces: string[]; tables: TableRef[] }>()
 const emit = defineEmits<{ (e: 'update:open', value: boolean): void; (e: 'done'): void }>()
@@ -376,7 +376,7 @@ const resultItems = computed(() => (result.value ? [
             <IconButton v-if="schema.length > 1" :label="`Remove column ${index + 1}`" @click="schema.splice(index, 1)"><X class="h-4 w-4" /></IconButton>
           </div>
           <p v-if="schemaProblem" class="text-xs text-destructive">{{ schemaProblem }}</p>
-          <Button variant="outline" size="sm" @click="addColumn">Add a column</Button>
+          <Button variant="outline" size="sm" @click="addColumn"><Plus class="size-3.5" /> Add column</Button>
         </section>
 
         <RefusalNote v-if="error" :message="error" />

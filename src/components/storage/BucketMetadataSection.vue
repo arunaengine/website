@@ -185,7 +185,7 @@ function linked(answer: BucketMetadataAnswer) {
         <SettingRow label="Linked dataset" :icon="FileJson2">
           None
           <template v-if="canAdmin && !choosing" #action>
-            <Button size="sm" @click="choosing = 'describe'"><FilePlus2 class="h-3.5 w-3.5" /> Create dataset</Button>
+            <Button size="sm" @click="choosing = 'describe'"><FilePlus2 class="h-3.5 w-3.5" /> New dataset</Button>
             <Button variant="outline" size="sm" @click="choosing = 'link'"><Link2 class="h-3.5 w-3.5" /> Link dataset</Button>
           </template>
         </SettingRow>

@@ -105,7 +105,7 @@ async function readerKey(session) {
   })
   await act(session, label, 'creates a key whose label names it and claims no write (findings 15 and 17)', async () => {
     const dialog = page.getByRole('dialog', { name: /Mount as folder/ })
-    await dialog.getByRole('button', { name: /Create a key/ }).first().click()
+    await dialog.getByRole('button', { name: /New key/ }).first().click()
     await page.getByRole('textbox', { name: 'Key name' }).fill('Reader key')
     await page.getByRole('button', { name: /^Create key$/ }).click()
     await session.settle()

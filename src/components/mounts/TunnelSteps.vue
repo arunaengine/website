@@ -65,7 +65,7 @@ const fallback = computed(() => {
     <Notice v-else-if="blocked" tone="warning">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <span>{{ blocked }} {{ fallback }}</span>
-        <Button v-if="!keyOptions.length && offerKey" variant="outline" size="sm" @click="emit('create-key')"><Plus class="h-3.5 w-3.5" /> Create a key</Button>
+        <Button v-if="!keyOptions.length && offerKey" variant="outline" size="sm" @click="emit('create-key')"><Plus class="h-3.5 w-3.5" /> New key</Button>
       </div>
     </Notice>
     <ol v-if="steps.length > 2" class="space-y-4">

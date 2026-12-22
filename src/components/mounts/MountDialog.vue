@@ -509,12 +509,12 @@ const userId = computed(() => currentUser.value?.id ?? '')
                 <p v-if="!keys && !loadError && !keyError" class="text-xs text-muted-foreground">Reading your keys of {{ nodeName }}…</p>
                 <div v-else-if="keys?.length" class="flex flex-wrap items-center gap-2">
                   <SearchableSelect v-model="keyId" :options="keyOptions" class="min-w-0 flex-1" aria-label="S3 key" />
-                  <Button v-if="keysOffered" variant="outline" @click="keyOpen = true"><Plus class="h-4 w-4" /> Create a key</Button>
+                  <Button v-if="keysOffered" variant="outline" @click="keyOpen = true"><Plus class="h-4 w-4" /> New key</Button>
                 </div>
                 <Notice v-else-if="keys" tone="info">
                   <div class="flex flex-wrap items-center justify-between gap-2">
                     <span>Only a long-lived S3 key of {{ groupName }} on {{ nodeName }} works here, and you have none.</span>
-                    <Button v-if="keysOffered" variant="outline" size="sm" @click="keyOpen = true"><Plus class="h-3.5 w-3.5" /> Create a key</Button>
+                    <Button v-if="keysOffered" variant="outline" size="sm" @click="keyOpen = true"><Plus class="h-3.5 w-3.5" /> New key</Button>
                   </div>
                 </Notice>
                 <p v-if="keys?.length" class="text-xs text-muted-foreground">

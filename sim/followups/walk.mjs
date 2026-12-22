@@ -430,7 +430,7 @@ async function bucketPage(session) {
   await act(session, 'a key and a Linux computer are made from Mount as folder', async () => {
     // This node also takes aruna-cli over HTTPS; the key belongs to the direct way.
     await mount.getByRole('button', { name: /^Direct/ }).click()
-    await page.getByRole('button', { name: /^Create a key$/ }).first().click()
+    await page.getByRole('button', { name: /^New key$/ }).first().click()
     const made = dialog(session, /New key/)
     await made.getByLabel('Key name').fill('Walk follow-ups')
     await made.getByRole('button', { name: /^Create key$/ }).click()

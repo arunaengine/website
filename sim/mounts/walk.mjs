@@ -94,7 +94,7 @@ async function openMount(session, bucket) {
 
 /** A key of the bucket's node made from the dialog, by its access key id; its secret shows once and is not printed here. */
 async function createKey(session, name) {
-  await session.page.getByRole('button', { name: /^Create a key$/ }).first().click()
+  await session.page.getByRole('button', { name: /^New key$/ }).first().click()
   const made = dialog(session, /New key/)
   await made.getByLabel('Key name').fill(name)
   const answer = session.page.waitForResponse((response) => response.request().method() === 'POST' && new URL(response.url()).pathname.endsWith('/access/credentials'))

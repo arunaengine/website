@@ -254,7 +254,7 @@ async function onKey(made: { accessKeyId: string; secret: string }): Promise<voi
         <Notice v-else-if="keys && !keys.length" tone="info">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <span>Only a long-lived S3 key of {{ groupName }} on {{ nodeName }} reads retained writes, and you have none.</span>
-            <Button v-if="featureShown('s3-keys') && createKey" variant="outline" size="sm" @click="keyOpen = true"><Plus class="h-3.5 w-3.5" /> Create a key</Button>
+            <Button v-if="featureShown('s3-keys') && createKey" variant="outline" size="sm" @click="keyOpen = true"><Plus class="h-3.5 w-3.5" /> New key</Button>
           </div>
         </Notice>
 
@@ -286,7 +286,7 @@ async function onKey(made: { accessKeyId: string; secret: string }): Promise<voi
           </p>
           <div v-else-if="items" class="overflow-hidden rounded-md border border-border">
             <div class="flex flex-wrap items-center gap-2 border-b border-border-subtle px-3 py-2">
-              <Input v-model="find" placeholder="Find a file" aria-label="Find a file" class="h-8 w-56" />
+              <Input v-model="find" placeholder="Find a file" aria-label="Find a file" class="h-8 w-full sm:w-72" />
               <FilterChips v-model="reason" :options="chips" aria-label="Why kept" />
               <span class="flex-1" />
               <Button v-if="shown.length > 1" variant="outline" size="sm" @click="discarding = shown"><Trash2 class="h-3.5 w-3.5" /> Discard {{ shown.length }} shown</Button>

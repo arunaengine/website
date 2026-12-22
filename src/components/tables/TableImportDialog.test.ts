@@ -201,7 +201,7 @@ describe('table import', () => {
     await typeValue(field('Name of column 1'), 'id')
     await choose('Type of column 1', 'long')
     await tick('Column 1 is required', true)
-    await click(action('Add a column'))
+    await click(action('Add column'))
     await typeValue(field('Name of column 2'), 'id')
     expect(content(root)).toContain('Each column name is used once.')
     expect(action('Create table').props.disabled).toBe(true)

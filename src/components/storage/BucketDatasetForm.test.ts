@@ -47,15 +47,15 @@ describe('describe or link a bucket dataset', () => {
     const { root } = await mountApp(component, { props: { mode: 'describe', bucket: 'reads', nodeId: 'n2', metadata: { database: false }, onLinked } })
 
     expect(field(root, 'dataset-title').props.value).toBe('reads')
-    expect(button(root, 'Create the dataset').props.disabled).toBe(true)
+    expect(button(root, 'Create dataset').props.disabled).toBe(true)
     await typeValue(field(root, 'dataset-description'), 'Sequencing reads of the lab')
     await typeValue(field(root, 'dataset-page'), 'not a doi')
     expect(content(root)).toContain('Enter a DOI such as')
-    expect(button(root, 'Create the dataset').props.disabled).toBe(true)
+    expect(button(root, 'Create dataset').props.disabled).toBe(true)
 
     await typeValue(field(root, 'dataset-page'), '10.5281/zenodo.7')
     ;(element(root, (node) => node.tag === 'select').props.onChange as (event: { target: { value: string } }) => void)({ target: { value: 'https://creativecommons.org/licenses/by/4.0/' } })
-    await click(button(root, 'Create the dataset'))
+    await click(button(root, 'Create dataset'))
     await flush()
 
     expect(aruna.describeBucket).toHaveBeenCalledWith('reads', {
@@ -75,9 +75,9 @@ describe('describe or link a bucket dataset', () => {
     const { root } = await mountApp(component, { props: { mode: 'link', bucket: 'reads', nodeId: null, metadata: { database: false, parser: null }, onLinked } })
 
     await typeValue(field(root, 'dataset-link'), 'no id here')
-    expect(button(root, 'Link the dataset').props.disabled).toBe(true)
+    expect(button(root, 'Link dataset').props.disabled).toBe(true)
     await typeValue(field(root, 'dataset-link'), `https://w3id.org/aruna/${DATASET.toLowerCase()}`)
-    await click(button(root, 'Link the dataset'))
+    await click(button(root, 'Link dataset'))
     await flush()
 
     expect(aruna.putBucketMetadata).toHaveBeenCalledWith('reads', { database: false, parser: null, dataset: DATASET }, null)
@@ -92,7 +92,7 @@ describe('describe or link a bucket dataset', () => {
     const { root } = await mountApp(component, { props: { mode: 'link', bucket: 'reads', nodeId: null, metadata: { database: false }, onLinked } })
 
     await typeValue(field(root, 'dataset-link'), DATASET)
-    const linking = click(button(root, 'Link the dataset'))
+    const linking = click(button(root, 'Link dataset'))
     aruna.sessionEpoch.value = 2
     answer({ metadata: { database: false, dataset: DATASET }, description: null })
     await linking

@@ -90,7 +90,7 @@ async function submit() {
     <Notice v-if="failure" tone="error">{{ failure }}</Notice>
     <div class="flex justify-end gap-2">
       <Button variant="ghost" size="sm" :disabled="busy" @click="emit('close')">Cancel</Button>
-      <Button size="sm" :disabled="busy || !ready" @click="submit">{{ mode === 'describe' ? 'Create the dataset' : 'Link the dataset' }}</Button>
+      <Button size="sm" :disabled="busy || !ready" @click="submit">{{ mode === 'describe' ? 'Create dataset' : 'Link dataset' }}</Button>
     </div>
   </div>
 </template>

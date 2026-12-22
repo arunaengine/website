@@ -40,7 +40,7 @@ import type { InlineFormat, StoredFormat, TableSource } from '@/lib/api/tables'
 import { formatCount } from '@/lib/formatCount'
 import { SOURCE_FORMATS, aliasProblem, entryOf, jobReadable, located, pinNote, sourceOf, type SourceEntry, type SqlSeed } from '@/lib/sqlSources'
 import { formatBytes, formatDateTime } from '@/lib/utils'
-import { ChevronDown, Database, X } from '@lucide/vue'
+import { ChevronDown, Database, Plus, X } from '@lucide/vue'
 
 const props = defineProps<{
   open: boolean
@@ -246,7 +246,7 @@ const storedItems = computed(() => {
           <p v-if="pinNote(entry)" class="text-xs text-muted-foreground sm:col-start-3">Reads <span class="font-mono">{{ pinNote(entry) }}</span></p>
         </div>
         <p v-if="namesProblem" class="text-xs text-destructive">{{ namesProblem }}</p>
-        <Button variant="outline" size="sm" @click="addEntry">Add a table</Button>
+        <Button variant="outline" size="sm" @click="addEntry"><Plus class="size-3.5" /> Add table</Button>
       </section>
 
       <label class="block">
