@@ -53,7 +53,7 @@ function counts(entry: GroupUsageEntry) {
     { key: 'objects', value: known(entry.objects), label: word(entry.objects, 'file', 'files') },
     { key: 'buckets', value: buckets.text, label: word(buckets.count, 'bucket', 'buckets') },
     { key: 'datasets', value: known(entry.datasetCount), label: word(entry.datasetCount, 'dataset', 'datasets') },
-    { key: 'runs', value: known(entry.processRunCount), label: word(entry.processRunCount, 'run', 'runs') },
+    { key: 'runs', value: known(entry.processRunCount), label: word(entry.processRunCount, 'run record', 'run records') },
   ]
 }
 
@@ -157,7 +157,7 @@ watch(() => props.refreshRevision, (revision, previousRevision) => {
               <th class="num px-4">Files</th>
               <th class="num px-4">Buckets</th>
               <th class="num px-4">Datasets</th>
-              <th class="num px-4">Runs</th>
+              <th class="num px-4">Run records</th>
               <th class="w-10"><span class="sr-only">Open</span></th>
             </tr>
           </thead>

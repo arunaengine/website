@@ -7,6 +7,7 @@ import { click, compileClientComponent, content, element, flush, moduleDefault, 
 import * as RouteTab from '@/composables/useRouteTab'
 import * as Api from '@/lib/api'
 import * as GroupAdmin from '@/lib/groupAdmin'
+import * as CrateType from '@/lib/crateType'
 import * as Quota from '@/lib/quota'
 import * as Utils from '@/lib/utils'
 
@@ -127,6 +128,7 @@ const GroupDetail = compileClientComponent(new URL('./GroupDetail.vue', import.m
   '@/composables/useRouteTab': RouteTab,
   '@/composables/useJoinRequests': { useJoinRequests: () => ({ joinRequestsEnabled }) },
   '@/composables/usePortalFeatures': { usePortalFeatures: () => ({ shown: (key: string) => !hiddenFeatures.has(key) }) },
+  '@/lib/crateType': CrateType,
   '@/composables/useAruna': {
     useAruna: () => ({
       getGroup: vi.fn(async () => group.value),

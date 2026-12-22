@@ -48,6 +48,7 @@ import { computed, nextTick, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { Boxes, ChartArea, Copy, Ellipsis, FileJson2, Files, Gauge, HardDrive, Inbox, KeyRound, LogOut, Package, Pencil, ShieldCheck, Trash2, Users, Workflow } from '@lucide/vue'
 import { useAruna } from '@/composables/useAruna'
+import { crateTypeOf } from '@/lib/crateType'
 import { useJoinRequests } from '@/composables/useJoinRequests'
 import { usePortalFeatures } from '@/composables/usePortalFeatures'
 import { hasGroupWrite } from '@/lib/groupAdmin'
@@ -458,6 +459,11 @@ const bucketLink = (hit: BucketSearchHit) => ({
   query: { group: hit.group_id, ...(isLocalNode(hit.node_id) ? {} : { node: hit.node_id }) },
 })
 const datasetTitle = (doc: MetadataDocumentListItem) => toMetadataDoc(doc).title || doc.document_path
+/** Run records and profiles are listed with the datasets but counted apart, so they say what they are. */
+const kindWord = (doc: MetadataDocumentListItem) => {
+  const type = crateTypeOf(toMetadataDoc(doc))
+  return type === 'profile' ? 'Profile' : type.endsWith('-run') ? 'Run record' : ''
+}
 
 // The recent runs the caller can see that this group owns.
 const recentRuns = useRecentRuns()
@@ -563,48 +569,6 @@ async function leave() {
       <DeleteGroupDialog v-model:open="deleteOpen" :group-id="group.group_id" @deleted="emit('deleted')" />
 
       <Notice v-if="usageError" tone="error">Storage and quota could not be read: {{ usageError }}</Notice>
-      <div v-if="usage && tab === 'stats'" class="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-        <OverviewCell id="storage-use" class="scroll-mt-24" label="Storage" :icon="HardDrive" info="Stored data counts against the quota; referenced data stays at its source.">
-          <template #value>{{ formatBytes(storageBytes) }}</template>
-          <template #unit>{{ quotaStatus?.quota_bytes != null ? `of ${formatBytes(quotaStatus.quota_bytes)}` : 'stored' }}</template>
-          <span v-if="referenceBytes"><b>{{ formatBytes(referenceBytes) }}</b> referenced</span>
-          <span v-if="quotaStatus && quotaStatus.quota_bytes == null">No quota</span>
-          <span v-else-if="!quotaStatus">Quota unknown</span>
-          <span v-if="quotaStatus?.ceiling_bytes != null"><b>{{ formatBytes(quotaStatus.ceiling_bytes) }}</b> hard cap</span>
-          <template v-if="quotaStatus?.quota_bytes != null" #action>
-            <QuotaBar
-              class="w-full"
-              :used="usedBytes"
-              :quota="quotaStatus.quota_bytes"
-              :ceiling="quotaStatus.ceiling_bytes"
-              :referenced="referenceBytes"
-              :warn="quotaStatus.warning"
-              :show-labels="false"
-              label="Group storage"
-            />
-          </template>
-        </OverviewCell>
-        <OverviewCell label="Files" :icon="Files" tone="sky" :to="isMember ? { name: 'buckets', query: { group: group.group_id } } : undefined">
-          <template #value>{{ objectCounts ? formatCount(objectCounts.total) : 'Unknown' }}</template>
-          <span v-if="bucketsCounted"><b>{{ bucketsComplete ? '' : 'at least ' }}{{ formatCount(bucketRows.length) }}</b> {{ bucketRows.length === 1 ? 'bucket' : 'buckets' }}</span>
-          <span v-if="objectCounts?.physicalBlobs != null"><b>{{ formatCount(objectCounts.physicalBlobs) }}</b> {{ objectCounts.physicalBlobs === 1 ? 'physical blob location' : 'physical blob locations' }}</span>
-        </OverviewCell>
-        <OverviewCell label="Datasets" :icon="FileJson2" tone="aqua" :to="{ name: 'datasets', query: { group: group.group_id } }">
-          <template #value>{{ purposeCountLabel(purposeCounts.datasets) }}</template>
-          <span v-if="purposeCounts.profiles"><b>{{ formatCount(purposeCounts.profiles) }}</b> {{ purposeCounts.profiles === 1 ? 'profile' : 'profiles' }}</span>
-        </OverviewCell>
-        <OverviewCell label="Run records" :icon="Workflow" tone="ok" info="Records that finished runs wrote as datasets of this group.">
-          <template #value>{{ purposeCountLabel(purposeCounts.runs) }}</template>
-          <span v-if="completedRuns && recentRuns.state.value === 'ready'"><b>{{ completedRuns }}/{{ groupRuns.length }}</b> recent completed</span>
-        </OverviewCell>
-      </div>
-      <Notice v-if="quotaAssessment.state === 'over-quota'" tone="warning">
-        Over the quota. Writes are accepted until the hard cap; above it the node rejects uploads.
-      </Notice>
-      <Notice v-else-if="quotaAssessment.state === 'over-ceiling'" tone="error">
-        The node rejects uploads for this group. Free storage or ask a realm admin to raise the quota.
-      </Notice>
-
       <Tabs v-model="tab">
         <div data-tour="group-tabs" class="mb-6">
           <TabsList aria-label="Group sections" :picker="groupTabs">
@@ -619,6 +583,47 @@ async function leave() {
         </div>
 
         <TabsContent value="stats" class="mt-0 space-y-8">
+          <div v-if="usage" class="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+            <OverviewCell id="storage-use" class="scroll-mt-24" label="Storage" :icon="HardDrive" info="Stored data counts against the quota; referenced data stays at its source.">
+              <template #value>{{ formatBytes(storageBytes) }}</template>
+              <template #unit>{{ quotaStatus?.quota_bytes != null ? `of ${formatBytes(quotaStatus.quota_bytes)}` : 'stored' }}</template>
+              <span v-if="referenceBytes"><b>{{ formatBytes(referenceBytes) }}</b> referenced</span>
+              <span v-if="quotaStatus && quotaStatus.quota_bytes == null">No quota</span>
+              <span v-else-if="!quotaStatus">Quota unknown</span>
+              <span v-if="quotaStatus?.ceiling_bytes != null"><b>{{ formatBytes(quotaStatus.ceiling_bytes) }}</b> hard cap</span>
+              <template v-if="quotaStatus?.quota_bytes != null" #action>
+                <QuotaBar
+                  class="w-full"
+                  :used="usedBytes"
+                  :quota="quotaStatus.quota_bytes"
+                  :ceiling="quotaStatus.ceiling_bytes"
+                  :referenced="referenceBytes"
+                  :warn="quotaStatus.warning"
+                  :show-labels="false"
+                  label="Group storage"
+                />
+              </template>
+            </OverviewCell>
+            <OverviewCell label="Files" :icon="Files" tone="sky" :to="isMember ? { name: 'buckets', query: { group: group.group_id } } : undefined">
+              <template #value>{{ objectCounts ? formatCount(objectCounts.total) : 'Unknown' }}</template>
+              <span v-if="bucketsCounted"><b>{{ bucketsComplete ? '' : 'at least ' }}{{ formatCount(bucketRows.length) }}</b> {{ bucketRows.length === 1 ? 'bucket' : 'buckets' }}</span>
+              <span v-if="objectCounts?.physicalBlobs != null"><b>{{ formatCount(objectCounts.physicalBlobs) }}</b> {{ objectCounts.physicalBlobs === 1 ? 'physical blob location' : 'physical blob locations' }}</span>
+            </OverviewCell>
+            <OverviewCell label="Datasets" :icon="FileJson2" tone="aqua" :to="{ name: 'datasets', query: { group: group.group_id } }">
+              <template #value>{{ purposeCountLabel(purposeCounts.datasets) }}</template>
+              <span v-if="purposeCounts.profiles"><b>{{ formatCount(purposeCounts.profiles) }}</b> {{ purposeCounts.profiles === 1 ? 'profile' : 'profiles' }}</span>
+            </OverviewCell>
+            <OverviewCell label="Run records" :icon="Workflow" tone="ok" info="Records that finished runs wrote as datasets of this group.">
+              <template #value>{{ purposeCountLabel(purposeCounts.runs) }}</template>
+              <span v-if="completedRuns && recentRuns.state.value === 'ready'"><b>{{ completedRuns }}/{{ groupRuns.length }}</b> recent completed</span>
+            </OverviewCell>
+          </div>
+          <Notice v-if="quotaAssessment.state === 'over-quota'" tone="warning">
+            Over the quota. Writes are accepted until the hard cap; above it the node rejects uploads.
+          </Notice>
+          <Notice v-else-if="quotaAssessment.state === 'over-ceiling'" tone="error">
+            The node rejects uploads for this group. Free storage or ask a realm admin to raise the quota.
+          </Notice>
           <div class="grid grid-cols-1 gap-6" :class="isMember ? 'lg:grid-cols-2' : ''">
             <section v-if="isMember" class="flex min-w-0 flex-col" aria-labelledby="group-buckets-heading">
               <SectionHeading id="group-buckets-heading" title="Buckets" :icon="Boxes">
@@ -678,7 +683,7 @@ async function leave() {
                         <FileJson2 class="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                         <span class="min-w-0 flex-1">
                           <span class="block truncate text-sm font-medium text-foreground">{{ datasetTitle(doc) }}</span>
-                          <span class="block text-xs text-muted-foreground">{{ doc.public ? 'Public' : 'Private' }}, updated {{ relativeTime(doc.updated_at) }}</span>
+                          <span class="block text-xs text-muted-foreground">{{ [kindWord(doc), doc.public ? 'Public' : 'Private', `updated ${relativeTime(doc.updated_at)}`].filter(Boolean).join(', ') }}</span>
                         </span>
                       </RouterLink>
                     </li>

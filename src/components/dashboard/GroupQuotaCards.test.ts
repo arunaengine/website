@@ -208,7 +208,7 @@ describe('group purpose counts', () => {
     const text = content(mounted.root)
 
     expect(text).toContain('Research group')
-    expect(text).toContain('2 files, 1 bucket, 1 dataset, 3 runs')
+    expect(text).toContain('2 files, 1 bucket, 1 dataset, 3 run records')
   })
 
   it('leaves a count of zero out of a card', async () => {
@@ -244,10 +244,10 @@ describe('group purpose counts', () => {
     await flush()
     const text = content(mounted.root)
 
-    expect(text).toContain('Group Storage Files Buckets Datasets Runs Open')
+    expect(text).toContain('Group Storage Files Buckets Datasets Run records Open')
     expect(text).toMatch(/Research group (v-if )*2 1 4 5/)
     // Phones read the counts in one line.
-    expect(text).toContain('1 bucket, 4 datasets, 5 runs')
+    expect(text).toContain('1 bucket, 4 datasets, 5 run records')
   })
 
   it('badges a group near its quota and leaves an unlimited one plain', async () => {
@@ -280,7 +280,7 @@ describe('group purpose counts', () => {
     const text = content(mounted.root)
 
     expect(text).toMatch(/Unknown datasets/)
-    expect(text).toMatch(/12 runs/)
+    expect(text).toMatch(/12 run records/)
     expect(text).not.toContain('~12')
   })
 

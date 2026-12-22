@@ -118,7 +118,7 @@ const askPrompt = computed(() =>
       </EmptyState>
 
       <section v-else-if="user" aria-labelledby="shared-groups-heading">
-        <SectionHeading id="shared-groups-heading" title="Shared groups" :icon="Users" info="Member lists are visible to members only, so this shows the groups you share." />
+        <SectionHeading id="shared-groups-heading" :title="isSelf ? 'Your groups' : 'Shared groups'" :icon="Users" :info="isSelf ? undefined : 'Member lists are visible to members only, so this shows the groups you share.'" />
         <EmptyState v-if="!sharedGroups.length" :title="isSelf ? 'You are not in a group yet.' : 'You share no groups with this user.'">
           <template #icon><Users class="size-6" /></template>
           <Button variant="outline" size="sm" as-child>
