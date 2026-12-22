@@ -131,7 +131,10 @@ function afterDraw(frames = 10) {
     else requestAnimationFrame(() => void fit())
   })
 }
-watch(() => props.nodes.map((node) => node.id).join(' '), () => void nextTick(() => afterDraw()))
+watch(
+  () => [props.nodes.map((node) => node.id).join(' '), props.nodes.map(({ position }) => `${position.x},${position.y}`).join(' ')],
+  ([ids], [before]) => { if (ids !== before || !(touched || dragged)) void nextTick(() => afterDraw()) },
+)
 // The pane narrows when the page around it settles, such as a list of parts that appears.
 let resized: ResizeObserver | null = null
 let paneWidth = 0
@@ -139,6 +142,8 @@ let paneHeight = 0
 // Once a person moved the picture, only another width fits it again.
 let touched = false
 const touch = () => { touched = true }
+// A card a person moved stays where it is on the screen.
+let dragged = false
 onMounted(() => {
   if (typeof ResizeObserver === 'undefined' || !pane.value) return
   resized = new ResizeObserver(([entry]) => {
@@ -184,6 +189,7 @@ function connected(connection: Connection) {
 }
 
 function moved(event: NodeDragEvent) {
+  dragged = true
   for (const node of event.nodes) emit('move', node.id, { x: Math.round(node.position.x), y: Math.round(node.position.y) })
 }
 
@@ -193,6 +199,7 @@ function clicked({ node }: NodeMouseEvent) {
 }
 
 function relayout() {
+  dragged = false
   emit('layout')
   void nextTick(() => fit())
 }

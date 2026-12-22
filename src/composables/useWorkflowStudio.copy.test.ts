@@ -6,7 +6,7 @@ import { smallCard } from '@/lib/workflows/graphLayout'
 const asked: Array<string | null> = []
 const api = vi.hoisted(() => ({
   getAutomation: vi.fn(), createAutomation: vi.fn(), getWorkflow: vi.fn(), listEdamFormats: vi.fn(),
-  getWorkflowVersion: vi.fn(), getVersionFiles: vi.fn(), createWorkflow: vi.fn(), validateWorkflow: vi.fn(),
+  getWorkflowVersion: vi.fn(), getVersionFiles: vi.fn(), createWorkflow: vi.fn(), validateWorkflow: vi.fn(), getTool: vi.fn(),
 }))
 
 vi.mock('@/composables/aruna/state', () => ({
@@ -27,6 +27,7 @@ vi.mock('@/lib/api/workflows', async (actual) => ({
   getVersionFiles: api.getVersionFiles,
   createWorkflow: api.createWorkflow,
   validateWorkflow: api.validateWorkflow,
+  getTool: api.getTool,
 }))
 
 const { useWorkflowStudio } = await import('./useWorkflowStudio')
@@ -207,5 +208,29 @@ describe('an output without a step', () => {
     expect(api.createWorkflow).not.toHaveBeenCalled()
     expect(api.createAutomation).not.toHaveBeenCalled()
     scope.stop()
+  })
+})
+
+describe('the layout of tools whose details come later', () => {
+  it('is the same as with the details known from the start', async () => {
+    api.listEdamFormats.mockResolvedValue({ items: [], next_cursor: null })
+    const port = (name: string) => ({ name, type: 'file', required: true })
+    let answer = (_tool: unknown) => {}
+    api.getTool.mockReturnValue(new Promise((resolve) => { answer = resolve }))
+    const studio = useWorkflowStudio({ workflowId: () => null, groupId: ref('plant') })
+    await flush()
+    studio.setRoom(300)
+    const card = { id: 'fastp', version: '1', title: 'fastp', inputs: [], outputs: [] }
+    const { model } = addStep(studio.model.value, card)
+    studio.apply({ ...model, steps: model.steps.map((step) => ({ ...step, card: undefined })) })
+    studio.addOutput('trimmed')
+    const early = studio.positions.value
+    answer({ tool_id: 'fastp', version: '1', name: 'fastp', inputs: [port('reads')], outputs: [port('trimmed'), port('report')] })
+    await flush()
+    expect(studio.model.value.steps[0]!.card).toBeTruthy()
+    expect(studio.positions.value).not.toEqual(early)
+    const late = studio.positions.value
+    studio.layout()
+    expect(late).toEqual(studio.positions.value)
   })
 })

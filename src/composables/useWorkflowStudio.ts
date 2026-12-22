@@ -547,13 +547,19 @@ export function useWorkflowStudio(options: StudioOptions) {
 
   // ── Tool cards of the steps ───────────────────────────────────────────────
 
+  /** A tool brings its ports, so its card has another height: the layout is made again for it. */
+  function withCards(known: ToolCard[]) {
+    model.value = attachCards(model.value, known)
+    placeNew(model.value)
+  }
+
   async function loadCards() {
     const id = ++cardGeneration
     const epoch = sessionEpoch.value
     const missing = model.value.steps.filter((step) => !step.card && step.tool && step.version && !cards.value.has(`${step.tool}@${step.version}`))
     // A reloaded model takes the cards this session already knows.
     if (!missing.length) {
-      if (model.value.steps.some((step) => !step.card)) model.value = attachCards(model.value, [...cards.value.values()])
+      if (model.value.steps.some((step) => !step.card)) withCards([...cards.value.values()])
       return
     }
     try {
@@ -563,7 +569,7 @@ export function useWorkflowStudio(options: StudioOptions) {
       const known = new Map(cards.value)
       for (const card of found) if (card) known.set(`${card.id}@${card.version}`, card)
       cards.value = known
-      model.value = attachCards(model.value, [...known.values()])
+      withCards([...known.values()])
     } catch {
       // A step whose tool cannot be read stays an unknown tool; the check says so.
     }
