@@ -37,7 +37,7 @@ const { targets, displayName } = useRealmNodes()
 const summary = computed(() => (props.plan ? planSummary(props.plan) : null))
 
 // The node checks the values with the plan; an error there means the run would be refused.
-const ready = computed(() => Boolean(props.plan) && !(props.plan?.diagnostics ?? []).some((entry) => entry.severity !== 'warning' && entry.severity !== 'info'))
+const ready = computed(() => Boolean(props.plan) && !(props.plan?.diagnostics ?? []).some((entry) => entry.severity !== 'warning'))
 const transfer = computed(() => {
   const times = (props.plan?.tasks ?? []).filter((task) => !task.cached).map((task) => task.transfer_ms)
   if (!times.length || times.some((ms) => typeof ms !== 'number')) return ''
