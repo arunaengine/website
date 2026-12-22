@@ -72,7 +72,7 @@ const stateLabel = (run: RecentRun) => TES_STATE_META[run.task.state ?? 'UNKNOWN
         </li>
         <li v-if="state === 'ready' && !local && shown.length < SHOWN">
           <RouterLink :to="{ name: 'compute', query: { tab: 'catalog' } }" class="flex items-center gap-3 px-4 py-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted/40 hover:text-foreground sm:px-5">
-            <IconTile :icon="Plus" tone="plain" size="sm" /> Start an analysis
+            <IconTile :icon="Plus" tone="indigo" size="sm" /> Start an analysis
           </RouterLink>
         </li>
       </ul>

@@ -13,7 +13,7 @@ import Notice from '@/components/ui/Notice.vue'
 import NodeLabel from '@/components/ui/NodeLabel.vue'
 import Popover from '@/components/ui/Popover.vue'
 import Tooltip from '@/components/ui/Tooltip.vue'
-import { Eye, EyeOff } from '@lucide/vue'
+import { Bell, BellOff } from '@lucide/vue'
 import { useAruna } from '@/composables/useAruna'
 import { useWatches } from '@/composables/useWatches'
 import { usePortalFeatures } from '@/composables/usePortalFeatures'
@@ -269,8 +269,8 @@ const onDelete = () => exclusive(async () => {
         :title="unavailableReason"
         :aria-label="bell && labelClass === undefined ? title : undefined"
       >
-        <template v-if="bell"><Eye class="h-4 w-4" /><span v-if="labelClass !== undefined" :class="labelClass">Watch</span></template>
-        <template v-else><Eye class="h-4 w-4" /><span :class="labelClass">Watch</span></template>
+        <template v-if="bell"><Bell class="h-4 w-4" /><span v-if="labelClass !== undefined" :class="labelClass">Watch</span></template>
+        <template v-else><Bell class="h-4 w-4" /><span :class="labelClass">Watch</span></template>
       </Button>
     </span>
   </Tooltip>
@@ -284,7 +284,7 @@ const onDelete = () => exclusive(async () => {
       :aria-label="labelClass === undefined ? title : undefined"
       :title="watching ? `You are watching this ${isData ? 'folder' : 'path'}` : title"
     >
-      <Eye class="h-4 w-4" :class="watching ? 'text-primary' : ''" />
+      <Bell class="h-4 w-4" :class="watching ? 'text-primary' : ''" />
       <span v-if="labelClass !== undefined" :class="labelClass">{{ watching ? 'Watching' : 'Watch' }}</span>
     </Button>
     <template #content>
@@ -358,13 +358,13 @@ const onDelete = () => exclusive(async () => {
         :aria-pressed="watching"
         :title="watching ? `You are watching this ${isData ? 'folder' : 'path'}` : title"
       >
-        <component :is="watching ? EyeOff : Eye" class="h-4 w-4" :class="watching ? 'text-primary' : ''" />
+        <component :is="watching ? BellOff : Bell" class="h-4 w-4" :class="watching ? 'text-primary' : ''" />
         {{ watching ? 'Watching' : 'Watch' }}
       </Button>
     </DialogTrigger>
     <DialogContent class="max-w-md">
       <DialogHeader>
-        <DialogTitle :icon="Eye">{{ title }}</DialogTitle>
+        <DialogTitle :icon="Bell">{{ title }}</DialogTitle>
         <DialogDescription>{{ description }}</DialogDescription>
       </DialogHeader>
 

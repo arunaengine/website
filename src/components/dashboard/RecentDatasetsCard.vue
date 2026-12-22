@@ -15,7 +15,7 @@ import { licenseOf } from '@/lib/datasetFacts'
 import { relativeTime } from '@/lib/utils'
 
 const props = withDefaults(defineProps<{ refreshRevision?: number }>(), { refreshRevision: 0 })
-const SHOWN = 5
+const SHOWN = 4
 
 const { currentUser, metadata, myGroups, listRecentMetadata, sessionEpoch } = useAruna()
 const { writable } = useWorkflowGroups()

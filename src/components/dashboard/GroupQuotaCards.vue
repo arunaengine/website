@@ -104,11 +104,11 @@ watch(() => props.refreshRevision, (revision, previousRevision) => {
             <RouterLink :to="groupPage(entry)" class="block truncate type-card-title after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none">
               {{ entry.name }}
             </RouterLink>
-            <p v-if="members && memberships.get(entry.groupId)" class="flex flex-wrap items-center gap-x-3 type-secondary">
+            <p v-if="members && memberships.get(entry.groupId)" class="flex flex-wrap items-center gap-x-4 type-secondary">
               <span v-if="memberships.get(entry.groupId)!.memberCount !== undefined" class="tabular-nums">
                 {{ memberships.get(entry.groupId)!.memberCount }} {{ memberships.get(entry.groupId)!.memberCount === 1 ? 'member' : 'members' }}
               </span>
-              <span v-if="memberships.get(entry.groupId)!.tags?.length">You are {{ memberships.get(entry.groupId)!.tags!.join(', ') }}</span>
+              <span v-if="memberships.get(entry.groupId)!.tags?.length">You are {{ memberships.get(entry.groupId)!.tags!.map((tag) => (/^[aeiou]/.test(tag) ? `an ${tag}` : `a ${tag}`)).join(', ') }}</span>
             </p>
           </div>
           <Badge v-if="entry.status === 'ready' && badgeFor(entry)" :variant="badgeFor(entry)!.variant" class="shrink-0">

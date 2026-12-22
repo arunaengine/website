@@ -113,6 +113,14 @@ const shares = computed(() => {
     .sort((a, b) => (b.usedBytes ?? 0) - (a.usedBytes ?? 0))
     .map((entry) => ({ label: entry.name, value: entry.usedBytes ?? 0, tone: groupTone(entry.groupId), text: formatBytes(entry.usedBytes ?? 0) }))
 })
+const fileShares = computed(() => {
+  const known = entries.value.filter((entry) => entry.objects)
+  if (!totals.value || known.length < 2) return []
+  return shares.value.flatMap((share) => {
+    const entry = known.find((candidate) => candidate.name === share.label)
+    return entry ? [{ ...share, value: entry.objects ?? 0, text: formatCount(entry.objects ?? 0) }] : []
+  })
+})
 const onlyStored = computed(() => figures.value.referenced === formatBytes(0))
 // The databases of my groups, once the realm's database list was read.
 const databaseText = computed(() => {
@@ -131,7 +139,7 @@ const databaseText = computed(() => {
       <Skeleton class="h-[132px] rounded-xl" />
     </template>
     <template v-else>
-      <OverviewCell label="Storage" :icon="HardDrive" :parts="shares" info="Stored data counts against quotas. Referenced data stays at its source.">
+      <OverviewCell label="Storage" :icon="HardDrive" :parts="shares" :to="{ name: 'buckets' }" info="Stored data counts against quotas. Referenced data stays at its source.">
         <template #value>{{ figures.total }}</template>
         <!-- Without referenced data the total is the stored data, so one figure says it. -->
         <template #unit>{{ onlyStored ? 'stored' : 'total' }}</template>
@@ -145,7 +153,7 @@ const databaseText = computed(() => {
           <span v-if="shares.length > 3">and {{ shares.length - 3 }} more</span>
         </template>
       </OverviewCell>
-      <OverviewCell label="Files" :icon="Files" tone="sky" :to="{ name: 'buckets' }">
+      <OverviewCell label="Files" :icon="Files" tone="sky" :parts="fileShares" :to="{ name: 'buckets' }">
         <template #value>{{ figures.files }}</template>
         <span v-if="buckets"><b>{{ buckets.value }}</b> {{ buckets.word }}</span>
         <span v-if="databaseText && databaseText.value !== '0'"><b>{{ databaseText.value }}</b> {{ databaseText.word }}</span>

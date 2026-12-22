@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import IconTile from '@/components/ui/IconTile.vue'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import PageHeader from '@/components/dashboard/PageHeader.vue'
@@ -32,7 +33,7 @@ import type { RealmNodeInfo } from '@/lib/api'
 import type { RealmView } from '@/composables/aruna/realm'
 import { isDesktop } from '@/lib/desktop'
 import { computerName } from '@/composables/useRealmNodes'
-import { Boxes, Copy, HardDrive, Laptop, MapPinned, Network, Server, TriangleAlert } from '@lucide/vue'
+import { Boxes, ChevronDown, CircleCheck, Copy, HardDrive, Laptop, MapPinned, Network, Server, TriangleAlert } from '@lucide/vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import { useFirstPaint } from '@/composables/useFirstPaint'
 
@@ -419,12 +420,18 @@ function closeNode() {
               :state="statusProblem(nodeInfo.node.status)!.word"
               :tone="statusProblem(nodeInfo.node.status)!.failed ? 'failed' : 'attention'"
             />
-            <Button v-if="localPeerId" variant="outline" size="sm" as-child>
-              <RouterLink :to="nodeQuery(localPeerId)"><Server class="h-3.5 w-3.5" /> Node details</RouterLink>
-            </Button>
           </template>
         </SectionHeading>
-        <div class="surface p-5">
+        <details class="group/node surface" :open="Boolean(statusProblem(nodeInfo.node.status))">
+          <summary class="flex cursor-pointer list-none items-center gap-3 px-5 py-4">
+            <IconTile :icon="statusProblem(nodeInfo.node.status) ? TriangleAlert : CircleCheck" :tone="statusProblem(nodeInfo.node.status) ? 'warn' : 'ok'" size="sm" />
+            <span class="min-w-0 flex-1">
+              <span class="block text-sm font-medium text-foreground">{{ statusProblem(nodeInfo.node.status) ? 'This node reports a problem' : 'This node runs' }}</span>
+              <span class="block text-[13px] leading-[18px] text-muted-foreground">Addresses for tools, services, storage and versions</span>
+            </span>
+            <ChevronDown class="size-4 shrink-0 text-muted-foreground transition-transform group-open/node:rotate-180" aria-hidden="true" />
+          </summary>
+          <div class="border-t border-border-subtle p-5">
           <LocalNodeDetails
             :info="nodeInfo"
             :public-api="ownRecord ? nodeApiBase(ownRecord) : null"
@@ -432,7 +439,8 @@ function closeNode() {
             :device="ownDevice"
             :realm-api="ownDevice ? realmApi : null"
           />
-        </div>
+          </div>
+        </details>
       </section>
       </template>
     </div>

@@ -227,7 +227,7 @@ describe('group purpose counts', () => {
 
     await flush()
     const text = content(mounted.root)
-    expect(text).toContain('3 members You are admin')
+    expect(text).toContain('3 members You are an admin')
     expect(text).toContain('1 member')
     // The dashboard keeps its cards as they are.
     const dashboard = mountCards()

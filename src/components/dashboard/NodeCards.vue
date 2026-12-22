@@ -79,8 +79,7 @@ const devicesLine = computed(() => {
             </NodeNameEdit>
             <RouterLink v-else :to="{ name: 'node', params: { nodeId: node.node_id } }" class="block truncate type-card-title hover:underline" :title="node.node_id">{{ nodeName(node) }}</RouterLink>
             <p class="flex flex-wrap items-center gap-x-3 text-xs text-muted-foreground">
-              <span v-if="node.node_id === localNodeId">This node</span>
-              <span v-if="location(node)">{{ location(node) }}</span>
+              <span>{{ [node.node_id === localNodeId ? 'This node' : '', location(node)].filter(Boolean).join(', ') }}</span>
             </p>
           </div>
           <StatusPill v-if="stale" state="Unknown" tone="idle" />

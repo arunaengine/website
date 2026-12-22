@@ -189,6 +189,8 @@ const renameId = computed(() => {
 })
 
 const onlineNodes = computed(() => infraNodes.value.filter((node) => nodeOnline(node)).length)
+// One part per node, green while it is online.
+const nodeShares = computed<Share[]>(() => (infraNodes.value.length > 1 && infraNodes.value.length <= 12 ? infraNodes.value.map((node, index) => ({ label: `Node ${index + 1}`, value: 1, tone: index < onlineNodes.value ? ('ok' as const) : ('warn' as const), text: index < onlineNodes.value ? 'online' : 'offline' })) : []))
 const offlineNodes = computed(() => infraNodes.value.length - onlineNodes.value)
 
 // Imports explain a busy node; each node's heartbeat counts them in the realm snapshot. A node
@@ -407,7 +409,7 @@ const pageDescription = computed(() =>
           <OverviewCell v-else label="Datasets" :icon="FileJson2" tone="aqua" :to="{ name: 'datasets' }">
             <template #value>{{ guestRecords !== null ? formatCount(guestRecords) : 'Unknown' }}</template>
           </OverviewCell>
-          <OverviewCell label="Realm" :icon="Network" :tone="offlineNodes ? 'warn' : 'ok'" :to="currentUser ? { name: 'status' } : undefined">
+          <OverviewCell label="Realm" :icon="Network" :parts="nodeShares" :tone="offlineNodes ? 'warn' : 'ok'" :to="currentUser ? { name: 'status' } : undefined">
             <template #value>{{ realmNodeCount !== null ? formatCount(realmNodeCount) : 'Unknown' }}</template>
             <template v-if="realmNodeCount !== null" #unit>{{ plural(realmNodeCount, 'node', 'nodes') }}</template>
             <!-- One state signal: the online count, a warning when nodes are offline; the realm scope

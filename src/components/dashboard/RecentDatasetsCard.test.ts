@@ -62,7 +62,7 @@ describe('recent datasets', () => {
     })
     const mixed = await mountApp(RecentDatasetsCard)
     await flush()
-    expect(listRecentMetadata).toHaveBeenCalledWith(5)
+    expect(listRecentMetadata).toHaveBeenCalledWith(4)
     const text = content(mixed.root).replace(/\s+/g, ' ')
     expect(text).toContain('Annotate my genome with Bakta2 filesdemoCC BY 4.0Updated at 2026-10-29')
     expect(text).toContain('Reef censusUpdated at 2026-10-28')

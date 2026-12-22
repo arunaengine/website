@@ -198,13 +198,13 @@ const label = computed(() =>
         <circle v-if="spot.isHub" :cx="spot.x" :cy="spot.y" :r="spot.r + 18" fill="url(#topology-glow-hub)" />
         <circle :cx="spot.x" :cy="spot.y" :r="spot.r" fill="hsl(var(--card))" :stroke="spot.isHub ? '#55C4DE' : KIND_STROKE[spot.node.kind]" stroke-width="2" />
         <path v-if="importing(spot.node)" :d="arc(spot.x, spot.y)" fill="none" stroke="#55C4DE" stroke-width="2.5" stroke-linecap="round" />
-        <component :is="roleIcon(spot.node)" :x="spot.x - 9" :y="spot.y - 9" :size="18" :color="spot.isHub ? '#55C4DE' : nodeOnline(spot.node) ? 'hsl(var(--primary))' : 'hsl(var(--muted-foreground))'" />
+        <component :is="roleIcon(spot.node)" :x="spot.x - 9" :y="spot.y - 9" :size="18" :class="spot.isHub ? 'text-cyan-700 dark:text-aruna-aqua' : ''" :color="spot.isHub ? 'currentColor' : nodeOnline(spot.node) ? 'hsl(var(--primary))' : 'hsl(var(--muted-foreground))'" />
         <template v-if="nodeOnline(spot.node)">
           <circle :cx="spot.x + spot.r * 0.72" :cy="spot.y + spot.r * 0.72" r="8" fill="hsl(var(--background))" />
           <CircleCheck :x="spot.x + spot.r * 0.72 - 7" :y="spot.y + spot.r * 0.72 - 7" :size="14" color="hsl(var(--status-ok))" />
         </template>
-        <text :x="spot.x" :y="spot.y + spot.r + 18" text-anchor="middle" font-family="Inter, sans-serif" font-size="13" font-weight="600" fill="hsl(var(--foreground))" stroke="hsl(var(--background))" stroke-width="4" stroke-linejoin="round" paint-order="stroke">{{ short(nodeName(spot.node)) }}</text>
-        <text :x="spot.x" :y="spot.y + spot.r + 33" text-anchor="middle" font-family="Inter, sans-serif" font-size="11.5" fill="hsl(var(--muted-foreground))" stroke="hsl(var(--background))" stroke-width="4" stroke-linejoin="round" paint-order="stroke">{{ typeOf(spot.node) }}</text>
+        <text :x="spot.x" :y="spot.y + spot.r + 18" text-anchor="middle" font-family="Inter, sans-serif" font-size="14" font-weight="600" fill="hsl(var(--foreground))" stroke="hsl(var(--background))" stroke-width="4" stroke-linejoin="round" paint-order="stroke">{{ short(nodeName(spot.node)) }}</text>
+        <text :x="spot.x" :y="spot.y + spot.r + 33" text-anchor="middle" font-family="Inter, sans-serif" font-size="12.5" fill="hsl(var(--muted-foreground))" stroke="hsl(var(--background))" stroke-width="4" stroke-linejoin="round" paint-order="stroke">{{ typeOf(spot.node) }}</text>
       </g>
 
       <g
@@ -226,8 +226,8 @@ const label = computed(() =>
         <circle :cx="box.cx" :cy="box.deviceY" :r="DEVICE_RING + 10" fill="none" stroke="hsl(var(--primary))" stroke-width="2" :opacity="highlight === computerSpot.id ? 0.6 : 0" />
         <circle :cx="box.cx" :cy="box.deviceY" :r="DEVICE_RING" fill="hsl(var(--card))" stroke="hsl(var(--muted-foreground))" stroke-width="1.5" />
         <Laptop :x="box.cx - 9" :y="box.deviceY - 9" :size="18" color="hsl(var(--muted-foreground))" />
-        <text :x="box.cx" :y="box.deviceY + DEVICE_RING + 18" text-anchor="middle" font-family="Inter, sans-serif" font-size="13" font-weight="600" fill="hsl(var(--foreground))" stroke="hsl(var(--background))" stroke-width="4" stroke-linejoin="round" paint-order="stroke">{{ computerSpot.label }}</text>
-        <text :x="box.cx" :y="box.deviceY + DEVICE_RING + 33" text-anchor="middle" font-family="Inter, sans-serif" font-size="11.5" fill="hsl(var(--muted-foreground))" stroke="hsl(var(--background))" stroke-width="4" stroke-linejoin="round" paint-order="stroke">{{ computerSpot.type }}</text>
+        <text :x="box.cx" :y="box.deviceY + DEVICE_RING + 18" text-anchor="middle" font-family="Inter, sans-serif" font-size="14" font-weight="600" fill="hsl(var(--foreground))" stroke="hsl(var(--background))" stroke-width="4" stroke-linejoin="round" paint-order="stroke">{{ computerSpot.label }}</text>
+        <text :x="box.cx" :y="box.deviceY + DEVICE_RING + 33" text-anchor="middle" font-family="Inter, sans-serif" font-size="12.5" fill="hsl(var(--muted-foreground))" stroke="hsl(var(--background))" stroke-width="4" stroke-linejoin="round" paint-order="stroke">{{ computerSpot.type }}</text>
       </g>
     </svg>
 

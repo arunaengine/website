@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // A stat card: the label with its icon tile, the figure with its unit and a line of facts in words
 // (each number in <b>). `parts` draws a bar of colored shares above the facts. With `to` the whole
-// card opens that page; `stacked` puts the facts in a column, an action slot adds a button below.
+// card opens that page; `chosen` marks the card whose list shows below. `stacked` puts the facts in a column, an action slot adds a button below.
 import type { Component } from 'vue'
 import { RouterLink, type RouteLocationRaw } from 'vue-router'
 import { ArrowRight, Info } from '@lucide/vue'
@@ -10,7 +10,7 @@ import ShareBar, { type Share } from '@/components/ui/ShareBar.vue'
 import Tooltip from '@/components/ui/Tooltip.vue'
 
 withDefaults(
-  defineProps<{ label: string; icon: Component; tone?: TileTone; info?: string; to?: RouteLocationRaw; stacked?: boolean; parts?: Share[] }>(),
+  defineProps<{ label: string; icon: Component; tone?: TileTone; info?: string; to?: RouteLocationRaw; stacked?: boolean; parts?: Share[]; chosen?: boolean }>(),
   { tone: 'royal', info: undefined, to: undefined, parts: undefined },
 )
 </script>
@@ -20,7 +20,8 @@ withDefaults(
     :is="to ? RouterLink : 'div'"
     :to="to"
     class="surface group/cell flex h-full min-w-0 flex-col p-4 text-card-foreground sm:p-5"
-    :class="to ? 'surface-link' : ''"
+    :class="[to ? 'surface-link' : '', chosen ? 'surface-focus' : '']"
+    :aria-current="chosen ? 'true' : undefined"
   >
     <div class="flex items-start justify-between gap-2">
       <div class="min-w-0">
