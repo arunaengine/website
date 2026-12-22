@@ -20,7 +20,7 @@ import { useAuth } from '@/composables/useAuth'
 import { loginWithRealm } from '@/composables/useFederation'
 import { featureEnabled, type LoginOption } from '@/lib/config'
 import type { VerifiedRealm } from '@/lib/federation/descriptor'
-import { ChevronRight, Globe2, RefreshCw } from '@lucide/vue'
+import { ChevronRight, Globe2, LogIn, RefreshCw } from '@lucide/vue'
 
 const { signIn } = useAuth()
 const { realm, realmInfo } = useAruna()
@@ -91,7 +91,7 @@ async function loginElsewhere(home: VerifiedRealm) {
   <Dialog v-model:open="open">
     <DialogContent class="max-w-md">
       <DialogHeader>
-        <DialogTitle class="text-center">Continue sign-in with</DialogTitle>
+        <DialogTitle :icon="LogIn">Continue sign-in with</DialogTitle>
         <DialogDescription class="sr-only">Choose how you want to sign in.</DialogDescription>
       </DialogHeader>
       <LoginOptions v-slot="{ rowClass }" @choose="choose">

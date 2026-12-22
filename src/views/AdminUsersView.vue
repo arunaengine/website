@@ -8,6 +8,7 @@ import RefreshButton from '@/components/ui/RefreshButton.vue'
 import Dialog from '@/components/ui/Dialog.vue'
 import DialogContent from '@/components/ui/DialogContent.vue'
 import DialogDescription from '@/components/ui/DialogDescription.vue'
+import DialogHeader from '@/components/ui/DialogHeader.vue'
 import DialogTitle from '@/components/ui/DialogTitle.vue'
 import DropdownMenu from '@/components/ui/DropdownMenu.vue'
 import DropdownMenuContent from '@/components/ui/DropdownMenuContent.vue'
@@ -461,13 +462,13 @@ const sharedGroups = computed(() => {
     </div>
 
     <Dialog :open="detailOpen" @update:open="(v: boolean) => (detailOpen = v)">
-      <DialogContent class="flex w-[calc(100%-2rem)] max-w-2xl flex-col gap-0 overflow-hidden bg-background p-0 sm:w-[92vw]">
-        <div class="scrollbar-thin min-h-0 flex-1 overflow-y-auto p-6">
-          <DialogTitle class="sr-only">User details</DialogTitle>
-          <DialogDescription class="sr-only">Account actions, identity subjects, attributes and shared groups of this user.</DialogDescription>
+      <DialogContent class="max-w-2xl">
+        <DialogHeader>
+          <DialogTitle :icon="UserRound">{{ detail?.name || selected?.name || 'Unnamed user' }}</DialogTitle>
+          <DialogDescription v-if="selected"><span class="flex items-center gap-1.5 font-mono text-xs"><span class="min-w-0 truncate">{{ selected.user_id }}</span><CopyButton :value="selected.user_id" label="Copy user id" /></span></DialogDescription>
+        </DialogHeader>
 
         <div v-if="detailLoading && !detail" class="space-y-4">
-          <Skeleton class="h-8 w-2/3" />
           <Skeleton class="h-28" />
           <Skeleton class="h-28" />
         </div>
@@ -479,23 +480,14 @@ const sharedGroups = computed(() => {
         />
 
         <div v-else-if="detail" class="space-y-6">
-          <div class="space-y-1.5 pr-8">
-            <h2 class="font-display text-lg font-semibold text-foreground">{{ detail.name || 'Unnamed user' }}</h2>
-            <div class="flex items-center gap-1.5 font-mono text-xs text-muted-foreground">
-              <span class="truncate">{{ detail.user_id }}</span>
-              <CopyButton :value="detail.user_id" label="Copy user id" />
-            </div>
-            <Button variant="outline" size="sm" class="mt-1" as-child>
-              <RouterLink :to="{ name: 'user', params: { id: detail.user_id } }"><UserRound class="h-3.5 w-3.5" /> Open profile</RouterLink>
-            </Button>
-            <p v-if="detailError" class="text-xs text-status-warn">
-              Refresh failed ({{ detailError }}), showing the last loaded state.
-            </p>
-          </div>
+          <p v-if="detailError" class="text-xs text-status-warn">
+            Refresh failed ({{ detailError }}), showing the last loaded state.
+          </p>
 
-          <section v-if="canRevoke || canBan || canUnban" class="space-y-2">
-            <h2 class="font-display text-sm font-semibold text-foreground">Account actions</h2>
+          <section class="space-y-2">
+            <h2 v-if="canRevoke || canBan || canUnban" class="font-display text-sm font-semibold text-foreground">Account actions</h2>
             <div class="flex flex-wrap gap-2">
+              <Button variant="outline" size="sm" as-child><RouterLink :to="{ name: 'user', params: { id: detail.user_id } }"><UserRound class="h-3.5 w-3.5" /> Open profile</RouterLink></Button>
               <Button v-if="canRevoke" variant="outline" size="sm" @click="revokeError = null; revokeOpen = true">
                 <KeyRound class="h-3.5 w-3.5" /> Revoke all tokens
               </Button>
@@ -510,7 +502,6 @@ const sharedGroups = computed(() => {
             <Notice v-if="banError && !banOpen" tone="error">{{ banError }}</Notice>
             <Notice v-if="revokeDone === detail.user_id" tone="success">Every token of this user is revoked.</Notice>
           </section>
-          <p v-else-if="isBanned(detail)" class="text-xs text-muted-foreground">Banned from signing in</p>
 
           <section class="space-y-2">
             <h2 class="font-display text-sm font-semibold text-foreground">Identity subjects</h2>
@@ -555,7 +546,6 @@ const sharedGroups = computed(() => {
               Only the groups you share
             </p>
           </section>
-        </div>
         </div>
       </DialogContent>
     </Dialog>

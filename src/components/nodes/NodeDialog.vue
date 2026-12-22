@@ -23,7 +23,7 @@ import StatusMark from '@/components/ui/StatusMark.vue'
 import StatusPill from '@/components/ui/StatusPill.vue'
 import NodeDetailPanel from '@/components/nodes/NodeDetailPanel.vue'
 import NodeNameEdit from '@/components/nodes/NodeNameEdit.vue'
-import { nodeActivity, nodeName, nodeOnline, nodePresence, presenceLabel, uptimeLabel } from '@/components/nodes/node-display'
+import { nodeActivity, nodeName, nodeOnline, nodePresence, presenceLabel, roleIcon, uptimeLabel } from '@/components/nodes/node-display'
 import { useNow } from '@/composables/useNow'
 import { nodeApiBase, probeNode, type NodeProbe } from '@/components/nodes/node-probe'
 import { nodeType, promotionNote, promotionNotice, promotionOutcome, promotionScope, promotionStage, rememberPromotion, serverRole, type Outcome } from '@/components/nodes/promotion'
@@ -41,7 +41,7 @@ import { formatCount } from '@/lib/formatCount'
 import { LOCATION_AFFINITY_KEY } from '@/lib/placement'
 import { isActiveTesState } from '@/lib/tes'
 import { formatBytes, relativeTime, truncateMiddle } from '@/lib/utils'
-import { ChevronRight, Clock, Cpu, Database, HardDrive, Package, WifiOff, Workflow, List } from '@lucide/vue'
+import { ChevronRight, Clock, Cpu, Database, HardDrive, Package, Server, WifiOff, Workflow, List } from '@lucide/vue'
 
 // `stale`: the realm's last answer failed, so what the list says about now is unknown.
 const props = defineProps<{ nodeId: string; stale?: boolean }>()
@@ -276,7 +276,7 @@ const bucketLink = (hit: BucketSearchHit) => ({
   <DetailDialog :open="true" @update:open="(open) => open || emit('close')">
     <template #header>
       <div class="min-w-0">
-        <DialogTitle class="inline-flex flex-wrap items-center gap-2.5 leading-normal">
+        <DialogTitle :icon="node ? roleIcon(node) : Server" class="inline-flex flex-wrap items-center gap-2.5 leading-normal">
           {{ name }}
           <template v-if="node">
             <StatusPill v-if="stale" state="Unknown" tone="idle" />

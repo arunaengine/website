@@ -411,24 +411,14 @@ async function runPrunePass() {
     </div>
 
     <Dialog :open="inspectOpen" @update:open="(v: boolean) => (inspectOpen = v)">
-      <DialogContent class="flex w-[calc(100%-2rem)] max-w-2xl flex-col gap-0 overflow-hidden bg-background p-0 sm:w-[92vw]">
-        <div class="scrollbar-thin min-h-0 flex-1 overflow-y-auto p-6">
-          <DialogTitle class="sr-only">Quarantine record details</DialogTitle>
-          <DialogDescription class="sr-only">The rejection, the record and the decoded event of one rejected sync event.</DialogDescription>
-
+      <DialogContent class="max-w-2xl">
+        <DialogHeader>
+          <DialogTitle :icon="ShieldAlert">{{ inspected?.record.family ? `Rejected ${inspected.record.family} event` : 'Rejected sync event' }}</DialogTitle>
+          <DialogDescription v-if="inspected"><span class="flex items-center gap-1.5 font-mono text-xs"><span class="min-w-0 truncate">{{ inspected.record.id }}</span><CopyButton :value="inspected.record.id" label="Copy record id" /></span></DialogDescription>
+        </DialogHeader>
+        <div>
           <div v-if="inspected" class="space-y-6">
-            <div class="space-y-1.5 pr-8">
-              <h2 class="font-display text-lg font-semibold text-foreground">
-                {{ inspected.record.family ? `Rejected ${inspected.record.family} event` : 'Rejected sync event' }}
-              </h2>
-              <div class="flex items-center gap-1.5 font-mono text-xs text-muted-foreground">
-                <span class="truncate">{{ inspected.record.id }}</span>
-                <CopyButton :value="inspected.record.id" label="Copy record id" />
-              </div>
-              <p v-if="inspectError" class="text-xs text-status-warn">
-                Refresh failed ({{ inspectError }}), showing the listed state.
-              </p>
-            </div>
+            <p v-if="inspectError" class="text-xs text-status-warn">Refresh failed ({{ inspectError }}), showing the listed state.</p>
 
             <section class="space-y-2">
               <h2 class="font-display text-sm font-semibold text-foreground">Rejection</h2>

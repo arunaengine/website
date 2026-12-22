@@ -140,7 +140,7 @@ function close(value: boolean) {
   <Dialog :open="open" @update:open="close">
     <DialogContent class="max-w-2xl">
       <DialogHeader>
-        <DialogTitle>{{ title }}</DialogTitle>
+        <DialogTitle :icon="UserPlus">{{ title }}</DialogTitle>
         <DialogDescription v-if="step === 'confirm' || step === 'merging'">
           {{ name }} is closed afterwards. Signing in with it opens this account.
         </DialogDescription>

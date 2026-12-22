@@ -22,7 +22,7 @@ import { useAruna } from '@/composables/useAruna'
 import { localNodeId, nodeApiBase } from '@/composables/s3/endpoints'
 import { formatJobProgress, isTerminalJobState, jobLabel, jobProgressPercent } from '@/lib/jobs'
 import { relativeTime, truncateMiddle } from '@/lib/utils'
-import { Ban, History } from '@lucide/vue'
+import { Ban, History, ListTodo } from '@lucide/vue'
 
 // `nodeId` names the node that holds the job, so the details are read there; none is the connected node.
 // `label` names the job where its record cannot, such as the build of an applet's draft.
@@ -81,20 +81,20 @@ async function confirmCancel() {
 <template>
   <DetailDialog :open="props.open" fit @update:open="(v: boolean) => emit('update:open', v)">
     <template #header>
-      <DialogTitle class="sr-only">Details</DialogTitle>
       <DialogDescription class="sr-only">Progress, result and errors of this system job.</DialogDescription>
-      <div v-if="job" class="space-y-2">
+      <div class="space-y-0.5">
         <div class="flex flex-wrap items-center gap-2">
-          <h2 class="font-display text-lg font-semibold text-foreground">{{ label || jobLabel(job) }}</h2>
+          <DialogTitle :icon="ListTodo">{{ job ? label || jobLabel(job) : 'System job' }}</DialogTitle>
+          <template v-if="job">
           <JobStateBadge :state="job.state" />
           <Badge state v-if="job.cancel_requested && !terminal" variant="warn">Cancel requested</Badge>
+          </template>
         </div>
-        <div class="flex items-center gap-1.5 font-mono text-xs text-muted-foreground">
+        <div v-if="job" class="flex items-center gap-1.5 font-mono text-xs text-muted-foreground">
           <span :title="job.job_id">{{ truncateMiddle(job.job_id) }}</span>
           <CopyButton :value="job.job_id" label="Copy the id" />
         </div>
       </div>
-      <Skeleton v-else-if="loadState === 'loading'" class="h-6 w-2/3" />
     </template>
 
     <div>

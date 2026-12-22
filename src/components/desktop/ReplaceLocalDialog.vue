@@ -10,6 +10,7 @@ import Spinner from '@/components/ui/Spinner.vue'
 import Dialog from '@/components/ui/Dialog.vue'
 import DialogContent from '@/components/ui/DialogContent.vue'
 import DialogHeader from '@/components/ui/DialogHeader.vue'
+import { FolderSync, Trash2 } from '@lucide/vue'
 import DialogTitle from '@/components/ui/DialogTitle.vue'
 import DialogDescription from '@/components/ui/DialogDescription.vue'
 import DialogFooter from '@/components/ui/DialogFooter.vue'
@@ -124,7 +125,7 @@ async function apply(): Promise<void> {
   <Dialog :open="props.open" @update:open="(v: boolean) => emit('update:open', v)">
     <DialogContent class="max-w-2xl">
       <DialogHeader>
-        <DialogTitle>{{ title }}</DialogTitle>
+        <DialogTitle :icon="removing ? Trash2 : FolderSync">{{ title }}</DialogTitle>
         <DialogDescription>
           <template v-if="removing && entry">
             The realm no longer holds <code class="font-mono text-xs">{{ entry.path }}</code
