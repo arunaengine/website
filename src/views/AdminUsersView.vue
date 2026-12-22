@@ -23,6 +23,7 @@ import Spinner from '@/components/ui/Spinner.vue'
 import CopyButton from '@/components/ui/CopyButton.vue'
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
 import Notice from '@/components/ui/Notice.vue'
+import InfoHint from '@/components/ui/InfoHint.vue'
 import { hasRealmGrant } from '@/composables/aruna/identity'
 import { refreshContext, sessionEpoch } from '@/composables/aruna/state'
 import { useAruna } from '@/composables/useAruna'
@@ -407,7 +408,7 @@ const sharedGroups = computed(() => {
             <thead>
               <tr>
                 <th scope="col" class="px-5! sm:w-2/5 sm:min-w-56">Name</th>
-                <th v-if="isRealmAdmin" scope="col" class="whitespace-nowrap px-5! max-sm:hidden">Realm role</th>
+                <th v-if="isRealmAdmin" scope="col" class="whitespace-nowrap px-5! max-sm:hidden"><span class="inline-flex items-center gap-1.5">Realm role <InfoHint label="Blank where this node does not say." name="About the realm role" /></span></th>
                 <th scope="col" class="px-5! max-lg:hidden">Linked accounts</th>
                 <th scope="col" class="px-5! max-lg:hidden">Affiliation</th>
                 <th scope="col" class="w-12"><span class="sr-only">Actions</span></th>
@@ -430,12 +431,12 @@ const sharedGroups = computed(() => {
                         <span class="inline-flex items-center gap-0.5 font-mono text-xs" :class="row.user.attributes?.email ? 'max-sm:hidden' : ''" :title="row.user.user_id" @click.stop>{{ shortUserId(row.user.user_id, visibleRows.map((entry) => entry.user.user_id)) }}<CopyButton :value="row.user.user_id" label="Copy user ID" class="-my-1" /></span>
                       </span>
                       <!-- A phone has no room for a role column. -->
-                      <span v-if="isRealmAdmin" class="block text-[13px] leading-[18px] sm:hidden" :class="roleOf(row.user.user_id).class">{{ roleOf(row.user.user_id).word === 'Unknown' ? 'Role unknown' : roleOf(row.user.user_id).word }}</span>
+                      <span v-if="isRealmAdmin && roleOf(row.user.user_id).word !== 'Unknown'" class="block text-[13px] leading-[18px] sm:hidden" :class="roleOf(row.user.user_id).class">{{ roleOf(row.user.user_id).word }}</span>
                     </span>
                   </span>
                 </td>
                 <td v-if="isRealmAdmin" class="whitespace-nowrap px-5! max-sm:hidden" @click.stop>
-                  <span :class="roleOf(row.user.user_id).class" :title="roleOf(row.user.user_id).why">{{ roleOf(row.user.user_id).word }}</span>
+                  <span :class="roleOf(row.user.user_id).why ? 'sr-only' : roleOf(row.user.user_id).class">{{ roleOf(row.user.user_id).word }}</span>
                 </td>
                 <td class="px-5! tabular-nums text-muted-foreground max-lg:hidden">
                   {{ row.user.subject_ids.length }}
