@@ -162,15 +162,9 @@ async function removeRole(role: ApiRole) {
 }
 
 const capital = (word: string) => word.charAt(0).toUpperCase() + word.slice(1)
-/** What the columns say, a line each for a phone: the access per scope and how many people hold the role. */
+/** What the columns say, the same lines for every role on a phone: the access per scope and how many people hold the role. */
 function phoneLines(role: ApiRole): Array<{ label: string; value: string }> {
-  const all = overall(role)
-  const access = all
-    ? [{ label: 'Everything', value: capital(all) }]
-    : scopes.value.flatMap((scope) => {
-        const level = cellLevel(role, scope.paths)
-        return level ? [{ label: capital(scope.label), value: capital(level) }] : []
-      })
+  const access = scopes.value.map((scope) => ({ label: capital(scope.label), value: capital(cellLevel(role, scope.paths) ?? overall(role) ?? 'none') }))
   return [...access, { label: 'Assigned', value: role.public ? 'Everyone' : role.assigned_users ? String(role.assigned_users.length) : 'Not reported' }]
 }
 
@@ -226,7 +220,7 @@ const actionsFor = (role: ApiRole): MenuAction[] => [
                   </span>
                   <!-- A phone has no columns, so each permission is a line with its name. -->
                   <span class="mt-0.5 grid grid-cols-[5.5rem_minmax(0,1fr)] gap-x-3 font-normal type-secondary sm:hidden">
-                    <template v-for="line in phoneLines(role)" :key="line.label"><span>{{ line.label }}</span><span class="text-foreground">{{ line.value }}</span></template>
+                    <template v-for="line in phoneLines(role)" :key="line.label"><span>{{ line.label }}</span><span :class="line.value === 'None' ? '' : 'text-foreground'">{{ line.value }}</span></template>
                   </span>
                 </span>
               </span>
