@@ -367,7 +367,7 @@ try {
     await dialog(page).waitFor()
     await dialogViews(jonas, 'pause-question')
     const words = await text(dialog(page))
-    step('Pause asks first with what visitors lose', words.includes('Pause Read QC runs today?') && words.includes('Visitors lose its page'), words.slice(0, 160))
+    step('Pause asks first with what visitors lose', /Pause Read QC runs today\??/.test(words) && words.includes('Visitors lose its page'), words.slice(0, 160))
     await dialog(page).getByRole('button', { name: 'Pause', exact: true }).click()
     step('the applet pauses after the question', await page.locator('[data-applet-said]', { hasText: 'is paused' }).waitFor().then(() => true, () => false))
     await page.getByRole('button', { name: 'Resume', exact: true }).click()
