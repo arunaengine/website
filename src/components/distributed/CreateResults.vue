@@ -19,7 +19,7 @@ const emit = defineEmits<{ (e: 'retry'): void; (e: 'done'): void; (e: 'delete'):
 <template>
   <section class="space-y-4">
     <div class="flex flex-wrap items-center gap-2">
-      <h2 class="font-display text-base font-semibold text-foreground">Created on the nodes: <span class="font-mono">{{ name }}</span></h2>
+      <h2 class="font-display text-base font-medium text-foreground">Created on the nodes: <span class="font-mono">{{ name }}</span></h2>
       <Badge state v-if="!outcome.active" variant="warn" size="sm">Pending</Badge>
       <Badge state v-else variant="success" size="sm">Active</Badge>
     </div>

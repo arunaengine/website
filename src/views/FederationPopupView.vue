@@ -191,7 +191,7 @@ async function allowLogin() {
         <Spinner v-else-if="!serving || !bootstrapped" show-label label="Waiting for the other realm…" class="justify-center py-6 text-sm" />
         <div v-else-if="!localUser" class="flex flex-col items-center gap-3 py-2 text-center">
           <IconTile :icon="LogIn" size="xl" />
-          <h1 class="font-display text-base font-semibold text-foreground">Sign in to {{ homeName || realm.name }} first</h1>
+          <h1 class="font-display text-base font-medium text-foreground">Sign in to {{ homeName || realm.name }} first</h1>
           <p class="text-sm text-muted-foreground">Then come back to this window.</p>
           <Button class="w-full" @click="openLogin"><ExternalLink class="h-4 w-4" /> Open sign-in in a new tab</Button>
           <Spinner show-label label="Waiting for you to sign in…" class="text-xs" />

@@ -47,7 +47,7 @@ const starts = computed<Start[]>(() => [
   <section class="surface surface-guide relative overflow-hidden p-4 sm:p-5" aria-labelledby="welcome-heading">
     <div class="relative">
       <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 pr-9">
-        <h2 id="welcome-heading" class="font-display text-xl font-semibold leading-7">Get started</h2>
+        <h2 id="welcome-heading" class="font-display text-xl font-medium leading-7">Get started</h2>
         <div class="flex flex-wrap items-center gap-2">
           <Button size="sm" @click="$emit('tour')"><Compass class="h-3.5 w-3.5" /> Take the tour</Button>
           <DropdownMenu>

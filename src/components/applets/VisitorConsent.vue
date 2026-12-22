@@ -25,7 +25,7 @@ const access = computed(() => ACCESS_WORDS[props.info.access]?.label ?? 'Not kno
 <template>
   <div class="flex flex-col gap-4" data-applet-consent>
     <div>
-      <h1 class="font-display text-lg font-semibold text-foreground">{{ preview ? `Preview ${info.name} as ${user.name}?` : `Sign in to ${info.name} as ${user.name}?` }}</h1>
+      <h1 class="font-display text-lg font-medium text-foreground">{{ preview ? `Preview ${info.name} as ${user.name}?` : `Sign in to ${info.name} as ${user.name}?` }}</h1>
       <p class="mt-1 break-all font-mono text-xs text-muted-foreground" data-applet-address>{{ addressOf(info.host) }}</p>
     </div>
     <div class="flex items-center gap-3 rounded-md bg-muted/60 px-3 py-2">

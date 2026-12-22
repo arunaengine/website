@@ -125,7 +125,7 @@ type Part = 'finished' | 'failed' | 'ran' | 'waited' | 'between'
 const PARTS: Array<{ part: Part; label: string; bar: string }> = [
   { part: 'finished', label: 'Finished', bar: 'bg-mark-ok' },
   { part: 'failed', label: 'Failed', bar: 'bg-mark-failed' },
-  { part: 'ran', label: 'Ran', bar: 'bg-mark-indigo' },
+  { part: 'ran', label: 'Ran', bar: 'bg-mark-royal' },
   { part: 'waited', label: 'Waited to start', bar: 'bg-mark-warn' },
   { part: 'between', label: 'Loading, planning and storing', bar: 'bg-mark-idle' },
 ]
@@ -161,7 +161,7 @@ const ORDER_OPTIONS = STEP_ORDERS.map((entry) => ({ ...entry }))
 const steps = computed<StepTime[]>(() => (data.value ? data.value.steps : tasks.value ? stepsFromTasks(tasks.value) : []))
 const sorted = computed(() => sortSteps(steps.value, order.value))
 // A step wears the color of its state, as in the path; while the failed ones are not known it only ran.
-const stepBar = (step: string) => (failedSteps.value.has(step) ? 'bg-mark-failed' : data.value && failed.value === null ? 'bg-mark-indigo' : props.state === 'running' ? 'bg-mark-sky' : 'bg-mark-ok')
+const stepBar = (step: string) => (failedSteps.value.has(step) ? 'bg-mark-failed' : data.value && failed.value === null ? 'bg-mark-royal' : props.state === 'running' ? 'bg-mark-sky' : 'bg-mark-ok')
 const largest = computed(() => (sorted.value.length ? stepValue(sorted.value[0], order.value) ?? 0 : 0))
 const share = (step: StepTime) => (largest.value > 0 ? ((stepValue(step, order.value) ?? 0) / largest.value) * 100 : 0)
 const stepPages = usePagedList(sorted)
@@ -180,7 +180,7 @@ function barTone(task: WorkflowTask): string {
   if (task.state === 'failed') return 'bg-mark-failed'
   if (task.cached) return 'bg-mark-idle'
   if (task.state === 'running') return 'bg-mark-sky'
-  return task.state === 'succeeded' ? 'bg-mark-ok' : 'bg-mark-indigo'
+  return task.state === 'succeeded' ? 'bg-mark-ok' : 'bg-mark-royal'
 }
 const taskName = (task: WorkflowTask) => `${task.step}${task.index !== null && task.index !== undefined ? ` #${task.index + 1}` : ''}`
 </script>
@@ -219,12 +219,12 @@ const taskName = (task: WorkflowTask) => `${task.step}${task.index !== null && t
                   @click="segment.task && emit('open-task', segment.task.task)"
                 >
                   <span class="h-[18px] text-[13px] font-medium leading-[18px] text-foreground"><MiddleText v-if="named(segment)" :text="segment.task!.name" :tail="6" data-path-task /></span>
-                  <span class="block h-2.5 rounded-full" :class="barOf(segment)" />
+                  <span class="bar-cut block h-2.5" :class="barOf(segment)" />
                   <span v-if="named(segment)" class="truncate text-xs tabular-nums" :class="partOf(segment) === 'failed' ? 'text-status-failed' : 'text-muted-foreground'">{{ ms(segment.time) }}<template v-if="partOf(segment) === 'failed'">&ensp;Failed</template></span>
                 </component>
               </div>
               <ul v-if="unnamed.length" class="mt-3 flex flex-wrap gap-x-5 gap-y-1.5 text-[13px] leading-[18px] text-muted-foreground" aria-label="Parts of the path">
-                <li v-for="part in unnamed" :key="part.part" class="flex items-center gap-2"><span class="h-2 w-4 rounded-full" :class="part.bar" aria-hidden="true" />{{ part.label }} <span class="font-medium tabular-nums text-foreground">{{ ms(part.time) }}</span></li>
+                <li v-for="part in unnamed" :key="part.part" class="flex items-center gap-2"><span class="bar-cut h-2 w-4" :class="part.bar" aria-hidden="true" />{{ part.label }} <span class="font-medium tabular-nums text-foreground">{{ ms(part.time) }}</span></li>
               </ul>
             </div>
             <table v-if="!plain" class="data-table border-t border-border-subtle">
@@ -287,7 +287,7 @@ const taskName = (task: WorkflowTask) => `${task.step}${task.index !== null && t
               <tr v-for="step in stepPages.shown.value" :key="step.step">
                 <td class="w-2/5 pl-5 font-mono text-xs">
                   <span class="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 max-sm:flex-col max-sm:items-start">{{ step.step }}<StatusPill v-if="failedSteps.has(step.step)" state="Failed" class="font-sans" /></span>
-                  <span class="mt-2 block h-2 max-w-sm rounded-full bg-muted" aria-hidden="true"><span class="block h-2 rounded-full" :class="stepBar(step.step)" :style="{ width: `${share(step)}%` }" /></span>
+                  <span class="bar-cut mt-2 block h-2 max-w-sm overflow-hidden bg-muted" aria-hidden="true"><span class="block h-2" :class="stepBar(step.step)" :style="{ width: `${share(step)}%` }" /></span>
                 </td>
                 <td class="num text-xs">{{ formatCount(step.tasks) }}</td>
                 <td class="num whitespace-nowrap text-xs">{{ ms(step.ran) }}</td>

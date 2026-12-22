@@ -56,7 +56,7 @@ function openFullView() {
     <header class="shrink-0 border-b border-border-subtle bg-muted/40 px-3 py-2">
       <div class="flex items-center gap-2">
         <IconTile :icon="Sparkles" size="xs" />
-        <span class="font-display text-[15px] font-semibold text-foreground">Assistant</span>
+        <span class="font-display text-[15px] font-medium text-foreground">Assistant</span>
         <span class="ml-auto flex items-center gap-1">
           <Button variant="ghost" size="icon-sm" aria-label="Open the full view" title="Open the full view" @click="openFullView">
             <Maximize2 class="size-3.5" />

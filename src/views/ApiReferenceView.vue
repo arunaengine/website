@@ -59,7 +59,7 @@ const configuration = computed<Partial<ApiReferenceConfiguration>>(() => ({
       <nav aria-label="Breadcrumb" class="flex min-w-0 items-center gap-1.5 text-sm text-muted-foreground">
         <RouterLink :to="{ name: 'docs' }" class="shrink-0 hover:text-foreground hover:underline">Docs</RouterLink>
         <ChevronRight class="size-3.5 shrink-0" aria-hidden="true" />
-        <h1 class="truncate font-display text-base font-semibold text-foreground">API reference</h1>
+        <h1 class="truncate font-display text-base font-medium text-foreground">API reference</h1>
       </nav>
       <span class="hidden truncate text-xs text-muted-foreground md:inline">
         Every REST endpoint of this node, live from its OpenAPI document.

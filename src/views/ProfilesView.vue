@@ -220,8 +220,8 @@ const technical = ref(false)
 const requiredNames = computed(() => [...new Set((selected.value?.entityRules ?? []).flatMap((entity) => entity.propertyRules.filter((rule) => rule.obligation === 'MUST').map((rule) => rule.label)))].slice(0, 6).join(', '))
 // How much the profile asks for, as numbers and as the bar.
 const levels = computed(() => [
-  { label: 'required', value: requiredPropertyCount.value, text: PROFILE_LEVEL_TEXT.MUST, bar: 'bg-mark-aqua', names: requiredNames.value },
-  { label: 'recommended', value: recommendedPropertyCount.value, text: PROFILE_LEVEL_TEXT.SHOULD, bar: 'bg-tone-aqua-edge', names: '' },
+  { label: 'required', value: requiredPropertyCount.value, text: PROFILE_LEVEL_TEXT.MUST, bar: 'bg-mark-royal', names: requiredNames.value },
+  { label: 'recommended', value: recommendedPropertyCount.value, text: PROFILE_LEVEL_TEXT.SHOULD, bar: 'bg-mark-indigo', names: '' },
   { label: 'optional', value: allPropertyRules.value.length - requiredPropertyCount.value - recommendedPropertyCount.value, text: PROFILE_LEVEL_TEXT.MAY, bar: 'bg-border', names: '' },
 ].filter((level) => level.value))
 
@@ -472,7 +472,7 @@ function constraintSummary(rule: ProfilePropertyRule): string[] {
                 <span v-if="selected.usedCount !== undefined"><b class="font-medium text-foreground">{{ selected.usedCount }}</b> datasets use it</span>
                 <InfoHint label="Properties this profile leaves out stay allowed unless a closed SHACL rule says otherwise." name="About the properties" />
               </p>
-              <div class="mt-2.5 flex h-1.5 gap-0.5 overflow-hidden rounded-full" aria-hidden="true">
+              <div class="mt-2.5 flex h-1.5 gap-[3px] px-0.5" aria-hidden="true">
                 <span v-for="level in levels" :key="level.label" class="h-full min-w-1 rounded-full" :class="level.bar" :style="{ flexGrow: level.value, flexBasis: 0 }" :title="`${level.value} ${level.label}`" />
               </div>
             </div>

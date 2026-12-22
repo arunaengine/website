@@ -112,7 +112,7 @@ async function confirmCancel() {
       <div v-else-if="job" class="space-y-6">
         <JobKeyWait v-if="job.state === 'awaiting_key'" :waits="job.awaiting_keys ?? []" />
         <section class="space-y-2">
-          <h3 class="font-display text-sm font-semibold text-foreground">Progress</h3>
+          <h3 class="font-display text-sm font-medium text-foreground">Progress</h3>
           <Progress
             v-if="progressPercent !== null"
             :value="progressPercent"
@@ -143,7 +143,7 @@ async function confirmCancel() {
         </template>
 
         <section v-if="job.error" class="space-y-2">
-          <h3 class="font-display text-sm font-semibold text-foreground">Last error</h3>
+          <h3 class="font-display text-sm font-medium text-foreground">Last error</h3>
           <Notice tone="error" class="space-y-1.5">
             <Badge :variant="errorKindVariant" size="sm">{{ job.error.kind }}</Badge>
             <p class="whitespace-pre-wrap break-words">{{ job.error.message }}</p>
@@ -151,14 +151,14 @@ async function confirmCancel() {
         </section>
 
         <section v-if="prettyResult !== null" class="space-y-2">
-          <h3 class="font-display text-sm font-semibold text-foreground">Result</h3>
+          <h3 class="font-display text-sm font-medium text-foreground">Result</h3>
           <pre
             class="max-h-64 overflow-y-auto whitespace-pre-wrap break-all rounded bg-muted/50 p-2 font-mono text-xs"
           >{{ prettyResult }}</pre>
         </section>
 
         <section v-if="prettyRunCrate !== null" class="space-y-2">
-          <h3 class="font-display text-sm font-semibold text-foreground">Run dataset</h3>
+          <h3 class="font-display text-sm font-medium text-foreground">Run dataset</h3>
           <pre
             class="max-h-64 overflow-y-auto whitespace-pre-wrap break-all rounded bg-muted/50 p-2 font-mono text-xs"
           >{{ prettyRunCrate }}</pre>

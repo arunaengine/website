@@ -46,7 +46,7 @@ function startSignIn() {
   <div v-else-if="!currentUser" class="w-full px-4 sm:px-6 py-6">
     <section class="surface mx-auto max-w-xl p-8 text-center">
       <Cpu class="mx-auto h-8 w-8 text-muted-foreground/70" />
-      <h2 class="mt-3 font-display text-base font-semibold text-foreground">{{ signInTitle }}</h2>
+      <h2 class="mt-3 font-display text-base font-medium text-foreground">{{ signInTitle }}</h2>
       <p class="mt-1.5 text-sm text-muted-foreground">{{ signInDescription }}</p>
       <Button class="mt-4" size="sm" :disabled="signingIn" @click="startSignIn">
         <LogIn class="h-3.5 w-3.5" /> Sign in

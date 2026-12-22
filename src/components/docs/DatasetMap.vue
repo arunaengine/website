@@ -51,10 +51,10 @@ const NEIGHBORS = [[17, 8], [125, 14], [10, 92], [118, 94]] as const
 
       <RouterLink :to="glossaryLink('graph')" :class="CARD" class="gap-4 border-border-subtle sm:flex-col sm:py-5 sm:text-center">
         <svg viewBox="0 -2 132 104" class="h-16 shrink-0 sm:h-20" aria-hidden="true">
-          <path v-for="[x, y] in NEIGHBORS" :key="`${x}`" :d="`M62 50 L${x} ${y}`" class="stroke-mark-aqua" stroke-width="2" />
-          <path d="M17 8 L125 14" class="stroke-mark-aqua" stroke-width="2" />
-          <circle cx="62" cy="50" r="9" class="fill-mark-aqua" />
-          <circle v-for="[x, y] in NEIGHBORS" :key="`${x}`" :cx="x" :cy="y" r="6" class="fill-card stroke-mark-aqua" stroke-width="2" />
+          <path v-for="[x, y] in NEIGHBORS" :key="`${x}`" :d="`M62 50 L${x} ${y}`" class="stroke-mark-royal" stroke-width="2" />
+          <path d="M17 8 L125 14" class="stroke-mark-royal" stroke-width="2" />
+          <circle cx="62" cy="50" r="9" class="fill-mark-royal" />
+          <circle v-for="[x, y] in NEIGHBORS" :key="`${x}`" :cx="x" :cy="y" r="6" class="fill-card stroke-mark-royal" stroke-width="2" />
         </svg>
         <span><span class="block font-semibold text-foreground">Graph</span><span class="text-[13px] text-muted-foreground">Query, validate, share</span></span>
       </RouterLink>

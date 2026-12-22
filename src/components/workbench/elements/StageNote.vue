@@ -11,7 +11,7 @@ const HEADS = { unreadable: 'This expression cannot be read', unfit: 'This does 
 <template>
   <div v-if="stage.stage === 'loading'" class="px-4 py-3"><Spinner label="Loading" show-label /></div>
   <div v-else class="grid gap-1 px-4 py-3" :data-stage="stage.stage">
-    <p :class="small && stage.stage === 'unavailable' ? 'font-display text-2xl font-semibold' : 'text-sm font-medium'">{{ HEADS[stage.stage] }}</p>
+    <p :class="small && stage.stage === 'unavailable' ? 'font-display text-2xl font-medium' : 'text-sm font-medium'">{{ HEADS[stage.stage] }}</p>
     <p class="text-xs text-muted-foreground">{{ stage.message }}</p>
   </div>
 </template>

@@ -23,7 +23,7 @@ defineProps<{
 <template>
   <div class="space-y-4">
     <div v-if="!hideName">
-      <h2 class="font-display text-sm font-semibold text-foreground">Name</h2>
+      <h2 class="font-display text-sm font-medium text-foreground">Name</h2>
       <div class="mt-1 text-xs text-foreground/90">
         <!-- Keyed by node, so a draft for one node never saves onto the next one shown. -->
         <NodeNameEdit v-if="rename" :key="node.node_id" :name="nodeName(node)" :value="node.display_name" :save="(name) => rename!(node.node_id, name)">
@@ -46,7 +46,7 @@ defineProps<{
     </dl>
 
     <div class="border-t border-border-subtle pt-3">
-      <h2 class="font-display text-sm font-semibold text-foreground">Record placement</h2>
+      <h2 class="font-display text-sm font-medium text-foreground">Record placement</h2>
       <dl v-if="node.placement" class="mt-1.5 grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-4">
         <!-- "default" names no place, so only a real location shows. -->
         <div v-if="node.placement.location && node.placement.location !== 'default'">
@@ -71,14 +71,14 @@ defineProps<{
 
     <!-- Labels are for admins; they wait folded until asked for. -->
     <details v-if="Object.keys(node.info?.labels ?? {}).length" class="border-t border-border-subtle pt-3">
-      <summary class="cursor-pointer font-display text-sm font-semibold text-foreground">Labels ({{ Object.keys(node.info?.labels ?? {}).length }})</summary>
+      <summary class="cursor-pointer font-display text-sm font-medium text-foreground">Labels ({{ Object.keys(node.info?.labels ?? {}).length }})</summary>
       <ul class="mt-1.5 space-y-0.5 font-mono text-xs text-foreground/90">
         <li v-for="(value, key) in node.info?.labels" :key="key" class="break-all">{{ key }}={{ value }}</li>
       </ul>
     </details>
 
     <div>
-      <h2 class="font-display text-sm font-semibold text-foreground">Node ID</h2>
+      <h2 class="font-display text-sm font-medium text-foreground">Node ID</h2>
       <div class="mt-1 flex items-start gap-2 rounded-md border border-border/70 bg-background/60 px-2.5 py-1.5">
         <span class="hash min-w-0 flex-1 break-all text-xs text-foreground/90">{{ node.node_id }}</span>
         <CopyButton :value="node.node_id" label="Copy node ID" />
@@ -94,7 +94,7 @@ defineProps<{
     </div>
 
     <div v-if="probe?.usage" class="border-t border-border-subtle pt-3">
-      <h2 class="font-display text-sm font-semibold text-foreground">Storage usage</h2>
+      <h2 class="font-display text-sm font-medium text-foreground">Storage usage</h2>
       <dl class="mt-1.5 grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-3">
         <div>
           <dt class="type-label">Files</dt>

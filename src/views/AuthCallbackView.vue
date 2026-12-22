@@ -97,7 +97,7 @@ watch(
       </div>
       <div class="surface p-8">
         <template v-if="stage === 'match'">
-          <h1 class="font-display text-base font-semibold text-foreground">An account with this email or name already exists</h1>
+          <h1 class="font-display text-base font-medium text-foreground">An account with this email or name already exists</h1>
           <p class="mt-2 text-sm text-muted-foreground">Is it yours? Sign in with it to add this sign-in.</p>
           <p v-if="retryOptions().onboardingSecret" class="mt-2 text-sm text-muted-foreground">
             The administrator role is not claimed yet. Sign in with the secret again afterwards.
@@ -123,7 +123,7 @@ watch(
           />
         </template>
         <template v-else>
-          <h1 class="font-display text-base font-semibold text-foreground">
+          <h1 class="font-display text-base font-medium text-foreground">
             {{ ordinary ? 'Administrator role not active yet' : 'Sign-in failed' }}
           </h1>
           <p class="mt-2 text-sm text-muted-foreground">{{ stageError }}</p>

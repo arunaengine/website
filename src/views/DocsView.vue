@@ -10,6 +10,7 @@ import SectionHeading from '@/components/ui/SectionHeading.vue'
 import DatasetMap from '@/components/docs/DatasetMap.vue'
 import WhereDataLivesFigure from '@/components/docs/WhereDataLivesFigure.vue'
 import { Activity, BadgeCheck, Bot, Box, Braces, ChevronDown, CircleCheck, CirclePlus, Clock, Compass, Copy, Database, Eraser, Eye, File, FileJson, FileJson2, Files, FileText, Fingerprint, Gauge, GitBranch, Globe, HardDrive, Hash, History, IdCard, Import, KeyRound, LayoutDashboard, Link2, ListChecks, MapPin, NotebookPen, Package, PanelLeft, PencilLine, Play, Plug, RefreshCw, Rocket, Route, Scale, Search, Send, Server, Settings, Share2, Shield, ShieldCheck, Smartphone, Sparkles, Split, SquareTerminal, Tag, Tags, Trash2, Upload, Users, Waypoints, Workflow, Wrench, BookOpenCheck, BookText } from '@lucide/vue'
+import { useTheme } from '@/composables/useTheme'
 import { computed, defineComponent, h, ref, watch, type Component } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { PAGE_MIN } from '@/composables/usePagedList'
@@ -125,6 +126,9 @@ const topicSlug = computed(() => {
   return Array.isArray(value) ? value[0] ?? '' : typeof value === 'string' ? value : ''
 })
 const topic = computed(() => docsTopicBySlug(topicSlug.value))
+// Each picture of the portal exists in both themes, the light one as <name>-light.jpg.
+const { isDark } = useTheme()
+const picture = (src = '') => (isDark.value ? src : src.replace(/\.jpg$/, '-light.jpg'))
 const tour = computed(() => topic.value?.tour ?? [])
 // A guide either narrates its controls or hands over to an interactive tutorial.
 const tutorial = computed(() => topic.value?.tutorial ?? null)
@@ -202,7 +206,7 @@ const topicOptions = computed(() => topicGroups.value.flatMap((group) => group.t
       >
         <IconTile :icon="tutorial ? Play : Compass" />
         <div class="min-w-0 flex-1 basis-48">
-          <p class="font-display text-sm font-semibold text-foreground">
+          <p class="font-display text-sm font-medium text-foreground">
             {{ tutorial ? 'Interactive tutorial' : 'Guided tour' }}
           </p>
           <p class="text-xs text-muted-foreground">
@@ -230,7 +234,7 @@ const topicOptions = computed(() => topicGroups.value.flatMap((group) => group.t
             <p v-if="docsQuery.trim() && !docsTopics.some(matchesQuery)" class="px-2.5 pt-3 text-sm text-muted-foreground">No matching topics</p>
             <div v-for="group in topicGroups" v-show="group.topics.some(matchesQuery)" :key="group.kind" class="mt-4 max-lg:mt-0 max-lg:[&+div]:mt-4">
               <h2>
-                <button type="button" class="flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left font-display text-sm font-semibold text-foreground hover:bg-foreground/[0.04] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" :aria-expanded="groupOpen(group.kind)" @click="toggleGroup(group.kind)">
+                <button type="button" class="flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left font-display text-sm font-medium text-foreground hover:bg-foreground/[0.04] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" :aria-expanded="groupOpen(group.kind)" @click="toggleGroup(group.kind)">
                   <IconTile :icon="group.icon" size="xs" />
                   <span class="min-w-0 flex-1">{{ group.label }}</span>
                   <span class="font-sans text-xs font-normal tabular-nums text-muted-foreground">{{ group.topics.length }}</span>
@@ -270,7 +274,7 @@ const topicOptions = computed(() => topicGroups.value.flatMap((group) => group.t
                 class="group/section px-5 py-5 sm:px-7"
                 :class="sectionIndex ? 'border-t border-border-subtle' : ''"
               >
-                <h2 class="flex items-center gap-2.5 font-display text-lg font-semibold text-foreground">
+                <h2 class="flex items-center gap-2.5 font-display text-lg font-medium text-foreground">
                   <IconTile :icon="sectionIcon(section.icon)" size="xs" />
                   <span class="min-w-0">{{ section.title }}</span>
                   <RouterLink
@@ -324,8 +328,8 @@ const topicOptions = computed(() => topicGroups.value.flatMap((group) => group.t
                     v-if="section.image.figure"
                     class="w-full rounded-md border border-border"
                   />
-                  <a v-else :href="section.image.src" target="_blank" rel="noopener" title="Open the picture in full size">
-                    <img :src="section.image.src" :alt="section.image.alt" loading="lazy" class="w-full rounded-md border border-border" />
+                  <a v-else :href="picture(section.image.src)" target="_blank" rel="noopener" title="Open the picture in full size">
+                    <img :src="picture(section.image.src)" :alt="section.image.alt" loading="lazy" class="w-full rounded-md border border-border" />
                   </a>
                   <figcaption v-if="section.image.caption" class="mt-1.5 text-xs leading-relaxed text-muted-foreground">
                     {{ section.image.caption }}

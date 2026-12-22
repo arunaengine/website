@@ -1023,7 +1023,7 @@ async function copyTo(destination: CopyDestination) {
               <ChevronRight :class="['h-3 w-3 transition-transform', isOpen(row.path) && 'rotate-90']" />
             </button>
             <span v-else />
-            <Folder v-if="row.kind === 'dir'" class="h-3.5 w-3.5 text-tone-royal" />
+            <Folder v-if="row.kind === 'dir'" class="h-3.5 w-3.5 fill-chosen text-primary" />
             <FileText v-else class="h-3.5 w-3.5 text-muted-foreground" />
             <Input
               v-if="renaming === row.path"
@@ -1051,7 +1051,7 @@ async function copyTo(destination: CopyDestination) {
 
           <!-- Inline name row for a new folder. -->
           <div v-if="creating === row.path" class="flex items-center gap-1.5 py-0.5" :style="indent(row.depth + 1)">
-            <Folder class="h-3.5 w-3.5 shrink-0 text-tone-royal" />
+            <Folder class="h-3.5 w-3.5 shrink-0 fill-chosen text-primary" />
             <Input
               v-model="newName"
               class="h-6 w-44 font-mono text-xs"

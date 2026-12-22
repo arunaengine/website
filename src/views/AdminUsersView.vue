@@ -346,7 +346,7 @@ const sharedGroups = computed(() => {
     <div v-else-if="!ready" class="w-full px-4 sm:px-6 py-6">
       <section class="surface mx-auto max-w-xl p-8 text-center">
         <ShieldCheck class="mx-auto h-8 w-8 text-muted-foreground/70" />
-        <h2 class="mt-3 font-display text-base font-semibold text-foreground">Realm admin access required</h2>
+        <h2 class="mt-3 font-display text-base font-medium text-foreground">Realm admin access required</h2>
         <p v-if="!isAuthenticated" class="mt-1.5 text-sm text-muted-foreground">Sign in as a realm admin.</p>
       </section>
     </div>
@@ -485,7 +485,7 @@ const sharedGroups = computed(() => {
           </p>
 
           <section class="space-y-2">
-            <h2 v-if="canRevoke || canBan || canUnban" class="font-display text-sm font-semibold text-foreground">Account actions</h2>
+            <h2 v-if="canRevoke || canBan || canUnban" class="font-display text-sm font-medium text-foreground">Account actions</h2>
             <div class="flex flex-wrap gap-2">
               <Button variant="outline" size="sm" as-child><RouterLink :to="{ name: 'user', params: { id: detail.user_id } }"><UserRound class="h-3.5 w-3.5" /> Open profile</RouterLink></Button>
               <Button v-if="canRevoke" variant="outline" size="sm" @click="revokeError = null; revokeOpen = true">
@@ -504,7 +504,7 @@ const sharedGroups = computed(() => {
           </section>
 
           <section class="space-y-2">
-            <h2 class="font-display text-sm font-semibold text-foreground">Identity subjects</h2>
+            <h2 class="font-display text-sm font-medium text-foreground">Identity subjects</h2>
             <p v-if="!detail.subject_ids.length" class="text-xs text-muted-foreground">No linked identity subjects.</p>
             <ul v-else class="space-y-1">
               <li
@@ -519,7 +519,7 @@ const sharedGroups = computed(() => {
           </section>
 
           <section class="space-y-2">
-            <h2 class="font-display text-sm font-semibold text-foreground">Attributes</h2>
+            <h2 class="font-display text-sm font-medium text-foreground">Attributes</h2>
             <p v-if="!detailAttributes.length" class="text-xs text-muted-foreground">No attributes set.</p>
             <dl v-else class="grid grid-cols-[minmax(8rem,auto)_minmax(0,1fr)] gap-x-3 gap-y-1.5 text-xs">
               <template v-for="[key, value] in detailAttributes" :key="key">
@@ -530,7 +530,7 @@ const sharedGroups = computed(() => {
           </section>
 
           <section class="space-y-2">
-            <h2 class="font-display text-sm font-semibold text-foreground">Shared groups</h2>
+            <h2 class="font-display text-sm font-medium text-foreground">Shared groups</h2>
             <p v-if="!sharedGroups.length" class="text-xs text-muted-foreground">
               No shared groups
             </p>

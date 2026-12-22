@@ -61,7 +61,7 @@ async function wipe(): Promise<void> {
 
 <template>
   <section class="surface space-y-3 border-status-failed-edge px-5 py-4">
-    <h2 class="font-display text-sm font-semibold text-destructive">Remove this computer</h2>
+    <h2 class="font-display text-sm font-medium text-destructive">Remove this computer</h2>
     <p class="text-xs leading-relaxed text-muted-foreground">
       Takes this computer out of {{ realmInfo.name }} and deletes the data Aruna keeps here. Data that exists only on
       this computer is lost, and your folder links disappear. Files in your linked folders stay on disk. To use

@@ -68,7 +68,7 @@ async function startNode(): Promise<void> {
       />
       <div class="relative">
         <ServerOff class="h-5 w-5 text-destructive" aria-hidden="true" />
-        <h1 class="mt-3 font-display text-lg font-semibold tracking-tight text-foreground">{{ headline }}</h1>
+        <h1 class="mt-3 font-display text-lg font-medium tracking-tight text-foreground">{{ headline }}</h1>
         <p v-if="detailText" class="mt-2 text-sm leading-relaxed text-muted-foreground">{{ detailText }}</p>
         <template v-if="realmMismatch">
           <DetailList :items="details" class="mt-3">

@@ -56,7 +56,7 @@ watch(
   <div class="flex items-start gap-3">
     <ServerCrash class="mt-0.5 h-6 w-6 shrink-0 text-muted-foreground/70" />
     <div class="min-w-0 flex-1">
-      <h3 class="font-display text-sm font-semibold text-foreground">This node does not enroll devices</h3>
+      <h3 class="font-display text-sm font-medium text-foreground">This node does not enroll devices</h3>
       <p class="mt-1 text-xs leading-relaxed text-muted-foreground">
         Only a management node mints and redeems enrollments, and
         <span class="break-all font-mono text-foreground">{{ origin }}</span> is not one.

@@ -28,7 +28,7 @@ const html = computed(() => (post.value ? renderPost(post.value) : ''))
           <p class="text-sm text-muted-foreground">
             <time :datetime="post.date">{{ formatDate(post.date) }}</time> · {{ post.author }}
           </p>
-          <h1 class="mt-2 text-balance font-display text-3xl font-semibold tracking-tight text-aruna-navy md:text-4xl">
+          <h1 class="mt-2 text-balance font-display text-3xl font-medium tracking-tight text-aruna-navy md:text-4xl">
             {{ post.title }}
           </h1>
           <p class="mt-4 text-lg leading-8 text-muted-foreground">{{ post.teaser }}</p>

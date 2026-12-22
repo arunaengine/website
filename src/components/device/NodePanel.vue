@@ -69,7 +69,7 @@ async function start(): Promise<void> {
     <div class="flex flex-wrap items-center gap-x-5 gap-y-2 px-5 py-3">
       <div class="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1">
         <div class="flex items-center gap-2">
-          <h2 class="font-display text-sm font-semibold text-foreground">Status</h2>
+          <h2 class="font-display text-sm font-medium text-foreground">Status</h2>
           <Badge state :variant="pill.variant">{{ pill.label }}</Badge>
         </div>
         <p class="text-xs text-muted-foreground">{{ sentence }}</p>

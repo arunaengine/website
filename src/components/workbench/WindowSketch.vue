@@ -31,7 +31,7 @@ const POINTS = [[8, 27], [20, 20], [31, 25], [43, 12], [55, 18], [66, 8], [78, 1
   <span class="grid h-[52px] w-32 max-w-full place-items-center rounded-md border border-border-subtle bg-card px-2.5 shadow-[var(--control-shadow)]" aria-hidden="true" :data-sketch="sketch">
     <span v-if="NUMBERS[sketch]" class="flex items-center gap-2.5">
       <span class="grid size-7 place-items-center rounded-lg border" :class="NUMBERS[sketch]!.look"><component :is="NUMBERS[sketch]!.icon" class="size-4" /></span>
-      <span class="font-display text-2xl font-semibold leading-none tracking-tight text-foreground">{{ NUMBERS[sketch]!.figure }}</span>
+      <span class="font-display text-2xl font-medium leading-none tracking-tight text-foreground">{{ NUMBERS[sketch]!.figure }}</span>
     </span>
 
     <span v-else-if="sketch === 'bars'" class="flex h-10 w-full items-end justify-center gap-2.5 border-b border-border">
@@ -40,11 +40,11 @@ const POINTS = [[8, 27], [20, 20], [31, 25], [43, 12], [55, 18], [66, 8], [78, 1
 
     <svg v-else-if="sketch === 'points'" viewBox="0 0 100 36" class="h-10 w-full text-border" preserveAspectRatio="xMidYMid meet">
       <path d="M2 1V34H98" fill="none" stroke="currentColor" stroke-width="1.5" />
-      <circle v-for="([x, y], index) in POINTS" :key="index" :cx="x" :cy="y" r="2.8" :fill="index === 3 ? 'var(--mark-failed)' : 'var(--mark-indigo)'" />
+      <circle v-for="([x, y], index) in POINTS" :key="index" :cx="x" :cy="y" r="2.8" :fill="index === 3 ? 'var(--mark-failed)' : 'var(--mark-royal)'" />
     </svg>
 
     <span v-else-if="sketch === 'table'" class="grid w-full gap-1.5">
-      <span class="flex gap-2"><span class="h-1.5 w-10 rounded-full bg-mark-indigo" /><span class="h-1.5 w-6 rounded-full bg-mark-indigo" /><span class="h-1.5 flex-1 rounded-full bg-mark-indigo" /></span>
+      <span class="flex gap-2"><span class="h-1.5 w-10 rounded-full bg-mark-royal" /><span class="h-1.5 w-6 rounded-full bg-mark-royal" /><span class="h-1.5 flex-1 rounded-full bg-mark-royal" /></span>
       <span v-for="row in 2" :key="row" class="flex gap-2 border-t border-border-subtle pt-1.5"><span class="h-1 w-10 rounded-full bg-border" /><span class="h-1 w-6 rounded-full bg-border" /><span class="h-1 flex-1 rounded-full bg-border" /></span>
     </span>
 

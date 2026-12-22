@@ -128,7 +128,7 @@ watch(() => props.refreshRevision, (revision, previousRevision) => {
           <dl class="mt-4 grid grid-cols-4 gap-2 border-t border-border-subtle pt-3">
             <div v-for="count in counts(entry)" :key="count.key" class="flex min-w-0 flex-col-reverse">
               <dt class="truncate text-xs text-muted-foreground" :title="count.label">{{ count.short }}</dt>
-              <dd class="font-display text-base font-semibold leading-6 tabular-nums" :class="count.value === '0' ? 'text-muted-foreground' : ''">{{ count.value }}</dd>
+              <dd class="font-display text-base font-medium leading-6 tabular-nums" :class="count.value === '0' ? 'text-muted-foreground' : ''">{{ count.value }}</dd>
             </div>
           </dl>
         </template>

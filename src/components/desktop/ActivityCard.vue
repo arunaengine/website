@@ -178,19 +178,19 @@ const when = (ms: number | null): string => (ms ? relativeTime(new Date(ms).toIS
     <template v-else>
       <div class="flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-border-subtle px-5 py-3">
         <p>
-          <span class="font-display text-lg font-semibold text-foreground">{{ moving }}</span>
+          <span class="font-display text-lg font-medium text-foreground">{{ moving }}</span>
           <span class="ml-1 text-xs text-muted-foreground">moving now</span>
         </p>
         <p v-if="counts.progress > moving">
-          <span class="font-display text-lg font-semibold text-foreground">{{ counts.progress - moving }}</span>
+          <span class="font-display text-lg font-medium text-foreground">{{ counts.progress - moving }}</span>
           <span class="ml-1 text-xs text-muted-foreground">waiting</span>
         </p>
         <p v-if="counts.failed">
-          <span class="font-display text-lg font-semibold text-destructive">{{ counts.failed }}</span>
+          <span class="font-display text-lg font-medium text-destructive">{{ counts.failed }}</span>
           <span class="ml-1 text-xs text-muted-foreground">failed</span>
         </p>
         <p v-if="counts.done">
-          <span class="font-display text-lg font-semibold text-foreground">{{ counts.done }}</span>
+          <span class="font-display text-lg font-medium text-foreground">{{ counts.done }}</span>
           <span class="ml-1 text-xs text-muted-foreground">done</span>
         </p>
         <div v-if="progress" class="min-w-48 flex-1">

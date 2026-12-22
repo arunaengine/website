@@ -97,7 +97,7 @@ function send() {
 
 <template>
   <div class="flex flex-col gap-4">
-    <h1 class="font-display text-lg font-semibold text-foreground">
+    <h1 class="font-display text-lg font-medium text-foreground">
       Send {{ chosen?.title || 'a dataset' }} to {{ serving.name }}
     </h1>
 

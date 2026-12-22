@@ -492,7 +492,7 @@ const filesText = computed(() => {
           <FolderHistory ref="history" :folder-id="folder.folder_id" :mode="folder.mode" :started-ms="folder.created_at_ms" />
 
           <section v-if="folder.state !== 'deleting'" class="surface space-y-2 border-status-failed-edge px-4 py-3.5">
-            <h2 class="font-display text-sm font-semibold text-foreground">Stop syncing this folder</h2>
+            <h2 class="font-display text-sm font-medium text-foreground">Stop syncing this folder</h2>
             <p class="text-[12px] leading-relaxed text-muted-foreground">
               The files on this computer stay where they are. Aruna keeps its copies.
             </p>

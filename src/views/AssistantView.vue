@@ -291,8 +291,8 @@ function continueInPanel() {
         />
         <div v-else class="flex min-h-0 flex-1 flex-col items-center justify-center gap-5 px-4 text-center">
           <div class="flex flex-col items-center gap-2">
-            <span class="mb-3 grid size-14 place-items-center rounded-2xl bg-aruna-hero text-white shadow-md" aria-hidden="true"><Sparkles class="size-7" /></span>
-            <h1 class="font-display text-2xl font-semibold tracking-tight text-foreground md:text-3xl">
+            <IconTile :icon="Sparkles" size="xl" class="mb-3" />
+            <h1 class="font-display text-2xl font-medium tracking-tight text-foreground md:text-3xl">
               Aruna Assistant
             </h1>
             <!-- Wider windows name the model at the top already. -->

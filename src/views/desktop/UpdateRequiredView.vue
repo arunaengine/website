@@ -178,7 +178,7 @@ async function quit(): Promise<void> {
     <div class="surface w-full max-w-lg space-y-5 p-6">
       <AppLogo variant="icon" :size="22" />
       <div>
-        <h1 class="font-display text-lg font-semibold text-foreground">Aruna Desktop needs an update</h1>
+        <h1 class="font-display text-lg font-medium text-foreground">Aruna Desktop needs an update</h1>
         <p class="mt-2 text-sm leading-relaxed text-muted-foreground">
           {{ lead }} They have to match to work together. Your files and your linked folders are safe.
         </p>

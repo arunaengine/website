@@ -81,7 +81,7 @@ const { realm } = useAruna()
         >
           <span class="w-fit text-xs text-muted-foreground">Purpose unknown</span>
           <div>
-            <h3 v-if="line.title" class="font-display text-sm font-semibold text-foreground">{{ line.title }}</h3>
+            <h3 v-if="line.title" class="font-display text-sm font-medium text-foreground">{{ line.title }}</h3>
             <h3 v-else class="break-all font-mono text-xs font-semibold text-foreground">{{ line.hit.document_path }}</h3>
             <p v-if="line.snippet" class="mt-1 line-clamp-2 text-xs text-muted-foreground">{{ line.snippet }}</p>
           </div>

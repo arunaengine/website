@@ -16,14 +16,14 @@ const ROWS = [['w-3/5', 'w-2/5', 'w-1/2'], ['w-2/5', 'w-3/5', 'w-2/5'], ['w-1/2'
     <div v-if="kind === 'chart'" class="space-y-4">
       <div class="flex items-center justify-between gap-6">
         <span class="h-3 w-2/5 rounded-full bg-border" />
-        <span class="flex items-center gap-2"><span class="h-2.5 w-4 rounded-[3px] bg-mark-indigo" /><span class="h-2 w-8 rounded-full bg-border" /><span class="ml-2 h-2.5 w-4 rounded-[3px] bg-tone-indigo-edge" /><span class="h-2 w-8 rounded-full bg-border" /></span>
+        <span class="flex items-center gap-2"><span class="h-2.5 w-4 rounded-[3px] bg-mark-royal" /><span class="h-2 w-8 rounded-full bg-border" /><span class="ml-2 h-2.5 w-4 rounded-[3px] bg-tone-indigo-edge" /><span class="h-2 w-8 rounded-full bg-border" /></span>
       </div>
       <div class="flex gap-3">
         <div class="flex h-48 flex-col justify-between py-0.5"><span v-for="index in 5" :key="index" class="h-1.5 w-5 rounded-full bg-border" /></div>
         <div class="relative flex h-48 flex-1 items-end gap-3 border-b border-l border-border px-3">
           <span v-for="index in 4" :key="index" class="absolute inset-x-0 border-t border-border-subtle" :style="{ top: `${(index - 1) * 25}%` }" />
           <span v-for="(pair, index) in BARS" :key="index" class="relative flex h-full flex-1 items-end justify-center gap-0.5">
-            <span class="w-1/2 rounded-t-[3px] bg-mark-indigo" :style="{ height: `${pair[0] * 0.94}%` }" /><span class="w-1/2 rounded-t-[3px] bg-tone-indigo-edge" :style="{ height: `${pair[1] * 0.94}%` }" />
+            <span class="w-1/2 rounded-t-[3px] bg-mark-royal" :style="{ height: `${pair[0] * 0.94}%` }" /><span class="w-1/2 rounded-t-[3px] bg-tone-indigo-edge" :style="{ height: `${pair[1] * 0.94}%` }" />
           </span>
         </div>
       </div>
@@ -37,7 +37,7 @@ const ROWS = [['w-3/5', 'w-2/5', 'w-1/2'], ['w-2/5', 'w-3/5', 'w-2/5'], ['w-1/2'
         <span class="flex h-9 items-center gap-2 rounded-md border border-border bg-field px-2.5"><ListFilter class="size-4" /><span class="h-2 w-10 rounded-full bg-border" /></span>
       </div>
       <div class="overflow-hidden rounded-lg border border-border-subtle">
-        <div class="grid grid-cols-3 gap-4 bg-tone-indigo-ground px-4 py-3"><span v-for="index in 3" :key="index" class="h-2 w-1/2 rounded-full bg-mark-indigo" /></div>
+        <div class="grid grid-cols-3 gap-4 bg-tone-indigo-ground px-4 py-3"><span v-for="index in 3" :key="index" class="h-2 w-1/2 rounded-full bg-mark-royal" /></div>
         <div v-for="(row, index) in ROWS" :key="index" class="grid grid-cols-3 gap-4 border-t border-border-subtle px-4 py-3"><span v-for="(width, cell) in row" :key="cell" class="h-2 rounded-full bg-border" :class="width" /></div>
       </div>
     </div>
@@ -46,7 +46,7 @@ const ROWS = [['w-3/5', 'w-2/5', 'w-1/2'], ['w-2/5', 'w-3/5', 'w-2/5'], ['w-1/2'
       <span class="block h-3 w-2/5 rounded-full bg-border" />
       <div v-for="index in 2" :key="index" class="space-y-2"><div class="h-2 w-20 rounded-full bg-border" /><div class="h-9 rounded-md border border-border bg-field" /></div>
       <div class="grid h-28 place-items-center rounded-lg border border-dashed border-tone-indigo-edge bg-tone-indigo-ground text-tone-indigo"><FileUp class="size-7" /></div>
-      <div class="ml-auto h-9 w-28 rounded-md bg-mark-indigo" />
+      <div class="ml-auto h-9 w-28 rounded-md bg-mark-royal" />
     </div>
   </div>
 </template>

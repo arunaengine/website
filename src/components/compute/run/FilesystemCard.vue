@@ -135,7 +135,7 @@ const checkLabel = computed(() => {
       <div class="space-y-3">
         <TesInputsEditor v-model="inputs" @add="openInputDialog()" />
         <div class="space-y-2">
-          <h3 class="font-display text-sm font-semibold text-foreground">Outputs</h3>
+          <h3 class="font-display text-sm font-medium text-foreground">Outputs</h3>
           <div
             v-for="(row, i) in outputRows"
             :key="i"

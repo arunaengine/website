@@ -129,7 +129,7 @@ function indent(depth: number) {
           @click="emit('update:modelValue', '')"
         >
           <span class="w-3 shrink-0" />
-          <Folder class="h-3.5 w-3.5 shrink-0 text-tone-royal" />
+          <Folder class="h-3.5 w-3.5 shrink-0 fill-chosen text-primary" />
           <span>Group root</span>
         </button>
       </li>
@@ -160,7 +160,7 @@ function indent(depth: number) {
             :title="row.disabled ? 'Your roles cannot write here' : undefined"
             @click="emit('update:modelValue', row.path)"
           >
-            <Folder class="h-3.5 w-3.5 shrink-0 text-tone-royal" />
+            <Folder class="h-3.5 w-3.5 shrink-0 fill-chosen text-primary" />
             <span class="truncate font-mono">{{ row.name }}</span>
             <span v-if="row.isNew" class="shrink-0 text-xs text-muted-foreground">(new)</span>
           </button>

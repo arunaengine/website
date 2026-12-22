@@ -1021,7 +1021,7 @@ async function save(anyway = false) {
                 type="button"
                 role="tab"
                 class="relative -mb-px inline-flex h-11 items-center gap-2 text-sm font-medium transition-colors after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:rounded-full hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                :class="tab === pane ? 'text-foreground after:bg-aruna-gradient [&>svg]:text-primary' : ''"
+                :class="tab === pane ? 'text-foreground after:bg-mark-royal [&>svg]:text-primary' : ''"
                 :aria-selected="tab === pane"
                 @click="void switchTab(pane)"
               >

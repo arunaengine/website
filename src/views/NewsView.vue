@@ -14,7 +14,7 @@ const [latest, ...earlier] = newsPosts
     <main class="flex-1 py-12 md:py-16">
       <div class="container max-w-6xl">
         <p class="eyebrow">News</p>
-        <h1 class="mt-2 font-display text-3xl font-semibold tracking-tight text-aruna-navy md:text-4xl">
+        <h1 class="mt-2 font-display text-3xl font-medium tracking-tight text-aruna-navy md:text-4xl">
           News from the Aruna project
         </h1>
         <p class="mt-3 max-w-2xl text-muted-foreground">Releases, project updates and plans for Aruna.</p>
@@ -35,7 +35,7 @@ const [latest, ...earlier] = newsPosts
             <p class="text-xs text-muted-foreground">
               <time :datetime="latest.date">{{ formatDate(latest.date) }}</time> · {{ latest.author }}
             </p>
-            <h2 class="mt-2 font-display text-2xl font-semibold tracking-tight text-foreground group-hover:text-primary lg:text-3xl">
+            <h2 class="mt-2 font-display text-2xl font-medium tracking-tight text-foreground group-hover:text-primary lg:text-3xl">
               {{ latest.title }}
             </h2>
             <p class="mt-3 leading-7 text-muted-foreground">{{ latest.teaser }}</p>
@@ -60,7 +60,7 @@ const [latest, ...earlier] = newsPosts
                 <p class="text-xs text-muted-foreground">
                   <time :datetime="post.date">{{ formatDate(post.date) }}</time> · {{ post.author }}
                 </p>
-                <h2 class="mt-2 font-display text-lg font-semibold tracking-tight text-foreground group-hover:text-primary">
+                <h2 class="mt-2 font-display text-lg font-medium tracking-tight text-foreground group-hover:text-primary">
                   {{ post.title }}
                 </h2>
                 <p class="mt-2 line-clamp-3 text-sm leading-6 text-muted-foreground">{{ post.teaser }}</p>

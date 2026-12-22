@@ -40,7 +40,7 @@ defineExpose({ apply })
   <section class="surface space-y-3 p-5">
     <div class="flex flex-wrap items-center justify-between gap-3">
       <div>
-        <h2 class="font-display text-sm font-semibold text-foreground">ro-crate-metadata.json</h2>
+        <h2 class="font-display text-sm font-medium text-foreground">ro-crate-metadata.json</h2>
         <p class="text-xs text-muted-foreground">Edit the JSON-LD directly. Apply reads it back into the editor.</p>
       </div>
       <span class="flex items-center gap-2">
