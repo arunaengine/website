@@ -98,7 +98,7 @@ export function stepRows(run: HeldRun, workflowName: string | null, decides: (st
     key: `step:${run.firing_id}:${stage.name}`, kind: 'workflow', subject: 'step', run, stage,
     name: workflowName ?? 'A workflow',
     // The step tells two rows of one run apart; alone it stands on the page of the run.
-    what: spaced(['Run awaiting approval', waiting.length > 1 && `Step ${stage.name}`]),
+    what: spaced(['Run', waiting.length > 1 && `Step ${stage.name}`]),
     by, at: stage.started_at ?? run.created_at, decides: decides(stage),
   }))
 }

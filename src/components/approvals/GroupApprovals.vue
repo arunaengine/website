@@ -5,7 +5,7 @@
 // `?open=<kind>:<id>` (the row's key, such as workflow:<id>) opens that item's review at once.
 import { computed, nextTick, ref, shallowRef, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
-import { AppWindow, ClipboardCheck, GitBranch, Plug } from '@lucide/vue'
+import { AppWindow, ClipboardCheck, GitBranch, Plug, Workflow } from '@lucide/vue'
 import Button from '@/components/ui/Button.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import FilterChips from '@/components/ui/FilterChips.vue'
@@ -64,6 +64,7 @@ const request = (row: ApprovalRow) => {
   const [what = '', ...effect] = row.what.split('\u2003')
   return { what, effect: effect.join('\u2003') }
 }
+const ICONS = { plugin: Plug, applet: AppWindow, workflow: GitBranch, step: Workflow }
 const asker = (row: ApprovalRow) => (!row.by ? 'Not stated' : 'person' in row.by ? personName(row.by.person) : row.by.text)
 const chips = computed(() => [
   { value: '', label: 'All', count: all.value.length },
@@ -157,7 +158,7 @@ watch([() => route.query.open, all, parts], async ([asked]) => {
               <th class="pl-5!">Name</th>
               <th class="hidden md:table-cell">Request</th>
               <th class="hidden whitespace-nowrap lg:table-cell">Requested by</th>
-              <th class="hidden whitespace-nowrap lg:table-cell">Requested at</th>
+              <th class="hidden whitespace-nowrap lg:table-cell">Requested</th>
               <th class="text-right"><span class="sr-only">Actions</span></th>
             </tr>
           </thead>
@@ -165,7 +166,7 @@ watch([() => route.query.open, all, parts], async ([asked]) => {
             <tr v-for="row in shownRows" :key="row.key" :data-approval-row="row.name" :data-approval-kind="row.subject">
               <td class="w-full max-w-0 pl-5! max-sm:pr-0! md:w-2/5">
                 <div class="flex items-center gap-3">
-                  <span class="inline-flex max-md:self-start"><KindTile :icon="row.kind === 'plugin' ? Plug : row.kind === 'applet' ? AppWindow : GitBranch" :label="single(row.kind)" /></span>
+                  <span class="inline-flex max-md:self-start"><KindTile :icon="ICONS[row.subject]" :label="single(row.kind)" /></span>
                   <div class="min-w-0">
                     <RouterLink :to="nameRoute(row)" class="line-clamp-1 break-words font-medium text-foreground hover:underline sm:line-clamp-2" :title="row.name">{{ row.name }}</RouterLink>
                     <p class="flex flex-wrap gap-x-4 type-secondary md:hidden"><span class="text-foreground">{{ request(row).what }}</span><span v-if="request(row).effect" class="max-sm:hidden">{{ request(row).effect }}</span></p>
@@ -178,7 +179,7 @@ watch([() => route.query.open, all, parts], async ([asked]) => {
                 <p v-if="request(row).effect" class="type-secondary">{{ request(row).effect }}</p>
               </td>
               <td class="hidden whitespace-nowrap text-muted-foreground lg:table-cell">{{ asker(row) }}</td>
-              <td class="hidden whitespace-nowrap tabular-nums text-muted-foreground lg:table-cell">{{ row.at ? formatDateTime(row.at) : 'Not stated' }}</td>
+              <td class="hidden whitespace-nowrap tabular-nums text-muted-foreground lg:table-cell" :title="row.at ? formatDateTime(row.at) : undefined">{{ row.at ? relativeTime(row.at) : 'Not stated' }}</td>
               <td class="whitespace-nowrap pr-5! text-right">
                 <ReviewEntry
                   v-if="row.subject === 'workflow'"
