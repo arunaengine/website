@@ -10,6 +10,7 @@ import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import IconTile from '@/components/ui/IconTile.vue'
 import ListPager from '@/components/ui/ListPager.vue'
+import KeyDetails from '@/components/settings/KeyDetails.vue'
 import SectionRow from '@/components/settings/SectionRow.vue'
 import ListSkeleton from '@/components/ui/ListSkeleton.vue'
 import Notice from '@/components/ui/Notice.vue'
@@ -144,9 +145,17 @@ watch(() => allRows.value.length, (count) => {
 })
 /** Every node answered and none has a key. */
 const empty = computed(() => Boolean(currentUser.value) && (props.keys || !unsupported.value) && !error.value && !loading.value && remote.loaded.value && !remote.failed.value.length && !allRows.value.length)
+const keyName = (row: KeyRow) => (row.kind === 'Key' ? names.value[row.id] : undefined)
 const rowKey = (row: KeyRow) => `${row.node.nodeId}/${row.kind}/${row.id}`
 
+// On a phone the row names the key and its end; a tap on the key opens the rest.
+const detailsOf = ref<KeyRow | null>(null)
 const expired = (iso: string | null) => Boolean(iso) && new Date(iso!).getTime() <= Date.now()
+function endOf(row: KeyRow): string {
+  if (row.status === 'revoked') return 'Revoked'
+  if (!row.expires) return 'Never expires'
+  return `${expired(row.expires) ? 'Expired' : 'Expires'} ${relativeTime(row.expires)}`
+}
 
 // A long-lived key stops every tool that uses it, so its revoke asks first.
 const confirming = ref<KeyRow | null>(null)
@@ -232,9 +241,12 @@ async function revoke(row: KeyRow) {
                 <span class="flex items-center gap-3">
                   <IconTile :icon="KeyRound" size="sm" />
                   <span class="min-w-0">
-                    <template v-if="row.kind === 'Key' && names[row.id]">{{ names[row.id] }}<span class="block font-mono text-muted-foreground">{{ truncateMiddle(row.id, 6, 4) }}</span></template>
-                    <span v-else class="break-all font-mono">{{ row.id }}</span>
-                    <span class="flex flex-col type-secondary sm:hidden"><span>Group: {{ row.group }}</span><span>Node: {{ row.node.label }}</span><span class="flex flex-wrap gap-x-4 [&>span]:whitespace-nowrap"><span>{{ row.kind }}</span><span v-if="row.status !== 'active'">{{ row.status }}</span><span v-else-if="row.expires">Expires {{ relativeTime(row.expires) }}</span></span></span>
+                    <span class="max-sm:hidden">
+                      <template v-if="row.kind === 'Key' && names[row.id]">{{ names[row.id] }}<span class="block font-mono text-muted-foreground">{{ truncateMiddle(row.id, 6, 4) }}</span></template>
+                      <span v-else class="break-all font-mono">{{ row.id }}</span>
+                    </span>
+                    <button type="button" class="block max-w-full break-all text-left text-primary sm:hidden" :class="keyName(row) ? '' : 'font-mono text-xs leading-5'" :aria-label="`Details of ${keyName(row) ?? row.id}`" @click="detailsOf = row">{{ keyName(row) ?? row.id }}</button>
+                    <span class="type-secondary sm:hidden" :class="expired(row.expires) ? 'text-destructive' : ''">{{ endOf(row) }}</span>
                   </span>
                 </span>
               </td>
@@ -269,6 +281,7 @@ async function revoke(row: KeyRow) {
   </section>
   <!-- Outside both forms, so the secret of the first key stays on screen when the list appears. -->
   <CreateCredentialDialog v-if="keys" v-model:open="createOpen" />
+  <KeyDetails v-if="detailsOf" open :entry="{ ...detailsOf, name: keyName(detailsOf), node: detailsOf.node.label }" @update:open="detailsOf = null" />
   <ConfirmDialog
     :open="Boolean(confirming)"
     :title="`Revoke the key ${confirming ? truncateMiddle(confirming.id, 6, 4) : ''}`"

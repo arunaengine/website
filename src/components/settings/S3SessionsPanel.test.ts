@@ -59,6 +59,7 @@ const revokeDeviceCredential = vi.fn(async () => undefined)
 const S3SessionsPanel = compileClientComponent(new URL('./S3SessionsPanel.vue', import.meta.url), {
   vue: VueRuntime,
   '@/components/settings/SectionRow.vue': { __esModule: true, default: defineComponent({ props: { title: String, note: { type: String, default: 'None' } }, setup: (props, { slots }) => () => h('section', [`${props.title} ${props.note}`, slots.actions?.()]) }) },
+  '@/components/settings/KeyDetails.vue': moduleDefault(defineComponent({ props: { entry: Object }, setup: (props) => () => h('dialog', Object.values(props.entry as object).join(' ')) })),
   '@/components/ui/Button.vue': moduleDefault(ButtonStub),
   '@/components/ui/ConfirmDialog.vue': moduleDefault(defineComponent({
     props: { open: Boolean, title: String },
@@ -167,8 +168,11 @@ describe('S3SessionsPanel', () => {
     await vi.waitFor(() => expect(content(root)).toContain('AK1'))
     const text = content(root)
 
-    expect(text).toMatch(/LONG1\s*Group: Genomics\s*Node: Giessen main\s*Key/)
-    expect(text).toMatch(/AK1\s*Group: Genomics\s*Node: Giessen main\s*Temporary/)
+    expect(text).toMatch(/LONG1\s*Expires in 1\u00a0day\s*Genomics\s*Giessen main\s*Key/)
+    expect(text).toMatch(/AK1\s*Expires in 1\u00a0hour\s*Genomics\s*Giessen main\s*Temporary/)
+    // A phone row names the key and its end; the key opens its group, node and kind.
+    await click(nodes(root).find((node) => node.props['aria-label'] === 'Details of AK1')!)
+    expect(content(nodes(root).find((node) => node.tag === 'dialog')!)).toMatch(/Genomics.*Temporary/)
     // A long-lived key is revoked only once the confirmation is accepted.
     await click(button(root, 'Revoke'))
     expect(aruna.revokeS3Credential).not.toHaveBeenCalled()
@@ -217,7 +221,7 @@ describe('S3SessionsPanel', () => {
     const { root } = await mountApp(S3SessionsPanel)
     await flush()
 
-    expect(content(root)).toMatch(/FAR1\s*Group: Genomics\s*Node: Marburg storage\s*Key/)
+    expect(content(root)).toMatch(/FAR1\s*Expires in 1\u00a0day\s*Genomics\s*Marburg storage\s*Key/)
     expect(content(root)).toContain('Frankfurt compute did not answer. Your keys there are unknown.')
     await click(button(root, 'Revoke'))
     await click(button(root, 'Confirm revoke'))
