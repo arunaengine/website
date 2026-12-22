@@ -114,8 +114,8 @@ const tooltipLeft = computed(() => (hoverPoint.value ? Math.min(85, Math.max(15,
           <line x1="0" y1="20" x2="100" y2="20" stroke="currentColor" class="text-border" stroke-width="1" vector-effect="non-scaling-stroke" />
           <path :d="areaPath" fill="var(--mark-royal)" fill-opacity="0.1" />
           <path :d="linePath" fill="none" stroke="var(--mark-royal)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke" />
-          <line v-if="quotaRef != null" x1="0" :y1="yFor(quotaRef)" x2="100" :y2="yFor(quotaRef)" stroke="hsl(var(--status-warn))" stroke-width="1" opacity="0.8" vector-effect="non-scaling-stroke" />
-          <line v-if="ceilingRef != null" x1="0" :y1="yFor(ceilingRef)" x2="100" :y2="yFor(ceilingRef)" stroke="hsl(var(--status-failed))" stroke-width="1" opacity="0.8" vector-effect="non-scaling-stroke" />
+          <line v-if="quotaRef != null" x1="0" :y1="yFor(quotaRef)" x2="100" :y2="yFor(quotaRef)" stroke="var(--mark-warn)" stroke-width="1" opacity="0.8" vector-effect="non-scaling-stroke" />
+          <line v-if="ceilingRef != null" x1="0" :y1="yFor(ceilingRef)" x2="100" :y2="yFor(ceilingRef)" stroke="var(--mark-failed)" stroke-width="1" opacity="0.8" vector-effect="non-scaling-stroke" />
           <line v-if="hoverPoint" :x1="xFor(hoverPoint.t)" :x2="xFor(hoverPoint.t)" y1="0" y2="40" stroke="currentColor" class="text-border" stroke-width="1" vector-effect="non-scaling-stroke" />
         </svg>
 
@@ -124,7 +124,7 @@ const tooltipLeft = computed(() => (hoverPoint.value ? Math.min(85, Math.max(15,
           class="pointer-events-none absolute right-1 flex -translate-y-1/2 items-center gap-1"
           :style="{ top: `${topPctForValue(quotaRef)}%` }"
         >
-          <span class="inline-block h-0.5 w-2" style="background-color: #d97706" />
+          <span class="inline-block h-0.5 w-2" style="background-color: var(--mark-warn)" />
           <span class="text-xs text-muted-foreground">Quota · {{ formatBytes(quotaRef) }}</span>
         </div>
         <div
@@ -132,7 +132,7 @@ const tooltipLeft = computed(() => (hoverPoint.value ? Math.min(85, Math.max(15,
           class="pointer-events-none absolute right-1 flex -translate-y-1/2 items-center gap-1"
           :style="{ top: `${topPctForValue(ceilingRef)}%` }"
         >
-          <span class="inline-block h-0.5 w-2" style="background-color: #dc2626" />
+          <span class="inline-block h-0.5 w-2" style="background-color: var(--mark-failed)" />
           <span class="text-xs text-muted-foreground">Hard cap · {{ formatBytes(ceilingRef) }}</span>
         </div>
 

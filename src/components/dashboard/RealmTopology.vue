@@ -29,7 +29,7 @@ const LABEL_MAX = 22
 // Where the name and the type stand, counted from the edge of the ring.
 const BELOW = [18, 33] as const
 
-const KIND_STROKE: Record<RealmNodeInfo['kind'], string> = { management: 'var(--tone-navy)', server: 'var(--tone-navy)', user: 'hsl(var(--muted-foreground))' }
+const KIND_STROKE: Record<RealmNodeInfo['kind'], string> = { management: 'var(--mark-navy)', server: 'var(--mark-navy)', user: 'hsl(var(--muted-foreground))' }
 
 // Drawn in the pane's own pixels, so rings and labels keep their size at every width. The other
 // nodes stand above the hub in a flat triangle, lifted more on a narrow pane so labels stay apart.
@@ -152,7 +152,7 @@ const label = computed(() =>
       <ellipse :cx="box.cx" :cy="box.hubY + 40" :rx="box.spreadX + 90" :ry="box.spreadY + 110" fill="url(#topology-glow)" />
 
       <template v-for="edge in edges" :key="edge.id">
-        <line v-if="edge.connected" :x1="edge.x1" :y1="edge.y1" :x2="edge.x2" :y2="edge.y2" stroke="hsl(var(--status-ok))" stroke-width="2" stroke-linecap="round" />
+        <line v-if="edge.connected" :x1="edge.x1" :y1="edge.y1" :x2="edge.x2" :y2="edge.y2" stroke="var(--mark-ok)" stroke-width="2" stroke-linecap="round" />
         <line v-else :x1="edge.x1" :y1="edge.y1" :x2="edge.x2" :y2="edge.y2" stroke="hsl(var(--muted-foreground))" stroke-opacity="0.4" stroke-dasharray="3 6" stroke-width="1.5" stroke-linecap="round" />
       </template>
       <line
@@ -162,7 +162,7 @@ const label = computed(() =>
         :y1="link.y1"
         :x2="link.x2"
         :y2="link.y2"
-        stroke="hsl(var(--status-ok))"
+        stroke="var(--mark-ok)"
         stroke-width="2"
         stroke-linecap="round"
       />
@@ -195,10 +195,10 @@ const label = computed(() =>
         @blur="hover(null)"
       >
         <title>{{ nodeName(spot.node) }}</title>
-        <circle :cx="spot.x" :cy="spot.y" :r="spot.r + 10" fill="none" stroke="hsl(var(--primary))" stroke-width="2" :opacity="highlight === spot.node.node_id ? 0.6 : 0" />
+        <circle :cx="spot.x" :cy="spot.y" :r="spot.r + 10" fill="none" stroke="var(--mark-royal)" stroke-width="2" :opacity="highlight === spot.node.node_id ? 0.6 : 0" />
         <circle v-if="spot.isHub" :cx="spot.x" :cy="spot.y" :r="spot.r + 18" fill="url(#topology-glow-hub)" />
         <circle :cx="spot.x" :cy="spot.y" :r="spot.r" fill="hsl(var(--card))" :stroke="spot.isHub ? 'var(--mark-royal)' : nodeOnline(spot.node) ? KIND_STROKE[spot.node.kind] : 'hsl(var(--muted-foreground))'" stroke-width="2" />
-        <path v-if="importing(spot.node)" :d="arc(spot.x, spot.y)" fill="none" stroke="hsl(var(--status-running))" stroke-width="2.5" stroke-linecap="round" />
+        <path v-if="importing(spot.node)" :d="arc(spot.x, spot.y)" fill="none" stroke="var(--mark-sky)" stroke-width="2.5" stroke-linecap="round" />
         <component :is="roleIcon(spot.node)" :x="spot.x - 9" :y="spot.y - 9" :size="18" :color="spot.isHub ? 'var(--tone-royal)' : nodeOnline(spot.node) ? 'var(--tone-navy)' : 'hsl(var(--muted-foreground))'" />
         <template v-if="nodeOnline(spot.node)">
           <circle :cx="spot.x + spot.r * 0.72" :cy="spot.y + spot.r * 0.72" r="8" fill="hsl(var(--background))" />
@@ -224,7 +224,7 @@ const label = computed(() =>
         @blur="hover(null)"
       >
         <title>{{ computerSpot.name }}</title>
-        <circle :cx="box.cx" :cy="box.deviceY" :r="DEVICE_RING + 10" fill="none" stroke="hsl(var(--primary))" stroke-width="2" :opacity="highlight === computerSpot.id ? 0.6 : 0" />
+        <circle :cx="box.cx" :cy="box.deviceY" :r="DEVICE_RING + 10" fill="none" stroke="var(--mark-royal)" stroke-width="2" :opacity="highlight === computerSpot.id ? 0.6 : 0" />
         <circle :cx="box.cx" :cy="box.deviceY" :r="DEVICE_RING" fill="hsl(var(--card))" stroke="hsl(var(--muted-foreground))" stroke-width="1.5" />
         <Laptop :x="box.cx - 9" :y="box.deviceY - 9" :size="18" color="hsl(var(--muted-foreground))" />
         <text :x="box.cx" :y="box.deviceY + DEVICE_RING + 18" text-anchor="middle" font-family="Inter, sans-serif" font-size="14" font-weight="600" fill="hsl(var(--foreground))" stroke="hsl(var(--background))" stroke-width="4" stroke-linejoin="round" paint-order="stroke">{{ computerSpot.label }}</text>
@@ -234,10 +234,10 @@ const label = computed(() =>
 
     <p v-if="nodes.length" class="absolute bottom-3 left-4 z-10 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
       <span class="inline-flex items-center gap-1.5">
-        <svg width="18" height="8" aria-hidden="true"><line x1="1" y1="4" x2="17" y2="4" stroke="hsl(var(--status-ok))" stroke-width="2" stroke-linecap="round" /></svg>Connected
+        <svg width="18" height="8" aria-hidden="true"><line x1="1" y1="4" x2="17" y2="4" stroke="var(--mark-ok)" stroke-width="2" stroke-linecap="round" /></svg>Connected
       </span>
       <span v-if="nodes.some(importing)" class="inline-flex items-center gap-1.5">
-        <svg width="14" height="14" viewBox="-7 -7 14 14" aria-hidden="true"><path d="M 0 -5.5 A 5.5 5.5 0 1 1 -5.5 0" fill="none" stroke="hsl(var(--status-running))" stroke-width="2" stroke-linecap="round" /></svg>Importing
+        <svg width="14" height="14" viewBox="-7 -7 14 14" aria-hidden="true"><path d="M 0 -5.5 A 5.5 5.5 0 1 1 -5.5 0" fill="none" stroke="var(--mark-sky)" stroke-width="2" stroke-linecap="round" /></svg>Importing
       </span>
       <span v-if="computerSpot" class="inline-flex items-center gap-1.5">
         <svg width="18" height="8" aria-hidden="true"><line x1="1" y1="4" x2="17" y2="4" stroke="currentColor" stroke-dasharray="4 3" stroke-width="1.5" /></svg>Device link
