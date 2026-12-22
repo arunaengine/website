@@ -9,6 +9,7 @@ import ProvenanceView from '@/components/data/ProvenanceView.vue'
 import Button from '@/components/ui/Button.vue'
 import DetailDialog from '@/components/ui/DetailDialog.vue'
 import DialogTitle from '@/components/ui/DialogTitle.vue'
+import IconTile from '@/components/ui/IconTile.vue'
 import GlobalId from '@/components/distributed/GlobalId.vue'
 import DetailList, { type Detail } from '@/components/ui/DetailList.vue'
 import Spinner from '@/components/ui/Spinner.vue'
@@ -157,7 +158,7 @@ const facts = computed<Detail[]>(() => {
   <section v-if="found.state.value !== 'missing'" class="surface overflow-hidden">
     <div class="space-y-4 p-5">
       <div class="flex min-h-8 items-center justify-between gap-3">
-        <h3 class="text-sm font-medium text-foreground">Origin</h3>
+        <h3 class="flex items-center gap-2.5 type-card-title"><IconTile :icon="FolderInput" size="xs" /> Origin</h3>
         <Button v-if="start" size="sm" variant="outline" @click="showing = true"><Waypoints class="h-3.5 w-3.5" /> Provenance</Button>
       </div>
       <Spinner v-if="found.state.value === 'loading'" label="Reading the origin" />
