@@ -14,11 +14,11 @@ import Tooltip from '@/components/ui/Tooltip.vue'
 import { RouterLink } from 'vue-router'
 import { isArunaUserId } from '@/lib/identifiers'
 import type { DatasetVersion } from '@/lib/api'
-import { shortVersion } from '@/lib/versions'
+import { shortVersion, VERSION_COLUMNS } from '@/lib/versions'
 import { formatDateTime, relativeTime } from '@/lib/utils'
 import { FileJson, GitCompare, GitMerge, History, MoreHorizontal, Tag, X, GitFork } from '@lucide/vue'
 
-const props = defineProps<{ version: DatasetVersion; author: string; canWrite: boolean }>()
+const props = defineProps<{ version: DatasetVersion; author: string; canWrite: boolean; /** The version the dataset shows now. */ current?: boolean }>()
 const emit = defineEmits<{
   (e: 'open'): void
   (e: 'compare'): void
@@ -38,33 +38,41 @@ const absolute = computed(() => formatDateTime(props.version.created_at))
 </script>
 
 <template>
-  <!-- A timeline row: the kind as a tile, the time, then the message with who saved it. -->
-  <li class="grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-x-3 gap-y-0.5 px-5 py-3.5 hover:bg-muted/30 sm:grid-cols-[auto_9.5rem_minmax(0,1fr)_auto]">
-    <IconTile :icon="merge ? GitMerge : History" size="sm" />
+  <!-- Date, change, author and version in the columns of the list; a phone keeps each with its word. -->
+  <li class="grid items-center gap-x-4 gap-y-0.5 px-5 py-3 hover:bg-muted/30" :class="VERSION_COLUMNS">
+    <IconTile :icon="merge ? GitMerge : History" size="sm" class="max-sm:self-start" />
     <Tooltip :label="relativeTime(version.created_at)">
-      <span class="pt-1.5 text-xs tabular-nums text-muted-foreground max-sm:col-start-2 max-sm:row-start-2 max-sm:pt-0">{{ absolute }}</span>
+      <span class="text-[13px] tabular-nums text-muted-foreground max-sm:hidden">{{ absolute }}</span>
     </Tooltip>
-    <div class="min-w-0 max-sm:col-start-2 max-sm:row-start-1">
-      <button
-        type="button"
-        class="block max-w-full text-left text-sm font-medium text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        @click="emit('open')"
-      >
-        <span class="[overflow-wrap:anywhere]">{{ message }}</span>
-      </button>
-      <p class="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
-        <RouterLink v-if="isArunaUserId(version.author.user_id)" :to="{ name: 'user', params: { id: version.author.user_id } }" class="hover:text-foreground hover:underline">{{ author }}</RouterLink>
-        <span v-else>{{ author }}</span>
+    <div class="min-w-0">
+      <div class="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-0.5">
+        <button
+          type="button"
+          class="max-w-full text-left text-sm font-medium text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          @click="emit('open')"
+        >
+          <span class="[overflow-wrap:anywhere]">{{ message }}</span>
+        </button>
+        <Badge v-if="current" variant="secondary" size="sm">Current</Badge>
+        <Badge v-for="name in version.tags" :key="name" variant="outline" size="sm" class="font-mono">{{ name }}</Badge>
+      </div>
+      <p class="flex flex-wrap items-center gap-x-3 text-[13px] leading-[18px] text-muted-foreground empty:hidden">
         <span v-if="merge">{{ mergeTitle }}</span>
         <span v-if="version.metadata_event_id">Metadata edit</span>
-        <span>Version <span class="font-mono">{{ shortVersion(version.version) }}</span></span>
-        <Badge v-for="name in version.tags" :key="name" variant="outline" size="sm" class="font-mono">{{ name }}</Badge>
         <span v-if="version.signed">Signed, not verified</span>
+        <span class="sm:hidden">Author: {{ author }}</span>
+        <span class="sm:hidden">Version: <span class="font-mono text-xs">{{ shortVersion(version.version) }}</span></span>
+        <span class="tabular-nums sm:hidden">{{ absolute }}</span>
       </p>
     </div>
+    <span class="min-w-0 truncate text-[13px] text-muted-foreground max-sm:hidden">
+      <RouterLink v-if="isArunaUserId(version.author.user_id)" :to="{ name: 'user', params: { id: version.author.user_id } }" class="hover:text-foreground hover:underline">{{ author }}</RouterLink>
+      <template v-else>{{ author }}</template>
+    </span>
+    <span class="font-mono text-xs text-muted-foreground max-sm:hidden">{{ shortVersion(version.version) }}</span>
     <DropdownMenu>
       <DropdownMenuTrigger as-child>
-        <Button variant="ghost" size="icon-sm" class="shrink-0 text-muted-foreground max-sm:col-start-3 max-sm:row-span-2" :aria-label="`Actions for ${shortVersion(version.version)}`" :title="`Actions for ${shortVersion(version.version)}`">
+        <Button variant="ghost" size="icon-sm" class="shrink-0 text-muted-foreground max-sm:self-start" :aria-label="`Actions for ${shortVersion(version.version)}`" :title="`Actions for ${shortVersion(version.version)}`">
           <MoreHorizontal class="h-4 w-4" />
         </Button>
       </DropdownMenuTrigger>

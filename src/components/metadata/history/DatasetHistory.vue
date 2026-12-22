@@ -35,7 +35,7 @@ import {
   type MergeResult,
   type VersionConflict,
 } from '@/lib/api'
-import { branchLabel, shortVersion, TAG_PREFIX } from '@/lib/versions'
+import { branchLabel, shortVersion, TAG_PREFIX, VERSION_COLUMNS } from '@/lib/versions'
 import { formatDateTime } from '@/lib/utils'
 import { ClipboardCheck, Eye, GitCompare, GitMerge, History, MoreHorizontal, Trash2, TriangleAlert, GitFork } from '@lucide/vue'
 
@@ -355,12 +355,16 @@ function discardKept(conflict: VersionConflict) {
       <EmptyState v-else-if="!versions?.length" :title="isDraft ? 'No draft changes' : 'No versions'" />
       <template v-else>
         <div class="surface overflow-hidden">
+          <p class="type-label grid h-9 items-center gap-x-4 border-b border-border-subtle px-5 max-sm:hidden" :class="VERSION_COLUMNS" aria-hidden="true">
+            <span /><span>Date</span><span>Change</span><span>Author</span><span>Version</span><span />
+          </p>
           <ol class="divide-y divide-border-subtle">
             <VersionRow
               v-for="version in rows"
               :key="version.version"
               :version="version"
               :author="history.author(version)"
+              :current="history.headOf('main') === version.version"
               :can-write="canWrite"
               @open="openVersion(version)"
               @compare="openCompare(version.version, 'main')"

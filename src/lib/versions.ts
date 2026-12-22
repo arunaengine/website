@@ -55,6 +55,9 @@ export function authorName(version: DatasetVersion, resolved?: string | null): s
   return version.author.name
 }
 
+/** The columns of the history: kind, date, change, author, version and the menu; a phone stacks the middle ones. */
+export const VERSION_COLUMNS = 'grid-cols-[auto_minmax(0,1fr)_auto] sm:grid-cols-[2rem_9rem_minmax(0,1fr)_9rem_5rem_2rem]'
+
 export function shortVersion(version: string): string {
   return version.slice(0, 8)
 }
