@@ -129,7 +129,7 @@ async function releaseCopy() {
           <Badge state v-if="diagnostics.policy_draining" variant="warn" size="sm">Draining</Badge>
         </div>
 
-        <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div class="grid gap-3 sm:grid-cols-2" :class="diagnostics.quarantined && diagnostics.unresolved_departed ? 'lg:grid-cols-4' : diagnostics.quarantined || diagnostics.unresolved_departed ? 'lg:grid-cols-3' : ''">
           <StatCard label="Copies looked at" :value="formatNumber(diagnostics.observed)" />
           <StatCard label="Stored here" :value="formatNumber(diagnostics.registered)" />
           <StatCard v-if="diagnostics.quarantined" label="Held back" :value="formatNumber(diagnostics.quarantined)" />

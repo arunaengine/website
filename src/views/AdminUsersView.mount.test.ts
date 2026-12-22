@@ -47,6 +47,7 @@ const AdminUsersView = compileClientComponent(new URL('./AdminUsersView.vue', im
     ui('AccessBadge', Badge), ui('Badge', Pass), ui('Button', Button), ui('RefreshButton'), ui('Dialog', Pass),
     ui('DialogContent', Pass), ui('DialogTitle'), ui('DialogDescription'), ui('EmptyState'), ui('ErrorPanel'), ui('Input', Field),
     ui('SectionHeading', Slots), ui('Skeleton'), ui('Spinner', Label), ui('CopyButton'), ui('Notice', Pass),
+    ui('DropdownMenu', Pass), ui('DropdownMenuTrigger', Pass), ui('DropdownMenuContent', Pass), ui('DropdownMenuItem', Button),
   ]),
   '@/components/ui/ConfirmDialog.vue': moduleDefault(Confirm),
   '@/composables/aruna/identity': { hasRealmGrant: (suffix: string, need: string) => suffix.startsWith('admin/u/') && need === 'Write' && tokenWriter.value },

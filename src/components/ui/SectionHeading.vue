@@ -23,7 +23,7 @@ withDefaults(
         </button>
       </Tooltip>
     </div>
-    <div v-if="$slots.actions" class="flex flex-wrap items-center gap-2">
+    <div v-if="$slots.actions" class="flex flex-wrap items-center gap-2 max-sm:has-[input]:w-full">
       <slot name="actions" />
     </div>
   </div>

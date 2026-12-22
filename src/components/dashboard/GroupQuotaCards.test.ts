@@ -69,7 +69,6 @@ const GroupQuotaCards = compileClientComponent(new URL('./GroupQuotaCards.vue', 
   vue: VueRuntime,
   'vue-router': { RouterLink: RouterLinkStub, useRouter: () => ({ push }) },
   '@lucide/vue': icons,
-  '@/components/ui/AccessBadge.vue': moduleDefault(defineComponent({ props: { access: String }, setup: (props) => () => h('span', props.access) })),
   '@/components/ui/Badge.vue': moduleDefault(SlotStub),
   '@/composables/useAruna': { useAruna: () => aruna },
   '@/components/ui/Button.vue': moduleDefault(ButtonStub),
@@ -228,7 +227,7 @@ describe('group purpose counts', () => {
 
     await flush()
     const text = content(mounted.root)
-    expect(text).toContain('3 members admin')
+    expect(text).toContain('3 members You are admin')
     expect(text).toContain('1 member')
     // The dashboard keeps its cards as they are.
     const dashboard = mountCards()

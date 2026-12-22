@@ -2,7 +2,6 @@
 import { computed, ref, watch } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import { ChevronRight, Files } from '@lucide/vue'
-import AccessBadge from '@/components/ui/AccessBadge.vue'
 import Badge from '@/components/ui/Badge.vue'
 import Button from '@/components/ui/Button.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
@@ -108,7 +107,7 @@ watch(() => props.refreshRevision, (revision, previousRevision) => {
           <span v-if="memberships.get(entry.groupId)!.memberCount !== undefined" class="tabular-nums">
             {{ memberships.get(entry.groupId)!.memberCount }} {{ memberships.get(entry.groupId)!.memberCount === 1 ? 'member' : 'members' }}
           </span>
-          <AccessBadge v-for="role in memberships.get(entry.groupId)!.tags ?? []" :key="role" :access="role" />
+          <span v-if="memberships.get(entry.groupId)!.tags?.length">You are {{ memberships.get(entry.groupId)!.tags!.join(', ') }}</span>
         </p>
         <Skeleton v-if="entry.status === 'loading'" class="mt-3 h-16" />
         <div v-else-if="entry.status === 'error'" class="mt-3">

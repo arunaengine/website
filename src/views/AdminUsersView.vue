@@ -9,6 +9,10 @@ import Dialog from '@/components/ui/Dialog.vue'
 import DialogContent from '@/components/ui/DialogContent.vue'
 import DialogDescription from '@/components/ui/DialogDescription.vue'
 import DialogTitle from '@/components/ui/DialogTitle.vue'
+import DropdownMenu from '@/components/ui/DropdownMenu.vue'
+import DropdownMenuContent from '@/components/ui/DropdownMenuContent.vue'
+import DropdownMenuItem from '@/components/ui/DropdownMenuItem.vue'
+import DropdownMenuTrigger from '@/components/ui/DropdownMenuTrigger.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import ErrorPanel from '@/components/ui/ErrorPanel.vue'
 import Input from '@/components/ui/Input.vue'
@@ -26,7 +30,7 @@ import { useRefresh } from '@/composables/useRefresh'
 import { errorMessage, truncateMiddle } from '@/lib/utils'
 import { DEACTIVATED_ATTRIBUTE, revokeUserTokens, setAccountActive, setRealmAdmin, type ApiUser } from '@/lib/api'
 import { useDebounceFn } from '@vueuse/core'
-import { Ban, ChevronLeft, ChevronRight, KeyRound, Search, UserCheck, ShieldCheck, UserRound, Users, UserSearch, X } from '@lucide/vue'
+import { Ban, ChevronLeft, ChevronRight, Ellipsis, KeyRound, Search, UserCheck, ShieldCheck, UserRound, Users, UserSearch, X } from '@lucide/vue'
 
 const { bootstrapped, currentUser, canInspectUsers, isRealmAdmin, apiGroups, listUsers, getUser, loadAuthenticated } = useAruna()
 const { isAuthenticated } = useAuth()
@@ -441,17 +445,26 @@ const sharedGroups = computed(() => {
                     v-if="isRealmAdmin && !realmAdmin(row.user.user_id)"
                     variant="ghost"
                     size="sm"
-                    class="text-muted-foreground max-sm:px-2"
+                    class="text-muted-foreground max-sm:hidden"
                     :disabled="adminBusy !== null"
                     :aria-busy="adminBusy === row.user.user_id"
                     @click="askAdmin = { user: row.user, admin: true }"
                   >
                     <Spinner v-if="adminBusy === row.user.user_id" label="Granting admin" class="text-current" />
-                    <ShieldCheck v-else class="h-3.5 w-3.5" /> <span class="max-sm:sr-only">Make admin</span>
+                    <ShieldCheck v-else class="h-3.5 w-3.5" /> Make admin
                   </Button>
-                  <Button variant="ghost" size="sm" class="text-muted-foreground max-sm:px-2" :aria-label="`Inspect ${row.user.name || row.user.user_id}`" @click="inspect(row)">
-                    <Search class="h-3.5 w-3.5" /> <span class="max-sm:sr-only">Inspect</span>
+                  <Button variant="ghost" size="sm" class="text-muted-foreground max-sm:hidden" :aria-label="`Inspect ${row.user.name || row.user.user_id}`" @click="inspect(row)">
+                    <Search class="h-3.5 w-3.5" /> Inspect
                   </Button>
+                  <DropdownMenu>
+                    <DropdownMenuTrigger as-child>
+                      <Button variant="ghost" size="icon-sm" class="text-muted-foreground sm:hidden" :aria-label="`Actions for ${row.user.name || row.user.user_id}`"><Ellipsis class="size-4" /></Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      <DropdownMenuItem @click="inspect(row)"><Search class="h-3.5 w-3.5" /> Inspect</DropdownMenuItem>
+                      <DropdownMenuItem v-if="isRealmAdmin && !realmAdmin(row.user.user_id) && adminBusy === null" @click="askAdmin = { user: row.user, admin: true }"><ShieldCheck class="h-3.5 w-3.5" /> Make admin</DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
                 </td>
               </tr>
             </tbody>

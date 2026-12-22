@@ -17,7 +17,7 @@ import { formatDateTime, truncateMiddle } from '@/lib/utils'
 import { Library, Search } from '@lucide/vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
 
-const { myGroups } = useAruna()
+const { myGroups, discoverableGroups } = useAruna()
 const {
   getPlacementPolicy,
   listCursor,
@@ -32,7 +32,7 @@ const {
 } = usePlacementPolicies()
 
 const listed = computed(() => listState.value === 'ready')
-const groupName = computed(() => new Map(myGroups.value.map((group) => [group.id, group.name])))
+const groupName = computed(() => new Map([...discoverableGroups.value, ...myGroups.value].map((group) => [group.id, group.name])))
 
 interface Entry {
   ref: PolicyRefBody

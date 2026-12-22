@@ -41,7 +41,7 @@ import { apiOrigin } from '@/lib/api'
 import { isDesktop } from '@/lib/desktop'
 import { errorMessage } from '@/lib/utils'
 import { computed, defineAsyncComponent, ref, watch } from 'vue'
-import { ChevronRight, CircleCheck, ExternalLink, Eye, Palette, Moon, Sun, Monitor, ListChecks, LogIn, Save, UserRound } from '@lucide/vue'
+import { ChevronRight, Circle, CircleDot, ExternalLink, Eye, Palette, Moon, Sun, Monitor, ListChecks, LogIn, Save, UserRound } from '@lucide/vue'
 import { SETTINGS_TAB_ANCHORS } from '@/components/layout/nav'
 import { asyncChunkError } from '@/lib/chunk-recovery'
 
@@ -436,12 +436,12 @@ const { mode: appearance, resolved: resolvedTheme, setTheme } = useTheme()
           </SectionHeading>
           <div class="surface">
           <div v-if="defaultProfiles.length > 10" class="px-5 pt-5"><Input v-model="profileChoices.query.value" type="search" class="h-8 max-w-sm text-xs" placeholder="Find a profile" aria-label="Find a default profile" /></div>
-          <div class="grid gap-2 p-5" :class="profileChoices.items.value.length > 1 ? 'sm:grid-cols-2' : ''">
-            <button v-for="profile in profileChoices.items.value" :key="profile.id" type="button" class="flex items-start gap-3 rounded-lg border border-border bg-background p-3 text-left transition-colors hover:border-primary/40" :class="preferredProfileId === profile.id ? 'border-primary/60 ring-1 ring-primary/30' : ''" @click="preferredProfileId = profile.id">
-              <span class="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground"><ListChecks class="h-4 w-4" /></span>
-              <div class="min-w-0 flex-1"><div class="flex items-center gap-2"><span class="text-sm font-medium text-foreground">{{ profile.name }}</span><CircleCheck v-if="preferredProfileId === profile.id" class="size-4 shrink-0 text-status-ok" aria-label="Default" /></div><p class="mt-0.5 line-clamp-2 text-xs text-muted-foreground">{{ profile.description }}</p></div>
+          <div class="divide-y divide-border-subtle" role="radiogroup" aria-labelledby="settings-default-profile-heading">
+            <button v-for="profile in profileChoices.items.value" :key="profile.id" type="button" role="radio" :aria-checked="preferredProfileId === profile.id" class="flex w-full items-start gap-3 px-5 py-3 text-left transition-colors hover:bg-muted/40" @click="preferredProfileId = profile.id">
+              <component :is="preferredProfileId === profile.id ? CircleDot : Circle" class="mt-0.5 size-4 shrink-0" :class="preferredProfileId === profile.id ? 'text-primary' : 'text-muted-foreground'" aria-hidden="true" />
+              <div class="min-w-0 flex-1"><span class="text-sm font-medium text-foreground">{{ profile.name }}</span><p class="mt-0.5 line-clamp-2 text-xs text-muted-foreground">{{ profile.description }}</p></div>
             </button>
-            <div v-if="!defaultProfiles.length" class="text-sm text-muted-foreground">No profile you can use is visible to you.</div>
+            <div v-if="!defaultProfiles.length" class="px-5 py-4 text-sm text-muted-foreground">No profile you can use is visible to you.</div>
           </div>
           <ListPager v-if="profileChoices.total.value > 10" v-model:page="profileChoices.page.value" v-model:page-size="profileChoices.pageSize.value" :total="profileChoices.total.value" class="border-t border-border-subtle" />
           <p v-if="hiddenProfiles" class="px-5 pb-3 text-xs text-muted-foreground">

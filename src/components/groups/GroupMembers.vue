@@ -248,7 +248,7 @@ watch(() => props.members.length, (count) => {
                           <CopyButton :value="member.user_id" label="Copy user ID" />
                         </div>
                       </div>
-                      <div v-if="member.roles.length" class="flex flex-wrap gap-1">
+                      <div v-if="member.roles.length" class="flex flex-wrap gap-x-3 gap-y-1">
                         <AccessBadge v-for="role in member.roles" :key="role.role_id" :access="role.name" />
                       </div>
                       <RouterLink
@@ -265,7 +265,7 @@ watch(() => props.members.length, (count) => {
             </div>
           </td>
           <td class="px-5 py-2.5">
-            <div class="flex flex-wrap gap-1">
+            <div class="flex flex-wrap gap-x-3 gap-y-1">
               <span v-for="role in member.roles" :key="role.role_id" class="inline-flex items-center gap-0.5">
                 <AccessBadge :access="role.name" />
                 <button
