@@ -15,11 +15,11 @@ import DropdownMenuContent from '@/components/ui/DropdownMenuContent.vue'
 import DropdownMenuItem from '@/components/ui/DropdownMenuItem.vue'
 import DropdownMenuSeparator from '@/components/ui/DropdownMenuSeparator.vue'
 import DropdownMenuTrigger from '@/components/ui/DropdownMenuTrigger.vue'
-import EmptyState from '@/components/ui/EmptyState.vue'
 import IconButton from '@/components/ui/IconButton.vue'
 import ListPager from '@/components/ui/ListPager.vue'
 import ListSkeleton from '@/components/ui/ListSkeleton.vue'
 import Notice from '@/components/ui/Notice.vue'
+import SectionRow from '@/components/settings/SectionRow.vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
 import Select from '@/components/ui/Select.vue'
 import StatusMark from '@/components/ui/StatusMark.vue'
@@ -155,127 +155,67 @@ const revokeComputer = () => change(() => revokeHost(revoking.value!.host_id, no
 </script>
 
 <template>
-  <div class="space-y-8">
-    <section aria-labelledby="file-mounts-heading">
-      <SectionHeading id="file-mounts-heading" title="File server mounts" :icon="HardDrive" :level="3" info="Each node manages its own computers and NFS mounts.">
-        <template #actions>
-          <Select v-if="nodeOptions.length > 1" v-model="nodeId" :options="nodeOptions" label="Node" aria-label="Node" class="h-8 w-auto text-xs" />
-          <Button variant="outline" size="sm" :disabled="!currentUser" @click="mountOpen = true"><HardDrive class="h-3.5 w-3.5" /> Mount bucket</Button>
-        </template>
-      </SectionHeading>
-      <div class="surface overflow-hidden">
-        <p v-if="!currentUser" class="px-5 py-6 text-xs text-muted-foreground">Sign in to see your mounts.</p>
-        <Notice v-else-if="error" tone="error" class="m-4">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <span>{{ node?.label }} did not answer: {{ error }} Its mounts and computers are unknown.</span>
-            <Button variant="outline" size="sm" @click="load"><RotateCw class="h-3.5 w-3.5" /> Try again</Button>
-          </div>
-        </Notice>
-        <template v-else>
-          <ListSkeleton v-if="!mounts" bare :rows="1" label="Reading mounts" />
-          <EmptyState v-else-if="!mountRows.length" compact bare :icon="HardDrive" title="No mounts" />
-          <div v-else class="relative min-w-0 overflow-x-auto">
-            <table class="data-table data-table-stack sm:min-w-max">
-              <thead>
-                <tr>
-                  <th class="px-5!">Folder</th>
-                  <th class="px-5!">Computer</th>
-                  <th class="px-5!">S3 key</th>
-                  <th class="px-5!">State</th>
-                  <th class="px-5!"><span class="sr-only">Actions</span></th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-for="mount in mountRows" :key="mount.mount_id">
-                  <td data-label="Folder" class="px-5!">
-                    <p class="font-mono text-xs text-foreground">{{ targetOf(mount) }}</p>
-                    <p class="text-xs text-muted-foreground">{{ spaced([kindOf(mount), mount.read_only ? 'Read only' : 'Read and write']) }}</p>
-                  </td>
-                  <td data-label="Computer" class="px-5! font-mono text-[13px] text-muted-foreground" :title="mount.host_id">{{ truncateMiddle(mount.host_id, 6, 4) }}</td>
-                  <td v-if="names[mount.access_key]" data-label="S3 key" class="px-5! text-[13px] text-foreground" :title="mount.access_key">
-                    {{ names[mount.access_key] }}<span class="block font-mono text-muted-foreground">{{ truncateMiddle(mount.access_key, 6, 4) }}</span>
-                  </td>
-                  <td v-else data-label="S3 key" class="px-5! font-mono text-[13px] text-muted-foreground">{{ mount.access_key }}</td>
-                  <td data-label="State" class="px-5! text-[13px]" :title="stateOf(mount).why">
-                    <span v-if="stateOf(mount).ready" class="inline-flex items-center gap-1.5"><StatusMark label="Ready" size="sm" />Ready</span>
-                    <StatusPill v-else :state="stateOf(mount).label" tone="attention" />
-                  </td>
-                  <td class="px-5!">
-                    <div class="flex justify-end gap-1">
-                      <IconButton v-if="stateOf(mount).ready" label="Show the mount steps" @click="stepsOf = mount"><SquareTerminal class="h-4 w-4" /></IconButton>
-                      <DropdownMenu>
-                        <DropdownMenuTrigger as-child>
-                          <IconButton :label="`Actions for ${targetOf(mount)}`"><MoreHorizontal class="h-4 w-4" /></IconButton>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                          <DropdownMenuItem v-if="stateOf(mount).ready" @click="stepsOf = mount"><SquareTerminal class="h-3.5 w-3.5" /> Show the mount steps</DropdownMenuItem>
-                          <DropdownMenuItem v-if="mount.bucket && isBucketAdmin(mount.group_id)" @click="openRetained(retainedFor(mount))"><ArchiveRestore class="h-3.5 w-3.5" /> Retained writes of {{ mount.bucket }}</DropdownMenuItem>
-                          <DropdownMenuSeparator />
-                          <DropdownMenuItem class="text-destructive" @click="removing = mount"><Trash2 class="h-3.5 w-3.5" /> Delete</DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    </div>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-          <ListPager v-if="(mounts?.length ?? 0) > 10" v-model:page="mountPage" v-model:page-size="mountSize" :total="mounts!.length" class="border-t border-border-subtle" />
-        </template>
-      </div>
-    </section>
-
-    <section v-if="currentUser && !error" aria-labelledby="computers-heading">
-      <SectionHeading id="computers-heading" title="Enrolled computers" :icon="Monitor" :level="3" :info="`Linux computers that may mount from ${node?.label} over NFS. Each proves its key with a client certificate.`">
-        <template #actions>
-          <Button v-if="revokedCount" variant="outline" size="sm" @click="showRevoked = !showRevoked">
-            <component :is="showRevoked ? EyeOff : Eye" class="h-3.5 w-3.5" /> {{ showRevoked ? 'Hide revoked' : `Show revoked (${revokedCount})` }}
-          </Button>
-          <Button variant="outline" size="sm" :disabled="!node" @click="enrollOpen = true"><Plus class="h-3.5 w-3.5" /> Enroll computer</Button>
-        </template>
-      </SectionHeading>
-      <div class="surface overflow-hidden">
-        <ListSkeleton v-if="!hosts" bare :rows="1" label="Reading computers" />
-        <EmptyState v-else-if="!hostRows.length" compact bare :icon="Monitor" title="No enrolled computers" />
+  <SectionRow v-if="currentUser && !error && mounts && !mounts.length" id="file-mounts-heading" title="File server mounts" :icon="HardDrive" info="Each node manages its own computers and NFS mounts.">
+    <template #actions>
+      <Select v-if="nodeOptions.length > 1" v-model="nodeId" :options="nodeOptions" label="Node" aria-label="Node" class="h-8 w-auto text-xs" />
+      <Button variant="outline" size="sm" @click="mountOpen = true"><HardDrive class="h-3.5 w-3.5" /> Mount bucket</Button>
+    </template>
+  </SectionRow>
+  <section v-else aria-labelledby="file-mounts-heading">
+    <SectionHeading id="file-mounts-heading" title="File server mounts" :icon="HardDrive" :level="3" info="Each node manages its own computers and NFS mounts.">
+      <template #actions>
+        <Select v-if="nodeOptions.length > 1" v-model="nodeId" :options="nodeOptions" label="Node" aria-label="Node" class="h-8 w-auto text-xs" />
+        <Button variant="outline" size="sm" :disabled="!currentUser" @click="mountOpen = true"><HardDrive class="h-3.5 w-3.5" /> Mount bucket</Button>
+      </template>
+    </SectionHeading>
+    <div class="surface overflow-hidden">
+      <p v-if="!currentUser" class="px-5 py-6 text-xs text-muted-foreground">Sign in to see your mounts.</p>
+      <Notice v-else-if="error" tone="error" class="m-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span>{{ node?.label }} did not answer: {{ error }} Its mounts and computers are unknown.</span>
+          <Button variant="outline" size="sm" @click="load"><RotateCw class="h-3.5 w-3.5" /> Try again</Button>
+        </div>
+      </Notice>
+      <template v-else>
+        <ListSkeleton v-if="!mounts" bare :rows="1" label="Reading mounts" />
         <div v-else class="relative min-w-0 overflow-x-auto">
           <table class="data-table data-table-stack sm:min-w-max">
             <thead>
               <tr>
+                <th class="px-5!">Folder</th>
                 <th class="px-5!">Computer</th>
-                <th class="px-5!">Key fingerprint</th>
-                <th class="px-5!">Networks</th>
-                <th class="num px-5!">Mounts</th>
-                <th class="px-5!">Enrolled</th>
+                <th class="px-5!">S3 key</th>
                 <th class="px-5!">State</th>
                 <th class="px-5!"><span class="sr-only">Actions</span></th>
               </tr>
             </thead>
             <tbody>
-              <tr v-for="host in hostRows" :key="host.host_id">
-                <td data-label="Computer" class="px-5!">
-                  <p class="font-mono text-xs text-foreground" :title="host.host_id">{{ truncateMiddle(host.host_id, 6, 4) }}</p>
-                  <p v-if="host.worker_pool" class="text-xs text-muted-foreground">Worker pool</p>
+              <tr v-for="mount in mountRows" :key="mount.mount_id">
+                <td data-label="Folder" class="px-5!">
+                  <p class="font-mono text-xs text-foreground">{{ targetOf(mount) }}</p>
+                  <p class="text-xs text-muted-foreground">{{ spaced([kindOf(mount), mount.read_only ? 'Read only' : 'Read and write']) }}</p>
                 </td>
-                <td data-label="Key fingerprint" class="px-5! font-mono text-[13px] text-muted-foreground" :title="host.fingerprints.join(', ')">
-                  {{ truncateMiddle(host.fingerprints[0] ?? '', 8, 6) }}<span v-if="host.fingerprints.length > 1" class="block font-sans">and {{ host.fingerprints.length - 1 }} more</span>
+                <td data-label="Computer" class="px-5! font-mono text-[13px] text-muted-foreground" :title="mount.host_id">{{ truncateMiddle(mount.host_id, 6, 4) }}</td>
+                <td v-if="names[mount.access_key]" data-label="S3 key" class="px-5! text-[13px] text-foreground" :title="mount.access_key">
+                  {{ names[mount.access_key] }}<span class="block font-mono text-muted-foreground">{{ truncateMiddle(mount.access_key, 6, 4) }}</span>
                 </td>
-                <td data-label="Networks" class="px-5! text-[13px] text-muted-foreground">{{ host.allowed_networks.join(', ') || 'No network' }}</td>
-                <td data-label="Mounts" class="px-5! text-right text-[13px] max-sm:text-left tabular-nums text-muted-foreground">{{ mountCount(host) }}</td>
-                <td data-label="Enrolled" class="px-5! text-[13px] text-muted-foreground">{{ formatDate(new Date(host.created_at_ms)) }}</td>
-                <td data-label="State" class="px-5! text-[13px]">
-                  <StatusPill v-if="host.revoked_at_ms" state="Revoked" tone="attention" />
-                  <span v-else class="inline-flex items-center gap-1.5"><StatusMark label="Active" size="sm" />Active</span>
+                <td v-else data-label="S3 key" class="px-5! font-mono text-[13px] text-muted-foreground">{{ mount.access_key }}</td>
+                <td data-label="State" class="px-5! text-[13px]" :title="stateOf(mount).why">
+                  <span v-if="stateOf(mount).ready" class="inline-flex items-center gap-1.5"><StatusMark label="Ready" size="sm" />Ready</span>
+                  <StatusPill v-else :state="stateOf(mount).label" tone="attention" />
                 </td>
                 <td class="px-5!">
-                  <div v-if="!host.revoked_at_ms" class="flex justify-end">
+                  <div class="flex justify-end gap-1">
+                    <IconButton v-if="stateOf(mount).ready" label="Show the mount steps" @click="stepsOf = mount"><SquareTerminal class="h-4 w-4" /></IconButton>
                     <DropdownMenu>
                       <DropdownMenuTrigger as-child>
-                        <IconButton :label="`Actions for computer ${host.host_id}`"><MoreHorizontal class="h-4 w-4" /></IconButton>
+                        <IconButton :label="`Actions for ${targetOf(mount)}`"><MoreHorizontal class="h-4 w-4" /></IconButton>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
-                        <DropdownMenuItem @click="rotating = host"><KeyRound class="h-3.5 w-3.5" /> Change its key</DropdownMenuItem>
+                        <DropdownMenuItem v-if="stateOf(mount).ready" @click="stepsOf = mount"><SquareTerminal class="h-3.5 w-3.5" /> Show the mount steps</DropdownMenuItem>
+                        <DropdownMenuItem v-if="mount.bucket && isBucketAdmin(mount.group_id)" @click="openRetained(retainedFor(mount))"><ArchiveRestore class="h-3.5 w-3.5" /> Retained writes of {{ mount.bucket }}</DropdownMenuItem>
                         <DropdownMenuSeparator />
-                        <DropdownMenuItem class="text-destructive" @click="revoking = host"><Ban class="h-3.5 w-3.5" /> Revoke</DropdownMenuItem>
+                        <DropdownMenuItem class="text-destructive" @click="removing = mount"><Trash2 class="h-3.5 w-3.5" /> Delete</DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>
                   </div>
@@ -284,40 +224,108 @@ const revokeComputer = () => change(() => revokeHost(revoking.value!.host_id, no
             </tbody>
           </table>
         </div>
-        <ListPager v-if="shownHosts.length > 10" v-model:page="hostPage" v-model:page-size="hostSize" :total="shownHosts.length" class="border-t border-border-subtle" />
-      </div>
-    </section>
+        <ListPager v-if="(mounts?.length ?? 0) > 10" v-model:page="mountPage" v-model:page-size="mountSize" :total="mounts!.length" class="border-t border-border-subtle" />
+      </template>
+    </div>
+  </section>
 
-    <Dialog :open="Boolean(stepsOf)" @update:open="(value: boolean) => { if (!value) stepsOf = null }">
-      <DialogContent class="max-w-2xl">
-        <DialogHeader><DialogTitle :icon="SquareTerminal">Mount {{ stepsOf ? targetOf(stepsOf) : '' }}</DialogTitle></DialogHeader>
-        <NfsSteps v-if="stepsOf" :server="server" :mount="stepsOf" />
-        <DialogFooter><Button @click="stepsOf = null">Close</Button></DialogFooter>
-      </DialogContent>
-    </Dialog>
-    <ConfirmDialog
-      :open="Boolean(removing)"
-      title="Delete this mount"
-      :description="removing ? `${targetOf(removing)} on computer ${truncateMiddle(removing.host_id, 6, 4)}. The computer can no longer reach it.` : ''"
-      confirm-label="Delete"
-      :busy="changeBusy"
-      :error="changeError"
-      @update:open="(value: boolean) => { if (!value && !changeBusy) { removing = null; changeError = null } }"
-      @confirm="removeMount"
-    />
-    <ConfirmDialog
-      :open="Boolean(revoking)"
-      title="Revoke this computer"
-      :description="revoking ? `Computer ${truncateMiddle(revoking.host_id, 6, 4)} on ${node?.label}. Every connection and mount of it stops at once.` : ''"
-      confirm-label="Revoke"
-      :busy="changeBusy"
-      :error="changeError"
-      @update:open="(value: boolean) => { if (!value && !changeBusy) { revoking = null; changeError = null } }"
-      @confirm="revokeComputer"
-    />
-    <MountDialog v-model:open="mountOpen" :target="null" @retained="openRetained" @update:open="(value: boolean) => { if (!value) void load() }" />
-    <RetainedDialog v-model:open="retainedOpen" :target="retainedOf" />
-    <EnrollDialog v-model:open="enrollOpen" :node="node" :user-id="userId" @done="load" />
-    <EnrollDialog :open="Boolean(rotating)" :node="node" :user-id="userId" :host="rotating" @update:open="(value: boolean) => { if (!value) rotating = null }" @done="load" />
-  </div>
+  <SectionRow v-if="currentUser && !error && hosts && !shownHosts.length" id="computers-heading" title="Enrolled computers" :icon="Monitor" :info="`Linux computers that may mount from ${node?.label} over NFS. Each proves its key with a client certificate.`">
+    <template #actions>
+      <Button v-if="revokedCount" variant="outline" size="sm" @click="showRevoked = !showRevoked"><Eye class="h-3.5 w-3.5" /> Show revoked ({{ revokedCount }})</Button>
+      <Button variant="outline" size="sm" :disabled="!node" @click="enrollOpen = true"><Plus class="h-3.5 w-3.5" /> Enroll computer</Button>
+    </template>
+  </SectionRow>
+  <section v-else-if="currentUser && !error" aria-labelledby="computers-heading">
+    <SectionHeading id="computers-heading" title="Enrolled computers" :icon="Monitor" :level="3" :info="`Linux computers that may mount from ${node?.label} over NFS. Each proves its key with a client certificate.`">
+      <template #actions>
+        <Button v-if="revokedCount" variant="outline" size="sm" @click="showRevoked = !showRevoked">
+          <component :is="showRevoked ? EyeOff : Eye" class="h-3.5 w-3.5" /> {{ showRevoked ? 'Hide revoked' : `Show revoked (${revokedCount})` }}
+        </Button>
+        <Button variant="outline" size="sm" :disabled="!node" @click="enrollOpen = true"><Plus class="h-3.5 w-3.5" /> Enroll computer</Button>
+      </template>
+    </SectionHeading>
+    <div class="surface overflow-hidden">
+      <ListSkeleton v-if="!hosts" bare :rows="1" label="Reading computers" />
+      <div v-else class="relative min-w-0 overflow-x-auto">
+        <table class="data-table data-table-stack sm:min-w-max">
+          <thead>
+            <tr>
+              <th class="px-5!">Computer</th>
+              <th class="px-5!">Key fingerprint</th>
+              <th class="px-5!">Networks</th>
+              <th class="num px-5!">Mounts</th>
+              <th class="px-5!">Enrolled</th>
+              <th class="px-5!">State</th>
+              <th class="px-5!"><span class="sr-only">Actions</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="host in hostRows" :key="host.host_id">
+              <td data-label="Computer" class="px-5!">
+                <p class="font-mono text-xs text-foreground" :title="host.host_id">{{ truncateMiddle(host.host_id, 6, 4) }}</p>
+                <p v-if="host.worker_pool" class="text-xs text-muted-foreground">Worker pool</p>
+              </td>
+              <td data-label="Key fingerprint" class="px-5! font-mono text-[13px] text-muted-foreground" :title="host.fingerprints.join(', ')">
+                {{ truncateMiddle(host.fingerprints[0] ?? '', 8, 6) }}<span v-if="host.fingerprints.length > 1" class="block font-sans">and {{ host.fingerprints.length - 1 }} more</span>
+              </td>
+              <td data-label="Networks" class="px-5! text-[13px] text-muted-foreground">{{ host.allowed_networks.join(', ') || 'No network' }}</td>
+              <td data-label="Mounts" class="px-5! text-right text-[13px] max-sm:text-left tabular-nums text-muted-foreground">{{ mountCount(host) }}</td>
+              <td data-label="Enrolled" class="px-5! text-[13px] text-muted-foreground">{{ formatDate(new Date(host.created_at_ms)) }}</td>
+              <td data-label="State" class="px-5! text-[13px]">
+                <StatusPill v-if="host.revoked_at_ms" state="Revoked" tone="attention" />
+                <span v-else class="inline-flex items-center gap-1.5"><StatusMark label="Active" size="sm" />Active</span>
+              </td>
+              <td class="px-5!">
+                <div v-if="!host.revoked_at_ms" class="flex justify-end">
+                  <DropdownMenu>
+                    <DropdownMenuTrigger as-child>
+                      <IconButton :label="`Actions for computer ${host.host_id}`"><MoreHorizontal class="h-4 w-4" /></IconButton>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      <DropdownMenuItem @click="rotating = host"><KeyRound class="h-3.5 w-3.5" /> Change its key</DropdownMenuItem>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuItem class="text-destructive" @click="revoking = host"><Ban class="h-3.5 w-3.5" /> Revoke</DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <ListPager v-if="shownHosts.length > 10" v-model:page="hostPage" v-model:page-size="hostSize" :total="shownHosts.length" class="border-t border-border-subtle" />
+    </div>
+  </section>
+
+  <Dialog :open="Boolean(stepsOf)" @update:open="(value: boolean) => { if (!value) stepsOf = null }">
+    <DialogContent class="max-w-2xl">
+      <DialogHeader><DialogTitle :icon="SquareTerminal">Mount {{ stepsOf ? targetOf(stepsOf) : '' }}</DialogTitle></DialogHeader>
+      <NfsSteps v-if="stepsOf" :server="server" :mount="stepsOf" />
+      <DialogFooter><Button @click="stepsOf = null">Close</Button></DialogFooter>
+    </DialogContent>
+  </Dialog>
+  <ConfirmDialog
+    :open="Boolean(removing)"
+    title="Delete this mount"
+    :description="removing ? `${targetOf(removing)} on computer ${truncateMiddle(removing.host_id, 6, 4)}. The computer can no longer reach it.` : ''"
+    confirm-label="Delete"
+    :busy="changeBusy"
+    :error="changeError"
+    @update:open="(value: boolean) => { if (!value && !changeBusy) { removing = null; changeError = null } }"
+    @confirm="removeMount"
+  />
+  <ConfirmDialog
+    :open="Boolean(revoking)"
+    title="Revoke this computer"
+    :description="revoking ? `Computer ${truncateMiddle(revoking.host_id, 6, 4)} on ${node?.label}. Every connection and mount of it stops at once.` : ''"
+    confirm-label="Revoke"
+    :busy="changeBusy"
+    :error="changeError"
+    @update:open="(value: boolean) => { if (!value && !changeBusy) { revoking = null; changeError = null } }"
+    @confirm="revokeComputer"
+  />
+  <MountDialog v-model:open="mountOpen" :target="null" @retained="openRetained" @update:open="(value: boolean) => { if (!value) void load() }" />
+  <RetainedDialog v-model:open="retainedOpen" :target="retainedOf" />
+  <EnrollDialog v-model:open="enrollOpen" :node="node" :user-id="userId" @done="load" />
+  <EnrollDialog :open="Boolean(rotating)" :node="node" :user-id="userId" :host="rotating" @update:open="(value: boolean) => { if (!value) rotating = null }" @done="load" />
 </template>

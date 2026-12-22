@@ -9,6 +9,7 @@ import Button from '@/components/ui/Button.vue'
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import ListPager from '@/components/ui/ListPager.vue'
+import SectionRow from '@/components/settings/SectionRow.vue'
 import ListSkeleton from '@/components/ui/ListSkeleton.vue'
 import Notice from '@/components/ui/Notice.vue'
 import RefusalNote from '@/components/ui/RefusalNote.vue'
@@ -24,7 +25,7 @@ import {
   type S3SessionSummary,
 } from '@/lib/api'
 import { listDeviceCredentials, revokeDeviceCredential } from '@/lib/deviceApi'
-import { relativeTime, truncateMiddle } from '@/lib/utils'
+import { relativeTime, spaced, truncateMiddle } from '@/lib/utils'
 import { keyNames } from '@/lib/keyNames'
 import { RouterLink } from 'vue-router'
 import { Ban, Eye, EyeOff, KeyRound, Plus, RotateCw } from '@lucide/vue'
@@ -140,6 +141,8 @@ const names = computed(() => {
 watch(() => allRows.value.length, (count) => {
   if ((page.value - 1) * pageSize.value >= count) page.value = 1
 })
+/** Every node answered and none has a key. */
+const empty = computed(() => Boolean(currentUser.value) && (props.keys || !unsupported.value) && !error.value && !loading.value && remote.loaded.value && !remote.failed.value.length && !allRows.value.length)
 const rowKey = (row: KeyRow) => `${row.node.nodeId}/${row.kind}/${row.id}`
 
 const expired = (iso: string | null) => Boolean(iso) && new Date(iso!).getTime() <= Date.now()
@@ -181,13 +184,20 @@ async function revoke(row: KeyRow) {
 </script>
 
 <template>
-  <section v-if="keys || !unsupported" aria-labelledby="s3-keys-heading">
+  <!-- Without a key the section is one row; a node that did not answer keeps the card that says so. -->
+  <SectionRow v-if="empty" id="s3-keys-heading" :title="keys ? 'S3 access keys' : 'Temporary keys'" :icon="KeyRound" :info="keys ? 'Keys for command-line tools. A secret is shown once.' : 'The portal creates temporary keys automatically.'">
+    <template #actions>
+      <Button v-if="inactiveCount" variant="outline" size="sm" @click="showInactive = !showInactive"><Eye class="h-3.5 w-3.5" /> Show inactive ({{ inactiveCount }})</Button>
+      <Button v-if="keys" size="sm" @click="createOpen = true"><Plus class="h-3.5 w-3.5" /> Create key</Button>
+    </template>
+  </SectionRow>
+  <section v-else-if="keys || !unsupported" aria-labelledby="s3-keys-heading">
     <SectionHeading id="s3-keys-heading" :title="keys ? 'S3 access keys' : 'Temporary keys'" :icon="KeyRound" :level="3" :info="keys ? 'Keys for command-line tools. A secret is shown once.' : 'The portal creates temporary keys automatically.'">
       <template #actions>
         <Button v-if="inactiveCount" variant="outline" size="sm" @click="showInactive = !showInactive">
           <component :is="showInactive ? EyeOff : Eye" class="h-3.5 w-3.5" /> {{ showInactive ? 'Hide inactive' : `Show inactive (${inactiveCount})` }}
         </Button>
-        <Button v-if="keys" variant="outline" size="sm" :disabled="!currentUser" @click="createOpen = true"><Plus class="h-3.5 w-3.5" /> Create key</Button>
+        <Button v-if="keys" size="sm" :disabled="!currentUser" @click="createOpen = true"><Plus class="h-3.5 w-3.5" /> Create key</Button>
       </template>
     </SectionHeading>
     <div class="surface overflow-hidden">
@@ -204,8 +214,8 @@ async function revoke(row: KeyRow) {
       <ListSkeleton v-if="!rows.length && (loading || !remote.loaded.value)" bare :rows="2" label="Loading keys" />
       <EmptyState v-else-if="!rows.length" compact bare :icon="KeyRound" :title="remote.failed.value.length ? 'No keys on the nodes that answered' : 'No keys'" />
       <div v-else class="relative min-w-0 overflow-x-auto">
-        <table class="data-table data-table-stack sm:min-w-max">
-          <thead>
+        <table class="data-table sm:min-w-max">
+          <thead class="max-sm:hidden">
             <tr>
               <th class="px-5!">Access key</th>
               <th class="px-5!">Group</th>
@@ -217,20 +227,21 @@ async function revoke(row: KeyRow) {
           </thead>
           <tbody>
             <tr v-for="row in rows" :key="rowKey(row)">
-              <td data-label="Access key" v-if="row.kind === 'Key' && names[row.id]" class="px-5! text-[13px] text-foreground" :title="row.id">
-                {{ names[row.id] }}<span class="block font-mono text-muted-foreground">{{ truncateMiddle(row.id, 6, 4) }}</span>
+              <td class="px-5! text-[13px] text-foreground" :title="row.id">
+                <template v-if="row.kind === 'Key' && names[row.id]">{{ names[row.id] }}<span class="block font-mono text-muted-foreground">{{ truncateMiddle(row.id, 6, 4) }}</span></template>
+                <span v-else class="break-all font-mono">{{ row.id }}</span>
+                <span class="mt-0.5 block text-muted-foreground sm:hidden">{{ spaced([row.group, row.node.label, row.kind, row.status !== 'active' ? row.status : row.expires && `Expires ${relativeTime(row.expires)}`]) }}</span>
               </td>
-              <td data-label="Access key" v-else class="px-5! font-mono text-[13px] text-foreground">{{ row.id }}</td>
-              <td data-label="Group" class="px-5! text-[13px] text-muted-foreground" :title="row.groupId">
+              <td class="max-sm:hidden px-5! text-[13px] text-muted-foreground" :title="row.groupId">
                 <RouterLink v-if="row.groupId" :to="{ name: 'group', params: { id: row.groupId } }" class="hover:text-foreground hover:underline">{{ row.group }}</RouterLink>
                 <template v-else>{{ row.group }}</template>
               </td>
-              <td data-label="Node" class="px-5! text-[13px] text-muted-foreground" :title="row.node.title">{{ row.node.label }}</td>
-              <td data-label="Kind" class="px-5! text-[13px] text-muted-foreground">
+              <td class="max-sm:hidden px-5! text-[13px] text-muted-foreground" :title="row.node.title">{{ row.node.label }}</td>
+              <td class="max-sm:hidden px-5! text-[13px] text-muted-foreground">
                 {{ row.kind }}
                 <Badge state v-if="row.status !== 'active'" size="sm" :variant="row.status === 'revoked' ? 'destructive' : 'secondary'" class="ml-1.5">{{ row.status }}</Badge>
               </td>
-              <td data-label="Expires" class="px-5! text-[13px]" :class="expired(row.expires) ? 'text-destructive' : 'text-muted-foreground'">
+              <td class="max-sm:hidden px-5! text-[13px]" :class="expired(row.expires) ? 'text-destructive' : 'text-muted-foreground'">
                 {{ !row.expires ? '-' : expired(row.expires) ? `Expired ${relativeTime(row.expires)}` : relativeTime(row.expires) }}
               </td>
               <td class="px-5! text-right">
@@ -249,16 +260,17 @@ async function revoke(row: KeyRow) {
       <ListPager v-if="allRows.length > 10" v-model:page="page" v-model:page-size="pageSize" :total="allRows.length" class="border-t border-border-subtle" />
     </template>
     </div>
-    <CreateCredentialDialog v-if="keys" v-model:open="createOpen" />
-    <ConfirmDialog
-      :open="Boolean(confirming)"
-      :title="`Revoke the key ${confirming ? truncateMiddle(confirming.id, 6, 4) : ''}`"
-      description="All tools using this key lose access immediately and permanently."
-      confirm-label="Revoke"
-      :busy="Boolean(confirming && busyIds.includes(rowKey(confirming)))"
-      :error="error"
-      @update:open="(open: boolean) => { if (!open) confirming = null }"
-      @confirm="confirmRevoke"
-    />
   </section>
+  <!-- Outside both forms, so the secret of the first key stays on screen when the list appears. -->
+  <CreateCredentialDialog v-if="keys" v-model:open="createOpen" />
+  <ConfirmDialog
+    :open="Boolean(confirming)"
+    :title="`Revoke the key ${confirming ? truncateMiddle(confirming.id, 6, 4) : ''}`"
+    description="All tools using this key lose access immediately and permanently."
+    confirm-label="Revoke"
+    :busy="Boolean(confirming && busyIds.includes(rowKey(confirming)))"
+    :error="error"
+    @update:open="(open: boolean) => { if (!open) confirming = null }"
+    @confirm="confirmRevoke"
+  />
 </template>

@@ -8,6 +8,7 @@ import CopyButton from '@/components/ui/CopyButton.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import Input from '@/components/ui/Input.vue'
 import Notice from '@/components/ui/Notice.vue'
+import SectionRow from '@/components/settings/SectionRow.vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
 import SectionSkeleton from '@/components/ui/SectionSkeleton.vue'
 import Select from '@/components/ui/Select.vue'
@@ -327,7 +328,10 @@ const canSaveRealm = computed(() => Boolean(host.value.trim() && from.value.trim
         Set email and webhooks in the web portal.
       </Notice>
       <template v-else>
-        <section aria-labelledby="notify-email-heading">
+        <SectionRow v-if="!realm.configured && !optIn && !optInReadError" id="notify-email-heading" title="Email notifications" note="Realm email is off" :icon="Mail" info="An email only says that a notice arrived. The bell keeps the details.">
+          <template v-if="isRealmAdmin" #actions><Button size="sm" variant="outline" @click="openRealmEmail">Set up</Button></template>
+        </SectionRow>
+        <section v-else aria-labelledby="notify-email-heading">
           <SectionHeading id="notify-email-heading" title="Email notifications" :icon="Mail" info="An email only says that a notice arrived. The bell keeps the details.">
             <template v-if="!realm.configured && isRealmAdmin" #actions><Button size="sm" variant="outline" @click="openRealmEmail">Set up</Button></template>
           </SectionHeading>

@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { button, click, compileClientComponent, content, flush, moduleDefault, mountApp, nodes } from '@/test/clientRender'
 import * as Api from '@/lib/api'
 import { isUnsupportedEndpoint } from '@/composables/aruna/connectors'
-import { relativeTime, truncateMiddle } from '@/lib/utils'
+import { relativeTime, spaced, truncateMiddle } from '@/lib/utils'
 
 interface Call {
   url: string
@@ -58,6 +58,7 @@ const revokeDeviceCredential = vi.fn(async () => undefined)
 
 const S3SessionsPanel = compileClientComponent(new URL('./S3SessionsPanel.vue', import.meta.url), {
   vue: VueRuntime,
+  '@/components/settings/SectionRow.vue': { __esModule: true, default: defineComponent({ props: { title: String, note: { type: String, default: 'None' } }, setup: (props, { slots }) => () => h('section', [`${props.title} ${props.note}`, slots.actions?.()]) }) },
   '@/components/ui/Button.vue': moduleDefault(ButtonStub),
   '@/components/ui/ConfirmDialog.vue': moduleDefault(defineComponent({
     props: { open: Boolean, title: String },
@@ -83,7 +84,7 @@ const S3SessionsPanel = compileClientComponent(new URL('./S3SessionsPanel.vue', 
   '@lucide/vue': new Proxy({}, { get: () => defineComponent(() => () => null) }),
   '@/composables/useAruna': { useAruna: () => aruna, isUnsupportedEndpoint },
   '@/lib/api': Api,
-  '@/lib/utils': { relativeTime, truncateMiddle },
+  '@/lib/utils': { relativeTime, spaced, truncateMiddle },
   '@/lib/keyNames': { keyNames: () => names },
 })
 
@@ -137,7 +138,7 @@ describe('S3SessionsPanel', () => {
   it('names an empty list without a table', async () => {
     stubFetch([{ payload: { sessions: [] } }])
     const { root } = await mountApp(S3SessionsPanel)
-    await vi.waitFor(() => expect(content(root)).toContain('No keys'))
+    await vi.waitFor(() => expect(content(root)).toContain('S3 access keys None'))
     expect(nodes(root).some((node) => node.tag === 'table')).toBe(false)
   })
 

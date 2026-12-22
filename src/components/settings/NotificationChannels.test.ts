@@ -41,6 +41,7 @@ const SelectStub = defineComponent({
 
 const NotificationChannels = compileClientComponent(new URL('./NotificationChannels.vue', import.meta.url), {
   vue: VueRuntime,
+  '@/components/settings/SectionRow.vue': { __esModule: true, default: defineComponent({ props: { title: String, note: { type: String, default: 'None' } }, setup: (props, { slots }) => () => h('section', [`${props.title} ${props.note}`, slots.actions?.()]) }) },
   '@lucide/vue': new Proxy({}, { get: () => Empty }),
   '@/components/ui/Button.vue': moduleDefault(ButtonStub),
   '@/components/ui/CopyButton.vue': moduleDefault(Empty),

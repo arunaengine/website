@@ -3,7 +3,7 @@ import { defineComponent, h, ref } from 'vue'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { button, click, compileClientComponent, content, moduleDefault, mountApp, nodes } from '@/test/clientRender'
 import { SESSION_KIND_LABELS, type UserSession } from '@/lib/api/sessions'
-import { formatDateTime, relativeTime } from '@/lib/utils'
+import { formatDateTime, relativeTime, spaced } from '@/lib/utils'
 
 function session(overrides: Partial<UserSession> = {}): UserSession {
   return {
@@ -73,7 +73,7 @@ const SessionsPanel = compileClientComponent(new URL('./SessionsPanel.vue', impo
     }),
   },
   '@/lib/api': { SESSION_KIND_LABELS, listSessions: vi.fn(), revokeSession, apiErrorMessage: String },
-  '@/lib/utils': { formatDateTime, relativeTime },
+  '@/lib/utils': { formatDateTime, relativeTime, spaced },
 })
 
 beforeEach(() => {

@@ -15,7 +15,7 @@ import { useAruna } from '@/composables/useAruna'
 import { useAuth } from '@/composables/useAuth'
 import { useUserSessions } from '@/composables/useUserSessions'
 import { apiErrorMessage, listSessions, revokeSession, SESSION_KIND_LABELS, type UserSession } from '@/lib/api'
-import { formatDateTime, relativeTime } from '@/lib/utils'
+import { formatDateTime, relativeTime, spaced } from '@/lib/utils'
 
 const props = defineProps<{ refreshRevision?: number }>()
 const { currentUser, sessionEpoch } = useAruna()
@@ -152,10 +152,10 @@ function tryAgain() {
       <ListSkeleton v-if="!rows.length && (loading || !remote.loaded.value)" bare :rows="2" label="Loading sign-ins" />
       <EmptyState v-else-if="!rows.length" compact bare :icon="LogIn" :title="remote.failed.value.length ? 'No sign-ins on the nodes that answered' : 'No sign-ins'" />
       <div v-else class="relative min-w-0 overflow-x-auto">
-        <table class="data-table data-table-stack sm:min-w-max">
-          <thead>
+        <table class="data-table sm:min-w-max">
+          <thead class="max-sm:hidden">
             <tr>
-              <th class="px-5!">Where</th>
+              <th class="px-5!">App</th>
               <th class="px-5!">Node</th>
               <th class="px-5!">Signed in</th>
               <th class="px-5!">Expires</th>
@@ -164,17 +164,18 @@ function tryAgain() {
           </thead>
           <tbody>
             <tr v-for="row in rows" :key="rowKey(row)">
-              <td data-label="Where" class="px-5! text-sm text-foreground" :title="[row.session.label, row.session.session_id].filter(Boolean).join(', ')">
+              <td class="px-5! text-sm text-foreground" :title="[row.session.label, row.session.session_id].filter(Boolean).join(', ')">
                 {{ SESSION_KIND_LABELS[row.session.kind] }}
                 <span v-if="row.session.current" class="ml-1.5 text-muted-foreground">(this browser)</span>
                 <span v-if="ownLabel(row.session)" class="block text-[13px] text-muted-foreground">{{ ownLabel(row.session) }}</span>
+                <span class="mt-0.5 block text-[13px] sm:hidden" :class="row.session.revoked || expired(row.session) ? 'text-destructive' : 'text-muted-foreground'">{{ spaced([row.node.label, row.session.revoked ? 'Revoked' : `${expired(row.session) ? 'Expired' : 'Expires'} ${relativeTime(row.session.expires_at)}`]) }}</span>
               </td>
-              <td data-label="Node" class="px-5! text-[13px] text-muted-foreground" :title="row.node.title">{{ row.node.label }}</td>
-              <td data-label="Signed in" class="px-5! text-[13px] text-muted-foreground" :title="formatDateTime(row.session.created_at)">
+              <td class="max-sm:hidden px-5! text-[13px] text-muted-foreground" :title="row.node.title">{{ row.node.label }}</td>
+              <td class="max-sm:hidden px-5! text-[13px] text-muted-foreground" :title="formatDateTime(row.session.created_at)">
                 {{ relativeTime(row.session.created_at) }}
               </td>
-              <td data-label="Expires"
-                class="px-5! text-[13px]"
+              <td
+                class="px-5! text-[13px] max-sm:hidden"
                 :class="row.session.revoked || expired(row.session) ? 'text-destructive' : 'text-muted-foreground'"
                 :title="formatDateTime(row.session.expires_at)"
               >
