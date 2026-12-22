@@ -91,14 +91,15 @@ useDeskBridge({
     >
       <div class="w-full page-x py-6">
         <Tabs v-model="tab">
-          <div class="flex flex-wrap items-end justify-between gap-x-4 gap-y-3 border-b border-border-subtle">
-            <TabsList class="flex-1 !border-b-0 max-sm:[&_.tab-icon]:hidden" aria-label="Workbench">
+          <div class="flex flex-wrap items-end justify-between gap-x-4 gap-y-3 border-b border-border-subtle" :class="tab === 'desk' ? 'max-sm:border-b-0' : ''">
+            <!-- The Desk has two buttons: on a phone they stand below the line of the tabs. -->
+            <TabsList class="flex-1 sm:!border-b-0 max-sm:[&_.tab-icon]:hidden" :class="tab === 'desk' ? 'max-sm:basis-full' : '!border-b-0'" aria-label="Workbench">
               <TabsTrigger value="desk" :icon="LayoutDashboard">Desk</TabsTrigger>
               <TabsTrigger value="catalog" :icon="Library">Catalog</TabsTrigger>
               <TabsTrigger value="monitor" :icon="Radar">Monitor<Badge v-if="inProgress" variant="success" size="count" :title="`${inProgress} ${inProgress === 1 ? 'run' : 'runs'} in progress`" :aria-label="`${inProgress} ${inProgress === 1 ? 'run' : 'runs'} in progress`" data-in-progress>{{ inProgress }}</Badge></TabsTrigger>
             </TabsList>
             <!-- The open tab puts its own controls here, such as Undo, Layout and Add to Desk on the Desk. -->
-            <div id="workbench-tools" class="empty:hidden flex flex-wrap items-center gap-2 pb-2" />
+            <div id="workbench-tools" class="empty:hidden flex flex-wrap items-center gap-2 sm:pb-2" :class="tab === 'desk' ? '' : 'max-sm:pb-2'" />
           </div>
           <TabsContent value="desk" class="mt-6"><DeskTab :refresh-revision="revision" /></TabsContent>
           <TabsContent value="catalog" class="mt-6"><CatalogTab :refresh-revision="revision" /></TabsContent>

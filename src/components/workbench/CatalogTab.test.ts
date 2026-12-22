@@ -164,7 +164,7 @@ describe('the Catalog tab', () => {
   it('runs a workflow on its launch page, opens an applet in a new tab and pins an item', async () => {
     const mounted = await mountApp(CatalogTab)
     const acts = nodes(mounted.root).filter((node) => node.props['data-catalog-act'] !== undefined)
-    expect(acts.map((node) => [content(node), node.props['aria-label']])).toEqual([['Run', 'Run Trim reads'], ['Open', 'Open Coral counter in a new tab']])
+    expect(acts.map((node) => [content(node).trim(), node.props['aria-label']])).toEqual([['Run', 'Run Trim reads'], ['Open', 'Open Coral counter in a new tab']])
     expect(JSON.parse(String(acts[0]!.props['data-to']))).toEqual({ name: 'workflow-launch', params: { workflowId: 'W1' } })
     expect(acts[1]!.props).toMatchObject({ href: 'https://coral.apps.example.org/', target: '_blank', rel: 'noopener' })
 

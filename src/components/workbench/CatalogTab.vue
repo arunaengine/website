@@ -5,7 +5,7 @@
 import StatusPill from '@/components/ui/StatusPill.vue'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter, type RouteLocationRaw } from 'vue-router'
-import { AppWindow, ArrowRight, Ellipsis, GitBranch, Info, NotebookPen, Pin, Play, Star, Trash2, Wrench } from '@lucide/vue'
+import { AppWindow, Ellipsis, GitBranch, Info, NotebookPen, Pin, Play, Star, Trash2, Wrench } from '@lucide/vue'
 import Button from '@/components/ui/Button.vue'
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
 import DropdownMenu from '@/components/ui/DropdownMenu.vue'
@@ -297,11 +297,11 @@ onBeforeUnmount(stopWake)
               <td class="whitespace-nowrap pr-4 text-right max-sm:h-auto! max-sm:border-b-0 max-sm:py-0 max-sm:pl-0 max-sm:pr-3">
                 <div class="inline-flex items-center gap-1.5 max-sm:gap-0.5">
                   <template v-if="launchRoute(item)">
-                    <Button v-if="'to' in launchRoute(item)!" variant="outline" size="sm" class="max-sm:size-9 max-sm:px-0" as-child>
-                      <RouterLink :to="(launchRoute(item) as { to: RouteLocationRaw }).to" :aria-label="`${actionWord(item)} ${item.name}`" data-catalog-act><component :is="actionWord(item) === 'Run' ? Play : ArrowRight" class="size-3.5" :class="actionWord(item) === 'Run' ? '' : 'sm:hidden'" /><span class="max-sm:hidden">{{ actionWord(item) }}</span></RouterLink>
+                    <Button v-if="'to' in launchRoute(item)!" variant="outline" size="sm" as-child>
+                      <RouterLink :to="(launchRoute(item) as { to: RouteLocationRaw }).to" :aria-label="`${actionWord(item)} ${item.name}`" data-catalog-act><Play v-if="actionWord(item) === 'Run'" class="size-3.5" /> {{ actionWord(item) }}</RouterLink>
                     </Button>
-                    <Button v-else variant="outline" size="sm" class="max-sm:size-9 max-sm:px-0" as-child>
-                      <a :href="(launchRoute(item) as { href: string }).href" target="_blank" rel="noopener" :aria-label="`Open ${item.name} in a new tab`" data-catalog-act><ArrowRight class="size-3.5 sm:hidden" /><span class="max-sm:hidden">Open</span></a>
+                    <Button v-else variant="outline" size="sm" as-child>
+                      <a :href="(launchRoute(item) as { href: string }).href" target="_blank" rel="noopener" :aria-label="`Open ${item.name} in a new tab`" data-catalog-act>Open</a>
                     </Button>
                   </template>
                   <IconButton

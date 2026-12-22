@@ -4,7 +4,7 @@
 // only where the person may create and its feature is on; the entries left fill the row.
 import { computed, ref, watch, type Component } from 'vue'
 import { useRouter } from 'vue-router'
-import { AppWindow, GitBranch, Import, NotebookPen } from '@lucide/vue'
+import { AppWindow, ArrowRight, GitBranch, Import, NotebookPen } from '@lucide/vue'
 import IconTile from '@/components/ui/IconTile.vue'
 import { useAppletAccess } from '@/components/applets/access'
 import { useHosting } from '@/components/applets/builder/hosting'
@@ -93,6 +93,7 @@ const solo = (index: number) => !props.compact && index === entries.value.length
       >
         <IconTile :icon="entry.icon" size="sm" />
         <span class="min-w-0 flex-1 text-sm font-medium text-foreground">{{ compact ? entry.title : entry.name }}</span>
+        <ArrowRight v-if="!compact" class="size-4 shrink-0 text-muted-foreground max-sm:hidden" aria-hidden="true" />
       </button>
     </div>
   </div>
