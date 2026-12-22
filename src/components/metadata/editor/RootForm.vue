@@ -52,6 +52,8 @@ const keywords = computed(() => root.value?.properties.keywords ?? [])
 function valueOf(property: string): string {
   return root.value?.properties[property]?.[0]?.value ?? ''
 }
+/** A run states its time as well; the date field shows only the day and would stay empty otherwise. */
+const dayOf = (value: string) => value.replace(/^(\d{4}-\d{2}-\d{2})T.*$/, '$1')
 
 function ruleFor(property: string) {
   return shapeRule(props.shape, property)
@@ -131,7 +133,7 @@ function addKeyword() {
           <Input
             id="root-date"
             type="date"
-            :model-value="valueOf('datePublished')"
+            :model-value="dayOf(valueOf('datePublished'))"
             :invalid="issueState(issuesFor('datePublished'))"
             :title="ruleTitle(ruleFor('datePublished'))"
             aria-label="Date published"

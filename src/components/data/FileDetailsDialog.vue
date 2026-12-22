@@ -350,7 +350,7 @@ const generalItems = computed<Detail[]>(() => [
         {{ props.name || props.objectKey || 'File' }}
       </DialogTitle>
       <p class="mt-0.5 font-mono text-xs text-muted-foreground">
-        <span class="break-all">{{ props.bucket }}/{{ props.objectKey }}</span>
+        <span class="[overflow-wrap:anywhere]"><template v-for="(part, index) in urlSegments(`${props.bucket}/${props.objectKey}`)" :key="index"><wbr v-if="index" />{{ part }}</template></span>
       </p>
     </template>
     <template #actions>
@@ -415,10 +415,7 @@ const generalItems = computed<Detail[]>(() => [
             <span class="flex min-w-0 items-center gap-1">
               <Spinner v-if="headBusy" label="Loading the file details" />
               <template v-else-if="currentVersion">
-                <span class="hash flex min-w-0" :title="currentVersion">
-                  <span class="truncate">{{ currentVersion.slice(0, -8) }}</span>
-                  <span class="shrink-0">{{ currentVersion.slice(-8) }}</span>
-                </span>
+                <span class="hash min-w-0 break-all">{{ currentVersion }}</span>
                 <CopyButton :value="currentVersion" label="Copy version id" />
                 <Badge v-if="pinnedVersion" :variant="stateVariant('older')" size="sm">Pinned</Badge>
               </template>
@@ -460,10 +457,7 @@ const generalItems = computed<Detail[]>(() => [
             <div v-for="checksum in shownChecksums" :key="checksum.label" class="flex items-baseline gap-4">
               <span class="w-16 shrink-0 text-muted-foreground">{{ checksum.label }}</span>
               <span class="flex min-w-0 items-center gap-1">
-                <span class="hash flex min-w-0" :title="checksum.value">
-                  <span v-if="checksum.value.length > 8" class="truncate">{{ checksum.value.slice(0, -8) }}</span>
-                  <span class="shrink-0">{{ checksum.value.slice(-8) }}</span>
-                </span>
+                <span class="hash min-w-0 break-all">{{ checksum.value }}</span>
                 <CopyButton :value="checksum.value" :label="`Copy the ${checksum.label} checksum`" />
               </span>
             </div>

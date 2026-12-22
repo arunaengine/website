@@ -210,6 +210,13 @@ describe('RootForm', () => {
     mounted.app.unmount()
   })
 
+  it('shows the day of a date that also states a time', async () => {
+    const draft = Editor.newDraft()
+    draft.entities[0]!.properties.datePublished = [{ kind: 'date', value: '2026-09-08T13:36:00.000Z' }]
+    const { root } = await mount([], draft)
+    expect(element(root, (node) => node.props.id === 'root-date').props.modelValue ?? element(root, (node) => node.props.id === 'root-date').props.value).toBe('2026-09-08')
+  })
+
   it('shows an added publisher among the other properties', async () => {
     const draft = Editor.addValue(Editor.newDraft(), './', 'publisher', { kind: 'text', value: 'ACME Research' })
     const mounted = await mount([], draft)

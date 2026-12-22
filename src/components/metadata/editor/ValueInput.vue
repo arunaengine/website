@@ -55,10 +55,13 @@ const presetChoice = computed(() => {
   return props.modelValue.value || freeText.value ? OTHER : ''
 })
 
+// A date field shows nothing for a value of another form, such as a time with a zone, so that is edited as text.
+const DATE_FORMS = { date: /^(\d{4}-\d{2}-\d{2})?$/, datetime: /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,3})?)?)?$/ }
 const inputType = computed(() => {
-  if (props.modelValue.kind === 'number') return 'number'
-  if (props.modelValue.kind === 'date') return 'date'
-  if (props.modelValue.kind === 'datetime') return 'datetime-local'
+  const { kind, value } = props.modelValue
+  if (kind === 'number') return 'number'
+  if (kind === 'date' && DATE_FORMS.date.test(value)) return 'date'
+  if (kind === 'datetime' && DATE_FORMS.datetime.test(value)) return 'datetime-local'
   return 'text'
 })
 
