@@ -65,6 +65,7 @@ const StatusView = compileClientComponent(new URL('./StatusView.vue', import.met
   vue: VueRuntime,
   'vue-router': { RouterLink: Plain, useRoute: () => ({ get query() { return query.value } }), useRouter: () => router },
   '@/components/dashboard/PageHeader.vue': moduleDefault(Plain),
+  '@/components/dashboard/shareSteps': { steppedShares: (parts: object[]) => parts },
   '@/components/dashboard/RealmTopology.vue': moduleDefault(MapStub),
   '@/components/dashboard/NodeCards.vue': moduleDefault(CardsStub),
   '@/components/ui/RefreshButton.vue': moduleDefault(Empty),

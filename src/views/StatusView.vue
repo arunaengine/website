@@ -6,6 +6,7 @@ import PageHeader from '@/components/dashboard/PageHeader.vue'
 import RealmTopology from '@/components/dashboard/RealmTopology.vue'
 import NodeCards from '@/components/dashboard/NodeCards.vue'
 import type { Share } from '@/components/ui/ShareBar.vue'
+import { steppedShares } from '@/components/dashboard/shareSteps'
 import RefreshButton from '@/components/ui/RefreshButton.vue'
 import OverviewCell from '@/components/dashboard/OverviewCell.vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
@@ -28,7 +29,7 @@ import { useDeviceStatus } from '@/composables/useDeviceStatus'
 import { useDocumentVisibility, useIntervalFn } from '@vueuse/core'
 import { onWake, POLL_SLOW_MS } from '@/lib/poll'
 import { aggregateByLocation } from '@/lib/placement'
-import { errorMessage, formatBytes, formatClock, formatNumber, relativeTime, truncateMiddle } from '@/lib/utils'
+import { errorMessage, formatBinary, formatClock, formatNumber, relativeTime, truncateMiddle } from '@/lib/utils'
 import type { RealmNodeInfo } from '@/lib/api'
 import type { RealmView } from '@/composables/aruna/realm'
 import { isDesktop } from '@/lib/desktop'
@@ -283,12 +284,12 @@ const cells = computed(() => 3 + (deviceNodes.value.length ? 1 : 0) + (usageInfo
 const presenceShares = computed<Share[]>(() => (cardNodes.value.length > 1 ? cardNodes.value.map((node) => ({ label: nodeName(node), value: 1, tone: nodeOnline(node) ? 'ok' : 'muted', text: nodeOnline(node) ? 'online' : 'not online' })) : []))
 const stored = computed(() => {
   const reported = cardNodes.value.filter((node) => node.info?.utilization)
-  const parts: Share[] = reported.map((node) => ({ label: nodeName(node), value: node.info!.utilization.storage_bytes_used, tone: 'royal', text: formatBytes(node.info!.utilization.storage_bytes_used) }))
+  const parts = steppedShares(reported.map((node) => ({ label: nodeName(node), value: node.info!.utilization.storage_bytes_used, text: formatBinary(node.info!.utilization.storage_bytes_used) })))
   return { parts, total: parts.reduce((sum, part) => sum + part.value, 0), atLeast: reported.length < cardNodes.value.length }
 })
 const jobs = computed(() => {
   const reported = cardNodes.value.filter((node) => node.info?.utilization?.jobs_running !== undefined)
-  const parts: Share[] = reported.map((node) => ({ label: nodeName(node), value: node.info!.utilization.jobs_running!, tone: 'running' }))
+  const parts = steppedShares(reported.map((node) => ({ label: nodeName(node), value: node.info!.utilization.jobs_running! })))
   return { parts, known: reported.length > 0, total: parts.reduce((sum, part) => sum + part.value, 0), busy: parts.filter((part) => part.value).length, atLeast: reported.length < cardNodes.value.length }
 })
 // The node named in the query opens in a dialog; links from elsewhere and the old node pages name it.
@@ -354,7 +355,7 @@ function closeNode() {
           <span v-if="metadataCopies">{{ metadataCopies }}</span>
         </OverviewCell>
         <OverviewCell label="Stored" :icon="HardDrive" :parts="stored.parts" info="The disk use each node last reported.">
-          <template #value>{{ stored.parts.length ? `${stored.atLeast ? 'at least ' : ''}${formatBytes(stored.total)}` : 'Unknown' }}</template>
+          <template #value>{{ stored.parts.length ? `${stored.atLeast ? 'at least ' : ''}${formatBinary(stored.total)}` : 'Unknown' }}</template>
           <template v-if="stored.parts.length" #unit>on disk</template>
           <span v-if="usageInfo?.realm"><b>{{ formatNumber(usageInfo.realm.objects) }}</b> files</span>
         </OverviewCell>
@@ -373,7 +374,7 @@ function closeNode() {
         </OverviewCell>
         <!-- A node with a card names its figures there and in its details. -->
         <OverviewCell v-if="usageInfo && !hasOwnCard" label="This node" :icon="HardDrive" :to="localPeerId ? { name: 'node', params: { nodeId: localPeerId } } : undefined">
-          <template #value>{{ formatBytes(usageInfo.stored_bytes ?? 0) }}</template>
+          <template #value>{{ formatBinary(usageInfo.stored_bytes ?? 0) }}</template>
           <template #unit>on disk</template>
           <span><b>{{ formatNumber(usageInfo.objects) }}</b> files</span>
           <span v-if="usageInfo.stored_blobs"><b>{{ formatNumber(usageInfo.stored_blobs) }}</b> stored copies</span>
@@ -388,6 +389,7 @@ function closeNode() {
             :nodes="panelInfra"
             :local-peer-id="(realmView?.info ?? nodeInfo)?.node.peer_id"
             :computer="computer"
+            :offline="unreachableNodes.map((node) => node.node_id)"
             :highlight="openNodeId || null"
             @select="openNode"
           />

@@ -94,7 +94,7 @@ describe('personal statistics tiles', () => {
     const text = await renderedText()
 
     // The same figures as the Groups cards: 1000 B stored and 1 B referenced in each group.
-    expect(text).toContain('Storage 2 KiB total 2 KiB stored 2 B referenced')
+    expect(text).toContain('Storage 2.0 KiB total 2.0 KiB stored 2 B referenced')
     expect(await renderToString(createSSRApp(MyStatsCards))).toContain('aria-label="Stored data counts against quotas. Referenced data stays at its source."')
     expect(text).toMatch(/Files 10 in 3 buckets A\S* ?Alpha 5/)
     expect(text).not.toContain('at least')
@@ -145,7 +145,7 @@ describe('personal statistics tiles', () => {
 
     const text = await renderedText()
 
-    expect(text).toContain('Storage 3 KiB total 2 KiB stored 1 KiB referenced')
+    expect(text).toContain('Storage 3.0 KiB total 2.0 KiB stored 1.0 KiB referenced')
     expect(text).toMatch(/Files 7 2 buckets$/)
     expect(text).not.toContain('at least')
     expect(aruna.searchBuckets).not.toHaveBeenCalled()

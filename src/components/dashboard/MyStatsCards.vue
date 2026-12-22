@@ -16,7 +16,8 @@ import { useReachableUsage } from '@/composables/useReachableUsage'
 import { distinctCount } from '@/lib/distribution'
 import { formatCount } from '@/lib/formatCount'
 import { groupInitials } from '@/lib/groupInitials'
-import { formatBytes } from '@/lib/utils'
+import { formatBinary } from '@/lib/utils'
+import { steppedShares } from './shareSteps'
 
 const props = withDefaults(defineProps<{ refreshRevision?: number }>(), { refreshRevision: 0 })
 
@@ -64,16 +65,16 @@ const figures = computed(() => {
   if (total) {
     const referencedLow = !total.referencedComplete
     return {
-      total: lowerBound(referencedLow, formatBytes(total.usedBytes + total.referencedBytes)),
-      stored: formatBytes(total.usedBytes),
-      referenced: lowerBound(referencedLow, formatBytes(total.referencedBytes)),
+      total: lowerBound(referencedLow, formatBinary(total.usedBytes + total.referencedBytes)),
+      stored: formatBinary(total.usedBytes),
+      referenced: lowerBound(referencedLow, formatBinary(total.referencedBytes)),
       files: formatCount(total.objects),
     }
   }
   return {
-    total: lowerBound(referencedLower.value, formatBytes(sum.value.stored + sum.value.referenced)),
-    stored: lowerBound(atLeast.value, formatBytes(sum.value.stored)),
-    referenced: lowerBound(referencedLower.value, formatBytes(sum.value.referenced)),
+    total: lowerBound(referencedLower.value, formatBinary(sum.value.stored + sum.value.referenced)),
+    stored: lowerBound(atLeast.value, formatBinary(sum.value.stored)),
+    referenced: lowerBound(referencedLower.value, formatBinary(sum.value.referenced)),
     files: lowerBound(atLeast.value, formatCount(sum.value.objects)),
   }
 })
@@ -107,14 +108,10 @@ const buckets = computed(() => {
   return { value: countText(counted, formatCount), word: plural(counted.exact ? counted.count : 2, 'bucket', 'buckets') }
 })
 // The stored bytes by group, biggest first; the bar needs every group's figure.
-// The largest group leads the bar in full blue, the next ones follow in lighter steps.
-const STEPS: Share['tone'][] = ['royal', 'indigo', 'aqua', 'muted']
 const shares = computed(() => {
   const known = entries.value.filter((entry) => entry.usedBytes)
   if (!totals.value || known.length < 2) return []
-  return [...known]
-    .sort((a, b) => (b.usedBytes ?? 0) - (a.usedBytes ?? 0))
-    .map((entry, index) => ({ label: entry.name, value: entry.usedBytes ?? 0, tone: STEPS[Math.min(index, STEPS.length - 1)], text: formatBytes(entry.usedBytes ?? 0) }))
+  return steppedShares(known.map((entry) => ({ label: entry.name, value: entry.usedBytes ?? 0, text: formatBinary(entry.usedBytes ?? 0) })))
 })
 const fileShares = computed(() => {
   const known = entries.value.filter((entry) => entry.objects)
@@ -128,7 +125,7 @@ const fileShares = computed(() => {
 const named = <T extends Share>(parts: T[]): T[] => parts.slice(0, parts.length > 3 ? 2 : 3)
 const rest = (parts: Share[]) => parts.slice(named(parts).length)
 const restNames = (parts: Share[]) => rest(parts).map((share) => `${share.label}: ${share.text}`).join(', ')
-const onlyStored = computed(() => figures.value.referenced === formatBytes(0))
+const onlyStored = computed(() => figures.value.referenced === formatBinary(0))
 // The databases of my groups, once the realm's database list was read.
 const databaseText = computed(() => {
   if (databases.state.value !== 'ready') return null
@@ -146,7 +143,7 @@ const databaseText = computed(() => {
       <Skeleton class="h-[132px] rounded-xl" />
     </template>
     <template v-else>
-      <OverviewCell label="Storage" :icon="HardDrive" :parts="shares" :to="{ name: 'buckets' }" info="Stored data counts against quotas. Referenced data stays at its source.">
+      <OverviewCell class="@container" label="Storage" :icon="HardDrive" :parts="shares" :to="{ name: 'buckets' }" info="Stored data counts against quotas. Referenced data stays at its source.">
         <template #value>{{ figures.total }}</template>
         <!-- Without referenced data the total is the stored data, so one figure says it. -->
         <template v-if="!onlyStored" #unit>total</template>
@@ -154,19 +151,20 @@ const databaseText = computed(() => {
           <span><b>{{ figures.stored }}</b> stored</span>
           <span><b>{{ figures.referenced }}</b> referenced</span>
         </template>
-        <!-- The initials of the group cards below name the parts of the bar, in its order. -->
+        <!-- The initials of the group cards below name the parts of the bar, in its order; a narrow
+             card leaves the sizes to the tooltip, so the names stay on one line. -->
         <template v-else-if="shares.length">
-          <span v-for="share in named(shares)" :key="share.label" :title="`${share.label}: ${share.text}`"><span class="font-semibold text-foreground" aria-hidden="true">{{ groupInitials(share.label) }}</span><span class="sr-only">{{ share.label }}</span>{{ share.text }}</span>
-          <span v-if="rest(shares).length" :title="restNames(shares)">{{ rest(shares).length }} more groups</span>
+          <span v-for="share in named(shares)" :key="share.label" :title="`${share.label}: ${share.text}`"><span class="font-medium text-foreground" aria-hidden="true">{{ groupInitials(share.label) }}</span><span class="sr-only">{{ share.label }}</span><span class="sr-only @[19rem]:not-sr-only">{{ share.text }}</span></span>
+          <span v-if="rest(shares).length" :title="restNames(shares)">{{ rest(shares).length }} more</span>
         </template>
       </OverviewCell>
-      <OverviewCell label="Files" :icon="Files" :parts="fileShares" :to="{ name: 'buckets' }">
+      <OverviewCell class="@container" label="Files" :icon="Files" :parts="fileShares" :to="{ name: 'buckets' }">
         <template #value>{{ figures.files }}</template>
         <!-- With several groups the buckets stand beside the number, so the line can name the parts of the bar. -->
         <template v-if="buckets && fileShares.length" #unit>in {{ buckets.value }} {{ buckets.word }}</template>
         <template v-if="fileShares.length">
-          <span v-for="share in named(fileShares)" :key="share.label" :title="`${share.label}: ${share.text}`"><span class="font-semibold text-foreground" aria-hidden="true">{{ groupInitials(share.label) }}</span><span class="sr-only">{{ share.label }}</span>{{ share.text }}</span>
-          <span v-if="rest(fileShares).length" :title="restNames(fileShares)">{{ rest(fileShares).length }} more groups</span>
+          <span v-for="share in named(fileShares)" :key="share.label" :title="`${share.label}: ${share.text}`"><span class="font-medium text-foreground" aria-hidden="true">{{ groupInitials(share.label) }}</span><span class="sr-only">{{ share.label }}</span><span class="sr-only @[15rem]:not-sr-only">{{ share.text }}</span></span>
+          <span v-if="rest(fileShares).length" :title="restNames(fileShares)">{{ rest(fileShares).length }} more</span>
         </template>
         <span v-else-if="buckets"><b>{{ buckets.value }}</b> {{ buckets.word }}</span>
         <span v-if="databaseText && databaseText.value !== '0'"><b>{{ databaseText.value }}</b> {{ databaseText.word }}</span>
