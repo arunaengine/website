@@ -6,9 +6,10 @@ import PageHeader from '@/components/dashboard/PageHeader.vue'
 import RealmTopology from '@/components/dashboard/RealmTopology.vue'
 import NodeCards from '@/components/dashboard/NodeCards.vue'
 import type { Share } from '@/components/ui/ShareBar.vue'
-import { steppedShares } from '@/components/dashboard/shareSteps'
+import { fixedShares } from '@/components/dashboard/shareSteps'
 import RefreshButton from '@/components/ui/RefreshButton.vue'
 import OverviewCell from '@/components/dashboard/OverviewCell.vue'
+import ShareNames from '@/components/dashboard/ShareNames.vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
 import StatusPill from '@/components/ui/StatusPill.vue'
 import Notice from '@/components/ui/Notice.vue'
@@ -280,16 +281,16 @@ const cardNodes = computed(() =>
 )
 const hasOwnCard = computed(() => cardNodes.value.some((node) => node.node_id === localPeerId.value))
 const cells = computed(() => 3 + (deviceNodes.value.length ? 1 : 0) + (usageInfo.value && !hasOwnCard.value ? 1 : 0))
-// The bars of the tiles, one part per node; a node without a report makes a sum a lower bound.
+// The bars of the tiles, one part per node in the order of the cards; a node without a report makes a sum a lower bound.
 const presenceShares = computed<Share[]>(() => (cardNodes.value.length > 1 ? cardNodes.value.map((node) => ({ label: nodeName(node), value: 1, tone: nodeOnline(node) ? 'ok' : 'muted', text: nodeOnline(node) ? 'online' : 'not online' })) : []))
 const stored = computed(() => {
   const reported = cardNodes.value.filter((node) => node.info?.utilization)
-  const parts = steppedShares(reported.map((node) => ({ label: nodeName(node), value: node.info!.utilization.storage_bytes_used, text: formatBinary(node.info!.utilization.storage_bytes_used) })))
+  const parts = fixedShares(reported.map((node) => ({ label: nodeName(node), value: node.info!.utilization.storage_bytes_used, text: formatBinary(node.info!.utilization.storage_bytes_used) })))
   return { parts, total: parts.reduce((sum, part) => sum + part.value, 0), atLeast: reported.length < cardNodes.value.length }
 })
 const jobs = computed(() => {
   const reported = cardNodes.value.filter((node) => node.info?.utilization?.jobs_running !== undefined)
-  const parts = steppedShares(reported.map((node) => ({ label: nodeName(node), value: node.info!.utilization.jobs_running! })))
+  const parts = fixedShares(reported.map((node) => ({ label: nodeName(node), value: node.info!.utilization.jobs_running!, text: `${formatNumber(node.info!.utilization.jobs_running!)} running` })))
   return { parts, known: reported.length > 0, total: parts.reduce((sum, part) => sum + part.value, 0), busy: parts.filter((part) => part.value).length, atLeast: reported.length < cardNodes.value.length }
 })
 // The node named in the query opens in a dialog; links from elsewhere and the old node pages name it.
@@ -354,15 +355,17 @@ function closeNode() {
           </template>
           <span v-if="metadataCopies">{{ metadataCopies }}</span>
         </OverviewCell>
-        <OverviewCell label="Stored" :icon="HardDrive" :parts="stored.parts">
+        <OverviewCell class="@container" label="Stored" :icon="HardDrive" :parts="stored.parts">
           <template #value>{{ stored.parts.length ? `${stored.atLeast ? 'at least ' : ''}${formatBinary(stored.total)}` : 'Unknown' }}</template>
-          <template v-if="stored.parts.length" #unit>on disk</template>
-          <span v-if="usageInfo?.realm"><b>{{ formatNumber(usageInfo.realm.objects) }}</b> files</span>
+          <template v-if="stored.parts.length" #unit>on disk<template v-if="usageInfo?.realm"> in {{ formatNumber(usageInfo.realm.objects) }} files</template></template>
+          <ShareNames v-if="stored.parts.length > 1" :parts="stored.parts" />
+          <span v-else-if="usageInfo?.realm && !stored.parts.length"><b>{{ formatNumber(usageInfo.realm.objects) }}</b> files</span>
         </OverviewCell>
-        <OverviewCell label="Jobs" :icon="ListTodo" :parts="jobs.parts">
+        <OverviewCell class="@container" label="Jobs" :icon="ListTodo" :parts="jobs.parts">
           <template #value>{{ jobs.known ? `${jobs.atLeast ? 'at least ' : ''}${formatNumber(jobs.total)}` : 'Unknown' }}</template>
           <template v-if="jobs.known" #unit>running</template>
-          <span v-if="jobs.busy"><b>{{ jobs.busy }}</b> of {{ cardNodes.length }} nodes busy</span>
+          <ShareNames v-if="jobs.busy > 1" :parts="jobs.parts" />
+          <span v-else-if="jobs.busy"><b>{{ jobs.busy }}</b> of {{ cardNodes.length }} nodes busy</span>
         </OverviewCell>
         <OverviewCell v-if="deviceNodes.length" label="Devices" :icon="Laptop" info="Devices do not announce themselves; activity is what this node last heard from them.">
           <template #value>{{ formatNumber(deviceNodes.length) }}</template>

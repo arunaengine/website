@@ -53,7 +53,6 @@ const AdminView = compileClientComponent(new URL('./AdminView.vue', import.meta.
   '@/components/ui/DropdownMenuContent.vue': moduleDefault(Passthrough),
   '@/components/ui/DropdownMenuItem.vue': moduleDefault(Passthrough),
   '@/components/ui/DropdownMenuTrigger.vue': moduleDefault(Passthrough),
-  '@/components/ui/InfoHint.vue': moduleDefault(Empty),
   '@/components/ui/RefreshButton.vue': moduleDefault(defineComponent({ inheritAttrs: false, setup: (_, { attrs }) => () => h('button', attrs, 'Refresh page') })),
   '@/components/ui/IconButton.vue': moduleDefault(defineComponent({ props: { label: String }, setup: (props) => () => h('button', { 'aria-label': props.label }) })),
   '@/components/ui/PersonAvatar.vue': moduleDefault(defineComponent(() => () => null)),
@@ -98,7 +97,8 @@ const AdminView = compileClientComponent(new URL('./AdminView.vue', import.meta.
   '@/lib/config': { featureEnabled: () => true },
   '@/lib/utils': Utils,
   '@/composables/useBucketCount': { countText: () => '', useRealmBucketCount: () => computed(() => null) },
-  '@/lib/api': { apiErrorMessage },
+  '@/lib/api': { apiErrorMessage, listGroupStatistics: async () => ({ groups: [] }) },
+  '@/composables/aruna/state': { nodeInfo: ref(null), sessionEpoch: ref(1), refreshContext: () => ({ epoch: 1, client: {} }) },
   '@/views/adminQuota': AdminQuota,
   '@/components/nodes/node-display': { nodeName: (node: { node_id: string }) => node.node_id },
   '@/composables/useUserPicker': {
