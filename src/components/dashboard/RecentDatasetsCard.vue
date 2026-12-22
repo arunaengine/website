@@ -4,7 +4,7 @@
 // the list shown. It says there are none only when the registry was read to its end.
 import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
-import { FileJson2 } from '@lucide/vue'
+import { ChevronRight, FileJson2 } from '@lucide/vue'
 import Button from '@/components/ui/Button.vue'
 import DatasetTile from '@/components/datasets/DatasetTile.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
@@ -62,10 +62,10 @@ const isRun = (doc: MetadataDoc) => crateTypeOf(doc).endsWith('-run')
         <RouterLink v-if="knownNone && currentUser && writable.length" :to="{ name: 'dataset-new' }" class="text-sm font-medium text-primary hover:underline">New dataset</RouterLink>
       </EmptyState>
       <ul v-else class="divide-y divide-border-subtle">
-        <li v-for="doc in shown" :key="doc.ulid" class="flex items-center gap-3 px-5 py-3 hover:bg-muted/40">
+        <li v-for="doc in shown" :key="doc.ulid" class="relative flex items-center gap-3 px-5 py-3 hover:bg-muted/40">
           <DatasetTile :doc="doc" />
           <div class="min-w-0 flex-1">
-            <RouterLink :to="{ name: 'dataset', params: { id: doc.ulid } }" class="line-clamp-4 sm:line-clamp-2 break-words text-sm font-medium text-foreground hover:underline">
+            <RouterLink :to="{ name: 'dataset', params: { id: doc.ulid } }" class="line-clamp-4 sm:line-clamp-2 break-words text-sm font-medium text-foreground after:absolute after:inset-0 after:content-[''] hover:underline">
               {{ doc.title }}
             </RouterLink>
             <p class="flex flex-wrap gap-x-4 tabular-nums type-secondary">
@@ -75,6 +75,7 @@ const isRun = (doc: MetadataDoc) => crateTypeOf(doc).endsWith('-run')
               <span>Updated {{ relativeTime(doc.updatedAt) }}</span>
             </p>
           </div>
+          <ChevronRight class="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
         </li>
       </ul>
     </div>

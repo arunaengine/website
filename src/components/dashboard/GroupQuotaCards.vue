@@ -66,14 +66,15 @@ const plain = (entry: GroupUsageEntry) => entry.quota?.quota_bytes == null && !e
 // The role is worth a word only when it is not the same in every group.
 const rolesDiffer = computed(() => new Set(myGroups.value.map((group) => [...(group.tags ?? [])].sort().join())).size > 1)
 
-// Ready entries first, sorted by severity then name; then loading; then errors.
+// Ready entries first: what needs attention, then the largest, as the bars above count them; then loading; then errors.
 const RANK: Record<GroupUsageEntry['status'], number> = { ready: 0, loading: 1, error: 2 }
 function sortedEntries() {
   return [...entries.value].sort((a, b) => {
     if (a.status !== b.status) return RANK[a.status] - RANK[b.status]
     if (a.status === 'ready') {
       const severity = QUOTA_SEVERITY[entryState(a)] - QUOTA_SEVERITY[entryState(b)]
-      if (severity !== 0) return severity
+      const size = (b.usedBytes ?? 0) - (a.usedBytes ?? 0)
+      if (severity || size) return severity || size
     }
     return a.name.localeCompare(b.name)
   })

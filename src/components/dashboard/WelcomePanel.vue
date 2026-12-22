@@ -71,6 +71,6 @@ const starts = computed<Start[]>(() => [
         </li>
       </ul>
     </div>
-    <IconButton label="Not now" class="absolute right-3 top-3 sm:top-4" @click="$emit('hide')"><X class="h-4 w-4" /></IconButton>
+    <IconButton label="Not now" class="absolute right-3 top-3.5 sm:top-5" @click="$emit('hide')"><X class="h-4 w-4" /></IconButton>
   </section>
 </template>
