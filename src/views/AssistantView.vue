@@ -249,29 +249,19 @@ function continueInPanel() {
             <Pencil class="size-3.5 shrink-0 text-muted-foreground max-sm:hidden" aria-hidden="true" />
           </button>
         </div>
-        <span class="inline-flex max-sm:hidden"><DocsLink topic="assistant" icon /></span>
-        <!-- On a phone the settings beside the message box choose the model. -->
-        <AssistantSettings side="bottom" align="end">
-          <button
-            type="button"
-            class="inline-flex h-7 min-w-0 max-w-[14rem] items-center gap-1 rounded-md px-2 text-xs text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring max-sm:hidden"
-            aria-label="Model and provider"
-            @click="loadModels"
-          >
-            <span class="truncate" >{{ model || 'Choose a model' }}</span>
-            <ChevronDown class="size-3.5 shrink-0" aria-hidden="true" />
-          </button>
-        </AssistantSettings>
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          class="shrink-0"
-          aria-label="Continue in the panel"
-          title="Continue in the panel"
-          @click="continueInPanel"
-        >
-          <Minimize2 class="size-3.5" />
-        </Button>
+        <div class="page-actions flex shrink-0 items-center gap-2">
+          <!-- On a phone the settings beside the message box choose the model. -->
+          <AssistantSettings side="bottom" align="end">
+            <Button variant="outline" size="sm" class="min-w-0 max-w-[14rem] max-sm:hidden" aria-label="Model and provider" @click="loadModels">
+              <span class="truncate">{{ model || 'Choose a model' }}</span>
+              <ChevronDown class="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+            </Button>
+          </AssistantSettings>
+          <Button variant="outline" size="icon-sm" class="shrink-0" aria-label="Continue in the panel" title="Continue in the panel" @click="continueInPanel">
+            <Minimize2 class="size-4" />
+          </Button>
+          <span class="inline-flex max-sm:hidden"><DocsLink topic="assistant" section="What the assistant can do" label="Assistant guide" button /></span>
+        </div>
       </header>
 
       <div v-if="!available" class="flex min-h-0 flex-1 items-center justify-center p-6">
@@ -322,11 +312,8 @@ function continueInPanel() {
               <span class="min-w-0 flex-1">{{ prompt.text }}</span>
             </button>
           </div>
-          <DocsLink
-            topic="assistant"
-            section="What the assistant can do"
-            label="Assistant guide"
-          />
+          <!-- Wider windows have the guide in the bar above. -->
+          <DocsLink topic="assistant" section="What the assistant can do" label="Assistant guide" class="sm:hidden" />
         </div>
 
         <div class="shrink-0 pb-4 pt-2">
