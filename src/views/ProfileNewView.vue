@@ -478,7 +478,7 @@ async function submit() {
               <button type="button" class="font-medium text-aruna-royal underline-offset-2 hover:underline" @click="startTab = 'import'">Import existing</button>
               above.
             </p>
-            <div v-if="builder.importSummary" class="flex items-center gap-2 rounded-md border border-emerald-500/30 bg-emerald-500/5 px-3 py-2 text-xs text-emerald-700 dark:text-emerald-300">
+            <div v-if="builder.importSummary" class="flex items-center gap-2 rounded-md border border-status-ok/30 bg-status-ok/5 px-3 py-2 text-xs text-status-ok">
               <CheckCircle2 class="h-3.5 w-3.5 shrink-0" />
               <span>
                 Imported from {{ builder.importSummary.kind === 'mode' ? 'a mode file' : 'a profile RO-Crate' }}<template v-if="builder.importSummary.name">: <b>{{ builder.importSummary.name }}</b></template>, review the prefilled fields below.
@@ -557,7 +557,7 @@ async function submit() {
           <p class="mt-2 text-xs text-muted-foreground">
             Files go to <code class="text-foreground">{{ destExamplePath }}</code>
           </p>
-          <p class="mt-1 text-xs text-amber-800 dark:text-amber-300">
+          <p class="mt-1 text-xs text-status-warn">
             Everything under this destination becomes publicly readable.
           </p>
         </template>

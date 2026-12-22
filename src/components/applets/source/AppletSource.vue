@@ -105,7 +105,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', guard))
             @click="state.open = path"
           >
             <span class="min-w-0 flex-1 break-all">{{ path }}</span>
-            <span v-if="source.kinds.value.get(path)" class="shrink-0 rounded-full bg-amber-500/10 px-1.5 font-sans text-[11px] text-amber-800 dark:text-amber-300">{{ KIND_WORDS[source.kinds.value.get(path) as EditKind] }}</span>
+            <span v-if="source.kinds.value.get(path)" class="shrink-0 rounded-full bg-status-warn/10 px-1.5 font-sans text-[11px] text-status-warn">{{ KIND_WORDS[source.kinds.value.get(path) as EditKind] }}</span>
           </button>
         </nav>
         <div class="min-w-0">

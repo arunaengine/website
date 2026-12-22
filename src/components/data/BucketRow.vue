@@ -211,7 +211,7 @@ function onClick() {
         <BucketJobLabel v-if="job" :job="job" class="relative" />
         <TriangleAlert
           v-if="degraded"
-          class="h-3 w-3 shrink-0 text-amber-500"
+          class="h-3 w-3 shrink-0 text-status-warn"
           aria-label="Degraded: writes to part of this bucket are refused"
         />
       </div>

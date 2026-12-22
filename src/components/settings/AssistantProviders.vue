@@ -274,7 +274,7 @@ async function confirmRemove() {
           <p
             v-if="results[provider.provider_id]"
             class="mt-1.5 pl-12 text-xs"
-            :class="results[provider.provider_id].ok ? 'text-emerald-600 dark:text-emerald-400' : 'text-destructive'"
+            :class="results[provider.provider_id].ok ? 'text-status-ok' : 'text-destructive'"
           >
             <Check v-if="results[provider.provider_id].ok" class="mr-1 inline size-3.5" />
             {{ results[provider.provider_id].message }}

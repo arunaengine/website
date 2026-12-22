@@ -310,7 +310,7 @@ const runsRoute = computed(() => ({ name: 'compute', query: { tab: 'monitor', wo
           </Notice>
           <Notice v-if="why" data-why>{{ why }}</Notice>
           <template v-else-if="canStart">
-            <p v-if="nowLine" class="text-xs text-amber-700 dark:text-amber-300" data-now>{{ nowLine }}</p>
+            <p v-if="nowLine" class="text-xs text-status-warn" data-now>{{ nowLine }}</p>
             <p v-if="touched && missing.length" class="text-xs text-destructive" data-fill>Fill in {{ missing.map((field) => inputOf(field).title).join(', ') }} to run it.</p>
             <Button class="w-full" :disabled="whole.sending.value" data-start @click="start">
               <Spinner v-if="whole.sending.value" label="Starting" class="text-current" />

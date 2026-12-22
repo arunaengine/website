@@ -94,7 +94,7 @@ describe('the realm node table', () => {
     expect(nodes(row(mounted.root, 'Giessen storage 3')).some((node) => node.props['data-mark'] === 'Online')).toBe(true)
     // `configured` presence is no evidence of an outage, so it reads as not confirmed.
     expect(nodes(row(mounted.root, 'Giessen storage 4')).some((node) => node.props['data-mark'] === 'Not confirmed')).toBe(true)
-    expect(nodes(mounted.root).some((node) => String(node.props.class ?? '').includes('bg-amber-500'))).toBe(false)
+    expect(nodes(mounted.root).some((node) => String(node.props.class ?? '').includes('bg-status-warn'))).toBe(false)
     mounted.app.unmount()
   })
 

@@ -42,7 +42,7 @@ const access = computed(() => ACCESS_WORDS[props.info.access]?.label ?? 'Not kno
         <li v-for="(fact, index) in facts" :key="fact" class="flex items-start gap-2.5">
           <component :is="index === 0 ? KeyRound : FolderOpen" class="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />{{ fact }}
         </li>
-        <li class="flex items-start gap-2.5 text-muted-foreground"><Check class="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" aria-hidden="true" />No sign-in of the portal and no access to your data.</li>
+        <li class="flex items-start gap-2.5 text-muted-foreground"><Check class="mt-0.5 h-4 w-4 shrink-0 text-status-ok" aria-hidden="true" />No sign-in of the portal and no access to your data.</li>
       </ul>
     </div>
     <dl class="grid grid-cols-1 gap-x-6 gap-y-3 text-sm sm:grid-cols-2">

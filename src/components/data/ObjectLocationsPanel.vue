@@ -324,7 +324,7 @@ async function replicate() {
               key.
             </Notice>
           </template>
-          <p v-if="replicateNote" class="text-xs text-emerald-700 dark:text-emerald-300">{{ replicateNote }}</p>
+          <p v-if="replicateNote" class="text-xs text-status-ok">{{ replicateNote }}</p>
           <p v-if="replicateError" class="text-xs text-destructive">{{ replicateError }}</p>
         </div>
         <p v-else class="text-xs text-muted-foreground">

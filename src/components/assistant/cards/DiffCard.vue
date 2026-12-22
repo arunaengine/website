@@ -12,7 +12,7 @@ const added = computed(() => lines.value.filter((line) => line.op === 'add').len
 const removed = computed(() => lines.value.filter((line) => line.op === 'remove').length)
 
 const TONE = {
-  add: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300',
+  add: 'bg-status-ok/10 text-status-ok',
   remove: 'bg-destructive/10 text-destructive',
   same: 'text-muted-foreground',
 }

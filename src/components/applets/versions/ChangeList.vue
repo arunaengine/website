@@ -16,7 +16,7 @@ defineProps<{ sections: ChangeSection[]; warnings?: ReviewWarning[]; note?: stri
         <dt class="text-xs font-medium text-foreground">{{ section.title }}</dt>
         <dd class="space-y-1">
           <p v-for="(line, index) in section.lines" :key="index" class="flex gap-2 text-xs" :class="line.sign === '-' ? 'text-muted-foreground' : 'text-foreground'">
-            <span class="w-3 shrink-0 font-semibold" :class="line.sign === '+' ? 'text-emerald-600 dark:text-emerald-400' : line.sign === '-' ? 'text-destructive' : ''" :aria-label="line.sign === '+' ? 'Added' : line.sign === '-' ? 'Removed' : undefined">{{ line.sign }}</span>
+            <span class="w-3 shrink-0 font-semibold" :class="line.sign === '+' ? 'text-status-ok' : line.sign === '-' ? 'text-destructive' : ''" :aria-label="line.sign === '+' ? 'Added' : line.sign === '-' ? 'Removed' : undefined">{{ line.sign }}</span>
             <span class="min-w-0 break-words">{{ line.text }}</span>
           </p>
         </dd>

@@ -68,7 +68,7 @@ function inventoryRows(preflight: StorageDeletionPreflight) {
           <dd class="text-right font-mono text-foreground">{{ row.value }}</dd>
         </div>
       </dl>
-      <p v-if="props.remaining && !props.remaining.counts.complete" class="text-amber-800 dark:text-amber-300">
+      <p v-if="props.remaining && !props.remaining.counts.complete" class="text-status-warn">
         This remaining inventory is truncated. Total items may be more than shown.
       </p>
       <p v-if="props.remainingMissing" class="text-muted-foreground">The selected scope no longer exists.</p>

@@ -68,10 +68,10 @@
     --nav-current-shadow: 0 0 0 1px rgba(51, 93, 198, 0.1), 0 1px 2px rgba(8, 33, 108, 0.08), 0 4px 10px -4px rgba(8, 33, 108, 0.16);
 
     /* Status hues: one per state, used by StatusMark and StatusPill. */
-    --status-ok: 152 61% 34%; /* #21875A */
+    --status-ok: 152 61% 29%; /* #1D774D, 4.5:1 on its own tint */
     --status-running: 223 59% 49%; /* #335DC6 */
-    --status-warn: 35 92% 33%; /* #A15C07 */
-    --status-failed: 0 72% 45%; /* #C62828 */
+    --status-warn: 35 92% 30%; /* #935806 */
+    --status-failed: 0 72% 44%; /* #C11F1F */
 
     /* What floats over the page, from the bottom up: modals and sheets, the
        assistant panel above them so a dialog never buries it, and a dialog the

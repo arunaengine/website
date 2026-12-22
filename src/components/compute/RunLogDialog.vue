@@ -132,7 +132,7 @@ function download() {
             <span
               v-for="(part, i) in row.parts"
               :key="i"
-              :class="part.hit ? 'rounded bg-amber-200 text-amber-900 dark:bg-amber-500/40 dark:text-amber-100' : ''"
+              :class="part.hit ? 'rounded bg-status-warn/25 text-foreground' : ''"
             >{{ part.text }}</span>
           </span>
         </div>

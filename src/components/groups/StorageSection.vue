@@ -454,8 +454,8 @@ const EDIT = 'h-7 px-2 text-foreground'
                 :is="['warn', 'error'].includes(syncStatus(row.link.last_run, row.link.schedule).tone) ? 'button' : 'span'"
                 class="truncate text-left"
                 :class="{
-                  'text-emerald-700 dark:text-emerald-300': syncStatus(row.link.last_run, row.link.schedule).tone === 'ok',
-                  'text-amber-700 hover:underline dark:text-amber-300': syncStatus(row.link.last_run, row.link.schedule).tone === 'warn',
+                  'text-status-ok': syncStatus(row.link.last_run, row.link.schedule).tone === 'ok',
+                  'text-status-warn hover:underline ': syncStatus(row.link.last_run, row.link.schedule).tone === 'warn',
                   'text-destructive hover:underline': syncStatus(row.link.last_run, row.link.schedule).tone === 'error',
                   'text-muted-foreground': syncStatus(row.link.last_run, row.link.schedule).tone === 'muted',
                 }"

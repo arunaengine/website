@@ -236,7 +236,7 @@ const valueList = (values: unknown[]) => (values.length ? values.map(valueText).
                       <span v-if="property.multiple" class="text-muted-foreground">{{ property.before.length ? 'Removed:' : 'Nothing removed' }}</span>
                       <span v-for="value in property.before" :key="value" class="block break-words">{{ value }}</span>
                     </td>
-                    <td class="bg-emerald-500/5 px-3 py-2 text-xs">
+                    <td class="bg-status-ok/5 px-3 py-2 text-xs">
                       <span v-if="property.multiple" class="text-muted-foreground">{{ property.after.length ? 'Added:' : 'Nothing added' }}</span>
                       <span v-for="value in property.after" :key="value" class="block break-words">{{ value }}</span>
                     </td>

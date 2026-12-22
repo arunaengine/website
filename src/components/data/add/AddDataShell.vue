@@ -150,9 +150,9 @@ function rowEditable(row: BuilderRow): boolean {
           </div>
           <div class="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
             <span v-if="basket.summary.value.ready">{{ basket.summary.value.ready }} ready</span>
-            <span v-if="basket.summary.value.blocked" class="text-amber-700 dark:text-amber-400">{{ basket.summary.value.blocked }} blocked</span>
+            <span v-if="basket.summary.value.blocked" class="text-status-warn">{{ basket.summary.value.blocked }} blocked</span>
             <span v-if="basket.summary.value.submitting" class="text-primary">{{ basket.summary.value.submitting }} running</span>
-            <span v-if="basket.summary.value.done" class="text-emerald-700 dark:text-emerald-400">{{ basket.summary.value.done }} done</span>
+            <span v-if="basket.summary.value.done" class="text-status-ok">{{ basket.summary.value.done }} done</span>
             <span v-if="basket.summary.value.error" class="text-destructive">{{ basket.summary.value.error }} failed</span>
             <Button v-if="basket.summary.value.done" variant="ghost" size="sm" @click="basket.clearDone">Clear done</Button>
           </div>
@@ -192,7 +192,7 @@ function rowEditable(row: BuilderRow): boolean {
                   class="h-8 font-mono text-xs"
                   @update:model-value="(v: string | number) => basket.editKey(row.id, String(v))"
                 />
-                <p v-if="rowOverwrites(row)" class="mt-1 flex items-center gap-1 text-xs text-amber-700 dark:text-amber-400">
+                <p v-if="rowOverwrites(row)" class="mt-1 flex items-center gap-1 text-xs text-status-warn">
                   <AlertTriangle class="h-3 w-3 shrink-0" /> Overwrites existing object
                 </p>
               </td>
@@ -221,7 +221,7 @@ function rowEditable(row: BuilderRow): boolean {
                   </template>
                   <span v-if="row.currentPath" class="block truncate font-mono" :title="row.currentPath">{{ row.currentPath }}</span>
                 </p>
-                <p v-if="row.blockedReason && row.state === 'blocked'" class="mt-1 text-xs text-amber-700 dark:text-amber-400">{{ row.blockedReason }}</p>
+                <p v-if="row.blockedReason && row.state === 'blocked'" class="mt-1 text-xs text-status-warn">{{ row.blockedReason }}</p>
                 <p v-if="row.error" class="mt-1 text-xs text-destructive">{{ row.error }}</p>
               </td>
               <td class="px-3 py-2">

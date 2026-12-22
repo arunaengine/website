@@ -16,9 +16,9 @@ const badgeVariants = cva(
         outline:
           'border-border text-foreground/70',
         success:
-          'border-transparent bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:ring-emerald-400/20',
+          'border-transparent bg-status-ok/10 text-status-ok ring-1 ring-inset ring-status-ok/25',
         warn:
-          'border-transparent bg-amber-50 text-amber-800 ring-1 ring-inset ring-amber-200 dark:bg-amber-500/15 dark:text-amber-200 dark:ring-amber-400/20',
+          'border-transparent bg-status-warn/10 text-status-warn ring-1 ring-inset ring-status-warn/25',
         destructive:
           'border-transparent bg-destructive/10 text-destructive ring-1 ring-inset ring-destructive/30',
         accent:
@@ -49,8 +49,8 @@ const props = defineProps<{
   state?: boolean
 }>()
 const STATE_LOOKS: Partial<Record<NonNullable<Variant>, { icon: Component; color: string }>> = {
-  success: { icon: CircleCheck, color: 'border-status-ok/25 bg-status-ok/10 text-status-ok dark:bg-status-ok/10 dark:text-status-ok' },
-  warn: { icon: TriangleAlert, color: 'border-status-warn/25 bg-status-warn/10 text-status-warn dark:bg-status-warn/10 dark:text-status-warn' },
+  success: { icon: CircleCheck, color: 'border-status-ok/25 bg-status-ok/10 text-status-ok' },
+  warn: { icon: TriangleAlert, color: 'border-status-warn/25 bg-status-warn/10 text-status-warn' },
   destructive: { icon: CircleX, color: 'border-status-failed/25 bg-status-failed/10 text-status-failed' },
   sky: { icon: LoaderCircle, color: 'border-status-running/25 bg-status-running/10 text-status-running dark:bg-status-running/10 dark:text-status-running' },
 }

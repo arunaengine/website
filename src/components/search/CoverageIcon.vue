@@ -12,7 +12,7 @@ const label = computed(() => `Search coverage: ${props.complete ? 'complete' : '
   <button
     type="button"
     class="inline-flex shrink-0 items-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring"
-    :class="complete ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'"
+    :class="complete ? 'text-status-ok' : 'text-status-warn'"
     :aria-label="label"
     :title="label"
   >

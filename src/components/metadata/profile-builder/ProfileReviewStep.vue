@@ -163,7 +163,7 @@ watch(controls, (list) => { values.value = defaultControlValues(list) }, { immed
         </li>
       </ul>
     </Notice>
-    <div v-else data-tour="profile-review" data-tutorial="profile-review" class="flex items-center gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm font-medium text-emerald-700 dark:text-emerald-300">
+    <div v-else data-tour="profile-review" data-tutorial="profile-review" class="flex items-center gap-2 rounded-lg border border-status-ok/30 bg-status-ok/5 p-3 text-sm font-medium text-status-ok">
       <CheckCircle2 class="h-4 w-4" /> This profile is ready to create.
     </div>
 

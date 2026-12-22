@@ -366,7 +366,7 @@ async function fromUrl() {
       </div>
     </div>
 
-    <div v-if="shaclNotice" class="rounded-md border border-emerald-500/30 bg-emerald-500/5 px-3 py-2 text-xs text-emerald-700 dark:text-emerald-300">
+    <div v-if="shaclNotice" class="rounded-md border border-status-ok/30 bg-status-ok/5 px-3 py-2 text-xs text-status-ok">
       <div class="flex items-center gap-2 font-medium">
         <CheckCircle2 class="h-3.5 w-3.5" />
         Included {{ shaclNotice.fileName }} in the unified shapes.ttl ({{ shaclNotice.shapeCount }} {{ shaclNotice.shapeCount === 1 ? 'shape' : 'shapes' }}).
@@ -388,7 +388,7 @@ async function fromUrl() {
       </div>
     </Notice>
 
-    <div v-if="builder.importSummary" class="rounded-md border border-emerald-500/30 bg-emerald-500/5 px-3 py-2 text-xs text-emerald-700 dark:text-emerald-300">
+    <div v-if="builder.importSummary" class="rounded-md border border-status-ok/30 bg-status-ok/5 px-3 py-2 text-xs text-status-ok">
       <div class="flex items-center gap-2 font-medium">
         <CheckCircle2 class="h-3.5 w-3.5" />
         Imported {{ builder.importSummary.kind === 'mode' ? 'mode file' : builder.importSummary.kind === 'shacl' ? 'SHACL shapes' : 'profile RO-Crate' }}<template v-if="builder.importSummary.name">: {{ builder.importSummary.name }}</template>

@@ -366,7 +366,7 @@ const { mode: appearance, resolved: resolvedTheme, setTheme } = useTheme()
             </div>
           </div>
           <div class="flex items-center justify-between gap-3 border-t border-border-subtle px-5 py-3">
-            <div class="text-xs" :class="authError || stageError ? 'text-amber-700 dark:text-amber-300' : 'text-muted-foreground'">
+            <div class="text-xs" :class="authError || stageError ? 'text-status-warn' : 'text-muted-foreground'">
               {{ stageError || authError || '' }}
             </div>
             <Button size="sm" variant="outline" @click="saveConnection">Apply connection</Button>
@@ -421,7 +421,7 @@ const { mode: appearance, resolved: resolvedTheme, setTheme } = useTheme()
             </div>
           </div>
           <div class="flex items-center justify-between gap-3 border-t border-border-subtle px-5 py-3">
-            <p class="min-w-0 text-xs" :class="profileError ? 'text-destructive' : profileMessage ? 'text-emerald-700 dark:text-emerald-300' : 'text-muted-foreground'">
+            <p class="min-w-0 text-xs" :class="profileError ? 'text-destructive' : profileMessage ? 'text-status-ok' : 'text-muted-foreground'">
               {{ profileError ?? profileMessage ?? (profileDirty ? 'Unsaved changes.' : 'Nothing changed yet.') }}
             </p>
             <Button size="sm" :disabled="!currentUser || saving || !profileDirty" @click="saveProfile">

@@ -831,7 +831,7 @@ onUnmounted(() => {
             <dt>Unfinished uploads</dt>
             <dd class="text-right font-mono text-foreground">{{ selection.inventory.value.open_multipart_uploads }}</dd>
           </dl>
-          <p v-if="!selection.inventory.value.complete" class="text-amber-800 dark:text-amber-300">
+          <p v-if="!selection.inventory.value.complete" class="text-status-warn">
             Not every entry could be counted. There may be more than shown.
           </p>
           <p v-if="tooMany" class="text-destructive">

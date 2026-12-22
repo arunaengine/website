@@ -19,9 +19,9 @@ const props = withDefaults(
 
 const TONE_CLASS = {
   error: 'border-status-failed/30 bg-status-failed/10 text-status-failed',
-  warning: 'border-amber-500/30 bg-amber-500/10 text-amber-800 dark:text-amber-300',
+  warning: 'border-status-warn/30 bg-status-warn/10 text-status-warn',
   info: 'border-primary/20 bg-primary/5 text-foreground/80',
-  success: 'border-status-ok/30 bg-status-ok/10 text-emerald-700 dark:text-emerald-300',
+  success: 'border-status-ok/30 bg-status-ok/10 text-status-ok',
 } as const
 
 const ICONS = { error: CircleAlert, warning: TriangleAlert, info: Info, success: CircleCheck } as const

@@ -250,7 +250,7 @@ function addItem(field: FormField) {
               </template>
             </p>
           </details>
-          <p v-for="(entry, index) in faults(row.field)" :key="index" class="text-xs" :class="entry.severity === 'warning' ? 'text-amber-700 dark:text-amber-300' : 'text-destructive'">
+          <p v-for="(entry, index) in faults(row.field)" :key="index" class="text-xs" :class="entry.severity === 'warning' ? 'text-status-warn' : 'text-destructive'">
             {{ entry.message }}
           </p>
         </div>

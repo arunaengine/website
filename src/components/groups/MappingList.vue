@@ -272,7 +272,7 @@ const COLUMNS = 'grid grid-cols-[minmax(0,1fr)_1.5rem_minmax(0,1fr)_11rem] items
               Move {{ countWords(asking.count, asking.complete) }}
             </Button>
           </div>
-          <p class="mt-1 text-amber-800 dark:text-amber-300">
+          <p class="mt-1 text-status-warn">
             Only the mapping changes, files in storage stay. Old Aruna paths stop working.
           </p>
         </div>

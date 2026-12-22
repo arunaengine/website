@@ -585,7 +585,7 @@ async function submit() {
               {{ link.remote.identifier_reserved ? 'Reserved, becomes active when published.' : 'Published and active.' }}
             </p>
           </div>
-          <p v-if="link.warning" class="text-amber-700 dark:text-amber-400">{{ link.warning }}</p>
+          <p v-if="link.warning" class="text-status-warn">{{ link.warning }}</p>
           <p v-if="capabilities?.review && reviewText(link.remote.review)" class="text-muted-foreground">{{ reviewText(link.remote.review) }}.</p>
           <template v-if="link.remote.draft_id && !link.remote.published && link.remote.review !== 'pending'">
             <p class="text-muted-foreground">
@@ -646,7 +646,7 @@ async function submit() {
               <dd><ExternalLink :href="exported.html_url" label="Open in the repository" /></dd>
             </template>
           </dl>
-          <p v-if="exported?.warning" class="text-xs text-amber-700 dark:text-amber-400">{{ exported.warning }}</p>
+          <p v-if="exported?.warning" class="text-xs text-status-warn">{{ exported.warning }}</p>
           <Button variant="ghost" size="sm" as-child @click="emit('update:open', false)">
             <RouterLink :to="{ name: 'job', params: { jobId: activeJobId } }">Open the job</RouterLink>
           </Button>

@@ -95,7 +95,7 @@ describe('activity', () => {
 
     expect(html).toContain('bg-aruna-gradient')
     expect(html).not.toContain('bg-rose-500')
-    expect(html).not.toContain('bg-amber-500')
+    expect(html).not.toContain('bg-status-warn')
   })
 
   it('offers Sync now without linked folders while the node and the realm answer', async () => {

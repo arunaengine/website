@@ -180,7 +180,7 @@ const scopeNoun = computed(() => (props.scope === 'group' ? 'group' : 'realm'))
       </template>
     </SectionHeading>
 
-    <p v-if="atCap" class="text-xs text-amber-700 dark:text-amber-300">
+    <p v-if="atCap" class="text-xs text-status-warn">
       This scope holds the maximum of {{ MAX_POLICIES_PER_SCOPE }} policies.
     </p>
 

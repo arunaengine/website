@@ -153,7 +153,7 @@ async function save() {
       </div>
 
       <RefusalNote v-if="saveError" :message="saveError" />
-      <p v-else-if="saveMessage" class="text-xs text-emerald-700 dark:text-emerald-300">{{ saveMessage }}</p>
+      <p v-else-if="saveMessage" class="text-xs text-status-ok">{{ saveMessage }}</p>
 
       <div class="flex flex-wrap items-center gap-2">
         <Button size="sm" :disabled="!dirty || busy || saving !== null" :aria-busy="saving === selected" @click="save">

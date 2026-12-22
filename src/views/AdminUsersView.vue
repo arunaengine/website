@@ -524,7 +524,7 @@ const sharedGroups = computed(() => {
             <Button variant="outline" size="sm" class="mt-1" as-child>
               <RouterLink :to="{ name: 'user', params: { id: detail.user_id } }"><UserRound class="h-3.5 w-3.5" /> Open profile</RouterLink>
             </Button>
-            <p v-if="detailError" class="text-xs text-amber-700 dark:text-amber-300">
+            <p v-if="detailError" class="text-xs text-status-warn">
               Refresh failed ({{ detailError }}), showing the last loaded state.
             </p>
           </div>

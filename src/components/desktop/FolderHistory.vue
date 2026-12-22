@@ -48,7 +48,7 @@ defineExpose({ reload: () => decisions.load(props.folderId) })
         v-for="(entry, index) in entries"
         :key="index"
         class="px-4 py-2.5 text-[12px] leading-snug"
-        :class="entry.outcome === 'failed' ? 'text-destructive' : entry.outcome === 'stale' ? 'text-amber-700 dark:text-amber-300' : 'text-foreground'"
+        :class="entry.outcome === 'failed' ? 'text-destructive' : entry.outcome === 'stale' ? 'text-status-warn' : 'text-foreground'"
       >
         {{ entry.text }}
         <span v-if="entry.atMs" class="mt-0.5 block text-xs text-muted-foreground">{{ dayTime(entry.atMs) }}</span>

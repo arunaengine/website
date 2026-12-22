@@ -16,7 +16,7 @@ describe('progress bar', () => {
   })
 
   it('warns only where a meter names its limits', async () => {
-    expect(await bar({ value: 80, warn: 75, critical: 90 })).toContain('bg-amber-500')
-    expect(await bar({ value: 95, warn: 75, critical: 90 })).toContain('bg-rose-500')
+    expect(await bar({ value: 80, warn: 75, critical: 90 })).toContain('bg-status-warn')
+    expect(await bar({ value: 95, warn: 75, critical: 90 })).toContain('bg-status-failed')
   })
 })

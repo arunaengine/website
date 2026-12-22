@@ -42,8 +42,8 @@ const emit = defineEmits<{ (e: 'allow'): void; (e: 'cancel'): void }>()
       <ul class="mt-2 grid gap-2 text-sm">
         <li class="flex items-center gap-2.5"><UserRound class="h-4 w-4 text-muted-foreground" aria-hidden="true" /> Your name</li>
         <li class="flex items-center gap-2.5"><KeyRound class="h-4 w-4 text-muted-foreground" aria-hidden="true" /> Your account id</li>
-        <li class="flex items-center gap-2.5 text-muted-foreground"><Check class="h-4 w-4 text-emerald-600" aria-hidden="true" /> Your password is not shared.</li>
-        <li class="flex items-center gap-2.5 text-muted-foreground"><Check class="h-4 w-4 text-emerald-600" aria-hidden="true" /> This gives no access to {{ home.name }}.</li>
+        <li class="flex items-center gap-2.5 text-muted-foreground"><Check class="h-4 w-4 text-status-ok" aria-hidden="true" /> Your password is not shared.</li>
+        <li class="flex items-center gap-2.5 text-muted-foreground"><Check class="h-4 w-4 text-status-ok" aria-hidden="true" /> This gives no access to {{ home.name }}.</li>
       </ul>
     </div>
     <Notice>Only allow this if you trust {{ serving.name }}.</Notice>

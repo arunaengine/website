@@ -30,7 +30,7 @@ const unresolved = computed(() => Boolean(props.value.trim()) && !target.value &
 const icon = computed(() => entityIcon(target.value, target.value?.id === rootId(props.draft)))
 const tint = computed(() => {
   if (props.invalid === 'error') return 'border-destructive'
-  return props.invalid === 'warning' ? 'border-amber-500/70' : 'border-border'
+  return props.invalid === 'warning' ? 'border-status-warn/70' : 'border-border'
 })
 </script>
 

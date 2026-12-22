@@ -143,7 +143,7 @@ watch(
               <div class="flex items-center gap-2 font-medium text-foreground">
                 <FileJson class="h-3.5 w-3.5 shrink-0 text-primary" />
                 {{ importPreview.source }}: {{ importPreview.rootName }}
-                <span v-if="importPreview.specVersion" class="ml-auto shrink-0 rounded-full border border-emerald-500/30 bg-emerald-500/5 px-2 py-0.5 text-xs font-medium text-emerald-700 dark:text-emerald-300">
+                <span v-if="importPreview.specVersion" class="ml-auto shrink-0 rounded-full border border-status-ok/30 bg-status-ok/5 px-2 py-0.5 text-xs font-medium text-status-ok">
                   RO-Crate {{ importPreview.specVersion }}
                 </span>
               </div>

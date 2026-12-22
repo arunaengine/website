@@ -168,7 +168,7 @@ const summary = computed(() => props.policy.expression.trim() || 'No expression 
       <label class="block">
         <span class="mb-1 flex items-center justify-between text-xs font-medium text-muted-foreground">
           <span>Expression</span>
-          <span :class="nearCap ? 'text-amber-600 dark:text-amber-400' : ''">
+          <span :class="nearCap ? 'text-status-warn' : ''">
             {{ bytes }} / {{ MAX_POLICY_EXPRESSION_BYTES }} bytes
           </span>
         </span>
@@ -190,7 +190,7 @@ const summary = computed(() => props.policy.expression.trim() || 'No expression 
           {{ checking ? 'Checking…' : 'Check syntax' }}
         </Button>
         <span v-if="checkError" class="text-xs text-destructive">{{ checkError }}</span>
-        <span v-else-if="analysis?.valid" class="flex items-center gap-1 text-xs text-emerald-600 dark:text-emerald-400">
+        <span v-else-if="analysis?.valid" class="flex items-center gap-1 text-xs text-status-ok">
           <CheckCircle2 class="h-3.5 w-3.5" /> Compiles
         </span>
         <span v-else-if="analysis" class="flex items-center gap-1 text-xs text-destructive">
@@ -200,11 +200,11 @@ const summary = computed(() => props.policy.expression.trim() || 'No expression 
 
       <div v-if="analysis" class="space-y-1.5 text-xs">
         <p v-for="error in analysis.errors" :key="error" class="font-mono text-destructive">{{ error }}</p>
-        <p v-if="analysis.unknown_variables.length" class="text-amber-700 dark:text-amber-300">
+        <p v-if="analysis.unknown_variables.length" class="text-status-warn">
           Unknown variables: <span class="font-mono">{{ analysis.unknown_variables.join(', ') }}</span>
           (these are always absent, so the policy fails closed at request time).
         </p>
-        <p v-if="analysis.unknown_functions.length" class="text-amber-700 dark:text-amber-300">
+        <p v-if="analysis.unknown_functions.length" class="text-status-warn">
           Unknown functions: <span class="font-mono">{{ analysis.unknown_functions.join(', ') }}</span>
         </p>
         <p v-if="analysis.valid && analysis.referenced_variables.length" class="text-muted-foreground">

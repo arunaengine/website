@@ -109,8 +109,8 @@ const BADGE =
   'inline-flex items-center gap-1 rounded-full border border-transparent px-2 py-0.5 text-xs font-medium ring-1 ring-inset focus:outline-none focus:ring-2 focus:ring-ring'
 const badgeClass = computed(() =>
   partial.value
-    ? `${BADGE} bg-amber-50 text-amber-800 ring-amber-200 hover:bg-amber-100 dark:bg-amber-500/15 dark:text-amber-200 dark:ring-amber-400/20`
-    : `${BADGE} bg-emerald-50 text-emerald-700 ring-emerald-200 hover:bg-emerald-100 dark:bg-emerald-500/15 dark:text-emerald-300 dark:ring-emerald-400/20`,
+    ? `${BADGE} bg-status-warn/10 text-status-warn ring-status-warn/25 hover:bg-status-warn/20`
+    : `${BADGE} bg-status-ok/10 text-status-ok ring-status-ok/25 hover:bg-status-ok/20`,
 )
 </script>
 
@@ -134,7 +134,7 @@ const badgeClass = computed(() =>
           </button>
           <template #content>
             <div class="space-y-2 text-xs">
-              <p class="font-medium" :class="partial ? 'text-amber-800 dark:text-amber-300' : ''">
+              <p class="font-medium" :class="partial ? 'text-status-warn' : ''">
                 {{ partial ? 'Lookup partial' : 'Lookup complete' }}
               </p>
               <p class="text-muted-foreground">{{ summary }}</p>
@@ -155,9 +155,9 @@ const badgeClass = computed(() =>
               <ul v-if="nodeRows.length" class="space-y-1 text-muted-foreground">
                 <li v-for="row in nodeRows" :key="row.nodeId" class="flex flex-wrap items-center gap-1">
                   <Check v-if="row.current" class="size-3.5 shrink-0" aria-hidden="true" />
-                  <TriangleAlert v-else class="size-3.5 shrink-0 text-amber-800 dark:text-amber-300" aria-hidden="true" />
+                  <TriangleAlert v-else class="size-3.5 shrink-0 text-status-warn" aria-hidden="true" />
                   <NodeLabel :node-id="row.nodeId" size="sm" />
-                  <span v-if="!row.current" class="text-amber-800 dark:text-amber-300">{{ row.state }}</span>
+                  <span v-if="!row.current" class="text-status-warn">{{ row.state }}</span>
                   <span v-if="row.asOf">as of {{ row.asOf }}</span>
                 </li>
               </ul>
@@ -188,7 +188,7 @@ const badgeClass = computed(() =>
         </li>
       </ul>
       <p v-else-if="partial" class="mt-2 text-muted-foreground">No referencing dataset was found, but the lookup was partial.</p>
-      <p v-if="hidden" class="mt-2 font-medium text-amber-800 dark:text-amber-300">
+      <p v-if="hidden" class="mt-2 font-medium text-status-warn">
         Other restricted datasets reference this file.
       </p>
     </template>

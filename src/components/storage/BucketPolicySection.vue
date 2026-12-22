@@ -244,7 +244,7 @@ function onPublished(policy: PolicyResponse) {
           The default is kept on each of the {{ asked.length }} nodes of this bucket, because the node that writes a range
           applies it. Saving sets it on every node.
         </p>
-        <p v-if="differing.length" class="text-xs text-amber-700">
+        <p v-if="differing.length" class="text-xs text-status-warn">
           {{ differing.join(', ') }} {{ differing.length === 1 ? 'has' : 'have' }} other rules. Saving sets these rules there too.
         </p>
         <p v-if="unread.length" class="text-xs text-muted-foreground">
@@ -308,7 +308,7 @@ function onPublished(policy: PolicyResponse) {
           <li v-for="problem in refErrors" :key="problem">{{ problem }}</li>
         </ul>
         <RefusalNote v-if="saveError" :message="saveError" />
-        <p v-else-if="saveMessage" class="text-xs text-emerald-700 dark:text-emerald-300">{{ saveMessage }}</p>
+        <p v-else-if="saveMessage" class="text-xs text-status-ok">{{ saveMessage }}</p>
 
         <div class="flex flex-wrap items-center gap-2">
           <Button :disabled="saving || !dirty || refErrors.length > 0" @click="save">

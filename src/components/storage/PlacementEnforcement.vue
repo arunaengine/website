@@ -177,7 +177,7 @@ async function releaseCopy() {
       </template>
 
       <RefusalNote v-if="actionError" :message="actionError" />
-      <p v-else-if="result" class="text-xs text-emerald-700 dark:text-emerald-300">
+      <p v-else-if="result" class="text-xs text-status-ok">
         {{ result.released ? 'Released the copy. ' : '' }}
         Looked at {{ result.scanned }}, restored {{ result.restored }}, held back {{ result.quarantined }}.
         {{ result.cleared ? 'This node serves governed data again.' : 'This node keeps holding data back.' }}

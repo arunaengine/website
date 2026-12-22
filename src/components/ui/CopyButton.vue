@@ -24,7 +24,7 @@ async function copy() {
     :title="label ?? 'Copy to clipboard'"
     @click.stop="copy"
   >
-    <Check v-if="copied" class="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+    <Check v-if="copied" class="h-3.5 w-3.5 text-status-ok" />
     <Copy v-else class="h-3.5 w-3.5" />
   </button>
 </template>

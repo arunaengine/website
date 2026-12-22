@@ -213,7 +213,7 @@ async function look(policy: PolicyRefBody = lookup.value) {
             Both halves are needed: an id alone could be answered with other bytes.
           </p>
           <p v-if="lookupError" class="text-xs text-destructive">{{ lookupError }}</p>
-          <p v-else-if="lookupMessage" class="text-xs text-emerald-700 dark:text-emerald-300">{{ lookupMessage }}</p>
+          <p v-else-if="lookupMessage" class="text-xs text-status-ok">{{ lookupMessage }}</p>
         </div>
       </details>
     </div>

@@ -410,7 +410,7 @@ watch(
                   <li v-for="error in clientErrors" :key="error">{{ error }}</li>
                 </ul>
                 <p v-if="saveError" class="text-xs text-destructive">{{ saveError }}</p>
-                <p v-else-if="saveMessage" class="text-xs text-emerald-700 dark:text-emerald-300">{{ saveMessage }}</p>
+                <p v-else-if="saveMessage" class="text-xs text-status-ok">{{ saveMessage }}</p>
                 <div class="flex flex-wrap gap-2">
                   <Button :disabled="!dirty || saving || clientErrors.length > 0" @click="saveConfig">
                     <Save class="h-3.5 w-3.5" /> {{ saving ? 'Saving…' : 'Save whole configuration' }}
@@ -535,7 +535,7 @@ watch(
                 Draining stops new selections and launch offers. Admitted, queued, preparing, and running work is unaffected; returning requires an explicit undrain.
               </p>
               <p v-if="drainError" class="text-xs text-destructive">{{ drainError }}</p>
-              <p v-else-if="drainMessage" class="text-xs text-emerald-700 dark:text-emerald-300">{{ drainMessage }}</p>
+              <p v-else-if="drainMessage" class="text-xs text-status-ok">{{ drainMessage }}</p>
             </div>
             </div>
           </section>

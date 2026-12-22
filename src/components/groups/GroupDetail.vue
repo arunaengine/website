@@ -538,7 +538,7 @@ async function leave() {
             v-if="tab === 'stats' && canManage && joinRequestsEnabled && !joinRequestError && joinRequestCount !== null && joinRequestCount > 0"
             variant="outline"
             size="sm"
-            class="border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100 hover:text-amber-900 dark:border-amber-400/20 dark:bg-amber-500/15 dark:text-amber-200 dark:hover:bg-amber-500/25 dark:hover:text-amber-100"
+            class="border-status-warn/30 bg-status-warn/10 text-status-warn hover:bg-status-warn/20 hover:text-status-warn"
             aria-label="You have unanswered join requests"
             @click="tab = 'members'"
           >

@@ -387,7 +387,7 @@ function constraintSummary(rule: ProfilePropertyRule): string[] {
               <div class="min-w-0 flex-1">
                 <div class="flex items-center gap-1.5">
                   <span class="truncate text-sm font-medium text-foreground">{{ profile.name }}</span>
-                  <Star v-if="preferredId === profile.id" class="h-3.5 w-3.5 shrink-0 text-amber-500" fill="currentColor" aria-label="Your default" />
+                  <Star v-if="preferredId === profile.id" class="h-3.5 w-3.5 shrink-0 text-status-warn" fill="currentColor" aria-label="Your default" />
                 </div>
                 <div class="flex flex-wrap items-center gap-x-3 text-xs text-muted-foreground">
                   <span>{{ profileScope(profile) }}, {{ propertyCount(profile) }} properties</span>
@@ -469,7 +469,7 @@ function constraintSummary(rule: ProfilePropertyRule): string[] {
                 <Star class="h-3.5 w-3.5" /> Set as my default
               </Button>
               <span v-else-if="preferredId === selected.id" class="inline-flex items-center gap-1.5 text-sm text-muted-foreground">
-                <Star class="h-3.5 w-3.5 text-amber-500" fill="currentColor" /> Your default
+                <Star class="h-3.5 w-3.5 text-status-warn" fill="currentColor" /> Your default
               </span>
             </div>
           </div>

@@ -13,7 +13,7 @@ const props = defineProps<{ outcome: SelectionOutcome }>()
       Committed: {{ props.outcome.committed.length }}. Failed: {{ props.outcome.failed.length }}. Unknown: {{ props.outcome.unknown.length }}.
     </p>
     <div v-if="props.outcome.committed.length" class="space-y-1">
-      <p class="font-medium text-emerald-700 dark:text-emerald-300">Committed entries</p>
+      <p class="font-medium text-status-ok">Committed entries</p>
       <ul class="space-y-1 pl-4 font-mono text-xs text-muted-foreground">
         <li v-for="key in props.outcome.committed" :key="key" class="list-disc break-all">{{ key }}</li>
       </ul>
@@ -28,7 +28,7 @@ const props = defineProps<{ outcome: SelectionOutcome }>()
       </ul>
       <p>Failed entries stay selected for review or retry.</p>
     </div>
-    <div v-if="props.outcome.unknown.length" class="space-y-1 text-amber-800 dark:text-amber-300">
+    <div v-if="props.outcome.unknown.length" class="space-y-1 text-status-warn">
       <p class="font-medium">Unknown entries</p>
       <ul class="space-y-1 pl-4">
         <li v-for="issue in props.outcome.unknown" :key="issue.key" class="list-disc break-all">

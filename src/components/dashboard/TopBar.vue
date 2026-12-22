@@ -203,7 +203,7 @@ async function handleSignOut() {
           v-if="sessionBroken"
           variant="outline"
           size="sm"
-          class="h-9 border-amber-500/50 text-amber-700 dark:text-amber-300"
+          class="h-9 border-status-warn/50 text-status-warn"
           aria-label="Session expired, sign in again"
           :title="authError ?? undefined"
           :disabled="signingIn"

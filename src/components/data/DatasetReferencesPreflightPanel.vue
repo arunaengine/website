@@ -160,7 +160,7 @@ const excludedForms = computed(() =>
         None was found.
       </p>
       <CompactList v-if="referenceRows.length" label="dataset reference" :items="referenceRows" />
-      <p v-if="hiddenReferences" class="font-medium text-amber-800 dark:text-amber-300">
+      <p v-if="hiddenReferences" class="font-medium text-status-warn">
         Other restricted datasets reference this content
       </p>
       <Notice v-if="lastLocationRows.length" tone="warning" class="space-y-1">
@@ -178,7 +178,7 @@ const excludedForms = computed(() =>
       <div class="space-y-1">
         <p
           class="flex flex-wrap items-center gap-1"
-          :class="coverageOk ? 'text-muted-foreground' : 'text-amber-800 dark:text-amber-300'"
+          :class="coverageOk ? 'text-muted-foreground' : 'text-status-warn'"
         >
           <Check v-if="coverageOk" class="size-3.5 shrink-0" aria-hidden="true" />
           <TriangleAlert v-else class="size-3.5 shrink-0" aria-hidden="true" />
@@ -198,9 +198,9 @@ const excludedForms = computed(() =>
           <ul v-if="nodeRows.length" class="space-y-1">
             <li v-for="row in nodeRows" :key="row.nodeId" class="flex flex-wrap items-center gap-1">
               <Check v-if="row.current" class="size-3.5 shrink-0" aria-hidden="true" />
-              <TriangleAlert v-else class="size-3.5 shrink-0 text-amber-800 dark:text-amber-300" aria-hidden="true" />
+              <TriangleAlert v-else class="size-3.5 shrink-0 text-status-warn" aria-hidden="true" />
               <NodeLabel :node-id="row.nodeId" size="sm" />
-              <span v-if="!row.current" class="text-amber-800 dark:text-amber-300">{{ row.state }}</span>
+              <span v-if="!row.current" class="text-status-warn">{{ row.state }}</span>
               <span v-if="row.asOf">as of {{ row.asOf }}</span>
             </li>
           </ul>

@@ -13,7 +13,7 @@ const classes = computed(() =>
     props.invalid === 'error' &&
       'border-destructive focus-visible:border-destructive focus-visible:ring-destructive',
     props.invalid === 'warning' &&
-      'border-amber-500/70 focus-visible:border-amber-500 focus-visible:ring-amber-500',
+      'border-status-warn/70 focus-visible:border-status-warn focus-visible:ring-status-warn',
     props.class,
   ),
 )

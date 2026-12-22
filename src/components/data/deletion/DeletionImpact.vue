@@ -57,7 +57,7 @@ function inventoryRows(preflight: StorageDeletionPreflight) {
             <dd class="text-right font-mono text-foreground">{{ row.value }}</dd>
           </div>
         </dl>
-        <p v-if="!props.preflight.counts.complete" class="text-amber-800 dark:text-amber-300">
+        <p v-if="!props.preflight.counts.complete" class="text-status-warn">
           Not everything was counted. There may be more than shown.
         </p>
         <p v-if="props.preflight.truncation.versions_truncated" class="text-muted-foreground">
@@ -110,7 +110,7 @@ function inventoryRows(preflight: StorageDeletionPreflight) {
       <Notice v-else-if="props.sourceStatus === 'unknown'" tone="warning">
         Source-binding coverage is unknown for this scope.
       </Notice>
-      <p v-else-if="props.sourceCount" class="text-amber-800 dark:text-amber-300">
+      <p v-else-if="props.sourceCount" class="text-status-warn">
         {{ props.sourceCount }} source binding{{ props.sourceCount === 1 ? '' : 's' }} apply to this scope. Deletion does not detach source bindings.
       </p>
     </section>

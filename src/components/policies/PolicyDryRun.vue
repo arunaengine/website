@@ -137,7 +137,7 @@ async function run() {
       <label class="block">
         <span class="mb-1 block text-xs font-medium text-muted-foreground">Evaluate against</span>
         <Select v-model="target" :options="targetOptions" aria-label="Policies to evaluate" />
-        <span v-if="target === 'draft' && dirty" class="mt-1 block text-xs text-amber-700 dark:text-amber-300">
+        <span v-if="target === 'draft' && dirty" class="mt-1 block text-xs text-status-warn">
           Testing unsaved edits.
         </span>
       </label>
@@ -218,14 +218,14 @@ async function run() {
     <div v-if="result" class="space-y-2">
       <div
         class="surface flex flex-wrap items-center gap-2 px-3 py-2"
-        :class="result.denied ? 'border-destructive/40 bg-destructive/5' : 'border-emerald-500/40 bg-emerald-500/5'"
+        :class="result.denied ? 'border-destructive/40 bg-destructive/5' : 'border-status-ok/40 bg-status-ok/5'"
       >
         <component
           :is="result.denied ? ShieldX : ShieldCheck"
           class="h-4 w-4"
-          :class="result.denied ? 'text-destructive' : 'text-emerald-600 dark:text-emerald-400'"
+          :class="result.denied ? 'text-destructive' : 'text-status-ok'"
         />
-        <span class="text-sm font-medium" :class="result.denied ? 'text-destructive' : 'text-emerald-700 dark:text-emerald-300'">
+        <span class="text-sm font-medium" :class="result.denied ? 'text-destructive' : 'text-status-ok'">
           {{ result.denied ? 'Denied' : 'Allowed' }}
         </span>
         <span v-if="result.policy_name" class="text-sm text-muted-foreground">

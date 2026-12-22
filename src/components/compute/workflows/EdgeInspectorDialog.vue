@@ -132,7 +132,7 @@ const FIT_VARIANT = { fits: 'success', unknown: 'warn', does_not_fit: 'destructi
           Check <Badge :variant="FIT_VARIANT[result.fit]" size="sm">{{ FIT_TEXT[result.fit] }}</Badge>
         </h3>
         <ul v-if="result.findings.length" class="space-y-1 text-xs">
-          <li v-for="(finding, index) in result.findings" :key="index" :class="finding.fit === 'does_not_fit' ? 'text-destructive' : finding.fit === 'unknown' ? 'text-amber-700 dark:text-amber-300' : 'text-muted-foreground'">
+          <li v-for="(finding, index) in result.findings" :key="index" :class="finding.fit === 'does_not_fit' ? 'text-destructive' : finding.fit === 'unknown' ? 'text-status-warn' : 'text-muted-foreground'">
             {{ finding.reason }}
           </li>
         </ul>

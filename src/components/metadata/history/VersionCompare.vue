@@ -150,7 +150,7 @@ const same = computed(() => Boolean(result.value?.from) && result.value?.from ==
                         <span v-for="value in property.before" :key="value" class="block [overflow-wrap:anywhere]">{{ value }}</span>
                       </template>
                     </td>
-                    <td class="bg-emerald-500/5 px-3 py-2 text-xs">
+                    <td class="bg-status-ok/5 px-3 py-2 text-xs">
                       <template v-if="property.multiple">
                         <span class="text-muted-foreground">{{ property.after.length ? 'Added:' : 'Nothing added' }}</span>
                         <span v-for="value in property.after" :key="value" class="block [overflow-wrap:anywhere]">{{ value }}</span>

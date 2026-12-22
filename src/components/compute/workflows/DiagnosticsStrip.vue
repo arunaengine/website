@@ -43,7 +43,7 @@ const SOURCES = { text: 'Text', check: 'Check', node: 'Node' } as const
       <span v-if="!diagnostics.length" class="inline-flex items-center gap-1.5 text-muted-foreground" data-no-problems><CircleCheck v-if="checked" class="size-3.5 text-status-ok" aria-hidden="true" />{{ checked ? 'None found' : 'None so far' }}</span>
       <span class="ml-auto flex items-center gap-1.5 text-muted-foreground">
         <template v-if="validating"><Spinner class="size-3" /> Checking on the node</template>
-        <span v-else-if="validateError" class="text-amber-700 dark:text-amber-300">Node check failed: {{ validateError }}</span>
+        <span v-else-if="validateError" class="text-status-warn">Node check failed: {{ validateError }}</span>
         <template v-else-if="checked">Checked on the node</template>
       </span>
     </div>

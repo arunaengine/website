@@ -299,7 +299,7 @@ function reasonTone(link: RepositoryLink): string {
           </div>
           <p v-if="link.reason || link.status === 'failed'" class="text-xs" :class="reasonTone(link)">{{ failureText(link.reason, isPullLink(link)) }}</p>
           <RequirementFindings v-if="link.reason === 'requirements_unmet' && link.findings?.length" :findings="link.findings" />
-          <p v-if="link.warning" class="text-xs text-amber-700 dark:text-amber-400">{{ link.warning }}</p>
+          <p v-if="link.warning" class="text-xs text-status-warn">{{ link.warning }}</p>
 
           <dl class="grid gap-x-4 gap-y-1 text-xs sm:grid-cols-[auto_1fr]">
             <dt class="text-muted-foreground">{{ identifierName(link.identifier_kind, true) }}</dt>

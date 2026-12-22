@@ -42,7 +42,7 @@ function open() {
     />
     <span
       class="pointer-events-none absolute inset-0 flex items-center justify-between rounded-md border bg-field px-3 text-sm shadow-sm group-focus-within/date:hidden"
-      :class="[words ? 'text-foreground' : 'text-muted-foreground', invalid === 'error' ? 'border-destructive' : invalid === 'warning' ? 'border-amber-500/70' : 'border-input']"
+      :class="[words ? 'text-foreground' : 'text-muted-foreground', invalid === 'error' ? 'border-destructive' : invalid === 'warning' ? 'border-status-warn/70' : 'border-input']"
       aria-hidden="true"
     >
       {{ words || 'Choose a date' }} <CalendarDays class="size-4 text-muted-foreground" />

@@ -161,7 +161,7 @@ async function confirmImport() {
       </button>
       <span class="flex items-center gap-1">
         <Button variant="ghost" size="icon-sm" :disabled="!hasCrate" aria-label="Copy JSON-LD to clipboard" title="Copy JSON-LD" @click="copyCrate">
-          <Check v-if="copied" class="size-3.5 text-emerald-600 dark:text-emerald-400" />
+          <Check v-if="copied" class="size-3.5 text-status-ok" />
           <Copy v-else class="size-3.5" />
         </Button>
         <Button variant="ghost" size="icon-sm" :disabled="!hasCrate" aria-label="Download ro-crate-metadata.json" title="Download ro-crate-metadata.json" @click="downloadCrateJson(crate)">
@@ -210,7 +210,7 @@ async function confirmImport() {
         <div class="flex items-center gap-2 font-medium text-foreground">
           <FileJson class="h-3.5 w-3.5 shrink-0 text-primary" />
           {{ pendingImport.source }}: {{ pendingImport.rootName }}
-          <span v-if="pendingImport.specVersion" class="ml-auto shrink-0 rounded-full border border-emerald-500/30 bg-emerald-500/5 px-2 py-0.5 text-xs font-medium text-emerald-700 dark:text-emerald-300">
+          <span v-if="pendingImport.specVersion" class="ml-auto shrink-0 rounded-full border border-status-ok/30 bg-status-ok/5 px-2 py-0.5 text-xs font-medium text-status-ok">
             RO-Crate {{ pendingImport.specVersion }}
           </span>
         </div>
@@ -242,7 +242,7 @@ async function confirmImport() {
         </div>
       </div>
 
-      <div v-if="importedSummary" class="rounded-md border border-emerald-500/30 bg-emerald-500/5 px-3 py-2 text-xs text-emerald-700 dark:text-emerald-300">
+      <div v-if="importedSummary" class="rounded-md border border-status-ok/30 bg-status-ok/5 px-3 py-2 text-xs text-status-ok">
         <div class="flex items-center gap-2 font-medium">
           <CheckCircle2 class="h-3.5 w-3.5" />
           Imported {{ importedSummary.rootName }} ({{ importedSummary.entityCount }} {{ importedSummary.entityCount === 1 ? 'entity' : 'entities' }}).

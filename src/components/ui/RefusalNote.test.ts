@@ -22,6 +22,6 @@ describe('refusal note', () => {
   })
 
   it('tints a warning amber', async () => {
-    expect(await render('Still waiting.', 'warning')).toContain('amber')
+    expect(await render('Still waiting.', 'warning')).toContain('status-warn')
   })
 })

@@ -335,7 +335,7 @@ watch(
                   :shard-count-locked="selectedIsJobFamily"
                 />
                 <p v-if="saveError" class="text-xs text-destructive">{{ saveError }}</p>
-                <p v-else-if="saveMessage" class="text-xs text-emerald-700 dark:text-emerald-300">{{ saveMessage }}</p>
+                <p v-else-if="saveMessage" class="text-xs text-status-ok">{{ saveMessage }}</p>
                 <div class="flex flex-wrap items-center gap-2">
                   <Button size="sm" :disabled="!strategyDirty || busy" @click="saveStrategy">Save rule</Button>
                   <Button variant="ghost" size="sm" :disabled="!strategyDirty || busy" @click="resetStrategy">Reset</Button>

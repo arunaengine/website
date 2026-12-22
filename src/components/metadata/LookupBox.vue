@@ -188,7 +188,7 @@ onScopeDispose(() => {
         </button>
       </li>
     </ul>
-    <p v-else-if="status === 'offline' || status === 'error'" class="text-xs text-amber-700 dark:text-amber-300">
+    <p v-else-if="status === 'offline' || status === 'error'" class="text-xs text-status-warn">
       {{ registryName }} is unavailable. Continue with the manual form below.
     </p>
     <p v-else-if="searched && !loading" class="text-xs text-muted-foreground">

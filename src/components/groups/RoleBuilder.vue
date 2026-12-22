@@ -195,7 +195,7 @@ async function submit() {
           class="mt-1.5"
           @update:model-value="(value: string) => (isPublic = value === 'everyone')"
         />
-        <p v-if="isPublic" class="mt-1.5 flex items-start gap-1.5 text-xs text-amber-800 dark:text-amber-300">
+        <p v-if="isPublic" class="mt-1.5 flex items-start gap-1.5 text-xs text-status-warn">
           <Globe class="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           <span>
             A public role can only view. Anyone, including visitors who are not signed in, can read what it

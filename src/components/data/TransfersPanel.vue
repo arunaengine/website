@@ -151,14 +151,14 @@ function transferLabel(item: UploadQueueItem): string {
         />
         <p
           v-if="item.overwrite && item.state !== 'error' && item.state !== 'canceled'"
-          class="flex items-center gap-1 text-xs text-amber-700 dark:text-amber-400"
+          class="flex items-center gap-1 text-xs text-status-warn"
         >
           <AlertTriangle class="h-3 w-3 shrink-0" /> Overwrites existing file
         </p>
         <p
           v-if="item.error"
           class="break-words text-xs"
-          :class="item.state === 'uploading' ? 'text-muted-foreground' : item.pausedForSession ? 'text-amber-700 dark:text-amber-400' : 'text-destructive'"
+          :class="item.state === 'uploading' ? 'text-muted-foreground' : item.pausedForSession ? 'text-status-warn' : 'text-destructive'"
         >{{ item.error }}</p>
         <div v-if="item.state === 'error' || item.state === 'canceled'" class="flex items-center gap-2">
           <button class="text-xs font-medium text-primary hover:underline" @click="queue.retry(item)">Retry</button>

@@ -372,7 +372,7 @@ function remove(row: SyncRow) {
             Data the source only points at is fetched before it is sent, so a large source can stay
             queued for a while.
           </p>
-          <p v-if="awaitingKey(row)" class="mt-1 text-xs text-amber-700 dark:text-amber-300">
+          <p v-if="awaitingKey(row)" class="mt-1 text-xs text-status-warn">
             {{ awaitingKey(row) }} {{ awaitingKey(row) === 1 ? 'copy is' : 'copies are' }} waiting for the source
             bucket to be unlocked.
           </p>

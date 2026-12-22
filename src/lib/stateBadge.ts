@@ -32,8 +32,8 @@ export function toneVariant(tone: StateTone): BadgeVariant {
 const TONE_DOT: Record<StateTone, string> = {
   idle: 'bg-muted-foreground/50',
   progress: 'bg-aruna-sky',
-  done: 'bg-emerald-500',
-  attention: 'bg-amber-500',
+  done: 'bg-status-ok',
+  attention: 'bg-status-warn',
   failed: 'bg-destructive',
   count: 'bg-border',
   info: 'bg-aruna-aqua',

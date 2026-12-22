@@ -260,7 +260,7 @@ async function run() {
                 :key="entry.pointer"
                 type="button"
                 class="rounded-full border px-2 py-0.5 text-xs"
-                :class="entry.ready ? 'border-emerald-500/30 bg-emerald-500/5 text-emerald-700 dark:text-emerald-300' : 'border-amber-500/30 bg-amber-500/5 text-amber-800 dark:text-amber-300'"
+                :class="entry.ready ? 'border-status-ok/30 bg-status-ok/5 text-status-ok' : 'border-status-warn/30 bg-status-warn/5 text-status-warn'"
                 @click="showField(entry.pointer)"
               >
                 {{ entry.title }}: {{ entry.ready ? 'Ready' : 'Needed' }}

@@ -167,7 +167,7 @@ const word = (status?: string | null) => (status || 'unknown').replace(/_/g, ' '
             <span
               v-if="statusProblem(backend.status)"
               class="text-xs"
-              :class="statusProblem(backend.status)!.failed ? 'text-destructive' : 'text-amber-700 dark:text-amber-300'"
+              :class="statusProblem(backend.status)!.failed ? 'text-destructive' : 'text-status-warn'"
             >{{ statusProblem(backend.status)!.word }}</span>
           </div>
           <div class="mt-1">

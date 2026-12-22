@@ -174,7 +174,7 @@ function pickRemote(hit: TermHit) {
     class="mt-1.5 rounded-md border border-border bg-muted/20 px-2.5 py-2"
   >
     <p v-if="heading" class="mb-1 flex items-center gap-1 text-xs font-medium text-foreground">
-      <Lightbulb class="h-3 w-3 shrink-0 text-amber-500" /> {{ heading }}
+      <Lightbulb class="h-3 w-3 shrink-0 text-status-warn" /> {{ heading }}
     </p>
     <ul v-if="matches.length" class="space-y-0.5">
       <li v-for="term in matches" :key="term.uri">

@@ -316,7 +316,7 @@ async function save() {
           </template>
 
           <RefusalNote v-if="refusal" :message="refusal" />
-          <p v-else-if="saved" class="text-emerald-700 dark:text-emerald-300">{{ saved }}</p>
+          <p v-else-if="saved" class="text-status-ok">{{ saved }}</p>
         </div>
 
         <DialogFooter>

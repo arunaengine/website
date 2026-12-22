@@ -107,7 +107,7 @@ async function apply(): Promise<void> {
     <RefusalNote v-if="failure" :message="failure" />
 
     <Notice v-if="joined" tone="info" class="flex items-start gap-2">
-      <Check class="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" />
+      <Check class="mt-0.5 h-3.5 w-3.5 shrink-0 text-status-ok" />
       <span class="min-w-0 break-all text-muted-foreground">
         Enrolled as <NodeLabel v-if="joined.nodeId" :node-id="joined.nodeId" /><template v-else>a user node</template><span
           v-if="joined.realm"

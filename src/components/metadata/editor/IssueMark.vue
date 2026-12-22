@@ -15,7 +15,7 @@ const KIND: Record<IssueSeverity, string> = { error: 'Requirement', warning: 'Re
       :key="issue.key"
       :data-issue="issue.key"
       class="flex scroll-mt-24 items-start gap-1.5 text-xs"
-      :class="issue.severity === 'error' ? 'text-destructive' : 'text-amber-700 dark:text-amber-300'"
+      :class="issue.severity === 'error' ? 'text-destructive' : 'text-status-warn'"
     >
       <CircleAlert v-if="issue.severity === 'error'" class="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
       <TriangleAlert v-else class="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />

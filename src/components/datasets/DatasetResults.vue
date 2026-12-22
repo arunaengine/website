@@ -104,7 +104,7 @@ function bucketHitRoute(hit: BucketSearchHit): RouteLocationRaw {
       <h2 class="font-display text-sm font-semibold text-foreground">Buckets</h2>
       <Spinner v-if="bucketsSearching" show-label label="Searching…" />
       <span v-else class="text-xs text-muted-foreground">{{ bucketResults.length }}</span>
-      <span v-if="bucketsPartial && !bucketsSearching" role="status" class="flex items-center gap-1 text-xs text-amber-700 dark:text-amber-400">
+      <span v-if="bucketsPartial && !bucketsSearching" role="status" class="flex items-center gap-1 text-xs text-status-warn">
         <AlertTriangle class="h-3.5 w-3.5" />
         {{ bucketNodesQueried - bucketNodesFailed }} of {{ bucketNodesQueried }} nodes answered
       </span>

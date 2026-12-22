@@ -11,7 +11,7 @@ const emit = defineEmits<{ (e: 'configure', id: string): void }>()
 </script>
 
 <template>
-  <div class="surface w-[260px] text-left" :class="data.warning ? 'border-amber-500/70' : ''" :data-stage="data.name">
+  <div class="surface w-[260px] text-left" :class="data.warning ? 'border-status-warn/70' : ''" :data-stage="data.name">
     <div class="relative flex items-center gap-2 px-3 pt-2">
       <Handle :id="FLOW_IN" type="target" :position="Position.Left" :connectable="false" />
       <IconTile :icon="STEP_ICONS[data.stageKind]" size="sm" />
@@ -23,6 +23,6 @@ const emit = defineEmits<{ (e: 'configure', id: string): void }>()
       <Handle :id="FLOW_OUT" type="source" :position="Position.Right" :connectable="false" />
     </div>
     <p class="px-3 pb-2.5 pt-1.5 text-xs text-foreground">{{ data.line }}</p>
-    <p v-if="data.warning" class="border-t border-border-subtle px-3 py-1.5 text-xs text-amber-800 dark:text-amber-300">{{ data.warning }}</p>
+    <p v-if="data.warning" class="border-t border-border-subtle px-3 py-1.5 text-xs text-status-warn">{{ data.warning }}</p>
   </div>
 </template>

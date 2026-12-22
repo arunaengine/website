@@ -26,7 +26,7 @@ function field(finding: ProfileValidationFinding): string {
     <li
       v-for="(finding, index) in ordered"
       :key="index"
-      :class="finding.severity === 'violation' ? 'text-destructive' : finding.severity === 'warning' ? 'text-amber-700 dark:text-amber-400' : 'text-muted-foreground'"
+      :class="finding.severity === 'violation' ? 'text-destructive' : finding.severity === 'warning' ? 'text-status-warn' : 'text-muted-foreground'"
     >
       <span class="font-medium">{{ findingHeading(finding) }}:</span>
       <span v-if="field(finding)" class="font-mono"> {{ field(finding) }}</span>

@@ -267,7 +267,7 @@ const when = (ms: number | null): string => (ms ? relativeTime(new Date(ms).toIS
           v-for="({ entry, folder }, index) in shownDecisions"
           :key="`decision-${index}`"
           class="flex items-start gap-3 px-5 py-2.5 text-xs"
-          :class="entry.outcome === 'failed' ? 'text-destructive' : entry.outcome === 'stale' ? 'text-amber-700 dark:text-amber-300' : 'text-foreground'"
+          :class="entry.outcome === 'failed' ? 'text-destructive' : entry.outcome === 'stale' ? 'text-status-warn' : 'text-foreground'"
         >
           <History class="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted-foreground" />
           <span class="min-w-0 flex-1">

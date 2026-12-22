@@ -156,12 +156,12 @@ function addAddress() {
           <p class="mt-0.5 text-xs text-muted-foreground">{{ registryMeta(entry) }}</p>
           <p v-if="entry.totals" class="mt-0.5 text-xs text-muted-foreground">{{ totalsLine(entry.totals) }}</p>
           <p v-if="!entry.verified" class="mt-0.5 text-xs text-muted-foreground">The registry could not reach this realm.</p>
-          <p v-else-if="entry.stale" class="mt-0.5 text-xs text-amber-700 dark:text-amber-300">Counts may be out of date.</p>
+          <p v-else-if="entry.stale" class="mt-0.5 text-xs text-status-warn">Counts may be out of date.</p>
         </div>
         <button
           type="button"
           class="mt-1 text-muted-foreground transition-colors hover:text-foreground"
-          :class="savedIds.has(entry.realm.realmId) && 'text-amber-500 hover:text-amber-600'"
+          :class="savedIds.has(entry.realm.realmId) && 'text-primary hover:text-primary'"
           :aria-label="savedIds.has(entry.realm.realmId) ? `Remove ${entry.realm.name} from saved realms` : `Save ${entry.realm.name}`"
           :aria-pressed="savedIds.has(entry.realm.realmId)"
           :disabled="Boolean(busyKey)"
@@ -192,7 +192,7 @@ function addAddress() {
       </div>
       <button
         type="button"
-        class="mt-1 text-amber-500 transition-colors hover:text-amber-600"
+        class="mt-1 text-primary transition-colors hover:text-foreground"
         :aria-label="`Remove ${realm.name} from saved realms`"
         aria-pressed="true"
         @click="toggleStar(realm)"

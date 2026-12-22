@@ -294,7 +294,7 @@ async function runPrunePass() {
               placeholder="Filter by hex sync topic"
               class="h-8 font-mono"
             />
-            <p v-if="topicInvalid" class="mt-1 text-xs text-amber-700 dark:text-amber-300">
+            <p v-if="topicInvalid" class="mt-1 text-xs text-status-warn">
               Topics are even-length hex strings; the filter is not applied.
             </p>
           </div>
@@ -439,7 +439,7 @@ async function runPrunePass() {
                 <span class="truncate">{{ inspected.record.id }}</span>
                 <CopyButton :value="inspected.record.id" label="Copy record id" />
               </div>
-              <p v-if="inspectError" class="text-xs text-amber-700 dark:text-amber-300">
+              <p v-if="inspectError" class="text-xs text-status-warn">
                 Refresh failed ({{ inspectError }}), showing the listed state.
               </p>
             </div>

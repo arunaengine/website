@@ -40,7 +40,7 @@ function open() {
     <span
       v-if="assistantUnread || assistantWarning"
       data-unread
-      class="absolute -right-0.5 -top-0.5 size-3 rounded-full bg-amber-500 ring-2 ring-background"
+      class="absolute -right-0.5 -top-0.5 size-3 rounded-full bg-status-warn ring-2 ring-background"
     />
   </button>
 </template>

@@ -65,9 +65,9 @@ const stateLabel = computed(() => {
 // cell shows the shared spinner instead.
 const RUN_MARKS = {
   queued: { icon: Clock, tint: 'text-muted-foreground' },
-  done: { icon: Check, tint: 'text-emerald-600 dark:text-emerald-400' },
+  done: { icon: Check, tint: 'text-status-ok' },
   error: { icon: CircleAlert, tint: 'text-destructive' },
-  interrupted: { icon: Ban, tint: 'text-amber-600 dark:text-amber-400' },
+  interrupted: { icon: Ban, tint: 'text-status-warn' },
 } as const
 const runMark = computed(() => {
   const state = runState.value

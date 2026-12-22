@@ -223,7 +223,7 @@ const invalidState = computed<'error' | 'warning' | undefined>(() => {
 // Checkbox lists and switch rows draw their own bordered box; tint it the same way.
 const invalidBoxClass = computed(() => {
   if (invalidState.value === 'error') return 'border-destructive'
-  if (invalidState.value === 'warning') return 'border-amber-500/70'
+  if (invalidState.value === 'warning') return 'border-status-warn/70'
   return undefined
 })
 
@@ -409,7 +409,7 @@ function update(value: unknown) {
     <p v-if="showDescription" class="mt-1 text-xs text-muted-foreground">{{ control.description }}</p>
     <p v-if="constraintHint" class="mt-1 text-xs text-muted-foreground">{{ constraintHint }}</p>
     <template v-for="violation in violations ?? []" :key="violation.ruleId + violation.pointer">
-      <p class="mt-1 text-xs" :class="violation.severity === 'error' ? 'text-destructive' : 'text-amber-800 dark:text-amber-300'">
+      <p class="mt-1 text-xs" :class="violation.severity === 'error' ? 'text-destructive' : 'text-status-warn'">
         {{ violation.message }}
       </p>
       <p v-if="violation.hint" class="text-xs text-muted-foreground">{{ violation.hint }}</p>

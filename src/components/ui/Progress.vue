@@ -20,8 +20,8 @@ const props = withDefaults(
 const clamped = computed(() => Math.max(0, Math.min(props.max, props.value ?? 0)))
 const pct = computed(() => (clamped.value / props.max) * 100)
 const tone = computed(() => {
-  if (pct.value >= props.critical) return 'bg-rose-500'
-  if (pct.value >= props.warn) return 'bg-amber-500'
+  if (pct.value >= props.critical) return 'bg-status-failed'
+  if (pct.value >= props.warn) return 'bg-status-warn'
   return 'bg-aruna-gradient'
 })
 </script>

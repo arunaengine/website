@@ -125,7 +125,7 @@ const theme = EditorView.theme({
   '.cm-wf-gutter .cm-gutterElement': { width: '14px', textAlign: 'center' },
   '.cm-wf-mark': { fontWeight: '700', cursor: 'help' },
   '.cm-wf-error': { color: 'hsl(var(--destructive))' },
-  '.cm-wf-warning, .cm-wf-info': { color: 'var(--color-amber-600, #d97706)' },
+  '.cm-wf-warning, .cm-wf-info': { color: 'hsl(var(--status-warn))' },
   '.cm-wf-line-error': { backgroundColor: 'hsl(var(--destructive) / 0.08)' },
   '.cm-wf-line-warning': { backgroundColor: 'hsl(var(--muted) / 0.6)' },
   '.cm-activeLine': { backgroundColor: 'hsl(var(--muted) / 0.5)' },

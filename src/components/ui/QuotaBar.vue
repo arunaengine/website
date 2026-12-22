@@ -107,7 +107,7 @@ const tone = computed(() => {
       <!-- Ceiling marker, only visible once usage overflowed past the cap. -->
       <span
         v-if="ceilingPct != null && ceilingPct < 100"
-        class="absolute inset-y-0 w-px bg-rose-600/70"
+        class="absolute inset-y-0 w-px bg-status-failed/70"
         :style="{ left: `${ceilingPct}%` }"
       />
     </div>

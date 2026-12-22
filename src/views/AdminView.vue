@@ -457,7 +457,7 @@ async function save() {
           <div class="min-w-0 text-xs">
             <span v-if="saveError" class="text-destructive">{{ saveError }}</span>
             <span v-else-if="invalid" class="text-destructive">{{ clientErrors[0] }}</span>
-            <span v-else-if="saveMessage" class="text-emerald-700 dark:text-emerald-300">{{ saveMessage }}</span>
+            <span v-else-if="saveMessage" class="text-status-ok">{{ saveMessage }}</span>
             <span v-else-if="dirty" class="text-muted-foreground">Unsaved changes, replaces the entire realm quota policy.</span>
             <span v-else class="text-muted-foreground">All changes saved.</span>
           </div>

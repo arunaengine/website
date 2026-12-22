@@ -36,7 +36,7 @@ describe('IssueMark', () => {
     const { items, lines } = await render([advised, { ...advised, key: 'c', message: 'Add keywords.' }])
 
     expect(lines).toEqual(['Recommendation: Add a license.', 'Recommendation: Add keywords.'])
-    expect(items.every((item) => String(item.props.class).includes('text-amber-700'))).toBe(true)
+    expect(items.every((item) => String(item.props.class).includes('text-status-warn'))).toBe(true)
   })
 
   it('renders nothing without issues', async () => {

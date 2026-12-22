@@ -120,7 +120,7 @@ async function confirmRemove() {
         <p class="text-sm font-medium text-foreground">Private vault secrets</p>
         <p class="text-xs text-muted-foreground">Sealed with your passphrase only. No node can read them.</p>
       </div>
-      <span class="text-xs tabular-nums" :class="nearlyFull ? 'text-amber-700 dark:text-amber-300' : 'text-muted-foreground'" data-capacity>{{ capacity }}</span>
+      <span class="text-xs tabular-nums" :class="nearlyFull ? 'text-status-warn' : 'text-muted-foreground'" data-capacity>{{ capacity }}</span>
       <Button size="sm" variant="outline" data-add-private @click="openEdit(null)"><Plus class="size-3.5" /> Add</Button>
     </div>
 
