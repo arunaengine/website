@@ -136,7 +136,7 @@ const cuts = {
   'quick-search': null,
   'group-detail': () => [part('Buckets')],
   'data-browser': () => [main.getByRole('heading', { name: 'Files', exact: true }), main.locator('[data-tour="bucket-dropzone"]')],
-  'dataset-editor': () => [main.getByRole('heading', { name: 'General', exact: true }), main.locator('[data-tutorial="dataset-name"]'), main.locator('[data-tutorial="dataset-profile"]')],
+  'dataset-editor': () => [main.getByRole('heading', { name: 'About', exact: true }), main.locator('[data-tutorial="dataset-name"]'), main.locator('[data-tutorial="dataset-profile"]')],
   'dataset-detail': () => [part('About')],
   'datasets-catalog': () => [main.getByRole('link', { name: 'Taxonomy assignment of the survey' }).locator('xpath=ancestor::li[1]'), main.getByRole('link', { name: 'Root imaging time series' }).locator('xpath=ancestor::li[1]')],
   'run-detail': () => [dialogPart('Progress')],
