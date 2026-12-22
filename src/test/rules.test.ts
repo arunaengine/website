@@ -20,6 +20,7 @@ const WORDS_EXEMPT = new Set([
 // Entries disabled only while their own request runs; the action stays possible.
 const MENUS_ALLOWED: Array<{ file: string; disabled: string; reason: string }> = [
   { file: 'src/components/compute/starts/WorkflowActions.vue', disabled: 'busy', reason: 'the delete of this workflow runs' },
+  { file: 'src/components/metadata/editor/EntityHeader.vue', disabled: 'rorBusy', reason: 'the lookup of the organization runs' },
   { file: 'src/components/metadata/view/DatasetActions.vue', disabled: 'workflowBusy', reason: 'the workflow run starts' },
   { file: 'src/components/notebook/NotebookFiles.vue', disabled: 'staging', reason: 'the copy into the workspace runs' },
   { file: 'src/components/notebook/NotebookFiles.vue', disabled: 'copyBusy', reason: 'the copy runs' },
