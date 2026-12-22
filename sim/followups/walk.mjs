@@ -115,7 +115,7 @@ async function studioForms(session) {
     await page.getByRole('heading', { name: 'Limits', exact: true }).locator('xpath=ancestor::*[.//button[normalize-space()="Change"]][1]').getByRole('button', { name: 'Change' }).click()
     const form = dialog(session, /Limits/)
     const text = await form.innerText()
-    const ok = text.split("An empty field takes the node's default.").length === 2 && !text.includes("Empty keeps the node's default.")
+    const ok = text.split("Blank uses node default").length === 2 && !text.includes("Empty keeps the node's default.")
     await form.getByRole('button', { name: 'Cancel' }).click()
     return ok
   })
@@ -165,7 +165,7 @@ async function copyStart(session) {
   const { page } = session
   await open(session, '/app/compute/workflows/new')
   await act(session, 'a copy keeps the triggers of its source and says it starts nothing until approved', async () => {
-    await page.getByRole('button', { name: 'Start from a copy' }).click()
+    await page.getByRole('button', { name: 'From copy' }).click()
     await page.getByRole('dialog').getByRole('button', { name: 'Copy Nightly quality check' }).click()
     await page.waitForURL(/copy=/)
     await session.settle()
@@ -379,8 +379,8 @@ async function copyStarts(session, person) {
     if (request.method() !== 'GET' && /\/compute\/(automations|workflows)/.test(request.url())) writes.push(`${request.method()} ${request.url().replace(base, '')}`)
   }
   page.on('request', count)
-  await act(session, `${person}: Start from a copy offers Share checked reads once`, async () => {
-    await page.getByRole('button', { name: 'Start from a copy' }).click()
+  await act(session, `${person}: From copy offers Share checked reads once`, async () => {
+    await page.getByRole('button', { name: 'From copy' }).click()
     const form = page.getByRole('dialog')
     await form.getByRole('button', { name: 'Copy Share checked reads' }).waitFor()
     const names = await form.locator('li span').allInnerTexts()
@@ -436,8 +436,8 @@ async function bucketPage(session) {
     await made.waitFor({ state: 'detached' })
     await session.settle()
     await mount.getByRole('button', { name: 'Linux', exact: true }).click()
-    await mount.getByRole('button', { name: /Enroll a computer/ }).click()
-    const enroll = dialog(session, /Enroll a computer/)
+    await mount.getByRole('button', { name: /Enroll computer/ }).click()
+    const enroll = dialog(session, /Enroll computer/)
     const key = await computerKey(await enroll.innerText())
     await enroll.getByLabel('Certificate').fill(key.pem)
     await enroll.getByLabel('Signature').fill(key.proof)

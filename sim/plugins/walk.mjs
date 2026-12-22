@@ -100,7 +100,7 @@ async function registry(session) {
   step('realm admin sees the published plugins', await page.locator('tr[data-plugin="dataset-announcer"]').isVisible())
   const bytes = artifact({ name: 'orcid-sync', version: '1.2.0', title: 'Sync ORCID works', triggers: ['timer', 'manual'], writes: true, connections: [{ name: 'orcid', url: 'https://pub.orcid.org/v3.0/', methods: ['GET'] }], settings: { every_hours: { kind: 'integer', default: 24 } }, manual: {}, secrets: [] })
   for (const [round, expected] of [[1, /Published orcid-sync 1\.2\.0/], [2, /already published with these bytes/]]) {
-    await page.getByRole('button', { name: 'Publish a version' }).first().click()
+    await page.getByRole('button', { name: 'Publish version' }).first().click()
     await dialog(page).locator('[data-plugin-file]').setInputFiles({ name: 'orcid-sync-1.2.0.wasm', mimeType: 'application/wasm', buffer: bytes })
     await dialog(page).getByRole('button', { name: /^Publish$/ }).click()
     await idle()
@@ -108,7 +108,7 @@ async function registry(session) {
   }
   const latest = await page.locator('tr[data-plugin="orcid-sync"] td').nth(2).innerText()
   step('the registry lists the new version as the latest', latest.trim() === '1.2.0', latest)
-  await page.getByRole('button', { name: 'Publish a version' }).first().click()
+  await page.getByRole('button', { name: 'Publish version' }).first().click()
   await dialog(page).locator('[data-plugin-file]').setInputFiles({ name: 'notes.wasm', mimeType: 'application/wasm', buffer: Buffer.from('not a plugin') })
   await dialog(page).getByRole('button', { name: /^Publish$/ }).click()
   await idle()
@@ -188,7 +188,7 @@ async function member(browser, plant) {
   const session = await signIn(browser, 'Lena Fischer', { theme: 'dark' })
   const { page, idle } = session
   await visit(session, `/app/groups/${plant}?tab=plugins`, 'member-plugins')
-  step('a member is told that only group admins see installs', await page.getByText('Only group admins see the plugins of a group').isVisible())
+  step('a member is told that only group admins see installs', await page.getByText('Group admins only').isVisible())
   await page.getByRole('button', { name: 'Published plugins' }).click()
   await idle()
   step('a member reads the published plugins', await page.locator('tr[data-plugin="chat-notify"]').isVisible())
@@ -201,7 +201,7 @@ async function member(browser, plant) {
 
 async function review(session) {
   const { page, idle } = session
-  await rowAction(session, 'dataset-announcer', 'Review the update')
+  await rowAction(session, 'dataset-announcer', 'Review update')
   const form = dialog(page)
   step('the review names what changes from the earlier version', await form.getByText('What changes from version 0.1.0').isVisible() && await form.getByText('Asked by').isVisible())
   step('the review says Reject takes no note', await form.getByText('The node keeps no note with a rejection.').isVisible())
@@ -211,7 +211,7 @@ async function review(session) {
   await form.getByRole('button', { name: /^Approve$/ }).click()
   await idle()
   step('approving lets it run again', await notice(page, 'Approved Announce new datasets. It runs again.').isVisible())
-  await rowAction(session, 'fastq-qc', 'Review the update')
+  await rowAction(session, 'fastq-qc', 'Review update')
   const older = await dialog(page).innerText()
   step('a waiting update the node names no asker for says Not stated', /Asked by\s+Not stated/.test(older) && /Asked on\s+Not stated/.test(older))
   await dialog(page).getByRole('button', { name: /^Reject$/ }).click()
@@ -263,7 +263,7 @@ async function runs(session, token, plant) {
 /** The follow-up of a finished job that waits for a failed run, the run's dialog with Retry, and a resolve that keeps the log. */
 async function waitingWork(session, token, admin) {
   const { page, idle } = session
-  const find = page.getByRole('searchbox', { name: 'Find a plugin' })
+  const find = page.getByRole('searchbox', { name: 'Find plugin' })
   await find.pressSequentially('Announce new')
   step('the search keeps the spaces a person types', (await find.inputValue()) === 'Announce new' && (await page.locator('tr[data-install]').count()) === 1)
   await find.fill('')
@@ -332,7 +332,7 @@ async function waitingWork(session, token, admin) {
 
 async function secretBlock(session) {
   const { page, idle } = session
-  await page.getByRole('button', { name: 'Install a plugin' }).click()
+  await page.getByRole('button', { name: 'Install plugin' }).click()
   await idle()
   const form = dialog(page)
   await form.getByRole('combobox', { name: 'Plugin' }).click()
@@ -357,7 +357,7 @@ async function featureOff(session, admin, plant) {
   await api(admin, '/system/realm/features', { method: 'PUT', body: JSON.stringify({ features: { plugins: { mode: 'scoped', default: true, groups: { [plant]: false } } } }) })
   await page.reload()
   await visit(session, `/app/groups/${plant}?tab=plugins`, 'group-plugins-off')
-  step('with plugins off for the group nothing is offered', await page.getByText('Plugins are off for Plant genomics').isVisible() && (await page.getByRole('button', { name: 'Install a plugin' }).count()) === 0)
+  step('with plugins off for the group nothing is offered', await page.getByText('Plugins are off for Plant genomics').isVisible() && (await page.getByRole('button', { name: 'Install plugin' }).count()) === 0)
   await api(admin, '/system/realm/features', { method: 'PUT', body: JSON.stringify({ features: {} }) })
 }
 

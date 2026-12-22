@@ -160,7 +160,7 @@ async function landed(session) {
 
 async function chartByHand(session, file = /metadata\/samples\.csv/) {
   const { page } = session
-  await choose(page, 'What it does', 'Shows a file as a chart')
+  await choose(page, 'Action', 'Shows a file as a chart')
   await choose(page, 'Bucket', 'plant-genomics-raw')
   await choose(page, 'File', file)
   await page.locator('[data-builder-sample]').waitFor()
@@ -210,7 +210,7 @@ try {
   // ── An upload form, by hand, on the second node that hosts applets ──────
   await attempt('a group admin builds an upload form by hand', async () => {
     await openBuilder(jonas)
-    await choose(page, 'What it does', 'Takes uploads')
+    await choose(page, 'Action', 'Takes uploads')
     await choose(page, 'Uploads go to', 'plant-genomics-raw')
     await page.locator('[data-builder-continue]').click()
     await page.getByRole('checkbox', { name: 'Notes' }).check()
@@ -219,7 +219,7 @@ try {
     step('the preview shows the form with its fields and two files', (await frame.locator('input[type=file]').count()) === 2 && (await frame.locator('input[data-label="Notes"]').count()) === 1)
     step('the form preview frame is as tall as the form', await previewFits(page))
     await page.locator('[data-builder-continue]').click()
-    await choose(page, 'Who may open it', /^Members of/)
+    await choose(page, 'Access after approval', /^Members of/)
     await page.locator('[data-builder-continue]').click()
     await shot(jonas, '4-form')
     await nameAndSave(jonas, 'Submit plates', { node: 'Marburg storage' })
@@ -231,7 +231,7 @@ try {
   // ── A table kept in a Dataset that exists, chosen on purpose ─────────────
   await attempt('a group admin keeps the files in a Dataset that exists', async () => {
     await openBuilder(jonas)
-    await choose(page, 'What it does', 'Shows a file as a table people can search')
+    await choose(page, 'Action', 'Shows a file as a table people can search')
     await choose(page, 'Bucket', 'plant-genomics-raw')
     await choose(page, 'File', /metadata\/samples\.csv/)
     await page.locator('[data-builder-sample]').waitFor()
@@ -267,7 +267,7 @@ try {
     const before = (await api(token, `/applets?group_id=${plant}`)).body.items.length
     const datasets = Object.keys(await histories(token)).length
     await openBuilder(jonas)
-    await choose(page, 'What it does', 'Shows a file as a table people can search')
+    await choose(page, 'Action', 'Shows a file as a table people can search')
     await choose(page, 'Bucket', 'plant-genomics-raw')
     await choose(page, 'File', /metadata\/samples\.csv/)
     await page.locator('[data-builder-sample]').waitFor()
@@ -311,7 +311,7 @@ try {
   // ── The node stops answering while the applet is made ──────────────────
   await attempt('a node that stops answering while the applet is made', async () => {
     await openBuilder(jonas)
-    await choose(page, 'What it does', 'Takes uploads')
+    await choose(page, 'Action', 'Takes uploads')
     await choose(page, 'Uploads go to', 'plant-genomics-raw')
     for (let index = 0; index < 3; index++) await page.locator('[data-builder-continue]').click()
     let held = 0
@@ -342,7 +342,7 @@ try {
   // ── With the assistant: answer, change earlier answers, reload ─────────
   await attempt('a group admin builds with the assistant', async () => {
     await openBuilder(jonas)
-    await page.getByRole('button', { name: 'Build with the assistant' }).click()
+    await page.getByRole('button', { name: 'Assistant' }).click()
     const composer = page.getByRole('textbox', { name: 'Message' })
     await composer.waitFor()
     step('the assistant opens with a start in its message box', (await composer.inputValue()).includes('Help me build this applet'))
@@ -376,12 +376,12 @@ try {
     await asked('What should people see?')
     await answer(/^Bar chart/)
     await page.locator('.assistant-markdown', { hasText: 'That is how it is already.' }).last().waitFor()
-    await asked('Who may open it')
+    await asked('Access after approval')
     const pending = await page.getByRole('button', { name: 'Approve', exact: true }).filter({ visible: true }).count()
     step('a proposal that changes nothing asks for no approval and goes on', pending === 0, `${pending} approvals open`)
     await answer(/^Members of/)
     lines = await approve()
-    step('who may open it says the place and what it was', lines.join() === 'Who may open it: Members of Plant genomics, was Only me and approvers for now', lines.join(' | '))
+    step('who may open it says the place and what it was', lines.join() === 'Access after approval: Members of Plant genomics, was Only me and approvers for now', lines.join(' | '))
     await asked('Where should its files be kept?')
     const offered = await card().getByRole('button').allInnerTexts()
     step('the assistant proposes a new Dataset first', offered[0]?.trim() === 'A new Dataset for its files', offered.join(' | '))
@@ -416,10 +416,10 @@ try {
     lines = await approve()
     step('a typed chart: the change and the line agree', lines.some((entry) => entry.startsWith('Chart: Line chart')) && (await line(page, 'look')).includes('Chart: Line chart. Across: collected. Value: yield_g'), lines.join(' | '))
     await typed('Change who may open it')
-    await asked('Who may open it')
+    await asked('Access after approval')
     await answer('Anyone with the address')
     lines = await approve()
-    step('another access: the change and the line agree', lines.join() === 'Who may open it: Anyone with the address, was Members of Plant genomics' && (await line(page, 'who')) === 'Anyone with the address', lines.join(' | '))
+    step('another access: the change and the line agree', lines.join() === 'Access after approval: Anyone with the address, was Members of Plant genomics' && (await line(page, 'who')) === 'Anyone with the address', lines.join(' | '))
     await typed('Change the name')
     await asked('What should it be called?')
     await typed('Yield report')
@@ -429,17 +429,17 @@ try {
     await asked('What should the applet do?')
     await answer('Shows a file as a table people can search')
     lines = await approve()
-    step('another kind: the change and the lines agree', lines.some((entry) => entry.startsWith('What it does: Shows a file as a table')) && (await line(page, 'data')).includes('table people can search'), lines.join(' | '))
+    step('another kind: the change and the lines agree', lines.some((entry) => entry.startsWith('Action: Shows a file as a table')) && (await line(page, 'data')).includes('table people can search'), lines.join(' | '))
     await typed('Change the file')
     await asked('Which file should the table show?')
     await answer(/^processed\/S01_counts\.tsv/)
     lines = await approve()
     step('another file: the change and the lines agree', lines.some((entry) => entry.startsWith('File: processed/S01_counts.tsv')) && (await line(page, 'data')).includes('S01_counts.tsv') && (await line(page, 'look')).includes('gene_id'), lines.join(' | '))
     await typed('Change who may open it')
-    await asked('Who may open it')
+    await asked('Access after approval')
     await typed('members')
     lines = await approve()
-    step('a typed access: the change and the line agree', lines.join() === 'Who may open it: Members of Plant genomics, was Anyone with the address' && (await line(page, 'who')) === 'Members of Plant genomics', lines.join(' | '))
+    step('a typed access: the change and the line agree', lines.join() === 'Access after approval: Members of Plant genomics, was Anyone with the address' && (await line(page, 'who')) === 'Members of Plant genomics', lines.join(' | '))
     await typed('Change where its files are kept')
     await asked('Where should its files be kept?')
     const other = (await card().getByRole('button').allInnerTexts()).map((entry) => entry.trim())[1]
@@ -467,7 +467,7 @@ try {
   sessions.push(writer)
   await attempt('a member who may not create a Dataset', async () => {
     await openBuilder(writer)
-    await choose(writer.page, 'What it does', 'Takes uploads')
+    await choose(writer.page, 'Action', 'Takes uploads')
     await choose(writer.page, 'Uploads go to', 'plant-genomics-raw')
     for (let index = 0; index < 3; index++) await writer.page.locator('[data-builder-continue]').click()
     const words = await text(writer.page.locator('[data-builder-source]'))

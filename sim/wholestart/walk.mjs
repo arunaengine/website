@@ -239,7 +239,7 @@ async function goneEvent(session, label, world, token) {
   await page.locator('[data-start-kept]').click()
   await page.getByText('1 run started.').waitFor()
   await session.idle()
-  await page.locator('tr[data-event-row="started"]').getByRole('link', { name: 'Open the run' }).first().click()
+  await page.locator('tr[data-event-row="started"]').getByRole('link', { name: 'Open run' }).first().click()
   await page.waitForURL(/workflow-starts\//)
   await session.idle()
   await page.getByRole('button', { name: 'Cancel run' }).click()

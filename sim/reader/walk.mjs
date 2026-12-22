@@ -87,7 +87,7 @@ async function asReader(session) {
   await act(session, label, 'reads a dataset without Edit or Change, with the Git commands to clone', async () => {
     await open(session, dataset)
     if (!(await offers(session, ['Watch', 'Export'], [/^Edit( dataset)?$/, /^Change$/]))) return false
-    await page.getByText('Show Git commands').click()
+    await page.getByText('Git commands').click()
     if (!(await seen(main(session).getByRole('button', { name: /^Copy the Git commands$/ })))) return false
     const git = await main(session).locator('pre, code').allInnerTexts()
     return git.some((text) => text.includes('git clone')) && !git.some((text) => text.includes('git push'))
@@ -145,7 +145,7 @@ async function asReader(session) {
     await open(session, '/app/profiles')
     await main(session).getByRole('button', { name: /^Plant field study/ }).first().click()
     await session.settle()
-    return offers(session, [/^Download$/, /^Set as my default$/], [/^Edit$/, /^Make public$/, /^Delete$/, /^New profile$/])
+    return offers(session, [/^Download$/, /^Set default$/], [/^Edit$/, /^Make public$/, /^Delete$/, /^New profile$/])
   })
   await act(session, label, 'finds no New menu in Compute and no New notebook', async () => {
     await open(session, '/app/compute?tab=catalog')
@@ -197,7 +197,7 @@ async function asWriter(session, label) {
   await act(session, label, 'keeps Edit on a dataset and the Git commands to push', async () => {
     await open(session, dataset)
     if (!(await offers(session, [/^Edit$/], []))) return false
-    await page.getByText('Show Git commands').click()
+    await page.getByText('Git commands').click()
     return (await main(session).locator('pre, code').allInnerTexts()).some((text) => text.includes('git push'))
   })
   await act(session, label, 'keeps Upload, New folder, Bucket settings and New bucket', async () => {

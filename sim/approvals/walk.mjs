@@ -189,7 +189,7 @@ async function byAddress(session, groupId) {
   await dialog(page).getByRole('button', { name: 'Cancel' }).click()
   await visit(session, `/app/groups/${groupId}?tab=approvals&open=workflow:01AAAAAAAAAAAAAAAAAAAAAAAA`, 'admin-approvals-gone')
   await page.locator('[data-approvals-said]').waitFor()
-  step('an address of a request that no longer waits says so in one line', (await said(page)) === 'This request no longer waits for approval.' && !(await dialog(page).count()), await said(page))
+  step('an address of a request that no longer waits says so in one line', (await said(page)) === 'Request no longer pending' && !(await dialog(page).count()), await said(page))
 }
 
 async function decide(session, name, button, expect) {

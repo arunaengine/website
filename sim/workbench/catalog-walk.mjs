@@ -184,7 +184,7 @@ async function memberWalk(session) {
   await openCatalog(session)
   await page.locator('[data-create-to-desk]').click()
   await page.locator('[data-desk] [data-window]').first().waitFor()
-  step('Show on the Desk leads to the Desk without a second Create window', (await page.locator('[data-desk] [data-window][data-kind="create"]').count()) === 1)
+  step('Show on Desk leads to the Desk without a second Create window', (await page.locator('[data-desk] [data-window][data-kind="create"]').count()) === 1)
 }
 
 async function readerWalk(session) {

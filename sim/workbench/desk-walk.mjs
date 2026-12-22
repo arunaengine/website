@@ -159,7 +159,7 @@ async function memberWalk(session) {
   await layoutMenu(page, 'New layout')
   await page.getByRole('dialog', { name: 'New layout' }).getByLabel('Name').fill('Walk layout')
   await page.getByRole('dialog', { name: 'New layout' }).getByRole('button', { name: 'Create' }).click()
-  await page.getByText('This layout is empty').waitFor()
+  await page.getByText('Empty layout').waitFor()
   step('a new layout starts empty and opens', (await page.locator('[data-layout-menu]').textContent()).includes('Walk layout'))
   await page.getByRole('button', { name: 'Add to Desk' }).last().click()
   await page.getByRole('dialog', { name: 'Add to Desk' }).getByRole('button', { name: 'Add a Note' }).click()

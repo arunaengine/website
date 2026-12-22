@@ -245,7 +245,7 @@ try {
     await reader.settle()
     await shot(reader, 'review', false)
     const box = await text(dialog(page))
-    step('reader reads "Changes to" with the request and Close alone', box.includes('Changes to Isolate assembly table') && box.includes('Who may open it') && !/\bApprove\b|\bReject\b/.test(box) && box.includes('Close'), box.slice(0, 140))
+    step('reader reads "Changes to" with the request and Close alone', box.includes('Changes to Isolate assembly table') && box.includes('Access after approval') && !/\bApprove\b|\bReject\b/.test(box) && box.includes('Close'), box.slice(0, 140))
     await dialog(page).getByRole('button', { name: 'Close' }).first().click()
   })
 
@@ -276,7 +276,7 @@ try {
     await jonas.settle()
     await dialogViews(jonas, 'review')
     const words = await text(box)
-    step('the review shows four facts and what changes', ['Kind', 'Asked by', 'Asked on', 'Group', 'Who may open it', 'Files', 'Packages'].every((word) => words.includes(word)) && words.includes('Lena Fischer'), words.slice(0, 160))
+    step('the review shows four facts and what changes', ['Kind', 'Asked by', 'Asked on', 'Group', 'Access after approval', 'Files', 'Packages'].every((word) => words.includes(word)) && words.includes('Lena Fischer'), words.slice(0, 160))
     step('the review says the node keeps no note with a rejection', words.includes('The node keeps no note with a rejection.'))
     await box.getByRole('button', { name: 'Approve' }).click()
     await page.locator('[data-approvals-said]', { hasText: 'Approved Isolate assembly table.' }).waitFor()

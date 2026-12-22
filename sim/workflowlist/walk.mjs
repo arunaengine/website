@@ -215,7 +215,7 @@ async function copyAsAdmin(session) {
   const { page } = session
   await page.goto(`${base}/app/compute/workflows/new`)
   await session.idle()
-  await page.getByRole('button', { name: 'Start from a copy' }).click()
+  await page.getByRole('button', { name: 'From copy' }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'Copy Read quality' }).click()
   await page.waitForURL(/copy=/)
   await session.idle()

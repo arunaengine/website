@@ -334,7 +334,7 @@ try {
   const runsOff = (await runs.innerText()).replace(/\s+/g, ' ')
   const chartOff = (await chart.innerText()).replace(/\s+/g, ' ')
   await shot(lena, 'offline')
-  step('with Frankfurt compute offline the volcano plot says it is not known and names the node', /Not known right now/.test(volcanoOff) && /Frankfurt compute did not answer/.test(volcanoOff) && !(await volcano.locator('[data-point]').count()), volcanoOff.slice(0, 120))
+  step('with Frankfurt compute offline the volcano plot says it is not known and names the node', /Catalog status unknown/.test(volcanoOff) && /Frankfurt compute did not answer/.test(volcanoOff) && !(await volcano.locator('[data-point]').count()), volcanoOff.slice(0, 120))
   step('and Runs and Runs by state say which node is missing, with no counts on the chips', /Frankfurt compute did not answer/.test(runsOff) && /Frankfurt compute did not answer/.test(chartOff) && !/\d/.test(await runs.locator('[data-chips]').innerText().catch(() => '')), `${runsOff.slice(0, 90)} | ${chartOff.slice(0, 90)}`)
   await tool.getByRole('button', { name: 'Frankfurt compute is offline' }).click()
   await tool.close()

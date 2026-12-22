@@ -269,7 +269,7 @@ await check('a node that does not answer stays unknown on the group page', async
 
 await check('Lena opens the realm settings and sees her group read-only', async () => {
   await open(lena, '/app/admin?tab=portal-features', 'admin-features-member')
-  if (!(await has(lena, 'Only realm admins set the feature policy'))) return 'no read-only note'
+  if (!(await has(lena, 'Realm admin policy'))) return 'no read-only note'
   await lena.page.getByRole('link', { name: /Features of / }).click()
   await lena.settle()
   await shot(lena, 'group-features-member')

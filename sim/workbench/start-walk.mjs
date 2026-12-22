@@ -62,7 +62,7 @@ const startWindow = (page) => page.locator('[data-desk] [data-window][data-kind=
 const filesWindow = (page) => page.locator('[data-desk] [data-window][data-kind="files"]')
 const startRows = (page) => startWindow(page).locator('[data-start-row]').evaluateAll((rows) => rows.map((row) => ({ name: row.dataset.startRow, kind: row.dataset.kind, act: row.querySelector('[data-start-act]')?.textContent?.trim() ?? null })))
 const lineOf = (page) => startWindow(page).locator('[data-start-line]').innerText().catch(() => '')
-const find = (page) => startWindow(page).getByRole('searchbox', { name: 'Find something to start' })
+const find = (page) => startWindow(page).getByRole('searchbox', { name: 'Search catalog' })
 
 // Opens the Desk and waits until the Start window has read the Catalog.
 async function openDesk(session) {
@@ -89,7 +89,7 @@ async function memberWalk(session) {
   await openDesk(session)
   await shot(session, 'empty')
   const empty = await startWindow(page).locator('[data-start-empty]').innerText().catch(() => '')
-  step('the Start window of the default Desk says to select files and has no pin yet', (await lineOf(page)) === 'Select files to see what fits them.' && empty.startsWith('Nothing is pinned yet'), empty)
+  step('the Start window of the default Desk says to select files and has no pin yet', (await lineOf(page)) === 'Select files for suggestions' && empty.startsWith('Nothing is pinned yet'), empty)
 
   await page.goto(`${base}/app/workbench?tab=catalog`)
   await session.settle()
@@ -130,12 +130,12 @@ async function memberWalk(session) {
 
   await openDesk(session)
   const ticked = await filesWindow(page).locator('input[type="checkbox"]:checked').count()
-  step('back on the Desk the selection is cleared, as the files went to the launch page', (await lineOf(page)) === 'Select files to see what fits them.' && ticked === 0, `${ticked} ticked`)
+  step('back on the Desk the selection is cleared, as the files went to the launch page', (await lineOf(page)) === 'Select files for suggestions' && ticked === 0, `${ticked} ticked`)
 
   await find(page).fill('quality')
   await session.settle()
   const found = await startRows(page)
-  step('Find something to start narrows the list', found.length > 0 && found.every((row) => /quality/i.test(row.name) || row.kind !== 'workflow') && (await lineOf(page)) === 'Results for "quality"', found.map((row) => row.name).join(', '))
+  step('Search catalog narrows the list', found.length > 0 && found.every((row) => /quality/i.test(row.name) || row.kind !== 'workflow') && (await lineOf(page)) === 'Results for "quality"', found.map((row) => row.name).join(', '))
 
   await find(page).fill('ipynb')
   await session.settle()
@@ -151,9 +151,9 @@ async function memberWalk(session) {
   step('Import opens the import page', true)
   await openDesk(session)
   await page.getByRole('button', { name: 'Menu of Start' }).click()
-  await page.getByRole('menuitem', { name: 'Import a workflow' }).click()
+  await page.getByRole('menuitem', { name: 'Import workflow' }).click()
   await page.waitForURL(/\/compute\/workflows\/import/)
-  step('Import a workflow in the window menu opens the import page', true)
+  step('Import workflow in the window menu opens the import page', true)
 }
 
 async function smallWalk(session) {
@@ -188,7 +188,7 @@ async function offlineWalk(session) {
   step('a node taken offline leaves its kinds not known and is named', notice.includes('Frankfurt compute did not answer') && notice.includes('not known'), notice)
   await find(page).fill('zzz-nothing')
   const none = await startWindow(page).locator('[data-start-empty]').innerText().catch(() => '')
-  step('while a part is not known the window never says that nothing matches', none === 'Nothing known right now matches.', none)
+  step('while a part is not known the window never says that nothing matches', none === 'No known matches', none)
   await sim({ action: 'offline', value: '' })
 }
 

@@ -132,8 +132,8 @@ async function mountsAsMember(session, bucket) {
   })
   await act(session, label, 'enrolls a Linux computer from the dialog', async () => {
     await mount.getByRole('button', { name: 'Linux', exact: true }).click()
-    await mount.getByRole('button', { name: /Enroll a computer/ }).click()
-    const enroll = dialog(session, /Enroll a computer/)
+    await mount.getByRole('button', { name: /Enroll computer/ }).click()
+    const enroll = dialog(session, /Enroll computer/)
     const key = await computerKey(await enroll.innerText())
     await enroll.getByLabel('Certificate').fill(key.pem)
     await enroll.getByLabel('Signature').fill(key.proof)

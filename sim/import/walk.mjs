@@ -127,7 +127,7 @@ async function attempt(name, part) {
 async function open(session, name, query = '') {
   const before = session.problems.length
   await session.page.goto(`${base}/app/compute/workflows/import${query}`)
-  await session.page.getByRole('heading', { name: 'Import a workflow' }).waitFor()
+  await session.page.getByRole('heading', { name: 'Import workflow' }).waitFor()
   await session.idle()
   await shot(session, name)
   const found = session.problems.slice(before)
@@ -200,7 +200,7 @@ async function importBucket(session, label) {
   await page.getByRole('button', { name: 'Choose bucket' }).click()
   await page.getByRole('dialog').getByRole('button', { name: /plant-genomics-raw/ }).first().click()
   await page.getByPlaceholder('workflows/rnaseq/').fill('workflows/rnaseq-quant/')
-  await page.getByPlaceholder('Found from the files').fill('main.nf')
+  await page.getByPlaceholder('Detected from files').fill('main.nf')
   const checked = page.waitForResponse(isPost('/compute/workflows/validate'))
   await page.getByRole('button', { name: /^Check$/ }).click()
   const check = await checked

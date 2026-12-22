@@ -127,7 +127,7 @@ async function createSync(session, source, target) {
   await session.settle()
   // The top bar has its own Add menu; the transfers tab's one comes last.
   await page.getByRole('button', { name: /^Add$/ }).last().click()
-  await page.getByRole('menuitem', { name: /Sync with another node/ }).click()
+  await page.getByRole('menuitem', { name: /Sync between nodes/ }).click()
   const dialog = page.getByRole('dialog')
   // A bucket of another node is followed from the connected node, which then is the fixed target.
   const node = dialog.getByRole('combobox', { name: 'Target node' })
@@ -154,7 +154,7 @@ async function exportCrate(session) {
   const [provenance] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: /^Export$/ }).first().click()])
   if (!(await provenance.suggestedFilename()).endsWith('.zip')) return false
   await page.getByRole('button', { name: /^More$/ }).first().click()
-  await page.getByRole('menuitem', { name: /Whole dataset as a zip archive/ }).click()
+  await page.getByRole('menuitem', { name: /Dataset ZIP/ }).click()
   await page.getByRole('dialog').getByRole('button', { name: /Start export/ }).click()
   const ready = page.getByRole('dialog').getByRole('button', { name: /Download archive/ })
   await ready.waitFor({ timeout: 20_000 })
@@ -184,8 +184,8 @@ async function importCrate(session, bucket, groupName) {
   await choose(dialog, page, 'Target bucket', bucket.name)
   await dialog.locator('input[placeholder="optional/folder"]:visible').fill('imported/')
   await dialog.locator('input[placeholder="datasets/my-dataset"]:visible').fill(`datasets/walk-import-${Date.now().toString(36)}`)
-  await dialog.getByRole('button', { name: /Upload and import/ }).click()
-  await dialog.getByRole('link', { name: /Open the created dataset/ }).waitFor({ timeout: 20_000 })
+  await dialog.getByRole('button', { name: /Import/ }).click()
+  await dialog.getByRole('link', { name: /Open dataset/ }).waitFor({ timeout: 20_000 })
   return true
 }
 

@@ -123,7 +123,7 @@ await check('turn the example off on /__sim', async () => {
   await control('assistant')
   try {
     await page.goto(`${base}/app/assistant`)
-    await page.getByText('No AI provider is ready yet').waitFor()
+    await page.getByText('No provider ready').waitFor()
     await shot(page, '8-off')
   } finally {
     await control('assistant')

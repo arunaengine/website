@@ -1,4 +1,4 @@
-// Walks "Build with the assistant" in the Workflow Studio against `npm run sim` with the scripted
+// Walks "Assistant" in the Workflow Studio against `npm run sim` with the scripted
 // example assistant: the sentence, each question with its approval and the canvas after it, a
 // declined change, a change of an earlier part, a reload, Save with the name asked last, and the
 // entry without an assistant. The example assistant is turned on for the walk and left as found.
@@ -119,10 +119,10 @@ await check('sign in as a member', async () => {
   await idle()
 })
 
-await check('a new workflow offers Build with the assistant and a few starts', async () => {
+await check('a new workflow offers Assistant and a few starts', async () => {
   await page.goto(`${base}/app/compute/workflows/new`)
   await idle()
-  await page.getByRole('button', { name: 'Build with the assistant' }).waitFor()
+  await page.getByRole('button', { name: 'Assistant' }).waitFor()
   await page.getByRole('button', { name: 'Examples' }).click()
   const starts = await page.locator('[data-start]').allInnerTexts()
   await shot('1-entry')
@@ -240,9 +240,9 @@ await check('a reload keeps the parts, the conversation and the change lines of 
   await page.waitForFunction(() => Object.keys(sessionStorage).some((key) => key.startsWith('aruna.workflow.draft') && /"23:00"[\s\S]*one_at_a_time/.test(sessionStorage.getItem(key) ?? '')))
   await page.reload()
   await idle()
-  await page.getByText('Your unsaved changes from this session are back.').waitFor()
+  await page.getByText('Unsaved session edits restored').waitFor()
   if (!(await canvas('[data-trigger]')).includes('23:00') || !(await page.locator('[data-stage]').count())) throw new Error('the parts are gone')
-  await page.getByRole('button', { name: 'Build with the assistant' }).click()
+  await page.getByRole('button', { name: 'Assistant' }).click()
   await reply('Changed: Every day at 23:00').waitFor()
   await idle()
   if (await composer().inputValue()) throw new Error('the message box was filled again')
@@ -327,10 +327,10 @@ await check('without an assistant the entry says so and links to the settings', 
     await page.goto(`${base}/app/compute/workflows/new`)
     await idle()
     const line = page.locator('[data-assistant-entry]')
-    await line.getByText('No AI provider is ready yet.').waitFor()
+    await line.getByText('No provider ready').waitFor()
     await shot('12-no-assistant')
-    if (await page.getByRole('button', { name: 'Build with the assistant' }).count()) throw new Error('the entry is still a button')
-    await line.getByRole('link', { name: 'Open the assistant settings' }).click()
+    if (await page.getByRole('button', { name: 'Assistant' }).count()) throw new Error('the entry is still a button')
+    await line.getByRole('link', { name: 'Assistant settings' }).click()
     await page.waitForURL(/settings\?tab=assistant/)
   } finally {
     if ((await scripted()) !== true) await control('assistant')

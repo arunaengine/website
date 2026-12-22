@@ -379,7 +379,7 @@ try {
     const { page } = jonas
     await visit(jonas, '/app/compute/applets/new')
     const choose = (label, option) => pick(page, page, label, option)
-    await choose('What it does', 'Shows a file as a chart')
+    await choose('Action', 'Shows a file as a chart')
     await choose('Bucket', 'plant-genomics-raw')
     await choose('File', /metadata\/samples\.csv/)
     await page.locator('[data-builder-sample]').waitFor()
@@ -387,7 +387,7 @@ try {
       if (await page.locator('[data-builder-access]').isVisible()) break
       await page.locator('[data-builder-continue]').click()
     }
-    await choose('Who may open it', 'Anyone with the address')
+    await choose('Access after approval', 'Anyone with the address')
     while (!(await page.getByRole('textbox', { name: 'Name', exact: true }).isVisible())) await page.locator('[data-builder-continue]').click()
     await page.getByRole('textbox', { name: 'Name', exact: true }).fill('Yield for partners')
     await page.locator('[data-builder-save]').click()

@@ -344,7 +344,7 @@ async function offAddresses(session) {
     await act(session, 'jonas', `opens the Catalog address of ${what}, which are off, and sees the line and every kind that is on (point 2)`, async () => {
       await open(session, path)
       if (!(await seen(main(session).locator('[data-feature-off]')))) return false
-      return (await seen(main(session).locator('tr[data-catalog-row]'))) && absent(main(session).getByText('Nothing in the Catalog matches'))
+      return (await seen(main(session).locator('tr[data-catalog-row]'))) && absent(main(session).getByText('No matches'))
     })
   }
   for (const section of ['notebooks', 'workflows']) {

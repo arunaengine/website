@@ -108,7 +108,7 @@ async function launchPage(session, label, workflows) {
   await openSettings(page)
   const settings = await text(page.locator('[data-settings]'))
   step(`${label} sees the settings apart from the inputs`, settings.includes('Strandedness'), settings.slice(0, 120))
-  const earlier = page.getByRole('combobox', { name: 'Use the settings of an earlier run' })
+  const earlier = page.getByRole('combobox', { name: 'Use previous settings' })
   const options = await optionsOf(page, earlier)
   step(`${label} is offered the settings of earlier runs`, options.length > 1, `${options.length - 1} runs`)
   if (options.length > 1) {
@@ -145,7 +145,7 @@ async function sheetReads(session, label) {
   await browse.getByRole('button', { name: `Add ${count} selected` }).click()
   const sheet = page.getByRole('dialog')
   await sheet.getByText(/^Sample sheet for /).waitFor()
-  await page.getByText(/^Browse data for /).waitFor({ state: 'detached' })
+  await page.getByText(/^Files for /).waitFor({ state: 'detached' })
   await shot(session, `${label}-sample-sheet`)
   if (label === 'viewer') {
     const said = await text(sheet.locator('[data-sheet-read-only]'))
@@ -222,7 +222,7 @@ async function toolCatalog(session, label, workflows) {
   await dialog.getByRole('button', { name: 'FastQC' }).click()
   step(`${label} opens a fitting tool from the details`, (await text(dialog.locator('h2'))) === 'FastQC')
   await page.keyboard.press('Escape')
-  await page.getByRole('button', { name: 'Extract from a workflow' }).click()
+  await page.getByRole('button', { name: 'Extract tool' }).click()
   await page.getByRole('dialog').getByRole('combobox', { name: 'Version' }).waitFor()
   await shot(session, `${label}-extract`)
   const versions = await optionsOf(page, page.getByRole('dialog').getByRole('combobox', { name: 'Version' }))
