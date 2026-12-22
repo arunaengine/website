@@ -12,7 +12,7 @@ withDefaults(
 </script>
 
 <template>
-  <div class="mb-4 flex min-h-9 flex-wrap items-center justify-between gap-x-4 gap-y-2">
+  <div class="mb-3 flex min-h-8 flex-wrap items-center justify-between gap-x-4 gap-y-2">
     <div class="flex min-w-0 items-center gap-2">
       <component :is="icon" v-if="icon" class="size-[18px] shrink-0 text-muted-foreground" aria-hidden="true" />
       <component :is="`h${level}`" :id="id" class="type-section-title min-w-0 truncate">{{ title }}</component>

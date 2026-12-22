@@ -12,7 +12,7 @@ export const buttonVariants = cva(
         destructive:
           'bg-destructive text-destructive-foreground hover:bg-destructive/90',
         outline:
-          'border border-input bg-background text-foreground shadow-sm hover:bg-accent hover:text-accent-foreground',
+          'border border-border bg-transparent text-foreground hover:bg-accent hover:text-accent-foreground',
         secondary:
           'border border-border bg-secondary text-secondary-foreground shadow-sm hover:bg-accent hover:text-accent-foreground',
         ghost: 'hover:bg-accent hover:text-accent-foreground',
@@ -29,6 +29,10 @@ export const buttonVariants = cva(
         'icon-sm': 'size-8',
       },
     },
+    // An icon alone needs no box: it sits quiet and gets a ground on hover and focus.
+    compoundVariants: [
+      { variant: 'outline', size: ['icon', 'icon-sm'], class: 'border-transparent text-muted-foreground hover:text-foreground' },
+    ],
     defaultVariants: { variant: 'default', size: 'default' },
   },
 )

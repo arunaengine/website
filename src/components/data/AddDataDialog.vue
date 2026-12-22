@@ -17,7 +17,6 @@ import { useBuilderBasket } from '@/composables/useBuilderBasket'
 import { usePortalFeatures } from '@/composables/usePortalFeatures'
 import type { BucketSearchHit, StagingReferenceEntry } from '@/lib/api'
 import { computed, ref, toRef, watch } from 'vue'
-import { Boxes, CloudDownload, Library, ListChecks, Upload } from '@lucide/vue'
 
 // The ONE "Add data" entry point: a basket dialog for local files/folders
 // (persistent upload queue) and connector entries (batch staging), plus an
@@ -109,11 +108,11 @@ function onImportsCreated() {
   >
     <Tabs v-model="tab">
       <TabsList>
-        <TabsTrigger value="local"><Upload class="mr-1 h-3.5 w-3.5" /> Local files</TabsTrigger>
-        <TabsTrigger v-if="shown('connectors')" value="connector"><CloudDownload class="mr-1 h-3.5 w-3.5" /> From connector</TabsTrigger>
-        <TabsTrigger v-if="shown('connectors')" value="list"><ListChecks class="mr-1 h-3.5 w-3.5" /> From a list</TabsTrigger>
-        <TabsTrigger value="other"><Boxes class="mr-1 h-3.5 w-3.5" /> Other buckets</TabsTrigger>
-        <TabsTrigger value="databases"><Library class="mr-1 h-3.5 w-3.5" /> Databases</TabsTrigger>
+        <TabsTrigger value="local">Local files</TabsTrigger>
+        <TabsTrigger v-if="shown('connectors')" value="connector">From connector</TabsTrigger>
+        <TabsTrigger v-if="shown('connectors')" value="list">From a list</TabsTrigger>
+        <TabsTrigger value="other">Other buckets</TabsTrigger>
+        <TabsTrigger value="databases">Databases</TabsTrigger>
       </TabsList>
 
       <TabsContent value="local" class="space-y-3">

@@ -18,6 +18,7 @@ const OPTIONS = [
     :model-value="modelValue"
     :options="OPTIONS"
     aria-label="Show as"
+    icon-only
     @update:model-value="(value: string) => emit('update:modelValue', value as ViewMode)"
   />
 </template>

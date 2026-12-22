@@ -225,7 +225,7 @@ function made(iso: string): string {
         <p class="text-sm text-muted-foreground">Use aws, rclone, Python, Nextflow or an AI assistant with your data.</p>
         <div class="flex flex-wrap items-center gap-3">
           <Tabs v-model="placeId">
-            <TabsList aria-label="Address for" class="h-auto flex-wrap justify-start">
+            <TabsList aria-label="Address for">
               <TabsTrigger :value="DEVICE" class="gap-1.5 text-xs"><Laptop class="h-3.5 w-3.5" /> This computer</TabsTrigger>
               <TabsTrigger
                 v-for="entry in realmNodes"
@@ -354,7 +354,7 @@ function made(iso: string): string {
           {{ freshHere ? 'Your new key is already filled in.' : 'Create a key first to fill in your own values.' }}
         </p>
         <Tabs v-model="program">
-          <TabsList class="h-auto flex-wrap justify-start">
+          <TabsList>
             <TabsTrigger v-for="entry in programs" :key="entry.id" :value="entry.id">{{ entry.label }}</TabsTrigger>
           </TabsList>
           <TabsContent v-for="entry in programs" :key="entry.id" :value="entry.id" class="mt-4 space-y-3">

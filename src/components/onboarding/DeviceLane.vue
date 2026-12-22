@@ -25,17 +25,7 @@ import { isDesktop, realmWebsite } from '@/lib/desktop'
 import { withSite } from '@/lib/enrollLink'
 import { buildDeviceEnv, managementPortals } from '@/lib/onboarding-config'
 import { errorMessage } from '@/lib/utils'
-import {
-  ArrowLeft,
-  ArrowRight,
-  Check,
-  ClipboardPaste,
-  ExternalLink,
-  Laptop,
-  QrCode as QrCodeIcon,
-  ShieldCheck,
-  Terminal,
-} from '@lucide/vue'
+import { ArrowLeft, ArrowRight, Check, ExternalLink, Laptop, ShieldCheck } from '@lucide/vue'
 
 // Absolute wizard indices; step 0 is the shared audience question, which the
 // Settings call site skips.
@@ -240,10 +230,10 @@ const stages = computed(() => watchStages(watchState.value))
         </p>
         <Tabs default-value="desktop">
           <TabsList>
-            <TabsTrigger value="desktop"><Laptop class="mr-1 h-3.5 w-3.5" /> Open in Aruna Desktop</TabsTrigger>
-            <TabsTrigger value="qr"><QrCodeIcon class="mr-1 h-3.5 w-3.5" /> QR</TabsTrigger>
-            <TabsTrigger value="paste"><ClipboardPaste class="mr-1 h-3.5 w-3.5" /> Paste</TabsTrigger>
-            <TabsTrigger value="headless"><Terminal class="mr-1 h-3.5 w-3.5" /> Headless env</TabsTrigger>
+            <TabsTrigger value="desktop">Open in Aruna Desktop</TabsTrigger>
+            <TabsTrigger value="qr">QR</TabsTrigger>
+            <TabsTrigger value="paste">Paste</TabsTrigger>
+            <TabsTrigger value="headless">Headless env</TabsTrigger>
           </TabsList>
 
           <TabsContent value="desktop" class="space-y-3">

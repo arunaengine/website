@@ -127,14 +127,14 @@ describe('SettingsView responsive geometry', () => {
     expect(tabs).toEqual(['access', 'links', 'assistant', 'keys'])
   })
 
-  it('wraps the tab row instead of scrolling it and drops the anchored submenu', () => {
+  it('offers its tabs as one select on a narrow screen instead of scrolling them', () => {
     const listPath = findElementPath(
       root,
       (node) => node.tag === 'TabsList' && staticAttribute(node, 'aria-label') === 'Settings sections',
     )
     expect(listPath).toBeDefined()
     expect(listPath?.some((node) => classTokens(node).includes('overflow-x-auto'))).toBe(false)
-    expect(classTokens(listPath!.at(-1)!)).toEqual(expect.arrayContaining(['flex-wrap', 'h-auto']))
+    expect(source).toContain(':picker="settingsTabs.map((entry) => ({ value: entry.id, label: entry.label }))"')
     expect(collectElements(root, (node) => node.tag === 'TabsTrigger')).toHaveLength(1)
     expect(source).not.toContain('@4xl:grid-cols-[260px_1fr]')
     expect(source).not.toContain('lg:grid-cols-[260px_1fr]')

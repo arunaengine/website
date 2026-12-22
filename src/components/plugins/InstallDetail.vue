@@ -2,7 +2,7 @@
 // One installed plugin: what it is and may do, its runs, its native work and its event delivery.
 // The node that runs the install keeps runs, work and delivery; each tab says when it does not answer.
 import { computed, ref, watch } from 'vue'
-import { Activity, Briefcase, FileText, Inbox, Play, RotateCcw, Settings2, ShieldCheck, SkipForward } from '@lucide/vue'
+import { Briefcase, FileText, Inbox, Play, RotateCcw, Settings2, ShieldCheck, SkipForward } from '@lucide/vue'
 import Button from '@/components/ui/Button.vue'
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
 import CopyButton from '@/components/ui/CopyButton.vue'
@@ -190,11 +190,11 @@ const headerActions = computed(() => props.actions.map((group) => group.filter((
     <SectionSkeleton v-if="install.state.value === 'loading' && !view" :lines="5" :header="false" />
     <ErrorPanel v-else-if="install.state.value === 'error'" :message="install.error.value" @retry="install.reload" />
     <Tabs v-else-if="view" v-model="tab">
-      <TabsList class="h-auto flex-wrap">
-        <TabsTrigger value="summary" class="gap-1.5"><FileText class="h-3.5 w-3.5" /> Summary</TabsTrigger>
-        <TabsTrigger value="runs" class="gap-1.5"><Play class="h-3.5 w-3.5" /> Runs</TabsTrigger>
-        <TabsTrigger value="work" class="gap-1.5"><Briefcase class="h-3.5 w-3.5" /> Work</TabsTrigger>
-        <TabsTrigger value="delivery" class="gap-1.5"><Activity class="h-3.5 w-3.5" /> Delivery</TabsTrigger>
+      <TabsList>
+        <TabsTrigger value="summary">Summary</TabsTrigger>
+        <TabsTrigger value="runs">Runs</TabsTrigger>
+        <TabsTrigger value="work">Work</TabsTrigger>
+        <TabsTrigger value="delivery">Delivery</TabsTrigger>
       </TabsList>
 
       <TabsContent value="summary" class="mt-5 space-y-5">

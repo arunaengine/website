@@ -13,6 +13,8 @@ withDefaults(
     emptyTitle?: string
     emptyDescription?: string
     compact?: boolean
+    /** Rows without a card of their own, inside a panel that already is one. */
+    bare?: boolean
     rows?: number
   }>(),
   {
@@ -20,6 +22,7 @@ withDefaults(
     emptyTitle: 'Nothing here yet',
     emptyDescription: undefined,
     compact: false,
+    bare: false,
     rows: 5,
   },
 )
@@ -43,10 +46,10 @@ defineEmits<{ (e: 'retry'): void }>()
     <slot v-if="$slots['empty-actions']" name="empty-actions" />
   </EmptyState>
 
-  <div v-else class="surface overflow-hidden">
+  <div v-else :class="bare ? '' : 'surface overflow-hidden'">
     <div
       v-if="state === 'ready' && ($slots.filters || $slots.tools)"
-      class="flex flex-wrap items-center gap-2 border-b border-border bg-muted/20 px-3 py-2"
+      class="flex flex-wrap items-center gap-2 border-b border-border-subtle px-3 py-2"
     >
       <slot name="filters" />
       <div v-if="$slots.tools" class="ml-auto flex items-center gap-2"><slot name="tools" /></div>
@@ -55,7 +58,7 @@ defineEmits<{ (e: 'retry'): void }>()
     <ListSkeleton v-if="state === 'loading'" bare :rows="rows" />
     <slot v-else />
 
-    <div v-if="state === 'ready' && $slots.footer" class="border-t border-border px-5 py-2">
+    <div v-if="state === 'ready' && $slots.footer" :class="bare ? 'px-2 pt-1' : 'border-t border-border-subtle px-5 py-2'">
       <slot name="footer" />
     </div>
   </div>

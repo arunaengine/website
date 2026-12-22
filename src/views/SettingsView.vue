@@ -41,7 +41,7 @@ import { apiOrigin } from '@/lib/api'
 import { isDesktop } from '@/lib/desktop'
 import { errorMessage } from '@/lib/utils'
 import { computed, defineAsyncComponent, ref, watch } from 'vue'
-import { Bell, ChevronRight, CircleCheck, Code2, ExternalLink, Eye, KeyRound, Laptop, Link2, Lock, Palette, Moon, Sun, Monitor, ListChecks, LogIn, Save, Sparkles, UserRound } from '@lucide/vue'
+import { ChevronRight, CircleCheck, Code2, ExternalLink, Eye, Palette, Moon, Sun, Monitor, ListChecks, LogIn, Save, UserRound } from '@lucide/vue'
 import { SETTINGS_TAB_ANCHORS } from '@/components/layout/nav'
 import { asyncChunkError } from '@/lib/chunk-recovery'
 
@@ -82,14 +82,14 @@ const { available: watchesAvailable } = useWatches()
 const { shown } = usePortalFeatures()
 
 const settingsTabs = [
-  { id: 'profile', label: 'Account', icon: UserRound },
-  { id: 'access', label: 'Access', icon: KeyRound },
-  { id: 'devices', label: 'Devices', icon: Laptop },
-  { id: 'links', label: 'Shared links', icon: Link2 },
-  { id: 'notifications', label: 'Notifications', icon: Bell },
-  { id: 'assistant', label: 'Assistant', icon: Sparkles },
-  { id: 'keys', label: 'Vault', icon: Lock },
-  { id: 'appearance', label: 'Appearance', icon: Palette },
+  { id: 'profile', label: 'Account' },
+  { id: 'access', label: 'Access' },
+  { id: 'devices', label: 'Devices' },
+  { id: 'links', label: 'Shared links' },
+  { id: 'notifications', label: 'Notifications' },
+  { id: 'assistant', label: 'Assistant' },
+  { id: 'keys', label: 'Vault' },
+  { id: 'appearance', label: 'Appearance' },
 ] as const
 // Links and bookmarks still carry the ids of the tabs merged into `access`.
 const legacyTabs: Record<string, string> = { sessions: 'access', connection: 'access' }
@@ -262,15 +262,14 @@ const { mode: appearance, resolved: resolvedTheme, setTheme } = useTheme()
 
     <Tabs v-model="tab">
       <div class="w-full px-4 sm:px-6 pt-6">
-        <TabsList aria-label="Settings sections" class="h-auto flex-wrap">
+        <TabsList aria-label="Settings sections" :picker="settingsTabs.map((entry) => ({ value: entry.id, label: entry.label }))">
           <TabsTrigger
             v-for="entry in settingsTabs"
             :key="entry.id"
             :value="entry.id"
             :data-tour="SETTINGS_TAB_ANCHORS[entry.id]"
-            class="gap-1.5"
           >
-            <component :is="entry.icon" class="h-3.5 w-3.5" /> {{ entry.label }}
+            {{ entry.label }}
           </TabsTrigger>
         </TabsList>
       </div>

@@ -166,7 +166,7 @@ const appletsLink = useSectionLink('applets', '#monitor-applets')
         </div>
         <Tabs :model-value="tab" @update:model-value="setTab">
           <TabsList>
-            <TabsTrigger v-for="entry in tabs" :key="entry.value" :value="entry.value"><component :is="entry.icon" class="size-4" aria-hidden="true" />{{ entry.label }}</TabsTrigger>
+            <TabsTrigger v-for="entry in tabs" :key="entry.value" :value="entry.value">{{ entry.label }}</TabsTrigger>
           </TabsList>
           <TabsContent v-for="entry in tabs" :key="entry.value" :value="entry.value" class="mt-6">
             <component :is="entry.component" />

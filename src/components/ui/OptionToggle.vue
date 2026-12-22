@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // The portal's segmented control for a small set of choices: a muted track holding one button
 // per option, the picked one on the card background. The option labels name what each shows,
-// so the control needs no caption of its own.
+// so the control needs no caption of its own. `iconOnly` keeps the label as the button's name.
 import type { Component } from 'vue'
 import Button from '@/components/ui/Button.vue'
 import { cn } from '@/lib/utils'
@@ -15,8 +15,8 @@ export interface ToggleOption {
 }
 
 const props = withDefaults(
-  defineProps<{ modelValue: string; options: ToggleOption[]; ariaLabel?: string; class?: string }>(),
-  { ariaLabel: undefined, class: undefined },
+  defineProps<{ modelValue: string; options: ToggleOption[]; ariaLabel?: string; class?: string; iconOnly?: boolean }>(),
+  { ariaLabel: undefined, class: undefined, iconOnly: false },
 )
 const emit = defineEmits<{ (e: 'update:modelValue', value: string): void }>()
 
@@ -37,14 +37,16 @@ function select(value: string) {
       type="button"
       size="sm"
       variant="ghost"
-      :class="cn('h-[26px]', modelValue === option.value
+      :class="cn('h-[26px]', iconOnly && 'w-8 px-0', modelValue === option.value
         ? 'bg-card text-foreground shadow-sm hover:bg-card hover:text-foreground dark:shadow-none'
         : 'text-muted-foreground hover:bg-transparent hover:text-foreground')"
       :aria-pressed="modelValue === option.value"
+      :aria-label="iconOnly ? option.label : undefined"
+      :title="iconOnly ? option.label : undefined"
       @click="select(option.value)"
     >
       <component :is="option.icon" v-if="option.icon" class="h-3.5 w-3.5" />
-      {{ option.label }}
+      <template v-if="!iconOnly">{{ option.label }}</template>
       <span v-if="option.count" class="tabular-nums text-muted-foreground">{{ option.count.toLocaleString('en-US') }}</span>
     </Button>
   </div>
