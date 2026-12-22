@@ -22,6 +22,7 @@ function topicCopy(topic: DocsTopic): string[] {
   return topic.sections.flatMap((section) => [
     ...(section.paragraphs ?? []),
     ...(section.bullets ?? []),
+    ...(section.terms ?? []).map((entry) => entry.text),
     ...(section.steps ?? []),
     ...(section.table?.rows ?? []).flat(),
   ])

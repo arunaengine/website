@@ -26,6 +26,8 @@ export interface DocsSection {
   paragraphs?: string[]
   bullets?: string[]
   steps?: string[]
+  /** Words and what each means, in two columns; they stack on a phone. */
+  terms?: { term: string; text: string }[]
   table?: DocsTable
   image?: DocsImage
 }
@@ -328,6 +330,29 @@ export const docsTopics: DocsTopic[] = [
         ],
       },
       {
+        title: 'Storage locations',
+        icon: 'MapPin',
+        paragraphs: [
+          'The copies of one version, as far as the node you asked could find out.',
+        ],
+        steps: [
+          'In [Data](page:buckets), open the file and select Storage to see the copies of that version.',
+          'Read the state per node, and the note that says why a list may be incomplete.',
+          'Use "Add a copy" to ask a named node to fetch that exact version. It needs write permission and is answered as queued, not as stored.',
+        ],
+      },
+      {
+        title: 'Copy states',
+        icon: 'Activity',
+        terms: [
+          { term: 'Present', text: 'That node confirmed it holds a copy it can serve.' },
+          { term: 'Pending', text: 'A copy is queued for that node and is not there yet.' },
+          { term: 'Unreachable', text: 'The node did not answer, so nothing is known about it.' },
+          { term: 'Denied', text: 'The node keeps the bucket under rules you do not pass, so it would not say.' },
+          { term: 'Not stored', text: 'The version holds no data anywhere. It marks a deletion, or it points at data held elsewhere.' },
+        ],
+      },
+      {
         title: 'Storage backend',
         icon: 'HardDrive',
         paragraphs: [
@@ -355,29 +380,6 @@ export const docsTopics: DocsTopic[] = [
         ],
       },
       {
-        title: 'Storage locations',
-        icon: 'MapPin',
-        paragraphs: [
-          'Where the copies of one version are, as far as the node you asked could find out.',
-        ],
-        steps: [
-          'In [Data](page:buckets), open the file and select Storage to see the copies of that version.',
-          'Read the state per node, and the note that says why a list may be incomplete.',
-          'Use "Add a copy" to ask a named node to fetch that exact version. It needs write permission and is answered as queued, not as stored.',
-        ],
-      },
-      {
-        title: 'Copy states',
-        icon: 'Activity',
-        bullets: [
-          'Present: that node confirmed it holds a copy it can serve.',
-          'Pending: a copy is queued for that node and is not there yet.',
-          'Unreachable: the node did not answer, so nothing is known about it.',
-          'Denied: the node keeps the bucket under rules you do not pass, so it would not say.',
-          'Not stored: the version holds no data anywhere. It marks a deletion, or it points at data held elsewhere.',
-        ],
-      },
-      {
         title: 'Syncs',
         icon: 'ArrowLeftRight',
         paragraphs: [
@@ -385,12 +387,12 @@ export const docsTopics: DocsTopic[] = [
           'Only the syncs you created are listed to you, and only you can run, pause or delete them. A bucket can be synced by somebody else without ever appearing in your list.',
           'A sync gives you two buckets; a bucket stored on more nodes is one bucket with copies. The copies a sync writes show up in Storage locations, under the bucket and path of the target.',
         ],
-        bullets: [
-          'Once: copies everything under the source now, and can be run again later.',
-          'Keep in sync: copies what is there, then follows every new version automatically.',
-          'Reference: the target gets records that point back at the source instead of the data.',
-          'A source file that points at data elsewhere is handled as you choose: fetch the data and send it, send the pointer unchanged, or leave those files out.',
-          'Replicate deletions: a delete on the source only reaches the target when this is switched on.',
+        terms: [
+          { term: 'Once', text: 'Copies everything under the source now, and can be run again later.' },
+          { term: 'Keep in sync', text: 'Copies what is there, then follows every new version automatically.' },
+          { term: 'Reference', text: 'The target gets records that point back at the source instead of the data.' },
+          { term: 'Data elsewhere', text: 'For a source file that only points at its data, you choose: fetch the data and send it, send the pointer unchanged, or leave the file out.' },
+          { term: 'Deletions', text: 'A delete on the source only reaches the target when "Replicate deletions" is on.' },
         ],
       },
       {
@@ -651,8 +653,8 @@ export const docsTopics: DocsTopic[] = [
         title: 'Start from a template',
         icon: 'Play',
         paragraphs: [
-          'Choose Add, then New run for a blank run. The Catalog of the [Workbench](page:compute) lists your run templates and the Python, JavaScript and Bash scripts.',
-          'A template only prefills the form; every field stays editable.',
+          'Choose a template in the Catalog of the [Workbench](page:compute): your own run templates, or a Python, JavaScript or Bash script. Every field stays editable.',
+          'For a blank run choose Add, then New run.',
         ],
       },
       {
@@ -674,7 +676,7 @@ export const docsTopics: DocsTopic[] = [
         },
       },
       {
-        title: 'Fill in what is missing',
+        title: 'Missing fields',
         icon: 'ClipboardList',
         paragraphs: ['Select a missing field in the summary to edit it.'],
         image: {
@@ -695,7 +697,7 @@ export const docsTopics: DocsTopic[] = [
         title: 'Follow the run',
         icon: 'Activity',
         paragraphs: [
-          'Open the Monitor of the [Workbench](page:compute) and choose the run. It shows its steps, inputs, results and attempts.',
+          'Choose the run in the Monitor of the [Workbench](page:compute). It shows its steps, inputs, results and attempts.',
           'A finished run leaves a run record: a [dataset](concept:datasets) with the tool, inputs, outputs and status. Open it from the run or find it in [Datasets](page:datasets).',
         ],
         image: {
