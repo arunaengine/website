@@ -986,7 +986,7 @@ onUnmounted(() => {
                       @click.stop
                     >{{ runTitle(task) }}</RouterLink>
                     <span v-else class="line-clamp-2 break-words font-medium text-foreground">{{ runTitle(task) }}</span>
-                    <span class="mt-1 flex flex-wrap gap-x-3 text-xs text-muted-foreground" :title="spaced([kindLine(task), taskResources(task) || resourcesHint(task)])"><span>{{ KIND_META[kindOf(task)].word }}</span> <span v-if="originLine(task) !== KIND_META[kindOf(task)].label">{{ originLine(task) }}</span></span>
+                    <span class="mt-1 flex flex-wrap gap-x-3 text-xs text-muted-foreground" :title="spaced([kindLine(task), taskResources(task) || resourcesHint(task)])"><span class="max-sm:sr-only">{{ KIND_META[kindOf(task)].word }}</span> <span v-if="originLine(task) !== KIND_META[kindOf(task)].label">{{ originLine(task) }}</span><span v-if="task.creation_time" class="sm:hidden"><span class="sr-only">Created </span>{{ relativeTime(task.creation_time) }}</span></span>
                     <span class="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 sm:hidden">
                       <StatusPill
                         v-if="task.state === 'COMPLETE'"
@@ -994,8 +994,6 @@ onUnmounted(() => {
                         tone="done"
                       />
                       <StatusPill v-else :state="stateLabel(task)" />
-                      <span v-if="task.creation_time" class="text-xs text-muted-foreground">Created {{ relativeTime(task.creation_time) }}</span>
-                      <span v-if="!desktop && nodeOf(task)" class="basis-full text-xs text-muted-foreground">Node: {{ displayName(nodeOf(task)) }}</span>
                     </span>
                   </span>
                 </span>
@@ -1040,12 +1038,10 @@ onUnmounted(() => {
               <td class="w-full max-w-0 pl-5">
                 <span class="flex items-center gap-3"><KindTile :icon="GitBranch" :label="KIND_META.workflow.label" /><span class="min-w-0">
                 <button type="button" class="line-clamp-2 break-words text-left font-medium text-foreground hover:underline" @click.stop="openWorkflowRun(run)">{{ run.workflow_name || run.workflow_id }}</button>
-                <span class="mt-1 flex flex-wrap gap-x-3 text-xs text-muted-foreground" :title="`Version ${run.version}`"><span>Workflow</span> <span>{{ runOrigin(run) }}</span></span>
+                <span class="mt-1 flex flex-wrap gap-x-3 text-xs text-muted-foreground" :title="`Version ${run.version}`"><span class="max-sm:sr-only">Workflow</span> <span>{{ runOrigin(run) }}</span><span v-if="run.created_at" class="sm:hidden"><span class="sr-only">Created </span>{{ relativeTime(run.created_at) }}</span></span>
                 <span class="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 sm:hidden">
                   <StatusPill v-if="stateTone(run.state) === 'done'" :state="runStateLabel(run.state)" tone="done" />
                   <StatusPill v-else :state="runStateLabel(run.state)" />
-                  <span v-if="run.created_at" class="text-xs text-muted-foreground">Created {{ relativeTime(run.created_at) }}</span>
-                  <span v-if="!desktop && (run.holder || run.node_id)" class="basis-full text-xs text-muted-foreground">Node: {{ displayName(run.holder ?? run.node_id) }}</span>
                 </span>
                 </span></span>
               </td>
@@ -1071,13 +1067,11 @@ onUnmounted(() => {
               <td class="w-full max-w-0 pl-5">
                 <span class="flex items-center gap-3"><KindTile :icon="GitBranch" label="Workflow start" /><span class="min-w-0">
                 <button type="button" class="line-clamp-2 break-words text-left font-medium text-foreground hover:underline" @click.stop="openStart(run)">{{ startName(run) }}</button>
-                <span class="mt-1 flex flex-wrap gap-x-3 text-xs text-muted-foreground" :title="startText(run)"><span>Workflow</span> <span>{{ startOrigin(run) }}</span></span>
+                <span class="mt-1 flex flex-wrap gap-x-3 text-xs text-muted-foreground" :title="startText(run)"><span class="max-sm:sr-only">Workflow</span> <span>{{ startOrigin(run) }}</span><span v-if="run.created_at" class="sm:hidden"><span class="sr-only">Created </span>{{ relativeTime(run.created_at) }}</span></span>
                 <span class="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 sm:hidden">
                   <Tooltip :label="progressText(run)"><StatusPill :state="runState(run).label" :tone="runState(run).tone" tabindex="0" /></Tooltip>
                   <span v-if="stepCount(run)" class="text-xs tabular-nums text-muted-foreground">{{ stepCount(run) }} steps<span class="sr-only"> completed</span></span>
                   <span v-else class="sr-only">{{ progressText(run) }}</span>
-                  <span v-if="run.created_at" class="text-xs text-muted-foreground">Created {{ relativeTime(run.created_at) }}</span>
-                  <span v-if="!desktop" class="basis-full text-xs text-muted-foreground">Node: {{ displayName(run.holder ?? localNodeId) }}</span>
                 </span>
                 </span></span>
               </td>

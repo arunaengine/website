@@ -152,11 +152,11 @@ const tiles = computed<Tile[]>(() => {
   const job = jobs.value
   const all: Tile[] = [
     { key: 'runs', label: 'Runs', icon: Workflow, value: figure(run, run?.total ?? 0), none: 'None yet', info: runsNote.value,
-      parts: known(run) ? [share('in progress', run!.active, 'running'), share('failed', run!.failed, 'failed'), share('completed', run!.completed, 'ok'), share('canceled', run!.canceled, 'navy'), share('other', Math.max(0, run!.total - run!.active - run!.failed - run!.completed - run!.canceled), 'muted')] : undefined },
+      parts: known(run) ? [share('in progress', run!.active, 'running'), share('failed', run!.failed, 'failed'), share('completed', run!.completed, 'ok'), share('other', Math.max(0, run!.total - run!.active - run!.failed - run!.completed), 'muted')] : undefined },
     { key: 'notebooks', label: 'Notebooks', icon: NotebookPen, value: figure(session, session?.total ?? 0), none: 'None running',
       parts: known(session) ? [share('running', session!.running, 'running'), share('starting', session!.starting, 'indigo'), share('stopped', session!.stopped, 'muted')] : undefined },
     { key: 'applets', label: 'Applets', icon: AppWindow, value: figure(applets.value, inUse.value.length), none: 'None live',
-      parts: known(applets.value) ? [share('live', appletCount('Live'), 'royal'), share('paused', appletCount('Paused'), 'muted'), share('waiting for approval', appletCount('Waiting for approval'), 'warn'), share('not served', appletCount('Not served'), 'failed'), share('private', appletCount('Private'), 'navy')] : undefined },
+      parts: known(applets.value) ? [share('live', appletCount('Live'), 'ok'), share('paused', appletCount('Paused'), 'muted'), share('waiting for approval', appletCount('Waiting for approval'), 'warn'), share('not served', appletCount('Not served'), 'failed'), share('private', appletCount('Private'), 'navy')] : undefined },
     { key: 'workflows', label: 'Workflows', icon: GitBranch, value: figure(flows.value, flows.value?.rows.length ?? 0), none: 'None yet',
       parts: known(flows.value) ? [share('on', flowCount('on'), 'royal'), share('paused', flowCount('paused'), 'navy'), share('draft', flowCount('draft'), 'muted'), share('to approve', flowCount('waiting_for_approval'), 'warn')] : undefined },
     { key: 'jobs', label: 'System jobs', icon: ListTodo, value: `${job?.more && known(job) ? 'at least ' : ''}${figure(job, job?.total ?? 0)}`, none: 'None in progress', info: 'Staging, provenance and maintenance jobs',
@@ -175,8 +175,8 @@ const chosenTile = computed(() => tiles.value.find((tile) => `monitor-${tile.key
   <!-- A scroll area holds its own hidden labels, which would otherwise widen the page. -->
   <div v-else class="space-y-4 sm:space-y-6 [&_.overflow-x-auto]:relative" data-monitor>
     <Notice v-if="offWords" tone="info" data-feature-off>{{ offWords }}</Notice>
-    <section v-if="waiting.length || runParts.length" class="surface overflow-hidden border-status-warn-edge sm:flex" aria-labelledby="monitor-waiting-heading" data-monitor-waiting>
-      <h2 id="monitor-waiting-heading" class="flex shrink-0 items-center gap-2.5 border-border-subtle px-4 py-2.5 type-card-title max-sm:border-b sm:w-60 sm:border-r sm:px-5"><IconTile :icon="ClipboardCheck" tone="warn" size="xs" /> To review</h2>
+    <section v-if="waiting.length || runParts.length" class="surface overflow-hidden border-status-warn-edge" aria-labelledby="monitor-waiting-heading" data-monitor-waiting>
+      <h2 id="monitor-waiting-heading" class="flex items-center gap-2.5 border-b border-border-subtle px-4 py-2 type-card-title sm:px-5"><IconTile :icon="ClipboardCheck" tone="warn" size="xs" /> To review</h2>
       <ul class="min-w-0 flex-1 divide-y divide-border-subtle">
         <li v-for="item in waiting" :key="item.key" class="flex min-h-11 items-center gap-3 px-4 py-1.5 sm:px-5">
           <GitBranch class="size-4 shrink-0 text-tone-neutral" aria-hidden="true" />

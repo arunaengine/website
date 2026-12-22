@@ -228,6 +228,8 @@ const stateOptions = computed(() => {
   ].filter((option) => !option.value || option.count !== 0 || option.value === run.taskState.value)
 })
 const statePicks = computed(() => stateOptions.value.map(({ value, label, count }) => ({ value, label: count === undefined ? label : `${label} ${formatCount(count)}` })))
+// One task alone has nothing to filter.
+const manyTasks = computed(() => run.tasks.value.length > 1 || run.taskPage.value > 1 || run.tasksHaveNext.value || Boolean(run.taskStep.value || run.taskState.value))
 const failedOnly = computed(() => run.taskState.value === 'failed')
 const pickState = (value: string) => setQuery({ state: value || undefined })
 const stepOptions = computed(() => [{ value: '', label: 'All steps' }, ...stepNames.value.map((name) => ({ value: name, label: name }))])
@@ -430,7 +432,7 @@ async function publish() {
               :empty-title="run.taskStep.value || run.taskState.value ? 'No tasks match' : 'No tasks yet'"
               @retry="run.reloadTasks"
             >
-              <template #filters>
+              <template v-if="manyTasks" #filters>
                 <Select v-if="stepOptions.length > 2 || run.taskStep.value" :model-value="run.taskStep.value" :options="stepOptions" label="Step" aria-label="Step" class="h-8 w-auto text-xs max-sm:w-full" @update:model-value="(value: string) => setQuery({ step: value || undefined })" />
                 <FilterChips class="max-sm:hidden" :model-value="run.taskState.value" :options="stateOptions" aria-label="Task state" @update:model-value="pickState" />
                 <!-- A phone has one chooser for the state, and the failed tasks one tap away. -->
@@ -458,7 +460,6 @@ async function publish() {
                         <button type="button" class="block text-left font-mono text-xs text-foreground [overflow-wrap:anywhere] hover:underline" @click.stop="openTask(task.task_id)">
                           {{ task.step }}<template v-if="task.index !== null && task.index !== undefined"> #{{ task.index + 1 }}</template>
                         </button>
-                        <span class="mx-1 mb-1 mt-2 block sm:hidden" aria-hidden="true"><span class="bar-cut block h-1.5" :class="taskBar(task)" :style="{ width: taskShare(task) }" /></span>
                       </td>
                       <td class="whitespace-nowrap">
                         <StatusPill v-if="stateTone(task.state ?? '') === 'done'" :state="runStateLabel(task.state)" tone="done" />
@@ -467,7 +468,11 @@ async function publish() {
                       <td class="hidden whitespace-nowrap text-muted-foreground md:table-cell"><NodeLabel v-if="task.node_id" :node-id="task.node_id" /></td>
                       <td class="hidden whitespace-nowrap text-right text-xs text-muted-foreground sm:table-cell">{{ startedText(task) }}</td>
                       <td class="w-2/5 pl-8 max-sm:hidden"><span class="block" aria-hidden="true" data-task-bar><span class="bar-cut block h-2" :class="taskBar(task)" :style="{ width: taskShare(task) }" /></span></td>
-                      <td class="num whitespace-nowrap text-[13px] font-medium max-sm:pr-5">{{ taskTime(task) }}</td>
+                      <td class="num whitespace-nowrap text-[13px] font-medium max-sm:pr-5">
+                        {{ taskTime(task) }}
+                        <!-- A phone draws the time below its number. -->
+                        <span class="ml-auto mt-1 block w-[76px] pr-0.5 sm:hidden" aria-hidden="true"><span class="bar-cut ml-auto block h-1.5" :class="taskBar(task)" :style="{ width: taskShare(task) }" /></span>
+                      </td>
                       <td class="whitespace-nowrap pr-5 text-xs text-muted-foreground max-sm:hidden">{{ cacheText(task) }}</td>
                     </tr>
                   </tbody>
