@@ -36,7 +36,7 @@ import {
   type QuarantineRecord,
   type QuarantineUsage,
 } from '@/lib/quarantine'
-import { errorMessage, formatBytes, formatNumber, relativeTime, spaced } from '@/lib/utils'
+import { errorMessage, formatBytes, formatNumber, relativeTime } from '@/lib/utils'
 import { useDebounceFn } from '@vueuse/core'
 import { ChevronLeft, ChevronRight, ShieldAlert, ShieldCheck, Trash2 } from '@lucide/vue'
 import Notice from '@/components/ui/Notice.vue'
@@ -46,11 +46,9 @@ const { isAuthenticated } = useAuth()
 
 const ready = computed(() => bootstrapped.value && !!currentUser.value && canManageQuarantine.value)
 
-// How full the quarantine is, beside its heading.
-const capacity = computed(() => {
-  const now = usage.value
-  return now ? spaced([`${formatNumber(now.records)} of ${formatNumber(now.max_records)} records`, `${formatBytes(now.bytes)} of ${formatBytes(now.max_bytes)}`]) : undefined
-})
+// How full the quarantine is: the records beside the heading, the bytes in its info icon.
+const capacity = computed(() => (usage.value ? `${formatNumber(usage.value.records)} of ${formatNumber(usage.value.max_records)}` : undefined))
+const capacityInfo = computed(() => (usage.value ? `Keeps at most ${formatNumber(usage.value.max_records)} records and ${formatBytes(usage.value.max_bytes)}. ${formatBytes(usage.value.bytes)} used now.` : undefined))
 
 function client() {
   return { baseUrl: apiBaseUrl.value, token: authToken.value }
@@ -277,7 +275,7 @@ async function runPrunePass() {
 
     <div v-else class="w-full px-4 py-6 sm:px-6">
       <section aria-labelledby="quarantine-heading">
-        <SectionHeading id="quarantine-heading" title="Quarantined events" :icon="ShieldAlert" :count="capacity">
+        <SectionHeading id="quarantine-heading" title="Quarantined events" :icon="ShieldAlert" :count="capacity" :info="capacityInfo">
           <template v-if="records.length || topicDraft" #actions>
           <div class="w-full sm:w-64">
             <label for="quarantine-topic-filter" class="sr-only">Filter by hex sync topic</label>

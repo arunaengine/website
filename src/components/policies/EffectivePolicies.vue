@@ -9,7 +9,7 @@ import EmptyState from '@/components/ui/EmptyState.vue'
 import { computed, ref, watch } from 'vue'
 import { Globe, ShieldCheck, Users } from '@lucide/vue'
 import { ApiError } from '@/lib/api'
-import { errorMessage, spaced } from '@/lib/utils'
+import { errorMessage } from '@/lib/utils'
 import { isPoliciesUnsupported, usePolicies } from '@/composables/usePolicies'
 import { useRefresh } from '@/composables/useRefresh'
 import { scopeLabel, type ScopedPolicy } from '@/lib/policies'
@@ -25,12 +25,7 @@ const error = ref<string | null>(null)
 const hidden = ref(false)
 const unsupported = ref(false)
 
-const summary = computed(() => {
-  if (!policies.value.length) return undefined
-  const active = policies.value.filter((policy) => policy.enabled).length
-  const off = policies.value.length - active
-  return spaced([`${active} active`, off > 0 && `${off} off`])
-})
+const summary = computed(() => (policies.value.length ? `${policies.value.filter((policy) => policy.enabled).length} active` : undefined))
 
 let loadSeq = 0
 async function load() {

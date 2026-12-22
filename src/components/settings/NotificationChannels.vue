@@ -328,13 +328,13 @@ const canSaveRealm = computed(() => Boolean(host.value.trim() && from.value.trim
       </Notice>
       <template v-else>
         <section aria-labelledby="notify-email-heading">
-          <SectionHeading id="notify-email-heading" title="Email notifications" :icon="Mail" info="An email only says that a notice arrived. The bell keeps the details." />
+          <SectionHeading id="notify-email-heading" title="Email notifications" :icon="Mail" info="An email only says that a notice arrived. The bell keeps the details.">
+            <template v-if="!realm.configured && isRealmAdmin" #actions><Button size="sm" variant="outline" @click="openRealmEmail">Set up</Button></template>
+          </SectionHeading>
           <div class="surface">
             <Notice v-if="optInReadError" tone="error" class="m-5">Your email notifications could not be read: {{ optInReadError }}</Notice>
             <template v-else>
-              <EmptyState v-if="!realm.configured" compact bare :icon="Mail" title="Realm email is off">
-                <Button v-if="isRealmAdmin" size="sm" variant="outline" @click="openRealmEmail">Set up</Button>
-              </EmptyState>
+              <EmptyState v-if="!realm.configured" compact bare :icon="Mail" title="Realm email is off" />
               <div v-else class="grid gap-5 p-5 md:grid-cols-2">
                 <div>
                   <label for="notify-email-address" class="text-xs font-medium text-foreground">Email address</label>

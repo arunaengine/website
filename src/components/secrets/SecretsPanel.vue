@@ -204,9 +204,9 @@ async function confirmDelete() {
 
       <ul v-if="state === 'ready' && filtered.length" class="divide-y divide-border-subtle">
         <li v-for="row in shown" :key="row.name" class="px-5 py-3" :data-secret="row.name">
-          <div class="flex items-center gap-3">
-            <IconTile :icon="Key" size="sm" />
-            <div class="min-w-0 flex-1">
+          <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <IconTile :icon="Key" size="sm" class="max-sm:self-start" />
+            <div class="min-w-0 flex-1 basis-52">
               <div class="flex flex-wrap items-baseline gap-x-3">
                 <span class="break-all font-mono text-sm text-foreground">{{ row.name }}</span>
                 <span v-if="row.description" class="text-[13px] text-foreground/80">{{ row.description }}</span>
@@ -219,7 +219,7 @@ async function confirmDelete() {
                 <span>Updated {{ formatDateTime(row.updated_at_ms) }}</span>
               </div>
             </div>
-            <div class="flex shrink-0 items-center gap-1">
+            <div class="ml-auto flex shrink-0 items-center gap-1">
               <Button v-if="canReveal(row) && revealed?.name !== row.name" variant="outline" size="sm" :disabled="revealing === row.name" data-reveal @click="reveal(row)">
                 {{ revealing === row.name ? 'Reading' : 'Show value' }}
               </Button>

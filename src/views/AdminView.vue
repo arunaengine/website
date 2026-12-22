@@ -336,7 +336,7 @@ async function save() {
           <SectionHeading id="admin-policy-heading" title="Quota policy" :icon="ShieldCheck" />
           <div class="surface divide-y divide-border-subtle">
             <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-5 py-4">
-              <span class="min-w-0 flex-1 basis-64"><label class="flex items-center gap-1.5 text-sm font-medium text-foreground">Default group quota <InfoHint label="For groups without an override." name="About the default group quota" /></label></span>
+              <span class="min-w-0 flex-1 basis-32"><label class="flex items-center gap-1.5 text-sm font-medium text-foreground">Default group quota <InfoHint label="For groups without an override." name="About the default group quota" /></label></span>
               <span class="flex flex-wrap items-center gap-2">
                 <template v-if="!draft.defaultQuota.unlimited">
                   <Input v-model="draft.defaultQuota.value" type="number" min="0" placeholder="0" class="w-28" aria-label="Default group quota" />
@@ -351,19 +351,19 @@ async function save() {
               </span>
             </div>
             <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-5 py-4">
-              <span class="min-w-0 flex-1 basis-64"><label for="quota-warn" class="block text-sm font-medium text-foreground">Warn at</label></span>
+              <span class="min-w-0 flex-1 basis-32"><label for="quota-warn" class="block text-sm font-medium text-foreground">Warn at</label></span>
               <span class="relative"><Input id="quota-warn" v-model="draft.warn" type="number" min="1" max="100" class="w-36 pr-8" :invalid="warnInvalid ? 'error' : undefined" /><span class="pointer-events-none absolute right-3 top-2 text-sm text-muted-foreground">%</span></span>
             </div>
             <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-5 py-4">
-              <span class="min-w-0 flex-1 basis-64"><span class="flex items-center gap-1.5"><label for="quota-grace" class="text-sm font-medium text-foreground">Upload cutoff</label><InfoHint label="Uploads to a group fail above this share of its quota. At least 100%." name="About the upload cutoff" /></span></span>
+              <span class="min-w-0 flex-1 basis-32"><span class="flex items-center gap-1.5"><label for="quota-grace" class="text-sm font-medium text-foreground">Upload cutoff</label><InfoHint label="Uploads to a group fail above this share of its quota. At least 100%." name="About the upload cutoff" /></span></span>
               <span class="relative"><Input id="quota-grace" v-model="draft.grace" type="number" min="100" class="w-36 pr-8" :invalid="graceInvalid ? 'error' : undefined" /><span class="pointer-events-none absolute right-3 top-2 text-sm text-muted-foreground">%</span></span>
             </div>
             <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-5 py-4">
-              <span class="min-w-0 flex-1 basis-64"><label for="quota-groups" class="block text-sm font-medium text-foreground">Group creation limit per user</label></span>
+              <span class="min-w-0 flex-1 basis-32"><label for="quota-groups" class="block text-sm font-medium text-foreground">Group creation limit per user</label></span>
               <Input id="quota-groups" v-model="draft.maxGroups" type="number" min="0" placeholder="No limit" class="w-36" />
             </div>
             <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-5 py-4">
-              <span class="min-w-0 flex-1 basis-64"><span class="flex items-center gap-1.5"><label for="quota-devices" class="text-sm font-medium text-foreground">Device limit per user</label><InfoHint label="Counts enrolled devices and open codes." name="About the device limit" /></span></span>
+              <span class="min-w-0 flex-1 basis-32"><span class="flex items-center gap-1.5"><label for="quota-devices" class="text-sm font-medium text-foreground">Device limit per user</label><InfoHint label="Counts enrolled devices and open codes." name="About the device limit" /></span></span>
               <Input id="quota-devices" v-model="draft.maxDevices" type="number" min="1" placeholder="No limit" class="w-36" />
             </div>
           </div>

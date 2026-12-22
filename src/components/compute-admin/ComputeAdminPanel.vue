@@ -305,9 +305,9 @@ watch(
       <section id="compute-timing" class="scroll-mt-24">
         <SectionHeading title="Timing" :icon="Clock" :level="3" />
         <div class="surface divide-y divide-border-subtle">
-          <div v-for="timing in TIMINGS" :key="timing.key" class="flex items-center justify-between gap-x-6 gap-y-2 px-5 py-3 max-sm:flex-wrap">
+          <div v-for="timing in TIMINGS" :key="timing.key" class="flex items-center justify-between gap-x-4 px-5 py-3">
             <span class="flex items-center gap-1.5 text-sm font-medium text-foreground">{{ timing.label }} <InfoHint :label="timing.info" :name="`About ${timing.label}`" /></span>
-            <AmountField v-model="draft[timing.key]" class="w-48" :units="DURATION_UNITS" :label="timing.label" />
+            <AmountField v-model="draft[timing.key]" class="w-48 shrink-0 max-sm:w-40" :units="DURATION_UNITS" :label="timing.label" />
           </div>
         </div>
       </section>
