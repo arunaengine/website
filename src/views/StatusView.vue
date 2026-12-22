@@ -346,7 +346,7 @@ function closeNode() {
 
       <!-- On a phone the data on disk stands last and takes the whole width, so the node names stay whole. -->
       <div class="grid grid-cols-2 gap-3 sm:gap-4" :class="cells === 4 ? 'max-sm:[&>:last-child]:col-span-2 xl:grid-cols-4' : cells === 3 ? 'sm:max-lg:[&>:last-child]:col-span-2 lg:grid-cols-3' : 'sm:max-xl:[&>:last-child]:col-span-2 xl:grid-cols-5'">
-        <OverviewCell label="Nodes" :icon="Server" :parts="presenceShares" class="[&>.mt-auto]:mt-0">
+        <OverviewCell label="Nodes" :icon="Server" :parts="presenceShares">
           <template #value>{{ onlineCount }}/{{ cardNodes.length }}</template>
           <template #unit>online</template>
           <template v-if="cardNodes.length">
