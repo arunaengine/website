@@ -71,7 +71,7 @@ function extendKey(key: BucketKeyGeneration) {
 
 <template>
   <section data-key-access>
-    <SectionHeading title="Key access" :icon="KeyRound" />
+    <SectionHeading title="Key access" :icon="KeyRound"><template #actions><slot /></template></SectionHeading>
     <div class="surface space-y-3 p-5">
       <Notice v-if="!keys.reported" tone="info">
         The node did not list its key generations, so only the active key is shown.

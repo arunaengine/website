@@ -40,8 +40,6 @@ const encryption = useBucketEncryption(toRef(props, 'bucket'), toRef(props, 'nod
 const { status, compression, state, error, refreshing, busy, outcomeUnknown } = encryption
 const { displayName } = useRealmNodes()
 const reporter = computed(() => (encryption.nodeId.value ? displayName(encryption.nodeId.value) : ''))
-// The page header holds the reload of the open section.
-defineExpose({ refreshing, reload: () => encryption.load() })
 
 const encrypted = computed(() => Boolean(status.value && status.value.mode !== 'off'))
 const stale = computed(() => state.value === 'stale')
@@ -173,7 +171,10 @@ const WARNINGS = [
         :unlock="encryption.unlock"
         :extend="encryption.extend"
         :lock="encryption.lock"
-      />
+      >
+        <!-- Other people unlock and lock too, so the state of the keys can be read again. -->
+        <RefreshButton :busy="refreshing" sr-label="Read the encryption state again" @click="encryption.load()" />
+      </BucketKeyAccess>
 
       <BucketHoldersSection
         v-if="(encrypted || keyCount) && (caller?.holder || caller?.admin)"

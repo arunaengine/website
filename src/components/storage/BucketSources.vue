@@ -4,7 +4,7 @@
 // database name it in their own origin, so this list never claims to cover every file.
 import { computed, ref, watch } from 'vue'
 import SettingRow from '@/components/storage/SettingRow.vue'
-import InfoHint from '@/components/ui/InfoHint.vue'
+import EmptyState from '@/components/ui/EmptyState.vue'
 import ListPager from '@/components/ui/ListPager.vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
@@ -65,16 +65,9 @@ const none = computed(() => !loading.value && !rows.value.length && !unknown.val
 
 <template>
   <section aria-label="File sources">
-    <!-- Without a source the whole section is one row, like the other settings that are not set. -->
-    <div v-if="none" class="surface">
-      <SettingRow label="File sources" :icon="FolderInput">
-        <template #hint><InfoHint :label="ABOUT" name="About File sources" /></template>
-        No sync or linked folder
-      </SettingRow>
-    </div>
-    <template v-else>
     <SectionHeading title="File sources" :icon="FolderInput" :info="ABOUT" />
-    <div class="surface">
+    <EmptyState v-if="none" compact :icon="FolderInput" title="No sync or linked folder" />
+    <div v-else class="surface">
       <div v-if="loading && !rows.length" class="p-5"><Skeleton class="h-8 w-64" /></div>
       <ul v-else-if="rows.length" class="divide-y divide-border-subtle">
         <li v-for="row in shown" :key="row.key">
@@ -88,6 +81,5 @@ const none = computed(() => !loading.value && !rows.value.length && !unknown.val
       <p v-else-if="!loading && !listed.complete.value" class="border-t border-border-subtle px-5 py-3 text-[13px] text-muted-foreground first:border-t-0">More sources exist than are listed</p>
       <ListPager v-if="paged" v-model:page="page" v-model:page-size="pageSize" :total="total" class="border-t border-border-subtle" />
     </div>
-    </template>
   </section>
 </template>

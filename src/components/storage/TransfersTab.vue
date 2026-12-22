@@ -4,11 +4,10 @@
 import { computed, ref, watch } from 'vue'
 import AddDataDialog from '@/components/data/AddDataDialog.vue'
 import SyncBucketDialog from '@/components/data/SyncBucketDialog.vue'
-import SettingRow from '@/components/storage/SettingRow.vue'
 import StagingJobRows from '@/components/storage/StagingJobRows.vue'
 import SyncsTab from '@/components/storage/SyncsTab.vue'
 import TransferAdd from '@/components/storage/TransferAdd.vue'
-import InfoHint from '@/components/ui/InfoHint.vue'
+import EmptyState from '@/components/ui/EmptyState.vue'
 import OptionToggle from '@/components/ui/OptionToggle.vue'
 import RefreshButton from '@/components/ui/RefreshButton.vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
@@ -50,6 +49,7 @@ const allEmpty = computed(() => {
   const known = ['syncs', ...(stagingEnabled ? ['staging'] : [])]
   return known.every((key) => counts.value[key] === 0)
 })
+const none = computed(() => kind.value === 'all' && allEmpty.value)
 
 // Another bucket or scope starts with every count unknown again.
 watch(
@@ -72,24 +72,20 @@ const stagingOpen = ref(false)
 
 <template>
   <section class="space-y-3" aria-label="My transfers">
-    <!-- Without transfers the whole section is one row, like the other settings that are not set. -->
-    <div v-if="kind === 'all' && allEmpty" class="surface">
-      <SettingRow label="My transfers" :icon="ArrowLeftRight">
-        <template #hint><InfoHint :label="OWN_ONLY" name="About My transfers" /></template>
-        None
-        <template #action>
-          <RefreshButton :busy="false" sr-label="Reload the transfers" class="max-sm:order-last" @click="reload" />
-          <TransferAdd v-if="!readsOnly" :staging="mayStage" @sync="syncOpen = true" @stage="stagingOpen = true" />
-        </template>
-      </SettingRow>
-    </div>
-    <SectionHeading v-else title="My transfers" :icon="ArrowLeftRight" :info="OWN_ONLY">
-      <template #actions>
+    <!-- Without transfers the row below holds the actions of the heading. -->
+    <SectionHeading title="My transfers" :icon="ArrowLeftRight" :info="OWN_ONLY">
+      <template v-if="!none" #actions>
         <OptionToggle v-if="filterable" v-model="kind" :options="KINDS" aria-label="Which transfers to show" />
         <RefreshButton :busy="false" sr-label="Reload the transfers" @click="reload" />
         <TransferAdd v-if="!readsOnly" :staging="mayStage" @sync="syncOpen = true" @stage="stagingOpen = true" />
       </template>
     </SectionHeading>
+    <EmptyState v-if="none" compact :icon="ArrowLeftRight" title="None">
+      <span class="flex items-center gap-2">
+        <RefreshButton :busy="false" sr-label="Reload the transfers" @click="reload" />
+        <TransferAdd v-if="!readsOnly" :staging="mayStage" @sync="syncOpen = true" @stage="stagingOpen = true" />
+      </span>
+    </EmptyState>
 
     <SyncsTab
       v-if="shows('syncs')"
