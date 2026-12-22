@@ -74,7 +74,4 @@ function issuesFor(property: string): LiveIssue[] {
       @select="(id) => emit('select', id)"
     />
   </div>
-  <p v-else class="px-5 py-3.5 text-xs text-muted-foreground">
-    No details yet
-  </p>
 </template>

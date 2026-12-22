@@ -206,7 +206,7 @@ function created(next: CrateDraft, entityId: string) {
 </script>
 
 <template>
-  <div :class="ROW_GRID">
+  <div :class="ROW_GRID" data-property-row :data-field="property">
     <div :class="ROW_LABEL">
       <span class="truncate" :title="fullName">{{ label }}</span>
       <Tooltip v-if="about" :label="about">

@@ -351,11 +351,18 @@ async function nextIssue() {
   const list = [...issues.value].sort((a, b) => (order.get(a.entityId) ?? 0) - (order.get(b.entityId) ?? 0))
   if (!list.length) return
   issueIndex = (issueIndex + 1) % list.length
-  const issue = list[issueIndex]
-  open(issue.entityId)
+  await openIssue(list[issueIndex].entityId, list[issueIndex].key)
+}
+// Goes to the field an issue names, or to its message where the field has none, and puts the cursor there.
+async function openIssue(entityId: string, key?: string) {
+  open(entityId)
   await nextTick()
-  if (typeof document === 'undefined') return
-  document.querySelector(`[data-issue="${CSS.escape(issue.key)}"]`)?.scrollIntoView({ block: 'center' })
+  if (typeof document === 'undefined' || !key) return
+  const property = issues.value.find((issue) => issue.key === key)?.property
+  const row = document.querySelector(`[data-issue="${CSS.escape(key)}"]`) ?? (property ? document.querySelector(`[data-field="${CSS.escape(property)}"]`) : null)
+  row?.scrollIntoView({ block: 'center' })
+  const field = (row?.closest('[data-field]') ?? row)?.querySelector<HTMLElement>('input, textarea, [role="combobox"], button')
+  field?.focus({ preventScroll: true })
 }
 const violations = computed(() => nodeIssues.value.filter((issue) => issue.severity === 'violation'))
 
@@ -1014,7 +1021,7 @@ async function save(anyway = false) {
             @select="(id) => (selected = id)"
             @update="update"
           />
-          <div class="min-w-0 flex-1 space-y-5">
+          <div class="min-w-0 flex-1 space-y-6">
             <div class="flex items-center gap-x-5 border-b border-border text-muted-foreground" role="tablist">
               <button
                 v-for="pane in (['editor', 'graph', 'json'] as const)"
@@ -1123,9 +1130,10 @@ async function save(anyway = false) {
         </fieldset>
       </div>
 
-      <IssueDrawer :draft="draft" :issues="issues" :node-issues="nodeIssues" :calm="mode === 'create' && !saveTried" @jump="open">
+      <IssueDrawer :draft="draft" :issues="issues" :node-issues="nodeIssues" :calm="mode === 'create' && !saveTried" @jump="openIssue">
         <p v-if="staleSave || submitError" class="min-w-0 text-xs text-destructive">{{ staleSave ? STALE_SAVE : submitError }}</p>
-        <p v-else-if="saveBlocked && !(saving || submitting)" class="min-w-0 text-xs text-muted-foreground">{{ saveBlocked }}</p>
+        <!-- A missing field is already counted at the left. -->
+        <p v-else-if="saveBlocked && !blockers.length && !(saving || submitting)" class="min-w-0 text-xs text-muted-foreground">{{ saveBlocked }}</p>
         <Button v-if="!readOnly" data-tour="editor-save" data-tutorial="dataset-save" :disabled="!canSave || saving || submitting" @click="void save()">
           <Spinner v-if="saving || submitting" class="text-current" aria-hidden="true" />
           <component :is="mode === 'edit' ? Save : Plus" v-else class="h-4 w-4" />

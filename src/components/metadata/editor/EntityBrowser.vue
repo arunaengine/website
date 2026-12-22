@@ -57,7 +57,7 @@ function iconFor(entity: DraftEntity) {
 function fileFacts(entity: DraftEntity): string {
   const size = Number(entity.properties.contentSize?.[0]?.value)
   const kind = /\.([a-z0-9]+)(?:\.gz)?$/i.exec(displayName(entity))?.[1]?.toUpperCase()
-  return [kind, size > 0 ? formatBytes(size) : ''].filter(Boolean).join(', ')
+  return [kind, size > 0 ? formatBytes(size) : ''].filter(Boolean).join('\u2003')
 }
 
 function matches(entity: DraftEntity): boolean {
@@ -79,9 +79,12 @@ const groups = computed(() => {
   ].filter((group) => group.entities.length)
 })
 
-function countFor(entityId: string) {
+// What is still required counts first; advice counts only where nothing is required.
+function countFor(entityId: string): { count: number; blocking: boolean; words: string } | null {
   const own = props.issues.filter((issue) => issue.entityId === entityId)
-  return { total: own.length, blocking: own.some((issue) => issue.severity === 'error') }
+  const required = own.filter((issue) => issue.severity === 'error').length
+  if (required) return { count: required, blocking: true, words: required === 1 ? '1 required field left' : `${required} required fields left` }
+  return own.length ? { count: own.length, blocking: false, words: own.length === 1 ? '1 suggestion' : `${own.length} suggestions` } : null
 }
 
 function pick(entityId: string) {
@@ -100,7 +103,7 @@ function pick(entityId: string) {
         @click="listOpen = !listOpen"
       >
         <component :is="listOpen ? ChevronDown : ChevronRight" class="h-3.5 w-3.5 text-muted-foreground" />
-        Entities · {{ draft.entities.length }}
+        Entities <span class="tabular-nums text-muted-foreground">{{ draft.entities.length }}</span>
       </button>
 
       <div class="space-y-2 border-b border-border-subtle p-3">
@@ -121,14 +124,13 @@ function pick(entityId: string) {
       </div>
 
       <div
-        class="min-h-0 max-h-64 flex-1 overflow-y-auto @min-[60rem]:max-h-none @min-[60rem]:block"
+        class="min-h-0 flex-1 pb-1.5 @min-[60rem]:block @min-[60rem]:overflow-y-auto"
         :class="listOpen ? '' : 'hidden'"
       >
         <section v-for="group in groups" :key="group.key">
-          <p class="px-3 pb-1 pt-2.5 text-xs font-medium text-muted-foreground">
-            {{ group.title }}
-          </p>
-          <ul>
+          <!-- The dataset itself stands first and needs no title of its own. -->
+          <p v-if="group.key !== 'root'" class="px-3 pb-1 pt-2.5 text-xs font-medium text-muted-foreground">{{ group.title }}</p>
+          <ul :class="group.key === 'root' ? 'pt-1.5' : ''">
             <li v-for="entity in group.entities" :key="entity.id">
               <button
                 type="button"
@@ -140,17 +142,19 @@ function pick(entityId: string) {
                 <ObjectIcon v-if="group.key === 'data' && !entity.types.some((type) => typeLabel(type) === 'Dataset')" :name="displayName(entity)" class="size-4" />
                 <component :is="iconFor(entity)" v-else class="size-4 shrink-0" :class="entity.id === selected ? 'text-primary' : 'text-tone-aqua'" />
                 <span class="min-w-0 flex-1">
-                  <span class="block truncate text-xs font-medium">{{ displayName(entity) }}</span>
-                  <span class="block truncate text-xs text-muted-foreground" :title="entity.types.map(typeLabel).join(', ')">
+                  <span class="line-clamp-2 break-words text-[13px] font-medium leading-[18px]">{{ displayName(entity) }}</span>
+                  <span v-if="group.key !== 'root'" class="block truncate text-xs text-muted-foreground" :title="entity.types.map(typeLabel).join(', ')">
                     {{ (group.key === 'data' && fileFacts(entity)) || entity.types.map(typeName).join(', ') }}
                   </span>
                 </span>
                 <Badge
-                  v-if="countFor(entity.id).total"
-                  :variant="!calm && countFor(entity.id).blocking ? 'destructive' : 'secondary'"
+                  v-if="countFor(entity.id)"
+                  :variant="countFor(entity.id)!.blocking ? (calm ? 'secondary' : 'destructive') : 'secondary'"
                   size="sm"
+                  :title="countFor(entity.id)!.words"
+                  :aria-label="countFor(entity.id)!.words"
                 >
-                  {{ countFor(entity.id).total }}
+                  {{ countFor(entity.id)!.count }}
                 </Badge>
               </button>
             </li>

@@ -2,12 +2,14 @@ import * as VueRuntime from 'vue'
 import { defineComponent, h } from 'vue'
 import { describe, expect, it } from 'vitest'
 import {
+  button,
   click,
   compileClientComponent,
   content,
   element,
   moduleDefault,
   mountApp,
+  nodes,
 } from '@/test/clientRender'
 import * as Editor from '@/lib/crate/editor'
 
@@ -16,6 +18,7 @@ const BadgeStub = defineComponent((_, { attrs, slots }) => () => h('span', attrs
 const EmptyStub = defineComponent(() => () => null)
 
 const IssueDrawer = compileClientComponent(new URL('./IssueDrawer.vue', import.meta.url), {
+  '@/lib/utils': await import('@/lib/utils'),
   vue: VueRuntime,
   '@lucide/vue': new Proxy({}, { get: () => EmptyStub }),
   '@/components/ui/Badge.vue': moduleDefault(BadgeStub),
@@ -96,6 +99,21 @@ describe('IssueDrawer', () => {
 
     expect(content(mounted.root)).toContain('No open issues')
     expect(content(mounted.root)).toContain('Save changes')
+    mounted.app.unmount()
+  })
+
+  it('counts what a fresh draft requires apart from advice, and each entry leads to its field', async () => {
+    const jumps: unknown[][] = []
+    const issues = [
+      { key: 'root:name', severity: 'error' as const, message: 'The dataset needs a name.', entityId: './', property: 'name' },
+      { key: 'root:license', severity: 'warning' as const, message: 'State a license.', entityId: './', property: 'license' },
+    ]
+    const mounted = await mountApp(IssueDrawer, { props: { draft: Editor.newDraft(), issues, calm: true, onJump: (...args: unknown[]) => jumps.push(args) } })
+    const summary = button(mounted.root, '1 required field left\u20031 suggestion')
+    await click(summary)
+    await click(nodes(mounted.root).find((node) => node.tag === 'button' && content(node).includes('The dataset needs a name.'))!)
+
+    expect(jumps).toEqual([['./', 'root:name']])
     mounted.app.unmount()
   })
 })

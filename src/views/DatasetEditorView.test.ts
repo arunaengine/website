@@ -1487,7 +1487,8 @@ describe('DatasetEditorView', () => {
     await name(mounted.root, 'Reads 2026')
 
     expect(button(mounted.root, 'Create dataset').props.disabled).toBe(true)
-    expect(content(mounted.root)).toContain('before saving.')
+    expect(drawerSays(mounted.root)).toContain('Describe what the dataset contains.')
+    expect(button(mounted.root, 'Create dataset').props.disabled).toBe(true)
     await click(button(mounted.root, 'Create dataset'))
     expect(verify).not.toHaveBeenCalled()
     expect(createMetadata).not.toHaveBeenCalled()
@@ -1495,7 +1496,7 @@ describe('DatasetEditorView', () => {
     await click(button(mounted.root, 'Seed dataset'))
 
     expect(button(mounted.root, 'Create dataset').props.disabled).toBe(false)
-    expect(content(mounted.root)).not.toContain('before saving.')
+    expect(drawerSays(mounted.root)).not.toContain('Describe what the dataset contains.')
     mounted.app.unmount()
   })
 
@@ -1749,7 +1750,7 @@ describe('DatasetEditorView', () => {
     await click(button(mounted.root, 'Choose Genomics'))
 
     expect(button(mounted.root, 'Create dataset').props.disabled).toBe(true)
-    expect(content(mounted.root)).toContain('before saving.')
+    expect(drawerSays(mounted.root)).toContain('Genomics requires identifier')
     mounted.app.unmount()
   })
 

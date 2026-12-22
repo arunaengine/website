@@ -11,13 +11,15 @@ import {
   type LiveIssue,
 } from '@/lib/crate/editor'
 import type { CheckIssue } from '@/lib/crate/issues'
+import { spaced } from '@/lib/utils'
 import { ChevronDown, ChevronUp, CircleCheck } from '@lucide/vue'
 
 // Everything outstanding in one place: the editor's own advisory checks and
 // what the node answered (a rejected preview or write), each with a jump. The
 // default slot holds the save action at the end of the bar.
 const props = defineProps<{ draft: CrateDraft; issues: LiveIssue[]; nodeIssues?: CheckIssue[]; calm?: boolean }>()
-const emit = defineEmits<{ (e: 'jump', entityId: string): void }>()
+/** `issue`: the key of the entry, so the page can go to its field. */
+const emit = defineEmits<{ (e: 'jump', entityId: string, issue?: string): void }>()
 
 type Tone = 'error' | 'warning' | 'rejected' | 'advisory'
 
@@ -56,7 +58,7 @@ const entries = computed<Entry[]>(() => [
     entityId: issue.entityId,
     tone: issue.severity === 'violation' ? ('rejected' as const) : ('advisory' as const),
     message: issue.message,
-    detail: [issue.code, issue.path].filter(Boolean).join(' · '),
+    detail: spaced([issue.code, issue.path]),
   })),
 ])
 
@@ -67,8 +69,11 @@ const counts = computed(() => {
 const summary = computed(() => {
   const total = entries.value.length
   if (!total) return 'No open issues'
-  // A fresh draft has fields to fill in, not issues.
-  if (props.calm) return total === 1 ? '1 field left to fill in' : `${total} fields left`
+  // A fresh draft has fields to fill in, not issues; advice is counted apart from what is required.
+  if (props.calm && counts.value.error) {
+    const advice = total - counts.value.error
+    return spaced([`${counts.value.error} required ${counts.value.error === 1 ? 'field' : 'fields'} left`, advice > 0 && `${advice} ${advice === 1 ? 'suggestion' : 'suggestions'}`])
+  }
   // Nothing here blocks the save, so it is advice and not an issue.
   if (!counts.value.error && !counts.value.rejected) return total === 1 ? '1 suggestion' : `${total} suggestions`
   return total === 1 ? '1 open issue' : `${total} open issues`
@@ -88,9 +93,9 @@ const groups = computed(() => {
   }))
 })
 
-function jump(entityId: string) {
+function jump(entityId: string, issue?: string) {
   expanded.value = false
-  emit('jump', entityId)
+  emit('jump', entityId, issue)
 }
 </script>
 
@@ -104,12 +109,15 @@ function jump(entityId: string) {
           <Button variant="ghost" size="sm" @click="jump(group.entityId)">Open</Button>
         </div>
         <ul class="mt-1 space-y-1">
-          <li v-for="entry in group.entries" :key="entry.key" class="flex items-start gap-2">
-            <Badge :variant="TONE_VARIANT[entry.tone]" size="sm" class="mt-0.5 shrink-0">{{ TONE_LABEL[entry.tone] }}</Badge>
-            <span class="min-w-0 flex-1 text-xs text-muted-foreground">
-              {{ entry.message }}
-              <span v-if="entry.detail" class="ml-1 font-mono text-xs">{{ entry.detail }}</span>
-            </span>
+          <!-- Each entry goes to its field. -->
+          <li v-for="entry in group.entries" :key="entry.key">
+            <button type="button" class="flex w-full items-start gap-2 rounded-md px-1 py-0.5 text-left hover:bg-muted/50" @click="jump(group.entityId, entry.key)">
+              <Badge :variant="calm && entry.tone === 'error' ? 'secondary' : TONE_VARIANT[entry.tone]" size="sm" class="mt-0.5 shrink-0">{{ calm && entry.tone === 'error' ? 'Required' : TONE_LABEL[entry.tone] }}</Badge>
+              <span class="min-w-0 flex-1 text-xs text-foreground">
+                {{ entry.message }}
+                <span v-if="entry.detail" class="ml-1 font-mono text-xs text-muted-foreground">{{ entry.detail }}</span>
+              </span>
+            </button>
           </li>
         </ul>
       </div>

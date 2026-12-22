@@ -93,7 +93,7 @@ function addKeyword() {
 <template>
   <div>
     <div class="divide-y divide-border-subtle" :class="ROW_LIST">
-      <div :class="ROW_GRID" data-tutorial="dataset-name">
+      <div :class="ROW_GRID" data-field="name" data-tutorial="dataset-name">
         <label :class="ROW_LABEL" for="root-name">Name <span class="text-xs font-normal text-muted-foreground">Required</span></label>
         <div :class="ROW_VALUE">
           <Input
@@ -109,7 +109,7 @@ function addKeyword() {
         </div>
       </div>
 
-      <div :class="ROW_GRID" data-tutorial="dataset-profile">
+      <div :class="ROW_GRID" data-field="conformsTo" data-tutorial="dataset-profile">
         <span :class="ROW_LABEL">Profile <InfoHint label="The profile decides which fields a dataset needs, and checks them. Private profiles of other groups are not listed." name="About Profile" /></span>
         <div :class="ROW_VALUE">
           <SearchableSelect
@@ -124,8 +124,8 @@ function addKeyword() {
         </div>
       </div>
 
-      <div :class="ROW_GRID" data-tutorial="dataset-description">
-        <label :class="ROW_LABEL" for="root-description">Description <span v-if="ruleFor('description')?.obligation === 'MUST'" class="text-xs font-normal text-muted-foreground">Required</span></label>
+      <div :class="ROW_GRID" data-field="description" data-tutorial="dataset-description">
+        <label :class="ROW_LABEL" for="root-description">Description <span class="text-xs font-normal text-muted-foreground">Required</span></label>
         <div :class="ROW_VALUE">
           <Textarea
             id="root-description"
@@ -143,8 +143,8 @@ function addKeyword() {
         </div>
       </div>
 
-      <div :class="ROW_GRID">
-        <label :class="ROW_LABEL" for="root-date">Date published <span v-if="ruleFor('datePublished')?.obligation === 'MUST'" class="text-xs font-normal text-muted-foreground">Required</span></label>
+      <div :class="ROW_GRID" data-field="datePublished">
+        <label :class="ROW_LABEL" for="root-date">Date published <span class="text-xs font-normal text-muted-foreground">Required</span></label>
         <div :class="ROW_VALUE">
           <DateField
             id="root-date"
@@ -173,7 +173,7 @@ function addKeyword() {
         @select="(entityId) => emit('select', entityId)"
       />
 
-      <div :class="ROW_GRID">
+      <div :class="ROW_GRID" data-field="keywords">
         <label :class="ROW_LABEL" for="root-keywords">Keywords <span v-if="ruleFor('keywords')?.obligation === 'MUST'" class="text-xs font-normal text-muted-foreground">Required</span></label>
         <div :class="ROW_VALUE">
           <div v-if="keywords.length" class="flex flex-wrap gap-1.5">
@@ -195,7 +195,7 @@ function addKeyword() {
             :invalid="issueState(issuesFor('keywords'))"
             :title="ruleTitle(ruleFor('keywords'))"
             aria-label="Add a keyword"
-            placeholder="Enter adds keyword"
+            placeholder="Add a keyword"
             @keydown.enter="addKeyword"
           />
           <IssueMark :issues="issuesFor('keywords')" />
@@ -203,7 +203,7 @@ function addKeyword() {
       </div>
     </div>
 
-    <div class="border-t border-border-subtle">
+    <div class="hidden border-t border-border-subtle has-[[data-property-row]]:block">
       <p class="px-5 pb-1 pt-3 text-xs font-medium text-muted-foreground">
         More properties
       </p>
