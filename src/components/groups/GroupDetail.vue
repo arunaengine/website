@@ -51,7 +51,7 @@ import TabsTrigger from '@/components/ui/TabsTrigger.vue'
 import TabsContent from '@/components/ui/TabsContent.vue'
 import { computed, nextTick, provide, ref, watch, type Component } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
-import { Activity, Cable, ChartArea, ChevronDown, ChevronRight, ClipboardCheck, Copy, Ellipsis, FileJson2, Files, HardDrive, Inbox, Key, LayoutDashboard, ListChecks, LogOut, Package, Pencil, Plug, ScrollText, ShieldAlert, ShieldCheck, SlidersHorizontal, Table2, Trash2, UserPlus, Users, Workflow } from '@lucide/vue'
+import { Activity, Cable, ChartArea, ChevronDown, ChevronRight, ClipboardCheck, Copy, Ellipsis, FileJson2, Files, HardDrive, IdCard, Inbox, Key, LayoutDashboard, ListChecks, LogOut, Package, Pencil, Plug, ScrollText, ShieldAlert, SlidersHorizontal, Table2, Trash2, UserPlus, Users, Workflow } from '@lucide/vue'
 import { useAruna } from '@/composables/useAruna'
 import { crateTypeOf } from '@/lib/crateType'
 import { useJoinRequests } from '@/composables/useJoinRequests'
@@ -298,7 +298,7 @@ const approvals = useApprovals(() => ({ groupId: isMember.value ? props.groupId 
 const groupTabs = computed<Array<{ value: string; label: string; icon: Component; count?: number | null; waiting?: number }>>(() => [
   { value: 'stats', label: 'Overview', icon: LayoutDashboard },
   { value: 'members', label: 'Members', icon: Users, count: membersHidden.value ? undefined : members.value.length },
-  { value: 'roles', label: 'Roles', icon: ShieldCheck, count: group.value?.roles.length },
+  { value: 'roles', label: 'Roles', icon: IdCard, count: group.value?.roles.length },
   ...(sourcesVisible.value ? [{ value: 'sources', label: 'Data sources', icon: Cable, count: shown('connectors') ? connectorCount.value : undefined }] : []),
   ...(canAdminStorage.value ? [{ value: 'storage', label: 'Storage', icon: HardDrive, count: backendCount.value }] : []),
   ...(policiesTabVisible.value ? [{ value: 'policies', label: 'Request policies', icon: ShieldAlert }] : []),

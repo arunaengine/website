@@ -18,10 +18,10 @@ import ActionMenu, { type MenuAction } from '@/components/plugins/ActionMenu.vue
 import RoleBuilder from './RoleBuilder.vue'
 import { describeTarget, pathProblem } from './permission-paths'
 import { computed, ref } from 'vue'
-import { ChevronDown, Globe, Info, Pencil, Plus, ShieldCheck, Trash2, Users } from '@lucide/vue'
+import { ChevronDown, Globe, IdCard, Info, Pencil, Plus, Trash2, Users } from '@lucide/vue'
 import { useAruna } from '@/composables/useAruna'
 import type { ApiRole, GroupDetailResponse } from '@/lib/api'
-import { errorMessage, spaced } from '@/lib/utils'
+import { errorMessage } from '@/lib/utils'
 
 const props = defineProps<{
   group: GroupDetailResponse
@@ -161,13 +161,17 @@ async function removeRole(role: ApiRole) {
   }
 }
 
-/** What the columns say, in one line for a phone: access per scope and how many people hold the role. */
-function phoneLine(role: ApiRole): string {
-  const word = (level: string) => level.charAt(0).toUpperCase() + level.slice(1)
+const capital = (word: string) => word.charAt(0).toUpperCase() + word.slice(1)
+/** What the columns say, a line each for a phone: the access per scope and how many people hold the role. */
+function phoneLines(role: ApiRole): Array<{ label: string; value: string }> {
   const all = overall(role)
-  const parts = all ? [`Everything ${all}`] : scopes.value.flatMap((scope) => { const level = cellLevel(role, scope.paths); return level ? [`${word(scope.label)} ${level}`] : [] })
-  const holders = role.public ? 'Everyone' : role.assigned_users ? `${role.assigned_users.length} assigned` : ''
-  return spaced([...parts, holders].map((part) => part.replaceAll(' ', '\u00a0')))
+  const access = all
+    ? [{ label: 'Everything', value: capital(all) }]
+    : scopes.value.flatMap((scope) => {
+        const level = cellLevel(role, scope.paths)
+        return level ? [{ label: capital(scope.label), value: capital(level) }] : []
+      })
+  return [...access, { label: 'Assigned', value: role.public ? 'Everyone' : role.assigned_users ? String(role.assigned_users.length) : 'Not reported' }]
 }
 
 // The rules of a built-in role are fixed, so it can only be deleted.
@@ -212,7 +216,7 @@ const actionsFor = (role: ApiRole): MenuAction[] => [
           <tr v-for="role in shownRoles" :key="role.role_id" >
             <td class="px-5! font-medium text-foreground">
               <span class="flex items-center gap-3">
-                <IconTile :icon="role.public ? Globe : ShieldCheck" size="sm" class="max-sm:self-start" />
+                <IconTile :icon="role.public ? Globe : IdCard" size="sm" class="max-sm:self-start" />
                 <span class="min-w-0">
                   <span class="flex flex-wrap items-baseline gap-x-2">
                     <span class="inline-block first-letter:uppercase">{{ role.name }}</span>
@@ -220,13 +224,16 @@ const actionsFor = (role: ApiRole): MenuAction[] => [
                     <span v-else-if="canManage && role.name === 'admin'" class="type-secondary font-normal" title="The admin role cannot be changed or deleted.">Protected</span>
                     <span v-else-if="canManage && BUILTIN_NAMES.includes(role.name)" class="type-secondary font-normal" title="You can delete built-in roles. Their rules are fixed.">Built in</span>
                   </span>
-                  <span class="block font-normal type-secondary sm:hidden">{{ phoneLine(role) }}</span>
+                  <!-- A phone has no columns, so each permission is a line with its name. -->
+                  <span class="mt-0.5 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 font-normal type-secondary sm:hidden">
+                    <template v-for="line in phoneLines(role)" :key="line.label"><span>{{ line.label }}</span><span class="text-foreground">{{ line.value }}</span></template>
+                  </span>
                 </span>
               </span>
             </td>
             <td v-for="scope in scopes" :key="scope.label" class="max-sm:hidden">
               <span v-if="cellLevel(role, scope.paths)" class="inline-block text-foreground first-letter:uppercase">{{ cellLevel(role, scope.paths) }}</span>
-              <span v-else-if="overall(role)" class="inline-block text-muted-foreground first-letter:uppercase" title="Through its access to everything">{{ overall(role) }}</span>
+              <span v-else-if="overall(role)" class="inline-block text-foreground first-letter:uppercase" title="Through its access to everything">{{ overall(role) }}</span>
               <span v-else class="text-muted-foreground">None</span>
             </td>
             <td v-if="anyCustom" :class="customRules(role).length ? 'max-sm:text-right' : 'max-sm:hidden'">
@@ -263,7 +270,7 @@ const actionsFor = (role: ApiRole): MenuAction[] => [
     <Dialog :open="rulesOf !== null" @update:open="(value: boolean) => { if (!value) rulesOf = null }">
       <DialogContent v-if="rulesOf" class="max-w-2xl">
         <DialogHeader>
-          <DialogTitle :icon="ShieldCheck">Custom rules of "{{ rulesOf.name }}"</DialogTitle>
+          <DialogTitle :icon="IdCard">Custom rules of "{{ rulesOf.name }}"</DialogTitle>
           <DialogDescription class="sr-only">Access rules on parts of this group, beside the broad scopes in the table.</DialogDescription>
         </DialogHeader>
         <ul class="divide-y divide-border-subtle rounded-md border border-border/60 text-xs">
