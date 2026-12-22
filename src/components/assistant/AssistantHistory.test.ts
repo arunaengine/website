@@ -64,6 +64,10 @@ const AssistantHistory = compileClientComponent(new URL('./AssistantHistory.vue'
   '@/composables/usePicker': await import('@/composables/usePicker'),
   '@lucide/vue': icons,
   '@/components/ui/Button.vue': moduleDefault(ButtonStub),
+  '@/components/ui/DropdownMenu.vue': moduleDefault(defineComponent((_, { slots }) => () => h('div', slots.default?.()))),
+  '@/components/ui/DropdownMenuContent.vue': moduleDefault(defineComponent((_, { slots }) => () => h('div', slots.default?.()))),
+  '@/components/ui/DropdownMenuTrigger.vue': moduleDefault(defineComponent((_, { slots }) => () => h('div', slots.default?.()))),
+  '@/components/ui/DropdownMenuItem.vue': moduleDefault(ButtonStub),
   '@/components/ui/EmptyState.vue': moduleDefault(EmptyStateStub),
   '@/components/ui/Input.vue': moduleDefault(InputStub),
   '@/components/ui/Spinner.vue': moduleDefault(SpinnerStub),
@@ -86,7 +90,7 @@ describe('AssistantHistory', () => {
 
     expect(text).toContain('Bucket layout')
     expect(text).toContain('Crate profile')
-    expect(text).toContain('2m ago')
+    expect(text).toContain('2\u00a0min ago')
     expect(text).toContain('2 messages')
     expect(text).toContain('1 message')
     expect(element(root, (node) => node.props['aria-current'] === 'page')).toBeDefined()

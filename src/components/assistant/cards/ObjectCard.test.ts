@@ -41,7 +41,7 @@ describe('ObjectCard', () => {
     expect(markup).toContain('Written to the bucket')
     expect(markup).toContain('24\u00a0B')
     expect(markup).toContain('text/plain; charset=utf-8')
-    expect(markup).toContain('1m ago')
+    expect(markup).toContain('1\u00a0min ago')
     expect(markup).toContain('href="/app/buckets/test?prefix=notes&amp;object=notes%2Fhello.txt"')
   })
 

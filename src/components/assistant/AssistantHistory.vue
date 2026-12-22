@@ -1,6 +1,10 @@
 <script setup lang="ts">
 // Browser-local conversation switcher. The composable owns persistence and
 // turn cancellation; this component only presents the named chat records.
+import DropdownMenuTrigger from '@/components/ui/DropdownMenuTrigger.vue'
+import DropdownMenuItem from '@/components/ui/DropdownMenuItem.vue'
+import DropdownMenuContent from '@/components/ui/DropdownMenuContent.vue'
+import DropdownMenu from '@/components/ui/DropdownMenu.vue'
 import { ref, type Ref } from 'vue'
 import Button from '@/components/ui/Button.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
@@ -10,7 +14,7 @@ import { useAssistantChat } from '@/composables/useAssistantChat'
 import { useLocalPicker } from '@/composables/usePicker'
 import type { AssistantChatRecord } from '@/lib/assistant/chatHistory'
 import { relativeTime } from '@/lib/utils'
-import { Check, Pencil, Trash2, X } from '@lucide/vue'
+import { Check, Ellipsis, Pencil, Trash2, X } from '@lucide/vue'
 
 const props = withDefaults(defineProps<{ readOnly?: boolean }>(), { readOnly: false })
 
@@ -44,11 +48,7 @@ function when(updatedAt: number): string {
 
 <template>
   <section aria-label="Assistant chats" class="flex min-h-0 flex-col overflow-hidden">
-    <div class="flex shrink-0 items-center justify-between gap-2 px-3 py-2">
-      <span class="text-xs font-medium text-muted-foreground">Chats</span>
-      <span v-if="historyReady" class="text-xs tabular-nums text-muted-foreground">{{ chats.length }}</span>
-      <Spinner v-else />
-    </div>
+    <div v-if="!historyReady" class="shrink-0 px-3 py-2"><Spinner label="Loading the chats" /></div>
 
     <EmptyState
       v-if="historyReady && !chats.length"
@@ -63,8 +63,8 @@ function when(updatedAt: number): string {
       <li
         v-for="chat in list.items.value"
         :key="chat.id"
-        class="group flex min-w-0 items-center gap-1 px-2"
-        :class="activeChatId === chat.id ? 'bg-muted/60' : 'hover:bg-muted/30'"
+        class="group flex min-w-0 items-center gap-1 pl-2.5 pr-2"
+        :class="activeChatId === chat.id ? 'bg-primary/[0.12] shadow-[inset_2px_0_0_#24A9E6]' : 'hover:bg-muted/40'"
       >
         <template v-if="editingId === chat.id && !props.readOnly">
           <Input
@@ -96,32 +96,23 @@ function when(updatedAt: number): string {
                 class="size-1.5 shrink-0 rounded-full bg-primary"
                 :title="`${unreadChats[chat.id]} background ${unreadChats[chat.id] === 1 ? 'update' : 'updates'}`"
               />
-              <span class="truncate text-xs text-foreground" :class="activeChatId === chat.id ? 'font-medium' : ''">
+              <span class="truncate text-[13px] leading-[18px] text-foreground" :class="activeChatId === chat.id ? 'font-medium' : ''">
                 {{ chat.title }}
               </span>
             </span>
             <span class="mt-0.5 block truncate text-xs text-muted-foreground">
-              {{ when(chat.updatedAt) }} · {{ chat.messages.length }} {{ chat.messages.length === 1 ? 'message' : 'messages' }}
+              {{ when(chat.updatedAt) }}{{ chat.messages.length ? `, ${chat.messages.length} ${chat.messages.length === 1 ? 'message' : 'messages'}` : ', no messages yet' }}
             </span>
           </button>
-          <template v-if="!props.readOnly">
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              class="shrink-0 text-muted-foreground"
-              :aria-label="`Rename ${chat.title}`"
-              :title="`Rename ${chat.title}`"
-              @click="beginRename(chat.id, chat.title)"
-            ><Pencil class="size-3.5" /></Button>
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              class="shrink-0 text-muted-foreground hover:text-destructive"
-              :aria-label="`Delete ${chat.title}`"
-              :title="`Delete ${chat.title}`"
-              @click="deleteChat(chat.id)"
-            ><Trash2 class="size-3.5" /></Button>
-          </template>
+          <DropdownMenu v-if="!props.readOnly">
+            <DropdownMenuTrigger as-child>
+              <Button variant="ghost" size="icon-sm" class="shrink-0 text-muted-foreground" :aria-label="`Actions for ${chat.title}`" :title="`Actions for ${chat.title}`"><Ellipsis class="size-4" /></Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" class="w-40">
+              <DropdownMenuItem :aria-label="`Rename ${chat.title}`" @click="beginRename(chat.id, chat.title)"><Pencil class="size-3.5" /> Rename</DropdownMenuItem>
+              <DropdownMenuItem class="text-destructive focus:text-destructive" :aria-label="`Delete ${chat.title}`" @click="deleteChat(chat.id)"><Trash2 class="size-3.5" /> Delete</DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </template>
       </li>
     </ul>

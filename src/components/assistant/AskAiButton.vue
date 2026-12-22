@@ -22,7 +22,7 @@ const props = withDefaults(
   }>(),
   {
     subject: undefined,
-    label: 'Ask AI',
+    label: 'Ask the assistant',
     iconOnly: false,
     size: 'sm',
     variant: 'outline',
@@ -41,7 +41,7 @@ function ask() {
   <template v-if="assistantAvailable">
     <IconButton
       v-if="iconOnly"
-      label="Ask AI about this"
+      label="Ask the assistant about this"
       :variant="variant"
       :size="props.size === 'sm' ? 'icon-sm' : 'icon'"
       :class="props.class"
@@ -54,8 +54,8 @@ function ask() {
       :variant="variant"
       :size="props.size"
       :class="cn('px-3.5', props.class)"
-      aria-label="Ask AI about this"
-      title="Ask AI about this"
+      aria-label="Ask the assistant about this"
+      title="Ask the assistant about this"
       @click="ask"
     >
       <Sparkles class="size-3.5" />{{ label }}

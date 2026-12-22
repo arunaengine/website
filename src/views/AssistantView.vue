@@ -160,7 +160,9 @@ function continueInPanel() {
       aria-label="Chat list"
       class="hidden w-72 max-w-[80vw] shrink-0 flex-col border-r border-border bg-muted/20 md:flex"
     >
-      <div class="flex h-12 shrink-0 items-center justify-end border-b border-border-subtle px-2">
+      <div class="flex h-12 shrink-0 items-center gap-2 border-b border-border-subtle pl-3 pr-2">
+        <h2 class="mr-auto type-card-title">Chats</h2>
+        <Button variant="outline" size="sm" :disabled="!available || !historyReady" @click="startChat"><Plus class="size-3.5" /> New chat</Button>
         <Button
           variant="ghost"
           size="icon-sm"
@@ -174,17 +176,6 @@ function continueInPanel() {
       </div>
       <AssistantHistory v-if="historyReady" :read-only="!available" class="min-h-0 flex-1" />
       <div v-else class="min-h-0 flex-1" aria-hidden="true" />
-      <div class="shrink-0 border-t border-border-subtle p-2">
-        <Button
-          variant="outline"
-          size="sm"
-          class="w-full"
-          :disabled="!available || !historyReady"
-          @click="startChat"
-        >
-          <Plus class="size-3.5" /> New chat
-        </Button>
-      </div>
     </aside>
 
     <Dialog :open="drawerOpen && !wide" @update:open="(value: boolean) => (drawerOpen = value)">
@@ -266,7 +257,7 @@ function continueInPanel() {
             aria-label="Model and provider"
             @click="loadModels"
           >
-            <span class="truncate" :class="model ? 'font-mono' : undefined">{{ model || 'Choose a model' }}</span>
+            <span class="truncate" >{{ model || 'Choose a model' }}</span>
             <ChevronDown class="size-3.5 shrink-0" aria-hidden="true" />
           </button>
         </AssistantSettings>

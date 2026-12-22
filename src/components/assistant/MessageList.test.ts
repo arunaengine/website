@@ -176,7 +176,7 @@ describe('MessageList', () => {
     const times = nodes(root).filter((node) => node.tag === 'time')
 
     expect(times).toHaveLength(2)
-    expect(times.map((node) => content(node).trim())).toEqual(['5m ago', '5m ago'])
+    expect(times.map((node) => content(node).trim())).toEqual(['5\u00a0min ago', '5\u00a0min ago'])
     for (const node of times) expect(String(node.props.title ?? '')).toBe(formatDateTime(at))
   })
 

@@ -224,7 +224,7 @@ const storedItems = computed(() => {
       <DialogHeader>
         <div class="flex items-center justify-between gap-2 pr-8">
           <DialogTitle :icon="Database">SQL query</DialogTitle>
-          <AskAiButton :prompt="askPrompt" :subject="`SQL over ${bucket}`" label="Ask AI" />
+          <AskAiButton :prompt="askPrompt" :subject="`SQL over ${bucket}`" />
         </div>
         <DialogDescription>One read-only statement over <span class="font-mono">{{ bucket }}</span>, run by the node that holds it.</DialogDescription>
       </DialogHeader>

@@ -186,15 +186,15 @@ describe('AssistantView', () => {
 
     expect(toggles).toHaveLength(1)
     expect(nodes(list)).toContain(toggles[0])
-    expect(content(list.children[0])).toBe('')
+    expect(content(list.children[0])).toBe('Chats New chat')
   })
 
-  it('pins New chat under the chat list', async () => {
+  it('keeps New chat above the chat list', async () => {
     stored.set('aruna.assistant.sidebar', 'open')
     const { root } = await mountApp(AssistantView)
     const list = element(root, (node) => node.props['aria-label'] === 'Chat list')
 
-    expect(content(list.children[list.children.length - 1])).toContain('New chat')
+    expect(content(list.children[0])).toContain('New chat')
     expect(content(list.children[1])).toContain('chats')
   })
 
