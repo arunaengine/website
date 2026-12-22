@@ -374,11 +374,11 @@ describe('workflow studio', () => {
 
     canvas.emit?.('configure', 'input:reads')
     await flush()
-    expect(content(dialog()!)).toContain('A pair of files per sample')
+    expect(content(dialog()!)).toContain('Paired files per sample')
     const type = nodes(dialog()!).find((node) => node.props['aria-label'] === 'Type')!
     ;(type.props['onUpdate:modelValue'] as (value: string) => void)('integer')
     await flush()
-    expect(content(dialog()!)).not.toContain('A pair of files per sample')
+    expect(content(dialog()!)).not.toContain('Paired files per sample')
     const value = nodes(dialog()!).find((node) => node.props['aria-label'] === 'Default value')!
     const handlers = value.props['onUpdate:modelValue'] as ((value: string) => void) | Array<(value: string) => void>
     for (const handler of Array.isArray(handlers) ? handlers : [handlers]) handler('2.5')

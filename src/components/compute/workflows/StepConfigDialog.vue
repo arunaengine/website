@@ -24,7 +24,7 @@ import { languageLabel, listEdamFormats, type EdamFormat } from '@/lib/api/workf
 import { nodeClientReady, sessionEpoch } from '@/composables/aruna/state'
 import { useRemotePicker } from '@/composables/usePicker'
 import { useDebounceFn } from '@vueuse/core'
-import { formatLabel, termId, type EdamHierarchy } from '@/lib/workflows/portCompat'
+import { COMMON_FORMATS, formatLabel, termId, type EdamHierarchy } from '@/lib/workflows/portCompat'
 import {
   connect,
   exposePort,
@@ -85,6 +85,10 @@ const inputName = ref('')
 const inputNameError = ref<string | null>(null)
 const chosenFormats = ref<string[]>([])
 const formatSearch = ref('')
+// The usual formats stand ready as chips; the node's whole list shows for a search or when asked for.
+const browsing = ref(false)
+const usualFormats = computed(() => COMMON_FORMATS.filter(([id]) => !chosenFormats.value.some((code) => termId(code) === id)))
+const listsFormats = computed(() => browsing.value || Boolean(formatSearch.value.trim()))
 const knownFormat = (code: string) => props.formats?.some((row) => row.id === termId(code)) ?? true
 // The node searches its formats by the typed words and pages them by cursor, so a choice needs no
 // whole list; the list the check knows is read apart from it.
@@ -142,6 +146,7 @@ watch(() => [props.open, props.nodeId], () => {
     defaultText.value = input.value.default === undefined ? '' : typeof input.value.default === 'string' ? input.value.default : JSON.stringify(input.value.default)
     defaultStart.value = defaultText.value
     formatSearch.value = ''
+    browsing.value = false
     void formatPicker.search('')
   }
   if (output.value) {
@@ -525,8 +530,8 @@ const title = computed(() => {
       </label>
       <div class="divide-y divide-border-subtle rounded-lg border border-border-subtle text-[13px] font-medium text-foreground sm:col-span-2">
         <label class="flex cursor-pointer items-center justify-between gap-4 px-3 py-2.5">Required<Switch :checked="inputDraft.required" aria-label="Required" @update:checked="(value: boolean) => patchInput({ required: value })" /></label>
-        <label class="flex cursor-pointer items-center justify-between gap-4 px-3 py-2.5">A list of items<Switch :checked="inputDraft.list" aria-label="A list" @update:checked="(value: boolean) => patchInput({ list: value })" /></label>
-        <label v-if="isFile" class="flex cursor-pointer items-center justify-between gap-4 px-3 py-2.5">A pair of files per sample<Switch :checked="inputDraft.pair" aria-label="A pair" @update:checked="(value: boolean) => patchInput({ pair: value })" /></label>
+        <label class="flex cursor-pointer items-center justify-between gap-4 px-3 py-2.5">List<Switch :checked="inputDraft.list" aria-label="A list" @update:checked="(value: boolean) => patchInput({ list: value })" /></label>
+        <label v-if="isFile" class="flex cursor-pointer items-center justify-between gap-4 px-3 py-2.5">Paired files per sample<Switch :checked="inputDraft.pair" aria-label="A pair" @update:checked="(value: boolean) => patchInput({ pair: value })" /></label>
       </div>
       <label class="space-y-1 text-xs font-medium text-foreground sm:col-span-2">Description<Textarea :model-value="inputDraft.description ?? ''" @update:model-value="(value: string) => patchInput({ description: value || undefined })" /></label>
       <div v-if="isFile" class="space-y-1 text-xs font-medium text-foreground sm:col-span-2">
@@ -542,6 +547,13 @@ const title = computed(() => {
           </li>
         </ul>
         <Input v-model="formatSearch" placeholder="Search formats" aria-label="Search formats" />
+        <ul v-if="!listsFormats" class="flex flex-wrap gap-1.5 pt-1" aria-label="Usual formats">
+          <li v-for="[id, label] in usualFormats" :key="id">
+            <button type="button" class="inline-flex h-7 items-center gap-1 rounded-full border border-border bg-card px-2.5 text-xs font-medium text-foreground hover:border-chosen-edge focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" :aria-label="`Add ${label}`" @click="chosenFormats = [...chosenFormats, id]"><Plus class="size-3 text-muted-foreground" aria-hidden="true" />{{ label }}</button>
+          </li>
+          <li><Button variant="ghost" size="sm" class="h-7 px-2" @click="browsing = true">All formats</Button></li>
+        </ul>
+        <template v-else>
         <p v-if="formatPicker.state.value === 'failed'" class="font-normal text-destructive">The node's formats could not be searched.</p>
         <p v-else-if="formatPicker.state.value === 'ready' && !formatPicker.items.value.length && !formatPicker.hasNext.value" class="font-normal text-muted-foreground">No format matches.</p>
         <ul v-if="formatPicker.items.value.length" class="divide-y divide-border-subtle rounded-lg border border-border-subtle" aria-label="Formats of the node" :aria-busy="formatPicker.state.value === 'loading'">
@@ -555,6 +567,7 @@ const title = computed(() => {
           <Button variant="outline" size="sm" :disabled="!formatPicker.hasPrevious.value" @click="formatPicker.previousPage()">Previous</Button>
           <Button variant="outline" size="sm" :disabled="!formatPicker.hasNext.value" @click="formatPicker.nextPage()">Next</Button>
         </div>
+        </template>
       </div>
     </div>
 
