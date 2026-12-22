@@ -64,7 +64,7 @@ const files = (doc: MetadataDoc) => doc.linkedObjects?.length ?? 0
         <li v-for="doc in shown" :key="doc.ulid" class="flex items-start gap-3 px-4 py-3 hover:bg-muted/40 sm:px-5">
           <DatasetTile :doc="doc" />
           <div class="min-w-0 flex-1">
-            <RouterLink :to="{ name: 'dataset', params: { id: doc.ulid } }" class="line-clamp-2 break-words text-sm font-medium text-foreground hover:underline">
+            <RouterLink :to="{ name: 'dataset', params: { id: doc.ulid } }" class="line-clamp-4 sm:line-clamp-2 break-words text-sm font-medium text-foreground hover:underline">
               {{ doc.title }}
             </RouterLink>
             <p class="mt-1 flex flex-wrap gap-x-4 gap-y-0.5 text-xs tabular-nums text-muted-foreground">

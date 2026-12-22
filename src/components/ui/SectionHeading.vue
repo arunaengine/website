@@ -14,7 +14,7 @@ withDefaults(
 </script>
 
 <template>
-  <div class="mb-3 flex min-h-8 flex-wrap items-center justify-between gap-x-4 gap-y-2">
+  <div class="mb-3 flex min-h-8 flex-wrap items-center justify-between gap-x-2 gap-y-2 sm:gap-x-4">
     <div class="flex min-w-0 items-center gap-2.5">
       <IconTile v-if="icon" :icon="icon" :tone="tone ?? iconTone(icon) ?? 'royal'" size="xs" />
       <component :is="`h${level}`" :id="id" class="type-section-title min-w-0 truncate">{{ title }}</component>

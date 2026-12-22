@@ -981,7 +981,7 @@ onUnmounted(() => {
                     <span class="mt-1 block text-xs text-muted-foreground">{{ kindLine(task) }}<span v-if="taskResources(task)" :title="resourcesHint(task)">, {{ taskResources(task) }}</span></span>
                   </span>
                 </span>
-                <span class="mt-1.5 block sm:hidden">
+                <span class="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 sm:hidden">
                   <StatusPill
                     v-if="task.state === 'COMPLETE'"
                     :state="stateLabel(task)"
@@ -989,6 +989,7 @@ onUnmounted(() => {
                     class="border-transparent bg-status-ok/10 text-status-ok"
                   />
                   <StatusPill v-else :state="stateLabel(task)" />
+                  <span v-if="task.creation_time" class="text-xs text-muted-foreground">{{ relativeTime(task.creation_time) }}</span>
                 </span>
               </td>
               <td class="hidden whitespace-nowrap sm:table-cell">
@@ -1035,9 +1036,10 @@ onUnmounted(() => {
               <td class="w-full max-w-0 pl-5">
                 <button type="button" class="line-clamp-2 break-words text-left font-medium text-foreground hover:underline" @click.stop="openWorkflowRun(run)">{{ run.workflow_name || run.workflow_id }}</button>
                 <span class="mt-1 block text-xs text-muted-foreground sm:truncate">{{ KIND_META.workflow.label }}, version {{ run.version }}</span>
-                <span class="mt-1.5 block sm:hidden">
+                <span class="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 sm:hidden">
                   <StatusPill v-if="stateTone(run.state) === 'done'" :state="runStateLabel(run.state)" :icon="CircleCheck" class="border-transparent bg-status-ok/10 text-status-ok" />
                   <StatusPill v-else :state="runStateLabel(run.state)" />
+                  <span v-if="run.created_at" class="text-xs text-muted-foreground">{{ relativeTime(run.created_at) }}</span>
                 </span>
               </td>
               <td class="hidden whitespace-nowrap sm:table-cell">
@@ -1066,9 +1068,10 @@ onUnmounted(() => {
                 <button type="button" class="line-clamp-2 break-words text-left font-medium text-foreground hover:underline" @click.stop="openStart(run)">{{ startName(run) }}</button>
                 <span class="mt-1 block text-xs text-muted-foreground sm:truncate" :title="startText(run)">{{ startText(run) }}</span>
                 <span class="block text-xs text-muted-foreground sm:truncate" :title="progressText(run)">{{ progressText(run) }}</span>
-                <span class="mt-1.5 block sm:hidden">
+                <span class="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 sm:hidden">
                   <StatusPill v-if="runState(run).tone === 'done'" :state="runState(run).label" :icon="CircleCheck" class="border-transparent bg-status-ok/10 text-status-ok" />
                   <StatusPill v-else :state="runState(run).label" :tone="runState(run).tone" />
+                  <span v-if="run.created_at" class="text-xs text-muted-foreground">{{ relativeTime(run.created_at) }}</span>
                 </span>
               </td>
               <td class="hidden whitespace-nowrap sm:table-cell">

@@ -100,7 +100,7 @@ watch(settled, async (ready) => {
 // Every row of the overview is full, however many sections the group and the place have.
 const cells = computed(() => {
   const count = sections.value.length
-  return count === 5 ? 'grid-cols-2 xl:grid-cols-5' : count === 4 ? 'grid-cols-2 xl:grid-cols-4' : count === 3 ? 'sm:grid-cols-3' : count === 2 ? 'grid-cols-2' : ''
+  return count === 5 ? 'grid-cols-2 max-xl:[&>:last-child]:col-span-2 xl:grid-cols-5' : count === 4 ? 'grid-cols-2 xl:grid-cols-4' : count === 3 ? 'sm:grid-cols-3' : count === 2 ? 'grid-cols-2' : ''
 })
 
 // Whose runs the numbers hold, in the info of the Runs card.
