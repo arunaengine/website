@@ -19,7 +19,7 @@ import {
 } from '@/lib/crate/editor'
 import { rootParts } from '@/lib/crate/references'
 import type { VocabIndex } from '@/lib/profiles/vocabulary'
-import { ChevronDown, ChevronRight, Plus, Upload } from '@lucide/vue'
+import { ChevronDown, Plus, Upload } from '@lucide/vue'
 
 const props = defineProps<{
   draft: CrateDraft
@@ -95,12 +95,12 @@ function pick(entityId: string) {
     <div class="surface flex flex-col overflow-hidden" :class="draft.entities.length > 40 ? '@min-[60rem]:sticky @min-[60rem]:top-[4.5rem] @min-[60rem]:max-h-[calc(100vh-10rem)]' : ''">
       <button
         type="button"
-        class="flex items-center gap-2 border-b border-border-subtle px-3 py-2 text-left text-xs font-medium text-foreground @min-[60rem]:hidden"
+        class="flex items-center gap-2 border-b border-border-subtle px-5 py-3 text-left text-sm font-medium text-foreground @min-[60rem]:hidden"
         :aria-expanded="listOpen"
         @click="listOpen = !listOpen"
       >
-        <component :is="listOpen ? ChevronDown : ChevronRight" class="h-3.5 w-3.5 text-muted-foreground" />
-        Contents <span class="tabular-nums text-muted-foreground">{{ draft.entities.length }}</span>
+        Contents <span v-if="draft.entities.length > 1" class="font-normal tabular-nums text-muted-foreground">{{ draft.entities.length - 1 }}</span>
+        <ChevronDown class="ml-auto size-4 transition-transform" :class="listOpen ? 'rotate-180' : ''" aria-hidden="true" />
       </button>
 
       <div class="space-y-2 border-b border-border-subtle p-3">
@@ -114,11 +114,11 @@ function pick(entityId: string) {
           aria-label="Search this dataset"
         />
         <div class="flex gap-2">
-          <Button data-tour="editor-add-files" variant="outline" size="sm" class="flex-1" @click="filesOpen = true">
+          <Button data-tour="editor-add-files" variant="outline" size="sm" class="flex-auto" @click="filesOpen = true">
             <Upload class="h-3.5 w-3.5" /> Add files
           </Button>
-          <Button variant="outline" size="sm" class="flex-1" @click="addOpen = true">
-            <Plus class="h-3.5 w-3.5" /> Add item
+          <Button variant="outline" size="sm" class="flex-auto" @click="addOpen = true">
+            <Plus class="h-3.5 w-3.5" /> Add related item
           </Button>
         </div>
       </div>

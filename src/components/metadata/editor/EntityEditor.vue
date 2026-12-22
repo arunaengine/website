@@ -55,6 +55,10 @@ const shape = computed(() =>
 // What the profile still offers this entity, once its rows are added.
 const suggested = computed(() => (shape.value?.optional ?? [])
   .filter((rule) => !entity.value?.properties[rule.valueName]))
+// A new dataset without rows of its own shows the buttons with its More fields; else they follow the rows.
+const moreOpen = ref(false)
+const inMore = computed(() => isRoot.value && !props.tried
+  && !Object.keys(entity.value?.properties ?? {}).some((key) => !ROOT_FORM_PROPERTIES.includes(key)))
 // Issues no row shows, such as a type the profile expects; the header owns the unreachable file.
 const loose = computed(() => props.issues.filter((issue) => {
   if (issue.entityId !== props.selected || issue.key.startsWith('orphan:')) return false
@@ -111,6 +115,7 @@ function addOptional() {
       @update="(next) => emit('update', next)"
       @select="(id) => emit('select', id)"
       @profile="(id) => emit('profile', id)"
+      @more="(open) => (moreOpen = open)"
     />
     <PropertyEditor
       v-else
@@ -124,33 +129,33 @@ function addOptional() {
       @select="(id) => emit('select', id)"
     />
 
-    <div class="flex flex-wrap items-center gap-2 border-t border-border-subtle px-5 py-3">
+    <div :class="inMore && !moreOpen ? 'hidden' : 'flex'" class="flex-wrap items-center gap-2 border-t border-border-subtle px-5 py-3" data-property-actions>
       <Button variant="outline" size="sm" @click="propertyOpen = true">
         <Plus class="h-3.5 w-3.5" /> Add property
       </Button>
       <Button v-if="suggested.length" variant="outline" size="sm" @click="addOptional">
         <Plus class="h-3.5 w-3.5" /> Add all optional fields
       </Button>
-      <AddPropertyDialog
-        v-if="propertyOpen"
-        :open="propertyOpen"
-        :entity="entity"
-        :vocab="vocab"
-        :suggestions="suggested"
-        :profile-name="profileRules?.name"
-        @update:open="(value) => (propertyOpen = value)"
-        @pick="addProperty"
-      />
-      <AddFilesDialog
-        v-if="filesFor"
-        open
-        :draft="draft"
-        :target="{ entityId: entity.id, property: filesFor }"
-        :group-id="draft.groupId"
-        @update:open="(value) => { if (!value) filesFor = '' }"
-        @update="(next) => emit('update', next)"
-      />
     </div>
+    <AddPropertyDialog
+      v-if="propertyOpen"
+      :open="propertyOpen"
+      :entity="entity"
+      :vocab="vocab"
+      :suggestions="suggested"
+      :profile-name="profileRules?.name"
+      @update:open="(value) => (propertyOpen = value)"
+      @pick="addProperty"
+    />
+    <AddFilesDialog
+      v-if="filesFor"
+      open
+      :draft="draft"
+      :target="{ entityId: entity.id, property: filesFor }"
+      :group-id="draft.groupId"
+      @update:open="(value) => { if (!value) filesFor = '' }"
+      @update="(next) => emit('update', next)"
+    />
     </div>
   </section>
 

@@ -491,7 +491,7 @@ async function create() {
     <DialogContent v-if="!type" class="max-w-lg gap-0 overflow-hidden p-0">
       <div class="min-w-0 border-b border-border-subtle px-4 py-3 pr-10">
         <div class="dialog-head flex flex-col">
-          <DialogTitle :icon="Shapes">Add item</DialogTitle>
+          <DialogTitle :icon="Shapes">Add related item</DialogTitle>
           <DialogDescription>Reuse one of this group or a public dataset, or choose a type</DialogDescription>
         </div>
       </div>

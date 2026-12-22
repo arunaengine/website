@@ -115,7 +115,7 @@ describe('EntityBrowser', () => {
     const mounted = await mount()
 
     expect(button(mounted.root, 'Add files')).toBeDefined()
-    expect(button(mounted.root, 'Add item')).toBeDefined()
+    expect(button(mounted.root, 'Add related item')).toBeDefined()
     // The graph is switched from the page's own toggle, never from here.
     expect(() => button(mounted.root, 'Graph')).toThrow()
     mounted.app.unmount()

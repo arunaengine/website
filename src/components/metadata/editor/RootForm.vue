@@ -8,7 +8,7 @@ import InfoHint from '@/components/ui/InfoHint.vue'
 import PropertyEditor from './PropertyEditor.vue'
 import PropertyRow from './PropertyRow.vue'
 import IssueMark from './IssueMark.vue'
-import { ROW_GRID, ROW_LABEL, ROW_LIST, ROW_VALUE, issueState, ruleTitle } from './grid'
+import { ROW_GRID, ROW_LABEL, ROW_LIST, ROW_NOTE, ROW_VALUE, issueState, ruleTitle } from './grid'
 import {
   addValue,
   findEntity,
@@ -43,6 +43,8 @@ const emit = defineEmits<{
   (e: 'update', draft: CrateDraft): void
   (e: 'select', entityId: string): void
   (e: 'profile', profileId: string): void
+  /** Whether the optional fields show. */
+  (e: 'more', open: boolean): void
 }>()
 
 const keywordDraft = ref('')
@@ -61,7 +63,7 @@ function ruleFor(property: string) {
   return shapeRule(props.shape, property)
 }
 // The node takes no dataset without these, also where the chosen profile leaves them open.
-const requiredBy = (property: string) => (props.profileId && props.shape && ruleFor(property)?.obligation !== 'MUST' ? 'Required by Aruna' : 'Required')
+const byAruna = (property: string) => Boolean(props.profileId && props.shape && ruleFor(property)?.obligation !== 'MUST')
 
 // A field says what it misses once it was edited or left, or once a save was tried; a fresh form
 // shows no red error before that. Recommendations show at once.
@@ -80,6 +82,7 @@ const toggled = ref<boolean | null>(null)
 const MORE = ['license', 'keywords']
 const moreOpen = computed(() => props.tried || (toggled.value
   ?? MORE.some((property) => ruleFor(property)?.obligation === 'MUST' || root.value?.properties[property]?.some((entry) => entry.value.trim()))))
+watch(moreOpen, (open) => emit('more', open), { immediate: true })
 
 function issuesFor(property: string): LiveIssue[] {
   const found = props.issues.filter((issue) => issue.entityId === id.value && issue.property === property)
@@ -102,7 +105,7 @@ function addKeyword() {
   <div>
     <div class="divide-y divide-border-subtle" :class="ROW_LIST">
       <div :class="ROW_GRID" data-field="name" data-tutorial="dataset-name">
-        <label :class="ROW_LABEL" for="root-name">Name <span class="text-xs font-normal text-muted-foreground" :class="requiredBy('name') === 'Required' ? '' : 'basis-full'">{{ requiredBy('name') }}</span></label>
+        <label :class="ROW_LABEL" for="root-name">Name <span :class="ROW_NOTE">Required</span><InfoHint v-if="byAruna('name')" label="Required by Aruna, not by the profile" name="About Name" /></label>
         <div :class="ROW_VALUE">
           <Input
             id="root-name"
@@ -118,7 +121,7 @@ function addKeyword() {
       </div>
 
       <div :class="ROW_GRID" data-field="description" data-tutorial="dataset-description">
-        <label :class="ROW_LABEL" for="root-description">Description <span class="text-xs font-normal text-muted-foreground" :class="requiredBy('description') === 'Required' ? '' : 'basis-full'">{{ requiredBy('description') }}</span></label>
+        <label :class="ROW_LABEL" for="root-description">Description <span :class="ROW_NOTE">Required</span><InfoHint v-if="byAruna('description')" label="Required by Aruna, not by the profile" name="About Description" /></label>
         <div :class="ROW_VALUE">
           <Textarea
             id="root-description"
@@ -151,7 +154,7 @@ function addKeyword() {
       </div>
 
       <div :class="ROW_GRID" data-field="datePublished">
-        <label :class="ROW_LABEL" for="root-date">Date published <span class="text-xs font-normal text-muted-foreground" :class="requiredBy('datePublished') === 'Required' ? '' : 'basis-full'">{{ requiredBy('datePublished') }}</span></label>
+        <label :class="ROW_LABEL" for="root-date">Date published <span :class="ROW_NOTE">Required</span><InfoHint v-if="byAruna('datePublished')" label="Required by Aruna, not by the profile" name="About Date published" /></label>
         <div :class="ROW_VALUE">
           <DateField
             id="root-date"
@@ -171,7 +174,7 @@ function addKeyword() {
         <summary class="flex cursor-pointer list-none items-center gap-3 px-5 py-3 text-sm hover:bg-muted/40" :class="tried ? 'hidden' : ''">
           <span class="font-medium text-foreground">More fields</span>
           <span class="min-w-0 flex-1 truncate text-muted-foreground">License, Keywords</span>
-          <ChevronDown class="size-4 shrink-0 text-muted-foreground transition-transform group-open/more:rotate-180" aria-hidden="true" />
+          <ChevronDown class="size-4 shrink-0 transition-transform group-open/more:rotate-180" aria-hidden="true" />
         </summary>
         <div class="divide-y divide-border-subtle" :class="tried ? '' : 'border-t border-border-subtle'">
         <PropertyRow
@@ -189,7 +192,7 @@ function addKeyword() {
         />
 
         <div :class="ROW_GRID" data-field="keywords">
-          <label :class="ROW_LABEL" for="root-keywords">Keywords <span v-if="ruleFor('keywords')?.obligation === 'MUST'" class="text-xs font-normal text-muted-foreground">Required</span></label>
+          <label :class="ROW_LABEL" for="root-keywords">Keywords <span v-if="ruleFor('keywords')?.obligation === 'MUST'" :class="ROW_NOTE">Required</span></label>
           <div :class="ROW_VALUE">
             <div v-if="keywords.length" class="flex flex-wrap gap-1.5">
               <span v-for="(keyword, index) in keywords" :key="index" class="chip h-6">

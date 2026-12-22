@@ -391,7 +391,7 @@ describe('AddEntityDialog', () => {
 
     await typeValue(field(mounted.root, 'Search entities and types'), 'person')
 
-    expect(content(mounted.root)).toContain('Add item')
+    expect(content(mounted.root)).toContain('Add related item')
     expect(content(mounted.root)).toContain('Ada Lovelace')
     mounted.app.unmount()
   })

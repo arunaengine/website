@@ -6,6 +6,7 @@ import {
   click,
   compileClientComponent,
   content,
+  element,
   moduleDefault,
   mountApp,
 } from '@/test/clientRender'
@@ -99,7 +100,7 @@ const EntityEditor = compileClientComponent(new URL('./EntityEditor.vue', import
   '@lucide/vue': new Proxy({}, { get: () => EmptyStub }),
   '@/components/ui/Button.vue': moduleDefault(ButtonStub),
   '@/components/ui/EmptyState.vue': moduleDefault(EmptyStub),
-  './RootForm.vue': moduleDefault(EmptyStub),
+  './RootForm.vue': moduleDefault(defineComponent({ emits: ['more'], setup: (_, { emit }) => () => h('button', { onClick: () => emit('more', true) }, 'More fields') })),
   './EntityHeader.vue': moduleDefault(EmptyStub),
   './IssueMark.vue': moduleDefault(IssueStub),
   './PropertyEditor.vue': moduleDefault(EmptyStub),
@@ -144,6 +145,20 @@ describe('EntityEditor', () => {
     expect(text).not.toContain('root:name')
     expect(text).not.toContain('orphan:x')
     mounted.app.unmount()
+  })
+
+  it('shows Add property with More fields until the dataset has rows of its own', async () => {
+    const hidden = (root: Parameters<typeof content>[0]) =>
+      String(element(root, (node) => 'data-property-actions' in node.props).props.class).split(' ').includes('hidden')
+    const fresh = await mount([])
+    expect(hidden(fresh.root)).toBe(true)
+    await click(button(fresh.root, 'More fields'))
+    expect(hidden(fresh.root)).toBe(false)
+    fresh.app.unmount()
+
+    const filled = await mount([], Editor.addValue(Editor.newDraft(), './', 'publisher', { kind: 'text', value: '' }))
+    expect(hidden(filled.root)).toBe(false)
+    filled.app.unmount()
   })
 
   it('opens the picker instead of adding an empty parts row', async () => {

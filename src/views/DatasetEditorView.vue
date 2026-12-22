@@ -74,7 +74,7 @@ import {
 } from '@/lib/crate/editor'
 import { addFilePart } from '@/lib/crate/references'
 import { looksLikePart } from '@/lib/linkedPart'
-import { Braces, ChartNetwork, Ellipsis, FileJson2, PenLine, Plus, Save, X } from '@lucide/vue'
+import { Braces, ChartNetwork, Ellipsis, Import, PenLine, Plus, Save, X } from '@lucide/vue'
 
 // The graph carries Vue Flow and dagre; only the Graph tab pays for them.
 const CrateGraph = defineAsyncComponent(() => import('@/components/metadata/CrateGraph.vue'))
@@ -987,14 +987,14 @@ async function save(anyway = false) {
       </template>
       <template #actions>
         <AskAiButton v-if="mode === 'create'" label="Build with the assistant" :prompt="ASSISTANT.prompt" :subject="ASSISTANT.subject" />
-        <Button v-if="mode === 'create'" variant="outline" size="sm" class="max-sm:hidden" @click="importOpen = true"><FileJson2 class="h-3.5 w-3.5" /> Import RO-Crate</Button>
+        <Button v-if="mode === 'create'" variant="outline" size="sm" class="max-sm:hidden" @click="importOpen = true"><Import class="h-3.5 w-3.5" /> Import</Button>
         <Button variant="outline" size="sm" class="max-sm:hidden" @click="discard"><X class="h-3.5 w-3.5" /> Discard</Button>
         <DropdownMenu>
           <DropdownMenuTrigger as-child>
             <Button variant="outline" size="icon-sm" class="sm:hidden" aria-label="More actions" title="More actions"><Ellipsis class="h-4 w-4" /></Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" class="w-56">
-            <DropdownMenuItem v-if="mode === 'create'" @click="importOpen = true"><FileJson2 class="h-3.5 w-3.5" /> Import RO-Crate</DropdownMenuItem>
+            <DropdownMenuItem v-if="mode === 'create'" @click="importOpen = true"><Import class="h-3.5 w-3.5" /> Import</DropdownMenuItem>
             <DropdownMenuItem @click="discard"><X class="h-3.5 w-3.5" /> Discard</DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>

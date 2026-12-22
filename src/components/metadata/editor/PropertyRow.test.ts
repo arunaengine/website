@@ -246,7 +246,7 @@ describe('PropertyRow', () => {
       },
     })
 
-    expect(content(mounted.root)).not.toContain('Required')
+    expect(content(mounted.root)).toContain('Required')
     expect(element(mounted.root, (node) => node.tag === 'input').props.title).toBe('Required')
     mounted.app.unmount()
   })

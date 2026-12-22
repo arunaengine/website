@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, defineAsyncComponent, ref, watch } from 'vue'
-import { AlertTriangle, FileJson, FileJson2, FolderOpen } from '@lucide/vue'
+import { AlertTriangle, FileJson, FolderOpen, Import } from '@lucide/vue'
 import Dialog from '@/components/ui/Dialog.vue'
 import DialogContent from '@/components/ui/DialogContent.vue'
 import DialogHeader from '@/components/ui/DialogHeader.vue'
@@ -111,7 +111,7 @@ watch(
     <DialogContent class="max-w-2xl" @interact-outside="(event: Event) => event.preventDefault()">
       <div class="contents" :inert="confirmDiscardOpen">
         <DialogHeader>
-          <DialogTitle :icon="FileJson2">Import RO-Crate</DialogTitle>
+          <DialogTitle :icon="Import">Import RO-Crate</DialogTitle>
           <DialogDescription>
             Preview and prefill this draft
           </DialogDescription>

@@ -10,9 +10,12 @@ import { PROFILE_OBLIGATION_LABELS } from '@/lib/profiles/labels'
 // the container the width is read from.
 export const ROW_LIST = '@container'
 
-export const ROW_GRID = 'grid grid-cols-[minmax(0,1fr)] items-start gap-2 px-5 py-2.5 @min-[36rem]:grid-cols-[11rem_minmax(0,1fr)]'
+export const ROW_GRID = 'grid grid-cols-[minmax(0,1fr)] items-start gap-2 px-5 py-2.5 @min-[36rem]:grid-cols-[12rem_minmax(0,1fr)]'
 
 export const ROW_LABEL = 'flex min-w-0 flex-wrap items-center gap-x-1 pt-2 text-sm font-medium text-foreground'
+
+/** The word beside the label of a field the save needs. */
+export const ROW_NOTE = 'text-xs font-normal text-muted-foreground'
 
 export const ROW_VALUE = 'flex min-w-0 flex-col gap-2 @container'
 

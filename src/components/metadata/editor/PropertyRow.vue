@@ -17,7 +17,7 @@ import LinkEntityDialog from './LinkEntityDialog.vue'
 import AddEntityDialog from './AddEntityDialog.vue'
 import AddFilesDialog from './AddFilesDialog.vue'
 import IssueMark from './IssueMark.vue'
-import { ROW_GRID, ROW_LABEL, ROW_VALUE, issueState, ruleTitle } from './grid'
+import { ROW_GRID, ROW_LABEL, ROW_NOTE, ROW_VALUE, issueState, ruleTitle } from './grid'
 import {
   addValue,
   allowedKinds,
@@ -222,6 +222,7 @@ function created(next: CrateDraft, entityId: string) {
           <Info class="h-3.5 w-3.5" />
         </button>
       </Tooltip>
+      <span v-if="rule?.obligation === 'MUST'" :class="ROW_NOTE">Required</span>
     </div>
 
     <div :class="ROW_VALUE">

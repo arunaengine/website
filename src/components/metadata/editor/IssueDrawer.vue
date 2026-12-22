@@ -73,7 +73,7 @@ const summary = computed(() => {
   const total = entries.value.length
   if (!total) return 'No open issues'
   // A fresh draft has fields to fill in, not issues; its suggestions wait in the list.
-  if (props.calm && counts.value.error) return `${counts.value.error} missing`
+  if (props.calm && counts.value.error) return `${counts.value.error} ${counts.value.error === 1 ? 'field' : 'fields'} missing`
   // Nothing here blocks the save, so it is advice and not an issue.
   if (!counts.value.error && !counts.value.rejected) return total === 1 ? '1 suggestion' : `${total} suggestions`
   return total === 1 ? '1 open issue' : `${total} open issues`
