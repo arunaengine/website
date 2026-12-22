@@ -191,10 +191,9 @@ onBeforeUnmount(() => {
 <template>
   <section aria-label="Data sources">
     <!-- The open tab names the section; its action stands at the end of the row of tabs. -->
-    <SectionBar v-if="connectors && !hidden" name="data sources">
+    <SectionBar v-if="connectors && !hidden && canWrite" name="data sources">
       <template #actions>
-        <InfoHint label="Outside places such as HTTP, S3, WebDAV or FTP this group reads data from." name="About data sources" />
-        <Button v-if="canWrite" size="sm" :disabled="writesDisabled" :title="writesDisabled ? OFFLINE_WRITE_HINT : undefined" @click="openCreate">
+        <Button size="sm" :disabled="writesDisabled" :title="writesDisabled ? OFFLINE_WRITE_HINT : undefined" @click="openCreate">
           <Plus class="h-3.5 w-3.5" /> Add data source
         </Button>
       </template>
@@ -208,7 +207,7 @@ onBeforeUnmount(() => {
     <template v-else-if="connectors">
       <ul class="surface divide-y divide-border-subtle overflow-hidden">
         <li
-          v-for="connector in connectors"
+          v-for="(connector, index) in connectors"
           :id="`connector-${connector.connector_id}`"
           :key="connector.connector_id"
           class="flex flex-wrap items-center gap-x-3 gap-y-2 px-5 py-3 transition-shadow hover:bg-muted/40"
@@ -216,7 +215,7 @@ onBeforeUnmount(() => {
         >
           <IconTile :icon="Cable" size="sm" />
           <div class="min-w-0 flex-1 basis-52">
-            <p class="text-sm font-medium text-foreground">{{ connector.name }}</p>
+            <p class="flex items-center gap-1.5 text-sm font-medium text-foreground">{{ connector.name }}<InfoHint v-if="!index" label="Outside places such as HTTP, S3, WebDAV or FTP this group reads data from." name="About data sources" /></p>
             <p class="flex min-w-0 flex-wrap gap-x-4 type-secondary">
               <span class="uppercase">{{ connector.kind }}</span>
               <MiddleText v-if="endpointOf(connector)" :text="endpointOf(connector)" class="font-mono text-xs leading-[18px]" />
