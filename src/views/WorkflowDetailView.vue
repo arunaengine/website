@@ -158,7 +158,9 @@ const editable = computed(() => canWrite.value && workflow.value?.language === '
 const { access } = useStartAccess()
 const mayRun = computed(() => access(activeGroupId.value ?? '').write !== false)
 const groupName = (id: string) => groups.groups.value.find((group) => group.group_id === id)?.display_name || 'Another group'
-const versionOptions = computed(() => versions.value.map((entry) => ({ value: entry.version, label: entry.message ? `${entry.version}, ${entry.message}` : entry.version })))
+// The open version shows its number alone, as what changed in it stands below; the others name both.
+const versionOptions = computed(() => versions.value.map((entry) => ({ value: entry.version, label: entry.message && entry.version !== version.value ? `${entry.version}, ${entry.message}` : entry.version })))
+const changeNote = computed(() => versions.value.find((entry) => entry.version === version.value)?.message ?? '')
 function chooseVersion(next: string) {
   void router.replace({ query: { ...route.query, version: next === workflow.value?.latest_version ? undefined : next } })
 }
@@ -255,8 +257,9 @@ async function confirmDelete() {
           <p v-if="workflow.description" class="max-w-[90ch] whitespace-pre-line text-[15px] leading-6">{{ workflow.description }}</p>
           <dl class="grid grid-cols-2 gap-x-6 gap-y-5 lg:grid-cols-[repeat(auto-fit,minmax(11rem,1fr))]">
             <FactTile :icon="History" label="Version" class="col-span-2">
-              <SearchableSelect v-if="versionOptions.length > 1" :model-value="version" :options="versionOptions" aria-label="Version" class="h-8 w-full max-w-72 text-[13px]" @update:model-value="chooseVersion" />
+              <SearchableSelect v-if="versionOptions.length > 1" :model-value="version" :options="versionOptions" aria-label="Version" class="h-8 w-24 text-[13px]" @update:model-value="chooseVersion" />
               <template v-else>{{ version || '-' }}</template>
+              <span v-if="changeNote" class="mt-1 block text-[13px] font-normal leading-[18px] text-muted-foreground" data-change-note>{{ changeNote }}</span>
             </FactTile>
             <FactTile :icon="Code" label="Language">{{ languageLabel(workflow.language) }}</FactTile>
             <!-- The top bar names the active group, so only another group or a public workflow says whose it is. -->

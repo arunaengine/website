@@ -526,7 +526,7 @@ const MARKER_VARIANT: Record<MarkerKind, 'secondary' | 'sky' | 'warn' | 'outline
             v-for="marker in outMarkerOf(row) ? [] : [secondaryOf(row)].filter((m): m is Marker => m !== null)"
             :key="marker.kind"
             class="hidden min-w-0 flex-1 truncate text-xs text-muted-foreground sm:inline"
-            :class="marker.kind === 'ws' ? 'italic' : 'font-mono'"
+            :class="marker.kind === 'ws' ? '' : 'font-mono'"
             :title="marker.secondary"
           >
             {{ marker.secondary }}

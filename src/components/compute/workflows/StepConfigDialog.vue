@@ -509,7 +509,7 @@ const title = computed(() => {
         <span v-if="inputNameError" class="block font-normal text-destructive" data-field-problem>{{ inputNameError }}</span>
       </label>
       <label class="space-y-1 text-xs font-medium text-foreground">Type<Select :model-value="inputDraft.type" :options="INPUT_TYPES" aria-label="Type" @update:model-value="(value: string) => patchInput({ type: value })" /></label>
-      <div class="space-y-1 text-xs font-medium text-foreground" data-default>
+      <div class="space-y-1 text-xs font-medium text-foreground" :class="targets.length ? '' : 'sm:col-span-2'" data-default>
         <span>Default value</span>
         <span v-if="inputDraft.type === 'boolean'" class="flex items-center gap-2 font-normal">
           <Switch :checked="inputDraft.default === true" aria-label="Default value" @update:checked="(value: boolean) => patchInput({ default: value })" />
@@ -534,7 +534,7 @@ const title = computed(() => {
       </label>
       <div class="divide-y divide-border-subtle rounded-lg border border-border-subtle text-[13px] font-medium text-foreground sm:col-span-2">
         <label class="flex cursor-pointer items-center justify-between gap-4 px-3 py-2.5">Required<Switch :checked="inputDraft.required" aria-label="Required" @update:checked="(value: boolean) => patchInput({ required: value })" /></label>
-        <label class="flex cursor-pointer items-center justify-between gap-4 px-3 py-2.5">Allow multiple values<Switch :checked="inputDraft.list" aria-label="Allow multiple values" @update:checked="(value: boolean) => patchInput({ list: value })" /></label>
+        <label class="flex cursor-pointer items-center justify-between gap-4 px-3 py-2.5">Multiple values<Switch :checked="inputDraft.list" aria-label="Multiple values" @update:checked="(value: boolean) => patchInput({ list: value })" /></label>
         <label v-if="isFile" class="flex cursor-pointer items-center justify-between gap-4 px-3 py-2.5">Paired files per sample<Switch :checked="inputDraft.pair" aria-label="A pair" @update:checked="(value: boolean) => patchInput({ pair: value })" /></label>
       </div>
       <label class="space-y-1 text-xs font-medium text-foreground sm:col-span-2">Description<Textarea :model-value="inputDraft.description ?? ''" @update:model-value="(value: string) => patchInput({ description: value || undefined })" /></label>
