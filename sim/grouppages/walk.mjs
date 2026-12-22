@@ -74,6 +74,12 @@ const seen = async (locator) => locator.first().waitFor().then(() => true, () =>
 // Absent once the page settled: an action that would show did so before the last answer.
 const absent = async (locator) => (await locator.count()) === 0
 const bucketPath = (bucket, tail = '') => `/app/buckets/${bucket.name}${tail}?group=${bucket.group}&node=${peers[bucket.node]}`
+// The rarer actions of a bucket stand in one menu of its header.
+const bucketMenu = async (session) => session.page.getByRole('button', { name: 'More for this bucket' }).click()
+const mountAsFolder = async (session) => {
+  await bucketMenu(session)
+  await session.page.getByRole('menuitem', { name: 'Mount as folder' }).click()
+}
 
 async function asReader(session) {
   const label = 'paul'
@@ -100,7 +106,7 @@ async function readerKey(session) {
   const { page } = session
   await act(session, label, 'is told in Mount as folder that only a long-lived S3 key works (finding 16)', async () => {
     await open(session, `/app/buckets/${images.name}?group=${plant}`)
-    await main(session).getByRole('button', { name: /^Mount as folder$/ }).click()
+    await mountAsFolder(session)
     return seen(page.getByRole('dialog').getByText('Only a long-lived S3 key of Plant genomics on Marburg storage works here, and you have none.'))
   })
   await act(session, label, 'creates a key whose label names it and claims no write (findings 15 and 17)', async () => {
@@ -113,7 +119,7 @@ async function readerKey(session) {
     await session.settle()
     if (await page.getByRole('dialog', { name: /Mount as folder/ }).count() === 0) {
       await open(session, `/app/buckets/${images.name}?group=${plant}`)
-      await main(session).getByRole('button', { name: /^Mount as folder$/ }).click()
+      await mountAsFolder(session)
     }
     const select = page.getByRole('dialog').getByRole('combobox', { name: 'S3 key' })
     if (!(await seen(select))) return false
@@ -155,12 +161,16 @@ async function retainedWithoutKey(session) {
   const { page } = session
   await act(session, 'jonas', 'reads on the bucket page that retained writes need a long-lived S3 key on Giessen main (point 6)', async () => {
     await open(session, `/app/buckets/${raw.name}?group=${plant}`)
-    // The hint is in the info of the Files heading, so it is there without taking a line.
-    await main(session).getByRole('button', { name: 'About Files' }).hover()
-    return seen(page.getByText('Retained writes show here once you have a long-lived S3 key on Giessen main.'))
+    // The menu offers Retained writes and says which key it needs, so no line is taken.
+    await bucketMenu(session)
+    const item = page.getByRole('menuitem', { name: 'Retained writes' })
+    await item.waitFor()
+    const hint = await item.getAttribute('title')
+    await page.keyboard.press('Escape')
+    return hint === 'Needs a long-lived S3 key on Giessen main'
   })
   await act(session, 'jonas', 'reads in Retained writes that only a long-lived S3 key reads them (point 6)', async () => {
-    await main(session).getByRole('button', { name: /^Mount as folder$/ }).click()
+    await mountAsFolder(session)
     await page.getByRole('dialog').getByRole('button', { name: /Retained writes/ }).click()
     const found = await seen(page.getByText('Only a long-lived S3 key of Plant genomics on Giessen main reads retained writes, and you have none.'))
     await page.keyboard.press('Escape')
@@ -285,7 +295,7 @@ async function workflowsOff(session) {
   const { page } = session
   await act(session, 'maria', 'turns Workflows off for Plant genomics and reads no node hint under it (finding 13)', async () => {
     await open(session, `/app/groups/${plant}?tab=features`)
-    await page.getByRole('group', { name: 'Setting of Plant genomics for Workflows' }).getByRole('button', { name: 'Off', exact: true }).click()
+    await page.getByRole('switch', { name: 'Workflows on for Plant genomics', checked: true }).click()
     await main(session).getByRole('button', { name: 'Save', exact: true }).click()
     await page.getByRole('dialog', { name: 'Save the feature policy' }).getByRole('button', { name: 'Save policy' }).click()
     await page.getByText('The feature policy was saved.').waitFor()
@@ -329,7 +339,7 @@ async function notebooksOff(session) {
   const { page } = session
   await act(session, 'maria', 'turns Notebooks off for Plant genomics (point 2)', async () => {
     await open(session, `/app/groups/${plant}?tab=features`)
-    await page.getByRole('group', { name: 'Setting of Plant genomics for Notebooks' }).getByRole('button', { name: 'Off', exact: true }).click()
+    await page.getByRole('switch', { name: 'Notebooks on for Plant genomics', checked: true }).click()
     await main(session).getByRole('button', { name: 'Save', exact: true }).click()
     await page.getByRole('dialog', { name: 'Save the feature policy' }).getByRole('button', { name: 'Save policy' }).click()
     return page.getByText('The feature policy was saved.').waitFor().then(() => true)
