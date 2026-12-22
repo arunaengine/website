@@ -128,7 +128,7 @@ describe('ProfilesView', () => {
     const text = content(mounted.root)
 
     expect(text).toContain('Group only')
-    expect(text).toContain('This group’s datasets')
+    expect(text).toContain('For this group’s datasets')
 
     await click(button(mounted.root, 'Make public'))
     expect(routerPush).toHaveBeenCalledWith({
@@ -192,7 +192,7 @@ describe('ProfilesView', () => {
     ruleState.value = 'unavailable'
     mounted = await mountApp(ProfilesView)
     expect(content(mounted.root)).not.toContain('recommended')
-    expect(content(mounted.root)).not.toContain('optional')
+    expect(content(mounted.root)).not.toContain('Optional')
     mounted.app.unmount()
     ruleState.value = 'ready'
   })
@@ -203,10 +203,10 @@ describe('ProfilesView', () => {
     const mounted = await mountApp(ProfilesView)
     const text = content(mounted.root)
     expect(text).toContain('Version 0.1.0')
-    expect(text).toContain('1 required')
-    expect(nodes(mounted.root).find((node) => content(node).trim() === '1 required' && node.props.title)?.props.title).toBe('Name')
-    expect(text).toContain('1 recommended')
-    expect(text).not.toContain('optional')
+    expect(text).toContain('Required1')
+    expect(nodes(mounted.root).find((node) => content(node).trim() === 'Required1' && node.props.title)?.props.title).toBe('Name')
+    expect(text).toContain('Recommended1')
+    expect(text).not.toContain('Optional')
     mounted.app.unmount()
   })
 

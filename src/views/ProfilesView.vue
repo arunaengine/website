@@ -221,9 +221,9 @@ const technical = ref(false)
 const requiredNames = computed(() => [...new Set((selected.value?.entityRules ?? []).flatMap((entity) => entity.propertyRules.filter((rule) => rule.obligation === 'MUST').map((rule) => rule.label)))].slice(0, 6).join(', '))
 // How much the profile asks for, as numbers and as the bar.
 const levels = computed(() => [
-  { label: 'required', value: requiredPropertyCount.value, text: PROFILE_LEVEL_TEXT.MUST, tone: 'royal' as const, names: requiredNames.value },
-  { label: 'recommended', value: recommendedPropertyCount.value, text: PROFILE_LEVEL_TEXT.SHOULD, tone: 'indigo' as const, names: '' },
-  { label: 'optional', value: allPropertyRules.value.length - requiredPropertyCount.value - recommendedPropertyCount.value, text: PROFILE_LEVEL_TEXT.MAY, tone: 'muted' as const, names: '' },
+  { label: 'Required', value: requiredPropertyCount.value, text: PROFILE_LEVEL_TEXT.MUST, tone: 'royal' as const, names: requiredNames.value },
+  { label: 'Recommended', value: recommendedPropertyCount.value, text: PROFILE_LEVEL_TEXT.SHOULD, tone: 'indigo' as const, names: '' },
+  { label: 'Optional', value: allPropertyRules.value.length - requiredPropertyCount.value - recommendedPropertyCount.value, text: PROFILE_LEVEL_TEXT.MAY, tone: 'muted' as const, names: '' },
 ].filter((level) => level.value))
 
 // Entity-level obligation is derived (not stored): an entity type is required /
@@ -384,13 +384,13 @@ function constraintSummary(rule: ProfilePropertyRule): string[] {
               <IconTile :icon="ListChecks" size="sm" />
               <div class="min-w-0 flex-1">
                 <div class="flex items-center gap-1.5">
-                  <span class="truncate text-sm font-medium text-foreground">{{ profile.name }}</span>
+                  <span class="min-w-0 break-words text-sm font-medium text-foreground">{{ profile.name }}</span>
                   <Star v-if="preferredId === profile.id" class="h-3.5 w-3.5 shrink-0 text-primary" fill="currentColor" aria-label="Your default" />
                 </div>
                 <div class="flex flex-wrap items-center gap-x-3 text-xs text-muted-foreground">
                   <span>{{ profileScope(profile) }}</span><span>{{ propertyCount(profile) }} properties</span>
                 </div>
-                <p v-if="profile.description && visibleProfiles.length > 1" class="mt-1 line-clamp-2 text-xs text-muted-foreground/90">{{ profile.description }}</p>
+                <p v-if="profile.description && visibleProfiles.length > 1" class="mt-1 text-xs text-muted-foreground">{{ profile.description }}</p>
               </div>
             </button>
           </li>
@@ -407,6 +407,7 @@ function constraintSummary(rule: ProfilePropertyRule): string[] {
               <IconTile :icon="ListChecks" />
               <div class="min-w-0">
                 <h2 class="type-section-title">{{ selected.name }}</h2>
+                <p v-if="selected.description" class="mt-1 max-w-3xl text-sm text-foreground">{{ selected.description }}</p>
                 <div class="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
                   <span v-if="selected.version">Version {{ selected.version }}</span><span>{{ selected.domain === 'RO-Crate Profile' ? 'RO-Crate profile' : selected.domain }}</span><span>{{ profileScope(selected) }}</span>
                 </div>
@@ -465,17 +466,22 @@ function constraintSummary(rule: ProfilePropertyRule): string[] {
               </span>
             </div>
           </div>
-          <div v-if="rulesKnown || selected.description || selected.suggestedKeywords.length || selected.usedCount !== undefined" class="mt-5 space-y-4 border-t border-border-subtle pt-4">
+          <div v-if="rulesKnown || selected.suggestedKeywords.length || selected.usedCount !== undefined" class="mt-5 space-y-4 border-t border-border-subtle pt-4">
             <div v-if="rulesKnown">
               <p class="flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-muted-foreground">
                 <span class="font-medium text-foreground">Properties</span>
-                <span v-for="level in levels" :key="level.label" :title="level.names || undefined"><b class="tabular-nums" :class="level.text">{{ level.value }}</b> {{ level.label }}</span>
-                <span v-if="selected.usedCount !== undefined"><b class="font-medium text-foreground">{{ selected.usedCount }}</b> datasets use it</span>
                 <InfoHint label="Properties this profile leaves out stay allowed unless a closed SHACL rule says otherwise." name="About the properties" />
+                <span v-if="selected.usedCount !== undefined" class="ml-auto"><b class="font-medium text-foreground">{{ selected.usedCount }}</b> datasets use it</span>
               </p>
               <ShareBar :parts="levels" class="mt-2.5" />
+              <!-- The parts of the bar in its order. -->
+              <dl class="mt-3 grid grid-cols-3 gap-x-4 sm:max-w-md">
+                <div v-for="level in levels" :key="level.label" class="flex flex-col-reverse" :title="level.names || undefined">
+                  <dt class="text-[13px] leading-[18px] text-muted-foreground">{{ level.label }}</dt>
+                  <dd class="font-display text-xl font-normal leading-7 tabular-nums text-title">{{ level.value }}</dd>
+                </div>
+              </dl>
             </div>
-            <p v-if="selected.description" class="max-w-3xl text-sm text-muted-foreground">{{ selected.description }}</p>
             <p v-if="selected.suggestedKeywords.length" class="flex flex-wrap items-center gap-1.5 text-[13px] text-muted-foreground">Keywords <span v-for="keyword in selected.suggestedKeywords.slice(0, 6)" :key="keyword" class="chip">{{ keyword }}</span></p>
           </div>
         </div>
@@ -530,7 +536,7 @@ function constraintSummary(rule: ProfilePropertyRule): string[] {
               <div v-if="isOpen(entry.rule.id)" class="border-t border-border-subtle bg-muted/25">
                 <p v-if="entry.rule.description && !selected.builtIn" class="px-5 pt-3 text-[13px] leading-[18px] text-muted-foreground">{{ entry.rule.description }}</p>
                 <ul v-if="entry.rule.propertyRules.length" class="divide-y divide-border-subtle">
-                  <li class="type-label grid grid-cols-[minmax(0,14rem)_minmax(0,1fr)_7.75rem] gap-x-4 py-2 pl-16 pr-5 max-sm:hidden" aria-hidden="true"><span>Property</span><span>Value</span><span>Level</span></li>
+                  <li class="type-label grid grid-cols-[minmax(0,14rem)_minmax(0,1fr)_7.75rem] gap-x-4 py-2 pl-16 pr-5 max-sm:hidden" aria-hidden="true"><span>Property</span><span>Value type</span><span>Level</span></li>
                   <li
                     v-for="rule in byObligation(entry.rule.propertyRules)"
                     :key="rule.id"
