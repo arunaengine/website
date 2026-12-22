@@ -109,6 +109,14 @@ const cleanPrefix = (prefix: string) => prefix.replace(/\/{2,}/g, '/').replace(/
 const destFolder = computed(() => cleanPrefix(destPrefix.value) || cleanPrefix(defaultDestPrefix.value))
 // Only the group's own profiles bucket at its default folder becomes public as a whole.
 const wholeBucketPublic = computed(() => selectedDestBucket.value === defaultDestBucket.value && destFolder.value === cleanPrefix(defaultDestPrefix.value))
+// The last button names what it opens to everyone; saving a profile that is public already opens nothing new.
+const submitLabel = computed(() => {
+  if (publishing.value) return 'Publishing…'
+  if (seeded.value && builder.isPublic && !editProfile.value?.managed) {
+    return `${isEditing.value ? 'Save' : 'Publish'} and make ${wholeBucketPublic.value ? 'bucket' : 'folder'} public`
+  }
+  return isEditing.value ? 'Save profile' : 'Publish to group'
+})
 
 function onDestBucketChange(value: string) {
   destBucket.value = value === defaultDestBucket.value ? '' : value
@@ -579,7 +587,7 @@ async function submit() {
           :disabled="blockers.length > 0 || publishing"
           @click="submit"
         >
-          {{ publishing ? 'Publishing…' : isEditing ? 'Save profile' : builder.isPublic ? 'Publish profile' : 'Create profile' }}
+          {{ submitLabel }}
         </Button>
       </div>
       </section>

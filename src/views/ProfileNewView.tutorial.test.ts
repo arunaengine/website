@@ -72,7 +72,7 @@ describe('the profile builder under the tutorial', () => {
     }
     expect(tutorialStep.value?.id).toBe('create')
 
-    await press(mounted, 'Create profile')
+    await press(mounted, 'Publish to group')
 
     expect(mounted.router.currentRoute.value.fullPath).toBe('/app/tutorial/profile?stage=editor')
     expect(tutorialStep.value?.id).toBe('pick')

@@ -174,8 +174,8 @@ const ReviewStub = defineComponent({
   emits: ['step'],
   setup: (props) => () => h('div', [
     h('p', (props.blockers as Array<{ message: string }>).length
-      ? 'Fix before creating'
-      : 'Ready to create'),
+      ? 'Fix before publishing'
+      : 'Ready to publish'),
     ...(props.blockers as Array<{ message: string }>).map((blocker) => h('p', blocker.message)),
     ...(props.warnings as string[]).map((warning) => h('p', warning)),
   ]),
@@ -329,7 +329,7 @@ describe('ProfileNewView create', () => {
     await click(button(mounted.root, 'Add entity rule'))
     expect(content(mounted.root)).toContain('Entity rules 2')
     await click(button(mounted.root, 'Next'))
-    await click(button(mounted.root, 'Publish profile'))
+    await click(button(mounted.root, 'Publish and make bucket public'))
     await flush()
 
     const request = createMetadata.mock.calls[0]?.[0]
@@ -380,9 +380,9 @@ describe('ProfileNewView create', () => {
       }
 
       const text = content(mounted.root)
-      expect(text, scenario.name).toContain('Fix before creating')
+      expect(text, scenario.name).toContain('Fix before publishing')
       expect(text, scenario.name).toContain(scenario.blocker)
-      expect(button(mounted.root, 'Publish profile').props.disabled, scenario.name).toBe(true)
+      expect(button(mounted.root, 'Publish and make bucket public').props.disabled, scenario.name).toBe(true)
       mounted.app.unmount()
     }
   })
@@ -420,6 +420,7 @@ describe('ProfileNewView create', () => {
     await typeValue(input(mounted.root, 'aria-label', 'Publish destination folder'), '/shared//rules/')
     expect(content(mounted.root)).toContain('Every file in this folder becomes public')
     expect(content(mounted.root)).toContain('shared/rules/')
+    expect(button(mounted.root, 'Publish and make folder public').props.disabled).toBe(false)
     mounted.app.unmount()
   })
 
@@ -430,10 +431,10 @@ describe('ProfileNewView create', () => {
     await click(button(mounted.root, 'Next'))
     await click(button(mounted.root, 'Next'))
 
-    expect(content(mounted.root)).toContain('Ready to create')
-    expect(button(mounted.root, 'Create profile').props.disabled).toBe(false)
+    expect(content(mounted.root)).toContain('Ready to publish')
+    expect(button(mounted.root, 'Publish to group').props.disabled).toBe(false)
 
-    await click(button(mounted.root, 'Create profile'))
+    await click(button(mounted.root, 'Publish to group'))
     await flush()
     expect(createMetadata.mock.calls[0]?.[0]).toMatchObject({ public: false })
     expect(publishProfileArtifacts).not.toHaveBeenCalled()
@@ -621,7 +622,7 @@ describe('ProfileNewView edit', () => {
 
     await click(button(mounted.root, 'Next'))
     await click(button(mounted.root, 'Next'))
-    await click(button(mounted.root, 'Save profile'))
+    await click(button(mounted.root, 'Save and make bucket public'))
     await flush()
 
     expect(replaceMetadataRoCrate).toHaveBeenCalledWith('doc-1', expect.objectContaining({ public: true }))
@@ -773,7 +774,7 @@ describe('ProfileNewView draft guard', () => {
 
     await click(button(mounted.root, 'Next'))
     await click(button(mounted.root, 'Next'))
-    await click(button(mounted.root, 'Publish profile'))
+    await click(button(mounted.root, 'Publish and make bucket public'))
     await flush()
 
     await expect(leaveGuard?.()).resolves.toBe(true)

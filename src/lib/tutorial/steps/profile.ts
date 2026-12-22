@@ -74,9 +74,9 @@ export const profileTutorialSteps: TutorialStep[] = [
     id: 'create',
     route: BUILDER_REVIEW,
     target: 'profile-create',
-    title: 'Create the profile',
+    title: 'Publish the profile',
     advanceOn: 'action',
-    body: 'Create stores the profile and its generated files. In this tutorial the profile is simulated, so nothing is written to a node; the next stop uses it on a dataset all the same.',
+    body: 'Publish to group stores the profile and its generated files. In this tutorial the profile is simulated, so nothing is written to a node; the next stop uses it on a dataset all the same.',
   },
   {
     id: 'pick',

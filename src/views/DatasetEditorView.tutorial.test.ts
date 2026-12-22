@@ -90,7 +90,7 @@ async function reachEditor() {
     nextTutorialStep()
     await settle()
   }
-  await press(button(mounted.root, 'Create profile'))
+  await press(button(mounted.root, 'Publish to group'))
   expect(tutorialStep.value?.id).toBe('pick')
 }
 

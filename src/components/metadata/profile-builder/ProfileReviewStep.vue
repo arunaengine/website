@@ -153,7 +153,7 @@ watch(controls, (list) => { values.value = defaultControlValues(list) }, { immed
          button reads, each with the next step where one exists. -->
     <Notice v-if="listed.length" tone="warning" class="rounded-lg p-3" data-tour="profile-review" data-tutorial="profile-review" :icon="false">
       <div class="flex items-center gap-2 text-sm font-medium">
-        <AlertTriangle class="h-4 w-4" /> Fix before {{ builder.isPublic ? 'publishing' : 'creating' }}
+        <AlertTriangle class="h-4 w-4" /> Fix before publishing
       </div>
       <!-- Each says what is wrong and where to fix it. -->
       <ul class="mt-1.5 space-y-1">
@@ -170,7 +170,7 @@ watch(controls, (list) => { values.value = defaultControlValues(list) }, { immed
       </ul>
     </Notice>
     <div v-else-if="!blockers.length" data-tour="profile-review" data-tutorial="profile-review" class="flex items-center gap-2 rounded-lg border border-status-ok-edge bg-status-ok-ground p-3 text-sm font-medium text-status-ok">
-      <CheckCircle2 class="h-4 w-4" /> Ready to {{ builder.isPublic ? 'publish' : 'create' }}
+      <CheckCircle2 class="h-4 w-4" /> Ready to publish
     </div>
 
     <!-- What saving changes for someone else, in the same shape as the blockers
@@ -201,7 +201,7 @@ watch(controls, (list) => { values.value = defaultControlValues(list) }, { immed
           <p class="pb-1 text-sm font-medium text-foreground">{{ entity.label }}</p>
           <p v-if="!entity.rules.length" class="text-[13px] text-muted-foreground">No property rules</p>
           <table v-else class="data-table [&_td]:h-9 [&_td]:py-1.5 [&_td]:text-[13px] [&_:is(th,td):first-child]:pl-0 [&_:is(th,td):last-child]:pr-0">
-            <thead><tr><th class="w-[40%]">Property</th><th>Value type</th><th class="w-32 max-sm:w-24">Level</th></tr></thead>
+            <thead><tr><th class="w-[40%]">Property</th><th>Value type</th><th class="w-32 max-sm:w-24">Profile rule</th></tr></thead>
             <tbody>
               <tr v-for="rule in entity.rules" :key="rule.key">
                 <td class="font-medium text-foreground">{{ rule.label }}</td>
