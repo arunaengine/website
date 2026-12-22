@@ -40,6 +40,7 @@ const PoliciesSection = compileClientComponent(new URL('./PoliciesSection.vue', 
   '@/components/ui/RefreshButton.vue': moduleDefault(Empty),
   '@/components/settings/SectionBar.vue': moduleDefault(defineComponent({ props: { count: String }, setup: (props, { slots }) => () => h('header', { 'data-count': props.count }, [slots.default?.(), slots.actions?.()]) })),
   '@/components/ui/SectionHeading.vue': moduleDefault(defineComponent({ props: { title: String, count: String }, setup: (props, { slots }) => () => h('header', [props.title, props.count, slots.actions?.()]) })),
+  '@/components/settings/SectionRow.vue': moduleDefault(defineComponent({ props: { title: String }, setup: (props, { slots }) => () => h('header', [props.title, 'None', slots.actions?.()]) })),
   '@/components/settings/SettingsFold.vue': moduleDefault(titled('section')),
   '@/components/ui/Skeleton.vue': moduleDefault(Empty),
   '@/components/ui/ErrorPanel.vue': moduleDefault(titled('p')),
@@ -82,7 +83,7 @@ describe('the request policies of a scope', () => {
   it('reads the group set and offers the first policy to an admin', async () => {
     const { root, app } = await mountApp(PoliciesSection, { props: { scope: 'group', groupId: 'g1', canAdmin: true } })
     expect(getGroupPolicies).toHaveBeenCalledWith('g1')
-    await click(button(root, 'Add policy'))
+    await click(button(root, 'New policy'))
     expect(rows(root)).toEqual([''])
     expect(button(root, 'Save policies').props.disabled).toBe(true)
     expect(content(root)).toContain('Finish the incomplete policies before saving')
@@ -93,7 +94,7 @@ describe('the request policies of a scope', () => {
     setRealmPolicies.mockResolvedValue({ policies: [STORED, { ...STORED, policy_id: 'p2', name: 'named', expression: 'true' }], set_hash: 'h2' })
     const { root, app } = await mountApp(PoliciesSection, { props: { scope: 'realm', canAdmin: true } })
     expect(rowOpenStates(root)).toEqual([{ name: 'no-public', open: 'false' }])
-    await click(button(root, 'Add policy'))
+    await click(button(root, 'New policy'))
     expect(rowOpenStates(root)).toEqual([{ name: 'no-public', open: 'false' }, { name: '', open: 'true' }])
     await click(button(root, 'Fill new'))
     expect(rowOpenStates(root)).toEqual([{ name: 'no-public', open: 'false' }, { name: 'named', open: 'true' }])
@@ -128,7 +129,7 @@ describe('the request policies of a scope', () => {
     setRealmPolicies.mockRejectedValueOnce(new ApiError(409, 'stale'))
     const { root, app } = await mountApp(PoliciesSection, { props: { scope: 'realm', canAdmin: true } })
     await click(button(root, 'Fill no-public'))
-    await click(button(root, 'Add policy'))
+    await click(button(root, 'New policy'))
     await click(button(root, 'Fill new'))
     await click(button(root, 'Save policies'))
     getRealmPolicies.mockResolvedValue({ policies: [{ ...STORED, policy_id: 'p3', name: 'theirs' }, STORED], set_hash: 'h3' })
@@ -204,7 +205,7 @@ describe('the request policies of a scope', () => {
     const reader = await mountApp(PoliciesSection, { props: { scope: 'realm', canAdmin: false } })
     await flush()
     expect(() => button(reader.root, 'Save policies')).toThrow()
-    expect(() => button(reader.root, 'Add policy')).toThrow()
+    expect(() => button(reader.root, 'New policy')).toThrow()
     reader.app.unmount()
   })
 })

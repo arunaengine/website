@@ -881,8 +881,9 @@ async function leave() {
 
         <TabsContent v-if="policiesTabVisible" value="policies" class="mt-0">
           <div class="space-y-8">
-            <PoliciesSection scope="group" :group-id="group.group_id" :can-admin="canAdminGroup" @read="policyReads++" />
-            <EffectivePolicies :group-id="group.group_id" :revision="policyReads" />
+            <PoliciesSection scope="group" :group-id="group.group_id" :can-admin="canAdminGroup" @read="policyReads++">
+              <EffectivePolicies :group-id="group.group_id" :revision="policyReads" />
+            </PoliciesSection>
           </div>
         </TabsContent>
 

@@ -8,11 +8,12 @@ import ErrorPanel from '@/components/ui/ErrorPanel.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import Notice from '@/components/ui/Notice.vue'
 import IconTile from '@/components/ui/IconTile.vue'
+import SectionRow from '@/components/settings/SectionRow.vue'
 import SettingsFold from '@/components/settings/SettingsFold.vue'
 import PolicyRow from '@/components/policies/PolicyRow.vue'
 import PolicyDryRun from '@/components/policies/PolicyDryRun.vue'
 import { computed, ref, toRaw, watch } from 'vue'
-import { Braces, ChevronDown, FlaskConical, Gavel, Plus, Save } from '@lucide/vue'
+import { Braces, ChevronDown, FlaskConical, Gavel, Plus, Save, Toolbox } from '@lucide/vue'
 import { ApiError, apiErrorMessage } from '@/lib/api'
 import { OFFLINE_WRITE_HINT, useConnectivity } from '@/lib/connectivity'
 import { isPoliciesUnsupported, isStaleWrite, usePolicies } from '@/composables/usePolicies'
@@ -51,6 +52,9 @@ const openIds = ref<string[]>([])
 const dirty = computed(() => JSON.stringify(draft.value) !== JSON.stringify(stored.value))
 const incomplete = computed(() => draft.value.some((policy) => policyProblems(policy).length > 0))
 const atCap = computed(() => draft.value.length >= MAX_POLICIES_PER_SCOPE)
+// Without a policy, a change or a message the section is one row.
+const bare = computed(() => !draft.value.length && !dirty.value && !saving.value && !saveError.value && !staleWrite.value)
+const heading = computed(() => (props.scope === 'realm' ? 'Realm policies' : 'Group policies'))
 const canSave = computed(
   () => props.canAdmin && dirty.value && !incomplete.value && !saving.value && !writesDisabled.value,
 )
@@ -197,17 +201,20 @@ const lists = computed(() => {
     <ErrorPanel v-else-if="loadError" :message="loadError" @retry="load" />
 
     <template v-else>
-    <SectionHeading :title="scope === 'realm' ? 'Realm policies' : 'Group policies'" :icon="Gavel" :level="3" :count="draft.length ? `${lists.on.length} active` : 'None'">
-      <template v-if="scope === 'realm' && canAdmin && !atCap" #actions><Button size="sm" @click="addPolicy"><Plus class="h-3.5 w-3.5" /> Add policy</Button></template>
+    <SectionRow v-if="bare" :title="heading" :icon="Gavel">
+      <template v-if="scope === 'realm' && canAdmin && !atCap" #actions><Button size="sm" @click="addPolicy"><Plus class="h-3.5 w-3.5" /> New policy</Button></template>
+    </SectionRow>
+    <SectionHeading v-else :title="heading" :icon="Gavel" :level="3" :count="draft.length ? `${lists.on.length} active` : 'None'">
+      <template v-if="scope === 'realm' && canAdmin && !atCap" #actions><Button size="sm" @click="addPolicy"><Plus class="h-3.5 w-3.5" /> New policy</Button></template>
     </SectionHeading>
     <!-- The group page has its actions in the row of tabs. -->
     <SectionBar v-if="scope === 'group'" name="request policies">
       <template #actions>
         <RefreshButton :busy="spinning" sr-label="Reload the policies" @click="onReload" />
-        <Button v-if="canAdmin && !atCap" size="sm" @click="addPolicy"><Plus class="h-3.5 w-3.5" /> Add policy</Button>
+        <Button v-if="canAdmin && !atCap" size="sm" @click="addPolicy"><Plus class="h-3.5 w-3.5" /> New policy</Button>
       </template>
     </SectionBar>
-    <div class="surface overflow-hidden">
+    <div v-if="!bare" class="surface overflow-hidden">
       <template v-for="group in (['on', 'off'] as const)" :key="group">
         <component :is="group === 'off' ? 'details' : 'div'" v-if="lists[group].length" class="group/off border-border-subtle [*+&]:border-t">
           <summary v-if="group === 'off'" class="flex cursor-pointer list-none items-center gap-3 px-5 py-3 text-sm font-medium text-foreground hover:bg-muted/40">
@@ -241,7 +248,14 @@ const lists = computed(() => {
           <Button size="sm" :disabled="!canSave" @click="save"><Save class="h-4 w-4" /> {{ saving ? 'Saving…' : 'Save policies' }}</Button>
         </div>
       </div>
-
+    </div>
+    </template>
+  </section>
+  <!-- The policies a page adds stand before the tools, which are no policies. -->
+  <slot />
+  <section v-if="!hidden && !unsupported && !loadError && (draft.length || !loading)">
+    <SectionHeading title="Tools" :icon="Toolbox" :level="3" />
+    <div class="surface overflow-hidden">
       <SettingsFold v-if="canAdmin" title="Variables" :icon="Braces" class="border-border-subtle [*+&]:border-t">
         <dl class="grid gap-x-4 gap-y-1.5 px-5 py-4 text-xs sm:grid-cols-2">
           <div v-for="variable in POLICY_VARIABLES" :key="variable.name" class="flex gap-2">
@@ -255,6 +269,5 @@ const lists = computed(() => {
         <PolicyDryRun class="px-5 py-4" :scope="scope" :group-id="groupId" :draft="draft" :dirty="dirty" />
       </SettingsFold>
     </div>
-    </template>
   </section>
 </template>
