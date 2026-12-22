@@ -139,13 +139,12 @@ function rowEditable(row: BuilderRow): boolean {
     <div class="flex min-h-full flex-col gap-5">
       <slot />
 
-      <!-- Basket -->
-      <section v-if="basketShown" class="surface flex flex-col overflow-hidden">
-        <header class="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5" :class="basket.rows.value.length ? 'border-b border-border-subtle' : ''">
+      <!-- The basket shows once it holds something. -->
+      <section v-if="basketShown && basket.rows.value.length" class="surface flex flex-col overflow-hidden">
+        <header class="flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle px-4 py-2.5">
           <div class="flex items-center gap-2">
             <IconTile :icon="ShoppingBasket" size="xs" />
             <h3 class="text-sm font-semibold text-foreground">Basket</h3>
-            <span v-if="!basket.rows.value.length" class="text-[13px] tabular-nums text-muted-foreground" aria-label="No files selected">0</span>
             <Badge v-if="basket.summary.value.total" variant="outline" size="count">{{ basket.summary.value.total }}</Badge>
           </div>
           <div class="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
@@ -157,7 +156,7 @@ function rowEditable(row: BuilderRow): boolean {
             <Button v-if="basket.summary.value.done" variant="ghost" size="sm" @click="basket.clearDone">Clear done</Button>
           </div>
         </header>
-        <table v-if="basket.rows.value.length" class="w-full text-sm">
+        <table class="w-full text-sm">
           <thead class="bg-muted/50 text-xs text-muted-foreground">
             <tr>
               <th class="px-3 py-1.5 text-left font-semibold">Source</th>
@@ -193,7 +192,7 @@ function rowEditable(row: BuilderRow): boolean {
                   @update:model-value="(v: string | number) => basket.editKey(row.id, String(v))"
                 />
                 <p v-if="rowOverwrites(row)" class="mt-1 flex items-center gap-1 text-xs text-status-warn">
-                  <AlertTriangle class="h-3 w-3 shrink-0" /> Overwrites existing object
+                  <AlertTriangle class="h-3 w-3 shrink-0" /> Overwrites existing file
                 </p>
               </td>
               <td class="px-3 py-2">

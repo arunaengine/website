@@ -54,14 +54,14 @@ async function onDrop(event: DragEvent) {
 
 <template>
   <div
-    class="rounded-xl border-2 border-dashed px-6 py-14 text-center transition-colors"
+    class="rounded-xl border-2 border-dashed px-6 py-14 text-center transition-colors max-sm:py-6"
     :class="dragActive ? 'border-primary bg-primary/5 ring-2 ring-primary ring-offset-2' : 'border-[var(--guide-edge)] bg-[var(--guide)]'"
     @dragover.prevent="dragActive = true"
     @dragleave="dragActive = false"
     @drop.prevent="onDrop"
   >
     <IconTile :icon="UploadCloud" size="xl" class="mx-auto" />
-    <p class="mt-4 type-card-title">Drop files or folders</p>
+    <p class="type-card-title mt-4 max-sm:mt-3"><span class="max-sm:hidden">Drop files or folders</span><span class="sm:hidden">Choose files or folders</span></p>
     <input ref="fileInput" type="file" multiple class="hidden" @change="onBrowse" />
     <input
       v-if="folderInputSupported"

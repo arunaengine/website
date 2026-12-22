@@ -761,16 +761,13 @@ async function createFolder() {
       <DialogContent class="max-w-md">
         <DialogHeader>
           <DialogTitle :icon="FolderPlus">New folder</DialogTitle>
-          <DialogDescription>
-            Creates <span class="font-mono text-xs">{{ s3Prefix }}{{ newFolderName.trim() || 'name' }}/</span> in
-            <span class="font-mono text-xs">{{ bucket }}</span>.
-          </DialogDescription>
+          <DialogDescription>In <span class="break-all font-mono text-xs">{{ bucket }}/{{ s3Prefix }}</span></DialogDescription>
         </DialogHeader>
-        <div class="space-y-2">
+        <div class="space-y-1.5">
+          <label for="new-folder-name" class="text-xs font-medium text-foreground">Name</label>
           <Input
+            id="new-folder-name"
             v-model="newFolderName"
-            placeholder="Name"
-            class="font-mono text-xs"
             :invalid="newFolderName.trim() && newFolderProblem ? 'error' : undefined"
             @keyup.enter="createFolder"
           />
