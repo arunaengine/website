@@ -157,7 +157,7 @@ async function save() {
       <label class="flex items-center justify-between gap-6 px-5 py-3">
         <span class="min-w-0">
           <span class="block text-sm font-medium text-foreground">List in registry</span>
-          <span class="block type-secondary">{{ registryUrl.trim() ? 'People can find it by name' : 'Needs a registry address' }}</span>
+          <span v-if="!registryUrl.trim()" class="block type-secondary">Needs a registry address</span>
         </span>
         <Switch
           :checked="listed && Boolean(registryUrl.trim())"

@@ -83,9 +83,9 @@ const AdminOnboardingView = compileClientComponent(new URL('./AdminOnboardingVie
 
 async function realmLane(root: HostNode) {
   await click(button(root, 'Pick Realm node'))
-  await click(button(root, 'Continue'))
+  await click(button(root, 'Next'))
   await click(button(root, 'Pick Storage'))
-  await click(button(root, 'Continue'))
+  await click(button(root, 'Next'))
 }
 
 beforeEach(() => {
@@ -114,14 +114,14 @@ describe('adding a realm node', () => {
   it('mints a secret against the published seed, builds the config and starts the watch', async () => {
     const { root, app } = await mountApp(AdminOnboardingView)
     expect(onboarding.refreshSecrets).toHaveBeenCalledOnce()
-    expect(button(root, 'Continue').props.disabled).toBe(true)
+    expect(button(root, 'Next').props.disabled).toBe(true)
     await realmLane(root)
     expect(element(root, (node) => node.tag === 'input' && node.props.placeholder === 'https://node.example.org').props.value).toBe('https://seed.example.org')
     await click(button(root, 'Create secret'))
     expect(onboarding.mint).toHaveBeenCalledWith({ seed_url: 'https://seed.example.org', mode: 'Server', expires_in_seconds: 3600 })
     expect(content(root)).toContain('secret aruna-secret-1')
 
-    await click(button(root, 'Continue to configuration'))
+    await click(button(root, 'Next'))
     const run = content(element(root, (node) => node.props['data-snippet'] === 'docker run'))
     expect(run).toContain("-e ONBOARDING_SECRET='aruna-secret-1'")
     await click(button(root, 'Start node'))
@@ -147,7 +147,7 @@ describe('adding a realm node', () => {
     const { root, app } = await mountApp(AdminOnboardingView)
     await realmLane(root)
     await click(button(root, 'Create secret'))
-    await click(button(root, 'Continue to configuration'))
+    await click(button(root, 'Next'))
     await click(button(root, 'Start node'))
     watchState.value = { ...watchState.value, phase: 'waiting-presence', claimedBy: '01JUSER@realm' }
     await flush()

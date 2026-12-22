@@ -94,7 +94,7 @@ describe('RealmAssistant', () => {
     const { root } = await mountApp(RealmAssistant)
 
     expect(field(root, 'API key').props.value).toBe('')
-    expect(field(root, 'API key').props.placeholder).toBe('Saved. Type to replace.')
+    expect(field(root, 'API key').props.placeholder).toBe('Saved, type to replace')
     expect(content(root)).toContain('Connected')
     expect(content(root)).toContain('Ada Admin')
     await click(button(root, 'Save'))

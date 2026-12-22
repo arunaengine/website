@@ -446,12 +446,12 @@ const { mode: appearance, resolved: resolvedTheme, setTheme } = useTheme()
           <div class="surface">
           <div v-if="defaultProfiles.length > 10" class="px-5 pt-5"><Input v-model="profileChoices.query.value" type="search" class="h-8 max-w-sm text-xs" placeholder="Find a profile" aria-label="Find a default profile" /></div>
           <div class="divide-y divide-border-subtle" role="radiogroup" aria-labelledby="settings-default-profile-heading">
-            <button v-if="defaultProfiles.length" type="button" role="radio" :aria-checked="!preferredProfileId" class="flex w-full items-center gap-3 px-5 py-3 text-left transition-colors hover:bg-muted/40" @click="preferredProfileId = ''">
+            <button v-if="defaultProfiles.length" type="button" role="radio" :aria-checked="!preferredProfileId" class="flex w-full items-center gap-3 px-5 py-3 text-left transition-colors last:rounded-b-xl first:rounded-t-xl" :class="preferredProfileId ? 'hover:bg-muted/40' : 'bg-chosen ring-1 ring-inset ring-chosen-edge'" @click="preferredProfileId = ''">
               <input type="radio" :checked="!preferredProfileId" class="pointer-events-none" tabindex="-1" aria-hidden="true" />
               <IconTile :icon="CircleSlash2" tone="muted" size="sm" />
               <span class="min-w-0 flex-1 text-sm font-medium text-foreground">No default</span>
             </button>
-            <button v-for="profile in profileChoices.items.value" :key="profile.id" type="button" role="radio" :aria-checked="preferredProfileId === profile.id" class="flex w-full items-center gap-3 px-5 py-3 text-left transition-colors hover:bg-muted/40" @click="preferredProfileId = profile.id">
+            <button v-for="profile in profileChoices.items.value" :key="profile.id" type="button" role="radio" :aria-checked="preferredProfileId === profile.id" class="flex w-full items-center gap-3 px-5 py-3 text-left transition-colors last:rounded-b-xl" :class="preferredProfileId === profile.id ? 'bg-chosen ring-1 ring-inset ring-chosen-edge' : 'hover:bg-muted/40'" @click="preferredProfileId = profile.id">
               <input type="radio" :checked="preferredProfileId === profile.id" class="pointer-events-none" tabindex="-1" aria-hidden="true" />
               <IconTile :icon="ListChecks" size="sm" />
               <span class="min-w-0 flex-1 text-sm font-medium text-foreground" :title="profile.description">{{ profile.name }}</span>

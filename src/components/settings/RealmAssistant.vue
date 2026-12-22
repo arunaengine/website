@@ -188,15 +188,16 @@ onMounted(async () => {
               type="password"
               autocomplete="off"
               aria-label="API key"
-              :placeholder="setup ? 'Saved. Type to replace.' : 'Paste the key'"
+              :placeholder="setup ? 'Saved, type to replace' : 'Paste the key'"
             />
           </label>
           <label class="space-y-1.5">
-            <span class="text-xs font-medium">Daily limit per member <span class="ml-1 font-normal text-muted-foreground">Resets 00:00 UTC</span></span>
-            <span class="flex items-center gap-2">
-              <Input v-model="dailyLimit" inputmode="numeric" class="w-32 tabular-nums" placeholder="No limit" aria-label="Daily limit per member" />
-              <span class="text-sm text-muted-foreground">model calls</span>
+            <span class="text-xs font-medium">Daily limit</span>
+            <span class="relative block">
+              <Input v-model="dailyLimit" inputmode="numeric" class="pr-28 tabular-nums" placeholder="No limit" aria-label="Daily limit per member" />
+              <span class="pointer-events-none absolute right-3 top-2 text-sm text-muted-foreground">calls per day</span>
             </span>
+            <span class="block text-xs text-muted-foreground">Per member, resets at 00:00 UTC</span>
           </label>
           <div class="sm:col-span-2">
             <div class="flex items-center justify-between gap-2">
@@ -262,7 +263,9 @@ onMounted(async () => {
             <Trash2 class="size-3.5" /> Remove
           </Button>
           <span v-else />
-          <span class="flex gap-2">
+          <span class="flex flex-wrap items-center justify-end gap-2">
+            <!-- Where the facts stand below the form, the connection is named beside its test. -->
+            <span v-if="setup && tested" class="mr-1 text-[13px] lg:hidden" :class="tested.ok ? 'text-status-ok' : 'text-destructive'">{{ tested.ok ? 'Connected' : 'Not connected' }}</span>
             <Button variant="outline" size="sm" :disabled="busy || !setup" @click="run(test)">
               <PlugZap class="size-3.5" /> Test
             </Button>
