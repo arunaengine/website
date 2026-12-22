@@ -117,7 +117,7 @@ const route = useRoute()
 let storageAnchorPending = false
 
 const DOC_LIMIT = 8
-// Enough to count public and private ones in most groups; the list itself shows DOC_LIMIT rows.
+// Enough to count public and group only ones in most groups; the list itself shows DOC_LIMIT rows.
 const DOC_READ = 50
 const joinRequestCount = ref<number | null>(null)
 const joinRequestError = ref<string | null>(null)
@@ -526,7 +526,7 @@ const bars = computed(() => {
   const files = stored.map((share) => { const objects = read.find((row) => row.label === share.label)!.objects; return { ...share, value: objects, text: formatCount(objects) } })
   const access = (records: MetadataDocumentListItem[]): Share[] => {
     const open = records.filter((doc) => doc.public).length
-    return [{ label: 'Public', value: open, tone: 'royal' }, { label: 'Private', value: records.length - open, tone: 'indigo' }]
+    return [{ label: 'Public', value: open, tone: 'royal' }, { label: 'Group only', value: records.length - open, tone: 'indigo' }]
   }
   return {
     stored: orNone(foldedShares(stored, storageBytes.value, 'buckets', formatBinary)),
@@ -666,7 +666,7 @@ async function leave() {
             <OverviewCell id="storage-use" class="@container scroll-mt-24" label="Storage" :icon="HardDrive" :parts="quotaStatus?.quota_bytes == null ? bars?.stored : undefined" :to="isMember && quotaStatus?.quota_bytes == null ? { name: 'buckets', query: { group: group.group_id } } : undefined" info="Stored data counts against the quota; referenced data stays at its source.">
               <template #value>{{ formatBinary(storageBytes) }}</template>
               <template v-if="quotaStatus?.quota_bytes != null" #unit>of {{ formatBytes(quotaStatus.quota_bytes) }}</template>
-              <template v-else #unit>{{ quotaStatus ? 'no quota' : 'quota unknown' }}</template>
+              <template v-else #unit>{{ quotaStatus ? 'no limit' : 'quota unknown' }}</template>
               <ShareNames v-if="quotaStatus?.quota_bytes == null && bars" :parts="bars.stored" />
               <span v-if="referenceBytes"><b>{{ formatBytes(referenceBytes) }}</b> referenced</span>
               <span v-if="quotaStatus?.ceiling_bytes != null"><b>{{ formatBytes(quotaStatus.ceiling_bytes) }}</b> hard cap</span>
@@ -690,12 +690,12 @@ async function leave() {
             </OverviewCell>
             <OverviewCell label="Datasets" :icon="FileJson2" :parts="bars?.datasets" :to="{ name: 'datasets', query: { group: group.group_id } }">
               <template #value>{{ purposeCountLabel(purposeCounts.datasets) }}</template>
-              <template v-if="visibility"><span v-if="visibility.open"><b>{{ formatCount(visibility.open) }}</b> public</span><span v-if="visibility.closed"><b>{{ formatCount(visibility.closed) }}</b> private</span></template>
+              <template v-if="visibility"><span v-if="visibility.open"><b>{{ formatCount(visibility.open) }}</b> public</span><span v-if="visibility.closed"><b>{{ formatCount(visibility.closed) }}</b> group only</span></template>
               <span v-if="purposeCounts.profiles"><b>{{ formatCount(purposeCounts.profiles) }}</b> {{ purposeCounts.profiles === 1 ? 'profile' : 'profiles' }}</span>
             </OverviewCell>
             <OverviewCell label="Run records" :icon="Workflow" :parts="bars?.runs" :to="{ name: 'datasets', query: { group: group.group_id, type: 'process-run,workflow-run' } }" info="Records that finished runs wrote as datasets of this group.">
               <template #value>{{ purposeCountLabel(purposeCounts.runs) }}</template>
-              <template v-if="runVisibility"><span v-if="runVisibility.open"><b>{{ formatCount(runVisibility.open) }}</b> public</span><span v-if="runVisibility.closed"><b>{{ formatCount(runVisibility.closed) }}</b> private</span></template>
+              <template v-if="runVisibility"><span v-if="runVisibility.open"><b>{{ formatCount(runVisibility.open) }}</b> public</span><span v-if="runVisibility.closed"><b>{{ formatCount(runVisibility.closed) }}</b> group only</span></template>
             </OverviewCell>
           </div>
           <Notice v-if="quotaAssessment.state === 'over-quota'" tone="warning">
@@ -767,7 +767,7 @@ async function leave() {
                         <IconTile :icon="kindWord(doc) === 'Run record' ? Workflow : kindWord(doc) === 'Profile' ? ListChecks : FileJson2" size="sm" />
                         <span class="min-w-0 flex-1">
                           <span class="line-clamp-4 sm:line-clamp-2 text-sm font-medium text-foreground">{{ datasetTitle(doc) }}</span>
-                          <span class="flex flex-wrap gap-x-4 type-secondary [&>span]:whitespace-nowrap"><span v-if="kindWord(doc)">{{ kindWord(doc) }}</span><span>{{ doc.public ? 'Public' : 'Private' }}</span><span>Updated {{ relativeTime(doc.updated_at) }}</span></span>
+                          <span class="flex flex-wrap gap-x-4 type-secondary [&>span]:whitespace-nowrap"><span v-if="kindWord(doc)">{{ kindWord(doc) }}</span><span>{{ doc.public ? 'Public' : 'Group only' }}</span><span>Updated {{ relativeTime(doc.updated_at) }}</span></span>
                         </span>
                         <ChevronRight class="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                       </RouterLink>

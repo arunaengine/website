@@ -58,7 +58,7 @@ watch(sessionEpoch, () => {
   void load()
 }, { immediate: true })
 
-// An unknown quota sorts first, then unlimited ones; a 0 B limit has no room at all.
+// An unknown quota sorts first, then groups without a limit; a 0 B limit has no room at all.
 function quotaUse(group: GroupStatistics): number {
   if (!group.quota) return -2
   const limit = group.quota.quota_bytes
@@ -68,13 +68,13 @@ function quotaUse(group: GroupStatistics): number {
 
 function quotaLabel(group: GroupStatistics): string {
   if (!group.quota) return 'Quota unavailable'
-  return group.quota.quota_bytes === null ? 'Unlimited' : `${formatBytes(0)} limit`
+  return group.quota.quota_bytes === null ? 'No limit' : `${formatBytes(0)} limit`
 }
 
 /** The quota where no column names it. */
 function quotaText(group: GroupStatistics): string {
   const bytes = group.quota?.quota_bytes
-  return bytes ? `${formatBytes(bytes)} quota` : group.quota && bytes === null ? 'No quota' : quotaLabel(group)
+  return group.quota ? `Quota: ${bytes ? formatBytes(bytes) : bytes === null ? 'no limit' : formatBytes(0)}` : quotaLabel(group)
 }
 
 function sortValue(group: GroupStatistics, key: SortKey): number | string {

@@ -74,7 +74,7 @@ describe('admin groups overview', () => {
     mounted.app.unmount()
   })
 
-  it('names an unknown, unlimited and 0 B quota apart and sorts by what the quota counts', async () => {
+  it('names an unknown, missing and 0 B limit apart and sorts by what the quota counts', async () => {
     const quota = (quota_bytes: number | null, used_bytes?: number) => ({ quota_bytes, ceiling_bytes: quota_bytes, warn_threshold_percent: 80, warning: false, used_bytes })
     listGroupStatistics.mockResolvedValueOnce({ groups: [
       { ...stats('g1', 'Beta lab', 100, 1), quota: quota(1000, 900) },
@@ -86,7 +86,7 @@ describe('admin groups overview', () => {
     const mounted = await mountApp(Panel)
     await flush()
     const row = (name: string) => element(mounted.root, (node) => node.tag === 'tr' && content(node).includes(name))
-    expect(content(row('Gamma lab'))).toContain('Unlimited')
+    expect(content(row('Gamma lab'))).toContain('No limit')
     expect(content(row('Delta lab'))).toContain('0\u00a0B limit')
     expect(content(row('Epsilon lab'))).toContain('Quota unavailable')
     expect(element(row('Beta lab'), (node) => node.tag === 'meter').props['data-used']).toBe(900)

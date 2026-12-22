@@ -100,7 +100,7 @@ export const QUOTA_STATE_BADGES: Record<
   { label: string; variant: 'outline' | 'warn' | 'destructive' } | null
 > = {
   'no-policy': null,
-  unlimited: { label: 'Unlimited', variant: 'outline' },
+  unlimited: { label: 'No limit', variant: 'outline' },
   ok: null,
   warning: { label: 'Near quota', variant: 'warn' },
   'over-quota': { label: 'Over quota', variant: 'warn' },

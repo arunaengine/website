@@ -159,7 +159,7 @@ const chosenMissing = computed(() => {
               class="mt-1"
               type="number"
               min="1"
-              placeholder="no limit"
+              placeholder="No limit"
               aria-label="Maximum CPU cores"
               @update:model-value="patchNumber('maxCpuCores', String($event))"
             />
@@ -171,7 +171,7 @@ const chosenMissing = computed(() => {
               class="mt-1"
               type="number"
               min="1"
-              placeholder="no limit"
+              placeholder="No limit"
               aria-label="Maximum memory in GiB"
               @update:model-value="patchNumber('maxRamBytes', String($event), GIB)"
             />
@@ -183,7 +183,7 @@ const chosenMissing = computed(() => {
               class="mt-1"
               type="number"
               min="1"
-              placeholder="no limit"
+              placeholder="No limit"
               aria-label="Maximum disk in GiB"
               @update:model-value="patchNumber('maxDiskBytes', String($event), GIB)"
             />

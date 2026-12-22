@@ -405,7 +405,7 @@ describe('Group tab counts', () => {
     const { root } = await mount('/app/groups/g1')
     expect(parts(root, 'Storage')).toBe('raw 60, Other buckets 40')
     expect(parts(root, 'Files')).toBe('raw 4, Other buckets 6')
-    expect(parts(root, 'Run records')).toBe('Public 0, Private 0')
+    expect(parts(root, 'Run records')).toBe('Public 0, Group only 0')
     bucketUsage.clear()
   })
 
