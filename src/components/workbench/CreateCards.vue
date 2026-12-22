@@ -4,7 +4,7 @@
 // only where the person may create and its feature is on; the entries left fill the row.
 import { computed, ref, watch, type Component } from 'vue'
 import { useRouter } from 'vue-router'
-import { AppWindow, GitBranch, NotebookPen, Upload } from '@lucide/vue'
+import { AppWindow, GitBranch, Import, NotebookPen } from '@lucide/vue'
 import IconTile from '@/components/ui/IconTile.vue'
 import { useAppletAccess } from '@/components/applets/access'
 import { useHosting } from '@/components/applets/builder/hosting'
@@ -51,7 +51,7 @@ const entries = computed<Entry[]>(() => {
   const list: Entry[] = []
   if (kinds.value.workflow && groups.canWrite(groupId.value)) {
     list.push({ key: 'workflow', title: 'Workflow', name: 'Create workflow', icon: GitBranch, open: () => void router.push({ name: 'workflow-new' }) })
-    list.push({ key: 'import', title: 'Import workflow', name: 'Import workflow', icon: Upload, open: () => void router.push({ name: 'workflow-import' }) })
+    list.push({ key: 'import', title: 'Import workflow', name: 'Import workflow', icon: Import, open: () => void router.push({ name: 'workflow-import' }) })
   }
   if (appletHost.value) list.push({ key: 'applet', title: 'Applet', name: 'Create applet', icon: AppWindow, open: () => void router.push({ name: 'applet-new' }) })
   if (kinds.value.notebook && write.value) list.push({ key: 'notebook', title: 'Notebook', name: 'Create notebook', icon: NotebookPen, open: () => (choosing.value = true) })

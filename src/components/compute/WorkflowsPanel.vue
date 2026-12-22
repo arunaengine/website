@@ -45,7 +45,7 @@ import DropdownMenu from '@/components/ui/DropdownMenu.vue'
 import DropdownMenuContent from '@/components/ui/DropdownMenuContent.vue'
 import DropdownMenuItem from '@/components/ui/DropdownMenuItem.vue'
 import DropdownMenuTrigger from '@/components/ui/DropdownMenuTrigger.vue'
-import { CircleCheck, Ellipsis, Eye, GitBranch, Pencil, Plus, Trash2, Upload, Workflow } from '@lucide/vue'
+import { CircleCheck, Ellipsis, Eye, GitBranch, Import, Pencil, Plus, Trash2, Workflow } from '@lucide/vue'
 
 // `heading` false leaves the heading to a page that draws its own; `listed` hands the group's rows up
 // to it, null until every host node answered or while the list cannot be read.
@@ -208,7 +208,7 @@ async function changeFlow(target: Automation, what: HostedChange) {
   <section>
     <SectionHeading v-if="heading" title="Workflows" :icon="GitBranch" info="Build workflows visually or import Nextflow, Snakemake, CWL, WDL, Galaxy or Argo.">
       <template v-if="canCreate" #actions>
-        <Button variant="outline" size="sm" @click="router.push({ name: 'workflow-import' })"><Upload class="h-3.5 w-3.5" /> Import</Button>
+        <Button variant="outline" size="sm" @click="router.push({ name: 'workflow-import' })"><Import class="h-3.5 w-3.5" /> Import</Button>
         <Button variant="outline" size="sm" @click="router.push({ name: 'workflow-new' })"><Plus class="h-3.5 w-3.5" /> New workflow</Button>
       </template>
     </SectionHeading>

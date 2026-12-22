@@ -17,11 +17,17 @@ const Field = (tag: string) => defineComponent({
   emits: ['update:modelValue'],
   setup: (props, { attrs, emit }) => () => h(tag, { ...attrs, value: props.modelValue, onInput: (event: { target: { value: string } }) => emit('update:modelValue', event.target.value) }),
 })
-const OptionToggle = defineComponent({
-  props: { modelValue: String, options: Array },
+// The tabs hand the picked source up, as the real root does for its triggers.
+let pickSource: (value: string) => void = () => {}
+const Tabs = defineComponent({
+  props: { modelValue: String },
   emits: ['update:modelValue'],
-  setup: (props, { emit }) => () => h('div', (props.options as { value: string; label: string }[]).map((option) => h('button', { onClick: () => emit('update:modelValue', option.value) }, option.label))),
+  setup: (_, { emit, slots }) => {
+    pickSource = (value) => emit('update:modelValue', value)
+    return () => h('div', slots.default?.())
+  },
 })
+const TabsTrigger = defineComponent({ props: { value: String }, setup: (props, { slots }) => () => h('button', { onClick: () => pickSource(props.value!) }, slots.default?.()) })
 const DetailList = defineComponent({
   props: { items: Array },
   setup: (props) => () => h('dl', (props.items as { label: string; value: string }[]).map((item) => h('div', `${item.label}: ${item.value}`))),
@@ -108,7 +114,10 @@ const View = compileClientComponent(new URL('../../../views/WorkflowImportView.v
   '@/components/ui/Input.vue': moduleDefault(Field('input')),
   '@/components/ui/ListPager.vue': moduleDefault(Empty),
   '@/components/ui/Notice.vue': moduleDefault(Plain('aside')),
-  '@/components/ui/OptionToggle.vue': moduleDefault(OptionToggle),
+  '@/components/ui/Tabs.vue': moduleDefault(Tabs),
+  '@/components/ui/TabsContent.vue': moduleDefault(Plain('div')),
+  '@/components/ui/TabsList.vue': moduleDefault(Plain('nav')),
+  '@/components/ui/TabsTrigger.vue': moduleDefault(TabsTrigger),
   '@/components/ui/Progress.vue': moduleDefault(Empty),
   '@/components/ui/SectionHeading.vue': moduleDefault(defineComponent({ props: { title: String }, setup: (props) => () => h('h2', props.title) })),
   '@/components/ui/Select.vue': moduleDefault(Field('select')),

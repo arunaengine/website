@@ -6,7 +6,7 @@ import EmptyHint from '@/components/ui/EmptyHint.vue'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRouter, type RouteLocationRaw } from 'vue-router'
 import { useMediaQuery } from '@vueuse/core'
-import { AppWindow, Ellipsis, GitBranch, Info, Library, NotebookPen, Pin, Play, RefreshCw, SearchX, Star, Upload, Wrench } from '@lucide/vue'
+import { AppWindow, Ellipsis, GitBranch, Import, Info, Library, NotebookPen, Pin, Play, RefreshCw, SearchX, Star, Wrench } from '@lucide/vue'
 import Button from '@/components/ui/Button.vue'
 import DropdownMenu from '@/components/ui/DropdownMenu.vue'
 import DropdownMenuContent from '@/components/ui/DropdownMenuContent.vue'
@@ -198,7 +198,7 @@ function moreOf(item: CatalogItem): Array<{ label: string; to: RouteLocationRaw 
 const importTo = (source: string): RouteLocationRaw => ({ name: 'workflow-import', ...(source ? { query: { source } } : {}) })
 watch(mayImport, (may) => {
   win.menu.value = [
-    ...(may ? [{ label: 'Import a workflow', icon: Upload, run: () => void router.push(importTo('')) }] : []),
+    ...(may ? [{ label: 'Import a workflow', icon: Import, run: () => void router.push(importTo('')) }] : []),
     { label: 'Refresh', icon: RefreshCw, run: () => catalog.reload() },
   ]
 }, { immediate: true })
@@ -227,7 +227,7 @@ onBeforeUnmount(() => {
 
       <div ref="list" class="min-w-0 flex-1">
         <RouterLink v-if="offer" :to="importTo(offer.source)" class="flex items-center gap-3 border-b border-border-subtle px-4 py-2 hover:bg-muted/50" data-start-import>
-          <KindTile :icon="Upload" label="Import" />
+          <KindTile :icon="Import" label="Import" />
           <span class="min-w-0">
             <span class="block text-sm font-medium text-foreground">{{ offer.label }}</span>
             <span class="block text-xs text-muted-foreground">Opens the import page</span>

@@ -21,11 +21,14 @@ import ExternalLink from '@/components/ui/ExternalLink.vue'
 import Input from '@/components/ui/Input.vue'
 import ListPager from '@/components/ui/ListPager.vue'
 import Notice from '@/components/ui/Notice.vue'
-import OptionToggle from '@/components/ui/OptionToggle.vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
 import SectionSkeleton from '@/components/ui/SectionSkeleton.vue'
 import Select from '@/components/ui/Select.vue'
 import Spinner from '@/components/ui/Spinner.vue'
+import Tabs from '@/components/ui/Tabs.vue'
+import TabsContent from '@/components/ui/TabsContent.vue'
+import TabsList from '@/components/ui/TabsList.vue'
+import TabsTrigger from '@/components/ui/TabsTrigger.vue'
 import Textarea from '@/components/ui/Textarea.vue'
 import NodeLabel from '@/components/ui/NodeLabel.vue'
 import { featureAnswer, loadFeatures } from '@/composables/aruna/effectiveFeatures'
@@ -57,15 +60,15 @@ import { MAX_SOURCE_BYTES, readAddress, type Pipeline, type Repository } from '@
 import { sourceRefusal } from '@/lib/workflows/gitSource'
 import { languageOf, readableName, type PickedFiles } from '@/lib/workflows/importFiles'
 import { formatBytes } from '@/lib/utils'
-import { CheckCheck, FileCode, FileText, GitBranch, Package, Upload } from '@lucide/vue'
+import { BookMarked, CheckCheck, FileCode, FileText, GitBranch, Import, Library, Link, Package, Upload } from '@lucide/vue'
 
 type SourceKind = 'nfcore' | 'workflowhub' | 'git' | 'files' | 'bucket'
 const SOURCES = [
-  { value: 'nfcore', label: 'nf-core' },
-  { value: 'workflowhub', label: 'WorkflowHub' },
-  { value: 'git', label: 'Git URL' },
-  { value: 'files', label: 'Upload files' },
-  { value: 'bucket', label: 'From a bucket' },
+  { value: 'nfcore', label: 'nf-core', icon: BookMarked },
+  { value: 'workflowhub', label: 'WorkflowHub', icon: Library },
+  { value: 'git', label: 'Git URL', icon: Link },
+  { value: 'files', label: 'Upload files', icon: Upload },
+  { value: 'bucket', label: 'From a bucket', icon: Package },
 ]
 const LANGUAGES = WORKFLOW_LANGUAGES.filter((entry) => entry.value !== 'wir').map((entry) => ({ value: entry.value, label: entry.label }))
 const FOUND_LANGUAGE = [{ value: '', label: 'Find it from the files' }, ...LANGUAGES]
@@ -484,7 +487,7 @@ const intoDetails = computed(() => [
 <template>
   <div>
     <PageHeader
-      :icon="Upload"
+      :icon="Import"
       :title="into ? 'Import a new version' : 'Import workflow'"
       :description="into ? `${nextVersion ? `Version ${nextVersion} of ` : 'A new version of '}${into.name}` : undefined"
       :crumbs="crumbs"
@@ -506,10 +509,11 @@ const intoDetails = computed(() => [
       <template v-else>
         <section class="space-y-3">
           <SectionHeading title="Source" :icon="FileCode" />
-          <div class="surface space-y-4 p-5">
-            <OptionToggle v-model="kind" :options="SOURCES" aria-label="Source" class="max-sm:hidden" />
-            <Select v-model="kind" :options="SOURCES" aria-label="Source" class="sm:hidden" />
-
+          <Tabs v-model="kind" class="surface p-5 lg:pt-2">
+            <TabsList :picker="SOURCES" aria-label="Source">
+              <TabsTrigger v-for="source in SOURCES" :key="source.value" :value="source.value" :icon="source.icon">{{ source.label }}</TabsTrigger>
+            </TabsList>
+            <TabsContent :value="kind" class="mt-4 space-y-4">
             <div v-if="kind === 'nfcore'" class="space-y-3">
               <KeepAlive>
                 <NfcorePicker v-if="mayImport" :picked="pipeline?.name ?? ''" @pick="(next: Pipeline) => (pipeline = next)" />
@@ -565,7 +569,8 @@ const intoDetails = computed(() => [
               <Button variant="outline" as-child><RouterLink :to="backTo">Cancel</RouterLink></Button>
               <Button disabled>{{ into ? 'Import version' : 'Import' }}</Button>
             </div>
-          </div>
+            </TabsContent>
+          </Tabs>
         </section>
 
         <section v-if="chosen" class="space-y-3">
