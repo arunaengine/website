@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import WhereDataLivesFigure from './WhereDataLivesFigure.vue'
 
 describe('where data lives figure', () => {
-  it('paints no background and takes its colours from the theme', async () => {
+  it('takes its ground, boxes and lines from the theme', async () => {
     const html = await renderToString(createSSRApp({ render: () => h(WhereDataLivesFigure) }))
 
     expect(html).toContain('role="img"')
@@ -15,7 +15,7 @@ describe('where data lives figure', () => {
     expect(html).toContain('fill="currentColor"')
     expect(html).toContain('text-foreground')
     expect(html).toContain('text-muted-foreground')
-    expect(html).toContain('stroke-mark-royal')
+    expect(html).toContain('stroke-mark-idle')
     expect(html).toContain('Placement policy')
     expect(html).toContain('Bucket B on another node')
   })
