@@ -9,12 +9,13 @@ import DropdownMenu from '@/components/ui/DropdownMenu.vue'
 import DropdownMenuContent from '@/components/ui/DropdownMenuContent.vue'
 import DropdownMenuItem from '@/components/ui/DropdownMenuItem.vue'
 import DropdownMenuTrigger from '@/components/ui/DropdownMenuTrigger.vue'
+import IconButton from '@/components/ui/IconButton.vue'
 import InfoHint from '@/components/ui/InfoHint.vue'
 import RefreshButton from '@/components/ui/RefreshButton.vue'
 import Input from '@/components/ui/Input.vue'
 import SearchableSelect from '@/components/ui/SearchableSelect.vue'
 import Select from '@/components/ui/Select.vue'
-import Switch from '@/components/ui/Switch.vue'
+import PersonAvatar from '@/components/ui/PersonAvatar.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
 import ComputeAdminPanel from '@/components/compute-admin/ComputeAdminPanel.vue'
 import AdminGroupsPanel from '@/components/groups/AdminGroupsPanel.vue'
@@ -119,15 +120,6 @@ function capName(u: UserCapRow): string {
 function capHasName(u: UserCapRow): boolean {
   return !!(u.name || cachedUser(u.user_id)?.name)
 }
-// Human-readable meaning of the per-user cap value (unit: group memberships).
-function maxGroupsPreview(value: string | number): string {
-  const s = text(value).trim()
-  if (s === '') return 'Unlimited group memberships (overrides the realm maximum).'
-  const n = Number(s)
-  if (!Number.isInteger(n) || n < 0) return 'Enter a whole number of groups, or leave empty for unlimited.'
-  return `May join up to ${n} ${n === 1 ? 'group' : 'groups'} (overrides the realm maximum).`
-}
-
 const groupOptions = computed(() => {
   const seen = new Map<string, string>()
   for (const g of [...myGroups.value, ...discoverableGroups.value]) if (!seen.has(g.id)) seen.set(g.id, g.name)
@@ -162,7 +154,7 @@ const warnInvalid = computed(() => { const w = Number(draft.value.warn); return 
 
 const clientErrors = computed(() => {
   const errs: string[] = []
-  if (graceInvalid.value) errs.push('Grace factor must be a whole number of at least 100%.')
+  if (graceInvalid.value) errs.push('Upload cutoff must be a whole number of at least 100%.')
   if (warnInvalid.value) errs.push('Warn threshold must be a whole number between 1 and 100%.')
   if (!quotaFieldValid(draft.value.defaultQuota)) errs.push('Default group quota must be a non-negative number below ~8 PiB.')
   if (!intOrEmptyValid(draft.value.maxGroups)) errs.push('Max groups per user must be a non-negative whole number.')
@@ -172,7 +164,7 @@ const clientErrors = computed(() => {
   draft.value.overrides.forEach((o, i) => {
     if (!o.group_id) errs.push(`Group override ${i + 1} needs a group.`)
     if (!quotaFieldValid(o.quota)) errs.push(`Group override ${i + 1} quota must be a non-negative number below ~8 PiB.`)
-    if (!o.quota.unlimited && text(o.grace).trim() !== '') { const g = Number(o.grace); if (!Number.isInteger(g) || g < 100 || g > U32_MAX) errs.push(`Group override ${i + 1} grace factor must be at least 100%.`) }
+    if (!o.quota.unlimited && text(o.grace).trim() !== '') { const g = Number(o.grace); if (!Number.isInteger(g) || g < 100 || g > U32_MAX) errs.push(`Group override ${i + 1} upload cutoff must be at least 100%.`) }
   })
   if (duplicateGroupIds.value.size) errs.push('Each group may appear in at most one override.')
   draft.value.userCaps.forEach((u, i) => { if (!intOrEmptyValid(u.max_groups)) errs.push(`User cap ${i + 1} max groups must be a non-negative whole number.`) })
@@ -319,21 +311,25 @@ async function save() {
           <div v-if="usageInfo?.realm" class="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
             <OverviewCell label="Data on disk" :icon="HardDrive" info="Physical blob storage on every node, beside the logical size of the stored data.">
               <template #value>{{ formatBytes(usageInfo.realm.stored_bytes ?? 0) }}</template>
-              <span><b>{{ formatBytes(usageInfo.realm.logical_bytes) }}</b> logical</span>
+              <!-- The logical size says something only where it differs from the bytes on disk. -->
+              <span v-if="formatBytes(usageInfo.realm.logical_bytes) !== formatBytes(usageInfo.realm.stored_bytes ?? 0)"><b>{{ formatBytes(usageInfo.realm.logical_bytes) }}</b> logical</span>
+              <span v-else-if="realmNodeCount">On <b>{{ formatNumber(realmNodeCount) }}</b> {{ realmNodeCount === 1 ? 'node' : 'nodes' }}</span>
             </OverviewCell>
             <OverviewCell label="Linked data" :icon="Link2" tone="royal" info="Data that stays at its source. Quotas do not count it.">
               <template #value>{{ formatBytes(usageInfo.realm.referenced_bytes) }}</template>
-              </OverviewCell>
+              <span>{{ usageInfo.realm.referenced_bytes ? 'Stays at its source' : 'No linked files' }}</span>
+            </OverviewCell>
             <OverviewCell label="Files" :icon="Files">
               <template #value>{{ formatNumber(usageInfo.realm.objects) }}</template>
               <span v-if="usageInfo.realm.stored_blobs"><b>{{ formatNumber(usageInfo.realm.stored_blobs) }}</b> stored copies</span>
+              <span v-else>In <b>{{ realmBuckets ? countText(realmBuckets, formatNumber) : formatNumber(usageInfo.realm.buckets) }}</b> buckets</span>
             </OverviewCell>
             <OverviewCell label="Buckets" :icon="Boxes" info="A bucket on several nodes counts once." :to="{ name: 'buckets' }">
               <template #value>{{ realmBuckets ? countText(realmBuckets, formatNumber) : formatNumber(usageInfo.realm.buckets) }}</template>
-              <span v-if="realmNodeCount">On <b>{{ formatNumber(realmNodeCount) }}</b> {{ realmNodeCount === 1 ? 'node' : 'nodes' }}</span>
+              <span v-if="groupOptions.length">Of <b>{{ formatNumber(groupOptions.length) }}</b> {{ groupOptions.length === 1 ? 'group' : 'groups' }}</span>
             </OverviewCell>
           </div>
-          <EmptyState v-else title="Realm totals need a signed-in session on a quota-aware node" />
+          <EmptyState v-else compact :icon="Gauge" title="Realm totals need a signed-in session on a quota-aware node" />
         </section>
 
         <section id="policy" class="scroll-mt-24" aria-labelledby="admin-policy-heading">
@@ -355,19 +351,19 @@ async function save() {
               </span>
             </div>
             <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-5 py-4">
-              <span class="min-w-0 flex-1 basis-64"><label for="quota-warn" class="block text-sm font-medium text-foreground">Warn at (%)</label></span>
-              <Input id="quota-warn" v-model="draft.warn" type="number" min="1" max="100" class="w-36" :invalid="warnInvalid ? 'error' : undefined" />
+              <span class="min-w-0 flex-1 basis-64"><label for="quota-warn" class="block text-sm font-medium text-foreground">Warn at</label></span>
+              <span class="flex items-center gap-2 text-sm text-muted-foreground"><Input id="quota-warn" v-model="draft.warn" type="number" min="1" max="100" class="w-28" :invalid="warnInvalid ? 'error' : undefined" /> %</span>
             </div>
             <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-5 py-4">
-              <span class="min-w-0 flex-1 basis-64"><label for="quota-grace" class="block text-sm font-medium text-foreground">Upload cutoff (%)</label><span class="block text-[13px] leading-[18px] text-muted-foreground">Uploads fail above this threshold. Minimum 100%.</span></span>
-              <Input id="quota-grace" v-model="draft.grace" type="number" min="100" class="w-36" :invalid="graceInvalid ? 'error' : undefined" />
+              <span class="min-w-0 flex-1 basis-64"><span class="flex items-center gap-1.5"><label for="quota-grace" class="text-sm font-medium text-foreground">Upload cutoff</label><InfoHint label="Uploads to a group fail above this share of its quota. At least 100%." name="About the upload cutoff" /></span></span>
+              <span class="flex items-center gap-2 text-sm text-muted-foreground"><Input id="quota-grace" v-model="draft.grace" type="number" min="100" class="w-28" :invalid="graceInvalid ? 'error' : undefined" /> %</span>
             </div>
             <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-5 py-4">
               <span class="min-w-0 flex-1 basis-64"><label for="quota-groups" class="block text-sm font-medium text-foreground">Group creation limit per user</label></span>
               <Input id="quota-groups" v-model="draft.maxGroups" type="number" min="0" placeholder="No limit" class="w-36" />
             </div>
             <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-5 py-4">
-              <span class="min-w-0 flex-1 basis-64"><label for="quota-devices" class="block text-sm font-medium text-foreground">Device limit per user</label><span class="block text-[13px] leading-[18px] text-muted-foreground">Enrolled devices and open codes count</span></span>
+              <span class="min-w-0 flex-1 basis-64"><span class="flex items-center gap-1.5"><label for="quota-devices" class="text-sm font-medium text-foreground">Device limit per user</label><InfoHint label="Counts enrolled devices and open codes." name="About the device limit" /></span></span>
               <Input id="quota-devices" v-model="draft.maxDevices" type="number" min="1" placeholder="No limit" class="w-36" />
             </div>
           </div>
@@ -379,54 +375,38 @@ async function save() {
               <Button size="sm" variant="outline" @click="addOverride"><Plus class="h-3.5 w-3.5" /> Add override</Button>
             </template>
           </SectionHeading>
-          <div class="surface space-y-3 p-5">
-            <div v-for="(o, i) in draft.overrides" :key="i" class="rounded-lg border border-border bg-background p-3">
-              <div class="flex flex-wrap items-center gap-2">
-                <SearchableSelect v-model="o.group_id" :options="groupOptions" placeholder="Select group" aria-label="Group of the quota override" class="w-56" :invalid="duplicateGroupIds.has(o.group_id) ? 'error' : undefined" />
-                <label class="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
-                  <Switch :checked="o.quota.unlimited" @update:checked="setOverrideUnlimited(o, $event)" /> Unlimited
+          <ul v-if="draft.overrides.length" class="surface divide-y divide-border-subtle">
+            <li v-for="(o, i) in draft.overrides" :key="i" class="flex flex-wrap items-center gap-x-3 gap-y-2 px-5 py-3">
+              <SearchableSelect v-model="o.group_id" :options="groupOptions" placeholder="Select group" aria-label="Group of the quota override" class="w-56" :invalid="duplicateGroupIds.has(o.group_id) ? 'error' : undefined" />
+              <OptionToggle
+                :model-value="o.quota.unlimited ? 'none' : 'limit'"
+                :options="[{ value: 'none', label: 'No limit' }, { value: 'limit', label: 'Set a limit' }]"
+                aria-label="Quota of the group"
+                @update:model-value="(value: string) => setOverrideUnlimited(o, value === 'none')"
+              />
+              <template v-if="!o.quota.unlimited">
+                <span class="flex items-center gap-2">
+                  <Input v-model="o.quota.value" type="number" min="0" placeholder="0" class="w-28" aria-label="Quota of the group" />
+                  <Select v-model="o.quota.unit" :options="unitOptions" class="w-20" aria-label="Unit of the quota" />
+                </span>
+                <label class="flex items-center gap-2 text-sm text-muted-foreground" title="Empty uses the upload cutoff of the realm">
+                  Cutoff <Input v-model="o.grace" type="number" min="100" :placeholder="String(draft.grace)" class="w-20" aria-label="Upload cutoff of the group in percent" /> %
                 </label>
-                <template v-if="!o.quota.unlimited">
-                  <Input v-model="o.quota.value" type="number" min="0" placeholder="0" class="w-28" />
-                  <Select v-model="o.quota.unit" :options="unitOptions" class="w-24" />
-                </template>
-                <Input v-model="o.grace" type="number" min="100" placeholder="grace %" class="w-28" :disabled="o.quota.unlimited" />
-                <Button variant="ghost" size="sm" class="ml-auto text-destructive hover:text-destructive" @click="removeOverride(i)"><Trash2 class="h-3.5 w-3.5" /></Button>
-              </div>
-              <div class="mt-1.5 text-xs text-muted-foreground">
-                <template v-if="o.quota.unlimited">Unlimited, exempts this group from byte quotas entirely.</template>
-                <template v-else>
-                  <span v-if="quotaFieldValid(o.quota)">Quota {{ formatBytes(fieldBytes(o.quota) ?? 0) }}</span>
-                  · Grace {{ text(o.grace).trim() === '' ? 'inherits the global factor' : `${o.grace}%` }}
-                </template>
-              </div>
-            </div>
-            <EmptyState v-if="!draft.overrides.length" compact bare class="!p-0" :icon="Users" title="No group overrides" />
-          </div>
+              </template>
+              <IconButton label="Remove this override" class="ml-auto text-muted-foreground" @click="removeOverride(i)"><Trash2 class="size-4" /></IconButton>
+            </li>
+          </ul>
+          <EmptyState v-else compact :icon="Users" title="No group overrides" />
         </section>
 
         <section id="user-overrides" class="scroll-mt-24" aria-labelledby="admin-user-caps-heading">
-          <SectionHeading id="admin-user-caps-heading" title="User caps" :icon="UserCog" info="The most groups one user may create, above the realm default." />
-          <div class="surface space-y-3 p-5">
-            <div v-for="(u, i) in draft.userCaps" :key="u.user_id" class="rounded-lg border border-border bg-background p-3">
-              <div class="flex flex-wrap items-center gap-2">
-                <div class="min-w-0" :title="u.user_id">
-                  <RouterLink :to="{ name: 'user', params: { id: u.user_id } }" class="block truncate text-sm font-medium text-foreground hover:underline">{{ capName(u) }}</RouterLink>
-                  <div v-if="capHasName(u)" class="truncate font-mono text-xs text-muted-foreground">{{ shortUserId(u.user_id) }}</div>
-                </div>
-                <div class="ml-auto flex items-center gap-2">
-                  <label :for="`user-cap-${i}`" class="text-xs font-medium text-muted-foreground">Max groups</label>
-                  <Input :id="`user-cap-${i}`" v-model="u.max_groups" type="number" min="0" placeholder="Unlimited" class="w-24 text-right" />
-                  <Button variant="ghost" size="sm" class="text-destructive hover:text-destructive" @click="removeUserCap(i)"><Trash2 class="h-3.5 w-3.5" /></Button>
-                </div>
-              </div>
-              <p class="mt-1.5 text-xs text-muted-foreground">{{ maxGroupsPreview(u.max_groups) }}</p>
-            </div>
-            <EmptyState v-if="!draft.userCaps.length" compact bare class="!p-0" :icon="UserCog" title="No user overrides" />
-            <div class="relative max-w-md">
-              <Input v-model="userQuery" placeholder="Find user (2+ characters)" />
-              <div v-if="userQuery.trim().length >= 2" class="absolute z-10 mt-1 w-full overflow-hidden rounded-md border border-border bg-popover shadow-md">
-                <div v-if="users.state.value === 'loading'" class="px-3 py-2 text-xs text-muted-foreground">Searching…</div>
+          <SectionHeading id="admin-user-caps-heading" title="User caps" :icon="UserCog" info="The most groups one user may create, above the realm default. An empty field means no limit.">
+            <template #actions>
+            <div class="relative w-full sm:w-64">
+              <Input v-model="userQuery" class="h-8" placeholder="Find a user" aria-label="Find a user" />
+              <div v-if="userQuery.trim()" class="absolute right-0 z-20 mt-1 w-full overflow-hidden rounded-md border border-border bg-popover shadow-md">
+                <div v-if="userQuery.trim().length < 2" class="px-3 py-2 text-xs text-muted-foreground">At least 2 characters</div>
+                <div v-else-if="users.state.value === 'loading'" class="px-3 py-2 text-xs text-muted-foreground">Searching…</div>
                 <div v-else-if="users.error.value" class="px-3 py-2 text-xs text-destructive">{{ users.error.value }}</div>
                 <div v-else-if="!visibleUsers.length" class="px-3 py-2 text-xs text-muted-foreground">{{ users.excluded.value ? 'All listed users have overrides' : 'No matching users.' }}</div>
                 <button
@@ -445,7 +425,23 @@ async function save() {
                 </div>
               </div>
             </div>
-          </div>
+            </template>
+          </SectionHeading>
+          <ul v-if="draft.userCaps.length" class="surface divide-y divide-border-subtle">
+            <li v-for="(u, i) in draft.userCaps" :key="u.user_id" class="flex flex-wrap items-center gap-x-3 gap-y-2 px-5 py-3">
+              <PersonAvatar :id="u.user_id" :name="capName(u)" />
+              <div class="min-w-0 flex-1" :title="u.user_id">
+                <RouterLink :to="{ name: 'user', params: { id: u.user_id } }" class="block text-sm font-medium text-foreground hover:underline">{{ capName(u) }}</RouterLink>
+                <div v-if="capHasName(u)" class="font-mono text-xs text-muted-foreground">{{ shortUserId(u.user_id) }}</div>
+              </div>
+              <div class="flex items-center gap-2">
+                <label :for="`user-cap-${i}`" class="text-sm text-muted-foreground">Max groups</label>
+                <Input :id="`user-cap-${i}`" v-model="u.max_groups" type="number" min="0" placeholder="No limit" class="w-24" />
+                <IconButton label="Remove this cap" class="text-muted-foreground" @click="removeUserCap(i)"><Trash2 class="size-4" /></IconButton>
+              </div>
+            </li>
+          </ul>
+          <EmptyState v-else compact :icon="UserCog" title="No user caps" />
         </section>
 
         <!-- Only a change or its result needs the bar. On a phone it stands above the bottom bar. -->

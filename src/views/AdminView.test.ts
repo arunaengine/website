@@ -54,6 +54,8 @@ const AdminView = compileClientComponent(new URL('./AdminView.vue', import.meta.
   '@/components/ui/DropdownMenuTrigger.vue': moduleDefault(Passthrough),
   '@/components/ui/InfoHint.vue': moduleDefault(Empty),
   '@/components/ui/RefreshButton.vue': moduleDefault(defineComponent({ inheritAttrs: false, setup: (_, { attrs }) => () => h('button', attrs, 'Refresh page') })),
+  '@/components/ui/IconButton.vue': moduleDefault(defineComponent({ props: { label: String }, setup: (props) => () => h('button', { 'aria-label': props.label }) })),
+  '@/components/ui/PersonAvatar.vue': moduleDefault(defineComponent(() => () => null)),
   '@/components/ui/Input.vue': moduleDefault(InputStub),
   '@/components/ui/SearchableSelect.vue': moduleDefault(SelectStub),
   '@/components/ui/Select.vue': moduleDefault(SelectStub),
@@ -179,7 +181,7 @@ describe('the quota policy', () => {
     // Without a change there is nothing to save, so the bar stays away.
     expect(content(root)).not.toContain('Save policy')
     await type(grace(root), '50')
-    expect(content(root)).toContain('Grace factor must be a whole number of at least 100%.')
+    expect(content(root)).toContain('Upload cutoff must be a whole number of at least 100%.')
     expect(button(root, 'Save policy').props.disabled).toBe(true)
     await click(button(root, 'Reset'))
     expect(grace(root).props.value).toBe('110')
