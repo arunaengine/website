@@ -664,14 +664,14 @@ export const docsTopics: DocsTopic[] = [
         steps: [
           'Name the run. It belongs to the [group](concept:realm-nodes-groups#groups-own-your-work) chosen in the top bar.',
           'Choose a script runtime or a custom image, and edit the command line.',
-          'Write the script; the paths it names are listed as chips under the editor.',
+          'Write the script; the paths it names are listed under the editor.',
           'Add inputs and captures in the container filesystem; a folder\u2019s + menu adds them in place.',
           'stdout and stderr are always captured, whatever else the run keeps.',
         ],
         image: {
           src: '/docs/v1/quick-run-script.jpg',
           alt: 'The script editor on the run page with the paths it names listed below',
-          caption: 'The script, with each path it names shown as a chip below the editor.',
+          caption: 'The script, with the paths it names below the editor.',
         },
       },
       {

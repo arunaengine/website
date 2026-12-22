@@ -959,7 +959,8 @@ async function save(anyway = false) {
           </span>
           <span class="min-w-0 max-sm:hidden">
             <span class="text-muted-foreground">Path</span>
-            <span class="ml-1.5 break-all font-mono text-xs text-foreground">{{ locationPath }}</span>
+            <span v-if="location.slug" class="ml-1.5 break-all font-mono text-xs text-foreground">{{ locationPath }}</span>
+            <span v-else class="ml-1.5 text-foreground">Set from the name</span>
             <span v-if="pathTaken" class="ml-1.5 text-destructive">already in use</span>
           </span>
           <span class="min-w-0">
