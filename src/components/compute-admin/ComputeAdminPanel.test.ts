@@ -59,6 +59,7 @@ const ComputeAdminPanel = compileClientComponent(new URL('./ComputeAdminPanel.vu
   '@/composables/useAruna': {
     useAruna: () => ({ bootstrapped, currentUser: ref({ id: 'u1' }), discoverableGroups: ref([]), isRealmAdmin, myGroups: ref([{ id: 'g1', name: 'Reef' }]), realmInfo: ref({ nodes: [] }) }),
   },
+  '@/composables/useRealmNodes': { useRealmNodes: () => ({ localNodeId: ref('node-1'), displayName: (id: string) => id }) },
   '@/composables/useComputeAdmin': { useComputeAdmin: () => api },
   '@/lib/computeAdmin': ComputeAdmin,
   '@/lib/placement': { knownLocations: () => ['eu-de', 'eu-fr'] },
@@ -142,7 +143,7 @@ describe('the compute administration', () => {
     const { root, app } = await mountApp(ComputeAdminPanel)
     expect([labelled(root, 'Bandwidth for link 1').props.value, labelled(root, 'Bandwidth for link 1 unit').props.value]).toEqual(['119.2', 'MiB'])
     expect([labelled(root, 'Availability stale after').props.value, labelled(root, 'Availability stale after unit').props.value]).toEqual(['5', 'min'])
-    await type(labelled(root, 'Session idle timeout'), '45')
+    await type(labelled(root, 'Notebook idle timeout'), '45')
     await click(button(root, 'Save'))
     // A setting this page does not know goes back as it came.
     expect(api.putComputeConfig).toHaveBeenCalledWith({ ...stored, session_idle_after_ms: 2_700_000 })
@@ -175,6 +176,23 @@ describe('the compute administration', () => {
     expect(content(broken.root)).toContain('storage broke')
     expect(() => button(broken.root, 'Save')).toThrow()
     broken.app.unmount()
+  })
+
+  it('shows the demand of the group picked last, not of a slower answer', async () => {
+    const { root, app } = await mountApp(ComputeAdminPanel)
+    const answers: Array<(value: unknown) => void> = []
+    api.getComputeSnapshots.mockImplementation(() => new Promise((resolve) => answers.push(resolve)))
+    const group = (group_id: string) => ({ ...structuredClone(SNAPSHOTS), group: { group_id, demand: { count: 1, cpu_cores: 1, ram_bytes: 0, disk_bytes: 0 }, quota: {}, truncated: false } })
+    await type(labelled(root, 'Group demand lookup'), 'g-slow')
+    await type(labelled(root, 'Group demand lookup'), 'g1')
+    answers[1]!(group('g1'))
+    await flush()
+    answers[0]!(group('g-slow'))
+    await flush()
+    expect(api.getComputeSnapshots).toHaveBeenLastCalledWith('g1')
+    expect(content(root)).toContain('Reef')
+    expect(content(root)).not.toContain('g-slow')
+    app.unmount()
   })
 
   it('drains this node and says whether that changed anything', async () => {

@@ -19,6 +19,7 @@ import AmountField from '@/components/compute-admin/AmountField.vue'
 import ComputeQuotaFields from '@/components/compute-admin/ComputeQuotaFields.vue'
 import { useAruna } from '@/composables/useAruna'
 import { useComputeAdmin } from '@/composables/useComputeAdmin'
+import { useRealmNodes } from '@/composables/useRealmNodes'
 import {
   BYTE_UNITS,
   DURATION_UNITS,
@@ -36,7 +37,7 @@ import type {
 } from '@/lib/computeAdmin'
 import { knownLocations as placementLocations } from '@/lib/placement'
 import { formatBytes, formatClock, formatDateTime, formatDuration, formatNumber, spaced } from '@/lib/utils'
-import { Activity, ArrowRight, Clock, Cpu, Gauge, HardDrive, MemoryStick, Network, Plus, Save, ServerCog, Trash2, TriangleAlert, Users, Workflow } from '@lucide/vue'
+import { Activity, ArrowRight, Clock, Cpu, Gauge, HardDrive, MemoryStick, Network, Plus, Save, ServerCog, SlidersHorizontal, Trash2, TriangleAlert, Users, Workflow } from '@lucide/vue'
 
 // The refresh button stands in the page header, so AdminView counts its clicks in `revision`.
 const props = defineProps<{ revision?: number }>()
@@ -63,7 +64,7 @@ const bandwidthUnitOptions = BYTE_UNITS.map(({ value, label }) => ({ value, labe
 const TIMINGS = [
   { key: 'availability_stale_after_ms', label: 'Availability stale after', info: 'The free resources a node reports count for this long.' },
   { key: 'witness_base_delay_ms', label: 'Witness base delay', info: 'How long each node waits for the one before it when a run is planned.' },
-  { key: 'session_idle_after_ms', label: 'Session idle timeout', info: 'A notebook session ends after this long without a cell run.' },
+  { key: 'session_idle_after_ms', label: 'Notebook idle timeout', info: '' },
 ] as const
 const groupOptions = computed(() => {
   const labels = new Map<string, string>()
@@ -164,22 +165,22 @@ const snapshotGroupId = ref('')
 const snapshotLoading = ref(false)
 const snapshotError = ref<string | null>(null)
 
+// Only the newest read counts, so a slow answer never shows the demand of another group.
+let snapshotReads = 0
 async function loadSnapshots() {
+  const mine = ++snapshotReads
   snapshotLoading.value = true
   snapshotError.value = null
   try {
-    snapshots.value = await getComputeSnapshots(snapshotGroupId.value || undefined)
+    const answer = await getComputeSnapshots(snapshotGroupId.value || undefined)
+    if (mine === snapshotReads) snapshots.value = answer
   } catch (error) {
-    snapshotError.value = computeAdminErrorMessage(error)
+    if (mine === snapshotReads) snapshotError.value = computeAdminErrorMessage(error)
   } finally {
-    snapshotLoading.value = false
+    if (mine === snapshotReads) snapshotLoading.value = false
   }
 }
-
-function clearSnapshotGroup() {
-  snapshotGroupId.value = ''
-  void loadSnapshots()
-}
+watch(snapshotGroupId, () => void loadSnapshots())
 
 const drainBusy = ref(false)
 const drainError = ref<string | null>(null)
@@ -203,6 +204,9 @@ async function setDrain(draining: boolean) {
   }
 }
 
+const { localNodeId, displayName } = useRealmNodes()
+const thisNode = computed(() => (localNodeId.value ? displayName(localNodeId.value) : ''))
+
 function groupName(groupId: string): string {
   return groupOptions.value.find((option) => option.value === groupId)?.label ?? groupId
 }
@@ -214,7 +218,7 @@ function quotaValue(value: number | undefined, kind: 'count' | 'bytes' | 'durati
   return formatNumber(value)
 }
 
-// Nodes that reported in the same minute share one line above the table.
+// Nodes that reported in the same minute need no column for it.
 const observedTogether = computed(() => {
   const times = new Set((snapshots.value?.nodes ?? []).map((node) => formatDateTime(node.observed_at_ms)))
   if (times.size !== 1) return ''
@@ -222,6 +226,14 @@ const observedTogether = computed(() => {
   // A report of today needs no date.
   return new Date(at).toDateString() === new Date().toDateString() ? formatClock(at) : [...times][0]!
 })
+/** The figures of one node as a line, for a window without room for columns. */
+const nodeLine = (node: ComputeSnapshotsResponse['nodes'][number]) => spaced([
+  `${formatNumber(node.reserved.count)} ${node.reserved.count === 1 ? 'run' : 'runs'}`,
+  `${formatNumber(node.reserved.cpu_cores)} cores`,
+  `${formatBytes(node.reserved.ram_bytes)} RAM`,
+  `${formatBytes(node.reserved.disk_bytes)} disk`,
+  `Demand ${formatNumber(node.demand_groups)} ${node.demand_groups === 1 ? 'group' : 'groups'}`,
+].map((part) => part.replaceAll(' ', '\u00a0')))
 const groupFacts = computed(() => {
   const group = snapshots.value?.group
   if (!group) return []
@@ -263,108 +275,15 @@ watch(
   </div>
 
   <div v-else class="w-full min-w-0 space-y-8 px-4 py-6 sm:px-6">
-    <template v-if="loading && !draft">
-      <Skeleton class="h-44" />
-      <Skeleton class="h-64" />
-    </template>
-    <EmptyState v-else-if="unsupported" :icon="Cpu" title="Compute configuration is unavailable" description="This node may lack the realm configuration.">
-      <Button @click="loadConfig">Try again</Button>
-    </EmptyState>
-    <ErrorPanel v-else-if="loadError" :message="loadError" @retry="loadConfig" />
-
-    <template v-else-if="draft">
-      <section id="compute-links" class="scroll-mt-24">
-        <SectionHeading title="Bandwidth links" :icon="Network" :level="3" info="Bandwidth is directional. Set each direction separately.">
-          <template #actions>
-            <Button size="sm" variant="outline" @click="addLink"><Plus class="h-3.5 w-3.5" /> Add link</Button>
-          </template>
-        </SectionHeading>
-        <div class="surface">
-          <ul class="divide-y divide-border-subtle" aria-label="Bandwidth links">
-            <li v-if="draft.links.length" class="link-row py-2.5 type-label max-sm:hidden!" aria-hidden="true"><span>From</span><span /><span>To</span><span>Bandwidth</span></li>
-            <li v-for="(link, index) in draft.links" :key="index" class="link-row py-2.5">
-              <Input v-model="link.from" list="compute-locations" placeholder="From" :aria-label="`From location for link ${index + 1}`" />
-              <ArrowRight class="size-4 text-muted-foreground" aria-hidden="true" />
-              <Input v-model="link.to" list="compute-locations" placeholder="To" :aria-label="`To location for link ${index + 1}`" />
-              <span class="flex min-w-0 items-center gap-2 max-sm:col-span-3">
-                <AmountField v-model="link.bandwidth" class="flex-1" :units="bandwidthUnitOptions" :label="`Bandwidth for link ${index + 1}`" />
-                <IconButton :label="`Remove link ${index + 1}`" class="text-muted-foreground" @click="removeLink(index)"><Trash2 class="size-4" /></IconButton>
-              </span>
-            </li>
-            <li class="link-row py-2.5">
-              <span class="text-sm font-medium text-foreground max-sm:col-span-3 sm:col-span-3">Default bandwidth</span>
-              <AmountField v-model="draft.pessimistic_bandwidth" class="max-sm:col-span-3 sm:mr-10" :units="bandwidthUnitOptions" label="Default bandwidth" />
-            </li>
-          </ul>
-          <datalist id="compute-locations">
-            <option v-for="location in knownLocations" :key="location" :value="location" />
-          </datalist>
-        </div>
-      </section>
-
-      <section id="compute-timing" class="scroll-mt-24">
-        <SectionHeading title="Timing" :icon="Clock" :level="3" />
-        <div class="surface divide-y divide-border-subtle">
-          <div v-for="timing in TIMINGS" :key="timing.key" class="flex items-center justify-between gap-x-4 px-5 py-3">
-            <span class="flex items-center gap-1.5 text-sm font-medium text-foreground">{{ timing.label }} <InfoHint :label="timing.info" :name="`About ${timing.label}`" /></span>
-            <AmountField v-model="draft[timing.key]" class="w-48 shrink-0 max-sm:w-40" :units="DURATION_UNITS" :label="timing.label" />
-          </div>
-        </div>
-      </section>
-
-      <section id="compute-quotas" class="scroll-mt-24">
-        <SectionHeading title="Compute quotas" :icon="Gauge" :level="3" info="For groups without an override. A blank field means no limit." />
-        <ComputeQuotaFields v-model="draft.default_group_quota" class="surface" />
-      </section>
-
-      <section id="compute-overrides" class="scroll-mt-24">
-        <SectionHeading title="Group overrides" :icon="Users" :level="3" info="An override replaces all default quotas of its group. A blank field means no limit.">
-          <template #actions>
-            <Button size="sm" variant="outline" @click="addGroupQuota"><Plus class="h-3.5 w-3.5" /> Add override</Button>
-          </template>
-        </SectionHeading>
-        <div v-if="draft.group_quotas.length" class="space-y-4">
-          <div v-for="(entry, index) in draft.group_quotas" :key="index" class="surface divide-y divide-border-subtle">
-            <div class="flex items-center justify-between gap-2 px-5 py-3">
-              <SearchableSelect v-model="entry.group_id" :options="groupOptions" placeholder="Select group" class="max-w-sm flex-1" :aria-label="`Group for quota override ${index + 1}`" />
-              <IconButton :label="`Remove quota override ${index + 1}`" class="text-muted-foreground" @click="removeGroupQuota(index)"><Trash2 class="size-4" /></IconButton>
-            </div>
-            <ComputeQuotaFields v-model="entry.quota" />
-          </div>
-        </div>
-        <EmptyState v-else compact :icon="Users" title="No group overrides" />
-      </section>
-
-      <!-- One bar for links, timing and quotas: it follows the page while something is unsaved. -->
-      <div
-        class="surface flex flex-wrap items-center justify-between gap-x-6 gap-y-3 py-3 pl-5"
-        :class="dirty ? 'sticky bottom-4 z-10 pr-20 shadow-lg max-md:bottom-[calc(4.0625rem+max(env(safe-area-inset-bottom),0.5rem))]' : 'pr-5'"
-      >
-        <div class="min-w-0 flex-1 basis-64 text-[13px] leading-[18px]" role="status">
-          <p v-if="saveError" class="text-destructive">{{ saveError }}</p>
-          <ul v-else-if="clientErrors.length" class="space-y-0.5 text-destructive">
-            <li v-for="error in clientErrors" :key="error">{{ error }}</li>
-          </ul>
-          <p v-else-if="saveMessage && !dirty" class="text-status-ok">{{ saveMessage }}</p>
-          <p v-else class="flex items-center gap-2 text-muted-foreground">
-            <TriangleAlert class="size-4 shrink-0 text-status-warn" aria-hidden="true" /> Saving replaces all compute settings, including links and group quotas.
-          </p>
-        </div>
-        <div class="ml-auto flex items-center gap-2">
-          <Button variant="outline" size="sm" :disabled="!dirty || saving" @click="resetConfig">Reset</Button>
-          <Button size="sm" :disabled="!dirty || saving || clientErrors.length > 0" @click="saveConfig"><Save class="h-3.5 w-3.5" /> {{ saving ? 'Saving…' : 'Save' }}</Button>
-        </div>
-      </div>
-    </template>
-
+    <!-- What runs now comes first; the switch acts at once, the settings below wait for Save. -->
     <section id="compute-snapshots" class="scroll-mt-24">
-      <SectionHeading title="Reserved on nodes" :icon="Activity" :level="3" :count="observedTogether ? `Observed ${observedTogether}` : undefined" info="Approximate: each node reports on its own schedule." />
+      <SectionHeading title="Reserved on nodes" :icon="Activity" tone="indigo" :level="3" :info="`Approximate: each node reports on its own schedule.${observedTogether ? ` Observed ${observedTogether}.` : ''}`" />
       <ErrorPanel v-if="snapshotError" :message="snapshotError" @retry="loadSnapshots" />
       <template v-else-if="snapshots">
-        <div class="surface divide-y divide-border-subtle">
-          <table v-if="snapshots.nodes.length" class="data-table data-table-tall data-table-stack [&_:is(th,td):first-child]:pl-5 [&_:is(th,td):last-child]:pr-5 max-sm:[&_td]:pl-5!">
+        <div class="surface divide-y divide-border-subtle" :aria-busy="snapshotLoading">
+          <table v-if="snapshots.nodes.length" class="data-table data-table-tall [&_:is(th,td):first-child]:pl-5 [&_:is(th,td):last-child]:pr-5">
             <caption class="sr-only">Compute reserved on the nodes</caption>
-            <thead>
+            <thead class="max-sm:hidden">
               <tr>
                 <th>Node</th>
                 <th class="num">Runs</th>
@@ -378,18 +297,21 @@ watch(
             </thead>
             <tbody>
               <tr v-for="node in snapshots.nodes" :key="node.node_id">
-                <td class="font-medium [&_span]:text-sm"><NodeLabel :node-id="node.node_id" /></td>
-                <td data-label="Runs" class="num">{{ formatNumber(node.reserved.count) }}</td>
-                <td data-label="CPU cores" class="num">{{ formatNumber(node.reserved.cpu_cores) }}</td>
-                <td data-label="RAM" class="num">{{ formatBytes(node.reserved.ram_bytes) }}</td>
-                <td data-label="Disk" class="num">{{ formatBytes(node.reserved.disk_bytes) }}</td>
-                <td data-label="Demand" class="whitespace-nowrap">
+                <td class="font-medium [&_span]:text-sm">
+                  <NodeLabel :node-id="node.node_id" />
+                  <p class="mt-0.5 font-normal type-secondary sm:hidden">{{ nodeLine(node) }}</p>
+                </td>
+                <td class="num max-sm:hidden">{{ formatNumber(node.reserved.count) }}</td>
+                <td class="num max-sm:hidden">{{ formatNumber(node.reserved.cpu_cores) }}</td>
+                <td class="num max-sm:hidden">{{ formatBytes(node.reserved.ram_bytes) }}</td>
+                <td class="num max-sm:hidden">{{ formatBytes(node.reserved.disk_bytes) }}</td>
+                <td class="whitespace-nowrap max-sm:hidden">
                   {{ formatNumber(node.demand_groups) }}{{ node.demand_groups === 1 ? ' group' : ' groups' }}
                   <Badge v-if="node.demand_truncated" variant="warn" class="ml-1">List cut</Badge>
                 </td>
-                <td v-if="!observedTogether" data-label="Observed" class="whitespace-nowrap text-muted-foreground">{{ formatDateTime(node.observed_at_ms) }}</td>
-                <td data-label="State">
-                  <div class="flex flex-wrap gap-1">
+                <td v-if="!observedTogether" class="whitespace-nowrap text-muted-foreground max-sm:hidden">{{ formatDateTime(node.observed_at_ms) }}</td>
+                <td class="max-sm:align-top">
+                  <div class="flex flex-wrap gap-1 max-sm:justify-end">
                     <Badge state v-if="node.compute_draining" variant="warn">Draining</Badge>
                     <Badge state v-else variant="success">Accepting runs</Badge>
                     <Badge state v-if="node.leaving" variant="destructive">Leaving</Badge>
@@ -398,14 +320,29 @@ watch(
               </tr>
             </tbody>
           </table>
-          <EmptyState v-else compact bare :icon="Activity" title="No node reports yet" />
+          <EmptyState v-else compact bare :icon="Activity" tone="indigo" title="No node reports yet" />
 
-          <div class="flex flex-wrap items-center gap-x-6 gap-y-2 px-5 py-3">
-            <span class="flex-1 text-sm font-medium text-foreground">Demand of one group</span>
+          <label id="compute-drain" class="flex min-h-14 cursor-pointer items-center gap-3 px-5 py-3">
+            <IconTile :icon="ServerCog" tone="indigo" size="sm" />
+            <span class="min-w-0 flex-1">
+              <span class="flex items-center gap-1.5 text-sm font-medium text-foreground">
+                {{ snapshots.operator_draining ? 'Draining' : 'Accept new runs' }}
+                <InfoHint label="For this node. Current and queued work continues either way." name="About accepting new runs" />
+              </span>
+              <span v-if="drainError" class="block text-[13px] leading-[18px] text-destructive">{{ drainError }}</span>
+              <span v-else-if="drainMessage" class="block text-[13px] leading-[18px] text-status-ok">{{ drainMessage }}</span>
+              <span v-else-if="thisNode" class="block type-secondary">{{ thisNode }}</span>
+            </span>
+            <!-- On while the node accepts work, as the node table above says. -->
+            <Switch :checked="!snapshots.operator_draining" :disabled="drainBusy" aria-label="Accept new compute work on this node" @update:checked="(accepting: boolean) => setDrain(!accepting)" />
+          </label>
+
+          <div class="flex min-h-14 flex-wrap items-center gap-x-3 gap-y-2 px-5 py-3">
+            <IconTile :icon="Users" size="sm" />
+            <span class="flex-1 text-sm font-medium text-foreground">Group demand</span>
             <div class="flex min-w-0 items-center gap-2 max-sm:w-full">
+              <Button v-if="snapshotGroupId" variant="ghost" size="sm" :disabled="snapshotLoading" @click="snapshotGroupId = ''">Clear</Button>
               <SearchableSelect v-model="snapshotGroupId" :options="groupOptions" placeholder="Select group" class="w-56 max-sm:flex-1" aria-label="Group demand lookup" />
-              <Button variant="outline" size="sm" :disabled="snapshotLoading || !snapshotGroupId" @click="loadSnapshots">Look up</Button>
-              <Button v-if="snapshots.group" variant="ghost" size="sm" :disabled="snapshotLoading" @click="clearSnapshotGroup">Clear</Button>
             </div>
           </div>
 
@@ -442,19 +379,107 @@ watch(
       <div v-else-if="snapshotLoading" class="space-y-2"><Skeleton class="h-20" /><Skeleton class="h-20" /></div>
     </section>
 
-    <section id="compute-drain" class="scroll-mt-24">
-      <SectionHeading title="New runs on this node" :icon="ServerCog" :level="3" />
-      <label class="surface flex items-center gap-3 px-5 py-4">
-        <IconTile :icon="ServerCog" size="sm" />
-        <span class="min-w-0 flex-1">
-          <span class="block text-sm font-medium text-foreground">{{ snapshots?.operator_draining ? 'Draining' : 'Accept new runs' }}</span>
-          <span v-if="drainError" class="block text-[13px] leading-[18px] text-destructive">{{ drainError }}</span>
-          <span v-else-if="drainMessage" class="block text-[13px] leading-[18px] text-status-ok">{{ drainMessage }}</span>
-          <span v-else class="block type-secondary">Current and queued work continues either way</span>
-        </span>
-        <!-- On while the node accepts work, as the node table above says. -->
-        <Switch :checked="Boolean(snapshots) && !snapshots?.operator_draining" :disabled="drainBusy || !snapshots" aria-label="Accept new compute work on this node" @update:checked="(accepting: boolean) => setDrain(!accepting)" />
-      </label>
+    <template v-if="loading && !draft">
+      <Skeleton class="h-44" />
+      <Skeleton class="h-64" />
+    </template>
+    <EmptyState v-else-if="unsupported" :icon="Cpu" title="Compute configuration is unavailable" description="This node may lack the realm configuration.">
+      <Button @click="loadConfig">Try again</Button>
+    </EmptyState>
+    <ErrorPanel v-else-if="loadError" :message="loadError" @retry="loadConfig" />
+
+    <!-- One form with one Save: links, timing and quotas are stored together. -->
+    <section v-else-if="draft">
+      <SectionHeading title="Compute settings" :icon="SlidersHorizontal" :level="3" />
+      <div class="surface divide-y divide-border-subtle">
+        <section id="compute-links" class="scroll-mt-24">
+          <div class="flex min-h-14 items-center gap-3 px-5 pt-3">
+            <IconTile :icon="Network" size="sm" />
+            <h4 class="type-card-title flex-1">Bandwidth links</h4>
+            <Button size="sm" variant="outline" @click="addLink"><Plus class="h-3.5 w-3.5" /> Add link</Button>
+          </div>
+          <ul class="divide-y divide-border-subtle" aria-label="Bandwidth links">
+            <li v-if="draft.links.length" class="link-row py-2 type-label max-sm:hidden!" aria-hidden="true"><span>From</span><span /><span>To</span><span>Bandwidth</span></li>
+            <li v-for="(link, index) in draft.links" :key="index" class="link-row py-2.5">
+              <label class="min-w-0"><span class="mb-1 block type-label sm:hidden">From</span><Input v-model="link.from" list="compute-locations" placeholder="From" :aria-label="`From location for link ${index + 1}`" /></label>
+              <ArrowRight class="size-4 text-muted-foreground max-sm:mt-5" aria-hidden="true" />
+              <label class="min-w-0"><span class="mb-1 block type-label sm:hidden">To</span><Input v-model="link.to" list="compute-locations" placeholder="To" :aria-label="`To location for link ${index + 1}`" /></label>
+              <div class="min-w-0 max-sm:col-span-3">
+                <span class="mb-1 block type-label sm:hidden">Bandwidth</span>
+                <span class="flex min-w-0 items-center gap-2">
+                  <AmountField v-model="link.bandwidth" class="flex-1" :units="bandwidthUnitOptions" :label="`Bandwidth for link ${index + 1}`" />
+                  <IconButton :label="`Remove link ${index + 1}`" class="text-muted-foreground" @click="removeLink(index)"><Trash2 class="size-4" /></IconButton>
+                </span>
+              </div>
+            </li>
+            <li class="link-row py-2.5">
+              <span class="text-sm font-medium text-foreground col-span-3">Default bandwidth</span>
+              <AmountField v-model="draft.pessimistic_bandwidth" class="max-sm:col-span-3 sm:mr-10" :units="bandwidthUnitOptions" label="Default bandwidth" />
+            </li>
+          </ul>
+          <datalist id="compute-locations">
+            <option v-for="location in knownLocations" :key="location" :value="location" />
+          </datalist>
+        </section>
+
+        <section id="compute-timing" class="scroll-mt-24">
+          <div class="flex min-h-14 items-center gap-3 px-5 pt-3">
+            <IconTile :icon="Clock" size="sm" />
+            <h4 class="type-card-title">Timing</h4>
+          </div>
+          <div class="divide-y divide-border-subtle">
+            <div v-for="timing in TIMINGS" :key="timing.key" class="flex items-center justify-between gap-x-4 px-5 py-2.5">
+              <span class="flex items-center gap-1.5 text-sm font-medium text-foreground">{{ timing.label }} <InfoHint v-if="timing.info" :label="timing.info" :name="`About ${timing.label}`" /></span>
+              <AmountField v-model="draft[timing.key]" class="w-48 shrink-0 max-sm:w-40" :units="DURATION_UNITS" :label="timing.label" />
+            </div>
+          </div>
+        </section>
+
+        <section id="compute-quotas" class="scroll-mt-24">
+          <div class="flex min-h-14 items-center gap-3 px-5 pt-3">
+            <IconTile :icon="Gauge" tone="navy" size="sm" />
+            <h4 class="type-card-title">Default quotas</h4>
+          </div>
+          <ComputeQuotaFields v-model="draft.default_group_quota" />
+        </section>
+
+        <section id="compute-overrides" class="scroll-mt-24">
+          <div class="flex min-h-14 items-center gap-3 px-5 py-3">
+            <IconTile :icon="Users" size="sm" />
+            <h4 class="type-card-title flex min-w-0 flex-1 items-center gap-1.5">Group overrides <InfoHint label="An override replaces all default quotas of its group. A blank field means no limit." name="About group overrides" /></h4>
+            <span v-if="!draft.group_quotas.length" class="type-secondary max-sm:hidden">None</span>
+            <Button size="sm" variant="outline" @click="addGroupQuota"><Plus class="h-3.5 w-3.5" /> Add override</Button>
+          </div>
+          <div v-for="(entry, index) in draft.group_quotas" :key="index" class="divide-y divide-border-subtle border-t border-border-subtle">
+            <div class="flex items-center justify-between gap-2 px-5 py-3">
+              <SearchableSelect v-model="entry.group_id" :options="groupOptions" placeholder="Select group" class="max-w-sm flex-1" :aria-label="`Group for quota override ${index + 1}`" />
+              <IconButton :label="`Remove quota override ${index + 1}`" class="text-muted-foreground" @click="removeGroupQuota(index)"><Trash2 class="size-4" /></IconButton>
+            </div>
+            <ComputeQuotaFields v-model="entry.quota" />
+          </div>
+        </section>
+
+        <!-- The foot follows the page while something is unsaved. -->
+        <div
+          class="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-b-xl py-3 pl-5"
+          :class="dirty ? 'sticky bottom-0 z-10 bg-card pr-20 shadow-lg max-md:bottom-[calc(4.0625rem+max(env(safe-area-inset-bottom),0.5rem))]' : 'pr-5'"
+        >
+          <div class="min-w-0 flex-1 basis-64 text-[13px] leading-[18px] empty:hidden" role="status">
+            <p v-if="saveError" class="text-destructive">{{ saveError }}</p>
+            <ul v-else-if="clientErrors.length" class="space-y-0.5 text-destructive">
+              <li v-for="error in clientErrors" :key="error">{{ error }}</li>
+            </ul>
+            <p v-else-if="saveMessage && !dirty" class="text-status-ok">{{ saveMessage }}</p>
+            <p v-else-if="dirty" class="flex items-center gap-2 text-muted-foreground">
+              <TriangleAlert class="size-4 shrink-0 text-status-warn" aria-hidden="true" /> Saving replaces all compute settings, including links and group quotas.
+            </p>
+          </div>
+          <div class="ml-auto flex items-center gap-2">
+            <Button v-if="dirty" variant="outline" size="sm" :disabled="saving" @click="resetConfig">Reset</Button>
+            <Button size="sm" :disabled="!dirty || saving || clientErrors.length > 0" @click="saveConfig"><Save class="h-3.5 w-3.5" /> {{ saving ? 'Saving…' : 'Save' }}</Button>
+          </div>
+        </div>
+      </div>
     </section>
   </div>
 </template>
