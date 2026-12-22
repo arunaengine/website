@@ -3,12 +3,14 @@
 
 export interface ProfileBlocker {
   message: string
-  /** The wizard step where the author fixes it. */
-  action?: { label: string; step?: number }
+  /** The wizard step where the author fixes it; `direct` makes the message itself the link. */
+  action?: { label: string; step?: number; direct?: boolean }
 }
 
 export interface BlockerInput {
   errors: readonly string[]
+  /** The errors that belong to the first step; the others belong to the rules. */
+  basics: readonly string[]
   duplicateName: string
   isPublic: boolean
   hasEndpoint: boolean
@@ -16,7 +18,10 @@ export interface BlockerInput {
 }
 
 export function profileBlockers(input: BlockerInput): ProfileBlocker[] {
-  const blockers: ProfileBlocker[] = input.errors.map((message) => ({ message }))
+  const blockers: ProfileBlocker[] = input.errors.map((message) => ({
+    message,
+    action: input.basics.includes(message) ? { label: 'Go to Basics', step: 1, direct: true } : { label: 'Go to Rules', step: 2, direct: true },
+  }))
   if (input.duplicateName) {
     blockers.push({ message: input.duplicateName, action: { label: 'Change the name', step: 1 } })
   }

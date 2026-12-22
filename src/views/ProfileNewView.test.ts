@@ -33,6 +33,8 @@ import type { ProfileReferenceWarning } from '@/composables/useProfileReferences
 import type { MetadataProfile } from '@/data/types'
 
 const groups = ref([{ id: 'group-1', name: 'Research group' }])
+// The group of the top bar; empty until the memberships are read.
+const activeGroupId = ref('')
 const profiles = ref<MetadataProfile[]>([])
 const profileItems = ref<Array<{ document_id: string; group_id: string }>>([])
 const saving = ref(false)
@@ -188,6 +190,8 @@ const RulesStub = defineComponent({
 })
 
 const ProfileNewView = compileClientComponent(new URL('./ProfileNewView.vue', import.meta.url), {
+  '@/components/ui/SectionHeading.vue': moduleDefault(defineComponent({ props: { title: String }, setup: (props, { slots }) => () => h('header', [h('h2', props.title), slots.actions?.()]) })),
+  '@/composables/useGroupSelection': { activeGroupId },
   vue: VueRuntime,
   'vue-router': {
     RouterLink: RouterLinkStub,
@@ -394,6 +398,18 @@ describe('ProfileNewView create', () => {
     await flush()
     expect(createMetadata.mock.calls[0]?.[0]).toMatchObject({ public: false })
     expect(publishProfileArtifacts).not.toHaveBeenCalled()
+    mounted.app.unmount()
+  })
+
+  it('belongs to the group of the top bar and follows it', async () => {
+    groups.value = [{ id: 'group-1', name: 'Research group' }, { id: 'group-2', name: 'Second group' }]
+    activeGroupId.value = 'group-2'
+    const mounted = await mountApp(ProfileNewView)
+    expect(content(mounted.root)).toContain('Group group-2')
+    activeGroupId.value = 'group-1'
+    await flush()
+    expect(content(mounted.root)).toContain('Group group-1')
+    activeGroupId.value = ''
     mounted.app.unmount()
   })
 

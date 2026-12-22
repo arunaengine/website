@@ -3,6 +3,7 @@ import { profileBlockers } from './blockers'
 
 const READY = {
   errors: [] as string[],
+  basics: [] as string[],
   duplicateName: '',
   isPublic: false,
   hasEndpoint: true,
@@ -18,16 +19,16 @@ describe('profile creation blockers', () => {
   it('offers the next step for every blocker that has one', () => {
     const blockers = profileBlockers({
       ...READY,
-      errors: ['Name required'],
+      errors: ['Name required', 'A rule has no name'],
+      basics: ['Name required'],
       duplicateName: 'Profile name already used',
       isPublic: true,
       hasEndpoint: false,
     })
 
     expect(blockers.map((blocker) => blocker.action?.label))
-      .toEqual([undefined, 'Change the name', 'Save it as a group profile instead'])
-    expect(blockers[1].action?.step).toBe(1)
-    expect(blockers[2].action?.step).toBe(1)
+      .toEqual(['Go to Basics', 'Go to Rules', 'Change the name', 'Save it as a group profile instead'])
+    expect(blockers.map((blocker) => blocker.action?.step)).toEqual([1, 2, 1, 1])
   })
 
   it('names the in-flight create as its own reason', () => {

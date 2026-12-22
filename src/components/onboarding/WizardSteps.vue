@@ -3,9 +3,10 @@
 // pass any step labels and the 0-based current index. The device-enrollment
 // flow (aruna#271) reuses it as-is with its own labels, so keep it free of
 // onboarding-specific copy.
-import { Check } from '@lucide/vue'
+import { Check, TriangleAlert } from '@lucide/vue'
 
-defineProps<{ steps: string[]; current: number }>()
+// `missing`: earlier steps, by index, that still lack something; they show a warning instead of a check.
+defineProps<{ steps: string[]; current: number; missing?: readonly number[] }>()
 </script>
 
 <template>
@@ -21,14 +22,17 @@ defineProps<{ steps: string[]; current: number }>()
         <span
           :class="[
             'grid h-7 w-7 shrink-0 place-items-center rounded-full text-xs font-semibold transition-colors',
-            index < current
+            index < current && missing?.includes(index)
+              ? 'bg-status-warn/15 text-status-warn ring-1 ring-inset ring-status-warn/40'
+              : index < current
               ? 'bg-aruna-royal text-white'
               : index === current
                 ? 'bg-primary/15 text-primary ring-2 ring-inset ring-primary/40'
                 : 'bg-muted text-muted-foreground',
           ]"
         >
-          <Check v-if="index < current" class="h-3.5 w-3.5" />
+          <template v-if="index < current && missing?.includes(index)"><TriangleAlert class="h-3.5 w-3.5" aria-hidden="true" /><span class="sr-only">Something is missing in this step</span></template>
+          <Check v-else-if="index < current" class="h-3.5 w-3.5" />
           <template v-else>{{ index + 1 }}</template>
         </span>
         <span

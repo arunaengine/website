@@ -5,7 +5,9 @@ import DiscardDraftConfirm from '@/components/ui/DiscardDraftConfirm.vue'
 import DocsLink from '@/components/ui/DocsLink.vue'
 import AskAiButton from '@/components/assistant/AskAiButton.vue'
 import Button from '@/components/ui/Button.vue'
+import IconTile from '@/components/ui/IconTile.vue'
 import Notice from '@/components/ui/Notice.vue'
+import SectionHeading from '@/components/ui/SectionHeading.vue'
 import Select from '@/components/ui/Select.vue'
 import Input from '@/components/ui/Input.vue'
 import Tabs from '@/components/ui/Tabs.vue'
@@ -22,8 +24,9 @@ import { provideProfileFormBridge } from '@/composables/useAssistantProfileForm'
 import { createProfileFormBridge } from '@/lib/profileFormBridge'
 import { computed, inject, ref, watch } from 'vue'
 import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
-import { ArrowLeft, ArrowRight, CheckCircle2, FileUp, KeyRound, Lock, Plus } from '@lucide/vue'
+import { ArrowLeft, ArrowRight, CheckCircle2, FileUp, FolderOutput, KeyRound, Lock, Plus } from '@lucide/vue'
 import { useAruna } from '@/composables/useAruna'
+import { activeGroupId } from '@/composables/useGroupSelection'
 import { useWorkflowGroups } from '@/composables/useWorkflowCatalog'
 import { useS3 } from '@/composables/useS3'
 import { useProfilePublish } from '@/composables/useProfilePublish'
@@ -164,11 +167,17 @@ const duplicateNameError = computed(() => {
 // can never call a profile ready while the button refuses it.
 const blockers = computed(() => profileBlockers({
   errors: builder.allErrors,
+  basics: builder.basicsErrors,
   duplicateName: duplicateNameError.value,
   isPublic: builder.isPublic,
   hasEndpoint: Boolean(s3.endpoint.value),
   publishing: publishing.value,
 }))
+// An earlier step with missing fields shows a warning, never a check.
+const missingSteps = computed(() => [
+  ...(builder.basicsErrors.length || duplicateNameError.value ? [0] : []),
+  ...(builder.rulesErrors.length ? [1] : []),
+])
 const blockerMessages = computed(() => blockers.value.map((blocker) => blocker.message))
 
 // Turning a stored public profile back into a group profile leaves the datasets
@@ -340,6 +349,10 @@ const writableGroups = useWorkflowGroups()
 const readOnly = computed(() => writableGroups.groups.value.some((group) => group.group_id === builder.groupId) && !writableGroups.canWrite(builder.groupId))
 const readOnlyGroup = computed(() => writableGroups.groups.value.find((group) => group.group_id === builder.groupId)?.display_name || 'this group')
 
+// A new profile belongs to the group of the top bar, also when that changes while it is written.
+watch([activeGroupId, seeded], ([id, ready]) => {
+  if (id && ready && !isEditing.value && !hostedBuilder) builder.groupId = id
+}, { immediate: true })
 // A page can open before the group list arrives, so fill the default once it does.
 watch(groups, (available) => {
   if (!builder.groupId && available.length) builder.groupId = available[0].id
@@ -431,9 +444,10 @@ async function submit() {
 
     <div class="w-full px-4 sm:px-6 space-y-5 py-6">
       <Notice v-if="readOnly" tone="info">You may only read profiles of {{ readOnlyGroup }}.</Notice>
-      <WizardSteps :steps="steps" :current="step - 1" />
+      <WizardSteps :steps="steps" :current="step - 1" :missing="missingSteps" />
 
-      <div class="surface space-y-4 p-5">
+      <!-- The basics are one form in one card; the other steps bring cards of their own. -->
+      <div :class="step === 1 ? 'surface space-y-4 p-5' : 'space-y-6'">
         <ProfileBasicsStep
           v-if="step === 1 && isEditing"
           :builder="builder"
@@ -481,24 +495,23 @@ async function submit() {
            the profile is private or publishing is blocked: an author who came
            looking for "which bucket does this go to" must find an answer rather
            than an absent control. -->
-      <div v-if="step === 3" class="surface px-3 py-2">
-        <div class="text-xs font-medium text-foreground">Publish destination</div>
+      <section v-if="step === 3" aria-labelledby="destination-heading">
+        <SectionHeading id="destination-heading" title="Publish destination" :icon="FolderOutput" />
+        <div class="surface p-5">
 
         <!-- Group only: nothing is uploaded, so there is no bucket to choose. -->
-        <p v-if="!builder.isPublic" class="mt-2 flex items-start gap-1.5 text-xs text-muted-foreground">
-          <Lock class="mt-0.5 h-3.5 w-3.5 shrink-0" />
-          <span>Files embedded in group profile</span>
+        <p v-if="!builder.isPublic" class="flex items-center gap-3 text-sm text-foreground">
+          <IconTile :icon="Lock" size="sm" /> Files stay inside the group profile
         </p>
 
         <!-- Public, but nothing to publish with yet; the blocker list above says why. -->
-        <p v-else-if="publishBlocked" class="mt-2 flex items-start gap-1.5 text-xs text-muted-foreground">
-          <KeyRound class="mt-0.5 h-3.5 w-3.5 shrink-0" />
-          <span>Destination unavailable. Node lacks S3 storage.</span>
+        <p v-else-if="publishBlocked" class="flex items-center gap-3 text-sm text-foreground">
+          <IconTile :icon="KeyRound" size="sm" /> Destination unavailable. Node lacks S3 storage.
         </p>
 
-        <div v-else class="mt-2 grid gap-2 sm:grid-cols-2">
+        <div v-else class="grid gap-4 sm:grid-cols-2">
           <div class="min-w-0">
-            <label class="text-xs font-medium text-muted-foreground">Bucket</label>
+            <label class="text-xs font-medium text-foreground">Bucket</label>
             <Select
               class="mt-1"
               :options="destBucketOptions"
@@ -508,7 +521,7 @@ async function submit() {
             />
           </div>
           <div class="min-w-0">
-            <label class="text-xs font-medium text-muted-foreground">Folder</label>
+            <label class="text-xs font-medium text-foreground">Folder</label>
             <Input
               class="mt-1"
               :model-value="destPrefix"
@@ -519,14 +532,15 @@ async function submit() {
           </div>
         </div>
         <template v-if="builder.isPublic && !publishBlocked">
-          <p class="mt-2 text-xs text-muted-foreground">
+          <p class="mt-3 break-all text-xs text-muted-foreground">
             Files go to <code class="text-foreground">{{ destExamplePath }}</code>
           </p>
           <p class="mt-1 text-xs text-status-warn">
             Everything under this destination becomes publicly readable.
           </p>
         </template>
-      </div>
+        </div>
+      </section>
 
       <div class="flex items-center justify-between gap-2">
         <Button variant="outline" @click="cancel">Cancel</Button>
