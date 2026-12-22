@@ -223,7 +223,7 @@ describe('versioned in-portal Docs', () => {
     expect(await renderTopic('datasets')).not.toContain('Start tutorial')
 
     const compute = await renderTopic('compute-run')
-    expect(compute).toContain('No data created')
+    expect(compute).toContain('Practice without creating data')
     expect(compute).toContain('Start tutorial')
     expect(await renderTopic('portal-tour')).toContain('Guided tour')
   })

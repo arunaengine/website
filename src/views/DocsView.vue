@@ -225,7 +225,7 @@ const outlineOptions = computed(() => [{ value: '', label: 'On this page', icon:
         <IconTile :icon="tutorial ? Play : Compass" />
         <div class="min-w-0 flex-1 basis-48">
           <p class="font-display text-sm font-medium text-foreground">
-            {{ tutorial ? 'No data created' : 'Guided tour' }}
+            {{ tutorial ? 'Practice without creating data' : 'Guided tour' }}
           </p>
           <p v-if="!tutorial" class="text-xs text-muted-foreground">{{ tour.length }} steps</p>
         </div>
