@@ -172,7 +172,7 @@ function tryAgain() {
                 <span class="flex items-center gap-3">
                 <IconTile :icon="LogIn" size="sm" />
                 <span class="min-w-0">
-                {{ SESSION_KIND_LABELS[row.session.kind] }}
+                <span class="font-medium">{{ SESSION_KIND_LABELS[row.session.kind] }}</span>
                 <span v-if="row.session.current" class="ml-1.5 text-muted-foreground">(this browser)</span>
                 <span v-if="ownLabel(row.session)" class="block text-[13px] text-muted-foreground">{{ ownLabel(row.session) }}</span>
                 <span v-if="alike(row)" class="block font-mono text-xs text-muted-foreground">ID ending {{ row.session.session_id.slice(-6) }}</span>

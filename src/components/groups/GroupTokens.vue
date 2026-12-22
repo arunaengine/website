@@ -111,7 +111,7 @@ function statusLabel(token: GroupToken): string {
             <span class="flex items-center gap-3">
             <IconTile :icon="KeyRound" size="sm" />
             <span class="min-w-0">
-            <span class="flex flex-wrap items-center gap-x-2" :title="`ID ${token.id}`">{{ KIND_LABELS[token.kind] }}<span class="font-mono text-xs text-muted-foreground">{{ ending(token) }}</span><Badge v-if="token.status !== 'active'" state size="sm" :variant="stateVariant(token.status)">{{ statusLabel(token) }}</Badge></span>
+            <span class="flex flex-wrap items-center gap-x-2" :title="`ID ${token.id}`"><span class="font-medium">{{ KIND_LABELS[token.kind] }}</span><span class="font-mono text-xs text-muted-foreground">{{ ending(token) }}</span><Badge v-if="token.status !== 'active'" state size="sm" :variant="stateVariant(token.status)">{{ statusLabel(token) }}</Badge></span>
             <!-- A phone keeps two lines; the question before a revoke names the other times. -->
             <span class="flex flex-col type-secondary sm:hidden"><span>Owner: {{ owner(token) }}</span><span>Expires {{ when(token.expires_at) }}</span></span>
             </span>

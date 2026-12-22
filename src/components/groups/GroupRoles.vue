@@ -225,7 +225,7 @@ const actionsFor = (role: ApiRole): MenuAction[] => [
                     <span v-else-if="canManage && BUILTIN_NAMES.includes(role.name)" class="type-secondary font-normal" title="You can delete built-in roles. Their rules are fixed.">Built in</span>
                   </span>
                   <!-- A phone has no columns, so each permission is a line with its name. -->
-                  <span class="mt-0.5 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 font-normal type-secondary sm:hidden">
+                  <span class="mt-0.5 grid grid-cols-[5.5rem_minmax(0,1fr)] gap-x-3 font-normal type-secondary sm:hidden">
                     <template v-for="line in phoneLines(role)" :key="line.label"><span>{{ line.label }}</span><span class="text-foreground">{{ line.value }}</span></template>
                   </span>
                 </span>

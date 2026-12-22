@@ -214,7 +214,7 @@ const kindIcon = (job: JobStatusResponse) => (job.session_runtime !== undefined 
       />
 
       <table v-else class="data-table">
-        <thead>
+        <thead class="max-sm:hidden">
           <tr>
             <th class="px-5">Kind</th>
             <th class="px-3">State</th>
@@ -228,7 +228,7 @@ const kindIcon = (job: JobStatusResponse) => (job.session_runtime !== undefined 
         <tbody>
           <!-- The whole row opens the details with the pointer; the button in the first cell is for the keyboard. -->
           <tr v-for="job in visibleJobs" :key="job.job_id" class="cursor-pointer" data-job-row @click="openJob(job)">
-            <td class="px-5 py-2.5">
+            <td class="px-5 py-2.5 max-sm:pr-2">
               <button
                 type="button"
                 class="flex w-full items-center gap-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
@@ -237,11 +237,14 @@ const kindIcon = (job: JobStatusResponse) => (job.session_runtime !== undefined 
               >
                 <IconTile :icon="kindIcon(job)" size="sm" />
                 <span class="min-w-0 flex-1">
-                <span class="font-medium text-foreground sm:whitespace-nowrap">{{ jobLabel(job) }}</span>
+                <span class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                  <span class="font-medium text-foreground sm:whitespace-nowrap">{{ jobLabel(job) }}</span>
+                  <!-- A phone has no column for the state and the progress, so they stand in the row. -->
+                  <span class="flex items-center gap-1.5 sm:hidden"><JobStateBadge :state="job.state" /><Badge v-if="job.cancel_requested && !job.finished_at" state variant="warn" size="sm">Canceling</Badge></span>
+                </span>
                 <!-- What it works on, where the record names it; the ID is in the details. -->
-                <span class="block text-xs text-muted-foreground sm:hidden">Created {{ relativeTime(job.created_at) }}</span>
-                <!-- A phone has no column for the progress, so it stands in the row. -->
-                <span v-if="jobProgressPercent(job.progress) !== null" class="mt-1.5 block max-w-40 space-y-1 sm:hidden">
+                <span class="block type-secondary sm:hidden">Created {{ relativeTime(job.created_at) }}</span>
+                <span v-if="jobProgressPercent(job.progress) !== null" class="mt-1.5 block space-y-1 sm:hidden">
                   <Progress :value="jobProgressPercent(job.progress)!" :label="`Progress: ${formatJobProgress(job.progress)}`" :bar-class="job.state === 'succeeded' ? 'bg-mark-ok' : undefined" class="h-1.5" />
                   <span class="block text-xs text-muted-foreground">{{ formatJobProgress(job.progress) }}</span>
                 </span>
@@ -249,7 +252,7 @@ const kindIcon = (job: JobStatusResponse) => (job.session_runtime !== undefined 
                 </span>
               </button>
             </td>
-            <td class="px-3 py-2.5 max-sm:px-5">
+            <td class="px-3 py-2.5 max-sm:hidden">
               <div class="flex items-center gap-1.5">
                 <JobStateBadge :state="job.state" />
                 <Badge state v-if="job.cancel_requested && !job.finished_at" variant="warn" size="sm">Canceling</Badge>

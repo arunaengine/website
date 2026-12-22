@@ -251,14 +251,16 @@ const observedTogether = computed(() => {
   // A report of today needs no date.
   return new Date(at).toDateString() === new Date().toDateString() ? formatClock(at) : [...times][0]!
 })
+const idle = ({ reserved, demand_groups }: ComputeSnapshotsResponse['nodes'][number]) =>
+  !reserved.count && !reserved.cpu_cores && !reserved.ram_bytes && !reserved.disk_bytes && !demand_groups
 /** The figures of one node as a line, for a window without room for columns. */
-const nodeLine = (node: ComputeSnapshotsResponse['nodes'][number]) => spaced([
+const nodeLine = (node: ComputeSnapshotsResponse['nodes'][number]) => (idle(node) ? 'Nothing reserved' : spaced([
   `${formatNumber(node.reserved.count)} ${node.reserved.count === 1 ? 'run' : 'runs'}`,
   `${formatNumber(node.reserved.cpu_cores)} cores`,
   `${formatBytes(node.reserved.ram_bytes)} RAM`,
   `${formatBytes(node.reserved.disk_bytes)} disk`,
   `Demand ${formatNumber(node.demand_groups)} ${node.demand_groups === 1 ? 'group' : 'groups'}`,
-].map((part) => part.replaceAll(' ', '\u00a0')))
+].map((part) => part.replaceAll(' ', '\u00a0'))))
 const groupFacts = computed(() => {
   const group = snapshots.value?.group
   if (!group) return []
