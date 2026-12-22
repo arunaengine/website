@@ -238,8 +238,8 @@ const typedOk = computed(
 const quotaNote = computed(() => {
   const bytes = request.value?.bytes
   return bytes === undefined
-    ? 'Keeps counting toward the quota'
-    : `${formatBinary(bytes)} keep counting toward the quota`
+    ? 'Keeps its part of the quota'
+    : `Keeps using ${formatBinary(bytes)} of the quota`
 })
 // A whole file names no version, so this outcome asks for one before it runs.
 const picksVersion = computed(

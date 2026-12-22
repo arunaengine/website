@@ -460,7 +460,7 @@ describe('delete dialog', () => {
       key: 'a.txt',
       bytes: 1024,
     })
-    expect(content(root)).toContain('1.0\u00a0KiB keep counting toward the quota')
+    expect(content(root)).toContain('Keeps using 1.0\u00a0KiB of the quota')
 
     await click(confirmButton(root))
 
