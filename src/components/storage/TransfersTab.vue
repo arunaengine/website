@@ -78,16 +78,16 @@ const stagingOpen = ref(false)
         <template #hint><InfoHint :label="OWN_ONLY" name="About My transfers" /></template>
         None
         <template #action>
-          <TransferAdd v-if="!readsOnly" :staging="mayStage" @sync="syncOpen = true" @stage="stagingOpen = true" />
           <RefreshButton :busy="false" sr-label="Reload the transfers" @click="reload" />
+          <TransferAdd v-if="!readsOnly" :staging="mayStage" @sync="syncOpen = true" @stage="stagingOpen = true" />
         </template>
       </SettingRow>
     </div>
     <SectionHeading v-else title="My transfers" :icon="ArrowLeftRight" :info="OWN_ONLY">
       <template #actions>
         <OptionToggle v-if="filterable" v-model="kind" :options="KINDS" aria-label="Which transfers to show" />
-        <TransferAdd v-if="!readsOnly" :staging="mayStage" @sync="syncOpen = true" @stage="stagingOpen = true" />
         <RefreshButton :busy="false" sr-label="Reload the transfers" @click="reload" />
+        <TransferAdd v-if="!readsOnly" :staging="mayStage" @sync="syncOpen = true" @stage="stagingOpen = true" />
       </template>
     </SectionHeading>
 

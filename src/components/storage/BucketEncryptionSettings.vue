@@ -137,19 +137,19 @@ async function confirm() {
   <div class="divide-y divide-border-subtle" data-encryption-settings>
       <SettingRow label="Encryption" :icon="status.mode === 'off' ? LockOpen : Lock">
         <template #hint><slot name="hint" /></template>
-        <Select v-model="mode" class="w-60" :options="options(MODE_LABEL)" aria-label="Encryption mode" />
+        <Select v-model="mode" class="w-60 text-foreground" :options="options(MODE_LABEL)" aria-label="Encryption mode" />
         <slot name="state" />
       </SettingRow>
       <!-- An unlock only means something where people hold the key. -->
       <SettingRow v-if="mode !== 'node_managed' && mode !== 'off'" label="Longest unlock" :icon="Timer">
-        <Select v-model="maxUnlock" class="w-60" :options="maxUnlockOptions(status.max_unlock_ms)" aria-label="Longest unlock" />
+        <Select v-model="maxUnlock" class="w-60 text-foreground" :options="maxUnlockOptions(status.max_unlock_ms)" aria-label="Longest unlock" />
       </SettingRow>
       <template v-if="mode !== 'off'">
         <SettingRow label="Cipher" :icon="Binary">
-          <Select v-model="cipher" class="w-60" :options="options(CIPHER_LABEL)" aria-label="Cipher" />
+          <Select v-model="cipher" class="w-60 text-foreground" :options="options(CIPHER_LABEL)" aria-label="Cipher" />
         </SettingRow>
         <SettingRow label="Block keys" :icon="Blocks">
-          <Select v-model="blockKeys" class="w-60" :options="options(BLOCK_KEYS_LABEL)" aria-label="Block keys" />
+          <Select v-model="blockKeys" class="w-60 text-foreground" :options="options(BLOCK_KEYS_LABEL)" aria-label="Block keys" />
         </SettingRow>
       </template>
       <slot />
