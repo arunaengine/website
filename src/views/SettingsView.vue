@@ -45,7 +45,7 @@ import { apiOrigin } from '@/lib/api'
 import { isDesktop } from '@/lib/desktop'
 import { errorMessage, formatNumber } from '@/lib/utils'
 import { computed, defineAsyncComponent, ref, watch } from 'vue'
-import { Bell, Check, ChevronDown, ChevronRight, CircleSlash2, Eye, KeyRound, Laptop, Link2, ListChecks, Lock, LogIn, Monitor, Moon, Palette, Save, Sparkles, Sun, Unplug, UserRound } from '@lucide/vue'
+import { Bell, Check, ChevronDown, CircleSlash2, Eye, KeyRound, Laptop, Link2, ListChecks, Lock, LogIn, Monitor, Moon, Palette, Save, Sparkles, Sun, Unplug, UserRound } from '@lucide/vue'
 import { SETTINGS_TAB_ANCHORS } from '@/components/layout/nav'
 import { asyncChunkError } from '@/lib/chunk-recovery'
 
@@ -338,12 +338,12 @@ const { mode: appearance, resolved: resolvedTheme, setTheme } = useTheme()
           <div v-if="isAuthenticated && userInfo" class="border-b border-border-subtle px-5 py-3">
             <button
               type="button"
-              class="flex items-center gap-1.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
+              class="flex w-full items-center gap-3 text-left text-sm font-medium text-foreground"
               :aria-expanded="identityOpen"
               @click="identityOpen = !identityOpen"
             >
-              <ChevronRight :class="['h-3.5 w-3.5 transition-transform', identityOpen && 'rotate-90']" />
-              Identity details
+              <span class="flex-1">Identity details</span>
+              <ChevronDown class="size-4 shrink-0 text-muted-foreground transition-transform" :class="identityOpen ? 'rotate-180' : ''" aria-hidden="true" />
             </button>
             <div v-if="identityOpen" class="mt-2 flex items-start gap-2 rounded-md border border-border bg-muted/30 px-3 py-2">
               <div class="min-w-0 flex-1">

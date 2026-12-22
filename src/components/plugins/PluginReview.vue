@@ -3,7 +3,7 @@
 // group admin approves with the grants route; Reject moves the install back to the newest earlier
 // version that runs with the rights it holds (the node has no reject route and keeps no note).
 import { computed, ref, watch } from 'vue'
-import { ClipboardCheck, GitCompareArrows } from '@lucide/vue'
+import { ChevronDown, ClipboardCheck, GitCompareArrows } from '@lucide/vue'
 import Button from '@/components/ui/Button.vue'
 import DetailDialog from '@/components/ui/DetailDialog.vue'
 import DetailList from '@/components/ui/DetailList.vue'
@@ -193,8 +193,8 @@ function readAgain() {
           <li v-for="permission in missing" :key="permission">{{ rightWord(permission) }}: required, on all of {{ groupName }}.</li>
         </ul>
       </section>
-      <details v-if="after">
-        <summary class="w-fit cursor-pointer text-[13px] font-medium text-primary">Everything it may do after the approval</summary>
+      <details v-if="after" class="group/after">
+        <summary class="flex cursor-pointer list-none items-center gap-3 text-sm font-medium text-foreground"><span class="flex-1">Everything it may do after the approval</span><ChevronDown class="size-4 shrink-0 text-muted-foreground transition-transform group-open/after:rotate-180" aria-hidden="true" /></summary>
         <div class="mt-3"><SummaryView :summary="after" :group="group" :group-name="groupName" /></div>
       </details>
     </div>

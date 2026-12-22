@@ -22,7 +22,7 @@ import {
   type RegistryRealm,
 } from '@/lib/federation/realms'
 import { errorMessage, relativeTime } from '@/lib/utils'
-import { BadgeCheck, ChevronRight, Globe2, Plus, RefreshCw, Search, ShieldQuestion, Star } from '@lucide/vue'
+import { BadgeCheck, ChevronDown, Globe2, Plus, RefreshCw, Search, ShieldQuestion, Star } from '@lucide/vue'
 import IconTile from '@/components/ui/IconTile.vue'
 
 // `checkPick: false` hands a chosen realm on at the click, so a popup can open at once; the
@@ -216,11 +216,11 @@ function addAddress() {
     <div class="my-1 h-px bg-border" />
     <button
       type="button"
-      class="flex w-full items-center gap-1.5 rounded-md px-2.5 py-2 text-left text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+      class="flex w-full items-center gap-3 text-left text-sm font-medium text-foreground rounded-md px-2.5 py-2 transition-colors hover:bg-muted"
       :aria-expanded="advancedOpen"
       @click="advancedOpen = !advancedOpen"
     >
-      <ChevronRight :class="['h-3.5 w-3.5 transition-transform', advancedOpen && 'rotate-90']" /> Advanced
+      <span class="flex-1">Advanced</span> <ChevronDown class="size-4 shrink-0 text-muted-foreground transition-transform" :class="advancedOpen ? 'rotate-180' : ''" aria-hidden="true" />
     </button>
     <form v-if="advancedOpen" class="px-2.5 pb-2" @submit.prevent="addAddress">
       <label for="realm-picker-address" class="text-xs font-medium text-foreground">Realm address</label>

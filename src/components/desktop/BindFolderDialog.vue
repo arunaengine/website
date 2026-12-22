@@ -24,7 +24,7 @@ import type { BindSource } from '@/lib/bindSource'
 import { placeName } from '@/lib/bucketPlace'
 import type { FolderMode, SyncedFolder } from '@/lib/deviceApi'
 import { errorMessage } from '@/lib/utils'
-import { ArrowDown, ArrowLeft, ArrowLeftRight, ArrowRight, ArrowUp, ChevronRight, Folder, FolderOpen, FolderSync, Link, Package } from '@lucide/vue'
+import { ArrowDown, ArrowLeft, ArrowLeftRight, ArrowRight, ArrowUp, ChevronDown, Folder, FolderOpen, FolderSync, Link, Package } from '@lucide/vue'
 
 // A bucket a page already knows; newBucket marks one that New bucket asked for.
 const props = defineProps<{
@@ -263,8 +263,8 @@ async function submit(): Promise<void> {
         </div>
 
         <details class="group surface-inline px-3 py-2">
-          <summary class="flex cursor-pointer list-none items-center gap-2 text-xs font-medium text-foreground">
-            <ChevronRight class="h-3.5 w-3.5 transition-transform group-open:rotate-90" /> More options
+          <summary class="flex cursor-pointer list-none items-center gap-3 text-sm font-medium text-foreground">
+            <span class="flex-1">More options</span> <ChevronDown class="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden="true" />
           </summary>
           <div class="mt-3 space-y-3">
             <label class="block">

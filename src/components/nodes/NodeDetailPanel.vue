@@ -7,7 +7,7 @@ import { nodeName, statusProblem, statusVariant } from './node-display'
 import { nodeApiBase, type NodeProbe } from './node-probe'
 import type { RealmNodeInfo } from '@/lib/api'
 import { formatBytes, formatNumber } from '@/lib/utils'
-import { TriangleAlert } from '@lucide/vue'
+import { ChevronDown, TriangleAlert } from '@lucide/vue'
 
 defineProps<{
   node: RealmNodeInfo
@@ -70,8 +70,8 @@ defineProps<{
     </div>
 
     <!-- Labels are for admins; they wait folded until asked for. -->
-    <details v-if="Object.keys(node.info?.labels ?? {}).length" class="border-t border-border-subtle pt-3">
-      <summary class="cursor-pointer font-display text-sm font-medium text-foreground">Labels ({{ Object.keys(node.info?.labels ?? {}).length }})</summary>
+    <details v-if="Object.keys(node.info?.labels ?? {}).length" class="group/labels border-t border-border-subtle pt-3">
+      <summary class="flex cursor-pointer list-none items-center gap-3 text-sm font-medium text-foreground"><span class="flex-1">Labels ({{ Object.keys(node.info?.labels ?? {}).length }})</span><ChevronDown class="size-4 shrink-0 text-muted-foreground transition-transform group-open/labels:rotate-180" aria-hidden="true" /></summary>
       <ul class="mt-1.5 space-y-0.5 font-mono text-xs text-foreground/90">
         <li v-for="(value, key) in node.info?.labels" :key="key" class="break-all">{{ key }}={{ value }}</li>
       </ul>

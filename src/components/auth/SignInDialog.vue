@@ -20,7 +20,7 @@ import { useAuth } from '@/composables/useAuth'
 import { loginWithRealm } from '@/composables/useFederation'
 import { featureEnabled, type LoginOption } from '@/lib/config'
 import type { VerifiedRealm } from '@/lib/federation/descriptor'
-import { ChevronRight, Globe2, LogIn, RefreshCw } from '@lucide/vue'
+import { ChevronDown, Globe2, LogIn, RefreshCw } from '@lucide/vue'
 
 const { signIn } = useAuth()
 const { realm, realmInfo } = useAruna()
@@ -133,12 +133,12 @@ async function loginElsewhere(home: VerifiedRealm) {
       <div class="border-t border-border-subtle pt-3">
         <button
           type="button"
-          class="flex items-center gap-1.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
+          class="flex w-full items-center gap-3 text-left text-sm font-medium text-foreground"
           :aria-expanded="secretOpen"
           @click="secretOpen = !secretOpen"
         >
-          <ChevronRight :class="['h-3.5 w-3.5 transition-transform', secretOpen && 'rotate-90']" />
-          Claim initial administrator
+          <span class="flex-1">Claim initial administrator</span>
+          <ChevronDown class="size-4 shrink-0 text-muted-foreground transition-transform" :class="secretOpen ? 'rotate-180' : ''" aria-hidden="true" />
         </button>
         <div v-if="secretOpen" class="mt-3">
           <label class="text-xs font-medium text-foreground" for="signin-dialog-onboarding-secret">Onboarding secret</label>

@@ -8,7 +8,7 @@ import Notice from '@/components/ui/Notice.vue'
 import { useAruna } from '@/composables/useAruna'
 import { useAuth } from '@/composables/useAuth'
 import { featureEnabled } from '@/lib/config'
-import { ChevronRight, LogIn } from '@lucide/vue'
+import { ChevronDown, LogIn } from '@lucide/vue'
 
 // `compact` is the slim banner the dashboard shows guests; the sign-in page keeps the full frame.
 const props = defineProps<{ compact?: boolean }>()
@@ -82,12 +82,12 @@ function startSignIn() {
         <div v-if="!props.compact" class="border-t border-border-subtle pt-3">
           <button
             type="button"
-            class="flex items-center gap-1.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
+            class="flex w-full items-center gap-3 text-left text-sm font-medium text-foreground"
             :aria-expanded="secretOpen"
             @click="secretOpen = !secretOpen"
           >
-            <ChevronRight :class="['h-3.5 w-3.5 transition-transform', secretOpen && 'rotate-90']" />
-            Claim initial administrator
+            <span class="flex-1">Claim initial administrator</span>
+            <ChevronDown class="size-4 shrink-0 text-muted-foreground transition-transform" :class="secretOpen ? 'rotate-180' : ''" aria-hidden="true" />
           </button>
           <div v-if="secretOpen" class="mt-3">
             <label class="text-xs font-medium text-foreground" for="signin-onboarding-secret">Onboarding secret</label>

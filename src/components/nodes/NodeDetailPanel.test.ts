@@ -28,7 +28,7 @@ describe('node details', () => {
     const html = await renderToString(createSSRApp({ render: () => h(NodeDetailPanel, { node, probe: { state: 'ok', latencyMs: 41.6 } as never }) }))
     const text = html.replace(/<!--[^>]*-->/g, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ')
 
-    expect(html).toMatch(/<details[^>]*>\s*<summary[^>]*>Labels \(2\)<\/summary>/)
+    expect(html).toMatch(/<details[^>]*>\s*<summary[^>]*><span[^>]*>Labels \(2\)<\/span>/)
     expect(text).toContain('name=Giessen storage aruna-engine.org/tier=hot')
     expect(text).toContain('Latency 42 ms')
     for (const repeated of ['Kind', 'Connection', 'Present']) expect(text).not.toContain(repeated)

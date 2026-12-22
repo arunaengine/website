@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { ChevronRight, Globe, Plus, X } from '@lucide/vue'
+import { ChevronDown, Globe, Plus, X } from '@lucide/vue'
 import Button from '@/components/ui/Button.vue'
 import Input from '@/components/ui/Input.vue'
 import OptionToggle from '@/components/ui/OptionToggle.vue'
@@ -273,14 +273,15 @@ async function submit() {
           <div class="mt-4">
             <button
               type="button"
-              class="flex w-full items-center gap-1 text-left text-xs font-medium text-foreground/80 hover:text-foreground"
+              class="flex w-full items-center gap-3 text-left text-sm font-medium text-foreground"
+              :aria-expanded="showRaw"
               @click="showRaw = !showRaw"
             >
-              <ChevronRight :class="['h-3.5 w-3.5 shrink-0 transition-transform', showRaw && 'rotate-90']" />
               Technical details
-              <span class="text-xs font-normal text-muted-foreground">
+              <span class="flex-1 text-xs font-normal text-muted-foreground">
                 {{ grants.length }} {{ grants.length === 1 ? 'path' : 'paths' }}
               </span>
+              <ChevronDown class="size-4 shrink-0 text-muted-foreground transition-transform" :class="showRaw ? 'rotate-180' : ''" aria-hidden="true" />
             </button>
             <div v-if="showRaw" class="mt-2 rounded-md border border-border bg-muted/20 p-3">
               <p class="break-all font-mono text-xs text-muted-foreground">{{ prefix }}</p>

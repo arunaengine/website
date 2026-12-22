@@ -3,7 +3,7 @@
 // where its feature is in effect, read against every node; groups and nodes are one dialog further.
 import { computed, onBeforeUnmount, onMounted, ref, type Component } from 'vue'
 import { onBeforeRouteLeave, onBeforeRouteUpdate, RouterLink, useRouter, type RouteLocationNormalized } from 'vue-router'
-import { Ellipsis, RefreshCw, Save, SlidersHorizontal } from '@lucide/vue'
+import { ChevronDown, Ellipsis, RefreshCw, Save, SlidersHorizontal } from '@lucide/vue'
 import Button from '@/components/ui/Button.vue'
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
 import Dialog from '@/components/ui/Dialog.vue'
@@ -215,7 +215,7 @@ function confirmDiscard() {
     </section>
 
     <details v-if="olderRows.length" class="group">
-      <summary class="cursor-pointer type-section-title">Older portal switches</summary>
+      <summary class="flex cursor-pointer list-none items-center gap-3 text-sm font-medium text-foreground"><span class="flex-1">Older portal switches</span><ChevronDown class="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden="true" /></summary>
       <p class="mb-3 mt-3 text-xs text-muted-foreground">
         Portals before this one read this list for their own menus. This portal follows the feature policy above. Its Runs switch follows the realm setting of Runs.
       </p>

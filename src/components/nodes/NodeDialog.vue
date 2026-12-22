@@ -41,7 +41,7 @@ import { formatCount } from '@/lib/formatCount'
 import { LOCATION_AFFINITY_KEY } from '@/lib/placement'
 import { isActiveTesState } from '@/lib/tes'
 import { formatBytes, relativeTime, truncateMiddle } from '@/lib/utils'
-import { ChevronRight, Clock, Cpu, Database, HardDrive, Package, Server, WifiOff, Workflow, List } from '@lucide/vue'
+import { ChevronDown, ChevronRight, Clock, Cpu, Database, HardDrive, List, Package, Server, WifiOff, Workflow } from '@lucide/vue'
 
 // `stale`: the realm's last answer failed, so what the list says about now is unknown.
 const props = defineProps<{ nodeId: string; stale?: boolean }>()
@@ -371,13 +371,13 @@ const bucketLink = (hit: BucketSearchHit) => ({
 
         <!-- Placement, labels, addresses and probes for whoever needs them. -->
         <details class="surface group">
-          <summary class="cursor-pointer select-none px-5 py-3 text-sm font-medium text-muted-foreground hover:text-foreground">For developers</summary>
+          <summary class="flex cursor-pointer list-none items-center gap-3 text-sm font-medium text-foreground px-5 py-3 hover:bg-muted/40"><span class="flex-1">For developers</span><ChevronDown class="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden="true" /></summary>
           <div class="border-t border-border-subtle p-5">
             <NodeDetailPanel :node="node" :is-local="isLocal" :probe="probe" hide-name />
           </div>
         </details>
         <details v-if="$slots.services" class="surface group">
-          <summary class="cursor-pointer select-none px-5 py-3 text-sm font-medium text-muted-foreground hover:text-foreground">Services and versions</summary>
+          <summary class="flex cursor-pointer list-none items-center gap-3 text-sm font-medium text-foreground px-5 py-3 hover:bg-muted/40"><span class="flex-1">Services and versions</span><ChevronDown class="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden="true" /></summary>
           <div class="border-t border-border-subtle p-5"><slot name="services" /></div>
         </details>
       </template>

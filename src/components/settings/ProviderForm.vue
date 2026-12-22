@@ -25,7 +25,7 @@ import {
 } from '@/lib/assistant/browserProviders'
 import { OPENAI_MODELS, modelSuggestions, normalizeModelId } from '@/lib/assistant/modelOptions'
 import { errorMessage } from '@/lib/utils'
-import { ArrowLeft, ChevronRight, Plus, X } from '@lucide/vue'
+import { ArrowLeft, ChevronDown, ChevronRight, Plus, X } from '@lucide/vue'
 
 const props = defineProps<{ provider?: AssistantProvider | null }>()
 const emit = defineEmits<{ (e: 'done'): void; (e: 'cancel'): void }>()
@@ -374,12 +374,12 @@ async function save() {
         <div v-if="kind.needsBaseUrl">
           <button
             type="button"
-            class="flex items-center gap-1.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
+            class="flex w-full items-center gap-3 text-left text-sm font-medium text-foreground"
             :aria-expanded="headersOpen"
             @click="headersOpen = !headersOpen"
           >
-            <ChevronRight :class="['size-3.5 transition-transform', headersOpen && 'rotate-90']" />
-            Custom headers
+            <span class="flex-1">Custom headers</span>
+            <ChevronDown class="size-4 shrink-0 text-muted-foreground transition-transform" :class="headersOpen ? 'rotate-180' : ''" aria-hidden="true" />
           </button>
           <div v-if="headersOpen" class="mt-2 space-y-2">
             <div v-for="(header, index) in headers" :key="index" class="flex items-center gap-2">
