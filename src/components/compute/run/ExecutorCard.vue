@@ -4,7 +4,6 @@
 import { computed, ref } from 'vue'
 import Button from '@/components/ui/Button.vue'
 import Input from '@/components/ui/Input.vue'
-import IconTile from '@/components/ui/IconTile.vue'
 import InfoHint from '@/components/ui/InfoHint.vue'
 import RunSection from '@/components/compute/run/RunSection.vue'
 import PathChips from '@/components/compute/run/PathChips.vue'
@@ -43,8 +42,8 @@ const {
 } = injectCustomRun()
 
 const MODES = [
-  { value: 'runtime', title: 'Script', name: 'Script runtime', hint: 'Python, JavaScript or Bash', icon: FileCode },
-  { value: 'custom', title: 'Container image', name: 'Container image', hint: 'Your image and command', icon: Container },
+  { value: 'runtime', title: 'Script', name: 'Script runtime', icon: FileCode },
+  { value: 'custom', title: 'Container image', name: 'Container image', icon: Container },
 ] as const
 // Paths that something covers say nothing new; only the open ones show, each with what would cover it.
 const openPaths = computed(() => commandPaths.value.filter((check) => check.fix))
@@ -92,58 +91,41 @@ function removeEnv(index: number) {
 <template>
   <RunSection id="section-executor" :icon="Wrench" title="Tool" :complete="complete" :untouched="!image.trim() && !commandLine.trim()" :check-label="checkLabel">
     <template #state>{{ stateText }}</template>
-    <div class="mb-5 grid gap-3 sm:grid-cols-2" role="group" aria-label="Kind of tool">
-      <button
+    <!-- The look of OptionToggle; each button keeps the longer name it is read out with. -->
+    <div class="inline-flex max-w-full gap-0.5 rounded-lg border border-border-subtle bg-muted p-0.5" role="group" aria-label="Kind of tool">
+      <Button
         v-for="mode in MODES"
         :key="mode.value"
         type="button"
-        class="surface flex items-center gap-3 rounded-xl p-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        :class="executorMode === mode.value ? 'surface-chosen' : 'hover:border-chosen-edge'"
+        variant="ghost"
+        size="sm"
+        :class="executorMode === mode.value ? 'bg-raised text-foreground shadow-[var(--raised-shadow)] hover:bg-raised hover:text-foreground [&>svg]:text-primary' : 'text-muted-foreground hover:bg-transparent hover:text-foreground'"
         :aria-pressed="executorMode === mode.value"
         :aria-label="mode.name"
         @click="executorMode !== mode.value && setMode(mode.value)"
       >
-        <IconTile :icon="mode.icon" tone="indigo" size="sm" />
-        <span class="min-w-0">
-          <span class="block text-sm font-semibold text-foreground">{{ mode.title }}</span>
-          <span class="block text-[13px] leading-[18px] text-muted-foreground">{{ mode.hint }}</span>
-        </span>
-      </button>
+        <component :is="mode.icon" class="size-3.5" />{{ mode.title }}
+      </Button>
     </div>
 
-    <fieldset v-if="executorMode === 'runtime'" class="mb-3.5">
-      <legend class="sr-only">Runtime</legend>
-      <div class="grid gap-2 sm:grid-cols-3">
+    <fieldset v-if="executorMode === 'runtime'" class="mt-4">
+      <legend class="text-xs font-medium text-foreground">Language</legend>
+      <div class="mt-1.5 flex flex-wrap gap-2">
         <label
           v-for="entry in runtimes"
           :key="entry.id"
-          class="flex cursor-pointer items-start gap-2.5 rounded-lg border p-3"
-          :class="runtimeId === entry.id ? 'surface surface-chosen' : 'border-border-subtle hover:border-chosen-edge'"
+          class="flex h-9 cursor-pointer items-center gap-2 rounded-lg border px-3 text-[13px] font-medium text-foreground"
+          :class="runtimeId === entry.id ? 'border-chosen-edge bg-chosen' : 'border-border hover:border-chosen-edge'"
+          :title="entry.hint"
         >
-          <input
-            class="sr-only"
-            type="radio"
-            name="run-runtime"
-            :value="entry.id"
-            :checked="runtimeId === entry.id"
-            @change="chooseRuntime(entry.id)"
-          />
-          <span
-            class="mt-0.5 flex size-3.5 shrink-0 items-center justify-center rounded-full border-[1.5px]"
-            :class="runtimeId === entry.id ? 'border-primary' : 'border-[var(--control-edge)]'"
-            aria-hidden="true"
-          >
-            <span v-if="runtimeId === entry.id" class="size-[7px] rounded-full bg-primary" />
-          </span>
-          <span class="min-w-0">
-            <span class="block text-[13px] font-semibold text-foreground">{{ entry.label }}</span>
-            <span class="block text-xs text-muted-foreground">{{ entry.hint }}</span>
-          </span>
+          <input type="radio" name="run-runtime" :value="entry.id" :checked="runtimeId === entry.id" @change="chooseRuntime(entry.id)" />
+          <span>{{ entry.label }}</span>
         </label>
       </div>
+      <p class="mt-1.5 text-xs text-muted-foreground">{{ runtimes.find((entry) => entry.id === runtimeId)?.hint }}</p>
     </fieldset>
 
-    <div data-tutorial="run-executor" class="grid items-start gap-x-5 gap-y-3 sm:grid-cols-2">
+    <div data-tutorial="run-executor" class="mt-4 grid items-start gap-x-5 gap-y-3 sm:grid-cols-2">
       <div class="min-w-0">
         <label for="run-image" class="flex items-center gap-1.5 text-xs font-medium text-foreground">
           <span>Image <span class="font-normal text-muted-foreground">Required</span></span>

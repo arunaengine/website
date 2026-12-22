@@ -98,7 +98,7 @@ const checkLabel = computed(() => {
     </template>
     <template #controls>
       <Button variant="outline" size="sm" @click="loadScriptOpen = true">
-        <FolderOpen class="size-3.5" /> Load existing script
+        <FolderOpen class="size-3.5" /> Load script
       </Button>
       <IconButton
         label="Remove script"
@@ -113,17 +113,16 @@ const checkLabel = computed(() => {
       This node does not advertise an S3 endpoint, so the portal cannot store the script.
     </Notice>
 
-    <div class="mb-3 grid items-start gap-2.5 sm:grid-cols-2 xl:grid-cols-[minmax(0,0.8fr)_minmax(0,1fr)_minmax(0,1.2fr)_minmax(0,1.7fr)]">
-      <div class="min-w-0">
+    <div class="mb-3 grid items-start gap-3 sm:grid-cols-2" :class="underRuntime ? 'xl:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_minmax(0,1.7fr)]' : 'xl:grid-cols-[minmax(0,0.8fr)_minmax(0,1fr)_minmax(0,1.2fr)_minmax(0,1.7fr)]'">
+      <!-- A script runtime fixes the language above. -->
+      <div v-if="!underRuntime" class="min-w-0">
         <label class="flex items-center gap-1.5 text-xs font-medium text-foreground">Language</label>
         <Select
-          v-if="!underRuntime"
           v-model="languageId"
           :options="languageOptions"
           class="mt-1 h-8 text-xs"
           aria-label="Language"
         />
-        <Input v-else :model-value="language.label" class="mt-1 h-8 text-xs" :disabled="true" aria-label="Language" />
       </div>
       <div class="min-w-0">
         <label for="run-script-path" class="flex items-center gap-1.5 text-xs font-medium text-foreground">Mounted at</label>
@@ -138,8 +137,8 @@ const checkLabel = computed(() => {
         <p v-if="!underRuntime" class="mt-1 text-xs text-muted-foreground">Call <code class="font-mono">{{ language.call }} {{ scriptPath }}</code></p>
       </div>
       <div class="min-w-0">
-        <BucketField v-if="!bucketsLoaded && bucketOptions.length" v-model="stagingBucket" label="Stored in bucket" :node-id="stagingNode" :group-id="groupId" @choose="rememberBucket" />
-        <label v-else class="flex items-center gap-1.5 text-xs font-medium text-foreground">Stored in bucket</label>
+        <BucketField v-if="!bucketsLoaded && bucketOptions.length" v-model="stagingBucket" label="Bucket" :node-id="stagingNode" :group-id="groupId" @choose="rememberBucket" />
+        <label v-else class="flex items-center gap-1.5 text-xs font-medium text-foreground">Bucket</label>
         <Select
           v-if="bucketsLoaded && bucketOptions.length"
           id="run-script-bucket"
@@ -206,7 +205,8 @@ const checkLabel = computed(() => {
 
     <div class="overflow-hidden rounded-md border border-border">
       <div class="flex items-center gap-2 border-b border-border-subtle bg-muted px-2.5 py-1.5">
-        <OptionToggle v-model="editorTab" :options="tabs" aria-label="Script editor tabs" />
+        <OptionToggle v-if="tabs.length > 1" v-model="editorTab" :options="tabs" aria-label="Script editor tabs" />
+        <span v-else class="font-mono text-xs text-muted-foreground">{{ language.file }}</span>
         <span class="flex-1" />
         <span v-if="dependencies.length" class="text-xs text-muted-foreground">
           Dependencies need network access.
@@ -214,7 +214,7 @@ const checkLabel = computed(() => {
       </div>
       <div v-if="editorTab === 'script'" data-tutorial="run-script" class="min-w-0">
         <Suspense>
-          <ScriptEditor v-model="script" :language="language.highlight" />
+          <ScriptEditor v-model="script" :language="language.highlight" class="rounded-none! border-0! shadow-none! ring-inset" />
           <template #fallback>
             <div class="grid h-40 place-items-center bg-field text-xs text-muted-foreground">Loading editor…</div>
           </template>

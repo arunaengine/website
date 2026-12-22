@@ -350,7 +350,6 @@ const ComputeSubmitView = compileClientComponent(new URL('./ComputeSubmitView.vu
   '@/components/compute/RerunPrefillNote.vue': moduleDefault(GenericStub),
   '@/components/compute/ComputeGates.vue': moduleDefault(ComputeGates),
   '@/components/data/CreateCredentialDialog.vue': moduleDefault(DialogStub),
-  '@/components/assistant/AskAiButton.vue': moduleDefault(GenericStub),
   '@/composables/useCustomRun': CustomRun,
   '@/composables/useGroupSelection': GroupSelection,
   '@/composables/useDatabases': { useDatabases: () => ({ rows: databaseRows, state: ref('ready'), ensure: () => {} }) },

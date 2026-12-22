@@ -175,11 +175,11 @@ describe('script card', () => {
     mounted.app.unmount()
   })
 
-  it('locks the language and the mount path under a runtime', async () => {
+  it('locks the mount path and leaves the language to the runtime', async () => {
     const mounted = await mountApp(ScriptCard)
 
     expect(input(mounted.root, 'aria-label', 'Mounted at').props.disabled).toBe(true)
-    expect(input(mounted.root, 'aria-label', 'Language').props.disabled).toBe(true)
+    expect(() => input(mounted.root, 'aria-label', 'Language')).toThrow()
     mounted.app.unmount()
   })
 

@@ -14,7 +14,6 @@ import DialogTitle from '@/components/ui/DialogTitle.vue'
 import DialogDescription from '@/components/ui/DialogDescription.vue'
 import Notice from '@/components/ui/Notice.vue'
 import Spinner from '@/components/ui/Spinner.vue'
-import AskAiButton from '@/components/assistant/AskAiButton.vue'
 import ComputeGates from '@/components/compute/ComputeGates.vue'
 import NotebookCellView from '@/components/notebook/NotebookCell.vue'
 import NotebookCapture from '@/components/notebook/NotebookCapture.vue'
@@ -60,7 +59,6 @@ provideNotebookBridge(createNotebookBridge(notebook, session))
 
 // The chat belongs to this notebook alone, so reopening it never resumes the
 // conversation about another one.
-const assistantSubject = computed(() => `the notebook ${bucket.value}/${key.value}`)
 
 const autosaveTimer = ref<ReturnType<typeof setInterval> | null>(null)
 const sessionBar = ref<InstanceType<typeof NotebookSessionBar> | null>(null)
@@ -230,7 +228,6 @@ const savedLabel = computed(() => {
         </span>
       </template>
       <template #actions>
-        <AskAiButton prompt="Help me with this notebook." :subject="assistantSubject" />
         <Button variant="outline" size="sm" @click="changing = true"><ArrowLeft class="h-4 w-4" /> Change notebook</Button>
       </template>
     </PageHeader>
