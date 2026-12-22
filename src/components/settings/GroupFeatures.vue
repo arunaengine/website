@@ -16,7 +16,6 @@ import DropdownMenuContent from '@/components/ui/DropdownMenuContent.vue'
 import DropdownMenuItem from '@/components/ui/DropdownMenuItem.vue'
 import DropdownMenuTrigger from '@/components/ui/DropdownMenuTrigger.vue'
 import Notice from '@/components/ui/Notice.vue'
-import OptionToggle from '@/components/ui/OptionToggle.vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
 import Select from '@/components/ui/Select.vue'
 import Spinner from '@/components/ui/Spinner.vue'
@@ -27,7 +26,7 @@ import { useFeatureNodes } from '@/composables/useFeatureNodes'
 import { useFeaturePolicy } from '@/composables/useFeaturePolicy'
 import { usePortalFeatures } from '@/composables/usePortalFeatures'
 import type { FeaturePolicy, FeatureState } from '@/lib/api'
-import { endWords, groupSentence, resolveFeature, settingOf, switchOn } from '@/lib/featurePolicy'
+import { endWords, groupSentence, resolveFeature, settingOf } from '@/lib/featurePolicy'
 import { FEATURE_GROUPS, FEATURE_KEEPS, featureInfo, type FeatureInfo } from '@/lib/features'
 
 const props = defineProps<{ groupId: string; groupName: string }>()
@@ -88,7 +87,7 @@ function settingWord(info: FeatureInfo): string {
   if (admin.value) return ''
   const decided = nodes.cells(info.node).find((cell) => cell && ['group', 'realm', 'default'].includes(cell.reason))
   const answered = nodes.cells(info.node).filter((cell) => cell && cell.state !== 'unknown')
-  if (!decided) return answered.length && answered.every((cell) => cell?.reason === 'dependency') ? '' : 'Not known'
+  if (!decided) return answered.length && answered.every((cell) => cell?.reason === 'dependency') ? '' : 'Not reported'
   return decided.reason === 'group' ? (decided.state === 'on' ? 'On' : 'Off') : `Inherit (${decided.state})`
 }
 
@@ -99,14 +98,13 @@ function ownValue(info: FeatureInfo, policyView: FeaturePolicy | null): string |
   return own === undefined ? 'realm' : own ? 'on' : 'off'
 }
 
-const CHOICES = [
-  { value: 'realm', label: 'Inherit' },
+/** The three settings; the first one carries what a group without its own setting gets. */
+const choices = (info: FeatureInfo) => [
+  { value: 'realm', label: `Inherit (${resolveFeature(current.value, info.node, null, [], legacyCompute.value).on ? 'on' : 'off'})` },
   { value: 'on', label: 'On' },
   { value: 'off', label: 'Off' },
 ]
 const setOwn = (info: FeatureInfo, value: string) => policy.setGroup(info.node, props.groupId, value as 'realm' | 'on' | 'off', !info.offByDefault)
-/** What a group without its own setting gets, worth a word only when it is off. */
-const inheritsOff = (info: FeatureInfo) => admin.value && ownValue(info, current.value) === 'realm' && !switchOn(current.value, info.node, legacyCompute.value)
 
 function unsaved(info: FeatureInfo) {
   const top = (view: FeaturePolicy | null) => {
@@ -152,23 +150,19 @@ function confirmDiscard() {
 
     <Spinner v-if="nodes.loading.value && !nodes.list.value.some((node) => node.answer)" label="Asking each node which features are on" show-label />
     <section v-else aria-labelledby="group-features-heading">
-      <SectionHeading id="group-features-heading" title="Features" :icon="SlidersHorizontal" :level="3" info="Inherit follows the realm. On and Off set it for this group only." />
+      <SectionHeading id="group-features-heading" title="Group features" :icon="SlidersHorizontal" :level="3" info="Inherit follows the realm. On and Off set it for this group only." />
       <div class="surface">
-        <FeatureList opens @open="(info) => (inspecting = info)">
+        <FeatureList @open="(info) => (inspecting = info)">
           <template #state="{ info }">
             <span v-if="line(info)" class="text-status-warn">{{ line(info) }}</span>
-            <span v-else-if="inheritsOff(info)" class="text-muted-foreground">Off in the realm</span>
             <span v-if="unsaved(info)" class="font-medium text-primary">Not saved</span>
             <span v-else-if="moved(info)" class="font-medium text-primary">Changes with {{ featureInfo(info.needs!)?.label }}</span>
             <RouterLink v-if="hidden(info.key)" :to="{ name: 'settings', query: { tab: 'appearance' } }" class="text-primary hover:underline">Hidden by you</RouterLink>
           </template>
           <template #control="{ info }">
             <span v-if="admin && ownValue(info, current) === null" class="whitespace-nowrap text-[13px] text-muted-foreground">Off for all groups</span>
-            <template v-else-if="admin">
-              <OptionToggle class="max-sm:hidden" :model-value="ownValue(info, current)!" :options="CHOICES" :aria-label="`Setting of ${groupName} for ${info.label}`" @update:model-value="(value: string) => setOwn(info, value)" />
-              <!-- A phone has no room for three buttons beside the name. -->
-              <Select class="h-8 w-24 sm:hidden" :model-value="ownValue(info, current)!" :options="CHOICES" :aria-label="`Setting of ${groupName} for ${info.label}`" @update:model-value="(value: string) => setOwn(info, value)" />
-            </template>
+            <!-- An inherited setting is quiet text, so the ones of this group stand out. -->
+            <Select v-else-if="admin" class="h-8 w-32 max-sm:w-28 max-sm:px-2" :class="ownValue(info, current) === 'realm' ? 'border-transparent bg-transparent text-muted-foreground shadow-none' : ''" :model-value="ownValue(info, current)!" :options="choices(info)" :aria-label="`Setting of ${groupName} for ${info.label}`" @update:model-value="(value: string) => setOwn(info, value)" />
             <span v-else-if="settingWord(info)" class="whitespace-nowrap text-[13px] text-muted-foreground">{{ settingWord(info) }}</span>
             <DropdownMenu>
               <DropdownMenuTrigger as-child>

@@ -20,7 +20,7 @@ import { activeGroupId } from '@/composables/useGroupSelection'
 import { usePortalFeatures } from '@/composables/usePortalFeatures'
 import type { FeatureState } from '@/lib/api'
 import { endWords, groupSentence, reasonWords } from '@/lib/featurePolicy'
-import { FEATURE_GROUPS, featureAvailable, featureVerb, type FeatureInfo } from '@/lib/features'
+import { FEATURE_GROUPS, featureAvailable, featureInfo, featureVerb, type FeatureInfo } from '@/lib/features'
 
 const { userInfo, myGroups } = useAruna()
 const { hidden, olderHidden, setHidden } = usePortalFeatures()
@@ -75,12 +75,12 @@ const sameEverywhere = computed(() => {
 
 <template>
   <section aria-labelledby="features-heading">
-    <SectionHeading id="features-heading" title="Features" :icon="SlidersHorizontal" :level="3" :info="`Hiding a feature affects only your view${groupName ? ` of ${groupName}` : ''}. Running work continues.`" />
+    <SectionHeading id="features-heading" title="Shown to me" :icon="SlidersHorizontal" :level="3" :info="`Hiding a feature affects only your view${groupName ? ` of ${groupName}` : ''}. Running work continues.`" />
     <Notice v-if="unknownNodes.length" tone="warning" class="mb-3" :title="`${unknownNodes.join(', ')}: not known right now.`">
       <p>The node cannot read the realm settings or did not answer. What it has on is not known.</p>
       <Button v-if="nodes.silent.value.length" size="sm" variant="outline" class="mt-2" @click="nodes.retry()"><RefreshCw class="h-3.5 w-3.5" /> Ask again</Button>
     </Notice>
-    <FeatureList class="surface" :groups="groups">
+    <FeatureList class="surface" :groups="groups" @open="(info) => (why = info)">
       <template #state="{ info }">
         <span v-if="offHere(info)" class="text-muted-foreground">{{ offWords(info) }}</span>
         <span v-if="differ(info)" class="text-status-warn">{{ differ(info) }}</span>
@@ -101,8 +101,8 @@ const sameEverywhere = computed(() => {
     <Dialog :open="Boolean(why)" @update:open="(open: boolean) => !open && (why = null)">
       <DialogContent v-if="why" :class="sameEverywhere || olderOff(why) ? 'max-w-md' : 'max-w-2xl'">
         <DialogHeader>
-          <DialogTitle :icon="(why.icon as Component)">{{ why.label }} {{ featureVerb(why) }} off</DialogTitle>
-          <DialogDescription :class="why.description ? '' : 'sr-only'">{{ why.description ?? why.label }}</DialogDescription>
+          <DialogTitle :icon="(why.icon as Component)">{{ offHere(why) ? `${why.label} ${featureVerb(why)} off` : why.label }}</DialogTitle>
+          <DialogDescription :class="why.description || why.needs ? '' : 'sr-only'">{{ [why.description, why.needs && `Needs ${featureInfo(why.needs)?.label}.`].filter(Boolean).join(' ') || why.label }}</DialogDescription>
         </DialogHeader>
         <p v-if="olderOff(why)" class="text-sm text-foreground">A realm admin hid {{ why.label }} from members with an older portal switch. Ask a realm admin to turn {{ featureVerb(why) === 'are' ? 'them' : 'it' }} on.</p>
         <p v-else-if="sameEverywhere" class="text-sm text-foreground">{{ reasonWords(why, whyCells[0]!, nodes.list.value[0]?.name ?? 'This node', groupName) }}</p>

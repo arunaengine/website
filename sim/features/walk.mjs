@@ -170,7 +170,8 @@ await check('Maria sets Workflows on for Plant genomics on the group page', asyn
 // The draft lives in the page, so Admin and the group tab are reached by links and Back, not reloads.
 const groupRow = (session, label) => session.page.getByRole('listitem').filter({ has: session.page.getByRole('button', { name: label, exact: true }) })
 const groupSetting = async (session, label, option) => {
-  await session.page.getByRole('group', { name: `Setting of Plant genomics for ${label}` }).getByRole('button', { name: option, exact: true }).click()
+  await session.page.getByRole('combobox', { name: `Setting of Plant genomics for ${label}` }).click()
+  await session.page.getByRole('option', { name: new RegExp(`^${option}\\b`) }).click()
 }
 const perNode = async (session, label) => {
   await session.page.getByRole('button', { name: `More for ${label}` }).click()
@@ -276,7 +277,7 @@ await check('Lena opens the realm settings and sees her group read-only', async 
   await lena.page.getByRole('link', { name: /Features of / }).click()
   await lena.settle()
   await shot(lena, 'group-features-member')
-  const selects = await lena.page.getByRole('group', { name: /^Setting of / }).count()
+  const selects = await lena.page.getByRole('combobox', { name: /^Setting of / }).count()
   const saves = await lena.page.getByRole('main').getByRole('button', { name: 'Save', exact: true }).count()
   return (selects === 0 && saves === 0 && (await has(lena, 'Inherit (on)'))) || `selects ${selects}, saves ${saves}`
 })

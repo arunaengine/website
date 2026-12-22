@@ -163,14 +163,14 @@ function confirmDiscard() {
     <section v-else aria-labelledby="features-heading">
       <SectionHeading
         id="features-heading"
-        title="Features"
+        title="Realm features"
         :icon="SlidersHorizontal"
         :level="3"
         :info="`The realm sets the default. A group setting wins over it, a node can turn a feature off for itself, and a person can only hide what is on.${readOnly ? ' Only realm admins change this page.' : ''}`"
       >
       </SectionHeading>
       <div class="surface">
-        <FeatureList opens @open="(info) => (details = info)">
+        <FeatureList @open="(info) => (details = info)">
           <template #state="{ info }">
             <span v-if="note(info)" :id="`feature-note-${info.key}`" class="text-status-warn">{{ note(info) }}</span>
             <button v-if="!readOnly && holder(info)" type="button" class="text-primary hover:underline" @click="editing = holder(info)!">
