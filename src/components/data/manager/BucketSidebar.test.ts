@@ -394,16 +394,16 @@ describe('Buckets on the start page', () => {
   it('sums only what every node reported, and compares each bucket with the largest', async () => {
     storedBuckets.value = { small: { bytes: GIB, complete: true }, far: { bytes: 4 * GIB, complete: true } }
     const root = await start(['small', 'far'])
-    expect(content(root)).toContain('Total 5\u00a0GiB')
+    expect(content(root)).toContain('Stored files 5\u00a0GiB')
     expect(content(root)).toContain('small: 0.25')
     storedBuckets.value = { small: { bytes: GIB, complete: true }, far: null }
     await flush()
-    expect(content(root)).toContain('Total at least 1\u00a0GiB')
+    expect(content(root)).toContain('Stored files at least 1\u00a0GiB')
     storedBuckets.value = { small: { bytes: GIB, complete: true } }
     await flush()
-    expect(content(root)).not.toContain('Total')
+    expect(content(root)).not.toContain('Stored files')
     storedBuckets.value = { small: { bytes: GIB, complete: true } }
-    expect(content(await start(['small'], true))).toContain('Total at least 1\u00a0GiB')
+    expect(content(await start(['small'], true))).toContain('Stored files at least 1\u00a0GiB')
   })
 
   it('keeps the total and the tables of a table bucket on a phone', async () => {
@@ -414,7 +414,7 @@ describe('Buckets on the start page', () => {
     const { root, errors } = await mountApp(BucketSidebar, { props: { manager: manager() } })
     tableNames.clear()
     expect(errors).toEqual([])
-    expect(content(root)).toContain('Total 1\u00a0GiB')
+    expect(content(root)).toContain('Stored files 1\u00a0GiB')
     expect(content(root)).toContain('lake: 2 tables')
     expect(new Set(countsAsked)).toEqual(new Set(['lake']))
   })

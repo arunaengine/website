@@ -892,7 +892,7 @@ async function onDrop(event: DragEvent) {
       >
         <div class="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-border-subtle px-4 py-3 @max-[600px]:px-3">
           <div class="flex min-w-0 max-w-full items-center gap-2 empty:hidden" :class="s3Prefix || listLoading || shareNote ? '' : 'sr-only'">
-            <Breadcrumbs v-if="s3Prefix" :bucket="bucket" :path="prefix" single-line @navigate="openCrumb" />
+            <Breadcrumbs v-if="s3Prefix" :bucket="bucket" :path="prefix" single-line named @navigate="openCrumb" />
             <Spinner v-if="listLoading" label="Loading files" class="shrink-0" />
             <span role="status" class="shrink-0 text-xs text-muted-foreground">{{ shareNote }}</span>
           </div>

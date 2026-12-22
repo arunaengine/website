@@ -5,11 +5,11 @@ import DropdownMenuContent from '@/components/ui/DropdownMenuContent.vue'
 import DropdownMenuItem from '@/components/ui/DropdownMenuItem.vue'
 import DropdownMenuTrigger from '@/components/ui/DropdownMenuTrigger.vue'
 import { computed } from 'vue'
-import { Folder } from '@lucide/vue'
+import { Folder, Package } from '@lucide/vue'
 
 // The bucket, then the open folder's path. A deep path shows the parent and the open folder;
 // the "…" menu holds the folders between. Long names truncate instead of wrapping.
-const props = defineProps<{ path: string; bucket: string; singleLine?: boolean }>()
+const props = defineProps<{ path: string; bucket: string; singleLine?: boolean; /** The page above names the bucket, so its icon alone leads back to it. */ named?: boolean }>()
 const emit = defineEmits<{
   (e: 'navigate', path: string): void
 }>()
@@ -27,10 +27,12 @@ const shown = computed(() => crumbs.value.slice(-2))
     <button
       v-else
       type="button"
-      class="min-w-0 shrink truncate text-primary hover:underline"
+      class="text-primary"
+      :class="named ? 'shrink-0 rounded p-0.5 hover:bg-muted' : 'min-w-0 shrink truncate hover:underline'"
       :title="bucket"
+      :aria-label="named ? `Files of ${bucket}` : undefined"
       @click="emit('navigate', '')"
-    >{{ bucket }}</button>
+    ><Package v-if="named" class="size-4" aria-hidden="true" /><template v-else>{{ bucket }}</template></button>
     <template v-if="hidden.length">
       <PathSign />
       <DropdownMenu>

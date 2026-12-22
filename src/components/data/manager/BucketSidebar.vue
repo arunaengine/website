@@ -427,6 +427,8 @@ watch(usageCandidates, (entries) => usage.ensure(entries), { immediate: true })
 // The start page compares and sums every listed bucket, so it reads them all. The whole group is
 // kept while a name is typed or a filter is on.
 const overview = computed(() => Boolean(props.wide) || (!props.sheet && !bucket.value))
+// The page's own list on a narrow screen.
+const listed = computed(() => overview.value && !props.wide)
 const measured = ref<Named[]>([])
 watch([all.hits, sidebarBuckets, searchList, bucketNameFilter, overview], () => {
   if (!overview.value || bucketNameFilter.value.trim()) return
@@ -443,9 +445,10 @@ watch(() => measured.value.filter(isTable), (rows) => {
 const tablesOf = (name: string, nodeId: string | null) => (overview.value ? tableCounts.countOf(name, usageNode(nodeId)) : null)
 watch(measured, (rows) => usage.ensure(rows.map((row) => ({ bucket: row.bucket, nodeId: row.nodeId ?? null }))), { immediate: true })
 const largest = computed(() => Math.max(1, ...measured.value.map(bytesOf)))
+const shareOf = (name: string, nodeId: string | null) => (overview.value ? Math.max(0, bytesOf({ bucket: name, nodeId })) / largest.value : 0)
 function columnsOf(name: string, nodeId: string | null): BucketColumns | undefined {
   if (!props.wide) return undefined
-  return { share: Math.max(0, bytesOf({ bucket: name, nodeId })) / largest.value, reading: !usage.answered(name, usageNode(nodeId)) }
+  return { share: shareOf(name, nodeId), reading: !usage.answered(name, usageNode(nodeId)) }
 }
 // The sum is the whole only when every bucket is listed and every node counted its own.
 const storedSum = computed(() => {
@@ -458,8 +461,8 @@ const storedSum = computed(() => {
 const checkingUsage = computed(() => usageCandidates.value.some((entry) => !usage.answered(entry.bucket, entry.nodeId)))
 // Arrow keys move through the shown rows of this group, then of other groups.
 const listId = `bucket-results-${useId()}`
-const rowClass = computed(() => (props.wide ? 'col-span-full grid grid-cols-subgrid border-b border-border-subtle last:border-b-0' : ''))
-const listClass = computed(() => (props.wide && !databaseMode.value ? 'grid grid-cols-[auto_minmax(12rem,1fr)_auto_minmax(0,11rem)_4.5rem_minmax(7rem,11rem)_minmax(4.75rem,auto)_auto] gap-x-4' : 'pb-1'))
+const rowClass = computed(() => (props.wide ? 'col-span-full grid grid-cols-subgrid border-b border-border-subtle last:border-b-0' : listed.value ? 'border-b border-border-subtle last:border-b-0' : ''))
+const listClass = computed(() => (props.wide && !databaseMode.value ? 'grid grid-cols-[auto_minmax(12rem,1fr)_auto_minmax(0,11rem)_minmax(4.75rem,auto)_minmax(7rem,11rem)_minmax(4.75rem,auto)_auto] gap-x-4' : listed.value ? '' : 'pb-1'))
 // While the nodes have more pages or one did not answer, the count is a lower bound.
 const bucketCount = computed(() => searchList.value
   ? `${formatCount(allRows.value.length)}${all.more.value || all.failedNodes.value ? '+' : ''}`
@@ -529,7 +532,7 @@ const hitSource = (hit: BucketSearchHit) => (desktop ? bindSourceFor(hit.bucket,
       <Button v-if="mayCreate" variant="outline" size="sm" data-tour="bucket-create" @click="emit('new-bucket')"><PackagePlus class="h-4 w-4" /> New bucket</Button>
     </div>
     <div data-tour="bucket-list" :class="sheet ? '' : 'surface'" :aria-busy="bucketsRefreshing">
-      <div class="page-actions flex items-center gap-2" :class="wide ? 'border-b border-border-subtle px-5 py-2.5' : ['sticky top-0 z-10 px-3 pb-2 pt-3', sheet ? 'bg-background' : '']">
+      <div class="page-actions flex items-center gap-2" :class="wide ? 'border-b border-border-subtle px-5 py-2.5' : ['sticky top-0 z-10', listed ? 'border-b border-border-subtle px-5 py-3' : 'px-3 pb-2 pt-3', sheet ? 'bg-background' : '']">
         <Input
           v-model="bucketNameFilter"
           placeholder="Find a bucket"
@@ -618,7 +621,7 @@ const hitSource = (hit: BucketSearchHit) => (desktop ? bindSourceFor(hit.bucket,
             </template>
           </DropdownMenuContent>
         </DropdownMenu>
-        <span v-if="storedSum && wide" class="ml-auto text-[13px] tabular-nums text-muted-foreground">Total {{ storedSum }}</span>
+        <span v-if="storedSum && wide" class="ml-auto text-[13px] text-muted-foreground">Stored files <span class="ml-1 tabular-nums text-foreground">{{ storedSum }}</span></span>
       </div>
       <div v-if="activeFilters.length" class="flex flex-wrap items-center gap-1.5 pt-2" :class="wide ? 'px-5' : 'px-3.5'">
         <Button
@@ -651,7 +654,7 @@ const hitSource = (hit: BucketSearchHit) => (desktop ? bindSourceFor(hit.bucket,
           <li v-if="wide" role="presentation" class="type-label col-span-full grid h-9 grid-cols-subgrid items-center border-b border-border-subtle px-5">
             <button type="button" class="col-span-3 inline-flex items-center gap-1 text-left hover:text-foreground" :aria-pressed="!bySize" @click="bySize = false">Name <ArrowUp v-if="!bySize && !orderNames.length" class="size-3" aria-hidden="true" /></button>
             <span>Node</span>
-            <span class="text-right">Files</span>
+            <span class="text-right">Contents</span>
             <button type="button" class="col-span-2 inline-flex items-center gap-1 pl-8 hover:text-foreground" :aria-pressed="bySize" title="Largest first" @click="setBySize">Size <ArrowDown v-if="bySize" class="size-3" aria-hidden="true" /></button>
           </li>
           <template v-for="section in allSections" :key="section.label">
@@ -674,6 +677,8 @@ const hitSource = (hit: BucketSearchHit) => (desktop ? bindSourceFor(hit.bucket,
                 :is-public="rowPublic(row.bucket, row.hit.node_id)"
                 :parts="usage.partsOf(row.bucket, usageNode(row.hit.node_id))"
                 :columns="columnsOf(row.bucket, row.hit.node_id)"
+                :share="shareOf(row.bucket, row.hit.node_id)"
+                :listed="listed"
                 :pinned="row.pinned"
                 option
                 :highlighted="rowIndex(row) === activeIndex"
@@ -687,7 +692,7 @@ const hitSource = (hit: BucketSearchHit) => (desktop ? bindSourceFor(hit.bucket,
                 @open="openRow(row)"
                 @toggle-pin="shortcuts.togglePin(row.bucket, row.nodeId)"
               >
-                <template v-if="wide" #menu>
+                <template v-if="overview" #menu>
                   <BucketMenu
                     :bucket="row.bucket"
                     :node-id="usageNode(row.hit.node_id)"
@@ -723,6 +728,8 @@ const hitSource = (hit: BucketSearchHit) => (desktop ? bindSourceFor(hit.bucket,
                 :is-public="rowPublic(row.bucket, row.nodeId)"
                 :parts="usage.partsOf(row.bucket, usageNode(row.nodeId))"
                 :columns="columnsOf(row.bucket, row.nodeId)"
+                :share="shareOf(row.bucket, row.nodeId)"
+                :listed="listed"
                 pinned
                 option
                 :highlighted="rowIndex(row) === activeIndex"
@@ -731,7 +738,7 @@ const hitSource = (hit: BucketSearchHit) => (desktop ? bindSourceFor(hit.bucket,
                 @open="openRow(row)"
                 @toggle-pin="shortcuts.togglePin(row.bucket, row.nodeId)"
               >
-                <template v-if="wide" #menu>
+                <template v-if="overview" #menu>
                   <BucketMenu
                     :bucket="row.bucket"
                     :node-id="row.nodeId"
@@ -793,7 +800,7 @@ const hitSource = (hit: BucketSearchHit) => (desktop ? bindSourceFor(hit.bucket,
             <li v-if="wide" role="presentation" class="type-label col-span-full grid h-9 grid-cols-subgrid items-center border-b border-border-subtle px-5">
               <button type="button" class="col-span-3 inline-flex items-center gap-1 text-left hover:text-foreground" :aria-pressed="!bySize" @click="bySize = false">Name <ArrowUp v-if="!bySize && !orderNames.length" class="size-3" aria-hidden="true" /></button>
               <span>Node</span>
-              <span class="text-right">Files</span>
+              <span class="text-right">Contents</span>
               <button type="button" class="col-span-2 inline-flex items-center gap-1 pl-8 hover:text-foreground" :aria-pressed="bySize" title="Largest first" @click="setBySize">Size <ArrowDown v-if="bySize" class="size-3" aria-hidden="true" /></button>
             </li>
             <template v-for="section in nodeSections" :key="section.label">
@@ -816,6 +823,8 @@ const hitSource = (hit: BucketSearchHit) => (desktop ? bindSourceFor(hit.bucket,
                   :is-public="rowPublic(entry.bucket, entry.nodeId ?? null)"
                   :parts="usage.partsOf(entry.bucket, usageNode(entry.nodeId ?? null))"
                   :columns="columnsOf(entry.bucket, entry.nodeId ?? null)"
+                  :share="shareOf(entry.bucket, entry.nodeId ?? null)"
+                  :listed="listed"
                   :highlighted="entryIndex(entry) === activeIndex"
                   :node-id="entry.nodeId"
                   :pinned="entry.pinned"
@@ -828,7 +837,7 @@ const hitSource = (hit: BucketSearchHit) => (desktop ? bindSourceFor(hit.bucket,
                   @open="openBucketOn(entry.bucket, entry.nodeId)"
                   @toggle-pin="shortcuts.togglePin(entry.bucket, entry.nodeId)"
                 >
-                  <template v-if="wide" #menu>
+                  <template v-if="overview" #menu>
                     <BucketMenu
                       :bucket="entry.bucket"
                       :node-id="entry.nodeId ?? null"
@@ -960,7 +969,7 @@ const hitSource = (hit: BucketSearchHit) => (desktop ? bindSourceFor(hit.bucket,
           <Button variant="outline" size="sm" class="h-6 px-2 text-xs" :disabled="!search.hasNext.value || search.state.value === 'loading'" @click="search.nextPage()">Next</Button>
         </div>
       </div>
-      <p v-if="storedSum && !wide" class="flex items-center justify-between border-t border-border-subtle px-3.5 py-2.5 text-[13px] text-muted-foreground">Total <span class="tabular-nums text-foreground">{{ storedSum }}</span></p>
+      <p v-if="storedSum && !wide" class="flex items-center justify-between border-t border-border-subtle px-5 py-2.5 text-[13px] text-muted-foreground">Stored files <span class="tabular-nums text-foreground">{{ storedSum }}</span></p>
       <footer v-if="sheet" class="px-3.5 pb-4 pt-2">
         <p class="text-xs text-muted-foreground">Press and hold a bucket to pin it.</p>
       </footer>

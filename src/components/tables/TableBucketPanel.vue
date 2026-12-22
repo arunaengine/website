@@ -221,7 +221,7 @@ async function confirmDrop() {
       </EmptyState>
       <div v-else-if="tables.length">
         <p class="type-label flex h-9 items-center gap-1 border-b border-border-subtle pl-5 pr-3 @max-[1100px]:hidden" aria-hidden="true">
-          <span class="min-w-0 flex-1">Name</span><span class="w-24 text-right">Rows</span><span class="w-24 text-right">Size</span><span class="w-36 pl-6">Changed</span><span class="w-[68px]" />
+          <span class="min-w-0 flex-1">Name</span><span class="w-24 text-right">Rows</span><span class="w-24 text-right">Size</span><span class="w-36 pl-6">Modified</span><span class="w-[68px]" />
         </p>
         <ul class="divide-y divide-border-subtle">
           <li v-for="table in shown" :key="nameOf(table)" class="flex items-center gap-1 py-2.5 pl-5 pr-3 hover:bg-muted/40">
@@ -231,7 +231,7 @@ async function confirmDrop() {
                 {{ nameOf(table) }}
               </button>
               <span v-if="shownFacts(table)" class="hidden flex-wrap gap-x-3 text-xs tabular-nums text-muted-foreground @max-[1100px]:flex">
-                <span>Rows {{ shownFacts(table)!.rows }}</span><span>Size {{ shownFacts(table)!.size }}</span><span>Changed {{ shownFacts(table)!.changed }}</span>
+                <span>Rows {{ shownFacts(table)!.rows }}</span><span>Size {{ shownFacts(table)!.size }}</span><span>Modified {{ shownFacts(table)!.changed }}</span>
               </span>
             </span>
             <span class="flex shrink-0 gap-1 whitespace-nowrap text-[13px] tabular-nums text-muted-foreground @max-[1100px]:hidden">

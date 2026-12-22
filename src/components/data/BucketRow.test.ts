@@ -81,8 +81,8 @@ describe('BucketRow lines and marks', () => {
   it('ends the line of facts with the one node of an ordinary bucket', async () => {
     const root = await mount({ parts: { files: '16', stored: '50.2 MiB', referenced: null }, place: 'Giessen storage 1', placeNode: 'node-1' })
     expect(marks(root)).toEqual([])
-    expect(content(root)).toContain('16 files\u200350.2 MiB\u2003Giessen storage 1')
-    expect(content(await mount({ parts: { files: '1', stored: null, referenced: '2 GiB' }, nodeId: 'node-2' }))).toContain('1 file\u20032 GiB referenced\u2003node-2')
+    expect(content(root)).toContain('16\u00a0files50.2 MiBNode: Giessen storage 1')
+    expect(content(await mount({ parts: { files: '1', stored: null, referenced: '2 GiB' }, nodeId: 'node-2' }))).toContain('1\u00a0file2 GiB referencedNode: node-2')
   })
 
   it('names the nodes of a distributed bucket in one network icon instead', async () => {
@@ -122,16 +122,23 @@ describe('BucketRow lines and marks', () => {
   it('shows node, files and size in columns, and an unanswered or silent node as such', async () => {
     const columns = { share: 0.5, reading: false }
     const root = await mount({ parts: { files: '16', stored: '50.2 MiB', referenced: '2 GiB' }, place: 'Giessen storage 1', columns })
-    for (const text of ['Giessen storage 1', '16', '50.2 MiB', '2 GiB referenced']) expect(content(root)).toContain(text)
-    expect(content(root)).not.toContain('16 files')
+    for (const text of ['Giessen storage 1', '16\u00a0files', '50.2 MiB', '2 GiB referenced']) expect(content(root)).toContain(text)
     expect(content(await mount({ place: 'Giessen storage 1', columns }))).toContain('Unknown')
     const reading = await mount({ place: 'Giessen storage 1', columns: { share: 0, reading: true } })
     expect(content(reading)).not.toContain('Unknown')
     expect(nodes(reading).some((node) => node.props['data-reading'])).toBe(true)
     expect(content(await mount({ table: true, columns }))).toContain('Table bucket')
-    expect(content(await mount({ table: true, tables: 2, columns }))).toContain('2\u00a0tables')
+    // The node counts files only, so the size of the tables is not known.
+    expect(content(await mount({ table: true, tables: 2, columns }))).toMatch(/2\u00a0tables ?Not reported/)
     expect(content(await mount({ table: true, tables: null, columns }))).toContain('Unknown')
     expect(content(await mount({ table: true, tables: 1, place: 'Giessen storage 1' }))).toContain('1\u00a0table')
+  })
+
+  it('draws the size as a bar in a narrow list and none for tables', async () => {
+    const bar = async (props: Record<string, unknown>) => nodes(await mount(props)).find((node) => String(node.props.class).startsWith('bar-cut'))
+    expect((await bar({ parts: { files: '16', stored: '50.2 MiB', referenced: null }, share: 0.5 }))?.props.style).toEqual({ width: '50%' })
+    expect(await bar({ table: true, tables: 2, share: 0.5 })).toBeUndefined()
+    expect(await bar({ parts: { files: '0', stored: '0 B', referenced: null } })).toBeUndefined()
   })
 
   it('keeps the pin with the row actions, always visible', async () => {

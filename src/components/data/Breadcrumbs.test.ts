@@ -15,9 +15,9 @@ const Breadcrumbs = compileClientComponent(new URL('./Breadcrumbs.vue', import.m
   '@/components/ui/DropdownMenuTrigger.vue': moduleDefault(Slotted('span')),
 })
 
-async function mount(path: string) {
+async function mount(path: string, named = false) {
   const opened = ref<string[]>([])
-  const mounted = await mountApp(defineComponent(() => () => h(Breadcrumbs, { bucket: 'laptop', path, onNavigate: (to: string) => opened.value.push(to) })))
+  const mounted = await mountApp(defineComponent(() => () => h(Breadcrumbs, { bucket: 'laptop', path, named, onNavigate: (to: string) => opened.value.push(to) })))
   if (mounted.errors.length) throw mounted.errors[0]
   return { root: mounted.root, opened }
 }
@@ -42,6 +42,14 @@ describe('breadcrumbs', () => {
     expect(nodes(root).some((node) => node.tag === 'menu')).toBe(false)
     expect(content(root).replace(/\s+/g, '')).toBe('laptop/bakta/final')
     expect(element(root, (node) => node.props['aria-current'] === 'page').tag).toBe('span')
+  })
+
+  it('leads back to the bucket with its icon alone where the page names it', async () => {
+    const { root, opened } = await mount('bakta', true)
+    const back = element(root, (node) => node.props['aria-label'] === 'Files of laptop')
+    expect(content(root)).not.toContain('laptop')
+    await click(back)
+    expect(opened.value).toEqual([''])
   })
 
   it('names the bucket without an icon in front', async () => {
