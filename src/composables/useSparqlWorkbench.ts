@@ -21,7 +21,7 @@ export const SPARQL_MODE_LABELS: Record<SparqlExecutionMode, string> = {
 export function useSparqlWorkbench(documentScope: Ref<string | null>) {
   const { realm, runSparql } = useAruna()
 
-  const sparql = ref(`SELECT DISTINCT ?s ?p ?o WHERE { ?s ?p ?o } LIMIT 25`)
+  const sparql = ref('SELECT DISTINCT ?s ?p ?o\nWHERE { ?s ?p ?o }\nLIMIT 25')
   const sparqlMode = ref<SparqlExecutionMode>(DEFAULT_SPARQL_MODE)
   const sparqlResult = ref<SparqlResult | null>(null)
   const sparqlResultQuery = ref('')

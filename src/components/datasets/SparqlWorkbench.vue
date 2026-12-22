@@ -3,6 +3,11 @@
 // fixes a scope. Distributed modes never merge graphs from other datasets.
 import Badge from '@/components/ui/Badge.vue'
 import Button from '@/components/ui/Button.vue'
+import DropdownMenu from '@/components/ui/DropdownMenu.vue'
+import DropdownMenuContent from '@/components/ui/DropdownMenuContent.vue'
+import DropdownMenuItem from '@/components/ui/DropdownMenuItem.vue'
+import DropdownMenuTrigger from '@/components/ui/DropdownMenuTrigger.vue'
+import EmptyState from '@/components/ui/EmptyState.vue'
 import InfoHint from '@/components/ui/InfoHint.vue'
 import ListPager from '@/components/ui/ListPager.vue'
 import Notice from '@/components/ui/Notice.vue'
@@ -11,8 +16,9 @@ import { sparqlCoverageStatus, useAruna } from '@/composables/useAruna'
 import { SPARQL_MODE_LABELS, type SparqlWorkbenchState } from '@/composables/useSparqlWorkbench'
 import { usePagedList } from '@/composables/usePagedList'
 import { spaced } from '@/lib/utils'
-import { Download, Play } from '@lucide/vue'
-import { computed } from 'vue'
+import { asyncChunkError } from '@/lib/chunk-recovery'
+import { ChevronDown, Download, Play, Table2 } from '@lucide/vue'
+import { computed, defineAsyncComponent } from 'vue'
 
 const props = defineProps<{ state: SparqlWorkbenchState }>()
 const {
@@ -28,6 +34,19 @@ const {
 } = props.state
 const { runQuery, downloadSparqlResult } = props.state
 
+// CodeMirror lands on its own chunk, read only when someone writes a query.
+const QueryEditor = defineAsyncComponent({ loader: () => import('@/components/compute/ScriptEditor.vue'), onError: asyncChunkError })
+
+// Each one keeps to one pattern, so it runs in every mode.
+const SCHEMA = 'http://schema.org/'
+const EXAMPLES = [
+  { label: 'All statements', query: 'SELECT DISTINCT ?s ?p ?o\nWHERE { ?s ?p ?o }\nLIMIT 25' },
+  { label: 'Names', query: `SELECT DISTINCT ?item ?name\nWHERE { ?item <${SCHEMA}name> ?name }\nLIMIT 25` },
+  { label: 'Licenses in use', query: `SELECT DISTINCT ?item ?license\nWHERE { ?item <${SCHEMA}license> ?license }\nLIMIT 25` },
+  { label: 'People', query: `SELECT DISTINCT ?person\nWHERE { ?person a <${SCHEMA}Person> }\nLIMIT 25` },
+  { label: 'Tools that made a run', query: `SELECT DISTINCT ?run ?tool\nWHERE { ?run <${SCHEMA}instrument> ?tool }\nLIMIT 25` },
+]
+
 const { realm } = useAruna()
 const sparqlModeLabels = SPARQL_MODE_LABELS
 const { page, pageSize, shown, total, paged } = usePagedList(computed(() => sparqlResult.value?.rows ?? []))
@@ -35,27 +54,42 @@ const sparqlModeOptions = Object.entries(SPARQL_MODE_LABELS).map(([value, label]
 </script>
 
 <template>
-  <section class="surface" aria-label="Query">
-    <div class="p-4">
-      <div v-if="documentScope" class="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
-        <span class="text-muted-foreground">Fixed dataset scope</span>
-        <span class="break-all font-mono text-foreground">{{ documentScope }}</span>
-        <InfoHint name="About the scope" label="A 404 means absent or not readable. A 503 can mean the graph is still being prepared, so retry." />
-      </div>
-      <textarea v-model="sparql" rows="14" aria-label="SPARQL query" class="block w-full rounded-md border border-input bg-field p-3 font-mono text-[12.5px] leading-relaxed text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" />
-      <div v-if="sparqlError && !sparqlFailure" class="mt-3 text-xs text-destructive">{{ sparqlError }}</div>
-    </div>
-    <div class="flex flex-wrap items-center gap-3 border-t border-border-subtle px-4 py-3">
+  <section class="surface overflow-hidden" aria-label="Query">
+    <div class="flex flex-wrap items-center gap-2 border-b border-border-subtle px-5 py-2.5">
       <Select
         v-model="sparqlMode"
         :options="sparqlModeOptions"
         aria-label="SPARQL execution mode"
         class="h-8 w-auto text-xs"
       />
-      <p v-if="!documentScope && sparqlMode === 'distributed-strict'" class="text-xs text-muted-foreground">One pattern, ASK or SELECT DISTINCT</p>
+      <InfoHint v-if="!documentScope && sparqlMode === 'distributed-strict'" name="About this mode" label="Asks every node and fails when one does not answer. Takes ASK or SELECT DISTINCT with one pattern, or two that share a variable." />
+      <DropdownMenu>
+        <DropdownMenuTrigger as-child>
+          <Button variant="outline" size="sm">Examples <ChevronDown class="size-3.5" /></Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="start" class="w-56">
+          <DropdownMenuItem v-for="example in EXAMPLES" :key="example.label" @click="sparql = example.query">{{ example.label }}</DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
       <Button size="sm" class="ml-auto" :disabled="running" @click="runQuery"><Play class="h-3.5 w-3.5" /> {{ running ? 'Running…' : 'Run query' }}</Button>
     </div>
+    <div v-if="documentScope" class="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-border-subtle px-5 py-2.5 text-xs">
+      <span class="text-muted-foreground">Fixed dataset scope</span>
+      <span class="break-all font-mono text-foreground">{{ documentScope }}</span>
+      <InfoHint name="About the scope" label="A 404 means absent or not readable. A 503 can mean the graph is still being prepared, so retry." />
+    </div>
+    <div role="group" aria-label="SPARQL query" class="[&>div]:rounded-none! [&>div]:border-0! [&>div]:shadow-none!">
+      <Suspense>
+        <QueryEditor v-model="sparql" language="sparql" />
+        <template #fallback>
+          <div class="grid h-40 place-items-center bg-field text-xs text-muted-foreground">Loading editor…</div>
+        </template>
+      </Suspense>
+    </div>
+    <div v-if="sparqlError && !sparqlFailure" class="border-t border-border-subtle px-5 py-3 text-xs text-destructive">{{ sparqlError }}</div>
   </section>
+
+  <EmptyState v-if="!sparqlResult && !sparqlFailure" compact :icon="Table2" title="No results yet" />
 
   <section v-if="sparqlFailure" class="surface overflow-hidden">
     <header class="flex flex-wrap items-center gap-2 border-b border-border-subtle bg-muted/20 px-4 py-2.5 text-xs text-muted-foreground">
