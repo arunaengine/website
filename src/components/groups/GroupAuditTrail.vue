@@ -207,7 +207,7 @@ function userName(userId: string): string {
                 <span class="min-w-0 max-sm:flex-1"><span class="flex gap-x-4"><span class="shrink-0">{{ operationLabel(record.operation) }}</span><span v-if="record.details" class="truncate self-center font-mono text-xs font-normal text-muted-foreground sm:hidden">{{ record.details }}</span></span>
                   <!-- A phone has no columns: the dataset, then who and when. -->
                   <span class="block font-normal sm:hidden">
-                    <RouterLink :to="{ name: 'dataset', params: { id: record.document_id } }" class="line-clamp-1 text-[13px] leading-[18px] text-foreground [overflow-wrap:anywhere] hover:underline" :class="titles?.[record.document_id] ? '' : 'font-mono'">{{ titles?.[record.document_id] ?? truncateMiddle(record.document_id) }}</RouterLink>
+                    <RouterLink :to="{ name: 'dataset', params: { id: record.document_id } }" class="block text-[13px] leading-[18px] text-foreground [overflow-wrap:anywhere] hover:underline" :class="titles?.[record.document_id] ? '' : 'font-mono'">{{ titles?.[record.document_id] ?? truncateMiddle(record.document_id) }}</RouterLink>
                     <span class="flex flex-wrap gap-x-4 type-secondary"><RouterLink :to="{ name: 'user', params: { id: record.user_id } }" class="hover:text-foreground hover:underline">{{ userName(record.user_id) }}</RouterLink><span class="tabular-nums">{{ formatDateTime(record.occurred_at_ms) }}</span><span v-if="manyNodes" class="flex gap-1">Node: <NodeLabel :node-id="record.node_id" size="sm" class="[&>span]:text-[13px]" /></span></span>
                   </span>
                 </span>

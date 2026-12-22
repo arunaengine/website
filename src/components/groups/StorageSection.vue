@@ -532,7 +532,7 @@ const END = 'mb-0.5 block type-label sm:hidden'
                 </RouterLink>
                 <BucketJobLabel v-if="row.entry.job" :job="row.entry.job" />
               </span>
-              <ArrowRight class="size-3.5 text-muted-foreground max-sm:rotate-90" aria-label="Stored" />
+              <span class="max-sm:hidden" />
               <span class="min-w-0 max-sm:flex-1"><span :class="END">Stored on</span>{{ here }}</span>
               <span class="truncate text-muted-foreground max-sm:basis-full"><span class="sm:hidden">Upload names: </span>Automatic</span>
               <span /><span />

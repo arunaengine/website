@@ -227,7 +227,7 @@ async function confirmDelete() {
     <PageHeader :icon="GitBranch" :title="workflow?.name ?? 'Workflow'" :crumbs="[{ label: 'Workflows', to: { name: 'compute', query: { tab: 'monitor' }, hash: '#monitor-workflows' } }, { label: workflow?.name ?? 'Workflow' }]" :docs="{ topic: 'compute-run', section: 'Follow the run' }">
       <template v-if="workflow" #actions>
         <SearchableSelect v-if="versionOptions.length > 1" :model-value="version" :options="versionOptions" label="Version" aria-label="Version" class="h-8 w-auto min-w-28 text-xs" @update:model-value="chooseVersion" />
-        <Button v-if="editable" variant="outline" size="sm" as-child>
+        <Button v-if="editable" variant="outline" size="sm" class="max-sm:hidden" as-child>
           <RouterLink :to="{ name: 'workflow-edit', params: { workflowId } }"><Pencil class="size-3.5" /> Edit</RouterLink>
         </Button>
         <Button v-if="canWrite && workflow.language !== 'uwe'" variant="outline" size="sm" as-child>
@@ -241,6 +241,8 @@ async function confirmDelete() {
             <Button variant="outline" size="icon-sm" aria-label="More workflow actions" title="More actions"><Ellipsis class="size-4" /></Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" class="w-52">
+            <!-- A phone keeps its actions on one row. -->
+            <DropdownMenuItem v-if="editable" class="sm:hidden" as-child><RouterLink :to="{ name: 'workflow-edit', params: { workflowId } }"><Pencil class="size-3.5" /> Edit</RouterLink></DropdownMenuItem>
             <DropdownMenuItem class="text-destructive focus:text-destructive" @click="askDelete"><Trash2 class="size-3.5" /> Delete workflow</DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
