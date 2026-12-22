@@ -65,16 +65,16 @@ const listing = computed(() => picker.state.value === 'idle' || (picker.state.va
         <p v-if="picker.state.value === 'ready' && !shown.length" class="px-5 py-4 text-sm text-muted-foreground">
           {{ picker.hasNext.value ? 'No bucket to choose on this page.' : text ? 'No bucket matches.' : 'No buckets to choose from.' }}
         </p>
-        <table v-else class="data-table data-table-stack sm:table-fixed">
-          <thead><tr><th class="w-1/2 pl-5">Bucket</th><th v-if="!groupId">Group</th><th>Node</th><th class="w-12 pr-5"><span class="sr-only">Open</span></th></tr></thead>
+        <table v-else class="data-table sm:table-fixed">
+          <thead class="max-sm:hidden"><tr><th class="w-1/2 pl-5">Bucket</th><th v-if="!groupId">Group</th><th>Node</th><th class="w-12 pr-5"><span class="sr-only">Open</span></th></tr></thead>
           <tbody>
             <tr v-for="hit in pager.shown.value" :key="`${hit.node_id}/${hit.group_id}/${hit.bucket}`" class="cursor-pointer" data-bucket-choice @click="choose(hit)">
-              <td class="pl-5">
-                <button type="button" class="flex w-full items-center gap-3 text-left font-medium text-foreground [overflow-wrap:anywhere] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><IconTile :icon="Package" size="xs" /><span class="min-w-0 flex-1">{{ hit.bucket }}</span><ChevronRight class="size-4 shrink-0 text-muted-foreground sm:hidden" aria-hidden="true" /></button>
+              <td class="pl-5 max-sm:py-2 max-sm:pr-5">
+                <button type="button" class="flex w-full items-center gap-3 text-left font-medium text-foreground [overflow-wrap:anywhere] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><IconTile :icon="Package" size="xs" /><span class="min-w-0 flex-1">{{ hit.bucket }}<span class="flex flex-wrap gap-x-3 text-xs font-normal text-muted-foreground sm:hidden"><span v-if="!groupId">{{ groupName(hit.group_id) }}</span><NodeLabel :node-id="hit.node_id" /></span></span><ChevronRight class="size-4 shrink-0 text-muted-foreground sm:hidden" aria-hidden="true" /></button>
               </td>
-              <td v-if="!groupId" class="text-[13px] max-sm:!pl-5" data-label="Group">{{ groupName(hit.group_id) }}</td>
-              <td class="text-[13px]" data-label="Node"><NodeLabel :node-id="hit.node_id" class="*:text-[13px]" /></td>
-              <td class="w-12 pr-5 max-sm:!hidden"><ChevronRight class="ml-auto size-4 text-muted-foreground" aria-hidden="true" /></td>
+              <td v-if="!groupId" class="text-[13px] text-muted-foreground max-sm:hidden">{{ groupName(hit.group_id) }}</td>
+              <td class="text-[13px] text-muted-foreground max-sm:hidden"><NodeLabel :node-id="hit.node_id" class="*:text-[13px]" /></td>
+              <td class="w-12 pr-5 max-sm:hidden"><ChevronRight class="ml-auto size-4 text-muted-foreground" aria-hidden="true" /></td>
             </tr>
           </tbody>
         </table>

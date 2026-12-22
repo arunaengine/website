@@ -179,6 +179,7 @@ function addItem(field: FormField) {
         <label :for="`field-${row.field.pointer}`" class="pt-1.5 text-sm font-medium text-foreground">
           {{ row.field.title }}
           <span v-if="!isItem(row)" class="block text-xs font-normal text-muted-foreground">{{ row.field.required ? 'Required' : 'Optional' }}</span>
+          <span v-if="row.type === 'path' && !isItem(row) && row.field.description" class="mt-1 block text-xs font-normal text-muted-foreground">{{ row.field.description }}</span>
         </label>
         <div class="min-w-0 space-y-1">
           <SchemaPathField
@@ -189,7 +190,6 @@ function addItem(field: FormField) {
             :many="row.many"
             :invalid="faults(row.field).length > 0"
             :gone="gone"
-            :about="isItem(row) ? undefined : row.field.description"
             @bind="(pins: PinnedInput[], many: boolean) => emit('bind', row.field.pointer, pins, many)"
             @text="(text: string) => emit('set', row.field.pointer, text || undefined)"
             @sheet="(files: PinnedInput[]) => emit('sheet', row.field.pointer, files)"

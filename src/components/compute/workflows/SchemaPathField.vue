@@ -34,8 +34,6 @@ const props = defineProps<{
   gone?: string[]
   /** The value is an address to type as well as pick, as a start by hand sends it; no sample sheet is built. */
   typed?: boolean
-  /** What the workflow says about the input, shown while nothing is chosen. */
-  about?: string
 }>()
 const emit = defineEmits<{
   (e: 'bind', pins: PinnedInput[], many: boolean): void
@@ -126,12 +124,9 @@ function remove(index: number) {
         </li>
       </ul>
       <!-- Nothing chosen yet: what the input takes and the way to it, as one clear place. -->
-      <div v-if="empty" class="flex min-h-24 flex-wrap items-center gap-x-4 gap-y-3 rounded-xl border border-dashed bg-guide px-4 py-3.5" :class="invalid ? 'border-mark-failed' : 'border-guide-edge'" data-empty-input>
+      <div v-if="empty" class="flex min-h-20 flex-wrap items-center gap-x-4 gap-y-3 rounded-xl border border-dashed bg-guide px-4 py-3.5" :class="invalid ? 'border-mark-failed' : 'border-guide-edge'" data-empty-input>
         <IconTile :icon="field.kind === 'sample-sheet' ? Table2 : folders ? FolderOpen : Files" tone="royal" />
-        <span class="min-w-0 flex-1 basis-40">
-          <span class="block text-sm font-medium text-foreground">{{ takes }}</span>
-          <span v-if="about" class="mt-0.5 block text-[13px] leading-[18px] text-muted-foreground">{{ about }}</span>
-        </span>
+        <span class="min-w-0 flex-1 basis-28 text-sm font-medium text-foreground">{{ takes }}</span>
         <Button :id="`field-${field.pointer}`" size="sm" @click="open"><FolderOpen class="size-3.5" /> Browse data</Button>
       </div>
       <div v-else class="flex flex-wrap items-center gap-2">

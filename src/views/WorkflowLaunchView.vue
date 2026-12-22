@@ -338,7 +338,7 @@ async function run() {
                 <Button variant="outline" size="sm" data-add-secret @click="launch.secretRows.value.push({ name: '', binding: null })"><Plus class="size-3.5" /> Add secret</Button>
               </template>
             </SectionHeading>
-            <EmptyState v-if="!launch.secretRows.value.length && !launch.secretsProblem.value" compact :icon="Key" title="No secrets added">
+            <EmptyState v-if="!launch.secretRows.value.length && !launch.secretsProblem.value" compact :icon="Key" title="No secrets">
               <Button variant="outline" size="sm" data-add-secret @click="launch.secretRows.value.push({ name: '', binding: null })"><Plus class="size-3.5" /> Add secret</Button>
             </EmptyState>
             <div v-else class="surface p-5">
@@ -356,7 +356,7 @@ async function run() {
               <FactTile v-if="versionOptions.length <= 1" :icon="History" label="Version">{{ launch.version.value }}</FactTile>
               <FactTile :icon="Code" label="Language">{{ languageLabel(launch.workflow.value?.language).replace(' (.uwe.yaml)', '') }}</FactTile>
               <FactTile v-if="chosenVersion?.created_at" :icon="CalendarDays" label="Saved">{{ formatDateTime(chosenVersion.created_at) }}</FactTile>
-              <FactTile v-if="chosenVersion?.message" :icon="Pencil" label="Change" class="max-sm:col-span-2"><span class="break-words">{{ chosenVersion.message }}</span></FactTile>
+              <FactTile v-if="chosenVersion?.message" :icon="Pencil" :label="versionOptions.length > 1 ? `Change in version ${launch.version.value}` : 'Change'" class="max-sm:col-span-2"><span class="break-words">{{ chosenVersion.message }}</span></FactTile>
             </dl>
           </section>
         </div>
