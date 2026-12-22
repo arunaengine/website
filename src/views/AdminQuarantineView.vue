@@ -490,7 +490,7 @@ async function runPrunePass() {
     <Dialog :open="pruneOpen" @update:open="(v: boolean) => (pruneOpen = v)">
       <DialogContent class="max-w-md">
         <DialogHeader>
-          <DialogTitle>Prune acknowledged records</DialogTitle>
+          <DialogTitle :icon="Trash2" danger>Prune acknowledged records</DialogTitle>
           <DialogDescription>
             Each pass scans up to {{ PRUNE_PASS_LIMIT }} records<span v-if="topic"> of the filtered topic</span> and
             deletes the acknowledged ones together with their retained event bytes. Unreviewed records are never

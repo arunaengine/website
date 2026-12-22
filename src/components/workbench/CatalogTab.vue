@@ -276,7 +276,7 @@ onBeforeUnmount(stopWake)
               <td class="hidden w-12 pl-5 pr-0 sm:table-cell"><KindTile :icon="LOOK[item.kind].icon" :tone="LOOK[item.kind].tone" :label="kindWord(item.kind)" /></td>
               <td class="w-full max-w-0 pl-5">
                 <button type="button" class="block max-w-full truncate text-left font-medium text-foreground hover:underline" :title="item.name" data-catalog-name @click="openDetails(item)">{{ item.name }}</button>
-                <p class="mt-1 truncate text-xs text-muted-foreground" :title="item.about">{{ item.about }}</p>
+                <p class="mt-1 line-clamp-2 text-xs text-muted-foreground sm:line-clamp-1" :title="item.about">{{ item.about }}</p>
               </td>
               <td class="hidden whitespace-nowrap text-[13px] md:table-cell">{{ item.from }}</td>
               <td v-if="levelsShown" class="hidden whitespace-nowrap text-[13px] lg:table-cell">{{ item.curation ? CURATION_WORDS[item.curation] : '-' }}</td>

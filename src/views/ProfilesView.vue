@@ -27,7 +27,7 @@ import Input from '@/components/ui/Input.vue'
 import ListPager from '@/components/ui/ListPager.vue'
 import { useGroupRights } from '@/composables/useRepository'
 import { useWorkflowGroups } from '@/composables/useWorkflowCatalog'
-import { Asterisk, ChevronDown, CircleDashed, FileJson2, Lightbulb, ListChecks, Pencil, Plus, Star, Download, Globe, Tag, Trash2 } from '@lucide/vue'
+import { Asterisk, ChevronDown, CircleDashed, Download, FileJson2, Globe, Lightbulb, ListChecks, Pencil, Plus, Star, Tag, Trash2 } from '@lucide/vue'
 import { GROUP_PROFILE_HINT, profileScope } from '@/lib/profiles/assignable'
 import {
   OBLIGATION_ORDER,
@@ -581,7 +581,7 @@ function constraintSummary(rule: ProfilePropertyRule): string[] {
     <Dialog :open="showDelete" @update:open="(value: boolean) => (showDelete = value)">
       <DialogContent class="max-w-md">
         <DialogHeader>
-          <DialogTitle>Delete metadata profile</DialogTitle>
+          <DialogTitle :icon="Trash2" danger>Delete metadata profile</DialogTitle>
           <DialogDescription>
             Deletes <span class="font-medium text-foreground">{{ selected?.name }}</span> and its RO-Crate from the catalog. Published files are not touched.
           </DialogDescription>

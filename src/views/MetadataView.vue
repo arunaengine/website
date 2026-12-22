@@ -66,7 +66,7 @@ import { useS3 } from '@/composables/useS3'
 import { type MetadataDocumentSummary, type RepositoryLink, type ShareTarget } from '@/lib/api'
 import { publishedLinks } from '@/lib/repository'
 import { errorMessage } from '@/lib/utils'
-import { AppWindow, ArrowLeft, Braces, GitBranch, History as HistoryIcon, LayoutDashboard, List, LogIn, Shapes, Share2 } from '@lucide/vue'
+import { AppWindow, ArrowLeft, Braces, GitBranch, History as HistoryIcon, LayoutDashboard, List, LogIn, Shapes, Share2, Trash2 } from '@lucide/vue'
 
 const router = useRouter()
 const route = useRoute()
@@ -553,7 +553,7 @@ function jumpTo(entityId: string) {
     <Dialog :open="showDelete" @update:open="(v: boolean) => (showDelete = v)">
       <DialogContent class="max-w-md">
         <DialogHeader>
-          <DialogTitle>Delete dataset</DialogTitle>
+          <DialogTitle :icon="Trash2" danger>Delete dataset</DialogTitle>
           <DialogDescription>
             Deletes <span class="font-medium text-foreground">{{ current?.title }}</span>
             (<span class="font-mono text-xs">{{ currentPath }}</span>) and its RO-Crate from datasets. Referenced files are not touched.

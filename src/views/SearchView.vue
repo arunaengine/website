@@ -83,7 +83,7 @@ function askAi() {
           <Import class="h-4 w-4" /> Import
         </Button>
         <Button v-if="currentUser && writable.length" size="sm" as-child>
-          <RouterLink :to="{ name: 'dataset-new' }"><Plus class="h-4 w-4" /> New dataset</RouterLink>
+          <RouterLink :to="{ name: 'dataset-new' }" aria-label="New dataset"><Plus class="h-4 w-4" /> New<span class="max-sm:hidden"> dataset</span></RouterLink>
         </Button>
         <DropdownMenu>
           <DropdownMenuTrigger as-child>

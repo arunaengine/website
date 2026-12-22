@@ -49,7 +49,7 @@ import {
 } from '@/views/adminQuota'
 import { useUserPicker } from '@/composables/useUserPicker'
 import { computed, ref, watch } from 'vue'
-import { ChevronDown, Files, Gauge, HardDrive, Link2, Boxes, Save, Plus, ServerCog, ShieldAlert, Trash2, ShieldCheck, Users, UserCog } from '@lucide/vue'
+import { Boxes, ChevronDown, Files, Gauge, HardDrive, Link2, ListTodo, Plus, Save, ServerCog, ShieldAlert, ShieldCheck, Trash2, UserCog, Users } from '@lucide/vue'
 
 const router = useRouter()
 const realmNodeCount = computed(() => (realmInfo.value?.nodes ?? []).filter((node) => node.kind !== 'user').length)
@@ -292,7 +292,7 @@ async function save() {
 
       <TabsContent value="assistant" class="mt-0 w-full px-4 py-6 sm:px-6"><RealmAssistant /></TabsContent>
 
-      <TabsContent v-if="tabs.some((entry) => entry.id === 'jobs')" value="jobs" class="mt-0 w-full px-4 py-6 sm:px-6"><JobsPanel in-place /></TabsContent>
+      <TabsContent v-if="tabs.some((entry) => entry.id === 'jobs')" value="jobs" class="mt-0 w-full px-4 py-6 sm:px-6"><SectionHeading title="System jobs" :icon="ListTodo" info="Background work the nodes run: staging, provenance and maintenance." /><JobsPanel in-place /></TabsContent>
 
       <TabsContent v-if="placementAdminEnabled" value="placement" class="mt-0"><PlacementAdminPanel /></TabsContent>
 

@@ -449,7 +449,7 @@ const pieces = (text: string) => truncateMiddle(text, 24, 24).split(/(?<=\/)/)
   <PreviewPane v-if="previewing" v-model:open="previewOpen" :bucket="previewing.bucket" :object-key="previewing.key" :name="previewing.name" :size="previewing.size" :node-id="previewing.nodeId" />
   <Dialog v-model:open="naming">
     <DialogContent class="max-w-sm" data-files-naming>
-      <DialogHeader><DialogTitle>Make a collection</DialogTitle></DialogHeader>
+      <DialogHeader><DialogTitle :icon="FolderPlus">Make a collection</DialogTitle></DialogHeader>
       <label class="grid gap-1.5 text-xs font-medium text-muted-foreground">
         Name
         <Input v-model="collectionName" maxlength="60" data-files-collection-name @keydown.enter="makeCollection" />

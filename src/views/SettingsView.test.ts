@@ -247,7 +247,6 @@ const SettingsView = compileClientComponent(new URL('./SettingsView.vue', import
   'vue-router': RouterRuntime,
   '@lucide/vue': icons,
   '@/components/settings/ThemePreview.vue': moduleDefault({ render: () => null }),
-  '@/components/ui/IconTile.vue': moduleDefault({ render: () => null }),
   '@/lib/api': { apiOrigin: () => 'https://node.example' },
   '@/lib/desktop': { isDesktop: () => desktop.value },
   '@/components/layout/nav': { SETTINGS_TAB_ANCHORS: { access: 'settings-access', assistant: 'settings-assistant', keys: 'settings-keys' } },

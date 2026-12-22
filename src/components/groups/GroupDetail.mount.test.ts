@@ -119,7 +119,6 @@ const GroupDetail = compileClientComponent(new URL('./GroupDetail.vue', import.m
   'vue-router': RouterRuntime,
   '@lucide/vue': icons,
   '@/components/groups/GroupMark.vue': moduleDefault({ render: () => null }),
-  '@/components/ui/IconTile.vue': moduleDefault({ render: () => null }),
   '@/lib/api': { ...Api, getGroupStatistics },
   '@/lib/groupAdmin': GroupAdmin,
   '@/composables/aruna/state': { refreshContext: () => ({ epoch: 1, client: {} }), sessionEpoch: ref(1) },

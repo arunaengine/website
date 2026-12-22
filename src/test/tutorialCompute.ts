@@ -333,7 +333,6 @@ const TaskDetailPanel = compileClientComponent(url('components/compute/TaskDetai
   vue: VueRuntime,
   'vue-router': RouterRuntime,
   '@lucide/vue': icons,
-  '@/components/ui/IconTile.vue': moduleDefault({ render: () => null }),
   ...ui,
   '@/components/ui/DetailDialog.vue': moduleDefault(DetailDialogStub),
   '@/components/ui/DialogTitle.vue': moduleDefault(PassThroughStub),

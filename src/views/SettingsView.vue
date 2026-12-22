@@ -475,8 +475,8 @@ const { mode: appearance, resolved: resolvedTheme, setTheme } = useTheme()
       <TabsContent value="appearance" class="w-full px-4 sm:px-6 mt-0 min-w-0 space-y-8 py-6">
         <section aria-labelledby="settings-appearance-heading">
           <SectionHeading id="settings-appearance-heading" title="Appearance" :icon="Palette" />
-          <div class="grid gap-4 sm:grid-cols-3">
-            <button v-for="option in themeOptions" :key="option.id" type="button" :aria-pressed="appearance === option.id" class="group/theme rounded-xl border p-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" :class="appearance === option.id ? 'surface-focus' : 'surface hover:border-aruna-sky/50'" @click="setTheme(option.id)">
+          <div class="grid grid-cols-3 gap-2 sm:gap-4">
+            <button v-for="option in themeOptions" :key="option.id" type="button" :aria-pressed="appearance === option.id" class="group/theme rounded-xl border p-2 text-left sm:p-3 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" :class="appearance === option.id ? 'surface-focus' : 'surface hover:border-aruna-sky/50'" @click="setTheme(option.id)">
               <ThemePreview :scheme="option.id" />
               <span class="mt-3 flex items-center gap-2 text-sm font-medium text-foreground">
                 <component :is="option.icon" class="size-4 text-primary" aria-hidden="true" /> {{ option.title }}

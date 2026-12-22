@@ -58,7 +58,7 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useElementSize } from '@vueuse/core'
 import { RouterLink } from 'vue-router'
 import type { ObjectSearchHit, ShareTarget } from '@/lib/api'
-import { ArrowLeft, ChevronDown, KeyRound, Package, Server, ShieldAlert } from '@lucide/vue'
+import { ArrowLeft, ChevronDown, FolderPlus, KeyRound, Package, Server, ShieldAlert } from '@lucide/vue'
 
 const { bootstrapped, currentUser, myGroups, sessionEpoch } = useAruna()
 const s3 = useS3()
@@ -748,7 +748,7 @@ async function createFolder() {
     <Dialog :open="newFolderOpen" @update:open="(v: boolean) => (newFolderOpen = v)">
       <DialogContent class="max-w-md">
         <DialogHeader>
-          <DialogTitle>New folder</DialogTitle>
+          <DialogTitle :icon="FolderPlus">New folder</DialogTitle>
           <DialogDescription>
             Creates <span class="font-mono text-xs">{{ s3Prefix }}{{ newFolderName.trim() || 'name' }}/</span> in
             <span class="font-mono text-xs">{{ bucket }}</span>.

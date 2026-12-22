@@ -948,7 +948,7 @@ onUnmounted(() => {
             <tr>
               <th class="hidden w-12 pl-5 pr-0 sm:table-cell">Kind</th>
               <th class="pl-5">Run</th>
-              <th>State</th>
+              <th class="hidden sm:table-cell">State</th>
               <th v-if="desktop" class="hidden lg:table-cell">Runs on</th>
               <th v-else class="hidden lg:table-cell">Node</th>
               <th v-if="!groupId" class="hidden 2xl:table-cell">Group</th>
@@ -982,8 +982,17 @@ onUnmounted(() => {
                     <span class="mt-1 block text-xs text-muted-foreground">{{ kindLine(task) }}</span>
                   </span>
                 </span>
+                <span class="mt-1.5 block sm:hidden">
+                  <StatusPill
+                    v-if="task.state === 'COMPLETE'"
+                    :state="stateLabel(task)"
+                    :icon="CircleCheck"
+                    class="border-transparent bg-status-ok/10 text-status-ok"
+                  />
+                  <StatusPill v-else :state="stateLabel(task)" />
+                </span>
               </td>
-              <td class="whitespace-nowrap">
+              <td class="hidden whitespace-nowrap sm:table-cell">
                 <StatusPill
                   v-if="task.state === 'COMPLETE'"
                   :state="stateLabel(task)"
@@ -1029,9 +1038,13 @@ onUnmounted(() => {
               </td>
               <td class="w-full max-w-0 pl-5">
                 <button type="button" class="line-clamp-2 break-words text-left font-medium text-foreground hover:underline" @click.stop="openWorkflowRun(run)">{{ run.workflow_name || run.workflow_id }}</button>
-                <span class="mt-1 block truncate text-xs text-muted-foreground">{{ KIND_META.workflow.label }}, version {{ run.version }}</span>
+                <span class="mt-1 block text-xs text-muted-foreground sm:truncate">{{ KIND_META.workflow.label }}, version {{ run.version }}</span>
+                <span class="mt-1.5 block sm:hidden">
+                  <StatusPill v-if="stateTone(run.state) === 'done'" :state="runStateLabel(run.state)" :icon="CircleCheck" class="border-transparent bg-status-ok/10 text-status-ok" />
+                  <StatusPill v-else :state="runStateLabel(run.state)" />
+                </span>
               </td>
-              <td class="whitespace-nowrap">
+              <td class="hidden whitespace-nowrap sm:table-cell">
                 <StatusPill v-if="stateTone(run.state) === 'done'" :state="runStateLabel(run.state)" :icon="CircleCheck" class="border-transparent bg-status-ok/10 text-status-ok" />
                 <StatusPill v-else :state="runStateLabel(run.state)" />
               </td>
@@ -1056,10 +1069,14 @@ onUnmounted(() => {
               </td>
               <td class="w-full max-w-0 !py-2.5 pl-5">
                 <button type="button" class="line-clamp-2 break-words text-left font-medium text-foreground hover:underline" @click.stop="openStart(run)">{{ startName(run) }}</button>
-                <span class="mt-1 block truncate text-xs text-muted-foreground" :title="startText(run)">{{ startText(run) }}</span>
-                <span class="block truncate text-xs text-muted-foreground" :title="progressText(run)">{{ progressText(run) }}</span>
+                <span class="mt-1 block text-xs text-muted-foreground sm:truncate" :title="startText(run)">{{ startText(run) }}</span>
+                <span class="block text-xs text-muted-foreground sm:truncate" :title="progressText(run)">{{ progressText(run) }}</span>
+                <span class="mt-1.5 block sm:hidden">
+                  <StatusPill v-if="runState(run).tone === 'done'" :state="runState(run).label" :icon="CircleCheck" class="border-transparent bg-status-ok/10 text-status-ok" />
+                  <StatusPill v-else :state="runState(run).label" :tone="runState(run).tone" />
+                </span>
               </td>
-              <td class="whitespace-nowrap">
+              <td class="hidden whitespace-nowrap sm:table-cell">
                 <StatusPill v-if="runState(run).tone === 'done'" :state="runState(run).label" :icon="CircleCheck" class="border-transparent bg-status-ok/10 text-status-ok" />
                 <StatusPill v-else :state="runState(run).label" :tone="runState(run).tone" />
               </td>

@@ -14,7 +14,7 @@ const classes = computed(() =>
   choice?.side?.value
     ? cn('sticky top-20 flex flex-col gap-0.5 text-muted-foreground', props.picker && 'max-lg:hidden', props.class)
     : cn(
-        'flex flex-wrap items-center gap-x-5 border-b border-border text-muted-foreground',
+        'flex flex-wrap items-center gap-x-5 border-b border-border text-muted-foreground max-sm:gap-x-4 max-sm:has-[>:nth-child(4)]:[&_.tab-icon]:hidden',
         props.picker && 'gap-x-3.5 max-lg:hidden max-[1419px]:gap-x-4 max-[1419px]:[&_.tab-icon]:hidden',
         props.class,
       ),

@@ -56,7 +56,7 @@ import { folderRoute } from '@/lib/crate/dataIdentity'
 import { formatCount } from '@/lib/formatCount'
 import { bytesText, isActiveRun, isFinishedRun, planSummary, runStateLabel, VERDICT_LABEL } from '@/lib/workflows/runState'
 import { formatDateTime, formatDuration, relativeTime } from '@/lib/utils'
-import { Ban, ChartGantt, CircleCheck, Ellipsis, FileInput, FileOutput, ListTodo, Play, RotateCcw, Trash2, Workflow } from '@lucide/vue'
+import { Ban, ChartGantt, CircleCheck, Ellipsis, FileInput, FileOutput, ListTodo, Play, RotateCcw, Trash2, Upload, Workflow } from '@lucide/vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -519,7 +519,7 @@ async function publish() {
     />
     <DetailDialog :open="publishing" fit @update:open="(open: boolean) => (publishing = open)">
       <template #header>
-        <DialogTitle class="font-sans tracking-normal text-base font-semibold text-foreground">Publish results to group</DialogTitle>
+        <DialogTitle :icon="Upload" class="font-sans tracking-normal text-base font-semibold text-foreground">Publish results to group</DialogTitle>
         <DialogDescription class="mt-0.5 text-xs text-muted-foreground">Copies the outputs into a realm bucket and writes the run crate there.</DialogDescription>
       </template>
       <div class="space-y-3">
