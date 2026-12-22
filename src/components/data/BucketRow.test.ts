@@ -64,6 +64,16 @@ describe('BucketRow lines and marks', () => {
     expect(lines).toEqual(['Bakta database (light) 6.0', '66 files, 4.1 GB'])
   })
 
+  it('cuts a long name before its last word, so buckets of one group stay apart', async () => {
+    const parts = async (bucket: string) => {
+      const name = nodes(await mount({ bucket })).find((node) => node.tag === 'button' && String(node.props.class).startsWith('flex min-w-0'))!
+      return name.children.map((node) => content(node))
+    }
+    expect(await parts('plant-genomics-images-2')).toEqual(['plant-genomics-', 'images-2'])
+    expect(await parts('plant-genomics-results')).toEqual(['plant-genomics-', 'results'])
+    expect(await parts('short-name')).toEqual(['short-name', ''])
+  })
+
   it('names the node in a server icon whose popover links to the node', async () => {
     const root = await mount({ facts: '16 files, 50.2 MB', place: 'Giessen storage 1', placeNode: 'node-1' })
     expect(marks(root)).toEqual(['Stored on Giessen storage 1'])

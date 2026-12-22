@@ -91,8 +91,13 @@ const emit = defineEmits<{ (e: 'open'): void; (e: 'toggle-pin'): void }>()
 
 const realmNodes = useRealmNodes()
 
-// Buckets of one group start alike, so a cut falls in the middle and the last ten characters stay.
-const nameParts = computed(() => splitName(props.bucket, 10, 16))
+// Buckets of one group start alike, so a cut falls in the middle and the end stays, from the
+// start of a word where one begins in the last ten characters.
+const nameParts = computed(() => {
+  const [head, tail] = splitName(props.bucket, 10, 16)
+  const word = tail.search(/[-_.][^-_.]{3,}/) + 1
+  return [head + tail.slice(0, word), tail.slice(word)]
+})
 
 // "A", "A and B", "A, B and C".
 const names = (list: string[]) => (list.length > 1 ? `${list.slice(0, -1).join(', ')} and ${list.at(-1)}` : (list[0] ?? ''))
