@@ -7,6 +7,7 @@ import type {
   GroupBackendKind,
   GroupBackendResponse,
   RoutingTarget,
+  StorageRoutingRule,
 } from './api'
 
 export interface BackendField {
@@ -172,6 +173,29 @@ export function targetLabel(
   }
   if (target.class) return `Class ${target.class}`
   return 'Node default'
+}
+
+export interface UploadPlace {
+  place: string
+  source: string
+}
+
+/**
+ * Where an upload goes that no folder rule takes: the rule for the whole bucket, else the group
+ * default, else the node's own storage. Null rules or an undefined default could not be read.
+ */
+export function uploadPlace(
+  rules: readonly StorageRoutingRule[] | null | undefined,
+  groupDefault: RoutingTarget | null | undefined,
+  backends: GroupBackendResponse[],
+  nodeName: string,
+): UploadPlace {
+  const own = rules?.find((rule) => !rule.exact && !rule.key_prefix)
+  if (own) return { place: targetLabel(own.target, backends), source: 'Rule for the whole bucket' }
+  // A rule this person may not read could send uploads elsewhere.
+  if (!rules || groupDefault === undefined) return { place: 'Unknown', source: 'The rules could not be read' }
+  if (groupDefault) return { place: targetLabel(groupDefault, backends), source: 'Group default' }
+  return { place: nodeName, source: 'Node default' }
 }
 
 export interface BackendQuota {

@@ -36,6 +36,7 @@ const getNodeInfo = vi.fn()
 const nodeInfo = ref<InfoResponse | null>(null)
 
 const section = compileClientComponent(new URL('./BucketRoutingSection.vue', import.meta.url), {
+  '@/components/storage/SettingRow.vue': moduleDefault(defineComponent({ props: { label: String }, setup: (props, { slots }) => () => h('div', [props.label, slots.hint?.(), slots.default?.(), slots.action?.()]) })),
   '@/components/ui/ListPager.vue': moduleDefault({ render: () => null }),
   '@/composables/usePagedList': await import('@/composables/usePagedList'),
   vue: VueRuntime,
@@ -117,7 +118,7 @@ describe('bucket routing rules', () => {
 
     await click(element(root, (node) => node.props['aria-label'] === 'Remove rule 1'))
 
-    expect(content(root)).toContain('No upload rules')
+    expect(content(root)).toContain('Upload rules None')
   })
 
   it('offers a new rule once an enabled group backend exists', async () => {

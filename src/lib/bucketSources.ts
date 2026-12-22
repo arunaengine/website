@@ -6,6 +6,8 @@ import { arnLocationLabel, parseArunaArn, SYNC_MODE_LABELS } from '@/lib/sync'
 export interface SourceRow {
   key: string
   label: string
+  /** The folder in the storage, for one linked in place. */
+  place?: string
   value: string
   question: 'elsewhere' | 'sync'
 }
@@ -13,15 +15,16 @@ export interface SourceRow {
 export function sourceRows(
   incoming: readonly FileSource[],
   nodeLabel: (nodeId: string) => string,
-  backendName: (backendId: string) => string,
+  storageOf: (backendId: string, prefix: string) => { name: string; place: string },
 ): SourceRow[] {
   return incoming.map((source): SourceRow => {
     if (source.kind === 'storage') {
-      const folder = [backendName(source.backend_id), source.backend_prefix.replace(/^\/+|\/+$/g, '')].filter(Boolean).join('/')
+      const { name, place } = storageOf(source.backend_id, source.backend_prefix.replace(/^\/+|\/+$/g, ''))
       return {
         key: `storage:${source.import_id}`,
-        label: folder,
-        value: source.key_prefix ? `Linked at ${source.key_prefix}` : 'Linked in place',
+        label: name,
+        place,
+        value: source.key_prefix ? `Linked folder ${source.key_prefix}` : 'Linked as the whole bucket',
         question: 'elsewhere',
       }
     }

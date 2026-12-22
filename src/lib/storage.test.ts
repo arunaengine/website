@@ -11,6 +11,7 @@ import {
   shortError,
   targetLabel,
   tenantClasses,
+  uploadPlace,
 } from './storage'
 import type { BackendStatus, GroupBackendResponse } from './api'
 
@@ -103,6 +104,22 @@ describe('targetLabel', () => {
   it('marks classes and the empty default', () => {
     expect(targetLabel({ class: 'hot' }, backends)).toBe('Class hot')
     expect(targetLabel(null, backends)).toBe('Node default')
+  })
+})
+
+describe('uploadPlace', () => {
+  const backends = [backend('s3', {})]
+  const lab = { backend_id: backends[0].backend_id }
+
+  it('takes the rule for the whole bucket, then the group default, then the node', () => {
+    expect(uploadPlace([{ key_prefix: '', exact: false, target: lab }], { class: 'hot' }, backends, 'Giessen')).toEqual({ place: 'tenant-store', source: 'Rule for the whole bucket' })
+    expect(uploadPlace([{ key_prefix: 'raw/', exact: false, target: lab }], { class: 'hot' }, backends, 'Giessen')).toEqual({ place: 'Class hot', source: 'Group default' })
+    expect(uploadPlace([], null, backends, 'Giessen')).toEqual({ place: 'Giessen', source: 'Node default' })
+  })
+
+  it('never guesses a place when the rules or the default are unread', () => {
+    expect(uploadPlace(null, null, backends, 'Giessen').place).toBe('Unknown')
+    expect(uploadPlace([], undefined, backends, 'Giessen').place).toBe('Unknown')
   })
 })
 

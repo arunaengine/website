@@ -3,8 +3,8 @@
 // sync copies from and storage folders registered in place. Files from an external source or a
 // database name it in their own origin, so this list never claims to cover every file.
 import { computed, ref, watch } from 'vue'
+import SettingRow from '@/components/storage/SettingRow.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
-import IconTile from '@/components/ui/IconTile.vue'
 import ListPager from '@/components/ui/ListPager.vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
@@ -12,7 +12,9 @@ import { useAruna } from '@/composables/useAruna'
 import { useBucketSources } from '@/composables/useBucketSources'
 import { usePagedList } from '@/composables/usePagedList'
 import { useRealmNodes } from '@/composables/useRealmNodes'
+import type { GroupBackendResponse } from '@/lib/api'
 import { sourceRows } from '@/lib/bucketSources'
+import { splitPath } from '@/lib/storageRules'
 import { truncateMiddle } from '@/lib/utils'
 import { FolderInput, FolderSync, HardDrive } from '@lucide/vue'
 
@@ -25,23 +27,29 @@ const nodes = computed(() => props.nodes)
 const { displayName } = useRealmNodes()
 const listed = useBucketSources(bucket, nodes)
 
-// Names of the storage backends of the group, for the folders registered in place.
-const backends = ref<Record<string, string>>({})
+// The storage backends of the group, for the folders registered in place.
+const backends = ref<GroupBackendResponse[]>([])
 watch(
   () => [props.groupId, listed.sources.value.some((source) => source.kind === 'storage')],
   async ([groupId, any]) => {
     if (!groupId || !any) return
     try {
       const answer = await listGroupBackends(String(groupId))
-      backends.value = Object.fromEntries(answer.backends.map((backend) => [backend.backend_id, backend.name]))
+      backends.value = answer.backends
     } catch {
-      backends.value = {}
+      backends.value = []
     }
   },
   { immediate: true },
 )
 
-const rows = computed(() => sourceRows(listed.sources.value, displayName, (id) => backends.value[id] ?? truncateMiddle(id, 8, 4)))
+function storageOf(id: string, prefix: string) {
+  const backend = backends.value.find((entry) => entry.backend_id === id)
+  if (!backend) return { name: truncateMiddle(id, 8, 4), place: prefix }
+  const { bucket: store, folder } = splitPath(backend, prefix)
+  return { name: backend.name, place: folder ? `${store}/${folder}` : store }
+}
+const rows = computed(() => sourceRows(listed.sources.value, displayName, storageOf))
 const { page, pageSize, shown, total, paged } = usePagedList(rows)
 const loading = computed(() => listed.state.value === 'loading')
 // A failed read or a node without the list says so; it never reads as "no sources".
@@ -58,12 +66,11 @@ const unknown = computed(() => {
     <div class="surface">
       <div v-if="loading && !rows.length" class="p-5"><Skeleton class="h-8 w-64" /></div>
       <ul v-else-if="rows.length" class="divide-y divide-border-subtle">
-        <li v-for="row in shown" :key="row.key" class="flex items-center gap-3 px-5 py-3.5">
-          <IconTile :icon="row.question === 'sync' ? FolderSync : HardDrive" size="sm" />
-          <div class="min-w-0 flex-1">
-            <p class="break-words text-sm font-medium text-foreground">{{ row.label }}</p>
-            <p class="break-words text-[13px] leading-[18px] text-muted-foreground">{{ row.value }}</p>
-          </div>
+        <li v-for="row in shown" :key="row.key">
+          <SettingRow :label="row.label" :icon="row.question === 'sync' ? FolderSync : HardDrive">
+            <span v-if="row.place" class="break-all font-mono text-[13px] text-foreground">{{ row.place }}</span>
+            <span class="break-words">{{ row.value }}</span>
+          </SettingRow>
         </li>
       </ul>
       <EmptyState v-else-if="!unknown && listed.complete.value" compact bare :icon="FolderInput" title="No sync or linked folder" />

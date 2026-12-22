@@ -11,6 +11,7 @@ const complete = ref(true)
 const Empty = defineComponent(() => () => h('i'))
 
 const component = compileClientComponent(new URL('./BucketSources.vue', import.meta.url), {
+  '@/components/storage/SettingRow.vue': moduleDefault(defineComponent({ props: { label: String }, setup: (props, { slots }) => () => h('div', [props.label, slots.hint?.(), slots.default?.(), slots.action?.()]) })),
   '@/components/ui/EmptyState.vue': moduleDefault(defineComponent({ props: { title: String }, setup: (props, { slots }) => () => h('div', [h('p', props.title), slots.default?.()]) })),
   '@/components/ui/ListPager.vue': moduleDefault({ render: () => null }),
   '@/components/ui/SectionHeading.vue': moduleDefault(defineComponent({ props: { title: String }, setup: (props, { slots }) => () => h('header', [h('h2', props.title), slots.actions?.()]) })),
@@ -24,6 +25,7 @@ const component = compileClientComponent(new URL('./BucketSources.vue', import.m
   '@/composables/useBucketSources': { useBucketSources: () => ({ sources, complete, state, error: ref('node busy') }) },
   '@/composables/useRealmNodes': { useRealmNodes: () => ({ displayName: (id: string) => id }) },
   '@/lib/bucketSources': Sources,
+  '@/lib/storageRules': { splitPath: () => ({ bucket: '', folder: '' }) },
   '@/lib/utils': { truncateMiddle: (id: string) => id },
 })
 

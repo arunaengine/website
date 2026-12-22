@@ -2,19 +2,20 @@
 // Which storage backend behind a node receives new uploads to this bucket. Each node keeps its own
 // copy, so each node has its own rules. Above them stands where an upload goes that no folder rule
 // takes: the rule for the whole bucket, else the group default, else the node's own storage.
-import { computed, ref, watch } from 'vue'
+import { computed, ref, toRef, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import BucketRoutingSection from '@/components/data/BucketRoutingSection.vue'
+import SettingRow from '@/components/storage/SettingRow.vue'
 import Button from '@/components/ui/Button.vue'
-import IconTile from '@/components/ui/IconTile.vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
 import Select from '@/components/ui/Select.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
 import { useAruna } from '@/composables/useAruna'
+import { useLinkedStorage } from '@/composables/useLinkedStorage'
 import { useRealmNodes } from '@/composables/useRealmNodes'
 import type { GroupBackendResponse, RoutingTarget, StorageRoutingRule } from '@/lib/api'
-import { targetLabel } from '@/lib/storage'
-import { HardDrive, Upload } from '@lucide/vue'
+import { uploadPlace } from '@/lib/storage'
+import { Folder, HardDrive, Upload } from '@lucide/vue'
 
 // `nodeId`: the bucket's node, null for this one. `members`: the nodes of a distributed bucket.
 const props = defineProps<{ bucket: string; groupId: string | null; nodeId?: string | null; members?: string[] | null }>()
@@ -77,14 +78,10 @@ async function loadGroupDefault() {
 watch(() => [props.groupId, node.value], () => void loadGroupDefault(), { immediate: true })
 watch(() => [props.bucket, node.value], () => (stored.value = undefined))
 
-const destination = computed<{ place: string; source: string }>(() => {
-  const own = stored.value?.find((rule) => !rule.exact && !rule.key_prefix)
-  if (own) return { place: targetLabel(own.target, backends.value), source: 'Rule for the whole bucket' }
-  // A rule this person may not read could send uploads elsewhere.
-  if (!stored.value || failed.value) return { place: 'Unknown', source: 'The rules could not be read' }
-  if (groupTarget.value) return { place: targetLabel(groupTarget.value, backends.value), source: 'Group default' }
-  return { place: `Storage of ${realmNodes.displayName(node.value ?? realmNodes.localNodeId.value)}`, source: 'Node default' }
-})
+const destination = computed(() => uploadPlace(stored.value, failed.value ? undefined : groupTarget.value, backends.value, realmNodes.displayName(node.value ?? realmNodes.localNodeId.value)))
+// The links are kept by this node, so a bucket of another node shows none here.
+const { lines } = useLinkedStorage(toRef(props, 'bucket'), computed(() => (node.value ? null : props.groupId)))
+const folders = computed(() => lines.value.filter((line) => line.link.key_prefix))
 const settled = computed(() => loaded.value && stored.value !== undefined)
 </script>
 
@@ -99,16 +96,14 @@ const settled = computed(() => loaded.value && stored.value !== undefined)
       </template>
     </SectionHeading>
     <div class="surface">
-      <div class="flex items-center gap-3 px-5 py-4">
-        <IconTile :icon="HardDrive" size="sm" />
-        <div class="min-w-0">
-          <Skeleton v-if="!settled" class="h-4 w-48" />
-          <template v-else>
-            <p class="text-sm font-medium text-foreground">{{ destination.place }}</p>
-            <p class="text-[13px] leading-[18px] text-muted-foreground">{{ destination.source }}</p>
-          </template>
-        </div>
-      </div>
+      <SettingRow v-for="line in folders" :key="line.link.import_id" label="Linked folder" :icon="Folder" class="border-b border-border-subtle">
+        <span class="break-all font-mono text-[13px] text-foreground">{{ line.link.key_prefix }}</span>
+        <span>{{ line.storage }}</span>
+      </SettingRow>
+      <SettingRow :label="folders.length ? 'Other uploads' : 'All uploads'" :icon="folders.length ? Upload : HardDrive">
+        <Skeleton v-if="!settled" class="h-4 w-48" />
+        <template v-else><span class="text-foreground">{{ destination.place }}</span> <span>{{ destination.source }}</span></template>
+      </SettingRow>
       <BucketRoutingSection open :bucket="props.bucket" :group-id="props.groupId" :node-id="node" class="border-t border-border-subtle" @stored="(rules: StorageRoutingRule[] | null) => (stored = rules)" />
     </div>
   </section>

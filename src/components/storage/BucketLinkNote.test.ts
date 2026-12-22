@@ -1,13 +1,21 @@
 import * as VueRuntime from 'vue'
-import { defineComponent, h, reactive, ref } from 'vue'
+import { defineComponent, h, reactive } from 'vue'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { compileClientComponent, content, element, flush, mountApp, moduleDefault } from '@/test/clientRender'
 import * as BucketNaming from '@/lib/bucketNaming'
-import * as StorageRules from '@/lib/storageRules'
+import * as Utils from '@/lib/utils'
 
-const listBackendImports = vi.fn()
-const listGroupBackends = vi.fn()
-const sessionEpoch = ref(0)
+const mocks = vi.hoisted(() => ({
+  listBackendImports: vi.fn(), listGroupBackends: vi.fn(), getBucketRouting: vi.fn(), getGroupRouting: vi.fn(),
+  sessionEpoch: { value: 0, __v_isRef: true },
+}))
+const { listBackendImports, listGroupBackends, getBucketRouting, getGroupRouting } = mocks
+vi.mock('@/composables/useAruna', () => ({
+  useAruna: () => ({ ...mocks, apiBaseUrl: { value: 'https://api.test' }, authToken: { value: 't' } }),
+}))
+vi.mock('@/composables/useRealmNodes', () => ({ useRealmNodes: () => ({ displayName: () => 'Giessen main', localNodeId: { value: 'n1' } }) }))
+vi.mock('@/lib/api', () => ({ listBackendImports: mocks.listBackendImports }))
+import * as LinkedStorage from '@/composables/useLinkedStorage'
 
 const LinkStub = defineComponent({
   props: { to: Object },
@@ -18,13 +26,10 @@ const Note = compileClientComponent(new URL('./BucketLinkNote.vue', import.meta.
   vue: VueRuntime,
   '@/components/ui/SectionHeading.vue': moduleDefault({ props: ['title'], render() { return [this.title, this.$slots.default?.(), this.$slots.actions?.()] } }),
   'vue-router': { RouterLink: LinkStub },
-  '@/composables/useAruna': {
-    useAruna: () => ({ apiBaseUrl: ref('https://api.test'), authToken: ref('t'), sessionEpoch, listGroupBackends }),
-  },
-  '@/lib/api': { listBackendImports },
+  '@/composables/useLinkedStorage': LinkedStorage,
   '@/components/ui/Button.vue': moduleDefault(defineComponent((_, { slots }) => () => h('span', slots.default?.()))),
   '@/lib/bucketNaming': BucketNaming,
-  '@/lib/storageRules': StorageRules,
+  '@/lib/utils': Utils,
 })
 
 const BACKEND = { backend_id: 's1', name: 'spire', kind: 's3', public_config: {} }
@@ -41,12 +46,28 @@ describe('bucket link note', () => {
     await flush()
     const text = content(root).replace(/\s+/g, ' ')
     expect(text).toContain('Storage location')
-    expect(text).toContain('Storagespire')
-    expect(text).toContain('Folderaruna-spire-reef')
-    expect(text).toContain('New uploadsOriginal names')
+    expect(text).toMatch(/Storage ?spire ?aruna-spire-reef/)
+    expect(text).toContain('Upload namesAs uploaded')
+    // The whole bucket is linked, so no upload goes elsewhere.
+    expect(text).not.toContain('Linked folder')
+    expect(text).not.toContain('Other uploads')
     expect(text).toContain('Change')
     const to = JSON.parse(String(element(root, (node) => node.tag === 'a').props['data-to']))
     expect(to).toEqual({ name: 'group', params: { id: 'g1' }, query: { tab: 'storage', link: 'i1' } })
+  })
+
+  it('names the linked folder and where every other upload goes', async () => {
+    listBackendImports.mockResolvedValue([{ ...LINK, key_prefix: 'raw/' }])
+    getBucketRouting.mockResolvedValue({ rules: [] })
+    getGroupRouting.mockResolvedValue({ default_target: null })
+    const known = (await mountApp(Note, { props: { bucket: 'reef', groupId: 'g1' } })).root
+    await flush()
+    expect(content(known).replace(/\s+/g, ' ')).toMatch(/Linked folder ?raw\/.*Other uploads ?Giessen main ?Node default/)
+
+    getBucketRouting.mockRejectedValue(new Error('refused'))
+    const unread = (await mountApp(Note, { props: { bucket: 'reef', groupId: 'g1' } })).root
+    await flush()
+    expect(content(unread).replace(/\s+/g, ' ')).toMatch(/Other uploads ?Unknown/)
   })
 
   it('says nothing for an unlinked bucket, a refused list or a group-less bucket', async () => {

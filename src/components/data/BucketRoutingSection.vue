@@ -8,6 +8,7 @@ import EmptyState from '@/components/ui/EmptyState.vue'
 import ErrorPanel from '@/components/ui/ErrorPanel.vue'
 import Notice from '@/components/ui/Notice.vue'
 import RoutingTargetPicker from '@/components/groups/RoutingTargetPicker.vue'
+import SettingRow from '@/components/storage/SettingRow.vue'
 import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { Plus, Route, TriangleAlert, Trash2 } from '@lucide/vue'
@@ -154,9 +155,10 @@ async function save() {
     <div v-else-if="loading && !rules.length" class="p-5"><Skeleton class="h-8" /></div>
     <ErrorPanel v-else-if="loadError" :message="loadError" class="m-5" @retry="load" />
     <template v-else>
-      <EmptyState v-if="!rules.length" compact bare :icon="Route" title="No upload rules">
-        <Button variant="outline" size="sm" :disabled="noTarget" @click="addRule"><Plus class="h-3.5 w-3.5" /> Add rule</Button>
-      </EmptyState>
+      <SettingRow v-if="!rules.length" label="Upload rules" :icon="Route">
+        None
+        <template #action><Button variant="outline" size="sm" :disabled="noTarget" @click="addRule"><Plus class="h-3.5 w-3.5" /> Add rule</Button></template>
+      </SettingRow>
       <ul v-else class="divide-y divide-border-subtle">
         <li v-for="(rule, position) in shown" :key="first + position" class="flex flex-wrap items-center gap-3 px-5 py-3">
           <Input

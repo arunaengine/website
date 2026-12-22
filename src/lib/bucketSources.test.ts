@@ -7,19 +7,19 @@ const storage: FileSource = { kind: 'storage', import_id: 'i1', backend_id: 'b1'
 
 describe('bucket sources', () => {
   it('lists the buckets that a sync copies from', () => {
-    const rows = sourceRows([sync], (id) => `Node ${id}`, (id) => id)
+    const rows = sourceRows([sync], (id) => `Node ${id}`, (name, place) => ({ name, place }))
 
     expect(rows.map((row) => [row.question, row.value])).toEqual([['sync', 'Copied by a sync: keep in sync']])
     expect(rows[0].label).toBe('results/raw on Node node-2')
   })
 
   it('lists a storage folder registered in place with the name of its backend', () => {
-    const rows = sourceRows([storage], (id) => id, (id) => `Lab share ${id}`)
+    const rows = sourceRows([storage], (id) => id, (id, prefix) => ({ name: `Lab share ${id}`, place: `lab-data/${prefix}` }))
 
-    expect(rows[0]).toMatchObject({ question: 'elsewhere', label: 'Lab share b1/lab/2026', value: 'Linked at raw/' })
+    expect(rows[0]).toMatchObject({ question: 'elsewhere', label: 'Lab share b1', place: 'lab-data/lab/2026', value: 'Linked folder raw/' })
   })
 
   it('lists nothing for a bucket that has no known source', () => {
-    expect(sourceRows([], (id) => id, (id) => id)).toEqual([])
+    expect(sourceRows([], (id) => id, (name, place) => ({ name, place }))).toEqual([])
   })
 })
