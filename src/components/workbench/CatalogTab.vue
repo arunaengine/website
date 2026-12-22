@@ -21,6 +21,7 @@ import Notice from '@/components/ui/Notice.vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
 import type { TileTone } from '@/components/ui/IconTile.vue'
 import FilterMenu from '@/components/compute/FilterMenu.vue'
+import FilterFold from '@/components/ui/FilterFold.vue'
 import KindTile from '@/components/compute/KindTile.vue'
 import NotebookPicker from '@/components/notebook/NotebookPicker.vue'
 import { activeGroupId } from '@/composables/useGroupSelection'
@@ -244,8 +245,10 @@ onBeforeUnmount(stopWake)
           <FilterChips :model-value="kindShown" :options="chips" aria-label="Filter the Catalog by kind" data-kind-chips @update:model-value="(value: string) => (kind = value)" />
         </template>
         <template #tools>
-          <FilterMenu v-model="from" label="From" :options="fromOptions" />
-          <FilterMenu v-if="levelOptions.length" v-model="levels" label="Curation level" :options="levelOptions" />
+          <FilterFold :active="[from, levels].filter((picked) => picked.length).length">
+            <FilterMenu v-model="from" label="From" :options="fromOptions" />
+            <FilterMenu v-if="levelOptions.length" v-model="levels" label="Curation level" :options="levelOptions" />
+          </FilterFold>
           <Button v-if="filtered && rows.length" variant="ghost" size="sm" @click="clearFilters">Clear filters</Button>
         </template>
 

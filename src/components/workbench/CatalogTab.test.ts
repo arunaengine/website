@@ -81,6 +81,7 @@ const CatalogTab = compileClientComponent(new URL('./CatalogTab.vue', import.met
   '@/components/ui/Notice.vue': moduleDefault(Plain('aside')),
   '@/components/ui/SectionHeading.vue': moduleDefault(defineComponent({ setup: (_, { slots }) => () => h('header', slots.actions?.()) })),
   '@/components/compute/FilterMenu.vue': moduleDefault(Empty),
+  '@/components/ui/FilterFold.vue': moduleDefault(Empty),
   '@/components/compute/KindTile.vue': moduleDefault(Empty),
   '@/components/notebook/NotebookPicker.vue': moduleDefault(Empty),
   '@/composables/useGroupSelection': { activeGroupId: groupId },

@@ -7,6 +7,7 @@ import Notice from '@/components/ui/Notice.vue'
 import OverviewCell from '@/components/dashboard/OverviewCell.vue'
 import FilterChips from '@/components/ui/FilterChips.vue'
 import FilterMenu from '@/components/compute/FilterMenu.vue'
+import FilterFold from '@/components/ui/FilterFold.vue'
 import KindTile from '@/components/compute/KindTile.vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
 import IconButton from '@/components/ui/IconButton.vue'
@@ -908,14 +909,16 @@ onUnmounted(() => {
     >
       <template #filters>
         <div class="flex flex-wrap items-center gap-3">
-          <Input v-model="query" class="h-8 w-full text-xs sm:w-64" placeholder="Find a run" aria-label="Find a run" />
+          <Input v-model="query" class="h-8 min-w-0 flex-1 text-xs sm:w-64 sm:flex-none" placeholder="Find a run" aria-label="Find a run" />
           <template v-if="desktop">
             <FilterChips v-model="place" :options="placeOptions" aria-label="Filter runs by place" />
             <span class="h-4 w-px bg-border" aria-hidden="true" />
           </template>
+          <FilterFold :active="[kinds, workflowIds, stateGroups].filter((picked) => picked.length).length">
           <FilterMenu v-model="kinds" label="Kind" :options="kindOptions" />
           <FilterMenu v-if="workflowOptions.length" v-model="workflowIds" label="Workflow" :options="workflowOptions" />
           <FilterMenu v-model="stateGroups" label="State" :options="stateOptions" />
+          </FilterFold>
         </div>
       </template>
       <template #tools>

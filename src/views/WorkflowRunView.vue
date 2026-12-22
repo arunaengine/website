@@ -108,7 +108,9 @@ const snapshot = run.snapshot
 
 const VIEWS = ['graph', 'tasks', 'timeline', 'outputs', 'inputs'] as const
 type View = (typeof VIEWS)[number]
-const view = computed<View>(() => VIEWS.find((entry) => entry === route.query.view) ?? 'graph')
+// The graph of a run is wider than a phone, so there the tasks open first.
+const first: View = typeof window !== 'undefined' && window.matchMedia?.('(max-width: 639.98px)').matches ? 'tasks' : 'graph'
+const view = computed<View>(() => VIEWS.find((entry) => entry === route.query.view) ?? first)
 function setQuery(patch: Record<string, string | undefined>) {
   const query: Record<string, string> = {}
   for (const [key, value] of Object.entries({ ...route.query, ...patch })) if (typeof value === 'string' && value) query[key] = value
