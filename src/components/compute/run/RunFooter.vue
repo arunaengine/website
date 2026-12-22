@@ -59,8 +59,9 @@ const refusal = computed(() => `Not started: ${problems.value.length} still need
     <p v-if="resultFolders.length" class="mt-2 flex items-start gap-2 text-sm text-foreground">
       <FileOutput class="mt-0.5 h-4 w-4 shrink-0 text-tone-neutral" aria-hidden="true" /><span class="min-w-0">Results go to <span class="break-all font-mono text-[13px]">{{ resultFolders.join(', ') }}</span></span>
     </p>
-    <div class="mt-4 flex flex-col gap-3 border-t border-border-subtle pt-4">
-      <p v-if="noOutputs" class="flex items-start gap-2 text-sm text-foreground">
+    <div class="mt-4 flex flex-col gap-3 border-t border-border-subtle pt-4 max-lg:pt-3">
+      <!-- On narrow screens the bar with Run says it. -->
+      <p v-if="noOutputs" class="flex items-start gap-2 text-sm text-foreground max-lg:hidden">
         <TriangleAlert class="mt-0.5 h-4 w-4 shrink-0 text-status-warn" aria-hidden="true" /><span class="flex-1">Only logs saved as output</span>
         <button type="button" class="shrink-0 text-primary hover:underline" @click="emit('jump', 'section-data', 'run-add-output')">Add output</button>
       </p>

@@ -113,7 +113,39 @@ const checkLabel = computed(() => {
       This node does not advertise an S3 endpoint, so the portal cannot store the script.
     </Notice>
 
-    <div class="mb-3 grid items-start gap-3 sm:grid-cols-2" :class="underRuntime ? 'xl:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_minmax(0,1.7fr)]' : 'xl:grid-cols-[minmax(0,0.8fr)_minmax(0,1fr)_minmax(0,1.2fr)_minmax(0,1.7fr)]'">
+    <div class="overflow-hidden rounded-md border border-border">
+      <div class="flex items-center gap-2 border-b border-border-subtle bg-muted px-2.5 py-1.5">
+        <OptionToggle v-if="tabs.length > 1" v-model="editorTab" :options="tabs" aria-label="Script editor tabs" />
+        <span v-else class="font-mono text-xs text-muted-foreground">{{ language.file }}</span>
+        <span class="flex-1" />
+        <span v-if="dependencies.length" class="text-xs text-muted-foreground">
+          Dependencies need network access.
+        </span>
+      </div>
+      <div v-if="editorTab === 'script'" data-tutorial="run-script" class="min-w-0">
+        <Suspense>
+          <ScriptEditor v-model="script" :language="language.highlight" class="rounded-none! border-0! shadow-none! ring-inset" />
+          <template #fallback>
+            <div class="grid h-40 place-items-center bg-field text-xs text-muted-foreground">Loading editor…</div>
+          </template>
+        </Suspense>
+      </div>
+      <div v-if="editorTab === 'dependencies'" class="space-y-3 p-3">
+        <DependenciesTab />
+      </div>
+    </div>
+    <p v-if="!script.trim()" class="mt-1.5 text-xs text-destructive">Script required</p>
+
+    <PathChips
+      class="mt-2.5"
+      label="Paths in the script:"
+      :checks="scriptPaths"
+      @capture="capturePath"
+      @add-input="openInputDialog()"
+    />
+
+    <!-- Where the script is stored and mounted has a good default, so it stands below the words themselves. -->
+    <div class="mt-4 grid items-start gap-3 sm:grid-cols-2" :class="underRuntime ? 'xl:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_minmax(0,1.7fr)]' : 'xl:grid-cols-[minmax(0,0.8fr)_minmax(0,1fr)_minmax(0,1.2fr)_minmax(0,1.7fr)]'">
       <!-- A script runtime fixes the language above. -->
       <div v-if="!underRuntime" class="min-w-0">
         <label class="flex items-center gap-1.5 text-xs font-medium text-foreground">Language</label>
@@ -178,7 +210,7 @@ const checkLabel = computed(() => {
       </div>
     </div>
 
-    <div v-if="bucketsLoaded && !buckets.length" class="mb-3 flex flex-wrap items-center gap-2">
+    <div v-if="bucketsLoaded && !buckets.length" class="mt-3 flex flex-wrap items-center gap-2">
       <Input
         v-model="newBucket"
         class="h-8 w-44 font-mono text-xs"
@@ -199,39 +231,8 @@ const checkLabel = computed(() => {
       <p v-else-if="newBucketProblem" class="text-xs text-destructive">{{ newBucketProblem }}</p>
     </div>
 
-    <p v-if="reuseSelectedScript && !needsStagingLocation" class="mb-2 truncate font-mono text-xs text-muted-foreground" :title="scriptUrl">
+    <p v-if="reuseSelectedScript && !needsStagingLocation" class="mt-2 truncate font-mono text-xs text-muted-foreground" :title="scriptUrl">
       Reused directly: {{ scriptUrl }}
     </p>
-
-    <div class="overflow-hidden rounded-md border border-border">
-      <div class="flex items-center gap-2 border-b border-border-subtle bg-muted px-2.5 py-1.5">
-        <OptionToggle v-if="tabs.length > 1" v-model="editorTab" :options="tabs" aria-label="Script editor tabs" />
-        <span v-else class="font-mono text-xs text-muted-foreground">{{ language.file }}</span>
-        <span class="flex-1" />
-        <span v-if="dependencies.length" class="text-xs text-muted-foreground">
-          Dependencies need network access.
-        </span>
-      </div>
-      <div v-if="editorTab === 'script'" data-tutorial="run-script" class="min-w-0">
-        <Suspense>
-          <ScriptEditor v-model="script" :language="language.highlight" class="rounded-none! border-0! shadow-none! ring-inset" />
-          <template #fallback>
-            <div class="grid h-40 place-items-center bg-field text-xs text-muted-foreground">Loading editor…</div>
-          </template>
-        </Suspense>
-      </div>
-      <div v-if="editorTab === 'dependencies'" class="space-y-3 p-3">
-        <DependenciesTab />
-      </div>
-    </div>
-    <p v-if="!script.trim()" class="mt-1.5 text-xs text-destructive">Script required</p>
-
-    <PathChips
-      class="mt-2.5"
-      label="Paths in the script:"
-      :checks="scriptPaths"
-      @capture="capturePath"
-      @add-input="openInputDialog()"
-    />
   </RunSection>
 </template>

@@ -224,6 +224,7 @@ const withParts = {
   '@/components/groups/GroupSelect.vue': moduleDefault(SelectStub),
 }
 const card = (path: string) => moduleDefault(compileClientComponent(url(path), withParts))
+const withFields = { ...withParts, '@/components/compute/run/ImageFields.vue': card('components/compute/run/ImageFields.vue') }
 const ComputeGates = compileClientComponent(url('components/compute/ComputeGates.vue'), {
   vue: VueRuntime,
   '@lucide/vue': icons,
@@ -286,7 +287,7 @@ const ComputeSubmitView = compileClientComponent(url('views/ComputeSubmitView.vu
   '@/components/ui/IconTile.vue': moduleDefault({ render: () => null }),
   ...ui,
   '@/components/compute/run/RunBasics.vue': card('components/compute/run/RunBasics.vue'),
-  '@/components/compute/run/ExecutorCard.vue': card('components/compute/run/ExecutorCard.vue'),
+  '@/components/compute/run/ExecutorCard.vue': moduleDefault(compileClientComponent(url('components/compute/run/ExecutorCard.vue'), withFields)),
   '@/components/compute/run/ScriptCard.vue': card('components/compute/run/ScriptCard.vue'),
   '@/components/compute/run/FilesystemCard.vue': card('components/compute/run/FilesystemCard.vue'),
   '@/components/compute/run/ResourcesCard.vue': card('components/compute/run/ResourcesCard.vue'),

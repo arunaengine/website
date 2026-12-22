@@ -314,8 +314,10 @@ const RunTile = card('../components/compute/run/RunTile.vue')
 const AiMark = card('../components/compute/run/AiMark.vue')
 const PathChips = card('../components/compute/run/PathChips.vue')
 const RunBar = card('../components/compute/run/RunBar.vue')
+const ImageFields = moduleDefault(compileClientComponent(new URL('../components/compute/run/ImageFields.vue', import.meta.url), { ...cardModules, '@/components/compute/run/AiMark.vue': AiMark, '@/components/compute/run/PathChips.vue': PathChips }))
 const withParts = {
   ...cardModules,
+  '@/components/compute/run/ImageFields.vue': ImageFields,
   '@/components/compute/run/RunSection.vue': RunSection,
   '@/components/compute/run/RunTile.vue': RunTile,
   '@/components/compute/run/AiMark.vue': AiMark,
@@ -329,6 +331,7 @@ const withParts = {
 const part = (path: string) => moduleDefault(compileClientComponent(new URL(path, import.meta.url), withParts))
 
 const ComputeSubmitView = compileClientComponent(new URL('./ComputeSubmitView.vue', import.meta.url), {
+  '@/components/assistant/AskAiButton.vue': moduleDefault({ render: () => null }),
   '@/composables/useWorkflowCatalog': { useWorkflowGroups: () => ({ groups: ref([]), writable: ref([{ group_id: 'g1' }]), canWrite: () => true }) },
   vue: VueRuntime,
   'vue-router': RouterRuntime,

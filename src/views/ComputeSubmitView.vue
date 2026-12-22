@@ -7,6 +7,7 @@ import { computed, nextTick, ref } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import PageHeader from '@/components/dashboard/PageHeader.vue'
 import Notice from '@/components/ui/Notice.vue'
+import AskAiButton from '@/components/assistant/AskAiButton.vue'
 import ComputeGates from '@/components/compute/ComputeGates.vue'
 import RerunPrefillNote from '@/components/compute/RerunPrefillNote.vue'
 import TesDataRefDialog from '@/components/compute/TesDataRefDialog.vue'
@@ -380,6 +381,7 @@ async function run() {
     <PageHeader title="New run" :crumbs="[{ label: 'New run' }]" :docs="{ topic: 'compute-run', section: 'Set up the run' }">
       <template #actions>
         <Button variant="outline" size="sm" as-child><RouterLink :to="{ name: 'compute', query: { tab: 'catalog' } }"><Library class="h-3.5 w-3.5" /> Catalog</RouterLink></Button>
+        <AskAiButton label="Build with the assistant" prompt="Help me set up this run." subject="the run form" />
       </template>
     </PageHeader>
 

@@ -7,7 +7,7 @@ import RunSection from '@/components/compute/run/RunSection.vue'
 import AiMark from '@/components/compute/run/AiMark.vue'
 import { injectCustomRun } from '@/composables/useCustomRun'
 import { activeGroupId } from '@/composables/useGroupSelection'
-import { Info } from '@lucide/vue'
+import { AlignLeft } from '@lucide/vue'
 
 const { name, description, groupId, groupOptions, hasAi, clearAi } = injectCustomRun()
 
@@ -19,7 +19,7 @@ const choosesGroup = computed(() => !complete.value || groupId.value !== activeG
 <template>
   <RunSection
     id="section-run"
-    :icon="Info"
+    :icon="AlignLeft"
     title="About"
     :complete="complete"
     :untouched="!name.trim()"
