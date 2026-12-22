@@ -20,7 +20,7 @@ import { usePagedList } from '@/composables/usePagedList'
 import { useUserDirectory } from '@/composables/useUserDirectory'
 import type { AuditRecord } from '@/lib/api'
 import { errorMessage, formatDateTime, truncateMiddle } from '@/lib/utils'
-import { ChevronDown, Copy, Eye, FileInput, Flag, Pencil, Plus, ScrollText, Tag, Trash2, Unlink, X } from '@lucide/vue'
+import { ChevronDown, Copy, FileInput, Flag, Globe, Pencil, Plus, ScrollText, Tag, Trash2, Unlink, X } from '@lucide/vue'
 
 const props = defineProps<{
   groupId: string
@@ -35,7 +35,7 @@ const OPERATIONS: Record<string, { label: string; icon: Component }> = {
   upsert_data_entity: { label: 'Changed file entry', icon: FileInput },
   upsert_contextual_entity: { label: 'Changed entity', icon: Tag },
   delete: { label: 'Deleted dataset', icon: Trash2 },
-  set_visibility: { label: 'Changed visibility', icon: Eye },
+  set_visibility: { label: 'Changed visibility', icon: Globe },
   place_replicas: { label: 'Placed copies', icon: Copy },
   withdraw_persistent_id: { label: 'Withdrew the persistent ID', icon: Unlink },
   checkpoint: { label: 'Checkpoint', icon: Flag },

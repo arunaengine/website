@@ -10,7 +10,7 @@ import Skeleton from '@/components/ui/Skeleton.vue'
 import ErrorPanel from '@/components/ui/ErrorPanel.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import Pagination from '@/components/ui/Pagination.vue'
-import { Bell, Check, Eye, CheckCheck } from '@lucide/vue'
+import { Bell, Check, CheckCheck } from '@lucide/vue'
 import { useAruna } from '@/composables/useAruna'
 import { useRealmNodes } from '@/composables/useRealmNodes'
 import { useNotifications } from '@/composables/useNotifications'
@@ -214,7 +214,7 @@ function markOnly(event: Event, n: ApiNotification) {
           class="gap-2 px-3 py-2 text-xs text-muted-foreground"
           @select="router.push({ name: 'settings-watches' })"
         >
-          <Eye class="h-3.5 w-3.5" /> Manage watched resources
+          <Bell class="h-3.5 w-3.5" /> Manage watched resources
         </DropdownMenuItem>
       </div>
     </DropdownMenuContent>

@@ -554,7 +554,7 @@ const shortIdentifiers = (title: string) => title.replace(/[a-z0-9]{25,}/gi, (wo
           <div
             v-if="showResults && (items.length || q)"
             :class="[
-              'left-0 right-0 z-40 rounded-xl border border-border bg-popover shadow-xl',
+              'left-0 right-0 z-40 rounded-xl border border-input bg-popover shadow-xl',
               isNarrowSearch
                 ? 'mt-3 max-h-[calc(100dvh-4.75rem)] overflow-y-auto'
                 : 'absolute top-11 max-h-[min(82dvh,46rem)] overflow-y-auto',
