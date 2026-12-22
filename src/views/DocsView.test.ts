@@ -107,18 +107,18 @@ describe('versioned in-portal Docs', () => {
     expect(html).toContain('Query, validate, share')
     expect(html.indexOf('Search the docs')).toBeLessThan(html.indexOf('Take the tour'))
     expect(html).not.toContain('Docs home')
-    // Ten guides a page, so the later ones wait behind the pager.
-    expect(html).toMatch(/1-10 of \d+/)
+    // Every guide stands in the list, without a pager.
     expect(html).toContain('Portal basics')
-    expect(html).not.toContain('Choose storage')
+    expect(html).toContain('Choose storage')
+    expect(html).not.toMatch(/1-10 of \d+/)
     expect(html.indexOf('How-to guides')).toBeGreaterThan(-1)
     expect(html.indexOf('How-to guides')).toBeLessThan(html.indexOf('Concepts<'))
   })
 
-  it('opens the list of guides on the page of the open guide', async () => {
+  it('marks the open guide in the whole list of guides', async () => {
     const html = await renderTopic('storage-features')
-    expect(html).toMatch(/11-\d+ of \d+/)
-    expect(html).not.toContain('Portal basics')
+    expect(html.split('aria-current="page"')).toHaveLength(2)
+    expect(html).toContain('Portal basics')
   })
 
   it('offers the API reference in the header', async () => {

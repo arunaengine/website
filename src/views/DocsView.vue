@@ -5,7 +5,6 @@ import PageHeader from '@/components/dashboard/PageHeader.vue'
 import Button from '@/components/ui/Button.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import Select from '@/components/ui/Select.vue'
-import Pagination from '@/components/ui/Pagination.vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
 import DatasetMap from '@/components/docs/DatasetMap.vue'
 import DocsPicture from '@/components/docs/DocsPicture.vue'
@@ -14,7 +13,6 @@ import { Activity, ArrowLeftRight, ArrowRight, BadgeCheck, Bot, Box, Braces, Che
 import { useTheme } from '@/composables/useTheme'
 import { computed, defineComponent, h, ref, watch, type Component } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
-import { PAGE_MIN } from '@/composables/usePagedList'
 import { startTour } from '@/composables/useTour'
 import { parseInline } from '@/docs/inline'
 import {
@@ -182,15 +180,6 @@ function matchesQuery(entry: (typeof docsTopics)[number]): boolean {
   const text = [entry.title, entry.summary, ...entry.sections.map((section) => section.title)].join(' ').toLowerCase()
   return docsQuery.value.toLowerCase().split(/\s+/).every((word) => text.includes(word))
 }
-// A long group shows ten topics a page and opens on the page of the open topic.
-type TopicGroup = (typeof topicGroups.value)[number]
-const pages = ref<Partial<Record<DocsTopicKind, number>>>({})
-watch(topicSlug, () => (pages.value = {}))
-const paged = (group: TopicGroup) => !docsQuery.value.trim() && group.topics.length > PAGE_MIN
-const pageOf = (group: TopicGroup) =>
-  pages.value[group.kind] ?? Math.floor(Math.max(0, group.topics.findIndex((entry) => entry.slug === topicSlug.value)) / PAGE_MIN) + 1
-const listed = (group: TopicGroup) =>
-  paged(group) ? group.topics.slice((pageOf(group) - 1) * PAGE_MIN, pageOf(group) * PAGE_MIN) : group.topics.filter(matchesQuery)
 // The usual ways in; the tour leads and takes a row of its own on a phone.
 const STARTS: Array<{ slug: string; title: string; icon: Component }> = [
   { slug: 'portal-tour', title: 'Take the tour', icon: Compass },
@@ -236,7 +225,7 @@ const outlineOptions = computed(() => [{ value: '', label: 'On this page', icon:
                 </button>
               </h2>
               <ul v-show="groupOpen(group.kind)" class="mt-1 space-y-0.5">
-                <li v-for="entry in listed(group)" :key="entry.slug">
+                <li v-for="entry in group.topics.filter(matchesQuery)" :key="entry.slug">
                   <RouterLink
                     :to="{ name: 'docs', params: { topic: entry.slug } }"
                     class="flex min-h-8 items-center rounded-lg px-2.5 py-1.5 text-[13px] leading-[18px] transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
@@ -245,11 +234,6 @@ const outlineOptions = computed(() => [{ value: '', label: 'On this page', icon:
                   >
                     {{ entry.title }}
                   </RouterLink>
-                </li>
-                <!-- Ten at a time; a search shows every match. -->
-                <li v-if="paged(group)" class="flex items-center justify-between px-2.5 pt-1 text-xs tabular-nums text-muted-foreground">
-                  <span>{{ (pageOf(group) - 1) * PAGE_MIN + 1 }}-{{ Math.min(pageOf(group) * PAGE_MIN, group.topics.length) }} of {{ group.topics.length }}</span>
-                  <Pagination :page="pageOf(group)" :page-count="Math.ceil(group.topics.length / PAGE_MIN)" :has-next="pageOf(group) * PAGE_MIN < group.topics.length" @update:page="(value: number) => (pages = { ...pages, [group.kind]: value })" />
                 </li>
               </ul>
             </div>
