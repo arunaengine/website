@@ -91,7 +91,7 @@ describe('dataset reference coverage', () => {
     const root = await render(dated)
     await click(button(root, 'Show the nodes'))
 
-    expect(content(root)).toContain('as of 1h ago')
+    expect(content(root)).toContain('as of 1\u00a0hour ago')
 
     const undated = await render(coverage(['current']))
     await click(button(undated, 'Show the nodes'))

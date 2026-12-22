@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import IconTile from '@/components/ui/IconTile.vue'
 import DetailDialog from '@/components/ui/DetailDialog.vue'
 import DialogHeader from '@/components/ui/DialogHeader.vue'
 import DialogTitle from '@/components/ui/DialogTitle.vue'
@@ -138,14 +139,14 @@ function rowEditable(row: BuilderRow): boolean {
       </DialogHeader>
     </template>
 
-    <div class="space-y-5">
+    <div class="flex min-h-full flex-col gap-5">
       <slot />
 
       <!-- Basket -->
-      <section v-if="basketShown" class="overflow-hidden rounded-xl border border-border-subtle">
-        <header class="flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle bg-muted/20 px-3 py-2">
+      <section v-if="basketShown" class="surface flex min-h-40 flex-1 flex-col overflow-hidden">
+        <header class="flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle bg-muted/20 px-4 py-2.5">
           <div class="flex items-center gap-2">
-            <FolderInput class="h-4 w-4 text-primary" />
+            <IconTile :icon="ShoppingBasket" tone="aqua" size="xs" />
             <h3 class="text-sm font-semibold text-foreground">Basket</h3>
             <Badge v-if="basket.summary.value.total" variant="outline" size="count">{{ basket.summary.value.total }}</Badge>
           </div>
@@ -160,10 +161,10 @@ function rowEditable(row: BuilderRow): boolean {
         </header>
         <EmptyState :icon="ShoppingBasket"
           v-if="!basket.rows.value.length"
-          compact
-          class="rounded-none border-0 shadow-none"
-          title="The basket is empty."
-          description="Add files or connector sources above."
+          bare
+          class="flex-1 justify-center !py-6"
+          title="The basket is empty"
+          description="What you add above waits here until you start the upload."
         />
         <table v-else class="w-full text-sm">
           <thead class="bg-muted/50 text-xs text-muted-foreground">

@@ -164,7 +164,8 @@ describe('provenance view', () => {
     const root = await render()
     await vi.waitFor(() => expect(content(root)).toContain('Uploaded byAda LovelaceFrom device node d1'))
     expect(resolveUsers).toHaveBeenCalledWith(['u'])
-    expect(content(root)).toContain('Uploaded by a person')
+    // The cards of a plain chain name their kind, so no legend repeats it.
+    expect(content(root)).not.toContain('Uploaded by a person')
   })
 
   it('says which client an upload came through', async () => {

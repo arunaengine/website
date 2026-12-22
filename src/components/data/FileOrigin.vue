@@ -15,7 +15,7 @@ import { useRealmNodes } from '@/composables/useRealmNodes'
 import { useTes } from '@/composables/useTes'
 import { useUserDirectory } from '@/composables/useUserDirectory'
 import { TES_STATE_META, type TesState } from '@/lib/tes'
-import { CircleCheck, CircleX, LoaderCircle } from '@lucide/vue'
+import { CircleCheck, CircleX, GitBranch, LoaderCircle } from '@lucide/vue'
 import { s3ErrorMessage, useS3 } from '@/composables/useS3'
 import { ARUNA_CONTENT_W3ID_PREFIX, versionObjectId } from '@/lib/contentIdentity'
 import { hopFrom, originFrom, projectionRows } from '@/lib/fileOrigin'
@@ -122,7 +122,7 @@ const recorded = computed(() => Boolean(origin.value || hop.value))
 </script>
 
 <template>
-  <section v-if="found.state.value !== 'missing'" class="space-y-2 border-t border-border-subtle pt-4">
+  <section v-if="found.state.value !== 'missing'" class="surface space-y-3 p-5">
     <h3 class="text-sm font-medium text-foreground">Origin</h3>
     <Spinner v-if="found.state.value === 'loading'" label="Reading the origin" />
     <p v-else-if="found.state.value === 'failed'" class="text-xs text-muted-foreground">The origin could not be read: {{ found.error.value }}</p>
@@ -144,7 +144,7 @@ const recorded = computed(() => Boolean(origin.value || hop.value))
         <p v-if="!recorded" class="text-muted-foreground">Not recorded for this version.</p>
       </div>
       <div v-if="startId">
-        <Button size="sm" variant="outline" @click="showing = true">Show provenance</Button>
+        <Button size="sm" variant="outline" @click="showing = true"><GitBranch class="h-3.5 w-3.5" /> Show provenance</Button>
       </div>
       <DetailDialog v-if="start" :open="showing" @update:open="(open) => (showing = open)">
         <template #header>

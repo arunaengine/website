@@ -114,9 +114,12 @@ function onImportsCreated() {
     @staged="emit('staged')"
   >
     <Tabs v-model="tab">
-      <TabsList aria-label="Where the files come from" :picker="tabs">
-        <TabsTrigger v-for="entry in tabs" :key="entry.value" :value="entry.value" :icon="entry.icon">{{ entry.label }}</TabsTrigger>
-      </TabsList>
+      <div class="relative">
+        <TabsList aria-label="Where the files come from" :picker="tabs">
+          <TabsTrigger v-for="entry in tabs" :key="entry.value" :value="entry.value" :icon="entry.icon">{{ entry.label }}</TabsTrigger>
+        </TabsList>
+        <span class="absolute right-0 top-3 text-[13px] max-lg:static max-lg:mt-2 max-lg:block"><StorageFeatureLink question="elsewhere" /></span>
+      </div>
 
       <TabsContent value="local" class="space-y-3">
         <UploadTab @add="(files: File[]) => basket.addUploads(files)" />
@@ -146,7 +149,6 @@ function onImportsCreated() {
         <DatabasesTab :bucket="bucket" @choose="chooseDatabase" />
       </TabsContent>
     </Tabs>
-    <StorageFeatureLink question="elsewhere" />
 
     <template #dialogs>
       <ConnectorDialog v-model:open="registerOpen" :group-id="groupSel" @saved="onConnectorSaved" />

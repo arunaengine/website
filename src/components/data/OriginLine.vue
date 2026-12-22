@@ -4,6 +4,7 @@ import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
 import { stamp } from '@/lib/distribution'
 import { uploadVia, type Origin } from '@/lib/fileOrigin'
+import { formatDate } from '@/lib/utils'
 
 const props = defineProps<{ origin: Origin; short?: boolean }>()
 
@@ -31,7 +32,7 @@ const link = computed(() => {
       <template v-else>From {{ origin.database ?? origin.connector ?? 'an external source' }}</template>
     </template>
     <template v-else-if="origin.kind === 'upload'">
-      Uploaded by {{ uploader }}, {{ stamp(origin.time).slice(0, 10) }}
+      Uploaded by {{ uploader }}, {{ formatDate(origin.time) || stamp(origin.time).slice(0, 10) }}
     </template>
     <a v-else-if="origin.kind === 'copy' && link" :href="link.href" target="_blank" rel="noopener noreferrer" class="text-primary hover:underline">Copy of another version</a>
     <a v-else-if="origin.kind === 'sync' && link" :href="link.href" target="_blank" rel="noopener noreferrer" class="text-primary hover:underline">Synced from {{ origin.sync.includes(' to ') ? origin.sync.split(' ')[0] : 'another bucket' }}</a>

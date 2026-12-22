@@ -21,7 +21,7 @@ import { uploadVia } from '@/lib/fileOrigin'
 import { jobLabel } from '@/lib/jobs'
 import { folderRoute, objectRoute } from '@/lib/crate/dataIdentity'
 import { splitName } from '@/lib/objectListing'
-import { shortUserId } from '@/lib/utils'
+import { shortUserId, truncateMiddle } from '@/lib/utils'
 import {
   addWriters,
   chainColumns,
@@ -450,6 +450,9 @@ const TONES = new Map<Component, TileTone>([
   [Globe, 'ok'],
 ])
 
+// A long path gives up its middle, so the bucket and the last folder stay readable.
+const pathMiddle = (path: string) => (path.length > 26 ? truncateMiddle(path, 11, 13) : path)
+
 const CardView = defineComponent({
   props: { card: { type: Object as PropType<ChainCard>, required: true } },
   setup(cardProps) {
@@ -462,7 +465,7 @@ const CardView = defineComponent({
         : view.href
           ? h('a', { href: view.href, target: '_blank', rel: 'noopener noreferrer', class: stretch }, titleView(view))
           : titleView(view)
-      const detail: (VNode | string)[] = view.detail ? [h('span', { class: view.mono ? 'font-mono' : '' }, view.detail)] : []
+      const detail: (VNode | string)[] = view.detail ? [h('span', { class: view.mono ? 'font-mono' : '' }, view.mono ? pathMiddle(view.detail) : view.detail)] : []
       for (const found of view.identifiers) {
         detail.push(h('span', { class: 'relative z-10' }, [`${found.name} `, h(ExternalLink, { href: found.url, label: found.value, class: 'font-mono' })]))
       }
@@ -491,7 +494,7 @@ const CardView = defineComponent({
       }
       return h('div', {
         class: [
-          'relative flex min-w-0 flex-col justify-center rounded-xl border bg-card px-3 py-2 shadow-[var(--surface-shadow)] transition-colors',
+          'relative flex min-w-0 flex-col justify-start rounded-xl border bg-card px-3 py-2.5 shadow-[var(--surface-shadow)] transition-colors',
           view.me ? 'border-aruna-aqua ring-2 ring-aruna-aqua/25' : view.muted ? 'border-dashed border-border bg-muted/40' : 'border-border',
           view.to || view.href ? 'hover:border-primary/40' : '',
         ],
@@ -636,7 +639,7 @@ const legend = computed(() => {
           <li v-for="name in fold.names" :key="name" class="break-words [overflow-wrap:anywhere]">{{ name }}</li>
         </ul>
       </div>
-      <div v-if="!narrow" class="flex flex-wrap gap-x-5 gap-y-1 border-t border-border-subtle text-xs text-muted-foreground" :class="start.kind === 'dataset' ? 'px-5 py-3' : 'pt-3'">
+      <div v-if="!narrow && (full || frames.length)" class="flex flex-wrap gap-x-5 gap-y-1 border-t border-border-subtle text-xs text-muted-foreground" :class="start.kind === 'dataset' ? 'px-5 py-3' : 'pt-3'">
         <span v-for="item in legend" :key="item.label" class="inline-flex items-center gap-1.5"><component :is="item.icon" class="h-3.5 w-3.5" aria-hidden="true" />{{ item.label }}</span>
         <span v-if="start.kind === 'dataset'" class="inline-flex items-center gap-1.5"><span class="inline-block h-2.5 w-3.5 rounded-sm border-2 border-aruna-aqua" aria-hidden="true" />This dataset</span>
       </div>

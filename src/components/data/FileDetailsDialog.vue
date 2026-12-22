@@ -4,6 +4,9 @@
 // A folder shows the same general details; it has no versions, copies or preview.
 // The open tab lives in the route (`?object=&tab=`), so a details view is a
 // link a person can share or reload; `tab=preview` is that mode.
+import { useLockedBucket } from '@/composables/useLockedBucket'
+import Notice from '@/components/ui/Notice.vue'
+import KeyedReadNotice from '@/components/storage/KeyedReadNotice.vue'
 import Badge from '@/components/ui/Badge.vue'
 import ObjectIcon from '@/components/data/ObjectIcon.vue'
 import Button from '@/components/ui/Button.vue'
@@ -50,10 +53,10 @@ import type { DeleteRequest } from '@/lib/deletion/request'
 import { featureEnabled } from '@/lib/config'
 import { isNotebookKey } from '@/lib/notebook/document'
 import { stateVariant } from '@/lib/stateBadge'
-import { formatBytes, relativeTime, urlSegments } from '@/lib/utils'
+import { cn, formatBytes, formatDateTime, relativeTime, urlSegments } from '@/lib/utils'
 import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
-import { ArrowLeftRight, Eye, FileText, FolderOpen, Globe, HardDrive, History as HistoryIcon, ListTree, Lock, NotebookPen, Table2 } from '@lucide/vue'
+import { ArrowLeftRight, Download, Eye, FileText, FolderOpen, Globe, HardDrive, History as HistoryIcon, ListTree, Lock, NotebookPen, Table2 } from '@lucide/vue'
 
 const props = defineProps<{
   open: boolean
@@ -109,6 +112,25 @@ const pinnedVersion = ref<string | null>(null)
 let headSeq = 0
 
 const remote = computed(() => Boolean(props.nodeId))
+// The same download as a row of the data browser: through the caller's key when the bucket is locked.
+const downloadError = ref<string | null>(null)
+const downloadTarget = computed(() => ({ key: props.objectKey, name: props.name || props.objectKey.split('/').pop() || props.objectKey, size: props.size }))
+async function plainDownload(object: { key: string; name: string }) {
+  downloadError.value = null
+  try {
+    const url = await s3.downloadUrl(props.bucket, object.key, props.nodeId ?? null, undefined, object.name)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = object.name
+    link.rel = 'noopener'
+    document.body.append(link)
+    link.click()
+    link.remove()
+  } catch (err) {
+    downloadError.value = s3ErrorMessage(err)
+  }
+}
+const locked = useLockedBucket(computed(() => (props.open && !props.folder ? props.bucket : '')), computed(() => props.nodeId ?? null), computed(() => props.groupId), plainDownload)
 const shownSize = computed(() => props.size)
 const shownModified = computed(() => props.lastModified)
 const currentVersion = computed(() => pinnedVersion.value ?? head.value?.versionId ?? null)
@@ -311,7 +333,7 @@ const details = computed(() => props.folder ? [
   { label: 'Node', value: nodeName(props.nodeId) },
 ] : [
   { label: 'Size', value: shownSize.value === undefined ? '' : formatBytes(shownSize.value) },
-  { label: 'Last modified', value: shownModified.value ? relativeTime(shownModified.value.toISOString()) : '' },
+  { label: 'Last modified', value: shownModified.value ? `${formatDateTime(shownModified.value)} (${relativeTime(shownModified.value.toISOString())})` : '' },
   { label: 'Content type', value: head.value?.contentType || '' },
 ])
 // The origin answer of the shown version, read by the origin section below the details.
@@ -343,12 +365,12 @@ const generalItems = computed<Detail[]>(() => [
   <DetailDialog
     :open="props.open"
     :fit="!previewMode"
-    :content-class="props.raised ? 'z-[var(--z-assistant-modal)]' : undefined"
+    :content-class="cn(!previewMode && detailsTab !== 'table' && 'sm:max-w-4xl', props.raised && 'z-[var(--z-assistant-modal)]')"
     @update:open="(value: boolean) => emit('update:open', value)"
   >
     <template #header>
       <div class="flex items-center gap-3">
-      <span class="grid size-10 shrink-0 place-items-center rounded-[10px] border border-border-subtle bg-muted/60"><ObjectIcon :name="props.name" :folder="props.folder" class="size-5" /></span>
+      <span class="grid size-11 shrink-0 place-items-center rounded-xl border border-aruna-sky/30 bg-aruna-sky/10"><ObjectIcon :name="props.name" :folder="props.folder" class="size-5" /></span>
       <div class="min-w-0">
       <DialogTitle class="truncate text-base font-semibold text-foreground" :title="props.name">
         {{ props.name || props.objectKey || 'File' }}
@@ -375,8 +397,11 @@ const generalItems = computed<Detail[]>(() => [
         <component :is="previewMode ? ListTree : Eye" class="h-4 w-4" />
         {{ previewMode ? 'Details' : 'Preview' }}
       </Button>
+      <Button v-if="!props.folder && !pinnedVersion" size="sm" :disabled="Boolean(locked.wait.value)" @click="locked.download(downloadTarget)"><Download class="h-4 w-4" /> Download</Button>
     </template>
 
+    <KeyedReadNotice v-if="locked.wait.value" :wait="locked.wait.value" action="download" class="mb-4" @cancel="locked.cancel()" />
+    <Notice v-if="downloadError" tone="error" class="mb-4">{{ downloadError }}</Notice>
     <div v-if="previewMode" class="flex h-full min-h-[60dvh] flex-col gap-3">
       <p v-if="pinnedVersion" class="text-xs text-muted-foreground">
         Showing version <span class="hash break-all">{{ pinnedVersion }}</span>.
@@ -416,6 +441,7 @@ const generalItems = computed<Detail[]>(() => [
       </TabsList>
 
       <TabsContent value="general" class="mt-5">
+        <div class="surface p-5">
         <DetailList :items="generalItems">
           <template #version>
             <span class="flex min-w-0 items-center gap-1">
@@ -458,7 +484,7 @@ const generalItems = computed<Detail[]>(() => [
             </span>
           </template>
         </DetailList>
-        <div v-if="checksums.length" class="mt-4 text-xs">
+        <div v-if="checksums.length" class="mt-4 border-t border-border-subtle pt-4 text-xs">
           <p class="type-label">Checksums</p>
           <div class="mt-1 space-y-1">
             <div v-for="checksum in shownChecksums" :key="checksum.label" class="flex items-baseline gap-4">
@@ -472,6 +498,7 @@ const generalItems = computed<Detail[]>(() => [
               {{ allChecksums ? 'Show fewer' : `Show all ${checksums.length}` }}
             </button>
           </div>
+        </div>
         </div>
         <div v-if="syncRows.length" class="mt-4 border-t border-border-subtle pt-3 text-xs">
           <div class="flex items-center gap-2">

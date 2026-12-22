@@ -706,7 +706,7 @@ async function onDrop(event: DragEvent) {
     <EmptyState v-if="!bucket" title="Select a bucket to browse its files" />
 
     <template v-else>
-      <SectionHeading :title="tableBucket && !notebooks ? 'Table bucket' : 'Files'" :count="usage && !(onlyTables && !notebooks) ? usageText(usage) : undefined" :icon="tableBucket && !notebooks ? Table2 : FolderOpen" :info="retainedUnknown ? `Retained writes show here once you have a long-lived S3 key on ${retainedUnknown}.` : undefined">
+      <SectionHeading class="!-mb-1" :title="tableBucket && !notebooks ? 'Table bucket' : 'Files'" :count="usage && !(onlyTables && !notebooks) ? usageText(usage) : undefined" :icon="tableBucket && !notebooks ? Table2 : FolderOpen" :info="retainedUnknown ? `Retained writes show here once you have a long-lived S3 key on ${retainedUnknown}.` : undefined">
         <template #actions>
           <WatchButton
             surface="bucket"

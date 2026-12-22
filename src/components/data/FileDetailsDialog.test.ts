@@ -67,6 +67,7 @@ const OriginStub = defineComponent({
 })
 let afterReset: (() => void) | null = null
 const hasActiveKey = ref(true)
+const downloadUrl = vi.fn(async (..._args: unknown[]): Promise<string> => { throw new Error('no session') })
 const currentUser = ref<{ id: string } | null>({ id: 'u-1' })
 const loadReferences = vi.fn()
 const filePublic = ref(false)
@@ -112,8 +113,13 @@ const dialog = compileClientComponent(new URL('./FileDetailsDialog.vue', import.
   })),
   '@/lib/api/tables': TablesLib,
   '@/components/preview/PreviewBody.vue': moduleDefault(defineComponent({ setup: (_, { slots }) => () => h('section', [slots.actions?.(), 'preview']) })),
+  '@/composables/useLockedBucket': {
+    useLockedBucket: (_bucket: unknown, _node: unknown, _group: unknown, plain: (object: object) => unknown) => ({ wait: ref(null), cancel: vi.fn(), download: plain }),
+  },
+  '@/components/storage/KeyedReadNotice.vue': moduleDefault(Marker('waiting for a key')),
+  '@/components/ui/Notice.vue': moduleDefault(Slotted('aside')),
   '@/composables/useS3': {
-    useS3: () => ({ headObject, hasActiveKey }),
+    useS3: () => ({ headObject, hasActiveKey, downloadUrl }),
     s3ErrorMessage: (error: unknown) => String(error),
   },
   '@/composables/s3/endpoints': {
@@ -244,6 +250,17 @@ describe('file details storage tab', () => {
 
     expect(text).not.toContain('rules this file carries')
     expect(text).not.toContain('copies of this version')
+  })
+})
+
+describe('file details download', () => {
+  it('asks for the address of the file and says why when there is none', async () => {
+    const { root } = await mount('general')
+    await click(button(root, 'Download'))
+    await flush()
+
+    expect(downloadUrl).toHaveBeenCalledWith('reef-survey', 'raw/reads.fastq', null, undefined, 'reads.fastq')
+    expect(content(root)).toContain('no session')
   })
 })
 
