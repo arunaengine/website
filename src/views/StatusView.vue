@@ -307,7 +307,8 @@ function closeNode() {
   <div>
     <PageHeader title="Status" :docs="{ topic: 'realm-nodes-groups', section: 'Nodes and the realm' }">
       <template #description>
-        <span class="flex flex-wrap items-center gap-x-4 gap-y-1">
+        <!-- The facts take no width of their own on a phone, so the button stays beside the title. -->
+        <span class="flex flex-wrap items-center gap-x-4 gap-y-1 max-sm:w-0 max-sm:min-w-full">
           <span v-if="realm.description && realm.description !== realm.name">{{ realm.description }}</span>
           <span class="inline-flex items-center gap-1.5">Realm ID <span class="font-mono text-xs" :title="realm.id">{{ truncateMiddle(realm.id) }}</span><CopyButton :value="realm.id" label="Copy realm ID" /></span>
           <span class="tabular-nums">Updated {{ lastUpdatedLabel }}</span>
@@ -345,7 +346,8 @@ function closeNode() {
         </span>
       </Notice>
 
-      <div class="grid grid-cols-2 gap-3 sm:gap-4" :class="cells === 4 ? 'xl:grid-cols-4' : cells === 3 ? 'max-lg:[&>:last-child]:col-span-2 lg:grid-cols-3' : 'max-xl:[&>:last-child]:col-span-2 xl:grid-cols-5'">
+      <!-- On a phone the data on disk stands last and takes the whole width, so the node names stay whole. -->
+      <div class="grid grid-cols-2 gap-3 sm:gap-4" :class="cells === 4 ? 'max-sm:[&>:last-child]:col-span-2 xl:grid-cols-4' : cells === 3 ? 'sm:max-lg:[&>:last-child]:col-span-2 lg:grid-cols-3' : 'sm:max-xl:[&>:last-child]:col-span-2 xl:grid-cols-5'">
         <OverviewCell label="Nodes" :icon="Server" :parts="presenceShares">
           <template #value>{{ onlineCount }}/{{ cardNodes.length }}</template>
           <template #unit>online</template>
@@ -355,7 +357,7 @@ function closeNode() {
           </template>
           <span v-if="metadataCopies">{{ metadataCopies }}</span>
         </OverviewCell>
-        <OverviewCell class="@container" label="Data on disk" :icon="HardDrive" :parts="stored.parts">
+        <OverviewCell class="@container max-sm:order-last max-sm:col-span-2" label="Data on disk" :icon="HardDrive" :parts="stored.parts">
           <template #value>{{ stored.parts.length ? `${stored.atLeast ? 'at least ' : ''}${formatBinary(stored.total)}` : 'Unknown' }}</template>
           <template v-if="stored.parts.length && usageInfo?.realm" #unit><span class="@max-[17rem]:hidden">in {{ formatNumber(usageInfo.realm.objects) }} files</span></template>
           <ShareNames v-if="stored.parts.length > 1" :parts="stored.parts" />
