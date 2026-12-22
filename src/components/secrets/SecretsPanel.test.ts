@@ -100,9 +100,9 @@ describe('the secrets panel', () => {
     expect(listSecrets).toHaveBeenCalledWith('user', CLIENT, '')
     expect(nodes(root).filter((node) => node.props['data-secret'] !== undefined).map((node) => node.props['data-secret'])).toEqual(['alpha', 'syncing', 'zeta'])
     expect(content(row(root, 'zeta'))).toContain('Bearer token')
-    expect(content(row(root, 'zeta'))).toContain('Readable')
+    expect(content(row(root, 'zeta'))).toContain('readable')
     expect(content(row(root, 'zeta'))).toContain('Catalog token')
-    expect(content(row(root, 'alpha'))).toContain('userpass')
+    expect(content(row(root, 'alpha'))).toContain('user, pass')
     expect(content(row(root, 'syncing'))).toContain('Syncing')
     expect(has(row(root, 'zeta'), 'data-reveal')).toBe(true)
     expect(has(row(root, 'alpha'), 'data-reveal')).toBe(false)
@@ -118,7 +118,7 @@ describe('the secrets panel', () => {
 
     expect(listSecrets).toHaveBeenCalledWith('group', CLIENT, 'g1')
     expect(has(root, 'data-delete') || has(root, 'data-new-secret') || has(root, 'data-reveal')).toBe(false)
-    expect(content(row(root, 'shared'))).not.toContain('Readable')
+    expect(content(row(root, 'shared'))).not.toContain('readable')
   })
 
   it('shows a read-back value for 30 seconds and wipes it then', async () => {

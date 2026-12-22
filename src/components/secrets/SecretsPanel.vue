@@ -206,13 +206,12 @@ async function confirmDelete() {
             <div class="min-w-0 flex-1">
               <div class="flex flex-wrap items-center gap-2">
                 <span class="break-all font-mono text-sm text-foreground">{{ row.name }}</span>
-                <Badge size="sm" variant="secondary">{{ kindLabel(row.kind) }}</Badge>
-                <Badge v-if="scope === 'user' && row.readable" size="sm" variant="sky">Readable</Badge>
+                <span class="text-xs text-muted-foreground">{{ kindLabel(row.kind) }}{{ scope === 'user' && row.readable ? ', readable' : '' }}</span>
                 <Badge v-if="row.incomplete" size="sm" variant="warn">Syncing</Badge>
               </div>
               <p v-if="row.description" class="mt-0.5 text-xs text-muted-foreground">{{ row.description }}</p>
-              <div class="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
-                <span v-for="field in row.fields" :key="field" class="rounded-full border border-border px-2 py-0.5 font-mono">{{ field }}</span>
+              <div class="mt-0.5 flex flex-wrap items-center gap-x-4 text-xs text-muted-foreground">
+                <span>Fields <span class="font-mono text-foreground">{{ row.fields.join(', ') }}</span></span>
                 <span>Updated {{ formatDateTime(row.updated_at_ms) }}</span>
               </div>
             </div>

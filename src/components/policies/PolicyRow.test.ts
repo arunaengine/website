@@ -108,7 +108,6 @@ describe('a policy row', () => {
     ;(byLabel(root, 'Enable no-public').props.onChange as () => void)()
     await flush()
     expect(updates.at(-1)).toMatchObject({ enabled: false })
-    expect(content(root)).toContain('off')
     await click(byLabel(root, 'Remove no-public'))
     expect(removed).toHaveBeenCalledOnce()
     app.unmount()

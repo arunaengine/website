@@ -3,7 +3,7 @@
 // where its feature is in effect, read against every node; groups and nodes are one dialog further.
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { onBeforeRouteLeave, onBeforeRouteUpdate, RouterLink, useRouter, type RouteLocationNormalized } from 'vue-router'
-import { ChevronRight, Ellipsis, Globe, Pencil, RefreshCw, Save, Server, SlidersHorizontal, Trash2, UserRound, Users } from '@lucide/vue'
+import { Ellipsis, Pencil, RefreshCw, Save, SlidersHorizontal, Trash2 } from '@lucide/vue'
 import Button from '@/components/ui/Button.vue'
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
 import Dialog from '@/components/ui/Dialog.vue'
@@ -74,12 +74,6 @@ function discardAndLeave() {
   if (target) void router.push(target)
 }
 
-const LAYERS = [
-  { icon: Globe, label: 'Realm' },
-  { icon: Users, label: 'Group' },
-  { icon: Server, label: 'Node' },
-  { icon: UserRound, label: 'Person' },
-]
 const unknownNodes = computed(() => views.value.filter((node) => node.off === null).map((node) => node.name))
 
 function parentLabel(info: FeatureInfo) {
@@ -152,20 +146,6 @@ function confirmDiscard() {
 
 <template>
   <section class="space-y-6">
-    <div class="surface flex flex-wrap items-center gap-x-6 gap-y-2 px-5 py-3">
-      <ol class="flex items-center gap-1.5" aria-label="Realm, then group, then node, then person">
-        <template v-for="(layer, index) in LAYERS" :key="layer.label">
-          <ChevronRight v-if="index" class="size-3.5 text-muted-foreground" aria-hidden="true" />
-          <li class="flex flex-col items-center gap-0.5 text-[11px]" :class="index ? 'text-muted-foreground' : 'text-primary'">
-            <component :is="layer.icon" class="size-4" aria-hidden="true" />{{ layer.label }}
-          </li>
-        </template>
-      </ol>
-      <p class="min-w-[16rem] flex-1 text-xs text-muted-foreground">
-        The realm sets the default. A group setting wins over the realm's. A node can turn a feature off for itself, and that wins over both. A person can only hide what is on.
-      </p>
-    </div>
-
     <Notice v-if="unknownNodes.length" tone="warning" :title="`${unknownNodes.join(', ')}: not known right now.`">
       <p>The node cannot read the realm settings or did not answer. Its features are not known, except what it turns off itself.</p>
       <Button v-if="nodes.silent.value.length" size="sm" variant="outline" class="mt-2" @click="nodes.retry()"><RefreshCw class="h-3.5 w-3.5" /> Ask again</Button>
@@ -185,7 +165,7 @@ function confirmDiscard() {
         title="Features"
         :icon="SlidersHorizontal"
         :level="3"
-        :info="readOnly ? 'The realm setting of each feature. Only realm admins change it.' : 'The realm setting of each feature. Groups and nodes can differ, and each row says where.'"
+        :info="`The realm sets the default. A group setting wins over it, a node can turn a feature off for itself, and a person can only hide what is on.${readOnly ? ' Only realm admins change this page.' : ''}`"
       >
         <template v-if="!readOnly" #actions>
           <Button v-if="draft" size="sm" variant="outline" @click="discarding = true"><Trash2 class="size-3.5" /> Discard</Button>

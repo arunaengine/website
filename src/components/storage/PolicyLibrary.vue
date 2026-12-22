@@ -2,7 +2,6 @@
 // The placement policies this node holds. A node that serves no listing says
 // so instead of claiming the realm has none; ids and digests stay in Advanced.
 import { computed, ref } from 'vue'
-import Badge from '@/components/ui/Badge.vue'
 import Button from '@/components/ui/Button.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import ErrorPanel from '@/components/ui/ErrorPanel.vue'
@@ -121,9 +120,8 @@ async function look(policy: PolicyRefBody = lookup.value) {
 
 <template>
   <section>
-    <SectionHeading title="Published policies" :icon="Library" :level="3">
+    <SectionHeading title="Published policies" :icon="Library" :level="3" :count="String(visible.length)" info="As this node holds them. A very recent publication elsewhere may not be here yet.">
       <template #actions>
-        <span class="text-sm text-muted-foreground"><b class="font-medium text-foreground">{{ visible.length }}</b> {{ visible.length === 1 ? 'policy' : 'policies' }}</span>
         <Select
           v-if="ownerOptions.length > 2"
           v-model="ownerFilter"
@@ -144,9 +142,6 @@ async function look(policy: PolicyRefBody = lookup.value) {
             : 'This node serves no policy list, so only what this session touched is shown.'
         }}
       </Notice>
-      <p v-else class="text-xs text-muted-foreground">
-        As this node holds them. A very recent publication elsewhere may not be here yet.
-      </p>
 
       <ErrorPanel
         v-if="listState === 'error'"
@@ -154,32 +149,27 @@ async function look(policy: PolicyRefBody = lookup.value) {
         @retry="loadPolicyPage()"
       />
 
-      <div v-if="visible.length" class="space-y-3">
+      <div v-if="visible.length" class="divide-y divide-border-subtle">
         <article
           v-for="entry in visible"
           :key="policyRefKey(entry.ref)"
-          class="rounded-lg border border-border bg-background p-4"
+          class="py-3 first:pt-0"
         >
           <div class="flex flex-wrap items-start justify-between gap-3">
             <div class="min-w-0">
-              <h3 class="text-sm font-semibold text-foreground">
+              <h3 class="text-sm font-medium text-foreground">
                 {{ entry.document?.name ?? 'Policy this node has not loaded' }}
               </h3>
-              <Badge v-if="owner(entry)" variant="outline" size="sm" class="mt-1">{{ owner(entry) }}</Badge>
+              <p v-if="owner(entry)" class="text-xs text-muted-foreground">{{ owner(entry) === 'Realm' ? 'Of the realm' : `Of ${owner(entry)}` }}</p>
             </div>
             <Button v-if="!entry.document" variant="outline" size="sm" :disabled="lookupBusy" @click="look(entry.ref)">
               Load the definition
             </Button>
           </div>
           <template v-if="entry.document">
-            <p class="mt-3 text-xs text-muted-foreground">Copies may be stored on a node that fits any of these:</p>
-            <div class="mt-1 flex flex-wrap gap-1.5">
-              <Badge v-for="(selector, index) in entry.document.allowed" :key="index" variant="outline" size="sm">
-                {{ conditions(selector) }}
-              </Badge>
-            </div>
-            <details class="mt-3 rounded-md border border-border px-3 py-2">
-              <summary class="cursor-pointer text-xs font-medium text-foreground">Advanced</summary>
+            <p class="mt-1 text-[13px] text-foreground"><span class="text-muted-foreground">Copies on nodes with</span> {{ entry.document.allowed.map((selector) => conditions(selector)).join(' or ') }}</p>
+            <details class="mt-1">
+              <summary class="cursor-pointer text-xs text-muted-foreground hover:text-foreground">ID and digest</summary>
               <dl class="mt-2 grid grid-cols-[4rem_minmax(0,1fr)] gap-x-2 text-xs text-muted-foreground">
                 <dt>id</dt>
                 <dd class="font-mono">{{ entry.ref.policy_id }}</dd>
@@ -209,8 +199,8 @@ async function look(policy: PolicyRefBody = lookup.value) {
         :title="listed ? 'No placement policy is published for this realm yet.' : 'Nothing in this session yet.'"
       />
 
-      <details class="rounded-md border border-border px-3 py-2">
-        <summary class="cursor-pointer text-xs font-medium text-foreground">Look one up by id and digest</summary>
+      <details class="border-t border-border-subtle pt-3">
+        <summary class="cursor-pointer text-xs font-medium text-muted-foreground hover:text-foreground">Look one up by id and digest</summary>
         <div class="mt-3 space-y-2">
           <div class="grid gap-2 md:grid-cols-[minmax(12rem,0.8fr)_minmax(20rem,1.4fr)_auto]">
             <Input v-model="lookup.policy_id" class="font-mono text-xs" placeholder="Policy id" aria-label="Policy id to look up" />

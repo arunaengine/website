@@ -33,7 +33,7 @@ import { dropNamespace, dropTable, loadTable } from '@/lib/api/tables'
 import { ApiError, failureText } from '@/lib/api/client'
 import { formatCount } from '@/lib/formatCount'
 import { allowedSteps } from '@/lib/tableSteps'
-import { Download, Ellipsis, Eraser, FileInput, RotateCcw, Shrink, SquareTerminal, Table2, Tag, Trash2 } from '@lucide/vue'
+import { Download, Ellipsis, Eraser, FileInput, RotateCcw, Shrink, SquareTerminal, Tag, Trash2 } from '@lucide/vue'
 
 const props = defineProps<{ bucket: string; nodeId: string | null; groupId: string | null }>()
 
@@ -188,27 +188,26 @@ async function confirmDrop() {
 </script>
 
 <template>
-  <section class="surface p-5" aria-label="Tables">
+  <section class="surface overflow-hidden" aria-label="Tables">
     <!-- The title wraps; the actions stay on one line beside it. -->
-    <div class="mb-4 flex min-h-9 items-start justify-between gap-3">
+    <div class="flex min-h-9 items-center justify-between gap-3 px-4 py-2.5">
       <div class="flex min-w-0 items-center gap-2">
-        <Table2 class="size-[18px] shrink-0 text-muted-foreground" aria-hidden="true" />
-        <h2 class="type-section-title min-w-0 break-words">Tables</h2>
+        <h2 class="min-w-0 break-words text-sm font-medium text-foreground">Tables</h2>
         <span v-if="count" class="shrink-0 text-sm tabular-nums text-muted-foreground">{{ count }}</span>
       </div>
       <div class="flex shrink-0 flex-nowrap items-center gap-2">
         <IconButton label="Read the tables again" :disabled="state === 'loading'" @click="explorer.reload()"><RotateCcw class="h-4 w-4" /></IconButton>
         <Button v-if="canImport" size="sm" @click="openImport('file')">Import</Button>
-        <Button variant="outline" size="sm" @click="openQuery(null)">Query</Button>
+        <Button variant="ghost" size="sm" @click="openQuery(null)">Query</Button>
         <AskAiButton icon-only :prompt="`Which SQL query over the tables of ${bucket} answers this: `" :subject="`SQL over ${bucket}`" />
-        <Button variant="outline" size="sm" @click="catalogOpen = true">Connect</Button>
+        <Button variant="ghost" size="sm" @click="catalogOpen = true">Connect</Button>
       </div>
     </div>
 
-    <Spinner v-if="state === 'loading' || state === 'idle'" show-label label="Reading the tables…" />
-    <RefusalNote v-else-if="state === 'failed' && error" :message="error" />
+    <Spinner v-if="state === 'loading' || state === 'idle'" show-label label="Reading the tables…" class="px-4 pb-4" />
+    <RefusalNote v-else-if="state === 'failed' && error" :message="error" class="mx-4 mb-4" />
     <template v-else>
-      <div v-if="!tables.length && !partial" class="space-y-3">
+      <div v-if="!tables.length && !partial" class="space-y-3 px-4 pb-4">
         <p class="text-sm text-muted-foreground">
           No tables yet.{{ canImport ? ' Import a file or start with an empty table.' : '' }} Connect shows how a client such as PyIceberg creates one.
         </p>
@@ -217,13 +216,12 @@ async function confirmDrop() {
           <Button variant="outline" size="sm" @click="openImport('empty')">New empty table</Button>
         </div>
       </div>
-      <div v-else-if="tables.length" class="rounded-md border border-border">
+      <div v-else-if="tables.length" class="border-t border-border-subtle">
         <ul class="divide-y divide-border-subtle">
-          <li v-for="table in shown" :key="nameOf(table)" class="flex min-h-11 items-center gap-3 px-3 py-1.5">
+          <li v-for="table in shown" :key="nameOf(table)" class="flex min-h-11 items-center gap-1 py-1.5 pl-4 pr-3">
             <button type="button" class="min-w-0 flex-1 truncate text-left font-mono text-sm text-foreground hover:text-primary" :title="nameOf(table)" @click="openDetails(table)">
               {{ nameOf(table) }}
             </button>
-            <Button variant="ghost" size="sm" @click="openDetails(table)">Details</Button>
             <DropdownMenu>
               <DropdownMenuTrigger as-child>
                 <Button variant="outline" size="icon" class="h-8 w-8" :title="`Download ${nameOf(table)}`" :aria-label="`Download ${nameOf(table)}`" data-download>

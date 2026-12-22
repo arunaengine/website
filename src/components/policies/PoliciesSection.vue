@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import Button from '@/components/ui/Button.vue'
 import RefreshButton from '@/components/ui/RefreshButton.vue'
+import SectionHeading from '@/components/ui/SectionHeading.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
 import ErrorPanel from '@/components/ui/ErrorPanel.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
@@ -165,22 +166,20 @@ const scopeNoun = computed(() => (props.scope === 'group' ? 'group' : 'realm'))
 
 <template>
   <section v-if="!hidden" class="space-y-4">
-    <div class="flex flex-wrap items-start justify-between gap-3">
-      <div class="min-w-0">
-        <h3 class="text-sm font-semibold text-foreground">Request policies</h3>
-        <p class="mt-1 max-w-2xl text-sm text-muted-foreground">
-          CEL rules that narrow what an already-authorized caller may do in this {{ scopeNoun }}.
-          Policies only ever deny; they never grant access. An expression that fails to evaluate
-          denies the request.
-        </p>
-      </div>
-      <div class="flex shrink-0 gap-2">
-        <RefreshButton :busy="spinning" label="Reload" @click="onReload" />
-        <Button v-if="canAdmin" variant="outline" size="sm" :disabled="atCap" @click="addPolicy">
+    <SectionHeading
+      title="Request policies"
+      :icon="ShieldAlert"
+      :level="3"
+      :info="`CEL rules that narrow what an already authorized caller may do in this ${scopeNoun}. They only deny and never grant access; a rule that fails to evaluate denies the request.`"
+      class="!mb-0"
+    >
+      <template #actions>
+        <RefreshButton :busy="spinning" sr-label="Reload the policies" @click="onReload" />
+        <Button v-if="canAdmin && !atCap && draft.length" variant="outline" size="sm" @click="addPolicy">
           <Plus class="h-3.5 w-3.5" /> Add policy
         </Button>
-      </div>
-    </div>
+      </template>
+    </SectionHeading>
 
     <p v-if="atCap" class="text-xs text-amber-700 dark:text-amber-300">
       This scope holds the maximum of {{ MAX_POLICIES_PER_SCOPE }} policies.

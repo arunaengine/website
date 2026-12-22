@@ -65,7 +65,7 @@ import { isWorkspaceBucket } from '@/lib/workspaces'
 import { parseArunaArn } from '@/lib/sync'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
-import { ArrowDown, ArrowLeftRight, ArrowUp, ArrowUpDown, Check, ChevronDown, ChevronLeft, ChevronRight, CloudOff, Download, Eye, FolderOpen, FolderPlus, FolderSync, Globe, Info, KeyRound, Laptop, Link2, ListFilter, Lock, NotebookPen, Plus, Search, Settings, Share2, Upload, Trash2, Undo2 } from '@lucide/vue'
+import { Table2, ArrowDown, ArrowLeftRight, ArrowUp, ArrowUpDown, Check, ChevronDown, ChevronLeft, ChevronRight, CloudOff, Download, Eye, FolderOpen, FolderPlus, FolderSync, Globe, Info, KeyRound, Laptop, Link2, ListFilter, Lock, NotebookPen, Plus, Search, Settings, Share2, Upload, Trash2, Undo2 } from '@lucide/vue'
 
 // `setId`: the set of a bucket of this node, null for an ordinary one, undefined while not known.
 // `workflows`: rows and ticked rows can start a workflow run.
@@ -675,7 +675,7 @@ async function onDrop(event: DragEvent) {
     <EmptyState v-if="!bucket" title="Select a bucket to browse its files" />
 
     <template v-else>
-      <SectionHeading title="Files" :icon="FolderOpen" :info="retainedUnknown ? `Retained writes show here once you have a long-lived S3 key on ${retainedUnknown}.` : undefined">
+      <SectionHeading :title="tableBucket && !notebooks ? 'Table bucket' : 'Files'" :icon="tableBucket && !notebooks ? Table2 : FolderOpen" :info="retainedUnknown ? `Retained writes show here once you have a long-lived S3 key on ${retainedUnknown}.` : undefined">
         <template #actions>
           <WatchButton
             surface="bucket"
@@ -713,7 +713,7 @@ async function onDrop(event: DragEvent) {
             <StatusMark label="Up to date" size="sm" />Up to date<template v-if="lastSync">, last sync {{ relativeTime(lastSync) }}</template>
           </span>
         </template>
-        <span v-if="usage" class="tabular-nums">{{ usageText(usage) }}</span>
+        <span v-if="usage && !(onlyTables && !notebooks)" class="tabular-nums">{{ usageText(usage) }}</span>
         <span v-if="referencedBucket && referencedSource">
           Referenced from
           <RouterLink v-if="referencedLink" :to="referencedLink" class="text-primary hover:underline">{{ referencedSource }}</RouterLink>

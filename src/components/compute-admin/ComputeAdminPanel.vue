@@ -245,10 +245,6 @@ watch(
     </div>
 
     <div v-else class="w-full px-4 sm:px-6 py-6">
-      <p class="surface mb-6 px-5 py-3 text-sm text-muted-foreground">
-        Compute administration controls execution admission and capacity signals, while record placement separately decides which nodes hold records and system jobs.
-      </p>
-
       <div class="grid gap-6 lg:grid-cols-[260px_minmax(0,1fr)]">
         <nav class="flex flex-col gap-1 text-sm lg:sticky lg:top-20 lg:self-start">
           <a href="#compute-links" class="rounded-md bg-primary/5 px-3 py-2 font-medium text-primary">Bandwidth links</a>
