@@ -11,7 +11,7 @@ describe('quota bar', () => {
     const markup = await render({ used: 2048, quota: null, referenced: 4096, showLabels: true })
     expect(markup).not.toContain('role="meter"')
     expect(markup).toContain('2\u00a0KiB')
-    expect(markup).toContain('stored, no quota')
+    expect(markup).toContain('stored, no limit')
     expect(markup).toContain('4\u00a0KiB')
     expect(markup).toContain('referenced')
   })

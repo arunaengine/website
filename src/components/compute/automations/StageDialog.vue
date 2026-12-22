@@ -194,7 +194,7 @@ const icon = computed(() => (props.own ? Wrench : STEP_ICONS[props.stage?.kind ?
         <label class="block space-y-1 text-xs font-medium text-foreground">Message to the approver<Textarea :model-value="text('message')" @update:model-value="(value: string) => patch({ message: value })" /></label>
         <label class="block max-w-xs space-y-1 text-xs font-medium text-foreground">
           Time limit, hours<Input type="number" min="1" placeholder="No limit" :model-value="draft.timeout_ms ? Number(draft.timeout_ms) / HOUR_MS : ''" @update:model-value="(value: string | number) => patch({ timeout_ms: numberOf(value) === null ? undefined : Math.round(numberOf(value)! * HOUR_MS) })" />
-          <span class="block font-normal text-muted-foreground">Timeout fails this step. Blank means unlimited.</span>
+          <span class="block font-normal text-muted-foreground">Timeout fails this step. Blank means no limit.</span>
         </label>
       </section>
 

@@ -63,7 +63,7 @@ const tone = computed(() => {
     >
       <span class="font-medium text-muted-foreground">{{ label ?? 'Storage' }}</span>
       <span class="flex flex-wrap items-baseline justify-end gap-x-3 tabular-nums text-foreground/80">
-        <span v-if="unlimited">{{ formatBytes(used) }} <span class="text-muted-foreground">stored, no quota</span></span>
+        <span v-if="unlimited">{{ formatBytes(used) }} <span class="text-muted-foreground">stored, no limit</span></span>
         <template v-else>
           <span>{{ formatBytes(used) }} <span class="text-muted-foreground">of {{ formatBytes(quota ?? 0) }}</span></span>
           <span v-if="ceilingBytes != null && ceilingBytes !== quota" class="text-muted-foreground">cap {{ formatBytes(ceilingBytes) }}</span>

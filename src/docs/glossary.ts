@@ -160,7 +160,7 @@ export const glossaryTopic: DocsTopic = {
       title: 'Quota',
       icon: 'Gauge',
       paragraphs: [
-        'A storage limit for a group, set by realm administrators as a realm-wide default plus per-group overrides. Only [stored](concept:glossary#stored) data counts against it. An unset quota means unlimited.',
+        'A storage limit for a group, set by realm administrators as a realm-wide default plus per-group overrides. Only [stored](concept:glossary#stored) data counts against it. Without a quota there is no limit.',
       ],
     },
     {
