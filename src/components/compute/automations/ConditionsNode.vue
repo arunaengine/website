@@ -32,7 +32,7 @@ const MODES = [{ value: 'all', label: 'All hold' }, { value: 'any', label: 'One 
       </div>
       <Handle :id="FLOW_OUT" type="source" :position="Position.Right" :connectable="false" />
     </div>
-    <p v-if="!data.rows.length" class="px-3 pt-1.5 text-xs text-muted-foreground">None. Every start goes ahead.</p>
+    <p v-if="!data.rows.length" class="px-3 pt-1.5 text-xs text-muted-foreground">None</p>
     <ul v-else class="space-y-0.5 px-1 pt-1" aria-label="Conditions">
       <li v-for="row in data.rows" :key="row.key">
         <button
@@ -67,10 +67,10 @@ const MODES = [{ value: 'all', label: 'All hold' }, { value: 'any', label: 'One 
         <DropdownMenuTrigger as-child>
           <Button variant="ghost" size="sm" class="nodrag h-7 px-2 text-xs text-muted-foreground"><Plus class="size-3.5" /> Add condition</Button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="start" class="w-72 p-1.5">
-          <DropdownMenuItem v-for="kind in CONDITION_KINDS" :key="kind" class="cursor-pointer items-start gap-2.5" @click="emit('configure', `condition-new:${kind}`)">
-            <component :is="CONDITION_ICONS[kind]" class="mt-0.5 size-4 shrink-0 text-muted-foreground" />
-            <span><span class="block text-sm">{{ CONDITION_NAMES[kind] }}</span><span class="block text-xs text-muted-foreground">{{ CONDITION_LINES[kind] }}</span></span>
+        <DropdownMenuContent align="start" class="w-56 p-1.5">
+          <DropdownMenuItem v-for="kind in CONDITION_KINDS" :key="kind" class="cursor-pointer gap-2.5" :title="CONDITION_LINES[kind]" @click="emit('configure', `condition-new:${kind}`)">
+            <component :is="CONDITION_ICONS[kind]" class="size-4 shrink-0 text-muted-foreground" />
+            {{ CONDITION_NAMES[kind] }}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>

@@ -84,7 +84,7 @@ function choose(workflow: WorkflowSummary) {
       </div>
       <div v-if="catalog.state.value === 'loading'" class="flex justify-center py-8"><Spinner label="Loading workflows" /></div>
       <ErrorPanel v-else-if="catalog.state.value === 'error'" :message="catalog.error.value || 'The workflows could not be listed.'" @retry="catalog.reload" />
-      <EmptyState v-else-if="catalog.state.value === 'empty'" :title="text ? 'No workflows match' : 'No workflows yet'" description="Import or build one under Compute, Workflows." />
+      <EmptyState v-else-if="catalog.state.value === 'empty'" :title="text ? 'No workflows match' : 'No workflows'" description="Import or build one under Compute, Workflows." />
       <ul v-else class="divide-y divide-border-subtle rounded-md border border-border" aria-label="Workflows">
         <li v-for="entry in ranked" :key="entry.workflow.workflow_id">
           <button

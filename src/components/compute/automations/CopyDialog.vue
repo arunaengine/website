@@ -20,7 +20,7 @@ const shown = computed(() => found.value.slice((page.value - 1) * pageSize.value
 </script>
 
 <template>
-  <PartDialog :open="open" title="Start from a copy" :icon="Copy" description="The copy keeps the tools, triggers, conditions, steps and limits. It starts nothing until it is saved and a group admin approves it." @update:open="(value: boolean) => emit('update:open', value)">
+  <PartDialog :open="open" title="Start from a copy" :icon="Copy" description="Copies tools, triggers, conditions, steps and limits. Requires saving and group admin approval before starting." @update:open="(value: boolean) => emit('update:open', value)">
     <p v-if="state === 'loading'" class="flex items-center gap-2 text-xs text-muted-foreground"><Spinner class="size-3.5" /> Loading workflows</p>
     <p v-else-if="state === 'failed'" class="text-xs text-muted-foreground">The workflows could not be read.</p>
     <template v-else>

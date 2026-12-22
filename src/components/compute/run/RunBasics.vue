@@ -38,7 +38,6 @@ const choosesGroup = computed(() => !complete.value || groupId.value !== activeG
           id="run-name"
           v-model="name"
           class="mt-1"
-          placeholder="For example align-and-count"
           @update:model-value="clearAi('name')"
         />
       </div>
@@ -64,7 +63,6 @@ const choosesGroup = computed(() => !complete.value || groupId.value !== activeG
           id="run-description"
           v-model="description"
           class="mt-1"
-          placeholder="What this run does"
           @update:model-value="clearAi('description')"
         />
       </div>

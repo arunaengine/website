@@ -60,7 +60,7 @@ describe('the review of a workflow', () => {
 
     expect(changeAutomation).toHaveBeenCalledTimes(1)
     expect(nodes(mounted.root).some((node) => node.props.title === 'This request was decided in the meantime')).toBe(true)
-    expect(content(mounted.root)).toContain('Nothing changed. Close this to see where it stands now.')
+    expect(content(mounted.root)).toContain('State changed. Close to review.')
     expect(button(mounted.root, 'Approve')).toBeUndefined()
     expect(button(mounted.root, 'Reject')).toBeUndefined()
     expect(closed).not.toHaveBeenCalled()

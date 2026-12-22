@@ -19,7 +19,7 @@ const emit = defineEmits<{
   <DetailDialog :open="open" @update:open="(value: boolean) => emit('update:open', value)">
     <template #header>
       <DialogTitle :icon="Blocks" class="font-sans tracking-normal text-base font-semibold text-foreground">Parts and tools</DialogTitle>
-      <DialogDescription class="mt-1 text-xs text-muted-foreground">Add a part to the workflow.</DialogDescription>
+      <DialogDescription class="sr-only">Add a part to the workflow.</DialogDescription>
     </template>
     <slot />
     <h3 v-if="editable && $slots.default" class="mb-2 mt-4 text-sm font-medium text-foreground">Tools</h3>

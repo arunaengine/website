@@ -146,7 +146,7 @@ async function decide(action: 'approve' | 'reject') {
         <Notice v-else-if="readError" tone="error">{{ readError }}</Notice>
         <ChangeList v-else-if="diff" :diff="diff" :automation="automation" :names="shownNames" />
       </section>
-      <Notice v-if="stale" tone="warning" title="This request was decided in the meantime" data-review-stale>Nothing changed. Close this to see where it stands now.</Notice>
+      <Notice v-if="stale" tone="warning" title="This request was decided in the meantime" data-review-stale>State changed. Close to review.</Notice>
       <Notice v-if="error" tone="error" data-review-error>{{ error }}</Notice>
       <DialogFooter>
         <template v-if="decides && !stale">

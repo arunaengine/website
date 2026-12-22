@@ -9,6 +9,7 @@ import ListPager from '@/components/ui/ListPager.vue'
 import Notice from '@/components/ui/Notice.vue'
 import SectionSkeleton from '@/components/ui/SectionSkeleton.vue'
 import Select from '@/components/ui/Select.vue'
+import InfoHint from '@/components/ui/InfoHint.vue'
 import MiddleText from '@/components/compute/starts/MiddleText.vue'
 import type { TimeSource } from '@/composables/useWorkflowRun'
 import { usePagedList } from '@/composables/usePagedList'
@@ -150,19 +151,16 @@ const taskName = (task: WorkflowTask) => `${task.step}${task.index !== null && t
 
       <template v-if="data && tiles">
         <section class="surface grid grid-cols-2 gap-x-6 gap-y-3 p-5 sm:grid-cols-3 lg:grid-cols-5" aria-label="Run times">
-          <div><p class="text-xs text-muted-foreground">Length of the run</p><p class="tabular-nums text-sm font-medium">{{ ms(tiles.length) }}</p></div>
-          <div><p class="text-xs text-muted-foreground">All tasks together</p><p class="tabular-nums text-sm font-medium">{{ ms(tiles.ran) }}</p></div>
-          <div><p class="text-xs text-muted-foreground">Tasks at a time</p><p class="tabular-nums text-sm font-medium">{{ tiles.parallel.toFixed(1) }}</p></div>
-          <div><p class="text-xs text-muted-foreground">Waited to start</p><p class="tabular-nums text-sm font-medium">{{ ms(tiles.waited) }}</p></div>
-          <div><p class="text-xs text-muted-foreground">No task ran</p><p class="tabular-nums text-sm font-medium">{{ ms(tiles.idle) }}</p></div>
+          <div><p class="text-xs text-muted-foreground">Duration</p><p class="tabular-nums text-sm font-medium">{{ ms(tiles.length) }}</p></div>
+          <div><p class="text-xs text-muted-foreground">Total task time</p><p class="tabular-nums text-sm font-medium">{{ ms(tiles.ran) }}</p></div>
+          <div><p class="text-xs text-muted-foreground">Concurrent tasks</p><p class="tabular-nums text-sm font-medium">{{ tiles.parallel.toFixed(1) }}</p></div>
+          <div><p class="text-xs text-muted-foreground">Start delay</p><p class="tabular-nums text-sm font-medium">{{ ms(tiles.waited) }}</p></div>
+          <div><p class="text-xs text-muted-foreground">Idle time</p><p class="tabular-nums text-sm font-medium">{{ ms(tiles.idle) }}</p></div>
         </section>
 
         <section class="surface space-y-3 p-5" aria-labelledby="critical-path-heading">
-          <h3 id="critical-path-heading" class="text-sm font-semibold text-foreground">Critical path</h3>
-          <p class="text-xs text-muted-foreground">
-            <template v-if="path.length">The chain of {{ formatCount(path.length) }} {{ path.length === 1 ? 'task' : 'tasks' }} that set the length of the run.</template>
-            <template v-else>No task ran, so the run spent its time before any task.</template>
-          </p>
+          <h3 id="critical-path-heading" class="flex items-center gap-1.5 text-sm font-semibold text-foreground">Critical path <InfoHint label="The chain of tasks that set the length of the run." name="About the critical path" /><span v-if="path.length" class="font-normal tabular-nums text-muted-foreground">{{ formatCount(path.length) }} {{ path.length === 1 ? 'task' : 'tasks' }}</span></h3>
+          <p v-if="!path.length" class="text-xs text-muted-foreground">No tasks ran</p>
           <template v-if="path.length">
             <div class="relative h-8 overflow-hidden rounded-md bg-muted" role="img" :aria-label="`Critical path: ${PARTS.map((part) => `${part.label} ${ms(totals[part.kind])}`).join(', ')}`" data-critical-path>
               <component
@@ -208,8 +206,8 @@ const taskName = (task: WorkflowTask) => `${task.step}${task.index !== null && t
 
       <section v-else-if="tasks" class="surface space-y-3 p-5" aria-labelledby="task-times-heading">
         <h3 id="task-times-heading" class="text-sm font-semibold text-foreground">Tasks over time</h3>
-        <p class="text-xs text-muted-foreground">This node does not report the critical path, so each task shows from its start to its end.</p>
-        <EmptyState v-if="!bars" compact title="No task has finished yet." />
+        <p class="text-xs text-muted-foreground">Critical path unavailable. Showing task durations.</p>
+        <EmptyState v-if="!bars" compact title="No finished tasks" />
         <div v-else class="-mx-5 -mb-5 overflow-hidden border-t border-border-subtle">
           <ul class="divide-y divide-border-subtle">
             <li v-for="bar in barPages.shown.value" :key="bar.task.task_id" class="grid grid-cols-[minmax(6rem,12rem)_minmax(0,1fr)] items-center gap-3 px-5 py-1.5">
@@ -230,7 +228,7 @@ const taskName = (task: WorkflowTask) => `${task.step}${task.index !== null && t
           <Select :model-value="order" :options="ORDER_OPTIONS" aria-label="Order steps by" class="h-8 w-52 text-xs" @update:model-value="(value: string) => (order = value as StepOrder)" />
         </div>
         <p v-if="!sorted.length" class="text-xs text-muted-foreground">
-          {{ measured || order === 'ran' ? 'No step has a figure to show here.' : 'No task has a measure of CPU time, memory or I/O.' }}
+          {{ measured || order === 'ran' ? 'No step metrics' : 'No CPU, memory or I/O metrics' }}
         </p>
         <div v-else class="-mx-5 -mb-5 overflow-x-auto border-t border-border-subtle">
           <table class="data-table">

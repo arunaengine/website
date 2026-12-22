@@ -7,7 +7,7 @@ import { computed, ref, watch } from 'vue'
 import Button from '@/components/ui/Button.vue'
 import { injectCustomRun, outputFolder } from '@/composables/useCustomRun'
 import { atOrBelow } from '@/lib/tes'
-import { Braces, CircleCheck, CircleDashed, ListChecks, Play, Star, TriangleAlert } from '@lucide/vue'
+import { Braces, CircleDashed, ListChecks, Play, Star, TriangleAlert } from '@lucide/vue'
 
 /** `error` is why the last Run did not start, shown next to Run. */
 const props = defineProps<{ running?: boolean; saved?: boolean; error?: string | null }>()
@@ -69,7 +69,7 @@ const refusal = computed(() => `Not started: ${problems.value.length} still need
 <template>
   <aside class="surface p-5 lg:sticky lg:top-20" aria-labelledby="run-summary-heading">
     <h2 id="run-summary-heading" class="flex items-center gap-2.5 type-card-title">
-      <IconTile :icon="problems.length ? ListChecks : Play" :tone="problems.length ? (refused ? 'warn' : 'navy') : 'ok'" size="xs" />{{ problems.length ? `${problems.length} ${problems.length === 1 ? 'field' : 'fields'} to fill in` : 'Ready to run' }}
+      <IconTile :icon="problems.length ? ListChecks : Play" :tone="problems.length ? (refused ? 'warn' : 'navy') : 'ok'" size="xs" />{{ problems.length ? `${problems.length} ${problems.length === 1 ? 'field' : 'fields'} missing` : 'Ready to run' }}
     </h2>
     <ul class="mt-3 space-y-2" aria-live="polite">
       <li v-for="problem in problems" :key="problem.text">
@@ -77,14 +77,11 @@ const refusal = computed(() => `Not started: ${problems.value.length} still need
           <CircleDashed class="mt-0.5 h-4 w-4 shrink-0" :class="refused ? 'text-status-warn' : 'text-muted-foreground'" aria-hidden="true" />{{ problem.text }}
         </button>
       </li>
-      <li v-if="!problems.length" class="flex items-start gap-2 text-sm text-muted-foreground">
-        <CircleCheck class="mt-0.5 h-4 w-4 shrink-0 text-status-ok" aria-hidden="true" />Everything the run needs is set
-      </li>
       <li v-if="!problems.length && unassigned" class="flex items-start gap-2 text-sm text-foreground">
         <TriangleAlert class="mt-0.5 h-4 w-4 shrink-0 text-status-warn" aria-hidden="true" />{{ unassigned }} path{{ unassigned === 1 ? '' : 's' }} not captured
       </li>
       <li v-if="noOutputs" class="flex items-start gap-2 text-sm text-foreground">
-        <TriangleAlert class="mt-0.5 h-4 w-4 shrink-0 text-status-warn" aria-hidden="true" />No output captured: this run stores nothing but the logs.
+        <TriangleAlert class="mt-0.5 h-4 w-4 shrink-0 text-status-warn" aria-hidden="true" />Only logs will be saved
       </li>
     </ul>
     <dl class="mt-4 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 border-t border-border-subtle pt-4 text-sm">
@@ -103,7 +100,7 @@ const refusal = computed(() => `Not started: ${problems.value.length} still need
         <button type="button" class="underline" @click="emit('jump', problems[0]!.section, problems[0]!.field)">{{ problems[0]!.text }}</button>
       </p>
       <label v-if="inputs.length" class="flex items-center gap-2 text-xs text-foreground">
-        <input v-model="rememberInputs" type="checkbox" />Remember the inputs as default
+        <input v-model="rememberInputs" type="checkbox" />Save input defaults
       </label>
       <!-- Pressed too early it names what is missing, so it stays clickable but looks as if it waits. -->
       <Button data-tutorial="run-submit" class="max-lg:hidden" :aria-disabled="problems.length ? 'true' : undefined" :disabled="props.running" @click="press">

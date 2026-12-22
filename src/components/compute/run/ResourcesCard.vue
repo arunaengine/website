@@ -55,9 +55,6 @@ const checkLabel = computed(() => (resourcesValid.value ? 'Complete' : 'Check th
     untouched
     :check-label="checkLabel"
   >
-    <template #state>
-      What the node must offer the run.
-    </template>
     <template #controls>
       <Button v-if="resourcesEdited" variant="outline" size="sm" @click="resetResources">
         <RotateCcw class="size-3.5" /> Reset to defaults
@@ -141,8 +138,8 @@ const checkLabel = computed(() => (resourcesValid.value ? 'Complete' : 'Check th
       </RunTile>
     </dl>
 
-    <p v-if="!cpuCoresValid" class="mt-1.5 text-xs text-destructive">CPU cores: a whole number of 1 or more.</p>
-    <p v-if="!ramGbValid" class="mt-1.5 text-xs text-destructive">RAM must be greater than zero.</p>
-    <p v-if="!diskGbValid" class="mt-1.5 text-xs text-destructive">Disk must be greater than zero.</p>
+    <p v-if="!cpuCoresValid" class="mt-1.5 text-xs text-destructive">CPU cores must be positive integers</p>
+    <p v-if="!ramGbValid" class="mt-1.5 text-xs text-destructive">RAM must be positive</p>
+    <p v-if="!diskGbValid" class="mt-1.5 text-xs text-destructive">Disk must be positive</p>
   </RunSection>
 </template>

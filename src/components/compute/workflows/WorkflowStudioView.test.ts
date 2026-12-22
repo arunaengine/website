@@ -326,13 +326,13 @@ describe('workflow studio', () => {
     await flush()
     canvas.emit?.('connect', { node: 'align', port: 'out' }, { node: 'gone', port: 'reads' })
     await flush()
-    expect(text(root)).toContain('That node is gone.')
+    expect(text(root)).toContain('Node removed')
 
     await click(button(root, 'Add output'))
     await flush()
     expect(canvasNodes().map((node) => node.id)).toContain('output:output')
     expect(canvas.props?.focus).toBe('output:output')
-    expect(text(root)).not.toContain('That node is gone.')
+    expect(text(root)).not.toContain('Node removed')
   })
 
   it('opens a new input at once, wires it from its settings and exposes a step input in one click', async () => {
@@ -389,7 +389,7 @@ describe('workflow studio', () => {
     await click(button(root, 'Add output'))
     await flush()
     expect(problems(root)).toContain('Output output is not wired to a step. Wire it or remove it before you save.')
-    expect(text(root)).toContain('Fix the errors in the list below to save.')
+    expect(text(root)).toContain('Fix listed errors before saving')
 
     canvas.emit?.('configure', 'output:output')
     await flush()
@@ -421,7 +421,7 @@ describe('workflow studio', () => {
     const group = nodes(root).find((node) => node.props['aria-label'] === 'Group')!
     ;(group.props['onUpdate:modelValue'] as (value: string) => void)('')
     await flush()
-    expect(text(root)).toContain('Choose a group to save this workflow.')
+    expect(text(root)).toContain('Choose a group before saving')
   })
 
   it('configures a step in the centered modal, never a side sheet', async () => {
@@ -611,7 +611,7 @@ describe('workflow studio', () => {
     const dialog = nodes(root).find((node) => node.props['data-detail-dialog'] === 'centered')!
     const pills = nodes(dialog).filter((node) => node.props['data-format'] !== undefined).map((node) => content(node).trim())
     expect(pills).toEqual(['FASTQformat_1930', 'format_9999Not known to this node'])
-    expect(content(dialog)).toContain('Without a slash, and not used by another input.')
+    expect(content(dialog)).toContain('Unique name without slashes')
   })
 
   it('asks the node for the formats of the typed words, a page at a time', async () => {
@@ -758,7 +758,7 @@ describe('what starts a workflow', () => {
     await click(button(root, 'Save version'))
     await flush()
     expect(text(root)).toContain('Someone changed this workflow since you opened it. Nothing was saved.')
-    expect(has(root, 'Load the saved version')).toBe(true)
+    expect(has(root, 'Load saved version')).toBe(true)
     // One stored workflow keeps one name: the save names the workflow of tools as its automation.
     expect(vi.mocked(AutomationApi.saveWorkflowBundle).mock.calls[0]![0].workflow).toMatchObject({ workflow_id: 'w1', name: 'Align' })
 
@@ -775,7 +775,7 @@ describe('what starts a workflow', () => {
     const waiting = stored({ pending: { spec: stored().spec, requested_by: 'u1', requested_at: '2026-11-28T10:00:00Z' } })
     aruna.userInfo.value = { user: { user_id: 'u2' }, groups: [{ group_id: 'g1', display_name: 'Lab', roles: memberRoles }] }
     const member = await openLinked(waiting)
-    expect(text(member.root)).toContain('A change waits for approval')
+    expect(text(member.root)).toContain('Pending changes shown. Approved version still runs')
     expect(has(member.root, 'Show changes')).toBe(true)
     expect(has(member.root, 'Review')).toBe(false)
 
@@ -807,7 +807,7 @@ describe('what starts a workflow', () => {
     expect(nodes(root).some((node) => node.props['data-StudioParts'])).toBe(false)
   })
 
-  it('offers Build with the assistant and lends the assistant the draft while the Studio is open', async () => {
+  it('offers Assistant and lends the assistant the draft while the Studio is open', async () => {
     featureState.automations = 'on'
     const { app } = await mountStudio()
     const bridge = AssistantStudio.useAssistantStudio().bridge.value!
@@ -863,7 +863,7 @@ describe('what starts a workflow', () => {
       aruna.userInfo.value = { user: { user_id: 'u1' }, groups: [{ group_id: 'g1', display_name: 'Lab', roles: roles('WRITE') }] }
       await flush()
 
-      expect(text(root)).toContain('Your unsaved changes from this session are back.')
+      expect(text(root)).toContain('Unsaved session edits restored')
       expect(forms.AssistantEntry?.props).toBeTruthy()
       expect(stored.has('aruna.workflow.draft:u1:new')).toBe(true)
     } finally {
@@ -966,7 +966,7 @@ describe('inputs of a step that runs a saved workflow', () => {
     const { root } = await withDemo()
     const gap = 'demo: the required input input is not set. Set it in the step, or ask when started.'
     expect(problems(root)).toContain(gap)
-    expect(text(root)).toContain('Fix the errors in the list below to save.')
+    expect(text(root)).toContain('Fix listed errors before saving')
 
     await click(button(root, 'demo / input'))
     await settle()

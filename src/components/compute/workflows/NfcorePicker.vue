@@ -48,9 +48,9 @@ watch(text, () => (pager.page.value = 1))
   <div class="space-y-3">
     <label class="block max-w-sm space-y-1 text-xs font-medium text-foreground">
       Search
-      <Input v-model="text" type="search" placeholder="Name or topic, for example variants" />
+      <Input v-model="text" type="search" placeholder="Name or topic" />
     </label>
-    <p v-if="pipelines === null && !failed" class="flex items-center gap-2 text-xs text-muted-foreground"><Spinner label="Listing pipelines" /> Listing the nf-core pipelines from GitHub…</p>
+    <p v-if="pipelines === null && !failed" class="flex items-center gap-2 text-xs text-muted-foreground"><Spinner label="Listing pipelines" /> Loading pipelines</p>
     <Notice v-else-if="failed" tone="error" class="flex flex-wrap items-center gap-2">
       <span class="flex-1">{{ failed }}</span>
       <Button variant="outline" size="sm" @click="load">Retry</Button>
@@ -80,7 +80,7 @@ watch(text, () => (pager.page.value = 1))
               </td>
             </tr>
             <tr v-if="!shown.length">
-              <td colspan="3" class="py-4 text-center text-xs text-muted-foreground">No nf-core pipeline matches.</td>
+              <td colspan="3" class="py-4 text-center text-xs text-muted-foreground">No matching pipelines</td>
             </tr>
           </tbody>
         </table>

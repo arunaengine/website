@@ -86,19 +86,19 @@ function chooseWorkflow(id: string) {
 const taken = computed(() => [props.plan.own.name, ...props.plan.stages.map((stage) => stage.name)].filter((name) => name !== (props.own ? props.plan.own.name : props.stage?.name)))
 const problem = computed(() => {
   if (props.own) {
-    if (!/^[a-z0-9_-]{1,64}$/.test(draft.value.name)) return 'The step name may use only lower case letters, digits, "-" and "_".'
-    if (taken.value.includes(draft.value.name)) return `Another step is called ${draft.value.name} already.`
-    if (!draft.value.output_bucket) return 'Choose a bucket for the results.'
+    if (!/^[a-z0-9_-]{1,64}$/.test(draft.value.name)) return 'Lowercase letters, digits, hyphens and underscores'
+    if (taken.value.includes(draft.value.name)) return `Step name ${draft.value.name} already used`
+    if (!draft.value.output_bucket) return 'Choose results bucket'
     try {
       JSON.parse(text('values_json') || '{}')
     } catch {
-      return 'The values are not valid JSON.'
+      return 'Invalid JSON'
     }
     return null
   }
   return stageProblem(draft.value as unknown as AutomationStage, taken.value)
 })
-const newer = computed(() => (chosen.value && Number(draft.value.version) < chosen.value.latest ? `Version ${chosen.value.latest} is newer. Choosing it changes the steps, so it waits for approval.` : null))
+const newer = computed(() => (chosen.value && Number(draft.value.version) < chosen.value.latest ? `Version ${chosen.value.latest} changes steps and requires approval.` : null))
 
 function apply() {
   tried.value = true
@@ -143,9 +143,9 @@ const inputFields = computed<FormField[] | null>(() => {
 })
 const inputsNote = computed(() => {
   if (inputFields.value) return ''
-  if (kind.value === 'own') return 'The inputs of the tools are not known here. Use the raw JSON.'
-  if (!draft.value.workflow_id) return 'Choose a workflow to see its inputs.'
-  return schema.value === undefined ? 'Reading the inputs of the workflow.' : 'The inputs of this workflow could not be read. Use the raw JSON.'
+  if (kind.value === 'own') return 'Inputs unavailable. Use raw JSON.'
+  if (!draft.value.workflow_id) return 'Choose a workflow'
+  return schema.value === undefined ? 'Loading inputs…' : 'Inputs unavailable. Use raw JSON.'
 })
 const earlierRuns = computed(() => runSteps.value.map((name) => (name === OWN ? props.plan.own.name : name)))
 
@@ -159,7 +159,7 @@ const icon = computed(() => (props.own ? Wrench : STEP_ICONS[props.stage?.kind ?
     :open="open"
     :title="title"
     :icon="icon"
-    :description="own ? 'The tools on the canvas run as one step. Choose where their results go and what they wait for.' : undefined"
+    :description="own ? 'Canvas tools run as one step' : undefined"
     :primary="editable ? (adding ? 'Add' : 'Done') : null"
     :problem="tried ? problem : null"
     :removable="!own && !adding"
@@ -183,18 +183,18 @@ const icon = computed(() => (props.own ? Wrench : STEP_ICONS[props.stage?.kind ?
           <BucketField label="Output bucket" :model-value="text('output_bucket')" :node-id="nodeOf(text('output_bucket'))" :group-id="groupId" :disabled="!editable" @update:model-value="(value: string) => patch({ output_bucket: value })" @choose="(choice) => emit('bucket', choice)" />
           <label class="space-y-1 text-xs font-medium text-foreground">
             Output folder<Input :model-value="text('output_prefix')" placeholder="results/" @update:model-value="(value: string | number) => patch({ output_prefix: String(value) })" />
-            <span class="block font-normal text-muted-foreground">Empty writes into the bucket's top folder.</span>
+            <span class="block font-normal text-muted-foreground">Blank uses bucket root</span>
           </label>
         </div>
       </section>
 
       <section v-else-if="kind === 'approval'" class="space-y-2">
         <h3 class="text-xs font-semibold text-foreground">The request</h3>
-        <p class="text-xs text-muted-foreground">A group admin decides before the next step runs.</p>
+        <p class="text-xs text-muted-foreground">Group admin approval required</p>
         <label class="block space-y-1 text-xs font-medium text-foreground">Message to the approver<Textarea :model-value="text('message')" @update:model-value="(value: string) => patch({ message: value })" /></label>
         <label class="block max-w-xs space-y-1 text-xs font-medium text-foreground">
           Time limit, hours<Input type="number" min="1" placeholder="No limit" :model-value="draft.timeout_ms ? Number(draft.timeout_ms) / HOUR_MS : ''" @update:model-value="(value: string | number) => patch({ timeout_ms: numberOf(value) === null ? undefined : Math.round(numberOf(value)! * HOUR_MS) })" />
-          <span class="block font-normal text-muted-foreground">Without a decision in time, the step fails. Empty means no limit.</span>
+          <span class="block font-normal text-muted-foreground">Timeout fails this step. Blank means unlimited.</span>
         </label>
       </section>
 
@@ -237,7 +237,6 @@ const icon = computed(() => (props.own ? Wrench : STEP_ICONS[props.stage?.kind ?
 
       <section v-else-if="kind === 'notify'" class="space-y-2">
         <h3 class="text-xs font-semibold text-foreground">The message</h3>
-        <p class="text-xs text-muted-foreground">Shown in the bell of the people it tells.</p>
         <div class="grid gap-3 sm:grid-cols-2">
           <label class="space-y-1 text-xs font-medium text-foreground">Who<Select :model-value="text('audience')" :options="AUDIENCES" aria-label="Who" @update:model-value="(value: string) => patch({ audience: value })" /></label>
           <label class="space-y-1 text-xs font-medium text-foreground sm:col-span-2">Message<Textarea :model-value="text('message')" @update:model-value="(value: string) => patch({ message: value })" /></label>
@@ -260,7 +259,7 @@ const icon = computed(() => (props.own ? Wrench : STEP_ICONS[props.stage?.kind ?
               <input type="checkbox" :checked="draft.needs.includes(name)" @change="toggleNeed(name)" />{{ label(name) }}
             </label>
           </div>
-          <p class="text-xs text-muted-foreground">{{ draft.needs.length ? 'It waits for the checked steps.' : 'Nothing checked: it starts once a trigger fires and the conditions hold.' }}</p>
+          <p class="text-xs text-muted-foreground">{{ draft.needs.length ? '' : 'Starts right after the conditions' }}</p>
         </div>
       </section>
 
@@ -282,7 +281,7 @@ const icon = computed(() => (props.own ? Wrench : STEP_ICONS[props.stage?.kind ?
             <span class="block font-normal text-muted-foreground">{{ HANDOVER }}</span>
           </label>
         </details>
-        <label class="flex items-center gap-2 text-xs text-foreground"><input type="checkbox" :checked="draft.provenance_crate === true" @change="patch({ provenance_crate: !draft.provenance_crate })" />Write a run record for each run</label>
+        <label class="flex items-center gap-2 text-xs text-foreground"><input type="checkbox" :checked="draft.provenance_crate === true" @change="patch({ provenance_crate: !draft.provenance_crate })" />Save run records</label>
       </section>
     </fieldset>
   </PartDialog>

@@ -50,8 +50,8 @@ const complete = computed(() => imageValid.value && commandValid.value)
 const stateText = computed(() => {
   // The mode switch and the image field already say what a complete executor runs.
   if (complete.value) return ''
-  if (!imageValid.value && !commandValid.value) return 'Needs an image and a command.'
-  return imageValid.value ? 'Needs a command.' : 'Needs an image.'
+  if (!imageValid.value && !commandValid.value) return 'Image and command'
+  return imageValid.value ? 'Command' : 'Image'
 })
 const checkLabel = computed(() => (complete.value ? 'Complete' : 'Needs an image and a command'))
 
@@ -140,7 +140,7 @@ function removeEnv(index: number) {
           id="run-image"
           :model-value="image"
           class="mt-1 font-mono"
-          placeholder="For example ubuntu:22.04"
+          placeholder="ubuntu:22.04"
           aria-required="true"
           :aria-invalid="imageError ? 'true' : undefined"
           aria-describedby="run-image-message"
@@ -149,8 +149,7 @@ function removeEnv(index: number) {
           @blur="see('image')"
         />
         <p id="run-image-message" class="mt-1 text-xs" :class="imageError ? 'text-destructive' : 'text-muted-foreground'">
-          <template v-if="!imageError">Any registry the node can reach.</template>
-          <template v-else>An image is required.</template>
+          <template v-if="imageError">Image required</template>
         </p>
       </div>
 
@@ -163,7 +162,7 @@ function removeEnv(index: number) {
           id="run-command"
           :model-value="commandLine"
           class="mt-1 font-mono"
-          placeholder="For example python script.py"
+          placeholder="python script.py"
           aria-label="Command line"
           aria-required="true"
           :aria-invalid="commandError ? 'true' : undefined"
@@ -174,8 +173,8 @@ function removeEnv(index: number) {
         />
         <p id="run-command-message" class="mt-1 text-xs" :class="commandError ? 'text-destructive' : 'text-muted-foreground'">
           <template v-if="commandTokens.error">{{ commandTokens.error }}</template>
-          <template v-else-if="commandError">A command is required.</template>
-          <template v-else>Quotes keep words together. Pipes do not work here.</template>
+          <template v-else-if="commandError">Command required</template>
+          <template v-else>Quote arguments. Pipes unsupported.</template>
         </p>
         <PathChips
           class="mt-1.5"
@@ -190,16 +189,16 @@ function removeEnv(index: number) {
     </div>
 
     <div v-if="executorMode === 'runtime'" class="mt-2 flex items-center gap-3 text-xs text-muted-foreground">
-      <span>{{ runtimeEdited ? `Edited from the ${runtime.label} defaults.` : `Prefilled from the ${runtime.label} runtime; edit freely.` }}</span>
-      <Button variant="link" size="sm" class="h-auto p-0 text-xs" @click="applyRuntimeDefaults(true)">
-        Reset to runtime defaults
+      <span v-if="runtimeEdited">Edited</span>
+      <Button v-if="runtimeEdited" variant="link" size="sm" class="h-auto p-0 text-xs" @click="applyRuntimeDefaults(true)">
+        Reset defaults
       </Button>
     </div>
 
     <!-- What most runs leave as it is waits behind one line. -->
     <details class="group/more mt-4 border-t border-border-subtle pt-3" :open="envRows.length > 0 || !workdirValid" data-more>
       <summary class="flex w-fit cursor-pointer list-none items-center gap-1.5 text-[13px] font-medium text-muted-foreground hover:text-foreground [&::-webkit-details-marker]:hidden">
-        <ChevronRight class="size-4 transition-transform group-open/more:rotate-90" aria-hidden="true" /> More options: folder, environment{{ executorMode === 'custom' && !hasScript ? ', script' : '' }}
+        <ChevronRight class="size-4 transition-transform group-open/more:rotate-90" aria-hidden="true" /> Advanced
       </summary>
       <div class="mt-3 grid items-start gap-x-5 gap-y-3 sm:grid-cols-2">
       <div class="min-w-0">
@@ -213,7 +212,7 @@ function removeEnv(index: number) {
           @update:model-value="(value) => setWorkdir(String(value))"
         />
         <p class="mt-1 text-xs" :class="workdirValid ? 'text-muted-foreground' : 'text-destructive'">
-          {{ workdirValid ? workdirNotice ?? 'Inputs and outputs are placed under it.' : 'Needs an absolute directory other than /.' }}
+          {{ workdirValid ? workdirNotice ?? 'Inputs and outputs are placed under it.' : 'Absolute path required. Root excluded.' }}
         </p>
       </div>
 

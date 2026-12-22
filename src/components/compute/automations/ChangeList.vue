@@ -26,6 +26,6 @@ const changes = computed(() => changeSections(props.diff, props.automation, new 
         </dd>
       </div>
     </dl>
-    <p v-else class="text-xs text-muted-foreground">Nothing that needs approval changes.</p>
+    <p v-else class="text-xs text-muted-foreground">No approval needed</p>
   </div>
 </template>

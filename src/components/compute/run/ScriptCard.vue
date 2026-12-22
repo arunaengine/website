@@ -95,7 +95,7 @@ const checkLabel = computed(() => {
       <template v-else-if="unassigned">
         {{ unassigned }} path{{ unassigned === 1 ? '' : 's' }} in the script not assigned.
       </template>
-      <template v-else>{{ language.file }}, saved to your bucket when you press Run.</template>
+      <template v-else>{{ language.file }}, saved to bucket on Run</template>
     </template>
     <template #controls>
       <Button variant="outline" size="sm" @click="loadScriptOpen = true">
@@ -125,9 +125,6 @@ const checkLabel = computed(() => {
           aria-label="Language"
         />
         <Input v-else :model-value="language.label" class="mt-1 h-8 text-xs" :disabled="true" aria-label="Language" />
-        <p class="mt-1 text-xs text-muted-foreground">
-          {{ underRuntime ? 'Set by the runtime.' : 'Highlighting and file name only.' }}
-        </p>
       </div>
       <div class="min-w-0">
         <label for="run-script-path" class="flex items-center gap-1.5 text-xs font-medium text-foreground">Mounted at</label>
@@ -139,10 +136,7 @@ const checkLabel = computed(() => {
           aria-label="Mounted at"
           @update:model-value="(value) => setScriptPath(String(value))"
         />
-        <p class="mt-1 text-xs text-muted-foreground">
-          <template v-if="underRuntime">Set by the runtime.</template>
-          <template v-else>Call it, for example <code class="font-mono">{{ language.call }} {{ scriptPath }}</code></template>
-        </p>
+        <p v-if="!underRuntime" class="mt-1 text-xs text-muted-foreground">Call <code class="font-mono">{{ language.call }} {{ scriptPath }}</code></p>
       </div>
       <div class="min-w-0">
         <BucketField v-if="!bucketsLoaded && bucketOptions.length" v-model="stagingBucket" label="Stored in bucket" :node-id="stagingNode" :group-id="groupId" @choose="rememberBucket" />
@@ -166,9 +160,9 @@ const checkLabel = computed(() => {
           :invalid="stagingBucketValid ? undefined : 'error'"
         />
         <p v-if="bucketsLoaded && !buckets.length" class="mt-1 text-xs text-destructive">
-          You have no buckets yet.
+          No buckets
         </p>
-        <p v-else-if="!stagingBucketValid" class="mt-1 text-xs text-destructive">Pick one of your buckets.</p>
+        <p v-else-if="!stagingBucketValid" class="mt-1 text-xs text-destructive">Pick a bucket</p>
       </div>
       <div class="min-w-0">
         <label for="run-script-key" class="flex items-center gap-1.5 text-xs font-medium text-foreground">
@@ -232,7 +226,7 @@ const checkLabel = computed(() => {
         <DependenciesTab />
       </div>
     </div>
-    <p v-if="!script.trim()" class="mt-1.5 text-xs text-destructive">The script cannot be empty.</p>
+    <p v-if="!script.trim()" class="mt-1.5 text-xs text-destructive">Script required</p>
 
     <PathChips
       class="mt-2.5"

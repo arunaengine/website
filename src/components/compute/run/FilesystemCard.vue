@@ -73,7 +73,7 @@ const checkLabel = computed(() => {
   <RunSection
     id="section-data"
     :icon="FolderTree"
-    title="Files in the run"
+    title="Run files"
     :complete="complete"
     :untouched="noOutputs"
     :check-label="checkLabel"
@@ -83,8 +83,8 @@ const checkLabel = computed(() => {
         {{ inputs.length }} input{{ inputs.length === 1 ? '' : 's' }},
         {{ outputRows.length }} output{{ outputRows.length === 1 ? '' : 's' }}
       </template>
-      <template v-else-if="!outputsValid">An output needs a bucket and a key.</template>
-      <template v-else>An input path is not valid.</template>
+      <template v-else-if="!outputsValid">Output bucket and key required</template>
+      <template v-else>Invalid input path</template>
     </template>
     <template #controls>
       <OptionToggle v-model="dataView" :options="DATA_VIEWS" aria-label="Container data view" />
@@ -93,9 +93,7 @@ const checkLabel = computed(() => {
     <ResultsHome :disabled="noOutputs" class="mb-2" @choose="sendOutputsTo" />
     <section v-if="dataView === 'tree'" data-tutorial="run-filesystem" class="space-y-2.5">
       <div class="flex flex-wrap items-center gap-2">
-        <p class="min-w-56 flex-1 text-xs text-muted-foreground">
-          What the run sees at run time. Use a folder's + menu to add things there.
-        </p>
+        <span class="flex-1" />
         <Button id="run-add-input" data-tutorial="run-add-input" variant="outline" size="sm" @click="openInputDialog()">
           <ListPlus class="size-3.5" /> Add input
         </Button>
@@ -126,7 +124,7 @@ const checkLabel = computed(() => {
         />
       </div>
       <p v-if="!inputsValid" class="text-xs text-destructive">
-        Each input needs an absolute container path, unique across all staged files.
+        Use unique absolute container paths
       </p>
       <p v-if="outputRows.length && !outputsValid" class="text-xs text-destructive">
         Each capture needs a bucket and a key; a folder capture (path ending in /) needs a key ending in /.
@@ -201,6 +199,5 @@ const checkLabel = computed(() => {
         </div>
       </div>
     </template>
-    <p class="mt-2 text-xs text-muted-foreground">{{ noOutputs ? 'The logs are always kept. Add an output to keep a file too.' : 'stdout and stderr are always captured.' }}</p>
   </RunSection>
 </template>

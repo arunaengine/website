@@ -142,8 +142,8 @@ function remove(index: number) {
 
     <DetailDialog :open="browsing" fit @update:open="(value: boolean) => (browsing = value)">
       <template #header>
-        <DialogTitle :icon="FolderOpen" class="font-sans tracking-normal text-base font-semibold text-foreground">Browse data for {{ field.title }}</DialogTitle>
-        <DialogDescription class="mt-0.5 text-xs text-muted-foreground">The run reads the exact version you pick, on the node that holds it.</DialogDescription>
+        <DialogTitle :icon="FolderOpen" class="font-sans tracking-normal text-base font-semibold text-foreground">Files for {{ field.title }}</DialogTitle>
+        <DialogDescription class="mt-0.5 text-xs text-muted-foreground">Uses selected versions on their nodes</DialogDescription>
       </template>
       <div class="space-y-3">
         <template v-if="bucket">

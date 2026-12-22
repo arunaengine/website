@@ -21,6 +21,7 @@ const emit = defineEmits<{ (e: 'configure', id: string): void }>()
       <CardConfigure :label="data.editable ? 'Configure' : 'Details'" @click.stop="emit('configure', data.id)" />
       <Handle :id="FLOW_OUT" type="source" :position="Position.Right" :connectable="false" />
     </div>
-    <p class="px-3 pb-2.5 pt-1.5 text-xs text-foreground">{{ data.line }}</p>
+    <p v-if="data.line !== data.title" class="px-3 pt-1.5 text-xs text-foreground">{{ data.line }}</p>
+    <div class="h-2.5" aria-hidden="true" />
   </div>
 </template>

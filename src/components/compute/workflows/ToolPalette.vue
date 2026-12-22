@@ -76,7 +76,7 @@ function showTool(tool: ToolSummary) {
         bare
         :rows="4"
         :error="catalog.error.value || 'The tools could not be listed.'"
-        :empty-title="filtered ? 'No tools match' : 'No tools yet'"
+        :empty-title="filtered ? 'No tools match' : 'No tools'"
         :empty-description="!filtered && editable ? 'Extract steps from a workflow to fill the catalog.' : undefined"
         @retry="catalog.reload"
       >
@@ -87,10 +87,8 @@ function showTool(tool: ToolSummary) {
           <li v-for="tool in catalog.items.value" :key="`${tool.tool_id}@${tool.version}`" class="rounded-md px-2 py-1 hover:bg-muted/40">
             <div class="flex items-center gap-2.5">
               <Wrench class="size-4 shrink-0 text-tone-indigo" aria-hidden="true" />
-              <div class="min-w-0 flex-1">
-                <button type="button" class="block max-w-full truncate text-left text-xs font-medium text-foreground hover:underline" :title="tool.title" @click="showTool(tool)">{{ tool.title }}</button>
-                <p class="truncate text-xs text-muted-foreground" :title="`${tool.tool_id}@${tool.version}`">{{ facts(tool) }}</p>
-              </div>
+              <button type="button" class="min-w-0 flex-1 truncate text-left text-[13px] font-medium text-foreground hover:underline" :title="tool.title" @click="showTool(tool)">{{ tool.title }}</button>
+              <span class="max-w-20 shrink-0 truncate text-xs tabular-nums text-muted-foreground" :title="facts(tool)">{{ tool.version }}</span>
               <IconButton v-if="editable" :label="`Add ${tool.title}`" variant="outline" class="size-7 shrink-0" @click="emit('add', tool)"><Plus class="size-4" /></IconButton>
             </div>
           </li>
@@ -118,8 +116,8 @@ function showTool(tool: ToolSummary) {
       </ListShell>
     </div>
     <div v-if="editable" class="grid gap-1.5">
-      <Button variant="outline" size="sm" @click="adding = true"><Plus class="size-3.5" /> Add your own tool</Button>
-      <Button variant="outline" size="sm" @click="emit('extract')"><FileInput class="size-3.5" /> Extract from a workflow</Button>
+      <Button variant="outline" size="sm" @click="adding = true"><Plus class="size-3.5" /> Add tool</Button>
+      <Button variant="outline" size="sm" @click="emit('extract')"><FileInput class="size-3.5" /> Extract tool</Button>
     </div>
     <ToolAddDialog v-if="editable" v-model:open="adding" :group-id="groupId" @added="(tool: ToolSummary) => { catalog.reload(); showTool(tool) }" />
     <ToolDetailDialog

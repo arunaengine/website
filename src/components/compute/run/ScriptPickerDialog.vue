@@ -31,7 +31,7 @@ const {
       <DialogHeader>
         <DialogTitle class="flex items-center gap-2"><FolderOpen class="h-4 w-4 text-primary" /> Load existing script</DialogTitle>
         <DialogDescription>
-          Pick a script object to load into the editor. Unchanged content is reused directly; editing it uploads a fresh per-run copy.
+          Edits upload a new copy. Unchanged scripts reuse the original.
         </DialogDescription>
       </DialogHeader>
       <Notice v-if="pendingScriptPick && editorHasCustomContent" tone="warning" class="space-y-2">

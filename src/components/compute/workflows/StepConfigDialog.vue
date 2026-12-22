@@ -498,7 +498,7 @@ const title = computed(() => {
       <label class="space-y-1 text-xs font-medium text-foreground">
         Name<Input v-model="inputName" aria-label="Name" @update:model-value="inputNameError = null" />
         <span v-if="inputNameError" class="block font-normal text-destructive" data-field-problem>{{ inputNameError }}</span>
-        <span v-else class="block font-normal text-muted-foreground">Without a slash, and not used by another input.</span>
+        <span v-else class="block font-normal text-muted-foreground">Unique name without slashes</span>
       </label>
       <label class="space-y-1 text-xs font-medium text-foreground">Type<Select :model-value="inputDraft.type" :options="INPUT_TYPES" aria-label="Type" @update:model-value="(value: string) => patchInput({ type: value })" /></label>
       <div class="space-y-1 text-xs font-medium text-foreground" data-default>
@@ -536,7 +536,6 @@ const title = computed(() => {
             </Badge>
           </li>
         </ul>
-        <p v-else class="font-normal text-muted-foreground">No format chosen.</p>
         <Input v-model="formatSearch" placeholder="Search formats" aria-label="Search formats" />
         <p v-if="formatPicker.state.value === 'failed'" class="font-normal text-destructive">The node's formats could not be searched.</p>
         <p v-else-if="formatPicker.state.value === 'ready' && !formatPicker.items.value.length && !formatPicker.hasNext.value" class="font-normal text-muted-foreground">No format matches.</p>

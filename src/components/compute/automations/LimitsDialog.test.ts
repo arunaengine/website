@@ -78,7 +78,7 @@ describe('the limits of a workflow that starts by itself', () => {
     expect(toggle().props['data-set']).toBe('small')
     await type(field(dialog.root, 'per_day'), '21')
     expect(toggle().props['data-set']).toBe('own')
-    expect(content(dialog.root)).toContain("Fill in only what should differ from the node's defaults.")
+    expect(content(dialog.root)).toContain('Blank uses node default')
 
     ;(toggle().props['onUpdate:modelValue'] as (key: string) => void)('large')
     await flush()

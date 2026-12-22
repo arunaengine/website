@@ -1043,7 +1043,7 @@ describe('the launch page with the assistant', () => {
     expect(summary.workflow).toMatchObject({ workflow_id: 'wf-1', name: 'Align', version: '2', group: 'Lab one' })
     expect(summary.fields.find((field) => field.pointer === '/threads')).toMatchObject({ kind: 'integer', value: 4, data_input: false })
     expect(summary.fields.find((field) => field.pointer === '/reads')).toMatchObject({ required: true, data_input: true })
-    expect(summary.issues).toContain('Reads is still needed.')
+    expect(summary.issues).toContain('Reads required')
 
     expect(await bridge.prepare({ values: { '/reads': 's3://x/y' } })).toBe('Reads is a data input: the person picks its files in the form.')
     expect(await bridge.prepare({ values: { '/threads': 2.5 } })).toBe('Threads is a whole number.')
@@ -1231,7 +1231,7 @@ describe('the launch page opened from the Start window', () => {
     await flush()
     const left = notices(mounted.root, 'data-desk-left')
     expect(left).toHaveLength(1)
-    expect(left[0]!.props.lines).toEqual(['raw/gone.fastq: It is no longer found.', 'reads/more.fastq: No input of this workflow takes it.'])
+    expect(left[0]!.props.lines).toEqual(['raw/gone.fastq: It is no longer found.', 'reads/more.fastq: No compatible input'])
     expect(notices(mounted.root, 'data-unmatched')).toHaveLength(0)
     mounted.app.unmount()
 

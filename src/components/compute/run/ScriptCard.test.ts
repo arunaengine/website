@@ -180,7 +180,6 @@ describe('script card', () => {
 
     expect(input(mounted.root, 'aria-label', 'Mounted at').props.disabled).toBe(true)
     expect(input(mounted.root, 'aria-label', 'Language').props.disabled).toBe(true)
-    expect(content(mounted.root)).toContain('Set by the runtime.')
     mounted.app.unmount()
   })
 

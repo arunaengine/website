@@ -36,7 +36,7 @@ watch(() => props.open, (open) => {
 
 const setKey = computed(() => readySet(draft.value)?.key ?? OWN_SET)
 const SETS = [...READY_SETS.map((set) => ({ value: set.key, label: set.name })), { value: OWN_SET, label: 'Set each one yourself' }]
-const setLine = computed(() => READY_SETS.find((set) => set.key === setKey.value)?.line ?? 'Fill in only what should differ from the node\'s defaults.')
+const setLine = computed(() => READY_SETS.find((set) => set.key === setKey.value)?.line ?? '')
 
 function chooseSet(key: string) {
   const set = READY_SETS.find((entry) => entry.key === key)
@@ -78,7 +78,7 @@ function apply() {
     :open="open"
     title="Limits"
     :icon="Gauge"
-    description="Looser limits widen what it may do, so an approved workflow then waits for approval."
+    description="Looser limits require renewed approval"
     :primary="editable ? 'Done' : null"
     :problem="tried ? problem : null"
     wide
@@ -91,7 +91,7 @@ function apply() {
       <p class="text-xs text-muted-foreground">{{ setLine }}</p>
     </div>
     <fieldset :disabled="!editable" class="space-y-4">
-      <p class="text-xs text-muted-foreground">An empty field takes the node's default.</p>
+      <p class="text-xs text-muted-foreground">Blank uses node default</p>
       <section v-for="group in LIMIT_GROUPS" :key="group.key" class="space-y-2 border-t border-border-subtle pt-3">
         <h3 class="flex items-center gap-2 text-sm font-semibold text-foreground"><component :is="ICONS[group.key]" class="size-4" aria-hidden="true" />{{ group.title }}</h3>
         <p class="text-xs text-muted-foreground">{{ group.help }}</p>

@@ -12,6 +12,7 @@ import Input from '@/components/ui/Input.vue'
 import NodeLabel from '@/components/ui/NodeLabel.vue'
 import Switch from '@/components/ui/Switch.vue'
 import Textarea from '@/components/ui/Textarea.vue'
+import InfoHint from '@/components/ui/InfoHint.vue'
 import ValueInput from '@/components/metadata/editor/ValueInput.vue'
 import BucketChooser from './BucketChooser.vue'
 import { folderOf, type OutputTarget, type ResultsDataset } from '@/composables/useWorkflowLaunch'
@@ -36,7 +37,7 @@ const emit = defineEmits<{
 }>()
 
 const choosing = ref(false)
-const written = computed(() => (props.target.bucket ? `Files are written to ${props.target.bucket}/${folderOf(props.target.prefix)}.` : `Written to ${folderOf(props.target.prefix) || 'the same folder'} next to your first input.`))
+const written = computed(() => (props.target.bucket ? `Destination ${props.target.bucket}/${folderOf(props.target.prefix)}` : `${folderOf(props.target.prefix) || 'Same folder'}, next to the first input`))
 const setDataset = (patch: Partial<ResultsDataset>) => emit('update:dataset', { ...props.dataset, ...patch })
 </script>
 
@@ -49,7 +50,7 @@ const setDataset = (patch: Partial<ResultsDataset>) => emit('update:dataset', { 
           <span class="min-w-0 truncate font-mono text-xs text-foreground">{{ target.bucket }}</span>
           <NodeLabel v-if="target.nodeId" :node-id="target.nodeId" />
         </template>
-        <span v-else class="text-xs text-muted-foreground">Next to the first input</span>
+        <span v-else class="text-xs text-muted-foreground">Beside first input</span>
         <Button variant="outline" size="sm" @click="choosing = true">Choose bucket</Button>
       </div>
       <label for="output-prefix" class="self-start pt-1.5 font-medium text-foreground">Folder</label>
@@ -57,15 +58,13 @@ const setDataset = (patch: Partial<ResultsDataset>) => emit('update:dataset', { 
         <Input id="output-prefix" :model-value="target.prefix" class="h-8 font-mono text-xs" placeholder="results/" @update:model-value="(text: string | number) => emit('update:target', { ...target, prefix: String(text) })" />
         <p class="break-all text-xs text-muted-foreground" data-written>{{ written }}</p>
       </div>
-      <span class="self-start font-medium text-foreground">Record</span>
       <label class="flex items-start gap-2.5 text-sm">
         <Switch :checked="crate" aria-label="Keep a record of this run" class="mt-0.5" @update:checked="(on: boolean) => emit('update:crate', on)" />
-        <span>Keep a record of this run<span class="block text-xs text-muted-foreground">Names the inputs, tools and results, so others can follow what ran (Provenance Run Crate).</span></span>
+        <span class="flex items-center gap-1.5">Save run record <InfoHint label="Records inputs, tools and results as a Provenance Run Crate." name="About the run record" /></span>
       </label>
-      <span class="font-medium text-foreground">Results dataset</span>
       <label class="flex items-center gap-2 text-sm">
         <Switch :checked="dataset.enabled" aria-label="Describe the results as a dataset" @update:checked="(on: boolean) => setDataset({ enabled: on })" />
-        Describe the results as a dataset
+        Create results dataset
       </label>
     </div>
 
@@ -86,8 +85,8 @@ const setDataset = (patch: Partial<ResultsDataset>) => emit('update:dataset', { 
 
     <DetailDialog :open="choosing" fit @update:open="(value: boolean) => (choosing = value)">
       <template #header>
-        <DialogTitle :icon="FolderOutput" class="font-sans tracking-normal text-base font-semibold text-foreground">Choose where results go</DialogTitle>
-        <DialogDescription class="mt-0.5 text-xs text-muted-foreground">A bucket of the run's group; the run writes there on the node that holds it.</DialogDescription>
+        <DialogTitle :icon="FolderOutput" class="font-sans tracking-normal text-base font-semibold text-foreground">Results location</DialogTitle>
+        <DialogDescription class="sr-only">A bucket of the run's group; the run writes there on the node that holds it.</DialogDescription>
       </template>
       <BucketChooser :group-id="groupId" :client="localClient" :node-id="localNode" ordinary @choose="(chosen) => { emit('update:target', { ...target, bucket: chosen.bucket, nodeId: chosen.nodeId }); choosing = false }" />
     </DetailDialog>

@@ -116,8 +116,7 @@ function isCustom(rowId: number): boolean {
 <template>
   <RunSection id="section-placement" :icon="MapPin" title="Where it runs" :complete="complete" :untouched="!local && !pinnedNode.trim() && !constraintRows.length" :check-label="checkLabel">
     <template #state>
-      <template v-if="complete">Next to your data, unless you choose a node.</template>
-      <template v-else>No node matches.</template>
+      <template v-if="!complete">No node matches</template>
     </template>
     <template #controls>
       <Button variant="outline" size="sm" :aria-expanded="editing" :aria-label="editing ? 'Done editing placement' : 'Edit placement'" @click="toggle">
@@ -249,9 +248,6 @@ function isCustom(rowId: number): boolean {
           >
             <Plus class="size-3.5" /> Add constraint
           </Button>
-          <p class="text-xs text-muted-foreground">
-            Keys and values come from what the nodes advertise.
-          </p>
         </div>
       </div>
 
@@ -282,7 +278,7 @@ function isCustom(rowId: number): boolean {
               </span>
             </li>
             <li v-if="!filtered.length" class="px-3 py-1.5 text-xs text-muted-foreground">
-              Loosen a constraint or pick another node.
+              Relax constraints or change node
             </li>
           </ul>
           <div v-if="!showAll && matching > 5" class="flex items-center gap-2 border-t border-border-subtle px-3 py-1.5 text-xs text-muted-foreground">

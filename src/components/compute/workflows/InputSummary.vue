@@ -47,15 +47,15 @@ const shown = (value: unknown) => (typeof value === 'string' ? value : JSON.stri
 
 <template>
   <div class="space-y-3 text-sm" data-input-summary>
-    <p v-if="!form" class="text-xs text-muted-foreground">The input schema could not be read.</p>
-    <p v-else-if="!required.length && !optional.length" class="text-xs text-muted-foreground">This workflow names no inputs.</p>
+    <p v-if="!form" class="text-xs text-muted-foreground">Input schema unavailable</p>
+    <p v-else-if="!required.length && !optional.length" class="text-xs text-muted-foreground">No inputs</p>
     <template v-else>
       <p v-if="!required.length" class="text-xs text-muted-foreground">Nothing is required.</p>
       <ul v-else class="divide-y divide-border-subtle" data-required>
         <li v-for="field in required" :key="field.pointer" class="space-y-0.5 py-2">
           <div class="flex flex-wrap items-center gap-2">
             <span class="font-medium text-foreground">{{ field.title }}</span>
-            <span class="font-mono text-xs text-muted-foreground">{{ field.name }}</span>
+            <span v-if="field.name.toLowerCase() !== (field.title ?? '').toLowerCase()" class="font-mono text-xs text-muted-foreground">{{ field.name }}</span>
             <span class="text-xs text-muted-foreground">{{ typeOf(field) }}</span>
           </div>
           <p v-if="field.description" class="text-xs text-muted-foreground">{{ field.description }}</p>

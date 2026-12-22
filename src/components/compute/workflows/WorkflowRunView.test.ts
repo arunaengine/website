@@ -260,11 +260,11 @@ describe('the live run page', () => {
     await (cancel.props.onClick as () => void)()
     await flush()
     expect(fake.cancel).not.toHaveBeenCalled()
-    const dialog = nodes(mounted.root).find((node) => node.props['data-confirm'] === 'Cancel this run')!
+    const dialog = nodes(mounted.root).find((node) => node.props['data-confirm'] === 'Cancel run')!
     await (nodes(dialog).find((node) => node.tag === 'button')!.props.onClick as () => Promise<void>)()
     await flush()
     expect(fake.cancel).toHaveBeenCalledOnce()
-    expect(nodes(mounted.root).some((node) => node.props['data-confirm'] === 'Cancel this run')).toBe(false)
+    expect(nodes(mounted.root).some((node) => node.props['data-confirm'] === 'Cancel run')).toBe(false)
     mounted.app.unmount()
   })
 
@@ -340,7 +340,7 @@ describe('the live run page', () => {
     ;(again.props.onClick as () => void)()
     expect(router.push).toHaveBeenCalledWith({ name: 'workflow-launch', params: { workflowId: 'wf-1' }, query: { again: 'R1', node: 'node-2' } })
     expect(fake.again).not.toHaveBeenCalled()
-    expect(content(mounted.root)).toContain('Resume starts the steps that did not finish again.')
+    expect(content(mounted.root)).toContain('Resume reruns only unfinished steps')
     const folder = nodes(mounted.root).find((node) => node.props['data-output-folder'] !== undefined)!
     expect(folder.props.to).toEqual({ name: 'bucket', params: { bucketId: 'results' }, query: { prefix: 'rna', node: 'node-5' } })
     fake.snapshot.value = snapshot
@@ -423,7 +423,7 @@ describe('the live run page', () => {
     expect(nodes(mounted.root).some((node) => node.props['data-run-failure'] !== undefined)).toBe(true)
 
     await press(mounted.root, 'Delete run')
-    const dialog = nodes(mounted.root).find((node) => node.props['data-confirm'] === 'Delete this run?')!
+    const dialog = nodes(mounted.root).find((node) => node.props['data-confirm'] === 'Delete run')!
     expect(content(dialog)).not.toContain('The node did not answer.')
     expect(said(mounted.root, 'The node did not answer.')).toBe(1)
     fake.snapshot.value = snapshot
@@ -437,7 +437,7 @@ describe('the live run page', () => {
 
     await press(mounted.root, 'Cancel')
     await press(mounted.root, 'Cancel run')
-    const dialog = () => nodes(mounted.root).find((node) => node.props['data-confirm'] === 'Cancel this run')!
+    const dialog = () => nodes(mounted.root).find((node) => node.props['data-confirm'] === 'Cancel run')!
     expect(content(dialog())).toContain('The run has already ended.')
     expect(said(mounted.root, 'The run has already ended.')).toBe(1)
 

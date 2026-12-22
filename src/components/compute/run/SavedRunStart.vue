@@ -137,7 +137,7 @@ function chooseHome(bucket: string, folder: string) {
           <IconTile :icon="KeyRound" size="sm" />
           <label class="min-w-0 flex-1">
             <span class="block truncate font-mono text-xs text-foreground">{{ row.key }}</span>
-            <Input v-model="row.value" type="password" class="mt-1" :aria-label="`Value of ${row.key}`" placeholder="Not saved, enter it for this run" />
+            <Input v-model="row.value" type="password" class="mt-1" :aria-label="`Value of ${row.key}`" placeholder="Re-enter for this run" />
           </label>
           <SecretFillMenu :target="row.key" class="self-end" @fill="(value: string) => (row.value = value)" />
         </div>
