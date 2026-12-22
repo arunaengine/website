@@ -169,7 +169,7 @@ const GroupDetail = compileClientComponent(new URL('./GroupDetail.vue', import.m
   '@/composables/useRecentRuns': { useRecentRuns: () => ({ runs: ref([]), state: ref('off'), load: vi.fn(async () => undefined) }) },
   '@/components/nodes/node-display': { nodeName: () => 'node' },
   '@/lib/formatCount': { formatCount: String },
-  '@/lib/tes': { TES_GROUP_TAG: 'aruna-engine.org/group' },
+  '@/lib/tes': { TES_GROUP_TAG: 'aruna-engine.org/group', isActiveTesState: (state?: string) => ['QUEUED', 'INITIALIZING', 'RUNNING'].includes(state ?? '') },
   '@/components/ui/Button.vue': moduleDefault(Passthrough),
   '@/components/ui/DropdownMenu.vue': moduleDefault(Passthrough),
   '@/components/ui/DropdownMenuContent.vue': moduleDefault(Passthrough),

@@ -66,7 +66,7 @@ import { useRealmSnapshot } from '@/composables/useRealmSnapshot'
 import { useRecentRuns } from '@/composables/useRecentRuns'
 import { nodeName } from '@/components/nodes/node-display'
 import { formatCount } from '@/lib/formatCount'
-import { TES_GROUP_TAG } from '@/lib/tes'
+import { isActiveTesState, TES_GROUP_TAG } from '@/lib/tes'
 import {
   ApiError,
   type GroupDetailResponse,
@@ -480,6 +480,7 @@ const kindWord = (doc: MetadataDocumentListItem) => {
 // The recent runs the caller can see that this group owns.
 const recentRuns = useRecentRuns()
 const groupRuns = computed(() => recentRuns.runs.value.filter((run) => run.task.tags?.[TES_GROUP_TAG] === props.groupId))
+const activeRuns = computed(() => groupRuns.value.filter((run) => isActiveTesState(run.task.state)).length)
 const completedRuns = computed(() => groupRuns.value.filter((run) => run.task.state === 'COMPLETE').length)
 
 const askPrompt = computed(() => {
@@ -528,6 +529,8 @@ async function leave() {
           <span v-if="canManage" >Admin</span>
           <span v-else-if="isMember">{{ readRoles || 'Member' }}</span>
           <span v-if="!membersHidden">{{ formatCount(members.length) }} {{ members.length === 1 ? 'member' : 'members' }}</span>
+          <!-- Below 1024 px one select stands in for the tabs, so what waits for a decision is named here. -->
+          <button v-if="approvals.count.value" type="button" class="inline-flex h-[22px] items-center gap-1 rounded-full border border-status-warn/25 bg-status-warn/10 px-2 text-xs font-medium text-status-warn focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:hidden" @click="tab = 'approvals'"><ClipboardCheck class="size-3" aria-hidden="true" />{{ formatCount(approvals.count.value) }} to approve</button>
           <span class="inline-flex items-center gap-1.5 font-mono text-xs max-sm:hidden" :title="group.group_id">{{ truncateMiddle(group.group_id) }}<CopyButton :value="group.group_id" label="Copy group id" /></span>
         </span>
       </template>
@@ -543,7 +546,7 @@ async function leave() {
             @click="tab = 'members'"
           >
             <Inbox class="h-3.5 w-3.5 shrink-0" />
-            You have unanswered join requests
+            {{ formatCount(joinRequestCount) }} join {{ joinRequestCount === 1 ? 'request' : 'requests' }}
           </Button>
           <JoinRequestButton :group-id="group.group_id" :group-name="group.display_name" />
           <DropdownMenu v-if="isMember || canAdminGroup">
@@ -584,7 +587,7 @@ async function leave() {
       <Notice v-if="usageError" tone="error">Storage and quota could not be read: {{ usageError }}</Notice>
       <Tabs v-model="tab">
         <div data-tour="group-tabs" class="mb-6">
-          <TabsList aria-label="Group sections" :picker="groupTabs">
+          <TabsList aria-label="Group sections" :picker="groupTabs.map((entry) => ({ value: entry.value, label: entry.waiting ? `${entry.label}, ${entry.waiting} waiting` : entry.label }))">
             <TabsTrigger v-for="entry in shownTabs" :key="entry.value" :value="entry.value" :icon="entry.icon">
               {{ entry.label }}
               <span v-if="entry.waiting" class="rounded-full bg-status-warn/15 px-1.5 text-xs leading-5 tabular-nums text-status-warn" :aria-label="`${formatCount(entry.waiting)} waiting`" data-approvals-count>{{ formatCount(entry.waiting) }}</span>
@@ -606,7 +609,7 @@ async function leave() {
 
         <TabsContent value="stats" class="mt-0 space-y-8">
           <div v-if="usage" class="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-            <OverviewCell id="storage-use" class="scroll-mt-24" label="Storage" :icon="HardDrive" info="Stored data counts against the quota; referenced data stays at its source.">
+            <OverviewCell id="storage-use" class="scroll-mt-24" label="Storage" :icon="HardDrive" :to="isMember && quotaStatus?.quota_bytes == null ? { name: 'buckets', query: { group: group.group_id } } : undefined" info="Stored data counts against the quota; referenced data stays at its source.">
               <template #value>{{ formatBytes(storageBytes) }}</template>
               <template v-if="quotaStatus?.quota_bytes != null" #unit>of {{ formatBytes(quotaStatus.quota_bytes) }}</template>
               <span v-if="referenceBytes"><b>{{ formatBytes(referenceBytes) }}</b> referenced</span>
@@ -635,9 +638,13 @@ async function leave() {
               <template v-if="visibility"><span v-if="visibility.open"><b>{{ formatCount(visibility.open) }}</b> public</span><span v-if="visibility.closed"><b>{{ formatCount(visibility.closed) }}</b> private</span></template>
               <span v-if="purposeCounts.profiles"><b>{{ formatCount(purposeCounts.profiles) }}</b> {{ purposeCounts.profiles === 1 ? 'profile' : 'profiles' }}</span>
             </OverviewCell>
-            <OverviewCell label="Run records" :icon="Workflow" info="Records that finished runs wrote as datasets of this group.">
+            <OverviewCell label="Run records" :icon="Workflow" :to="isMember ? { name: 'compute', query: { tab: 'monitor' }, hash: '#monitor-runs' } : undefined" info="Records that finished runs wrote as datasets of this group.">
               <template #value>{{ purposeCountLabel(purposeCounts.runs) }}</template>
-              <span v-if="completedRuns && recentRuns.state.value === 'ready'"><b>{{ completedRuns }}/{{ groupRuns.length }}</b> recent completed</span>
+              <template v-if="isMember && recentRuns.state.value === 'ready'">
+                <span v-if="activeRuns"><b>{{ formatCount(activeRuns) }}</b> in progress</span>
+                <span v-if="completedRuns"><b>{{ formatCount(completedRuns) }}</b> completed</span>
+                <span v-if="!activeRuns && !completedRuns">No recent runs</span>
+              </template>
             </OverviewCell>
           </div>
           <Notice v-if="quotaAssessment.state === 'over-quota'" tone="warning">
@@ -659,7 +666,7 @@ async function leave() {
                 <div>
                   <p v-if="bucketsError" class="px-5 py-4 text-xs text-destructive">{{ bucketsError }}</p>
                   <p v-else-if="buckets === null" class="px-5 py-4 text-xs text-muted-foreground">Reading the group's buckets…</p>
-                  <p v-else-if="!bucketRows.length && !bucketPages.hasNext.value && !bucketPages.hasPrevious.value" class="px-5 py-4 text-xs text-muted-foreground">{{ bucketsComplete ? 'No buckets' : 'Some nodes unavailable. Buckets may be missing.' }}</p>
+                  <EmptyState v-else-if="!bucketRows.length && !bucketPages.hasNext.value && !bucketPages.hasPrevious.value" compact bare :icon="Package" :title="bucketsComplete ? 'No buckets' : 'Some nodes did not answer, buckets may be missing'" />
                   <ul v-if="buckets !== null && bucketRows.length" class="divide-y divide-border-subtle">
                     <li v-for="row in bucketRows" :key="row.key" class="relative flex items-center gap-3 px-5 py-3 hover:bg-muted/40">
                       <IconTile :icon="Package" size="sm" />
@@ -691,7 +698,7 @@ async function leave() {
 
             <div class="space-y-8">
             <section class="flex min-w-0 flex-col" aria-labelledby="group-datasets-heading">
-              <SectionHeading id="group-datasets-heading" title="Datasets and run records" :icon="FileJson2">
+              <SectionHeading id="group-datasets-heading" title="Datasets" :icon="FileJson2">
                 <template #actions>
                   <Button variant="outline" size="sm" as-child>
                     <RouterLink :to="{ name: 'datasets', query: { group: group.group_id } }">All datasets</RouterLink>
@@ -701,14 +708,14 @@ async function leave() {
               <div class="surface flex-1 overflow-hidden">
                 <div>
                   <p v-if="docsError" class="px-5 py-4 text-xs text-destructive">{{ docsError }}</p>
-                  <p v-else-if="docs && !docs.length" class="px-5 py-4 text-xs text-muted-foreground">{{ isMember ? 'No datasets' : 'No public datasets.' }}</p>
+                  <EmptyState v-else-if="docs && !docs.length" compact bare :icon="FileJson2" :title="isMember ? 'No datasets' : 'No public datasets'" />
                   <ul v-else-if="docs" class="divide-y divide-border-subtle">
                     <li v-for="doc in docs.slice(0, DOC_LIMIT)" :key="doc.document_id">
                       <RouterLink :to="{ name: 'dataset', params: { id: doc.document_id } }" class="flex items-center gap-3 px-5 py-3 hover:bg-muted/40">
                         <IconTile :icon="kindWord(doc) === 'Run record' ? Workflow : kindWord(doc) === 'Profile' ? ListChecks : FileJson2" :tone="kindWord(doc) === 'Run record' ? 'indigo' : 'aqua'" size="sm" />
                         <span class="min-w-0 flex-1">
                           <span class="line-clamp-4 sm:line-clamp-2 text-sm font-medium text-foreground">{{ datasetTitle(doc) }}</span>
-                          <span class="block text-xs text-muted-foreground">{{ spaced([doc.public ? 'Public' : 'Private', relativeTime(doc.updated_at)]) }}</span>
+                          <span class="block text-xs text-muted-foreground">{{ spaced([kindWord(doc), doc.public ? 'Public' : 'Private', relativeTime(doc.updated_at)]) }}</span>
                         </span>
                         <ChevronRight class="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                       </RouterLink>
@@ -786,7 +793,7 @@ async function leave() {
                 <Button size="sm" @click="addingMember = true"><UserPlus class="h-3.5 w-3.5" /> Add member</Button>
               </template>
             </SectionHeading>
-            <EmptyState v-if="membersHidden" title="Members only" />
+            <EmptyState v-if="membersHidden" compact :icon="Users" title="Only members see the list" />
             <div v-else class="surface overflow-x-auto">
               <GroupMembers
                 v-model:adding="addingMember"
@@ -808,10 +815,7 @@ async function leave() {
         </TabsContent>
 
         <TabsContent value="roles" class="mt-0">
-          <SectionHeading title="Roles" :icon="ShieldCheck" info="Roles grant access within this group. Assign them in Members." />
-          <div class="surface overflow-hidden">
-            <GroupRoles :group="group" :can-manage="canManage" @changed="reload" />
-          </div>
+          <GroupRoles :group="group" :can-manage="canManage" @changed="reload" />
         </TabsContent>
 
         <TabsContent v-if="isMember" value="sources" class="mt-0">
