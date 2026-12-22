@@ -62,6 +62,8 @@ export interface OutputNodeData {
   connected: boolean
   editable: boolean
   flow?: boolean
+  /** An output of a run that no file stands for yet. */
+  planned?: boolean
 }
 
 /** The live state of a step or task on the run graph; `cached` succeeded from the cache. */
@@ -325,9 +327,10 @@ export function runNodeState(state: WorkflowRunState | undefined, cached = false
 
 /**
  * The graph of a run: one card per step, a card per task for a small scatter whose tasks are
- * known, and one folded card for a scatter wider than FOLD_LIMIT.
+ * known, and one folded card for a scatter wider than FOLD_LIMIT. `written` names the outputs the
+ * run has files for; without it nothing is said about them.
  */
-export function runGraph(graph: WorkflowGraph, steps: readonly WorkflowStepSummary[]): CanvasGraph {
+export function runGraph(graph: WorkflowGraph, steps: readonly WorkflowStepSummary[], written: ReadonlySet<string> | null = null): CanvasGraph {
   const summaries = new Map(steps.map((summary) => [summary.step, summary]))
   // One node for every step is named above the graph; the cards then keep to the state.
   const oneNode = new Set(steps.map((summary) => summary.node_id ?? null)).size === 1
@@ -340,7 +343,7 @@ export function runGraph(graph: WorkflowGraph, steps: readonly WorkflowStepSumma
     if (loose.length > 1 && loose.includes(node)) continue
     if (node.kind === 'input' || node.kind === 'output') {
       const drawn = previewGraph({ nodes: [node], edges: [], complete: true }).nodes[0]
-      nodes.push(drawn)
+      nodes.push(drawn.data.kind === 'output' && written ? { ...drawn, data: { ...drawn.data, planned: !written.has(drawn.data.name) } } : drawn)
       ids.set(node.id, [node.id])
       continue
     }

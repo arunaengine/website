@@ -12,12 +12,12 @@ const emit = defineEmits<{ (e: 'configure', id: string): void }>()
 </script>
 
 <template>
-  <div class="surface relative flex items-center gap-2.5 px-3 py-2.5 text-left" :class="data.connected ? '' : 'border-mark-warn'" :data-output="data.name">
+  <div class="surface relative flex items-center gap-2.5 px-3 py-2.5 text-left" :class="[data.connected ? '' : 'border-mark-warn', data.planned ? 'border-dashed border-mark-navy shadow-none!' : '']" :data-output="data.name">
     <Handle :id="handleIn(data.name)" type="target" :position="direction === 'right' ? Position.Left : Position.Top" :connectable="data.editable" />
     <IconTile :icon="FileOutput" size="sm" />
     <div class="min-w-0 flex-1">
       <!-- What it is comes first, so an output is never taken for the step of the same name. -->
-      <p v-if="data.connected" class="text-xs text-muted-foreground">Output</p>
+      <p v-if="data.connected" class="text-xs text-muted-foreground">{{ data.planned ? 'Planned output' : 'Output' }}</p>
       <p v-else class="text-xs text-status-warn">Not connected</p>
       <p class="line-clamp-2 text-sm font-semibold text-foreground [overflow-wrap:anywhere]" :title="data.name">{{ data.name }}</p>
     </div>

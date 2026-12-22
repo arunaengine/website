@@ -173,7 +173,8 @@ const LIVE_TEXT: Record<string, string> = { connecting: 'Connecting', live: 'Liv
 // The layout is kept while the set of cards stays; a state change only recolors them.
 const place = graphPlacer()
 const room = ref(0)
-const canvas = computed(() => place(run.graph.value ? runGraph(run.graph.value, snapshot.value?.steps ?? []) : { nodes: [], edges: [] }, room.value))
+const written = computed(() => (snapshot.value?.outputs ? new Set(snapshot.value.outputs.filter((file) => file.key).map((file) => file.name)) : null))
+const canvas = computed(() => place(run.graph.value ? runGraph(run.graph.value, snapshot.value?.steps ?? [], written.value) : { nodes: [], edges: [] }, room.value))
 /** An input or output card leads to the tab that lists its values or files. */
 const openEnd = (id: string) => setView(canvas.value.nodes.find((node) => node.id === id)?.data.kind === 'output' ? 'outputs' : 'inputs')
 const stepNames = computed(() => (run.graph.value?.nodes ?? []).filter((entry) => entry.kind === 'step' || entry.kind === 'subworkflow').map((entry) => entry.id))
@@ -382,7 +383,7 @@ async function publish() {
           <p v-else-if="resumable" class="text-xs text-muted-foreground lg:order-last lg:col-span-2" data-resume-hint>{{ RESUME_HINT }}</p>
           <dl class="grid grid-cols-2 gap-x-6 gap-y-5 xl:grid-cols-3">
             <FactTile :icon="GitBranch" label="Workflow"><RouterLink :to="{ name: 'workflow-detail', params: { workflowId: snapshot.workflow_id }, query: { version: snapshot.version } }" class="text-primary hover:underline">{{ snapshot.workflow_name || 'Open the workflow' }}</RouterLink><span class="block text-xs font-normal text-muted-foreground">Version {{ snapshot.version }}</span></FactTile>
-            <FactTile v-if="outputFolder" :icon="FileOutput" label="Results" class="max-sm:order-last max-sm:col-span-2"><RouterLink :to="outputFolder.to" class="block font-mono text-xs leading-[18px] text-primary [overflow-wrap:anywhere] hover:underline" data-output-folder><span class="block">{{ outputFolder.text.split('/', 1)[0] }}/</span><template v-for="(part, index) in urlSegments(outputFolder.text.slice(outputFolder.text.indexOf('/') + 1))" :key="index"><wbr v-if="index" />{{ part }}</template></RouterLink></FactTile>
+            <FactTile v-if="outputFolder" :icon="FileOutput" label="Results folder" class="max-sm:order-last max-sm:col-span-2"><RouterLink :to="outputFolder.to" class="block font-mono text-xs leading-[18px] text-primary [overflow-wrap:anywhere] hover:underline" data-output-folder><span class="block">{{ outputFolder.text.split('/', 1)[0] }}/</span><template v-for="(part, index) in urlSegments(outputFolder.text.slice(outputFolder.text.indexOf('/') + 1))" :key="index"><wbr v-if="index" />{{ part }}</template></RouterLink></FactTile>
             <FactTile :icon="Server" label="Node">
               <span class="flex flex-wrap items-center gap-1.5">
                 <span v-if="local">This computer</span>
@@ -392,6 +393,8 @@ async function publish() {
                   <Badge v-if="plan" variant="outline" size="sm">{{ VERDICT_LABEL[plan.verdict] }}</Badge>
                 </template>
               </span>
+              <!-- The lists name the node that keeps the run; its steps may work on another. -->
+              <span v-if="!local && snapshot.node_id && nodes.length && !nodes.includes(snapshot.node_id)" class="mt-0.5 block text-xs font-normal text-muted-foreground" data-managing-node>Managed by <NodeLabel :node-id="snapshot.node_id" class="[&>span]:text-xs" /></span>
             </FactTile>
             <FactTile v-if="snapshot.created_at" :icon="CalendarDays" label="Started"><span :title="formatDateTime(snapshot.created_at)">{{ relativeTime(snapshot.created_at) }}</span></FactTile>
             <FactTile v-if="duration" :icon="Clock" :label="active ? 'Elapsed' : 'Duration'"><span class="tabular-nums">{{ duration }}</span></FactTile>
