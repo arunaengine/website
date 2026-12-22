@@ -1,5 +1,5 @@
 import type { Component } from 'vue'
-import { FileJson2, Gauge, HardDrive, Key, ListTodo, Network, Plug, ShieldCheck, SlidersHorizontal, Sparkles, Users, Workflow } from '@lucide/vue'
+import { FileJson2, Gauge, Globe, HardDrive, Key, ListTodo, Plug, ShieldCheck, SlidersHorizontal, Sparkles, Users, Workflow } from '@lucide/vue'
 
 // The realm administration tabs. A tab a feature gate turns off is neither
 // offered nor reachable by URL. Record placement and Data placement are two
@@ -27,7 +27,7 @@ export function adminTabs(features: { placement: boolean; policies: boolean; job
       : []),
     ...(features.policies ? [tab('policies', 'Policies', ShieldCheck)] : []),
     tab('secrets', 'Secrets', Key),
-    tab('federation', 'Federation', Network),
+    tab('federation', 'Federation', Globe),
     tab('portal-features', 'Features', SlidersHorizontal),
     ...(features.plugins ? [tab('plugins', 'Plugins', Plug)] : []),
   ]

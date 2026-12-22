@@ -2,7 +2,7 @@
 // Where notices go besides the bell: the caller's notification emails and webhook, and for realm
 // admins the mail server the realm sends with. The bell's inbox stays the full record.
 import { computed, nextTick, ref, watch, type Ref } from 'vue'
-import { ChevronDown, Mail, Send, Server } from '@lucide/vue'
+import { ChevronDown, Mail, Save, Send, Server } from '@lucide/vue'
 import IconTile from '@/components/ui/IconTile.vue'
 import Button from '@/components/ui/Button.vue'
 import CopyButton from '@/components/ui/CopyButton.vue'
@@ -371,7 +371,7 @@ const canSaveRealm = computed(() => Boolean(host.value.trim() && from.value.trim
                 </p>
                 <div class="flex gap-2">
                   <Button v-if="optIn" size="sm" variant="outline" :disabled="Boolean(busy)" @click="stopEmail">Turn off</Button>
-                  <Button v-if="realm.configured" size="sm" :disabled="!canSaveEmail" @click="saveEmail">{{ optIn ? 'Save' : 'Turn on' }}</Button>
+                  <Button v-if="realm.configured" size="sm" :disabled="!canSaveEmail" @click="saveEmail"><Save v-if="optIn" class="size-3.5" /> {{ optIn ? 'Save' : 'Turn on' }}</Button>
                 </div>
               </div>
             </template>
@@ -398,7 +398,7 @@ const canSaveRealm = computed(() => Boolean(host.value.trim() && from.value.trim
                 <p class="min-w-0 text-xs" :class="hookError ? 'text-destructive' : 'text-muted-foreground'">{{ hookError ?? (hook ? 'Status: On' : 'Status: Off') }}</p>
                 <div class="flex gap-2">
                   <Button v-if="hook" size="sm" variant="outline" :disabled="Boolean(busy)" @click="removeHook">Remove</Button>
-                  <Button size="sm" :disabled="!hookUrl.trim() || Boolean(busy)" @click="saveHook">Save</Button>
+                  <Button size="sm" :disabled="!hookUrl.trim() || Boolean(busy)" @click="saveHook"><Save class="size-3.5" /> Save</Button>
                 </div>
               </div>
             </template>
@@ -454,7 +454,7 @@ const canSaveRealm = computed(() => Boolean(host.value.trim() && from.value.trim
             </p>
             <div class="flex gap-2">
               <Button v-if="realm.configured" size="sm" variant="outline" :disabled="Boolean(busy)" @click="removeRealm">Remove</Button>
-              <Button size="sm" :disabled="!canSaveRealm" @click="saveRealm">Save</Button>
+              <Button size="sm" :disabled="!canSaveRealm" @click="saveRealm"><Save class="size-3.5" /> Save</Button>
             </div>
           </div>
         </div>
