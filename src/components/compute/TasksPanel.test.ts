@@ -72,7 +72,7 @@ const FilterMenuStub = defineComponent({
         : [...(props.modelValue as string[]), option.value]),
     }, `${option.label} ${option.count}`))),
 })
-const FilterChips = compileClientComponent(new URL('../ui/FilterChips.vue', import.meta.url), { vue: VueRuntime })
+const FilterChips = compileClientComponent(new URL('../ui/FilterChips.vue', import.meta.url), { vue: VueRuntime, '@/components/ui/Select.vue': moduleDefault({ render: () => null }) })
 
 const TasksPanel = compileClientComponent(new URL('./TasksPanel.vue', import.meta.url), {
   vue: VueRuntime,

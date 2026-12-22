@@ -60,7 +60,7 @@ const ActionsStub = defineComponent({
   emits: ['pause'],
   setup: (props, { emit }) => () => h('button', { 'data-pause': (props.automation as { name: string }).name, onClick: () => emit('pause') }, 'Pause'),
 })
-const FilterChips = compileClientComponent(new URL('../ui/FilterChips.vue', import.meta.url), { vue: VueRuntime })
+const FilterChips = compileClientComponent(new URL('../ui/FilterChips.vue', import.meta.url), { vue: VueRuntime, '@/components/ui/Select.vue': moduleDefault({ render: () => null }) })
 
 const WorkflowsPanel = compileClientComponent(new URL('./WorkflowsPanel.vue', import.meta.url), {
   vue: VueRuntime,

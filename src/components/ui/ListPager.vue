@@ -23,13 +23,13 @@ const range = computed(() => {
 <template>
   <div data-pager class="flex flex-wrap items-center justify-between gap-3 px-5 py-2 text-xs text-muted-foreground">
     <span class="tabular-nums">{{ range }}</span>
-    <div class="flex flex-wrap items-center gap-2">
+    <div class="flex flex-wrap items-center gap-2 max-sm:contents">
       <span class="max-sm:hidden">Rows per page</span>
       <Select
         :model-value="String(pageSize)"
         :options="SIZES"
         aria-label="Rows per page"
-        class="h-8 w-20 text-xs text-foreground max-sm:hidden"
+        class="h-8 w-20 text-xs text-foreground max-sm:w-16"
         @update:model-value="(value: string) => { emit('update:pageSize', Number(value)); emit('update:page', 1) }"
       />
       <Pagination :page="page" :page-count="pageCount" :has-next="page < pageCount" @update:page="(value: number) => emit('update:page', value)" />
