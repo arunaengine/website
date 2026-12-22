@@ -56,7 +56,9 @@ const router = useRouter()
 const groupQuery = ref('')
 const matchingGroups = computed(() => {
   const query = groupQuery.value.trim().toLowerCase()
-  return discoverableGroups.value.filter((group) => `${group.name} ${group.id}`.toLowerCase().includes(query))
+  // A group asked to join stands in the list of requests above.
+  const asked = new Set(visibleOwnRequests.value.filter((request) => request.status === 'pending').map((request) => request.group_id))
+  return discoverableGroups.value.filter((group) => !asked.has(group.id) && `${group.name} ${group.id}`.toLowerCase().includes(query))
 })
 const createGroupOpen = ref(false)
 // The top bar's Create menu opens the dialog with ?create=group; the marker goes once read.
@@ -248,7 +250,7 @@ const emptyGroupsMessage = computed(() =>
           </div>
         </section>
 
-        <section v-if="discoverableGroups.length" aria-labelledby="other-groups-heading">
+        <section v-if="matchingGroups.length || groupQuery" aria-labelledby="other-groups-heading">
           <SectionHeading id="other-groups-heading" title="Other groups" :icon="Globe" info="Groups in this realm you are not in. Request access from their admins.">
             <template #actions>
               <Input v-model="groupQuery" class="h-8 w-full sm:w-64" placeholder="Find a group" aria-label="Search other groups" />

@@ -7,7 +7,6 @@ import CopyButton from '@/components/ui/CopyButton.vue'
 import Pagination from '@/components/ui/Pagination.vue'
 import Notice from '@/components/ui/Notice.vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
-import Badge from '@/components/ui/Badge.vue'
 import QuotaBar from '@/components/ui/QuotaBar.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
 import ErrorPanel from '@/components/ui/ErrorPanel.vue'
@@ -342,7 +341,8 @@ async function reload() {
   }
   // Old backends have no per-group usage endpoint; a 404 or 405 just hides the block.
   usage.value = groupUsage.status === 'fulfilled' ? groupUsage.value : null
-  const unserved = groupUsage.status === 'rejected' && groupUsage.reason instanceof ApiError && [404, 405].includes(groupUsage.reason.status)
+  // A 403 is the ordinary answer for a group one is not in.
+  const unserved = groupUsage.status === 'rejected' && groupUsage.reason instanceof ApiError && [403, 404, 405].includes(groupUsage.reason.status)
   usageError.value = groupUsage.status === 'rejected' && !unserved ? errorMessage(groupUsage.reason) : null
   if (groupMembers.status === 'fulfilled') {
     members.value = groupMembers.value.members
@@ -593,7 +593,7 @@ async function leave() {
           <template #value>{{ purposeCountLabel(purposeCounts.datasets) }}</template>
           <span v-if="purposeCounts.profiles"><b>{{ formatCount(purposeCounts.profiles) }}</b> {{ purposeCounts.profiles === 1 ? 'profile' : 'profiles' }}</span>
         </OverviewCell>
-        <OverviewCell label="Runs" :icon="Workflow" tone="ok">
+        <OverviewCell label="Run records" :icon="Workflow" tone="ok" info="Records that finished runs wrote as datasets of this group.">
           <template #value>{{ purposeCountLabel(purposeCounts.runs) }}</template>
           <span v-if="completedRuns && recentRuns.state.value === 'ready'"><b>{{ completedRuns }}/{{ groupRuns.length }}</b> recent completed</span>
         </OverviewCell>
@@ -610,16 +610,16 @@ async function leave() {
           <TabsList aria-label="Group sections" :picker="groupTabs">
             <TabsTrigger v-for="entry in groupTabs" :key="entry.value" :value="entry.value">
               {{ entry.label }}
-              <Badge v-if="entry.waiting" variant="success" size="count" :aria-label="`${formatCount(entry.waiting)} waiting`" data-approvals-count>{{ formatCount(entry.waiting) }}</Badge>
+              <span v-if="entry.waiting" class="text-xs tabular-nums text-muted-foreground" :aria-label="`${formatCount(entry.waiting)} waiting`" data-approvals-count>{{ formatCount(entry.waiting) }}</span>
               <!-- A count still on its way holds its place, so it never moves the tabs. -->
               <Skeleton v-else-if="entry.count === null" class="h-3 w-2" />
-              <span v-else-if="entry.count !== undefined" class="text-xs tabular-nums text-muted-foreground">{{ formatCount(entry.count) }}</span>
+              <span v-else-if="entry.count" class="text-xs tabular-nums text-muted-foreground">{{ formatCount(entry.count) }}</span>
             </TabsTrigger>
           </TabsList>
         </div>
 
         <TabsContent value="stats" class="mt-0 space-y-8">
-          <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
+          <div class="grid grid-cols-1 gap-6" :class="isMember ? 'lg:grid-cols-2' : ''">
             <section v-if="isMember" class="flex min-w-0 flex-col" aria-labelledby="group-buckets-heading">
               <SectionHeading id="group-buckets-heading" title="Buckets" :icon="Boxes">
                 <template #actions>
@@ -671,7 +671,7 @@ async function leave() {
               <div class="surface flex-1 overflow-hidden">
                 <div>
                   <p v-if="docsError" class="px-5 py-4 text-xs text-destructive">{{ docsError }}</p>
-                  <p v-else-if="docs && !docs.length" class="px-5 py-4 text-xs text-muted-foreground">No datasets yet.</p>
+                  <p v-else-if="docs && !docs.length" class="px-5 py-4 text-xs text-muted-foreground">{{ isMember ? 'No datasets yet.' : 'No public datasets.' }}</p>
                   <ul v-else-if="docs" class="divide-y divide-border-subtle">
                     <li v-for="doc in docs.slice(0, DOC_LIMIT)" :key="doc.document_id">
                       <RouterLink :to="{ name: 'dataset', params: { id: doc.document_id } }" class="flex items-center gap-3 px-5 py-3 hover:bg-muted/40">

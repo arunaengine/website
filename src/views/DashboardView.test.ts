@@ -498,9 +498,9 @@ describe('authenticated dashboard scope', () => {
 
     expect(overview).toBeGreaterThanOrEqual(0)
     expect(text.indexOf('my stats cards')).toBeGreaterThan(overview)
-    expect(text.indexOf('Runs Unknown')).toBeGreaterThan(text.indexOf('my stats cards'))
+    expect(text.indexOf('Run records Unknown')).toBeGreaterThan(text.indexOf('my stats cards'))
     // One state signal: an offline node turns the online count into a warning.
-    expect(text.indexOf('Realm 2 nodes 1/2 online')).toBeGreaterThan(text.indexOf('Runs Unknown'))
+    expect(text.indexOf('Realm 2 nodes 1/2 online')).toBeGreaterThan(text.indexOf('Run records Unknown'))
     expect(text.indexOf('Groups A bucket on several nodes counts once. New group')).toBeGreaterThan(realmCard)
     expect(text).toContain('scope toggle personal')
     expect(text).not.toContain('topology')
@@ -568,7 +568,7 @@ describe('authenticated dashboard scope', () => {
     expect(text).toContain('Files 11 3 buckets')
     expect(text).not.toContain('database')
     // The realm counts no runs apart, so the card counts the groups' runs and says so.
-    expect(text).toContain('Runs 4')
+    expect(text).toContain('Run records 4')
     expect(text).not.toContain('in your groups')
     expect(text).not.toContain('completed')
     expect(text).not.toContain('9 datasets')
@@ -576,7 +576,7 @@ describe('authenticated dashboard scope', () => {
     // While a group still loads, the card waits instead of showing a partial sum.
     groupsAggregate.value = { datasets: 0, processRuns: 1, pending: true }
     const waiting = await renderedText()
-    expect(waiting).not.toContain('Runs 1')
+    expect(waiting).not.toContain('Run records 1')
     // The realm scope lists the nodes instead of the groups.
     expect(text).toContain('Realm Status topology')
     expect(text).toMatch(/row node-a\s+row node-b/)
@@ -587,12 +587,12 @@ describe('authenticated dashboard scope', () => {
   it('gives the Runs card the same hint in every scope', async () => {
     signedInRealm()
     groupsAggregate.value = { datasets: 0, processRuns: 4 }
-    const hint = async () => /data-info="([^"]*)"[^>]*><span>Runs</.exec(await renderToString(createSSRApp(DashboardView)))?.[1]
+    const hint = async () => /data-info="([^"]*)"[^>]*><span>Run records</.exec(await renderToString(createSSRApp(DashboardView)))?.[1]
 
     scope.value = 'personal'
-    expect(await hint()).toBe('Runs of your groups. The realm counts no runs of its own.')
+    expect(await hint()).toBe('Records that finished runs wrote as datasets of your groups.')
     scope.value = 'realm'
-    expect(await hint()).toBe('Runs of your groups. The realm counts no runs of its own.')
+    expect(await hint()).toBe('Records that finished runs wrote as datasets of your groups.')
   })
 
   it('switches the section through the stored scope', async () => {
@@ -601,7 +601,7 @@ describe('authenticated dashboard scope', () => {
 
     const mounted = await mountApp(DashboardClient)
     expect(content(mounted.root)).toContain('my stats cards')
-    expect(content(mounted.root)).not.toMatch(/Runs\s*2/)
+    expect(content(mounted.root)).not.toMatch(/Run records\s*2/)
 
     await click(button(mounted.root, 'show realm'))
     expect(setScope).toHaveBeenCalledWith('realm')
@@ -610,7 +610,7 @@ describe('authenticated dashboard scope', () => {
     groupsAggregate.value = { datasets: 1, processRuns: 2 }
     scope.value = 'realm'
     await flush()
-    expect(content(mounted.root)).toMatch(/Runs\s*2/)
+    expect(content(mounted.root)).toMatch(/Run records\s*2/)
     expect(content(mounted.root)).not.toContain('my stats cards')
     mounted.app.unmount()
     vi.unstubAllGlobals()
@@ -931,10 +931,10 @@ describe('realm nodes in the overview', () => {
     groupsAggregate.value = { datasets: 0, processRuns: 3 }
     const run = (state: string) => ({ task: { id: state + Math.random(), state }, nodeId: null })
     recentRunList.value = [run('COMPLETE'), run('COMPLETE'), run('EXECUTOR_ERROR')]
-    expect(await renderedText()).toContain('Runs 3 2/3 recent completed')
+    expect(await renderedText()).toContain('Run records 3 2/3 recent completed')
 
     runningRuns.value = { count: 1, atLeast: true }
-    expect(await renderedText()).toContain('Runs 3 at least 1 running')
+    expect(await renderedText()).toContain('Run records 3 at least 1 running')
 
     runningRuns.value = { count: 0, atLeast: true }
     expect(await renderedText()).not.toContain('completed')

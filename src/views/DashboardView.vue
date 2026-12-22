@@ -373,10 +373,10 @@ const pageDescription = computed(() =>
           <template v-else-if="currentUser">
             <OverviewCell label="Storage" :icon="HardDrive" info="Stored data counts against quotas. Referenced data stays at its source.">
               <template #value>{{ realmTotals ? formatBytes(realmTotals.logical_bytes + realmTotals.referenced_bytes) : 'Unknown' }}</template>
-              <template v-if="realmTotals" #unit>total</template>
-              <template v-if="realmTotals">
+              <template v-if="realmTotals" #unit>{{ realmTotals.referenced_bytes ? 'total' : 'stored' }}</template>
+              <template v-if="realmTotals?.referenced_bytes">
                 <span><b>{{ formatBytes(realmTotals.logical_bytes) }}</b> stored</span>
-                <span v-if="realmTotals.referenced_bytes"><b>{{ formatBytes(realmTotals.referenced_bytes) }}</b> referenced</span>
+                <span><b>{{ formatBytes(realmTotals.referenced_bytes) }}</b> referenced</span>
               </template>
             </OverviewCell>
             <OverviewCell label="Files" :icon="Files" tone="aqua" :to="{ name: 'buckets' }">
@@ -397,11 +397,11 @@ const pageDescription = computed(() =>
             <Skeleton v-if="groupsUsage.pending" class="h-[132px] rounded-xl" />
             <OverviewCell
               v-else
-              label="Runs"
+              label="Run records"
               :icon="Workflow"
               tone="ok"
               :to="{ name: 'compute', query: { tab: 'monitor' }, hash: '#monitor-runs' }"
-              info="Runs of your groups. The realm counts no runs of its own."
+              info="Records that finished runs wrote as datasets of your groups."
             >
               <template #value>{{ groupsUsage.processRuns != null ? formatCount(groupsUsage.processRuns) : 'Unknown' }}</template>
               <span v-if="runsLine?.running"><b>{{ runsLine.atLeast ? 'at least ' : '' }}{{ formatCount(runsLine.running) }}</b> running</span>

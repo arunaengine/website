@@ -5,6 +5,7 @@ import DropdownMenuContent from '@/components/ui/DropdownMenuContent.vue'
 import DropdownMenuItem from '@/components/ui/DropdownMenuItem.vue'
 import DropdownMenuTrigger from '@/components/ui/DropdownMenuTrigger.vue'
 import Input from '@/components/ui/Input.vue'
+import ListPager from '@/components/ui/ListPager.vue'
 import Select from '@/components/ui/Select.vue'
 import AccessBadge from '@/components/ui/AccessBadge.vue'
 import Popover from '@/components/ui/Popover.vue'
@@ -192,6 +193,14 @@ async function removeMember(member: GroupMember, roleId?: string) {
     removing.value = null
   }
 }
+
+const page = ref(1)
+const pageSize = ref(10)
+const shownMembers = computed(() => props.members.slice((page.value - 1) * pageSize.value, page.value * pageSize.value))
+// A shorter list never leaves an empty page open.
+watch(() => props.members.length, (count) => {
+  if ((page.value - 1) * pageSize.value >= count) page.value = 1
+})
 </script>
 
 <template>
@@ -205,7 +214,7 @@ async function removeMember(member: GroupMember, roleId?: string) {
         </tr>
       </thead>
       <tbody>
-        <tr v-for="member in members" :key="member.user_id">
+        <tr v-for="member in shownMembers" :key="member.user_id">
           <td class="px-5 py-2.5">
             <div class="flex items-center gap-2">
               <div class="min-w-0">
@@ -294,6 +303,7 @@ async function removeMember(member: GroupMember, roleId?: string) {
         </tr>
       </tbody>
     </table>
+    <ListPager v-if="members.length > 10" v-model:page="page" v-model:page-size="pageSize" :total="members.length" class="border-t border-border-subtle" />
 
     <div v-if="memberError" class="border-t border-border-subtle px-5 py-2 text-xs text-destructive">{{ memberError }}</div>
     <div v-if="revokeResult" class="border-t border-border-subtle px-5 py-2 text-xs text-muted-foreground" role="status">{{ revokeResult }}</div>
