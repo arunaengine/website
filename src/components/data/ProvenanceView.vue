@@ -11,7 +11,7 @@ import Notice from '@/components/ui/Notice.vue'
 import ExternalLink from '@/components/ui/ExternalLink.vue'
 import IconTile from '@/components/ui/IconTile.vue'
 import Spinner from '@/components/ui/Spinner.vue'
-import { ChevronRight, ChevronsLeft, ChevronsRight, CloudOff, Database, Download, EyeOff, File, FileInput, FileJson2, FileOutput, Files, Globe, ListTodo, MoveRight, RotateCw, UserRound, Workflow, Waypoints } from '@lucide/vue'
+import { ChevronRight, ChevronsLeft, CloudOff, Database, Download, EyeOff, File, FileInput, FileJson2, FileOutput, Files, Globe, ListTodo, MoveRight, RotateCw, UserRound, Workflow, Waypoints } from '@lucide/vue'
 import { useAruna } from '@/composables/useAruna'
 import { useJobs } from '@/composables/useJobs'
 import { useRealmNodes } from '@/composables/useRealmNodes'
@@ -487,7 +487,7 @@ const CardView = defineComponent({
           'aria-label': earlier.label,
           'aria-expanded': earlier.open,
           onClick: () => toggleEarlier(cardProps.card),
-        }, [earlier.text, h(earlier.open ? ChevronsRight : ChevronsLeft, { class: 'h-3.5 w-3.5 max-sm:rotate-90', 'aria-hidden': 'true' })]))
+        }, [earlier.text, earlier.open ? null : h(ChevronsLeft, { class: 'h-3.5 w-3.5 max-sm:rotate-90', 'aria-hidden': 'true' })]))
       }
       return h('div', {
         class: [
