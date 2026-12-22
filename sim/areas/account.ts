@@ -68,7 +68,9 @@ export const accountRoutes: Record<string, Handler> = {
     context.state.requireRealmAdmin(person)
     const { limit } = paging(context.url)
     const after = context.url.searchParams.get('start_after') ?? ''
-    const sorted = [...context.state.world.people].sort((left, right) => (left.id < right.id ? -1 : 1)).filter((entry) => entry.id > after)
+    const term = (context.url.searchParams.get('q') ?? '').trim().toLowerCase()
+    const sorted = [...context.state.world.people].sort((left, right) => (left.id < right.id ? -1 : 1))
+      .filter((entry) => entry.id > after && (!term || JSON.stringify(apiUser(context.state, entry)).toLowerCase().includes(term)))
     const page = sorted.slice(0, limit)
     return json({ users: page.map((entry) => apiUser(context.state, entry)), next_start_after: sorted.length > limit ? page.at(-1)!.id : null })
   },

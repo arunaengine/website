@@ -133,7 +133,7 @@ async function addMember(context: Context): Promise<Response> {
   if (!group.members.includes(added.id)) group.members.push(added.id)
   if (body.role_ids?.includes(roleId(group, 'admin')) && !group.admins.includes(added.id)) group.admins.push(added.id)
   setViewer(group, added.id, Boolean(body.role_ids?.length) && body.role_ids!.every((id) => id === roleId(group, 'viewer')))
-  context.state.notify({ userId: added.id, kind: 'member_added', category: 'groups', groupId: group.id, actorUserId: person.id })
+  context.state.notify({ userId: added.id, kind: 'added_to_group', category: 'groups', groupId: group.id, actorUserId: person.id })
   return json({ roles: groupRoles(context.state, group, person) })
 }
 

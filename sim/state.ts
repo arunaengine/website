@@ -255,7 +255,7 @@ export class SimState {
       const own = groups.filter((group) => group.members.includes(person.id))
       own.slice(0, 3).forEach((group, turn) => {
         const at = this.world.epochMs + (index * 5 + turn) * 3_600_000
-        list.push({ id: makeUlid(at, this.seed, 'note', person.id, turn), userId: person.id, kind: 'member_added', category: 'groups', createdAtMs: at, read: turn > 0, groupId: group.id })
+        list.push({ id: makeUlid(at, this.seed, 'note', person.id, turn), userId: person.id, kind: 'added_to_group', category: 'groups', createdAtMs: at, read: turn > 0, groupId: group.id })
       })
     })
     return list.sort((left, right) => right.createdAtMs - left.createdAtMs)
