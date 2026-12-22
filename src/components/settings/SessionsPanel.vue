@@ -58,6 +58,9 @@ const sorted = computed<Row[]>(() =>
     (a, b) => Number(b.session.current) - Number(a.session.current) || b.session.created_at.localeCompare(a.session.created_at),
   ),
 )
+// Two sign-ins of the same app on the same node differ only in their time and ID, so both are shown.
+const kindKey = (row: Row) => [row.session.kind, ownLabel(row.session), row.node.nodeId].join()
+const alike = (row: Row) => !row.session.current && sorted.value.filter((other) => !other.session.current && kindKey(other) === kindKey(row)).length > 1
 const page = ref(1)
 const pageSize = ref(10)
 const rows = computed(() => sorted.value.slice((page.value - 1) * pageSize.value, page.value * pageSize.value))
@@ -168,11 +171,13 @@ function tryAgain() {
                 {{ SESSION_KIND_LABELS[row.session.kind] }}
                 <span v-if="row.session.current" class="ml-1.5 text-muted-foreground">(this browser)</span>
                 <span v-if="ownLabel(row.session)" class="block text-[13px] text-muted-foreground">{{ ownLabel(row.session) }}</span>
-                <span class="mt-0.5 block text-[13px] sm:hidden" :class="row.session.revoked || expired(row.session) ? 'text-destructive' : 'text-muted-foreground'">{{ spaced([row.node.label, row.session.revoked ? 'Revoked' : `${expired(row.session) ? 'Expired' : 'Expires'} ${relativeTime(row.session.expires_at)}`]) }}</span>
+                <span v-if="alike(row)" class="block font-mono text-xs text-muted-foreground">ID ending {{ row.session.session_id.slice(-6) }}</span>
+                <span class="mt-0.5 block text-[13px] text-muted-foreground sm:hidden">Signed in {{ formatDateTime(row.session.created_at) }}</span>
+                <span class="block text-[13px] sm:hidden" :class="row.session.revoked || expired(row.session) ? 'text-destructive' : 'text-muted-foreground'">{{ spaced([row.node.label, row.session.revoked ? 'Revoked' : `${expired(row.session) ? 'Expired' : 'Expires'} ${relativeTime(row.session.expires_at)}`]) }}</span>
               </td>
               <td class="max-sm:hidden px-5! text-[13px] text-muted-foreground" :title="row.node.title">{{ row.node.label }}</td>
-              <td class="max-sm:hidden px-5! text-[13px] text-muted-foreground" :title="formatDateTime(row.session.created_at)">
-                {{ relativeTime(row.session.created_at) }}
+              <td class="max-sm:hidden px-5! text-[13px] text-muted-foreground" :title="relativeTime(row.session.created_at)">
+                {{ formatDateTime(row.session.created_at) }}
               </td>
               <td
                 class="px-5! text-[13px] max-sm:hidden"
