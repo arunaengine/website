@@ -319,9 +319,9 @@ async function save() {
           <div v-if="usageInfo?.realm" class="grid gap-3 sm:grid-cols-3 sm:gap-4">
             <OverviewCell label="Data on disk" :icon="HardDrive" :parts="diskShares" info="Physical blob storage on every node, beside the logical size of the stored data. Linked data stays at its source, and quotas do not count it.">
               <template #value>{{ formatBinary(usageInfo.realm.stored_bytes ?? 0) }}</template>
-              <template v-if="realmNodeCount" #unit>on {{ formatNumber(realmNodeCount) }} {{ realmNodeCount === 1 ? 'node' : 'nodes' }}</template>
               <!-- The logical size says something only where it differs from the bytes on disk. -->
               <span v-if="formatBinary(usageInfo.realm.logical_bytes) !== formatBinary(usageInfo.realm.stored_bytes ?? 0)"><b>{{ formatBinary(usageInfo.realm.logical_bytes) }}</b> logical</span>
+              <span v-if="realmNodeCount">On <b>{{ formatNumber(realmNodeCount) }}</b> {{ realmNodeCount === 1 ? 'node' : 'nodes' }}</span>
               <span><b>{{ formatBinary(usageInfo.realm.referenced_bytes) }}</b> linked</span>
             </OverviewCell>
             <OverviewCell label="Files" :icon="Files" :to="{ name: 'buckets' }">
@@ -450,7 +450,7 @@ async function save() {
             </section>
 
             <!-- The foot follows the page while something is unsaved. On a phone it stands above the bottom bar. -->
-            <div class="flex flex-wrap items-center justify-between gap-3 rounded-b-xl py-3 pl-5" :class="dirty ? 'sticky bottom-0 z-10 bg-card pr-20 shadow-lg max-md:bottom-[calc(4.0625rem+max(env(safe-area-inset-bottom),0.5rem))]' : 'pr-5'">
+            <div class="flex flex-wrap items-center justify-between gap-3 rounded-b-xl py-3 pl-5" :class="dirty ? 'sticky bottom-0 z-10 bg-card pr-5 shadow-lg max-lg:pr-20 max-md:bottom-[calc(4.0625rem+max(env(safe-area-inset-bottom),0.5rem))]' : 'pr-5'">
               <p class="min-w-0 text-[13px] leading-[18px] empty:hidden" role="status">
                 <span v-if="saveError" class="text-destructive">{{ saveError }}</span>
                 <span v-else-if="dirty && invalid" class="text-destructive">{{ clientErrors[0] }}</span>

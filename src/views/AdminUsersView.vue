@@ -450,7 +450,7 @@ const sharedGroups = computed(() => {
           :total="knownTotal"
           :more="Boolean(following)"
           :aria-busy="activeLoading"
-          class="border-t border-border-subtle lg:pr-20!"
+          class="border-t border-border-subtle"
           @update:page="openPage"
           @update:page-size="(size: number) => (pageSize = size)"
         />
