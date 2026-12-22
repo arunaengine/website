@@ -69,7 +69,7 @@ const StorageSection = compileClientComponent(new URL('./StorageSection.vue', im
   'vue-router': { RouterLink: Slot },
   '@lucide/vue': new Proxy({}, { get: () => Empty }),
   '@/components/ui/EmptyState.vue': moduleDefault(defineComponent({ props: { title: String }, setup: (props) => () => h('p', props.title) })),
-  '@/components/ui/SectionHeading.vue': moduleDefault(defineComponent({ props: { title: String }, setup: (props, { slots }) => () => h('div', [props.title, slots.actions?.()]) })),
+  '@/components/settings/SectionBar.vue': moduleDefault(defineComponent({ props: { count: String }, setup: (props, { slots }) => () => h('header', { 'data-count': props.count }, [slots.default?.(), slots.actions?.()]) })),
   '@/components/ui/Button.vue': moduleDefault(ButtonStub),
   '@/components/ui/Badge.vue': moduleDefault(Slot),
   '@/components/ui/IconButton.vue': moduleDefault(IconButtonStub),
@@ -242,7 +242,7 @@ describe('StorageSection', () => {
     const { root } = await mount()
     const storage = byTestId(root, 'storage-s1')[0]
     const rows = byTestId(storage, 'bucket-row')
-    expect(rows.map((row) => content(row).split('⇆')[0].split('→')[0].trim())).toEqual(['genes', 'samples', 'raw'])
+    expect(rows.map((row) => content(row.children.find((child) => child.kind === 'element')!).trim())).toEqual(['genes', 'samples', 'raw'])
     expect(content(rows[0])).toContain('3\u00a0days ago')
     expect(content(rows[1])).toContain('aruna-spire-default (shared)')
     expect(content(rows[1])).toContain('Automatic')
