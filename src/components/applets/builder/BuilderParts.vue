@@ -82,9 +82,9 @@ function open(index: number) {
       </div>
       <NameFields v-else :taken="props.taken" />
     </section>
-    <div class="flex items-center justify-between gap-3 border-t border-border-subtle px-5 py-4 max-sm:pr-16">
+    <div class="flex items-center justify-between gap-3 border-t border-border-subtle px-5 py-4">
       <Button v-if="draft.open > 0" variant="outline" data-builder-back @click="open(draft.open - 1)"><ArrowLeft class="size-4" /> Back</Button>
-      <Button v-if="!last" class="ml-auto" :disabled="draft.open > 0 && !done(draft.open)" data-builder-continue @click="goOn">Next <ArrowRight class="size-4" /></Button>
+      <Button v-if="!last" class="ml-auto" :disabled="draft.open > 0 && !done(draft.open)" data-builder-continue @click="goOn">Next: {{ PARTS[draft.open + 1]!.head }} <ArrowRight class="size-4" /></Button>
       <Button v-else-if="savable" class="ml-auto" :disabled="saving" data-builder-save @click="emit('save')"><Save class="size-4" /> Save</Button>
     </div>
   </div>

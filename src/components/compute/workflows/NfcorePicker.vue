@@ -71,8 +71,8 @@ watch(text, () => (pager.page.value = 1))
               </td>
               <td class="py-2.5 max-sm:pr-5 sm:whitespace-nowrap">
                 <button type="button" class="text-left font-medium text-foreground [overflow-wrap:anywhere] hover:underline" @click="emit('pick', pipeline)">{{ pipeline.name }}</button>
-                <!-- A phone has no columns: the description stands below the name, whole and with its license once chosen. -->
-                <p class="mt-0.5 text-[13px] leading-[18px] text-muted-foreground sm:hidden"><span :class="pipeline.name === props.picked ? '' : 'line-clamp-2'">{{ pipeline.description || 'No description' }}</span><span v-if="pipeline.name === props.picked" class="mt-1 block">License: {{ pipeline.license ?? 'Not stated' }}</span></p>
+                <!-- A phone has no columns: the description stands below the name, with its license once chosen. -->
+                <p class="mt-0.5 text-[13px] leading-[18px] text-muted-foreground sm:hidden">{{ pipeline.description || 'No description' }}<span v-if="pipeline.name === props.picked" class="mt-1 block">License: {{ pipeline.license ?? 'Not stated' }}</span></p>
               </td>
               <td class="hidden w-full py-2.5 text-[13px] leading-[18px] text-muted-foreground sm:table-cell">{{ pipeline.description || 'No description' }}</td>
               <td class="hidden whitespace-nowrap pr-5 text-[13px] text-muted-foreground sm:table-cell">{{ pipeline.license ?? 'Not stated' }}</td>

@@ -225,7 +225,7 @@ async function run() {
       <div v-else class="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,1fr)_400px]">
         <div class="min-w-0 space-y-8">
           <div class="space-y-3" data-about>
-            <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+            <div class="surface flex flex-wrap items-center justify-between gap-x-6 gap-y-3 px-5 py-4 empty:hidden">
               <p v-if="launch.workflow.value?.description" class="min-w-0 flex-1 basis-72 text-[15px] leading-6 text-foreground">{{ launch.workflow.value.description }}</p>
               <span v-if="versionOptions.length === 1" class="text-[13px] text-muted-foreground">Version {{ launch.version.value }}</span>
               <Select v-else-if="versionOptions.length > 1" :model-value="launch.version.value" :options="versionOptions" aria-label="Version" class="h-8 w-44 text-xs" @update:model-value="chooseVersion" />
@@ -337,7 +337,7 @@ async function run() {
             <!-- Most runs need no secret, so without one the section is a single row. -->
             <div v-if="!launch.secretRows.value.length && !launch.secretsProblem.value" class="surface flex items-center gap-3 px-5 py-3" data-no-secrets>
               <IconTile :icon="Key" size="sm" />
-              <h2 class="flex items-center gap-1.5 text-sm font-medium text-foreground">Vault secrets <InfoHint :label="SECRETS_INFO" name="About Vault secrets" /></h2>
+              <h2 class="flex shrink-0 items-center gap-1.5 whitespace-nowrap text-sm font-medium text-foreground">Vault secrets <InfoHint :label="SECRETS_INFO" name="About Vault secrets" /></h2>
               <span class="flex-1 text-sm text-muted-foreground">None</span>
               <Button variant="outline" size="sm" data-add-secret @click="launch.secretRows.value.push({ name: '', binding: null })"><Plus class="size-3.5" /> Add secret</Button>
             </div>

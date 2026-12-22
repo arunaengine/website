@@ -60,7 +60,7 @@ import { MAX_SOURCE_BYTES, readAddress, type Pipeline, type Repository } from '@
 import { sourceRefusal } from '@/lib/workflows/gitSource'
 import { languageOf, readableName, type PickedFiles } from '@/lib/workflows/importFiles'
 import { formatBytes } from '@/lib/utils'
-import { BookMarked, CheckCheck, FileCode, FileText, GitBranch, Import, Library, Link, Package, Upload } from '@lucide/vue'
+import { BookMarked, CheckCheck, FileText, GitBranch, Import, Library, Link, Package, Upload } from '@lucide/vue'
 
 type SourceKind = 'nfcore' | 'workflowhub' | 'git' | 'files' | 'bucket'
 const SOURCES = [
@@ -507,8 +507,7 @@ const intoDetails = computed(() => [
       <Button v-else-if="!mayImport" variant="outline" size="sm" as-child><RouterLink :to="backToList">Back to Workflows</RouterLink></Button>
 
       <template v-else>
-        <section class="space-y-3">
-          <SectionHeading title="Source" :icon="FileCode" />
+        <section aria-label="Source">
           <Tabs v-model="kind" class="surface p-5 lg:pt-2">
             <TabsList :picker="SOURCES" aria-label="Source">
               <TabsTrigger v-for="source in SOURCES" :key="source.value" :value="source.value" :icon="source.icon">{{ source.label }}</TabsTrigger>
