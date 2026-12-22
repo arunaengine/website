@@ -149,7 +149,7 @@ async function applyToExisting() {
       <IconTile :icon="ClipboardCheck" size="sm" />
       <div class="min-w-0 flex-1 basis-56">
         <p class="flex items-center gap-1.5 text-sm font-medium text-foreground">
-          Rule coverage <InfoHint name="About rule coverage" label="Counts files with rules, not where their copies are. Applying rules copies no files." />
+          Existing file coverage <InfoHint name="About existing file coverage" label="Counts files with rules, not where their copies are. Applying rules copies no files." />
         </p>
         <p v-if="count" class="flex flex-wrap items-center gap-x-4 text-[13px] leading-[18px] tabular-nums text-muted-foreground">
           <span><b class="font-medium text-foreground">{{ formatNumber(covered ?? 0) }} of {{ formatNumber(count.observed) }}</b> files with rules</span>

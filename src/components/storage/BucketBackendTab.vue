@@ -5,7 +5,6 @@ import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import BucketRoutingSection from '@/components/data/BucketRoutingSection.vue'
 import Button from '@/components/ui/Button.vue'
-import DocsLink from '@/components/ui/DocsLink.vue'
 import FactTile from '@/components/ui/FactTile.vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
 import Select from '@/components/ui/Select.vue'
@@ -78,7 +77,6 @@ const groupDefault = computed(() => targetLabel(groupTarget.value, backends.valu
     <SectionHeading title="New uploads" :icon="Upload" info="A rule of this bucket comes first, else the group default applies. Each node of a bucket has its own rules.">
       <template #actions>
         <Select v-if="choices.length" v-model="chosen" :options="choices" aria-label="Node whose storage rules are shown" class="h-8 w-48 text-xs" />
-        <DocsLink button topic="where-data-lives" section="Storage backend" />
         <Button v-if="props.groupId" variant="outline" size="sm" as-child>
           <RouterLink :to="{ name: 'group', params: { id: props.groupId }, query: { tab: 'storage' } }">Group storage</RouterLink>
         </Button>

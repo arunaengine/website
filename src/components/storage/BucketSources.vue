@@ -3,7 +3,6 @@
 // sync copies from and storage folders registered in place. Files from an external source or a
 // database name it in their own origin, so this list never claims to cover every file.
 import { computed, ref, watch } from 'vue'
-import StorageFeatureLink from '@/components/distributed/StorageFeatureLink.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import IconTile from '@/components/ui/IconTile.vue'
 import ListPager from '@/components/ui/ListPager.vue'
@@ -65,7 +64,6 @@ const unknown = computed(() => {
             <p class="break-words text-sm font-medium text-foreground">{{ row.label }}</p>
             <p class="break-words text-[13px] leading-[18px] text-muted-foreground">{{ row.value }}</p>
           </div>
-          <StorageFeatureLink icon :question="row.question" />
         </li>
       </ul>
       <EmptyState v-else-if="!unknown && listed.complete.value" compact bare :icon="FolderInput" title="No sync or linked folder" />

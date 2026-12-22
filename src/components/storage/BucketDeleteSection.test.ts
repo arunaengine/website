@@ -48,12 +48,9 @@ describe('BucketDeleteSection', () => {
     app.unmount()
   })
 
-  it('leaves the rights of a local bucket to the node, with the group on both buttons', async () => {
+  it('leaves the rights of a local bucket to the node, with the group on the request', async () => {
     const { root, app } = await mountApp(Section, { props: { bucket: 'local', nodeId: null, groupId: 'g1' } })
     expect(content(root)).not.toContain('This session cannot delete this bucket')
-    ;(button(root, 'Delete permanently').props.onClick as () => void)()
-    await VueRuntime.nextTick()
-    expect(opened).toEqual({ kind: 'bucket', bucket: 'local', nodeId: null, groupId: 'g1', option: 'delete-permanently' })
     ;(button(root, 'Delete bucket').props.onClick as () => void)()
     await VueRuntime.nextTick()
     expect(opened).toEqual({ kind: 'bucket', bucket: 'local', nodeId: null, groupId: 'g1' })
@@ -62,15 +59,15 @@ describe('BucketDeleteSection', () => {
 
   it('marks a table bucket so the dialog asks for its namespaces', async () => {
     const { root, app } = await mountApp(Section, { props: { bucket: 'lake', nodeId: null, groupId: 'g1', tableBucket: true } })
-    ;(button(root, 'Delete permanently').props.onClick as () => void)()
+    ;(button(root, 'Delete bucket').props.onClick as () => void)()
     await VueRuntime.nextTick()
-    expect(opened).toEqual({ kind: 'bucket', bucket: 'lake', nodeId: null, groupId: 'g1', tableBucket: true, option: 'delete-permanently' })
+    expect(opened).toEqual({ kind: 'bucket', bucket: 'lake', nodeId: null, groupId: 'g1', tableBucket: true })
     app.unmount()
   })
 
   it('leaves the page once the dialog of a finished purge closes', async () => {
     const { root, app } = await mountApp(Section, { props: { bucket: 'local', nodeId: null, groupId: 'g1' } })
-    ;(button(root, 'Delete permanently').props.onClick as () => void)()
+    ;(button(root, 'Delete bucket').props.onClick as () => void)()
     await VueRuntime.nextTick()
     dialogEmit?.('completed', { request: opened, option: {}, committed: ['local'] })
     await flush()
@@ -88,7 +85,7 @@ describe('BucketDeleteSection', () => {
 
   it('stays on the page when the dialog closes without a deleted bucket', async () => {
     const { root, app } = await mountApp(Section, { props: { bucket: 'local', nodeId: null, groupId: 'g1' } })
-    ;(button(root, 'Delete permanently').props.onClick as () => void)()
+    ;(button(root, 'Delete bucket').props.onClick as () => void)()
     await VueRuntime.nextTick()
     dialogEmit?.('completed', { request: opened, option: {}, committed: [] })
     dialogEmit?.('close')

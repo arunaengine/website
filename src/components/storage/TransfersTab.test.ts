@@ -43,12 +43,12 @@ describe('transfers tab', () => {
     const bucket = ref('reef')
     const host = defineComponent({ setup: () => () => h(tab, { bucket: bucket.value, nodeId: null, groupId: 'g-1' }) })
     const { root } = await mountApp(host)
-    expect(content(root)).toContain('No transfers of yours')
+    expect(content(root)).toContain('No transfers by you')
 
     bucket.value = 'archive'
     await flush()
 
-    expect(content(root)).not.toContain('No transfers of yours')
+    expect(content(root)).not.toContain('No transfers by you')
   })
 
   it('keeps linked storage out of the transfers and filters only between syncs and staging', async () => {

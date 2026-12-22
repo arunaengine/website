@@ -3,6 +3,7 @@
 // identifiers, edited in the dataset editor. The bucket keeps "Show as database" and its
 // identifier rules, saved together. Group admins of the bucket may change them.
 import EmptyState from '@/components/ui/EmptyState.vue'
+import IconTile from '@/components/ui/IconTile.vue'
 import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import IdentifierLinksEditor from '@/components/settings/IdentifierLinksEditor.vue'
@@ -19,7 +20,7 @@ import { useDatabases } from '@/composables/useDatabases'
 import { apiErrorMessage, type BucketMetadata, type BucketMetadataAnswer, type DatasetDescription, type IdentifierParser } from '@/lib/api'
 import { identifierUrl, pageText } from '@/lib/databases'
 import { licenseText, licenseUrl, spdxId } from '@/lib/licenses'
-import { FileJson2, FilePlus2, Link2, Pencil } from '@lucide/vue'
+import { FileJson2, FilePlus2, Link2, Pencil, Plus } from '@lucide/vue'
 
 const props = defineProps<{ bucket: string; nodeId: string | null; canAdmin: boolean }>()
 
@@ -184,7 +185,7 @@ function linked(answer: BucketMetadataAnswer) {
       <template v-else>
         <EmptyState compact bare class="!p-0" :icon="FileJson2" title="No linked dataset">
           <div v-if="canAdmin && !choosing" class="flex flex-wrap gap-2">
-            <Button size="sm" @click="choosing = 'describe'"><FilePlus2 class="h-3.5 w-3.5" /> Describe bucket</Button>
+            <Button size="sm" @click="choosing = 'describe'"><FilePlus2 class="h-3.5 w-3.5" /> Create dataset</Button>
             <Button variant="outline" size="sm" @click="choosing = 'link'"><Link2 class="h-3.5 w-3.5" /> Link dataset</Button>
           </div>
         </EmptyState>
@@ -198,11 +199,14 @@ function linked(answer: BucketMetadataAnswer) {
           @close="choosing = null"
         />
       </template>
-      <div class="grid items-center gap-x-6 gap-y-2 border-t border-border-subtle pt-3 text-sm sm:grid-cols-[7rem_1fr_auto]">
-        <span class="text-muted-foreground">Identifier links</span>
-        <span>{{ ruleCount ? `${ruleCount} ${ruleCount === 1 ? 'rule' : 'rules'}` : 'None' }}</span>
+      <div class="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-border-subtle pt-4">
+        <IconTile :icon="Link2" size="sm" />
+        <p class="min-w-0 flex-1 text-sm">
+          <span class="block font-medium text-foreground">Identifier links</span>
+          <span class="block text-[13px] leading-[18px] text-muted-foreground">{{ ruleCount ? `${ruleCount} ${ruleCount === 1 ? 'rule' : 'rules'}` : 'None' }}</span>
+        </p>
         <Button v-if="canAdmin && !editingRules" variant="outline" size="sm" @click="editingRules = true">
-          <Link2 class="h-3.5 w-3.5" /> {{ ruleCount ? 'Edit link rules' : 'Add rule' }}
+          <component :is="ruleCount ? Pencil : Plus" class="h-3.5 w-3.5" /> {{ ruleCount ? 'Edit link rules' : 'Add rule' }}
         </Button>
       </div>
       <!-- A bucket without a dataset has nothing to show as a database; one marked before can still be taken back. -->

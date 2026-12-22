@@ -9,7 +9,6 @@ import DialogContent from '@/components/ui/DialogContent.vue'
 import DialogDescription from '@/components/ui/DialogDescription.vue'
 import DialogHeader from '@/components/ui/DialogHeader.vue'
 import DialogTitle from '@/components/ui/DialogTitle.vue'
-import DocsLink from '@/components/ui/DocsLink.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import ErrorPanel from '@/components/ui/ErrorPanel.vue'
 import IconTile from '@/components/ui/IconTile.vue'
@@ -224,7 +223,6 @@ function onPublished(policy: PolicyResponse) {
   <section>
     <SectionHeading title="Allowed copy locations" :icon="ShieldCheck" info="Policies restrict where copies may go. Saving replaces all policies for future writes.">
       <template #actions>
-        <DocsLink button topic="where-data-lives" section="Placement policies" />
         <RefreshButton :busy="spinning" :disabled="saving" sr-label="Reload the attached policies" @click="onReload" />
         <Button v-if="canPublish" variant="outline" size="sm" @click="editorOpen = true"><Plus class="size-3.5" /> New policy</Button>
       </template>

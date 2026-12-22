@@ -63,7 +63,7 @@ describe('bucket compliance section', () => {
     const shown = await text('node-2')
     expect(getCoverageCount).toHaveBeenLastCalledWith('bakrep', 'node-2')
     expect(startCoverageCount).not.toHaveBeenCalled()
-    expect(shown).toContain('Rule coverage')
+    expect(shown).toContain('Existing file coverage')
     expect(shown).toContain(`${Utils.formatNumber(44_999_990)} of ${Utils.formatNumber(45_000_000)}`)
     expect(shown).not.toContain('Held back here')
     expect(shown).toContain('Count again')

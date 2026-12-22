@@ -102,7 +102,7 @@ describe('bucket encryption settings', () => {
 
     expect(content(root)).toContain('Unlock the bucket first')
     expect(content(root)).toContain('the node copy is removed')
-    expect(button(root, 'Save changes').props.disabled).toBe(true)
+    expect(button(root, 'Save').props.disabled).toBe(true)
     expect(button(root, 'Rotate key').props.disabled).toBe(true)
   })
 
@@ -110,7 +110,7 @@ describe('bucket encryption settings', () => {
     const root = await render(status({ mode: 'off', unlock: null }))
 
     await choose(root, 'Encryption mode', 'vault_locked')
-    await click(button(root, 'Save changes'))
+    await click(button(root, 'Save'))
     expect(content(root)).toContain('no unlock is needed')
     expect(content(root)).toContain('A node restart locks the bucket.')
     await click(button(dialog(root), 'Save'))
@@ -130,7 +130,7 @@ describe('bucket encryption settings', () => {
 
     await choose(root, 'Encryption mode', 'node_managed')
     expect(nodes(root).some((node) => node.props['aria-label'] === 'Longest unlock')).toBe(false)
-    await click(button(root, 'Save changes'))
+    await click(button(root, 'Save'))
     await click(button(dialog(root), 'Save'))
 
     expect(save).toHaveBeenCalledWith(expect.objectContaining({ mode: 'node_managed', max_unlock_ms: null }))
@@ -186,7 +186,7 @@ describe('bucket encryption settings', () => {
     await replace(status({ unlock: UNLOCKED, cipher: 'aes256_gcm', storage_generation: 2 }))
 
     await choose(root, 'Block keys', 'unique')
-    await click(button(root, 'Save changes'))
+    await click(button(root, 'Save'))
     await click(button(dialog(root), 'Save'))
     await click(button(root, 'Rotate key'))
     await click(button(dialog(root), 'Rotate'))

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Group-admin controls: the encryption mode and format of new writes, the
 // longest unlock, and key rotation. Each change is confirmed with its notes.
-import { LockKeyhole, Settings2 } from '@lucide/vue'
+import { LockKeyhole } from '@lucide/vue'
 import { computed, ref, shallowRef, watch } from 'vue'
 import Button from '@/components/ui/Button.vue'
 import Dialog from '@/components/ui/Dialog.vue'
@@ -11,7 +11,6 @@ import DialogFooter from '@/components/ui/DialogFooter.vue'
 import DialogHeader from '@/components/ui/DialogHeader.vue'
 import DialogTitle from '@/components/ui/DialogTitle.vue'
 import Notice from '@/components/ui/Notice.vue'
-import SectionHeading from '@/components/ui/SectionHeading.vue'
 import Select from '@/components/ui/Select.vue'
 import Spinner from '@/components/ui/Spinner.vue'
 import type { BlockCipher, BlockKeys, BucketEncryptionResponse, EncryptionMode } from '@/lib/api'
@@ -133,9 +132,7 @@ async function confirm() {
 </script>
 
 <template>
-  <section data-encryption-settings>
-    <SectionHeading title="Encryption settings" :icon="Settings2" />
-    <div class="surface">
+  <div data-encryption-settings>
       <div class="space-y-3 p-5">
       <div class="grid gap-3 sm:grid-cols-2">
         <label class="text-xs font-medium text-foreground">
@@ -165,9 +162,8 @@ async function confirm() {
         <p v-if="status.mode !== 'off' && locked" class="text-xs text-muted-foreground">Rotation needs the bucket unlocked</p>
         <span class="flex-1" />
         <Button v-if="changed" size="sm" variant="outline" :disabled="busy" @click="reset">Discard</Button>
-        <Button size="sm" :disabled="!changed || blockedByLock || busy" @click="ask('save')">Save changes</Button>
+        <Button size="sm" :disabled="!changed || blockedByLock || busy" @click="ask('save')">Save</Button>
       </div>
-    </div>
 
     <Dialog :open="pending !== null" @update:open="(open: boolean) => !open && (pending = null)">
       <DialogContent class="max-w-md">
@@ -195,5 +191,5 @@ async function confirm() {
         </DialogFooter>
       </DialogContent>
     </Dialog>
-  </section>
+  </div>
 </template>

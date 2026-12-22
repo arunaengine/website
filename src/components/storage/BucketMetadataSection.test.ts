@@ -110,7 +110,7 @@ describe('bucket description from its dataset', () => {
     expect(content(root)).toContain('No linked dataset')
     expect(() => toggle()).toThrow()
     expect(content(root)).toContain('Link dataset')
-    await click(button(root, 'Describe bucket'))
+    await click(button(root, 'Create dataset'))
     expect(element(root, (node) => node.props['data-mode'] === 'describe')).toBeTruthy()
 
     await click(button(root, 'Finish the form'))

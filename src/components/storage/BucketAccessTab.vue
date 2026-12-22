@@ -5,7 +5,7 @@ import { computed, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import PublicAccessDialog from '@/components/data/PublicAccessDialog.vue'
 import Button from '@/components/ui/Button.vue'
-import DocsLink from '@/components/ui/DocsLink.vue'
+import GroupMark from '@/components/groups/GroupMark.vue'
 import IconTile from '@/components/ui/IconTile.vue'
 import ListPager from '@/components/ui/ListPager.vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
@@ -42,15 +42,13 @@ async function removeRule(entry: PublicRule) {
 
 <template>
   <section>
-    <SectionHeading title="Access" :icon="Users">
-      <template #actions><DocsLink button topic="data-and-deletion" section="Public access" /></template>
-    </SectionHeading>
+    <SectionHeading title="Access" :icon="Users" />
     <div class="surface divide-y divide-border-subtle">
       <div v-if="groupId" class="flex flex-wrap items-center gap-x-3 gap-y-2 px-5 py-4">
-        <IconTile :icon="Users" size="sm" />
+        <GroupMark :id="groupId" :name="access.groupName.value || 'Group'" size="sm" />
         <div class="min-w-0 flex-1">
           <p class="break-words text-sm font-medium text-foreground">{{ access.groupName.value || 'Group' }}</p>
-          <p class="text-[13px] leading-[18px] text-muted-foreground">Members, each by their role</p>
+          <p class="text-[13px] leading-[18px] text-muted-foreground">By member role</p>
         </div>
         <Button variant="outline" size="sm" as-child>
           <RouterLink :to="{ name: 'group', params: { id: groupId }, query: { tab: 'members' } }">Members</RouterLink>

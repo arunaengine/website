@@ -114,7 +114,7 @@ const stagingOpen = ref(false)
       v-if="kind === 'all' && allEmpty"
       compact
       :icon="ArrowLeftRight"
-      title="No transfers of yours"
+      title="No transfers by you"
     />
 
     <SyncsTab

@@ -15,6 +15,7 @@ const revokePublic = vi.fn().mockResolvedValue(undefined)
 
 const tab = compileClientComponent(new URL('./BucketAccessTab.vue', import.meta.url), {
   'vue-router': { RouterLink: defineComponent({ props: { to: Object }, setup: (props, { slots }) => () => h('a', { to: props.to }, slots.default?.()) }) },
+  '@/components/groups/GroupMark.vue': moduleDefault({ render: () => null }),
   '@/components/ui/ListPager.vue': moduleDefault({ render: () => null }),
   '@/components/ui/SectionHeading.vue': moduleDefault(defineComponent({ props: { title: String }, setup: (props, { slots }) => () => h('header', [h('h2', props.title), slots.actions?.()]) })),
   '@/composables/usePagedList': await import('@/composables/usePagedList'),

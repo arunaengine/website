@@ -494,11 +494,11 @@ describe('bucket storage page', () => {
   it('offers no bucket deletion to a person who may not write in the bucket group', async () => {
     writes.on = false
     try {
-      expect(content(await render({ query: { group: 'g-1' } }))).not.toContain('Delete bucket')
+      expect(content(await render({ query: { group: 'g-1' } }))).not.toContain('bucket deletion')
     } finally {
       writes.on = true
     }
-    expect(content(await render({ query: { group: 'g-1' } }))).toContain('Delete bucket')
+    expect(content(await render({ query: { group: 'g-1' } }))).toContain('bucket deletion')
   })
 
   it('keeps the settings tabs for a bucket hosted elsewhere, since its node answers for them', async () => {
@@ -543,7 +543,7 @@ describe('bucket storage page', () => {
 
   it('sums the bucket up in one line and names markers only when there are any', async () => {
     usage.value = { ...usage.value, delete_markers: 0 }
-    expect(content(await render())).toContain('Bucket settingsNode B')
+    expect(content(await render())).toContain('Bucket settingsStored on Node B')
     usage.value = { ...usage.value, delete_markers: 3 }
     expect(content(await render())).toContain('Node B')
     usage.value = { ...usage.value, delete_markers: 0 }

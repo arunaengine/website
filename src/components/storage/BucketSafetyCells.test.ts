@@ -49,9 +49,9 @@ describe('bucket access and encryption tiles', () => {
 
   it('says who reads the bucket beyond its group, and unknown when the roles cannot be read', async () => {
     role.value = null
-    expect(await text()).toContain('Access Group No public rules')
+    expect(await text()).toContain('Access Group only')
     role.value = { permissions: { [`${ROOT}/raw/open/**`]: 'read' } }
-    expect(await text()).toContain('Access Group 1 public rule')
+    expect(await text()).toContain('Access Group only 1 public rule')
     role.value = { permissions: { [`${ROOT}/raw/**`]: 'read' } }
     expect(await text()).toContain('Access Public Everyone can read')
     roleError.value = 'refused'

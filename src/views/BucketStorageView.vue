@@ -3,8 +3,7 @@
 // goes (Storage), who may read it, its encryption and how files got in. Policy parts are gated
 // by what the node will let this viewer write.
 import OverviewCell from '@/components/dashboard/OverviewCell.vue'
-import IconTile from '@/components/ui/IconTile.vue'
-import { ArrowLeftRight, ChevronDown, ClipboardCheck, Files, FolderOpen, HardDrive, LayoutDashboard, Lock, Package, Server, Trash2, Users } from '@lucide/vue'
+import { ArrowLeftRight, ClipboardCheck, Files, FolderOpen, HardDrive, LayoutDashboard, Lock, Package, Server, Users } from '@lucide/vue'
 import { computed, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import PageHeader from '@/components/dashboard/PageHeader.vue'
@@ -209,6 +208,14 @@ const tabs = computed(() => [
   { value: 'encryption', label: 'Encryption', icon: Lock },
   { value: 'transfers', label: 'Sources and transfers', icon: ArrowLeftRight },
 ])
+// The page of the manual that explains the open section.
+const DOCS: Record<string, { topic: string; section?: string }> = {
+  overview: { topic: 'where-data-lives', section: 'Buckets' },
+  storage: { topic: 'where-data-lives', section: 'Storage backend' },
+  access: { topic: 'data-and-deletion', section: 'Public access' },
+  encryption: { topic: 'encrypted-buckets' },
+  transfers: { topic: 'where-data-lives', section: 'Syncs' },
+}
 const tab = computed({
   get() {
     const value = routeTab.value === 'backend' || routeTab.value === 'placement' ? 'storage' : routeTab.value
@@ -237,7 +244,7 @@ const plural = (count: number, one: string, many: string) => `${formatNumber(cou
 const summary = computed(() => {
   const where = memberNodes.value.length ? memberNodes.value : [nodeId.value]
   const names = where.map((id) => realmNodes.displayName(id ?? realmNodes.localNodeId.value))
-  return names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : (names[0] ?? '')
+  return names[0] ? `Stored on ${names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names[0]}` : ''
 })
 
 const browserLink = computed(() => ({
@@ -256,7 +263,7 @@ const browserLink = computed(() => ({
       title="Bucket settings"
       :icon="Package"
       :crumbs="[{ label: bucket, to: browserLink }, { label: 'Settings' }]"
-      :docs="{ topic: 'where-data-lives', section: 'Buckets' }"
+      :docs="DOCS[tab] ?? DOCS.overview"
     >
       <template v-if="!resolving && !choices && summary" #description>{{ summary }}</template>
       <template #actions>
@@ -304,12 +311,14 @@ const browserLink = computed(() => ({
         <!-- What the bucket holds; each number leads to the section that explains it. -->
         <div v-if="usage && !tableBucket" class="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
           <OverviewCell label="Stored" :icon="HardDrive" :to="tabs.some((entry) => entry.value === 'storage') ? { query: { ...route.query, tab: 'storage' } } : undefined">
-            <template #value>{{ usage.complete ? '' : 'at least ' }}{{ formatBytes(usage.logical_bytes) }}</template>
-            <span>{{ usage.referenced_bytes ? `${formatBytes(usage.referenced_bytes)} referenced` : 'All versions' }}</span>
+            <template #value><span class="block text-xl leading-7">{{ usage.complete ? '' : 'at least ' }}{{ formatBytes(usage.logical_bytes) }}</span></template>
+            <!-- Older versions count too, which is worth saying only where there are any. -->
+            <span v-if="usage.referenced_bytes">{{ formatBytes(usage.referenced_bytes) }} referenced</span>
+            <span v-else-if="usage.versions > usage.objects">All versions</span>
           </OverviewCell>
           <OverviewCell label="Files" :icon="Files" :to="browserLink">
-            <template #value>{{ formatNumber(usage.objects) }}</template>
-            <span>{{ plural(usage.versions, 'version', 'versions') }}</span>
+            <template #value><span class="block text-xl leading-7">{{ formatNumber(usage.objects) }}</span></template>
+            <span v-if="usage.versions !== usage.objects">{{ plural(usage.versions, 'version', 'versions') }}</span>
           </OverviewCell>
           <BucketSafetyCells :bucket="bucket" :node-id="nodeId" :group-id="groupId" />
         </div>
@@ -321,18 +330,10 @@ const browserLink = computed(() => ({
           How this bucket is stored could not be read: {{ distribution.error.value }}
         </Notice>
         <!-- A bucket still loading or unreadable is not taken for an ordinary one. -->
-        <details v-if="mayChange && (live || nodeId || distribution.state.value === 'ordinary')" class="surface">
-          <summary class="flex cursor-pointer list-none items-center gap-3 px-5 py-4">
-            <IconTile :icon="Trash2" tone="failed" size="sm" />
-            <span class="min-w-0 flex-1">
-              <span class="block text-sm font-medium text-status-failed">Delete bucket</span>
-              <span class="block text-[13px] leading-[18px] text-muted-foreground">Can permanently delete all versions</span>
-            </span>
-            <ChevronDown class="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-          </summary>
-          <SetDeleteSection v-if="live" bare :bucket="live" :admin="canAdminGroup" @changed="distribution.reload" />
-          <BucketDeleteSection v-else bare :bucket="bucket" :group-id="groupId" :node-id="nodeId" :table-bucket="tableBucket" />
-        </details>
+        <template v-if="mayChange && (live || nodeId || distribution.state.value === 'ordinary')">
+          <SetDeleteSection v-if="live" :bucket="live" :admin="canAdminGroup" @changed="distribution.reload" />
+          <BucketDeleteSection v-else :bucket="bucket" :group-id="groupId" :node-id="nodeId" :table-bucket="tableBucket" />
+        </template>
       </TabsContent>
 
       <TabsContent v-if="nodes && nodesTab" value="nodes" class="mt-0">

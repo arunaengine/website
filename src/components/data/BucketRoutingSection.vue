@@ -149,7 +149,7 @@ async function save() {
     <div v-else-if="loading && !rules.length" class="p-5"><Skeleton class="h-8" /></div>
     <ErrorPanel v-else-if="loadError" :message="loadError" class="m-5" @retry="load" />
     <template v-else>
-      <EmptyState v-if="!rules.length" compact bare :icon="Route" title="No bucket rules">
+      <EmptyState v-if="!rules.length" compact bare :icon="Route" title="No upload rules">
         <Button variant="outline" size="sm" :disabled="noTarget" @click="addRule"><Plus class="h-3.5 w-3.5" /> Add rule</Button>
       </EmptyState>
       <ul v-else class="divide-y divide-border-subtle">

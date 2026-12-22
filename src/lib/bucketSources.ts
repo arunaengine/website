@@ -21,7 +21,7 @@ export function sourceRows(
       return {
         key: `storage:${source.import_id}`,
         label: folder,
-        value: `Storage folder linked in place${source.key_prefix ? ` under ${source.key_prefix}` : ''}`,
+        value: source.key_prefix ? `Linked at ${source.key_prefix}` : 'Linked in place',
         question: 'elsewhere',
       }
     }

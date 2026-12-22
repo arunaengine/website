@@ -10,7 +10,6 @@ import BucketRekeySection from '@/components/storage/BucketRekeySection.vue'
 import BucketTokensSection from '@/components/storage/BucketTokensSection.vue'
 import Badge from '@/components/ui/Badge.vue'
 import DetailList, { type Detail } from '@/components/ui/DetailList.vue'
-import DocsLink from '@/components/ui/DocsLink.vue'
 import FactTile from '@/components/ui/FactTile.vue'
 import NodeLabel from '@/components/ui/NodeLabel.vue'
 import Notice from '@/components/ui/Notice.vue'
@@ -119,12 +118,13 @@ const WARNINGS = [
       <section>
         <SectionHeading title="Encryption" :icon="Lock">
           <template #actions>
-            <DocsLink button topic="encrypted-buckets" />
             <RefreshButton sr-label="Read the encryption state again" :busy="refreshing" @click="encryption.load()" />
           </template>
         </SectionHeading>
-        <div class="surface space-y-5 p-5">
-          <dl class="grid gap-x-4 gap-y-5 sm:grid-cols-3">
+        <!-- The state, the mode and its Save stand in one card. -->
+        <div class="surface">
+        <div class="space-y-5 p-5">
+          <dl class="grid grid-cols-2 gap-x-4 gap-y-5 sm:grid-cols-3">
             <FactTile v-if="lock" :icon="encrypted ? Lock : LockOpen" label="State">
               <Badge state :variant="stateVariant(lock.label)" data-lock-state>{{ lock.label }}</Badge>
               <!-- "Not encrypted" says it all; every other state tells what it means here. -->
@@ -140,6 +140,15 @@ const WARNINGS = [
             <span class="text-muted-foreground">{{ recovery.detail }}</span>
           </div>
           <p v-for="line in permitted" :key="line" class="text-xs text-muted-foreground">{{ line }}</p>
+        </div>
+        <BucketEncryptionSettings
+          v-if="caller?.admin"
+          :status="status"
+          :busy="Boolean(busy) || stale"
+          :save="encryption.save"
+          :rotate="encryption.rotate"
+          class="border-t border-border-subtle"
+        />
         </div>
       </section>
 
@@ -190,14 +199,6 @@ const WARNINGS = [
         v-if="(encrypted || keyCount) && (caller?.holder || caller?.admin)"
         :bucket="bucket"
         :source="encryption"
-      />
-
-      <BucketEncryptionSettings
-        v-if="caller?.admin"
-        :status="status"
-        :busy="Boolean(busy) || stale"
-        :save="encryption.save"
-        :rotate="encryption.rotate"
       />
 
       <Notice v-if="encrypted || keyCount" tone="warning" :lines="WARNINGS" />

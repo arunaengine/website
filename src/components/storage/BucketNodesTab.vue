@@ -9,7 +9,6 @@ import TransferStatus from '@/components/distributed/TransferStatus.vue'
 import MemberTable from '@/components/distributed/MemberTable.vue'
 import RangeTable from '@/components/distributed/RangeTable.vue'
 import RowList from '@/components/distributed/RowList.vue'
-import StorageFeatureLink from '@/components/distributed/StorageFeatureLink.vue'
 import Notice from '@/components/ui/Notice.vue'
 import RefreshButton from '@/components/ui/RefreshButton.vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
@@ -61,11 +60,7 @@ const state = computed(() => (isDeleting(props.bucket) ? 'Deleting' : props.buck
     <TransferStatus v-if="transfers.length" :bucket="bucket" :transfers="transfers" />
     <DegradedNotice :ranges="degraded" />
     <section>
-      <SectionHeading title="Nodes" :icon="Server">
-        <template #actions>
-          <StorageFeatureLink icon question="nodes" />
-        </template>
-      </SectionHeading>
+      <SectionHeading title="Nodes" :icon="Server" />
       <div class="surface space-y-3 p-5">
         <MemberTable :bucket="bucket" />
         <BucketActions :bucket="bucket" :admin="Boolean(admin)" @changed="emit('reload')" />
