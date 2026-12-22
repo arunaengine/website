@@ -337,6 +337,7 @@ const secretRows = computed<SecretRow[]>(() =>
       :docs="{ topic: 'realm-nodes-groups', section: 'Nodes and the realm' }"
     >
       <template #actions>
+        <RefreshButton v-if="bootstrapped && canManageOnboarding" :busy="spinning" @click="onRefresh" />
         <Button size="sm" variant="outline" class="max-sm:px-2.5" as-child>
           <RouterLink :to="{ name: 'status' }"><Activity class="h-4 w-4 max-sm:hidden" /> Status</RouterLink>
         </Button>
@@ -555,15 +556,9 @@ const secretRows = computed<SecretRow[]>(() =>
       </section>
 
       <!-- Outstanding secrets -->
-      <SectionRow v-if="!listError && !secretRows.length" id="onboarding-secrets-heading" title="Outstanding secrets" :icon="KeyRound">
-        <template #actions><RefreshButton :busy="spinning" sr-label="Reload the secrets" @click="onRefresh" /></template>
-      </SectionRow>
+      <SectionRow v-if="!listError && !secretRows.length" id="onboarding-secrets-heading" title="Outstanding secrets" :icon="KeyRound" />
       <section v-else aria-labelledby="onboarding-secrets-heading">
-        <SectionHeading id="onboarding-secrets-heading" title="Outstanding secrets" :icon="KeyRound">
-          <template #actions>
-            <RefreshButton :busy="spinning" sr-label="Reload the secrets" @click="onRefresh" />
-          </template>
-        </SectionHeading>
+        <SectionHeading id="onboarding-secrets-heading" title="Outstanding secrets" :icon="KeyRound" />
         <div class="surface overflow-hidden">
           <ErrorPanel v-if="listError" :message="listError" @retry="refreshSecrets" />
           <SecretsTable

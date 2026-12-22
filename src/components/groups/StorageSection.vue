@@ -45,6 +45,8 @@ const props = defineProps<{
   focusLink?: string | null
   /** The bucket of the dataset location below; its rules decide the storage that line names. */
   datasetBucket?: string | null
+  /** The refresh in the page header reads the storages again. */
+  revision?: number
 }>()
 const emit = defineEmits<{
   (e: 'count', count: number): void
@@ -208,6 +210,7 @@ watch(
   },
   { immediate: true },
 )
+watch(() => props.revision, () => void load())
 // Another dataset bucket drops the reads still on their way and takes its rules as the new baseline.
 watch(
   () => props.datasetBucket,

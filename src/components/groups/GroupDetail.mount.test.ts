@@ -105,6 +105,7 @@ const InboxStub = defineComponent({
 })
 
 const approvalCount = ref<number | null>(null)
+const reloadApprovals = vi.fn()
 const approvalScopes: Array<() => { groupId: string; groupAdmin: boolean }> = []
 const ApprovalsStub = defineComponent({
   props: { groupId: String },
@@ -158,6 +159,8 @@ const GroupDetail = compileClientComponent(new URL('./GroupDetail.vue', import.m
   '@/components/dashboard/OverviewCell.vue': moduleDefault(OverviewCellStub),
   '@/components/dashboard/RecentRunsCard.vue': moduleDefault(Empty),
   '@/components/ui/CopyButton.vue': moduleDefault(Empty),
+  '@/components/ui/RefreshButton.vue': moduleDefault(defineComponent((_, { attrs }) => () => h('button', { ...attrs, 'data-refresh': '' }))),
+  '@/composables/useRefresh': { useRefresh: (run: () => Promise<void>) => ({ busy: ref(false), refresh: run }) },
   '@/components/ui/IconTile.vue': moduleDefault(Empty),
   '@/components/ui/Notice.vue': moduleDefault(Passthrough),
   '@/components/ui/SectionHeading.vue': moduleDefault(Passthrough),
@@ -206,7 +209,7 @@ const GroupDetail = compileClientComponent(new URL('./GroupDetail.vue', import.m
   '@/components/approvals/useApprovals': {
     useApprovals: (scope: () => { groupId: string; groupAdmin: boolean }) => {
       approvalScopes.push(scope)
-      return { count: approvalCount }
+      return { count: approvalCount, reload: reloadApprovals }
     },
   },
   '@/components/groups/RepositoriesSection.vue': moduleDefault(Empty),
@@ -224,7 +227,7 @@ const GroupDetail = compileClientComponent(new URL('./GroupDetail.vue', import.m
   '@/components/groups/RenameGroupDialog.vue': moduleDefault(Empty),
   '@/components/groups/DeleteGroupDialog.vue': moduleDefault(DeleteDialogStub),
   '@/components/groups/UsageHistoryChart.vue': moduleDefault(Empty),
-  '@/components/policies/PoliciesSection.vue': moduleDefault(Empty),
+  '@/components/policies/PoliciesSection.vue': moduleDefault(defineComponent({ props: { revision: Number }, setup: (p) => () => h('div', { 'data-policies-revision': String(p.revision) }) })),
   '@/components/policies/EffectivePolicies.vue': moduleDefault(Empty),
   '@/components/settings/tabActions': { TAB_ACTIONS: Symbol('tab actions') },
 })
@@ -309,6 +312,18 @@ describe('Group detail tabs', () => {
     const header = content(element((await mount('/app/groups/g1')).root, (node) => node.tag === 'header'))
     expect(header).toContain('Member')
     expect(header).not.toContain('Viewer')
+  })
+
+  it('reads the group, the open tab and what waits for approval again from the page header', async () => {
+    const { root } = await mount('/app/groups/g1?tab=policies')
+    const revision = () => element(root, (node) => node.props['data-policies-revision'] !== undefined).props['data-policies-revision']
+    expect(revision()).toBe('0')
+    getGroupUsage.mockClear()
+    reloadApprovals.mockClear()
+    await click(element(root, (node) => node.props['data-refresh'] !== undefined))
+    expect(revision()).toBe('1')
+    expect(getGroupUsage).toHaveBeenCalledOnce()
+    expect(reloadApprovals).toHaveBeenCalledOnce()
   })
 
   it('opens the tab a deep link names', async () => {

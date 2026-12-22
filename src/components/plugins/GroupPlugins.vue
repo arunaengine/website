@@ -33,7 +33,8 @@ import { listInstalls, listPlugins, listRuns, pauseInstall, removeInstall, resum
 import { byPlugin, compareVersions, groupPath, missingRights } from '@/lib/plugins/rules'
 import { INSTALL_STATES, installKey, refusalText, triggerList, uncertain, type InstallKey } from '@/lib/plugins/words'
 
-const props = defineProps<{ groupId: string; groupName: string; realmId: string; isAdmin: boolean }>()
+/** `revision`: the refresh in the page header reads both lists again. */
+const props = defineProps<{ groupId: string; groupName: string; realmId: string; isAdmin: boolean; revision?: number }>()
 const route = useRoute()
 const router = useRouter()
 const group = computed(() => groupPath(props.realmId, props.groupId))
@@ -53,6 +54,10 @@ const plugins = useLoaded(() => [props.groupId], (_key, client) => listPlugins(c
 const listRound = ref(0)
 const installs = useLoaded(() => (props.isAdmin ? [props.groupId, listRound.value] as const : null), ([id], client) => listInstalls(id, client), (key) => key[0])
 const reload = () => void listRound.value++
+watch(() => props.revision, () => {
+  void plugins.reload()
+  reload()
+})
 
 const say = ref<{ tone: 'success' | 'warning' | 'error' | 'info'; text: string; review?: string } | null>(null)
 watch(() => props.groupId, () => (say.value = null))

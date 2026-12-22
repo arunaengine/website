@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // A group's Features tab: what is in effect for the group on each node (any member reads it). A realm
 // admin also sets the group's own setting here, in the same draft as Admin, Features.
-import { computed, onMounted, ref, type Component } from 'vue'
+import { computed, onMounted, ref, watch, type Component } from 'vue'
 import { RouterLink } from 'vue-router'
 import { Ellipsis, RefreshCw, Save } from '@lucide/vue'
 import Button from '@/components/ui/Button.vue'
@@ -21,6 +21,7 @@ import Switch from '@/components/ui/Switch.vue'
 import FeatureList from '@/components/settings/FeatureList.vue'
 import FeaturePolicySave from '@/components/settings/FeaturePolicySave.vue'
 import { useAruna } from '@/composables/useAruna'
+import { reloadFeatures } from '@/composables/aruna/effectiveFeatures'
 import { useFeatureNodes } from '@/composables/useFeatureNodes'
 import { useFeaturePolicy } from '@/composables/useFeaturePolicy'
 import { usePortalFeatures } from '@/composables/usePortalFeatures'
@@ -28,7 +29,8 @@ import type { FeaturePolicy, FeatureState } from '@/lib/api'
 import { endWords, groupSentence, resolveFeature, settingOf } from '@/lib/featurePolicy'
 import { FEATURE_GROUPS, FEATURE_KEEPS, featureInfo, type FeatureInfo } from '@/lib/features'
 
-const props = defineProps<{ groupId: string; groupName: string }>()
+/** `revision`: the refresh in the page header asks every node again; changes not saved stay. */
+const props = defineProps<{ groupId: string; groupName: string; revision?: number }>()
 
 const { isRealmAdmin } = useAruna()
 const policy = useFeaturePolicy()
@@ -40,6 +42,10 @@ const inspecting = ref<FeatureInfo | null>(null)
 const discarding = ref(false)
 
 onMounted(() => {
+  if (isRealmAdmin.value && !draft.value) void policy.load()
+})
+watch(() => props.revision, () => {
+  for (const node of nodes.list.value) void reloadFeatures(props.groupId, node.id)
   if (isRealmAdmin.value && !draft.value) void policy.load()
 })
 

@@ -17,7 +17,8 @@ import { OFFLINE_WRITE_HINT, useConnectivity } from '@/lib/connectivity'
 import { errorMessage, relativeTime } from '@/lib/utils'
 import { ApiError, deleteRepositoryConnector, listRepositoryConnectors, type RepositoryConnector } from '@/lib/api'
 
-const props = defineProps<{ groupId: string; canWrite: boolean }>()
+/** `revision`: the refresh in the page header reads the list again. */
+const props = defineProps<{ groupId: string; canWrite: boolean; revision?: number }>()
 
 const { apiBaseUrl, authToken, sessionEpoch } = useAruna()
 const { writesDisabled } = useConnectivity()
@@ -75,6 +76,7 @@ watch(
   },
   { immediate: true },
 )
+watch(() => props.revision, () => void load())
 
 function openCreate() {
   editing.value = null

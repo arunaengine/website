@@ -21,10 +21,6 @@ const ListShellStub = defineComponent({
   setup: (props, { slots }) => () =>
     h('div', { 'data-state': props.state }, props.state === 'ready' ? [slots.filters?.(), slots.default?.(), slots.footer?.()] : [props.emptyTitle ?? '', props.error ?? '']),
 })
-const HeadingStub = defineComponent({
-  props: { title: String, count: String },
-  setup: (props, { slots }) => () => h('header', { 'data-count': props.count }, [props.title, slots.actions?.()]),
-})
 // A field that hands a chosen or typed value back, by its accessible name.
 const FieldStub = defineComponent({
   inheritAttrs: false,
@@ -49,8 +45,6 @@ const trail = compileClientComponent(new URL('./GroupAuditTrail.vue', import.met
   '@/components/ui/ListShell.vue': moduleDefault(ListShellStub),
   '@/components/ui/NodeLabel.vue': moduleDefault(defineComponent({ props: { nodeId: String }, setup: (p) => () => h('span', p.nodeId) })),
   '@/components/ui/Notice.vue': moduleDefault(Slotted('aside')),
-  '@/components/ui/RefreshButton.vue': moduleDefault(Slotted('button')),
-  '@/components/settings/SectionBar.vue': moduleDefault(defineComponent({ props: { count: String }, setup: (props, { slots }) => () => h('header', { 'data-count': props.count }, [slots.default?.(), slots.actions?.()]) })),
   '@/composables/useAruna': { useAruna: () => ({ listGroupAudit, sessionEpoch: ref(1) }) },
   '@/composables/usePagedList': PagedList,
   '@/composables/useUserDirectory': {
@@ -72,8 +66,8 @@ function page(extra: Partial<AuditPage> = {}): AuditPage {
 
 const mountedApps: Array<{ unmount: () => void }> = []
 
-async function render() {
-  const mounted = await mountApp(trail, { props: { groupId: 'g1' } })
+async function render(revision = ref(0)) {
+  const mounted = await mountApp(defineComponent({ setup: () => () => h(trail, { groupId: 'g1', revision: revision.value }) }))
   mountedApps.push(mounted.app)
   await flush()
   return mounted.root
@@ -84,7 +78,6 @@ async function type(root: Awaited<ReturnType<typeof render>>, label: string, val
   ;(field(root, label).props.onInput as (value: string) => void)(value)
   await flush()
 }
-const count = (root: Awaited<ReturnType<typeof render>>) => element(root, (node) => node.tag === 'header').props['data-count']
 
 afterEach(() => {
   for (const app of mountedApps.splice(0)) app.unmount()
@@ -97,14 +90,20 @@ beforeEach(() => {
 })
 
 describe('group audit trail', () => {
-  it('lists what changed, who changed it and counts a complete trail', async () => {
+  it('lists what changed and who changed it, and reads again on a refresh', async () => {
     listGroupAudit.mockResolvedValue(page())
-    const root = await render()
+    const revision = ref(0)
+    const root = await render(revision)
 
     expect(listGroupAudit).toHaveBeenCalledWith('g1', { documentId: undefined, cursor: undefined, limit: 50 })
     expect(content(root)).toContain('Saved dataset')
     expect(content(root)).toContain('Ada')
-    expect(count(root)).toBe('1 record')
+
+    listGroupAudit.mockResolvedValue(page({ records: [record({ operation: 'delete' })] }))
+    revision.value++
+    await flush()
+    await flush()
+    expect(content(root)).toContain('Deleted dataset')
   })
 
   it('shows a trail that fits one page newest first and keeps the order of a longer one', async () => {
@@ -119,26 +118,23 @@ describe('group audit trail', () => {
     expect(long).toContain('Time, oldest first')
   })
 
-  it('continues the trail with the cursor and only then counts it', async () => {
+  it('continues the trail with the cursor', async () => {
     listGroupAudit.mockResolvedValueOnce(page({ next_cursor: 'c-1' }))
     listGroupAudit.mockResolvedValueOnce(page({ records: [record({ operation: 'delete' })] }))
     const root = await render()
-    expect(count(root)).toBeUndefined()
 
     await click(element(root, (node) => node.tag === 'button' && content(node).includes('Load more')))
     await flush()
 
     expect(listGroupAudit).toHaveBeenLastCalledWith('g1', { documentId: undefined, cursor: 'c-1', limit: 50 })
     expect(content(root)).toContain('Deleted dataset')
-    expect(count(root)).toBe('2 records')
   })
 
-  it('says a partial page may miss records and gives it no count', async () => {
+  it('says a partial page may miss records', async () => {
     listGroupAudit.mockResolvedValue(page({ partial: true, missing_nodes: ['node-b'], missing_overflow: 2 }))
     const root = await render()
 
     expect(content(root)).toContain('3 nodes did not answer, so records may be missing.')
-    expect(count(root)).toBeUndefined()
     expect(content(root)).not.toContain('Load more')
   })
 

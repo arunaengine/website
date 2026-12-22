@@ -85,6 +85,7 @@ beforeAll(async () => {
     '@/components/ui/Spinner.vue': moduleDefault(Empty),
     '@/components/settings/FeaturePolicySave.vue': moduleDefault(defineComponent((_, { expose }) => (expose({ openReview }), () => null))),
     '@/composables/useAruna': { useAruna: () => ({ isRealmAdmin }) },
+    '@/composables/aruna/effectiveFeatures': { reloadFeatures: vi.fn() },
     '@/composables/useFeatureNodes': { useFeatureNodes: () => nodeStub },
     '@/composables/useFeaturePolicy': composable,
     '@/composables/usePortalFeatures': { usePortalFeatures: () => ({ hidden: () => false, olderMap: ref({}) }) },

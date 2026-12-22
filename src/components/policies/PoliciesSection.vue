@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import Button from '@/components/ui/Button.vue'
-import RefreshButton from '@/components/ui/RefreshButton.vue'
 import SectionBar from '@/components/settings/SectionBar.vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
@@ -17,7 +16,6 @@ import { Braces, ChevronDown, FlaskConical, Gavel, Plus, Save, Toolbox } from '@
 import { ApiError, apiErrorMessage } from '@/lib/api'
 import { OFFLINE_WRITE_HINT, useConnectivity } from '@/lib/connectivity'
 import { isPoliciesUnsupported, isStaleWrite, usePolicies } from '@/composables/usePolicies'
-import { useRefresh } from '@/composables/useRefresh'
 import {
   MAX_POLICIES_PER_SCOPE,
   POLICY_VARIABLES,
@@ -27,7 +25,7 @@ import {
   type Policy,
 } from '@/lib/policies'
 
-/** `revision`: the page header reloads this section, which then shows no reload button of its own. */
+/** `revision`: the refresh in the page header reads this section again. */
 const props = defineProps<{ scope: 'realm' | 'group'; groupId?: string; canAdmin: boolean; revision?: number }>()
 
 // The page reads what holds together with this set again.
@@ -105,12 +103,6 @@ async function load(): Promise<boolean> {
     if (seq === loadSeq) loading.value = false
   }
 }
-
-const { busy: reloadBusy, refresh: onReload } = useRefresh(async () => {
-  emit('read')
-  await load()
-})
-const spinning = computed(() => reloadBusy.value || loading.value)
 
 watch(() => [props.scope, props.groupId], () => void load(), { immediate: true })
 // Unsaved edits stay when the page is refreshed.
@@ -202,16 +194,15 @@ const lists = computed(() => {
 
     <template v-else>
     <SectionRow v-if="bare" :title="heading" :icon="Gavel">
-      <template v-if="scope === 'realm' && canAdmin && !atCap" #actions><Button size="sm" @click="addPolicy"><Plus class="h-3.5 w-3.5" /> New policy</Button></template>
+      <template v-if="canAdmin && !atCap" #actions><Button size="sm" @click="addPolicy"><Plus class="h-3.5 w-3.5" /> New policy</Button></template>
     </SectionRow>
     <SectionHeading v-else :title="heading" :icon="Gavel" :level="3" :count="draft.length ? `${lists.on.length} active` : 'None'">
       <template v-if="scope === 'realm' && canAdmin && !atCap" #actions><Button size="sm" @click="addPolicy"><Plus class="h-3.5 w-3.5" /> New policy</Button></template>
     </SectionHeading>
-    <!-- The group page has its actions in the row of tabs. -->
-    <SectionBar v-if="scope === 'group'" name="request policies">
+    <!-- The group page has its actions in the row of tabs; an empty list keeps its one button in its row. -->
+    <SectionBar v-if="scope === 'group' && !bare && canAdmin && !atCap" name="request policies">
       <template #actions>
-        <RefreshButton :busy="spinning" sr-label="Reload the policies" @click="onReload" />
-        <Button v-if="canAdmin && !atCap" size="sm" @click="addPolicy"><Plus class="h-3.5 w-3.5" /> New policy</Button>
+        <Button size="sm" @click="addPolicy"><Plus class="h-3.5 w-3.5" /> New policy</Button>
       </template>
     </SectionBar>
     <div v-if="!bare" class="surface overflow-hidden">

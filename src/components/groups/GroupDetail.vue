@@ -4,6 +4,7 @@ import OverviewCell from '@/components/dashboard/OverviewCell.vue'
 import ShareNames from '@/components/dashboard/ShareNames.vue'
 import RecentRunsCard from '@/components/dashboard/RecentRunsCard.vue'
 import Button from '@/components/ui/Button.vue'
+import RefreshButton from '@/components/ui/RefreshButton.vue'
 import CopyButton from '@/components/ui/CopyButton.vue'
 import Pagination from '@/components/ui/Pagination.vue'
 import NextStep from '@/components/ui/NextStep.vue'
@@ -51,10 +52,11 @@ import TabsTrigger from '@/components/ui/TabsTrigger.vue'
 import TabsContent from '@/components/ui/TabsContent.vue'
 import { computed, nextTick, provide, ref, watch, type Component } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
-import { Activity, Cable, ChartArea, ChevronDown, ChevronRight, ClipboardCheck, Copy, Ellipsis, FileJson2, Files, Gavel, HardDrive, IdCard, Inbox, Key, LayoutDashboard, ListChecks, LogOut, Package, Pencil, Plug, ScrollText, SlidersHorizontal, Table2, Trash2, UserPlus, Users, Workflow } from '@lucide/vue'
+import { Activity, Cable, ChartArea, ChevronDown, ChevronRight, ClipboardCheck, Copy, Ellipsis, FileJson2, Files, Gavel, HardDrive, IdCard, Inbox, Key, LayoutDashboard, ListChecks, LogOut, Package, Pencil, Plug, RefreshCw, ScrollText, SlidersHorizontal, Table2, Trash2, UserPlus, Users, Workflow } from '@lucide/vue'
 import { useAruna } from '@/composables/useAruna'
 import { crateTypeOf } from '@/lib/crateType'
 import { useJoinRequests } from '@/composables/useJoinRequests'
+import { useRefresh } from '@/composables/useRefresh'
 import { usePortalFeatures } from '@/composables/usePortalFeatures'
 import { hasGroupWrite } from '@/lib/groupAdmin'
 import { writesInGroup } from '@/composables/useWorkflowCatalog'
@@ -348,13 +350,27 @@ const tab = computed({
   },
 })
 
-async function reload() {
+// The refresh in the page header reads the group and the open tab again. The figures stay until the
+// answers are here, and a section keeps changes that are not saved.
+const panelRevision = ref(0)
+const { busy: refreshBusy, refresh: onRefresh } = useRefresh(() => {
+  panelRevision.value++
+  tokensKey.value++
+  approvals.reload()
+  return readGroup()
+})
+
+function reload() {
+  usage.value = null
+  docs.value = null
+  return readGroup()
+}
+
+async function readGroup() {
   const seq = ++reloadSeq
   loadingDetail.value = true
   loadError.value = null
-  usage.value = null
   usageError.value = null
-  docs.value = null
   docsError.value = null
   // The four sections load together and the detail renders once they settled,
   // so nothing pops in behind an already visible panel.
@@ -598,6 +614,8 @@ async function leave() {
           </Button>
           <!-- The Overview leads with the request itself. -->
           <JoinRequestButton v-if="!mayJoin || tab !== 'stats'" :group-id="group.group_id" :group-name="group.display_name" primary />
+          <!-- On a phone it is an entry of the menu, where there is one. -->
+          <RefreshButton :busy="refreshBusy" :class="isMember || canAdminGroup ? 'max-sm:hidden' : ''" @click="onRefresh" />
           <DropdownMenu v-if="isMember || canAdminGroup">
             <DropdownMenuTrigger as-child>
               <Button variant="outline" size="icon-sm" aria-label="More group actions" title="More actions" :disabled="saving || leaving" :aria-busy="leaving">
@@ -605,6 +623,7 @@ async function leave() {
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" class="w-52">
+              <DropdownMenuItem class="sm:hidden" :disabled="refreshBusy" @click="onRefresh"><RefreshCw class="h-3.5 w-3.5" /> Refresh</DropdownMenuItem>
               <DropdownMenuItem v-if="canAdminGroup" class="sm:hidden" @click="renameOpen = true"><Pencil class="h-3.5 w-3.5" /> Rename group</DropdownMenuItem>
               <DropdownMenuItem v-if="isMember" @click="leave"><LogOut class="h-3.5 w-3.5" /> Leave group</DropdownMenuItem>
               <DropdownMenuItem
@@ -869,20 +888,22 @@ async function leave() {
               v-if="shown('connectors') || !sourcesVisible || connectorLinked"
               :group-id="group.group_id"
               :can-write="canWriteData"
+              :revision="panelRevision"
               @count="connectorCount = $event"
             />
             <RepositoriesSection
               v-if="shown('repositories') || !sourcesVisible"
               :group-id="group.group_id"
               :can-write="canWriteMeta"
+              :revision="panelRevision"
             />
           </div>
         </TabsContent>
 
         <TabsContent v-if="policiesTabVisible" value="policies" class="mt-0">
           <div class="space-y-8">
-            <PoliciesSection scope="group" :group-id="group.group_id" :can-admin="canAdminGroup" @read="policyReads++">
-              <EffectivePolicies :group-id="group.group_id" :revision="policyReads" />
+            <PoliciesSection scope="group" :group-id="group.group_id" :can-admin="canAdminGroup" :revision="panelRevision" @read="policyReads++">
+              <EffectivePolicies :group-id="group.group_id" :revision="policyReads + panelRevision" />
             </PoliciesSection>
           </div>
         </TabsContent>
@@ -894,6 +915,7 @@ async function leave() {
               :group-name="group.display_name"
               :dataset-bucket="group.dataset_location?.bucket ?? null"
               :can-admin="canAdminStorage"
+              :revision="panelRevision"
               :focus-link="typeof route.query.link === 'string' ? route.query.link : null"
               @count="backendCount = $event"
               @backends="(groupBackends = $event), storageTick++"
@@ -903,7 +925,7 @@ async function leave() {
         </TabsContent>
 
         <TabsContent v-if="canAdminGroup" value="audit" class="mt-0">
-          <GroupAuditTrail v-if="tab === 'audit'" :group-id="group.group_id" :titles="datasetTitles" />
+          <GroupAuditTrail v-if="tab === 'audit'" :group-id="group.group_id" :titles="datasetTitles" :revision="panelRevision" />
         </TabsContent>
 
         <TabsContent v-if="isMember" value="approvals" class="mt-0">
@@ -911,15 +933,15 @@ async function leave() {
         </TabsContent>
 
         <TabsContent v-if="featuresVisible" value="features" class="mt-0">
-          <GroupFeatures v-if="tab === 'features'" :group-id="group.group_id" :group-name="group.display_name" />
+          <GroupFeatures v-if="tab === 'features'" :group-id="group.group_id" :group-name="group.display_name" :revision="panelRevision" />
         </TabsContent>
 
         <TabsContent v-if="isMember" value="plugins" class="mt-0">
-          <GroupPlugins v-if="tab === 'plugins'" :group-id="group.group_id" :group-name="group.display_name ?? group.group_id" :realm-id="group.realm_id" :is-admin="canAdminGroup" />
+          <GroupPlugins v-if="tab === 'plugins'" :group-id="group.group_id" :group-name="group.display_name ?? group.group_id" :realm-id="group.realm_id" :is-admin="canAdminGroup" :revision="panelRevision" />
         </TabsContent>
 
         <TabsContent v-if="canAdminGroup" value="secrets" class="mt-0">
-          <SecretsPanel v-if="tab === 'secrets'" scope="group" :group-id="group.group_id" :can-write="canAdminGroup" />
+          <SecretsPanel v-if="tab === 'secrets'" scope="group" :group-id="group.group_id" :can-write="canAdminGroup" :revision="panelRevision" />
         </TabsContent>
       </Tabs>
     </template>

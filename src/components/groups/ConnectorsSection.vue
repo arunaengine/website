@@ -25,7 +25,8 @@ import { errorMessage, relativeTime } from '@/lib/utils'
 import { ApiError, type ConnectorCheckResponse, type SourceConnectorSummary } from '@/lib/api'
 import Spinner from '@/components/ui/Spinner.vue'
 
-const props = defineProps<{ groupId: string; canWrite: boolean }>()
+/** `revision`: the refresh in the page header reads the list again. */
+const props = defineProps<{ groupId: string; canWrite: boolean; revision?: number }>()
 const emit = defineEmits<{ (e: 'count', count: number): void }>()
 
 const { listGroupConnectors, deleteGroupConnector, checkGroupConnector, saving } = useAruna()
@@ -74,6 +75,7 @@ watch(
   },
   { immediate: true },
 )
+watch(() => props.revision, () => void load())
 
 function openCreate() {
   editing.value = null

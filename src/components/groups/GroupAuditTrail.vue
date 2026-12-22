@@ -12,9 +12,7 @@ import ListPager from '@/components/ui/ListPager.vue'
 import ListShell from '@/components/ui/ListShell.vue'
 import NodeLabel from '@/components/ui/NodeLabel.vue'
 import Notice from '@/components/ui/Notice.vue'
-import RefreshButton from '@/components/ui/RefreshButton.vue'
 import Select from '@/components/ui/Select.vue'
-import SectionBar from '@/components/settings/SectionBar.vue'
 import { useAruna } from '@/composables/useAruna'
 import { usePagedList } from '@/composables/usePagedList'
 import { useUserDirectory } from '@/composables/useUserDirectory'
@@ -26,6 +24,8 @@ const props = defineProps<{
   groupId: string
   /** Titles of datasets the page already knows, by id; another dataset shows its id. */
   titles?: Record<string, string>
+  /** The refresh in the page header reads the trail again. */
+  revision?: number
 }>()
 
 const PAGE_SIZE = 50
@@ -62,11 +62,6 @@ const state = computed<'loading' | 'error' | 'empty' | 'ready'>(() => {
   if (loadError.value) return 'error'
   return records.value.length ? 'ready' : 'empty'
 })
-// Only a complete trail has a count; a partial page or a further page leaves it open.
-const count = computed(() =>
-  state.value === 'ready' && !cursor.value && !partial.value ? `${records.value.length} ${records.value.length === 1 ? 'record' : 'records'}` : undefined,
-)
-
 // Fixed by the first page, so loading more never turns the list around.
 const newestFirst = ref(true)
 const rows = computed(() => (newestFirst.value ? [...records.value].reverse() : records.value))
@@ -140,6 +135,7 @@ watch([() => props.groupId, dataset, sessionEpoch], () => {
   text.value = action.value = person.value = ''
   void load()
 }, { immediate: true })
+watch(() => props.revision, () => void load())
 
 function filterDataset(id: string) {
   const query = { ...route.query }
@@ -159,14 +155,8 @@ function userName(userId: string): string {
 
 <template>
   <section aria-label="Audit trail">
-    <SectionBar name="the audit trail" :count="count">
-      <template #actions>
-        <RefreshButton :busy="loading" sr-label="Reload the audit trail" @click="load()" />
-      </template>
-    </SectionBar>
-
     <Notice v-if="partial" tone="warning" class="mb-3">
-      {{ missingNodes === 1 ? '1 node' : `${missingNodes} nodes` }} did not answer, so records may be missing. Reload to ask again.
+      {{ missingNodes === 1 ? '1 node' : `${missingNodes} nodes` }} did not answer, so records may be missing. Refresh to ask again.
     </Notice>
     <Notice v-if="dataset" tone="info" class="mb-3">
       <span class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
