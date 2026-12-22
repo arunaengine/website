@@ -92,7 +92,11 @@ async function listByState(session, label) {
   const names = await page.locator('tr[data-workflow-row]').evaluateAll((rows) => rows.map((entry) => entry.getAttribute('data-workflow-row')))
   step(`${label} finds a paused workflow by its state`, names.length === 1 && names[0] === 'Ingest new reads' && page.url().includes('state=paused'), names.join(', '))
   await visit(session, '/app/compute?tab=workflows&state=waiting_for_approval', `${label}-workflows-waiting`)
-  step(`${label} opens the list filtered from the address`, (await text(row(page, 'Count genes in office hours'))).includes('Waits for its first approval') && (await page.locator('tr[data-workflow-row]').count()) === 1)
+  const filtered = await text(row(page, 'Count genes in office hours'))
+  const rows = await page.locator('tr[data-workflow-row]').count()
+  // A change that waits counts with the first approvals, so the chip and the approvals name one number.
+  const change = await text(row(page, 'Archive quality reports'))
+  step(`${label} opens the list filtered from the address`, filtered.includes('Waits for its first approval') && change.includes('A change waits for approval') && rows === 2, `${rows} rows`)
   step(`${label} gets no Run on a workflow that starts by itself`, (await row(page, 'Count genes in office hours').getByRole('link', { name: 'Run' }).count()) === 0)
 }
 
@@ -104,7 +108,10 @@ async function runsList(session, label) {
   await page.keyboard.press('Escape')
   await session.idle()
   const waiting = page.locator('tr[data-start-run="waiting_for_approval"]').first()
-  step(`${label} sees a start with what started it`, (await text(waiting)).includes('started it with the Run button') && (await text(waiting)).includes('1 of 4 steps completed'))
+  // The row shortens "Started by" to "By"; the whole sentence is its tooltip.
+  const origin = await waiting.getByTitle(/^Started by /).count()
+  const said = (await text(waiting)).replace(/\s+/g, ' ')
+  step(`${label} sees a start with what started it`, origin === 1 && / By \S/.test(said) && said.includes('1 of 4 steps completed'), said.slice(0, 160))
   await page.goto(`${base}/app/compute?tab=runs`)
   await session.idle()
   await page.getByRole('button', { name: /^State:/ }).click()
