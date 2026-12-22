@@ -282,6 +282,12 @@ function deferred<T>() {
   return { promise, resolve }
 }
 
+/** A new profile starts with its group only, so publishing it for everyone is a choice of its own. */
+async function fillPublic(root: Parameters<typeof content>[0]) {
+  await fillBasics(root)
+  await click(button(root, 'Toggle visibility'))
+}
+
 async function fillBasics(root: Parameters<typeof content>[0]) {
   await typeValue(input(root, 'data-field', 'name'), 'Example profile')
   await typeValue(input(root, 'data-field', 'description'), 'What this profile requires.')
@@ -324,7 +330,7 @@ describe('ProfileNewView create', () => {
     const mounted = await mountApp(ProfileNewView)
     expect(content(mounted.root)).toContain('New profile')
 
-    await fillBasics(mounted.root)
+    await fillPublic(mounted.root)
     await click(button(mounted.root, 'Next'))
     await click(button(mounted.root, 'Add entity rule'))
     expect(content(mounted.root)).toContain('Entity rules 2')
@@ -371,7 +377,7 @@ describe('ProfileNewView create', () => {
       profiles.value = []
       if (!scenario.late) scenario.setup()
       const mounted = await mountApp(ProfileNewView)
-      await fillBasics(mounted.root)
+      await fillPublic(mounted.root)
       await click(button(mounted.root, 'Next'))
       await click(button(mounted.root, 'Next'))
       if (scenario.late) {
@@ -410,7 +416,7 @@ describe('ProfileNewView create', () => {
     s3Endpoint.value = 'https://s3.test'
     profiles.value = []
     const mounted = await mountApp(ProfileNewView)
-    await fillBasics(mounted.root)
+    await fillPublic(mounted.root)
     await click(button(mounted.root, 'Next'))
     await click(button(mounted.root, 'Next'))
     expect(content(mounted.root)).toContain('Every file in this bucket becomes public, including files outside this folder')
@@ -424,10 +430,9 @@ describe('ProfileNewView create', () => {
     mounted.app.unmount()
   })
 
-  it('creates a group profile without a storage session', async () => {
+  it('starts with the group only and creates it without a storage session', async () => {
     const mounted = await mountApp(ProfileNewView)
     await fillBasics(mounted.root)
-    await click(button(mounted.root, 'Toggle visibility'))
     await click(button(mounted.root, 'Next'))
     await click(button(mounted.root, 'Next'))
 
@@ -765,7 +770,7 @@ describe('ProfileNewView draft guard', () => {
 
   it('leaves on discard, and leaves silently after a submit', async () => {
     const mounted = await mountApp(ProfileNewView)
-    await fillBasics(mounted.root)
+    await fillPublic(mounted.root)
 
     const leaving = leaveGuard?.()
     await flush()
