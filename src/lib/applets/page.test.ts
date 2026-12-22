@@ -65,16 +65,16 @@ describe('the files of an applet built by hand', () => {
 
   it('measures the commit the node takes against its limit', () => {
     const files = appletFiles(chart, 'Yield', table())
-    expect(commitBytes(files, 'm')).toBeLessThan(MAX_BODY)
+    expect(commitBytes(encodedFiles(files), 'm')).toBeLessThan(MAX_BODY)
     expect(atob(encodedFiles({ 'a.txt': 'Größe' })['a.txt']!)).toBe(String.fromCharCode(...new TextEncoder().encode('Größe')))
     const big = { ...table(), skipped: 0, bytes: 0, rows: Array.from({ length: 40_000 }, (_, index) => [`S${index}`, 'control', '1', '12.5', '2026-01-10']) }
-    expect(commitBytes(appletFiles(chart, 'Yield', big), 'm')).toBeGreaterThan(MAX_BODY)
+    expect(commitBytes(encodedFiles(appletFiles(chart, 'Yield', big)), 'm')).toBeGreaterThan(MAX_BODY)
   })
 
   it('stops a file whose rows do not fit one save, at the exact edge, and says what to do', () => {
     const tableSpec: AppletSpec = { ...newSpec(), kind: 'table', source: { type: 'file', bucket: 'b', key: 'big.csv', node: null }, columns: ['sample_id', 'condition', 'replicate', 'yield_g', 'collected'] }
     const csv = (rows: number) => `sample_id,condition,replicate,yield_g,collected\n${Array.from({ length: rows }, (_, index) => `S${index},control,1,12.5,2026-01-10`).join('\n')}\n`
-    const fits = (rows: number) => sizeProblem(appletFiles(tableSpec, 'Big', readTable(csv(rows), 'big.csv') as FileTable), 'm', { key: 'big.csv', bytes: csv(rows).length })
+    const fits = (rows: number) => sizeProblem(encodedFiles(appletFiles(tableSpec, 'Big', readTable(csv(rows), 'big.csv') as FileTable)), 'm', { key: 'big.csv', bytes: csv(rows).length })
     let low = 1
     let high = 60_000
     while (high - low > 1) {

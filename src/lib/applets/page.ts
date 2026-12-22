@@ -4,6 +4,7 @@
 import type { AppletSpec, ChartSpec } from './spec'
 import { specText } from './spec'
 import { formatBinary } from '@/lib/utils'
+import { appFiles, type BuilderState } from './steps'
 import { COLUMN_WORDS, type Column, type FileTable } from './table'
 
 /** The rows a version ships: only the columns the page uses. */
@@ -254,21 +255,28 @@ export function encodedFiles(files: Record<string, string>): Record<string, stri
   return Object.fromEntries(Object.entries(files).map(([path, text]) => [path, base64(text)]))
 }
 
-/** The bytes of the commit request that carries these files; the node takes at most MAX_BODY. */
+/** What Save commits below APPLET_ROOT, as base64: a web app's own files, or the page made from the spec. */
+export function savedFiles(state: Pick<BuilderState, 'spec' | 'files'>, name: string, table: FileTable | null): Record<string, string> {
+  if (state.spec.kind !== 'app') return encodedFiles(appletFiles(state.spec, name, table))
+  return { ...appFiles({ files: state.files, name }), ...encodedFiles({ 'applet.json': specText(state.spec) }) }
+}
+
+/** The bytes of the commit request that carries these files as base64; the node takes at most MAX_BODY. */
 export function commitBytes(files: Record<string, string>, message: string): number {
-  const body = { base: '0'.repeat(40), message, files: encodedFiles(files) }
+  const body = { base: '0'.repeat(40), message, files }
   return new TextEncoder().encode(JSON.stringify(body)).length
 }
 
 /** The node's limit for one request body (aruna_core::listener::MAX_BODY_SIZE). */
 export const MAX_BODY = 1024 * 1024
 
-/** Why the applet's files cannot be saved in one commit, with the file's size; null when they fit. */
+/** Why the applet's files, as base64, cannot be saved in one commit; null when they fit. */
 export function sizeProblem(files: Record<string, string>, message: string, file: { key: string; bytes: number } | null): string | null {
   const bytes = commitBytes(files, message)
   if (bytes <= MAX_BODY) return null
   const what = file ? `${file.key} holds ${formatBinary(file.bytes)}. ` : ''
   const exact = (value: number) => `${formatBinary(value)} (${value.toLocaleString('en-US')}\u00a0bytes)`
+  if (!file) return `The files take ${exact(bytes)} to save, and the node takes at most ${exact(MAX_BODY)} at once. Save the starter app, then push the larger files with Git.`
   return `${what}With the rows it ships, the applet's files take ${exact(bytes)} to save, and the node takes at most ${exact(MAX_BODY)} at once. Choose a smaller file, or fewer columns.`
 }
 

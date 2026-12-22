@@ -4,6 +4,7 @@
 import type { AppletAccess } from '@/lib/api/applets'
 import { newForm, slugOf, type AppletSpec, type ChartSpec, type ChartType, type FileSource, type SpecKind } from './spec'
 import { chartFits, chartProposals, grouping, CHART_WORDS, type FileTable } from './table'
+import { contentText, editedFiles, fileLines, FIRST_PAGE, starterFiles, type WebEdit, type WebFiles } from './web'
 
 /** What the builder holds besides the spec: the name and where the applet goes, all asked last. */
 export interface BuilderState {
@@ -14,6 +15,8 @@ export interface BuilderState {
   dataset: string | null
   /** The node that hosts it; null is the connected node. */
   node: string | null
+  /** The files of a web app; null is the starter app, which takes the name of the applet. */
+  files: WebFiles | null
 }
 
 export type PartKey = 'type' | 'data' | 'who' | 'name'
@@ -24,7 +27,13 @@ export const PARTS: ReadonlyArray<{ key: PartKey; head: string }> = [
   { key: 'name', head: 'Name' },
 ]
 
+/** The kind offered as chosen until a person picks another. */
+export const FIRST_KIND: SpecKind = 'app'
+/** The word of a part; a web app has files where the other kinds have data. */
+export const partHead = (index: number, kind: SpecKind | null) => (index === 1 && (kind ?? FIRST_KIND) === 'app' ? 'Files' : PARTS[index]!.head)
+
 export const KIND_CHOICES: Record<SpecKind, string> = {
+  app: 'A web app with its own pages and code',
   chart: 'Shows a file as a chart',
   table: 'Shows a file as a table people can search',
   form: 'Takes uploads',
@@ -56,14 +65,17 @@ export interface PartNames {
 }
 
 /** One place of the form, by the label the form shows for it. */
-export type Place = 'What it does' | 'File' | 'Chart' | 'Across' | 'Value' | 'Split by' | 'People may filter by' | 'Columns' | 'Uploads go to' | 'Folder' | 'Starts for each upload' | 'People fill in' | 'Files per upload' | 'Access' | 'Name' | 'Address' | 'Source kept in' | 'Node'
+export type Place = 'What it does' | 'Files' | 'File' | 'Chart' | 'Across' | 'Value' | 'Split by' | 'People may filter by' | 'Columns' | 'Uploads go to' | 'Folder' | 'Starts for each upload' | 'People fill in' | 'Files per upload' | 'Access' | 'Name' | 'Address' | 'Source kept in' | 'Node'
 
 export const PART_PLACES: Record<number, Place[]> = {
   0: ['What it does'],
-  1: ['File', 'Uploads go to', 'Folder', 'Starts for each upload', 'Chart', 'Across', 'Value', 'Split by', 'People may filter by', 'Columns', 'People fill in', 'Files per upload'],
+  1: ['Files', 'File', 'Uploads go to', 'Folder', 'Starts for each upload', 'Chart', 'Across', 'Value', 'Split by', 'People may filter by', 'Columns', 'People fill in', 'Files per upload'],
   2: ['Access'],
   3: ['Name', 'Address', 'Source kept in', 'Node'],
 }
+
+/** The files a web app has now, the starter app's while none are chosen. */
+export const appFiles = (state: Pick<BuilderState, 'files' | 'name'>): WebFiles => state.files ?? starterFiles(state.name)
 
 const list = (values: string[], none: string) => (values.length ? values.join(', ') : none)
 
@@ -72,6 +84,7 @@ export function placesOf(state: BuilderState, names: PartNames): Partial<Record<
   const { spec } = state
   const out: Partial<Record<Place, string>> = {}
   if (spec.kind) out['What it does'] = KIND_CHOICES[spec.kind]
+  if (spec.kind === 'app') out.Files = state.files ? list(Object.keys(state.files).sort(), 'None') : 'Starter app'
   if (spec.source?.type === 'file' && spec.kind !== 'form') out.File = `${spec.source.key} in ${spec.source.bucket}`
   if (spec.kind === 'chart' && spec.chart) {
     out.Chart = CHART_WORDS[spec.chart.type]
@@ -102,6 +115,8 @@ export function changeLines(before: BuilderState, after: BuilderState, names: Pa
   const was = placesOf(before, names)
   const now = placesOf(after, names)
   return Object.values(PART_PLACES).flat().flatMap((place) => {
+    // Files are told one by one, so an edit inside a file is never approved unseen.
+    if (place === 'Files' && was.Files !== undefined && now.Files !== undefined) return fileLines(appFiles({ ...before, name: after.name }), appFiles(after))
     if (was[place] === now[place]) return []
     if (now[place] === undefined) return [`${place}: not set, was ${was[place]}`]
     return [`${place}: ${now[place]}${was[place] === undefined ? '' : `, was ${was[place]}`}`]
@@ -111,13 +126,13 @@ export function changeLines(before: BuilderState, after: BuilderState, names: Pa
 /** The line a part reads in the summary: its places, joined. */
 export function partWords(state: BuilderState, index: number, names: PartNames): string {
   const places = placesOf(state, names)
-  const words = PART_PLACES[index]!.filter((place) => places[place] !== undefined).map((place) => (index === 0 || index === 2 ? places[place]! : `${place}: ${places[place]}`))
+  const words = PART_PLACES[index]!.filter((place) => places[place] !== undefined).map((place) => (index === 0 || index === 2 || place === 'Files' ? places[place]! : `${place}: ${places[place]}`))
   return words.join('. ') || 'Not chosen yet'
 }
 
 // ── The one function that changes the state ──────────────────────────────────
 
-export type ChangePart = 'data' | 'look' | 'access' | 'name'
+export type ChangePart = 'data' | 'files' | 'look' | 'access' | 'name'
 
 export interface DataInput {
   kind: SpecKind
@@ -134,6 +149,11 @@ export interface LookInput {
   filters?: string[]
   fields?: string[]
   files?: number
+}
+
+/** The files of a web app: a whole folder, null for the starter app, or an edit of what it has. */
+export interface FilesInput extends WebEdit {
+  folder?: WebFiles | null
 }
 
 export interface NameInput {
@@ -161,6 +181,14 @@ export interface ChangeContext {
   slugTyped: boolean
 }
 
+function filesChange(state: BuilderState, input: FilesInput): BuilderState | string {
+  if (state.spec.kind !== 'app') return 'Only a web app has files of its own. Choose the web app first.'
+  if (input.folder !== undefined) return { ...state, files: input.folder }
+  if (!input.set?.length && !input.remove?.length) return 'Name the files to write or remove.'
+  const files = editedFiles(appFiles(state), input)
+  return typeof files === 'string' ? files : { ...state, files }
+}
+
 function fileDefaults(spec: AppletSpec, kind: 'chart' | 'table', source: FileSource, table: FileTable): AppletSpec {
   const chart = kind === 'chart' ? (chartProposals(table)[0]?.chart ?? null) : null
   return { ...spec, kind, source, chart, columns: kind === 'table' ? table.columns.map((column) => column.name) : [], filters: [], form: null }
@@ -168,6 +196,7 @@ function fileDefaults(spec: AppletSpec, kind: 'chart' | 'table', source: FileSou
 
 function dataChange(state: BuilderState, input: DataInput, context: ChangeContext): AppletSpec | string {
   const spec = state.spec
+  if (input.kind === 'app') return spec.kind === 'app' ? spec : { ...spec, kind: 'app', source: null, chart: null, columns: [], filters: [], form: null }
   if (input.kind === 'form') {
     const form = spec.kind === 'form' && spec.form ? spec.form : newForm()
     const bucket = input.bucket ?? form.bucket
@@ -190,6 +219,7 @@ function dataChange(state: BuilderState, input: DataInput, context: ChangeContex
 
 function lookChange(spec: AppletSpec, input: LookInput, context: ChangeContext): AppletSpec | string {
   let next = spec
+  if (spec.kind === 'app') return 'A web app looks as its own files say. Change its files instead.'
   if (spec.kind === 'form') {
     const form = spec.form ?? newForm()
     if (input.files !== undefined && input.files !== 1 && input.files !== 2) return 'An upload takes one or two files.'
@@ -254,8 +284,9 @@ export function changed(state: BuilderState, part: ChangePart, input: unknown, c
     if (!['private', 'group_members', 'public'].includes(access)) return 'Access is private, group_members or public.'
     return { ...state, spec: { ...state.spec, access } }
   }
+  if (part === 'files') return filesChange(state, given as FilesInput)
   if (part === 'data') {
-    if (!(['chart', 'table', 'form'] as unknown[]).includes(given.kind)) return 'Say what it does: chart, table or form.'
+    if (!(['app', 'chart', 'table', 'form'] as unknown[]).includes(given.kind)) return 'Say what it does: app, chart, table or form.'
     const spec = dataChange(state, given as unknown as DataInput, context)
     return typeof spec === 'string' ? spec : { ...state, spec }
   }
@@ -269,6 +300,7 @@ export function partDone(state: BuilderState, index: number, table: FileTable | 
   const { spec } = state
   if (index === 0) return Boolean(spec.kind)
   if (index === 1) {
+    if (spec.kind === 'app') return !state.files || FIRST_PAGE in state.files
     if (spec.kind === 'form' ? !spec.form?.bucket : !spec.source || !table) return false
     if (spec.kind === 'chart') return Boolean(spec.chart && table && chartFits(table, spec.chart))
     if (spec.kind === 'table') return spec.columns.length > 0
@@ -279,7 +311,7 @@ export function partDone(state: BuilderState, index: number, table: FileTable | 
 }
 
 /** A name proposal from what the applet shows; the person changes it freely. */
-export function proposedNames(spec: AppletSpec): string[] {
+export function proposedNames(spec: AppletSpec, files: WebFiles | null = null): string[] {
   const words = (value: string) => value.replace(/[_-]+/g, ' ').trim()
   const cap = (value: string) => value.charAt(0).toUpperCase() + value.slice(1)
   if (spec.kind === 'chart' && spec.chart) return [cap(`${words(spec.chart.y)} per ${words(spec.chart.x)}`), cap(`${words(spec.chart.y)} chart`)]
@@ -288,5 +320,7 @@ export function proposedNames(spec: AppletSpec): string[] {
     return [cap(`${file} table`), cap(file)]
   }
   if (spec.kind === 'form' && spec.form?.bucket) return [`Upload to ${spec.form.bucket}`, spec.form.files === 2 ? 'Read pair upload' : 'File upload']
-  return ['New applet']
+  const page = spec.kind === 'app' ? files?.[FIRST_PAGE] : undefined
+  const title = page === undefined ? '' : (/<title[^>]*>([^<]*)<\/title>/i.exec(contentText(page) ?? '')?.[1] ?? '').trim()
+  return [title || 'New applet']
 }

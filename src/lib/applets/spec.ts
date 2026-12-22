@@ -3,7 +3,8 @@
 // pages read no group data at open, so a chart or table shows the rows taken when it was released.
 import type { AppletAccess, GrantsInput } from '@/lib/api/applets'
 
-export type SpecKind = 'chart' | 'table' | 'form'
+/** `app` is a whole web app with files of its own; the others are pages the builder writes. */
+export type SpecKind = 'app' | 'chart' | 'table' | 'form'
 export type ChartType = 'bar' | 'line' | 'scatter'
 
 export interface TableSource {
@@ -55,6 +56,7 @@ export interface AppletSpec {
 }
 
 export const KIND_WORDS: Record<SpecKind, string> = {
+  app: 'A web app',
   chart: 'A chart of a table',
   table: 'A table people can search',
   form: 'An upload form',
@@ -84,7 +86,7 @@ export function newForm(): FormSpec {
 
 /** The first step that still needs an answer; null when every step is answered. */
 export function openStep(spec: AppletSpec, name: string): SpecStep | null {
-  if (!spec.kind || (spec.kind !== 'form' && !spec.source)) return 'data'
+  if (!spec.kind || (spec.kind !== 'form' && spec.kind !== 'app' && !spec.source)) return 'data'
   if (spec.kind === 'chart' && !spec.chart) return 'look'
   if (spec.kind === 'form' && !spec.form?.bucket) return 'look'
   return name.trim() ? null : 'name'

@@ -24,7 +24,7 @@ const CONTEXT: ChangeContext = {
   slugTyped: false,
 }
 
-const empty = (): BuilderState => ({ spec: newSpec(), name: '', slug: '', dataset: null, node: null })
+const empty = (): BuilderState => ({ spec: newSpec(), name: '', slug: '', dataset: null, node: null, files: null })
 
 function apply(state: BuilderState, part: Parameters<typeof changed>[1], input: unknown, context: Partial<ChangeContext> = {}): BuilderState {
   const next = changed(state, part, input, { ...CONTEXT, ...context })
@@ -48,7 +48,7 @@ describe('applet builder changes', () => {
   it('refuses a bucket outside the group and a workflow without an Applet trigger', () => {
     expect(changed(empty(), 'data', { kind: 'form', bucket: 'elsewhere' }, CONTEXT)).toBe('elsewhere is no bucket of this group.')
     expect(changed(empty(), 'data', { kind: 'form', bucket: 'inbox', starts: 'wf-2' }, CONTEXT)).toContain('no Applet trigger')
-    expect(changed(empty(), 'data', { kind: 'nothing' }, CONTEXT)).toBe('Say what it does: chart, table or form.')
+    expect(changed(empty(), 'data', { kind: 'nothing' }, CONTEXT)).toBe('Say what it does: app, chart, table or form.')
   })
 
   it('keeps a form folder without a leading slash and names what it starts', () => {

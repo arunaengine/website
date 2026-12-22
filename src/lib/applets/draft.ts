@@ -1,8 +1,9 @@
 // The new applet as the assistant reads it (read_applet_draft), made from the builder's state alone,
 // and the tool input of set_applet_name as the builder's change takes it.
 import type { AppletDraftView } from '@/lib/assistant/appletTools'
-import { NEW_DATASET, NEW_DATASET_WORDS, partDone, partWords, PARTS, placesOf, type BuilderState, type NameInput, type PartNames } from './steps'
+import { appFiles, NEW_DATASET, NEW_DATASET_WORDS, partDone, partHead, partWords, PARTS, placesOf, type BuilderState, type NameInput, type PartNames } from './steps'
 import { COLUMN_WORDS, type FileTable } from './table'
+import { contentBytes } from './web'
 
 export interface DraftFacts {
   table: FileTable | null
@@ -24,8 +25,10 @@ export function draftView(state: BuilderState, facts: DraftFacts): AppletDraftVi
   const next = PARTS.findIndex((_, index) => !done(index))
   return {
     group: facts.names.group,
-    parts: PARTS.map((part, index) => ({ part: part.key, title: part.head, done: done(index), line: partWords(state, index, facts.names) })),
+    parts: PARTS.map((part, index) => ({ part: part.key, title: partHead(index, spec.kind), done: done(index), line: partWords(state, index, facts.names) })),
     kind: spec.kind,
+    app_files: spec.kind === 'app' ? Object.entries(appFiles(state)).map(([path, content]) => ({ path, bytes: contentBytes(content) })) : [],
+    app_starter: spec.kind === 'app' && !state.files,
     file: file ? { bucket: file.bucket, key: file.key, state: facts.reading === 'none' ? 'reading' : facts.reading, problem: facts.problem } : null,
     columns: table && file ? table.columns.map((column) => ({ name: column.name, kind: COLUMN_WORDS[column.kind], values: column.distinct })) : [],
     rows: table && file ? table.rows.length : null,

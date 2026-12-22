@@ -3,7 +3,7 @@
 // form takes an offer at once; the assistant's only after the person's go, measured again first.
 import { computed, inject, provide, type ComputedRef, type InjectionKey, type Ref } from 'vue'
 import type { FileSource } from '@/lib/applets/spec'
-import { appletFiles, sizeProblem } from '@/lib/applets/page'
+import { savedFiles, sizeProblem } from '@/lib/applets/page'
 import { changed, changeLines, partDone, partWords, type BuilderState, type ChangeContext, type ChangePart, type PartNames } from '@/lib/applets/steps'
 import type { FileTable } from '@/lib/applets/table'
 import type { BuilderChoices, HostChoice } from './choices'
@@ -92,13 +92,13 @@ export function provideBuilderPage(builder: Builder, choices: BuilderChoices, gr
       const table = builder.table.value
       if (!partDone(stateOf(builder), 1, table)) return null
       const file = draft.spec.source?.type === 'file' && table ? { key: draft.spec.source.key, bytes: table.bytes } : null
-      return sizeProblem(appletFiles(draft.spec, draft.name.trim() || 'New applet', table), SAVE_MESSAGE, file)
+      return sizeProblem(savedFiles(draft, draft.name.trim() || 'New applet', table), SAVE_MESSAGE, file)
     }),
     words: (index) => partWords(stateOf(builder), index, names.value),
     async offer(part, input) {
       const given = (input ?? {}) as { kind?: string; bucket?: string; key?: string }
       let read: Offer['read'] = null
-      if (part === 'data' && given.kind !== 'form' && given.bucket && given.key) {
+      if (part === 'data' && given.kind !== 'form' && given.kind !== 'app' && given.bucket && given.key) {
         const hits = await choices.find(given.bucket).catch(() => null)
         if (hits && !hits.length) return `${given.bucket} is no bucket of this group.`
         const node = choices.nodeOf(given.bucket)

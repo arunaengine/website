@@ -29,7 +29,7 @@ export interface BuilderDraft extends BuilderState {
 const KEY = 'aruna.appletBuilder.'
 
 function fresh(): BuilderDraft {
-  return { spec: newSpec(), name: '', slug: '', dataset: NEW_DATASET, node: null, way: 'hand', open: 0, reach: 0, slugTyped: false, chat: Math.random().toString(36).slice(2, 10), made: { ...NOTHING_MADE }, undo: [] }
+  return { spec: newSpec(), name: '', slug: '', dataset: NEW_DATASET, node: null, files: null, way: 'hand', open: 0, reach: 0, slugTyped: false, chat: Math.random().toString(36).slice(2, 10), made: { ...NOTHING_MADE }, undo: [] }
 }
 
 /** The draft's place in storage: one per API base, account and group. */
@@ -55,7 +55,7 @@ function write(key: string, value: BuilderDraft | null) {
   }
 }
 
-export const snapshot = (draft: BuilderState): BuilderState => JSON.parse(JSON.stringify({ spec: draft.spec, name: draft.name, slug: draft.slug, dataset: draft.dataset, node: draft.node }))
+export const snapshot = (draft: BuilderState): BuilderState => JSON.parse(JSON.stringify({ spec: draft.spec, name: draft.name, slug: draft.slug, dataset: draft.dataset, node: draft.node, files: draft.files }))
 
 export type ReadState = 'none' | 'reading' | 'ready' | 'failed'
 
@@ -146,6 +146,7 @@ export function useBuilder(groupId: Ref<string>) {
     if (next.slug !== undefined) draft.slug = next.slug
     if (next.dataset !== undefined) draft.dataset = next.dataset
     if (next.node !== undefined) draft.node = next.node
+    if (next.files !== undefined) draft.files = next.files
   }
 
   function undo(): boolean {
