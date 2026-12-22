@@ -242,12 +242,17 @@ try {
     await phone.page.locator('[data-monitor]').waitFor()
     await phone.settle()
     await shot(phone, 'monitor')
+    // One list stands open at a time; the row above it switches to each.
+    const sections = []
     for (const id of ['monitor-runs', 'monitor-notebooks', 'monitor-applets', 'monitor-workflows', 'monitor-jobs']) {
       const section = phone.page.locator(`#${id}`)
       if (!(await section.count())) continue
-      await section.scrollIntoViewIfNeeded()
-      if (!(await section.isVisible())) wrong.push(id)
+      sections.push(id)
+      await phone.page.locator(`[data-monitor-pick="${id.slice('monitor-'.length)}"]`).click()
+      if (!(await section.waitFor().then(() => true, () => false))) wrong.push(id)
     }
+    const picks = await phone.page.locator('[data-monitor-pick]').count()
+    if (!sections.includes('monitor-runs') || sections.length !== picks) wrong.push(`${picks} choices for ${sections.join(' ')}`)
     await phone.page.getByRole('tab', { name: 'Catalog' }).click()
     await phone.page.locator('#catalog-list').waitFor()
     await phone.settle()
