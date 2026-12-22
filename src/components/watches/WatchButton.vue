@@ -262,7 +262,7 @@ const onDelete = () => exclusive(async () => {
   <Tooltip v-if="available && unavailableReason && !hideTrigger" :label="unavailableReason">
     <span class="inline-flex">
       <Button
-        variant="outline"
+        variant="ghost"
         :size="bell ? (labelClass === undefined ? 'icon' : 'sm') : size ?? 'default'"
         :class="bell && labelClass === undefined ? 'h-8 w-8' : undefined"
         disabled
@@ -270,14 +270,14 @@ const onDelete = () => exclusive(async () => {
         :aria-label="bell && labelClass === undefined ? title : undefined"
       >
         <template v-if="bell"><Bell class="h-4 w-4" /><span v-if="labelClass !== undefined" :class="labelClass">Watch</span></template>
-        <template v-else><Eye class="h-4 w-4" /> Watch</template>
+        <template v-else><Eye class="h-4 w-4" /><span :class="labelClass">Watch</span></template>
       </Button>
     </span>
   </Tooltip>
 
   <Popover v-else-if="available && bell" :open="open" align="end" @update:open="onOpenChange">
     <Button
-      variant="outline"
+      variant="ghost"
       :size="labelClass === undefined ? 'icon' : 'sm'"
       :class="labelClass === undefined ? 'h-8 w-8' : undefined"
       :aria-pressed="watching"

@@ -4,6 +4,10 @@ import { onBeforeRouteLeave, onBeforeRouteUpdate, RouterLink, useRoute, useRoute
 import AskAiButton from '@/components/assistant/AskAiButton.vue'
 import PageHeader from '@/components/dashboard/PageHeader.vue'
 import Button from '@/components/ui/Button.vue'
+import DropdownMenu from '@/components/ui/DropdownMenu.vue'
+import DropdownMenuContent from '@/components/ui/DropdownMenuContent.vue'
+import DropdownMenuItem from '@/components/ui/DropdownMenuItem.vue'
+import DropdownMenuTrigger from '@/components/ui/DropdownMenuTrigger.vue'
 import Input from '@/components/ui/Input.vue'
 import Notice from '@/components/ui/Notice.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
@@ -71,7 +75,7 @@ import {
 } from '@/lib/crate/editor'
 import { addFilePart } from '@/lib/crate/references'
 import { looksLikePart } from '@/lib/linkedPart'
-import { CircleAlert, FileJson2, FolderTree, Send, TriangleAlert, X } from '@lucide/vue'
+import { Ellipsis, CircleAlert, FileJson2, Send, TriangleAlert, X } from '@lucide/vue'
 
 // The graph carries Vue Flow and dagre; only the Graph tab pays for them.
 const CrateGraph = defineAsyncComponent(() => import('@/components/metadata/CrateGraph.vue'))
@@ -951,7 +955,7 @@ async function save(anyway = false) {
               Choose a group
             </Button>
           </span>
-          <span class="min-w-0">
+          <span class="min-w-0 max-sm:hidden">
             <span class="text-muted-foreground">Path</span>
             <span class="ml-1.5 break-all font-mono text-xs text-foreground">{{ locationPath }}</span>
             <span v-if="pathTaken" class="ml-1.5 text-destructive">already in use</span>
@@ -969,14 +973,20 @@ async function save(anyway = false) {
           <TriangleAlert v-else class="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />
           {{ issueCountText }}
         </Button>
-        <AskAiButton size="sm" prompt="Help me describe this dataset." :subject="assistantSubject" />
-        <Button variant="outline" size="sm" @click="locationOpen = true">
-          <FolderTree class="h-3.5 w-3.5" /> Location
-        </Button>
-        <Button v-if="mode === 'create'" variant="outline" size="sm" @click="importOpen = true">
+        <AskAiButton prompt="Help me describe this dataset." :subject="assistantSubject" icon-only />
+        <Button v-if="mode === 'create'" variant="ghost" size="sm" class="max-sm:hidden" @click="importOpen = true">
           <FileJson2 class="h-3.5 w-3.5" /> Import an RO-Crate
         </Button>
-        <Button variant="outline" size="sm" @click="discard"><X class="h-3.5 w-3.5" /> Discard</Button>
+        <Button variant="ghost" size="sm" class="max-sm:hidden" @click="discard"><X class="h-3.5 w-3.5" /> Discard</Button>
+        <DropdownMenu>
+          <DropdownMenuTrigger as-child>
+            <Button variant="outline" size="icon-sm" class="sm:hidden" aria-label="More actions" title="More actions"><Ellipsis class="h-4 w-4" /></Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" class="w-56">
+            <DropdownMenuItem v-if="mode === 'create'" @click="importOpen = true"><FileJson2 class="h-3.5 w-3.5" /> Import an RO-Crate</DropdownMenuItem>
+            <DropdownMenuItem @click="discard"><X class="h-3.5 w-3.5" /> Discard</DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </template>
     </PageHeader>
 

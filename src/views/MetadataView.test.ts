@@ -8,10 +8,10 @@ const details = readFileSync(new URL('../components/metadata/view/DatasetDetails
 
 describe('MetadataView', () => {
   it('offers overview, provenance, history and JSON-LD tabs', () => {
-    expect(source).toContain('<TabsTrigger value="overview"><LayoutDashboard class="size-4" /> Overview</TabsTrigger>')
-    expect(source).toContain('<TabsTrigger value="provenance"><GitBranch class="size-4" /> Provenance</TabsTrigger>')
+    expect(source).toContain('<TabsTrigger value="overview">Overview</TabsTrigger>')
+    expect(source).toContain('<TabsTrigger value="provenance">Provenance</TabsTrigger>')
     expect(source).toContain('<TabsTrigger v-if="historyShown" value="history">')
-    expect(source).toContain('<TabsTrigger value="jsonld"><Braces class="size-4" /> JSON-LD</TabsTrigger>')
+    expect(source).toContain('<TabsTrigger value="jsonld">JSON-LD</TabsTrigger>')
     expect(source).not.toContain('<TabsTrigger value="graph">')
     expect(source).toContain('<template v-if="tab === \'overview\'">')
   })

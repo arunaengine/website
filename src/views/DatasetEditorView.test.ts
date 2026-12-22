@@ -12,6 +12,7 @@ import {
   mountApp,
   typeValue,
   type HostNode,
+  nodes,
 } from '@/test/clientRender'
 import * as Editor from '@/lib/crate/editor'
 import * as ProfileSeed from '@/lib/crate/profileSeed'
@@ -329,7 +330,7 @@ const AskAiButton = compileClientComponent(new URL('../components/assistant/AskA
   vue: VueRuntime,
   '@lucide/vue': new Proxy({}, { get: () => EmptyStub }),
   '@/components/ui/Button.vue': moduleDefault(ButtonStub),
-  '@/components/ui/IconButton.vue': moduleDefault(EmptyStub),
+  '@/components/ui/IconButton.vue': moduleDefault(ButtonStub),
   '@/composables/assistantState': { assistantAvailable },
   '@/composables/useAssistantChat': { useAssistantChat: () => ({ openWith: vi.fn() }) },
   '@/lib/utils': Utils,
@@ -347,6 +348,10 @@ const DatasetEditorView = compileClientComponent(new URL('./DatasetEditorView.vu
   '@lucide/vue': new Proxy({}, { get: () => EmptyStub }),
   '@/components/assistant/AskAiButton.vue': moduleDefault(AskAiButton),
   '@/components/dashboard/PageHeader.vue': moduleDefault(PageHeaderStub),
+  '@/components/ui/DropdownMenu.vue': moduleDefault(EmptyStub),
+  '@/components/ui/DropdownMenuContent.vue': moduleDefault(EmptyStub),
+  '@/components/ui/DropdownMenuItem.vue': moduleDefault(EmptyStub),
+  '@/components/ui/DropdownMenuTrigger.vue': moduleDefault(EmptyStub),
   '@/components/ui/Button.vue': moduleDefault(ButtonStub),
   '@/components/ui/Input.vue': moduleDefault(InputStub),
   '@/components/ui/Notice.vue': moduleDefault(NoticeStub),
@@ -470,7 +475,7 @@ async function name(root: Parameters<typeof content>[0], value = 'Draft') {
 }
 
 async function openLocation(root: Parameters<typeof content>[0]) {
-  await click(button(root, 'Location'))
+  await click(button(root, 'Change'))
 }
 
 function drawerCount(root: Parameters<typeof content>[0]): number {
@@ -1976,14 +1981,15 @@ describe('DatasetEditorView draft guard', () => {
   })
 
   it('offers the assistant once a provider is configured', async () => {
+    const asks = (root: Parameters<typeof content>[0]) => nodes(root).filter((node) => node.props.label === 'Ask AI about this')
     const without = await mountApp(DatasetEditorView)
-    expect(content(without.root)).not.toContain('Ask AI')
+    expect(asks(without.root)).toHaveLength(0)
     without.app.unmount()
 
     assistantAvailable.value = true
     const mounted = await mountApp(DatasetEditorView)
 
-    expect(button(mounted.root, 'Ask AI').props['aria-label']).toBe('Ask AI about this')
+    expect(asks(mounted.root)).toHaveLength(1)
     mounted.app.unmount()
   })
 })

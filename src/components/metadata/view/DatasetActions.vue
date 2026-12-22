@@ -210,10 +210,11 @@ async function toggleFav() {
     :path-prefix="watchPathPrefix"
     :group-id="current?.realmId ?? null"
     :resource-label="currentPath"
+    label-class="max-sm:sr-only"
   />
   <AskAiButton v-if="current && !run" :prompt="askPrompt" :subject="`dataset ${current.ulid}`" icon-only />
-  <Button v-if="docState === 'found'" variant="outline" size="sm" @click="emit('cite')"><Quote class="h-4 w-4" /> Cite</Button>
-  <Button v-if="docState === 'found' && currentUser" variant="outline" size="sm" :disabled="exporting" title="The dataset with its provenance as one zip file" @click="exportCrate">
+  <Button v-if="docState === 'found'" variant="ghost" size="sm" class="max-sm:hidden" @click="emit('cite')"><Quote class="h-4 w-4" /> Cite</Button>
+  <Button v-if="docState === 'found' && currentUser" variant="outline" size="sm" class="max-sm:hidden" :disabled="exporting" title="The dataset with its provenance as one zip file" @click="exportCrate">
     <Download class="h-4 w-4" /> {{ exporting ? 'Exporting…' : exported ? 'Exported' : 'Export' }}
   </Button>
   <span class="sr-only" role="status">{{ exported ? `Saved as ${exported}.` : '' }}</span>
@@ -229,6 +230,13 @@ async function toggleFav() {
       </Button>
     </DropdownMenuTrigger>
     <DropdownMenuContent align="end" class="w-80 p-1.5">
+      <!-- A phone keeps the main action in the header and finds these here. -->
+      <DropdownMenuItem class="cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-2 sm:hidden" @click="emit('cite')">
+        <Quote class="h-4 w-4 shrink-0 text-muted-foreground" /> Cite
+      </DropdownMenuItem>
+      <DropdownMenuItem v-if="currentUser && !exporting" class="cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-2 sm:hidden" @click="exportCrate">
+        <Download class="h-4 w-4 shrink-0 text-muted-foreground" /> Export
+      </DropdownMenuItem>
       <template v-if="run">
         <DropdownMenuItem class="cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-2" @click="copyToClipboard(locationHref())">
           <Link class="h-4 w-4 shrink-0 text-muted-foreground" /> Copy link

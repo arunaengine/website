@@ -75,13 +75,13 @@ watch(() => current.value?.description, () => {
           <dt class="text-xs text-muted-foreground">Files</dt>
           <dd class="mt-0.5 truncate text-sm tabular-nums">{{ formatCount(facts.files) }}</dd>
         </div>
-        <div class="col-span-2 min-w-0 sm:col-span-4">
+        <div class="min-w-0">
           <dt class="text-xs text-muted-foreground">Profile</dt>
           <dd class="mt-0.5 text-sm"><ProfileSummary :state="state" /></dd>
         </div>
       </dl>
 
-      <dl class="grid gap-x-6 gap-y-2.5 text-sm sm:grid-cols-[minmax(10rem,14rem)_minmax(0,1fr)]">
+      <dl class="grid gap-x-6 gap-y-2.5 text-sm sm:grid-cols-[7rem_minmax(0,1fr)]">
         <template v-if="current?.keywords.length">
           <dt class="text-muted-foreground">Keywords</dt>
           <dd class="flex flex-wrap gap-1.5">

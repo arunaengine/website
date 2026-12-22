@@ -66,7 +66,7 @@ import { useS3 } from '@/composables/useS3'
 import { type MetadataDocumentSummary, type RepositoryLink, type ShareTarget } from '@/lib/api'
 import { publishedLinks } from '@/lib/repository'
 import { errorMessage } from '@/lib/utils'
-import { AppWindow, ArrowLeft, Braces, GitBranch, History as HistoryIcon, LayoutDashboard, List, LogIn, Shapes, Share2 } from '@lucide/vue'
+import { AppWindow, ArrowLeft, List, LogIn, Shapes, Share2 } from '@lucide/vue'
 
 const router = useRouter()
 const route = useRoute()
@@ -320,7 +320,7 @@ function jumpTo(entityId: string) {
     >
       <template #title>
         <span class="flex items-start gap-3">
-          <DatasetTile v-if="current" :doc="current" size="lg" class="mt-0.5" />
+          <DatasetTile v-if="current" :doc="current" class="max-sm:hidden" />
           <span class="min-w-0 break-words">
             {{ pageTitle }}
             <span v-if="current || fetchedSummary" class="ml-1 inline-flex flex-wrap items-center gap-2 align-middle font-sans tracking-normal">
@@ -358,16 +358,16 @@ function jumpTo(entityId: string) {
       </template>
     </PageHeader>
 
-    <div class="w-full space-y-6 px-4 py-8 sm:px-6">
+    <div class="w-full space-y-6 px-4 py-6 sm:px-6">
       <DatasetDetailSkeleton v-if="!painted" />
 
       <template v-else-if="docState === 'found'">
         <Tabs :model-value="tab" @update:model-value="(value: string) => (tab = value)">
-          <TabsList aria-label="Dataset views" class="max-sm:h-auto max-sm:flex-wrap">
-            <TabsTrigger value="overview"><LayoutDashboard class="size-4" /> Overview</TabsTrigger>
-            <TabsTrigger value="provenance"><GitBranch class="size-4" /> Provenance</TabsTrigger>
-            <TabsTrigger v-if="historyShown" value="history"><HistoryIcon class="size-4" /> History</TabsTrigger>
-            <TabsTrigger value="jsonld"><Braces class="size-4" /> JSON-LD</TabsTrigger>
+          <TabsList aria-label="Dataset views">
+            <TabsTrigger value="overview">Overview</TabsTrigger>
+            <TabsTrigger value="provenance">Provenance</TabsTrigger>
+            <TabsTrigger v-if="historyShown" value="history">History</TabsTrigger>
+            <TabsTrigger value="jsonld">JSON-LD</TabsTrigger>
           </TabsList>
         </Tabs>
 
