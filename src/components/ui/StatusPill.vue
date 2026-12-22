@@ -1,8 +1,8 @@
 <script setup lang="ts">
 // A state that needs attention, as an icon and a word in a 22 px pill; never a dot. Running work
-// is blue, a warning amber, a failure red, anything else neutral. A fine state is a StatusMark.
+// is blue, a warning amber, a failure red, a finished thing green, anything else neutral.
 import { computed, type Component } from 'vue'
-import { CircleAlert, CircleX, LoaderCircle, TriangleAlert } from '@lucide/vue'
+import { CircleAlert, CircleCheck, CircleX, Clock, LoaderCircle, TriangleAlert } from '@lucide/vue'
 import { stateTone, type StateTone } from '@/lib/stateBadge'
 import { cn } from '@/lib/utils'
 
@@ -14,7 +14,9 @@ const props = withDefaults(
 const tone = computed(() => props.tone ?? stateTone(props.state))
 const look = computed<{ icon: Component; color: string; spin?: boolean }>(() => {
   if (tone.value === 'progress') return { icon: LoaderCircle, color: 'text-status-running bg-status-running/10 border-status-running/25', spin: true }
-  if (tone.value === 'attention') return { icon: TriangleAlert, color: 'text-status-warn bg-status-warn/10 border-status-warn/25' }
+  // Waiting for a colleague reads differently from something that is wrong.
+  if (tone.value === 'attention') return { icon: /^waiting\b/i.test(props.state) ? Clock : TriangleAlert, color: 'text-status-warn bg-status-warn/10 border-status-warn/25' }
+  if (tone.value === 'done') return { icon: CircleCheck, color: 'text-status-ok bg-status-ok/10 border-status-ok/25' }
   if (tone.value === 'failed') return { icon: CircleX, color: 'text-status-failed bg-status-failed/10 border-status-failed/25' }
   return { icon: CircleAlert, color: 'text-muted-foreground bg-muted border-border-subtle' }
 })

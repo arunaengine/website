@@ -27,11 +27,20 @@ const typeFiles = {
 }
 
 const NO_ICONS = new Proxy({}, { get: () => ({ render: () => null }) })
-// Icons and their tiles draw nothing a test asks about, so only a test that counts them passes its own.
+/** A plain container that shows its words and what is put into it. */
+const Words = (...names: string[]) => ({
+  __esModule: true,
+  default: defineComponent({ props: names, setup: (props, { slots }) => () => h('div', [...names.map((name) => (props as Record<string, unknown>)[name] as string | undefined), slots.default?.()]) }),
+})
+// Icons and their tiles draw nothing a test asks about and these containers only frame their content,
+// so only a test about them passes its own.
 const DECORATION: Record<string, unknown> = {
   '@lucide/vue': NO_ICONS,
   '@/components/ui/IconTile.vue': { __esModule: true, default: { render: () => null } },
   '@/components/data/ObjectIcon.vue': { __esModule: true, default: { render: () => null } },
+  '@/components/ui/FactTile.vue': Words('label'),
+  '@/components/ui/NextStep.vue': Words('title', 'text'),
+  '@/components/ui/TechnicalDetails.vue': Words('label'),
   '@/lib/iconTone': { iconTone: () => undefined },
 }
 

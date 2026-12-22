@@ -49,7 +49,7 @@ const props = defineProps<{
   state?: boolean
 }>()
 const STATE_LOOKS: Partial<Record<NonNullable<Variant>, { icon: Component; color: string }>> = {
-  success: { icon: CircleCheck, color: 'border-transparent bg-status-ok/10 text-status-ok dark:bg-status-ok/10 dark:text-status-ok' },
+  success: { icon: CircleCheck, color: 'border-status-ok/25 bg-status-ok/10 text-status-ok dark:bg-status-ok/10 dark:text-status-ok' },
   warn: { icon: TriangleAlert, color: 'border-status-warn/25 bg-status-warn/10 text-status-warn dark:bg-status-warn/10 dark:text-status-warn' },
   destructive: { icon: CircleX, color: 'border-status-failed/25 bg-status-failed/10 text-status-failed' },
   sky: { icon: LoaderCircle, color: 'border-status-running/25 bg-status-running/10 text-status-running dark:bg-status-running/10 dark:text-status-running' },

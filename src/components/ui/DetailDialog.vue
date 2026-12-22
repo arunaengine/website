@@ -38,7 +38,7 @@ function Header() {
 }
 
 const classes = computed(() => cn(
-  'flex w-[calc(100%-2rem)] max-w-6xl flex-col gap-0 overflow-hidden bg-background p-0 [--dialog-surface:hsl(var(--background))] sm:w-[92vw]',
+  'flex w-[calc(100%-2rem)] max-w-6xl flex-col gap-0 overflow-hidden bg-background p-0 [--dialog-surface:hsl(var(--background))] dark:bg-[#17171b] dark:[--card:240_7%_12.5%] dark:[--dialog-surface:#17171b] sm:w-[92vw]',
   props.fit ? 'max-h-[88dvh]' : 'h-[88dvh]',
   props.contentClass,
 ))

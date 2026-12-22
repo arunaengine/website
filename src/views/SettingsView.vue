@@ -43,7 +43,7 @@ import { apiOrigin } from '@/lib/api'
 import { isDesktop } from '@/lib/desktop'
 import { errorMessage } from '@/lib/utils'
 import { computed, defineAsyncComponent, ref, watch } from 'vue'
-import { Bell, ChevronRight, Circle, CircleCheck, CircleDot, ExternalLink, Eye, KeyRound, Laptop, Link2, ListChecks, Lock, LogIn, Monitor, Moon, Palette, Save, Sparkles, Sun, UserRound } from '@lucide/vue'
+import { Bell, Check, ChevronRight, Circle, CircleCheck, CircleDot, ExternalLink, Eye, KeyRound, Laptop, Link2, ListChecks, Lock, LogIn, Monitor, Moon, Palette, Save, Sparkles, Sun, UserRound } from '@lucide/vue'
 import { SETTINGS_TAB_ANCHORS } from '@/components/layout/nav'
 import { asyncChunkError } from '@/lib/chunk-recovery'
 
@@ -85,12 +85,12 @@ const { shown } = usePortalFeatures()
 
 const settingsTabs = [
   { id: 'profile', label: 'Account', icon: UserRound, tone: 'sky' },
-  { id: 'access', label: 'Access', icon: KeyRound, tone: 'royal' },
+  { id: 'access', label: 'Access', icon: KeyRound, tone: 'warn' },
   { id: 'devices', label: 'Devices', icon: Laptop, tone: 'indigo' },
   { id: 'links', label: 'Shared links', icon: Link2, tone: 'aqua' },
-  { id: 'notifications', label: 'Notifications', icon: Bell, tone: 'warn' },
+  { id: 'notifications', label: 'Notifications', icon: Bell, tone: 'sky' },
   { id: 'assistant', label: 'Assistant', icon: Sparkles, tone: 'sky' },
-  { id: 'keys', label: 'Vault', icon: Lock, tone: 'ok' },
+  { id: 'keys', label: 'Vault', icon: Lock, tone: 'warn' },
   { id: 'appearance', label: 'Appearance', icon: Palette, tone: 'indigo' },
 ] as const
 // Links and bookmarks still carry the ids of the tabs merged into `access`.
@@ -422,7 +422,7 @@ const { mode: appearance, resolved: resolvedTheme, setTheme } = useTheme()
           </div>
           <div class="flex items-center justify-between gap-3 border-t border-border-subtle px-5 py-3">
             <p class="min-w-0 text-xs" :class="profileError ? 'text-destructive' : profileMessage ? 'text-emerald-700 dark:text-emerald-300' : 'text-muted-foreground'">
-              {{ profileError ?? profileMessage ?? (profileDirty ? 'Unsaved changes.' : '') }}
+              {{ profileError ?? profileMessage ?? (profileDirty ? 'Unsaved changes.' : 'Nothing changed yet.') }}
             </p>
             <Button size="sm" :disabled="!currentUser || saving || !profileDirty" @click="saveProfile">
               <Save class="h-3.5 w-3.5" /> {{ saving ? 'Saving…' : 'Save' }}
@@ -433,7 +433,7 @@ const { mode: appearance, resolved: resolvedTheme, setTheme } = useTheme()
         </section>
 
         <section v-if="currentUser" aria-labelledby="settings-default-profile-heading">
-          <SectionHeading id="settings-default-profile-heading" title="Default profile" :icon="ListChecks" info="New datasets start with this profile.">
+          <SectionHeading id="settings-default-profile-heading" title="Default dataset profile" :icon="ListChecks" info="New datasets start with the fields of this metadata profile.">
             <template v-if="shown('profiles')" #actions>
               <Button variant="outline" size="sm" as-child><RouterLink :to="{ name: 'profiles' }"><ListChecks class="h-3.5 w-3.5" /> Browse profiles</RouterLink></Button>
             </template>
@@ -480,7 +480,7 @@ const { mode: appearance, resolved: resolvedTheme, setTheme } = useTheme()
               <ThemePreview :scheme="option.id" />
               <span class="mt-3 flex items-center gap-2 text-sm font-medium text-foreground">
                 <component :is="option.icon" class="size-4 text-primary" aria-hidden="true" /> {{ option.title }}
-                <CircleCheck v-if="appearance === option.id" class="ml-auto size-4 text-primary" aria-hidden="true" />
+                <span v-if="appearance === option.id" class="ml-auto grid size-5 place-items-center rounded-full bg-aruna-royal text-white" aria-hidden="true"><Check class="size-3.5" /></span>
               </span>
               <span v-if="option.id === 'system' && appearance === 'system'" class="mt-0.5 block text-xs text-muted-foreground">Follows your system setting, now {{ resolvedTheme }}.</span>
             </button>

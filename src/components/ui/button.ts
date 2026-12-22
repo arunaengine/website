@@ -6,7 +6,7 @@ export const buttonVariants = cva(
     variants: {
       variant: {
         default:
-          'bg-aruna-royal bg-linear-to-b from-white/12 to-transparent text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_1px_3px_rgba(8,33,108,0.35)] hover:bg-aruna-navy disabled:bg-aruna-royal/15 disabled:bg-none disabled:text-aruna-royal/80 disabled:opacity-100 disabled:shadow-none dark:hover:bg-aruna-tagline dark:disabled:bg-aruna-royal/30 dark:disabled:text-white/60',
+          'bg-aruna-royal bg-linear-to-b from-white/12 to-transparent text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_1px_3px_rgba(8,33,108,0.35)] hover:bg-aruna-navy disabled:bg-slate-200 disabled:bg-none disabled:text-slate-600 disabled:opacity-100 disabled:shadow-[inset_0_0_0_1px_rgba(100,116,139,0.25)] aria-disabled:bg-slate-200 aria-disabled:bg-none aria-disabled:text-slate-600 aria-disabled:shadow-[inset_0_0_0_1px_rgba(100,116,139,0.25)] dark:hover:bg-aruna-tagline dark:disabled:bg-white/[0.07] dark:disabled:text-slate-400 dark:disabled:shadow-[inset_0_0_0_1px_rgba(255,255,255,0.1)] dark:aria-disabled:bg-white/[0.07] dark:aria-disabled:text-slate-400 dark:aria-disabled:shadow-[inset_0_0_0_1px_rgba(255,255,255,0.1)]',
         solid:
           'bg-aruna-navy text-white shadow-sm hover:bg-aruna-navy/90 dark:bg-white dark:text-aruna-navy dark:hover:bg-white/90',
         destructive:
