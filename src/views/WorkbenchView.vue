@@ -1,9 +1,9 @@
 <script setup lang="ts">
 // The Workbench: the person's own Desk of windows, the Catalog of what can be started, and the
 // Monitor of what runs. The tab lives in `?tab=`; the Desk is the default and leaves it out.
-import { LayoutDashboard, Library, Radar } from '@lucide/vue'
+import { LayoutDashboard, Library, Play, Radar } from '@lucide/vue'
 import { computed, defineAsyncComponent, ref, watch } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 import PageHeader from '@/components/dashboard/PageHeader.vue'
 import ComputeGates from '@/components/compute/ComputeGates.vue'
 import Tabs from '@/components/ui/Tabs.vue'
@@ -16,14 +16,18 @@ import { useDeskBridge } from '@/components/workbench/bridge'
 import MonitorTab from '@/components/workbench/MonitorTab.vue'
 import { useInProgress } from '@/components/workbench/monitor'
 import Badge from '@/components/ui/Badge.vue'
+import Button from '@/components/ui/Button.vue'
 import RefreshButton from '@/components/ui/RefreshButton.vue'
 import { useAruna } from '@/composables/useAruna'
 import { activeGroupId, setActiveGroup } from '@/composables/useGroupSelection'
+import { usePortalFeatures } from '@/composables/usePortalFeatures'
 import { useRefresh } from '@/composables/useRefresh'
 import { useRouteTab } from '@/composables/useRouteTab'
+import { useWorkflowGroups } from '@/composables/useWorkflowCatalog'
 import type { PageContext } from '@/lib/assistant/prompt'
 import { asyncChunkError } from '@/lib/chunk-recovery'
 import { isDesktop } from '@/lib/desktop'
+import { featureEnabled } from '@/lib/config'
 
 // The desktop shows on the Monitor whether this computer runs jobs; the web never loads it.
 const LocalCompute = defineAsyncComponent({
@@ -54,6 +58,10 @@ watch([() => route.query.group, myGroups], ([group]) => {
   delete query.group
   void router.replace({ query, hash: route.hash })
 }, { immediate: true })
+// A run starts in the group of the top bar, for a person who may write there.
+const { shown } = usePortalFeatures()
+const { canWrite } = useWorkflowGroups()
+const mayRun = computed(() => featureEnabled('tes') && shown('compute') && canWrite(activeGroupId.value ?? ''))
 // A small green count of what is in progress; nothing while that is none or not known.
 const inProgress = useInProgress(computed(() => activeGroupId.value ?? ''))
 
@@ -78,6 +86,7 @@ useDeskBridge({
   <div>
     <PageHeader title="Workbench" :docs="{ topic: 'workbench', section: 'The Desk' }">
       <template v-if="currentUser" #actions>
+        <Button v-if="mayRun" size="sm" as-child><RouterLink :to="{ name: 'compute-new' }" data-new-run><Play class="size-3.5" /> New run</RouterLink></Button>
         <RefreshButton :busy="refreshBusy" @click="onRefresh" />
       </template>
     </PageHeader>

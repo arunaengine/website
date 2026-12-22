@@ -5,13 +5,14 @@ import { beforeAll, describe, expect, it, vi } from 'vitest'
 
 const tab = (name: string) => ({ default: defineComponent(() => () => h('section', { 'data-tab': name })) })
 const inProgress = ref<number | null>(null)
+const writes = ref(true)
 const setActiveGroup = vi.fn()
 const useDeskBridge = vi.fn()
 let WorkbenchView: Component
 
 beforeAll(async () => {
   vi.doMock('@/components/dashboard/PageHeader.vue', () => ({
-    default: defineComponent({ props: ['title', 'description'], setup: (props) => () => h('header', `${props.title}: ${props.description}`) }),
+    default: defineComponent({ props: ['title', 'description'], setup: (props, { slots }) => () => h('header', [`${props.title}: ${props.description}`, slots.actions?.()]) }),
   }))
   vi.doMock('@/components/compute/ComputeGates.vue', () => ({ default: defineComponent((_, { slots }) => () => slots.default?.()) }))
   vi.doMock('@/components/workbench/DeskTab.vue', () => tab('desk'))
@@ -19,13 +20,16 @@ beforeAll(async () => {
   vi.doMock('@/components/workbench/MonitorTab.vue', () => tab('monitor'))
   vi.doMock('@/components/workbench/monitor', () => ({ useInProgress: () => inProgress }))
   vi.doMock('@/components/workbench/bridge', () => ({ useDeskBridge }))
-  vi.doMock('@/composables/useAruna', () => ({ useAruna: () => ({ myGroups: ref([{ id: 'plant', name: 'Plant genomics' }]) }) }))
+  vi.doMock('@/composables/useAruna', () => ({ useAruna: () => ({ currentUser: ref({ id: 'jonas' }), myGroups: ref([{ id: 'plant', name: 'Plant genomics' }]) }) }))
   vi.doMock('@/composables/useGroupSelection', () => ({ activeGroupId: ref('plant'), setActiveGroup }))
+  vi.doMock('@/composables/usePortalFeatures', () => ({ usePortalFeatures: () => ({ shown: () => true }) }))
+  vi.doMock('@/composables/useWorkflowCatalog', () => ({ useWorkflowGroups: () => ({ canWrite: (group: string) => group === 'plant' && writes.value }) }))
+  vi.doMock('@/lib/config', () => ({ featureEnabled: () => true }))
   WorkbenchView = (await import('./WorkbenchView.vue')).default
 })
 
 async function render(address: string): Promise<string> {
-  const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/app/workbench', component: WorkbenchView }] })
+  const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/app/workbench', component: WorkbenchView }, { path: '/app/compute/new', name: 'compute-new', component: WorkbenchView }] })
   await router.push(address)
   await router.isReady()
   const app = createSSRApp({ render: () => h(WorkbenchView) })
@@ -43,6 +47,13 @@ describe('the Workbench page', () => {
   it('opens the tab the address names', async () => {
     expect(shown(await render('/app/workbench?tab=catalog'))).toEqual(['catalog'])
     expect(shown(await render('/app/workbench?tab=monitor'))).toEqual(['monitor'])
+  })
+
+  it('starts a run from every tab, for a person who may write in the group', async () => {
+    for (const tab of ['desk', 'catalog', 'monitor']) expect(await render(`/app/workbench?tab=${tab}`)).toMatch(/href="\/app\/compute\/new"[^>]*data-new-run/)
+    writes.value = false
+    expect(await render('/app/workbench')).not.toContain('data-new-run')
+    writes.value = true
   })
 
   it('reads an unknown tab as the Desk', async () => {
