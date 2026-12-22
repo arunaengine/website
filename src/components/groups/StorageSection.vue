@@ -535,9 +535,10 @@ const END = 'mb-0.5 block type-label sm:hidden'
                   {{ row.entry.bucket }}
                 </RouterLink>
                 <BucketJobLabel v-if="row.entry.job" :job="row.entry.job" />
+                <span class="block basis-full type-secondary sm:hidden">Node: {{ hereName }}</span>
               </span>
               <span class="max-sm:hidden" />
-              <span class="min-w-0 max-sm:flex-1"><span :class="END">Node</span>{{ hereName }}</span>
+              <span class="min-w-0 max-sm:hidden">{{ hereName }}</span>
               <span class="truncate text-muted-foreground max-sm:basis-full"><span class="sm:hidden">Upload names: </span>Automatic</span>
               <span /><span />
             </template>

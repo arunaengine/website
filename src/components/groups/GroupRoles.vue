@@ -161,14 +161,15 @@ async function removeRole(role: ApiRole) {
   }
 }
 
+const assigned = (role: ApiRole) => (role.public ? 'Everyone' : role.assigned_users ? role.assigned_users.length : 'Not reported')
 const capital = (word: string) => word.charAt(0).toUpperCase() + word.slice(1)
-/** What the columns say, short for a phone: only the access a role has, and how many people hold the role. */
+/** What the columns say, short for a phone: only the access a role has. */
 function phoneLines(role: ApiRole): Array<{ label: string; value: string }> {
   const access = scopes.value.flatMap((scope) => {
     const level = cellLevel(role, scope.paths)
     return level ? [{ label: capital(scope.label), value: capital(level) }] : []
   })
-  return [...(access.length || customRules(role).length ? access : [{ label: 'Access', value: 'None' }]), { label: 'Assigned', value: role.public ? 'Everyone' : role.assigned_users ? String(role.assigned_users.length) : 'Not reported' }]
+  return access.length || customRules(role).length ? access : [{ label: 'Access', value: 'None' }]
 }
 
 // The rules of a built-in role are fixed, so it can only be deleted.
@@ -220,6 +221,7 @@ const actionsFor = (role: ApiRole): MenuAction[] => [
                     <span v-if="role.public" class="type-secondary font-normal" title="Applies to everyone, including anonymous requests">Public</span>
                     <span v-else-if="canManage && role.name === 'admin'" class="type-secondary font-normal" title="The admin role cannot be changed or deleted.">Protected</span>
                     <span v-else-if="canManage && BUILTIN_NAMES.includes(role.name)" class="type-secondary font-normal" title="You can delete built-in roles. Their rules are fixed.">Built-in</span>
+                    <span class="type-secondary font-normal sm:hidden">Assigned: <span class="text-foreground">{{ assigned(role) }}</span></span>
                   </span>
                   <!-- A phone has no columns, so each permission stands with its name. -->
                   <span class="mt-0.5 flex flex-wrap gap-x-4 font-normal type-secondary sm:hidden">
@@ -248,7 +250,7 @@ const actionsFor = (role: ApiRole): MenuAction[] => [
               <span v-else class="text-muted-foreground">None</span>
             </td>
             <td class="num text-muted-foreground max-sm:hidden">
-              {{ role.public ? 'Everyone' : role.assigned_users ? role.assigned_users.length : 'Not reported' }}
+              {{ assigned(role) }}
             </td>
             <td v-if="canManage" class="px-5! text-right whitespace-nowrap">
               <span v-if="role.name !== 'admin'" class="inline-flex items-center">
