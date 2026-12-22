@@ -231,7 +231,7 @@ function reset() {
         </div>
         <div class="flex items-center gap-2">
           <Switch :checked="isPublic" aria-label="Publish the imported dataset" @update:checked="isPublic = $event" />
-          <span class="text-xs text-foreground">Make the imported dataset public</span>
+          <span class="text-xs text-foreground">Make dataset public</span>
         </div>
       </fieldset>
 

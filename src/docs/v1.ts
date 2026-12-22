@@ -318,7 +318,6 @@ export const docsTopics: DocsTopic[] = [
         image: {
           figure: 'where-data-lives',
           alt: 'An upload passes a storage backend and becomes a copy while a placement policy allows or refuses it; separately a sync writes a second bucket on another node',
-          caption: 'A storage backend takes the write, a placement policy only allows it, and a sync is the one thing that creates a second bucket.',
         },
       },
       {
@@ -504,7 +503,7 @@ export const docsTopics: DocsTopic[] = [
         icon: 'Import',
         steps: [
           'On the [Datasets](page:datasets) page choose Import, then RO-Crate archive, and pick the archive.',
-          'Pick the group, the bucket and folder for the files, and the dataset path. Switch on Make the imported dataset public if everyone should see it.',
+          'Pick the group, the bucket and folder for the files, and the dataset path. Switch on Make dataset public if everyone should see it.',
           'Start the import and follow it to a [Complete or a recoverable Partial](concept:states-and-retry) state, then choose Open the created dataset.',
         ],
       },

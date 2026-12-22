@@ -428,8 +428,8 @@ watch(sessionEpoch, () => {
           Import all published versions, not only the latest
         </label>
         <label class="flex items-center gap-2 text-xs text-foreground">
-          <Switch :checked="isPublic" aria-label="Make the imported dataset public" @update:checked="isPublic = $event" />
-          Make the imported dataset public
+          <Switch :checked="isPublic" aria-label="Make dataset public" @update:checked="isPublic = $event" />
+          Make dataset public
         </label>
       </template>
 

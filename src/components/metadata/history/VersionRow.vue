@@ -16,7 +16,7 @@ import { isArunaUserId } from '@/lib/identifiers'
 import type { DatasetVersion } from '@/lib/api'
 import { shortVersion } from '@/lib/versions'
 import { formatDateTime, relativeTime } from '@/lib/utils'
-import { FileJson, FilePen, FileText, GitCompare, GitMerge, MoreHorizontal, Tag, Waypoints, X, GitFork } from '@lucide/vue'
+import { FileJson, FilePen, FileText, GitCompare, GitMerge, MoreHorizontal, Tag, FileJson2, X, GitFork } from '@lucide/vue'
 
 const props = defineProps<{ version: DatasetVersion; author: string; canWrite: boolean }>()
 const emit = defineEmits<{
@@ -36,7 +36,7 @@ const absolute = computed(() => formatDateTime(props.version.created_at))
 <template>
   <!-- A timeline row: the kind as a tile, the time, then the message with who saved it. -->
   <li class="grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-x-3 gap-y-0.5 px-5 py-3.5 hover:bg-muted/30 sm:grid-cols-[auto_9.5rem_minmax(0,1fr)_auto]">
-    <IconTile :icon="merge ? GitMerge : version.parents.length ? FilePen : FileText" :tone="merge ? 'royal' : 'muted'" size="sm" />
+    <IconTile :icon="merge ? GitMerge : version.parents.length ? FilePen : FileText" tone="aqua" size="sm" />
     <Tooltip :label="relativeTime(version.created_at)">
       <span class="pt-1.5 text-xs tabular-nums text-muted-foreground max-sm:col-start-2 max-sm:row-start-2 max-sm:pt-0">{{ absolute }}</span>
     </Tooltip>
@@ -48,7 +48,7 @@ const absolute = computed(() => formatDateTime(props.version.created_at))
       >
         <span class="min-w-0 [overflow-wrap:anywhere]">{{ version.message || 'No message' }}</span>
         <Tooltip v-if="version.metadata_event_id" label="Saved as a metadata edit">
-          <span class="shrink-0 text-muted-foreground" aria-label="Saved as a metadata edit"><Waypoints class="h-3.5 w-3.5" /></span>
+          <span class="shrink-0 text-muted-foreground" aria-label="Saved as a metadata edit"><FileJson2 class="h-3.5 w-3.5" /></span>
         </Tooltip>
       </button>
       <p class="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted-foreground">

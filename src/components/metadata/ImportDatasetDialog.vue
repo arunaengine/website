@@ -28,11 +28,11 @@ const repositoryAvailable = computed(
 )
 
 const sources = computed(() => [
-  { value: 'archive' as const, icon: FileArchive, tone: 'royal' as const, title: 'RO-Crate archive', text: 'From your computer' },
+  { value: 'archive' as const, icon: FileArchive, tone: 'royal' as const, title: 'RO-Crate archive', text: 'Local file' },
   ...(repositoryAvailable.value
     ? [{ value: 'repository' as const, icon: BookMarked, tone: 'aqua' as const, title: 'Repository', text: 'Zenodo and others' }]
     : []),
-  { value: 'realm' as const, icon: Globe, tone: 'navy' as const, title: 'Another realm', text: 'With your sign-in there' },
+  { value: 'realm' as const, icon: Globe, tone: 'navy' as const, title: 'Another realm', text: 'Sign-in required' },
 ])
 const source = ref<Source>('archive')
 // The dialog content unmounts when closed; the panels then wait outside the page. In the page, a
