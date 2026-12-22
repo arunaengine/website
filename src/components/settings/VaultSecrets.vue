@@ -119,14 +119,14 @@ async function confirmRemove() {
   <div class="space-y-3" data-vault-secrets>
     <div class="flex flex-wrap items-center gap-3">
       <div class="min-w-0 flex-1">
-        <p class="text-sm font-medium text-foreground">Private vault secrets</p>
+        <p class="text-sm font-medium text-foreground">Vault secrets</p>
         <p class="text-xs text-muted-foreground">Sealed with your passphrase only. No node can read them.</p>
       </div>
       <span class="text-xs tabular-nums" :class="nearlyFull ? 'text-status-warn' : 'text-muted-foreground'" data-capacity>{{ capacity }}</span>
       <Button size="sm" variant="outline" data-add-private @click="openEdit(null)"><Plus class="size-3.5" /> Add</Button>
     </div>
 
-    <EmptyState v-if="!sorted.length" compact bare class="px-0!" :icon="Key" title="No private secrets" />
+    <EmptyState v-if="!sorted.length" compact bare class="px-0!" :icon="Key" title="No vault secrets" />
     <ul v-else class="divide-y divide-border-subtle">
       <li v-for="entry in shown" :key="entry.id" class="py-3" :data-private="entry.name">
         <div class="flex flex-wrap items-center gap-2">
@@ -156,7 +156,7 @@ async function confirmRemove() {
     <Dialog :open="editOpen" @update:open="(open: boolean) => (editOpen = open)">
       <DialogContent class="max-w-md">
         <DialogHeader>
-          <DialogTitle :icon="Key">{{ editing ? `Edit ${editing.name}` : 'Add private secret' }}</DialogTitle>
+          <DialogTitle :icon="Key">{{ editing ? `Edit ${editing.name}` : 'Add vault secret' }}</DialogTitle>
           <DialogDescription>Sealed in your vault with your passphrase. Workflows and plugins cannot use it.</DialogDescription>
         </DialogHeader>
         <form class="space-y-3" @submit.prevent="save">

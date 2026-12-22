@@ -106,7 +106,7 @@ async function confirmReset() {
     title="My secrets"
   />
   <section data-tour="vault-settings" aria-labelledby="vault-heading">
-    <SectionHeading id="vault-heading" title="Private vault" :icon="Lock" :level="3" info="Your passphrase protects provider keys, key pairs and private secrets. Lock the vault after use." />
+    <SectionHeading id="vault-heading" title="My vault" :icon="Lock" :level="3" info="Your passphrase protects provider keys, key pairs and vault secrets. Lock the vault after use." />
     <div class="surface overflow-hidden">
     <div class="px-5 py-4">
       <VaultRecoveryCode class="mb-4" />
@@ -221,7 +221,7 @@ async function confirmReset() {
         <DialogHeader>
           <DialogTitle :icon="Trash2" danger>Reset vault</DialogTitle>
           <DialogDescription>
-            This deletes the sealed vault from this node. Every provider key, key pair and private secret kept there
+            This deletes the sealed vault from this node. Every provider key, key pair and vault secret kept there
             is lost, in every browser, and the recovery code stops working. Keys in this browser session and a
             ChatGPT sign-in are kept. My secrets stay.
           </DialogDescription>

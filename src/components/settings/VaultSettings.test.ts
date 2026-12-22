@@ -217,7 +217,7 @@ describe('VaultSettings', () => {
 
     expect(reset).not.toHaveBeenCalled()
     const text = content(dialog(root))
-    expect(text).toContain('Every provider key, key pair and private secret kept there')
+    expect(text).toContain('Every provider key, key pair and vault secret kept there')
     expect(text).toContain('recovery code stops working')
 
     await click(element(dialog(root), (node) => node.tag === 'button' && node.props.variant === 'destructive'))
