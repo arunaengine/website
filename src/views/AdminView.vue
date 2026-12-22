@@ -312,13 +312,13 @@ async function save() {
         </TabsList>
       </div>
 
-      <TabsContent value="groups" class="mt-0 w-full page-x py-6"><AdminGroupsPanel /></TabsContent>
+      <TabsContent value="groups" class="mt-0 w-full page-x py-6"><AdminGroupsPanel :revision="panelRevision" /></TabsContent>
 
       <TabsContent value="compute" class="mt-0"><ComputeAdminPanel :revision="panelRevision" /></TabsContent>
 
       <TabsContent value="assistant" class="mt-0 w-full page-x py-6"><RealmAssistant /></TabsContent>
 
-      <TabsContent v-if="tabs.some((entry) => entry.id === 'jobs')" value="jobs" class="mt-0 w-full page-x py-6"><JobsPanel in-place /></TabsContent>
+      <TabsContent v-if="tabs.some((entry) => entry.id === 'jobs')" value="jobs" class="mt-0 w-full page-x py-6"><JobsPanel in-place :refresh-revision="panelRevision" /></TabsContent>
 
       <TabsContent v-if="placementAdminEnabled" value="placement" class="mt-0"><PlacementAdminPanel :revision="panelRevision" /></TabsContent>
 

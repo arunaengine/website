@@ -32,6 +32,9 @@ const COLUMNS: { key: SortKey; label: string; numeric: boolean }[] = [
   { key: 'jobs', label: 'Jobs', numeric: true },
 ]
 
+/** `revision`: the refresh in the page header reads the list again. */
+const props = defineProps<{ revision?: number }>()
+
 const groups = ref<GroupStatistics[] | null>(null)
 const loadError = ref<string | null>(null)
 const sortKey = ref<SortKey>('display_name')
@@ -60,6 +63,7 @@ watch(sessionEpoch, () => {
   groups.value = null
   void load()
 }, { immediate: true })
+watch(() => props.revision, () => void load())
 
 // An unknown quota sorts first, then groups without a limit; a 0 B limit has no room at all.
 function quotaUse(group: GroupStatistics): number {
@@ -167,6 +171,7 @@ function onDeleted() {
                   <button type="button" class="text-left hover:underline sm:whitespace-nowrap max-sm:after:absolute max-sm:after:inset-0" @click="open(group)">{{ group.display_name }}</button>
                   <!-- A phone names the facts that matter; the dialog of the row holds the rest. -->
                   <span class="grid grid-cols-2 gap-x-3 font-normal type-secondary sm:hidden [&>span]:whitespace-nowrap"><span>{{ counted(group.members, 'member', 'members') }}</span><span>{{ counted(group.distinct_buckets ?? group.buckets, 'bucket', 'buckets') }}</span><span>{{ formatBinary(group.logical_bytes) }} stored</span><span>{{ quotaText(group) }}</span><span v-if="group.running_jobs">{{ counted(group.running_jobs, 'job', 'jobs') }} running</span></span>
+                  <span v-if="group.logical_bytes" class="mt-1.5 block max-w-32 sm:hidden" aria-hidden="true"><span class="bar-cut block h-1.5 min-w-1.5 bg-mark-royal" :style="{ width: `${(100 * group.logical_bytes) / mostStored}%` }" /></span>
                 </span>
                 <ChevronRight class="size-4 shrink-0 text-muted-foreground sm:hidden" aria-hidden="true" />
               </span>
