@@ -10,7 +10,7 @@ import SectionHeading from '@/components/ui/SectionHeading.vue'
 import DatasetMap from '@/components/docs/DatasetMap.vue'
 import DocsPicture from '@/components/docs/DocsPicture.vue'
 import WhereDataLivesFigure from '@/components/docs/WhereDataLivesFigure.vue'
-import { Activity, ArrowLeftRight, BadgeCheck, Bot, Box, Braces, ChevronDown, CircleCheck, CirclePlus, Clock, Compass, Copy, Database, Eraser, Eye, File, FileJson, FileJson2, Files, FileText, Fingerprint, Gauge, GitBranch, Globe, HardDrive, Hash, History, IdCard, Import, KeyRound, LayoutDashboard, Library, Lightbulb, Link2, List, ListChecks, MapPin, MapPinCheck, NotebookPen, Package, PanelLeft, PencilLine, Play, Plug, RefreshCw, Rocket, Route, Scale, Search, Send, Server, Settings, Share2, Shield, ShieldCheck, Smartphone, Sparkles, Split, SquareTerminal, Tag, Tags, Trash2, Upload, Users, Waypoints, Workflow, Wrench, BookOpen, BookOpenCheck, BookText } from '@lucide/vue'
+import { Activity, ArrowLeftRight, BadgeCheck, Bot, Box, Braces, ChevronDown, CircleCheck, CirclePlus, ClipboardList, Clock, Compass, Copy, Database, Eraser, Eye, File, FileJson, FileJson2, Files, FileText, Fingerprint, Gauge, GitBranch, Globe, HardDrive, Hash, History, IdCard, Import, KeyRound, LayoutDashboard, Library, Lightbulb, Link2, List, ListChecks, MapPin, MapPinCheck, NotebookPen, Package, PanelLeft, PencilLine, Play, Plug, RefreshCw, Rocket, Route, Scale, Search, Send, Server, Settings, Share2, Shield, ShieldCheck, Smartphone, Sparkles, Split, SquareTerminal, Tag, Tags, Trash2, Upload, Users, Waypoints, Workflow, Wrench, BookOpen, BookOpenCheck, BookText } from '@lucide/vue'
 import { useTheme } from '@/composables/useTheme'
 import { computed, defineComponent, h, ref, watch, type Component } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
@@ -63,6 +63,7 @@ const sectionIcons: Record<string, Component> = {
   Braces,
   CircleCheck,
   CirclePlus,
+  ClipboardList,
   Clock,
   Copy,
   Database,
@@ -296,6 +297,16 @@ const outlineOptions = computed(() => [{ value: '', label: 'On this page', icon:
                   <IconTile :icon="sectionIcon(section.icon)" size="xs" />
                   <RouterLink :to="{ name: 'docs', params: { topic: topic.slug }, hash: `#${sectionId(section.title)}` }" class="min-w-0 hover:underline" title="Link to this section">{{ section.title }}</RouterLink>
                 </h2>
+                <DocsPicture
+                  v-if="section.image?.src && section.image.lead && !missing.has(section.image.src)"
+                  :src="picture(section.image.src)"
+                  :phone="picture(section.image.src).replace(/(-light)?\.jpg$/, '-phone$1.jpg')"
+                  :alt="section.image.alt"
+                  :title="section.title"
+                  :caption="section.image.caption"
+                  class="mt-4"
+                  @lost="lost(picture(section.image.src))"
+                />
                 <div v-if="section.paragraphs" class="mt-3 max-w-prose space-y-3 text-sm leading-relaxed text-foreground/85">
                   <p v-for="paragraph in section.paragraphs" :key="paragraph"><DocsInline :text="paragraph" /></p>
                 </div>
@@ -335,7 +346,7 @@ const outlineOptions = computed(() => [{ value: '', label: 'On this page', icon:
                   </table>
                 </div>
                 <DocsPicture
-                  v-if="section.image?.src && !missing.has(section.image.src)"
+                  v-if="section.image?.src && !section.image.lead && !missing.has(section.image.src)"
                   :src="picture(section.image.src)"
                   :phone="picture(section.image.src).replace(/(-light)?\.jpg$/, '-phone$1.jpg')"
                   :alt="section.image.alt"

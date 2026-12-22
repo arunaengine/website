@@ -8,7 +8,7 @@ export type DocsTopicKind = 'Concept' | 'Guide'
 export type DocsFigure = 'where-data-lives'
 
 /** A screenshot file under /docs/v1, or a named inline figure. */
-export type DocsImage = { alt: string; caption?: string } & (
+export type DocsImage = { alt: string; caption?: string; /** Stands before the text of its section. */ lead?: boolean } & (
   | { src: string; figure?: never }
   | { figure: DocsFigure; src?: never }
 )
@@ -311,9 +311,8 @@ export const docsTopics: DocsTopic[] = [
         title: 'Overview',
         icon: 'Server',
         paragraphs: [
-          'Each bucket name is local to a node. The storage backend of that node holds a copy of every upload.',
-          'A placement policy only allows or refuses a write. Copies come from uploads, bucket syncs, a request for a copy, and inputs staged for a run.',
-          'Copy counts come from the node you asked.',
+          'A bucket name belongs to one node. The same name on another node has separate [files](concept:glossary#file) and permissions.',
+          'Copies come from uploads, bucket syncs, a request for a copy, and inputs staged for a run. Copy counts come from the node you asked.',
         ],
         image: {
           figure: 'where-data-lives',
@@ -324,7 +323,6 @@ export const docsTopics: DocsTopic[] = [
         title: 'Buckets',
         icon: 'Package',
         paragraphs: [
-          'The same bucket name on another node is a different bucket, with its own [files](concept:glossary#file) and permissions.',
           'Other [realm](concept:realm-nodes-groups#nodes-and-the-realm) nodes can hold verified copies of the data. Losing a node loses its names, and the data only where no other copy exists.',
           'The group of a bucket decides who may read and write it. Storage and placement are set per bucket or group; a single file can carry its own placement rules.',
         ],
@@ -360,19 +358,23 @@ export const docsTopics: DocsTopic[] = [
         title: 'Storage locations',
         icon: 'MapPin',
         paragraphs: [
-          'Storage locations lists where the copies of one version are, as far as the node you asked could find out.',
+          'Where the copies of one version are, as far as the node you asked could find out.',
         ],
+        steps: [
+          'In [Data](page:buckets), open the file and select Storage to see the copies of that version.',
+          'Read the state per node, and the note that says why a list may be incomplete.',
+          'Use "Add a copy" to ask a named node to fetch that exact version. It needs write permission and is answered as queued, not as stored.',
+        ],
+      },
+      {
+        title: 'Copy states',
+        icon: 'Activity',
         bullets: [
           'Present: that node confirmed it holds a copy it can serve.',
           'Pending: a copy is queued for that node and is not there yet.',
           'Unreachable: the node did not answer, so nothing is known about it.',
           'Denied: the node keeps the bucket under rules you do not pass, so it would not say.',
           'Not stored: the version holds no data anywhere. It marks a deletion, or it points at data held elsewhere.',
-        ],
-        steps: [
-          'Open a file in [Data](page:buckets): a click on its row opens its details. The Storage tab lists the copies of the selected version.',
-          'Read the state per node, and the note that says why a list may be incomplete.',
-          'Use "Add a copy" to ask a named node to fetch that exact version. It needs write permission and is answered as queued, not as stored.',
         ],
       },
       {
@@ -649,15 +651,14 @@ export const docsTopics: DocsTopic[] = [
         title: 'Start from a template',
         icon: 'Play',
         paragraphs: [
-          'Add, then New run in the top bar starts a blank run for your own container image. The Catalog of the [Workbench](page:compute) lists your own run templates, then a Python, JavaScript or Bash script.',
-          'A script template only prefills the image, the command and the working directory; every field stays editable, and a blank run can still add a script.',
+          'Choose Add, then New run for a blank run. The Catalog of the [Workbench](page:compute) lists your run templates and the Python, JavaScript and Bash scripts.',
+          'A template only prefills the form; every field stays editable.',
         ],
       },
       {
         title: 'Set up the run',
         icon: 'SquareTerminal',
         paragraphs: [
-          'Select a missing field in the summary to edit it.',
           'A run creates no bucket. It reads each input at the version current when the run was accepted, and writes every output to the bucket and folder the run names.',
         ],
         steps: [
@@ -673,33 +674,43 @@ export const docsTopics: DocsTopic[] = [
         },
       },
       {
-        title: 'Review the request',
-        icon: 'Rocket',
-        paragraphs: [
-          'Use Edit in Resources or Placement to change a value. Placement counts the nodes that match the pinned node, the executor kind and the labels.',
-        ],
-        steps: [
-          'Leave the node unpinned unless the run must sit on a specific [node](concept:glossary#node).',
-          'Start once the summary says Ready to run.',
-          'Run once. [Accepted](concept:states-and-retry) means saved; Preparing means Aruna is scheduling the run.',
-        ],
+        title: 'Fill in what is missing',
+        icon: 'ClipboardList',
+        paragraphs: ['Select a missing field in the summary to edit it.'],
         image: {
           src: '/docs/v1/quick-run-review.jpg',
           alt: 'The summary beside the form with the missing fields, Run, Show request and Save as template',
         },
       },
       {
+        title: 'Review the request',
+        icon: 'Rocket',
+        steps: [
+          'Use Edit in Resources or Placement to change a value. Placement counts the nodes that match.',
+          'Leave the node unpinned unless the run must sit on a specific [node](concept:glossary#node).',
+          'When you see "Ready to run", select "Run" once. [Accepted](concept:states-and-retry) means saved; Preparing means Aruna is scheduling the run.',
+        ],
+      },
+      {
         title: 'Follow the run',
         icon: 'Activity',
         paragraphs: [
-          'The run shows the steps Queued, Initializing, Running and Finished, then its inputs, results and attempts.',
-          'On completion Aruna writes a Process run [dataset](concept:datasets) with action, tool, inputs, outputs, status, and group. Open the run record from the run details, or filter the [Datasets](page:datasets) view by the type Process run.',
-          'The Monitor of the [Workbench](page:compute) lists runs under Runs. Save as run template on a finished run keeps its tool, inputs and settings; the Catalog lists them, and the menu next to its heading imports or exports them as a file. Run templates are saved only on this computer.',
+          'Open the Monitor of the [Workbench](page:compute) and choose the run. It shows its steps, inputs, results and attempts.',
+          'A finished run leaves a run record: a [dataset](concept:datasets) with the tool, inputs, outputs and status. Open it from the run or find it in [Datasets](page:datasets).',
         ],
         image: {
           src: '/docs/v1/run-detail.jpg',
           alt: 'Run details with timing, the progress steps, inputs and results',
+          lead: true,
         },
+      },
+      {
+        title: 'Reuse a run',
+        icon: 'SquareTerminal',
+        paragraphs: [
+          'Save as run template on a finished run keeps its tool, inputs and settings. The Catalog lists it, and the menu next to its heading imports or exports templates as a file.',
+          'Run templates are saved only on this computer.',
+        ],
       },
       {
         title: 'For developers',
