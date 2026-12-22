@@ -5,7 +5,6 @@
 import SectionHeading from '@/components/ui/SectionHeading.vue'
 import { computed, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import DocsLink from '@/components/ui/DocsLink.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
 import BucketChooser from '@/components/compute/workflows/BucketChooser.vue'
@@ -58,30 +57,17 @@ watch(
       </section>
     </div>
 
-    <div v-else class="w-full px-4 sm:px-6 space-y-5 py-6">
-      <p class="text-sm text-muted-foreground">
-        Limits where copies may be stored
-        <DocsLink icon topic="where-data-lives" section="Placement policies" class="ml-0.5" />
-      </p>
-
+    <div v-else class="w-full space-y-8 px-4 py-6 sm:px-6">
       <PolicyLibrary />
 
       <section>
         <SectionHeading title="Publish realm policy" :icon="ShieldCheck" :level="3" />
-        <div class="surface">
-        <div class="p-5">
-          <PlacementRuleEditor :owner-group-id="null" owner-label="Realm" />
-        </div>
-        </div>
+        <div class="surface p-5"><PlacementRuleEditor :owner-group-id="null" owner-label="Realm" card /></div>
       </section>
 
       <section>
-        <SectionHeading title="Attach to bucket" :icon="Package" :level="3" />
-        <div class="surface">
-        <div class="space-y-2 px-5 py-4">
-          <BucketChooser @choose="openBucket" />
-        </div>
-        </div>
+        <SectionHeading title="Attach to bucket" :icon="Package" :level="3" info="Opens the placement settings of the bucket." />
+        <div class="surface px-5 py-4"><BucketChooser @choose="openBucket" /></div>
       </section>
 
       <PlacementEnforcement :ready="ready" :revision="revision" />

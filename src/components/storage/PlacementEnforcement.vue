@@ -11,13 +11,12 @@ import DialogDescription from '@/components/ui/DialogDescription.vue'
 import DialogFooter from '@/components/ui/DialogFooter.vue'
 import DialogHeader from '@/components/ui/DialogHeader.vue'
 import DialogTitle from '@/components/ui/DialogTitle.vue'
-import DocsLink from '@/components/ui/DocsLink.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import ErrorPanel from '@/components/ui/ErrorPanel.vue'
 import RefusalNote from '@/components/ui/RefusalNote.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
 import Spinner from '@/components/ui/Spinner.vue'
-import StatCard from '@/components/ui/StatCard.vue'
+import FactTile from '@/components/ui/FactTile.vue'
 import { usePlacementPolicies } from '@/composables/usePlacementPolicies'
 import { placementPoliciesErrorMessage } from '@/lib/placementPolicies'
 import type {
@@ -26,7 +25,7 @@ import type {
   QuarantineResolveResponse,
 } from '@/lib/placementPolicies'
 import { formatNumber, truncateMiddle } from '@/lib/utils'
-import { RotateCcw, ShieldAlert, Unlink } from '@lucide/vue'
+import { CircleCheck, CopyCheck, HardDrive, MapPin, RotateCcw, ShieldAlert, ShieldCheck, Unlink, UserX } from '@lucide/vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
 
 const props = defineProps<{ ready: boolean; revision?: number }>()
@@ -99,86 +98,71 @@ async function releaseCopy() {
 
 <template>
   <section>
-    <SectionHeading title="Local enforcement" :icon="ShieldAlert" :level="3">
+    <SectionHeading title="Local enforcement" :icon="ShieldAlert" :level="3" info="What this node did with the copies it holds. Nothing is moved or deleted.">
       <template #actions>
         <Button variant="outline" size="sm" :disabled="busy" @click="revalidateAll">
           <RotateCcw class="size-3.5" /> {{ busy ? 'Checking again…' : 'Recheck copies' }}
         </Button>
       </template>
     </SectionHeading>
-    <div class="surface">
+    <div v-if="loading && !diagnostics" class="space-y-2"><Skeleton class="h-16" /><Skeleton class="h-32" /></div>
+    <ErrorPanel v-else-if="loadError" :message="loadError" @retry="() => load()" />
+    <div v-else-if="diagnostics" class="surface divide-y divide-border-subtle">
+      <dl class="grid grid-cols-2 gap-x-4 gap-y-5 px-5 py-4 lg:auto-cols-fr lg:grid-flow-col lg:grid-cols-none">
+        <FactTile :icon="ShieldCheck" :tone="diagnostics.serving_blocked ? 'failed' : 'ok'" label="Governed data">
+          {{ diagnostics.serving_blocked ? 'Not served' : 'Served' }}
+          <Badge state v-if="diagnostics.policy_draining" variant="warn" size="sm" class="ml-1">Draining</Badge>
+        </FactTile>
+        <FactTile :icon="MapPin" label="Reported location">{{ diagnostics.subject_location ?? 'Not published' }}</FactTile>
+        <FactTile :icon="CopyCheck" label="Copies checked">{{ formatNumber(diagnostics.observed) }}</FactTile>
+        <FactTile :icon="HardDrive" label="Stored here">{{ formatNumber(diagnostics.registered) }}</FactTile>
+        <FactTile v-if="diagnostics.quarantined" :icon="ShieldAlert" tone="warn" label="Held back">{{ formatNumber(diagnostics.quarantined) }}</FactTile>
+        <FactTile v-if="diagnostics.unresolved_departed" :icon="UserX" tone="warn" label="Owner left the realm">{{ formatNumber(diagnostics.unresolved_departed) }}</FactTile>
+      </dl>
 
-    <div class="space-y-4 px-5 py-4">
+      <table v-if="diagnostics.violations.length" class="data-table data-table-tall data-table-stack [&_:is(th,td):first-child]:pl-5 [&_:is(th,td):last-child]:pr-5 max-sm:[&_td]:px-5!">
+        <caption class="sr-only">Copies this node holds back, with the exact version each belongs to.</caption>
+        <thead>
+          <tr>
+            <th>Bucket and key</th>
+            <th>Version</th>
+            <th>Why</th>
+            <th><span class="sr-only">Actions</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="violation in diagnostics.violations" :key="`${violation.bucket}:${violation.key}:${violation.version_id}`">
+            <td>
+              <div class="font-medium">{{ violation.bucket }}</div>
+              <div class="break-all font-mono text-xs text-muted-foreground">{{ violation.key }}</div>
+            </td>
+            <td data-label="Version" class="font-mono text-xs" :title="violation.version_id">{{ truncateMiddle(violation.version_id) }}</td>
+            <td data-label="Why">
+              <Badge state :variant="violation.state === 'quarantined' ? 'destructive' : 'warn'" size="sm">
+                {{ violation.state === 'quarantined' ? 'No longer fits its rules' : 'Owner left the realm' }}
+              </Badge>
+            </td>
+            <td class="text-right">
+              <Button variant="outline" size="sm" :disabled="busy" @click="releaseTarget = violation">Release</Button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      <EmptyState v-else compact bare :icon="CircleCheck" title="No copies withheld" />
 
-      <div v-if="loading && !diagnostics" class="space-y-2"><Skeleton class="h-16" /><Skeleton class="h-32" /></div>
-      <ErrorPanel v-else-if="loadError" :message="loadError" @retry="() => load()" />
-      <template v-else-if="diagnostics">
-        <div class="flex flex-wrap items-center gap-2 rounded-md border border-border bg-muted/20 px-3 py-2 text-xs">
-          <span class="font-medium text-foreground">This node reports</span>
-          <span>location {{ diagnostics.subject_location ?? 'not published' }}</span>
-          <Badge state :variant="diagnostics.serving_blocked ? 'destructive' : 'success'" size="sm">
-            {{ diagnostics.serving_blocked ? 'Governed data is not served' : 'Governed data is served' }}
-          </Badge>
-          <Badge state v-if="diagnostics.policy_draining" variant="warn" size="sm">Draining</Badge>
-        </div>
-
-        <div class="grid gap-3 sm:grid-cols-2" :class="diagnostics.quarantined && diagnostics.unresolved_departed ? 'lg:grid-cols-4' : diagnostics.quarantined || diagnostics.unresolved_departed ? 'lg:grid-cols-3' : ''">
-          <StatCard label="Copies checked" :value="formatNumber(diagnostics.observed)" />
-          <StatCard label="Stored here" :value="formatNumber(diagnostics.registered)" />
-          <StatCard v-if="diagnostics.quarantined" label="Held back" :value="formatNumber(diagnostics.quarantined)" />
-          <StatCard v-if="diagnostics.unresolved_departed" label="Owner left the realm" :value="formatNumber(diagnostics.unresolved_departed)" />
-        </div>
-
-        <div v-if="diagnostics.violations.length" class="overflow-x-auto rounded-md border border-border">
-          <table class="data-table-stack w-full text-left text-xs sm:min-w-[720px]">
-            <caption class="caption-top px-3 py-2 text-left text-xs text-muted-foreground">
-              Copies this node holds back, with the exact version each belongs to.
-            </caption>
-            <thead class="border-y border-border bg-muted/40 text-muted-foreground">
-              <tr>
-                <th class="px-3 py-2 font-medium">Bucket and key</th>
-                <th class="px-3 py-2 font-medium">Version</th>
-                <th class="px-3 py-2 font-medium">Why</th>
-                <th class="px-3 py-2"><span class="sr-only">Actions</span></th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-border-subtle">
-              <tr v-for="violation in diagnostics.violations" :key="`${violation.bucket}:${violation.key}:${violation.version_id}`">
-                <td class="px-3 py-2">
-                  <div class="font-medium">{{ violation.bucket }}</div>
-                  <div class="font-mono text-xs text-muted-foreground">{{ violation.key }}</div>
-                </td>
-                <td data-label="Version" class="px-3 py-2 font-mono" :title="violation.version_id">{{ truncateMiddle(violation.version_id) }}</td>
-                <td data-label="Why" class="px-3 py-2">
-                  <Badge :variant="violation.state === 'quarantined' ? 'destructive' : 'warn'" size="sm">
-                    {{ violation.state === 'quarantined' ? 'no longer fits its rules' : 'owner left the realm' }}
-                  </Badge>
-                </td>
-                <td class="px-3 py-2 text-right">
-                  <Button variant="destructive" size="sm" :disabled="busy" @click="releaseTarget = violation">
-                    Release
-                  </Button>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-        <EmptyState v-else compact title="No copies withheld" />
-
-        <div v-if="diagnostics.cursor" class="flex justify-end">
-          <Button variant="outline" size="sm" :disabled="loading" :aria-busy="loading" @click="load(diagnostics.cursor)">
-            <Spinner v-if="loading" label="Loading the next page" class="text-current" /> Next page
-          </Button>
-        </div>
-      </template>
-
-      <RefusalNote v-if="actionError" :message="actionError" />
-      <p v-else-if="result" class="text-xs text-status-ok">
-        {{ result.released ? 'Released the copy. ' : '' }}
-        Looked at {{ result.scanned }}, restored {{ result.restored }}, held back {{ result.quarantined }}.
-        {{ result.cleared ? 'This node serves governed data again.' : 'This node keeps holding data back.' }}
-      </p>
+      <div v-if="diagnostics.cursor" class="flex justify-end px-5 py-3">
+        <Button variant="outline" size="sm" :disabled="loading" :aria-busy="loading" @click="load(diagnostics.cursor)">
+          <Spinner v-if="loading" label="Loading the next page" class="text-current" /> Next page
+        </Button>
+      </div>
     </div>
+
+    <RefusalNote v-if="actionError" :message="actionError" class="mt-3" />
+    <p v-else-if="result" class="mt-3 text-[13px] text-status-ok" role="status">
+      {{ result.released ? 'Released the copy. ' : '' }}
+      Looked at {{ result.scanned }}, restored {{ result.restored }}, held back {{ result.quarantined }}.
+      {{ result.cleared ? 'This node serves governed data again.' : 'This node keeps holding data back.' }}
+    </p>
 
     <Dialog :open="releaseTarget !== null" @update:open="(value: boolean) => { if (!value && !busy) releaseTarget = null }">
       <DialogContent class="max-w-md">
@@ -203,6 +187,5 @@ async function releaseCopy() {
         </DialogFooter>
       </DialogContent>
     </Dialog>
-    </div>
   </section>
 </template>

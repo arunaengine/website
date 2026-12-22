@@ -26,14 +26,12 @@ const PlacementEnforcement = compileClientComponent(new URL('./PlacementEnforcem
   '@/components/ui/DialogFooter.vue': moduleDefault(Passthrough),
   '@/components/ui/DialogHeader.vue': moduleDefault(Passthrough),
   '@/components/ui/DialogTitle.vue': moduleDefault(Passthrough),
-  '@/components/ui/DocsLink.vue': moduleDefault(Empty),
   '@/components/ui/EmptyState.vue': moduleDefault(titled('p')),
   '@/components/ui/ErrorPanel.vue': moduleDefault(titled('p')),
   '@/components/ui/RefreshButton.vue': moduleDefault(Empty),
   '@/components/ui/RefusalNote.vue': moduleDefault(titled('p')),
   '@/components/ui/Skeleton.vue': moduleDefault(Empty),
   '@/components/ui/Spinner.vue': moduleDefault(Empty),
-  '@/components/ui/StatCard.vue': moduleDefault(titled('span')),
   '@/components/ui/SectionHeading.vue': moduleDefault(titled('header')),
   '@/composables/usePlacementPolicies': { usePlacementPolicies: () => ({ getPlacementDiagnostics, resolvePlacementQuarantine }) },
   '@/composables/useRefresh': { useRefresh: (run: () => Promise<void>) => ({ busy: VueRuntime.ref(false), refresh: run }) },
@@ -61,11 +59,11 @@ describe('placement enforcement on this node', () => {
     const shown = await mountApp(PlacementEnforcement, { props: { ready: true } })
     expect(getPlacementDiagnostics).toHaveBeenCalledWith({ cursor: undefined, limit: 128 })
     const text = content(shown.root)
-    expect(text).toContain('location eu-de')
-    expect(text).toContain('Governed data is not served')
+    expect(text).toContain('Reported locationeu-de')
+    expect(text).toMatch(/Governed data\s*Not served/)
     expect(text).toContain('Copies checked1,200')
     expect(text).toContain('raw/a.fastq')
-    expect(text).toContain('no longer fits its rules')
+    expect(text).toContain('No longer fits its rules')
     expect(content(root)).toBe('')
     shown.app.unmount()
   })

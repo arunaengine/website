@@ -7,17 +7,23 @@ import EmptyState from '@/components/ui/EmptyState.vue'
 import ErrorPanel from '@/components/ui/ErrorPanel.vue'
 import Input from '@/components/ui/Input.vue'
 import Notice from '@/components/ui/Notice.vue'
+import IconTile from '@/components/ui/IconTile.vue'
+import ListPager from '@/components/ui/ListPager.vue'
 import Select from '@/components/ui/Select.vue'
 import Spinner from '@/components/ui/Spinner.vue'
+import TechnicalDetails from '@/components/ui/TechnicalDetails.vue'
 import { useAruna } from '@/composables/useAruna'
+import { usePagedList } from '@/composables/usePagedList'
 import { usePlacementPolicies } from '@/composables/usePlacementPolicies'
+import { useRealmNodes } from '@/composables/useRealmNodes'
 import { placementPoliciesErrorMessage, policyOwnerLabel, policyRefKey } from '@/lib/placementPolicies'
 import type { PolicyRefBody, PolicyResponse, SelectorBody } from '@/lib/placementPolicies'
 import { formatDateTime, truncateMiddle } from '@/lib/utils'
-import { Library, Search } from '@lucide/vue'
+import { ChevronDown, Library, Search, ShieldCheck } from '@lucide/vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
 
 const { myGroups, discoverableGroups } = useAruna()
+const { displayName } = useRealmNodes()
 const {
   getPlacementPolicy,
   listCursor,
@@ -81,14 +87,18 @@ function owner(entry: Entry): string | undefined {
   )
 }
 
+const { page, pageSize, total, shown, paged } = usePagedList(visible)
+
+// A place by its plain name; a rule of several conditions names them all.
 function conditions(selector: SelectorBody): string {
   const parts: string[] = []
-  if (selector.node_id) parts.push(`node ${truncateMiddle(selector.node_id)}`)
-  if (selector.location) parts.push(`location ${selector.location}`)
+  if (selector.node_id) parts.push(displayName(selector.node_id))
+  if (selector.location) parts.push(selector.location)
   for (const label of selector.labels) parts.push(`${label.key}=${label.value}`)
-  if (selector.executor_kind) parts.push(`executor ${selector.executor_kind}`)
+  if (selector.executor_kind) parts.push(`${selector.executor_kind} executor`)
   return parts.join(' and ')
 }
+const allowedNodes = (policy: PolicyResponse) => policy.allowed.map((selector) => conditions(selector)).join(', ')
 
 const lookup = ref<PolicyRefBody>({ policy_id: '', digest: '' })
 const lookupBusy = ref(false)
@@ -120,7 +130,7 @@ async function look(policy: PolicyRefBody = lookup.value) {
 
 <template>
   <section>
-    <SectionHeading title="Published policies" :icon="Library" :level="3" :count="String(visible.length)" info="As this node holds them. A very recent publication elsewhere may not be here yet.">
+    <SectionHeading title="Published policies" :icon="Library" tone="navy" :level="3" :count="String(visible.length)" info="A policy limits where copies may be stored. The list is as this node holds it: a very recent publication elsewhere may not be here yet.">
       <template #actions>
         <Select
           v-if="ownerOptions.length > 2"
@@ -132,88 +142,79 @@ async function look(policy: PolicyRefBody = lookup.value) {
         />
       </template>
     </SectionHeading>
+    <Notice v-if="!listed" tone="warning" class="mb-3">
+      {{
+        listState === 'loading'
+          ? 'Loading policies…'
+          : 'Session policies only. Node list unavailable.'
+      }}
+    </Notice>
+    <ErrorPanel
+      v-if="listState === 'error'"
+      class="mb-3"
+      :message="listError || 'The policy list could not be read.'"
+      @retry="loadPolicyPage()"
+    />
+
     <div class="surface">
-
-    <div class="space-y-4 px-5 py-4">
-      <Notice v-if="!listed" tone="warning">
-        {{
-          listState === 'loading'
-            ? 'Loading policies…'
-            : 'Session policies only. Node list unavailable.'
-        }}
-      </Notice>
-
-      <ErrorPanel
-        v-if="listState === 'error'"
-        :message="listError || 'The policy list could not be read.'"
-        @retry="loadPolicyPage()"
-      />
-
-      <div v-if="visible.length" class="divide-y divide-border-subtle">
-        <article
-          v-for="entry in visible"
-          :key="policyRefKey(entry.ref)"
-          class="py-3 first:pt-0"
-        >
-          <div class="flex flex-wrap items-start justify-between gap-3">
-            <div class="min-w-0">
-              <h3 class="text-sm font-medium text-foreground">
-                {{ entry.document?.name ?? 'Policy this node has not loaded' }}
-              </h3>
-              <p v-if="owner(entry)" class="text-xs text-muted-foreground">{{ owner(entry) === 'Realm' ? 'Of the realm' : `Of ${owner(entry)}` }}</p>
-            </div>
-            <Button v-if="!entry.document" variant="outline" size="sm" :disabled="lookupBusy" @click="look(entry.ref)">
-              Load the definition
-            </Button>
+      <ul v-if="visible.length" class="divide-y divide-border-subtle">
+        <li v-for="entry in shown" :key="policyRefKey(entry.ref)">
+          <details v-if="entry.document" class="group/policy">
+            <summary class="grid cursor-pointer list-none grid-cols-[2rem_minmax(0,1fr)_1rem] items-center gap-x-3 gap-y-1 px-5 py-3 hover:bg-muted/40 sm:grid-cols-[2rem_minmax(0,1fr)_minmax(0,1fr)_1rem]">
+              <IconTile :icon="ShieldCheck" size="sm" />
+              <span class="min-w-0">
+                <span class="block text-sm font-medium text-foreground">{{ entry.document.name }}</span>
+                <span class="block type-secondary">{{ owner(entry) }}</span>
+              </span>
+              <span class="min-w-0 max-sm:order-last max-sm:col-start-2">
+                <span class="block type-label">Allowed nodes</span>
+                <span class="block text-sm text-foreground">{{ allowedNodes(entry.document) }}</span>
+              </span>
+              <ChevronDown class="size-4 text-muted-foreground transition-transform group-open/policy:rotate-180" aria-hidden="true" />
+            </summary>
+            <dl class="grid grid-cols-[5rem_minmax(0,1fr)] gap-x-2 gap-y-1 pb-4 pl-16 pr-5 text-[13px] text-muted-foreground">
+              <dt>Published</dt>
+              <dd class="text-foreground">{{ formatDateTime(entry.document.created_at_ms) }}</dd>
+              <dt>ID</dt>
+              <dd class="break-all font-mono text-xs leading-[18px] text-foreground">{{ entry.ref.policy_id }}</dd>
+              <dt>Digest</dt>
+              <dd class="break-all font-mono text-xs leading-[18px] text-foreground">{{ entry.ref.digest }}</dd>
+            </dl>
+          </details>
+          <div v-else class="flex flex-wrap items-center gap-3 px-5 py-3">
+            <IconTile :icon="ShieldCheck" size="sm" />
+            <span class="min-w-0 flex-1 text-sm font-medium text-foreground">Policy this node has not loaded</span>
+            <Button variant="outline" size="sm" :disabled="lookupBusy" @click="look(entry.ref)">Load the definition</Button>
           </div>
-          <template v-if="entry.document">
-            <p class="mt-1 text-[13px] text-foreground"><span class="text-muted-foreground">Allowed nodes</span> {{ entry.document.allowed.map((selector) => conditions(selector)).join(' or ') }}</p>
-            <details class="mt-1">
-              <summary class="cursor-pointer text-xs text-muted-foreground hover:text-foreground">ID and digest</summary>
-              <dl class="mt-2 grid grid-cols-[4rem_minmax(0,1fr)] gap-x-2 text-xs text-muted-foreground">
-                <dt>id</dt>
-                <dd class="font-mono">{{ entry.ref.policy_id }}</dd>
-                <dt>digest</dt>
-                <dd class="break-all font-mono text-xs">{{ entry.ref.digest }}</dd>
-                <dt>published</dt>
-                <dd>{{ formatDateTime(entry.document.created_at_ms) }}</dd>
-              </dl>
-            </details>
-          </template>
-        </article>
+        </li>
+      </ul>
+      <EmptyState v-else compact bare :icon="ShieldCheck" :title="listed ? 'No published policies' : 'No policies this session'" />
 
-        <div v-if="listed && listCursor" class="flex flex-wrap items-center gap-2">
-          <Button variant="outline" size="sm" :disabled="listLoadingMore" :aria-busy="listLoadingMore" @click="loadPolicyPage(true)">
-            <Spinner v-if="listLoadingMore" label="Loading more policies" class="text-current" />
-            {{ listLoadingMore ? 'Loading…' : 'Load more' }}
-          </Button>
-          <span class="text-xs text-muted-foreground">{{ entries.length }} loaded</span>
-        </div>
-        <p v-else-if="listed && !listComplete" class="text-xs text-muted-foreground">
-          Partial list. More policies may exist.
-        </p>
+      <ListPager v-if="paged" v-model:page="page" v-model:page-size="pageSize" :total="total" :partial="listed && !listComplete" class="border-t border-border-subtle" />
+      <div v-if="listed && listCursor" class="flex flex-wrap items-center gap-2 border-t border-border-subtle px-5 py-3">
+        <Button variant="outline" size="sm" :disabled="listLoadingMore" :aria-busy="listLoadingMore" @click="loadPolicyPage(true)">
+          <Spinner v-if="listLoadingMore" label="Loading more policies" class="text-current" />
+          {{ listLoadingMore ? 'Loading…' : 'Load more' }}
+        </Button>
+        <span class="text-xs text-muted-foreground">{{ entries.length }} loaded</span>
       </div>
-      <EmptyState
-        v-else
-        compact
-        :title="listed ? 'No published policies' : 'No policies this session'"
-      />
+      <p v-else-if="listed && !listComplete" class="border-t border-border-subtle px-5 py-3 text-xs text-muted-foreground">
+        Partial list. More policies may exist.
+      </p>
 
-      <details class="border-t border-border-subtle pt-3">
-        <summary class="cursor-pointer text-xs font-medium text-muted-foreground hover:text-foreground">Find by ID and digest</summary>
-        <div class="mt-3 space-y-2">
+      <TechnicalDetails label="Find by ID and digest">
+        <div class="space-y-2">
           <div class="grid gap-2 md:grid-cols-[minmax(12rem,0.8fr)_minmax(20rem,1.4fr)_auto]">
-            <Input v-model="lookup.policy_id" class="font-mono text-xs" placeholder="Policy id" aria-label="Policy id to look up" />
+            <Input v-model="lookup.policy_id" class="font-mono text-xs" placeholder="Policy ID" aria-label="Policy ID to look up" />
             <Input v-model="lookup.digest" class="font-mono text-xs" placeholder="64-character lowercase digest" aria-label="Policy digest to look up" />
-            <Button :disabled="lookupBusy || !lookupReady" @click="look()">
+            <Button variant="outline" :disabled="lookupBusy || !lookupReady" @click="look()">
               <Search class="size-3.5" /> {{ lookupBusy ? 'Looking up…' : 'Look up' }}
             </Button>
           </div>
           <p v-if="lookupError" class="text-xs text-destructive">{{ lookupError }}</p>
           <p v-else-if="lookupMessage" class="text-xs text-status-ok">{{ lookupMessage }}</p>
         </div>
-      </details>
-    </div>
+      </TechnicalDetails>
     </div>
   </section>
 </template>
