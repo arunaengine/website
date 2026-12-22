@@ -419,10 +419,10 @@ describe('DatasetFiles of a run', () => {
     })
     const text = content(root)
 
-    const input = element(root, (node) => node.tag === 'a' && content(node) === 'raw/plots/')
+    const input = element(root, (node) => node.tag === 'a' && content(node).includes('raw/plots/'))
     expect(input.props.to).toEqual({ name: 'bucket', params: { bucketId: 'raw' }, query: { prefix: 'plots', node: 'node-2' } })
     // The results open with only this run's files.
-    const result = element(root, (node) => node.tag === 'a' && content(node) === 'results/bakta/')
+    const result = element(root, (node) => node.tag === 'a' && content(node).includes('results/bakta/'))
     expect((result.props.to as { query: unknown }).query).toEqual({ prefix: 'bakta', node: 'node-2', run: 'R1' })
     expect(text).toContain('2.0\u00a0KiB')
     // A size is named only when every file has one.
@@ -430,6 +430,19 @@ describe('DatasetFiles of a run', () => {
     expect(text).toContain('a.csv')
     expect(text).toContain('genome.tsv')
     app.unmount()
+  })
+
+  it('names the format in a column only where the ending does not say it', async () => {
+    const headed = async (name: string, format: string) => {
+      const { root, app } = await render({ '@id': name, name, encodingFormat: format })
+      const heads = nodes(root).filter((node) => node.tag === 'th').map((node) => content(node))
+      app.unmount()
+      return heads.includes('Format')
+    }
+    expect(await headed('genome.tsv', 'text/tab-separated-values')).toBe(false)
+    expect(await headed('reads.fastq.gz', 'text/plain')).toBe(false)
+    expect(await headed('README.txt', 'text/plain')).toBe(false)
+    expect(await headed('plate.dat', 'text/csv')).toBe(true)
   })
 
   it('opens a file in Data on the node that holds it', async () => {

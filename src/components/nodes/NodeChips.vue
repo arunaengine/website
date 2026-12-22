@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// The nodes a bucket is stored on, as in the Data header: up to two by name, more in one menu.
+// The nodes a bucket is stored on, as gray text: up to two by name, more in one menu.
 import { RouterLink } from 'vue-router'
 import DropdownMenu from '@/components/ui/DropdownMenu.vue'
 import DropdownMenuContent from '@/components/ui/DropdownMenuContent.vue'
@@ -12,11 +12,12 @@ import { ChevronDown, Server } from '@lucide/vue'
 
 defineProps<{ nodes: string[] }>()
 const { displayName } = useRealmNodes()
-const NODE_CHIP = 'inline-flex items-center gap-1 whitespace-nowrap rounded-md border border-border-subtle px-2 py-0.5 text-xs text-muted-foreground hover:border-primary/40 hover:text-foreground'
+const NODE_CHIP = 'inline-flex items-center gap-1 whitespace-nowrap hover:text-foreground hover:underline'
 </script>
 
 <template>
-  <span v-if="nodes.length" class="inline-flex flex-wrap items-center gap-1.5" aria-label="Stored on">
+  <span v-if="nodes.length" class="inline-flex flex-wrap items-center gap-x-1.5 text-xs text-muted-foreground" aria-label="Stored on">
+    on
     <template v-if="nodes.length <= 2">
       <RouterLink
         v-for="id in nodes"

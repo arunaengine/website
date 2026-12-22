@@ -4,6 +4,7 @@ import { computed, ref, watch } from 'vue'
 import Badge from '@/components/ui/Badge.vue'
 import CopyButton from '@/components/ui/CopyButton.vue'
 import ExternalLink from '@/components/ui/ExternalLink.vue'
+import InfoHint from '@/components/ui/InfoHint.vue'
 import { useAruna } from '@/composables/useAruna'
 import { graphIriFor } from '@/lib/graphIri'
 import { listPersistentIds, pidStateMeta, type PersistentIdView } from '@/lib/pid'
@@ -39,9 +40,12 @@ const meta = computed(() => pidStateMeta(view.value?.state ?? 'unknown'))
   <dd class="flex min-w-0 flex-wrap items-center gap-2">
     <code class="min-w-0 truncate font-mono text-xs" :title="pid"><span class="sm:hidden">{{ truncateMiddle(pid, 18, 10) }}</span><span class="max-sm:hidden">{{ pid }}</span></code>
     <CopyButton :value="pid" label="Copy persistent ID" />
-    <!-- An ID that others cannot open yet earns no green word. -->
-    <span v-if="view?.state === 'active' && isPublic === false" class="text-xs text-muted-foreground">Public link after publication</span>
-    <Badge v-else-if="read" state :variant="meta.variant">{{ meta.label }}</Badge>
+    <!-- Who can open the dataset behind the ID; an ID that others cannot open yet earns no green word. -->
+    <span v-if="isPublic !== undefined" class="inline-flex items-center gap-1.5 text-[13px] text-foreground">
+      {{ isPublic ? 'Public' : 'Group only' }}
+      <InfoHint v-if="!isPublic && view?.state === 'active'" label="Others can open this link once the dataset is public" name="About the persistent ID" />
+    </span>
+    <Badge v-if="read && !(view?.state === 'active' && isPublic === false)" state :variant="meta.variant">{{ meta.label }}</Badge>
     <ExternalLink v-if="view?.state === 'active' && isPublic" :href="pid" label="Open landing page" class="text-xs" />
   </dd>
 </template>

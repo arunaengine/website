@@ -1,10 +1,9 @@
 <script setup lang="ts">
-// Details: the dataset's technical facts in Aruna, then the way to its metadata graph, its persistent
-// id, Git repository and storage location.
+// Record: the dataset's own facts in Aruna, then the way to its metadata graph, its persistent id,
+// Git repository and storage location.
 import { computed, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import Button from '@/components/ui/Button.vue'
-import CopyButton from '@/components/ui/CopyButton.vue'
 import FactTile from '@/components/ui/FactTile.vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
 import PersistentIdSection from '@/components/metadata/PersistentIdSection.vue'
@@ -16,7 +15,7 @@ import type { RepositoryLink } from '@/lib/api'
 import { crateGraph, crateRootId, stringProp } from '@/lib/dataEntities'
 import { formatCount } from '@/lib/formatCount'
 import { formatDateTime, truncateMiddle } from '@/lib/utils'
-import { CalendarPlus, Fingerprint, List, Users, Waypoints, History, CalendarDays } from '@lucide/vue'
+import { CalendarPlus, List, Users, Waypoints, History, CalendarDays } from '@lucide/vue'
 
 // `graph`: the page has no list of entities, so this card offers their graph.
 const props = defineProps<{ state: DatasetViewState; links: RepositoryLink[] | null; graph?: boolean }>()
@@ -38,7 +37,7 @@ defineExpose({ reload: () => pidSection.value?.reload() })
 
 <template>
   <section aria-labelledby="details-heading">
-    <SectionHeading id="details-heading" title="Details" :icon="List" />
+    <SectionHeading id="details-heading" title="Record" :icon="List" />
     <div class="surface overflow-hidden">
       <dl class="grid gap-x-4 gap-y-5 p-5 sm:grid-cols-2 lg:grid-cols-[repeat(auto-fit,minmax(12rem,1fr))]">
         <FactTile v-if="groupId" :icon="Users" label="Group">
@@ -48,15 +47,13 @@ defineExpose({ reload: () => pidSection.value?.reload() })
         <FactTile v-if="version" :icon="History" label="Version">{{ version }}</FactTile>
         <template v-if="fetchedSummary">
           <FactTile :icon="CalendarPlus" label="Created"><span class="tabular-nums">{{ formatDateTime(fetchedSummary.created_at) }}</span></FactTile>
-          <FactTile :icon="CalendarDays" label="Updated"><span class="tabular-nums">{{ formatDateTime(fetchedSummary.updated_at) }}</span></FactTile>
+          <!-- A record nobody changed says its date once. -->
+          <FactTile v-if="formatDateTime(fetchedSummary.updated_at) !== formatDateTime(fetchedSummary.created_at)" :icon="CalendarDays" label="Updated"><span class="tabular-nums">{{ formatDateTime(fetchedSummary.updated_at) }}</span></FactTile>
         </template>
-        <FactTile :icon="Fingerprint" label="Dataset ID">
-          <span class="flex min-w-0 items-center gap-1"><code class="min-w-0 truncate font-mono text-xs font-normal" :title="detailId">{{ truncateMiddle(detailId, 10, 6) }}</code><CopyButton :value="detailId" label="Copy the dataset ID" /></span>
-        </FactTile>
       </dl>
       <div v-if="graph" class="flex flex-wrap items-center justify-between gap-3 border-t border-border-subtle px-5 py-4">
         <h3 class="flex items-baseline gap-2 text-sm font-medium text-foreground">
-          Metadata graph <span class="text-xs font-normal tabular-nums text-muted-foreground">{{ formatCount(entityCount) }} {{ entityCount === 1 ? 'entity' : 'entities' }}</span>
+          Metadata graph <span class="text-xs font-normal tabular-nums text-muted-foreground">{{ formatCount(entityCount) }} {{ entityCount === 1 ? 'item' : 'items' }}</span>
         </h3>
         <Button variant="outline" size="sm" @click="emit('graph')"><Waypoints class="size-3.5" /> Show graph</Button>
       </div>

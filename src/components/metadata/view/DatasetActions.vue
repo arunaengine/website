@@ -29,7 +29,7 @@ import { reportGlobalError } from '@/composables/useGlobalErrors'
 import { downloadCrateJson } from '@/lib/crateImport'
 import { assistantAvailable } from '@/composables/assistantState'
 import { copyToClipboard, errorMessage } from '@/lib/utils'
-import { Code2, Download, Ellipsis, FileArchive, FileJson2, Link, Pencil, Quote, SearchCode, Send, Share2, Sparkles, Star, Trash2, Upload, GitBranch, FileOutput } from '@lucide/vue'
+import { Code2, Copy, Download, Ellipsis, FileArchive, FileJson2, Link, Pencil, Quote, SearchCode, Send, Share2, Sparkles, Star, Trash2, Upload, GitBranch, FileOutput } from '@lucide/vue'
 
 // `results`: where a run record's results open; set only for a run record.
 const props = defineProps<{ state: DatasetViewState; run?: boolean; results?: RouteLocationRaw | null }>()
@@ -231,6 +231,9 @@ async function toggleFav() {
     <DropdownMenuContent align="end" class="w-80 p-1.5">
       <DropdownMenuItem class="cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-2" @click="emit('cite')">
         <Quote class="h-4 w-4 shrink-0 text-muted-foreground" /> Cite
+      </DropdownMenuItem>
+      <DropdownMenuItem class="cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-2" @click="copyToClipboard(detailId)">
+        <Copy class="h-4 w-4 shrink-0 text-muted-foreground" /> Copy dataset ID
       </DropdownMenuItem>
       <DropdownMenuItem v-if="currentUser && !exporting" class="cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-2 sm:hidden" @click="exportCrate">
         <Download class="h-4 w-4 shrink-0 text-muted-foreground" /> Export

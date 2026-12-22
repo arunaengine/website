@@ -14,6 +14,7 @@ const Row = compileClientComponent(new URL('./PersistentIdRow.vue', import.meta.
   '@/components/ui/ExternalLink.vue': moduleDefault({ render: () => null }),
   '@/components/ui/Badge.vue': moduleDefault(Slotted),
   '@/components/ui/CopyButton.vue': moduleDefault(CopyStub),
+  '@/components/ui/InfoHint.vue': moduleDefault({ render: () => null }),
   '@/composables/useAruna': { useAruna: () => ({ apiBaseUrl: ref('/api/v1'), authToken: ref('t'), sessionEpoch: ref(0) }) },
   '@/lib/graphIri': GraphIri,
   '@/lib/pid': { ...Pid, listPersistentIds: list },
@@ -32,6 +33,18 @@ describe('persistent ID row', () => {
     expect(text).toContain('Copy persistent ID')
     expect(text).toContain(Pid.pidStateMeta('active').label)
     expect(list).toHaveBeenCalledWith('doc-1', { baseUrl: '/api/v1', token: 't' })
+  })
+
+  it('says who can open the dataset, and marks an ID others cannot open as no success', async () => {
+    list.mockResolvedValue([{ value: 'https://pid.example/21.T/abc', state: 'active' }])
+    const closed = await mountApp(Row, { props: { documentId: 'doc-1', isPublic: false } })
+    await flush()
+    expect(content(closed.root)).toContain('Group only')
+    expect(content(closed.root)).not.toContain(Pid.pidStateMeta('active').label)
+    const open = await mountApp(Row, { props: { documentId: 'doc-1', isPublic: true } })
+    await flush()
+    expect(content(open.root)).toContain('Public')
+    expect(content(open.root)).toContain(Pid.pidStateMeta('active').label)
   })
 
   it('keeps the dataset IRI and an unknown state when the status cannot be read', async () => {

@@ -66,7 +66,7 @@ import { useS3 } from '@/composables/useS3'
 import { type MetadataDocumentSummary, type RepositoryLink, type ShareTarget } from '@/lib/api'
 import { publishedLinks } from '@/lib/repository'
 import { errorMessage } from '@/lib/utils'
-import { AppWindow, ArrowLeft, Braces, History as HistoryIcon, LayoutDashboard, List, LogIn, Shapes, Trash2, Waypoints } from '@lucide/vue'
+import { ArrowLeft, Braces, History as HistoryIcon, LayoutDashboard, List, LogIn, Shapes, Trash2, Waypoints, Wrench } from '@lucide/vue'
 
 const router = useRouter()
 const route = useRoute()
@@ -431,7 +431,7 @@ function jumpTo(entityId: string) {
             <SectionHeading
               v-if="(hasEntities && listed) || entityView === 'graph'"
               id="entities-heading"
-              title="Entities"
+              title="Related items"
               :icon="Shapes"
               :info="entityView === 'graph' ? 'Click a node to see its links, double-click to open it.' : undefined"
             >
@@ -439,7 +439,7 @@ function jumpTo(entityId: string) {
                 <OptionToggle
                   :model-value="entityView"
                   :options="entityOptions"
-                  aria-label="Show the entities as"
+                  aria-label="Show the related items as"
                   @update:model-value="(value: string) => (entityView = value)"
                 />
               </template>
@@ -451,7 +451,7 @@ function jumpTo(entityId: string) {
                 </div>
                 <div :class="[cell, second]"><DatasetRelated :state="state" /></div>
                 <div :class="[cell, first]">
-                  <ContextSection title="Software" :icon="AppWindow" :entities="software" :comments="[]" :highlight-id="highlightId" @jump="jumpEntity" />
+                  <ContextSection title="Software" :icon="Wrench" :entities="software" :comments="[]" :highlight-id="highlightId" @jump="jumpEntity" />
                 </div>
               </template>
               <DatasetGraph v-else :state="state" hide-heading class="lg:col-span-2" @open="openInfo" />

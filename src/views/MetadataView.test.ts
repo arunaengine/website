@@ -78,9 +78,9 @@ describe('MetadataView', () => {
     expect(results).toContain('...(isLocalNode(node) ? {} : { node })')
   })
 
-  it('shows the dataset id once, in Details with a copy button', () => {
+  it('keeps the dataset id in the menu, as the persistent ID already holds it', () => {
     expect(source).not.toContain('{{ detailId }}')
-    expect(details).toContain('<CopyButton :value="detailId" label="Copy the dataset ID" />')
+    expect(details).not.toContain('Dataset ID')
   })
 
   it('returns to the overview for a jump out of the entity dialog', () => {

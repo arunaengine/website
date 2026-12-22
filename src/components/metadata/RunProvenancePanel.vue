@@ -19,7 +19,7 @@ import { featureEnabled } from '@/lib/config'
 import { isArunaUserId } from '@/lib/identifiers'
 import type { RunCrateModel } from '@/lib/runCrate'
 import { formatDateTime, formatResourceGb, isHttpUrl, shortUserId, truncateMiddle } from '@/lib/utils'
-import { Cpu, ExternalLink as ExternalLinkIcon, MapPin, Terminal, UserRound, Wrench } from '@lucide/vue'
+import { Cpu, ExternalLink as ExternalLinkIcon, Server, UserRound, Workflow, Wrench } from '@lucide/vue'
 
 // `documentId`: the record's id, named with its API address; `published`: when the record was made.
 const props = defineProps<{ run: RunCrateModel; documentId?: string; published?: string }>()
@@ -91,7 +91,7 @@ const ranItems = computed(() => {
   }
   return items
 })
-const FACT_ICONS: Record<string, Component> = { tool: Wrench, where: MapPin, agent: UserRound, resources: Cpu }
+const FACT_ICONS: Record<string, Component> = { tool: Wrench, where: Server, agent: UserRound, resources: Cpu }
 const mainFacts = computed(() => ranItems.value.filter((item) => item.key && item.key in FACT_ICONS))
 const technical = computed(() => ranItems.value.filter((item) => !item.key || !(item.key in FACT_ICONS)))
 // Long digests and ids read shortened in the middle; the copy button and hover keep them whole.
@@ -108,7 +108,7 @@ const startedAt = computed(() => {
   <div class="space-y-6" aria-label="Run record">
     <Notice v-if="run.error" tone="error">{{ run.error }}</Notice>
     <section aria-labelledby="run-ran-heading">
-      <SectionHeading id="run-ran-heading" title="Run details" :icon="Terminal">
+      <SectionHeading id="run-ran-heading" title="Run" :icon="Workflow">
         <template v-if="run.workflowRunId && shown('workflows')" #actions>
           <Button variant="outline" size="sm" as-child>
             <RouterLink :to="{ name: 'workflow-run', params: { runId: run.workflowRunId }, query: run.coordinator && !isLocalNode(run.coordinator) ? { node: run.coordinator } : {} }"><ExternalLinkIcon class="h-4 w-4" /> View workflow run</RouterLink>

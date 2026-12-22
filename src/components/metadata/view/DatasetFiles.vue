@@ -232,12 +232,19 @@ const formatWords = (formats: string) => formats.split(', ').map((format) => FOR
 const SEQUENCE_WORDS: Record<string, string> = { fastq: 'FASTQ', fq: 'FASTQ', fasta: 'FASTA', fa: 'FASTA', fna: 'FASTA', faa: 'FASTA', sam: 'SAM', bam: 'BAM', vcf: 'VCF', gff: 'GFF', gff3: 'GFF3', gtf: 'GTF', bed: 'BED' }
 const rowFormat = (row: DataEntityNode) => (!row.directory && SEQUENCE_WORDS[/\.([a-z0-9]+)(?:\.gz)?$/i.exec(row.name ?? row.id)?.[1]?.toLowerCase() ?? '']) || formatWords(formatsOf(row))
 const storedOn = (row: RunRow) => partOf(row)?.nodes ?? (row.folder?.group.nodeId ? [row.folder.group.nodeId] : [])
-const storedShown = computed(() => shown.value.some((row) => storedOn(row).length))
+// The format stands in a column only where some file's ending does not say it already.
+const ENDINGS: Record<string, string> = { txt: 'Text', md: 'Markdown', htm: 'HTML', gz: 'GZIP', jpg: 'JPEG' }
+const formatShown = computed(() => shown.value.some((row) => {
+  const format = row.directory ? '' : rowFormat(row)
+  if (!format || format === 'application/octet-stream') return false
+  const ending = /\.([a-z0-9]+)(?:\.gz)?$/i.exec(row.name ?? row.id)?.[1]?.toLowerCase() ?? ''
+  return ![ending.toUpperCase(), SEQUENCE_WORDS[ending], ENDINGS[ending]].includes(format) && format.toLowerCase() !== ending
+}))
 // A flat list of files has no folder whose files could be counted.
 const foldersShown = computed(() => !dataEntities.value.length || dataEntities.value.some((row) => row.directory))
 // Without a folder no row needs room for an arrow.
 const flat = computed(() => dataEntities.value.length > 0 && !foldersShown.value)
-const columns = computed(() => 4 + Number(foldersShown.value) + Number(storedShown.value))
+const columns = computed(() => 3 + Number(foldersShown.value) + Number(formatShown.value))
 
 // Where the text of a row starts, so a line below its name keeps the same edge.
 const textInset = (row: DataEntityNode) => `${(flat.value ? 1.25 : 2.5) + row.depth * 1.5 + 1.625}rem`
@@ -358,10 +365,9 @@ function openPreview(row: DataEntity) {
         <thead class="border-b border-border-subtle text-xs text-muted-foreground">
           <tr>
             <th class="py-2 pr-3 text-left font-medium sm:w-[45%]" :class="flat ? 'pl-5' : 'pl-[3.25rem]'">Name</th>
-            <th class="w-40 px-3 py-2 text-left font-medium max-sm:hidden">Format</th>
+            <th v-if="formatShown" class="w-40 px-3 py-2 text-left font-medium max-sm:hidden">Format</th>
             <th v-if="foldersShown" class="px-3 py-2 text-right font-medium max-sm:hidden">Files</th>
             <th class="px-3 py-2 text-right font-medium max-sm:hidden">Size</th>
-            <th v-if="storedShown" class="px-3 py-2 text-left font-medium max-md:hidden">Stored on</th>
             <th class="w-px px-3 py-2"><span class="sr-only">Actions</span></th>
           </tr>
         </thead>
@@ -369,7 +375,7 @@ function openPreview(row: DataEntity) {
           <template v-if="loadingCrate && !dataEntities.length">
             <tr v-for="n in 3" :key="n" class="border-t border-border-subtle">
               <td class="py-2 pl-5 pr-3"><Skeleton class="h-4 w-40" /></td>
-              <td class="px-3 py-2 max-sm:hidden"><Skeleton class="h-4 w-16" /></td>
+              <td v-if="formatShown" class="px-3 py-2 max-sm:hidden"><Skeleton class="h-4 w-16" /></td>
               <td class="px-3 py-2 max-sm:hidden"><Skeleton class="ml-auto h-4 w-10" /></td>
               <td class="px-3 py-2 max-sm:hidden"><Skeleton class="ml-auto h-4 w-12" /></td>
               <td class="px-3 py-2"></td>
@@ -395,7 +401,7 @@ function openPreview(row: DataEntity) {
                     <span v-if="row.folder" class="flex min-w-0 flex-wrap items-baseline gap-x-3 py-1.5">
                       <button type="button" class="font-medium hover:text-primary" :aria-expanded="isOpen(row)" @click="toggle(row)">{{ row.name }}</button>
                       <span v-if="folderNote(row.folder.group).name">{{ folderNote(row.folder.group).name }}</span>
-                      <RouterLink v-if="folderPlace(row)" :to="folderPlace(row)!.to" class="min-w-0 truncate font-mono text-xs text-primary hover:underline" :title="folderPlace(row)!.label">{{ truncateMiddle(folderPlace(row)!.label, 26, 18) }}</RouterLink>
+                      <RouterLink v-if="folderPlace(row)" :to="folderPlace(row)!.to" class="min-w-0 truncate font-mono text-xs text-primary hover:underline" :title="folderPlace(row)!.label"><span class="sm:hidden">{{ truncateMiddle(folderPlace(row)!.label, 12, 15) }}</span><span class="max-sm:hidden">{{ truncateMiddle(folderPlace(row)!.label, 26, 18) }}</span></RouterLink>
                       <span v-if="folderNote(row.folder.group).release" class="text-xs text-muted-foreground">{{ folderNote(row.folder.group).release }}</span>
                       <ExternalLink v-for="link in folderNote(row.folder.group).links.filter(isHttpUrl)" :key="link" :href="link" :label="linkLabel(link)" :show-icon="false" class="text-xs" />
                     </span>
@@ -411,18 +417,18 @@ function openPreview(row: DataEntity) {
                       class="min-w-0 truncate text-left hover:text-primary hover:underline"
                       @click="emit('info', row.id)"
                     >{{ row.name }}</button>
+                    <NodeChips v-if="storedOn(row).length" :nodes="storedOn(row)" class="shrink-0 max-sm:hidden" />
                     <span v-if="externalHost(row)" :title="`Kept at ${externalHost(row)}`" class="text-xs font-normal text-muted-foreground">External</span>
                   </span>
                   <span v-if="notesOf(row).length" class="flex flex-wrap gap-x-3 text-xs text-muted-foreground" :style="{ paddingLeft: textInset(row) }"><span v-for="note in notesOf(row)" :key="note">{{ note }}</span></span>
-                  <span v-if="sizeOf(row) || filesOf(row)" class="flex gap-x-3 text-xs tabular-nums text-muted-foreground sm:hidden" :style="{ paddingLeft: textInset(row) }">
-                    <span v-if="filesOf(row)">{{ filesOf(row) }} {{ filesOf(row) === '1' ? 'file' : 'files' }}</span><span v-if="sizeOf(row)">{{ sizeOf(row) }}</span>
+                  <span v-if="sizeOf(row) || filesOf(row) || storedOn(row).length" class="flex flex-wrap gap-x-3 text-xs tabular-nums text-muted-foreground sm:hidden" :style="{ paddingLeft: textInset(row) }">
+                    <span v-if="filesOf(row)">{{ filesOf(row) }} {{ filesOf(row) === '1' ? 'file' : 'files' }}</span><span v-if="sizeOf(row)">{{ sizeOf(row) }}</span><NodeChips v-if="storedOn(row).length" :nodes="storedOn(row)" />
                   </span>
                   <span v-if="partOf(row)?.problem" class="block text-xs text-muted-foreground" :style="{ paddingLeft: textInset(row) }">{{ partOf(row)!.problem }}</span>
                 </td>
-                <td class="truncate px-3 py-1.5 text-left text-xs text-muted-foreground max-sm:hidden" :title="formatsOf(row)">{{ rowFormat(row) }}</td>
+                <td v-if="formatShown" class="truncate px-3 py-1.5 text-left text-xs text-muted-foreground max-sm:hidden" :title="formatsOf(row)">{{ rowFormat(row) }}</td>
                 <td v-if="foldersShown" class="whitespace-nowrap px-3 py-1.5 text-right text-xs tabular-nums text-muted-foreground max-sm:hidden">{{ filesOf(row) }}</td>
                 <td class="whitespace-nowrap px-3 py-1.5 text-right text-xs tabular-nums text-muted-foreground max-sm:hidden">{{ sizeOf(row) }}</td>
-                <td v-if="storedShown" class="px-3 py-1.5 max-md:hidden"><NodeChips :nodes="storedOn(row)" /></td>
                 <td class="px-3 py-1.5">
                   <div v-if="!row.folder" class="flex items-center justify-end gap-1">
                     <VersionActions
@@ -482,10 +488,10 @@ function openPreview(row: DataEntity) {
                         <RouterLink v-else :to="item.entry.route" class="min-w-0 truncate hover:text-primary hover:underline" :title="item.entry.name">{{ item.entry.name }}</RouterLink>
                       </span>
                     </td>
-                    <td class="max-sm:hidden"></td>
+                    <td v-if="formatShown" class="max-sm:hidden"></td>
                     <td class="max-sm:hidden"></td>
                     <td class="whitespace-nowrap px-3 py-1.5 text-right text-xs tabular-nums text-muted-foreground max-sm:hidden">{{ item.entry.size !== null ? formatBinary(item.entry.size) : '' }}</td>
-                    <td :colspan="columns - 4"></td>
+                    <td></td>
                   </tr>
                   <tr v-else-if="item.kind === 'error'" class="border-t border-border-subtle">
                     <td :colspan="columns" class="py-1.5 pr-3 text-xs text-destructive" :style="{ paddingLeft: `${2.5 + item.depth * 1.5}rem` }">

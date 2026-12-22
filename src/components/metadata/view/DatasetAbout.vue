@@ -60,7 +60,7 @@ const places = computed(() => {
           <span v-else-if="current?.license" :title="current.license">{{ licenseLabel }}</span>
           <span v-else class="font-normal text-muted-foreground">Not given</span>
         </FactTile>
-        <FactTile v-if="facts.published" :icon="CalendarDays" label="Published">{{ facts.published }}</FactTile>
+        <FactTile v-if="facts.published" :icon="CalendarDays" label="Publication date">{{ facts.published }}</FactTile>
         <FactTile v-if="facts.modified" :icon="CalendarDays" label="Modified">{{ facts.modified }}</FactTile>
         <FactTile v-if="facts.size" :icon="HardDrive" label="Size">{{ facts.size }}</FactTile>
         <FactTile v-if="places.length" :icon="MapPin" :label="places.length === 1 ? 'Place' : 'Places'">

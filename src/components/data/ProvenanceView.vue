@@ -11,7 +11,7 @@ import IconTile, { type TileTone } from '@/components/ui/IconTile.vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
 import Spinner from '@/components/ui/Spinner.vue'
 import Tooltip from '@/components/ui/Tooltip.vue'
-import { ArrowDown, CloudOff, Database, Download, EyeOff, File, FileJson2, Files, Globe, Info, ListTodo, Minus, MoveRight, Network, Plus, RotateCw, UserRound, Workflow, Waypoints } from '@lucide/vue'
+import { ArrowDown, CloudOff, Database, Download, EyeOff, File, FileJson2, Files, Globe, Info, ListTodo, Minus, MoveRight, Plus, RotateCw, UserRound, Workflow, Waypoints } from '@lucide/vue'
 import { useAruna } from '@/composables/useAruna'
 import { useJobs } from '@/composables/useJobs'
 import { useRealmNodes } from '@/composables/useRealmNodes'
@@ -50,7 +50,7 @@ const props = defineProps<{
   record?: { files: number; path: string; to: RouteLocationRaw | null; runId?: string; where?: string } | null
 }>()
 
-const { getVersionOrigin, getRun, getBucketRuns, fetchRoCrateRaw, downloadProvenanceCrate, runSparql, listGroupConnectors, myGroups, sessionEpoch } = useAruna()
+const { getVersionOrigin, getRun, getBucketRuns, fetchRoCrateRaw, downloadProvenanceCrate, runSparql, listGroupConnectors, myGroups, sessionEpoch, currentUser } = useAruna()
 const { displayName } = useRealmNodes()
 const users = useUserDirectory()
 const { jobsEnabled, getJob } = useJobs()
@@ -477,10 +477,10 @@ const CardView = defineComponent({
       }
       // Steps made by a run of an input read as upstream; the icon still tells a run from a file.
       const head = [
-        h(IconTile, { icon: view.icon, tone: view.me ? 'aqua' : TONES.get(view.icon) ?? 'muted', size: 'sm' }),
+        h(IconTile, { icon: view.icon, tone: TONES.get(view.icon) ?? 'muted', size: 'sm' }),
         h('span', { class: 'truncate' }, cardProps.card.upstream && !OUTSIDE.includes(graph.boxes[cardProps.card.node.ids[0]!]?.kind ?? 'file') ? 'Upstream' : view.role),
       ]
-      if (view.me && props.start.kind === 'dataset') head.push(h('span', { class: 'ml-auto shrink-0 font-medium text-primary' }, 'This dataset'))
+      if (view.me && props.start.kind === 'dataset') head.push(h('span', { class: 'ml-auto shrink-0 rounded-full border border-tone-aqua-edge bg-tone-aqua-ground px-2 py-0.5 font-medium text-tone-aqua' }, 'This dataset'))
       if (view.action) {
         const action = view.action
         head.push(h('button', { type: 'button', class: 'relative z-10 -my-1 ml-auto inline-flex shrink-0 rounded p-0.5 text-primary hover:bg-muted', title: action.label, 'aria-label': action.label, onClick: action.run }, [h(action.icon, { class: 'h-3.5 w-3.5' }), h('span', { class: 'sr-only' }, action.label)]))
@@ -568,19 +568,20 @@ const legend = computed(() => {
   <div class="space-y-4">
     <SectionHeading v-if="start.kind === 'dataset'" id="provenance-heading" title="Provenance" :icon="Waypoints" :info="INFO">
       <template #actions>
-        <Button v-if="!full" size="sm" variant="outline" @click="showFull(true)"><Network class="h-4 w-4" /> Full graph</Button>
-        <Button v-else-if="!walking && unread" size="sm" variant="outline" @click="readDirect"><Network class="h-4 w-4" /> Read the rest</Button>
-        <Button v-else-if="!walking" size="sm" variant="outline" @click="showFull(false)"><Network class="h-4 w-4" /> Direct steps</Button>
-        <Button size="sm" variant="outline" :disabled="exporting" @click="exportCrate"><Download class="h-4 w-4" /> Export RO-Crate</Button>
+        <Button v-if="!full" size="sm" variant="outline" @click="showFull(true)"><Waypoints class="h-4 w-4" /> Full graph</Button>
+        <Button v-else-if="!walking && unread" size="sm" variant="outline" @click="readDirect"><Waypoints class="h-4 w-4" /> Read the rest</Button>
+        <Button v-else-if="!walking" size="sm" variant="outline" @click="showFull(false)"><Waypoints class="h-4 w-4" /> Direct steps</Button>
+        <!-- Signed in, the page's own Export saves the same file. -->
+        <Button v-if="!currentUser" size="sm" variant="outline" :disabled="exporting" @click="exportCrate"><Download class="h-4 w-4" /> Export RO-Crate</Button>
       </template>
     </SectionHeading>
     <div v-else class="flex flex-wrap items-center gap-2">
       <Tooltip :label="INFO">
         <button type="button" class="inline-flex rounded-full text-muted-foreground hover:text-foreground" aria-label="About provenance"><Info class="size-4" /></button>
       </Tooltip>
-      <Button v-if="!full" size="sm" variant="outline" class="ml-auto" @click="showFull(true)"><Network class="h-4 w-4" /> Full graph</Button>
-      <Button v-else-if="!walking && unread" size="sm" variant="outline" class="ml-auto" @click="readDirect"><Network class="h-4 w-4" /> Read the rest</Button>
-      <Button v-else-if="!walking" size="sm" variant="outline" class="ml-auto" @click="showFull(false)"><Network class="h-4 w-4" /> Direct steps</Button>
+      <Button v-if="!full" size="sm" variant="outline" class="ml-auto" @click="showFull(true)"><Waypoints class="h-4 w-4" /> Full graph</Button>
+      <Button v-else-if="!walking && unread" size="sm" variant="outline" class="ml-auto" @click="readDirect"><Waypoints class="h-4 w-4" /> Read the rest</Button>
+      <Button v-else-if="!walking" size="sm" variant="outline" class="ml-auto" @click="showFull(false)"><Waypoints class="h-4 w-4" /> Direct steps</Button>
       <Button size="sm" variant="outline" :class="full && walking ? 'ml-auto' : ''" :disabled="exporting" @click="exportCrate"><Download class="h-4 w-4" /> Export RO-Crate</Button>
     </div>
     <Notice v-if="exportError" tone="error">{{ exportError }}</Notice>
@@ -598,7 +599,7 @@ const legend = computed(() => {
         <button type="button" class="text-primary hover:underline" @click="stop">Stop</button>
       </div>
       <!-- The dotted ground of the run graph; a dataset's page gives it room. -->
-      <div ref="pane" class="bg-[radial-gradient(circle,hsl(var(--border))_1px,transparent_1px)] [background-size:20px_20px]" :class="start.kind === 'dataset' ? 'grid items-center p-5 sm:min-h-[22.5rem]' : 'rounded-xl border border-border-subtle p-4'">
+      <div ref="pane" class="bg-[radial-gradient(circle,hsl(var(--border))_1px,transparent_1px)] [background-size:20px_20px]" :class="start.kind === 'dataset' ? 'grid items-center p-5 sm:min-h-60' : 'rounded-xl border border-border-subtle p-4'">
         <div v-if="narrow" class="flex flex-col gap-4">
           <ListBranch v-for="card in layout.cards.filter((each) => !each.into)" :key="card.id" :card="card" />
         </div>
