@@ -125,7 +125,7 @@ function rowEditable(row: BuilderRow): boolean {
 </script>
 
 <template>
-  <DetailDialog :open="props.open" @update:open="(v: boolean) => emit('update:open', v)">
+  <DetailDialog :open="props.open" :fit="!basket.rows.value.length" @update:open="(v: boolean) => emit('update:open', v)">
     <template #header>
       <div class="flex items-center gap-3">
         <span class="grid size-11 shrink-0 place-items-center rounded-xl border border-aruna-royal/20 bg-aruna-royal/10 text-primary dark:border-aruna-tagline/30 dark:bg-aruna-royal/20"><Upload class="size-5" aria-hidden="true" /></span>

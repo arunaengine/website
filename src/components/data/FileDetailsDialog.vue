@@ -57,7 +57,7 @@ import { stateVariant } from '@/lib/stateBadge'
 import { cn, formatBytes, formatDateTime, relativeTime, urlSegments } from '@/lib/utils'
 import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
-import { ArrowLeftRight, Download, Eye, FileText, FolderOpen, Globe, HardDrive, History as HistoryIcon, ListTree, Lock, NotebookPen, Table2 } from '@lucide/vue'
+import { ArrowLeftRight, CalendarDays, Download, Eye, FileText, FolderOpen, Globe, HardDrive, History as HistoryIcon, ListTree, Lock, NotebookPen, Table2 } from '@lucide/vue'
 
 const props = defineProps<{
   open: boolean
@@ -333,9 +333,9 @@ const details = computed(() => props.folder ? [
   { label: 'Folder', value: props.objectKey },
   { label: 'Node', value: nodeName(props.nodeId) },
 ] : [
-  { label: 'Size', value: shownSize.value === undefined ? '' : formatBytes(shownSize.value) },
-  { label: 'Last modified', value: shownModified.value ? `${formatDateTime(shownModified.value)} (${relativeTime(shownModified.value.toISOString())})` : '' },
-  { label: 'Content type', value: head.value?.contentType || '' },
+  { label: 'Size', icon: HardDrive, value: shownSize.value === undefined ? '' : formatBytes(shownSize.value) },
+  { label: 'Last modified', icon: CalendarDays, value: shownModified.value ? `${formatDateTime(shownModified.value)} (${relativeTime(shownModified.value.toISOString())})` : '' },
+  { label: 'Content type', icon: FileText, value: head.value?.contentType || '' },
 ])
 // The origin answer of the shown version, read by the origin section below the details.
 const origin = ref<OriginResponse | null>(null)
@@ -358,7 +358,7 @@ const generalItems = computed<Detail[]>(() => [
   ...details.value.filter((detail) => detail.value),
   ...identifierRows.value.map((row) => ({ key: row.key, label: row.label, value: '' })),
   ...(!props.folder && pinnedVersion.value ? [{ key: 'version', label: pinnedVersion.value ? 'Selected version' : 'Current version', value: currentVersion.value ?? '' }] : []),
-  ...(props.groupId ? [{ key: 'access', label: 'Access', value: '' }] : []),
+  ...(props.groupId ? [{ key: 'access', label: 'Access', value: '', icon: Lock }] : []),
 ])
 </script>
 
@@ -474,7 +474,6 @@ const generalItems = computed<Detail[]>(() => [
               <Spinner v-if="!accessKnown && access.loading.value" label="Checking public access" />
               <span v-else-if="!accessKnown">Unknown</span>
               <span v-else class="inline-flex items-center gap-1.5">
-                <component :is="filePublic ? Globe : Lock" class="size-4" :class="filePublic ? 'text-status-ok' : 'text-muted-foreground'" aria-hidden="true" />
                 {{ filePublic ? 'Public' : 'Private' }}
               </span>
               <Button variant="outline" size="sm" class="h-7" @click="publicOpen = true"><Globe class="h-3.5 w-3.5" /> Manage access</Button>

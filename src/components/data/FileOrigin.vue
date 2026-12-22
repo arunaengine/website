@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // Where a file version came from, as the node recorded it when the version was made. A sync adds
 // the version it copied from. The ids and what a dataset may say about the file wait in Details.
+import IconTile from '@/components/ui/IconTile.vue'
 import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import OriginLine from '@/components/data/OriginLine.vue'
@@ -123,7 +124,7 @@ const recorded = computed(() => Boolean(origin.value || hop.value))
 
 <template>
   <section v-if="found.state.value !== 'missing'" class="surface space-y-3 p-5">
-    <h3 class="text-sm font-medium text-foreground">Origin</h3>
+    <h3 class="flex items-center gap-2.5 text-sm font-medium text-foreground"><IconTile :icon="GitBranch" size="xs" tone="aqua" />Origin</h3>
     <Spinner v-if="found.state.value === 'loading'" label="Reading the origin" />
     <p v-else-if="found.state.value === 'failed'" class="text-xs text-muted-foreground">The origin could not be read: {{ found.error.value }}</p>
     <template v-else>

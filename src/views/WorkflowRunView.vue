@@ -350,7 +350,7 @@ async function publish() {
           </div>
           <dl class="grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2 xl:grid-cols-3">
             <FactTile :icon="GitBranch" label="Workflow"><RouterLink :to="{ name: 'workflow-detail', params: { workflowId: snapshot.workflow_id }, query: { version: snapshot.version } }" class="text-primary hover:underline">{{ snapshot.workflow_name || 'Open the workflow' }}</RouterLink><span class="block text-xs font-normal text-muted-foreground">Version {{ snapshot.version }}</span></FactTile>
-            <FactTile v-if="outputFolder" :icon="FolderOutput" label="Results"><RouterLink :to="outputFolder.to" class="block truncate font-mono text-[13px] text-primary hover:underline" :title="outputFolder.text" data-output-folder>{{ truncateMiddle(outputFolder.text, 10, 14) }}</RouterLink></FactTile>
+            <FactTile v-if="outputFolder" :icon="FolderOutput" label="Results"><RouterLink :to="outputFolder.to" class="block truncate font-mono text-[13px] text-primary hover:underline" :title="outputFolder.text" data-output-folder>{{ truncateMiddle(outputFolder.text, 8, 10) }}</RouterLink></FactTile>
             <FactTile :icon="MapPin" label="Runs on">
               <span class="flex flex-wrap items-center gap-1.5">
                 <span v-if="local">This computer</span>
