@@ -345,8 +345,8 @@ const pieces = (text: string) => truncateMiddle(text, 24, 24).split(/(?<=\/)/)
       <Notice v-if="said" tone="success" role="status" class="mx-3 mt-2" data-files-said>{{ said }}</Notice>
 
       <div v-if="!files.links.value.length && !files.collections.value.length && !inFolder" data-files-empty>
-        <EmptyHint :icon="FolderPlus" tone="royal" title="My files is empty." description="Link files and folders from any bucket you may read. The files stay where they are.">
-          <Button v-if="win.groupId.value && !files.unreadable.value" size="sm" data-files-add-first @click="adding = true"><Plus class="size-4" aria-hidden="true" />Add files</Button>
+        <EmptyHint :icon="FolderPlus" tone="royal" title="No files linked yet" description="Link files and folders you use often. They stay in their buckets.">
+          <Button v-if="win.groupId.value && !files.unreadable.value" size="sm" data-files-add-first @click="adding = true"><Plus class="size-4" aria-hidden="true" />Link files</Button>
           <p v-else-if="!win.groupId.value" class="text-xs text-muted-foreground">Choose a group in the top bar to add files.</p>
         </EmptyHint>
       </div>

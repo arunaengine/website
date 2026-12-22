@@ -43,6 +43,8 @@ const Link = defineComponent({
 
 const MonitorTab = compileClientComponent(new URL('./MonitorTab.vue', import.meta.url), {
   vue: VueRuntime,
+  '@/components/ui/IconTile.vue': moduleDefault({ render: () => null }),
+  '@/components/ui/Button.vue': moduleDefault({ props: ['title'], render() { return [this.title, this.$slots.default?.(), this.$slots.actions?.()] } }),
   'vue-router': { RouterLink: Link, useRoute: () => route },
   '@lucide/vue': new Proxy({}, { get: () => Empty }),
   '@/components/dashboard/OverviewCell.vue': moduleDefault(Cell),

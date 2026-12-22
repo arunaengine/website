@@ -164,7 +164,7 @@ onUnmounted(() => {
           </thead>
           <tbody>
             <tr v-for="row in shownRows" :key="row.key" :data-session-row="row.name">
-              <td class="hidden w-12 pl-5 pr-0 sm:table-cell"><KindTile :icon="NotebookPen" :tone="live(row) ? 'aqua' : 'muted'" label="Notebook" /></td>
+              <td class="hidden w-12 pl-5 pr-0 sm:table-cell"><KindTile :icon="NotebookPen" :tone="live(row) ? 'sky' : 'muted'" label="Notebook" /></td>
               <td class="w-full max-w-0 pl-5">
                 <RouterLink v-if="notebookLink(row)" :to="notebookLink(row)!" class="line-clamp-2 break-words font-medium text-foreground hover:underline" :title="row.name">{{ row.name }}</RouterLink>
                 <span v-else class="line-clamp-2 break-words font-medium text-foreground" :title="row.name">{{ row.name }}</span>

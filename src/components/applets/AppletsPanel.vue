@@ -178,7 +178,7 @@ async function changeRow(applet: Applet, what: RowChange) {
           </thead>
           <tbody>
             <tr v-for="applet in shownRows" :key="applet.applet_id" :data-applet-row="applet.name">
-              <td class="hidden w-12 pl-5 pr-0 sm:table-cell"><KindTile :icon="AppWindow" :tone="applet.lifecycle === 'live' || applet.lifecycle === 'waiting_for_approval' ? 'aqua' : 'muted'" label="Applet" /></td>
+              <td class="hidden w-12 pl-5 pr-0 sm:table-cell"><KindTile :icon="AppWindow" :tone="applet.lifecycle === 'live' || applet.lifecycle === 'waiting_for_approval' ? 'royal' : 'muted'" label="Applet" /></td>
               <td class="w-full max-w-0 pl-5">
                 <RouterLink :to="workspaceOf(applet)" class="line-clamp-2 break-words font-medium text-foreground hover:underline" :title="applet.name">{{ applet.name }}</RouterLink>
                 <p v-if="appletNote(applet)" class="mt-1 truncate text-xs text-muted-foreground" :title="appletNote(applet) ?? undefined">{{ appletNote(applet) }}</p>

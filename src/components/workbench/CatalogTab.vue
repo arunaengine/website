@@ -2,9 +2,10 @@
 // The Catalog tab: the Create entries, then one list of everything the person can start in the group
 // of the top bar, with search, a chip per kind (`?kind=`), From and curation filters, pins first,
 // Details in a centered modal, and Run or Open. A kind a node did not answer for stays not known.
+import StatusPill from '@/components/ui/StatusPill.vue'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter, type RouteLocationRaw } from 'vue-router'
-import { AppWindow, CirclePlus, Download, Ellipsis, FolderOpen, GitBranch, Info, LayoutDashboard, Library, NotebookPen, Pin, Star, Trash2, Upload, Wrench } from '@lucide/vue'
+import { AppWindow, CirclePlus, Download, Ellipsis, FolderOpen, GitBranch, Info, LayoutDashboard, Library, NotebookPen, Pin, Play, Star, Trash2, Upload, Wrench } from '@lucide/vue'
 import Button from '@/components/ui/Button.vue'
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
 import DropdownMenu from '@/components/ui/DropdownMenu.vue'
@@ -41,10 +42,10 @@ import { useOffWords } from './switched'
 
 const LOOK: Record<CatalogKind, { icon: typeof GitBranch; tone: TileTone }> = {
   workflow: { icon: GitBranch, tone: 'aqua' },
-  tool: { icon: Wrench, tone: 'royal' },
+  tool: { icon: Wrench, tone: 'aqua' },
   notebook: { icon: NotebookPen, tone: 'sky' },
   applet: { icon: AppWindow, tone: 'royal' },
-  template: { icon: Star, tone: 'royal' },
+  template: { icon: Star, tone: 'indigo' },
 }
 
 const props = defineProps<{ refreshRevision?: number }>()
@@ -241,7 +242,7 @@ onBeforeUnmount(stopWake)
 
       <ListShell :state="shellState" error="The Catalog could not be read." :rows="6" @retry="catalog.reload()">
         <template #filters>
-          <Input v-model="text" type="search" placeholder="Find by name, source or purpose" aria-label="Find in the Catalog" class="h-8 w-full text-xs sm:max-w-56" />
+          <Input v-model="text" type="search" placeholder="Find a workflow, tool or template" aria-label="Find in the Catalog" class="h-8 w-full text-xs sm:max-w-72" />
           <FilterChips :model-value="kindShown" :options="chips" aria-label="Filter the Catalog by kind" data-kind-chips @update:model-value="(value: string) => (kind = value)" />
         </template>
         <template #tools>
@@ -276,6 +277,7 @@ onBeforeUnmount(stopWake)
               <td class="hidden w-12 pl-5 pr-0 sm:table-cell"><KindTile :icon="LOOK[item.kind].icon" :tone="LOOK[item.kind].tone" :label="kindWord(item.kind)" /></td>
               <td class="w-full max-w-0 pl-5">
                 <button type="button" class="block max-w-full truncate text-left font-medium text-foreground hover:underline" :title="item.name" data-catalog-name @click="openDetails(item)">{{ item.name }}</button>
+                <StatusPill v-if="item.state" :state="item.state" class="mt-1" />
                 <p class="mt-1 line-clamp-2 text-xs text-muted-foreground sm:line-clamp-1" :title="item.about">{{ item.about }}</p>
               </td>
               <td class="hidden whitespace-nowrap text-[13px] md:table-cell">{{ item.from }}</td>
@@ -284,7 +286,7 @@ onBeforeUnmount(stopWake)
                 <div class="inline-flex items-center gap-1.5">
                   <template v-if="launchRoute(item)">
                     <Button v-if="'to' in launchRoute(item)!" variant="outline" size="sm" as-child>
-                      <RouterLink :to="(launchRoute(item) as { to: RouteLocationRaw }).to" :aria-label="`${actionWord(item)} ${item.name}`" data-catalog-act>{{ actionWord(item) }}</RouterLink>
+                      <RouterLink :to="(launchRoute(item) as { to: RouteLocationRaw }).to" :aria-label="`${actionWord(item)} ${item.name}`" data-catalog-act><Play v-if="actionWord(item) === 'Run'" class="size-3.5" />{{ actionWord(item) }}</RouterLink>
                     </Button>
                     <Button v-else variant="outline" size="sm" as-child>
                       <a :href="(launchRoute(item) as { href: string }).href" target="_blank" rel="noopener" :aria-label="`Open ${item.name} in a new tab`" data-catalog-act>Open</a>

@@ -71,16 +71,16 @@ describe('the default layout', () => {
     store.setColumns(40)
     await settled(store)
     expect(node.patches).toEqual([])
-    expect(places(store)).toEqual(['files 0,0 23x18', 'start 23,0 17x18', 'runs 0,18 23x13', 'latest 23,18 17x13'])
+    expect(places(store)).toEqual(['files 0,0 23x14', 'start 23,0 17x14', 'runs 0,14 23x17', 'latest 23,14 17x17'])
   })
 
-  it('upgrades the saved older Overview only while its windows are unchanged', async () => {
+  it.each([15, 18])('upgrades the saved Overview of height %i only while its windows are unchanged', async (height) => {
     const first = await open()
-    const windows = first.current.value!.windows.map((w) => ({ ...w, ...(w.y ? { y: 15 } : { h: 15 }) }))
+    const windows = first.current.value!.windows.map((w) => ({ ...w, ...(w.y ? { y: height, h: 13 } : { h: height }) }))
     const attrs = () => ({ 'ui.desk.layouts': '[{"id":"overview","name":"Overview"}]', 'ui.desk.overview': JSON.stringify({ windows }) })
-    expect(places(await open(attrs()))[0]).toBe('files 0,0 28x18')
+    expect(places(await open(attrs()))[0]).toBe('files 0,0 28x14')
     windows[2]!.title = 'My runs'
-    expect(places(await open(attrs()))[0]).toBe('files 0,0 28x15')
+    expect(places(await open(attrs()))[0]).toBe(`files 0,0 28x${height}`)
   })
 
   it('fills a wide Desk although a first narrow width could not scale the layout', async () => {
@@ -89,18 +89,18 @@ describe('the default layout', () => {
     store.setColumns(64)
     await settled(store)
     expect(node.patches).toEqual([])
-    expect(places(store)).toEqual(['files 0,0 37x18', 'start 37,0 27x18', 'runs 0,18 37x13', 'latest 37,18 27x13'])
+    expect(places(store)).toEqual(['files 0,0 37x14', 'start 37,0 27x14', 'runs 0,14 37x17', 'latest 37,14 27x17'])
   })
 
   it('fills a Desk 1440px and then 1920px wide, scaled again at each width', async () => {
     const { columnsFor } = await import('./grid')
     const store = await open()
     store.setColumns(columnsFor(1440))
-    expect(places(store)).toEqual(['files 0,0 35x18', 'start 35,0 25x18', 'runs 0,18 35x13', 'latest 35,18 25x13'])
+    expect(places(store)).toEqual(['files 0,0 35x14', 'start 35,0 25x14', 'runs 0,14 35x17', 'latest 35,14 25x17'])
     store.setColumns(columnsFor(1920))
     await settled(store)
     expect(node.patches).toEqual([])
-    expect(places(store)).toEqual(['files 0,0 47x18', 'start 47,0 33x18', 'runs 0,18 47x13', 'latest 47,18 33x13'])
+    expect(places(store)).toEqual(['files 0,0 47x14', 'start 47,0 33x14', 'runs 0,14 47x17', 'latest 47,14 33x17'])
   })
 
   it('fills a wide Desk with a stored default layout as drawn, and keeps one the person changed', async () => {
@@ -111,12 +111,12 @@ describe('the default layout', () => {
     const store = await open(node.attributes)
     store.select('overview')
     store.setColumns(80)
-    expect(places(store)).toEqual(['files 0,0 47x18', 'start 47,0 33x18', 'runs 0,18 47x13', 'latest 47,18 33x13'])
+    expect(places(store)).toEqual(['files 0,0 47x14', 'start 47,0 33x14', 'runs 0,14 47x17', 'latest 47,14 33x17'])
 
     store.place([{ ...boxes(store)[0], y: 40 }])
     store.setColumns(60)
-    expect(places(store)[0]).toBe('files 0,40 47x18')
-    expect(places(store)[1]).toBe('start 47,0 33x18')
+    expect(places(store)[0]).toBe('files 0,40 47x14')
+    expect(places(store)[1]).toBe('start 47,0 33x14')
   })
 
   it('stores a changed setting of the scaled default layout as drawn, so it keeps filling the Desk', async () => {
@@ -125,15 +125,15 @@ describe('the default layout', () => {
     store.setSettings('files', { path: 'reads/' })
     await settled(store)
     const saved = JSON.parse(node.attributes['ui.desk.overview']).windows as Array<{ id: string; x: number; y: number; w: number; h: number; settings: object }>
-    expect(saved.map((spec) => `${spec.id} ${spec.x},${spec.y} ${spec.w}x${spec.h}`)).toEqual(['files 0,0 28x18', 'start 28,0 20x18', 'runs 0,18 28x13', 'latest 28,18 20x13'])
+    expect(saved.map((spec) => `${spec.id} ${spec.x},${spec.y} ${spec.w}x${spec.h}`)).toEqual(['files 0,0 28x14', 'start 28,0 20x14', 'runs 0,14 28x17', 'latest 28,14 20x17'])
     expect(saved[0].settings).toEqual({ path: 'reads/' })
-    expect(places(store)[0]).toBe('files 0,0 41x18')
+    expect(places(store)[0]).toBe('files 0,0 41x14')
     store.setColumns(80)
-    expect(places(store)[0]).toBe('files 0,0 47x18')
+    expect(places(store)[0]).toBe('files 0,0 47x14')
 
     const again = await open(node.attributes)
     again.setColumns(60)
-    expect(places(again)).toEqual(['files 0,0 35x18', 'start 35,0 25x18', 'runs 0,18 35x13', 'latest 35,18 25x13'])
+    expect(places(again)).toEqual(['files 0,0 35x14', 'start 35,0 25x14', 'runs 0,14 35x17', 'latest 35,14 25x17'])
     expect(again.current.value!.windows[0].settings).toEqual({ path: 'reads/' })
   })
 
@@ -168,7 +168,7 @@ describe('the default layout', () => {
     await settled(store)
     expect(Object.keys(node.attributes).sort()).toEqual(['ui.desk.layouts', 'ui.desk.overview'])
     const again = await open(node.attributes)
-    expect(places(again)[0]).toBe('files 4,30 28x18')
+    expect(places(again)[0]).toBe('files 4,30 28x14')
   })
 })
 
@@ -244,7 +244,7 @@ describe('saving', () => {
     store.place([{ ...boxes(store)[0], x: 2, y: 50 }])
     await settled(store)
     await settled(store)
-    expect(places(store)[0]).toBe('files 2,50 28x18')
+    expect(places(store)[0]).toBe('files 2,50 28x14')
     expect(JSON.parse(node.attributes['ui.desk.overview']).windows[0]).toMatchObject({ x: 2, y: 50 })
   })
 
@@ -277,7 +277,7 @@ describe('another tab', () => {
     await settled(store)
     expect(store.status.value).toMatchObject({ state: 'conflict', message: 'This layout was changed in another tab or window.' })
     expect(node.patches).toHaveLength(before)
-    expect(places(store)[1]).toBe('start 30,40 20x18')
+    expect(places(store)[1]).toBe('start 30,40 20x14')
   })
 
   it('shows the other version on request, and Undo brings this one back', async () => {
@@ -285,9 +285,9 @@ describe('another tab', () => {
     store.place([{ ...boxes(store)[1], x: 30, y: 40 }])
     await settled(store)
     store.takeTheirs()
-    expect(places(store)[0]).toBe('files 9,40 28x18')
+    expect(places(store)[0]).toBe('files 9,40 28x14')
     store.undo()
-    expect(places(store)[1]).toBe('start 30,40 20x18')
+    expect(places(store)[1]).toBe('start 30,40 20x14')
   })
 
   it('keeps this version on request', async () => {
@@ -303,7 +303,7 @@ describe('another tab', () => {
   it('shows a change of the other tab on refresh while nothing here waits to be saved', async () => {
     const store = await changedElsewhere()
     await store.refresh()
-    expect(places(store)[0]).toBe('files 9,40 28x18')
+    expect(places(store)[0]).toBe('files 9,40 28x14')
   })
 })
 

@@ -53,6 +53,8 @@ interface ItemBase {
   name: string
   /** One short line under the name. */
   about: string
+  /** The state of a thing that is not on, such as "Waiting for approval". */
+  state?: string
   /** Where it comes from, as a person reads it: the group, a bucket, "Saved on this computer". */
   from: string
   /** Tools only; every other kind has no curation level on the node. */
@@ -104,8 +106,9 @@ export function workflowItems(workflows: GroupWorkflow[], automations: Automatio
       kind: 'workflow',
       key: row.automation ? `automation:${row.automation.automation_id}` : `workflow:${row.workflow!.workflow_id}`,
       name: row.name,
-      // A workflow that is not on says so first, so nobody wonders where its Run went.
-      about: `${row.state && row.state !== 'on' ? `${LIST_STATES.find((entry) => entry.value === row.state)!.label}. ` : ''}${(row.automation?.description || row.workflow?.description || '').trim() || 'A workflow of this group'}`,
+      about: (row.automation?.description || row.workflow?.description || '').trim() || 'A workflow of this group',
+      // A workflow that is not on says so, so nobody wonders where its Run went.
+      ...(row.state && row.state !== 'on' ? { state: LIST_STATES.find((entry) => entry.value === row.state)!.label } : {}),
       from: group,
       curation: null,
       // A workflow held by one whose host did not answer has no known state, so it offers no Run.
@@ -147,15 +150,16 @@ export function notebookItem(notebook: FoundNotebook, nodeId: string, groupId: s
 /** An applet opens itself, and only while it is live; its line says its state or where it is served. */
 export function appletItem(applet: Applet, group: string): CatalogItem {
   const live = applet.lifecycle === 'live' && applet.serving === 'live'
-  const state = live ? '' : `${LIFECYCLE_WORDS[applet.lifecycle] ?? 'Not known'}. `
+  const state = live ? undefined : LIFECYCLE_WORDS[applet.lifecycle] ?? 'Not known'
   const note = appletNote(applet)
   return {
     kind: 'applet',
     key: `applet:${applet.applet_id}`,
     name: applet.name,
-    about: `${state}${note ? `${note}. ` : ''}${live ? `Served at ${servedAt(applet)[0] ?? applet.host}` : ''}`.trim(),
+    about: `${note ? `${note}. ` : ''}${live ? `Served at ${servedAt(applet)[0] ?? applet.host}` : ''}`.trim(),
     from: group,
     curation: null,
+    ...(state ? { state } : {}),
     launch: live ? { href: addressOf(applet.host) } : null,
     applet,
   }

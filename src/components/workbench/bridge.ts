@@ -789,7 +789,7 @@ async function settledCatalog(groupId: string): Promise<CatalogRead> {
     if (!read.settled.value) throw new Error('The Catalog did not answer in time.')
     if (parts.length && parts.every((part) => part.state === 'failed')) throw new Error('The Catalog could not be read.')
     return {
-      items: read.catalog.items.value.map((item) => ({ key: item.key, kind: item.kind, name: item.name, about: item.about, startable: item.launch !== null })),
+      items: read.catalog.items.value.map((item) => ({ key: item.key, kind: item.kind, name: item.name, about: item.state ? `${item.state}. ${item.about}` : item.about, startable: item.launch !== null })),
       missing: [...new Set(parts.flatMap((part) => part.missing))],
       partial: parts.some((part) => part.state === 'partial' || part.state === 'failed'),
     }

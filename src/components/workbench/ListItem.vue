@@ -1,9 +1,10 @@
 <script setup lang="ts">
 // One row of a List window: the thing's tile, its name that opens it, one line of facts, its state, and
 // the actions the portal's own lists offer for it. A row of a table file stands for nothing and only reads.
+import type { TileTone } from '@/components/ui/IconTile.vue'
 import { computed } from 'vue'
 import { RouterLink, useRouter, type RouteLocationRaw } from 'vue-router'
-import { AppWindow, Database, FileText, GitBranch, NotebookPen, RotateCcw, Workflow } from '@lucide/vue'
+import { AppWindow, FileJson2, FileText, GitBranch, NotebookPen, RotateCcw, Workflow } from '@lucide/vue'
 import IconButton from '@/components/ui/IconButton.vue'
 import Badge from '@/components/ui/Badge.vue'
 import StatusPill from '@/components/ui/StatusPill.vue'
@@ -33,18 +34,18 @@ const shortName = computed(() => name.value.split(' ').map((word) => (word.lengt
 const state = computed(() => (props.fields.state && props.thing ? text('state') : ''))
 const session = computed(() => props.thing?.kind === 'task' && (text('kind') === 'Notebook session' || props.naming.unit[0] === 'session'))
 
-const TILES: Record<RowThing['kind'], { icon: typeof Workflow; tone: 'royal' | 'aqua'; label: string }> = {
-  task: { icon: Workflow, tone: 'royal', label: 'Tool run' },
-  run: { icon: GitBranch, tone: 'royal', label: 'Workflow run' },
-  start: { icon: GitBranch, tone: 'aqua', label: 'Workflow start' },
+const TILES: Record<RowThing['kind'], { icon: typeof Workflow; tone: TileTone; label: string }> = {
+  task: { icon: Workflow, tone: 'indigo', label: 'Tool run' },
+  run: { icon: GitBranch, tone: 'indigo', label: 'Workflow run' },
+  start: { icon: GitBranch, tone: 'indigo', label: 'Workflow start' },
   workflow: { icon: GitBranch, tone: 'aqua', label: 'Workflow' },
   applet: { icon: AppWindow, tone: 'royal', label: 'Applet' },
-  dataset: { icon: Database, tone: 'royal', label: 'Dataset' },
-  file: { icon: FileText, tone: 'aqua', label: 'File' },
+  dataset: { icon: FileJson2, tone: 'aqua', label: 'Dataset' },
+  file: { icon: FileText, tone: 'royal', label: 'File' },
 }
 const tile = computed(() => {
   if (!props.thing) return null
-  if (session.value) return { icon: NotebookPen, tone: 'aqua' as const, label: 'Notebook session' }
+  if (session.value) return { icon: NotebookPen, tone: 'sky' as const, label: 'Notebook session' }
   return TILES[props.thing.kind]
 })
 

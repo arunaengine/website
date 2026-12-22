@@ -93,7 +93,7 @@ const nameOf = (key: string) => key.slice(folderOf(key).length)
           </thead>
           <tbody>
             <tr v-for="entry in shown" :key="`${entry.bucket}/${entry.key}`">
-              <td class="hidden w-12 pl-5 pr-0 sm:table-cell"><KindTile :icon="NotebookPen" tone="aqua" label="Notebook" /></td>
+              <td class="hidden w-12 pl-5 pr-0 sm:table-cell"><KindTile :icon="NotebookPen" tone="sky" label="Notebook" /></td>
               <td class="w-full max-w-0 pl-5">
                 <RouterLink
                   :to="{ name: 'notebook', params: { bucketId: entry.bucket, key: entry.key }, query: { group: activeGroupId, node: entry.nodeId ?? undefined } }"

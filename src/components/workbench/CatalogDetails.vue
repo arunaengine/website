@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // One item of the Catalog in the shared centered modal: what it is, where it comes from, what the
 // node says of it, and Pin, Run or Open. A start offered here is the same as in the item's row.
+import StatusPill from '@/components/ui/StatusPill.vue'
 import { Library } from '@lucide/vue'
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
@@ -68,6 +69,7 @@ const facts = computed<Array<[string, string]>>(() => {
       <DialogDescription class="mt-0.5 text-xs text-muted-foreground">{{ kindWord }}</DialogDescription>
     </template>
     <div v-if="item" class="space-y-4 text-sm" data-catalog-details>
+      <StatusPill v-if="item.state" :state="item.state" class="mb-2" />
       <p class="text-foreground">{{ item.about }}</p>
       <dl class="grid gap-x-6 gap-y-3 sm:grid-cols-2">
         <div v-for="[label, value] in facts" :key="label" class="min-w-0">

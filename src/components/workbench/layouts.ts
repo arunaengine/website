@@ -26,12 +26,12 @@ export type SaveState =
   | { state: 'failed' | 'too-large'; message: string }
   | { state: 'conflict'; message: string; theirs: Record<string, string> }
 
-function overview(height = 18): WindowSpec[] {
+function overview(height = 14, lists = 17): WindowSpec[] {
   return [
     { id: 'files', kind: 'files', title: null, x: 0, y: 0, w: 28, h: height, settings: {} },
     { id: 'start', kind: 'start', title: null, x: 28, y: 0, w: 20, h: height, settings: {} },
-    { id: 'runs', kind: 'list', title: 'Runs', x: 0, y: height, w: 28, h: 13, settings: { counts: true, steps: false, expr: `select *\nfrom runs\n${IN_PROGRESS_WHERE}` } },
-    { id: 'latest', kind: 'list', title: 'Latest results', x: 28, y: height, w: 20, h: 13, settings: { counts: false, expr: "select *\nfrom runs\nwhere state = 'Completed'\norder by ended desc\nlimit 5" } },
+    { id: 'runs', kind: 'list', title: 'Runs', x: 0, y: height, w: 28, h: lists, settings: { counts: true, steps: false, expr: `select *\nfrom runs\n${IN_PROGRESS_WHERE}` } },
+    { id: 'latest', kind: 'list', title: 'Latest results', x: 28, y: height, w: 20, h: lists, settings: { counts: false, expr: "select *\nfrom runs\nwhere state = 'Completed'\norder by ended desc\nlimit 5" } },
   ]
 }
 
@@ -123,8 +123,9 @@ function adopt(attributes: Record<string, string>) {
   const saved = next.find((entry) => entry.id === DEFAULT_ID && entry.name === 'Overview')
   if (saved) {
     const width = overviewWidth(saved.windows.map(boxOf))
-    if (width && saved.windows[0]?.h === 15) {
-      const legacy = overview(15)
+    const height = saved.windows[0]?.h ?? 0
+    if (width && [15, 18].includes(height)) {
+      const legacy = overview(height, 13)
       const boxes = fitColumns(legacy.map(boxOf), width)
       const expected = legacy.map((window, index) => {
         const { x, y, w, h } = boxes[index]!

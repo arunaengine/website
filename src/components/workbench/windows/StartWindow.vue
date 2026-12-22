@@ -35,10 +35,10 @@ import { fitLine, fittingItems, importFor, kindWord, missingLine, searchItems, s
 
 const LOOK: Record<CatalogKind, { icon: typeof GitBranch; tone: TileTone }> = {
   workflow: { icon: GitBranch, tone: 'aqua' },
-  tool: { icon: Wrench, tone: 'royal' },
+  tool: { icon: Wrench, tone: 'aqua' },
   notebook: { icon: NotebookPen, tone: 'sky' },
   applet: { icon: AppWindow, tone: 'royal' },
-  template: { icon: Star, tone: 'royal' },
+  template: { icon: Star, tone: 'indigo' },
 }
 
 const win = useDeskWindow()
@@ -72,11 +72,13 @@ const mode = computed<'search' | 'fits' | 'unfit' | 'pins'>(() => {
   if (!selection.files.value.length) return 'pins'
   return fits.value.length ? 'fits' : 'unfit'
 })
-const listed = computed(() => (mode.value === 'search' ? searchItems(catalog.items.value, text.value, pins.pins.value) : mode.value === 'fits' ? fits.value : pinned.value))
+// Before anything is pinned the window offers the first things of the Catalog that can start.
+const suggested = computed(() => (pinned.value.length ? [] : catalog.items.value.filter((item) => item.launch).slice(0, 5)))
+const listed = computed(() => (mode.value === 'search' ? searchItems(catalog.items.value, text.value, pins.pins.value) : mode.value === 'fits' ? fits.value : pinned.value.length ? pinned.value : suggested.value))
 const offer = computed(() => (searching.value && mayImport.value ? importFor(text.value) : null))
 const line = computed(() => {
   if (mode.value === 'search') return `Results for "${text.value.trim()}"`
-  if (mode.value === 'pins') return 'Select files to see what fits them.'
+  if (mode.value === 'pins') return suggested.value.length ? 'Suggestions from the Catalog. Pin what you use often.' : 'Select files to see what fits them.'
   if (mode.value === 'fits') return fitLine(chosen.value)
   return fitsLoading.value ? '' : 'Nothing is known to fit these files.'
 })

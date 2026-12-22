@@ -224,7 +224,7 @@ const ROW_ICON = { bucket: Package, folder: Folder, notebook: NotebookPen, file:
   <DetailDialog :open="open" content-class="max-w-2xl" fit @update:open="(value: boolean) => emit('update:open', value)">
     <template #header>
       <div class="flex items-start gap-3">
-        <IconTile :icon="NotebookPen" tone="aqua" size="sm" />
+        <IconTile :icon="NotebookPen" tone="sky" size="sm" />
         <div class="min-w-0">
           <DialogTitle :icon="NotebookPen" class="type-section-title">{{ mode === 'new' ? 'Choose a folder' : 'Open notebook' }}</DialogTitle>
           <DialogDescription class="mt-1 text-[13px] text-muted-foreground">
@@ -288,7 +288,7 @@ const ROW_ICON = { bucket: Package, folder: Folder, notebook: NotebookPen, file:
       </div>
 
       <div v-else class="flex flex-col items-center rounded-lg border border-border-subtle px-5 py-8 text-center">
-        <IconTile :icon="NotebookPen" tone="aqua" class="mb-3" />
+        <IconTile :icon="NotebookPen" tone="sky" class="mb-3" />
         <p class="text-sm font-medium text-foreground">{{ query.trim() ? 'No notebook matches' : bucket && nextToken ? 'No notebooks loaded yet' : 'No notebooks here' }}</p>
         <Button v-if="!showAll && !query.trim()" variant="outline" size="sm" class="mt-3" @click="showAll = true">Show all files</Button>
       </div>
