@@ -108,7 +108,7 @@ async function launchPage(session, label, workflows) {
   await openSettings(page)
   const settings = await text(page.locator('[data-settings]'))
   step(`${label} sees the settings apart from the inputs`, settings.includes('Strandedness'), settings.slice(0, 120))
-  const earlier = page.getByRole('combobox', { name: 'Use previous settings' })
+  const earlier = page.getByRole('combobox', { name: /settings of an earlier run/i })
   const options = await optionsOf(page, earlier)
   step(`${label} is offered the settings of earlier runs`, options.length > 1, `${options.length - 1} runs`)
   if (options.length > 1) {
@@ -174,7 +174,8 @@ async function runAgain(session, label, token, groupId) {
   await page.locator('[data-again]').waitFor()
   await shot(session, `${label}-run-again`)
   const inputs = await page.locator('main').innerText()
-  step(`${label} gets the launch page filled from the run`, inputs.includes('Filled in from the run of') && inputs.includes('s3://') && inputs.includes('Nothing starts until you press Run'))
+  const filled = await text(page.locator('[data-again]'))
+  step(`${label} gets the launch page filled from the run`, /from .*\d{2}:\d{2}.*review before running/i.test(filled) && inputs.includes('s3://'), filled)
   step(`${label} gets the results folder of the run`, (await text(page.locator('[data-written]'))).includes(failed.workflow_name === 'RNA-seq counts' ? 'runs/' : '/'))
 
   const done = runs.find((run) => run.state === 'succeeded' && run.workflow_name === 'Read quality')
@@ -201,7 +202,7 @@ async function runsList(session, label) {
   await page.keyboard.press('Escape')
   await session.idle()
   await shot(session, `${label}-runs-filtered`)
-  const names = await page.locator('tr[data-workflow-run] td:nth-child(2) button').allInnerTexts()
+  const names = await page.locator('tr[data-workflow-run] td:first-child button').allInnerTexts()
   step(`${label} filters the runs by workflow`, names.length > 0 && names.every((name) => name.includes('RNA-seq counts')), `${names.length} rows`)
   const again = page.locator('tr[data-workflow-run]').getByRole('button', { name: 'Run again' }).first()
   await again.click()
