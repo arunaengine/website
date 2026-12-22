@@ -15,7 +15,7 @@ import { useNow } from '@/composables/useNow'
 import type { RealmNodeInfo } from '@/lib/api'
 import { formatCount } from '@/lib/formatCount'
 import { LOCATION_AFFINITY_KEY } from '@/lib/placement'
-import { formatBytes, spaced } from '@/lib/utils'
+import { formatBinary, spaced } from '@/lib/utils'
 
 const props = defineProps<{
   nodes: RealmNodeInfo[]
@@ -50,7 +50,7 @@ function facts(node: RealmNodeInfo): string {
   const up = uptime ? `Up ${uptime}` : null
   const utilization = node.info?.utilization
   if (!utilization) return spaced([role, 'No report yet', up])
-  const parts = [role, `${formatBytes(utilization.storage_bytes_used)} on disk`].filter((part): part is string => Boolean(part))
+  const parts = [role, `${formatBinary(utilization.storage_bytes_used)} on disk`].filter((part): part is string => Boolean(part))
   if (utilization.load_permille !== undefined && !props.stale) parts.push(`CPU ${Math.round(utilization.load_permille / 10)}%`)
   if (node.placement?.full) parts.push('Full')
   if (node.placement?.draining) parts.push('Draining')

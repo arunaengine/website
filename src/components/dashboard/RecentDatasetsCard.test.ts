@@ -58,7 +58,7 @@ describe('recent datasets', () => {
     metadata.value = []
   })
 
-  it('lists run records too, with their files, group and license, and offers to create a dataset when none exist', async () => {
+  it('lists run records too, with their group and date, and offers to create a dataset when none exist', async () => {
     listRecentMetadata.mockClear().mockResolvedValueOnce({
       documents: [{ ...run('r1', 'Annotate my genome with Bakta'), linkedObjects: ['a', 'b'], realmId: 'g1', license: 'https://creativecommons.org/licenses/by/4.0/' }, doc('d1', 'Reef census', '2026-10-28')],
       complete: true,
@@ -67,7 +67,7 @@ describe('recent datasets', () => {
     await flush()
     expect(listRecentMetadata).toHaveBeenCalledWith(5)
     const text = content(mixed.root).replace(/\s+/g, ' ')
-    expect(text).toContain('Annotate my genome with BaktaRun record2 filesdemoCC BY 4.0Updated at 2026-10-29')
+    expect(text).toContain('Annotate my genome with BaktaRun recordGroup: demoUpdated at 2026-10-29')
     expect(text).toContain('Reef censusUpdated at 2026-10-28')
     mixed.app.unmount()
 

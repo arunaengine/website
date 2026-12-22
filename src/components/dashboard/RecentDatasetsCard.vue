@@ -46,7 +46,6 @@ const shown = computed(() =>
 const knownNone = computed(() => recent.value?.complete === true)
 const groupName = (doc: MetadataDoc) => myGroups.value.find((group) => group.id === doc.realmId)?.name ?? null
 const isRun = (doc: MetadataDoc) => crateTypeOf(doc).endsWith('-run')
-const files = (doc: MetadataDoc) => doc.linkedObjects?.length ?? 0
 </script>
 
 <template>
@@ -71,10 +70,9 @@ const files = (doc: MetadataDoc) => doc.linkedObjects?.length ?? 0
             </RouterLink>
             <p class="mt-1 flex flex-wrap gap-x-4 gap-y-0.5 text-xs tabular-nums text-muted-foreground">
               <span v-if="isRun(doc)">Run record</span>
-              <span v-if="files(doc)" >{{ files(doc) }} {{ files(doc) === 1 ? 'file' : 'files' }}</span>
-              <span v-if="groupName(doc)" >{{ groupName(doc) }}</span>
-              <span v-if="doc.license" >{{ licenseOf(doc) }}</span>
-              <span><span class="sr-only">Updated </span>{{ relativeTime(doc.updatedAt) }}</span>
+              <span v-if="groupName(doc)">Group: {{ groupName(doc) }}</span>
+              <span v-else-if="doc.license">License: {{ licenseOf(doc) }}</span>
+              <span>Updated {{ relativeTime(doc.updatedAt) }}</span>
             </p>
           </div>
         </li>

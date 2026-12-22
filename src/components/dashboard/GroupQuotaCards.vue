@@ -18,6 +18,7 @@ import type { ViewMode } from '@/composables/useViewMode'
 import { distinctCount } from '@/lib/distribution'
 import { formatCount } from '@/lib/formatCount'
 import { QUOTA_STATE_BADGES } from '@/lib/quota'
+import { formatBinary } from '@/lib/utils'
 
 const { entries, membershipKey, refresh, retry } = useMyGroupsUsage()
 const reach = useReachableUsage()
@@ -59,6 +60,11 @@ function counts(entry: GroupUsageEntry) {
     { key: 'runs', value: known(entry.processRunCount), label: word(entry.processRunCount, 'run record', 'run records'), short: word(entry.processRunCount, 'Run record', 'Run records') },
   ]
 }
+
+/** Only stored data and no quota: one figure in the corner of the card says it all. */
+const plain = (entry: GroupUsageEntry) => entry.quota?.quota_bytes == null && !entry.referencedBytes
+// The role is worth a word only when it is not the same in every group.
+const rolesDiffer = computed(() => new Set(myGroups.value.map((group) => [...(group.tags ?? [])].sort().join())).size > 1)
 
 // Ready entries first, sorted by severity then name; then loading; then errors.
 const RANK: Record<GroupUsageEntry['status'], number> = { ready: 0, loading: 1, error: 2 }
@@ -110,12 +116,16 @@ watch(() => props.refreshRevision, (revision, previousRevision) => {
               <span v-if="memberships.get(entry.groupId)!.memberCount !== undefined" class="tabular-nums">
                 {{ memberships.get(entry.groupId)!.memberCount }} {{ memberships.get(entry.groupId)!.memberCount === 1 ? 'member' : 'members' }}
               </span>
-              <span v-if="memberships.get(entry.groupId)!.tags?.length">Your role <span class="inline-block text-foreground first-letter:uppercase">{{ memberships.get(entry.groupId)!.tags!.join(', ') }}</span></span>
+              <span v-if="rolesDiffer && memberships.get(entry.groupId)!.tags?.length">Your role <span class="inline-block text-foreground first-letter:uppercase">{{ memberships.get(entry.groupId)!.tags!.join(', ') }}</span></span>
             </p>
           </div>
           <Badge v-if="entry.status === 'ready' && badgeFor(entry)" :variant="badgeFor(entry)!.variant" class="shrink-0">
             {{ badgeFor(entry)!.label }}
           </Badge>
+          <dl v-if="entry.status === 'ready' && plain(entry)" class="flex shrink-0 flex-col-reverse text-right">
+            <dt class="text-xs text-muted-foreground">Stored</dt>
+            <dd class="font-display text-lg font-normal leading-6 text-title">{{ formatBinary(entry.usedBytes ?? 0) }}</dd>
+          </dl>
           <ArrowRight class="size-4 shrink-0 text-muted-foreground transition-transform group-hover/card:translate-x-0.5 group-hover/card:text-primary" aria-hidden="true" />
         </div>
         <Skeleton v-if="entry.status === 'loading'" class="mt-3 h-16" />
@@ -124,7 +134,7 @@ watch(() => props.refreshRevision, (revision, previousRevision) => {
           <Button variant="ghost" size="sm" class="relative z-10 mt-1 h-6 px-2 text-xs" @click="retry(entry)">Retry</Button>
         </div>
         <template v-else>
-          <GroupStorage class="relative z-10 mt-4" :class="entry.quota?.quota_bytes == null ? 'pointer-events-none' : ''" :entry="entry" />
+          <GroupStorage v-if="!plain(entry)" class="relative z-10 mt-4" :class="entry.quota?.quota_bytes == null ? 'pointer-events-none' : ''" :entry="entry" />
           <dl class="mt-4 grid grid-cols-4 gap-2 border-t border-border-subtle pt-3">
             <div v-for="count in counts(entry)" :key="count.key" class="flex min-w-0 flex-col-reverse">
               <dt class="truncate text-xs text-muted-foreground" :title="count.label">{{ count.short }}</dt>

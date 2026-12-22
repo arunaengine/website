@@ -14,7 +14,7 @@ import { nodeType } from '@/components/nodes/promotion'
 import { computerName } from '@/composables/useRealmNodes'
 import type { RealmNodeInfo } from '@/lib/api'
 import { LOCATION_AFFINITY_KEY } from '@/lib/placement'
-import { formatBytes, relativeTime } from '@/lib/utils'
+import { formatBinary, relativeTime } from '@/lib/utils'
 import { Laptop, Server } from '@lucide/vue'
 
 const props = withDefaults(defineProps<{
@@ -158,7 +158,7 @@ function lastSeen(node: RealmNodeInfo): string | null {
               <span v-else-if="where(row)" class="text-foreground">{{ where(row) }}</span>
             </td>
             <td class="hidden whitespace-nowrap text-xs text-muted-foreground sm:table-cell lg:hidden xl:table-cell">{{ typeLabel(row) }}</td>
-            <td class="num whitespace-nowrap">{{ row.node.info ? formatBytes(row.node.info.utilization.storage_bytes_used) : '' }}</td>
+            <td class="num whitespace-nowrap">{{ row.node.info ? formatBinary(row.node.info.utilization.storage_bytes_used) : '' }}</td>
             <td class="num hidden whitespace-nowrap md:table-cell" :title="cpu(row.node) !== null ? `1-minute load at ${cpu(row.node)}% of the CPU cores` : undefined">
               <template v-if="cpu(row.node) !== null">{{ cpu(row.node) }}%</template>
               <span v-else class="text-xs text-muted-foreground">Unknown</span>
