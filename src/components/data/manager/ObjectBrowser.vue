@@ -750,7 +750,7 @@ async function onDrop(event: DragEvent) {
           <WatchButton ref="phoneWatch" surface="bucket" :path-prefix="watchPathPrefix" :group-id="activeGroupId" :resource-label="`${bucket}/${s3Prefix}`" hide-trigger />
         </span>
       </Teleport>
-      <SectionHeading v-if="!tableBucket || notebooks" title="Files" :count="usage && !(onlyTables && !notebooks) ? spaced([usageText(usage), s3Prefix && 'in the whole bucket']) : undefined" :icon="Files" :info="retainedInfo" />
+      <SectionHeading v-if="!tableBucket || notebooks" title="Files" :count="usage && !(onlyTables && !notebooks) ? s3Prefix ? usageText(usage).replace(' stored', ' in bucket') : usageText(usage) : undefined" :icon="Files" :info="retainedInfo" />
       <!-- What the bucket is: its source, sync and size; the slot adds what is wrong. -->
       <DatabaseHeader :bucket="bucket" :node-id="remoteNodeId" :set-id="setId" :synced-with="syncPartners" :is-public="bucketPublic">
         <template v-if="syncPartners.length">

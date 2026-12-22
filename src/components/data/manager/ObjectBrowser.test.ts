@@ -493,7 +493,7 @@ describe('object browser link a local folder', () => {
     try {
       const root = await render({ syncsForKey: () => [{ relationship, direction: 'outgoing' }] })
       const text = content(root)
-      expect(text).toContain('16 files stored')
+      expect(text).toContain('16 files in bucket')
       expect(text).toContain('Up to date')
       // The bucket header names the partners, each linked to its node page.
       const header = element(root, (node) => node.tag === 'section' && Array.isArray(node.props['synced-with'] ?? node.props.syncedWith))

@@ -35,7 +35,7 @@ import type { DataManager } from '@/composables/useDataManager'
 import type { BucketSearchHit } from '@/lib/api'
 import { mergeSets, type ListedBucket } from '@/lib/distribution'
 import { isDesktop } from '@/lib/desktop'
-import { formatBytes } from '@/lib/utils'
+import { cn, formatBytes } from '@/lib/utils'
 import { formatCount } from '@/lib/formatCount'
 import type { BindSource } from '@/lib/bindSource'
 import { folderName } from '@/lib/deviceApi'
@@ -529,7 +529,7 @@ const hitSource = (hit: BucketSearchHit) => (desktop ? bindSourceFor(hit.bucket,
         />
         <DropdownMenu>
           <DropdownMenuTrigger as-child>
-            <Button variant="outline" :size="wide ? 'sm' : 'icon'" class="h-8 shrink-0" :class="[wide ? '' : 'w-8', activeFilters.length ? 'border-chosen-edge bg-chosen text-primary' : '']" :title="filterLabel" :aria-label="filterLabel">
+            <Button variant="outline" :size="wide ? 'sm' : 'icon'" class="h-8 shrink-0" :class="cn(!wide && 'w-8', activeFilters.length > 0 && 'border-chosen-edge bg-chosen text-primary')" :title="filterLabel" :aria-label="filterLabel">
               <ListFilter class="h-4 w-4" /><template v-if="wide">Filter</template>
             </Button>
           </DropdownMenuTrigger>

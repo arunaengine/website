@@ -109,9 +109,7 @@ function deleteOption(target: DeletionTarget): DeletionOption {
   return {
     id: 'delete',
     label: 'Delete',
-    description: many
-      ? 'Hides the files. Versions stay, and Include deleted brings them back.'
-      : 'Hides the file. Its versions stay, and Include deleted brings it back.',
+    description: 'Can be restored from Include deleted',
     tier: many ? 'confirm' : 'one-click',
     call: { operation: many ? 'write-markers' : 'write-marker' },
     irreversible: false,
