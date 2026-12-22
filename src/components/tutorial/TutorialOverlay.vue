@@ -168,24 +168,24 @@ onUnmounted(() => {
       />
       <div
         v-if="spot"
-        class="absolute rounded-lg ring-2 ring-primary transition-[top,left,width,height] duration-200 motion-reduce:transition-none"
+        class="absolute rounded-xl shadow-[0_0_28px_4px_rgb(85_196_222/0.55)] outline-2 outline-aruna-aqua transition-[top,left,width,height] duration-200 motion-reduce:transition-none"
         :style="spotStyle"
         aria-hidden="true"
       />
       <Card
-        class="pointer-events-auto absolute w-[21rem] max-w-[calc(100vw-2rem)] overflow-hidden border-primary/25 bg-card/95 p-0 shadow-xl backdrop-blur transition-[top,left] duration-200 motion-reduce:transition-none"
+        class="pointer-events-auto absolute w-[21rem] max-w-[calc(100vw-2rem)] overflow-hidden border-aruna-aqua/40 bg-card p-0 shadow-xl transition-[top,left] duration-200 motion-reduce:transition-none"
         :class="spot ? '' : 'left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2'"
         :style="cardStyle"
         role="dialog"
         aria-live="polite"
         :aria-label="tutorialStep?.title"
       >
-        <div class="h-0.5 w-full bg-gradient-to-r from-primary via-primary/40 to-transparent" aria-hidden="true" />
+        <div class="h-0.5 w-full bg-aruna-gradient" aria-hidden="true" />
         <div class="p-4">
           <div class="flex items-start justify-between gap-3">
             <div class="min-w-0">
               <p class="text-xs font-semibold text-primary">Tutorial</p>
-              <h2 class="mt-1 font-display text-sm font-semibold text-aruna-navy">{{ tutorialStep?.title }}</h2>
+              <h2 class="mt-1 type-card-title">{{ tutorialStep?.title }}</h2>
             </div>
             <div class="flex shrink-0 items-center gap-1">
               <Button variant="ghost" size="icon-sm" aria-label="Start the tutorial again" title="Start again" @click="restartTutorial">

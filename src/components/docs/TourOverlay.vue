@@ -39,7 +39,7 @@ const spotStyle = computed(() =>
         left: `${spot.value.left}px`,
         width: `${spot.value.width}px`,
         height: `${spot.value.height}px`,
-        boxShadow: '0 0 0 9999px rgb(2 6 23 / 0.55), 0 0 24px rgb(59 130 246 / 0.35)',
+        boxShadow: '0 0 28px 4px rgb(85 196 222 / 0.55), 0 0 0 9999px rgb(2 6 23 / 0.62)',
       }
     : {},
 )
@@ -70,26 +70,27 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 <template>
   <Teleport to="body">
     <div class="fixed inset-0 z-[70]">
+      <!-- The frame is an outline: the dimmed page is this box's shadow, which would hide a ring. -->
       <div
         v-if="spot"
-        class="absolute rounded-lg ring-2 ring-primary transition-[top,left,width,height] duration-200"
+        class="absolute rounded-xl outline-2 outline-aruna-aqua transition-[top,left,width,height] duration-200 motion-reduce:transition-none"
         :style="spotStyle"
         aria-hidden="true"
       />
       <Card
-        class="absolute w-80 max-w-[calc(100vw-2rem)] overflow-hidden border-primary/25 bg-card/95 p-0 shadow-xl backdrop-blur transition-[top,left] duration-200 motion-reduce:transition-none"
+        class="absolute w-80 max-w-[calc(100vw-2rem)] overflow-hidden border-aruna-aqua/40 bg-card p-0 shadow-xl transition-[top,left] duration-200 motion-reduce:transition-none"
         :class="spot ? '' : 'left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2'"
         :style="cardStyle"
         role="dialog"
         aria-live="polite"
         :aria-label="currentStep?.title"
       >
-        <div class="h-0.5 w-full bg-gradient-to-r from-primary via-primary/40 to-transparent" aria-hidden="true" />
+        <div class="h-0.5 w-full bg-aruna-gradient" aria-hidden="true" />
         <div class="p-4">
           <div class="flex items-start justify-between gap-3">
             <div class="min-w-0">
               <p class="text-xs font-semibold text-primary">Guided tour</p>
-              <h2 class="mt-1 font-display text-sm font-semibold text-aruna-navy">{{ currentStep?.title }}</h2>
+              <h2 class="mt-1 type-card-title">{{ currentStep?.title }}</h2>
             </div>
             <Button variant="ghost" size="icon-sm" aria-label="End the tour" @click="stopTour">
               <X class="h-3.5 w-3.5" />
