@@ -88,14 +88,13 @@ async function save() {
 </script>
 
 <template>
-  <div v-if="location" class="flex flex-wrap items-center justify-between gap-3 border-t border-border-subtle px-5 py-4">
-    <div class="min-w-0">
+  <div v-if="location" class="flex items-center justify-between gap-3 border-t border-border-subtle px-5 py-4">
+    <div class="min-w-0 flex-1">
       <h3 class="flex items-center gap-2 text-sm font-medium text-foreground">
         Storage location <span v-if="isDefault" class="text-xs font-normal text-muted-foreground">Default</span>
       </h3>
       <p class="mt-1 text-xs text-muted-foreground">
-        Stored in
-        <RouterLink :to="folderRoute(location.bucket, location.prefix, groupId)" :title="label" class="font-mono text-primary hover:underline">{{ truncateMiddle(label, 22, 16) }}</RouterLink>
+        <RouterLink :to="folderRoute(location.bucket, location.prefix, groupId)" :title="label" class="block truncate font-mono text-primary hover:underline">{{ truncateMiddle(label, 22, 16) }}</RouterLink>
       </p>
     </div>
     <Button v-if="canWrite" variant="outline" size="sm" @click="change"><Pencil class="h-3.5 w-3.5" /> Change</Button>

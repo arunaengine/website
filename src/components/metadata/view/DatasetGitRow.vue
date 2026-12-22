@@ -15,6 +15,7 @@ import Notice from '@/components/ui/Notice.vue'
 import Spinner from '@/components/ui/Spinner.vue'
 import { useAruna } from '@/composables/useAruna'
 import { getGitRepository } from '@/lib/api'
+import { ChevronDown } from '@lucide/vue'
 
 const props = defineProps<{ documentId: string; canWrite?: boolean }>()
 const { apiBaseUrl, authToken, sessionEpoch } = useAruna()
@@ -86,31 +87,31 @@ watch(
 </script>
 
 <template>
-  <div v-if="cloneUrl" class="space-y-2 border-t border-border-subtle px-5 py-4">
-    <h3 class="flex items-center gap-2 text-sm font-medium text-foreground">
-      Git repository <span v-if="layout" class="text-xs font-normal text-muted-foreground">{{ layout }}</span>
-      <Spinner v-if="pending" label="Updating snapshot" show-label class="font-normal" />
-    </h3>
-    <p class="text-xs text-muted-foreground">
-      {{ canWrite ? 'Push allowed' : 'Read only' }}
-      <DocsLink topic="dataset-git" label="Git guide" />
-    </p>
-    <details>
-      <summary class="cursor-pointer text-xs font-medium text-primary">Git commands</summary>
-      <div class="mt-2 space-y-2">
-        <p class="text-xs text-muted-foreground">Your Aruna token is the password.</p>
+  <div v-if="cloneUrl" class="border-t border-border-subtle">
+    <details class="group/git">
+      <summary class="flex cursor-pointer list-none flex-wrap items-center gap-x-4 gap-y-1 px-5 py-4 hover:bg-muted/40">
+        <h3 class="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-4 gap-y-1 text-sm font-medium text-foreground">
+          <span>Git repository <span v-if="layout" class="ml-2 text-xs font-normal text-muted-foreground">{{ layout }}</span></span>
+          <span class="text-xs font-normal text-muted-foreground">{{ canWrite ? 'Push allowed' : 'Read only' }}</span>
+          <Spinner v-if="pending" label="Updating snapshot" show-label class="self-center font-normal" />
+        </h3>
+        <ChevronDown class="size-4 shrink-0 transition-transform group-open/git:rotate-180" aria-hidden="true" />
+      </summary>
+      <div class="space-y-2 px-5 pb-4">
         <div class="flex items-start gap-2">
           <pre class="min-w-0 flex-1 whitespace-pre-wrap break-all rounded-md border border-border bg-muted/50 px-3 py-2 font-mono text-xs text-foreground">{{ commands }}</pre>
           <CopyButton :value="commands" label="Copy the Git commands" />
         </div>
         <p class="text-xs text-muted-foreground">
+          Your Aruna token is the password.
           <template v-if="canWrite">A push to main changes the live metadata at once. A push to another branch makes a draft that you merge in History.</template>
           Data files go to Git LFS, so install git-lfs first.
           <template v-if="canWrite">One push may add at most 4&nbsp;MiB of new Git objects.</template>
+          <DocsLink topic="dataset-git" label="Git guide" />
         </p>
       </div>
     </details>
-    <Notice v-if="failure" tone="warning" title="The last change could not be turned into a new version">
+    <Notice v-if="failure" tone="warning" title="The last change could not be turned into a new version" class="mx-5 mb-4">
       <p class="break-words">{{ failure }}</p>
     </Notice>
   </div>

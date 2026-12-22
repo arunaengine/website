@@ -13,9 +13,8 @@ import ProfileSummary from '@/components/metadata/view/ProfileSummary.vue'
 import PersistentIdRow from '@/components/metadata/view/PersistentIdRow.vue'
 import type { DatasetViewState } from '@/composables/useDatasetView'
 import { ABOUT_KEYS, aboutFacts } from '@/lib/datasetAbout'
-import { formatCount } from '@/lib/formatCount'
 import { isHttpUrl } from '@/lib/utils'
-import { CalendarDays, ChevronDown, ChevronUp, Files, HardDrive, Info, ListChecks, MapPin, Scale } from '@lucide/vue'
+import { CalendarDays, ChevronDown, ChevronUp, HardDrive, Info, ListChecks, MapPin, Scale } from '@lucide/vue'
 
 const props = defineProps<{ state: DatasetViewState }>()
 const emit = defineEmits<{ (e: 'open', id: string): void; (e: 'persistent-id', address: string | null): void }>()
@@ -46,11 +45,10 @@ const places = computed(() => {
 
 <template>
   <section aria-labelledby="about-heading">
-    <SectionHeading id="about-heading" title="About" :icon="Info" />
+    <SectionHeading id="about-heading" title="About" :icon="Info" tone="aqua" />
     <div class="surface p-5">
       <div v-if="current?.description" class="mb-5">
-        <p class="type-label">Description</p>
-        <p ref="description" class="mt-1 max-w-[90ch] whitespace-pre-line text-[15px] leading-6" :class="expanded ? '' : 'line-clamp-3'">{{ current.description }}</p>
+        <p ref="description" class="max-w-[90ch] whitespace-pre-line text-[15px] leading-6" :class="expanded ? '' : 'line-clamp-3'">{{ current.description }}</p>
         <Button v-if="clamped || expanded" variant="ghost" size="sm" class="mt-1 h-7 px-2" :aria-expanded="expanded" @click="expanded = !expanded">
           <component :is="expanded ? ChevronUp : ChevronDown" class="h-3.5 w-3.5" /> {{ expanded ? 'Show less' : 'Show more' }}
         </Button>
@@ -65,11 +63,10 @@ const places = computed(() => {
         <FactTile v-if="facts.published" :icon="CalendarDays" label="Published">{{ facts.published }}</FactTile>
         <FactTile v-if="facts.modified" :icon="CalendarDays" label="Modified">{{ facts.modified }}</FactTile>
         <FactTile v-if="facts.size" :icon="HardDrive" label="Size">{{ facts.size }}</FactTile>
-        <FactTile v-if="facts.files" :icon="Files" label="Files"><span class="tabular-nums">{{ formatCount(facts.files) }}</span></FactTile>
         <FactTile v-if="places.length" :icon="MapPin" :label="places.length === 1 ? 'Place' : 'Places'">
           <template v-for="(place, index) in places" :key="place.id"><template v-if="index">, </template><button type="button" class="text-left text-primary hover:underline" @click="emit('open', place.id)">{{ place.name }}</button></template>
         </FactTile>
-        <FactTile :icon="ListChecks" label="Profile"><ProfileSummary :state="state" /></FactTile>
+        <FactTile :icon="ListChecks" label="Profile" class="max-sm:[&:nth-child(odd):last-child]:col-span-2"><ProfileSummary :state="state" /></FactTile>
       </dl>
 
       <dl class="grid gap-x-6 gap-y-2.5 text-sm sm:grid-cols-[7rem_minmax(0,1fr)]">

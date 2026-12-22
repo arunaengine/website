@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import IconTile from '@/components/ui/IconTile.vue'
 import PageHeader from '@/components/dashboard/PageHeader.vue'
 import Badge from '@/components/ui/Badge.vue'
 import Button from '@/components/ui/Button.vue'
@@ -124,6 +123,8 @@ const bylineNames = computed(() => byline.value.flatMap((person) => {
   const name = person.userId ? userDir.cachedUser(person.userId)?.name : person.name
   return name ? [{ id: person.id, name }] : []
 }))
+// Run details name who started the run, so the header names a person only where they cannot.
+const bylineShown = computed(() => bylineNames.value.length > 0 && !(isRun.value && runProvenance.value?.agent))
 const pageTitle = computed(() => current.value?.title || fetchedSummary.value?.document_path || 'Dataset')
 // Datasets, then the kind's own list where it has one, then this page.
 const crumbs = computed(() => {
@@ -209,6 +210,12 @@ const entityOptions = [
   { value: 'list', label: 'List', icon: List },
   { value: 'graph', label: 'Graph', icon: Share2 },
 ]
+// Without a list of entities above, Details offers the graph and the page goes to it.
+async function showGraph() {
+  await router.replace({ query: { ...route.query, entities: 'graph' } })
+  await nextTick()
+  document.getElementById('entities-heading')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+}
 const hasEntities = computed(() => {
   const view = presentation.value
   return Boolean(view.people.length + view.organizations.length + view.entities.length + view.comments.length + subcrateIris.value.size)
@@ -339,7 +346,7 @@ function jumpTo(entityId: string) {
           </span>
         </span>
       </template>
-      <template v-if="bylineNames.length" #description>
+      <template v-if="bylineShown" #description>
         <span class="block text-sm text-foreground">
           <template v-if="isRun">Run by </template>
           <template v-for="(person, index) in bylineNames" :key="person.id">
@@ -403,6 +410,8 @@ function jumpTo(entityId: string) {
           </Notice>
           <DatasetAbout :state="state" @open="openInfo" @persistent-id="(address: string | null) => (persistentId = address)" />
 
+          <DatasetFiles :state="state" :run="runProvenance" @preview="openPreview" @info="openInfo" />
+
           <div class="hidden gap-6 has-[>:not(:empty)]:grid lg:grid-cols-2">
             <div :class="[cell, first]"><PeoplePlaces :state="state" part="people" @open="openInfo" /></div>
             <div :class="[cell, second]"><PeoplePlaces :state="state" part="places" @open="openInfo" /></div>
@@ -417,8 +426,6 @@ function jumpTo(entityId: string) {
               @open="openInfo"
             />
           </div>
-
-          <DatasetFiles :state="state" @preview="openPreview" @info="openInfo" />
 
           <div>
             <SectionHeading
@@ -437,12 +444,6 @@ function jumpTo(entityId: string) {
                 />
               </template>
             </SectionHeading>
-            <div v-if="hasEntities && entityView === 'list' && !listed" class="surface mb-6 flex flex-wrap items-center gap-x-4 gap-y-3 px-5 py-4">
-              <IconTile :icon="Shapes" size="sm" />
-              <span class="min-w-0 flex-1 basis-56">
-              </span>
-              <Button variant="outline" size="sm" @click="entityView = 'graph'">Show graph</Button>
-            </div>
             <div class="grid gap-6 lg:grid-cols-2">
               <template v-if="entityView === 'list'">
                 <div :class="[cell, first]">
@@ -459,6 +460,8 @@ function jumpTo(entityId: string) {
                   ref="details"
                   :state="state"
                   :links="repositoryList"
+                  :graph="hasEntities && entityView === 'list' && !listed"
+                  @graph="showGraph"
                 />
               </div>
               <div v-if="entityView === 'list'" :class="[cell, 'lg:col-span-2']">

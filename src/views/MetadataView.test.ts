@@ -20,11 +20,11 @@ describe('MetadataView', () => {
     const overview = source.slice(source.indexOf('<template v-if="tab === \'overview\'">'))
     const order = [
       '<DatasetAbout',
+      '<DatasetFiles',
       'part="people"',
       'part="places"',
       '<RunProvenancePanel',
       '<CrateRuns',
-      '<DatasetFiles',
       '<SubcratesSection',
       'title="Software"',
       '<DatasetDetails',
@@ -44,11 +44,11 @@ describe('MetadataView', () => {
     expect(cells).toEqual(['first', 'second', 'first', 'second', 'first', "entityView === 'list' ? second : 'lg:col-span-2'", "'lg:col-span-2'"])
   })
 
-  it('shows people and places right after About, and hides their row when both are empty', () => {
-    const about = source.indexOf('<DatasetAbout')
+  it('shows people and places after the files, and hides their row when both are empty', () => {
+    const files = source.indexOf('<DatasetFiles')
     const row = source.indexOf('<div class="hidden gap-6 has-[>:not(:empty)]:grid lg:grid-cols-2">')
-    expect(row).toBeGreaterThan(about)
-    expect(source.slice(about, row)).not.toMatch(/<(RunProvenancePanel|CrateRuns|DatasetFiles)/)
+    expect(row).toBeGreaterThan(files)
+    expect(source.slice(files, row)).not.toMatch(/<(RunProvenancePanel|CrateRuns)/)
     expect(source.slice(row, source.indexOf('</div>\n', source.indexOf('part="places"')))).toContain('part="people"')
   })
 
@@ -60,7 +60,7 @@ describe('MetadataView', () => {
   })
 
   it('shows a run record in full under Runs with the other runs as a table', () => {
-    const runs = source.slice(source.indexOf('<div v-if="runProvenance || actionCount"'), source.indexOf('<DatasetFiles'))
+    const runs = source.slice(source.indexOf('<div v-if="runProvenance || actionCount"'), source.indexOf('id="entities-heading"'))
     expect(runs).toContain('<RunProvenancePanel v-if="runProvenance"')
     expect(runs).toContain(':skip="runProvenance?.actionId"')
   })
@@ -68,7 +68,7 @@ describe('MetadataView', () => {
   it('puts the type pill on the title line, not between title and byline', () => {
     const title = source.slice(source.indexOf('<template #title>'), source.indexOf('#description>'))
     expect(title).toContain('<CrateTypeBadge v-if="current" :type="crateType" :crate="currentCrate" />')
-    expect(source).toContain('<template v-if="bylineNames.length" #description>')
+    expect(source).toContain('<template v-if="bylineShown" #description>')
   })
 
   it('opens the run results in the record group and on the node holding them', () => {
