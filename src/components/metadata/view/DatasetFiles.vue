@@ -386,7 +386,7 @@ function openPreview(row: DataEntity) {
           <template v-else>
             <template v-for="row in shown" :key="row.id">
               <tr class="border-t border-border-subtle first:border-t-0">
-                <td class="max-w-0 py-1.5 pr-3" :title="row.folder ? undefined : row.id">
+                <td class="w-full max-w-0 py-1.5 pr-3" :title="row.folder ? undefined : row.id">
                   <span class="flex min-w-0 items-center gap-2" :style="{ paddingLeft: `${(flat ? 1.25 : 0.5) + row.depth * 1.5}rem` }">
                     <span v-if="!flat" class="flex w-6 shrink-0 justify-center" :class="lowered(row)">
                       <IconButton
@@ -475,7 +475,7 @@ function openPreview(row: DataEntity) {
               <template v-if="isOpen(row)">
                 <template v-for="item in entryRows(row)" :key="`${row.id}:${item.key}`">
                   <tr v-if="item.kind === 'entry'" class="border-t border-border-subtle">
-                    <td class="max-w-0 py-1.5 pr-3">
+                    <td class="w-full max-w-0 py-1.5 pr-3">
                       <span class="flex min-w-0 items-center gap-2" :style="{ paddingLeft: `${2.5 + item.depth * 1.5}rem` }">
                         <ObjectIcon :name="item.entry.name" :folder="item.entry.folder" class="size-[18px]" />
                         <a v-if="item.entry.download" :href="item.entry.download" download class="min-w-0 truncate hover:text-primary hover:underline" :title="`Download ${item.entry.name}`">{{ item.entry.name }}</a>
