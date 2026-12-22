@@ -69,6 +69,29 @@ describe('the room of the cards', () => {
     expect(Math.max(...ids.map((id) => places[id]!.x + CARD.width)) - left).toBeLessThanOrEqual(700)
   })
 
+  it('draws a fork as a fork on every phone, and never leads a wire through a card it does not belong to', () => {
+    const wires = [['reads', 'trim'], ['trim', 'check'], ['trim', 'trimmed'], ['trim', 'stats'], ['check', 'report'], ['report', 'page']].map(([from, to]) => ({ from: from!, to: to! }))
+    const ids = [...new Set(wires.flatMap(({ from, to }) => [from, to]))]
+    for (const room of [302, 317, 332, 356]) {
+      const size = (id: string, direction: Direction) => (['trim', 'check', 'report'].includes(id) ? portCard(id, ['reads'], id === 'trim' ? ['trimmed', 'html'] : ['report'], direction, room) : smallCard(id, room))
+      const { places, bends } = layGraph(ids, wires, size, room)
+      expect(places.check!.y, `${room} wide`).toBe(places.trimmed!.y)
+      for (const { from, to } of wires) {
+        const ends = [from, to].map((id, end) => ({ x: places[id]!.x + size(id, 'down').width / 2, y: places[id]!.y + (end ? 0 : size(id, 'down').height) }))
+        const line = [ends[0]!, ...(bends[wireKey(from, to)] ?? []), ends[1]!]
+        for (const id of ids) {
+          if (id === from || id === to) continue
+          const [box, { width, height }] = [places[id]!, size(id, 'down')]
+          const through = line.slice(1).some((next, index) => Array.from({ length: 21 }, (_, step) => step / 20).some((part) => {
+            const [x, y] = [line[index]!.x + (next.x - line[index]!.x) * part, line[index]!.y + (next.y - line[index]!.y) * part]
+            return x > box.x && x < box.x + width && y > box.y && y < box.y + height
+          }))
+          expect(through, `${from} to ${to} through ${id} at ${room}`).toBe(false)
+        }
+      }
+    }
+  })
+
   it('leads a wire past the cards between its ends', () => {
     const wires = [{ from: 'trim', to: 'check' }, { from: 'check', to: 'report' }, { from: 'trim', to: 'report' }]
     const { places, bends } = layGraph(['trim', 'check', 'report'], wires, sizeOf)

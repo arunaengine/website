@@ -45,7 +45,7 @@ export function layGraph(ids: readonly string[], wires: readonly GraphWire[], si
   const row = placeCards(ids, wires, sizeOf, 'right')
   if (only === 'right' || (!only && (!room || row.width <= room))) return row.layout
   const column = placeCards(ids, wires, sizeOf, 'down')
-  return !room || column.width <= room ? column.layout : wrapLayers(ids, column.layout, sizeOf, room)
+  return !room || column.width <= room ? column.layout : wrapLayers(ids, wires, column.layout, sizeOf, room)
 }
 
 /** A wire through its bends; every stretch leaves and arrives along the reading direction. */
@@ -72,8 +72,8 @@ const PORT_LETTER = 7.2
 const NAME_LETTER = 7.9
 const WIDEST = 400
 
-/** On a phone two cards stand beside each other at full size. */
-export const cardWidth = (room: number) => (room && room < 480 ? 156 : 200)
+/** On a phone two cards stand beside each other at full size, so a fork reads as a fork. */
+export const cardWidth = (room: number) => (room && room < 480 ? Math.max(120, Math.min(156, Math.floor((room - GAPS.down.card) / 2))) : 200)
 
 /** A card with a name and one line below it; a long name takes a second line. */
 export function smallCard(name: string, room: number, extra = 0): Size {
@@ -137,7 +137,7 @@ function placeCards(ids: readonly string[], wires: readonly GraphWire[], sizeOf:
 }
 
 /** Breaks each layer wider than the canvas into lines and centers them below each other. */
-function wrapLayers(ids: readonly string[], laid: GraphLayout, sizeOf: SizeOf, room: number): GraphLayout {
+function wrapLayers(ids: readonly string[], wires: readonly GraphWire[], laid: GraphLayout, sizeOf: SizeOf, room: number): GraphLayout {
   const gaps = GAPS.down
   const layers = new Map<number, string[]>()
   for (const id of ids) {
@@ -145,6 +145,7 @@ function wrapLayers(ids: readonly string[], laid: GraphLayout, sizeOf: SizeOf, r
     layers.set(middle, [...(layers.get(middle) ?? []), id])
   }
   const places: Record<string, Point> = {}
+  const rows: Row[] = []
   let top = 0
   for (const [, cards] of [...layers].sort(([left], [right]) => left - right)) {
     const lines: string[][] = []
@@ -161,12 +162,39 @@ function wrapLayers(ids: readonly string[], laid: GraphLayout, sizeOf: SizeOf, r
     for (const line of lines) {
       const sizes = line.map((id) => sizeOf(id, 'down'))
       let left = -(sizes.reduce((sum, size) => sum + size.width, 0) + gaps.card * (line.length - 1)) / 2
+      const height = Math.max(...sizes.map((size) => size.height))
+      const lanes = [left - gaps.card / 2, ...sizes.map((size, index) => left + sizes.slice(0, index + 1).reduce((sum, { width }) => sum + width + gaps.card, 0) - gaps.card / 2)]
+      rows.push({ cards: line, top, bottom: top + height, lanes })
       line.forEach((id, index) => {
         places[id] = { x: Math.round(left), y: top }
         left += sizes[index]!.width + gaps.card
       })
-      top += Math.max(...sizes.map((size) => size.height)) + gaps.layer
+      top += height + gaps.layer
     }
   }
-  return { direction: 'down', places, bends: {} }
+  return { direction: 'down', places, bends: passing(rows, wires, (id) => places[id]!.x + sizeOf(id, 'down').width / 2) }
+}
+
+interface Row {
+  cards: string[]
+  top: number
+  bottom: number
+  /** Where a wire passes this row: beside its cards and between them. */
+  lanes: number[]
+}
+
+/** Leads each wire past the rows between its ends, through the lane nearest to where it comes from. */
+function passing(rows: readonly Row[], wires: readonly GraphWire[], middle: (id: string) => number): Record<string, Point[]> {
+  const rowOf = (id: string) => rows.findIndex((row) => row.cards.includes(id))
+  const bends: Record<string, Point[]> = {}
+  for (const { from, to } of wires) {
+    const [start, end] = [rowOf(from), rowOf(to)]
+    if (start < 0 || end - start < 2) continue
+    let x = middle(from)
+    bends[wireKey(from, to)] = rows.slice(start + 1, end).flatMap(({ top, bottom, lanes }) => {
+      x = lanes.reduce((best, lane) => (Math.abs(lane - x) < Math.abs(best - x) ? lane : best))
+      return [{ x, y: top }, { x, y: bottom }]
+    })
+  }
+  return bends
 }
