@@ -141,8 +141,8 @@ function versionOption(target: DeletionTarget): DeletionOption {
     id: 'delete-version',
     label: picks ? 'Delete one version permanently' : 'Delete this version',
     description: picks
-      ? 'Removes exactly one version or deletion mark of this file on this node. You choose which one. Nothing brings it back.'
-      : `Deletes this one version on this node.${bytes} Nothing brings it back.`,
+      ? `Removes exactly one version or deletion mark of this file on ${target.nodeName ?? 'this node'}. You choose which one. Nothing brings it back.`
+      : `Deletes this one version on ${target.nodeName ?? 'this node'}.${bytes} Nothing brings it back.`,
     tier: 'confirm',
     call: { operation: 'delete-version' },
     irreversible: true,

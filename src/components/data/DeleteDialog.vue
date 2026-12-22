@@ -181,6 +181,9 @@ const counts = computed(() =>
 const tableDeleteAllowed = (current: DeleteRequest, option: DeletionOption | null) =>
   current.kind === 'bucket' || !current.tableBucket || (option?.id === 'delete-version' && Boolean(current.versionId) && isReleaseCrate(current.key ?? ''))
 
+const nodeName = computed(() =>
+  request.value?.nodeId ? realmNodes.displayName(request.value.nodeId) : realmNodes.displayName(realmNodes.localNodeId.value),
+)
 const options = computed<DeletionOption[]>(() => {
   const current = request.value
   if (!current) return []
@@ -194,7 +197,7 @@ const options = computed<DeletionOption[]>(() => {
     permissions: { canWrite: canWrite.value, canPurge: canPurge.value, purgeError: isSelection.value ? null : preflightError.value },
     // The open session of the bucket's node names its API, which runs the purge there.
     remote: current.nodeId !== null && !remoteBucket.value && !apiClient(),
-    nodeName: remoteBucket.value ? nodeName.value : undefined,
+    nodeName: nodeName.value,
     selectionCount: ids.value.length,
   }).filter((option) => tableDeleteAllowed(current, option)).map((option) =>
     // The namespaces also explain a preflight that is still out or was refused.
@@ -216,9 +219,6 @@ const selected = computed(
   () => options.value.find((option) => option.id === selectedId.value) ?? options.value[0] ?? null,
 )
 
-const nodeName = computed(() =>
-  request.value?.nodeId ? realmNodes.displayName(request.value.nodeId) : realmNodes.displayName(realmNodes.localNodeId.value),
-)
 // The heading follows the chosen outcome: not every outcome is a delete.
 const title = computed(() => {
   const current = request.value
@@ -818,7 +818,7 @@ onUnmounted(() => {
           :selection="request.kind === 'selection'"
         />
 
-        <section v-if="request.kind === 'selection' && selected?.id === 'delete-permanently'" class="space-y-1 rounded-md border border-border px-3 py-2">
+        <section v-if="request.kind === 'selection' && selected?.id === 'delete-permanently'" class="space-y-1 border-t border-border-subtle pt-3">
           <h4 class="font-medium text-foreground">What the selection holds</h4>
           <dl class="grid grid-cols-2 gap-x-4 gap-y-1 text-muted-foreground">
             <dt>Files</dt>
@@ -900,7 +900,7 @@ onUnmounted(() => {
       <!-- The sentence is the headline; the node's own wording follows it. -->
       <RefusalNote v-if="error" :message="error" />
 
-      <DialogFooter>
+      <DialogFooter class="border-t border-border-subtle pt-4">
         <Button variant="outline" :disabled="busy" @click="close">{{ finished ? 'Close' : 'Cancel' }}</Button>
         <Button
           v-if="showConfirm && selected"

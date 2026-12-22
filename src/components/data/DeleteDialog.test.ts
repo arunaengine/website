@@ -254,7 +254,7 @@ function dialogModules(overrides: Record<string, unknown> = {}) {
   },
   '@/lib/connectivity': { OFFLINE_WRITE_HINT: 'offline', useConnectivity: () => ({ writesDisabled: offline }) },
   '@/composables/useRealmNodes': {
-    useRealmNodes: () => ({ displayName: (id: string) => `node ${id}` }),
+    useRealmNodes: () => ({ displayName: (id: string | null) => (id ? `node ${id}` : 'this node'), localNodeId: { value: null } }),
   },
   '@/composables/useGroupSelection': { activeGroupId: ref('g1') },
   '@/composables/useTableBuckets': {

@@ -49,7 +49,7 @@ function inventoryRows(preflight: StorageDeletionPreflight) {
     <Spinner v-if="props.preflightBusy" show-label label="Checking what this contains…" />
 
     <template v-else-if="props.preflight">
-      <section class="space-y-2 rounded-md border border-border px-3 py-2">
+      <section class="space-y-2 border-t border-border-subtle pt-3">
         <h4 class="font-medium text-foreground">What this holds</h4>
         <dl class="grid grid-cols-2 gap-x-4 gap-y-1 text-muted-foreground">
           <div v-for="row in inventoryRows(props.preflight)" :key="row.label" class="contents">
@@ -99,7 +99,7 @@ function inventoryRows(preflight: StorageDeletionPreflight) {
       :selection="props.selection"
     />
 
-    <section v-if="props.sourceStatus !== 'loaded' || props.sourceCount" aria-label="Source bindings" class="space-y-1 rounded-md border border-border px-3 py-2">
+    <section v-if="props.sourceStatus !== 'loaded' || props.sourceCount" aria-label="Source bindings" class="space-y-1 border-t border-border-subtle pt-3">
       <h4 class="font-medium text-foreground">Source bindings</h4>
       <Spinner v-if="props.sourceStatus === 'loading'" show-label label="Checking source bindings…" />
       <Notice v-else-if="props.sourceStatus === 'error'" tone="warning">
@@ -118,7 +118,7 @@ function inventoryRows(preflight: StorageDeletionPreflight) {
     <section
       v-if="props.syncApplies"
       aria-label="Sync relationships"
-      class="space-y-1 rounded-md border border-border px-3 py-2"
+      class="space-y-1 border-t border-border-subtle pt-3"
     >
       <h4 class="font-medium text-foreground">Sync relationships</h4>
       <p class="text-muted-foreground">This scope overlaps a sync relationship. Sync state is separate from dataset references and source bindings.</p>

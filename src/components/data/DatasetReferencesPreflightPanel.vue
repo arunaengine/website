@@ -134,7 +134,7 @@ const excludedForms = computed(() =>
 </script>
 
 <template>
-  <section aria-label="Dataset references" class="space-y-2 rounded-md border border-border px-3 py-2 text-xs">
+  <section aria-label="Dataset references" class="space-y-2 border-t border-border-subtle pt-3 text-xs">
     <h4 class="font-medium text-foreground">Datasets that use this</h4>
     <Spinner
       v-if="busy"
