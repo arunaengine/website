@@ -458,7 +458,7 @@ const END = 'mb-0.5 block type-label sm:hidden'
                 <BucketJobLabel v-if="row.entry?.job" :job="row.entry.job" />
                 <span class="block type-secondary basis-full">Node: {{ hereName }}</span>
               </span>
-              <ArrowLeftRight class="size-3.5 text-muted-foreground" aria-label="Synced with" />
+              <ArrowLeftRight class="size-3.5 text-muted-foreground max-sm:rotate-90" aria-label="Synced with" />
               <span class="min-w-0 font-mono text-xs [overflow-wrap:anywhere] max-sm:flex-1"><span :class="[END, 'font-sans']">{{ backend.kind === 'fs' ? 'Folder' : 'S3 bucket' }}</span>{{ place(row.link) }}</span>
               <span class="truncate max-sm:basis-full" :class="namingChoice(row.link.write_pattern) === 'plain' ? 'text-muted-foreground' : 'font-mono text-xs'"><span class="font-sans text-[13px] text-muted-foreground sm:hidden">Upload names: </span>{{ namingChoice(row.link.write_pattern) === 'plain' ? 'As uploaded' : shownPattern(row.link.write_pattern) }}</span>
               <component

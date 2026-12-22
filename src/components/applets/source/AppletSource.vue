@@ -112,7 +112,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', guard))
           <template v-if="open">
             <div class="flex flex-wrap items-center gap-2 border-b border-border-subtle px-4 py-2">
               <span class="min-w-0 flex-1 break-all font-mono text-xs text-muted-foreground">{{ open.path }}</span>
-              <Button v-if="writable" variant="outline" size="sm" data-applet-file-delete @click="remove(open.path)"><Trash2 class="h-3.5 w-3.5" /> Delete file</Button>
+              <Button v-if="writable" variant="outline" size="sm" class="text-destructive hover:text-destructive" data-applet-file-delete @click="remove(open.path)"><Trash2 class="h-3.5 w-3.5" /> Delete file</Button>
               <Button v-if="open.path in state.edits" variant="outline" size="sm" data-applet-file-undo @click="undo(open.path)"><Undo2 class="h-3.5 w-3.5" /> Undo my edits</Button>
             </div>
             <div class="p-4">

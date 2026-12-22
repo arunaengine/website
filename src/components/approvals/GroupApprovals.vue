@@ -169,7 +169,7 @@ watch([() => route.query.open, all, parts], async ([asked]) => {
                   <span class="inline-flex max-md:self-start"><KindTile :icon="ICONS[row.subject]" :label="single(row.kind)" /></span>
                   <div class="min-w-0">
                     <RouterLink :to="nameRoute(row)" class="line-clamp-1 break-words font-medium text-foreground hover:underline sm:line-clamp-2" :title="row.name">{{ row.name }}</RouterLink>
-                    <p class="flex flex-wrap gap-x-4 type-secondary md:hidden"><span class="text-foreground">{{ request(row).what }}</span><span v-if="request(row).effect" class="max-sm:hidden">{{ request(row).effect }}</span></p>
+                    <p class="flex flex-wrap gap-x-4 type-secondary md:hidden"><span class="text-foreground">{{ request(row).what }}</span><span v-if="request(row).effect">{{ request(row).effect }}</span></p>
                     <p class="flex gap-x-4 tabular-nums type-secondary lg:hidden"><span class="truncate"><span v-if="row.by" class="max-sm:sr-only">By </span>{{ row.by ? asker(row) : 'Requester not stated' }}</span><span v-if="row.at" class="shrink-0" :title="formatDateTime(row.at)">{{ relativeTime(row.at) }}</span></p>
                   </div>
                 </div>

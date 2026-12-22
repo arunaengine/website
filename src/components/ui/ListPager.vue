@@ -26,13 +26,16 @@ const range = computed(() => {
     <span class="tabular-nums">{{ range }}</span>
     <div class="flex flex-wrap items-center gap-2 max-sm:contents">
       <span class="max-sm:hidden">Rows per page</span>
-      <Select
-        :model-value="String(pageSize)"
-        :options="sizes"
-        aria-label="Rows per page"
-        class="h-8 w-20 text-xs text-foreground max-sm:w-16"
-        @update:model-value="(value: string) => { emit('update:pageSize', Number(value)); emit('update:page', 1) }"
-      />
+      <span class="flex items-center gap-2">
+        <Select
+          :model-value="String(pageSize)"
+          :options="sizes"
+          aria-label="Rows per page"
+          class="h-8 w-20 text-xs text-foreground max-sm:w-16"
+          @update:model-value="(value: string) => { emit('update:pageSize', Number(value)); emit('update:page', 1) }"
+        />
+        <span class="sm:hidden">rows</span>
+      </span>
       <Pagination :page="page" :page-count="pageCount" :has-next="page < pageCount" @update:page="(value: number) => emit('update:page', value)" />
     </div>
   </div>
