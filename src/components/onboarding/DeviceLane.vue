@@ -29,9 +29,12 @@ import {
   ArrowLeft,
   ArrowRight,
   Check,
+  ClipboardPaste,
   ExternalLink,
   Laptop,
+  QrCode as QrCodeIcon,
   ShieldCheck,
+  Terminal,
 } from '@lucide/vue'
 
 // Absolute wizard indices; step 0 is the shared audience question, which the
@@ -170,7 +173,7 @@ const stages = computed(() => watchStages(watchState.value))
     <!-- Gate 1: device enrollment is bound to the caller's credential -->
     <section v-if="!currentUser" class="surface p-6 text-center">
       <ShieldCheck class="mx-auto h-7 w-7 text-muted-foreground/70" />
-      <h3 class="mt-2 font-display text-sm font-semibold text-aruna-navy">Sign in to enroll a device</h3>
+      <h3 class="mt-2 font-display text-sm font-semibold text-foreground">Sign in to enroll a device</h3>
       <p class="mt-1 text-xs text-muted-foreground">
         A device is bound to your account at enrollment, so the code is minted against the credential you are signed in
         with. A path-restricted token cannot enroll one.
@@ -237,10 +240,10 @@ const stages = computed(() => watchStages(watchState.value))
         </p>
         <Tabs default-value="desktop">
           <TabsList>
-            <TabsTrigger value="desktop">Open in Aruna Desktop</TabsTrigger>
-            <TabsTrigger value="qr">QR</TabsTrigger>
-            <TabsTrigger value="paste">Paste</TabsTrigger>
-            <TabsTrigger value="headless">Headless env</TabsTrigger>
+            <TabsTrigger value="desktop" :icon="Laptop">Open in Aruna Desktop</TabsTrigger>
+            <TabsTrigger value="qr" :icon="QrCodeIcon">QR</TabsTrigger>
+            <TabsTrigger value="paste" :icon="ClipboardPaste">Paste</TabsTrigger>
+            <TabsTrigger value="headless" :icon="Terminal">Headless env</TabsTrigger>
           </TabsList>
 
           <TabsContent value="desktop" class="space-y-3">

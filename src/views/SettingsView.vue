@@ -7,7 +7,9 @@ import ListPager from '@/components/ui/ListPager.vue'
 import { useLocalPicker } from '@/composables/usePicker'
 import Avatar from '@/components/ui/Avatar.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
+import IconTile from '@/components/ui/IconTile.vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
+import ThemePreview from '@/components/settings/ThemePreview.vue'
 import DevicesPanel from '@/components/onboarding/DevicesPanel.vue'
 import SessionsPanel from '@/components/settings/SessionsPanel.vue'
 import S3SessionsPanel from '@/components/settings/S3SessionsPanel.vue'
@@ -41,7 +43,7 @@ import { apiOrigin } from '@/lib/api'
 import { isDesktop } from '@/lib/desktop'
 import { errorMessage } from '@/lib/utils'
 import { computed, defineAsyncComponent, ref, watch } from 'vue'
-import { ChevronRight, Circle, CircleDot, ExternalLink, Eye, Palette, Moon, Sun, Monitor, ListChecks, LogIn, Save, UserRound } from '@lucide/vue'
+import { Bell, ChevronRight, Circle, CircleCheck, CircleDot, ExternalLink, Eye, KeyRound, Laptop, Link2, ListChecks, Lock, LogIn, Monitor, Moon, Palette, Save, Sparkles, Sun, UserRound } from '@lucide/vue'
 import { SETTINGS_TAB_ANCHORS } from '@/components/layout/nav'
 import { asyncChunkError } from '@/lib/chunk-recovery'
 
@@ -82,14 +84,14 @@ const { available: watchesAvailable } = useWatches()
 const { shown } = usePortalFeatures()
 
 const settingsTabs = [
-  { id: 'profile', label: 'Account' },
-  { id: 'access', label: 'Access' },
-  { id: 'devices', label: 'Devices' },
-  { id: 'links', label: 'Shared links' },
-  { id: 'notifications', label: 'Notifications' },
-  { id: 'assistant', label: 'Assistant' },
-  { id: 'keys', label: 'Vault' },
-  { id: 'appearance', label: 'Appearance' },
+  { id: 'profile', label: 'Account', icon: UserRound, tone: 'sky' },
+  { id: 'access', label: 'Access', icon: KeyRound, tone: 'royal' },
+  { id: 'devices', label: 'Devices', icon: Laptop, tone: 'indigo' },
+  { id: 'links', label: 'Shared links', icon: Link2, tone: 'aqua' },
+  { id: 'notifications', label: 'Notifications', icon: Bell, tone: 'warn' },
+  { id: 'assistant', label: 'Assistant', icon: Sparkles, tone: 'sky' },
+  { id: 'keys', label: 'Vault', icon: Lock, tone: 'ok' },
+  { id: 'appearance', label: 'Appearance', icon: Palette, tone: 'indigo' },
 ] as const
 // Links and bookmarks still carry the ids of the tabs merged into `access`.
 const legacyTabs: Record<string, string> = { sessions: 'access', connection: 'access' }
@@ -241,17 +243,17 @@ async function saveProfile() {
   }
 }
 
-const themeOptions: Array<{ id: ThemeMode; title: string; icon: unknown; preview: string }> = [
-  { id: 'light', title: 'Light', icon: Sun, preview: 'linear-gradient(135deg, #ffffff 0%, #edf6ff 100%)' },
-  { id: 'dark', title: 'Dark', icon: Moon, preview: 'linear-gradient(135deg, #0B0B0E 0%, #16161A 55%, #335DC6 130%)' },
-  { id: 'system', title: 'System', icon: Monitor, preview: 'linear-gradient(90deg, #ffffff 0 50%, #0B0B0E 50% 100%)' },
+const themeOptions: Array<{ id: ThemeMode; title: string; icon: unknown }> = [
+  { id: 'light', title: 'Light', icon: Sun },
+  { id: 'dark', title: 'Dark', icon: Moon },
+  { id: 'system', title: 'System', icon: Monitor },
 ]
 const { mode: appearance, resolved: resolvedTheme, setTheme } = useTheme()
 </script>
 
 <template>
   <div>
-    <PageHeader title="Settings" :docs="TAB_DOCS[tab]">
+    <PageHeader title="Settings" description="Your account, your keys and devices, and how the portal looks." :docs="TAB_DOCS[tab]">
       <template #actions>
         <RefreshButton :busy="refreshBusy" @click="onRefresh" />
         <Button v-if="watchesAvailable && shown('watches') && tab === 'notifications'" variant="outline" size="sm" as-child>
@@ -260,13 +262,15 @@ const { mode: appearance, resolved: resolvedTheme, setTheme } = useTheme()
       </template>
     </PageHeader>
 
-    <Tabs v-model="tab">
-      <div class="w-full px-4 sm:px-6 pt-6">
+    <Tabs v-model="tab" side>
+      <div class="w-full px-4 pt-6 sm:px-6 lg:h-full lg:pr-0">
         <TabsList aria-label="Settings sections" :picker="settingsTabs.map((entry) => ({ value: entry.id, label: entry.label }))">
           <TabsTrigger
             v-for="entry in settingsTabs"
             :key="entry.id"
             :value="entry.id"
+            :icon="entry.icon"
+            :tone="entry.tone"
             :data-tour="SETTINGS_TAB_ANCHORS[entry.id]"
           >
             {{ entry.label }}
@@ -438,8 +442,9 @@ const { mode: appearance, resolved: resolvedTheme, setTheme } = useTheme()
           <div v-if="defaultProfiles.length > 10" class="px-5 pt-5"><Input v-model="profileChoices.query.value" type="search" class="h-8 max-w-sm text-xs" placeholder="Find a profile" aria-label="Find a default profile" /></div>
           <div class="divide-y divide-border-subtle" role="radiogroup" aria-labelledby="settings-default-profile-heading">
             <button v-for="profile in profileChoices.items.value" :key="profile.id" type="button" role="radio" :aria-checked="preferredProfileId === profile.id" class="flex w-full items-start gap-3 px-5 py-3 text-left transition-colors hover:bg-muted/40" @click="preferredProfileId = profile.id">
-              <component :is="preferredProfileId === profile.id ? CircleDot : Circle" class="mt-0.5 size-4 shrink-0" :class="preferredProfileId === profile.id ? 'text-primary' : 'text-muted-foreground'" aria-hidden="true" />
+              <IconTile :icon="ListChecks" tone="aqua" size="sm" />
               <div class="min-w-0 flex-1"><span class="text-sm font-medium text-foreground">{{ profile.name }}</span><p class="mt-0.5 line-clamp-2 text-xs text-muted-foreground">{{ profile.description }}</p></div>
+              <span class="flex shrink-0 items-center gap-2 self-center text-xs font-medium" :class="preferredProfileId === profile.id ? 'text-primary' : 'text-muted-foreground'"><span class="max-sm:hidden">{{ preferredProfileId === profile.id ? 'Default' : 'Make default' }}</span><component :is="preferredProfileId === profile.id ? CircleDot : Circle" class="size-4" aria-hidden="true" /></span>
             </button>
             <div v-if="!defaultProfiles.length" class="px-5 py-4 text-sm text-muted-foreground">No profile you can use is visible to you.</div>
           </div>
@@ -470,8 +475,15 @@ const { mode: appearance, resolved: resolvedTheme, setTheme } = useTheme()
       <TabsContent value="appearance" class="w-full px-4 sm:px-6 mt-0 min-w-0 space-y-8 py-6">
         <section aria-labelledby="settings-appearance-heading">
           <SectionHeading id="settings-appearance-heading" title="Appearance" :icon="Palette" />
-          <div class="surface grid gap-3 p-5 md:grid-cols-3">
-            <button v-for="option in themeOptions" :key="option.id" class="flex items-center gap-3 rounded-lg border border-border bg-background/70 p-3 text-left transition-colors hover:border-primary/40" :class="appearance === option.id ? 'border-primary/60 ring-1 ring-primary/30' : ''" @click="setTheme(option.id)"><span class="grid h-12 w-16 shrink-0 place-items-center rounded-md border border-border shadow-inner" :style="{ background: option.preview }"><span class="grid size-7 place-items-center rounded-full bg-card shadow-sm"><component :is="option.icon" class="h-4 w-4 text-primary" /></span></span><div><div class="text-sm font-medium text-foreground">{{ option.title }}</div><div v-if="option.id === 'system' && appearance === 'system'" class="text-xs text-muted-foreground">Follows your system setting, now {{ resolvedTheme }}.</div></div></button>
+          <div class="grid gap-4 sm:grid-cols-3">
+            <button v-for="option in themeOptions" :key="option.id" type="button" :aria-pressed="appearance === option.id" class="group/theme rounded-xl border p-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" :class="appearance === option.id ? 'surface-focus' : 'surface hover:border-aruna-sky/50'" @click="setTheme(option.id)">
+              <ThemePreview :scheme="option.id" />
+              <span class="mt-3 flex items-center gap-2 text-sm font-medium text-foreground">
+                <component :is="option.icon" class="size-4 text-primary" aria-hidden="true" /> {{ option.title }}
+                <CircleCheck v-if="appearance === option.id" class="ml-auto size-4 text-primary" aria-hidden="true" />
+              </span>
+              <span v-if="option.id === 'system' && appearance === 'system'" class="mt-0.5 block text-xs text-muted-foreground">Follows your system setting, now {{ resolvedTheme }}.</span>
+            </button>
           </div>
         </section>
         <FeatureSettings />

@@ -227,7 +227,7 @@ async function save() {
 
 <template>
   <div>
-    <PageHeader title="Realm administration" :docs="TAB_DOCS[tab]">
+    <PageHeader title="Realm administration" description="Usage, limits and features for every group and node of the realm." :docs="TAB_DOCS[tab]">
       <template #actions>
         <!-- These two tabs hold a draft and reload it with a button of their own. -->
         <RefreshButton v-if="tab !== 'compute' && tab !== 'placement'" :busy="refreshBusy" @click="onRefresh" />
@@ -268,7 +268,7 @@ async function save() {
     <div v-else-if="!isRealmAdmin" class="w-full px-4 sm:px-6 py-6">
       <section class="surface mx-auto max-w-xl p-8 text-center">
         <ShieldCheck class="mx-auto h-8 w-8 text-muted-foreground/70" />
-        <h2 class="mt-3 font-display text-base font-semibold text-aruna-navy">Realm admin access required</h2>
+        <h2 class="mt-3 font-display text-base font-semibold text-foreground">Realm admin access required</h2>
         <p class="mt-1.5 text-sm text-muted-foreground">
           {{ isAuthenticated ? 'Your account does not hold WRITE permission on the realm administration configuration.' : 'Sign in with an account that can administer the realm configuration.' }}
         </p>
@@ -279,10 +279,10 @@ async function save() {
       </section>
     </div>
 
-    <Tabs v-else v-model="tab">
-      <div class="w-full px-4 sm:px-6 pt-6">
+    <Tabs v-else v-model="tab" side>
+      <div class="w-full px-4 pt-6 sm:px-6 lg:h-full lg:pr-0">
         <TabsList aria-label="Realm administration sections" :picker="tabs.map((entry) => ({ value: entry.id, label: entry.label }))">
-          <TabsTrigger v-for="entry in tabs" :key="entry.id" :value="entry.id">{{ entry.label }}</TabsTrigger>
+          <TabsTrigger v-for="entry in tabs" :key="entry.id" :value="entry.id" :icon="entry.icon" :tone="entry.tone">{{ entry.label }}</TabsTrigger>
         </TabsList>
       </div>
 
@@ -323,12 +323,14 @@ async function save() {
             </OverviewCell>
             <OverviewCell label="Referenced data" :icon="Link2" tone="aqua" info="Data that stays at its source. Quotas do not count it.">
               <template #value>{{ formatBytes(usageInfo.realm.referenced_bytes) }}</template>
+              <span>Stays at its source</span>
             </OverviewCell>
             <OverviewCell label="Files" :icon="Files" tone="sky">
               <template #value>{{ formatNumber(usageInfo.realm.objects) }}</template>
               <span v-if="usageInfo.realm.stored_blobs"><b>{{ formatNumber(usageInfo.realm.stored_blobs) }}</b> stored copies</span>
+              <span v-else>In every group</span>
             </OverviewCell>
-            <OverviewCell label="Buckets" :icon="Boxes" tone="ok" info="A bucket on several nodes counts once." :to="{ name: 'buckets' }">
+            <OverviewCell label="Buckets" :icon="Boxes" tone="royal" info="A bucket on several nodes counts once." :to="{ name: 'buckets' }">
               <template #value>{{ realmBuckets ? countText(realmBuckets, formatNumber) : formatNumber(usageInfo.realm.buckets) }}</template>
               <span v-if="realmNodeCount">On <b>{{ formatNumber(realmNodeCount) }}</b> {{ realmNodeCount === 1 ? 'node' : 'nodes' }}</span>
             </OverviewCell>
@@ -448,8 +450,8 @@ async function save() {
           </div>
         </section>
 
-        <!-- On a phone it stands above the bottom bar. -->
-        <div class="surface sticky bottom-4 max-md:bottom-[calc(4.0625rem+max(env(safe-area-inset-bottom),0.5rem))] flex flex-wrap items-center justify-between gap-3 py-3 pl-5 pr-20 shadow-lg">
+        <!-- Only a change or its result needs the bar. On a phone it stands above the bottom bar. -->
+        <div v-if="dirty || saving || saveError || saveMessage" class="surface surface-focus sticky bottom-4 max-md:bottom-[calc(4.0625rem+max(env(safe-area-inset-bottom),0.5rem))] flex flex-wrap items-center justify-between gap-3 py-3 pl-5 pr-20 shadow-lg">
           <div class="min-w-0 text-xs">
             <span v-if="saveError" class="text-destructive">{{ saveError }}</span>
             <span v-else-if="invalid" class="text-destructive">{{ clientErrors[0] }}</span>

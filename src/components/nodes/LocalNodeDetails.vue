@@ -7,7 +7,7 @@ import InfoHint from '@/components/ui/InfoHint.vue'
 import QuotaBar from '@/components/ui/QuotaBar.vue'
 import { readableWarning, statusProblem, warningPeer } from './node-display'
 import { useRealmNodes } from '@/composables/useRealmNodes'
-import { ExternalLink, TriangleAlert } from '@lucide/vue'
+import { CircleCheck, CircleX, ExternalLink, TriangleAlert } from '@lucide/vue'
 import { PORTAL_VERSION } from '@/lib/portalVersion'
 import { backendQuota } from '@/lib/storage'
 import { formatBytes } from '@/lib/utils'
@@ -105,11 +105,11 @@ const META = 'flex flex-wrap items-center gap-x-5 gap-y-1 type-secondary [&>span
 </script>
 
 <template>
-  <div class="space-y-4">
+  <div class="space-y-6">
     <DetailList :items="details" class="sm:grid-cols-4" />
 
     <div>
-      <h2 class="flex items-center gap-1.5 font-display text-sm font-semibold text-aruna-navy">
+      <h2 class="flex items-center gap-1.5 type-card-title">
         {{ device ? 'Local addresses' : 'Interfaces' }}
         <InfoHint :label="device ? 'Tools on this computer can connect here.' : 'OAI-PMH lets other services collect the metadata of public datasets.'" />
       </h2>
@@ -117,11 +117,11 @@ const META = 'flex flex-wrap items-center gap-x-5 gap-y-1 type-secondary [&>span
         <li
           v-for="iface in interfaces"
           :key="iface.label"
-          class="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-md border border-border/70 bg-background/60 px-2.5 py-1.5"
+          class="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border border-border-subtle bg-background/60 px-3 py-2"
         >
           <span class="min-w-16 shrink-0 whitespace-nowrap text-xs font-medium text-foreground">{{ iface.label }}</span>
           <!-- One state word per interface, as for the services; a problem reads in red. -->
-          <span :class="['shrink-0 text-xs', statusProblem(iface.status) ? 'text-destructive' : 'text-foreground']">{{ (iface.status || 'unknown').replace(/_/g, ' ') }}</span>
+          <span :class="['inline-flex shrink-0 items-center gap-1.5 text-xs', statusProblem(iface.status) ? 'text-destructive' : 'text-foreground']"><component :is="statusProblem(iface.status) ? CircleX : CircleCheck" class="size-3.5" :class="statusProblem(iface.status) ? '' : 'text-status-ok'" aria-hidden="true" />{{ (iface.status || 'unknown').replace(/_/g, ' ') }}</span>
           <span class="min-w-0 flex-1 truncate font-mono text-xs text-muted-foreground max-sm:order-last max-sm:basis-full sm:text-right" :title="iface.url">
             {{ iface.url || '-' }}
           </span>
@@ -134,23 +134,23 @@ const META = 'flex flex-wrap items-center gap-x-5 gap-y-1 type-secondary [&>span
     </div>
 
     <div v-if="services.length">
-      <h2 class="font-display text-sm font-semibold text-aruna-navy">Services</h2>
+      <h2 class="type-card-title">Services</h2>
       <p :class="['mt-1.5', META]">
         <span v-for="service in services" :key="service.name">
           {{ service.label }}
           <!-- One state word per service; a problem reads in red. -->
-          <span :class="statusProblem(service.status) ? 'text-destructive' : 'text-foreground'">{{ service.status!.replace(/_/g, ' ') }}</span>
+          <span class="ml-1.5 inline-flex items-center gap-1.5" :class="statusProblem(service.status) ? 'text-destructive' : 'text-foreground'"><component :is="statusProblem(service.status) ? CircleX : CircleCheck" class="size-3.5" :class="statusProblem(service.status) ? '' : 'text-status-ok'" aria-hidden="true" />{{ service.status!.replace(/_/g, ' ') }}</span>
         </span>
       </p>
     </div>
 
     <div v-if="backends.length">
-      <h2 class="font-display text-sm font-semibold text-aruna-navy">Storage backends</h2>
+      <h2 class="type-card-title">Storage backends</h2>
       <ul class="mt-1.5 space-y-1.5">
         <li
           v-for="backend in backends"
           :key="backend.name"
-          class="rounded-md border border-border/70 bg-background/60 px-2.5 py-1.5"
+          class="rounded-lg border border-border-subtle bg-background/60 px-3 py-2"
         >
           <div :class="META">
             <span class="font-medium text-foreground">{{ backend.name }}</span>
@@ -187,8 +187,8 @@ const META = 'flex flex-wrap items-center gap-x-5 gap-y-1 type-secondary [&>span
     </div>
 
     <div v-if="warnings.length">
-      <h2 class="font-display text-sm font-semibold text-aruna-navy">Warnings</h2>
-      <Notice tone="warning" class="mt-1.5">
+      <h2 class="type-card-title">Warnings</h2>
+      <Notice tone="warning" class="mt-1.5" :icon="false">
         <p v-for="(warning, index) in warnings" :key="index" class="flex items-center gap-1.5">
           <TriangleAlert class="size-3.5 shrink-0" aria-hidden="true" />{{ warning.text }}
           <InfoHint v-if="warning.raw" :label="warning.raw" name="Full warning" />

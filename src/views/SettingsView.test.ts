@@ -121,7 +121,7 @@ describe('SettingsView responsive geometry', () => {
   })
 
   it('points the docs button at the topic of the open tab', () => {
-    expect(source).toContain('<PageHeader title="Settings" :docs="TAB_DOCS[tab]">')
+    expect(source).toMatch(/<PageHeader title="Settings" [^>]*:docs="TAB_DOCS\[tab\]">/)
     const docs = source.match(/const TAB_DOCS[^=]*= \{([\s\S]*?)\n\}/)?.[1] ?? ''
     const tabs = Array.from(docs.matchAll(/^ {2}'?([a-z-]+)'?:/gm), (match) => match[1])
     expect(tabs).toEqual(['access', 'links', 'assistant', 'keys'])
@@ -246,6 +246,8 @@ const SettingsView = compileClientComponent(new URL('./SettingsView.vue', import
   '@/composables/usePicker': await import('@/composables/usePicker'),
   'vue-router': RouterRuntime,
   '@lucide/vue': icons,
+  '@/components/settings/ThemePreview.vue': moduleDefault({ render: () => null }),
+  '@/components/ui/IconTile.vue': moduleDefault({ render: () => null }),
   '@/lib/api': { apiOrigin: () => 'https://node.example' },
   '@/lib/desktop': { isDesktop: () => desktop.value },
   '@/components/layout/nav': { SETTINGS_TAB_ANCHORS: { access: 'settings-access', assistant: 'settings-assistant', keys: 'settings-keys' } },

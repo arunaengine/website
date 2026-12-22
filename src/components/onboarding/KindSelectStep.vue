@@ -3,14 +3,17 @@
 // copy and badges) arrives as data, so the device-enrollment flow (aruna#271)
 // reuses it with its own single "User device" option set. No onboarding copy or
 // API calls live here.
-import { computed, ref, type ComponentPublicInstance } from 'vue'
+import { computed, ref, type Component, type ComponentPublicInstance } from 'vue'
 import { AlertTriangle } from '@lucide/vue'
+import IconTile, { type TileTone } from '@/components/ui/IconTile.vue'
 import Notice from '@/components/ui/Notice.vue'
 
 export interface KindOption {
   value: string
   title: string
   description: string
+  icon?: Component
+  tone?: TileTone
   badgeLabel?: string
   // Amber trust note rendered under the card.
   warning?: string
@@ -69,32 +72,33 @@ function tabindexFor(index: number): number {
         :tabindex="tabindexFor(index)"
         :disabled="disabled"
         :class="[
-          'flex w-full items-start gap-3 rounded-lg border p-4 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-60',
+          'flex w-full items-center gap-4 rounded-xl border p-4 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-60',
           option.value === modelValue
-            ? 'border-primary/60 bg-primary/[0.06] ring-1 ring-inset ring-primary/30'
-            : 'border-border bg-background hover:border-primary/40 hover:bg-muted/40',
+            ? 'surface-focus'
+            : 'surface hover:border-aruna-sky/50',
         ]"
         @click="select(option.value)"
         @keydown="onKey($event, index)"
       >
+        <IconTile v-if="option.icon" :icon="option.icon" :tone="option.tone" />
         <span
           :class="[
-            'mt-0.5 grid h-4 w-4 shrink-0 place-items-center rounded-full border',
+            'order-last grid h-5 w-5 shrink-0 place-items-center rounded-full border',
             option.value === modelValue ? 'border-primary' : 'border-muted-foreground/50',
           ]"
           aria-hidden="true"
         >
-          <span v-if="option.value === modelValue" class="h-2 w-2 rounded-full bg-primary" />
+          <span v-if="option.value === modelValue" class="h-2.5 w-2.5 rounded-full bg-primary" />
         </span>
         <span class="min-w-0 flex-1">
           <span class="flex flex-wrap items-center gap-2">
-            <span class="font-display text-sm font-semibold text-aruna-navy">{{ option.title }}</span>
+            <span class="type-card-title">{{ option.title }}</span>
             <span v-if="option.badgeLabel" class="text-xs text-muted-foreground">{{ option.badgeLabel }}</span>
           </span>
-          <span class="mt-1 block text-xs leading-relaxed text-muted-foreground">{{ option.description }}</span>
+          <span class="mt-0.5 block text-[13px] leading-[18px] text-muted-foreground">{{ option.description }}</span>
         </span>
       </button>
-      <Notice v-if="option.warning" tone="warning" class="mt-1.5 flex items-start gap-2 text-xs">
+      <Notice v-if="option.warning" tone="warning" class="mt-1.5 flex items-start gap-2 text-xs" :icon="false">
         <AlertTriangle class="mt-0.5 h-3.5 w-3.5 shrink-0" />
         <span>{{ option.warning }}</span>
       </Notice>

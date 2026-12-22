@@ -6,6 +6,7 @@ import Button from '@/components/ui/Button.vue'
 import CopyButton from '@/components/ui/CopyButton.vue'
 import Pagination from '@/components/ui/Pagination.vue'
 import Notice from '@/components/ui/Notice.vue'
+import IconTile from '@/components/ui/IconTile.vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
 import QuotaBar from '@/components/ui/QuotaBar.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
@@ -29,6 +30,7 @@ import GroupApprovals from '@/components/approvals/GroupApprovals.vue'
 import { useApprovals } from '@/components/approvals/useApprovals'
 import PoliciesSection from '@/components/policies/PoliciesSection.vue'
 import EffectivePolicies from '@/components/policies/EffectivePolicies.vue'
+import GroupMark from '@/components/groups/GroupMark.vue'
 import GroupMembers from '@/components/groups/GroupMembers.vue'
 import GroupStatsGrid from '@/components/groups/GroupStatsGrid.vue'
 import GroupTokens from '@/components/groups/GroupTokens.vue'
@@ -44,9 +46,9 @@ import Tabs from '@/components/ui/Tabs.vue'
 import TabsList from '@/components/ui/TabsList.vue'
 import TabsTrigger from '@/components/ui/TabsTrigger.vue'
 import TabsContent from '@/components/ui/TabsContent.vue'
-import { computed, nextTick, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch, type Component } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
-import { Boxes, ChartArea, Copy, Ellipsis, FileJson2, Files, Gauge, HardDrive, Inbox, KeyRound, LogOut, Package, Pencil, ShieldCheck, Trash2, Users, Workflow } from '@lucide/vue'
+import { Boxes, Cable, ChartArea, ClipboardCheck, Copy, Database, Ellipsis, FileJson2, Files, Gauge, HardDrive, Inbox, Key, KeyRound, LayoutDashboard, ListChecks, LogOut, Package, Pencil, Play, Plug, ScrollText, ShieldAlert, ShieldCheck, SlidersHorizontal, Trash2, Users, Workflow } from '@lucide/vue'
 import { useAruna } from '@/composables/useAruna'
 import { crateTypeOf } from '@/lib/crateType'
 import { useJoinRequests } from '@/composables/useJoinRequests'
@@ -272,17 +274,17 @@ const featuresVisible = computed(() => isMember.value || isRealmAdmin.value)
 // What waits for approval is read with the group, so its tab shows the count before it opens.
 const approvals = useApprovals(() => ({ groupId: isMember.value ? props.groupId : '', groupAdmin: canAdminGroup.value }))
 
-const groupTabs = computed<Array<{ value: string; label: string; count?: number | null; waiting?: number }>>(() => [
-  { value: 'stats', label: 'Overview' },
-  { value: 'members', label: 'Members', count: membersHidden.value ? undefined : members.value.length },
-  { value: 'roles', label: 'Roles', count: group.value?.roles.length },
-  ...(sourcesVisible.value ? [{ value: 'sources', label: 'Data sources', count: shown('connectors') ? connectorCount.value : undefined }] : []),
-  ...(canAdminStorage.value ? [{ value: 'storage', label: 'Storage', count: backendCount.value }] : []),
-  ...(policiesTabVisible.value ? [{ value: 'policies', label: 'Policies' }] : []),
-  ...(isMember.value ? [{ value: 'approvals', label: 'Approvals', waiting: approvals.count.value || undefined }] : []),
-  ...(isMember.value ? [{ value: 'plugins', label: 'Plugins' }] : []),
-  ...(featuresVisible.value ? [{ value: 'features', label: 'Features' }] : []),
-  ...(canAdminGroup.value ? [{ value: 'secrets', label: 'Secrets' }, { value: 'audit', label: 'Audit trail' }] : []),
+const groupTabs = computed<Array<{ value: string; label: string; icon: Component; count?: number | null; waiting?: number }>>(() => [
+  { value: 'stats', label: 'Overview', icon: LayoutDashboard },
+  { value: 'members', label: 'Members', icon: Users, count: membersHidden.value ? undefined : members.value.length },
+  { value: 'roles', label: 'Roles', icon: ShieldCheck, count: group.value?.roles.length },
+  ...(sourcesVisible.value ? [{ value: 'sources', label: 'Data sources', icon: Cable, count: shown('connectors') ? connectorCount.value : undefined }] : []),
+  ...(canAdminStorage.value ? [{ value: 'storage', label: 'Storage', icon: Database, count: backendCount.value }] : []),
+  ...(policiesTabVisible.value ? [{ value: 'policies', label: 'Policies', icon: ShieldAlert }] : []),
+  ...(isMember.value ? [{ value: 'approvals', label: 'Approvals', icon: ClipboardCheck, waiting: approvals.count.value || undefined }] : []),
+  ...(isMember.value ? [{ value: 'plugins', label: 'Plugins', icon: Plug }] : []),
+  ...(featuresVisible.value ? [{ value: 'features', label: 'Features', icon: SlidersHorizontal }] : []),
+  ...(canAdminGroup.value ? [{ value: 'secrets', label: 'Secrets', icon: Key }, { value: 'audit', label: 'Audit trail', icon: ScrollText }] : []),
 ])
 
 // Route-driven tab state (?tab=…) so sections deep-link like ComputeView.
@@ -492,6 +494,7 @@ async function leave() {
 <template>
   <div>
     <PageHeader :title="group?.display_name ?? name ?? groupId" :crumbs="[{ label: group?.display_name ?? name ?? groupId }]" :docs="{ topic: 'first-group', section: 'Groups own your work' }">
+      <template #leading><GroupMark :id="groupId" :name="group?.display_name ?? name ?? groupId" size="xl" class="self-start sm:mt-0.5" /></template>
       <template #title>
         <span class="inline-flex flex-wrap items-center gap-2">
           {{ group?.display_name ?? name ?? groupId }}
@@ -570,9 +573,9 @@ async function leave() {
       <Tabs v-model="tab">
         <div data-tour="group-tabs" class="mb-6">
           <TabsList aria-label="Group sections" :picker="groupTabs">
-            <TabsTrigger v-for="entry in groupTabs" :key="entry.value" :value="entry.value">
+            <TabsTrigger v-for="entry in groupTabs" :key="entry.value" :value="entry.value" :icon="entry.icon">
               {{ entry.label }}
-              <span v-if="entry.waiting" class="text-xs tabular-nums text-muted-foreground" :aria-label="`${formatCount(entry.waiting)} waiting`" data-approvals-count>{{ formatCount(entry.waiting) }}</span>
+              <span v-if="entry.waiting" class="rounded-full bg-status-ok/15 px-1.5 text-xs leading-5 tabular-nums text-status-ok" :aria-label="`${formatCount(entry.waiting)} waiting`" data-approvals-count>{{ formatCount(entry.waiting) }}</span>
               <!-- A count still on its way holds its place, so it never moves the tabs. -->
               <Skeleton v-else-if="entry.count === null" class="h-3 w-2" />
               <span v-else-if="entry.count" class="text-xs tabular-nums text-muted-foreground">{{ formatCount(entry.count) }}</span>
@@ -610,7 +613,7 @@ async function leave() {
               <template #value>{{ purposeCountLabel(purposeCounts.datasets) }}</template>
               <span v-if="purposeCounts.profiles"><b>{{ formatCount(purposeCounts.profiles) }}</b> {{ purposeCounts.profiles === 1 ? 'profile' : 'profiles' }}</span>
             </OverviewCell>
-            <OverviewCell label="Run records" :icon="Workflow" tone="ok" info="Records that finished runs wrote as datasets of this group.">
+            <OverviewCell label="Run records" :icon="Workflow" tone="indigo" info="Records that finished runs wrote as datasets of this group.">
               <template #value>{{ purposeCountLabel(purposeCounts.runs) }}</template>
               <span v-if="completedRuns && recentRuns.state.value === 'ready'"><b>{{ completedRuns }}/{{ groupRuns.length }}</b> recent completed</span>
             </OverviewCell>
@@ -621,7 +624,7 @@ async function leave() {
           <Notice v-else-if="quotaAssessment.state === 'over-ceiling'" tone="error">
             The node rejects uploads for this group. Free storage or ask a realm admin to raise the quota.
           </Notice>
-          <div class="grid grid-cols-1 gap-6" :class="isMember ? 'lg:grid-cols-2' : ''">
+          <div class="grid grid-cols-1 items-start gap-6" :class="isMember ? 'lg:grid-cols-2' : ''">
             <section v-if="isMember" class="flex min-w-0 flex-col" aria-labelledby="group-buckets-heading">
               <SectionHeading id="group-buckets-heading" title="Buckets" :icon="Boxes">
                 <template #actions>
@@ -637,7 +640,7 @@ async function leave() {
                   <p v-else-if="!bucketRows.length && !bucketPages.hasNext.value && !bucketPages.hasPrevious.value" class="px-5 py-4 text-xs text-muted-foreground">{{ bucketsComplete ? 'No buckets yet.' : 'Not every node answered, so buckets may be missing.' }}</p>
                   <ul v-if="buckets !== null && bucketRows.length" class="divide-y divide-border-subtle">
                     <li v-for="row in bucketRows" :key="row.key" class="flex items-center gap-3 px-5 py-3 hover:bg-muted/40">
-                      <Package class="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                      <IconTile :icon="Package" size="sm" />
                       <span class="min-w-0 flex-1">
                         <RouterLink :to="bucketLink(row.hits[0]!)" class="block truncate text-sm font-medium text-foreground hover:underline">{{ row.bucket }}</RouterLink>
                         <span class="flex flex-wrap items-center gap-x-1 text-xs text-muted-foreground">
@@ -677,7 +680,7 @@ async function leave() {
                   <ul v-else-if="docs" class="divide-y divide-border-subtle">
                     <li v-for="doc in docs.slice(0, DOC_LIMIT)" :key="doc.document_id">
                       <RouterLink :to="{ name: 'dataset', params: { id: doc.document_id } }" class="flex items-center gap-3 px-5 py-3 hover:bg-muted/40">
-                        <component :is="kindWord(doc) === 'Run record' ? Workflow : FileJson2" class="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                        <IconTile :icon="kindWord(doc) === 'Run record' ? Play : kindWord(doc) === 'Profile' ? ListChecks : FileJson2" :tone="kindWord(doc) === 'Run record' ? 'ok' : kindWord(doc) === 'Profile' ? 'indigo' : 'aqua'" size="sm" />
                         <span class="min-w-0 flex-1">
                           <span class="block truncate text-sm font-medium text-foreground">{{ datasetTitle(doc) }}</span>
                           <span class="block text-xs text-muted-foreground">{{ [kindWord(doc), doc.public ? 'Public' : 'Private', `updated ${relativeTime(doc.updated_at)}`].filter(Boolean).join(', ') }}</span>

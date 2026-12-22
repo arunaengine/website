@@ -246,6 +246,8 @@ async function runPrunePass() {
       title="Sync quarantine"
       :crumbs="[{ label: 'Admin', to: { name: 'admin' } }, { label: 'Sync quarantine' }]"
       description="Replicated sync events this node rejected, kept as evidence for review."
+      :icon="ShieldAlert"
+      tone="indigo"
       :docs="{ topic: 'where-data-lives', section: 'Syncs' }"
     >
       <template #actions>
@@ -264,7 +266,7 @@ async function runPrunePass() {
     <div v-else-if="!ready" class="w-full px-4 sm:px-6 py-6">
       <section class="surface mx-auto max-w-xl p-8 text-center">
         <ShieldCheck class="mx-auto h-8 w-8 text-muted-foreground/70" />
-        <h2 class="mt-3 font-display text-base font-semibold text-aruna-navy">Realm admin access required</h2>
+        <h2 class="mt-3 font-display text-base font-semibold text-foreground">Realm admin access required</h2>
         <p class="mt-1.5 text-sm text-muted-foreground">
           {{
             isAuthenticated
@@ -430,7 +432,7 @@ async function runPrunePass() {
 
           <div v-if="inspected" class="space-y-6">
             <div class="space-y-1.5 pr-8">
-              <h2 class="font-display text-lg font-semibold text-aruna-navy">
+              <h2 class="font-display text-lg font-semibold text-foreground">
                 {{ inspected.record.family ? `Rejected ${inspected.record.family} event` : 'Rejected sync event' }}
               </h2>
               <div class="flex items-center gap-1.5 font-mono text-xs text-muted-foreground">
@@ -443,12 +445,12 @@ async function runPrunePass() {
             </div>
 
             <section class="space-y-2">
-              <h2 class="font-display text-sm font-semibold text-aruna-navy">Rejection</h2>
+              <h2 class="font-display text-sm font-semibold text-foreground">Rejection</h2>
               <p class="rounded-md bg-muted/40 px-3 py-2 text-xs text-foreground">{{ inspected.record.reason }}</p>
             </section>
 
             <section class="space-y-2">
-              <h2 class="font-display text-sm font-semibold text-aruna-navy">Record</h2>
+              <h2 class="font-display text-sm font-semibold text-foreground">Record</h2>
               <dl class="grid grid-cols-[minmax(8rem,auto)_minmax(0,1fr)] gap-x-3 gap-y-1.5 text-xs">
                 <template v-for="[key, value] in inspectFields" :key="key">
                   <dt class="text-muted-foreground">{{ key }}</dt>
@@ -458,7 +460,7 @@ async function runPrunePass() {
             </section>
 
             <section class="space-y-2">
-              <h2 class="font-display text-sm font-semibold text-aruna-navy">Decoded event</h2>
+              <h2 class="font-display text-sm font-semibold text-foreground">Decoded event</h2>
               <Skeleton v-if="inspectLoading && !inspected.event" class="h-10" />
               <pre
                 v-else-if="inspected.event"

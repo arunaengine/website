@@ -2,7 +2,7 @@
 // One installed plugin: what it is and may do, its runs, its native work and its event delivery.
 // The node that runs the install keeps runs, work and delivery; each tab says when it does not answer.
 import { computed, ref, watch } from 'vue'
-import { Briefcase, FileText, Inbox, Play, RotateCcw, Settings2, ShieldCheck, SkipForward } from '@lucide/vue'
+import { Activity, Briefcase, FileText, Inbox, Play, RotateCcw, Settings2, ShieldCheck, SkipForward } from '@lucide/vue'
 import Button from '@/components/ui/Button.vue'
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
 import CopyButton from '@/components/ui/CopyButton.vue'
@@ -191,10 +191,10 @@ const headerActions = computed(() => props.actions.map((group) => group.filter((
     <ErrorPanel v-else-if="install.state.value === 'error'" :message="install.error.value" @retry="install.reload" />
     <Tabs v-else-if="view" v-model="tab">
       <TabsList>
-        <TabsTrigger value="summary">Summary</TabsTrigger>
-        <TabsTrigger value="runs">Runs</TabsTrigger>
-        <TabsTrigger value="work">Work</TabsTrigger>
-        <TabsTrigger value="delivery">Delivery</TabsTrigger>
+        <TabsTrigger value="summary" :icon="FileText">Summary</TabsTrigger>
+        <TabsTrigger value="runs" :icon="Play">Runs</TabsTrigger>
+        <TabsTrigger value="work" :icon="Briefcase">Work</TabsTrigger>
+        <TabsTrigger value="delivery" :icon="Activity">Delivery</TabsTrigger>
       </TabsList>
 
       <TabsContent value="summary" class="mt-5 space-y-5">

@@ -23,6 +23,7 @@ const GroupsView = compileClientComponent(new URL('./GroupsView.vue', import.met
   vue: VueRuntime,
   'vue-router': { RouterLink: Slot, useRoute: () => route, useRouter: () => ({ push: vi.fn(), replace }) },
   '@lucide/vue': new Proxy({}, { get: () => Empty }),
+  '@/components/groups/GroupMark.vue': moduleDefault({ render: () => null }),
   '@/components/dashboard/PageHeader.vue': moduleDefault(Empty),
   '@/components/ui/Button.vue': moduleDefault(ButtonStub),
   '@/components/ui/Input.vue': moduleDefault(Empty),

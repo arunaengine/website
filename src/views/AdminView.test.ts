@@ -175,7 +175,8 @@ describe('the quota policy', () => {
   it('starts from the stored policy and holds Save while a value is out of range', async () => {
     const { root, app } = await mountApp(AdminView)
     expect(input(root, (props) => props.placeholder === '0').props.value).toBe('100')
-    expect(content(root)).toContain('All changes saved.')
+    // Without a change there is nothing to save, so the bar stays away.
+    expect(content(root)).not.toContain('Save policy')
     await type(grace(root), '50')
     expect(content(root)).toContain('Grace factor must be a whole number of at least 100%.')
     expect(button(root, 'Save policy').props.disabled).toBe(true)

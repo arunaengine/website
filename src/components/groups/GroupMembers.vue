@@ -8,6 +8,7 @@ import Input from '@/components/ui/Input.vue'
 import ListPager from '@/components/ui/ListPager.vue'
 import Select from '@/components/ui/Select.vue'
 import AccessBadge from '@/components/ui/AccessBadge.vue'
+import PersonAvatar from '@/components/ui/PersonAvatar.vue'
 import Popover from '@/components/ui/Popover.vue'
 import CopyButton from '@/components/ui/CopyButton.vue'
 import Spinner from '@/components/ui/Spinner.vue'
@@ -205,7 +206,7 @@ watch(() => props.members.length, (count) => {
 
 <template>
   <div>
-    <table class="data-table">
+    <table class="data-table data-table-tall">
       <thead>
         <tr>
           <th scope="col" class="px-5 py-2 text-left font-semibold">Member</th>
@@ -216,7 +217,8 @@ watch(() => props.members.length, (count) => {
       <tbody>
         <tr v-for="member in shownMembers" :key="member.user_id">
           <td class="px-5 py-2.5">
-            <div class="flex items-center gap-2">
+            <div class="flex items-center gap-3">
+              <PersonAvatar :id="member.user_id" :name="displayName(member)" />
               <div class="min-w-0">
                 <Popover>
                   <button type="button" class="max-w-full truncate text-left text-sm font-medium text-foreground decoration-dotted underline-offset-2 hover:underline">
@@ -248,7 +250,7 @@ watch(() => props.members.length, (count) => {
                           <CopyButton :value="member.user_id" label="Copy user ID" />
                         </div>
                       </div>
-                      <div v-if="member.roles.length" class="flex flex-wrap gap-x-3 gap-y-1">
+                      <div v-if="member.roles.length" class="flex flex-wrap gap-1.5">
                         <AccessBadge v-for="role in member.roles" :key="role.role_id" :access="role.name" />
                       </div>
                       <RouterLink
@@ -260,18 +262,18 @@ watch(() => props.members.length, (count) => {
                     </div>
                   </template>
                 </Popover>
-                <div class="truncate font-mono text-xs text-muted-foreground" :title="member.user_id">{{ shortId(member.user_id) }}</div>
+                <div v-if="attribute(member, 'affiliation') || attribute(member, 'email')" class="truncate text-xs text-muted-foreground">{{ attribute(member, 'affiliation') || attribute(member, 'email') }}</div>
+                <div v-else class="truncate font-mono text-xs text-muted-foreground" :title="member.user_id">{{ shortId(member.user_id) }}</div>
               </div>
             </div>
           </td>
           <td class="px-5 py-2.5">
-            <div class="flex flex-wrap gap-x-3 gap-y-1">
-              <span v-for="role in member.roles" :key="role.role_id" class="inline-flex items-center gap-0.5">
-                <AccessBadge :access="role.name" />
+            <div class="flex flex-wrap gap-1.5">
+              <AccessBadge v-for="role in member.roles" :key="role.role_id" :access="role.name">
                 <button
                   v-if="canManage"
                   type="button"
-                  class="rounded-sm p-0.5 text-muted-foreground opacity-60 transition-opacity hover:opacity-100"
+                  class="-mr-1 rounded-sm p-0.5 opacity-60 transition-opacity hover:opacity-100"
                   :title="`Revoke ${role.name}`"
                   :aria-label="`Revoke ${role.name}`"
                   :disabled="saving || removing !== null"
@@ -281,7 +283,7 @@ watch(() => props.members.length, (count) => {
                   <Spinner v-if="removing === removalKey(member.user_id, role.role_id)" label="Revoking the role" />
                   <X v-else class="h-3 w-3" />
                 </button>
-              </span>
+              </AccessBadge>
             </div>
           </td>
           <td v-if="canManage" class="w-12 py-2.5 pr-3 text-right">

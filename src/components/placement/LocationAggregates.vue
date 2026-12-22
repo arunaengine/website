@@ -1,5 +1,7 @@
 <script setup lang="ts">
+import { CircleCheck, MapPin, TriangleAlert } from '@lucide/vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
+import IconTile from '@/components/ui/IconTile.vue'
 import { formatBytes, formatNumber } from '@/lib/utils'
 import type { LocationAggregate } from '@/lib/placement'
 
@@ -12,13 +14,15 @@ defineProps<{ aggregates: LocationAggregate[] }>()
       <li
         v-for="a in aggregates"
         :key="a.location"
-        class="flex flex-wrap items-center gap-x-5 gap-y-1 py-2.5 type-secondary first:pt-0 last:pb-0"
+        class="flex flex-wrap items-center gap-x-5 gap-y-1 py-3 type-secondary first:pt-0 last:pb-0"
       >
-        <span :class="['min-w-0 font-medium', a.mapped ? 'text-foreground' : 'text-muted-foreground']">
+        <span :class="['flex min-w-0 items-center gap-3 text-sm font-medium sm:w-52', a.mapped ? 'text-foreground' : 'text-muted-foreground']">
+          <IconTile :icon="MapPin" :tone="a.mapped ? 'sky' : 'muted'" size="sm" />
           <span class="truncate">{{ a.location }}</span>
         </span>
-        <span>{{ a.nodeCount }} {{ a.nodeCount === 1 ? 'node' : 'nodes' }}</span>
-        <span v-if="a.mapped" :class="a.connectedCount ? '' : 'text-status-warn'">
+        <span class="sm:w-20">{{ a.nodeCount }} {{ a.nodeCount === 1 ? 'node' : 'nodes' }}</span>
+        <span v-if="a.mapped" class="inline-flex items-center gap-1.5 sm:w-28" :class="a.connectedCount ? '' : 'text-status-warn'">
+          <component :is="a.connectedCount ? CircleCheck : TriangleAlert" class="size-3.5" :class="a.connectedCount ? 'text-status-ok' : ''" aria-hidden="true" />
           {{ a.connectedCount }} connected
         </span>
         <span v-if="a.fullCount > 0" class="text-destructive">{{ a.fullCount }} full</span>

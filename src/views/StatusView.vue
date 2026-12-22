@@ -219,6 +219,11 @@ const metadataCopies = computed(() => {
 // Placement location aggregates over the live /info/realm data (aruna#269). Pure
 // derivation of the already-served placement map: no gate, no assumed endpoint.
 const locationAggregates = computed(() => aggregateByLocation(infraNodes.value))
+// Up to four places by name; more are listed in the Locations section.
+const mappedNames = computed(() => {
+  const names = locationAggregates.value.filter((a) => a.mapped).map((a) => a.location)
+  return names.length <= 4 ? names.join(', ') : ''
+})
 const mappedLocationCount = computed(() => locationAggregates.value.filter((a) => a.mapped).length)
 
 const unreachableNodes = computed(() =>
@@ -345,6 +350,7 @@ function closeNode() {
         <OverviewCell label="Locations" :icon="MapPinned" tone="sky">
           <template #value>{{ formatNumber(mappedLocationCount) }}</template>
           <template #unit>{{ mappedLocationCount === 1 ? 'location' : 'locations' }}</template>
+          <span v-if="mappedNames">{{ mappedNames }}</span>
         </OverviewCell>
         <OverviewCell v-if="deviceNodes.length" label="Devices" :icon="Laptop" tone="aqua" info="Devices do not announce themselves; activity is what this node last heard from them.">
           <template #value>{{ formatNumber(deviceNodes.length) }}</template>
@@ -365,7 +371,7 @@ function closeNode() {
 
       <section v-if="currentUser" aria-labelledby="status-map-heading">
         <SectionHeading id="status-map-heading" title="Node map" :icon="Network" info="Pick a node to see its details." />
-        <div class="relative h-[300px] overflow-hidden rounded-xl border border-border-subtle bg-background shadow-sm dark:shadow-none">
+        <div class="relative h-[300px] overflow-hidden rounded-xl border border-border-subtle bg-background shadow-[var(--surface-shadow)]">
           <RealmTopology
             :nodes="panelInfra"
             :local-peer-id="(realmView?.info ?? nodeInfo)?.node.peer_id"

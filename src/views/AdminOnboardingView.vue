@@ -31,7 +31,7 @@ import {
 import { kindLabel, kindVariant } from '@/components/nodes/node-display'
 import { shortUserId, truncateMiddle } from '@/lib/utils'
 import { apiOrigin, type CreateOnboardingSecretResponse, type OnboardingMode, type RealmNodeInfo } from '@/lib/api'
-import { Activity, ArrowLeft, ArrowRight, ExternalLink, KeyRound, ServerCog, ShieldCheck } from '@lucide/vue'
+import { Activity, ArrowLeft, ArrowRight, ExternalLink, HardDrive, KeyRound, Laptop, Server, ServerCog, ShieldCheck } from '@lucide/vue'
 import Notice from '@/components/ui/Notice.vue'
 
 const { apiBaseUrl, bootstrapped, currentUser, canManageOnboarding, nodeInfo, realmInfo } = useAruna()
@@ -87,11 +87,15 @@ const AUDIENCE_OPTIONS: KindOption[] = [
   {
     value: 'realm',
     title: 'A node for my realm',
+    icon: Server,
+    tone: 'royal',
     description: 'Infrastructure you operate: it stores and serves realm data around the clock.',
   },
   {
     value: 'device',
     title: 'A device of mine',
+    icon: Laptop,
+    tone: 'aqua',
     description: 'A laptop or workstation bound to your account. Never a replication or routing target.',
   },
 ]
@@ -101,6 +105,8 @@ const KIND_OPTIONS: KindOption[] = [
   {
     value: 'Management',
     title: 'Management',
+    icon: ShieldCheck,
+    tone: 'indigo',
     description: 'Full realm control. Use only for infrastructure you operate yourself.',
     badgeLabel: 'Highest trust',
     warning:
@@ -109,6 +115,8 @@ const KIND_OPTIONS: KindOption[] = [
   {
     value: 'Server',
     title: 'Storage',
+    icon: HardDrive,
+    tone: 'royal',
     description:
       'Stores and replicates data as a realm member. Gets a delegated signature, never the realm key.',
     badgeLabel: 'Storage member',
@@ -329,6 +337,8 @@ const secretRows = computed<SecretRow[]>(() =>
       title="Node onboarding"
       :crumbs="[{ label: 'Admin', to: { name: 'admin' } }, { label: 'Node onboarding' }]"
       description="Mint a single-use secret, generate the node's configuration and watch it join."
+      :icon="ServerCog"
+      tone="indigo"
       :docs="{ topic: 'realm-nodes-groups', section: 'Nodes and the realm' }"
     >
       <template #actions>
@@ -348,7 +358,7 @@ const secretRows = computed<SecretRow[]>(() =>
     <div v-else-if="!currentUser || !canManageOnboarding" class="w-full px-4 sm:px-6 py-6">
       <section class="surface mx-auto max-w-xl p-8 text-center">
         <ShieldCheck class="mx-auto h-8 w-8 text-muted-foreground/70" />
-        <h2 class="mt-3 font-display text-base font-semibold text-aruna-navy">Realm admin access required</h2>
+        <h2 class="mt-3 font-display text-base font-semibold text-foreground">Realm admin access required</h2>
         <p class="mt-1.5 text-sm text-muted-foreground">
           {{
             currentUser
@@ -572,14 +582,15 @@ const secretRows = computed<SecretRow[]>(() =>
             <RefreshButton :busy="spinning" @click="onRefresh" />
           </template>
         </SectionHeading>
-        <div class="surface overflow-hidden p-5">
+        <div :class="secretRows.length ? 'surface overflow-hidden p-5' : ''">
           <ErrorPanel v-if="listError" :message="listError" @retry="refreshSecrets" />
           <EmptyState
             v-else-if="!secretRows.length"
-            compact
-            class="border-0 !p-0"
-            title="No outstanding onboarding secrets."
-          />
+            title="No outstanding secrets"
+            description="Add a node above. Its secret waits here until the node has used it."
+          >
+            <template #icon><KeyRound /></template>
+          </EmptyState>
           <SecretsTable
             v-else
             :rows="secretRows"

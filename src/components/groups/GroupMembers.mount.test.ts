@@ -34,6 +34,7 @@ const Input = defineComponent({
 const GroupMembers = compileClientComponent(new URL('./GroupMembers.vue', import.meta.url), {
   vue: VueRuntime,
   '@lucide/vue': new Proxy({}, { get: () => Empty }),
+  '@/components/ui/PersonAvatar.vue': moduleDefault({ render: () => null }),
   '@vueuse/core': { useDebounceFn: (fn: unknown) => fn },
   '@/lib/utils': Utils,
   '@/composables/useUserPicker': { useUserPicker },
@@ -52,7 +53,7 @@ const GroupMembers = compileClientComponent(new URL('./GroupMembers.vue', import
   '@/components/ui/Input.vue': moduleDefault(Input),
   '@/components/ui/ListPager.vue': moduleDefault(Empty),
   '@/components/ui/Select.vue': moduleDefault(Empty),
-  '@/components/ui/AccessBadge.vue': moduleDefault(Empty),
+  '@/components/ui/AccessBadge.vue': moduleDefault(defineComponent((_, { slots }) => () => h('span', slots.default?.()))),
   '@/components/ui/Popover.vue': moduleDefault(defineComponent((_, { slots }) => () => h('div', slots.default?.()))),
   '@/components/ui/CopyButton.vue': moduleDefault(Empty),
   '@/components/ui/Spinner.vue': moduleDefault(defineComponent({ props: { label: String }, setup: (p) => () => h('i', p.label) })),

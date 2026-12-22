@@ -28,7 +28,7 @@ const Empty = defineComponent(() => () => null)
 const Pass = defineComponent((_, { slots }) => () => h('div', slots.default?.()))
 const Button = defineComponent((_, { attrs, slots }) => () => h('button', attrs, slots.default?.()))
 const Label = defineComponent({ props: { label: String }, setup: (p) => () => h('i', p.label) })
-const Badge = defineComponent({ props: { access: String, label: String }, setup: (p) => () => h('span', p.label ?? p.access) })
+const Badge = defineComponent({ props: { access: String, label: String }, setup: (p, { slots }) => () => h('span', [p.label ?? p.access, slots.default?.()]) })
 const Confirm = defineComponent({
   props: { open: Boolean, description: String, error: String, confirmLabel: String },
   setup: (p, { attrs }) => () =>
@@ -39,6 +39,7 @@ const AdminUsersView = compileClientComponent(new URL('./AdminUsersView.vue', im
   vue: VueRuntime,
   'vue-router': { RouterLink: Pass },
   '@lucide/vue': new Proxy({}, { get: () => Empty }),
+  '@/components/ui/PersonAvatar.vue': moduleDefault({ render: () => null }),
   '@vueuse/core': { useDebounceFn: (fn: unknown) => fn },
   '@/lib/utils': Utils,
   '@/lib/api': { setRealmAdmin, setAccountActive, revokeUserTokens, DEACTIVATED_ATTRIBUTE: 'deactivated' },
@@ -99,8 +100,8 @@ describe('realm admins in the user directory', () => {
     await click(element(row('Bob'), (node) => node.props['aria-label'] === 'Remove realm admin'))
     await click(button(mounted.root, 'Confirm Remove realm admin'))
     expect(setRealmAdmin).toHaveBeenLastCalledWith('u1@r', false, { token: 't' })
-    expect(content(row('Bob'))).toContain('None')
-    expect(grant('Bob').props.disabled).toBe(false)
+    expect(content(row('Bob'))).toContain('Member')
+    expect(content(grant('Bob'))).toContain('Make admin')
     expect(loadAuthenticated).not.toHaveBeenCalled()
     expect(mounted.errors).toEqual([])
     mounted.app.unmount()

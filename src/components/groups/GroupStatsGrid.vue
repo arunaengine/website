@@ -33,7 +33,7 @@ const items = computed<Detail[]>(() => {
 
 <template>
   <div class="space-y-5">
-    <DetailList :items="items" class="lg:grid-cols-4" />
+    <DetailList :items="items" :class="activity ? 'sm:grid-cols-3' : 'lg:grid-cols-4'" />
     <div v-if="stats.quota && !activity">
       <p class="type-label mb-1">Quota</p>
       <QuotaBar

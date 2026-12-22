@@ -21,7 +21,7 @@ describe('realm administration tabs', () => {
     expect(tabs.map((tab) => tab.label)).toContain('Data placement')
     expect(tabs.map((tab) => tab.label)).not.toContain('Placement')
     expect(tabs.map((tab) => tab.id)).not.toContain('residency')
-    expect(tabs.at(-1)).toEqual({ id: 'portal-features', label: 'Features' })
+    expect(tabs.at(-1)).toMatchObject({ id: 'portal-features', label: 'Features' })
   })
 
   it('offers the jobs tab after the assistant when system jobs are on', () => {
@@ -39,6 +39,6 @@ describe('realm administration tabs', () => {
   it('always offers the realm and node secrets as one Secrets tab', () => {
     const tabs = adminTabs({ placement: false, policies: false })
 
-    expect(tabs.find((tab) => tab.id === 'secrets')).toEqual({ id: 'secrets', label: 'Secrets' })
+    expect(tabs.find((tab) => tab.id === 'secrets')).toMatchObject({ id: 'secrets', label: 'Secrets' })
   })
 })

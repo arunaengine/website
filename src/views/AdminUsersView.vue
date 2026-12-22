@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import PageHeader from '@/components/dashboard/PageHeader.vue'
 import AccessBadge from '@/components/ui/AccessBadge.vue'
+import PersonAvatar from '@/components/ui/PersonAvatar.vue'
 import Button from '@/components/ui/Button.vue'
 import RefreshButton from '@/components/ui/RefreshButton.vue'
 import Dialog from '@/components/ui/Dialog.vue'
@@ -323,7 +324,7 @@ const sharedGroups = computed(() => {
 
 <template>
   <div>
-    <PageHeader title="Realm users" :docs="{ topic: 'realm-nodes-groups' }">
+    <PageHeader title="Realm users" description="Everyone who signed in to this realm, their role and their attributes." :docs="{ topic: 'realm-nodes-groups' }">
       <template #actions>
         <RefreshButton :busy="spinning" :disabled="!ready" @click="onRefresh" />
         <Button size="sm" variant="outline" as-child>
@@ -340,7 +341,7 @@ const sharedGroups = computed(() => {
     <div v-else-if="!ready" class="w-full px-4 sm:px-6 py-6">
       <section class="surface mx-auto max-w-xl p-8 text-center">
         <ShieldCheck class="mx-auto h-8 w-8 text-muted-foreground/70" />
-        <h2 class="mt-3 font-display text-base font-semibold text-aruna-navy">Realm admin access required</h2>
+        <h2 class="mt-3 font-display text-base font-semibold text-foreground">Realm admin access required</h2>
         <p class="mt-1.5 text-sm text-muted-foreground">
           {{
             isAuthenticated
@@ -412,15 +413,19 @@ const sharedGroups = computed(() => {
                 class="border-b border-border-subtle last:border-b-0 hover:bg-muted/40"
               >
                 <td class="px-5 py-3">
-                  <RouterLink :to="{ name: 'user', params: { id: row.user.user_id } }" class="font-medium text-foreground hover:underline">{{ row.user.name || 'Unnamed user' }}</RouterLink>
-                  <div class="whitespace-nowrap font-mono text-xs text-muted-foreground" :title="row.user.user_id">{{ truncateMiddle(row.user.user_id, 6, 6) }}</div>
+                  <span class="flex items-center gap-3">
+                    <PersonAvatar :id="row.user.user_id" :name="row.user.name" />
+                    <span class="min-w-0">
+                      <RouterLink :to="{ name: 'user', params: { id: row.user.user_id } }" class="block font-medium text-foreground hover:underline">{{ row.user.name || 'Unnamed user' }}</RouterLink>
+                      <span class="block whitespace-nowrap font-mono text-xs text-muted-foreground" :title="row.user.user_id">{{ truncateMiddle(row.user.user_id, 6, 6) }}</span>
+                    </span>
+                  </span>
                 </td>
                 <td v-if="isRealmAdmin" class="whitespace-nowrap px-5 py-3">
-                  <span v-if="realmAdmin(row.user.user_id)" class="inline-flex items-center gap-0.5">
-                    <AccessBadge access="realm-admin" label="Realm admin" />
+                  <AccessBadge v-if="realmAdmin(row.user.user_id)" access="realm-admin" label="Realm admin">
                     <button
                       type="button"
-                      class="rounded-sm p-0.5 text-muted-foreground opacity-60 transition-opacity hover:opacity-100"
+                      class="-mr-1 rounded-sm p-0.5 opacity-60 transition-opacity hover:opacity-100"
                       title="Remove realm admin"
                       aria-label="Remove realm admin"
                       :disabled="adminBusy !== null"
@@ -430,8 +435,10 @@ const sharedGroups = computed(() => {
                       <Spinner v-if="adminBusy === row.user.user_id" label="Removing realm admin" />
                       <X v-else class="h-3 w-3" />
                     </button>
-                  </span>
-                  <span v-else class="text-muted-foreground">{{ realmAdmin(row.user.user_id) === false ? 'None' : 'Unknown' }}</span>
+                  </AccessBadge>
+                  <!-- The node names its admins only after a change here, so until then the role is not known. -->
+                  <span v-else-if="realmAdmin(row.user.user_id) === false" class="text-muted-foreground">Member</span>
+                  <span v-else class="text-muted-foreground" title="This node does not say whether this person is a realm admin."><span aria-hidden="true">-</span><span class="sr-only">Unknown</span></span>
                 </td>
                 <td class="px-5 py-3 tabular-nums text-muted-foreground max-lg:hidden">
                   {{ row.user.subject_ids.length }}
@@ -441,27 +448,16 @@ const sharedGroups = computed(() => {
                   <span v-else class="text-xs text-muted-foreground">{{ attributeKeys(row.user).slice(0, 3).join(', ') }}<template v-if="attributeKeys(row.user).length > 3">, +{{ attributeKeys(row.user).length - 3 }}</template></span>
                 </td>
                 <td class="space-x-1 whitespace-nowrap py-3 pr-3 text-right">
-                  <Button
-                    v-if="isRealmAdmin && !realmAdmin(row.user.user_id)"
-                    variant="ghost"
-                    size="sm"
-                    class="text-muted-foreground max-sm:hidden"
-                    :disabled="adminBusy !== null"
-                    :aria-busy="adminBusy === row.user.user_id"
-                    @click="askAdmin = { user: row.user, admin: true }"
-                  >
-                    <Spinner v-if="adminBusy === row.user.user_id" label="Granting admin" class="text-current" />
-                    <ShieldCheck v-else class="h-3.5 w-3.5" /> Make admin
-                  </Button>
-                  <Button variant="ghost" size="sm" class="text-muted-foreground max-sm:hidden" :aria-label="`Inspect ${row.user.name || row.user.user_id}`" @click="inspect(row)">
+                  <Button variant="outline" size="sm" class="max-sm:hidden" :aria-label="`Inspect ${row.user.name || row.user.user_id}`" @click="inspect(row)">
                     <Search class="h-3.5 w-3.5" /> Inspect
                   </Button>
+                  <Spinner v-if="adminBusy === row.user.user_id && !realmAdmin(row.user.user_id)" label="Granting admin" />
                   <DropdownMenu>
                     <DropdownMenuTrigger as-child>
-                      <Button variant="ghost" size="icon-sm" class="text-muted-foreground sm:hidden" :aria-label="`Actions for ${row.user.name || row.user.user_id}`"><Ellipsis class="size-4" /></Button>
+                      <Button variant="ghost" size="icon-sm" class="text-muted-foreground" :class="isRealmAdmin && !realmAdmin(row.user.user_id) ? '' : 'sm:invisible'" :aria-label="`Actions for ${row.user.name || row.user.user_id}`"><Ellipsis class="size-4" /></Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
-                      <DropdownMenuItem @click="inspect(row)"><Search class="h-3.5 w-3.5" /> Inspect</DropdownMenuItem>
+                      <DropdownMenuItem class="sm:hidden" @click="inspect(row)"><Search class="h-3.5 w-3.5" /> Inspect</DropdownMenuItem>
                       <DropdownMenuItem v-if="isRealmAdmin && !realmAdmin(row.user.user_id) && adminBusy === null" @click="askAdmin = { user: row.user, admin: true }"><ShieldCheck class="h-3.5 w-3.5" /> Make admin</DropdownMenuItem>
                     </DropdownMenuContent>
                   </DropdownMenu>
@@ -479,7 +475,7 @@ const sharedGroups = computed(() => {
           :aria-busy="activeLoading"
         >
           <span class="flex items-center gap-2" aria-live="polite">
-            <Spinner v-if="activeLoading" label="Loading the user page" /> Page {{ (searching ? searchPage : pageIndex) + 1 }} · {{ visibleRows.length }} users shown
+            <Spinner v-if="activeLoading" label="Loading the user page" /> Page {{ (searching ? searchPage : pageIndex) + 1 }}, {{ visibleRows.length }} people
           </span>
           <div class="flex items-center gap-1">
             <button
@@ -526,7 +522,7 @@ const sharedGroups = computed(() => {
 
         <div v-else-if="detail" class="space-y-6">
           <div class="space-y-1.5 pr-8">
-            <h2 class="font-display text-lg font-semibold text-aruna-navy">{{ detail.name || 'Unnamed user' }}</h2>
+            <h2 class="font-display text-lg font-semibold text-foreground">{{ detail.name || 'Unnamed user' }}</h2>
             <div class="flex items-center gap-1.5 font-mono text-xs text-muted-foreground">
               <span class="truncate">{{ detail.user_id }}</span>
               <CopyButton :value="detail.user_id" label="Copy user id" />
@@ -540,7 +536,7 @@ const sharedGroups = computed(() => {
           </div>
 
           <section v-if="canRevoke || canBan || canUnban" class="space-y-2">
-            <h2 class="font-display text-sm font-semibold text-aruna-navy">Account actions</h2>
+            <h2 class="font-display text-sm font-semibold text-foreground">Account actions</h2>
             <div class="flex flex-wrap gap-2">
               <Button v-if="canRevoke" variant="outline" size="sm" @click="revokeError = null; revokeOpen = true">
                 <KeyRound class="h-3.5 w-3.5" /> Revoke all tokens
@@ -559,7 +555,7 @@ const sharedGroups = computed(() => {
           <p v-else-if="isBanned(detail)" class="text-xs text-muted-foreground">This user is banned and cannot sign in.</p>
 
           <section class="space-y-2">
-            <h2 class="font-display text-sm font-semibold text-aruna-navy">Identity subjects</h2>
+            <h2 class="font-display text-sm font-semibold text-foreground">Identity subjects</h2>
             <p v-if="!detail.subject_ids.length" class="text-xs text-muted-foreground">No linked identity subjects.</p>
             <ul v-else class="space-y-1">
               <li
@@ -574,7 +570,7 @@ const sharedGroups = computed(() => {
           </section>
 
           <section class="space-y-2">
-            <h2 class="font-display text-sm font-semibold text-aruna-navy">Attributes</h2>
+            <h2 class="font-display text-sm font-semibold text-foreground">Attributes</h2>
             <p v-if="!detailAttributes.length" class="text-xs text-muted-foreground">No attributes set.</p>
             <dl v-else class="grid grid-cols-[minmax(8rem,auto)_minmax(0,1fr)] gap-x-3 gap-y-1.5 text-xs">
               <template v-for="[key, value] in detailAttributes" :key="key">
@@ -585,7 +581,7 @@ const sharedGroups = computed(() => {
           </section>
 
           <section class="space-y-2">
-            <h2 class="font-display text-sm font-semibold text-aruna-navy">Shared groups</h2>
+            <h2 class="font-display text-sm font-semibold text-foreground">Shared groups</h2>
             <p v-if="!sharedGroups.length" class="text-xs text-muted-foreground">
               You share no groups with this user.
             </p>

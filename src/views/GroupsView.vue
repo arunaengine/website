@@ -4,6 +4,7 @@ import Button from '@/components/ui/Button.vue'
 import Input from '@/components/ui/Input.vue'
 import RefreshButton from '@/components/ui/RefreshButton.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
+import GroupMark from '@/components/groups/GroupMark.vue'
 import IconTile from '@/components/ui/IconTile.vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
 import StatusMark from '@/components/ui/StatusMark.vue'
@@ -180,7 +181,7 @@ const emptyGroupsMessage = computed(() =>
     />
 
     <template v-else>
-      <PageHeader title="Groups" :docs="{ topic: 'first-group', section: 'Groups own your work' }">
+      <PageHeader title="Groups" description="A group shares storage, datasets and runs among its members." :docs="{ topic: 'first-group', section: 'Groups own your work' }">
         <template #actions>
           <RefreshButton :busy="spinning" @click="onRefresh" />
           <Button size="sm" data-tour="groups-create" :disabled="!currentUser" @click="createGroupOpen = true">
@@ -261,7 +262,7 @@ const emptyGroupsMessage = computed(() =>
             <ul v-else class="divide-y divide-border-subtle">
               <li v-for="group in matchingGroups" :key="group.id" class="flex items-center gap-3 px-5 py-3">
                 <RouterLink :to="{ name: 'group', params: { id: group.id } }" class="flex min-w-0 flex-1 items-center gap-3 hover:underline">
-                  <IconTile :icon="Users" tone="muted" size="sm" />
+                  <GroupMark :id="group.id" :name="group.name" size="sm" />
                   <span class="min-w-0">
                     <span class="block truncate text-sm font-medium text-foreground" :title="group.id">{{ group.name }}</span>
                   </span>
