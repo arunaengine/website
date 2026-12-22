@@ -373,7 +373,7 @@ const secretRows = computed<SecretRow[]>(() =>
             />
             <div class="-mx-5 -mb-5 flex items-center justify-end gap-3 border-t border-border-subtle px-5 py-3">
               <Button :disabled="!audience" @click="currentStep = 1">
-                <span>Next<span class="sm:hidden">: {{ wizardSteps[currentStep + 1] }}</span></span> <ArrowRight class="h-4 w-4" />
+                <span>Next: {{ wizardSteps[currentStep + 1] }}</span> <ArrowRight class="h-4 w-4" />
               </Button>
             </div>
           </div>
@@ -398,7 +398,7 @@ const secretRows = computed<SecretRow[]>(() =>
             <div class="flex justify-between gap-2">
               <Button variant="outline" @click="currentStep = 0"><ArrowLeft class="h-4 w-4" /> Back</Button>
               <Button :disabled="!selectedMode" @click="currentStep = 2">
-                <span>Next<span class="sm:hidden">: {{ wizardSteps[currentStep + 1] }}</span></span> <ArrowRight class="h-4 w-4" />
+                <span>Next: {{ wizardSteps[currentStep + 1] }}</span> <ArrowRight class="h-4 w-4" />
               </Button>
             </div>
           </div>
@@ -434,7 +434,7 @@ const secretRows = computed<SecretRow[]>(() =>
               <SecretPanel :secret="minted.onboarding_secret" :expires-at="minted.expires_at" />
               <div class="flex justify-end">
                 <Button @click="currentStep = 3">
-                  <span>Next<span class="sm:hidden">: {{ wizardSteps[currentStep + 1] }}</span></span> <ArrowRight class="h-4 w-4" />
+                  <span>Next: {{ wizardSteps[currentStep + 1] }}</span> <ArrowRight class="h-4 w-4" />
                 </Button>
               </div>
             </template>
