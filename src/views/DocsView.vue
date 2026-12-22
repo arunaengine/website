@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import Input from '@/components/ui/Input.vue'
-import { iconTone } from '@/lib/iconTone'
 import IconTile from '@/components/ui/IconTile.vue'
 import PageHeader from '@/components/dashboard/PageHeader.vue'
 import Button from '@/components/ui/Button.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import Select from '@/components/ui/Select.vue'
+import SectionHeading from '@/components/ui/SectionHeading.vue'
+import DatasetMap from '@/components/docs/DatasetMap.vue'
 import WhereDataLivesFigure from '@/components/docs/WhereDataLivesFigure.vue'
 import { Activity, ArrowRight, BadgeCheck, BookMarked, Bot, Box, Braces, ChevronDown, CircleCheck, CirclePlus, Clock, Compass, Copy, Database, Eraser, Eye, File, FileJson, FileJson2, Files, FileText, Fingerprint, Gauge, GitBranch, Globe, HardDrive, Hash, History, IdCard, Import, KeyRound, LayoutDashboard, Link2, ListChecks, MapPin, NotebookPen, Package, PanelLeft, PencilLine, Play, Plug, RefreshCw, Rocket, Route, Scale, Search, Send, Server, Settings, Share2, Shield, ShieldCheck, Smartphone, Sparkles, Split, SquareTerminal, Tag, Tags, Trash2, Upload, Users, Waypoints, Workflow, Wrench } from '@lucide/vue'
 import { computed, defineComponent, h, ref, watch, type Component } from 'vue'
@@ -127,15 +128,17 @@ const tour = computed(() => topic.value?.tour ?? [])
 const tutorial = computed(() => topic.value?.tutorial ?? null)
 const topicGroups = computed(() => {
   // Guides lead: they are the way in. The concept wiki sits below them.
-  const groups: Array<{ kind: DocsTopicKind; label: string; topics: typeof docsTopics }> = [
+  const groups: Array<{ kind: DocsTopicKind; label: string; icon: Component; topics: typeof docsTopics }> = [
     {
       kind: 'Guide',
       label: 'How-to guides',
+      icon: ListChecks,
       topics: docsTopics.filter((entry) => entry.kind === 'Guide'),
     },
     {
       kind: 'Concept',
-      label: 'Concepts & glossary',
+      label: 'Concepts',
+      icon: BookMarked,
       topics: docsTopics.filter((entry) => entry.kind === 'Concept'),
     },
   ]
@@ -164,11 +167,6 @@ const STARTS: Array<{ slug: string; title: string; icon: Component }> = [
   { slug: 'first-group', title: 'Groups', icon: Users },
 ]
 const topicOptions = computed(() => topicGroups.value.flatMap((group) => group.topics.map((entry) => ({ value: entry.slug, label: entry.title }))))
-
-// The home diagram's nodes deep-link into the glossary entry for each term.
-function glossaryLink(anchor: string) {
-  return { name: 'docs', params: { topic: 'glossary' }, hash: `#${anchor}` }
-}
 </script>
 
 <template>
@@ -178,7 +176,7 @@ function glossaryLink(anchor: string) {
       :crumbs="topic ? [{ label: topic.title }] : []"
     >
       <template #actions>
-        <Button v-if="topic" size="sm" variant="outline" as-child>
+        <Button size="sm" variant="outline" as-child>
           <RouterLink :to="{ name: 'api-reference' }"><Braces class="h-4 w-4" /> API reference</RouterLink>
         </Button>
       </template>
@@ -187,11 +185,9 @@ function glossaryLink(anchor: string) {
     <!-- A guide either narrates the real controls or offers the tutorial. -->
     <div v-if="tour.length || tutorial" class="w-full px-4 sm:px-6 pt-6">
       <div
-        class="flex flex-wrap items-center gap-4 rounded-lg border border-primary/25 bg-gradient-to-r from-primary/10 via-primary/[0.04] to-transparent px-4 py-3.5"
+        class="surface surface-guide flex flex-wrap items-center gap-4 p-4"
       >
-        <span class="grid size-9 shrink-0 place-items-center rounded-md bg-primary/15 text-primary">
-          <Play class="h-4 w-4" />
-        </span>
+        <IconTile :icon="tutorial ? Play : Compass" />
         <div class="min-w-0 flex-1 basis-48">
           <p class="font-display text-sm font-semibold text-foreground">
             {{ tutorial ? 'Interactive tutorial' : 'Guided tour' }}
@@ -213,51 +209,38 @@ function glossaryLink(anchor: string) {
 
     <div class="w-full px-4 sm:px-6 py-6">
       <div class="grid min-w-0 gap-6 lg:grid-cols-[15rem_minmax(0,1fr)]">
-        <!-- On a phone the page comes first: the trail of a topic leads back, the start page lists the topics below. -->
-        <nav class="surface h-fit p-3" :class="topic ? 'max-lg:hidden' : 'max-lg:order-last'" aria-label="Docs topics">
-          <RouterLink
-            :to="{ name: 'docs' }"
-            class="flex min-h-10 items-center gap-2 rounded-md px-2.5 py-2 text-sm font-medium transition-colors hover:bg-muted"
-            :class="!topicSlug ? 'bg-primary/10 text-primary' : 'text-foreground'"
-          >
-            Docs home
-          </RouterLink>
-          <Input v-model="docsQuery" type="search" placeholder="Search the docs" aria-label="Search the docs" class="mt-2 h-8 text-xs" />
-          <p v-if="docsQuery.trim() && !docsTopics.some(matchesQuery)" class="px-2.5 pt-3 text-xs text-muted-foreground">No topic matches.</p>
-          <div v-for="group in topicGroups" v-show="group.topics.some(matchesQuery)" :key="group.kind" class="mt-4">
-            <h2>
-              <button type="button" class="flex w-full items-center gap-1.5 rounded-md px-2.5 py-1 text-left font-display text-sm font-semibold text-foreground hover:bg-muted" :aria-expanded="groupOpen(group.kind)" @click="toggleGroup(group.kind)">
-                <span class="min-w-0 flex-1">{{ group.label }}</span>
-                <span class="font-sans text-xs font-normal tabular-nums text-muted-foreground">{{ group.topics.length }}</span>
-                <ChevronDown class="size-4 text-muted-foreground transition-transform" :class="groupOpen(group.kind) ? '' : '-rotate-90'" aria-hidden="true" />
-              </button>
-            </h2>
-            <ul v-show="groupOpen(group.kind)" class="mt-1 space-y-0.5">
-              <li v-for="entry in group.topics.filter(matchesQuery)" :key="entry.slug">
-                <RouterLink
-                  :to="{ name: 'docs', params: { topic: entry.slug } }"
-                  class="flex min-h-8 items-center rounded-md px-2.5 py-1.5 text-[13px] leading-[18px] transition-colors hover:bg-muted hover:text-foreground"
-                  :class="topicSlug === entry.slug ? 'bg-primary/10 text-primary' : 'text-muted-foreground'"
-                  :aria-current="topicSlug === entry.slug ? 'page' : undefined"
-                >
-                  {{ entry.title }}
-                </RouterLink>
-              </li>
-            </ul>
-          </div>
-          <!-- The API reference is a reference surface, not a docs topic. -->
-          <div class="mt-4 border-t border-border-subtle pt-3">
-            <h2 class="px-2.5 font-display text-sm font-semibold text-foreground">Reference</h2>
-            <RouterLink
-              :to="{ name: 'api-reference' }"
-              class="mt-1 flex min-h-8 items-center rounded-md px-2.5 py-1.5 text-[13px] leading-[18px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-            >
-              API reference
-            </RouterLink>
+        <!-- The list stands flat beside the page. On a phone the start page opens with the search and ends with the
+             list, which moves up to the search while someone types; a topic has its trail and a menu instead. -->
+        <nav class="h-fit max-lg:contents" :class="topic ? 'max-lg:!hidden' : ''" aria-label="Docs topics">
+          <Input v-model="docsQuery" type="search" placeholder="Search the docs" aria-label="Search the docs" class="max-lg:order-1" />
+          <div :class="docsQuery.trim() ? 'max-lg:order-2' : 'max-lg:order-4'">
+            <p v-if="docsQuery.trim() && !docsTopics.some(matchesQuery)" class="px-2.5 pt-3 text-sm text-muted-foreground">No matching topics</p>
+            <div v-for="group in topicGroups" v-show="group.topics.some(matchesQuery)" :key="group.kind" class="mt-4 max-lg:mt-0 max-lg:[&+div]:mt-4">
+              <h2>
+                <button type="button" class="flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left font-display text-sm font-semibold text-foreground hover:bg-foreground/[0.04] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" :aria-expanded="groupOpen(group.kind)" @click="toggleGroup(group.kind)">
+                  <IconTile :icon="group.icon" size="xs" />
+                  <span class="min-w-0 flex-1">{{ group.label }}</span>
+                  <span class="font-sans text-xs font-normal tabular-nums text-muted-foreground">{{ group.topics.length }}</span>
+                  <ChevronDown class="size-4 text-muted-foreground transition-transform" :class="groupOpen(group.kind) ? 'rotate-180' : ''" aria-hidden="true" />
+                </button>
+              </h2>
+              <ul v-show="groupOpen(group.kind)" class="mt-1 space-y-0.5">
+                <li v-for="entry in group.topics.filter(matchesQuery)" :key="entry.slug">
+                  <RouterLink
+                    :to="{ name: 'docs', params: { topic: entry.slug } }"
+                    class="flex min-h-8 items-center rounded-lg px-2.5 py-1.5 text-[13px] leading-[18px] transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    :class="topicSlug === entry.slug ? 'nav-current font-semibold text-foreground' : 'text-muted-foreground hover:bg-foreground/[0.04]'"
+                    :aria-current="topicSlug === entry.slug ? 'page' : undefined"
+                  >
+                    {{ entry.title }}
+                  </RouterLink>
+                </li>
+              </ul>
+            </div>
           </div>
         </nav>
 
-        <main class="min-w-0">
+        <main class="min-w-0 max-lg:order-3">
           <template v-if="topic">
             <!-- Below 1024 px the list of topics is a menu above the page. -->
             <Select :model-value="topic.slug" :options="topicOptions" label="Topic" aria-label="Topic" class="mb-4 lg:hidden" @update:model-value="(slug: string) => router.push({ name: 'docs', params: { topic: slug } })" />
@@ -270,7 +253,7 @@ function glossaryLink(anchor: string) {
                 :class="sectionIndex ? 'border-t border-border-subtle' : ''"
               >
                 <h2 class="flex items-center gap-2.5 font-display text-lg font-semibold text-foreground">
-                  <IconTile :icon="sectionIcon(section.icon)" :tone="iconTone(sectionIcon(section.icon)) ?? 'plain'" size="xs" />
+                  <IconTile :icon="sectionIcon(section.icon)" size="xs" />
                   <span class="min-w-0">{{ section.title }}</span>
                   <RouterLink
                     :to="{ name: 'docs', params: { topic: topic.slug }, hash: `#${sectionId(section.title)}` }"
@@ -317,8 +300,7 @@ function glossaryLink(anchor: string) {
                     </tbody>
                   </table>
                 </div>
-                <!-- A drawing needs the width of a tablet; a phone leaves it out with its caption. -->
-                <figure v-if="section.image" class="mt-4" :class="section.image.figure ? 'max-sm:hidden' : ''">
+                <figure v-if="section.image" class="mt-4">
                   <component
                     :is="docsFigures[section.image.figure]"
                     v-if="section.image.figure"
@@ -343,10 +325,9 @@ function glossaryLink(anchor: string) {
           </EmptyState>
 
           <template v-else>
-
             <RouterLink
               :to="{ name: 'docs', params: { topic: 'portal-tour' } }"
-              class="surface surface-guide mt-5 flex flex-wrap items-center gap-4 p-5"
+              class="surface surface-guide flex flex-wrap items-center gap-4 p-5"
             >
               <IconTile :icon="Compass" tone="royal" />
               <span class="min-w-0 flex-1">
@@ -355,143 +336,21 @@ function glossaryLink(anchor: string) {
               <ArrowRight class="h-4 w-4 shrink-0 text-primary" />
             </RouterLink>
 
-            <ul class="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <ul class="mt-4 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
               <li v-for="start in STARTS" :key="start.slug">
-                <RouterLink :to="{ name: 'docs', params: { topic: start.slug } }" class="surface surface-link flex h-full items-center gap-3 p-4">
+                <RouterLink :to="{ name: 'docs', params: { topic: start.slug } }" class="surface surface-link flex h-full items-center gap-3 p-4 max-sm:flex-col max-sm:items-start">
                   <IconTile :icon="start.icon" />
                   <span class="min-w-0 flex-1 text-sm font-medium text-foreground">{{ start.title }}</span>
-                  <ArrowRight class="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                  <ArrowRight class="size-4 shrink-0 text-muted-foreground max-sm:hidden" aria-hidden="true" />
                 </RouterLink>
               </li>
             </ul>
 
             <!-- The core idea, drawn: data + metadata become a dataset, datasets form a graph. -->
-            <section class="surface mt-4 overflow-hidden max-sm:hidden" aria-label="How Aruna organizes your work">
-              <div class="overflow-x-auto">
-                <div class="min-w-[560px] px-6 pb-4 pt-6">
-                  <svg viewBox="0 0 720 208" role="img" aria-labelledby="docs-map-title" class="h-auto w-full font-sans">
-                    <title id="docs-map-title">
-                      Data plus metadata become a dataset, stored as an RO-Crate, and every dataset joins a graph you
-                      can query, validate, and share.
-                    </title>
-                    <!-- data chip -->
-                    <RouterLink v-slot="{ href, navigate }" :to="glossaryLink('data')" custom>
-                      <a :href="href" role="link" aria-label="Data: open glossary entry" class="group/gnode cursor-pointer" @click="navigate">
-                        <title>Data: open glossary entry</title>
-                        <rect x="20" y="34" width="152" height="52" rx="10" class="fill-card stroke-border transition-colors group-hover/gnode:stroke-primary" stroke-width="1.5" />
-                        <rect x="30" y="44" width="30" height="32" rx="8" class="fill-tone-royal-ground stroke-tone-royal-edge" />
-                        <path
-                          d="M39 50 h8 l5 5 v15 h-13 z M47 50 v5 h5"
-                          fill="none"
-                          class="stroke-tone-royal"
-                          stroke-width="1.5"
-                          stroke-linejoin="round"
-                        />
-                        <text x="71" y="57" font-size="13" font-weight="600" class="fill-foreground transition-colors group-hover/gnode:fill-primary">Data</text>
-                        <text x="71" y="73" font-size="10.5" class="fill-muted-foreground">your files</text>
-                      </a>
-                    </RouterLink>
-                    <!-- plus -->
-                    <circle cx="96" cy="104" r="11" class="fill-primary/10" />
-                    <path d="M96 99 v10 M91 104 h10" class="stroke-primary" stroke-width="1.5" stroke-linecap="round" />
-                    <!-- metadata chip -->
-                    <RouterLink v-slot="{ href, navigate }" :to="glossaryLink('metadata')" custom>
-                      <a :href="href" role="link" aria-label="Metadata: open glossary entry" class="group/gnode cursor-pointer" @click="navigate">
-                        <title>Metadata: open glossary entry</title>
-                        <rect x="20" y="122" width="152" height="52" rx="10" class="fill-card stroke-border transition-colors group-hover/gnode:stroke-primary" stroke-width="1.5" />
-                        <rect x="30" y="132" width="32" height="32" rx="8" class="fill-tone-aqua-ground stroke-tone-aqua-edge" />
-                        <path
-                          d="M37 149 l9 -9 h10 v10 l-9 9 z"
-                          fill="none"
-                          class="stroke-tone-aqua"
-                          stroke-width="1.5"
-                          stroke-linejoin="round"
-                        />
-                        <circle cx="52.5" cy="143.5" r="1.5" class="fill-tone-aqua" />
-                        <text x="73" y="145" font-size="13" font-weight="600" class="fill-foreground transition-colors group-hover/gnode:fill-primary">Metadata</text>
-                        <text x="73" y="161" font-size="10.5" class="fill-muted-foreground">the description</text>
-                      </a>
-                    </RouterLink>
-                    <!-- converging connectors -->
-                    <path d="M172 60 C 218 60 224 104 264 104" fill="none" class="stroke-primary" stroke-width="1.5" />
-                    <path d="M172 148 C 218 148 224 104 264 104" fill="none" class="stroke-primary" stroke-width="1.5" />
-                    <path d="M258 98 l8 6 l-8 6" fill="none" class="stroke-primary" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
-                    <!-- dataset -->
-                    <RouterLink v-slot="{ href, navigate }" :to="glossaryLink('dataset')" custom>
-                      <a :href="href" role="link" aria-label="Dataset: open glossary entry" class="group/gnode cursor-pointer" @click="navigate">
-                        <title>Dataset: open glossary entry</title>
-                        <rect x="272" y="68" width="184" height="72" rx="12" class="fill-tone-aqua-ground stroke-tone-aqua transition-[stroke-width] group-hover/gnode:[stroke-width:2.5]" stroke-width="1.5" />
-                        <path
-                          d="M294 90 h13 l7 7 v21 h-20 z M307 90 v7 h7 M299 104 h10 M299 111 h10"
-                          fill="none"
-                          class="stroke-tone-aqua"
-                          stroke-width="1.5"
-                          stroke-linejoin="round"
-                        />
-                        <text x="326" y="100" font-size="14" font-weight="600" class="fill-foreground">Dataset</text>
-                        <text x="326" y="117" font-size="10.5" class="fill-muted-foreground">one RO-Crate bundle</text>
-                      </a>
-                    </RouterLink>
-                    <!-- arrow to the graph -->
-                    <path d="M456 104 H 508" fill="none" class="stroke-primary" stroke-width="1.5" />
-                    <path d="M502 98 l8 6 l-8 6" fill="none" class="stroke-primary" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
-                    <!-- graph -->
-                    <RouterLink v-slot="{ href, navigate }" :to="glossaryLink('graph')" custom>
-                      <a :href="href" role="link" aria-label="Graph: open glossary entry" class="group/gnode cursor-pointer" @click="navigate">
-                        <title>Graph: open glossary entry</title>
-                        <g class="stroke-tone-aqua" stroke-width="1.5">
-                          <path d="M597 96 L 556 56" />
-                          <path d="M597 96 L 664 62" />
-                          <path d="M597 96 L 549 140" />
-                          <path d="M597 96 L 657 142" />
-                          <path d="M556 56 L 664 62" />
-                        </g>
-                        <circle cx="597" cy="96" r="9" class="fill-tone-aqua" />
-                        <circle cx="556" cy="56" r="6" class="fill-card stroke-tone-aqua" stroke-width="1.5" />
-                        <circle cx="664" cy="62" r="6" class="fill-card stroke-tone-aqua" stroke-width="1.5" />
-                        <circle cx="549" cy="140" r="6" class="fill-card stroke-tone-aqua" stroke-width="1.5" />
-                        <circle cx="657" cy="142" r="6" class="fill-card stroke-tone-aqua" stroke-width="1.5" />
-                        <text x="606" y="178" font-size="13" font-weight="600" text-anchor="middle" class="fill-foreground transition-colors group-hover/gnode:fill-primary">A graph</text>
-                        <text x="606" y="195" font-size="10.5" text-anchor="middle" class="fill-muted-foreground">
-                          query, validate, share
-                        </text>
-                      </a>
-                    </RouterLink>
-                  </svg>
-                </div>
-              </div>
+            <section class="mt-8" aria-label="How Aruna organizes your work">
+              <SectionHeading title="How Aruna organizes your work" :icon="Waypoints" tone="aqua" />
+              <DatasetMap class="surface" />
             </section>
-
-            <div class="mt-4 grid gap-4 sm:grid-cols-2">
-              <RouterLink
-                v-for="group in topicGroups"
-                :key="group.kind"
-                :to="{ name: 'docs', params: { topic: group.topics[0]?.slug } }"
-                class="surface surface-link group/card flex flex-col gap-3 p-5"
-              >
-                <div class="flex items-center gap-2.5">
-                  <IconTile :icon="group.kind === 'Guide' ? ListChecks : BookMarked" />
-                  <h2 class="font-display text-base font-semibold text-foreground">{{ group.label }}</h2>
-                  <ArrowRight
-                    class="ml-auto h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover/card:translate-x-0.5 group-hover/card:text-primary"
-                  />
-                </div>
-                <span class="text-xs font-medium text-primary">
-                  {{ group.topics.length }} {{ group.kind === 'Guide' ? 'guides' : 'topics' }}
-                </span>
-              </RouterLink>
-            </div>
-
-            <RouterLink
-              :to="{ name: 'api-reference' }"
-              class="surface surface-link mt-4 flex flex-wrap items-center gap-4 p-5"
-            >
-              <IconTile :icon="Braces" />
-              <span class="min-w-0 flex-1">
-                <span class="block font-display text-base font-semibold text-foreground">API reference</span>
-              </span>
-              <ArrowRight class="h-4 w-4 shrink-0 text-primary" />
-            </RouterLink>
           </template>
         </main>
       </div>

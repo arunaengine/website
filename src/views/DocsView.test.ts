@@ -55,7 +55,7 @@ async function renderTopic(slug: string): Promise<string> {
 
 describe('versioned in-portal Docs', () => {
   it('opens the storage feature guide', async () => {
-    expect(await renderTopic('storage-features')).toContain('Which storage feature do I need?')
+    expect(await renderTopic('storage-features')).toContain('Choosing a storage feature')
   })
 
   it('renders every declared concept and how-to topic', async () => {
@@ -105,8 +105,10 @@ describe('versioned in-portal Docs', () => {
     expect(html).toContain('docs-map-title')
     expect(html).toContain('one RO-Crate bundle')
     expect(html).toContain('query, validate, share')
+    expect(html.indexOf('Search the docs')).toBeLessThan(html.indexOf('Portal tour'))
+    expect(html).not.toContain('Docs home')
     expect(html.indexOf('How-to guides')).toBeGreaterThan(-1)
-    expect(html.indexOf('How-to guides')).toBeLessThan(html.indexOf('Concepts &amp; glossary'))
+    expect(html.indexOf('How-to guides')).toBeLessThan(html.indexOf('Concepts<'))
   })
 
   it('offers the API reference in the header', async () => {
