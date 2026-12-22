@@ -729,12 +729,12 @@ onUnmounted(() => {
         </ul>
 
         <fieldset class="space-y-2" :disabled="busy || finished">
-          <legend class="font-medium text-foreground">Action</legend>
+          <legend class="sr-only">What to delete</legend>
           <label
             v-for="option in offered"
             :key="option.id"
-            class="flex cursor-pointer gap-2 rounded-md border px-3 py-2"
-            :class="option.disabledReason ? 'border-border bg-muted/30' : 'border-border'"
+            class="flex cursor-pointer gap-3 rounded-lg border px-3.5 py-3"
+            :class="option.disabledReason ? 'border-border bg-muted/30' : selected?.id === option.id ? 'border-primary bg-primary/5' : 'border-border hover:bg-muted/40'"
           >
             <input
               type="radio"
@@ -817,6 +817,7 @@ onUnmounted(() => {
           :backlink-busy="preflightState.backlinkPreflightBusy.value"
           :backlink-error="preflightState.backlinkPreflightError.value"
           :selection="request.kind === 'selection'"
+          :single="request.kind === 'object'"
         />
 
         <section v-if="request.kind === 'selection' && selected?.id === 'delete-permanently'" class="space-y-1 border-t border-border-subtle pt-3">

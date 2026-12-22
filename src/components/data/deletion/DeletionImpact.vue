@@ -25,7 +25,14 @@ const props = defineProps<{
   backlinkBusy: boolean
   backlinkError: string | null
   selection?: boolean
+  /** The request names one file, so a count of one says nothing new. */
+  single?: boolean
 }>()
+
+const onlyFile = computed(() => {
+  const counts = props.preflight?.counts
+  return !!props.single && !!counts && inventoryRows(props.preflight!).every((row) => row.label === 'Files' && row.value === 1)
+})
 
 const syncRows = computed(() =>
   (props.preflight?.sync_relationships ?? []).map((relationship) => ({
@@ -49,7 +56,8 @@ function inventoryRows(preflight: StorageDeletionPreflight) {
     <Spinner v-if="props.preflightBusy" show-label label="Checking what this contains…" />
 
     <template v-else-if="props.preflight">
-      <section class="space-y-2 border-t border-border-subtle pt-3">
+      <!-- One file without older versions holds nothing to count. -->
+      <section v-if="!onlyFile" class="space-y-2 border-t border-border-subtle pt-3">
         <h4 class="font-medium text-foreground">Contents</h4>
         <dl class="grid grid-cols-2 gap-x-4 gap-y-1 text-muted-foreground">
           <div v-for="row in inventoryRows(props.preflight)" :key="row.label" class="contents">

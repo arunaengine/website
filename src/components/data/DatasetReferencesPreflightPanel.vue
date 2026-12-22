@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import { Check, ChevronDown, TriangleAlert } from '@lucide/vue'
 import CompactList from '@/components/ui/CompactList.vue'
 import DocsLink from '@/components/ui/DocsLink.vue'
+import InfoHint from '@/components/ui/InfoHint.vue'
 import NodeLabel from '@/components/ui/NodeLabel.vue'
 import Notice from '@/components/ui/Notice.vue'
 import Spinner from '@/components/ui/Spinner.vue'
@@ -111,6 +112,8 @@ const coverageSummary = computed(() => {
   return clauses.join(', ')
 })
 
+const coverageHint = computed(() => [coverageSummary.value, excludedForms.value && `Not queried: ${excludedForms.value}`].filter(Boolean).join('. '))
+
 const nodeRows = computed(() =>
   freshness.value.map((entry) => ({
     nodeId: entry.node_id,
@@ -135,7 +138,10 @@ const excludedForms = computed(() =>
 
 <template>
   <section aria-label="Dataset references" class="space-y-2 border-t border-border-subtle pt-3 text-xs">
-    <h4 class="font-medium text-foreground">Dataset references</h4>
+    <h4 class="flex items-center gap-1.5 font-medium text-foreground">
+      Dataset references
+      <InfoHint v-if="preflight && coverageOk && !busy && !error" name="About dataset references" :label="coverageHint" />
+    </h4>
     <Spinner
       v-if="busy"
       show-label
@@ -175,13 +181,10 @@ const excludedForms = computed(() =>
         </p>
         <CompactList label="content" :items="unknownImpactRows" />
       </Notice>
-      <div class="space-y-1">
-        <p
-          class="flex flex-wrap items-center gap-1"
-          :class="coverageOk ? 'text-muted-foreground' : 'text-status-warn'"
-        >
-          <Check v-if="coverageOk" class="size-3.5 shrink-0" aria-hidden="true" />
-          <TriangleAlert v-else class="size-3.5 shrink-0" aria-hidden="true" />
+      <!-- A complete check needs no word; only a gap says which nodes are behind. -->
+      <div v-if="!coverageOk" class="space-y-1">
+        <p class="flex flex-wrap items-center gap-1 text-status-warn">
+          <TriangleAlert class="size-3.5 shrink-0" aria-hidden="true" />
           <span>{{ coverageSummary }}</span>
           <DocsLink icon topic="data-and-deletion" section="What the reference check covers" class="ml-0.5" />
         </p>
@@ -192,7 +195,7 @@ const excludedForms = computed(() =>
           @click="nodesShown = !nodesShown"
         >
           <ChevronDown class="h-3 w-3 transition-transform" :class="nodesShown ? 'rotate-180' : ''" aria-hidden="true" />
-          {{ nodesShown ? 'Nodes' : 'Nodes' }}
+          Nodes
         </button>
         <div v-if="nodesShown" class="space-y-1 text-muted-foreground">
           <ul v-if="nodeRows.length" class="space-y-1">

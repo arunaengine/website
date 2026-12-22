@@ -40,16 +40,16 @@ function rows(root: HostNode): string[] {
 }
 
 describe('dataset reference coverage', () => {
-  it('sums a fully current index into one line', async () => {
+  it('says nothing about a complete check', async () => {
     const root = await render(coverage(['current', 'current', 'current']))
 
-    expect(content(root)).toContain('Index current on 3 of 3 nodes')
-    expect(icons(summary(root))).toEqual(['Check'])
-    expect(content(root)).not.toContain('timestamp unavailable')
+    expect(content(root)).toContain('None found')
+    expect(content(root)).not.toContain('Index current')
+    expect(nodes(root).some((node) => node.tag === 'button')).toBe(false)
   })
 
   it('keeps the node rows behind the disclosure', async () => {
-    const root = await render(coverage(['current', 'current', 'current']))
+    const root = await render(coverage(['current', 'current', 'pending']))
 
     const toggle = button(root, 'Nodes')
     expect(toggle.props['aria-expanded']).toBe(false)
@@ -59,7 +59,7 @@ describe('dataset reference coverage', () => {
     await click(toggle)
 
     expect(button(root, 'Nodes').props['aria-expanded']).toBe(true)
-    expect(rows(root)).toEqual(['node-1', 'node-2', 'node-3'])
+    expect(rows(root)).toHaveLength(3)
     expect(content(root)).toContain('Scope: bucket prefix')
     expect(content(root)).toContain('Forms: content w3id')
   })
@@ -86,14 +86,14 @@ describe('dataset reference coverage', () => {
   })
 
   it('dates a node only when the node reported a time', async () => {
-    const dated = coverage(['current'])
+    const dated = coverage(['pending'])
     dated.coverage.node_freshness[0].oldest_status_updated_at_ms = Date.now() - 3_600_000
     const root = await render(dated)
     await click(button(root, 'Nodes'))
 
     expect(content(root)).toContain('as of 1\u00a0hour ago')
 
-    const undated = await render(coverage(['current']))
+    const undated = await render(coverage(['pending']))
     await click(button(undated, 'Nodes'))
 
     expect(content(undated)).not.toContain('as of')
@@ -101,7 +101,7 @@ describe('dataset reference coverage', () => {
   })
 
   it('sends the caveats to the docs section that carries them', async () => {
-    const root = await render(coverage(['current']))
+    const root = await render(coverage(['pending']))
 
     const link = element(root, (node) => node.props['data-topic'] === 'data-and-deletion')
 
