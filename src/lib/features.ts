@@ -87,7 +87,7 @@ export const FEATURE_GROUPS: { label: string; features: FeatureInfo[] }[] = [
   {
     label: 'Apps and assistant',
     features: [
-      { key: 'applets', node: 'applets', label: 'Applets', icon: AppWindow, offByDefault: true, description: 'Pages and forms that others can use.', stops: 'New applets, builds and releases', note: 'Live applets are not served while it is off.' },
+      { key: 'applets', node: 'applets', label: 'Applets', icon: AppWindow, offByDefault: true, description: 'Web apps, pages and forms that others can use.', stops: 'New applets, builds and releases', note: 'Live applets are not served while it is off.' },
       { key: 'assistant', node: 'assistant', label: 'Assistant', icon: Sparkles, stops: 'New chats and calls to assistant providers' },
       { key: 'plugins', node: 'plugins', label: 'Plugins', icon: Plug, stops: 'New installs, plugin changes and hooks' },
     ],

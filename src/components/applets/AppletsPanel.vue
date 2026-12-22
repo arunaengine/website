@@ -126,7 +126,7 @@ async function changeRow(applet: Applet, what: RowChange) {
 
 <template>
   <section>
-    <SectionHeading v-if="heading" title="Applets" :icon="AppWindow" info="Small pages and forms that a group builds on its data and others use.">
+    <SectionHeading v-if="heading" title="Applets" :icon="AppWindow" info="Web apps of the group: whole apps, dashboards, tables and forms that others open at their own address.">
       <template v-if="canCreate" #actions>
         <Button size="sm" as-child><RouterLink :to="{ name: 'applet-new' }" data-applets-new><Plus class="h-3.5 w-3.5" /> New applet</RouterLink></Button>
       </template>

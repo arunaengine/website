@@ -774,13 +774,14 @@ export const docsTopics: DocsTopic[] = [
     slug: 'applets',
     kind: 'Guide',
     title: 'Make and share an applet',
-    summary: 'A small web page or form that a group builds on its data and serves at its own address.',
+    summary: 'A web app, chart, table or form of a group, served at its own address.',
     sections: [
       {
         title: 'What an applet is',
         icon: 'LayoutDashboard',
         paragraphs: [
-          'An applet is a small web app of a group: a table or chart of its data, or a form that takes in files and can start a workflow. A node of the realm serves it at its own address, for example https://reads.apps.example.org/.',
+          'An applet is a web app of a group. It can be a whole app with its own pages and code, or one chart, table or upload form. A node of the realm serves it at its own address, for example https://reads.apps.example.org/.',
+          'With an approval it can read files of the group, take in uploads and start a workflow, so Aruna is the backend of your app.',
           'Applets are listed under Applets in the Monitor of the [Workbench](page:compute). Each applet has a workspace with the tabs Overview, Source, Drafts, Versions and Settings, and Domains where its node allows custom domains.',
         ],
       },
@@ -788,7 +789,8 @@ export const docsTopics: DocsTopic[] = [
         title: 'Make an applet',
         icon: 'CirclePlus',
         paragraphs: [
-          'Create applet in the Catalog opens the builder. Fill in the form, or build it with the assistant: pick what it shows or takes in, its look, its name and who may open it.',
+          'Create applet in the Catalog opens the builder. Choose a web app, chart, table or upload form, then who may open it and its name.',
+          'A web app begins with a small starter app or with a folder of yours that has an index.html. Build with the assistant writes its pages with you, and the Source tab edits them later.',
           'The builder makes the applet with its first files as a private version. Nobody but its creator and the people who approve it sees it until a version is approved.',
         ],
       },
@@ -796,7 +798,7 @@ export const docsTopics: DocsTopic[] = [
         title: 'Source and drafts',
         icon: 'GitBranch',
         paragraphs: [
-          'An applet made from source keeps its files in a source repository. The Source tab shows them and takes changes as commits.',
+          'The files of an applet are in a Git repository. The Source tab shows them and takes changes as commits. An app made with a framework such as Vue is pushed as source and built with Build draft.',
           'Build draft builds a commit on a node that builds applets. A ready draft lives for a time its node sets, unless you keep it as a private version. Release static files makes a private version of a commit without a build.',
         ],
       },
