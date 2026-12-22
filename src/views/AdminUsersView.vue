@@ -357,7 +357,7 @@ const sharedGroups = computed(() => {
               id="user-directory-search"
               v-model="query"
               type="search"
-              class="h-8 min-w-0 flex-1 sm:max-w-72"
+              class="h-8 min-w-0 flex-1 max-sm:basis-full sm:max-w-72"
               placeholder="Name, ID, email or attribute"
               :aria-describedby="query.trim().length === 1 ? 'user-search-hint' : undefined"
             />

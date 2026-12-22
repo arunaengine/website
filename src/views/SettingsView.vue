@@ -426,12 +426,14 @@ const { mode: appearance, resolved: resolvedTheme, setTheme } = useTheme()
               <RouterLink :to="{ name: 'user', params: { id: currentUser.id } }"><Eye class="h-3.5 w-3.5" /> View public profile</RouterLink>
             </Button>
             <span class="type-secondary">Admins see all fields</span>
-            <p class="ml-auto min-w-0 text-xs" :class="profileError ? 'text-destructive' : profileMessage ? 'text-status-ok' : 'text-muted-foreground'">
+            <span class="ml-auto flex min-w-0 items-center gap-3">
+            <p class="min-w-0 text-xs" :class="profileError ? 'text-destructive' : profileMessage ? 'text-status-ok' : 'text-muted-foreground'">
               {{ profileError ?? profileMessage ?? (profileDirty ? 'Unsaved changes' : '') }}
             </p>
             <Button size="sm" :disabled="!currentUser || saving || !profileDirty" @click="saveProfile">
               <Save class="h-3.5 w-3.5" /> {{ saving ? 'Saving…' : 'Save' }}
             </Button>
+            </span>
           </div>
           </template>
           </div>

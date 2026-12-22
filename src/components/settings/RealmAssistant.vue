@@ -263,7 +263,7 @@ onMounted(async () => {
             <Trash2 class="size-3.5" /> Remove
           </Button>
           <span v-else />
-          <span class="flex flex-wrap items-center justify-end gap-2">
+          <span class="ml-auto flex flex-wrap items-center justify-end gap-2">
             <!-- Where the facts stand below the form, the connection is named beside its test. -->
             <span v-if="setup && tested" class="mr-1 text-[13px] lg:hidden" :class="tested.ok ? 'text-status-ok' : 'text-destructive'">{{ tested.ok ? 'Connected' : 'Not connected' }}</span>
             <Button variant="outline" size="sm" :disabled="busy || !setup" @click="run(test)">
