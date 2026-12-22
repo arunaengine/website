@@ -311,9 +311,9 @@ export const docsTopics: DocsTopic[] = [
         title: 'Overview',
         icon: 'Server',
         paragraphs: [
-          'A bucket is a name on one node. An upload lands on a storage backend behind that node and becomes a copy: stored data that a node can serve.',
+          'Each bucket name is local to a node. The storage backend of that node holds a copy of every upload.',
           'A placement policy only allows or refuses a write. Copies come from uploads, bucket syncs, a request for a copy, and inputs staged for a run.',
-          'Every number about copies is the view of the node you asked.',
+          'Copy counts come from the node you asked.',
         ],
         image: {
           figure: 'where-data-lives',
@@ -324,17 +324,17 @@ export const docsTopics: DocsTopic[] = [
         title: 'Buckets',
         icon: 'Package',
         paragraphs: [
-          'The S3 name of a [file](concept:glossary#file), its bucket and key on one node, is served by that node alone. The same bucket name on another node is a different bucket with its own contents and its own permissions.',
-          'The data underneath is content addressed, so other [realm](concept:realm-nodes-groups#nodes-and-the-realm) nodes can hold verified copies of it. Losing a node loses its names, not the data, as long as a copy exists somewhere else.',
-          'A bucket belongs to a group, and the group decides who may read and write it. Everything on this page is configured per bucket or per group, never per file, except the rules a single file can carry.',
+          'The same bucket name on another node is a different bucket, with its own [files](concept:glossary#file) and permissions.',
+          'Other [realm](concept:realm-nodes-groups#nodes-and-the-realm) nodes can hold verified copies of the data. Losing a node loses its names, and the data only where no other copy exists.',
+          'The group of a bucket decides who may read and write it. Storage and placement are set per bucket or group; a single file can carry its own placement rules.',
         ],
       },
       {
         title: 'Storage backend',
         icon: 'HardDrive',
         paragraphs: [
-          'The storage backend is the physical store behind one node: the node operator\'s own store, or an S3, GCS or Azure account your group registered. Which backend takes an upload is decided per write, by the node that accepts it.',
-          'Naming a backend is binding: an upload that cannot reach it fails instead of quietly landing somewhere else. Naming a storage class is only a preference: a node without that class stores the upload itself.',
+          'The storage backend is the physical store behind one node: the node operator\'s own store, or an S3, GCS or Azure account your group registered. The node that accepts an upload chooses the backend.',
+          'A named backend is binding: an upload that cannot reach it fails. A storage class is a preference: a node without that class stores the upload itself.',
         ],
         bullets: [
           'A rule for one exact key wins first.',
@@ -346,21 +346,21 @@ export const docsTopics: DocsTopic[] = [
       },
       {
         title: 'Placement policies',
-        icon: 'ShieldCheck',
+        icon: 'MapPinCheck',
         paragraphs: [
-          'A placement policy lists where copies may be stored: a node, a location, a node label, an executor kind. Anything the policy does not list is excluded. There is no rule for forbidding a place, for preferring one, or for demanding a number of copies.',
-          'A policy is immutable and identified by the digest of its definition. Publishing a change creates a new policy id, and buckets keep the old one until they are attached again.',
-          'Several policies on one bucket combine by intersection: a copy has to be allowed by all of them. A copy also inherits the rules of the version it came from and never drops them, so the set only ever tightens.',
+          'A placement policy lists where copies may be stored: a node, a location, a node label, an executor kind. Any other place is excluded. A policy cannot forbid one place, prefer one, or demand a number of copies.',
+          'A published policy never changes. A change is a new policy, and buckets keep the old one until the new one is attached.',
+          'With several policies on one bucket, a copy must be allowed by all of them. A copy also keeps the rules of the version it came from.',
           'Attaching a policy governs the files written afterwards. "Apply rules" attaches the same rules to the files that were already there; it copies nothing.',
           'A realm admin publishes realm-wide policies. A group admin publishes policies owned by their group and attaches them to that group\'s buckets. A group-owned policy is refused on another group\'s bucket.',
-          'The coverage figures count, once over the whole bucket, the files that carry the rules, and are saved until you recount. That is not proof that every copy of them sits in an allowed place.',
+          'Files with rules counts the files that carry the rules, until you recount. It does not prove that every copy sits in an allowed place.',
         ],
       },
       {
         title: 'Storage locations',
         icon: 'MapPin',
         paragraphs: [
-          'Storage locations answers where the copies of one version are right now, as far as the node you asked could find out.',
+          'Storage locations lists where the copies of one version are, as far as the node you asked could find out.',
         ],
         bullets: [
           'Present: that node confirmed it holds a copy it can serve.',
@@ -657,8 +657,8 @@ export const docsTopics: DocsTopic[] = [
         title: 'Set up the run',
         icon: 'SquareTerminal',
         paragraphs: [
-          'The summary beside the form lists what is still missing. Select a missing field to jump to it.',
-          'A run creates no bucket of its own. It reads each input from the bucket that holds it, at the version current when the run was accepted, and writes every output into the bucket and key the run names.',
+          'Select a missing field in the summary to edit it.',
+          'A run creates no bucket. It reads each input at the version current when the run was accepted, and writes every output to the bucket and folder the run names.',
         ],
         steps: [
           'Choose a script or a container image, and edit the command line.',
@@ -670,38 +670,35 @@ export const docsTopics: DocsTopic[] = [
         image: {
           src: '/docs/v1/quick-run-script.jpg',
           alt: 'The script editor on the run page with the paths it names listed below',
-          caption: 'The script and the paths it names',
         },
       },
       {
         title: 'Review the request',
         icon: 'Rocket',
         paragraphs: [
-          'Resources and Where it runs show their decision as tiles; Edit turns the values into fields in place. The placement counts the nodes that still match the pinned node, the executor kind and the label constraints the nodes advertise.',
+          'Use Edit in Resources or Placement to change a value. Placement counts the nodes that match the pinned node, the executor kind and the labels.',
         ],
         steps: [
           'Leave the node unpinned unless the run must sit on a specific [node](concept:glossary#node).',
           'Start once the summary says Ready to run.',
-          'Run once. [Accepted](concept:states-and-retry) means durable; Preparing means scheduling is still converging.',
+          'Run once. [Accepted](concept:states-and-retry) means saved; Preparing means Aruna is scheduling the run.',
         ],
         image: {
           src: '/docs/v1/quick-run-review.jpg',
           alt: 'The summary beside the form with the missing fields, Run, Show request and Save as template',
-          caption: 'The run summary',
         },
       },
       {
         title: 'Follow the run',
         icon: 'Activity',
         paragraphs: [
-          'The run page shows the steps Queued, Initializing, Running and Finished. Below them are the inputs, the results and each attempt of the run.',
+          'The run shows the steps Queued, Initializing, Running and Finished, then its inputs, results and attempts.',
           'On completion Aruna writes a Process run [dataset](concept:datasets) with action, tool, inputs, outputs, status, and group. Open the run record from the run details, or filter the [Datasets](page:datasets) view by the type Process run.',
           'The Monitor of the [Workbench](page:compute) lists runs under Runs. Save as run template on a finished run keeps its tool, inputs and settings; the Catalog lists them, and the menu next to its heading imports or exports them as a file. Run templates are saved only on this computer.',
         ],
         image: {
           src: '/docs/v1/run-detail.jpg',
           alt: 'Run details with timing, the progress steps, inputs and results',
-          caption: 'Completed run',
         },
       },
       {
@@ -1011,7 +1008,7 @@ export const docsTopics: DocsTopic[] = [
       },
       {
         title: 'Limits',
-        icon: 'ShieldCheck',
+        icon: 'Gauge',
         bullets: [
           'Deletion is not secure erasure: old backups and copies a backend keeps still hold their bytes.',
           'Logs, reports and outputs that user code writes are not rewritten.',
@@ -1690,7 +1687,7 @@ export const docsTopics: DocsTopic[] = [
       },
       {
         title: 'Validation authority',
-        icon: 'ShieldCheck',
+        icon: 'ListChecks',
         bullets: [
           'The editor preview checks drafts early; it advises and never blocks the form.',
           'The [node](concept:realm-nodes-groups) validates the exact saved dataset against the exact Profile revision it declares before accepting a tagged write.',
@@ -1942,7 +1939,7 @@ export const docsTopics: DocsTopic[] = [
       },
       {
         title: 'Data must not leave a site',
-        icon: 'ShieldCheck',
+        icon: 'MapPinCheck',
         paragraphs: [
           'Use [placement rules](concept:where-data-lives#placement-policies). They list where copies may be stored. They allow or refuse a copy and never create one.',
         ],

@@ -2,7 +2,7 @@
 // The "Where your data lives" figure: an upload becomes a copy on one node, and a sync writes a
 // second bucket on another. Quiet cards with the icons of the portal and the lines of every graph,
 // on its dotted ground. A phone gets the same parts one below the other.
-import { Files, HardDrive, Package, ShieldCheck } from '@lucide/vue'
+import { Files, HardDrive, MapPinCheck, Package } from '@lucide/vue'
 import IconTile from '@/components/ui/IconTile.vue'
 import { GRAPH_GROUND } from '@/lib/graphGround'
 
@@ -36,14 +36,14 @@ const ROW = 'grid sm:grid-cols-[minmax(0,1fr)_2.75rem_minmax(0,1fr)_2.75rem_minm
         </div>
       </template>
     </div>
-    <!-- The policy only rules on the write, so its line is dashed and its card stands aside. -->
-    <div class="mx-auto mt-1 max-w-sm sm:max-w-[60%]">
+    <!-- The policy only rules on the copy, so its line is dashed and its card stands under that copy at every width. -->
+    <div class="mt-1" :class="ROW"><div class="sm:col-start-5">
       <svg viewBox="0 0 12 32" class="mx-auto h-8" fill="none"><path d="M6 30V10" class="stroke-graph-line" stroke-width="1.75" stroke-dasharray="4 4" stroke-linecap="round" /><path d="M1.5 11l4.5-9l4.5 9Z" class="fill-graph-line" /></svg>
-      <div :class="CARD" class="mt-1 border-dashed border-graph-line">
-        <IconTile :icon="ShieldCheck" size="sm" />
+      <div :class="CARD" class="mt-1 border-dashed border-graph-line sm:flex-col sm:items-start">
+        <IconTile :icon="MapPinCheck" size="sm" />
         <span><span class="block font-medium text-foreground">Placement policy</span><span class="block text-[13px] leading-[18px] text-muted-foreground">Allows or refuses, never adds a copy</span></span>
       </div>
-    </div>
+    </div></div>
 
     <p class="mb-3 mt-8 font-medium text-foreground">Sync to another bucket</p>
     <div class="grid sm:grid-cols-[minmax(0,1fr)_4.5rem_minmax(0,1.6fr)] sm:items-stretch">

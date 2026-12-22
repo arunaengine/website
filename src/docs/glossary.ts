@@ -221,7 +221,7 @@ export const glossaryTopic: DocsTopic = {
     },
     {
       title: 'Placement policy',
-      icon: 'ShieldCheck',
+      icon: 'MapPinCheck',
       paragraphs: [
         'A published, immutable rule listing where copies of governed data may be stored: a node, a location, a node label, an executor kind. It allows or refuses a copy and never creates, moves or removes one. Attaching it to a bucket governs the files written afterwards; see [Where your data lives](concept:where-data-lives#placement-policies).',
       ],
