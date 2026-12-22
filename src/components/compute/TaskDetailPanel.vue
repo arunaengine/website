@@ -606,7 +606,7 @@ const stages = computed(() => {
 })
 const STAGE_LOOK: Record<WatchStage['state'], string> = {
   done: 'bg-mark-ok',
-  active: 'bg-mark-sky',
+  active: 'border border-chosen-edge bg-chosen',
   failed: 'bg-mark-failed',
   pending: 'bg-mark-idle',
 }
@@ -1014,7 +1014,7 @@ async function confirmDelete() {
           <h3 class="mb-3 flex items-center gap-2.5 type-card-title"><IconTile :icon="Activity" size="xs" />Progress</h3>
           <ol class="surface grid grid-cols-4 gap-1 p-5 pt-4">
             <li v-for="stage in stages" :key="stage.key" class="flex min-w-0 flex-col">
-              <span class="bar-cut mb-2.5 h-2" :class="[STAGE_LOOK[stage.state], stage.state === 'active' ? 'animate-pulse' : '']" aria-hidden="true" />
+              <span class="bar-cut mb-2.5 h-2" :class="STAGE_LOOK[stage.state]" aria-hidden="true" />
               <span class="text-[13px] font-medium" :class="stage.state === 'pending' ? 'text-muted-foreground' : 'text-foreground'">{{ stage.label }}</span>
               <span v-if="stage.detail" class="text-xs text-muted-foreground">{{ stage.detail }}</span>
               <span v-if="stage.time" class="text-xs tabular-nums text-muted-foreground">{{ stage.time }}</span>

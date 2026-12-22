@@ -195,7 +195,7 @@ const progress = computed(() => {
   const done = count('succeeded', 'cached')
   const parts: Share[] = [
     { label: 'Completed', value: done, tone: 'ok' },
-    { label: 'Running', value: count('running'), tone: 'running' },
+    { label: 'Running', value: count('running'), tone: 'active' },
     { label: 'Failed', value: count('failed'), tone: 'failed' },
   ]
   return { done, total: steps.length, parts: [...parts, { label: 'Not done', value: steps.length - parts.reduce((sum, part) => sum + part.value, 0), tone: 'muted' as const }] }

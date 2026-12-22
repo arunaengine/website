@@ -126,7 +126,7 @@ export function stepParts(run: Pick<AutomationRun, 'state' | 'stages'>) {
   const count = (...states: string[]) => run.stages.filter((stage) => states.includes(stage.state)).length
   const parts = [
     { label: 'Completed', value: count('succeeded'), tone: 'ok' as const },
-    { label: 'Running', value: count('running', 'cancelling'), tone: 'running' as const },
+    { label: 'Running', value: count('running', 'cancelling'), tone: 'active' as const },
     { label: 'Waiting', value: count('waiting_for_approval', 'needs_attention'), tone: 'warn' as const },
     { label: 'Failed', value: count('failed'), tone: 'failed' as const },
   ]

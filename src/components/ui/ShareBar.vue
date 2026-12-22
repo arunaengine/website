@@ -3,7 +3,7 @@
 // the bar itself is hidden from screen readers.
 import { computed } from 'vue'
 
-export type ShareTone = 'royal' | 'aqua' | 'indigo' | 'sky' | 'navy' | 'ok' | 'running' | 'warn' | 'failed' | 'muted'
+export type ShareTone = 'royal' | 'aqua' | 'indigo' | 'sky' | 'navy' | 'ok' | 'running' | 'active' | 'warn' | 'failed' | 'muted'
 export interface Share {
   label: string
   value: number
@@ -20,6 +20,8 @@ const FILLS: Record<ShareTone, string> = {
   navy: 'bg-mark-navy',
   ok: 'bg-mark-ok',
   running: 'bg-mark-sky',
+  // A step at work is outlined, so it never looks finished.
+  active: 'border border-chosen-edge bg-chosen',
   warn: 'bg-mark-warn',
   failed: 'bg-mark-failed',
   muted: 'bg-mark-idle',
