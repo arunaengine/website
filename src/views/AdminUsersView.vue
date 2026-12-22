@@ -409,6 +409,7 @@ const sharedGroups = computed(() => {
                     <PersonAvatar :id="row.user.user_id" :name="row.user.name" :own="row.user.user_id === currentUser?.id" />
                     <span class="min-w-0">
                       <RouterLink :to="{ name: 'user', params: { id: row.user.user_id } }" class="font-medium text-foreground hover:underline" @click.stop>{{ row.user.name || 'Unnamed user' }}</RouterLink>
+                      <span v-if="row.user.user_id === currentUser?.id" class="ml-1 text-xs font-normal text-muted-foreground">(you)</span>
                       <span v-if="isRealmAdmin && realmAdmin(row.user.user_id)" class="ml-2 inline-block text-[13px] leading-[18px] text-muted-foreground">Realm admin</span>
                       <!-- The email has a column of its own in a wide window. -->
                       <span class="block type-secondary break-all empty:hidden lg:hidden">{{ secondLine(row.user) }}</span>
