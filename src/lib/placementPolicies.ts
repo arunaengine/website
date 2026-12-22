@@ -384,6 +384,16 @@ export function policyOwnerLabel(
   return groupName?.trim() || truncateMiddle(ownerGroupId)
 }
 
+/** The places a policy allows, each by its plain name; a rule of several conditions names them all. */
+export function allowedPlaces(policy: PolicyResponse, nodeName: (nodeId: string) => string): string {
+  return policy.allowed.map((selector) => [
+    ...(selector.node_id ? [nodeName(selector.node_id)] : []),
+    ...(selector.location ? [selector.location] : []),
+    ...selector.labels.map((label) => `${label.key}=${label.value}`),
+    ...(selector.executor_kind ? [`${selector.executor_kind} executor`] : []),
+  ].join(' and ')).join(', ')
+}
+
 export function policyRefProblems(policies: PolicyRefBody[]): string[] {
   const problems: string[] = []
   const refs = new Set<string>()

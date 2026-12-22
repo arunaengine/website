@@ -1,10 +1,11 @@
 <script setup lang="ts">
-// Publishes one placement policy. The wire model is an allow-list, so the
+// Publishes one placement policy, inside a dialog. The wire model is an allow-list, so the
 // editor offers allowing and nothing else: no forbidding, no preference, no
 // number of copies. Every condition is picked from what the realm publishes.
 import { computed, nextTick, ref, watch } from 'vue'
 import Button from '@/components/ui/Button.vue'
-import DocsLink from '@/components/ui/DocsLink.vue'
+import DialogClose from '@/components/ui/DialogClose.vue'
+import DialogFooter from '@/components/ui/DialogFooter.vue'
 import Input from '@/components/ui/Input.vue'
 import IconButton from '@/components/ui/IconButton.vue'
 import OptionToggle from '@/components/ui/OptionToggle.vue'
@@ -34,8 +35,6 @@ const props = withDefaults(
     /** null publishes a realm-wide policy; a group id publishes for that group. */
     ownerGroupId?: string | null
     ownerLabel?: string
-    /** The form fills a card, so its footer reaches the edges of that card. */
-    card?: boolean
   }>(),
   { ownerGroupId: null, ownerLabel: 'Realm' },
 )
@@ -301,15 +300,12 @@ async function publish() {
       <li v-for="problem in shownProblems" :key="problem">{{ problem }}</li>
     </ul>
     <RefusalNote v-if="publishError" :message="publishError" />
-
-    <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-t border-border-subtle" :class="props.card ? '-mx-5 -mb-5 px-5 py-3' : 'pt-4'">
-      <p class="min-w-0 flex-1 basis-64 type-secondary">
-        Existing buckets keep their policies until reassigned
-        <DocsLink icon topic="where-data-lives" section="Placement policies" class="ml-0.5" />
-      </p>
-      <Button size="sm" class="ml-auto" :disabled="publishing || !nodes.length || shownProblems.length > 0" @click="publish">
-        <Send class="size-3.5" /> {{ publishing ? 'Publishing…' : 'Publish policy' }}
-      </Button>
-    </div>
   </div>
+
+  <DialogFooter>
+    <DialogClose as-child><Button variant="outline" :disabled="publishing">Cancel</Button></DialogClose>
+    <Button :disabled="publishing || !nodes.length || shownProblems.length > 0" @click="publish">
+      <Send class="size-3.5" /> {{ publishing ? 'Publishing…' : 'Publish policy' }}
+    </Button>
+  </DialogFooter>
 </template>

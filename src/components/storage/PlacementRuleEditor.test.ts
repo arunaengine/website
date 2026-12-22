@@ -84,10 +84,6 @@ const OptionToggleStub = defineComponent({
   setup: (props, { emit }) => () => h('div', (props.options as Option[]).map((option) => h('button', { onClick: () => emit('update:modelValue', option.value) }, option.label))),
 })
 const RefusalStub = defineComponent({ props: { message: String }, setup: (props) => () => h('p', props.message) })
-const DocsLinkStub = defineComponent({
-  props: { topic: String, section: String, icon: Boolean },
-  setup: (props) => () => h('a', { 'data-section': props.section, 'data-icon': props.icon }),
-})
 
 const createPlacementPolicy = vi.fn()
 
@@ -96,7 +92,8 @@ const editor = compileClientComponent(new URL('./PlacementRuleEditor.vue', impor
   '@lucide/vue': new Proxy({}, { get: () => IconStub }),
   '@/components/ui/Badge.vue': moduleDefault(Slotted('span')),
   '@/components/ui/Button.vue': moduleDefault(Slotted('button')),
-  '@/components/ui/DocsLink.vue': moduleDefault(DocsLinkStub),
+  '@/components/ui/DialogClose.vue': moduleDefault(Slotted('div')),
+  '@/components/ui/DialogFooter.vue': moduleDefault(Slotted('footer')),
   '@/components/ui/Input.vue': moduleDefault(InputStub),
   '@/components/ui/IconButton.vue': moduleDefault(Slotted('button')),
   '@/components/ui/OptionToggle.vue': moduleDefault(OptionToggleStub),
@@ -297,6 +294,5 @@ describe('placement rule editor', () => {
     expect(text).not.toContain('Preferred')
     expect(text).not.toContain('Minimum copies')
     expect(text).not.toContain('Priority')
-    expect(element(root, (entry) => entry.tag === 'a').props['data-section']).toBe('Placement policies')
   })
 })

@@ -2,18 +2,15 @@
 // Realm admin view of the rules that govern where copies of data may be
 // stored. Record placement, which decides where dataset records and system
 // jobs live, is a different tab and a different machine.
-import SectionHeading from '@/components/ui/SectionHeading.vue'
 import { computed, watch } from 'vue'
-import { useRouter } from 'vue-router'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
-import BucketChooser from '@/components/compute/workflows/BucketChooser.vue'
+import PlacementBuckets from '@/components/placement/PlacementBuckets.vue'
 import PlacementEnforcement from '@/components/storage/PlacementEnforcement.vue'
-import PlacementRuleEditor from '@/components/storage/PlacementRuleEditor.vue'
 import PolicyLibrary from '@/components/storage/PolicyLibrary.vue'
 import { useAruna } from '@/composables/useAruna'
 import { usePlacementPolicies } from '@/composables/usePlacementPolicies'
-import { Package, ShieldCheck } from '@lucide/vue'
+import { ShieldCheck } from '@lucide/vue'
 
 defineProps<{ revision?: number }>()
 const { bootstrapped, currentUser, isRealmAdmin } = useAruna()
@@ -23,10 +20,6 @@ const ready = computed(
   () => bootstrapped.value && placementAdminEnabled.value && Boolean(currentUser.value) && isRealmAdmin.value,
 )
 
-const router = useRouter()
-function openBucket(found: { bucket: string; nodeId: string }) {
-  void router.push({ name: 'bucket-storage', params: { bucketId: found.bucket }, query: { tab: 'placement', node: found.nodeId } })
-}
 let loaded = false
 watch(
   ready,
@@ -60,15 +53,7 @@ watch(
     <div v-else class="w-full space-y-8 px-4 py-6 sm:px-6">
       <PolicyLibrary />
 
-      <section>
-        <SectionHeading title="Publish realm policy" :icon="ShieldCheck" :level="3" />
-        <div class="surface p-5"><PlacementRuleEditor :owner-group-id="null" owner-label="Realm" card /></div>
-      </section>
-
-      <section>
-        <SectionHeading title="Attach to bucket" :icon="Package" :level="3" info="Opens the placement settings of the bucket." />
-        <BucketChooser @choose="openBucket" />
-      </section>
+      <PlacementBuckets :ready="ready" :revision="revision" />
 
       <PlacementEnforcement :ready="ready" :revision="revision" />
     </div>

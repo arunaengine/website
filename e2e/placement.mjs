@@ -91,12 +91,13 @@ try {
     await page.waitForTimeout(2000)
     const dataBody = await page.textContent('body')
     step('data placement holds the library, the editor and the enforcement surface',
-      dataBody.includes('Published policies')
-        && dataBody.includes('Publish realm policy')
+      dataBody.includes('Policies')
+        && dataBody.includes('New policy')
         && dataBody.includes('Local enforcement'))
     step('the editor offers no operator the backend lacks',
       !dataBody.includes('Forbid') && !dataBody.includes('Preferred') && !dataBody.includes('Minimum copies'))
 
+    await page.getByRole('button', { name: 'New policy' }).click().catch(() => {})
     const policyName = `e2e allowed nodes ${Date.now()}`
     await page.getByLabel('Name', { exact: true }).first().fill(policyName).catch(() => {})
     // Any published location, or the first advertised executor, makes the one

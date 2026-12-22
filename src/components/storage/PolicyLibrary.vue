@@ -1,8 +1,19 @@
 <script setup lang="ts">
-// The placement policies this node holds. A node that serves no listing says
-// so instead of claiming the realm has none; ids and digests stay in Advanced.
+// The placement policies this node holds, with the form for a new one. A node that serves no
+// listing says so instead of claiming the realm has none.
 import { computed, ref } from 'vue'
 import Button from '@/components/ui/Button.vue'
+import Dialog from '@/components/ui/Dialog.vue'
+import DialogClose from '@/components/ui/DialogClose.vue'
+import DialogContent from '@/components/ui/DialogContent.vue'
+import DialogDescription from '@/components/ui/DialogDescription.vue'
+import DialogFooter from '@/components/ui/DialogFooter.vue'
+import DialogHeader from '@/components/ui/DialogHeader.vue'
+import DialogTitle from '@/components/ui/DialogTitle.vue'
+import DropdownMenu from '@/components/ui/DropdownMenu.vue'
+import DropdownMenuContent from '@/components/ui/DropdownMenuContent.vue'
+import DropdownMenuItem from '@/components/ui/DropdownMenuItem.vue'
+import DropdownMenuTrigger from '@/components/ui/DropdownMenuTrigger.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import ErrorPanel from '@/components/ui/ErrorPanel.vue'
 import Input from '@/components/ui/Input.vue'
@@ -11,15 +22,15 @@ import IconTile from '@/components/ui/IconTile.vue'
 import ListPager from '@/components/ui/ListPager.vue'
 import Select from '@/components/ui/Select.vue'
 import Spinner from '@/components/ui/Spinner.vue'
-import TechnicalDetails from '@/components/ui/TechnicalDetails.vue'
+import PlacementRuleEditor from '@/components/storage/PlacementRuleEditor.vue'
 import { useAruna } from '@/composables/useAruna'
 import { usePagedList } from '@/composables/usePagedList'
 import { usePlacementPolicies } from '@/composables/usePlacementPolicies'
 import { useRealmNodes } from '@/composables/useRealmNodes'
-import { placementPoliciesErrorMessage, policyOwnerLabel, policyRefKey } from '@/lib/placementPolicies'
-import type { PolicyRefBody, PolicyResponse, SelectorBody } from '@/lib/placementPolicies'
+import { allowedPlaces, placementPoliciesErrorMessage, policyOwnerLabel, policyRefKey } from '@/lib/placementPolicies'
+import type { PolicyRefBody, PolicyResponse } from '@/lib/placementPolicies'
 import { formatDateTime, truncateMiddle } from '@/lib/utils'
-import { ChevronDown, Library, Search, ShieldCheck } from '@lucide/vue'
+import { ChevronDown, Ellipsis, Plus, Search, ShieldCheck } from '@lucide/vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
 
 const { myGroups, discoverableGroups } = useAruna()
@@ -66,7 +77,7 @@ const ownerOptions = computed(() => {
     if (owner) owners.add(owner)
   }
   return [
-    { value: '', label: 'Every owner' },
+    { value: '', label: 'All owners' },
     { value: 'realm', label: 'Realm wide' },
     ...[...owners].map((id) => ({ value: id, label: groupName.value.get(id) ?? truncateMiddle(id) })),
   ]
@@ -89,17 +100,13 @@ function owner(entry: Entry): string | undefined {
 
 const { page, pageSize, total, shown, paged } = usePagedList(visible)
 
-// A place by its plain name; a rule of several conditions names them all.
-function conditions(selector: SelectorBody): string {
-  const parts: string[] = []
-  if (selector.node_id) parts.push(displayName(selector.node_id))
-  if (selector.location) parts.push(selector.location)
-  for (const label of selector.labels) parts.push(`${label.key}=${label.value}`)
-  if (selector.executor_kind) parts.push(`${selector.executor_kind} executor`)
-  return parts.join(' and ')
+const creating = ref(false)
+const finding = ref(false)
+// The listing of a node may lag behind its own publication, so it is read again.
+function onPublished() {
+  creating.value = false
+  void loadPolicyPage()
 }
-const allowedNodes = (policy: PolicyResponse) => policy.allowed.map((selector) => conditions(selector)).join(', ')
-
 const lookup = ref<PolicyRefBody>({ policy_id: '', digest: '' })
 const lookupBusy = ref(false)
 const lookupError = ref<string | null>(null)
@@ -130,16 +137,24 @@ async function look(policy: PolicyRefBody = lookup.value) {
 
 <template>
   <section>
-    <SectionHeading title="Published policies" :icon="Library" tone="navy" :level="3" :count="String(visible.length)" info="A policy limits where copies may be stored. The list is as this node holds it: a very recent publication elsewhere may not be here yet.">
+    <SectionHeading title="Policies" :icon="ShieldCheck" :level="3" :count="String(visible.length)" info="A policy limits where copies may be stored. The list is as this node holds it: a very recent publication elsewhere may not be here yet.">
       <template #actions>
         <Select
           v-if="ownerOptions.length > 2"
           v-model="ownerFilter"
           :options="ownerOptions"
-          class="h-8 max-w-xs"
-          label="Owner"
+          class="h-8 w-40"
           aria-label="Filter the policies by owner"
         />
+        <Button size="sm" @click="creating = true"><Plus class="size-3.5" /> New policy</Button>
+        <DropdownMenu>
+          <DropdownMenuTrigger as-child>
+            <Button variant="outline" size="icon-sm" aria-label="More policy actions"><Ellipsis class="size-4" /></Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem class="cursor-pointer" @click="finding = true"><Search class="size-4" /> Find by ID and digest</DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </template>
     </SectionHeading>
     <Notice v-if="!listed" tone="warning" class="mb-3">
@@ -168,7 +183,7 @@ async function look(policy: PolicyRefBody = lookup.value) {
               </span>
               <span class="min-w-0 max-sm:order-last max-sm:col-start-2">
                 <span class="block type-label">Allowed nodes</span>
-                <span class="block text-sm text-foreground">{{ allowedNodes(entry.document) }}</span>
+                <span class="block text-sm text-foreground">{{ allowedPlaces(entry.document, displayName) }}</span>
               </span>
               <ChevronDown class="size-4 text-muted-foreground transition-transform group-open/policy:rotate-180" aria-hidden="true" />
             </summary>
@@ -201,20 +216,35 @@ async function look(policy: PolicyRefBody = lookup.value) {
       <p v-else-if="listed && !listComplete" class="border-t border-border-subtle px-5 py-3 text-xs text-muted-foreground">
         Partial list. More policies may exist.
       </p>
-
-      <TechnicalDetails label="Find by ID and digest">
-        <div class="space-y-2">
-          <div class="grid gap-2 md:grid-cols-[minmax(12rem,0.8fr)_minmax(20rem,1.4fr)_auto]">
-            <Input v-model="lookup.policy_id" class="font-mono text-xs" placeholder="Policy ID" aria-label="Policy ID to look up" />
-            <Input v-model="lookup.digest" class="font-mono text-xs" placeholder="64-character lowercase digest" aria-label="Policy digest to look up" />
-            <Button variant="outline" :disabled="lookupBusy || !lookupReady" @click="look()">
-              <Search class="size-3.5" /> {{ lookupBusy ? 'Looking up…' : 'Look up' }}
-            </Button>
-          </div>
-          <p v-if="lookupError" class="text-xs text-destructive">{{ lookupError }}</p>
-          <p v-else-if="lookupMessage" class="text-xs text-status-ok">{{ lookupMessage }}</p>
-        </div>
-      </TechnicalDetails>
     </div>
+
+    <Dialog v-model:open="creating">
+      <DialogContent class="max-w-2xl">
+        <DialogHeader>
+          <DialogTitle :icon="ShieldCheck">New realm policy</DialogTitle>
+          <DialogDescription>Existing buckets keep their policies</DialogDescription>
+        </DialogHeader>
+        <PlacementRuleEditor :owner-group-id="null" owner-label="Realm" @published="onPublished" />
+      </DialogContent>
+    </Dialog>
+
+    <Dialog v-model:open="finding">
+      <DialogContent class="max-w-xl">
+        <DialogHeader>
+          <DialogTitle :icon="Search">Find policy</DialogTitle>
+          <DialogDescription>For a policy this node does not list</DialogDescription>
+        </DialogHeader>
+        <div class="space-y-4">
+          <label class="block text-xs font-medium text-foreground">Policy ID<Input v-model="lookup.policy_id" class="mt-1 font-mono text-xs" /></label>
+          <label class="block text-xs font-medium text-foreground">Digest<Input v-model="lookup.digest" class="mt-1 font-mono text-xs" placeholder="64 lowercase characters" /></label>
+          <p v-if="lookupError" class="text-[13px] text-status-failed">{{ lookupError }}</p>
+          <p v-else-if="lookupMessage" class="text-[13px] text-status-ok">{{ lookupMessage }}</p>
+        </div>
+        <DialogFooter>
+          <DialogClose as-child><Button variant="outline">Close</Button></DialogClose>
+          <Button :disabled="lookupBusy || !lookupReady" @click="look()">{{ lookupBusy ? 'Looking up…' : 'Look up' }}</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   </section>
 </template>
