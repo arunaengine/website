@@ -6,7 +6,6 @@ import { computed, onScopeDispose, ref, shallowRef, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import PageHeader from '@/components/dashboard/PageHeader.vue'
 import MiddleText from '@/components/compute/starts/MiddleText.vue'
-import Badge from '@/components/ui/Badge.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import ErrorPanel from '@/components/ui/ErrorPanel.vue'
 import FilterChips from '@/components/ui/FilterChips.vue'
@@ -182,7 +181,7 @@ const totalsRows = computed(() => {
         <section class="grid gap-4 md:grid-cols-2" aria-label="Runs">
           <div v-for="(side, index) in [sides.first, sides.second]" :key="side.run.run_id" class="surface space-y-2 p-5" :data-side="index ? 'B' : 'A'">
             <div class="flex flex-wrap items-center gap-2">
-              <Badge variant="outline" size="sm">{{ index ? 'Run B' : 'Run A' }}</Badge>
+              <span class="text-xs font-normal text-muted-foreground">{{ index ? 'Run B' : 'Run A' }}</span>
               <RouterLink :to="runRoute(side)" class="flex min-w-0 flex-1 font-mono text-xs text-primary hover:underline"><span :title="side.run.run_id">{{ truncateMiddle(side.run.run_id) }}</span></RouterLink>
               <StatusPill :state="runStateLabel(side.run.state)" />
             </div>

@@ -187,7 +187,7 @@ const dois = computed(() => doiRows(secondaryIdentifiers(rows.value, 'doi'), pro
         <span class="w-10 shrink-0 text-xs text-muted-foreground">DOI</span>
         <ExternalLink :href="doiUrl(doi.value)" :label="doi.value" class="font-mono text-xs" />
         <CopyButton :value="doi.value" label="Copy DOI" />
-        <Badge v-if="doi.source" size="sm" variant="outline">{{ doi.source }}</Badge>
+        <span v-if="doi.source" class="text-xs font-normal text-muted-foreground">{{ doi.source }}</span>
       </div>
     </div>
   </section>

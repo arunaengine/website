@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import Badge from '@/components/ui/Badge.vue'
 import Button from '@/components/ui/Button.vue'
 import { entityIcon } from './icons'
 import { displayName, findEntity, rootId, typeLabel, typeName, type CrateDraft } from '@/lib/crate/editor'
@@ -60,7 +59,7 @@ const tint = computed(() => {
     >
       <component :is="icon" class="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
       <span class="min-w-0 flex-1 truncate text-sm text-foreground">{{ displayName(target) }}</span>
-      <Badge variant="secondary" size="sm" :title="target.types.map(typeLabel).join(', ')">{{ target.types.map(typeName).join(', ') }}</Badge>
+      <span :title="target.types.map(typeLabel).join(', ')" class="text-xs font-normal text-muted-foreground">{{ target.types.map(typeName).join(', ') }}</span>
     </button>
     <a
       v-else-if="external"

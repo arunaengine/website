@@ -988,7 +988,7 @@ async function confirmDelete() {
           </p>
           <div v-if="failed || nodeConstraint" class="flex flex-wrap items-center gap-1.5 text-xs">
             <Badge v-if="failed && nativeJob?.error?.kind" variant="destructive" size="sm">{{ nativeJob.error.kind }}</Badge>
-            <Badge v-if="failed && exitCode !== undefined" variant="outline" size="sm">exit {{ exitCode }}</Badge>
+            <span v-if="failed && exitCode !== undefined" class="text-muted-foreground">Exit code {{ exitCode }}</span>
             <Badge v-if="failed && nativeJob?.attempts" variant="outline" size="sm">
               {{ nativeJob.attempts }} attempt{{ nativeJob.attempts === 1 ? '' : 's' }}
             </Badge>

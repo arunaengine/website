@@ -249,7 +249,7 @@ async function run() {
             :key="`${entry.policy_id}-${index}`"
             class="flex flex-wrap items-center gap-2 rounded-md bg-background/60 px-2.5 py-1.5 text-xs"
           >
-            <Badge variant="outline" size="sm">{{ scopeLabel(entry.scope) }}</Badge>
+            <span class="text-xs font-normal text-muted-foreground">{{ scopeLabel(entry.scope) }}</span>
             <span class="font-mono text-foreground">{{ entry.name }}</span>
             <Badge
               :variant="entry.result === 'denied' ? 'destructive' : entry.result === 'error' ? 'warn' : 'secondary'"

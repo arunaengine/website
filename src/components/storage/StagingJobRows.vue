@@ -2,7 +2,6 @@
 // The staging jobs that write into this bucket, from every node that runs them for it, in the row
 // style of the sync list. A node without a staging registry lists none.
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
-import Badge from '@/components/ui/Badge.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import ErrorPanel from '@/components/ui/ErrorPanel.vue'
 import ListSkeleton from '@/components/ui/ListSkeleton.vue'
@@ -179,13 +178,13 @@ function percent(job: StagingJob): number {
       <li v-for="job in jobs" :key="`${job.node}/${job.job_id}`" class="px-5 py-3.5">
         <div class="flex items-center gap-2 text-xs">
           <StatusDot :tone="stateTone(job.state)" :label="job.state" />
-          <Badge variant="secondary" size="sm" class="shrink-0">Staging</Badge>
-          <Badge v-if="many" variant="outline" size="sm" class="shrink-0" :title="job.node ?? undefined">on {{ displayName(job.node) }}</Badge>
-          <Badge variant="outline" size="sm" class="shrink-0">{{ job.strategy === 'snapshot' ? 'Copy' : 'Reference' }}</Badge>
+          <span class="shrink-0 text-xs font-normal text-muted-foreground">Staging</span>
+          <span v-if="many" :title="job.node ?? undefined" class="shrink-0 text-xs font-normal text-muted-foreground">on {{ displayName(job.node) }}</span>
+          <span class="shrink-0 text-xs font-normal text-muted-foreground">{{ job.strategy === 'snapshot' ? 'Copy' : 'Reference' }}</span>
           <ArrowLeft class="size-3.5 shrink-0 text-muted-foreground" aria-label="from" />
-          <Badge variant="outline" size="sm" class="shrink-0" :title="job.connector_id">
+          <span :title="job.connector_id" class="shrink-0 text-xs font-normal text-muted-foreground">
             {{ connectorNames[job.connector_id] ?? 'Connector' }}
-          </Badge>
+          </span>
           <span class="min-w-0 flex-1 truncate font-mono" :title="job.progress.current_path ?? undefined">
             {{ job.progress.current_path ?? job.phase }}
           </span>

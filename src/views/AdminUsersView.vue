@@ -3,7 +3,6 @@ import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import PageHeader from '@/components/dashboard/PageHeader.vue'
 import AccessBadge from '@/components/ui/AccessBadge.vue'
-import Badge from '@/components/ui/Badge.vue'
 import Button from '@/components/ui/Button.vue'
 import RefreshButton from '@/components/ui/RefreshButton.vue'
 import Dialog from '@/components/ui/Dialog.vue'
@@ -582,7 +581,7 @@ const sharedGroups = computed(() => {
                 <RouterLink class="font-medium text-primary hover:underline" :to="{ name: 'group', params: { id: entry.groupId } }">
                   {{ entry.name || truncateMiddle(entry.groupId) }}
                 </RouterLink>
-                <Badge v-for="role in entry.roles" :key="role" variant="secondary">{{ role }}</Badge>
+                <span v-for="role in entry.roles" :key="role" class="text-xs font-normal text-muted-foreground">{{ role }}</span>
               </li>
             </ul>
             <p class="text-xs text-muted-foreground">

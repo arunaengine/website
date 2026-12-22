@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import Badge from '@/components/ui/Badge.vue'
 import Button from '@/components/ui/Button.vue'
 import CommandDialog from '@/components/ui/CommandDialog.vue'
 import {
@@ -184,7 +183,7 @@ function add() {
           @click="pick(rule.valueName, ruleKind(rule))"
         >
           <span class="text-xs font-medium text-foreground">{{ rule.label }}</span>
-          <Badge class="ml-1.5" variant="accent" size="sm">Profile</Badge>
+          <span class="ml-1.5 text-xs font-normal text-muted-foreground">Profile</span>
           <span v-if="rule.description" class="block text-xs text-muted-foreground">{{ rule.description }}</span>
         </button>
       </template>

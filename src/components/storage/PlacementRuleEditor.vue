@@ -3,7 +3,6 @@
 // editor offers allowing and nothing else: no forbidding, no preference, no
 // number of copies. Every condition is picked from what the realm publishes.
 import { computed, nextTick, ref, watch } from 'vue'
-import Badge from '@/components/ui/Badge.vue'
 import Button from '@/components/ui/Button.vue'
 import DocsLink from '@/components/ui/DocsLink.vue'
 import Input from '@/components/ui/Input.vue'
@@ -211,7 +210,7 @@ async function publish() {
       <div>
         <span class="text-xs font-medium text-foreground">Owner</span>
         <p class="mt-1 flex h-9 items-center">
-          <Badge variant="outline">{{ props.ownerLabel }}</Badge>
+          <span class="text-xs font-normal text-muted-foreground">{{ props.ownerLabel }}</span>
         </p>
       </div>
     </div>

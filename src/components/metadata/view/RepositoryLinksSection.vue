@@ -286,7 +286,7 @@ function reasonTone(link: RepositoryLink): string {
           <div class="flex flex-wrap items-center gap-2">
             <span class="min-w-0 truncate font-mono text-xs text-foreground">{{ link.endpoint }}</span>
             <Badge size="sm" :variant="linkStatus(link).variant">{{ linkStatus(link).label }}</Badge>
-            <Badge v-if="isPullLink(link)" size="sm" variant="outline">Imports updates</Badge>
+            <span v-if="isPullLink(link)" class="text-xs font-normal text-muted-foreground">Imports updates</span>
             <Badge v-if="link.pending" size="sm" variant="sky">{{ isPullLink(link) ? 'Update running' : 'Push waiting' }}</Badge>
             <Badge v-if="!isPullLink(link)" size="sm" :variant="remoteState(link.remote).variant">
               {{ remoteState(link.remote).label }}
@@ -294,8 +294,8 @@ function reasonTone(link: RepositoryLink): string {
             <Badge v-if="can(link, 'review') && reviewText(link.remote.review)" size="sm" :variant="link.remote.review === 'declined' ? 'destructive' : 'outline'">
               {{ reviewText(link.remote.review) }}
             </Badge>
-            <Badge v-if="!isPullLink(link) && link.auto_publish" size="sm" variant="outline">Publishes automatically</Badge>
-            <Badge v-if="isPullLink(link) && link.auto_update" size="sm" variant="outline">Updates automatically</Badge>
+            <span v-if="!isPullLink(link) && link.auto_publish" class="text-xs font-normal text-muted-foreground">Publishes automatically</span>
+            <span v-if="isPullLink(link) && link.auto_update" class="text-xs font-normal text-muted-foreground">Updates automatically</span>
           </div>
           <p v-if="link.reason || link.status === 'failed'" class="text-xs" :class="reasonTone(link)">{{ failureText(link.reason, isPullLink(link)) }}</p>
           <RequirementFindings v-if="link.reason === 'requirements_unmet' && link.findings?.length" :findings="link.findings" />

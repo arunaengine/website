@@ -16,7 +16,6 @@ import Notice from '@/components/ui/Notice.vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
 import Select from '@/components/ui/Select.vue'
 import StatusPill from '@/components/ui/StatusPill.vue'
-import Badge from '@/components/ui/Badge.vue'
 import KindTile from '@/components/compute/KindTile.vue'
 import WorkflowActions from '@/components/compute/starts/WorkflowActions.vue'
 import { useStartAccess } from '@/components/compute/starts/access'
@@ -282,12 +281,12 @@ async function changeFlow(target: Automation, what: HostedChange) {
                 <StatusPill v-else :state="statePill(row).label" :tone="statePill(row).tone" />
               </td>
               <td class="hidden whitespace-nowrap text-[13px] xl:table-cell">
-                <Badge v-if="row.workflow" variant="outline" size="sm">{{ languageLabel(row.workflow.language) }}</Badge>
+                <span v-if="row.workflow" class="text-xs font-normal text-muted-foreground">{{ languageLabel(row.workflow.language) }}</span>
                 <span v-else class="text-muted-foreground">-</span>
               </td>
               <td v-if="!grouped" class="hidden whitespace-nowrap text-[13px] md:table-cell">
                 {{ groupName(row.workflow?.group_id ?? row.automation?.group_id ?? '') }}
-                <Badge v-if="row.workflow?.visibility === 'public'" variant="sky" size="sm" class="ml-1">Public</Badge>
+                <span v-if="row.workflow?.visibility === 'public'" class="ml-1 text-xs font-normal text-muted-foreground">Public</span>
               </td>
               <td class="hidden whitespace-nowrap font-mono text-xs 2xl:table-cell">{{ row.workflow?.latest_version ?? '-' }}</td>
               <td class="hidden whitespace-nowrap text-right text-xs tabular-nums text-muted-foreground 2xl:table-cell">

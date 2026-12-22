@@ -4,7 +4,6 @@
 // versions and nodes, to the workflow's launch page.
 import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import Badge from '@/components/ui/Badge.vue'
 import DetailDialog from '@/components/ui/DetailDialog.vue'
 import DialogDescription from '@/components/ui/DialogDescription.vue'
 import DialogTitle from '@/components/ui/DialogTitle.vue'
@@ -80,7 +79,7 @@ function choose(workflow: WorkflowSummary) {
       <Input v-model="text" class="h-8 text-sm" placeholder="Search workflows" aria-label="Search workflows" />
       <div v-if="formats.length" class="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
         <span>Picked</span>
-        <Badge v-for="entry in formats" :key="entry.format" variant="outline" size="sm">{{ entry.label }}&nbsp;{{ formatCount(entry.count) }}</Badge>
+        <span v-for="entry in formats" :key="entry.format" class="text-xs font-normal text-muted-foreground">{{ entry.label }}&nbsp;{{ formatCount(entry.count) }}</span>
       </div>
       <div v-if="catalog.state.value === 'loading'" class="flex justify-center py-8"><Spinner label="Loading workflows" /></div>
       <ErrorPanel v-else-if="catalog.state.value === 'error'" :message="catalog.error.value || 'The workflows could not be listed.'" @retry="catalog.reload" />
@@ -97,9 +96,9 @@ function choose(workflow: WorkflowSummary) {
               <span class="block truncate text-sm font-medium text-foreground">{{ entry.workflow.name }}</span>
               <span v-if="entry.workflow.description" class="block truncate text-xs text-muted-foreground">{{ entry.workflow.description }}</span>
             </span>
-            <Badge v-for="label in entry.matches" :key="label" variant="secondary" size="sm">Matches {{ label }}</Badge>
+            <span v-for="label in entry.matches" :key="label" class="text-xs font-normal text-muted-foreground">Matches {{ label }}</span>
             <span class="shrink-0 text-xs text-muted-foreground">{{ languageLabel(entry.workflow.language) }}</span>
-            <Badge variant="outline" size="sm">{{ entry.workflow.visibility === 'public' && !ownGroup(entry.workflow) ? 'Public' : 'Group' }}</Badge>
+            <span class="text-xs font-normal text-muted-foreground">{{ entry.workflow.visibility === 'public' && !ownGroup(entry.workflow) ? 'Public' : 'Group' }}</span>
           </button>
         </li>
       </ul>

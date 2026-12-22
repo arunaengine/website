@@ -2,7 +2,6 @@
 import { computed, ref } from 'vue'
 import Input from '@/components/ui/Input.vue'
 import Button from '@/components/ui/Button.vue'
-import Badge from '@/components/ui/Badge.vue'
 import SearchableSelect from '@/components/ui/SearchableSelect.vue'
 import Notice from '@/components/ui/Notice.vue'
 import { Upload, Globe, FileJson, FileCode2, CheckCircle2, AlertTriangle, ListChecks } from '@lucide/vue'
@@ -292,7 +291,7 @@ async function fromUrl() {
     <div>
       <h4 class="flex flex-wrap items-center gap-2 text-sm font-semibold text-foreground">
         <FileJson class="h-4 w-4 text-primary" /> Import an existing profile
-        <Badge variant="secondary">Describo/Crate-O-compatible</Badge>
+        <span class="text-xs font-normal text-muted-foreground">Describo/Crate-O-compatible</span>
       </h4>
       <p class="mt-1 text-xs text-muted-foreground">
         Start from a Describo/Crate-O mode file, an RO-Crate profile, or a SHACL shapes file (.ttl). Rules we recognize become editable here; remaining SHACL constraints are preserved in the unified shapes.ttl.

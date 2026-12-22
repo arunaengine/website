@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import PageHeader from '@/components/dashboard/PageHeader.vue'
-import Badge from '@/components/ui/Badge.vue'
 import Button from '@/components/ui/Button.vue'
 import RefreshButton from '@/components/ui/RefreshButton.vue'
 import Input from '@/components/ui/Input.vue'
@@ -490,7 +489,7 @@ async function createFolder() {
             <ChevronDown class="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />
           </button>
           <span v-else class="max-w-full truncate" :title="headerTitle">{{ headerTitle }}</span>
-          <Badge v-if="route.name === 'bucket' && !notebooksView && tableBucket" variant="secondary" class="font-sans tracking-normal">Table bucket</Badge>
+          <span v-if="route.name === 'bucket' && !notebooksView && tableBucket" class="text-xs font-normal text-muted-foreground">Table bucket</span>
           <!-- Up to two nodes by name; more collapse into one menu so the header stays short. -->
           <span v-if="route.name === 'bucket' && !notebooksView && headerNodes.length" class="inline-flex flex-wrap items-center gap-1.5" aria-label="Stored on">
             <template v-if="headerNodes.length <= 2">

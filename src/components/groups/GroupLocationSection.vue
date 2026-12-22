@@ -4,7 +4,6 @@
 import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { MapPin } from '@lucide/vue'
-import Badge from '@/components/ui/Badge.vue'
 import Button from '@/components/ui/Button.vue'
 import Dialog from '@/components/ui/Dialog.vue'
 import DialogContent from '@/components/ui/DialogContent.vue'
@@ -124,7 +123,7 @@ function saveChoice() {
         </dl>
         <p v-else class="break-all text-xs text-foreground">
           New datasets go to: <span class="font-mono">{{ location.bucket }}/{{ location.prefix }}</span>
-          <Badge v-if="isGenerated" size="sm" variant="outline" class="ml-1">Generated group bucket</Badge>
+          <span v-if="isGenerated" class="ml-1 text-xs font-normal text-muted-foreground">Generated group bucket</span>
         </p>
         <p v-if="stored" class="text-xs text-muted-foreground">{{ stored }}</p>
         <p v-if="canAdmin" class="text-xs text-muted-foreground">Changing it does not move existing datasets or their files.</p>

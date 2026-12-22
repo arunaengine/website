@@ -286,7 +286,7 @@ function describeError(err: unknown): string {
           <div>
             <span class="text-xs font-medium text-foreground">Target node</span>
             <p v-if="pullMode" class="mt-1 flex h-8 items-center gap-2 text-xs">
-              <Badge variant="accent" size="sm">{{ targetNodeLabel }}</Badge>
+              <span class="text-xs font-normal text-muted-foreground">{{ targetNodeLabel }}</span>
               <span class="text-muted-foreground">The connected node receives the data.</span>
             </p>
             <Select

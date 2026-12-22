@@ -3,7 +3,6 @@ import { computed, ref, watch } from 'vue'
 import Button from '@/components/ui/Button.vue'
 import Input from '@/components/ui/Input.vue'
 import RefreshButton from '@/components/ui/RefreshButton.vue'
-import Badge from '@/components/ui/Badge.vue'
 import Notice from '@/components/ui/Notice.vue'
 import Spinner from '@/components/ui/Spinner.vue'
 import ObjectIcon from '@/components/data/ObjectIcon.vue'
@@ -280,7 +279,7 @@ defineExpose({ reload: load })
         </span>
         <Button size="sm" :disabled="!selectedList.length" @click="addSelected">
           Add {{ selectedList.length || '' }} to basket
-          <Badge v-if="selectedList.some((entry) => entry.kind === 'dir')" variant="outline" size="sm" class="ml-1">incl. folders</Badge>
+          <span v-if="selectedList.some((entry) => entry.kind === 'dir')" class="ml-1 text-xs font-normal text-muted-foreground">incl. folders</span>
         </Button>
       </div>
     </template>

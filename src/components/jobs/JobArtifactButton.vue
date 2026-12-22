@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed, onUnmounted, ref, watch } from 'vue'
-import Badge from '@/components/ui/Badge.vue'
 import Button from '@/components/ui/Button.vue'
 import RefreshButton from '@/components/ui/RefreshButton.vue'
 import { useJobs } from '@/composables/useJobs'
@@ -97,9 +96,9 @@ watch(() => props.jobId, () => {
           <span v-if="status.size !== undefined" class="text-xs text-muted-foreground">
             {{ formatBytes(status.size) }}
           </span>
-          <Badge v-if="status.etag" variant="outline" size="sm" class="font-mono" :title="`ETag ${status.etag}`">
+          <span v-if="status.etag" :title="`ETag ${status.etag}`" class="font-mono text-xs font-normal text-muted-foreground">
             {{ truncateMiddle(status.etag) }}
-          </Badge>
+          </span>
         </div>
         <p class="text-xs text-muted-foreground">
           The ETag is the archive's BLAKE3 hash: the same value identifies the same bytes.

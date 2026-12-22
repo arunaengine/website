@@ -5,7 +5,6 @@
 // any other bucket on a realm node is made through this computer's node. A table
 // bucket holds Iceberg tables on one realm node and is never linked to a folder.
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
-import Badge from '@/components/ui/Badge.vue'
 import Button from '@/components/ui/Button.vue'
 import Input from '@/components/ui/Input.vue'
 import RefusalNote from '@/components/ui/RefusalNote.vue'
@@ -272,8 +271,8 @@ async function submit() {
                     <span class="flex items-center gap-2 text-foreground">
                       <component :is="entry.kind === 'user' ? Laptop : Server" class="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
                       {{ entry.kind === 'user' ? computerName(entry) : (entry.name ?? entry.label) }}
-                      <Badge v-if="entry.kind === 'user' && computerName(entry) !== THIS_COMPUTER" variant="secondary" size="sm">this computer</Badge>
-                      <Badge v-if="entry.nodeId === suggested" variant="outline" size="sm">default</Badge>
+                      <span v-if="entry.kind === 'user' && computerName(entry) !== THIS_COMPUTER" class="text-xs font-normal text-muted-foreground">this computer</span>
+                      <span v-if="entry.nodeId === suggested" class="text-xs font-normal text-muted-foreground">default</span>
                     </span>
                   </td>
                   <td class="px-3 py-2 text-muted-foreground">

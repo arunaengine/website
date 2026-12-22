@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import Button from '@/components/ui/Button.vue'
-import Badge from '@/components/ui/Badge.vue'
 import Notice from '@/components/ui/Notice.vue'
 import Spinner from '@/components/ui/Spinner.vue'
 import type { ProfileValidationPreviewResponse } from '@/lib/api'
@@ -138,7 +137,7 @@ function groupName(entityId: string): string {
             <p class="truncate text-xs font-medium text-foreground">{{ group.name }}</p>
             <span v-if="!group.resolved" class="hash" :title="group.entityId">{{ truncateMiddle(group.entityId, 12, 8) }}</span>
           </div>
-          <Badge variant="secondary">Advisory</Badge>
+          <span class="text-xs font-normal text-muted-foreground">Advisory</span>
         </header>
         <ul class="divide-y divide-border-subtle">
           <li v-for="issue in group.advisory" :key="issue.key" class="px-3 py-2 text-xs">
@@ -174,7 +173,7 @@ function groupName(entityId: string): string {
             <p v-if="issue.path" class="mt-0.5 font-mono text-xs text-muted-foreground">{{ issue.path }}</p>
           </li>
           <li v-if="group.advisory.length" class="px-3 py-2">
-            <Badge variant="secondary">Advisory</Badge>
+            <span class="text-xs font-normal text-muted-foreground">Advisory</span>
             <div v-for="issue in group.advisory" :key="issue.key" class="mt-1.5 text-xs">
               <p class="text-muted-foreground">{{ issue.message }}</p>
               <p v-if="issue.path" class="mt-0.5 font-mono text-xs text-muted-foreground">{{ issue.path }}</p>

@@ -8,7 +8,6 @@ import DialogTitle from '@/components/ui/DialogTitle.vue'
 import DialogDescription from '@/components/ui/DialogDescription.vue'
 import DialogFooter from '@/components/ui/DialogFooter.vue'
 import DialogClose from '@/components/ui/DialogClose.vue'
-import Badge from '@/components/ui/Badge.vue'
 import Button from '@/components/ui/Button.vue'
 import ScrollArea from '@/components/ui/ScrollArea.vue'
 import ExternalLink from '@/components/ui/ExternalLink.vue'
@@ -171,9 +170,9 @@ async function copyId() {
         <div class="flex flex-wrap gap-1.5">
           <template v-for="chip in typeChips" :key="chip.uri">
             <ExternalLink v-if="chip.href" :href="chip.href" :label="chip.label" class="chip text-primary" :title="chip.uri" />
-            <Badge v-else variant="outline" size="sm">{{ chip.label }}</Badge>
+            <span v-else class="text-xs font-normal text-muted-foreground">{{ chip.label }}</span>
           </template>
-          <Badge v-if="entity.profileLabel" variant="outline" size="sm">{{ entity.profileLabel }}</Badge>
+          <span v-if="entity.profileLabel" class="text-xs font-normal text-muted-foreground">{{ entity.profileLabel }}</span>
         </div>
 
         <DetailList :items="details">

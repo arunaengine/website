@@ -4,9 +4,7 @@
 // reuses it with its own single "User device" option set. No onboarding copy or
 // API calls live here.
 import { computed, ref, type ComponentPublicInstance } from 'vue'
-import Badge from '@/components/ui/Badge.vue'
 import { AlertTriangle } from '@lucide/vue'
-import type { BadgeVariant } from '@/components/nodes/node-display'
 import Notice from '@/components/ui/Notice.vue'
 
 export interface KindOption {
@@ -14,7 +12,6 @@ export interface KindOption {
   title: string
   description: string
   badgeLabel?: string
-  badgeVariant?: BadgeVariant
   // Amber trust note rendered under the card.
   warning?: string
 }
@@ -92,13 +89,7 @@ function tabindexFor(index: number): number {
         <span class="min-w-0 flex-1">
           <span class="flex flex-wrap items-center gap-2">
             <span class="font-display text-sm font-semibold text-aruna-navy">{{ option.title }}</span>
-            <Badge size="sm"
-              v-if="option.badgeLabel"
-              :variant="option.badgeVariant ?? 'outline'"
-             
-            >
-              {{ option.badgeLabel }}
-            </Badge>
+            <span v-if="option.badgeLabel" class="text-xs text-muted-foreground">{{ option.badgeLabel }}</span>
           </span>
           <span class="mt-1 block text-xs leading-relaxed text-muted-foreground">{{ option.description }}</span>
         </span>

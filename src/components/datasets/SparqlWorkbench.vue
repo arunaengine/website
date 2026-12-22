@@ -47,7 +47,7 @@ const sparqlModeOptions = Object.entries(SPARQL_MODE_LABELS).map(([value, label]
     </div>
     <div v-if="documentScope" class="mt-3 rounded-md border border-primary/25 bg-primary/5 px-3 py-2.5 text-xs text-foreground/80">
       <div class="flex flex-wrap items-center gap-2">
-        <Badge variant="accent" size="sm">Fixed dataset scope</Badge>
+        <span class="text-xs font-normal text-muted-foreground">Fixed dataset scope</span>
         <span class="break-all font-mono">{{ documentScope }}</span>
       </div>
       <p class="mt-2 leading-relaxed">

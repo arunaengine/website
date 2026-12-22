@@ -476,7 +476,7 @@ watch(
                     <div class="mb-3 flex flex-wrap items-center gap-2">
                       <h4 class="text-xs font-semibold text-foreground">{{ groupName(snapshots.group.group_id) }}</h4>
                       <Badge v-if="snapshots.group.truncated" variant="warn">group demand truncated</Badge>
-                      <Badge v-else variant="outline">replicated logical demand</Badge>
+                      <span v-else class="text-xs font-normal text-muted-foreground">replicated logical demand</span>
                     </div>
                     <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                       <StatCard label="Runs" :value="formatNumber(snapshots.group.demand.count)" :hint="`Quota ${quotaValue(snapshots.group.quota.max_jobs)}`" />

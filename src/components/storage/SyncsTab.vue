@@ -261,16 +261,16 @@ function remove(row: SyncRow) {
             <!-- A running sync gets a check; any other state its word. -->
             <StatusMark v-if="stateTone(row.relationship.state) === 'done'" size="sm" :label="stateWord(row.relationship.state)" />
             <StatusPill v-else :state="stateWord(row.relationship.state)" />
-            <Badge v-if="embedded" variant="secondary" size="sm" class="shrink-0">Sync</Badge>
-            <Badge variant="outline" size="sm" class="shrink-0">{{ syncModeLabel(row.relationship.mode) }}</Badge>
+            <span v-if="embedded" class="shrink-0 text-xs font-normal text-muted-foreground">Sync</span>
+            <span class="shrink-0 text-xs font-normal text-muted-foreground">{{ syncModeLabel(row.relationship.mode) }}</span>
             <component
               :is="row.direction === 'outgoing' ? ArrowRight : ArrowLeft"
               class="size-3.5 shrink-0 text-muted-foreground"
               :aria-label="row.direction === 'outgoing' ? 'to' : 'from'"
             />
-            <Badge variant="outline" size="sm" class="shrink-0" :title="counterpart(row).nodeId ?? undefined">
+            <span :title="counterpart(row).nodeId ?? undefined" class="shrink-0 text-xs font-normal text-muted-foreground">
               {{ realmNodes.displayName(counterpart(row).nodeId) }}
-            </Badge>
+            </span>
             <span class="min-w-0 flex-1 truncate font-mono" :title="counterpart(row).label">
               {{ counterpart(row).label }}
             </span>

@@ -123,7 +123,7 @@ function changeType(choice: { uri: string; label: string }) {
       <span class="text-xs text-muted-foreground">
         {{ entity.properties.length }} {{ entity.properties.length === 1 ? 'rule' : 'rules' }}
       </span>
-      <Badge v-if="isRoot" variant="royal">Root dataset</Badge>
+      <span v-if="isRoot" class="text-xs font-normal text-muted-foreground">Root dataset</span>
       <Tooltip
         v-else-if="!isUnreferenced"
         :label="derived.via

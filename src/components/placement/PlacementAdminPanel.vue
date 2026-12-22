@@ -4,7 +4,6 @@ import { computed, ref, toRaw, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import StrategyEditor from '@/components/placement/StrategyEditor.vue'
 import NodeAttributesSection from '@/components/storage/NodeAttributesSection.vue'
-import Badge from '@/components/ui/Badge.vue'
 import Button from '@/components/ui/Button.vue'
 import RefreshButton from '@/components/ui/RefreshButton.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
@@ -322,7 +321,7 @@ watch(
                   <div class="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                     <span class="font-mono">{{ strategyDraft.strategy_id }}</span>
                     <span v-if="selectedIsDefault" class="rounded-full bg-primary/10 px-2 py-0.5 font-medium text-primary">realm default</span>
-                    <Badge v-if="selectedIsJobFamily" variant="accent">Run family</Badge>
+                    <span v-if="selectedIsJobFamily" class="text-xs font-normal text-muted-foreground">Run family</span>
                   </div>
                   <p v-if="selectedIsJobFamily" class="mt-1 text-xs text-muted-foreground">
                     Places run family records. It cannot be removed, and its shard count is frozen.

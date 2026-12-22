@@ -222,7 +222,7 @@ watch(
                   {{ formatAuditTime(record.at_ms) }}
                 </td>
                 <td data-label="Kind" class="px-3 py-2">
-                  <Badge variant="secondary" size="sm">{{ KIND_LABEL[record.kind] ?? record.kind }}</Badge>
+                  <span class="text-xs font-normal text-muted-foreground">{{ KIND_LABEL[record.kind] ?? record.kind }}</span>
                   <Badge
                     v-if="record.conflicting_family"
                     variant="outline"
@@ -257,7 +257,7 @@ watch(
           </div>
           <ul class="divide-y divide-border-subtle" aria-label="Audit record conflicts">
             <li v-for="conflict in conflicts" :key="conflict.digest" class="grid gap-1 py-2 text-xs sm:grid-cols-[6rem_1fr]">
-              <Badge variant="outline" size="sm" class="w-fit">{{ conflict.kind }}</Badge>
+              <span class="w-fit text-xs font-normal text-muted-foreground">{{ conflict.kind }}</span>
               <div class="space-y-0.5 text-muted-foreground">
                 <p :title="conflict.digest">Refused digest <span class="font-mono">{{ truncateMiddle(conflict.digest) }}</span></p>
                 <p :title="conflict.retained">Retained digest <span class="font-mono">{{ truncateMiddle(conflict.retained) }}</span></p>

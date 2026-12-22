@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed, watch, type Component } from 'vue'
-import Badge from '@/components/ui/Badge.vue'
 import ListPager from '@/components/ui/ListPager.vue'
 import EntityFieldList from '@/components/metadata/EntityFieldList.vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
@@ -64,10 +63,10 @@ function timeLabel(iso: string): string {
         <div class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
           <component :is="iconOf(entity.kind)" class="h-4 w-4 shrink-0 text-primary/70" />
           <h3 class="min-w-0 truncate text-sm font-semibold text-foreground" :title="entity.id">{{ entity.name }}</h3>
-          <Badge v-if="entity.profileLabel" variant="royal" size="sm">{{ entity.profileLabel }}</Badge>
+          <span v-if="entity.profileLabel" class="text-xs font-normal text-muted-foreground">{{ entity.profileLabel }}</span>
           <span v-if="entity.types.length" class="font-mono text-xs text-muted-foreground/70">{{ entity.types.join(' · ') }}</span>
           <span v-if="entity.relations.length" class="ml-auto flex shrink-0 flex-wrap gap-1">
-            <Badge v-for="relation in entity.relations" :key="relation" variant="outline" size="sm">{{ relation }}</Badge>
+            <span v-for="relation in entity.relations" :key="relation" class="text-xs font-normal text-muted-foreground">{{ relation }}</span>
           </span>
         </div>
 

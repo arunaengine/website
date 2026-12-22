@@ -102,8 +102,7 @@ const KIND_OPTIONS: KindOption[] = [
     value: 'Management',
     title: 'Management',
     description: 'Full realm control. Use only for infrastructure you operate yourself.',
-    badgeLabel: 'highest trust',
-    badgeVariant: 'royal',
+    badgeLabel: 'Highest trust',
     warning:
       "Receives a wrapped copy of the realm's private key during bootstrap. Only onboard infrastructure you control and trust completely.",
   },
@@ -112,8 +111,7 @@ const KIND_OPTIONS: KindOption[] = [
     title: 'Storage',
     description:
       'Stores and replicates data as a realm member. Gets a delegated signature, never the realm key.',
-    badgeLabel: 'storage member',
-    badgeVariant: 'sky',
+    badgeLabel: 'Storage member',
   },
 ]
 

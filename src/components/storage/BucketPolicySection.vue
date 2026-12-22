@@ -3,7 +3,6 @@
 // observed about existing objects lives in the compliance surface below. Each node
 // keeps the default of its own copy; a distributed bucket gets it on every member.
 import { computed, ref, watch } from 'vue'
-import Badge from '@/components/ui/Badge.vue'
 import Button from '@/components/ui/Button.vue'
 import Dialog from '@/components/ui/Dialog.vue'
 import DialogContent from '@/components/ui/DialogContent.vue'
@@ -267,7 +266,7 @@ function onPublished(policy: PolicyResponse) {
                 {{ policyName(policy) || 'Unnamed reference' }}
               </p>
               <p class="text-xs text-muted-foreground">
-                <Badge v-if="ownerBadge(policy)" variant="outline" size="sm">{{ ownerBadge(policy) }}</Badge>
+                <span v-if="ownerBadge(policy)" class="text-xs font-normal text-muted-foreground">{{ ownerBadge(policy) }}</span>
                 <span v-else>Owner not reported by this node</span>
               </p>
             </div>

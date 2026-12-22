@@ -3,7 +3,6 @@
 // node without the route or a reader without access shows no row.
 import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
-import Badge from '@/components/ui/Badge.vue'
 import Button from '@/components/ui/Button.vue'
 import Dialog from '@/components/ui/Dialog.vue'
 import DialogContent from '@/components/ui/DialogContent.vue'
@@ -92,7 +91,7 @@ async function save() {
   <div v-if="location" class="flex flex-wrap items-center justify-between gap-3 border-t border-border-subtle px-5 py-4">
     <div class="min-w-0">
       <h3 class="flex items-center gap-2 text-sm font-medium text-foreground">
-        Storage location <Badge v-if="isDefault" size="sm" variant="outline">Default</Badge>
+        Storage location <span v-if="isDefault" class="text-xs font-normal text-muted-foreground">Default</span>
       </h3>
       <p class="mt-1 text-xs text-muted-foreground">
         Files of this dataset are stored in

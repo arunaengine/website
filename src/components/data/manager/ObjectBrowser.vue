@@ -731,7 +731,7 @@ async function onDrop(event: DragEvent) {
           <span v-if="showStorageButton" data-tour="bucket-settings" class="inline-flex">
             <Button variant="ghost" size="sm" aria-label="Bucket settings" title="Bucket settings" @click="openBucketSettings">
               <Settings class="h-4 w-4" /><span :class="toolbarLabel">Settings</span>
-              <span v-if="storageCount" class="tabular-nums text-muted-foreground">{{ storageCount }}</span>
+              <span v-if="storageCount" :class="toolbarLabel" class="tabular-nums text-muted-foreground">{{ storageCount }}</span>
             </Button>
           </span>
         </template>
@@ -1112,7 +1112,7 @@ async function onDrop(event: DragEvent) {
                     </button>
                     <span class="hidden text-xs tabular-nums text-muted-foreground @max-[600px]:block">{{ fileFacts(object) }}</span>
                   </span>
-                  <Badge v-if="isNotebook(object)" variant="royal" size="sm" class="shrink-0">Notebook</Badge>
+                  <span v-if="isNotebook(object)" class="shrink-0 text-xs font-normal text-muted-foreground">Notebook</span>
                   <Badge v-if="originUnknown(object.key)" variant="outline" size="sm" class="shrink-0" title="Not known yet whether this run wrote this file">
                     Origin unknown
                   </Badge>

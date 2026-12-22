@@ -3,7 +3,6 @@
 // saved workflow version, from files, or from a Git repository. Each tool can go onto the
 // canvas, and all of them into the group's tool catalog.
 import { computed, ref, shallowRef, watch } from 'vue'
-import Badge from '@/components/ui/Badge.vue'
 import Button from '@/components/ui/Button.vue'
 import DetailDialog from '@/components/ui/DetailDialog.vue'
 import DialogDescription from '@/components/ui/DialogDescription.vue'
@@ -235,7 +234,7 @@ const pager = usePagedList(tools)
                 <p class="truncate text-xs font-medium text-foreground">{{ tool.title }}</p>
                 <p class="truncate font-mono text-[11px] text-muted-foreground">{{ tool.tool_id }}@{{ tool.version }}</p>
               </div>
-              <Badge v-if="tool.language" variant="secondary" size="sm">{{ languageLabel(tool.language) }}</Badge>
+              <span v-if="tool.language" class="text-xs font-normal text-muted-foreground">{{ languageLabel(tool.language) }}</span>
               <Button v-if="canAdd" variant="outline" size="sm" class="h-7 px-2 text-xs" @click="emit('add', tool)">Add to canvas</Button>
             </li>
           </ul>

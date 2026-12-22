@@ -177,8 +177,8 @@ function rowEditable(row: BuilderRow): boolean {
             <tr v-for="row in basket.rows.value" :key="row.id" class="border-t border-border-subtle align-top">
               <td class="px-3 py-2">
                 <div class="flex items-center gap-2">
-                  <Badge variant="secondary" size="sm">{{ kindLabel[row.sourceKind] }}</Badge>
-                  <Badge v-if="row.isPrefix" variant="outline" size="sm">folder</Badge>
+                  <span class="text-xs font-normal text-muted-foreground">{{ kindLabel[row.sourceKind] }}</span>
+                  <span v-if="row.isPrefix" class="text-xs font-normal text-muted-foreground">folder</span>
                   <span class="min-w-0 truncate font-mono text-xs" :title="row.source">{{ row.source }}</span>
                 </div>
                 <Select

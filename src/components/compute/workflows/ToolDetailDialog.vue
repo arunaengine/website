@@ -2,7 +2,6 @@
 // One tool of the catalog in the shared centered modal: what it is, its image, ports and
 // parameters, and the tools of the group that can read one of its outputs, each one click away.
 import { computed, ref, shallowRef, watch } from 'vue'
-import Badge from '@/components/ui/Badge.vue'
 import Button from '@/components/ui/Button.vue'
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
 import DetailDialog from '@/components/ui/DetailDialog.vue'
@@ -158,7 +157,7 @@ watch(() => [props.open, props.tool?.tool_id, props.tool?.version, props.groupId
           <li v-for="port in tool.inputs" :key="port.name" class="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-1.5">
             <span class="font-medium text-foreground">{{ port.title || port.name }}</span>
             <span class="text-muted-foreground">{{ kindText(port.kind) }}<template v-if="port.formats?.length">, {{ formats(port.formats) }}</template></span>
-            <Badge variant="outline" size="sm" class="ml-auto">{{ port.required === false ? 'Optional' : 'Required' }}</Badge>
+            <span class="ml-auto text-xs font-normal text-muted-foreground">{{ port.required === false ? 'Optional' : 'Required' }}</span>
           </li>
         </ul>
       </section>

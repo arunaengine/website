@@ -3,7 +3,6 @@
 // kept in step. A bucket page hands its own bucket in; other pages leave it
 // open to pick. Only a bucket asked for through New bucket is created, by the link.
 import { computed, ref, watch } from 'vue'
-import Badge from '@/components/ui/Badge.vue'
 import Button from '@/components/ui/Button.vue'
 import Input from '@/components/ui/Input.vue'
 import Switch from '@/components/ui/Switch.vue'
@@ -230,7 +229,7 @@ async function submit(): Promise<void> {
             <Boxes class="h-3.5 w-3.5 shrink-0 text-primary" />
             <span class="font-mono text-foreground">{{ chosen.bucket }}</span>
             <span class="text-muted-foreground">on {{ placeOf(chosen.nodeId) }}</span>
-            <Badge v-if="chosen.isNew" variant="outline" size="sm">new</Badge>
+            <span v-if="chosen.isNew" class="text-xs font-normal text-muted-foreground">new</span>
             <button type="button" class="ml-auto text-primary hover:underline" @click="pickAnother">Pick another</button>
           </div>
           <template v-else>

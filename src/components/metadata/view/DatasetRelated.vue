@@ -4,7 +4,6 @@
 // plain external IRIs.
 import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
-import Badge from '@/components/ui/Badge.vue'
 import ExternalLink from '@/components/ui/ExternalLink.vue'
 import ListPager from '@/components/ui/ListPager.vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
@@ -108,7 +107,7 @@ watch(relatedDocs, (rows) => {
             :title="row.iri"
           />
           <span v-else class="min-w-0 truncate text-muted-foreground" :title="row.iri">{{ row.label }}</span>
-          <Badge variant="outline" size="sm" class="shrink-0">{{ row.documentId ? 'in portal' : 'external' }}</Badge>
+          <span class="shrink-0 text-xs font-normal text-muted-foreground">{{ row.documentId ? 'in portal' : 'external' }}</span>
         </li>
       </ul>
       <ListPager v-if="paged" v-model:page="page" v-model:page-size="pageSize" :total="total" class="border-t border-border-subtle" />

@@ -2,7 +2,6 @@
 // One dataset as a card: type tile, title, type pill and run outcome, star, description and facts.
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
-import Badge from '@/components/ui/Badge.vue'
 import CrateTypeBadge from '@/components/datasets/CrateTypeBadge.vue'
 import DatasetFactGrid from '@/components/datasets/DatasetFactGrid.vue'
 import DatasetTile from '@/components/datasets/DatasetTile.vue'
@@ -37,7 +36,7 @@ const type = computed(() => crateTypeOf(props.doc))
       </div>
     </div>
     <p v-if="doc.description" class="line-clamp-2 text-[13px] leading-[18px] text-muted-foreground">{{ doc.description }}</p>
-    <Badge v-if="score !== undefined" variant="outline" size="sm" class="w-fit">Score {{ score.toFixed(2) }}</Badge>
+    <span v-if="score !== undefined" class="w-fit text-xs font-normal text-muted-foreground">Score {{ score.toFixed(2) }}</span>
     <div class="mt-auto"><DatasetFactGrid :doc="doc" /></div>
   </div>
 </template>

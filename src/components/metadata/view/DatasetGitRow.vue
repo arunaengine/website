@@ -9,7 +9,6 @@ const ANSWER_TTL_MS = 60_000
 // The Git commands of a dataset's repository. Nothing shows until the node answers;
 // a node without Git or a reader without access shows no row.
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
-import Badge from '@/components/ui/Badge.vue'
 import CopyButton from '@/components/ui/CopyButton.vue'
 import DocsLink from '@/components/ui/DocsLink.vue'
 import Notice from '@/components/ui/Notice.vue'
@@ -89,7 +88,7 @@ watch(
 <template>
   <div v-if="cloneUrl" class="space-y-2 border-t border-border-subtle px-5 py-4">
     <h3 class="flex items-center gap-2 text-sm font-medium text-foreground">
-      Git repository <Badge v-if="layout" size="sm" variant="outline">{{ layout }}</Badge>
+      Git repository <span v-if="layout" class="text-xs font-normal text-muted-foreground">{{ layout }}</span>
       <Spinner v-if="pending" label="Updating snapshot" show-label class="font-normal" />
     </h3>
     <p class="text-xs text-muted-foreground">

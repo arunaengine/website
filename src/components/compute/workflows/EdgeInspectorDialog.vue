@@ -109,7 +109,7 @@ const FIT_VARIANT = { fits: 'success', unknown: 'warn', does_not_fit: 'destructi
           <p class="text-xs text-muted-foreground">Cardinality: {{ end.value?.cardinality ?? 'one' }}</p>
           <ul v-if="end.value?.formats.length" class="space-y-0.5 text-xs">
             <li v-for="format in end.value.formats" :key="format" class="flex flex-wrap items-center gap-1.5">
-              <Badge variant="outline" size="sm">{{ formatLabel(format, edam) }}</Badge>
+              <span class="text-xs font-normal text-muted-foreground">{{ formatLabel(format, edam) }}</span>
               <ExternalLink :href="termIri(format)" :label="termId(format)" class="truncate font-mono text-[11px]" />
             </li>
           </ul>

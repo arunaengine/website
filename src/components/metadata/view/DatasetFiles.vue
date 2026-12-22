@@ -7,7 +7,6 @@ import { RouterLink } from 'vue-router'
 import ReferencedBy from '@/components/data/ReferencedBy.vue'
 import VersionActions from '@/components/metadata/view/VersionActions.vue'
 import NodeChips from '@/components/nodes/NodeChips.vue'
-import Badge from '@/components/ui/Badge.vue'
 import Button from '@/components/ui/Button.vue'
 import DropdownMenu from '@/components/ui/DropdownMenu.vue'
 import DropdownMenuContent from '@/components/ui/DropdownMenuContent.vue'
@@ -330,7 +329,7 @@ function openPreview(row: DataEntity) {
                       class="min-w-0 truncate text-left underline decoration-border underline-offset-4 hover:decoration-foreground"
                       @click="emit('info', row.id)"
                     >{{ row.name }}</button>
-                    <Badge v-if="externalHost(row)" variant="outline" size="sm" :title="`Kept at ${externalHost(row)}`">External</Badge>
+                    <span v-if="externalHost(row)" :title="`Kept at ${externalHost(row)}`" class="text-xs font-normal text-muted-foreground">External</span>
                   </span>
                   <span v-if="sizeOf(row)" class="block text-xs tabular-nums text-muted-foreground sm:hidden" :style="{ paddingLeft: `${4 + row.depth * 1.5}rem` }">{{ sizeOf(row) }}</span>
                   <span v-if="partOf(row)?.problem" class="block text-xs text-muted-foreground" :style="{ paddingLeft: `${3.75 + row.depth * 1.5}rem` }">{{ partOf(row)!.problem }}</span>

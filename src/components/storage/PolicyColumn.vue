@@ -3,7 +3,6 @@
 // it says where a copy MAY be, never where one is.
 import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
-import Badge from '@/components/ui/Badge.vue'
 import DocsLink from '@/components/ui/DocsLink.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
 import { useAruna } from '@/composables/useAruna'
@@ -74,7 +73,7 @@ function label(policy: PolicyRefBody): string {
       <ul class="space-y-1">
         <li v-for="policy in policies" :key="`${policy.policy_id}:${policy.digest}`" class="text-xs text-foreground">
           {{ label(policy) }}
-          <Badge v-if="owner(policy)" variant="outline" size="sm" class="ml-1">{{ owner(policy) }}</Badge>
+          <span v-if="owner(policy)" class="ml-1 text-xs font-normal text-muted-foreground">{{ owner(policy) }}</span>
         </li>
       </ul>
       <p class="text-xs text-muted-foreground">

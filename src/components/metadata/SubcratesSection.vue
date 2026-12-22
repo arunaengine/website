@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
-import Badge from '@/components/ui/Badge.vue'
 import Button from '@/components/ui/Button.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import ExternalLink from '@/components/ui/ExternalLink.vue'
@@ -76,7 +75,7 @@ function displayName(link: SubcrateLink): string {
   <section>
     <SectionHeading title="Linked datasets" :icon="Layers" :count="links.length ? String(links.length) : undefined">
       <template #actions>
-        <Badge v-if="isProject" variant="outline" size="sm">Project dataset</Badge>
+        <span v-if="isProject" class="text-xs font-normal text-muted-foreground">Project dataset</span>
         <Button v-if="canWrite" as-child variant="outline" size="sm">
           <RouterLink :to="{ name: 'dataset-edit', params: { id: documentId } }">
             <Pencil class="size-3.5" /> Edit
@@ -103,7 +102,7 @@ function displayName(link: SubcrateLink): string {
               <span class="block truncate font-mono text-xs text-muted-foreground" :title="link.identifier || link.iri">{{ link.identifier || link.iri }}</span>
             </div>
           </div>
-          <Badge variant="outline" size="sm">{{ resolveDocumentId(link) ? 'linked' : 'external' }}</Badge>
+          <span class="text-xs font-normal text-muted-foreground">{{ resolveDocumentId(link) ? 'linked' : 'external' }}</span>
         </li>
       </ul>
       <EmptyState

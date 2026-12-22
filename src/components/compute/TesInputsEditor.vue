@@ -2,7 +2,6 @@
 import { computed, ref } from 'vue'
 import Button from '@/components/ui/Button.vue'
 import Input from '@/components/ui/Input.vue'
-import Badge from '@/components/ui/Badge.vue'
 import InputLocalityHint from '@/components/compute/InputLocalityHint.vue'
 import { useRealmNodes } from '@/composables/useRealmNodes'
 import { groupInputs, type InputGroup } from '@/lib/fileGroups'
@@ -92,7 +91,7 @@ function removeGroup(group: InputGroup<Picked>) {
             </button>
             <div v-if="row.files.group.nodeId && !isLocalNode(row.files.group.nodeId)" class="truncate pl-5 text-xs text-muted-foreground">on {{ displayName(row.files.group.nodeId) }}</div>
           </div>
-          <Badge variant="outline">FOLDER</Badge>
+          <span class="text-xs font-normal text-muted-foreground">Folder</span>
           <div class="w-full truncate font-mono text-xs text-muted-foreground sm:w-64">{{ row.files.mount }}</div>
         </div>
         <Button variant="ghost" size="icon-sm" class="self-center" :disabled="disabled" aria-label="Remove these inputs" @click="removeGroup(row.files)"><X class="h-4 w-4" /></Button>
@@ -108,7 +107,7 @@ function removeGroup(group: InputGroup<Picked>) {
                 <span v-else class="shrink-0 text-muted-foreground">{{ row.entry.files.length }} file{{ row.entry.files.length === 1 ? '' : 's' }}</span>
               </div>
             </div>
-            <Badge variant="outline">FOLDER</Badge>
+            <span class="text-xs font-normal text-muted-foreground">Folder</span>
             <div class="w-full sm:w-64">
               <Input
                 :model-value="row.entry.basePath"
@@ -124,7 +123,7 @@ function removeGroup(group: InputGroup<Picked>) {
               <div class="truncate font-mono text-xs text-foreground" :title="row.entry.url">{{ inputPlace(row.entry.url || '').text }}</div>
               <div v-if="nodeOf(row.entry.url || '')" class="truncate text-xs text-muted-foreground">on {{ nodeOf(row.entry.url || '') }}</div>
             </div>
-            <Badge variant="outline">FILE</Badge>
+            <span class="text-xs font-normal text-muted-foreground">File</span>
             <div class="w-full sm:w-64">
               <Input
                 :model-value="row.entry.path"

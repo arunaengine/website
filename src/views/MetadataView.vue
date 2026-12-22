@@ -328,7 +328,7 @@ function jumpTo(entityId: string) {
             <span v-if="current || fetchedSummary" class="ml-1 inline-flex flex-wrap items-center gap-2 align-middle font-sans tracking-normal">
               <CrateTypeBadge v-if="current" :type="crateType" :crate="currentCrate" />
               <StatusPill v-if="runStateLabel" :state="runStateLabel" />
-              <Badge v-if="projectCrate" variant="outline">Project dataset</Badge>
+              <span v-if="projectCrate" class="text-xs font-normal text-muted-foreground">Project dataset</span>
               <button v-if="published.length" type="button" class="rounded-full" aria-label="Published. Show where this dataset is published" @click="showPublished = true">
                 <Badge variant="success" class="cursor-pointer hover:opacity-80">Published</Badge>
               </button>

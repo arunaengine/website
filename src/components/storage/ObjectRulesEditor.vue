@@ -3,7 +3,6 @@
 // that carries exactly the chosen set; the versions before it keep theirs.
 import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
-import Badge from '@/components/ui/Badge.vue'
 import Button from '@/components/ui/Button.vue'
 import Dialog from '@/components/ui/Dialog.vue'
 import DialogContent from '@/components/ui/DialogContent.vue'
@@ -266,9 +265,9 @@ async function save() {
               >
                 <span class="min-w-0 truncate text-foreground">
                   {{ policyName(policy) }}
-                  <Badge v-if="ownerLabel(policy)" variant="outline" size="sm" class="ml-1">
+                  <span v-if="ownerLabel(policy)" class="ml-1 text-xs font-normal text-muted-foreground">
                     {{ ownerLabel(policy) }}
-                  </Badge>
+                  </span>
                 </span>
                 <Button
                   variant="ghost"

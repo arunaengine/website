@@ -1,7 +1,6 @@
 <script setup lang="ts">
 // Dataset hits for the active query, and the cursor pager that walks them.
 import { RouterLink } from 'vue-router'
-import Badge from '@/components/ui/Badge.vue'
 import Button from '@/components/ui/Button.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import ErrorPanel from '@/components/ui/ErrorPanel.vue'
@@ -92,7 +91,7 @@ const { realm } = useAruna()
           <div class="mt-auto flex items-center justify-between gap-2 text-xs text-muted-foreground">
             <span class="truncate font-mono">{{ truncateMiddle(line.hit.document_id) }}</span>
             <div class="flex shrink-0 items-center gap-1.5">
-              <Badge v-if="textQuery" variant="outline" size="sm">score {{ line.hit.score.toFixed(2) }}</Badge>
+              <span v-if="textQuery" class="text-xs font-normal text-muted-foreground">Score {{ line.hit.score.toFixed(2) }}</span>
               <span class="truncate">{{ groupNames.get(line.hit.group_id) ?? truncateMiddle(line.hit.group_id) }}</span>
             </div>
           </div>

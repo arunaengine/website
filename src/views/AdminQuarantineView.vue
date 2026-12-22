@@ -346,7 +346,7 @@ async function runPrunePass() {
                 class="border-b border-border-subtle last:border-b-0 hover:bg-muted/40"
               >
                 <td class="px-5 py-3">
-                  <Badge v-if="record.family" variant="secondary" class="font-mono">{{ record.family }}</Badge>
+                  <span v-if="record.family" class="font-mono text-xs font-normal text-muted-foreground">{{ record.family }}</span>
                   <span v-else class="text-muted-foreground" title="The payload never decoded into an event.">undecoded</span>
                 </td>
                 <td class="max-w-56 px-5 py-3">

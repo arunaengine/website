@@ -61,9 +61,9 @@ async function createOtherRelationships() {
     <div class="flex flex-wrap items-center gap-2 text-xs">
       <span class="font-medium text-foreground">Browsing</span>
       <span class="font-mono">{{ sourceBucket }}</span>
-      <Badge v-if="sourceNodeId" variant="outline" size="sm" :title="sourceNodeId">
+      <span v-if="sourceNodeId" :title="sourceNodeId" class="text-xs font-normal text-muted-foreground">
         on {{ realmNodes.displayName(sourceNodeId) }}
-      </Badge>
+      </span>
       <div class="ml-auto flex items-center gap-1.5">
         <label class="text-xs text-muted-foreground">Add as</label>
         <Select v-model="otherDefaultMode" :options="OTHER_MODE_OPTIONS" class="h-8 w-36 text-xs" />
@@ -92,13 +92,13 @@ async function createOtherRelationships() {
     <ul class="divide-y divide-border-subtle">
       <li v-for="row in otherRows" :key="row.id" class="space-y-1 px-3 py-2">
         <div class="flex items-center gap-2 text-xs">
-          <Badge v-if="row.isPrefix" variant="outline" size="sm" class="shrink-0">folder</Badge>
+          <span v-if="row.isPrefix" class="shrink-0 text-xs font-normal text-muted-foreground">folder</span>
           <span class="min-w-0 truncate font-mono" :title="`${row.bucket}/${row.sourcePrefix}`">
             {{ row.bucket }}/{{ row.sourcePrefix }}
           </span>
-          <Badge v-if="row.nodeId" variant="outline" size="sm" class="shrink-0" :title="row.nodeId">
+          <span v-if="row.nodeId" :title="row.nodeId" class="shrink-0 text-xs font-normal text-muted-foreground">
             on {{ realmNodes.displayName(row.nodeId) }}
-          </Badge>
+          </span>
           <div class="ml-auto flex shrink-0 items-center gap-1.5">
             <Select
               v-if="row.state === 'ready' || row.state === 'error'"
@@ -108,7 +108,7 @@ async function createOtherRelationships() {
               :aria-label="`Import mode for ${row.sourcePrefix}`"
               @update:model-value="(v: string) => (row.mode = v as OtherMode)"
             />
-            <Badge v-else variant="outline" size="sm">{{ row.mode === 'once' ? 'Copy (once)' : 'Reference' }}</Badge>
+            <span v-else class="text-xs font-normal text-muted-foreground">{{ row.mode === 'once' ? 'Copy (once)' : 'Reference' }}</span>
             <Spinner v-if="row.state === 'creating'" label="Creating the import" class="text-primary" />
             <Badge v-else-if="row.state === 'done'" :variant="stateVariant('done')" size="sm">created</Badge>
             <Badge v-else-if="row.state === 'error'" :variant="stateVariant('failed')" size="sm">failed</Badge>

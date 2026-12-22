@@ -583,7 +583,7 @@ const isEmpty = computed(
             </span>
             <Button size="sm" :disabled="!selectedList.length" @click="addSelected">
               Add {{ selectedList.length || '' }}
-              <Badge v-if="selectedFolderCount" variant="outline" size="sm" class="ml-1">incl. folders</Badge>
+              <span v-if="selectedFolderCount" class="ml-1 text-xs font-normal text-muted-foreground">incl. folders</span>
             </Button>
           </div>
         </template>

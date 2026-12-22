@@ -3,7 +3,6 @@
 // match on. They were set when the node joined; changing one makes that node
 // re-check every copy it holds.
 import { computed, ref, watch } from 'vue'
-import Badge from '@/components/ui/Badge.vue'
 import Button from '@/components/ui/Button.vue'
 import Input from '@/components/ui/Input.vue'
 import Notice from '@/components/ui/Notice.vue'
@@ -94,7 +93,7 @@ async function save() {
   <section class="surface">
     <header class="flex items-center gap-2 border-b border-border-subtle px-5 py-4">
       <h2 class="font-display text-sm font-semibold text-aruna-navy">Node attributes</h2>
-      <Badge variant="outline" size="sm">Matched by placement policies</Badge>
+      <span class="text-xs font-normal text-muted-foreground">Matched by placement policies</span>
     </header>
 
     <div class="space-y-4 px-5 py-4">
