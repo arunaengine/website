@@ -6,6 +6,7 @@ import DialogFooter from '@/components/ui/DialogFooter.vue'
 import DialogDescription from '@/components/ui/DialogDescription.vue'
 import DialogContent from '@/components/ui/DialogContent.vue'
 import Dialog from '@/components/ui/Dialog.vue'
+import EmptyState from '@/components/ui/EmptyState.vue'
 import Button from '@/components/ui/Button.vue'
 import DropdownMenu from '@/components/ui/DropdownMenu.vue'
 import DropdownMenuContent from '@/components/ui/DropdownMenuContent.vue'
@@ -21,7 +22,7 @@ import CopyButton from '@/components/ui/CopyButton.vue'
 import Spinner from '@/components/ui/Spinner.vue'
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
 import { computed, ref, watch } from 'vue'
-import { Ellipsis, ArrowRight, KeyRound, ShieldCheck, UserMinus, UserPlus, X } from '@lucide/vue'
+import { Ellipsis, ArrowRight, KeyRound, ShieldCheck, UserMinus, UserPlus, Users, X } from '@lucide/vue'
 import { useUserPicker } from '@/composables/useUserPicker'
 import { useAruna } from '@/composables/useAruna'
 import { useUserDirectory } from '@/composables/useUserDirectory'
@@ -67,6 +68,8 @@ function displayName(member: GroupMember): string {
 function shortId(userId: string): string {
   return shortUserId(userId, memberIdList.value)
 }
+
+const roleClass = (role: GroupMember['roles'][number]) => (role.name.toLowerCase() === 'admin' ? 'font-medium text-tone-navy' : 'text-muted-foreground')
 
 function attribute(member: GroupMember, key: string): string | undefined {
   const value = cachedUser(member.user_id)?.attributes[key]
@@ -221,15 +224,14 @@ watch(() => props.members.length, (count) => {
     <table class="data-table data-table-tall">
       <thead>
         <tr>
-          <th scope="col" class="px-5 py-2 text-left font-semibold">Member</th>
-          <th scope="col" class="px-5 py-2 text-left font-semibold">Role</th>
-          <th scope="col" class="px-5 py-2 text-left font-semibold max-md:hidden">User ID</th>
+          <th scope="col" class="px-5! sm:w-1/2">Member</th>
+          <th scope="col" class="px-5! max-sm:hidden">Role</th>
           <th v-if="canManage" scope="col"><span class="sr-only">Actions</span></th>
         </tr>
       </thead>
       <tbody>
         <tr v-for="member in shownMembers" :key="member.user_id">
-          <td class="px-5 py-2.5">
+          <td class="px-5!">
             <div class="flex items-center gap-3">
               <PersonAvatar :id="member.user_id" :name="displayName(member)" />
               <div class="min-w-0">
@@ -275,22 +277,25 @@ watch(() => props.members.length, (count) => {
                     </div>
                   </template>
                 </Popover>
-                <div v-if="attribute(member, 'affiliation') || attribute(member, 'email')" class="truncate text-xs text-muted-foreground">{{ attribute(member, 'affiliation') || attribute(member, 'email') }}</div>
-                <div v-else class="truncate font-mono text-xs text-muted-foreground md:hidden" :title="member.user_id">{{ shortId(member.user_id) }}</div>
+                <div class="flex flex-wrap items-center gap-x-3 type-secondary">
+                  <span v-if="attribute(member, 'affiliation') || attribute(member, 'email')" class="min-w-0 truncate">{{ attribute(member, 'affiliation') || attribute(member, 'email') }}</span>
+                  <span class="inline-flex items-center gap-0.5 font-mono text-xs" :title="member.user_id">{{ shortId(member.user_id) }}<CopyButton :value="member.user_id" label="Copy user ID" class="-my-1" /></span>
+                </div>
+                <!-- A phone has no room for a role column. -->
+                <div class="flex flex-wrap gap-x-3 sm:hidden"><span v-for="role in member.roles" :key="role.role_id" class="inline-block text-[13px] leading-[18px] first-letter:uppercase" :class="roleClass(role)">{{ role.name }}</span></div>
               </div>
             </div>
           </td>
-          <td class="px-5 py-2.5">
-            <div class="flex flex-wrap gap-1.5">
-              <span v-for="role in member.roles" :key="role.role_id" class="inline-block text-[13px] first-letter:uppercase" :class="role.name.toLowerCase() === 'admin' ? 'font-medium text-tone-navy' : 'text-muted-foreground'">{{ role.name }}</span>
+          <td class="px-5! max-sm:hidden">
+            <div class="flex flex-wrap gap-x-3 gap-y-1">
+              <span v-for="role in member.roles" :key="role.role_id" class="inline-block first-letter:uppercase" :class="roleClass(role)">{{ role.name }}</span>
             </div>
           </td>
-          <td class="px-5 py-2.5 max-md:hidden"><span class="inline-flex items-center gap-1 font-mono text-xs text-muted-foreground" :title="member.user_id">{{ shortId(member.user_id) }} <CopyButton :value="member.user_id" label="Copy user ID" /></span></td>
-          <td v-if="canManage" class="w-12 py-2.5 pr-3 text-right">
+          <td v-if="canManage" class="w-12 pr-3! text-right">
             <Spinner v-if="granting === member.user_id || changing(member)" label="Changing the member" class="mr-2" />
             <DropdownMenu v-else-if="!saving && granting === null && removing === null">
               <DropdownMenuTrigger as-child>
-                <Button variant="outline" size="icon-sm" :aria-label="`Actions for ${displayName(member)}`" :title="`Actions for ${displayName(member)}`"><Ellipsis class="h-4 w-4" /></Button>
+                <Button variant="ghost" size="icon-sm" class="text-muted-foreground" :aria-label="`Actions for ${displayName(member)}`" :title="`Actions for ${displayName(member)}`"><Ellipsis class="h-4 w-4" /></Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" class="w-56">
                 <DropdownMenuItem v-if="adminRoleId && !isAdmin(member)" @click="makeAdmin(member)"><ShieldCheck class="h-3.5 w-3.5" /> Make admin</DropdownMenuItem>
@@ -302,7 +307,7 @@ watch(() => props.members.length, (count) => {
           </td>
         </tr>
         <tr v-if="!members.length">
-          <td :colspan="canManage ? 4 : 3" class="px-5 py-6 text-center text-xs text-muted-foreground">No members.</td>
+          <td :colspan="canManage ? 3 : 2" class="p-0!"><EmptyState compact bare :icon="Users" title="No members" /></td>
         </tr>
       </tbody>
     </table>
@@ -323,7 +328,7 @@ watch(() => props.members.length, (count) => {
     />
 
     <Dialog v-if="canManage" :open="adding" @update:open="(open: boolean) => emit('update:adding', open)">
-      <DialogContent class="max-w-lg">
+      <DialogContent class="max-w-md">
         <DialogHeader>
           <DialogTitle :icon="UserPlus">Add member</DialogTitle>
           <DialogDescription class="sr-only">A member works with the data, datasets and runs of the group, as far as the role allows.</DialogDescription>

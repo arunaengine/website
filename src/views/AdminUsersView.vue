@@ -28,7 +28,7 @@ import { refreshContext, sessionEpoch } from '@/composables/aruna/state'
 import { useAruna } from '@/composables/useAruna'
 import { useAuth } from '@/composables/useAuth'
 import { useRefresh } from '@/composables/useRefresh'
-import { errorMessage, truncateMiddle } from '@/lib/utils'
+import { errorMessage, truncateMiddle, shortUserId } from '@/lib/utils'
 import { DEACTIVATED_ATTRIBUTE, revokeUserTokens, setAccountActive, setRealmAdmin, type ApiUser } from '@/lib/api'
 import { useDebounceFn } from '@vueuse/core'
 import { Ban, ChevronLeft, ChevronRight, Ellipsis, KeyRound, Search, ShieldCheck, ShieldOff, UserCheck, UserRound, Users, UserSearch } from '@lucide/vue'
@@ -96,6 +96,14 @@ watch(sessionEpoch, () => (knownAdmins.value = null))
 function realmAdmin(userId: string): boolean | null {
   if (knownAdmins.value) return knownAdmins.value.includes(userId)
   return userId === currentUser.value?.id ? true : null
+}
+
+// The node names its admins only after a change here, so until then the role is not known.
+function roleOf(userId: string): { word: string; class: string; why?: string } {
+  const admin = realmAdmin(userId)
+  if (admin) return { word: 'Realm admin', class: 'font-medium text-tone-navy' }
+  if (admin === false) return { word: 'Member', class: 'text-muted-foreground' }
+  return { word: 'Unknown', class: 'text-muted-foreground', why: 'This node does not say whether this person is a realm admin.' }
 }
 
 /** Whom the question asks about: realm admin rights reach every group and node, so a click alone gives none. */
@@ -394,48 +402,49 @@ const sharedGroups = computed(() => {
         </EmptyState>
 
         <div v-else class="relative overflow-x-auto">
-          <table class="data-table">
+          <table class="data-table data-table-tall">
             <caption class="sr-only">Realm users</caption>
             <thead>
               <tr>
-                <th scope="col" class="px-5 py-2.5 font-medium sm:min-w-56">Name</th>
-                <th v-if="isRealmAdmin" scope="col" class="whitespace-nowrap px-5 py-2.5 font-medium">Realm role</th>
-                <th scope="col" class="px-5 py-2.5 font-medium max-lg:hidden">Linked accounts</th>
-                <th scope="col" class="px-5 py-2.5 font-medium max-lg:hidden">Affiliation</th>
-                <th scope="col" class="px-5 py-2.5 text-right font-medium"><span class="sr-only">Actions</span></th>
+                <th scope="col" class="px-5! sm:w-2/5 sm:min-w-56">Name</th>
+                <th v-if="isRealmAdmin" scope="col" class="whitespace-nowrap px-5! max-sm:hidden">Realm role</th>
+                <th scope="col" class="px-5! max-lg:hidden">Linked accounts</th>
+                <th scope="col" class="px-5! max-lg:hidden">Affiliation</th>
+                <th scope="col" class="w-12"><span class="sr-only">Actions</span></th>
               </tr>
             </thead>
             <tbody>
               <tr
                 v-for="row in visibleRows"
                 :key="row.user.user_id"
-                class="cursor-pointer border-b border-border-subtle last:border-b-0 hover:bg-muted/40"
+                class="cursor-pointer"
                 @click="inspect(row)"
               >
-                <td class="px-5 py-3">
+                <td class="px-5!">
                   <span class="flex items-center gap-3">
                     <PersonAvatar :id="row.user.user_id" :name="row.user.name" />
                     <span class="min-w-0">
                       <RouterLink :to="{ name: 'user', params: { id: row.user.user_id } }" class="block font-medium text-foreground hover:underline" @click.stop>{{ row.user.name || 'Unnamed user' }}</RouterLink>
-                      <span v-if="row.user.attributes?.email" class="block text-xs text-muted-foreground" :title="row.user.user_id">{{ row.user.attributes.email }}</span>
-                      <span v-else class="block whitespace-nowrap font-mono text-xs text-muted-foreground" :title="row.user.user_id">{{ truncateMiddle(row.user.user_id, 6, 6) }}</span>
+                      <span class="flex flex-wrap items-center gap-x-3 type-secondary">
+                        <span v-if="row.user.attributes?.email" class="min-w-0 break-all">{{ row.user.attributes.email }}</span>
+                        <span class="inline-flex items-center gap-0.5 font-mono text-xs" :class="row.user.attributes?.email ? 'max-sm:hidden' : ''" :title="row.user.user_id" @click.stop>{{ shortUserId(row.user.user_id, visibleRows.map((entry) => entry.user.user_id)) }}<CopyButton :value="row.user.user_id" label="Copy user ID" class="-my-1" /></span>
+                      </span>
+                      <!-- A phone has no room for a role column. -->
+                      <span v-if="isRealmAdmin" class="block text-[13px] leading-[18px] sm:hidden" :class="roleOf(row.user.user_id).class">{{ roleOf(row.user.user_id).word === 'Unknown' ? 'Role unknown' : roleOf(row.user.user_id).word }}</span>
                     </span>
                   </span>
                 </td>
-                <td v-if="isRealmAdmin" class="whitespace-nowrap px-5 py-3" @click.stop>
-                  <span v-if="realmAdmin(row.user.user_id)" class="font-medium text-tone-navy">Realm admin</span>
-                  <!-- The node names its admins only after a change here, so until then the role is not known. -->
-                  <span v-else-if="realmAdmin(row.user.user_id) === false" class="text-muted-foreground">Member</span>
-                  <span v-else class="text-muted-foreground" title="This node does not say whether this person is a realm admin."><span aria-hidden="true">-</span><span class="sr-only">Unknown</span></span>
+                <td v-if="isRealmAdmin" class="whitespace-nowrap px-5! max-sm:hidden" @click.stop>
+                  <span :class="roleOf(row.user.user_id).class" :title="roleOf(row.user.user_id).why">{{ roleOf(row.user.user_id).word }}</span>
                 </td>
-                <td class="px-5 py-3 tabular-nums text-muted-foreground max-lg:hidden">
+                <td class="px-5! tabular-nums text-muted-foreground max-lg:hidden">
                   {{ row.user.subject_ids.length }}
                 </td>
-                <td class="px-5 py-3 max-lg:hidden">
+                <td class="px-5! max-lg:hidden">
                   <span v-if="row.user.attributes?.affiliation" class="text-foreground">{{ row.user.attributes.affiliation }}</span>
                   <span v-else class="text-muted-foreground">-</span>
                 </td>
-                <td class="space-x-1 whitespace-nowrap py-3 pr-3 text-right" @click.stop>
+                <td class="space-x-1 whitespace-nowrap pr-3! text-right" @click.stop>
                   <Spinner v-if="adminBusy === row.user.user_id" :label="realmAdmin(row.user.user_id) ? 'Removing realm admin' : 'Granting admin'" />
                   <DropdownMenu>
                     <DropdownMenuTrigger as-child>

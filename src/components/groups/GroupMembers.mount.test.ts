@@ -57,6 +57,7 @@ const GroupMembers = compileClientComponent(new URL('./GroupMembers.vue', import
   '@/components/ui/DropdownMenuContent.vue': moduleDefault(defineComponent((_, { slots }) => () => h('div', slots.default?.()))),
   '@/components/ui/DropdownMenuItem.vue': moduleDefault(Button),
   '@/components/ui/DropdownMenuTrigger.vue': moduleDefault(defineComponent((_, { slots }) => () => h('div', slots.default?.()))),
+  '@/components/ui/EmptyState.vue': moduleDefault(defineComponent({ props: { title: String }, setup: (props) => () => h('p', props.title) })),
   '@/components/ui/Input.vue': moduleDefault(Input),
   '@/components/ui/ListPager.vue': moduleDefault(Empty),
   '@/components/ui/Select.vue': moduleDefault(Empty),
