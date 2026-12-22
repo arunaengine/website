@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import PageHeader from '@/components/dashboard/PageHeader.vue'
 import WizardSteps from '@/components/onboarding/WizardSteps.vue'
+import AskAiButton from '@/components/assistant/AskAiButton.vue'
 import DiscardDraftConfirm from '@/components/ui/DiscardDraftConfirm.vue'
 import DocsLink from '@/components/ui/DocsLink.vue'
 import Button from '@/components/ui/Button.vue'
@@ -21,9 +22,9 @@ import { profileBlockers } from '@/components/metadata/profile-builder/state/blo
 import { PROFILE_BUILDER, useProfileBuilder } from '@/components/metadata/profile-builder/useProfileBuilder'
 import { provideProfileFormBridge } from '@/composables/useAssistantProfileForm'
 import { createProfileFormBridge } from '@/lib/profileFormBridge'
-import { computed, inject, ref, watch } from 'vue'
+import { computed, inject, nextTick, ref, watch } from 'vue'
 import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
-import { ArrowLeft, ArrowRight, CheckCircle2, FileUp, FolderOutput, KeyRound, Lock, Plus } from '@lucide/vue'
+import { ArrowLeft, ArrowRight, CheckCircle2, ClipboardCheck, FileUp, FolderOutput, KeyRound, Lock, Plus } from '@lucide/vue'
 import { useAruna } from '@/composables/useAruna'
 import { activeGroupId } from '@/composables/useGroupSelection'
 import { useWorkflowGroups } from '@/composables/useWorkflowCatalog'
@@ -145,13 +146,26 @@ const step = computed(() => {
   return Number.isInteger(raw) && raw >= 1 && raw <= STEP_COUNT ? raw : 1
 })
 
-function goStep(target: number) {
+async function goStep(target: number) {
   if (target === step.value) return
-  void router.push({ query: { ...route.query, step: target > 1 ? String(target) : undefined } })
+  await router.push({ query: { ...route.query, step: target > 1 ? String(target) : undefined } })
 }
 
 // Step 1 mode switch: author from scratch or import an existing profile.
 const startTab = ref('create')
+// The empty fields of the basics, in the order of the form; the later steps name them as links.
+const FIELD_LABELS: Record<string, string> = {
+  name: 'Name', slug: 'Path', version: 'Version', datePublished: 'Date published', license: 'License', description: 'Description',
+}
+const missingFields = computed(() => Object.keys(FIELD_LABELS)
+  .filter((id) => builder.basicsFieldErrors.some((error) => error.fieldId === id && error.message.endsWith(' required'))))
+/** Opens an empty field of the basics from a later step. */
+async function goField(id: string) {
+  startTab.value = 'create'
+  await goStep(1)
+  await nextTick()
+  document.getElementById(`profile-${id}`)?.focus()
+}
 const duplicateNameError = computed(() => {
   if (isEditing.value) return ''
   const name = builder.name.trim().toLowerCase()
@@ -433,6 +447,9 @@ async function submit() {
       :description="isEditing ? 'Saving replaces the stored profile' : undefined"
       :docs="{ topic: 'build-a-profile', section: 'The root dataset shape' }"
     >
+      <template v-if="!isEditing" #actions>
+        <AskAiButton label="Build with the assistant" prompt="Help me build this profile." subject="the profile form" />
+      </template>
     </PageHeader>
 
     <div class="w-full page-x space-y-5 py-6">
@@ -440,11 +457,21 @@ async function submit() {
       <!-- One card in every step: the steps on top, the form, the buttons at the bottom. -->
       <section class="surface overflow-clip" aria-label="Profile">
       <div class="border-b border-border-subtle px-5 py-4"><WizardSteps :steps="steps" :current="step - 1" :missing="missingSteps" pickable @pick="(index: number) => goStep(index + 1)" /></div>
+      <div v-if="step > 1 && missingFields.length" class="flex items-center gap-3 border-b border-border-subtle px-5 py-4" :data-tutorial="step === 3 ? 'profile-review' : undefined">
+        <IconTile :icon="ClipboardCheck" size="sm" />
+        <div class="min-w-0">
+          <p class="text-sm font-medium text-foreground">{{ missingFields.length }} {{ missingFields.length === 1 ? 'field' : 'fields' }} missing</p>
+          <ul class="flex flex-wrap gap-x-4 gap-y-1 text-[13px] leading-[18px]">
+            <li v-for="id in missingFields" :key="id"><button type="button" class="font-medium text-primary hover:underline" @click="goField(id)">{{ FIELD_LABELS[id] }}</button></li>
+          </ul>
+        </div>
+      </div>
       <div :class="step === 1 ? 'space-y-4 p-5' : ''">
         <ProfileBasicsStep
           v-if="step === 1 && isEditing"
           :builder="builder"
           :reference-warning="referenceWarning"
+          :opens="wholeBucketPublic ? 'bucket' : 'folder'"
           locked
         />
         <Tabs v-else-if="step === 1" v-model="startTab">
@@ -459,7 +486,7 @@ async function submit() {
                 Imported from {{ builder.importSummary.kind === 'mode' ? 'a mode file' : 'a profile RO-Crate' }}<template v-if="builder.importSummary.name">: <b>{{ builder.importSummary.name }}</b></template>, review the prefilled fields below.
               </span>
             </div>
-            <ProfileBasicsStep :builder="builder" />
+            <ProfileBasicsStep :builder="builder" :opens="wholeBucketPublic ? 'bucket' : 'folder'" />
           </TabsContent>
           <TabsContent value="import">
             <ImportProfileSection :builder="builder" @imported="startTab = 'create'" />
@@ -522,8 +549,8 @@ async function submit() {
           </div>
         </div>
         <Notice v-if="builder.isPublic && !publishBlocked" tone="warning" class="mt-4">
-          <p class="font-medium">Everything in this {{ wholeBucketPublic ? 'bucket' : 'folder' }} becomes public</p>
-          <p class="mt-0.5 font-mono text-[12.5px] [overflow-wrap:anywhere]"><template v-for="(part, index) in urlSegments(`${selectedDestBucket}/${destFolder}/`)" :key="index"><wbr v-if="index" />{{ part }}</template></p>
+          <p class="font-medium">Publishing makes every file in this {{ wholeBucketPublic ? 'bucket public, also outside the folder' : 'folder public' }}</p>
+          <p class="mt-0.5 font-mono text-[12.5px] [overflow-wrap:anywhere]"><template v-for="(part, index) in urlSegments(wholeBucketPublic ? selectedDestBucket : `${selectedDestBucket}/${destFolder}/`)" :key="index"><wbr v-if="index" />{{ part }}</template></p>
         </Notice>
       </section>
 
@@ -535,8 +562,8 @@ async function submit() {
         <Button v-if="step > 1" variant="outline" class="max-sm:flex-1" @click="goBack">
           <ArrowLeft class="h-3.5 w-3.5" /> Back
         </Button>
-        <Button v-if="step < 3" class="max-sm:flex-1" :disabled="currentStepErrors.length > 0" @click="goNext">
-          Next <ArrowRight class="h-3.5 w-3.5" />
+        <Button v-if="step < 3" :class="step > 1 ? 'max-sm:basis-full' : 'max-sm:flex-1'" :disabled="currentStepErrors.length > 0" @click="goNext">
+          Next: {{ steps[step] }} <ArrowRight class="h-3.5 w-3.5" />
         </Button>
         <Button
           v-else-if="!readOnly"

@@ -15,6 +15,8 @@ import type { ProfileBuilder } from './useProfileBuilder'
 const props = defineProps<{
   builder: ProfileBuilder
   readonly?: boolean
+  /** What publishing opens to everyone: the whole bucket of the files, or their folder alone. */
+  opens?: 'bucket' | 'folder'
   /** Datasets that declare this profile, when narrowing its reach would strand them. */
   referenceWarning?: ProfileReferenceWarning | null
 }>()
@@ -27,7 +29,7 @@ const MAX_NAMES = 8
 const listed = computed(() => props.referenceWarning?.datasets.slice(0, MAX_NAMES) ?? [])
 const moreCount = computed(() => (props.referenceWarning?.datasets.length ?? 0) - listed.value.length)
 
-const PUBLIC_HINT = 'All datasets in the realm. Files become public.'
+const PUBLIC_HINT = 'For datasets across the realm'
 const OPTIONS = [
   { value: false, label: 'Group only', hint: GROUP_PROFILE_HINT, icon: Users },
   { value: true, label: 'Public', hint: PUBLIC_HINT, icon: Globe },
@@ -66,6 +68,7 @@ const TOOLTIP = 'Public profiles are registered so any dataset can be validated 
         <span class="min-w-0 flex-1">
           <span class="block text-sm font-medium text-foreground">{{ option.label }}</span>
           <span class="mt-0.5 block text-xs text-muted-foreground">{{ option.hint }}</span>
+          <span v-if="option.value" class="mt-0.5 block text-xs text-foreground">Every file in its {{ opens ?? 'bucket' }} becomes public</span>
         </span>
         <input type="radio" :checked="builder.isPublic === option.value" tabindex="-1" aria-hidden="true" class="pointer-events-none mt-0.5" />
       </button>

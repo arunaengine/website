@@ -1,6 +1,7 @@
 import { computed, reactive, ref, watch, type InjectionKey } from 'vue'
 import { useAruna } from '@/composables/useAruna'
 import { wellKnownLicense } from '@/lib/licenses'
+import { licenseTitle } from '@/lib/profiles/rocrate'
 import { buildProfileCrate } from '@/lib/profiles/rocrate'
 import { schemaFromEntityRules } from '@/lib/profiles/schema'
 import { deriveEntityObligation, referencesToType, type ModeFile } from '@/lib/profiles/mode'
@@ -236,8 +237,8 @@ export function useProfileBuilder() {
     version,
     datePublished,
     license,
-    /** The short name of a known license, such as "CC BY 4.0". */
-    licenseName: computed(() => wellKnownLicense(license.value) ?? null),
+    /** The name of a known license, "Creative Commons Attribution 4.0 International" or else "CC BY-ND 4.0". */
+    licenseName: computed(() => licenseTitle(license.value) ?? wellKnownLicense(license.value) ?? null),
     isPublic,
     // rules state
     entities,

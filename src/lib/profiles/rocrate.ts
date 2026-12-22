@@ -721,6 +721,11 @@ export function licenseEntity(license: string): Record<string, unknown> {
   }
 }
 
+/** The full name of a license the profile crate describes, "Creative Commons Attribution 4.0 International". */
+export function licenseTitle(license: string): string | undefined {
+  return CC_LICENSES[license.trim().replace(/\/$/, '')]?.name
+}
+
 const CC_LICENSES: Record<string, { name: string; description: string }> = {
   'https://creativecommons.org/licenses/by/4.0': {
     name: 'Creative Commons Attribution 4.0 International',

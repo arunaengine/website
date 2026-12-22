@@ -30,5 +30,5 @@ export const PROFILE_SCOPE_REASON = GROUP_SCOPED_PROFILES
 
 /** What a group-only profile is good for, while the node resolves public ones only. */
 export const GROUP_PROFILE_HINT = GROUP_SCOPED_PROFILES
-  ? 'This group’s datasets'
+  ? 'For this group’s datasets'
   : 'Saved for this group. No dataset can declare it yet, the node resolves public profiles only.'

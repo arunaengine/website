@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import DateField from '@/components/ui/DateField.vue'
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
+import IconButton from '@/components/ui/IconButton.vue'
 import Input from '@/components/ui/Input.vue'
 import Textarea from '@/components/ui/Textarea.vue'
 import Button from '@/components/ui/Button.vue'
@@ -8,7 +9,7 @@ import Badge from '@/components/ui/Badge.vue'
 import Notice from '@/components/ui/Notice.vue'
 import Tooltip from '@/components/ui/Tooltip.vue'
 import ProfileVisibility from './ProfileVisibility.vue'
-import { ChevronDown, FileCode2, Globe, Upload, X } from '@lucide/vue'
+import { ChevronDown, FileCode2, Globe, PencilLine, Scale, Upload, X } from '@lucide/vue'
 import Spinner from '@/components/ui/Spinner.vue'
 import { useArtifactFetch } from './useArtifactFetch'
 import { sameSchemaOrgType } from '@/lib/profiles/uri'
@@ -23,6 +24,7 @@ const props = defineProps<{
   builder: ProfileBuilder
   locked?: boolean
   referenceWarning?: ProfileReferenceWarning | null
+  opens?: 'bucket' | 'folder'
 }>()
 const builder = props.builder
 const groupName = computed(() => builder.groupOptions.find((option) => option.value === builder.groupId)?.label ?? 'None')
@@ -40,6 +42,14 @@ for (const [id, read] of Object.entries(FIELDS)) watch(read, () => (touched.valu
 function fieldError(fieldId: string): string {
   if (fieldId in FIELDS && !touched.value.has(fieldId)) return ''
   return builder.basicsFieldErrors.find((error) => error.fieldId === fieldId)?.message ?? ''
+}
+
+// A known license shows its name; its address opens for editing with the pencil.
+const licenseOpen = ref(false)
+async function editLicense() {
+  licenseOpen.value = true
+  await nextTick()
+  document.getElementById('profile-license')?.focus()
 }
 
 // --- SHACL shapes: merge/replace/remove imported source shapes. The
@@ -166,17 +176,18 @@ watch(
 
     <div data-tour="profile-basics" data-tutorial="profile-basics" class="grid gap-4 sm:grid-cols-6">
       <div class="sm:col-span-3">
-        <label class="text-xs font-medium text-foreground">Name <span class="font-normal text-muted-foreground">Required</span></label>
-        <Input v-model="builder.name" class="mt-1" :invalid="fieldError('name') ? 'error' : undefined" />
+        <label for="profile-name" class="text-xs font-medium text-foreground">Name <span class="font-normal text-muted-foreground">Required</span></label>
+        <Input id="profile-name" v-model="builder.name" class="mt-1" :invalid="fieldError('name') ? 'error' : undefined" />
         <p v-if="fieldError('name')" class="mt-1 text-xs text-destructive">{{ fieldError('name') }}</p>
       </div>
       <div class="sm:col-span-3">
         <Tooltip label="The short name in the profile's path and in the w3id address datasets point at. It cannot change once the profile is stored.">
-          <label class="text-xs font-medium text-foreground">Path <span class="font-normal text-muted-foreground">Required</span></label>
+          <label for="profile-slug" class="text-xs font-medium text-foreground">Path <span class="font-normal text-muted-foreground">Required</span></label>
         </Tooltip>
         <div class="relative mt-1">
           <span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-sm text-muted-foreground" aria-hidden="true">profiles/</span>
           <Input
+            id="profile-slug"
             :model-value="builder.slug"
             class="pl-[4.25rem]"
             :disabled="locked"
@@ -187,30 +198,44 @@ watch(
         <p v-if="locked" class="mt-1 text-xs text-muted-foreground">Fixed while editing</p>
         <p v-if="fieldError('slug')" class="mt-1 text-xs text-destructive">{{ fieldError('slug') }}</p>
       </div>
-      <div class="sm:col-span-2">
-        <label class="text-xs font-medium text-foreground">Version</label>
-        <Input v-model="builder.version" class="mt-1" placeholder="0.1.0" :invalid="fieldError('version') ? 'error' : undefined" />
+      <div class="sm:col-span-1">
+        <label for="profile-version" class="text-xs font-medium text-foreground">Version</label>
+        <Input id="profile-version" v-model="builder.version" class="mt-1" placeholder="0.1.0" :invalid="fieldError('version') ? 'error' : undefined" />
         <p v-if="fieldError('version')" class="mt-1 text-xs text-destructive">{{ fieldError('version') }}</p>
       </div>
       <div class="sm:col-span-2">
-        <label class="text-xs font-medium text-foreground">Date published</label>
-        <DateField v-model="builder.datePublished" class="mt-1" :invalid="fieldError('datePublished') ? 'error' : undefined" />
+        <label for="profile-datePublished" class="text-xs font-medium text-foreground">Date published</label>
+        <DateField id="profile-datePublished" v-model="builder.datePublished" class="mt-1" :invalid="fieldError('datePublished') ? 'error' : undefined" />
         <p v-if="fieldError('datePublished')" class="mt-1 text-xs text-destructive">{{ fieldError('datePublished') }}</p>
       </div>
-      <div class="sm:col-span-2">
-        <label class="text-xs font-medium text-foreground">License URL <span v-if="builder.licenseName" class="font-normal text-muted-foreground">{{ builder.licenseName }}</span></label>
-        <Input v-model="builder.license" class="mt-1" :invalid="fieldError('license') ? 'error' : undefined" />
+      <div class="sm:col-span-3">
+        <label for="profile-license" class="text-xs font-medium text-foreground">License</label>
+        <div v-if="builder.licenseName && !licenseOpen" class="mt-1 flex min-h-9 items-center gap-2 rounded-md border border-border bg-muted/30 pl-3 pr-0.5" :title="builder.license">
+          <Scale class="size-4 shrink-0 text-tone-neutral" aria-hidden="true" />
+          <span class="min-w-0 flex-1 py-1.5 text-sm leading-5 text-foreground">{{ builder.licenseName }}</span>
+          <IconButton id="profile-license" label="Edit the license address" @click="editLicense"><PencilLine class="size-4" /></IconButton>
+        </div>
+        <Input
+          v-else
+          id="profile-license"
+          v-model="builder.license"
+          class="mt-1"
+          placeholder="https://"
+          :invalid="fieldError('license') ? 'error' : undefined"
+          @focus="licenseOpen = true"
+          @blur="licenseOpen = false"
+        />
         <p v-if="fieldError('license')" class="mt-1 text-xs text-destructive">{{ fieldError('license') }}</p>
       </div>
     </div>
 
     <div>
-      <label class="text-xs font-medium text-foreground">Description <span class="font-normal text-muted-foreground">Required</span></label>
-      <Textarea v-model="builder.description" class="mt-1 font-sans" rows="2" :invalid="fieldError('description') ? 'error' : undefined" />
+      <label for="profile-description" class="text-xs font-medium text-foreground">Description <span class="font-normal text-muted-foreground">Required</span></label>
+      <Textarea id="profile-description" v-model="builder.description" class="mt-1 font-sans" rows="2" :invalid="fieldError('description') ? 'error' : undefined" />
       <p v-if="fieldError('description')" class="mt-1 text-xs text-destructive">{{ fieldError('description') }}</p>
     </div>
 
-    <ProfileVisibility :builder="builder" :reference-warning="referenceWarning" />
+    <ProfileVisibility :builder="builder" :reference-warning="referenceWarning" :opens="opens" />
 
     <!-- SHACL shapes: optional expert attachment, collapsed by default. -->
     <div class="-mx-5 -mb-5 border-t border-border-subtle">

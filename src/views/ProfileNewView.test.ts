@@ -384,6 +384,25 @@ describe('ProfileNewView create', () => {
     }
   })
 
+  it('lists the empty fields on the later steps and leads back to them', async () => {
+    route.query = { step: '2' }
+    const focus = vi.fn()
+    const getElementById = vi.fn(() => ({ focus }))
+    vi.stubGlobal('document', { getElementById })
+    const mounted = await mountApp(ProfileNewView)
+    expect(content(mounted.root)).toContain('3 fields missing')
+
+    await click(button(mounted.root, 'Description'))
+    await flush()
+    expect(route.query.step).toBeUndefined()
+    expect(content(mounted.root)).toContain('Basics editable')
+    expect(content(mounted.root)).not.toContain('fields missing')
+    expect(getElementById).toHaveBeenCalledWith('profile-description')
+    expect(focus).toHaveBeenCalledOnce()
+    mounted.app.unmount()
+    vi.unstubAllGlobals()
+  })
+
   it('names what becomes public: the own bucket as a whole, any other place by its folder', async () => {
     s3Endpoint.value = 'https://s3.test'
     profiles.value = []
@@ -391,11 +410,12 @@ describe('ProfileNewView create', () => {
     await fillBasics(mounted.root)
     await click(button(mounted.root, 'Next'))
     await click(button(mounted.root, 'Next'))
-    expect(content(mounted.root)).toContain('Everything in this bucket becomes public')
-    expect(content(mounted.root)).toContain('profiles-group-1/profiles/example-profile/')
+    expect(content(mounted.root)).toContain('Publishing makes every file in this bucket public, also outside the folder')
+    // The bucket stands alone; the folder has its own field.
+    expect(content(mounted.root)).not.toContain('profiles-group-1/profiles/example-profile/')
 
     await typeValue(input(mounted.root, 'aria-label', 'Publish destination folder'), '/shared//rules/')
-    expect(content(mounted.root)).toContain('Everything in this folder becomes public')
+    expect(content(mounted.root)).toContain('Publishing makes every file in this folder public')
     expect(content(mounted.root)).toContain('profiles-group-1/shared/rules/')
     mounted.app.unmount()
   })

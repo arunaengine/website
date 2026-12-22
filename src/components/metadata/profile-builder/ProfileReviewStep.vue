@@ -27,15 +27,8 @@ const props = withDefaults(
   defineProps<{ builder: ProfileBuilder; blockers?: ProfileBlocker[]; warnings?: string[] }>(),
   { blockers: () => [], warnings: () => [] },
 )
-// Every blocker is an empty field of the basics, so the list can be their names.
-const FIELD = / required$/
-const onlyFields = computed(() => props.blockers.every((blocker) => blocker.action?.direct && FIELD.test(blocker.message)))
-// Missing fields stand in the order of the form.
-const FORM_ORDER = ['Name', 'Path', 'Version', 'Date', 'License', 'Description']
-const listed = computed(() => {
-  const place = (message: string) => FORM_ORDER.findIndex((field) => message.startsWith(field))
-  return onlyFields.value ? [...props.blockers].sort((a, b) => place(a.message) - place(b.message)) : props.blockers
-})
+// Empty fields of the basics stand above every step by their name, so here they are no warning.
+const listed = computed(() => props.blockers.filter((blocker) => !(blocker.action?.direct && blocker.message.endsWith(' required'))))
 const emit = defineEmits<{ (e: 'step', step: number): void }>()
 const builder = props.builder
 
@@ -156,15 +149,15 @@ watch(controls, (list) => { values.value = defaultControlValues(list) }, { immed
 <template>
   <!-- The parts of the review stand in the one card of the form, divided by lines. -->
   <section class="divide-y divide-border-subtle">
-    <div class="space-y-3 p-5">
+    <div v-if="listed.length || !blockers.length || warnings.length || builder.rulesHints.length || builder.liftNotes.length" class="space-y-3 p-5">
     <!-- Everything that keeps the Create button disabled, from the same list the
          button reads, each with the next step where one exists. -->
-    <Notice v-if="blockers.length" tone="warning" class="rounded-lg p-3" data-tour="profile-review" data-tutorial="profile-review" :icon="false">
+    <Notice v-if="listed.length" tone="warning" class="rounded-lg p-3" data-tour="profile-review" data-tutorial="profile-review" :icon="false">
       <div class="flex items-center gap-2 text-sm font-medium">
-        <AlertTriangle class="h-4 w-4" /> {{ onlyFields ? 'Missing fields' : `Fix before ${builder.isPublic ? 'publishing' : 'creating'}` }}
+        <AlertTriangle class="h-4 w-4" /> Fix before {{ builder.isPublic ? 'publishing' : 'creating' }}
       </div>
-      <!-- Missing fields are links by name; anything else says what is wrong and where to fix it. -->
-      <ul class="mt-1.5" :class="onlyFields ? 'flex flex-wrap gap-x-4 gap-y-1' : 'space-y-1'">
+      <!-- Each says what is wrong and where to fix it. -->
+      <ul class="mt-1.5 space-y-1">
         <li v-for="blocker in listed" :key="blocker.message" class="flex flex-wrap items-baseline gap-x-3">
           <template v-if="!blocker.action?.direct">{{ blocker.message }}</template>
           <button
@@ -173,11 +166,11 @@ watch(controls, (list) => { values.value = defaultControlValues(list) }, { immed
             class="font-medium underline underline-offset-2 hover:no-underline"
             :title="blocker.action.label"
             @click="emit('step', blocker.action.step)"
-          >{{ blocker.action.direct ? (onlyFields ? blocker.message.replace(FIELD, '') : blocker.message) : blocker.action.label }}</button>
+          >{{ blocker.action.direct ? blocker.message : blocker.action.label }}</button>
         </li>
       </ul>
     </Notice>
-    <div v-else data-tour="profile-review" data-tutorial="profile-review" class="flex items-center gap-2 rounded-lg border border-status-ok-edge bg-status-ok-ground p-3 text-sm font-medium text-status-ok">
+    <div v-else-if="!blockers.length" data-tour="profile-review" data-tutorial="profile-review" class="flex items-center gap-2 rounded-lg border border-status-ok-edge bg-status-ok-ground p-3 text-sm font-medium text-status-ok">
       <CheckCircle2 class="h-4 w-4" /> Ready to {{ builder.isPublic ? 'publish' : 'create' }}
     </div>
 
