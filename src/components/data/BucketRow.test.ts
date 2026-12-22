@@ -78,7 +78,7 @@ describe('BucketRow lines and marks', () => {
     expect(await parts('short-name')).toEqual(['short-name', ''])
   })
 
-  it('ends the line of facts with the one node of an ordinary bucket', async () => {
+  it('puts the one node of an ordinary bucket on a line below its files and size', async () => {
     const root = await mount({ parts: { files: '16', stored: '50.2 MiB', referenced: null }, place: 'Giessen storage 1', placeNode: 'node-1' })
     expect(marks(root)).toEqual([])
     expect(content(root)).toContain('16\u00a0files50.2 MiBNode: Giessen storage 1')
@@ -132,6 +132,7 @@ describe('BucketRow lines and marks', () => {
     expect(content(await mount({ table: true, tables: 2, columns }))).toMatch(/2\u00a0tables ?Not reported/)
     expect(content(await mount({ table: true, tables: null, columns }))).toContain('Unknown')
     expect(content(await mount({ table: true, tables: 1, place: 'Giessen storage 1' }))).toContain('1\u00a0table')
+    expect(content(await mount({ table: true, tables: 1, listed: true }))).toContain('Size not reported')
   })
 
   it('draws the size as a bar in a narrow list and none for tables', async () => {

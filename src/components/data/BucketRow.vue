@@ -154,17 +154,16 @@ const nodeCell = computed(() => {
   const count = props.nodes.length || props.nodeCount
   return count > 1 ? `${count}\u00a0nodes` : placeName.value ?? (props.nodes[0] ? realmNodes.displayName(props.nodes[0]) : '')
 })
-// The one node of an ordinary bucket ends its line of facts.
+// The one node of an ordinary bucket stands on a line of its own.
 const placeName = computed(() => (props.nodes.length || props.nodeCount ? null : props.place ?? (props.nodeId ? realmNodes.displayName(props.nodeId) : null)))
 const tableCount = computed(() => (props.tables == null ? 'Unknown' : `${formatCount(props.tables)}\u00a0${props.tables === 1 ? 'table' : 'tables'}`))
 const fileCount = computed(() => (props.parts ? `${props.parts.files}\u00a0${props.parts.files === '1' ? 'file' : 'files'}` : 'Unknown'))
-const line = computed(() => [
-  // Tables live in a catalog, so a table bucket's file count says nothing.
-  ...(props.table ? [props.tables == null ? 'Table bucket' : tableCount.value] : props.parts
+// Tables live in a catalog, so a table bucket's file count says nothing, and its size is not known.
+const line = computed(() => (props.table
+  ? [props.tables == null ? 'Table bucket' : tableCount.value, props.listed && 'Size not reported']
+  : props.parts
     ? [fileCount.value, props.parts.stored, props.parts.referenced && `${props.parts.referenced} referenced`]
-    : []),
-  placeName.value && `Node: ${placeName.value}`,
-].filter(Boolean))
+    : []).filter(Boolean))
 const linkName = (id: string) => (id === (props.placeNode ?? props.nodeId) && props.place ? props.place : realmNodes.displayName(id))
 
 // The open bucket's row scrolls into view when it is opened or listed.
@@ -282,7 +281,7 @@ function onClick() {
         <span v-if="!table && parts?.referenced" class="block text-xs">{{ parts.stored ? `${parts.referenced} referenced` : 'Referenced' }}</span>
       </span>
     </template>
-    <div v-if="$slots.link || $slots.actions || $slots.handle || $slots.menu || pinnable" class="relative flex shrink-0 items-center gap-0.5" :class="columns ? 'justify-end' : listed ? '-my-1.5' : ''">
+    <div v-if="$slots.link || $slots.actions || $slots.handle || $slots.menu || pinnable" class="relative flex shrink-0 items-center gap-0.5" :class="columns ? 'justify-end' : listed ? '-my-2.5 gap-0 [&_button]:inline-grid [&_button]:size-10 [&_button]:place-items-center' : ''">
       <slot v-if="!linkedTo" name="link" />
       <slot name="actions" />
       <button
@@ -300,8 +299,11 @@ function onClick() {
       <slot name="handle" />
       <slot name="menu" />
     </div>
-    <!-- A field keeps its label and its value together and goes to the next line as a whole. -->
-    <p v-if="!columns && (parts || placeName)" class="flex min-w-0 flex-wrap [grid-column:2/-1] text-xs tabular-nums text-muted-foreground" :class="listed ? 'gap-x-3' : 'gap-x-2'" :title="placeTitle ?? undefined"><span v-for="field in line" :key="String(field)">{{ field }}</span></p>
+    <!-- Files and size, then the node, both under the name, so nothing runs below the pin. -->
+    <div v-if="!columns && (line.length || placeName)" class="min-w-0 [grid-column:2] text-xs leading-[18px] tabular-nums text-muted-foreground" :title="placeTitle ?? undefined">
+      <p v-if="line.length" class="flex flex-wrap" :class="listed ? 'gap-x-3' : 'gap-x-2'"><span v-for="field in line" :key="String(field)">{{ field }}</span></p>
+      <p v-if="placeName" class="truncate">Node: {{ placeName }}</p>
+    </div>
     <span v-if="!columns && share > 0 && !table" class="mt-1.5 max-w-32 [grid-column:2/-1]" aria-hidden="true"><span class="bar-cut block h-1.5 min-w-1.5 bg-mark-royal" :style="{ width: `${share * 100}%` }" /></span>
   </div>
 </template>

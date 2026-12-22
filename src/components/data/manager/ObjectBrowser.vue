@@ -63,7 +63,7 @@ import { copyToClipboard, formatBinary, relativeTime, spaced } from '@/lib/utils
 import { formatCount } from '@/lib/formatCount'
 import { isWorkspaceBucket } from '@/lib/workspaces'
 import { parseArunaArn } from '@/lib/sync'
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, h, onBeforeUnmount, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import {
   ArrowDown,
@@ -713,6 +713,13 @@ function onPicked(event: Event) {
   if (files.length && canWriteCurrentPrefix.value) void requestUpload(files)
 }
 
+// The open folder stands beside the heading, so the search field below never moves.
+const FolderPath = () => h('div', { class: 'mb-3 flex min-w-0 flex-1 items-center gap-2' }, [
+  s3Prefix.value ? h(Breadcrumbs, { bucket: bucket.value, path: prefix.value, singleLine: true, named: true, onNavigate: openCrumb }) : null,
+  listLoading.value ? h(Spinner, { label: 'Loading files', class: 'shrink-0' }) : null,
+  h('span', { role: 'status', class: 'shrink-0 text-xs text-muted-foreground' }, shareNote.value),
+])
+
 async function onDrop(event: DragEvent) {
   dragActive.value = false
   if (!canWriteCurrentPrefix.value || !bucket.value) return
@@ -768,7 +775,10 @@ async function onDrop(event: DragEvent) {
       <Teleport v-if="factsHost && totals.length" :to="factsHost">
         <span v-for="total in totals" :key="total" class="tabular-nums">{{ total }}</span>
       </Teleport>
-      <SectionHeading v-if="!tableBucket || notebooks" title="Files" :count="!factsHost && usage && !(onlyTables && !notebooks) ? s3Prefix ? usageText(usage).replace(' stored', ' in bucket') : usageText(usage) : undefined" :icon="Files" />
+      <div v-if="!tableBucket || notebooks" class="flex min-w-0 items-center gap-4">
+        <SectionHeading class="shrink-0" title="Files" :count="!factsHost && usage && !(onlyTables && !notebooks) ? s3Prefix ? usageText(usage).replace(' stored', ' in bucket') : usageText(usage) : undefined" :icon="Files" />
+        <FolderPath />
+      </div>
       <!-- What the bucket is: its source, sync and size; the slot adds what is wrong. -->
       <DatabaseHeader :bucket="bucket" :node-id="remoteNodeId" :set-id="setId" :synced-with="syncPartners" :is-public="bucketPublic">
         <template v-if="syncPartners.length">
@@ -880,7 +890,10 @@ async function onDrop(event: DragEvent) {
         <Button variant="outline" size="sm" @click="emit('new-bucket')"><Plus class="h-4 w-4" /> New bucket on a realm node</Button>
       </Notice>
 
-      <SectionHeading v-if="tableBucket && !notebooks && !tablesOnly" class="pt-2" title="Files" :count="!factsHost && usage && !onlyTables ? usageText(usage) : undefined" :icon="Files" />
+      <div v-if="tableBucket && !notebooks && !tablesOnly" class="flex min-w-0 items-center gap-4 pt-2">
+        <SectionHeading class="shrink-0" title="Files" :count="!factsHost && usage && !onlyTables ? usageText(usage) : undefined" :icon="Files" />
+        <FolderPath />
+      </div>
       <div
         v-if="!tablesOnly"
         data-tour="bucket-dropzone"
@@ -891,11 +904,6 @@ async function onDrop(event: DragEvent) {
         @drop.prevent="onDrop"
       >
         <div class="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-border-subtle px-4 py-3 @max-[600px]:px-3">
-          <div class="flex min-w-0 max-w-full items-center gap-2 empty:hidden" :class="s3Prefix || listLoading || shareNote ? '' : 'sr-only'">
-            <Breadcrumbs v-if="s3Prefix" :bucket="bucket" :path="prefix" single-line named @navigate="openCrumb" />
-            <Spinner v-if="listLoading" label="Loading files" class="shrink-0" />
-            <span role="status" class="shrink-0 text-xs text-muted-foreground">{{ shareNote }}</span>
-          </div>
           <!-- On a phone the search takes a row of its own; the order of the rows and the buttons stand below it. -->
           <div class="page-actions flex min-w-[min(100%,300px)] flex-1 items-center justify-end gap-2 @max-[600px]:flex-wrap">
             <ObjectListBar
