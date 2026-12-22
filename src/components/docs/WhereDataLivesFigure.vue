@@ -9,7 +9,7 @@
     viewBox="0 0 760 330"
     role="img"
     aria-label="An upload goes through a storage backend to a copy, a placement policy allows or refuses that copy, and a bucket sync writes a second bucket on another node"
-    class="h-auto w-full font-sans"
+    class="h-auto w-full font-sans max-sm:hidden"
   >
     <title>How an upload becomes copies</title>
     <!-- Marker contents inherit from the marker's own ancestors, so each colour has its own group. -->

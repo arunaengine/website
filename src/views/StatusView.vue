@@ -358,7 +358,7 @@ function closeNode() {
           <template #value>{{ formatBytes(usageInfo.stored_bytes ?? 0) }}</template>
           <template #unit>on disk</template>
           <span><b>{{ formatNumber(usageInfo.objects) }}</b> files</span>
-          <span v-if="usageInfo.stored_blobs != null"><b>{{ formatNumber(usageInfo.stored_blobs) }}</b> physical blob locations</span>
+          <span v-if="usageInfo.stored_blobs"><b>{{ formatNumber(usageInfo.stored_blobs) }}</b> stored copies</span>
           <span><b>{{ formatNumber(usageInfo.buckets) }}</b> buckets</span>
         </OverviewCell>
       </div>

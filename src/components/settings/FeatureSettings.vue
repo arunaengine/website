@@ -99,7 +99,8 @@ const sameEverywhere = computed(() => {
                 <Button v-if="hidden(info.key)" variant="link" size="sm" class="h-auto px-0 text-xs" :disabled="!userInfo" @click="setHidden(info.key, false)">
                   {{ source(info) === 'Realm default' ? 'Use realm default' : 'Use group setting' }}
                 </Button>
-                <span v-else class="text-xs text-muted-foreground">{{ source(info) }}</span>
+                <!-- Most follow the realm; only a setting of the group is worth a word. -->
+                <span v-else-if="source(info) !== 'Realm default'" class="text-xs text-muted-foreground">{{ source(info) }}</span>
                 <Switch :checked="!hidden(info.key)" :disabled="!userInfo" :aria-label="info.label" @update:checked="(shown: boolean) => setHidden(info.key, !shown)" />
               </template>
             </li>

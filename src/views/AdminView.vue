@@ -325,7 +325,7 @@ async function save() {
             </OverviewCell>
             <OverviewCell label="Files" :icon="Files" tone="sky">
               <template #value>{{ formatNumber(usageInfo.realm.objects) }}</template>
-              <span v-if="usageInfo.realm.stored_blobs"><b>{{ formatNumber(usageInfo.realm.stored_blobs) }}</b> physical blob locations</span>
+              <span v-if="usageInfo.realm.stored_blobs"><b>{{ formatNumber(usageInfo.realm.stored_blobs) }}</b> stored copies</span>
             </OverviewCell>
             <OverviewCell label="Buckets" :icon="Boxes" tone="ok" info="A bucket on several nodes counts once." :to="{ name: 'buckets' }">
               <template #value>{{ realmBuckets ? countText(realmBuckets, formatNumber) : formatNumber(usageInfo.realm.buckets) }}</template>
@@ -447,7 +447,7 @@ async function save() {
           </div>
         </section>
 
-        <div class="surface sticky bottom-4 flex flex-wrap items-center justify-between gap-3 px-5 py-3 shadow-lg">
+        <div class="surface sticky bottom-4 flex flex-wrap items-center justify-between gap-3 py-3 pl-5 pr-20 shadow-lg">
           <div class="min-w-0 text-xs">
             <span v-if="saveError" class="text-destructive">{{ saveError }}</span>
             <span v-else-if="invalid" class="text-destructive">{{ clientErrors[0] }}</span>

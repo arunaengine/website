@@ -54,10 +54,10 @@ const details = computed<Detail[]>(() => {
     items.push(
       { label: 'Key fingerprint', value: current.fingerprint ?? 'Unknown', mono: true },
       { label: 'Key generation', value: String(current.key_generation) },
-      { label: 'Cipher', value: cipherLabel(current.cipher) },
-      { label: 'Block keys', value: blockKeysLabel(current.block_keys) },
+      // An admin reads and changes these in the settings below.
+      ...(caller.value?.admin ? [] : [{ label: 'Cipher', value: cipherLabel(current.cipher) }, { label: 'Block keys', value: blockKeysLabel(current.block_keys) }]),
     )
-    if (current.mode !== 'node_managed') {
+    if (current.mode !== 'node_managed' && !caller.value?.admin) {
       items.push({ label: 'Longest unlock', value: maxUnlockLabel(current.max_unlock_ms) })
     }
     items.push({ label: 'Key holders', value: holderSummary(current.holders) })

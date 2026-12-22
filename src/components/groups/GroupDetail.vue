@@ -137,14 +137,11 @@ const storageBytes = computed(() =>
 const referenceBytes = computed(() => (usage.value ? referencedBytes(usage.value) : 0))
 const quotaAssessment = computed(() => assessQuota(quotaStatus.value, usedBytes.value))
 const quotaBadge = computed(() => QUOTA_STATE_BADGES[quotaAssessment.value.state])
-// Group scope omits the physical counters (copies have no group dimension),
-// so the physical clause renders only when the backend actually sent one.
 const objectCounts = computed(() => {
   const value = usage.value
   if (!value || typeof value.objects !== 'number') return null
-  const stored = typeof value.stored_blobs === 'number' ? value.stored_blobs : null
   // The realm-wide count, as for the bytes above; the node's own count misses other nodes.
-  return { total: value.realm?.objects ?? value.objects, physicalBlobs: stored }
+  return { total: value.realm?.objects ?? value.objects }
 })
 // The group's own counters from its usage, never the approximate document estimate.
 const purposeCounts = computed(() => ({
@@ -607,7 +604,6 @@ async function leave() {
             <OverviewCell label="Files" :icon="Files" tone="sky" :to="isMember ? { name: 'buckets', query: { group: group.group_id } } : undefined">
               <template #value>{{ objectCounts ? formatCount(objectCounts.total) : 'Unknown' }}</template>
               <span v-if="bucketsCounted"><b>{{ bucketsComplete ? '' : 'at least ' }}{{ formatCount(bucketRows.length) }}</b> {{ bucketRows.length === 1 ? 'bucket' : 'buckets' }}</span>
-              <span v-if="objectCounts?.physicalBlobs != null"><b>{{ formatCount(objectCounts.physicalBlobs) }}</b> {{ objectCounts.physicalBlobs === 1 ? 'physical blob location' : 'physical blob locations' }}</span>
             </OverviewCell>
             <OverviewCell label="Datasets" :icon="FileJson2" tone="aqua" :to="{ name: 'datasets', query: { group: group.group_id } }">
               <template #value>{{ purposeCountLabel(purposeCounts.datasets) }}</template>
