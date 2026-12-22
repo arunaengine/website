@@ -118,7 +118,8 @@ async function confirmDelete(connector: RepositoryConnector) {
     </p>
     <Skeleton v-else-if="loading && !connectors" class="h-12" />
     <ErrorPanel v-else-if="loadError" :message="loadError" @retry="load" />
-    <EmptyState v-else-if="connectors && !connectors.length" compact title="No repositories"><template #icon><Library /></template></EmptyState>
+    <!-- The tile takes the color of its heading: repositories exchange metadata. -->
+    <EmptyState v-else-if="connectors && !connectors.length" compact title="No repositories" class="[&_span]:border-tone-aqua-edge [&_span]:bg-tone-aqua-ground [&_span]:text-tone-aqua"><template #icon><Library /></template></EmptyState>
     <template v-else-if="connectors">
       <ul class="surface divide-y divide-border-subtle overflow-hidden">
         <li

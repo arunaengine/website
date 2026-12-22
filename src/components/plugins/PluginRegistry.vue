@@ -80,24 +80,23 @@ function published(tone: 'success' | 'warning', value: string) {
   <section class="space-y-3" aria-labelledby="plugins-registry-heading">
     <Notice v-if="say" :tone="say.tone" data-say>{{ say.text }}</Notice>
     <Notice v-if="realmOff" tone="warning" title="Plugins are off in this realm">Nothing can be published or installed while it is off. Published versions stay stored.</Notice>
-    <SectionHeading id="plugins-registry-heading" title="Published plugins" :icon="Blocks" :count="registry.value.value ? String(grouped.size) : undefined">
+    <SectionHeading id="plugins-registry-heading" title="Published plugins" :icon="Blocks" :info="mode === 'group' ? `Plugins a realm admin published for every group. ${hint}` : undefined" :count="registry.value.value ? String(grouped.size) : undefined">
       <template #actions>
         <Button v-if="mode === 'group' && isAdmin" variant="outline" size="sm" @click="emit('installed-list')"><Plug class="size-3.5" /> Installed plugins</Button>
         <Button v-if="mode === 'admin' && !realmOff" size="sm" @click="publishOpen = true"><Upload class="size-3.5" /> Publish version</Button>
       </template>
     </SectionHeading>
-    <p v-if="mode === 'group'" class="text-xs text-muted-foreground">Plugins a realm admin published for every group. {{ hint }}</p>
 
     <SectionSkeleton v-if="registry.state.value === 'loading' && !registry.value.value" :lines="4" />
     <ErrorPanel v-else-if="registry.state.value === 'error'" :message="`The published plugins could not be read. ${registry.error.value}`" @retry="registry.reload" />
     <EmptyState :icon="Plug" v-else-if="!grouped.size" title="No published plugins" :description="mode === 'admin' ? 'Publish an artifact built with aruna-cli plugin build.' : 'A realm admin publishes plugins for every group.'" />
     <div v-else class="surface overflow-hidden">
-      <div class="border-b border-border-subtle px-4 py-2.5"><Input v-model="text" type="search" placeholder="Find plugin" aria-label="Find a plugin" class="h-8 w-full max-w-xs text-xs" /></div>
+      <div class="border-b border-border-subtle px-5 py-2.5"><Input v-model="text" type="search" placeholder="Find plugin" aria-label="Find a plugin" class="h-8 w-full max-w-xs text-xs" /></div>
       <div class="overflow-x-auto">
         <table class="data-table data-table-tall">
           <thead>
             <tr>
-              <th class="hidden w-12 pl-4 pr-0 sm:table-cell"><span class="sr-only">Kind</span></th>
+              <th class="hidden w-12 pl-5! pr-0! sm:table-cell"><span class="sr-only">Kind</span></th>
               <th class="pl-4">Plugin</th>
               <th class="whitespace-nowrap">Latest version</th>
               <th v-if="mode === 'admin'" class="hidden text-right sm:table-cell">Versions</th>
@@ -109,15 +108,15 @@ function published(tone: 'success' | 'warning', value: string) {
           </thead>
           <tbody>
             <tr v-for="name in rows" :key="name" :data-plugin="name">
-              <td class="hidden w-12 pl-4 pr-0 sm:table-cell"><KindTile :icon="Plug" label="Plugin" /></td>
+              <td class="hidden w-12 pl-5! pr-0! sm:table-cell"><KindTile :icon="Plug" label="Plugin" /></td>
               <td class="w-full max-w-0 pl-4">
                 <button type="button" class="block max-w-full truncate text-left font-medium text-foreground hover:underline" @click="pick(name, 'details')">{{ grouped.get(name)![0]!.title || name }}</button>
                 <p class="truncate font-mono text-xs text-muted-foreground">{{ name }}</p>
               </td>
               <td class="whitespace-nowrap font-mono text-xs">{{ grouped.get(name)![0]!.version }}</td>
-              <td v-if="mode === 'admin'" class="hidden text-right text-xs tabular-nums sm:table-cell">{{ grouped.get(name)!.length }}</td>
-              <td v-if="mode === 'admin'" class="hidden whitespace-nowrap text-right text-xs tabular-nums md:table-cell">{{ formatBytes(grouped.get(name)![0]!.size) }}</td>
-              <td class="hidden whitespace-nowrap text-xs md:table-cell">
+              <td v-if="mode === 'admin'" class="hidden text-right text-[13px] tabular-nums sm:table-cell">{{ grouped.get(name)!.length }}</td>
+              <td v-if="mode === 'admin'" class="hidden whitespace-nowrap text-right text-[13px] tabular-nums md:table-cell">{{ formatBytes(grouped.get(name)![0]!.size) }}</td>
+              <td class="hidden whitespace-nowrap text-[13px] md:table-cell">
                 {{ formatDateTime(grouped.get(name)![0]!.published_at_ms) }}
                 <p class="text-muted-foreground">{{ personName(grouped.get(name)![0]!.published_by) }}</p>
               </td>
@@ -125,13 +124,13 @@ function published(tone: 'success' | 'warning', value: string) {
                 <span v-if="installed.includes(name)" class="text-xs text-foreground">Installed</span>
                 <span v-else class="text-xs text-muted-foreground">Not installed</span>
               </td>
-              <td class="whitespace-nowrap pr-3 text-right"><ActionMenu :name="grouped.get(name)![0]!.title || name" :groups="menu(name)" @pick="(key) => pick(name, key)" /></td>
+              <td class="whitespace-nowrap pr-3! text-right"><ActionMenu :name="grouped.get(name)![0]!.title || name" :groups="menu(name)" @pick="(key) => pick(name, key)" /></td>
             </tr>
             <tr v-if="!rows.length"><td colspan="8" class="py-6 text-center text-xs text-muted-foreground">No plugin matches.</td></tr>
           </tbody>
         </table>
       </div>
-      <div v-if="names.length > 10" class="border-t border-border-subtle px-4 py-2"><ListPager v-model:page="page" v-model:page-size="size" :total="names.length" /></div>
+      <div v-if="names.length > 10" class="border-t border-border-subtle"><ListPager v-model:page="page" v-model:page-size="size" :total="names.length" /></div>
     </div>
 
     <PublishDialog v-if="mode === 'admin'" v-model:open="publishOpen" :published="registry.value.value ?? []" @done="published" />

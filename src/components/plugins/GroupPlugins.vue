@@ -278,7 +278,7 @@ function openReview(id: string) {
       <ErrorPanel v-else-if="installs.state.value === 'error'" :message="`Plugins unavailable for ${groupName}. ${installs.error.value}`" @retry="installs.reload" />
       <EmptyState :icon="Plug" v-else-if="!all.length" title="No plugins installed" />
       <div v-else class="surface overflow-hidden">
-        <div class="flex flex-wrap items-center gap-2 border-b border-border-subtle px-4 py-2.5">
+        <div class="flex flex-wrap items-center gap-2 border-b border-border-subtle px-5 py-2.5">
           <Input v-model="text" type="search" placeholder="Find plugin" aria-label="Find a plugin" class="h-8 w-full max-w-xs text-xs" />
           <FilterChips v-model="chip" :options="chips" aria-label="Filter by state" />
         </div>
@@ -286,7 +286,7 @@ function openReview(id: string) {
           <table class="data-table data-table-tall">
             <thead>
               <tr>
-                <th class="hidden w-12 pl-4 pr-0 sm:table-cell"><span class="sr-only">Kind</span></th>
+                <th class="hidden w-12 pl-5! pr-0! sm:table-cell"><span class="sr-only">Kind</span></th>
                 <th class="pl-4">Plugin</th>
                 <th>State</th>
                 <th class="hidden md:table-cell">Version</th>
@@ -298,23 +298,23 @@ function openReview(id: string) {
             </thead>
             <tbody>
               <tr v-for="install in rows" :key="install.id" :data-install="install.plugin">
-                <td class="hidden w-12 pl-4 pr-0 sm:table-cell"><KindTile :icon="Plug" :tone="install.status === 'paused' ? 'muted' : undefined" label="Plugin" /></td>
+                <td class="hidden w-12 pl-5! pr-0! sm:table-cell"><KindTile :icon="Plug" :tone="install.status === 'paused' ? 'muted' : undefined" label="Plugin" /></td>
                 <td class="w-full max-w-0 pl-4">
                   <button type="button" class="block max-w-full truncate text-left font-medium text-foreground hover:underline" @click="detailId = install.id; detailOpen = true">{{ install.summary.title || install.plugin }}</button>
                   <p class="text-xs text-muted-foreground" :class="line(install) ? '' : 'truncate font-mono'">{{ line(install) || install.plugin }}</p>
                 </td>
                 <td class="whitespace-nowrap"><StatePill :word="INSTALL_STATES[installKey(install)]" /></td>
                 <td class="hidden whitespace-nowrap font-mono text-xs md:table-cell">{{ install.version }}</td>
-                <td class="hidden whitespace-nowrap text-xs lg:table-cell"><NodeLabel :node-id="install.receiver" size="sm" /></td>
-                <td class="hidden min-w-40 text-xs xl:table-cell">{{ triggerList(install.summary.triggers) }}</td>
-                <td class="hidden text-right text-xs tabular-nums sm:table-cell">{{ attention.has(install.id) ? (attention.get(install.id) ?? 'Unknown') : '' }}</td>
-                <td class="whitespace-nowrap pr-3 text-right"><ActionMenu :name="install.summary.title || install.plugin" :groups="actionsFor(install)" @pick="(key) => act(key, install)" /></td>
+                <td class="hidden whitespace-nowrap text-[13px] lg:table-cell"><NodeLabel :node-id="install.receiver" size="sm" /></td>
+                <td class="hidden min-w-40 text-[13px] xl:table-cell">{{ triggerList(install.summary.triggers) }}</td>
+                <td class="hidden text-right text-[13px] tabular-nums sm:table-cell">{{ attention.has(install.id) ? (attention.get(install.id) ?? 'Unknown') : '' }}</td>
+                <td class="whitespace-nowrap pr-3! text-right"><ActionMenu :name="install.summary.title || install.plugin" :groups="actionsFor(install)" @pick="(key) => act(key, install)" /></td>
               </tr>
               <tr v-if="!rows.length"><td colspan="8" class="py-6 text-center text-xs text-muted-foreground">No plugin matches.</td></tr>
             </tbody>
           </table>
         </div>
-        <div v-if="hits.length > 10" class="border-t border-border-subtle px-4 py-2"><ListPager v-model:page="page" v-model:page-size="size" :total="hits.length" /></div>
+        <div v-if="hits.length > 10" class="border-t border-border-subtle"><ListPager v-model:page="page" v-model:page-size="size" :total="hits.length" /></div>
       </div>
     </section>
 
