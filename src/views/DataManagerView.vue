@@ -784,7 +784,7 @@ async function createFolder() {
       <DialogContent class="max-w-md">
         <DialogHeader>
           <DialogTitle :icon="FolderPlus">New folder</DialogTitle>
-          <DialogDescription><span class="break-all font-mono text-xs">{{ bucket }}/{{ s3Prefix }}</span><span class="ml-3 inline-block">Node: {{ requiredNodeName }}</span></DialogDescription>
+          <DialogDescription><span class="flex flex-wrap items-baseline gap-x-3"><span class="break-all font-mono text-xs">{{ bucket }}/{{ s3Prefix }}</span><span>Node: {{ requiredNodeName }}</span></span></DialogDescription>
         </DialogHeader>
         <div class="space-y-1.5">
           <label for="new-folder-name" class="text-xs font-medium text-foreground">Name</label>

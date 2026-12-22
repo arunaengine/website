@@ -112,9 +112,10 @@ const emit = defineEmits<{ (e: 'open'): void; (e: 'toggle-pin'): void }>()
 
 const realmNodes = useRealmNodes()
 
-// Buckets of one group start alike, so a cut falls in the middle and the end stays, from the
-// start of a word where one begins in the last twelve characters.
+// A page list wraps a long name. Elsewhere the cut falls in the middle, as buckets of one group start
+// alike, and the end stays from the start of a word that begins in the last twelve characters.
 const nameParts = computed(() => {
+  if (props.listed) return [props.bucket, '']
   const [head, tail] = splitName(props.bucket, 12, 16)
   const word = tail.search(/[-_.][^-_.]{3,}/) + 1
   return [head + tail.slice(0, word), tail.slice(word)]
@@ -223,7 +224,7 @@ function onClick() {
             :class="[columns || listed ? 'text-sm font-medium' : 'text-[13px]', active ? 'font-medium' : '']"
             @mousedown="onMousedown"
             @click="onClick"
-          ><span class="truncate">{{ nameParts[0] }}</span><span class="shrink-0 whitespace-nowrap">{{ nameParts[1] }}</span></button>
+          ><span :class="listed ? 'break-words' : 'truncate'">{{ nameParts[0] }}</span><span class="shrink-0 whitespace-nowrap">{{ nameParts[1] }}</span></button>
           <template #content><slot name="tooltip" /></template>
         </Tooltip>
         <button
@@ -235,7 +236,7 @@ function onClick() {
           :class="[columns || listed ? 'text-sm font-medium' : 'text-[13px]', active ? 'font-medium' : '']"
           @mousedown="onMousedown"
           @click="onClick"
-        ><span class="truncate">{{ nameParts[0] }}</span><span class="shrink-0 whitespace-nowrap">{{ nameParts[1] }}</span></button>
+        ><span :class="listed ? 'break-words' : 'truncate'">{{ nameParts[0] }}</span><span class="shrink-0 whitespace-nowrap">{{ nameParts[1] }}</span></button>
         <span v-if="table && (columns || listed)" class="sr-only">Table bucket</span>
         <BucketJobLabel v-if="job" :job="job" class="relative" />
         <TriangleAlert

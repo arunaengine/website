@@ -378,8 +378,8 @@ const generalItems = computed<Detail[]>(() => [
       <DialogTitle class="truncate" :title="props.name">
         {{ props.name || props.objectKey || 'File' }}
       </DialogTitle>
-      <p class="mt-0.5 font-mono text-xs text-muted-foreground">
-        <span class="[overflow-wrap:anywhere]"><template v-for="(part, index) in urlSegments(parentPath)" :key="index"><wbr v-if="index" />{{ part }}</template></span><span class="ml-3 inline-block font-sans text-sm">Node: {{ nodeName(props.nodeId ?? localNodeId()) }}</span>
+      <p class="mt-0.5 flex flex-wrap items-baseline gap-x-3 text-sm text-muted-foreground">
+        <span class="font-mono text-xs [overflow-wrap:anywhere]"><template v-for="(part, index) in urlSegments(parentPath)" :key="index"><wbr v-if="index" />{{ part }}</template></span><span>Node: {{ nodeName(props.nodeId ?? localNodeId()) }}</span>
       </p>
       </div>
       </div>
