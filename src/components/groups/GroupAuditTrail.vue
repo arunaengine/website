@@ -182,7 +182,7 @@ function userName(userId: string): string {
       @retry="load()"
     >
       <template #filters>
-        <Input v-model="text" type="search" class="h-8 sm:max-w-64" placeholder="Find a record" aria-label="Find a record" />
+        <Input v-model="text" type="search" class="h-8 w-full sm:w-72" placeholder="Find a record" aria-label="Find a record" />
         <Select v-model="action" :options="actionOptions" label="Action" aria-label="Filter the records by action" class="h-8 w-auto max-w-full text-xs" />
         <Select v-model="person" :options="personOptions" label="By" aria-label="Filter the records by person" class="h-8 w-auto max-w-full text-xs" />
         <!-- With more records on the node than read so far, the node itself finds those of one dataset. -->

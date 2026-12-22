@@ -442,7 +442,7 @@ async function save() {
                 <IconTile :icon="UserCog" size="sm" />
                 <h3 class="min-w-0 flex-1 text-sm font-medium text-foreground">Group limits by user</h3>
                 <span v-if="!draft.userCaps.length" class="type-secondary max-sm:hidden">None</span>
-                <div class="relative w-full sm:w-64">
+                <div class="relative w-full sm:w-72">
                   <Input v-model="userQuery" class="h-8" placeholder="Find a user" aria-label="Find a user" />
                   <div v-if="userQuery.trim()" class="absolute right-0 z-20 mt-1 w-full overflow-hidden rounded-md border border-border bg-popover shadow-md">
                     <div v-if="userQuery.trim().length < 2" class="px-3 py-2 text-xs text-muted-foreground">At least 2 characters</div>

@@ -137,7 +137,7 @@ function addAddress() {
     <div class="relative px-1 pb-1">
       <label for="realm-picker-query" class="sr-only">Search realms</label>
       <Search class="pointer-events-none absolute left-3.5 top-2.5 h-4 w-4 text-muted-foreground" aria-hidden="true" />
-      <Input id="realm-picker-query" v-model="query" placeholder="Search realms" class="pl-9" />
+      <Input id="realm-picker-query" v-model="query" placeholder="Find a realm" class="pl-9" />
     </div>
 
     <template v-if="registryUrl">

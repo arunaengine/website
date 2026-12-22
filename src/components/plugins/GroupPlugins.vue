@@ -281,7 +281,7 @@ function openReview(id: string) {
       </EmptyState>
       <div v-else class="surface overflow-hidden">
         <div class="flex flex-wrap items-center gap-2 border-b border-border-subtle px-5 py-2.5">
-          <Input v-model="text" type="search" placeholder="Find plugin" aria-label="Find a plugin" class="h-8 w-full max-w-xs text-xs" />
+          <Input v-model="text" type="search" placeholder="Find a plugin" aria-label="Find a plugin" class="h-8 w-full sm:w-72" />
           <FilterChips v-model="chip" :options="chips" aria-label="Filter by state" />
         </div>
         <div class="overflow-x-auto">

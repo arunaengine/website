@@ -92,8 +92,8 @@ function onSaved(row: ListedBucket, policies: PolicyRefBody[]) {
   <section>
     <SectionHeading title="Buckets" :icon="Package" :level="3" />
     <div class="surface" :aria-busy="picker.state.value === 'loading'">
-      <div class="flex items-center gap-3 border-b border-border-subtle px-5 py-3">
-        <Input v-model="text" type="search" class="h-8 sm:max-w-72" placeholder="Find a bucket" aria-label="Find a bucket" />
+      <div class="flex items-center gap-3 border-b border-border-subtle px-5 py-2.5">
+        <Input v-model="text" type="search" class="h-8 w-full sm:w-72" placeholder="Find a bucket" aria-label="Find a bucket" />
       </div>
       <p v-if="listing" class="flex items-center gap-2 px-5 py-4 text-[13px] text-muted-foreground"><Spinner label="Listing buckets" /> Listing buckets…</p>
       <EmptyState v-else-if="picker.state.value === 'ready' && !rows.length" compact bare :icon="Package" :title="text ? 'No bucket matches' : 'No buckets'" />

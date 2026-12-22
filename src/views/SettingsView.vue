@@ -451,7 +451,7 @@ const { mode: appearance, resolved: resolvedTheme, setTheme } = useTheme()
             </template>
           </SectionHeading>
           <div class="surface">
-          <div v-if="defaultProfiles.length > 10" class="px-5 pt-5"><Input v-model="profileChoices.query.value" type="search" class="h-8 max-w-sm text-xs" placeholder="Find a profile" aria-label="Find a default profile" /></div>
+          <div v-if="defaultProfiles.length > 10" class="px-5 pt-5"><Input v-model="profileChoices.query.value" type="search" class="h-8 w-full sm:w-72" placeholder="Find a profile" aria-label="Find a default profile" /></div>
           <!-- The chosen one is a shape of its own inside the card, as the open bucket in the data browser. -->
           <div class="space-y-0.5 p-1.5" role="radiogroup" aria-labelledby="settings-default-profile-heading">
             <button v-if="defaultProfiles.length" type="button" role="radio" :aria-checked="!preferredProfileId" class="flex w-full items-center gap-3 rounded-lg px-3.5 py-2.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" :class="preferredProfileId ? 'hover:bg-muted/40' : 'bg-chosen ring-1 ring-inset ring-chosen-edge'" @click="preferredProfileId = ''">

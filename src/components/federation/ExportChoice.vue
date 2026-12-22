@@ -105,7 +105,7 @@ function send() {
       <label for="export-choice-query" class="text-xs font-medium text-foreground">Dataset</label>
       <div class="relative mt-1">
         <Search class="pointer-events-none absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" aria-hidden="true" />
-        <Input id="export-choice-query" v-model="query" placeholder="Search datasets" class="pl-8" />
+        <Input id="export-choice-query" v-model="query" placeholder="Find a dataset" class="pl-8" />
       </div>
       <Spinner v-if="picker.state.value === 'loading' && !matches.length" show-label label="Finding datasets…" class="mt-3 text-xs" />
       <Notice v-else-if="picker.state.value === 'failed'" tone="error" class="mt-3">{{ picker.error.value }}</Notice>

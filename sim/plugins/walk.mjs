@@ -263,7 +263,7 @@ async function runs(session, token, plant) {
 /** The follow-up of a finished job that waits for a failed run, the run's dialog with Retry, and a resolve that keeps the log. */
 async function waitingWork(session, token, admin) {
   const { page, idle } = session
-  const find = page.getByRole('searchbox', { name: 'Find plugin' })
+  const find = page.getByRole('searchbox', { name: 'Find a plugin' })
   await find.pressSequentially('Announce new')
   step('the search keeps the spaces a person types', (await find.inputValue()) === 'Announce new' && (await page.locator('tr[data-install]').count()) === 1)
   await find.fill('')

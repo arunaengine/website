@@ -98,7 +98,7 @@ function lastSeen(node: RealmNodeInfo): string | null {
         v-model="query"
         :placeholder="computer ? 'Find a node or device' : 'Find a node'"
         :aria-label="computer ? 'Find a node or device' : 'Find a node'"
-        class="h-8 max-w-xs text-xs"
+        class="h-8 w-full sm:w-72"
       />
       <FilterChips v-if="computer" v-model="kind" :options="kinds" aria-label="Show" />
     </div>

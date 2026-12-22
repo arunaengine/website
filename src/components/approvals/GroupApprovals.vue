@@ -147,7 +147,7 @@ watch([() => route.query.open, all, parts], async ([asked]) => {
     <SectionSkeleton v-if="loading" :lines="4" />
     <div v-else-if="all.length" class="surface overflow-hidden">
       <div class="flex flex-wrap items-center gap-2 border-b border-border-subtle px-5 py-2.5">
-        <Input v-model="text" type="search" placeholder="Find a request" aria-label="Find a request" class="h-8 w-full max-w-xs text-xs" />
+        <Input v-model="text" type="search" placeholder="Find a request" aria-label="Find a request" class="h-8 w-full sm:w-72" />
         <FilterChips v-if="chips.length > 2" v-model="chip" :options="chips" aria-label="Filter by kind" data-approval-chips />
       </div>
       <div class="overflow-x-auto">

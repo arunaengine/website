@@ -95,7 +95,7 @@ function published(tone: 'success' | 'warning', value: string) {
     </EmptyState>
     <div v-else class="surface overflow-hidden">
       <SectionBar name="published plugins">
-        <Input v-model="text" type="search" placeholder="Find plugin" aria-label="Find a plugin" class="h-8 w-full max-w-xs text-xs" />
+        <Input v-model="text" type="search" placeholder="Find a plugin" aria-label="Find a plugin" class="h-8 w-full sm:w-72" />
         <template v-if="mode === 'admin' && !realmOff" #actions><Button size="sm" @click="publishOpen = true"><Upload class="size-3.5" /> Publish version</Button></template>
       </SectionBar>
       <div class="overflow-x-auto">

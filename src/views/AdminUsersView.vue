@@ -93,6 +93,7 @@ const knownAdmins = ref<string[] | null>(null)
 const adminBusy = ref<string | null>(null)
 const adminError = ref<string | null>(null)
 watch(sessionEpoch, () => (knownAdmins.value = null))
+const nameHint = computed(() => `Find a user by name, ID, email or attribute.${isRealmAdmin.value && !knownAdmins.value ? ' This node does not report the other realm admins.' : ''}`)
 
 function realmAdmin(userId: string): boolean | null {
   if (knownAdmins.value) return knownAdmins.value.includes(userId)
@@ -350,15 +351,15 @@ const sharedGroups = computed(() => {
         <div class="surface overflow-hidden">
           <div class="flex flex-wrap items-center gap-3 border-b border-border-subtle px-5 py-2.5">
             <label for="user-directory-search" class="sr-only">Search users by name, user ID, email or attribute</label>
-            <span v-if="query.trim().length === 1" id="user-search-hint" role="status" class="whitespace-nowrap text-xs text-muted-foreground">Type at least 2 characters</span>
             <Input
               id="user-directory-search"
               v-model="query"
               type="search"
-              class="h-8 min-w-0 flex-1 max-sm:basis-full sm:max-w-72"
-              placeholder="Name, ID, email or attribute"
+              class="h-8 w-full sm:w-72"
+              placeholder="Find a user"
               :aria-describedby="query.trim().length === 1 ? 'user-search-hint' : undefined"
             />
+            <span v-if="query.trim().length === 1" id="user-search-hint" role="status" class="whitespace-nowrap text-xs text-muted-foreground">Type at least 2 characters</span>
           </div>
 
         <div v-if="activeLoading && !visibleRows.length" class="space-y-2 p-5" aria-hidden="true">
@@ -391,7 +392,7 @@ const sharedGroups = computed(() => {
             <thead class="max-sm:hidden">
               <tr>
                 <!-- The node names its admins only after a change here, so until then the other roles are not known. -->
-                <th scope="col" class="px-5! sm:w-1/2 lg:w-[34%]"><span class="inline-flex items-center gap-1.5">Name <InfoHint v-if="isRealmAdmin && !knownAdmins" label="This node does not report the other realm admins." name="About realm admins" /></span></th>
+                <th scope="col" class="px-5! sm:w-1/2 lg:w-[34%]"><span class="inline-flex items-center gap-1.5">Name <InfoHint :label="nameHint" name="About this list" /></span></th>
                 <th scope="col" class="px-5! max-lg:hidden">Email</th>
                 <th scope="col" class="px-5!">Affiliation</th>
                 <th scope="col" class="w-12"><span class="sr-only">Actions</span></th>
