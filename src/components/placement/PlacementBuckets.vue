@@ -97,7 +97,7 @@ function onSaved(row: ListedBucket, policies: PolicyRefBody[]) {
       <div class="flex items-center gap-3 border-b border-border-subtle px-5 py-2.5">
         <Input v-model="text" type="search" class="h-8 w-full sm:w-72" placeholder="Find a bucket" aria-label="Find a bucket" />
       </div>
-      <p v-if="noneHere" class="border-b border-border-subtle px-5 py-2.5 type-secondary sm:hidden">No policies on this page</p>
+      <p v-if="noneHere" class="border-b border-border-subtle px-5 py-2.5 type-secondary sm:hidden">{{ pager.shown.value.length === 1 ? 'No policy on this bucket' : `No policies on these ${pager.shown.value.length} buckets` }}</p>
       <p v-if="listing" class="flex items-center gap-2 px-5 py-4 text-[13px] text-muted-foreground"><Spinner label="Listing buckets" /> Listing buckets…</p>
       <EmptyState v-else-if="picker.state.value === 'ready' && !rows.length" compact bare :icon="Package" :title="text ? 'No bucket matches' : 'No buckets'" />
       <table v-else-if="rows.length" class="data-table sm:table-fixed">

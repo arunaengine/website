@@ -117,8 +117,6 @@ watch(() => props.refreshRevision, (revision, previousRevision) => {
               <Badge v-if="entry.status === 'ready' && badgeFor(entry)" :variant="badgeFor(entry)!.variant" class="shrink-0">
                 {{ badgeFor(entry)!.label }}
               </Badge>
-              <span v-if="entry.status === 'ready' && plain(entry)" class="shrink-0 font-display text-lg font-semibold leading-6 text-foreground" title="Stored"><span class="sr-only">Stored: </span>{{ formatBinary(entry.usedBytes ?? 0) }}</span>
-              <ArrowRight class="size-4 shrink-0 text-muted-foreground transition-transform group-hover/card:translate-x-0.5 group-hover/card:text-primary" aria-hidden="true" />
             </div>
             <p v-if="members && memberships.get(entry.groupId)" class="flex flex-wrap items-center gap-x-4 type-secondary">
               <span v-if="memberships.get(entry.groupId)!.memberCount !== undefined" class="tabular-nums">
@@ -127,6 +125,11 @@ watch(() => props.refreshRevision, (revision, previousRevision) => {
               <span v-if="rolesDiffer && memberships.get(entry.groupId)!.tags?.length">Your role <span class="inline-block text-foreground first-letter:uppercase">{{ memberships.get(entry.groupId)!.tags!.join(', ') }}</span></span>
             </p>
           </div>
+          <dl v-if="entry.status === 'ready' && plain(entry)" class="flex shrink-0 flex-col-reverse items-end">
+            <dt class="type-secondary">Storage</dt>
+            <dd class="font-display text-lg font-semibold leading-6 text-foreground">{{ formatBinary(entry.usedBytes ?? 0) }}</dd>
+          </dl>
+          <ArrowRight class="size-4 shrink-0 text-muted-foreground transition-transform group-hover/card:translate-x-0.5 group-hover/card:text-primary" aria-hidden="true" />
         </div>
         <Skeleton v-if="entry.status === 'loading'" class="mt-3 h-16" />
         <div v-else-if="entry.status === 'error'" class="mt-3">
@@ -156,7 +159,7 @@ watch(() => props.refreshRevision, (revision, previousRevision) => {
         >
           <GroupMark :id="entry.groupId" :name="entry.name" size="sm" class="self-start" />
           <span class="min-w-0 flex-1">
-            <span class="flex flex-wrap items-baseline justify-between gap-x-3 text-sm font-medium text-foreground">{{ entry.name }}<span v-if="entry.status === 'ready' && plain(entry)" class="font-normal"><span class="sr-only">Stored: </span>{{ formatBinary(entry.usedBytes ?? 0) }}</span></span>
+            <span class="flex flex-wrap items-baseline justify-between gap-x-3 text-sm font-medium text-foreground">{{ entry.name }}<span v-if="entry.status === 'ready' && plain(entry)" class="font-normal"><span class="mr-1.5 text-xs text-muted-foreground">Storage</span>{{ formatBinary(entry.usedBytes ?? 0) }}</span></span>
             <Skeleton v-if="entry.status === 'loading'" class="mt-1 h-4 w-40" />
             <span v-else-if="entry.status === 'error'" class="block text-xs text-destructive">{{ entry.error }}</span>
             <template v-else>
