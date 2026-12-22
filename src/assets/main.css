@@ -643,8 +643,8 @@
   }
   @container (width < 30rem) {
     .empty-ground {
-      mask-position: right -1.75rem bottom;
-      mask-size: 9rem auto;
+      mask-position: right 1rem bottom;
+      mask-size: 7rem auto;
     }
   }
   .grid-faint {

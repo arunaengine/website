@@ -60,7 +60,7 @@ const moreActive = computed(() => moreNav.value.some(isActive))
           :data-tour="navAnchor(item.label)"
           :aria-current="isActive(item) ? 'page' : undefined"
           class="flex min-h-12 min-w-0 flex-col items-center justify-center gap-1 rounded-lg px-0 py-1 text-[11px] font-medium leading-tight tracking-tight transition-colors hover:bg-muted hover:text-foreground"
-          :class="isActive(item) ? 'bg-chosen text-primary' : 'text-muted-foreground'"
+          :class="isActive(item) ? 'nav-current text-foreground [&>svg]:text-primary' : 'text-muted-foreground'"
         >
           <component :is="item.icon" class="h-4 w-4 shrink-0" />
           <span class="text-center whitespace-nowrap">{{ item.label }}</span>
@@ -68,7 +68,7 @@ const moreActive = computed(() => moreNav.value.some(isActive))
         <button
           type="button"
           class="flex min-h-12 min-w-0 flex-col items-center justify-center gap-1 rounded-lg px-0 py-1 text-[11px] font-medium leading-tight tracking-tight transition-colors hover:bg-muted hover:text-foreground"
-          :class="moreOpen || moreActive ? 'bg-chosen text-primary' : 'text-muted-foreground'"
+          :class="moreOpen || moreActive ? 'nav-current text-foreground [&>svg]:text-primary' : 'text-muted-foreground'"
           aria-haspopup="dialog"
           :aria-expanded="moreOpen"
           aria-controls="mobile-more-drawer"
@@ -96,7 +96,7 @@ const moreActive = computed(() => moreNav.value.some(isActive))
           :to="item.to"
           :aria-current="isActive(item) ? 'page' : undefined"
           class="flex min-h-12 items-center gap-3 rounded-lg border border-border px-3 py-2.5 text-sm font-medium transition-colors hover:bg-muted hover:text-foreground"
-          :class="isActive(item) ? 'bg-chosen text-primary' : 'text-foreground'"
+          :class="isActive(item) ? 'nav-current text-foreground [&>svg]:text-primary' : 'text-foreground'"
           @click="moreOpen = false"
         >
           <component :is="item.icon" class="h-4 w-4 shrink-0" />
