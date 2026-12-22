@@ -139,17 +139,22 @@ export function cardOf(tool: ToolSummary): ToolCard {
   }
 }
 
-/** Places nodes left to right in columns by their depth, as dagre lays them out; `heights` makes room for tall cards. */
-export function autoLayout(ids: readonly string[], edges: ReadonlyArray<{ from: string; to: string }>, heights: Record<string, number> = {}): Record<string, Position> {
+/** Places nodes left to right in columns by their depth, as dagre lays them out; `heights` makes room for tall cards, `grid` sets another card width and gaps. */
+export function autoLayout(
+  ids: readonly string[],
+  edges: ReadonlyArray<{ from: string; to: string }>,
+  heights: Record<string, number> = {},
+  grid = { width: NODE_WIDTH, height: NODE_HEIGHT, column: 90, row: 40 },
+): Record<string, Position> {
   const graph = new dagre.graphlib.Graph()
-  graph.setGraph({ rankdir: 'LR', nodesep: 40, ranksep: 90, marginx: 20, marginy: 20 })
+  graph.setGraph({ rankdir: 'LR', nodesep: grid.row, ranksep: grid.column, marginx: 20, marginy: 20 })
   graph.setDefaultEdgeLabel(() => ({}))
-  for (const id of ids) graph.setNode(id, { width: NODE_WIDTH, height: heights[id] ?? NODE_HEIGHT })
+  for (const id of ids) graph.setNode(id, { width: grid.width, height: heights[id] ?? grid.height })
   for (const edge of edges) if (ids.includes(edge.from) && ids.includes(edge.to)) graph.setEdge(edge.from, edge.to)
   dagre.layout(graph)
   return Object.fromEntries(ids.map((id) => {
     const placed = graph.node(id)
-    return [id, { x: Math.round((placed?.x ?? 0) - NODE_WIDTH / 2), y: Math.round((placed?.y ?? 0) - (heights[id] ?? NODE_HEIGHT) / 2) }]
+    return [id, { x: Math.round((placed?.x ?? 0) - grid.width / 2), y: Math.round((placed?.y ?? 0) - (heights[id] ?? grid.height) / 2) }]
   }))
 }
 

@@ -3,10 +3,11 @@
 import { computed } from 'vue'
 import type { PortView } from './nodeData'
 
-const props = defineProps<{ port: PortView }>()
+const props = defineProps<{ port: PortView; lead?: string }>()
 const formats = computed(() => props.port.formatLabels.slice(0, 2))
 const more = computed(() => props.port.formatLabels.length - formats.value.length)
 const words = computed(() => [
+  ...(props.lead ? [props.lead] : []),
   ...formats.value,
   ...(more.value > 0 ? [`+${more.value}`] : []),
   ...(props.port.kindLabel !== 'file' ? [props.port.kindLabel] : []),
@@ -15,5 +16,5 @@ const words = computed(() => [
 </script>
 
 <template>
-  <span class="shrink-0 text-muted-foreground" :title="port.formats.join(', ') || undefined">{{ words }}</span>
+  <span class="text-muted-foreground" :class="lead ? '' : 'shrink-0'" :title="port.formats.join(', ') || undefined">{{ words }}</span>
 </template>

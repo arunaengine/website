@@ -39,24 +39,26 @@ const counts = computed(() => COUNTED
   .map(([key, label]) => ({ key, label, value: props.data.counts[key] ?? 0 }))
   .filter((entry) => entry.value > 0))
 const heading = computed(() => (props.data.index !== null ? `${props.data.title} #${props.data.index + 1}` : props.data.title))
+// The tool is named only where its name says more than the step's.
+const tool = computed(() => (props.data.tool.toLowerCase() === props.data.title.toLowerCase() ? (props.data.step === props.data.title ? '' : props.data.step) : props.data.tool))
 </script>
 
 <template>
-  <div class="surface w-[250px] border text-left" :class="look.frame" :data-run-step="data.id" :data-state="data.state">
+  <div class="surface w-[214px] border text-left" :class="look.frame" :data-run-step="data.id" :data-state="data.state">
     <Handle :id="RUN_IN" type="target" :position="Position.Left" :connectable="false" />
     <button type="button" class="nodrag flex w-full items-start gap-2.5 px-3 py-2.5 text-left hover:bg-muted/40" @click="emit('open', data)">
       <IconTile :icon="look.icon" :tone="look.tone" size="sm" />
       <span class="min-w-0 flex-1">
-      <span class="block truncate text-xs font-semibold text-foreground" :title="heading">{{ heading }}</span>
-      <span class="mt-0.5 block truncate font-mono text-[11px] text-muted-foreground" :title="data.tool">{{ data.step }} · {{ data.tool }}</span>
-      <span class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-muted-foreground">
+      <span class="block truncate text-[13px] font-semibold leading-[18px] text-foreground" :title="heading">{{ heading }}</span>
+      <span v-if="tool" class="block truncate text-xs text-muted-foreground" :title="data.tool">{{ tool }}</span>
+      <span class="mt-0.5 flex min-w-0 items-center gap-x-2 text-xs text-muted-foreground">
         <span class="font-medium" :class="look.text">{{ look.label }}</span>
-        <NodeLabel v-if="data.nodeId" :node-id="data.nodeId" size="sm" />
+        <NodeLabel v-if="data.nodeId" :node-id="data.nodeId" size="sm" class="min-w-0 truncate" />
       </span>
       </span>
     </button>
     <div v-if="data.folded" class="border-t border-border-subtle px-3 py-1.5">
-      <p class="text-[11px] tabular-nums text-muted-foreground">
+      <p class="text-xs tabular-nums text-muted-foreground">
         <template v-if="data.total !== null">{{ formatCount(data.total) }}&nbsp;tasks</template>
         <template v-else>Tasks not known yet</template>
         <template v-for="entry in counts" :key="entry.key">, {{ formatCount(entry.value) }}&nbsp;{{ entry.label }}</template>

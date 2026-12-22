@@ -56,7 +56,7 @@ import type { WorkflowRunState } from '@/lib/api/workflows'
 import { folderRoute } from '@/lib/crate/dataIdentity'
 import { formatCount } from '@/lib/formatCount'
 import { bytesText, isActiveRun, isFinishedRun, planSummary, runStateLabel, VERDICT_LABEL } from '@/lib/workflows/runState'
-import { formatDateTime, formatDuration, relativeTime } from '@/lib/utils'
+import { formatDateTime, formatDuration, relativeTime, truncateMiddle } from '@/lib/utils'
 import { Ban, ChartGantt, CircleCheck, Ellipsis, FileInput, FileOutput, ListTodo, Play, RotateCcw, ScrollText, Trash2, Upload, Workflow } from '@lucide/vue'
 
 const route = useRoute()
@@ -169,9 +169,10 @@ const LIVE_TEXT: Record<string, string> = { connecting: 'Connecting', live: 'Liv
 
 // The layout is kept while the set of cards stays; a state change only recolours them.
 let laid: { key: string; positions: Record<string, { x: number; y: number }> } = { key: '', positions: {} }
+const RUN_GRID = { width: 214, height: 72, column: 44, row: 24 }
 function place(ids: string[], wires: Array<{ from: string; to: string }>) {
   const key = `${ids.join('|')}#${wires.map((wire) => `${wire.from}>${wire.to}`).join('|')}`
-  if (key !== laid.key) laid = { key, positions: autoLayout(ids, wires) }
+  if (key !== laid.key) laid = { key, positions: autoLayout(ids, wires, {}, RUN_GRID) }
   return laid.positions
 }
 const canvas = computed(() => (run.graph.value ? runGraph(run.graph.value, snapshot.value?.steps ?? [], place) : { nodes: [], edges: [] }))
@@ -325,7 +326,7 @@ async function publish() {
         <Notice v-if="run.streamError.value" tone="warning">Live updates stopped: {{ run.streamError.value }}</Notice>
 
         <section class="surface px-5 py-4 text-sm" aria-label="Summary">
-          <dl class="flex flex-wrap gap-x-10 gap-y-4 text-sm max-sm:grid max-sm:grid-cols-2 max-sm:gap-x-4 [&_dt]:text-xs [&_dt]:font-medium [&_dt]:text-muted-foreground [&_dd]:mt-1 [&_dd]:min-w-0">
+          <dl class="grid grid-cols-2 gap-x-4 gap-y-5 text-sm sm:gap-x-8 lg:grid-cols-4 [&>div]:min-w-0 [&_dt]:text-xs [&_dt]:font-medium [&_dt]:text-muted-foreground [&_dd]:mt-1 [&_dd]:min-w-0">
             <div>
               <dt>State</dt>
               <dd class="flex items-center gap-2">
@@ -340,7 +341,7 @@ async function publish() {
             </div>
             <div v-if="outputFolder" class="min-w-0 max-sm:col-span-2">
               <dt>Results</dt>
-              <dd class="truncate"><RouterLink :to="outputFolder.to" class="font-mono text-xs text-primary hover:underline" :title="outputFolder.text" data-output-folder>{{ outputFolder.text }}</RouterLink></dd>
+              <dd class="truncate"><RouterLink :to="outputFolder.to" class="font-mono text-xs text-primary hover:underline" :title="outputFolder.text" data-output-folder>{{ truncateMiddle(outputFolder.text, 14, 16) }}</RouterLink></dd>
             </div>
             <div v-if="snapshot.created_at"><dt>Created</dt><dd :title="formatDateTime(snapshot.created_at)">{{ relativeTime(snapshot.created_at) }}</dd></div>
             <div v-if="progress">
@@ -390,7 +391,7 @@ async function publish() {
           </TabsList>
 
           <TabsContent value="graph">
-            <WorkflowDagCanvas v-if="run.graph.value" mode="run" :nodes="canvas.nodes" :edges="canvas.edges" :editable="false" height="min(560px, 90vw)" @open="openCard" @expand="expand" />
+            <WorkflowDagCanvas v-if="run.graph.value" mode="run" :nodes="canvas.nodes" :edges="canvas.edges" :editable="false" height="420px" @open="openCard" @expand="expand" />
             <EmptyState v-else title="The graph of this run is not available." description="Its tasks, outputs and inputs still show in the other tabs." />
           </TabsContent>
 

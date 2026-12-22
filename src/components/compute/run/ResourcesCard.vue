@@ -52,6 +52,7 @@ const checkLabel = computed(() => (resourcesValid.value ? 'Complete' : 'Check th
     :icon="Cpu"
     title="Resources"
     :complete="resourcesValid"
+    untouched
     :check-label="checkLabel"
   >
     <template #state>

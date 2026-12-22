@@ -13,7 +13,7 @@ const emit = defineEmits<{ (e: 'configure', id: string): void }>()
 <template>
   <div class="surface w-[260px] text-left" :data-trigger="data.index">
     <div class="relative flex items-center gap-2 px-3 pt-2">
-      <IconTile :icon="TRIGGER_ICONS[data.triggerKind]" size="sm" />
+      <IconTile :icon="TRIGGER_ICONS[data.triggerKind]" tone="warn" size="sm" />
       <div class="min-w-0 flex-1">
         <p class="truncate text-xs font-semibold text-foreground">{{ data.title }}</p>
         <p class="text-[11px] text-muted-foreground">Trigger</p>

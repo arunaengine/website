@@ -50,6 +50,8 @@ export interface InputNodeData {
   port: PortView
   editable: boolean
   flow?: boolean
+  /** The names of inputs that share this card, as no step on the graph reads them. */
+  others?: string[]
 }
 
 export interface OutputNodeData {
@@ -311,11 +313,16 @@ export function runGraph(
   place: (ids: string[], wires: Array<{ from: string; to: string }>) => Record<string, { x: number; y: number }>,
 ): { nodes: CanvasNode[]; edges: CanvasEdge[] } {
   const summaries = new Map(steps.map((summary) => [summary.step, summary]))
+  // One node for every step is named above the graph; the cards then keep to the state.
+  const oneNode = new Set(steps.map((summary) => summary.node_id ?? null)).size === 1
   // The canvas ids each graph node becomes: a step of a small scatter becomes its tasks.
   const ids = new Map<string, string[]>()
   const nodes: CanvasNode[] = []
   const origin = { x: 0, y: 0 }
+  // Inputs that feed no step the graph shows stand in one card, so they never spread the picture.
+  const loose = graph.nodes.filter((node) => node.kind === 'input' && !graph.edges.some((edge) => edge.from.node === node.id))
   for (const node of graph.nodes) {
+    if (loose.length > 1 && loose.includes(node)) continue
     if (node.kind === 'input' || node.kind === 'output') {
       const drawn = previewGraph({ nodes: [node], edges: [], complete: true }, {}).nodes[0]
       nodes.push(drawn)
@@ -334,7 +341,7 @@ export function runGraph(
       scatter,
       total,
       counts: summary?.counts ?? {},
-      nodeId: summary?.node_id ?? null,
+      nodeId: oneNode ? null : summary?.node_id ?? null,
     }
     const tasks = summary?.tasks ?? []
     if (!folded && tasks.length > 1) {
@@ -363,6 +370,10 @@ export function runGraph(
         index: null,
       },
     })
+  }
+  if (loose.length > 1) {
+    const drawn = previewGraph({ nodes: [loose[0]], edges: [], complete: true }, {}).nodes[0]
+    nodes.push({ ...drawn, id: 'other-inputs', data: { ...drawn.data, id: 'other-inputs', name: 'Other inputs', others: loose.map((node) => node.label) } as InputNodeData })
   }
   const kinds = new Map(graph.nodes.map((node) => [node.id, node.kind]))
   const edges: CanvasEdge[] = []

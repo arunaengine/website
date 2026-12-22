@@ -64,6 +64,9 @@ const percent = computed(() => `${Math.round((viewport.value.zoom || 1) * 100)}\
 // The canvas fits the cards, but never below a zoom where their text stays readable; then it starts
 // at the left end, where the triggers are.
 const pane = ref<HTMLElement | null>(null)
+// The graph of a run is as tall as its cards need, within these bounds, so no empty field surrounds them.
+const RUN_HEIGHT = { least: 260, most: 560, bar: 50 }
+const grown = ref<string | null>(null)
 async function fit() {
   if (!props.nodes.length || !pane.value) return fitView(FIT)
   // Bounds from the places the caller gave and each card's measured size, or a card's usual size.
@@ -77,6 +80,15 @@ async function fit() {
   const right = Math.max(...boxes.map((box) => box.x + box.width))
   const bottom = Math.max(...boxes.map((box) => box.y + box.height))
   const margin = 32
+  if (props.mode === 'run') {
+    const wide = Math.max(props.readable, Math.min(1, (pane.value.clientWidth - 2 * margin) / (right - left)))
+    const next = `${Math.round(Math.min(RUN_HEIGHT.most, Math.max(RUN_HEIGHT.least, (bottom - top) * wide + 2 * margin + RUN_HEIGHT.bar)))}px`
+    if (grown.value !== next) {
+      grown.value = next
+      await nextTick()
+      if (!pane.value) return
+    }
+  }
   const { clientWidth: width, clientHeight: height } = pane.value
   const fitted = Math.min(1, (width - 2 * margin) / (right - left), (height - 2 * margin) / (bottom - top))
   const zoom = Math.max(props.readable, fitted)
@@ -146,7 +158,7 @@ function relayout() {
 </script>
 
 <template>
-  <div class="workflow-canvas surface flex flex-col overflow-hidden" :style="{ height }">
+  <div class="workflow-canvas surface flex flex-col overflow-hidden" :style="{ height: grown ?? height }">
     <div ref="pane" class="relative min-h-0 flex-1">
       <div class="absolute inset-0 bg-background">
         <VueFlow
@@ -200,10 +212,10 @@ function relayout() {
         <IconButton label="Zoom in" variant="outline" size="icon-sm" @click="zoomIn()"><ZoomIn class="size-4" /></IconButton>
         <IconButton label="Zoom out" variant="outline" size="icon-sm" @click="zoomOut()"><ZoomOut class="size-4" /></IconButton>
         <IconButton v-if="mode === 'studio'" label="Fit view" variant="outline" size="icon-sm" @click="fitView(FIT)"><Maximize class="size-4" /></IconButton>
-        <span class="whitespace-nowrap text-[11px] tabular-nums text-muted-foreground" data-zoom>{{ percent }}</span>
+        <span class="whitespace-nowrap text-xs tabular-nums text-muted-foreground" data-zoom>{{ percent }}</span>
       </div>
       <!-- Only the kinds of wire this graph holds; plain wires alone need no legend. -->
-      <ul v-if="legend.length" class="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-muted-foreground max-sm:hidden" aria-label="Kinds of wire">
+      <ul v-if="legend.length" class="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground max-sm:hidden" aria-label="Kinds of wire">
         <li v-for="kind in legend" :key="kind.label" class="flex items-center gap-1.5"><svg width="18" height="6" aria-hidden="true"><line x1="0" y1="3" x2="18" y2="3" :class="kind.line" /></svg>{{ kind.label }}</li>
       </ul>
     </div>

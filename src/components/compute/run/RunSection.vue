@@ -11,6 +11,8 @@ const props = defineProps<{
   icon?: Component
   /** A green check when the section is complete, a dashed amber circle while it is not. */
   complete: boolean
+  /** Nothing was entered here yet, so the defaults earn no check. */
+  untouched?: boolean
   /** What the check says, read out by assistive technology. */
   checkLabel: string
 }>()
@@ -27,8 +29,8 @@ const checkId = `check-${uid}`
         <IconTile v-if="icon" :icon="icon" tone="plain" size="xs" class="mr-0.5" />
         <h2 :id="headingId" class="type-section-title shrink-0">{{ title }}</h2>
         <span :id="checkId" role="img" :aria-label="checkLabel" :title="checkLabel" class="inline-flex shrink-0">
-          <CircleCheck v-if="complete" class="size-4 text-status-ok" aria-hidden="true" />
-          <CircleDashed v-else class="size-4 text-status-warn" aria-hidden="true" />
+          <CircleCheck v-if="complete && !untouched" class="size-4 text-status-ok" aria-hidden="true" />
+          <CircleDashed v-else-if="!complete" class="size-4 text-status-warn" aria-hidden="true" />
         </span>
         <p class="min-w-0 flex-1 text-xs max-sm:basis-full sm:truncate" :class="complete ? 'text-muted-foreground' : 'font-medium text-status-warn'">
           <slot name="state" />

@@ -42,8 +42,8 @@ const setDataset = (patch: Partial<ResultsDataset>) => emit('update:dataset', { 
 
 <template>
   <div class="space-y-3">
-    <div class="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-[10rem_minmax(0,1fr)] sm:items-center">
-      <span class="text-muted-foreground">Bucket</span>
+    <div class="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-[11.5rem_minmax(0,1fr)] sm:items-center">
+      <span class="font-medium text-foreground">Bucket</span>
       <div class="flex min-w-0 flex-wrap items-center gap-2">
         <template v-if="target.bucket">
           <span class="min-w-0 truncate font-mono text-xs text-foreground">{{ target.bucket }}</span>
@@ -52,17 +52,17 @@ const setDataset = (patch: Partial<ResultsDataset>) => emit('update:dataset', { 
         <span v-else class="text-xs text-muted-foreground">Next to the first input</span>
         <Button variant="outline" size="sm" @click="choosing = true">Choose bucket</Button>
       </div>
-      <label for="output-prefix" class="self-start pt-1.5 text-muted-foreground">Folder</label>
+      <label for="output-prefix" class="self-start pt-1.5 font-medium text-foreground">Folder</label>
       <div class="min-w-0 space-y-1">
         <Input id="output-prefix" :model-value="target.prefix" class="h-8 font-mono text-xs" placeholder="results/" @update:model-value="(text: string | number) => emit('update:target', { ...target, prefix: String(text) })" />
         <p class="break-all text-xs text-muted-foreground" data-written>{{ written }}</p>
       </div>
-      <span class="text-muted-foreground">Provenance</span>
-      <label class="flex items-center gap-2 text-sm">
-        <Switch :checked="crate" aria-label="Write a Provenance Run Crate" @update:checked="(on: boolean) => emit('update:crate', on)" />
-        Write a Provenance Run Crate
+      <span class="self-start font-medium text-foreground">Record</span>
+      <label class="flex items-start gap-2.5 text-sm">
+        <Switch :checked="crate" aria-label="Keep a record of this run" class="mt-0.5" @update:checked="(on: boolean) => emit('update:crate', on)" />
+        <span>Keep a record of this run<span class="block text-xs text-muted-foreground">Names the inputs, tools and results, so others can follow what ran (Provenance Run Crate).</span></span>
       </label>
-      <span class="text-muted-foreground">Results dataset</span>
+      <span class="font-medium text-foreground">Results dataset</span>
       <label class="flex items-center gap-2 text-sm">
         <Switch :checked="dataset.enabled" aria-label="Describe the results as a dataset" @update:checked="(on: boolean) => setDataset({ enabled: on })" />
         Describe the results as a dataset

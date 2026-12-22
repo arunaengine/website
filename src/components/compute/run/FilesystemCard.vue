@@ -75,6 +75,7 @@ const checkLabel = computed(() => {
     :icon="FolderTree"
     title="Files in the run"
     :complete="complete"
+    :untouched="noOutputs"
     :check-label="checkLabel"
   >
     <template #state>

@@ -9,7 +9,7 @@ import RunSection from '@/components/compute/run/RunSection.vue'
 import PathChips from '@/components/compute/run/PathChips.vue'
 import AiMark from '@/components/compute/run/AiMark.vue'
 import { injectCustomRun } from '@/composables/useCustomRun'
-import { FilePlus2, Plus, Wrench, X } from '@lucide/vue'
+import { ChevronRight, FilePlus2, Plus, Wrench, X } from '@lucide/vue'
 
 const {
   executorMode,
@@ -140,7 +140,7 @@ function removeEnv(index: number) {
           id="run-image"
           :model-value="image"
           class="mt-1 font-mono"
-          placeholder="ubuntu:22.04"
+          placeholder="For example ubuntu:22.04"
           aria-required="true"
           :aria-invalid="imageError ? 'true' : undefined"
           aria-describedby="run-image-message"
@@ -163,7 +163,7 @@ function removeEnv(index: number) {
           id="run-command"
           :model-value="commandLine"
           class="mt-1 font-mono"
-          placeholder='python script.py "my file.csv"'
+          placeholder="For example python script.py"
           aria-label="Command line"
           aria-required="true"
           :aria-invalid="commandError ? 'true' : undefined"
@@ -187,7 +187,21 @@ function removeEnv(index: number) {
           @mount-script="setScriptPath"
         />
       </div>
+    </div>
 
+    <div v-if="executorMode === 'runtime'" class="mt-2 flex items-center gap-3 text-xs text-muted-foreground">
+      <span>{{ runtimeEdited ? `Edited from the ${runtime.label} defaults.` : `Prefilled from the ${runtime.label} runtime; edit freely.` }}</span>
+      <Button variant="link" size="sm" class="h-auto p-0 text-xs" @click="applyRuntimeDefaults(true)">
+        Reset to runtime defaults
+      </Button>
+    </div>
+
+    <!-- What most runs leave as it is waits behind one line. -->
+    <details class="group/more mt-4 border-t border-border-subtle pt-3" :open="envRows.length > 0 || !workdirValid" data-more>
+      <summary class="flex w-fit cursor-pointer list-none items-center gap-1.5 text-[13px] font-medium text-muted-foreground hover:text-foreground [&::-webkit-details-marker]:hidden">
+        <ChevronRight class="size-4 transition-transform group-open/more:rotate-90" aria-hidden="true" /> More options: folder, environment{{ executorMode === 'custom' && !hasScript ? ', script' : '' }}
+      </summary>
+      <div class="mt-3 grid items-start gap-x-5 gap-y-3 sm:grid-cols-2">
       <div class="min-w-0">
         <label for="run-workdir" class="flex items-center gap-1.5 text-xs font-medium text-foreground">Working directory</label>
         <Input
@@ -233,23 +247,16 @@ function removeEnv(index: number) {
         </div>
         <p class="mt-1 text-xs text-muted-foreground">Added to the container environment.</p>
       </div>
-    </div>
-
-    <div v-if="executorMode === 'runtime'" class="mt-2 flex items-center gap-3 text-xs text-muted-foreground">
-      <span>{{ runtimeEdited ? `Edited from the ${runtime.label} defaults.` : `Prefilled from the ${runtime.label} runtime; edit freely.` }}</span>
-      <Button variant="link" size="sm" class="h-auto p-0 text-xs" @click="applyRuntimeDefaults(true)">
-        Reset to runtime defaults
-      </Button>
-    </div>
-
+      </div>
     <div
       v-if="executorMode === 'custom' && !hasScript"
-      class="mt-3 flex flex-wrap items-center gap-3"
+      class="mt-4 flex flex-wrap items-center gap-3"
     >
       <Button variant="outline" size="sm" @click="addCustomScript"><FilePlus2 class="size-3.5" /> Add a script</Button>
       <p class="text-xs text-muted-foreground">
         Stored in your bucket, mounted into the container, called by your command.
       </p>
     </div>
+    </details>
   </RunSection>
 </template>

@@ -22,6 +22,7 @@ const choosesGroup = computed(() => !complete.value || groupId.value !== activeG
     :icon="FileText"
     title="Run"
     :complete="complete"
+    :untouched="!name.trim()"
     :check-label="complete ? 'Complete' : 'Needs a group'"
   >
     <template #state>
@@ -37,7 +38,7 @@ const choosesGroup = computed(() => !complete.value || groupId.value !== activeG
           id="run-name"
           v-model="name"
           class="mt-1"
-          placeholder="align-and-count"
+          placeholder="For example align-and-count"
           @update:model-value="clearAi('name')"
         />
       </div>

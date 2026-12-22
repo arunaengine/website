@@ -175,10 +175,10 @@ function addItem(field: FormField) {
         <p v-if="row.field.description" class="mt-1 text-xs text-muted-foreground">{{ row.field.description }}</p>
       </template>
 
-      <div v-else class="grid gap-x-6 gap-y-1 sm:grid-cols-[14rem_minmax(0,1fr)] sm:items-start">
-        <label :for="`field-${row.field.pointer}`" class="pt-1.5 text-sm text-foreground">
+      <div v-else class="grid gap-x-6 gap-y-1 sm:grid-cols-[11.5rem_minmax(0,1fr)] sm:items-start">
+        <label :for="`field-${row.field.pointer}`" class="pt-1.5 text-sm font-medium text-foreground">
           {{ row.field.title }}
-          <span v-if="!isItem(row)" class="block text-xs text-muted-foreground">{{ row.field.required ? 'Required' : 'Optional' }}</span>
+          <span v-if="!isItem(row)" class="block text-xs font-normal text-muted-foreground">{{ row.field.required ? 'Required' : 'Optional' }}</span>
         </label>
         <div class="min-w-0 space-y-1">
           <SchemaPathField

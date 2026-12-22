@@ -9,7 +9,7 @@ import Spinner from '@/components/ui/Spinner.vue'
 import { usePagedList } from '@/composables/usePagedList'
 import { formatCount } from '@/lib/formatCount'
 import type { StudioDiagnostic } from '@/composables/useWorkflowStudio'
-import { ChevronDown, ChevronUp } from '@lucide/vue'
+import { ChevronDown, ChevronUp, CircleCheck } from '@lucide/vue'
 
 const props = defineProps<{ diagnostics: StudioDiagnostic[]; validating?: boolean; validateError?: string | null; checked?: boolean }>()
 const emit = defineEmits<{ (e: 'jump', diagnostic: StudioDiagnostic): void }>()
@@ -40,7 +40,7 @@ const SOURCES = { text: 'Text', check: 'Check', node: 'Node' } as const
       </Button>
       <Badge v-if="errors" state variant="destructive" size="sm">{{ formatCount(errors) }} {{ errors === 1 ? 'error' : 'errors' }}</Badge>
       <Badge v-if="warnings" state variant="warn" size="sm">{{ formatCount(warnings) }} {{ warnings === 1 ? 'warning' : 'warnings' }}</Badge>
-      <span v-if="!diagnostics.length" class="text-muted-foreground" data-no-problems>None found</span>
+      <span v-if="!diagnostics.length" class="inline-flex items-center gap-1.5 text-muted-foreground" data-no-problems><CircleCheck v-if="checked" class="size-3.5 text-status-ok" aria-hidden="true" />{{ checked ? 'None found' : 'None so far' }}</span>
       <span class="ml-auto flex items-center gap-1.5 text-muted-foreground">
         <template v-if="validating"><Spinner class="size-3" /> Checking on the node</template>
         <span v-else-if="validateError" class="text-amber-700 dark:text-amber-300">Node check failed: {{ validateError }}</span>

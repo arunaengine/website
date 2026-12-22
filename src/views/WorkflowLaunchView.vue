@@ -2,6 +2,7 @@
 // Starting a workflow: what it is and which version, its data inputs and settings as a form from the
 // version's JSON Schema, where the results go, and beside them where the run would go, planned while
 // the form changes. ?again=<run>&node=<holder> fills the form from an earlier run; nothing starts.
+import EmptyState from '@/components/ui/EmptyState.vue'
 import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import PageHeader from '@/components/dashboard/PageHeader.vue'
@@ -346,15 +347,21 @@ async function run() {
             </div>
           </section>
           <section data-vault-secrets>
-            <SectionHeading title="Vault secrets" :icon="Key" info="Binds the secret names the workflow reads to secrets you stored. The run gets references, never values." />
-            <div class="surface p-5">
-            <div v-for="(row, index) in launch.secretRows.value" :key="index" class="mb-3 flex flex-wrap items-start gap-2" data-secret-row>
+            <SectionHeading title="Vault secrets" :icon="Key" info="Binds the secret names the workflow reads to secrets you stored. The run gets references, never values.">
+              <template v-if="launch.secretRows.value.length" #actions>
+                <Button variant="outline" size="sm" data-add-secret @click="launch.secretRows.value.push({ name: '', binding: null })"><Plus class="size-3.5" /> Add secret</Button>
+              </template>
+            </SectionHeading>
+            <EmptyState v-if="!launch.secretRows.value.length && !launch.secretsProblem.value" compact :icon="Key" title="No secrets added" description="Add one when a tool of this workflow asks for a password or a key.">
+              <Button variant="outline" size="sm" data-add-secret @click="launch.secretRows.value.push({ name: '', binding: null })"><Plus class="size-3.5" /> Add secret</Button>
+            </EmptyState>
+            <div v-else class="surface p-5">
+            <div v-for="(row, index) in launch.secretRows.value" :key="index" class="mb-3 flex flex-wrap items-start gap-2 last:mb-0" data-secret-row>
               <Input v-model="row.name" class="w-48 font-mono" autocomplete="off" placeholder="Name in the workflow" :aria-label="`Secret name ${index + 1}`" />
               <SecretBindingPicker :model-value="row.binding" :group-id="activeGroupId" :label="`Stored secret ${index + 1}`" class="min-w-0 flex-1" @update:model-value="(value) => (row.binding = value)" />
               <IconButton label="Remove secret" @click="launch.secretRows.value.splice(index, 1)"><Trash2 class="size-3.5" /></IconButton>
             </div>
-            <Notice v-if="launch.secretsProblem.value" tone="warning" class="mb-3" data-secrets-problem>{{ launch.secretsProblem.value }}</Notice>
-            <Button variant="outline" size="sm" data-add-secret @click="launch.secretRows.value.push({ name: '', binding: null })"><Plus class="size-3.5" /> Add secret</Button>
+            <Notice v-if="launch.secretsProblem.value" tone="warning" data-secrets-problem>{{ launch.secretsProblem.value }}</Notice>
             </div>
           </section>
         </div>

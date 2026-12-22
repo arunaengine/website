@@ -114,9 +114,10 @@ function isCustom(rowId: number): boolean {
 </script>
 
 <template>
-  <RunSection id="section-placement" :icon="MapPin" title="Where it runs" :complete="complete" :check-label="checkLabel">
+  <RunSection id="section-placement" :icon="MapPin" title="Where it runs" :complete="complete" :untouched="!local && !pinnedNode.trim() && !constraintRows.length" :check-label="checkLabel">
     <template #state>
-      Where the run may execute.
+      <template v-if="complete">Next to your data, unless you choose a node.</template>
+      <template v-else>No node matches.</template>
     </template>
     <template #controls>
       <Button variant="outline" size="sm" :aria-expanded="editing" :aria-label="editing ? 'Done editing placement' : 'Edit placement'" @click="toggle">
@@ -144,7 +145,7 @@ function isCustom(rowId: number): boolean {
       <RunTile
         label="Node"
         :tag="pinnedNode.trim() ? 'chosen' : 'default'"
-        :value="local ? 'your device' : pinnedNode.trim() ? pinnedLabel : `Any of ${matchCount}`"
+        :value="local ? 'your device' : pinnedNode.trim() ? pinnedLabel : matchCount === 1 ? eligible[0]!.label : `Any of ${matchCount} nodes`"
         :sub="local ? '' : pinnedNode.trim() ? 'pinned' : 'next to the data'"
       >
         <Input
