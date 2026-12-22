@@ -91,6 +91,13 @@ export type NumericDraftValue = string | number
 export interface ByteInputDraft {
   value: NumericDraftValue
   unit: string
+  /** Set when the field shows a rounded figure: while it stays as seeded, these bytes are sent back. */
+  exact?: { value: string; unit: string; bytes: number }
+}
+
+export interface DurationInputDraft {
+  value: NumericDraftValue
+  unit: string
 }
 
 export interface LocationLinkDraft {
@@ -107,7 +114,7 @@ export interface ComputeQuotaDraft {
   max_job_cpu_cores: NumericDraftValue
   max_job_ram_bytes: ByteInputDraft
   max_job_disk_bytes: ByteInputDraft
-  max_job_walltime_ms: NumericDraftValue
+  max_job_walltime_ms: DurationInputDraft
 }
 
 export interface GroupQuotaDraft {
@@ -118,9 +125,9 @@ export interface GroupQuotaDraft {
 export interface ComputeConfigDraft {
   links: LocationLinkDraft[]
   pessimistic_bandwidth: ByteInputDraft
-  availability_stale_after_ms: NumericDraftValue
-  witness_base_delay_ms: NumericDraftValue
-  session_idle_after_ms: NumericDraftValue
+  availability_stale_after_ms: DurationInputDraft
+  witness_base_delay_ms: DurationInputDraft
+  session_idle_after_ms: DurationInputDraft
   default_group_quota: ComputeQuotaDraft
   group_quotas: GroupQuotaDraft[]
 }
@@ -148,6 +155,12 @@ export const BYTE_UNITS = [
   { value: 'B', label: 'B', factor: 1 },
 ]
 
+export const DURATION_UNITS = [
+  { value: 'h', label: 'h', factor: 3_600_000 },
+  { value: 'min', label: 'min', factor: 60_000 },
+  { value: 's', label: 's', factor: 1000 },
+]
+
 const U32_MAX = 4_294_967_295
 const MAX_LOCATION_LINKS = 256
 const MAX_GROUP_QUOTAS = 256
@@ -168,16 +181,34 @@ function unitFactor(unit: string): number {
 export function byteInputValue(input: ByteInputDraft): number | undefined {
   const raw = text(input.value)
   if (!raw) return undefined
+  if (input.exact && raw === input.exact.value && input.unit === input.exact.unit) return input.exact.bytes
   const amount = Number(raw)
   if (!Number.isFinite(amount) || amount < 0) return undefined
   const bytes = Math.round(amount * unitFactor(input.unit))
   return Number.isSafeInteger(bytes) ? bytes : undefined
 }
 
+/** Bytes in the largest unit they fill. A figure that has to be rounded keeps the exact bytes beside it. */
 export function seedByteInput(bytes: number): ByteInputDraft {
-  const unit = BYTE_UNITS.find((candidate) => bytes % candidate.factor === 0)
-  if (!unit) return { value: String(bytes), unit: 'B' }
-  return { value: String(bytes / unit.factor), unit: unit.value }
+  if (!bytes) return { value: '0', unit: 'GiB' }
+  const { value: unit, factor } = BYTE_UNITS.find((candidate) => bytes >= candidate.factor) ?? BYTE_UNITS[BYTE_UNITS.length - 1]
+  const figures = [1, 2, 3].map((digits) => String(Number((bytes / factor).toFixed(digits))))
+  const same = figures.find((value) => Math.round(Number(value) * factor) === bytes)
+  return same ? { value: same, unit } : { value: figures[0], unit, exact: { value: figures[0], unit, bytes } }
+}
+
+export function durationInputValue(input: DurationInputDraft): number | undefined {
+  const raw = text(input.value)
+  const amount = Number(raw)
+  if (!raw || !Number.isFinite(amount) || amount < 0) return undefined
+  const milliseconds = Math.round(amount * (DURATION_UNITS.find((unit) => unit.value === input.unit)?.factor ?? 1000))
+  return Number.isSafeInteger(milliseconds) ? milliseconds : undefined
+}
+
+/** Milliseconds in the largest unit that keeps a whole number; anything else reads in seconds. */
+export function seedDurationInput(milliseconds: number): DurationInputDraft {
+  const unit = milliseconds ? DURATION_UNITS.find((candidate) => milliseconds % candidate.factor === 0) : undefined
+  return unit ? { value: String(milliseconds / unit.factor), unit: unit.value } : { value: String(milliseconds / 1000), unit: 's' }
 }
 
 export function emptyQuotaDraft(): ComputeQuotaDraft {
@@ -189,7 +220,7 @@ export function emptyQuotaDraft(): ComputeQuotaDraft {
     max_job_cpu_cores: '',
     max_job_ram_bytes: { value: '', unit: 'GiB' },
     max_job_disk_bytes: { value: '', unit: 'GiB' },
-    max_job_walltime_ms: '',
+    max_job_walltime_ms: { value: '', unit: 'h' },
   }
 }
 
@@ -211,7 +242,7 @@ export function quotaDraftFromBody(quota: ComputeQuotaBody): ComputeQuotaDraft {
         ? { value: '', unit: 'GiB' }
         : seedByteInput(quota.max_job_disk_bytes),
     max_job_walltime_ms:
-      quota.max_job_walltime_ms == null ? '' : String(quota.max_job_walltime_ms),
+      quota.max_job_walltime_ms == null ? { value: '', unit: 'h' } : seedDurationInput(quota.max_job_walltime_ms),
   }
 }
 
@@ -232,6 +263,13 @@ function optionalBytes(value: ByteInputDraft): number | undefined {
   return parsed
 }
 
+function optionalDuration(value: DurationInputDraft): number | undefined {
+  if (!text(value.value)) return undefined
+  const parsed = durationInputValue(value)
+  if (parsed == null) throw new Error('Expected a non-negative duration.')
+  return parsed
+}
+
 export function serializeQuotaDraft(draft: ComputeQuotaDraft): ComputeQuotaBody {
   const body: ComputeQuotaBody = {}
   const maxJobs = optionalInteger(draft.max_jobs, U32_MAX)
@@ -241,7 +279,7 @@ export function serializeQuotaDraft(draft: ComputeQuotaDraft): ComputeQuotaBody 
   const maxJobCpuCores = optionalInteger(draft.max_job_cpu_cores, U32_MAX)
   const maxJobRamBytes = optionalBytes(draft.max_job_ram_bytes)
   const maxJobDiskBytes = optionalBytes(draft.max_job_disk_bytes)
-  const maxJobWalltimeMs = optionalInteger(draft.max_job_walltime_ms)
+  const maxJobWalltimeMs = optionalDuration(draft.max_job_walltime_ms)
 
   if (maxJobs != null) body.max_jobs = maxJobs
   if (maxCpuCores != null) body.max_cpu_cores = maxCpuCores
@@ -262,9 +300,9 @@ export function computeConfigDraftFromBody(config: ComputeConfigBody): ComputeCo
       bandwidth: seedByteInput(link.bandwidth_bytes_per_sec),
     })),
     pessimistic_bandwidth: seedByteInput(config.pessimistic_bandwidth_bytes_per_sec),
-    availability_stale_after_ms: String(config.availability_stale_after_ms),
-    witness_base_delay_ms: String(config.witness_base_delay_ms),
-    session_idle_after_ms: String(config.session_idle_after_ms ?? DEFAULT_SESSION_IDLE_AFTER_MS),
+    availability_stale_after_ms: seedDurationInput(config.availability_stale_after_ms),
+    witness_base_delay_ms: seedDurationInput(config.witness_base_delay_ms),
+    session_idle_after_ms: seedDurationInput(config.session_idle_after_ms ?? DEFAULT_SESSION_IDLE_AFTER_MS),
     default_group_quota: quotaDraftFromBody(config.default_group_quota),
     group_quotas: config.group_quotas.map((entry) => ({
       group_id: entry.group_id,
@@ -279,7 +317,6 @@ function quotaProblems(quota: ComputeQuotaDraft, label: string): string[] {
     [quota.max_jobs, 'max jobs', U32_MAX],
     [quota.max_cpu_cores, 'max CPU cores', Number.MAX_SAFE_INTEGER],
     [quota.max_job_cpu_cores, 'max job CPU cores', U32_MAX],
-    [quota.max_job_walltime_ms, 'max job walltime', Number.MAX_SAFE_INTEGER],
   ]
   for (const [value, field, maximum] of integers) {
     if (!text(value)) continue
@@ -298,6 +335,9 @@ function quotaProblems(quota: ComputeQuotaDraft, label: string): string[] {
     if (text(value.value) && byteInputValue(value) == null) {
       problems.push(`${label} ${field} must be a non-negative byte amount.`)
     }
+  }
+  if (text(quota.max_job_walltime_ms.value) && durationInputValue(quota.max_job_walltime_ms) == null) {
+    problems.push(`${label} time limit must be zero or more.`)
   }
   return problems
 }
@@ -331,18 +371,11 @@ export function validateComputeConfigDraft(draft: ComputeConfigDraft): string[] 
   if (pessimistic == null || pessimistic === 0) {
     problems.push('Default bandwidth must be greater than zero.')
   }
-  const staleAfter = Number(text(draft.availability_stale_after_ms))
-  if (!Number.isSafeInteger(staleAfter) || staleAfter < 0) {
-    problems.push('Availability stale after must be a non-negative whole number of milliseconds.')
+  if (durationInputValue(draft.availability_stale_after_ms) == null) {
+    problems.push('Availability stale after must be zero or more.')
   }
-  const witnessDelay = Number(text(draft.witness_base_delay_ms))
-  if (!Number.isSafeInteger(witnessDelay) || witnessDelay <= 0) {
-    problems.push('Witness base delay must be greater than zero milliseconds.')
-  }
-  const sessionIdle = Number(text(draft.session_idle_after_ms))
-  if (!Number.isSafeInteger(sessionIdle) || sessionIdle <= 0) {
-    problems.push('Session idle timeout must be greater than zero milliseconds.')
-  }
+  if (!durationInputValue(draft.witness_base_delay_ms)) problems.push('Witness base delay must be greater than zero.')
+  if (!durationInputValue(draft.session_idle_after_ms)) problems.push('Session idle timeout must be greater than zero.')
   problems.push(...quotaProblems(draft.default_group_quota, 'Realm default'))
   if (draft.group_quotas.length > MAX_GROUP_QUOTAS) {
     problems.push(`A realm can configure at most ${MAX_GROUP_QUOTAS} group quota overrides.`)
@@ -368,9 +401,9 @@ export function computeConfigBodyFromDraft(draft: ComputeConfigDraft): ComputeCo
       bandwidth_bytes_per_sec: byteInputValue(link.bandwidth) as number,
     })),
     pessimistic_bandwidth_bytes_per_sec: byteInputValue(draft.pessimistic_bandwidth) as number,
-    availability_stale_after_ms: Number(text(draft.availability_stale_after_ms)),
-    witness_base_delay_ms: Number(text(draft.witness_base_delay_ms)),
-    session_idle_after_ms: Number(text(draft.session_idle_after_ms)),
+    availability_stale_after_ms: durationInputValue(draft.availability_stale_after_ms) as number,
+    witness_base_delay_ms: durationInputValue(draft.witness_base_delay_ms) as number,
+    session_idle_after_ms: durationInputValue(draft.session_idle_after_ms) as number,
     default_group_quota: serializeQuotaDraft(draft.default_group_quota),
     group_quotas: draft.group_quotas.map((entry) => ({
       group_id: entry.group_id.trim(),
@@ -409,7 +442,7 @@ export function computeAdminErrorMessage(error: unknown): string {
     return `Compute quota denied for ${quota.scope} ${quotaDimensionLabel(quota.dimension)}: observed ${quota.observed}, requested ${quota.requested}, limit ${quota.limit}.`
   }
   if (error instanceof ApiError && error.status === 409) {
-    return 'The compute configuration changed concurrently. Reload it before saving again.'
+    return 'The compute settings changed in the meantime. Reset loads the current ones.'
   }
   return apiErrorMessage(error)
 }
