@@ -38,7 +38,7 @@ import {
 } from '@/lib/quarantine'
 import { errorMessage, formatBytes, formatNumber, relativeTime } from '@/lib/utils'
 import { useDebounceFn } from '@vueuse/core'
-import { ChevronLeft, ChevronRight, ShieldAlert, ShieldCheck, Trash2 } from '@lucide/vue'
+import { ChevronLeft, ChevronRight, CircleCheck, ShieldAlert, ShieldCheck, Trash2 } from '@lucide/vue'
 import Notice from '@/components/ui/Notice.vue'
 
 const { bootstrapped, currentUser, canManageQuarantine, apiBaseUrl, authToken } = useAruna()
@@ -310,7 +310,7 @@ async function runPrunePass() {
         <EmptyState
           v-else-if="!records.length"
           bare
-          :icon="ShieldCheck"
+          :icon="CircleCheck"
           :title="topic ? 'No events for this topic' : 'No quarantined events'"
         />
 

@@ -20,14 +20,14 @@ import { truncateMiddle } from '@/lib/utils'
 import {
   ArrowRight,
   CircleCheck,
+  IdCard,
   KeyRound,
   Laptop,
   Link2Off,
   LockKeyhole,
   LogIn,
   LogOut,
-  ShieldCheck,
-  SlidersHorizontal,
+  Settings,
   UserPlus,
   UserRound,
   Users,
@@ -76,9 +76,9 @@ const moves = computed(() => {
   return [
     { icon: LogIn, label: 'Sign-ins', value: String(account.info.user.subject_ids.length) },
     { icon: Users, label: 'Groups', value: String(account.info.groups.length) },
-    { icon: ShieldCheck, label: 'Realm roles', value: String(account.info.realm.roles.length) },
+    { icon: IdCard, label: 'Realm roles', value: String(account.info.realm.roles.length) },
     { icon: Laptop, label: 'Devices', value: `${account.devices}, they sign in again` },
-    { icon: SlidersHorizontal, label: 'Preferences', value: 'Copied where this account has none' },
+    { icon: Settings, label: 'Preferences', value: 'Copied where this account has none' },
   ]
 })
 
@@ -88,9 +88,9 @@ const outcome = computed(() => {
   return [
     { icon: LogIn, label: 'Sign-ins', value: String(done.subjects) },
     { icon: Users, label: 'Groups', value: String(done.groups) },
-    { icon: ShieldCheck, label: 'Realm roles', value: String(done.realm_roles) },
+    { icon: IdCard, label: 'Realm roles', value: String(done.realm_roles) },
     { icon: Laptop, label: 'Devices', value: String(done.devices) },
-    { icon: SlidersHorizontal, label: 'Preferences copied', value: String(done.attributes) },
+    { icon: Settings, label: 'Preferences copied', value: String(done.attributes) },
   ]
 })
 

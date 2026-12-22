@@ -22,7 +22,7 @@ import {
   type RegistryRealm,
 } from '@/lib/federation/realms'
 import { errorMessage, relativeTime } from '@/lib/utils'
-import { ChevronRight, Globe2, Plus, RefreshCw, Search, ShieldCheck, ShieldQuestion, Star } from '@lucide/vue'
+import { BadgeCheck, ChevronRight, Globe2, Plus, RefreshCw, Search, ShieldQuestion, Star } from '@lucide/vue'
 import IconTile from '@/components/ui/IconTile.vue'
 
 // `checkPick: false` hands a chosen realm on at the click, so a popup can open at once; the
@@ -150,7 +150,7 @@ function addAddress() {
         <div class="min-w-0 flex-1">
           <div class="flex flex-wrap items-center gap-2">
             <span class="text-sm font-medium text-foreground">{{ entry.realm.name }}</span>
-            <Badge v-if="entry.verified" variant="success" size="sm" class="gap-1"><ShieldCheck class="h-3 w-3" /> Verified</Badge>
+            <Badge v-if="entry.verified" variant="success" size="sm" class="gap-1"><BadgeCheck class="h-3 w-3" /> Verified</Badge>
             <Badge v-else variant="secondary" size="sm" class="gap-1"><ShieldQuestion class="h-3 w-3" /> Not verified</Badge>
           </div>
           <p v-if="entry.realm.description" class="mt-0.5 text-xs text-foreground/80">{{ entry.realm.description }}</p>

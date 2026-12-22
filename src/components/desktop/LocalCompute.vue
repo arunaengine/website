@@ -9,7 +9,7 @@ import { useDeviceCompute } from '@/composables/useDeviceCompute'
 import { useDeviceStatus } from '@/composables/useDeviceStatus'
 import { usePortalFeatures } from '@/composables/usePortalFeatures'
 import { tesAddress, wesAddress } from '@/lib/toolSnippets'
-import { Laptop, SlidersHorizontal } from '@lucide/vue'
+import { Gauge, Laptop } from '@lucide/vue'
 import IconTile from '@/components/ui/IconTile.vue'
 
 const { compute, state, load } = useDeviceCompute()
@@ -55,7 +55,7 @@ onMounted(() => void load())
       </div>
       <Button variant="outline" size="sm" as-child>
         <RouterLink :to="{ name: 'device', query: { section: 'local-runs' } }">
-          <SlidersHorizontal class="h-3.5 w-3.5" /> Change limits
+          <Gauge class="h-3.5 w-3.5" /> Change limits
         </RouterLink>
       </Button>
     </div>

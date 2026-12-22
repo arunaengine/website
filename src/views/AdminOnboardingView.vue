@@ -104,7 +104,7 @@ const KIND_OPTIONS: KindOption[] = [
   {
     value: 'Management',
     title: 'Management',
-    icon: ShieldCheck,
+    icon: Server,
     description: 'Full realm control. Use only for infrastructure you operate yourself.',
     badgeLabel: 'Highest trust',
     warning:

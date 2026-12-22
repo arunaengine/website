@@ -2,7 +2,7 @@
 // Installs a published plugin in a group, or resumes an install that stopped at a step. Check asks
 // the node what the plugin may do and writes nothing; Install then sends exactly that request once.
 import { computed, ref, watch } from 'vue'
-import { Plus, Settings2, ShieldCheck, Key } from '@lucide/vue'
+import { IdCard, Key, Plus, Settings2 } from '@lucide/vue'
 import Button from '@/components/ui/Button.vue'
 import DetailDialog from '@/components/ui/DetailDialog.vue'
 import Input from '@/components/ui/Input.vue'
@@ -267,7 +267,7 @@ function readAgain() {
       </section>
 
       <section v-if="lines.length" class="space-y-2" aria-label="Rights">
-        <h3 class="flex items-center gap-1.5 text-sm font-semibold text-foreground"><ShieldCheck class="size-4 text-muted-foreground" aria-hidden="true" />Rights</h3>
+        <h3 class="flex items-center gap-1.5 text-sm font-semibold text-foreground"><IdCard class="size-4 text-muted-foreground" aria-hidden="true" />Rights</h3>
         <RightsFields :model-value="parts" :lines="lines" :group="group" :group-name="groupName" :bad="bad" @update:model-value="(value) => edit(() => (parts = value))" />
       </section>
 
@@ -293,7 +293,7 @@ function readAgain() {
       <Notice v-if="unconfirmed" tone="warning" title="Not confirmed">The node did not confirm the install. Nothing is sent again by itself; read the list to see whether it happened.</Notice>
 
       <section v-if="checked" class="space-y-3" aria-label="What it may do">
-        <h3 class="flex items-center gap-1.5 text-sm font-semibold text-foreground"><ShieldCheck class="size-4 text-muted-foreground" aria-hidden="true" />What it may do</h3>
+        <h3 class="flex items-center gap-1.5 text-sm font-semibold text-foreground"><IdCard class="size-4 text-muted-foreground" aria-hidden="true" />What it may do</h3>
         <SummaryView :summary="checked" :group="group" :group-name="groupName" />
       </section>
     </div>

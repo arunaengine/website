@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { Boxes, Globe, Layers, ShieldCheck, SlidersHorizontal, Files, FileJson2 } from '@lucide/vue'
+import { Boxes, FileJson2, Files, FolderSearch, Globe, Layers, ShieldCheck } from '@lucide/vue'
 import Button from '@/components/ui/Button.vue'
 import RefreshButton from '@/components/ui/RefreshButton.vue'
 import Input from '@/components/ui/Input.vue'
@@ -170,7 +170,7 @@ watch(
         title="Browse for a specific folder, dataset or file"
         @click="customOpen = !customOpen"
       >
-        <SlidersHorizontal class="h-3.5 w-3.5 text-primary" />
+        <FolderSearch class="h-3.5 w-3.5 text-primary" />
         Custom…
       </button>
     </div>

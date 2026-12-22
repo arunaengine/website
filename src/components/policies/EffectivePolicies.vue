@@ -57,7 +57,7 @@ watch([() => props.groupId, () => props.revision], () => void load(), { immediat
       <Skeleton v-for="n in 2" :key="n" class="h-12 w-full" />
     </div>
     <ErrorPanel v-else-if="error" :message="error" @retry="load" />
-    <EmptyState v-else-if="!policies.length" compact :icon="ShieldAlert" title="No realm policies" />
+    <EmptyState v-else-if="!policies.length" compact :icon="ShieldAlert" title="No policies" />
     <div v-else class="surface overflow-hidden">
       <EmptyState v-if="!lists.on.length" compact bare :icon="ShieldAlert" title="None active" />
       <template v-for="group in (['on', 'off'] as const)" :key="group">

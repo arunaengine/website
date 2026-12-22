@@ -217,11 +217,11 @@ const kindIcon = (job: JobStatusResponse) => (job.session_runtime !== undefined 
         <thead>
           <tr>
             <th class="px-5">Kind</th>
-            <th class="px-5">State</th>
-            <th class="hidden px-5 sm:table-cell">Progress</th>
-            <th class="hidden px-5 sm:table-cell">Attempts</th>
-            <th class="hidden px-5 sm:table-cell">Created</th>
-            <th class="hidden px-5 md:table-cell">Updated</th>
+            <th class="px-3">State</th>
+            <th class="hidden px-3 sm:table-cell">Progress</th>
+            <th class="hidden px-3 sm:table-cell">Attempts</th>
+            <th class="hidden px-3 sm:table-cell">Created</th>
+            <th class="hidden px-3 md:table-cell">Updated</th>
             <th class="px-5"></th>
           </tr>
         </thead>
@@ -237,7 +237,7 @@ const kindIcon = (job: JobStatusResponse) => (job.session_runtime !== undefined 
               >
                 <IconTile :icon="kindIcon(job)" size="sm" />
                 <span class="min-w-0 flex-1">
-                <span class="font-medium text-foreground">{{ jobLabel(job) }}</span>
+                <span class="font-medium text-foreground sm:whitespace-nowrap">{{ jobLabel(job) }}</span>
                 <!-- What it works on, where the record names it; the ID is in the details. -->
                 <span class="block text-xs text-muted-foreground sm:hidden">Created {{ relativeTime(job.created_at) }}</span>
                 <!-- A phone has no column for the progress, so it stands in the row. -->
@@ -249,13 +249,13 @@ const kindIcon = (job: JobStatusResponse) => (job.session_runtime !== undefined 
                 </span>
               </button>
             </td>
-            <td class="px-5 py-2.5">
+            <td class="px-3 py-2.5 max-sm:px-5">
               <div class="flex items-center gap-1.5">
                 <JobStateBadge :state="job.state" />
                 <Badge state v-if="job.cancel_requested && !job.finished_at" variant="warn" size="sm">Canceling</Badge>
               </div>
             </td>
-            <td class="hidden px-5 py-2.5 sm:table-cell">
+            <td class="hidden px-3 py-2.5 sm:table-cell">
               <div class="min-w-[8rem] max-w-[14rem] space-y-1">
                 <Progress
                   v-if="jobProgressPercent(job.progress) !== null"
@@ -267,14 +267,14 @@ const kindIcon = (job: JobStatusResponse) => (job.session_runtime !== undefined 
                 <span class="block text-xs text-muted-foreground">{{ formatJobProgress(job.progress) }}</span>
               </div>
             </td>
-            <td class="hidden px-5 py-2.5 text-[13px] text-muted-foreground sm:table-cell">{{ job.attempts }}</td>
-            <td class="hidden px-5 py-2.5 text-[13px] text-muted-foreground sm:table-cell" :title="job.created_at">
+            <td class="hidden px-3 py-2.5 text-[13px] text-muted-foreground sm:table-cell">{{ job.attempts }}</td>
+            <td class="hidden whitespace-nowrap px-3 py-2.5 text-[13px] text-muted-foreground sm:table-cell" :title="job.created_at">
               {{ relativeTime(job.created_at) }}
             </td>
-            <td class="hidden px-5 py-2.5 text-[13px] text-muted-foreground md:table-cell" :title="job.updated_at">
+            <td class="hidden whitespace-nowrap px-3 py-2.5 text-[13px] text-muted-foreground md:table-cell" :title="job.updated_at">
               {{ relativeTime(job.updated_at) }}
             </td>
-            <td class="px-5 py-2.5 text-right">
+            <td class="py-2.5 pl-0 pr-5 text-right">
               <ChevronRight class="ml-auto h-4 w-4 text-muted-foreground" aria-hidden="true" />
             </td>
           </tr>

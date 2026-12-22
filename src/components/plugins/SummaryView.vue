@@ -2,7 +2,7 @@
 // What an install may do, from the node's summary: its rights in the group, the services it calls,
 // what starts it, its secrets and container tasks, with what to weigh before approving first.
 import { computed } from 'vue'
-import { Box, KeyRound, Link, Play, ShieldCheck } from '@lucide/vue'
+import { Box, IdCard, KeyRound, Link, Play } from '@lucide/vue'
 import Notice from '@/components/ui/Notice.vue'
 import type { InstallSummary } from '@/lib/api/plugins'
 import { methodsWord, rightPlace, rightWord, secretKind, secretName, slotName, taskLimits, triggerWord } from '@/lib/plugins/words'
@@ -21,7 +21,7 @@ const care = computed(() => [
 
 const sections = computed(() => [
   {
-    key: 'rights', icon: ShieldCheck, title: `Rights in ${props.groupName}`,
+    key: 'rights', icon: IdCard, title: `Rights in ${props.groupName}`,
     items: props.summary.permissions.map((line) => ({ main: rightWord(line.permission), sub: `${line.required ? 'Required' : 'Optional'}. ${line.granted.length ? rightPlace(line.granted, props.group, props.groupName) : 'Not granted yet'}.`, mono: false })),
   },
   {

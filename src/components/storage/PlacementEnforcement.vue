@@ -25,7 +25,7 @@ import type {
   QuarantineResolveResponse,
 } from '@/lib/placementPolicies'
 import { formatNumber, truncateMiddle } from '@/lib/utils'
-import { CircleCheck, CopyCheck, HardDrive, MapPin, RotateCcw, ShieldAlert, ShieldCheck, Unlink, UserX } from '@lucide/vue'
+import { Ban, CircleCheck, CopyCheck, HardDrive, MapPin, RotateCcw, ShieldAlert, Unlink, UserX } from '@lucide/vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
 
 const props = defineProps<{ ready: boolean; revision?: number }>()
@@ -109,7 +109,7 @@ async function releaseCopy() {
     <ErrorPanel v-else-if="loadError" :message="loadError" @retry="() => load()" />
     <div v-else-if="diagnostics" class="surface divide-y divide-border-subtle">
       <dl class="grid grid-cols-2 gap-x-4 gap-y-5 px-5 py-4 lg:auto-cols-fr lg:grid-flow-col lg:grid-cols-none">
-        <FactTile :icon="ShieldCheck" :tone="diagnostics.serving_blocked ? 'failed' : 'ok'" label="Governed data">
+        <FactTile :icon="diagnostics.serving_blocked ? Ban : CircleCheck" :tone="diagnostics.serving_blocked ? 'failed' : 'ok'" label="Governed data">
           {{ diagnostics.serving_blocked ? 'Not served' : 'Served' }}
           <Badge state v-if="diagnostics.policy_draining" variant="warn" size="sm" class="ml-1">Draining</Badge>
         </FactTile>

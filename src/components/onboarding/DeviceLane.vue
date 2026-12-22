@@ -33,7 +33,6 @@ import {
   ExternalLink,
   Laptop,
   QrCode as QrCodeIcon,
-  ShieldCheck,
   Terminal,
 } from '@lucide/vue'
 
@@ -172,7 +171,7 @@ const stages = computed(() => watchStages(watchState.value))
   <div class="space-y-5">
     <!-- Gate 1: device enrollment is bound to the caller's credential -->
     <section v-if="!currentUser" class="surface p-6 text-center">
-      <ShieldCheck class="mx-auto h-7 w-7 text-muted-foreground/70" />
+      <Laptop class="mx-auto h-7 w-7 text-muted-foreground/70" />
       <h3 class="mt-2 font-display text-sm font-medium text-foreground">Sign in to enroll a device</h3>
       <p class="mt-1 text-xs text-muted-foreground">
         A device is bound to your account at enrollment, so the code belongs to the credential you are signed in

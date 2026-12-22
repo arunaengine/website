@@ -2,7 +2,7 @@
 // Every published version of one plugin. The registry sends no part of what a version declares, so
 // for a group admin the node's check shows what the picked version may do in that group instead.
 import { computed, ref, toRef, watch } from 'vue'
-import { History, ShieldCheck } from '@lucide/vue'
+import { History, IdCard } from '@lucide/vue'
 import Button from '@/components/ui/Button.vue'
 import CopyButton from '@/components/ui/CopyButton.vue'
 import DetailDialog from '@/components/ui/DetailDialog.vue'
@@ -54,7 +54,7 @@ const refused = computed(() => {
     <div class="space-y-5 text-sm">
       <p class="text-xs text-muted-foreground">The registry does not send what a version declares.{{ mayCheck ? ` The node's check shows what it may do in ${groupName}.` : ' An admin of a group sees what it may do there before installing it.' }}</p>
       <section v-if="mayCheck && current" class="space-y-2" aria-label="What it may do">
-        <h3 class="flex items-center gap-1.5 text-sm font-semibold"><ShieldCheck class="size-4 text-muted-foreground" aria-hidden="true" />What version {{ current.version }} may do in {{ groupName }}</h3>
+        <h3 class="flex items-center gap-1.5 text-sm font-semibold"><IdCard class="size-4 text-muted-foreground" aria-hidden="true" />What version {{ current.version }} may do in {{ groupName }}</h3>
         <SectionSkeleton v-if="check.state.value === 'loading'" :lines="3" :header="false" />
         <Notice v-else-if="check.state.value === 'error'" tone="error">{{ check.error.value }}</Notice>
         <Notice v-else-if="refused" tone="info">{{ refused }}</Notice>

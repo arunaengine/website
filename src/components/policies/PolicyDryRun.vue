@@ -5,7 +5,7 @@ import Input from '@/components/ui/Input.vue'
 import Select from '@/components/ui/Select.vue'
 import Textarea from '@/components/ui/Textarea.vue'
 import { computed, ref } from 'vue'
-import { ShieldCheck, ShieldX } from '@lucide/vue'
+import { CircleCheck, CircleX } from '@lucide/vue'
 import { usePolicies } from '@/composables/usePolicies'
 import { errorMessage } from '@/lib/utils'
 import {
@@ -218,7 +218,7 @@ async function run() {
         :class="result.denied ? 'border-status-failed-edge bg-status-failed-ground' : 'border-status-ok-edge bg-status-ok-ground'"
       >
         <component
-          :is="result.denied ? ShieldX : ShieldCheck"
+          :is="result.denied ? CircleX : CircleCheck"
           class="h-4 w-4"
           :class="result.denied ? 'text-destructive' : 'text-status-ok'"
         />

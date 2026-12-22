@@ -2,7 +2,7 @@
 // One installed plugin: what it is and may do, its runs, its native work and its event delivery.
 // The node that runs the install keeps runs, work and delivery; each tab says when it does not answer.
 import { computed, ref, watch } from 'vue'
-import { Activity, Briefcase, Inbox, RotateCcw, Settings2, ShieldCheck, SkipForward, Workflow, List } from '@lucide/vue'
+import { Activity, Briefcase, CircleCheck, Inbox, List, RotateCcw, Settings2, SkipForward, Workflow } from '@lucide/vue'
 import Button from '@/components/ui/Button.vue'
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
 import CopyButton from '@/components/ui/CopyButton.vue'
@@ -137,7 +137,7 @@ async function skip() {
 
 function runActions(run: RunView): MenuAction[][] {
   const more: MenuAction[] = []
-  if (run.state === 'needs-attention') more.push({ key: 'resolve', label: 'Resolve', icon: ShieldCheck })
+  if (run.state === 'needs-attention') more.push({ key: 'resolve', label: 'Resolve', icon: CircleCheck })
   if (run.state === 'failed' || run.state === 'cancelled') more.push({ key: 'retry', label: 'Retry', icon: RotateCcw })
   return [[{ key: 'details', label: 'Details', icon: List }], more]
 }
@@ -232,7 +232,7 @@ const headerActions = computed(() => props.actions.map((group) => group.filter((
                 <td class="hidden whitespace-nowrap text-xs text-muted-foreground sm:table-cell">{{ formatDateTime(run.created_ms) }}</td>
                 <td class="hidden text-right text-xs tabular-nums sm:table-cell">{{ run.attempts }}</td>
                 <td class="whitespace-nowrap pr-3 text-right">
-                  <IconButton v-if="run.state === 'needs-attention'" label="Resolve" @click="showRun(run.id)"><ShieldCheck class="size-4" /></IconButton>
+                  <IconButton v-if="run.state === 'needs-attention'" label="Resolve" @click="showRun(run.id)"><CircleCheck class="size-4" /></IconButton>
                   <IconButton v-else-if="run.state === 'failed' || run.state === 'cancelled'" label="Retry" :disabled="busy" @click="retry(run)"><RotateCcw class="size-4" /></IconButton>
                   <ActionMenu :name="`run ${truncateMiddle(run.id, 6, 4)}`" :groups="runActions(run)" @pick="(key) => pickRun(run, key)" />
                 </td>

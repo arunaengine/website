@@ -3,7 +3,7 @@
 // the realm's published plugins for everyone. Only an admin of the group may read its installs.
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { ArrowUpCircle, ClipboardCheck, Lock, Pause, Play, Plug, Plus, RotateCcw, Settings2, ShieldCheck, Trash2 } from '@lucide/vue'
+import { ArrowUpCircle, ClipboardCheck, IdCard, Lock, Pause, Play, Plug, Plus, RotateCcw, Settings2, Trash2 } from '@lucide/vue'
 import Button from '@/components/ui/Button.vue'
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
@@ -124,7 +124,7 @@ function actionsFor(install: InstallView): MenuAction[][] {
   const change: MenuAction[] = []
   if (key !== 'preparing' && key !== 'removing' && key !== 'attention') {
     if (Object.keys(install.settings ?? {}).length) change.push({ key: 'settings', label: 'Change settings', icon: Settings2 })
-    if (key !== 'waiting') change.push({ key: 'rights', label: 'Change rights', icon: ShieldCheck })
+    if (key !== 'waiting') change.push({ key: 'rights', label: 'Change rights', icon: IdCard })
     const found = newer(install)
     if (found) change.push({ key: 'update', label: `Update to ${found.version}`, icon: ArrowUpCircle })
   }

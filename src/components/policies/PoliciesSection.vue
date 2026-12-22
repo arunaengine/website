@@ -208,7 +208,7 @@ const lists = computed(() => {
       </template>
     </SectionBar>
     <div class="surface overflow-hidden">
-      <EmptyState v-if="!draft.length" compact bare :icon="ShieldAlert" :title="`No ${scope} policies`" />
+      <EmptyState v-if="!draft.length" compact bare :icon="ShieldAlert" title="No policies" />
       <template v-for="group in (['on', 'off'] as const)" v-else :key="group">
         <component :is="group === 'off' ? 'details' : 'div'" v-if="lists[group].length" class="group/off border-border-subtle [*+&]:border-t">
           <summary v-if="group === 'off'" class="flex cursor-pointer list-none items-center gap-3 px-5 py-3 text-sm font-medium text-foreground hover:bg-muted/40">
