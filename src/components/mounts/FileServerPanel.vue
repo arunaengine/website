@@ -39,6 +39,8 @@ const props = defineProps<{ refreshRevision?: number }>()
 const { currentUser, userInfo } = useAruna()
 const listNodes = useListNodes()
 const nodeId = ref('')
+// "This computer" and "This node" stand inside a sentence; the name of a node keeps its spelling.
+const inSentence = computed(() => node.value?.label.replace(/^This /, 'this '))
 const nodeOptions = computed(() => listNodes.value.map((node) => ({ value: node.nodeId, label: node.label })))
 watch(listNodes, (nodes) => {
   if (!nodes.some((node) => node.nodeId === nodeId.value)) nodeId.value = nodes.find((node) => node.local)?.nodeId ?? nodes[0]?.nodeId ?? ''
@@ -214,7 +216,7 @@ const revokeComputer = () => change(() => revokeHost(revoking.value!.host_id, no
                   </td>
                 </tr>
                 <tr v-if="!mountRows.length">
-                  <td colspan="5" class="px-5 py-6 text-center text-xs text-muted-foreground">{{ mounts ? `No mounts on ${node?.label}.` : 'Reading mounts…' }}</td>
+                  <td colspan="5" class="px-5 py-6 text-center text-xs text-muted-foreground">{{ mounts ? `No mounts on ${inSentence}.` : 'Reading mounts…' }}</td>
                 </tr>
               </tbody>
             </table>
@@ -279,7 +281,7 @@ const revokeComputer = () => change(() => revokeHost(revoking.value!.host_id, no
                 </td>
               </tr>
               <tr v-if="!hostRows.length">
-                <td colspan="7" class="px-5 py-6 text-center text-xs text-muted-foreground">{{ hosts ? `No computer is enrolled on ${node?.label}.` : 'Reading computers…' }}</td>
+                <td colspan="7" class="px-5 py-6 text-center text-xs text-muted-foreground">{{ hosts ? `No computer is enrolled on ${inSentence}.` : 'Reading computers…' }}</td>
               </tr>
             </tbody>
           </table>

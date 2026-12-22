@@ -317,9 +317,9 @@ const filesText = computed(() => {
       :docs="{ topic: 'where-data-lives', section: 'Syncs' }"
     >
       <template #breadcrumbs>
-        <Badge v-if="folder?.state === 'paused'" variant="secondary" size="sm">Paused</Badge>
-        <Badge v-if="folder?.state === 'deleting'" variant="sky" size="sm">Deleting</Badge>
-        <Badge v-if="folder?.state === 'binding'" variant="sky" size="sm">Linking</Badge>
+        <Badge state v-if="folder?.state === 'paused'" variant="secondary" size="sm">Paused</Badge>
+        <Badge state v-if="folder?.state === 'deleting'" variant="sky" size="sm">Deleting</Badge>
+        <Badge state v-if="folder?.state === 'binding'" variant="sky" size="sm">Linking</Badge>
       </template>
       <template #actions>
         <Button v-if="folder" variant="outline" size="sm" @click="reveal(folder.root)">
@@ -429,6 +429,7 @@ const filesText = computed(() => {
                   <div class="flex flex-wrap items-center gap-2">
                     <span class="truncate font-mono text-[12px] text-foreground" :title="entry.path">{{ entry.path }}</span>
                     <Badge
+                      state
                       :variant="movingByPath.has(entry.path) ? stateVariant('running') : entryBadge(entry.state)"
                       size="sm"
                     >{{ chipLabel(entry) }}</Badge>
@@ -447,7 +448,7 @@ const filesText = computed(() => {
                   />
                   <div class="mt-1 flex flex-wrap gap-x-4 gap-y-0.5 font-mono text-xs text-muted-foreground">
                     <span>here {{ side(entry.local, 'not on this computer') }}</span>
-                    <span>Aruna {{ side(entry.remote, 'not there yet') }}</span>
+                    <span>Aruna {{ side(entry.remote, entry.state === 'remote_deleted' ? 'no longer there' : 'not there yet') }}</span>
                     <span v-if="entry.conflicted_copy" class="truncate">other copy: {{ entry.conflicted_copy }}</span>
                   </div>
                 </div>

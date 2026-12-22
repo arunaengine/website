@@ -2,8 +2,9 @@
 // as ConnectTools asks for keys. A node that does not answer stays named: its rows are unknown.
 import { computed, ref, watch, type Ref } from 'vue'
 import { useAruna } from '@/composables/useAruna'
-import { useRealmNodes } from '@/composables/useRealmNodes'
+import { THIS_COMPUTER, useRealmNodes } from '@/composables/useRealmNodes'
 import { apiErrorMessage, type ApiClientOptions } from '@/lib/api'
+import { isDesktop } from '@/lib/desktop'
 
 export interface ListNode {
   nodeId: string
@@ -29,7 +30,7 @@ export function useListNodes() {
         client: { baseUrl: node.isLocal ? apiBaseUrl.value : node.apiBase!, token: authToken.value },
       }))
     if (realm.some((node) => node.local)) return realm
-    return [{ nodeId: '', label: 'This node', local: true, client: { baseUrl: apiBaseUrl.value, token: authToken.value } }, ...realm]
+    return [{ nodeId: '', label: isDesktop() ? THIS_COMPUTER : 'This node', local: true, client: { baseUrl: apiBaseUrl.value, token: authToken.value } }, ...realm]
   })
 }
 

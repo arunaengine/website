@@ -152,6 +152,7 @@ onMounted(async () => {
           </li>
         </ul>
         <p v-else-if="transfersState === 'ready'" class="mt-auto border-t border-border-subtle px-4 py-2.5 text-xs text-muted-foreground">Nothing moved yet.</p>
+        <RouterLink v-if="transfers.length > recentTransfers.length" :to="{ name: 'device', query: { section: 'activity' } }" class="border-t border-border-subtle px-4 py-2.5 text-xs text-primary hover:underline">All {{ formatCount(transfers.length) }} transfers</RouterLink>
       </div>
     </div>
     <BindFolderDialog v-model:open="showBind" @bound="loadFolders" />

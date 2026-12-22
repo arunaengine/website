@@ -181,6 +181,10 @@ const when = (ms: number | null): string => (ms ? relativeTime(new Date(ms).toIS
           <span class="font-display text-lg font-semibold text-foreground">{{ moving }}</span>
           <span class="ml-1 text-xs text-muted-foreground">moving now</span>
         </p>
+        <p v-if="counts.progress > moving">
+          <span class="font-display text-lg font-semibold text-foreground">{{ counts.progress - moving }}</span>
+          <span class="ml-1 text-xs text-muted-foreground">waiting</span>
+        </p>
         <p v-if="counts.failed">
           <span class="font-display text-lg font-semibold text-destructive">{{ counts.failed }}</span>
           <span class="ml-1 text-xs text-muted-foreground">failed</span>
@@ -240,7 +244,7 @@ const when = (ms: number | null): string => (ms ? relativeTime(new Date(ms).toIS
           <div class="min-w-0 flex-1">
             <div class="flex flex-wrap items-center gap-2">
               <span class="hash min-w-0 truncate text-[12px] text-foreground" :title="row.path">{{ row.path }}</span>
-              <Badge :variant="stateVariant(row.state)" size="sm">{{ transferLabel(row) }}</Badge>
+              <Badge state :variant="stateVariant(row.state)" size="sm">{{ transferLabel(row) }}</Badge>
             </div>
             <p v-if="row.state === 'failed' && row.message" class="mt-0.5 text-xs text-destructive">{{ row.message }}</p>
             <p v-else class="mt-0.5 text-xs text-muted-foreground">{{ folder }}</p>
