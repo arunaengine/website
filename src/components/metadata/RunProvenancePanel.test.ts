@@ -74,7 +74,7 @@ describe('RunProvenancePanel', () => {
 
     expect(text).not.toContain('genome.gff3')
     expect(text).toContain('Command/bakta --db /work/in/db genome.fasta')
-    expect(text).toContain('WhereGiessenKubernetes')
+    expect(text).toContain('NodeGiessenKubernetes')
     expect(text).toContain('bakta-rs@sha256:2bf2…f32cc')
     expect(text).not.toContain('0'.repeat(55))
     expect(text).toContain('Resources4\u00a0CPU, 1.9\u00a0GiB memory')

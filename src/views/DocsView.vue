@@ -128,14 +128,16 @@ const topicSlug = computed(() => {
 const topic = computed(() => docsTopicBySlug(topicSlug.value))
 // Each picture of the portal exists in both themes, the light one as <name>-light.jpg.
 const { isDark } = useTheme()
-// A light one that is missing falls back to the dark one, and a missing picture takes its caption along.
+// A light one that is missing falls back to the dark one, and a missing picture takes its
+// caption along.
 const missing = ref(new Set<string>())
 const picture = (src = '') => {
   const light = src.replace(/\.jpg$/, '-light.jpg')
   return isDark.value || missing.value.has(light) ? src : light
 }
 const lost = (src: string) => (missing.value = new Set(missing.value).add(src))
-// A long page lists its sections beside the text; on a narrow window, or with very many of them, in a menu above it.
+// A long page lists its sections beside the text; on a narrow window, or with very many of them,
+// in a menu above it.
 const outline = computed(() => (topic.value && topic.value.sections.length > 3 ? topic.value.sections.map((section) => ({ value: sectionId(section.title), label: section.title })) : []))
 const beside = computed(() => outline.value.length > 0 && outline.value.length <= 16)
 const tour = computed(() => topic.value?.tour ?? [])
@@ -333,7 +335,7 @@ const topicOptions = computed(() => topicGroups.value.flatMap((group) => group.t
                     class="w-full overflow-hidden rounded-xl border border-border-subtle"
                   />
                   <a v-else :href="picture(section.image.src)" target="_blank" rel="noopener" title="Open the picture in full size">
-                    <img :src="picture(section.image.src)" :alt="section.image.alt" loading="lazy" class="w-full rounded-md border border-border [aspect-ratio:auto_16/10]" @error="lost(picture(section.image.src))" />
+                    <img :src="picture(section.image.src)" :alt="section.image.alt" class="w-full rounded-md border border-border [aspect-ratio:auto_16/10]" @error="lost(picture(section.image.src))" />
                   </a>
                   <figcaption v-if="section.image.caption" class="mt-1.5 text-xs leading-relaxed text-muted-foreground">
                     {{ section.image.caption }}

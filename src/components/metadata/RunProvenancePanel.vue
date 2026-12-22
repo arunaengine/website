@@ -75,7 +75,7 @@ const ranItems = computed(() => {
     .filter(Boolean)
     .join(' ')
   if (tool) items.push({ key: 'tool', label: 'Tool', value: tool })
-  if (run.site) items.push({ key: 'where', label: 'Where', value: run.site.nodeId ?? '' })
+  if (run.site) items.push({ key: 'where', label: run.site.nodeId ? 'Node' : 'Where', value: run.site.nodeId ?? '' })
   if (containerLabel.value) items.push({ key: 'image', label: 'Image', value: containerLabel.value, mono: true })
   const memory = Number(run.ramBytes)
   const resources = [run.cpuCores ? `${run.cpuCores}\u00a0CPU` : '', Number.isFinite(memory) && memory > 0 ? `${formatResourceGb(memory / 1e9)} memory` : '']
