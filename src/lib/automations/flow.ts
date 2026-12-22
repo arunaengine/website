@@ -3,8 +3,6 @@
 import { OWN, type Plan } from './plan'
 
 export const CONDITIONS_ID = 'conditions'
-/** The height in px of a card without ports on the graph: a trigger, an input or an output. */
-export const SMALL_CARD = 72
 export const triggerId = (index: number) => `trigger:${index}`
 export const stageId = (name: string) => `stage:${name}`
 
