@@ -15,7 +15,7 @@ import { useAruna } from '@/composables/useAruna'
 import { useAuth } from '@/composables/useAuth'
 import { useUserSessions } from '@/composables/useUserSessions'
 import { apiErrorMessage, listSessions, revokeSession, SESSION_KIND_LABELS, type UserSession } from '@/lib/api'
-import { formatDateTime, relativeTime, spaced } from '@/lib/utils'
+import { formatDateTime, relativeTime } from '@/lib/utils'
 
 const props = defineProps<{ refreshRevision?: number }>()
 const { currentUser, sessionEpoch } = useAruna()
@@ -172,8 +172,7 @@ function tryAgain() {
                 <span v-if="row.session.current" class="ml-1.5 text-muted-foreground">(this browser)</span>
                 <span v-if="ownLabel(row.session)" class="block text-[13px] text-muted-foreground">{{ ownLabel(row.session) }}</span>
                 <span v-if="alike(row)" class="block font-mono text-xs text-muted-foreground">ID ending {{ row.session.session_id.slice(-6) }}</span>
-                <span class="mt-0.5 block text-[13px] text-muted-foreground sm:hidden">Signed in {{ formatDateTime(row.session.created_at) }}</span>
-                <span class="block text-[13px] sm:hidden" :class="row.session.revoked || expired(row.session) ? 'text-destructive' : 'text-muted-foreground'">{{ spaced([row.node.label, row.session.revoked ? 'Revoked' : `${expired(row.session) ? 'Expired' : 'Expires'} ${relativeTime(row.session.expires_at)}`]) }}</span>
+                <span class="mt-0.5 flex flex-wrap gap-x-3 text-[13px] leading-[18px] text-muted-foreground sm:hidden [&>span]:whitespace-nowrap"><span>{{ row.node.label }}</span><span :class="row.session.revoked || expired(row.session) ? 'text-destructive' : ''">{{ row.session.revoked ? 'Revoked' : `${expired(row.session) ? 'Expired' : 'Expires'} ${relativeTime(row.session.expires_at)}` }}</span><span>Signed in {{ formatDateTime(row.session.created_at) }}</span></span>
               </td>
               <td class="max-sm:hidden px-5! text-[13px] text-muted-foreground" :title="row.node.title">{{ row.node.label }}</td>
               <td class="max-sm:hidden px-5! text-[13px] text-muted-foreground" :title="relativeTime(row.session.created_at)">

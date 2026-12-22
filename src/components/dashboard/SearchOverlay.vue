@@ -588,13 +588,13 @@ onBeforeUnmount(() => {
                 <IconTile v-else :icon="KIND_LOOKS[item.section].icon" size="sm" />
                 <div class="flex-1 overflow-hidden">
                   <div class="flex min-w-0 items-center gap-2">
-                    <div class="min-w-0 flex-1 font-medium text-foreground [overflow-wrap:anywhere] line-clamp-2">
+                    <div class="min-w-0 flex-1 font-medium text-foreground [overflow-wrap:anywhere]">
                       {{ item.title }}
                     </div>
                     <span class="sr-only">{{ QUICK_KIND_LABELS[item.section] }}</span>
                   </div>
-                  <div v-if="item.subtitle" class="truncate text-xs text-muted-foreground">
-                    {{ item.subtitle }}
+                  <div v-if="item.subtitle" class="flex flex-wrap gap-x-4 text-xs leading-[18px] text-muted-foreground">
+                    <span v-for="part in item.subtitle.split('\u2003')" :key="part" class="max-w-full [overflow-wrap:anywhere]">{{ part }}</span>
                   </div>
                 </div>
               </button>

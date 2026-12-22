@@ -25,7 +25,7 @@ import {
   type S3SessionSummary,
 } from '@/lib/api'
 import { listDeviceCredentials, revokeDeviceCredential } from '@/lib/deviceApi'
-import { relativeTime, spaced, truncateMiddle } from '@/lib/utils'
+import { relativeTime, truncateMiddle } from '@/lib/utils'
 import { keyNames } from '@/lib/keyNames'
 import { RouterLink } from 'vue-router'
 import { Ban, Eye, EyeOff, KeyRound, Plus, RotateCw } from '@lucide/vue'
@@ -230,7 +230,7 @@ async function revoke(row: KeyRow) {
               <td class="px-5! text-[13px] text-foreground" :title="row.id">
                 <template v-if="row.kind === 'Key' && names[row.id]">{{ names[row.id] }}<span class="block font-mono text-muted-foreground">{{ truncateMiddle(row.id, 6, 4) }}</span></template>
                 <span v-else class="break-all font-mono">{{ row.id }}</span>
-                <span class="mt-0.5 block text-muted-foreground sm:hidden">{{ spaced([row.group, row.node.label, row.kind, row.status !== 'active' ? row.status : row.expires && `Expires ${relativeTime(row.expires)}`]) }}</span>
+                <span class="mt-0.5 flex flex-wrap gap-x-3 text-muted-foreground sm:hidden [&>span]:whitespace-nowrap"><span>{{ row.group }}</span><span>{{ row.node.label }}</span><span>{{ row.kind }}</span><span v-if="row.status !== 'active'">{{ row.status }}</span><span v-else-if="row.expires">Expires {{ relativeTime(row.expires) }}</span></span>
               </td>
               <td class="max-sm:hidden px-5! text-[13px] text-muted-foreground" :title="row.groupId">
                 <RouterLink v-if="row.groupId" :to="{ name: 'group', params: { id: row.groupId } }" class="hover:text-foreground hover:underline">{{ row.group }}</RouterLink>

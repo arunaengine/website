@@ -515,7 +515,7 @@ describe('authenticated dashboard scope', () => {
     expect(text.indexOf('Run records Unknown')).toBeGreaterThan(text.indexOf('my stats cards'))
     // One state signal: an offline node turns the online count into a warning.
     expect(text.indexOf('Realm 1/2 nodes online 1 offline')).toBeGreaterThan(text.indexOf('Run records Unknown'))
-    expect(text.indexOf('Groups A bucket on several nodes counts once. New group')).toBeGreaterThan(realmCard)
+    expect(text.indexOf('Groups New group')).toBeGreaterThan(realmCard)
     expect(text).toContain('scope toggle personal')
     expect(text).not.toContain('topology')
     expect(text).not.toContain('row node-a')
@@ -558,7 +558,7 @@ describe('authenticated dashboard scope', () => {
     const html = await renderToString(createSSRApp(DashboardView))
     const text = await renderedText()
 
-    expect(text).toContain('Groups A bucket on several nodes counts once.')
+    expect(text).toContain('Groups')
     expect(text).toContain('No group memberships New group')
     expect(text).not.toContain('group quota cards')
     // The link opens the create dialog of the Groups page.

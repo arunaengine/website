@@ -63,12 +63,12 @@ function roleOf(id: string) {
       >
         <GroupMark v-if="activeGroup" :id="activeGroup.id" :name="activeGroup.name" size="xs" class="max-sm:hidden" />
         <IconTile v-else :icon="Globe2" size="xs" class="max-sm:hidden" />
-        <!-- The group in full with its realm below; the ids are one click away in the menu. -->
+        <!-- The group in full with its realm below; the ids are one click away in the menu, on a phone the realm too. -->
         <span class="flex min-w-0 max-w-40 flex-col sm:max-w-52">
-          <span class="truncate text-[13px] font-medium leading-[17px] text-foreground" :title="hasGroups ? activeGroupId : realmId">
+          <span class="truncate text-[13px] font-medium leading-[17px] text-foreground max-sm:line-clamp-2 max-sm:whitespace-normal" :title="hasGroups ? activeGroupId : realmId">
             {{ hasGroups ? activeGroup?.name || activeGroupId : realmDisplayName }}
           </span>
-          <span v-if="hasGroups" class="truncate text-xs leading-[15px] text-muted-foreground" :title="realmId">{{ realmDisplayName }}</span>
+          <span v-if="hasGroups" class="truncate text-xs leading-[15px] text-muted-foreground max-sm:hidden" :title="realmId">{{ realmDisplayName }}</span>
         </span>
         <ChevronsUpDown class="ml-0.5 h-3.5 w-3.5 shrink-0 text-muted-foreground" />
       </button>
