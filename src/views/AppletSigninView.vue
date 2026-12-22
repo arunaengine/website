@@ -16,6 +16,7 @@ import { nodeClientReady } from '@/composables/aruna/state'
 import { appletRefusal, getSigninInfo, signinCode, type SigninInfo } from '@/lib/api/applets'
 import { callbackAddress, readAsk, refusedWords, returnPath, type Refused } from '@/lib/applets/signin'
 import { AppWindow, Globe2, LogIn } from '@lucide/vue'
+import IconTile from '@/components/ui/IconTile.vue'
 
 const props = withDefaults(defineProps<{ go?: (address: string) => void }>(), { go: (address: string) => window.location.assign(address) })
 
@@ -100,9 +101,7 @@ function signIn() {
   <div class="flex min-h-full justify-center bg-background px-4 py-6" data-applet-signin>
     <div class="surface w-full max-w-md self-start overflow-hidden">
       <header class="flex items-center gap-2 border-b border-border-subtle px-5 py-3">
-        <span class="grid h-6 w-6 place-items-center rounded text-white" :style="{ backgroundColor: realm.color }">
-          <Globe2 class="h-3.5 w-3.5" />
-        </span>
+        <IconTile :icon="Globe2" size="xs" />
         <div class="min-w-0 leading-tight">
           <p class="truncate text-sm font-semibold text-foreground">{{ realm.name }}</p>
           <p class="text-xs font-semibold text-muted-foreground">Realm {{ realm.id.slice(0, 8) }}</p>
@@ -115,7 +114,7 @@ function signIn() {
         <Notice v-else-if="back === null" tone="error" data-applet-return-refused>This sign-in names a return address outside the applet, so it was stopped.</Notice>
         <Spinner v-else-if="!bootstrapped" show-label label="Reading your sign-in" class="justify-center py-6 text-sm" />
         <div v-else-if="!signedIn" class="flex flex-col items-center gap-3 py-2 text-center" data-applet-signin-first>
-          <span class="grid h-12 w-12 place-items-center rounded-full bg-primary/10 text-primary"><LogIn class="h-5 w-5" /></span>
+          <IconTile :icon="LogIn" size="xl" />
           <h1 class="font-display text-base font-semibold text-foreground">Sign in to {{ realm.name }} first</h1>
           <p class="text-sm text-muted-foreground">An applet asks who you are. After you sign in, you come back to this page.</p>
           <Button class="w-full" @click="signIn"><LogIn class="h-4 w-4" /> Sign in</Button>

@@ -24,6 +24,7 @@ import {
   type SourceExport,
 } from '@/composables/useSourceExport'
 import { Globe2, LogIn, ExternalLink } from '@lucide/vue'
+import IconTile from '@/components/ui/IconTile.vue'
 
 const aruna = useAruna()
 const { currentUser, realm, setAuthToken, refresh, bootstrapped, sessionEpoch } = aruna
@@ -179,9 +180,7 @@ async function allowLogin() {
   <div class="flex min-h-full justify-center bg-background px-4 py-6">
     <div class="surface w-full max-w-md self-start overflow-hidden">
       <header class="flex items-center gap-2 border-b border-border-subtle px-5 py-3">
-        <span class="grid h-6 w-6 place-items-center rounded text-white" :style="{ backgroundColor: realm.color }">
-          <Globe2 class="h-3.5 w-3.5" />
-        </span>
+        <IconTile :icon="Globe2" size="xs" />
         <div class="min-w-0 leading-tight">
           <p class="truncate text-sm font-semibold text-foreground">{{ homeName || realm.name }}</p>
           <p class="text-xs font-semibold text-muted-foreground">Realm {{ homeId.slice(0, 8) }}</p>
@@ -191,7 +190,7 @@ async function allowLogin() {
         <Notice v-if="failure" tone="error">{{ failure }}</Notice>
         <Spinner v-else-if="!serving || !bootstrapped" show-label label="Waiting for the other realm…" class="justify-center py-6 text-sm" />
         <div v-else-if="!localUser" class="flex flex-col items-center gap-3 py-2 text-center">
-          <span class="grid h-12 w-12 place-items-center rounded-full bg-primary/10 text-primary"><LogIn class="h-5 w-5" /></span>
+          <IconTile :icon="LogIn" size="xl" />
           <h1 class="font-display text-base font-semibold text-foreground">Sign in to {{ homeName || realm.name }} first</h1>
           <p class="text-sm text-muted-foreground">Then come back to this window.</p>
           <Button class="w-full" @click="openLogin"><ExternalLink class="h-4 w-4" /> Open sign-in in a new tab</Button>

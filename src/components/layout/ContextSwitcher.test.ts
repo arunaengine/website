@@ -45,6 +45,7 @@ const PickerStub = defineComponent({
   setup: (props, { emit }) => () =>
     h('button', { 'data-picker': props.excludeRealmId, onClick: () => emit('pick', pickedRealm) }, 'Pick archive'),
 })
+const MarkStub = defineComponent({ props: { id: String }, setup: (props) => () => h('i', { 'data-mark': props.id }) })
 const icons = new Proxy({}, { get: () => defineComponent(() => () => h('i')) })
 
 const ContextSwitcher = compileClientComponent(new URL('./ContextSwitcher.vue', import.meta.url), {
@@ -60,6 +61,7 @@ const ContextSwitcher = compileClientComponent(new URL('./ContextSwitcher.vue', 
   '@/components/ui/DropdownMenuSub.vue': moduleDefault(Passthrough),
   '@/components/ui/DropdownMenuSubTrigger.vue': moduleDefault(ButtonStub),
   '@/components/ui/DropdownMenuSubContent.vue': moduleDefault(Passthrough),
+  '@/components/groups/GroupMark.vue': moduleDefault(MarkStub),
   '@/components/ui/CopyButton.vue': moduleDefault(CopyStub),
   '@/components/ui/Dialog.vue': moduleDefault(DialogStub),
   '@/components/ui/DialogContent.vue': moduleDefault(Passthrough),
@@ -182,10 +184,9 @@ describe('ContextSwitcher', () => {
     expect(content(label)).not.toContain('AbCdEfGh')
   })
 
-  it('shows the realm in its own colour', async () => {
+  it('shows the chosen group by its own mark', async () => {
     const { root } = await mountApp(ContextSwitcher)
-    expect(nodes(root).some((node) => typeof node.props.style === 'object' && node.props.style
-      && (node.props.style as Record<string, string>).backgroundColor === '#336699')).toBe(true)
+    expect(nodes(root).some((node) => node.props['data-mark'] === 'group-a')).toBe(true)
   })
 
   it('falls back to the realm without a membership', async () => {

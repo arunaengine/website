@@ -8,7 +8,7 @@ import Button from '@/components/ui/Button.vue'
 import Input from '@/components/ui/Input.vue'
 import Notice from '@/components/ui/Notice.vue'
 import Spinner from '@/components/ui/Spinner.vue'
-import { colorFor, shortId } from '@/composables/aruna/format'
+import { shortId } from '@/composables/aruna/format'
 import { portalConfig } from '@/lib/config'
 import type { VerifiedRealm } from '@/lib/federation/descriptor'
 import {
@@ -22,7 +22,8 @@ import {
   type RegistryRealm,
 } from '@/lib/federation/realms'
 import { errorMessage, relativeTime } from '@/lib/utils'
-import { ChevronRight, Plus, RefreshCw, Search, ShieldCheck, ShieldQuestion, Star } from '@lucide/vue'
+import { ChevronRight, Globe2, Plus, RefreshCw, Search, ShieldCheck, ShieldQuestion, Star } from '@lucide/vue'
+import IconTile from '@/components/ui/IconTile.vue'
 
 // `checkPick: false` hands a chosen realm on at the click, so a popup can open at once; the
 // consumer then checks the realm itself before it uses it. `onlyRealmIds` limits the rows to those realms.
@@ -145,7 +146,7 @@ function addAddress() {
       <Spinner v-else-if="!registry" show-label label="Loading realms…" class="px-2.5 py-2 text-xs" />
       <p v-else-if="!registryRows.length" class="px-2.5 pb-2 text-xs text-muted-foreground">No realms found.</p>
       <div v-for="entry in registryRows" :key="`registry:${entry.realm.realmId}`" class="flex items-start gap-3 rounded-md px-2.5 py-2 hover:bg-muted/60">
-        <span class="mt-1.5 h-2 w-2 shrink-0 rounded-full" :style="{ backgroundColor: colorFor(entry.realm.realmId) }" aria-hidden="true" />
+        <IconTile :icon="Globe2" size="xs" />
         <div class="min-w-0 flex-1">
           <div class="flex flex-wrap items-center gap-2">
             <span class="text-sm font-medium text-foreground">{{ entry.realm.name }}</span>
@@ -183,7 +184,7 @@ function addAddress() {
     </p>
     <p v-else-if="!savedRows.length" class="px-2.5 pb-2 text-xs text-muted-foreground">No saved realm matches.</p>
     <div v-for="realm in savedRows" :key="`saved:${realm.realmId}`" class="flex items-start gap-3 rounded-md px-2.5 py-2 hover:bg-muted/60">
-      <span class="mt-1.5 h-2 w-2 shrink-0 rounded-full" :style="{ backgroundColor: colorFor(realm.realmId) }" aria-hidden="true" />
+      <IconTile :icon="Globe2" size="xs" />
       <div class="min-w-0 flex-1">
         <span class="text-sm font-medium text-foreground">{{ realm.name }}</span>
         <p class="mt-0.5 text-xs text-muted-foreground">

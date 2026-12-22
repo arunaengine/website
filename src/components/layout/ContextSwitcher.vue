@@ -8,6 +8,8 @@ import DropdownMenuSeparator from '@/components/ui/DropdownMenuSeparator.vue'
 import DropdownMenuSub from '@/components/ui/DropdownMenuSub.vue'
 import DropdownMenuSubTrigger from '@/components/ui/DropdownMenuSubTrigger.vue'
 import DropdownMenuSubContent from '@/components/ui/DropdownMenuSubContent.vue'
+import GroupMark from '@/components/groups/GroupMark.vue'
+import IconTile from '@/components/ui/IconTile.vue'
 import CopyButton from '@/components/ui/CopyButton.vue'
 import Dialog from '@/components/ui/Dialog.vue'
 import DialogContent from '@/components/ui/DialogContent.vue'
@@ -59,12 +61,8 @@ function roleOf(id: string) {
         class="inline-flex h-9 min-w-0 items-center gap-2 rounded-md px-1.5 text-left text-sm transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:-ml-1.5"
         aria-label="Switch group or realm"
       >
-        <span
-          class="grid h-6 w-6 shrink-0 place-items-center rounded text-white max-sm:hidden"
-          :style="{ backgroundColor: realm.color }"
-        >
-          <Globe2 class="h-3.5 w-3.5" aria-hidden="true" />
-        </span>
+        <GroupMark v-if="activeGroup" :id="activeGroup.id" :name="activeGroup.name" size="xs" class="max-sm:hidden" />
+        <IconTile v-else :icon="Globe2" size="xs" class="max-sm:hidden" />
         <!-- The group in full with its realm below; the ids are one click away in the menu. -->
         <span class="flex min-w-0 max-w-40 flex-col sm:max-w-52">
           <span class="truncate text-[13px] font-medium leading-[17px] text-foreground" :title="hasGroups ? activeGroupId : realmId">
@@ -99,15 +97,16 @@ function roleOf(id: string) {
           v-for="group in longGroups ? groupPicker.items.value : myGroups"
           :key="group.id"
           @click="setActiveGroup(group.id)"
-          class="flex items-start gap-3"
+          class="flex items-center gap-3"
         >
+          <GroupMark :id="group.id" :name="group.name" size="xs" />
           <div class="min-w-0 flex-1">
             <div class="truncate text-sm font-medium text-foreground">{{ group.name }}</div>
             <div class="truncate font-mono text-xs text-muted-foreground" :title="group.id">
               {{ truncateMiddle(group.id, 12, 8) }}
             </div>
           </div>
-          <Check v-if="group.id === activeGroupId" class="mt-1 h-3.5 w-3.5 shrink-0 text-primary" />
+          <Check v-if="group.id === activeGroupId" class="h-3.5 w-3.5 shrink-0 text-primary" />
         </DropdownMenuItem>
         <DropdownMenuSeparator />
       </template>
@@ -145,7 +144,7 @@ function roleOf(id: string) {
                 {{ truncateMiddle(r.id, 12, 8) }}
               </div>
             </div>
-            <Check v-if="r.id === activeRealmId" class="mt-1 h-3.5 w-3.5 shrink-0 text-primary" />
+            <Check v-if="r.id === activeRealmId" class="h-3.5 w-3.5 shrink-0 text-primary" />
           </DropdownMenuItem>
           <DropdownMenuItem v-if="!desktop" class="flex items-center gap-2" @click="pickerOpen = true">
             <ArrowLeftRight class="h-3.5 w-3.5 text-muted-foreground" /> Other realms

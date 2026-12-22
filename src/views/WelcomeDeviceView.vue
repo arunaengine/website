@@ -86,10 +86,8 @@ function leave(): void {
             <p class="mt-2 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm text-muted-foreground">
               Joins
               <span
-                class="inline-flex items-center gap-1.5 rounded-full border bg-card/80 px-2.5 py-0.5 text-xs font-semibold text-foreground"
-                :style="{ borderColor: `${realm.color}55` }"
+                class="inline-flex items-center rounded-full border border-border bg-card/80 px-2.5 py-0.5 text-xs font-semibold text-foreground"
               >
-                <span class="h-1.5 w-1.5 rounded-full" :style="{ backgroundColor: realm.color }" />
                 {{ realm.name }}
               </span>
               as your device.

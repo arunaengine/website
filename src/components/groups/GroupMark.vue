@@ -4,7 +4,7 @@
 import { computed } from 'vue'
 import { groupInitials, groupTone, type GroupTone } from '@/lib/groupTone'
 
-const props = withDefaults(defineProps<{ id: string; name: string; size?: 'sm' | 'lg' | 'xl' }>(), { size: 'lg' })
+const props = withDefaults(defineProps<{ id: string; name: string; size?: 'xs' | 'sm' | 'lg' | 'xl' }>(), { size: 'lg' })
 
 const TONES: Record<GroupTone, string> = {
   royal: 'border-tone-royal-edge bg-tone-royal-ground text-tone-royal',
@@ -13,6 +13,7 @@ const TONES: Record<GroupTone, string> = {
   sky: 'border-tone-sky-edge bg-tone-sky-ground text-tone-sky',
 }
 const SIZES = {
+  xs: 'size-7 rounded-lg text-[11px]',
   sm: 'size-8 rounded-lg text-xs',
   lg: 'size-10 rounded-[10px] text-sm',
   xl: 'size-11 rounded-xl text-base sm:size-12 sm:text-lg',
