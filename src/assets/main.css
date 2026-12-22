@@ -336,6 +336,10 @@
     border-color: #3d4659;
     background: #232a38;
   }
+  /* The dotted ground of the graphs, for a picture that stands on it. */
+  .graph-ground {
+    background: radial-gradient(circle, var(--graph-dot) 1px, transparent 1.5px) 0 0 / 16px 16px var(--graph);
+  }
   /* The one of several cards that is chosen now. */
   .surface-chosen {
     border-color: var(--chosen-edge);
@@ -350,14 +354,15 @@
     --tone-neutral-ground: #f1f3f7;
     --tone-neutral-edge: #dfe3eb;
   }
-  /* In dark the panel or card is blue and what stands on it is neutral, as in light. */
+  /* In dark a gray part would look dirty too: cards, buttons and tiles share one blue slate. */
   .dark :is(.surface-guide, .bg-guide, .surface-chosen, .bg-chosen) {
-    --tone-neutral-ground: #26272d;
-    --tone-neutral-edge: #3d3f49;
+    --control: #232a38;
+    --tone-neutral-ground: #232a38;
+    --tone-neutral-edge: #3d4659;
   }
   .dark .surface-guide .surface {
-    --tone-neutral-ground: #2f3239;
-    --tone-neutral-edge: #42454f;
+    --tone-neutral-ground: #2d3647;
+    --tone-neutral-edge: #48536a;
   }
   /* One look for every dialog: a header with the icon in a 44 px tile, the title and one gray line
      beside it, a line under it, and the actions below a second line. */
