@@ -22,6 +22,7 @@ const DialogStub = defineComponent({
 
 const roles = compileClientComponent(new URL('./GroupRoles.vue', import.meta.url), {
   vue: VueRuntime,
+  '@/components/plugins/ActionMenu.vue': { __esModule: true, default: defineComponent({ props: { name: String, groups: Array }, emits: ['pick'], setup: (props, { emit }) => () => h('nav', (props.groups as Array<Array<{ key: string; label: string }>>).flat().map((action) => h('button', { 'aria-label': `${action.label} ${props.name}`, onClick: () => emit('pick', action.key) }))) }) },
   '@/components/ui/ListPager.vue': moduleDefault(defineComponent(() => () => null)),
   '@/composables/usePicker': await import('@/composables/usePicker'),
   '@/components/ui/Input.vue': moduleDefault(defineComponent(() => () => null)),
@@ -88,20 +89,18 @@ describe('group roles table', () => {
     let refuse: (err: unknown) => void = () => {}
     deleteGroupRole.mockReturnValueOnce(new Promise<void>((_, reject) => (refuse = reject)))
     const root = await render()
-    const remove = (name: string) =>
-      element(root, (node) => node.tag === 'button' && node.props['aria-label'] === `Delete role ${name}`)
-    void (remove('study').props.onClick as () => Promise<void>)()
+    const row = (name: string) => element(root, (node) => node.tag === 'tr' && content(node).includes(name))
+    const remove = (name: string) => nodes(root).find((node) => node.tag === 'button' && node.props['aria-label'] === `Delete ${name}`)
+    void (remove('study')!.props.onClick as () => Promise<void>)()
     await flush()
-    expect(remove('study').props['aria-busy']).toBe(true)
-    expect(remove('study').props.disabled).toBe(true)
-    expect(content(remove('study'))).toContain('Deleting the role')
-    expect(remove('public').props['aria-busy']).toBe(false)
-    await (remove('study').props.onClick as () => Promise<void>)()
+    // While one is on its way no row offers its menu, so nothing else can be sent.
+    expect(content(row('study'))).toContain('Deleting the role')
+    expect(content(row('public'))).not.toContain('Deleting the role')
+    expect([remove('study'), remove('public')]).toEqual([undefined, undefined])
     expect(deleteGroupRole).toHaveBeenCalledTimes(1)
     refuse(new Error('role still assigned'))
     await flush()
-    expect(remove('study').props['aria-busy']).toBe(false)
-    expect(remove('study').props.disabled).toBe(false)
+    expect(remove('study')).toBeDefined()
     expect(content(root)).toContain('role still assigned')
   })
 

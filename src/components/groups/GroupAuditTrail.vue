@@ -4,6 +4,7 @@
 import { computed, ref, watch, type Component } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import Button from '@/components/ui/Button.vue'
+import IconButton from '@/components/ui/IconButton.vue'
 import IconTile from '@/components/ui/IconTile.vue'
 import ListShell from '@/components/ui/ListShell.vue'
 import NodeLabel from '@/components/ui/NodeLabel.vue'
@@ -162,7 +163,7 @@ function userName(userId: string): string {
             </p>
             <p v-if="record.details" class="truncate font-mono text-xs text-muted-foreground" :title="record.details">{{ record.details }}</p>
           </div>
-          <Button v-if="!dataset" variant="ghost" size="sm" class="text-muted-foreground max-sm:w-8 max-sm:px-0" aria-label="Show only this dataset" title="Show only this dataset" @click="filterDataset(record.document_id)"><Filter class="size-3.5" /><span class="max-sm:sr-only">Filter</span></Button>
+          <IconButton v-if="!dataset" label="Show only this dataset" class="text-muted-foreground" @click="filterDataset(record.document_id)"><Filter class="size-4" /></IconButton>
         </li>
       </ul>
       <template v-if="cursor || moreError" #footer>

@@ -1,14 +1,15 @@
 <script setup lang="ts">
 // Repository connectors of one group: Invenio or Zenodo and OAI-PMH endpoints.
 import Button from '@/components/ui/Button.vue'
+import SectionRow from '@/components/settings/SectionRow.vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
 import IconTile from '@/components/ui/IconTile.vue'
-import EmptyState from '@/components/ui/EmptyState.vue'
 import ErrorPanel from '@/components/ui/ErrorPanel.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
 import Spinner from '@/components/ui/Spinner.vue'
+import ActionMenu, { type MenuAction } from '@/components/plugins/ActionMenu.vue'
 import RepositoryDialog from '@/components/groups/RepositoryDialog.vue'
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { BookMarked, Pencil, Plus, Trash2 } from '@lucide/vue'
 import { isUnsupportedEndpoint, useAruna } from '@/composables/useAruna'
 import { OFFLINE_WRITE_HINT, useConnectivity } from '@/lib/connectivity'
@@ -102,10 +103,18 @@ async function confirmDelete(connector: RepositoryConnector) {
     if (current()) deleting.value = null
   }
 }
+
+// Offline nothing can be changed, so the menu goes.
+const actions = computed<MenuAction[][]>(() => [writesDisabled.value ? [] : [{ key: 'edit', label: 'Edit', icon: Pencil }, { key: 'delete', label: 'Delete', icon: Trash2, danger: true }]])
 </script>
 
 <template>
-  <section v-if="!unsupported">
+  <SectionRow v-if="!unsupported && !hidden && !loadError && connectors && !connectors.length" title="Repositories" :icon="BookMarked" info="Places such as Zenodo to import published records from and to publish datasets to.">
+    <template v-if="canWrite" #actions>
+      <Button variant="outline" size="sm" :disabled="writesDisabled" :title="writesDisabled ? OFFLINE_WRITE_HINT : undefined" @click="openCreate"><Plus class="h-3.5 w-3.5" /> Add repository</Button>
+    </template>
+  </SectionRow>
+  <section v-else-if="!unsupported">
     <SectionHeading title="Repositories" :icon="BookMarked" info="Places such as Zenodo to import published records from and to publish datasets to.">
       <template v-if="canWrite && connectors && !hidden" #actions>
         <Button variant="outline" size="sm" :disabled="writesDisabled" :title="writesDisabled ? OFFLINE_WRITE_HINT : undefined" @click="openCreate">
@@ -118,8 +127,6 @@ async function confirmDelete(connector: RepositoryConnector) {
     </p>
     <Skeleton v-else-if="loading && !connectors" class="h-12" />
     <ErrorPanel v-else-if="loadError" :message="loadError" @retry="load" />
-    <!-- The tile takes the color of its heading: repositories exchange metadata. -->
-    <EmptyState v-else-if="connectors && !connectors.length" compact title="No repositories" :icon="BookMarked" />
     <template v-else-if="connectors">
       <ul class="surface divide-y divide-border-subtle overflow-hidden">
         <li
@@ -153,33 +160,13 @@ async function confirmDelete(connector: RepositoryConnector) {
               <Button variant="ghost" size="sm" :disabled="deleting !== null" @click="confirmingId = null">Cancel</Button>
             </template>
             <template v-else>
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                class="text-muted-foreground"
-                :aria-label="`Edit repository ${connector.name}`"
-                :disabled="writesDisabled"
-                @click="openEdit(connector)"
-              >
-                <Pencil class="h-3.5 w-3.5" />
-              </Button>
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                class="text-muted-foreground"
-                :aria-label="`Delete repository ${connector.name}`"
-                :disabled="writesDisabled"
-                @click="((confirmingId = connector.connector_id), (deleteError = null))"
-              >
-                <Trash2 class="h-3.5 w-3.5" />
-              </Button>
+              <ActionMenu v-if="actions[0]?.length" :name="connector.name" :groups="actions" @pick="(key) => (key === 'edit' ? openEdit(connector) : ((confirmingId = connector.connector_id), (deleteError = null)))" />
             </template>
           </template>
         </li>
       </ul>
       <p v-if="deleteError" class="mt-2 text-xs text-destructive">{{ deleteError }}</p>
     </template>
-
-    <RepositoryDialog v-model:open="dialogOpen" :group-id="props.groupId" :connector="editing" @saved="load" />
   </section>
+  <RepositoryDialog v-model:open="dialogOpen" :group-id="props.groupId" :connector="editing" @saved="load" />
 </template>

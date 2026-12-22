@@ -9,6 +9,7 @@ import DialogDescription from '@/components/ui/DialogDescription.vue'
 import DialogHeader from '@/components/ui/DialogHeader.vue'
 import DialogTitle from '@/components/ui/DialogTitle.vue'
 import Spinner from '@/components/ui/Spinner.vue'
+import ActionMenu, { type MenuAction } from '@/components/plugins/ActionMenu.vue'
 import RoleBuilder from './RoleBuilder.vue'
 import { describeTarget, pathProblem } from './permission-paths'
 import { computed, ref } from 'vue'
@@ -153,15 +154,21 @@ async function removeRole(role: ApiRole) {
     deletingId.value = null
   }
 }
+
+// The rules of a built-in role are fixed, so it can only be deleted.
+const actionsFor = (role: ApiRole): MenuAction[] => [
+  ...(BUILTIN_NAMES.includes(role.name) ? [] : [{ key: 'edit', label: 'Edit', icon: Pencil }]),
+  { key: 'delete', label: 'Delete', icon: Trash2, danger: true },
+]
 </script>
 
 <template>
   <section>
     <SectionHeading title="Roles" :icon="ShieldCheck" info="Roles grant access within this group. Assign them in Members.">
       <template v-if="canManage && !editor" #actions>
-        <Button variant="outline" size="sm" @click="editor = { role: null }"><Plus class="h-3.5 w-3.5" /> New role</Button>
         <!-- On a phone the form of a new role offers the same choice. -->
         <Button variant="outline" size="sm" class="max-sm:hidden" title="A role everyone holds, signed in or not; it can only view" @click="editor = { role: null, isPublic: true }"><Globe class="h-3.5 w-3.5" /> New public role</Button>
+        <Button size="sm" @click="editor = { role: null }"><Plus class="h-3.5 w-3.5" /> New role</Button>
       </template>
     </SectionHeading>
     <div class="surface overflow-hidden">
@@ -212,29 +219,8 @@ async function removeRole(role: ApiRole) {
               </span>
               <template v-else>
                 <span v-if="BUILTIN_NAMES.includes(role.name)" class="mr-1 text-[13px] text-muted-foreground" title="You can delete built-in roles. Their rules are fixed.">Built in</span>
-                <Button
-                  v-else
-                  variant="ghost"
-                  size="icon-sm"
-                  class="text-muted-foreground"
-                  :aria-label="`Edit role ${role.name}`"
-                  :disabled="saving"
-                  @click="editor = { role }"
-                >
-                  <Pencil class="h-3.5 w-3.5" />
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="icon-sm"
-                  class="text-muted-foreground"
-                  :aria-label="`Delete role ${role.name}`"
-                  :disabled="saving || deletingId !== null"
-                  :aria-busy="deletingId === role.role_id"
-                  @click="removeRole(role)"
-                >
-                  <Spinner v-if="deletingId === role.role_id" label="Deleting the role" class="text-current" />
-                  <Trash2 v-else class="h-3.5 w-3.5" />
-                </Button>
+                <Spinner v-if="deletingId === role.role_id" label="Deleting the role" class="mr-2" />
+                <ActionMenu v-else-if="!saving && deletingId === null" :name="role.name" :groups="[actionsFor(role)]" @pick="(key) => (key === 'edit' ? (editor = { role }) : removeRole(role))" />
               </template>
             </td>
           </tr>

@@ -179,7 +179,7 @@ const scopeNoun = computed(() => (props.scope === 'group' ? 'group' : 'realm'))
     >
       <template #actions>
         <RefreshButton v-if="revision === undefined" :busy="spinning" sr-label="Reload the policies" @click="onReload" />
-        <Button v-if="canAdmin && !atCap && !unsupported && !loadError" variant="outline" size="sm" @click="addPolicy">
+        <Button v-if="canAdmin && !atCap && !unsupported && !loadError" size="sm" @click="addPolicy">
           <Plus class="h-3.5 w-3.5" /> Add policy
         </Button>
       </template>

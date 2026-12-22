@@ -18,6 +18,8 @@ const ButtonStub = defineComponent({
 
 const Section = compileClientComponent(new URL('./RepositoriesSection.vue', import.meta.url), {
   vue: VueRuntime,
+  '@/components/plugins/ActionMenu.vue': { __esModule: true, default: defineComponent({ props: { name: String, groups: Array }, emits: ['pick'], setup: (props, { emit }) => () => h('nav', (props.groups as Array<Array<{ key: string; label: string }>>).flat().map((action) => h('button', { 'aria-label': `${action.label} ${props.name}`, onClick: () => emit('pick', action.key) }))) }) },
+  '@/components/settings/SectionRow.vue': { __esModule: true, default: defineComponent({ props: { title: String, note: { type: String, default: 'None' } }, setup: (props, { slots }) => () => h('section', [`${props.title} ${props.note}`, slots.actions?.()]) }) },
   '@lucide/vue': new Proxy({}, { get: () => Empty }),
   '@/components/ui/SectionHeading.vue': moduleDefault(defineComponent({ props: { title: String }, setup: (props, { slots }) => () => h('div', [props.title, slots.actions?.()]) })),
   '@/components/ui/Button.vue': moduleDefault(ButtonStub),
@@ -58,12 +60,12 @@ describe('RepositoriesSection', () => {
     deleteRepositoryConnector.mockReturnValueOnce(new Promise((_, reject) => (refuse = reject)))
     const { root } = await mountApp(defineComponent(() => () => h(Section, { groupId: 'g1', canWrite: true })))
     await flush()
-    await click(element(root, (node) => node.props['aria-label'] === 'Delete repository zenodo'))
+    await click(element(root, (node) => node.props['aria-label'] === 'Delete zenodo'))
     void (button(root, 'Delete').props.onClick as () => Promise<void>)()
     await flush()
     sessionEpoch.value++
     await flush()
-    await click(element(root, (node) => node.props['aria-label'] === 'Delete repository zenodo'))
+    await click(element(root, (node) => node.props['aria-label'] === 'Delete zenodo'))
     expect(button(root, 'Delete').props['aria-busy']).toBe(false)
     expect(button(root, 'Delete').props.disabled).toBe(false)
     refuse(new Error('the old session was refused'))
@@ -77,7 +79,7 @@ describe('RepositoriesSection', () => {
     deleteRepositoryConnector.mockReturnValueOnce(new Promise(() => {}))
     const { root } = await mountApp(defineComponent(() => () => h(Section, { groupId: 'g1', canWrite: true })))
     await flush()
-    const trash = () => element(root, (node) => node.props['aria-label'] === 'Delete repository zenodo')
+    const trash = () => element(root, (node) => node.props['aria-label'] === 'Delete zenodo')
     await click(trash())
     void (button(root, 'Delete').props.onClick as () => Promise<void>)()
     await flush()
@@ -101,7 +103,7 @@ describe('RepositoriesSection', () => {
     deleteRepositoryConnector.mockReturnValueOnce(new Promise((_, reject) => (refuse = reject)))
     const { root } = await mountApp(defineComponent(() => () => h(Section, { groupId: 'g1', canWrite: true })))
     await flush()
-    await click(element(root, (node) => node.props['aria-label'] === 'Delete repository zenodo'))
+    await click(element(root, (node) => node.props['aria-label'] === 'Delete zenodo'))
     void (button(root, 'Delete').props.onClick as () => Promise<void>)()
     await flush()
     const waiting = button(root, 'Deleting the repository')

@@ -18,6 +18,8 @@ const ButtonStub = defineComponent({
 
 const Section = compileClientComponent(new URL('./ConnectorsSection.vue', import.meta.url), {
   vue: VueRuntime,
+  '@/components/plugins/ActionMenu.vue': { __esModule: true, default: defineComponent({ props: { name: String, groups: Array }, emits: ['pick'], setup: (props, { emit }) => () => h('nav', (props.groups as Array<Array<{ key: string; label: string }>>).flat().map((action) => h('button', { 'aria-label': `${action.label} ${props.name}`, onClick: () => emit('pick', action.key) }))) }) },
+  '@/components/settings/SectionRow.vue': { __esModule: true, default: defineComponent({ props: { title: String, note: { type: String, default: 'None' } }, setup: (props, { slots }) => () => h('section', [`${props.title} ${props.note}`, slots.actions?.()]) }) },
   'vue-router': { useRoute: () => ({ query: {} }) },
   '@lucide/vue': new Proxy({}, { get: () => Empty }),
   '@/components/ui/SectionHeading.vue': moduleDefault(defineComponent({ props: { title: String }, setup: (props, { slots }) => () => h('div', [props.title, slots.actions?.()]) })),
@@ -66,7 +68,7 @@ describe('ConnectorsSection', () => {
     deleteGroupConnector.mockReturnValueOnce(new Promise((_, reject) => (refuse = reject)))
     const { root } = await mountApp(defineComponent(() => () => h(Section, { groupId: 'g1', canWrite: true })))
     await flush()
-    await click(element(root, (node) => node.props['aria-label'] === 'Delete data source mirror'))
+    await click(element(root, (node) => node.props['aria-label'] === 'Delete mirror'))
     void (button(root, 'Delete').props.onClick as () => Promise<void>)()
     await flush()
     const waiting = button(root, 'Deleting the data source')

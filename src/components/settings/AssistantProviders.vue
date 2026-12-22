@@ -181,7 +181,7 @@ async function confirmRemove() {
         <Button v-if="nodeKeeps" variant="outline" size="sm" class="max-sm:hidden" as-child>
           <RouterLink :to="{ name: 'settings', query: { tab: 'keys' } }"><Lock class="size-3.5" /> Vault</RouterLink>
         </Button>
-        <Button variant="outline" size="sm" :disabled="!currentUser" @click="add">
+        <Button size="sm" :disabled="!currentUser" @click="add">
           <Plus class="size-3.5" /> Add provider
         </Button>
       </template>

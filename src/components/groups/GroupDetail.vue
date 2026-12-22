@@ -295,7 +295,11 @@ const groupTabs = computed<Array<{ value: string; label: string; icon: Component
 ])
 // The daily tabs stand in the row, the open one always does; the group's settings are under More.
 const DAILY_TABS = ['stats', 'members', 'sources', 'storage', 'approvals']
-const shownTabs = computed(() => groupTabs.value.filter((entry) => DAILY_TABS.includes(entry.value) || entry.value === tab.value))
+// One picked from More stands last, so the daily ones never move.
+const shownTabs = computed(() => [
+  ...groupTabs.value.filter((entry) => DAILY_TABS.includes(entry.value)),
+  ...groupTabs.value.filter((entry) => entry.value === tab.value && !DAILY_TABS.includes(entry.value)),
+])
 const moreTabs = computed(() => groupTabs.value.filter((entry) => !shownTabs.value.includes(entry)))
 const addingMember = ref(false)
 
@@ -587,7 +591,7 @@ async function leave() {
       <Notice v-if="usageError" tone="error">Storage and quota could not be read: {{ usageError }}</Notice>
       <Tabs v-model="tab">
         <div data-tour="group-tabs" class="mb-6">
-          <TabsList aria-label="Group sections" :picker="groupTabs.map((entry) => ({ value: entry.value, label: entry.waiting ? `${entry.label}, ${entry.waiting} waiting` : entry.label, icon: entry.icon }))">
+          <TabsList aria-label="Group sections" :picker="groupTabs.map((entry) => ({ value: entry.value, label: entry.label, icon: entry.icon }))">
             <TabsTrigger v-for="entry in shownTabs" :key="entry.value" :value="entry.value" :icon="entry.icon">
               {{ entry.label }}
               <span v-if="entry.waiting" class="rounded-full bg-status-warn-ground px-1.5 text-xs leading-5 tabular-nums text-status-warn" :aria-label="`${formatCount(entry.waiting)} waiting`" data-approvals-count>{{ formatCount(entry.waiting) }}</span>
@@ -658,7 +662,7 @@ async function leave() {
               <SectionHeading id="group-buckets-heading" title="Buckets" :icon="Package">
                 <template #actions>
                   <Button variant="outline" size="sm" as-child>
-                    <RouterLink :to="{ name: 'buckets', query: { group: group.group_id } }">Open in Data</RouterLink>
+                    <RouterLink :to="{ name: 'buckets', query: { group: group.group_id } }">All buckets</RouterLink>
                   </Button>
                 </template>
               </SectionHeading>
@@ -806,12 +810,7 @@ async function leave() {
               />
             </div>
           </section>
-          <section v-if="canSeeAccess" aria-labelledby="group-tokens-heading">
-            <SectionHeading id="group-tokens-heading" title="Tokens" :icon="KeyRound" info="Service account tokens and S3 keys bound to this group, as this node holds them." />
-            <div class="surface overflow-x-auto">
-              <GroupTokens :group-id="group.group_id" :reload-key="tokensKey" />
-            </div>
-          </section>
+          <GroupTokens v-if="canSeeAccess" :group-id="group.group_id" :reload-key="tokensKey" />
         </TabsContent>
 
         <TabsContent value="roles" class="mt-0">

@@ -3,7 +3,7 @@ import Button from '@/components/ui/Button.vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
 import Badge from '@/components/ui/Badge.vue'
 import IconTile from '@/components/ui/IconTile.vue'
-import EmptyState from '@/components/ui/EmptyState.vue'
+import SectionRow from '@/components/settings/SectionRow.vue'
 import ErrorPanel from '@/components/ui/ErrorPanel.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
 import Dialog from '@/components/ui/Dialog.vue'
@@ -11,6 +11,7 @@ import DialogContent from '@/components/ui/DialogContent.vue'
 import DialogHeader from '@/components/ui/DialogHeader.vue'
 import DialogTitle from '@/components/ui/DialogTitle.vue'
 import DialogDescription from '@/components/ui/DialogDescription.vue'
+import ActionMenu, { type MenuAction } from '@/components/plugins/ActionMenu.vue'
 import ConnectorDialog from '@/components/groups/ConnectorDialog.vue'
 import ConnectorEntriesBrowser from '@/components/data/ConnectorEntriesBrowser.vue'
 import { nextTick, onBeforeUnmount, ref, watch } from 'vue'
@@ -80,6 +81,23 @@ function openCreate() {
 function openEdit(connector: SourceConnectorSummary) {
   editing.value = connector
   dialogOpen.value = true
+}
+
+const checkable = (connector: SourceConnectorSummary) => connector.kind !== 'aruna_native'
+/** What the row offers beside Browse; without a write right or offline only the test stays. */
+function actionsFor(connector: SourceConnectorSummary): MenuAction[][] {
+  return [
+    checkable(connector) && !checkUnsupported.value && checkingId.value === null ? [{ key: 'test', label: 'Test connection', icon: PlugZap }] : [],
+    props.canWrite && !writesDisabled.value ? [{ key: 'edit', label: 'Edit', icon: Pencil }, { key: 'delete', label: 'Delete', icon: Trash2, danger: true }] : [],
+  ]
+}
+function act(key: string, connector: SourceConnectorSummary) {
+  if (key === 'test') void testConnector(connector)
+  else if (key === 'edit') openEdit(connector)
+  else {
+    confirmingId.value = connector.connector_id
+    deleteError.value = null
+  }
 }
 
 async function confirmDelete(connector: SourceConnectorSummary) {
@@ -169,10 +187,15 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <section>
+  <SectionRow v-if="!hidden && !loadError && connectors && !connectors.length" title="Data sources" :icon="Cable" info="Outside places such as HTTP, S3, WebDAV or FTP this group reads data from.">
+    <template v-if="canWrite" #actions>
+      <Button size="sm" :disabled="writesDisabled" :title="writesDisabled ? OFFLINE_WRITE_HINT : undefined" @click="openCreate"><Plus class="h-3.5 w-3.5" /> Add data source</Button>
+    </template>
+  </SectionRow>
+  <section v-else>
     <SectionHeading title="Data sources" :icon="Cable" info="Outside places such as HTTP, S3, WebDAV or FTP this group reads data from.">
       <template v-if="canWrite && connectors && !hidden" #actions>
-        <Button variant="outline" size="sm" :disabled="writesDisabled" :title="writesDisabled ? OFFLINE_WRITE_HINT : undefined" @click="openCreate">
+        <Button size="sm" :disabled="writesDisabled" :title="writesDisabled ? OFFLINE_WRITE_HINT : undefined" @click="openCreate">
           <Plus class="h-3.5 w-3.5" /> Add data source
         </Button>
       </template>
@@ -182,7 +205,6 @@ onBeforeUnmount(() => {
     </div>
     <Skeleton v-else-if="loading && !connectors" class="h-16" />
     <ErrorPanel v-else-if="loadError" :message="loadError" @retry="load" />
-    <EmptyState v-else-if="connectors && !connectors.length" compact :icon="Cable" title="No data sources" />
     <template v-else-if="connectors">
       <ul class="surface divide-y divide-border-subtle overflow-hidden">
         <li
@@ -213,30 +235,6 @@ onBeforeUnmount(() => {
               {{ checkResults[connector.connector_id].error || 'Failed' }}
             </Badge>
           </template>
-          <Button
-            v-if="!checkUnsupported && connector.kind !== 'aruna_native'"
-            variant="ghost"
-            size="sm"
-            class="text-muted-foreground"
-            :aria-label="`Test data source ${connector.name}`"
-            :disabled="checkingId !== null"
-            @click="testConnector(connector)"
-          >
-            <Spinner v-if="checkingId === connector.connector_id" />
-            <PlugZap v-else class="h-3.5 w-3.5" />
-            Test
-          </Button>
-          <Button
-            v-if="!browseUnsupported && connector.kind !== 'aruna_native'"
-            variant="ghost"
-            size="sm"
-            class="text-muted-foreground"
-            :aria-label="`Browse data source ${connector.name}`"
-            @click="browseTarget = connector"
-          >
-            <FolderSearch class="h-3.5 w-3.5" /> Browse
-          </Button>
-          <template v-if="canWrite">
             <template v-if="confirmingId === connector.connector_id">
               <span class="text-xs text-foreground">Delete data source</span>
               <Button
@@ -251,59 +249,41 @@ onBeforeUnmount(() => {
               <Button variant="ghost" size="sm" :disabled="saving" @click="confirmingId = null">Cancel</Button>
             </template>
             <template v-else>
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                class="text-muted-foreground"
-                :aria-label="`Edit data source ${connector.name}`"
-                :disabled="writesDisabled"
-                :title="writesDisabled ? OFFLINE_WRITE_HINT : undefined"
-                @click="openEdit(connector)"
-              >
-                <Pencil class="h-3.5 w-3.5" />
+              <Spinner v-if="checkingId === connector.connector_id" label="Testing the data source" class="mr-1" />
+              <Button v-if="!browseUnsupported && checkable(connector)" variant="outline" size="sm" :aria-label="`Browse data source ${connector.name}`" @click="browseTarget = connector">
+                <FolderSearch class="h-3.5 w-3.5" /> Browse
               </Button>
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                class="text-muted-foreground"
-                :aria-label="`Delete data source ${connector.name}`"
-                :disabled="writesDisabled"
-                :title="writesDisabled ? OFFLINE_WRITE_HINT : undefined"
-                @click="((confirmingId = connector.connector_id), (deleteError = null))"
-              >
-                <Trash2 class="h-3.5 w-3.5" />
-              </Button>
+              <ActionMenu v-if="actionsFor(connector).some((group) => group.length)" :name="connector.name" :groups="actionsFor(connector)" @pick="(key) => act(key, connector)" />
             </template>
-          </template>
           </div>
         </li>
       </ul>
       <p v-if="deleteError" class="mt-2 text-xs text-destructive">{{ deleteError }}</p>
     </template>
-
-    <ConnectorDialog
-      v-model:open="dialogOpen"
-      :group-id="props.groupId"
-      :connector="editing"
-      @saved="load"
-    />
-
-    <Dialog :open="browseTarget !== null" @update:open="(v: boolean) => { if (!v) browseTarget = null }">
-      <DialogContent class="max-w-2xl">
-        <DialogHeader>
-          <DialogTitle :icon="FolderSearch">Browse {{ browseTarget?.name }}
-          </DialogTitle>
-          <DialogDescription>
-            Lists what the node sees through this data source; ingest entries from a bucket's Add data dialog.
-          </DialogDescription>
-        </DialogHeader>
-        <ConnectorEntriesBrowser
-          v-if="browseTarget"
-          :group-id="props.groupId"
-          :connector-id="browseTarget.connector_id"
-          @unsupported="browseUnsupported = true"
-        />
-      </DialogContent>
-    </Dialog>
   </section>
+
+  <ConnectorDialog
+    v-model:open="dialogOpen"
+    :group-id="props.groupId"
+    :connector="editing"
+    @saved="load"
+  />
+
+  <Dialog :open="browseTarget !== null" @update:open="(v: boolean) => { if (!v) browseTarget = null }">
+    <DialogContent class="max-w-2xl">
+      <DialogHeader>
+        <DialogTitle :icon="FolderSearch">Browse {{ browseTarget?.name }}
+        </DialogTitle>
+        <DialogDescription>
+          Lists what the node sees through this data source; ingest entries from a bucket's Add data dialog.
+        </DialogDescription>
+      </DialogHeader>
+      <ConnectorEntriesBrowser
+        v-if="browseTarget"
+        :group-id="props.groupId"
+        :connector-id="browseTarget.connector_id"
+        @unsupported="browseUnsupported = true"
+      />
+    </DialogContent>
+  </Dialog>
 </template>

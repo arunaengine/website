@@ -380,7 +380,7 @@ const EDIT = 'h-7 px-2 text-foreground'
   <section>
     <SectionHeading title="Storage" :icon="HardDrive" info="Where the files of this group's buckets are kept.">
       <template v-if="canAdmin && !hidden" #actions>
-        <Button variant="outline" size="sm" :disabled="writesDisabled" :title="offline" @click="openStorage(null)"><Plus class="size-3.5" /> Add storage</Button>
+        <Button size="sm" :disabled="writesDisabled" :title="offline" @click="openStorage(null)"><Plus class="size-3.5" /> Add storage</Button>
       </template>
     </SectionHeading>
 

@@ -319,7 +319,7 @@ watch(
       <section id="strategies" class="scroll-mt-24">
         <SectionHeading title="Record placement rules" :icon="SlidersHorizontal" :level="3" info="Where dataset records and system jobs are kept. The data itself follows Data placement.">
           <template v-if="config" #actions>
-            <Button variant="outline" size="sm" :disabled="busy" @click="createStrategy"><Plus class="h-3.5 w-3.5" /> New rule</Button>
+            <Button size="sm" :disabled="busy" @click="createStrategy"><Plus class="h-3.5 w-3.5" /> New rule</Button>
           </template>
         </SectionHeading>
         <div v-if="loading && !config" class="surface space-y-4 p-5">
