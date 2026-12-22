@@ -1030,7 +1030,7 @@ async function save(anyway = false) {
           />
           <!-- The save bar ends this column, so it never covers the list beside it. -->
           <div class="flex min-w-0 flex-1 flex-col gap-6">
-            <div class="flex items-center gap-x-5 border-b border-border text-muted-foreground" role="tablist">
+            <div class="flex items-center gap-x-5 border-b border-border-subtle text-muted-foreground" role="tablist">
               <button
                 v-for="pane in (['editor', 'graph', 'json'] as const)"
                 :key="pane"
