@@ -80,7 +80,8 @@ const stagingOpen = ref(false)
         <TransferAdd v-if="!readsOnly" :staging="mayStage" @sync="syncOpen = true" @stage="stagingOpen = true" />
       </template>
     </SectionHeading>
-    <EmptyState v-if="none" compact :icon="ArrowLeftRight" title="None">
+    <!-- One short word leaves room for the actions beside it, also on a phone. -->
+    <EmptyState v-if="none" compact :icon="ArrowLeftRight" title="None" class="[&>div:first-child]:basis-16">
       <span class="flex items-center gap-2">
         <RefreshButton :busy="false" sr-label="Reload the transfers" @click="reload" />
         <TransferAdd v-if="!readsOnly" :staging="mayStage" @sync="syncOpen = true" @stage="stagingOpen = true" />
