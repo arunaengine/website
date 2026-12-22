@@ -23,9 +23,9 @@ const type = computed(() => crateTypeOf(props.doc))
 </script>
 
 <template>
-  <div class="surface relative flex h-full min-w-0 flex-col gap-2 p-4 transition-colors hover:border-primary/40">
+  <div class="surface surface-link relative flex h-full min-w-0 flex-col gap-3 p-4 sm:p-5">
     <div class="flex items-start gap-3">
-      <DatasetTile :doc="doc" />
+      <DatasetTile :doc="doc" size="lg" />
       <RouterLink
         :to="{ name: 'dataset', params: { id: doc.ulid } }"
         class="line-clamp-3 min-w-0 flex-1 text-sm font-medium text-foreground after:absolute after:inset-0 after:content-[''] hover:underline"

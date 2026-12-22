@@ -79,6 +79,7 @@ let addressKnown: Promise<void> = Promise.resolve()
 const dialog = compileClientComponent(new URL('./FileDetailsDialog.vue', import.meta.url), {
   vue: VueRuntime,
   '@lucide/vue': new Proxy({}, { get: () => IconStub }),
+  '@/components/data/ObjectIcon.vue': moduleDefault({ render: () => null }),
   'vue-router': { RouterLink: defineComponent({ props: { to: Object }, setup: (props, { slots }) => () => h('a', { to: props.to, 'data-to': JSON.stringify(props.to) }, slots.default?.()) }) },
   '@/components/ui/Badge.vue': moduleDefault(Slotted('span')),
   '@/components/ui/Button.vue': moduleDefault(ButtonStub),

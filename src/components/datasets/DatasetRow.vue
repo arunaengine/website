@@ -20,7 +20,7 @@ const type = computed(() => crateTypeOf(props.doc))
 
 <template>
   <li class="relative flex items-start gap-3 px-4 py-3 transition-colors hover:bg-muted/40">
-    <DatasetTile :doc="doc" class="max-sm:hidden" />
+    <DatasetTile :doc="doc" />
     <div class="min-w-0 flex-1 space-y-1">
       <RouterLink
         :to="{ name: 'dataset', params: { id: doc.ulid } }"

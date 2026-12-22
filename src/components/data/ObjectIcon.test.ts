@@ -6,12 +6,13 @@ import ObjectIcon from './ObjectIcon.vue'
 const render = (name: string, folder = false) => renderToString(createSSRApp(ObjectIcon, { name, folder }))
 
 describe('object icon', () => {
-  it('names the kind in the tooltip and keeps files neutral', async () => {
+  it('names the kind in the tooltip, colors data and keeps text neutral', async () => {
     const html = await render('genome.faa')
     expect(html).toContain('title="protein sequences"')
     expect(html).toContain('lucide-dna')
-    expect(html).toContain('text-muted-foreground')
+    expect(html).toContain('text-aruna-aqua')
     expect(await render('genome.gff3')).toContain('title="GFF3 annotation"')
+    expect(await render('notes.txt')).toContain('text-muted-foreground')
     expect(await render('genome.tsv')).toContain('lucide-file-spreadsheet')
   })
 

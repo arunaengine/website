@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Boxes, CloudDownload, Library, ListChecks, Upload } from '@lucide/vue'
 import Tabs from '@/components/ui/Tabs.vue'
 import TabsList from '@/components/ui/TabsList.vue'
 import TabsTrigger from '@/components/ui/TabsTrigger.vue'
@@ -74,10 +75,10 @@ const { shown } = usePortalFeatures()
 const firstTab = () => ((props.tab === 'connector' || props.tab === 'list') && !shown('connectors') ? 'local' : props.tab ?? 'local')
 const tab = ref(firstTab())
 const tabs = computed(() => [
-  { value: 'local', label: 'Local files' },
-  ...(shown('connectors') ? [{ value: 'connector', label: 'From connector' }, { value: 'list', label: 'From a list' }] : []),
-  { value: 'other', label: 'Other buckets' },
-  { value: 'databases', label: 'Databases' },
+  { value: 'local', label: 'Local files', icon: Upload },
+  ...(shown('connectors') ? [{ value: 'connector', label: 'From connector', icon: CloudDownload }, { value: 'list', label: 'From a list', icon: ListChecks }] : []),
+  { value: 'other', label: 'Other buckets', icon: Boxes },
+  { value: 'databases', label: 'Databases', icon: Library },
 ])
 // Each opening starts on the tab asked for, as the dialog stays mounted.
 watch(() => props.open, (open) => {
@@ -114,7 +115,7 @@ function onImportsCreated() {
   >
     <Tabs v-model="tab">
       <TabsList aria-label="Where the files come from" :picker="tabs">
-        <TabsTrigger v-for="entry in tabs" :key="entry.value" :value="entry.value">{{ entry.label }}</TabsTrigger>
+        <TabsTrigger v-for="entry in tabs" :key="entry.value" :value="entry.value" :icon="entry.icon">{{ entry.label }}</TabsTrigger>
       </TabsList>
 
       <TabsContent value="local" class="space-y-3">

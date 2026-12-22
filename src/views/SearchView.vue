@@ -67,7 +67,7 @@ function askAi() {
 
 <template>
   <div>
-    <PageHeader title="Datasets" :docs="{ topic: 'datasets' }">
+    <PageHeader title="Datasets" description="Files with a description, so others can find, cite and reuse them." :docs="{ topic: 'datasets' }">
       <template #breadcrumbs>
         <template v-if="groupFilter">
           <Badge variant="outline" :title="groupFilter">

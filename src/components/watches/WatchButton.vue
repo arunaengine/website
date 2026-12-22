@@ -262,7 +262,7 @@ const onDelete = () => exclusive(async () => {
   <Tooltip v-if="available && unavailableReason && !hideTrigger" :label="unavailableReason">
     <span class="inline-flex">
       <Button
-        variant="ghost"
+        variant="outline"
         :size="bell ? (labelClass === undefined ? 'icon' : 'sm') : size ?? 'default'"
         :class="bell && labelClass === undefined ? 'h-8 w-8' : undefined"
         disabled
@@ -277,7 +277,7 @@ const onDelete = () => exclusive(async () => {
 
   <Popover v-else-if="available && bell" :open="open" align="end" @update:open="onOpenChange">
     <Button
-      variant="ghost"
+      variant="outline"
       :size="labelClass === undefined ? 'icon' : 'sm'"
       :class="labelClass === undefined ? 'h-8 w-8' : undefined"
       :aria-pressed="watching"
@@ -353,7 +353,7 @@ const onDelete = () => exclusive(async () => {
   <Dialog v-else-if="available" :open="open" @update:open="onOpenChange">
     <DialogTrigger v-if="!hideTrigger" as-child>
       <Button
-        variant="ghost"
+        variant="outline"
         :size="size ?? 'default'"
         :aria-pressed="watching"
         :title="watching ? `You are watching this ${isData ? 'folder' : 'path'}` : title"

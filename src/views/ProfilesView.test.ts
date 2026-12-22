@@ -60,6 +60,7 @@ const ProfilesView = compileClientComponent(new URL('./ProfilesView.vue', import
   '@/components/ui/Input.vue': moduleDefault(defineComponent(() => () => null)),
   'vue-router': { useRoute: () => route, useRouter: () => ({ push: routerPush }) },
   '@lucide/vue': icons,
+  '@/components/ui/IconTile.vue': moduleDefault({ render: () => null }),
   '@/components/dashboard/PageHeader.vue': moduleDefault(PageHeaderStub),
   '@/components/ui/InfoHint.vue': moduleDefault(Passthrough),
   '@/components/ui/Button.vue': moduleDefault(ButtonStub),
@@ -160,7 +161,7 @@ describe('ProfilesView', () => {
     const mounted = await mountApp(ProfilesView)
 
     expect(content(nodes(mounted.root).find((node) => node.tag === 'h1')!)).toBe('Profiles')
-    const marked = nodes(mounted.root).filter((node) => node.tag === 'button' && String(node.props.class).includes('border-primary'))
+    const marked = nodes(mounted.root).filter((node) => node.tag === 'button' && node.props['aria-current'] === 'true')
     expect(marked.map((node) => content(node))).toEqual([expect.stringContaining('Beta profile')])
     await click(marked[0])
     expect(routerPush).toHaveBeenCalledWith({ name: 'profile', params: { profileId: 'doc-b' } })

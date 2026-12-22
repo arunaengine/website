@@ -721,7 +721,7 @@ async function onDrop(event: DragEvent) {
           </span>
           <Tooltip v-else-if="linksShown" label="Share this bucket with a link">
             <span class="inline-flex">
-              <Button variant="ghost" size="sm" aria-label="Share bucket" title="Share this bucket with a link" @click="emit('share-link', { kind: 'bucket', bucket })">
+              <Button variant="outline" size="sm" aria-label="Share bucket" title="Share this bucket with a link" @click="emit('share-link', { kind: 'bucket', bucket })">
                 <Share2 class="h-4 w-4" /><span :class="toolbarLabel">Share bucket</span>
               </Button>
             </span>
@@ -730,7 +730,7 @@ async function onDrop(event: DragEvent) {
           <span v-if="!onThisComputer" class="inline-flex max-sm:hidden"><MountButton :target="{ bucket, nodeId: remoteNodeId, groupId: activeGroupId ?? '', prefix: s3Prefix, distributed: Boolean(setId), locked: lockedOnNode }" :label-class="toolbarLabel" /></span>
           <!-- The count of syncs and placement policies; the settings page names them. -->
           <span v-if="showStorageButton" data-tour="bucket-settings" class="inline-flex">
-            <Button variant="ghost" size="sm" aria-label="Bucket settings" title="Bucket settings" @click="openBucketSettings">
+            <Button variant="outline" size="sm" aria-label="Bucket settings" title="Bucket settings" @click="openBucketSettings">
               <Settings class="h-4 w-4" /><span :class="toolbarLabel">Settings</span>
               <span v-if="storageCount" :class="toolbarLabel" class="tabular-nums text-muted-foreground">{{ storageCount }}</span>
             </Button>
@@ -827,7 +827,7 @@ async function onDrop(event: DragEvent) {
         <Button v-if="showDeleted && deletedNext && !deletedLoading" variant="outline" size="sm" @click="loadDeleted(true)">List more deleted files</Button>
       </div>
       <Notice v-if="deletedError" tone="warning">{{ deletedError }}</Notice>
-      <Notice v-if="desktop && currentLinkedFolder" class="flex flex-wrap items-center gap-3" data-testid="linked-folder-note">
+      <Notice v-if="desktop && currentLinkedFolder" class="flex flex-wrap items-center gap-3" data-testid="linked-folder-note" :icon="false">
         <FolderSync class="h-4 w-4 shrink-0 text-primary" />
         <p class="min-w-0 flex-1">
           <span class="font-medium text-foreground">Linked to {{ folderName(currentLinkedFolder.root) }}{{ linkedPart }}.</span>
@@ -840,7 +840,7 @@ async function onDrop(event: DragEvent) {
           Open folder
         </RouterLink>
       </Notice>
-      <Notice v-if="onThisComputer" class="flex flex-wrap items-center gap-3" data-testid="device-bucket-note">
+      <Notice v-if="onThisComputer" class="flex flex-wrap items-center gap-3" data-testid="device-bucket-note" :icon="false">
         <Laptop class="h-4 w-4 shrink-0" />
         <p class="min-w-0 flex-1">
           <span class="font-medium text-foreground">Stored only on this computer.</span>
@@ -858,18 +858,18 @@ async function onDrop(event: DragEvent) {
         @dragleave="dragActive = false"
         @drop.prevent="onDrop"
       >
-        <div class="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 pb-2 pt-2.5 @max-[600px]:px-3">
-          <div class="flex min-w-0 max-w-full items-center gap-2">
+        <div class="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-border-subtle px-4 py-3 @max-[600px]:px-3">
+          <div class="flex min-w-0 max-w-full items-center gap-2 empty:hidden" :class="s3Prefix || listLoading || shareNote ? '' : 'sr-only'">
             <Breadcrumbs v-if="s3Prefix" :bucket="bucket" :path="prefix" single-line @navigate="openCrumb" />
             <Spinner v-if="listLoading" label="Loading files" class="shrink-0" />
             <span role="status" class="shrink-0 text-xs text-muted-foreground">{{ shareNote }}</span>
           </div>
           <!-- On a phone the search takes a row of its own; the order of the rows and the buttons stand below it. -->
-          <div class="ml-auto flex min-w-[min(100%,300px)] flex-1 items-center justify-end gap-1.5 @max-[600px]:flex-wrap">
+          <div class="page-actions flex min-w-[min(100%,300px)] flex-1 items-center justify-end gap-2 @max-[600px]:flex-wrap">
             <ObjectListBar
               v-model:text="searchText"
               v-model:hinting="hinting"
-              class="max-w-md @max-[600px]:max-w-none @max-[600px]:basis-full"
+              class="mr-auto max-w-md @max-[600px]:max-w-none @max-[600px]:basis-full"
               :manager="manager"
               :whole-bucket="wholeBucket"
               @search-bucket="searchBucket"
@@ -903,7 +903,7 @@ async function onDrop(event: DragEvent) {
               </DropdownMenuContent>
             </DropdownMenu>
             <input ref="filePicker" type="file" multiple class="hidden" aria-hidden="true" tabindex="-1" @change="onPicked" />
-            <Button v-if="!groupReads && !tableBucket" variant="ghost" size="sm" :disabled="Boolean(addReason)" aria-label="New folder" :title="addReason ?? 'Create a folder'" @click="emit('new-folder')"><FolderPlus class="h-4 w-4" /><span :class="toolbarLabel">New folder</span></Button>
+            <Button v-if="!groupReads && !tableBucket" variant="outline" size="sm" :disabled="Boolean(addReason)" aria-label="New folder" :title="addReason ?? 'Create a folder'" @click="emit('new-folder')"><FolderPlus class="h-4 w-4" /><span :class="toolbarLabel">New folder</span></Button>
             <Tooltip v-if="addReason && !groupReads && !tableBucket" :label="addReason">
               <button type="button" class="inline-flex shrink-0 rounded-full text-muted-foreground hover:text-foreground" :aria-label="addReason"><Info class="size-4" /></button>
             </Tooltip>
@@ -1035,7 +1035,7 @@ async function onDrop(event: DragEvent) {
               </td>
               <td class="px-3 py-2 @max-[600px]:block @max-[600px]:min-w-0 @max-[600px]:flex-1 @max-[600px]:px-1">
                 <span class="flex min-w-0 items-center gap-2">
-                  <ObjectIcon :name="folder.name" folder class="h-4 w-4" />
+                  <ObjectIcon :name="folder.name" folder class="size-5" />
                   <button type="button" class="min-w-0 truncate text-left font-medium text-foreground hover:underline @max-[600px]:line-clamp-2 @max-[600px]:whitespace-normal @max-[600px]:break-all" :title="`${folder.name}/`" @click.stop="openFolder(folder)">{{ folder.name }}</button>
                   <Badge v-if="folderPublic(folder.prefix)" variant="success" size="sm" class="shrink-0" title="Everyone can read this folder">
                     <Globe class="mr-0.5 h-3 w-3" aria-hidden="true" /> Public
@@ -1101,7 +1101,7 @@ async function onDrop(event: DragEvent) {
               </td>
               <td class="px-3 py-2 @max-[600px]:block @max-[600px]:min-w-0 @max-[600px]:flex-1 @max-[600px]:px-1">
                 <span class="flex min-w-0 items-center gap-2 @max-[600px]:items-start">
-                  <ObjectIcon :name="object.name" class="h-4 w-4" />
+                  <ObjectIcon :name="object.name" class="size-5" />
                   <span class="min-w-0">
                     <button
                       type="button"
@@ -1168,7 +1168,7 @@ async function onDrop(event: DragEvent) {
               <td class="w-11 p-0 @max-[600px]:block"></td>
               <td class="px-3 py-2 @max-[600px]:block @max-[600px]:min-w-0 @max-[600px]:flex-1 @max-[600px]:px-1">
                 <span class="flex min-w-0 items-center gap-2">
-                  <ObjectIcon :name="object.name" class="h-4 w-4 opacity-60" />
+                  <ObjectIcon :name="object.name" class="size-5 opacity-60" />
                   <span class="truncate line-through" :title="object.name">{{ object.name }}</span>
                   <Badge :variant="stateVariant('deleted')" size="sm">Deleted</Badge>
                 </span>

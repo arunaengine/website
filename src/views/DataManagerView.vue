@@ -58,7 +58,7 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useElementSize } from '@vueuse/core'
 import { RouterLink } from 'vue-router'
 import type { ObjectSearchHit, ShareTarget } from '@/lib/api'
-import { ArrowLeft, ChevronDown, KeyRound, Server, ShieldAlert } from '@lucide/vue'
+import { ArrowLeft, ChevronDown, KeyRound, Package, Server, ShieldAlert } from '@lucide/vue'
 
 const { bootstrapped, currentUser, myGroups, sessionEpoch } = useAruna()
 const s3 = useS3()
@@ -471,6 +471,8 @@ async function createFolder() {
   <div ref="root" class="@container">
     <PageHeader
       :title="headerTitle"
+      :icon="route.name === 'bucket' && !notebooksView ? Package : undefined"
+      description="Files live in buckets, on the nodes of the realm you choose."
       :crumbs="route.name === 'bucket' && !notebooksView && bucket ? [{ label: bucket }] : []"
       :docs="{ topic: 'upload-data', section: 'Create a bucket and upload' }"
     >
@@ -533,7 +535,7 @@ async function createFolder() {
         </template>
       </VisitorData>
 
-      <Notice v-else-if="!s3.connectedEndpoint.value" tone="warning" class="flex items-start gap-3 p-5 text-sm">
+      <Notice v-else-if="!s3.connectedEndpoint.value" tone="warning" class="flex items-start gap-3 p-5 text-sm" :icon="false">
         <ShieldAlert class="mt-0.5 h-4 w-4 shrink-0" />
         <p>
           This node does not advertise an S3 endpoint, so the portal cannot connect.
@@ -545,7 +547,7 @@ async function createFolder() {
         <div class="flex items-start gap-3">
           <ShieldAlert class="mt-0.5 h-4 w-4 shrink-0 text-destructive" />
           <div>
-            <h2 class="font-display text-base font-semibold text-aruna-navy">
+            <h2 class="font-display text-base font-semibold text-foreground">
               The session for {{ selectedGroupName }} on {{ requiredNodeName }} could not be opened
             </h2>
             <p class="mt-2 text-sm text-destructive">{{ contextError }}</p>
@@ -565,7 +567,7 @@ async function createFolder() {
         <div class="flex items-start gap-3">
           <KeyRound class="mt-0.5 h-4 w-4 shrink-0 text-primary" />
           <div>
-            <h2 class="font-display text-base font-semibold text-aruna-navy">Join a group to browse data</h2>
+            <h2 class="font-display text-base font-semibold text-foreground">Join a group to browse data</h2>
             <p class="mt-2 text-sm text-muted-foreground">
               Buckets belong to a group. The portal opens a temporary S3 session for the selected group on {{ requiredNodeName }} and keeps it in memory only.
             </p>

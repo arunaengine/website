@@ -22,7 +22,7 @@ import { provideProfileFormBridge } from '@/composables/useAssistantProfileForm'
 import { createProfileFormBridge } from '@/lib/profileFormBridge'
 import { computed, inject, ref, watch } from 'vue'
 import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
-import { CheckCircle2, ArrowLeft, ArrowRight, KeyRound, Lock } from '@lucide/vue'
+import { ArrowLeft, ArrowRight, CheckCircle2, FileUp, KeyRound, Lock, Plus } from '@lucide/vue'
 import { useAruna } from '@/composables/useAruna'
 import { useWorkflowGroups } from '@/composables/useWorkflowCatalog'
 import { useS3 } from '@/composables/useS3'
@@ -469,8 +469,8 @@ async function submit() {
         />
         <Tabs v-else-if="step === 1" v-model="startTab">
           <TabsList>
-            <TabsTrigger value="create">Create</TabsTrigger>
-            <TabsTrigger value="import">Import existing</TabsTrigger>
+            <TabsTrigger value="create" :icon="Plus">Create</TabsTrigger>
+            <TabsTrigger value="import" :icon="FileUp">Import existing</TabsTrigger>
           </TabsList>
           <TabsContent value="create" class="space-y-4">
             <p v-if="!builder.importSummary" class="text-xs text-muted-foreground">

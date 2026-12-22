@@ -66,7 +66,7 @@ import { useS3 } from '@/composables/useS3'
 import { type MetadataDocumentSummary, type RepositoryLink, type ShareTarget } from '@/lib/api'
 import { publishedLinks } from '@/lib/repository'
 import { errorMessage } from '@/lib/utils'
-import { AppWindow, ArrowLeft, List, LogIn, Shapes, Share2 } from '@lucide/vue'
+import { AppWindow, ArrowLeft, Braces, GitBranch, History as HistoryIcon, LayoutDashboard, List, LogIn, Shapes, Share2 } from '@lucide/vue'
 
 const router = useRouter()
 const route = useRoute()
@@ -322,9 +322,9 @@ function jumpTo(entityId: string) {
       :crumbs="crumbs"
       :docs="{ topic: 'datasets', section: 'The bundle is an RO-Crate' }"
     >
+      <template v-if="current" #leading><DatasetTile :doc="current" size="xl" class="self-start sm:mt-0.5" /></template>
       <template #title>
         <span class="flex items-start gap-3">
-          <DatasetTile v-if="current" :doc="current" class="max-sm:hidden" />
           <span class="min-w-0 break-words">
             {{ pageTitle }}
             <span v-if="current || fetchedSummary" class="ml-1 inline-flex flex-wrap items-center gap-2 align-middle font-sans tracking-normal">
@@ -368,10 +368,10 @@ function jumpTo(entityId: string) {
       <template v-else-if="docState === 'found'">
         <Tabs :model-value="tab" @update:model-value="(value: string) => (tab = value)">
           <TabsList aria-label="Dataset views">
-            <TabsTrigger value="overview">Overview</TabsTrigger>
-            <TabsTrigger value="provenance">Provenance</TabsTrigger>
-            <TabsTrigger v-if="historyShown" value="history">History</TabsTrigger>
-            <TabsTrigger value="jsonld">JSON-LD</TabsTrigger>
+            <TabsTrigger value="overview" :icon="LayoutDashboard">Overview</TabsTrigger>
+            <TabsTrigger value="provenance" :icon="GitBranch">Provenance</TabsTrigger>
+            <TabsTrigger v-if="historyShown" value="history" :icon="HistoryIcon">History</TabsTrigger>
+            <TabsTrigger value="jsonld" :icon="Braces">JSON-LD</TabsTrigger>
           </TabsList>
         </Tabs>
 
@@ -436,7 +436,7 @@ function jumpTo(entityId: string) {
                 />
               </template>
             </SectionHeading>
-            <p v-if="hasEntities && entityView === 'list' && !listed" class="mb-6 text-sm text-muted-foreground">All of them are shown above.</p>
+            <p v-if="hasEntities && entityView === 'list' && !listed" class="mb-6 text-sm text-muted-foreground">Everything is shown above. Graph draws how it connects.</p>
             <div class="grid gap-6 lg:grid-cols-2">
               <template v-if="entityView === 'list'">
                 <div :class="[cell, first]">

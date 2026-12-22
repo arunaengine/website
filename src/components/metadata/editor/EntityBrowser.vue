@@ -29,6 +29,8 @@ const props = defineProps<{
   groupId?: string
   /** The types the picked profile describes, offered first when adding an entity. */
   profileTypes?: TypeOption[]
+  /** A fresh draft: what is still missing counts without a warning color. */
+  calm?: boolean
 }>()
 const emit = defineEmits<{
   (e: 'select', entityId: string): void
@@ -81,7 +83,7 @@ function pick(entityId: string) {
 
 <template>
   <aside class="w-full shrink-0 @min-[60rem]:w-72">
-    <div class="surface flex flex-col @min-[60rem]:sticky @min-[60rem]:top-[4.5rem] @min-[60rem]:max-h-[calc(100vh-10rem)]">
+    <div class="surface flex flex-col " :class="draft.entities.length > 40 ? '@min-[60rem]:sticky @min-[60rem]:top-[4.5rem] @min-[60rem]:max-h-[calc(100vh-10rem)]' : ''">
       <button
         type="button"
         class="flex items-center gap-2 border-b border-border-subtle px-3 py-2 text-left text-xs font-medium text-foreground @min-[60rem]:hidden"
@@ -121,12 +123,12 @@ function pick(entityId: string) {
             <li v-for="entity in group.entities" :key="entity.id">
               <button
                 type="button"
-                class="flex w-full items-center gap-2 px-3 py-2 text-left"
-                :class="entity.id === selected ? 'bg-primary/10 text-foreground' : 'hover:bg-muted/40'"
+                class="flex w-full items-center gap-2.5 px-3 py-2 text-left"
+                :class="entity.id === selected ? 'bg-primary/[0.12] text-foreground shadow-[inset_2px_0_0_#24A9E6]' : 'hover:bg-muted/40'"
                 :aria-current="entity.id === selected ? 'true' : undefined"
                 @click="pick(entity.id)"
               >
-                <component :is="iconFor(entity)" class="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+                <component :is="iconFor(entity)" class="size-4 shrink-0" :class="entity.id === selected ? 'text-primary' : 'text-sky-700 dark:text-aruna-sky'" />
                 <span class="min-w-0 flex-1">
                   <span class="block truncate text-xs font-medium">{{ displayName(entity) }}</span>
                   <span class="block truncate text-xs text-muted-foreground" :title="entity.types.map(typeLabel).join(', ')">
@@ -135,7 +137,7 @@ function pick(entityId: string) {
                 </span>
                 <Badge
                   v-if="countFor(entity.id).total"
-                  :variant="countFor(entity.id).blocking ? 'destructive' : 'warn'"
+                  :variant="calm ? 'secondary' : countFor(entity.id).blocking ? 'destructive' : 'warn'"
                   size="sm"
                 >
                   {{ countFor(entity.id).total }}

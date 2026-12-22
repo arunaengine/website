@@ -25,6 +25,7 @@ const ButtonStub = defineComponent({
 const UploadTab = compileClientComponent(new URL('./UploadTab.vue', import.meta.url), {
   vue: VueRuntime,
   '@lucide/vue': icons,
+  '@/components/ui/IconTile.vue': moduleDefault({ render: () => null }),
   '@/components/ui/Button.vue': moduleDefault(ButtonStub),
   '@/components/ui/DropdownMenu.vue': moduleDefault(Passthrough),
   '@/components/ui/DropdownMenuContent.vue': moduleDefault(Passthrough),

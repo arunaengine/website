@@ -213,7 +213,7 @@ async function toggleFav() {
     label-class="max-sm:sr-only"
   />
   <AskAiButton v-if="current && !run" :prompt="askPrompt" :subject="`dataset ${current.ulid}`" icon-only />
-  <Button v-if="docState === 'found'" variant="ghost" size="sm" class="max-sm:hidden" @click="emit('cite')"><Quote class="h-4 w-4" /> Cite</Button>
+  <Button v-if="docState === 'found'" variant="outline" size="sm" class="max-sm:hidden" @click="emit('cite')"><Quote class="h-4 w-4" /> Cite</Button>
   <Button v-if="docState === 'found' && currentUser" variant="outline" size="sm" class="max-sm:hidden" :disabled="exporting" title="The dataset with its provenance as one zip file" @click="exportCrate">
     <Download class="h-4 w-4" /> {{ exporting ? 'Exporting…' : exported ? 'Exported' : 'Export' }}
   </Button>

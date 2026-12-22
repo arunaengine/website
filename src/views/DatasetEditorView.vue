@@ -75,7 +75,7 @@ import {
 } from '@/lib/crate/editor'
 import { addFilePart } from '@/lib/crate/references'
 import { looksLikePart } from '@/lib/linkedPart'
-import { Ellipsis, CircleAlert, FileJson2, Send, TriangleAlert, X } from '@lucide/vue'
+import { Braces, CircleAlert, Ellipsis, FileJson2, ListTodo, PenLine, Send, Share2, TriangleAlert, X } from '@lucide/vue'
 
 // The graph carries Vue Flow and dagre; only the Graph tab pays for them.
 const CrateGraph = defineAsyncComponent(() => import('@/components/metadata/CrateGraph.vue'))
@@ -968,15 +968,17 @@ async function save(anyway = false) {
       </template>
       <template #actions>
         <Button v-if="issues.length" variant="outline" size="sm" title="Go to the next open issue" @click="nextIssue">
-          <CircleAlert v-if="issueCounts.error" class="h-3.5 w-3.5 text-destructive" />
+          <!-- A fresh draft lacks things by nature, so nothing is red before the first try to save. -->
+          <ListTodo v-if="mode === 'create' && !saveTried" class="h-3.5 w-3.5" />
+          <CircleAlert v-else-if="issueCounts.error" class="h-3.5 w-3.5 text-destructive" />
           <TriangleAlert v-else class="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />
           Next issue
         </Button>
         <AskAiButton prompt="Help me describe this dataset." :subject="assistantSubject" />
-        <Button v-if="mode === 'create'" variant="ghost" size="sm" class="max-sm:hidden" @click="importOpen = true">
+        <Button v-if="mode === 'create'" variant="outline" size="sm" class="max-sm:hidden" @click="importOpen = true">
           <FileJson2 class="h-3.5 w-3.5" /> Import an RO-Crate
         </Button>
-        <Button variant="ghost" size="sm" class="max-sm:hidden" @click="discard"><X class="h-3.5 w-3.5" /> Discard</Button>
+        <Button variant="outline" size="sm" class="max-sm:hidden" @click="discard"><X class="h-3.5 w-3.5" /> Discard</Button>
         <DropdownMenu>
           <DropdownMenuTrigger as-child>
             <Button variant="outline" size="icon-sm" class="sm:hidden" aria-label="More actions" title="More actions"><Ellipsis class="h-4 w-4" /></Button>
@@ -1012,21 +1014,23 @@ async function save(anyway = false) {
             :issues="issues"
             :group-id="draft.groupId"
             :profile-types="profileTypes"
+            :calm="mode === 'create' && !saveTried"
             @select="(id) => (selected = id)"
             @update="update"
           />
           <div class="min-w-0 flex-1 space-y-5">
-            <div class="inline-flex gap-0.5 rounded-lg border border-border-subtle bg-muted p-0.5" role="tablist">
+            <div class="flex items-center gap-x-5 border-b border-border text-muted-foreground" role="tablist">
               <button
                 v-for="pane in (['editor', 'graph', 'json'] as const)"
                 :key="pane"
                 type="button"
                 role="tab"
-                class="h-[26px] rounded-md px-3 text-xs font-medium"
-                :class="tab === pane ? 'bg-card text-foreground shadow-sm dark:shadow-none' : 'text-muted-foreground hover:text-foreground'"
+                class="relative -mb-px inline-flex h-11 items-center gap-2 text-sm font-medium transition-colors after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:rounded-full hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                :class="tab === pane ? 'text-foreground after:bg-aruna-gradient [&>svg]:text-primary' : ''"
                 :aria-selected="tab === pane"
                 @click="void switchTab(pane)"
               >
+                <component :is="{ editor: PenLine, graph: Share2, json: Braces }[pane]" class="size-4" aria-hidden="true" />
                 {{ { editor: 'Editor', graph: 'Graph', json: 'JSON-LD' }[pane] }}
               </button>
             </div>

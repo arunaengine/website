@@ -7,6 +7,7 @@ import { useElementSize } from '@vueuse/core'
 import Button from '@/components/ui/Button.vue'
 import Notice from '@/components/ui/Notice.vue'
 import ExternalLink from '@/components/ui/ExternalLink.vue'
+import IconTile, { type TileTone } from '@/components/ui/IconTile.vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
 import Spinner from '@/components/ui/Spinner.vue'
 import Tooltip from '@/components/ui/Tooltip.vue'
@@ -439,6 +440,16 @@ function titleView(view: Shown): VNode {
   return h('span', { class: 'flex min-w-0' }, [h('span', { class: 'truncate' }, head), h('span', { class: 'shrink-0 whitespace-nowrap' }, tail)])
 }
 
+const TONES = new Map<Component, TileTone>([
+  [UserRound, 'sky'],
+  [Workflow, 'indigo'],
+  [Files, 'royal'],
+  [File, 'royal'],
+  [FileText, 'aqua'],
+  [FileJson2, 'aqua'],
+  [Globe, 'ok'],
+])
+
 const CardView = defineComponent({
   props: { card: { type: Object as PropType<ChainCard>, required: true } },
   setup(cardProps) {
@@ -460,7 +471,7 @@ const CardView = defineComponent({
       }
       // Steps made by a run of an input read as upstream; the icon still tells a run from a file.
       const head = [
-        h(view.icon, { class: ['h-3.5 w-3.5 shrink-0', view.me ? 'text-aruna-navy dark:text-aruna-aqua' : 'text-muted-foreground'], 'aria-hidden': 'true' }),
+        h(IconTile, { icon: view.icon, tone: view.me ? 'aqua' : TONES.get(view.icon) ?? 'muted', size: 'xs' }),
         h('span', { class: 'truncate' }, cardProps.card.upstream && !OUTSIDE.includes(graph.boxes[cardProps.card.node.ids[0]!]?.kind ?? 'file') ? 'Upstream' : view.role),
       ]
       if (view.me && props.start.kind === 'dataset') head.push(h('span', { class: 'ml-auto shrink-0 font-medium text-aruna-navy dark:text-aruna-aqua' }, 'This dataset'))
@@ -480,7 +491,7 @@ const CardView = defineComponent({
       }
       return h('div', {
         class: [
-          'relative flex min-w-0 flex-col justify-center rounded-lg border bg-card px-3 py-2 shadow-sm transition-colors dark:shadow-none',
+          'relative flex min-w-0 flex-col justify-center rounded-xl border bg-card px-3 py-2 shadow-[var(--surface-shadow)] transition-colors',
           view.me ? 'border-aruna-aqua ring-2 ring-aruna-aqua/25' : view.muted ? 'border-dashed border-border bg-muted/40' : 'border-border',
           view.to || view.href ? 'hover:border-primary/40' : '',
         ],

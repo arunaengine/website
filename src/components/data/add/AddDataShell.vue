@@ -130,7 +130,7 @@ function rowEditable(row: BuilderRow): boolean {
     <template #header>
       <DialogHeader>
         <DialogTitle class="flex items-center gap-2">
-          <Upload class="h-4 w-4 text-primary" /> Add data
+          <Upload class="h-4 w-4" /> Add data
         </DialogTitle>
         <DialogDescription>
           Into <span class="font-mono text-xs">{{ bucket }}/{{ prefix }}</span>
@@ -138,11 +138,11 @@ function rowEditable(row: BuilderRow): boolean {
       </DialogHeader>
     </template>
 
-    <div class="space-y-4">
+    <div class="space-y-5">
       <slot />
 
       <!-- Basket -->
-      <section v-if="basketShown" class="overflow-hidden rounded-md border border-border">
+      <section v-if="basketShown" class="overflow-hidden rounded-xl border border-border-subtle">
         <header class="flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle bg-muted/20 px-3 py-2">
           <div class="flex items-center gap-2">
             <FolderInput class="h-4 w-4 text-primary" />

@@ -2,6 +2,7 @@
 // One settings page per bucket: a summary line, the description and releases, where its data
 // goes (Storage), who may read it, its encryption and how files got in. Policy parts are gated
 // by what the node will let this viewer write.
+import { ArrowLeftRight, FolderOpen, HardDrive, LayoutDashboard, Lock, Package, Server, Users } from '@lucide/vue'
 import { computed, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import PageHeader from '@/components/dashboard/PageHeader.vue'
@@ -197,12 +198,12 @@ const storageVisible = computed(() => backendVisible.value || placementVisible.v
 const TAB_IDS = ['overview', 'nodes', 'storage', 'backend', 'placement', 'access', 'encryption', 'transfers']
 const routeTab = useRouteTab(TAB_IDS, 'overview')
 const tabs = computed(() => [
-  { value: 'overview', label: 'Overview' },
-  ...(nodesTab.value ? [{ value: 'nodes', label: 'Nodes' }] : []),
-  ...(backendVisible.value || placementTrigger.value ? [{ value: 'storage', label: 'Storage' }] : []),
-  ...(groupId.value ? [{ value: 'access', label: 'Access' }] : []),
-  { value: 'encryption', label: 'Encryption' },
-  { value: 'transfers', label: 'Sources and transfers' },
+  { value: 'overview', label: 'Overview', icon: LayoutDashboard },
+  ...(nodesTab.value ? [{ value: 'nodes', label: 'Nodes', icon: Server }] : []),
+  ...(backendVisible.value || placementTrigger.value ? [{ value: 'storage', label: 'Storage', icon: HardDrive }] : []),
+  ...(groupId.value ? [{ value: 'access', label: 'Access', icon: Users }] : []),
+  { value: 'encryption', label: 'Encryption', icon: Lock },
+  { value: 'transfers', label: 'Sources and transfers', icon: ArrowLeftRight },
 ])
 const tab = computed({
   get() {
@@ -259,11 +260,15 @@ const browserLink = computed(() => ({
 <template>
   <div>
     <PageHeader
-      title="Bucket settings"
+      :title="bucket"
+      :icon="Package"
       :crumbs="[{ label: bucket, to: browserLink }, { label: 'Settings' }]"
       :docs="{ topic: 'where-data-lives', section: 'Buckets' }"
     >
-      <template v-if="!resolving && !choices && summary" #description>{{ summary }}</template>
+      <template v-if="!resolving && !choices && summary" #description>Bucket settings: {{ summary }}</template>
+      <template #actions>
+        <Button variant="outline" size="sm" as-child><RouterLink :to="browserLink"><FolderOpen class="h-4 w-4" /> Open the files</RouterLink></Button>
+      </template>
     </PageHeader>
 
     <Spinner v-if="resolving" label="Finding the node of this bucket" class="m-6" />
@@ -297,7 +302,7 @@ const browserLink = computed(() => ({
       </Notice>
       <div>
         <TabsList aria-label="Bucket settings sections" :picker="tabs">
-          <TabsTrigger v-for="entry in tabs" :key="entry.value" :value="entry.value">{{ entry.label }}</TabsTrigger>
+          <TabsTrigger v-for="entry in tabs" :key="entry.value" :value="entry.value" :icon="entry.icon">{{ entry.label }}</TabsTrigger>
         </TabsList>
       </div>
 

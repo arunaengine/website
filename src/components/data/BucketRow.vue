@@ -174,8 +174,8 @@ function onClick() {
 <template>
   <div
     ref="rowEl"
-    class="group relative grid grid-cols-[auto_minmax(0,1fr)_auto_auto] items-start gap-x-2.5 border-l-2 py-2 pl-3 pr-2 hover:bg-muted/60 has-[:focus-visible]:bg-muted/60"
-    :class="[active ? 'border-primary bg-muted' : 'border-transparent', highlighted && !active ? 'bg-muted/60' : '']"
+    class="group relative grid grid-cols-[auto_minmax(0,1fr)_auto_auto] items-start gap-x-2.5 border-l-2 py-2.5 pl-3 pr-2 hover:bg-muted/60 has-[:focus-visible]:bg-muted/60"
+    :class="[active ? 'border-aruna-sky bg-primary/[0.12]' : 'border-transparent', highlighted && !active ? 'bg-muted/60' : '']"
     @pointerdown="onPointerdown"
     @pointerup="endPress"
     @pointerleave="endPress"
@@ -183,7 +183,7 @@ function onClick() {
     @contextmenu="pressed && $event.preventDefault()"
   >
     <Table2 v-if="table" class="mt-0.5 h-4 w-4 shrink-0 text-primary" role="img" aria-label="Table bucket" />
-    <component :is="database ? Database : Package" v-else class="mt-0.5 h-4 w-4 shrink-0" :class="database ? 'text-primary' : 'text-muted-foreground'" aria-hidden="true" />
+    <component :is="database ? Database : Package" v-else class="mt-0.5 h-4 w-4 shrink-0" :class="database || active ? 'text-primary' : 'text-sky-700 dark:text-aruna-sky'" aria-hidden="true" />
     <div class="min-w-0 flex-1">
       <div class="flex min-w-0 items-center gap-1.5">
         <Tooltip v-if="$slots.tooltip" side="right">

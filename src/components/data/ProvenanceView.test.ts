@@ -28,6 +28,7 @@ const component = compileClientComponent(new URL('./ProvenanceView.vue', import.
   vue: VueRuntime,
   '@/components/ui/ExternalLink.vue': { __esModule: true, default: defineComponent({ props: { href: String, label: String }, setup: (props) => () => h('a', { href: props.href }, props.label) }) },
   '@lucide/vue': new Proxy({} as Record<string | symbol, unknown>, { get: (icons, name) => (icons[name] ??= defineComponent(() => () => h('i'))) }),
+  '@/components/ui/IconTile.vue': moduleDefault({ render: () => null }),
   '@vueuse/core': { useElementSize: () => ({ width: ref(0) }) },
   'vue-router': { RouterLink: defineComponent({ props: { to: Object }, setup: (props, { slots }) => () => h('a', { to: props.to }, slots.default?.()) }) },
   '@/components/ui/Button.vue': moduleDefault(Slotted('button')),

@@ -5,6 +5,7 @@
 // The open tab lives in the route (`?object=&tab=`), so a details view is a
 // link a person can share or reload; `tab=preview` is that mode.
 import Badge from '@/components/ui/Badge.vue'
+import ObjectIcon from '@/components/data/ObjectIcon.vue'
 import Button from '@/components/ui/Button.vue'
 import CopyButton from '@/components/ui/CopyButton.vue'
 import DetailDialog from '@/components/ui/DetailDialog.vue'
@@ -52,7 +53,7 @@ import { stateVariant } from '@/lib/stateBadge'
 import { formatBytes, relativeTime, urlSegments } from '@/lib/utils'
 import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
-import { ArrowLeftRight, Eye, FolderOpen, Globe, ListTree, NotebookPen } from '@lucide/vue'
+import { ArrowLeftRight, Eye, FileText, FolderOpen, Globe, HardDrive, History as HistoryIcon, ListTree, Lock, NotebookPen, Table2 } from '@lucide/vue'
 
 const props = defineProps<{
   open: boolean
@@ -346,12 +347,17 @@ const generalItems = computed<Detail[]>(() => [
     @update:open="(value: boolean) => emit('update:open', value)"
   >
     <template #header>
+      <div class="flex items-center gap-3">
+      <span class="grid size-10 shrink-0 place-items-center rounded-[10px] border border-border-subtle bg-muted/60"><ObjectIcon :name="props.name" :folder="props.folder" class="size-5" /></span>
+      <div class="min-w-0">
       <DialogTitle class="truncate text-base font-semibold text-foreground" :title="props.name">
         {{ props.name || props.objectKey || 'File' }}
       </DialogTitle>
       <p class="mt-0.5 font-mono text-xs text-muted-foreground">
         <span class="[overflow-wrap:anywhere]"><template v-for="(part, index) in urlSegments(`${props.bucket}/${props.objectKey}`)" :key="index"><wbr v-if="index" />{{ part }}</template></span>
       </p>
+      </div>
+      </div>
     </template>
     <template #actions>
       <Button v-if="props.browseHref" variant="outline" size="sm" as-child>
@@ -403,13 +409,13 @@ const generalItems = computed<Detail[]>(() => [
       @update:model-value="(value: string) => emit('update:tab', value)"
     >
       <TabsList v-if="!props.folder" aria-label="File sections">
-        <TabsTrigger value="general">General</TabsTrigger>
-        <TabsTrigger value="versions">Versions</TabsTrigger>
-        <TabsTrigger value="storage">Storage</TabsTrigger>
-        <TabsTrigger v-if="tabular" value="table">Table</TabsTrigger>
+        <TabsTrigger value="general" :icon="FileText">General</TabsTrigger>
+        <TabsTrigger value="versions" :icon="HistoryIcon">Versions</TabsTrigger>
+        <TabsTrigger value="storage" :icon="HardDrive">Storage</TabsTrigger>
+        <TabsTrigger v-if="tabular" value="table" :icon="Table2">Table</TabsTrigger>
       </TabsList>
 
-      <TabsContent value="general" class="surface p-4">
+      <TabsContent value="general" class="mt-5">
         <DetailList :items="generalItems">
           <template #version>
             <span class="flex min-w-0 items-center gap-1">
@@ -441,6 +447,7 @@ const generalItems = computed<Detail[]>(() => [
               <Spinner v-if="!accessKnown && access.loading.value" label="Checking public access" />
               <span v-else-if="!accessKnown">Unknown</span>
               <span v-else class="inline-flex items-center gap-1.5">
+                <component :is="filePublic ? Globe : Lock" class="size-4" :class="filePublic ? 'text-status-ok' : 'text-muted-foreground'" aria-hidden="true" />
                 {{ filePublic ? 'Public' : 'Private' }}
               </span>
               <Button variant="outline" size="sm" class="h-7" @click="publicOpen = true"><Globe class="h-3.5 w-3.5" /> Access…</Button>

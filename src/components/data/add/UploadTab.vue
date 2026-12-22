@@ -2,6 +2,7 @@
 // One Browse entry point. Where the File System Access API exists it opens a
 // menu offering files or a whole folder; everywhere else it opens the multi
 // file input and a quiet link picks a folder when the input supports one.
+import IconTile from '@/components/ui/IconTile.vue'
 import Button from '@/components/ui/Button.vue'
 import DropdownMenu from '@/components/ui/DropdownMenu.vue'
 import DropdownMenuContent from '@/components/ui/DropdownMenuContent.vue'
@@ -53,15 +54,15 @@ async function onDrop(event: DragEvent) {
 
 <template>
   <div
-    class="rounded-md border-2 border-dashed p-8 text-center transition-colors"
-    :class="dragActive ? 'border-primary bg-primary/5 ring-2 ring-primary ring-offset-2' : 'border-border'"
+    class="rounded-xl border-2 border-dashed px-6 py-10 text-center transition-colors"
+    :class="dragActive ? 'border-primary bg-primary/5 ring-2 ring-primary ring-offset-2' : 'border-aruna-sky/40 bg-aruna-sky/5 dark:border-aruna-aqua/30'"
     @dragover.prevent="dragActive = true"
     @dragleave="dragActive = false"
     @drop.prevent="onDrop"
   >
-    <UploadCloud class="mx-auto h-8 w-8 text-muted-foreground" />
-    <p class="mt-2 text-sm text-foreground">Drop files or folders here to add them to the basket</p>
-    <p class="mt-1 text-xs text-muted-foreground">or</p>
+    <IconTile :icon="UploadCloud" size="xl" class="mx-auto" />
+    <p class="mt-4 type-card-title">Drop files or folders here</p>
+    <p class="mt-1 text-sm text-muted-foreground">They wait in the basket until you start the upload.</p>
     <input ref="fileInput" type="file" multiple class="hidden" @change="onBrowse" />
     <input
       v-if="folderInputSupported"
@@ -71,7 +72,7 @@ async function onDrop(event: DragEvent) {
       class="hidden"
       @change="onBrowse"
     />
-    <div class="mt-2 flex items-center justify-center">
+    <div class="mt-4 flex items-center justify-center">
       <DropdownMenu v-if="pickers">
         <DropdownMenuTrigger as-child>
           <Button
@@ -113,7 +114,7 @@ async function onDrop(event: DragEvent) {
       …or pick a whole folder
     </button>
   </div>
-  <p class="text-xs text-muted-foreground">
+  <p class="mt-2 text-xs text-muted-foreground">
     Folders keep their structure. Uploads go on while you browse.
   </p>
 </template>
