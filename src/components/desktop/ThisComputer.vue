@@ -134,7 +134,7 @@ onMounted(async () => {
       <!-- What is moving, with the latest transfers listed at the bottom of the card. -->
       <div class="flex h-full min-w-0 flex-col overflow-hidden rounded-xl border border-border-subtle bg-card text-card-foreground">
         <div class="p-4 pb-3">
-            <p class="type-label flex items-center gap-2"><ArrowLeftRight class="size-4 shrink-0 text-primary" aria-hidden="true" /><span>Sync activity</span></p>
+            <p class="type-label flex items-center gap-2"><ArrowLeftRight class="size-4 shrink-0 text-tone-neutral" aria-hidden="true" /><span>Sync activity</span></p>
             <p class="mt-2 flex flex-wrap items-baseline gap-x-2">
               <span class="type-number max-sm:text-xl">{{ transfersState === 'ready' ? formatCount(moving) : waiting(transfersState) }}</span>
               <span v-if="transfersState === 'ready'" class="text-sm text-muted-foreground">{{ stopped ? 'moving, paused' : 'moving now' }}</span>
@@ -151,7 +151,7 @@ onMounted(async () => {
             <StatusPill v-else :state="transferLabel(transfer)" :tone="transfer.state === 'failed' ? 'failed' : 'progress'" />
           </li>
         </ul>
-        <p v-else-if="transfersState === 'ready'" class="mt-auto border-t border-border-subtle px-4 py-2.5 text-xs text-muted-foreground">Nothing moved yet.</p>
+        <p v-else-if="transfersState === 'ready'" class="mt-auto border-t border-border-subtle px-4 py-2.5 text-xs text-muted-foreground">No transfers</p>
         <RouterLink v-if="transfers.length > recentTransfers.length" :to="{ name: 'device', query: { section: 'activity' } }" class="border-t border-border-subtle px-4 py-2.5 text-xs text-primary hover:underline">All {{ formatCount(transfers.length) }} transfers</RouterLink>
       </div>
     </div>

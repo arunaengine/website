@@ -120,12 +120,9 @@ function toggleFolder(folder: SyncedFolder): void {
     <EmptyState :icon="FolderSync"
       v-if="!waiting && !surface && !items.length"
       compact
-      class="m-5"
-      title="No folder is linked yet."
-      description="Link a folder to keep it in step with a bucket."
-    >
-      <Button size="sm" @click="showBind = true"><FolderPlus class="h-3.5 w-3.5" /> Link a local folder</Button>
-    </EmptyState>
+      bare
+      title="No linked folders"
+    />
 
     <BindFolderDialog v-model:open="showBind" @bound="loadFolders" />
     </div>

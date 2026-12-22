@@ -276,7 +276,7 @@ describe('the linked folders card', () => {
   it('shows the empty card only without any folder', async () => {
     folders.value = [folder()]
     const mounted = await mount()
-    expect(content(mounted.root)).not.toContain('No folder is linked yet.')
+    expect(content(mounted.root)).not.toContain('No linked folders')
     mounted.app.unmount()
   })
 
@@ -376,7 +376,7 @@ describe('the linked folders card', () => {
     status.value = { ...status.value, pendingTotal: 0, documents: [] }
     const mounted = await mount()
 
-    expect(content(mounted.root)).toContain('No folder is linked yet.')
+    expect(content(mounted.root)).toContain('No linked folders')
     expect(rows(mounted.root)).toHaveLength(0)
     expect(content(mounted.root)).not.toContain('bind-dialog-open')
     await click(button(mounted.root, 'Link a local folder'))
