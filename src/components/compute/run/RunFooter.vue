@@ -7,7 +7,7 @@ import { computed, ref, watch } from 'vue'
 import RunBar from '@/components/compute/run/RunBar.vue'
 import Button from '@/components/ui/Button.vue'
 import { injectCustomRun, outputFolder } from '@/composables/useCustomRun'
-import { ArrowRight, Braces, CircleDashed, FileOutput, ListChecks, Play, Star, TriangleAlert } from '@lucide/vue'
+import { ArrowRight, Braces, CircleDashed, ClipboardList, CopyPlus, FileOutput, Play, TriangleAlert } from '@lucide/vue'
 
 /** `error` is why the last Run did not start, shown next to Run. */
 const props = defineProps<{ running?: boolean; saved?: boolean; error?: string | null }>()
@@ -44,7 +44,7 @@ const refusal = computed(() => `Not started: ${problems.value.length} still need
 <template>
   <aside class="surface p-5 lg:sticky lg:top-20" aria-labelledby="run-summary-heading">
     <h2 id="run-summary-heading" class="flex items-center gap-2.5 type-card-title">
-      <IconTile :icon="problems.length ? ListChecks : Play" :tone="problems.length ? (refused ? 'warn' : 'neutral') : 'ok'" size="xs" />{{ problems.length ? `${problems.length} ${problems.length === 1 ? 'field' : 'fields'} missing` : 'Ready to run' }}
+      <IconTile :icon="problems.length ? ClipboardList : Play" :tone="problems.length ? (refused ? 'warn' : 'neutral') : 'ok'" size="xs" />{{ problems.length ? `${problems.length} ${problems.length === 1 ? 'field' : 'fields'} missing` : 'Ready to run' }}
     </h2>
     <ul class="mt-3 space-y-2 empty:hidden" aria-live="polite">
       <li v-for="problem in problems" :key="problem.text">
@@ -81,7 +81,7 @@ const refusal = computed(() => `Not started: ${problems.value.length} still need
         <Button data-tutorial="run-request" variant="ghost" size="sm" @click="emit('show-request')">
           <Braces class="size-3.5" /> Show request
         </Button>
-        <Button variant="ghost" size="sm" @click="emit('save')"><Star class="size-3.5" /> Save as template</Button>
+        <Button variant="ghost" size="sm" @click="emit('save')"><CopyPlus class="size-3.5" /> Save as template</Button>
       </div>
       <p v-if="saved" role="status" class="text-center text-xs text-muted-foreground">Saved to run templates.</p>
     </div>

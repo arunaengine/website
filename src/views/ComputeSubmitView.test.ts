@@ -43,6 +43,8 @@ vi.stubGlobal('ShadowRoot', class {})
 
 const GenericStub = defineComponent(() => () => h('div'))
 const PassThroughStub = defineComponent((_, { slots }) => () => h('div', slots.default?.()))
+// A menu whose entries stand open, so a test can press them.
+const MenuStub = defineComponent({ inheritAttrs: false, setup: (_, { attrs, slots }) => () => h('div', attrs, slots.default?.()) })
 const ButtonStub = defineComponent({
   inheritAttrs: false,
   setup(_, { attrs, slots }) {
@@ -287,6 +289,10 @@ const sharedUi = {
   '@/components/ui/Skeleton.vue': moduleDefault(GenericStub),
   '@/components/ui/DocsLink.vue': moduleDefault(GenericStub),
   '@/components/ui/IconButton.vue': moduleDefault(ButtonStub),
+  '@/components/ui/DropdownMenu.vue': moduleDefault(MenuStub),
+  '@/components/ui/DropdownMenuContent.vue': moduleDefault(MenuStub),
+  '@/components/ui/DropdownMenuItem.vue': moduleDefault(MenuStub),
+  '@/components/ui/DropdownMenuTrigger.vue': moduleDefault(MenuStub),
   '@/components/ui/OptionToggle.vue': moduleDefault(SegmentedStub),
 }
 const cardModules = {

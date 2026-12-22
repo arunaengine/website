@@ -7,7 +7,7 @@ import Input from '@/components/ui/Input.vue'
 import RunSection from '@/components/compute/run/RunSection.vue'
 import ImageFields from '@/components/compute/run/ImageFields.vue'
 import { injectCustomRun } from '@/composables/useCustomRun'
-import { ChevronRight, Container, FileCode, FilePlus2, Plus, Wrench, X } from '@lucide/vue'
+import { ChevronDown, Container, FileCode, FilePlus2, Plus, Wrench, X } from '@lucide/vue'
 
 const {
   executorMode,
@@ -102,8 +102,8 @@ function removeEnv(index: number) {
 
     <!-- What most runs leave as it is waits behind one line; a script brings its image and command along. -->
     <details class="group/more mt-4 border-t border-border-subtle pt-3" :open="envRows.length > 0 || !workdirValid || (executorMode === 'runtime' && (runtimeEdited || !complete))" data-more>
-      <summary class="flex w-fit cursor-pointer list-none items-center gap-1.5 text-[13px] font-medium text-muted-foreground hover:text-foreground [&::-webkit-details-marker]:hidden">
-        <ChevronRight class="size-4 transition-transform group-open/more:rotate-90" aria-hidden="true" /> Advanced
+      <summary class="flex cursor-pointer list-none items-center justify-between gap-1.5 text-sm font-medium text-foreground [&::-webkit-details-marker]:hidden">
+        Advanced <ChevronDown class="size-4 text-muted-foreground transition-transform group-open/more:rotate-180" aria-hidden="true" />
       </summary>
       <template v-if="executorMode === 'runtime'">
         <ImageFields class="mt-3" />

@@ -63,6 +63,8 @@ let scene: ReturnType<typeof scriptScene>
 
 const EmptyStub = defineComponent(() => () => null)
 const PassThrough = defineComponent((_, { slots }) => () => h('div', slots.default?.()))
+// A menu whose entries stand open, so a test can press them.
+const MenuStub = defineComponent({ inheritAttrs: false, setup: (_, { attrs, slots }) => () => h('div', attrs, slots.default?.()) })
 const ButtonStub = defineComponent({
   inheritAttrs: false,
   setup: (_, { attrs, slots }) => () => h('button', attrs, slots.default?.()),
@@ -106,6 +108,10 @@ const ScriptCard = compileClientComponent(new URL('./ScriptCard.vue', import.met
   '@/components/ui/OptionToggle.vue': moduleDefault(EmptyStub),
   '@/components/ui/DocsLink.vue': moduleDefault(EmptyStub),
   '@/components/ui/IconButton.vue': moduleDefault(ButtonStub),
+  '@/components/ui/DropdownMenu.vue': moduleDefault(MenuStub),
+  '@/components/ui/DropdownMenuContent.vue': moduleDefault(MenuStub),
+  '@/components/ui/DropdownMenuItem.vue': moduleDefault(MenuStub),
+  '@/components/ui/DropdownMenuTrigger.vue': moduleDefault(MenuStub),
   '@/components/compute/run/RunSection.vue': moduleDefault(RunSectionStub),
   '@/components/compute/run/PathChips.vue': moduleDefault(PathChipsStub),
   '@/components/compute/run/AiMark.vue': moduleDefault(EmptyStub),
@@ -186,7 +192,7 @@ describe('script card', () => {
   it('drops the script when the run should not carry one', async () => {
     const mounted = await mountApp(ScriptCard)
 
-    await click(element(mounted.root, (node) => node.props.label === 'Remove script'))
+    await click(element(mounted.root, (node) => node.tag === 'div' && typeof node.props.onClick === 'function' && content(node).includes('Remove script')))
     expect(removeScript).toHaveBeenCalled()
     mounted.app.unmount()
   })

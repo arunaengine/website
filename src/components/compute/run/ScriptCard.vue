@@ -8,6 +8,10 @@ import Notice from '@/components/ui/Notice.vue'
 import Select from '@/components/ui/Select.vue'
 import BucketField from '@/components/compute/workflows/BucketField.vue'
 import OptionToggle from '@/components/ui/OptionToggle.vue'
+import DropdownMenu from '@/components/ui/DropdownMenu.vue'
+import DropdownMenuContent from '@/components/ui/DropdownMenuContent.vue'
+import DropdownMenuItem from '@/components/ui/DropdownMenuItem.vue'
+import DropdownMenuTrigger from '@/components/ui/DropdownMenuTrigger.vue'
 import IconButton from '@/components/ui/IconButton.vue'
 import RunSection from '@/components/compute/run/RunSection.vue'
 import PathChips from '@/components/compute/run/PathChips.vue'
@@ -16,7 +20,7 @@ import DependenciesTab from '@/components/compute/run/DependenciesTab.vue'
 import { injectCustomRun } from '@/composables/useCustomRun'
 import { asyncChunkError } from '@/lib/chunk-recovery'
 import { bucketNameProblem } from '@/lib/bucketName'
-import { FileCode2, FolderOpen, FolderPlus, X } from '@lucide/vue'
+import { Ellipsis, FileCode2, FolderOpen, FolderPlus, Trash2 } from '@lucide/vue'
 
 // CodeMirror lands on its own async chunk, mounted only with a script.
 const ScriptEditor = defineAsyncComponent({
@@ -94,19 +98,18 @@ const checkLabel = computed(() => {
       <template v-else-if="unassigned">
         {{ unassigned }} path{{ unassigned === 1 ? '' : 's' }} in the script not assigned.
       </template>
-      <template v-else-if="!reuseSelectedScript">Script saved on start</template>
+      <template v-else-if="!reuseSelectedScript">Saved on start</template>
     </template>
     <template #controls>
       <Button variant="outline" size="sm" @click="loadScriptOpen = true">
         <FolderOpen class="size-3.5" /> Load script
       </Button>
-      <IconButton
-        label="Remove script"
-        class="text-muted-foreground hover:text-destructive"
-        @click="removeScript"
-      >
-        <X class="size-3.5" />
-      </IconButton>
+      <DropdownMenu>
+        <DropdownMenuTrigger as-child><IconButton label="More for the script" variant="outline" size="icon-sm"><Ellipsis class="size-4" /></IconButton></DropdownMenuTrigger>
+        <DropdownMenuContent align="end">
+          <DropdownMenuItem class="cursor-pointer" @click="removeScript"><Trash2 class="size-3.5" /> Remove script</DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
     </template>
 
     <Notice v-if="!s3.endpoint.value" tone="warning" class="mb-3">

@@ -43,7 +43,7 @@ import { runStateLabel } from '@/lib/workflows/runState'
 import { formFields, joinPointer, type FormField } from '@/lib/workflows/schemaForm'
 import { isDesktop } from '@/lib/desktop'
 import { formatDateTime, formatDuration } from '@/lib/utils'
-import { ArrowRight, CircleDashed, FileInput, FileOutput, GitBranch, Key, ListChecks, Play, Plus, Server, SlidersHorizontal, Trash2 } from '@lucide/vue'
+import { ArrowRight, CircleDashed, ClipboardList, FileInput, FileOutput, GitBranch, Key, Play, Plus, Server, SlidersHorizontal, Trash2 } from '@lucide/vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -214,7 +214,7 @@ async function run() {
   <div>
     <PageHeader
       :icon="GitBranch"
-      :title="`Start ${name}`"
+      :title="`Run ${name}`"
       :crumbs="[{ label: 'Workflows', to: { name: 'compute', query: { tab: 'monitor' }, hash: '#monitor-workflows' } }, { label: name, to: { name: 'workflow-detail', params: { workflowId } } }, { label: 'Run' }]"
       :docs="{ topic: 'compute-run', section: 'Set up the run' }"
     />
@@ -362,7 +362,7 @@ async function run() {
         <aside class="surface space-y-4 p-5 lg:sticky lg:top-[4.5rem]">
           <div>
             <h2 class="flex items-center gap-2.5 type-card-title">
-              <IconTile :icon="stillNeeded.length && !readOnly ? ListChecks : Server" size="xs" />{{ stillNeeded.length && !readOnly ? `${formatCount(stillNeeded.length)} ${stillNeeded.length === 1 ? 'input' : 'inputs'} missing` : 'Where it runs' }}
+              <IconTile :icon="stillNeeded.length && !readOnly ? ClipboardList : Server" size="xs" />{{ stillNeeded.length && !readOnly ? `${formatCount(stillNeeded.length)} ${stillNeeded.length === 1 ? 'input' : 'inputs'} missing` : 'Where it runs' }}
             </h2>
             <ul v-if="stillNeeded.length && !readOnly" class="mt-3 space-y-2" data-still-needed>
               <li v-for="entry in needed.filter((item) => !item.ready)" :key="entry.pointer">
