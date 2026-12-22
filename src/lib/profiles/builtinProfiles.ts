@@ -18,7 +18,7 @@ const BASICS: ProfileBasics = {
   slug: PROCESS_RUN_CRATE_PROFILE_ID,
   name: 'Process Run Crate',
   description:
-    'Describes a computational process run: which action produced the data, who ran it, with what tool, and which files went in and out. Follows the Process Run Crate 0.5 profile.',
+    'Inputs, outputs, tools and people of a computational run',
   version: '0.5',
   // Fixed date: the bundled profile is versioned content, not a live document.
   datePublished: '2025-11-07',

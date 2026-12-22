@@ -197,13 +197,14 @@ describe('ProfilesView', () => {
     ruleState.value = 'ready'
   })
 
-  it('names the version and the required properties beside their count', async () => {
+  it('names the version, counts the properties by level and names the required ones in the tooltip', async () => {
     const rule = (label: string, obligation: string) => ({ id: label, label, kind: 'text', valueName: label, obligation })
     profiles.value = [{ ...profile, entityRules: [{ id: 'root', label: 'Root dataset', type: 'https://schema.org/Dataset', propertyRules: [rule('Name', 'MUST'), rule('License', 'SHOULD')] }] as never }]
     const mounted = await mountApp(ProfilesView)
     const text = content(mounted.root)
     expect(text).toContain('Version 0.1.0')
-    expect(text).toMatch(/1 required\s*Name/)
+    expect(text).toContain('1 required')
+    expect(nodes(mounted.root).find((node) => content(node).trim() === '1 required' && node.props.title)?.props.title).toBe('Name')
     expect(text).toContain('1 recommended')
     expect(text).not.toContain('optional')
     mounted.app.unmount()

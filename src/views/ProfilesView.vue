@@ -469,7 +469,7 @@ function constraintSummary(rule: ProfilePropertyRule): string[] {
             <div v-if="rulesKnown">
               <p class="flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-muted-foreground">
                 <span class="font-medium text-foreground">Properties</span>
-                <span v-for="level in levels" :key="level.label"><b class="tabular-nums" :class="level.text">{{ level.value }}</b> {{ level.label }}<span v-if="level.names" class="ml-2 text-foreground">{{ level.names }}</span></span>
+                <span v-for="level in levels" :key="level.label" :title="level.names || undefined"><b class="tabular-nums" :class="level.text">{{ level.value }}</b> {{ level.label }}</span>
                 <span v-if="selected.usedCount !== undefined"><b class="font-medium text-foreground">{{ selected.usedCount }}</b> datasets use it</span>
                 <InfoHint label="Properties this profile leaves out stay allowed unless a closed SHACL rule says otherwise." name="About the properties" />
               </p>
@@ -514,7 +514,7 @@ function constraintSummary(rule: ProfilePropertyRule): string[] {
                 <button type="button" class="flex w-full items-center gap-3 px-5 py-3.5 text-left transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring" :aria-expanded="isOpen(entry.rule.id)" @click="toggleRules(entry.rule.id)">
                   <IconTile :icon="typeIcon([entry.rule.type], entry.rule === selected.entityRules[0] && entry.rule.type.endsWith('Dataset'))" size="sm" />
                   <span class="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-3">
-                    <span class="type-card-title">{{ entry.rule.label || entityTypeWords(entry.rule.type) }}</span>
+                    <span class="text-sm font-medium text-foreground">{{ entry.rule.label || entityTypeWords(entry.rule.type) }}</span>
                     <code v-if="technical" class="hash">{{ entityTypeLabel(entry.rule.type) }}</code>
                     <!-- Derived obligation is explained by the property that references this type. -->
                     <span v-if="technical && entry.via" class="text-xs text-muted-foreground">via {{ entry.via.valueName }}</span>

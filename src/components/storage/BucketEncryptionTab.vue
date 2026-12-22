@@ -120,7 +120,7 @@ const WARNINGS = [
         <div class="surface">
         <div class="space-y-5 p-5">
           <div class="flex items-start gap-3">
-            <dl class="grid min-w-0 flex-1 grid-cols-2 gap-x-4 gap-y-5 max-sm:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+            <dl class="grid min-w-0 flex-1 grid-cols-2 gap-x-4 gap-y-5 max-sm:grid-cols-[minmax(0,1fr)_auto]">
               <FactTile v-if="lock" :icon="encrypted ? Lock : LockOpen" label="Reported">
                 <!-- "Not encrypted" is a plain value; every other state tells what it means here. -->
                 <span v-if="lock.label === 'Not encrypted'" data-lock-state>{{ lock.label }}</span>
