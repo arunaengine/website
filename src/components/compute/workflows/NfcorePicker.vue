@@ -63,14 +63,15 @@ watch(text, () => (pager.page.value = 1))
             </tr>
           </thead>
           <tbody>
-            <tr v-for="pipeline in pager.shown.value" :key="pipeline.name" :aria-selected="pipeline.name === props.picked" :class="pipeline.name === props.picked ? 'bg-chosen outline outline-1 -outline-offset-1 outline-chosen-edge' : ''">
+            <tr v-for="pipeline in pager.shown.value" :key="pipeline.name" :aria-selected="pipeline.name === props.picked" :class="['cursor-pointer', pipeline.name === props.picked ? 'bg-chosen outline outline-1 -outline-offset-1 outline-chosen-edge' : '']" @click="emit('pick', pipeline)">
               <td class="w-14 pl-4 pr-0">
-                <IconButton :label="pipeline.name === props.picked ? `${pipeline.name} is chosen` : `Choose ${pipeline.name}`" :aria-pressed="pipeline.name === props.picked" @click="emit('pick', pipeline)">
+                <IconButton :label="pipeline.name === props.picked ? `${pipeline.name} is chosen` : `Choose ${pipeline.name}`" :aria-pressed="pipeline.name === props.picked" @click.stop="emit('pick', pipeline)">
                   <input type="radio" :checked="pipeline.name === props.picked" tabindex="-1" aria-hidden="true" class="pointer-events-none" />
                 </IconButton>
               </td>
               <td class="py-2.5 max-sm:pr-5 sm:whitespace-nowrap">
-                <button type="button" class="text-left font-medium text-foreground [overflow-wrap:anywhere] hover:underline" @click="emit('pick', pipeline)">{{ pipeline.name }}</button>
+                <!-- The tab names the source, so a row leaves it out. -->
+                <button type="button" class="text-left font-medium text-foreground [overflow-wrap:anywhere] hover:underline" @click.stop="emit('pick', pipeline)"><span class="sr-only">nf-core/</span>{{ pipeline.name.replace(/^nf-core\//, '') }}</button>
                 <!-- A phone has no columns: the description stands below the name with its license. -->
                 <p class="mt-0.5 text-[13px] leading-[18px] text-muted-foreground sm:hidden">{{ pipeline.description || 'No description' }}<span class="mt-0.5 block">License: {{ pipeline.license ?? 'Not stated' }}</span></p>
               </td>

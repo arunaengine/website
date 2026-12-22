@@ -276,20 +276,20 @@ onBeforeUnmount(stopWake)
           </thead>
           <tbody>
             <tr v-for="item in shown" :key="item.key" class="max-sm:grid max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:border-b max-sm:border-border-subtle max-sm:py-2.5 max-sm:last:border-b-0" :data-catalog-row="item.name" :data-kind="item.kind">
-              <td class="w-full max-w-0 pl-5 max-sm:h-auto! max-sm:max-w-none max-sm:border-b-0 max-sm:py-0 max-sm:pl-4 max-sm:pr-2 lg:w-[38%]">
+              <td class="w-full max-w-0 pl-5 max-sm:h-auto! max-sm:max-w-none max-sm:border-b-0 max-sm:py-0 max-sm:pl-4 max-sm:pr-2 lg:w-[32%]">
                 <div class="flex items-center gap-3">
                   <KindTile :icon="LOOK[item.kind]" :label="kindWord(item.kind)" />
                   <div class="min-w-0">
                     <span class="flex min-w-0 flex-col items-start gap-y-1">
                       <button type="button" class="line-clamp-2 min-w-0 text-left font-medium text-foreground hover:underline" :title="item.name" data-catalog-name @click="openDetails(item)">{{ item.name }}</button>
-                      <StatusPill v-if="item.state" :state="item.state" class="!h-5" />
+                      <StatusPill v-if="item.state" :state="item.state" class="!h-5 sm:hidden" />
                     </span>
                     <p v-if="item.about" class="mt-0.5 line-clamp-2 text-xs text-muted-foreground max-sm:hidden lg:hidden">{{ item.about }}</p>
                     <p v-if="kindsShown || originsShown" class="mt-0.5 flex flex-wrap gap-x-3 text-xs text-muted-foreground md:hidden"><span v-if="kindsShown">{{ kindWord(item.kind) }}</span> <span v-if="item.from !== catalog.groupName.value">{{ item.from }}</span></p>
                   </div>
                 </div>
               </td>
-              <td class="hidden w-[62%] max-w-0 text-[13px] leading-[18px] text-muted-foreground lg:table-cell">{{ item.about }}</td>
+              <td class="hidden w-[68%] max-w-0 text-[13px] leading-[18px] text-muted-foreground lg:table-cell">{{ item.about }}</td>
               <td v-if="kindsShown" class="hidden whitespace-nowrap text-[13px] text-muted-foreground md:table-cell">{{ kindWord(item.kind) }}</td>
               <td v-if="originsShown" class="hidden whitespace-nowrap text-[13px] text-muted-foreground md:table-cell" data-from>{{ item.from }}</td>
               <td v-if="levelsShown" class="hidden whitespace-nowrap text-[13px] text-muted-foreground lg:table-cell">{{ item.curation ? CURATION_WORDS[item.curation] : '-' }}</td>
@@ -304,6 +304,8 @@ onBeforeUnmount(stopWake)
                       <a :href="(launchRoute(item) as { href: string }).href" target="_blank" rel="noopener" :aria-label="`Open ${item.name} in a new tab`" data-catalog-act>Open</a>
                     </Button>
                   </template>
+                  <!-- Its state stands where Run would, so it says why there is none and the rows keep one height. -->
+                  <StatusPill v-if="item.state" :state="item.state" class="mr-1 max-sm:hidden" />
                   <IconButton
                     v-if="pins.ready.value"
                     :label="pins.isPinned(item.key) ? `Unpin ${item.name}` : `Pin ${item.name}`"
