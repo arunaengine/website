@@ -38,7 +38,7 @@ import type {
 } from '@/lib/computeAdmin'
 import { knownLocations as placementLocations } from '@/lib/placement'
 import { formatBytes, formatClock, formatDateTime, formatDuration, formatNumber, spaced } from '@/lib/utils'
-import { Activity, ArrowRight, Clock, Cpu, Gauge, HardDrive, MemoryStick, Network, Plus, Save, ServerCog, SlidersHorizontal, Trash2, TriangleAlert, Users, Workflow } from '@lucide/vue'
+import { ArrowRight, Clock, Cpu, Gauge, HardDrive, MemoryStick, Network, Plus, Save, Server, ServerCog, Trash2, TriangleAlert, Users, Workflow } from '@lucide/vue'
 
 // The refresh button stands in the page header, so AdminView counts its clicks in `revision`.
 const props = defineProps<{ revision?: number }>()
@@ -229,10 +229,11 @@ const linksSummary = computed(() => {
   const base = amount(draft.value?.pessimistic_bandwidth, '/s')
   return spaced([`${count} ${count === 1 ? 'link' : 'links'}`, base && `Default ${base}`])
 })
-const timingSummary = computed(() => spaced(TIMINGS.map((timing) => {
-  const value = amount(draft.value?.[timing.key])
-  return value && `${timing.label} ${value}`.replaceAll(' ', '\u00a0')
-})))
+// What people notice of the timing; the other values stand in the open part.
+const timingSummary = computed(() => {
+  const idle = amount(draft.value?.session_idle_after_ms)
+  return idle ? `Notebooks stop after ${idle} idle` : 'Not set'
+})
 function quotaSummary(quota: ComputeConfigDraft['default_group_quota']): string {
   const limits = (parts: string[]) => parts.filter(Boolean).join(', ') || 'no limit'
   const count = (value: string | number | undefined, unit: string) => (filled(value) ? `${filled(value)} ${unit}` : '')
@@ -301,7 +302,7 @@ watch(
   <div v-else class="w-full min-w-0 space-y-8 page-x py-6">
     <!-- What runs now comes first; the switch acts at once, the settings below wait for Save. -->
     <section id="compute-snapshots" class="scroll-mt-24">
-      <SectionHeading title="Reserved on nodes" :icon="Activity" :level="3" :info="`Approximate: each node reports on its own schedule.${observedTogether ? ` Observed ${observedTogether}.` : ''}`" />
+      <SectionHeading title="Reserved on nodes" :icon="Server" :level="3" :info="`Approximate: each node reports on its own schedule.${observedTogether ? ` Observed ${observedTogether}.` : ''}`" />
       <ErrorPanel v-if="snapshotError" :message="snapshotError" @retry="loadSnapshots" />
       <template v-else-if="snapshots">
         <div class="surface divide-y divide-border-subtle" :aria-busy="snapshotLoading">
@@ -322,8 +323,13 @@ watch(
             <tbody>
               <tr v-for="node in snapshots.nodes" :key="node.node_id">
                 <td class="font-medium [&_span]:text-sm">
-                  <NodeLabel :node-id="node.node_id" />
-                  <p class="mt-0.5 font-normal type-secondary sm:hidden">{{ nodeLine(node) }}</p>
+                  <div class="flex items-center gap-3">
+                    <IconTile :icon="Server" size="sm" />
+                    <div class="min-w-0">
+                      <NodeLabel :node-id="node.node_id" />
+                      <p class="font-normal type-secondary sm:hidden">{{ nodeLine(node) }}</p>
+                    </div>
+                  </div>
                 </td>
                 <td class="num max-sm:hidden">{{ formatNumber(node.reserved.count) }}</td>
                 <td class="num max-sm:hidden">{{ formatNumber(node.reserved.cpu_cores) }}</td>
@@ -344,7 +350,7 @@ watch(
               </tr>
             </tbody>
           </table>
-          <EmptyState v-else compact bare :icon="Activity" title="No node reports yet" />
+          <EmptyState v-else compact bare :icon="Server" title="No node reports yet" />
 
           <label id="compute-drain" class="flex min-h-14 cursor-pointer items-center gap-3 px-5 py-3">
             <IconTile :icon="ServerCog" size="sm" />
@@ -354,7 +360,7 @@ watch(
               </span>
               <span v-if="drainError" class="block text-[13px] leading-[18px] text-destructive">{{ drainError }}</span>
               <span v-else-if="drainMessage" class="block text-[13px] leading-[18px] text-status-ok">{{ drainMessage }}</span>
-              <span v-else class="block type-secondary">Work already queued continues</span>
+              <span v-else class="block type-secondary">Queued work continues</span>
             </span>
             <!-- On while the node accepts work, as the node table above says. -->
             <Switch :checked="!snapshots.operator_draining" :disabled="drainBusy" aria-label="Accept new compute work on this node" @update:checked="(accepting: boolean) => setDrain(!accepting)" />
@@ -413,7 +419,7 @@ watch(
 
     <!-- One form with one Save: links, timing and quotas are stored together. -->
     <section v-else-if="draft">
-      <SectionHeading title="Compute settings" :icon="SlidersHorizontal" :level="3" />
+      <SectionHeading title="Compute settings" :icon="Cpu" :level="3" />
       <div class="surface divide-y divide-border-subtle">
         <SettingsFold id="compute-links" class="scroll-mt-24" title="Bandwidth links" :icon="Network" :summary="linksSummary">
           <ul class="divide-y divide-border-subtle" aria-label="Bandwidth links">
@@ -457,7 +463,7 @@ watch(
         <section id="compute-overrides" class="scroll-mt-24">
           <div class="flex min-h-14 items-center gap-3 px-5 py-3">
             <IconTile :icon="Users" size="sm" />
-            <h4 class="min-w-0 flex-1 text-sm font-medium text-foreground">Group overrides <span class="block type-secondary font-normal">Replace all default quotas of a group</span></h4>
+            <h4 class="min-w-0 flex-1 text-sm font-medium text-foreground"><span class="flex items-center gap-1.5">Group overrides <InfoHint label="An override replaces every default quota of the group." name="About group overrides" /></span></h4>
             <span v-if="!draft.group_quotas.length" class="type-secondary max-sm:hidden">None</span>
             <Button size="sm" variant="outline" @click="addGroupQuota"><Plus class="h-3.5 w-3.5" /> Add override</Button>
           </div>

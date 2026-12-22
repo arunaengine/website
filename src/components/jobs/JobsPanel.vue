@@ -1,10 +1,10 @@
 <script setup lang="ts">
-
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch, type Component } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import Button from '@/components/ui/Button.vue'
 import Notice from '@/components/ui/Notice.vue'
 import Badge from '@/components/ui/Badge.vue'
+import IconTile from '@/components/ui/IconTile.vue'
 import FilterChips from '@/components/ui/FilterChips.vue'
 import ListShell from '@/components/ui/ListShell.vue'
 import ListSkeleton from '@/components/ui/ListSkeleton.vue'
@@ -29,7 +29,7 @@ import { BUILD_KIND } from '@/lib/applets/builds'
 import { formatCount } from '@/lib/formatCount'
 import { STATE_WORDS } from '@/lib/terms'
 import { relativeTime } from '@/lib/utils'
-import { ChevronRight, ListTodo } from '@lucide/vue'
+import { BookMarked, ChevronRight, Files, FileJson2, HardDrive, ListTodo, NotebookPen, Plug, Trash2, Wrench } from '@lucide/vue'
 
 // System-jobs section of the unified Compute view. ComputeView gates the
 // feature flag and sign-in, but useJobsList tracks the session itself so a late
@@ -148,6 +148,21 @@ const shellState = computed<'loading' | 'error' | 'empty' | 'ready'>(() => {
 })
 
 onMounted(() => void list.load())
+
+// What a job works on, by the icon that thing has everywhere; any other kind is a system job.
+const KIND_ICONS: Record<string, Component> = {
+  execution: Wrench,
+  write_run_crate: FileJson2,
+  import_rocrate: FileJson2,
+  export_rocrate: FileJson2,
+  harvest: BookMarked,
+  staging: Files,
+  copy_object: Files,
+  backend_import: HardDrive,
+  storage_purge: Trash2,
+  plugin_work: Plug,
+}
+const kindIcon = (job: JobStatusResponse) => (job.session_runtime !== undefined ? NotebookPen : (KIND_ICONS[job.kind] ?? ListTodo))
 </script>
 
 <template>
@@ -185,7 +200,7 @@ onMounted(() => void list.load())
     >
       <template #icon><ListTodo class="h-7 w-7" /></template>
       <template #filters>
-        <FilterChips v-model="stateGroup" :options="chipOptions" aria-label="Filter system jobs by state" />
+        <FilterChips v-model="stateGroup" :options="chipOptions" label="State" aria-label="Filter system jobs by state" />
       </template>
       <template #tools>
         <span v-if="lastPollError" class="text-xs text-muted-foreground">Auto-refresh failed: {{ lastPollError }}</span>
@@ -216,10 +231,12 @@ onMounted(() => void list.load())
             <td class="px-5 py-2.5">
               <button
                 type="button"
-                class="w-full text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+                class="flex w-full items-center gap-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
                 :aria-label="`Open ${jobLabel(job)}, started ${relativeTime(job.created_at)}`"
                 @click.stop="openJob(job)"
               >
+                <IconTile :icon="kindIcon(job)" size="sm" />
+                <span class="min-w-0 flex-1">
                 <span class="font-medium text-foreground">{{ jobLabel(job) }}</span>
                 <!-- What it works on, where the record names it; the ID is in the details. -->
                 <span class="block text-xs text-muted-foreground sm:hidden">Created {{ relativeTime(job.created_at) }}</span>
@@ -229,6 +246,7 @@ onMounted(() => void list.load())
                   <span class="block text-xs text-muted-foreground">{{ formatJobProgress(job.progress) }}</span>
                 </span>
                 <span v-if="job.workspace_bucket" class="block truncate text-xs text-muted-foreground" :title="job.workspace_bucket">In {{ job.workspace_bucket }}</span>
+                </span>
               </button>
             </td>
             <td class="px-5 py-2.5">
