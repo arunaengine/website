@@ -23,7 +23,7 @@ import { usePortalFeatures } from '@/composables/usePortalFeatures'
 import { assistantPageOpen } from '@/composables/assistantState'
 import { provideLeaveHandler } from '@/composables/useAssistantObject'
 import { readStored, storeValue } from '@/composables/aruna/state'
-import { MessageSquare, Minimize2, PanelLeft, Pencil, Plus, Settings } from '@lucide/vue'
+import { ChevronDown, MessageSquare, Minimize2, PanelLeft, Pencil, Plus, Settings } from '@lucide/vue'
 
 const SIDEBAR_KEY = 'aruna.assistant.sidebar'
 
@@ -255,14 +255,16 @@ function continueInPanel() {
           </button>
         </div>
         <span class="inline-flex max-sm:hidden"><DocsLink topic="assistant" icon /></span>
+        <!-- On a phone the settings beside the message box choose the model. -->
         <AssistantSettings side="bottom" align="end">
           <button
             type="button"
-            class="chip min-w-0 max-w-[6rem] hover:bg-muted sm:max-w-[14rem]"
+            class="inline-flex h-7 min-w-0 max-w-[14rem] items-center gap-1 rounded-md px-2 text-xs text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring max-sm:hidden"
             aria-label="Model and provider"
             @click="loadModels"
           >
             <span class="truncate" :class="model ? 'font-mono' : undefined">{{ model || 'Choose a model' }}</span>
+            <ChevronDown class="size-3.5 shrink-0" aria-hidden="true" />
           </button>
         </AssistantSettings>
         <Button
@@ -308,7 +310,7 @@ function continueInPanel() {
               What can I help you with?
             </h1>
             <p class="text-xs text-muted-foreground">
-              {{ provider?.label ?? 'No provider' }} · <span class="font-mono">{{ model || 'no model' }}</span>
+              {{ provider?.label ?? 'No provider' }}
             </p>
           </div>
           <div class="flex max-w-[52rem] flex-wrap justify-center gap-2">
