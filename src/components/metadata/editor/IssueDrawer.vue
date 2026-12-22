@@ -155,7 +155,7 @@ function jump(entityId: string, issue?: string) {
         <CircleCheck class="h-3.5 w-3.5 text-status-ok" /> {{ summary }}
       </span>
       <slot name="status" />
-      <span class="ml-auto flex min-w-0 flex-1 basis-72 flex-wrap items-center justify-end gap-2"><slot /></span>
+      <span class="ml-auto flex min-w-0 flex-1 basis-72 flex-wrap max-sm:basis-auto items-center justify-end gap-2"><slot /></span>
     </div>
   </section>
 </template>

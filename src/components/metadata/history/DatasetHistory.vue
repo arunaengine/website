@@ -316,7 +316,7 @@ function discardKept(conflict: VersionConflict) {
     <TabActions>
       <Select v-model="branch" :options="branchOptions" aria-label="Branch or tag" class="h-8 w-52 min-w-0 text-xs max-sm:w-full" />
       <Button v-if="canWrite" variant="outline" size="sm" class="max-sm:flex-1" @click="openName('branch', tagName ?? branch)"><GitFork class="h-4 w-4" /> New branch</Button>
-      <Button variant="outline" size="sm" class="max-sm:flex-1" :disabled="!selected && tagName === null" @click="compareBranch"><GitCompare class="h-4 w-4" /> Compare</Button>
+      <Button variant="outline" size="sm" class="max-sm:flex-1" aria-label="Compare versions" title="Compare versions" :disabled="!selected && tagName === null" @click="compareBranch"><GitCompare class="h-4 w-4" /> Compare</Button>
     </TabActions>
 
     <section class="space-y-3" aria-label="History">

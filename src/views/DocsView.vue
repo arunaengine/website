@@ -275,7 +275,7 @@ const topicOptions = computed(() => topicGroups.value.flatMap((group) => group.t
         <main class="min-w-0 max-lg:order-3">
           <template v-if="topic">
             <!-- Below 1024 px the list of topics is a menu above the page. -->
-            <Select :model-value="topic.slug" :options="topicOptions" label="Topic" aria-label="Topic" class="mb-3 lg:hidden" @update:model-value="(slug: string) => router.push({ name: 'docs', params: { topic: slug } })" />
+            <Select model-value="" :options="topicOptions" placeholder="All topics" aria-label="All topics" class="mb-3 lg:hidden" @update:model-value="(slug: string) => router.push({ name: 'docs', params: { topic: slug } })" />
             <Select v-if="outline.length" model-value="" :options="outline" placeholder="On this page" aria-label="On this page" class="mb-4" :class="beside ? 'xl:hidden' : 'max-w-sm'" @update:model-value="(id: string) => router.push({ name: 'docs', params: { topic: topicSlug }, hash: `#${id}` })" />
             <div :class="beside ? 'grid items-start gap-8 xl:grid-cols-[minmax(0,1fr)_12rem]' : ''">
             <article class="surface overflow-hidden">
