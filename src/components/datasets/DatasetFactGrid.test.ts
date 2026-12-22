@@ -16,7 +16,7 @@ const doc = (roCrate: unknown) => ({ ulid: 'd1', title: 'T', type: 'Dataset', li
 describe('dataset fact grid', () => {
   it('shows a known size and leaves an unknown one out instead of a dash', async () => {
     const sized = await mountApp(DatasetFactGrid, { props: { doc: doc({ '@graph': [{ '@id': 'ro-crate-metadata.json', about: { '@id': './' } }, { '@id': './', contentSize: '2048' }] }) } })
-    expect(content(sized.root)).toContain('Size2.0 KiB')
+    expect(content(sized.root)).toContain('Size2 KiB')
     sized.app.unmount()
 
     const unknown = await mountApp(DatasetFactGrid, { props: { doc: doc({}) } })

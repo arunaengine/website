@@ -223,7 +223,7 @@ describe('DatasetFiles', () => {
     expect(askedParts.value).toEqual([part])
     expect(element(mounted.root, (node) => node.tag === 'a' && content(node) === 'Raw 2026').props.to).toEqual(route)
     expect(text).toContain('68,231')
-    expect(text).toContain('2.0\u00a0GiB')
+    expect(text).toContain('2\u00a0GiB')
     expect(text).toContain('nodes n2 n3')
     expect(text).toContain('genomes')
     expect(text).toContain('More in Data')
@@ -351,7 +351,7 @@ describe('DatasetFiles', () => {
 
     expect(text).toContain('db')
     expect(nodes(mounted.root).some((node) => node.tag === 'td' && content(node).trim() === '2')).toBe(true)
-    expect(text).toContain('2.0\u00a0KiB')
+    expect(text).toContain('2\u00a0KiB')
     expect(text).toContain('a.txt')
     expect(text).toContain('sub')
     expect(text).not.toContain('b.txt')
@@ -424,7 +424,7 @@ describe('DatasetFiles of a run', () => {
     // The results open with only this run's files.
     const result = element(root, (node) => node.tag === 'a' && content(node).includes('results/bakta/'))
     expect((result.props.to as { query: unknown }).query).toEqual({ prefix: 'bakta', node: 'node-2', run: 'R1' })
-    expect(text).toContain('2.0\u00a0KiB')
+    expect(text).toContain('2\u00a0KiB')
     // A size is named only when every file has one.
     expect(text).not.toContain('0\u00a0B')
     expect(text).toContain('a.csv')

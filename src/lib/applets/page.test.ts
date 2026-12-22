@@ -84,7 +84,7 @@ describe('the files of an applet built by hand', () => {
     }
     expect(fits(low)).toBeNull()
     const over = fits(low + 1)!
-    expect(over).toMatch(/^big\.csv holds [\d.]+\u00a0KiB\. With the rows it ships, the applet's files take 1\.0\u00a0MiB \(1,04[89],\d{3}\u00a0bytes\) to save, and the node takes at most 1\.0\u00a0MiB \(1,048,576\u00a0bytes\) at once\. Choose a smaller file, or fewer columns\.$/)
+    expect(over).toMatch(/^big\.csv holds [\d.]+\u00a0KiB\. With the rows it ships, the applet's files take 1\u00a0MiB \(1,04[89],\d{3}\u00a0bytes\) to save, and the node takes at most 1\u00a0MiB \(1,048,576\u00a0bytes\) at once\. Choose a smaller file, or fewer columns\.$/)
   })
 
   it('shows the first 10 rows of a table and says how many there are', () => {
