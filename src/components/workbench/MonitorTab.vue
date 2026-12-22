@@ -117,7 +117,7 @@ const waiting = computed(() => {
   })
   const failed = runs.value?.failed ?? 0
   return failed
-    ? [...rows, { key: 'failed-runs', title: `${formatCount(failed)} ${failed === 1 ? 'run' : 'runs'} failed`, text: '', act: 'View', to: toSection('monitor-runs', { 'run-state': 'failed' }) }]
+    ? [...rows, { key: 'failed-runs', title: `${formatCount(failed)} ${failed === 1 ? 'run' : 'runs'} failed`, text: '', act: 'View failures', to: toSection('monitor-runs', { 'run-state': 'failed' }) }]
     : rows
 })
 // One tile per section, each with its count, a bar of its parts and the parts in words. The parts of
@@ -145,12 +145,22 @@ const tiles = computed<Tile[]>(() => {
     { key: 'applets', label: 'Applets', icon: AppWindow, value: figure(applets.value, inUse.value.length), none: 'None live',
       parts: known(applets.value) ? [share('live', appletCount('Live'), 'ok'), share('paused', appletCount('Paused'), 'muted'), share('waiting for approval', appletCount('Waiting for approval'), 'warn'), share('not served', appletCount('Not served'), 'failed'), share('private', appletCount('Private'), 'navy')] : undefined },
     { key: 'workflows', label: 'Workflows', icon: GitBranch, value: figure(flows.value, flows.value?.rows.length ?? 0), none: 'None yet',
-      parts: known(flows.value) ? [share('on', flowCount('on'), 'ok'), share('paused', flowCount('paused'), 'muted'), share('draft', flowCount('draft'), 'navy'), share('to approve', flowCount('waiting_for_approval'), 'warn')] : undefined },
+      parts: known(flows.value) ? [share('on', flowCount('on'), 'ok'), share('paused', flowCount('paused'), 'navy'), share('draft', flowCount('draft'), 'muted'), share('to approve', flowCount('waiting_for_approval'), 'warn')] : undefined },
     { key: 'jobs', label: 'System jobs', icon: ListTodo, value: `${job?.more && known(job) ? 'at least ' : ''}${figure(job, job?.total ?? 0)}`, none: 'None in progress',
       parts: known(job) ? [share('in progress', job!.active, 'running'), ...(job!.more ? [] : [share('ended', Math.max(0, job!.total - job!.active), 'muted')])] : undefined },
   ]
   return all.filter((tile) => shown[tile.key].value)
 })
+// A number wears the color of its part of the bar.
+const INKS: Partial<Record<Share['tone'], string>> = {
+  running: '!text-status-running',
+  sky: '!text-tone-sky',
+  failed: '!text-status-failed',
+  ok: '!text-status-ok',
+  warn: '!text-status-warn',
+  navy: '!text-tone-navy',
+  muted: '!text-muted-foreground',
+}
 const facts = (tile: Tile) => (tile.parts ?? []).filter((part) => part.value > 0)
 const chosenTile = computed(() => tiles.value.find((tile) => `monitor-${tile.key}` === open.value) ?? null)
 </script>
@@ -161,7 +171,7 @@ const chosenTile = computed(() => tiles.value.find((tile) => `monitor-${tile.key
   <div v-else class="space-y-4 sm:space-y-8 [&_.overflow-x-auto]:relative" data-monitor>
     <Notice v-if="offWords" tone="info" data-feature-off>{{ offWords }}</Notice>
     <section v-if="waiting.length" class="surface overflow-hidden border-status-warn-edge" aria-labelledby="monitor-waiting-heading" data-monitor-waiting>
-      <h2 id="monitor-waiting-heading" class="flex items-center gap-2.5 border-b border-border-subtle px-5 py-2.5 type-card-title sm:py-3"><IconTile :icon="ClipboardCheck" tone="warn" size="xs" /> Needs you <span class="text-sm font-normal tabular-nums text-muted-foreground">{{ formatCount(waiting.length) }}</span></h2>
+      <h2 id="monitor-waiting-heading" class="flex items-center gap-2.5 border-b border-border-subtle px-5 py-2.5 type-card-title sm:py-3"><IconTile :icon="ClipboardCheck" tone="warn" size="xs" /> Needs attention</h2>
       <ul class="divide-y divide-border-subtle">
         <li v-for="item in waiting" :key="item.key" class="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-2.5 sm:py-3">
           <IconTile :icon="item.key === 'failed-runs' ? CircleX : GitBranch" :tone="item.key === 'failed-runs' ? 'failed' : 'warn'" size="sm" class="max-sm:hidden" />
@@ -180,7 +190,7 @@ const chosenTile = computed(() => tiles.value.find((tile) => `monitor-${tile.key
         <OverviewCell v-for="tile in tiles" :key="tile.key" :label="tile.label" :icon="tile.icon" :parts="tile.parts" :to="toSection(`monitor-${tile.key}`)" :chosen="open === `monitor-${tile.key}`" :data-monitor-cell="tile.key">
           <template #value>{{ tile.value }}</template>
           <template v-if="tile.parts">
-            <span v-for="part in facts(tile)" :key="part.label"><b>{{ formatCount(part.value) }}</b> {{ part.label }}</span>
+            <span v-for="part in facts(tile)" :key="part.label"><b :class="INKS[part.tone]">{{ formatCount(part.value) }}</b> {{ part.label }}</span>
             <span v-if="!facts(tile).length">{{ tile.none }}</span>
           </template>
         </OverviewCell>
@@ -205,7 +215,7 @@ const chosenTile = computed(() => tiles.value.find((tile) => `monitor-${tile.key
           <ShareBar v-if="chosenTile.parts" :parts="chosenTile.parts" />
           <p class="flex flex-wrap gap-x-4 text-[13px] leading-[18px] text-muted-foreground" :class="chosenTile.parts ? 'mt-2' : ''">
             <template v-if="!chosenTile.parts">{{ chosenTile.value }}</template>
-            <span v-for="part in facts(chosenTile)" :key="part.label"><b class="font-medium text-foreground">{{ formatCount(part.value) }}</b> {{ part.label }}</span>
+            <span v-for="part in facts(chosenTile)" :key="part.label"><b class="font-medium" :class="INKS[part.tone]">{{ formatCount(part.value) }}</b> {{ part.label }}</span>
             <span v-if="chosenTile.parts && !facts(chosenTile).length">{{ chosenTile.none }}</span>
             <InfoHint v-if="chosenTile.key === 'runs' && runsNote" :label="runsNote" name="About these runs" class="ml-auto" />
           </p>

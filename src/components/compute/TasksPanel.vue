@@ -302,6 +302,7 @@ const visibleStarts = computed(() => {
 const startNow = new Date()
 const { names: startNames, want: wantNames } = useStartNames()
 watch(() => starts.items.value, (found) => void wantNames(found.map((run) => (run.trigger_event?.kind === 'manual' ? run.trigger_event.actor : null)), []))
+watch(() => placedWorkflowRuns.value.map((run) => run.created_by ?? '').join(), () => void wantNames(placedWorkflowRuns.value.map((run) => run.created_by), []))
 const startText = (run: HeldStart) => startedText(run, startNow, startNames, hostedFlows.items.value.find((flow) => flow.automation_id === run.automation_id)?.spec.triggers.find((trigger) => trigger.kind === 'schedule'))
 function startDuration(run: HeldStart): string {
   if (run.state === 'skipped') return ''
@@ -428,7 +429,11 @@ const runTitle = (task: TesTask) => {
   const build = appletBuild(task)
   return build ? buildTitle(build) : task.name || 'Untitled run'
 }
-// What a row says under its name: the tool or the notebook runtime; its tile names the kind.
+// What a row says under its name: how the run started. The tool, the version and the resources are in
+// the tooltip and on the page of the run.
+const originLine = (task: TesTask) => (kindOf(task) === 'tool' && !appletBuild(task) ? 'By hand' : kindLine(task))
+const runOrigin = (run: WorkflowRun) => (run.created_by ? `By ${startNames.person?.(run.created_by) || truncateMiddle(run.created_by, 6, 4)}` : 'By hand')
+const startOrigin = (run: HeldStart) => startText(run).replace(/^Started by /, 'By ')
 function kindLine(task: TesTask): string {
   if (appletBuild(task)) return BUILD_KIND
   const runtime = sessionRuntime(task.tags)
@@ -980,7 +985,7 @@ onUnmounted(() => {
                       @click.stop
                     >{{ runTitle(task) }}</RouterLink>
                     <span v-else class="line-clamp-2 break-words font-medium text-foreground">{{ runTitle(task) }}</span>
-                    <span class="mt-1 block text-xs text-muted-foreground"><span :title="resourcesHint(task)">{{ spaced([kindLine(task), taskResources(task)]) }}</span></span>
+                    <span class="mt-1 block text-xs text-muted-foreground"><span :title="spaced([kindLine(task), taskResources(task) || resourcesHint(task)])">{{ originLine(task) }}</span></span>
                   </span>
                 </span>
                 <span class="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 sm:hidden">
@@ -990,7 +995,7 @@ onUnmounted(() => {
                     tone="done"
                   />
                   <StatusPill v-else :state="stateLabel(task)" />
-                  <span v-if="task.creation_time" class="text-xs text-muted-foreground">{{ relativeTime(task.creation_time) }}</span>
+                  <span v-if="task.creation_time" class="text-xs text-muted-foreground">Created {{ relativeTime(task.creation_time) }}</span>
                 </span>
               </td>
               <td class="hidden whitespace-nowrap sm:table-cell">
@@ -1035,11 +1040,11 @@ onUnmounted(() => {
               </td>
               <td class="w-full max-w-0 pl-5">
                 <button type="button" class="line-clamp-2 break-words text-left font-medium text-foreground hover:underline" @click.stop="openWorkflowRun(run)">{{ run.workflow_name || run.workflow_id }}</button>
-                <span class="mt-1 block text-xs text-muted-foreground sm:truncate">Version {{ run.version }}</span>
+                <span class="mt-1 block text-xs text-muted-foreground sm:truncate" :title="`Version ${run.version}`">{{ runOrigin(run) }}</span>
                 <span class="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 sm:hidden">
                   <StatusPill v-if="stateTone(run.state) === 'done'" :state="runStateLabel(run.state)" tone="done" />
                   <StatusPill v-else :state="runStateLabel(run.state)" />
-                  <span v-if="run.created_at" class="text-xs text-muted-foreground">{{ relativeTime(run.created_at) }}</span>
+                  <span v-if="run.created_at" class="text-xs text-muted-foreground">Created {{ relativeTime(run.created_at) }}</span>
                 </span>
               </td>
               <td class="hidden whitespace-nowrap sm:table-cell">
@@ -1066,18 +1071,18 @@ onUnmounted(() => {
               </td>
               <td class="w-full max-w-0 pl-5">
                 <button type="button" class="line-clamp-2 break-words text-left font-medium text-foreground hover:underline" @click.stop="openStart(run)">{{ startName(run) }}</button>
-                <span class="mt-1 block text-xs text-muted-foreground sm:truncate" :title="startText(run)">{{ startText(run) }}</span>
+                <span class="mt-1 block text-xs text-muted-foreground sm:truncate" :title="startText(run)">{{ startOrigin(run) }}</span>
                 <span class="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 sm:hidden">
                   <Tooltip :label="progressText(run)"><StatusPill :state="runState(run).label" :tone="runState(run).tone" tabindex="0" /></Tooltip>
-                  <span v-if="stepCount(run)" class="text-xs tabular-nums text-muted-foreground">{{ stepCount(run) }}<span class="sr-only"> steps completed</span></span>
+                  <span v-if="stepCount(run)" class="text-xs tabular-nums text-muted-foreground">{{ stepCount(run) }} steps<span class="sr-only"> completed</span></span>
                   <span v-else class="sr-only">{{ progressText(run) }}</span>
-                  <span v-if="run.created_at" class="text-xs text-muted-foreground">{{ relativeTime(run.created_at) }}</span>
+                  <span v-if="run.created_at" class="text-xs text-muted-foreground">Created {{ relativeTime(run.created_at) }}</span>
                 </span>
               </td>
               <td class="hidden whitespace-nowrap sm:table-cell">
                 <span class="inline-flex items-center gap-2">
                   <Tooltip :label="progressText(run)"><StatusPill :state="runState(run).label" :tone="runState(run).tone" tabindex="0" /></Tooltip>
-                  <span v-if="stepCount(run)" class="text-xs tabular-nums text-muted-foreground">{{ stepCount(run) }}<span class="sr-only"> steps completed</span></span>
+                  <span v-if="stepCount(run)" class="text-xs tabular-nums text-muted-foreground">{{ stepCount(run) }} steps<span class="sr-only"> completed</span></span>
                   <span v-else class="sr-only">{{ progressText(run) }}</span>
                 </span>
               </td>
