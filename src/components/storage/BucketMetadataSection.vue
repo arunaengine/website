@@ -205,12 +205,13 @@ function linked(answer: BucketMetadataAnswer) {
           <Link2 class="h-3.5 w-3.5" /> {{ ruleCount ? 'Edit link rules' : 'Add rule' }}
         </Button>
       </div>
-      <label v-if="canAdmin && state === 'ready'" class="flex items-center gap-4 border-t border-border-subtle pt-4 text-sm">
+      <!-- A bucket without a dataset has nothing to show as a database; one marked before can still be taken back. -->
+      <label v-if="canAdmin && state === 'ready' && (datasetId || current.database)" class="flex items-center gap-4 border-t border-border-subtle pt-4 text-sm">
         <span class="min-w-0 flex-1">
           <span class="block font-medium text-foreground">Show as database</span>
-          <span class="block text-[13px] leading-[18px] text-muted-foreground">{{ datasetId ? 'Also shows its releases' : 'Requires a dataset' }}</span>
+          <span class="block text-[13px] leading-[18px] text-muted-foreground">Also shows its releases</span>
         </span>
-        <Switch v-model:checked="draftDatabase" :disabled="!datasetId" aria-label="Show as database" />
+        <Switch v-model:checked="draftDatabase" aria-label="Show as database" />
       </label>
       <IdentifierLinksEditor
         v-if="canAdmin && editingRules"

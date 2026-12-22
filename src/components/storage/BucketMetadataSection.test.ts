@@ -101,14 +101,14 @@ describe('bucket description from its dataset', () => {
     expect(JSON.parse(String(edit?.to))).toEqual({ name: 'dataset-edit', params: { id: DATASET } })
   })
 
-  it('offers to describe or link a dataset, and allows "Show as database" only with one', async () => {
+  it('offers to describe or link a dataset, and offers "Show as database" only with one', async () => {
     aruna.getBucketMetadata.mockResolvedValue({ metadata: null, description: null })
     const { root } = await mountApp(component, { props: { bucket: 'reads', nodeId: null, canAdmin: true } })
     await flush()
     const toggle = () => element(root, (node) => node.tag === 'input' && node.props.type === 'checkbox')
 
     expect(content(root)).toContain('No linked dataset')
-    expect(toggle().props.disabled).toBe(true)
+    expect(() => toggle()).toThrow()
     expect(content(root)).toContain('Link dataset')
     await click(button(root, 'Describe bucket'))
     expect(element(root, (node) => node.props['data-mode'] === 'describe')).toBeTruthy()
@@ -116,7 +116,7 @@ describe('bucket description from its dataset', () => {
     await click(button(root, 'Finish the form'))
     await flush()
     expect(content(root)).toContain('Annotation database')
-    expect(toggle().props.disabled).toBe(false)
+    expect(toggle()).toBeTruthy()
   })
 
   it('saves the database flag and the rules with one Save and sends no description fields', async () => {

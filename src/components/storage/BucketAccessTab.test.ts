@@ -14,6 +14,10 @@ const publicRole = ref<{ role_id: string; name: string; permissions: Record<stri
 const revokePublic = vi.fn().mockResolvedValue(undefined)
 
 const tab = compileClientComponent(new URL('./BucketAccessTab.vue', import.meta.url), {
+  'vue-router': { RouterLink: defineComponent({ props: { to: Object }, setup: (props, { slots }) => () => h('a', { to: props.to }, slots.default?.()) }) },
+  '@/components/ui/ListPager.vue': moduleDefault({ render: () => null }),
+  '@/components/ui/SectionHeading.vue': moduleDefault(defineComponent({ props: { title: String }, setup: (props, { slots }) => () => h('header', [h('h2', props.title), slots.actions?.()]) })),
+  '@/composables/usePagedList': await import('@/composables/usePagedList'),
   vue: VueRuntime,
   '@lucide/vue': new Proxy({}, { get: () => IconStub }),
   '@/components/ui/Button.vue': moduleDefault(Slotted('button')),
@@ -23,6 +27,8 @@ const tab = compileClientComponent(new URL('./BucketAccessTab.vue', import.meta.
   '@/composables/usePublicAccess': {
     usePublicAccess: () => ({
       role: publicRole,
+      detail: ref({ group_id: 'g-1' }),
+      groupName: ref('Reef survey'),
       loading: ref(false),
       error: ref(null),
       canManage: ref(true),
@@ -45,8 +51,8 @@ describe('bucket public access', () => {
     publicRole.value = null
     const root = await mountTab()
 
-    expect(content(root)).toContain('Public access')
-    expect(content(root)).toContain('No public rules. Public rules allow anyone to read without signing in')
+    expect(content(root)).toContain('Reef survey')
+    expect(content(root)).toContain('No public rules')
   })
 
   it('lists the bucket rules and removes one', async () => {
@@ -72,7 +78,7 @@ describe('bucket public access', () => {
       await click(removes[1]!)
 
       expect(revokePublic).toHaveBeenCalledWith(null, [{ kind: 'folder', bucket: 'reef-survey', key: 'raw/' }])
-      expect(button(root, 'Whole bucket')).toBeTruthy()
+      expect(button(root, 'Make bucket public')).toBeTruthy()
     } finally {
       publicRole.value = null
     }

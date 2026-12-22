@@ -4,12 +4,13 @@
 // by what the node will let this viewer write.
 import OverviewCell from '@/components/dashboard/OverviewCell.vue'
 import IconTile from '@/components/ui/IconTile.vue'
-import { ArrowLeftRight, ChevronDown, Files, FolderOpen, HardDrive, LayoutDashboard, Lock, Package, Server, Trash2, Users } from '@lucide/vue'
+import { ArrowLeftRight, ChevronDown, ClipboardCheck, Files, FolderOpen, HardDrive, LayoutDashboard, Lock, Package, Server, Trash2, Users } from '@lucide/vue'
 import { computed, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import PageHeader from '@/components/dashboard/PageHeader.vue'
 import Button from '@/components/ui/Button.vue'
 import Notice from '@/components/ui/Notice.vue'
+import SectionHeading from '@/components/ui/SectionHeading.vue'
 import Spinner from '@/components/ui/Spinner.vue'
 import Tabs from '@/components/ui/Tabs.vue'
 import TabsContent from '@/components/ui/TabsContent.vue'
@@ -25,6 +26,7 @@ import GrantGuide from '@/components/distributed/GrantGuide.vue'
 import BucketNodesTab from '@/components/storage/BucketNodesTab.vue'
 import BucketEncryptionTab from '@/components/storage/BucketEncryptionTab.vue'
 import BucketPolicySection from '@/components/storage/BucketPolicySection.vue'
+import BucketSafetyCells from '@/components/storage/BucketSafetyCells.vue'
 import DistributionOverview from '@/components/storage/DistributionOverview.vue'
 import SetDeleteSection from '@/components/storage/SetDeleteSection.vue'
 import BucketSources from '@/components/storage/BucketSources.vue'
@@ -309,13 +311,7 @@ const browserLink = computed(() => ({
             <template #value>{{ formatNumber(usage.objects) }}</template>
             <span>{{ plural(usage.versions, 'version', 'versions') }}</span>
           </OverviewCell>
-          <OverviewCell v-if="tabs.some((entry) => entry.value === 'access')" label="Access" :icon="Users" :to="{ query: { ...route.query, tab: 'access' } }">
-            <template #value><span class="text-lg">Group</span></template>
-            <span>Public folders, links</span>
-          </OverviewCell>
-          <OverviewCell label="Encryption" :icon="Lock" :to="{ query: { ...route.query, tab: 'encryption' } }">
-            <template #value><span class="text-lg">Keys and locks</span></template>
-          </OverviewCell>
+          <BucketSafetyCells :bucket="bucket" :node-id="nodeId" :group-id="groupId" />
         </div>
         <BucketLinkNote v-if="!nodeId" :bucket="bucket" :group-id="groupId" />
         <DistributionOverview v-if="live" :bucket="live" />
@@ -343,30 +339,35 @@ const browserLink = computed(() => ({
         <BucketNodesTab :bucket="nodes" :admin="canAdminGroup" :busy="distribution.state.value === 'loading'" @reload="distribution.reload" />
       </TabsContent>
 
-      <TabsContent v-if="storageVisible" value="storage" class="mt-0 space-y-5">
+      <TabsContent v-if="storageVisible" value="storage" class="mt-0 space-y-8">
         <BucketBackendTab v-if="backendVisible" :bucket="bucket" :group-id="groupId" :node-id="nodeId" :members="memberNodes" />
-        <template v-if="placementVisible">
-          <BucketPolicySection
-            :bucket="bucket"
-            :group-id="groupId"
-            :group-name="group?.display_name ?? null"
-            :can-publish-for-group="canAdminGroup"
-            :can-publish-for-realm="isRealmAdmin && !canAdminGroup"
-            :nodes="placementNodes"
-          />
-          <!-- The node reports coverage to realm admins only. -->
-          <BucketComplianceSection
-            v-if="isRealmAdmin"
-            :bucket="bucket"
-            :node-id="nodeId"
-            :can-apply="canAdminGroup || isRealmAdmin"
-            blocked-reason="Only group admins of this bucket and realm admins may apply the rules."
-          />
-        </template>
-        <BucketCheckSection v-if="canAdminGroup" :bucket="bucket" :node-id="nodeId" />
+        <BucketPolicySection
+          v-if="placementVisible"
+          :bucket="bucket"
+          :group-id="groupId"
+          :group-name="group?.display_name ?? null"
+          :can-publish-for-group="canAdminGroup"
+          :can-publish-for-realm="isRealmAdmin && !canAdminGroup"
+          :nodes="placementNodes"
+        />
+        <!-- A node without these checks shows no row, and without a row the section goes too. -->
+        <section class="hidden has-[[data-check]]:block">
+          <SectionHeading title="Checks" :icon="ClipboardCheck" tone="royal" />
+          <div class="surface divide-y divide-border-subtle">
+            <!-- The node reports coverage to realm admins only. -->
+            <BucketComplianceSection
+              v-if="isRealmAdmin"
+              :bucket="bucket"
+              :node-id="nodeId"
+              :can-apply="canAdminGroup || isRealmAdmin"
+              blocked-reason="Only group admins of this bucket and realm admins may apply the rules."
+            />
+            <BucketCheckSection v-if="canAdminGroup" :bucket="bucket" :node-id="nodeId" />
+          </div>
+        </section>
       </TabsContent>
 
-      <TabsContent v-if="groupId" value="access" class="mt-0 space-y-5">
+      <TabsContent v-if="groupId" value="access" class="mt-0 space-y-8">
         <GrantGuide v-if="live?.live" :live="live.live" />
         <BucketAccessTab v-if="groupId" :bucket="bucket" :group-id="groupId" :node-id="nodeId" />
       </TabsContent>
@@ -375,7 +376,7 @@ const browserLink = computed(() => ({
         <BucketEncryptionTab :bucket="bucket" :node-id="nodeId" :group-id="groupId" />
       </TabsContent>
 
-      <TabsContent value="transfers" class="mt-0 space-y-5">
+      <TabsContent value="transfers" class="mt-0 space-y-8">
         <BucketSources :bucket="bucket" :nodes="ownerNodes" :group-id="groupId" />
         <TransfersTab
           :bucket="bucket"

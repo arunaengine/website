@@ -86,6 +86,8 @@ const TabsTriggerStub = defineComponent({
 const Marker = (text: string) => defineComponent({ setup: () => () => h('section', text) })
 
 const view = compileClientComponent(new URL('./BucketStorageView.vue', import.meta.url), {
+  '@/components/ui/SectionHeading.vue': moduleDefault(defineComponent({ props: { title: String }, setup: (props, { slots }) => () => h('header', [h('h2', props.title), slots.actions?.()]) })),
+  '@/components/storage/BucketSafetyCells.vue': moduleDefault(defineComponent({ inheritAttrs: false, setup: (_, { attrs, slots }) => () => h('div', attrs, slots.default?.()) })),
   vue: VueRuntime,
   '@/components/dashboard/OverviewCell.vue': moduleDefault({ render: () => null }),
   '@/components/ui/IconTile.vue': moduleDefault({ render: () => null }),
