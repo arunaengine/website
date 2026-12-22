@@ -62,8 +62,8 @@ describe('bucket compliance section', () => {
     expect(getCoverageCount).toHaveBeenLastCalledWith('bakrep', 'node-2')
     expect(startCoverageCount).not.toHaveBeenCalled()
     expect(shown).toContain('Coverage of the bucket')
-    expect(shown).toContain(`Files counted ${Utils.formatNumber(45_000_000)}`)
-    expect(shown).toContain(`Files carrying the rules ${Utils.formatNumber(44_999_990)}`)
+    expect(shown).toContain(`${Utils.formatNumber(44_999_990)} of ${Utils.formatNumber(45_000_000)}`)
+    expect(shown).not.toContain('Held back here')
     expect(shown).toContain('Count again')
   })
 
@@ -73,7 +73,7 @@ describe('bucket compliance section', () => {
     const shown = await text()
     expect(startCoverageCount).toHaveBeenCalledOnce()
     expect(shown).toContain('Counting, numbers so far')
-    expect(shown).toContain('Files counted 512')
+    expect(shown).toContain('of 512')
     expect(shown).not.toContain('Count again')
   })
 

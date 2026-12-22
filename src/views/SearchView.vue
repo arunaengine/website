@@ -21,7 +21,7 @@ import { useDatasetSearch } from '@/composables/useDatasetSearch'
 import { useSparqlWorkbench } from '@/composables/useSparqlWorkbench'
 import { useJobs } from '@/composables/useJobs'
 import { truncateMiddle } from '@/lib/utils'
-import { Check, Code2, Ellipsis, Import, Plus, Sparkles, UserRoundCog } from '@lucide/vue'
+import { ArrowLeft, Check, Code2, Ellipsis, Import, Plus, Sparkles, UserRoundCog } from '@lucide/vue'
 
 const { currentUser } = useAruna()
 const { jobsEnabled } = useJobs()
@@ -77,9 +77,7 @@ function askAi() {
       </template>
       <template #actions>
         <RefreshButton :busy="browseBusy" @click="state.retryBrowse" />
-        <Button variant="outline" size="sm" class="max-sm:hidden" as-child>
-          <RouterLink :to="{ name: 'presets' }"><UserRoundCog class="h-4 w-4" /> Presets</RouterLink>
-        </Button>
+        <Button v-if="expertMode" variant="outline" size="sm" @click="expertMode = false"><ArrowLeft class="h-4 w-4" /> Back to datasets</Button>
         <!-- An import registers a NEW document, so it lives here rather than on a dataset. -->
         <Button v-if="currentUser && jobsEnabled && writable.length" variant="outline" size="sm" class="max-sm:hidden" title="Import an RO-Crate, a repository record or a dataset from another realm" @click="showImport = true">
           <Import class="h-4 w-4" /> Import
@@ -92,7 +90,7 @@ function askAi() {
             <Button variant="outline" size="icon-sm" aria-label="More actions" title="More actions"><Ellipsis class="h-4 w-4" /></Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" class="w-64">
-            <DropdownMenuItem class="sm:hidden" @click="router.push({ name: 'presets' })"><UserRoundCog class="h-3.5 w-3.5" /> Presets</DropdownMenuItem>
+            <DropdownMenuItem @click="router.push({ name: 'presets' })"><UserRoundCog class="h-3.5 w-3.5" /> Presets</DropdownMenuItem>
             <DropdownMenuItem v-if="currentUser && jobsEnabled && writable.length" class="sm:hidden" @click="showImport = true"><Import class="h-3.5 w-3.5" /> Import</DropdownMenuItem>
             <DropdownMenuItem role="menuitemcheckbox" :aria-checked="expertMode" @click="expertMode = !expertMode">
               <Code2 class="h-3.5 w-3.5" /> SPARQL workbench

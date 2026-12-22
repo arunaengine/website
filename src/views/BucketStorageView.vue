@@ -196,6 +196,14 @@ const placementTrigger = computed(() => placementVisible.value && shown('placeme
 const storageVisible = computed(() => backendVisible.value || placementVisible.value)
 const TAB_IDS = ['overview', 'nodes', 'storage', 'backend', 'placement', 'access', 'encryption', 'transfers']
 const routeTab = useRouteTab(TAB_IDS, 'overview')
+const tabs = computed(() => [
+  { value: 'overview', label: 'Overview' },
+  ...(nodesTab.value ? [{ value: 'nodes', label: 'Nodes' }] : []),
+  ...(backendVisible.value || placementTrigger.value ? [{ value: 'storage', label: 'Storage' }] : []),
+  ...(groupId.value ? [{ value: 'access', label: 'Access' }] : []),
+  { value: 'encryption', label: 'Encryption' },
+  { value: 'transfers', label: 'Sources and transfers' },
+])
 const tab = computed({
   get() {
     const value = routeTab.value === 'backend' || routeTab.value === 'placement' ? 'storage' : routeTab.value
@@ -223,16 +231,17 @@ const plural = (count: number, one: string, many: string) => `${formatNumber(cou
 const summary = computed(() => {
   const held = usage.value
   const parts: string[] = []
-  if (held) {
+  // The tables of a table bucket live in its catalog, so its file count says nothing.
+  if (held && !tableBucket.value) {
     const lower = held.complete ? '' : 'at least '
     parts.push(`${lower}${formatBytes(held.logical_bytes)} stored`)
     if (held.referenced_bytes) parts.push(`${lower}${formatBytes(held.referenced_bytes)} referenced`)
     parts.push(`${lower}${plural(held.objects, 'file', 'files')}`)
-    if (held.delete_markers) parts.push(plural(held.delete_markers, 'delete marker', 'delete markers'))
-    if (held.open_multipart_uploads) parts.push(plural(held.open_multipart_uploads, 'open multipart upload', 'open multipart uploads'))
+    if (held.delete_markers) parts.push(plural(held.delete_markers, 'deletion mark', 'deletion marks'))
+    if (held.open_multipart_uploads) parts.push(plural(held.open_multipart_uploads, 'unfinished upload', 'unfinished uploads'))
   }
   const where = memberNodes.value.length ? memberNodes.value : [nodeId.value]
-  const names = where.map((id) => realmNodes.displayName(id))
+  const names = where.map((id) => realmNodes.displayName(id ?? realmNodes.localNodeId.value))
   parts.push(`on ${names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names[0]}`)
   return parts.join(', ')
 })
@@ -287,13 +296,8 @@ const browserLink = computed(() => ({
         </div>
       </Notice>
       <div>
-        <TabsList aria-label="Bucket settings sections">
-          <TabsTrigger value="overview">Overview</TabsTrigger>
-          <TabsTrigger v-if="nodesTab" value="nodes">Nodes</TabsTrigger>
-          <TabsTrigger v-if="backendVisible || placementTrigger" value="storage">Storage</TabsTrigger>
-          <TabsTrigger v-if="groupId" value="access">Access</TabsTrigger>
-          <TabsTrigger value="encryption">Encryption</TabsTrigger>
-          <TabsTrigger value="transfers">Sources and transfers</TabsTrigger>
+        <TabsList aria-label="Bucket settings sections" :picker="tabs">
+          <TabsTrigger v-for="entry in tabs" :key="entry.value" :value="entry.value">{{ entry.label }}</TabsTrigger>
         </TabsList>
       </div>
 

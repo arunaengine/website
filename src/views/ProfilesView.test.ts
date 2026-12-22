@@ -183,7 +183,8 @@ describe('ProfilesView', () => {
 
   it('shows rule counts only once the rules are loaded', async () => {
     let mounted = await mountApp(ProfilesView)
-    expect(content(mounted.root)).toContain('0 recommended')
+    // A count of zero is left out.
+    expect(content(mounted.root)).not.toContain('0 recommended')
     mounted.app.unmount()
 
     ruleState.value = 'unavailable'

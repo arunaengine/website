@@ -98,7 +98,7 @@ describe('object browser row actions', () => {
         .filter((node) => node.tag === 'button' && node.props['aria-label'])
         .map((node) => String(node.props['aria-label'])),
     ).toEqual(['Preview', 'Download', 'Actions for reads.fastq'])
-    expect(menuLabels(row)).toEqual(['Preview', 'Download', 'Rename', 'Share', 'Copy to', 'Move to', 'Copy link for members', 'Make public', 'Delete', 'Delete permanently…'])
+    expect(menuLabels(row)).toEqual(['Preview', 'Details', 'Download', 'Rename', 'Share', 'Copy to', 'Move to', 'Copy link for members', 'Make public', 'Delete', 'Delete permanently…'])
     // Icon only: the label is the accessible name, not visible text.
     expect(content(action(root, 'Preview')).trim()).toBe('')
   })
@@ -211,7 +211,7 @@ describe('object browser row actions', () => {
     const onShareLink = vi.fn()
     const root = await render({ folders: ref([listedFolder]) }, { setId: null, onShareLink })
     const row = element(root, (node) => node.tag === 'tr' && content(node).includes('reads.fastq'))
-    expect(menuLabels(row)).toEqual(['Preview', 'Download', 'Rename', 'Share', 'Copy to', 'Move to', 'Copy link for members', 'Make public', 'Delete', 'Delete permanently…'])
+    expect(menuLabels(row)).toEqual(['Preview', 'Details', 'Download', 'Rename', 'Share', 'Copy to', 'Move to', 'Copy link for members', 'Make public', 'Delete', 'Delete permanently…'])
 
     await click(menuItem(root, 'Share'))
     await click(menuItem(root, 'Share', 'genomes'))

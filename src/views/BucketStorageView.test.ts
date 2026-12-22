@@ -145,7 +145,7 @@ const view = compileClientComponent(new URL('./BucketStorageView.vue', import.me
   },
   '@/composables/useGroupSelection': { activeGroupId, setActiveGroup },
   '@/composables/useRealmNodes': {
-    useRealmNodes: () => ({ isLocalNode: (id: string) => id === 'node-local', displayName: () => 'Node B' }),
+    useRealmNodes: () => ({ isLocalNode: (id: string) => id === 'node-local', localNodeId: ref('node-local'), displayName: () => 'Node B' }),
   },
   '@/composables/useRouteTab': {
     useRouteTab: (allowed: readonly string[], fallback: string) =>
@@ -541,7 +541,7 @@ describe('bucket storage page', () => {
     usage.value = { ...usage.value, delete_markers: 0 }
     expect(content(await render())).toContain('2\u00a0KiB stored, 52 files, on Node B')
     usage.value = { ...usage.value, delete_markers: 3 }
-    expect(content(await render())).toContain('52 files, 3 delete markers, on Node B')
+    expect(content(await render())).toContain('52 files, 3 deletion marks, on Node B')
     usage.value = { ...usage.value, delete_markers: 0 }
   })
 

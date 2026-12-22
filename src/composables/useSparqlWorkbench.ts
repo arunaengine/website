@@ -86,7 +86,8 @@ export function useSparqlWorkbench(documentScope: Ref<string | null>) {
       sparqlResultQuery.value = query
     } catch (err) {
       sparqlError.value = sparqlFailureMessage(err)
-      sparqlFailure.value = true
+      // A refused query is the writer's to fix; only a node that could not answer counts as unavailable.
+      sparqlFailure.value = !(err instanceof ApiError && (err.status === 400 || err.status === 422))
       sparqlFailureResult.value = err instanceof IncompleteSparqlResultError ? err.result : null
       sparqlFailureMode.value = mode
       sparqlResult.value = null

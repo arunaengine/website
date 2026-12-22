@@ -221,7 +221,6 @@ async function replicate() {
               >
                 {{ otherPath(copy) }}
               </span>
-              <Badge v-if="copy.local" variant="outline" size="sm">this node</Badge>
               <Badge :variant="copyVariant(copy.state)" size="sm" :title="copyState(copy.state).description">
                 {{ copyState(copy.state).label }}
               </Badge>

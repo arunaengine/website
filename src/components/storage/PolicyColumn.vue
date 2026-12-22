@@ -83,10 +83,10 @@ function label(policy: PolicyRefBody): string {
       </p>
     </template>
     <p v-else class="text-xs text-muted-foreground">
-      None: copies of this file are not governed.
+      {{ ownSet ? 'None. The rules of this file replace those of the bucket and are empty.' : 'None: copies of this file are not governed.' }}
       <DocsLink icon topic="where-data-lives" section="Placement policies" class="ml-0.5" />
     </p>
-    <p v-if="ownSet" class="text-xs text-muted-foreground">This file carries its own rules.</p>
+    <p v-if="ownSet && policies?.length" class="text-xs text-muted-foreground">This file carries its own rules.</p>
 
     <RouterLink
       v-if="!props.nodeId && shown('placement')"

@@ -222,7 +222,8 @@ const LONG_DESCRIPTION = 120
 // `via` names the strongest referencing property so the header can explain it.
 const entityRulesWithObligation = computed(() => {
   const entities = selected.value?.entityRules ?? []
-  return entities.map((rule) => ({ rule, ...deriveEntityObligation(rule.type, entities) }))
+  // Every crate has its root dataset, which no other entity has to name.
+  return entities.map((rule) => ({ rule, ...deriveEntityObligation(rule.type, entities), ...(rule.type.endsWith('Dataset') && rule === entities[0] ? { obligation: 'MUST' as const } : {}) }))
 })
 
 function downloadJson(data: unknown, filename: string) {
@@ -454,8 +455,8 @@ function constraintSummary(rule: ProfilePropertyRule): string[] {
             <template v-else #value>{{ selectedRuleState === 'loading' ? 'Preparing' : 'Unavailable' }}</template>
             <template v-if="rulesKnown" #unit>of {{ allPropertyRules.length }}</template>
             <template v-if="rulesKnown" #default>
-              <span><b>{{ recommendedPropertyCount }}</b> recommended</span>
-              <span><b>{{ allPropertyRules.length - requiredPropertyCount - recommendedPropertyCount }}</b> optional</span>
+              <span v-if="recommendedPropertyCount"><b>{{ recommendedPropertyCount }}</b> recommended</span>
+              <span v-if="allPropertyRules.length > requiredPropertyCount + recommendedPropertyCount"><b>{{ allPropertyRules.length - requiredPropertyCount - recommendedPropertyCount }}</b> optional</span>
             </template>
           </OverviewCell>
           <!-- "Used by" needs a server-side count: the catalog is paged, so it
@@ -466,7 +467,7 @@ function constraintSummary(rule: ProfilePropertyRule): string[] {
           </OverviewCell>
           <OverviewCell label="Suggested keywords" :icon="Tag">
             <template #value>{{ selected.suggestedKeywords.length }}</template>
-            <span v-for="keyword in selected.suggestedKeywords.slice(0, 6)" :key="keyword">#{{ keyword }}</span>
+            <span v-for="keyword in selected.suggestedKeywords.slice(0, 6)" :key="keyword" class="chip">{{ keyword }}</span>
           </OverviewCell>
         </div>
 

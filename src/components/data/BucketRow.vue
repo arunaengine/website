@@ -131,7 +131,8 @@ const marks = computed<Mark[]>(() => {
 // The one node of an ordinary bucket ends its line of facts.
 const placeName = computed(() => (props.nodes.length || props.nodeCount ? null : props.place ?? (props.nodeId ? realmNodes.displayName(props.nodeId) : null)))
 const line = computed(() => [
-  ...(props.parts
+  // Tables live in a catalog, so a table bucket's file count says nothing.
+  ...(props.table ? ['Tables'] : props.parts
     ? [`${props.parts.files} ${props.parts.files === '1' ? 'file' : 'files'}`, props.parts.stored, props.parts.referenced && `${props.parts.referenced} referenced`]
     : []),
   placeName.value,

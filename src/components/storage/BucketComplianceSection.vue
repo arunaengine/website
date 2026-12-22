@@ -45,6 +45,17 @@ const covered = computed(() =>
   count.value ? Math.max(0, count.value.observed - count.value.deleted - count.value.gaps) : null,
 )
 
+/** Where the counted files are; a part without files is left out. */
+const parts = computed(() => (count.value
+  ? [
+      { label: 'Stored here', value: count.value.registered },
+      { label: 'Held back here', value: count.value.quarantined },
+      { label: 'Not here', value: count.value.absent },
+      { label: 'Points elsewhere', value: count.value.reference_only },
+      { label: 'Deleted', value: count.value.deleted },
+    ].filter((part) => part.value > 0)
+  : []))
+
 function stopPolling() {
   if (pollTimer) clearTimeout(pollTimer)
   pollTimer = null
@@ -167,17 +178,10 @@ async function applyToExisting() {
           answer, so its files are missing from these numbers.
         </Notice>
 
-        <div class="grid gap-3 sm:grid-cols-2">
-          <StatCard label="Files carrying the rules" :value="formatNumber(covered ?? 0)" />
-          <StatCard label="Files counted" :value="formatNumber(count.observed)" />
-        </div>
-        <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-          <StatCard label="Stored here" :value="formatNumber(count.registered)" />
-          <StatCard label="Held back here" :value="formatNumber(count.quarantined)" />
-          <StatCard label="Not here" :value="formatNumber(count.absent)" />
-          <StatCard label="Points elsewhere" :value="formatNumber(count.reference_only)" />
-          <StatCard label="Deleted" :value="formatNumber(count.deleted)" />
-        </div>
+        <dl class="flex flex-wrap gap-x-10 gap-y-3 text-sm [&_dt]:text-xs [&_dt]:text-muted-foreground">
+          <div><dt>Files carrying the rules</dt><dd class="tabular-nums">{{ formatNumber(covered ?? 0) }} of {{ formatNumber(count.observed) }}</dd></div>
+          <div v-for="part in parts" :key="part.label"><dt>{{ part.label }}</dt><dd class="tabular-nums">{{ formatNumber(part.value) }}</dd></div>
+        </dl>
 
         <div class="space-y-2 border-t border-border-subtle pt-4">
           <p class="text-xs text-muted-foreground">

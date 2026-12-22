@@ -53,7 +53,7 @@ const groups = computed<RowAction[][]>(() => {
   if (props.links) change.unshift('share-link')
   if (props.access) change.push('access')
   const run: RowAction[][] = props.workflows ? [['run-workflow']] : []
-  const all: RowAction[][] = [props.folder ? ['open', 'details', 'rename'] : ['preview', 'download', 'rename'], change, ...run, ['delete', 'purge']]
+  const all: RowAction[][] = [props.folder ? ['open', 'details', 'rename'] : ['preview', 'details', 'download', 'rename'], change, ...run, ['delete', 'purge']]
   return all
     .map((group) => group.filter((action) => !blocked(action)))
     .filter((group) => group.length)
