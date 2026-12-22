@@ -29,7 +29,7 @@ function toggle(value: string) {
     <DropdownMenuTrigger as-child>
       <Button variant="outline" size="sm" :class="modelValue.length ? 'border-chosen-edge bg-chosen' : ''">
         <span class="text-muted-foreground">{{ label }}:</span>
-        <span class="max-w-44 truncate">{{ chosen.length ? chosen.join(', ') : 'Any' }}</span>
+        <span class="max-w-44 truncate">{{ chosen.length ? chosen.join(', ') : 'All' }}</span>
         <ChevronDown class="h-3.5 w-3.5 text-muted-foreground" />
       </Button>
     </DropdownMenuTrigger>

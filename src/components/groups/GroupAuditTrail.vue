@@ -88,7 +88,7 @@ watch([text, action, person], () => { pager.page.value = 1 })
 /** The values the records read so far hold, by name, and one that chooses none of them. */
 function choices(value: (record: AuditRecord) => string, label: (id: string) => string) {
   const ids = [...new Set(records.value.map(value))]
-  return [{ value: '', label: 'Any' }, ...ids.map((id) => ({ value: id, label: label(id) })).sort((a, b) => a.label.localeCompare(b.label))]
+  return [{ value: '', label: 'All' }, ...ids.map((id) => ({ value: id, label: label(id) })).sort((a, b) => a.label.localeCompare(b.label))]
 }
 const actionOptions = computed(() => choices((record) => record.operation, operationLabel))
 const personOptions = computed(() => choices((record) => record.user_id, userName))

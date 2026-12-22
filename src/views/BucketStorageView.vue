@@ -275,7 +275,7 @@ const browserLink = computed(() => ({
       :crumbs="[{ label: bucket, to: browserLink }, { label: 'Settings' }]"
       :docs="DOCS[tab] ?? DOCS.overview"
     >
-      <template v-if="!resolving && !choices && place && (tab !== 'overview' || tableBucket || usageFailed)" #description>Stored {{ place.replace('On', 'on') }}</template>
+      <template v-if="!resolving && !choices && place && (tableBucket || usageFailed)" #description>Stored {{ place.replace('On', 'on') }}</template>
       <template #actions>
         <RefreshButton v-if="encryptionTab" :busy="encryptionTab.refreshing" label="Read the encryption state again" @click="encryptionTab.reload()" />
         <Button variant="outline" size="sm" as-child><RouterLink :to="browserLink"><FolderOpen class="h-4 w-4" /> Open files</RouterLink></Button>

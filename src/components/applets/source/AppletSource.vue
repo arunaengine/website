@@ -7,12 +7,11 @@ import ObjectIcon from '@/components/data/ObjectIcon.vue'
 import Button from '@/components/ui/Button.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import Notice from '@/components/ui/Notice.vue'
-import SectionHeading from '@/components/ui/SectionHeading.vue'
 import Spinner from '@/components/ui/Spinner.vue'
 import { mayEditSource } from '@/lib/applets/rights'
 import { editorLanguage, lockedPath, servedFolder, type EditKind } from '@/lib/applets/source'
 import { cn, formatBytes, truncateMiddle } from '@/lib/utils'
-import { FileCode, GitCommitHorizontal, Plus, RefreshCw, Trash2, Undo2 } from '@lucide/vue'
+import { GitCommitHorizontal, Plus, RefreshCw, Trash2, Undo2 } from '@lucide/vue'
 import { useWorkspace } from '../workspace'
 import CommitDialog from './CommitDialog.vue'
 import NewFile from './NewFile.vue'
@@ -69,8 +68,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', guard))
 </script>
 
 <template>
-  <section data-applet-source>
-    <SectionHeading title="Source" :icon="FileCode" />
+  <section aria-label="Source" data-applet-source>
     <div v-if="applet.repository === null" class="surface">
       <EmptyState compact class="rounded-none border-0 shadow-none" title="This applet has no source" description="No source repository. Commits and builds unavailable." />
     </div>

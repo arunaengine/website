@@ -3,7 +3,7 @@
 // admin also sets the group's own setting here, in the same draft as Admin, Features.
 import { computed, onMounted, ref, type Component } from 'vue'
 import { RouterLink } from 'vue-router'
-import { Ellipsis, RefreshCw, Save, SlidersHorizontal } from '@lucide/vue'
+import { Ellipsis, RefreshCw, Save } from '@lucide/vue'
 import Button from '@/components/ui/Button.vue'
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
 import Dialog from '@/components/ui/Dialog.vue'
@@ -16,7 +16,6 @@ import DropdownMenuContent from '@/components/ui/DropdownMenuContent.vue'
 import DropdownMenuItem from '@/components/ui/DropdownMenuItem.vue'
 import DropdownMenuTrigger from '@/components/ui/DropdownMenuTrigger.vue'
 import Notice from '@/components/ui/Notice.vue'
-import SectionHeading from '@/components/ui/SectionHeading.vue'
 import Spinner from '@/components/ui/Spinner.vue'
 import Switch from '@/components/ui/Switch.vue'
 import FeatureList from '@/components/settings/FeatureList.vue'
@@ -159,8 +158,7 @@ function confirmDiscard() {
     <FeaturePolicySave v-if="admin" ref="saver" :nodes="nodes.views.value" />
 
     <Spinner v-if="nodes.loading.value && !nodes.list.value.some((node) => node.answer)" label="Asking each node which features are on" show-label />
-    <section v-else aria-labelledby="group-features-heading">
-      <SectionHeading id="group-features-heading" title="Group features" :icon="SlidersHorizontal" />
+    <section v-else aria-label="Group features">
       <div class="surface">
         <FeatureList @open="(info) => (inspecting = info)">
           <template #state="{ info }">

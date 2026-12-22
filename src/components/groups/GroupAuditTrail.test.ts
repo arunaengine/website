@@ -164,7 +164,7 @@ describe('group audit trail', () => {
     ] }))
     const root = await render()
     const table = () => content(element(root, (node) => node.tag === 'tbody'))
-    expect(field(root, 'Filter the records by action').props['data-options']).toBe('Any|Created dataset|Deleted dataset')
+    expect(field(root, 'Filter the records by action').props['data-options']).toBe('All|Created dataset|Deleted dataset')
 
     await type(root, 'Filter the records by action', 'delete')
     expect(table()).toContain('Deleted dataset')
