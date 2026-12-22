@@ -3,12 +3,12 @@
 // many sections passes them as `picker`: below 1024 px one select stands in for the tabs, and the
 // icons of a row wait for a window with room for them.
 import { TabsList } from 'radix-vue'
-import { computed, inject } from 'vue'
+import { computed, inject, type Component } from 'vue'
 import Select from './Select.vue'
 import { TABS_CHOICE } from './tabsChoice'
 import { cn } from '@/lib/utils'
 
-const props = defineProps<{ class?: string; ariaLabel?: string; picker?: Array<{ value: string; label: string }> }>()
+const props = defineProps<{ class?: string; ariaLabel?: string; picker?: Array<{ value: string; label: string; icon?: Component }> }>()
 const choice = inject(TABS_CHOICE, null)
 const classes = computed(() =>
   choice?.side?.value
@@ -24,7 +24,7 @@ const classes = computed(() =>
 <template>
   <Select
     v-if="picker && choice"
-    class="lg:hidden"
+    class="h-11 rounded-xl border-border-subtle bg-card px-2 font-medium shadow-[var(--surface-shadow)] lg:hidden"
     :model-value="choice.value.value"
     :options="picker"
     :aria-label="ariaLabel ?? 'Section'"

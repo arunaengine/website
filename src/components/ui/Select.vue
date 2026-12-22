@@ -14,12 +14,15 @@ import {
   useForwardPropsEmits,
 } from 'radix-vue'
 import { Check, ChevronDown } from '@lucide/vue'
-import { computed } from 'vue'
+import { computed, type Component } from 'vue'
+import IconTile from '@/components/ui/IconTile.vue'
 import { cn } from '@/lib/utils'
 
 interface Option {
   value: string
   label: string
+  /** Leads the option, and as a tile the trigger, where the select chooses a section. */
+  icon?: Component
 }
 
 const props = defineProps<
@@ -54,6 +57,7 @@ const rootProps = computed(() => {
     'onUpdate:modelValue': (value: string) => emits('update:modelValue', value === emptyValue ? '' : value),
   }
 })
+const chosenIcon = computed(() => props.options.find((option) => option.value === props.modelValue)?.icon)
 const triggerClasses = computed(() =>
   cn(
     'flex h-9 w-full items-center justify-between gap-2 whitespace-nowrap rounded-md border border-input bg-field px-3 py-2 text-sm shadow-sm ring-offset-background data-[placeholder]:text-muted-foreground focus:outline-none focus:border-ring focus:ring-2 focus:ring-ring',
@@ -67,7 +71,8 @@ const triggerClasses = computed(() =>
 <template>
   <SelectRoot v-bind="rootProps">
     <SelectTrigger :class="triggerClasses" :aria-label="props.ariaLabel">
-      <span class="flex min-w-0 items-center gap-1.5">
+      <span class="flex min-w-0 items-center" :class="chosenIcon ? 'gap-2.5' : 'gap-1.5'">
+        <IconTile v-if="chosenIcon" :icon="chosenIcon" size="xs" />
         <span v-if="props.label" class="shrink-0 text-muted-foreground">{{ props.label }}:</span>
         <span class="truncate"><SelectValue :placeholder="placeholder" /></span>
       </span>
@@ -91,6 +96,7 @@ const triggerClasses = computed(() =>
             <span class="absolute left-2 flex h-3.5 w-3.5 items-center justify-center">
               <SelectItemIndicator><Check class="h-3.5 w-3.5" /></SelectItemIndicator>
             </span>
+            <component :is="o.icon" v-if="o.icon" class="mr-2 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
             <SelectItemText class="truncate">{{ o.label }}</SelectItemText>
           </SelectItem>
         </SelectViewport>

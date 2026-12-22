@@ -275,7 +275,7 @@ const { mode: appearance, resolved: resolvedTheme, setTheme } = useTheme()
 
     <Tabs v-model="tab" side>
       <div class="w-full px-4 pt-6 sm:px-6 lg:h-full lg:pr-0">
-        <TabsList aria-label="Settings sections" :picker="settingsTabs.map((entry) => ({ value: entry.id, label: entry.label }))">
+        <TabsList aria-label="Settings sections" :picker="settingsTabs.map((entry) => ({ value: entry.id, label: entry.label, icon: entry.icon }))">
           <TabsTrigger
             v-for="entry in settingsTabs"
             :key="entry.id"

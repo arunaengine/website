@@ -273,7 +273,7 @@ async function save() {
 
     <Tabs v-else v-model="tab" side>
       <div class="w-full px-4 pt-6 sm:px-6 lg:h-full lg:pr-0">
-        <TabsList aria-label="Realm administration sections" :picker="tabs.map((entry) => ({ value: entry.id, label: entry.label }))">
+        <TabsList aria-label="Realm administration sections" :picker="tabs.map((entry) => ({ value: entry.id, label: entry.label, icon: entry.icon }))">
           <TabsTrigger v-for="entry in tabs" :key="entry.id" :value="entry.id" :icon="entry.icon">{{ entry.label }}</TabsTrigger>
         </TabsList>
       </div>

@@ -134,7 +134,7 @@ describe('SettingsView responsive geometry', () => {
     )
     expect(listPath).toBeDefined()
     expect(listPath?.some((node) => classTokens(node).includes('overflow-x-auto'))).toBe(false)
-    expect(source).toContain(':picker="settingsTabs.map((entry) => ({ value: entry.id, label: entry.label }))"')
+    expect(source).toContain(':picker="settingsTabs.map((entry) => ({ value: entry.id, label: entry.label, icon: entry.icon }))"')
     expect(collectElements(root, (node) => node.tag === 'TabsTrigger')).toHaveLength(1)
     expect(source).not.toContain('@4xl:grid-cols-[260px_1fr]')
     expect(source).not.toContain('lg:grid-cols-[260px_1fr]')

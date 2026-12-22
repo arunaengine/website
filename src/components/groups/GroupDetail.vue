@@ -587,7 +587,7 @@ async function leave() {
       <Notice v-if="usageError" tone="error">Storage and quota could not be read: {{ usageError }}</Notice>
       <Tabs v-model="tab">
         <div data-tour="group-tabs" class="mb-6">
-          <TabsList aria-label="Group sections" :picker="groupTabs.map((entry) => ({ value: entry.value, label: entry.waiting ? `${entry.label}, ${entry.waiting} waiting` : entry.label }))">
+          <TabsList aria-label="Group sections" :picker="groupTabs.map((entry) => ({ value: entry.value, label: entry.waiting ? `${entry.label}, ${entry.waiting} waiting` : entry.label, icon: entry.icon }))">
             <TabsTrigger v-for="entry in shownTabs" :key="entry.value" :value="entry.value" :icon="entry.icon">
               {{ entry.label }}
               <span v-if="entry.waiting" class="rounded-full bg-status-warn-ground px-1.5 text-xs leading-5 tabular-nums text-status-warn" :aria-label="`${formatCount(entry.waiting)} waiting`" data-approvals-count>{{ formatCount(entry.waiting) }}</span>
