@@ -141,6 +141,7 @@ const TONES: Record<string, TileTone> = {
   '/app/groups': 'navy',
   '/app/status': 'navy',
   '/app/settings': 'navy',
+  '/app/docs/v1': 'navy',
   '/app/admin': 'navy',
   '/app/admin/users': 'navy',
 }

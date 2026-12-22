@@ -9,7 +9,7 @@ import Pagination from '@/components/ui/Pagination.vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
 import DatasetMap from '@/components/docs/DatasetMap.vue'
 import WhereDataLivesFigure from '@/components/docs/WhereDataLivesFigure.vue'
-import { Activity, BadgeCheck, BookMarked, Bot, Box, Braces, ChevronDown, CircleCheck, CirclePlus, Clock, Compass, Copy, Database, Eraser, Eye, File, FileJson, FileJson2, Files, FileText, Fingerprint, Gauge, GitBranch, Globe, HardDrive, Hash, History, IdCard, Import, KeyRound, LayoutDashboard, Link2, ListChecks, MapPin, NotebookPen, Package, PanelLeft, PencilLine, Play, Plug, RefreshCw, Rocket, Route, Scale, Search, Send, Server, Settings, Share2, Shield, ShieldCheck, Smartphone, Sparkles, Split, SquareTerminal, Tag, Tags, Trash2, Upload, Users, Waypoints, Workflow, Wrench } from '@lucide/vue'
+import { Activity, BadgeCheck, Bot, Box, Braces, ChevronDown, CircleCheck, CirclePlus, Clock, Compass, Copy, Database, Eraser, Eye, File, FileJson, FileJson2, Files, FileText, Fingerprint, Gauge, GitBranch, Globe, HardDrive, Hash, History, IdCard, Import, KeyRound, LayoutDashboard, Link2, ListChecks, MapPin, NotebookPen, Package, PanelLeft, PencilLine, Play, Plug, RefreshCw, Rocket, Route, Scale, Search, Send, Server, Settings, Share2, Shield, ShieldCheck, Smartphone, Sparkles, Split, SquareTerminal, Tag, Tags, Trash2, Upload, Users, Waypoints, Workflow, Wrench, BookOpenCheck, BookText } from '@lucide/vue'
 import { computed, defineComponent, h, ref, watch, type Component } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { PAGE_MIN } from '@/composables/usePagedList'
@@ -134,13 +134,13 @@ const topicGroups = computed(() => {
     {
       kind: 'Guide',
       label: 'How-to guides',
-      icon: ListChecks,
+      icon: BookOpenCheck,
       topics: docsTopics.filter((entry) => entry.kind === 'Guide'),
     },
     {
       kind: 'Concept',
       label: 'Concepts',
-      icon: BookMarked,
+      icon: BookText,
       topics: docsTopics.filter((entry) => entry.kind === 'Concept'),
     },
   ]

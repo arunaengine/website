@@ -142,7 +142,7 @@ function pick(entityId: string) {
                 @click="pick(entity.id)"
               >
                 <ObjectIcon v-if="group.key === 'data' && !entity.types.some((type) => typeLabel(type) === 'Dataset')" :name="displayName(entity)" class="size-4" />
-                <component :is="iconFor(entity)" v-else class="size-4 shrink-0" :class="entity.id === selected ? 'text-primary' : 'text-tone-aqua'" />
+                <component :is="iconFor(entity)" v-else class="size-4 shrink-0 text-tone-aqua" />
                 <span class="min-w-0 flex-1">
                   <span class="line-clamp-2 break-words text-[13px] font-medium leading-[18px]">{{ displayName(entity) }}</span>
                   <span v-if="group.key !== 'root'" class="block truncate text-xs text-muted-foreground" :title="entity.types.map(typeLabel).join(', ')">
