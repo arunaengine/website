@@ -43,7 +43,7 @@ import { runStateLabel } from '@/lib/workflows/runState'
 import { formFields, joinPointer, type FormField } from '@/lib/workflows/schemaForm'
 import { isDesktop } from '@/lib/desktop'
 import { formatDateTime, formatDuration } from '@/lib/utils'
-import { ArrowRight, CircleDashed, ClipboardList, FileInput, FileOutput, GitBranch, Key, Play, Plus, Server, SlidersHorizontal, Trash2 } from '@lucide/vue'
+import { ArrowRight, CircleDashed, ClipboardList, FileInput, FileOutput, Key, Play, Plus, Server, SlidersHorizontal, Trash2, Workflow } from '@lucide/vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -213,8 +213,8 @@ async function run() {
 <template>
   <div>
     <PageHeader
-      :icon="GitBranch"
-      :title="`Run ${name}`"
+      :icon="Workflow"
+      title="New run"
       :crumbs="[{ label: 'Workflows', to: { name: 'compute', query: { tab: 'monitor' }, hash: '#monitor-workflows' } }, { label: name, to: { name: 'workflow-detail', params: { workflowId } } }, { label: 'Run' }]"
       :docs="{ topic: 'compute-run', section: 'Set up the run' }"
     />
@@ -222,11 +222,14 @@ async function run() {
     <div class="w-full page-x py-6">
       <SectionSkeleton v-if="launch.loadState.value === 'loading'" />
       <ErrorPanel v-else-if="launch.loadState.value === 'error'" :message="launch.loadError.value || 'Workflow unavailable'" @retry="launch.reload" />
-      <div v-else class="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,1fr)_400px]">
+      <div v-else class="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px] 2xl:grid-cols-[minmax(0,1fr)_400px]">
         <div class="min-w-0 space-y-8">
           <div class="space-y-3" data-about>
-            <div class="surface flex flex-wrap items-center justify-between gap-x-6 gap-y-3 px-5 py-4 empty:hidden">
-              <p v-if="launch.workflow.value?.description" class="min-w-0 flex-1 basis-72 text-[15px] leading-6 text-foreground">{{ launch.workflow.value.description }}</p>
+            <div class="surface flex flex-wrap items-center justify-between gap-x-6 gap-y-3 px-5 py-4">
+              <div class="min-w-0 flex-1 basis-72">
+                <h2 class="type-card-title" data-launch-name>{{ name }}</h2>
+                <p v-if="launch.workflow.value?.description" class="mt-1 text-sm text-muted-foreground">{{ launch.workflow.value.description }}</p>
+              </div>
               <span v-if="versionOptions.length === 1" class="text-[13px] text-muted-foreground">Version {{ launch.version.value }}</span>
               <Select v-else-if="versionOptions.length > 1" :model-value="launch.version.value" :options="versionOptions" aria-label="Version" class="h-8 w-44 text-xs" @update:model-value="chooseVersion" />
             </div>

@@ -35,7 +35,7 @@ import { conditionLines, limitConditions, limitConditionText, startedText, STEP_
 import type { PinnedInput } from '@/lib/api/workflows'
 import { readFieldText, type FieldKind } from '@/lib/workflows/schemaForm'
 import { formatDateTime } from '@/lib/utils'
-import { CircleCheck, Filter, Info, ListOrdered, Play, Radio, SlidersHorizontal, Server } from '@lucide/vue'
+import { CircleCheck, Filter, ListOrdered, Play, Radio, SlidersHorizontal, Server, Workflow } from '@lucide/vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -160,8 +160,8 @@ const runsRoute = computed(() => ({ name: 'compute', query: { tab: 'monitor', wo
 <template>
   <div>
     <PageHeader
-      :title="`Run ${name}`"
-      :description="automation?.description || undefined"
+      :icon="Workflow"
+      title="New run"
       :crumbs="[{ label: 'Workflows', to: { name: 'compute', query: { tab: 'monitor' }, hash: '#monitor-workflows' } }, { label: name, to: studioTo(automationId, automation?.host_node ?? nodeId) }, { label: 'Run' }]"
       :docs="{ topic: 'compute-run', section: 'Set up the run' }"
     />
@@ -172,12 +172,12 @@ const runsRoute = computed(() => ({ name: 'compute', query: { tab: 'monitor', wo
         <Button variant="outline" size="sm" as-child><RouterLink :to="{ name: 'compute', query: { tab: 'monitor' }, hash: '#monitor-workflows' }">All workflows</RouterLink></Button>
       </EmptyState>
       <ErrorPanel v-else-if="whole.loadState.value === 'error'" :message="whole.error.value || 'Workflow unavailable'" @retry="whole.reload" />
-      <div v-else-if="automation" class="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,1fr)_400px]">
+      <div v-else-if="automation" class="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px] 2xl:grid-cols-[minmax(0,1fr)_400px]">
         <div class="min-w-0 space-y-8">
           <section data-about>
-            <SectionHeading title="About this workflow" :icon="Info" />
             <div class="surface p-5">
-            <p class="text-sm text-foreground">Runs the entire saved workflow</p>
+            <h2 class="type-card-title" data-launch-name>{{ name }}</h2>
+            <p class="mt-1 text-sm text-muted-foreground">{{ automation.description || 'Runs the entire saved workflow' }}</p>
             <dl class="mt-3 grid gap-x-6 gap-y-3 text-sm sm:grid-cols-[auto_minmax(0,1fr)]">
               <div>
                 <dt class="text-xs text-muted-foreground">State</dt>
