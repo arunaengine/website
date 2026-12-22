@@ -257,7 +257,7 @@ async function toggleFav() {
         <DropdownMenuSeparator />
       </template>
       <DropdownMenuLabel v-if="exportShown">Export</DropdownMenuLabel>
-      <DropdownMenuItem v-if="currentUser" class="cursor-pointer items-start gap-2.5 rounded-md px-2.5 py-2.5" :disabled="exporting" @click="exportCrate">
+      <DropdownMenuItem v-if="currentUser && !exporting" class="cursor-pointer items-start gap-2.5 rounded-md px-2.5 py-2.5" @click="exportCrate">
         <Download class="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
         <span class="min-w-0">
           <span class="block text-sm font-medium text-foreground">Dataset with provenance</span>

@@ -759,7 +759,7 @@ async function onDrop(event: DragEvent) {
             <!-- A phone cannot mount a bucket. -->
             <DropdownMenuItem v-else-if="!onThisComputer" @click="mountButton?.show()"><HardDrive class="h-4 w-4" /> Mount as folder</DropdownMenuItem>
             <DropdownMenuItem v-if="retainedUnknown" :title="`Needs a long-lived S3 key on ${retainedUnknown}`" @click="mountButton?.showRetained()"><ArchiveRestore class="h-4 w-4" /> Retained writes</DropdownMenuItem>
-            <DropdownMenuItem :disabled="refreshing" @click="emit('refresh')"><RefreshCw class="h-4 w-4" :class="refreshing ? 'animate-spin' : ''" /> Refresh</DropdownMenuItem>
+            <DropdownMenuItem v-if="!refreshing" @click="emit('refresh')"><RefreshCw class="h-4 w-4" /> Refresh</DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
         <WatchButton v-if="phone" ref="phoneWatch" surface="bucket" :path-prefix="watchPathPrefix" :group-id="activeGroupId" :resource-label="`${bucket}/${s3Prefix}`" hide-trigger />
