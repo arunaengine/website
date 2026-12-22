@@ -22,13 +22,13 @@ import CopyButton from '@/components/ui/CopyButton.vue'
 import Spinner from '@/components/ui/Spinner.vue'
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
 import { computed, ref, watch } from 'vue'
-import { Ellipsis, ArrowRight, KeyRound, ShieldCheck, UserMinus, UserPlus, Users, X } from '@lucide/vue'
+import { Ellipsis, ArrowRight, Copy, KeyRound, ShieldCheck, UserMinus, UserPlus, Users, X } from '@lucide/vue'
 import { useUserPicker } from '@/composables/useUserPicker'
 import { useAruna } from '@/composables/useAruna'
 import { useUserDirectory } from '@/composables/useUserDirectory'
 import { homeRealmLabel } from '@/composables/useFederation'
 import { refreshContext } from '@/composables/aruna/state'
-import { errorMessage, shortUserId } from '@/lib/utils'
+import { copyToClipboard, errorMessage, shortUserId, spaced } from '@/lib/utils'
 import { revokeMemberTokens, type ApiRole, type GroupMember, type UserSearchHit } from '@/lib/api'
 
 const props = defineProps<{
@@ -42,8 +42,8 @@ const props = defineProps<{
 
 const emit = defineEmits<{ (e: 'changed'): void; (e: 'revoked'): void; (e: 'update:adding', open: boolean): void }>()
 
-const { addGroupMember, removeGroupMember, searchUsers, saving, currentUser, sessionEpoch, realm } = useAruna()
-const { resolveUsers, cachedUser } = useUserDirectory()
+const { addGroupMember, removeGroupMember, searchUsers, saving, canInspectUsers, currentUser, sessionEpoch, realm } = useAruna()
+const { resolveUser, resolveUsers, cachedUser } = useUserDirectory()
 
 // The members endpoint only carries ids; names come from GET /users/{id}
 // through the shared directory cache (reactive, so rows fill in as resolved).
@@ -65,8 +65,10 @@ function displayName(member: GroupMember): string {
   return merged ? `${shown} (merged)` : shown
 }
 
-function shortId(userId: string): string {
-  return shortUserId(userId, memberIdList.value)
+/** The email as far as this person may see it, and the ID only where two members share a name. */
+function secondLine(member: GroupMember): string {
+  const twin = props.members.some((other) => other.user_id !== member.user_id && displayName(other) === displayName(member))
+  return spaced([attribute(member, 'email'), twin && shortUserId(member.user_id, memberIdList.value)])
 }
 
 const roleClass = (role: GroupMember['roles'][number]) => (role.name.toLowerCase() === 'admin' ? 'font-medium text-tone-navy' : 'text-muted-foreground')
@@ -210,22 +212,35 @@ async function removeMember(member: GroupMember, roleId?: string) {
   }
 }
 
+const find = ref('')
 const page = ref(1)
 const pageSize = ref(10)
-const shownMembers = computed(() => props.members.slice((page.value - 1) * pageSize.value, page.value * pageSize.value))
+const found = computed(() => {
+  const term = find.value.trim().toLowerCase()
+  if (!term) return props.members
+  return props.members.filter((member) => [displayName(member), member.user_id, attribute(member, 'email'), ...member.roles.map((role) => role.name)].some((text) => text?.toLowerCase().includes(term)))
+})
+const shownMembers = computed(() => found.value.slice((page.value - 1) * pageSize.value, page.value * pageSize.value))
+const affiliations = computed(() => props.members.some((member) => attribute(member, 'affiliation')))
 // A shorter list never leaves an empty page open.
-watch(() => props.members.length, (count) => {
+watch(() => found.value.length, (count) => {
   if ((page.value - 1) * pageSize.value >= count) page.value = 1
 })
+// Who reads the user directory of the realm sees here what it shows there, the email included.
+watch(shownMembers, (members) => { if (canInspectUsers.value) for (const member of members) void resolveUser(member.user_id) }, { immediate: true })
 </script>
 
 <template>
   <div>
+    <div v-if="members.length > 10" class="border-b border-border-subtle px-5 py-2.5">
+      <Input v-model="find" type="search" class="h-8 w-full sm:w-72" placeholder="Find a member" aria-label="Find a member" />
+    </div>
     <table class="data-table data-table-tall">
-      <thead>
+      <thead class="max-sm:hidden">
         <tr>
-          <th scope="col" class="px-5! sm:w-1/2">Member</th>
-          <th scope="col" class="px-5! max-sm:hidden">Role</th>
+          <th scope="col" class="px-5!" :class="affiliations ? 'sm:w-2/5' : 'sm:w-1/2'">Member</th>
+          <th scope="col" class="px-5!">Role</th>
+          <th v-if="affiliations" scope="col" class="px-5! max-lg:hidden">Affiliation</th>
           <th v-if="canManage" scope="col"><span class="sr-only">Actions</span></th>
         </tr>
       </thead>
@@ -239,6 +254,8 @@ watch(() => props.members.length, (count) => {
                   <button type="button" class="max-w-full truncate text-left text-sm font-medium text-foreground decoration-dotted underline-offset-2 hover:underline">
                     {{ displayName(member) }}
                     <span v-if="member.user_id === currentUser?.id" class="text-xs font-normal text-muted-foreground">(you)</span>
+                    <!-- A phone has no room for a role column. -->
+                    <span v-for="role in member.roles" :key="role.role_id" class="ml-1.5 inline-block text-[13px] font-normal first-letter:uppercase sm:hidden" :class="roleClass(role)">{{ role.name }}</span>
                     <!-- An admin role under another name would not show that it is one. -->
                     <span v-if="isAdmin(member) && !member.roles.some((role) => role.name.toLowerCase() === 'admin')" class="ml-1 text-xs font-normal text-muted-foreground">Admin</span>
                   </button>
@@ -277,12 +294,7 @@ watch(() => props.members.length, (count) => {
                     </div>
                   </template>
                 </Popover>
-                <div class="flex flex-wrap items-center gap-x-3 type-secondary">
-                  <span v-if="attribute(member, 'affiliation') || attribute(member, 'email')" class="min-w-0 truncate">{{ attribute(member, 'affiliation') || attribute(member, 'email') }}</span>
-                  <span class="inline-flex items-center gap-0.5 font-mono text-xs" :title="member.user_id">{{ shortId(member.user_id) }}<CopyButton :value="member.user_id" label="Copy user ID" class="-my-1" /></span>
-                </div>
-                <!-- A phone has no room for a role column. -->
-                <div class="flex flex-wrap gap-x-3 sm:hidden"><span v-for="role in member.roles" :key="role.role_id" class="inline-block text-[13px] leading-[18px] first-letter:uppercase" :class="roleClass(role)">{{ role.name }}</span></div>
+                <div class="type-secondary break-all empty:hidden">{{ secondLine(member) }}</div>
               </div>
             </div>
           </td>
@@ -291,6 +303,10 @@ watch(() => props.members.length, (count) => {
               <span v-for="role in member.roles" :key="role.role_id" class="inline-block first-letter:uppercase" :class="roleClass(role)">{{ role.name }}</span>
             </div>
           </td>
+          <td v-if="affiliations" class="px-5! max-lg:hidden">
+            <span v-if="attribute(member, 'affiliation')">{{ attribute(member, 'affiliation') }}</span>
+            <span v-else class="text-muted-foreground">Not reported</span>
+          </td>
           <td v-if="canManage" class="w-12 pr-3! text-right">
             <Spinner v-if="granting === member.user_id || changing(member)" label="Changing the member" class="mr-2" />
             <DropdownMenu v-else-if="!saving && granting === null && removing === null">
@@ -298,6 +314,7 @@ watch(() => props.members.length, (count) => {
                 <Button variant="ghost" size="icon-sm" class="text-muted-foreground" :aria-label="`Actions for ${displayName(member)}`" :title="`Actions for ${displayName(member)}`"><Ellipsis class="h-4 w-4" /></Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" class="w-56">
+                <DropdownMenuItem @click="copyToClipboard(member.user_id)"><Copy class="h-3.5 w-3.5" /> Copy ID</DropdownMenuItem>
                 <DropdownMenuItem v-if="adminRoleId && !isAdmin(member)" @click="makeAdmin(member)"><ShieldCheck class="h-3.5 w-3.5" /> Make admin</DropdownMenuItem>
                 <DropdownMenuItem v-for="role in member.roles" :key="role.role_id" :aria-label="`Revoke ${role.name}`" @click="removeMember(member, role.role_id)"><X class="h-3.5 w-3.5" /> Take away role {{ role.name }}</DropdownMenuItem>
                 <DropdownMenuItem v-if="!revokeBusy" @click="askRevoke(member)"><KeyRound class="h-3.5 w-3.5" /> Revoke access</DropdownMenuItem>
@@ -306,12 +323,12 @@ watch(() => props.members.length, (count) => {
             </DropdownMenu>
           </td>
         </tr>
-        <tr v-if="!members.length">
-          <td :colspan="canManage ? 3 : 2" class="p-0!"><EmptyState compact bare :icon="Users" title="No members" /></td>
+        <tr v-if="!found.length">
+          <td :colspan="4" class="p-0!"><EmptyState compact bare :icon="Users" :title="members.length ? 'No member matches' : 'No members'" /></td>
         </tr>
       </tbody>
     </table>
-    <ListPager v-if="members.length > 10" v-model:page="page" v-model:page-size="pageSize" :total="members.length" class="border-t border-border-subtle" />
+    <ListPager v-if="found.length > 10" v-model:page="page" v-model:page-size="pageSize" :total="found.length" class="border-t border-border-subtle" />
 
     <div v-if="memberError" class="border-t border-border-subtle px-5 py-2 text-xs text-destructive">{{ memberError }}</div>
     <div v-if="revokeResult" class="border-t border-border-subtle px-5 py-2 text-xs text-muted-foreground" role="status">{{ revokeResult }}</div>

@@ -39,11 +39,11 @@ const GroupMembers = compileClientComponent(new URL('./GroupMembers.vue', import
   '@/lib/utils': Utils,
   '@/composables/useUserPicker': { useUserPicker },
   '@/composables/useAruna': {
-    useAruna: () => ({ searchUsers: search, addGroupMember, removeGroupMember, saving: ref(false), sessionEpoch: ref(1), currentUser: ref({ id: 'owner' }), realm: ref({ id: 'own' }) }),
+    useAruna: () => ({ searchUsers: search, addGroupMember, removeGroupMember, saving: ref(false), canInspectUsers: ref(false), sessionEpoch: ref(1), currentUser: ref({ id: 'owner' }), realm: ref({ id: 'own' }) }),
   },
   '@/composables/useFederation': { homeRealmLabel: (id: string) => (id.endsWith('@other') ? 'Giessen Data' : null) },
   '@/composables/useUserDirectory': {
-    useUserDirectory: () => ({ resolveUsers: vi.fn(), cachedUser: (id: string) => directory.get(id) }),
+    useUserDirectory: () => ({ resolveUser: vi.fn(), resolveUsers: vi.fn(), cachedUser: (id: string) => directory.get(id) }),
   },
   '@/components/ui/Button.vue': moduleDefault(Button),
   '@/components/ui/Notice.vue': moduleDefault(defineComponent((_, { slots }) => () => h('div', slots.default?.()))),
@@ -112,7 +112,7 @@ describe('group member picker', () => {
     const mounted = await mountApp(GroupMembers, {
       props: { groupId: 'g1', members, roles: [{ role_id: 'r1', name: 'user' }], canManage: true, adding: true },
     })
-    await typeValue(element(mounted.root, (node) => node.tag === 'input'), 'Member')
+    await typeValue(element(mounted.root, (node) => node.tag === 'input' && node.props.placeholder === 'At least 2 characters'), 'Member')
     await flush()
     expect(content(mounted.root)).toContain('All listed users are members')
 
@@ -122,6 +122,22 @@ describe('group member picker', () => {
     await click(element(mounted.root, (node) => node.tag === 'button' && content(node).includes('Member Newcomer')))
     await click(element(mounted.root, (node) => node.tag === 'button' && content(node).trim() === 'Add member'))
     expect(addGroupMember).toHaveBeenCalledWith('g1', { user_id: 'new', role_ids: ['r1'] })
+    mounted.app.unmount()
+  })
+
+  it('finds a member by name, email or role once there are more than ten', async () => {
+    const members = Array.from({ length: 11 }, (_, index) => ({ user_id: `m${index}`, name: `Member ${index}`, roles: [{ role_id: 'r1', name: index ? 'user' : 'admin' }] }))
+    directory.set('m4', { attributes: { email: 'ada@lab.test' } })
+    const mounted = await mountApp(GroupMembers, { props: { groupId: 'g1', members, roles: [], canManage: false } })
+    const rows = () => nodes(mounted.root).filter((node) => node.tag === 'tr').slice(1).map(content)
+    const field = element(mounted.root, (node) => node.tag === 'input')
+    expect(rows()).toHaveLength(10)
+    await typeValue(field, 'ada@')
+    expect(rows()).toEqual([expect.stringContaining('Member 4')])
+    await typeValue(field, 'admin')
+    expect(rows()).toEqual([expect.stringContaining('Member 0')])
+    await typeValue(field, 'nobody')
+    expect(content(mounted.root)).toContain('No member matches')
     mounted.app.unmount()
   })
 

@@ -37,8 +37,11 @@ const Confirm = defineComponent({
 const ui = (name: string, component = Empty) => [`@/components/ui/${name}.vue`, moduleDefault(component)]
 const AdminUsersView = compileClientComponent(new URL('./AdminUsersView.vue', import.meta.url), {
   vue: VueRuntime,
-  '@/components/ui/Select.vue': moduleDefault({ render: () => null }),
-  '@/composables/useListPages': { PAGE_SIZES: [10, 25] },
+  '@/components/ui/ListPager.vue': moduleDefault(defineComponent({
+    props: { page: Number, pageSize: Number, total: Number, partial: Boolean },
+    emits: ['update:page'],
+    setup: (props, { emit }) => () => h('footer', [`page ${props.page}, ${props.total} ${props.partial ? 'or more' : 'in all'}`, h('button', { 'aria-label': 'Next page', onClick: () => emit('update:page', props.page! + 1) })]),
+  })),
   'vue-router': { RouterLink: Pass },
   '@lucide/vue': new Proxy({}, { get: () => Empty }),
   '@/components/ui/PersonAvatar.vue': moduleDefault({ render: () => null }),
@@ -102,7 +105,7 @@ describe('realm admins in the user directory', () => {
     await click(element(row('Bob'), (node) => node.props['aria-label'] === 'Remove realm admin'))
     await click(button(mounted.root, 'Confirm Remove realm admin'))
     expect(setRealmAdmin).toHaveBeenLastCalledWith('u1@r', false, { token: 't' })
-    expect(content(row('Bob'))).toContain('Member')
+    expect(content(row('Bob')).match(/[Rr]ealm admin/g)).toBeNull()
     expect(content(grant('Bob'))).toContain('Make admin')
     expect(loadAuthenticated).not.toHaveBeenCalled()
     expect(mounted.errors).toEqual([])
@@ -134,12 +137,13 @@ describe('realm admins in the user directory', () => {
     for (let tick = 0; tick < 5; tick++) await flush()
     expect(listUsers).toHaveBeenLastCalledWith({ limit: 10, startAfter: undefined, query: 'private.test' })
     expect(content(rowOf(mounted.root, 'Carla'))).toContain('carla@private.test')
+    expect(content(mounted.root)).toContain('page 1, 2 or more')
 
     await click(element(mounted.root, (node) => node.props['aria-label'] === 'Next page'))
     for (let tick = 0; tick < 5; tick++) await flush()
     expect(listUsers).toHaveBeenLastCalledWith({ limit: 10, startAfter: 'c@r', query: 'private.test' })
-    expect(content(rowOf(mounted.root, 'Dan'))).toMatch(/Dan.*1/)
-    expect(content(mounted.root)).toContain('11-11, page 2')
+    expect(content(rowOf(mounted.root, 'Dan'))).not.toContain('linked account')
+    expect(content(mounted.root)).toContain('page 2, 11 in all')
     mounted.app.unmount()
   })
 
@@ -162,7 +166,7 @@ describe('realm admins in the user directory', () => {
     admin.value = false
     const mounted = await mountApp(AdminUsersView)
     expect(content(mounted.root)).toContain('Bob')
-    expect(content(mounted.root)).not.toContain('Realm role')
+    expect(content(mounted.root)).not.toContain('Other realm admins not reported')
     expect(content(mounted.root)).not.toContain('Make admin')
     expect(nodes(mounted.root).some((node) => node.props?.['aria-label'] === 'Remove realm admin')).toBe(false)
     mounted.app.unmount()

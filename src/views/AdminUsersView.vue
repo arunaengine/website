@@ -1,6 +1,4 @@
 <script setup lang="ts">
-import Select from '@/components/ui/Select.vue'
-import { PAGE_SIZES } from '@/composables/useListPages'
 import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import PageHeader from '@/components/dashboard/PageHeader.vue'
@@ -18,6 +16,7 @@ import DropdownMenuTrigger from '@/components/ui/DropdownMenuTrigger.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import ErrorPanel from '@/components/ui/ErrorPanel.vue'
 import Input from '@/components/ui/Input.vue'
+import ListPager from '@/components/ui/ListPager.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
 import Spinner from '@/components/ui/Spinner.vue'
 import CopyButton from '@/components/ui/CopyButton.vue'
@@ -29,10 +28,10 @@ import { refreshContext, sessionEpoch } from '@/composables/aruna/state'
 import { useAruna } from '@/composables/useAruna'
 import { useAuth } from '@/composables/useAuth'
 import { useRefresh } from '@/composables/useRefresh'
-import { errorMessage, truncateMiddle, shortUserId } from '@/lib/utils'
+import { copyToClipboard, errorMessage, shortUserId, spaced, truncateMiddle } from '@/lib/utils'
 import { DEACTIVATED_ATTRIBUTE, revokeUserTokens, setAccountActive, setRealmAdmin, type ApiUser } from '@/lib/api'
 import { useDebounceFn } from '@vueuse/core'
-import { Ban, ChevronLeft, ChevronRight, Ellipsis, KeyRound, Search, ShieldCheck, ShieldOff, UserCheck, UserRound, Users, UserSearch } from '@lucide/vue'
+import { Ban, Copy, Ellipsis, KeyRound, Search, ShieldCheck, ShieldOff, UserCheck, UserRound, Users, UserSearch } from '@lucide/vue'
 
 const { bootstrapped, currentUser, canInspectUsers, isRealmAdmin, apiGroups, listUsers, getUser, loadAuthenticated } = useAruna()
 const { isAuthenticated } = useAuth()
@@ -97,14 +96,6 @@ watch(sessionEpoch, () => (knownAdmins.value = null))
 function realmAdmin(userId: string): boolean | null {
   if (knownAdmins.value) return knownAdmins.value.includes(userId)
   return userId === currentUser.value?.id ? true : null
-}
-
-// The node names its admins only after a change here, so until then the role is not known.
-function roleOf(userId: string): { word: string; class: string; why?: string } {
-  const admin = realmAdmin(userId)
-  if (admin) return { word: 'Realm admin', class: 'font-medium text-tone-navy' }
-  if (admin === false) return { word: 'Member', class: 'text-muted-foreground' }
-  return { word: 'Unknown', class: 'text-muted-foreground', why: 'This node does not say whether this person is a realm admin.' }
 }
 
 /** Whom the question asks about: realm admin rights reach every group and node, so a click alone gives none. */
@@ -173,24 +164,20 @@ async function loadPage(index: number) {
   }
 }
 
-// Both modes page by `start_after`: the directory, and the search of a term.
-function nextPage() {
-  if (searching.value) {
-    if (!searchNext.value || searchLoading.value) return
-    searchCursors.value = [...searchCursors.value.slice(0, searchPage.value + 1), searchNext.value]
-    void runSearch(query.value.trim(), searchPage.value + 1)
-    return
+// Both modes page by `start_after`: a page seen before has its cursor, the one after it is new.
+const shownPage = computed(() => (searching.value ? searchPage.value : pageIndex.value))
+const following = computed(() => (searching.value ? searchNext.value : nextCursor.value))
+/** The rows up to this page, and one more while the node has further ones; the whole number is not known then. */
+const knownTotal = computed(() => shownPage.value * pageSize.value + visibleRows.value.length + (following.value ? 1 : 0))
+function openPage(page: number) {
+  const index = page - 1
+  const list = searching.value ? searchCursors : cursors
+  if (activeLoading.value) return
+  if (index > shownPage.value) {
+    if (!following.value) return
+    list.value = [...list.value.slice(0, index), following.value]
   }
-  if (!nextCursor.value || listLoading.value) return
-  cursors.value = [...cursors.value.slice(0, pageIndex.value + 1), nextCursor.value]
-  void loadPage(pageIndex.value + 1)
-}
-function prevPage() {
-  if (searching.value) {
-    if (searchPage.value > 0 && !searchLoading.value) void runSearch(query.value.trim(), searchPage.value - 1)
-    return
-  }
-  if (pageIndex.value > 0 && !listLoading.value) void loadPage(pageIndex.value - 1)
+  void (searching.value ? runSearch(query.value.trim(), index) : loadPage(index))
 }
 
 // ── Search (GET /access/users?q=, min 2 chars): names, ids and attributes, private ones too ──
@@ -268,9 +255,11 @@ watch(
   { immediate: true },
 )
 
-function attributeKeys(user: ApiUser): string[] {
-  // The portal keeps its own settings and the visibility choices here; they say nothing about the person.
-  return Object.keys(user.attributes).filter((key) => !key.startsWith('ui.') && !key.startsWith('profile.visibility.')).sort()
+/** The email, the ID only where two people of this page share a name, and more than one linked account. */
+function secondLine(user: ApiUser): string {
+  const twin = visibleRows.value.some((row) => row.user.user_id !== user.user_id && row.user.name === user.name)
+  const accounts = user.subject_ids.length
+  return spaced([user.attributes?.email, (twin || !user.name) && shortUserId(user.user_id, visibleRows.value.map((row) => row.user.user_id)), accounts > 1 && `${accounts} linked accounts`])
 }
 
 // ── Detail dialog (centered modal; side sheets are banned in this app) ───────
@@ -339,7 +328,7 @@ const sharedGroups = computed(() => {
 
 <template>
   <div>
-    <PageHeader title="Realm users" :docs="{ topic: 'realm-nodes-groups' }">
+    <PageHeader title="Users" :docs="{ topic: 'realm-nodes-groups' }">
       <template #actions>
         <RefreshButton :busy="spinning" :disabled="!ready" @click="onRefresh" />
         <Button size="sm" variant="outline" as-child>
@@ -376,6 +365,8 @@ const sharedGroups = computed(() => {
               placeholder="Name, ID, email or attribute"
               :aria-describedby="query.trim().length === 1 ? 'user-search-hint' : undefined"
             />
+            <!-- The node names its admins only after a change here, so until then the other roles are not known. -->
+            <span v-if="isRealmAdmin && !knownAdmins" class="flex items-center gap-1.5 type-secondary sm:ml-auto">Other realm admins not reported <InfoHint label="This node does not say who else is a realm admin." name="About realm admins" /></span>
           </div>
 
         <div v-if="activeLoading && !visibleRows.length" class="space-y-2 p-5" aria-hidden="true">
@@ -405,12 +396,10 @@ const sharedGroups = computed(() => {
         <div v-else class="relative overflow-x-auto">
           <table class="data-table data-table-tall">
             <caption class="sr-only">Realm users</caption>
-            <thead>
+            <thead class="max-sm:hidden">
               <tr>
-                <th scope="col" class="px-5! sm:w-2/5 sm:min-w-56">Name</th>
-                <th v-if="isRealmAdmin" scope="col" class="whitespace-nowrap px-5! max-sm:hidden"><span class="inline-flex items-center gap-1.5">Realm role <InfoHint label="Blank where this node does not say." name="About the realm role" /></span></th>
-                <th scope="col" class="px-5! max-lg:hidden">Linked accounts</th>
-                <th scope="col" class="px-5! max-lg:hidden">Affiliation</th>
+                <th scope="col" class="px-5! sm:w-1/2">Name</th>
+                <th scope="col" class="px-5!">Affiliation</th>
                 <th scope="col" class="w-12"><span class="sr-only">Actions</span></th>
               </tr>
             </thead>
@@ -425,25 +414,15 @@ const sharedGroups = computed(() => {
                   <span class="flex items-center gap-3">
                     <PersonAvatar :id="row.user.user_id" :name="row.user.name" />
                     <span class="min-w-0">
-                      <RouterLink :to="{ name: 'user', params: { id: row.user.user_id } }" class="block font-medium text-foreground hover:underline" @click.stop>{{ row.user.name || 'Unnamed user' }}</RouterLink>
-                      <span class="flex flex-wrap items-center gap-x-3 type-secondary">
-                        <span v-if="row.user.attributes?.email" class="min-w-0 break-all">{{ row.user.attributes.email }}</span>
-                        <span class="inline-flex items-center gap-0.5 font-mono text-xs" :class="row.user.attributes?.email ? 'max-sm:hidden' : ''" :title="row.user.user_id" @click.stop>{{ shortUserId(row.user.user_id, visibleRows.map((entry) => entry.user.user_id)) }}<CopyButton :value="row.user.user_id" label="Copy user ID" class="-my-1" /></span>
-                      </span>
-                      <!-- A phone has no room for a role column. -->
-                      <span v-if="isRealmAdmin && roleOf(row.user.user_id).word !== 'Unknown'" class="block text-[13px] leading-[18px] sm:hidden" :class="roleOf(row.user.user_id).class">{{ roleOf(row.user.user_id).word }}</span>
+                      <RouterLink :to="{ name: 'user', params: { id: row.user.user_id } }" class="font-medium text-foreground hover:underline" @click.stop>{{ row.user.name || 'Unnamed user' }}</RouterLink>
+                      <span v-if="isRealmAdmin && realmAdmin(row.user.user_id)" class="ml-2 inline-block text-[13px] leading-[18px] text-muted-foreground">Realm admin</span>
+                      <span class="block type-secondary break-all empty:hidden">{{ secondLine(row.user) }}</span>
                     </span>
                   </span>
                 </td>
-                <td v-if="isRealmAdmin" class="whitespace-nowrap px-5! max-sm:hidden" @click.stop>
-                  <span :class="roleOf(row.user.user_id).why ? 'sr-only' : roleOf(row.user.user_id).class">{{ roleOf(row.user.user_id).word }}</span>
-                </td>
-                <td class="px-5! tabular-nums text-muted-foreground max-lg:hidden">
-                  {{ row.user.subject_ids.length }}
-                </td>
-                <td class="px-5! max-lg:hidden">
+                <td class="px-5! max-sm:hidden">
                   <span v-if="row.user.attributes?.affiliation" class="text-foreground">{{ row.user.attributes.affiliation }}</span>
-                  <span v-else class="text-muted-foreground">-</span>
+                  <span v-else class="text-muted-foreground">Not set</span>
                 </td>
                 <td class="space-x-1 whitespace-nowrap pr-3! text-right" @click.stop>
                   <Spinner v-if="adminBusy === row.user.user_id" :label="realmAdmin(row.user.user_id) ? 'Removing realm admin' : 'Granting admin'" />
@@ -453,6 +432,7 @@ const sharedGroups = computed(() => {
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
                       <DropdownMenuItem @click="inspect(row)"><Search class="h-3.5 w-3.5" /> Inspect</DropdownMenuItem>
+                      <DropdownMenuItem @click="copyToClipboard(row.user.user_id)"><Copy class="h-3.5 w-3.5" /> Copy ID</DropdownMenuItem>
                       <DropdownMenuItem v-if="isRealmAdmin && !realmAdmin(row.user.user_id) && adminBusy === null" @click="askAdmin = { user: row.user, admin: true }"><ShieldCheck class="h-3.5 w-3.5" /> Make admin</DropdownMenuItem>
                       <DropdownMenuItem v-if="isRealmAdmin && realmAdmin(row.user.user_id) && adminBusy === null" aria-label="Remove realm admin" class="text-destructive focus:text-destructive" @click="askAdmin = { user: row.user, admin: false }"><ShieldOff class="h-3.5 w-3.5" /> Remove realm admin role</DropdownMenuItem>
                     </DropdownMenuContent>
@@ -465,37 +445,17 @@ const sharedGroups = computed(() => {
 
         <div v-if="adminError && !askAdmin" class="border-t border-border-subtle px-5 py-2 text-xs text-destructive">{{ adminError }}</div>
 
-        <footer
-          v-if="!activeError && (searching ? searchPage > 0 || searchNext : pageIndex > 0 || nextCursor)"
-          class="flex items-center justify-between gap-3 border-t border-border-subtle px-5 py-2 text-xs text-muted-foreground"
+        <ListPager
+          v-if="!activeError && (shownPage > 0 || following)"
+          :page="shownPage + 1"
+          :page-size="pageSize"
+          :total="knownTotal"
+          :partial="Boolean(following)"
           :aria-busy="activeLoading"
-        >
-          <span class="flex items-center gap-2" aria-live="polite">
-            <Spinner v-if="activeLoading" label="Loading the user page" /> {{ (searching ? searchPage : pageIndex) * pageSize + 1 }}-{{ (searching ? searchPage : pageIndex) * pageSize + visibleRows.length }}, page {{ (searching ? searchPage : pageIndex) + 1 }}
-          </span>
-          <div class="flex items-center gap-1">
-            <span class="mr-1 max-sm:hidden">Rows per page</span>
-            <Select :model-value="String(pageSize)" :options="PAGE_SIZES.map((size) => ({ value: String(size), label: String(size) }))" aria-label="Rows per page" class="mr-2 h-8 w-20 text-xs text-foreground max-sm:hidden" @update:model-value="(value: string) => (pageSize = Number(value))" />
-            <button
-              type="button"
-              class="grid h-8 w-8 place-items-center rounded-md border border-border bg-background text-foreground/70 transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-40"
-              :disabled="(searching ? searchPage : pageIndex) <= 0 || activeLoading"
-              aria-label="Previous page"
-              @click="prevPage"
-            >
-              <ChevronLeft class="h-3.5 w-3.5" />
-            </button>
-            <button
-              type="button"
-              class="grid h-8 w-8 place-items-center rounded-md border border-border bg-background text-foreground/70 transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-40"
-              :disabled="!(searching ? searchNext : nextCursor) || activeLoading"
-              aria-label="Next page"
-              @click="nextPage"
-            >
-              <ChevronRight class="h-3.5 w-3.5" />
-            </button>
-          </div>
-        </footer>
+          class="border-t border-border-subtle"
+          @update:page="openPage"
+          @update:page-size="(size: number) => (pageSize = size)"
+        />
         </div>
       </section>
     </div>
@@ -602,7 +562,7 @@ const sharedGroups = computed(() => {
 
     <ConfirmDialog
       :open="askAdmin !== null"
-      :title="askAdmin?.admin ? 'Grant realm admin' : 'Remove realm admin'"
+      :title="askAdmin?.admin ? 'Make realm admin' : 'Remove realm admin'"
       :description="askAdmin ? (askAdmin.admin ? `${askAdmin.user.name || 'This person'} can manage every group, node and realm setting.` : `${askAdmin.user.name || 'This person'} keeps the account and the groups, but may no longer manage the realm.`) : undefined"
       :confirm-label="askAdmin?.admin ? 'Make realm admin' : 'Remove realm admin'"
       :busy="adminBusy !== null"
