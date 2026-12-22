@@ -1,7 +1,7 @@
 // The single source for what a delete can do to one target. Every destructive
 // control in the Data views asks this function, so an outcome the backend
 // cannot deliver is never offered and a disabled one always carries its reason.
-import { formatBytes } from '@/lib/utils'
+import { formatBinary } from '@/lib/utils'
 
 export type DeletionKind =
   | 'object'
@@ -43,8 +43,6 @@ export interface DeletionTarget {
   permissions: DeletionPermissions
   /** The bucket is served by another node, which this browser cannot drive. */
   remote: boolean
-  /** Node named in the description; unset means this node. */
-  nodeName?: string
   selectionCount?: number
 }
 
@@ -108,8 +106,8 @@ function deleteOption(target: DeletionTarget): DeletionOption {
   const many = target.kind === 'folder' || target.kind === 'selection'
   return {
     id: 'delete',
-    label: 'Delete',
-    description: 'Can be restored from Include deleted',
+    label: 'Move to deleted files',
+    description: 'Can be restored with Include deleted',
     tier: many ? 'confirm' : 'one-click',
     call: { operation: many ? 'write-markers' : 'write-marker' },
     irreversible: false,
@@ -134,13 +132,11 @@ function restoreOption(target: DeletionTarget): DeletionOption {
 // on a version or marker row it names the row it came from.
 function versionOption(target: DeletionTarget): DeletionOption {
   const picks = target.kind === 'object'
-  const bytes = target.bytes === undefined ? '' : ` It frees ${formatBytes(target.bytes)}.`
+  const bytes = target.bytes === undefined ? '' : `Frees ${formatBinary(target.bytes)}. `
   return {
     id: 'delete-version',
-    label: picks ? 'Delete one version permanently' : 'Delete this version',
-    description: picks
-      ? `Permanently removes one selected version or deletion mark on ${target.nodeName ?? 'this node'}.`
-      : `Deletes this one version on ${target.nodeName ?? 'this node'}.${bytes} Nothing brings it back.`,
+    label: picks ? 'Delete one version' : 'Delete this version',
+    description: picks ? 'Cannot be undone' : `${bytes}Cannot be undone.`,
     tier: 'confirm',
     call: { operation: 'delete-version' },
     irreversible: true,
@@ -149,7 +145,7 @@ function versionOption(target: DeletionTarget): DeletionOption {
 }
 
 function currentOption(target: DeletionTarget): DeletionOption {
-  const bytes = target.bytes === undefined ? 'its bytes' : formatBytes(target.bytes)
+  const bytes = target.bytes === undefined ? 'its bytes' : formatBinary(target.bytes)
   return {
     id: 'make-current',
     label: 'Make current',
@@ -162,18 +158,10 @@ function currentOption(target: DeletionTarget): DeletionOption {
 }
 
 function permanentOption(target: DeletionTarget): DeletionOption {
-  const scope =
-    target.kind === 'bucket'
-      ? 'this bucket'
-      : target.kind === 'folder'
-        ? 'this folder'
-        : target.kind === 'selection'
-          ? 'everything selected'
-          : 'this file'
   return {
     id: 'delete-permanently',
-    label: 'Delete permanently',
-    description: `Permanently deletes all versions and deletion marks of ${scope} on ${target.nodeName ?? 'this node'}. Aborts open uploads.`,
+    label: target.kind === 'bucket' ? 'Delete permanently' : 'Delete all versions',
+    description: `${target.kind === 'bucket' ? 'Deletes all versions. ' : ''}Cannot be undone. Stops open uploads.`,
     tier: 'typed-name',
     call: { operation: 'purge' },
     irreversible: true,
@@ -186,7 +174,7 @@ function bucketOption(target: DeletionTarget): DeletionOption {
     id: 'delete-bucket',
     label: 'Delete bucket',
     description:
-      'Deletes the empty bucket on this node and removes the sync relationships that point at it.',
+      'Also removes the sync relationships that point at it. Cannot be undone.',
     tier: 'typed-name',
     call: { operation: 'delete-bucket' },
     irreversible: true,

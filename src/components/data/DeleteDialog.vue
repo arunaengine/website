@@ -56,7 +56,7 @@ import {
   type StorageDeletionPreflight,
 } from '@/lib/storageDeletion'
 import { versionStateLabel, type ObjectVersionEntry } from '@/lib/objectVersions'
-import { formatBytes, relativeTime } from '@/lib/utils'
+import { formatBinary, relativeTime } from '@/lib/utils'
 import { computed, onUnmounted, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 
@@ -198,7 +198,6 @@ const options = computed<DeletionOption[]>(() => {
     permissions: { canWrite: canWrite.value, canPurge: canPurge.value, purgeError: isSelection.value ? null : preflightError.value },
     // The open session of the bucket's node names its API, which runs the purge there.
     remote: current.nodeId !== null && !remoteBucket.value && !apiClient(),
-    nodeName: nodeName.value,
     selectionCount: ids.value.length,
   }).filter((option) => tableDeleteAllowed(current, option)).map((option) =>
     // The namespaces also explain a preflight that is still out or was refused.
@@ -235,12 +234,12 @@ const typedTarget = computed(() =>
 const typedOk = computed(
   () => selected.value?.tier !== 'typed-name' || typedName.value.trim() === typedTarget.value,
 )
+// A deleted file still takes its space, which the reversible choice says below its name.
 const quotaNote = computed(() => {
-  if (!selected.value || selected.value.irreversible || selected.value.id !== 'delete') return null
   const bytes = request.value?.bytes
   return bytes === undefined
-    ? 'Counts toward quota until permanent deletion'
-    : `${formatBytes(bytes)} still count toward quota until permanent deletion.`
+    ? 'Keeps counting toward the quota'
+    : `${formatBinary(bytes)} keep counting toward the quota`
 })
 // A whole file names no version, so this outcome asks for one before it runs.
 const picksVersion = computed(
@@ -260,7 +259,7 @@ const versionDetails = computed(() => {
         value:
           current.kind === 'marker' ? 'Delete marker' : current.isCurrent ? 'Current' : 'Older',
       },
-      ...(current.bytes === undefined ? [] : [{ label: 'Size', value: formatBytes(current.bytes) }]),
+      ...(current.bytes === undefined ? [] : [{ label: 'Size', value: formatBinary(current.bytes) }]),
     ]
   }
   const picked = picksVersion.value ? pickedVersion.value : null
@@ -268,7 +267,7 @@ const versionDetails = computed(() => {
   return [
     { label: 'Version', value: picked.versionId },
     { label: 'State', value: versionStateLabel(picked) },
-    ...(picked.size === undefined ? [] : [{ label: 'Size', value: formatBytes(picked.size) }]),
+    ...(picked.size === undefined ? [] : [{ label: 'Size', value: formatBinary(picked.size) }]),
     ...(picked.lastModified
       ? [{ label: 'Written', value: relativeTime(picked.lastModified.toISOString()) }]
       : []),
@@ -707,7 +706,7 @@ onUnmounted(() => {
         <DialogTitle :icon="Trash2" danger>{{ title }}</DialogTitle>
         <DialogDescription v-if="request">
           <span class="break-all font-mono text-xs">{{ request.bucket }}<template v-if="request.kind !== 'bucket'">/{{ requestLabel(request) }}</template></span>
-          on {{ nodeName }}.
+          on {{ nodeName }}
         </DialogDescription>
       </DialogHeader>
 
@@ -734,7 +733,7 @@ onUnmounted(() => {
             v-for="option in offered"
             :key="option.id"
             class="flex cursor-pointer gap-3 rounded-lg border px-3.5 py-3"
-            :class="option.disabledReason ? 'border-border bg-muted/30' : selected?.id === option.id ? 'border-chosen-edge bg-chosen' : 'border-border hover:bg-muted/40'"
+            :class="option.disabledReason ? 'border-border bg-muted/40' : selected?.id === option.id ? 'border-chosen-edge bg-chosen' : 'border-border bg-card hover:bg-muted/40'"
           >
             <input
               type="radio"
@@ -745,8 +744,9 @@ onUnmounted(() => {
               @change="selectedId = option.id"
             />
             <span class="min-w-0">
-              <span class="block font-medium text-foreground">{{ option.label }}</span>
-              <span class="block text-muted-foreground">{{ option.description }}</span>
+              <span class="block text-sm font-medium text-foreground">{{ option.label }}</span>
+              <span class="block text-[13px] leading-[18px] text-muted-foreground">{{ option.description }}</span>
+              <span v-if="option.id === 'delete'" class="block text-[13px] leading-[18px] text-muted-foreground">{{ quotaNote }}</span>
               <span v-if="option.disabledReason" class="mt-0.5 block text-destructive">{{ option.disabledReason }}</span>
             </span>
           </label>
@@ -808,7 +808,6 @@ onUnmounted(() => {
           :preflight="preflight"
           :preflight-busy="preflightBusy"
           :show-sync-removal="request.kind === 'bucket'"
-          :quota-note="quotaNote"
           :sync-applies="Boolean(props.syncApplies)"
           :source-status="sourceReferences.status.value"
           :source-error="sourceReferences.error.value"

@@ -43,8 +43,8 @@ describe('deletion options', () => {
     expect(ids()).toEqual(['delete', 'delete-version', 'delete-permanently'])
     // The file itself names no version, so this outcome has to ask for one.
     const single = deletionOptions(target()).find((option) => option.id === 'delete-version')
-    expect(single?.label).toBe('Delete one version permanently')
-    expect(single?.description).toContain('Permanently removes one selected version or deletion mark on')
+    expect(single?.label).toBe('Delete one version')
+    expect(single?.description).toBe('Cannot be undone')
   })
 
   it('offers restore instead of delete once the head is a marker', () => {
@@ -152,8 +152,8 @@ describe('deletion options', () => {
     for (const kind of KINDS) {
       for (const isCurrent of [true, false]) {
         for (const option of deletionOptions(target({ kind, isCurrent, counts: counts() }))) {
-          if (option.irreversible) expect(option.description).toContain('on this node')
-          else expect(option.description).not.toContain('Nothing brings')
+          if (option.irreversible) expect(option.description).toContain('Cannot be undone')
+          else expect(option.description).not.toContain('Cannot be undone')
         }
       }
     }
@@ -163,8 +163,8 @@ describe('deletion options', () => {
     const options = deletionOptions(target({ kind: 'version', isCurrent: false, bytes: 2048 }))
 
     expect(options[0].description).toContain('creates a new version')
-    expect(options[0].description).toContain('2\u00a0KiB')
-    expect(options[1].description).toContain('frees 2\u00a0KiB')
+    expect(options[0].description).toContain('2.0\u00a0KiB')
+    expect(options[1].description).toContain('Frees 2.0\u00a0KiB')
   })
 
   it('never offers an outcome twice or an empty set', () => {

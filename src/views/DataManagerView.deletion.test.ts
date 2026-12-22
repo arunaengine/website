@@ -136,7 +136,7 @@ describe('Data Manager version-aware deletion', () => {
       'new DeleteObjectCommand({ Bucket: bucket, Key: key, VersionId: versionId })',
     )
     const [marker] = deletionOptions({ kind: 'object', permissions: allowed, remote: false })
-    expect(marker.description).toContain('Can be restored from Include deleted')
+    expect(marker.description).toContain('Can be restored with Include deleted')
     expect(deleteDialog.template).not.toContain('ALL objects under it are permanently deleted.')
   })
 
@@ -581,7 +581,7 @@ describe('Data Manager deletion from the object row', () => {
 
     const confirm = element(
       root,
-      (node) => node.tag === 'button' && content(node).trim() === 'Delete' && !deleteItem(node),
+      (node) => node.tag === 'button' && content(node).trim() === 'Move to deleted files',
     )
     await click(confirm)
 

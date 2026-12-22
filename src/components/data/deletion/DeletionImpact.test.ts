@@ -52,7 +52,6 @@ async function render(overrides: Record<string, unknown> = {}): Promise<HostNode
       preflight: storagePreflight(0),
       preflightBusy: false,
       showSyncRemoval: true,
-      quotaNote: null,
       syncApplies: false,
       sourceStatus: 'loaded',
       sourceError: null,

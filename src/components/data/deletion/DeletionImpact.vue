@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // What the chosen deletion touches: the node's bounded inventory, the sync
-// relationships a bucket delete removes, datasets that reference the content,
-// source bindings, and the quota a delete marker does not free.
+// relationships a bucket delete removes, datasets that reference the content and
+// source bindings.
 import { computed } from 'vue'
 import CompactList from '@/components/ui/CompactList.vue'
 import Notice from '@/components/ui/Notice.vue'
@@ -15,8 +15,6 @@ const props = defineProps<{
   preflightBusy: boolean
   /** Bucket scope only: the relationships the delete would remove. */
   showSyncRemoval: boolean
-  /** Quota sentence for an option that only writes a delete marker. */
-  quotaNote: string | null
   syncApplies: boolean
   sourceStatus: 'unknown' | 'loading' | 'loaded' | 'error'
   sourceError: string | null
@@ -97,8 +95,6 @@ function inventoryRows(preflight: StorageDeletionPreflight) {
         <p v-else>No sync relationships will be removed.</p>
       </Notice>
     </template>
-
-    <Notice v-if="props.quotaNote" tone="info">{{ props.quotaNote }}</Notice>
 
     <DatasetReferencesPreflightPanel
       :preflight="props.backlinkPreflight"

@@ -117,11 +117,7 @@ const DialogStub = defineComponent({
   setup: (props, { slots }) => () => (props.open ? h('div', slots.default?.()) : null),
 })
 const PanelStub = (name: string) => defineComponent(() => () => h('section', name))
-// The impact panel renders the quota sentence the dialog computes for it.
-const ImpactStub = defineComponent({
-  props: { quotaNote: String },
-  setup: (props) => () => h('section', props.quotaNote ?? 'impact'),
-})
+const ImpactStub = PanelStub('impact')
 
 const LinkStub = defineComponent({
   inheritAttrs: false,
@@ -464,7 +460,7 @@ describe('delete dialog', () => {
       key: 'a.txt',
       bytes: 1024,
     })
-    expect(content(root)).toContain('1\u00a0KiB still count toward quota')
+    expect(content(root)).toContain('1.0\u00a0KiB keep counting toward the quota')
 
     await click(confirmButton(root))
 
@@ -1149,7 +1145,7 @@ describe('delete dialog for a bucket on another node', () => {
     const { root } = await open(request)
 
     expect(labels(root)).toEqual(['delete-permanently'])
-    expect(content(root)).toContain('this bucket on node node-far')
+    expect(content(root)).toContain('reef on node node-far')
   })
 
   it('drops a running delete when the session changes', async () => {

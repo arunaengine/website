@@ -140,6 +140,7 @@ const excludedForms = computed(() =>
   <section aria-label="Dataset references" class="space-y-2 border-t border-border-subtle pt-3 text-xs">
     <h4 class="flex items-center gap-1.5 font-medium text-foreground">
       Dataset references
+      <span v-if="preflight && !busy && !error && !referencesReported" class="font-normal text-muted-foreground">None found</span>
       <InfoHint v-if="preflight && coverageOk && !busy && !error" name="About dataset references" :label="coverageHint" />
     </h4>
     <Spinner
@@ -162,9 +163,6 @@ const excludedForms = computed(() =>
       <Notice v-if="partial" tone="warning" class="font-medium">
         Not every node answered. Datasets or remaining copies may be missing here.
       </Notice>
-      <p v-if="!referencesReported" class="text-muted-foreground">
-        None found
-      </p>
       <CompactList v-if="referenceRows.length" label="dataset reference" :items="referenceRows" />
       <p v-if="hiddenReferences" class="font-medium text-status-warn">
         Other restricted datasets reference this content
