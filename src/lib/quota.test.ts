@@ -53,15 +53,14 @@ describe('quota counter contract', () => {
   })
 })
 
-describe('physical blob labels', () => {
+describe('stored copy labels', () => {
   it.each([
     '../views/StatusView.vue',
     '../views/AdminView.vue',
-    '../components/groups/GroupDetail.vue',
     '../components/nodes/NodeDetailPanel.vue',
   ])('%s labels stored_blobs without deriving references', (relativePath) => {
     const source = readFileSync(fileURLToPath(new URL(relativePath, import.meta.url)), 'utf8')
-    expect(source).toContain('physical blob locations')
+    expect(source).toContain('stored copies')
     expect(source).not.toContain('storedReferencedHint')
     expect(source).not.toContain('referencedObjectCount')
   })

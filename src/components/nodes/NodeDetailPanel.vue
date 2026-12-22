@@ -99,7 +99,7 @@ defineProps<{
         <div>
           <dt class="type-label">Files</dt>
           <dd class="mt-0.5 font-mono text-xs tabular-nums text-foreground/90">{{ formatNumber(probe.usage.objects) }}</dd>
-          <dd class="mt-0.5 text-xs text-muted-foreground">{{ formatNumber(probe.usage.stored_blobs ?? 0) }} physical blob locations</dd>
+          <dd class="mt-0.5 text-xs text-muted-foreground">{{ formatNumber(probe.usage.stored_blobs ?? 0) }} stored copies</dd>
         </div>
         <div>
           <dt class="type-label">On disk</dt>
