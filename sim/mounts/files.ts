@@ -35,8 +35,8 @@ const PAGE = 256
 const CHALLENGE = 'aruna-nfs-host-enroll-v1'
 
 export const fileRoutes: Record<string, Handler> = {
-  // Every node takes SMB over its HTTPS tunnel.
-  'HEAD /data/vfs/smb/tunnel': (context) => (signedIn(context), new Response(null, { status: 204 })),
+  // The storage node has no HTTPS tunnel for SMB, as an older node, so both ways to connect can be seen.
+  'HEAD /data/vfs/smb/tunnel': (context) => (signedIn(context), new Response(null, { status: context.node.slug === 'n2' ? 404 : 204 })),
   'POST /data/nfs/hosts': enrollHost,
   'GET /data/nfs/hosts': (context) => page(context, ownHosts(context).map(hostView), 'host_id'),
   'PUT /data/nfs/hosts/{host_id}': rotateHost,
