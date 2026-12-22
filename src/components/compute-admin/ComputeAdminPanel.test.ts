@@ -45,6 +45,7 @@ const ComputeAdminPanel = compileClientComponent(new URL('./ComputeAdminPanel.vu
   '@/components/ui/SectionHeading.vue': moduleDefault(defineComponent({ props: ['title', 'count'], setup: (props, { slots }) => () => h('h3', [props.title, props.count, slots.actions?.()]) })),
   '@/components/ui/Badge.vue': moduleDefault(Passthrough),
   '@/components/ui/Notice.vue': moduleDefault(titled('div')),
+  '@/components/settings/SettingsFold.vue': moduleDefault(defineComponent({ props: { title: String, summary: String }, setup: (props, { slots }) => () => h('section', { 'data-fold': props.summary }, [props.title, slots.default?.()]) })),
   '@/components/ui/Button.vue': moduleDefault(ButtonStub),
   '@/components/ui/IconButton.vue': moduleDefault(defineComponent({ inheritAttrs: false, props: ['label'], setup: (props, { attrs }) => () => h('button', { ...attrs, 'aria-label': props.label }) })),
   '@/components/ui/EmptyState.vue': moduleDefault(titled('div')),

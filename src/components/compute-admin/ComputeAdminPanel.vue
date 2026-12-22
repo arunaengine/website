@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import SettingsFold from '@/components/settings/SettingsFold.vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
 import { computed, ref, watch } from 'vue'
 import Badge from '@/components/ui/Badge.vue'
@@ -149,11 +150,13 @@ function removeLink(index: number) {
   draft.value?.links.splice(index, 1)
 }
 
+// The override just added opens at once.
+const addedQuota = ref(-1)
 function addGroupQuota() {
   if (!draft.value) return
   const selected = new Set(draft.value.group_quotas.map((entry) => entry.group_id))
   const groupId = groupOptions.value.find((option) => !selected.has(option.value))?.value ?? ''
-  draft.value.group_quotas.push({ group_id: groupId, quota: emptyQuotaDraft() })
+  addedQuota.value = draft.value.group_quotas.push({ group_id: groupId, quota: emptyQuotaDraft() }) - 1
 }
 
 function removeGroupQuota(index: number) {
@@ -218,6 +221,27 @@ function quotaValue(value: number | undefined, kind: 'count' | 'bytes' | 'durati
   return formatNumber(value)
 }
 
+// What each folded part of the settings holds now.
+const filled = (value: string | number | undefined) => String(value ?? '').trim()
+const amount = (field: { value: string | number; unit: string } | undefined, suffix = '') => (field && filled(field.value) ? `${filled(field.value)}\u00a0${field.unit}${suffix}` : '')
+const linksSummary = computed(() => {
+  const count = draft.value?.links.length ?? 0
+  const base = amount(draft.value?.pessimistic_bandwidth, '/s')
+  return spaced([`${count} ${count === 1 ? 'link' : 'links'}`, base && `Default ${base}`])
+})
+const timingSummary = computed(() => spaced(TIMINGS.map((timing) => {
+  const value = amount(draft.value?.[timing.key])
+  return value && `${timing.label} ${value}`
+})))
+function quotaSummary(quota: ComputeConfigDraft['default_group_quota']): string {
+  const limits = (parts: string[]) => parts.filter(Boolean).join(', ') || 'no limit'
+  const count = (value: string | number | undefined, unit: string) => (filled(value) ? `${filled(value)} ${unit}` : '')
+  return spaced([
+    `Per group: ${limits([count(quota.max_jobs, 'runs'), count(quota.max_cpu_cores, 'CPU cores'), amount(quota.max_ram_bytes, ' RAM'), amount(quota.max_disk_bytes, ' disk')])}`,
+    `Per run: ${limits([amount(quota.max_job_walltime_ms), count(quota.max_job_cpu_cores, 'CPU cores'), amount(quota.max_job_ram_bytes, ' RAM'), amount(quota.max_job_disk_bytes, ' disk')])}`,
+  ])
+}
+
 // Nodes that reported in the same minute need no column for it.
 const observedTogether = computed(() => {
   const times = new Set((snapshots.value?.nodes ?? []).map((node) => formatDateTime(node.observed_at_ms)))
@@ -277,7 +301,7 @@ watch(
   <div v-else class="w-full min-w-0 space-y-8 px-4 py-6 sm:px-6">
     <!-- What runs now comes first; the switch acts at once, the settings below wait for Save. -->
     <section id="compute-snapshots" class="scroll-mt-24">
-      <SectionHeading title="Reserved on nodes" :icon="Activity" tone="indigo" :level="3" :info="`Approximate: each node reports on its own schedule.${observedTogether ? ` Observed ${observedTogether}.` : ''}`" />
+      <SectionHeading title="Reserved on nodes" :icon="Activity" :level="3" :info="`Approximate: each node reports on its own schedule.${observedTogether ? ` Observed ${observedTogether}.` : ''}`" />
       <ErrorPanel v-if="snapshotError" :message="snapshotError" @retry="loadSnapshots" />
       <template v-else-if="snapshots">
         <div class="surface divide-y divide-border-subtle" :aria-busy="snapshotLoading">
@@ -320,18 +344,17 @@ watch(
               </tr>
             </tbody>
           </table>
-          <EmptyState v-else compact bare :icon="Activity" tone="indigo" title="No node reports yet" />
+          <EmptyState v-else compact bare :icon="Activity" title="No node reports yet" />
 
           <label id="compute-drain" class="flex min-h-14 cursor-pointer items-center gap-3 px-5 py-3">
-            <IconTile :icon="ServerCog" tone="indigo" size="sm" />
+            <IconTile :icon="ServerCog" size="sm" />
             <span class="min-w-0 flex-1">
               <span class="flex items-center gap-1.5 text-sm font-medium text-foreground">
-                {{ snapshots.operator_draining ? 'Draining' : 'Accept new runs' }}
-                <InfoHint label="For this node. Current and queued work continues either way." name="About accepting new runs" />
+                {{ snapshots.operator_draining ? 'Draining' : 'Accept new runs' }}{{ thisNode ? ` on ${thisNode}` : '' }}
+                <InfoHint label="Only this node. Current and queued work continues either way." name="About accepting new runs" />
               </span>
               <span v-if="drainError" class="block text-[13px] leading-[18px] text-destructive">{{ drainError }}</span>
               <span v-else-if="drainMessage" class="block text-[13px] leading-[18px] text-status-ok">{{ drainMessage }}</span>
-              <span v-else-if="thisNode" class="block type-secondary">{{ thisNode }}</span>
             </span>
             <!-- On while the node accepts work, as the node table above says. -->
             <Switch :checked="!snapshots.operator_draining" :disabled="drainBusy" aria-label="Accept new compute work on this node" @update:checked="(accepting: boolean) => setDrain(!accepting)" />
@@ -392,12 +415,7 @@ watch(
     <section v-else-if="draft">
       <SectionHeading title="Compute settings" :icon="SlidersHorizontal" :level="3" />
       <div class="surface divide-y divide-border-subtle">
-        <section id="compute-links" class="scroll-mt-24">
-          <div class="flex min-h-14 items-center gap-3 px-5 pt-3">
-            <IconTile :icon="Network" size="sm" />
-            <h4 class="type-card-title flex-1">Bandwidth links</h4>
-            <Button size="sm" variant="outline" @click="addLink"><Plus class="h-3.5 w-3.5" /> Add link</Button>
-          </div>
+        <SettingsFold id="compute-links" class="scroll-mt-24" title="Bandwidth links" :icon="Network" :summary="linksSummary">
           <ul class="divide-y divide-border-subtle" aria-label="Bandwidth links">
             <li v-if="draft.links.length" class="link-row py-2 type-label max-sm:hidden!" aria-hidden="true"><span>From</span><span /><span>To</span><span>Bandwidth</span></li>
             <li v-for="(link, index) in draft.links" :key="index" class="link-row py-2.5">
@@ -416,32 +434,25 @@ watch(
               <span class="text-sm font-medium text-foreground col-span-3">Default bandwidth</span>
               <AmountField v-model="draft.pessimistic_bandwidth" class="max-sm:col-span-3 sm:mr-10" :units="bandwidthUnitOptions" label="Default bandwidth" />
             </li>
+            <li class="px-5 py-3"><Button size="sm" variant="outline" @click="addLink"><Plus class="h-3.5 w-3.5" /> Add link</Button></li>
           </ul>
           <datalist id="compute-locations">
             <option v-for="location in knownLocations" :key="location" :value="location" />
           </datalist>
-        </section>
+        </SettingsFold>
 
-        <section id="compute-timing" class="scroll-mt-24">
-          <div class="flex min-h-14 items-center gap-3 px-5 pt-3">
-            <IconTile :icon="Clock" size="sm" />
-            <h4 class="type-card-title">Timing</h4>
-          </div>
+        <SettingsFold id="compute-timing" class="scroll-mt-24" title="Timing" :icon="Clock" :summary="timingSummary">
           <div class="divide-y divide-border-subtle">
             <div v-for="timing in TIMINGS" :key="timing.key" class="flex items-center justify-between gap-x-4 px-5 py-2.5">
               <span class="flex items-center gap-1.5 text-sm font-medium text-foreground">{{ timing.label }} <InfoHint v-if="timing.info" :label="timing.info" :name="`About ${timing.label}`" /></span>
               <AmountField v-model="draft[timing.key]" class="w-48 shrink-0 max-sm:w-40" :units="DURATION_UNITS" :label="timing.label" />
             </div>
           </div>
-        </section>
+        </SettingsFold>
 
-        <section id="compute-quotas" class="scroll-mt-24">
-          <div class="flex min-h-14 items-center gap-3 px-5 pt-3">
-            <IconTile :icon="Gauge" tone="navy" size="sm" />
-            <h4 class="type-card-title">Default quotas</h4>
-          </div>
+        <SettingsFold id="compute-quotas" class="scroll-mt-24" title="Default quotas" :icon="Gauge" :summary="quotaSummary(draft.default_group_quota)">
           <ComputeQuotaFields v-model="draft.default_group_quota" />
-        </section>
+        </SettingsFold>
 
         <section id="compute-overrides" class="scroll-mt-24">
           <div class="flex min-h-14 items-center gap-3 px-5 py-3">
@@ -450,13 +461,13 @@ watch(
             <span v-if="!draft.group_quotas.length" class="type-secondary max-sm:hidden">None</span>
             <Button size="sm" variant="outline" @click="addGroupQuota"><Plus class="h-3.5 w-3.5" /> Add override</Button>
           </div>
-          <div v-for="(entry, index) in draft.group_quotas" :key="index" class="divide-y divide-border-subtle border-t border-border-subtle">
-            <div class="flex items-center justify-between gap-2 px-5 py-3">
+          <SettingsFold v-for="(entry, index) in draft.group_quotas" :key="index" class="border-t border-border-subtle" :title="entry.group_id ? groupName(entry.group_id) : `Override ${index + 1}`" :icon="Users" :summary="quotaSummary(entry.quota)" :start-open="addedQuota === index">
+            <div class="flex items-center justify-between gap-2 px-5 pt-4">
               <SearchableSelect v-model="entry.group_id" :options="groupOptions" placeholder="Select group" class="max-w-sm flex-1" :aria-label="`Group for quota override ${index + 1}`" />
               <IconButton :label="`Remove quota override ${index + 1}`" class="text-muted-foreground" @click="removeGroupQuota(index)"><Trash2 class="size-4" /></IconButton>
             </div>
             <ComputeQuotaFields v-model="entry.quota" />
-          </div>
+          </SettingsFold>
         </section>
 
         <!-- The foot follows the page while something is unsaved. -->
