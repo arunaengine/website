@@ -864,7 +864,7 @@ const runTarget = computed(() => {
             <Spinner v-if="studio.validating.value" class="size-3.5" /><component :is="checkWord.icon" v-else class="size-3.5" :class="checkWord.look" /> Check<span class="sr-only">, {{ checkWord.text }}</span>
           </Button>
           <Button v-if="canWrite && !removed" size="sm" :disabled="studio.saving.value || !studio.dirty.value || (isNew && !groupId) || blocked" @click="save">
-            <Spinner v-if="studio.saving.value" class="size-3.5" /><Save v-else class="size-3.5" /> <span>Save<span class="max-sm:sr-only"> version</span></span>
+            <Spinner v-if="studio.saving.value" class="size-3.5" /><Save v-else class="size-3.5 max-sm:hidden" /> <span>Save<span class="max-sm:sr-only"> version</span></span>
           </Button>
           <DropdownMenu>
             <DropdownMenuTrigger as-child>
