@@ -195,7 +195,7 @@ function reset() {
 
 <template>
   <div class="flex min-h-0 flex-1 flex-col gap-4">
-    <div class="scrollbar-thin min-h-0 flex-1 space-y-4 overflow-y-auto pr-1">
+    <div class="scrollbar-thin min-h-0 flex-1 space-y-4 overflow-y-auto">
       <fieldset v-if="!activeJobId" :disabled="Boolean(busy)" class="min-w-0 space-y-4">
         <div
           class="rounded-xl border-2 border-dashed p-6 text-center transition-colors"
@@ -222,10 +222,9 @@ function reset() {
             v-model:prefix="prefix"
             v-model:node-id="nodeId"
             :active="props.active"
-            @navigate="emit('close')"
           >
             <div>
-              <label class="text-xs font-medium text-foreground">Dataset path</label>
+              <label class="flex h-5 items-center text-xs font-medium text-foreground">Dataset path</label>
               <Input v-model="documentPath" placeholder="datasets/my-dataset" class="mt-1" />
             </div>
           </TransferTarget>
@@ -234,9 +233,6 @@ function reset() {
           <Switch :checked="isPublic" aria-label="Publish the imported dataset" @update:checked="isPublic = $event" />
           <span class="text-xs text-foreground">Make the imported dataset public</span>
         </div>
-        <p class="text-xs text-muted-foreground">
-          Private upload, then background extraction. Requires bucket and group write access.
-        </p>
       </fieldset>
 
       <section v-else class="space-y-3">
@@ -254,7 +250,7 @@ function reset() {
       </p>
     </div>
 
-    <DialogFooter>
+    <DialogFooter class="-mx-6 -mb-6 border-t border-border-subtle px-6 py-3 shadow-none">
       <Button variant="outline" @click="emit('close')">Close</Button>
       <Button v-if="activeJobId && terminal" variant="outline" @click="reset">Import another</Button>
       <Button v-if="!activeJobId" :disabled="!importReady || Boolean(busy)" @click="startImport">

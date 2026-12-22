@@ -314,12 +314,8 @@ watch(sessionEpoch, () => {
 
 <template>
   <div class="flex min-h-0 flex-1 flex-col gap-4">
-    <div class="scrollbar-thin min-h-0 flex-1 space-y-4 overflow-y-auto pr-1">
+    <div class="scrollbar-thin min-h-0 flex-1 space-y-4 overflow-y-auto">
       <template v-if="!activeJobId">
-        <p class="text-xs text-muted-foreground">
-          Name a published record by its DOI, link or id, or search for it, and import it as a new dataset.
-          Its DOIs stay with the dataset.
-        </p>
         <div class="grid gap-3 sm:grid-cols-2">
           <TransferTarget
             v-model:group-id="groupId"
@@ -327,10 +323,9 @@ watch(sessionEpoch, () => {
             v-model:prefix="prefix"
             v-model:node-id="nodeId"
             :active="props.active"
-            @navigate="emit('close')"
           >
             <div>
-              <label class="text-xs font-medium text-foreground">Repository</label>
+              <label class="flex h-5 items-center text-xs font-medium text-foreground">Repository</label>
               <Select
                 v-if="connectorOptions.length"
                 v-model="connectorId"
@@ -339,7 +334,7 @@ watch(sessionEpoch, () => {
                 aria-label="Repository"
                 class="mt-1"
               />
-              <p v-else-if="!groupId" class="mt-2 text-xs text-muted-foreground">Choose a group</p>
+              <p v-else-if="!groupId" class="mt-2 text-xs text-muted-foreground">Choose a group in the top bar</p>
               <p v-else-if="kindsError" class="mt-2 text-xs text-destructive">{{ kindsError }}</p>
               <p v-else-if="connectorsError" class="mt-2 text-xs text-destructive">{{ connectorsError }}</p>
               <Spinner v-else-if="connectorsLoading || !repositoryConnectors" show-label label="Loading repositories…" class="mt-2 flex text-xs" />
@@ -465,7 +460,7 @@ watch(sessionEpoch, () => {
       <p v-if="submitError" role="alert" class="text-xs text-destructive">{{ submitError }}</p>
     </div>
 
-    <DialogFooter>
+    <DialogFooter class="-mx-6 -mb-6 border-t border-border-subtle px-6 py-3 shadow-none">
       <Button variant="outline" @click="emit('close')">Close</Button>
       <Button v-if="activeJobId && terminal" variant="outline" @click="reset">Import another</Button>
       <Button v-if="!activeJobId" :disabled="!ready || busy" @click="startImport">

@@ -10,6 +10,7 @@ import Spinner from '@/components/ui/Spinner.vue'
 import { useRepositorySearch } from '@/composables/useRepository'
 import type { RepositoryHit } from '@/lib/repository'
 import { Search } from '@lucide/vue'
+import { spaced } from '@/lib/utils'
 
 const props = defineProps<{ groupId: string; connectorId: string; selectedId?: string }>()
 const emit = defineEmits<{ (e: 'pick', hit: RepositoryHit): void }>()
@@ -19,7 +20,7 @@ const { query, page, hits, total, pageCount, hasNext, loading, error, idle, run 
 </script>
 
 <template>
-  <div class="space-y-2 rounded-md border border-border p-2">
+  <div class="space-y-2 rounded-lg border border-border p-3">
     <div class="relative">
       <Search class="pointer-events-none absolute left-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
       <Input v-model="query" class="pl-7 text-xs" placeholder="Search published records" aria-label="Search published records" />
@@ -28,14 +29,14 @@ const { query, page, hits, total, pageCount, hasNext, loading, error, idle, run 
       <p class="text-xs text-destructive">{{ error }}</p>
       <Button variant="ghost" size="sm" @click="run">Retry</Button>
     </div>
-    <p v-else-if="idle" class="text-xs text-muted-foreground">Type words to search the repository.</p>
+    <p v-else-if="idle" class="text-xs text-muted-foreground">Type to search</p>
     <Spinner v-else-if="loading" show-label label="Searching…" class="flex text-xs" />
-    <EmptyState v-else-if="!hits.length" compact title="No matching records." />
+    <EmptyState v-else-if="!hits.length" compact title="No matching records" />
     <template v-else>
       <p class="text-xs text-muted-foreground">
         {{ total === null ? `${hits.length} records on this page` : `${total} records` }}
       </p>
-      <ul class="max-h-60 space-y-1 overflow-y-auto">
+      <ul class="space-y-1">
         <li v-for="hit in hits" :key="hit.id">
           <button
             type="button"
@@ -46,7 +47,7 @@ const { query, page, hits, total, pageCount, hasNext, loading, error, idle, run 
           >
             <span class="block text-sm font-medium text-foreground">{{ hit.title }}</span>
             <span class="block text-xs text-muted-foreground">
-              {{ [hit.date, hit.creators.slice(0, 3).join('; '), hit.doi || hit.id].filter(Boolean).join(' · ') }}
+              {{ spaced([hit.date, hit.creators.slice(0, 3).join('; '), hit.doi || hit.id]) }}
             </span>
           </button>
           <ExternalLink v-if="hit.url" :href="hit.url" label="Open in the repository" class="ml-2 text-xs" />

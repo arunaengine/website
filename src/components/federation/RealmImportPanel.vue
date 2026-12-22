@@ -82,9 +82,8 @@ onBeforeUnmount(() => flow.reset())
 
 <template>
   <div class="flex min-h-0 flex-1 flex-col gap-4">
-    <div class="scrollbar-thin min-h-0 flex-1 space-y-4 overflow-y-auto pr-1">
+    <div class="scrollbar-thin min-h-0 flex-1 space-y-4 overflow-y-auto">
       <template v-if="phase !== 'started'">
-        <p class="text-xs text-muted-foreground">Bring a dataset here from a realm you can sign in to.</p>
         <div>
           <p class="text-xs font-medium text-foreground">Source realm</p>
           <div v-if="home && !choosingRealm" class="mt-1 flex items-center gap-2">
@@ -102,10 +101,9 @@ onBeforeUnmount(() => flow.reset())
             v-model:prefix="prefix"
             v-model:node-id="nodeId"
             :active="props.active"
-            @navigate="emit('close')"
           >
             <div>
-              <label class="text-xs font-medium text-foreground" for="realm-import-path">Dataset path</label>
+              <label class="flex h-5 items-center text-xs font-medium text-foreground" for="realm-import-path">Dataset path</label>
               <Input id="realm-import-path" v-model="documentPath" placeholder="datasets/my-dataset" class="mt-1" />
             </div>
           </TransferTarget>
@@ -124,7 +122,7 @@ onBeforeUnmount(() => flow.reset())
       </section>
     </div>
 
-    <DialogFooter>
+    <DialogFooter class="-mx-6 -mb-6 border-t border-border-subtle px-6 py-3 shadow-none">
       <Button variant="outline" @click="emit('close')">Close</Button>
       <template v-if="phase === 'failed' && canRetry">
         <Button variant="outline" @click="start">Import metadata only</Button>

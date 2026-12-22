@@ -39,7 +39,6 @@ const TransferTarget = compileClientComponent(new URL('./TransferTarget.vue', im
   '@/components/ui/Input.vue': moduleDefault(Input),
   '@/components/ui/NodeLabel.vue': moduleDefault(defineComponent({ props: { nodeId: String }, setup: (props) => () => h('span', `on ${props.nodeId}`) })),
   '@/components/compute/workflows/BucketChooser.vue': moduleDefault(Chooser),
-  '@/components/groups/GroupSelect.vue': moduleDefault(Empty),
   '@/components/data/ObjectBrowserPanel.vue': moduleDefault(Empty),
   '@/composables/useAruna': {
     useAruna: () => ({ groups: ref([{ id: 'g1', name: 'Lab' }]), searchBuckets, sessionEpoch: ref(0) }),
@@ -70,13 +69,15 @@ function mountTarget() {
 }
 
 describe('TransferTarget', () => {
-  it('starts with the group of the top bar and keeps one chosen before', async () => {
+  it('takes the group of the top bar, also over one chosen before', async () => {
     const chosen: string[] = []
     const mount = (groupId: string) => mountApp(defineComponent(() => () => h(TransferTarget, { active: true, groupId, bucket: '', nodeId: null, prefix: '', 'onUpdate:groupId': (value: string) => chosen.push(value) })))
     ;(await mount('')).app.unmount()
     expect(chosen).toEqual(['g1'])
-    ;(await mount('g2')).app.unmount()
-    expect(chosen).toEqual(['g1'])
+    const { root, app } = await mount('g2')
+    app.unmount()
+    expect(chosen).toEqual(['g1', 'g1'])
+    expect(content(root)).not.toContain('Choose a group')
   })
 
   it('takes a chosen bucket with its node and picks none of several for the user', async () => {

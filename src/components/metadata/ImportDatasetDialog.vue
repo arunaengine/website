@@ -28,7 +28,7 @@ const repositoryAvailable = computed(
 )
 
 const sources = computed(() => [
-  { value: 'archive' as const, icon: FileArchive, tone: 'royal' as const, title: 'RO-Crate archive', text: '.zip or .eln' },
+  { value: 'archive' as const, icon: FileArchive, tone: 'royal' as const, title: 'RO-Crate archive', text: 'From your computer' },
   ...(repositoryAvailable.value
     ? [{ value: 'repository' as const, icon: Library, tone: 'aqua' as const, title: 'Repository', text: 'Zenodo and others' }]
     : []),
@@ -48,7 +48,7 @@ watch(repositoryAvailable, (available) => {
   <Dialog v-model:open="open">
     <DialogContent class="flex max-h-[88vh] max-w-2xl flex-col">
       <DialogHeader>
-        <DialogTitle class="flex items-center gap-2"><Import class="h-4 w-4 text-primary" /> Import dataset</DialogTitle>
+        <DialogTitle :icon="Import">Import dataset</DialogTitle>
         <DialogDescription class="sr-only">Choose where the dataset comes from.</DialogDescription>
       </DialogHeader>
       <div role="radiogroup" aria-label="Source" class="grid gap-3 sm:grid-cols-3">

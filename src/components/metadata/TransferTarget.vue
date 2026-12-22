@@ -1,12 +1,11 @@
 <script setup lang="ts">
 // Group, bucket and key prefix of a transfer target. The fields render as
-// siblings inside the host's grid; the default slot sits after the group.
+// siblings inside the host's grid; the default slot sits before the folder.
 import { computed, ref, useId, watch } from 'vue'
 import Button from '@/components/ui/Button.vue'
 import Input from '@/components/ui/Input.vue'
 import NodeLabel from '@/components/ui/NodeLabel.vue'
 import BucketChooser from '@/components/compute/workflows/BucketChooser.vue'
-import GroupSelect from '@/components/groups/GroupSelect.vue'
 import ObjectBrowserPanel from '@/components/data/ObjectBrowserPanel.vue'
 import { useAruna } from '@/composables/useAruna'
 import { exactBuckets } from '@/composables/useBucketCount'
@@ -16,10 +15,9 @@ import { useRealmNodes } from '@/composables/useRealmNodes'
 import { useS3 } from '@/composables/useS3'
 import { errorMessage } from '@/lib/utils'
 import { isHiddenBucket } from '@/lib/workspaces'
-import { FolderPlus, FolderTree } from '@lucide/vue'
+import { FolderPlus, FolderTree, Package } from '@lucide/vue'
 
 const props = defineProps<{ active: boolean }>()
-const emit = defineEmits<{ (e: 'navigate'): void }>()
 const groupId = defineModel<string>('groupId', { required: true })
 const bucket = defineModel<string>('bucket', { required: true })
 const prefix = defineModel<string>('prefix', { required: true })
@@ -29,7 +27,7 @@ const nodeId = defineModel<string | null>('nodeId', { default: null })
 const { groups, searchBuckets, sessionEpoch } = useAruna()
 const { isTarget, isLocalNode } = useRealmNodes()
 const uid = useId()
-const groupOptions = computed(() => groups.value.map((group) => ({ value: group.id, label: group.name })))
+const groupName = computed(() => groups.value.find((group) => group.id === groupId.value)?.name ?? 'None')
 
 const s3 = useS3()
 const shortcuts = useBucketShortcuts()
@@ -69,9 +67,9 @@ async function useTyped() {
   }
 }
 
-// The target starts with the group of the top bar; another one may be chosen here.
-watch(() => props.active, (active) => {
-  if (active && !groupId.value && groups.value.some((group) => group.id === activeGroupId.value)) groupId.value = activeGroupId.value!
+// The target belongs to the group of the top bar, also when that changes meanwhile.
+watch([() => props.active, activeGroupId], ([active]) => {
+  if (active && groups.value.some((group) => group.id === activeGroupId.value)) groupId.value = activeGroupId.value!
 }, { immediate: true })
 
 // Prefer the last browsed bucket of this group that the nodes still hold, then the only one. A node
@@ -106,11 +104,6 @@ const browseHint = computed(() => {
   if (!s3.endpoint.value) return 'This node advertises no S3 endpoint, so folders cannot be browsed.'
   if (authRejected.value) return 'Your S3 credentials were rejected, so the target cannot be browsed.'
   return null
-})
-
-const targetPath = computed(() => {
-  const folder = prefix.value.trim().replace(/^\/+|\/+$/g, '')
-  return `s3://${bucket.value.trim() || 'bucket'}/${folder ? `${folder}/` : ''}`
 })
 
 const segmentInvalid = computed(() => {
@@ -156,21 +149,13 @@ watch(
 </script>
 
 <template>
-  <div>
-    <label class="text-xs font-medium text-foreground">Group</label>
-    <GroupSelect
-      v-model="groupId"
-      :options="groupOptions"
-      placeholder="Choose a group"
-      class="mt-1"
-      @navigate="emit('navigate')"
-    />
-  </div>
-  <slot />
+  <!-- The top bar chooses the group. -->
+  <p class="text-sm sm:col-span-2"><span class="mr-3 text-muted-foreground">Group</span><span class="font-medium text-foreground">{{ groupName }}</span></p>
   <div class="sm:col-span-2" role="group" :aria-labelledby="`${uid}-target`">
     <p :id="`${uid}-target`" class="text-xs font-medium text-foreground">Target bucket</p>
-    <div v-if="bucket" class="mt-1 flex items-center gap-2 text-xs">
-      <span class="min-w-0 flex-1 truncate font-mono text-foreground">{{ bucket }}</span>
+    <div v-if="bucket" class="mt-1 flex items-center gap-3 rounded-lg border border-border px-3 py-2 text-sm">
+      <Package class="size-4 shrink-0 text-primary" aria-hidden="true" />
+      <span class="min-w-0 flex-1 truncate font-medium text-foreground" :title="bucket">{{ bucket }}</span>
       <NodeLabel v-if="nodeId" :node-id="nodeId" size="sm" class="shrink-0" />
       <Button variant="outline" size="sm" @click="choose({ bucket: '', nodeId: null })">Change</Button>
     </div>
@@ -182,10 +167,11 @@ watch(
       </div>
       <p v-if="typedError" class="text-xs text-destructive">{{ typedError }}</p>
     </div>
-    <p v-else class="mt-1 text-xs text-muted-foreground">Choose a group</p>
+    <p v-else class="mt-1 text-xs text-muted-foreground">Choose a group in the top bar</p>
   </div>
+  <slot />
   <div>
-    <div class="flex items-center justify-between gap-2">
+    <div class="flex h-5 items-center justify-between gap-2">
       <label :for="`${uid}-prefix`" class="text-xs font-medium text-foreground">Folder</label>
       <Button
         v-if="canBrowse && !authRejected && bucket"
@@ -197,7 +183,7 @@ watch(
         <FolderTree class="size-3" /> {{ browserOpen ? 'Hide folders' : 'Browse folders' }}
       </Button>
     </div>
-    <Input :id="`${uid}-prefix`" v-model="prefix" placeholder="optional/folder" class="mt-1" />
+    <Input :id="`${uid}-prefix`" v-model="prefix" placeholder="Top of the bucket" class="mt-1" />
   </div>
 
   <div v-if="browserOpen && canBrowse && bucket" class="space-y-2 rounded-md border border-border p-2 sm:col-span-2">
@@ -217,8 +203,5 @@ watch(
     </div>
   </div>
 
-  <p v-if="bucket" class="text-xs text-muted-foreground sm:col-span-2">
-    Destination <code class="rounded bg-muted px-1 font-mono">{{ targetPath }}</code>
-    <template v-if="browseHint"> · {{ browseHint }}</template>
-  </p>
+  <p v-if="bucket && browseHint" class="text-xs text-muted-foreground sm:col-span-2">{{ browseHint }}</p>
 </template>
