@@ -378,10 +378,9 @@ const here = computed(() => (localNodeId.value ? displayName(localNodeId.value) 
 // Columns on a wide screen; on a phone both ends of a link stand below each other, each with its name.
 const GRID =
   'max-sm:flex max-sm:flex-wrap sm:grid sm:grid-cols-[minmax(0,1fr)_1rem_minmax(0,1.2fr)_minmax(0,1.4fr)_6rem_6rem] items-center gap-2'
-const ROW = 'border-b border-border-subtle py-2 last:border-b-0'
+const ROW = 'border-b border-border-subtle py-2 last:border-b-0 sm:min-h-[45px] sm:py-1.5'
 const FOOT = 'flex min-h-14 items-center gap-3 border-t border-border-subtle px-5 py-2.5'
 const END = 'mb-0.5 block type-label sm:hidden'
-const EDIT = 'h-7 px-2.5'
 </script>
 
 <template>
@@ -402,9 +401,9 @@ const EDIT = 'h-7 px-2.5'
         class="surface mb-4 overflow-hidden"
         :data-testid="`storage-${backend.backend_id}`"
       >
-        <div class="flex items-center gap-3 px-5 py-3">
+        <div class="flex items-center gap-3 px-5 py-3 max-sm:flex-wrap">
           <IconTile :icon="HardDrive" size="sm" />
-          <div class="min-w-0">
+          <div class="min-w-0 flex-1">
             <p class="flex flex-wrap items-center gap-x-3">
               <span class="text-sm font-medium text-foreground">{{ backend.name }}</span>
               <span class="text-[13px] text-muted-foreground">{{ kindLabel(backend) }}</span>
@@ -412,18 +411,12 @@ const EDIT = 'h-7 px-2.5'
             </p>
             <p class="truncate type-secondary">{{ backend.public_config.endpoint ?? storeName(backend) }}</p>
           </div>
-          <span class="flex-1" />
-          <Button
-            v-if="canAdmin"
-            variant="outline"
-            size="sm"
-            :class="EDIT"
-            :disabled="writesDisabled"
-            :title="offline ?? 'Connection settings'"
-            @click="openStorage(backend)"
-          >
-            Edit
-          </Button>
+          <div v-if="canAdmin" class="flex shrink-0 items-center gap-2 max-sm:w-full max-sm:pl-11">
+            <Button v-if="!backend.disabled" variant="outline" size="sm" :disabled="writesDisabled" :title="offline" @click="openLink(backend)">
+              <Plus class="size-3.5" /> {{ backend.kind === 'fs' ? 'Link a folder' : 'Link S3 bucket' }}
+            </Button>
+            <Button variant="outline" size="sm" :disabled="writesDisabled" :title="offline ?? 'Connection settings'" @click="openStorage(backend)">Edit</Button>
+          </div>
         </div>
 
         <div v-if="rowsOf(backend.backend_id).length" class="border-t border-border-subtle px-5 py-1.5 text-[13px]">
@@ -441,7 +434,7 @@ const EDIT = 'h-7 px-2.5'
                 </RouterLink>
                 <BucketJobLabel v-if="row.entry.job" :job="row.entry.job" />
               </span>
-              <ArrowRight class="size-3.5 text-muted-foreground" aria-label="Stored in" />
+              <ArrowRight class="size-3.5 text-muted-foreground max-sm:rotate-90" aria-label="Stored in" />
               <span class="min-w-0 font-mono text-xs [overflow-wrap:anywhere] max-sm:flex-1"><span :class="[END, 'font-sans']">{{ backend.kind === 'fs' ? 'Folder' : 'S3 bucket' }}</span>{{ bucketPlace(row.entry) }}</span>
               <span class="truncate text-muted-foreground max-sm:basis-full"><span class="sm:hidden">Upload names: </span>Automatic</span>
               <span class="text-muted-foreground" title="Not linked for syncing">No sync</span><span />
@@ -509,19 +502,7 @@ const EDIT = 'h-7 px-2.5'
             <span class="block text-sm font-medium text-foreground">New buckets</span>
             <span class="flex flex-wrap gap-x-4 type-secondary"><span class="font-mono text-xs leading-[18px] [overflow-wrap:anywhere]">{{ newBucketsRow(backend).where }}</span><span>Upload names: {{ newBucketsRow(backend).names }}</span></span>
           </span>
-          <Button v-if="canAdmin" variant="outline" size="sm" :class="EDIT" title="Change where new buckets are stored" aria-label="Change where new buckets are stored" @click="newBucketsDialog = true">Change</Button>
-        </div>
-        <div v-if="canAdmin && !backend.disabled" class="border-t border-border-subtle px-5 py-2">
-          <Button
-            variant="ghost"
-            size="sm"
-            class="-ml-3 text-muted-foreground"
-            :disabled="writesDisabled"
-            :title="offline"
-            @click="openLink(backend)"
-          >
-            <Plus class="size-3.5" /> {{ backend.kind === 'fs' ? 'Link a folder' : 'Link S3 bucket' }}
-          </Button>
+          <Button v-if="canAdmin" variant="outline" size="sm" title="Change where new buckets are stored" aria-label="Change where new buckets are stored" @click="newBucketsDialog = true">Change</Button>
         </div>
       </section>
 
@@ -551,7 +532,7 @@ const EDIT = 'h-7 px-2.5'
                 </RouterLink>
                 <BucketJobLabel v-if="row.entry.job" :job="row.entry.job" />
               </span>
-              <ArrowRight class="size-3.5 text-muted-foreground" aria-label="Stored" />
+              <ArrowRight class="size-3.5 text-muted-foreground max-sm:rotate-90" aria-label="Stored" />
               <span class="min-w-0 max-sm:flex-1"><span :class="END">Stored on</span>{{ here }}</span>
               <span class="truncate text-muted-foreground max-sm:basis-full"><span class="sm:hidden">Upload names: </span>Automatic</span>
               <span /><span />
@@ -561,7 +542,7 @@ const EDIT = 'h-7 px-2.5'
         <div v-if="!defaultId" :class="FOOT" data-testid="new-buckets-row">
           <IconTile :icon="Package" size="sm" />
           <span class="min-w-0 flex-1"><span class="block text-sm font-medium text-foreground">New buckets</span><span class="block type-secondary">Stored on {{ here }}</span></span>
-          <Button v-if="canAdmin" variant="outline" size="sm" :class="EDIT" title="Change where new buckets are stored" aria-label="Change where new buckets are stored" @click="newBucketsDialog = true">Change</Button>
+          <Button v-if="canAdmin" variant="outline" size="sm" title="Change where new buckets are stored" aria-label="Change where new buckets are stored" @click="newBucketsDialog = true">Change</Button>
         </div>
       </section>
       <Button v-if="bucketsNext" variant="outline" size="sm" class="mt-2" :disabled="loadingMore" @click="moreBucketsPage">
