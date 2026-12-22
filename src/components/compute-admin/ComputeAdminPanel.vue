@@ -8,6 +8,7 @@ import RefreshButton from '@/components/ui/RefreshButton.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import ErrorPanel from '@/components/ui/ErrorPanel.vue'
 import Input from '@/components/ui/Input.vue'
+import NodeLabel from '@/components/ui/NodeLabel.vue'
 import SearchableSelect from '@/components/ui/SearchableSelect.vue'
 import Select from '@/components/ui/Select.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
@@ -245,16 +246,8 @@ watch(
     </div>
 
     <div v-else class="w-full px-4 sm:px-6 py-6">
-      <div class="grid gap-4 lg:grid-cols-[260px_minmax(0,1fr)]">
-        <nav class="flex flex-wrap gap-1 text-sm lg:sticky lg:flex-col lg:top-20 lg:self-start">
-          <a href="#compute-links" class="rounded-md bg-primary/5 px-3 py-2 font-medium text-primary">Bandwidth links</a>
-          <a href="#compute-quotas" class="rounded-md px-3 py-2 text-muted-foreground hover:bg-muted hover:text-foreground">Group quotas</a>
-          <a href="#compute-snapshots" class="rounded-md px-3 py-2 text-muted-foreground hover:bg-muted hover:text-foreground">Snapshots</a>
-          <a href="#compute-drain" class="rounded-md px-3 py-2 text-muted-foreground hover:bg-muted hover:text-foreground">Drain</a>
-        </nav>
-
         <div class="min-w-0 space-y-6">
-          <div class="flex justify-end">
+          <div class="-mb-2 flex justify-end">
             <RefreshButton :busy="reloadSpinning" label="Reload" @click="onReloadAll" />
           </div>
 
@@ -376,7 +369,7 @@ watch(
                         A group override replaces the realm default wholesale; omitted dimensions stay unbounded and are not merged from the default.
                       </p>
                     </div>
-                    <Button size="sm" variant="outline" @click="addGroupQuota"><Plus class="h-3.5 w-3.5" /> Add override</Button>
+                    <Button v-if="draft.group_quotas.length" size="sm" variant="outline" @click="addGroupQuota"><Plus class="h-3.5 w-3.5" /> Add override</Button>
                   </div>
                   <div v-if="draft.group_quotas.length" class="mt-4 space-y-3">
                     <div v-for="(entry, index) in draft.group_quotas" :key="index" class="rounded-lg border border-border bg-background p-4">
@@ -442,7 +435,7 @@ watch(
                     <tbody class="divide-y divide-border-subtle">
                       <tr v-for="node in snapshots.nodes" :key="node.node_id">
                         <td class="px-3 py-2">
-                          <div class="font-mono" :title="node.node_id">{{ truncateMiddle(node.node_id) }}</div>
+                          <NodeLabel :node-id="node.node_id" size="sm" />
                           <div class="mt-0.5 text-xs text-muted-foreground" :title="observedAt(node.observed_at_ms)">
                             observed {{ observedAt(node.observed_at_ms) }}
                           </div>
@@ -458,9 +451,9 @@ watch(
                         </td>
                         <td data-label="State" class="px-3 py-2">
                           <div class="flex flex-wrap gap-1">
-                            <Badge v-if="node.compute_draining" variant="warn">compute draining</Badge>
-                            <Badge v-else variant="success">accepting compute</Badge>
-                            <Badge v-if="node.leaving" variant="destructive">leaving</Badge>
+                            <Badge v-if="node.compute_draining" variant="warn" class="whitespace-nowrap">Draining</Badge>
+                            <Badge v-else variant="success" class="whitespace-nowrap">Accepting runs</Badge>
+                            <Badge v-if="node.leaving" variant="destructive" class="whitespace-nowrap">Leaving</Badge>
                           </div>
                         </td>
                       </tr>
@@ -532,7 +525,6 @@ watch(
             </div>
           </section>
         </div>
-      </div>
     </div>
   </div>
 </template>

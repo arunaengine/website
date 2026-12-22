@@ -225,7 +225,7 @@ async function publish() {
           </p>
         </div>
         <Button size="sm" variant="outline" @click="addCard">
-          <Plus class="size-3.5" /> Add card
+          <Plus class="size-3.5" /> Add rule
         </Button>
       </div>
 

@@ -10,11 +10,12 @@ import Input from '@/components/ui/Input.vue'
 import Pagination from '@/components/ui/Pagination.vue'
 import StatusMark from '@/components/ui/StatusMark.vue'
 import { nodeActivity, nodeName, nodeOnline, presenceLabel, roleLabel } from '@/components/nodes/node-display'
+import { nodeType } from '@/components/nodes/promotion'
 import { computerName } from '@/composables/useRealmNodes'
 import type { RealmNodeInfo } from '@/lib/api'
 import { LOCATION_AFFINITY_KEY } from '@/lib/placement'
 import { formatBytes, relativeTime } from '@/lib/utils'
-import { Download, Laptop, MapPin, Server } from '@lucide/vue'
+import { Laptop, Server } from '@lucide/vue'
 
 const props = withDefaults(defineProps<{
   nodes: RealmNodeInfo[]
@@ -82,7 +83,7 @@ const cpu = (node: RealmNodeInfo) => {
   return permille === undefined ? null : Math.round(permille / 10)
 }
 const open = (row: Row) => props.linked && void router.push({ name: 'node', params: { nodeId: row.node.node_id } })
-const typeLabel = (row: Row) => `${roleLabel[row.node.kind].charAt(0).toUpperCase()}${roleLabel[row.node.kind].slice(1)}`
+const typeLabel = (row: Row) => nodeType(row.node, null).replace(/ node$/, '')
 // When an offline node was last heard of: a device by its last contact, a node by its heartbeat.
 function lastSeen(node: RealmNodeInfo): string | null {
   const ms = node.kind === 'user' ? node.last_seen_ms : node.info?.utilization.heartbeat_at_ms
@@ -146,9 +147,7 @@ function lastSeen(node: RealmNodeInfo): string | null {
                     <span class="sm:hidden lg:inline xl:hidden">{{ typeLabel(row) }}</span>
                     <span v-if="row.here">This computer</span>
                     <span v-else-if="!onePlace && where(row)" class="2xl:hidden">{{ where(row) }}</span>
-                    <span v-if="nodeActivity(row.node)" class="inline-flex items-center gap-1 whitespace-nowrap text-sky-700 dark:text-aruna-aqua 2xl:hidden">
-                      <Download class="h-3 w-3" />{{ nodeActivity(row.node) }}
-                    </span>
+                    <span v-if="nodeActivity(row.node)" class="whitespace-nowrap text-sky-700 dark:text-aruna-aqua 2xl:hidden">{{ nodeActivity(row.node) }}</span>
                     <span v-if="!nodeOnline(row.node) && lastSeen(row.node)">Last seen {{ lastSeen(row.node) }}</span>
                   </span>
                 </span>
@@ -156,16 +155,16 @@ function lastSeen(node: RealmNodeInfo): string | null {
             </td>
             <td v-if="!onePlace" class="hidden whitespace-nowrap text-xs 2xl:table-cell">
               <span v-if="row.here" class="text-muted-foreground">This computer</span>
-              <span v-else-if="where(row)" class="inline-flex items-center gap-1.5 text-foreground"><MapPin class="h-3 w-3 text-muted-foreground" />{{ where(row) }}</span>
+              <span v-else-if="where(row)" class="text-foreground">{{ where(row) }}</span>
             </td>
             <td class="hidden whitespace-nowrap text-xs text-muted-foreground sm:table-cell lg:hidden xl:table-cell">{{ typeLabel(row) }}</td>
             <td class="num whitespace-nowrap">{{ row.node.info ? formatBytes(row.node.info.utilization.storage_bytes_used) : '' }}</td>
             <td class="num hidden whitespace-nowrap md:table-cell" :title="cpu(row.node) !== null ? `1-minute load at ${cpu(row.node)}% of the CPU cores` : undefined">
               <template v-if="cpu(row.node) !== null">{{ cpu(row.node) }}%</template>
-              <span v-else class="text-muted-foreground">-</span>
+              <span v-else class="text-xs text-muted-foreground">Unknown</span>
             </td>
             <td class="hidden whitespace-nowrap 2xl:table-cell">
-              <span v-if="nodeActivity(row.node)" class="inline-flex items-center gap-1 text-xs text-sky-700 dark:text-aruna-aqua"><Download class="h-3 w-3" />{{ nodeActivity(row.node) }}</span>
+              <span v-if="nodeActivity(row.node)" class="text-xs text-sky-700 dark:text-aruna-aqua">{{ nodeActivity(row.node) }}</span>
             </td>
             <td class="pr-4 text-right">
               <StatusMark v-if="nodeOnline(row.node)" label="Online" />

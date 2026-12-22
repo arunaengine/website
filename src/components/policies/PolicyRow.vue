@@ -96,9 +96,7 @@ const summary = computed(() => props.policy.expression.trim() || 'No expression 
           <span class="truncate text-sm font-medium text-foreground">
             {{ policy.name || 'Unnamed policy' }}
           </span>
-          <Badge :variant="policy.kind === 'require' ? 'warn' : 'destructive'" size="sm">
-            {{ policy.kind }}
-          </Badge>
+          <span class="text-xs" :class="policy.kind === 'require' ? 'text-status-warn' : 'text-status-failed'">{{ policy.kind === 'require' ? 'Requires' : 'Denies' }}</span>
           <Badge v-if="problems.length" variant="warn" size="sm">incomplete</Badge>
         </div>
         <p v-if="!open" class="mt-1 truncate font-mono text-xs text-muted-foreground">{{ summary }}</p>

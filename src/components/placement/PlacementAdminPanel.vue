@@ -10,6 +10,7 @@ import RefreshButton from '@/components/ui/RefreshButton.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import ErrorPanel from '@/components/ui/ErrorPanel.vue'
 import Input from '@/components/ui/Input.vue'
+import SearchableSelect from '@/components/ui/SearchableSelect.vue'
 import Select from '@/components/ui/Select.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
 import { useAruna } from '@/composables/useAruna'
@@ -28,7 +29,9 @@ import { Layers, Link2, MapPinned, Plus, SlidersHorizontal } from '@lucide/vue'
 
 // Realm-admin access is gated by the parent AdminView; this panel only guards
 // the placement feature flag.
-const { bootstrapped, currentUser, isRealmAdmin, realmInfo } = useAruna()
+const { bootstrapped, currentUser, isRealmAdmin, realmInfo, myGroups, discoverableGroups } = useAruna()
+const groupOptions = computed(() => [...myGroups.value, ...discoverableGroups.value].map((group) => ({ value: group.id, label: group.name })))
+const groupName = (id: string) => groupOptions.value.find((option) => option.value === id)?.label ?? id
 const { placementAdminEnabled, busy, getRealmPlacement, mutateRealmPlacement } = usePlacement()
 
 const knownLocations = computed(() => computeKnownLocations(realmInfo.value?.nodes ?? []))
@@ -360,7 +363,7 @@ watch(
           <div class="surface">
           <div class="space-y-4 p-5">
             <div class="grid gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
-              <Input v-model="bindingGroupId" class="font-mono" placeholder="Group id" :disabled="busy || !config" />
+              <SearchableSelect v-model="bindingGroupId" :options="groupOptions" placeholder="Choose a group" aria-label="Group" :disabled="busy || !config" />
               <Select v-model="bindingStrategyId" :options="strategyOptions" :disabled="busy || !config" />
               <Button size="sm" :disabled="busy || !bindingGroupId.trim() || !bindingStrategyId" @click="saveGroupBinding">Set binding</Button>
             </div>
@@ -373,7 +376,7 @@ watch(
             <ul v-else class="divide-y divide-border-subtle rounded-md border border-border">
               <li v-for="binding in groupBindings" :key="binding.scope.group_id" class="flex flex-wrap items-center justify-between gap-3 px-3 py-2 text-xs">
                 <div>
-                  <div class="font-mono text-foreground">{{ binding.scope.group_id }}</div>
+                  <div class="font-medium text-foreground" :title="binding.scope.group_id">{{ groupName(binding.scope.group_id) }}</div>
                   <div class="text-muted-foreground">{{ config?.strategies.find((strategy) => strategy.strategy_id === binding.strategy_id)?.name || binding.strategy_id }}</div>
                 </div>
                 <Button variant="ghost" size="sm" :disabled="busy" @click="removeGroupBinding(binding)">Remove</Button>

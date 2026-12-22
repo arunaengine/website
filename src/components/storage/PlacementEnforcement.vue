@@ -132,8 +132,8 @@ async function releaseCopy() {
         <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <StatCard label="Copies looked at" :value="formatNumber(diagnostics.observed)" />
           <StatCard label="Stored here" :value="formatNumber(diagnostics.registered)" />
-          <StatCard label="Held back" :value="formatNumber(diagnostics.quarantined)" />
-          <StatCard label="Owner left the realm" :value="formatNumber(diagnostics.unresolved_departed)" />
+          <StatCard v-if="diagnostics.quarantined" label="Held back" :value="formatNumber(diagnostics.quarantined)" />
+          <StatCard v-if="diagnostics.unresolved_departed" label="Owner left the realm" :value="formatNumber(diagnostics.unresolved_departed)" />
         </div>
 
         <div v-if="diagnostics.violations.length" class="overflow-x-auto rounded-md border border-border">

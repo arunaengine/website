@@ -249,8 +249,8 @@ async function runPrunePass() {
       :docs="{ topic: 'where-data-lives', section: 'Syncs' }"
     >
       <template #actions>
-        <RefreshButton :busy="spinning" :disabled="!ready" @click="onRefresh" />
-        <Button size="sm" variant="outline" class="text-destructive hover:text-destructive" :disabled="!ready" @click="openPrune">
+        <RefreshButton v-if="ready" :busy="spinning" @click="onRefresh" />
+        <Button v-if="ready && usage?.records" size="sm" variant="outline" class="text-destructive hover:text-destructive" @click="openPrune">
           <Trash2 class="h-4 w-4" /> Prune acknowledged
         </Button>
       </template>
@@ -268,7 +268,7 @@ async function runPrunePass() {
         <p class="mt-1.5 text-sm text-muted-foreground">
           {{
             isAuthenticated
-              ? 'Your account does not hold the quarantine permission (WRITE on /{realm}/admin/sync-quarantine) needed to review rejected sync events.'
+              ? 'Only realm admins may review rejected sync events.'
               : 'Sign in with a realm admin account to review rejected sync events.'
           }}
         </p>
@@ -288,7 +288,7 @@ async function runPrunePass() {
             <Input
               id="quarantine-topic-filter"
               v-model="topicDraft"
-              type="datasets"
+              type="search"
               placeholder="Filter by hex sync topic"
               class="h-8 font-mono"
             />

@@ -103,7 +103,7 @@ describe('node onboarding access', () => {
   it('names the missing onboarding permission and reads no secrets', async () => {
     canManageOnboarding.value = false
     const { root, app } = await mountApp(AdminOnboardingView)
-    expect(content(root)).toContain('Your account does not hold the onboarding permission')
+    expect(content(root)).toContain('Only realm admins may add nodes to this realm.')
     expect(onboarding.refreshSecrets).not.toHaveBeenCalled()
     app.unmount()
   })

@@ -136,6 +136,7 @@ const PlacementAdminPanel = compileClientComponent(
     '@/components/ui/EmptyState.vue': moduleDefault(EmptyStateStub),
     '@/components/ui/ErrorPanel.vue': moduleDefault(ErrorPanelStub),
     '@/components/ui/Input.vue': moduleDefault(InputStub),
+    '@/components/ui/SearchableSelect.vue': moduleDefault(SelectStub),
     '@/components/ui/Select.vue': moduleDefault(SelectStub),
     '@/components/ui/Skeleton.vue': moduleDefault(PassThroughStub),
     '@/composables/useAruna': {
@@ -146,6 +147,8 @@ const PlacementAdminPanel = compileClientComponent(
         // The routes are relayed, so the panel serves any node kind.
         isManagementNode: ref(false),
         realmInfo: ref({ nodes: [] }),
+        myGroups: ref([]),
+        discoverableGroups: ref([]),
       }),
     },
     '@/lib/api': { ApiError, apiErrorMessage },

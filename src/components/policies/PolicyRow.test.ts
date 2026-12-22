@@ -99,7 +99,7 @@ describe('a policy row', () => {
     await type(byPlaceholder(root, 'no-public-writes'), 'no-anonymous')
     await type(byLabel(root, 'Policy kind'), 'require')
     expect(updates.at(-1)).toEqual({ ...STORED, name: 'no-anonymous', kind: 'require' })
-    expect(content(root)).toContain('require')
+    expect(content(root)).toContain('Requires')
     app.unmount()
   })
 

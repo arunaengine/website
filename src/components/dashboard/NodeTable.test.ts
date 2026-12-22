@@ -2,6 +2,7 @@ import * as VueRuntime from 'vue'
 import { defineComponent, h } from 'vue'
 import { describe, expect, it, vi } from 'vitest'
 import * as NodeDisplay from '@/components/nodes/node-display'
+import { nodeType } from '@/components/nodes/promotion'
 import * as Placement from '@/lib/placement'
 import * as Utils from '@/lib/utils'
 import { click, compileClientComponent, content, element, flush, moduleDefault, mountApp, nodes } from '@/test/clientRender'
@@ -40,6 +41,7 @@ const NodeTable = compileClientComponent(new URL('./NodeTable.vue', import.meta.
   '@/components/ui/Pagination.vue': moduleDefault(PagerStub),
   '@/components/ui/StatusMark.vue': moduleDefault(MarkStub),
   '@/components/nodes/node-display': NodeDisplay,
+  '@/components/nodes/promotion': { nodeType },
   '@/composables/useRealmNodes': { computerName: (node: RealmNodeInfo) => node.display_name ?? 'This computer' },
   '@/lib/placement': Placement,
   '@/lib/utils': Utils,

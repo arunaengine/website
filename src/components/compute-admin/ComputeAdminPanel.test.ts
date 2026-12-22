@@ -44,6 +44,7 @@ const ComputeAdminPanel = compileClientComponent(new URL('./ComputeAdminPanel.vu
   '@/components/ui/EmptyState.vue': moduleDefault(titled('div')),
   '@/components/ui/ErrorPanel.vue': moduleDefault(titled('p')),
   '@/components/ui/Input.vue': moduleDefault(field('input')),
+  '@/components/ui/NodeLabel.vue': moduleDefault(defineComponent({ props: ['nodeId'], setup: (props) => () => h('span', props.nodeId) })),
   '@/components/ui/SearchableSelect.vue': moduleDefault(field('select')),
   '@/components/ui/Select.vue': moduleDefault(field('select')),
   '@/components/ui/Skeleton.vue': moduleDefault(Empty),

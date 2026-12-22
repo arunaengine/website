@@ -354,7 +354,7 @@ const secretRows = computed<SecretRow[]>(() =>
         <p class="mt-1.5 text-sm text-muted-foreground">
           {{
             currentUser
-              ? 'Your account does not hold the onboarding permission (WRITE on /{realm}/admin/onboarding) needed to mint node onboarding secrets.'
+              ? 'Only realm admins may add nodes to this realm.'
               : 'Sign in with a realm admin account to mint node onboarding secrets.'
           }}
         </p>
@@ -406,7 +406,8 @@ const secretRows = computed<SecretRow[]>(() =>
               :model-value="selectedMode"
               @update:model-value="(v) => (selectedMode = v as OnboardingMode)"
             />
-            <div class="flex justify-end">
+            <div class="flex justify-between gap-2">
+              <Button variant="outline" @click="currentStep = 0"><ArrowLeft class="h-4 w-4" /> Back</Button>
               <Button :disabled="!selectedMode" @click="currentStep = 2">
                 Continue <ArrowRight class="h-4 w-4" />
               </Button>

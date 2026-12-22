@@ -9,11 +9,12 @@ defineProps<{ steps: string[]; current: number }>()
 </script>
 
 <template>
+  <!-- On a phone the numbers stay and only the current step says its name. -->
   <ol class="flex items-center gap-2" aria-label="Progress">
     <li
       v-for="(label, index) in steps"
       :key="index"
-      class="flex flex-1 items-center gap-2 last:flex-none"
+      class="flex items-center gap-2 sm:flex-1 sm:last:flex-none"
       :aria-current="index === current ? 'step' : undefined"
     >
       <div class="flex items-center gap-2">
@@ -33,7 +34,7 @@ defineProps<{ steps: string[]; current: number }>()
         <span
           :class="[
             'whitespace-nowrap text-xs font-medium',
-            index === current ? 'text-foreground' : 'text-muted-foreground',
+            index === current ? 'text-foreground' : 'text-muted-foreground max-sm:sr-only',
           ]"
         >
           {{ label }}

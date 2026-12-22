@@ -91,12 +91,10 @@ defineExpose({ reload: load })
       <ul class="space-y-2">
         <li v-for="(policy, index) in policies" :key="`${policy.policy_id}-${index}`" class="surface-muted p-3">
           <div class="flex flex-wrap items-center gap-2">
-            <Badge variant="outline" size="sm">{{ scopeLabel(policy.scope) }}</Badge>
             <span class="text-sm font-medium text-foreground">{{ policy.name }}</span>
-            <Badge :variant="policy.kind === 'require' ? 'warn' : 'destructive'" size="sm">
-              {{ policy.kind }}
-            </Badge>
-            <Badge v-if="!policy.enabled" variant="secondary" size="sm">off</Badge>
+            <span class="text-xs" :class="policy.kind === 'require' ? 'text-status-warn' : 'text-status-failed'">{{ policy.kind === 'require' ? 'Requires' : 'Denies' }}</span>
+            <span class="text-xs text-muted-foreground">{{ policy.scope === 'realm' ? 'Whole realm' : scopeLabel(policy.scope) }}</span>
+            <Badge v-if="!policy.enabled" variant="secondary" size="sm">Off</Badge>
           </div>
           <p v-if="policy.when" class="mt-1.5 font-mono text-xs text-muted-foreground">
             when {{ policy.when }}
