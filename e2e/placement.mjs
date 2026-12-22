@@ -45,7 +45,7 @@ try {
   await page.goto(BASE + '/app/status')
   await page.waitForTimeout(2000)
   const statusBody = await page.textContent('body')
-  step('status shows the locations panel', statusBody.includes('Locations'))
+  step('status shows the nodes', statusBody.includes('Node map') && statusBody.includes('Nodes'))
   // Expand the first node row; NodeDetailPanel always renders a Placement block
   // (either the location/weight grid or "Not in the realm's placement map.").
   await page.locator('button[aria-expanded]').first().click()

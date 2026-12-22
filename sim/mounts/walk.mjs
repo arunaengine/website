@@ -173,7 +173,7 @@ async function accessAsMember(session, bucket) {
     await page.getByRole('button', { name: new RegExp(`Actions for ${bucket.name}`) }).click()
     await page.getByRole('menuitem', { name: /Delete/ }).click()
     await dialog(session, /Delete this mount/).getByRole('button', { name: /^Delete$/ }).click()
-    return seen(page.getByText('No mounts', { exact: true }))
+    return seen(page.locator('section[aria-labelledby="file-mounts-heading"]').getByText('None', { exact: true }))
   })
   await act(session, label, 'revokes the enrolled computer', async () => {
     await page.getByRole('button', { name: /Actions for computer/ }).first().click()
