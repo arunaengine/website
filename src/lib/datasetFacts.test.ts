@@ -28,7 +28,7 @@ describe('datasetFacts', () => {
       { label: 'License', value: 'CC BY 4.0', title: 'https://creativecommons.org/licenses/by/4.0/' },
       { label: 'By', value: 'group g1' },
       { label: 'Size', value: '3.5\u00a0GiB' },
-      { label: 'Updated', value: '2 days ago', title: formatDateTime('2026-10-29T12:00:00Z') },
+      { label: 'Updated', value: '2\u00a0days ago', title: formatDateTime('2026-10-29T12:00:00Z') },
     ])
     expect(datasetFacts(doc({}), names)[2]).toEqual({ label: 'Size', value: '' })
     // Older than a week the date itself stands there.
@@ -47,7 +47,7 @@ describe('datasetFacts', () => {
       ['License', 'CC BY 4.0'],
       ['By', 'Ana Lima'],
       ['Size', ''],
-      ['Updated', '2 days ago'],
+      ['Updated', '2\u00a0days ago'],
     ])
     const unknown = [{ ...graph[0], agent: { '@id': `#agent-01M63KXP71RJ4MJAEDT9ZJ1VXQ@${REALM}` } }, { ...graph[1], identifier: `01M63KXP71RJ4MJAEDT9ZJ1VXQ@${REALM}`, '@id': `#agent-01M63KXP71RJ4MJAEDT9ZJ1VXQ@${REALM}` }]
     expect(datasetFacts(run({ '@graph': unknown }), names)[1]).toEqual({ label: 'By', value: '' })
