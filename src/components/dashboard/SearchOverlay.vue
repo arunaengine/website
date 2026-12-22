@@ -23,7 +23,7 @@ import { OBJECT_SEARCH_MODE_LABELS, useUnifiedSearch } from '@/composables/useUn
 import { isLeafFile } from '@/lib/dataEntities'
 import { targetKey, type DatabaseRow } from '@/lib/databases'
 import type { MetadataSearchHit } from '@/lib/api'
-import { errorMessage, truncateMiddle } from '@/lib/utils'
+import { errorMessage, spaced, truncateMiddle } from '@/lib/utils'
 import { ArrowRight, Database, File, FileJson2, Package, Search, Settings2, UserRound, Users, X } from '@lucide/vue'
 import { useMediaQuery } from '@vueuse/core'
 import { type Component, computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
@@ -129,7 +129,7 @@ const items = computed<QuickItem[]>(() => uniqueByKey([
     key: `d:${hit.graph_iri}:${hit.subject_iri}`,
     section: isLeafFile(hit.subject_types ?? []) ? 'files' : 'datasets',
     title: hit.title || hit.document_path,
-    subtitle: [`Group: ${groupLabel(hit.group_id)}`, documentQualifier(hit), hit.snippet].filter(Boolean).join(', '),
+    subtitle: spaced([`Group: ${groupLabel(hit.group_id)}`, documentQualifier(hit), hit.snippet]),
     routeName: 'dataset',
     routeParams: { id: hit.document_id },
   })),
@@ -137,7 +137,7 @@ const items = computed<QuickItem[]>(() => uniqueByKey([
     key: `b:${hit.node_id}:${hit.bucket}`,
     section: 'buckets',
     title: hit.bucket,
-    subtitle: `Node: ${nodeDisplayName(hit.node_id)}, Group: ${groupLabel(hit.group_id, hit.group_name)}`,
+    subtitle: spaced([`Node: ${nodeDisplayName(hit.node_id)}`, `Group: ${groupLabel(hit.group_id, hit.group_name)}`]),
     routeName: 'bucket',
     routeParams: { bucketId: hit.bucket },
     routeQuery: { group: hit.group_id, ...(!isLocalNode(hit.node_id) ? { node: hit.node_id } : {}) },
@@ -146,7 +146,7 @@ const items = computed<QuickItem[]>(() => uniqueByKey([
     key: `o:${hit.issuer_node_id}:${hit.bucket}:${hit.key}`,
     section: 'objects',
     title: hit.key,
-    subtitle: `${OBJECT_SEARCH_MODE_LABELS[hit.mode]}, Node: ${nodeDisplayName(hit.issuer_node_id)}, Group: ${groupLabel(hit.group_id)}, Bucket: ${hit.bucket}`,
+    subtitle: spaced([OBJECT_SEARCH_MODE_LABELS[hit.mode], `Node: ${nodeDisplayName(hit.issuer_node_id)}`, `Group: ${groupLabel(hit.group_id)}`, `Bucket: ${hit.bucket}`]),
     routeName: 'bucket',
     routeParams: { bucketId: hit.bucket },
     routeQuery: {

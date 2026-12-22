@@ -352,11 +352,11 @@ async function save() {
             </div>
             <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-5 py-4">
               <span class="min-w-0 flex-1 basis-64"><label for="quota-warn" class="block text-sm font-medium text-foreground">Warn at</label></span>
-              <span class="flex items-center gap-2 text-sm text-muted-foreground"><Input id="quota-warn" v-model="draft.warn" type="number" min="1" max="100" class="w-28" :invalid="warnInvalid ? 'error' : undefined" /> %</span>
+              <span class="relative"><Input id="quota-warn" v-model="draft.warn" type="number" min="1" max="100" class="w-36 pr-8" :invalid="warnInvalid ? 'error' : undefined" /><span class="pointer-events-none absolute right-3 top-2 text-sm text-muted-foreground">%</span></span>
             </div>
             <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-5 py-4">
               <span class="min-w-0 flex-1 basis-64"><span class="flex items-center gap-1.5"><label for="quota-grace" class="text-sm font-medium text-foreground">Upload cutoff</label><InfoHint label="Uploads to a group fail above this share of its quota. At least 100%." name="About the upload cutoff" /></span></span>
-              <span class="flex items-center gap-2 text-sm text-muted-foreground"><Input id="quota-grace" v-model="draft.grace" type="number" min="100" class="w-28" :invalid="graceInvalid ? 'error' : undefined" /> %</span>
+              <span class="relative"><Input id="quota-grace" v-model="draft.grace" type="number" min="100" class="w-36 pr-8" :invalid="graceInvalid ? 'error' : undefined" /><span class="pointer-events-none absolute right-3 top-2 text-sm text-muted-foreground">%</span></span>
             </div>
             <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-5 py-4">
               <span class="min-w-0 flex-1 basis-64"><label for="quota-groups" class="block text-sm font-medium text-foreground">Group creation limit per user</label></span>
@@ -390,7 +390,7 @@ async function save() {
                   <Select v-model="o.quota.unit" :options="unitOptions" class="w-20" aria-label="Unit of the quota" />
                 </span>
                 <label class="flex items-center gap-2 text-sm text-muted-foreground" title="Empty uses the upload cutoff of the realm">
-                  Cutoff <Input v-model="o.grace" type="number" min="100" :placeholder="String(draft.grace)" class="w-20" aria-label="Upload cutoff of the group in percent" /> %
+                  Cutoff <Input v-model="o.grace" type="number" min="100" :placeholder="String(draft.grace)" class="w-20 text-foreground" aria-label="Upload cutoff of the group in percent" /> %
                 </label>
               </template>
               <IconButton label="Remove this override" class="ml-auto text-muted-foreground" @click="removeOverride(i)"><Trash2 class="size-4" /></IconButton>

@@ -133,7 +133,7 @@ const compiled = compileClientComponent(new URL('./SearchOverlay.vue', import.me
       locate: (row: Databases.DatabaseRow) => Databases.placeOf(row, 'node-a'),
     }),
   },
-  '@/lib/utils': {
+  '@/lib/utils': { spaced: (parts: unknown[]) => parts.filter(Boolean).join('\u2003'),
     relativeTime: (value: string) => `relative ${value}`,
     truncateMiddle: (value: string) => value,
   },
@@ -661,9 +661,9 @@ describe('narrow TopBar search panel', () => {
     await inputValue(element(mounted.root, (node) => node.tag === 'input'), 'bakta')
 
     const options = allNodes(mounted.root).filter((node) => node.props.role === 'option').map(content)
-    expect(options[0]).toContain('Group: Plant lab, Path: runs/bakta-rs')
-    expect(options[1]).toContain('Group: Plant lab, ID: doc-2')
-    expect(options[2]).toMatch(/Group: Plant lab, ID: \S+/)
+    expect(options[0]).toContain('Group: Plant lab\u2003Path: runs/bakta-rs')
+    expect(options[1]).toContain('Group: Plant lab\u2003ID: doc-2')
+    expect(options[2]).toMatch(/Group: Plant lab\u2003ID: \S+/)
     expect(options[1]).not.toBe(options[2])
     expect(mounted.errors).toEqual([])
     mounted.app.unmount()
@@ -729,7 +729,7 @@ describe('narrow TopBar search panel', () => {
     expect(text).not.toContain('Users')
     expect(text).not.toContain('Partial file search')
     expect(text).toContain('1 dataset, 1 object, 1 group, 1 user')
-    expect(text).toContain('Distributed best-effort, Node: Storage node B, Group: Plant lab, Bucket: raw-data')
+    expect(text).toContain('Distributed best-effort\u2003Node: Storage node B\u2003Group: Plant lab\u2003Bucket: raw-data')
     expect(text).not.toContain('Object, Distributed best-effort')
     await click(options[2])
     expect(routerPush).toHaveBeenCalledWith({ name: 'group', params: { id: 'group-a' }, query: undefined })
@@ -862,7 +862,7 @@ describe('narrow TopBar search panel', () => {
     const options = allNodes(mounted.root).filter((node) => node.props.role === 'option')
     expect(options.map((node) => node.props.id)).toEqual(['qs-b:node-a:test', 'qs-b:node-b:test'])
     expect(content(options[1])).toContain('Bucket')
-    expect(content(options[1])).toContain('Node: Storage node B, Group: test')
+    expect(content(options[1])).toContain('Node: Storage node B\u2003Group: test')
     expect(content(element(mounted.root, (node) => node.props.role === 'dialog'))).toContain('2 buckets')
 
     await click(options[1])

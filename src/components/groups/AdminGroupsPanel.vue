@@ -3,6 +3,8 @@
 import Button from '@/components/ui/Button.vue'
 import DetailDialog from '@/components/ui/DetailDialog.vue'
 import ErrorPanel from '@/components/ui/ErrorPanel.vue'
+import EmptyState from '@/components/ui/EmptyState.vue'
+import GroupMark from '@/components/groups/GroupMark.vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
 import QuotaBar from '@/components/ui/QuotaBar.vue'
@@ -131,14 +133,14 @@ function onDeleted() {
     <ErrorPanel v-if="loadError" :message="loadError" @retry="load" />
     <Skeleton v-else-if="groups === null" class="h-40" />
     <div v-else class="surface overflow-x-auto">
-      <table class="data-table data-table-stack">
+      <table class="data-table data-table-tall data-table-stack">
         <thead>
           <tr>
             <th
               v-for="column in COLUMNS"
               :key="column.key"
               scope="col"
-              class="px-4 py-2 font-semibold"
+              class="first:pl-5! last:pr-5!"
               :class="column.numeric ? 'text-right' : 'text-left'"
               :aria-sort="ariaSort(column.key)"
             >
@@ -151,24 +153,24 @@ function onDeleted() {
           </tr>
         </thead>
         <tbody>
-          <tr v-for="group in rows" :key="group.group_id" class="border-t border-border-subtle hover:bg-muted/40">
-            <td class="px-4 py-2.5 text-sm font-medium text-foreground">
-              <button type="button" class="text-left hover:underline" @click="open(group)">{{ group.display_name }}</button>
+          <tr v-for="group in rows" :key="group.group_id" >
+            <td class="pl-5! font-medium text-foreground">
+              <span class="flex items-center gap-3"><GroupMark :id="group.group_id" :name="group.display_name" size="sm" /><button type="button" class="text-left hover:underline" @click="open(group)">{{ group.display_name }}</button></span>
             </td>
-            <td data-label="Members" class="px-4 py-2.5 text-right text-xs">{{ formatNumber(group.members) }}</td>
-            <td data-label="Admins" class="px-4 py-2.5 text-right text-xs">{{ formatNumber(group.admins) }}</td>
-            <td data-label="Buckets" class="px-4 py-2.5 text-right text-xs">{{ formatNumber(group.distinct_buckets ?? group.buckets) }}</td>
-            <td data-label="Stored" class="px-4 py-2.5 text-right text-xs">{{ formatBytes(group.logical_bytes) }}</td>
-            <td data-label="Referenced" class="px-4 py-2.5 text-right text-xs">{{ formatBytes(group.referenced_bytes) }}</td>
-            <td data-label="Files" class="px-4 py-2.5 text-right text-xs">{{ formatNumber(group.objects) }}</td>
-            <td data-label="Quota use" class="px-4 py-2.5 text-xs sm:min-w-32">
+            <td data-label="Members" class="num last:pr-5! max-sm:px-5!">{{ formatNumber(group.members) }}</td>
+            <td data-label="Admins" class="num last:pr-5! max-sm:px-5!">{{ formatNumber(group.admins) }}</td>
+            <td data-label="Buckets" class="num last:pr-5! max-sm:px-5!">{{ formatNumber(group.distinct_buckets ?? group.buckets) }}</td>
+            <td data-label="Stored" class="num last:pr-5! max-sm:px-5!">{{ formatBytes(group.logical_bytes) }}</td>
+            <td data-label="Referenced" class="num last:pr-5! max-sm:px-5!">{{ formatBytes(group.referenced_bytes) }}</td>
+            <td data-label="Files" class="num last:pr-5! max-sm:px-5!">{{ formatNumber(group.objects) }}</td>
+            <td data-label="Quota use" class="text-[13px] max-sm:px-5! sm:min-w-32">
               <QuotaBar v-if="group.quota?.quota_bytes" compact :show-labels="false" :used="quotaCountedBytes(group)" :quota="group.quota.quota_bytes" :warn="group.quota.warning" />
               <span v-else class="block text-muted-foreground sm:text-right">{{ quotaLabel(group) }}</span>
             </td>
-            <td data-label="Jobs" class="px-4 py-2.5 text-right text-xs">{{ formatNumber(group.running_jobs) }} running</td>
+            <td data-label="Jobs" class="num last:pr-5! max-sm:px-5!">{{ formatNumber(group.running_jobs) }} running</td>
           </tr>
           <tr v-if="!rows.length">
-            <td :colspan="COLUMNS.length" class="px-4 py-6 text-center text-xs text-muted-foreground">No groups.</td>
+            <td :colspan="COLUMNS.length" class="p-0!"><EmptyState compact bare :icon="Users" title="No groups" /></td>
           </tr>
         </tbody>
       </table>

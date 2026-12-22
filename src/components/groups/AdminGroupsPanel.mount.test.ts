@@ -40,6 +40,8 @@ const Panel = compileClientComponent(new URL('./AdminGroupsPanel.vue', import.me
   '@/components/ui/Button.vue': moduleDefault(defineComponent((_, { attrs, slots }) => () => h('button', attrs, slots.default?.()))),
   '@/components/ui/DetailDialog.vue': moduleDefault(DialogStub),
   '@/components/ui/ErrorPanel.vue': moduleDefault(Empty),
+  '@/components/ui/EmptyState.vue': moduleDefault(defineComponent({ props: { title: String }, setup: (props) => () => h('p', props.title) })),
+  '@/components/groups/GroupMark.vue': moduleDefault(defineComponent(() => () => null)),
   '@/components/ui/SectionHeading.vue': moduleDefault(Passthrough),
   '@/components/ui/Skeleton.vue': moduleDefault(Empty),
   '@/components/ui/QuotaBar.vue': moduleDefault(QuotaStub),
