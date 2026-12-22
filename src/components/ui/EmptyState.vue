@@ -17,7 +17,7 @@ const TILE = 'grid shrink-0 place-items-center border border-tone-neutral-edge b
       <span v-if="$slots.icon" class="size-8 rounded-lg [&_svg]:size-4" :class="TILE" aria-hidden="true"><slot name="icon" /></span>
       <IconTile v-else :icon="icon ?? Inbox" size="sm" />
       <div class="min-w-0">
-        <p class="text-sm font-medium text-foreground">{{ title }}</p>
+        <p class="text-sm text-muted-foreground">{{ title }}</p>
         <p v-if="description" class="text-[13px] leading-[18px] text-muted-foreground">{{ description }}</p>
       </div>
     </div>
