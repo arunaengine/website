@@ -122,6 +122,13 @@ function documentQualifier(hit: MetadataSearchHit): string | null {
   return twins.some((other) => other.document_path === hit.document_path) ? `ID: ${truncateMiddle(hit.document_id)}` : `Path: ${hit.document_path}`
 }
 
+// The text around a match is worth a line only where the title does not show the match itself.
+function matchContext(hit: MetadataSearchHit): string | null {
+  const words = q.value.trim().toLowerCase().split(/\s+/)
+  const title = (hit.title || hit.document_path).toLowerCase()
+  return words.every((word) => title.includes(word)) ? null : (hit.snippet ?? null)
+}
+
 // Each entry once: two nodes or two pages may name the same subject, bucket or object.
 const items = computed<QuickItem[]>(() => uniqueByKey([
   // One hit is one matched RDF subject, so a crate's root and its file entities
@@ -130,7 +137,7 @@ const items = computed<QuickItem[]>(() => uniqueByKey([
     key: `d:${hit.graph_iri}:${hit.subject_iri}`,
     section: isLeafFile(hit.subject_types ?? []) ? 'files' : 'datasets',
     title: hit.title || hit.document_path,
-    subtitle: spaced([`Group: ${groupLabel(hit.group_id)}`, documentQualifier(hit), hit.snippet]),
+    subtitle: spaced([`Group: ${groupLabel(hit.group_id)}`, documentQualifier(hit), matchContext(hit)]),
     routeName: 'dataset',
     routeParams: { id: hit.document_id },
   })),
