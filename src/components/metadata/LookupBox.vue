@@ -175,9 +175,9 @@ onScopeDispose(() => {
           @click="choose(index)"
         >
           <span class="flex min-w-0 flex-1 flex-col">
-            <span class="truncate" :title="`${hit.label} · ${hit.id}`">
+            <span class="truncate" :title="`${hit.label} ${hit.id}`">
               <span class="font-medium text-foreground">{{ hit.label }}</span>
-              <span class="text-muted-foreground"> · {{ hit.id }}</span>
+              <span class="ml-3 text-muted-foreground">{{ hit.id }}</span>
             </span>
             <span
               v-if="hit.description"

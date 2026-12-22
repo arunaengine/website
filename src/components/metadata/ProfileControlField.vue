@@ -206,7 +206,7 @@ const constraintHint = computed<string | undefined>(() => {
   if (!placeholderCapable && example !== undefined && example !== null && example !== '') {
     parts.push(`example: ${String(example)}`)
   }
-  return parts.length ? `${parts.join(' · ')}.` : undefined
+  return parts.length ? parts.join(', ') : undefined
 })
 
 const showDescription = computed(() => Boolean(props.control.description) && props.control.control !== 'checkbox')

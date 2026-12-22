@@ -222,8 +222,8 @@ describe('AddEntityDialog', () => {
     const labels = nodes(mounted.root)
       .filter((node) => node.tag === 'span' && String(node.props.class ?? '').includes('text-xs text-muted-foreground'))
       .map((node) => content(node).replace(/\s+/g, ' ').trim())
-    expect(labels).toContain('Person · This group · Saved dataset')
-    expect(labels).toContain('Person · Public dataset · Other dataset')
+    expect(labels).toContain('Person This group Saved dataset')
+    expect(labels).toContain('Person Public dataset Other dataset')
     mounted.app.unmount()
   })
 

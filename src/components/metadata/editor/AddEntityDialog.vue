@@ -43,7 +43,7 @@ import { fetchOrcidRecord, normalizeOrcidId } from '@/lib/lookup/orcid'
 import { fetchRorRecord, matchRorByName, normalizeRorId } from '@/lib/lookup/ror'
 import type { ContextEntity, LookupHit, RegistryRecord } from '@/lib/lookup/types'
 import type { VocabIndex } from '@/lib/profiles/vocabulary'
-import { errorMessage } from '@/lib/utils'
+import { errorMessage, spaced } from '@/lib/utils'
 
 // Two steps in one dialog: search the type, then name the entity. A link from
 // the dataset is offered, never assumed.
@@ -200,6 +200,10 @@ onScopeDispose(() => {
 })
 
 const rangeTypes = computed(() => new Set((props.vocab?.classesInRange(props.range) ?? []).map((term) => term.uri)))
+
+function sourceLabel(candidate: ReuseCandidate): string {
+  return candidate.source.groupId && candidate.source.groupId === props.draft.groupId ? 'This group' : 'Public dataset'
+}
 
 function candidateType(candidate: ReuseCandidate): string {
   if (props.excludeData && isDataEntity(candidate.entity.types)) return ''
@@ -508,7 +512,7 @@ async function create() {
           >
             <span class="w-full truncate text-sm font-medium text-foreground">{{ displayName(candidate.entity) }}</span>
             <span class="w-full truncate text-xs text-muted-foreground">
-              {{ typeLabel(candidateType(candidate)) }} · {{ candidate.source.groupId && candidate.source.groupId === draft.groupId ? 'This group' : 'Public dataset' }} · {{ candidate.source.title }}
+              {{ spaced([typeLabel(candidateType(candidate)), sourceLabel(candidate), candidate.source.title]) }}
             </span>
           </button>
         </div>
@@ -562,7 +566,7 @@ async function create() {
                 >
                   <span class="block truncate font-medium text-foreground">{{ displayName(candidate.entity) }}</span>
                   <span class="block truncate text-xs text-muted-foreground">
-                    {{ candidate.source.groupId && candidate.source.groupId === draft.groupId ? 'This group' : 'Public dataset' }} · {{ candidate.source.title }}
+                    {{ spaced([sourceLabel(candidate), candidate.source.title]) }}
                   </span>
                 </button>
               </li>

@@ -173,9 +173,9 @@ watch(() => props.documentId, reset)
             {{ exportResult.omitted.denied === 1 ? '1 entry was' : `${exportResult.omitted.denied} entries were` }}
             left out because you may not read them; the report marks them as denied.
           </Notice>
-          <p v-if="exportResult?.artifact" class="text-xs text-muted-foreground">
-            Archive {{ formatBytes(exportResult.artifact.size) }}
-            <template v-if="downloadedName"> · saved as {{ downloadedName }}</template>
+          <p v-if="exportResult?.artifact" class="flex flex-wrap gap-x-4 text-xs text-muted-foreground">
+            <span>Archive {{ formatBytes(exportResult.artifact.size) }}</span>
+            <span v-if="downloadedName">Saved as {{ downloadedName }}</span>
           </p>
 
           <TransferReport :key="activeJobId" :job-id="activeJobId" :settled="terminal" />

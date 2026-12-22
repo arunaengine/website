@@ -65,7 +65,7 @@ describe('one profile control', () => {
     expect(input.props).toMatchObject({ minlength: 3, maxlength: 80, pattern: '^[A-Z]', placeholder: 'e.g. Reef survey', invalid: 'error' })
     const text = content(root)
     expect(text).toContain('Name Required')
-    expect(text).toContain('3–80 characters · must match ^[A-Z].')
+    expect(text).toContain('3–80 characters, must match ^[A-Z]')
     expect(text).toContain('Name required')
     expect(text).toContain('Add the name of the survey.')
     app.unmount()

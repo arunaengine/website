@@ -95,7 +95,7 @@ describe('exporting a dataset archive', () => {
     expect(text).toContain('report job-1 settled')
     await click(button(root, 'Download archive'))
     expect(downloadArchiveArtifact).toHaveBeenCalledWith('job-1', { baseUrl: 'https://node.test', token: 'T' })
-    expect(content(root)).toContain('saved as survey.zip')
+    expect(content(root)).toContain('Saved as survey.zip')
     app.unmount()
   })
 

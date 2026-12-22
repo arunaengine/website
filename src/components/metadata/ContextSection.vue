@@ -6,7 +6,7 @@ import SectionHeading from '@/components/ui/SectionHeading.vue'
 import type { CommentEntry, PresentedEntity } from '@/lib/cratePresenter'
 import type { EntityKind } from '@/lib/contextualEntities'
 import { usePagedList } from '@/composables/usePagedList'
-import { relativeTime } from '@/lib/utils'
+import { relativeTime, spaced } from '@/lib/utils'
 import { AppWindow, BookOpen, MapPin, MessageSquare, Shapes, Tag } from '@lucide/vue'
 
 // Every remaining contextual entity with all of its fields and values,
@@ -64,7 +64,7 @@ function timeLabel(iso: string): string {
           <component :is="iconOf(entity.kind)" class="h-4 w-4 shrink-0 text-primary/70" />
           <h3 class="min-w-0 truncate text-sm font-semibold text-foreground" :title="entity.id">{{ entity.name }}</h3>
           <span v-if="entity.profileLabel" class="text-xs font-normal text-muted-foreground">{{ entity.profileLabel }}</span>
-          <span v-if="entity.types.length" class="font-mono text-xs text-muted-foreground/70">{{ entity.types.join(' · ') }}</span>
+          <span v-if="entity.types.length" class="font-mono text-xs text-muted-foreground/70">{{ spaced(entity.types) }}</span>
           <span v-if="entity.relations.length" class="ml-auto flex shrink-0 flex-wrap gap-1">
             <span v-for="relation in entity.relations" :key="relation" class="text-xs font-normal text-muted-foreground">{{ relation }}</span>
           </span>
@@ -87,9 +87,8 @@ function timeLabel(iso: string): string {
         <ul class="space-y-3">
           <li v-for="comment in comments" :key="comment.id" class="text-sm">
             <p class="whitespace-pre-wrap text-foreground/85">{{ comment.text }}</p>
-            <p class="mt-1 text-xs text-muted-foreground">
+            <p class="mt-1 flex flex-wrap gap-x-4 text-xs text-muted-foreground">
               <span v-if="comment.authorName">{{ comment.authorName }}</span>
-              <span v-if="comment.authorName && comment.created"> · </span>
               <span v-if="comment.created" :title="comment.created">{{ timeLabel(comment.created) }}</span>
             </p>
           </li>

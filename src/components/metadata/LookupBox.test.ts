@@ -169,7 +169,7 @@ describe('LookupBox', () => {
     const row = button(mounted.root, 'Ada Example')
     expect(content(row)).toContain('https://orcid.org/0000-0002-1825-0097')
     expect(String(row.props.class)).toContain('min-w-0')
-    const identity = element(mounted.root, (node) => String(node.props.title ?? '').startsWith('Ada Example · '))
+    const identity = element(mounted.root, (node) => String(node.props.title ?? '').startsWith('Ada Example https'))
     expect(String(identity.props.class)).toContain('truncate')
     mounted.app.unmount()
   })
