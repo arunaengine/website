@@ -6,7 +6,6 @@ import SectionHeading from '@/components/ui/SectionHeading.vue'
 import { computed, onMounted, ref } from 'vue'
 import Button from '@/components/ui/Button.vue'
 import Input from '@/components/ui/Input.vue'
-import Notice from '@/components/ui/Notice.vue'
 import Spinner from '@/components/ui/Spinner.vue'
 import Switch from '@/components/ui/Switch.vue'
 import RealmTag from '@/components/federation/RealmTag.vue'
@@ -138,12 +137,11 @@ async function save() {
     <SectionHeading id="federation-settings-title" title="Federation" :icon="Globe" :level="3" info="Let people from other realms find and use this realm." />
     <div class="surface overflow-hidden">
     <Spinner v-if="loading" show-label label="Loading…" class="p-5 text-sm" />
-    <fieldset v-else :disabled="!editable" class="min-w-0 space-y-5 p-5">
-      <div class="grid gap-4 sm:grid-cols-2">
+    <fieldset v-else :disabled="!editable" class="min-w-0 divide-y divide-border-subtle">
+      <div class="grid gap-4 p-5 sm:grid-cols-2">
         <div>
-          <label for="federation-name" class="text-xs font-medium text-foreground">Realm name</label>
+          <label for="federation-name" class="text-xs font-medium text-foreground">Realm name <span class="ml-1 font-normal text-muted-foreground">Visible to everyone</span></label>
           <Input id="federation-name" v-model="name" class="mt-1" />
-          <p class="mt-1 text-xs text-muted-foreground">Visible to everyone</p>
         </div>
         <div>
           <label for="federation-portal" class="text-xs font-medium text-foreground">Portal address</label>
@@ -158,22 +156,20 @@ async function save() {
           <Input id="federation-registry" v-model="registryUrl" placeholder="https://registry.example.org" class="mt-1" />
         </div>
       </div>
-      <div class="flex items-start gap-3">
+      <label class="flex items-center justify-between gap-6 px-5 py-3">
+        <span class="min-w-0">
+          <span class="block text-sm font-medium text-foreground">List in registry</span>
+          <span class="block type-secondary">{{ registryUrl.trim() ? 'People can find it by name' : 'Registry address required' }}</span>
+        </span>
         <Switch
           :checked="listed && Boolean(registryUrl.trim())"
           :disabled="!registryUrl.trim()"
           aria-label="List this realm in the registry"
           @update:checked="listed = $event"
         />
-        <div>
-          <p class="text-sm font-medium text-foreground">List in registry</p>
-          <p class="text-xs text-muted-foreground">
-            {{ registryUrl.trim() ? 'People can find it by name' : 'Needs a registry address' }}
-          </p>
-        </div>
-      </div>
-      <fieldset class="space-y-2">
-        <legend class="mb-1.5 text-xs font-medium text-foreground">External realm sign-in</legend>
+      </label>
+      <div class="space-y-2.5 px-5 py-4" role="radiogroup" aria-labelledby="federation-sign-in">
+        <p id="federation-sign-in" class="text-sm font-medium text-foreground">External realm sign-in</p>
         <label class="flex items-center gap-2.5 text-sm"><input v-model="mode" type="radio" value="none" /> Nobody</label>
         <label class="flex items-center gap-2.5 text-sm"><input v-model="mode" type="radio" value="only" /> Only these realms</label>
         <div v-if="mode === 'only'" class="ml-6 space-y-2">
@@ -198,14 +194,13 @@ async function save() {
         </div>
         <label class="flex items-start gap-2.5 text-sm">
           <input v-model="mode" type="radio" value="any" class="mt-1" />
-          <span>Any realm<span class="block text-xs text-muted-foreground">Anyone with a realm can sign in here.</span></span>
+          <span>Any realm<span class="block type-secondary">Anyone with a realm can sign in here</span></span>
         </label>
-      </fieldset>
-      <Notice v-if="failure" tone="error">{{ failure }}</Notice>
-      <Notice v-else-if="saved" tone="success">Saved.</Notice>
+      </div>
     </fieldset>
-    <footer class="flex justify-end border-t border-border-subtle bg-muted/30 px-5 py-3">
-      <Button :disabled="!editable || !ready || saving || loading" @click="save">
+    <footer class="flex items-center justify-between gap-6 border-t border-border-subtle px-5 py-3">
+      <p class="min-w-0 text-[13px] leading-[18px]" :class="failure ? 'text-destructive' : 'text-status-ok'" role="status">{{ failure ?? (saved ? 'Saved' : '') }}</p>
+      <Button size="sm" :disabled="!editable || !ready || saving || loading" @click="save">
         <Spinner v-if="saving" class="text-current" aria-hidden="true" /><Save v-else class="h-4 w-4" /> Save
       </Button>
     </footer>

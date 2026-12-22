@@ -3,7 +3,8 @@
 // the models members may pick and how many calls each member gets per day.
 import { computed, onMounted, ref } from 'vue'
 import Button from '@/components/ui/Button.vue'
-import IconTile from '@/components/ui/IconTile.vue'
+import FactTile from '@/components/ui/FactTile.vue'
+import TechnicalDetails from '@/components/ui/TechnicalDetails.vue'
 import Input from '@/components/ui/Input.vue'
 import NodeLabel from '@/components/ui/NodeLabel.vue'
 import Notice from '@/components/ui/Notice.vue'
@@ -26,7 +27,7 @@ import {
   type CentralAssistant,
 } from '@/lib/api'
 import { formatDateTime, relativeTime } from '@/lib/utils'
-import { CircleCheck, CircleX, Clock, PlugZap, RefreshCw, Save, Server, Sparkles, Trash2 } from '@lucide/vue'
+import { CircleCheck, CircleX, Clock, PlugZap, RefreshCw, Save, Server, Sparkles, Trash2, UserRound } from '@lucide/vue'
 
 const USER_HEADER = 'x-user-id'
 
@@ -154,18 +155,11 @@ onMounted(async () => {
 
 <template>
   <section>
-    <SectionHeading title="Realm assistant" :icon="Sparkles" :level="2" />
+    <SectionHeading title="Realm assistant" :icon="Sparkles" :level="2" info="Signed-in members use this provider and need no personal key." />
     <Spinner v-if="loading" label="Loading the realm assistant" />
     <div v-else class="grid gap-4 lg:grid-cols-3">
-      <div class="rounded-xl border border-border-subtle bg-card text-card-foreground shadow-sm dark:shadow-none lg:col-span-2">
-        <div class="flex items-start gap-3 px-5 pb-3 pt-5">
-          <IconTile :icon="Server" size="lg" />
-          <div>
-            <h3 class="type-card-title">Provider</h3>
-            <p class="mt-0.5 text-sm text-muted-foreground">Signed-in members need no personal key</p>
-          </div>
-        </div>
-        <div class="grid gap-4 px-5 pb-5 sm:grid-cols-2">
+      <div class="surface self-start lg:col-span-2">
+        <div class="grid gap-4 p-5 sm:grid-cols-2">
           <label class="space-y-1.5">
             <span class="text-xs font-medium">Kind</span>
             <Select
@@ -179,7 +173,7 @@ onMounted(async () => {
             <span class="text-xs font-medium">Display name</span>
             <Input v-model="label" aria-label="Name shown to members" />
           </label>
-          <label class="space-y-1.5">
+          <label class="space-y-1.5 sm:col-span-2">
             <span class="text-xs font-medium">Address</span>
             <Input v-model="baseUrl" class="font-mono" aria-label="Address" placeholder="https://chat.example.org/api" />
           </label>
@@ -193,24 +187,31 @@ onMounted(async () => {
               :placeholder="setup ? 'Saved. Type to replace.' : 'Paste the key'"
             />
           </label>
-          <div class="space-y-1.5 sm:col-span-2">
+          <label class="space-y-1.5">
+            <span class="text-xs font-medium">Daily limit per member <span class="ml-1 font-normal text-muted-foreground">Resets 00:00 UTC</span></span>
+            <span class="flex items-center gap-2">
+              <Input v-model="dailyLimit" inputmode="numeric" class="w-32 tabular-nums" placeholder="No limit" aria-label="Daily limit per member" />
+              <span class="text-sm text-muted-foreground">model calls</span>
+            </span>
+          </label>
+          <div class="sm:col-span-2">
             <div class="flex items-center justify-between gap-2">
               <span class="text-xs font-medium">Allowed models</span>
               <Button variant="outline" size="sm" :disabled="busy || !setup" @click="run(test)">
                 <RefreshCw class="size-3.5" /> Load models
               </Button>
             </div>
-            <p v-if="!available.length" class="rounded-md border border-border px-3 py-2 text-xs text-muted-foreground">
-              {{ setup ? 'Load the models the provider offers.' : 'Save first to load models' }}
+            <p v-if="!available.length" class="mt-2 border-t border-border-subtle pt-3 text-[13px] text-muted-foreground">
+              {{ setup ? 'No models loaded' : 'Save first to load models' }}
             </p>
-            <div v-else class="divide-y divide-border-subtle rounded-md border border-border">
+            <div v-else class="mt-2 divide-y divide-border-subtle border-t border-border-subtle">
               <label
                 v-for="id in available"
                 :key="id"
-                class="flex items-center gap-3 px-3 py-2 text-sm"
+                class="flex items-center gap-3 py-2.5 text-sm last:pb-0"
                 :class="allowed.includes(id) ? '' : 'text-muted-foreground'"
               >
-                <input type="checkbox" class="" :checked="allowed.includes(id)" :aria-label="`Allow ${id}`" @change="toggle(id)" />
+                <input type="checkbox" :checked="allowed.includes(id)" :aria-label="`Allow ${id}`" @change="toggle(id)" />
                 <span class="font-mono">{{ id }}</span>
                 <span v-if="id === defaultModel" class="ml-auto text-xs text-muted-foreground">Default</span>
                 <button
@@ -224,28 +225,6 @@ onMounted(async () => {
               </label>
             </div>
           </div>
-          <label class="space-y-1.5">
-            <span class="text-xs font-medium">Daily limit per member</span>
-            <span class="flex items-center gap-2">
-              <Input v-model="dailyLimit" inputmode="numeric" class="w-28 tabular-nums" aria-label="Daily limit per member" />
-              <span class="text-sm text-muted-foreground">model calls</span>
-            </span>
-            <span class="block text-xs text-muted-foreground">Blank for unlimited. Resets 00:00 UTC.</span>
-          </label>
-          <details class="space-y-1.5 sm:col-span-2" open>
-            <summary class="cursor-pointer text-xs font-medium">Session headers</summary>
-            <div class="mt-2 grid gap-4 sm:grid-cols-2">
-              <label class="space-y-1.5">
-                <span class="text-xs text-muted-foreground">User header</span>
-                <Input v-model="userHeader" class="font-mono" aria-label="User header" />
-              </label>
-              <label class="space-y-1.5">
-                <span class="text-xs text-muted-foreground">Chat header</span>
-                <Input v-model="sessionHeader" class="font-mono" aria-label="Chat header" />
-              </label>
-            </div>
-            <p class="text-xs text-muted-foreground">Sends anonymous user and chat IDs. No names or emails.</p>
-          </details>
           <Notice v-if="error || notice" :tone="error ? 'error' : 'success'" class="sm:col-span-2">{{ error ?? notice }}</Notice>
           <Notice v-if="confirmRemove" tone="warning" class="flex flex-wrap items-center justify-between gap-3 sm:col-span-2">
             <span>Remove realm assistant for all members</span>
@@ -255,12 +234,24 @@ onMounted(async () => {
             </span>
           </Notice>
         </div>
+        <TechnicalDetails label="Session headers">
+          <div class="grid gap-4 sm:grid-cols-2">
+            <label class="space-y-1.5">
+              <span class="text-xs font-medium">User header</span>
+              <Input v-model="userHeader" class="font-mono" aria-label="User header" />
+            </label>
+            <label class="space-y-1.5">
+              <span class="text-xs font-medium">Chat header</span>
+              <Input v-model="sessionHeader" class="font-mono" aria-label="Chat header" />
+            </label>
+          </div>
+          <p class="mt-3! type-secondary">Anonymous user and chat IDs only</p>
+        </TechnicalDetails>
         <div class="flex flex-wrap items-center justify-between gap-2 border-t border-border-subtle px-5 py-3">
           <Button
             v-if="setup"
-            variant="ghost"
+            variant="outline"
             size="sm"
-            class="text-destructive hover:bg-destructive/10 hover:text-destructive"
             :disabled="busy"
             @click="confirmRemove = true"
           >
@@ -275,34 +266,17 @@ onMounted(async () => {
           </span>
         </div>
       </div>
-      <div v-if="setup" class="space-y-4">
-        <div class="rounded-xl border border-border-subtle bg-card p-5 text-card-foreground shadow-sm dark:shadow-none">
-          <div class="flex items-center gap-3">
-            <IconTile v-if="!tested" :icon="PlugZap" tone="muted" />
-            <IconTile v-else :icon="tested.ok ? CircleCheck : CircleX" :tone="tested.ok ? 'ok' : 'failed'" />
-            <div class="min-w-0">
-              <p class="text-sm font-medium">{{ !tested ? 'Not tested yet' : tested.ok ? 'Connected' : 'Not connected' }}</p>
-              <p v-if="tested" class="text-xs text-muted-foreground">
-                {{ tested.ok ? `Tested ${relativeTime(tested.at)}` : tested.message }}
-              </p>
-            </div>
-          </div>
-        </div>
-        <div v-if="setup.admin" class="space-y-3 rounded-xl border border-border-subtle bg-card p-5 text-card-foreground shadow-sm dark:shadow-none">
-          <div class="flex items-center gap-3">
-            <IconTile :icon="Clock" />
-            <p class="text-sm font-medium">Last change</p>
-          </div>
-          <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-xs">
-            <dt class="text-muted-foreground">By</dt>
-            <dd class="truncate">{{ changedBy }}</dd>
-            <dt class="text-muted-foreground">When</dt>
-            <dd>{{ formatDateTime(setup.admin.changed_at) }}</dd>
-            <dt class="text-muted-foreground">Kept on</dt>
-            <dd class="min-w-0"><NodeLabel :node-id="setup.admin.holder_node" size="sm" /></dd>
-          </dl>
-        </div>
-      </div>
+      <dl v-if="setup" class="surface space-y-5 self-start p-5">
+        <FactTile :icon="!tested ? PlugZap : tested.ok ? CircleCheck : CircleX" :tone="!tested ? 'muted' : tested.ok ? 'ok' : 'failed'" label="Connection">
+          {{ !tested ? 'Not tested yet' : tested.ok ? 'Connected' : 'Not connected' }}
+          <span v-if="tested" class="block type-secondary font-normal">{{ tested.ok ? `Tested ${relativeTime(tested.at)}` : tested.message }}</span>
+        </FactTile>
+        <template v-if="setup.admin">
+          <FactTile :icon="UserRound" label="Changed by">{{ changedBy }}</FactTile>
+          <FactTile :icon="Clock" label="Changed">{{ formatDateTime(setup.admin.changed_at) }}</FactTile>
+          <FactTile :icon="Server" label="Kept on"><NodeLabel :node-id="setup.admin.holder_node" class="[&_span]:text-[15px]" /></FactTile>
+        </template>
+      </dl>
     </div>
   </section>
 </template>
