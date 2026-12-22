@@ -14,8 +14,8 @@ const PARTS = [
   { anchor: 'metadata', title: 'Metadata', text: 'The description', icon: Tag },
 ]
 const CARD = 'surface-link flex items-center gap-3 rounded-xl border bg-card p-3.5 shadow-[var(--surface-shadow)]'
-// The lines of the graph, from the dataset in its middle to its neighbors.
-const NEIGHBORS = [[17, 8], [125, 14], [10, 92], [118, 94]] as const
+// The neighbors of the dataset in the middle of the graph, each with the bend of its line.
+const NEIGHBORS = [[17, 8, 44, 22], [125, 14, 88, 24], [10, 92, 30, 62], [118, 94, 98, 64]] as const
 </script>
 
 <template>
@@ -51,7 +51,7 @@ const NEIGHBORS = [[17, 8], [125, 14], [10, 92], [118, 94]] as const
 
       <RouterLink :to="glossaryLink('graph')" :class="CARD" class="gap-4 border-border-subtle sm:flex-col sm:py-5 sm:text-center">
         <svg viewBox="0 -2 132 104" class="h-16 shrink-0 sm:h-20" aria-hidden="true">
-          <path v-for="[x, y] in NEIGHBORS" :key="`${x}`" :d="`M62 50 Q${x} 50 ${x} ${y}`" class="stroke-mark-idle" stroke-width="1.75" fill="none" />
+          <path v-for="[x, y, bendX, bendY] in NEIGHBORS" :key="`${x}`" :d="`M62 50 Q${bendX} ${bendY} ${x} ${y}`" class="stroke-mark-idle" stroke-width="1.75" fill="none" />
           <path d="M17 8 Q71 -4 125 14" class="stroke-mark-idle" stroke-width="1.75" fill="none" />
           <circle cx="62" cy="50" r="9" class="fill-mark-royal" />
           <circle v-for="[x, y] in NEIGHBORS" :key="`${x}`" :cx="x" :cy="y" r="6" class="fill-card stroke-mark-idle" stroke-width="1.75" />

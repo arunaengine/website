@@ -338,8 +338,8 @@ export const docsTopics: DocsTopic[] = [
         ],
         bullets: [
           'A rule for one exact key wins first.',
-          'Then the rule with the longest matching key prefix.',
-          'Then the bucket rule with an empty prefix.',
+          'Then the longest matching key prefix.',
+          'Then the empty prefix, which holds for the whole bucket.',
           'Then the group default under the group Storage tab.',
           'Then the node operator\'s own rules, and last the node default backend.',
         ],
@@ -351,9 +351,9 @@ export const docsTopics: DocsTopic[] = [
           'A placement policy lists where copies may be stored: a node, a location, a node label, an executor kind. Anything the policy does not list is excluded. There is no rule for forbidding a place, for preferring one, or for demanding a number of copies.',
           'A policy is immutable and identified by the digest of its definition. Publishing a change creates a new policy id, and buckets keep the old one until they are attached again.',
           'Several policies on one bucket combine by intersection: a copy has to be allowed by all of them. A copy also inherits the rules of the version it came from and never drops them, so the set only ever tightens.',
-          'Attaching a policy governs the files written afterwards. "Apply to existing files" attaches the same rules to the files that were already there; it attaches rules and copies nothing.',
+          'Attaching a policy governs the files written afterwards. "Apply rules" attaches the same rules to the files that were already there; it copies nothing.',
           'A realm admin publishes realm-wide policies. A group admin publishes policies owned by their group and attaches them to that group\'s buckets. A group-owned policy is refused on another group\'s bucket.',
-          'The coverage figures count, once over the whole bucket, the files that carry the rules, and are saved until you count again. That is not proof that every copy of them sits in an allowed place.',
+          'The coverage figures count, once over the whole bucket, the files that carry the rules, and are saved until you recount. That is not proof that every copy of them sits in an allowed place.',
         ],
       },
       {
@@ -379,7 +379,7 @@ export const docsTopics: DocsTopic[] = [
         title: 'Syncs',
         icon: 'Share2',
         paragraphs: [
-          'A sync makes a second bucket follow a first one. It is a standing, one way mapping from a source bucket into a bucket on a target node. The target checks its own write permission, writes its own copy, and owns and serves it from then on under its own name.',
+          'A sync copies from a source bucket to a target bucket on another node, in one direction, and stays in place. The target checks its own write permission, writes its own copy, and owns and serves it from then on under its own name.',
           'Only the syncs you created are listed to you, and only you can run, pause or delete them. A bucket can be synced by somebody else without ever appearing in your list.',
           'A sync is not a placement policy, and it is not a bucket stored on more nodes. A sync gives you two buckets; a bucket stored on more nodes is one bucket with copies. A policy is a rule about where copies of this bucket may live. The copies a sync writes do show up in Storage locations, under the bucket and path the target uses.',
         ],
@@ -473,7 +473,7 @@ export const docsTopics: DocsTopic[] = [
         title: 'Attach files from a bucket',
         icon: 'Files',
         steps: [
-          'Choose Add files in the left panel, or Add files on the Files row of any dataset or folder.',
+          'Choose Add files in the list at the left, or on the Files row of a folder.',
           'Set Source to From a bucket, select the [bucket](concept:data-and-deletion#buckets-hold-the-bytes), tick the [files](concept:glossary#file).',
           'Add the selection; the files appear in the list at the left and on the Files row.',
           'The other sources upload new files, read from a database, link another dataset, reuse something already here, or record an external URL.',
@@ -681,7 +681,7 @@ export const docsTopics: DocsTopic[] = [
         ],
         steps: [
           'Leave the node unpinned unless the run must sit on a specific [node](concept:glossary#node).',
-          'Show request opens the exact body that is sent, verbatim.',
+          'Show request displays the request body.',
           'The summary says Ready to run, or lists the missing fields. Each item jumps to its field.',
           'Run once. [Accepted](concept:states-and-retry) means durable; Preparing means scheduling is still converging.',
         ],
