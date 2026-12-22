@@ -358,8 +358,8 @@ watch(
               :shard-count-locked="selectedIsJobFamily"
             />
             <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 px-5 py-3">
-              <p class="min-w-0 flex-1 basis-64 text-[13px] leading-[18px]" :class="saveError ? 'text-destructive' : 'text-status-ok'" role="status">{{ saveError ?? saveMessage }}</p>
-              <div class="flex items-center gap-2">
+              <p class="min-w-0 flex-1 basis-64 text-[13px] leading-[18px] empty:hidden" :class="saveError ? 'text-destructive' : 'text-status-ok'" role="status">{{ saveError ?? saveMessage }}</p>
+              <div class="ml-auto flex items-center gap-2">
                 <Button variant="outline" size="sm" :disabled="!strategyDirty || busy" @click="resetStrategy">{{ creatingStrategy ? 'Cancel' : 'Reset' }}</Button>
                 <Button size="sm" :disabled="!strategyDirty || busy" @click="saveStrategy"><Save class="h-3.5 w-3.5" /> Save</Button>
               </div>

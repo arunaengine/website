@@ -18,7 +18,6 @@ import type { ViewMode } from '@/composables/useViewMode'
 import { distinctCount } from '@/lib/distribution'
 import { formatCount } from '@/lib/formatCount'
 import { QUOTA_STATE_BADGES } from '@/lib/quota'
-import { spaced } from '@/lib/utils'
 
 const { entries, membershipKey, refresh, retry } = useMyGroupsUsage()
 const reach = useReachableUsage()
@@ -152,9 +151,7 @@ watch(() => props.refreshRevision, (revision, previousRevision) => {
             <span v-else-if="entry.status === 'error'" class="block text-xs text-destructive">{{ entry.error }}</span>
             <template v-else>
               <GroupStorage compact class="mt-0.5" :entry="entry" />
-              <span class="block tabular-nums type-secondary">
-                {{ spaced(counts(entry).map((count) => `${count.value} ${count.label}`)) }}
-              </span>
+              <span class="flex flex-wrap gap-x-4 tabular-nums type-secondary"><span v-for="count in counts(entry)" :key="count.key" class="whitespace-nowrap">{{ count.value }} {{ count.label }}</span></span>
             </template>
           </span>
           <ChevronRight class="h-4 w-4 shrink-0 text-muted-foreground" />

@@ -307,7 +307,7 @@ async function publish() {
         Existing buckets keep their policies until reassigned
         <DocsLink icon topic="where-data-lives" section="Placement policies" class="ml-0.5" />
       </p>
-      <Button size="sm" :disabled="publishing || !nodes.length || shownProblems.length > 0" @click="publish">
+      <Button size="sm" class="ml-auto" :disabled="publishing || !nodes.length || shownProblems.length > 0" @click="publish">
         <Send class="size-3.5" /> {{ publishing ? 'Publishing…' : 'Publish policy' }}
       </Button>
     </div>

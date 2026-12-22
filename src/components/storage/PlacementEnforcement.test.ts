@@ -102,7 +102,7 @@ describe('placement enforcement on this node', () => {
     const { root, app } = await mountApp(PlacementEnforcement, { props: { ready: true } })
     await click(button(root, 'Next page'))
     expect(getPlacementDiagnostics).toHaveBeenLastCalledWith({ cursor: 'c2', limit: 128 })
-    await click(button(root, 'Recheck copies'))
+    await click(button(root, 'Recheck'))
     expect(resolvePlacementQuarantine).toHaveBeenCalledWith({ action: 'revalidate' })
     expect(content(root)).toContain('Looked at 3, restored 0, held back 1.')
     expect(content(root)).toContain('This node keeps holding data back.')

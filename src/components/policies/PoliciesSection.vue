@@ -218,7 +218,7 @@ const scopeNoun = computed(() => (props.scope === 'group' ? 'group' : 'realm'))
         <p class="min-w-0 flex-1 basis-64 text-[13px] leading-[18px]" :class="saveError ? 'text-destructive' : 'text-muted-foreground'" role="status">
           {{ saveError ?? (writesDisabled ? OFFLINE_WRITE_HINT : incomplete ? 'Finish the incomplete policies before saving' : 'Unsaved changes') }}
         </p>
-        <div class="flex items-center gap-2">
+        <div class="ml-auto flex items-center gap-2">
           <Button v-if="dirty" variant="outline" size="sm" @click="revert">Discard changes</Button>
           <Button size="sm" :disabled="!canSave" @click="save"><Save class="h-4 w-4" /> {{ saving ? 'Saving…' : 'Save policies' }}</Button>
         </div>

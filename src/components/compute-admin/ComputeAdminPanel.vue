@@ -35,7 +35,7 @@ import type {
   ComputeSnapshotsResponse,
 } from '@/lib/computeAdmin'
 import { knownLocations as placementLocations } from '@/lib/placement'
-import { formatBytes, formatDateTime, formatDuration, formatNumber, spaced } from '@/lib/utils'
+import { formatBytes, formatClock, formatDateTime, formatDuration, formatNumber, spaced } from '@/lib/utils'
 import { Activity, ArrowRight, Clock, Cpu, Gauge, HardDrive, ListTodo, MemoryStick, Network, Plus, Save, ServerCog, Trash2, TriangleAlert, Users } from '@lucide/vue'
 
 // The refresh button stands in the page header, so AdminView counts its clicks in `revision`.
@@ -217,7 +217,10 @@ function quotaValue(value: number | undefined, kind: 'count' | 'bytes' | 'durati
 // Nodes that reported in the same minute share one line above the table.
 const observedTogether = computed(() => {
   const times = new Set((snapshots.value?.nodes ?? []).map((node) => formatDateTime(node.observed_at_ms)))
-  return times.size === 1 ? [...times][0] : ''
+  if (times.size !== 1) return ''
+  const at = snapshots.value!.nodes[0]!.observed_at_ms
+  // A report of today needs no date.
+  return new Date(at).toDateString() === new Date().toDateString() ? formatClock(at) : [...times][0]!
 })
 const groupFacts = computed(() => {
   const group = snapshots.value?.group
@@ -278,7 +281,7 @@ watch(
         </SectionHeading>
         <div class="surface">
           <ul class="divide-y divide-border-subtle" aria-label="Bandwidth links">
-            <li v-if="draft.links.length" class="link-row py-2.5 type-label max-sm:hidden" aria-hidden="true"><span>From</span><span /><span>To</span><span>Bandwidth</span></li>
+            <li v-if="draft.links.length" class="link-row py-2.5 type-label max-sm:hidden!" aria-hidden="true"><span>From</span><span /><span>To</span><span>Bandwidth</span></li>
             <li v-for="(link, index) in draft.links" :key="index" class="link-row py-2.5">
               <Input v-model="link.from" list="compute-locations" placeholder="From" :aria-label="`From location for link ${index + 1}`" />
               <ArrowRight class="size-4 text-muted-foreground" aria-hidden="true" />
@@ -347,7 +350,7 @@ watch(
             <TriangleAlert class="size-4 shrink-0 text-status-warn" aria-hidden="true" /> Saving replaces all compute settings, including links and group quotas.
           </p>
         </div>
-        <div class="flex items-center gap-2">
+        <div class="ml-auto flex items-center gap-2">
           <Button variant="outline" size="sm" :disabled="!dirty || saving" @click="resetConfig">Reset</Button>
           <Button size="sm" :disabled="!dirty || saving || clientErrors.length > 0" @click="saveConfig"><Save class="h-3.5 w-3.5" /> {{ saving ? 'Saving…' : 'Save' }}</Button>
         </div>
@@ -355,11 +358,11 @@ watch(
     </template>
 
     <section id="compute-snapshots" class="scroll-mt-24">
-      <SectionHeading title="Reserved on the nodes" :icon="Activity" :level="3" :count="observedTogether ? `Observed ${observedTogether}` : undefined" info="Approximate: each node reports on its own schedule." />
+      <SectionHeading title="Reserved on nodes" :icon="Activity" :level="3" :count="observedTogether ? `Observed ${observedTogether}` : undefined" info="Approximate: each node reports on its own schedule." />
       <ErrorPanel v-if="snapshotError" :message="snapshotError" @retry="loadSnapshots" />
       <template v-else-if="snapshots">
         <div class="surface divide-y divide-border-subtle">
-          <table v-if="snapshots.nodes.length" class="data-table data-table-tall data-table-stack max-sm:px-2 [&_:is(th,td):first-child]:pl-5 [&_:is(th,td):last-child]:pr-5 max-sm:[&_td]:pl-5!">
+          <table v-if="snapshots.nodes.length" class="data-table data-table-tall data-table-stack [&_:is(th,td):first-child]:pl-5 [&_:is(th,td):last-child]:pr-5 max-sm:[&_td]:pl-5!">
             <caption class="sr-only">Compute reserved on the nodes</caption>
             <thead>
               <tr>
