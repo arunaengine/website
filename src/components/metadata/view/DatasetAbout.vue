@@ -16,7 +16,7 @@ import { useAruna } from '@/composables/useAruna'
 import type { DatasetViewState } from '@/composables/useDatasetView'
 import { ABOUT_KEYS, aboutFacts } from '@/lib/datasetAbout'
 import { formatClock, formatDate, formatDateTime, isHttpUrl, truncateMiddle } from '@/lib/utils'
-import { AlignLeft, CalendarDays, ChevronDown, ChevronUp, Globe, HardDrive, History, Link2, ListChecks, MapPin, Scale, Tag, Users } from '@lucide/vue'
+import { AlignLeft, CalendarDays, ChevronDown, ChevronUp, Globe, HardDrive, History, Link2, ListChecks, MapPin, Scale, Tag, Upload, Users } from '@lucide/vue'
 
 const props = defineProps<{ state: DatasetViewState }>()
 const emit = defineEmits<{ (e: 'open', id: string): void; (e: 'persistent-id', address: string | null): void }>()
@@ -73,7 +73,7 @@ const places = computed(() => {
           <span v-else-if="current?.license" :title="current.license">{{ licenseLabel }}</span>
           <span v-else class="font-normal text-muted-foreground">Not given</span>
         </FactTile>
-        <FactTile v-if="facts.published" :icon="CalendarDays" label="Date published">{{ facts.published }}</FactTile>
+        <FactTile v-if="facts.published" :icon="Upload" label="Date published">{{ facts.published }}</FactTile>
         <FactTile v-if="facts.modified" :icon="CalendarDays" label="Date modified">{{ facts.modified }}</FactTile>
         <FactTile v-if="facts.size" :icon="HardDrive" label="Size">{{ facts.size }}</FactTile>
         <FactTile v-if="places.length" :icon="MapPin" :label="places.length === 1 ? 'Place' : 'Places'">

@@ -42,7 +42,7 @@ const meta = computed(() => pidStateMeta(view.value?.state ?? 'unknown'))
     <component
       :is="view?.state === 'active' ? 'a' : 'code'"
       v-bind="view?.state === 'active' ? { href: pid, target: '_blank', rel: 'noopener noreferrer' } : {}"
-      class="min-w-0 truncate font-mono text-xs font-normal [&[href]]:text-primary [&[href]]:hover:underline"
+      class="min-w-0 truncate font-mono text-[13px] font-medium [&[href]]:text-primary [&[href]]:hover:underline"
       :title="pid"
     ><span class="sm:hidden">{{ truncateMiddle(pid, 18, 10) }}</span><span class="max-sm:hidden">{{ pid }}</span></component>
     <CopyButton :value="pid" label="Copy persistent ID" />
