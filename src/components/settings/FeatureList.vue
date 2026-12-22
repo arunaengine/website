@@ -27,7 +27,7 @@ const about = (info: FeatureInfo) => [info.description, info.needs && `Needs ${f
   <div class="grid gap-y-6 py-5 lg:grid-cols-2 lg:divide-x lg:divide-border-subtle">
     <div v-for="(column, index) in columns" :key="index" class="min-w-0 space-y-6 px-5">
       <div v-for="group in column" :key="group.label">
-        <h4 class="type-label">{{ group.label }}</h4>
+        <h4 class="type-card-title">{{ group.label }}</h4>
         <ul class="mt-1.5 divide-y divide-border-subtle">
           <li v-for="info in group.features" :key="info.key" class="flex min-h-12 items-center gap-3 py-2 max-sm:grid max-sm:grid-cols-[auto_minmax(0,1fr)_auto] max-sm:gap-y-0">
             <IconTile :icon="(info.icon as Component)" size="xs" />

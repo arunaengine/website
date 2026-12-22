@@ -688,12 +688,12 @@ async function leave() {
               <template v-if="bucketsCounted" #unit>in {{ bucketsComplete ? '' : 'at least ' }}{{ formatCount(bucketRows.length) }} {{ bucketRows.length === 1 ? 'bucket' : 'buckets' }}</template>
               <ShareNames v-if="bars" :parts="bars.files" />
             </OverviewCell>
-            <OverviewCell label="Datasets" :icon="FileJson2" :parts="bars?.datasets" :to="{ name: 'datasets', query: { group: group.group_id } }">
+            <OverviewCell class="[&>.mt-auto]:mt-0 [&>.mt-auto]:grow [&>.mt-auto>:first-child]:self-start" label="Datasets" :icon="FileJson2" :parts="bars?.datasets" :to="{ name: 'datasets', query: { group: group.group_id } }">
               <template #value>{{ purposeCountLabel(purposeCounts.datasets) }}</template>
               <template v-if="visibility"><span v-if="visibility.open"><b>{{ formatCount(visibility.open) }}</b> public</span><span v-if="visibility.closed"><b>{{ formatCount(visibility.closed) }}</b> group only</span></template>
               <span v-if="purposeCounts.profiles"><b>{{ formatCount(purposeCounts.profiles) }}</b> {{ purposeCounts.profiles === 1 ? 'profile' : 'profiles' }}</span>
             </OverviewCell>
-            <OverviewCell label="Run records" :icon="Workflow" :parts="bars?.runs" :to="{ name: 'datasets', query: { group: group.group_id, type: 'process-run,workflow-run' } }" info="Records that finished runs wrote as datasets of this group.">
+            <OverviewCell class="[&>.mt-auto]:mt-0 [&>.mt-auto]:grow [&>.mt-auto>:first-child]:self-start" label="Run records" :icon="Workflow" :parts="bars?.runs" :to="{ name: 'datasets', query: { group: group.group_id, type: 'process-run,workflow-run' } }" info="Records that finished runs wrote as datasets of this group.">
               <template #value>{{ purposeCountLabel(purposeCounts.runs) }}</template>
               <template v-if="runVisibility"><span v-if="runVisibility.open"><b>{{ formatCount(runVisibility.open) }}</b> public</span><span v-if="runVisibility.closed"><b>{{ formatCount(runVisibility.closed) }}</b> group only</span></template>
             </OverviewCell>
