@@ -152,7 +152,7 @@ function jump(entityId: string, issue?: string) {
           <component :is="expanded ? ChevronDown : ChevronUp" class="size-3.5 text-muted-foreground" aria-hidden="true" />
           {{ summary }}
         </button>
-        <ul v-if="missing.length" class="flex flex-wrap gap-x-4 text-[13px] max-sm:pl-[1.375rem] max-sm:gap-x-3">
+        <ul v-if="missing.length" class="flex flex-wrap gap-x-4 text-[13px] max-sm:gap-x-3">
           <li v-for="field in missing" :key="field.key"><button type="button" class="font-medium text-primary hover:underline" @click="jump(field.entityId, field.key)">{{ field.label }}</button></li>
         </ul>
       </div>
