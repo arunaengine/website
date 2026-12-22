@@ -79,7 +79,7 @@ describe('group roles table', () => {
   it('keeps one column per broad scope and counts narrower paths as custom', async () => {
     const root = await render()
 
-    expect(headers(root)).toEqual(['Role', 'Everything', 'Data', 'Custom', 'Assigned', 'Actions'])
+    expect(headers(root)).toEqual(['Role', 'Group-wide access', 'Data', 'Custom', 'Assigned', 'Actions'])
     const study = element(root, (node) => node.tag === 'tr' && content(node).includes('study'))
     expect(content(study)).toContain('write')
     expect(content(study)).toContain('2 rules')
