@@ -253,7 +253,7 @@ function withFirstTool(shape: CanvasGraph, direction: Direction): CanvasGraph {
   const position = direction === 'right' && last
     ? { x: from.x + before.width + GAPS.right.layer, y: from.y + (before.height - own.height) / 2 }
     : { x: from.x + (before.width - own.width) / 2, y: from.y + (last ? before.height : 0) + GAPS.down.layer }
-  const node: CanvasNode = { id: FIRST_TOOL, type: 'wf-add', position, style: { width: `${own.width}px` }, data }
+  const node: CanvasNode = { id: FIRST_TOOL, type: 'wf-add', position, style: { width: `${own.width}px`, minHeight: `${own.height}px` }, data }
   const wire: CanvasEdge | null = last
     ? { id: FIRST_TOOL, source: last.id, target: FIRST_TOOL, sourceHandle: FLOW_OUT, targetHandle: FLOW_IN, class: 'wf-edge is-start', data: { wire: null, output: null, flow: 'plain', fit: 'fits', outer: true } }
     : null

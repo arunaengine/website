@@ -174,6 +174,8 @@ const LIVE_TEXT: Record<string, string> = { connecting: 'Connecting', live: 'Liv
 const place = graphPlacer()
 const room = ref(0)
 const canvas = computed(() => place(run.graph.value ? runGraph(run.graph.value, snapshot.value?.steps ?? []) : { nodes: [], edges: [] }, room.value))
+/** An input or output card leads to the tab that lists its values or files. */
+const openEnd = (id: string) => setView(canvas.value.nodes.find((node) => node.id === id)?.data.kind === 'output' ? 'outputs' : 'inputs')
 const stepNames = computed(() => (run.graph.value?.nodes ?? []).filter((entry) => entry.kind === 'step' || entry.kind === 'subworkflow').map((entry) => entry.id))
 
 function expand(step: string) {
@@ -390,7 +392,7 @@ async function publish() {
           </TabsList>
 
           <TabsContent value="graph">
-            <WorkflowDagCanvas v-if="run.graph.value" mode="run" :nodes="canvas.nodes" :edges="canvas.edges" :direction="canvas.direction" :editable="false" @room="(width: number) => (room = width)" @open="openCard" @expand="expand" />
+            <WorkflowDagCanvas v-if="run.graph.value" mode="run" :nodes="canvas.nodes" :edges="canvas.edges" :direction="canvas.direction" :editable="false" @room="(width: number) => (room = width)" @configure="openEnd" @open="openCard" @expand="expand" />
             <EmptyState v-else title="Graph unavailable" />
           </TabsContent>
 
