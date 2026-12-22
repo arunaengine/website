@@ -224,7 +224,7 @@ function pdfLocked(url: string) {
       v-else-if="preview.status.value === 'error' && preview.corsBlocked.value"
       tone="warning"
       class="flex flex-col items-center gap-3 px-5 py-10 text-center"
-    >
+     :icon="false">
       <ShieldAlert class="h-5 w-5" aria-hidden="true" />
       <p class="text-sm font-medium">This file could not be fetched for preview.</p>
       <p class="max-w-md">

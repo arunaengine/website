@@ -283,7 +283,7 @@ watch(
       </template>
       <template v-else-if="source === 'buckets'">
         <template v-if="localHeld === false" />
-        <Notice v-else-if="!s3.endpoint.value" tone="warning" class="flex items-start gap-2">
+        <Notice v-else-if="!s3.endpoint.value" tone="warning" class="flex items-start gap-2" :icon="false">
           <ShieldAlert class="mt-0.5 h-3.5 w-3.5 shrink-0" />
           <span>This node does not advertise an S3 endpoint, so its data cannot be browsed or referenced here.</span>
         </Notice>

@@ -201,7 +201,7 @@ async function confirmImport() {
         <Button type="button" variant="outline" size="sm" :disabled="!pasteText.trim()" @click="previewPaste">Preview pasted JSON</Button>
       </div>
 
-      <Notice v-if="importError" tone="error" class="flex items-start gap-2">
+      <Notice v-if="importError" tone="error" class="flex items-start gap-2" :icon="false">
         <AlertTriangle class="mt-0.5 h-3.5 w-3.5 shrink-0" />
         <span>{{ importError }}</span>
       </Notice>
@@ -218,18 +218,18 @@ async function confirmImport() {
           {{ pendingImport.entityCount }} {{ pendingImport.entityCount === 1 ? 'entity' : 'entities' }} in the graph,
           {{ pendingImport.fileCount }} referenced data {{ pendingImport.fileCount === 1 ? 'file' : 'files' }}.
         </p>
-        <Notice v-if="pendingImport.unknownSpecVersion" tone="warning" class="flex items-start gap-2">
+        <Notice v-if="pendingImport.unknownSpecVersion" tone="warning" class="flex items-start gap-2" :icon="false">
           <AlertTriangle class="mt-0.5 h-3.5 w-3.5 shrink-0" />
           <span>RO-Crate {{ pendingImport.unknownSpecVersion }} is not recognized by this portal. The node may reject this import.</span>
         </Notice>
-        <Notice v-if="unrecognizedImportProfiles.length" tone="warning" class="flex items-start gap-2">
+        <Notice v-if="unrecognizedImportProfiles.length" tone="warning" class="flex items-start gap-2" :icon="false">
           <AlertTriangle class="mt-0.5 h-3.5 w-3.5 shrink-0" />
           <span>
             This dataset declares conformance to {{ unrecognizedImportProfiles.length === 1 ? 'a profile that is' : 'profiles that are' }} not yet recognized:
             <code class="break-all font-mono">{{ unrecognizedImportProfiles.join(', ') }}</code>. You can still import it.
           </span>
         </Notice>
-        <Notice tone="warning" class="flex items-start gap-2">
+        <Notice tone="warning" class="flex items-start gap-2" :icon="false">
           <AlertTriangle class="mt-0.5 h-3.5 w-3.5 shrink-0" />
           <span>Importing replaces this dataset's current metadata, every field and file reference. This cannot be undone.</span>
         </Notice>

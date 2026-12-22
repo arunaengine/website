@@ -319,7 +319,7 @@ async function submit() {
                 />
               </div>
             </template>
-            <Notice v-if="secretsWillBeRemoved" tone="warning" class="flex items-start gap-2">
+            <Notice v-if="secretsWillBeRemoved" tone="warning" class="flex items-start gap-2" :icon="false">
               <ShieldAlert class="mt-0.5 h-3.5 w-3.5 shrink-0" />
               <span v-if="toggleActive">
                 This data source has stored credentials that cannot be shown. Saving it as a public

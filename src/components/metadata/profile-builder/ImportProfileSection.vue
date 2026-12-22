@@ -325,7 +325,7 @@ async function fromUrl() {
       </div>
     </div>
 
-    <Notice v-if="error" tone="error" class="flex items-start gap-2">
+    <Notice v-if="error" tone="error" class="flex items-start gap-2" :icon="false">
       <AlertTriangle class="mt-0.5 h-3.5 w-3.5 shrink-0" />
       <span>{{ error }}</span>
     </Notice>
@@ -377,7 +377,7 @@ async function fromUrl() {
     <!-- Attach-only imports where nothing could be lifted: say why, right here. -->
     <LiftNotesPanel v-if="shaclNotice && builder.liftNotes.length" :notes="builder.liftNotes" attached />
 
-    <Notice v-if="pendingImport" tone="warning">
+    <Notice v-if="pendingImport" tone="warning" :icon="false">
       <div class="flex items-center gap-2 font-medium">
         <AlertTriangle class="h-3.5 w-3.5 shrink-0" />
         Importing replaces your current draft, the basics and every rule you have edited.

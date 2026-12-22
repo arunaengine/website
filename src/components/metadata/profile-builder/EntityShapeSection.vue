@@ -190,7 +190,7 @@ function changeType(choice: { uri: string; label: string }) {
       v-if="isUnreferenced"
       tone="info"
       class="flex flex-wrap items-center gap-2 rounded-none border-0 border-b px-4 py-2 text-xs"
-    >
+     :icon="false">
       <Info class="size-3.5 shrink-0" />
       <span>
         No property asks for a {{ typeName }} yet. Datasets get no {{ typeName }} field from this
@@ -205,7 +205,7 @@ function changeType(choice: { uri: string; label: string }) {
       v-else-if="isSharedDataset"
       tone="info"
       class="flex flex-wrap items-center gap-2 rounded-none border-0 border-b px-4 py-2 text-xs"
-    >
+     :icon="false">
       <Info class="size-3.5 shrink-0" />
       <span>This shape targets every Dataset, including the root, so its rules also apply there.</span>
     </Notice>

@@ -52,7 +52,7 @@ function bucketHitRoute(hit: BucketSearchHit): RouteLocationRaw {
 <template>
   <!-- Partial-result banner: served today via nodes_queried/nodes_failed, so it is
        NOT gated behind the cursor flag. Shows even when zero hits came back. -->
-  <Notice v-if="partial" tone="warning" class="flex flex-wrap items-center gap-2 px-4 py-2.5">
+  <Notice v-if="partial" tone="warning" class="flex flex-wrap items-center gap-2 px-4 py-2.5" :icon="false">
     <AlertTriangle class="h-4 w-4" />
     <span>Partial results, {{ nodesQueried - nodesFailed }} of {{ nodesQueried }} nodes answered; matches on failed nodes are missing.</span>
     <Button variant="outline" size="sm" class="ml-auto" @click="retrySearch">Retry</Button>
@@ -82,7 +82,7 @@ function bucketHitRoute(hit: BucketSearchHit): RouteLocationRaw {
   <section v-if="showKind('groups') && groupMatches.length">
     <div class="mb-3 flex items-center gap-2">
       <Users class="h-4 w-4 text-primary" />
-      <h2 class="font-display text-sm font-semibold text-aruna-navy">Groups</h2>
+      <h2 class="font-display text-sm font-semibold text-foreground">Groups</h2>
       <span class="text-xs text-muted-foreground">{{ groupMatches.length }}</span>
     </div>
     <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -101,7 +101,7 @@ function bucketHitRoute(hit: BucketSearchHit): RouteLocationRaw {
   <section v-if="showKind('buckets') && (bucketResults.length || bucketsSearching || bucketsError || bucketsPartial)" :aria-busy="bucketsSearching">
     <div class="mb-3 flex flex-wrap items-center gap-2">
       <Boxes class="h-4 w-4 text-primary" />
-      <h2 class="font-display text-sm font-semibold text-aruna-navy">Buckets</h2>
+      <h2 class="font-display text-sm font-semibold text-foreground">Buckets</h2>
       <Spinner v-if="bucketsSearching" show-label label="Searching…" />
       <span v-else class="text-xs text-muted-foreground">{{ bucketResults.length }}</span>
       <span v-if="bucketsPartial && !bucketsSearching" role="status" class="flex items-center gap-1 text-xs text-amber-700 dark:text-amber-400">
@@ -133,7 +133,7 @@ function bucketHitRoute(hit: BucketSearchHit): RouteLocationRaw {
   <section v-if="showKind('people') && (peopleResults.length || peopleSearching || peopleError)" :aria-busy="peopleSearching">
     <div class="mb-3 flex items-center gap-2">
       <UserRound class="h-4 w-4 text-primary" />
-      <h2 class="font-display text-sm font-semibold text-aruna-navy">Users</h2>
+      <h2 class="font-display text-sm font-semibold text-foreground">Users</h2>
       <Spinner v-if="peopleSearching" show-label label="Searching…" />
       <span v-else-if="!peopleError" class="text-xs text-muted-foreground">{{ peopleResults.length }}</span>
     </div>

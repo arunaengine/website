@@ -147,7 +147,7 @@ watch(controls, (list) => { values.value = defaultControlValues(list) }, { immed
   <section class="space-y-4">
     <!-- Everything that keeps the Create button disabled, from the same list the
          button reads, each with the next step where one exists. -->
-    <Notice v-if="blockers.length" tone="warning" class="rounded-lg p-3" data-tour="profile-review" data-tutorial="profile-review">
+    <Notice v-if="blockers.length" tone="warning" class="rounded-lg p-3" data-tour="profile-review" data-tutorial="profile-review" :icon="false">
       <div class="flex items-center gap-2 text-sm font-medium">
         <AlertTriangle class="h-4 w-4" /> This profile cannot be created yet.
       </div>
@@ -169,7 +169,7 @@ watch(controls, (list) => { values.value = defaultControlValues(list) }, { immed
 
     <!-- What saving changes for someone else, in the same shape as the blockers
          above; the button stays enabled. -->
-    <Notice v-if="warnings.length" tone="warning" :lines="warnings" class="rounded-lg p-3">
+    <Notice v-if="warnings.length" tone="warning" :lines="warnings" class="rounded-lg p-3" :icon="false">
       <div class="flex items-center gap-2 text-sm font-medium">
         <AlertTriangle class="h-4 w-4" /> Check before saving
       </div>

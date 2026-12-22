@@ -229,7 +229,7 @@ async function save() {
         :key="warning"
         tone="warning"
         class="flex items-start gap-2"
-      >
+       :icon="false">
         <TriangleAlert class="mt-0.5 h-3.5 w-3.5 shrink-0" />
         <span>{{ warning }}</span>
       </Notice>

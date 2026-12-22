@@ -68,7 +68,7 @@ const absoluteLabel = computed(() =>
 
 <template>
   <div class="space-y-3">
-    <Notice tone="warning" class="flex items-start gap-2">
+    <Notice tone="warning" class="flex items-start gap-2" :icon="false">
       <ShieldAlert class="mt-0.5 h-3.5 w-3.5 shrink-0" />
       <span>{{ notice }}</span>
     </Notice>

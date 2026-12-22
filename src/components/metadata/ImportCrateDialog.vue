@@ -134,7 +134,7 @@ watch(
             <Textarea v-model="importPaste" rows="6" class="font-mono text-xs" spellcheck="false" placeholder='{ "@context": "https://w3id.org/ro/crate/1.1/context", "@graph": [ … ] }' />
             <Button type="button" variant="outline" size="sm" :disabled="!importPaste.trim()" @click="importPreviewFrom(importPaste, 'pasted JSON')">Preview pasted JSON</Button>
           </div>
-          <Notice v-if="importError" tone="error" class="flex items-start gap-2">
+          <Notice v-if="importError" tone="error" class="flex items-start gap-2" :icon="false">
             <AlertTriangle class="mt-0.5 h-3.5 w-3.5 shrink-0" />
             <span>{{ importError }}</span>
           </Notice>
@@ -152,11 +152,11 @@ watch(
                 {{ importPreview.fileCount }} referenced data {{ importPreview.fileCount === 1 ? 'file' : 'files' }}.
               </p>
             </div>
-            <Notice v-if="importPreview.unknownSpecVersion" tone="warning" class="flex items-start gap-2">
+            <Notice v-if="importPreview.unknownSpecVersion" tone="warning" class="flex items-start gap-2" :icon="false">
               <AlertTriangle class="mt-0.5 h-3.5 w-3.5 shrink-0" />
               <span>RO-Crate {{ importPreview.unknownSpecVersion }} is not recognized by this portal. The node may reject this dataset.</span>
             </Notice>
-            <Notice v-if="unrecognizedImportProfiles.length" tone="warning" class="flex items-start gap-2">
+            <Notice v-if="unrecognizedImportProfiles.length" tone="warning" class="flex items-start gap-2" :icon="false">
               <AlertTriangle class="mt-0.5 h-3.5 w-3.5 shrink-0" />
               <span>
                 This dataset declares conformance to {{ unrecognizedImportProfiles.length === 1 ? 'a profile that is' : 'profiles that are' }} not yet recognized:

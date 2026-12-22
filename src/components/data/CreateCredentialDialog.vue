@@ -400,7 +400,7 @@ async function submitToken() {
       </div>
 
       <div v-else-if="created" class="space-y-3">
-        <Notice tone="warning" class="flex items-start gap-2">
+        <Notice tone="warning" class="flex items-start gap-2" :icon="false">
           <ShieldAlert class="mt-0.5 h-3.5 w-3.5 shrink-0" />
           <span v-if="sessionToken">
             The secret and the session token are shown once and cannot be retrieved later. The portal never stores or

@@ -25,7 +25,7 @@ function scopeText(note: LiftNote): string {
 </script>
 
 <template>
-  <Notice v-if="notes.length" tone="warning">
+  <Notice v-if="notes.length" tone="warning" :icon="false">
     <div class="flex items-center gap-2 font-medium">
       <AlertTriangle class="h-3.5 w-3.5 shrink-0" />
       Imported from SHACL, with parts the builder cannot turn into inputs

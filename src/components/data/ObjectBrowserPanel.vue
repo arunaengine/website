@@ -419,7 +419,7 @@ const isEmpty = computed(
     </div>
 
     <EmptyState v-if="!currentUser" compact title="Sign in to browse data." />
-    <Notice v-else-if="contextError && !contextReady" tone="error" class="grid min-h-[160px] place-items-center p-5 text-center">
+    <Notice v-else-if="contextError && !contextReady" tone="error" class="grid min-h-[160px] place-items-center p-5 text-center" :icon="false">
       <div class="max-w-lg">
         <ShieldAlert class="mx-auto h-5 w-5" />
         <p class="mt-2 font-medium text-foreground">

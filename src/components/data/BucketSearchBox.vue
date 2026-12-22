@@ -218,7 +218,7 @@ function pinNodeId(hit: BucketSearchHit): string | null {
         v-if="partial && searched"
         tone="warning"
         class="flex items-center gap-1.5 rounded-none border-x-0 border-t-0"
-      >
+       :icon="false">
         <AlertTriangle class="h-3.5 w-3.5 shrink-0" />
         <span>Partial results, {{ nodesQueried - nodesFailed }} of {{ nodesQueried }} nodes answered; matches on failed nodes are missing.</span>
       </Notice>
