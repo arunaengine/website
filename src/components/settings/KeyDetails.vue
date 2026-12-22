@@ -17,7 +17,7 @@ const props = defineProps<{
 const emit = defineEmits<{ (e: 'update:open', value: boolean): void }>()
 
 const facts = computed(() => [
-  { label: 'Access key', value: props.entry.id, mono: true },
+  { label: 'Key ID', value: props.entry.id, mono: true },
   { label: 'Group', value: props.entry.group },
   { label: 'Node', value: props.entry.node },
   { label: 'Kind', value: props.entry.kind },
