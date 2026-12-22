@@ -227,7 +227,7 @@ watch(() => desk.currentId.value, () => {
         <OptionToggle v-if="!query.trim()" v-model="part" :options="sections.map(({ title }) => ({ value: title, label: title }))" aria-label="Kind of window" class="sm:hidden" />
         <section v-for="section in sections" :key="section.title" :class="!query.trim() && section.title !== part ? 'max-sm:hidden' : ''">
           <h3 class="mb-2 text-sm font-medium text-foreground" :class="query.trim() ? '' : 'max-sm:sr-only'">{{ section.title }}</h3>
-          <ul class="grid grid-cols-2 gap-2" :class="section.entries[0]?.sketch ? 'sm:grid-cols-3' : 'sm:grid-cols-4'">
+          <ul class="grid grid-cols-2 gap-2 sm:grid-cols-3">
             <li v-for="entry in section.entries" :key="entry.key" class="max-sm:last:odd:col-span-2" :title="entry.description" :data-add="entry.key">
               <button
                 type="button"
@@ -236,7 +236,7 @@ watch(() => desk.currentId.value, () => {
                 class="flex h-full w-full flex-col overflow-hidden rounded-lg border border-border-subtle bg-card text-left transition-colors hover:border-chosen-edge focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:hover:border-border-subtle"
                 @click="pick(entry)"
               >
-                <span v-if="entry.sketch" class="grid h-14 w-full shrink-0 sm:h-[72px] place-items-center border-b border-border-subtle bg-muted px-3"><WindowSketch :sketch="entry.sketch" /></span>
+                <span v-if="entry.sketch" class="grid h-14 w-full shrink-0 sm:h-[72px] place-items-center border-b border-border-subtle px-3"><WindowSketch :sketch="entry.sketch" /></span>
                 <span class="flex w-full flex-1 items-center gap-2.5 px-3" :class="entry.sketch ? 'py-2' : 'min-h-12'">
                   <IconTile v-if="!entry.sketch" :icon="entry.icon" size="xs" />
                   <span class="min-w-0 flex-1 text-[13px] font-medium leading-[18px] text-foreground">{{ entry.name }}</span>

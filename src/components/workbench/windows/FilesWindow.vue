@@ -377,7 +377,7 @@ const pieces = (text: string) => truncateMiddle(text, 24, 24).split(/(?<=\/)/)
             <IconTile :icon="Package" size="sm" />
             <span class="min-w-0 flex-1">
               <RouterLink :to="{ name: 'bucket', params: { bucketId: hit.bucket }, query: { node: hit.node_id } }" class="text-sm font-medium text-foreground [overflow-wrap:anywhere] hover:underline">{{ hit.bucket }}</RouterLink>
-              <span class="block text-xs text-muted-foreground">{{ displayName(hit.node_id) }}</span>
+              <span class="block text-xs text-muted-foreground">Node: {{ displayName(hit.node_id) }}</span>
             </span>
             <IconButton v-if="mayLink" :label="`Pin ${hit.bucket} to My files`" class="text-muted-foreground" @click="linkBucket(hit)"><Pin class="size-4" /></IconButton>
           </li>
@@ -442,7 +442,7 @@ const pieces = (text: string) => truncateMiddle(text, 24, 24).split(/(?<=\/)/)
                 <span v-if="row.kind === 'collection'" class="text-muted-foreground">{{ row.where }}</span>
                 <template v-else>
                   <span v-if="row.where" class="block font-mono [overflow-wrap:anywhere]" :title="row.where"><template v-for="(piece, index) in pieces(row.where)" :key="index">{{ piece }}<wbr /></template></span>
-                  <span v-if="row.nodeId" class="block text-muted-foreground [overflow-wrap:anywhere]">{{ displayName(row.nodeId) }}</span>
+                  <span v-if="row.nodeId" class="block text-muted-foreground [overflow-wrap:anywhere]">Node: {{ displayName(row.nodeId) }}</span>
                 </template>
               </td>
             </tr>

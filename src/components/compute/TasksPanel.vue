@@ -1080,9 +1080,9 @@ onUnmounted(() => {
               </td>
               <td class="hidden whitespace-nowrap sm:table-cell">
                 <span class="inline-flex items-center gap-2">
-                  <Tooltip :label="progressText(run)"><StatusPill :state="runState(run).label" :tone="runState(run).tone" tabindex="0" /></Tooltip>
+                  <span class="inline-flex xl:w-[9.5rem]"><Tooltip :label="progressText(run)"><StatusPill :state="runState(run).label" :tone="runState(run).tone" tabindex="0" /></Tooltip></span>
                   <template v-if="stepCount(run)">
-                    <ShareBar :parts="stepParts(run)" class="w-14 max-xl:hidden" data-step-bar />
+                    <ShareBar :parts="stepParts(run)" class="w-16 max-xl:hidden" data-step-bar />
                     <span class="text-xs tabular-nums text-muted-foreground">{{ stepCount(run) }} steps<span class="sr-only"> completed</span></span>
                   </template>
                   <span v-else class="sr-only">{{ progressText(run) }}</span>
