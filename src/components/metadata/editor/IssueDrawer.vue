@@ -131,8 +131,8 @@ onBeforeUnmount(() => observer?.disconnect())
        on a phone to the bottom bar, with room at the right for the assistant button. -->
   <section
     ref="bar"
-    class="sticky bottom-[calc(3.5625rem+max(env(safe-area-inset-bottom),0.5rem))] z-20 rounded-b-xl border border-border-subtle bg-card md:bottom-0"
-    :class="floats ? 'rounded-t-xl shadow-[0_-10px_24px_-16px_rgba(0,0,0,0.45)]' : 'shadow-[var(--surface-shadow)]'"
+    class="sticky bottom-[calc(3.5625rem+max(env(safe-area-inset-bottom),0.5rem))] z-20 border bg-card md:bottom-0"
+    :class="floats ? 'rounded-t-xl border-border shadow-[0_-10px_24px_-16px_rgba(0,0,0,0.45)]' : 'rounded-b-xl border-border-subtle shadow-[var(--surface-shadow)]'"
   >
     <div v-if="expanded" class="max-h-48 w-full overflow-y-auto px-5 py-3 md:max-h-64">
       <div class="flex flex-wrap items-center gap-x-4 gap-y-2 pb-1 text-xs">
