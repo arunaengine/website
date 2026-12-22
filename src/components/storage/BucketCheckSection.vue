@@ -11,7 +11,6 @@ import DialogFooter from '@/components/ui/DialogFooter.vue'
 import DialogHeader from '@/components/ui/DialogHeader.vue'
 import DialogTitle from '@/components/ui/DialogTitle.vue'
 import IconTile from '@/components/ui/IconTile.vue'
-import InfoHint from '@/components/ui/InfoHint.vue'
 import Progress from '@/components/ui/Progress.vue'
 import Spinner from '@/components/ui/Spinner.vue'
 import { isUnsupportedEndpoint } from '@/composables/useAruna'
@@ -152,9 +151,7 @@ function cleanUp() {
     <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
       <IconTile :icon="FileSearch" :tone="broken > 0 && !running ? 'failed' : undefined" size="sm" />
       <div class="min-w-0 flex-1 basis-56">
-        <p class="flex items-center gap-1.5 text-sm font-medium text-foreground">
-          Missing copies <InfoHint name="About missing copies" label="Finds files whose stored copy is gone" />
-        </p>
+        <p class="text-sm font-medium text-foreground">Missing copies</p>
         <p class="flex flex-wrap gap-x-4 text-[13px] leading-[18px] tabular-nums text-muted-foreground">
           <span v-if="running && progress">Checking files: {{ formatNumber(progress.checked) }} checked</span>
           <template v-else>

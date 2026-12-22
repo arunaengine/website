@@ -75,7 +75,7 @@ const stagingOpen = ref(false)
     <SectionHeading title="My transfers" :icon="ArrowLeftRight" info="Syncs of other people are not listed">
       <template #actions>
         <OptionToggle
-          v-if="filterable"
+          v-if="filterable && !(kind === 'all' && allEmpty)"
           v-model="kind"
           :options="KINDS"
           aria-label="Which transfers to show"

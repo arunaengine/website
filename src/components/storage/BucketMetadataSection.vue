@@ -143,7 +143,7 @@ function linked(answer: BucketMetadataAnswer) {
 
 <template>
   <section>
-    <SectionHeading title="Description" :icon="FileJson2" />
+    <SectionHeading title="Dataset and links" :icon="FileJson2" />
     <div class="surface space-y-4 p-5">
     <Spinner v-if="state === 'loading'" show-label label="Loading description" />
     <Notice v-else-if="state === 'failed'" tone="error">The description could not be read: {{ failure }}</Notice>

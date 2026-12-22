@@ -136,7 +136,7 @@ async function confirm() {
       <div class="space-y-3 p-5">
       <div class="grid gap-3 sm:grid-cols-2">
         <label class="text-xs font-medium text-foreground">
-          Encryption
+          New setting
           <Select v-model="mode" class="mt-1.5" :options="options(MODE_LABEL)" aria-label="Encryption mode" />
         </label>
         <!-- An unlock only means something where people hold the key. -->

@@ -7,10 +7,11 @@ const IconStub = defineComponent((_, { attrs }) => () => h('i', attrs))
 const Slotted = (tag: string) =>
   defineComponent({ inheritAttrs: false, setup: (_, { attrs, slots }) => () => h(tag, attrs, slots.default?.()) })
 // Each list reports an empty bucket once, when it is first shown.
+const listed = ref(0)
 const EmptyList = defineComponent({
   emits: ['count', 'available'],
   setup: (_, { emit }) => {
-    onMounted(() => emit('count', 0))
+    onMounted(() => emit('count', listed.value))
     return () => h('section')
   },
 })
@@ -51,15 +52,25 @@ describe('transfers tab', () => {
     expect(content(root)).not.toContain('No transfers')
   })
 
-  it('keeps linked storage out of the transfers and filters only between syncs and staging', async () => {
+  it('keeps linked storage out of the transfers and shows no filter for an empty list', async () => {
     const { root } = await mountApp(defineComponent({ setup: () => () => h(tab, { bucket: 'reef', nodeId: null, groupId: 'g-1' }) }))
     expect(content(root)).not.toContain('Linked folders')
     expect(content(root)).not.toContain('Link a storage folder')
+    // With nothing to filter the choices stay away.
+    expect(() => element(root, (node) => node.props['aria-label'] === 'Which transfers to show')).toThrow()
+  })
+
+  it('filters between syncs and staging once there is a transfer', async () => {
+    listed.value = 1
+    const { root } = await mountApp(defineComponent({ setup: () => () => h(tab, { bucket: 'reef', nodeId: null, groupId: 'g-1' }) }))
+    listed.value = 0
     expect(element(root, (node) => node.props['aria-label'] === 'Which transfers to show')).toBeDefined()
   })
 
   it('keeps the filter for a bucket on another node, whose node lists its staging jobs', async () => {
+    listed.value = 1
     const { root } = await mountApp(defineComponent({ setup: () => () => h(tab, { bucket: 'reef', nodeId: 'n-2', ownerNodes: ['n-2'], groupId: 'g-1' }) }))
+    listed.value = 0
     expect(element(root, (node) => node.props['aria-label'] === 'Which transfers to show')).toBeTruthy()
   })
 

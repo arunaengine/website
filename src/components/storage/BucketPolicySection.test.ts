@@ -146,7 +146,7 @@ describe('bucket policy section', () => {
     getBucketPlacement.mockResolvedValue({ bucket: 'reef-survey', generation: 1, policies: [] })
     listPoliciesForGroup.mockResolvedValue([])
 
-    expect(content(await render())).toContain('No policies')
+    expect(content(await render())).toContain('No default policies')
   })
 
   it('reads the default of every node of a distributed bucket and saves it on each with its own generation', async () => {

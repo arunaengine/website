@@ -315,8 +315,9 @@ const browserLink = computed(() => ({
 
       <TabsContent value="overview" class="mt-0 space-y-8">
         <Notice v-if="readsOnly" tone="info">You may only read the buckets of {{ group?.display_name || 'this group' }}.</Notice>
-        <!-- What the bucket holds; each number leads to the section that explains it. -->
-        <div v-if="usage && !tableBucket" class="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+        <!-- What the bucket holds; each value leads to the section that explains it. Figures and words
+             stand in one size; on a phone they take the line below the icon. -->
+        <div v-if="usage && !tableBucket" class="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4 [&_.type-number]:text-2xl [&_.type-number]:leading-9 [&_.type-number]:max-sm:whitespace-nowrap [&_.type-number]:max-sm:pt-1.5 [&_.type-number]:max-sm:text-xl [&_.type-number]:max-sm:leading-7">
           <OverviewCell label="Stored" :icon="HardDrive" :to="tabs.some((entry) => entry.value === 'storage') ? { query: { ...route.query, tab: 'storage' } } : undefined">
             <template #value>{{ usage.complete ? '' : 'at least ' }}{{ formatBinary(usage.logical_bytes) }}</template>
             <span>{{ place }}</span>

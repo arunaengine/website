@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // Which storage backend behind a node receives new uploads to this bucket. Each node keeps its own
-// copy, so each node has its own rules; the group default is shown read-only above them.
+// copy, so each node has its own rules. Above them stands where an upload goes that no folder rule
+// takes: the rule for the whole bucket, else the group default, else the node's own storage.
 import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import BucketRoutingSection from '@/components/data/BucketRoutingSection.vue'
@@ -11,7 +12,7 @@ import Select from '@/components/ui/Select.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
 import { useAruna } from '@/composables/useAruna'
 import { useRealmNodes } from '@/composables/useRealmNodes'
-import type { GroupBackendResponse, RoutingTarget } from '@/lib/api'
+import type { GroupBackendResponse, RoutingTarget, StorageRoutingRule } from '@/lib/api'
 import { targetLabel } from '@/lib/storage'
 import { HardDrive, Upload } from '@lucide/vue'
 
@@ -40,12 +41,16 @@ const node = computed(() => {
 const groupTarget = ref<RoutingTarget | null>(null)
 const backends = ref<GroupBackendResponse[]>([])
 const loaded = ref(false)
+const failed = ref(false)
+// Undefined until the node answered, null when it did not name the rules.
+const stored = ref<StorageRoutingRule[] | null>()
 
 // Only the answer for the group and node still shown is kept.
 let groupRuns = 0
 async function loadGroupDefault() {
   const run = ++groupRuns
   loaded.value = false
+  failed.value = false
   groupTarget.value = null
   backends.value = []
   if (!props.groupId) {
@@ -57,7 +62,9 @@ async function loadGroupDefault() {
       .then((response) => {
         if (run === groupRuns) groupTarget.value = response.default_target ?? null
       })
-      .catch(() => undefined),
+      .catch(() => {
+        if (run === groupRuns) failed.value = true
+      }),
     listGroupBackends(props.groupId, node.value)
       .then((response) => {
         if (run === groupRuns) backends.value = response.backends
@@ -68,8 +75,17 @@ async function loadGroupDefault() {
 }
 
 watch(() => [props.groupId, node.value], () => void loadGroupDefault(), { immediate: true })
+watch(() => [props.bucket, node.value], () => (stored.value = undefined))
 
-const groupDefault = computed(() => targetLabel(groupTarget.value, backends.value))
+const destination = computed<{ place: string; source: string }>(() => {
+  const own = stored.value?.find((rule) => !rule.exact && !rule.key_prefix)
+  if (own) return { place: targetLabel(own.target, backends.value), source: 'Rule for the whole bucket' }
+  // A rule this person may not read could send uploads elsewhere.
+  if (!stored.value || failed.value) return { place: 'Unknown', source: 'The rules could not be read' }
+  if (groupTarget.value) return { place: targetLabel(groupTarget.value, backends.value), source: 'Group default' }
+  return { place: `Storage of ${realmNodes.displayName(node.value ?? realmNodes.localNodeId.value)}`, source: 'Node default' }
+})
+const settled = computed(() => loaded.value && stored.value !== undefined)
 </script>
 
 <template>
@@ -86,12 +102,14 @@ const groupDefault = computed(() => targetLabel(groupTarget.value, backends.valu
       <div class="flex items-center gap-3 px-5 py-4">
         <IconTile :icon="HardDrive" size="sm" />
         <div class="min-w-0">
-          <p class="text-sm font-medium text-foreground">Group default</p>
-          <Skeleton v-if="!loaded" class="mt-1 h-3.5 w-40" />
-          <p v-else class="text-[13px] leading-[18px] text-muted-foreground">{{ groupDefault }}</p>
+          <Skeleton v-if="!settled" class="h-4 w-48" />
+          <template v-else>
+            <p class="text-sm font-medium text-foreground">{{ destination.place }}</p>
+            <p class="text-[13px] leading-[18px] text-muted-foreground">{{ destination.source }}</p>
+          </template>
         </div>
       </div>
-      <BucketRoutingSection open :bucket="props.bucket" :group-id="props.groupId" :node-id="node" class="border-t border-border-subtle" />
+      <BucketRoutingSection open :bucket="props.bucket" :group-id="props.groupId" :node-id="node" class="border-t border-border-subtle" @stored="(rules: StorageRoutingRule[] | null) => (stored = rules)" />
     </div>
   </section>
 </template>

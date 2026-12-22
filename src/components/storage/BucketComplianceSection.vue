@@ -49,8 +49,8 @@ const covered = computed(() =>
   count.value ? Math.max(0, count.value.observed - count.value.deleted - count.value.gaps) : null,
 )
 
-/** Where the counted files are; a part without files is left out. */
-const parts = computed(() => (count.value
+/** Where the counted files are; a part without files is left out, and so is "all of them here". */
+const parts = computed(() => (count.value && count.value.registered !== count.value.observed
   ? [
       { label: 'Stored here', value: count.value.registered },
       { label: 'Held back here', value: count.value.quarantined },
@@ -152,15 +152,14 @@ async function applyToExisting() {
           Files with rules <InfoHint name="About files with rules" label="Counts files with rules, not where their copies are. Applying rules copies no files." />
         </p>
         <p v-if="count" class="flex flex-wrap items-center gap-x-4 text-[13px] leading-[18px] tabular-nums text-muted-foreground">
-          <span><b class="font-medium text-foreground">{{ formatNumber(covered ?? 0) }} of {{ formatNumber(count.observed) }}</b></span>
+          <span><b class="font-medium text-foreground">{{ formatNumber(covered ?? 0) }} of {{ formatNumber(count.observed) }}</b> files</span>
           <span v-for="part in parts" :key="part.label"><b class="font-medium text-foreground">{{ formatNumber(part.value) }}</b> {{ part.label.toLowerCase() }}</span>
           <span v-if="count.status !== 'finished'" class="inline-flex items-center gap-1.5"><Spinner label="Counting" /> Counting (partial)</span>
-          <span v-else-if="count.finished_at_ms">Counted {{ formatDateTime(count.finished_at_ms) }}</span>
         </p>
         <Skeleton v-else-if="loading" class="mt-1 h-3.5 w-56" />
       </div>
       <div v-if="count" class="flex flex-wrap items-center gap-2">
-        <Button v-if="count.status === 'finished'" variant="outline" size="sm" :disabled="loading" @click="load(true)">Recount</Button>
+        <Button v-if="count.status === 'finished'" variant="outline" size="sm" :disabled="loading" :title="count.finished_at_ms ? `Counted ${formatDateTime(count.finished_at_ms)}` : undefined" @click="load(true)">Recount</Button>
         <Button v-if="props.canApply" variant="outline" size="sm" :disabled="bulkBusy" @click="applyToExisting">
           {{ bulkBusy ? 'Applying…' : bulkProgress ? 'Apply again' : 'Apply rules' }}
         </Button>

@@ -25,6 +25,8 @@ import {
 
 // `nodeId`: the node whose copy the rules steer; null for this node. Each node has its own rules.
 const props = defineProps<{ open: boolean; bucket: string; groupId: string | null; nodeId?: string | null }>()
+/** The rules the node stores, once it answered; null when they could not be read. */
+const emit = defineEmits<{ (e: 'stored', rules: StorageRoutingRule[] | null): void }>()
 
 const { getBucketRouting, putBucketRouting, listGroupBackends, getNodeInfo, nodeInfo, saving } = useAruna()
 const { writesDisabled } = useConnectivity()
@@ -83,11 +85,13 @@ async function load() {
     remoteClasses.value = info ? tenantClasses(info.services.blob?.backends) : null
     rules.value = routing.rules
     storedRules.value = JSON.stringify(routing.rules)
+    emit('stored', routing.rules)
     warnings.value = routing.warnings
     backends.value = listed?.backends ?? []
     backendsKnown.value = listed !== null
   } catch (err) {
     if (seq !== loadSeq) return
+    emit('stored', null)
     if (err instanceof ApiError && (err.status === 403 || err.status === 401)) hidden.value = true
     else loadError.value = errorMessage(err)
   } finally {
@@ -131,6 +135,7 @@ async function save() {
     const stored = await putBucketRouting(props.bucket, rules.value, props.nodeId ?? null)
     rules.value = stored.rules
     storedRules.value = JSON.stringify(stored.rules)
+    emit('stored', stored.rules)
     warnings.value = stored.warnings
   } catch (err) {
     saveError.value = errorMessage(err)

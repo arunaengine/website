@@ -13,9 +13,6 @@ import { Lock, LockOpen, Users } from '@lucide/vue'
 
 const props = defineProps<{ bucket: string; nodeId: string | null; groupId: string | null }>()
 
-// A word is wider than a figure; on a phone it takes the line below the icon.
-const WORD = 'block text-2xl leading-9 max-sm:whitespace-nowrap max-sm:pt-1.5 max-sm:text-base max-sm:leading-6'
-
 const route = useRoute()
 const tabRoute = (tab: string) => ({ query: { ...route.query, tab } })
 
@@ -43,11 +40,11 @@ const encryptionView = computed(() => {
 
 <template>
   <OverviewCell v-if="groupId" label="Access" :icon="Users" :to="tabRoute('access')">
-    <template #value><Skeleton v-if="!accessView" class="h-7 w-20" /><span v-else :class="WORD">{{ accessView.value }}</span></template>
+    <template #value><Skeleton v-if="!accessView" class="h-7 w-20" /><template v-else>{{ accessView.value }}</template></template>
     <span v-if="accessView?.note">{{ accessView.note }}</span>
   </OverviewCell>
   <OverviewCell label="Encryption" :icon="encryptionView?.value === 'Not encrypted' ? LockOpen : Lock" :to="tabRoute('encryption')">
-    <template #value><Skeleton v-if="!encryptionView" class="h-7 w-28" /><span v-else :class="WORD">{{ encryptionView.value }}</span></template>
+    <template #value><Skeleton v-if="!encryptionView" class="h-7 w-28" /><template v-else>{{ encryptionView.value }}</template></template>
     <span v-if="encryptionView?.note">{{ encryptionView.note }}</span>
   </OverviewCell>
 </template>

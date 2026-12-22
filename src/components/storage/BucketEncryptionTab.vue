@@ -2,7 +2,6 @@
 // The encryption of one bucket as the node that hosts it reports it: mode, lock
 // state, key fingerprint, format, holders, recovery and any rewrite that runs.
 import { computed, toRef } from 'vue'
-import TabActions from '@/components/data/TabActions.vue'
 import BucketEncryptionSettings from '@/components/storage/BucketEncryptionSettings.vue'
 import BucketHoldersSection from '@/components/storage/BucketHoldersSection.vue'
 import BucketKeyAccess from '@/components/storage/BucketKeyAccess.vue'
@@ -31,7 +30,7 @@ import {
   transitionView,
 } from '@/lib/bucketEncryption'
 import { stateVariant } from '@/lib/stateBadge'
-import { FileArchive, Lock, LockOpen, RefreshCcw, Server } from '@lucide/vue'
+import { FileArchive, Lock, LockOpen, RefreshCcw } from '@lucide/vue'
 
 const props = defineProps<{ bucket: string; nodeId: string | null; groupId: string | null }>()
 
@@ -117,19 +116,22 @@ const WARNINGS = [
         <RefreshButton class="mt-2" label="Read the state again" :busy="refreshing" @click="encryption.load()" />
       </Notice>
       <section>
-        <TabActions><RefreshButton sr-label="Read the encryption state again" :busy="refreshing" @click="encryption.load()" /></TabActions>
-        <!-- The state, the mode and its Save stand in one card. -->
+        <!-- What the node reported, the setting an admin asks for and its Save stand in one card. -->
         <div class="surface">
         <div class="space-y-5 p-5">
-          <dl class="grid grid-cols-2 gap-x-4 gap-y-5 sm:grid-cols-3">
-            <FactTile v-if="lock" :icon="encrypted ? Lock : LockOpen" label="State">
-              <Badge state :variant="stateVariant(lock.label)" data-lock-state>{{ lock.label }}</Badge>
-              <!-- "Not encrypted" says it all; every other state tells what it means here. -->
-              <span v-if="lock.label !== 'Not encrypted'" class="mt-1 block text-xs font-normal text-muted-foreground">{{ lock.detail }}</span>
-            </FactTile>
-            <FactTile :icon="FileArchive" label="Compression">{{ compressionSummary(compression, encrypted) }}</FactTile>
-            <FactTile v-if="encryption.nodeId.value" :icon="Server" label="Reported by"><NodeLabel :node-id="encryption.nodeId.value" class="[&>span]:text-[15px]" /></FactTile>
-          </dl>
+          <div class="flex items-start gap-3">
+            <dl class="grid min-w-0 flex-1 grid-cols-2 gap-x-4 gap-y-5 max-sm:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+              <FactTile v-if="lock" :icon="encrypted ? Lock : LockOpen" label="Reported">
+                <!-- "Not encrypted" is a plain value; every other state tells what it means here. -->
+                <span v-if="lock.label === 'Not encrypted'" data-lock-state>{{ lock.label }}</span>
+                <Badge v-else state :variant="stateVariant(lock.label)" data-lock-state>{{ lock.label }}</Badge>
+                <span v-if="lock.label !== 'Not encrypted'" class="mt-1 block text-xs font-normal text-muted-foreground">{{ lock.detail }}</span>
+                <span v-if="encryption.nodeId.value" class="block text-xs font-normal leading-[18px] text-muted-foreground">by <NodeLabel :node-id="encryption.nodeId.value" class="[&>span]:text-xs" /></span>
+              </FactTile>
+              <FactTile :icon="FileArchive" label="Compression">{{ compressionSummary(compression, encrypted) }}</FactTile>
+            </dl>
+            <span class="page-actions shrink-0"><RefreshButton sr-label="Read the encryption state again" :busy="refreshing" @click="encryption.load()" /></span>
+          </div>
           <DetailList v-if="details.length" :items="details" />
           <div v-if="encrypted" class="flex flex-wrap items-center gap-2 text-xs">
             <span class="text-muted-foreground">Recovery</span>

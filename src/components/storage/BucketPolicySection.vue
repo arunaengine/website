@@ -254,13 +254,13 @@ function onPublished(policy: PolicyResponse) {
             <Button variant="ghost" size="icon-sm" :aria-label="`Remove policy ${index + 1}`" @click="detach(index)"><Trash2 class="size-3.5" /></Button>
           </li>
         </ul>
-        <EmptyState v-else compact bare :icon="ShieldCheck" title="No policies">
+        <EmptyState v-else compact bare :icon="ShieldCheck" title="No default policies">
           <Select
             v-if="attachable.length"
             :model-value="attachChoice"
             :options="attachable"
             class="w-64"
-            placeholder="Attach a policy…"
+            placeholder="Attach a policy"
             aria-label="Attach a placement policy"
             @update:model-value="attach"
           />
@@ -272,7 +272,7 @@ function onPublished(policy: PolicyResponse) {
             :model-value="attachChoice"
             :options="attachable"
             class="max-w-sm"
-            placeholder="Attach a policy…"
+            placeholder="Attach a policy"
             aria-label="Attach a placement policy"
             @update:model-value="attach"
           />
