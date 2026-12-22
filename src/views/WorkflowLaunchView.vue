@@ -349,7 +349,7 @@ async function run() {
           </section>
         </div>
 
-        <aside class="surface space-y-4 p-5 lg:sticky lg:top-4">
+        <aside class="surface space-y-4 p-5 lg:sticky lg:top-[4.5rem]">
           <SectionHeading title="Where it runs" :icon="MapPin" />
           <p v-if="groupName" class="text-xs text-muted-foreground" data-group>Group: <span class="text-foreground">{{ groupName }}</span></p>
           <OptionToggle

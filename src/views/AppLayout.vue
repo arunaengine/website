@@ -122,7 +122,7 @@ watch(
         id="main-content"
         ref="mainEl"
         tabindex="-1"
-        class="flex-1 overflow-x-hidden outline-none"
+        class="flex-1 overflow-x-clip outline-none"
         :class="{ 'pb-32 md:pb-20': !legal.length }"
       >
         <RealmUnreachable v-if="unreachable" />

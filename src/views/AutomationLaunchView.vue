@@ -289,7 +289,7 @@ const runsRoute = computed(() => ({ name: 'compute', query: { tab: 'monitor', wo
           </section>
         </div>
 
-        <aside class="surface space-y-4 p-5 lg:sticky lg:top-4">
+        <aside class="surface space-y-4 p-5 lg:sticky lg:top-[4.5rem]">
           <SectionHeading title="Where it runs" :icon="MapPin" />
           <p v-if="groupName" class="text-xs text-muted-foreground" data-group>Group: <span class="text-foreground">{{ groupName }}</span></p>
           <p class="text-sm">Runs on <NodeLabel :node-id="automation.host_node" />, the node of this workflow.</p>
