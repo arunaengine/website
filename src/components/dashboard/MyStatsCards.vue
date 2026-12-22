@@ -125,6 +125,8 @@ const fileShares = computed(() => {
 const named = <T extends Share>(parts: T[]): T[] => parts.slice(0, parts.length > 3 ? 2 : 3)
 const rest = (parts: Share[]) => parts.slice(named(parts).length)
 const restNames = (parts: Share[]) => rest(parts).map((share) => `${share.label}: ${share.text}`).join(', ')
+// The part of a group in percent, for a card too narrow for the sizes.
+const percent = (parts: Share[], share: Share) => `${Math.round((100 * share.value) / parts.reduce((sum, part) => sum + part.value, 0))}%`
 const onlyStored = computed(() => figures.value.referenced === formatBinary(0))
 // The databases of my groups, once the realm's database list was read.
 const databaseText = computed(() => {
@@ -152,9 +154,9 @@ const databaseText = computed(() => {
           <span><b>{{ figures.referenced }}</b> referenced</span>
         </template>
         <!-- The initials of the group cards below name the parts of the bar, in its order; a narrow
-             card leaves the sizes to the tooltip, so the names stay on one line. -->
+             card shows percent and leaves the sizes to the tooltip. -->
         <template v-else-if="shares.length">
-          <span v-for="share in named(shares)" :key="share.label" :title="`${share.label}: ${share.text}`"><span class="font-medium text-foreground" aria-hidden="true">{{ groupInitials(share.label) }}</span><span class="sr-only">{{ share.label }}</span><span class="sr-only @[19rem]:not-sr-only">{{ share.text }}</span></span>
+          <span v-for="share in named(shares)" :key="share.label" :title="`${share.label}: ${share.text}`"><span class="font-medium text-foreground" aria-hidden="true">{{ groupInitials(share.label) }}</span><span class="sr-only">{{ share.label }}</span><span class="@[19rem]:hidden" aria-hidden="true">{{ percent(shares, share) }}</span><span class="sr-only @[19rem]:not-sr-only">{{ share.text }}</span></span>
           <span v-if="rest(shares).length" :title="restNames(shares)">{{ rest(shares).length }} more</span>
         </template>
       </OverviewCell>
@@ -163,7 +165,7 @@ const databaseText = computed(() => {
         <!-- With several groups the buckets stand beside the number, so the line can name the parts of the bar. -->
         <template v-if="buckets && fileShares.length" #unit>in {{ buckets.value }} {{ buckets.word }}</template>
         <template v-if="fileShares.length">
-          <span v-for="share in named(fileShares)" :key="share.label" :title="`${share.label}: ${share.text}`"><span class="font-medium text-foreground" aria-hidden="true">{{ groupInitials(share.label) }}</span><span class="sr-only">{{ share.label }}</span><span class="sr-only @[14rem]:not-sr-only">{{ share.text }}</span></span>
+          <span v-for="share in named(fileShares)" :key="share.label" :title="`${share.label}: ${share.text}`"><span class="font-medium text-foreground" aria-hidden="true">{{ groupInitials(share.label) }}</span><span class="sr-only">{{ share.label }}</span><span class="@[14rem]:hidden" aria-hidden="true">{{ percent(fileShares, share) }}</span><span class="sr-only @[14rem]:not-sr-only">{{ share.text }}</span></span>
           <span v-if="rest(fileShares).length" :title="restNames(fileShares)">{{ rest(fileShares).length }} more</span>
         </template>
         <span v-else-if="buckets"><b>{{ buckets.value }}</b> {{ buckets.word }}</span>
