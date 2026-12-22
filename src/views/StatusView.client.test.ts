@@ -269,7 +269,7 @@ describe('status nodes', () => {
     Promotion.rememberPromotion(Promotion.promotionScope('realm', 'u1'), 'server-b', 'waiting')
     let mounted = await mountApp(StatusView)
     await flush()
-    expect(content(mounted.root)).toContain('card Giessen storage online, Storage node, promotion answer lost')
+    expect(content(mounted.root)).toContain('card Giessen storage online, Promotion answer lost')
     expect(content(mounted.root)).toContain('card Marburg storage online, Promoted, not ready to restart')
     mounted.app.unmount()
 

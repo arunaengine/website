@@ -42,10 +42,10 @@ describe('node cards', () => {
   it('adds how long a node runs to its facts only when its start is known', async () => {
     const started = new Date(Date.now() - (3 * 86_400 + 4 * 3_600 + 30) * 1000).toISOString()
     const shown = await text([node(), node({ node_id: 'b', api: 'https://api.node-3.example.org' })], [], { startedAt: { '12D3KooWHashHashHash': started } })
-    expect(shown).toContain('node-2 Online 2 KiB on disk, up 3 days 4 hours')
+    expect(shown).toContain('node-2 Online 2 KiB on disk Up 3 days 4 hours')
     expect(shown).toContain('node-3 Online 2 KiB on disk')
-    expect(shown).not.toContain('up 0')
-    expect(shown.match(/ up /g)).toHaveLength(1)
+    expect(shown).not.toContain('Up 0')
+    expect(shown.match(/ Up /g)).toHaveLength(1)
   })
 
   it('names a node by its label, else by the first part of its API host, never by its id', async () => {
@@ -59,7 +59,7 @@ describe('node cards', () => {
 
   it('marks an online node with a check and names only an unconfirmed one, with one line of facts', async () => {
     const shown = await text([node({ load: 790 }), node({ node_id: 'b', present: false, api: 'https://api.node-3.example.org' })])
-    expect(shown).toContain('node-2 Online 2 KiB on disk, CPU 79%')
+    expect(shown).toContain('node-2 Online 2 KiB on disk CPU 79%')
     // `configured` presence is no evidence of an outage, so the card never says Offline.
     expect(shown).toContain('node-3 Not confirmed 2 KiB on disk')
     expect(shown).not.toContain('Offline')
@@ -73,7 +73,7 @@ describe('node cards', () => {
     ])
     expect(shown).toContain('node-2 Giessen Online 2 KiB on disk')
     // The header keeps only name and state, so a long name has room.
-    expect(shown).toContain('mgmt Online Management node, 2 KiB on disk')
+    expect(shown).toContain('mgmt Online 2 KiB on disk')
     expect(shown).not.toContain('default')
     expect(shown).not.toContain('server')
   })
@@ -100,7 +100,7 @@ describe('node cards', () => {
     expect(await text([full, other])).not.toContain('Details')
 
     const shown = await text([full, other], [], { details: true, localNodeId: '12D3KooWHashHashHash' })
-    expect(shown).toContain('node-2 This node Online 2 KiB on disk, full, draining Details')
+    expect(shown).toContain('node-2 This node Online 2 KiB on disk Full Draining Details')
     expect(shown).toContain('node-3 Online 2 KiB on disk Details')
   })
 

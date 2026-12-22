@@ -10,11 +10,12 @@ import StatusPill from '@/components/ui/StatusPill.vue'
 import NodeJobsPopover from '@/components/nodes/NodeJobsPopover.vue'
 import NodeNameEdit from '@/components/nodes/NodeNameEdit.vue'
 import { nodeActivity, nodeName, nodeOnline, presenceLabel, roleIcon, uptimeLabel } from '@/components/nodes/node-display'
+import { nodeType } from '@/components/nodes/promotion'
 import { useNow } from '@/composables/useNow'
 import type { RealmNodeInfo } from '@/lib/api'
 import { formatCount } from '@/lib/formatCount'
 import { LOCATION_AFFINITY_KEY } from '@/lib/placement'
-import { formatBytes } from '@/lib/utils'
+import { formatBytes, spaced } from '@/lib/utils'
 
 const props = defineProps<{
   nodes: RealmNodeInfo[]
@@ -40,21 +41,21 @@ function location(node: RealmNodeInfo): string | null {
 }
 
 // load_permille is the 1-minute load average per logical core, so it reads as a CPU share.
-// A role other than storage leads the facts, so the header keeps room for the name.
+// The icon and the map name the role; `lead` puts what changes now, such as a promotion, first.
 const now = useNow(60_000)
 
 function facts(node: RealmNodeInfo): string {
-  const role = props.lead ? props.lead(node) : node.kind === 'management' ? 'Management node' : null
+  const role = props.lead ? props.lead(node) : null
   const uptime = uptimeLabel(props.startedAt?.[node.node_id], now.value)
-  const up = uptime ? `up ${uptime}` : null
+  const up = uptime ? `Up ${uptime}` : null
   const utilization = node.info?.utilization
-  if (!utilization) return [role, 'No report yet', up].filter(Boolean).join(', ')
+  if (!utilization) return spaced([role, 'No report yet', up])
   const parts = [role, `${formatBytes(utilization.storage_bytes_used)} on disk`].filter((part): part is string => Boolean(part))
   if (utilization.load_permille !== undefined && !props.stale) parts.push(`CPU ${Math.round(utilization.load_permille / 10)}%`)
-  if (node.placement?.full) parts.push('full')
-  if (node.placement?.draining) parts.push('draining')
+  if (node.placement?.full) parts.push('Full')
+  if (node.placement?.draining) parts.push('Draining')
   if (up) parts.push(up)
-  return parts.join(', ')
+  return spaced(parts)
 }
 
 const activity = nodeActivity
@@ -72,14 +73,14 @@ const devicesLine = computed(() => {
     <ul class="grid gap-3 sm:gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
       <li v-for="node in nodes" :key="node.node_id" class="group surface flex min-w-0 flex-col gap-3 p-4 sm:p-5">
         <div class="flex min-w-0 items-center gap-3">
-          <IconTile :icon="roleIcon(node)" :tone="stale || !nodeOnline(node) ? 'muted' : 'navy'" />
+          <span class="shrink-0" role="img" :title="nodeType(node, null)" :aria-label="nodeType(node, null)"><IconTile :icon="roleIcon(node)" :tone="stale || !nodeOnline(node) ? 'muted' : 'navy'" /></span>
           <div class="min-w-0 flex-1">
             <NodeNameEdit v-if="rename" quiet :name="nodeName(node)" :value="node.display_name" :save="(name) => rename!(node.node_id, name)">
               <RouterLink :to="{ name: 'node', params: { nodeId: node.node_id } }" class="truncate type-card-title hover:underline" :title="node.node_id">{{ nodeName(node) }}</RouterLink>
             </NodeNameEdit>
             <RouterLink v-else :to="{ name: 'node', params: { nodeId: node.node_id } }" class="block truncate type-card-title hover:underline" :title="node.node_id">{{ nodeName(node) }}</RouterLink>
-            <p class="flex flex-wrap items-center gap-x-3 text-xs text-muted-foreground">
-              <span>{{ [node.node_id === localNodeId ? 'This node' : '', location(node)].filter(Boolean).join(', ') }}</span>
+            <p class="type-secondary">
+              <span>{{ spaced([node.node_id === localNodeId && 'This node', location(node)]) }}</span>
             </p>
           </div>
           <StatusPill v-if="stale" state="Unknown" tone="idle" />

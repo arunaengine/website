@@ -300,7 +300,7 @@ function closeNode() {
       <template #description>
         <span class="flex flex-wrap items-center gap-x-4 gap-y-1">
           <span v-if="realm.description && realm.description !== realm.name">{{ realm.description }}</span>
-          <span v-if="localPeerId" >Served by <RouterLink :to="nodeQuery(localPeerId)" class="hover:underline">{{ ownRecord ? nodeName(ownRecord) : 'this node' }}</RouterLink></span>
+          <span v-if="localPeerId" class="max-sm:hidden">Served by <RouterLink :to="nodeQuery(localPeerId)" class="hover:underline">{{ ownRecord ? nodeName(ownRecord) : 'this node' }}</RouterLink></span>
           <span class="inline-flex items-center gap-1.5 max-sm:hidden">Realm ID <span class="font-mono text-xs" :title="realm.id">{{ truncateMiddle(realm.id) }}</span><CopyButton :value="realm.id" label="Copy realm ID" /></span>
           <span class="tabular-nums">Updated {{ lastUpdatedLabel }}</span>
         </span>
@@ -341,9 +341,8 @@ function closeNode() {
         <OverviewCell label="Nodes" :icon="Server">
           <template #value>{{ onlineCount }}/{{ cardNodes.length }}</template>
           <template #unit>online</template>
-          <span v-if="onlineCount === cardNodes.length && cardNodes.length">All reachable</span>
-          <template v-else-if="cardNodes.length">
-            <span v-if="offlineCount" class="text-status-warn"><TriangleAlert /><b>{{ offlineCount }}</b> offline</span>
+          <template v-if="cardNodes.length">
+            <span v-if="offlineCount" class="text-status-warn"><b>{{ offlineCount }}</b> offline</span>
             <span v-if="cardNodes.length - onlineCount - offlineCount"><b>{{ cardNodes.length - onlineCount - offlineCount }}</b> not confirmed</span>
           </template>
           <span v-if="metadataCopies">{{ metadataCopies }}</span>
@@ -411,7 +410,7 @@ function closeNode() {
       </section>
 
       <section v-if="nodeInfo" aria-labelledby="status-this-node-heading">
-        <SectionHeading id="status-this-node-heading" title="This node" :icon="Server">
+        <SectionHeading id="status-this-node-heading" title="Services and versions" :icon="Server">
           <template #actions>
             <!-- A healthy node needs no word; only a problem is named. -->
             <StatusPill
@@ -425,7 +424,7 @@ function closeNode() {
           <summary class="flex cursor-pointer list-none items-center gap-3 px-5 py-4">
             <IconTile :icon="statusProblem(nodeInfo.node.status) ? TriangleAlert : CircleCheck" :tone="statusProblem(nodeInfo.node.status) ? 'warn' : 'ok'" size="sm" />
             <span class="min-w-0 flex-1">
-              <span class="block text-sm font-medium text-foreground">{{ statusProblem(nodeInfo.node.status) ? 'This node reports a problem' : 'Services and versions' }}</span>
+              <span class="block text-sm font-medium text-foreground">{{ statusProblem(nodeInfo.node.status) ? 'This node reports a problem' : ownRecord ? nodeName(ownRecord) : 'This node' }}</span>
             </span>
             <ChevronDown class="size-4 shrink-0 text-muted-foreground transition-transform group-open/node:rotate-180" aria-hidden="true" />
           </summary>

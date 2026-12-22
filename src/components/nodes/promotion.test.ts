@@ -22,11 +22,11 @@ describe('promotion stage', () => {
     expect(promotionStage('management', true, { state: 'ready', at })).toBeNull()
   })
 
-  it('names the type and the doubt on a card', () => {
+  it('names a promotion and its doubt on a card, not the plain type', () => {
     expect(nodeType(compute, null)).toBe('Compute node')
-    expect(cardLead(storage, null)).toBe('Storage node')
-    expect(cardLead(storage, 'lost')).toBe('Storage node, promotion answer lost')
-    expect(cardLead(compute, 'unanswered')).toBe('Compute node, promotion answer unknown')
+    expect(cardLead(storage, null)).toBeNull()
+    expect(cardLead(storage, 'lost')).toBe('Promotion answer lost')
+    expect(cardLead(compute, 'unanswered')).toBe('Promotion answer unknown')
     expect(cardLead({ kind: 'management', info: null }, 'waiting')).toBe('Promoted, not ready to restart')
   })
 })

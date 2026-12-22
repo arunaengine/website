@@ -110,7 +110,7 @@ describe('realm node cards', () => {
 
     const text = await renderedText()
 
-    expect(text).toContain('Giessen storage This node, eu-west Online Storage node, 2 KiB on disk Details')
+    expect(text).toContain('Giessen storage This node eu-west Online 2 KiB on disk Details')
     expect(text).not.toMatch(/connected/i)
     expect(text).not.toContain('SERVER')
     // Labels wait behind Details.
@@ -224,7 +224,7 @@ describe('device summary', () => {
     expect(text).toContain('Locations 1 eu-west')
     expect(text).not.toContain('(not in placement map)')
     // A plain line instead of the DHT term, with the replication beside it.
-    expect(text).toContain('1/1 online All reachable Metadata on 2 nodes')
+    expect(text).toContain('1/1 online Metadata on 2 nodes')
     expect(text).not.toContain('present in DHT')
   })
 

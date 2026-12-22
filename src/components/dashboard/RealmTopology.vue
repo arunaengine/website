@@ -26,6 +26,8 @@ const HUB_RING = 22
 const DEVICE_RING = 18
 const ARC = RING + 6
 const LABEL_MAX = 22
+// Where the name and the type stand, counted from the edge of the ring.
+const BELOW = [18, 33] as const
 
 const KIND_STROKE: Record<RealmNodeInfo['kind'], string> = { management: 'var(--tone-navy)', server: 'var(--tone-navy)', user: 'hsl(var(--muted-foreground))' }
 
@@ -58,8 +60,9 @@ const placed = computed(() => {
 })
 // The spokes first, the hub last so it sits on top.
 const spots = computed(() => [
-  ...placed.value.map((spot) => ({ ...spot, r: RING, isHub: false })),
-  ...(hub.value ? [{ node: hub.value, x: box.value.cx, y: box.value.hubY, r: HUB_RING, isHub: true }] : []),
+  // A node above the hub wears its name on top where there is room, so no line crosses it.
+  ...placed.value.map((spot) => ({ ...spot, r: RING, isHub: false, named: spot.y < box.value.hubY && spot.y > RING + 52 ? ([-28, -12] as const) : BELOW })),
+  ...(hub.value ? [{ node: hub.value, x: box.value.cx, y: box.value.hubY, r: HUB_RING, isHub: true, named: BELOW }] : []),
 ])
 const trim = (x1: number, y1: number, r1: number, x2: number, y2: number, r2: number) => {
   const length = Math.hypot(x2 - x1, y2 - y1) || 1
@@ -201,8 +204,8 @@ const label = computed(() =>
           <circle :cx="spot.x + spot.r * 0.72" :cy="spot.y + spot.r * 0.72" r="8" fill="hsl(var(--background))" />
           <CircleCheck :x="spot.x + spot.r * 0.72 - 7" :y="spot.y + spot.r * 0.72 - 7" :size="14" color="hsl(var(--status-ok))" />
         </template>
-        <text :x="spot.x" :y="spot.y + spot.r + 18" text-anchor="middle" font-family="Inter, sans-serif" font-size="14" font-weight="600" fill="hsl(var(--foreground))" stroke="hsl(var(--background))" stroke-width="4" stroke-linejoin="round" paint-order="stroke">{{ short(nodeName(spot.node)) }}</text>
-        <text :x="spot.x" :y="spot.y + spot.r + 33" text-anchor="middle" font-family="Inter, sans-serif" font-size="12.5" fill="hsl(var(--muted-foreground))" stroke="hsl(var(--background))" stroke-width="4" stroke-linejoin="round" paint-order="stroke">{{ typeOf(spot.node) }}</text>
+        <text :x="spot.x" :y="spot.y + (spot.named[0] < 0 ? -spot.r : spot.r) + spot.named[0]" text-anchor="middle" font-family="Inter, sans-serif" font-size="14" font-weight="600" fill="hsl(var(--foreground))" stroke="hsl(var(--background))" stroke-width="4" stroke-linejoin="round" paint-order="stroke">{{ short(nodeName(spot.node)) }}</text>
+        <text :x="spot.x" :y="spot.y + (spot.named[1] < 0 ? -spot.r : spot.r) + spot.named[1]" text-anchor="middle" font-family="Inter, sans-serif" font-size="12.5" fill="hsl(var(--muted-foreground))" stroke="hsl(var(--background))" stroke-width="4" stroke-linejoin="round" paint-order="stroke">{{ typeOf(spot.node) }}</text>
       </g>
 
       <g

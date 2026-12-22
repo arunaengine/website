@@ -80,9 +80,9 @@ export function nodeType(node: Pick<RealmNodeInfo, 'kind' | 'info'>, stage: Stag
   return serverRole(node) === 'compute' ? 'Compute node' : 'Storage node'
 }
 
-/** The start of a node card's facts: its type, then a promotion answer in doubt. */
+/** The start of a node card's facts: a promotion on its way or in doubt; the icon alone names the plain type. */
 export function cardLead(node: Pick<RealmNodeInfo, 'kind' | 'info'>, stage: Stage | null): string | null {
-  const type = nodeType(node, stage)
+  const type = stage && STAGED[stage] ? nodeType(node, stage) : null
   const doubt = stage === 'lost' ? 'promotion answer lost' : stage === 'unanswered' ? 'promotion answer unknown' : null
   const lead = [type, doubt].filter(Boolean).join(', ')
   return lead ? lead.charAt(0).toUpperCase() + lead.slice(1) : null
