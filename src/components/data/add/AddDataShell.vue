@@ -161,6 +161,7 @@ function rowEditable(row: BuilderRow): boolean {
         <EmptyState
           v-if="!basket.rows.value.length"
           compact
+          class="rounded-none border-0 shadow-none"
           title="The basket is empty."
           description="Add files or connector sources above."
         />

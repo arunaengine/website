@@ -186,8 +186,9 @@ async function save() {
         <EmptyState
           v-if="!rules.length"
           compact
+          class="rounded-none border-0 bg-transparent p-0 shadow-none"
           title="No rules yet."
-          description="New uploads follow the group default, and then this node's own default."
+          description="New uploads follow the default of the group, then the default of the node that holds the bucket."
         />
       </div>
 

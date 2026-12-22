@@ -13,7 +13,7 @@ import Notice from '@/components/ui/Notice.vue'
 import NodeLabel from '@/components/ui/NodeLabel.vue'
 import Popover from '@/components/ui/Popover.vue'
 import Tooltip from '@/components/ui/Tooltip.vue'
-import { Bell, BellRing, Eye, EyeOff } from '@lucide/vue'
+import { Eye, EyeOff } from '@lucide/vue'
 import { useAruna } from '@/composables/useAruna'
 import { useWatches } from '@/composables/useWatches'
 import { usePortalFeatures } from '@/composables/usePortalFeatures'
@@ -42,9 +42,9 @@ const props = defineProps<{
   // can be built and the button says why instead of disappearing.
   groupId?: string | null
   size?: 'sm' | 'default'
-  // A small bell that opens a popover, where a watch can also change its events.
+  // A small button that opens a popover, where a watch can also change its events.
   bell?: boolean
-  // Shows "Notify me" next to the bell, with this class on the text.
+  // Shows "Watch" next to the icon, with this class on the text.
   labelClass?: string
   // No button of its own: a menu item opens the dialog through `show`.
   hideTrigger?: boolean
@@ -269,7 +269,7 @@ const onDelete = () => exclusive(async () => {
         :title="unavailableReason"
         :aria-label="bell && labelClass === undefined ? title : undefined"
       >
-        <template v-if="bell"><Bell class="h-4 w-4" /><span v-if="labelClass !== undefined" :class="labelClass">Watch</span></template>
+        <template v-if="bell"><Eye class="h-4 w-4" /><span v-if="labelClass !== undefined" :class="labelClass">Watch</span></template>
         <template v-else><Eye class="h-4 w-4" /><span :class="labelClass">Watch</span></template>
       </Button>
     </span>
@@ -284,8 +284,7 @@ const onDelete = () => exclusive(async () => {
       :aria-label="labelClass === undefined ? title : undefined"
       :title="watching ? `You are watching this ${isData ? 'folder' : 'path'}` : title"
     >
-      <BellRing v-if="watching" class="h-4 w-4 text-primary" />
-      <Bell v-else class="h-4 w-4" />
+      <Eye class="h-4 w-4" :class="watching ? 'text-primary' : ''" />
       <span v-if="labelClass !== undefined" :class="labelClass">{{ watching ? 'Watching' : 'Watch' }}</span>
     </Button>
     <template #content>
