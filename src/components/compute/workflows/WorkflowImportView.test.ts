@@ -458,7 +458,9 @@ describe('a new version into an existing workflow', () => {
     await flush()
     expect(text(root)).toContain('You may not add versions to Read quality. This imports a new workflow.')
     expect(text(root)).toContain('Import workflow.')
-    expect(nodes(root).some((node) => node.props['aria-label'] === 'Workflow name')).toBe(true)
+    expect(nodes(root).some((node) => node.props['aria-label'] === 'Source')).toBe(true)
+    // The name and the rights are asked once there is something to import.
+    expect(nodes(root).some((node) => node.props['aria-label'] === 'Workflow name')).toBe(false)
   })
 
   it('sends a person back to the Studio for a visual workflow', async () => {

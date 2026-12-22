@@ -48,7 +48,7 @@ describe('compute tutorial walkthrough', () => {
   it('reads the whole run on one page and starts it there', async () => {
     // Every section is on the page at once, so the tutorial never changes route.
     expect(content(anchor(mounted.root, 'run-executor'))).toContain('Command line')
-    expect(content(anchor(mounted.root, 'run-resources'))).toContain('CPU cores')
+    expect(content(anchor(mounted.root, 'run-resources'))).toContain('CPU')
 
     const review = await showRequest()
     expect(review).toContain('station-a.csv')

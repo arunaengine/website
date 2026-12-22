@@ -57,7 +57,7 @@ import { MAX_SOURCE_BYTES, readAddress, type Pipeline, type Repository } from '@
 import { sourceRefusal } from '@/lib/workflows/gitSource'
 import { languageOf, readableName, type PickedFiles } from '@/lib/workflows/importFiles'
 import { formatBytes } from '@/lib/utils'
-import { CheckCheck, FileCode, GitBranch, Package, ShieldCheck } from '@lucide/vue'
+import { CheckCheck, FileCode, FileText, GitBranch, Package, Upload } from '@lucide/vue'
 
 type SourceKind = 'nfcore' | 'workflowhub' | 'git' | 'files' | 'bucket'
 const SOURCES = [
@@ -391,6 +391,8 @@ function typeName(value: string) {
 
 // ---- Import: sent once. An answer that does not come is unknown and never sent again by itself. ----
 const ready = computed(() => mayImport.value && Boolean(into.value || name.value.trim()) && (checked.value?.ok === true || unchecked.value))
+// What follows the source shows once there is a source to check, or an answer about one.
+const chosen = computed(() => readyToCheck.value || unchecked.value || Boolean(reading.value || checked.value || checkError.value) || (kind.value === 'git' && Boolean(git.value.url.trim())))
 const saving = ref(false)
 const saveError = ref<string | null>(null)
 const done = ref<ImportDone | null>(null)
@@ -481,6 +483,8 @@ const intoDetails = computed(() => [
 <template>
   <div>
     <PageHeader
+      :icon="Upload"
+      tone="indigo"
       :title="into ? 'Import a new version' : 'Import workflow'"
       :description="into ? `${nextVersion ? `Version ${nextVersion} of ` : 'A new version of '}${into.name}` : undefined"
       :crumbs="crumbs"
@@ -507,9 +511,6 @@ const intoDetails = computed(() => [
             <Select v-model="kind" :options="SOURCES" aria-label="Source" class="sm:hidden" />
 
             <div v-if="kind === 'nfcore'" class="space-y-3">
-              <div>
-                <h3 class="text-sm font-semibold text-foreground">nf-core pipelines</h3>
-              </div>
               <KeepAlive>
                 <NfcorePicker v-if="mayImport" :picked="pipeline?.name ?? ''" @pick="(next: Pipeline) => (pipeline = next)" />
               </KeepAlive>
@@ -523,17 +524,12 @@ const intoDetails = computed(() => [
             </div>
 
             <div v-else-if="kind === 'workflowhub'" class="space-y-2">
-              <h3 class="text-sm font-semibold text-foreground">WorkflowHub</h3>
               <Notice tone="info" data-needs-node>Portal cannot read WorkflowHub. Use Git URL or download and upload the files.</Notice>
             </div>
 
             <div v-else-if="kind === 'git'" class="space-y-3">
-              <div>
-                <h3 class="text-sm font-semibold text-foreground">Git repository</h3>
-                <p class="mt-0.5 text-xs text-muted-foreground">Public HTTPS repository</p>
-              </div>
               <div class="grid gap-3 sm:grid-cols-2">
-                <label class="space-y-1 text-xs font-medium text-foreground sm:col-span-2">Repository URL<Input v-model="git.url" placeholder="https://github.com/nf-core/rnaseq" class="font-mono" /></label>
+                <label class="space-y-1 text-xs font-medium text-foreground sm:col-span-2">Public repository URL<Input v-model="git.url" placeholder="https://github.com/nf-core/rnaseq" class="font-mono" /></label>
                 <ReleasePicker v-if="mayImport && repository" v-model="git.revision" :repository="gitRead" label="Release" @reading="(running: boolean) => (releasesReading = running)" />
                 <label v-else-if="mayImport && gitUrl" class="space-y-1 text-xs font-medium text-foreground">Branch, tag or commit<Input v-model="git.revision" placeholder="Default branch" class="font-mono" /></label>
                 <label v-if="!into" class="space-y-1 text-xs font-medium text-foreground">Language<Select v-model="git.language" :options="FOUND_LANGUAGE" aria-label="Language" /></label>
@@ -550,9 +546,6 @@ const intoDetails = computed(() => [
             <UploadedFiles v-else-if="kind === 'files'" v-model="upload" :languages="LANGUAGES" :fixed="Boolean(into)" />
 
             <div v-else class="space-y-3">
-              <div>
-                <h3 class="text-sm font-semibold text-foreground">Bucket files</h3>
-              </div>
               <div class="flex flex-wrap items-center gap-3 text-xs">
                 <template v-if="bucket">
                   <span class="font-mono text-sm text-foreground">{{ bucket.bucket }}</span>
@@ -569,15 +562,15 @@ const intoDetails = computed(() => [
           </div>
         </section>
 
-        <section class="space-y-3">
-          <SectionHeading title="The node's check" :icon="CheckCheck" />
+        <section v-if="chosen" class="space-y-3">
+          <SectionHeading title="Node check" :icon="CheckCheck" />
           <div class="surface space-y-4 p-5">
             <div class="flex flex-wrap items-center gap-3">
               <Button v-if="mayImport && !unchecked" variant="outline" size="sm" :disabled="!readyToCheck || Boolean(reading)" @click="check"><Spinner v-if="reading" class="size-3.5" /> Check</Button>
               <span class="text-xs" data-check-state>
                 <span v-if="checked?.ok" class="text-status-ok">Ready to import</span>
                 <span v-else-if="checked" class="text-destructive">Cannot be imported</span>
-                <span v-else-if="!reading && !checkError && mayImport && kind !== 'workflowhub'" class="text-muted-foreground">{{ bucketUnchecked ? 'The node reads the files and checks them when you import. Choose the language to check them first.' : gitUnchecked ? 'The node fetches the repository and checks it when you import. Choose the language to check it first.' : readyToCheck ? (gitUrl ? 'The node fetches the repository and checks it.' : 'Not checked yet.') : kind === 'git' && git.url.trim() ? 'Enter an HTTPS Git URL' : 'Choose source first' }}</span>
+                <span v-else-if="!reading && !checkError && mayImport && kind !== 'workflowhub'" class="text-muted-foreground">{{ bucketUnchecked ? 'The node reads the files and checks them when you import. Choose the language to check them first.' : gitUnchecked ? 'The node fetches the repository and checks it when you import. Choose the language to check it first.' : readyToCheck ? (gitUrl ? 'The node fetches the repository and checks it.' : 'Not checked yet.') : kind === 'git' && git.url.trim() ? 'Enter an HTTPS Git URL' : '' }}</span>
               </span>
             </div>
             <div v-if="reading" class="space-y-2 text-xs" data-reading>
@@ -623,16 +616,16 @@ const intoDetails = computed(() => [
               <Input aria-label="Message" :model-value="message" @update:model-value="(value: string | number) => typeMessage(String(value))" />
             </label>
             <Notice v-if="saveError" tone="error" data-save-error>{{ saveError }}</Notice>
-            <div class="flex flex-wrap items-center gap-2">
-              <Button size="sm" :disabled="!ready || saving" @click="save"><Spinner v-if="saving" class="size-3.5" /> {{ nextVersion ? `Import version ${nextVersion}` : 'Import version' }}</Button>
-              <Button variant="outline" size="sm" as-child><RouterLink :to="backTo">Cancel</RouterLink></Button>
-              <span class="text-xs text-muted-foreground">{{ ready ? '' : kind === 'bucket' && !bucket ? 'Choose a bucket' : 'Passing check required' }}</span>
+            <div class="-mx-5 -mb-5 flex flex-wrap items-center justify-end gap-2 border-t border-border-subtle px-5 py-4">
+              <span class="mr-auto text-[13px] text-muted-foreground">{{ ready ? '' : kind === 'bucket' && !bucket ? 'Choose a bucket' : 'Check required' }}</span>
+              <Button variant="outline" as-child><RouterLink :to="backTo">Cancel</RouterLink></Button>
+              <Button :disabled="!ready || saving" @click="save"><Spinner v-if="saving" class="size-3.5" /> {{ nextVersion ? `Import version ${nextVersion}` : 'Import version' }}</Button>
             </div>
           </div>
         </section>
 
-        <section v-else class="space-y-3">
-          <SectionHeading title="Workflow details" :icon="ShieldCheck" />
+        <section v-else-if="chosen" class="space-y-3">
+          <SectionHeading title="Workflow details" :icon="FileText" tone="indigo" />
           <div class="surface space-y-4 p-5">
             <div class="grid gap-3 sm:grid-cols-2">
               <label class="space-y-1 text-xs font-medium text-foreground">Name<Input aria-label="Workflow name" :model-value="name" @update:model-value="(value: string | number) => typeName(String(value))" /></label>
@@ -647,13 +640,13 @@ const intoDetails = computed(() => [
               </label>
             </div>
             <Notice v-if="saveError" tone="error" data-save-error>{{ saveError }}</Notice>
-            <div class="flex flex-wrap items-center gap-2">
+            <div class="-mx-5 -mb-5 flex flex-wrap items-center justify-end gap-2 border-t border-border-subtle px-5 py-4">
               <template v-if="mayImport">
-                <Button size="sm" :disabled="!ready || saving" @click="save"><Spinner v-if="saving" class="size-3.5" /> Import</Button>
-                <Button variant="outline" size="sm" as-child><RouterLink :to="backToList">Cancel</RouterLink></Button>
-                <span class="text-xs text-muted-foreground">{{ ready ? '' : kind === 'bucket' && !bucket ? 'Choose a bucket' : !checked?.ok && !unchecked ? 'Passing check required' : 'Name required' }}</span>
+                <span class="mr-auto text-[13px] text-muted-foreground">{{ ready ? '' : kind === 'bucket' && !bucket ? 'Choose a bucket' : !checked?.ok && !unchecked ? 'Check required' : 'Name required' }}</span>
+                <Button variant="outline" as-child><RouterLink :to="backToList">Cancel</RouterLink></Button>
+                <Button :disabled="!ready || saving" @click="save"><Spinner v-if="saving" class="size-3.5" /> Import</Button>
               </template>
-              <Button v-else variant="outline" size="sm" as-child><RouterLink :to="backToList">Back to Workflows</RouterLink></Button>
+              <Button v-else variant="outline" as-child><RouterLink :to="backToList">Back to Workflows</RouterLink></Button>
             </div>
           </div>
         </section>
@@ -663,7 +656,7 @@ const intoDetails = computed(() => [
     <DetailDialog :open="choosingBucket" fit @update:open="(open: boolean) => (choosingBucket = open)">
       <template #header>
         <DialogTitle :icon="Package">Choose bucket</DialogTitle>
-        <DialogDescription class="mt-1 text-xs text-muted-foreground">A bucket of {{ groupName }}; the node that holds it reads the files.</DialogDescription>
+        <DialogDescription>Buckets of {{ groupName }}</DialogDescription>
       </template>
       <BucketChooser :group-id="groupId" @choose="(chosen) => { bucket = { bucket: chosen.bucket, nodeId: chosen.nodeId }; choosingBucket = false }" />
     </DetailDialog>

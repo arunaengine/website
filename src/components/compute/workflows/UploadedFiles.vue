@@ -44,8 +44,7 @@ function choose(change: Partial<PickedFiles>) {
 <template>
   <div class="space-y-3">
     <div>
-      <h3 class="text-sm font-semibold text-foreground">Files from this computer</h3>
-      <p class="mt-0.5 text-xs text-muted-foreground">One workflow file, or the files of one workflow with its entry file. At most {{ formatBytes(MAX_SOURCE_BYTES) }} together.</p>
+      <p class="text-[13px] leading-[18px] text-muted-foreground">One workflow file, or the files of one workflow. At most {{ formatBytes(MAX_SOURCE_BYTES) }}.</p>
     </div>
     <label class="block space-y-1 text-xs font-medium text-foreground" :class="modelValue ? 'sr-only' : ''">
       Workflow files

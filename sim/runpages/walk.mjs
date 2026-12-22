@@ -404,7 +404,7 @@ async function readerPages(session, world) {
   const { page } = session
   await go(session, '/app/compute/workflows/import')
   const main = await text(page.locator('main'))
-  step('Paul: the import page shows no check card and no fields to fill', !main.includes("The node's check") && (await page.locator('main input, main textarea').count()) === 0, main.slice(0, 160))
+  step('Paul: the import page shows no check card and no fields to fill', !main.includes('Node check') && (await page.locator('main input, main textarea').count()) === 0, main.slice(0, 160))
   await go(session, `/app/compute/workflow-starts/${world.attention}?node=${world.n3}`)
   await shot(session, 'paul-start-attention')
   const start = await text(page.locator('main'))
