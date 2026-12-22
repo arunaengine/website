@@ -99,6 +99,7 @@ const AdminView = compileClientComponent(new URL('./AdminView.vue', import.meta.
   '@/composables/useBucketCount': { countText: () => '', useRealmBucketCount: () => computed(() => null) },
   '@/lib/api': { apiErrorMessage },
   '@/views/adminQuota': AdminQuota,
+  '@/components/nodes/node-display': { nodeName: (node: { node_id: string }) => node.node_id },
   '@/composables/useUserPicker': {
     useUserPicker: () => ({ items: ref([]), state: ref('idle'), error: ref(null), excluded: ref(0), hasNext: ref(false), hasPrevious: ref(false), search: vi.fn(), nextPage: vi.fn(), previousPage: vi.fn() }),
   },
@@ -178,11 +179,10 @@ describe('the quota policy', () => {
   it('starts from the stored policy and holds Save while a value is out of range', async () => {
     const { root, app } = await mountApp(AdminView)
     expect(input(root, (props) => props.placeholder === '0').props.value).toBe('100')
-    // Without a change there is nothing to save, so the bar stays away.
-    expect(content(root)).not.toContain('Save policy')
+    expect(button(root, 'Save').props.disabled).toBe(true)
     await type(grace(root), '50')
     expect(content(root)).toContain('Upload cutoff must be a whole number of at least 100%.')
-    expect(button(root, 'Save policy').props.disabled).toBe(true)
+    expect(button(root, 'Save').props.disabled).toBe(true)
     await click(button(root, 'Reset'))
     expect(grace(root).props.value).toBe('110')
     app.unmount()
@@ -204,8 +204,8 @@ describe('the quota policy', () => {
   it('saves the whole policy and keeps what the form does not edit', async () => {
     const { root, app } = await mountApp(AdminView)
     await type(grace(root), '120')
-    expect(content(root)).toContain('Unsaved changes, replaces the entire realm quota policy.')
-    await click(button(root, 'Save policy'))
+    expect(content(root)).toContain('Saving replaces the entire realm quota policy.')
+    await click(button(root, 'Save'))
     expect(setRealmQuota).toHaveBeenCalledWith(expect.objectContaining({ grace_factor_percent: 120, default_group_quota_bytes: 100 * 1024 ** 3, max_groups_per_user: 3, count_replicas: false }))
     expect(content(root)).toContain('Quota policy saved.')
     app.unmount()
@@ -215,7 +215,7 @@ describe('the quota policy', () => {
     setRealmQuota.mockRejectedValueOnce(new ApiError(409, 'Another update of the realm configuration won the race; retry'))
     const { root, app } = await mountApp(AdminView)
     await type(grace(root), '130')
-    await click(button(root, 'Save policy'))
+    await click(button(root, 'Save'))
     expect(content(root)).toContain('Another update of the realm configuration won the race; retry')
     expect(grace(root).props.value).toBe('130')
     app.unmount()

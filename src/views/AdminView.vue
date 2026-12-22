@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { Share } from '@/components/ui/ShareBar.vue'
 import OptionToggle from '@/components/ui/OptionToggle.vue'
 import PageHeader from '@/components/dashboard/PageHeader.vue'
 import OverviewCell from '@/components/dashboard/OverviewCell.vue'
@@ -10,6 +11,7 @@ import DropdownMenuContent from '@/components/ui/DropdownMenuContent.vue'
 import DropdownMenuItem from '@/components/ui/DropdownMenuItem.vue'
 import DropdownMenuTrigger from '@/components/ui/DropdownMenuTrigger.vue'
 import IconButton from '@/components/ui/IconButton.vue'
+import IconTile from '@/components/ui/IconTile.vue'
 import InfoHint from '@/components/ui/InfoHint.vue'
 import RefreshButton from '@/components/ui/RefreshButton.vue'
 import Input from '@/components/ui/Input.vue'
@@ -43,6 +45,7 @@ import { useRefresh } from '@/composables/useRefresh'
 import { useUserDirectory } from '@/composables/useUserDirectory'
 import { featureEnabled } from '@/lib/config'
 import { formatBytes, formatNumber, shortUserId } from '@/lib/utils'
+import { nodeName } from '@/components/nodes/node-display'
 import { countText, useRealmBucketCount } from '@/composables/useBucketCount'
 import { apiErrorMessage, type UserSearchHit } from '@/lib/api'
 import {
@@ -51,11 +54,17 @@ import {
 } from '@/views/adminQuota'
 import { useUserPicker } from '@/composables/useUserPicker'
 import { computed, ref, watch } from 'vue'
-import { ChevronDown, Files, Gauge, HardDrive, Link2, ListTodo, Plus, Save, ServerCog, ShieldAlert, ShieldCheck, Trash2, UserCog, Users, Package } from '@lucide/vue'
+import { ChevronDown, Files, Gauge, HardDrive, Link2, ListTodo, Plus, Save, ServerCog, ShieldAlert, ShieldCheck, Trash2, TriangleAlert, UserCog, Users } from '@lucide/vue'
 
 const router = useRouter()
 const realmNodeCount = computed(() => (realmInfo.value?.nodes ?? []).filter((node) => node.kind !== 'user').length)
 const { realmInfo, usageInfo, isRealmAdmin, canInspectUsers, canManageOnboarding, canManageQuarantine, setRealmQuota, saving, myGroups, discoverableGroups, searchUsers, refresh } = useAruna()
+// The disk use of each node; one that reports none leaves the bar out, so no share is taken for all.
+const diskShares = computed<Share[]>(() => {
+  const nodes = (realmInfo.value?.nodes ?? []).filter((node) => node.kind !== 'user')
+  if (nodes.length < 2 || nodes.some((node) => node.info?.utilization?.storage_bytes_used == null)) return []
+  return nodes.map((node) => ({ label: nodeName(node), value: node.info!.utilization!.storage_bytes_used, tone: 'royal' as const, text: formatBytes(node.info!.utilization!.storage_bytes_used) }))
+})
 const realmBuckets = useRealmBucketCount(computed(() => usageInfo.value?.realm))
 const { isAuthenticated, authPending } = useAuth()
 // Shared realm directory: resolves saved user-cap ids to display names so rows
@@ -220,7 +229,7 @@ async function save() {
 
 <template>
   <div>
-    <PageHeader title="Realm administration" :docs="TAB_DOCS[tab]">
+    <PageHeader title="Admin" :docs="TAB_DOCS[tab]">
       <template #actions>
         <RefreshButton :busy="refreshBusy" @click="onRefresh" />
         <!-- The other admin pages in one menu, so the header keeps few controls. -->
@@ -296,7 +305,7 @@ async function save() {
 
       <TabsContent value="secrets" class="w-full px-4 sm:px-6 mt-0 space-y-8 py-6">
         <SecretsPanel scope="realm" :can-write="isRealmAdmin" :revision="panelRevision" title="Realm secrets" description="Credentials the groups named in their use rules may use." />
-        <SecretsPanel scope="node" :can-write="isRealmAdmin" :revision="panelRevision" title="This node's secrets" description="Credentials kept on this node only." />
+        <SecretsPanel scope="node" :can-write="isRealmAdmin" :revision="panelRevision" title="This node's secrets" description="Credentials kept on this node only." secondary />
       </TabsContent>
 
       <TabsContent value="federation" class="w-full px-4 sm:px-6 mt-0 py-6"><FederationSettings /></TabsContent>
@@ -309,7 +318,7 @@ async function save() {
         <section id="usage" class="scroll-mt-24" aria-labelledby="admin-usage-heading">
           <SectionHeading id="admin-usage-heading" title="Realm usage" :icon="Gauge" />
           <div v-if="usageInfo?.realm" class="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-            <OverviewCell label="Data on disk" :icon="HardDrive" info="Physical blob storage on every node, beside the logical size of the stored data.">
+            <OverviewCell label="Data on disk" :icon="HardDrive" :parts="diskShares" info="Physical blob storage on every node, beside the logical size of the stored data.">
               <template #value>{{ formatBytes(usageInfo.realm.stored_bytes ?? 0) }}</template>
               <!-- The logical size says something only where it differs from the bytes on disk. -->
               <span v-if="formatBytes(usageInfo.realm.logical_bytes) !== formatBytes(usageInfo.realm.stored_bytes ?? 0)"><b>{{ formatBytes(usageInfo.realm.logical_bytes) }}</b> logical</span>
@@ -317,26 +326,27 @@ async function save() {
             </OverviewCell>
             <OverviewCell label="Linked data" :icon="Link2" tone="royal" info="Data that stays at its source. Quotas do not count it.">
               <template #value>{{ formatBytes(usageInfo.realm.referenced_bytes) }}</template>
-              <span>{{ usageInfo.realm.referenced_bytes ? 'Stays at its source' : 'No linked files' }}</span>
+              <span v-if="usageInfo.realm.referenced_bytes">Stays at its source</span>
             </OverviewCell>
-            <OverviewCell label="Files" :icon="Files">
+            <OverviewCell label="Files" :icon="Files" :to="{ name: 'buckets' }">
               <template #value>{{ formatNumber(usageInfo.realm.objects) }}</template>
+              <!-- A bucket on several nodes counts once. -->
+              <template #unit>in {{ realmBuckets ? countText(realmBuckets, formatNumber) : formatNumber(usageInfo.realm.buckets) }} buckets</template>
               <span v-if="usageInfo.realm.stored_blobs"><b>{{ formatNumber(usageInfo.realm.stored_blobs) }}</b> stored copies</span>
-              <span v-else>In <b>{{ realmBuckets ? countText(realmBuckets, formatNumber) : formatNumber(usageInfo.realm.buckets) }}</b> buckets</span>
             </OverviewCell>
-            <OverviewCell label="Buckets" :icon="Package" info="A bucket on several nodes counts once." :to="{ name: 'buckets' }">
-              <template #value>{{ realmBuckets ? countText(realmBuckets, formatNumber) : formatNumber(usageInfo.realm.buckets) }}</template>
-              <span v-if="groupOptions.length">Of <b>{{ formatNumber(groupOptions.length) }}</b> {{ groupOptions.length === 1 ? 'group' : 'groups' }}</span>
+            <OverviewCell v-if="groupOptions.length" label="Groups" :icon="Users" :to="{ query: { tab: 'groups' } }">
+              <template #value>{{ formatNumber(groupOptions.length) }}</template>
             </OverviewCell>
           </div>
           <EmptyState v-else compact :icon="Gauge" title="Realm totals need a signed-in session on a quota-aware node" />
         </section>
 
+        <!-- One form with one Save: the policy, its overrides and the caps are stored together. -->
         <section id="policy" class="scroll-mt-24" aria-labelledby="admin-policy-heading">
           <SectionHeading id="admin-policy-heading" title="Quota policy" :icon="ShieldCheck" />
           <div class="surface divide-y divide-border-subtle">
-            <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-5 py-4">
-              <span class="min-w-0 flex-1 basis-32"><label class="flex items-center gap-1.5 text-sm font-medium text-foreground">Default group quota <InfoHint label="For groups without an override." name="About the default group quota" /></label></span>
+            <div class="quota-row">
+              <span class="quota-name">Default group quota</span>
               <span class="flex flex-wrap items-center gap-2">
                 <template v-if="!draft.defaultQuota.unlimited">
                   <Input v-model="draft.defaultQuota.value" type="number" min="0" placeholder="0" class="w-28" aria-label="Default group quota" />
@@ -350,115 +360,131 @@ async function save() {
                 />
               </span>
             </div>
-            <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-5 py-4">
-              <span class="min-w-0 flex-1 basis-32"><label for="quota-warn" class="block text-sm font-medium text-foreground">Warn at</label></span>
+            <div class="quota-row">
+              <label for="quota-warn" class="quota-name">Warn at</label>
               <span class="relative"><Input id="quota-warn" v-model="draft.warn" type="number" min="1" max="100" class="w-36 pr-8" :invalid="warnInvalid ? 'error' : undefined" /><span class="pointer-events-none absolute right-3 top-2 text-sm text-muted-foreground">%</span></span>
             </div>
-            <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-5 py-4">
-              <span class="min-w-0 flex-1 basis-32"><span class="flex items-center gap-1.5"><label for="quota-grace" class="text-sm font-medium text-foreground">Upload cutoff</label><InfoHint label="Uploads to a group fail above this share of its quota. At least 100%." name="About the upload cutoff" /></span></span>
+            <div class="quota-row">
+              <span class="quota-name flex items-center gap-1.5"><label for="quota-grace">Upload cutoff</label><InfoHint label="Uploads to a group fail above this share of its quota. At least 100%." name="About the upload cutoff" /></span>
               <span class="relative"><Input id="quota-grace" v-model="draft.grace" type="number" min="100" class="w-36 pr-8" :invalid="graceInvalid ? 'error' : undefined" /><span class="pointer-events-none absolute right-3 top-2 text-sm text-muted-foreground">%</span></span>
             </div>
-            <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-5 py-4">
-              <span class="min-w-0 flex-1 basis-32"><label for="quota-groups" class="block text-sm font-medium text-foreground">Group creation limit per user</label></span>
+            <div class="quota-row">
+              <label for="quota-groups" class="quota-name">Groups per user</label>
               <Input id="quota-groups" v-model="draft.maxGroups" type="number" min="0" placeholder="No limit" class="w-36" />
             </div>
-            <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-5 py-4">
-              <span class="min-w-0 flex-1 basis-32"><span class="flex items-center gap-1.5"><label for="quota-devices" class="text-sm font-medium text-foreground">Device limit per user</label><InfoHint label="Counts enrolled devices and open codes." name="About the device limit" /></span></span>
+            <div class="quota-row">
+              <label for="quota-devices" class="quota-name" title="Counts enrolled devices and open codes">Devices per user</label>
               <Input id="quota-devices" v-model="draft.maxDevices" type="number" min="1" placeholder="No limit" class="w-36" />
             </div>
-          </div>
-        </section>
 
-        <section id="group-overrides" class="scroll-mt-24" aria-labelledby="admin-group-overrides-heading">
-          <SectionHeading id="admin-group-overrides-heading" title="Group overrides" :icon="Users">
-            <template #actions>
-              <Button size="sm" variant="outline" @click="addOverride"><Plus class="h-3.5 w-3.5" /> Add override</Button>
-            </template>
-          </SectionHeading>
-          <ul v-if="draft.overrides.length" class="surface divide-y divide-border-subtle">
-            <li v-for="(o, i) in draft.overrides" :key="i" class="flex flex-wrap items-center gap-x-3 gap-y-2 px-5 py-3">
-              <SearchableSelect v-model="o.group_id" :options="groupOptions" placeholder="Select group" aria-label="Group of the quota override" class="w-56" :invalid="duplicateGroupIds.has(o.group_id) ? 'error' : undefined" />
-              <OptionToggle
-                :model-value="o.quota.unlimited ? 'none' : 'limit'"
-                :options="[{ value: 'none', label: 'No limit' }, { value: 'limit', label: 'Set a limit' }]"
-                aria-label="Quota of the group"
-                @update:model-value="(value: string) => setOverrideUnlimited(o, value === 'none')"
-              />
-              <template v-if="!o.quota.unlimited">
-                <span class="flex items-center gap-2">
-                  <Input v-model="o.quota.value" type="number" min="0" placeholder="0" class="w-28" aria-label="Quota of the group" />
-                  <Select v-model="o.quota.unit" :options="unitOptions" class="w-20" aria-label="Unit of the quota" />
-                </span>
-                <label class="flex items-center gap-2 text-sm text-muted-foreground" title="Empty uses the upload cutoff of the realm">
-                  Cutoff <Input v-model="o.grace" type="number" min="100" :placeholder="String(draft.grace)" class="w-20 text-foreground" aria-label="Upload cutoff of the group in percent" /> %
-                </label>
-              </template>
-              <IconButton label="Remove this override" class="ml-auto text-muted-foreground" @click="removeOverride(i)"><Trash2 class="size-4" /></IconButton>
-            </li>
-          </ul>
-          <EmptyState v-else compact :icon="Users" title="No group overrides" />
-        </section>
+            <section id="group-overrides" class="scroll-mt-24">
+              <div class="flex min-h-14 flex-wrap items-center gap-x-3 gap-y-2 px-5 py-3">
+                <IconTile :icon="Users" size="sm" />
+                <h3 class="type-card-title min-w-0 flex-1">Group overrides</h3>
+                <span v-if="!draft.overrides.length" class="type-secondary max-sm:hidden">None</span>
+                <Button size="sm" variant="outline" @click="addOverride"><Plus class="h-3.5 w-3.5" /> Add override</Button>
+              </div>
+              <ul v-if="draft.overrides.length" class="divide-y divide-border-subtle border-t border-border-subtle">
+                <li v-for="(o, i) in draft.overrides" :key="i" class="flex flex-wrap items-center gap-x-3 gap-y-2 px-5 py-3">
+                  <SearchableSelect v-model="o.group_id" :options="groupOptions" placeholder="Select group" aria-label="Group of the quota override" class="w-56" :invalid="duplicateGroupIds.has(o.group_id) ? 'error' : undefined" />
+                  <OptionToggle
+                    :model-value="o.quota.unlimited ? 'none' : 'limit'"
+                    :options="[{ value: 'none', label: 'No limit' }, { value: 'limit', label: 'Set a limit' }]"
+                    aria-label="Quota of the group"
+                    @update:model-value="(value: string) => setOverrideUnlimited(o, value === 'none')"
+                  />
+                  <template v-if="!o.quota.unlimited">
+                    <span class="flex items-center gap-2">
+                      <Input v-model="o.quota.value" type="number" min="0" placeholder="0" class="w-28" aria-label="Quota of the group" />
+                      <Select v-model="o.quota.unit" :options="unitOptions" class="w-20" aria-label="Unit of the quota" />
+                    </span>
+                    <label class="flex items-center gap-2 text-sm text-muted-foreground" title="Empty uses the upload cutoff of the realm">
+                      Cutoff <Input v-model="o.grace" type="number" min="100" :placeholder="String(draft.grace)" class="w-20 text-foreground" aria-label="Upload cutoff of the group in percent" /> %
+                    </label>
+                  </template>
+                  <IconButton label="Remove this override" class="ml-auto text-muted-foreground" @click="removeOverride(i)"><Trash2 class="size-4" /></IconButton>
+                </li>
+              </ul>
+            </section>
 
-        <section id="user-overrides" class="scroll-mt-24" aria-labelledby="admin-user-caps-heading">
-          <SectionHeading id="admin-user-caps-heading" title="User caps" :icon="UserCog" info="The most groups one user may create, above the realm default. An empty field means no limit.">
-            <template #actions>
-            <div class="relative w-full sm:w-64">
-              <Input v-model="userQuery" class="h-8" placeholder="Find a user" aria-label="Find a user" />
-              <div v-if="userQuery.trim()" class="absolute right-0 z-20 mt-1 w-full overflow-hidden rounded-md border border-border bg-popover shadow-md">
-                <div v-if="userQuery.trim().length < 2" class="px-3 py-2 text-xs text-muted-foreground">At least 2 characters</div>
-                <div v-else-if="users.state.value === 'loading'" class="px-3 py-2 text-xs text-muted-foreground">Searching…</div>
-                <div v-else-if="users.error.value" class="px-3 py-2 text-xs text-destructive">{{ users.error.value }}</div>
-                <div v-else-if="!visibleUsers.length" class="px-3 py-2 text-xs text-muted-foreground">{{ users.excluded.value ? 'All listed users have overrides' : 'No matching users.' }}</div>
-                <button
-                  v-for="hit in visibleUsers"
-                  :key="hit.user_id"
-                  type="button"
-                  class="flex w-full items-baseline justify-between gap-2 px-3 py-1.5 text-left text-sm hover:bg-muted"
-                  @click="addUserCap(hit)"
-                >
-                  <span class="truncate text-foreground">{{ hit.name || shortUserId(hit.user_id) }}</span>
-                  <span class="shrink-0 font-mono text-xs text-muted-foreground" :title="hit.user_id">{{ shortUserId(hit.user_id) }}</span>
-                </button>
-                <div v-if="users.hasPrevious.value || users.hasNext.value" class="flex justify-end gap-1 border-t border-border-subtle px-2 py-1">
-                  <Button v-if="users.hasPrevious.value" variant="ghost" size="sm" @click="users.previousPage()">Previous</Button>
-                  <Button v-if="users.hasNext.value" variant="ghost" size="sm" @click="users.nextPage()">Next</Button>
+            <section id="user-overrides" class="scroll-mt-24">
+              <div class="flex min-h-14 flex-wrap items-center gap-x-3 gap-y-2 px-5 py-3">
+                <IconTile :icon="UserCog" size="sm" />
+                <h3 class="type-card-title flex min-w-0 flex-1 items-center gap-1.5">User caps <InfoHint label="The most groups one user may create, above the realm default. An empty field means no limit." name="About user caps" /></h3>
+                <span v-if="!draft.userCaps.length" class="type-secondary max-sm:hidden">None</span>
+                <div class="relative w-full sm:w-64">
+                  <Input v-model="userQuery" class="h-8" placeholder="Find a user" aria-label="Find a user" />
+                  <div v-if="userQuery.trim()" class="absolute right-0 z-20 mt-1 w-full overflow-hidden rounded-md border border-border bg-popover shadow-md">
+                    <div v-if="userQuery.trim().length < 2" class="px-3 py-2 text-xs text-muted-foreground">At least 2 characters</div>
+                    <div v-else-if="users.state.value === 'loading'" class="px-3 py-2 text-xs text-muted-foreground">Searching…</div>
+                    <div v-else-if="users.error.value" class="px-3 py-2 text-xs text-destructive">{{ users.error.value }}</div>
+                    <div v-else-if="!visibleUsers.length" class="px-3 py-2 text-xs text-muted-foreground">{{ users.excluded.value ? 'All listed users have overrides' : 'No matching users.' }}</div>
+                    <button
+                      v-for="hit in visibleUsers"
+                      :key="hit.user_id"
+                      type="button"
+                      class="flex w-full items-baseline justify-between gap-2 px-3 py-1.5 text-left text-sm hover:bg-muted"
+                      @click="addUserCap(hit)"
+                    >
+                      <span class="truncate text-foreground">{{ hit.name || shortUserId(hit.user_id) }}</span>
+                      <span class="shrink-0 font-mono text-xs text-muted-foreground" :title="hit.user_id">{{ shortUserId(hit.user_id) }}</span>
+                    </button>
+                    <div v-if="users.hasPrevious.value || users.hasNext.value" class="flex justify-end gap-1 border-t border-border-subtle px-2 py-1">
+                      <Button v-if="users.hasPrevious.value" variant="ghost" size="sm" @click="users.previousPage()">Previous</Button>
+                      <Button v-if="users.hasNext.value" variant="ghost" size="sm" @click="users.nextPage()">Next</Button>
+                    </div>
+                  </div>
                 </div>
               </div>
-            </div>
-            </template>
-          </SectionHeading>
-          <ul v-if="draft.userCaps.length" class="surface divide-y divide-border-subtle">
-            <li v-for="(u, i) in draft.userCaps" :key="u.user_id" class="flex flex-wrap items-center gap-x-3 gap-y-2 px-5 py-3">
-              <PersonAvatar :id="u.user_id" :name="capName(u)" />
-              <div class="min-w-0 flex-1" :title="u.user_id">
-                <RouterLink :to="{ name: 'user', params: { id: u.user_id } }" class="block text-sm font-medium text-foreground hover:underline">{{ capName(u) }}</RouterLink>
-                <div v-if="capHasName(u)" class="font-mono text-xs text-muted-foreground">{{ shortUserId(u.user_id) }}</div>
-              </div>
-              <div class="flex items-center gap-2">
-                <label :for="`user-cap-${i}`" class="text-sm text-muted-foreground">Max groups</label>
-                <Input :id="`user-cap-${i}`" v-model="u.max_groups" type="number" min="0" placeholder="No limit" class="w-24" />
-                <IconButton label="Remove this cap" class="text-muted-foreground" @click="removeUserCap(i)"><Trash2 class="size-4" /></IconButton>
-              </div>
-            </li>
-          </ul>
-          <EmptyState v-else compact :icon="UserCog" title="No user caps" />
-        </section>
+              <ul v-if="draft.userCaps.length" class="divide-y divide-border-subtle border-t border-border-subtle">
+                <li v-for="(u, i) in draft.userCaps" :key="u.user_id" class="flex flex-wrap items-center gap-x-3 gap-y-2 px-5 py-3">
+                  <PersonAvatar :id="u.user_id" :name="capName(u)" />
+                  <div class="min-w-0 flex-1" :title="u.user_id">
+                    <RouterLink :to="{ name: 'user', params: { id: u.user_id } }" class="block text-sm font-medium text-foreground hover:underline">{{ capName(u) }}</RouterLink>
+                    <div v-if="capHasName(u)" class="font-mono text-xs text-muted-foreground">{{ shortUserId(u.user_id) }}</div>
+                  </div>
+                  <div class="flex items-center gap-2">
+                    <label :for="`user-cap-${i}`" class="text-sm text-muted-foreground">Max groups</label>
+                    <Input :id="`user-cap-${i}`" v-model="u.max_groups" type="number" min="0" placeholder="No limit" class="w-24" />
+                    <IconButton label="Remove this cap" class="text-muted-foreground" @click="removeUserCap(i)"><Trash2 class="size-4" /></IconButton>
+                  </div>
+                </li>
+              </ul>
+            </section>
 
-        <!-- Only a change or its result needs the bar. On a phone it stands above the bottom bar. -->
-        <div v-if="dirty || saving || saveError || saveMessage" class="surface sticky bottom-4 max-md:bottom-[calc(4.0625rem+max(env(safe-area-inset-bottom),0.5rem))] flex flex-wrap items-center justify-between gap-3 py-3 pl-5 pr-20 shadow-lg">
-          <div class="min-w-0 text-xs">
-            <span v-if="saveError" class="text-destructive">{{ saveError }}</span>
-            <span v-else-if="invalid" class="text-destructive">{{ clientErrors[0] }}</span>
-            <span v-else-if="saveMessage" class="text-status-ok">{{ saveMessage }}</span>
-            <span v-else-if="dirty" class="text-muted-foreground">Unsaved changes, replaces the entire realm quota policy.</span>
-            <span v-else class="text-muted-foreground">All changes saved.</span>
+            <!-- The foot follows the page while something is unsaved. On a phone it stands above the bottom bar. -->
+            <div class="flex flex-wrap items-center justify-between gap-3 rounded-b-xl py-3 pl-5" :class="dirty ? 'sticky bottom-0 z-10 bg-card pr-20 shadow-lg max-md:bottom-[calc(4.0625rem+max(env(safe-area-inset-bottom),0.5rem))]' : 'pr-5'">
+              <p class="min-w-0 text-[13px] leading-[18px] empty:hidden" role="status">
+                <span v-if="saveError" class="text-destructive">{{ saveError }}</span>
+                <span v-else-if="dirty && invalid" class="text-destructive">{{ clientErrors[0] }}</span>
+                <span v-else-if="saveMessage" class="text-status-ok">{{ saveMessage }}</span>
+                <span v-else-if="dirty" class="flex items-center gap-2 text-muted-foreground"><TriangleAlert class="size-4 shrink-0 text-status-warn" aria-hidden="true" /> Saving replaces the entire realm quota policy.</span>
+              </p>
+              <div class="ml-auto flex items-center gap-2">
+                <Button v-if="dirty" variant="outline" size="sm" :disabled="saving" @click="reset">Reset</Button>
+                <Button size="sm" :disabled="!dirty || saving || invalid" @click="save"><Save class="h-3.5 w-3.5" /> Save</Button>
+              </div>
+            </div>
           </div>
-          <div class="flex items-center gap-2">
-            <Button variant="outline" size="sm" :disabled="!dirty || saving" @click="reset">Reset</Button>
-            <Button size="sm" :disabled="!dirty || saving || invalid" @click="save"><Save class="h-3.5 w-3.5" /> Save policy</Button>
-          </div>
-        </div>
+        </section>
       </TabsContent>
     </Tabs>
   </div>
 </template>
+
+<style scoped>
+.quota-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1.5rem;
+  padding: 0.75rem 1.25rem;
+}
+.quota-name {
+  min-width: 0;
+  flex: 1 1 8rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+</style>
