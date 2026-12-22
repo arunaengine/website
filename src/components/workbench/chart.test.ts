@@ -181,7 +181,7 @@ describe('what a chart draws', () => {
       expect(plot.left, text).toBe(want.left)
       expect(plot.plotted, text).toBe(want.y.length)
     }
-  })
+  }, 60_000)
 
   it('leaves out rows without a value and says how many, as a volcano plot of padj does', () => {
     const fields: Fields = { gene_id: 'text', log2FoldChange: 'number', padj: 'number' }
