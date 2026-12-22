@@ -18,6 +18,7 @@ const PopoverStub = defineComponent({
 const BucketRow = compileClientComponent(new URL('./BucketRow.vue', import.meta.url), {
   vue: VueRuntime,
   '@/lib/utils': Utils,
+  '@/lib/formatCount': await import('@/lib/formatCount'),
   '@/lib/objectListing': await import('@/lib/objectListing'),
   'vue-router': { RouterLink: defineComponent({ props: { to: Object }, setup: (props, { slots }) => () => h('a', { to: props.to }, slots.default?.()) }) },
   '@lucide/vue': new Proxy({}, { get: () => Empty }),
@@ -128,6 +129,9 @@ describe('BucketRow lines and marks', () => {
     expect(content(reading)).not.toContain('Unknown')
     expect(nodes(reading).some((node) => node.props['data-reading'])).toBe(true)
     expect(content(await mount({ table: true, columns }))).toContain('Table bucket')
+    expect(content(await mount({ table: true, tables: 2, columns }))).toContain('2\u00a0tables')
+    expect(content(await mount({ table: true, tables: null, columns }))).toContain('Unknown')
+    expect(content(await mount({ table: true, tables: 1, place: 'Giessen storage 1' }))).toContain('1\u00a0table')
   })
 
   it('keeps the pin with the row actions, always visible', async () => {

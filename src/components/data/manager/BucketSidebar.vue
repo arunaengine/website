@@ -29,6 +29,7 @@ import { useListedUsage } from '@/composables/useBucketUsage'
 import { useDatabases } from '@/composables/useDatabases'
 import { useRealmNodes } from '@/composables/useRealmNodes'
 import { useTableBuckets } from '@/composables/useTableBuckets'
+import { useTableCounts } from '@/composables/useTableCounts'
 import { useS3 } from '@/composables/useS3'
 import { useWorkflowGroups } from '@/composables/useWorkflowCatalog'
 import type { DataManager } from '@/composables/useDataManager'
@@ -276,6 +277,10 @@ const rowTable = (row: AllRow) => !row.hit?.set_id && tableBuckets.kindOf(row.bu
 watch(allRows, (rows) => {
   for (const row of rows) if (!row.hit?.set_id) tableBuckets.ensure(rowGroup(row), row.hit?.node_id ?? row.nodeId)
 }, { immediate: true })
+const entryTable = (name: string, nodeId: string | null) => tableBuckets.kindOf(name, selectedGroupId.value, nodeId) === 'table'
+watch(() => (searchList.value ? [] : [...new Set([...sidebarBuckets.value, ...recentBuckets.value].map((entry) => entry.nodeId ?? null))]), (nodeIds) => {
+  for (const id of nodeIds) tableBuckets.ensure(selectedGroupId.value, id)
+}, { immediate: true })
 // The nodes whose table buckets could not be read, so their rows have no known kind.
 const kindFailures = computed(() => [...new Set(allRows.value
   .filter((row) => !row.hit?.set_id && tableBuckets.failure(rowGroup(row), row.hit?.node_id ?? row.nodeId))
@@ -416,16 +421,23 @@ const usageCandidates = computed(() =>
     : searchList.value ? pageSlice.value.map((row) => ({ bucket: row.bucket, nodeId: usageNode(rowNodeId(row)) }))
       : nodeBuckets.value.map((entry) => ({ bucket: entry.bucket, nodeId: usageNode(entry.nodeId ?? null) })))
 watch(usageCandidates, (entries) => usage.ensure(entries), { immediate: true })
-// The wide list compares and sums every listed bucket, so it reads them all. The whole group is
+// The start page compares and sums every listed bucket, so it reads them all. The whole group is
 // kept while a name is typed or a filter is on.
+const overview = computed(() => Boolean(props.wide) || (!props.sheet && !bucket.value))
 const measured = ref<Named[]>([])
-watch([all.hits, sidebarBuckets, searchList, bucketNameFilter, () => props.wide], () => {
-  if (!props.wide || bucketNameFilter.value.trim()) return
+watch([all.hits, sidebarBuckets, searchList, bucketNameFilter, overview], () => {
+  if (!overview.value || bucketNameFilter.value.trim()) return
   measured.value = searchList.value
     ? all.hits.value.filter((hit) => hit.group_id === selectedGroupId.value).map((hit) => ({ bucket: hit.bucket, nodeId: usageNode(hit.node_id) }))
     : sidebarBuckets.value.map((entry) => ({ bucket: entry.bucket, nodeId: usageNode(entry.nodeId ?? null) }))
 }, { immediate: true })
-const isTable = (row: Named) => tableBuckets.kindOf(row.bucket, selectedGroupId.value, row.nodeId ?? null) === 'table'
+const isTable = (row: Named) => entryTable(row.bucket, row.nodeId ?? null)
+// The start page names the tables of a table bucket in place of its files.
+const tableCounts = useTableCounts()
+watch(() => measured.value.filter(isTable), (rows) => {
+  for (const row of rows) tableCounts.ensure(row.bucket, usageNode(row.nodeId ?? null))
+}, { immediate: true })
+const tablesOf = (name: string, nodeId: string | null) => (overview.value ? tableCounts.countOf(name, usageNode(nodeId)) : null)
 watch(measured, (rows) => usage.ensure(rows.map((row) => ({ bucket: row.bucket, nodeId: row.nodeId ?? null }))), { immediate: true })
 const largest = computed(() => Math.max(1, ...measured.value.map(bytesOf)))
 function columnsOf(name: string, nodeId: string | null): BucketColumns | undefined {
@@ -435,7 +447,7 @@ function columnsOf(name: string, nodeId: string | null): BucketColumns | undefin
 // The sum is the whole only when every bucket is listed and every node counted its own.
 const storedSum = computed(() => {
   const rows = measured.value
-  if (!props.wide || !rows.length || rows.some((row) => !usage.answered(row.bucket, row.nodeId ?? null))) return ''
+  if (!overview.value || !rows.length || rows.some((row) => !usage.answered(row.bucket, row.nodeId ?? null))) return ''
   const counted = rows.filter((row) => !isTable(row)).map((row) => usage.storedOf(row.bucket, row.nodeId ?? null))
   const whole = !(searchList.value && (all.more.value || all.failedNodes.value)) && counted.every((stored) => stored?.complete)
   return `${whole ? '' : 'at least '}${formatBinary(counted.reduce((bytes, stored) => bytes + (stored?.bytes ?? 0), 0))}`
@@ -444,7 +456,7 @@ const checkingUsage = computed(() => usageCandidates.value.some((entry) => !usag
 // Arrow keys move through the shown rows of this group, then of other groups.
 const listId = `bucket-results-${useId()}`
 const rowClass = computed(() => (props.wide ? 'col-span-full grid grid-cols-subgrid border-b border-border-subtle last:border-b-0' : ''))
-const listClass = computed(() => (props.wide && !databaseMode.value ? 'grid grid-cols-[auto_minmax(12rem,1fr)_auto_minmax(0,10rem)_4.5rem_minmax(7rem,16rem)_minmax(6rem,auto)_auto] gap-x-4' : 'pb-1'))
+const listClass = computed(() => (props.wide && !databaseMode.value ? 'grid grid-cols-[auto_minmax(12rem,1fr)_auto_minmax(0,11rem)_4.5rem_minmax(7rem,11rem)_minmax(4.75rem,auto)_auto] gap-x-4' : 'pb-1'))
 // While the nodes have more pages or one did not answer, the count is a lower bound.
 const bucketCount = computed(() => searchList.value
   ? `${formatCount(allRows.value.length)}${all.more.value || all.failedNodes.value ? '+' : ''}`
@@ -603,7 +615,7 @@ const hitSource = (hit: BucketSearchHit) => (desktop ? bindSourceFor(hit.bucket,
             </template>
           </DropdownMenuContent>
         </DropdownMenu>
-        <span v-if="storedSum" class="ml-auto text-[13px] tabular-nums text-muted-foreground">Total {{ storedSum }}</span>
+        <span v-if="storedSum && wide" class="ml-auto text-[13px] tabular-nums text-muted-foreground">Total {{ storedSum }}</span>
       </div>
       <div v-if="activeFilters.length" class="flex flex-wrap items-center gap-1.5 pt-2" :class="wide ? 'px-5' : 'px-3.5'">
         <Button
@@ -637,7 +649,7 @@ const hitSource = (hit: BucketSearchHit) => (desktop ? bindSourceFor(hit.bucket,
             <button type="button" class="col-span-3 inline-flex items-center gap-1 text-left hover:text-foreground" :aria-pressed="!bySize" @click="bySize = false">Name <ArrowUp v-if="!bySize && !orderNames.length" class="size-3" aria-hidden="true" /></button>
             <span>Node</span>
             <span class="text-right">Files</span>
-            <button type="button" class="col-span-2 inline-flex items-center justify-end gap-1 hover:text-foreground" :aria-pressed="bySize" title="Largest first" @click="setBySize">Size <ArrowDown v-if="bySize" class="size-3" aria-hidden="true" /></button>
+            <button type="button" class="col-span-2 inline-flex items-center gap-1 pl-8 hover:text-foreground" :aria-pressed="bySize" title="Largest first" @click="setBySize">Size <ArrowDown v-if="bySize" class="size-3" aria-hidden="true" /></button>
           </li>
           <template v-for="section in allSections" :key="section.label">
             <li v-if="section.label" role="presentation" class="pb-1 pt-3 text-xs font-medium text-muted-foreground" :class="wide ? 'col-span-full px-5' : 'px-3.5'">{{ section.label }}</li>
@@ -655,6 +667,7 @@ const hitSource = (hit: BucketSearchHit) => (desktop ? bindSourceFor(hit.bucket,
                 :bucket="row.bucket"
                 :database="Boolean(databaseOf(row.bucket, row.hit.node_id))"
                 :table="rowTable(row)"
+                :tables="tablesOf(row.bucket, row.hit.node_id)"
                 :is-public="rowPublic(row.bucket, row.hit.node_id)"
                 :parts="usage.partsOf(row.bucket, usageNode(row.hit.node_id))"
                 :columns="columnsOf(row.bucket, row.hit.node_id)"
@@ -703,6 +716,7 @@ const hitSource = (hit: BucketSearchHit) => (desktop ? bindSourceFor(hit.bucket,
                 :node-id="row.nodeId"
                 :database="Boolean(databaseOf(row.bucket, row.nodeId))"
                 :table="rowTable(row)"
+                :tables="tablesOf(row.bucket, row.nodeId)"
                 :is-public="rowPublic(row.bucket, row.nodeId)"
                 :parts="usage.partsOf(row.bucket, usageNode(row.nodeId))"
                 :columns="columnsOf(row.bucket, row.nodeId)"
@@ -777,7 +791,7 @@ const hitSource = (hit: BucketSearchHit) => (desktop ? bindSourceFor(hit.bucket,
               <button type="button" class="col-span-3 inline-flex items-center gap-1 text-left hover:text-foreground" :aria-pressed="!bySize" @click="bySize = false">Name <ArrowUp v-if="!bySize && !orderNames.length" class="size-3" aria-hidden="true" /></button>
               <span>Node</span>
               <span class="text-right">Files</span>
-              <button type="button" class="col-span-2 inline-flex items-center justify-end gap-1 hover:text-foreground" :aria-pressed="bySize" title="Largest first" @click="setBySize">Size <ArrowDown v-if="bySize" class="size-3" aria-hidden="true" /></button>
+              <button type="button" class="col-span-2 inline-flex items-center gap-1 pl-8 hover:text-foreground" :aria-pressed="bySize" title="Largest first" @click="setBySize">Size <ArrowDown v-if="bySize" class="size-3" aria-hidden="true" /></button>
             </li>
             <template v-for="section in nodeSections" :key="section.label">
               <li v-if="section.label" role="presentation" class="pb-1 pt-3 text-xs font-medium text-muted-foreground" :class="wide ? 'col-span-full px-5' : 'px-3.5'">{{ section.label }}</li>
@@ -794,6 +808,8 @@ const hitSource = (hit: BucketSearchHit) => (desktop ? bindSourceFor(hit.bucket,
                   :bucket="entry.bucket"
                   option
                   :database="Boolean(databaseOf(entry.bucket, entry.nodeId ?? null))"
+                  :table="entryTable(entry.bucket, entry.nodeId ?? null)"
+                  :tables="tablesOf(entry.bucket, entry.nodeId ?? null)"
                   :is-public="rowPublic(entry.bucket, entry.nodeId ?? null)"
                   :parts="usage.partsOf(entry.bucket, usageNode(entry.nodeId ?? null))"
                   :columns="columnsOf(entry.bucket, entry.nodeId ?? null)"
@@ -865,6 +881,7 @@ const hitSource = (hit: BucketSearchHit) => (desktop ? bindSourceFor(hit.bucket,
                 <BucketRow
                   :bucket="entry.bucket"
                   :node-id="entry.nodeId"
+                  :table="entryTable(entry.bucket, entry.nodeId ?? null)"
                   :pinned="false"
                   :synced="syncByBucket.has(syncKeyFor(entry.nodeId, entry.bucket))"
                   :synced-with="syncByBucket.get(syncKeyFor(entry.nodeId, entry.bucket))?.partners ?? []"
@@ -939,6 +956,7 @@ const hitSource = (hit: BucketSearchHit) => (desktop ? bindSourceFor(hit.bucket,
           <Button variant="outline" size="sm" class="h-6 px-2 text-xs" :disabled="!search.hasNext.value || search.state.value === 'loading'" @click="search.nextPage()">Next</Button>
         </div>
       </div>
+      <p v-if="storedSum && !wide" class="flex items-center justify-between border-t border-border-subtle px-3.5 py-2.5 text-[13px] text-muted-foreground">Total <span class="tabular-nums text-foreground">{{ storedSum }}</span></p>
       <footer v-if="sheet" class="px-3.5 pb-4 pt-2">
         <p class="text-xs text-muted-foreground">Press and hold a bucket to pin it.</p>
       </footer>

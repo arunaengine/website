@@ -94,6 +94,7 @@ const RowStub = defineComponent({
     pinned: Boolean,
     database: Boolean,
     table: Boolean,
+    tables: { type: Number, default: null },
     subtitle: { type: String, default: null },
     facts: { type: String, default: null },
     parts: { type: Object, default: null },
@@ -114,6 +115,7 @@ const RowStub = defineComponent({
       h('span', { role: 'tooltip' }, slots.tooltip?.()),
       props.database ? h('i', { 'data-testid': 'database-icon' }, `${props.bucket} is a database`) : null,
       props.table ? h('i', { 'data-testid': 'table-icon' }, `${props.bucket} holds tables`) : null,
+      props.table && props.tables != null ? h('i', { 'data-testid': 'table-count' }, `${props.bucket}: ${props.tables} tables`) : null,
       props.isPublic ? h('i', { 'data-testid': 'public-mark' }, props.bucket) : null,
       props.subtitle ? h('small', { 'data-testid': 'row-subtitle' }, `${props.bucket}: ${props.subtitle}`) : null,
       props.parts ? h('small', { 'data-testid': 'row-facts' }, `${props.bucket}: ${[props.parts.files, props.parts.stored, props.parts.referenced].filter(Boolean).join(' | ')}`) : null,
@@ -168,6 +170,8 @@ const InputStub = defineComponent({
 // The table buckets each node names, keyed by group and node, and the nodes asked for them.
 const tableNames = new Map<string, Set<string>>()
 const tablesAsked: string[] = []
+// The table buckets whose tables were counted.
+const countsAsked: string[] = []
 const tableFailures = new Map<string, string>()
 const tableBuckets = {
   ensure: (group: string, node: string | null) => tablesAsked.push(`${group}|${node}`),
@@ -239,6 +243,7 @@ const sidebarModules = {
   '@/lib/utils': Utils,
   '@/composables/useDatabases': { useDatabases: () => ({ rows: databaseRows, ensure: () => {} }) },
   '@/composables/useTableBuckets': { useTableBuckets: () => tableBuckets },
+  '@/composables/useTableCounts': { useTableCounts: () => ({ ensure: (name: string) => countsAsked.push(name), countOf: () => 2 }) },
   '@/composables/useRealmNodes': {
     useRealmNodes: () => ({
       nodeById: (id: string | null) =>
@@ -399,6 +404,19 @@ describe('Buckets on the start page', () => {
     expect(content(root)).not.toContain('Total')
     storedBuckets.value = { small: { bytes: GIB, complete: true } }
     expect(content(await start(['small'], true))).toContain('Total at least 1\u00a0GiB')
+  })
+
+  it('keeps the total and the tables of a table bucket on a phone', async () => {
+    storedBuckets.value = { small: { bytes: GIB, complete: true }, lake: { bytes: 0, complete: true } }
+    for (const node of ['home', 'null']) tableNames.set(`g1|${node}`, new Set(['lake']))
+    allBuckets.hits.value = ['small', 'lake'].map((name) => ({ bucket: name, node_id: 'home', group_id: 'g1', nodes: ['home'] }))
+    nodeChoice.value = null
+    const { root, errors } = await mountApp(BucketSidebar, { props: { manager: manager({ bucket: ref('') }) } })
+    tableNames.clear()
+    expect(errors).toEqual([])
+    expect(content(root)).toContain('Total 1\u00a0GiB')
+    expect(content(root)).toContain('lake: 2 tables')
+    expect(new Set(countsAsked)).toEqual(new Set(['lake']))
   })
 
   it('puts the largest first on request and goes back to the order by name', async () => {

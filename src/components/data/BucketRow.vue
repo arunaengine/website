@@ -4,6 +4,7 @@ import IconTile from '@/components/ui/IconTile.vue'
 import Popover from '@/components/ui/Popover.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
 import Tooltip from '@/components/ui/Tooltip.vue'
+import { formatCount } from '@/lib/formatCount'
 import { spaced } from '@/lib/utils'
 import { useRealmNodes } from '@/composables/useRealmNodes'
 import type { BucketJob } from '@/lib/api'
@@ -55,6 +56,8 @@ const props = withDefaults(
     database?: boolean
     /** The bucket holds Iceberg tables; it shows the table icon. */
     table?: boolean
+    /** How many tables it holds: null when its node did not name them, undefined while it is read. */
+    tables?: number | null
     /** Render as a combobox option (role/aria-selected). */
     option?: boolean
     /** Open on mousedown so combobox rows beat the input blur. */
@@ -88,6 +91,7 @@ const props = withDefaults(
     parts: null,
     database: false,
     table: false,
+    tables: undefined,
     option: false,
     openOnMousedown: false,
     pinnable: true,
@@ -147,9 +151,10 @@ const nodeCell = computed(() => {
 })
 // The one node of an ordinary bucket ends its line of facts.
 const placeName = computed(() => (props.nodes.length || props.nodeCount ? null : props.place ?? (props.nodeId ? realmNodes.displayName(props.nodeId) : null)))
+const tableCount = computed(() => (props.tables == null ? 'Unknown' : `${formatCount(props.tables)}\u00a0${props.tables === 1 ? 'table' : 'tables'}`))
 const line = computed(() => spaced([
   // Tables live in a catalog, so a table bucket's file count says nothing.
-  ...(props.table ? ['Table bucket'] : props.parts
+  ...(props.table ? ['Table bucket', props.tables != null && tableCount.value] : props.parts
     ? [`${props.parts.files} ${props.parts.files === '1' ? 'file' : 'files'}`, props.parts.stored, props.parts.referenced && `${props.parts.referenced} referenced`]
     : []),
   placeName.value,
@@ -261,10 +266,10 @@ function onClick() {
     </div>
     <template v-if="columns">
       <span class="truncate text-[13px] text-muted-foreground" :title="placeTitle ?? undefined">{{ nodeCell }}</span>
-      <Skeleton v-if="columns.reading && !table" class="ml-auto h-3.5 w-10" />
-      <span v-else class="text-right text-[13px] tabular-nums text-muted-foreground">{{ table ? '-' : parts?.files ?? 'Unknown' }}</span>
+      <Skeleton v-if="table ? tables === undefined : columns.reading" class="ml-auto h-3.5 w-10" />
+      <span v-else class="text-right text-[13px] tabular-nums text-muted-foreground">{{ table ? tableCount : parts?.files ?? 'Unknown' }}</span>
       <!-- Compares the buckets with each other, so it has no track that would read as a limit. -->
-      <span class="pl-1" aria-hidden="true"><span v-if="columns.share > 0 && !table" class="bar-cut block h-1.5 min-w-1.5 bg-mark-royal" :style="{ width: `${columns.share * 100}%` }" /></span>
+      <span class="pl-8" aria-hidden="true"><span v-if="columns.share > 0 && !table" class="bar-cut block h-1.5 min-w-1.5 bg-mark-royal" :style="{ width: `${columns.share * 100}%` }" /></span>
       <Skeleton v-if="columns.reading && !table" class="ml-auto h-3.5 w-14" />
       <span v-else class="whitespace-nowrap text-right text-[13px] tabular-nums text-muted-foreground">
         {{ table ? '-' : parts ? parts.stored ?? parts.referenced : 'Unknown' }}
