@@ -20,5 +20,5 @@ const props = defineProps<{
         : 'border-border-subtle bg-muted/60 text-foreground/80',
       props.class,
     )"
-  >{{ label ?? access }}<slot /></span>
+  ><span class="inline-block first-letter:uppercase">{{ label ?? access }}</span><slot /></span>
 </template>

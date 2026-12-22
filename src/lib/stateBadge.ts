@@ -79,6 +79,8 @@ const STATE_TONE: Record<string, StateTone> = {
   'in sync': 'done',
   syncing: 'progress',
   'needs you': 'attention',
+  'needs attention': 'attention',
+  'waiting for approval': 'attention',
   error: 'failed',
   // Transfers.
   retrying: 'attention',

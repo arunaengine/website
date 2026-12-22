@@ -5,6 +5,7 @@ import {
   AppWindow,
   Bell,
   Cable,
+  GitBranch,
   Globe,
   KeyRound,
   Library,
@@ -13,7 +14,6 @@ import {
   Lock,
   MapPinned,
   NotebookPen,
-  Play,
   Plug,
   Sparkles,
   Workflow,
@@ -66,8 +66,8 @@ export const FEATURE_GROUPS: { label: string; features: FeatureInfo[] }[] = [
   {
     label: 'Compute',
     features: [
-      { key: 'compute', node: 'runs', label: 'Runs', icon: Play, description: 'Start tool runs and jobs on compute nodes.', stops: 'New runs and jobs', flags: ['tes', 'jobs'] },
-      { key: 'workflows', node: 'workflows', label: 'Workflows', icon: Workflow, needs: 'compute', description: 'Build, import and run workflows.', stops: 'New workflow runs, new tools and new workflow versions', flags: ['workflows'] },
+      { key: 'compute', node: 'runs', label: 'Runs', icon: Workflow, description: 'Start tool runs and jobs on compute nodes.', stops: 'New runs and jobs', flags: ['tes', 'jobs'] },
+      { key: 'workflows', node: 'workflows', label: 'Workflows', icon: GitBranch, needs: 'compute', description: 'Build, import and run workflows.', stops: 'New workflow runs, new tools and new workflow versions', flags: ['workflows'] },
       { key: 'notebooks', node: 'notebooks', label: 'Notebooks', icon: NotebookPen, needs: 'compute', description: 'Interactive notebook sessions.', stops: 'New notebook sessions', flags: ['tes'] },
       {
         key: 'automations',

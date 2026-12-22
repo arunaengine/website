@@ -58,7 +58,7 @@ defineEmits<{ (e: 'retry'): void }>()
     <ListSkeleton v-if="state === 'loading'" bare :rows="rows" />
     <slot v-else />
 
-    <div v-if="state === 'ready' && $slots.footer" :class="bare ? 'px-2 pt-1' : 'border-t border-border-subtle px-5 py-2'">
+    <div v-if="state === 'ready' && $slots.footer" :class="bare ? 'px-2 pt-1' : 'border-t border-border-subtle px-5 py-2 has-[>[data-pager]]:p-0'">
       <slot name="footer" />
     </div>
   </div>

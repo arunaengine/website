@@ -41,23 +41,25 @@ export function formatNumber(n: number): string {
   return new Intl.NumberFormat('en-US').format(n)
 }
 
-function timeSpan(sec: number): string {
-  if (sec < 60) return `${sec}s`
+// A span in the words people say, "5 min" or "3 months"; the number never splits from its unit.
+function spanWords(sec: number): string {
+  const amount = (value: number, unit: string) => `${value}\u00a0${unit}${value === 1 ? '' : 's'}`
   const min = Math.round(sec / 60)
-  if (min < 60) return `${min}m`
-  const hr = Math.round(min / 60)
-  if (hr < 24) return `${hr}h`
-  const day = Math.round(hr / 24)
-  if (day < 30) return `${day}d`
-  const mo = Math.round(day / 30)
-  if (mo < 12) return `${mo}mo`
-  return `${Math.round(mo / 12)}y`
+  if (sec < 60) return amount(sec, 'second')
+  if (min < 60) return `${min}\u00a0min`
+  const hours = Math.round(min / 60)
+  if (hours < 24) return amount(hours, 'hour')
+  const days = Math.round(hours / 24)
+  if (days < 30) return amount(days, 'day')
+  const months = Math.round(days / 30)
+  return months < 12 ? amount(months, 'month') : amount(Math.round(months / 12), 'year')
 }
 
-// Past timestamps read "5m ago", future ones "in 5m" (e.g. expiry columns).
+// Past timestamps read "5 min ago", future ones "in 5 min" (e.g. expiry columns).
 export function relativeTime(iso: string): string {
   const sec = Math.round((Date.now() - new Date(iso).getTime()) / 1000)
-  return sec < 0 ? `in ${timeSpan(-sec)}` : `${timeSpan(sec)} ago`
+  if (sec < 0) return `in ${spanWords(-sec)}`
+  return sec < 45 ? 'just now' : `${spanWords(sec)} ago`
 }
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']

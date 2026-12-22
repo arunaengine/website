@@ -27,6 +27,13 @@ const typeFiles = {
 }
 
 const NO_ICONS = new Proxy({}, { get: () => ({ render: () => null }) })
+// Icons and their tiles draw nothing a test asks about, so only a test that counts them passes its own.
+const DECORATION: Record<string, unknown> = {
+  '@lucide/vue': NO_ICONS,
+  '@/components/ui/IconTile.vue': { __esModule: true, default: { render: () => null } },
+  '@/components/data/ObjectIcon.vue': { __esModule: true, default: { render: () => null } },
+  '@/lib/iconTone': { iconTone: () => undefined },
+}
 
 export function compileClientComponent(url: URL, modules: Record<string, unknown>): Component {
   const source = readFileSync(url, 'utf8')
@@ -38,8 +45,7 @@ export function compileClientComponent(url: URL, modules: Record<string, unknown
   }).outputText
   const cjs = { exports: {} as Record<string, unknown> }
   const localRequire = (id: string) => {
-    // Icons draw nothing a test asks about, so only a test that counts them passes its own.
-    if (id === '@lucide/vue' && !(id in modules)) return NO_ICONS
+    if (id in DECORATION && !(id in modules)) return DECORATION[id]
     if (!(id in modules)) throw new Error(`Missing test module ${id} for ${url.pathname}`)
     return modules[id]
   }
