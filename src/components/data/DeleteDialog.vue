@@ -746,7 +746,7 @@ onUnmounted(() => {
             />
             <span class="min-w-0">
               <span class="block text-sm font-medium text-foreground">{{ option.label }}</span>
-              <span class="flex flex-wrap gap-x-4 text-[13px] leading-[18px] text-muted-foreground"><span>{{ option.description }}</span><span v-if="option.id === 'delete'">{{ quotaNote }}</span></span>
+              <span class="flex flex-wrap gap-x-4 text-[13px] leading-[18px] text-muted-foreground"><span><template v-for="(part, index) in option.description.split(/(Cannot be undone)/)" :key="index"><span v-if="index % 2" class="font-medium text-status-warn">{{ part }}</span><template v-else>{{ part }}</template></template></span><span v-if="option.id === 'delete'">{{ quotaNote }}</span></span>
               <span v-if="option.disabledReason" class="mt-0.5 block text-destructive">{{ option.disabledReason }}</span>
             </span>
           </label>
