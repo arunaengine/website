@@ -10,7 +10,7 @@ import ListShell from '@/components/ui/ListShell.vue'
 import NodeLabel from '@/components/ui/NodeLabel.vue'
 import Notice from '@/components/ui/Notice.vue'
 import RefreshButton from '@/components/ui/RefreshButton.vue'
-import SectionHeading from '@/components/ui/SectionHeading.vue'
+import SectionBar from '@/components/settings/SectionBar.vue'
 import { useAruna } from '@/composables/useAruna'
 import { useUserDirectory } from '@/composables/useUserDirectory'
 import type { AuditRecord } from '@/lib/api'
@@ -61,6 +61,9 @@ const state = computed<'loading' | 'error' | 'empty' | 'ready'>(() => {
 const count = computed(() =>
   state.value === 'ready' && !cursor.value && !partial.value ? `${records.value.length} ${records.value.length === 1 ? 'record' : 'records'}` : undefined,
 )
+
+// A group whose datasets are all described on one node names it nowhere; from two on every row says it.
+const manyNodes = computed(() => new Set(records.value.map((record) => record.node_id)).size > 1)
 
 async function load(more = false) {
   const run = more ? generation : ++generation
@@ -119,25 +122,25 @@ function userName(userId: string): string {
 </script>
 
 <template>
-  <section aria-labelledby="group-audit-heading">
-    <SectionHeading
-      id="group-audit-heading"
-      title="Audit trail"
-      :icon="ScrollText"
+  <section aria-label="Audit trail">
+    <SectionBar
+      name="the audit trail"
       :count="count"
       info="Dataset changes, oldest first. Group admins only."
     >
       <template #actions>
-        <Button v-if="dataset" variant="outline" size="sm" @click="filterDataset('')"><X class="size-3.5" /> Show every dataset</Button>
         <RefreshButton :busy="loading" sr-label="Reload the audit trail" @click="load()" />
       </template>
-    </SectionHeading>
+    </SectionBar>
 
     <Notice v-if="partial" tone="warning" class="mb-3">
       {{ missingNodes === 1 ? '1 node' : `${missingNodes} nodes` }} did not answer, so records may be missing. Reload to ask again.
     </Notice>
     <Notice v-if="dataset" tone="info" class="mb-3">
-      Showing one dataset: <RouterLink :to="{ name: 'dataset', params: { id: dataset } }" class="hover:underline" :class="titles?.[dataset] ? '' : 'font-mono'">{{ titles?.[dataset] ?? truncateMiddle(dataset) }}</RouterLink>
+      <span class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <span>Showing one dataset: <RouterLink :to="{ name: 'dataset', params: { id: dataset } }" class="font-medium hover:underline" :class="titles?.[dataset] ? '' : 'font-mono'">{{ titles?.[dataset] ?? truncateMiddle(dataset) }}</RouterLink></span>
+        <Button variant="outline" size="sm" @click="filterDataset('')"><X class="size-3.5" /> Show every dataset</Button>
+      </span>
     </Notice>
 
     <ListShell
@@ -146,26 +149,37 @@ function userName(userId: string): string {
       :empty-title="dataset ? 'No audit records for this dataset' : 'No audit records'"
       @retry="load()"
     >
-      <ul class="divide-y divide-border-subtle">
-        <li v-for="(record, index) in records" :key="`${record.node_id}-${record.occurred_at_ms}-${index}`" class="flex items-center gap-3 px-5 py-3">
-          <!-- Every row is about a dataset, so the tile keeps that color and its icon names the action. -->
-          <IconTile :icon="OPERATIONS[record.operation]?.icon ?? ScrollText" size="sm" class="self-start" />
-          <div class="min-w-0 flex-1 space-y-0.5">
-            <p class="text-sm">
-              <span class="font-medium">{{ operationLabel(record.operation) }}</span>
-              <span class="text-muted-foreground"> by </span>
-              <RouterLink :to="{ name: 'user', params: { id: record.user_id } }" class="hover:underline">{{ userName(record.user_id) }}</RouterLink>
-            </p>
-            <p class="flex flex-wrap items-center gap-x-4 gap-y-0.5 type-secondary">
-              <RouterLink :to="{ name: 'dataset', params: { id: record.document_id } }" class="hover:underline" :class="titles?.[record.document_id] ? 'text-foreground' : 'font-mono'">{{ titles?.[record.document_id] ?? truncateMiddle(record.document_id) }}</RouterLink>
-              <span class="tabular-nums">{{ formatDateTime(record.occurred_at_ms) }}</span>
-              <NodeLabel :node-id="record.node_id" size="sm" />
-            </p>
-            <p v-if="record.details" class="truncate font-mono text-xs text-muted-foreground" :title="record.details">{{ record.details }}</p>
-          </div>
-          <IconButton v-if="!dataset" label="Show only this dataset" class="text-muted-foreground" @click="filterDataset(record.document_id)"><Filter class="size-4" /></IconButton>
-        </li>
-      </ul>
+      <table class="data-table data-table-tall data-table-stack">
+        <thead>
+          <tr>
+            <th scope="col" class="pl-5!">Action</th>
+            <th scope="col">Dataset</th>
+            <th scope="col">By</th>
+            <th scope="col">Time</th>
+            <th v-if="manyNodes" scope="col">Node</th>
+            <th v-if="!dataset" scope="col"><span class="sr-only">Filter</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="(record, index) in records" :key="`${record.node_id}-${record.occurred_at_ms}-${index}`" class="max-sm:relative">
+            <td class="whitespace-nowrap pl-5!">
+              <span class="flex items-center gap-3 font-medium text-foreground">
+                <IconTile :icon="OPERATIONS[record.operation]?.icon ?? ScrollText" size="sm" />{{ operationLabel(record.operation) }}
+              </span>
+            </td>
+            <td data-label="Dataset" class="max-sm:col-span-2 max-sm:pl-5! sm:w-1/2">
+              <RouterLink :to="{ name: 'dataset', params: { id: record.document_id } }" class="line-clamp-2 break-words text-foreground hover:underline" :class="titles?.[record.document_id] ? '' : 'font-mono text-xs'">{{ titles?.[record.document_id] ?? truncateMiddle(record.document_id) }}</RouterLink>
+              <p v-if="record.details" class="truncate font-mono text-xs text-muted-foreground" :title="record.details">{{ record.details }}</p>
+            </td>
+            <td data-label="By" class="max-sm:pl-5! sm:whitespace-nowrap"><RouterLink :to="{ name: 'user', params: { id: record.user_id } }" class="text-muted-foreground hover:text-foreground hover:underline">{{ userName(record.user_id) }}</RouterLink></td>
+            <td data-label="Time" class="whitespace-nowrap tabular-nums text-muted-foreground">{{ formatDateTime(record.occurred_at_ms) }}</td>
+            <td v-if="manyNodes" data-label="Node" class="max-sm:pl-5! sm:whitespace-nowrap"><NodeLabel :node-id="record.node_id" size="sm" class="text-muted-foreground" /></td>
+            <td v-if="!dataset" class="w-12 pr-3! text-right max-sm:absolute max-sm:right-0 max-sm:top-2 max-sm:w-auto!">
+              <IconButton label="Show only this dataset" class="text-muted-foreground" @click="filterDataset(record.document_id)"><Filter class="size-4" /></IconButton>
+            </td>
+          </tr>
+        </tbody>
+      </table>
       <template v-if="cursor || moreError" #footer>
         <div class="flex items-center justify-center gap-3 py-1">
           <span v-if="moreError" class="text-xs text-destructive">{{ moreError }}</span>

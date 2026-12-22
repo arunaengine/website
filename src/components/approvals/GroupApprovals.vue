@@ -12,7 +12,7 @@ import FilterChips from '@/components/ui/FilterChips.vue'
 import Input from '@/components/ui/Input.vue'
 import ListPager from '@/components/ui/ListPager.vue'
 import Notice from '@/components/ui/Notice.vue'
-import SectionHeading from '@/components/ui/SectionHeading.vue'
+import SectionBar from '@/components/settings/SectionBar.vue'
 import SectionSkeleton from '@/components/ui/SectionSkeleton.vue'
 import KindTile from '@/components/compute/KindTile.vue'
 import { useStartAccess } from '@/components/compute/starts/access'
@@ -26,7 +26,7 @@ import type { InstallView } from '@/lib/api/plugins'
 import { endLine, KINDS, offText, openedRow, whoLine, type ApprovalKind, type ApprovalRow, type ReviewEnd } from '@/lib/approvals/rules'
 import { mayDecide } from '@/lib/automations/rights'
 import { groupPath } from '@/lib/plugins/rules'
-import { formatDateTime, spaced } from '@/lib/utils'
+import { formatDateTime } from '@/lib/utils'
 import ReviewEntry from './ReviewEntry.vue'
 import type { Approvals } from './useApprovals'
 import { featureAnswer } from '@/composables/aruna/effectiveFeatures'
@@ -60,6 +60,11 @@ const chip = ref<ApprovalKind | ''>('')
 const page = ref(1)
 const size = ref(10)
 const single = (kind: ApprovalKind) => KINDS.find((entry) => entry.key === kind)!.single
+// What is asked for on the first line, what it means on the second.
+const request = (row: ApprovalRow) => {
+  const [what = '', ...effect] = row.what.split('\u2003')
+  return { what, effect: effect.join('\u2003') }
+}
 const asker = (row: ApprovalRow) => (!row.by ? 'Not stated' : 'person' in row.by ? personName(row.by.person) : row.by.text)
 const chips = computed(() => [
   { value: '', label: 'All', count: all.value.length },
@@ -135,13 +140,11 @@ watch([() => route.query.open, all, parts], async ([asked]) => {
 </script>
 
 <template>
-  <section class="space-y-4" aria-labelledby="approvals-heading">
+  <section class="space-y-4" aria-label="Approvals">
     <Notice v-if="said" :tone="said.tone" aria-live="polite" data-approvals-said>{{ said.text }}</Notice>
-    <div>
-      <SectionHeading id="approvals-heading" title="Pending requests" :icon="ClipboardCheck" :info="decides ? who : undefined" class="!mb-0" />
-      <!-- A person who does not decide reads here who does; a kind that is off or unknown is always named. -->
-      <p v-if="!decides || notes.length" class="mt-1 text-[13px] text-muted-foreground" data-approvals-who>{{ [...(decides ? [] : [who]), ...notes].join(' ') }}</p>
-    </div>
+    <SectionBar v-if="decides" name="approvals" :info="who" />
+    <!-- A person who does not decide reads here who does; a kind that is off or unknown is always named. -->
+    <p v-if="!decides || notes.length" class="text-[13px] text-muted-foreground" data-approvals-who>{{ [...(decides ? [] : [who]), ...notes].join(' ') }}</p>
 
     <SectionSkeleton v-if="loading" :lines="4" />
     <div v-else-if="all.length" class="surface overflow-hidden">
@@ -153,8 +156,7 @@ watch([() => route.query.open, all, parts], async ([asked]) => {
         <table class="data-table data-table-tall">
           <thead class="max-sm:hidden">
             <tr>
-              <th class="hidden w-12 pl-5! pr-0! sm:table-cell">Kind</th>
-              <th class="pl-4">Name</th>
+              <th class="pl-5!">Name</th>
               <th class="hidden md:table-cell">Request</th>
               <th class="hidden whitespace-nowrap lg:table-cell">Requested by</th>
               <th class="hidden whitespace-nowrap lg:table-cell">Requested at</th>
@@ -163,16 +165,24 @@ watch([() => route.query.open, all, parts], async ([asked]) => {
           </thead>
           <tbody>
             <tr v-for="row in shownRows" :key="row.key" :data-approval-row="row.name" :data-approval-kind="row.subject">
-              <td class="hidden w-12 pl-5! pr-0! sm:table-cell"><KindTile :icon="row.kind === 'plugin' ? Plug : row.kind === 'applet' ? AppWindow : GitBranch" :label="single(row.kind)" /></td>
-              <td class="w-full max-w-0 pl-4 max-sm:pl-5 md:w-auto md:min-w-48 md:max-w-64">
-                <RouterLink :to="nameRoute(row)" class="line-clamp-2 break-words font-medium text-foreground hover:underline" :title="row.name">{{ row.name }}</RouterLink>
-                <p class="type-secondary max-md:hidden">{{ single(row.kind) }}</p>
-                <p class="type-secondary md:hidden">{{ spaced([single(row.kind), row.what]) }}</p>
-                <p class="tabular-nums type-secondary lg:hidden">{{ spaced([asker(row), row.at && formatDateTime(row.at)]) }}</p>
+              <td class="w-full max-w-0 pl-5! md:w-2/5">
+                <div class="flex items-center gap-3">
+                  <span class="inline-flex max-md:self-start"><KindTile :icon="row.kind === 'plugin' ? Plug : row.kind === 'applet' ? AppWindow : GitBranch" :label="single(row.kind)" /></span>
+                  <div class="min-w-0">
+                    <RouterLink :to="nameRoute(row)" class="line-clamp-2 break-words font-medium text-foreground hover:underline" :title="row.name">{{ row.name }}</RouterLink>
+                    <p class="type-secondary max-md:hidden">{{ single(row.kind) }}</p>
+                    <p class="text-[13px] leading-[18px] text-foreground md:hidden">{{ request(row).what }}</p>
+                    <p v-if="request(row).effect" class="type-secondary md:hidden">{{ request(row).effect }}</p>
+                    <p class="flex flex-wrap gap-x-3 tabular-nums type-secondary lg:hidden"><span>{{ asker(row) }}</span><span v-if="row.at" class="whitespace-nowrap">{{ formatDateTime(row.at) }}</span></p>
+                  </div>
+                </div>
               </td>
-              <td class="hidden min-w-64 text-[13px] md:table-cell">{{ row.what }}</td>
-              <td class="hidden text-[13px] lg:table-cell">{{ asker(row) }}</td>
-              <td class="hidden whitespace-nowrap text-[13px] tabular-nums lg:table-cell">{{ row.at ? formatDateTime(row.at) : 'Not stated' }}</td>
+              <td class="hidden min-w-56 md:table-cell">
+                {{ request(row).what }}
+                <p v-if="request(row).effect" class="type-secondary">{{ request(row).effect }}</p>
+              </td>
+              <td class="hidden whitespace-nowrap text-muted-foreground lg:table-cell">{{ asker(row) }}</td>
+              <td class="hidden whitespace-nowrap tabular-nums text-muted-foreground lg:table-cell">{{ row.at ? formatDateTime(row.at) : 'Not stated' }}</td>
               <td class="whitespace-nowrap pr-5! text-right">
                 <ReviewEntry
                   v-if="row.subject === 'workflow'"
@@ -182,14 +192,14 @@ watch([() => route.query.open, all, parts], async ([asked]) => {
                   :features="features(groupId, row.automation.host_node)"
                   @reviewed="(outcome, answer) => ended(row, outcome, answer)"
                 />
-                <Button v-else-if="row.subject === 'step'" :variant="row.decides ? 'default' : 'outline'" size="sm" as-child>
+                <Button v-else-if="row.subject === 'step'" variant="outline" size="sm" as-child>
                   <RouterLink :to="runRoute(row)">{{ row.decides ? 'Review' : 'Open run' }}</RouterLink>
                 </Button>
-                <Button v-else :variant="row.decides ? 'default' : 'outline'" size="sm" @click="openReview(row)">{{ row.decides ? 'Review' : 'Show changes' }}</Button>
+                <Button v-else variant="outline" size="sm" @click="openReview(row)">{{ row.decides ? 'Review' : 'Show changes' }}</Button>
               </td>
             </tr>
             <tr v-if="!shownRows.length">
-              <td colspan="6" class="py-6 text-center text-xs text-muted-foreground">
+              <td colspan="5" class="py-6 text-center text-xs text-muted-foreground">
                 <p>Nothing matches.</p>
                 <Button variant="outline" size="sm" class="mt-2" data-approvals-clear @click="clearFilters">Clear filters</Button>
               </td>

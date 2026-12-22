@@ -43,7 +43,7 @@ const trail = compileClientComponent(new URL('./GroupAuditTrail.vue', import.met
   '@/components/ui/NodeLabel.vue': moduleDefault(defineComponent({ props: { nodeId: String }, setup: (p) => () => h('span', p.nodeId) })),
   '@/components/ui/Notice.vue': moduleDefault(Slotted('aside')),
   '@/components/ui/RefreshButton.vue': moduleDefault(Slotted('button')),
-  '@/components/ui/SectionHeading.vue': moduleDefault(HeadingStub),
+  '@/components/settings/SectionBar.vue': moduleDefault(defineComponent({ props: { count: String }, setup: (props, { slots }) => () => h('header', { 'data-count': props.count }, [slots.default?.(), slots.actions?.()]) })),
   '@/composables/useAruna': { useAruna: () => ({ listGroupAudit, sessionEpoch: ref(1) }) },
   '@/composables/useUserDirectory': {
     useUserDirectory: () => ({ resolveUsers, cachedUser: (id: string) => (id === 'u-1' ? { user_id: 'u-1', name: 'Ada' } : null) }),
