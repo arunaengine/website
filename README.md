@@ -53,7 +53,7 @@ npm run sim
 - `http://desktop.localhost:5173/` is the same portal inside a simulated Aruna Desktop, with its own node, linked folders, transfers and local runs. The host name keeps its sign-in apart from the web portal's.
 - `http://127.0.0.1:5173/__sim` is the tool page: reset the example data, change the realm's size, take a node offline, slow the answers down, or put the desktop into another state, from the first start to a needed update.
 
-The example data comes from a seed (`ARUNA_SIM_SEED`, 1 by default) and changes last until a reset or a restart. The simulation lives in `sim/` and is never part of a build. `node sim/walk.mjs` and the `sim/*/walk.mjs` scripts drive the portal against it in headless Chrome.
+The example data comes from a seed (`ARUNA_SIM_SEED`, 1 by default) and changes last until a reset or a restart. The simulation lives in `sim/` and is never part of a build. `node sim/walk.mjs` and the `sim/*/walk.mjs` scripts drive the portal against it in headless Chrome, and `node sim/pictures.mjs` takes the pictures of the docs from it.
 
 ## Build
 
