@@ -5,15 +5,16 @@
 import { computed, ref, watch } from 'vue'
 import Button from '@/components/ui/Button.vue'
 import Input from '@/components/ui/Input.vue'
-import Notice from '@/components/ui/Notice.vue'
+import IconButton from '@/components/ui/IconButton.vue'
 import RefusalNote from '@/components/ui/RefusalNote.vue'
+import SectionHeading from '@/components/ui/SectionHeading.vue'
 import Select from '@/components/ui/Select.vue'
 import Spinner from '@/components/ui/Spinner.vue'
 import { useAruna } from '@/composables/useAruna'
 import { usePlacement } from '@/composables/usePlacement'
 import { useRealmNodes } from '@/composables/useRealmNodes'
 import { apiErrorMessage, type RealmNodeLabel } from '@/lib/api'
-import { Plus, Save, Trash2 } from '@lucide/vue'
+import { MapPinned, Plus, Save, Trash2, TriangleAlert } from '@lucide/vue'
 
 const { loadInfo, realmInfo } = useAruna()
 const { busy, mutateRealmPlacement } = usePlacement()
@@ -90,74 +91,66 @@ async function save() {
 </script>
 
 <template>
-  <section class="surface">
-    <header class="flex items-center gap-2 border-b border-border-subtle px-5 py-4">
-      <h2 class="font-display text-sm font-semibold text-foreground">Node attributes</h2>
-    </header>
-
-    <div class="space-y-4 px-5 py-4">
-      <Notice tone="warning">
-        Changes trigger a recheck. The node withholds copies that fail.
-      </Notice>
-
-      <div class="flex flex-wrap items-end gap-3">
-        <div class="min-w-56">
-          <label class="text-xs font-medium text-foreground">Node</label>
-          <Select
-            v-model="selected"
-            :options="options"
-            class="mt-1"
-            :disabled="busy"
-            aria-label="Node whose attributes to edit"
-          />
-        </div>
-        <div class="min-w-56 flex-1">
-          <label for="node-location" class="text-xs font-medium text-foreground">Location</label>
-          <Input
-            id="node-location"
-            v-model="location"
-            class="mt-1"
-            placeholder="No location"
-            :disabled="busy"
-          />
-        </div>
-      </div>
-
-      <div>
-        <div class="flex items-center justify-between gap-2">
-          <span class="text-xs font-medium text-foreground">Labels</span>
-          <Button size="sm" variant="ghost" :disabled="busy" @click="labels.push({ key: '', value: '' })">
-            <Plus class="size-3.5" /> Add label
-          </Button>
-        </div>
-        <div v-if="labels.length" class="mt-1.5 space-y-1.5">
-          <div v-for="(label, index) in labels" :key="index" class="flex items-center gap-2">
-            <Input v-model="label.key" class="font-mono text-xs" placeholder="key" :aria-label="`Label key ${index + 1}`" />
-            <span class="text-muted-foreground">=</span>
-            <Input v-model="label.value" class="font-mono text-xs" placeholder="value" :aria-label="`Label value ${index + 1}`" />
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              class="text-destructive hover:text-destructive"
-              :aria-label="`Remove label ${index + 1}`"
+  <section>
+    <SectionHeading title="Node attributes" :icon="MapPinned" :level="3" info="The location and the labels that placement rules match on.">
+      <template v-if="$slots.actions" #actions><slot name="actions" /></template>
+    </SectionHeading>
+    <div class="surface">
+      <div class="space-y-4 px-5 py-4">
+        <div class="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label class="text-xs font-medium text-foreground">Node</label>
+            <Select
+              v-model="selected"
+              :options="options"
+              class="mt-1"
               :disabled="busy"
-              @click="labels.splice(index, 1)"
-            >
-              <Trash2 class="size-3.5" />
-            </Button>
+              aria-label="Node whose attributes to edit"
+            />
+          </div>
+          <div>
+            <label for="node-location" class="text-xs font-medium text-foreground">Location</label>
+            <Input
+              id="node-location"
+              v-model="location"
+              class="mt-1"
+              placeholder="No location"
+              :disabled="busy"
+            />
           </div>
         </div>
-        <p v-else class="mt-1.5 text-xs text-muted-foreground">No published labels</p>
+
+        <div>
+          <div class="flex min-h-8 items-center justify-between gap-2">
+            <span class="text-xs font-medium text-foreground">Labels <span v-if="!labels.length" class="ml-2 font-normal text-muted-foreground">None</span></span>
+            <Button size="sm" variant="outline" :disabled="busy" @click="labels.push({ key: '', value: '' })">
+              <Plus class="size-3.5" /> Add label
+            </Button>
+          </div>
+          <div v-if="labels.length" class="mt-1.5 space-y-1.5">
+            <div v-for="(label, index) in labels" :key="index" class="flex items-center gap-2">
+              <Input v-model="label.key" class="font-mono text-xs" placeholder="key" :aria-label="`Label key ${index + 1}`" />
+              <span class="text-muted-foreground">=</span>
+              <Input v-model="label.value" class="font-mono text-xs" placeholder="value" :aria-label="`Label value ${index + 1}`" />
+              <IconButton :label="`Remove label ${index + 1}`" class="text-muted-foreground" :disabled="busy" @click="labels.splice(index, 1)"><Trash2 class="size-4" /></IconButton>
+            </div>
+          </div>
+        </div>
+
+        <RefusalNote v-if="saveError" :message="saveError" />
       </div>
 
-      <RefusalNote v-if="saveError" :message="saveError" />
-      <p v-else-if="saveMessage" class="text-xs text-status-ok">{{ saveMessage }}</p>
-
-      <div class="flex flex-wrap items-center gap-2">
-        <Button size="sm" :disabled="!dirty || busy || saving !== null" :aria-busy="saving === selected" @click="save">
-          <Spinner v-if="saving === selected" label="Saving the attributes" class="text-current" /><Save v-else class="size-3.5" /> Save attributes
-        </Button>
-        <Button variant="ghost" size="sm" :disabled="!dirty || busy" @click="reset">Reset</Button>
+      <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-t border-border-subtle px-5 py-3">
+        <p v-if="saveMessage" class="min-w-0 flex-1 basis-64 text-[13px] leading-[18px] text-status-ok" role="status">{{ saveMessage }}</p>
+        <p v-else class="flex min-w-0 flex-1 basis-64 items-center gap-2 type-secondary">
+          <TriangleAlert class="size-4 shrink-0 text-status-warn" aria-hidden="true" /> After a change the node withholds copies that no longer fit
+        </p>
+        <div class="flex items-center gap-2">
+          <Button variant="outline" size="sm" :disabled="!dirty || busy" @click="reset">Reset</Button>
+          <Button size="sm" :disabled="!dirty || busy || saving !== null" :aria-busy="saving === selected" @click="save">
+            <Spinner v-if="saving === selected" label="Saving the attributes" class="text-current" /><Save v-else class="size-3.5" /> Save
+          </Button>
+        </div>
       </div>
     </div>
   </section>

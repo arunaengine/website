@@ -6,7 +6,8 @@ import { computed, nextTick, ref, watch } from 'vue'
 import Button from '@/components/ui/Button.vue'
 import DocsLink from '@/components/ui/DocsLink.vue'
 import Input from '@/components/ui/Input.vue'
-import Notice from '@/components/ui/Notice.vue'
+import IconButton from '@/components/ui/IconButton.vue'
+import OptionToggle from '@/components/ui/OptionToggle.vue'
 import RefusalNote from '@/components/ui/RefusalNote.vue'
 import Select from '@/components/ui/Select.vue'
 import { useAruna } from '@/composables/useAruna'
@@ -33,6 +34,8 @@ const props = withDefaults(
     /** null publishes a realm-wide policy; a group id publishes for that group. */
     ownerGroupId?: string | null
     ownerLabel?: string
+    /** The form fills a card, so its footer reaches the edges of that card. */
+    card?: boolean
   }>(),
   { ownerGroupId: null, ownerLabel: 'Realm' },
 )
@@ -205,110 +208,67 @@ async function publish() {
           aria-required="true"
         />
       </div>
-      <div>
+      <!-- A policy of the realm says so in its heading. -->
+      <div v-if="props.ownerGroupId">
         <span class="text-xs font-medium text-foreground">Owner</span>
-        <p class="mt-1 flex h-9 items-center">
-          <span class="text-xs font-normal text-muted-foreground">{{ props.ownerLabel }}</span>
-        </p>
+        <p class="mt-1 flex h-9 items-center text-sm text-foreground">{{ props.ownerLabel }}</p>
       </div>
     </div>
 
-    <section class="space-y-3">
-      <div class="flex flex-wrap items-start justify-between gap-2">
-        <div>
-          <h4 class="text-sm font-semibold text-foreground">Allowed nodes</h4>
-          <p class="mt-1 text-xs text-muted-foreground">
-            Match any rule
-          </p>
-        </div>
+    <section>
+      <div class="flex min-h-8 flex-wrap items-center justify-between gap-2">
+        <h4 class="text-sm font-medium text-foreground">Allowed nodes <span v-if="cards.length > 1" class="ml-2 text-[13px] font-normal text-muted-foreground">Match any rule</span></h4>
         <Button size="sm" variant="outline" @click="addCard">
           <Plus class="size-3.5" /> Add rule
         </Button>
       </div>
 
-      <article
-        v-for="(card, index) in cards"
-        :key="index"
-        class="space-y-3 rounded-lg border border-border bg-background p-4"
-      >
-        <div class="flex flex-wrap items-center gap-2">
-          <span class="text-xs font-semibold text-foreground">{{ index ? 'or allow' : 'Allow' }}</span>
-          <div
-            v-if="nodes.length"
-            class="inline-flex rounded-md border border-border p-0.5"
-            role="group"
-            :aria-label="`What card ${index + 1} allows`"
-          >
-            <Button
-              v-for="mode in MODES"
-              :key="mode.value"
-              size="sm"
-              class="h-6 px-2 text-xs"
-              :variant="card.mode === mode.value ? 'secondary' : 'ghost'"
-              :aria-pressed="card.mode === mode.value"
-              @click="setMode(index, mode.value)"
-            >
-              {{ mode.label }}
-            </Button>
-          </div>
-          <Button
-            v-if="cards.length > 1"
-            variant="ghost"
-            size="icon-sm"
-            class="ml-auto text-destructive hover:text-destructive"
-            :aria-label="`Remove card ${index + 1}`"
-            @click="removeCard(index)"
-          >
-            <Trash2 class="size-3.5" />
-          </Button>
-        </div>
-
-        <p v-if="!nodes.length" class="text-xs text-muted-foreground">
-          No nodes
-        </p>
-
-        <Select
-          v-else-if="card.mode === 'node'"
-          :model-value="card.selector.node_id ?? ''"
-          :options="nodeOptions"
-          label="Node"
-          placeholder="Pick a node"
-          :aria-label="`Node of card ${index + 1}`"
-          @update:model-value="(value: string) => setNode(index, value)"
-        />
-
-        <template v-else>
-          <div class="grid gap-2 sm:grid-cols-2">
-            <Select
-              v-if="locations.length"
-              :model-value="card.selector.location ?? ANY"
-              :options="withAny(locations)"
-              label="Location"
-              :aria-label="`Location of card ${index + 1}`"
-              @update:model-value="(value: string) => setField(index, 'location', value)"
+      <p v-if="!nodes.length" class="mt-2 text-[13px] text-muted-foreground">No nodes</p>
+      <ul v-else class="mt-2 divide-y divide-border-subtle border-t border-border-subtle">
+        <li v-for="(card, index) in cards" :key="index" class="space-y-3 py-3 last:pb-0" :aria-label="`Rule ${index + 1}`">
+          <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <OptionToggle
+              :model-value="card.mode"
+              :options="MODES"
+              :aria-label="`What card ${index + 1} allows`"
+              @update:model-value="(mode: string) => setMode(index, mode as Mode)"
             />
-            <p v-else class="flex h-9 items-center text-xs text-muted-foreground">
-              No locations reported
-            </p>
             <Select
-              v-if="executors.length"
-              :model-value="card.selector.executor_kind ?? ANY"
-              :options="withAny(executors)"
-              label="Executor"
-              :aria-label="`Executor of card ${index + 1}`"
-              @update:model-value="(value: string) => setField(index, 'executor_kind', value)"
+              v-if="card.mode === 'node'"
+              :model-value="card.selector.node_id ?? ''"
+              :options="nodeOptions"
+              placeholder="Pick a node"
+              class="min-w-0 max-w-sm flex-1 max-sm:order-last max-sm:max-w-full max-sm:basis-full"
+              :aria-label="`Node of card ${index + 1}`"
+              @update:model-value="(value: string) => setNode(index, value)"
             />
-            <p v-else class="flex h-9 items-center text-xs text-muted-foreground">
-              No executors reported
-            </p>
+            <span class="ml-auto whitespace-nowrap text-[13px] tabular-nums text-muted-foreground">Matches {{ cardMatches(card) }} of {{ nodes.length }} nodes</span>
+            <IconButton v-if="cards.length > 1" :label="`Remove card ${index + 1}`" class="text-muted-foreground" @click="removeCard(index)"><Trash2 class="size-4" /></IconButton>
           </div>
 
-          <div class="space-y-2">
-            <div
-              v-for="(label, labelIndex) in card.selector.labels"
-              :key="labelIndex"
-              class="flex items-center gap-2"
-            >
+          <template v-if="card.mode === 'matching'">
+            <div class="grid gap-2 sm:grid-cols-2">
+              <Select
+                v-if="locations.length"
+                :model-value="card.selector.location ?? ANY"
+                :options="withAny(locations)"
+                label="Location"
+                :aria-label="`Location of card ${index + 1}`"
+                @update:model-value="(value: string) => setField(index, 'location', value)"
+              />
+              <p v-else class="flex h-9 items-center text-[13px] text-muted-foreground">No locations reported</p>
+              <Select
+                v-if="executors.length"
+                :model-value="card.selector.executor_kind ?? ANY"
+                :options="withAny(executors)"
+                label="Executor"
+                :aria-label="`Executor of card ${index + 1}`"
+                @update:model-value="(value: string) => setField(index, 'executor_kind', value)"
+              />
+              <p v-else class="flex h-9 items-center text-[13px] text-muted-foreground">No executors reported</p>
+            </div>
+
+            <div v-for="(label, labelIndex) in card.selector.labels" :key="labelIndex" class="flex items-center gap-2">
               <Select
                 :model-value="label.key"
                 :options="asOptions(labelKeys)"
@@ -323,35 +283,16 @@ async function publish() {
                 :aria-label="`Label value ${labelIndex + 1} of card ${index + 1}`"
                 @update:model-value="(value: string) => setLabelValue(index, labelIndex, value)"
               />
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                class="shrink-0 text-destructive hover:text-destructive"
-                :aria-label="`Remove label ${labelIndex + 1} from card ${index + 1}`"
-                @click="removeLabel(index, labelIndex)"
-              >
-                <Trash2 class="size-3.5" />
-              </Button>
+              <IconButton :label="`Remove label ${labelIndex + 1} from card ${index + 1}`" class="text-muted-foreground" @click="removeLabel(index, labelIndex)"><Trash2 class="size-4" /></IconButton>
             </div>
-            <Button
-              v-if="labelPairs.length"
-              size="sm"
-              variant="ghost"
-              class="h-6 px-2 text-xs"
-              @click="addLabel(index)"
-            >
+            <Button v-if="labelPairs.length" size="sm" variant="ghost" class="h-7 px-2 text-xs" @click="addLabel(index)">
               <Plus class="size-3.5" /> Add label
             </Button>
-            <p v-else class="text-xs text-muted-foreground">No labels reported</p>
-          </div>
-        </template>
-
-        <p v-if="nodes.length" class="text-xs text-muted-foreground">
-          Matches {{ cardMatches(card) }} of {{ nodes.length }} nodes.
-        </p>
-      </article>
-
-      <p v-if="nodes.length" class="text-xs font-medium text-foreground">
+            <p v-else class="text-[13px] text-muted-foreground">No labels reported</p>
+          </template>
+        </li>
+      </ul>
+      <p v-if="nodes.length && cards.length > 1" class="mt-3 text-[13px] font-medium text-foreground">
         Allowed {{ matched }} of {{ nodes.length }} nodes
       </p>
     </section>
@@ -361,12 +302,12 @@ async function publish() {
     </ul>
     <RefusalNote v-if="publishError" :message="publishError" />
 
-    <div class="space-y-2">
-      <Notice tone="info">
-        New policy ID. Existing buckets keep their policies until reassigned.
+    <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-t border-border-subtle" :class="props.card ? '-mx-5 -mb-5 px-5 py-3' : 'pt-4'">
+      <p class="min-w-0 flex-1 basis-64 type-secondary">
+        Existing buckets keep their policies until reassigned
         <DocsLink icon topic="where-data-lives" section="Placement policies" class="ml-0.5" />
-      </Notice>
-      <Button :disabled="publishing || !nodes.length || shownProblems.length > 0" @click="publish">
+      </p>
+      <Button size="sm" :disabled="publishing || !nodes.length || shownProblems.length > 0" @click="publish">
         <Send class="size-3.5" /> {{ publishing ? 'Publishing…' : 'Publish policy' }}
       </Button>
     </div>

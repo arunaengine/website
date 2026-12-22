@@ -78,7 +78,11 @@ const SelectStub = defineComponent({
       ),
     ),
 })
-const NoticeStub = defineComponent((_, { slots }) => () => h('aside', slots.default?.()))
+const OptionToggleStub = defineComponent({
+  props: { modelValue: String, options: { type: Array, default: () => [] } },
+  emits: ['update:modelValue'],
+  setup: (props, { emit }) => () => h('div', (props.options as Option[]).map((option) => h('button', { onClick: () => emit('update:modelValue', option.value) }, option.label))),
+})
 const RefusalStub = defineComponent({ props: { message: String }, setup: (props) => () => h('p', props.message) })
 const DocsLinkStub = defineComponent({
   props: { topic: String, section: String, icon: Boolean },
@@ -94,7 +98,8 @@ const editor = compileClientComponent(new URL('./PlacementRuleEditor.vue', impor
   '@/components/ui/Button.vue': moduleDefault(Slotted('button')),
   '@/components/ui/DocsLink.vue': moduleDefault(DocsLinkStub),
   '@/components/ui/Input.vue': moduleDefault(InputStub),
-  '@/components/ui/Notice.vue': moduleDefault(NoticeStub),
+  '@/components/ui/IconButton.vue': moduleDefault(Slotted('button')),
+  '@/components/ui/OptionToggle.vue': moduleDefault(OptionToggleStub),
   '@/components/ui/RefusalNote.vue': moduleDefault(RefusalStub),
   '@/components/ui/Select.vue': moduleDefault(SelectStub),
   '@/composables/useAruna': { useAruna: () => ({ realmInfo: computed(() => ({ nodes: realmNodes.value })) }) },
@@ -196,12 +201,15 @@ describe('placement rule editor', () => {
   it('counts the realm nodes a card admits right now', async () => {
     const root = await render()
 
-    expect(content(root)).toContain('Matches 0 of 2 nodes.')
+    expect(content(root)).toContain('Matches 0 of 2 nodes')
 
     await click(button(root, 'Nodes matching'))
     await pick(root, 'Location of card 1', 'eu-west')
 
-    expect(content(root)).toContain('Matches 1 of 2 nodes.')
+    expect(content(root)).toContain('Matches 1 of 2 nodes')
+    // The sum of the rules shows once there are several.
+    expect(content(root)).not.toContain('Allowed 1 of 2 nodes')
+    await click(button(root, 'Add rule'))
     expect(content(root)).toContain('Allowed 1 of 2 nodes')
   })
 
@@ -209,7 +217,7 @@ describe('placement rule editor', () => {
     realmNodes.value = [...TWO_NODES, { ...node('laptop', 'eu-west', ['docker']), kind: 'user' }]
     const root = await render()
 
-    expect(content(root)).toContain('Matches 0 of 2 nodes.')
+    expect(content(root)).toContain('Matches 0 of 2 nodes')
     expect(content(root)).not.toContain('laptop')
   })
 
@@ -218,17 +226,17 @@ describe('placement rule editor', () => {
     const root = await render()
 
     await pick(root, 'Node of card 1', 'node-eu')
-    expect(content(root)).toContain('Matches 1 of 2 nodes.')
+    expect(content(root)).toContain('Matches 1 of 2 nodes')
 
     await click(button(root, 'Nodes matching'))
-    expect(content(root)).toContain('Matches 0 of 2 nodes.')
+    expect(content(root)).toContain('Matches 0 of 2 nodes')
     expect(select(root, 'Location of card 1').props.value).toBe('*')
 
     await pick(root, 'Location of card 1', 'eu-west')
-    expect(content(root)).toContain('Matches 1 of 2 nodes.')
+    expect(content(root)).toContain('Matches 1 of 2 nodes')
 
     await click(button(root, 'One node'))
-    expect(content(root)).toContain('Matches 0 of 2 nodes.')
+    expect(content(root)).toContain('Matches 0 of 2 nodes')
     expect(select(root, 'Node of card 1').props.value).toBe('')
   })
 
@@ -254,10 +262,10 @@ describe('placement rule editor', () => {
     await typeValue(element(root, (n) => n.props.id === 'policy-name'), 'Cold tier')
     await click(button(root, 'Nodes matching'))
     await click(button(root, 'Add label'))
-    expect(content(root)).toContain('Matches 2 of 2 nodes.')
+    expect(content(root)).toContain('Matches 2 of 2 nodes')
 
     await pick(root, 'Executor of card 1', 'docker')
-    expect(content(root)).toContain('Matches 1 of 2 nodes.')
+    expect(content(root)).toContain('Matches 1 of 2 nodes')
 
     await click(button(root, 'Publish policy'))
 
@@ -284,8 +292,6 @@ describe('placement rule editor', () => {
     const text = content(root)
 
     expect(text).toContain('Allowed nodes')
-    expect(text).toContain('Match any rule')
-    expect(text).toContain('Allow')
     expect(text).not.toContain('Learn about')
     expect(text).not.toContain('Forbid')
     expect(text).not.toContain('Preferred')

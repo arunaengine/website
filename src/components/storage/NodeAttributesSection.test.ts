@@ -34,7 +34,8 @@ const section = compileClientComponent(new URL('./NodeAttributesSection.vue', im
   '@/components/ui/Badge.vue': moduleDefault(Slotted('span')),
   '@/components/ui/Button.vue': moduleDefault(Slotted('button')),
   '@/components/ui/Input.vue': moduleDefault(InputStub),
-  '@/components/ui/Notice.vue': moduleDefault(Slotted('aside')),
+  '@/components/ui/IconButton.vue': moduleDefault(Slotted('button')),
+  '@/components/ui/SectionHeading.vue': moduleDefault(Slotted('header')),
   '@/components/ui/RefusalNote.vue': moduleDefault(
     defineComponent({ props: { message: String }, setup: (p) => () => h('aside', p.message) }),
   ),
@@ -69,13 +70,13 @@ describe('NodeAttributesSection', () => {
     const { root } = await mountApp(section)
     await flush()
     await typeValue(element(root, (node) => node.tag === 'input' && node.props.id === 'node-location'), 'kassel')
-    void (button(root, 'Save attributes').props.onClick as () => Promise<void>)()
+    void (button(root, 'Save').props.onClick as () => Promise<void>)()
     await flush()
-    expect(button(root, 'Saving the attributes').props['aria-busy']).toBe(true)
+    expect(button(root, 'Saving the attributes Save').props['aria-busy']).toBe(true)
     const pick = element(root, (node) => node.tag === 'select')
     ;(pick.props['onUpdate:modelValue'] as (value: string) => void)('n2')
     await flush()
-    expect(button(root, 'Save attributes').props['aria-busy']).toBe(false)
+    expect(button(root, 'Save').props['aria-busy']).toBe(false)
     read()
     await flush()
     expect(content(root)).not.toContain('Saved.')
@@ -92,22 +93,22 @@ describe('NodeAttributesSection', () => {
     const pick = (id: string) =>
       (element(root, (node) => node.tag === 'select').props['onUpdate:modelValue'] as (value: string) => void)(id)
     await typeValue(location(), 'kassel')
-    void (button(root, 'Save attributes').props.onClick as () => Promise<void>)()
+    void (button(root, 'Save').props.onClick as () => Promise<void>)()
     await flush()
     pick('n2')
     await flush()
     pick('n1')
     await flush()
     await typeValue(location(), 'fulda')
-    void (button(root, 'Save attributes').props.onClick as () => Promise<void>)()
+    void (button(root, 'Save').props.onClick as () => Promise<void>)()
     await flush()
     read()
     await flush()
     expect(content(root)).not.toContain('Saved.')
-    expect(button(root, 'Saving the attributes').props['aria-busy']).toBe(true)
+    expect(button(root, 'Saving the attributes Save').props['aria-busy']).toBe(true)
   })
 
-  it('shows the wait on Save attributes for its own save only, sends it once and frees it when it fails', async () => {
+  it('shows the wait on Save for its own save only, sends it once and frees it when it fails', async () => {
     let refuse: (err: unknown) => void = () => {}
     mutateRealmPlacement.mockReturnValueOnce(new Promise((_, reject) => (refuse = reject)))
     const { root } = await mountApp(section)
@@ -118,17 +119,17 @@ describe('NodeAttributesSection', () => {
     expect(content(root)).not.toContain('Saving the attributes')
     busy.value = false
     await typeValue(element(root, (node) => node.tag === 'input' && node.props.id === 'node-location'), 'marburg')
-    void (button(root, 'Save attributes').props.onClick as () => Promise<void>)()
+    void (button(root, 'Save').props.onClick as () => Promise<void>)()
     await flush()
-    const waiting = button(root, 'Saving the attributes')
+    const waiting = button(root, 'Saving the attributes Save')
     expect(waiting.props['aria-busy']).toBe(true)
     expect(waiting.props.disabled).toBe(true)
     await (waiting.props.onClick as () => Promise<void>)()
     expect(mutateRealmPlacement).toHaveBeenCalledTimes(1)
     refuse(new Error('refused'))
     await flush()
-    expect(button(root, 'Save attributes').props['aria-busy']).toBe(false)
-    expect(button(root, 'Save attributes').props.disabled).toBe(false)
+    expect(button(root, 'Save').props['aria-busy']).toBe(false)
+    expect(button(root, 'Save').props.disabled).toBe(false)
     expect(content(root)).toContain('refused')
   })
 })
