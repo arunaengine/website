@@ -88,7 +88,6 @@ describe('upload tab', () => {
     const { root } = await render()
 
     expect(browseButtons(root)).toHaveLength(1)
-    expect(content(root)).not.toContain('Browse files')
     expect(content(root)).not.toContain('Browse folder')
   })
 

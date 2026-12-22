@@ -379,7 +379,7 @@ const generalItems = computed<Detail[]>(() => [
         {{ props.name || props.objectKey || 'File' }}
       </DialogTitle>
       <p class="mt-0.5 font-mono text-xs text-muted-foreground">
-        <span class="[overflow-wrap:anywhere]"><template v-for="(part, index) in urlSegments(parentPath)" :key="index"><wbr v-if="index" />{{ part }}</template></span> <span class="font-sans text-[13px]">on {{ nodeName(props.nodeId ?? localNodeId()) }}</span>
+        <span class="[overflow-wrap:anywhere]"><template v-for="(part, index) in urlSegments(parentPath)" :key="index"><wbr v-if="index" />{{ part }}</template></span> <span class="font-sans text-[13px] whitespace-nowrap">on {{ nodeName(props.nodeId ?? localNodeId()) }}</span>
       </p>
       </div>
       </div>
@@ -472,7 +472,7 @@ const generalItems = computed<Detail[]>(() => [
             </span>
           </template>
           <template #access>
-            <span class="flex items-center justify-between gap-2">
+            <span class="flex flex-wrap items-center gap-x-4 gap-y-3">
               <Spinner v-if="!accessKnown && access.loading.value" label="Checking public access" />
               <span v-else-if="!accessKnown">Unknown</span>
               <span v-else class="inline-flex items-center gap-1.5">

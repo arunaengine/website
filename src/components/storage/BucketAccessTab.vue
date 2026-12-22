@@ -46,7 +46,7 @@ async function removeRule(entry: PublicRule) {
         <GroupMark :id="groupId" :name="access.groupName.value || 'Group'" size="sm" />
         <div class="min-w-0 flex-1">
           <p class="break-words text-sm font-medium text-foreground">{{ access.groupName.value || 'Group' }}</p>
-          <p class="text-[13px] leading-[18px] text-muted-foreground">Members, by role</p>
+          <p class="text-[13px] leading-[18px] text-muted-foreground">By role</p>
         </div>
         <Button variant="outline" size="sm" as-child>
           <RouterLink :to="{ name: 'group', params: { id: groupId }, query: { tab: 'members' } }">Members</RouterLink>

@@ -61,7 +61,8 @@ async function onDrop(event: DragEvent) {
     @drop.prevent="onDrop"
   >
     <IconTile :icon="Upload" />
-    <p class="type-card-title"><span class="max-sm:hidden">Drop files or folders</span><span class="sm:hidden">Choose files or folders</span></p>
+    <!-- A phone has nothing to drop, so its button is the one instruction. -->
+    <p class="type-card-title max-sm:hidden">Drop files or folders</p>
     <input ref="fileInput" type="file" multiple class="hidden" @change="onBrowse" />
     <input
       v-if="folderInputSupported"
@@ -80,7 +81,7 @@ async function onDrop(event: DragEvent) {
             :disabled="writesDisabled"
             :title="writesDisabled ? OFFLINE_WRITE_HINT : undefined"
           >
-            <FolderOpen class="h-3.5 w-3.5" /> Browse <ChevronDown class="h-3.5 w-3.5 opacity-70" />
+            <FolderOpen class="h-3.5 w-3.5" /> <span>Browse<span class="sm:hidden"> files or folders</span></span> <ChevronDown class="h-3.5 w-3.5 opacity-70" />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="center" class="w-44">
@@ -100,7 +101,7 @@ async function onDrop(event: DragEvent) {
         :title="writesDisabled ? OFFLINE_WRITE_HINT : undefined"
         @click="fileInput?.click()"
       >
-        <FolderOpen class="h-3.5 w-3.5" /> Browse
+        <FolderOpen class="h-3.5 w-3.5" /> <span>Browse<span class="sm:hidden"> files</span></span>
       </Button>
     </div>
     <button

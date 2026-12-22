@@ -707,8 +707,7 @@ onUnmounted(() => {
       <DialogHeader>
         <DialogTitle :icon="Trash2" :danger="danger">{{ title }}</DialogTitle>
         <DialogDescription v-if="request">
-          <span class="break-all font-mono text-xs">{{ request.bucket }}<template v-if="request.kind !== 'bucket'">/{{ requestLabel(request) }}</template></span>
-          on {{ nodeName }}
+          <span class="break-all font-mono text-xs">{{ request.bucket }}<template v-if="request.kind !== 'bucket'">/{{ requestLabel(request) }}</template></span> <span class="whitespace-nowrap">on {{ nodeName }}</span>
         </DialogDescription>
       </DialogHeader>
 

@@ -172,7 +172,7 @@ watch(
   <slot />
   <div>
     <div class="flex h-5 items-center justify-between gap-2">
-      <label :for="`${uid}-prefix`" class="text-xs font-medium text-foreground">Folder</label>
+      <label :for="`${uid}-prefix`" class="text-xs font-medium text-foreground">Bucket folder</label>
       <Button
         v-if="canBrowse && !authRejected && bucket"
         variant="ghost"
@@ -183,7 +183,7 @@ watch(
         <FolderTree class="size-3" /> {{ browserOpen ? 'Hide folders' : 'Browse folders' }}
       </Button>
     </div>
-    <Input :id="`${uid}-prefix`" v-model="prefix" placeholder="Top of the bucket" class="mt-1" />
+    <Input :id="`${uid}-prefix`" v-model="prefix" placeholder="Bucket root" class="mt-1" />
   </div>
 
   <div v-if="browserOpen && canBrowse && bucket" class="space-y-2 rounded-md border border-border p-2 sm:col-span-2">
