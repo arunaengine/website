@@ -50,6 +50,7 @@ const Registry = compileClientComponent(new URL('./PluginRegistry.vue', import.m
   '@/components/ui/ListPager.vue': moduleDefault(Empty),
   '@/components/ui/Notice.vue': moduleDefault(Plain('p')),
   '@/components/ui/SectionHeading.vue': moduleDefault(Empty),
+  '@/components/settings/SectionBar.vue': moduleDefault(defineComponent({ props: { count: String }, setup: (props, { slots }) => () => h('header', { 'data-count': props.count }, [slots.default?.(), slots.actions?.()]) })),
   '@/components/ui/SectionSkeleton.vue': moduleDefault(Empty),
   '@/components/compute/KindTile.vue': moduleDefault(Empty),
   './ActionMenu.vue': moduleDefault(MenuStub),

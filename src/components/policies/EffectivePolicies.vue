@@ -74,9 +74,11 @@ defineExpose({ reload: load })
           <div class="flex flex-wrap items-center gap-x-3 gap-y-0.5">
             <span class="text-sm font-medium" :class="policy.enabled ? 'text-foreground' : 'text-muted-foreground'">{{ policy.name }}</span>
             <Badge v-if="!policy.enabled" variant="secondary" size="sm">Off</Badge>
-            <span class="text-[13px] text-muted-foreground">{{ policy.kind === 'require' ? 'Requires' : 'Denies' }}</span>
-            <span class="text-[13px] text-muted-foreground">{{ policy.scope === 'realm' ? 'Whole realm' : scopeLabel(policy.scope) }}</span>
           </div>
+          <p class="flex flex-wrap gap-x-4 type-secondary">
+            <span>Effect: {{ policy.kind === 'require' ? 'Require' : 'Deny' }}</span>
+            <span>Scope: {{ policy.scope === 'realm' ? 'Whole realm' : scopeLabel(policy.scope) }}</span>
+          </p>
           <p class="mt-0.5 break-words font-mono text-xs leading-[18px] text-muted-foreground">{{ policy.expression }}</p>
           <p v-if="policy.when" class="break-words font-mono text-xs leading-[18px] text-muted-foreground">when {{ policy.when }}</p>
         </div>

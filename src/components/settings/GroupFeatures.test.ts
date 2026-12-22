@@ -81,8 +81,7 @@ beforeAll(async () => {
     '@/components/ui/DropdownMenuTrigger.vue': stub(),
     '@/components/ui/Notice.vue': moduleDefault(NoticeStub),
     '@/components/settings/FeatureList.vue': moduleDefault(compileClientComponent(new URL('./FeatureList.vue', import.meta.url), { vue: VueRuntime, '@/lib/features': Features })),
-    '@/components/ui/SectionHeading.vue': moduleDefault(HeadingStub),
-    '@/components/ui/Select.vue': moduleDefault(SelectStub),
+      '@/components/ui/Select.vue': moduleDefault(SelectStub),
     '@/components/ui/Spinner.vue': moduleDefault(Empty),
     '@/components/settings/FeaturePolicySave.vue': moduleDefault(defineComponent((_, { expose }) => (expose({ openReview }), () => null))),
     '@/composables/useAruna': { useAruna: () => ({ isRealmAdmin }) },
@@ -128,7 +127,7 @@ describe('the features of a group for a member', () => {
     const root = await mounted()
     expect(getFeaturePolicy).not.toHaveBeenCalled()
     expect(content(row(root, 'Shared links'))).toContain('Off on Marburg storage')
-    expect(content(row(root, 'Shared links'))).toContain('Inherit (on)')
+    expect(content(row(root, 'Shared links'))).toContain('On (inherited)')
     expect(content(row(root, 'Vault'))).toContain('Off')
     expect(content(row(root, 'Vault'))).not.toContain('As the realm')
     expect(nodes(root).some((node) => node.tag === 'select')).toBe(false)
@@ -160,8 +159,8 @@ describe('the features of a group for a realm admin', () => {
     expect(button(root, 'Save').props.disabled).toBe(true)
     expect(setting(root, 'Vault').props.value).toBe('off')
     expect(setting(root, 'Shared links').props.value).toBe('realm')
-    expect((setting(root, 'Shared links').props.options as Array<{ label: string }>).map((option) => option.label)).toEqual(['Inherit (on)', 'On', 'Off'])
-    expect((setting(root, 'Applets').props.options as Array<{ label: string }>)[0]).toEqual({ value: 'realm', label: 'Inherit (off)' })
+    expect((setting(root, 'Shared links').props.options as Array<{ label: string }>).map((option) => option.label)).toEqual(['On (inherited)', 'On', 'Off'])
+    expect((setting(root, 'Applets').props.options as Array<{ label: string }>)[0]).toEqual({ value: 'realm', label: 'Off (inherited)' })
     expect(content(row(root, 'Federation'))).toContain('Off for all groups')
     expect(content(row(root, 'Shared links'))).toContain('Off on Marburg storage')
   })

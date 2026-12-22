@@ -3,7 +3,7 @@
 // the realm's published plugins for everyone. Only an admin of the group may read its installs.
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { ArrowUpCircle, Blocks, ClipboardCheck, Lock, Pause, Play, Plug, RotateCcw, Settings2, ShieldCheck, Trash2 } from '@lucide/vue'
+import { ArrowUpCircle, ClipboardCheck, Lock, Pause, Play, Plug, Plus, RotateCcw, Settings2, ShieldCheck, Trash2 } from '@lucide/vue'
 import Button from '@/components/ui/Button.vue'
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
@@ -13,7 +13,7 @@ import Input from '@/components/ui/Input.vue'
 import ListPager from '@/components/ui/ListPager.vue'
 import NodeLabel from '@/components/ui/NodeLabel.vue'
 import Notice from '@/components/ui/Notice.vue'
-import SectionHeading from '@/components/ui/SectionHeading.vue'
+import SectionBar from '@/components/settings/SectionBar.vue'
 import SectionSkeleton from '@/components/ui/SectionSkeleton.vue'
 import KindTile from '@/components/compute/KindTile.vue'
 import ActionMenu, { type MenuAction } from './ActionMenu.vue'
@@ -258,26 +258,26 @@ function openReview(id: string) {
 
     <EmptyState v-else-if="!isAdmin" title="Group admins only" :description="`Ask an admin of ${groupName} to install or change a plugin.`">
       <template #icon><Lock class="size-6" /></template>
-      <Button variant="outline" size="sm" @click="shown = 'published'"><Blocks class="size-3.5" /> Published plugins</Button>
+      <Button variant="outline" size="sm" @click="shown = 'published'">Published plugins</Button>
     </EmptyState>
 
-    <section v-else aria-labelledby="plugins-installed-heading">
+    <section v-else aria-label="Installed plugins">
       <Notice v-if="feature?.state === 'unknown' && feature.reason === 'unreadable'" tone="warning" title="Plugin status unknown" class="mb-3">Realm settings unavailable. Changes may fail.</Notice>
       <Notice v-if="say" :tone="say.tone" class="mb-3" data-say>
         {{ say.text }}
         <Button v-if="say.review" variant="link" size="sm" class="h-auto p-0 text-xs" @click="openReview(say.review)">Review the update</Button>
       </Notice>
-      <SectionHeading id="plugins-installed-heading" title="Installed plugins" :icon="Plug" :count="installs.value.value && all.length ? String(all.length) : undefined">
+      <SectionBar name="installed plugins" :count="installs.value.value && all.length ? `${all.length} installed` : undefined">
         <template #actions>
-          <Button variant="outline" size="sm" @click="shown = 'published'"><Blocks class="size-3.5" /> Published plugins</Button>
-          <Button v-if="installs.value.value && all.length && installable.length" size="sm" @click="openInstall()"><Plug class="size-3.5" /> Install plugin</Button>
+          <Button variant="outline" size="sm" @click="shown = 'published'">Published plugins</Button>
+          <Button v-if="installs.value.value && all.length && installable.length" size="sm" @click="openInstall()"><Plus class="size-3.5" /> Install plugin</Button>
         </template>
-      </SectionHeading>
+      </SectionBar>
 
       <SectionSkeleton v-if="installs.state.value === 'loading' && !installs.value.value" :lines="4" />
       <ErrorPanel v-else-if="installs.state.value === 'error'" :message="`Plugins unavailable for ${groupName}. ${installs.error.value}`" @retry="installs.reload" />
       <EmptyState :icon="Plug" v-else-if="!all.length" title="No plugins installed">
-        <Button v-if="installs.value.value && installable.length" size="sm" @click="openInstall()"><Plug class="size-3.5" /> Install plugin</Button>
+        <Button v-if="installs.value.value && installable.length" size="sm" @click="openInstall()"><Plus class="size-3.5" /> Install plugin</Button>
       </EmptyState>
       <div v-else class="surface overflow-hidden">
         <div class="flex flex-wrap items-center gap-2 border-b border-border-subtle px-5 py-2.5">

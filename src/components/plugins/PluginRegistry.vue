@@ -2,7 +2,7 @@
 // The plugins published to the realm: in the realm administration with publishing, under a group
 // read only, where a group admin installs one. Any realm token may read the registry.
 import { computed, ref, watch } from 'vue'
-import { Blocks, Plug, Upload, List } from '@lucide/vue'
+import { Plug, Upload, List } from '@lucide/vue'
 import Button from '@/components/ui/Button.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import ErrorPanel from '@/components/ui/ErrorPanel.vue'
@@ -10,6 +10,7 @@ import Input from '@/components/ui/Input.vue'
 import ListPager from '@/components/ui/ListPager.vue'
 import Notice from '@/components/ui/Notice.vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
+import SectionBar from '@/components/settings/SectionBar.vue'
 import SectionSkeleton from '@/components/ui/SectionSkeleton.vue'
 import KindTile from '@/components/compute/KindTile.vue'
 import ActionMenu, { type MenuAction } from './ActionMenu.vue'
@@ -77,21 +78,26 @@ function published(tone: 'success' | 'warning', value: string) {
 </script>
 
 <template>
-  <section class="space-y-3" aria-labelledby="plugins-registry-heading">
+  <section class="space-y-3" aria-label="Published plugins">
     <Notice v-if="say" :tone="say.tone" data-say>{{ say.text }}</Notice>
     <Notice v-if="realmOff" tone="warning" title="Plugins are off in this realm">Nothing can be published or installed while it is off. Published versions stay stored.</Notice>
-    <SectionHeading id="plugins-registry-heading" title="Published plugins" :icon="Blocks" :info="mode === 'group' ? `Plugins a realm admin published for every group. ${hint}` : undefined" :count="registry.value.value ? String(grouped.size) : undefined">
-      <template #actions>
-        <Button v-if="mode === 'group' && isAdmin" variant="outline" size="sm" @click="emit('installed-list')"><Plug class="size-3.5" /> Installed plugins</Button>
-        <Button v-if="mode === 'admin' && !realmOff" size="sm" @click="publishOpen = true"><Upload class="size-3.5" /> Publish version</Button>
+    <!-- In Admin the menu names the list; on a group it stands beside the installed ones. -->
+    <SectionHeading v-if="mode === 'group'" id="plugins-registry-heading" title="Published plugins" :icon="Plug" :info="`Plugins a realm admin published for every group. ${hint}`" :count="registry.value.value ? String(grouped.size) : undefined">
+      <template v-if="isAdmin" #actions>
+        <Button variant="outline" size="sm" @click="emit('installed-list')">Installed plugins</Button>
       </template>
     </SectionHeading>
 
     <SectionSkeleton v-if="registry.state.value === 'loading' && !registry.value.value" :lines="4" />
     <ErrorPanel v-else-if="registry.state.value === 'error'" :message="`The published plugins could not be read. ${registry.error.value}`" @retry="registry.reload" />
-    <EmptyState :icon="Plug" v-else-if="!grouped.size" title="No published plugins" :description="mode === 'admin' ? 'Publish an artifact built with aruna-cli plugin build.' : 'A realm admin publishes plugins for every group.'" />
+    <EmptyState :icon="Plug" v-else-if="!grouped.size" title="No published plugins" :description="mode === 'admin' ? 'Publish an artifact built with aruna-cli plugin build.' : 'A realm admin publishes plugins for every group.'">
+      <Button v-if="mode === 'admin' && !realmOff" size="sm" @click="publishOpen = true"><Upload class="size-3.5" /> Publish version</Button>
+    </EmptyState>
     <div v-else class="surface overflow-hidden">
-      <div class="border-b border-border-subtle px-5 py-2.5"><Input v-model="text" type="search" placeholder="Find plugin" aria-label="Find a plugin" class="h-8 w-full max-w-xs text-xs" /></div>
+      <SectionBar name="published plugins" :count="mode === 'admin' ? `${grouped.size} published` : undefined">
+        <Input v-model="text" type="search" placeholder="Find plugin" aria-label="Find a plugin" class="h-8 w-full max-w-xs text-xs" />
+        <template v-if="mode === 'admin' && !realmOff" #actions><Button size="sm" @click="publishOpen = true"><Upload class="size-3.5" /> Publish version</Button></template>
+      </SectionBar>
       <div class="overflow-x-auto">
         <table class="data-table data-table-tall">
           <thead class="max-sm:hidden">

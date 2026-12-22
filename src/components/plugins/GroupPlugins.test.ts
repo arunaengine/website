@@ -78,7 +78,7 @@ const GroupPlugins = compileClientComponent(new URL('./GroupPlugins.vue', import
   '@/components/ui/ListPager.vue': moduleDefault(Empty),
   '@/components/ui/NodeLabel.vue': moduleDefault(Empty),
   '@/components/ui/Notice.vue': moduleDefault(titled('div')),
-  '@/components/ui/SectionHeading.vue': moduleDefault(titled('header')),
+  '@/components/settings/SectionBar.vue': moduleDefault(defineComponent({ props: { count: String }, setup: (props, { slots }) => () => h('header', { 'data-count': props.count }, [slots.default?.(), slots.actions?.()]) })),
   '@/components/ui/SectionSkeleton.vue': moduleDefault(Empty),
   '@/components/compute/KindTile.vue': moduleDefault(Empty),
   './ActionMenu.vue': moduleDefault(MenuStub),

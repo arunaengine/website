@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import Button from '@/components/ui/Button.vue'
 import RefreshButton from '@/components/ui/RefreshButton.vue'
-import SectionHeading from '@/components/ui/SectionHeading.vue'
+import SectionBar from '@/components/settings/SectionBar.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
 import ErrorPanel from '@/components/ui/ErrorPanel.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
@@ -170,32 +170,29 @@ const scopeNoun = computed(() => (props.scope === 'group' ? 'group' : 'realm'))
 </script>
 
 <template>
-  <section v-if="!hidden">
-    <SectionHeading
-      title="Request policies"
-      :icon="ShieldAlert"
-      :level="3"
-      :info="`CEL rules that narrow what an already authorized caller may do in this ${scopeNoun}. They only deny and never grant access; a rule that fails to evaluate denies the request.`"
-    >
-      <template #actions>
-        <RefreshButton v-if="revision === undefined" :busy="spinning" sr-label="Reload the policies" @click="onReload" />
-        <Button v-if="canAdmin && !atCap && !unsupported && !loadError" size="sm" @click="addPolicy">
-          <Plus class="h-3.5 w-3.5" /> Add policy
-        </Button>
-      </template>
-    </SectionHeading>
-
+  <section v-if="!hidden" aria-label="Request policies">
     <p v-if="atCap" class="mb-3 text-[13px] text-status-warn">
       This scope holds the maximum of {{ MAX_POLICIES_PER_SCOPE }} policies.
     </p>
 
-    <EmptyState v-if="unsupported" compact :icon="ShieldAlert" title="This node does not serve request policies" />
+    <EmptyState v-if="unsupported" :icon="ShieldAlert" title="This node does not serve request policies" />
     <div v-else-if="loading && !draft.length" class="space-y-2">
       <Skeleton v-for="n in 3" :key="n" class="h-14 w-full" />
     </div>
     <ErrorPanel v-else-if="loadError" :message="loadError" @retry="load" />
 
     <div v-else class="surface overflow-hidden">
+      <SectionBar
+        name="request policies"
+        :count="draft.length ? `${draft.length} ${draft.length === 1 ? 'policy' : 'policies'}` : undefined"
+        :info="`CEL rules that narrow what an already authorized caller may do in this ${scopeNoun}. They only deny and never grant access; a rule that fails to evaluate denies the request.`"
+      >
+        <template #actions>
+          <!-- A phone reads the policies again when the section opens. -->
+          <RefreshButton v-if="revision === undefined" :busy="spinning" sr-label="Reload the policies" class="max-sm:hidden" @click="onReload" />
+          <Button v-if="canAdmin && !atCap" size="sm" @click="addPolicy"><Plus class="h-3.5 w-3.5" /> Add policy</Button>
+        </template>
+      </SectionBar>
       <EmptyState v-if="!draft.length" compact bare :icon="ShieldAlert" :title="`No ${scopeNoun} policies`" />
       <div v-else class="divide-y divide-border-subtle">
         <PolicyRow

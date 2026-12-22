@@ -3,7 +3,7 @@
 // admin also sets the group's own setting here, in the same draft as Admin, Features.
 import { computed, onMounted, ref, type Component } from 'vue'
 import { RouterLink } from 'vue-router'
-import { Ellipsis, RefreshCw, Save, SlidersHorizontal } from '@lucide/vue'
+import { Ellipsis, RefreshCw, Save } from '@lucide/vue'
 import Button from '@/components/ui/Button.vue'
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
 import Dialog from '@/components/ui/Dialog.vue'
@@ -16,7 +16,6 @@ import DropdownMenuContent from '@/components/ui/DropdownMenuContent.vue'
 import DropdownMenuItem from '@/components/ui/DropdownMenuItem.vue'
 import DropdownMenuTrigger from '@/components/ui/DropdownMenuTrigger.vue'
 import Notice from '@/components/ui/Notice.vue'
-import SectionHeading from '@/components/ui/SectionHeading.vue'
 import Select from '@/components/ui/Select.vue'
 import Spinner from '@/components/ui/Spinner.vue'
 import FeatureList from '@/components/settings/FeatureList.vue'
@@ -88,7 +87,7 @@ function settingWord(info: FeatureInfo): string {
   const decided = nodes.cells(info.node).find((cell) => cell && ['group', 'realm', 'default'].includes(cell.reason))
   const answered = nodes.cells(info.node).filter((cell) => cell && cell.state !== 'unknown')
   if (!decided) return answered.length && answered.every((cell) => cell?.reason === 'dependency') ? '' : 'Not reported'
-  return decided.reason === 'group' ? (decided.state === 'on' ? 'On' : 'Off') : `Inherit (${decided.state})`
+  return decided.reason === 'group' ? (decided.state === 'on' ? 'On' : 'Off') : `${decided.state === 'on' ? 'On' : 'Off'} (inherited)`
 }
 
 function ownValue(info: FeatureInfo, policyView: FeaturePolicy | null): string | null {
@@ -100,7 +99,7 @@ function ownValue(info: FeatureInfo, policyView: FeaturePolicy | null): string |
 
 /** The three settings; the first one carries what a group without its own setting gets. */
 const choices = (info: FeatureInfo) => [
-  { value: 'realm', label: `Inherit (${resolveFeature(current.value, info.node, null, [], legacyCompute.value).on ? 'on' : 'off'})` },
+  { value: 'realm', label: `${resolveFeature(current.value, info.node, null, [], legacyCompute.value).on ? 'On' : 'Off'} (inherited)` },
   { value: 'on', label: 'On' },
   { value: 'off', label: 'Off' },
 ]
@@ -149,8 +148,7 @@ function confirmDiscard() {
     <FeaturePolicySave v-if="admin" ref="saver" :nodes="nodes.views.value" />
 
     <Spinner v-if="nodes.loading.value && !nodes.list.value.some((node) => node.answer)" label="Asking each node which features are on" show-label />
-    <section v-else aria-labelledby="group-features-heading">
-      <SectionHeading id="group-features-heading" title="Group features" :icon="SlidersHorizontal" :level="3" info="Inherit follows the realm. On and Off set it for this group only." />
+    <section v-else aria-label="Group features">
       <div class="surface">
         <FeatureList @open="(info) => (inspecting = info)">
           <template #state="{ info }">
@@ -162,7 +160,7 @@ function confirmDiscard() {
           <template #control="{ info }">
             <span v-if="admin && ownValue(info, current) === null" class="whitespace-nowrap text-[13px] text-muted-foreground">Off for all groups</span>
             <!-- An inherited setting is quiet text, so the ones of this group stand out. -->
-            <Select v-else-if="admin" class="h-8 w-32 max-sm:w-[7.75rem] max-sm:px-2 max-sm:text-[13px]" :class="ownValue(info, current) === 'realm' ? 'border-transparent bg-transparent text-muted-foreground shadow-none' : ''" :model-value="ownValue(info, current)!" :options="choices(info)" :aria-label="`Setting of ${groupName} for ${info.label}`" @update:model-value="(value: string) => setOwn(info, value)" />
+            <Select v-else-if="admin" class="h-8 w-40 max-sm:w-[8.5rem] max-sm:px-2 max-sm:text-[13px]" :class="ownValue(info, current) === 'realm' ? 'border-transparent bg-transparent text-muted-foreground shadow-none' : ''" :model-value="ownValue(info, current)!" :options="choices(info)" :aria-label="`Setting of ${groupName} for ${info.label}`" @update:model-value="(value: string) => setOwn(info, value)" />
             <span v-else-if="settingWord(info)" class="whitespace-nowrap text-[13px] text-muted-foreground">{{ settingWord(info) }}</span>
             <DropdownMenu>
               <DropdownMenuTrigger as-child>
@@ -182,6 +180,7 @@ function confirmDiscard() {
               {{ pendingCount }} change{{ pendingCount === 1 ? '' : 's' }} not saved. Save sends the whole realm policy, with the changes made in
               <RouterLink :to="{ name: 'admin', query: { tab: 'portal-features' } }" class="text-primary hover:underline">Admin, Features</RouterLink> too.
           </p>
+          <p v-else class="type-secondary">Inherited follows the realm</p>
           <div class="ml-auto flex items-center gap-2">
             <Button v-if="draft" size="sm" variant="outline" @click="discarding = true">Discard</Button>
             <Button size="sm" :disabled="!draft" @click="saver?.openReview()"><Save class="size-3.5" /> Save</Button>

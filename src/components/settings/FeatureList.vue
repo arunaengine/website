@@ -29,12 +29,12 @@ const about = (info: FeatureInfo) => [info.description, info.needs && `Needs ${f
       <div v-for="group in column" :key="group.label">
         <h4 class="type-label">{{ group.label }}</h4>
         <ul class="mt-1.5 divide-y divide-border-subtle">
-          <li v-for="info in group.features" :key="info.key" class="flex min-h-12 items-center gap-3 py-2">
-            <!-- Repositories exchange metadata; their library icon also stands for tools. -->
-            <IconTile :icon="(info.icon as Component)" :tone="info.key === 'repositories' ? 'aqua' : undefined" size="xs" />
-            <div class="min-w-0 flex-1">
+          <li v-for="info in group.features" :key="info.key" class="flex min-h-12 items-center gap-3 py-2 max-sm:grid max-sm:grid-cols-[auto_minmax(0,1fr)_auto] max-sm:gap-y-0">
+            <IconTile :icon="(info.icon as Component)" size="xs" />
+            <!-- On a phone what differs takes the whole row below the name and the control. -->
+            <div class="min-w-0 flex-1 max-sm:contents">
               <button type="button" class="block text-left text-sm font-medium text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" :title="about(info) || undefined" @click="$emit('open', info)">{{ info.label }}</button>
-              <div class="flex flex-wrap gap-x-3 text-[13px] leading-[18px] empty:hidden"><slot name="state" :info="info" /></div>
+              <div class="flex flex-wrap gap-x-3 text-[13px] leading-[18px] empty:hidden max-sm:col-span-2 max-sm:col-start-2 max-sm:row-start-2"><slot name="state" :info="info" /></div>
             </div>
             <div class="flex shrink-0 items-center gap-2"><slot name="control" :info="info" /></div>
           </li>
