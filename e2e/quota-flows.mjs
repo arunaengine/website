@@ -80,7 +80,7 @@ try {
   // Regression guard: this branch must not break the realm quota editor.
   await page.goto(BASE + '/app/admin')
   await page.waitForTimeout(2000)
-  step('admin quota policy editor still renders', (await page.textContent('body')).includes('Quota policy'))
+  step('admin quota policy editor still renders', (await page.textContent('body')).includes('Default group quota'))
 
   // Buckets page renders (Upload action or the credential prompt). The upload
   // precheck itself is not assertable here without a configured finite quota

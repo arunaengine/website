@@ -47,6 +47,7 @@ const AdminView = compileClientComponent(new URL('./AdminView.vue', import.meta.
   '@/components/dashboard/OverviewCell.vue': moduleDefault(defineComponent({ props: { label: String }, setup: (props, { slots }) => () => h('div', [props.label, ' ', slots.value?.(), ' ', slots.default?.()]) })),
   '@/components/ui/EmptyState.vue': moduleDefault(EmptyStateStub),
   '@/components/ui/SectionHeading.vue': moduleDefault(defineComponent((_, { slots }) => () => h('h2', slots.actions?.()))),
+  '@/components/dashboard/shareSteps': { steppedShares: (parts: object[]) => parts },
   '@/components/ui/Button.vue': moduleDefault(ButtonStub),
   '@/components/ui/DropdownMenu.vue': moduleDefault(Passthrough),
   '@/components/ui/DropdownMenuContent.vue': moduleDefault(Passthrough),
@@ -134,7 +135,7 @@ describe('the realm usage', () => {
     const { root, app } = await mountApp(AdminView)
     const text = content(root)
     expect(text).toContain('Data on disk')
-    expect(text).toContain(`${Utils.formatBytes(1024)} logical`)
+    expect(text).toContain(`${Utils.formatBinary(1024)} logical`)
     expect(text).not.toContain(`${Utils.formatBytes(1024)} counted against quotas`)
     app.unmount()
   })
@@ -156,7 +157,7 @@ describe('the realm administration access', () => {
     const { root, app } = await mountApp(AdminView)
     expect(content(root)).toContain('Your account does not hold WRITE permission on the realm administration configuration.')
     expect(content(root)).toContain('Sync quarantine')
-    expect(content(root)).not.toContain('Quota policy')
+    expect(content(root)).not.toContain('Default group quota')
     app.unmount()
   })
 

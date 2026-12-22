@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { Share } from '@/components/ui/ShareBar.vue'
+import { steppedShares } from '@/components/dashboard/shareSteps'
 import OptionToggle from '@/components/ui/OptionToggle.vue'
 import PageHeader from '@/components/dashboard/PageHeader.vue'
 import OverviewCell from '@/components/dashboard/OverviewCell.vue'
@@ -44,7 +45,7 @@ import { useAuth } from '@/composables/useAuth'
 import { useRefresh } from '@/composables/useRefresh'
 import { useUserDirectory } from '@/composables/useUserDirectory'
 import { featureEnabled } from '@/lib/config'
-import { formatBytes, formatNumber, shortUserId } from '@/lib/utils'
+import { formatBinary, formatNumber, shortUserId } from '@/lib/utils'
 import { nodeName } from '@/components/nodes/node-display'
 import { countText, useRealmBucketCount } from '@/composables/useBucketCount'
 import { apiErrorMessage, type UserSearchHit } from '@/lib/api'
@@ -54,7 +55,7 @@ import {
 } from '@/views/adminQuota'
 import { useUserPicker } from '@/composables/useUserPicker'
 import { computed, ref, watch } from 'vue'
-import { ChevronDown, Files, Gauge, HardDrive, ListTodo, Plus, Save, ServerCog, ShieldAlert, ShieldCheck, Trash2, TriangleAlert, UserCog, Users } from '@lucide/vue'
+import { ChevronDown, Files, Gauge, HardDrive, Plus, Save, ServerCog, ShieldAlert, ShieldCheck, Trash2, TriangleAlert, UserCog, Users } from '@lucide/vue'
 
 const router = useRouter()
 const realmNodeCount = computed(() => (realmInfo.value?.nodes ?? []).filter((node) => node.kind !== 'user').length)
@@ -63,7 +64,7 @@ const { realmInfo, usageInfo, isRealmAdmin, canInspectUsers, canManageOnboarding
 const diskShares = computed<Share[]>(() => {
   const nodes = (realmInfo.value?.nodes ?? []).filter((node) => node.kind !== 'user')
   if (nodes.length < 2 || nodes.some((node) => node.info?.utilization?.storage_bytes_used == null)) return []
-  return nodes.map((node) => ({ label: nodeName(node), value: node.info!.utilization!.storage_bytes_used, tone: 'royal' as const, text: formatBytes(node.info!.utilization!.storage_bytes_used) }))
+  return steppedShares(nodes.map((node) => ({ label: nodeName(node), value: node.info!.utilization!.storage_bytes_used, text: formatBinary(node.info!.utilization!.storage_bytes_used) })))
 })
 const realmBuckets = useRealmBucketCount(computed(() => usageInfo.value?.realm))
 const { isAuthenticated, authPending } = useAuth()
@@ -297,7 +298,7 @@ async function save() {
 
       <TabsContent value="assistant" class="mt-0 w-full px-4 py-6 sm:px-6"><RealmAssistant /></TabsContent>
 
-      <TabsContent v-if="tabs.some((entry) => entry.id === 'jobs')" value="jobs" class="mt-0 w-full px-4 py-6 sm:px-6"><SectionHeading title="System jobs" :icon="ListTodo" info="Background work the nodes run: staging, provenance and maintenance." /><JobsPanel in-place /></TabsContent>
+      <TabsContent v-if="tabs.some((entry) => entry.id === 'jobs')" value="jobs" class="mt-0 w-full px-4 py-6 sm:px-6"><JobsPanel in-place /></TabsContent>
 
       <TabsContent v-if="placementAdminEnabled" value="placement" class="mt-0"><PlacementAdminPanel :revision="panelRevision" /></TabsContent>
 
@@ -319,15 +320,14 @@ async function save() {
       <TabsContent value="plugins" class="w-full px-4 sm:px-6 mt-0 py-6"><PluginRegistry mode="admin" /></TabsContent>
 
       <TabsContent value="realm" class="w-full px-4 sm:px-6 mt-0 space-y-8 py-6">
-        <section id="usage" class="scroll-mt-24" aria-labelledby="admin-usage-heading">
-          <SectionHeading id="admin-usage-heading" title="Realm usage" :icon="Gauge" />
+        <section id="usage" class="scroll-mt-24" aria-label="Realm usage">
           <div v-if="usageInfo?.realm" class="grid gap-3 sm:grid-cols-3 sm:gap-4">
             <OverviewCell label="Data on disk" :icon="HardDrive" :parts="diskShares" info="Physical blob storage on every node, beside the logical size of the stored data. Linked data stays at its source, and quotas do not count it.">
-              <template #value>{{ formatBytes(usageInfo.realm.stored_bytes ?? 0) }}</template>
+              <template #value>{{ formatBinary(usageInfo.realm.stored_bytes ?? 0) }}</template>
               <template v-if="realmNodeCount" #unit>on {{ formatNumber(realmNodeCount) }} {{ realmNodeCount === 1 ? 'node' : 'nodes' }}</template>
               <!-- The logical size says something only where it differs from the bytes on disk. -->
-              <span v-if="formatBytes(usageInfo.realm.logical_bytes) !== formatBytes(usageInfo.realm.stored_bytes ?? 0)"><b>{{ formatBytes(usageInfo.realm.logical_bytes) }}</b> logical</span>
-              <span><b>{{ formatBytes(usageInfo.realm.referenced_bytes) }}</b> linked</span>
+              <span v-if="formatBinary(usageInfo.realm.logical_bytes) !== formatBinary(usageInfo.realm.stored_bytes ?? 0)"><b>{{ formatBinary(usageInfo.realm.logical_bytes) }}</b> logical</span>
+              <span><b>{{ formatBinary(usageInfo.realm.referenced_bytes) }}</b> linked</span>
             </OverviewCell>
             <OverviewCell label="Files" :icon="Files" :to="{ name: 'buckets' }">
               <template #value>{{ formatNumber(usageInfo.realm.objects) }}</template>
@@ -345,7 +345,7 @@ async function save() {
 
         <!-- One form with one Save: the policy, its overrides and the caps are stored together. -->
         <section id="policy" class="scroll-mt-24" aria-labelledby="admin-policy-heading">
-          <SectionHeading id="admin-policy-heading" title="Quota policy" :icon="ShieldCheck" />
+          <SectionHeading id="admin-policy-heading" title="Quota" :icon="Gauge" />
           <div class="surface divide-y divide-border-subtle">
             <div class="quota-row">
               <span class="quota-name">Default group quota</span>

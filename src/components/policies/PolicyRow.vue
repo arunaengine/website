@@ -84,7 +84,7 @@ const summary = computed(() => props.policy.expression.trim() || 'No expression'
       <div class="min-w-0 flex-1">
         <div class="flex flex-wrap items-center gap-x-3 gap-y-0.5">
           <span class="text-sm font-medium" :class="policy.enabled ? 'text-foreground' : 'text-muted-foreground'">{{ policy.name || 'Unnamed policy' }}</span>
-          <span class="text-[13px] text-muted-foreground">{{ policy.kind === 'require' ? 'Requires' : 'Denies' }}</span>
+          <span class="text-[13px] text-muted-foreground">Effect: {{ policy.kind === 'require' ? 'Require' : 'Deny' }}</span>
           <Badge v-if="problems.length" state variant="warn" size="sm">Incomplete</Badge>
         </div>
         <p v-if="!open" class="mt-0.5 truncate font-mono text-xs leading-[18px] text-muted-foreground max-sm:hidden">{{ summary }}</p>

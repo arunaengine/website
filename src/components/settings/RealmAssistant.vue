@@ -8,7 +8,6 @@ import TechnicalDetails from '@/components/ui/TechnicalDetails.vue'
 import Input from '@/components/ui/Input.vue'
 import NodeLabel from '@/components/ui/NodeLabel.vue'
 import Notice from '@/components/ui/Notice.vue'
-import SectionHeading from '@/components/ui/SectionHeading.vue'
 import Select from '@/components/ui/Select.vue'
 import Spinner from '@/components/ui/Spinner.vue'
 import { apiBaseUrl, authToken } from '@/composables/aruna/state'
@@ -27,7 +26,7 @@ import {
   type CentralAssistant,
 } from '@/lib/api'
 import { formatDateTime, relativeTime } from '@/lib/utils'
-import { CircleCheck, CircleX, Clock, PlugZap, RefreshCw, Save, Server, Sparkles, Trash2, UserRound } from '@lucide/vue'
+import { CircleCheck, CircleX, PlugZap, RefreshCw, Save, Server, Trash2, UserRound } from '@lucide/vue'
 
 const USER_HEADER = 'x-user-id'
 
@@ -160,8 +159,7 @@ onMounted(async () => {
 </script>
 
 <template>
-  <section>
-    <SectionHeading title="Realm assistant" :icon="Sparkles" :level="2" info="Signed-in members use this provider and need no personal key." />
+  <section aria-label="Realm assistant">
     <Spinner v-if="loading" label="Loading the realm assistant" />
     <div v-else class="grid gap-4 lg:grid-cols-3">
       <div class="surface self-start lg:col-span-2">
@@ -278,8 +276,7 @@ onMounted(async () => {
           <span v-if="tested" class="block type-secondary font-normal">{{ tested.ok ? `Tested ${relativeTime(tested.at)}` : tested.message }}</span>
         </FactTile>
         <template v-if="setup.admin">
-          <FactTile :icon="UserRound" label="Changed by">{{ changedBy }}</FactTile>
-          <FactTile :icon="Clock" label="Changed">{{ formatDateTime(setup.admin.changed_at) }}</FactTile>
+          <FactTile :icon="UserRound" label="Last change">{{ changedBy }}<span class="block type-secondary font-normal">{{ formatDateTime(setup.admin.changed_at) }}</span></FactTile>
           <FactTile :icon="Server" label="Kept on"><NodeLabel :node-id="setup.admin.holder_node" class="[&_span]:text-[15px]" /></FactTile>
         </template>
       </dl>

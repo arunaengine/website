@@ -7,7 +7,6 @@ import DialogTitle from '@/components/ui/DialogTitle.vue'
 import ErrorPanel from '@/components/ui/ErrorPanel.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import GroupMark from '@/components/groups/GroupMark.vue'
-import SectionHeading from '@/components/ui/SectionHeading.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
 import QuotaBar from '@/components/ui/QuotaBar.vue'
 import DeleteGroupDialog from '@/components/groups/DeleteGroupDialog.vue'
@@ -17,7 +16,7 @@ import { ArrowDown, ArrowUp, Trash2, Users } from '@lucide/vue'
 import { refreshContext, sessionEpoch } from '@/composables/aruna/state'
 import { getGroupStatistics, listGroupStatistics, type GroupStatistics } from '@/lib/api'
 import { quotaCountedBytes } from '@/lib/quota'
-import { errorMessage, formatBytes, formatNumber, spaced } from '@/lib/utils'
+import { errorMessage, formatBinary, formatBytes, formatNumber, spaced } from '@/lib/utils'
 
 type SortKey = 'display_name' | 'members' | 'admins' | 'buckets' | 'logical_bytes' | 'referenced_bytes' | 'objects' | 'quota' | 'jobs'
 
@@ -30,7 +29,7 @@ const COLUMNS: { key: SortKey; label: string; numeric: boolean }[] = [
   { key: 'referenced_bytes', label: 'Referenced', numeric: true },
   { key: 'objects', label: 'Files', numeric: true },
   { key: 'quota', label: 'Quota use', numeric: true },
-  { key: 'jobs', label: 'Jobs', numeric: true },
+  { key: 'jobs', label: 'Running jobs', numeric: true },
 ]
 
 const groups = ref<GroupStatistics[] | null>(null)
@@ -126,14 +125,7 @@ function onDeleted() {
 </script>
 
 <template>
-  <section aria-labelledby="admin-groups-heading">
-    <SectionHeading
-      id="admin-groups-heading"
-      title="Groups"
-      :icon="Users"
-      :count="groups ? formatNumber(groups.length) : undefined"
-      info="Counts and sizes only. This view gives no access to any group's data or metadata."
-    />
+  <section aria-label="Groups">
     <ErrorPanel v-if="loadError" :message="loadError" @retry="load" />
     <Skeleton v-else-if="groups === null" class="h-40" />
     <div v-else class="surface overflow-x-auto">
@@ -164,27 +156,28 @@ function onDeleted() {
                 <span class="min-w-0">
                   <button type="button" class="text-left hover:underline max-sm:after:absolute max-sm:after:inset-0" @click="open(group)">{{ group.display_name }}</button>
                   <!-- A phone names the facts that matter; the dialog of the row holds the rest. -->
-                  <span class="block font-normal type-secondary sm:hidden">{{ spaced([counted(group.members, 'member', 'members'), counted(group.distinct_buckets ?? group.buckets, 'bucket', 'buckets'), formatBytes(group.logical_bytes)]) }}</span>
+                  <span class="block font-normal type-secondary sm:hidden">{{ spaced([counted(group.members, 'member', 'members'), counted(group.distinct_buckets ?? group.buckets, 'bucket', 'buckets'), `${formatBinary(group.logical_bytes)} stored`, group.running_jobs > 0 && `${counted(group.running_jobs, 'job', 'jobs')} running`]) }}</span>
                 </span>
               </span>
             </td>
             <td class="num last:pr-5! max-sm:hidden">{{ formatNumber(group.members) }}</td>
             <td class="num last:pr-5! max-sm:hidden">{{ formatNumber(group.admins) }}</td>
             <td class="num last:pr-5! max-sm:hidden">{{ formatNumber(group.distinct_buckets ?? group.buckets) }}</td>
-            <td class="num last:pr-5! max-sm:hidden">{{ formatBytes(group.logical_bytes) }}</td>
-            <td class="num last:pr-5! max-sm:hidden">{{ formatBytes(group.referenced_bytes) }}</td>
+            <td class="num last:pr-5! max-sm:hidden">{{ formatBinary(group.logical_bytes) }}</td>
+            <td class="num last:pr-5! max-sm:hidden">{{ formatBinary(group.referenced_bytes) }}</td>
             <td class="num last:pr-5! max-sm:hidden">{{ formatNumber(group.objects) }}</td>
             <td class="text-[13px] max-sm:hidden sm:min-w-32">
               <QuotaBar v-if="group.quota?.quota_bytes" compact :show-labels="false" :used="quotaCountedBytes(group)" :quota="group.quota.quota_bytes" :warn="group.quota.warning" />
               <span v-else class="block text-muted-foreground sm:text-right">{{ quotaLabel(group) }}</span>
             </td>
-            <td class="num last:pr-5! max-sm:hidden">{{ formatNumber(group.running_jobs) }} running</td>
+            <td class="num last:pr-5! max-sm:hidden">{{ formatNumber(group.running_jobs) }}</td>
           </tr>
           <tr v-if="!rows.length">
             <td :colspan="COLUMNS.length" class="p-0!"><EmptyState compact bare :icon="Users" title="No groups" /></td>
           </tr>
         </tbody>
       </table>
+      <p v-if="rows.length" class="border-t border-border-subtle px-5 py-2.5 text-xs text-muted-foreground">Counts and sizes only. No access to the data of a group.</p>
     </div>
 
     <DetailDialog :open="selected !== null" fit @update:open="(open) => { if (!open) selected = null }">

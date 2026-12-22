@@ -137,7 +137,7 @@ async function look(policy: PolicyRefBody = lookup.value) {
 
 <template>
   <section>
-    <SectionHeading title="Policies" :icon="ShieldCheck" :level="3" :count="String(visible.length)" info="A policy limits where copies may be stored. The list is as this node holds it: a very recent publication elsewhere may not be here yet.">
+    <SectionHeading title="Placement policies" :icon="ShieldCheck" :level="3" :count="String(visible.length)" info="A policy limits where copies may be stored. The list is as this node holds it: a very recent publication elsewhere may not be here yet.">
       <template #actions>
         <Select
           v-if="ownerOptions.length > 2"

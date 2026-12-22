@@ -2,7 +2,6 @@
 // Realm federation settings: who can find this realm and who may log in from other realms.
 // A save replaces all settings, so it names the loaded ones by their ETag; the node refuses
 // it when they changed meanwhile.
-import SectionHeading from '@/components/ui/SectionHeading.vue'
 import { computed, onMounted, ref } from 'vue'
 import Button from '@/components/ui/Button.vue'
 import Input from '@/components/ui/Input.vue'
@@ -19,7 +18,7 @@ import {
 } from '@/lib/api'
 import { checkRealm, knownRealm } from '@/lib/federation/realms'
 import { assertCurrentSession, federationName, refreshContext, sessionEpoch } from '@/composables/aruna/state'
-import { Globe, Plus, Save, X } from '@lucide/vue'
+import { Plus, Save, X } from '@lucide/vue'
 
 const { realm } = useAruna()
 
@@ -133,14 +132,13 @@ async function save() {
 </script>
 
 <template>
-  <section aria-labelledby="federation-settings-title">
-    <SectionHeading id="federation-settings-title" title="Federation" :icon="Globe" :level="3" info="Let people from other realms find and use this realm." />
+  <section aria-label="Federation">
     <div class="surface overflow-hidden">
     <Spinner v-if="loading" show-label label="Loading…" class="p-5 text-sm" />
     <fieldset v-else :disabled="!editable" class="min-w-0 divide-y divide-border-subtle">
       <div class="grid gap-4 p-5 sm:grid-cols-2">
         <div>
-          <label for="federation-name" class="text-xs font-medium text-foreground">Realm name <span class="ml-1 font-normal text-muted-foreground">Visible to everyone</span></label>
+          <label for="federation-name" class="text-xs font-medium text-foreground">Realm name <span class="ml-1 font-normal text-muted-foreground">Public</span></label>
           <Input id="federation-name" v-model="name" class="mt-1" />
         </div>
         <div>
@@ -159,7 +157,7 @@ async function save() {
       <label class="flex items-center justify-between gap-6 px-5 py-3">
         <span class="min-w-0">
           <span class="block text-sm font-medium text-foreground">List in registry</span>
-          <span class="block type-secondary">{{ registryUrl.trim() ? 'People can find it by name' : 'Registry address required' }}</span>
+          <span class="block type-secondary">{{ registryUrl.trim() ? 'People can find it by name' : 'Needs a registry address' }}</span>
         </span>
         <Switch
           :checked="listed && Boolean(registryUrl.trim())"

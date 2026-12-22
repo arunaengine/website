@@ -3,7 +3,7 @@
 // where its feature is in effect, read against every node; groups and nodes are one dialog further.
 import { computed, onBeforeUnmount, onMounted, ref, type Component } from 'vue'
 import { onBeforeRouteLeave, onBeforeRouteUpdate, RouterLink, useRouter, type RouteLocationNormalized } from 'vue-router'
-import { Ellipsis, RefreshCw, Save, SlidersHorizontal } from '@lucide/vue'
+import { Ellipsis, RefreshCw, Save } from '@lucide/vue'
 import Button from '@/components/ui/Button.vue'
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
 import Dialog from '@/components/ui/Dialog.vue'
@@ -15,8 +15,8 @@ import DropdownMenu from '@/components/ui/DropdownMenu.vue'
 import DropdownMenuContent from '@/components/ui/DropdownMenuContent.vue'
 import DropdownMenuItem from '@/components/ui/DropdownMenuItem.vue'
 import DropdownMenuTrigger from '@/components/ui/DropdownMenuTrigger.vue'
+import InfoHint from '@/components/ui/InfoHint.vue'
 import Notice from '@/components/ui/Notice.vue'
-import SectionHeading from '@/components/ui/SectionHeading.vue'
 import Spinner from '@/components/ui/Spinner.vue'
 import Switch from '@/components/ui/Switch.vue'
 import FeatureList from '@/components/settings/FeatureList.vue'
@@ -160,15 +160,7 @@ function confirmDiscard() {
       <Button v-if="read !== 'refused'" size="sm" variant="outline" class="mt-2" @click="policy.load()"><RefreshCw class="h-3.5 w-3.5" /> Read again</Button>
     </Notice>
 
-    <section v-else aria-labelledby="features-heading">
-      <SectionHeading
-        id="features-heading"
-        title="Realm features"
-        :icon="SlidersHorizontal"
-        :level="3"
-        :info="`The realm sets the default. A group setting wins over it, a node can turn a feature off for itself, and a person can only hide what is on.${readOnly ? ' Only realm admins change this page.' : ''}`"
-      >
-      </SectionHeading>
+    <section v-else aria-label="Realm features">
       <div class="surface">
         <FeatureList @open="(info) => (details = info)">
           <template #state="{ info }">
@@ -208,12 +200,16 @@ function confirmDiscard() {
             </template>
           </template>
         </FeatureList>
-        <div v-if="!readOnly" class="flex flex-wrap items-end justify-between gap-x-6 gap-y-3 border-t border-border-subtle px-5 py-3">
+        <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-t border-border-subtle px-5 py-3">
+          <p v-if="!draft" class="flex items-center gap-1.5 type-secondary">
+            Default of every group
+            <InfoHint :label="`A group setting wins over the realm default, a node can turn a feature off for itself, and a person can only hide what is on.${readOnly ? ' Only realm admins change this page.' : ''}`" name="About realm features" />
+          </p>
           <div v-if="draft" class="min-w-0 flex-1 basis-64 space-y-2">
               <p class="text-sm font-medium text-foreground">{{ changed.length }} change{{ changed.length === 1 ? '' : 's' }} not saved</p>
               <FeatureConsequences :before="stored" :after="current" :nodes="views" :legacy-compute="legacyCompute" :group-name="policy.groupName" after-lines />
           </div>
-          <div class="ml-auto flex items-center gap-2">
+          <div v-if="!readOnly" class="ml-auto flex items-center gap-2">
             <Button v-if="draft" size="sm" variant="outline" @click="discarding = true">Discard</Button>
             <Button size="sm" :disabled="!draft" @click="saver?.openReview()"><Save class="size-3.5" /> Save</Button>
           </div>
