@@ -5,7 +5,7 @@ import { ChevronDown } from '@lucide/vue'
 import IconTile from '@/components/ui/IconTile.vue'
 import InfoHint from '@/components/ui/InfoHint.vue'
 
-const props = defineProps<{ title: string; icon: Component; summary: string; info?: string; startOpen?: boolean }>()
+const props = defineProps<{ title: string; icon: Component; summary?: string; info?: string; startOpen?: boolean }>()
 const open = ref(props.startOpen)
 </script>
 
@@ -15,7 +15,7 @@ const open = ref(props.startOpen)
       <slot name="icon"><IconTile :icon="icon" size="sm" /></slot>
       <span class="min-w-0 flex-1">
         <span class="flex items-center gap-1.5"><span class="text-sm font-medium text-foreground">{{ title }}</span><InfoHint v-if="info" :label="info" :name="`About ${title}`" /></span>
-        <span class="block type-secondary group-open/fold:hidden">{{ summary }}</span>
+        <span v-if="summary" class="block type-secondary group-open/fold:hidden">{{ summary }}</span>
       </span>
       <ChevronDown class="size-4 shrink-0 text-muted-foreground transition-transform group-open/fold:rotate-180" aria-hidden="true" />
     </summary>

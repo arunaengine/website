@@ -40,6 +40,7 @@ const PoliciesSection = compileClientComponent(new URL('./PoliciesSection.vue', 
   '@/components/ui/RefreshButton.vue': moduleDefault(Empty),
   '@/components/settings/SectionBar.vue': moduleDefault(defineComponent({ props: { count: String }, setup: (props, { slots }) => () => h('header', { 'data-count': props.count }, [slots.default?.(), slots.actions?.()]) })),
   '@/components/ui/SectionHeading.vue': moduleDefault(defineComponent({ props: { title: String, count: String }, setup: (props, { slots }) => () => h('header', [props.title, props.count, slots.actions?.()]) })),
+  '@/components/settings/SettingsFold.vue': moduleDefault(titled('section')),
   '@/components/ui/Skeleton.vue': moduleDefault(Empty),
   '@/components/ui/ErrorPanel.vue': moduleDefault(titled('p')),
   '@/components/ui/EmptyState.vue': moduleDefault(titled('div')),
@@ -163,7 +164,7 @@ describe('the request policies of a scope', () => {
     getRealmPolicies.mockResolvedValue({ policies: [{ ...STORED, policy_id: 'p0', name: 'paused', enabled: false }, STORED], set_hash: 'h1' })
     setRealmPolicies.mockResolvedValue({ policies: [STORED], set_hash: 'h2' })
     const { root, app } = await mountApp(PoliciesSection, { props: { scope: 'realm', canAdmin: true } })
-    const fold = nodes(root).find((node) => node.tag === 'details' && content(node).trim().startsWith('Off'))!
+    const fold = nodes(root).find((node) => node.tag === 'details' && content(node).trim().startsWith('1 turned off'))!
     expect(rows(fold)).toEqual(['paused'])
     expect(rows(root)).toEqual(['no-public', 'paused'])
     await click(button(root, 'Remove paused'))

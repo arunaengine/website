@@ -7,11 +7,12 @@ import Skeleton from '@/components/ui/Skeleton.vue'
 import ErrorPanel from '@/components/ui/ErrorPanel.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import Notice from '@/components/ui/Notice.vue'
-import TechnicalDetails from '@/components/ui/TechnicalDetails.vue'
+import IconTile from '@/components/ui/IconTile.vue'
+import SettingsFold from '@/components/settings/SettingsFold.vue'
 import PolicyRow from '@/components/policies/PolicyRow.vue'
 import PolicyDryRun from '@/components/policies/PolicyDryRun.vue'
 import { computed, ref, toRaw, watch } from 'vue'
-import { ChevronDown, Plus, Save, ShieldAlert } from '@lucide/vue'
+import { Braces, ChevronDown, FlaskConical, Plus, Save, ShieldAlert } from '@lucide/vue'
 import { ApiError, apiErrorMessage } from '@/lib/api'
 import { OFFLINE_WRITE_HINT, useConnectivity } from '@/lib/connectivity'
 import { isPoliciesUnsupported, isStaleWrite, usePolicies } from '@/composables/usePolicies'
@@ -174,7 +175,6 @@ async function save() {
   }
 }
 
-const scopeNoun = computed(() => (props.scope === 'group' ? 'group' : 'realm'))
 // Policies stored as off wait in a fold of their own; one switched now moves there after Save.
 const storedOff = computed(() => new Set(stored.value.filter((policy) => !policy.enabled).map((policy) => policy.policy_id)))
 const lists = computed(() => {
@@ -197,22 +197,22 @@ const lists = computed(() => {
     <ErrorPanel v-else-if="loadError" :message="loadError" @retry="load" />
 
     <template v-else>
-    <!-- The group page has its actions in the row of tabs, beside the policies of the realm below. -->
-    <SectionHeading v-if="scope === 'realm'" title="Realm policies" :icon="ShieldAlert" :level="3" :count="draft.length ? String(draft.length) : undefined">
-      <template v-if="canAdmin && !atCap" #actions><Button size="sm" @click="addPolicy"><Plus class="h-3.5 w-3.5" /> Add policy</Button></template>
+    <SectionHeading :title="scope === 'realm' ? 'Realm policies' : 'Group policies'" :icon="ShieldAlert" :level="3" :count="draft.length ? `${lists.on.length} active` : undefined">
+      <template v-if="scope === 'realm' && canAdmin && !atCap" #actions><Button size="sm" @click="addPolicy"><Plus class="h-3.5 w-3.5" /> Add policy</Button></template>
     </SectionHeading>
-    <SectionBar v-else name="request policies">
+    <!-- The group page has its actions in the row of tabs. -->
+    <SectionBar v-if="scope === 'group'" name="request policies">
       <template #actions>
         <RefreshButton :busy="spinning" sr-label="Reload the policies" @click="onReload" />
         <Button v-if="canAdmin && !atCap" size="sm" @click="addPolicy"><Plus class="h-3.5 w-3.5" /> Add policy</Button>
       </template>
     </SectionBar>
     <div class="surface overflow-hidden">
-      <EmptyState v-if="!draft.length" compact bare :icon="ShieldAlert" :title="`No ${scopeNoun} policies`" />
+      <EmptyState v-if="!draft.length" compact bare :icon="ShieldAlert" :title="`No ${scope} policies`" />
       <template v-for="group in (['on', 'off'] as const)" v-else :key="group">
         <component :is="group === 'off' ? 'details' : 'div'" v-if="lists[group].length" class="group/off border-border-subtle [*+&]:border-t">
-          <summary v-if="group === 'off'" class="flex cursor-pointer list-none items-center gap-2 px-5 py-3 text-sm font-medium text-foreground hover:bg-muted/40">
-            Off <span class="flex-1 font-normal tabular-nums text-muted-foreground">{{ lists.off.length }}</span><ChevronDown class="size-4 transition-transform group-open/off:rotate-180" aria-hidden="true" />
+          <summary v-if="group === 'off'" class="flex cursor-pointer list-none items-center gap-3 px-5 py-3 text-sm font-medium text-foreground hover:bg-muted/40">
+            <IconTile :icon="ShieldAlert" tone="muted" size="sm" /><span class="flex-1">{{ lists.off.length }} turned off</span><ChevronDown class="size-4 text-muted-foreground transition-transform group-open/off:rotate-180" aria-hidden="true" />
           </summary>
           <div class="divide-y divide-border-subtle" :class="group === 'off' ? 'border-t border-border-subtle' : ''">
             <PolicyRow
@@ -220,7 +220,6 @@ const lists = computed(() => {
               :key="rowKey(policy)"
               :policy="policy"
               :can-admin="canAdmin"
-              :scope="scope === 'realm' ? 'Whole realm' : 'This group'"
               :start-open="openIds.includes(rowKey(policy))"
               @update="updatePolicy(index, $event)"
               @remove="removePolicy(index)"
@@ -244,18 +243,18 @@ const lists = computed(() => {
         </div>
       </div>
 
-      <TechnicalDetails v-if="canAdmin" label="Variables">
-        <dl class="grid gap-x-4 gap-y-1.5 text-xs sm:grid-cols-2">
+      <SettingsFold v-if="canAdmin" title="Variables" :icon="Braces" class="border-t border-border-subtle">
+        <dl class="grid gap-x-4 gap-y-1.5 px-5 py-4 text-xs sm:grid-cols-2">
           <div v-for="variable in POLICY_VARIABLES" :key="variable.name" class="flex gap-2">
             <dt class="font-mono font-medium text-foreground">{{ variable.name }}</dt>
             <dd class="text-muted-foreground">{{ variable.description }}</dd>
           </div>
         </dl>
-      </TechnicalDetails>
+      </SettingsFold>
       <!-- A tool for admins who write rules, folded until it is wanted. -->
-      <TechnicalDetails label="Test a request">
-        <PolicyDryRun :scope="scope" :group-id="groupId" :draft="draft" :dirty="dirty" />
-      </TechnicalDetails>
+      <SettingsFold title="Test a request" :icon="FlaskConical" class="border-t border-border-subtle">
+        <PolicyDryRun class="px-5 py-4" :scope="scope" :group-id="groupId" :draft="draft" :dirty="dirty" />
+      </SettingsFold>
     </div>
     </template>
   </section>

@@ -5,14 +5,14 @@ import ErrorPanel from '@/components/ui/ErrorPanel.vue'
 import IconTile from '@/components/ui/IconTile.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import { computed, ref, watch } from 'vue'
-import { ChevronDown, ShieldAlert, ShieldCheck } from '@lucide/vue'
+import { ChevronDown, ShieldAlert } from '@lucide/vue'
 import { ApiError } from '@/lib/api'
 import { errorMessage } from '@/lib/utils'
 import { isPoliciesUnsupported, usePolicies } from '@/composables/usePolicies'
 import { effectLabel, type ScopedPolicy } from '@/lib/policies'
 
-// Read-only merge of realm and group policies, in the order they are evaluated; those that are off
-// wait in a fold. A change of `revision` reads them again.
+// The policies of the realm that a group's requests meet before its own, in the order they are evaluated
+// and read-only; those that are off wait in a fold. A change of `revision` reads them again.
 const props = defineProps<{ groupId?: string; revision?: number }>()
 
 const { getEffective } = usePolicies()
@@ -35,7 +35,7 @@ async function load() {
   try {
     const response = await getEffective(props.groupId)
     if (seq !== loadSeq) return
-    policies.value = response.policies
+    policies.value = response.policies.filter((policy) => policy.scope === 'realm')
   } catch (err) {
     if (seq !== loadSeq) return
     if (isPoliciesUnsupported(err)) unsupported.value = true
@@ -51,28 +51,28 @@ watch([() => props.groupId, () => props.revision], () => void load(), { immediat
 
 <template>
   <section v-if="!hidden && !unsupported">
-    <SectionHeading title="Active policies" :icon="ShieldCheck" :level="3" :count="policies.length ? String(lists.on.length) : undefined" info="Realm rules run first. The first denial stops the request." />
+    <SectionHeading title="Realm policies" :icon="ShieldAlert" :level="3" :count="policies.length ? `${lists.on.length} active` : undefined" info="Realm rules run first. The first denial stops the request." />
 
     <div v-if="loading && !policies.length" class="space-y-2">
       <Skeleton v-for="n in 2" :key="n" class="h-12 w-full" />
     </div>
     <ErrorPanel v-else-if="error" :message="error" @retry="load" />
-    <EmptyState v-else-if="!policies.length" compact :icon="ShieldCheck" title="No policies apply here" />
+    <EmptyState v-else-if="!policies.length" compact :icon="ShieldAlert" title="No realm policies" />
     <div v-else class="surface overflow-hidden">
-      <EmptyState v-if="!lists.on.length" compact bare :icon="ShieldCheck" title="No active policies" />
+      <EmptyState v-if="!lists.on.length" compact bare :icon="ShieldAlert" title="None active" />
       <template v-for="group in (['on', 'off'] as const)" :key="group">
         <component :is="group === 'off' ? 'details' : 'div'" v-if="lists[group].length" class="group/off border-border-subtle [*+&]:border-t">
-          <summary v-if="group === 'off'" class="flex cursor-pointer list-none items-center gap-2 px-5 py-3 text-sm font-medium text-foreground hover:bg-muted/40">
-            Off <span class="flex-1 font-normal tabular-nums text-muted-foreground">{{ lists.off.length }}</span><ChevronDown class="size-4 transition-transform group-open/off:rotate-180" aria-hidden="true" />
+          <summary v-if="group === 'off'" class="flex cursor-pointer list-none items-center gap-3 px-5 py-3 text-sm font-medium text-foreground hover:bg-muted/40">
+            <IconTile :icon="ShieldAlert" tone="muted" size="sm" /><span class="flex-1">{{ lists.off.length }} turned off</span><ChevronDown class="size-4 text-muted-foreground transition-transform group-open/off:rotate-180" aria-hidden="true" />
           </summary>
           <ul class="divide-y divide-border-subtle" :class="group === 'off' ? 'border-t border-border-subtle' : ''">
             <li v-for="(policy, index) in lists[group]" :key="`${policy.policy_id}-${index}`">
               <details class="group/policy">
                 <summary class="flex cursor-pointer list-none items-center gap-3 px-5 py-3 hover:bg-muted/40">
-                  <IconTile :icon="ShieldAlert" :tone="policy.enabled ? undefined : 'muted'" size="sm" class="self-start" />
+                  <IconTile :icon="ShieldAlert" :tone="policy.enabled ? undefined : 'muted'" size="sm" />
                   <span class="min-w-0 flex-1">
                     <span class="block text-sm font-medium" :class="policy.enabled ? 'text-foreground' : 'text-muted-foreground'">{{ policy.name }}</span>
-                    <span class="flex flex-wrap gap-x-4 type-secondary"><span>{{ effectLabel(policy) }}</span><span>{{ policy.scope === 'realm' ? 'Whole realm' : 'This group' }}</span></span>
+                    <span class="block type-secondary">{{ effectLabel(policy) }}</span>
                   </span>
                   <ChevronDown class="size-4 shrink-0 text-muted-foreground transition-transform group-open/policy:rotate-180" aria-hidden="true" />
                 </summary>

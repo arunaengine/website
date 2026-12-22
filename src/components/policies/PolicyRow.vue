@@ -20,7 +20,7 @@ import {
   type ValidatePolicyResponse,
 } from '@/lib/policies'
 
-const props = defineProps<{ policy: Policy; canAdmin: boolean; startOpen?: boolean; scope?: string }>()
+const props = defineProps<{ policy: Policy; canAdmin: boolean; startOpen?: boolean }>()
 const emit = defineEmits<{
   (e: 'update', policy: Policy): void
   (e: 'remove'): void
@@ -79,13 +79,13 @@ async function check() {
 <template>
   <div class="px-5 py-3">
     <div class="flex items-center gap-3">
-      <IconTile :icon="ShieldAlert" size="sm" class="self-start" />
+      <IconTile :icon="ShieldAlert" :tone="policy.enabled ? undefined : 'muted'" size="sm" />
       <div class="min-w-0 flex-1">
         <div class="flex flex-wrap items-center gap-x-3 gap-y-0.5">
           <span class="text-sm font-medium" :class="policy.enabled ? 'text-foreground' : 'text-muted-foreground'">{{ policy.name || 'Unnamed policy' }}</span>
           <Badge v-if="problems.length" state variant="warn" size="sm">Incomplete</Badge>
         </div>
-        <p class="flex flex-wrap gap-x-4 type-secondary"><span>{{ effectLabel(policy) }}</span><span v-if="scope">{{ scope }}</span></p>
+        <p class="type-secondary">{{ effectLabel(policy) }}</p>
       </div>
 
       <Switch
