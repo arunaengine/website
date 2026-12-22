@@ -1,7 +1,7 @@
 <script setup lang="ts">
-// Round bottom right button that opens the assistant panel, with a mark while no
-// provider can answer. Hidden until a provider is set up, while the panel or the assistant page shows the chat, and
-// while the assistant feature is off for the person's group or hidden by them.
+// Round bottom right button that opens the assistant panel, with a mark while no provider can
+// answer. Hidden until a provider is set up, while the panel or the assistant page shows the
+// chat, and while the assistant feature is off for the person's group or hidden by them.
 import { computed } from 'vue'
 import { Sparkles } from '@lucide/vue'
 import { assistantAvailable, assistantOpen, assistantPageOpen, assistantUnread, assistantWarning } from '@/composables/assistantState'
