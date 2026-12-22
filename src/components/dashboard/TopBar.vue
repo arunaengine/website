@@ -8,6 +8,7 @@ import DropdownMenuContent from '@/components/ui/DropdownMenuContent.vue'
 import DropdownMenuItem from '@/components/ui/DropdownMenuItem.vue'
 import DropdownMenuLabel from '@/components/ui/DropdownMenuLabel.vue'
 import DropdownMenuSeparator from '@/components/ui/DropdownMenuSeparator.vue'
+import AppLogo from '@/components/layout/AppLogo.vue'
 import ContextSwitcher from '@/components/layout/ContextSwitcher.vue'
 import NotificationBell from '@/components/dashboard/NotificationBell.vue'
 import SearchOverlay from '@/components/dashboard/SearchOverlay.vue'
@@ -107,6 +108,8 @@ async function handleSignOut() {
         <component :is="nodeMark.icon" class="size-3.5 shrink-0" :class="nodeMark.color" :data-tone="nodeTone" aria-hidden="true" />
         <span class="text-xs font-medium leading-none text-foreground">{{ nodeLabel }}</span>
       </RouterLink>
+      <!-- The sidebar holds the logo; a phone has no sidebar. -->
+      <RouterLink v-if="!desktop" :to="{ name: 'dashboard' }" class="shrink-0 rounded-md p-1 md:hidden" aria-label="Dashboard"><AppLogo variant="mark" :size="20" /></RouterLink>
       <ContextSwitcher />
 
       <SearchOverlay />

@@ -151,13 +151,8 @@ export function navTone(item: NavItem): TileTone {
   return TONES[item.to] ?? 'royal'
 }
 
-/** The icon of the open page wears the color of that page. */
-export const NAV_ICON: Partial<Record<TileTone, string>> = {
-  royal: '[&>svg]:text-tone-royal',
-  aqua: '[&>svg]:text-tone-aqua',
-  indigo: '[&>svg]:text-tone-indigo',
-  navy: '[&>svg]:text-tone-navy',
-}
+/** The icon of the open page is blue. */
+export const NAV_ICON = '[&>svg]:text-primary'
 
 /** The one row shape every sidebar entry wears, destinations and actions alike. */
 export function navRowClass(collapsed: boolean): string {

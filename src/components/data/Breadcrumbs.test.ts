@@ -8,6 +8,7 @@ const Slotted = (tag: string) => defineComponent({ inheritAttrs: false, setup: (
 const Breadcrumbs = compileClientComponent(new URL('./Breadcrumbs.vue', import.meta.url), {
   vue: VueRuntime,
   '@lucide/vue': new Proxy({}, { get: () => Empty }),
+  '@/components/ui/PathSign.vue': moduleDefault({ render: () => h('i', '/') }),
   '@/components/ui/DropdownMenu.vue': moduleDefault(Slotted('div')),
   '@/components/ui/DropdownMenuContent.vue': moduleDefault(Slotted('menu')),
   '@/components/ui/DropdownMenuItem.vue': moduleDefault(Slotted('li')),

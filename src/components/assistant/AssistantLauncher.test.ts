@@ -90,7 +90,7 @@ describe('AssistantLauncher', () => {
     const control = launcher(mounted.root)
     expect(String(control.props.class)).toContain('fixed')
     expect(String(control.props.class)).toContain('rounded-full')
-    expect(String(control.props.class)).toContain('md:right-6')
+    expect(String(control.props.class)).toContain('right-1.5')
     expect(String(control.props.class)).not.toContain('left-')
     expect('data-assistant-layer' in control.props).toBe(true)
     await click(control)

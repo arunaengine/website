@@ -4,8 +4,9 @@
 // A phone keeps the nearest parent, the title and the actions; the manual is in its More menu.
 import { computed, provide, type Component } from 'vue'
 import { RouterLink, useRoute, type RouteLocationRaw } from 'vue-router'
-import { ChevronLeft, ChevronRight } from '@lucide/vue'
+import { ChevronLeft } from '@lucide/vue'
 import DocsLink from '@/components/ui/DocsLink.vue'
+import PathSign from '@/components/ui/PathSign.vue'
 import IconTile, { type TileTone } from '@/components/ui/IconTile.vue'
 import { IN_PAGE_HEADER } from '@/components/ui/pageHeader'
 import { navEntries, navItemActive, navTone, type NavItem } from '@/components/layout/nav'
@@ -56,12 +57,6 @@ const parents = computed(() => [...(section.value ? [section.value] : []), ...pr
       cn('relative overflow-hidden border-b border-border-subtle bg-background/70 backdrop-blur', $props.class)
     "
   >
-    <!-- The landing hero's grid and wash, dimmed to a page accent. -->
-    <div
-      aria-hidden="true"
-      class="grid-faint pointer-events-none absolute inset-0 opacity-60 [mask-image:radial-gradient(ellipse_at_50%_0%,black_20%,transparent_75%)]"
-    />
-    <div aria-hidden="true" class="wash-header pointer-events-none absolute inset-0" />
     <div :class="cn('w-full px-4 sm:px-6 relative flex items-center gap-3 py-4 sm:gap-4 sm:py-5', contentClass)">
       <slot name="leading"><IconTile v-if="tile" :icon="tile" :tone="tone ?? (navItem ? navTone(navItem) : undefined)" size="xl" class="self-start" :class="description || $slots.description || parents.length ? 'sm:mt-0.5' : ''" /></slot>
       <div class="flex min-w-0 flex-1 flex-col gap-1">
@@ -73,7 +68,7 @@ const parents = computed(() => [...(section.value ? [section.value] : []), ...pr
           :class="index < parents.length - 1 ? 'max-sm:hidden' : ''"
         >
           <ChevronLeft class="size-3.5 shrink-0" :class="index ? 'sm:hidden' : ''" aria-hidden="true" />
-          <ChevronRight v-if="index" class="size-3.5 shrink-0 max-sm:hidden" aria-hidden="true" />
+          <PathSign v-if="index" class="mx-0.5 max-sm:hidden" />
           <RouterLink v-if="crumb.to" :to="crumb.to" class="truncate hover:text-foreground hover:underline">{{ crumb.label }}</RouterLink>
           <span v-else class="truncate">{{ crumb.label }}</span>
         </span>

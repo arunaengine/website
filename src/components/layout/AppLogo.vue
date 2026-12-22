@@ -11,8 +11,8 @@ const props = withDefaults(
   defineProps<{
     /** Rendered height of the mark in px */
     size?: number
-    /** 'lockup' = icon + ARUNA wordmark image · 'icon' = wave mark only */
-    variant?: 'lockup' | 'icon'
+    /** 'lockup' = icon + ARUNA wordmark image · 'icon' = wave mark only · 'mark' = the same without its margin */
+    variant?: 'lockup' | 'icon' | 'mark'
     subtitle?: string
     class?: string
   }>(),
@@ -26,7 +26,7 @@ const props = withDefaults(
 const { isDark } = useTheme()
 
 const src = computed(() => {
-  if (props.variant === 'icon') return iconMark
+  if (props.variant !== 'lockup') return iconMark
   return isDark.value ? lockupWhite : lockup
 })
 
@@ -37,7 +37,11 @@ const width = computed(() =>
 </script>
 
 <template>
-  <div :class="['flex flex-col items-start', $props.class]">
+  <!-- The bands fill 75 by 43 percent of the square file; the box shows only them. -->
+  <span v-if="variant === 'mark'" class="relative block shrink-0 overflow-hidden" :class="$props.class" :style="{ height: `${size}px`, width: `${size * 1.745}px` }">
+    <img :src="src" alt="Aruna" class="absolute max-w-none select-none" :style="{ width: `${size * 2.342}px`, left: `${size * -0.341}px`, top: `${size * -0.622}px` }" draggable="false" />
+  </span>
+  <div v-else :class="['flex flex-col items-start', $props.class]">
     <img
       :src="src"
       :height="size"

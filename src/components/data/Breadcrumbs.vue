@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PathSign from '@/components/ui/PathSign.vue'
 import DropdownMenu from '@/components/ui/DropdownMenu.vue'
 import DropdownMenuContent from '@/components/ui/DropdownMenuContent.vue'
 import DropdownMenuItem from '@/components/ui/DropdownMenuItem.vue'
@@ -31,7 +32,7 @@ const shown = computed(() => crumbs.value.slice(-2))
       @click="emit('navigate', '')"
     >{{ bucket }}</button>
     <template v-if="hidden.length">
-      <span aria-hidden="true">/</span>
+      <PathSign />
       <DropdownMenu>
         <DropdownMenuTrigger as-child>
           <button type="button" class="shrink-0 px-0.5 text-primary hover:underline" :title="hidden.map((crumb) => crumb.name).join(' / ')" aria-label="Show the folders between">…</button>
@@ -44,7 +45,7 @@ const shown = computed(() => crumbs.value.slice(-2))
       </DropdownMenu>
     </template>
     <template v-for="(crumb, index) in shown" :key="crumb.path">
-      <span aria-hidden="true">/</span>
+      <PathSign />
       <span v-if="index === shown.length - 1" class="truncate text-foreground" aria-current="page" :title="crumb.name">{{ crumb.name }}</span>
       <button v-else type="button" class="min-w-0 truncate text-primary hover:underline" :title="crumb.name" @click="emit('navigate', crumb.path)">
         {{ crumb.name }}

@@ -96,7 +96,7 @@ function toggle() {
               :class="[
                 navRowClass(collapsed),
                 isActive(item)
-                  ? ['nav-current !font-semibold text-foreground', NAV_ICON[navTone(item)]]
+                  ? ['nav-current !font-semibold text-foreground', NAV_ICON]
                   : 'text-muted-foreground hover:bg-foreground/[0.04] hover:text-foreground',
               ]"
             >
