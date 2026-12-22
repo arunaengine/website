@@ -113,6 +113,8 @@ const pinnedVersion = ref<string | null>(null)
 let headSeq = 0
 
 const remote = computed(() => Boolean(props.nodeId))
+// The name stands above, so the line below it names the folder that holds the file.
+const parentPath = computed(() => `${props.bucket}/${props.objectKey.replace(/[^/]*\/?$/, '')}`)
 // The same download as a row of the data browser: through the caller's key when the bucket is locked.
 const downloadError = ref<string | null>(null)
 const downloadTarget = computed(() => ({ key: props.objectKey, name: props.name || props.objectKey.split('/').pop() || props.objectKey, size: props.size }))
@@ -377,7 +379,7 @@ const generalItems = computed<Detail[]>(() => [
         {{ props.name || props.objectKey || 'File' }}
       </DialogTitle>
       <p class="mt-0.5 font-mono text-xs text-muted-foreground">
-        <span class="[overflow-wrap:anywhere]"><template v-for="(part, index) in urlSegments(`${props.bucket}/${props.objectKey}`)" :key="index"><wbr v-if="index" />{{ part }}</template></span>
+        <span class="[overflow-wrap:anywhere]"><template v-for="(part, index) in urlSegments(parentPath)" :key="index"><wbr v-if="index" />{{ part }}</template></span>
       </p>
       </div>
       </div>

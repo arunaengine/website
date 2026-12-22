@@ -40,6 +40,7 @@ const component = compileClientComponent(new URL('./FileOrigin.vue', import.meta
   ),
   '@/composables/useAruna': { useAruna: () => ({ realmInfo: ref({ realm_id: 'realm1' }), getRun, sessionEpoch: ref(1) }) },
   '@/lib/contentIdentity': ContentIdentity,
+  '@/components/ui/DetailList.vue': moduleDefault(compileClientComponent(new URL('../ui/DetailList.vue', import.meta.url), { vue: VueRuntime })),
   '@/components/ui/Spinner.vue': moduleDefault(defineComponent(() => () => h('i'))),
   '@/composables/useS3': { useS3: () => ({ downloadUrl }), s3ErrorMessage: (cause: unknown) => String(cause) },
   '@/composables/useDatabases': { useDatabases: () => ({ rows: ref([]) }) },
@@ -84,7 +85,7 @@ describe('file origin', () => {
     await flush()
 
     expect(resolveUsers).toHaveBeenCalledWith(['01M69K804AA1JFYFDKPZJ69ZVN'])
-    expect(content(root)).toContain('origin line Ada Lovelace')
+    expect(content(root)).toContain('Uploaded byAda Lovelace')
   })
 
   it('shows no id for a bucket on one node, and says when nothing was recorded', async () => {
@@ -92,7 +93,7 @@ describe('file origin', () => {
     const root = await render()
 
     expect(content(root)).not.toContain('global id')
-    expect(content(root)).toContain('Not recorded for this version.')
+    expect(content(root)).toContain('Not recorded for this version')
   })
 
   it('shows nothing when the node has no origin route', async () => {
@@ -170,17 +171,17 @@ describe('file origin run', () => {
     await flush()
 
     expect(resolveUsers).toHaveBeenCalledWith(['u1', 'u7'])
-    expect(content(root)).toContain('Started by Ada Lovelace')
+    expect(content(root)).toContain('Started byAda Lovelace')
   })
 
-  it('keeps the run id line when the run cannot be read', async () => {
+  it('keeps the run id when the run cannot be read', async () => {
     state.value = 'ready'
     getRun.mockRejectedValueOnce(new Error('403'))
     origin.value = response({ origin: { kind: 'job', run_id: 'r2' } })
     const root = await render()
     await flush()
 
-    expect(content(root)).toContain('origin line')
-    expect(content(root)).not.toContain('Written by')
+    expect(content(root)).toContain('Written byRun r2')
+    expect(element(root, (node) => content(node) === 'r2').tag).toBe('span')
   })
 })
