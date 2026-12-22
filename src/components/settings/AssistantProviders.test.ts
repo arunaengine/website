@@ -168,9 +168,9 @@ describe('AssistantProviders', () => {
     expect(text).toContain('Needs key')
     expect(text).toContain('Default')
     // The row shows where the credential is kept: this session, sealed on the node, or the node's own.
-    expect(text).toContain('Key: this browser session')
-    expect(text).toContain('Key: sealed on this node')
-    expect(text).toContain('Key: node')
+    expect(text).toContain('Key in this browser session')
+    expect(text).toContain('Key sealed on this node')
+    expect(text).toContain('Node key')
   })
 
   it('moves a session key to the node once the passphrase exists', async () => {

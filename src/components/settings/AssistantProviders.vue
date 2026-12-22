@@ -32,7 +32,7 @@ import { apiBaseUrl, authToken } from '@/composables/aruna/state'
 import { CENTRAL_PROVIDER_ID, testAssistantProvider, type AssistantProvider } from '@/lib/api'
 import { toneVariant } from '@/lib/stateBadge'
 import { errorMessage } from '@/lib/utils'
-import { Check, HardDrive, Lock, MoreHorizontal, Pencil, Plug2, Plus, Server, Sparkles, Star, Trash2 } from '@lucide/vue'
+import { Check, HardDrive, MoreHorizontal, Pencil, Plug2, Plus, Server, Sparkles, Star, Trash2 } from '@lucide/vue'
 
 const props = defineProps<{ revision?: number }>()
 const { currentUser, sessionEpoch } = useAruna()
@@ -107,9 +107,9 @@ function kindTitle(provider: AssistantProvider): string {
 
 function where(provider: AssistantProvider): string {
   const storage = storageOf(provider.provider_id)
-  if (storage === 'session') return 'this browser session'
-  if (provider.provider_id === CENTRAL_PROVIDER_ID) return 'realm'
-  return storage === 'node' ? 'sealed on this node' : 'node'
+  if (storage === 'session') return 'Key in this browser session'
+  if (provider.provider_id === CENTRAL_PROVIDER_ID) return 'Realm key'
+  return storage === 'node' ? 'Key sealed on this node' : 'Node key'
 }
 
 async function moveTo(providerId: string, storage: ProviderStorage) {
@@ -180,7 +180,7 @@ async function confirmRemove() {
       <template #actions>
         <!-- Where the sections stand at the side, the vault is one of them. -->
         <Button v-if="nodeKeeps" variant="outline" size="sm" class="lg:hidden" as-child>
-          <RouterLink :to="{ name: 'settings', query: { tab: 'keys' } }"><Lock class="size-3.5" /> Vault</RouterLink>
+          <RouterLink :to="{ name: 'settings', query: { tab: 'keys' } }">Vault</RouterLink>
         </Button>
         <Button size="sm" :disabled="!currentUser" @click="add">
           <Plus class="size-3.5" /> Add provider
@@ -223,7 +223,7 @@ async function confirmRemove() {
                 <span v-if="provider.provider_id === defaultId" class="text-xs text-muted-foreground">Default</span>
               </div>
               <p class="flex flex-wrap gap-x-4 type-secondary">
-                <span>Model: {{ provider.default_model || 'None chosen' }}</span><span>Key: {{ where(provider) }}</span>
+                <span>Model: {{ provider.default_model || 'None chosen' }}</span><span>{{ where(provider) }}</span>
               </p>
             </div>
             <Spinner v-if="testingId === provider.provider_id" label="Testing the provider" class="max-sm:order-last max-sm:col-start-2" />
