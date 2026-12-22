@@ -154,7 +154,7 @@ async function studioProblems(session) {
     if ((await strip.getAttribute('aria-expanded')) !== 'true') await strip.click()
     const count = async () => (await page.locator('section[aria-label="Problems"]').innerText()).split('neither is a kind of the other').length - 1
     const local = await count()
-    await page.getByRole('button', { name: /^Check$/ }).click()
+    await page.getByRole('button', { name: /^Check\b/ }).click()
     await session.settle()
     const checked = await count()
     const text = await page.locator('section[aria-label="Problems"]').innerText()
@@ -224,10 +224,14 @@ async function inputForm(session) {
   await act(session, 'the input form chooses formats by name and shows them as pills', async () => {
     await page.locator('[data-input="reads"]').getByRole('button', { name: 'Configure' }).click()
     const form = page.getByRole('dialog')
+    // The usual formats open with the search box; "All formats" pages the node's whole list.
+    const search = form.getByRole('searchbox', { name: 'Search formats' })
+    await search.click()
+    await form.getByRole('button', { name: 'All formats' }).click()
     const paged = await seen(form.getByRole('button', { name: 'Next' }))
-    await form.getByRole('textbox', { name: 'Search formats' }).fill('fastq')
+    await search.fill('fastq')
     await form.getByRole('button', { name: 'Add FASTQ', exact: true }).click()
-    await form.getByRole('textbox', { name: 'Search formats' }).fill('fasta')
+    await search.fill('fasta')
     await form.getByRole('button', { name: 'Add FASTA', exact: true }).click()
     const shown = await form.locator('[data-format]').allInnerTexts()
     await form.getByRole('button', { name: 'Done' }).click()
@@ -259,8 +263,8 @@ async function knownFormats(session) {
   const variants = list.items.find((entry) => entry.name === 'Variant calls')
   await open(session, `/app/compute/workflows/${variants.workflow_id}`)
   await act(session, 'the FASTA reference wired into a GTF port is judged on the workflow page, never Unchecked', async () => {
-    const wire = page.locator('.vue-flow__edge[data-id^="input:reference/"]')
-    await wire.first().waitFor()
+    const wire = page.locator('.vue-flow__edge[data-id^="input:reference->"]')
+    await wire.first().waitFor({ state: 'attached' })
     const classes = (await wire.first().getAttribute('class')) ?? ''
     return (classes.includes('is-bad') && !classes.includes('is-unknown')) || (console.log(`  wire ${classes}`), false)
   })
@@ -280,7 +284,7 @@ async function knownFormats(session) {
     await page.mouse.up()
     await session.settle()
     const before = (await page.locator('.vue-flow__edge[data-id^="fastp/report->"]').getAttribute('class')) ?? ''
-    await page.getByRole('button', { name: /^Check$/ }).click()
+    await page.getByRole('button', { name: /^Check\b/ }).click()
     await session.settle()
     const strip = page.getByRole('button', { name: /^Problems/ })
     if ((await strip.getAttribute('aria-expanded')) !== 'true') await strip.click()
@@ -290,32 +294,35 @@ async function knownFormats(session) {
 }
 
 /**
- * Split view refits the workflow into its narrower pane, never below 50 %: Read quality is too wide
- * for that at 1440 by 1200 (a full fit needs 16 %), so its start shows at 50 %.
+ * Split view refits the workflow into its narrower pane at a readable size, between 86 and 100 %:
+ * the graph folds, so every card of Read quality keeps within the pane at 1440 by 1200.
  */
 async function splitFit(session) {
   const { page } = session
   const list = await (await fetch(`${base}/api/v1/compute/workflows?group_id=${plant}`, { headers: { Authorization: session.token } })).json()
   const quality = list.items.find((entry) => entry.name === 'Read quality')
   await open(session, `/app/compute/workflows/${quality.workflow_id}/edit`)
-  await act(session, 'after switching to Split Read quality shows its start at 50%, and Visual goes back to the size before', async () => {
+  await act(session, 'after switching to Split Read quality shows whole at a readable size, and Visual goes back to the size before', async () => {
     await page.locator('.vue-flow__node').first().waitFor()
     await session.settle()
-    const pane = page.locator('.vue-flow').first()
-    const percent = () => page.getByText(/^\d+%$/).first().innerText()
+    const percent = () => page.locator('[data-zoom]').first().innerText()
     const whole = await percent()
+    const width = (await page.locator('.vue-flow').first().boundingBox()).width
     const mode = (name) => page.getByRole('radio', { name }).or(page.getByRole('tab', { name })).or(page.getByRole('button', { name, exact: true })).first()
     await mode('Split').click()
     await session.settle()
     // The fit follows the pane's new width on the next frames.
-    await page.getByText('50%', { exact: true }).first().waitFor()
-    const box = await pane.boundingBox()
-    const start = await page.locator('[data-trigger]').first().boundingBox()
-    const inside = Boolean(start) && start.x >= box.x && start.x - box.x < 80 && start.x + start.width <= box.x + box.width && start.y >= box.y && start.y + start.height <= box.y + box.height
+    const fits = await page.waitForFunction((before) => {
+      const pane = document.querySelector('.vue-flow').getBoundingClientRect()
+      const cards = [...document.querySelectorAll('.vue-flow__node')].map((card) => card.getBoundingClientRect())
+      const trigger = document.querySelector('[data-trigger]')?.getBoundingClientRect()
+      return pane.width < before && trigger && trigger.top >= pane.top && trigger.bottom <= pane.bottom && cards.every((card) => card.left >= pane.left && card.right <= pane.right)
+    }, width).then(() => true, () => false)
+    const size = parseInt(await percent(), 10)
     await mode('Visual').click()
     await session.settle()
-    const back = await page.getByText(whole, { exact: true }).first().waitFor().then(() => true, () => false)
-    return (inside && back) || (console.log(`  start ${JSON.stringify(start)} in ${JSON.stringify(box)}, back to ${whole} ${back}`), false)
+    const back = await page.locator('[data-zoom]', { hasText: whole }).first().waitFor().then(() => true, () => false)
+    return (fits && size >= 86 && size <= 100 && back) || (console.log(`  fits ${fits} at ${size}%, back to ${whole} ${back}`), false)
   })
 }
 
@@ -357,6 +364,8 @@ async function storedWorkflows(session, groups) {
       continue
     }
     await session.settle()
+    // The node checks the tools a moment after the page opened; its answer is what counts.
+    if (entry.path.includes('/workflows/')) await section.getByText(/Checked on the node|Node check passed/).first().waitFor()
     // The bar counts errors and warnings, and says the check passed without any.
     const counts = (await section.locator('span', { hasText: /^\d+ (errors?|warnings?)$/ }).allInnerTexts()).join(' ')
     if (counts || !(await section.locator('[data-no-problems]').count())) {
@@ -364,7 +373,9 @@ async function storedWorkflows(session, groups) {
       if ((await strip.getAttribute('aria-expanded')) !== 'true') await strip.click()
       const text = `${entry.group} / ${entry.name}: ${(await section.innerText()).replace(/\s+/g, ' ').slice(0, 400)}`
       // Variant calls is seeded on purpose with a tool the catalog does not hold (examples.ts).
-      if (entry.name === 'Variant calls') console.log(`  as seeded, ${text}`)
+      // Soil amplicons is seeded with one rule that runs nothing (examples.ts).
+      const amplicons = entry.name === 'Soil amplicons' && counts === '1 warning' && text.includes('Rule plot has no shell, run, script or wrapper.')
+      if (entry.name === 'Variant calls' || amplicons) console.log(`  as seeded, ${text}`)
       else shown.push(text)
     }
   }
@@ -424,7 +435,8 @@ async function bucketPage(session) {
     return (await tail.innerText()) === 'images-2' && whole
   })
   await act(session, 'without a key of the node the bucket page names no count of retained writes', async () => (await page.locator('[data-retained]').count()) === 0)
-  await page.getByRole('button', { name: 'Mount as folder' }).click()
+  await page.getByRole('button', { name: 'More for this bucket' }).click()
+  await page.getByRole('menuitem', { name: 'Mount as folder' }).click()
   const mount = dialog(session, /Mount as folder/)
   await session.settle()
   await act(session, 'a key and a Linux computer are made from Mount as folder', async () => {
@@ -437,8 +449,8 @@ async function bucketPage(session) {
     await made.waitFor({ state: 'detached' })
     await session.settle()
     await mount.getByRole('button', { name: 'Linux', exact: true }).click()
-    await mount.getByRole('button', { name: /Enroll computer/ }).click()
-    const enroll = dialog(session, /Enroll computer/)
+    await mount.getByRole('button', { name: /Enroll (a )?computer/ }).click()
+    const enroll = dialog(session, /Enroll (a )?computer/)
     const key = await computerKey(await enroll.innerText())
     await enroll.getByLabel('Certificate').fill(key.pem)
     await enroll.getByLabel('Signature').fill(key.proof)
@@ -471,8 +483,11 @@ async function accessNarrow(browser) {
     const inside = await page.locator('table.data-table-stack').evaluateAll((tables) => tables.filter((table) => table.scrollWidth > table.parentElement.clientWidth + 1).length)
     const revoke = page.getByRole('button', { name: /Revoke/ }).first()
     const box = await revoke.boundingBox()
-    const labels = await page.locator('td[data-label="Access key"]').count()
-    return (!wide && inside === 0 && box && box.x + box.width <= 390 && labels > 0) || (console.log(`  page wider ${wide}, tables wider ${inside}, labels ${labels}`), false)
+    const keys = page.locator('section[aria-labelledby="s3-keys-heading"]')
+    const fits = await keys.locator('table').evaluate((table) => table.scrollWidth <= table.parentElement.clientWidth + 1)
+    const lines = await keys.locator('tbody tr td:first-child').allInnerTexts()
+    const facts = lines.length > 0 && lines.every((line) => /Key|Temporary/.test(line) && /Giessen|Marburg|Frankfurt/.test(line))
+    return (!wide && inside === 0 && fits && box && box.x + box.width <= 390 && facts) || (console.log(`  page wider ${wide}, tables wider ${inside}, keys fit ${fits}, rows ${JSON.stringify(lines).slice(0, 200)}`), false)
   })
   await act(session, 'enrolled computers and mounts show the computer ID shortened in the middle', async () => {
     const computers = await page.locator('td[data-label="Computer"]').allInnerTexts()
