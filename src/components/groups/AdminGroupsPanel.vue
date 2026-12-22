@@ -85,6 +85,7 @@ function sortValue(group: GroupStatistics, key: SortKey): number | string {
   return group[key]
 }
 
+const mostStored = computed(() => Math.max(1, ...(groups.value ?? []).map((group) => group.logical_bytes)))
 const rows = computed(() => {
   const list = [...(groups.value ?? [])]
   const key = sortKey.value
@@ -170,7 +171,9 @@ function onDeleted() {
             <td class="num last:pr-5! max-sm:hidden">{{ formatNumber(group.members) }}</td>
             <td class="num last:pr-5! max-sm:hidden">{{ formatNumber(group.admins) }}</td>
             <td class="num last:pr-5! max-sm:hidden">{{ formatNumber(group.distinct_buckets ?? group.buckets) }}</td>
-            <td class="num last:pr-5! max-sm:hidden">{{ formatBinary(group.logical_bytes) }}</td>
+            <td class="num last:pr-5! max-sm:hidden">
+              <span class="flex items-center justify-end gap-3"><span class="w-20 max-xl:hidden" aria-hidden="true"><span v-if="group.logical_bytes" class="bar-cut block h-1.5 min-w-1.5 bg-mark-royal" :style="{ width: `${(100 * group.logical_bytes) / mostStored}%` }" /></span><span class="min-w-16">{{ formatBinary(group.logical_bytes) }}</span></span>
+            </td>
             <td class="num last:pr-5! max-sm:hidden">{{ formatBinary(group.referenced_bytes) }}</td>
             <td class="num last:pr-5! max-sm:hidden">{{ formatNumber(group.objects) }}</td>
             <td class="text-[13px] max-sm:hidden sm:min-w-32">
