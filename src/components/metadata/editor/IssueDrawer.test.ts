@@ -1,6 +1,6 @@
 import * as VueRuntime from 'vue'
 import { defineComponent, h } from 'vue'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import {
   button,
   click,
@@ -79,12 +79,24 @@ describe('IssueDrawer', () => {
       },
     })
 
-    expect(content(mounted.root)).toContain('1 rejected by the node')
+    expect(content(mounted.root)).toContain('1 open issue')
     await click(element(mounted.root, (node) => node.props['aria-expanded'] !== undefined))
     expect(content(mounted.root)).toContain('Bad request')
     await click(element(mounted.root, (node) => node.tag === 'button' && content(node).trim() === 'Open'))
     expect(jumps).toEqual(['./'])
     mounted.app.unmount()
+  })
+
+  it('steps to the next open issue, which a fresh draft does not offer', async () => {
+    const steps = vi.fn()
+    const issues = Editor.liveIssues(seeded())
+    const mounted = await mountApp(IssueDrawer, { props: { draft: seeded(), issues, onNext: steps } })
+    await click(button(mounted.root, 'Next'))
+    expect(steps).toHaveBeenCalledTimes(1)
+    mounted.app.unmount()
+    const fresh = await mountApp(IssueDrawer, { props: { draft: seeded(), issues, calm: true } })
+    expect(() => button(fresh.root, 'Next')).toThrow()
+    fresh.app.unmount()
   })
 
   it('says so when a dataset has no issues', async () => {

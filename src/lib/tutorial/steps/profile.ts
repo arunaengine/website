@@ -108,7 +108,7 @@ export const profileTutorialSteps: TutorialStep[] = [
     target: 'dataset-description',
     title: 'Say what it contains',
     advanceOn: 'next',
-    body: 'Describe the dataset. Once the editor\'s own checks are answered the draft is worth sending to the node, and the check below starts running on every edit.',
+    body: 'Describe the dataset. Once the editor\'s own checks are answered the draft is worth sending to the node, and the check in the bar starts running on every edit.',
   },
   {
     id: 'rejected',
@@ -132,7 +132,7 @@ export const profileTutorialSteps: TutorialStep[] = [
     target: 'dataset-check',
     title: 'Accepted',
     advanceOn: 'next',
-    body: 'With every required value answered the draft goes to the node, and the panel names the profile it was found valid against. Only a refusal blocks the save; advisory findings never do.',
+    body: 'With every required value answered the draft goes to the node, and the bar names the profile it was found valid against. Only a refusal blocks the save; advisory findings never do.',
   },
   {
     id: 'save',

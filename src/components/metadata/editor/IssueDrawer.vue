@@ -19,7 +19,7 @@ import { ChevronDown, ChevronUp, CircleCheck } from '@lucide/vue'
 // default slot holds the save action at the end of the bar.
 const props = defineProps<{ draft: CrateDraft; issues: LiveIssue[]; nodeIssues?: CheckIssue[]; calm?: boolean }>()
 /** `issue`: the key of the entry, so the page can go to its field. */
-const emit = defineEmits<{ (e: 'jump', entityId: string, issue?: string): void }>()
+const emit = defineEmits<{ (e: 'jump', entityId: string, issue?: string): void; (e: 'next'): void }>()
 
 type Tone = 'error' | 'warning' | 'rejected' | 'advisory'
 
@@ -101,7 +101,7 @@ function jump(entityId: string, issue?: string) {
 
 <template>
   <!-- On a phone it stands on the bottom bar; at the right it leaves room for the assistant button. -->
-  <section class="sticky bottom-[calc(3.5625rem+max(env(safe-area-inset-bottom),0.5rem))] z-20 border-t border-border-subtle bg-background/95 backdrop-blur md:bottom-0">
+  <section class="sticky mt-auto bottom-[calc(3.5625rem+max(env(safe-area-inset-bottom),0.5rem))] z-20 border-t border-border-subtle bg-background/95 backdrop-blur md:bottom-0">
     <div v-if="expanded" class="w-full px-4 sm:px-6 max-h-48 overflow-y-auto py-3 md:max-h-64">
       <div v-for="group in groups" :key="group.entityId" class="border-b border-border-subtle py-2 last:border-0">
         <div class="flex items-center gap-3">
@@ -135,11 +135,12 @@ function jump(entityId: string, issue?: string) {
           <ChevronUp v-else class="h-3.5 w-3.5" />
           {{ summary }}
         </button>
-        <Badge v-if="counts.rejected" variant="destructive" size="sm">{{ counts.rejected }} rejected by the node</Badge>
+        <Button v-if="issues.length && !calm" variant="ghost" size="sm" class="h-7 px-2 text-primary" title="Go to the next open issue" @click="emit('next')">Next</Button>
       </template>
       <span v-else class="inline-flex items-center gap-1.5 text-xs font-medium text-foreground">
         <CircleCheck class="h-3.5 w-3.5 text-status-ok" /> {{ summary }}
       </span>
+      <slot name="status" />
       <span class="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-2"><slot /></span>
     </div>
   </section>

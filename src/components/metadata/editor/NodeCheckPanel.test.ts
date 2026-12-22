@@ -6,34 +6,24 @@ import {
   click,
   compileClientComponent,
   content,
-  element,
   moduleDefault,
   mountApp,
-  nodes,
 } from '@/test/clientRender'
 import * as Issues from '@/lib/crate/issues'
 import * as Editor from '@/lib/crate/editor'
-import * as Utils from '@/lib/utils'
 import type { ProfileValidationPreviewResponse } from '@/lib/api'
 
 const ButtonStub = defineComponent((_, { attrs, slots }) => () => h('button', attrs, slots.default?.()))
-const BadgeStub = defineComponent((_, { attrs, slots }) => () => h('span', attrs, slots.default?.()))
-const NoticeStub = defineComponent((_, { attrs, slots }) => () => h('div', attrs, slots.default?.()))
 const IconStub = defineComponent((_, { attrs }) => () => h('i', attrs))
 const EmptyStub = defineComponent(() => () => null)
 
 const NodeCheckPanel = compileClientComponent(new URL('./NodeCheckPanel.vue', import.meta.url), {
-  '@/components/ui/SectionHeading.vue': moduleDefault(defineComponent({ props: { title: String }, setup: (props, { slots }) => () => h('header', [h('h2', props.title), slots.actions?.()]) })),
   vue: VueRuntime,
   '@lucide/vue': new Proxy({}, { get: () => IconStub }),
   '@/components/ui/Button.vue': moduleDefault(ButtonStub),
-  '@/components/ui/Badge.vue': moduleDefault(BadgeStub),
-  '@/components/ui/Notice.vue': moduleDefault(NoticeStub),
   '@/components/ui/Spinner.vue': moduleDefault(EmptyStub),
-  '@/components/ui/CopyButton.vue': moduleDefault(EmptyStub),
   '@/lib/crate/issues': Issues,
   '@/lib/crate/editor': Editor,
-  '@/lib/utils': Utils,
 })
 
 function draft() {
@@ -63,7 +53,7 @@ describe('NodeCheckPanel', () => {
   it('waits for an explicit run before it says anything', async () => {
     const mounted = await mount({})
 
-    expect(content(mounted.root)).toContain('Unchecked until save')
+    expect(content(mounted.root)).toContain('Not checked')
     expect(button(mounted.root, 'Validate')).toBeDefined()
     mounted.app.unmount()
   })
@@ -71,7 +61,7 @@ describe('NodeCheckPanel', () => {
   it('reports an accepted draft without a profile', async () => {
     const mounted = await mount({ previewResult: verdict() })
 
-    expect(content(mounted.root)).toContain('Structure valid. No profile chosen.')
+    expect(content(mounted.root)).toContain('Structure valid')
     expect(content(mounted.root)).not.toContain('would reject')
     mounted.app.unmount()
   })
@@ -99,78 +89,26 @@ describe('NodeCheckPanel', () => {
     mounted.app.unmount()
   })
 
-  it('groups the problems per entity with the advisory ones last', async () => {
-    const person = Editor.addEntity(draft(), { type: 'Person', name: 'Ada Example' })
+  it('counts what the node would reject, without its advice', async () => {
+    const violation = (message: string) => ({ code: 'missing', message, entity_id: './', pointer: null })
+    const advice = { code: 'advice', severity: 'warning' as const, rule: 'sh:minCount', message: 'An affiliation is recommended.', focus_node: './', completeness: 'complete' as const }
     const mounted = await mount({
-      draft: person.draft,
-      previewResult: verdict({
-        accepted: false,
-        state: 'invalid',
-        structural_violations: [{ code: 'missing', message: 'A required value is missing.', entity_id: './', pointer: null }],
-        findings: [{
-          code: 'advice',
-          severity: 'warning',
-          rule: 'sh:minCount',
-          message: 'An affiliation is recommended.',
-          focus_node: '#ada-example',
-          completeness: 'complete',
-        }],
-      }),
+      previewResult: verdict({ accepted: false, state: 'invalid', structural_violations: [violation('A required value is missing.'), violation('A license is missing.')], findings: [advice] }),
     })
-    const text = content(mounted.root)
-
-    expect(text).toContain('The node would reject this dataset: 1 problem')
-    expect(text).toContain('Example dataset')
-    expect(text).toContain('Ada Example')
-    expect(text).toContain('Advisory')
-    expect(text.indexOf('A required value is missing.')).toBeLessThan(text.indexOf('An affiliation is recommended.'))
+    expect(content(mounted.root)).toContain('The node would reject this dataset: 2 problems')
     mounted.app.unmount()
-  })
 
-  it('attaches a finding on the scratch graph to the dataset', async () => {
-    const mounted = await mount({
-      previewResult: verdict({
-        accepted: false,
-        state: 'invalid',
-        structural_violations: [{
-          code: 'missing_required_property',
-          message: `missing required property \`schema:description\` on entity \`${Issues.VALIDATION_GRAPH_IRI}\``,
-          entity_id: Issues.VALIDATION_GRAPH_IRI,
-          pointer: '/@graph/0',
-        }],
-      }),
-    })
-    const text = content(mounted.root)
-
-    expect(text).toContain('Example dataset')
-    expect(text).toContain('Missing required property: description')
-    expect(text).not.toContain('craqle.invalid')
-    expect(button(mounted.root, 'Open dataset')).toBeDefined()
-    mounted.app.unmount()
-  })
-
-  it('keeps the raw id of an entity the draft does not carry', async () => {
-    const mounted = await mount({
-      previewResult: verdict({
-        accepted: false,
-        state: 'invalid',
-        structural_violations: [{
-          code: 'missing_required_property',
-          message: 'missing required property `schema:name` on entity `https://orcid.org/0000-0002`',
-          entity_id: 'https://orcid.org/0000-0002',
-          pointer: null,
-        }],
-      }),
-    })
-
-    expect(element(mounted.root, (node) => node.props.title === 'https://orcid.org/0000-0002')).toBeDefined()
-    mounted.app.unmount()
+    // A refusal without a finding of its own is still a problem.
+    const bare = await mount({ previewResult: verdict({ accepted: false, state: 'invalid' }) })
+    expect(content(bare.root)).toContain('1 problem')
+    bare.app.unmount()
   })
 
   it('explains a run that could not happen', async () => {
     const mounted = await mount({ previewUnavailable: true })
 
     expect(content(mounted.root)).toContain('Could not validate: Draft validation unavailable here')
+    expect(() => button(mounted.root, 'Validate')).toThrow()
     mounted.app.unmount()
   })
 
@@ -189,7 +127,7 @@ describe('NodeCheckPanel', () => {
     const mounted = await mount({ previewError: 'Validator unavailable.', onPreview: retry })
 
     expect(content(mounted.root)).toContain('Could not validate: Validator unavailable.')
-    await click(element(mounted.root, (node) => node.props.variant === 'link' && content(node).trim() === 'Validate again'))
+    await click(button(mounted.root, 'Validate again'))
     expect(retry).toHaveBeenCalledTimes(1)
     mounted.app.unmount()
   })

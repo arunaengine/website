@@ -267,8 +267,11 @@ const DrawerStub = defineComponent({
     issues: { type: Array, default: () => [] },
     nodeIssues: { type: Array, default: () => [] },
   },
-  setup: (props, { slots }) => () => h('div', [
+  emits: ['next'],
+  setup: (props, { emit, slots }) => () => h('div', [
+    slots.status?.(),
     slots.default?.(),
+    h('button', { onClick: () => emit('next') }, 'Next issue'),
     h('p', `Drawer issues ${(props.issues as unknown[]).length}`),
     h('p', `Drawer says ${(props.issues as Array<{ message: string }>).map((issue) => issue.message).join(' | ')}`),
     h('p', `Node issues ${(props.nodeIssues as Array<{ message: string }>).map((issue) => issue.message).join(', ')}`),
@@ -293,10 +296,9 @@ const NodeCheckStub = defineComponent({
     profileError: { type: String, default: '' },
   },
   emits: ['retry-profile'],
-  setup: (props, { emit, slots }) => () => h('div', [
+  setup: (props, { emit }) => () => h('div', [
     h('p', `Checking ${props.profileName || 'no profile'}${props.profileLoading ? ', loading its rules' : ''}`),
     h('p', `Rules ${props.profileError || 'fine'}`),
-    slots.default?.(),
     h('button', { onClick: () => emit('retry-profile') }, 'Retry profile rules'),
   ]),
 })
@@ -918,21 +920,28 @@ describe('DatasetEditorView', () => {
     mounted.app.unmount()
   })
 
+  it('asks a new dataset for no version message', async () => {
+    const mounted = await mountApp(DatasetEditorView)
+    expect(nodes(mounted.root).some((node) => node.props['aria-label'] === 'Version message')).toBe(false)
+    mounted.app.unmount()
+  })
+
   it('keeps the version message through a refusal and sends it trimmed', async () => {
     verify.mockResolvedValueOnce(false)
+    route.name = 'dataset-edit'
+    route.params = { id: 'dataset-1' }
     const mounted = await mountApp(DatasetEditorView)
-    await click(button(mounted.root, 'Seed dataset'))
+    await flush()
     const message = () => element(mounted.root, (node) => node.tag === 'input' && node.props['aria-label'] === 'Version message')
     await typeValue(message(), '  Add the run 42 files ')
-    await click(button(mounted.root, 'Create dataset'))
+    await click(button(mounted.root, 'Save changes'))
     await flush()
-    expect(createMetadata).not.toHaveBeenCalled()
+    expect(replaceMetadataRoCrate).not.toHaveBeenCalled()
     expect(message().props.value).toBe('  Add the run 42 files ')
 
-    await click(button(mounted.root, 'Create dataset'))
+    await click(button(mounted.root, 'Save changes'))
     await flush()
-    expect(createMetadata.mock.calls[0][0]).toMatchObject({ message: 'Add the run 42 files' })
-    expect(message().props.value).toBe('')
+    expect(replaceMetadataRoCrate.mock.calls[0][1]).toMatchObject({ message: 'Add the run 42 files' })
     mounted.app.unmount()
   })
 
@@ -1541,7 +1550,7 @@ describe('DatasetEditorView', () => {
     previewError.value = 'Validator unavailable.'
     await flush()
     expect(button(mounted.root, 'Create dataset').props.disabled).toBe(true)
-    expect(content(mounted.root)).toContain('The node cannot validate the profile right now. Retry before saving.')
+    expect(content(mounted.root)).toContain('Saving needs validation')
 
     previewError.value = null
     previewUnavailable.value = true

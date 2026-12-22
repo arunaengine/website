@@ -1,22 +1,18 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, type Component } from 'vue'
 import Button from '@/components/ui/Button.vue'
-import Notice from '@/components/ui/Notice.vue'
 import Spinner from '@/components/ui/Spinner.vue'
-import SectionHeading from '@/components/ui/SectionHeading.vue'
 import type { ProfileValidationPreviewResponse } from '@/lib/api'
 import { collectIssues, type WriteIssue } from '@/lib/crate/issues'
-import { displayName, entityName, findEntity, rootId, type CrateDraft } from '@/lib/crate/editor'
-import { truncateMiddle } from '@/lib/utils'
-import { RefreshCw, ShieldCheck, TriangleAlert } from '@lucide/vue'
+import type { CrateDraft } from '@/lib/crate/editor'
+import { CircleCheck, CircleX, RefreshCw, TriangleAlert } from '@lucide/vue'
 
-// The node validates the draft exactly as a save would, without saving. It runs
-// on demand and once more before every save. Only its verdict (or a refused
-// write) blocks; advisory findings never do. Save itself lives in the issue bar.
-
+// The node validates the draft exactly as a save would, without saving. It runs on demand and once
+// more before every save. This is its verdict in one line of the save bar; the bar lists what it found.
 const props = defineProps<{
   draft: CrateDraft
-  rocrate: unknown
+  /** The crate the check sends. */
+  rocrate?: unknown
   profileName?: string | null
   /** The picked profile's own crate is still being fetched for its rules. */
   profileLoading?: boolean
@@ -30,154 +26,66 @@ const props = defineProps<{
   previewUnavailable?: boolean
   writeIssues?: WriteIssue[]
 }>()
-const emit = defineEmits<{
-  (e: 'preview'): void
-  (e: 'retry-profile'): void
-  (e: 'jump', entityId: string): void
-}>()
+const emit = defineEmits<{ (e: 'preview'): void; (e: 'retry-profile'): void }>()
 
-const issues = computed(() => collectIssues(props.previewResult, props.writeIssues ?? [], props.draft))
-const violations = computed(() => issues.value.filter((issue) => issue.severity === 'violation'))
-
-const issueGroups = computed(() => {
-  const grouped = new Map<string, typeof issues.value>()
-  for (const issue of issues.value) grouped.set(issue.entityId, [...(grouped.get(issue.entityId) ?? []), issue])
-  return [...grouped.entries()].map(([entityId, entries]) => ({
-    entityId,
-    name: groupName(entityId),
-    isRoot: entityId === rootId(props.draft),
-    resolved: entries.every((entry) => entry.resolved),
-    violations: entries.filter((entry) => entry.severity === 'violation'),
-    advisory: entries.filter((entry) => entry.severity !== 'violation'),
-  }))
-})
-const advisoryGroups = computed(() => issueGroups.value.filter((group) => group.advisory.length))
+const violations = computed(() => collectIssues(props.previewResult, props.writeIssues ?? [], props.draft)
+  .filter((issue) => issue.severity === 'violation'))
 
 const outcome = computed<'waiting' | 'checking' | 'rejected' | 'failed' | 'accepted' | 'none'>(() => {
   if (props.previewWaiting) return 'waiting'
   if (props.previewRunning) return 'checking'
-  if (props.previewResult?.accepted === false || props.writeIssues?.length || violations.value.length) {
-    return 'rejected'
-  }
+  if (props.previewResult?.accepted === false || props.writeIssues?.length || violations.value.length) return 'rejected'
   if (props.previewResult) return 'accepted'
   if (props.previewUnavailable || props.previewError) return 'failed'
   return 'none'
 })
 
-const failureReason = computed(() => props.previewUnavailable
-  ? 'Draft validation unavailable here'
-  : (props.previewError ?? ''))
-// A node that does not know the picked profile checked the crate's structure
-// only; saying "valid against" it would claim a check that never ran.
-const profileUnchecked = computed(() => {
+// A node that does not know the picked profile checked the crate's structure only; saying "valid
+// for" it would claim a check that never ran.
+const line = computed<{ text: string; rest?: string; tone: string; icon: Component | null }>(() => {
   const referenced = props.previewResult?.profile_iri || props.previewResult?.profile_id
-  return Boolean(props.profileName) && (props.previewResult?.state === 'not_profiled' || !referenced)
-})
-const profileLine = computed(() => {
-  const referenced = props.previewResult?.profile_iri || props.previewResult?.profile_id
-  if (profileUnchecked.value) {
-    return `Structure checked only. ${props.profileName} unchecked.`
+  if (outcome.value === 'none') return { text: 'Not checked', tone: 'text-muted-foreground', icon: null }
+  if (outcome.value === 'failed') {
+    return { text: `Could not validate: ${props.previewUnavailable ? 'Draft validation unavailable here' : props.previewError}`, tone: 'text-status-warn', icon: TriangleAlert }
   }
-  return referenced ? `Valid for ${props.profileName || referenced}` : 'Structure valid. No profile chosen.'
+  if (outcome.value === 'rejected') {
+    const count = Math.max(violations.value.length, 1)
+    return { text: `The node would reject this dataset: ${count} ${count === 1 ? 'problem' : 'problems'}`, tone: 'text-status-failed', icon: CircleX }
+  }
+  if (props.profileName && (props.previewResult?.state === 'not_profiled' || !referenced)) {
+    return { text: `Structure checked only. ${props.profileName} unchecked.`, tone: 'text-status-warn', icon: TriangleAlert }
+  }
+  return { text: referenced ? 'Valid' : 'Structure valid', rest: referenced ? ` for ${props.profileName || referenced}` : '', tone: 'text-status-ok', icon: CircleCheck }
 })
-const problemCount = computed(() => {
-  const count = Math.max(violations.value.length, 1)
-  return count === 1 ? '1 problem' : `${count} problems`
-})
-
-function groupName(entityId: string): string {
-  if (entityId === rootId(props.draft)) return entityName(props.draft.entities[0]) || 'This dataset'
-  const entity = findEntity(props.draft, entityId)
-  return entity ? displayName(entity) : entityId
-}
 </script>
 
 <template>
-  <section data-tour="editor-validation" data-tutorial="dataset-check">
-    <SectionHeading title="Validation" :icon="ShieldCheck" info="Checks the draft without saving it">
-      <template #actions>
-        <Button variant="outline" size="sm" :disabled="previewRunning && !previewWaiting" @click="emit('preview')">
-          <Spinner v-if="previewRunning" class="text-current" aria-hidden="true" />
-          <RefreshCw v-else class="h-3.5 w-3.5" />
-          {{ outcome === 'none' ? 'Validate' : 'Validate again' }}
-        </Button>
-      </template>
-    </SectionHeading>
-    <div class="surface space-y-4 p-5">
-
-    <p v-if="profileLoading" class="flex items-center gap-2 text-xs text-muted-foreground">
-      <Spinner class="text-primary" aria-hidden="true" /> Loading rules…
-    </p>
-    <Notice v-else-if="profileError" tone="error">
+  <div data-tour="editor-validation" data-tutorial="dataset-check" class="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+    <span v-if="profileLoading" class="inline-flex items-center gap-1.5 text-muted-foreground"><Spinner aria-hidden="true" /> Loading rules…</span>
+    <span v-else-if="profileError" class="text-destructive">
       {{ profileError }}
       <Button variant="link" size="sm" class="h-auto p-0" @click="emit('retry-profile')">Try again</Button>
-    </Notice>
+    </span>
 
-    <p v-if="outcome === 'waiting'" class="flex items-center gap-2 text-xs text-muted-foreground">
-      <Spinner class="text-primary" aria-hidden="true" /> Awaiting validation…
-    </p>
+    <span v-if="outcome === 'waiting' || outcome === 'checking'" class="inline-flex items-center gap-1.5 text-muted-foreground">
+      <Spinner aria-hidden="true" /> {{ outcome === 'waiting' ? 'Awaiting validation…' : 'Validating…' }}
+    </span>
+    <span v-else class="inline-flex min-w-0 items-center gap-1.5 font-medium" :class="[line.tone, outcome === 'none' ? 'max-sm:hidden' : '']">
+      <component :is="line.icon" v-if="line.icon" class="size-3.5 shrink-0" aria-hidden="true" />
+      <!-- The form above names the profile, so a phone keeps the one word. -->
+      <span>{{ line.text }}<span v-if="line.rest" class="max-sm:sr-only">{{ line.rest }}</span></span>
+    </span>
 
-    <p v-else-if="outcome === 'checking'" class="flex items-center gap-2 text-xs text-muted-foreground">
-      <Spinner class="text-primary" aria-hidden="true" /> Validating…
-    </p>
-
-    <p v-else-if="outcome === 'none'" class="text-xs text-muted-foreground">Unchecked until save</p>
-
-    <div v-else-if="outcome === 'accepted'" class="space-y-3">
-      <Notice :tone="profileUnchecked ? 'warning' : 'success'">{{ profileLine }}</Notice>
-      <section v-for="group in advisoryGroups" :key="group.entityId" class="rounded-lg border border-border">
-        <header class="flex items-center justify-between gap-3 border-b border-border-subtle px-3 py-2">
-          <div class="min-w-0">
-            <p class="truncate text-xs font-medium text-foreground">{{ group.name }}</p>
-            <span v-if="!group.resolved" class="hash" :title="group.entityId">{{ truncateMiddle(group.entityId, 12, 8) }}</span>
-          </div>
-          <span class="text-xs font-normal text-muted-foreground">Advisory</span>
-        </header>
-        <ul class="divide-y divide-border-subtle">
-          <li v-for="issue in group.advisory" :key="issue.key" class="px-3 py-2 text-xs">
-            <p class="text-muted-foreground">{{ issue.message }}</p>
-            <p v-if="issue.path" class="mt-0.5 font-mono text-xs text-muted-foreground">{{ issue.path }}</p>
-          </li>
-        </ul>
-      </section>
-    </div>
-
-    <Notice v-else-if="outcome === 'failed'" tone="warning">
-      Could not validate: {{ failureReason }}
-      <Button v-if="!previewUnavailable" variant="link" size="sm" class="h-auto p-0" @click="emit('preview')">Validate again</Button>
-    </Notice>
-
-    <div v-else-if="outcome === 'rejected'" class="space-y-3">
-      <p class="flex items-center gap-2 text-xs font-medium text-destructive">
-        <TriangleAlert class="h-3.5 w-3.5 shrink-0" /> The node would reject this dataset: {{ problemCount }}
-      </p>
-      <section v-for="group in issueGroups" :key="group.entityId" class="rounded-lg border border-border">
-        <header class="flex items-center justify-between gap-3 border-b border-border-subtle px-3 py-2">
-          <div class="min-w-0">
-            <p class="truncate text-xs font-medium text-foreground">{{ group.name }}</p>
-            <span v-if="!group.resolved" class="hash" :title="group.entityId">{{ truncateMiddle(group.entityId, 12, 8) }}</span>
-          </div>
-          <Button variant="ghost" size="sm" @click="emit('jump', group.entityId)">
-            {{ group.isRoot ? 'Open dataset' : 'Open' }}
-          </Button>
-        </header>
-        <ul class="divide-y divide-border-subtle">
-          <li v-for="issue in group.violations" :key="issue.key" class="px-3 py-2 text-xs">
-            <p class="text-foreground">{{ issue.message }}</p>
-            <p v-if="issue.path" class="mt-0.5 font-mono text-xs text-muted-foreground">{{ issue.path }}</p>
-          </li>
-          <li v-if="group.advisory.length" class="px-3 py-2">
-            <span class="text-xs font-normal text-muted-foreground">Advisory</span>
-            <div v-for="issue in group.advisory" :key="issue.key" class="mt-1.5 text-xs">
-              <p class="text-muted-foreground">{{ issue.message }}</p>
-              <p v-if="issue.path" class="mt-0.5 font-mono text-xs text-muted-foreground">{{ issue.path }}</p>
-            </div>
-          </li>
-        </ul>
-      </section>
-    </div>
-
-    <slot />
-    </div>
-  </section>
+    <Button
+      v-if="!previewUnavailable"
+      variant="outline"
+      size="sm"
+      class="h-7 px-2.5"
+      :disabled="previewRunning && !previewWaiting"
+      title="Check the draft without saving it"
+      @click="emit('preview')"
+    >
+      <RefreshCw class="size-3.5" /> <span :class="outcome === 'none' ? '' : 'max-sm:sr-only'">{{ outcome === 'none' ? 'Validate' : 'Validate again' }}</span>
+    </Button>
+  </div>
 </template>

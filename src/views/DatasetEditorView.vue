@@ -60,7 +60,6 @@ import {
   findEntity,
   fromRoCrate,
   isDataType,
-  issueCountsBySeverity,
   liveIssues,
   newDraft,
   partIds,
@@ -75,7 +74,7 @@ import {
 } from '@/lib/crate/editor'
 import { addFilePart } from '@/lib/crate/references'
 import { looksLikePart } from '@/lib/linkedPart'
-import { Braces, CircleAlert, Ellipsis, FileJson2, Lightbulb, PenLine, Plus, Save, Share2, TriangleAlert, X } from '@lucide/vue'
+import { Braces, Ellipsis, FileJson2, PenLine, Plus, Save, Waypoints, X } from '@lucide/vue'
 
 // The graph carries Vue Flow and dagre; only the Graph tab pays for them.
 const CrateGraph = defineAsyncComponent(() => import('@/components/metadata/CrateGraph.vue'))
@@ -342,7 +341,6 @@ const preview = useProfilePreview({
 const writeIssues = computed(() => [...rejectionIssues(preview.rejection.value), ...saveIssues.value])
 const nodeIssues = computed(() => collectIssues(preview.result.value, writeIssues.value, draft.value))
 const blockers = computed(() => issues.value.filter((issue) => issue.severity === 'error'))
-const issueCounts = computed(() => issueCountsBySeverity(issues.value))
 
 // Each click opens the next open issue in entity order and scrolls to its message.
 let issueIndex = -1
@@ -360,6 +358,7 @@ async function openIssue(entityId: string, key?: string) {
   if (typeof document === 'undefined' || !key) return
   const property = issues.value.find((issue) => issue.key === key)?.property
   const row = document.querySelector(`[data-issue="${CSS.escape(key)}"]`) ?? (property ? document.querySelector(`[data-field="${CSS.escape(property)}"]`) : null)
+  row?.closest('details')?.setAttribute('open', '')
   row?.scrollIntoView({ block: 'center' })
   const field = (row?.closest('[data-field]') ?? row)?.querySelector<HTMLElement>('input, textarea, [role="combobox"], button')
   field?.focus({ preventScroll: true })
@@ -374,16 +373,13 @@ const checkFailed = computed(() => Boolean(profileId.value)
 // last refused and a check still in flight all hold the save back.
 const canSave = computed(() => Boolean(draft.value.groupId && draft.value.path)
   && !blockers.value.length && !violations.value.length && !preview.running.value && !checkFailed.value)
-const saveBlocked = computed(() => {
-  if (canSave.value) return null
+// What the save waits for that neither the count of open fields nor the node's verdict says.
+const saveHint = computed(() => {
+  if (canSave.value || blockers.value.length) return null
   if (!draft.value.groupId) return 'Choose a group'
   // The location follows the name until someone chooses another one.
-  if (!draft.value.path) return rootName.value.trim() ? 'Choose a location for this dataset.' : 'Name required'
-  if (preview.running.value) return 'Validating…'
-  if (checkFailed.value) return 'The node cannot validate the profile right now. Retry before saving.'
-  if (violations.value.length) return 'Validation would fail'
-  const count = blockers.value.length
-  return `Fix ${count === 1 ? '1 problem' : `${count} problems`} before saving.`
+  if (!draft.value.path) return rootName.value.trim() ? 'Choose a location for this dataset' : 'Name required'
+  return checkFailed.value ? 'Saving needs validation' : null
 })
 
 // Every edit and every profile change re-checks the draft with the node, and
@@ -935,7 +931,8 @@ async function save(anyway = false) {
 </script>
 
 <template>
-  <div class="relative">
+  <!-- The save bar stands at the bottom of the window also under a short form. -->
+  <div class="relative flex min-h-[calc(100dvh-8.5rem)] flex-col md:min-h-[calc(100dvh-3.5rem)]">
     <PageHeader
       :title="mode === 'edit' ? 'Edit dataset' : title"
       :crumbs="mode === 'edit' ? [{ label: title, to: { name: 'dataset', params: { id: documentId } } }, { label: 'Edit' }] : [{ label: 'New dataset' }]"
@@ -974,11 +971,6 @@ async function save(anyway = false) {
         </span>
       </template>
       <template #actions>
-        <Button v-if="issues.length && (mode === 'edit' || saveTried)" variant="outline" size="sm" title="Go to the next open issue" @click="nextIssue">
-          <CircleAlert v-if="issueCounts.error" class="h-3.5 w-3.5 text-destructive" />
-          <Lightbulb v-else class="h-3.5 w-3.5 text-primary" />
-          {{ issueCounts.error ? 'Next issue' : 'Next suggestion' }}
-        </Button>
         <AskAiButton prompt="Help me describe this dataset." :subject="assistantSubject" />
         <Button v-if="mode === 'create'" variant="outline" size="sm" class="max-sm:hidden" @click="importOpen = true"><FileJson2 class="h-3.5 w-3.5" /> Import RO-Crate</Button>
         <Button variant="outline" size="sm" class="max-sm:hidden" @click="discard"><X class="h-3.5 w-3.5" /> Discard</Button>
@@ -1033,7 +1025,7 @@ async function save(anyway = false) {
                 :aria-selected="tab === pane"
                 @click="void switchTab(pane)"
               >
-                <component :is="{ editor: PenLine, graph: Share2, json: Braces }[pane]" class="size-4" aria-hidden="true" />
+                <component :is="{ editor: PenLine, graph: Waypoints, json: Braces }[pane]" class="size-4" aria-hidden="true" />
                 {{ { editor: 'Editor', graph: 'Graph', json: 'JSON-LD' }[pane] }}
               </button>
             </div>
@@ -1052,60 +1044,6 @@ async function save(anyway = false) {
                 @select="(id) => (selected = id)"
                 @profile="pickProfile"
               />
-              <NodeCheckPanel
-                :draft="draft"
-                :rocrate="crate"
-                :profile-name="selectedProfile?.name"
-                :profile-loading="profileRulesLoading"
-                :profile-error="profileRulesError"
-                :blocked="saveBlocked"
-                :preview-result="preview.result.value"
-                :preview-running="preview.running.value"
-                :preview-waiting="preview.waiting.value"
-                :preview-error="preview.error.value"
-                :preview-unavailable="preview.unavailable.value"
-                :write-issues="writeIssues"
-                @preview="preview.previewNow(crate)"
-                @retry-profile="retryProfileRules"
-                @jump="open"
-              >
-                <div v-if="restrictedFiles.length || publicUnchecked" ref="publicWarning">
-                  <Notice tone="warning" :title="restrictedFiles.length ? 'Not everyone can read these files' : 'Some file access could not be checked'">
-                    <p v-if="restrictedFiles.length">Files listed publicly. Downloads still require permission.</p>
-                    <p v-if="publicUnchecked">Access unknown for some files. Retry or save with possible download restrictions.</p>
-                    <ul class="mt-1 list-disc space-y-0.5 pl-4 font-mono text-xs">
-                      <li v-for="file in restrictedFiles" :key="file.entity_id" class="break-all">{{ fileLabel(file) }}</li>
-                    </ul>
-                    <p v-if="grantUnresolved.length" class="mt-1">
-                      Access change failed. Ask each owning group’s admin.
-                    </p>
-                    <p v-else-if="!canGrantPublic" class="mt-1">
-                      Ask the owning group’s admin to grant public read access.
-                    </p>
-                    <p v-if="grantError" class="mt-1 text-destructive">{{ grantError }}</p>
-                    <span class="mt-2 flex flex-wrap gap-2">
-                      <Button variant="outline" size="sm" :disabled="grantBusy" @click="restrictedFiles = []; publicUnchecked = false">Back</Button>
-                      <Button
-                        v-if="canGrantPublic && !grantUnresolved.length"
-                        variant="outline"
-                        size="sm"
-                        :disabled="grantBusy"
-                        @click="makePublic"
-                      >
-                        {{ grantBusy ? 'Granting access' : 'Make the data public' }}
-                      </Button>
-                      <Button v-for="groupId in !canGrantPublic || grantUnresolved.length ? owningGroups : []" :key="groupId" variant="outline" size="sm" as-child>
-                        <RouterLink :to="{ name: 'group', params: { id: groupId }, query: { tab: 'roles' } }">{{ groups.find((group) => group.id === groupId)?.name ?? 'Owning group' }} roles</RouterLink>
-                      </Button>
-                      <Button size="sm" :disabled="grantBusy" @click="save(true)">Save anyway</Button>
-                    </span>
-                  </Notice>
-                </div>
-                <label class="grid gap-1.5 text-sm">
-                  <span class="font-medium text-foreground">Version message</span>
-                  <Input v-model="versionMessage" aria-label="Version message" />
-                </label>
-              </NodeCheckPanel>
               <PidWithdraw v-if="mode === 'edit'" :document-id="documentId" />
             </template>
             <JsonLdPane
@@ -1125,15 +1063,65 @@ async function save(anyway = false) {
               @open="open"
               @update="update"
             />
+            <div v-if="restrictedFiles.length || publicUnchecked" ref="publicWarning">
+              <Notice tone="warning" :title="restrictedFiles.length ? 'Not everyone can read these files' : 'Some file access could not be checked'">
+                <p v-if="restrictedFiles.length">Files listed publicly. Downloads still require permission.</p>
+                <p v-if="publicUnchecked">Access unknown for some files. Retry or save with possible download restrictions.</p>
+                <ul class="mt-1 list-disc space-y-0.5 pl-4 font-mono text-xs">
+                  <li v-for="file in restrictedFiles" :key="file.entity_id" class="break-all">{{ fileLabel(file) }}</li>
+                </ul>
+                <p v-if="grantUnresolved.length" class="mt-1">
+                  Access change failed. Ask each owning group’s admin.
+                </p>
+                <p v-else-if="!canGrantPublic" class="mt-1">
+                  Ask the owning group’s admin to grant public read access.
+                </p>
+                <p v-if="grantError" class="mt-1 text-destructive">{{ grantError }}</p>
+                <span class="mt-2 flex flex-wrap gap-2">
+                  <Button variant="outline" size="sm" :disabled="grantBusy" @click="restrictedFiles = []; publicUnchecked = false">Back</Button>
+                  <Button
+                    v-if="canGrantPublic && !grantUnresolved.length"
+                    variant="outline"
+                    size="sm"
+                    :disabled="grantBusy"
+                    @click="makePublic"
+                  >
+                    {{ grantBusy ? 'Granting access' : 'Make the data public' }}
+                  </Button>
+                  <Button v-for="groupId in !canGrantPublic || grantUnresolved.length ? owningGroups : []" :key="groupId" variant="outline" size="sm" as-child>
+                    <RouterLink :to="{ name: 'group', params: { id: groupId }, query: { tab: 'roles' } }">{{ groups.find((group) => group.id === groupId)?.name ?? 'Owning group' }} roles</RouterLink>
+                  </Button>
+                  <Button size="sm" :disabled="grantBusy" @click="save(true)">Save anyway</Button>
+                </span>
+              </Notice>
+            </div>
           </div>
         </div>
         </fieldset>
       </div>
 
-      <IssueDrawer :draft="draft" :issues="issues" :node-issues="nodeIssues" :calm="mode === 'create' && !saveTried" @jump="openIssue">
+      <IssueDrawer :draft="draft" :issues="issues" :node-issues="nodeIssues" :calm="mode === 'create' && !saveTried" @jump="openIssue" @next="nextIssue">
+        <template #status>
+          <NodeCheckPanel
+            :draft="draft"
+            :rocrate="crate"
+            :profile-name="selectedProfile?.name"
+            :profile-loading="profileRulesLoading"
+            :profile-error="profileRulesError"
+            :preview-result="preview.result.value"
+            :preview-running="preview.running.value"
+            :preview-waiting="preview.waiting.value"
+            :preview-error="preview.error.value"
+            :preview-unavailable="preview.unavailable.value"
+            :write-issues="writeIssues"
+            @preview="preview.previewNow(crate)"
+            @retry-profile="retryProfileRules"
+          />
+        </template>
         <p v-if="staleSave || submitError" class="min-w-0 text-xs text-destructive">{{ staleSave ? STALE_SAVE : submitError }}</p>
-        <!-- A missing field is already counted at the left. -->
-        <p v-else-if="saveBlocked && !blockers.length && !(saving || submitting)" class="min-w-0 text-xs text-muted-foreground">{{ saveBlocked }}</p>
+        <!-- A missing field is counted at the left, and the node's verdict stands beside it. -->
+        <p v-else-if="saveHint && !(saving || submitting)" class="min-w-0 text-xs text-muted-foreground">{{ saveHint }}</p>
+        <Input v-if="mode === 'edit' && !readOnly" v-model="versionMessage" class="h-9 w-64 max-sm:w-[8.25rem] max-sm:text-[13px]" placeholder="Version message" aria-label="Version message" />
         <Button v-if="!readOnly" data-tour="editor-save" data-tutorial="dataset-save" :disabled="!canSave || saving || submitting" @click="void save()">
           <Spinner v-if="saving || submitting" class="text-current" aria-hidden="true" />
           <component :is="mode === 'edit' ? Save : Plus" v-else class="h-4 w-4" />

@@ -305,10 +305,13 @@ export function propertyTerm(vocab: VocabIndex | null, key: string): VocabTerm |
  * vocabulary's, else the key. A rule label that only repeats the key is the
  * parser's fallback, not a configured name, so the vocabulary still speaks.
  */
+/** Everyday names of properties whose vocabulary label only experts know. */
+const PLAIN_LABELS: Record<string, string> = { hasPart: 'Files' }
+
 export function propertyLabel(vocab: VocabIndex | null, key: string, rule?: ProfilePropertyRule | null): string {
   const own = rule?.label?.trim() ?? ''
   if (own && own !== key) return own
-  return propertyTerm(vocab, key)?.label?.trim() || key
+  return PLAIN_LABELS[key] ?? (propertyTerm(vocab, key)?.label?.trim() || key)
 }
 
 /** The value kinds a property accepts, from its range; text when unknown. */
@@ -984,13 +987,6 @@ export function liveIssues(
     })
   }
   return issues
-}
-
-export function issueCountsBySeverity(issues: LiveIssue[]): Record<IssueSeverity, number> {
-  return {
-    error: issues.filter((issue) => issue.severity === 'error').length,
-    warning: issues.filter((issue) => issue.severity === 'warning').length,
-  }
 }
 
 /** A crate key for a picked term: a bare name for schema.org, else the URI. */
