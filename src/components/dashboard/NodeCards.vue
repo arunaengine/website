@@ -79,8 +79,9 @@ const devicesLine = computed(() => {
               <RouterLink :to="{ name: 'node', params: { nodeId: node.node_id } }" class="truncate type-card-title hover:underline" :title="node.node_id">{{ nodeName(node) }}</RouterLink>
             </NodeNameEdit>
             <RouterLink v-else :to="{ name: 'node', params: { nodeId: node.node_id } }" class="block truncate type-card-title hover:underline" :title="node.node_id">{{ nodeName(node) }}</RouterLink>
-            <p class="type-secondary">
-              <span>{{ spaced([node.node_id === localNodeId && 'This node', location(node)]) }}</span>
+            <p class="flex flex-wrap items-center gap-x-2 type-secondary">
+              <Badge v-if="node.node_id === localNodeId" variant="secondary" size="sm">This node</Badge>
+              <span v-if="location(node)">{{ location(node) }}</span>
             </p>
           </div>
           <StatusPill v-if="stale" state="Unknown" tone="idle" />

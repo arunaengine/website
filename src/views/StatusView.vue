@@ -5,9 +5,9 @@ import { RouterLink, useRoute, useRouter } from 'vue-router'
 import PageHeader from '@/components/dashboard/PageHeader.vue'
 import RealmTopology from '@/components/dashboard/RealmTopology.vue'
 import NodeCards from '@/components/dashboard/NodeCards.vue'
+import type { Share } from '@/components/ui/ShareBar.vue'
 import RefreshButton from '@/components/ui/RefreshButton.vue'
 import OverviewCell from '@/components/dashboard/OverviewCell.vue'
-import Button from '@/components/ui/Button.vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
 import StatusPill from '@/components/ui/StatusPill.vue'
 import Notice from '@/components/ui/Notice.vue'
@@ -33,7 +33,7 @@ import type { RealmNodeInfo } from '@/lib/api'
 import type { RealmView } from '@/composables/aruna/realm'
 import { isDesktop } from '@/lib/desktop'
 import { computerName } from '@/composables/useRealmNodes'
-import { Boxes, ChevronDown, CircleCheck, Copy, HardDrive, Laptop, Network, Server, TriangleAlert, MapPin } from '@lucide/vue'
+import { ChevronDown, CircleCheck, HardDrive, Laptop, ListTodo, Network, Server, TriangleAlert, MapPin } from '@lucide/vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import { useFirstPaint } from '@/composables/useFirstPaint'
 
@@ -220,13 +220,6 @@ const metadataCopies = computed(() => {
 // Placement location aggregates over the live /info/realm data (aruna#269). Pure
 // derivation of the already-served placement map: no gate, no assumed endpoint.
 const locationAggregates = computed(() => aggregateByLocation(infraNodes.value))
-// Up to four places by name; more are listed in the Locations section.
-const mappedNames = computed(() => {
-  const names = locationAggregates.value.filter((a) => a.mapped).map((a) => a.location)
-  return names.length <= 4 ? names.join(', ') : ''
-})
-const mappedLocationCount = computed(() => locationAggregates.value.filter((a) => a.mapped).length)
-
 const unreachableNodes = computed(() =>
   sortedNodes.value.filter((node) => probeFor(node)?.state === 'unreachable'),
 )
@@ -284,6 +277,20 @@ const startedAt = computed(() =>
 const cardNodes = computed(() =>
   [...panelInfra.value].sort((a, b) => kindOrder[a.kind] - kindOrder[b.kind] || a.node_id.localeCompare(b.node_id)),
 )
+const hasOwnCard = computed(() => cardNodes.value.some((node) => node.node_id === localPeerId.value))
+const cells = computed(() => 3 + (deviceNodes.value.length ? 1 : 0) + (usageInfo.value && !hasOwnCard.value ? 1 : 0))
+// The bars of the tiles, one part per node; a node without a report makes a sum a lower bound.
+const presenceShares = computed<Share[]>(() => (cardNodes.value.length > 1 ? cardNodes.value.map((node) => ({ label: nodeName(node), value: 1, tone: nodeOnline(node) ? 'ok' : 'muted', text: nodeOnline(node) ? 'online' : 'not online' })) : []))
+const stored = computed(() => {
+  const reported = cardNodes.value.filter((node) => node.info?.utilization)
+  const parts: Share[] = reported.map((node) => ({ label: nodeName(node), value: node.info!.utilization.storage_bytes_used, tone: 'royal', text: formatBytes(node.info!.utilization.storage_bytes_used) }))
+  return { parts, total: parts.reduce((sum, part) => sum + part.value, 0), atLeast: reported.length < cardNodes.value.length }
+})
+const jobs = computed(() => {
+  const reported = cardNodes.value.filter((node) => node.info?.utilization?.jobs_running !== undefined)
+  const parts: Share[] = reported.map((node) => ({ label: nodeName(node), value: node.info!.utilization.jobs_running!, tone: 'running' }))
+  return { parts, known: reported.length > 0, total: parts.reduce((sum, part) => sum + part.value, 0), busy: parts.filter((part) => part.value).length, atLeast: reported.length < cardNodes.value.length }
+})
 // The node named in the query opens in a dialog; links from elsewhere and the old node pages name it.
 const openNodeId = computed(() => (typeof route.query.node === 'string' ? route.query.node : ''))
 const nodeQuery = (id: string) => ({ query: { ...route.query, node: id } })
@@ -300,7 +307,6 @@ function closeNode() {
       <template #description>
         <span class="flex flex-wrap items-center gap-x-4 gap-y-1">
           <span v-if="realm.description && realm.description !== realm.name">{{ realm.description }}</span>
-          <span v-if="localPeerId" class="max-sm:hidden">Served by <RouterLink :to="nodeQuery(localPeerId)" class="hover:underline">{{ ownRecord ? nodeName(ownRecord) : 'this node' }}</RouterLink></span>
           <span class="inline-flex items-center gap-1.5 max-sm:hidden">Realm ID <span class="font-mono text-xs" :title="realm.id">{{ truncateMiddle(realm.id) }}</span><CopyButton :value="realm.id" label="Copy realm ID" /></span>
           <span class="tabular-nums">Updated {{ lastUpdatedLabel }}</span>
         </span>
@@ -337,8 +343,8 @@ function closeNode() {
         </span>
       </Notice>
 
-      <div class="grid grid-cols-2 gap-3 sm:gap-4" :class="deviceNodes.length ? 'xl:grid-cols-4' : 'max-lg:[&>:last-child]:col-span-2 lg:grid-cols-3'">
-        <OverviewCell label="Nodes" :icon="Server">
+      <div class="grid grid-cols-2 gap-3 sm:gap-4" :class="cells === 4 ? 'xl:grid-cols-4' : cells === 3 ? 'max-lg:[&>:last-child]:col-span-2 lg:grid-cols-3' : 'max-xl:[&>:last-child]:col-span-2 xl:grid-cols-5'">
+        <OverviewCell label="Nodes" :icon="Server" :parts="presenceShares">
           <template #value>{{ onlineCount }}/{{ cardNodes.length }}</template>
           <template #unit>online</template>
           <template v-if="cardNodes.length">
@@ -347,9 +353,15 @@ function closeNode() {
           </template>
           <span v-if="metadataCopies">{{ metadataCopies }}</span>
         </OverviewCell>
-        <OverviewCell label="Locations" :icon="MapPin">
-          <template #value>{{ formatNumber(mappedLocationCount) }}</template>
-          <span v-if="mappedNames">{{ mappedNames }}</span>
+        <OverviewCell label="Stored" :icon="HardDrive" :parts="stored.parts" info="The disk use each node last reported.">
+          <template #value>{{ stored.parts.length ? `${stored.atLeast ? 'at least ' : ''}${formatBytes(stored.total)}` : 'Unknown' }}</template>
+          <template v-if="stored.parts.length" #unit>on disk</template>
+          <span v-if="usageInfo?.realm"><b>{{ formatNumber(usageInfo.realm.objects) }}</b> files</span>
+        </OverviewCell>
+        <OverviewCell label="Jobs" :icon="ListTodo" :parts="jobs.parts" info="The system jobs each node last reported.">
+          <template #value>{{ jobs.known ? `${jobs.atLeast ? 'at least ' : ''}${formatNumber(jobs.total)}` : 'Unknown' }}</template>
+          <template v-if="jobs.known" #unit>running</template>
+          <span v-if="jobs.busy"><b>{{ jobs.busy }}</b> of {{ cardNodes.length }} nodes busy</span>
         </OverviewCell>
         <OverviewCell v-if="deviceNodes.length" label="Devices" :icon="Laptop" info="Devices do not announce themselves; activity is what this node last heard from them.">
           <template #value>{{ formatNumber(deviceNodes.length) }}</template>
@@ -359,7 +371,8 @@ function closeNode() {
           <span v-if="ownedDevices"><b>{{ ownedDevices }}</b> yours</span>
           <span v-if="deviceLastSeen">Seen {{ deviceLastSeen }}</span>
         </OverviewCell>
-        <OverviewCell v-if="usageInfo" label="This node" :icon="HardDrive" :to="localPeerId ? { name: 'node', params: { nodeId: localPeerId } } : undefined">
+        <!-- A node with a card names its figures there and in its details. -->
+        <OverviewCell v-if="usageInfo && !hasOwnCard" label="This node" :icon="HardDrive" :to="localPeerId ? { name: 'node', params: { nodeId: localPeerId } } : undefined">
           <template #value>{{ formatBytes(usageInfo.stored_bytes ?? 0) }}</template>
           <template #unit>on disk</template>
           <span><b>{{ formatNumber(usageInfo.objects) }}</b> files</span>
@@ -409,7 +422,8 @@ function closeNode() {
         </div>
       </section>
 
-      <section v-if="nodeInfo" aria-labelledby="status-this-node-heading">
+      <!-- A healthy node shows its services in its details; one with a problem or without a card shows them here. -->
+      <section v-if="nodeInfo && (!hasOwnCard || statusProblem(nodeInfo.node.status))" aria-labelledby="status-this-node-heading">
         <SectionHeading id="status-this-node-heading" title="Services and versions" :icon="Server">
           <template #actions>
             <!-- A healthy node needs no word; only a problem is named. -->
@@ -441,6 +455,16 @@ function closeNode() {
       </section>
       </template>
     </div>
-    <NodeDialog v-if="openNodeId" :node-id="openNodeId" :stale="Boolean(statusError)" @close="closeNode" />
+    <NodeDialog v-if="openNodeId" :node-id="openNodeId" :stale="Boolean(statusError)" @close="closeNode">
+      <template v-if="nodeInfo && openNodeId === localPeerId" #services>
+        <LocalNodeDetails
+          :info="nodeInfo"
+          :public-api="ownRecord ? nodeApiBase(ownRecord) : null"
+          :public-s3="ownRecord?.info?.urls.s3 ?? null"
+          :device="ownDevice"
+          :realm-api="ownDevice ? realmApi : null"
+        />
+      </template>
+    </NodeDialog>
   </div>
 </template>

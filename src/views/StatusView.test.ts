@@ -221,7 +221,8 @@ describe('device summary', () => {
     expect(text).not.toContain('user-2')
     // One node per place needs no list of places; the card names it.
     expect(text).not.toContain('eu-west=1')
-    expect(text).toContain('Locations 1 eu-west')
+    // A node that reports nothing leaves its figures unknown, never zero.
+    expect(text).toContain('Stored Unknown Jobs Unknown')
     expect(text).not.toContain('(not in placement map)')
     // A plain line instead of the DHT term, with the replication beside it.
     expect(text).toContain('1/1 online Metadata on 2 nodes')

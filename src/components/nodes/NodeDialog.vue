@@ -309,6 +309,7 @@ const bucketLink = (hit: BucketSearchHit) => ({
         <div class="grid gap-3 sm:gap-4" :class="recentRuns.state.value === 'off' ? 'md:grid-cols-2' : 'md:grid-cols-3'">
           <OverviewCell label="On disk" :icon="HardDrive">
             <template #value>{{ node.info ? formatBytes(node.info.utilization.storage_bytes_used) : 'Unknown' }}</template>
+            <span v-if="probe?.usage"><b>{{ formatCount(probe.usage.objects) }}</b> files</span>
             <span v-if="buckets !== null"><b>{{ moreBuckets ? 'at least ' : '' }}{{ formatCount(buckets.length) }}</b> {{ buckets.length === 1 ? 'bucket' : 'buckets' }} you may read</span>
           </OverviewCell>
           <OverviewCell label="CPU" :icon="Cpu" info="The 1-minute load of the node's CPU cores.">
@@ -374,6 +375,10 @@ const bucketLink = (hit: BucketSearchHit) => ({
           <div class="border-t border-border-subtle p-5">
             <NodeDetailPanel :node="node" :is-local="isLocal" :probe="probe" hide-name />
           </div>
+        </details>
+        <details v-if="$slots.services" class="surface group">
+          <summary class="cursor-pointer select-none px-5 py-3 text-sm font-medium text-muted-foreground hover:text-foreground">Services and versions</summary>
+          <div class="border-t border-border-subtle p-5"><slot name="services" /></div>
         </details>
       </template>
     </div>
