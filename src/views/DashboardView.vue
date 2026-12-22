@@ -21,7 +21,7 @@ import Notice from '@/components/ui/Notice.vue'
 import type { RealmView } from '@/composables/aruna/realm'
 import type { RealmNodeInfo } from '@/lib/api'
 import { givenName, nodeOnline } from '@/components/nodes/node-display'
-import { Activity, FileJson2, Files, Gauge, HardDrive, Network, Plus, Users, Workflow, Wrench } from '@lucide/vue'
+import { Activity, FileJson2, Files, Gauge, Globe, HardDrive, Plus, Users, Workflow, Wrench } from '@lucide/vue'
 import { RouterLink, useRouter } from 'vue-router'
 import { computed, defineAsyncComponent, onUnmounted, ref, watch } from 'vue'
 import { useAruna } from '@/composables/useAruna'
@@ -407,7 +407,7 @@ const pageDescription = computed(() => (currentUser.value || authPending.value ?
           <OverviewCell v-else label="Datasets" :icon="FileJson2" :to="{ name: 'datasets' }">
             <template #value>{{ guestRecords !== null ? formatCount(guestRecords) : 'Unknown' }}</template>
           </OverviewCell>
-          <OverviewCell label="Realm" :icon="Network" :parts="nodeShares" :to="currentUser ? { name: 'status' } : undefined">
+          <OverviewCell label="Realm" :icon="Globe" :parts="nodeShares" :to="currentUser ? { name: 'status' } : undefined">
             <template #value>{{ infraNodes.length ? `${onlineNodes}/${infraNodes.length}` : realmNodeCount !== null ? formatCount(realmNodeCount) : 'Unknown' }}</template>
             <template v-if="infraNodes.length" #unit>{{ plural(infraNodes.length, 'node', 'nodes') }} online</template>
             <template v-else-if="realmNodeCount !== null" #unit>{{ plural(realmNodeCount, 'node', 'nodes') }}</template>
@@ -440,7 +440,7 @@ const pageDescription = computed(() => (currentUser.value || authPending.value ?
 
       <!-- The topology on the left, the table on the right; both open a node's details. -->
       <section v-else-if="(currentUser ? scope === 'realm' : !authPending) && (infraNodes.length || deviceRecord)" aria-labelledby="realm-heading">
-        <SectionHeading id="realm-heading" title="Realm" :icon="Network">
+        <SectionHeading id="realm-heading" title="Realm" :icon="Globe">
           <template v-if="currentUser" #actions>
             <Button variant="outline" size="sm" as-child><RouterLink :to="{ name: 'status' }"><Activity class="h-4 w-4" /> Status</RouterLink></Button>
           </template>

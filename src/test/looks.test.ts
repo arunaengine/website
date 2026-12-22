@@ -15,7 +15,7 @@ const ICONS: Record<string, string> = {
   Workflow: 'GitBranch', Workflows: 'GitBranch', 'Tool run': 'Wrench', Notebook: 'NotebookPen', Notebooks: 'NotebookPen',
   Applet: 'AppWindow', Applets: 'AppWindow', 'System jobs': 'ListTodo', Provenance: 'Waypoints',
   Inputs: 'FileInput', Results: 'FileOutput', Storage: 'HardDrive', Group: 'Users', Groups: 'Users', Members: 'Users',
-  Repositories: 'BookMarked', Node: 'Server', Nodes: 'Server', Realm: 'Network', Published: 'CalendarDays', Started: 'CalendarDays', Updated: 'CalendarDays',
+  Repositories: 'BookMarked', Node: 'Server', Nodes: 'Server', Realm: 'Globe', Published: 'CalendarDays', Started: 'CalendarDays', Updated: 'CalendarDays',
 }
 
 describe('looks', () => {

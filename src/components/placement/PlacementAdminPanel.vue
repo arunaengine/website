@@ -28,7 +28,7 @@ import {
   type RealmPlacementConfigResponse,
 } from '@/lib/placement'
 import { spaced, truncateMiddle } from '@/lib/utils'
-import { ChevronDown, FileJson2, Folder, Layers, ListTodo, MapPin, MapPinCheck, Network, Plus, Save, ShieldCheck, Trash2, UserRound, Users } from '@lucide/vue'
+import { ChevronDown, FileJson2, Folder, Globe, Layers, ListTodo, MapPin, MapPinCheck, Plus, Save, ShieldCheck, Trash2, UserRound, Users } from '@lucide/vue'
 
 // The refresh button stands in the page header, so AdminView counts its clicks in `revision`.
 const props = defineProps<{ revision?: number }>()
@@ -271,7 +271,7 @@ const otherRules = computed<OtherRule[]>(() => {
     const detail = `Rule: ${ruleName(strategy_id)}`
     if (scope.kind === 'class') return [{ key: scope.document_class, detail, ...(CLASSES[scope.document_class] ?? { name: scope.document_class, icon: FileJson2 }) }]
     if (scope.kind === 'metadata_path_prefix') return [{ key: `path ${scope.prefix}`, detail, name: `Datasets in ${scope.prefix}`, icon: Folder }]
-    return scope.kind === 'realm' ? [{ key: 'realm', detail, name: 'Whole realm', icon: Network }] : []
+    return scope.kind === 'realm' ? [{ key: 'realm', detail, name: 'Whole realm', icon: Globe }] : []
   })
   const pins = (config.value?.overrides ?? []).map((entry) => ({
     key: `record ${entry.subject}`,
