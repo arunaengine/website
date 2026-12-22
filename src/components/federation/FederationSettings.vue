@@ -157,7 +157,7 @@ async function save() {
       <label class="flex items-center justify-between gap-6 px-5 py-3">
         <span class="min-w-0">
           <span class="block text-sm font-medium text-foreground">List in registry</span>
-          <span v-if="!registryUrl.trim()" class="block type-secondary">Needs a registry address</span>
+          <span v-if="!registryUrl.trim()" class="block type-secondary">Registry address required</span>
         </span>
         <Switch
           :checked="listed && Boolean(registryUrl.trim())"
@@ -166,11 +166,11 @@ async function save() {
           @update:checked="listed = $event"
         />
       </label>
-      <div class="space-y-0.5 p-1.5" role="radiogroup" aria-labelledby="federation-sign-in">
-        <p id="federation-sign-in" class="px-3.5 pb-1 pt-2.5 text-sm font-medium text-foreground">External realm sign-in</p>
-        <label class="flex items-center gap-2.5 rounded-lg px-3.5 py-2.5 text-sm" :class="mode === 'none' ? 'bg-chosen ring-1 ring-inset ring-chosen-edge' : 'hover:bg-muted/40'"><input v-model="mode" type="radio" value="none" /> Nobody</label>
-        <label class="flex items-center gap-2.5 rounded-lg px-3.5 py-2.5 text-sm" :class="mode === 'only' ? 'bg-chosen ring-1 ring-inset ring-chosen-edge' : 'hover:bg-muted/40'"><input v-model="mode" type="radio" value="only" /> Only these realms</label>
-        <div v-if="mode === 'only'" class="space-y-2 py-2 pl-10 pr-3.5">
+      <div class="space-y-2 p-5" role="radiogroup" aria-labelledby="federation-sign-in">
+        <p id="federation-sign-in" class="pb-1 text-sm font-medium text-foreground">External realm sign-in</p>
+        <label class="flex items-center gap-3 rounded-lg border px-4 py-3 text-sm" :class="mode === 'none' ? 'border-chosen-edge bg-chosen' : 'border-border hover:bg-muted/40'"><input v-model="mode" type="radio" value="none" /> No realms</label>
+        <label class="flex items-center gap-3 rounded-lg border px-4 py-3 text-sm" :class="mode === 'only' ? 'border-chosen-edge bg-chosen' : 'border-border hover:bg-muted/40'"><input v-model="mode" type="radio" value="only" /> Selected realms</label>
+        <div v-if="mode === 'only'" class="space-y-2 py-1 pl-11">
           <div v-for="realmId in realms" :key="realmId" class="flex items-center gap-2">
             <RealmTag :realm-id="realmId" :name="knownRealm(realmId)?.name" />
             <button
@@ -190,7 +190,7 @@ async function save() {
             </Button>
           </form>
         </div>
-        <label class="flex items-start gap-2.5 rounded-lg px-3.5 py-2.5 text-sm" :class="mode === 'any' ? 'bg-chosen ring-1 ring-inset ring-chosen-edge' : 'hover:bg-muted/40'">
+        <label class="flex items-start gap-3 rounded-lg border px-4 py-3 text-sm" :class="mode === 'any' ? 'border-chosen-edge bg-chosen' : 'border-border hover:bg-muted/40'">
           <input v-model="mode" type="radio" value="any" class="mt-0.5" />
           <span>Any realm<span v-if="mode === 'any'" class="block type-secondary">Anyone with a realm can sign in here</span></span>
         </label>

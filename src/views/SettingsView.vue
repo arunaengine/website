@@ -452,14 +452,13 @@ const { mode: appearance, resolved: resolvedTheme, setTheme } = useTheme()
           </SectionHeading>
           <div class="surface">
           <div v-if="defaultProfiles.length > 10" class="px-5 pt-5"><Input v-model="profileChoices.query.value" type="search" class="h-8 w-full sm:w-72" placeholder="Find a profile" aria-label="Find a default profile" /></div>
-          <!-- The chosen one is a shape of its own inside the card, as the open bucket in the data browser. -->
-          <div class="space-y-0.5 p-1.5" role="radiogroup" aria-labelledby="settings-default-profile-heading">
-            <button v-if="defaultProfiles.length" type="button" role="radio" :aria-checked="!preferredProfileId" class="flex w-full items-center gap-3 rounded-lg px-3.5 py-2.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" :class="preferredProfileId ? 'hover:bg-muted/40' : 'bg-chosen ring-1 ring-inset ring-chosen-edge'" @click="preferredProfileId = ''">
+          <div class="space-y-2 p-5" role="radiogroup" aria-labelledby="settings-default-profile-heading">
+            <button v-if="defaultProfiles.length" type="button" role="radio" :aria-checked="!preferredProfileId" class="flex w-full items-center gap-3 rounded-lg border px-4 py-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" :class="preferredProfileId ? 'border-border hover:bg-muted/40' : 'border-chosen-edge bg-chosen'" @click="preferredProfileId = ''">
               <input type="radio" :checked="!preferredProfileId" class="pointer-events-none" tabindex="-1" aria-hidden="true" />
               <IconTile :icon="CircleSlash2" size="sm" />
               <span class="min-w-0 flex-1 text-sm font-medium text-foreground">No default</span>
             </button>
-            <button v-for="profile in profileChoices.items.value" :key="profile.id" type="button" role="radio" :aria-checked="preferredProfileId === profile.id" class="flex w-full items-center gap-3 rounded-lg px-3.5 py-2.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" :class="preferredProfileId === profile.id ? 'bg-chosen ring-1 ring-inset ring-chosen-edge' : 'hover:bg-muted/40'" @click="preferredProfileId = profile.id">
+            <button v-for="profile in profileChoices.items.value" :key="profile.id" type="button" role="radio" :aria-checked="preferredProfileId === profile.id" class="flex w-full items-center gap-3 rounded-lg border px-4 py-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" :class="preferredProfileId === profile.id ? 'border-chosen-edge bg-chosen' : 'border-border hover:bg-muted/40'" @click="preferredProfileId = profile.id">
               <input type="radio" :checked="preferredProfileId === profile.id" class="pointer-events-none" tabindex="-1" aria-hidden="true" />
               <IconTile :icon="ListChecks" size="sm" />
               <span class="min-w-0 flex-1 text-sm font-medium text-foreground" :title="profile.description">{{ profile.name }}</span>
