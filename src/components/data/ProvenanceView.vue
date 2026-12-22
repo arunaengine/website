@@ -11,7 +11,7 @@ import Notice from '@/components/ui/Notice.vue'
 import ExternalLink from '@/components/ui/ExternalLink.vue'
 import IconTile from '@/components/ui/IconTile.vue'
 import Spinner from '@/components/ui/Spinner.vue'
-import { ArrowDown, ChevronRight, ChevronsLeft, ChevronsRight, CloudOff, Database, Download, EyeOff, File, FileInput, FileJson2, FileOutput, Files, Globe, ListTodo, MoveRight, RotateCw, UserRound, Workflow, Waypoints } from '@lucide/vue'
+import { ChevronRight, ChevronsLeft, ChevronsRight, CloudOff, Database, Download, EyeOff, File, FileInput, FileJson2, FileOutput, Files, Globe, ListTodo, MoveRight, RotateCw, UserRound, Workflow, Waypoints } from '@lucide/vue'
 import { useAruna } from '@/composables/useAruna'
 import { useJobs } from '@/composables/useJobs'
 import { useRealmNodes } from '@/composables/useRealmNodes'
@@ -230,6 +230,7 @@ function edgesFrom(column: number) {
 // Below 600 px the chain becomes a list from the sources down to the start.
 const pane = ref<HTMLElement | null>(null)
 const { width } = useElementSize(pane)
+const firstRow = ref<HTMLElement | null>(null)
 const narrow = computed(() => width.value > 0 && width.value < 600)
 
 const VERSIONED = /arn:aruna:[^:/]+:[^:/]+:s3\/([^/]+)\/(.+)@[0-9A-HJKMNP-TV-Z]{26}$/
@@ -506,6 +507,12 @@ const CardView = defineComponent({
   },
 })
 
+// The line of the graph between two cards that stand below each other.
+const lineDown = () => h('svg', { width: 12, height: 28, class: 'mx-auto shrink-0', fill: 'none', 'aria-hidden': 'true' }, [
+  h('path', { d: 'M6 0V20', 'stroke-width': 1.75, class: 'stroke-graph-line' }),
+  h('path', { d: 'M2 20L6 27L10 20Z', class: 'fill-graph-line' }),
+])
+
 // On a phone: each source's chain as a group, then where they join.
 const ListBranch: ReturnType<typeof defineComponent> = defineComponent({
   props: { card: { type: Object as PropType<ChainCard>, required: true } },
@@ -513,7 +520,6 @@ const ListBranch: ReturnType<typeof defineComponent> = defineComponent({
     return () => {
       const card = branch.card
       const sources = layout.value.cards.filter((each) => each.into === card.id)
-      const down = h('div', { class: 'grid h-6 place-items-center text-muted-foreground', 'aria-hidden': 'true' }, [h(ArrowDown, { class: 'h-4 w-4' })])
       // A dataset frame is a heading above its source and file, or above the file alone.
       const frame = frameOf.value.get(card.id)
       const head = frame ? [h(FrameHead, { frame, class: 'mb-2' })] : []
@@ -521,16 +527,16 @@ const ListBranch: ReturnType<typeof defineComponent> = defineComponent({
       const top = framed ? head : []
       const self = [...(framed ? [] : head), h(CardView, { card })]
       if (!sources.length) return h('div', { class: 'flex flex-col' }, [...top, ...self])
-      if (sources.length === 1) return h('div', { class: 'flex flex-col' }, [...top, h(ListBranch, { card: sources[0] }), down, ...self])
+      if (sources.length === 1) return h('div', { class: 'flex flex-col' }, [...top, h(ListBranch, { card: sources[0] }), lineDown(), ...self])
       const run = graph.boxes[card.node.ids[0]!]?.kind === 'run'
       const groups = sources.map((source, index) =>
-        h('div', { key: source.id, class: 'mb-4 border-l-2 border-border pl-3' }, [
+        h('div', { key: source.id, class: 'mb-4 border-l-2 border-graph-line pl-3' }, [
           h('p', { class: 'mb-2 text-xs text-muted-foreground' }, `${run ? 'Input' : 'Source'} ${index + 1} of ${sources.length}`),
           h(ListBranch, { card: source }),
         ]),
       )
       const join = sources.length === 2 ? (run ? 'Both inputs go into' : 'Both go into') : run ? 'All inputs go into' : 'All go into'
-      return h('div', { class: 'flex flex-col' }, [...top, ...groups, h('p', { class: 'mb-2 flex items-center gap-1.5 text-xs text-muted-foreground' }, [h(ArrowDown, { class: 'h-3.5 w-3.5 text-primary', 'aria-hidden': 'true' }), join]), ...self])
+      return h('div', { class: 'flex flex-col' }, [...top, ...groups, h('p', { class: 'mb-2 flex items-center gap-1.5 text-xs text-muted-foreground' }, [lineDown(), join]), ...self])
     }
   },
 })
@@ -559,7 +565,7 @@ const legend = computed(() => {
 
 <template>
   <div class="space-y-4">
-    <TabActions :here="start.kind === 'file'">
+    <TabActions :here="start.kind === 'file'" :to="firstRow">
       <Button v-if="!full" size="sm" variant="outline" @click="showFull(true)"><Waypoints class="h-4 w-4" /> Full graph</Button>
       <Button v-else-if="!walking && unread" size="sm" variant="outline" @click="readDirect"><Waypoints class="h-4 w-4" /> Read the rest</Button>
       <Button v-else-if="!walking" size="sm" variant="outline" @click="showFull(false)"><Waypoints class="h-4 w-4" /> Direct steps</Button>
@@ -582,6 +588,8 @@ const legend = computed(() => {
       </div>
       <!-- A dataset's page gives the graph room. -->
       <div ref="pane" :class="[GRAPH_GROUND, start.kind === 'dataset' ? 'p-5 sm:py-8' : 'rounded-xl border border-border-subtle p-4']">
+        <!-- In one column the actions open the ground itself, not a row of their own above it. -->
+        <div v-if="narrow && start.kind === 'dataset'" ref="firstRow" class="page-actions mb-4 flex flex-wrap justify-end gap-2 empty:hidden" />
         <div v-if="narrow" class="flex flex-col gap-4">
           <ListBranch v-for="card in layout.cards.filter((each) => !each.into)" :key="card.id" :card="card" />
         </div>
