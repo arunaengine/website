@@ -443,7 +443,7 @@ const EDIT = 'h-7 px-2.5'
               </span>
               <ArrowRight class="size-3.5 text-muted-foreground" aria-label="Stored in" />
               <span class="min-w-0 font-mono text-xs [overflow-wrap:anywhere] max-sm:flex-1"><span :class="[END, 'font-sans']">{{ backend.kind === 'fs' ? 'Folder' : 'S3 bucket' }}</span>{{ bucketPlace(row.entry) }}</span>
-              <span class="truncate text-muted-foreground max-sm:basis-full"><span class="sm:hidden">Upload names </span>Automatic</span>
+              <span class="truncate text-muted-foreground max-sm:basis-full"><span class="sm:hidden">Upload names: </span>Automatic</span>
               <span class="text-muted-foreground" title="Not linked for syncing">No sync</span><span />
             </div>
             <div
@@ -463,7 +463,7 @@ const EDIT = 'h-7 px-2.5'
               </span>
               <ArrowLeftRight class="size-3.5 text-muted-foreground" aria-label="Synced with" />
               <span class="min-w-0 font-mono text-xs [overflow-wrap:anywhere] max-sm:flex-1"><span :class="[END, 'font-sans']">{{ backend.kind === 'fs' ? 'Folder' : 'S3 bucket' }}</span>{{ place(row.link) }}</span>
-              <span class="truncate max-sm:basis-full" :class="namingChoice(row.link.write_pattern) === 'plain' ? 'text-muted-foreground' : 'font-mono text-xs'"><span class="font-sans text-[13px] text-muted-foreground sm:hidden">Upload names </span>{{ namingChoice(row.link.write_pattern) === 'plain' ? 'As uploaded' : shownPattern(row.link.write_pattern) }}</span>
+              <span class="truncate max-sm:basis-full" :class="namingChoice(row.link.write_pattern) === 'plain' ? 'text-muted-foreground' : 'font-mono text-xs'"><span class="font-sans text-[13px] text-muted-foreground sm:hidden">Upload names: </span>{{ namingChoice(row.link.write_pattern) === 'plain' ? 'As uploaded' : shownPattern(row.link.write_pattern) }}</span>
               <component
                 :is="['warn', 'error'].includes(syncStatus(row.link.last_run, row.link.schedule).tone) ? 'button' : 'span'"
                 class="truncate text-left"
@@ -553,7 +553,7 @@ const EDIT = 'h-7 px-2.5'
               </span>
               <ArrowRight class="size-3.5 text-muted-foreground" aria-label="Stored" />
               <span class="min-w-0 max-sm:flex-1"><span :class="END">Stored on</span>{{ here }}</span>
-              <span class="truncate text-muted-foreground max-sm:basis-full"><span class="sm:hidden">Upload names </span>Automatic</span>
+              <span class="truncate text-muted-foreground max-sm:basis-full"><span class="sm:hidden">Upload names: </span>Automatic</span>
               <span /><span />
             </template>
           </div>

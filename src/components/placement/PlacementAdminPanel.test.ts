@@ -281,7 +281,7 @@ describe('record placement on a node that is not a management node', () => {
     // which kind of node serves it.
     const mounted = await mountPanel(familyId)
 
-    expect(content(mounted.root)).toContain('Record placement rules')
+    expect(content(mounted.root)).toContain('Placement rules')
     expect(button(mounted.root, 'Save')).toBeDefined()
     expect(mounted.errors).toEqual([])
     mounted.app.unmount()

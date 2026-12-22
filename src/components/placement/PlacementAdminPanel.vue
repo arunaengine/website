@@ -331,7 +331,7 @@ watch(
 
     <div v-else class="w-full space-y-8 page-x py-6">
       <section id="strategies" class="scroll-mt-24">
-        <SectionHeading title="Record placement rules" :icon="SlidersHorizontal" :level="3" info="Where dataset records and system jobs are kept. The data itself follows Data placement.">
+        <SectionHeading title="Placement rules" :icon="SlidersHorizontal" :level="3" info="Where dataset records and system jobs are kept. The data itself follows Data placement.">
           <template v-if="config" #actions>
             <Button size="sm" :disabled="busy" @click="createStrategy"><Plus class="h-3.5 w-3.5" /> New rule</Button>
           </template>

@@ -274,7 +274,7 @@ onMounted(async () => {
         </div>
       </div>
       <dl v-if="setup" class="surface space-y-5 self-start p-5">
-        <FactTile :icon="!tested ? PlugZap : tested.ok ? CircleCheck : CircleX" :tone="!tested ? 'muted' : tested.ok ? 'ok' : 'failed'" label="Connection">
+        <FactTile :icon="!tested ? PlugZap : tested.ok ? CircleCheck : CircleX" :tone="!tested ? 'muted' : tested.ok ? 'ok' : 'failed'" label="Connection" class="max-lg:hidden">
           {{ !tested ? 'Not tested yet' : tested.ok ? 'Connected' : 'Not connected' }}
           <span v-if="tested" class="block type-secondary font-normal">{{ tested.ok ? `Tested ${relativeTime(tested.at)}` : tested.message }}</span>
         </FactTile>

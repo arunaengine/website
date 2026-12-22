@@ -357,9 +357,9 @@ function closeNode() {
         </OverviewCell>
         <OverviewCell class="@container" label="Stored" :icon="HardDrive" :parts="stored.parts">
           <template #value>{{ stored.parts.length ? `${stored.atLeast ? 'at least ' : ''}${formatBinary(stored.total)}` : 'Unknown' }}</template>
-          <template v-if="stored.parts.length" #unit>on disk<template v-if="usageInfo?.realm"> in {{ formatNumber(usageInfo.realm.objects) }} files</template></template>
+          <template v-if="stored.parts.length" #unit>on disk<span v-if="usageInfo?.realm" class="@max-[17rem]:hidden"> in {{ formatNumber(usageInfo.realm.objects) }} files</span></template>
           <ShareNames v-if="stored.parts.length > 1" :parts="stored.parts" />
-          <span v-else-if="usageInfo?.realm && !stored.parts.length"><b>{{ formatNumber(usageInfo.realm.objects) }}</b> files</span>
+          <span v-if="usageInfo?.realm" :class="stored.parts.length ? '@min-[17rem]:hidden!' : ''"><b>{{ formatNumber(usageInfo.realm.objects) }}</b> files</span>
         </OverviewCell>
         <OverviewCell class="@container" label="Jobs" :icon="ListTodo" :parts="jobs.parts">
           <template #value>{{ jobs.known ? `${jobs.atLeast ? 'at least ' : ''}${formatNumber(jobs.total)}` : 'Unknown' }}</template>

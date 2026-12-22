@@ -16,7 +16,7 @@ import { ArrowDown, ArrowUp, ChevronRight, Trash2, Users } from '@lucide/vue'
 import { refreshContext, sessionEpoch } from '@/composables/aruna/state'
 import { getGroupStatistics, listGroupStatistics, type GroupStatistics } from '@/lib/api'
 import { quotaCountedBytes } from '@/lib/quota'
-import { errorMessage, formatBinary, formatBytes, formatNumber, spaced } from '@/lib/utils'
+import { errorMessage, formatBinary, formatBytes, formatNumber } from '@/lib/utils'
 
 type SortKey = 'display_name' | 'members' | 'admins' | 'buckets' | 'logical_bytes' | 'referenced_bytes' | 'objects' | 'quota' | 'jobs'
 
@@ -156,7 +156,7 @@ function onDeleted() {
                 <span class="min-w-0 flex-1">
                   <button type="button" class="text-left hover:underline max-sm:after:absolute max-sm:after:inset-0" @click="open(group)">{{ group.display_name }}</button>
                   <!-- A phone names the facts that matter; the dialog of the row holds the rest. -->
-                  <span class="block font-normal type-secondary sm:hidden">{{ spaced([counted(group.members, 'member', 'members'), counted(group.distinct_buckets ?? group.buckets, 'bucket', 'buckets'), `${formatBinary(group.logical_bytes)} stored`, group.running_jobs > 0 && `${counted(group.running_jobs, 'job', 'jobs')} running`]) }}</span>
+                  <span class="flex flex-wrap gap-x-3 font-normal type-secondary sm:hidden [&>span]:whitespace-nowrap"><span>{{ counted(group.members, 'member', 'members') }}</span><span>{{ counted(group.distinct_buckets ?? group.buckets, 'bucket', 'buckets') }}</span><span>{{ formatBinary(group.logical_bytes) }} stored</span><span v-if="group.running_jobs">{{ counted(group.running_jobs, 'job', 'jobs') }} running</span></span>
                 </span>
                 <ChevronRight class="size-4 shrink-0 text-muted-foreground sm:hidden" aria-hidden="true" />
               </span>

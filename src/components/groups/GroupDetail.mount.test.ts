@@ -171,6 +171,7 @@ const GroupDetail = compileClientComponent(new URL('./GroupDetail.vue', import.m
   '@/composables/useRealmNodes': { useRealmNodes: () => ({ isLocalNode: () => true, localNodeId: ref('n1') }) },
   '@/composables/useBucketUsage': { useListedUsage: () => ({ ensure: vi.fn(), answered: (bucket: string) => bucketUsage.has(bucket), usageOf: (bucket: string) => bucketUsage.get(bucket) ?? null }) },
   '@/components/dashboard/shareSteps': ShareSteps,
+  '@/composables/useTableBuckets': { useTableBuckets: () => ({ ensure: vi.fn(), kindOf: () => 'ordinary' }) },
   '@/composables/useRealmSnapshot': { useRealmSnapshot: () => ({ realm: ref(null) }) },
   '@/composables/useRecentRuns': { useRecentRuns: () => ({ runs: ref([]), state: ref('off'), load: vi.fn(async () => undefined) }) },
   '@/components/nodes/node-display': { nodeName: () => 'node' },

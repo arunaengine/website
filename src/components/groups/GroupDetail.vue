@@ -50,7 +50,7 @@ import TabsTrigger from '@/components/ui/TabsTrigger.vue'
 import TabsContent from '@/components/ui/TabsContent.vue'
 import { computed, nextTick, provide, ref, watch, type Component } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
-import { Activity, Cable, ChartArea, ChevronDown, ChevronRight, ClipboardCheck, Copy, Ellipsis, FileJson2, Files, HardDrive, Inbox, Key, LayoutDashboard, ListChecks, LogOut, Package, Pencil, Plug, ScrollText, ShieldAlert, ShieldCheck, SlidersHorizontal, Trash2, UserPlus, Users, Workflow } from '@lucide/vue'
+import { Activity, Cable, ChartArea, ChevronDown, ChevronRight, ClipboardCheck, Copy, Ellipsis, FileJson2, Files, HardDrive, Inbox, Key, LayoutDashboard, ListChecks, LogOut, Package, Pencil, Plug, ScrollText, ShieldAlert, ShieldCheck, SlidersHorizontal, Table2, Trash2, UserPlus, Users, Workflow } from '@lucide/vue'
 import { useAruna } from '@/composables/useAruna'
 import { crateTypeOf } from '@/lib/crateType'
 import { useJoinRequests } from '@/composables/useJoinRequests'
@@ -60,13 +60,14 @@ import { writesInGroup } from '@/composables/useWorkflowCatalog'
 import { assessQuota, quotaCountedBytes, referencedBytes, storedLogicalBytes, QUOTA_STATE_BADGES } from '@/lib/quota'
 import { featureEnabled } from '@/lib/config'
 import { OFFLINE_WRITE_HINT, useConnectivity } from '@/lib/connectivity'
-import { errorMessage, formatBinary, formatBytes, formatNumber, relativeTime, spaced, truncateMiddle } from '@/lib/utils'
+import { errorMessage, formatBinary, formatBytes, formatNumber, relativeTime, truncateMiddle } from '@/lib/utils'
 import { useRouteTab } from '@/composables/useRouteTab'
 import { useRemotePicker } from '@/composables/usePicker'
 import { useRealmNodes } from '@/composables/useRealmNodes'
 import { useRealmSnapshot } from '@/composables/useRealmSnapshot'
 import { useRecentRuns } from '@/composables/useRecentRuns'
 import { useListedUsage } from '@/composables/useBucketUsage'
+import { useTableBuckets } from '@/composables/useTableBuckets'
 import { steppedShares } from '@/components/dashboard/shareSteps'
 import type { Share } from '@/components/ui/ShareBar.vue'
 import { nodeName } from '@/components/nodes/node-display'
@@ -506,7 +507,13 @@ const activeRuns = computed(() => groupRuns.value.filter((run) => isActiveTesSta
 // their nodes did not report by bucket is a part of its own.
 const listed = useListedUsage()
 const usageNode = (hit: BucketSearchHit) => (isLocalNode(hit.node_id) ? null : hit.node_id)
-watch(bucketRows, (rows) => listed.ensure(rows.map((row) => ({ bucket: row.bucket, nodeId: usageNode(row.hits[0]!) }))))
+// A bucket of tables shows the table icon as in Data, once its node says so.
+const tableBuckets = useTableBuckets()
+const isTable = (row: { bucket: string; hits: BucketSearchHit[] }) => !row.hits[0]!.set_id && tableBuckets.kindOf(row.bucket, props.groupId, usageNode(row.hits[0]!)) === 'table'
+watch(bucketRows, (rows) => {
+  listed.ensure(rows.map((row) => ({ bucket: row.bucket, nodeId: usageNode(row.hits[0]!) })))
+  for (const row of rows) if (!row.hits[0]!.set_id) tableBuckets.ensure(props.groupId, usageNode(row.hits[0]!))
+})
 function withRest(parts: Share[], total: number, text: (value: number) => string): Share[] {
   const rest = total - parts.reduce((sum, part) => sum + part.value, 0)
   const all: Share[] = rest > 0 ? [...parts, { label: 'Other buckets', value: rest, tone: 'muted', text: text(rest) }] : parts
@@ -715,7 +722,7 @@ async function leave() {
                   <EmptyState v-else-if="!bucketRows.length && !bucketPages.hasNext.value && !bucketPages.hasPrevious.value" compact bare :icon="Package" :title="bucketsComplete ? 'No buckets' : 'Some nodes did not answer, buckets may be missing'" />
                   <ul v-if="buckets !== null && bucketRows.length" class="divide-y divide-border-subtle">
                     <li v-for="row in bucketRows" :key="row.key" class="relative flex items-center gap-3 px-5 py-3 hover:bg-muted/40">
-                      <IconTile :icon="Package" size="sm" />
+                      <IconTile :icon="isTable(row) ? Table2 : Package" size="sm" />
                       <span class="min-w-0 flex-1">
                         <RouterLink :to="bucketLink(row.hits[0]!)" class="block truncate text-sm font-medium text-foreground after:absolute after:inset-0 after:content-[''] hover:underline">{{ row.bucket }}</RouterLink>
                         <span class="relative z-10 flex w-fit flex-wrap items-center gap-x-1 text-xs text-muted-foreground">
@@ -762,7 +769,7 @@ async function leave() {
                         <IconTile :icon="kindWord(doc) === 'Run record' ? Workflow : kindWord(doc) === 'Profile' ? ListChecks : FileJson2" size="sm" />
                         <span class="min-w-0 flex-1">
                           <span class="line-clamp-4 sm:line-clamp-2 text-sm font-medium text-foreground">{{ datasetTitle(doc) }}</span>
-                          <span class="block text-xs text-muted-foreground">{{ spaced([kindWord(doc), doc.public ? 'Public' : 'Private', `Updated ${relativeTime(doc.updated_at)}`]) }}</span>
+                          <span class="flex flex-wrap gap-x-3 text-xs text-muted-foreground [&>span]:whitespace-nowrap"><span v-if="kindWord(doc)">{{ kindWord(doc) }}</span><span>{{ doc.public ? 'Public' : 'Private' }}</span><span>Updated {{ relativeTime(doc.updated_at) }}</span></span>
                         </span>
                         <ChevronRight class="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                       </RouterLink>
