@@ -286,7 +286,7 @@ const taskName = (task: WorkflowTask) => `${task.step}${task.index !== null && t
             <tbody>
               <tr v-for="step in stepPages.shown.value" :key="step.step">
                 <td class="w-2/5 pl-5 font-mono text-xs">
-                  <span class="flex items-center gap-2.5">{{ step.step }}<StatusPill v-if="failedSteps.has(step.step)" state="Failed" class="font-sans" /></span>
+                  <span class="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 max-sm:flex-col max-sm:items-start">{{ step.step }}<StatusPill v-if="failedSteps.has(step.step)" state="Failed" class="font-sans" /></span>
                   <span class="mt-2 block h-2 max-w-sm rounded-full bg-muted" aria-hidden="true"><span class="block h-2 rounded-full" :class="stepBar(step.step)" :style="{ width: `${share(step)}%` }" /></span>
                 </td>
                 <td class="num text-xs">{{ formatCount(step.tasks) }}</td>

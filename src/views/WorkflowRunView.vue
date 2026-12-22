@@ -152,7 +152,7 @@ const duration = computed(() => {
 })
 // An older node leaves `writable` out; then the node decides on each action, as before.
 const mayAct = computed(() => snapshot.value?.writable !== false)
-const RESUME_HINT = 'Resume repeats only unfinished steps. Run again starts from the beginning.'
+const RESUME_HINT = 'Resume repeats unfinished steps. Run again repeats all steps.'
 const resumable = computed(() => mayAct.value && (state.value === 'failed' || state.value === 'cancelled'))
 const outputFolder = computed(() => {
   const output = snapshot.value?.output
@@ -365,9 +365,13 @@ async function publish() {
           </dl>
         </section>
         <Notice v-if="snapshot.error" tone="error">
-          <Button v-if="failedStep" variant="outline" size="sm" class="float-right ml-4 text-foreground" @click="expand(failedStep)"><ScrollText class="size-3.5" /> View failed task</Button>
-          <p class="font-medium">{{ snapshot.error.replace(/^./, (first) => first.toUpperCase()) }}</p>
-          <p v-if="resumable" class="mt-0.5 text-muted-foreground" data-resume-hint>{{ RESUME_HINT }}</p>
+          <div class="flex items-start gap-x-4 gap-y-3 max-sm:flex-col">
+            <div class="min-w-0 flex-1">
+              <p class="font-medium">{{ snapshot.error.replace(/^./, (first) => first.toUpperCase()) }}</p>
+              <p v-if="resumable" class="mt-0.5 text-muted-foreground" data-resume-hint>{{ RESUME_HINT }}</p>
+            </div>
+            <Button v-if="failedStep" variant="outline" size="sm" class="shrink-0 text-foreground" @click="expand(failedStep)"><ScrollText class="size-3.5" /> View failed task</Button>
+          </div>
         </Notice>
         <p v-else-if="resumable" class="text-xs text-muted-foreground" data-resume-hint>{{ RESUME_HINT }}</p>
 
@@ -409,8 +413,8 @@ async function publish() {
                       <th>State</th>
                       <th class="hidden md:table-cell">Node</th>
                       <th class="hidden text-right sm:table-cell">Started</th>
-                      <th class="num hidden sm:table-cell">Duration</th>
-                      <th class="pr-5">Cache</th>
+                      <th class="num max-sm:pr-5">Duration</th>
+                      <th class="pr-5 max-sm:hidden">Cache</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -426,16 +430,16 @@ async function publish() {
                       </td>
                       <td class="hidden whitespace-nowrap md:table-cell"><NodeLabel v-if="task.node_id" :node-id="task.node_id" /></td>
                       <td class="hidden whitespace-nowrap text-right text-xs text-muted-foreground sm:table-cell">{{ task.started_at ? relativeTime(task.started_at) : '-' }}</td>
-                      <td class="num hidden whitespace-nowrap text-xs text-muted-foreground sm:table-cell">{{ taskDuration(task.started_at, task.finished_at) || '-' }}</td>
-                      <td class="whitespace-nowrap pr-5 text-xs">{{ task.cached ? 'From cache' : task.state === 'succeeded' ? 'Ran' : '' }}</td>
+                      <td class="num whitespace-nowrap text-xs text-muted-foreground max-sm:pr-5">{{ taskDuration(task.started_at, task.finished_at) || '-' }}</td>
+                      <td class="whitespace-nowrap pr-5 text-xs max-sm:hidden">{{ task.cached ? 'From cache' : task.state === 'succeeded' ? 'Ran' : '' }}</td>
                     </tr>
                   </tbody>
                 </table>
               </div>
-              <template #footer>
+              <template v-if="run.tasks.value.length > 10 || run.taskPage.value > 1 || run.tasksHaveNext.value" #footer>
                 <div class="flex flex-wrap items-center justify-between gap-3 text-xs text-muted-foreground">
                   <span class="tabular-nums">{{ tasksRange }}</span>
-                  <div v-if="run.tasks.value.length > 10 || run.taskPage.value > 1 || run.tasksHaveNext.value" class="flex flex-wrap items-center gap-3">
+                  <div class="flex flex-wrap items-center gap-3">
                     <label class="flex items-center gap-2 max-sm:hidden">
                       Rows per page
                       <Select :model-value="String(run.taskPageSize.value)" :options="SIZES" aria-label="Rows per page" class="h-8 w-20 text-xs text-foreground" @update:model-value="(value: string) => run.setTaskPageSize(Number(value))" />

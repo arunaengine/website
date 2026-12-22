@@ -338,7 +338,7 @@ describe('the live run page', () => {
     ;(again.props.onClick as () => void)()
     expect(router.push).toHaveBeenCalledWith({ name: 'workflow-launch', params: { workflowId: 'wf-1' }, query: { again: 'R1', node: 'node-2' } })
     expect(fake.again).not.toHaveBeenCalled()
-    expect(content(mounted.root)).toContain('Resume repeats only unfinished steps')
+    expect(content(mounted.root)).toContain('Resume repeats unfinished steps')
     const folder = nodes(mounted.root).find((node) => node.props['data-output-folder'] !== undefined)!
     expect(folder.props.to).toEqual({ name: 'bucket', params: { bucketId: 'results' }, query: { prefix: 'rna', node: 'node-5' } })
     fake.snapshot.value = snapshot
