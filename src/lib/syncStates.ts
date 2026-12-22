@@ -171,7 +171,7 @@ export function orderEntries(entries: FolderEntry[], moving?: { has(path: string
 }
 
 const ENTRY_STATE_TONE: Record<EntryTone, StateTone> = {
-  settled: 'idle',
+  settled: 'done',
   moving: 'progress',
   decide: 'attention',
   error: 'failed',

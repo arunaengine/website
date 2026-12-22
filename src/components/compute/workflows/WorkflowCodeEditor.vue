@@ -140,6 +140,8 @@ function stateFor(file: SourceFile): EditorState {
     extensions: [
       marksConf.of(marksFor(file.path)),
       lineNumbers(),
+      // A phone is too narrow for a line of code, so long lines wrap there.
+      ...(window.matchMedia?.('(max-width: 639.98px)').matches ? [EditorView.lineWrapping] : []),
       highlightSpecialChars(),
       highlightActiveLine(),
       highlightActiveLineGutter(),

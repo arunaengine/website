@@ -100,6 +100,8 @@ export const LIST_CHIPS: ReadonlyArray<{ chip: ListChip; label: string }> = [
 
 export const DEFAULT_CHIP: ListChip = 'in_use'
 
-export function inChip(applet: Pick<Applet, 'lifecycle'>, chip: ListChip): boolean {
-  return chip === 'in_use' ? applet.lifecycle !== 'taken_down' : applet.lifecycle === chip
+/** A live applet that its node does not serve counts as in use, never as live. */
+export function inChip(applet: Served, chip: ListChip): boolean {
+  if (chip === 'in_use') return applet.lifecycle !== 'taken_down'
+  return applet.lifecycle === chip && !(chip === 'live' && notServed(applet))
 }

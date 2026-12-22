@@ -212,7 +212,7 @@ describe('entry wording', () => {
     expect(entryBadge('conflict')).toBe('warn')
     expect(entryBadge('pending_replace')).toBe('warn')
     expect(entryBadge('error')).toBe('destructive')
-    expect(entryBadge('in_sync')).toBe('secondary')
+    expect(entryBadge('in_sync')).toBe('success')
   })
 })
 
