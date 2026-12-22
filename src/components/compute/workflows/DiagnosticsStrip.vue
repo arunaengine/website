@@ -62,8 +62,8 @@ const SOURCES = { text: 'Text', check: 'Check', node: 'Node' } as const
               {{ entry.severity === 'error' ? 'Error' : entry.severity === 'warning' ? 'Warning' : 'Note' }}
             </Badge>
             <span class="min-w-0 flex-1 text-foreground">{{ entry.message }}</span>
-            <span v-if="where(entry)" class="shrink-0 font-mono text-[11px] text-muted-foreground">{{ where(entry) }}</span>
-            <span class="shrink-0 text-[11px] text-muted-foreground">{{ SOURCES[entry.source] }}</span>
+            <span v-if="where(entry)" class="shrink-0 font-mono text-xs text-muted-foreground">{{ where(entry) }}</span>
+            <span class="shrink-0 text-xs text-muted-foreground">{{ SOURCES[entry.source] }}</span>
           </component>
         </li>
       </ul>

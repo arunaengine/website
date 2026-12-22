@@ -16,7 +16,7 @@ const emit = defineEmits<{ (e: 'configure', id: string): void }>()
       <IconTile :icon="TRIGGER_ICONS[data.triggerKind]" tone="warn" size="sm" />
       <div class="min-w-0 flex-1">
         <p class="truncate text-xs font-semibold text-foreground">{{ data.title }}</p>
-        <p class="text-[11px] text-muted-foreground">Trigger</p>
+        <p class="text-xs text-muted-foreground">Trigger</p>
       </div>
       <CardConfigure :label="data.editable ? 'Configure' : 'Details'" @click.stop="emit('configure', data.id)" />
       <Handle :id="FLOW_OUT" type="source" :position="Position.Right" :connectable="false" />

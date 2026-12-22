@@ -177,10 +177,10 @@ const taskName = (task: WorkflowTask) => `${task.step}${task.index !== null && t
                 :data-kind="segment.kind"
                 @click="segment.task && emit('open-task', segment.task.task)"
               >
-                <span v-if="segment.kind === 'ran' && segment.task && !segment.task.reused && segment.width > 0.08" class="block truncate px-1.5 text-[11px] leading-8 text-primary-foreground">{{ segment.task.name }}</span>
+                <span v-if="segment.kind === 'ran' && segment.task && !segment.task.reused && segment.width > 0.08" class="block truncate px-1.5 text-xs leading-8 text-primary-foreground">{{ segment.task.name }}</span>
               </component>
             </div>
-            <div class="flex justify-between text-[11px] tabular-nums text-muted-foreground"><span>0s</span><span>{{ ms(runLength(data)) }}</span></div>
+            <div class="flex justify-between text-xs tabular-nums text-muted-foreground"><span>0s</span><span>{{ ms(runLength(data)) }}</span></div>
             <ul class="flex flex-wrap gap-x-5 gap-y-1 text-xs text-muted-foreground" aria-label="Parts of the path">
               <li v-for="part in PARTS" :key="part.kind" class="border-b-2 pb-0.5" :class="part.line">{{ part.label }} <span class="tabular-nums text-foreground">{{ ms(totals[part.kind]) }}</span></li>
             </ul>
@@ -219,7 +219,7 @@ const taskName = (task: WorkflowTask) => `${task.step}${task.index !== null && t
               </div>
             </li>
           </ul>
-          <div class="flex justify-between border-t border-border-subtle px-5 py-1 text-[11px] tabular-nums text-muted-foreground"><span>0s</span><span>{{ ms(bars.ended - bars.started) }}</span></div>
+          <div class="flex justify-between border-t border-border-subtle px-5 py-1 text-xs tabular-nums text-muted-foreground"><span>0s</span><span>{{ ms(bars.ended - bars.started) }}</span></div>
           <ListPager v-if="barPages.paged.value" v-model:page="barPages.page.value" v-model:page-size="barPages.pageSize.value" :total="barPages.total.value" class="border-t border-border-subtle" />
         </div>
       </section>

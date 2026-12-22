@@ -249,13 +249,13 @@ function addFile() {
         type="button"
         role="tab"
         :aria-selected="file.path === activeFile?.path"
-        class="max-w-48 truncate rounded px-2 py-1 font-mono text-[11px]"
+        class="max-w-48 truncate rounded px-2 py-1 font-mono text-xs"
         :class="file.path === activeFile?.path ? 'bg-muted text-foreground' : 'text-muted-foreground hover:bg-muted/60'"
         :title="file.path"
         @click="emit('update:active', file.path)"
       >{{ file.path }}</button>
       <form v-if="multiFile && !readOnly" class="ml-auto flex items-center gap-1" @submit.prevent="addFile">
-        <Input v-model="newFile" placeholder="modules/align.nf" aria-label="New file" class="h-7 w-40 font-mono text-[11px]" />
+        <Input v-model="newFile" placeholder="modules/align.nf" aria-label="New file" class="h-7 w-40 font-mono text-xs" />
         <Button type="submit" variant="ghost" size="sm" class="h-7 px-2 text-xs" :aria-label="'Add file'"><Plus class="size-3.5" /> File</Button>
       </form>
     </div>

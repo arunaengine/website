@@ -36,7 +36,7 @@ const emit = defineEmits<{
 }>()
 
 const choosing = ref(false)
-const written = computed(() => (props.target.bucket ? `Files are written to ${props.target.bucket}/${folderOf(props.target.prefix)}.` : 'Choose a bucket to see where files are written.'))
+const written = computed(() => (props.target.bucket ? `Files are written to ${props.target.bucket}/${folderOf(props.target.prefix)}.` : `Written to ${folderOf(props.target.prefix) || 'the same folder'} next to your first input.`))
 const setDataset = (patch: Partial<ResultsDataset>) => emit('update:dataset', { ...props.dataset, ...patch })
 </script>
 

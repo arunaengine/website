@@ -201,9 +201,6 @@ const checkLabel = computed(() => {
         </div>
       </div>
     </template>
-    <p v-if="noOutputs" class="mt-2 text-xs text-amber-700 dark:text-amber-300">
-      No output is captured yet, so this run would keep only its logs. Add an output to keep a file.
-    </p>
-    <p v-else class="mt-2 text-xs text-muted-foreground">stdout and stderr are always captured.</p>
+    <p class="mt-2 text-xs text-muted-foreground">{{ noOutputs ? 'The logs are always kept. Add an output to keep a file too.' : 'stdout and stderr are always captured.' }}</p>
   </RunSection>
 </template>

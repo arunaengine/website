@@ -111,7 +111,7 @@ const FIT_VARIANT = { fits: 'success', unknown: 'warn', does_not_fit: 'destructi
           <ul v-if="end.value?.formats.length" class="space-y-0.5 text-xs">
             <li v-for="format in end.value.formats" :key="format" class="flex flex-wrap items-center gap-1.5">
               <span class="text-xs font-normal text-muted-foreground">{{ formatLabel(format, edam) }}</span>
-              <ExternalLink :href="termIri(format)" :label="termId(format)" class="truncate font-mono text-[11px]" />
+              <ExternalLink :href="termIri(format)" :label="termId(format)" class="truncate font-mono text-xs" />
             </li>
           </ul>
           <p v-else-if="end.title === 'From' && source && 'follows' in source && source.follows" class="text-xs text-muted-foreground">Format follows input {{ source.follows }}</p>

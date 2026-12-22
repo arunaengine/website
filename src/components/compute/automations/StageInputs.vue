@@ -94,7 +94,7 @@ const anyOptionalSet = computed(() => optional.value.some((field) => values.valu
           <div v-for="field in group.list" :key="field.name" class="grid gap-x-3 gap-y-1 pt-2 sm:grid-cols-[12rem_11rem_minmax(0,1fr)] sm:items-start" :data-input="field.name">
             <span class="pt-1.5 text-xs text-foreground">
               {{ field.title }}
-              <span class="block text-[11px] text-muted-foreground">{{ field.required ? 'Required' : 'Optional' }}</span>
+              <span class="block text-xs text-muted-foreground">{{ field.required ? 'Required' : 'Optional' }}</span>
             </span>
             <Select :model-value="bindingFor(field).source" :options="SOURCES" :aria-label="`Source of ${field.title}`" class="h-8 text-xs" @update:model-value="(source: string) => setSource(field, source)" />
             <div class="min-w-0 space-y-1 text-xs">

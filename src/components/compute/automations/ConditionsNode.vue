@@ -28,7 +28,7 @@ const MODES = [{ value: 'all', label: 'All hold' }, { value: 'any', label: 'One 
       <IconTile :icon="Filter" size="sm" />
       <div class="min-w-0 flex-1">
         <p class="text-xs font-semibold text-foreground">Conditions</p>
-        <p v-if="data.rows.length" class="text-[11px] text-muted-foreground">{{ data.mode === 'any' ? 'One must hold' : 'All must hold' }}</p>
+        <p v-if="data.rows.length" class="text-xs text-muted-foreground">{{ data.mode === 'any' ? 'One must hold' : 'All must hold' }}</p>
       </div>
       <Handle :id="FLOW_OUT" type="source" :position="Position.Right" :connectable="false" />
     </div>
@@ -44,7 +44,7 @@ const MODES = [{ value: 'all', label: 'All hold' }, { value: 'any', label: 'One 
           <component :is="CONDITION_ICONS[row.conditionKind]" class="mt-0.5 size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
           <span class="min-w-0 flex-1">
             <span class="block text-xs font-medium text-foreground">{{ row.title }}</span>
-            <span class="block text-[11px] text-muted-foreground">{{ row.line }}</span>
+            <span class="block text-xs text-muted-foreground">{{ row.line }}</span>
             <Badge v-if="row.test" :variant="row.test.held ? 'success' : 'warn'" size="sm" class="mt-1" :title="row.test.why">
               {{ row.test.held ? 'Holds now' : 'Does not hold now' }}
             </Badge>
@@ -52,7 +52,7 @@ const MODES = [{ value: 'all', label: 'All hold' }, { value: 'any', label: 'One 
         </button>
       </li>
     </ul>
-    <div v-if="data.showMode" class="flex items-center gap-2 border-t border-border-subtle px-3 py-1.5 text-[11px] text-muted-foreground">
+    <div v-if="data.showMode" class="flex items-center gap-2 border-t border-border-subtle px-3 py-1.5 text-xs text-muted-foreground">
       Goes ahead when
       <OptionToggle
         class="nodrag"

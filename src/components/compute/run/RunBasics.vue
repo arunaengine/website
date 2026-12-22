@@ -20,7 +20,7 @@ const choosesGroup = computed(() => !complete.value || groupId.value !== activeG
   <RunSection
     id="section-run"
     :icon="FileText"
-    title="Run"
+    title="Name"
     :complete="complete"
     :untouched="!name.trim()"
     :check-label="complete ? 'Complete' : 'Needs a group'"
@@ -57,7 +57,7 @@ const choosesGroup = computed(() => !complete.value || groupId.value !== activeG
       </div>
       <div class="min-w-0">
         <label for="run-description" class="flex items-center gap-1.5 text-xs font-medium text-foreground">
-          Description <span class="font-normal text-muted-foreground">optional</span>
+          Description
           <AiMark v-if="hasAi('description')" />
         </label>
         <Input

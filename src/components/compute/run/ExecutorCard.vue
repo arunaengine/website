@@ -87,7 +87,7 @@ function removeEnv(index: number) {
 </script>
 
 <template>
-  <RunSection id="section-executor" :icon="Wrench" title="Tool" :complete="complete" :check-label="checkLabel">
+  <RunSection id="section-executor" :icon="Wrench" title="Tool" :complete="complete" :untouched="!image.trim() && !commandLine.trim()" :check-label="checkLabel">
     <template #state>{{ stateText }}</template>
     <template #controls>
       <OptionToggle
@@ -133,7 +133,7 @@ function removeEnv(index: number) {
     <div data-tutorial="run-executor" class="grid items-start gap-x-5 gap-y-3 sm:grid-cols-2">
       <div class="min-w-0">
         <label for="run-image" class="flex items-center gap-1.5 text-xs font-medium text-foreground">
-          <span>Image<span class="text-destructive" aria-hidden="true">*</span><span class="sr-only">(required)</span></span>
+          <span>Image <span class="font-normal text-muted-foreground">Required</span></span>
           <AiMark v-if="hasAi('image')" />
         </label>
         <Input
@@ -156,7 +156,7 @@ function removeEnv(index: number) {
 
       <div class="min-w-0">
         <label for="run-command" class="flex items-center gap-1.5 text-xs font-medium text-foreground">
-          <span>Command line<span class="text-destructive" aria-hidden="true">*</span><span class="sr-only">(required)</span></span>
+          <span>Command line <span class="font-normal text-muted-foreground">Required</span></span>
           <AiMark v-if="hasAi('command')" />
         </label>
         <Input

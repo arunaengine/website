@@ -32,10 +32,10 @@ const frame = computed(() => [
         <p class="min-w-0 flex-1 truncate text-xs font-semibold text-foreground" :title="data.title">{{ data.title }}</p>
         <CardConfigure v-if="data.editable" @click.stop="emit('configure', data.id)" />
       </div>
-      <p class="mt-1.5 truncate font-mono text-[11px] text-muted-foreground" :title="`${data.tool}${data.version ? `@${data.version}` : ''}`">
+      <p class="mt-1.5 truncate font-mono text-xs text-muted-foreground" :title="`${data.tool}${data.version ? `@${data.version}` : ''}`">
         {{ data.tool }}<template v-if="data.version">@{{ data.version }}</template>
       </p>
-      <p v-if="subworkflow || data.language" class="truncate text-[11px] text-muted-foreground">{{ [subworkflow ? 'Subworkflow' : '', data.language ? languageLabel(data.language) : ''].filter(Boolean).join(', ') }}</p>
+      <p v-if="subworkflow || data.language" class="truncate text-xs text-muted-foreground">{{ [subworkflow ? 'Subworkflow' : '', data.language ? languageLabel(data.language) : ''].filter(Boolean).join(', ') }}</p>
       <div v-if="data.scatter || data.cached || data.unknownTool" class="mt-1.5 flex flex-wrap gap-1">
         <Badge v-if="data.scatter" variant="accent" size="sm" title="Runs once per item of a list">Scatter</Badge>
         <Badge v-if="data.cached" variant="success" size="sm" title="Runs without network; its results are reused when the inputs repeat">Deterministic</Badge>
@@ -43,14 +43,14 @@ const frame = computed(() => [
       </div>
     </div>
     <ul v-if="data.inputs.length" class="py-1" aria-label="Inputs">
-      <li v-for="port in data.inputs" :key="port.name" class="relative flex items-center gap-1.5 py-0.5 pl-3 pr-2 text-[11px]">
+      <li v-for="port in data.inputs" :key="port.name" class="relative flex items-center gap-1.5 py-0.5 pl-3 pr-2 text-xs">
         <Handle :id="handleIn(port.name)" type="target" :position="Position.Left" :connectable="data.editable" />
         <span class="min-w-0 flex-1 truncate font-mono text-foreground" :title="port.name">{{ port.name }}</span>
         <PortPills :port="port" />
       </li>
     </ul>
     <ul v-if="data.outputs.length" class="border-t border-border-subtle py-1" aria-label="Outputs">
-      <li v-for="port in data.outputs" :key="port.name" class="relative flex items-center gap-1.5 py-0.5 pl-2 pr-3 text-[11px]">
+      <li v-for="port in data.outputs" :key="port.name" class="relative flex items-center gap-1.5 py-0.5 pl-2 pr-3 text-xs">
         <PortPills :port="port" />
         <span class="min-w-0 flex-1 truncate text-right font-mono text-foreground" :title="port.name">{{ port.name }}</span>
         <Handle :id="handleOut(port.name)" type="source" :position="Position.Right" :connectable="data.editable" />

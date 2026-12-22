@@ -17,12 +17,12 @@ const emit = defineEmits<{ (e: 'configure', id: string): void }>()
       <IconTile :icon="STEP_ICONS[data.stageKind]" size="sm" />
       <div class="min-w-0 flex-1">
         <p class="truncate font-mono text-xs font-semibold text-foreground" :title="data.name">{{ data.name }}</p>
-        <p class="text-[11px] text-muted-foreground">{{ data.title }}</p>
+        <p class="text-xs text-muted-foreground">{{ data.title }}</p>
       </div>
       <CardConfigure :label="data.editable ? 'Configure' : 'Details'" @click.stop="emit('configure', data.id)" />
       <Handle :id="FLOW_OUT" type="source" :position="Position.Right" :connectable="false" />
     </div>
     <p class="px-3 pb-2.5 pt-1.5 text-xs text-foreground">{{ data.line }}</p>
-    <p v-if="data.warning" class="border-t border-border-subtle px-3 py-1.5 text-[11px] text-amber-800 dark:text-amber-300">{{ data.warning }}</p>
+    <p v-if="data.warning" class="border-t border-border-subtle px-3 py-1.5 text-xs text-amber-800 dark:text-amber-300">{{ data.warning }}</p>
   </div>
 </template>

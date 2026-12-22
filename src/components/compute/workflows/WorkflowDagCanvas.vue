@@ -35,7 +35,7 @@ const props = withDefaults(
     /** The smallest zoom a fit goes to before it shows the start instead. */
     readable?: number
   }>(),
-  { mode: 'studio', accepts: undefined, height: '100%', focus: null, readable: 0.85 },
+  { mode: 'studio', accepts: undefined, height: '100%', focus: null, readable: 0.9 },
 )
 const emit = defineEmits<{
   (e: 'connect', from: End, to: End): void
@@ -60,7 +60,7 @@ const legend = computed(() => WIRES.filter((kind) => props.edges.some((edge) => 
 const MINIMAP_LIMIT = 20
 const FIT = { padding: 0.2, maxZoom: 1, duration: 0 }
 const { fitView, getNodes, onNodesInitialized, setViewport, viewport, zoomIn, zoomOut } = useVueFlow()
-const percent = computed(() => `${Math.round((viewport.value.zoom || 1) * 100)}\u00a0%`)
+const percent = computed(() => `${Math.round((viewport.value.zoom || 1) * 100)}%`)
 // The canvas fits the cards, but never below a zoom where their text stays readable; then it starts
 // at the left end, where the triggers are.
 const pane = ref<HTMLElement | null>(null)
@@ -209,8 +209,8 @@ function relayout() {
       <div class="page-actions flex items-center gap-1.5">
         <Button v-if="mode === 'studio'" variant="outline" size="sm" @click="relayout"><LayoutGrid class="size-3.5" /> Auto layout</Button>
         <Button v-else variant="outline" size="sm" @click="fitView(FIT)"><Maximize class="size-3.5" /> Fit view</Button>
-        <IconButton label="Zoom in" variant="outline" size="icon-sm" @click="zoomIn()"><ZoomIn class="size-4" /></IconButton>
         <IconButton label="Zoom out" variant="outline" size="icon-sm" @click="zoomOut()"><ZoomOut class="size-4" /></IconButton>
+        <IconButton label="Zoom in" variant="outline" size="icon-sm" @click="zoomIn()"><ZoomIn class="size-4" /></IconButton>
         <IconButton v-if="mode === 'studio'" label="Fit view" variant="outline" size="icon-sm" @click="fitView(FIT)"><Maximize class="size-4" /></IconButton>
         <span class="whitespace-nowrap text-xs tabular-nums text-muted-foreground" data-zoom>{{ percent }}</span>
       </div>

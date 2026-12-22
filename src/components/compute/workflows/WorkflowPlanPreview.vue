@@ -82,7 +82,7 @@ const pageSteps = computed(() => steps.value.length > 10 ? steps.value.slice((pa
       />
     </div>
 
-    <Notice v-if="state === 'incomplete'" tone="info">Fill in the required values to see where the run would go.</Notice>
+    <p v-if="state === 'incomplete'" class="text-[13px] leading-[18px] text-muted-foreground">The node shows here once the required inputs are chosen.</p>
     <p v-else-if="state === 'waiting' || state === 'loading'" class="flex items-center gap-2 text-xs text-muted-foreground"><Spinner label="Planning" /> Planning…</p>
     <Notice v-else-if="state === 'error'" tone="error" title="The plan could not be made">{{ error }}</Notice>
 

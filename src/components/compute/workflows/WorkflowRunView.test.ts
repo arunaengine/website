@@ -96,6 +96,7 @@ const ui = (name: string, component: Component = Plain('div')) => [`@/components
 
 const TaskDialog = compileClientComponent(new URL('./WorkflowTaskDialog.vue', import.meta.url), {
   vue: VueRuntime,
+  '@/composables/useNow': { useNow: () => VueRuntime.ref(Date.now()) },
   '@/components/ui/ShareBar.vue': moduleDefault({ render: () => null }),
   ...Object.fromEntries([
     ui('Badge', Plain('b')),
@@ -168,6 +169,7 @@ const useWorkflowRun = vi.fn(() => fake)
 
 const view = compileClientComponent(new URL('../../../views/WorkflowRunView.vue', import.meta.url), {
   vue: VueRuntime,
+  '@/composables/useNow': { useNow: () => VueRuntime.ref(Date.now()) },
   'vue-router': { RouterLink: Plain('a'), useRoute: () => route, useRouter: () => router },
   '@/components/dashboard/PageHeader.vue': moduleDefault(Plain('header')),
   ...Object.fromEntries([

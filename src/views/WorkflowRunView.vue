@@ -3,6 +3,8 @@
 // URL tabs, and each task in the centered task dialog. The run is read from the node that holds
 // it (?node=), or from this computer's node for a local run (?place=local). Run again opens the
 // launch page filled from this run; nothing starts from here without it.
+import { useNow } from '@/composables/useNow'
+import FactTile from '@/components/ui/FactTile.vue'
 import ShareBar, { type Share } from '@/components/ui/ShareBar.vue'
 import { computed, onScopeDispose, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
@@ -57,7 +59,7 @@ import { folderRoute } from '@/lib/crate/dataIdentity'
 import { formatCount } from '@/lib/formatCount'
 import { bytesText, isActiveRun, isFinishedRun, planSummary, runStateLabel, VERDICT_LABEL } from '@/lib/workflows/runState'
 import { formatDateTime, formatDuration, relativeTime, truncateMiddle } from '@/lib/utils'
-import { Ban, ChartGantt, CircleCheck, Ellipsis, FileInput, FileOutput, ListTodo, Play, RotateCcw, ScrollText, Trash2, Upload, Workflow } from '@lucide/vue'
+import { Ban, CalendarDays, ChartGantt, CircleCheck, Clock, Ellipsis, FileInput, FileJson2, FileOutput, FolderOutput, GitBranch, ListTodo, MapPin, Play, RotateCcw, ScrollText, Trash2, Upload, Workflow } from '@lucide/vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -143,9 +145,10 @@ const nodes = computed(() => {
   return seen
 })
 const plan = computed(() => (snapshot.value?.plan ? planSummary(snapshot.value.plan) : null))
+const now = useNow()
 const duration = computed(() => {
   const start = snapshot.value?.created_at ? Date.parse(snapshot.value.created_at) : NaN
-  const end = snapshot.value?.finished_at ? Date.parse(snapshot.value.finished_at) : NaN
+  const end = snapshot.value?.finished_at ? Date.parse(snapshot.value.finished_at) : active.value ? now.value : NaN
   return Number.isFinite(start) && Number.isFinite(end) && end >= start ? formatDuration(end - start) : ''
 })
 // An older node leaves `writable` out; then the node decides on each action, as before.
@@ -198,6 +201,14 @@ const progress = computed(() => {
     { label: 'Failed', value: count('failed'), tone: 'failed' },
   ]
   return { done, total: steps.length, parts: [...parts, { label: 'Not done', value: steps.length - parts.reduce((sum, part) => sum + part.value, 0), tone: 'muted' as const }] }
+})
+// The first thing a person asks: how is it doing.
+const headline = computed(() => {
+  const steps = snapshot.value?.steps ?? []
+  const at = (wanted: string) => steps.findIndex((step) => step.state === wanted) + 1
+  if (state.value === 'failed') return at('failed') ? `Failed at step ${at('failed')} of ${steps.length}` : 'The run failed'
+  if (active.value) return at('running') ? `Running step ${at('running')} of ${steps.length}` : 'Waiting to run'
+  return stateTone(state.value ?? '') === 'done' ? 'Everything ran' : 'The run stopped'
 })
 const failedStep = computed(() => snapshot.value?.steps?.find((step) => step.state === 'failed')?.step ?? '')
 
@@ -325,48 +336,37 @@ async function publish() {
         <Notice v-if="pageFailure" tone="error" data-run-failure>{{ pageFailure }}</Notice>
         <Notice v-if="run.streamError.value" tone="warning">Live updates stopped: {{ run.streamError.value }}</Notice>
 
-        <section class="surface px-5 py-4 text-sm" aria-label="Summary">
-          <dl class="grid grid-cols-2 gap-x-4 gap-y-5 text-sm sm:gap-x-8 lg:grid-cols-4 [&>div]:min-w-0 [&_dt]:text-xs [&_dt]:font-medium [&_dt]:text-muted-foreground [&_dd]:mt-1 [&_dd]:min-w-0">
-            <div>
-              <dt>State</dt>
-              <dd class="flex items-center gap-2">
-                <StatusPill v-if="stateTone(state ?? '') === 'done'" :state="runStateLabel(state)" :icon="CircleCheck" class="border-transparent bg-status-ok/10 text-status-ok" />
-                <StatusPill v-else :state="runStateLabel(state)" />
-                <span v-if="active && LIVE_TEXT[run.live.value]" class="text-xs text-muted-foreground">{{ LIVE_TEXT[run.live.value] }}</span>
-              </dd>
-            </div>
-            <div>
-              <dt>Workflow</dt>
-              <dd><RouterLink :to="{ name: 'workflow-detail', params: { workflowId: snapshot.workflow_id }, query: { version: snapshot.version } }" class="text-primary hover:underline">{{ snapshot.workflow_name || 'Open the workflow' }}, version {{ snapshot.version }}</RouterLink></dd>
-            </div>
-            <div v-if="outputFolder" class="min-w-0 max-sm:col-span-2">
-              <dt>Results</dt>
-              <dd class="truncate"><RouterLink :to="outputFolder.to" class="font-mono text-xs text-primary hover:underline" :title="outputFolder.text" data-output-folder>{{ truncateMiddle(outputFolder.text, 14, 16) }}</RouterLink></dd>
-            </div>
-            <div v-if="snapshot.created_at"><dt>Created</dt><dd :title="formatDateTime(snapshot.created_at)">{{ relativeTime(snapshot.created_at) }}</dd></div>
+        <section class="surface grid gap-x-8 gap-y-5 p-5 text-sm lg:grid-cols-[minmax(0,1.35fr)_minmax(0,3fr)]" aria-label="Summary">
+          <div class="flex min-w-0 flex-col justify-center gap-3 lg:border-r lg:border-border-subtle lg:pr-8">
+            <p class="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+              <span class="font-display text-xl font-semibold text-foreground" data-run-headline>{{ headline }}</span>
+              <StatusPill :state="runStateLabel(state)" :tone="stateTone(state ?? '') === 'done' ? 'done' : undefined" />
+              <span v-if="active && run.live.value !== 'live' && LIVE_TEXT[run.live.value]" class="text-xs text-muted-foreground">{{ LIVE_TEXT[run.live.value] }}</span>
+            </p>
             <div v-if="progress">
-              <dt>Steps</dt>
-              <dd><span class="tabular-nums">{{ progress.done }} of {{ progress.total }} completed</span><ShareBar :parts="progress.parts" class="mt-1.5 w-32" /></dd>
+              <ShareBar :parts="progress.parts" class="!h-2" />
+              <p class="mt-1.5 text-xs tabular-nums text-muted-foreground">{{ progress.done }} of {{ progress.total }} completed</p>
             </div>
-            <div v-if="duration"><dt>Took</dt><dd class="tabular-nums">{{ duration }}</dd></div>
-            <div>
-              <dt>Runs on</dt>
-              <dd class="flex flex-wrap items-center gap-1.5">
+          </div>
+          <dl class="grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2 xl:grid-cols-3">
+            <FactTile :icon="GitBranch" label="Workflow"><RouterLink :to="{ name: 'workflow-detail', params: { workflowId: snapshot.workflow_id }, query: { version: snapshot.version } }" class="text-primary hover:underline">{{ snapshot.workflow_name || 'Open the workflow' }}</RouterLink><span class="block text-xs font-normal text-muted-foreground">Version {{ snapshot.version }}</span></FactTile>
+            <FactTile v-if="outputFolder" :icon="FolderOutput" label="Results"><RouterLink :to="outputFolder.to" class="block truncate font-mono text-[13px] text-primary hover:underline" :title="outputFolder.text" data-output-folder>{{ truncateMiddle(outputFolder.text, 10, 14) }}</RouterLink></FactTile>
+            <FactTile :icon="MapPin" label="Runs on">
+              <span class="flex flex-wrap items-center gap-1.5">
                 <span v-if="local">This computer</span>
                 <template v-else>
-                  <NodeLabel v-for="id in nodes" :key="id" :node-id="id" class="*:text-sm" data-placement-node />
-                  <span v-if="!nodes.length" class="text-muted-foreground">Not placed yet</span>
+                  <NodeLabel v-for="id in nodes" :key="id" :node-id="id" class="*:text-[15px]" data-placement-node />
+                  <span v-if="!nodes.length" class="font-normal text-muted-foreground">Not placed yet</span>
                   <Badge v-if="plan" variant="outline" size="sm">{{ VERDICT_LABEL[plan.verdict] }}</Badge>
                 </template>
-              </dd>
-            </div>
-            <div>
-              <dt>Provenance</dt>
-              <dd>
-                <RouterLink v-if="snapshot.provenance?.document_id" :to="{ name: 'dataset', params: { id: snapshot.provenance.document_id } }" class="text-primary hover:underline">Provenance dataset</RouterLink>
-                <span v-else class="text-muted-foreground">{{ snapshot.local_only ? 'Kept on this computer' : active ? 'Written when the run ends' : 'Not written yet' }}</span>
-              </dd>
-            </div>
+              </span>
+            </FactTile>
+            <FactTile v-if="snapshot.created_at" :icon="CalendarDays" tone="royal" label="Started"><span :title="formatDateTime(snapshot.created_at)">{{ relativeTime(snapshot.created_at) }}</span></FactTile>
+            <FactTile v-if="duration" :icon="Clock" :label="active ? 'Running for' : 'Took'"><span class="tabular-nums">{{ duration }}</span></FactTile>
+            <FactTile :icon="FileJson2" label="Provenance">
+              <RouterLink v-if="snapshot.provenance?.document_id" :to="{ name: 'dataset', params: { id: snapshot.provenance.document_id } }" class="text-primary hover:underline">Provenance dataset</RouterLink>
+              <span v-else class="font-normal text-muted-foreground">{{ snapshot.local_only ? 'Kept on this computer' : active ? 'Follows at the end' : 'Not written yet' }}</span>
+            </FactTile>
           </dl>
         </section>
         <Notice v-if="snapshot.error" tone="error">

@@ -217,7 +217,7 @@ async function confirmDelete() {
 
 <template>
   <div>
-    <PageHeader :title="workflow?.name ?? 'Workflow'" :crumbs="[{ label: 'Workflows', to: { name: 'compute', query: { tab: 'monitor' }, hash: '#monitor-workflows' } }, { label: workflow?.name ?? 'Workflow' }]" :docs="{ topic: 'compute-run', section: 'Follow the run' }">
+    <PageHeader :icon="GitBranch" tone="aqua" :title="workflow?.name ?? 'Workflow'" :crumbs="[{ label: 'Workflows', to: { name: 'compute', query: { tab: 'monitor' }, hash: '#monitor-workflows' } }, { label: workflow?.name ?? 'Workflow' }]" :docs="{ topic: 'compute-run', section: 'Follow the run' }">
       <template v-if="workflow" #actions>
         <Button v-if="editable" variant="outline" size="sm" as-child>
           <RouterLink :to="{ name: 'workflow-edit', params: { workflowId } }">Edit</RouterLink>

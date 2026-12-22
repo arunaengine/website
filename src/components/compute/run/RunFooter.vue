@@ -35,7 +35,7 @@ const {
   rememberInputs,
 } = injectCustomRun()
 
-const what = computed(() => (hasScript.value ? language.value.file : image.value.trim().split('/').pop() || 'custom image'))
+const what = computed(() => (hasScript.value ? language.value.file : image.value.trim().split('/').pop() || 'Own image'))
 // A saved run lists each asked input once, picked or not, and its fixed inputs below.
 const inputCount = computed(() => {
   const asked = savedStart.value?.run.ask.inputs
@@ -69,12 +69,12 @@ const refusal = computed(() => `Not started: ${problems.value.length} still need
 <template>
   <aside class="surface p-5 lg:sticky lg:top-20" :class="problems.length ? '' : 'surface-focus'" aria-labelledby="run-summary-heading">
     <h2 id="run-summary-heading" class="flex items-center gap-2.5 type-card-title">
-      <IconTile :icon="problems.length ? ListChecks : Play" :tone="problems.length ? 'warn' : 'ok'" size="xs" />{{ problems.length ? `${problems.length} ${problems.length === 1 ? 'field' : 'fields'} missing` : 'Ready to run' }}
+      <IconTile :icon="problems.length ? ListChecks : Play" :tone="problems.length ? (refused ? 'warn' : 'indigo') : 'ok'" size="xs" />{{ problems.length ? `${problems.length} ${problems.length === 1 ? 'field' : 'fields'} to fill in` : 'Ready to run' }}
     </h2>
     <ul class="mt-3 space-y-2" aria-live="polite">
       <li v-for="problem in problems" :key="problem.text">
         <button type="button" class="flex items-start gap-2 text-left text-sm text-foreground hover:underline" @click="emit('jump', problem.section, problem.field)">
-          <CircleDashed class="mt-0.5 h-4 w-4 shrink-0 text-status-warn" aria-hidden="true" />{{ problem.text }}
+          <CircleDashed class="mt-0.5 h-4 w-4 shrink-0" :class="refused ? 'text-status-warn' : 'text-muted-foreground'" aria-hidden="true" />{{ problem.text }}
         </button>
       </li>
       <li v-if="!problems.length" class="flex items-start gap-2 text-sm text-muted-foreground">
@@ -106,7 +106,7 @@ const refusal = computed(() => `Not started: ${problems.value.length} still need
         <input v-model="rememberInputs" type="checkbox" />Remember the inputs as default
       </label>
       <!-- Pressed too early it names what is missing, so it stays clickable but looks as if it waits. -->
-      <Button data-tutorial="run-submit" class="max-lg:hidden" :class="problems.length ? 'opacity-50' : ''" :disabled="props.running" @click="press">
+      <Button data-tutorial="run-submit" class="max-lg:hidden" :aria-disabled="problems.length ? 'true' : undefined" :disabled="props.running" @click="press">
         <Play class="size-4" /> {{ props.running ? 'Starting…' : 'Run' }}
       </Button>
       <div class="grid grid-cols-2 gap-2">
@@ -131,7 +131,7 @@ const refusal = computed(() => `Not started: ${problems.value.length} still need
       {{ refused ? refusal : `${problems.length} still needed` }}
     </button>
     <span v-else class="flex-1 text-sm text-muted-foreground">Ready to run</span>
-    <Button class="min-w-28" :class="problems.length ? 'opacity-50' : ''" :disabled="props.running" @click="press">
+    <Button class="min-w-28" :aria-disabled="problems.length ? 'true' : undefined" :disabled="props.running" @click="press">
       <Play class="size-4" /> {{ props.running ? 'Starting…' : 'Run' }}
     </Button>
   </div>

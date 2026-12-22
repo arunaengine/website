@@ -75,7 +75,7 @@ import { addInput as addModelInput, exposePort, inputId, isOutputNode, unwiredPo
 import { checkConnection, inputSupply, outputSupply, type InputPortDef } from '@/lib/workflows/portCompat'
 import type { Schema } from '@/lib/workflows/schemaForm'
 import { asyncChunkError } from '@/lib/chunk-recovery'
-import { Copy, Ellipsis, FileInput, FileOutput, ListChecks, Play, Plus, Redo2, Save, Undo2, Wrench } from '@lucide/vue'
+import { Copy, Ellipsis, FileInput, FileOutput, GitBranch, ListChecks, Play, Plus, Redo2, Save, Undo2, Wrench } from '@lucide/vue'
 
 // CodeMirror loads on its own chunk, only when the code is shown.
 const WorkflowCodeEditor = defineAsyncComponent({
@@ -799,7 +799,7 @@ const runTarget = computed(() => {
 
 <template>
   <div class="flex min-h-full flex-col">
-    <PageHeader :title="title" :crumbs="crumbs" :docs="{ topic: 'compute-run', section: 'One page, six sections' }">
+    <PageHeader :icon="GitBranch" tone="aqua" :title="title" :crumbs="crumbs" :docs="{ topic: 'compute-run', section: 'One page, six sections' }">
       <template #actions>
         <div class="flex flex-nowrap items-center gap-2">
           <OptionToggle :model-value="mode" :options="MODES" aria-label="View" @update:model-value="setMode" />
@@ -842,7 +842,7 @@ const runTarget = computed(() => {
       </template>
     </PageHeader>
 
-    <div class="w-full flex-1 space-y-3 px-4 py-4 sm:px-6">
+    <div class="w-full flex-1 space-y-3 px-4 py-6 sm:px-6">
       <SectionSkeleton v-if="studio.loadState.value === 'loading'" />
       <ErrorPanel v-else-if="studio.loadState.value === 'error'" :message="studio.loadError.value || 'The workflow could not be loaded.'" @retry="studio.reload" />
       <template v-else>
@@ -941,7 +941,7 @@ const runTarget = computed(() => {
             </div>
             <div class="grid gap-3" :class="mode === 'split' ? 'grid-cols-2' : 'grid-cols-1'">
               <div v-if="showCanvas" class="relative min-w-0">
-              <div v-if="canEdit && isNew && !studio.hasTools.value" class="pointer-events-none absolute inset-x-0 bottom-20 z-10 flex justify-center px-4">
+              <div v-if="canEdit && isNew && !studio.hasTools.value" class="pointer-events-none absolute inset-x-0 top-[calc(50%+3.5rem)] z-10 flex justify-center px-4">
                 <div class="surface surface-focus pointer-events-auto flex items-center gap-3 bg-card p-3 pr-4" data-next-step>
                   <IconTile :icon="Wrench" tone="aqua" size="sm" />
                   <p class="text-[13px] leading-[18px]"><span class="block font-medium text-foreground">Next: add a tool</span><span class="text-muted-foreground">Pick one from the list<span class="max-lg:hidden"> at the left</span>, or start from an example.</span></p>
@@ -955,8 +955,8 @@ const runTarget = computed(() => {
                 :accepts="accepts"
                 :focus="focus"
                 :readable="mode === 'split' ? 0.5 : undefined"
-                height="calc(100dvh - 17rem)"
-                class="min-h-[420px]"
+                height="calc(100dvh - 18rem)"
+                class="min-h-[640px]"
                 @connect="connectPorts"
                 @configure="configure"
                 @inspect="(edge: CanvasEdge) => { if (!edge.data?.outer) inspecting = edge }"

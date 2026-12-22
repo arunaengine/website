@@ -385,7 +385,7 @@ const title = computed(() => {
               <label v-for="field in shownFields" :key="field.pointer" class="block space-y-1 text-xs font-medium text-foreground">
                 <span class="flex items-center gap-1.5">
                   <span class="font-mono">{{ field.title }}</span>
-                  <span v-if="field.required" class="text-[11px] font-normal text-muted-foreground">required</span>
+                  <span v-if="field.required" class="text-xs font-normal text-muted-foreground">required</span>
                 </span>
                 <Select
                   v-if="field.kind === 'choice'"
@@ -405,7 +405,7 @@ const title = computed(() => {
                   :class="['file', 'directory', 'path', 'pattern', 'sample-sheet'].includes(field.kind) ? 'font-mono' : undefined"
                   @update:model-value="(value: string | number) => setField(field, readFieldText(field.kind, String(value)))"
                 />
-                <span v-if="field.description" class="block text-[11px] font-normal text-muted-foreground">{{ field.description }}</span>
+                <span v-if="field.description" class="block text-xs font-normal text-muted-foreground">{{ field.description }}</span>
               </label>
             </div>
             <Button v-if="hiddenCount" variant="ghost" size="sm" @click="showHidden = !showHidden">
@@ -434,9 +434,9 @@ const title = computed(() => {
               <p v-else class="text-muted-foreground">No extra arguments.</p>
               <template v-if="extraAddable">
                 <Button variant="outline" size="sm" @click="extraRows = [...extraRows, '']"><Plus class="size-3.5" /> Add argument</Button>
-                <p class="text-[11px] text-muted-foreground">Each row is one argument after the command of the tool, kept exactly as typed. A row may hold several lines.</p>
+                <p class="text-xs text-muted-foreground">Each row is one argument after the command of the tool, kept exactly as typed. A row may hold several lines.</p>
               </template>
-              <p v-else-if="extraRows.length" class="text-[11px] text-muted-foreground">This tool takes no extra arguments. Remove them before it runs.</p>
+              <p v-else-if="extraRows.length" class="text-xs text-muted-foreground">This tool takes no extra arguments. Remove them before it runs.</p>
             </template>
           </div>
         </TabsContent>
@@ -446,7 +446,7 @@ const title = computed(() => {
           <label v-if="environment === 'container'" class="block max-w-xl space-y-1 text-xs font-medium text-foreground">
             Container image
             <Input :model-value="settings.container ?? ''" class="font-mono" :placeholder="step.card?.image ?? 'quay.io/biocontainers/samtools:1.20'" @update:model-value="(value: string | number) => setText('container', value)" />
-            <span class="block text-[11px] font-normal text-muted-foreground">Empty keeps the image the tool names.</span>
+            <span class="block text-xs font-normal text-muted-foreground">Empty keeps the image the tool names.</span>
           </label>
           <label v-else class="block max-w-xl space-y-1 text-xs font-medium text-foreground">
             Conda packages or environment file
@@ -469,7 +469,7 @@ const title = computed(() => {
             </label>
             <label class="space-y-1 text-xs font-medium text-foreground">Site<Input :model-value="settings.site ?? ''" placeholder="Any site" @update:model-value="(value: string | number) => setText('site', value)" /></label>
           </div>
-          <p class="mt-3 text-[11px] text-muted-foreground">Empty fields keep what the tool asks for. Node and site are placement hints.</p>
+          <p class="mt-3 text-xs text-muted-foreground">Empty fields keep what the tool asks for. Node and site are placement hints.</p>
         </TabsContent>
 
         <TabsContent value="execution" class="mt-4 space-y-4">
@@ -530,7 +530,7 @@ const title = computed(() => {
           <li v-for="code in chosenFormats" :key="code" data-format>
             <Badge :variant="knownFormat(code) ? 'secondary' : 'warn'" class="gap-1.5 font-normal">
               <span>{{ formatLabel(code, edam) }}</span>
-              <span v-if="formatLabel(code, edam) !== termId(code)" class="font-mono text-[11px] text-muted-foreground">{{ termId(code) }}</span>
+              <span v-if="formatLabel(code, edam) !== termId(code)" class="font-mono text-xs text-muted-foreground">{{ termId(code) }}</span>
               <span v-if="!knownFormat(code)">Not known to this node</span>
               <button type="button" class="rounded-full hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" :aria-label="`Remove ${formatLabel(code, edam)}`" @click="chosenFormats = chosenFormats.filter((entry) => entry !== code)"><X class="size-3" /></button>
             </Badge>
@@ -542,7 +542,7 @@ const title = computed(() => {
         <p v-else-if="formatPicker.state.value === 'ready' && !formatPicker.items.value.length && !formatPicker.hasNext.value" class="font-normal text-muted-foreground">No format matches.</p>
         <ul v-if="formatPicker.items.value.length" class="divide-y divide-border-subtle rounded-md border border-border" aria-label="Formats of the node" :aria-busy="formatPicker.state.value === 'loading'">
           <li v-for="row in formatPicker.items.value" :key="row.id" class="flex items-center justify-between gap-3 px-3 py-1.5 font-normal">
-            <span class="min-w-0"><span class="text-foreground">{{ row.label }}</span> <span class="font-mono text-[11px] text-muted-foreground">{{ row.id }}</span></span>
+            <span class="min-w-0"><span class="text-foreground">{{ row.label }}</span> <span class="font-mono text-xs text-muted-foreground">{{ row.id }}</span></span>
             <Button variant="outline" size="sm" :aria-label="`Add ${row.label}`" @click="chosenFormats = [...chosenFormats, row.id]">Add</Button>
           </li>
         </ul>

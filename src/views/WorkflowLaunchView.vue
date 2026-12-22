@@ -40,7 +40,7 @@ import { runStateLabel } from '@/lib/workflows/runState'
 import { formFields, joinPointer, type FormField } from '@/lib/workflows/schemaForm'
 import { isDesktop } from '@/lib/desktop'
 import { formatDateTime, formatDuration } from '@/lib/utils'
-import { FileInput, FolderOutput, Info, Key, MapPin, Play, Plus, SlidersHorizontal, Trash2 } from '@lucide/vue'
+import { FileInput, FolderOutput, GitBranch, Info, Key, MapPin, Play, Plus, SlidersHorizontal, Trash2 } from '@lucide/vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -209,7 +209,10 @@ async function run() {
 <template>
   <div>
     <PageHeader
-      :title="`Run ${name}`"
+      :icon="GitBranch"
+      tone="aqua"
+      :title="`Start ${name}`"
+      description="Choose the inputs, then start the workflow."
       :crumbs="[{ label: 'Workflows', to: { name: 'compute', query: { tab: 'monitor' }, hash: '#monitor-workflows' } }, { label: name, to: { name: 'workflow-detail', params: { workflowId } } }, { label: 'Run' }]"
       :docs="{ topic: 'compute-run', section: 'One page, six sections' }"
     />

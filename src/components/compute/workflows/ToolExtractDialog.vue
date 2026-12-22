@@ -233,7 +233,7 @@ const pager = usePagedList(tools)
             <li v-for="tool in pager.shown.value" :key="`${tool.tool_id}@${tool.version}`" class="flex items-center gap-2 px-3 py-2">
               <div class="min-w-0 flex-1">
                 <p class="truncate text-xs font-medium text-foreground">{{ tool.title }}</p>
-                <p class="truncate font-mono text-[11px] text-muted-foreground">{{ tool.tool_id }}@{{ tool.version }}</p>
+                <p class="truncate font-mono text-xs text-muted-foreground">{{ tool.tool_id }}@{{ tool.version }}</p>
               </div>
               <span v-if="tool.language" class="text-xs font-normal text-muted-foreground">{{ languageLabel(tool.language) }}</span>
               <Button v-if="canAdd" variant="outline" size="sm" class="h-7 px-2 text-xs" @click="emit('add', tool)">Add to canvas</Button>

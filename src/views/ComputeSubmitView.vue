@@ -1,8 +1,11 @@
 <script setup lang="ts">
 // The one run page: every part of a run on one form, with its summary beside it.
 // No steps and no review page; the request is a dialog away.
+import Button from '@/components/ui/Button.vue'
+import { Library } from '@lucide/vue'
+import NextStep from '@/components/ui/NextStep.vue'
 import { computed, nextTick, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { RouterLink, useRouter } from 'vue-router'
 import PageHeader from '@/components/dashboard/PageHeader.vue'
 import Notice from '@/components/ui/Notice.vue'
 import AskAiButton from '@/components/assistant/AskAiButton.vue'
@@ -94,6 +97,7 @@ const {
   dismissRerun,
   savedStart,
   savedError,
+  image,
 } = store
 
 // The assistant may read and change this form while the page is open.
@@ -399,6 +403,9 @@ async function run() {
             @dismiss="dismissRerun"
           />
 
+          <NextStep v-if="!savedStart && !readsOnly && !image.trim() && !hasScript" :icon="Library" title="Looking for a ready tool" text="The Catalog has tools and workflows you can start right away. Here you run your own.">
+            <Button variant="outline" size="sm" as-child><RouterLink :to="{ name: 'compute', query: { tab: 'catalog' } }">Open the Catalog</RouterLink></Button>
+          </NextStep>
           <Notice v-if="savedError" tone="error">{{ savedError }}</Notice>
           <SavedRunStart v-if="savedStart" />
           <template v-else>

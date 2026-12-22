@@ -89,21 +89,21 @@ function showTool(tool: ToolSummary) {
               <Wrench class="size-4 shrink-0 text-cyan-700 dark:text-aruna-aqua" aria-hidden="true" />
               <div class="min-w-0 flex-1">
                 <button type="button" class="block max-w-full truncate text-left text-xs font-medium text-foreground hover:underline" :title="tool.title" @click="showTool(tool)">{{ tool.title }}</button>
-                <p class="truncate text-[11px] text-muted-foreground" :title="`${tool.tool_id}@${tool.version}`">{{ facts(tool) }}</p>
+                <p class="truncate text-xs text-muted-foreground" :title="`${tool.tool_id}@${tool.version}`">{{ facts(tool) }}</p>
               </div>
               <IconButton v-if="editable" :label="`Add ${tool.title}`" variant="outline" class="size-7 shrink-0" @click="emit('add', tool)"><Plus class="size-4" /></IconButton>
             </div>
           </li>
         </ul>
         <template #footer>
-          <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted-foreground">
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
             <span class="tabular-nums">{{ rangeText }}</span>
             <template v-if="paged">
               <Select
                 :model-value="String(catalog.pageSize.value)"
                 :options="SIZES"
                 aria-label="Rows per page"
-                class="h-7 w-16 text-[11px] text-foreground"
+                class="h-7 w-16 text-xs text-foreground"
                 @update:model-value="(value: string) => catalog.setPageSize(Number(value))"
               />
               <Pagination
@@ -118,7 +118,7 @@ function showTool(tool: ToolSummary) {
       </ListShell>
     </div>
     <div v-if="editable" class="grid gap-1.5">
-      <Button variant="outline" size="sm" @click="adding = true"><Plus class="size-3.5" /> Add a tool</Button>
+      <Button variant="outline" size="sm" @click="adding = true"><Plus class="size-3.5" /> Add your own tool</Button>
       <Button variant="outline" size="sm" @click="emit('extract')"><FileInput class="size-3.5" /> Extract from a workflow</Button>
     </div>
     <ToolAddDialog v-if="editable" v-model:open="adding" :group-id="groupId" @added="(tool: ToolSummary) => { catalog.reload(); showTool(tool) }" />

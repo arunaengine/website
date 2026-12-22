@@ -12,7 +12,7 @@ import { CONDITION_LINES, CONDITION_NAMES, STEP_NAMES, TRIGGER_LINES, TRIGGER_NA
 import type { ChoiceState } from '@/composables/useStudioChoices'
 import { CONDITION_ICONS, STEP_ICONS, TRIGGER_ICONS } from './icons'
 import { CONDITION_KINDS, FOLLOW_KINDS, TRIGGER_KINDS, type WorkflowChoice } from './parts'
-import { ChevronDown, ChevronRight, Filter, ListChecks, Workflow, Zap } from '@lucide/vue'
+import { ChevronDown, ChevronRight, Filter, GitBranch, ListChecks, Zap } from '@lucide/vue'
 
 const props = defineProps<{
   workflows: readonly WorkflowChoice[]
@@ -43,10 +43,10 @@ const shown = computed(() => found.value.slice((page.value - 1) * pageSize.value
 const SECTIONS: Array<{ key: Section; title: string; icon: typeof Zap }> = [
   { key: 'triggers', title: 'Triggers', icon: Zap },
   { key: 'conditions', title: 'Conditions', icon: Filter },
-  { key: 'workflows', title: 'Workflows', icon: Workflow },
+  { key: 'workflows', title: 'Workflows', icon: GitBranch },
   { key: 'follow', title: 'Follow-up steps', icon: ListChecks },
 ]
-const SECTION_TONES: Record<string, TileTone> = { triggers: 'warn', conditions: 'royal', workflows: 'indigo', follow: 'ok' }
+const SECTION_TONES: Record<string, TileTone> = { triggers: 'warn', conditions: 'royal', workflows: 'aqua', follow: 'ok' }
 </script>
 
 <template>
@@ -61,7 +61,7 @@ const SECTION_TONES: Record<string, TileTone> = { triggers: 'warn', conditions: 
         <li v-for="kind in triggers" :key="kind">
           <button type="button" class="flex w-full items-start gap-2.5 rounded-md px-2.5 py-1.5 text-left hover:bg-accent/40" :aria-label="`Add ${TRIGGER_NAMES[kind]}`" @click="emit('trigger', kind)">
             <component :is="TRIGGER_ICONS[kind]" class="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
-            <span class="min-w-0"><span class="block text-xs font-medium text-foreground">{{ TRIGGER_NAMES[kind] }}</span><span class="block text-[11px] leading-4 text-muted-foreground">{{ TRIGGER_LINES[kind] }}</span></span>
+            <span class="min-w-0"><span class="block text-xs font-medium text-foreground">{{ TRIGGER_NAMES[kind] }}</span><span class="block text-xs leading-4 text-muted-foreground">{{ TRIGGER_LINES[kind] }}</span></span>
           </button>
         </li>
       </ul>
@@ -69,7 +69,7 @@ const SECTION_TONES: Record<string, TileTone> = { triggers: 'warn', conditions: 
         <li v-for="kind in CONDITION_KINDS" :key="kind">
           <button type="button" class="flex w-full items-start gap-2.5 rounded-md px-2.5 py-1.5 text-left hover:bg-accent/40" :aria-label="`Add ${CONDITION_NAMES[kind]}`" @click="emit('condition', kind)">
             <component :is="CONDITION_ICONS[kind]" class="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
-            <span class="min-w-0"><span class="block text-xs font-medium text-foreground">{{ CONDITION_NAMES[kind] }}</span><span class="block text-[11px] leading-4 text-muted-foreground">{{ CONDITION_LINES[kind] }}</span></span>
+            <span class="min-w-0"><span class="block text-xs font-medium text-foreground">{{ CONDITION_NAMES[kind] }}</span><span class="block text-xs leading-4 text-muted-foreground">{{ CONDITION_LINES[kind] }}</span></span>
           </button>
         </li>
       </ul>
@@ -80,8 +80,8 @@ const SECTION_TONES: Record<string, TileTone> = { triggers: 'warn', conditions: 
           <Input v-if="workflows.length > 10" v-model="text" class="h-8 text-xs" placeholder="Search workflows" aria-label="Search workflows" @update:model-value="page = 1" />
           <p v-if="!found.length" class="px-2 py-1.5 text-xs text-muted-foreground">{{ workflows.length ? 'No workflow matches.' : 'This group has no other workflow yet.' }}</p>
           <Button v-for="entry in shown" :key="entry.id" variant="ghost" class="h-auto w-full justify-start px-2 py-1.5 text-left" :aria-label="`Run ${entry.name} as a step`" @click="emit('stage', 'run', entry.id)">
-            <Workflow class="size-4 shrink-0 text-primary" aria-hidden="true" />
-            <span class="min-w-0"><span class="block truncate text-xs font-medium">{{ entry.name }}</span><span class="block text-[11px] font-normal text-muted-foreground">Newest version {{ entry.latest }}</span></span>
+            <GitBranch class="size-4 shrink-0 text-cyan-700 dark:text-aruna-aqua" aria-hidden="true" />
+            <span class="min-w-0"><span class="block truncate text-xs font-medium">{{ entry.name }}</span><span class="block text-xs font-normal text-muted-foreground">Newest version {{ entry.latest }}</span></span>
           </Button>
           <ListPager v-if="found.length > 10" v-model:page="page" v-model:page-size="pageSize" :total="found.length" />
         </template>
