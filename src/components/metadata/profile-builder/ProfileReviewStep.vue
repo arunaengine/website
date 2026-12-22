@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue'
 import Badge from '@/components/ui/Badge.vue'
 import DocsLink from '@/components/ui/DocsLink.vue'
 import Notice from '@/components/ui/Notice.vue'
+import SectionHeading from '@/components/ui/SectionHeading.vue'
 import Tabs from '@/components/ui/Tabs.vue'
 import TabsList from '@/components/ui/TabsList.vue'
 import TabsTrigger from '@/components/ui/TabsTrigger.vue'
@@ -11,12 +12,12 @@ import Tooltip from '@/components/ui/Tooltip.vue'
 import ProfileControlField from '@/components/metadata/ProfileControlField.vue'
 import LiftNotesPanel from './LiftNotesPanel.vue'
 import ProfileVisibility from './ProfileVisibility.vue'
-import { CheckCircle2, AlertTriangle, ChevronDown, Download, FileCode2, Lightbulb, Repeat2 } from '@lucide/vue'
+import { CheckCircle2, AlertTriangle, ChevronDown, Download, Eye, FileCode2, Globe, Lightbulb, ListChecks, ListTodo } from '@lucide/vue'
 import { controlsFromRules, defaultControlValues } from '@/lib/profiles/controls'
 import { buildProfileArtifactTexts, parseProfileCrate } from '@/lib/profiles/rocrate'
 import { PROFILE_ENTITY_SOURCE_LABELS, PROFILE_OBLIGATION_LABELS, PROFILE_VALUE_KIND_LABELS } from '@/lib/profiles/labels'
-import { entityTypeLabel } from '@/lib/profiles/entityTypes'
-import { errorMessage } from '@/lib/utils'
+import { entityTypeLabel, entityTypeWords } from '@/lib/profiles/entityTypes'
+import { errorMessage, spaced } from '@/lib/utils'
 import type { ProfilePropertyRule } from '@/lib/profiles/types'
 import type { ProfileBlocker } from './state/blockers'
 import type { ProfileBuilder } from './useProfileBuilder'
@@ -42,7 +43,7 @@ const ruleSentences = computed(() =>
       label: rule.label || rule.valueName,
       target:
         rule.kind === 'entity'
-          ? `references ${(rule.entityTypes ?? []).map((type) => entityTypeLabel(type)).filter(Boolean).join(' or ') || 'an entity'}`
+          ? (rule.entityTypes ?? []).map((type) => entityTypeWords(type)).filter(Boolean).join(' or ') || 'Any entity'
           : PROFILE_VALUE_KIND_LABELS[rule.kind] ?? rule.kind,
       repeatable: rule.kind === 'keyword-list' || Boolean(rule.multipleValues),
     })),
@@ -144,22 +145,23 @@ watch(controls, (list) => { values.value = defaultControlValues(list) }, { immed
 </script>
 
 <template>
-  <section class="space-y-4">
+  <section class="space-y-6">
     <!-- Everything that keeps the Create button disabled, from the same list the
          button reads, each with the next step where one exists. -->
     <Notice v-if="blockers.length" tone="warning" class="rounded-lg p-3" data-tour="profile-review" data-tutorial="profile-review" :icon="false">
       <div class="flex items-center gap-2 text-sm font-medium">
         <AlertTriangle class="h-4 w-4" /> Fix before creating
       </div>
-      <ul class="mt-1 list-disc space-y-0.5 pl-4">
-        <li v-for="blocker in blockers" :key="blocker.message">
-          {{ blocker.message }}
+      <ul class="mt-1.5 space-y-1">
+        <li v-for="blocker in blockers" :key="blocker.message" class="flex flex-wrap items-baseline gap-x-3">
+          <template v-if="!blocker.action?.direct">{{ blocker.message }}</template>
           <button
             v-if="blocker.action?.step"
             type="button"
-            class="font-medium underline-offset-2 hover:underline"
+            class="font-medium text-primary hover:underline"
+            :title="blocker.action.label"
             @click="emit('step', blocker.action.step)"
-          >{{ blocker.action.label }}</button>
+          >{{ blocker.action.direct ? blocker.message : blocker.action.label }}</button>
         </li>
       </ul>
     </Notice>
@@ -176,9 +178,10 @@ watch(controls, (list) => { values.value = defaultControlValues(list) }, { immed
     </Notice>
 
     <!-- Visibility is chosen once, on the basics step; here it is only stated. -->
-    <div class="rounded-lg border border-border p-3">
-      <ProfileVisibility :builder="builder" readonly @change="emit('step', 1)" />
-    </div>
+    <section aria-labelledby="review-visibility-heading">
+      <SectionHeading id="review-visibility-heading" title="Visibility" :icon="Globe" :level="3" />
+      <div class="surface px-5 py-4"><ProfileVisibility :builder="builder" readonly @change="emit('step', 1)" /></div>
+    </section>
 
     <!-- Non-blocking authoring suggestions (e.g. prefer a schema.org term). -->
     <Notice v-if="builder.rulesHints.length" tone="warning" :lines="builder.rulesHints" class="rounded-lg p-3">
@@ -191,26 +194,32 @@ watch(controls, (list) => { values.value = defaultControlValues(list) }, { immed
          step so it is still in view at the point of committing. -->
     <LiftNotesPanel :notes="builder.liftNotes" :attached="Boolean(builder.customShapesText.trim())" />
 
-    <!-- Readable rule sentences: what the profile requires, per entity. -->
-    <div class="rounded-lg border border-border p-3">
-      <div class="text-sm font-medium text-foreground">Rules</div>
-      <div v-for="entity in ruleSentences" :key="entity.key" class="mt-2">
-        <div class="text-xs font-medium text-muted-foreground">{{ entity.label }}</div>
-        <p v-if="!entity.rules.length" class="mt-1 text-xs text-muted-foreground">No property rules.</p>
-        <ul v-else class="mt-1 space-y-1">
-          <li v-for="rule in entity.rules" :key="rule.key" class="flex flex-wrap items-center gap-1.5 text-xs text-foreground">
-            <span class="font-medium">{{ rule.label }}</span>
-            <span class="text-muted-foreground">{{ PROFILE_OBLIGATION_LABELS[rule.obligation].label }}, {{ rule.target }}</span>
-            <span v-if="rule.repeatable" class="inline-flex items-center gap-0.5 text-muted-foreground"><Repeat2 class="h-3 w-3" /> repeatable</span>
-          </li>
-        </ul>
+    <!-- What the profile requires, per entity. -->
+    <section aria-labelledby="review-rules-heading">
+      <SectionHeading id="review-rules-heading" title="Rules" :icon="ListTodo" tone="aqua" :level="3" />
+      <div class="surface divide-y divide-border-subtle">
+        <div v-for="entity in ruleSentences" :key="entity.key" class="py-3">
+          <p class="px-5 pb-1 text-sm font-medium text-foreground">{{ entity.label }}</p>
+          <p v-if="!entity.rules.length" class="px-5 text-[13px] text-muted-foreground">No property rules</p>
+          <ul v-else>
+            <li v-for="rule in entity.rules" :key="rule.key" class="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 px-5 py-1 text-[13px] sm:grid-cols-[minmax(0,14rem)_minmax(0,1fr)_7.5rem]">
+              <span class="min-w-0 truncate text-foreground">{{ rule.label }}</span>
+              <span class="flex min-w-0 flex-wrap gap-x-3 text-muted-foreground max-sm:order-last max-sm:col-span-2">
+                {{ rule.target }}
+                <span v-if="rule.repeatable">Repeatable</span>
+              </span>
+              <span class="text-muted-foreground">{{ PROFILE_OBLIGATION_LABELS[rule.obligation].label }}</span>
+            </li>
+          </ul>
+        </div>
       </div>
-    </div>
+    </section>
 
     <!-- Human summary of the constraints the raw artifacts express tersely:
          allowed URL sets, list cardinality, reference mode, required contents. -->
-    <div v-if="constraintSummary.length" class="rounded-lg border border-border p-3">
-      <div class="text-sm font-medium text-foreground">Constraints</div>
+    <section v-if="constraintSummary.length" aria-labelledby="review-constraints-heading">
+      <SectionHeading id="review-constraints-heading" title="Constraints" :icon="ListChecks" :level="3" />
+      <div class="surface px-5 pb-4 pt-2">
       <div v-for="entity in constraintSummary" :key="entity.label" class="mt-2">
         <div class="text-xs font-medium text-muted-foreground">{{ entity.label }}</div>
         <ul class="mt-1 space-y-1">
@@ -225,11 +234,17 @@ watch(controls, (list) => { values.value = defaultControlValues(list) }, { immed
           </li>
         </ul>
       </div>
-    </div>
+      </div>
+    </section>
 
-    <!-- Form preview leads (with the rule sentences) before any raw artifact. -->
-    <div class="rounded-lg border border-border p-4">
-      <div class="text-sm font-medium text-foreground">Rules preview</div>
+    <!-- What stays closed until someone asks: the form the rules make and the files they write. -->
+    <div class="surface overflow-hidden">
+    <details class="group/form">
+      <summary class="flex cursor-pointer list-none items-center gap-3 px-5 py-3.5 text-sm font-medium text-foreground hover:bg-muted/40">
+        <Eye class="size-4 text-muted-foreground" aria-hidden="true" /><span class="flex-1">Form preview</span>
+        <ChevronDown class="size-4 text-muted-foreground transition-transform group-open/form:rotate-180" aria-hidden="true" />
+      </summary>
+      <div class="px-5 pb-5">
       <p v-if="roundTrip.error" class="mt-2 text-xs text-destructive">
         The emitted RO-Crate could not be parsed back ({{ roundTrip.error }}), the preview below falls back to the in-memory rules.
       </p>
@@ -262,30 +277,32 @@ watch(controls, (list) => { values.value = defaultControlValues(list) }, { immed
           :class="control.control === 'textarea' || control.control === 'tags' ? 'sm:col-span-2' : ''"
         />
       </div>
-    </div>
+      </div>
+    </details>
 
     <!-- All raw artifacts under ONE disclosure (plan 6.1 Review): the rules
          above are the source of truth; these files are derived from them. -->
-    <div class="rounded-lg border border-border">
+    <div class="border-t border-border-subtle">
       <button
         type="button"
-        class="flex w-full items-center justify-between gap-2 px-3 py-2 text-left"
+        class="flex w-full items-center justify-between gap-2 px-5 py-3.5 text-left hover:bg-muted/40"
         :aria-expanded="generatedFilesOpen"
         @click="generatedFilesOpen = !generatedFilesOpen"
       >
-        <span class="flex flex-wrap items-center gap-2 text-sm font-medium text-foreground">
+        <span class="flex flex-wrap items-center gap-3 text-sm font-medium text-foreground">
+          <FileCode2 class="size-4 text-muted-foreground" aria-hidden="true" />
           <Tooltip label="Your rules are written out as four files that travel inside the profile; the node validates against shapes.ttl.">
             <span>Generated files</span>
           </Tooltip>
-          <span class="text-xs font-normal text-muted-foreground">profile.html · mode.json · schema.json · shapes.ttl</span>
+          <span class="text-xs font-normal text-muted-foreground">{{ spaced(['profile.html', 'mode.json', 'schema.json', 'shapes.ttl']) }}</span>
           <!-- Imported source shapes: read-only chip with count. -->
           <Badge v-if="builder.customShapesMeta" variant="secondary" size="sm" class="inline-flex items-center gap-1">
-            <FileCode2 class="h-3 w-3" /> {{ builder.customShapesMeta.fileName }} merged into shapes.ttl<template v-if="builder.customShapesMeta.shapeCount !== undefined"> · {{ builder.customShapesMeta.shapeCount }} {{ builder.customShapesMeta.shapeCount === 1 ? 'shape' : 'shapes' }}</template>
+            <FileCode2 class="h-3 w-3" /> {{ builder.customShapesMeta.fileName }} merged into shapes.ttl<span v-if="builder.customShapesMeta.shapeCount !== undefined" class="ml-2">{{ builder.customShapesMeta.shapeCount }} {{ builder.customShapesMeta.shapeCount === 1 ? 'shape' : 'shapes' }}</span>
           </Badge>
         </span>
         <ChevronDown class="h-4 w-4 shrink-0 text-muted-foreground transition-transform" :class="generatedFilesOpen ? 'rotate-180' : ''" />
       </button>
-      <div v-if="generatedFilesOpen" class="border-t border-border-subtle p-3">
+      <div v-if="generatedFilesOpen" class="px-5 pb-5">
         <p class="text-xs text-muted-foreground">
           Your rules generate these files inside the profile RO-Crate; the node validates datasets against
           <b class="text-foreground">shapes.ttl</b>.
@@ -344,6 +361,7 @@ watch(controls, (list) => { values.value = defaultControlValues(list) }, { immed
           </TabsContent>
         </Tabs>
       </div>
+    </div>
     </div>
   </section>
 </template>

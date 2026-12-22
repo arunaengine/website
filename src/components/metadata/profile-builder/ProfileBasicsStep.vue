@@ -1,19 +1,18 @@
 <script setup lang="ts">
 import DateField from '@/components/ui/DateField.vue'
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import Input from '@/components/ui/Input.vue'
 import Textarea from '@/components/ui/Textarea.vue'
 import Button from '@/components/ui/Button.vue'
 import Badge from '@/components/ui/Badge.vue'
 import Notice from '@/components/ui/Notice.vue'
 import Tooltip from '@/components/ui/Tooltip.vue'
-import GroupSelect from '@/components/groups/GroupSelect.vue'
 import ProfileVisibility from './ProfileVisibility.vue'
 import { ChevronDown, FileCode2, Globe, Upload, X } from '@lucide/vue'
 import Spinner from '@/components/ui/Spinner.vue'
 import { useArtifactFetch } from './useArtifactFetch'
 import { sameSchemaOrgType } from '@/lib/profiles/uri'
-import { errorMessage } from '@/lib/utils'
+import { errorMessage, spaced } from '@/lib/utils'
 import type { ProfileEntityRule } from '@/lib/profiles/types'
 import type { ProfileReferenceWarning } from '@/composables/useProfileReferences'
 import type { ProfileBuilder } from './useProfileBuilder'
@@ -26,6 +25,7 @@ const props = defineProps<{
   referenceWarning?: ProfileReferenceWarning | null
 }>()
 const builder = props.builder
+const groupName = computed(() => builder.groupOptions.find((option) => option.value === builder.groupId)?.label ?? 'None')
 
 // A field names what it lacks once the person changed it, so an untouched form shows no red.
 const touched = ref(new Set<string>())
@@ -160,49 +160,44 @@ watch(
       Add a bearer token in Settings before creating profiles.
     </Notice>
 
-    <div>
-      <h4 class="text-sm font-semibold text-foreground">Profile basics</h4>
-    </div>
+    <!-- The top bar chooses the group. -->
+    <p class="text-sm"><span class="mr-3 text-muted-foreground">Group</span><span class="font-medium text-foreground">{{ groupName }}</span></p>
+    <p v-if="fieldError('group')" class="text-xs text-destructive">{{ fieldError('group') }}</p>
 
-    <div data-tour="profile-basics" data-tutorial="profile-basics" class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-      <div>
-        <label class="text-xs font-medium text-foreground">Group</label>
-        <GroupSelect v-model="builder.groupId" :options="builder.groupOptions" class="mt-1" placeholder="Choose a group" :disabled="locked" :invalid="fieldError('group') ? 'error' : undefined" />
-        <p v-if="fieldError('group')" class="mt-1 text-xs text-destructive">{{ fieldError('group') }}</p>
-      </div>
-      <div>
+    <div data-tour="profile-basics" data-tutorial="profile-basics" class="grid gap-4 sm:grid-cols-6">
+      <div class="sm:col-span-3">
         <label class="text-xs font-medium text-foreground">Name <span class="font-normal text-muted-foreground">Required</span></label>
         <Input v-model="builder.name" class="mt-1" :invalid="fieldError('name') ? 'error' : undefined" />
         <p v-if="fieldError('name')" class="mt-1 text-xs text-destructive">{{ fieldError('name') }}</p>
       </div>
-      <div>
+      <div class="sm:col-span-3">
         <Tooltip label="The short name in the profile's path and in the w3id address datasets point at. It cannot change once the profile is stored.">
           <label class="text-xs font-medium text-foreground">Slug <span class="font-normal text-muted-foreground">Required</span></label>
         </Tooltip>
-        <Input
-          :model-value="builder.slug"
-          class="mt-1"
-          :disabled="locked"
-          :invalid="fieldError('slug') ? 'error' : undefined"
-          @update:model-value="(value: string | number) => builder.setSlug(value)"
-        />
-        <p class="mt-1 text-xs text-muted-foreground">
-          <template v-if="locked">The stored path <code>profiles/{{ builder.slug }}</code> is fixed while editing.</template>
-          <template v-else>Path <code>profiles/{{ builder.slug || 'slug' }}</code></template>
-        </p>
+        <div class="relative mt-1">
+          <span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-sm text-muted-foreground" aria-hidden="true">profiles/</span>
+          <Input
+            :model-value="builder.slug"
+            class="pl-[4.25rem]"
+            :disabled="locked"
+            :invalid="fieldError('slug') ? 'error' : undefined"
+            @update:model-value="(value: string | number) => builder.setSlug(value)"
+          />
+        </div>
+        <p v-if="locked" class="mt-1 text-xs text-muted-foreground">Fixed while editing</p>
         <p v-if="fieldError('slug')" class="mt-1 text-xs text-destructive">{{ fieldError('slug') }}</p>
       </div>
-      <div>
+      <div class="sm:col-span-2">
         <label class="text-xs font-medium text-foreground">Version</label>
         <Input v-model="builder.version" class="mt-1" placeholder="0.1.0" :invalid="fieldError('version') ? 'error' : undefined" />
         <p v-if="fieldError('version')" class="mt-1 text-xs text-destructive">{{ fieldError('version') }}</p>
       </div>
-      <div>
+      <div class="sm:col-span-2">
         <label class="text-xs font-medium text-foreground">Date published</label>
         <DateField v-model="builder.datePublished" class="mt-1" :invalid="fieldError('datePublished') ? 'error' : undefined" />
         <p v-if="fieldError('datePublished')" class="mt-1 text-xs text-destructive">{{ fieldError('datePublished') }}</p>
       </div>
-      <div>
+      <div class="sm:col-span-2">
         <label class="text-xs font-medium text-foreground">License URL</label>
         <Input v-model="builder.license" class="mt-1" :invalid="fieldError('license') ? 'error' : undefined" />
         <p v-if="fieldError('license')" class="mt-1 text-xs text-destructive">{{ fieldError('license') }}</p>
@@ -218,22 +213,22 @@ watch(
     <ProfileVisibility :builder="builder" :reference-warning="referenceWarning" />
 
     <!-- SHACL shapes (advanced): optional expert attachment, collapsed by default. -->
-    <div class="rounded-md border border-border">
+    <div class="-mx-5 -mb-5 border-t border-border-subtle">
       <button
         type="button"
-        class="flex w-full items-center justify-between gap-2 px-3 py-2 text-left"
+        class="flex w-full items-center justify-between gap-2 rounded-b-xl px-5 py-3.5 text-left hover:bg-muted/40"
         :aria-expanded="shapesOpen"
         @click="shapesOpen = !shapesOpen"
       >
         <span class="flex items-center gap-2 text-sm font-medium text-foreground">
-          <FileCode2 class="h-4 w-4 text-primary" /> SHACL shapes (advanced)
+          SHACL shapes (advanced)
           <Badge v-if="builder.customShapesMeta" variant="secondary">
-            {{ builder.customShapesMeta.fileName }} · merged into shapes.ttl<template v-if="builder.customShapesMeta.shapeCount !== undefined"> · {{ builder.customShapesMeta.shapeCount }} {{ builder.customShapesMeta.shapeCount === 1 ? 'shape' : 'shapes' }}</template>
+            {{ spaced([`${builder.customShapesMeta.fileName} merged into shapes.ttl`, builder.customShapesMeta.shapeCount !== undefined && `${builder.customShapesMeta.shapeCount} ${builder.customShapesMeta.shapeCount === 1 ? 'shape' : 'shapes'}`]) }}
           </Badge>
         </span>
         <ChevronDown class="h-4 w-4 text-muted-foreground transition-transform" :class="shapesOpen ? 'rotate-180' : ''" />
       </button>
-      <div v-if="shapesOpen" class="space-y-3 border-t border-border-subtle px-3 py-3">
+      <div v-if="shapesOpen" class="space-y-3 px-5 pb-5">
         <p class="text-xs text-muted-foreground">
           Uploading SHACL shapes adds supported properties to the editable form rules. The original constraints are preserved in the same unified <code>shapes.ttl</code>, including constraints without a form equivalent.
         </p>

@@ -29,6 +29,7 @@ const SwitchStub = defineComponent({
 })
 
 const ProfileControlField = compileClientComponent(new URL('./ProfileControlField.vue', import.meta.url), {
+  '@/components/ui/DateField.vue': moduleDefault(defineComponent({ inheritAttrs: false, setup: (_, { attrs, slots }) => () => h('div', attrs, slots.default?.()) })),
   vue: VueRuntime,
   '@lucide/vue': new Proxy({}, { get: () => defineComponent(() => () => null) }),
   '@/components/ui/Input.vue': moduleDefault(field('input')),

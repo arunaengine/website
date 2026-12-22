@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
 import Button from '@/components/ui/Button.vue'
+import IconTile from '@/components/ui/IconTile.vue'
 import Notice from '@/components/ui/Notice.vue'
 import Tooltip from '@/components/ui/Tooltip.vue'
 import { Globe, Users } from '@lucide/vue'
@@ -37,34 +38,34 @@ const TOOLTIP = 'Public profiles are registered so any dataset can be validated 
 
 <template>
   <div data-tour="profile-visibility" data-tutorial="profile-visibility">
-    <div class="flex items-center gap-2">
-      <Tooltip :label="TOOLTIP">
-        <span class="text-xs font-medium text-foreground">Visibility</span>
-      </Tooltip>
-      <span v-if="readonly" class="min-w-0 text-xs text-foreground">{{ builder.isPublic ? 'Public' : 'Group only' }}</span>
-      <Button v-if="readonly" variant="ghost" size="sm" @click="emit('change')">Change</Button>
+    <Tooltip v-if="!readonly" :label="TOOLTIP">
+      <span class="text-xs font-medium text-foreground">Visibility</span>
+    </Tooltip>
+    <div v-else class="flex flex-wrap items-center gap-3">
+      <IconTile :icon="builder.isPublic ? Globe : Users" size="sm" />
+      <div class="min-w-0 flex-1">
+        <p class="text-sm font-medium text-foreground">{{ builder.isPublic ? 'Public' : 'Group only' }}</p>
+        <p class="text-[13px] leading-[18px] text-muted-foreground">{{ builder.isPublic ? PUBLIC_HINT : GROUP_PROFILE_HINT }}</p>
+      </div>
+      <Button variant="outline" size="sm" @click="emit('change')">Change</Button>
     </div>
 
-    <p v-if="readonly" class="mt-1 text-xs text-muted-foreground">
-      {{ builder.isPublic ? PUBLIC_HINT : GROUP_PROFILE_HINT }}
-    </p>
-
-    <div v-else role="radiogroup" aria-label="Visibility" class="mt-1 grid gap-2 sm:grid-cols-2">
+    <div v-if="!readonly" role="radiogroup" aria-label="Visibility" class="mt-1.5 grid gap-3 sm:grid-cols-2">
       <button
         v-for="option in OPTIONS"
         :key="String(option.value)"
         type="button"
         role="radio"
         :aria-checked="builder.isPublic === option.value"
-        class="rounded-md border px-3 py-2 text-left transition-colors hover:bg-muted/50"
+        class="flex items-start gap-3 rounded-lg border px-3.5 py-3 text-left transition-colors hover:bg-muted/50"
         :class="builder.isPublic === option.value ? 'border-primary bg-primary/5' : 'border-border'"
         @click="builder.isPublic = option.value"
       >
-        <span class="flex items-center gap-1.5 text-xs font-medium text-foreground">
-          <component :is="option.icon" class="h-3.5 w-3.5 text-primary/70" />
-          {{ option.label }}
+        <IconTile :icon="option.icon" size="sm" />
+        <span class="min-w-0">
+          <span class="block text-sm font-medium text-foreground">{{ option.label }}</span>
+          <span class="mt-0.5 block text-xs text-muted-foreground">{{ option.hint }}</span>
         </span>
-        <span class="mt-0.5 block text-xs text-muted-foreground">{{ option.hint }}</span>
       </button>
     </div>
 

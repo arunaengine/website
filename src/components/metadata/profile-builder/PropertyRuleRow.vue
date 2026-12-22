@@ -4,7 +4,7 @@ import Select from '@/components/ui/Select.vue'
 import Button from '@/components/ui/Button.vue'
 import Tooltip from '@/components/ui/Tooltip.vue'
 import PropertyRuleCard from './PropertyRuleCard.vue'
-import { ChevronDown, ChevronRight, ChevronUp, CornerDownRight, GripVertical, ListPlus, Lock, Trash2 } from '@lucide/vue'
+import { ChevronDown, ChevronUp, CornerDownRight, GripVertical, ListPlus, Lock, Trash2 } from '@lucide/vue'
 import { OBLIGATION_HELP, PROFILE_VALUE_KIND_LABELS } from '@/lib/profiles/labels'
 import { entityTypeLabel } from '@/lib/profiles/entityTypes'
 import { normalizeTypeUri, sameSchemaOrgType } from '@/lib/profiles/uri'
@@ -124,13 +124,13 @@ async function goToTarget() {
 <template>
   <div
     ref="rowEl"
-    class="rounded-lg border border-border bg-background transition-opacity"
+    class="transition-opacity"
     :class="dragging ? 'opacity-40' : ''"
     @dragenter.prevent="emit('over')"
     @dragover.prevent
     @drop.prevent="emit('drop')"
   >
-    <div class="flex items-center gap-2 px-2.5 py-1.5 max-sm:flex-wrap">
+    <div class="flex items-center gap-2 py-2 pl-3.5 pr-5 max-sm:flex-wrap max-sm:pl-5">
       <div class="flex shrink-0 items-center text-muted-foreground">
         <span
           class="hidden cursor-grab rounded-md p-1 transition-colors hover:text-foreground active:cursor-grabbing sm:block"
@@ -209,12 +209,11 @@ async function goToTarget() {
         :aria-label="expanded ? 'Collapse details' : 'Edit details'"
         @click="expanded = !expanded"
       >
-        <ChevronDown v-if="expanded" class="size-4" />
-        <ChevronRight v-else class="size-4" />
+        <ChevronDown class="size-4 transition-transform" :class="expanded ? 'rotate-180' : ''" />
       </button>
     </div>
 
-    <div v-if="expanded" class="border-t border-border-subtle p-2.5">
+    <div v-if="expanded" class="border-t border-border-subtle bg-muted/25 px-5 py-4">
       <PropertyRuleCard
         :builder="builder"
         :property="property"

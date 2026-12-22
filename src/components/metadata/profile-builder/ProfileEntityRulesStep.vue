@@ -51,10 +51,6 @@ function scrollToShape(uid: number) {
 
 <template>
   <section class="space-y-4">
-    <div>
-      <h4 class="text-sm font-semibold text-foreground">Rules</h4>
-    </div>
-
     <!-- Imported SHACL the rules below could not fully express, shown here so it
          is obvious which parts of the file have no field. -->
     <LiftNotesPanel :notes="builder.liftNotes" :attached="Boolean(builder.customShapesText.trim())" />

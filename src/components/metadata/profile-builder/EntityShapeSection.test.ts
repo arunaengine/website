@@ -20,6 +20,7 @@ const NoticeStub = defineComponent({
 })
 
 const EntityShapeSection = compileClientComponent(new URL('./EntityShapeSection.vue', import.meta.url), {
+  '@/components/ui/IconButton.vue': moduleDefault(defineComponent({ inheritAttrs: false, setup: (_, { attrs, slots }) => () => h('div', attrs, slots.default?.()) })),
   vue: VueRuntime,
   '@lucide/vue': new Proxy({}, { get: () => EmptyStub }),
   '@/components/ui/Badge.vue': moduleDefault(Passthrough),

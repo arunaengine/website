@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import DateField from '@/components/ui/DateField.vue'
 import Input from '@/components/ui/Input.vue'
 import Textarea from '@/components/ui/Textarea.vue'
 import Select from '@/components/ui/Select.vue'
@@ -251,6 +252,15 @@ function update(value: unknown) {
           :placeholder="examplePlaceholder"
           @update:model-value="(value: string) => updateScalarRow(index, value)"
         />
+        <DateField
+          v-else-if="control.control === 'date'"
+          :model-value="row"
+          class="flex-1"
+          :disabled="disabled"
+          :invalid="invalidState"
+          v-bind="constraintAttrs"
+          @update:model-value="(value: string) => updateScalarRow(index, value)"
+        />
         <Input
           v-else
           :model-value="row"
@@ -395,6 +405,15 @@ function update(value: unknown) {
         @update:model-value="(value: string | number) => update(value)"
       />
     </template>
+    <DateField
+      v-else-if="control.control === 'date'"
+      :model-value="displayValue"
+      class="mt-1"
+      :disabled="disabled"
+      :invalid="invalidState"
+      v-bind="constraintAttrs"
+      @update:model-value="(value: string) => update(value)"
+    />
     <Input
       v-else
       :model-value="displayValue"

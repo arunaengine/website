@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import Button from '@/components/ui/Button.vue'
+import IconButton from '@/components/ui/IconButton.vue'
+import IconTile from '@/components/ui/IconTile.vue'
 import Input from '@/components/ui/Input.vue'
 import Notice from '@/components/ui/Notice.vue'
 import Textarea from '@/components/ui/Textarea.vue'
@@ -9,9 +11,9 @@ import PropertyRuleRow from './PropertyRuleRow.vue'
 import PropertyTermPicker from './PropertyTermPicker.vue'
 import ClassPropertyChecklist from './ClassPropertyChecklist.vue'
 import EntityTypePicker from './EntityTypePicker.vue'
-import { ChevronDown, ChevronRight, Info, Settings2, Trash2 } from '@lucide/vue'
+import { ChevronDown, Info, Settings2, Shapes, Trash2 } from '@lucide/vue'
 import { PROFILE_OBLIGATION_LABELS } from '@/lib/profiles/labels'
-import { entityTypeLabel } from '@/lib/profiles/entityTypes'
+import { entityTypeLabel, entityTypeWords } from '@/lib/profiles/entityTypes'
 import { isSchemaOrgUri } from '@/lib/profiles/propertyCatalog'
 import { isDatasetType, normalizeTypeUri, termNameFromUri } from '@/lib/profiles/uri'
 import type { DraftEntityRule, ProfileBuilder } from './useProfileBuilder'
@@ -104,21 +106,21 @@ function changeType(choice: { uri: string; label: string }) {
 </script>
 
 <template>
-  <section :id="`shape-${entity.uid}`" class="scroll-mt-20 rounded-xl border border-border bg-card">
-    <header class="flex flex-wrap items-center gap-x-2 gap-y-1 border-b border-border-subtle px-4 py-2.5">
+  <section :id="`shape-${entity.uid}`" class="surface scroll-mt-20 overflow-hidden">
+    <header class="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-border-subtle px-5 py-3">
       <button
         type="button"
-        class="flex items-center gap-2 text-left"
+        class="flex items-center gap-3 text-left"
         :aria-expanded="expanded"
         :aria-label="`${expanded ? 'Collapse' : 'Expand'} ${entity.label || 'this shape'}`"
         @click="open = !expanded"
       >
-        <component :is="expanded ? ChevronDown : ChevronRight" class="size-3.5 shrink-0 text-muted-foreground" />
+        <IconTile :icon="Shapes" size="sm" />
         <Tooltip label="An entity shape holds the rules for one kind of thing. Every property that references that type reuses this one shape.">
-          <h4 data-tour="profile-shape" data-tutorial="profile-shape" class="text-sm font-semibold text-foreground">{{ entity.label || 'Untitled entity' }}</h4>
+          <h4 data-tour="profile-shape" data-tutorial="profile-shape" class="type-card-title">{{ entity.label || 'Untitled entity' }}</h4>
         </Tooltip>
       </button>
-      <span class="text-xs text-muted-foreground">{{ entityTypeLabel(entity.type) }}</span>
+      <span class="text-xs text-muted-foreground">{{ entityTypeWords(entity.type) }}</span>
       <span class="text-xs text-muted-foreground">
         {{ entity.properties.length }} {{ entity.properties.length === 1 ? 'rule' : 'rules' }}
       </span>
@@ -153,13 +155,14 @@ function changeType(choice: { uri: string; label: string }) {
       >
         <Trash2 class="size-3.5" /><span v-if="confirmingRemove">Remove shape?</span>
       </Button>
+      <IconButton :label="expanded ? 'Close' : 'Open'" :aria-expanded="expanded" @click="open = !expanded"><ChevronDown class="size-4 transition-transform" :class="expanded ? 'rotate-180' : ''" /></IconButton>
     </header>
 
-    <p v-if="!isRoot && expanded" class="border-b border-border-subtle px-4 py-1.5 text-xs text-muted-foreground">
+    <p v-if="!isRoot && expanded" class="border-b border-border-subtle px-5 py-2 text-xs text-muted-foreground">
       Applied when a {{ entity.label || entityTypeLabel(entity.type) }} is described; it does not require one to exist on its own.
     </p>
 
-    <div v-if="showDetails && expanded" class="grid gap-3 border-b border-border-subtle px-4 py-3 sm:grid-cols-2">
+    <div v-if="showDetails && expanded" class="grid gap-3 border-b border-border-subtle px-5 py-4 sm:grid-cols-2">
       <div>
         <label class="text-xs font-medium text-muted-foreground">Label</label>
         <Input v-model="entity.label" class="mt-0.5" :disabled="isRoot" />
@@ -210,7 +213,7 @@ function changeType(choice: { uri: string; label: string }) {
       <span>This shape targets every Dataset, including the root, so its rules also apply there.</span>
     </Notice>
 
-    <div v-if="expanded" class="space-y-1.5 p-3">
+    <div v-if="expanded" class="divide-y divide-border-subtle">
       <PropertyRuleRow
         v-for="(property, index) in entity.properties"
         :key="property.uid"
@@ -226,10 +229,8 @@ function changeType(choice: { uri: string; label: string }) {
         @over="dragOver(index)"
         @drop="dragIndex = null"
       />
-      <p v-if="!entity.properties.length" class="rounded-md border border-dashed border-border px-3 py-2 text-xs text-muted-foreground">
-        No rules yet. Add the properties a {{ entity.label || entityTypeLabel(entity.type) }} must, should or may carry.
-      </p>
-      <div data-tour="profile-add-property" data-tutorial="profile-add-property" class="space-y-1.5 pt-1">
+      <p v-if="!entity.properties.length" class="px-5 py-4 text-sm font-medium text-foreground">No rules</p>
+      <div data-tour="profile-add-property" data-tutorial="profile-add-property" class="flex flex-wrap items-start gap-2 px-5 py-3 [&>*:has(input)]:w-full">
         <PropertyTermPicker :builder="builder" :entity="entity" />
         <ClassPropertyChecklist :builder="builder" :entity="entity" />
       </div>
