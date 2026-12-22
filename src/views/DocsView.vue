@@ -11,7 +11,6 @@ import {
   Bot,
   Box,
   Braces,
-  ChevronLeft,
   CircleCheck,
   CirclePlus,
   Clock,
@@ -251,7 +250,7 @@ function glossaryLink(anchor: string) {
 
     <div class="w-full px-4 sm:px-6 py-6">
       <div class="grid min-w-0 gap-6 lg:grid-cols-[15rem_minmax(0,1fr)]">
-        <!-- On a phone the page comes first: a topic links back with All topics, the start page lists them below. -->
+        <!-- On a phone the page comes first: the trail of a topic leads back, the start page lists the topics below. -->
         <nav class="surface h-fit p-3" :class="topic ? 'max-lg:hidden' : 'max-lg:order-last'" aria-label="Docs topics">
           <RouterLink
             :to="{ name: 'docs' }"
