@@ -650,6 +650,27 @@
       mask-size: 7rem auto;
     }
   }
+  /* The free ground below a short page: the outline of the logo stands on the lower edge of the window
+     once there is room for it, unless the page shows it itself or the window is narrow. */
+  .page-ground {
+    container-type: size;
+    flex: 1 1 0%;
+    pointer-events: none;
+  }
+  .page-ground > .empty-ground {
+    display: none;
+    height: 100%;
+    mask-position: right 6rem bottom;
+    mask-size: 15rem auto;
+  }
+  @container (width >= 46rem) and (height >= 17.5rem) {
+    .page-ground > .empty-ground {
+      display: block;
+    }
+  }
+  main:has(.page-body .empty-ground) > .page-ground {
+    display: none;
+  }
   .grid-faint {
     background-image:
       linear-gradient(to right, rgba(15, 19, 34, 0.045) 1px, transparent 1px),

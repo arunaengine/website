@@ -122,7 +122,7 @@ watch(
         id="main-content"
         ref="mainEl"
         tabindex="-1"
-        class="flex-1 overflow-x-clip outline-none"
+        class="flex flex-1 flex-col overflow-x-clip outline-none"
         :class="legal.length ? '' : route.name === 'assistant' ? 'pb-20 md:pb-0' : 'pb-32 md:pb-20'"
       >
         <RealmUnreachable v-if="unreachable" />
@@ -131,8 +131,10 @@ watch(
           <!-- Pages start once the stored sign-in is back, so their first load is not discarded. -->
           <Spinner v-if="bootRestoring" label="Signing in" class="m-6" />
           <!-- A page whose feature is off for the group says why instead of opening. -->
-          <FeatureHidden v-else><RouterView /></FeatureHidden>
+          <div v-else class="page-body"><FeatureHidden><RouterView /></FeatureHidden></div>
         </template>
+        <!-- Its least height is the room that `main` keeps free, so a tall page ends where it did. -->
+        <div class="page-ground max-md:hidden" :class="legal.length ? '' : '-mb-20 min-h-20'" aria-hidden="true"><div class="empty-ground" /></div>
       </main>
       <!-- One quiet line at the end of every page. The room below the content keeps every control
            clear of the assistant button and, on mobile, of the bottom bar. -->

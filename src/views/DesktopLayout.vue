@@ -159,15 +159,17 @@ watch(
     <div class="flex min-w-0 flex-1 flex-col">
       <TopBar variant="desktop" />
       <GlobalErrorBanner />
-      <main id="main-content" ref="mainEl" tabindex="-1" class="flex-1 overflow-x-clip outline-none" :class="route.name === 'assistant' ? 'pb-20 md:pb-0' : 'pb-32 md:pb-20'">
+      <main id="main-content" ref="mainEl" tabindex="-1" class="flex flex-1 flex-col overflow-x-clip outline-none" :class="route.name === 'assistant' ? 'pb-20 md:pb-0' : 'pb-32 md:pb-20'">
         <RealmUnreachable v-if="unreachable" />
         <NodeDown v-else-if="nodeDown" />
         <template v-else>
           <!-- Pages start once the stored sign-in is back, so their first load is not discarded. -->
           <Spinner v-if="bootRestoring" label="Signing in" class="m-6" />
           <!-- A page whose feature is off for the group says why instead of opening. -->
-          <FeatureHidden v-else><RouterView /></FeatureHidden>
+          <div v-else class="page-body"><FeatureHidden><RouterView /></FeatureHidden></div>
         </template>
+        <!-- Its least height is the room that `main` keeps free, so a tall page ends where it did. -->
+        <div class="page-ground -mb-20 min-h-20 max-md:hidden" aria-hidden="true"><div class="empty-ground" /></div>
       </main>
     </div>
     <TransfersPanel v-if="uploadQueueItems.length" />
