@@ -25,7 +25,14 @@ import { isDesktop, realmWebsite } from '@/lib/desktop'
 import { withSite } from '@/lib/enrollLink'
 import { buildDeviceEnv, managementPortals } from '@/lib/onboarding-config'
 import { errorMessage } from '@/lib/utils'
-import { ArrowLeft, ArrowRight, Check, ExternalLink, Laptop, ShieldCheck } from '@lucide/vue'
+import {
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  ExternalLink,
+  Laptop,
+  ShieldCheck,
+} from '@lucide/vue'
 
 // Absolute wizard indices; step 0 is the shared audience question, which the
 // Settings call site skips.

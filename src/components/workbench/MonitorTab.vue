@@ -21,7 +21,14 @@ import type { ListRow } from '@/lib/automations/listing'
 import type { PortalFeature } from '@/lib/features'
 import { waitingFor } from '@/lib/automations/states'
 import { formatCount } from '@/lib/formatCount'
-import { AppWindow, GitBranch, NotebookPen, Settings, TriangleAlert, Workflow } from '@lucide/vue'
+import {
+  AppWindow,
+  GitBranch,
+  NotebookPen,
+  Settings,
+  TriangleAlert,
+  Workflow,
+} from '@lucide/vue'
 import SessionsCard from './SessionsCard.vue'
 import { clearProgress, reportProgress, useMonitorShown, type RunTally, type SessionTally } from './monitor'
 import { useOffWords } from './switched'

@@ -65,7 +65,38 @@ import { isWorkspaceBucket } from '@/lib/workspaces'
 import { parseArunaArn } from '@/lib/sync'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
-import { Table2, ArrowDown, ArrowLeftRight, ArrowUp, ArrowUpDown, Check, ChevronDown, ChevronLeft, ChevronRight, CloudOff, Download, Eye, FolderOpen, FolderPlus, FolderSync, Globe, Info, KeyRound, Laptop, Link2, ListFilter, Lock, NotebookPen, Plus, Search, Settings, Share2, Upload, Trash2, Undo2 } from '@lucide/vue'
+import {
+  Table2,
+  ArrowDown,
+  ArrowLeftRight,
+  ArrowUp,
+  ArrowUpDown,
+  Check,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  CloudOff,
+  Download,
+  Eye,
+  FolderOpen,
+  FolderPlus,
+  FolderSync,
+  Globe,
+  Info,
+  KeyRound,
+  Laptop,
+  Link2,
+  ListFilter,
+  Lock,
+  NotebookPen,
+  Plus,
+  Search,
+  Settings,
+  Share2,
+  Upload,
+  Trash2,
+  Undo2,
+} from '@lucide/vue'
 
 // `setId`: the set of a bucket of this node, null for an ordinary one, undefined while not known.
 // `workflows`: rows and ticked rows can start a workflow run.
