@@ -102,7 +102,11 @@ const text = (page) => page.evaluate(() => document.querySelector('main')?.inner
 async function buildNew(session) {
   const { page } = session
   await visit(session, '/app/compute/workflows/new', 'member-new')
-  step('a new workflow opens the Studio at once with Manual and no conditions', (await text(page)).includes('None') && !(await dialog(page).count()))
+  const conditions = page.locator('[data-conditions]')
+  await conditions.getByRole('button', { name: 'Add condition' }).waitFor()
+  const empty = (await conditions.getByRole('listitem').count()) === 0
+  const manual = await page.locator('[data-trigger]').allInnerTexts()
+  step('a new workflow opens the Studio at once with Manual and no conditions', empty && manual.length === 1 && manual[0].includes('Manual') && !(await dialog(page).count()), manual.join(' | ').replace(/\n/g, ' '))
   await page.getByRole('button', { name: 'Add Schedule' }).click()
   await dialog(page).getByRole('button', { name: 'Add', exact: true }).click()
   step('Add refuses a schedule without its time', (await dialog(page).innerText()).includes('Choose a time.'))
@@ -154,7 +158,8 @@ async function copy(session) {
 async function review(session, path) {
   const { page } = session
   await visit(session, path, 'admin-waiting')
-  step('a group admin sees what waits', (await text(page)).includes('It waits for approval'))
+  const waits = await page.locator('[data-waiting]').innerText().catch(() => '')
+  step('a group admin sees what waits', waits.includes('approval to start'), waits.replace(/\n/g, ' '))
   await page.getByRole('button', { name: 'Review', exact: true }).first().click()
   await session.idle()
   await shot(session, 'admin-review')
@@ -175,7 +180,8 @@ async function widen(session, workflowId) {
   const saved = await answerOf(session, /\/compute\/automations\/save$/, 'POST', () => page.getByRole('button', { name: /Save version/ }).click())
   await shot(session, 'member-widened')
   const after = await text(page)
-  step('a wider edit waits for approval while the approved one keeps working', saved?.status() === 200 && after.includes('the approved one keeps working') && after.includes('On'), saved ? String(saved.status()) : 'no request')
+  const on = await page.locator('[data-state-line]').getByText('On', { exact: true }).count()
+  step('a wider edit waits for approval while the approved one keeps working', saved?.status() === 200 && /Approved version still runs/.test(after) && on === 1, saved ? `${saved.status()}, ${on} On` : 'no request')
 }
 
 async function onlyLook(session, path) {
