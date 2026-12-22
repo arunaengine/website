@@ -14,7 +14,7 @@ const rootProps = computed(() => {
 })
 const forwarded = useForwardPropsEmits(rootProps, emits)
 const classes = computed(() =>
-  cn(props.side && 'lg:grid lg:grid-cols-[14.5rem_minmax(0,1fr)] lg:items-start lg:[&>*]:col-start-2 lg:[&>*]:row-start-1 lg:[&>*:first-child]:col-start-1', props.class),
+  cn(props.side && 'lg:grid lg:grid-cols-[15.75rem_minmax(0,1fr)] lg:items-start lg:[&>*:not(:first-child)]:[--page-start:1.5rem] lg:[&>*]:col-start-2 lg:[&>*]:row-start-1 lg:[&>*:first-child]:col-start-1', props.class),
 )
 provide(TABS_CHOICE, {
   value: computed(() => String(props.modelValue ?? '')),

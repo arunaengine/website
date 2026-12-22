@@ -210,7 +210,7 @@ const topicOptions = computed(() => topicGroups.value.flatMap((group) => group.t
     </PageHeader>
 
     <!-- A guide either narrates the real controls or offers the tutorial. -->
-    <div v-if="tour.length || tutorial" class="w-full px-4 sm:px-6 pt-6">
+    <div v-if="tour.length || tutorial" class="w-full page-x pt-6">
       <div
         class="surface surface-guide flex flex-wrap items-center gap-4 p-4"
       >
@@ -234,7 +234,7 @@ const topicOptions = computed(() => topicGroups.value.flatMap((group) => group.t
       </div>
     </div>
 
-    <div class="w-full px-4 sm:px-6 py-6">
+    <div class="w-full page-x py-6">
       <div class="grid min-w-0 gap-6 lg:grid-cols-[15rem_minmax(0,1fr)]">
         <!-- The list stands flat beside the page. On a phone the start page opens with the search and ends with the
              list, which moves up to the search while someone types; a topic has its trail and a menu instead. -->

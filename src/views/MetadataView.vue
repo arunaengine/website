@@ -373,7 +373,7 @@ function jumpTo(entityId: string) {
       </template>
     </PageHeader>
 
-    <div class="w-full space-y-6 px-4 py-6 sm:px-6">
+    <div class="w-full space-y-6 page-x py-6">
       <DatasetDetailSkeleton v-if="!painted" />
 
       <template v-else-if="docState === 'found'">

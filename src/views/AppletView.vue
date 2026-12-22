@@ -138,7 +138,7 @@ const appletsLink = useSectionLink('applets', '#monitor-applets')
       </template>
     </PageHeader>
 
-    <div class="w-full px-4 py-6 sm:px-6">
+    <div class="w-full page-x py-6">
       <SectionSkeleton v-if="record.loadState.value === 'loading'" />
       <EmptyState v-else-if="record.loadState.value === 'missing'" title="No such applet" :description="record.error.value ?? undefined">
         <Button v-if="appletsLink" variant="outline" size="sm" @click="router.push(appletsLink)">All applets</Button>

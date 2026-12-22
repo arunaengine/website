@@ -12,6 +12,21 @@
   box-shadow: var(--nav-current-shadow);
 }
 
+/* The side margin of every page. On wide windows it holds the round assistant button, so the button
+   never covers a control. `--page-start` narrows the left side beside a list of sections. */
+@utility page-x {
+  padding-inline: 1rem;
+  @media (width >= 40rem) { padding-inline: 1.5rem; }
+  @media (width >= 64rem) { padding-inline: var(--page-start, 2.75rem) 2.75rem; }
+}
+
+/* A row inside `page-x` that reaches to the edges of the page. */
+@utility page-bleed {
+  margin-inline: -1rem;
+  @media (width >= 40rem) { margin-inline: -1.5rem; }
+  @media (width >= 64rem) { margin-inline: -2.75rem; }
+}
+
 /* A bar, or one part of it, cut at the slope of the logo's bands. */
 @utility bar-cut {
   border-radius: 1.5px;

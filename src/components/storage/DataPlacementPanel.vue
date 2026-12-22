@@ -34,12 +34,12 @@ watch(
 
 <template>
   <div>
-    <div v-if="!bootstrapped" class="w-full px-4 sm:px-6 space-y-3 py-6">
+    <div v-if="!bootstrapped" class="w-full page-x space-y-3 py-6">
       <Skeleton class="h-24" />
       <Skeleton class="h-40" />
     </div>
 
-    <div v-else-if="!placementAdminEnabled" class="w-full px-4 sm:px-6 py-6">
+    <div v-else-if="!placementAdminEnabled" class="w-full page-x py-6">
       <section class="surface mx-auto max-w-xl p-8">
         <EmptyState
           title="Data placement is not enabled on this portal"
@@ -50,7 +50,7 @@ watch(
       </section>
     </div>
 
-    <div v-else class="w-full space-y-8 px-4 py-6 sm:px-6">
+    <div v-else class="w-full space-y-8 page-x py-6">
       <PolicyLibrary />
 
       <PlacementBuckets :ready="ready" :revision="revision" />

@@ -8,7 +8,7 @@ const route = useRoute()
 </script>
 
 <template>
-  <div class="w-full px-4 sm:px-6 flex min-h-[60vh] items-center justify-center py-16">
+  <div class="w-full page-x flex min-h-[60vh] items-center justify-center py-16">
     <div class="surface w-full max-w-lg p-8 text-center">
       <IconTile :icon="SearchX" tone="muted" class="mx-auto" />
       <h1 class="type-page-title mt-4">Page not found</h1>

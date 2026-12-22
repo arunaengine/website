@@ -86,7 +86,7 @@ watch([currentUser, sessionEpoch], () => void ensureLoaded())
       </template>
     </PageHeader>
 
-    <div class="w-full space-y-6 px-4 py-6 sm:px-6">
+    <div class="w-full space-y-6 page-x py-6">
       <template v-if="!bootstrapped">
         <Skeleton class="h-20" />
         <Skeleton class="h-40" />

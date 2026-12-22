@@ -171,7 +171,7 @@ const emptyGroupsMessage = computed(() =>
 <template>
   <div>
     <!-- The group waits for the session, so its rights and lists read for the signed-in user. -->
-    <div v-if="selectedGroupId && !painted" class="w-full px-4 py-6 sm:px-6">
+    <div v-if="selectedGroupId && !painted" class="w-full page-x py-6">
       <SectionSkeleton :lines="4" />
     </div>
     <GroupDetail
@@ -193,12 +193,12 @@ const emptyGroupsMessage = computed(() =>
         </template>
       </PageHeader>
 
-      <div v-if="!painted" class="w-full space-y-8 px-4 py-6 sm:px-6">
+      <div v-if="!painted" class="w-full space-y-8 page-x py-6">
         <ListSkeleton header :rows="3" label="Loading groups" />
         <SectionSkeleton :lines="2" />
       </div>
 
-      <div v-else class="w-full space-y-8 px-4 py-6 sm:px-6">
+      <div v-else class="w-full space-y-8 page-x py-6">
         <section data-tour="groups-yours" aria-labelledby="your-groups-heading">
           <SectionHeading id="your-groups-heading" title="Your groups" :icon="Users" info="A bucket on several nodes counts once.">
             <template v-if="myGroups.length" #actions>

@@ -980,22 +980,22 @@ async function save(anyway = false) {
       </template>
     </PageHeader>
 
-    <div v-if="loading" class="w-full px-4 sm:px-6 space-y-3 py-6">
+    <div v-if="loading" class="w-full page-x space-y-3 py-6">
       <Skeleton class="h-40" />
       <Skeleton class="h-64" />
     </div>
-    <div v-else-if="loadError" class="w-full px-4 sm:px-6 py-6">
+    <div v-else-if="loadError" class="w-full page-x py-6">
       <ErrorPanel :message="loadError" @retry="load" />
     </div>
 
     <template v-else>
-      <div v-if="readOnly" class="w-full px-4 pt-6 sm:px-6">
+      <div v-if="readOnly" class="w-full page-x pt-6">
         <Notice tone="info">You may only read datasets of {{ groupName || 'this group' }}.</Notice>
       </div>
       <div class="@container flex flex-1 flex-col">
         <!-- Every field is locked while the draft is written, so no edit is dropped after the save. -->
         <fieldset :disabled="writing" class="contents">
-        <div class="flex w-full flex-1 flex-col gap-4 px-4 pt-6 sm:px-6 @min-[60rem]:flex-row @min-[60rem]:gap-5">
+        <div class="flex w-full flex-1 flex-col gap-4 page-x pt-6 @min-[60rem]:flex-row @min-[60rem]:gap-5">
           <EntityBrowser
             :draft="draft"
             :vocab="vocab"

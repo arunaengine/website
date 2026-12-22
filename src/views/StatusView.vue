@@ -317,7 +317,7 @@ function closeNode() {
       </template>
     </PageHeader>
 
-    <div class="w-full space-y-8 px-4 py-6 sm:px-6">
+    <div class="w-full space-y-8 page-x py-6">
       <template v-if="!painted">
         <SectionSkeleton :lines="3" />
         <SectionSkeleton :lines="2" />

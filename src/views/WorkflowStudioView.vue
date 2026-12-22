@@ -897,7 +897,7 @@ const runTarget = computed(() => {
       </template>
     </PageHeader>
 
-    <div class="w-full flex-1 space-y-3 px-4 py-6 sm:px-6">
+    <div class="w-full flex-1 space-y-3 page-x py-6">
       <SectionSkeleton v-if="studio.loadState.value === 'loading'" />
       <ErrorPanel v-else-if="studio.loadState.value === 'error'" :message="studio.loadError.value || 'Workflow unavailable'" @retry="studio.reload" />
       <template v-else>

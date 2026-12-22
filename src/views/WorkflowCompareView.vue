@@ -175,7 +175,7 @@ const totalsRows = computed(() => {
   <div>
     <PageHeader title="Compare runs" :icon="GitCompare" tone="indigo" :crumbs="[{ label: 'Runs', to: { name: 'compute', query: { tab: 'monitor' }, hash: '#monitor-runs' } }, { label: 'Compare' }]" :docs="{ topic: 'compute-run', section: 'Follow the run' }" />
 
-    <div class="w-full space-y-6 px-4 py-6 sm:px-6">
+    <div class="w-full space-y-6 page-x py-6">
       <SectionSkeleton v-if="state === 'loading'" />
       <ErrorPanel v-else-if="state === 'error'" :message="error || 'The runs could not be read.'" @retry="load" />
       <template v-else-if="sides && comparison">

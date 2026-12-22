@@ -253,7 +253,7 @@ async function save() {
 
     <!-- Session restore in flight: the admin role is unknown until the user
          profile resolves, never flash the access-required gate. -->
-    <div v-if="authPending" class="w-full px-4 sm:px-6 py-6">
+    <div v-if="authPending" class="w-full page-x py-6">
       <section class="surface mx-auto max-w-xl space-y-3 p-8">
         <Skeleton class="mx-auto h-8 w-8 rounded-full" />
         <Skeleton class="mx-auto h-4 w-44" />
@@ -262,7 +262,7 @@ async function save() {
     </div>
 
     <!-- The feature policy reads with READ on the realm configuration; others see their group's features. -->
-    <div v-else-if="!isRealmAdmin && isAuthenticated && tab === 'portal-features'" class="w-full px-4 sm:px-6 py-6">
+    <div v-else-if="!isRealmAdmin && isAuthenticated && tab === 'portal-features'" class="w-full page-x py-6">
       <FeatureDefaults v-if="hasRealmGrant('admin/config', 'Read')" read-only />
       <EmptyState v-else title="Realm admin policy">
         <Button v-if="activeGroup" as-child>
@@ -271,7 +271,7 @@ async function save() {
       </EmptyState>
     </div>
 
-    <div v-else-if="!isRealmAdmin" class="w-full px-4 sm:px-6 py-6">
+    <div v-else-if="!isRealmAdmin" class="w-full page-x py-6">
       <EmptyState :icon="ShieldCheck" title="Realm admin access required" :description="isAuthenticated ? 'Your account does not hold WRITE permission on the realm administration configuration.' : 'Sign in as a realm admin.'">
         <!-- Quarantine is its own grant, so it stays reachable without it. -->
         <Button v-if="canManageQuarantine" variant="outline" size="sm" as-child>
@@ -281,40 +281,40 @@ async function save() {
     </div>
 
     <Tabs v-else v-model="tab" side>
-      <div class="w-full px-4 pt-6 sm:px-6 lg:h-full lg:pr-0">
+      <div class="w-full page-x pt-6 lg:h-full lg:pr-0">
         <TabsList aria-label="Realm administration sections" :picker="tabs.map((entry) => ({ value: entry.id, label: entry.label, icon: entry.icon }))">
           <TabsTrigger v-for="entry in tabs" :key="entry.id" :value="entry.id" :icon="entry.icon">{{ entry.label }}</TabsTrigger>
         </TabsList>
       </div>
 
-      <TabsContent value="groups" class="mt-0 w-full px-4 py-6 sm:px-6"><AdminGroupsPanel /></TabsContent>
+      <TabsContent value="groups" class="mt-0 w-full page-x py-6"><AdminGroupsPanel /></TabsContent>
 
       <TabsContent value="compute" class="mt-0"><ComputeAdminPanel :revision="panelRevision" /></TabsContent>
 
-      <TabsContent value="assistant" class="mt-0 w-full px-4 py-6 sm:px-6"><RealmAssistant /></TabsContent>
+      <TabsContent value="assistant" class="mt-0 w-full page-x py-6"><RealmAssistant /></TabsContent>
 
-      <TabsContent v-if="tabs.some((entry) => entry.id === 'jobs')" value="jobs" class="mt-0 w-full px-4 py-6 sm:px-6"><JobsPanel in-place /></TabsContent>
+      <TabsContent v-if="tabs.some((entry) => entry.id === 'jobs')" value="jobs" class="mt-0 w-full page-x py-6"><JobsPanel in-place /></TabsContent>
 
       <TabsContent v-if="placementAdminEnabled" value="placement" class="mt-0"><PlacementAdminPanel :revision="panelRevision" /></TabsContent>
 
       <TabsContent v-if="placementAdminEnabled" value="data-placement" class="mt-0"><DataPlacementPanel :revision="panelRevision" /></TabsContent>
 
-      <TabsContent v-if="policiesEnabled" value="policies" class="w-full px-4 sm:px-6 mt-0 space-y-8 py-6">
+      <TabsContent v-if="policiesEnabled" value="policies" class="w-full page-x mt-0 space-y-8 py-6">
         <PoliciesSection scope="realm" :can-admin="isRealmAdmin" :revision="panelRevision" />
       </TabsContent>
 
-      <TabsContent value="secrets" class="w-full px-4 sm:px-6 mt-0 space-y-8 py-6">
+      <TabsContent value="secrets" class="w-full page-x mt-0 space-y-8 py-6">
         <SecretsPanel scope="realm" :can-write="isRealmAdmin" :revision="panelRevision" title="Realm secrets" description="Credentials the groups named in their use rules may use." />
         <SecretsPanel scope="node" :can-write="isRealmAdmin" :revision="panelRevision" title="This node's secrets" description="Credentials kept on this node only." secondary />
       </TabsContent>
 
-      <TabsContent value="federation" class="w-full px-4 sm:px-6 mt-0 py-6"><FederationSettings /></TabsContent>
+      <TabsContent value="federation" class="w-full page-x mt-0 py-6"><FederationSettings /></TabsContent>
 
-      <TabsContent value="portal-features" class="w-full px-4 sm:px-6 mt-0 py-6"><FeatureDefaults /></TabsContent>
+      <TabsContent value="portal-features" class="w-full page-x mt-0 py-6"><FeatureDefaults /></TabsContent>
 
-      <TabsContent value="plugins" class="w-full px-4 sm:px-6 mt-0 py-6"><PluginRegistry mode="admin" /></TabsContent>
+      <TabsContent value="plugins" class="w-full page-x mt-0 py-6"><PluginRegistry mode="admin" /></TabsContent>
 
-      <TabsContent value="realm" class="w-full px-4 sm:px-6 mt-0 space-y-8 py-6">
+      <TabsContent value="realm" class="w-full page-x mt-0 space-y-8 py-6">
         <section id="usage" class="scroll-mt-24" aria-label="Realm usage">
           <div v-if="usageInfo?.realm" class="grid gap-3 sm:grid-cols-3 sm:gap-4">
             <OverviewCell label="Data on disk" :icon="HardDrive" :parts="diskShares" info="Physical blob storage on every node, beside the logical size of the stored data. Linked data stays at its source, and quotas do not count it.">

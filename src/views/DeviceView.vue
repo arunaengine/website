@@ -58,7 +58,7 @@ function onEnrolled() {
       </template>
     </PageHeader>
 
-    <div class="w-full space-y-8 px-4 py-6 sm:px-6">
+    <div class="w-full space-y-8 page-x py-6">
       <EnrollPanel v-if="showEnroll" :invite="invite" @enrolled="onEnrolled" />
       <NodePanel />
       <LinkedFolders id="folders" />

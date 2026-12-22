@@ -279,7 +279,7 @@ const browserLink = computed(() => ({
     </PageHeader>
 
     <Spinner v-if="resolving" label="Finding the node of this bucket" class="m-6" />
-    <div v-else-if="resolveError" class="px-4 py-6 sm:px-6">
+    <div v-else-if="resolveError" class="page-x py-6">
       <Notice tone="error">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <span>The node of this bucket could not be found: {{ resolveError }}</span>
@@ -287,7 +287,7 @@ const browserLink = computed(() => ({
         </div>
       </Notice>
     </div>
-    <div v-else-if="choices" class="px-4 py-6 sm:px-6">
+    <div v-else-if="choices" class="page-x py-6">
       <Notice :tone="choices.partial ? 'warning' : 'info'">
         <p v-if="choices.holders.length > 1">Multiple matches. Choose a node.</p>
         <p v-if="choices.partial">Some nodes unavailable. Choose a node or retry.</p>
@@ -300,7 +300,7 @@ const browserLink = computed(() => ({
         </div>
       </Notice>
     </div>
-    <Tabs v-else v-model="tab" class="w-full px-4 sm:px-6 space-y-5 py-6">
+    <Tabs v-else v-model="tab" class="w-full page-x space-y-5 py-6">
       <Notice v-if="groupError" tone="error">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <span>The group of this bucket could not be read, so its admin settings are hidden: {{ groupError }}</span>

@@ -57,7 +57,7 @@ const parents = computed(() => [...(section.value ? [section.value] : []), ...pr
       cn('relative overflow-hidden border-b border-border-subtle bg-background/70 backdrop-blur', $props.class)
     "
   >
-    <div :class="cn('w-full px-4 sm:px-6 relative flex items-center gap-3 py-4 sm:gap-4 sm:py-5', contentClass)">
+    <div :class="cn('w-full page-x relative flex items-center gap-3 py-4 sm:gap-4 sm:py-5', contentClass)">
       <slot name="leading"><IconTile v-if="tile" :icon="tile" :tone="tone ?? (navItem ? navTone(navItem) : undefined)" size="xl" class="self-start" :class="description || $slots.description || parents.length ? 'sm:mt-0.5' : ''" /></slot>
       <div class="flex min-w-0 flex-1 flex-col gap-1">
       <nav v-if="parents.length || $slots.breadcrumbs" aria-label="Breadcrumb" class="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 text-[13px] leading-[18px] text-muted-foreground">

@@ -549,7 +549,7 @@ async function createFolder() {
       </template>
     </PageHeader>
 
-    <div class="w-full px-4 sm:px-6 space-y-6 py-6">
+    <div class="w-full page-x space-y-6 py-6">
       <DataViewSkeleton v-if="!bootstrapped" />
 
       <VisitorData v-else-if="!currentUser">

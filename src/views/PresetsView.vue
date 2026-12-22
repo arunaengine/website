@@ -15,7 +15,7 @@ const rows = Object.entries(VALUE_PRESETS).flatMap(([property, presets]) =>
 <template>
   <div>
     <PageHeader title="Presets" :crumbs="[{ label: 'Presets' }]" :docs="{ topic: 'datasets' }" />
-    <div class="w-full space-y-4 px-4 py-6 sm:px-6">
+    <div class="w-full space-y-4 page-x py-6">
       <div class="surface overflow-hidden">
         <table class="data-table data-table-stack table-fixed">
           <thead>

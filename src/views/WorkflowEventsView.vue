@@ -150,7 +150,7 @@ const startRoute = (id: string) => ({ name: 'workflow-start', params: { startId:
       </template>
     </PageHeader>
 
-    <div class="w-full space-y-4 px-4 py-6 sm:px-6">
+    <div class="w-full space-y-4 page-x py-6">
       <EmptyState v-if="events.loadState.value === 'missing'" title="Workflow unavailable" description="Possibly deleted or on another node">
         <Button variant="outline" size="sm" as-child><RouterLink :to="{ name: 'compute', query: { tab: 'monitor' }, hash: '#monitor-workflows' }">All workflows</RouterLink></Button>
       </EmptyState>

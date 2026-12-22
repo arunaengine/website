@@ -76,7 +76,7 @@ const lines = computed(() => {
 
 <template>
   <PageHeader :title="info.label" :description="groupName ? `${groupName} on ${nodeName}` : nodeName" />
-  <div class="w-full px-4 py-6 sm:px-6">
+  <div class="w-full page-x py-6">
     <Notice :title="`${info.label} ${featureVerb(info)} off`">
       <p>{{ ask ? `${why} ${ask}` : why }}</p>
       <ul v-if="lines.length" class="mt-1 list-disc space-y-0.5 pl-4">

@@ -293,12 +293,12 @@ watch(
 </script>
 
 <template>
-  <div v-if="!bootstrapped" class="w-full space-y-3 px-4 py-6 sm:px-6">
+  <div v-if="!bootstrapped" class="w-full space-y-3 page-x py-6">
     <Skeleton class="h-24" />
     <Skeleton class="h-40" />
   </div>
 
-  <div v-else class="w-full min-w-0 space-y-8 px-4 py-6 sm:px-6">
+  <div v-else class="w-full min-w-0 space-y-8 page-x py-6">
     <!-- What runs now comes first; the switch acts at once, the settings below wait for Save. -->
     <section id="compute-snapshots" class="scroll-mt-24">
       <SectionHeading title="Reserved on nodes" :icon="Activity" :level="3" :info="`Approximate: each node reports on its own schedule.${observedTogether ? ` Observed ${observedTogether}.` : ''}`" />

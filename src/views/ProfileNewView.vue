@@ -438,7 +438,7 @@ async function submit() {
     >
     </PageHeader>
 
-    <div class="w-full px-4 sm:px-6 space-y-5 py-6">
+    <div class="w-full page-x space-y-5 py-6">
       <Notice v-if="readOnly" tone="info">You may only read profiles of {{ readOnlyGroup }}.</Notice>
       <!-- The basics are one form in one card with the steps and the buttons. The other steps bring
            cards of their own, so there the steps are a card and the buttons stand on the page. -->

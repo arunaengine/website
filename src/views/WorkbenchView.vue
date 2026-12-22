@@ -89,7 +89,7 @@ useDeskBridge({
       sign-in-description="Your Desk and your runs belong to your account."
       :redirect-to="route.fullPath"
     >
-      <div class="w-full px-4 py-6 sm:px-6">
+      <div class="w-full page-x py-6">
         <Tabs v-model="tab">
           <div class="flex flex-wrap items-end justify-between gap-x-4 gap-y-3 border-b border-border-subtle">
             <TabsList class="flex-1 !border-b-0 max-sm:[&_.tab-icon]:hidden" aria-label="Workbench">

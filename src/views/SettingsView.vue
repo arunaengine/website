@@ -277,7 +277,7 @@ const { mode: appearance, resolved: resolvedTheme, setTheme } = useTheme()
     </PageHeader>
 
     <Tabs v-model="tab" side>
-      <div class="w-full px-4 pt-6 sm:px-6 lg:h-full lg:pr-0">
+      <div class="w-full page-x pt-6 lg:h-full lg:pr-0">
         <TabsList aria-label="Settings sections" :picker="settingsTabs.map((entry) => ({ value: entry.id, label: entry.label, icon: entry.icon }))">
           <TabsTrigger
             v-for="entry in settingsTabs"
@@ -291,13 +291,13 @@ const { mode: appearance, resolved: resolvedTheme, setTheme } = useTheme()
         </TabsList>
       </div>
 
-      <div v-if="!painted" class="w-full px-4 sm:px-6 space-y-8 py-6">
+      <div v-if="!painted" class="w-full page-x space-y-8 py-6">
         <SectionSkeleton :lines="4" />
         <SectionSkeleton :lines="3" />
       </div>
 
       <template v-else>
-      <TabsContent value="access" class="w-full px-4 sm:px-6 mt-0 min-w-0 space-y-8 py-6">
+      <TabsContent value="access" class="w-full page-x mt-0 min-w-0 space-y-8 py-6">
         <ConnectTools v-if="desktop" />
         <section v-if="authPending || !isAuthenticated" class="surface">
           <!-- While the stored session restores, show a placeholder instead of
@@ -388,15 +388,15 @@ const { mode: appearance, resolved: resolvedTheme, setTheme } = useTheme()
 
       </TabsContent>
 
-      <TabsContent value="devices" class="w-full px-4 sm:px-6 mt-0 min-w-0 space-y-8 py-6">
+      <TabsContent value="devices" class="w-full page-x mt-0 min-w-0 space-y-8 py-6">
         <DevicesPanel :refresh-revision="panelRevision" />
       </TabsContent>
 
-      <TabsContent value="links" class="w-full px-4 sm:px-6 mt-0 min-w-0 space-y-8 py-6">
+      <TabsContent value="links" class="w-full page-x mt-0 min-w-0 space-y-8 py-6">
         <SharedLinksPanel :refresh-revision="panelRevision" />
       </TabsContent>
 
-      <TabsContent value="profile" class="w-full px-4 sm:px-6 mt-0 min-w-0 space-y-8 py-6">
+      <TabsContent value="profile" class="w-full page-x mt-0 min-w-0 space-y-8 py-6">
         <LinkAccount />
         <section aria-label="Account">
           <div class="surface">
@@ -478,23 +478,23 @@ const { mode: appearance, resolved: resolvedTheme, setTheme } = useTheme()
         </section>
       </TabsContent>
 
-      <TabsContent value="notifications" class="w-full px-4 sm:px-6 mt-0 min-w-0 space-y-8 py-6">
+      <TabsContent value="notifications" class="w-full page-x mt-0 min-w-0 space-y-8 py-6">
         <NotificationChannels :refresh-revision="panelRevision" />
         <SectionRow v-if="watchesAvailable && shown('watches')" title="Watched resources" :icon="Eye" note="">
           <template #actions><Button variant="outline" size="sm" as-child><RouterLink :to="{ name: 'settings-watches' }">Open</RouterLink></Button></template>
         </SectionRow>
       </TabsContent>
 
-      <TabsContent value="assistant" class="w-full px-4 sm:px-6 mt-0 min-w-0 space-y-8 py-6">
+      <TabsContent value="assistant" class="w-full page-x mt-0 min-w-0 space-y-8 py-6">
         <AssistantProviders :revision="panelRevision" />
         <McpConnect />
       </TabsContent>
 
-      <TabsContent value="keys" class="w-full px-4 sm:px-6 mt-0 min-w-0 space-y-8 py-6">
+      <TabsContent value="keys" class="w-full page-x mt-0 min-w-0 space-y-8 py-6">
         <VaultSettings :revision="panelRevision" />
       </TabsContent>
 
-      <TabsContent value="appearance" class="w-full px-4 sm:px-6 mt-0 min-w-0 space-y-8 py-6">
+      <TabsContent value="appearance" class="w-full page-x mt-0 min-w-0 space-y-8 py-6">
         <section aria-label="Theme">
           <div class="grid grid-cols-3 gap-2 sm:gap-4">
             <button v-for="option in themeOptions" :key="option.id" type="button" :aria-pressed="appearance === option.id" class="group/theme rounded-xl border p-2 text-left sm:p-3 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" :class="appearance === option.id ? 'surface surface-chosen' : 'surface hover:border-primary/50'" @click="setTheme(option.id)">

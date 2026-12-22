@@ -151,7 +151,7 @@ const person = (id: string) => names.person?.(id) || truncateMiddle(id, 8, 4)
       </template>
     </PageHeader>
 
-    <div class="w-full space-y-5 px-4 py-6 sm:px-6">
+    <div class="w-full space-y-5 page-x py-6">
       <SectionSkeleton v-if="start.loadState.value === 'loading'" />
       <EmptyState v-else-if="start.loadState.value === 'missing'" title="Run unavailable" description="Possibly inaccessible or on another node">
         <Button variant="outline" size="sm" as-child><RouterLink :to="{ name: 'compute', query: { tab: 'monitor' }, hash: '#monitor-runs' }">All runs</RouterLink></Button>

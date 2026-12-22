@@ -39,7 +39,7 @@ const canGoBack = computed(() => typeof window !== 'undefined' && Boolean(window
 <template>
   <FeatureOff v-if="info && verdict === 'off' && state" :info="info" :state="state" :can-go-back="canGoBack" />
   <FeatureOff v-else-if="info && verdict === 'older'" :info="info" :can-go-back="canGoBack" older />
-  <div v-else-if="info && (verdict === 'unknown' || verdict === 'hidden')" class="w-full px-4 pt-6 sm:px-6">
+  <div v-else-if="info && (verdict === 'unknown' || verdict === 'hidden')" class="w-full page-x pt-6">
     <Notice v-if="verdict === 'unknown'" :title="`${info.label} ${featureVerb(info)} not known right now`">
       <p>{{ state ? reasonWords(info, state, nodeName, null) : `${nodeName} did not say whether ${info.label} ${featureVerb(info)} on.` }} The node checks again on every start and write.</p>
       <Button size="sm" variant="outline" class="mt-2" @click="reload()"><RefreshCw class="h-3.5 w-3.5" /> Try again</Button>
@@ -52,7 +52,7 @@ const canGoBack = computed(() => typeof window !== 'undefined' && Boolean(window
       </div>
     </Notice>
   </div>
-  <div v-else-if="info && verdict === 'read'" class="w-full px-4 pt-6 sm:px-6">
+  <div v-else-if="info && verdict === 'read'" class="w-full page-x pt-6">
     <Notice :title="`${info.label} ${featureVerb(info)} off for this group`" data-feature-read>
       <p>What already ran stays readable here. Nothing new can start.</p>
     </Notice>

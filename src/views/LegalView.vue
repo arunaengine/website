@@ -21,7 +21,7 @@ const html = computed(() => (legal.value ? markdown.render(legal.value.markdown)
   <NotFoundView v-if="!legal" />
   <div v-else>
     <PageHeader :title="legal.label" eyebrow="Legal" />
-    <div class="w-full px-4 py-6 sm:px-6">
+    <div class="w-full page-x py-6">
       <!-- eslint-disable-next-line vue/no-v-html -- markdown-it output, raw HTML disabled -->
       <article class="surface article-body p-6" v-html="html" />
     </div>

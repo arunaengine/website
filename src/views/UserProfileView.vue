@@ -99,7 +99,7 @@ providePageContext(() => ({ kind: 'user profile', title: user.value?.name ?? use
       </template>
     </PageHeader>
 
-    <div class="w-full px-4 py-6 sm:px-6">
+    <div class="w-full page-x py-6">
       <Notice v-if="!loading && mergedInto" class="mb-6">
         This account was merged into
         <RouterLink :to="{ name: 'user', params: { id: mergedInto } }" class="font-medium text-primary hover:underline">{{ mergedName }}</RouterLink>.

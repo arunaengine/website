@@ -344,18 +344,18 @@ const secretRows = computed<SecretRow[]>(() =>
     </PageHeader>
 
     <!-- Gate 1: still bootstrapping -->
-    <div v-if="!bootstrapped" class="w-full space-y-4 px-4 py-6 sm:px-6">
+    <div v-if="!bootstrapped" class="w-full space-y-4 page-x py-6">
       <Skeleton class="h-24 w-full" />
       <Skeleton class="h-64 w-full" />
     </div>
 
     <!-- Gate 2: not a realm admin with the onboarding permission -->
-    <div v-else-if="!currentUser || !canManageOnboarding" class="w-full px-4 sm:px-6 py-6">
+    <div v-else-if="!currentUser || !canManageOnboarding" class="w-full page-x py-6">
       <EmptyState :icon="ShieldCheck" title="Realm admin access required" :description="currentUser ? undefined : 'Sign in as a realm admin.'" />
     </div>
 
     <!-- Gated content: wizard + outstanding secrets -->
-    <div v-else class="w-full space-y-8 px-4 py-6 sm:px-6">
+    <div v-else class="w-full space-y-8 page-x py-6">
       <section aria-labelledby="onboarding-wizard-heading">
         <h2 id="onboarding-wizard-heading" class="sr-only">Add node</h2>
         <div class="surface">

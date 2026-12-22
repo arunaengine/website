@@ -358,7 +358,7 @@ function constraintSummary(rule: ProfilePropertyRule): string[] {
       </template>
     </PageHeader>
 
-    <div v-if="!painted" class="w-full px-4 sm:px-6 grid gap-6 py-6 lg:grid-cols-[360px_1fr]">
+    <div v-if="!painted" class="w-full page-x grid gap-6 py-6 lg:grid-cols-[360px_1fr]">
       <ListSkeleton :rows="5" label="Loading profiles" />
       <div class="space-y-5">
         <SectionSkeleton :header="false" :lines="3" :tiles="3" />
@@ -367,7 +367,7 @@ function constraintSummary(rule: ProfilePropertyRule): string[] {
     </div>
 
     <!-- One profile needs no list beside it, so its details take the room. -->
-    <div v-else class="w-full px-4 sm:px-6 grid gap-6 py-6" :class="visibleProfiles.length === 1 ? '' : 'lg:grid-cols-[360px_1fr]'">
+    <div v-else class="w-full page-x grid gap-6 py-6" :class="visibleProfiles.length === 1 ? '' : 'lg:grid-cols-[360px_1fr]'">
       <aside v-if="visibleProfiles.length !== 1" aria-labelledby="profiles-list-heading">
         <SectionHeading id="profiles-list-heading" title="All profiles" :icon="ListChecks" :count="String(visibleProfiles.length)" info="Profiles are RO-Crate datasets stored under profiles/." />
         <Input v-if="visibleProfiles.length > 10" v-model="profileList.query.value" type="search" class="mb-2 h-8 text-xs" placeholder="Find a profile" aria-label="Find a profile" />

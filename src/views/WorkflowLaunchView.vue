@@ -219,7 +219,7 @@ async function run() {
       :docs="{ topic: 'compute-run', section: 'Set up the run' }"
     />
 
-    <div class="w-full px-4 py-6 sm:px-6">
+    <div class="w-full page-x py-6">
       <SectionSkeleton v-if="launch.loadState.value === 'loading'" />
       <ErrorPanel v-else-if="launch.loadState.value === 'error'" :message="launch.loadError.value || 'Workflow unavailable'" @retry="launch.reload" />
       <div v-else class="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,1fr)_400px]">

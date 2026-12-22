@@ -166,7 +166,7 @@ const runsRoute = computed(() => ({ name: 'compute', query: { tab: 'monitor', wo
       :docs="{ topic: 'compute-run', section: 'Set up the run' }"
     />
 
-    <div class="w-full px-4 py-6 sm:px-6">
+    <div class="w-full page-x py-6">
       <SectionSkeleton v-if="whole.loadState.value === 'loading'" />
       <EmptyState v-else-if="whole.loadState.value === 'missing'" title="Workflow unavailable" description="Possibly deleted or inaccessible">
         <Button variant="outline" size="sm" as-child><RouterLink :to="{ name: 'compute', query: { tab: 'monitor' }, hash: '#monitor-workflows' }">All workflows</RouterLink></Button>

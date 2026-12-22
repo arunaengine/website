@@ -576,7 +576,7 @@ async function leave() {
       </template>
     </PageHeader>
 
-    <div class="w-full space-y-8 px-4 py-6 sm:px-6">
+    <div class="w-full space-y-8 page-x py-6">
     <GroupDetailSkeleton v-if="loadingDetail && !group" />
     <EmptyState v-else-if="loadError" :title="loadError" />
     <template v-else-if="group">

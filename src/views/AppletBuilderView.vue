@@ -200,7 +200,7 @@ const appletsLink = useSectionLink('applets', '#monitor-applets')
       </template>
     </PageHeader>
 
-    <div class="w-full space-y-6 px-4 py-6 sm:px-6">
+    <div class="w-full space-y-6 page-x py-6">
       <SectionSkeleton v-if="gate === 'loading'" />
       <Notice v-else-if="gate === 'no-group'" tone="info" title="No group chosen">Choose a group</Notice>
       <EmptyState v-else-if="gate === 'no-write'" :icon="AppWindow" :title="`You may not create applets in ${groupName}`" description="Ask a group admin for data write access.">

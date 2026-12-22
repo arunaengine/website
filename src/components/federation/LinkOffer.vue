@@ -32,7 +32,7 @@ function linkHere() {
 </script>
 
 <template>
-  <div v-if="offer" class="w-full px-4 sm:px-6 mt-4">
+  <div v-if="offer" class="w-full page-x mt-4">
   <section class="surface surface-guide flex flex-wrap items-center gap-4 px-5 py-4" aria-labelledby="link-offer-title">
     <IconTile :icon="Link2" />
     <div class="min-w-0 flex-1">

@@ -492,7 +492,7 @@ const intoDetails = computed(() => [
       :docs="{ topic: 'compute-run' }"
     />
 
-    <div class="w-full space-y-6 px-4 py-6 sm:px-6">
+    <div class="w-full space-y-6 page-x py-6">
       <Notice v-if="!groupId" tone="info" title="No group chosen">Choose a destination group above</Notice>
       <Notice v-else-if="off" tone="warning">{{ off }}</Notice>
       <Notice v-else-if="!canCreate" tone="warning">You need write access in {{ groupName }} to import workflows.</Notice>

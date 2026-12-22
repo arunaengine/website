@@ -330,7 +330,7 @@ async function publish() {
       </template>
     </PageHeader>
 
-    <div class="w-full space-y-5 px-4 py-6 sm:px-6">
+    <div class="w-full space-y-5 page-x py-6">
       <ErrorPanel v-if="unanswered.length" :message="`This run was not found on the nodes that answered. No answer from ${unanswered.join(', ')}.`" @retry="locate" />
       <SectionSkeleton v-else-if="run.loadState.value === 'loading'" />
       <ErrorPanel v-else-if="run.loadState.value === 'error'" :message="run.error.value || 'Run unavailable'" @retry="run.reload" />

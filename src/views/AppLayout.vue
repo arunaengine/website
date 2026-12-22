@@ -136,7 +136,7 @@ watch(
       </main>
       <!-- One quiet line at the end of every page. The room below the content keeps every control
            clear of the assistant button and, on mobile, of the bottom bar. -->
-      <nav v-if="legal.length" aria-label="Legal" class="flex flex-wrap justify-end gap-x-3 px-4 pb-32 pt-6 text-[11px] sm:px-6 md:pb-20">
+      <nav v-if="legal.length" aria-label="Legal" class="flex flex-wrap justify-end gap-x-3 page-x pb-32 pt-6 text-[11px] md:pb-20">
         <template v-for="(link, index) in legal" :key="index">
           <a v-if="link.external" :href="link.href" target="_blank" rel="noopener noreferrer" class="whitespace-nowrap text-muted-foreground/75 hover:underline">{{ link.label }}</a>
           <RouterLink v-else :to="link.href" class="whitespace-nowrap text-muted-foreground/75 hover:underline">{{ link.label }}</RouterLink>
