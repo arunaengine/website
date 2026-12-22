@@ -11,7 +11,7 @@ const switchWatch = script.slice(
   script.indexOf('watch(\n  () => props.groupId'),
   script.indexOf('watch(historyRange'),
 )
-const reload = script.slice(script.indexOf('async function reload()'), script.indexOf('watch(\n  () => props.groupId'))
+const reload = script.slice(script.indexOf('async function readGroup()'), script.indexOf('watch(\n  () => props.groupId'))
 
 describe('Group detail loading', () => {
   it('loads group, usage, members and datasets together', () => {
