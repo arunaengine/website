@@ -112,7 +112,7 @@
     --guide: #e6eefd; --guide-edge: #bfd0f2; --guide-shadow: 0 1px 2px rgba(8, 33, 108, 0.05);
     --chosen: #e5edfe; --chosen-edge: #335dc6;
     /* The edge of a checkbox, a radio and a switch that is off. */
-    --control-edge: #8b95a7;
+    --control-edge: #8b95a7; --control-off: #8b95a7;
 
     /* What floats over the page, from the bottom up: modals and sheets, the
        assistant panel above them so a dialog never buries it, and a dialog the
@@ -177,7 +177,7 @@
     --code-keyword: #7ca0e9; --code-string: #a9c58d; --code-number: #dfa878; --code-name: #c9d2e4;
     --guide: #141f34; --guide-edge: #2b416f; --guide-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
     --chosen: #1c2b48; --chosen-edge: #597fcf;
-    --control-edge: #7a8499;
+    --control-edge: #7a8499; --control-off: #474f60;
   }
 
   * {

@@ -21,7 +21,7 @@ const FILLS: Record<ShareTone, string> = {
   ok: 'bg-mark-ok',
   running: 'bg-mark-sky',
   // A step at work is outlined, so it never looks finished.
-  active: 'border border-chosen-edge bg-chosen',
+  active: 'border-[1.5px] border-mark-royal bg-chosen',
   warn: 'bg-mark-warn',
   failed: 'bg-mark-failed',
   muted: 'bg-mark-idle',
