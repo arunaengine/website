@@ -69,7 +69,7 @@ import { useRealmSnapshot } from '@/composables/useRealmSnapshot'
 import { useRecentRuns } from '@/composables/useRecentRuns'
 import { useListedUsage } from '@/composables/useBucketUsage'
 import { useTableBuckets } from '@/composables/useTableBuckets'
-import { steppedShares } from '@/components/dashboard/shareSteps'
+import { foldedShares, steppedShares } from '@/components/dashboard/shareSteps'
 import type { Share } from '@/components/ui/ShareBar.vue'
 import { nodeName } from '@/components/nodes/node-display'
 import { formatCount } from '@/lib/formatCount'
@@ -515,11 +515,7 @@ watch(bucketRows, (rows) => {
   listed.ensure(rows.map((row) => ({ bucket: row.bucket, nodeId: usageNode(row.hits[0]!) })))
   for (const row of rows) if (!row.hits[0]!.set_id) tableBuckets.ensure(props.groupId, usageNode(row.hits[0]!))
 })
-function withRest(parts: Share[], total: number, text: (value: number) => string): Share[] {
-  const rest = total - parts.reduce((sum, part) => sum + part.value, 0)
-  const all: Share[] = rest > 0 ? [...parts, { label: 'Other buckets', value: rest, tone: 'muted', text: text(rest) }] : parts
-  return all.length ? all : [{ label: 'None', value: 0, tone: 'muted' }]
-}
+const orNone = (parts: Share[]): Share[] => (parts.length ? parts : [{ label: 'None', value: 0, tone: 'muted' }])
 const bars = computed(() => {
   const total = objectCounts.value?.total
   const rows = bucketRows.value.map((row) => ({ name: row.bucket, node: usageNode(row.hits[0]!) }))
@@ -533,8 +529,8 @@ const bars = computed(() => {
     return [{ label: 'Public', value: open, tone: 'royal' }, { label: 'Private', value: records.length - open, tone: 'indigo' }]
   }
   return {
-    stored: withRest(stored, storageBytes.value, formatBinary),
-    files: withRest(files, total, formatCount),
+    stored: orNone(foldedShares(stored, storageBytes.value, 'buckets', formatBinary)),
+    files: orNone(foldedShares(files, total, 'buckets', formatCount)),
     datasets: access((docs.value ?? []).filter((doc) => !kindWord(doc))),
     runs: access((docs.value ?? []).filter((doc) => kindWord(doc) === 'Run record')),
   }

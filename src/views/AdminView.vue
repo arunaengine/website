@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { Share } from '@/components/ui/ShareBar.vue'
 import ShareNames from '@/components/dashboard/ShareNames.vue'
-import { fixedShares } from '@/components/dashboard/shareSteps'
+import { fixedShares, foldedShares } from '@/components/dashboard/shareSteps'
 import OptionToggle from '@/components/ui/OptionToggle.vue'
 import PageHeader from '@/components/dashboard/PageHeader.vue'
 import OverviewCell from '@/components/dashboard/OverviewCell.vue'
@@ -76,8 +76,8 @@ const bars = computed<{ disk: Share[]; files: Share[]; groups: Share[] } | null>
   if (!nodes.length || !groups.length || nodes.some((node) => node.info?.utilization?.storage_bytes_used == null)) return null
   return {
     disk: fixedShares(nodes.map((node) => ({ label: nodeName(node), value: node.info!.utilization!.storage_bytes_used, text: formatBinary(node.info!.utilization!.storage_bytes_used) }))),
-    files: fixedShares(groups.map((group) => ({ label: group.display_name, value: group.objects, text: formatNumber(group.objects) }))),
-    groups: fixedShares(groups.map((group) => ({ label: group.display_name, value: group.logical_bytes, text: formatBinary(group.logical_bytes) }))),
+    files: foldedShares(fixedShares(groups.map((group) => ({ label: group.display_name, value: group.objects, text: formatNumber(group.objects) }))), 0, 'groups', formatNumber),
+    groups: foldedShares(fixedShares(groups.map((group) => ({ label: group.display_name, value: group.logical_bytes, text: formatBinary(group.logical_bytes) }))), 0, 'groups', formatBinary),
   }
 })
 const realmBuckets = useRealmBucketCount(computed(() => usageInfo.value?.realm))
