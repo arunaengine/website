@@ -290,7 +290,7 @@ const revokeComputer = () => change(() => revokeHost(revoking.value!.host_id, no
 
     <Dialog :open="Boolean(stepsOf)" @update:open="(value: boolean) => { if (!value) stepsOf = null }">
       <DialogContent class="max-w-2xl">
-        <DialogHeader><DialogTitle class="flex items-center gap-2"><SquareTerminal class="h-4 w-4 text-primary" /> Mount {{ stepsOf ? targetOf(stepsOf) : '' }}</DialogTitle></DialogHeader>
+        <DialogHeader><DialogTitle :icon="SquareTerminal">Mount {{ stepsOf ? targetOf(stepsOf) : '' }}</DialogTitle></DialogHeader>
         <NfsSteps v-if="stepsOf" :server="server" :mount="stepsOf" />
         <DialogFooter><Button @click="stepsOf = null">Close</Button></DialogFooter>
       </DialogContent>

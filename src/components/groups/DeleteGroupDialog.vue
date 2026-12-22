@@ -149,10 +149,9 @@ function bucketRoute(nodeId: string, bucket: string) {
 
 <template>
   <Dialog :open="props.open" @update:open="(v: boolean) => emit('update:open', v)">
-    <DialogContent class="max-w-lg">
+    <DialogContent class="max-w-md">
       <DialogHeader>
-        <DialogTitle class="flex items-center gap-2">
-          <Trash2 class="h-4 w-4 text-destructive" /> Delete group
+        <DialogTitle :icon="Trash2" danger>Delete group
         </DialogTitle>
         <DialogDescription v-if="unavailable" class="sr-only">Only an empty group can be deleted.</DialogDescription>
         <DialogDescription v-else-if="check && check.blocking.length > 0">

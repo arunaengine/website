@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // A group's Features tab: what is in effect for the group on each node (any member reads it). A realm
 // admin also sets the group's own setting here, in the same draft as Admin, Features.
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, type Component } from 'vue'
 import { RouterLink } from 'vue-router'
 import { Ellipsis, RefreshCw, Save, SlidersHorizontal } from '@lucide/vue'
 import Button from '@/components/ui/Button.vue'
@@ -184,13 +184,11 @@ function confirmDiscard() {
           </template>
         </FeatureList>
         <div v-if="admin" class="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-t border-border-subtle px-5 py-3">
-          <p class="min-w-0 flex-1 basis-64 type-secondary">
-            <template v-if="pendingCount">
+          <p v-if="pendingCount" class="min-w-0 flex-1 basis-64 type-secondary">
               {{ pendingCount }} change{{ pendingCount === 1 ? '' : 's' }} not saved. Save sends the whole realm policy, with the changes made in
               <RouterLink :to="{ name: 'admin', query: { tab: 'portal-features' } }" class="text-primary hover:underline">Admin, Features</RouterLink> too.
-            </template>
           </p>
-          <div class="flex items-center gap-2">
+          <div class="ml-auto flex items-center gap-2">
             <Button v-if="draft" size="sm" variant="outline" @click="discarding = true">Discard</Button>
             <Button size="sm" :disabled="!draft" @click="saver?.openReview()"><Save class="size-3.5" /> Save</Button>
           </div>
@@ -201,7 +199,7 @@ function confirmDiscard() {
     <Dialog :open="Boolean(inspecting)" @update:open="(open: boolean) => !open && (inspecting = null)">
       <DialogContent v-if="inspecting" class="max-w-2xl">
         <DialogHeader>
-          <DialogTitle class="flex items-center gap-2"><component :is="inspecting.icon" class="h-4 w-4 text-primary" /> {{ inspecting.label }} for {{ groupName }}</DialogTitle>
+          <DialogTitle :icon="(inspecting.icon as Component)">{{ inspecting.label }} for {{ groupName }}</DialogTitle>
           <DialogDescription :class="inspecting.description ? '' : 'sr-only'">{{ inspecting.description ?? inspecting.label }}</DialogDescription>
         </DialogHeader>
         <div class="space-y-4 text-sm">

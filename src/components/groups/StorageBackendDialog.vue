@@ -267,9 +267,7 @@ async function setRemoved(remove: boolean) {
   <Dialog :open="props.open" @update:open="(v: boolean) => emit('update:open', v)">
     <DialogContent class="max-w-2xl">
       <DialogHeader>
-        <DialogTitle class="flex items-center gap-2">
-          <Database class="h-4 w-4 text-primary" />
-          {{ backend ? backend.name : 'Add storage' }}
+        <DialogTitle :icon="Database">{{ backend ? backend.name : 'Add storage' }}
         </DialogTitle>
         <DialogDescription>
           {{

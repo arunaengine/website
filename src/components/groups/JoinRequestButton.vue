@@ -107,8 +107,7 @@ async function withdraw() {
       <Dialog :open="open" @update:open="(v: boolean) => (open = v)">
         <DialogContent class="max-w-md">
           <DialogHeader>
-            <DialogTitle class="flex items-center gap-2">
-              <UserPlus class="h-4 w-4 text-primary" /> Request access to {{ groupName || 'this group' }}
+            <DialogTitle :icon="UserPlus">Request access to {{ groupName || 'this group' }}
             </DialogTitle>
             <DialogDescription>
               Group admins review requests

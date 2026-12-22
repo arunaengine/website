@@ -183,7 +183,7 @@ async function save() {
 
 <template>
   <Dialog :open="open" @update:open="(value: boolean) => emit('update:open', value)">
-    <DialogContent class="max-w-lg">
+    <DialogContent class="max-w-2xl">
       <DialogHeader>
         <DialogTitle :icon="Key">{{ title }}</DialogTitle>
         <DialogDescription>{{ withValues ? SCOPE_NOTES[scope] : 'The value and the kind stay as they are.' }}</DialogDescription>

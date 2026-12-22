@@ -72,8 +72,7 @@ async function save() {
   <Dialog :open="props.open" @update:open="(v: boolean) => emit('update:open', v)">
     <DialogContent class="max-w-md">
       <DialogHeader>
-        <DialogTitle class="flex items-center gap-2">
-          <Pencil class="h-4 w-4 text-primary" /> Rename group
+        <DialogTitle :icon="Pencil">Rename group
         </DialogTitle>
         <DialogDescription>
           Only the name changes. The group id and every permission, bucket and dataset stay as they are.

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Admin, Features: the realm feature policy (GET and PUT /system/realm/features). Each row says
 // where its feature is in effect, read against every node; groups and nodes are one dialog further.
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, type Component } from 'vue'
 import { onBeforeRouteLeave, onBeforeRouteUpdate, RouterLink, useRouter, type RouteLocationNormalized } from 'vue-router'
 import { Ellipsis, RefreshCw, Save, SlidersHorizontal } from '@lucide/vue'
 import Button from '@/components/ui/Button.vue'
@@ -209,13 +209,11 @@ function confirmDiscard() {
           </template>
         </FeatureList>
         <div v-if="!readOnly" class="flex flex-wrap items-end justify-between gap-x-6 gap-y-3 border-t border-border-subtle px-5 py-3">
-          <div class="min-w-0 flex-1 basis-64 space-y-2">
-            <template v-if="draft">
+          <div v-if="draft" class="min-w-0 flex-1 basis-64 space-y-2">
               <p class="text-sm font-medium text-foreground">{{ changed.length }} change{{ changed.length === 1 ? '' : 's' }} not saved</p>
               <FeatureConsequences :before="stored" :after="current" :nodes="views" :legacy-compute="legacyCompute" :group-name="policy.groupName" after-lines />
-            </template>
           </div>
-          <div class="flex items-center gap-2">
+          <div class="ml-auto flex items-center gap-2">
             <Button v-if="draft" size="sm" variant="outline" @click="discarding = true">Discard</Button>
             <Button size="sm" :disabled="!draft" @click="saver?.openReview()"><Save class="size-3.5" /> Save</Button>
           </div>
@@ -250,7 +248,7 @@ function confirmDiscard() {
     <Dialog :open="Boolean(details)" @update:open="(open: boolean) => !open && (details = null)">
       <DialogContent v-if="details" class="max-w-2xl">
         <DialogHeader>
-          <DialogTitle class="flex items-center gap-2"><component :is="details.icon" class="h-4 w-4 text-primary" /> {{ details.label }}</DialogTitle>
+          <DialogTitle :icon="(details.icon as Component)">{{ details.label }}</DialogTitle>
           <DialogDescription :class="details.description ? '' : 'sr-only'">{{ details.description ?? details.label }}</DialogDescription>
         </DialogHeader>
         <dl class="grid grid-cols-[minmax(8rem,12rem)_minmax(0,1fr)] gap-x-4 gap-y-2 text-sm">

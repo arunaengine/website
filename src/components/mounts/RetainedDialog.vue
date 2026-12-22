@@ -230,9 +230,9 @@ async function onKey(made: { accessKeyId: string; secret: string }): Promise<voi
 
 <template>
   <Dialog :open="props.open" @update:open="(value: boolean) => emit('update:open', value)">
-    <DialogContent class="max-w-4xl">
+    <DialogContent class="max-w-6xl">
       <DialogHeader>
-        <DialogTitle class="flex items-center gap-2"><ArchiveRestore class="h-4 w-4 text-primary" /> Retained writes</DialogTitle>
+        <DialogTitle :icon="ArchiveRestore">Retained writes</DialogTitle>
         <DialogDescription v-if="props.target">{{ props.target.bucket }} on {{ nodeName }}. Writes the file server kept but could not publish.</DialogDescription>
       </DialogHeader>
 
@@ -337,9 +337,9 @@ async function onKey(made: { accessKeyId: string; secret: string }): Promise<voi
   </Dialog>
 
   <Dialog :open="Boolean(publishing)" @update:open="(value: boolean) => { if (!value) publishing = null }">
-    <DialogContent class="max-w-lg">
+    <DialogContent class="max-w-md">
       <DialogHeader>
-        <DialogTitle class="flex items-center gap-2"><Send class="h-4 w-4 text-primary" /> Publish as a new version</DialogTitle>
+        <DialogTitle :icon="Send">Publish as a new version</DialogTitle>
         <DialogDescription v-if="publishing">{{ publishing.key }}, {{ formatBytes(publishing.logical_size) }}, {{ REASONS[publishing.reason ?? '']?.label ?? 'Not stated' }}.</DialogDescription>
       </DialogHeader>
       <fieldset v-if="publishing" class="space-y-3">

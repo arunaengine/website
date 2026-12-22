@@ -100,9 +100,7 @@ async function submit(): Promise<void> {
   <Dialog :open="props.open" @update:open="(value: boolean) => emit('update:open', value)">
     <DialogContent class="max-w-2xl">
       <DialogHeader>
-        <DialogTitle class="flex items-center gap-2">
-          <component :is="rotate ? KeyRound : Monitor" class="h-4 w-4 text-primary" />
-          {{ done ? (rotate ? 'Key changed' : 'Computer enrolled') : rotate ? 'Change the key of this computer' : 'Enroll a computer' }}
+        <DialogTitle :icon="rotate ? KeyRound : Monitor">{{ done ? (rotate ? 'Key changed' : 'Computer enrolled') : rotate ? 'Change the key of this computer' : 'Enroll a computer' }}
         </DialogTitle>
         <DialogDescription v-if="!done">
           {{ rotate ? `Computer ${props.host?.host_id} on ${props.node?.label}.` : `Lets one Linux computer mount from ${props.node?.label} over NFS with TLS.` }}

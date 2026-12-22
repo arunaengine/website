@@ -445,7 +445,7 @@ const userId = computed(() => currentUser.value?.id ?? '')
   <Dialog :open="props.open" @update:open="(value: boolean) => emit('update:open', value)">
     <DialogContent class="max-w-2xl">
       <DialogHeader>
-        <DialogTitle class="flex items-center gap-2"><HardDrive class="h-4 w-4 text-primary" /> Mount as folder</DialogTitle>
+        <DialogTitle :icon="HardDrive">Mount as folder</DialogTitle>
       </DialogHeader>
 
       <div class="space-y-5">

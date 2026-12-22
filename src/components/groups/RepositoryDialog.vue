@@ -152,9 +152,7 @@ async function submit() {
   <Dialog :open="props.open" @update:open="(v: boolean) => emit('update:open', v)">
     <DialogContent>
       <DialogHeader>
-        <DialogTitle class="flex items-center gap-2">
-          <Library class="h-4 w-4 text-primary" />
-          {{ isEdit ? 'Edit repository' : 'Add repository' }}
+        <DialogTitle :icon="Library" data-tone="aqua">{{ isEdit ? 'Edit repository' : 'Add repository' }}
         </DialogTitle>
         <DialogDescription class="sr-only">
           A repository lets this group import published records and publish datasets to it.

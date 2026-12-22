@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Settings, Appearance, Features: a person hides parts of the portal they do not use. Hiding only
 // hides what is on for their group; a feature that is off there has no switch and says why.
-import { computed, ref } from 'vue'
+import { computed, ref, type Component } from 'vue'
 import { Info, RefreshCw, SlidersHorizontal } from '@lucide/vue'
 import Button from '@/components/ui/Button.vue'
 import Dialog from '@/components/ui/Dialog.vue'
@@ -101,7 +101,7 @@ const sameEverywhere = computed(() => {
     <Dialog :open="Boolean(why)" @update:open="(open: boolean) => !open && (why = null)">
       <DialogContent v-if="why" :class="sameEverywhere || olderOff(why) ? 'max-w-md' : 'max-w-2xl'">
         <DialogHeader>
-          <DialogTitle class="flex items-center gap-2"><component :is="why.icon" class="h-4 w-4 text-primary" /> {{ why.label }} {{ featureVerb(why) }} off</DialogTitle>
+          <DialogTitle :icon="(why.icon as Component)">{{ why.label }} {{ featureVerb(why) }} off</DialogTitle>
           <DialogDescription :class="why.description ? '' : 'sr-only'">{{ why.description ?? why.label }}</DialogDescription>
         </DialogHeader>
         <p v-if="olderOff(why)" class="text-sm text-foreground">A realm admin hid {{ why.label }} from members with an older portal switch. Ask a realm admin to turn {{ featureVerb(why) === 'are' ? 'them' : 'it' }} on.</p>

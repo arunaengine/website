@@ -244,9 +244,7 @@ async function submit() {
   <Dialog :open="props.open" @update:open="(v: boolean) => emit('update:open', v)">
     <DialogContent>
       <DialogHeader>
-        <DialogTitle class="flex items-center gap-2">
-          <Cable class="h-4 w-4 text-primary" />
-          {{ isEdit ? 'Edit data source' : 'Add data source' }}
+        <DialogTitle :icon="Cable">{{ isEdit ? 'Edit data source' : 'Add data source' }}
         </DialogTitle>
         <DialogDescription>
           The node pulls data from this source when you ingest it into a bucket.

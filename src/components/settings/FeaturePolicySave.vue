@@ -52,7 +52,7 @@ defineExpose({ openReview })
   <Dialog :open="reviewing" @update:open="(open: boolean) => (reviewing = open && !saving)">
     <DialogContent class="max-w-2xl">
       <DialogHeader>
-        <DialogTitle class="flex items-center gap-2"><Save class="h-4 w-4 text-primary" /> Save the feature policy</DialogTitle>
+        <DialogTitle :icon="Save">Save the feature policy</DialogTitle>
         <DialogDescription>The whole policy is replaced. A feature that is not set uses its built-in default.</DialogDescription>
       </DialogHeader>
       <FeatureConsequences :before="stored" :after="current" :nodes="nodes" :legacy-compute="legacyCompute" :group-name="groupName" after-lines />
@@ -66,7 +66,7 @@ defineExpose({ openReview })
   <Dialog :open="Boolean(conflict)" @update:open="(open: boolean) => !open && (conflict = null)">
     <DialogContent v-if="conflict" class="max-w-2xl">
       <DialogHeader>
-        <DialogTitle class="flex items-center gap-2"><TriangleAlert class="h-4 w-4 text-primary" /> Someone saved first</DialogTitle>
+        <DialogTitle :icon="TriangleAlert">Someone saved first</DialogTitle>
         <DialogDescription>Nothing of yours was saved. Another realm admin changed the policy after you started.</DialogDescription>
       </DialogHeader>
       <div class="space-y-3 text-sm">
