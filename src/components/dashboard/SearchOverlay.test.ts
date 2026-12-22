@@ -606,19 +606,19 @@ describe('narrow TopBar search panel', () => {
     const mounted = await mount()
     await click(element(mounted.root, (node) => node.props['aria-label'] === 'Open global search'))
     expect(findElement(mounted.root, (node) => node.props['aria-label'] === 'Search settings')).toBeUndefined()
-    expect(findElement(mounted.root, (node) => node.props['aria-label'] === 'Object inventory search mode')).toBeUndefined()
+    expect(findElement(mounted.root, (node) => node.props['aria-label'] === 'Where files are searched')).toBeUndefined()
 
     authToken.value = 'token-a'
     await flush()
     expect(findElement(mounted.root, (node) => node.props['aria-label'] === 'Search settings')).toBeDefined()
-    expect(findElement(mounted.root, (node) => node.props['aria-label'] === 'Object inventory search mode')).toBeDefined()
+    expect(findElement(mounted.root, (node) => node.props['aria-label'] === 'Where files are searched')).toBeDefined()
     mounted.app.unmount()
   })
 
   it('writes the picked mode to the shared setting', async () => {
     const mounted = await mount()
     await click(element(mounted.root, (node) => node.props['aria-label'] === 'Open global search'))
-    const select = element(mounted.root, (node) => node.props['aria-label'] === 'Object inventory search mode')
+    const select = element(mounted.root, (node) => node.props['aria-label'] === 'Where files are searched')
     await inputValue(select, 'local')
 
     expect(objectSearchMode.value).toBe('local')

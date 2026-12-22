@@ -9,7 +9,6 @@ export const TOP_BAR_SEARCH_COLLAPSE_PX = 1024
 
 <script setup lang="ts">
 import Button from '@/components/ui/Button.vue'
-import Badge from '@/components/ui/Badge.vue'
 import Popover from '@/components/ui/Popover.vue'
 import Select from '@/components/ui/Select.vue'
 import Spinner from '@/components/ui/Spinner.vue'
@@ -502,11 +501,11 @@ onBeforeUnmount(() => {
                 <Settings2 class="h-4 w-4" aria-hidden="true" />
               </Button>
               <template #content>
-                <p class="mb-2 text-xs font-medium text-foreground">Object inventory mode</p>
+                <p class="mb-2 text-xs font-medium text-foreground">Where files are searched</p>
                 <Select
                   v-model="objectSearchMode"
                   :options="objectModeOptions"
-                  aria-label="Object inventory search mode"
+                  aria-label="Where files are searched"
                   class="h-8 text-xs"
                 />
                 <p class="mt-2 text-xs text-muted-foreground">
@@ -567,9 +566,7 @@ onBeforeUnmount(() => {
                     <div class="min-w-0 flex-1 truncate font-medium text-foreground">
                       {{ item.title }}
                     </div>
-                    <Badge variant="outline" size="sm" class="shrink-0">
-                      {{ QUICK_KIND_LABELS[item.section] }}
-                    </Badge>
+                    <span class="shrink-0 text-xs text-muted-foreground">{{ QUICK_KIND_LABELS[item.section] }}</span>
                   </div>
                   <div v-if="item.subtitle" class="truncate text-xs text-muted-foreground">
                     {{ item.subtitle }}
@@ -580,6 +577,7 @@ onBeforeUnmount(() => {
             <div v-if="quickPending && !items.length" class="px-3 py-2.5 text-xs text-muted-foreground">
               Searching…
             </div>
+            <div v-else-if="q && !items.length" class="px-3 py-2.5 text-sm text-muted-foreground">No matches here.</div>
             <div v-if="q" class="border-t border-border bg-muted/30">
               <div
                 class="flex w-full items-center gap-2 px-3 py-2.5 text-left text-xs font-medium text-primary hover:bg-muted"

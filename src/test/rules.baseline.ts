@@ -8,7 +8,7 @@ export const BASELINE: Record<RuleName, Record<string, number>> = {
     'src/components/compute/TesDataRefDialog.vue': 1,
     'src/components/compute/run/ScriptPickerDialog.vue': 1,
     'src/components/compute/workflows/OutputTargetCard.vue': 2,
-    'src/components/dashboard/SearchOverlay.vue': 3,
+    'src/components/dashboard/SearchOverlay.vue': 1,
     'src/components/data/add/AddDataShell.vue': 1,
     'src/components/distributed/RangeTable.vue': 1,
     'src/components/landing/PortalBucket.vue': 1,
