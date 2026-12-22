@@ -106,11 +106,15 @@ function content(context: Context): Response {
   return new Response(context.state.store.read(version, start, end).slice(), { status: 206, headers: { ...headers, 'Content-Range': `bytes ${start}-${end - 1}/${version.size}` } })
 }
 
-/** A version named by its global id `https://w3id.org/aruna/data/{realm}/{version}`, held on this node. */
+/**
+ * A version named by its global id `https://w3id.org/aruna/data/{realm}/{version}` or by the versioned
+ * name of its file `.../arn:aruna:{realm}:{node}:s3/{bucket}/{key}@{version}`, held on this node.
+ */
 function globalVersion(context: Context): { bucket: Bucket; version: ObjectVersion } {
   const person = signedIn(context)
   const text = context.url.searchParams.get('version') ?? ''
-  const match = /^https:\/\/w3id\.org\/aruna\/data\/([^/]+)\/([0-9A-HJKMNP-TV-Z]{26})$/.exec(text)
+  const match = /^https:\/\/w3id\.org\/aruna\/data\/([^/:]+)\/([0-9A-HJKMNP-TV-Z]{26})$/.exec(text)
+    ?? /^https:\/\/w3id\.org\/aruna\/data\/arn:aruna:([^:]+):[^:]+:s3\/.+@([0-9A-HJKMNP-TV-Z]{26})$/.exec(text)
   if (!match || match[1] !== context.state.world.realmId) refuse(400, 'Not a version id')
   const { state } = context
   for (const bucket of state.world.buckets) {

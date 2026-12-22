@@ -41,6 +41,10 @@ describe('version origin', () => {
     const head = sim.state.store.head(bucket, 'README.txt')!
     const id = encodeURIComponent(`https://w3id.org/aruna/data/${sim.state.world.realmId}/${head.versionId}`)
     expect((await body(onNode(sim, bucket.nodeSlug, `/data/origin?version=${id}`, { token }))).version_id).toBe(head.versionId)
+    // A crate names the file of a version instead, and the node reads that form too.
+    const node = sim.state.world.nodes.find((entry) => entry.slug === bucket.nodeSlug)!
+    const file = encodeURIComponent(`https://w3id.org/aruna/data/arn:aruna:${sim.state.world.realmId}:${node.id}:s3/${bucket.name}/README.txt@${head.versionId}`)
+    expect((await body(onNode(sim, bucket.nodeSlug, `/data/origin?version=${file}`, { token }))).version_id).toBe(head.versionId)
     const other = bucket.nodeSlug === 'n1' ? 'n3' : 'n1'
     expect((await onNode(sim, other, `/data/origin?version=${id}`, { token })).status).toBe(409)
     const crate = await onNode(sim, bucket.nodeSlug, `/data/provenance/crate?version=${id}`, { token })
