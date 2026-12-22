@@ -5,12 +5,14 @@ import PageHeader from '@/components/dashboard/PageHeader.vue'
 import Button from '@/components/ui/Button.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import Select from '@/components/ui/Select.vue'
+import Pagination from '@/components/ui/Pagination.vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
 import DatasetMap from '@/components/docs/DatasetMap.vue'
 import WhereDataLivesFigure from '@/components/docs/WhereDataLivesFigure.vue'
-import { Activity, ArrowRight, BadgeCheck, BookMarked, Bot, Box, Braces, ChevronDown, CircleCheck, CirclePlus, Clock, Compass, Copy, Database, Eraser, Eye, File, FileJson, FileJson2, Files, FileText, Fingerprint, Gauge, GitBranch, Globe, HardDrive, Hash, History, IdCard, Import, KeyRound, LayoutDashboard, Link2, ListChecks, MapPin, NotebookPen, Package, PanelLeft, PencilLine, Play, Plug, RefreshCw, Rocket, Route, Scale, Search, Send, Server, Settings, Share2, Shield, ShieldCheck, Smartphone, Sparkles, Split, SquareTerminal, Tag, Tags, Trash2, Upload, Users, Waypoints, Workflow, Wrench } from '@lucide/vue'
+import { Activity, BadgeCheck, BookMarked, Bot, Box, Braces, ChevronDown, CircleCheck, CirclePlus, Clock, Compass, Copy, Database, Eraser, Eye, File, FileJson, FileJson2, Files, FileText, Fingerprint, Gauge, GitBranch, Globe, HardDrive, Hash, History, IdCard, Import, KeyRound, LayoutDashboard, Link2, ListChecks, MapPin, NotebookPen, Package, PanelLeft, PencilLine, Play, Plug, RefreshCw, Rocket, Route, Scale, Search, Send, Server, Settings, Share2, Shield, ShieldCheck, Smartphone, Sparkles, Split, SquareTerminal, Tag, Tags, Trash2, Upload, Users, Waypoints, Workflow, Wrench } from '@lucide/vue'
 import { computed, defineComponent, h, ref, watch, type Component } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
+import { PAGE_MIN } from '@/composables/usePagedList'
 import { startTour } from '@/composables/useTour'
 import { parseInline } from '@/docs/inline'
 import {
@@ -159,8 +161,18 @@ function matchesQuery(entry: (typeof docsTopics)[number]): boolean {
   const text = [entry.title, entry.summary, ...entry.sections.map((section) => section.title)].join(' ').toLowerCase()
   return docsQuery.value.toLowerCase().split(/\s+/).every((word) => text.includes(word))
 }
+// A long group shows ten topics a page and opens on the page of the open topic.
+type TopicGroup = (typeof topicGroups.value)[number]
+const pages = ref<Partial<Record<DocsTopicKind, number>>>({})
+watch(topicSlug, () => (pages.value = {}))
+const paged = (group: TopicGroup) => !docsQuery.value.trim() && group.topics.length > PAGE_MIN
+const pageOf = (group: TopicGroup) =>
+  pages.value[group.kind] ?? Math.floor(Math.max(0, group.topics.findIndex((entry) => entry.slug === topicSlug.value)) / PAGE_MIN) + 1
+const listed = (group: TopicGroup) =>
+  paged(group) ? group.topics.slice((pageOf(group) - 1) * PAGE_MIN, pageOf(group) * PAGE_MIN) : group.topics.filter(matchesQuery)
 // The usual ways in, in the colors of the welcome panel on the dashboard.
-const STARTS: Array<{ slug: string; title: string; icon: Component }> = [
+const STARTS: Array<{ slug: string; title: string; icon: Component; guide?: boolean }> = [
+  { slug: 'portal-tour', title: 'Portal tour', icon: Compass, guide: true },
   { slug: 'upload-data', title: 'Upload files', icon: Upload },
   { slug: 'first-dataset', title: 'Describe a dataset', icon: FileJson2 },
   { slug: 'compute-run', title: 'Run an analysis', icon: Workflow },
@@ -174,6 +186,7 @@ const topicOptions = computed(() => topicGroups.value.flatMap((group) => group.t
     <PageHeader
       :title="topic?.title ?? 'Docs'"
       :crumbs="topic ? [{ label: topic.title }] : []"
+      tone="navy"
     >
       <template #actions>
         <Button size="sm" variant="outline" as-child>
@@ -225,7 +238,7 @@ const topicOptions = computed(() => topicGroups.value.flatMap((group) => group.t
                 </button>
               </h2>
               <ul v-show="groupOpen(group.kind)" class="mt-1 space-y-0.5">
-                <li v-for="entry in group.topics.filter(matchesQuery)" :key="entry.slug">
+                <li v-for="entry in listed(group)" :key="entry.slug">
                   <RouterLink
                     :to="{ name: 'docs', params: { topic: entry.slug } }"
                     class="flex min-h-8 items-center rounded-lg px-2.5 py-1.5 text-[13px] leading-[18px] transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
@@ -234,6 +247,11 @@ const topicOptions = computed(() => topicGroups.value.flatMap((group) => group.t
                   >
                     {{ entry.title }}
                   </RouterLink>
+                </li>
+                <!-- Ten at a time; a search shows every match. -->
+                <li v-if="paged(group)" class="flex items-center justify-between px-2.5 pt-1 text-xs tabular-nums text-muted-foreground">
+                  <span>{{ (pageOf(group) - 1) * PAGE_MIN + 1 }}-{{ Math.min(pageOf(group) * PAGE_MIN, group.topics.length) }} of {{ group.topics.length }}</span>
+                  <Pagination :page="pageOf(group)" :page-count="Math.ceil(group.topics.length / PAGE_MIN)" :has-next="pageOf(group) * PAGE_MIN < group.topics.length" @update:page="(value: number) => (pages = { ...pages, [group.kind]: value })" />
                 </li>
               </ul>
             </div>
@@ -325,31 +343,20 @@ const topicOptions = computed(() => topicGroups.value.flatMap((group) => group.t
           </EmptyState>
 
           <template v-else>
-            <RouterLink
-              :to="{ name: 'docs', params: { topic: 'portal-tour' } }"
-              class="surface surface-guide flex flex-wrap items-center gap-4 p-5"
-            >
-              <IconTile :icon="Compass" />
-              <span class="min-w-0 flex-1">
-                <span class="block font-display text-base font-semibold text-foreground">Portal tour</span>
-              </span>
-              <ArrowRight class="h-4 w-4 shrink-0 text-primary" />
-            </RouterLink>
-
-            <ul class="mt-4 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-              <li v-for="start in STARTS" :key="start.slug">
-                <RouterLink :to="{ name: 'docs', params: { topic: start.slug } }" class="surface surface-link flex h-full items-center gap-3 p-4 max-sm:flex-col max-sm:items-start">
+            <!-- The tour leads as the first of the ways in. -->
+            <ul class="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 xl:grid-cols-5">
+              <li v-for="start in STARTS" :key="start.slug" class="max-sm:first:col-span-2">
+                <RouterLink :to="{ name: 'docs', params: { topic: start.slug } }" class="surface surface-link flex h-full items-start gap-3 p-4" :class="start.guide ? 'surface-guide max-sm:items-center sm:flex-col' : 'flex-col'">
                   <IconTile :icon="start.icon" />
-                  <span class="min-w-0 flex-1 text-sm font-medium text-foreground">{{ start.title }}</span>
-                  <ArrowRight class="size-4 shrink-0 text-muted-foreground max-sm:hidden" aria-hidden="true" />
+                  <span class="text-sm font-medium text-foreground">{{ start.title }}</span>
                 </RouterLink>
               </li>
             </ul>
 
             <!-- The core idea, drawn: data + metadata become a dataset, datasets form a graph. -->
-            <section class="mt-8" aria-label="How Aruna organizes your work">
-              <SectionHeading title="How Aruna organizes your work" :icon="Waypoints" />
-              <DatasetMap class="surface" />
+            <section class="mt-8" aria-label="Files and metadata">
+              <SectionHeading title="Files and metadata" :icon="Waypoints" />
+              <DatasetMap class="surface overflow-hidden" />
             </section>
           </template>
         </main>

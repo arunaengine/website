@@ -66,7 +66,7 @@ export const docsTopics: DocsTopic[] = [
   {
     slug: 'portal-tour',
     kind: 'Guide',
-    title: 'Find your way around',
+    title: 'Portal basics',
     summary: 'The dashboard, the top bar, the sidebar, and search: where everything lives.',
     tour: [
       {
@@ -642,7 +642,7 @@ export const docsTopics: DocsTopic[] = [
   {
     slug: 'compute-run',
     kind: 'Guide',
-    title: 'Start and follow a compute run',
+    title: 'Start and track a run',
     summary: 'Describe a run on one page, start it next to your data, and read the states it reports.',
     tutorial: 'compute',
     sections: [
@@ -678,17 +678,17 @@ export const docsTopics: DocsTopic[] = [
         title: 'Review the request',
         icon: 'Rocket',
         paragraphs: [
-          'Resources and Placement show their decision as tiles; Edit turns the values into fields in place. Placement counts the nodes that still match the pinned node, the executor kind and the label constraints the nodes advertise.',
+          'Resources and Where it runs show their decision as tiles; Edit turns the values into fields in place. The placement counts the nodes that still match the pinned node, the executor kind and the label constraints the nodes advertise.',
         ],
         steps: [
           'Leave the node unpinned unless the run must sit on a specific [node](concept:glossary#node).',
           'Show request opens the exact body that is sent, verbatim.',
-          'The run summary says Ready to run, or lists what is still needed. Each item jumps to its field.',
+          'The summary says Ready to run, or lists the missing fields. Each item jumps to its field.',
           'Run once. [Accepted](concept:states-and-retry) means durable; Preparing means scheduling is still converging.',
         ],
         image: {
           src: '/docs/v1/quick-run-review.jpg',
-          alt: 'The run page with the readiness panel, Show request and Run',
+          alt: 'The run page with its summary, Show request and Run',
           caption: 'Run summary with Show request',
         },
       },
@@ -1865,7 +1865,7 @@ export const docsTopics: DocsTopic[] = [
   {
     slug: 'storage-features',
     kind: 'Guide',
-    title: 'Choosing a storage feature',
+    title: 'Choose storage',
     summary: 'References, copies, syncs, storing a bucket on more nodes, storage rules and placement rules: what each one is for.',
     sections: [
       {

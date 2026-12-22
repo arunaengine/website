@@ -55,7 +55,7 @@ async function renderTopic(slug: string): Promise<string> {
 
 describe('versioned in-portal Docs', () => {
   it('opens the storage feature guide', async () => {
-    expect(await renderTopic('storage-features')).toContain('Choosing a storage feature')
+    expect(await renderTopic('storage-features')).toContain('Choose storage')
   })
 
   it('renders every declared concept and how-to topic', async () => {
@@ -102,13 +102,23 @@ describe('versioned in-portal Docs', () => {
     const html = await renderTopic('')
 
     expect(html).toContain('Portal tour')
-    expect(html).toContain('docs-map-title')
-    expect(html).toContain('one RO-Crate bundle')
-    expect(html).toContain('query, validate, share')
+    expect(html).toContain('Data plus metadata become a dataset')
+    expect(html).toContain('One RO-Crate bundle')
+    expect(html).toContain('Query, validate, share')
     expect(html.indexOf('Search the docs')).toBeLessThan(html.indexOf('Portal tour'))
     expect(html).not.toContain('Docs home')
+    // Ten guides a page, so the later ones wait behind the pager.
+    expect(html).toMatch(/1-10 of \d+/)
+    expect(html).toContain('Portal basics')
+    expect(html).not.toContain('Choose storage')
     expect(html.indexOf('How-to guides')).toBeGreaterThan(-1)
     expect(html.indexOf('How-to guides')).toBeLessThan(html.indexOf('Concepts<'))
+  })
+
+  it('opens the list of guides on the page of the open guide', async () => {
+    const html = await renderTopic('storage-features')
+    expect(html).toMatch(/11-\d+ of \d+/)
+    expect(html).not.toContain('Portal basics')
   })
 
   it('offers the API reference in the header', async () => {
