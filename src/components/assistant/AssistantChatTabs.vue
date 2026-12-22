@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // The open chats as tabs above one conversation. A new tab keeps the others, closing one keeps
-// its chat in the history, and the history opens from here wherever the chat shows.
+// its chat in the history, and the history opens from here wherever the chat shows. `end` holds what
+// the place around the chat adds, such as the panel's own buttons.
 import { computed, ref, watch, type Ref } from 'vue'
 import { History, Plus, X } from '@lucide/vue'
 import Badge from '@/components/ui/Badge.vue'
@@ -34,13 +35,13 @@ watch(activeChatId, () => {
 </script>
 
 <template>
-  <div class="flex min-w-0 shrink-0 items-center gap-1 border-b border-border-subtle px-2 py-1" data-chat-tabs>
-    <div role="tablist" aria-label="Open chats" class="scrollbar-thin flex min-w-0 flex-1 items-center gap-1 overflow-x-auto">
+  <div class="flex min-w-0 shrink-0 items-center gap-1 border-b border-border-subtle px-2 py-2" data-chat-tabs>
+    <div role="tablist" aria-label="Open chats" class="scrollbar-thin flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto rounded-lg border border-border-subtle bg-muted p-0.5">
       <div
         v-for="tab in tabs"
         :key="tab.id"
-        class="flex min-w-24 max-w-44 flex-1 items-center border-b-2 text-xs"
-        :class="tab.active ? 'border-chosen-edge bg-chosen text-primary' : 'border-transparent opacity-75 hover:bg-muted/40 hover:opacity-100'"
+        class="flex min-w-24 flex-1 items-center rounded-md text-xs"
+        :class="[tabs.length > 1 ? 'max-w-44' : '', tab.active ? 'bg-raised text-foreground shadow-[var(--raised-shadow)]' : 'text-muted-foreground hover:text-foreground']"
       >
         <button
           type="button"
@@ -70,5 +71,6 @@ watch(activeChatId, () => {
         <AssistantHistory :read-only="props.readOnly" class="-m-3 max-h-96" />
       </template>
     </Popover>
+    <slot name="end" />
   </div>
 </template>

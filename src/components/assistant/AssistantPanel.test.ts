@@ -37,7 +37,7 @@ const MessageListStub = defineComponent({
   },
 })
 const Empty = defineComponent(() => () => null)
-const TabsStub = defineComponent({ props: { raised: Boolean }, setup: (props) => () => h('nav', { 'data-tabs': props.raised ? 'raised' : '' }) })
+const TabsStub = defineComponent({ props: { raised: Boolean }, setup: (props, { slots }) => () => h('nav', { 'data-tabs': props.raised ? 'raised' : '' }, slots.end?.()) })
 
 const AssistantPanel = compileClientComponent(new URL('./AssistantPanel.vue', import.meta.url), {
   vue: VueRuntime,

@@ -9,9 +9,8 @@ import AssistantChatTabs from '@/components/assistant/AssistantChatTabs.vue'
 import AssistantFileDialog from '@/components/assistant/AssistantFileDialog.vue'
 import ChatComposer from '@/components/assistant/ChatComposer.vue'
 import MessageList from '@/components/assistant/MessageList.vue'
-import IconTile from '@/components/ui/IconTile.vue'
 import { useAssistantChat } from '@/composables/useAssistantChat'
-import { FileJson2, HardDrive, Maximize2, Sparkles, X } from '@lucide/vue'
+import { FileJson2, Maximize2, Package, X } from '@lucide/vue'
 
 const router = useRouter()
 const {
@@ -32,7 +31,7 @@ const deleteCallId = computed(() =>
 // Two ways to begin; each only fills the message box.
 const STARTS = [
   { text: 'Describe a dataset', icon: FileJson2 },
-  { text: 'Show the largest buckets', icon: HardDrive },
+  { text: 'Show the largest buckets', icon: Package },
 ]
 
 // The same conversation continues on the page; the panel steps aside.
@@ -53,22 +52,17 @@ function openFullView() {
     role="dialog"
     aria-label="Aruna assistant"
   >
-    <header class="shrink-0 border-b border-border-subtle bg-muted/40 px-3 py-2">
-      <div class="flex items-center gap-2">
-        <IconTile :icon="Sparkles" size="xs" />
-        <span class="font-display text-[15px] font-medium text-foreground">Assistant</span>
-        <span class="ml-auto flex items-center gap-1">
-          <Button variant="ghost" size="icon-sm" aria-label="Open the full view" title="Open the full view" @click="openFullView">
-            <Maximize2 class="size-3.5" />
-          </Button>
-          <Button variant="ghost" size="icon-sm" aria-label="Close the assistant" @click="closePanel">
-            <X class="size-3.5" />
-          </Button>
-        </span>
-      </div>
-    </header>
-
-    <AssistantChatTabs raised />
+    <!-- The chats and the panel's own buttons share one row; the empty chat below says whose they are. -->
+    <AssistantChatTabs raised>
+      <template #end>
+        <Button variant="ghost" size="icon-sm" class="shrink-0" aria-label="Open the full view" title="Open the full view" @click="openFullView">
+          <Maximize2 class="size-3.5" />
+        </Button>
+        <Button variant="ghost" size="icon-sm" class="shrink-0" aria-label="Close the assistant" title="Close" @click="closePanel">
+          <X class="size-3.5" />
+        </Button>
+      </template>
+    </AssistantChatTabs>
 
     <MessageList
       :messages="messages"
@@ -79,7 +73,7 @@ function openFullView() {
       @retry="retry"
     >
       <template #start>
-        <button v-for="start in STARTS" :key="start.text" type="button" class="surface surface-link flex w-full items-center gap-3 p-2.5 text-left text-[13px] font-medium leading-[18px] text-foreground" @click="draft = start.text"><IconTile :icon="start.icon" size="xs" />{{ start.text }}</button>
+        <button v-for="start in STARTS" :key="start.text" type="button" class="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-[13px] text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" @click="draft = start.text"><component :is="start.icon" class="size-4 shrink-0 text-tone-navy" aria-hidden="true" />{{ start.text }}</button>
       </template>
     </MessageList>
 

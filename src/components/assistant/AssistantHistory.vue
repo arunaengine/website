@@ -63,7 +63,7 @@ function when(updatedAt: number): string {
         v-for="chat in list.items.value"
         :key="chat.id"
         class="group mx-1.5 flex min-w-0 items-center gap-1 rounded-lg pl-2 pr-1.5"
-        :class="activeChatId === chat.id ? 'bg-chosen' : 'hover:bg-muted/40'"
+        :class="activeChatId === chat.id ? 'bg-chosen ring-1 ring-inset ring-chosen-edge' : 'hover:bg-muted/40'"
       >
         <template v-if="editingId === chat.id && !props.readOnly">
           <Input

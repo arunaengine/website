@@ -254,7 +254,7 @@ function onKeydown(event: KeyboardEvent) {
         rows="1"
         class="max-h-[12.5rem] min-h-0 resize-none border-0 bg-transparent px-3.5 py-3 font-sans shadow-none focus-visible:border-0 focus-visible:ring-0"
         :class="props.size === 'full' ? 'text-sm' : 'text-xs'"
-        :placeholder="quota?.left === 0 ? `The realm assistant is back at ${quota.reset}` : pendingQuestion ? 'Answer the assistant' : 'Ask the assistant'"
+        :placeholder="quota?.left === 0 ? `The realm assistant is back at ${quota.reset}` : pendingQuestion ? 'Answer the assistant' : 'Ask about your data'"
         aria-label="Message"
         @keydown="onKeydown"
       />

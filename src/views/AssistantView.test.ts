@@ -143,8 +143,7 @@ describe('AssistantView', () => {
     expect(content(root)).toContain('Aruna Assistant')
     expect(has(root, 'data-messages')).toBe(false)
 
-    const chips = nodes(root).filter((node) => node.tag === 'button' && String(node.props.class ?? '').includes('surface-link'))
-    await click(chips[0])
+    await click(nodes(root).find((node) => node.tag === 'button' && content(node).trim() === 'Describe a dataset')!)
 
     expect(chat.draft.value).toBe('Describe a dataset')
   })

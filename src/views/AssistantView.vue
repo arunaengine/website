@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // The assistant on a page of its own: a chat list that folds away beside one
 // full-height chat column whose message list is the only scroller on the page.
-import IconTile, { type TileTone } from '@/components/ui/IconTile.vue'
+import IconTile from '@/components/ui/IconTile.vue'
 import { computed, onMounted, onScopeDispose, onUnmounted, ref, type Component } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import Button from '@/components/ui/Button.vue'
@@ -24,7 +24,7 @@ import { usePortalFeatures } from '@/composables/usePortalFeatures'
 import { assistantPageOpen } from '@/composables/assistantState'
 import { provideLeaveHandler } from '@/composables/useAssistantObject'
 import { readStored, storeValue } from '@/composables/aruna/state'
-import { ChevronDown, FileJson2, FileQuestion, HardDrive, ListChecks, MessageSquare, Minimize2, PanelLeft, Pencil, Plus, Search, Settings, Sparkles } from '@lucide/vue'
+import { ChevronDown, FileJson2, FileQuestion, ListChecks, MessageSquare, Minimize2, Package, PanelLeft, Pencil, Plus, Search, Settings, Sparkles } from '@lucide/vue'
 
 const SIDEBAR_KEY = 'aruna.assistant.sidebar'
 
@@ -84,18 +84,17 @@ const deleteCallId = computed(() =>
 interface Suggestion {
   text: string
   icon: Component
-  tone: TileTone
   route?: { name: string }
   subject?: string
 }
 const prompts = computed<Suggestion[]>(() => [
-  ...(bridge.value ? [{ text: 'Explain my draft', icon: FileQuestion, tone: 'navy' as const }] : []),
-  { text: 'Describe a dataset', icon: FileJson2, tone: 'aqua' },
+  ...(bridge.value ? [{ text: 'Explain my draft', icon: FileQuestion }] : []),
+  { text: 'Describe a dataset', icon: FileJson2 },
   ...(shown('profiles')
-    ? [{ text: 'Build a profile', icon: ListChecks, tone: 'aqua' as const, route: { name: 'profile-new' }, subject: 'the profile form' }]
+    ? [{ text: 'Build a profile', icon: ListChecks, route: { name: 'profile-new' }, subject: 'the profile form' }]
     : []),
-  { text: 'Find datasets on water quality', icon: Search, tone: 'navy' },
-  { text: 'Show the largest buckets', icon: HardDrive, tone: 'royal' },
+  { text: 'Find datasets on water quality', icon: Search },
+  { text: 'Show the largest buckets', icon: Package },
 ])
 
 onMounted(() => {
@@ -227,7 +226,7 @@ function continueInPanel() {
           <Plus class="size-4" />
         </Button>
         <div class="flex min-w-0 flex-1 items-baseline gap-2">
-          <span class="shrink-0 text-sm text-muted-foreground" :class="messages.length || renaming || chatName !== 'New chat' ? 'max-sm:hidden' : ''">Assistant</span>
+          <span v-if="messages.length || renaming || chatName !== 'New chat'" class="shrink-0 text-sm text-muted-foreground max-sm:hidden">Assistant</span>
           <Input
             v-if="renaming"
             v-model="titleDraft"
@@ -278,7 +277,9 @@ function continueInPanel() {
         </EmptyState>
       </div>
 
-      <template v-else-if="historyReady">
+      <!-- An empty chat has its message box in the middle, below the name and above a few ways to begin;
+           with the first message the same box moves to the lower edge. -->
+      <div v-else-if="historyReady" class="flex min-h-0 flex-1 flex-col" :class="messages.length ? '' : 'overflow-y-auto pb-4'">
         <MessageList
           v-if="messages.length"
           size="full"
@@ -289,39 +290,25 @@ function continueInPanel() {
           @decide="(approved) => pending?.decide(approved)"
           @retry="retry"
         />
-        <div v-else class="flex min-h-0 flex-1 flex-col items-center justify-center gap-5 px-4 text-center">
-          <div class="flex flex-col items-center gap-2">
-            <IconTile :icon="Sparkles" size="xl" class="mb-3" />
-            <h1 class="font-display text-2xl font-medium tracking-tight text-foreground md:text-3xl">
-              Aruna Assistant
-            </h1>
-            <!-- Wider windows name the model at the top already. -->
-            <p class="text-xs text-muted-foreground sm:hidden">
-              {{ provider?.label ?? 'No provider' }}
-            </p>
-          </div>
-          <div class="grid w-full max-w-2xl gap-3 sm:grid-cols-2">
-            <button
-              v-for="prompt in prompts"
-              :key="prompt.text"
-              type="button"
-              class="surface surface-link flex items-center gap-3 p-3 text-left text-sm text-foreground"
-              @click="useSuggestion(prompt)"
-            >
-              <IconTile :icon="prompt.icon" :tone="prompt.tone" size="sm" />
-              <span class="min-w-0 flex-1">{{ prompt.text }}</span>
-            </button>
-          </div>
-          <!-- Wider windows have the guide in the bar above. -->
-          <DocsLink topic="assistant" section="What the assistant can do" label="Assistant guide" class="sm:hidden" />
+        <div v-else class="mt-auto flex flex-col items-center gap-3 px-4 pb-5 pt-6 text-center">
+          <IconTile :icon="Sparkles" size="xl" />
+          <h1 class="type-page-title">Aruna Assistant</h1>
         </div>
 
-        <div class="shrink-0 pb-4 pt-2">
+        <div class="shrink-0" :class="messages.length ? 'pb-4 pt-2' : ''">
           <div class="chat-column">
             <ChatComposer size="full" />
           </div>
         </div>
-      </template>
+
+        <ul v-if="!messages.length" class="chat-column mb-auto mt-3 grid gap-x-3 sm:grid-cols-2" aria-label="Ways to begin">
+          <li v-for="prompt in prompts" :key="prompt.text">
+            <button type="button" class="flex w-full items-center gap-3 rounded-lg px-3.5 py-2.5 text-left text-sm text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" @click="useSuggestion(prompt)">
+              <component :is="prompt.icon" class="size-4 shrink-0 text-tone-navy" aria-hidden="true" />{{ prompt.text }}
+            </button>
+          </li>
+        </ul>
+      </div>
     </div>
 
     <AssistantFileDialog />

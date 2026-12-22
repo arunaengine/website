@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // The conversation: what was asked, what the model wrote, the tool calls it
 // made along the way, and the cards a render tool asked to show.
-import EmptyHint from '@/components/ui/EmptyHint.vue'
+import IconTile from '@/components/ui/IconTile.vue'
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import ActionsCard from '@/components/assistant/cards/ActionsCard.vue'
 import ArtifactCard from '@/components/assistant/cards/ArtifactCard.vue'
@@ -138,15 +138,16 @@ onUnmounted(() => listening?.removeEventListener('scroll', measure))
     <div ref="scroller" class="chat-scroller scrollbar-thin min-h-0 flex-1 overflow-y-auto">
       <div
         class="mx-auto w-full"
-        :class="props.size === 'full' ? 'chat-column space-y-6 py-6' : 'space-y-4 px-3 py-3'"
+        :class="props.size === 'full' ? 'chat-column space-y-6 py-6' : messages.length ? 'space-y-4 px-3 py-3' : 'flex min-h-full flex-col px-3 py-3'"
       >
-        <EmptyHint
-          v-if="!messages.length && props.size !== 'full'"
-          :icon="Sparkles"
-          title="Ask about your data"
-        >
+        <!-- The name stands in the middle, the ways to begin right above the message box. -->
+        <div v-if="!messages.length && props.size !== 'full'" class="flex flex-1 flex-col">
+          <div class="my-auto flex flex-col items-center gap-3 py-6 text-center">
+            <IconTile :icon="Sparkles" size="xl" />
+            <p class="type-section-title">Aruna Assistant</p>
+          </div>
           <slot name="start" />
-        </EmptyHint>
+        </div>
 
         <div v-for="message in messages" :key="message.id" class="min-w-0">
           <!-- A watcher's update is machinery, folded like a tool call. -->
