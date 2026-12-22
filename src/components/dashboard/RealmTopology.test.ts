@@ -4,6 +4,7 @@ import { renderToString } from '@vue/server-renderer'
 import { describe, expect, it, vi } from 'vitest'
 import * as NodeDisplay from '@/components/nodes/node-display'
 import * as Promotion from '@/components/nodes/promotion'
+import * as Utils from '@/lib/utils'
 import { compileClientComponent, element, mountApp } from '@/test/clientRender'
 import RealmTopology from './RealmTopology.vue'
 
@@ -14,21 +15,28 @@ const nodes = [
   realmNode('bbbb-store', 'server', 'Giessen storage 1', { info: { utilization: { imports_running: 1 } } }),
   realmNode('cccc-store', 'server', 'Giessen storage 2', { present: false, connection_status: 'unknown' }),
 ]
+/** The bent lines between two nodes; an import is an arc instead. */
+const LINE = /<path d="M [^"]*Q [^"]*"/g
 const render = (props: Record<string, unknown>) => renderToString(createSSRApp({ render: () => h(RealmTopology as never, props) }))
 
 describe('realm topology', () => {
-  it('names each node and its type, colours rings by kind and arcs only an importing node', async () => {
+  it('names each node, its type and its state and arcs only an importing node', async () => {
     const html = await render({ nodes, localPeerId: 'aaaa-mgmt' })
 
-    for (const text of ['Giessen management', 'Management', 'Giessen storage 1', 'Storage']) expect(html).toMatch(new RegExp(`>\\s*${text}\\s*</text>`))
-    expect(html).toContain('stroke="var(--mark-navy)" stroke-width="2"')
+    for (const text of ['Giessen management', 'Management\u2003This node', 'Giessen storage 1', 'Storage\u2003Importing', 'Storage\u2003Not confirmed']) expect(html).toMatch(new RegExp(`>\\s*${text}\\s*</text>`))
     expect(html.match(/stroke="var\(--mark-sky\)" stroke-width="2.5"/g)).toHaveLength(1)
-    // The hub's own view: one connected edge, one quiet dashed edge to the node it lost.
-    expect(html.match(/<line[^>]*stroke="var\(--mark-ok\)"/g)).toHaveLength(2)
-    expect(html).toContain('stroke-dasharray="3 6"')
+    // The hub's own view: one gray line, one dashed line to the node it has not confirmed.
+    expect(html.match(LINE)).toHaveLength(2)
+    expect(html.match(/stroke-dasharray="4 5"/g)).toHaveLength(1)
+    expect(html).not.toContain('var(--mark-failed)')
     expect(html).toContain('All nodes are in Giessen')
-    expect(html).toContain('Connected')
-    expect(html).not.toContain('Device link')
+  })
+
+  it('draws the line to a node that did not answer red and dashed and says it is offline', async () => {
+    const html = await render({ nodes, localPeerId: 'aaaa-mgmt', offline: ['cccc-store'] })
+
+    expect(html).toMatch(/<path[^>]*stroke="var\(--mark-failed\)"[^>]*stroke-dasharray="4 5"/)
+    expect(html).toContain('Storage\u2003Offline')
   })
 
   it('names a server that runs jobs Compute, as its node card does', async () => {
@@ -36,18 +44,17 @@ describe('realm topology', () => {
 
     expect(html).toMatch(/>\s*Frankfurt compute\s*<\/text>/)
     expect(html.match(/>\s*Compute\s*<\/text>/g)).toHaveLength(1)
-    expect(html.match(/>\s*Storage\s*<\/text>/g)).toHaveLength(2)
+    expect(html.match(/>\s*Storage[^<]*<\/text>/g)).toHaveLength(2)
   })
 
-  it('lifts the storage nodes above the hub and joins them with a straight line', async () => {
+  it('lifts the storage nodes above the hub, where their lines meet', async () => {
     const both = [nodes[0], nodes[1], { ...nodes[2], present: true, connection_status: 'connected' }]
     const html = await render({ nodes: both, localPeerId: 'aaaa-mgmt' })
 
-    // Two spokes, the storage line and the legend sample.
-    expect(html.match(/<line[^>]*stroke="var\(--mark-ok\)"/g)).toHaveLength(4)
-    expect(html).not.toMatch(/<path[^>]*stroke="var\(--mark-ok\)"/)
+    // The nodes report no line between the storage nodes themselves.
+    expect(html.match(LINE)).toHaveLength(2)
     const ring = (stroke: string) => html.match(new RegExp(`<circle cx="[^"]+" cy="([^"]+)" r="2[02]" fill="hsl\\(var\\(--card\\)\\)" stroke="${stroke}"`))
-    expect(Number(ring('var\\(--mark-navy\\)')?.[1])).toBeLessThan(Number(ring('var\\(--mark-royal\\)')?.[1]))
+    expect(Number(ring('var\\(--mark-idle\\)')?.[1])).toBeLessThan(Number(ring('var\\(--mark-royal\\)')?.[1]))
   })
 
   it('leaves places to the node cards when the nodes stand apart', async () => {
@@ -55,13 +62,12 @@ describe('realm topology', () => {
     expect(html).not.toContain('Marburg')
   })
 
-  it('puts this computer below with a dashed link to each realm node it is connected to', async () => {
+  it('puts this computer below with a line to each realm node it is connected to', async () => {
     const html = await render({ nodes, localPeerId: 'aaaa-mgmt', computer: { id: 'laptop', name: 'Microbiology laptop', peers: ['aaaa-mgmt'] } })
 
     expect(html).toMatch(/>\s*Microbiology laptop\s*<\/text>/)
     expect(html).toMatch(/>\s*Device, this computer\s*<\/text>/)
-    expect(html.match(/stroke-dasharray="5 5"/g)).toHaveLength(1)
-    expect(html).toContain('Device link')
+    expect(html.match(LINE)).toHaveLength(3)
 
     const away = await render({ nodes, localPeerId: 'aaaa-mgmt', computer: { id: 'laptop', name: 'This computer', peers: [] } })
     expect(away).toMatch(/>\s*Device, not connected\s*<\/text>/)
@@ -74,6 +80,8 @@ describe('realm topology', () => {
       '@/components/nodes/node-display': NodeDisplay,
       '@/components/nodes/promotion': Promotion,
       '@/composables/useRealmNodes': { THIS_COMPUTER: 'This computer' },
+      '@/lib/graphGround': { GRAPH_GROUND: '' },
+      '@/lib/utils': Utils,
       '@vueuse/core': { useElementSize: () => ({ width: { value: 0 }, height: { value: 0 } }) },
     })
     const onSelect = vi.fn()

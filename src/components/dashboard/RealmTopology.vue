@@ -1,14 +1,16 @@
 <script setup lang="ts">
-// The dashboard's realm topology: the node serving this portal in the middle, the other nodes beside
-// it and, in the desktop, this computer below. A ring takes the node kind's colour, the dot its
-// state, an arc an import. Edges are the hub's own connections only, never a guessed mesh.
+// The realm topology: the node serving this portal in the middle, the other nodes around it and, in the
+// desktop, this computer below. Its own connections bend and meet at it, never a guessed mesh. A line
+// is gray, blue for the node pointed at, dashed while unconfirmed and red once the node did not answer.
 import { computed, ref } from 'vue'
 import { useElementSize } from '@vueuse/core'
-import { CircleCheck, Laptop, MapPin } from '@lucide/vue'
+import { CircleCheck, CircleX, Laptop, MapPin } from '@lucide/vue'
 import type { RealmNodeInfo } from '@/lib/api'
 import { nodeName, nodeOnline, roleIcon } from '@/components/nodes/node-display'
 import { nodeType } from '@/components/nodes/promotion'
 import { THIS_COMPUTER } from '@/composables/useRealmNodes'
+import { GRAPH_GROUND } from '@/lib/graphGround'
+import { spaced } from '@/lib/utils'
 
 const props = defineProps<{
   nodes: RealmNodeInfo[]
@@ -16,6 +18,8 @@ const props = defineProps<{
   localPeerId?: string
   /** This computer in the desktop: its node id, name and the realm nodes it is connected to now. */
   computer?: { id: string; name: string; peers: string[] } | null
+  /** The nodes whose own address did not answer. */
+  offline?: string[]
   /** The node lit up from the node table. */
   highlight?: string | null
 }>()
@@ -29,8 +33,6 @@ const LABEL_MAX = 22
 // Where the name and the type stand, counted from the edge of the ring.
 const BELOW = [18, 33] as const
 
-const KIND_STROKE: Record<RealmNodeInfo['kind'], string> = { management: 'var(--mark-navy)', server: 'var(--mark-navy)', user: 'hsl(var(--muted-foreground))' }
-
 // Drawn in the pane's own pixels, so rings and labels keep their size at every width. The other
 // nodes stand above the hub in a flat triangle, lifted more on a narrow pane so labels stay apart.
 const root = ref<HTMLElement | null>(null)
@@ -39,9 +41,9 @@ const box = computed(() => {
   const w = size.width.value || 520
   const h = size.height.value || 330
   const narrow = w < 470
-  const lift = narrow ? 56 : 40
-  const spreadX = narrow ? Math.max(80, (w - 32) / 2 - 64) : Math.min(210, Math.max(144, (w - 32) / 2 - 66))
   const below = props.computer ? 58 + 72 : 0
+  const lift = below || h < 260 ? 48 : 72
+  const spreadX = narrow ? Math.max(80, (w - 32) / 2 - 64) : Math.min(320, Math.max(144, (w - 32) / 2 - 66))
   const top = 44
   const room = h - 56 - top
   const hubY = top + Math.max(0, (room - lift - 35 - 58 - below) / 2) + lift + 35
@@ -64,27 +66,29 @@ const spots = computed(() => [
   ...placed.value.map((spot) => ({ ...spot, r: RING, isHub: false, named: spot.y < box.value.hubY && spot.y > RING + 52 ? ([-28, -12] as const) : BELOW })),
   ...(hub.value ? [{ node: hub.value, x: box.value.cx, y: box.value.hubY, r: HUB_RING, isHub: true, named: BELOW }] : []),
 ])
-const trim = (x1: number, y1: number, r1: number, x2: number, y2: number, r2: number) => {
-  const length = Math.hypot(x2 - x1, y2 - y1) || 1
-  const [ux, uy] = [(x2 - x1) / length, (y2 - y1) / length]
-  return { x1: x1 + ux * (r1 + 3), y1: y1 + uy * (r1 + 3), x2: x2 - ux * (r2 + 3), y2: y2 - uy * (r2 + 3) }
+interface Spot { x: number; y: number; r: number }
+// A line leaves its node flat, bends at (cx, cy) and runs straight into the node where lines meet.
+function bend(from: Spot, to: Spot, x: number, y: number): string {
+  // A node straight above or below needs no bend.
+  const straight = [from, to].some((spot) => Math.hypot(x - spot.x, y - spot.y) < 1)
+  const [cx, cy] = straight ? [(from.x + to.x) / 2, (from.y + to.y) / 2] : [x, y]
+  const edge = (spot: Spot) => {
+    const length = Math.hypot(cx - spot.x, cy - spot.y) || 1
+    return `${spot.x + ((cx - spot.x) / length) * (spot.r + 3)} ${spot.y + ((cy - spot.y) / length) * (spot.r + 3)}`
+  }
+  return `M ${edge(from)} Q ${cx} ${cy} ${edge(to)}`
 }
-const edges = computed(() =>
-  hub.value
+const isOffline = (node: RealmNodeInfo) => Boolean(props.offline?.includes(node.node_id)) && !nodeOnline(node)
+const edges = computed(() => {
+  const { cx, hubY } = box.value
+  const end = { x: cx, y: hubY, r: HUB_RING }
+  return hub.value
     ? placed.value.map((spot) => ({
         id: spot.node.node_id,
-        connected: spot.node.connection_status === 'connected',
-        ...trim(box.value.cx, box.value.hubY, HUB_RING, spot.x, spot.y, RING),
+        state: isOffline(spot.node) ? ('broken' as const) : spot.node.connection_status === 'connected' ? ('connected' as const) : ('open' as const),
+        path: bend({ ...spot, r: RING }, end, cx + (spot.x - cx) * 0.34, spot.y),
       }))
-    : [],
-)
-// Storage nodes side by side are joined by a straight line while the hub reaches both.
-const storageLinks = computed(() => {
-  const storage = placed.value.filter((spot) => spot.node.kind === 'server' && spot.node.connection_status === 'connected')
-  return storage.slice(1).map((spot, index) => ({
-    id: `${storage[index].node.node_id}-${spot.node.node_id}`,
-    ...trim(storage[index].x, storage[index].y, RING, spot.x, spot.y, RING),
-  }))
+    : []
 })
 
 const computerSpot = computed(() => {
@@ -95,7 +99,7 @@ const computerSpot = computed(() => {
   const targets = [...(hub.value ? [{ node: hub.value, x: cx, y: hubY, r: HUB_RING }] : []), ...placed.value.map((spot) => ({ ...spot, r: RING }))]
   const lines = targets
     .filter((target) => peers.has(target.node.node_id))
-    .map((target) => ({ id: target.node.node_id, ...trim(cx, deviceY, DEVICE_RING, target.x, target.y, target.r) }))
+    .map((target) => ({ id: target.node.node_id, path: bend({ x: cx, y: deviceY, r: DEVICE_RING }, target, target.x, deviceY) }))
   const named = own.name !== THIS_COMPUTER
   const type = ['Device', named ? 'this computer' : '', lines.length ? '' : 'not connected'].filter(Boolean).join(', ')
   return { ...own, label: short(own.name), type, lines, connected: lines.length > 0 }
@@ -108,6 +112,8 @@ function short(name: string): string {
 // The node cards' type without its last word: a server that runs jobs is Compute, else Storage.
 const typeOf = (node: RealmNodeInfo) => nodeType(node, null).replace(/ node$/, '')
 const importing = (node: RealmNodeInfo) => (node.info?.utilization?.imports_running ?? 0) > 0
+// The line under a name: the type, which node this is and what is unusual about it.
+const noteOf = (node: RealmNodeInfo) => spaced([typeOf(node), node === hub.value && 'This node', importing(node) && 'Importing', isOffline(node) ? 'Offline' : !nodeOnline(node) && 'Not confirmed'])
 // A three-quarter arc around the ring while the node imports.
 function arc(x: number, y: number): string {
   const point = (deg: number) => [x + ARC * Math.cos(((deg - 90) * Math.PI) / 180), y + ARC * Math.sin(((deg - 90) * Math.PI) / 180)]
@@ -124,7 +130,12 @@ const placeLabel = computed(() => {
 })
 
 const select = (nodeId: string) => emit('select', nodeId)
-const hover = (nodeId: string | null) => emit('hover', nodeId)
+const pointed = ref<string | null>(null)
+const lit = (nodeId: string) => props.highlight === nodeId || pointed.value === nodeId
+function hover(nodeId: string | null) {
+  pointed.value = nodeId
+  emit('hover', nodeId)
+}
 const label = computed(() =>
   computerSpot.value
     ? `Realm node topology. This computer, ${computerSpot.value.name}, is ${computerSpot.value.connected ? 'connected' : 'not connected'}.`
@@ -133,51 +144,22 @@ const label = computed(() =>
 </script>
 
 <template>
-  <div ref="root" class="grid-faint absolute inset-0">
+  <div ref="root" class="absolute inset-0" :class="GRAPH_GROUND">
     <p v-if="placeLabel" class="absolute left-4 top-4 z-10 flex items-center gap-1.5 type-secondary">
       <MapPin class="size-3.5" aria-hidden="true" />{{ placeLabel }}
     </p>
     <p v-if="!nodes.length" class="absolute inset-0 grid place-items-center text-sm text-muted-foreground">This realm has no nodes yet.</p>
     <svg v-else :viewBox="`0 0 ${box.w} ${box.h}`" class="absolute inset-0 h-full w-full" role="img" :aria-label="label">
-      <defs>
-        <radialGradient id="topology-glow" cx="0.5" cy="0.5" r="0.5">
-          <stop offset="0%" stop-color="#4E86D7" stop-opacity="0.12" />
-          <stop offset="100%" stop-color="#4E86D7" stop-opacity="0" />
-        </radialGradient>
-        <radialGradient id="topology-glow-hub" cx="0.5" cy="0.5" r="0.5">
-          <stop offset="0%" stop-color="#4E86D7" stop-opacity="0.22" />
-          <stop offset="100%" stop-color="#4E86D7" stop-opacity="0" />
-        </radialGradient>
-      </defs>
-      <ellipse :cx="box.cx" :cy="box.hubY + 40" :rx="box.spreadX + 90" :ry="box.spreadY + 110" fill="url(#topology-glow)" />
-
-      <template v-for="edge in edges" :key="edge.id">
-        <line v-if="edge.connected" :x1="edge.x1" :y1="edge.y1" :x2="edge.x2" :y2="edge.y2" stroke="var(--mark-ok)" stroke-width="2" stroke-linecap="round" />
-        <line v-else :x1="edge.x1" :y1="edge.y1" :x2="edge.x2" :y2="edge.y2" stroke="hsl(var(--muted-foreground))" stroke-opacity="0.4" stroke-dasharray="3 6" stroke-width="1.5" stroke-linecap="round" />
-      </template>
-      <line
-        v-for="link in storageLinks"
-        :key="`storage-${link.id}`"
-        :x1="link.x1"
-        :y1="link.y1"
-        :x2="link.x2"
-        :y2="link.y2"
-        stroke="var(--mark-ok)"
-        stroke-width="2"
-        stroke-linecap="round"
-      />
-      <line
-        v-for="line in computerSpot?.lines ?? []"
-        :key="`device-${line.id}`"
-        :x1="line.x1"
-        :y1="line.y1"
-        :x2="line.x2"
-        :y2="line.y2"
-        stroke="hsl(var(--muted-foreground))"
-        stroke-opacity="0.8"
-        stroke-dasharray="5 5"
-        stroke-width="1.5"
-      />
+      <g fill="none" stroke-width="1.75" stroke-linecap="round">
+        <path v-for="line in computerSpot?.lines ?? []" :key="`device-${line.id}`" :d="line.path" stroke="var(--mark-idle)" />
+        <path
+          v-for="edge in edges"
+          :key="edge.id"
+          :d="edge.path"
+          :stroke="edge.state === 'broken' ? 'var(--mark-failed)' : lit(edge.id) ? 'var(--mark-royal)' : 'var(--mark-idle)'"
+          :stroke-dasharray="edge.state === 'connected' ? undefined : '4 5'"
+        />
+      </g>
 
       <g
         v-for="spot in spots"
@@ -195,17 +177,17 @@ const label = computed(() =>
         @blur="hover(null)"
       >
         <title>{{ nodeName(spot.node) }}</title>
-        <circle :cx="spot.x" :cy="spot.y" :r="spot.r + 10" fill="none" stroke="var(--mark-royal)" stroke-width="2" :opacity="highlight === spot.node.node_id ? 0.6 : 0" />
-        <circle v-if="spot.isHub" :cx="spot.x" :cy="spot.y" :r="spot.r + 18" fill="url(#topology-glow-hub)" />
-        <circle :cx="spot.x" :cy="spot.y" :r="spot.r" fill="hsl(var(--card))" :stroke="spot.isHub ? 'var(--mark-royal)' : nodeOnline(spot.node) ? KIND_STROKE[spot.node.kind] : 'hsl(var(--muted-foreground))'" stroke-width="2" />
+        <circle :cx="spot.x" :cy="spot.y" :r="spot.r + 10" fill="none" stroke="var(--mark-royal)" stroke-width="2" :opacity="lit(spot.node.node_id) ? 0.6 : 0" />
+        <circle v-if="spot.isHub" :cx="spot.x" :cy="spot.y" :r="spot.r + 6" fill="hsl(var(--background))" stroke="hsl(var(--border))" stroke-width="1" />
+        <circle :cx="spot.x" :cy="spot.y" :r="spot.r" fill="hsl(var(--card))" :stroke="spot.isHub ? 'var(--mark-royal)' : isOffline(spot.node) ? 'var(--mark-failed)' : 'var(--mark-idle)'" :stroke-width="spot.isHub ? 2 : 1.5" />
         <path v-if="importing(spot.node)" :d="arc(spot.x, spot.y)" fill="none" stroke="var(--mark-sky)" stroke-width="2.5" stroke-linecap="round" />
-        <component :is="roleIcon(spot.node)" :x="spot.x - 9" :y="spot.y - 9" :size="18" :color="spot.isHub ? 'var(--tone-royal)' : nodeOnline(spot.node) ? 'var(--tone-navy)' : 'hsl(var(--muted-foreground))'" />
-        <template v-if="nodeOnline(spot.node)">
+        <component :is="roleIcon(spot.node)" :x="spot.x - 9" :y="spot.y - 9" :size="18" :color="nodeOnline(spot.node) ? 'var(--tone-navy)' : 'hsl(var(--muted-foreground))'" />
+        <template v-if="nodeOnline(spot.node) || isOffline(spot.node)">
           <circle :cx="spot.x + spot.r * 0.72" :cy="spot.y + spot.r * 0.72" r="8" fill="hsl(var(--background))" />
-          <CircleCheck :x="spot.x + spot.r * 0.72 - 7" :y="spot.y + spot.r * 0.72 - 7" :size="14" color="hsl(var(--status-ok))" />
+          <component :is="isOffline(spot.node) ? CircleX : CircleCheck" :x="spot.x + spot.r * 0.72 - 7" :y="spot.y + spot.r * 0.72 - 7" :size="14" :color="isOffline(spot.node) ? 'hsl(var(--status-failed))' : 'hsl(var(--status-ok))'" />
         </template>
         <text :x="spot.x" :y="spot.y + (spot.named[0] < 0 ? -spot.r : spot.r) + spot.named[0]" text-anchor="middle" font-family="Inter, sans-serif" font-size="14" font-weight="600" fill="hsl(var(--foreground))" stroke="hsl(var(--background))" stroke-width="4" stroke-linejoin="round" paint-order="stroke">{{ short(nodeName(spot.node)) }}</text>
-        <text :x="spot.x" :y="spot.y + (spot.named[1] < 0 ? -spot.r : spot.r) + spot.named[1]" text-anchor="middle" font-family="Inter, sans-serif" font-size="12.5" fill="hsl(var(--muted-foreground))" stroke="hsl(var(--background))" stroke-width="4" stroke-linejoin="round" paint-order="stroke">{{ typeOf(spot.node) }}</text>
+        <text :x="spot.x" :y="spot.y + (spot.named[1] < 0 ? -spot.r : spot.r) + spot.named[1]" text-anchor="middle" font-family="Inter, sans-serif" font-size="12.5" fill="hsl(var(--muted-foreground))" stroke="hsl(var(--background))" stroke-width="4" stroke-linejoin="round" paint-order="stroke">{{ noteOf(spot.node) }}</text>
       </g>
 
       <g
@@ -224,24 +206,12 @@ const label = computed(() =>
         @blur="hover(null)"
       >
         <title>{{ computerSpot.name }}</title>
-        <circle :cx="box.cx" :cy="box.deviceY" :r="DEVICE_RING + 10" fill="none" stroke="var(--mark-royal)" stroke-width="2" :opacity="highlight === computerSpot.id ? 0.6 : 0" />
+        <circle :cx="box.cx" :cy="box.deviceY" :r="DEVICE_RING + 10" fill="none" stroke="var(--mark-royal)" stroke-width="2" :opacity="lit(computerSpot.id) ? 0.6 : 0" />
         <circle :cx="box.cx" :cy="box.deviceY" :r="DEVICE_RING" fill="hsl(var(--card))" stroke="hsl(var(--muted-foreground))" stroke-width="1.5" />
         <Laptop :x="box.cx - 9" :y="box.deviceY - 9" :size="18" color="hsl(var(--muted-foreground))" />
         <text :x="box.cx" :y="box.deviceY + DEVICE_RING + 18" text-anchor="middle" font-family="Inter, sans-serif" font-size="14" font-weight="600" fill="hsl(var(--foreground))" stroke="hsl(var(--background))" stroke-width="4" stroke-linejoin="round" paint-order="stroke">{{ computerSpot.label }}</text>
         <text :x="box.cx" :y="box.deviceY + DEVICE_RING + 33" text-anchor="middle" font-family="Inter, sans-serif" font-size="12.5" fill="hsl(var(--muted-foreground))" stroke="hsl(var(--background))" stroke-width="4" stroke-linejoin="round" paint-order="stroke">{{ computerSpot.type }}</text>
       </g>
     </svg>
-
-    <p v-if="nodes.length" class="absolute bottom-3 left-4 z-10 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
-      <span class="inline-flex items-center gap-1.5">
-        <svg width="18" height="8" aria-hidden="true"><line x1="1" y1="4" x2="17" y2="4" stroke="var(--mark-ok)" stroke-width="2" stroke-linecap="round" /></svg>Connected
-      </span>
-      <span v-if="nodes.some(importing)" class="inline-flex items-center gap-1.5">
-        <svg width="14" height="14" viewBox="-7 -7 14 14" aria-hidden="true"><path d="M 0 -5.5 A 5.5 5.5 0 1 1 -5.5 0" fill="none" stroke="var(--mark-sky)" stroke-width="2" stroke-linecap="round" /></svg>Importing
-      </span>
-      <span v-if="computerSpot" class="inline-flex items-center gap-1.5">
-        <svg width="18" height="8" aria-hidden="true"><line x1="1" y1="4" x2="17" y2="4" stroke="currentColor" stroke-dasharray="4 3" stroke-width="1.5" /></svg>Device link
-      </span>
-    </p>
   </div>
 </template>
