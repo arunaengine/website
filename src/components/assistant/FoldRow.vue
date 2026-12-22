@@ -10,13 +10,13 @@ defineEmits<{ (e: 'toggle'): void }>()
 <template>
   <button
     type="button"
-    class="flex w-full items-center gap-2 rounded-md border border-border bg-muted/20 px-2.5 py-1.5 text-left text-xs"
+    class="flex w-full items-center gap-2 rounded-md py-1 text-left text-xs text-muted-foreground hover:text-foreground"
     :aria-expanded="open"
     @click="$emit('toggle')"
   >
     <ChevronRight :class="['size-3.5 shrink-0 text-muted-foreground transition-transform', open && 'rotate-90']" />
     <slot name="icon" />
-    <span class="min-w-0 flex-1 truncate font-medium text-foreground">{{ label }}</span>
+    <span class="min-w-0 flex-1 truncate">{{ label }}</span>
     <span class="flex shrink-0 items-center gap-1"><slot /></span>
   </button>
 </template>

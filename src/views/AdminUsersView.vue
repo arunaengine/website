@@ -319,12 +319,12 @@ const sharedGroups = computed(() => {
       </template>
     </PageHeader>
 
-    <div v-if="!bootstrapped" class="w-full px-4 sm:px-6 space-y-3 py-8">
+    <div v-if="!bootstrapped" class="w-full px-4 sm:px-6 space-y-3 py-6">
       <Skeleton class="h-24" />
       <Skeleton class="h-64" />
     </div>
 
-    <div v-else-if="!ready" class="w-full px-4 sm:px-6 py-8">
+    <div v-else-if="!ready" class="w-full px-4 sm:px-6 py-6">
       <section class="surface mx-auto max-w-xl p-8 text-center">
         <ShieldCheck class="mx-auto h-8 w-8 text-muted-foreground/70" />
         <h2 class="mt-3 font-display text-base font-semibold text-aruna-navy">Realm admin access required</h2>
@@ -385,10 +385,10 @@ const sharedGroups = computed(() => {
             <caption class="sr-only">Realm users</caption>
             <thead>
               <tr>
-                <th scope="col" class="min-w-56 px-5 py-2.5 font-medium">Name</th>
+                <th scope="col" class="px-5 py-2.5 font-medium sm:min-w-56">Name</th>
                 <th v-if="isRealmAdmin" scope="col" class="whitespace-nowrap px-5 py-2.5 font-medium">Realm role</th>
-                <th scope="col" class="px-5 py-2.5 font-medium">Subjects</th>
-                <th scope="col" class="px-5 py-2.5 font-medium">Attributes</th>
+                <th scope="col" class="px-5 py-2.5 font-medium max-lg:hidden">Subjects</th>
+                <th scope="col" class="px-5 py-2.5 font-medium max-lg:hidden">Attributes</th>
                 <th scope="col" class="px-5 py-2.5 text-right font-medium"><span class="sr-only">Actions</span></th>
               </tr>
             </thead>
@@ -420,34 +420,28 @@ const sharedGroups = computed(() => {
                   </span>
                   <span v-else class="text-muted-foreground">{{ realmAdmin(row.user.user_id) === false ? 'none' : '-' }}</span>
                 </td>
-                <td class="px-5 py-3 tabular-nums text-muted-foreground">
+                <td class="px-5 py-3 tabular-nums text-muted-foreground max-lg:hidden">
                   {{ row.user.subject_ids.length }}
                 </td>
-                <td class="px-5 py-3">
+                <td class="px-5 py-3 max-lg:hidden">
                   <span v-if="!attributeKeys(row.user).length" class="text-muted-foreground">none</span>
-                  <span v-else class="flex flex-wrap items-center gap-1">
-                    <Badge v-for="key in attributeKeys(row.user).slice(0, 3)" :key="key" variant="outline" class="font-mono">
-                      {{ key }}
-                    </Badge>
-                    <span v-if="attributeKeys(row.user).length > 3" class="text-xs text-muted-foreground">
-                      +{{ attributeKeys(row.user).length - 3 }}
-                    </span>
-                  </span>
+                  <span v-else class="text-xs text-muted-foreground">{{ attributeKeys(row.user).slice(0, 3).join(', ') }}<template v-if="attributeKeys(row.user).length > 3">, +{{ attributeKeys(row.user).length - 3 }}</template></span>
                 </td>
-                <td class="space-x-1 whitespace-nowrap px-5 py-3 text-right">
+                <td class="space-x-1 whitespace-nowrap py-3 pr-3 text-right">
                   <Button
                     v-if="isRealmAdmin && !realmAdmin(row.user.user_id)"
-                    variant="outline"
+                    variant="ghost"
                     size="sm"
+                    class="text-muted-foreground max-sm:px-2"
                     :disabled="adminBusy !== null"
                     :aria-busy="adminBusy === row.user.user_id"
                     @click="setAdmin(row.user.user_id, true)"
                   >
                     <Spinner v-if="adminBusy === row.user.user_id" label="Granting admin" class="text-current" />
-                    <ShieldCheck v-else class="h-3.5 w-3.5" /> Make admin
+                    <ShieldCheck v-else class="h-3.5 w-3.5" /> <span class="max-sm:sr-only">Make admin</span>
                   </Button>
-                  <Button variant="outline" size="sm" :aria-label="`Inspect ${row.user.name || row.user.user_id}`" @click="inspect(row)">
-                    <Search class="h-3.5 w-3.5" /> Inspect
+                  <Button variant="ghost" size="sm" class="text-muted-foreground max-sm:px-2" :aria-label="`Inspect ${row.user.name || row.user.user_id}`" @click="inspect(row)">
+                    <Search class="h-3.5 w-3.5" /> <span class="max-sm:sr-only">Inspect</span>
                   </Button>
                 </td>
               </tr>

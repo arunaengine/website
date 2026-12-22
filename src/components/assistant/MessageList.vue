@@ -179,13 +179,14 @@ onUnmounted(() => listening?.removeEventListener('scroll', measure))
           </div>
 
           <div v-else class="min-w-0" :class="props.size === 'full' ? 'space-y-2.5' : 'space-y-1.5'">
-            <p class="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+            <p class="flex items-center gap-1.5 text-xs font-medium text-muted-foreground" :title="message.model ? `${message.model.model} via ${message.model.providerLabel}` : undefined">
               <Sparkles class="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
               Assistant
-              <time v-if="message.at" class="font-normal text-muted-foreground/70" :title="exact(message.at)">
+              <time v-if="message.at" class="shrink-0 whitespace-nowrap font-normal text-muted-foreground/70" :title="exact(message.at)">
                 {{ ago(message.at) }}
               </time>
-              <span v-if="message.model" class="truncate font-normal text-muted-foreground/70">
+              <!-- The narrow panel keeps the model in the tooltip of the name. -->
+              <span v-if="message.model && props.size === 'full'" class="truncate font-normal text-muted-foreground/70">
                 {{ message.model.model }} via {{ message.model.providerLabel }}
               </span>
             </p>

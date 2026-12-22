@@ -194,6 +194,7 @@ describe('MessageList', () => {
           },
         ],
         working: false,
+        size: 'full',
       },
     })
 
