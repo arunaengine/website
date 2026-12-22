@@ -45,7 +45,7 @@ const sessionEpoch = ref(0)
 const publishProfileArtifacts = vi.fn()
 const listBuckets = vi.fn()
 const s3Endpoint = ref('https://s3.test')
-const s3HasKey = ref(true)
+const ensureSession = vi.fn(async (_groupId: string) => undefined)
 const route = reactive({
   name: 'profile-new',
   params: {} as Record<string, string>,
@@ -221,7 +221,7 @@ const ProfileNewView = compileClientComponent(new URL('./ProfileNewView.vue', im
   '@/composables/useAruna': { useAruna: () => arunaModule.value },
   '@/composables/aruna/state': { readStored: () => stored.value, storeValue: (_key: string, value: string) => (stored.value = value) },
   '@/composables/useS3': {
-    useS3: () => ({ endpoint: s3Endpoint, hasActiveKey: s3HasKey, listBuckets }),
+    useS3: () => ({ endpoint: s3Endpoint, ensureSession, listBuckets }),
   },
   '@/composables/useProfilePublish': { useProfilePublish: () => ({ publishProfileArtifacts }) },
   '@/composables/useProfileReferences': {
@@ -306,7 +306,6 @@ beforeEach(() => {
   publishProfileArtifacts.mockReset().mockResolvedValue(undefined)
   listBuckets.mockReset().mockResolvedValue([])
   s3Endpoint.value = 'https://s3.test'
-  s3HasKey.value = true
   routerPush.mockClear()
   stored.value = ''
   referenceIri = null
@@ -333,6 +332,9 @@ describe('ProfileNewView create', () => {
       public: true,
     })
     expect(publishProfileArtifacts).toHaveBeenCalled()
+    // The review step lists the buckets of the group without asking for S3 credentials first.
+    expect(ensureSession).toHaveBeenCalled()
+    expect(listBuckets).toHaveBeenCalled()
     const graph = request.rocrate['@graph'] as Array<Record<string, unknown>>
     expect(graph.find((entity) => entity['@id'] === 'ro-crate-metadata.json')?.conformsTo)
       .toEqual({ '@id': RO_CRATE_PROFILE })
@@ -349,7 +351,6 @@ describe('ProfileNewView create', () => {
   it('gates the summary and the button on one blocker list', async () => {
     // Every scenario asserts the readiness sentence and `disabled` together.
     const scenarios = [
-      { name: 'public without an S3 key', setup: () => { s3HasKey.value = false }, blocker: 'Publishing a public profile needs S3 credentials for this group.' },
       { name: 'public on a node without S3', setup: () => { s3Endpoint.value = '' }, blocker: 'Publishing a public profile needs S3 storage, and this node advertises no S3 endpoint.' },
       // A name taken while the author was on a later step: step 1 already
       // refuses Next, so the review summary is where it has to show up.
@@ -360,7 +361,6 @@ describe('ProfileNewView create', () => {
       // Each scenario is its own visit, so it starts on the first step again.
       route.query = {}
       s3Endpoint.value = 'https://s3.test'
-      s3HasKey.value = true
       profiles.value = []
       if (!scenario.late) scenario.setup()
       const mounted = await mountApp(ProfileNewView)
@@ -380,8 +380,7 @@ describe('ProfileNewView create', () => {
     }
   })
 
-  it('creates a group profile without any S3 credentials', async () => {
-    s3HasKey.value = false
+  it('creates a group profile without a storage session', async () => {
     const mounted = await mountApp(ProfileNewView)
     await fillBasics(mounted.root)
     await click(button(mounted.root, 'Toggle visibility'))

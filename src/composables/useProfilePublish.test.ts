@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 const mocks = vi.hoisted(() => ({
   s3: {
     endpoint: { value: 'https://s3.example.test' },
-    hasActiveKey: { value: true },
+    ensureSession: vi.fn(),
     createBucket: vi.fn(),
     allowPublicReadCors: vi.fn(),
     putTextObject: vi.fn(),
@@ -48,6 +48,8 @@ describe('useProfilePublish content identities', () => {
       mode: '{}',
       shapes: '',
     })
+    // The upload opens the storage session of the group itself.
+    expect(mocks.s3.ensureSession).toHaveBeenCalledWith('GROUP-1')
 
     expect(artifacts.html).toMatchObject({
       id: `https://w3id.org/aruna/data/${await blake3(new TextEncoder().encode(html))}`,

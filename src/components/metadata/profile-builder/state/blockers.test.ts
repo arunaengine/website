@@ -6,7 +6,6 @@ const READY = {
   duplicateName: '',
   isPublic: false,
   hasEndpoint: true,
-  hasKey: true,
   publishing: false,
 }
 
@@ -22,13 +21,13 @@ describe('profile creation blockers', () => {
       errors: ['Name is required.'],
       duplicateName: 'A profile with this name already exists.',
       isPublic: true,
-      hasKey: false,
+      hasEndpoint: false,
     })
 
     expect(blockers.map((blocker) => blocker.action?.label))
-      .toEqual([undefined, 'Change the name', 'Create S3 credentials'])
+      .toEqual([undefined, 'Change the name', 'Save it as a group profile instead'])
     expect(blockers[1].action?.step).toBe(1)
-    expect(blockers[2].action?.route).toEqual({ name: 'settings', query: { tab: 'access' } })
+    expect(blockers[2].action?.step).toBe(1)
   })
 
   it('names the in-flight create as its own reason', () => {

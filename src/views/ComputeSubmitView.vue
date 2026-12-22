@@ -9,7 +9,6 @@ import AskAiButton from '@/components/assistant/AskAiButton.vue'
 import ComputeGates from '@/components/compute/ComputeGates.vue'
 import RerunPrefillNote from '@/components/compute/RerunPrefillNote.vue'
 import TesDataRefDialog from '@/components/compute/TesDataRefDialog.vue'
-import CreateCredentialDialog from '@/components/data/CreateCredentialDialog.vue'
 import RunBasics from '@/components/compute/run/RunBasics.vue'
 import ExecutorCard from '@/components/compute/run/ExecutorCard.vue'
 import ScriptCard from '@/components/compute/run/ScriptCard.vue'
@@ -87,7 +86,6 @@ const {
   saveInputDefaults,
   inputDialogOpen,
   inputMountDefault,
-  credentialDialogOpen,
   addInputEntry,
   rerunSource,
   rerunNotes,
@@ -431,7 +429,6 @@ async function run() {
 
     <RequestDialog v-model:open="requestOpen" :endpoint="endpoint" :sent-to="sentTo" />
     <TesDataRefDialog v-model:open="inputDialogOpen" mode="input" :mount-default="inputMountDefault" @add="addInputEntry" />
-    <CreateCredentialDialog v-model:open="credentialDialogOpen" />
     <ScriptPickerDialog />
     <SaveRunDialog v-model:open="saveOpen" :task="task" :blocked="saveBlocked" @saved="savedRun = true" />
   </div>

@@ -21,7 +21,6 @@ const removeScript = vi.fn()
 function scriptScene() {
   return {
     s3: { endpoint: ref('https://s3.example.test'), hasActiveKey: ref(true) },
-    credentialDialogOpen: ref(false),
     executorMode: ref('runtime'),
     runtime: computed(() => runtimeById('python-uv')),
     language: computed(() => languageById('python')),

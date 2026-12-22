@@ -88,9 +88,8 @@ async function preselect() {
   }
 }
 
-// Browsing the target needs an S3 session, the import API only needs realm
-// auth, so without a key bucket and prefix stay free text.
-const canBrowse = computed(() => s3.hasActiveKey.value && Boolean(s3.endpoint.value))
+// The folder list opens the S3 session of the group itself; without an endpoint the folder is typed.
+const canBrowse = computed(() => Boolean(s3.endpoint.value))
 const browseAuthError = ref(false)
 const browserOpen = ref(false)
 const newSegment = ref('')
@@ -99,7 +98,6 @@ const authRejected = computed(() => browseAuthError.value)
 
 const browseHint = computed(() => {
   if (!s3.endpoint.value) return 'This node advertises no S3 endpoint, so folders cannot be browsed.'
-  if (!s3.hasActiveKey.value) return 'S3 credentials from Data unlock folder browsing; the import itself does not need them.'
   if (authRejected.value) return 'Your S3 credentials were rejected, so the target cannot be browsed.'
   return null
 })
@@ -163,8 +161,8 @@ watch(
     />
   </div>
   <slot />
-  <div class="sm:col-span-2">
-    <p class="text-xs font-medium text-foreground">Target bucket</p>
+  <div class="sm:col-span-2" role="group" :aria-labelledby="`${uid}-target`">
+    <p :id="`${uid}-target`" class="text-xs font-medium text-foreground">Target bucket</p>
     <div v-if="bucket" class="mt-1 flex items-center gap-2 text-xs">
       <span class="min-w-0 flex-1 truncate font-mono text-foreground">{{ bucket }}</span>
       <NodeLabel v-if="nodeId" :node-id="nodeId" size="sm" class="shrink-0" />
@@ -196,7 +194,7 @@ watch(
   </div>
 
   <div v-if="browserOpen && canBrowse && bucket" class="space-y-2 rounded-md border border-border p-2 sm:col-span-2">
-    <ObjectBrowserPanel :bucket="bucket" :node-id="nodeId" :prefix="prefix" @navigate="onNavigate" @auth-error="onBrowseFailure" />
+    <ObjectBrowserPanel :bucket="bucket" :group-id="groupId" :node-id="nodeId" :prefix="prefix" @navigate="onNavigate" @auth-error="onBrowseFailure" />
     <div class="flex flex-wrap items-center gap-2">
       <Input
         v-model="newSegment"

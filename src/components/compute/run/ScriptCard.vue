@@ -17,7 +17,7 @@ import DependenciesTab from '@/components/compute/run/DependenciesTab.vue'
 import { injectCustomRun } from '@/composables/useCustomRun'
 import { asyncChunkError } from '@/lib/chunk-recovery'
 import { bucketNameProblem } from '@/lib/bucketName'
-import { FileCode2, FolderOpen, FolderPlus, KeyRound, Plus, X } from '@lucide/vue'
+import { FileCode2, FolderOpen, FolderPlus, X } from '@lucide/vue'
 
 // CodeMirror lands on its own async chunk, mounted only with a script.
 const ScriptEditor = defineAsyncComponent({
@@ -27,7 +27,6 @@ const ScriptEditor = defineAsyncComponent({
 
 const {
   s3,
-  credentialDialogOpen,
   executorMode,
   runtime,
   language,
@@ -115,17 +114,6 @@ const checkLabel = computed(() => {
     <Notice v-if="!s3.endpoint.value" tone="warning" class="mb-3">
       This node does not advertise an S3 endpoint, so the portal cannot store the script.
     </Notice>
-    <div
-      v-else-if="!s3.hasActiveKey.value"
-      class="mb-3 space-y-2 rounded-md border border-border bg-muted/20 px-3 py-3 text-xs text-muted-foreground"
-    >
-      <p class="flex items-center gap-2 font-medium text-foreground">
-        <KeyRound class="size-3.5" /> S3 credentials are required to store the script.
-      </p>
-      <Button variant="outline" size="sm" @click="credentialDialogOpen = true">
-        <Plus class="size-3.5" /> Create credentials
-      </Button>
-    </div>
 
     <div class="mb-3 grid items-start gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
       <div class="min-w-0">

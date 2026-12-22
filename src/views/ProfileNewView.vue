@@ -71,7 +71,7 @@ provideProfileFormBridge(createProfileFormBridge(builder, { showRules: () => goS
 
 // Public profiles upload their three artifacts to the group's S3 profiles
 // bucket at create time, so publishing needs an active S3 key.
-const publishBlocked = computed(() => builder.isPublic && (!s3.endpoint.value || !s3.hasActiveKey.value))
+const publishBlocked = computed(() => builder.isPublic && !s3.endpoint.value)
 const publishing = ref(false)
 
 // Publish destination (public profiles only). `destBucket` is an override: an
@@ -125,8 +125,9 @@ watch(
 
 // Load the group's existing buckets once the destination block is visible.
 async function loadDestBuckets() {
-  if (!s3.hasActiveKey.value || !s3.endpoint.value) return
+  if (!s3.endpoint.value) return
   try {
+    await s3.ensureSession(builder.groupId)
     destBuckets.value = (await s3.listBuckets()).map((entry) => entry.name)
   } catch {
     destBuckets.value = []
@@ -174,7 +175,6 @@ const blockers = computed(() => profileBlockers({
   duplicateName: duplicateNameError.value,
   isPublic: builder.isPublic,
   hasEndpoint: Boolean(s3.endpoint.value),
-  hasKey: Boolean(s3.hasActiveKey.value),
   publishing: publishing.value,
 }))
 const blockerMessages = computed(() => blockers.value.map((blocker) => blocker.message))
@@ -528,7 +528,7 @@ async function submit() {
         <!-- Public, but nothing to publish with yet; the blocker list above says why. -->
         <p v-else-if="publishBlocked" class="mt-2 flex items-start gap-1.5 text-xs text-muted-foreground">
           <KeyRound class="mt-0.5 h-3.5 w-3.5 shrink-0" />
-          <span>No destination can be chosen until this group can write to S3 storage.</span>
+          <span>No destination can be chosen, because this node has no S3 storage.</span>
         </p>
 
         <div v-else class="mt-2 grid gap-2 sm:grid-cols-2">

@@ -455,7 +455,6 @@ function createStore(deps: CustomRunDeps) {
   const inputs = ref<TesDataRefEntry[]>([])
   const outputRows = ref<OutputRow[]>([])
   const inputDialogOpen = ref(false)
-  const credentialDialogOpen = ref(false)
   const inputMountDefault = ref('/work/in/')
 
   const runKey = computed(() => `quickruns/${runSlug(name.value)}`)
@@ -1540,7 +1539,6 @@ function createStore(deps: CustomRunDeps) {
     outputRows,
     treeOutputs,
     inputDialogOpen,
-    credentialDialogOpen,
     inputMountDefault,
     addCapture,
     addOutputRow,

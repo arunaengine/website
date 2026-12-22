@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { RouterLink } from 'vue-router'
 import Badge from '@/components/ui/Badge.vue'
 import DocsLink from '@/components/ui/DocsLink.vue'
 import Notice from '@/components/ui/Notice.vue'
@@ -165,13 +164,8 @@ function violationsFor(property: string) {
       <ul class="mt-1 list-disc space-y-0.5 pl-4">
         <li v-for="blocker in blockers" :key="blocker.message">
           {{ blocker.message }}
-          <RouterLink
-            v-if="blocker.action?.route"
-            :to="blocker.action.route"
-            class="font-medium underline-offset-2 hover:underline"
-          >{{ blocker.action.label }}</RouterLink>
           <button
-            v-else-if="blocker.action?.step"
+            v-if="blocker.action?.step"
             type="button"
             class="font-medium underline-offset-2 hover:underline"
             @click="emit('step', blocker.action.step)"
