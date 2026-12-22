@@ -34,7 +34,7 @@ const roles = compileClientComponent(new URL('./GroupRoles.vue', import.meta.url
   '@/components/ui/DialogDescription.vue': moduleDefault(Slotted('p')),
   '@/components/ui/DialogHeader.vue': moduleDefault(Slotted('div')),
   '@/components/ui/DialogTitle.vue': moduleDefault(Slotted('h2')),
-  '@/components/ui/SectionHeading.vue': moduleDefault(defineComponent({ props: { title: String }, setup: (p, { slots }) => () => h('header', [p.title, slots.actions?.()]) })),
+  '@/components/settings/SectionBar.vue': moduleDefault(defineComponent({ props: { count: String }, setup: (props, { slots }) => () => h('header', { 'data-count': props.count }, [slots.default?.(), slots.actions?.()]) })),
   '@/components/ui/Spinner.vue': moduleDefault(defineComponent({ props: { label: String }, setup: (p) => () => h('b', p.label) })),
   './RoleBuilder.vue': moduleDefault(BuilderStub),
   './permission-paths': PermissionPaths,

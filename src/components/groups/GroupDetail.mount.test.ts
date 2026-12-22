@@ -157,6 +157,7 @@ const GroupDetail = compileClientComponent(new URL('./GroupDetail.vue', import.m
   '@/components/ui/IconTile.vue': moduleDefault(Empty),
   '@/components/ui/Notice.vue': moduleDefault(Passthrough),
   '@/components/ui/SectionHeading.vue': moduleDefault(Passthrough),
+  '@/components/settings/SectionBar.vue': moduleDefault(defineComponent({ props: { count: String }, setup: (props, { slots }) => () => h('header', { 'data-count': props.count }, [slots.default?.(), slots.actions?.()]) })),
   '@/composables/usePicker': await import('@/composables/usePicker'),
   '@/components/ui/Pagination.vue': moduleDefault(defineComponent({
     props: { page: Number, hasNext: Boolean },
@@ -218,7 +219,7 @@ const GroupDetail = compileClientComponent(new URL('./GroupDetail.vue', import.m
   '@/components/groups/UsageHistoryChart.vue': moduleDefault(Empty),
   '@/components/policies/PoliciesSection.vue': moduleDefault(Empty),
   '@/components/policies/EffectivePolicies.vue': moduleDefault(Empty),
-  '@/components/assistant/AskAiButton.vue': moduleDefault(Empty),
+  '@/components/settings/tabActions': { TAB_ACTIONS: Symbol('tab actions') },
 })
 
 const hiddenFeatures = new Set<string>()
@@ -263,7 +264,7 @@ describe('Group detail tabs', () => {
 
     for (const name of TAB_NAMES) {
       // The daily tabs stand in the row; the others are entries of the More menu.
-      const label = { roles: 'Roles', policies: 'Policies', audit: 'Audit trail', features: 'Features', plugins: 'Plugins', secrets: 'Secrets' }[name]
+      const label = { roles: 'Roles', policies: 'Request policies', audit: 'Audit trail', features: 'Features', plugins: 'Plugins', secrets: 'Secrets' }[name]
       await click(element(root, (node) => (label ? node.tag === 'div' && Boolean(node.props.onClick) && content(node).trim() === label : node.props['data-tab'] === name)))
       const expected = name === 'stats' ? undefined : name
       await settled(router, expected)

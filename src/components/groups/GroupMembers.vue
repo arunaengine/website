@@ -304,7 +304,7 @@ watch(shownMembers, (members) => { if (canInspectUsers.value) for (const member 
             </div>
           </td>
           <td v-if="affiliations" class="px-5! max-lg:hidden">
-            <span v-if="attribute(member, 'affiliation')">{{ attribute(member, 'affiliation') }}</span>
+            <span v-if="attribute(member, 'affiliation')" class="text-muted-foreground">{{ attribute(member, 'affiliation') }}</span>
             <span v-else class="text-muted-foreground">Not reported</span>
           </td>
           <td v-if="canManage" class="w-12 pr-3! text-right">

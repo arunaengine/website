@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import Button from '@/components/ui/Button.vue'
-import SectionHeading from '@/components/ui/SectionHeading.vue'
+import SectionBar from '@/components/settings/SectionBar.vue'
 import Badge from '@/components/ui/Badge.vue'
 import IconTile from '@/components/ui/IconTile.vue'
 import SectionRow from '@/components/settings/SectionRow.vue'
@@ -192,14 +192,14 @@ onBeforeUnmount(() => {
       <Button size="sm" :disabled="writesDisabled" :title="writesDisabled ? OFFLINE_WRITE_HINT : undefined" @click="openCreate"><Plus class="h-3.5 w-3.5" /> Add data source</Button>
     </template>
   </SectionRow>
-  <section v-else>
-    <SectionHeading title="Data sources" :icon="Cable" info="Outside places such as HTTP, S3, WebDAV or FTP this group reads data from.">
+  <section v-else aria-label="Data sources">
+    <SectionBar name="data sources" info="Outside places such as HTTP, S3, WebDAV or FTP this group reads data from.">
       <template v-if="canWrite && connectors && !hidden" #actions>
         <Button size="sm" :disabled="writesDisabled" :title="writesDisabled ? OFFLINE_WRITE_HINT : undefined" @click="openCreate">
           <Plus class="h-3.5 w-3.5" /> Add data source
         </Button>
       </template>
-    </SectionHeading>
+    </SectionBar>
     <div v-if="hidden" class="text-xs text-muted-foreground">
       Data sources are only visible with read access to the group's data.
     </div>

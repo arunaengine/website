@@ -26,6 +26,7 @@ import PendingSet from '@/components/distributed/PendingSet.vue'
 import GroupFeatures from '@/components/settings/GroupFeatures.vue'
 import GroupPlugins from '@/components/plugins/GroupPlugins.vue'
 import SecretsPanel from '@/components/secrets/SecretsPanel.vue'
+import SectionBar from '@/components/settings/SectionBar.vue'
 import GroupApprovals from '@/components/approvals/GroupApprovals.vue'
 import { useApprovals } from '@/components/approvals/useApprovals'
 import PoliciesSection from '@/components/policies/PoliciesSection.vue'
@@ -40,13 +41,13 @@ import JoinRequestButton from '@/components/groups/JoinRequestButton.vue'
 import JoinRequestsInbox from '@/components/groups/JoinRequestsInbox.vue'
 import RenameGroupDialog from '@/components/groups/RenameGroupDialog.vue'
 import DeleteGroupDialog from '@/components/groups/DeleteGroupDialog.vue'
-import AskAiButton from '@/components/assistant/AskAiButton.vue'
+import { TAB_ACTIONS } from '@/components/settings/tabActions'
 import UsageHistoryChart from '@/components/groups/UsageHistoryChart.vue'
 import Tabs from '@/components/ui/Tabs.vue'
 import TabsList from '@/components/ui/TabsList.vue'
 import TabsTrigger from '@/components/ui/TabsTrigger.vue'
 import TabsContent from '@/components/ui/TabsContent.vue'
-import { computed, nextTick, ref, watch, type Component } from 'vue'
+import { computed, nextTick, provide, ref, watch, type Component } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { Cable, ChartArea, ChevronDown, ChevronRight, ClipboardCheck, Copy, Ellipsis, FileJson2, Files, Gauge, HardDrive, Inbox, Key, LayoutDashboard, ListChecks, LogOut, Package, Pencil, Plug, ScrollText, ShieldAlert, ShieldCheck, SlidersHorizontal, Trash2, UserPlus, Users, Workflow } from '@lucide/vue'
 import { useAruna } from '@/composables/useAruna'
@@ -287,7 +288,7 @@ const groupTabs = computed<Array<{ value: string; label: string; icon: Component
   { value: 'roles', label: 'Roles', icon: ShieldCheck, count: group.value?.roles.length },
   ...(sourcesVisible.value ? [{ value: 'sources', label: 'Data sources', icon: Cable, count: shown('connectors') ? connectorCount.value : undefined }] : []),
   ...(canAdminStorage.value ? [{ value: 'storage', label: 'Storage', icon: HardDrive, count: backendCount.value }] : []),
-  ...(policiesTabVisible.value ? [{ value: 'policies', label: 'Policies', icon: ShieldAlert }] : []),
+  ...(policiesTabVisible.value ? [{ value: 'policies', label: 'Request policies', icon: ShieldAlert }] : []),
   ...(isMember.value ? [{ value: 'approvals', label: 'Approvals', icon: ClipboardCheck, waiting: approvals.count.value || undefined }] : []),
   ...(isMember.value ? [{ value: 'plugins', label: 'Plugins', icon: Plug }] : []),
   ...(featuresVisible.value ? [{ value: 'features', label: 'Features', icon: SlidersHorizontal }] : []),
@@ -302,6 +303,9 @@ const shownTabs = computed(() => [
 ])
 const moreTabs = computed(() => groupTabs.value.filter((entry) => !shownTabs.value.includes(entry)))
 const addingMember = ref(false)
+// The open tab puts its actions at the end of the row, so no heading repeats its name.
+const tabEnd = ref<HTMLElement | null>(null)
+provide(TAB_ACTIONS, tabEnd)
 
 // Route-driven tab state (?tab=…) so sections deep-link like ComputeView.
 const TAB_NAMES = ['stats', 'members', 'roles', 'sources', 'storage', 'policies', 'audit', 'features', 'plugins', 'approvals', 'secrets']
@@ -487,12 +491,6 @@ const groupRuns = computed(() => recentRuns.runs.value.filter((run) => run.task.
 const activeRuns = computed(() => groupRuns.value.filter((run) => isActiveTesState(run.task.state)).length)
 const completedRuns = computed(() => groupRuns.value.filter((run) => run.task.state === 'COMPLETE').length)
 
-const askPrompt = computed(() => {
-  const detail = group.value
-  if (!detail) return 'Summarize this group: its datasets, members, and usage.'
-  return `Summarize the group "${detail.display_name}" (${detail.group_id}): its datasets, members, and usage.`
-})
-
 async function leave() {
   if (leaving.value) return
   leaveError.value = null
@@ -529,18 +527,18 @@ async function leave() {
         </span>
       </template>
       <template v-if="group" #description>
-        <span class="flex flex-wrap items-center gap-x-4 gap-y-1">
+        <!-- The facts take no width of their own on a phone, so the menu stays beside the title. -->
+        <span class="flex flex-wrap items-center gap-x-4 gap-y-1 max-sm:w-0 max-sm:min-w-full">
           <span v-if="canManage"><span class="max-sm:hidden">Your role </span><span class="sm:text-foreground">Admin</span></span>
           <span v-else-if="isMember"><span class="max-sm:hidden">Your role </span><span class="sm:text-foreground">{{ readRoles || 'Member' }}</span></span>
           <span v-if="!membersHidden">{{ formatCount(members.length) }} {{ members.length === 1 ? 'member' : 'members' }}</span>
           <!-- Below 1024 px one select stands in for the tabs, so what waits for a decision is named here. -->
           <button v-if="approvals.count.value" type="button" class="inline-flex h-[22px] items-center gap-1 rounded-full border border-status-warn-edge bg-status-warn-ground px-2 text-xs font-medium text-status-warn focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:hidden" @click="tab = 'approvals'"><ClipboardCheck class="size-3" aria-hidden="true" />{{ formatCount(approvals.count.value) }} to approve</button>
-          <span class="inline-flex items-center gap-1.5 font-mono text-xs max-sm:hidden" :title="group.group_id">{{ truncateMiddle(group.group_id) }}<CopyButton :value="group.group_id" label="Copy group id" /></span>
+          <span class="inline-flex items-center gap-1.5 font-mono text-xs max-sm:hidden" :title="group.group_id"><span class="font-sans text-sm">Group ID</span> {{ truncateMiddle(group.group_id) }}<CopyButton :value="group.group_id" label="Copy group id" /></span>
         </span>
       </template>
       <template #actions>
         <template v-if="group">
-          <AskAiButton :prompt="askPrompt" :subject="`group ${groupId}`" />
           <Button
             v-if="tab === 'stats' && canManage && joinRequestsEnabled && !joinRequestError && joinRequestCount !== null && joinRequestCount > 0"
             variant="outline"
@@ -590,8 +588,8 @@ async function leave() {
 
       <Notice v-if="usageError" tone="error">Storage and quota could not be read: {{ usageError }}</Notice>
       <Tabs v-model="tab">
-        <div data-tour="group-tabs" class="mb-6">
-          <TabsList aria-label="Group sections" :picker="groupTabs.map((entry) => ({ value: entry.value, label: entry.label, icon: entry.icon }))">
+        <div data-tour="group-tabs" class="mb-6 flex flex-wrap items-stretch gap-y-3 max-lg:flex-nowrap max-lg:gap-x-2 max-lg:[&>button]:w-auto max-lg:[&>button]:min-w-0 max-lg:[&>button]:flex-1">
+          <TabsList class="flex-auto" aria-label="Group sections" :picker="groupTabs.map((entry) => ({ value: entry.value, label: entry.label, icon: entry.icon }))">
             <TabsTrigger v-for="entry in shownTabs" :key="entry.value" :value="entry.value" :icon="entry.icon">
               {{ entry.label }}
               <span v-if="entry.waiting" class="rounded-full bg-status-warn-ground px-1.5 text-xs leading-5 tabular-nums text-status-warn" :aria-label="`${formatCount(entry.waiting)} waiting`" data-approvals-count>{{ formatCount(entry.waiting) }}</span>
@@ -609,6 +607,7 @@ async function leave() {
               </DropdownMenuContent>
             </DropdownMenu>
           </TabsList>
+          <div ref="tabEnd" class="page-actions flex shrink-0 items-center justify-end gap-2 empty:hidden lg:flex-auto lg:border-b lg:border-border lg:pl-4" />
         </div>
 
         <TabsContent value="stats" class="mt-0 space-y-8">
@@ -791,13 +790,11 @@ async function leave() {
               />
             </div>
           </section>
-          <section aria-labelledby="group-members-heading">
-            <SectionHeading id="group-members-heading" title="Members" :icon="Users">
-              <template v-if="canManage && !membersHidden" #actions>
-                <Button size="sm" @click="addingMember = true"><UserPlus class="h-3.5 w-3.5" /> Add member</Button>
-              </template>
-            </SectionHeading>
-            <EmptyState v-if="membersHidden" compact :icon="Users" title="Only members see the list" />
+          <section aria-label="Members">
+            <SectionBar v-if="tab === 'members' && canManage && !membersHidden" name="members">
+              <template #actions><Button size="sm" @click="addingMember = true"><UserPlus class="h-3.5 w-3.5" /> Add member</Button></template>
+            </SectionBar>
+            <EmptyState v-if="membersHidden" :icon="Users" title="Only members see the list" />
             <div v-else class="surface overflow-x-auto">
               <GroupMembers
                 v-model:adding="addingMember"
@@ -872,7 +869,7 @@ async function leave() {
         </TabsContent>
 
         <TabsContent v-if="canAdminGroup" value="secrets" class="mt-0">
-          <SecretsPanel v-if="tab === 'secrets'" scope="group" :group-id="group.group_id" :can-write="canAdminGroup" title="Group secrets" description="Credentials the plugins and workflows of this group use. Values are never shown again." />
+          <SecretsPanel v-if="tab === 'secrets'" scope="group" :group-id="group.group_id" :can-write="canAdminGroup" description="Credentials the plugins and workflows of this group use. Values are never shown again." />
         </TabsContent>
       </Tabs>
     </template>

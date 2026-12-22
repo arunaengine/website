@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import Button from '@/components/ui/Button.vue'
 import ListPager from '@/components/ui/ListPager.vue'
-import SectionHeading from '@/components/ui/SectionHeading.vue'
+import SectionBar from '@/components/settings/SectionBar.vue'
 import Badge from '@/components/ui/Badge.vue'
 import Dialog from '@/components/ui/Dialog.vue'
 import DialogContent from '@/components/ui/DialogContent.vue'
@@ -88,7 +88,8 @@ const sortedRoles = computed(() => {
     return index === -1 ? 3 : index
   }
   return [...props.group.roles].sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name))
-})// More than ten roles show a page at a time.
+})
+// More than ten roles show a page at a time.
 const rolePage = ref(1)
 const roleSize = ref(10)
 const shownRoles = computed(() => sortedRoles.value.slice((rolePage.value - 1) * roleSize.value, rolePage.value * roleSize.value))
@@ -172,14 +173,14 @@ const actionsFor = (role: ApiRole): MenuAction[] => [
 </script>
 
 <template>
-  <section>
-    <SectionHeading title="Roles" :icon="ShieldCheck" info="Roles grant access within this group. Assign them in Members.">
+  <section aria-label="Roles">
+    <SectionBar name="roles" info="Roles grant access within this group. Assign them in Members.">
       <template v-if="canManage && !editor" #actions>
-        <!-- On a phone the form of a new role offers the same choice. -->
-        <Button variant="outline" size="sm" class="max-sm:hidden" title="A role everyone holds, signed in or not; it can only view" @click="editor = { role: null, isPublic: true }"><Globe class="h-3.5 w-3.5" /> New public role</Button>
+        <!-- Where the row is short, the form of a new role offers the same choice. -->
+        <Button variant="outline" size="sm" class="max-[1399px]:hidden" title="A role everyone holds, signed in or not; it can only view" @click="editor = { role: null, isPublic: true }"><Globe class="h-3.5 w-3.5" /> New public role</Button>
         <Button size="sm" @click="editor = { role: null }"><Plus class="h-3.5 w-3.5" /> New role</Button>
       </template>
-    </SectionHeading>
+    </SectionBar>
     <div class="surface overflow-hidden">
     <div class="overflow-x-auto">
       <table class="data-table data-table-tall">
@@ -203,8 +204,8 @@ const actionsFor = (role: ApiRole): MenuAction[] => [
             </td>
             <td v-for="scope in scopes" :key="scope.label" class="max-sm:hidden">
               <span v-if="cellLevel(role, scope.paths)" class="inline-block text-foreground first-letter:uppercase">{{ cellLevel(role, scope.paths) }}</span>
-              <span v-else-if="overall(role)" class="inline-block text-muted-foreground first-letter:uppercase" title="Through its access to everything">{{ overall(role) }}</span>
-              <span v-else class="text-muted-foreground">-</span>
+              <span v-else-if="overall(role)" class="text-muted-foreground" title="Through its access to everything">Included</span>
+              <span v-else class="text-muted-foreground">None</span>
             </td>
             <td v-if="anyCustom" :class="customRules(role).length ? 'max-sm:text-right' : 'max-sm:hidden'">
               <button
@@ -218,10 +219,10 @@ const actionsFor = (role: ApiRole): MenuAction[] => [
                 <span class="text-xs text-muted-foreground">{{ customSummary(role).count }} {{ customSummary(role).count === 1 ? 'rule' : 'rules' }}</span>
                 <Info class="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
               </button>
-              <span v-else class="text-muted-foreground">-</span>
+              <span v-else class="text-muted-foreground">None</span>
             </td>
             <td class="num text-muted-foreground max-sm:hidden">
-              {{ role.public ? 'Everyone' : role.assigned_users ? role.assigned_users.length : '-' }}
+              {{ role.public ? 'Everyone' : role.assigned_users ? role.assigned_users.length : 'Not reported' }}
             </td>
             <td v-if="canManage" class="px-5! text-right whitespace-nowrap">
               <span v-if="role.name === 'admin'" class="text-[13px] text-muted-foreground" title="The admin role cannot be changed or deleted.">
