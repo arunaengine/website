@@ -5,21 +5,21 @@ import { computed } from 'vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
 import NameGrid from '@/components/metadata/view/NameGrid.vue'
 import type { DatasetViewState } from '@/composables/useDatasetView'
-import { Building2, MapPin, User, Users } from '@lucide/vue'
+import { Building2, MapPin, UserRound, Users } from '@lucide/vue'
 
 const props = defineProps<{ state: DatasetViewState; part?: 'people' | 'places' }>()
 const emit = defineEmits<{ (e: 'open', id: string): void }>()
 const { presentation } = props.state
 
 const roles = computed(() => {
-  const groups = new Map<string, Array<{ id: string; name: string; icon: typeof User }>>()
-  const add = (entity: { id: string; name: string; roles: string[] }, icon: typeof User) => {
+  const groups = new Map<string, Array<{ id: string; name: string; icon: typeof UserRound }>>()
+  const add = (entity: { id: string; name: string; roles: string[] }, icon: typeof UserRound) => {
     const role = entity.roles[0] ?? 'Other'
     const list = groups.get(role) ?? []
     list.push({ id: entity.id, name: entity.name, icon })
     groups.set(role, list)
   }
-  presentation.value.people.forEach((entity) => add(entity, User))
+  presentation.value.people.forEach((entity) => add(entity, UserRound))
   presentation.value.organizations.forEach((entity) => add(entity, Building2))
   return [...groups.entries()].sort(([a], [b]) => (a === 'Other' ? 1 : b === 'Other' ? -1 : 0))
 })

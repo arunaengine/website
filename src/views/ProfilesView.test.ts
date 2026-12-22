@@ -72,7 +72,6 @@ const ProfilesView = compileClientComponent(new URL('./ProfilesView.vue', import
   '@/components/ui/DialogFooter.vue': moduleDefault(Passthrough),
   '@/components/ui/DialogHeader.vue': moduleDefault(Passthrough),
   '@/components/ui/DialogTitle.vue': moduleDefault(Passthrough),
-  '@/components/ui/ShareBar.vue': moduleDefault({ render: () => null }),
   '@/components/ui/SectionHeading.vue': moduleDefault(Passthrough),
   '@/components/ui/DropdownMenu.vue': moduleDefault(Passthrough),
   '@/components/ui/DropdownMenuTrigger.vue': moduleDefault(Passthrough),
@@ -84,6 +83,7 @@ const ProfilesView = compileClientComponent(new URL('./ProfilesView.vue', import
   '@/components/ui/EmptyState.vue': moduleDefault(Passthrough),
   '@/components/ui/ListSkeleton.vue': moduleDefault(EmptyStub),
   '@/components/ui/SectionSkeleton.vue': moduleDefault(EmptyStub),
+  '@/components/metadata/editor/icons': { typeIcon: () => EmptyStub },
   '@/components/metadata/profile-builder/LiftNotesPanel.vue': moduleDefault(EmptyStub),
   '@/composables/useFirstPaint': FirstPaint,
   '@/composables/useRepository': { useGroupRights: (groupId: () => string) => ({ canWriteMeta: VueRuntime.computed(() => userInfo.value.groups.some((group) => group.group_id === groupId())) }) },
@@ -195,6 +195,18 @@ describe('ProfilesView', () => {
     expect(content(mounted.root)).not.toContain('optional')
     mounted.app.unmount()
     ruleState.value = 'ready'
+  })
+
+  it('names the version and the required properties beside their count', async () => {
+    const rule = (label: string, obligation: string) => ({ id: label, label, kind: 'text', valueName: label, obligation })
+    profiles.value = [{ ...profile, entityRules: [{ id: 'root', label: 'Root dataset', type: 'https://schema.org/Dataset', propertyRules: [rule('Name', 'MUST'), rule('License', 'SHOULD')] }] as never }]
+    const mounted = await mountApp(ProfilesView)
+    const text = content(mounted.root)
+    expect(text).toContain('Version 0.1.0')
+    expect(text).toMatch(/1 required\s*Name/)
+    expect(text).toContain('1 recommended')
+    expect(text).not.toContain('optional')
+    mounted.app.unmount()
   })
 
   it('routes the create and edit actions to the profile wizard', async () => {

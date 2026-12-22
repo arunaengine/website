@@ -1,10 +1,10 @@
 // One icon per entity kind, shared by the browser, the reference rows and the
 // graph so the same thing never appears under two symbols.
-import { Building2, Container, File as FileIcon, FileJson2, FolderTree, ListChecks, MapPin, Scale, Tag, User, Workflow, Wrench } from '@lucide/vue'
+import { Building2, Container, File as FileIcon, FileJson2, FolderTree, ListChecks, MapPin, Scale, Tag, UserRound, Workflow, Wrench } from '@lucide/vue'
 import { typeLabel, type DraftEntity } from '@/lib/crate/editor'
 
-const BY_TYPE: Record<string, typeof User> = {
-  Person: User,
+const BY_TYPE: Record<string, typeof UserRound> = {
+  Person: UserRound,
   Organization: Building2,
   File: FileIcon,
   MediaObject: FileIcon,

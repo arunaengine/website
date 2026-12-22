@@ -1,11 +1,9 @@
 <script setup lang="ts">
 import Switch from '@/components/ui/Switch.vue'
-import ShareBar from '@/components/ui/ShareBar.vue'
 import PageHeader from '@/components/dashboard/PageHeader.vue'
 import InfoHint from '@/components/ui/InfoHint.vue'
 import IconTile from '@/components/ui/IconTile.vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
-import type { Share } from '@/components/ui/ShareBar.vue'
 import DropdownMenu from '@/components/ui/DropdownMenu.vue'
 import DropdownMenuTrigger from '@/components/ui/DropdownMenuTrigger.vue'
 import DropdownMenuContent from '@/components/ui/DropdownMenuContent.vue'
@@ -18,6 +16,7 @@ import DialogDescription from '@/components/ui/DialogDescription.vue'
 import DialogFooter from '@/components/ui/DialogFooter.vue'
 import DialogHeader from '@/components/ui/DialogHeader.vue'
 import DialogTitle from '@/components/ui/DialogTitle.vue'
+import { typeIcon } from '@/components/metadata/editor/icons'
 import LiftNotesPanel from '@/components/metadata/profile-builder/LiftNotesPanel.vue'
 import ExternalLink from '@/components/ui/ExternalLink.vue'
 import { computed, ref, watch, onMounted } from 'vue'
@@ -28,7 +27,7 @@ import Input from '@/components/ui/Input.vue'
 import ListPager from '@/components/ui/ListPager.vue'
 import { useGroupRights } from '@/composables/useRepository'
 import { useWorkflowGroups } from '@/composables/useWorkflowCatalog'
-import { ChevronDown, Download, Globe, ListChecks, Pencil, Plus, Shapes, Star, Trash2 } from '@lucide/vue'
+import { ChevronDown, Download, Globe, ListChecks, Pencil, Plus, Star, Trash2 } from '@lucide/vue'
 import { GROUP_PROFILE_HINT, profileScope } from '@/lib/profiles/assignable'
 import {
   OBLIGATION_ORDER,
@@ -216,17 +215,16 @@ const allPropertyRules = computed<ProfilePropertyRule[]>(() => {
 })
 const requiredPropertyCount = computed(() => allPropertyRules.value.filter((rule) => rule.obligation === 'MUST').length)
 const recommendedPropertyCount = computed(() => allPropertyRules.value.filter((rule) => rule.obligation === 'SHOULD').length)
-const OBLIGATION_TEXT = { MUST: 'font-medium text-foreground', SHOULD: 'text-foreground', MAY: 'text-muted-foreground' } as const
-// The properties by how much the profile asks for them, as the bar of the first card.
+// How much a profile asks for a property, in one hue: the word in the tables and its part of the bar.
+const LEVEL_TEXT = { MUST: 'font-medium text-tone-aqua', SHOULD: 'text-tone-aqua', MAY: 'text-muted-foreground' } as const
 // The code names and schema addresses of the properties wait until someone asks for them.
 const technical = ref(false)
-const requiredNames = computed(() => (selected.value?.entityRules ?? []).flatMap((entity) => entity.propertyRules.filter((rule) => rule.obligation === 'MUST').map((rule) => `${rule.label} (${(entity.label || entityTypeWords(entity.type)).toLowerCase()})`)).slice(0, 6).join(', '))
-const tierShares = computed<Share[]>(() => [
-  { label: 'Required', value: requiredPropertyCount.value, tone: 'royal' },
-  { label: 'Recommended', value: recommendedPropertyCount.value, tone: 'aqua' },
-  { label: 'Optional', value: allPropertyRules.value.length - requiredPropertyCount.value - recommendedPropertyCount.value, tone: 'muted' },
-])
-// A long description reads as its first line; the whole of it is behind the hint.
+const requiredNames = computed(() => [...new Set((selected.value?.entityRules ?? []).flatMap((entity) => entity.propertyRules.filter((rule) => rule.obligation === 'MUST').map((rule) => rule.label)))].slice(0, 6).join(', '))
+const levels = computed(() => [
+  { label: 'required', value: requiredPropertyCount.value, text: LEVEL_TEXT.MUST, bar: 'bg-mark-aqua', names: requiredNames.value },
+  { label: 'recommended', value: recommendedPropertyCount.value, text: LEVEL_TEXT.SHOULD, bar: 'bg-tone-aqua-edge', names: '' },
+  { label: 'optional', value: allPropertyRules.value.length - requiredPropertyCount.value - recommendedPropertyCount.value, text: LEVEL_TEXT.MAY, bar: 'bg-border', names: '' },
+].filter((level) => level.value))
 
 // Entity-level obligation is derived (not stored): an entity type is required /
 // recommended iff a MUST / SHOULD property references it via its entityTypes.
@@ -410,9 +408,8 @@ function constraintSummary(rule: ProfilePropertyRule): string[] {
               <div class="min-w-0">
                 <h2 class="type-section-title">{{ selected.name }}</h2>
                 <div class="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
-                  <span>{{ selected.domain === 'RO-Crate Profile' ? 'RO-Crate profile' : selected.domain }}</span><span>{{ profileScope(selected) }}</span>
+                  <span v-if="selected.version">Version {{ selected.version }}</span><span>{{ selected.domain === 'RO-Crate Profile' ? 'RO-Crate profile' : selected.domain }}</span><span>{{ profileScope(selected) }}</span>
                 </div>
-                <p v-if="selected.description" class="mt-2 max-w-3xl text-sm text-muted-foreground">{{ selected.description }}</p>
                 <p v-if="!selected.managed && !selected.builtIn" class="mt-1 max-w-3xl text-xs text-muted-foreground">
                   {{ GROUP_PROFILE_HINT }}
                 </p>
@@ -468,19 +465,19 @@ function constraintSummary(rule: ProfilePropertyRule): string[] {
               </span>
             </div>
           </div>
-          <div v-if="rulesKnown || selected.suggestedKeywords.length || selected.usedCount !== undefined" class="mt-5 space-y-3 border-t border-border-subtle pt-4">
+          <div v-if="rulesKnown || selected.description || selected.suggestedKeywords.length || selected.usedCount !== undefined" class="mt-5 space-y-4 border-t border-border-subtle pt-4">
             <div v-if="rulesKnown">
               <p class="flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-muted-foreground">
                 <span class="font-medium text-foreground">Properties</span>
-                <span><b class="font-medium text-foreground">{{ requiredPropertyCount }}</b> required</span>
-                <span v-if="recommendedPropertyCount"><b class="font-medium text-foreground">{{ recommendedPropertyCount }}</b> recommended</span>
-                <span v-if="allPropertyRules.length > requiredPropertyCount + recommendedPropertyCount"><b class="font-medium text-foreground">{{ allPropertyRules.length - requiredPropertyCount - recommendedPropertyCount }}</b> optional</span>
+                <span v-for="level in levels" :key="level.label"><b class="tabular-nums" :class="level.text">{{ level.value }}</b> {{ level.label }}<span v-if="level.names" class="ml-2 text-foreground">{{ level.names }}</span></span>
                 <span v-if="selected.usedCount !== undefined"><b class="font-medium text-foreground">{{ selected.usedCount }}</b> datasets use it</span>
                 <InfoHint label="Properties this profile leaves out stay allowed unless a closed SHACL rule says otherwise." name="About the properties" />
               </p>
-              <ShareBar :parts="tierShares" class="mt-2" />
-              <p v-if="requiredNames" class="mt-2 text-[13px] text-muted-foreground">Required <span class="ml-2 text-foreground">{{ requiredNames }}</span></p>
+              <div class="mt-2.5 flex h-1.5 gap-0.5 overflow-hidden rounded-full" aria-hidden="true">
+                <span v-for="level in levels" :key="level.label" class="h-full min-w-1 rounded-full" :class="level.bar" :style="{ flexGrow: level.value, flexBasis: 0 }" :title="`${level.value} ${level.label}`" />
+              </div>
             </div>
+            <p v-if="selected.description" class="max-w-3xl text-sm text-muted-foreground">{{ selected.description }}</p>
             <p v-if="selected.suggestedKeywords.length" class="flex flex-wrap items-center gap-1.5 text-[13px] text-muted-foreground">Keywords <span v-for="keyword in selected.suggestedKeywords.slice(0, 6)" :key="keyword" class="chip">{{ keyword }}</span></p>
           </div>
         </div>
@@ -517,7 +514,7 @@ function constraintSummary(rule: ProfilePropertyRule): string[] {
             <div v-for="entry in entityRulesWithObligation" :key="entry.rule.id">
               <h4>
                 <button type="button" class="flex w-full items-center gap-3 px-5 py-3.5 text-left transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring" :aria-expanded="isOpen(entry.rule.id)" @click="toggleRules(entry.rule.id)">
-                  <IconTile :icon="Shapes" size="sm" />
+                  <IconTile :icon="typeIcon([entry.rule.type], entry.rule === selected.entityRules[0] && entry.rule.type.endsWith('Dataset'))" tone="aqua" size="sm" />
                   <span class="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-3">
                     <span class="type-card-title">{{ entry.rule.label || entityTypeWords(entry.rule.type) }}</span>
                     <code v-if="technical" class="hash">{{ entityTypeLabel(entry.rule.type) }}</code>
@@ -526,7 +523,7 @@ function constraintSummary(rule: ProfilePropertyRule): string[] {
                   </span>
                   <span class="flex shrink-0 items-center gap-x-4 text-[13px] tabular-nums text-muted-foreground">
                     <span class="max-sm:hidden">{{ entry.rule.propertyRules.length }} {{ entry.rule.propertyRules.length === 1 ? 'property' : 'properties' }}</span>
-                    <span class="sm:w-24" :class="OBLIGATION_TEXT[entry.obligation]">{{ PROFILE_OBLIGATION_LABELS[entry.obligation].label }}</span>
+                    <span class="sm:w-24" :class="LEVEL_TEXT[entry.obligation]">{{ PROFILE_OBLIGATION_LABELS[entry.obligation].label }}</span>
                   </span>
                   <ChevronDown class="size-4 shrink-0 text-muted-foreground transition-transform" :class="isOpen(entry.rule.id) ? 'rotate-180' : ''" aria-hidden="true" />
                 </button>
@@ -535,6 +532,7 @@ function constraintSummary(rule: ProfilePropertyRule): string[] {
               <div v-if="isOpen(entry.rule.id)" class="border-t border-border-subtle bg-muted/25">
                 <p v-if="entry.rule.description && !selected.builtIn" class="px-5 pt-3 text-[13px] leading-[18px] text-muted-foreground">{{ entry.rule.description }}</p>
                 <ul v-if="entry.rule.propertyRules.length" class="divide-y divide-border-subtle">
+                  <li class="type-label grid grid-cols-[minmax(0,14rem)_minmax(0,1fr)_7.75rem] gap-x-4 py-2 pl-16 pr-5 max-sm:hidden" aria-hidden="true"><span>Property</span><span>Value</span><span>Level</span></li>
                   <li
                     v-for="rule in byObligation(entry.rule.propertyRules)"
                     :key="rule.id"
@@ -562,7 +560,7 @@ function constraintSummary(rule: ProfilePropertyRule): string[] {
                         :title="rule.propertyUri"
                       />
                     </span>
-                    <span :class="OBLIGATION_TEXT[rule.obligation]" :title="PROFILE_OBLIGATION_LABELS[rule.obligation].help">{{ PROFILE_OBLIGATION_LABELS[rule.obligation].label }}</span>
+                    <span :class="LEVEL_TEXT[rule.obligation]" :title="PROFILE_OBLIGATION_LABELS[rule.obligation].help">{{ PROFILE_OBLIGATION_LABELS[rule.obligation].label }}</span>
                   </li>
                 </ul>
                 <EmptyState v-else compact bare :icon="ListChecks" title="No property rules" />
