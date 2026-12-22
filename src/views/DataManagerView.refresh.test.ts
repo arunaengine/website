@@ -39,7 +39,7 @@ const children = [
   'desktop/NewBucketDialog',
   'data/CreateBucketDialog',
   'data/manager/BucketSidebar',
-  'data/manager/BucketStorage',
+  'data/manager/BucketUpload',
   'data/NodePicker',
   'data/DeleteDialog',
   'data/FileDetailsDialog',
@@ -103,7 +103,7 @@ function fakeManager(nodeChoice: string | null, needsName = false) {
     references: { entries: ref([]), reload: vi.fn() },
     bucketNodeChoice: ref(nodeChoice),
     bucketList: { refresh: vi.fn() },
-    allBuckets: { reload: vi.fn(), needsName: ref(needsName) },
+    allBuckets: { reload: vi.fn(), needsName: ref(needsName), hits: ref([]) },
     loadSyncOverview: vi.fn(),
   }
   const empty = new Map<PropertyKey, unknown>()

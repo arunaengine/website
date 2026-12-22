@@ -19,6 +19,7 @@ import * as BucketPlace from '@/lib/bucketPlace'
 import * as DeviceApi from '@/lib/deviceApi'
 import { bindSource } from '@/lib/bindSource'
 import * as FormatCount from '@/lib/formatCount'
+import * as Utils from '@/lib/utils'
 import { HeadingStub } from '@/test/dataManager'
 
 const aruna = vi.hoisted(() => ({ authToken: { value: 'token' }, searchBuckets: vi.fn() }))
@@ -100,6 +101,7 @@ const RowStub = defineComponent({
     placeNode: { type: String, default: null },
     syncedWith: { type: Array, default: () => [] },
     isPublic: Boolean,
+    columns: { type: Object, default: null },
   },
   emits: ['open', 'toggle-pin'],
   setup: (props, { slots, emit }) => () =>
@@ -127,6 +129,8 @@ const RowStub = defineComponent({
           ]),
       slots.actions?.(),
       slots.handle?.(),
+      props.columns ? h('small', { 'data-testid': 'row-columns' }, `${props.bucket}: ${(props.columns as { share: number }).share}`) : null,
+      slots.menu?.(),
     ]),
 })
 const IconButtonStub = defineComponent({
@@ -177,6 +181,8 @@ const tableBuckets = {
 // Buckets the group's public role covers, and the read in place answer of each listed bucket.
 const publicBuckets = new Set<string>()
 const referencedBuckets = new Map<string, boolean | null>()
+// The stored bytes each node answered; a name without an entry is still being read.
+const storedBuckets = ref<Record<string, { bytes: number; complete: boolean } | null>>({})
 const sidebarModules = {
   vue: VueRuntime,
   '@lucide/vue': icons,
@@ -187,6 +193,13 @@ const sidebarModules = {
   '@/components/ui/Input.vue': moduleDefault(InputStub),
   '@/components/ui/Notice.vue': moduleDefault(Passthrough),
   '@/components/ui/Spinner.vue': moduleDefault(Empty),
+  '@/components/ui/EmptyState.vue': moduleDefault(defineComponent({ props: { title: String }, setup: (props) => () => h('p', props.title) })),
+  '@/components/ui/ListSkeleton.vue': moduleDefault(Empty),
+  '@/components/data/manager/BucketMenu.vue': moduleDefault(defineComponent({
+    props: { bucket: String, nodeId: String, writes: Boolean },
+    emits: ['delete'],
+    setup: (props, { emit }) => () => (props.writes ? h('button', { 'aria-label': `Delete ${props.bucket}`, onClick: () => emit('delete') }) : null),
+  })),
   '@/components/ui/IconButton.vue': moduleDefault(IconButtonStub),
   '@/components/data/BucketRow.vue': moduleDefault(RowStub),
   '@/components/data/manager/BucketOrderHandle.vue': moduleDefault(
@@ -206,7 +219,7 @@ const sidebarModules = {
   '@/components/ui/DropdownMenuLabel.vue': moduleDefault(Passthrough),
   '@/components/ui/DropdownMenuSeparator.vue': moduleDefault(Passthrough),
   '@/components/ui/DropdownMenuTrigger.vue': moduleDefault(Passthrough),
-  '@/composables/useBucketUsage': { useListedUsage: () => ({ ensure: (entries: unknown[]) => usageAsked.push(entries), partsOf: (name: string) => listedParts.get(name) ?? null, referencedOf: (name: string) => referencedBuckets.get(name) ?? null, answered: (name: string) => referencedBuckets.has(name) }) },
+  '@/composables/useBucketUsage': { useListedUsage: () => ({ ensure: (entries: unknown[]) => usageAsked.push(entries), partsOf: (name: string) => listedParts.get(name) ?? null, referencedOf: (name: string) => referencedBuckets.get(name) ?? null, storedOf: (name: string) => storedBuckets.value[name] ?? null, answered: (name: string) => referencedBuckets.has(name) || name in storedBuckets.value }) },
   '@/composables/useBucketSearch': { MIN_CHARS: 2 },
   '@/composables/useAruna': { useAruna: () => aruna },
   '@/lib/distribution': await import('@/lib/distribution'),
@@ -223,6 +236,7 @@ const sidebarModules = {
   '@/lib/deviceApi': DeviceApi,
   '@/lib/desktop': { isDesktop: () => desktopMode.on },
   '@/lib/formatCount': FormatCount,
+  '@/lib/utils': Utils,
   '@/composables/useDatabases': { useDatabases: () => ({ rows: databaseRows, ensure: () => {} }) },
   '@/composables/useTableBuckets': { useTableBuckets: () => tableBuckets },
   '@/composables/useRealmNodes': {
@@ -354,6 +368,57 @@ function field(root: Parameters<typeof content>[0]) {
   return element(root, (node) => node.props['aria-label'] === 'New bucket name')
 }
 
+describe('Buckets on the start page', () => {
+  const GIB = 1024 ** 3
+  const opened = (root: Parameters<typeof content>[0]) => nodes(root).filter((node) => String(node.props['aria-label'] ?? '').startsWith('Open ')).map((node) => content(node))
+  async function start(names: string[], more = false) {
+    nodeChoice.value = null
+    allBuckets.more.value = more
+    allBuckets.hits.value = names.map((name) => ({ bucket: name, node_id: name === 'far' ? 'node-2' : 'home', group_id: 'g1', nodes: [name === 'far' ? 'node-2' : 'home'] }))
+    const { root, errors } = await mountApp(BucketSidebar, { props: { manager: manager(), wide: true } })
+    expect(errors).toEqual([])
+    return root
+  }
+  afterEach(() => {
+    storedBuckets.value = {}
+    allBuckets.hits.value = []
+    allBuckets.more.value = false
+    groupWrites = true
+  })
+
+  it('sums only what every node reported, and compares each bucket with the largest', async () => {
+    storedBuckets.value = { small: { bytes: GIB, complete: true }, far: { bytes: 4 * GIB, complete: true } }
+    const root = await start(['small', 'far'])
+    expect(content(root)).toContain('5\u00a0GiB stored')
+    expect(content(root)).toContain('small: 0.25')
+    storedBuckets.value = { small: { bytes: GIB, complete: true }, far: null }
+    await flush()
+    expect(content(root)).toContain('At least 1\u00a0GiB stored')
+    storedBuckets.value = { small: { bytes: GIB, complete: true } }
+    await flush()
+    expect(content(root)).not.toContain('stored')
+    storedBuckets.value = { small: { bytes: GIB, complete: true } }
+    expect(content(await start(['small'], true))).toContain('At least 1\u00a0GiB stored')
+  })
+
+  it('puts the largest first on request and goes back to the order by name', async () => {
+    storedBuckets.value = { alpha: { bytes: GIB, complete: true }, far: { bytes: 4 * GIB, complete: true } }
+    const root = await start(['alpha', 'far'])
+    expect(opened(root)).toEqual(['alpha', 'far'])
+    await click(element(root, (node) => node.props.title === 'Largest first'))
+    expect(opened(root)).toEqual(['far', 'alpha'])
+    await click(element(root, (node) => node.tag === 'button' && content(node).trim() === 'Name'))
+    expect(opened(root)).toEqual(['alpha', 'far'])
+  })
+
+  it('deletes a bucket on its node from the row menu, which a viewer does not get', async () => {
+    const root = await start(['far'])
+    await click(element(root, (node) => node.props['aria-label'] === 'Delete far'))
+    expect(requestDelete).toHaveBeenLastCalledWith({ kind: 'bucket', bucket: 'far', nodeId: 'node-2', groupId: 'g1' })
+    groupWrites = false
+    expect(nodes(await start(['far'])).some((node) => node.props['aria-label'] === 'Delete far')).toBe(false)
+  })
+})
 
 describe('Bucket sidebar in the picker sheet', () => {
   it('drops its card, heads the sheet with the count and New bucket, and keeps the pin hint', async () => {

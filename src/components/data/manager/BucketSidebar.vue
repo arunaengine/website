@@ -10,10 +10,13 @@ import DropdownMenuItem from '@/components/ui/DropdownMenuItem.vue'
 import DropdownMenuLabel from '@/components/ui/DropdownMenuLabel.vue'
 import DropdownMenuSeparator from '@/components/ui/DropdownMenuSeparator.vue'
 import DropdownMenuTrigger from '@/components/ui/DropdownMenuTrigger.vue'
+import EmptyState from '@/components/ui/EmptyState.vue'
+import ListSkeleton from '@/components/ui/ListSkeleton.vue'
 import Spinner from '@/components/ui/Spinner.vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
 import DialogTitle from '@/components/ui/DialogTitle.vue'
-import BucketRow from '@/components/data/BucketRow.vue'
+import BucketRow, { type BucketColumns } from '@/components/data/BucketRow.vue'
+import BucketMenu from '@/components/data/manager/BucketMenu.vue'
 import BucketOrderHandle from '@/components/data/manager/BucketOrderHandle.vue'
 import { useBucketJobs } from '@/composables/useBucketJobs'
 import DatabaseRows from '@/components/data/manager/DatabaseRows.vue'
@@ -32,6 +35,7 @@ import type { DataManager } from '@/composables/useDataManager'
 import type { BucketSearchHit } from '@/lib/api'
 import { mergeSets, type ListedBucket } from '@/lib/distribution'
 import { isDesktop } from '@/lib/desktop'
+import { formatBytes } from '@/lib/utils'
 import { formatCount } from '@/lib/formatCount'
 import type { BindSource } from '@/lib/bindSource'
 import { folderName } from '@/lib/deviceApi'
@@ -39,11 +43,12 @@ import { placeName, placeTitle } from '@/lib/bucketPlace'
 import { isFolderBucket, isHiddenBucket } from '@/lib/workspaces'
 import { moveBucket, orderCompare } from '@/lib/bucketOrder'
 import type { BucketShortcut } from '@/composables/useBucketShortcuts'
-import { ArrowUpDown, Check, ChevronLeft, ChevronRight, FolderPlus, FolderSync, History, KeyRound, ListFilter, RotateCcw, Trash2, X, Package } from '@lucide/vue'
+import { ArrowDown, ArrowUp, ArrowUpDown, Check, ChevronLeft, ChevronRight, FolderPlus, FolderSync, History, KeyRound, ListFilter, RotateCcw, Trash2, X, Package } from '@lucide/vue'
 import { computed, nextTick, ref, useId, watch } from 'vue'
 
 // `sheet`: the list inside the bucket picker of a narrow view, without its card and header.
-const props = defineProps<{ manager: DataManager; sheet?: boolean }>()
+// `wide`: the start page of Data, where each bucket shows its node, files and size in columns.
+const props = defineProps<{ manager: DataManager; sheet?: boolean; wide?: boolean }>()
 // Aruna Desktop offers one action: link a bucket to a folder on this computer.
 const desktop = isDesktop()
 const emit = defineEmits<{
@@ -224,10 +229,21 @@ const order = useBucketOrder(selectedGroupId)
 const { names: orderNames, canSave: canOrder, reset: resetOrder } = order
 // The handles show only while the person changes the order, so a row keeps just its pin.
 const arranging = ref(false)
-const ranked = <R extends { bucket: string }>(rows: R[]) => {
-  const compare = orderCompare(orderNames.value)
-  return [...rows].sort((a, b) => compare(a.bucket, b.bucket))
+// The wide list can put the largest buckets first; without it the person's own order holds.
+const bySize = ref(false)
+const usage = useListedUsage()
+const usageNode = (nodeId: string | null) => (nodeId && !realmNodes.isLocalNode(nodeId) ? nodeId : null)
+const bytesOf = (row: Named) => usage.storedOf(row.bucket, usageNode(row.nodeId ?? null))?.bytes ?? -1
+// Ordering by hand needs the person's own order.
+function setBySize() {
+  bySize.value = true
+  arranging.value = false
 }
+const rowOrder = () => {
+  const compare = orderCompare(orderNames.value)
+  return (a: Named, b: Named) => (bySize.value ? bytesOf(b) - bytesOf(a) : 0) || compare(a.bucket, b.bucket)
+}
+const ranked = <R extends Named>(rows: R[]) => [...rows].sort(rowOrder())
 const shortcutNode = (hit: ListedBucket) => (realmNodes.isLocalNode(hit.node_id) ? null : hit.node_id)
 type AllRow = { key: string; bucket: string; nodeId: string | null; hit: ListedBucket | null; pinned: boolean }
 const allRows = computed<AllRow[]>(() => {
@@ -328,8 +344,8 @@ function listPlace(nodeId: string | null): RowPlace {
 type Named = { bucket: string; nodeId?: string | null }
 const byName = (a: Named, b: Named) => a.bucket.localeCompare(b.bucket) || (a.nodeId ?? '').localeCompare(b.nodeId ?? '')
 function sectioned<R extends Named>(rows: R[], pinned: (row: R) => boolean): { label: string; rows: R[] }[] {
-  const compare = orderCompare(orderNames.value)
-  const sorted = (part: R[]) => part.sort((a, b) => compare(a.bucket, b.bucket) || byName(a, b))
+  const compare = rowOrder()
+  const sorted = (part: R[]) => part.sort((a, b) => compare(a, b) || byName(a, b))
   const pins = sorted(rows.filter(pinned))
   const rest = sorted(rows.filter((row) => !pinned(row)))
   return [{ label: 'Pinned', rows: pins }, { label: '', rows: rest }].filter((section) => section.rows.length)
@@ -389,8 +405,6 @@ const dropClass = (key: string, bucket: string) =>
   dropKey.value === key && dragging.value?.bucket !== bucket ? 'bg-chosen' : dragging.value?.bucket === bucket ? 'opacity-50' : ''
 
 // Each shown row names its files and size once its node answered.
-const usage = useListedUsage()
-const usageNode = (nodeId: string | null) => (nodeId && !realmNodes.isLocalNode(nodeId) ? nodeId : null)
 watch(
   () => (searchList.value ? shownRows.value.map((row) => ({ bucket: row.bucket, nodeId: usageNode(rowNodeId(row)) })) : shownEntries.value.map((entry) => ({ bucket: entry.bucket, nodeId: usageNode(entry.nodeId ?? null) }))),
   (entries) => usage.ensure(entries),
@@ -402,10 +416,35 @@ const usageCandidates = computed(() =>
     : searchList.value ? pageSlice.value.map((row) => ({ bucket: row.bucket, nodeId: usageNode(rowNodeId(row)) }))
       : nodeBuckets.value.map((entry) => ({ bucket: entry.bucket, nodeId: usageNode(entry.nodeId ?? null) })))
 watch(usageCandidates, (entries) => usage.ensure(entries), { immediate: true })
+// The wide list compares and sums every listed bucket, so it reads them all. The whole group is
+// kept while a name is typed or a filter is on.
+const measured = ref<Named[]>([])
+watch([all.hits, sidebarBuckets, searchList, bucketNameFilter, () => props.wide], () => {
+  if (!props.wide || bucketNameFilter.value.trim()) return
+  measured.value = searchList.value
+    ? all.hits.value.filter((hit) => hit.group_id === selectedGroupId.value).map((hit) => ({ bucket: hit.bucket, nodeId: usageNode(hit.node_id) }))
+    : sidebarBuckets.value.map((entry) => ({ bucket: entry.bucket, nodeId: usageNode(entry.nodeId ?? null) }))
+}, { immediate: true })
+const isTable = (row: Named) => tableBuckets.kindOf(row.bucket, selectedGroupId.value, row.nodeId ?? null) === 'table'
+watch(measured, (rows) => usage.ensure(rows.map((row) => ({ bucket: row.bucket, nodeId: row.nodeId ?? null }))), { immediate: true })
+const largest = computed(() => Math.max(1, ...measured.value.map(bytesOf)))
+function columnsOf(name: string, nodeId: string | null): BucketColumns | undefined {
+  if (!props.wide) return undefined
+  return { share: Math.max(0, bytesOf({ bucket: name, nodeId })) / largest.value, reading: !usage.answered(name, usageNode(nodeId)) }
+}
+// The sum is the whole only when every bucket is listed and every node counted its own.
+const storedSum = computed(() => {
+  const rows = measured.value
+  if (!props.wide || !rows.length || rows.some((row) => !usage.answered(row.bucket, row.nodeId ?? null))) return ''
+  const counted = rows.filter((row) => !isTable(row)).map((row) => usage.storedOf(row.bucket, row.nodeId ?? null))
+  const whole = !(searchList.value && (all.more.value || all.failedNodes.value)) && counted.every((stored) => stored?.complete)
+  return `${whole ? '' : 'At least '}${formatBytes(counted.reduce((bytes, stored) => bytes + (stored?.bytes ?? 0), 0))}`
+})
 const checkingUsage = computed(() => usageCandidates.value.some((entry) => !usage.answered(entry.bucket, entry.nodeId)))
 // Arrow keys move through the shown rows of this group, then of other groups.
 const listId = `bucket-results-${useId()}`
-const listClass = 'pb-1'
+const rowClass = computed(() => (props.wide ? 'col-span-full grid grid-cols-subgrid' : ''))
+const listClass = computed(() => (props.wide && !databaseMode.value ? 'grid grid-cols-[auto_minmax(12rem,1fr)_auto_minmax(0,10rem)_4.5rem_minmax(7rem,16rem)_minmax(6rem,auto)_auto] gap-x-4 pb-2' : 'pb-1'))
 // While the nodes have more pages or one did not answer, the count is a lower bound.
 const bucketCount = computed(() => searchList.value
   ? `${formatCount(allRows.value.length)}${all.more.value || all.failedNodes.value ? '+' : ''}`
@@ -475,7 +514,7 @@ const hitSource = (hit: BucketSearchHit) => (desktop ? bindSourceFor(hit.bucket,
       <Button v-if="mayCreate" variant="outline" size="sm" data-tour="bucket-create" @click="emit('new-bucket')"><FolderPlus class="h-4 w-4" /> New bucket</Button>
     </div>
     <div data-tour="bucket-list" :class="sheet ? '' : 'surface'" :aria-busy="bucketsRefreshing">
-      <div class="sticky top-0 z-10 flex items-center gap-2 px-3 pb-2 pt-3" :class="sheet ? 'bg-background' : ''">
+      <div class="flex items-center gap-2" :class="wide ? 'border-b border-border-subtle px-5 py-2.5' : ['sticky top-0 z-10 px-3 pb-2 pt-3', sheet ? 'bg-background' : '']">
         <Input
           v-model="bucketNameFilter"
           placeholder="Find a bucket"
@@ -484,13 +523,14 @@ const hitSource = (hit: BucketSearchHit) => (desktop ? bindSourceFor(hit.bucket,
           aria-autocomplete="list"
           :aria-controls="`${listId}-group ${listId}-other`"
           :aria-expanded="openers.length > 0"
-          class="h-8 min-w-0 flex-1 text-xs"
+          class="h-8 min-w-0 text-xs"
+          :class="wide ? 'w-72 flex-none' : 'flex-1'"
           @keydown="onKeydown"
         />
         <DropdownMenu>
           <DropdownMenuTrigger as-child>
-            <Button variant="outline" size="icon" class="h-8 w-8 shrink-0" :class="activeFilters.length ? 'border-chosen-edge bg-chosen text-primary' : ''" :title="filterLabel" :aria-label="filterLabel">
-              <ListFilter class="h-4 w-4" />
+            <Button variant="outline" :size="wide ? 'sm' : 'icon'" class="h-8 shrink-0" :class="[wide ? '' : 'w-8', activeFilters.length ? 'border-chosen-edge bg-chosen text-primary' : '']" :title="filterLabel" :aria-label="filterLabel">
+              <ListFilter class="h-4 w-4" /><template v-if="wide">Filter</template>
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" class="w-60">
@@ -558,13 +598,14 @@ const hitSource = (hit: BucketSearchHit) => (desktop ? bindSourceFor(hit.bucket,
             </template>
             <template v-if="canOrder">
               <DropdownMenuSeparator />
-              <DropdownMenuItem v-if="!arranging" class="max-md:hidden" @click="arranging = true"><ArrowUpDown class="h-3.5 w-3.5" /> Change order</DropdownMenuItem>
+              <DropdownMenuItem v-if="!arranging" class="max-md:hidden" @click="() => { arranging = true; bySize = false }"><ArrowUpDown class="h-3.5 w-3.5" /> Change order</DropdownMenuItem>
               <DropdownMenuItem v-if="orderNames.length" @click="resetOrder"><RotateCcw class="h-3.5 w-3.5" /> Reset order</DropdownMenuItem>
             </template>
           </DropdownMenuContent>
         </DropdownMenu>
+        <span v-if="storedSum" class="ml-auto text-[13px] tabular-nums text-muted-foreground">{{ storedSum }} stored</span>
       </div>
-      <div v-if="activeFilters.length" class="flex flex-wrap items-center gap-1.5 px-3.5 pt-2">
+      <div v-if="activeFilters.length" class="flex flex-wrap items-center gap-1.5 pt-2" :class="wide ? 'px-5' : 'px-3.5'">
         <Button
           v-for="filter in activeFilters"
           :key="filter.key"
@@ -579,7 +620,7 @@ const hitSource = (hit: BucketSearchHit) => (desktop ? bindSourceFor(hit.bucket,
         <button type="button" class="ml-auto text-xs text-primary hover:underline" @click="clearFilters">Clear</button>
       </div>
       <p class="sr-only" aria-live="polite">{{ orderNote }}</p>
-      <div v-if="arranging && canOrder" class="flex items-center justify-between gap-2 px-3.5 pb-1 text-xs text-muted-foreground max-md:hidden">
+      <div v-if="arranging && canOrder" class="flex items-center justify-between gap-2 pb-1 text-xs text-muted-foreground max-md:hidden" :class="wide ? 'px-5 pt-2' : 'px-3.5'">
         Drag a bucket to its place
         <Button variant="outline" size="sm" class="h-7" @click="arranging = false">Done</Button>
       </div>
@@ -588,17 +629,24 @@ const hitSource = (hit: BucketSearchHit) => (desktop ? bindSourceFor(hit.bucket,
         <DatabaseRows ref="databaseRows" :filter="bucketNameFilter" :active="bucket" :highlighted="activeIndex" @open="(name, nodeId) => openBucketOn(name, nodeId)" />
       </ul>
       <template v-else-if="searchList">
-        <Spinner v-if="all.loading.value && !all.hits.value.length" show-label label="Loading buckets…" class="px-3 py-4" />
+        <ListSkeleton v-if="wide && all.loading.value && !all.hits.value.length" bare :rows="4" />
+        <Spinner v-else-if="all.loading.value && !all.hits.value.length" show-label label="Loading buckets…" class="px-3 py-4" />
         <p v-else-if="all.error.value" class="px-3 py-3 text-xs text-destructive">{{ all.error.value }}</p>
         <ul v-else-if="pageRows.length" :id="`${listId}-group`" role="listbox" :class="listClass">
+          <li v-if="wide" role="presentation" class="type-label col-span-full grid h-9 grid-cols-subgrid items-center border-b border-border-subtle px-5" :class="allSections.length && allSections[0].label ? '' : 'mb-2'">
+            <button type="button" class="col-span-3 inline-flex items-center gap-1 text-left hover:text-foreground" :aria-pressed="!bySize" @click="bySize = false">Name <ArrowUp v-if="!bySize && !orderNames.length" class="size-3" aria-hidden="true" /></button>
+            <span>Node</span>
+            <span class="text-right">Files</span>
+            <button type="button" class="col-span-2 inline-flex items-center gap-1 text-left hover:text-foreground" :aria-pressed="bySize" title="Largest first" @click="setBySize">Size <ArrowDown v-if="bySize" class="size-3" aria-hidden="true" /></button>
+          </li>
           <template v-for="section in allSections" :key="section.label">
-            <li v-if="section.label" role="presentation" class="px-3.5 pb-1 pt-3 text-xs font-medium text-muted-foreground">{{ section.label }}</li>
-            <li v-else-if="allSections.length > 1" role="presentation" class="mx-3.5 my-2 border-t border-border-subtle" />
+            <li v-if="section.label" role="presentation" class="pb-1 pt-3 text-xs font-medium text-muted-foreground" :class="wide ? 'col-span-full px-5' : 'px-3.5'">{{ section.label }}</li>
+            <li v-else-if="allSections.length > 1" role="presentation" class="my-2 border-t border-border-subtle" :class="wide ? 'col-span-full mx-5' : 'mx-3.5'" />
             <li
               v-for="(row, index) in section.rows"
               :key="row.key"
               role="presentation"
-              :class="dropClass(row.key, row.bucket)"
+              :class="[rowClass, dropClass(row.key, row.bucket)]"
               @dragover="dragOver($event, section.label, row.key)"
               @drop="dropOn($event, section.label, section.rows, index)"
             >
@@ -609,6 +657,7 @@ const hitSource = (hit: BucketSearchHit) => (desktop ? bindSourceFor(hit.bucket,
                 :table="rowTable(row)"
                 :is-public="rowPublic(row.bucket, row.hit.node_id)"
                 :parts="usage.partsOf(row.bucket, usageNode(row.hit.node_id))"
+                :columns="columnsOf(row.bucket, row.hit.node_id)"
                 :pinned="row.pinned"
                 option
                 :highlighted="rowIndex(row) === activeIndex"
@@ -622,7 +671,18 @@ const hitSource = (hit: BucketSearchHit) => (desktop ? bindSourceFor(hit.bucket,
                 @open="openRow(row)"
                 @toggle-pin="shortcuts.togglePin(row.bucket, row.nodeId)"
               >
-                <template #link>
+                <template v-if="wide" #menu>
+                  <BucketMenu
+                    :bucket="row.bucket"
+                    :node-id="usageNode(row.hit.node_id)"
+                    :group-id="selectedGroupId"
+                    :writes="mayCreate"
+                    :linkable="Boolean(hitSource(row.hit)) && !linkedTo(row.hit.node_id, row.bucket)"
+                    @link="emitSync(hitSource(row.hit))"
+                    @delete="requestDelete({ kind: 'bucket', bucket: row.bucket, nodeId: usageNode(row.hit.node_id), groupId: selectedGroupId })"
+                  />
+                </template>
+                <template v-if="!wide" #link>
                   <IconButton v-if="hitSource(row.hit)" :label="`Link a local folder to ${row.bucket}…`" side="right" class="size-6" @click="emitSync(hitSource(row.hit))">
                     <FolderSync class="h-3 w-3" />
                   </IconButton>
@@ -645,6 +705,7 @@ const hitSource = (hit: BucketSearchHit) => (desktop ? bindSourceFor(hit.bucket,
                 :table="rowTable(row)"
                 :is-public="rowPublic(row.bucket, row.nodeId)"
                 :parts="usage.partsOf(row.bucket, usageNode(row.nodeId))"
+                :columns="columnsOf(row.bucket, row.nodeId)"
                 pinned
                 option
                 :highlighted="rowIndex(row) === activeIndex"
@@ -653,6 +714,15 @@ const hitSource = (hit: BucketSearchHit) => (desktop ? bindSourceFor(hit.bucket,
                 @open="openRow(row)"
                 @toggle-pin="shortcuts.togglePin(row.bucket, row.nodeId)"
               >
+                <template v-if="wide" #menu>
+                  <BucketMenu
+                    :bucket="row.bucket"
+                    :node-id="row.nodeId"
+                    :group-id="selectedGroupId"
+                    :writes="mayCreate"
+                    @delete="requestDelete({ kind: 'bucket', bucket: row.bucket, nodeId: row.nodeId, groupId: selectedGroupId })"
+                  />
+                </template>
                 <template v-if="canOrder && arranging" #handle>
                   <BucketOrderHandle
                     :bucket="row.bucket"
@@ -666,7 +736,8 @@ const hitSource = (hit: BucketSearchHit) => (desktop ? bindSourceFor(hit.bucket,
             </li>
           </template>
         </ul>
-        <p v-else-if="!all.loading.value && !checkingUsage" class="px-3 py-4 text-xs text-muted-foreground">
+        <EmptyState v-else-if="wide && !all.loading.value && !activeFilters.length && !bucketNameFilter.trim()" bare :icon="Package" title="No buckets yet" />
+        <p v-else-if="!all.loading.value && !checkingUsage" class="py-4 text-muted-foreground" :class="wide ? 'px-5 text-sm' : 'px-3 text-xs'">
           {{ !activeFilters.length ? 'No buckets found.' : inPlaceOn && hasNextPage ? 'No bucket on this page matches.' : 'No bucket matches.' }}
           <button v-if="activeFilters.length" type="button" class="text-primary hover:underline" @click="clearFilters">Clear filters</button>
         </p>
@@ -677,7 +748,7 @@ const hitSource = (hit: BucketSearchHit) => (desktop ? bindSourceFor(hit.bucket,
           {{ all.failedNodes.value }} {{ all.failedNodes.value === 1 ? 'node' : 'nodes' }} did not answer.
           <button type="button" class="text-primary hover:underline" @click="all.reload()">Retry</button>
         </p>
-        <div v-if="page > 1 || hasNextPage" class="flex items-center justify-between gap-2 border-t border-border-subtle px-3.5 py-2 text-xs tabular-nums text-muted-foreground">
+        <div v-if="page > 1 || hasNextPage" class="flex items-center justify-between gap-2 border-t border-border-subtle py-2 text-xs tabular-nums text-muted-foreground" :class="wide ? 'px-5' : 'px-3.5'">
           <span>{{ pageRange }}</span>
           <span class="flex gap-1">
             <IconButton label="Previous page" variant="outline" size="icon" class="h-7 w-7" :disabled="page <= 1 || all.loading.value" @click="page--">
@@ -690,7 +761,8 @@ const hitSource = (hit: BucketSearchHit) => (desktop ? bindSourceFor(hit.bucket,
         </div>
       </template>
       <template v-else>
-        <Spinner v-if="bucketsLoading" show-label label="Loading buckets…" class="px-3 py-4" />
+        <ListSkeleton v-if="wide && bucketsLoading" bare :rows="4" />
+        <Spinner v-else-if="bucketsLoading" show-label label="Loading buckets…" class="px-3 py-4" />
         <Notice v-else-if="bucketsError && bucketsAuthError" tone="warning" class="m-3">
           <p>The temporary S3 session was rejected. Close it, then explicitly open this node and group again.</p>
           <p class="mt-1 break-all font-mono text-xs">{{ bucketsError }}</p>
@@ -701,14 +773,20 @@ const hitSource = (hit: BucketSearchHit) => (desktop ? bindSourceFor(hit.bucket,
           <!-- A failed revalidation keeps the last good list and reports itself above it. -->
           <p v-if="bucketsError" class="border-b border-border-subtle px-3 py-2 text-xs text-destructive">{{ bucketsError }}</p>
           <ul v-if="shownEntries.length" :id="`${listId}-group`" role="listbox" :class="listClass">
+            <li v-if="wide" role="presentation" class="type-label col-span-full grid h-9 grid-cols-subgrid items-center border-b border-border-subtle px-5" :class="nodeSections.length && nodeSections[0].label ? '' : 'mb-2'">
+              <button type="button" class="col-span-3 inline-flex items-center gap-1 text-left hover:text-foreground" :aria-pressed="!bySize" @click="bySize = false">Name <ArrowUp v-if="!bySize && !orderNames.length" class="size-3" aria-hidden="true" /></button>
+              <span>Node</span>
+              <span class="text-right">Files</span>
+              <button type="button" class="col-span-2 inline-flex items-center gap-1 text-left hover:text-foreground" :aria-pressed="bySize" title="Largest first" @click="setBySize">Size <ArrowDown v-if="bySize" class="size-3" aria-hidden="true" /></button>
+            </li>
             <template v-for="section in nodeSections" :key="section.label">
-              <li v-if="section.label" role="presentation" class="px-3.5 pb-1 pt-3 text-xs font-medium text-muted-foreground">{{ section.label }}</li>
-              <li v-else-if="nodeSections.length > 1" role="presentation" class="mx-3.5 my-2 border-t border-border-subtle" />
+              <li v-if="section.label" role="presentation" class="pb-1 pt-3 text-xs font-medium text-muted-foreground" :class="wide ? 'col-span-full px-5' : 'px-3.5'">{{ section.label }}</li>
+              <li v-else-if="nodeSections.length > 1" role="presentation" class="my-2 border-t border-border-subtle" :class="wide ? 'col-span-full mx-5' : 'mx-3.5'" />
               <li
                 v-for="(entry, index) in section.rows"
                 :key="entryKey(entry)"
                 role="presentation"
-                :class="dropClass(entryKey(entry), entry.bucket)"
+                :class="[rowClass, dropClass(entryKey(entry), entry.bucket)]"
                 @dragover="dragOver($event, section.label, entryKey(entry))"
                 @drop="dropOn($event, section.label, section.rows, index)"
               >
@@ -718,6 +796,7 @@ const hitSource = (hit: BucketSearchHit) => (desktop ? bindSourceFor(hit.bucket,
                   :database="Boolean(databaseOf(entry.bucket, entry.nodeId ?? null))"
                   :is-public="rowPublic(entry.bucket, entry.nodeId ?? null)"
                   :parts="usage.partsOf(entry.bucket, usageNode(entry.nodeId ?? null))"
+                  :columns="columnsOf(entry.bucket, entry.nodeId ?? null)"
                   :highlighted="entryIndex(entry) === activeIndex"
                   :node-id="entry.nodeId"
                   :pinned="entry.pinned"
@@ -725,12 +804,23 @@ const hitSource = (hit: BucketSearchHit) => (desktop ? bindSourceFor(hit.bucket,
                   :synced-with="syncByBucket.get(syncKeyFor(entry.nodeId, entry.bucket))?.partners ?? []"
                   :job="jobOf(entry.bucket, entry.nodeId)"
                   :active="entry.bucket === bucket && (entry.nodeId ?? null) === remoteNodeId"
-                  v-bind="listPlace(entry.nodeId ?? null)"
+                  v-bind="wide ? rowPlace(entry.nodeId ?? null) : listPlace(entry.nodeId ?? null)"
                   :linked-to="linkedTo(entry.nodeId ?? null, entry.bucket)"
                   @open="openBucketOn(entry.bucket, entry.nodeId)"
                   @toggle-pin="shortcuts.togglePin(entry.bucket, entry.nodeId)"
                 >
-                  <template #link>
+                  <template v-if="wide" #menu>
+                    <BucketMenu
+                      :bucket="entry.bucket"
+                      :node-id="entry.nodeId ?? null"
+                      :group-id="selectedGroupId"
+                      :writes="mayCreate"
+                      :linkable="Boolean(bindSourceFor(entry.bucket, entry.nodeId ?? null, selectedGroupId)) && !linkedTo(entry.nodeId ?? null, entry.bucket)"
+                      @link="emitSync(bindSourceFor(entry.bucket, entry.nodeId ?? null, selectedGroupId))"
+                      @delete="requestDelete({ kind: 'bucket', bucket: entry.bucket, nodeId: entry.nodeId, groupId: selectedGroupId })"
+                    />
+                  </template>
+                  <template v-if="!wide" #link>
                     <IconButton
                       v-if="bindSourceFor(entry.bucket, entry.nodeId ?? null, selectedGroupId)"
                       :label="`Link a local folder to ${entry.bucket}…`"
@@ -740,7 +830,7 @@ const hitSource = (hit: BucketSearchHit) => (desktop ? bindSourceFor(hit.bucket,
                       <FolderSync class="h-3 w-3" />
                     </IconButton>
                   </template>
-                  <template #actions>
+                  <template v-if="!wide" #actions>
                     <IconButton
                       label="Delete bucket…"
                       class="text-muted-foreground hover:text-destructive"
@@ -763,7 +853,8 @@ const hitSource = (hit: BucketSearchHit) => (desktop ? bindSourceFor(hit.bucket,
               </li>
             </template>
           </ul>
-          <p v-else-if="!checkingUsage" class="px-3 py-4 text-xs text-muted-foreground">{{ activeFilters.length ? 'No bucket matches.' : 'No buckets in this group yet.' }}</p>
+          <EmptyState v-else-if="wide && !activeFilters.length && !bucketNameFilter.trim()" bare :icon="Package" title="No buckets yet" />
+          <p v-else-if="!checkingUsage" class="py-4 text-muted-foreground" :class="wide ? 'px-5 text-sm' : 'px-3 text-xs'">{{ activeFilters.length ? 'No bucket matches.' : 'No buckets in this group yet.' }}</p>
           <div v-if="recentBuckets.length" class="border-t border-border-subtle py-1">
             <p class="flex items-center gap-1.5 px-3 pb-1 pt-2 text-xs font-medium text-muted-foreground">
               <History class="h-3.5 w-3.5 shrink-0" />
