@@ -330,12 +330,12 @@ watch(
             </thead>
             <tbody>
               <tr v-for="node in snapshots.nodes" :key="node.node_id">
-                <td class="font-medium [&_span]:text-sm">
+                <td class="font-medium max-sm:pr-5!">
                   <div class="flex items-center gap-3">
                     <IconTile :icon="Server" size="sm" />
                     <div class="min-w-0 max-sm:flex-1">
                       <div class="flex flex-wrap items-center justify-between gap-x-2">
-                        <NodeLabel :node-id="node.node_id" />
+                        <NodeLabel :node-id="node.node_id" class="[&_span]:text-sm" />
                         <span class="flex gap-1 sm:hidden"><Badge v-for="state in nodeStates(node)" :key="state.word" state :variant="state.look">{{ state.word }}</Badge></span>
                       </div>
                       <p class="font-normal type-secondary sm:hidden">{{ nodeLine(node) }}</p>
@@ -471,9 +471,9 @@ watch(
         <section id="compute-overrides" class="scroll-mt-24">
           <div class="flex min-h-14 items-center gap-3 px-5 py-3">
             <IconTile :icon="Users" size="sm" />
-            <h4 class="min-w-0 flex-1 text-sm font-medium text-foreground"><span class="flex items-center gap-1.5">Group overrides <InfoHint label="An override replaces every default quota of the group." name="About group overrides" /></span></h4>
-            <span v-if="!draft.group_quotas.length" class="type-secondary max-sm:hidden">None</span>
-            <Button size="sm" variant="outline" @click="addGroupQuota"><Plus class="h-3.5 w-3.5" /> Add override</Button>
+            <h4 class="min-w-0 text-sm font-medium text-foreground max-sm:flex-1 sm:mr-3 sm:w-60"><span class="flex items-center gap-1.5">Group overrides <InfoHint label="An override replaces every default quota of the group." name="About group overrides" /></span></h4>
+            <span v-if="!draft.group_quotas.length" class="flex-1 type-secondary max-sm:hidden">None</span>
+            <Button size="sm" variant="outline" class="ml-auto" @click="addGroupQuota"><Plus class="h-3.5 w-3.5" /> Add override</Button>
           </div>
           <SettingsFold v-for="(entry, index) in draft.group_quotas" :key="index" class="border-t border-border-subtle" :title="entry.group_id ? groupName(entry.group_id) : `Override ${index + 1}`" :icon="Users" :summary="quotaSummary(entry.quota)" :start-open="addedQuota === index">
             <div class="flex items-center justify-between gap-2 px-5 pt-4">

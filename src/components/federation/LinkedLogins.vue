@@ -53,12 +53,12 @@ function linkHere() {
   <div class="border-t border-border-subtle first:border-t-0">
     <div class="flex min-h-14 flex-wrap items-center gap-x-3 gap-y-2 px-5 py-3">
       <IconTile :icon="Globe" size="sm" />
-      <span class="flex min-w-0 flex-1 items-center gap-2 text-sm font-medium text-foreground">Other realms <InfoHint v-if="logins.length" label="Removing a sign-in ends its open sessions." name="About sign-ins from other realms" /></span>
+      <span class="flex min-w-0 items-center gap-2 text-sm font-medium text-foreground sm:mr-3 sm:w-60">Other realms <InfoHint v-if="logins.length" label="Removing a sign-in ends its open sessions." name="About sign-ins from other realms" /></span>
       <template v-if="foreign">
-        <span class="type-secondary">Have an account here too? Sign in to link it.</span>
+        <span class="flex-1 basis-56 type-secondary">Have an account here too? Sign in to link it.</span>
         <Button size="sm" variant="outline" @click="linkHere">Link to my account here</Button>
       </template>
-      <span v-else-if="!logins.length" class="type-secondary">None</span>
+      <span v-else-if="!logins.length" class="flex-1 type-secondary">None</span>
     </div>
     <ul v-if="!foreign && logins.length" class="divide-y divide-border-subtle border-t border-border-subtle">
       <li v-for="entry in logins" :key="entry.login" class="flex flex-wrap items-center gap-3 px-5 py-3">
