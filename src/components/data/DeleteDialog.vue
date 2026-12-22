@@ -206,12 +206,18 @@ const options = computed<DeletionOption[]>(() => {
 // Namespaces a table bucket still holds; see the read below.
 const liveNamespaces = ref<string[]>([])
 
+// Permanent deletion is left out once the node said this session may not run it and another outcome is open.
+const offered = computed(() => {
+  const open = options.value.filter((option) => !option.disabledReason)
+  return canPurge.value === false && open.length ? open : options.value
+})
+
 const selected = computed(
   () => options.value.find((option) => option.id === selectedId.value) ?? options.value[0] ?? null,
 )
 
 const nodeName = computed(() =>
-  request.value?.nodeId ? realmNodes.displayName(request.value.nodeId) : 'this node',
+  request.value?.nodeId ? realmNodes.displayName(request.value.nodeId) : realmNodes.displayName(realmNodes.localNodeId.value),
 )
 // The heading follows the chosen outcome: not every outcome is a delete.
 const title = computed(() => {
@@ -724,7 +730,7 @@ onUnmounted(() => {
         <fieldset class="space-y-2" :disabled="busy || finished">
           <legend class="font-medium text-foreground">What should happen</legend>
           <label
-            v-for="option in options"
+            v-for="option in offered"
             :key="option.id"
             class="flex cursor-pointer gap-2 rounded-md border px-3 py-2"
             :class="option.disabledReason ? 'border-border bg-muted/30' : 'border-border'"
@@ -813,19 +819,19 @@ onUnmounted(() => {
         />
 
         <section v-if="request.kind === 'selection' && selected?.id === 'delete-permanently'" class="space-y-1 rounded-md border border-border px-3 py-2">
-          <h4 class="font-medium text-foreground">Per-entry inventory</h4>
+          <h4 class="font-medium text-foreground">What the selection holds</h4>
           <dl class="grid grid-cols-2 gap-x-4 gap-y-1 text-muted-foreground">
-            <dt>Current heads</dt>
+            <dt>Files</dt>
             <dd class="text-right font-mono text-foreground">{{ selection.inventory.value.current_heads }}</dd>
-            <dt>Noncurrent versions</dt>
+            <dt>Older versions</dt>
             <dd class="text-right font-mono text-foreground">{{ selection.inventory.value.noncurrent_versions }}</dd>
-            <dt>Delete markers</dt>
+            <dt>Deletion marks</dt>
             <dd class="text-right font-mono text-foreground">{{ selection.inventory.value.delete_markers }}</dd>
-            <dt>Open multipart uploads</dt>
+            <dt>Unfinished uploads</dt>
             <dd class="text-right font-mono text-foreground">{{ selection.inventory.value.open_multipart_uploads }}</dd>
           </dl>
           <p v-if="!selection.inventory.value.complete" class="text-amber-800 dark:text-amber-300">
-            One or more inventories are incomplete or unavailable. Totals may be more than shown.
+            Not every entry could be counted. There may be more than shown.
           </p>
           <p v-if="tooMany" class="text-destructive">
             That is more than {{ MAX_SELECTION_PURGE }} entries. Delete the folder instead, or select fewer.
@@ -837,7 +843,7 @@ onUnmounted(() => {
             </ul>
           </div>
           <div v-if="selection.scopeErrors.value.length" class="text-destructive">
-            <p class="font-medium">Preflight failures</p>
+            <p class="font-medium">These could not be checked</p>
             <ul class="space-y-1 pl-4">
               <li v-for="failure in selection.scopeErrors.value" :key="failure.key" class="list-disc break-all">
                 <span class="font-mono">{{ failure.key }}</span>: {{ failure.message }}

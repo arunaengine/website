@@ -36,11 +36,11 @@ const syncRows = computed(() =>
 
 function inventoryRows(preflight: StorageDeletionPreflight) {
   return [
-    { label: 'Current heads', value: preflight.counts.current_heads },
-    { label: 'Noncurrent versions', value: preflight.counts.noncurrent_versions },
-    { label: 'Delete markers', value: preflight.counts.delete_markers },
-    { label: 'Open multipart uploads', value: preflight.counts.open_multipart_uploads },
-  ]
+    { label: 'Files', value: preflight.counts.current_heads },
+    { label: 'Older versions', value: preflight.counts.noncurrent_versions },
+    { label: 'Deletion marks', value: preflight.counts.delete_markers },
+    { label: 'Unfinished uploads', value: preflight.counts.open_multipart_uploads },
+  ].filter((row, index) => !index || row.value)
 }
 </script>
 
@@ -50,7 +50,7 @@ function inventoryRows(preflight: StorageDeletionPreflight) {
 
     <template v-else-if="props.preflight">
       <section class="space-y-2 rounded-md border border-border px-3 py-2">
-        <h4 class="font-medium text-foreground">Preflight inventory</h4>
+        <h4 class="font-medium text-foreground">What this holds</h4>
         <dl class="grid grid-cols-2 gap-x-4 gap-y-1 text-muted-foreground">
           <div v-for="row in inventoryRows(props.preflight)" :key="row.label" class="contents">
             <dt>{{ row.label }}</dt>
@@ -58,27 +58,21 @@ function inventoryRows(preflight: StorageDeletionPreflight) {
           </div>
         </dl>
         <p v-if="!props.preflight.counts.complete" class="text-amber-800 dark:text-amber-300">
-          This inventory is truncated. Total items may be more than shown.
+          Not everything was counted. There may be more than shown.
         </p>
         <p v-if="props.preflight.truncation.versions_truncated" class="text-muted-foreground">
-          The version and delete-marker inventory has another page.
+          There are more versions and deletion marks than counted here.
         </p>
         <p v-if="props.preflight.truncation.multipart_uploads_truncated" class="text-muted-foreground">
-          The multipart-upload inventory has another page.
+          There are more unfinished uploads than counted here.
         </p>
         <p v-if="props.preflight.counts.open_multipart_uploads > 0" class="text-muted-foreground">
-          Open multipart uploads in this scope are aborted first.
+          Unfinished uploads are stopped first.
         </p>
       </section>
 
-      <section class="space-y-1 rounded-md border border-border px-3 py-2">
-        <h4 class="font-medium text-foreground">Permissions</h4>
-        <p>Read inventory: <span class="font-medium">{{ props.preflight.permissions.read ? 'Allowed' : 'Not allowed' }}</span></p>
-        <p>Delete permanently: <span class="font-medium">{{ props.preflight.permissions.purge ? 'Allowed' : 'Not allowed' }}</span></p>
-        <p v-if="!props.preflight.permissions.purge" class="text-destructive">
-          You can inspect this scope but you may not delete it permanently.
-        </p>
-      </section>
+      <p v-if="!props.preflight.permissions.read" class="text-muted-foreground">You may not read what this holds, so the counts may be too low.</p>
+      <p v-if="!props.preflight.permissions.purge" class="text-muted-foreground">You may delete this, but not delete it permanently.</p>
 
       <Notice
         v-if="props.showSyncRemoval && props.preflight.sync_relationships_apply_to_bucket_delete"
@@ -105,7 +99,7 @@ function inventoryRows(preflight: StorageDeletionPreflight) {
       :selection="props.selection"
     />
 
-    <section aria-label="Source bindings" class="space-y-1 rounded-md border border-border px-3 py-2">
+    <section v-if="props.sourceStatus !== 'loaded' || props.sourceCount" aria-label="Source bindings" class="space-y-1 rounded-md border border-border px-3 py-2">
       <h4 class="font-medium text-foreground">Source bindings</h4>
       <Spinner v-if="props.sourceStatus === 'loading'" show-label label="Checking source bindings…" />
       <Notice v-else-if="props.sourceStatus === 'error'" tone="warning">
@@ -119,7 +113,6 @@ function inventoryRows(preflight: StorageDeletionPreflight) {
       <p v-else-if="props.sourceCount" class="text-amber-800 dark:text-amber-300">
         {{ props.sourceCount }} source binding{{ props.sourceCount === 1 ? '' : 's' }} apply to this scope. Deletion does not detach source bindings.
       </p>
-      <p v-else class="text-muted-foreground">No source bindings were found for this scope.</p>
     </section>
 
     <section

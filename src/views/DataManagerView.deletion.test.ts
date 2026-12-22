@@ -92,10 +92,10 @@ const allowed = { canWrite: true, canPurge: true }
 describe('Data Manager version-aware deletion', () => {
   it('renders the bounded preflight counts, truncation, permissions, and bucket sync side effect', () => {
     for (const label of [
-      'Current heads',
-      'Noncurrent versions',
-      'Delete markers',
-      'Open multipart uploads',
+      'Files',
+      'Older versions',
+      'Deletion marks',
+      'Unfinished uploads',
     ]) {
       expect(impactSource).toContain(label)
     }
@@ -226,9 +226,8 @@ describe('Data Manager version-aware deletion', () => {
     )
     expect(sourceBindings).toContain("props.sourceStatus === 'error'")
     expect(sourceBindings).toContain('Source-binding lookup failed.')
-    expect(sourceBindings.indexOf('Source-binding lookup failed.')).toBeLessThan(
-      sourceBindings.indexOf('No source bindings were found for this scope.'),
-    )
+    // Only a finished lookup without bindings leaves the part out; a failed or unknown one shows.
+    expect(impact.template).toContain("v-if=\"props.sourceStatus !== 'loaded' || props.sourceCount\" aria-label=\"Source bindings\"")
   })
 
   it('keeps warnings advisory and gates only the typed name and the version', () => {
@@ -535,7 +534,7 @@ const deleteDialogComponent = compileClientComponent(
       useAruna: () => ({ authToken: ref('token'), sessionEpoch: ref(1) }),
     },
     '@/lib/connectivity': { OFFLINE_WRITE_HINT: 'offline', useConnectivity: () => ({ writesDisabled: ref(false) }) },
-    '@/composables/useRealmNodes': { useRealmNodes: () => ({ displayName: (id: string) => id }) },
+    '@/composables/useRealmNodes': { useRealmNodes: () => ({ localNodeId: ref('node-local'), displayName: (id: string) => id }) },
     '@/composables/useGroupSelection': { activeGroupId: ref('g1') },
     '@/composables/useTableBuckets': { useTableBuckets: () => ({ ensureBucket: () => {}, kindOf: () => 'ordinary' }) },
     '@/composables/useStagingReferences': {
