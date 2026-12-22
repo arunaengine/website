@@ -60,6 +60,8 @@ const dayOf = (value: string) => value.replace(/^(\d{4}-\d{2}-\d{2})T.*$/, '$1')
 function ruleFor(property: string) {
   return shapeRule(props.shape, property)
 }
+// The node takes no dataset without these, also where the chosen profile leaves them open.
+const requiredBy = (property: string) => (props.profileId && props.shape && ruleFor(property)?.obligation !== 'MUST' ? 'Required by Aruna' : 'Required')
 
 // A field says what it misses once it was edited or left, or once a save was tried; a fresh form
 // shows no red error before that. Recommendations show at once.
@@ -100,7 +102,7 @@ function addKeyword() {
   <div>
     <div class="divide-y divide-border-subtle" :class="ROW_LIST">
       <div :class="ROW_GRID" data-field="name" data-tutorial="dataset-name">
-        <label :class="ROW_LABEL" for="root-name">Name <span class="text-xs font-normal text-muted-foreground">Required</span></label>
+        <label :class="ROW_LABEL" for="root-name">Name <span class="text-xs font-normal text-muted-foreground">{{ requiredBy('name') }}</span></label>
         <div :class="ROW_VALUE">
           <Input
             id="root-name"
@@ -116,7 +118,7 @@ function addKeyword() {
       </div>
 
       <div :class="ROW_GRID" data-field="description" data-tutorial="dataset-description">
-        <label :class="ROW_LABEL" for="root-description">Description <span class="text-xs font-normal text-muted-foreground">Required</span></label>
+        <label :class="ROW_LABEL" for="root-description">Description <span class="text-xs font-normal text-muted-foreground">{{ requiredBy('description') }}</span></label>
         <div :class="ROW_VALUE">
           <Textarea
             id="root-description"
@@ -149,7 +151,7 @@ function addKeyword() {
       </div>
 
       <div :class="ROW_GRID" data-field="datePublished">
-        <label :class="ROW_LABEL" for="root-date">Date published <span class="text-xs font-normal text-muted-foreground">Required</span></label>
+        <label :class="ROW_LABEL" for="root-date">Date published <span class="text-xs font-normal text-muted-foreground">{{ requiredBy('datePublished') }}</span></label>
         <div :class="ROW_VALUE">
           <DateField
             id="root-date"

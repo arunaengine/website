@@ -134,12 +134,12 @@ describe('IssueDrawer', () => {
       { key: 'root:license', severity: 'warning' as const, message: 'State a license.', entityId: './', property: 'license' },
     ]
     const mounted = await mountApp(IssueDrawer, { props: { draft: Editor.newDraft(), issues, calm: true, onJump: (...args: unknown[]) => jumps.push(args) } })
-    await click(button(mounted.root, '1 required'))
+    await click(button(mounted.root, '1 missing'))
     expect(content(mounted.root)).toContain('State a license.')
     await click(button(mounted.root, 'Go to Name'))
     expect(jumps.splice(0)).toEqual([['./', 'root:name']])
 
-    await click(button(mounted.root, '1 required'))
+    await click(button(mounted.root, '1 missing'))
     await click(nodes(mounted.root).find((node) => node.tag === 'button' && content(node).includes('The dataset needs a name.'))!)
 
     expect(jumps).toEqual([['./', 'root:name']])

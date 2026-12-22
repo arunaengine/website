@@ -117,17 +117,17 @@ describe('PidWithdraw', () => {
     await flush()
 
     const rendered = content(mounted.root)
-    expect(rendered).toContain('Administration')
+    expect(rendered).toContain('Persistent ID')
     expect(rendered).toContain(PID)
     expect(rendered).toContain('Active')
-    expect(button(mounted.root, 'Withdraw PID')).toBeDefined()
+    expect(button(mounted.root, 'Withdraw ID')).toBeDefined()
     mounted.app.unmount()
   })
 
   it('confirms on the identifier and a reason', async () => {
     const mounted = await mount()
     await flush()
-    await click(button(mounted.root, 'Withdraw PID'))
+    await click(button(mounted.root, 'Withdraw ID'))
     const confirm = () => button(mounted.root, 'Withdraw permanently')
 
     expect(confirm().props.disabled).toBe(true)

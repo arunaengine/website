@@ -2,7 +2,6 @@
 import { formatBinary } from '@/lib/utils'
 import ObjectIcon from '@/components/data/ObjectIcon.vue'
 import { computed, ref, watch } from 'vue'
-import Badge from '@/components/ui/Badge.vue'
 import Button from '@/components/ui/Button.vue'
 import Input from '@/components/ui/Input.vue'
 import AddEntityDialog from './AddEntityDialog.vue'
@@ -81,7 +80,7 @@ const groups = computed(() => {
 function countFor(entityId: string): { count: number; blocking: boolean; words: string } | null {
   const own = props.issues.filter((issue) => issue.entityId === entityId)
   const required = own.filter((issue) => issue.severity === 'error').length
-  if (required) return { count: required, blocking: true, words: required === 1 ? '1 required field left' : `${required} required fields left` }
+  if (required) return { count: required, blocking: true, words: `${required} missing` }
   return own.length ? { count: own.length, blocking: false, words: own.length === 1 ? '1 suggestion' : `${own.length} suggestions` } : null
 }
 
@@ -149,15 +148,11 @@ function pick(entityId: string) {
                   </span>
                 </span>
                 <!-- The bar at the bottom counts what a new dataset itself still needs. -->
-                <Badge
+                <span
                   v-if="countFor(entity.id) && !(calm && group.key === 'root')"
-                  :variant="countFor(entity.id)!.blocking ? (calm ? 'secondary' : 'destructive') : 'secondary'"
-                  size="sm"
-                  :title="countFor(entity.id)!.words"
-                  :aria-label="countFor(entity.id)!.words"
-                >
-                  {{ countFor(entity.id)!.count }}
-                </Badge>
+                  class="shrink-0 whitespace-nowrap text-xs"
+                  :class="countFor(entity.id)!.blocking && !calm ? 'font-medium text-status-failed' : 'text-muted-foreground'"
+                >{{ countFor(entity.id)!.words }}</span>
               </button>
             </li>
           </ul>

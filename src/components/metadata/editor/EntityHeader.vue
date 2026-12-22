@@ -35,7 +35,7 @@ import { matchRorByName } from '@/lib/lookup/ror'
 import { copyToClipboard, spaced, truncateMiddle } from '@/lib/utils'
 import type { LookupHit } from '@/lib/lookup/types'
 import type { VocabIndex } from '@/lib/profiles/vocabulary'
-import { Copy, Ellipsis, FileJson2, Pencil, Plus, Search, Trash2, X } from '@lucide/vue'
+import { Copy, Ellipsis, Info, Pencil, Plus, Search, Trash2, X } from '@lucide/vue'
 
 const props = defineProps<{ draft: CrateDraft; entity: DraftEntity; vocab: VocabIndex | null }>()
 const emit = defineEmits<{
@@ -126,7 +126,7 @@ function applyRor() {
 <template>
   <header class="mb-3 space-y-1.5">
     <div class="page-actions flex min-h-8 min-w-0 items-center gap-2.5">
-      <IconTile :icon="group === 'root' ? FileJson2 : entityIcon(entity, false)" size="xs" />
+      <IconTile :icon="group === 'root' ? Info : entityIcon(entity, false)" size="xs" />
       <h2 class="type-section-title min-w-0 flex-1 break-words">
         {{ group === 'root' ? 'General' : displayName(entity) }}
       </h2>

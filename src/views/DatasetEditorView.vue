@@ -74,7 +74,7 @@ import {
 } from '@/lib/crate/editor'
 import { addFilePart } from '@/lib/crate/references'
 import { looksLikePart } from '@/lib/linkedPart'
-import { Braces, Ellipsis, FileJson2, PenLine, Plus, Save, Sparkles, Waypoints, X } from '@lucide/vue'
+import { Braces, ChartNetwork, Ellipsis, FileJson2, PenLine, Plus, Save, Sparkles, X } from '@lucide/vue'
 
 // The graph carries Vue Flow and dagre; only the Graph tab pays for them.
 const CrateGraph = defineAsyncComponent(() => import('@/components/metadata/CrateGraph.vue'))
@@ -1042,7 +1042,7 @@ async function save(anyway = false) {
                 :aria-selected="tab === pane"
                 @click="void switchTab(pane)"
               >
-                <component :is="{ editor: PenLine, graph: Waypoints, json: Braces }[pane]" class="size-4 max-sm:hidden" aria-hidden="true" />
+                <component :is="{ editor: PenLine, graph: ChartNetwork, json: Braces }[pane]" class="size-4 max-sm:hidden" aria-hidden="true" />
                 {{ { editor: 'Editor', graph: 'Graph', json: 'JSON-LD' }[pane] }}
               </button>
             </div>
