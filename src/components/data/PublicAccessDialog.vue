@@ -3,7 +3,7 @@
 // editing the group's "public" role; the change lands as one role replacement.
 import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
-import { Globe, Lock } from '@lucide/vue'
+import { Globe, Users } from '@lucide/vue'
 import Badge from '@/components/ui/Badge.vue'
 import Button from '@/components/ui/Button.vue'
 import CopyButton from '@/components/ui/CopyButton.vue'
@@ -65,7 +65,7 @@ const rows = computed(() => {
   })
 })
 
-// Without the group's roles every row is unknown, never private.
+// Without the group's roles every row is unknown, never group only.
 const known = computed(() => Boolean(props.access.detail.value))
 const anyPrivate = computed(() => known.value && rows.value.some((row) => !row.isPublic))
 const anyRemovable = computed(() => rows.value.some((row) => row.removable))
@@ -131,12 +131,12 @@ async function apply(action: 'grant' | 'revoke') {
             <div class="flex items-center justify-between gap-3">
               <span class="min-w-0 break-all">{{ row.label }}</span>
               <Badge v-if="!known" variant="secondary" size="sm" class="shrink-0">
-                {{ access.loading.value ? 'checking' : 'unknown' }}
+                {{ access.loading.value ? 'Checking' : 'Unknown' }}
               </Badge>
               <Badge v-else :variant="row.isPublic ? 'success' : 'secondary'" size="sm" class="shrink-0">
                 <Globe v-if="row.isPublic" class="mr-0.5 size-3" aria-hidden="true" />
-                <Lock v-else class="mr-0.5 size-3" aria-hidden="true" />
-                {{ row.isPublic ? 'public' : 'private' }}
+                <Users v-else class="mr-0.5 size-3" aria-hidden="true" />
+                {{ row.isPublic ? 'Public' : 'Group only' }}
               </Badge>
             </div>
             <p v-if="row.inherited.length" class="text-xs text-muted-foreground">

@@ -136,7 +136,7 @@ function addKeyword() {
       </div>
 
       <div :class="ROW_GRID" data-field="conformsTo" data-tutorial="dataset-profile">
-        <span :class="ROW_LABEL">Profile <InfoHint label="The profile decides which fields a dataset needs, and checks them. Private profiles of other groups are not listed." name="About Profile" /></span>
+        <span :class="ROW_LABEL">Profile <InfoHint label="The profile decides which fields a dataset needs, and checks them. Group-only profiles of other groups are not listed." name="About Profile" /></span>
         <div :class="ROW_VALUE">
           <SearchableSelect
             :model-value="profileId"

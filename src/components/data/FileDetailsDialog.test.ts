@@ -483,7 +483,7 @@ describe('file details public access', () => {
   it('shows the state and opens the public access dialog', async () => {
     filePublic.value = false
     const { root } = await mount('general')
-    expect(content(root)).toContain('Private')
+    expect(content(root)).toContain('Group only')
     expect(content(root)).not.toContain('public access dialog')
 
     expect(nodes(root).some((node) => String(node.props['data-copy'] ?? '').startsWith('https://'))).toBe(false)
@@ -507,18 +507,18 @@ describe('file details public access', () => {
     }
   })
 
-  it('shows neither public nor private before the roles are known', async () => {
+  it('shows neither public nor group only before the roles are known', async () => {
     accessDetail.value = null
     accessLoading.value = true
     try {
       const { root } = await mount('general')
       expect(element(root, (node) => node.props.label === 'Checking public access')).toBeTruthy()
-      expect(content(root)).not.toContain('Private')
+      expect(content(root)).not.toContain('Group only')
 
       accessLoading.value = false
       const failed = content((await mount('general')).root)
       expect(failed).toContain('Unknown')
-      expect(failed).not.toContain('Private')
+      expect(failed).not.toContain('Group only')
     } finally {
       accessDetail.value = { group_id: 'g-1' }
       accessLoading.value = false

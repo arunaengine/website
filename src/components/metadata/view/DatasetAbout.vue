@@ -16,7 +16,7 @@ import { useAruna } from '@/composables/useAruna'
 import type { DatasetViewState } from '@/composables/useDatasetView'
 import { ABOUT_KEYS, aboutFacts } from '@/lib/datasetAbout'
 import { isHttpUrl, truncateMiddle } from '@/lib/utils'
-import { AlignLeft, CalendarDays, ChevronDown, ChevronUp, Globe, HardDrive, Link2, ListChecks, Lock, MapPin, Scale, Tag, Users } from '@lucide/vue'
+import { AlignLeft, CalendarDays, ChevronDown, ChevronUp, Globe, HardDrive, Link2, ListChecks, MapPin, Scale, Tag, Users } from '@lucide/vue'
 
 const props = defineProps<{ state: DatasetViewState }>()
 const emit = defineEmits<{ (e: 'open', id: string): void; (e: 'persistent-id', address: string | null): void }>()
@@ -78,7 +78,7 @@ const places = computed(() => {
         </FactTile>
         <FactTile :icon="ListChecks" label="Profile"><ProfileSummary :state="state" /></FactTile>
         <!-- Until it is known who can read the dataset, nothing is said about it. -->
-        <FactTile v-if="fetchedSummary" :icon="fetchedSummary.public ? Globe : Lock" label="Access" class="max-sm:[&:nth-child(odd):last-child]:col-span-2">{{ fetchedSummary.public ? 'Public' : 'Group only' }}</FactTile>
+        <FactTile v-if="fetchedSummary" :icon="fetchedSummary.public ? Globe : Users" label="Access" class="max-sm:[&:nth-child(odd):last-child]:col-span-2">{{ fetchedSummary.public ? 'Public' : 'Group only' }}</FactTile>
       </dl>
 
       <dl class="space-y-5">

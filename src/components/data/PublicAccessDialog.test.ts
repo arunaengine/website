@@ -88,12 +88,12 @@ const FILE: PublicAccessLib.PublicTarget = { kind: 'file', bucket: 'reef', key: 
 const FOLDER: PublicAccessLib.PublicTarget = { kind: 'folder', bucket: 'reef', key: 'raw/' }
 
 describe('public access dialog', () => {
-  it('grants read to private targets through the group role', async () => {
+  it('grants read to group-only targets through the group role', async () => {
     const access = fakeAccess([])
     const { root, closed, changed } = await render(access, [FILE, FOLDER])
 
     expect(content(root)).toContain('the file raw/reads.fastq')
-    expect(content(root)).toContain('private')
+    expect(content(root)).toContain('Group only')
     expect(content(root)).toContain('created when needed')
     expect(nodes(root).some((node) => node.props['data-copy'])).toBe(false)
     expect(button(root, 'Remove public access').props.disabled).toBe(true)
@@ -110,7 +110,7 @@ describe('public access dialog', () => {
     const access = fakeAccess([`${ROOT}/reef/raw/**`])
     const { root } = await render(access, [FILE])
 
-    expect(content(root)).toContain('public')
+    expect(content(root)).toContain('Public')
     expect(content(root)).toContain('Through the rule on reef/raw/')
     expect(button(root, 'Make public').props.disabled).toBe(true)
     const copy = element(root, (node) => Boolean(node.props['data-copy']))
@@ -146,8 +146,8 @@ describe('public access dialog', () => {
     access.error.value = 'node unreachable'
     const { root } = await render(access, [FILE])
 
-    expect(content(root)).toContain('unknown')
-    expect(content(root)).not.toContain('private')
+    expect(content(root)).toContain('Unknown')
+    expect(content(root)).not.toContain('Group only')
     expect(button(root, 'Make public').props.disabled).toBe(true)
   })
 

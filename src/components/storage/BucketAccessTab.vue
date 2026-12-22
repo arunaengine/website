@@ -13,7 +13,7 @@ import { usePagedList } from '@/composables/usePagedList'
 import { usePublicAccess } from '@/composables/usePublicAccess'
 import { rulesInBucket, targetLabel, type PublicRule, type PublicTarget } from '@/lib/publicAccess'
 import { errorMessage, formatNumber } from '@/lib/utils'
-import { Globe, Lock, Users } from '@lucide/vue'
+import { Globe, Users } from '@lucide/vue'
 
 const props = defineProps<{ bucket: string; groupId: string | null; nodeId: string | null }>()
 
@@ -54,7 +54,7 @@ async function removeRule(entry: PublicRule) {
           </Button>
         </template>
       </SettingRow>
-      <SettingRow label="Everyone" :icon="publicRules.length ? Globe : Lock" :tone="publicRules.length ? 'warn' : undefined">
+      <SettingRow label="Everyone" :icon="Globe" :tone="publicRules.length ? 'warn' : undefined">
         <Skeleton v-if="access.loading.value && !access.detail.value" class="h-3.5 w-32" />
         <template v-else-if="access.error.value">The group's roles could not be loaded: {{ access.error.value }}</template>
         <span v-else-if="publicRules.length" class="text-status-warn">{{ publicRules.length }} public {{ publicRules.length === 1 ? 'rule' : 'rules' }}, readable without signing in</span>

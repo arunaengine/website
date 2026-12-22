@@ -26,7 +26,7 @@ import { provideProfileFormBridge } from '@/composables/useAssistantProfileForm'
 import { createProfileFormBridge } from '@/lib/profileFormBridge'
 import { computed, inject, nextTick, ref, watch } from 'vue'
 import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
-import { ArrowLeft, ArrowRight, CheckCircle2, CircleDashed, FileUp, FolderOutput, KeyRound, Lock, Plus } from '@lucide/vue'
+import { ArrowLeft, ArrowRight, CheckCircle2, CircleDashed, FileUp, FolderOutput, KeyRound, Plus, Users } from '@lucide/vue'
 import { useAruna } from '@/composables/useAruna'
 import { activeGroupId } from '@/composables/useGroupSelection'
 import { useWorkflowGroups } from '@/composables/useWorkflowCatalog'
@@ -523,7 +523,7 @@ async function submit() {
 
         <!-- Group only: nothing is uploaded, so there is no bucket to choose. -->
         <p v-if="!builder.isPublic" class="flex items-center gap-3 text-sm text-foreground">
-          <IconTile :icon="Lock" size="sm" /> Files stay inside the group profile
+          <IconTile :icon="Users" size="sm" /> Files stay inside the group profile
         </p>
 
         <!-- Public, but nothing to publish with yet; the blocker list above says why. -->

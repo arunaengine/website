@@ -57,7 +57,7 @@ import { stateVariant } from '@/lib/stateBadge'
 import { cn, formatBinary, formatDateTime, relativeTime, urlSegments } from '@/lib/utils'
 import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
-import { ArrowLeftRight, CalendarDays, Download, Eye, FileText, FolderOpen, Globe, HardDrive, History as HistoryIcon, ListTree, NotebookPen, Table2, Info, Lock, Users } from '@lucide/vue'
+import { ArrowLeftRight, CalendarDays, Download, Eye, FileText, FolderOpen, Globe, HardDrive, History as HistoryIcon, ListTree, NotebookPen, Table2, Info, Users } from '@lucide/vue'
 
 const props = defineProps<{
   open: boolean
@@ -228,7 +228,7 @@ const sourceLink = computed(() => {
   return from?.originNodeId ? { name: 'status', query: { node: from.originNodeId } } : null
 })
 const filePublic = computed(() => access.isPublic(props.nodeId ?? null, fileTarget.value))
-// Without the group's roles the state is unknown, never private.
+// Without the group's roles the state is unknown, never group only.
 const accessKnown = computed(() => Boolean(access.detail.value))
 const publicOpen = ref(false)
 const fileUrl = computed(() => {
@@ -360,7 +360,7 @@ const generalItems = computed<Detail[]>(() => [
   ...details.value.filter((detail) => detail.value),
   ...identifierRows.value.map((row) => ({ key: row.key, label: row.label, value: '' })),
   ...(!props.folder && pinnedVersion.value ? [{ key: 'version', label: pinnedVersion.value ? 'Selected version' : 'Current version', value: currentVersion.value ?? '' }] : []),
-  ...(props.groupId ? [{ key: 'access', label: 'Access', value: '', icon: !accessKnown.value ? Users : filePublic.value ? Globe : Lock }] : []),
+  ...(props.groupId ? [{ key: 'access', label: 'Access', value: '', icon: accessKnown.value && filePublic.value ? Globe : Users }] : []),
 ])
 </script>
 
@@ -444,9 +444,8 @@ const generalItems = computed<Detail[]>(() => [
       </TabsList>
 
       <TabsContent value="general" class="mt-5">
-        <!-- The access button stands at the end of the card, under the facts on a phone. -->
-        <div class="surface flex flex-wrap items-end gap-x-6 gap-y-4 p-5">
-        <DetailList :items="generalItems" class="min-w-0 flex-1 basis-72 grid-cols-2 max-sm:[&>:has(button)]:col-span-2">
+        <div class="surface p-5">
+        <DetailList :items="generalItems" class="grid-cols-2 max-sm:[&>:has(button)]:col-span-2">
           <template #version>
             <span class="flex min-w-0 items-center gap-1">
               <Spinner v-if="headBusy" label="Loading the file details" />
@@ -472,16 +471,19 @@ const generalItems = computed<Detail[]>(() => [
               <RouterLink v-if="row.dataset" :to="{ name: 'dataset', params: { id: row.dataset } }" class="text-primary hover:underline">Open the dataset</RouterLink>
             </span>
           </template>
+          <!-- The button stands on the line of its value, so both cards keep the same columns. -->
           <template #access>
-            <Spinner v-if="!accessKnown && access.loading.value" label="Checking public access" />
-            <template v-else>{{ accessKnown ? (filePublic ? 'Public' : 'Private') : 'Unknown' }}</template>
+            <span class="flex items-center justify-between gap-4">
+              <Spinner v-if="!accessKnown && access.loading.value" label="Checking public access" />
+              <span v-else>{{ accessKnown ? (filePublic ? 'Public' : 'Group only') : 'Unknown' }}</span>
+              <Button variant="outline" size="sm" class="-my-1.5" @click="publicOpen = true"><Users class="h-3.5 w-3.5" /> Manage access</Button>
+            </span>
             <span v-if="fileUrl" class="mt-1 flex min-w-0 items-center gap-1">
               <a :href="fileUrl" target="_blank" rel="noopener noreferrer" class="min-w-0 truncate font-mono text-xs text-primary hover:underline" :title="fileUrl">{{ fileUrl }}</a>
               <CopyButton :value="fileUrl" label="Copy the public link" />
             </span>
           </template>
         </DetailList>
-        <Button v-if="props.groupId" variant="outline" size="sm" class="max-sm:w-full" @click="publicOpen = true"><Users class="h-3.5 w-3.5" /> Manage access</Button>
         </div>
         <div v-if="syncRows.length" class="mt-4 border-t border-border-subtle pt-3 text-xs">
           <div class="flex items-center gap-2">
