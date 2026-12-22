@@ -10,7 +10,7 @@ const files = (readdirSync(root, { recursive: true }) as string[])
   .map((file) => ({ file, text: readFileSync(join(root, file), 'utf8') }))
 
 const ICONS: Record<string, string> = {
-  Bucket: 'Package', Buckets: 'Package', Files: 'Files', Dataset: 'FileJson2', Datasets: 'FileJson2',
+  About: 'AlignLeft', Bucket: 'Package', Buckets: 'Package', Files: 'Files', Dataset: 'FileJson2', Datasets: 'FileJson2',
   Profile: 'ListChecks', Profiles: 'ListChecks', Runs: 'Workflow', 'Recent runs': 'Workflow', 'Run records': 'Workflow',
   Workflow: 'GitBranch', Workflows: 'GitBranch', 'Tool run': 'Wrench', Notebook: 'NotebookPen', Notebooks: 'NotebookPen',
   Applet: 'AppWindow', Applets: 'AppWindow', 'System jobs': 'ListTodo', Provenance: 'Waypoints',

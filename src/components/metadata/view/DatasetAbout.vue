@@ -16,7 +16,7 @@ import { useAruna } from '@/composables/useAruna'
 import type { DatasetViewState } from '@/composables/useDatasetView'
 import { ABOUT_KEYS, aboutFacts } from '@/lib/datasetAbout'
 import { isHttpUrl, truncateMiddle } from '@/lib/utils'
-import { CalendarDays, ChevronDown, ChevronUp, Globe, HardDrive, Info, Link2, ListChecks, Lock, MapPin, Scale, Tag, Users } from '@lucide/vue'
+import { AlignLeft, CalendarDays, ChevronDown, ChevronUp, Globe, HardDrive, Link2, ListChecks, Lock, MapPin, Scale, Tag, Users } from '@lucide/vue'
 
 const props = defineProps<{ state: DatasetViewState }>()
 const emit = defineEmits<{ (e: 'open', id: string): void; (e: 'persistent-id', address: string | null): void }>()
@@ -51,7 +51,7 @@ const places = computed(() => {
 
 <template>
   <section aria-labelledby="about-heading">
-    <SectionHeading id="about-heading" title="About" :icon="Info" />
+    <SectionHeading id="about-heading" title="About" :icon="AlignLeft" />
     <div class="surface p-5">
       <div v-if="current?.description" class="mb-5">
         <p ref="description" class="max-w-[90ch] whitespace-pre-line text-[15px] leading-6" :class="expanded ? '' : 'line-clamp-3'">{{ current.description }}</p>

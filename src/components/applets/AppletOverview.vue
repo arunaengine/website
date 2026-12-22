@@ -20,7 +20,7 @@ import { grantLines } from '@/lib/applets/grants'
 import { servingText } from '@/lib/applets/outcome'
 import { appletNote, appletState } from '@/lib/applets/states'
 import { formatDateTime, truncateMiddle } from '@/lib/utils'
-import { CircleCheck, ClipboardCheck, Clock, Info, Pencil, ShieldCheck, Undo2 } from '@lucide/vue'
+import { AlignLeft, CircleCheck, ClipboardCheck, Clock, Pencil, ShieldCheck, Undo2 } from '@lucide/vue'
 import { useWorkspace } from './workspace'
 import RequestDialog from './versions/RequestDialog.vue'
 import ReviewDialog from './versions/ReviewDialog.vue'
@@ -116,7 +116,7 @@ async function withdraw() {
 
     <div class="grid gap-6 xl:grid-cols-2">
       <section>
-        <SectionHeading title="About" :icon="Info" />
+        <SectionHeading title="About" :icon="AlignLeft" />
         <div class="surface p-5">
           <DetailList :items="about">
             <template #state>
