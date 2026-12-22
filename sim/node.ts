@@ -3,6 +3,7 @@
 import { appletRoutes } from './applets/routes'
 import { standInPage } from './applets/work'
 import { standInHost } from './applets/gateway'
+import addresses from './applets/addresses.js?raw'
 import { accountRoutes } from './areas/account'
 import { adminRoutes } from './areas/admin'
 import { assistantRoutes } from './areas/assistant'
@@ -88,6 +89,7 @@ export function createSimulation(options: SimulationOptions): Simulation {
     if (path === '/__sim' || path === '/__sim/' || path === '/__sim/state.json') return handleControl(state, router, request)
     if (path.startsWith('/__sim/desktop')) return handleDesktop(state, request, url)
     if (path.startsWith('/__sim/idp/')) return handleIdentity(state, request, path.slice('/__sim/idp'.length))
+    if (path === '/__sim/applets/addresses.js') return new Response(addresses, { headers: { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-store' } })
     if (path.startsWith('/__sim/applets/')) return standInPage(state, path, url.origin) ?? new Response('Not found', { status: 404 })
     if (path.startsWith('/__sim/hosts/')) return standInHost(state, url)
     if (path === '/api-docs/openapi.json') return json(apiDocument(router.table(), url.origin))

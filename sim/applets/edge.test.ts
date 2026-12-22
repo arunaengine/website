@@ -40,4 +40,13 @@ describe('the applet edge of the simulated node', () => {
     sim.state.scenario.offlineNode = 'n1'
     expect((await page(sim, 'submit-reads.apps.example.org')).headers.get('x-sim-drop')).toBe('1')
   })
+
+  it('serves the own files of a live web app, and nothing it does not hold', async () => {
+    const { sim } = clockedSimulation()
+    const first = await page(sim, 'soil-atlas.apps.example.org')
+    expect(first.headers.get('Content-Security-Policy')).toContain("script-src 'self'")
+    expect(await first.text()).toContain('<title>Soil atlas</title>')
+    expect((await page(sim, 'soil-atlas.apps.example.org', '/app.js')).headers.get('Content-Type')).toBe('text/javascript')
+    expect((await page(sim, 'soil-atlas.apps.example.org', '/secret.txt')).status).toBe(404)
+  })
 })

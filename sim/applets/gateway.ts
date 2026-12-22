@@ -69,6 +69,10 @@ export function standInHost(state: SimState, url: URL): Response {
     const node = state.world.nodes.find((entry) => entry.id === applet.hostNode) ?? state.world.nodes[0]!
     const serving = servingOf({ state, node, origin: url.origin } as Context, applet)
     const newest = Math.max(0, ...applet.versions.filter((entry) => entry.state === 'private').map((entry) => entry.version))
+    // A preview of files the node holds goes on to that version's own page.
+    if (pending.preview && serving === 'preview' && applet.versions.some((entry) => entry.version === newest && entry.contents)) {
+      return new Response(null, { status: 302, headers: { Location: `/__sim/applets/${applet.id}/versions/${newest}/` } })
+    }
     const shown = pending.preview && serving === 'preview' ? `Preview of version ${newest}` : applet.live !== null ? `Version ${applet.live}` : 'No version'
     const body = `<h1 data-host-title>${escape(applet.name)}</h1><p data-host-signed>Signed in as ${escape(person?.name ?? 'someone')}</p>`
       + `<p data-host-shown>${escape(shown)}</p><p data-host-return>${escape(returnPath(url.searchParams.get('return')))}</p>`

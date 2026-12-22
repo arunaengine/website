@@ -1,5 +1,6 @@
 // Walks whole web apps as applets in the real portal against `npm run sim` in headless Chrome: the
-// starter app, a folder of one's own, folders that cannot be served, and the assistant writing files.
+// starter app, a folder of one's own, folders that cannot be served, the assistant writing files, and
+// a live app and a preview opened as a person opens them.
 // Usage: CHROME=/usr/bin/google-chrome-stable node sim/appletweb/walk.mjs http://127.0.0.1:<port> [shots folder]
 import { createRequire } from 'node:module'
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
@@ -53,6 +54,7 @@ const text = async (locator) => (await locator.first().innerText()).replace(/\s+
 const files = () => page.getByRole('list', { name: 'Files of the app' }).getByRole('listitem').allInnerTexts()
 const frame = () => page.frameLocator('[data-builder-preview] iframe')
 
+let sequenceTools = ''
 async function openBuilder() {
   await page.goto(`${base}/app/compute/applets/new`)
   await settle()
@@ -85,6 +87,7 @@ try {
     step('the preview draws the starter app in a frame without scripts', (await frame().locator('h1').first().innerText()) === 'Count a sequence' && (await page.locator('[data-builder-preview] iframe').getAttribute('sandbox')) === 'allow-same-origin')
     await shot('2-starter')
     await saveAs('Sequence tools')
+    sequenceTools = page.url()
     const source = await text(page.locator('main'))
     step('it opens at its source, with every file of the app', ['applet/index.html', 'applet/app.js', 'applet/style.css', 'applet/applet.json'].every((path) => source.includes(path)))
     await shot('3-source')
@@ -129,12 +132,33 @@ try {
     await answer('What should people see?', /^Draw the GC content/)
     const approve = page.getByRole('button', { name: 'Approve', exact: true }).filter({ visible: true }).last()
     await approve.waitFor()
-    const asked = await text(page.locator('main, [data-assistant-panel], body').last())
+    const asked = (await page.locator('body').innerText()).replace(/\s+/g, ' ')
     step('the person sees each file before it is written', asked.includes('plot.js: new') && asked.includes('index.html: changed'))
     await shot('5-assistant')
     await approve.click()
     await frame().locator('#plot').waitFor()
     step('the preview shows the app the assistant wrote', (await frame().locator('h1').first().innerText()) === 'GC content along a sequence')
+  })
+  await attempt('a live app opens and works', async () => {
+    // A person's browser: the simulation leads the addresses of applets to its own node there.
+    const own = await browser.newContext({ viewport: { width: 1440, height: 1000 }, storageState: await context.storageState() })
+    await own.addInitScript(() => Object.defineProperty(navigator, 'webdriver', { get: () => false }))
+    const person = await own.newPage()
+    await person.goto(`${base}/app/compute?tab=applets`)
+    const [app] = await Promise.all([own.waitForEvent('page'), person.getByRole('link', { name: 'Open Genome annotation in a new tab' }).click()])
+    await app.waitForLoadState()
+    await app.getByRole('link', { name: 'Result' }).click()
+    await app.getByRole('heading', { name: 'Result' }).waitFor()
+    step('Open shows the app with its pages', app.url().includes('/__sim/applets/edge/annotation.'), app.url())
+    if (shots) await app.screenshot({ path: resolve(shots, '6-live.png') })
+
+    await person.goto(sequenceTools.replace('tab=source', 'tab=versions'))
+    const [preview] = await Promise.all([own.waitForEvent('page'), person.locator('[data-version-preview]').click()])
+    await preview.getByRole('button', { name: /Continue/ }).click()
+    await preview.locator('#sequence').fill('GGCC')
+    await preview.getByRole('button', { name: 'Count' }).click()
+    step('the preview of the saved starter app runs its script', (await preview.locator('#length').innerText()) === '4' && (await preview.locator('#gc').innerText()) === '100.0%')
+    await own.close()
   })
   step('no page error and no server error', problems.length === 0, problems.join(' | '))
 } catch (error) {

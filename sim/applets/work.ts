@@ -435,7 +435,7 @@ export function standInPage(state: SimState, path: string, origin = ''): Respons
   // A released version serves its own files; a seeded one only the stand-in below.
   const file = found[3] || 'index.html'
   const stored = version.contents?.[file]
-  if (stored !== undefined) return new Response(Uint8Array.from(atob(stored), (char) => char.charCodeAt(0)), { status: 200, headers: { 'Content-Type': contentTypeOf(file) } })
+  if (stored !== undefined) return fileAnswer(file, stored)
   if (found[3]) return new Response('Not found', { status: 404 })
   const name = applet.name.replace(/[&<>"]/g, '')
   const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${name}</title></head>`
@@ -443,7 +443,10 @@ export function standInPage(state: SimState, path: string, origin = ''): Respons
   return new Response(html, { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8' } })
 }
 
-const TYPES: Record<string, string> = { html: 'text/html; charset=utf-8', css: 'text/css', js: 'text/javascript', json: 'application/json' }
+const fileAnswer = (file: string, content: string, headers: Record<string, string> = {}) =>
+  new Response(Uint8Array.from(atob(content), (char) => char.charCodeAt(0)), { status: 200, headers: { ...headers, 'Content-Type': contentTypeOf(file) } })
+
+const TYPES: Record<string, string> = { html: 'text/html; charset=utf-8', css: 'text/css', js: 'text/javascript', json: 'application/json', svg: 'image/svg+xml', png: 'image/png' }
 const contentTypeOf = (file: string) => TYPES[file.split('.').pop() ?? ''] ?? 'application/octet-stream'
 
 function edgePage(state: SimState, host: string, rest: string, origin: string): Response {
@@ -473,6 +476,10 @@ function edgePage(state: SimState, host: string, rest: string, origin: string): 
   if (!ancestors.length) headers['X-Frame-Options'] = 'DENY'
   const name = applet.name.replace(/[&<>"]/g, '')
   if (serving !== 'live') return new Response(`<!doctype html><meta charset="utf-8"><title>${name}</title><p>${name} is not served now.</p>`, { status: 503, headers: { ...headers, 'Content-Type': 'text/html; charset=utf-8' } })
+  // An applet with files of its own serves them; the others show the stand-in below.
+  const contents = applet.versions.find((entry) => entry.version === applet.live)?.contents
+  const file = rest.slice(1) || 'index.html'
+  if (contents) return file in contents ? fileAnswer(file, contents[file]!, headers) : new Response('Not found', { status: 404 })
   if (rest === '/app.js') return new Response(STAND_IN_SCRIPT, { status: 200, headers: { ...headers, 'Content-Type': 'text/javascript; charset=utf-8' } })
   const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${name}</title></head>`
     + `<body style="font:14px system-ui;margin:1.5rem"><h1 style="font-size:17px">${name}</h1><p>Version ${applet.live} on the simulated node.</p>`

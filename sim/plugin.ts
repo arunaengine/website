@@ -14,8 +14,9 @@ export function simulatedNode(): Plugin {
   return {
     name: 'aruna-simulated-node',
     apply: 'serve',
-    // The desktop shell's stand-in runs before the portal; on the web host it is an empty script.
-    transformIndexHtml: () => [{ tag: 'script', attrs: { src: '/__sim/desktop.js' }, injectTo: 'head-prepend' }],
+    // The desktop shell's stand-in runs before the portal, on the web host as an empty script; the
+    // second one leads the addresses of applets to the simulated node.
+    transformIndexHtml: () => ['/__sim/desktop.js', '/__sim/applets/addresses.js'].map((src) => ({ tag: 'script', attrs: { src }, injectTo: 'head-prepend' as const })),
     configureServer(server) {
       const printUrls = server.printUrls.bind(server)
       server.printUrls = () => {

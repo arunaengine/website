@@ -4,6 +4,7 @@ import type { AppletGrants } from '../../src/lib/api/applets'
 import { makeUlid } from '../random'
 import type { SimState } from '../state'
 import { workflowArea } from '../workflows/store'
+import { genomeAnnotation, soilAtlas } from './webapps'
 import { digestOf, fullGrants, type AppletArea, type AppletEntry, type DraftEntry, type SourceEntry, type VersionEntry } from './store'
 
 const HOUR_MS = 3_600_000
@@ -135,13 +136,12 @@ export function seedApplets(state: SimState): AppletArea {
   }, plant.id, main, 210 * DAY_MS)
 
   // Whole web apps: pages, a form and results, built from their own source by a framework.
-  const app = { ...site, 'assets/pages.js': 'v1', 'assets/results.js': 'v1', 'assets/logo.svg': 'v1' }
   const annotation = make('genome-annotation', {
     name: 'Genome annotation', slug: 'annotation', lifecycle: 'live', access: 'group_members', live: 2, grants: form,
     repository: makeUlid(now - 45 * DAY_MS, state.seed, 'repository', 'genome-annotation'),
     versions: [
-      version('genome-annotation', 1, 'approved', lena, 34 * DAY_MS, jonas, app),
-      version('genome-annotation', 2, 'approved', lena, 6 * DAY_MS, jonas, { ...app, 'assets/results.js': 'v2' }),
+      version('genome-annotation', 1, 'approved', lena, 34 * DAY_MS, jonas, site),
+      { ...version('genome-annotation', 2, 'approved', lena, 6 * DAY_MS, jonas, { ...site, 'app.js': 'v2' }), contents: genomeAnnotation() },
     ],
     revision: 8,
   }, plant.id, main, 45 * DAY_MS)
@@ -149,7 +149,7 @@ export function seedApplets(state: SimState): AppletArea {
   const atlas = make('soil-atlas', {
     name: 'Soil atlas', slug: 'soil-atlas', lifecycle: 'live', access: 'public', live: 1, createdBy: maria,
     repository: makeUlid(now - 21 * DAY_MS, state.seed, 'repository', 'soil-atlas'),
-    versions: [version('soil-atlas', 1, 'approved', maria, 8 * DAY_MS, tom, app)], revision: 4,
+    versions: [{ ...version('soil-atlas', 1, 'approved', maria, 8 * DAY_MS, tom, site), contents: soilAtlas() }], revision: 4,
   }, soil.id, main, 21 * DAY_MS)
   area.sources.set(atlas.repository!, source('soil-atlas', webApp('Soil atlas', ['Map', 'Samples', 'Compare'])))
 
