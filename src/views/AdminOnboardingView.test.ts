@@ -47,6 +47,7 @@ const TableStub = defineComponent({ props: { rows: Array }, setup: (props) => ()
 
 const AdminOnboardingView = compileClientComponent(new URL('./AdminOnboardingView.vue', import.meta.url), {
   vue: VueRuntime,
+  '@/components/settings/SectionRow.vue': { __esModule: true, default: { props: ['title'], render(): unknown { return (this as unknown as { title: string }).title } } },
   'vue-router': { RouterLink: Passthrough },
   '@lucide/vue': new Proxy({}, { get: () => Empty }),
   '@/components/dashboard/PageHeader.vue': moduleDefault(Empty),

@@ -3,13 +3,13 @@ import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import PageHeader from '@/components/dashboard/PageHeader.vue'
 import Button from '@/components/ui/Button.vue'
+import SectionRow from '@/components/settings/SectionRow.vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
 import RefreshButton from '@/components/ui/RefreshButton.vue'
 import Input from '@/components/ui/Input.vue'
 import Select from '@/components/ui/Select.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
 import ErrorPanel from '@/components/ui/ErrorPanel.vue'
-import EmptyState from '@/components/ui/EmptyState.vue'
 import WizardSteps from '@/components/onboarding/WizardSteps.vue'
 import KindSelectStep, { type KindOption } from '@/components/onboarding/KindSelectStep.vue'
 import SecretPanel from '@/components/onboarding/SecretPanel.vue'
@@ -88,13 +88,13 @@ const AUDIENCE_OPTIONS: KindOption[] = [
     value: 'realm',
     title: 'Realm node',
     icon: Server,
-    description: 'Your server hosts realm data',
+    description: 'Hosts realm data',
   },
   {
     value: 'device',
     title: 'Personal device',
     icon: Laptop,
-    description: 'Holds only your own data',
+    description: 'Your data only',
   },
 ]
 
@@ -374,7 +374,7 @@ const secretRows = computed<SecretRow[]>(() =>
               :model-value="audience"
               @update:model-value="(v) => (audience = v as WizardAudience)"
             />
-            <div class="flex items-center justify-end gap-3">
+            <div class="-mx-5 -mb-5 flex items-center justify-end gap-3 border-t border-border-subtle px-5 py-3">
               <Button :disabled="!audience" @click="currentStep = 1">
                 Continue <ArrowRight class="h-4 w-4" />
               </Button>
@@ -558,20 +558,17 @@ const secretRows = computed<SecretRow[]>(() =>
       </section>
 
       <!-- Outstanding secrets -->
-      <section aria-labelledby="onboarding-secrets-heading">
+      <SectionRow v-if="!listError && !secretRows.length" id="onboarding-secrets-heading" title="Outstanding secrets" :icon="KeyRound" info="Secrets that no node has used yet.">
+        <template #actions><RefreshButton :busy="spinning" sr-label="Reload the secrets" @click="onRefresh" /></template>
+      </SectionRow>
+      <section v-else aria-labelledby="onboarding-secrets-heading">
         <SectionHeading id="onboarding-secrets-heading" title="Outstanding secrets" :icon="KeyRound" info="Secrets that no node has used yet. Revoke one you no longer need.">
           <template #actions>
             <RefreshButton :busy="spinning" sr-label="Reload the secrets" @click="onRefresh" />
           </template>
         </SectionHeading>
-        <div :class="secretRows.length ? 'surface overflow-hidden' : ''">
+        <div class="surface overflow-hidden">
           <ErrorPanel v-if="listError" :message="listError" @retry="refreshSecrets" />
-          <EmptyState
-            v-else-if="!secretRows.length"
-            compact
-            :icon="KeyRound"
-            title="No outstanding secrets"
-          />
           <SecretsTable
             v-else
             :rows="secretRows"
