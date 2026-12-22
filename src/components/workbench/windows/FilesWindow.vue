@@ -345,7 +345,7 @@ const pieces = (text: string) => truncateMiddle(text, 24, 24).split(/(?<=\/)/)
       <Notice v-if="said" tone="success" role="status" class="mx-3 mt-2" data-files-said>{{ said }}</Notice>
 
       <div v-if="!files.links.value.length && !files.collections.value.length && !inFolder" data-files-empty>
-        <EmptyHint :icon="FolderPlus" tone="royal" title="No files linked yet" description="Link files and folders you use often. They stay in their buckets.">
+        <EmptyHint :icon="FolderPlus" title="No files linked yet" description="Link files and folders you use often. They stay in their buckets.">
           <Button v-if="win.groupId.value && !files.unreadable.value" variant="outline" size="sm" data-files-add-first @click="adding = true"><Plus class="size-4" aria-hidden="true" />Link files</Button>
           <p v-else-if="!win.groupId.value" class="text-xs text-muted-foreground">Choose a group in the top bar to add files.</p>
         </EmptyHint>
@@ -370,7 +370,7 @@ const pieces = (text: string) => truncateMiddle(text, 24, 24).split(/(?<=\/)/)
             <template v-for="entry in pageRows" :key="entry.id">
             <tr v-for="row in entry.type === 'row' ? [entry.row] : []" :key="row.id" class="border-b border-border-subtle last:border-0" :class="marked === row.id ? 'bg-primary/10' : ''" :data-files-row="row.name" :data-files-depth="entry.depth">
               <td class="py-1.5 pl-4 align-top"><input type="checkbox" class="mt-1" :checked="picked.has(row.id)" :aria-label="`Select ${row.name}`" @change="toggle(row, ($event.target as HTMLInputElement).checked)" /></td>
-              <td class="py-1.5 align-top"><component :is="icons[row.kind]" class="mt-0.5 size-4" :class="row.kind === 'file' ? 'text-teal-600 dark:text-teal-400' : 'text-primary'" aria-hidden="true" /></td>
+              <td class="py-1.5 align-top"><component :is="icons[row.kind]" class="mt-0.5 size-4" :class="row.kind === 'file' ? 'text-tone-navy' : 'text-tone-royal'" aria-hidden="true" /></td>
               <td class="min-w-0 py-1.5 pr-3 align-top">
                 <div class="flex min-w-0 items-start gap-1" :style="{ paddingLeft: `${entry.depth}rem` }">
                   <button

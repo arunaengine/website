@@ -38,14 +38,14 @@ const TILES: Record<RowThing['kind'], { icon: typeof Workflow; tone: TileTone; l
   task: { icon: Workflow, tone: 'indigo', label: 'Tool run' },
   run: { icon: GitBranch, tone: 'indigo', label: 'Workflow run' },
   start: { icon: GitBranch, tone: 'indigo', label: 'Workflow start' },
-  workflow: { icon: GitBranch, tone: 'aqua', label: 'Workflow' },
-  applet: { icon: AppWindow, tone: 'royal', label: 'Applet' },
+  workflow: { icon: GitBranch, tone: 'indigo', label: 'Workflow' },
+  applet: { icon: AppWindow, tone: 'indigo', label: 'Applet' },
   dataset: { icon: FileJson2, tone: 'aqua', label: 'Dataset' },
   file: { icon: FileText, tone: 'royal', label: 'File' },
 }
 const tile = computed(() => {
   if (!props.thing) return null
-  if (session.value) return { icon: NotebookPen, tone: 'sky' as const, label: 'Notebook session' }
+  if (session.value) return { icon: NotebookPen, tone: 'indigo' as const, label: 'Notebook session' }
   return TILES[props.thing.kind]
 })
 

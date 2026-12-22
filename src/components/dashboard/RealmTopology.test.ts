@@ -21,10 +21,10 @@ describe('realm topology', () => {
     const html = await render({ nodes, localPeerId: 'aaaa-mgmt' })
 
     for (const text of ['Giessen management', 'Management', 'Giessen storage 1', 'Storage']) expect(html).toMatch(new RegExp(`>\\s*${text}\\s*</text>`))
-    expect(html).toContain('stroke="#24A9E6" stroke-width="2"')
-    expect(html.match(/stroke="#55C4DE" stroke-width="2.5"/g)).toHaveLength(1)
+    expect(html).toContain('stroke="var(--tone-navy)" stroke-width="2"')
+    expect(html.match(/stroke="hsl\(var\(--status-running\)\)" stroke-width="2.5"/g)).toHaveLength(1)
     // The hub's own view: one connected edge, one quiet dashed edge to the node it lost.
-    expect(html.match(/stroke="#10b981" stroke-opacity="0.7"/g)).toHaveLength(2)
+    expect(html.match(/<line[^>]*stroke="hsl\(var\(--status-ok\)\)"/g)).toHaveLength(2)
     expect(html).toContain('stroke-dasharray="3 6"')
     expect(html).toContain('All nodes are in Giessen')
     expect(html).toContain('Connected')
@@ -44,10 +44,10 @@ describe('realm topology', () => {
     const html = await render({ nodes: both, localPeerId: 'aaaa-mgmt' })
 
     // Two spokes, the storage line and the legend sample.
-    expect(html.match(/stroke="#10b981" stroke-opacity="0.7"/g)).toHaveLength(4)
-    expect(html).not.toMatch(/<path[^>]*stroke="#10b981"/)
+    expect(html.match(/<line[^>]*stroke="hsl\(var\(--status-ok\)\)"/g)).toHaveLength(4)
+    expect(html).not.toMatch(/<path[^>]*stroke="hsl\(var\(--status-ok\)\)"/)
     const ring = (stroke: string) => html.match(new RegExp(`<circle cx="[^"]+" cy="([^"]+)" r="2[02]" fill="hsl\\(var\\(--card\\)\\)" stroke="${stroke}"`))
-    expect(Number(ring('#24A9E6')?.[1])).toBeLessThan(Number(ring('#55C4DE')?.[1] ?? ring('#335DC6')?.[1]))
+    expect(Number(ring('var\\(--tone-navy\\)')?.[1])).toBeLessThan(Number(ring('var\\(--mark-royal\\)')?.[1]))
   })
 
   it('leaves places to the node cards when the nodes stand apart', async () => {

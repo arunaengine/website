@@ -89,12 +89,12 @@ interface Suggestion {
   subject?: string
 }
 const prompts = computed<Suggestion[]>(() => [
-  ...(bridge.value ? [{ text: 'Explain the draft I have open.', icon: FileQuestion, tone: 'indigo' as const }] : []),
+  ...(bridge.value ? [{ text: 'Explain the draft I have open.', icon: FileQuestion, tone: 'navy' as const }] : []),
   { text: 'Help me describe a dataset I want to publish.', icon: FileJson2, tone: 'aqua' },
   ...(shown('profiles')
     ? [{ text: 'Build a metadata profile with me.', icon: ListChecks, tone: 'aqua' as const, route: { name: 'profile-new' }, subject: 'the profile form' }]
     : []),
-  { text: 'Search my realm for datasets about water quality.', icon: Search, tone: 'sky' },
+  { text: 'Search my realm for datasets about water quality.', icon: Search, tone: 'navy' },
   { text: 'Which buckets hold the most data right now?', icon: HardDrive, tone: 'royal' },
 ])
 

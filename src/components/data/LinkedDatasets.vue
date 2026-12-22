@@ -26,7 +26,7 @@ const visible = computed(() => links.state.value !== 'missing' && !(props.quietE
 
 <template>
   <section v-if="visible" :class="card ? '' : 'space-y-2 border-t border-border-subtle pt-4'">
-    <SectionHeading v-if="card" :title="heading" :icon="Link2" :info="links.state.value === 'ready' && !links.complete.value ? INCOMPLETE : undefined" />
+    <SectionHeading v-if="card" :title="heading" :icon="Link2" tone="aqua" :info="links.state.value === 'ready' && !links.complete.value ? INCOMPLETE : undefined" />
     <h3 v-else class="flex items-center gap-1.5 text-sm font-medium text-foreground">
       {{ heading }}<InfoHint v-if="links.state.value === 'ready' && !links.complete.value" :label="INCOMPLETE" name="The list may be incomplete" />
     </h3>

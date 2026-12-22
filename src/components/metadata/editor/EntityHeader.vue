@@ -127,9 +127,9 @@ function applyRor() {
 <template>
   <header class="border-b border-border-subtle px-5 py-3" :class="group === 'root' ? 'flex flex-wrap items-center gap-x-4 gap-y-2' : 'space-y-1.5'">
     <div class="flex flex-wrap items-center gap-x-2 gap-y-1" :class="group === 'root' ? 'flex-1' : ''">
-      <IconTile v-if="group === 'root'" :icon="FileJson2" tone="aqua" size="sm" class="mr-1" />
+      <IconTile v-if="group === 'root'" :icon="FileJson2" size="sm" class="mr-1" />
       <!-- The dataset itself is named by its title and its types below. -->
-      <Badge v-if="group !== 'root'" :variant="group === 'data' ? 'sky' : 'secondary'">{{ badge }}</Badge>
+      <Badge v-if="group !== 'root'" variant="secondary">{{ badge }}</Badge>
       <h2 class="min-w-0 flex-1 truncate type-card-title">
         {{ group === 'root' ? 'General' : displayName(entity) }}
       </h2>

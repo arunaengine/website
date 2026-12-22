@@ -187,13 +187,13 @@ const stages = computed(() => watchStages(watchState.value))
           <p>A device joins as a user node bound to your account. Enrolling creates a one-time code you carry to it.</p>
           <ul class="space-y-1 text-xs">
             <li class="flex items-start gap-2">
-              <Check class="mt-0.5 h-3.5 w-3.5 shrink-0 text-aruna-aqua" /> Holds only your own data
+              <Check class="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" /> Holds only your own data
             </li>
             <li class="flex items-start gap-2">
-              <Check class="mt-0.5 h-3.5 w-3.5 shrink-0 text-aruna-aqua" /> Stores no replicas for other members
+              <Check class="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" /> Stores no replicas for other members
             </li>
             <li class="flex items-start gap-2">
-              <Check class="mt-0.5 h-3.5 w-3.5 shrink-0 text-aruna-aqua" /> Routes nothing for other members
+              <Check class="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" /> Routes nothing for other members
             </li>
           </ul>
         </div>

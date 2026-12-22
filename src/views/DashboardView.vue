@@ -365,7 +365,7 @@ const pageDescription = computed(() =>
                 <span><b>{{ formatBytes(realmTotals.referenced_bytes) }}</b> referenced</span>
               </template>
             </OverviewCell>
-            <OverviewCell label="Files" :icon="Files" tone="sky" :to="{ name: 'buckets' }">
+            <OverviewCell label="Files" :icon="Files" :to="{ name: 'buckets' }">
               <template #value>{{ realmTotals ? formatCount(realmTotals.objects) : 'Unknown' }}</template>
               <span v-if="realmBucketsLine"><b>{{ realmBucketsLine.value }}</b> {{ realmBucketsLine.word }}</span>
             </OverviewCell>
@@ -374,7 +374,7 @@ const pageDescription = computed(() =>
             <OverviewCell label="Data" :icon="HardDrive">
               <template #value>{{ guestBytes !== null ? formatBytes(guestBytes) : 'Unknown' }}</template>
             </OverviewCell>
-            <OverviewCell label="Files" :icon="Files" tone="sky" :to="{ name: 'buckets' }">
+            <OverviewCell label="Files" :icon="Files" :to="{ name: 'buckets' }">
               <template #value>{{ guestObjects !== null ? formatCount(guestObjects) : 'Unknown' }}</template>
             </OverviewCell>
           </template>
@@ -385,7 +385,6 @@ const pageDescription = computed(() =>
               v-else-if="runCounts"
               label="Runs"
               :icon="Workflow"
-              tone="indigo"
               :parts="runCounts.parts"
               :to="{ name: 'compute', query: { tab: 'monitor' }, hash: '#monitor-runs' }"
               info="The runs you can see, those of the last days first."
@@ -397,7 +396,6 @@ const pageDescription = computed(() =>
               v-else
               label="Run records"
               :icon="Workflow"
-              tone="indigo"
               :to="{ name: 'compute', query: { tab: 'monitor' }, hash: '#monitor-runs' }"
               info="Records that finished runs wrote as datasets of your groups."
             >
@@ -406,10 +404,10 @@ const pageDescription = computed(() =>
               <span v-else-if="runsLine"><b>{{ formatCount(runsLine.completed) }}</b> of {{ formatCount(runsLine.total) }} recent runs completed</span>
             </OverviewCell>
           </template>
-          <OverviewCell v-else label="Datasets" :icon="FileJson2" tone="aqua" :to="{ name: 'datasets' }">
+          <OverviewCell v-else label="Datasets" :icon="FileJson2" :to="{ name: 'datasets' }">
             <template #value>{{ guestRecords !== null ? formatCount(guestRecords) : 'Unknown' }}</template>
           </OverviewCell>
-          <OverviewCell label="Realm" :icon="Network" :parts="nodeShares" :tone="offlineNodes ? 'warn' : 'ok'" :to="currentUser ? { name: 'status' } : undefined">
+          <OverviewCell label="Realm" :icon="Network" :parts="nodeShares" :to="currentUser ? { name: 'status' } : undefined">
             <template #value>{{ realmNodeCount !== null ? formatCount(realmNodeCount) : 'Unknown' }}</template>
             <template v-if="realmNodeCount !== null" #unit>{{ plural(realmNodeCount, 'node', 'nodes') }}</template>
             <!-- One state signal: the online count, a warning when nodes are offline; the realm scope

@@ -41,10 +41,10 @@ import { usePins } from './pins'
 import { useOffWords } from './switched'
 
 const LOOK: Record<CatalogKind, { icon: typeof GitBranch; tone: TileTone }> = {
-  workflow: { icon: GitBranch, tone: 'aqua' },
-  tool: { icon: Wrench, tone: 'aqua' },
-  notebook: { icon: NotebookPen, tone: 'sky' },
-  applet: { icon: AppWindow, tone: 'royal' },
+  workflow: { icon: GitBranch, tone: 'indigo' },
+  tool: { icon: Wrench, tone: 'indigo' },
+  notebook: { icon: NotebookPen, tone: 'indigo' },
+  applet: { icon: AppWindow, tone: 'indigo' },
   template: { icon: Star, tone: 'indigo' },
 }
 

@@ -41,7 +41,7 @@ const showBind = ref(false)
 const pill = computed(() => nodePill(status.value))
 const running = computed(() => status.value?.state === 'running' && status.value.ready)
 const stopped = computed(() => status.value?.state === 'stopped' || status.value?.state === 'error')
-const stateTone = computed(() => (running.value ? 'ok' : status.value?.state === 'error' ? 'failed' : stopped.value ? 'warn' : 'sky'))
+const stateTone = computed(() => (running.value ? 'ok' : status.value?.state === 'error' ? 'failed' : stopped.value ? 'warn' : 'navy'))
 const runsShown = computed(() => shown('compute'))
 
 // A read on its way is not the same as one that failed.
@@ -98,7 +98,7 @@ onMounted(async () => {
         </template>
       </OverviewCell>
 
-      <OverviewCell label="Linked folders" :icon="FolderSync" tone="aqua" stacked>
+      <OverviewCell label="Linked folders" :icon="FolderSync" stacked>
         <template #value>{{ foldersState === 'ready' ? formatCount(folders.length) : waiting(foldersState) }}</template>
         <template v-if="foldersState === 'ready'" #unit>{{ plural(folders.length, 'folder', 'folders') }}</template>
         <template v-if="foldersState === 'ready' && folders.length">

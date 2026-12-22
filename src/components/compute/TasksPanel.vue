@@ -9,6 +9,7 @@ import FilterChips from '@/components/ui/FilterChips.vue'
 import FilterMenu from '@/components/compute/FilterMenu.vue'
 import FilterFold from '@/components/ui/FilterFold.vue'
 import KindTile from '@/components/compute/KindTile.vue'
+import type { TileTone } from '@/components/ui/IconTile.vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
 import IconButton from '@/components/ui/IconButton.vue'
 import Input from '@/components/ui/Input.vue'
@@ -174,10 +175,10 @@ const stateGroups = ref<string[]>(listed(FILTER_KEYS.states))
 // A notebook session is a kernel behind a notebook, a workflow run comes from the workflow
 // runs list; every other run is a tool run.
 type RunKind = 'tool' | 'workflow' | 'notebook'
-const KIND_META: Record<RunKind, { label: string; icon: typeof Workflow; tone: 'indigo' | 'sky' }> = {
+const KIND_META: Record<RunKind, { label: string; icon: typeof Workflow; tone: TileTone }> = {
   tool: { label: 'Tool run', icon: Workflow, tone: 'indigo' },
   workflow: { label: 'Workflow run', icon: GitBranch, tone: 'indigo' },
-  notebook: { label: 'Notebook session', icon: NotebookPen, tone: 'sky' },
+  notebook: { label: 'Notebook session', icon: NotebookPen, tone: 'indigo' },
 }
 const KIND_FILTER_LABEL: Record<RunKind, string> = { tool: 'Tool runs', workflow: 'Workflows', notebook: 'Notebook sessions' }
 const kindOf = (task: TesTask): RunKind => (sessionRuntime(task.tags) !== null ? 'notebook' : 'tool')
@@ -869,23 +870,23 @@ onUnmounted(() => {
     <section v-if="overview && painted && shellState === 'ready'">
     <SectionHeading title="Overview" :icon="Gauge" info="The cards count the runs in the list below. Finished tool runs and notebook sessions count from the last 48 hours only, workflow runs without that limit." />
     <div class="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-      <OverviewCell label="Runs" :icon="Workflow" tone="ok" :info="statsNote">
+      <OverviewCell label="Runs" :icon="Workflow" :info="statsNote">
         <template #value>{{ stats.total }}</template>
         <span><b>{{ stats.completed }}/{{ stats.total }}</b> completed</span>
       </OverviewCell>
-      <OverviewCell label="Active" :icon="Activity" tone="aqua">
+      <OverviewCell label="Active" :icon="Activity">
         <template #value>{{ stats.active }}</template>
         <span><b>{{ stats.waiting }}</b> waiting to start</span>
       </OverviewCell>
-      <OverviewCell label="Compute time" :icon="Timer" tone="sky">
+      <OverviewCell label="Compute time" :icon="Timer">
         <template #value>{{ stats.time }}</template>
         <span><b>{{ stats.started }}</b> {{ stats.started === 1 ? 'run' : 'runs' }} started</span>
       </OverviewCell>
-      <OverviewCell v-if="desktop" label="On this computer" :icon="Laptop" tone="royal">
+      <OverviewCell v-if="desktop" label="On this computer" :icon="Laptop">
         <template #value>{{ stats.local }}</template>
         <span><b>{{ stats.total - stats.local }}</b> in the realm</span>
       </OverviewCell>
-      <OverviewCell v-else label="Nodes with runs" :icon="Server" tone="royal">
+      <OverviewCell v-else label="Nodes with runs" :icon="Server">
         <template #value>{{ stats.nodes.length }}</template>
         <span v-for="id in stats.nodes.slice(0, 2)" :key="id" class="min-w-0">
           <Server /><RouterLink :to="{ name: 'node', params: { nodeId: id } }" class="truncate hover:text-foreground hover:underline">{{ displayName(id) }}</RouterLink>
@@ -1062,7 +1063,7 @@ onUnmounted(() => {
             </tr>
             <tr v-for="run in row.start" :key="run.firing_id" class="cursor-pointer" :data-start-run="run.state" @click="openStart(run)">
               <td class="w-12 pl-5 pr-0 max-sm:align-top max-sm:pt-3">
-                <KindTile :icon="GitBranch" tone="indigo" label="Workflow start" />
+                <KindTile :icon="GitBranch" label="Workflow start" />
               </td>
               <td class="w-full max-w-0 !py-2.5 pl-5">
                 <button type="button" class="line-clamp-2 break-words text-left font-medium text-foreground hover:underline" @click.stop="openStart(run)">{{ startName(run) }}</button>

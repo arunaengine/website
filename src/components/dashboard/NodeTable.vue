@@ -130,7 +130,7 @@ function lastSeen(node: RealmNodeInfo): string | null {
           >
             <td class="w-full min-w-48 max-w-0 pl-4">
               <span class="flex items-center gap-3">
-                <IconTile :icon="row.here ? Laptop : Server" :tone="row.here ? 'aqua' : nodeOnline(row.node) ? 'royal' : 'muted'" size="sm" />
+                <IconTile :icon="row.here ? Laptop : Server" :tone="row.here || nodeOnline(row.node) ? 'navy' : 'muted'" size="sm" />
                 <span class="min-w-0">
                   <RouterLink
                     v-if="linked"
@@ -147,7 +147,7 @@ function lastSeen(node: RealmNodeInfo): string | null {
                     <span class="sm:hidden lg:inline xl:hidden">{{ typeLabel(row) }}</span>
                     <span v-if="row.here">This computer</span>
                     <span v-else-if="!onePlace && where(row)" class="2xl:hidden">{{ where(row) }}</span>
-                    <span v-if="nodeActivity(row.node)" class="whitespace-nowrap text-sky-700 dark:text-aruna-aqua 2xl:hidden">{{ nodeActivity(row.node) }}</span>
+                    <span v-if="nodeActivity(row.node)" class="whitespace-nowrap text-status-running 2xl:hidden">{{ nodeActivity(row.node) }}</span>
                     <span v-if="!nodeOnline(row.node) && lastSeen(row.node)">Last seen {{ lastSeen(row.node) }}</span>
                   </span>
                 </span>
@@ -164,7 +164,7 @@ function lastSeen(node: RealmNodeInfo): string | null {
               <span v-else class="text-xs text-muted-foreground">Unknown</span>
             </td>
             <td class="hidden whitespace-nowrap 2xl:table-cell">
-              <span v-if="nodeActivity(row.node)" class="text-xs text-sky-700 dark:text-aruna-aqua">{{ nodeActivity(row.node) }}</span>
+              <span v-if="nodeActivity(row.node)" class="text-xs text-status-running">{{ nodeActivity(row.node) }}</span>
             </td>
             <td class="pr-4 text-right">
               <StatusMark v-if="nodeOnline(row.node)" label="Online" />

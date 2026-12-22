@@ -1,7 +1,6 @@
 <script setup lang="ts">
 // The frame of one window on the Desk: title row to drag by, edges and corners to pull, full screen,
 // and the "..." menu that is always visible. The content comes from the window's kind.
-import { iconTone } from '@/lib/iconTone'
 import IconTile from '@/components/ui/IconTile.vue'
 import { computed, ref, watch } from 'vue'
 import { CircleCheck, Ellipsis, Maximize2, Minimize2, Move, Scaling, Trash2, Workflow } from '@lucide/vue'
@@ -110,7 +109,7 @@ function onTitle(event: PointerEvent) {
       :class="focused ? 'cursor-default' : state === 'held' ? 'cursor-grabbing touch-none' : 'cursor-grab touch-none'"
       @pointerdown="onTitle"
     >
-      <IconTile v-if="kind" :icon="icon ?? kind.icon" :tone="icon === CircleCheck ? 'ok' : iconTone(icon) ?? 'royal'" size="xs" />
+      <IconTile v-if="kind" :icon="icon ?? kind.icon" :tone="icon === CircleCheck ? 'ok' : undefined" size="xs" />
       <h2 class="line-clamp-2 min-w-0 font-display text-[15px] font-semibold leading-tight [overflow-wrap:anywhere]" :title="title">{{ title }}</h2>
       <span v-if="context.subtitle.value" class="hidden truncate text-xs text-muted-foreground sm:inline">{{ context.subtitle.value }}</span>
       <span class="grow" />

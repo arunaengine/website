@@ -101,7 +101,7 @@ onScopeDispose(() => {
 // ── Critical path ────────────────────────────────────────────────────────────
 
 const PARTS: Array<{ kind: SegmentKind; label: string; bar: string; line: string }> = [
-  { kind: 'ran', label: 'Ran', bar: 'bg-primary', line: 'border-primary' },
+  { kind: 'ran', label: 'Ran', bar: 'bg-aruna-royal', line: 'border-primary' },
   { kind: 'waited', label: 'Waited to start', bar: 'bg-status-warn/70', line: 'border-status-warn/70' },
   { kind: 'between', label: 'Loading, planning and storing', bar: 'bg-muted-foreground/30', line: 'border-muted-foreground/30' },
 ]
@@ -136,7 +136,7 @@ function barTone(task: WorkflowTask): string {
   if (task.state === 'failed') return 'bg-destructive'
   if (task.cached) return 'bg-muted-foreground/30'
   if (task.state === 'running') return 'bg-status-running/60'
-  return 'bg-primary'
+  return 'bg-mark-royal'
 }
 const taskName = (task: WorkflowTask) => `${task.step}${task.index !== null && task.index !== undefined ? ` #${task.index + 1}` : ''}`
 </script>
@@ -177,7 +177,7 @@ const taskName = (task: WorkflowTask) => `${task.step}${task.index !== null && t
                 :data-kind="segment.kind"
                 @click="segment.task && emit('open-task', segment.task.task)"
               >
-                <span v-if="segment.kind === 'ran' && segment.task && !segment.task.reused && segment.width > 0.08" class="block truncate px-1.5 text-xs leading-8 text-primary-foreground">{{ segment.task.name }}</span>
+                <span v-if="segment.kind === 'ran' && segment.task && !segment.task.reused && segment.width > 0.08" class="block truncate px-1.5 text-xs leading-8 text-white">{{ segment.task.name }}</span>
               </component>
             </div>
             <div class="flex justify-between text-xs tabular-nums text-muted-foreground"><span>0s</span><span>{{ ms(runLength(data)) }}</span></div>

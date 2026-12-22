@@ -223,7 +223,7 @@ function onClick() {
         <button
           type="button"
           class="inline-flex h-6 w-6 items-center justify-center rounded-md hover:bg-muted"
-          :class="mark.id === 'sync' ? 'text-aruna-navy dark:text-aruna-aqua' : 'text-muted-foreground hover:text-foreground'"
+          :class="mark.id === 'sync' ? 'text-tone-navy' : 'text-muted-foreground hover:text-foreground'"
           :aria-label="mark.tooltip"
           @mousedown.prevent
         >

@@ -128,7 +128,7 @@ function rowEditable(row: BuilderRow): boolean {
   <DetailDialog :open="props.open" :fit="!basket.rows.value.length" @update:open="(v: boolean) => emit('update:open', v)">
     <template #header>
       <div class="flex items-center gap-3">
-        <span class="grid size-11 shrink-0 place-items-center rounded-xl border border-aruna-royal/20 bg-aruna-royal/10 text-primary dark:border-aruna-tagline/30 dark:bg-aruna-royal/20"><Upload class="size-5" aria-hidden="true" /></span>
+        <span class="grid size-11 shrink-0 place-items-center rounded-xl border border-tone-royal-edge bg-tone-royal-ground text-tone-royal"><Upload class="size-5" aria-hidden="true" /></span>
         <div class="min-w-0">
           <DialogTitle class="text-base font-semibold">Add data</DialogTitle>
           <DialogDescription class="mt-0.5">Into <span class="font-mono text-xs">{{ bucket }}/{{ prefix }}</span></DialogDescription>
@@ -143,7 +143,7 @@ function rowEditable(row: BuilderRow): boolean {
       <section v-if="basketShown" class="surface flex flex-col overflow-hidden">
         <header class="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5" :class="basket.rows.value.length ? 'border-b border-border-subtle' : ''">
           <div class="flex items-center gap-2">
-            <IconTile :icon="ShoppingBasket" tone="aqua" size="xs" />
+            <IconTile :icon="ShoppingBasket" size="xs" />
             <h3 class="text-sm font-semibold text-foreground">Basket</h3>
             <span v-if="!basket.rows.value.length" class="text-[13px] text-muted-foreground">No files selected yet</span>
             <Badge v-if="basket.summary.value.total" variant="outline" size="count">{{ basket.summary.value.total }}</Badge>

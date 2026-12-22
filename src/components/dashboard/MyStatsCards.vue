@@ -153,7 +153,7 @@ const databaseText = computed(() => {
           <span v-if="shares.length > 3">and {{ shares.length - 3 }} more</span>
         </template>
       </OverviewCell>
-      <OverviewCell label="Files" :icon="Files" tone="sky" :parts="fileShares" :to="{ name: 'buckets' }">
+      <OverviewCell label="Files" :icon="Files" :parts="fileShares" :to="{ name: 'buckets' }">
         <template #value>{{ figures.files }}</template>
         <span v-if="buckets"><b>{{ buckets.value }}</b> {{ buckets.word }}</span>
         <span v-if="databaseText && databaseText.value !== '0'"><b>{{ databaseText.value }}</b> {{ databaseText.word }}</span>

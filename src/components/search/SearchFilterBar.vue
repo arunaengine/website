@@ -163,7 +163,7 @@ function resetAll() {
               >
                 <span
                   class="flex h-4 w-4 shrink-0 items-center justify-center rounded border"
-                  :class="multiValues(facet).includes(option.value) ? 'border-primary bg-primary text-primary-foreground' : 'border-input'"
+                  :class="multiValues(facet).includes(option.value) ? 'border-primary bg-aruna-royal text-white' : 'border-input'"
                 >
                   <Check v-if="multiValues(facet).includes(option.value)" class="h-3 w-3" />
                 </span>

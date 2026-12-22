@@ -231,8 +231,8 @@ const inputPager = reactive(usePagedList(computed(() => listRows(props.run.input
 const resultPager = reactive(usePagedList(computed(() => listRows(props.run.outputs, 'results'))))
 // Inputs and results share one card layout: a summary row, then the paged file list.
 const cards = computed(() => [
-  { key: 'inputs' as const, title: 'Inputs', icon: LogIn, tone: 'sky' as const, files: props.run.inputs, empty: 'No declared inputs.', pager: inputPager, runId: undefined },
-  { key: 'results' as const, title: 'Results', icon: Files, tone: 'aqua' as const, files: props.run.outputs, empty: 'No results were captured.', pager: resultPager, runId: props.run.runId },
+  { key: 'inputs' as const, title: 'Inputs', icon: LogIn, tone: 'royal' as const, files: props.run.inputs, empty: 'No declared inputs.', pager: inputPager, runId: undefined },
+  { key: 'results' as const, title: 'Results', icon: Files, tone: 'royal' as const, files: props.run.outputs, empty: 'No results were captured.', pager: resultPager, runId: props.run.runId },
 ].map((card) => ({ ...card, bytes: bytesOf(card.files), kinds: kindsOf(card.files), place: placeOf(card.files) })))
 
 function groupTitle(group: FileGroup): string {

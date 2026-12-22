@@ -39,7 +39,7 @@ const state = (index: number) => {
       <div class="flex items-center gap-3">
         <span
           class="flex size-6 shrink-0 items-center justify-center rounded-full border text-xs font-semibold"
-          :class="state(index) === 'done' ? 'border-primary bg-primary text-primary-foreground' : state(index) === 'open' ? 'border-primary text-primary' : 'border-border text-muted-foreground'"
+          :class="state(index) === 'done' ? 'border-primary bg-aruna-royal text-white' : state(index) === 'open' ? 'border-primary text-primary' : 'border-border text-muted-foreground'"
           aria-hidden="true"
         >{{ index + 1 }}</span>
         <h3 class="min-w-0 flex-1 text-sm font-semibold" :class="state(index) === 'later' ? 'text-muted-foreground' : 'text-foreground'">{{ part.head }}</h3>

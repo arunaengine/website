@@ -202,7 +202,7 @@ function reset() {
         </p>
         <div
           class="rounded-xl border-2 border-dashed p-6 text-center transition-colors"
-          :class="dragActive ? 'border-primary bg-primary/5' : 'border-aruna-sky/40 bg-aruna-sky/5 dark:border-aruna-aqua/30'"
+          :class="dragActive ? 'border-primary bg-primary/5' : 'border-[var(--guide-edge)] bg-[var(--guide)]'"
           @dragover.prevent="dragActive = true"
           @dragleave="dragActive = false"
           @drop.prevent="onDrop"

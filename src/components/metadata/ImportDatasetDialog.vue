@@ -32,7 +32,7 @@ const sources = computed(() => [
   ...(repositoryAvailable.value
     ? [{ value: 'repository' as const, icon: Library, tone: 'aqua' as const, title: 'From a repository', text: 'Find a record in Zenodo or another linked repository, optionally keep it updated.' }]
     : []),
-  { value: 'realm' as const, icon: Globe, tone: 'sky' as const, title: 'From another realm', text: 'Bring a dataset here from a realm you can sign in to.' },
+  { value: 'realm' as const, icon: Globe, tone: 'navy' as const, title: 'From another realm', text: 'Bring a dataset here from a realm you can sign in to.' },
 ])
 const source = ref<Source>('archive')
 // The dialog content unmounts when closed; the panels then wait outside the page. In the page, a
@@ -59,7 +59,7 @@ watch(repositoryAvailable, (available) => {
           role="radio"
           :aria-checked="source === entry.value"
           class="flex flex-col items-start rounded-xl border p-4 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          :class="source === entry.value ? 'surface-focus' : 'surface hover:border-aruna-sky/50'"
+          :class="source === entry.value ? 'surface surface-chosen' : 'surface hover:border-primary/50'"
           @click="source = entry.value"
         >
           <IconTile :icon="entry.icon" :tone="entry.tone" size="sm" />

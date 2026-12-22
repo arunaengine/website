@@ -1086,7 +1086,7 @@ async function confirmDelete() {
               class="flex items-center gap-3 px-4 py-3"
               :class="resultsFolder ? 'transition-colors hover:bg-muted/40' : ''"
             >
-              <IconTile :icon="Folder" tone="aqua" size="sm" />
+              <IconTile :icon="Folder" size="sm" />
               <div class="min-w-0 flex-1">
                 <p class="text-sm font-medium text-foreground">
                   {{ resultsTitle }}<span v-if="capturedBytes" class="ml-2 text-xs font-normal tabular-nums text-muted-foreground">{{ formatBytes(capturedBytes) }}</span>
@@ -1115,7 +1115,7 @@ async function confirmDelete() {
               :aria-expanded="resultsFormOpen"
               @click="resultsFormOpen = !resultsFormOpen"
             >
-              <IconTile :icon="FolderPlus" tone="aqua" size="sm" />
+              <IconTile :icon="FolderPlus" size="sm" />
               <div class="min-w-0 flex-1">
                 <p class="text-sm font-medium text-foreground">Create results dataset</p>
                 <p class="text-xs text-muted-foreground">The results as a dataset, linked to this run</p>

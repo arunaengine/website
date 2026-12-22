@@ -88,14 +88,12 @@ const AUDIENCE_OPTIONS: KindOption[] = [
     value: 'realm',
     title: 'A node for my realm',
     icon: Server,
-    tone: 'royal',
     description: 'A server you operate. It stores and serves the data of the realm around the clock.',
   },
   {
     value: 'device',
     title: 'A device of mine',
     icon: Laptop,
-    tone: 'aqua',
     description: 'A laptop or workstation of your own. The realm stores no other data on it.',
   },
 ]
@@ -106,7 +104,6 @@ const KIND_OPTIONS: KindOption[] = [
     value: 'Management',
     title: 'Management',
     icon: ShieldCheck,
-    tone: 'indigo',
     description: 'Full realm control. Use only for infrastructure you operate yourself.',
     badgeLabel: 'Highest trust',
     warning:
@@ -116,7 +113,6 @@ const KIND_OPTIONS: KindOption[] = [
     value: 'Server',
     title: 'Storage',
     icon: HardDrive,
-    tone: 'royal',
     description:
       'Stores and replicates data as a realm member. Gets a delegated signature, never the realm key.',
     badgeLabel: 'Storage member',
@@ -338,7 +334,6 @@ const secretRows = computed<SecretRow[]>(() =>
       :crumbs="[{ label: 'Node onboarding' }]"
       description="Create a one-time secret, set up the node with it and watch it join."
       :icon="ServerCog"
-      tone="indigo"
       :docs="{ topic: 'realm-nodes-groups', section: 'Nodes and the realm' }"
     >
       <template #actions>

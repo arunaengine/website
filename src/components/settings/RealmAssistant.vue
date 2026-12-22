@@ -159,7 +159,7 @@ onMounted(async () => {
     <div v-else class="grid gap-4 lg:grid-cols-3">
       <div class="rounded-xl border border-border-subtle bg-card text-card-foreground shadow-sm dark:shadow-none lg:col-span-2">
         <div class="flex items-start gap-3 px-5 pb-3 pt-5">
-          <IconTile :icon="Server" tone="royal" size="lg" />
+          <IconTile :icon="Server" size="lg" />
           <div>
             <h3 class="type-card-title">Provider</h3>
             <p class="mt-0.5 text-sm text-muted-foreground">Every signed-in member can chat with it. No own key needed.</p>
@@ -294,7 +294,7 @@ onMounted(async () => {
         </div>
         <div v-if="setup.admin" class="space-y-3 rounded-xl border border-border-subtle bg-card p-5 text-card-foreground shadow-sm dark:shadow-none">
           <div class="flex items-center gap-3">
-            <IconTile :icon="Clock" tone="aqua" />
+            <IconTile :icon="Clock" />
             <p class="text-sm font-medium">Last change</p>
           </div>
           <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-xs">

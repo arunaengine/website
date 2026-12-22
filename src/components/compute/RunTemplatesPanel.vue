@@ -103,7 +103,7 @@ async function chosen(event: Event) {
           </thead>
           <tbody>
             <tr v-for="run in list.items.value" :key="run.id">
-              <td class="hidden w-12 pl-5 pr-0 sm:table-cell"><KindTile :icon="Star" tone="aqua" label="Your run template" /></td>
+              <td class="hidden w-12 pl-5 pr-0 sm:table-cell"><KindTile :icon="Star" tone="indigo" label="Your run template" /></td>
               <td class="pl-5">
                 <span class="font-medium text-foreground">{{ run.name }}</span>
                 <p class="mt-1 text-xs text-muted-foreground sm:hidden">Me, {{ runsWith(run) }}</p>

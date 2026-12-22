@@ -361,7 +361,7 @@ async function publish() {
                 </template>
               </span>
             </FactTile>
-            <FactTile v-if="snapshot.created_at" :icon="CalendarDays" tone="royal" label="Started"><span :title="formatDateTime(snapshot.created_at)">{{ relativeTime(snapshot.created_at) }}</span></FactTile>
+            <FactTile v-if="snapshot.created_at" :icon="CalendarDays" label="Started"><span :title="formatDateTime(snapshot.created_at)">{{ relativeTime(snapshot.created_at) }}</span></FactTile>
             <FactTile v-if="duration" :icon="Clock" :label="active ? 'Running for' : 'Took'"><span class="tabular-nums">{{ duration }}</span></FactTile>
             <FactTile :icon="FileJson2" label="Provenance">
               <RouterLink v-if="snapshot.provenance?.document_id" :to="{ name: 'dataset', params: { id: snapshot.provenance.document_id } }" class="text-primary hover:underline">Provenance dataset</RouterLink>

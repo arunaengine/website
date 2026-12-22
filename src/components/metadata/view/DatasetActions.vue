@@ -201,7 +201,7 @@ async function toggleFav() {
     :title="isFav ? 'Remove from favorites' : 'Add to favorites'"
     @click="toggleFav"
   >
-    <Star class="h-4 w-4" :class="isFav ? 'text-aruna-royal dark:text-aruna-aqua' : ''" :fill="isFav ? 'currentColor' : 'none'" />
+    <Star class="h-4 w-4" :class="isFav ? 'text-primary' : ''" :fill="isFav ? 'currentColor' : 'none'" />
   </Button>
   <WatchButton
     v-if="docState === 'found'"

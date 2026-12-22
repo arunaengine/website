@@ -46,14 +46,13 @@ const SECTIONS: Array<{ key: Section; title: string; icon: typeof Zap }> = [
   { key: 'workflows', title: 'Workflows', icon: GitBranch },
   { key: 'follow', title: 'Follow-up steps', icon: ListChecks },
 ]
-const SECTION_TONES: Record<string, TileTone> = { triggers: 'warn', conditions: 'royal', workflows: 'aqua', follow: 'ok' }
 </script>
 
 <template>
   <div class="divide-y divide-border-subtle" aria-label="Parts" data-studio-parts>
     <section v-for="section in SECTIONS" :key="section.key">
       <button type="button" class="flex w-full items-center gap-2.5 px-3 py-2.5 text-left text-sm font-medium text-foreground hover:bg-accent/40" :aria-expanded="open.has(section.key)" @click="toggle(section.key)">
-        <IconTile :icon="section.icon" :tone="SECTION_TONES[section.key]" size="xs" />
+        <IconTile :icon="section.icon" tone="indigo" size="xs" />
         <span class="flex-1">{{ section.title }}</span>
         <component :is="open.has(section.key) ? ChevronDown : ChevronRight" class="size-4 text-muted-foreground" aria-hidden="true" />
       </button>
@@ -80,7 +79,7 @@ const SECTION_TONES: Record<string, TileTone> = { triggers: 'warn', conditions: 
           <Input v-if="workflows.length > 10" v-model="text" class="h-8 text-xs" placeholder="Search workflows" aria-label="Search workflows" @update:model-value="page = 1" />
           <p v-if="!found.length" class="px-2 py-1.5 text-xs text-muted-foreground">{{ workflows.length ? 'No workflow matches.' : 'This group has no other workflow yet.' }}</p>
           <Button v-for="entry in shown" :key="entry.id" variant="ghost" class="h-auto w-full justify-start px-2 py-1.5 text-left" :aria-label="`Run ${entry.name} as a step`" @click="emit('stage', 'run', entry.id)">
-            <GitBranch class="size-4 shrink-0 text-cyan-700 dark:text-aruna-aqua" aria-hidden="true" />
+            <GitBranch class="size-4 shrink-0 text-tone-indigo" aria-hidden="true" />
             <span class="min-w-0"><span class="block truncate text-xs font-medium">{{ entry.name }}</span><span class="block text-xs font-normal text-muted-foreground">Newest version {{ entry.latest }}</span></span>
           </Button>
           <ListPager v-if="found.length > 10" v-model:page="page" v-model:page-size="pageSize" :total="found.length" />

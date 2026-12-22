@@ -90,19 +90,19 @@ export function assessQuota(
 // bar never scatter hex literals; stored and referenced follow the theme (main.css).
 export const QUOTA_BAR_COLORS = {
   counted: 'var(--quota-stored)',
-  warn: '#335DC6',
-  danger: '#DC2626',
+  warn: 'hsl(var(--status-warn))',
+  danger: 'hsl(var(--status-failed))',
 } as const
 
 // One badge vocabulary for every quota surface.
 export const QUOTA_STATE_BADGES: Record<
   QuotaState,
-  { label: string; variant: 'outline' | 'royal' | 'destructive' } | null
+  { label: string; variant: 'outline' | 'warn' | 'destructive' } | null
 > = {
   'no-policy': null,
   unlimited: { label: 'Unlimited', variant: 'outline' },
   ok: null,
-  warning: { label: 'Near quota', variant: 'royal' },
-  'over-quota': { label: 'Over quota', variant: 'royal' },
+  warning: { label: 'Near quota', variant: 'warn' },
+  'over-quota': { label: 'Over quota', variant: 'warn' },
   'over-ceiling': { label: 'Writes blocked', variant: 'destructive' },
 }

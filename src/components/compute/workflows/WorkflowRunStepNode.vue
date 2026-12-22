@@ -17,9 +17,9 @@ const emit = defineEmits<{ (e: 'open', data: RunStepNodeData): void; (e: 'expand
 // The frame and the state word carry the state; the word keeps the colour of the frame.
 const LOOK: Record<RunNodeState, { label: string; frame: string; text: string; icon: Component; tone: TileTone }> = {
   queued: { label: 'Queued', frame: 'border-border', text: 'text-muted-foreground', icon: Clock, tone: 'muted' },
-  running: { label: 'Running', frame: 'border-status-running/70', text: 'text-status-running', icon: LoaderCircle, tone: 'royal' },
+  running: { label: 'Running', frame: 'border-status-running/70', text: 'text-status-running', icon: LoaderCircle, tone: 'running' },
   succeeded: { label: STATE_WORDS.completed, frame: 'border-status-ok/70', text: 'text-status-ok', icon: CircleCheck, tone: 'ok' },
-  cached: { label: 'From cache', frame: 'border-aruna-aqua/70', text: 'text-aruna-navy dark:text-aruna-aqua', icon: Zap, tone: 'aqua' },
+  cached: { label: 'From cache', frame: 'border-tone-navy-edge', text: 'text-tone-navy', icon: Zap, tone: 'indigo' },
   failed: { label: 'Failed', frame: 'border-status-failed/80', text: 'text-status-failed', icon: CircleX, tone: 'failed' },
   cancelled: { label: 'Canceled', frame: 'border-dashed border-border', text: 'text-muted-foreground', icon: Ban, tone: 'muted' },
   unknown: { label: 'Unknown', frame: 'border-border', text: 'text-muted-foreground', icon: CircleHelp, tone: 'muted' },

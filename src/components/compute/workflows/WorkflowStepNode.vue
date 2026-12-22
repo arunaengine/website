@@ -28,7 +28,7 @@ const frame = computed(() => [
         <Handle :id="FLOW_OUT" type="source" :position="Position.Right" :connectable="false" />
       </template>
       <div class="flex items-center gap-2">
-        <IconTile :icon="subworkflow ? Workflow : Wrench" tone="aqua" size="xs" />
+        <IconTile :icon="subworkflow ? Workflow : Wrench" size="xs" />
         <p class="min-w-0 flex-1 truncate text-xs font-semibold text-foreground" :title="data.title">{{ data.title }}</p>
         <CardConfigure v-if="data.editable" @click.stop="emit('configure', data.id)" />
       </div>

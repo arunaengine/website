@@ -626,16 +626,16 @@ async function leave() {
                 />
               </template>
             </OverviewCell>
-            <OverviewCell label="Files" :icon="Files" tone="sky" :to="isMember ? { name: 'buckets', query: { group: group.group_id } } : undefined">
+            <OverviewCell label="Files" :icon="Files" :to="isMember ? { name: 'buckets', query: { group: group.group_id } } : undefined">
               <template #value>{{ objectCounts ? formatCount(objectCounts.total) : 'Unknown' }}</template>
               <span v-if="bucketsCounted"><b>{{ bucketsComplete ? '' : 'at least ' }}{{ formatCount(bucketRows.length) }}</b> {{ bucketRows.length === 1 ? 'bucket' : 'buckets' }}</span>
             </OverviewCell>
-            <OverviewCell label="Datasets" :icon="FileJson2" tone="aqua" :to="{ name: 'datasets', query: { group: group.group_id } }">
+            <OverviewCell label="Datasets" :icon="FileJson2" :to="{ name: 'datasets', query: { group: group.group_id } }">
               <template #value>{{ purposeCountLabel(purposeCounts.datasets) }}</template>
               <template v-if="visibility"><span v-if="visibility.open"><b>{{ formatCount(visibility.open) }}</b> public</span><span v-if="visibility.closed"><b>{{ formatCount(visibility.closed) }}</b> private</span></template>
               <span v-if="purposeCounts.profiles"><b>{{ formatCount(purposeCounts.profiles) }}</b> {{ purposeCounts.profiles === 1 ? 'profile' : 'profiles' }}</span>
             </OverviewCell>
-            <OverviewCell label="Run records" :icon="Workflow" tone="indigo" info="Records that finished runs wrote as datasets of this group.">
+            <OverviewCell label="Run records" :icon="Workflow" info="Records that finished runs wrote as datasets of this group.">
               <template #value>{{ purposeCountLabel(purposeCounts.runs) }}</template>
               <span v-if="completedRuns && recentRuns.state.value === 'ready'"><b>{{ completedRuns }}/{{ groupRuns.length }}</b> recent completed</span>
             </OverviewCell>

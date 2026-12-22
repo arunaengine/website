@@ -67,9 +67,9 @@ const refusal = computed(() => `Not started: ${problems.value.length} still need
 </script>
 
 <template>
-  <aside class="surface p-5 lg:sticky lg:top-20" :class="problems.length ? '' : 'surface-focus'" aria-labelledby="run-summary-heading">
+  <aside class="surface p-5 lg:sticky lg:top-20" aria-labelledby="run-summary-heading">
     <h2 id="run-summary-heading" class="flex items-center gap-2.5 type-card-title">
-      <IconTile :icon="problems.length ? ListChecks : Play" :tone="problems.length ? (refused ? 'warn' : 'indigo') : 'ok'" size="xs" />{{ problems.length ? `${problems.length} ${problems.length === 1 ? 'field' : 'fields'} to fill in` : 'Ready to run' }}
+      <IconTile :icon="problems.length ? ListChecks : Play" :tone="problems.length ? (refused ? 'warn' : 'navy') : 'ok'" size="xs" />{{ problems.length ? `${problems.length} ${problems.length === 1 ? 'field' : 'fields'} to fill in` : 'Ready to run' }}
     </h2>
     <ul class="mt-3 space-y-2" aria-live="polite">
       <li v-for="problem in problems" :key="problem.text">

@@ -283,7 +283,7 @@ async function save() {
     <Tabs v-else v-model="tab" side>
       <div class="w-full px-4 pt-6 sm:px-6 lg:h-full lg:pr-0">
         <TabsList aria-label="Realm administration sections" :picker="tabs.map((entry) => ({ value: entry.id, label: entry.label }))">
-          <TabsTrigger v-for="entry in tabs" :key="entry.id" :value="entry.id" :icon="entry.icon" :tone="entry.tone">{{ entry.label }}</TabsTrigger>
+          <TabsTrigger v-for="entry in tabs" :key="entry.id" :value="entry.id" :icon="entry.icon">{{ entry.label }}</TabsTrigger>
         </TabsList>
       </div>
 
@@ -322,16 +322,16 @@ async function save() {
               <template #value>{{ formatBytes(usageInfo.realm.stored_bytes ?? 0) }}</template>
               <span><b>{{ formatBytes(usageInfo.realm.logical_bytes) }}</b> logical</span>
             </OverviewCell>
-            <OverviewCell label="Linked data" :icon="Link2" tone="aqua" info="Data that stays at its source. Quotas do not count it.">
+            <OverviewCell label="Linked data" :icon="Link2" tone="royal" info="Data that stays at its source. Quotas do not count it.">
               <template #value>{{ formatBytes(usageInfo.realm.referenced_bytes) }}</template>
               <span>Stays at its source</span>
             </OverviewCell>
-            <OverviewCell label="Files" :icon="Files" tone="sky">
+            <OverviewCell label="Files" :icon="Files">
               <template #value>{{ formatNumber(usageInfo.realm.objects) }}</template>
               <span v-if="usageInfo.realm.stored_blobs"><b>{{ formatNumber(usageInfo.realm.stored_blobs) }}</b> stored copies</span>
               <span v-else>Across all groups</span>
             </OverviewCell>
-            <OverviewCell label="Buckets" :icon="Boxes" tone="royal" info="A bucket on several nodes counts once." :to="{ name: 'buckets' }">
+            <OverviewCell label="Buckets" :icon="Boxes" info="A bucket on several nodes counts once." :to="{ name: 'buckets' }">
               <template #value>{{ realmBuckets ? countText(realmBuckets, formatNumber) : formatNumber(usageInfo.realm.buckets) }}</template>
               <span v-if="realmNodeCount">On <b>{{ formatNumber(realmNodeCount) }}</b> {{ realmNodeCount === 1 ? 'node' : 'nodes' }}</span>
             </OverviewCell>
@@ -453,7 +453,7 @@ async function save() {
         </section>
 
         <!-- Only a change or its result needs the bar. On a phone it stands above the bottom bar. -->
-        <div v-if="dirty || saving || saveError || saveMessage" class="surface surface-focus sticky bottom-4 max-md:bottom-[calc(4.0625rem+max(env(safe-area-inset-bottom),0.5rem))] flex flex-wrap items-center justify-between gap-3 py-3 pl-5 pr-20 shadow-lg">
+        <div v-if="dirty || saving || saveError || saveMessage" class="surface sticky bottom-4 max-md:bottom-[calc(4.0625rem+max(env(safe-area-inset-bottom),0.5rem))] flex flex-wrap items-center justify-between gap-3 py-3 pl-5 pr-20 shadow-lg">
           <div class="min-w-0 text-xs">
             <span v-if="saveError" class="text-destructive">{{ saveError }}</span>
             <span v-else-if="invalid" class="text-destructive">{{ clientErrors[0] }}</span>

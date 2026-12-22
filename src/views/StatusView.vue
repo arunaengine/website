@@ -338,7 +338,7 @@ function closeNode() {
       </Notice>
 
       <div class="grid grid-cols-2 gap-3 sm:gap-4" :class="deviceNodes.length ? 'xl:grid-cols-4' : 'max-lg:[&>:last-child]:col-span-2 lg:grid-cols-3'">
-        <OverviewCell label="Nodes" :icon="Server" tone="ok">
+        <OverviewCell label="Nodes" :icon="Server">
           <template #value>{{ onlineCount }}/{{ cardNodes.length }}</template>
           <template #unit>online</template>
           <span v-if="onlineCount === cardNodes.length && cardNodes.length">All reachable</span>
@@ -348,12 +348,12 @@ function closeNode() {
           </template>
           <span v-if="metadataCopies">{{ metadataCopies }}</span>
         </OverviewCell>
-        <OverviewCell label="Locations" :icon="MapPinned" tone="sky">
+        <OverviewCell label="Locations" :icon="MapPinned">
           <template #value>{{ formatNumber(mappedLocationCount) }}</template>
           <template #unit>{{ mappedLocationCount === 1 ? 'location' : 'locations' }}</template>
           <span v-if="mappedNames">{{ mappedNames }}</span>
         </OverviewCell>
-        <OverviewCell v-if="deviceNodes.length" label="Devices" :icon="Laptop" tone="aqua" info="Devices do not announce themselves; activity is what this node last heard from them.">
+        <OverviewCell v-if="deviceNodes.length" label="Devices" :icon="Laptop" info="Devices do not announce themselves; activity is what this node last heard from them.">
           <template #value>{{ formatNumber(deviceNodes.length) }}</template>
           <template #unit>enrolled</template>
           <span><b>{{ activeDevices }}</b> active</span>

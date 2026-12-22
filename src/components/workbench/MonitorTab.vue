@@ -137,7 +137,7 @@ const runShares = computed<Share[]>(() => [
 const flowShares = computed<Share[]>(() => [
   { label: 'On', value: flowCount('on'), tone: 'ok' },
   { label: 'Paused', value: flowCount('paused'), tone: 'muted' },
-  { label: 'Draft', value: flowCount('draft'), tone: 'aqua' },
+  { label: 'Draft', value: flowCount('draft'), tone: 'navy' },
   { label: 'Waiting for approval', value: flowCount('waiting_for_approval'), tone: 'warn' },
 ])
 </script>
@@ -168,7 +168,6 @@ const flowShares = computed<Share[]>(() => [
           v-if="shown.runs.value"
           label="Runs"
           :icon="Workflow"
-          tone="indigo"
           :parts="known(runs) ? runShares : undefined"
           :to="toSection('monitor-runs')"
           :chosen="open === 'monitor-runs'"
@@ -182,7 +181,7 @@ const flowShares = computed<Share[]>(() => [
             <span v-if="runs!.total - runs!.active - runs!.failed > 0"><b>{{ formatCount(runs!.total - runs!.active - runs!.failed) }}</b> ended</span>
           </template>
         </OverviewCell>
-        <OverviewCell v-if="shown.notebooks.value" label="Notebooks" :icon="NotebookPen" tone="sky" :to="toSection('monitor-notebooks')" :chosen="open === 'monitor-notebooks'" data-monitor-cell="notebooks">
+        <OverviewCell v-if="shown.notebooks.value" label="Notebooks" :icon="NotebookPen" :to="toSection('monitor-notebooks')" :chosen="open === 'monitor-notebooks'" data-monitor-cell="notebooks">
           <template #value>{{ figure(sessions, sessions?.total ?? 0) }}</template>
           <template v-if="known(sessions)">
             <span v-if="!sessions!.total">No session open</span>
@@ -191,7 +190,7 @@ const flowShares = computed<Share[]>(() => [
             <span v-if="sessions!.stopped"><b>{{ formatCount(sessions!.stopped) }}</b> stopped</span>
           </template>
         </OverviewCell>
-        <OverviewCell v-if="shown.applets.value" label="Applets" :icon="AppWindow" tone="royal" :to="toSection('monitor-applets')" :chosen="open === 'monitor-applets'" data-monitor-cell="applets">
+        <OverviewCell v-if="shown.applets.value" label="Applets" :icon="AppWindow" :to="toSection('monitor-applets')" :chosen="open === 'monitor-applets'" data-monitor-cell="applets">
           <template #value>{{ figure(applets, inUse.length) }}</template>
           <template v-if="known(applets)">
             <span v-if="appletCount('Live')"><b>{{ formatCount(appletCount('Live')) }}</b> live</span>
@@ -202,7 +201,7 @@ const flowShares = computed<Share[]>(() => [
           </template>
         </OverviewCell>
         <!-- Its facts lead to different places, so the cell itself is no link (as OverviewCell without `to`). -->
-        <OverviewCell v-if="shown.workflows.value" label="Workflows" :icon="GitBranch" tone="aqua" :parts="known(flows) ? flowShares : undefined" :chosen="open === 'monitor-workflows'" data-monitor-cell="workflows">
+        <OverviewCell v-if="shown.workflows.value" label="Workflows" :icon="GitBranch" :parts="known(flows) ? flowShares : undefined" :chosen="open === 'monitor-workflows'" data-monitor-cell="workflows">
           <template #value>
             <RouterLink :to="toSection('monitor-workflows')" class="hover:underline">{{ figure(flows, flows?.rows.length ?? 0) }}</RouterLink>
           </template>
@@ -214,7 +213,7 @@ const flowShares = computed<Share[]>(() => [
             <span v-if="changesWaiting" class="text-status-warn"><RouterLink :to="approvals" class="hover:text-foreground hover:underline"><b>{{ formatCount(changesWaiting) }}</b> {{ changesWaiting === 1 ? 'change waits' : 'changes wait' }} for approval</RouterLink></span>
           </template>
         </OverviewCell>
-        <OverviewCell v-if="shown.jobs.value" label="System jobs" :icon="ListTodo" tone="indigo" :to="toSection('monitor-jobs')" :chosen="open === 'monitor-jobs'" data-monitor-cell="jobs">
+        <OverviewCell v-if="shown.jobs.value" label="System jobs" :icon="ListTodo" :to="toSection('monitor-jobs')" :chosen="open === 'monitor-jobs'" data-monitor-cell="jobs">
           <template #value>{{ jobs?.more && known(jobs) ? 'at least ' : '' }}{{ figure(jobs, jobs?.total ?? 0) }}</template>
           <span v-if="known(jobs) && jobs!.active"><b>{{ formatCount(jobs!.active) }}</b> in progress</span>
           <span v-else-if="known(jobs)">None in progress</span>

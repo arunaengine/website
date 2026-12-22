@@ -438,7 +438,7 @@ function jumpTo(entityId: string) {
               </template>
             </SectionHeading>
             <div v-if="hasEntities && entityView === 'list' && !listed" class="surface mb-6 flex flex-wrap items-center gap-x-4 gap-y-3 px-5 py-4">
-              <IconTile :icon="Shapes" size="sm" tone="aqua" />
+              <IconTile :icon="Shapes" size="sm" />
               <span class="min-w-0 flex-1 basis-56">
                 <span class="block text-sm font-medium text-foreground">See how everything connects</span>
                 <span class="block text-[13px] leading-[18px] text-muted-foreground">People, files, tools and places of this dataset in one graph.</span>

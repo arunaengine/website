@@ -13,7 +13,7 @@ export interface ShippedData {
 }
 
 // The portal's chart colors (MiniChart.vue), so an applet looks like the portal it comes from.
-const PALETTE = ['#335DC6', '#0EA5A4', '#D97706', '#7C3AED', '#DC2626', '#059669', '#64748B']
+const PALETTE = ['#335DC6', '#2B97B4', '#08216C', '#1D95D3', '#363EC9', '#8B95A7']
 const WIDTH = 640
 const HEIGHT = 300
 const LEFT = 56

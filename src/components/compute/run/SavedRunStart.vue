@@ -92,7 +92,7 @@ function chooseHome(bucket: string, folder: string) {
 <template>
   <div v-if="run" id="section-saved" class="space-y-6">
     <div class="surface flex flex-wrap items-center gap-4 p-5">
-      <IconTile :icon="Star" tone="aqua" />
+      <IconTile :icon="Star" tone="indigo" />
       <div class="min-w-0 flex-1">
         <h2 class="type-card-title break-words">{{ run.name }}</h2>
         <p class="mt-1 flex flex-wrap gap-x-4 gap-y-0.5 text-xs text-muted-foreground" :title="image">
@@ -134,7 +134,7 @@ function chooseHome(bucket: string, folder: string) {
           <span class="inline-flex items-center gap-1.5 text-xs text-muted-foreground max-sm:basis-full max-sm:pl-11"><Lock class="h-3.5 w-3.5" />Set by the run template</span>
         </div>
         <div v-for="(row, i) in secrets" :id="i === 0 ? 'saved-secrets' : undefined" :key="row.key" class="flex flex-wrap items-center gap-3 px-5 py-4">
-          <IconTile :icon="KeyRound" tone="warn" size="sm" />
+          <IconTile :icon="KeyRound" size="sm" />
           <label class="min-w-0 flex-1">
             <span class="block truncate font-mono text-xs text-foreground">{{ row.key }}</span>
             <Input v-model="row.value" type="password" class="mt-1" :aria-label="`Value of ${row.key}`" placeholder="Not saved, enter it for this run" />

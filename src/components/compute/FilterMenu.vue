@@ -42,7 +42,7 @@ function toggle(value: string) {
       >
         <span
           class="grid size-4 shrink-0 place-items-center rounded border"
-          :class="modelValue.includes(option.value) ? 'border-primary bg-primary text-primary-foreground' : 'border-input'"
+          :class="modelValue.includes(option.value) ? 'border-primary bg-aruna-royal text-white' : 'border-input'"
         ><Check v-if="modelValue.includes(option.value)" class="size-3" /></span>
         {{ option.label }}
         <span v-if="option.count !== undefined" class="ml-auto text-xs tabular-nums text-muted-foreground">{{ option.count }}</span>

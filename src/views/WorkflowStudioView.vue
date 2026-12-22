@@ -799,7 +799,7 @@ const runTarget = computed(() => {
 
 <template>
   <div class="flex min-h-full flex-col">
-    <PageHeader :icon="GitBranch" tone="aqua" :title="title" :crumbs="crumbs" :docs="{ topic: 'compute-run', section: 'One page, six sections' }">
+    <PageHeader :icon="GitBranch" :title="title" :crumbs="crumbs" :docs="{ topic: 'compute-run', section: 'One page, six sections' }">
       <template #actions>
         <div class="flex flex-nowrap items-center gap-2">
           <OptionToggle :model-value="mode" :options="MODES" aria-label="View" @update:model-value="setMode" />
@@ -900,7 +900,7 @@ const runTarget = computed(() => {
               @stage="addStage"
             />
             <div v-if="canEdit" class="space-y-1 p-2">
-              <h2 class="flex items-center gap-2.5 px-1 py-1 text-sm font-medium text-foreground"><IconTile :icon="Wrench" tone="aqua" size="xs" /> Tools</h2>
+              <h2 class="flex items-center gap-2.5 px-1 py-1 text-sm font-medium text-foreground"><IconTile :icon="Wrench" size="xs" /> Tools</h2>
               <ToolPalette :group-id="groupId" :editable="canEdit" @add="addTool" @extract="extractOpen = true" />
             </div>
           </aside>
@@ -942,8 +942,8 @@ const runTarget = computed(() => {
             <div class="grid gap-3" :class="mode === 'split' ? 'grid-cols-2' : 'grid-cols-1'">
               <div v-if="showCanvas" class="relative min-w-0">
               <div v-if="canEdit && isNew && !studio.hasTools.value" class="pointer-events-none absolute inset-x-0 top-[calc(50%+3.5rem)] z-10 flex justify-center px-4">
-                <div class="surface surface-focus pointer-events-auto flex items-center gap-3 bg-card p-3 pr-4" data-next-step>
-                  <IconTile :icon="Wrench" tone="aqua" size="sm" />
+                <div class="surface surface-guide pointer-events-auto flex items-center gap-3 p-3 pr-4" data-next-step>
+                  <IconTile :icon="Wrench" tone="royal" size="sm" />
                   <p class="text-[13px] leading-[18px]"><span class="block font-medium text-foreground">Next: add a tool</span><span class="text-muted-foreground">Pick one from the list<span class="max-lg:hidden"> at the left</span>, or start from an example.</span></p>
                   <Button size="sm" class="lg:hidden" @click="paletteOpen = true"><Plus class="size-3.5" /> Add a part</Button>
                 </div>

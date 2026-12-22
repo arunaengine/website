@@ -50,11 +50,11 @@ function chosen(value: { bucket: string; prefix: string; nodeId: string | null }
 const entries = computed<Entry[]>(() => {
   const list: Entry[] = []
   if (kinds.value.workflow && groups.canWrite(groupId.value)) {
-    list.push({ key: 'workflow', title: 'Create workflow', line: 'Chain tools into steps', icon: GitBranch, tone: 'aqua', open: () => void router.push({ name: 'workflow-new' }) })
-    list.push({ key: 'import', title: 'Import a workflow', line: 'From nf-core, Git or files', icon: Upload, tone: 'aqua', open: () => void router.push({ name: 'workflow-import' }) })
+    list.push({ key: 'workflow', title: 'Create workflow', line: 'Chain tools into steps', icon: GitBranch, tone: 'indigo', open: () => void router.push({ name: 'workflow-new' }) })
+    list.push({ key: 'import', title: 'Import a workflow', line: 'From nf-core, Git or files', icon: Upload, tone: 'indigo', open: () => void router.push({ name: 'workflow-import' }) })
   }
-  if (appletHost.value) list.push({ key: 'applet', title: 'Create applet', line: 'A page or form for others', icon: AppWindow, tone: 'royal', open: () => void router.push({ name: 'applet-new' }) })
-  if (kinds.value.notebook && write.value) list.push({ key: 'notebook', title: 'Create notebook', line: 'Explore data in code', icon: NotebookPen, tone: 'sky', open: () => (choosing.value = true) })
+  if (appletHost.value) list.push({ key: 'applet', title: 'Create applet', line: 'A page or form for others', icon: AppWindow, tone: 'indigo', open: () => void router.push({ name: 'applet-new' }) })
+  if (kinds.value.notebook && write.value) list.push({ key: 'notebook', title: 'Create notebook', line: 'Explore data in code', icon: NotebookPen, tone: 'indigo', open: () => (choosing.value = true) })
   return list
 })
 

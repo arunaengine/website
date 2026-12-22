@@ -441,13 +441,13 @@ function titleView(view: Shown): VNode {
 }
 
 const TONES = new Map<Component, TileTone>([
-  [UserRound, 'sky'],
+  [UserRound, 'navy'],
   [Workflow, 'indigo'],
   [Files, 'royal'],
   [File, 'royal'],
-  [FileText, 'aqua'],
+  [FileText, 'royal'],
   [FileJson2, 'aqua'],
-  [Globe, 'ok'],
+  [Globe, 'navy'],
 ])
 
 // A long path gives up its middle, so the bucket and the last folder stay readable.
@@ -477,7 +477,7 @@ const CardView = defineComponent({
         h(IconTile, { icon: view.icon, tone: view.me ? 'aqua' : TONES.get(view.icon) ?? 'muted', size: 'xs' }),
         h('span', { class: 'truncate' }, cardProps.card.upstream && !OUTSIDE.includes(graph.boxes[cardProps.card.node.ids[0]!]?.kind ?? 'file') ? 'Upstream' : view.role),
       ]
-      if (view.me && props.start.kind === 'dataset') head.push(h('span', { class: 'ml-auto shrink-0 font-medium text-aruna-navy dark:text-aruna-aqua' }, 'This dataset'))
+      if (view.me && props.start.kind === 'dataset') head.push(h('span', { class: 'ml-auto shrink-0 font-medium text-primary' }, 'This dataset'))
       if (view.action) {
         const action = view.action
         head.push(h('button', { type: 'button', class: 'relative z-10 -my-1 ml-auto inline-flex shrink-0 rounded p-0.5 text-primary hover:bg-muted', title: action.label, 'aria-label': action.label, onClick: action.run }, [h(action.icon, { class: 'h-3.5 w-3.5' }), h('span', { class: 'sr-only' }, action.label)]))
@@ -495,7 +495,7 @@ const CardView = defineComponent({
       return h('div', {
         class: [
           'relative flex min-w-0 flex-col justify-start rounded-xl border bg-card px-3 py-2.5 shadow-[var(--surface-shadow)] transition-colors',
-          view.me ? 'border-aruna-aqua ring-2 ring-aruna-aqua/25' : view.muted ? 'border-dashed border-border bg-muted/40' : 'border-border',
+          view.me ? 'border-primary ring-2 ring-primary/25' : view.muted ? 'border-dashed border-border bg-muted/40' : 'border-border',
           view.to || view.href ? 'hover:border-primary/40' : '',
         ],
         title: view.path,
@@ -533,7 +533,7 @@ const ListBranch: ReturnType<typeof defineComponent> = defineComponent({
         ]),
       )
       const join = sources.length === 2 ? (run ? 'Both inputs go into' : 'Both go into') : run ? 'All inputs go into' : 'All go into'
-      return h('div', { class: 'flex flex-col' }, [...top, ...groups, h('p', { class: 'mb-2 flex items-center gap-1.5 text-xs text-muted-foreground' }, [h(ArrowDown, { class: 'h-3.5 w-3.5 text-aruna-aqua', 'aria-hidden': 'true' }), join]), ...self])
+      return h('div', { class: 'flex flex-col' }, [...top, ...groups, h('p', { class: 'mb-2 flex items-center gap-1.5 text-xs text-muted-foreground' }, [h(ArrowDown, { class: 'h-3.5 w-3.5 text-primary', 'aria-hidden': 'true' }), join]), ...self])
     }
   },
 })
@@ -618,7 +618,7 @@ const legend = computed(() => {
               class="overflow-visible"
               aria-hidden="true"
             >
-              <g v-for="edge in edgesFrom(column - 1)" :key="edge.id" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" :class="edge.me ? 'stroke-aruna-aqua' : 'stroke-muted-foreground/45'">
+              <g v-for="edge in edgesFrom(column - 1)" :key="edge.id" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" :class="edge.me ? 'stroke-primary' : 'stroke-muted-foreground/45'">
                 <path :d="edge.line" />
                 <path :d="edge.head" :class="edge.me ? '' : 'stroke-muted-foreground/70'" />
               </g>
@@ -641,7 +641,7 @@ const legend = computed(() => {
       </div>
       <div v-if="!narrow && (full || frames.length)" class="flex flex-wrap gap-x-5 gap-y-1 border-t border-border-subtle text-xs text-muted-foreground" :class="start.kind === 'dataset' ? 'px-5 py-3' : 'pt-3'">
         <span v-for="item in legend" :key="item.label" class="inline-flex items-center gap-1.5"><component :is="item.icon" class="h-3.5 w-3.5" aria-hidden="true" />{{ item.label }}</span>
-        <span v-if="start.kind === 'dataset'" class="inline-flex items-center gap-1.5"><span class="inline-block h-2.5 w-3.5 rounded-sm border-2 border-aruna-aqua" aria-hidden="true" />This dataset</span>
+        <span v-if="start.kind === 'dataset'" class="inline-flex items-center gap-1.5"><span class="inline-block h-2.5 w-3.5 rounded-sm border-2 border-primary" aria-hidden="true" />This dataset</span>
       </div>
     </div>
 

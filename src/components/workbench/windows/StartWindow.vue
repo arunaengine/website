@@ -34,10 +34,10 @@ import { useDeskSelection } from '../selection'
 import { fitLine, fittingItems, importFor, kindWord, missingLine, searchItems, selectedFormats } from '../start'
 
 const LOOK: Record<CatalogKind, { icon: typeof GitBranch; tone: TileTone }> = {
-  workflow: { icon: GitBranch, tone: 'aqua' },
-  tool: { icon: Wrench, tone: 'aqua' },
-  notebook: { icon: NotebookPen, tone: 'sky' },
-  applet: { icon: AppWindow, tone: 'royal' },
+  workflow: { icon: GitBranch, tone: 'indigo' },
+  tool: { icon: Wrench, tone: 'indigo' },
+  notebook: { icon: NotebookPen, tone: 'indigo' },
+  applet: { icon: AppWindow, tone: 'indigo' },
   template: { icon: Star, tone: 'indigo' },
 }
 
@@ -220,14 +220,14 @@ onBeforeUnmount(() => {
 
       <div ref="list" class="min-w-0 flex-1">
         <RouterLink v-if="offer" :to="importTo(offer.source)" class="flex items-center gap-3 border-b border-border-subtle px-4 py-2 hover:bg-muted/50" data-start-import>
-          <KindTile :icon="Upload" tone="aqua" label="Import" />
+          <KindTile :icon="Upload" tone="indigo" label="Import" />
           <span class="min-w-0">
             <span class="block text-sm font-medium text-foreground">{{ offer.label }}</span>
             <span class="block text-xs text-muted-foreground">Opens the import page</span>
           </span>
         </RouterLink>
         <div v-if="!listed.length && (loading || (mode === 'unfit' && fitsLoading))" class="px-4 py-3"><Spinner label="Reading the Catalog" show-label /></div>
-        <EmptyHint v-else-if="!listed.length && !offer" :icon="mode === 'search' ? SearchX : Pin" tone="indigo" :title="empty" data-start-empty>
+        <EmptyHint v-else-if="!listed.length && !offer" :icon="mode === 'search' ? SearchX : Pin" :title="empty" data-start-empty>
           <Button v-if="mode !== 'search'" variant="outline" size="sm" as-child><RouterLink :to="{ name: 'workbench', query: { tab: 'catalog' } }"><Library class="size-3.5" /> Open the Catalog</RouterLink></Button>
         </EmptyHint>
         <ul v-else-if="listed.length">

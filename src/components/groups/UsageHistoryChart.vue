@@ -112,10 +112,10 @@ const tooltipLeft = computed(() => (hoverPoint.value ? Math.min(85, Math.max(15,
       >
         <svg viewBox="0 0 100 40" preserveAspectRatio="none" class="h-36 w-full">
           <line x1="0" y1="20" x2="100" y2="20" stroke="currentColor" class="text-border" stroke-width="1" vector-effect="non-scaling-stroke" />
-          <path :d="areaPath" fill="#335DC6" fill-opacity="0.1" />
-          <path :d="linePath" fill="none" stroke="#335DC6" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke" />
-          <line v-if="quotaRef != null" x1="0" :y1="yFor(quotaRef)" x2="100" :y2="yFor(quotaRef)" stroke="#D97706" stroke-width="1" opacity="0.8" vector-effect="non-scaling-stroke" />
-          <line v-if="ceilingRef != null" x1="0" :y1="yFor(ceilingRef)" x2="100" :y2="yFor(ceilingRef)" stroke="#DC2626" stroke-width="1" opacity="0.8" vector-effect="non-scaling-stroke" />
+          <path :d="areaPath" fill="var(--mark-royal)" fill-opacity="0.1" />
+          <path :d="linePath" fill="none" stroke="var(--mark-royal)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke" />
+          <line v-if="quotaRef != null" x1="0" :y1="yFor(quotaRef)" x2="100" :y2="yFor(quotaRef)" stroke="hsl(var(--status-warn))" stroke-width="1" opacity="0.8" vector-effect="non-scaling-stroke" />
+          <line v-if="ceilingRef != null" x1="0" :y1="yFor(ceilingRef)" x2="100" :y2="yFor(ceilingRef)" stroke="hsl(var(--status-failed))" stroke-width="1" opacity="0.8" vector-effect="non-scaling-stroke" />
           <line v-if="hoverPoint" :x1="xFor(hoverPoint.t)" :x2="xFor(hoverPoint.t)" y1="0" y2="40" stroke="currentColor" class="text-border" stroke-width="1" vector-effect="non-scaling-stroke" />
         </svg>
 
@@ -139,7 +139,7 @@ const tooltipLeft = computed(() => (hoverPoint.value ? Math.min(85, Math.max(15,
         <span
           v-if="hoverPoint"
           class="pointer-events-none absolute h-2 w-2 -translate-x-1/2 -translate-y-1/2 rounded-full ring-2 ring-background"
-          :style="{ left: `${xFor(hoverPoint.t)}%`, top: `${topPctForValue(hoverPoint.v)}%`, backgroundColor: '#335DC6' }"
+          :style="{ left: `${xFor(hoverPoint.t)}%`, top: `${topPctForValue(hoverPoint.v)}%`, backgroundColor: 'var(--mark-royal)' }"
         />
         <div
           v-if="hoverPoint"

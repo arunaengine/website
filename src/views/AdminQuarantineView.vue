@@ -247,7 +247,6 @@ async function runPrunePass() {
       :crumbs="[{ label: 'Admin', to: { name: 'admin' } }, { label: 'Sync quarantine' }]"
       description="Replicated sync events this node rejected, kept as evidence for review."
       :icon="ShieldAlert"
-      tone="indigo"
       :docs="{ topic: 'where-data-lives', section: 'Syncs' }"
     >
       <template #actions>

@@ -60,8 +60,8 @@ const KIND_LOOKS: Record<QuickSection, { icon: Component; tone: TileTone }> = {
   buckets: { icon: Package, tone: 'royal' },
   objects: { icon: File, tone: 'royal' },
   databases: { icon: Database, tone: 'royal' },
-  groups: { icon: Users, tone: 'sky' },
-  people: { icon: UserRound, tone: 'sky' },
+  groups: { icon: Users, tone: 'navy' },
+  people: { icon: UserRound, tone: 'navy' },
 }
 
 const PANEL_HISTORY_KEY = '__arunaGlobalSearchPanel'

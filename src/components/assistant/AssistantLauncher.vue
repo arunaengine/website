@@ -32,7 +32,7 @@ function open() {
     data-tour="top-assistant"
     :aria-label="label"
     data-assistant-layer
-    class="pointer-events-auto fixed z-[var(--z-assistant)] inline-flex size-11 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg ring-2 ring-background transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-ring max-md:[body:has([role=dialog][data-state=open])_&]:hidden"
+    class="pointer-events-auto fixed z-[var(--z-assistant)] inline-flex size-11 items-center justify-center rounded-full bg-aruna-royal text-white shadow-lg ring-2 ring-background transition-colors hover:bg-[#2b4fa8] dark:hover:bg-[#476dcc] focus-visible:outline-none focus-visible:ring-ring max-md:[body:has([role=dialog][data-state=open])_&]:hidden"
     :class="transfers ? 'bottom-6 right-[22.5rem] max-md:hidden' : 'bottom-20 right-4 md:bottom-6 md:right-6'"
     @click="open"
   >

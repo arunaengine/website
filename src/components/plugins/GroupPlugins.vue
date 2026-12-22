@@ -298,7 +298,7 @@ function openReview(id: string) {
             </thead>
             <tbody>
               <tr v-for="install in rows" :key="install.id" :data-install="install.plugin">
-                <td class="hidden w-12 pl-4 pr-0 sm:table-cell"><KindTile :icon="Plug" :tone="install.status === 'paused' ? 'muted' : 'royal'" label="Plugin" /></td>
+                <td class="hidden w-12 pl-4 pr-0 sm:table-cell"><KindTile :icon="Plug" :tone="install.status === 'paused' ? 'muted' : undefined" label="Plugin" /></td>
                 <td class="w-full max-w-0 pl-4">
                   <button type="button" class="block max-w-full truncate text-left font-medium text-foreground hover:underline" @click="detailId = install.id; detailOpen = true">{{ install.summary.title || install.plugin }}</button>
                   <p class="text-xs text-muted-foreground" :class="line(install) ? '' : 'truncate font-mono'">{{ line(install) || install.plugin }}</p>

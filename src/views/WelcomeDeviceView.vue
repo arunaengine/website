@@ -96,13 +96,13 @@ function leave(): void {
             </p>
             <ul class="mt-4 max-w-sm space-y-2 text-sm text-muted-foreground">
               <li class="flex items-start gap-2">
-                <Check class="mt-0.5 h-4 w-4 shrink-0 text-aruna-aqua" /> Holds only your own data
+                <Check class="mt-0.5 h-4 w-4 shrink-0 text-primary" /> Holds only your own data
               </li>
               <li class="flex items-start gap-2">
-                <Check class="mt-0.5 h-4 w-4 shrink-0 text-aruna-aqua" /> Stores no replicas for other members
+                <Check class="mt-0.5 h-4 w-4 shrink-0 text-primary" /> Stores no replicas for other members
               </li>
               <li class="flex items-start gap-2">
-                <Check class="mt-0.5 h-4 w-4 shrink-0 text-aruna-aqua" /> Routes nothing for other members
+                <Check class="mt-0.5 h-4 w-4 shrink-0 text-primary" /> Routes nothing for other members
               </li>
             </ul>
           </div>

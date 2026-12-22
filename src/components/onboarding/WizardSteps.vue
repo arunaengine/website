@@ -22,7 +22,7 @@ defineProps<{ steps: string[]; current: number }>()
           :class="[
             'grid h-7 w-7 shrink-0 place-items-center rounded-full text-xs font-semibold transition-colors',
             index < current
-              ? 'bg-primary text-primary-foreground'
+              ? 'bg-aruna-royal text-white'
               : index === current
                 ? 'bg-primary/15 text-primary ring-2 ring-inset ring-primary/40'
                 : 'bg-muted text-muted-foreground',

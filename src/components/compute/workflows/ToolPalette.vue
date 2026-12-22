@@ -86,7 +86,7 @@ function showTool(tool: ToolSummary) {
         <ul aria-label="Tools">
           <li v-for="tool in catalog.items.value" :key="`${tool.tool_id}@${tool.version}`" class="rounded-md px-2 py-1 hover:bg-muted/40">
             <div class="flex items-center gap-2.5">
-              <Wrench class="size-4 shrink-0 text-cyan-700 dark:text-aruna-aqua" aria-hidden="true" />
+              <Wrench class="size-4 shrink-0 text-tone-indigo" aria-hidden="true" />
               <div class="min-w-0 flex-1">
                 <button type="button" class="block max-w-full truncate text-left text-xs font-medium text-foreground hover:underline" :title="tool.title" @click="showTool(tool)">{{ tool.title }}</button>
                 <p class="truncate text-xs text-muted-foreground" :title="`${tool.tool_id}@${tool.version}`">{{ facts(tool) }}</p>

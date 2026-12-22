@@ -282,7 +282,7 @@ watch(() => props.members.length, (count) => {
           </td>
           <td class="px-5 py-2.5">
             <div class="flex flex-wrap gap-1.5">
-              <span v-for="role in member.roles" :key="role.role_id" class="inline-block text-[13px] first-letter:uppercase" :class="role.name.toLowerCase() === 'admin' ? 'font-medium text-primary' : 'text-muted-foreground'">{{ role.name }}</span>
+              <span v-for="role in member.roles" :key="role.role_id" class="inline-block text-[13px] first-letter:uppercase" :class="role.name.toLowerCase() === 'admin' ? 'font-medium text-tone-navy' : 'text-muted-foreground'">{{ role.name }}</span>
             </div>
           </td>
           <td class="px-5 py-2.5 max-md:hidden"><span class="inline-flex items-center gap-1 font-mono text-xs text-muted-foreground" :title="member.user_id">{{ shortId(member.user_id) }} <CopyButton :value="member.user_id" label="Copy user ID" /></span></td>

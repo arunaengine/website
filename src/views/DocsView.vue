@@ -355,9 +355,9 @@ function glossaryLink(anchor: string) {
 
             <RouterLink
               :to="{ name: 'docs', params: { topic: 'portal-tour' } }"
-              class="surface surface-focus mt-5 flex flex-wrap items-center gap-4 p-5"
+              class="surface surface-guide mt-5 flex flex-wrap items-center gap-4 p-5"
             >
-              <IconTile :icon="Compass" tone="aqua" />
+              <IconTile :icon="Compass" tone="royal" />
               <span class="min-w-0 flex-1">
                 <span class="block font-display text-base font-semibold text-foreground">Find your way around</span>
                 <span class="mt-0.5 block text-[13px] leading-[18px] text-muted-foreground">
@@ -391,11 +391,11 @@ function glossaryLink(anchor: string) {
                       <a :href="href" role="link" aria-label="Data: open glossary entry" class="group/gnode cursor-pointer" @click="navigate">
                         <title>Data: open glossary entry</title>
                         <rect x="20" y="34" width="152" height="52" rx="10" class="fill-card stroke-border transition-colors group-hover/gnode:stroke-primary" stroke-width="1.5" />
-                        <rect x="30" y="44" width="30" height="32" rx="8" class="fill-aruna-sky/10 stroke-aruna-sky/30" />
+                        <rect x="30" y="44" width="30" height="32" rx="8" class="fill-tone-royal-ground stroke-tone-royal-edge" />
                         <path
                           d="M39 50 h8 l5 5 v15 h-13 z M47 50 v5 h5"
                           fill="none"
-                          class="stroke-sky-700 dark:stroke-aruna-sky"
+                          class="stroke-tone-royal"
                           stroke-width="1.5"
                           stroke-linejoin="round"
                         />
@@ -411,32 +411,32 @@ function glossaryLink(anchor: string) {
                       <a :href="href" role="link" aria-label="Metadata: open glossary entry" class="group/gnode cursor-pointer" @click="navigate">
                         <title>Metadata: open glossary entry</title>
                         <rect x="20" y="122" width="152" height="52" rx="10" class="fill-card stroke-border transition-colors group-hover/gnode:stroke-primary" stroke-width="1.5" />
-                        <rect x="30" y="132" width="32" height="32" rx="8" class="fill-aruna-aqua/15 stroke-aruna-aqua/40" />
+                        <rect x="30" y="132" width="32" height="32" rx="8" class="fill-tone-aqua-ground stroke-tone-aqua-edge" />
                         <path
                           d="M37 149 l9 -9 h10 v10 l-9 9 z"
                           fill="none"
-                          class="stroke-cyan-700 dark:stroke-aruna-aqua"
+                          class="stroke-tone-aqua"
                           stroke-width="1.5"
                           stroke-linejoin="round"
                         />
-                        <circle cx="52.5" cy="143.5" r="1.5" class="fill-cyan-700 dark:fill-aruna-aqua" />
+                        <circle cx="52.5" cy="143.5" r="1.5" class="fill-tone-aqua" />
                         <text x="73" y="145" font-size="13" font-weight="600" class="fill-foreground transition-colors group-hover/gnode:fill-primary">Metadata</text>
                         <text x="73" y="161" font-size="10.5" class="fill-muted-foreground">the description</text>
                       </a>
                     </RouterLink>
                     <!-- converging connectors -->
-                    <path d="M172 60 C 218 60 224 104 264 104" fill="none" class="stroke-primary/50" stroke-width="1.5" />
-                    <path d="M172 148 C 218 148 224 104 264 104" fill="none" class="stroke-primary/50" stroke-width="1.5" />
+                    <path d="M172 60 C 218 60 224 104 264 104" fill="none" class="stroke-primary" stroke-width="1.5" />
+                    <path d="M172 148 C 218 148 224 104 264 104" fill="none" class="stroke-primary" stroke-width="1.5" />
                     <path d="M258 98 l8 6 l-8 6" fill="none" class="stroke-primary" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
                     <!-- dataset -->
                     <RouterLink v-slot="{ href, navigate }" :to="glossaryLink('dataset')" custom>
                       <a :href="href" role="link" aria-label="Dataset: open glossary entry" class="group/gnode cursor-pointer" @click="navigate">
                         <title>Dataset: open glossary entry</title>
-                        <rect x="272" y="68" width="184" height="72" rx="12" class="fill-aruna-aqua/10 stroke-aruna-aqua transition-[stroke-width] group-hover/gnode:[stroke-width:2.5]" stroke-width="1.5" />
+                        <rect x="272" y="68" width="184" height="72" rx="12" class="fill-tone-aqua-ground stroke-tone-aqua transition-[stroke-width] group-hover/gnode:[stroke-width:2.5]" stroke-width="1.5" />
                         <path
                           d="M294 90 h13 l7 7 v21 h-20 z M307 90 v7 h7 M299 104 h10 M299 111 h10"
                           fill="none"
-                          class="stroke-aruna-aqua"
+                          class="stroke-tone-aqua"
                           stroke-width="1.5"
                           stroke-linejoin="round"
                         />
@@ -445,24 +445,24 @@ function glossaryLink(anchor: string) {
                       </a>
                     </RouterLink>
                     <!-- arrow to the graph -->
-                    <path d="M456 104 H 508" fill="none" class="stroke-primary/50" stroke-width="1.5" />
+                    <path d="M456 104 H 508" fill="none" class="stroke-primary" stroke-width="1.5" />
                     <path d="M502 98 l8 6 l-8 6" fill="none" class="stroke-primary" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
                     <!-- graph -->
                     <RouterLink v-slot="{ href, navigate }" :to="glossaryLink('graph')" custom>
                       <a :href="href" role="link" aria-label="Graph: open glossary entry" class="group/gnode cursor-pointer" @click="navigate">
                         <title>Graph: open glossary entry</title>
-                        <g class="stroke-aruna-indigo/50 group-hover/gnode:stroke-aruna-indigo dark:stroke-indigo-300/50" stroke-width="1.5">
+                        <g class="stroke-tone-aqua" stroke-width="1.5">
                           <path d="M597 96 L 556 56" />
                           <path d="M597 96 L 664 62" />
                           <path d="M597 96 L 549 140" />
                           <path d="M597 96 L 657 142" />
                           <path d="M556 56 L 664 62" />
                         </g>
-                        <circle cx="597" cy="96" r="9" class="fill-aruna-indigo dark:fill-indigo-300" />
-                        <circle cx="556" cy="56" r="6" class="fill-card stroke-aruna-indigo dark:stroke-indigo-300" stroke-width="1.5" />
-                        <circle cx="664" cy="62" r="6" class="fill-card stroke-aruna-indigo dark:stroke-indigo-300" stroke-width="1.5" />
-                        <circle cx="549" cy="140" r="6" class="fill-card stroke-aruna-indigo dark:stroke-indigo-300" stroke-width="1.5" />
-                        <circle cx="657" cy="142" r="6" class="fill-card stroke-aruna-indigo dark:stroke-indigo-300" stroke-width="1.5" />
+                        <circle cx="597" cy="96" r="9" class="fill-tone-aqua" />
+                        <circle cx="556" cy="56" r="6" class="fill-card stroke-tone-aqua" stroke-width="1.5" />
+                        <circle cx="664" cy="62" r="6" class="fill-card stroke-tone-aqua" stroke-width="1.5" />
+                        <circle cx="549" cy="140" r="6" class="fill-card stroke-tone-aqua" stroke-width="1.5" />
+                        <circle cx="657" cy="142" r="6" class="fill-card stroke-tone-aqua" stroke-width="1.5" />
                         <text x="606" y="178" font-size="13" font-weight="600" text-anchor="middle" class="fill-foreground transition-colors group-hover/gnode:fill-primary">A graph</text>
                         <text x="606" y="195" font-size="10.5" text-anchor="middle" class="fill-muted-foreground">
                           query, validate, share
@@ -485,7 +485,7 @@ function glossaryLink(anchor: string) {
                 class="surface surface-link group/card flex flex-col gap-3 p-5"
               >
                 <div class="flex items-center gap-2.5">
-                  <IconTile :icon="group.kind === 'Guide' ? ListChecks : BookMarked" :tone="group.kind === 'Guide' ? 'indigo' : 'aqua'" />
+                  <IconTile :icon="group.kind === 'Guide' ? ListChecks : BookMarked" />
                   <h2 class="font-display text-base font-semibold text-foreground">{{ group.label }}</h2>
                   <ArrowRight
                     class="ml-auto h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover/card:translate-x-0.5 group-hover/card:text-primary"

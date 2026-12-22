@@ -429,7 +429,7 @@ const sharedGroups = computed(() => {
                   </span>
                 </td>
                 <td v-if="isRealmAdmin" class="whitespace-nowrap px-5 py-3" @click.stop>
-                  <span v-if="realmAdmin(row.user.user_id)" class="font-medium text-primary">Realm admin</span>
+                  <span v-if="realmAdmin(row.user.user_id)" class="font-medium text-tone-navy">Realm admin</span>
                   <!-- The node names its admins only after a change here, so until then the role is not known. -->
                   <span v-else-if="realmAdmin(row.user.user_id) === false" class="text-muted-foreground">Member</span>
                   <span v-else class="text-muted-foreground" title="This node does not say whether this person is a realm admin."><span aria-hidden="true">-</span><span class="sr-only">Unknown</span></span>

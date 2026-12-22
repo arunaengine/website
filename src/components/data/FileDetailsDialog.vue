@@ -371,7 +371,7 @@ const generalItems = computed<Detail[]>(() => [
   >
     <template #header>
       <div class="flex items-center gap-3">
-      <span class="grid size-11 shrink-0 place-items-center rounded-xl border border-aruna-sky/30 bg-aruna-sky/10"><ObjectIcon :name="props.name" :folder="props.folder" class="size-5" /></span>
+      <span class="grid size-11 shrink-0 place-items-center rounded-xl border border-tone-royal-edge bg-tone-royal-ground"><ObjectIcon :name="props.name" :folder="props.folder" class="size-5" /></span>
       <div class="min-w-0">
       <DialogTitle class="truncate text-base font-semibold text-foreground" :title="props.name">
         {{ props.name || props.objectKey || 'File' }}

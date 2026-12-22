@@ -13,7 +13,6 @@ export interface KindOption {
   title: string
   description: string
   icon?: Component
-  tone?: TileTone
   badgeLabel?: string
   // Amber trust note rendered under the card.
   warning?: string
@@ -74,8 +73,8 @@ function tabindexFor(index: number): number {
         :class="[
           'flex h-full w-full items-center gap-4 rounded-xl border p-4 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-60',
           option.value === modelValue
-            ? 'surface-focus'
-            : 'surface hover:border-aruna-sky/50',
+            ? 'surface surface-chosen'
+            : 'surface hover:border-primary/50',
         ]"
         @click="select(option.value)"
         @keydown="onKey($event, index)"
@@ -89,7 +88,7 @@ function tabindexFor(index: number): number {
         >
           <span v-if="option.value === modelValue" class="h-2.5 w-2.5 rounded-full bg-primary" />
         </span>
-        <IconTile v-if="option.icon" :icon="option.icon" :tone="option.tone" />
+        <IconTile v-if="option.icon" :icon="option.icon" />
         <span class="min-w-0 flex-1">
           <span class="flex flex-wrap items-center gap-2">
             <span class="type-card-title">{{ option.title }}</span>

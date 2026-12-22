@@ -972,7 +972,7 @@ async function save(anyway = false) {
           <!-- A fresh draft lacks things by nature, so nothing is red before the first try to save. -->
           <ListTodo v-if="mode === 'create' && !saveTried" class="h-3.5 w-3.5" />
           <CircleAlert v-else-if="issueCounts.error" class="h-3.5 w-3.5 text-destructive" />
-          <Lightbulb v-else class="h-3.5 w-3.5 text-cyan-700 dark:text-aruna-aqua" />
+          <Lightbulb v-else class="h-3.5 w-3.5 text-primary" />
           {{ mode === 'create' && !saveTried ? 'Next field' : issueCounts.error ? 'Next issue' : 'Next suggestion' }}
         </Button>
         <AskAiButton v-if="mode === 'edit'" prompt="Help me describe this dataset." :subject="assistantSubject" />

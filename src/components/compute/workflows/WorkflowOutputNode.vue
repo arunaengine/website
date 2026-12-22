@@ -13,7 +13,7 @@ const emit = defineEmits<{ (e: 'configure', id: string): void }>()
 <template>
   <div class="surface relative flex w-[200px] items-center gap-2.5 px-3 py-2.5 text-left" :class="data.connected ? '' : 'border-status-warn/70'" :data-output="data.name">
     <Handle :id="handleIn(data.name)" type="target" :position="Position.Left" :connectable="data.editable" />
-    <IconTile :icon="FileOutput" tone="sky" size="sm" />
+    <IconTile :icon="FileOutput" size="sm" />
     <div class="min-w-0 flex-1">
       <p class="truncate text-[13px] font-semibold leading-[18px] text-foreground" :title="data.name">{{ data.name }}</p>
       <p v-if="data.connected" class="text-xs text-muted-foreground">Output</p>

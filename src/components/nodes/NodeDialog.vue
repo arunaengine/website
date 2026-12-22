@@ -288,7 +288,7 @@ const bucketLink = (hit: BucketSearchHit) => ({
         <DialogDescription v-if="node" class="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
           <span>{{ type }}</span>
           <span v-if="place">{{ place }}</span>
-          <span v-if="nodeActivity(node)" class="text-sky-700 dark:text-aruna-aqua">{{ nodeActivity(node) }}</span>
+          <span v-if="nodeActivity(node)" class="text-status-running">{{ nodeActivity(node) }}</span>
         </DialogDescription>
       </div>
     </template>
@@ -311,13 +311,13 @@ const bucketLink = (hit: BucketSearchHit) => ({
             <template #value>{{ node.info ? formatBytes(node.info.utilization.storage_bytes_used) : 'Unknown' }}</template>
             <span v-if="buckets !== null"><b>{{ moreBuckets ? 'at least ' : '' }}{{ formatCount(buckets.length) }}</b> {{ buckets.length === 1 ? 'bucket' : 'buckets' }} you may read</span>
           </OverviewCell>
-          <OverviewCell label="CPU" :icon="Cpu" tone="sky" info="The 1-minute load of the node's CPU cores.">
+          <OverviewCell label="CPU" :icon="Cpu" info="The 1-minute load of the node's CPU cores.">
             <template #value>{{ cpu !== null ? `${cpu}%` : 'Unknown' }}</template>
             <span v-if="stale"><Clock />The realm did not answer</span>
             <span v-else-if="presence === 'offline'"><WifiOff />The node is offline</span>
             <span v-else-if="presence === 'unconfirmed'"><Clock />The realm has not confirmed it yet</span>
           </OverviewCell>
-          <OverviewCell v-if="recentRuns.state.value !== 'off'" label="Runs" :icon="Workflow" tone="ok" info="Runs among your recent ones that ran on this node.">
+          <OverviewCell v-if="recentRuns.state.value !== 'off'" label="Runs" :icon="Workflow" info="Runs among your recent ones that ran on this node.">
             <template #value>{{ runsLine ? formatCount(runsLine.total) : 'Reading' }}</template>
             <template v-if="runsLine" #unit>recent</template>
             <span v-if="runsLine?.running"><b>{{ formatCount(runsLine.running) }}</b> running</span>

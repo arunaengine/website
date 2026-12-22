@@ -224,7 +224,7 @@ const ROW_ICON = { bucket: Package, folder: Folder, notebook: NotebookPen, file:
   <DetailDialog :open="open" content-class="max-w-2xl" fit @update:open="(value: boolean) => emit('update:open', value)">
     <template #header>
       <div class="flex items-start gap-3">
-        <IconTile :icon="NotebookPen" tone="sky" size="sm" />
+        <IconTile :icon="NotebookPen" size="sm" />
         <div class="min-w-0">
           <DialogTitle :icon="NotebookPen" class="type-section-title">{{ mode === 'new' ? 'Choose a folder' : 'Open notebook' }}</DialogTitle>
           <DialogDescription class="mt-1 text-[13px] text-muted-foreground">
@@ -271,7 +271,7 @@ const ROW_ICON = { bucket: Package, folder: Folder, notebook: NotebookPen, file:
             <tr v-for="row in view.rows" :key="row.id" class="h-10" :class="row.go ? 'cursor-pointer hover:bg-muted/40' : ''" @click="row.go?.()">
               <td class="max-w-0 px-3 py-1.5">
                 <span class="flex min-w-0 items-center gap-2">
-                  <component :is="ROW_ICON[row.kind]" class="size-4 shrink-0" :class="row.kind === 'notebook' ? 'text-aruna-navy dark:text-aruna-aqua' : row.kind === 'file' ? 'text-muted-foreground' : 'text-primary'" aria-hidden="true" />
+                  <component :is="ROW_ICON[row.kind]" class="size-4 shrink-0" :class="row.kind === 'notebook' ? 'text-tone-indigo' : row.kind === 'file' ? 'text-muted-foreground' : 'text-primary'" aria-hidden="true" />
                   <span class="min-w-0">
                     <button v-if="row.go" type="button" class="block max-w-full truncate text-left hover:underline" :class="row.kind === 'bucket' ? '' : 'font-mono text-xs'" @click.stop="row.go">{{ row.name }}</button>
                     <span v-else class="block truncate" :class="[row.kind === 'bucket' ? '' : 'font-mono text-xs', row.kind === 'file' ? 'text-muted-foreground' : '']">{{ row.name }}</span>
@@ -288,7 +288,7 @@ const ROW_ICON = { bucket: Package, folder: Folder, notebook: NotebookPen, file:
       </div>
 
       <div v-else class="flex flex-col items-center rounded-lg border border-border-subtle px-5 py-8 text-center">
-        <IconTile :icon="NotebookPen" tone="sky" class="mb-3" />
+        <IconTile :icon="NotebookPen" class="mb-3" />
         <p class="text-sm font-medium text-foreground">{{ query.trim() ? 'No notebook matches' : bucket && nextToken ? 'No notebooks loaded yet' : 'No notebooks here' }}</p>
         <Button v-if="!showAll && !query.trim()" variant="outline" size="sm" class="mt-3" @click="showAll = true">Show all files</Button>
       </div>

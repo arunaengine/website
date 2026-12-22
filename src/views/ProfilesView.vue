@@ -383,7 +383,7 @@ function constraintSummary(rule: ProfilePropertyRule): string[] {
               :class="isSelected(profile) ? 'bg-primary/[0.09] shadow-[inset_0_0_0_1px_hsl(var(--primary)/0.16)]' : ''"
               @click="select(profile)"
             >
-              <IconTile :icon="ListChecks" tone="aqua" size="sm" />
+              <IconTile :icon="ListChecks" size="sm" />
               <div class="min-w-0 flex-1">
                 <div class="flex items-center gap-1.5">
                   <span class="truncate text-sm font-medium text-foreground">{{ profile.name }}</span>
@@ -400,7 +400,7 @@ function constraintSummary(rule: ProfilePropertyRule): string[] {
         <div v-else class="p-8 text-center text-xs text-muted-foreground">
           No visible profiles under <code>profiles/</code>.
         </div>
-        <button v-if="visibleProfiles.length < 3 && writable.length && currentUser" type="button" class="m-3 flex w-[calc(100%-1.5rem)] items-center gap-3 rounded-lg border border-dashed border-border px-3 py-3 text-left text-[13px] text-muted-foreground transition-colors hover:border-aruna-sky/50 hover:text-foreground" @click="openCreate">
+        <button v-if="visibleProfiles.length < 3 && writable.length && currentUser" type="button" class="m-3 flex w-[calc(100%-1.5rem)] items-center gap-3 rounded-lg border border-dashed border-border px-3 py-3 text-left text-[13px] text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground" @click="openCreate">
           <Plus class="size-4 shrink-0 text-primary" aria-hidden="true" /> Make a profile for the data of your group
         </button>
         <ListPager v-if="profileList.total.value > 10" v-model:page="profileList.page.value" v-model:page-size="profileList.pageSize.value" :total="profileList.total.value" class="border-t border-border-subtle" />
@@ -411,7 +411,7 @@ function constraintSummary(rule: ProfilePropertyRule): string[] {
         <div class="surface p-5">
           <div class="flex flex-wrap items-start justify-between gap-3">
             <div class="flex min-w-0 items-start gap-4">
-              <IconTile :icon="ListChecks" tone="aqua" />
+              <IconTile :icon="ListChecks" />
               <div class="min-w-0">
                 <h2 class="type-section-title">{{ selected.name }}</h2>
                 <div class="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
@@ -540,7 +540,7 @@ function constraintSummary(rule: ProfilePropertyRule): string[] {
             <div v-if="entry.rule.propertyRules.length" class="border-t border-border-subtle">
               <div v-for="group in groupByObligation(entry.rule.propertyRules)" :key="group.obligation">
                 <h4 class="flex items-center gap-2 px-5 pb-1 pt-4 text-sm font-semibold text-foreground">
-                  <component :is="OBLIGATION_ICON[group.obligation]" class="size-4" :class="{ MUST: 'text-primary', SHOULD: 'text-cyan-700 dark:text-aruna-aqua', MAY: 'text-muted-foreground' }[group.obligation]" aria-hidden="true" />
+                  <component :is="OBLIGATION_ICON[group.obligation]" class="size-4" :class="{ MUST: 'text-primary', SHOULD: 'text-tone-aqua', MAY: 'text-muted-foreground' }[group.obligation]" aria-hidden="true" />
                   {{ PROFILE_OBLIGATION_LABELS[group.obligation].label }}
                   <span class="font-normal tabular-nums text-muted-foreground">{{ group.rules.length }}</span>
                   <InfoHint :label="PROFILE_OBLIGATION_LABELS[group.obligation].help" :name="`About ${PROFILE_OBLIGATION_LABELS[group.obligation].label}`" />

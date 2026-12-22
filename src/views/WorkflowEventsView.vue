@@ -205,7 +205,7 @@ const startRoute = (id: string) => ({ name: 'workflow-start', params: { startId:
                   <td v-if="canStart && shownKept.length" class="w-10 pl-5">
                     <input v-if="row.eventId" type="checkbox" :checked="picked.includes(row.eventId)" aria-label="Choose this kept event" @change="toggle(row.eventId)" />
                   </td>
-                  <td class="hidden w-12 pl-5 pr-0 sm:table-cell"><KindTile :icon="ICONS[row.kind as keyof typeof ICONS] ?? FileUp" tone="aqua" :label="TRIGGER_NAMES[row.kind] ?? 'Event'" /></td>
+                  <td class="hidden w-12 pl-5 pr-0 sm:table-cell"><KindTile :icon="ICONS[row.kind as keyof typeof ICONS] ?? FileUp" :label="TRIGGER_NAMES[row.kind] ?? 'Event'" /></td>
                   <td class="w-full max-w-0 pl-5 text-[13px]">
                     <MiddleText :text="what(row).main" :tail="22" class="font-mono text-xs text-foreground" />
                     <span v-if="what(row).sub" class="block text-xs text-muted-foreground">{{ what(row).sub }}</span>

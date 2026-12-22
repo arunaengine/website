@@ -9,7 +9,7 @@ import { shapeOf, type ChartType } from './chart'
 /** The most points one chart draws; above it, rows are thinned evenly and the chart says how many it drew. */
 export const POINT_LIMIT = 4000
 /** The colors of the marks: the site's chart palette, then gray for every other row. */
-export const TONES = ['hsl(var(--primary))', '#0EA5A4', '#D97706'] as const
+export const TONES = ['var(--mark-royal)', 'var(--mark-aqua)', 'var(--mark-navy)'] as const
 export const GRAY = 'hsl(var(--foreground) / 0.2)'
 
 const numeric = (type: FieldType | 'yes' | undefined) => type === 'number' || type === 'bytes' || type === 'minutes'

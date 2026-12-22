@@ -101,10 +101,10 @@ const ends = [
 ]
 
 // One tile per step that has no list of its own, so no step is text alone.
-const stepTile = computed<{ icon: Component; tone: 'royal' | 'ok' | 'warn' } | null>(() => {
+const stepTile = computed<{ icon: Component; tone: 'navy' | 'ok' | 'warn' } | null>(() => {
   switch (step.value) {
-    case 'unregistered': return { icon: LogIn, tone: 'royal' }
-    case 'copy-vault': return { icon: Vault, tone: 'royal' }
+    case 'unregistered': return { icon: LogIn, tone: 'navy' }
+    case 'copy-vault': return { icon: Vault, tone: 'navy' }
     case 'vault-blocked': return { icon: LockKeyhole, tone: 'warn' }
     case 'attached': return { icon: CircleCheck, tone: 'ok' }
     default: return null
@@ -119,7 +119,7 @@ function close(value: boolean) {
 <template>
   <div class="border-t border-border-subtle first:border-t-0">
     <div class="flex items-center gap-3 px-5 py-3">
-      <IconTile :icon="UserPlus" tone="sky" size="sm" />
+      <IconTile :icon="UserPlus" size="sm" />
       <div class="min-w-0 flex-1">
         <div class="text-sm font-medium text-foreground">Add another account</div>
         <div class="text-xs text-muted-foreground">Sign in with it once to merge it into this one.</div>
@@ -179,7 +179,7 @@ function close(value: boolean) {
             </div>
           </div>
           <ArrowRight class="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-          <IconTile :icon="UserRound" tone="royal" />
+          <IconTile :icon="UserRound" />
           <div class="text-sm font-medium text-foreground">This account</div>
         </div>
         <section aria-labelledby="merge-moves">

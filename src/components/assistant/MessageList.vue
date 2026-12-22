@@ -143,7 +143,6 @@ onUnmounted(() => listening?.removeEventListener('scroll', measure))
         <EmptyHint
           v-if="!messages.length && props.size !== 'full'"
           :icon="Sparkles"
-          tone="sky"
           title="What can I help you with?"
           description="Ask about your data, or let the assistant work on what you have open."
         />

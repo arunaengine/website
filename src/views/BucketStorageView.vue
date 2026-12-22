@@ -316,15 +316,15 @@ const browserLink = computed(() => ({
             <template #value>{{ usage.complete ? '' : 'at least ' }}{{ formatBytes(usage.logical_bytes) }}</template>
             <span>{{ usage.referenced_bytes ? `${formatBytes(usage.referenced_bytes)} referenced` : 'All versions together' }}</span>
           </OverviewCell>
-          <OverviewCell label="Files" :icon="Files" :to="browserLink" tone="sky">
+          <OverviewCell label="Files" :icon="Files" :to="browserLink">
             <template #value>{{ formatNumber(usage.objects) }}</template>
             <span>{{ plural(usage.versions, 'version', 'versions') }}</span>
           </OverviewCell>
-          <OverviewCell v-if="tabs.some((entry) => entry.value === 'access')" label="Access" :icon="Users" tone="sky" :to="{ query: { ...route.query, tab: 'access' } }">
+          <OverviewCell v-if="tabs.some((entry) => entry.value === 'access')" label="Access" :icon="Users" :to="{ query: { ...route.query, tab: 'access' } }">
             <template #value><span class="text-lg">Who may read it</span></template>
             <span>Group, public folders and links</span>
           </OverviewCell>
-          <OverviewCell label="Encryption" :icon="Lock" tone="warn" :to="{ query: { ...route.query, tab: 'encryption' } }">
+          <OverviewCell label="Encryption" :icon="Lock" :to="{ query: { ...route.query, tab: 'encryption' } }">
             <template #value><span class="text-lg">Keys and locks</span></template>
             <span>Who can open the files</span>
           </OverviewCell>

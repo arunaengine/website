@@ -14,7 +14,7 @@ const emit = defineEmits<{ (e: 'configure', id: string): void }>()
 <template>
   <div class="surface relative flex w-[200px] items-center gap-2.5 px-3 py-2.5 text-left" :data-input="data.name">
     <Handle v-if="data.flow" :id="FLOW_IN" type="target" :position="Position.Left" :connectable="false" />
-    <IconTile :icon="FileInput" tone="sky" size="sm" />
+    <IconTile :icon="FileInput" size="sm" />
     <div class="min-w-0 flex-1">
       <p class="truncate text-[13px] font-semibold leading-[18px] text-foreground" :title="data.name">{{ data.name }}</p>
       <!-- Inputs of a run that feed no step it shows; the Inputs tab holds their values. -->

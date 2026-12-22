@@ -210,7 +210,6 @@ async function run() {
   <div>
     <PageHeader
       :icon="GitBranch"
-      tone="aqua"
       :title="`Start ${name}`"
       description="Choose the inputs, then start the workflow."
       :crumbs="[{ label: 'Workflows', to: { name: 'compute', query: { tab: 'monitor' }, hash: '#monitor-workflows' } }, { label: name, to: { name: 'workflow-detail', params: { workflowId } } }, { label: 'Run' }]"
