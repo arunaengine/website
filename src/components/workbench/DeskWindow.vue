@@ -30,6 +30,8 @@ const props = defineProps<{
   fresh?: boolean
   /** On a phone the window fills the width and is neither moved nor sized. */
   fixed?: boolean
+  /** The width that is left beside the last whole step, for a window at the right edge. */
+  spare?: number
   /** Counts the refreshes of the page; each one runs the window's own Refresh. */
   refreshRevision?: number
 }>()
@@ -76,7 +78,7 @@ watch(
 
 const style = computed(() => {
   if (props.focused) return {}
-  const width = props.place.w * STEP - 2 * INSET
+  const width = props.place.w * STEP - 2 * INSET + (props.spare ?? 0)
   const height = props.place.h * STEP - 2 * INSET
   const left = props.follow ? props.follow.left : props.place.x * STEP + INSET
   const top = props.follow ? props.follow.top : props.place.y * STEP + INSET

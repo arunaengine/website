@@ -19,7 +19,8 @@ const desk = useDeskLayouts()
 const room = ref<HTMLElement | null>(null)
 const surface = ref<HTMLElement | null>(null)
 const cols = ref(0)
-const offset = ref(0)
+/** What is left of the room beside the whole steps. */
+const spare = ref(0)
 const focusedId = ref<string | null>(null)
 
 interface Held {
@@ -90,14 +91,15 @@ const lines = computed(() => {
   const found = edgeGuides(active.list, active.placed)
   return { columns: found.columns.slice(0, 4), rows: found.rows.slice(0, Math.max(0, 4 - found.columns.length)) }
 })
-const px = (rect: Rect) => ({ left: `${rect.x * STEP + INSET}px`, top: `${rect.y * STEP + INSET}px`, width: `${rect.w * STEP - 2 * INSET}px`, height: `${rect.h * STEP - 2 * INSET}px` })
+const px = (rect: Rect) => ({ left: `${rect.x * STEP + INSET}px`, top: `${rect.y * STEP + INSET}px`, width: `${rect.w * STEP - 2 * INSET + (rect.x + rect.w === cols.value ? spare.value : 0)}px`, height: `${rect.h * STEP - 2 * INSET}px` })
 
-// The Desk is a whole number of steps wide and sits in the middle of the room it has.
+// The Desk is a whole number of steps wide. The windows at its right edge take the rest of the room,
+// so the Desk ends where the page ends.
 function measure() {
   const width = (room.value?.clientWidth ?? 0) + 2 * INSET
   if (!width) return
   const next = columnsFor(width)
-  offset.value = Math.floor((width - next * STEP) / 2) - INSET
+  spare.value = next < SIDE_BY_SIDE ? 0 : width - next * STEP
   if (next !== cols.value) {
     cols.value = next
     desk.setColumns(next)
@@ -277,7 +279,7 @@ watch(() => props.fresh, async (id) => {
       ref="surface"
       class="relative"
       :class="held ? 'select-none' : ''"
-      :style="phone ? { height: `${height}px` } : { width: `${cols * STEP}px`, height: `${height}px`, marginLeft: `${offset}px` }"
+      :style="phone ? { height: `${height}px` } : { width: `${cols * STEP + spare}px`, height: `${height}px`, marginLeft: `${-INSET}px` }"
       data-desk
       :data-columns="cols"
       :data-holding="held?.full ? 'room' : undefined"
@@ -297,6 +299,7 @@ watch(() => props.fresh, async (id) => {
           :focused="focusedId === spec.id"
           :fresh="fresh === spec.id"
           :fixed="phone"
+          :spare="placeOf(spec.id)!.x + placeOf(spec.id)!.w === cols ? spare : 0"
           :refresh-revision="refreshRevision"
           @natural="(px) => setNatural(spec.id, px)"
           @grab="(event, mode) => grab(event, spec.id, mode)"
