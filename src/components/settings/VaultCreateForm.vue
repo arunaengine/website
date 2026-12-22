@@ -53,6 +53,7 @@ async function submit() {
           type="password"
           class="mt-1.5"
           autocomplete="new-password"
+          :placeholder="`At least ${MIN_KEY_HOLDER_PASSPHRASE_LENGTH} characters`"
           :invalid="tooShort ? 'error' : undefined"
           @keydown.enter.prevent="submit"
         />
@@ -76,11 +77,10 @@ async function submit() {
     </label>
     <p class="text-xs text-muted-foreground">
       Your passphrase stays in this browser. Without it or a recovery code, access is lost permanently.
-      Minimum {{ MIN_KEY_HOLDER_PASSPHRASE_LENGTH }} characters
     </p>
     <Notice v-if="failure" tone="error">{{ failure }}</Notice>
     <div class="flex justify-end">
-      <Button size="sm" :disabled="!canCreate" @click="submit">{{ busy ? 'Creating' : 'Create' }}</Button>
+      <Button size="sm" :disabled="!canCreate" @click="submit">{{ busy ? 'Creating' : 'Create vault' }}</Button>
     </div>
   </div>
 </template>

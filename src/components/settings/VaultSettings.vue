@@ -107,7 +107,7 @@ async function confirmReset() {
     description="Named secrets your workflows can use, stored sealed on the realm. Readable ones can be shown again."
   />
   <section data-tour="vault-settings" aria-labelledby="vault-heading">
-    <SectionHeading id="vault-heading" title="Passphrase-sealed vault" :icon="Lock" :level="3" info="Your passphrase protects provider keys, key pairs and private secrets. Lock the vault after use." />
+    <SectionHeading id="vault-heading" title="Private vault" :icon="Lock" :level="3" info="Your passphrase protects provider keys, key pairs and private secrets. Lock the vault after use." />
     <div class="surface overflow-hidden">
     <div class="px-5 py-4">
       <VaultRecoveryCode class="mb-4" />
@@ -117,7 +117,7 @@ async function confirmReset() {
         This node cannot keep a vault. Provider keys stay in this browser session.
       </p>
       <template v-else-if="state === 'absent'">
-        <VaultCreateForm class="mt-3" />
+        <VaultCreateForm />
       </template>
       <template v-else-if="state === 'locked'">
         <p class="text-sm font-medium text-foreground">Locked</p>

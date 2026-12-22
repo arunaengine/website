@@ -13,6 +13,7 @@ import DropdownMenuContent from '@/components/ui/DropdownMenuContent.vue'
 import DropdownMenuItem from '@/components/ui/DropdownMenuItem.vue'
 import DropdownMenuTrigger from '@/components/ui/DropdownMenuTrigger.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
+import IconTile from '@/components/ui/IconTile.vue'
 import Input from '@/components/ui/Input.vue'
 import ListPager from '@/components/ui/ListPager.vue'
 import Notice from '@/components/ui/Notice.vue'
@@ -186,7 +187,7 @@ async function confirmDelete() {
       </template>
     </SectionHeading>
     <div class="surface overflow-hidden">
-      <div v-if="state === 'ready' && (rows.length || (compact && canWrite))" class="flex flex-wrap items-center gap-2 border-b border-border-subtle px-5 py-3">
+      <div v-if="state === 'ready' && (rows.length > 10 || search || (compact && canWrite))" class="flex flex-wrap items-center gap-2 border-b border-border-subtle px-5 py-2.5">
         <Input v-if="rows.length > 10 || search" v-model="search" class="h-8 max-w-xs text-xs" placeholder="Search secrets" aria-label="Search secrets" />
         <Button v-if="compact && canWrite" size="sm" class="ml-auto" data-new-secret @click="openDialog('create')"><Plus class="size-3.5" /> New secret</Button>
       </div>
@@ -195,23 +196,25 @@ async function confirmDelete() {
       <div v-else-if="state === 'refused'" class="px-5 py-4"><Notice tone="info" data-refused>{{ REFUSED[scope] }}</Notice></div>
       <div v-else-if="state === 'absent'" class="px-5 py-4"><Notice tone="info" data-absent>This node does not keep secrets here.</Notice></div>
       <div v-else-if="state === 'error'" class="px-5 py-4"><Notice tone="error" data-error>The secrets could not be read: {{ error }}</Notice></div>
-      <EmptyState :icon="Key" v-else-if="!rows.length" compact title="No secrets" class="rounded-none border-0 shadow-none">
+      <EmptyState :icon="Key" v-else-if="!rows.length" compact bare title="No secrets">
         <Button v-if="canWrite && (!title || compact)" size="sm" variant="outline" data-new-secret @click="openDialog('create')"><Plus class="size-3.5" /> New secret</Button>
       </EmptyState>
       <p v-else-if="!filtered.length" class="px-5 py-6 text-xs text-muted-foreground">No secret matches.</p>
 
       <ul v-if="state === 'ready' && filtered.length" class="divide-y divide-border-subtle">
         <li v-for="row in shown" :key="row.name" class="px-5 py-3" :data-secret="row.name">
-          <div class="flex flex-wrap items-start gap-3">
+          <div class="flex items-center gap-3">
+            <IconTile :icon="Key" size="sm" />
             <div class="min-w-0 flex-1">
-              <div class="flex flex-wrap items-center gap-2">
+              <div class="flex flex-wrap items-baseline gap-x-3">
                 <span class="break-all font-mono text-sm text-foreground">{{ row.name }}</span>
-                <span class="text-xs text-muted-foreground">{{ kindLabel(row.kind) }}{{ scope === 'user' && row.readable ? ', readable' : '' }}</span>
+                <span v-if="row.description" class="text-[13px] text-foreground/80">{{ row.description }}</span>
                 <Badge state v-if="row.incomplete" size="sm" variant="warn">Syncing</Badge>
               </div>
-              <p v-if="row.description" class="mt-0.5 text-xs text-muted-foreground">{{ row.description }}</p>
-              <div class="mt-0.5 flex flex-wrap items-center gap-x-4 text-xs text-muted-foreground">
-                <span>Fields <span class="font-mono text-foreground">{{ row.fields.join(', ') }}</span></span>
+              <div class="mt-0.5 flex flex-wrap gap-x-4 type-secondary">
+                <span>{{ kindLabel(row.kind) }}</span>
+                <span v-if="scope === 'user' && row.readable">Readable</span>
+                <span>Fields <span class="font-mono text-xs">{{ row.fields.join(', ') }}</span></span>
                 <span>Updated {{ formatDateTime(row.updated_at_ms) }}</span>
               </div>
             </div>
@@ -222,8 +225,8 @@ async function confirmDelete() {
               <Button v-if="revealed?.name === row.name" variant="outline" size="sm" data-hide @click="hide">Hide</Button>
               <DropdownMenu v-if="canWrite">
                 <DropdownMenuTrigger as-child>
-                  <Button variant="outline" size="icon-sm" :aria-label="`Actions for ${row.name}`" :title="`Actions for ${row.name}`">
-                    <Ellipsis class="h-3.5 w-3.5" />
+                  <Button variant="ghost" size="icon-sm" :aria-label="`Actions for ${row.name}`" :title="`Actions for ${row.name}`">
+                    <Ellipsis class="size-4" />
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">

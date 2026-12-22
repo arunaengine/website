@@ -16,6 +16,8 @@ import DropdownMenu from '@/components/ui/DropdownMenu.vue'
 import DropdownMenuContent from '@/components/ui/DropdownMenuContent.vue'
 import DropdownMenuItem from '@/components/ui/DropdownMenuItem.vue'
 import DropdownMenuTrigger from '@/components/ui/DropdownMenuTrigger.vue'
+import EmptyState from '@/components/ui/EmptyState.vue'
+import IconTile from '@/components/ui/IconTile.vue'
 import Input from '@/components/ui/Input.vue'
 import ListPager from '@/components/ui/ListPager.vue'
 import Notice from '@/components/ui/Notice.vue'
@@ -124,21 +126,21 @@ async function confirmRemove() {
       <Button size="sm" variant="outline" data-add-private @click="openEdit(null)"><Plus class="size-3.5" /> Add</Button>
     </div>
 
-    <p v-if="!sorted.length" class="text-xs text-muted-foreground">No private secrets</p>
-    <ul v-else class="divide-y divide-border-subtle rounded-md border border-border">
-      <li v-for="entry in shown" :key="entry.id" class="px-3 py-2.5" :data-private="entry.name">
+    <EmptyState v-if="!sorted.length" compact bare class="px-0!" :icon="Key" title="No private secrets" />
+    <ul v-else class="divide-y divide-border-subtle">
+      <li v-for="entry in shown" :key="entry.id" class="py-3" :data-private="entry.name">
         <div class="flex flex-wrap items-center gap-2">
+          <IconTile :icon="Key" size="sm" class="mr-1" />
           <div class="min-w-0 flex-1">
-            <p class="break-all text-sm text-foreground">{{ entry.name }}</p>
-            <p v-if="entry.note" class="text-xs text-muted-foreground">{{ entry.note }}</p>
-            <p class="text-xs text-muted-foreground">Updated {{ formatDateTime(entry.updatedAt) }}</p>
+            <p class="break-all text-sm font-medium text-foreground">{{ entry.name }}</p>
+            <p class="flex flex-wrap gap-x-4 type-secondary"><span v-if="entry.note">{{ entry.note }}</span><span>Updated {{ formatDateTime(entry.updatedAt) }}</span></p>
           </div>
           <Button v-if="visible !== entry.id" variant="outline" size="sm" data-show @click="show(entry.id)">Show value</Button>
           <Button v-else variant="outline" size="sm" data-hide @click="hide">Hide</Button>
           <CopyButton :value="entry.value" :label="`Copy ${entry.name}`" />
           <DropdownMenu>
             <DropdownMenuTrigger as-child>
-              <Button variant="outline" size="icon-sm" :aria-label="`Actions for ${entry.name}`" :title="`Actions for ${entry.name}`"><Ellipsis class="h-3.5 w-3.5" /></Button>
+              <Button variant="ghost" size="icon-sm" :aria-label="`Actions for ${entry.name}`" :title="`Actions for ${entry.name}`"><Ellipsis class="size-4" /></Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               <DropdownMenuItem @click="openEdit(entry)">Edit</DropdownMenuItem>
@@ -167,7 +169,7 @@ async function confirmRemove() {
             <Input id="private-value" v-model="value" type="password" class="mt-1.5 font-mono" autocomplete="new-password" />
           </div>
           <div>
-            <label class="text-xs font-medium text-foreground" for="private-note">Note, optional</label>
+            <label class="text-xs font-medium text-foreground" for="private-note">Note</label>
             <Input id="private-note" v-model="note" class="mt-1.5" autocomplete="off" />
           </div>
           <Notice v-if="failure" tone="error">{{ failure }}</Notice>

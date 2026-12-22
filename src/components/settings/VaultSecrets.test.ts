@@ -43,6 +43,7 @@ const VaultSecrets = compileClientComponent(new URL('./VaultSecrets.vue', import
   '@/components/ui/DropdownMenuContent.vue': moduleDefault(Passthrough),
   '@/components/ui/DropdownMenuItem.vue': moduleDefault(ButtonStub),
   '@/components/ui/DropdownMenuTrigger.vue': moduleDefault(Empty),
+  '@/components/ui/EmptyState.vue': moduleDefault(defineComponent({ props: { title: String }, setup: (props) => () => h('p', props.title) })),
   '@/components/ui/Input.vue': moduleDefault(InputStub),
   '@/components/ui/ListPager.vue': moduleDefault(defineComponent({ props: { total: Number }, setup: (props) => () => h('nav', { 'data-pager': props.total }) })),
   '@/components/ui/Notice.vue': moduleDefault(Passthrough),
