@@ -2,7 +2,7 @@
 // One item of the Catalog in the shared centered modal: what it is, where it comes from, what the
 // node says of it, and Pin, Run or Open. A start offered here is the same as in the item's row.
 import StatusPill from '@/components/ui/StatusPill.vue'
-import { Activity, AppWindow, Box, CalendarClock, CalendarDays, Code, FileInput, FileOutput, GitBranch, Globe, HardDrive, History, Library, NotebookPen, Pin, Play, Server, ShieldCheck, Star, Users, Wrench } from '@lucide/vue'
+import { Activity, AppWindow, Box, CalendarDays, Code, FileInput, FileOutput, GitBranch, Globe, HardDrive, History, Library, NotebookPen, Pin, Play, Server, ShieldCheck, Star, Users, Wrench, Zap } from '@lucide/vue'
 import { computed, type Component } from 'vue'
 import { RouterLink } from 'vue-router'
 import Button from '@/components/ui/Button.vue'
@@ -24,7 +24,7 @@ import { usePins } from './pins'
 const KIND_ICONS: Record<CatalogKind, Component> = { workflow: GitBranch, tool: Wrench, notebook: NotebookPen, applet: AppWindow, template: Star }
 /** The icon of a fact by its label; a fact without one wears that of its kind. */
 const FACT_ICONS: Record<string, Component> = {
-  From: Library, Group: Users, Language: Code, Version: History, 'Latest version': History, Trigger: CalendarClock, 'Checked by': ShieldCheck, Image: Box, Takes: FileInput, Gives: FileOutput,
+  From: Library, Group: Users, Language: Code, Version: History, 'Latest version': History, Trigger: Zap, 'Checked by': ShieldCheck, Image: Box, Takes: FileInput, Gives: FileOutput,
   Node: Server, Size: HardDrive, 'Last saved': CalendarDays, Saved: CalendarDays, State: Activity, 'Last run': CalendarDays, Address: Globe, 'Who can open it': Users, 'Runs with': Box,
 }
 

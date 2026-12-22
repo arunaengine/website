@@ -260,9 +260,9 @@ async function confirmDelete() {
           <p v-if="workflow.description" class="max-w-[90ch] whitespace-pre-line text-[15px] leading-6">{{ workflow.description }}</p>
           <dl class="grid grid-cols-2 gap-x-6 gap-y-5 lg:grid-cols-[repeat(auto-fit,minmax(11rem,1fr))]">
             <!-- The header chooses among several versions; here stands what the shown one changed. -->
-            <FactTile v-if="versionOptions.length <= 1 || changeNote" :icon="History" :label="versionOptions.length > 1 ? 'In this version' : 'Version'" :class="changeNote ? 'max-sm:col-span-2' : ''">
+            <FactTile v-if="versionOptions.length <= 1 || changeNote" :icon="History" :label="versionOptions.length > 1 ? 'Change' : 'Version'" :class="changeNote ? 'max-sm:col-span-2' : ''">
               <template v-if="versionOptions.length <= 1">{{ version || '-' }}</template>
-              <span v-if="changeNote" class="block text-[13px] font-normal leading-[18px]" data-change-note>{{ changeNote }}</span>
+              <span v-if="changeNote" class="block" :class="versionOptions.length > 1 ? '' : 'text-[13px] font-normal leading-[18px]'" data-change-note>{{ changeNote }}</span>
             </FactTile>
             <FactTile :icon="Code" label="Language">{{ languageLabel(workflow.language) }}</FactTile>
             <!-- The top bar names the active group, so only another group or a public workflow says whose it is. -->
