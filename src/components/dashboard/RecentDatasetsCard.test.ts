@@ -16,6 +16,7 @@ const RecentDatasetsCard = compileClientComponent(new URL('./RecentDatasetsCard.
   vue: VueRuntime,
   'vue-router': { RouterLink: LinkStub },
   '@lucide/vue': new Proxy({}, { get: () => defineComponent(() => () => null) }),
+  '@/components/datasets/DatasetTile.vue': moduleDefault({ render: () => null }),
   '@/components/ui/Button.vue': moduleDefault(Pass),
   '@/components/ui/SectionHeading.vue': moduleDefault(HeadingStub),
   '@/components/ui/StatusMark.vue': moduleDefault(defineComponent(() => () => null)),

@@ -14,11 +14,12 @@ import { countText } from '@/composables/useBucketCount'
 import { useReachableUsage } from '@/composables/useReachableUsage'
 import { distinctCount } from '@/lib/distribution'
 import { formatCount } from '@/lib/formatCount'
+import { groupTone } from '@/lib/groupTone'
 import { formatBytes } from '@/lib/utils'
 
 const props = withDefaults(defineProps<{ refreshRevision?: number }>(), { refreshRevision: 0 })
 
-const { aggregate, membershipKey, load } = useMyGroupsUsage()
+const { entries, aggregate, membershipKey, load } = useMyGroupsUsage()
 const reach = useReachableUsage()
 const { myGroups } = useAruna()
 const databases = useDatabases()
@@ -104,6 +105,14 @@ const buckets = computed(() => {
     : distinctCount(total, reach.copies.value, reach.total.value.buckets, reach.listedAll.value)
   return { value: countText(counted, formatCount), word: plural(counted.exact ? counted.count : 2, 'bucket', 'buckets') }
 })
+// The stored bytes by group, biggest first; the bar needs every group's figure.
+const shares = computed(() => {
+  const known = entries.value.filter((entry) => entry.usedBytes)
+  if (!totals.value || known.length < 2) return []
+  return [...known]
+    .sort((a, b) => (b.usedBytes ?? 0) - (a.usedBytes ?? 0))
+    .map((entry) => ({ label: entry.name, value: entry.usedBytes ?? 0, tone: groupTone(entry.groupId), text: formatBytes(entry.usedBytes ?? 0) }))
+})
 const onlyStored = computed(() => figures.value.referenced === formatBytes(0))
 // The databases of my groups, once the realm's database list was read.
 const databaseText = computed(() => {
@@ -122,7 +131,7 @@ const databaseText = computed(() => {
       <Skeleton class="h-[132px] rounded-xl" />
     </template>
     <template v-else>
-      <OverviewCell label="Storage" :icon="HardDrive" info="Stored data counts against quotas. Referenced data stays at its source.">
+      <OverviewCell label="Storage" :icon="HardDrive" :parts="shares" info="Stored data counts against quotas. Referenced data stays at its source.">
         <template #value>{{ figures.total }}</template>
         <!-- Without referenced data the total is the stored data, so one figure says it. -->
         <template #unit>{{ onlyStored ? 'stored' : 'total' }}</template>
@@ -130,8 +139,9 @@ const databaseText = computed(() => {
           <span><b>{{ figures.stored }}</b> stored</span>
           <span><b>{{ figures.referenced }}</b> referenced</span>
         </template>
+        <span v-else-if="shares.length">In {{ shares.length }} groups, most in {{ shares[0].label }}</span>
       </OverviewCell>
-      <OverviewCell label="Files" :icon="Files" tone="aqua" :to="{ name: 'buckets' }">
+      <OverviewCell label="Files" :icon="Files" tone="sky" :to="{ name: 'buckets' }">
         <template #value>{{ figures.files }}</template>
         <span v-if="buckets"><b>{{ buckets.value }}</b> {{ buckets.word }}</span>
         <span v-if="databaseText && databaseText.value !== '0'"><b>{{ databaseText.value }}</b> {{ databaseText.word }}</span>

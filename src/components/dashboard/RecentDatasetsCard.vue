@@ -6,6 +6,7 @@ import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { FileJson2 } from '@lucide/vue'
 import Button from '@/components/ui/Button.vue'
+import DatasetTile from '@/components/datasets/DatasetTile.vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
 import type { MetadataDoc } from '@/data/types'
 import { useAruna } from '@/composables/useAruna'
@@ -60,7 +61,8 @@ const files = (doc: MetadataDoc) => doc.linkedObjects?.length ?? 0
         <RouterLink v-if="currentUser && writable.length" :to="{ name: 'dataset-new' }" class="font-medium text-primary hover:underline">New dataset</RouterLink>
       </div>
       <ul v-else class="divide-y divide-border-subtle">
-        <li v-for="doc in shown" :key="doc.ulid" class="flex items-start gap-3 px-5 py-3 hover:bg-muted/40">
+        <li v-for="doc in shown" :key="doc.ulid" class="flex items-start gap-3 px-4 py-3 hover:bg-muted/40 sm:px-5">
+          <DatasetTile :doc="doc" />
           <div class="min-w-0 flex-1">
             <RouterLink :to="{ name: 'dataset', params: { id: doc.ulid } }" class="line-clamp-1 break-words text-sm font-medium text-foreground hover:underline">
               {{ doc.title }}

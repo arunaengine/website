@@ -138,6 +138,7 @@ const SpinnerStub = defineComponent({ props: { label: String }, setup: (props) =
 const icons = new Proxy({}, { get: () => defineComponent(() => () => h('i')) })
 
 const Notice = compileClientComponent(new URL('../../components/ui/Notice.vue', import.meta.url), {
+  '@lucide/vue': new Proxy({}, { get: () => ({ render: () => null }) }),
   vue: VueRuntime,
   '@/lib/utils': Utils,
 })

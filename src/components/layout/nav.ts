@@ -15,6 +15,7 @@ import {
   UserSearch,
   Workflow,
 } from '@lucide/vue'
+import type { TileTone } from '@/components/ui/IconTile.vue'
 import { featureEnabled } from '@/lib/config'
 import type { PortalFeature } from '@/lib/features'
 
@@ -130,6 +131,23 @@ export function navItemActive(item: NavItem, path: string, notebooks = false): b
   // An exact entry is still active on the paths it also matches.
   if (item.exact) return path === item.to || (item.match ?? []).some(under)
   return (item.match ?? [item.to]).some(under)
+}
+
+// One tone per kind of thing, the same in the sidebar, on the page headers and in lists.
+const TONES: Record<string, TileTone> = {
+  '/app/datasets': 'aqua',
+  '/app/profiles': 'aqua',
+  '/app/compute': 'indigo',
+  '/app/assistant': 'sky',
+  '/app/groups': 'sky',
+  '/app/status': 'ok',
+  '/app/admin': 'indigo',
+  '/app/admin/users': 'sky',
+}
+
+/** The tone of an entry's icon tile. */
+export function navTone(item: NavItem): TileTone {
+  return TONES[item.to] ?? 'royal'
 }
 
 /** The one row shape every sidebar entry wears, destinations and actions alike. */

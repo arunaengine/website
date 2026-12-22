@@ -34,6 +34,7 @@ const icons = new Proxy({}, { get: () => defineComponent(() => () => h('i')) })
 
 const DetailList = compileClientComponent(new URL('../ui/DetailList.vue', import.meta.url), { vue: VueRuntime })
 const Notice = compileClientComponent(new URL('../ui/Notice.vue', import.meta.url), {
+  '@lucide/vue': new Proxy({}, { get: () => ({ render: () => null }) }),
   vue: VueRuntime,
   '@/lib/utils': Utils,
 })

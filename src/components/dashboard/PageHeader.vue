@@ -1,13 +1,14 @@
 <script setup lang="ts">
-// The top of every page: the way back to the pages above it, the title, one subtitle line, and the
-// actions at the right. A top page has no way back, the top bar already names the realm.
+// The top of every page: the section's icon, the way back to the pages above it, the title, one
+// subtitle line, and the actions at the right. A top page has no way back, the top bar already names the realm.
 // A phone keeps the nearest parent, the title and the actions; the manual is in its More menu.
-import { computed, provide } from 'vue'
+import { computed, provide, type Component } from 'vue'
 import { RouterLink, useRoute, type RouteLocationRaw } from 'vue-router'
 import { ChevronLeft, ChevronRight } from '@lucide/vue'
 import DocsLink from '@/components/ui/DocsLink.vue'
+import IconTile, { type TileTone } from '@/components/ui/IconTile.vue'
 import { IN_PAGE_HEADER } from '@/components/ui/pageHeader'
-import { navEntries, navItemActive, type NavItem } from '@/components/layout/nav'
+import { navEntries, navItemActive, navTone, type NavItem } from '@/components/layout/nav'
 import { isDesktop } from '@/lib/desktop'
 import { cn } from '@/lib/utils'
 
@@ -26,22 +27,25 @@ const props = withDefaults(
     class?: string
     /** Classes for the inner column, such as a centered reading width. */
     contentClass?: string
+    /** The page's own icon and tone; without them it wears those of its section. */
+    icon?: Component
+    tone?: TileTone
     /** The manual page this surface belongs to. */
     docs?: { topic: string; section?: string; label?: string }
   }>(),
-  { description: undefined, eyebrow: undefined, crumbs: () => [], class: undefined, contentClass: undefined, docs: undefined },
+  { description: undefined, eyebrow: undefined, crumbs: () => [], class: undefined, contentClass: undefined, icon: undefined, tone: undefined, docs: undefined },
 )
 
 provide(IN_PAGE_HEADER, true)
 
 const route = useRoute()
+const navItem = computed(() => navEntries({ desktop: isDesktop(), isRealmAdmin: true, canInspectUsers: true })
+  .find((entry): entry is NavItem => !('separator' in entry) && navItemActive(entry, route?.path ?? '')))
 const section = computed<Crumb | null>(() => {
   if (props.eyebrow) return { label: props.eyebrow }
-  const path = route?.path ?? ''
-  const item = navEntries({ desktop: isDesktop(), isRealmAdmin: true, canInspectUsers: true })
-    .find((entry): entry is NavItem => !('separator' in entry) && navItemActive(entry, path))
-  return item ? { label: item.label, to: item.to } : null
+  return navItem.value ? { label: navItem.value.label, to: navItem.value.to } : null
 })
+const tile = computed(() => props.icon ?? (navItem.value?.icon as Component | undefined))
 // The last crumb is the page itself, which the title names.
 const parents = computed(() => [...(section.value ? [section.value] : []), ...props.crumbs].slice(0, -1))
 </script>
@@ -52,9 +56,12 @@ const parents = computed(() => [...(section.value ? [section.value] : []), ...pr
       cn('relative overflow-hidden border-b border-border-subtle bg-background/70 backdrop-blur', $props.class)
     "
   >
-    <!-- The landing hero's wash, dimmed to a page accent. -->
-    <div aria-hidden="true" class="wash-primary pointer-events-none absolute inset-0 opacity-60" />
-    <div :class="cn('w-full px-4 sm:px-6 relative flex flex-col gap-1 py-4 sm:py-5', contentClass)">
+    <!-- The landing hero's wash and grid, dimmed to a page accent. -->
+    <div aria-hidden="true" class="wash-primary pointer-events-none absolute inset-0" />
+    <div aria-hidden="true" class="grid-faint pointer-events-none absolute inset-0 [mask-image:linear-gradient(to_bottom,black,transparent)]" />
+    <div :class="cn('w-full px-4 sm:px-6 relative flex items-center gap-3 py-4 sm:gap-4 sm:py-5', contentClass)">
+      <slot name="leading"><IconTile v-if="tile" :icon="tile" :tone="tone ?? (navItem ? navTone(navItem) : undefined)" size="xl" class="self-start" :class="description || $slots.description || parents.length ? 'sm:mt-0.5' : ''" /></slot>
+      <div class="flex min-w-0 flex-1 flex-col gap-1">
       <nav v-if="parents.length || $slots.breadcrumbs" aria-label="Breadcrumb" class="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 text-[13px] leading-[18px] text-muted-foreground">
         <span
           v-for="(crumb, index) in parents"
@@ -79,10 +86,11 @@ const parents = computed(() => [...(section.value ? [section.value] : []), ...pr
             <slot name="description">{{ description }}</slot>
           </p>
         </div>
-        <div v-if="$slots.actions || docs" :class="$slots.actions ? '' : 'max-sm:hidden'" class="flex shrink-0 flex-wrap items-center gap-2 max-sm:max-w-full">
+        <div v-if="$slots.actions || docs" :class="$slots.actions ? '' : 'max-sm:hidden'" class="page-actions flex shrink-0 flex-wrap items-center gap-2 max-sm:max-w-full">
           <slot name="actions" />
           <span v-if="docs" class="inline-flex max-sm:hidden"><DocsLink :topic="docs.topic" :section="docs.section" :label="docs.label ?? 'Read the docs'" button /></span>
         </div>
+      </div>
       </div>
     </div>
   </header>

@@ -3,8 +3,9 @@
 // any other state, the name as a link and a line of facts: tool, node, how long it took and when.
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
-import { CircleCheck, History } from '@lucide/vue'
+import { CircleCheck, History, Workflow } from '@lucide/vue'
 import Button from '@/components/ui/Button.vue'
+import IconTile from '@/components/ui/IconTile.vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
 import StatusPill from '@/components/ui/StatusPill.vue'
 import type { RecentRun } from '@/composables/useRecentRuns'
@@ -49,7 +50,8 @@ const stateLabel = (run: RecentRun) => TES_STATE_META[run.task.state ?? 'UNKNOWN
       <p v-else-if="state === 'failed'" class="px-5 py-4 text-xs text-muted-foreground">Your runs could not be read right now.</p>
       <p v-else-if="!shown.length" class="px-5 py-4 text-xs text-muted-foreground">{{ local ? 'No runs on this computer yet.' : 'No runs yet.' }}</p>
       <ul v-else class="divide-y divide-border-subtle">
-        <li v-for="run in shown" :key="run.task.id" class="flex items-start gap-3 px-5 py-3 hover:bg-muted/40">
+        <li v-for="run in shown" :key="run.task.id" class="flex items-center gap-3 px-4 py-3 hover:bg-muted/40 sm:px-5">
+          <IconTile :icon="Workflow" tone="indigo" size="sm" class="self-start" />
           <div class="min-w-0 flex-1">
             <RouterLink
               v-if="run.task.id"

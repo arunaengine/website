@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
-import { ChevronRight, Files } from '@lucide/vue'
+import { ArrowRight, ChevronRight } from '@lucide/vue'
 import Badge from '@/components/ui/Badge.vue'
 import Button from '@/components/ui/Button.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
 import ErrorPanel from '@/components/ui/ErrorPanel.vue'
 import ListPager from '@/components/ui/ListPager.vue'
 import GroupStorage from '@/components/dashboard/GroupStorage.vue'
+import GroupMark from '@/components/groups/GroupMark.vue'
 import { useMyGroupsUsage, entryState, QUOTA_SEVERITY, type GroupUsageEntry } from '@/composables/useMyGroupsUsage'
 import { countText } from '@/composables/useBucketCount'
 import { useAruna } from '@/composables/useAruna'
@@ -48,11 +49,12 @@ function counts(entry: GroupUsageEntry) {
   const known = (value: number | null | undefined) => (value == null ? 'Unknown' : formatCount(value))
   const word = (value: number | null | undefined, one: string, many: string) => (value === 1 ? one : many)
   const buckets = bucketCount(entry)
+  // `short` stands under the number on a card, `label` follows it in a sentence.
   return [
-    { key: 'objects', value: known(entry.objects), label: word(entry.objects, 'file', 'files') },
-    { key: 'buckets', value: buckets.text, label: word(buckets.count, 'bucket', 'buckets') },
-    { key: 'datasets', value: known(entry.datasetCount), label: word(entry.datasetCount, 'dataset', 'datasets') },
-    { key: 'runs', value: known(entry.processRunCount), label: word(entry.processRunCount, 'run record', 'run records') },
+    { key: 'objects', value: known(entry.objects), label: word(entry.objects, 'file', 'files'), short: word(entry.objects, 'File', 'Files') },
+    { key: 'buckets', value: buckets.text, label: word(buckets.count, 'bucket', 'buckets'), short: word(buckets.count, 'Bucket', 'Buckets') },
+    { key: 'datasets', value: known(entry.datasetCount), label: word(entry.datasetCount, 'dataset', 'datasets'), short: word(entry.datasetCount, 'Dataset', 'Datasets') },
+    { key: 'runs', value: known(entry.processRunCount), label: word(entry.processRunCount, 'run record', 'run records'), short: word(entry.processRunCount, 'Run', 'Runs') },
   ]
 }
 
@@ -94,31 +96,39 @@ watch(() => props.refreshRevision, (revision, previousRevision) => {
 
     <!-- Cards of equal height. -->
     <div v-if="view === 'cards'" class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-      <div v-for="entry in shownEntries" :key="entry.groupId" class="surface flex h-full flex-col p-4">
+      <!-- The name's link covers the card, so the whole card opens the group. -->
+      <div v-for="entry in shownEntries" :key="entry.groupId" class="surface surface-link group/card relative flex h-full flex-col p-4 sm:p-5">
         <div class="flex items-center gap-3">
-          <RouterLink :to="groupPage(entry)" class="min-w-0 truncate text-sm font-medium text-foreground hover:text-primary hover:underline">
-            {{ entry.name }}
-          </RouterLink>
-          <Badge v-if="entry.status === 'ready' && badgeFor(entry)" :variant="badgeFor(entry)!.variant" class="ml-auto shrink-0">
+          <GroupMark :id="entry.groupId" :name="entry.name" />
+          <div class="min-w-0 flex-1">
+            <RouterLink :to="groupPage(entry)" class="block truncate type-card-title after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none">
+              {{ entry.name }}
+            </RouterLink>
+            <p v-if="members && memberships.get(entry.groupId)" class="flex flex-wrap items-center gap-x-3 type-secondary">
+              <span v-if="memberships.get(entry.groupId)!.memberCount !== undefined" class="tabular-nums">
+                {{ memberships.get(entry.groupId)!.memberCount }} {{ memberships.get(entry.groupId)!.memberCount === 1 ? 'member' : 'members' }}
+              </span>
+              <span v-if="memberships.get(entry.groupId)!.tags?.length">You are {{ memberships.get(entry.groupId)!.tags!.join(', ') }}</span>
+            </p>
+          </div>
+          <Badge v-if="entry.status === 'ready' && badgeFor(entry)" :variant="badgeFor(entry)!.variant" class="shrink-0">
             {{ badgeFor(entry)!.label }}
           </Badge>
+          <ArrowRight class="size-4 shrink-0 text-muted-foreground transition-transform group-hover/card:translate-x-0.5 group-hover/card:text-primary" aria-hidden="true" />
         </div>
-        <p v-if="members && memberships.get(entry.groupId)" class="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-          <span v-if="memberships.get(entry.groupId)!.memberCount !== undefined" class="tabular-nums">
-            {{ memberships.get(entry.groupId)!.memberCount }} {{ memberships.get(entry.groupId)!.memberCount === 1 ? 'member' : 'members' }}
-          </span>
-          <span v-if="memberships.get(entry.groupId)!.tags?.length">You are {{ memberships.get(entry.groupId)!.tags!.join(', ') }}</span>
-        </p>
         <Skeleton v-if="entry.status === 'loading'" class="mt-3 h-16" />
         <div v-else-if="entry.status === 'error'" class="mt-3">
           <p class="text-xs text-destructive">{{ entry.error }}</p>
-          <Button variant="ghost" size="sm" class="mt-1 h-6 px-2 text-xs" @click="retry(entry)">Retry</Button>
+          <Button variant="ghost" size="sm" class="relative z-10 mt-1 h-6 px-2 text-xs" @click="retry(entry)">Retry</Button>
         </div>
         <template v-else>
-          <GroupStorage class="mt-3" :entry="entry" />
-          <p class="mt-1 text-[13px] leading-[18px] tabular-nums text-muted-foreground">
-            {{ counts(entry).filter((count) => count.value !== '0').map((count) => `${count.value} ${count.label}`).join(', ') }}
-          </p>
+          <GroupStorage class="relative z-10 mt-4" :class="entry.quota?.quota_bytes == null ? 'pointer-events-none' : ''" :entry="entry" />
+          <dl class="mt-4 grid grid-cols-4 gap-2 border-t border-border-subtle pt-3">
+            <div v-for="count in counts(entry)" :key="count.key" class="flex min-w-0 flex-col-reverse">
+              <dt class="truncate text-xs text-muted-foreground" :title="count.label">{{ count.short }}</dt>
+              <dd class="font-display text-base font-semibold leading-6 tabular-nums" :class="count.value === '0' ? 'text-muted-foreground' : ''">{{ count.value }}</dd>
+            </div>
+          </dl>
         </template>
       </div>
     </div>
@@ -132,6 +142,7 @@ watch(() => props.refreshRevision, (revision, previousRevision) => {
           :to="groupPage(entry)"
           class="flex items-center gap-3 border-b border-border-subtle px-4 py-3 hover:bg-muted/40"
         >
+          <GroupMark :id="entry.groupId" :name="entry.name" class="self-start" />
           <span class="min-w-0 flex-1">
             <span class="block text-sm font-medium text-foreground">{{ entry.name }}</span>
             <Skeleton v-if="entry.status === 'loading'" class="mt-1 h-4 w-40" />
@@ -166,6 +177,7 @@ watch(() => props.refreshRevision, (revision, previousRevision) => {
             <tr v-for="entry in shownEntries" :key="entry.groupId" class="cursor-pointer" @click="router.push(groupPage(entry))">
               <td class="px-5">
                 <span class="flex items-center gap-3">
+                  <GroupMark :id="entry.groupId" :name="entry.name" size="sm" />
                   <RouterLink :to="groupPage(entry)" class="font-medium text-foreground hover:text-primary hover:underline" @click.stop>
                     {{ entry.name }}
                   </RouterLink>

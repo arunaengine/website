@@ -11,11 +11,7 @@ import NodeTable from '@/components/dashboard/NodeTable.vue'
 import RecentDatasetsCard from '@/components/dashboard/RecentDatasetsCard.vue'
 import RecentRunsCard from '@/components/dashboard/RecentRunsCard.vue'
 import OverviewCell from '@/components/dashboard/OverviewCell.vue'
-import IconButton from '@/components/ui/IconButton.vue'
-import DropdownMenu from '@/components/ui/DropdownMenu.vue'
-import DropdownMenuContent from '@/components/ui/DropdownMenuContent.vue'
-import DropdownMenuItem from '@/components/ui/DropdownMenuItem.vue'
-import DropdownMenuTrigger from '@/components/ui/DropdownMenuTrigger.vue'
+import WelcomePanel from '@/components/dashboard/WelcomePanel.vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
 import SignInPanel from '@/components/auth/SignInPanel.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
@@ -24,7 +20,7 @@ import Notice from '@/components/ui/Notice.vue'
 import type { RealmView } from '@/composables/aruna/realm'
 import type { RealmNodeInfo } from '@/lib/api'
 import { givenName, nodeOnline } from '@/components/nodes/node-display'
-import { Activity, ChevronDown, FileJson2, Files, Gauge, HardDrive, ListChecks, Network, Plus, TriangleAlert, Users, Workflow, X } from '@lucide/vue'
+import { Activity, FileJson2, Files, Gauge, HardDrive, Network, Plus, TriangleAlert, Users, Workflow } from '@lucide/vue'
 import { RouterLink, useRouter } from 'vue-router'
 import { computed, defineAsyncComponent, onUnmounted, ref, watch } from 'vue'
 import { useAruna } from '@/composables/useAruna'
@@ -286,7 +282,7 @@ const pageDescription = computed(() =>
   currentUser.value || authPending.value
     ? desktop
       ? 'Your realm and this computer at a glance.'
-      : ''
+      : 'Your groups, runs and datasets at a glance.'
     : 'You are browsing public data as a guest.',
 )
 </script>
@@ -318,34 +314,8 @@ const pageDescription = computed(() =>
         <RouterLink :to="{ name: 'settings', query: { tab: 'profile' } }" class="text-primary hover:underline">account settings</RouterLink>.
       </Notice>
 
-      <!-- First visit on the web: the docs and the short tour first, tutorials behind them. -->
-      <section
-        v-if="!desktop && currentUser && !authPending && isNewUser"
-        class="surface relative flex flex-wrap items-center gap-x-4 gap-y-3 px-4 py-3 pr-12"
-        aria-labelledby="welcome-heading"
-      >
-        <div class="min-w-0 flex-1 basis-56">
-          <h2 id="welcome-heading" class="text-sm font-medium text-foreground">New here? Start with the basics.</h2>
-        </div>
-        <div class="flex flex-wrap items-center gap-2">
-          <Button size="sm" as-child>
-            <RouterLink :to="{ name: 'docs', params: { topic: 'portal-tour' } }">Open the docs</RouterLink>
-          </Button>
-          <Button variant="ghost" size="sm" @click="startTour(portalTour)">Take the tour</Button>
-          <DropdownMenu>
-            <DropdownMenuTrigger as-child>
-              <Button variant="ghost" size="sm" class="max-sm:hidden">Tutorials <ChevronDown class="h-3.5 w-3.5" /></Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" class="w-56">
-              <DropdownMenuItem v-if="featureEnabled('tes')" @click="router.push({ name: 'tutorial-compute' })">
-                <Workflow class="h-3.5 w-3.5" /> Compute tutorial
-              </DropdownMenuItem>
-              <DropdownMenuItem @click="router.push({ name: 'tutorial-profile' })"><ListChecks class="h-3.5 w-3.5" /> Profile tutorial</DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
-        <IconButton label="Not now" class="absolute right-2 top-2" @click="dismissOnboarding"><X class="h-4 w-4" /></IconButton>
-      </section>
+      <!-- First visit on the web: the usual ways to start, the docs, the tour and the tutorials. -->
+      <WelcomePanel v-if="!desktop && currentUser && !authPending && isNewUser" @tour="startTour(portalTour)" @hide="dismissOnboarding" />
       <HomeCards v-if="desktop && currentUser" />
       <ThisComputer
         v-if="desktop && currentUser"
@@ -379,7 +349,7 @@ const pageDescription = computed(() =>
                 <span><b>{{ formatBytes(realmTotals.referenced_bytes) }}</b> referenced</span>
               </template>
             </OverviewCell>
-            <OverviewCell label="Files" :icon="Files" tone="aqua" :to="{ name: 'buckets' }">
+            <OverviewCell label="Files" :icon="Files" tone="sky" :to="{ name: 'buckets' }">
               <template #value>{{ realmTotals ? formatCount(realmTotals.objects) : 'Unknown' }}</template>
               <span v-if="realmBucketsLine"><b>{{ realmBucketsLine.value }}</b> {{ realmBucketsLine.word }}</span>
             </OverviewCell>
@@ -388,7 +358,7 @@ const pageDescription = computed(() =>
             <OverviewCell label="Data" :icon="HardDrive">
               <template #value>{{ guestBytes !== null ? formatBytes(guestBytes) : 'Unknown' }}</template>
             </OverviewCell>
-            <OverviewCell label="Files" :icon="Files" tone="aqua" :to="{ name: 'buckets' }">
+            <OverviewCell label="Files" :icon="Files" tone="sky" :to="{ name: 'buckets' }">
               <template #value>{{ guestObjects !== null ? formatCount(guestObjects) : 'Unknown' }}</template>
             </OverviewCell>
           </template>
@@ -399,7 +369,7 @@ const pageDescription = computed(() =>
               v-else
               label="Run records"
               :icon="Workflow"
-              tone="ok"
+              tone="indigo"
               :to="{ name: 'compute', query: { tab: 'monitor' }, hash: '#monitor-runs' }"
               info="Records that finished runs wrote as datasets of your groups."
             >
@@ -408,7 +378,7 @@ const pageDescription = computed(() =>
               <span v-else-if="runsLine"><b>{{ formatCount(runsLine.completed) }}</b> of {{ formatCount(runsLine.total) }} recent runs completed</span>
             </OverviewCell>
           </template>
-          <OverviewCell v-else label="Datasets" :icon="FileJson2" tone="ok" :to="{ name: 'datasets' }">
+          <OverviewCell v-else label="Datasets" :icon="FileJson2" tone="aqua" :to="{ name: 'datasets' }">
             <template #value>{{ guestRecords !== null ? formatCount(guestRecords) : 'Unknown' }}</template>
           </OverviewCell>
           <OverviewCell label="Realm" :icon="Network" :tone="offlineNodes ? 'warn' : 'ok'" :to="currentUser ? { name: 'status' } : undefined">
@@ -453,7 +423,7 @@ const pageDescription = computed(() =>
             <Button variant="outline" size="sm" as-child><RouterLink :to="{ name: 'status' }"><Activity class="h-4 w-4" /> Status</RouterLink></Button>
           </template>
         </SectionHeading>
-        <div class="grid overflow-hidden rounded-xl border border-border-subtle bg-card shadow-sm dark:shadow-none lg:grid-cols-[minmax(480px,34%)_minmax(0,1fr)]">
+        <div class="grid surface overflow-hidden lg:grid-cols-[minmax(480px,34%)_minmax(0,1fr)]">
           <div class="relative h-[360px] overflow-hidden border-b border-border-subtle bg-background lg:h-auto lg:min-h-[280px] lg:border-b-0 lg:border-r">
             <RealmTopology
               :nodes="infraNodes"
@@ -468,7 +438,7 @@ const pageDescription = computed(() =>
         </div>
       </section>
 
-      <div class="grid gap-6" :class="currentUser && recentRuns.state.value !== 'off' ? 'lg:grid-cols-2' : ''">
+      <div class="grid items-start gap-6" :class="currentUser && recentRuns.state.value !== 'off' ? 'lg:grid-cols-2' : ''">
         <RecentRunsCard v-if="currentUser && recentRuns.state.value !== 'off'" :runs="recentRuns.runs.value" :state="recentRuns.state.value" :local="desktop" />
         <RecentDatasetsCard :refresh-revision="quotaRevision" />
       </div>

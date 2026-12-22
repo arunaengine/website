@@ -69,6 +69,7 @@ const GroupQuotaCards = compileClientComponent(new URL('./GroupQuotaCards.vue', 
   vue: VueRuntime,
   'vue-router': { RouterLink: RouterLinkStub, useRouter: () => ({ push }) },
   '@lucide/vue': icons,
+  '@/components/groups/GroupMark.vue': moduleDefault({ render: () => null }),
   '@/components/ui/Badge.vue': moduleDefault(SlotStub),
   '@/composables/useAruna': { useAruna: () => aruna },
   '@/components/ui/Button.vue': moduleDefault(ButtonStub),
@@ -207,17 +208,16 @@ describe('group purpose counts', () => {
     const text = content(mounted.root)
 
     expect(text).toContain('Research group')
-    expect(text).toContain('2 files, 1 bucket, 1 dataset, 3 run records')
+    expect(text).toContain('Files 2 Bucket 1 Dataset 1 Runs 3')
   })
 
-  it('leaves a count of zero out of a card', async () => {
+  it('keeps a count of zero in its column of a card', async () => {
     myGroups.value = [{ id: 'zero-1', name: 'Research group' }]
     getGroupUsage.mockResolvedValue(usage({ dataset_count: 0, profile_count: 0, process_run_count: 0 }))
     const mounted = mountCards()
 
     await flush()
-    expect(content(mounted.root)).toContain('2 files, 1 bucket')
-    expect(content(mounted.root)).not.toContain('0 ')
+    expect(content(mounted.root)).toContain('Files 2 Bucket 1 Datasets 0 Runs 0')
   })
 
   it('shows the member count and your role on each Groups page card', async () => {
@@ -264,7 +264,7 @@ describe('group purpose counts', () => {
     await flush()
     const text = content(mounted.root)
 
-    expect(text).toContain('Near Near quota')
+    expect(text).toContain('Near quota')
     expect(text).not.toContain('Unlimited')
   })
 
@@ -278,8 +278,8 @@ describe('group purpose counts', () => {
     await flush()
     const text = content(mounted.root)
 
-    expect(text).toMatch(/Unknown datasets/)
-    expect(text).toMatch(/12 run records/)
+    expect(text).toMatch(/Datasets Unknown/)
+    expect(text).toMatch(/Runs 12/)
     expect(text).not.toContain('~12')
   })
 

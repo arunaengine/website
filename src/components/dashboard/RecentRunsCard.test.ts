@@ -13,6 +13,7 @@ const RecentRunsCard = compileClientComponent(new URL('./RecentRunsCard.vue', im
   vue: VueRuntime,
   'vue-router': { RouterLink: LinkStub },
   '@lucide/vue': new Proxy({}, { get: () => defineComponent(() => () => null) }),
+  '@/components/ui/IconTile.vue': moduleDefault({ render: () => null }),
   '@/components/ui/Button.vue': moduleDefault(Pass),
   '@/components/ui/SectionHeading.vue': moduleDefault(HeadingStub),
   '@/components/ui/StatusPill.vue': moduleDefault(PillStub),

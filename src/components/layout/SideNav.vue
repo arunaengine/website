@@ -96,7 +96,7 @@ function toggle() {
               :class="[
                 navRowClass(collapsed),
                 isActive(item)
-                  ? 'bg-primary/[0.14] text-foreground hover:bg-primary/[0.18]'
+                  ? 'bg-primary/[0.14] text-foreground relative before:absolute before:inset-y-2 before:left-0 before:w-0.5 before:rounded-full before:bg-aruna-sky hover:bg-primary/[0.18] [&>svg]:text-primary'
                   : 'text-muted-foreground hover:bg-foreground/[0.04] hover:text-foreground',
               ]"
             >

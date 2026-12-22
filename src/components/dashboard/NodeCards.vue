@@ -3,8 +3,10 @@
 // facts. Devices are summed up in one line, never listed. The Status page adds a Details link.
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
+import { Server } from '@lucide/vue'
+import Badge from '@/components/ui/Badge.vue'
 import Button from '@/components/ui/Button.vue'
-import StatusMark from '@/components/ui/StatusMark.vue'
+import IconTile from '@/components/ui/IconTile.vue'
 import StatusPill from '@/components/ui/StatusPill.vue'
 import NodeJobsPopover from '@/components/nodes/NodeJobsPopover.vue'
 import NodeNameEdit from '@/components/nodes/NodeNameEdit.vue'
@@ -69,34 +71,31 @@ const devicesLine = computed(() => {
 <template>
   <div class="space-y-2">
     <ul class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
-      <li v-for="node in nodes" :key="node.node_id" class="group surface flex min-w-0 flex-col gap-2 p-4">
+      <li v-for="node in nodes" :key="node.node_id" class="group surface flex min-w-0 flex-col gap-3 p-4 sm:p-5">
         <div class="flex min-w-0 items-center gap-3">
+          <IconTile :icon="Server" :tone="stale ? 'muted' : nodeOnline(node) ? (node.node_id === localNodeId ? 'aqua' : 'royal') : 'muted'" />
           <div class="min-w-0 flex-1">
             <NodeNameEdit v-if="rename" quiet :name="nodeName(node)" :value="node.display_name" :save="(name) => rename!(node.node_id, name)">
-              <RouterLink :to="{ name: 'node', params: { nodeId: node.node_id } }" class="truncate text-sm font-medium text-foreground hover:underline" :title="node.node_id">{{ nodeName(node) }}</RouterLink>
+              <RouterLink :to="{ name: 'node', params: { nodeId: node.node_id } }" class="truncate type-card-title hover:underline" :title="node.node_id">{{ nodeName(node) }}</RouterLink>
             </NodeNameEdit>
-            <RouterLink v-else :to="{ name: 'node', params: { nodeId: node.node_id } }" class="block truncate text-sm font-medium text-foreground hover:underline" :title="node.node_id">{{ nodeName(node) }}</RouterLink>
+            <RouterLink v-else :to="{ name: 'node', params: { nodeId: node.node_id } }" class="block truncate type-card-title hover:underline" :title="node.node_id">{{ nodeName(node) }}</RouterLink>
             <p class="flex flex-wrap items-center gap-x-3 text-xs text-muted-foreground">
               <span v-if="node.node_id === localNodeId">This node</span>
               <span v-if="location(node)">{{ location(node) }}</span>
             </p>
           </div>
           <StatusPill v-if="stale" state="Unknown" tone="idle" />
-          <StatusMark v-else-if="nodeOnline(node)" label="Online" />
+          <Badge v-else-if="nodeOnline(node)" state variant="success">Online</Badge>
           <!-- Without a probe of its address, a node the realm has not confirmed is not known to be down. -->
           <StatusPill v-else :state="presenceLabel.unconfirmed" tone="idle" />
         </div>
-        <p class="text-xs text-muted-foreground">{{ facts(node) }}</p>
-        <NodeJobsPopover v-if="activity(node)" :node-id="node.node_id" :label="activity(node)!" />
-        <Button
-          v-if="details"
-          variant="ghost"
-          size="sm"
-          class="-mx-3 mt-auto self-start text-muted-foreground"
-          @click="$emit('details', node.node_id)"
-        >
-          Details
-        </Button>
+        <p class="type-secondary">{{ facts(node) }}</p>
+        <div v-if="activity(node) || details" class="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-border-subtle pt-3">
+          <NodeJobsPopover v-if="activity(node)" :node-id="node.node_id" :label="activity(node)!" />
+          <!-- Without a count nothing is said about the load. -->
+          <span v-else />
+          <Button v-if="details" variant="outline" size="sm" @click="$emit('details', node.node_id)">Details</Button>
+        </div>
       </li>
     </ul>
     <p v-if="devicesLine" class="text-xs text-muted-foreground">{{ devicesLine }}</p>

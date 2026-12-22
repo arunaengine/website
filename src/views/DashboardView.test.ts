@@ -230,6 +230,19 @@ beforeAll(async () => {
   DashboardView = (await import('./DashboardView.vue')).default
   const FirstPaint = await vi.importActual<typeof import('@/composables/useFirstPaint')>('@/composables/useFirstPaint')
 
+  // The real welcome panel, so the texts and what its buttons do are tested here.
+  const WelcomePanel = compileClientComponent(new URL('../components/dashboard/WelcomePanel.vue', import.meta.url), {
+    vue: VueRuntime,
+    'vue-router': { RouterLink: RouterLinkStub, useRouter: () => ({ push: vi.fn() }) },
+    '@lucide/vue': icons,
+    '@/components/ui/Button.vue': moduleDefault(ButtonStub),
+    ...Object.fromEntries(['DropdownMenu', 'DropdownMenuContent', 'DropdownMenuItem', 'DropdownMenuTrigger', 'IconTile'].map((name) => [`@/components/ui/${name}.vue`, moduleDefault(PassStub)])),
+    '@/components/ui/IconButton.vue': moduleDefault(IconButtonStub),
+    '@/composables/usePortalFeatures': { usePortalFeatures: () => ({ shown: () => true }) },
+    '@/composables/useWorkflowCatalog': { useWorkflowGroups: () => ({ writable: ref(['group']) }) },
+    '@/lib/config': { featureEnabled: () => true },
+  })
+
   DashboardClient = compileClientComponent(new URL('./DashboardView.vue', import.meta.url), {
     vue: VueRuntime,
     'vue-router': {
@@ -291,6 +304,7 @@ beforeAll(async () => {
     '@/components/dashboard/PageHeader.vue': moduleDefault(PageHeaderStub),
     '@/components/dashboard/GroupQuotaCards.vue': moduleDefault(GroupQuotaCardsStub),
     '@/components/dashboard/MyStatsCards.vue': moduleDefault(MyStatsCardsStub),
+    '@/components/dashboard/WelcomePanel.vue': moduleDefault(WelcomePanel),
     '@/composables/useBucketCount': bucketCountStub,
     '@/components/dashboard/DashboardScopeToggle.vue': moduleDefault(ScopeToggleStub),
     '@/components/auth/SignInPanel.vue': moduleDefault(EmptyStub),
