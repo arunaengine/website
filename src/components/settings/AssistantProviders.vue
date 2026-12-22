@@ -107,9 +107,9 @@ function kindTitle(provider: AssistantProvider): string {
 
 function where(provider: AssistantProvider): string {
   const storage = storageOf(provider.provider_id)
-  if (storage === 'session') return 'This browser session'
-  if (provider.provider_id === CENTRAL_PROVIDER_ID) return 'Realm provider'
-  return storage === 'node' ? 'Sealed on this node' : 'Node'
+  if (storage === 'session') return 'this browser session'
+  if (provider.provider_id === CENTRAL_PROVIDER_ID) return 'realm'
+  return storage === 'node' ? 'sealed on this node' : 'node'
 }
 
 async function moveTo(providerId: string, storage: ProviderStorage) {
@@ -222,7 +222,7 @@ async function confirmRemove() {
                 <span v-if="provider.provider_id === defaultId" class="text-xs text-muted-foreground">Default</span>
               </div>
               <p class="mt-0.5 flex flex-wrap gap-x-4 type-secondary">
-                <span>{{ kindTitle(provider) }}</span><span>{{ provider.default_model || 'No model chosen' }}</span><span>{{ where(provider) }}</span>
+                <span>Type: {{ kindTitle(provider) }}</span><span>Model: {{ provider.default_model || 'None chosen' }}</span><span>Key: {{ where(provider) }}</span>
               </p>
             </div>
             <Spinner v-if="testingId === provider.provider_id" label="Testing the provider" class="max-sm:order-last max-sm:col-start-2" />

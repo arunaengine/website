@@ -99,11 +99,10 @@ async function mint() {
       <li class="grid grid-cols-[2rem_minmax(0,1fr)] gap-3 px-5 py-4">
         <span class="flex h-7 w-7 items-center justify-center rounded-full bg-tone-royal-ground text-xs font-semibold text-primary">2</span>
         <div class="min-w-0 space-y-3">
-          <p class="text-sm font-medium leading-7 text-foreground">Session</p>
+          <p class="text-sm font-medium leading-7 text-foreground">Session name</p>
           <div class="flex flex-wrap items-end gap-2">
             <div class="min-w-48 flex-1">
-              <label class="text-xs font-medium text-foreground">Name</label>
-              <Input v-model="label" class="mt-1" :placeholder="client.title" aria-label="Session name" />
+              <Input v-model="label" :placeholder="client.title" aria-label="Session name" />
             </div>
             <Button variant="outline" size="sm" class="h-9" :disabled="!currentUser || busy" @click="mint">
               {{ busy ? 'Creating…' : token ? 'Create another session' : 'Create session' }}
