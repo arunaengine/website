@@ -59,7 +59,7 @@ const line = computed(() => {
   <Spinner v-if="read === 'reading' && shown.kind === 'card' && shown.reason === 'unknown'" label="Loading the applet" show-label />
   <div v-else-if="shown.kind === 'frame'" class="flex h-full min-h-0 flex-col" data-applet-frame>
     <div class="flex min-w-0 shrink-0 items-center gap-2 border-b border-border-subtle px-4 py-1.5 text-xs text-muted-foreground" data-applet-bar>
-      <StatusPill state="Live" :icon="CircleCheck" class="border-transparent bg-status-ok/10 text-status-ok" />
+      <StatusPill state="Live" tone="done" />
       <span class="min-w-0 truncate font-mono" :title="applet.host" data-applet-host>{{ truncateMiddle(applet.host, 16, 18) }}</span>
       <span class="grow" />
       <a :href="shown.address" target="_blank" rel="noopener noreferrer" class="shrink-0 whitespace-nowrap text-primary hover:underline" data-applet-open>Open in new tab</a>
@@ -76,7 +76,7 @@ const line = computed(() => {
   <div v-else class="grid gap-2 px-4 pb-3" data-applet-card>
     <div class="flex flex-wrap items-center gap-2">
       <p class="min-w-0 text-sm font-medium text-foreground">{{ applet.name }}</p>
-      <StatusPill v-if="state.tone === 'done'" :state="state.label" :icon="CircleCheck" class="border-transparent bg-status-ok/10 text-status-ok" />
+      <StatusPill v-if="state.tone === 'done'" :state="state.label" tone="done" />
       <StatusPill v-else :state="state.label" :tone="state.tone" />
     </div>
     <p class="text-sm text-muted-foreground" :data-applet-reason="shown.reason">{{ line }}</p>

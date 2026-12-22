@@ -178,7 +178,7 @@ const runsRoute = computed(() => ({ name: 'compute', query: { tab: 'monitor', wo
               <div>
                 <dt class="text-xs text-muted-foreground">State</dt>
                 <dd class="mt-0.5">
-                  <StatusPill v-if="pill?.tone === 'done'" :state="pill.label" :icon="CircleCheck" class="border-transparent bg-status-ok/10 text-status-ok" />
+                  <StatusPill v-if="pill?.tone === 'done'" :state="pill.label" tone="done" />
                   <StatusPill v-else-if="pill" :state="pill.label" :tone="pill.tone" />
                 </dd>
               </div>

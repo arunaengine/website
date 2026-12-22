@@ -241,7 +241,7 @@ async function save() {
     >Open the bucket settings</RouterLink>
 
     <Dialog :open="open" @update:open="(value: boolean) => (open = value)">
-      <DialogContent class="max-w-xl">
+      <DialogContent class="max-w-2xl">
         <DialogHeader>
           <DialogTitle :icon="ShieldCheck">Rules for this file</DialogTitle>
           <DialogDescription>

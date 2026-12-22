@@ -144,7 +144,7 @@ const FIT_VARIANT = { fits: 'success', unknown: 'warn', does_not_fit: 'destructi
         <label v-for="condition in candidates" :key="JSON.stringify(condition)" class="flex items-center gap-2 text-xs text-foreground">
           <input
             type="checkbox"
-            class="size-3.5 accent-primary"
+            class="accent-primary"
             :checked="asserted.some((entry) => sameCondition(entry, condition))"
             @change="(event: Event) => toggle(condition, (event.target as HTMLInputElement).checked)"
           />

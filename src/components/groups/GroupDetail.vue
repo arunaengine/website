@@ -58,7 +58,7 @@ import { writesInGroup } from '@/composables/useWorkflowCatalog'
 import { assessQuota, quotaCountedBytes, referencedBytes, storedLogicalBytes, QUOTA_STATE_BADGES } from '@/lib/quota'
 import { featureEnabled } from '@/lib/config'
 import { OFFLINE_WRITE_HINT, useConnectivity } from '@/lib/connectivity'
-import { errorMessage, formatBytes, formatNumber, relativeTime, truncateMiddle } from '@/lib/utils'
+import { errorMessage, formatBytes, formatNumber, relativeTime, spaced, truncateMiddle } from '@/lib/utils'
 import { useRouteTab } from '@/composables/useRouteTab'
 import { useRemotePicker } from '@/composables/usePicker'
 import { useRealmNodes } from '@/composables/useRealmNodes'
@@ -708,7 +708,7 @@ async function leave() {
                         <IconTile :icon="kindWord(doc) === 'Run record' ? Workflow : kindWord(doc) === 'Profile' ? ListChecks : FileJson2" :tone="kindWord(doc) === 'Run record' ? 'indigo' : 'aqua'" size="sm" />
                         <span class="min-w-0 flex-1">
                           <span class="line-clamp-4 sm:line-clamp-2 text-sm font-medium text-foreground">{{ datasetTitle(doc) }}</span>
-                          <span class="block text-xs text-muted-foreground">{{ [kindWord(doc), doc.public ? 'Public' : 'Private', relativeTime(doc.updated_at)].filter(Boolean).join(', ') }}</span>
+                          <span class="block text-xs text-muted-foreground">{{ spaced([doc.public ? 'Public' : 'Private', relativeTime(doc.updated_at)]) }}</span>
                         </span>
                         <ChevronRight class="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                       </RouterLink>

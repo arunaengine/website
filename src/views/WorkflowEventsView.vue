@@ -211,7 +211,7 @@ const startRoute = (id: string) => ({ name: 'workflow-start', params: { startId:
                     <span v-if="row.actor" class="block text-xs text-muted-foreground">By {{ person(row.actor) }}</span>
                   </td>
                   <td class="text-[13px] sm:min-w-56">
-                    <StatusPill v-if="row.outcome === 'started'" state="Started a run" :icon="CircleCheck" class="border-transparent bg-status-ok/10 text-status-ok" />
+                    <StatusPill v-if="row.outcome === 'started'" state="Started a run" tone="done" />
                     <StatusPill v-else-if="row.outcome === 'skipped'" state="Skipped" tone="idle" />
                     <StatusPill v-else state="Kept" tone="idle" :icon="Archive" />
                     <span class="mt-1 block text-xs text-muted-foreground">

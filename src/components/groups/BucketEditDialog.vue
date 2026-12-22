@@ -201,7 +201,7 @@ async function save() {
 
 <template>
   <Dialog :open="open" @update:open="(value: boolean) => emit('update:open', value)">
-    <DialogContent class="max-w-3xl">
+    <DialogContent class="max-w-2xl">
       <DialogHeader>
         <DialogTitle :icon="Package">{{ link.bucket }}</DialogTitle>
         <DialogDescription>{{ storage }} / <span class="font-mono">{{ place }}</span></DialogDescription>

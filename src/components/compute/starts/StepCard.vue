@@ -83,7 +83,7 @@ const runLink = computed(() => receipt.value.workflow_run_id && {
       <h3 class="font-medium">{{ stage.name }}</h3>
       <span v-if="kind" class="text-xs text-muted-foreground">{{ kind }}</span>
       <span class="flex-1" />
-      <StatusPill v-if="pill.tone === 'done'" :state="pill.label" :icon="CircleCheck" class="border-transparent bg-status-ok/10 text-status-ok" />
+      <StatusPill v-if="pill.tone === 'done'" :state="pill.label" tone="done" />
       <StatusPill v-else :state="pill.label" :tone="pill.tone" />
     </header>
 

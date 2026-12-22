@@ -265,7 +265,7 @@ async function submit() {
 
 <template>
   <Dialog :open="open" @update:open="(value: boolean) => emit('update:open', value)">
-    <DialogContent class="max-w-xl">
+    <DialogContent class="max-w-2xl">
       <DialogHeader>
         <DialogTitle :icon="Link2">{{ folderMode ? 'Link a folder' : 'Link an S3 bucket' }}</DialogTitle>
         <DialogDescription>
@@ -280,7 +280,7 @@ async function submit() {
             <Input :id="`${uid}-s3`" v-model="s3Bucket" class="mt-1 font-mono" placeholder="lab-raw" />
           </div>
           <div>
-            <label :for="`${uid}-folder`" class="text-xs font-medium">Folder <span class="text-muted-foreground">(optional)</span></label>
+            <label :for="`${uid}-folder`" class="text-xs font-medium">Folder</label>
             <Input :id="`${uid}-folder`" v-model="folder" class="mt-1 font-mono" :placeholder="splits ? 'whole bucket' : 'whole storage'" />
           </div>
           <div>

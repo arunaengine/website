@@ -53,7 +53,7 @@ const sections = computed(() => (diff.value ? diffSections(diff.value, names) : 
 
 <template>
   <Dialog :open="open" @update:open="(value: boolean) => emit('update:open', value)">
-    <DialogContent class="max-w-3xl" data-version-diff>
+    <DialogContent class="max-w-2xl" data-version-diff>
       <DialogHeader>
         <DialogTitle class="flex items-center gap-2"><GitCompare class="size-4 shrink-0" aria-hidden="true" />{{ applet.name }}, version {{ version }}</DialogTitle>
         <DialogDescription>What approving this version would change against what serves now.</DialogDescription>

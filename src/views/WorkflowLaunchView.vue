@@ -221,7 +221,7 @@ async function run() {
       <div v-else class="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,1fr)_400px]">
         <div class="min-w-0 space-y-8">
           <section data-about>
-            <SectionHeading title="Workflow" :icon="Info">
+            <SectionHeading title="Workflow" :icon="GitBranch">
               <template #actions>
                 <Select v-if="versionOptions.length> 1" :model-value="launch.version.value" :options="versionOptions" aria-label="Version" class="h-8 w-56 text-xs" @update:model-value="chooseVersion" />
                 <span v-else class="text-xs text-muted-foreground">Version {{ launch.version.value }}</span>

@@ -298,7 +298,7 @@ onBeforeUnmount(() => {
     />
 
     <Dialog :open="browseTarget !== null" @update:open="(v: boolean) => { if (!v) browseTarget = null }">
-      <DialogContent class="max-w-xl">
+      <DialogContent class="max-w-2xl">
         <DialogHeader>
           <DialogTitle class="flex items-center gap-2">
             <FolderSearch class="h-4 w-4 text-primary" /> Browse {{ browseTarget?.name }}

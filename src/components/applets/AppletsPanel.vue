@@ -183,12 +183,12 @@ async function changeRow(applet: Applet, what: RowChange) {
                 <p v-if="appletNote(applet)" class="mt-1 truncate text-xs text-muted-foreground" :title="appletNote(applet) ?? undefined">{{ appletNote(applet) }}</p>
                 <!-- A phone has no room for the State column; the state shows under the name. -->
                 <div class="mt-1 sm:hidden">
-                  <StatusPill v-if="appletState(applet).tone === 'done'" :state="appletState(applet).label" :icon="CircleCheck" class="border-transparent bg-status-ok/10 text-status-ok" />
+                  <StatusPill v-if="appletState(applet).tone === 'done'" :state="appletState(applet).label" tone="done" />
                   <StatusPill v-else :state="appletState(applet).label" :tone="appletState(applet).tone" />
                 </div>
               </td>
               <td class="hidden whitespace-nowrap sm:table-cell">
-                <StatusPill v-if="appletState(applet).tone === 'done'" :state="appletState(applet).label" :icon="CircleCheck" class="border-transparent bg-status-ok/10 text-status-ok" />
+                <StatusPill v-if="appletState(applet).tone === 'done'" :state="appletState(applet).label" tone="done" />
                 <StatusPill v-else :state="appletState(applet).label" :tone="appletState(applet).tone" />
               </td>
               <td class="hidden whitespace-nowrap font-mono text-xs md:table-cell">

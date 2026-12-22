@@ -129,7 +129,7 @@ async function decide(action: 'approve' | 'reject') {
 
 <template>
   <Dialog :open="open" @update:open="(value: boolean) => (value ? emit('update:open', true) : close())">
-    <DialogContent class="max-w-3xl">
+    <DialogContent class="max-w-2xl">
       <DialogHeader>
         <DialogTitle class="flex items-center gap-2"><ClipboardCheck class="size-4 shrink-0" aria-hidden="true" />{{ title }}</DialogTitle>
         <DialogDescription>{{ why }}</DialogDescription>

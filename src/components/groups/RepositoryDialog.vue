@@ -210,7 +210,7 @@ async function submit() {
         <template v-if="isInvenio">
           <div>
             <label :for="`${uid}-community`" class="text-xs font-medium text-foreground">
-              Community <span class="text-muted-foreground">(optional)</span>
+              Community
             </label>
             <Input :id="`${uid}-community`" v-model="community" class="mt-1 font-mono text-xs" placeholder="my-community" />
             <p class="mt-1 text-xs text-muted-foreground">
@@ -218,7 +218,7 @@ async function submit() {
             </p>
           </div>
           <fieldset class="space-y-2 rounded-md border border-border p-3">
-            <legend class="px-1 text-xs font-semibold text-foreground">Read token (optional)</legend>
+            <legend class="px-1 text-xs font-semibold text-foreground">Read token</legend>
             <p class="text-xs text-muted-foreground">
               Only needed to import restricted records. Aruna stores it sealed for this repository and never shows it
               again. Publishing asks for your own token separately. Aruna never asks for your repository password.

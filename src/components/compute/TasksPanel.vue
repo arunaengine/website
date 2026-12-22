@@ -986,8 +986,7 @@ onUnmounted(() => {
                   <StatusPill
                     v-if="task.state === 'COMPLETE'"
                     :state="stateLabel(task)"
-                    :icon="CircleCheck"
-                    class="border-transparent bg-status-ok/10 text-status-ok"
+                    tone="done"
                   />
                   <StatusPill v-else :state="stateLabel(task)" />
                   <span v-if="task.creation_time" class="text-xs text-muted-foreground">{{ relativeTime(task.creation_time) }}</span>
@@ -997,8 +996,7 @@ onUnmounted(() => {
                 <StatusPill
                   v-if="task.state === 'COMPLETE'"
                   :state="stateLabel(task)"
-                  :icon="CircleCheck"
-                  class="border-transparent bg-status-ok/10 text-status-ok"
+                  tone="done"
                 />
                 <StatusPill v-else :state="stateLabel(task)" />
               </td>
@@ -1038,13 +1036,13 @@ onUnmounted(() => {
                 <button type="button" class="line-clamp-2 break-words text-left font-medium text-foreground hover:underline" @click.stop="openWorkflowRun(run)">{{ run.workflow_name || run.workflow_id }}</button>
                 <span class="mt-1 block text-xs text-muted-foreground sm:truncate">Version {{ run.version }}</span>
                 <span class="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 sm:hidden">
-                  <StatusPill v-if="stateTone(run.state) === 'done'" :state="runStateLabel(run.state)" :icon="CircleCheck" class="border-transparent bg-status-ok/10 text-status-ok" />
+                  <StatusPill v-if="stateTone(run.state) === 'done'" :state="runStateLabel(run.state)" tone="done" />
                   <StatusPill v-else :state="runStateLabel(run.state)" />
                   <span v-if="run.created_at" class="text-xs text-muted-foreground">{{ relativeTime(run.created_at) }}</span>
                 </span>
               </td>
               <td class="hidden whitespace-nowrap sm:table-cell">
-                <StatusPill v-if="stateTone(run.state) === 'done'" :state="runStateLabel(run.state)" :icon="CircleCheck" class="border-transparent bg-status-ok/10 text-status-ok" />
+                <StatusPill v-if="stateTone(run.state) === 'done'" :state="runStateLabel(run.state)" tone="done" />
                 <StatusPill v-else :state="runStateLabel(run.state)" />
               </td>
               <td v-if="desktop" class="hidden whitespace-nowrap text-[13px] lg:table-cell">{{ run.local_only ? 'This computer' : 'Realm' }}</td>
@@ -1070,13 +1068,13 @@ onUnmounted(() => {
                 <span class="mt-1 block text-xs text-muted-foreground sm:truncate" :title="startText(run)">{{ startText(run) }}</span>
                 <span class="block text-xs text-muted-foreground sm:truncate" :title="progressText(run)">{{ progressText(run) }}</span>
                 <span class="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 sm:hidden">
-                  <StatusPill v-if="runState(run).tone === 'done'" :state="runState(run).label" :icon="CircleCheck" class="border-transparent bg-status-ok/10 text-status-ok" />
+                  <StatusPill v-if="runState(run).tone === 'done'" :state="runState(run).label" tone="done" />
                   <StatusPill v-else :state="runState(run).label" :tone="runState(run).tone" />
                   <span v-if="run.created_at" class="text-xs text-muted-foreground">{{ relativeTime(run.created_at) }}</span>
                 </span>
               </td>
               <td class="hidden whitespace-nowrap sm:table-cell">
-                <StatusPill v-if="runState(run).tone === 'done'" :state="runState(run).label" :icon="CircleCheck" class="border-transparent bg-status-ok/10 text-status-ok" />
+                <StatusPill v-if="runState(run).tone === 'done'" :state="runState(run).label" tone="done" />
                 <StatusPill v-else :state="runState(run).label" :tone="runState(run).tone" />
               </td>
               <td v-if="desktop" class="hidden whitespace-nowrap text-[13px] lg:table-cell">Realm</td>

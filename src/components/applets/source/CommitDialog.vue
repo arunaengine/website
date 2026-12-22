@@ -47,7 +47,7 @@ function readAgain() {
 
 <template>
   <Dialog :open="open" @update:open="(value: boolean) => emit('update:open', value)">
-    <DialogContent class="max-w-xl">
+    <DialogContent class="max-w-2xl">
       <DialogHeader>
         <DialogTitle :icon="GitCommitHorizontal">Commit to main</DialogTitle>
         <DialogDescription>The node writes one commit for you. Main must still be at the commit you read.</DialogDescription>

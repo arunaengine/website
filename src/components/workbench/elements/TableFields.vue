@@ -28,7 +28,7 @@ function toggle(name: string, on: boolean) {
         <label v-for="name in Object.keys(fields)" :key="name" class="flex items-center gap-2 text-sm">
           <input
             type="checkbox"
-            class="size-4 accent-primary"
+            class="accent-primary"
             :checked="shown.includes(name)"
             :disabled="shown.length === 1 && shown.includes(name)"
             :data-column="name"

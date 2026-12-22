@@ -195,8 +195,7 @@ async function publish() {
     <div class="grid gap-4 sm:grid-cols-2">
       <div>
         <label for="policy-name" class="text-xs font-medium text-foreground">
-          Name <span class="text-destructive" aria-hidden="true">*</span>
-          <span class="sr-only">(required)</span>
+          Name <span class="font-normal text-muted-foreground">Required</span>
         </label>
         <Input
           id="policy-name"

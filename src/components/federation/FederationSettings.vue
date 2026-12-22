@@ -154,7 +154,7 @@ async function save() {
           <Input id="federation-api" v-model="apiUrl" placeholder="https://api.example.org/api/v1" class="mt-1" />
         </div>
         <div>
-          <label for="federation-registry" class="text-xs font-medium text-foreground">Registry address (optional)</label>
+          <label for="federation-registry" class="text-xs font-medium text-foreground">Registry address</label>
           <Input id="federation-registry" v-model="registryUrl" placeholder="https://registry.example.org" class="mt-1" />
         </div>
       </div>

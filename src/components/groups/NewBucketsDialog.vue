@@ -122,7 +122,7 @@ function optionClass(value: 'own' | 'shared') {
 
 <template>
   <Dialog :open="open" @update:open="(value: boolean) => emit('update:open', value)">
-    <DialogContent class="max-w-xl">
+    <DialogContent class="max-w-2xl">
       <DialogHeader>
         <DialogTitle :icon="HardDrive">Storage of new buckets</DialogTitle>
         <DialogDescription>Where buckets created from now on keep their files. Existing buckets stay.</DialogDescription>

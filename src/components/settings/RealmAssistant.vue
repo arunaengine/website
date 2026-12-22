@@ -210,7 +210,7 @@ onMounted(async () => {
                 class="flex items-center gap-3 px-3 py-2 text-sm"
                 :class="allowed.includes(id) ? '' : 'text-muted-foreground'"
               >
-                <input type="checkbox" class="size-4" :checked="allowed.includes(id)" :aria-label="`Allow ${id}`" @change="toggle(id)" />
+                <input type="checkbox" class="" :checked="allowed.includes(id)" :aria-label="`Allow ${id}`" @change="toggle(id)" />
                 <span class="font-mono">{{ id }}</span>
                 <span v-if="id === defaultModel" class="ml-auto text-xs text-muted-foreground">Default</span>
                 <button

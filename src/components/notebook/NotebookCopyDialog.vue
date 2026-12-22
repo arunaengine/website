@@ -67,7 +67,7 @@ function confirm() {
 
 <template>
   <Dialog :open="props.open" @update:open="(value: boolean) => emit('update:open', value)">
-    <DialogContent class="max-w-xl">
+    <DialogContent class="max-w-2xl">
       <DialogHeader>
         <DialogTitle :icon="Copy">Copy to bucket</DialogTitle>
         <DialogDescription>Choose the bucket and folder that receives a copy of {{ label }}.</DialogDescription>

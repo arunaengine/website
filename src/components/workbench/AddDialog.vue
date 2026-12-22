@@ -207,7 +207,7 @@ watch(() => desk.currentId.value, () => {
         </div>
       </DialogFooter>
     </DialogContent>
-    <DialogContent v-else class="max-w-3xl" @close-auto-focus="focusLanded">
+    <DialogContent v-else class="max-w-2xl" @close-auto-focus="focusLanded">
       <DialogHeader>
         <DialogTitle :icon="LayoutDashboard">Add to Desk</DialogTitle>
         <DialogDescription class="sr-only">Elements and tools for this layout.</DialogDescription>

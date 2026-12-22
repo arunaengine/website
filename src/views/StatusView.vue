@@ -383,7 +383,7 @@ function closeNode() {
       </section>
 
       <section aria-labelledby="status-nodes-heading">
-        <SectionHeading id="status-nodes-heading" title="Nodes" :icon="Boxes" />
+        <SectionHeading id="status-nodes-heading" title="Nodes" :icon="Server" />
         <div v-if="cardNodes.length">
           <NodeCards
             :nodes="cardNodes"
@@ -411,7 +411,7 @@ function closeNode() {
       </section>
 
       <section v-if="nodeInfo" aria-labelledby="status-this-node-heading">
-        <SectionHeading id="status-this-node-heading" title="This node" :icon="HardDrive">
+        <SectionHeading id="status-this-node-heading" title="This node" :icon="Server">
           <template #actions>
             <!-- A healthy node needs no word; only a problem is named. -->
             <StatusPill

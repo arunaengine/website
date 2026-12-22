@@ -116,7 +116,7 @@ async function withdraw() {
           </DialogHeader>
 
           <div class="space-y-2">
-            <label class="text-xs font-medium text-foreground">Message (optional)</label>
+            <label class="text-xs font-medium text-foreground">Message</label>
             <Textarea v-model="message" rows="3" />
             <p v-if="submitError" class="text-xs text-destructive">{{ submitError }}</p>
           </div>

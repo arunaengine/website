@@ -468,20 +468,20 @@ const secretRows = computed<SecretRow[]>(() =>
             </div>
             <div class="grid gap-4 sm:grid-cols-3">
               <div>
-                <label class="text-xs font-medium text-foreground">Location <span class="text-muted-foreground">(optional)</span></label>
+                <label class="text-xs font-medium text-foreground">Location</label>
                 <Input v-model="location" placeholder="eu-west" class="mt-1" />
               </div>
               <div>
-                <label class="text-xs font-medium text-foreground">Weight <span class="text-muted-foreground">(optional)</span></label>
+                <label class="text-xs font-medium text-foreground">Weight</label>
                 <Input v-model="weight" type="number" min="0" placeholder="1" class="mt-1" />
               </div>
               <div>
-                <label class="text-xs font-medium text-foreground">Labels <span class="text-muted-foreground">(optional)</span></label>
+                <label class="text-xs font-medium text-foreground">Labels</label>
                 <Input v-model="labels" placeholder="k=v,k2=v2" class="mt-1 font-mono" />
               </div>
             </div>
             <div>
-              <label class="text-xs font-medium text-foreground">Public API URL <span class="text-muted-foreground">(optional)</span></label>
+              <label class="text-xs font-medium text-foreground">Public API URL</label>
               <Input v-model="apiPublicUrl" placeholder="https://node.example.org" class="mt-1 font-mono" />
               <p class="mt-1 text-xs text-muted-foreground">
                 The REST URL this node advertises to the realm. Required if the node serves the portal
@@ -489,7 +489,7 @@ const secretRows = computed<SecretRow[]>(() =>
               </p>
             </div>
             <div>
-              <label class="text-xs font-medium text-foreground">Public S3 URL <span class="text-muted-foreground">(optional)</span></label>
+              <label class="text-xs font-medium text-foreground">Public S3 URL</label>
               <Input v-model="s3PublicUrl" placeholder="https://s3.example.org" class="mt-1 font-mono" />
               <p class="mt-1 text-xs text-muted-foreground">
                 The S3 endpoint this node advertises. Defaults to the S3 bind address, which is only reachable if
@@ -502,7 +502,7 @@ const secretRows = computed<SecretRow[]>(() =>
                 <Select v-model="logLevel" :options="LOG_LEVEL_OPTIONS" aria-label="Log level" class="mt-1" />
               </div>
               <div>
-                <label class="text-xs font-medium text-foreground">Ops port <span class="text-muted-foreground">(optional)</span></label>
+                <label class="text-xs font-medium text-foreground">Ops port</label>
                 <Input v-model="opsPort" type="number" min="1" placeholder="3002" class="mt-1" />
                 <p class="mt-1 text-xs text-muted-foreground">Health endpoint, bound to loopback only.</p>
               </div>

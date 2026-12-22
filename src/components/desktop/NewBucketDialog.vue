@@ -290,7 +290,7 @@ async function submit() {
         <label v-if="!props.forLink" class="flex items-start gap-2">
           <input
             type="checkbox"
-            class="mt-0.5 h-4 w-4 accent-primary"
+            class="mt-0.5 accent-primary"
             aria-label="Holds Iceberg tables"
             :checked="tables"
             @change="pickTables(($event.target as HTMLInputElement).checked)"
@@ -304,7 +304,7 @@ async function submit() {
         <label v-if="!props.forLink && !tables" class="flex items-start gap-2" :class="here ? 'opacity-60' : ''">
           <input
             type="checkbox"
-            class="mt-0.5 h-4 w-4 accent-primary"
+            class="mt-0.5 accent-primary"
             aria-label="Then link a folder on this computer"
             :checked="link && !here"
             :disabled="here"

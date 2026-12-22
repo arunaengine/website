@@ -100,7 +100,7 @@ async function apply(): Promise<void> {
     </div>
 
     <div>
-      <label class="text-xs font-medium text-foreground" for="device-label">Device name (optional)</label>
+      <label class="text-xs font-medium text-foreground" for="device-label">Device name</label>
       <Input id="device-label" v-model="label" placeholder="work-laptop" class="mt-1" />
     </div>
 

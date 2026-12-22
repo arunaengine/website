@@ -135,7 +135,7 @@ async function copyJob(draft: AppletDraft) {
                   <td class="hidden w-12 pl-5 pr-0 sm:table-cell"><KindTile :icon="Hammer" :tone="draft.state === 'failed' ? 'muted' : 'royal'" label="Draft" /></td>
                   <td class="pl-5 text-[13px] sm:whitespace-nowrap">{{ formatDateTime(draft.started_at) }}</td>
                   <td class="max-w-0 min-w-[8rem] sm:min-w-[10rem]">
-                    <StatusPill v-if="draftState(draft).tone === 'done'" :state="draftState(draft).label" :icon="CircleCheck" class="border-transparent bg-status-ok/10 text-status-ok" />
+                    <StatusPill v-if="draftState(draft).tone === 'done'" :state="draftState(draft).label" tone="done" />
                     <StatusPill v-else :state="draftState(draft).label" :tone="draftState(draft).tone" />
                     <p v-if="draft.state === 'failed'" class="mt-1 text-xs text-muted-foreground" data-applet-draft-reason>
                       {{ failureText(draft.reason, Boolean(jobLink(draft))) }}

@@ -120,7 +120,7 @@ async function withdraw() {
         <div class="surface p-5">
           <DetailList :items="about">
             <template #state>
-              <StatusPill v-if="state.tone === 'done'" :state="state.label" :icon="CircleCheck" class="border-transparent bg-status-ok/10 text-status-ok" />
+              <StatusPill v-if="state.tone === 'done'" :state="state.label" tone="done" />
               <StatusPill v-else :state="state.label" :tone="state.tone" />
               <p v-if="note" class="mt-1 text-xs text-muted-foreground">{{ note }}</p>
             </template>

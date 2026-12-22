@@ -29,7 +29,7 @@ const emit = defineEmits<{ (e: 'update:open', value: boolean): void; (e: 'primar
 <template>
   <Dialog :open="open" @update:open="(value: boolean) => emit('update:open', value)">
     <!-- A form without a line of help says so to screen readers instead of naming a missing one. -->
-    <DialogContent :class="wide ? 'max-w-3xl' : 'max-w-2xl'" v-bind="description ? {} : { 'aria-describedby': undefined }">
+    <DialogContent :class="wide ? 'max-w-2xl' : 'max-w-2xl'" v-bind="description ? {} : { 'aria-describedby': undefined }">
       <DialogHeader>
         <DialogTitle class="flex items-center gap-2"><component :is="icon" class="size-4 shrink-0" aria-hidden="true" />{{ title }}</DialogTitle>
         <DialogDescription v-if="description">{{ description }}</DialogDescription>

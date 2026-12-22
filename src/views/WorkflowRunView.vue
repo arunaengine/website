@@ -426,7 +426,7 @@ async function publish() {
                         </button>
                       </td>
                       <td class="whitespace-nowrap">
-                        <StatusPill v-if="stateTone(task.state ?? '') === 'done'" :state="runStateLabel(task.state)" :icon="CircleCheck" class="border-transparent bg-status-ok/10 text-status-ok" />
+                        <StatusPill v-if="stateTone(task.state ?? '') === 'done'" :state="runStateLabel(task.state)" tone="done" />
                         <StatusPill v-else :state="runStateLabel(task.state)" />
                       </td>
                       <td class="hidden whitespace-nowrap md:table-cell"><NodeLabel v-if="task.node_id" :node-id="task.node_id" /></td>

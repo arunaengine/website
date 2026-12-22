@@ -43,7 +43,7 @@ const choosesGroup = computed(() => !complete.value || groupId.value !== activeG
       </div>
       <div v-if="choosesGroup" data-tutorial="run-group" id="run-group" class="min-w-0">
         <label class="flex items-center gap-1.5 text-xs font-medium text-foreground">
-          <span>Group<span class="ml-0.5 text-destructive" aria-hidden="true">*</span><span class="sr-only">(required)</span></span>
+          <span>Group <span class="font-normal text-muted-foreground">Required</span></span>
         </label>
         <GroupSelect
           v-model="groupId"

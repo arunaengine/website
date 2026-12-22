@@ -48,7 +48,7 @@ function save(restart = false) {
 
 <template>
   <Dialog :open="open" @update:open="emit('update:open', $event)">
-    <DialogContent class="max-w-xl">
+    <DialogContent class="max-w-2xl">
       <DialogHeader>
         <DialogTitle :icon="Boxes">Dependencies</DialogTitle>
         <DialogDescription>

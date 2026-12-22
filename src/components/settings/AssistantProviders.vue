@@ -301,7 +301,7 @@ async function confirmRemove() {
     </Dialog>
 
     <Dialog :open="Boolean(removingProvider)" @update:open="(open: boolean) => { if (!open) removingId = '' }">
-      <DialogContent class="max-w-sm">
+      <DialogContent class="max-w-md">
         <DialogHeader>
           <DialogTitle :icon="Trash2" danger>Remove {{ removingProvider?.label }}?</DialogTitle>
           <DialogDescription>

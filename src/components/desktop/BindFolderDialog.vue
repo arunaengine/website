@@ -198,7 +198,7 @@ async function submit(): Promise<void> {
 
 <template>
   <Dialog :open="props.open && !newOpen" @update:open="(v: boolean) => emit('update:open', v)">
-    <DialogContent class="max-w-xl">
+    <DialogContent class="max-w-2xl">
       <DialogHeader>
         <DialogTitle :icon="FolderSync">Link a local folder</DialogTitle>
         <DialogDescription>Keep a folder on this computer and a bucket in step.</DialogDescription>
@@ -269,7 +269,7 @@ async function submit(): Promise<void> {
           <div class="mt-3 space-y-3">
             <label class="block">
               <span class="text-xs font-medium text-foreground">
-                Only this part of the bucket <span class="text-muted-foreground">(optional)</span>
+                Only this part of the bucket
               </span>
               <Input v-model="prefix" class="mt-1 font-mono text-xs" placeholder="2026/run-17/" aria-label="Folder" />
               <span class="mt-1 block text-xs text-muted-foreground">Leave empty to use the whole bucket.</span>

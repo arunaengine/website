@@ -134,7 +134,7 @@ const confirmText = computed(() => {
               <td class="hidden w-12 pl-5 pr-0 sm:table-cell"><KindTile :icon="GitCommitHorizontal" :tone="version.state === 'approved' ? 'aqua' : 'muted'" label="Version" /></td>
               <td class="whitespace-nowrap pl-5 font-medium text-foreground">Version&nbsp;{{ version.version }}</td>
               <td class="whitespace-nowrap">
-                <StatusPill v-if="state(version).tone === 'done'" :state="state(version).label" :icon="CircleCheck" class="border-transparent bg-status-ok/10 text-status-ok" />
+                <StatusPill v-if="state(version).tone === 'done'" :state="state(version).label" tone="done" />
                 <StatusPill v-else :state="state(version).label" :tone="state(version).tone" />
               </td>
               <td class="hidden whitespace-nowrap font-mono text-xs md:table-cell" :title="version.commit ?? undefined">{{ commitText(version.commit) }}</td>

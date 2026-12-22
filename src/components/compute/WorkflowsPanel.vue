@@ -270,7 +270,7 @@ async function changeFlow(target: Automation, what: HostedChange) {
                 <p v-if="row.workflow && languageLabel(row.workflow.language)" class="mt-0.5 text-xs text-muted-foreground/80">{{ languageLabel(row.workflow.language) }}</p>
                 <!-- On a phone the state goes under the name, so the actions keep their room. -->
                 <p class="mt-1 sm:hidden">
-                  <StatusPill v-if="statePill(row).tone === 'done'" :state="statePill(row).label" :icon="CircleCheck" class="border-transparent bg-status-ok/10 text-status-ok" />
+                  <StatusPill v-if="statePill(row).tone === 'done'" :state="statePill(row).label" tone="done" />
                   <StatusPill v-else :state="statePill(row).label" :tone="statePill(row).tone" />
                 </p>
               </td>
@@ -279,7 +279,7 @@ async function changeFlow(target: Automation, what: HostedChange) {
                 <span v-if="!startsWhen(row).length" class="text-muted-foreground">Not known</span>
               </td>
               <td class="hidden whitespace-nowrap sm:table-cell">
-                <StatusPill v-if="statePill(row).tone === 'done'" :state="statePill(row).label" :icon="CircleCheck" class="border-transparent bg-status-ok/10 text-status-ok" />
+                <StatusPill v-if="statePill(row).tone === 'done'" :state="statePill(row).label" tone="done" />
                 <StatusPill v-else :state="statePill(row).label" :tone="statePill(row).tone" />
               </td>
               <td v-if="!grouped" class="hidden whitespace-nowrap text-[13px] md:table-cell">

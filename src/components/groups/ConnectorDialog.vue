@@ -274,7 +274,7 @@ async function submit() {
 
           <div v-for="field in schema.public" :key="field.key">
             <label :for="`${uid}-pub-${field.key}`" class="text-xs font-medium text-foreground">
-              {{ field.label }}<span v-if="!field.required" class="text-muted-foreground"> (optional)</span>
+              {{ field.label }}<span v-if="field.required" class="font-normal text-muted-foreground"> Required</span>
             </label>
             <Input
               :id="`${uid}-pub-${field.key}`"
@@ -299,7 +299,7 @@ async function submit() {
           </label>
 
           <fieldset class="space-y-3 rounded-md border border-border p-3">
-            <legend class="px-1 text-xs font-semibold text-foreground">Credentials (optional)</legend>
+            <legend class="px-1 text-xs font-semibold text-foreground">Credentials</legend>
             <p v-if="toggleActive" class="text-xs text-muted-foreground">
               A public bucket is read anonymously, so no credentials are sent.
             </p>

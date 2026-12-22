@@ -27,7 +27,7 @@ const {
 
 <template>
   <Dialog :open="loadScriptOpen" @update:open="(v: boolean) => (loadScriptOpen = v)">
-    <DialogContent class="max-w-xl">
+    <DialogContent class="max-w-2xl">
       <DialogHeader>
         <DialogTitle class="flex items-center gap-2"><FolderOpen class="h-4 w-4 text-primary" /> Load existing script</DialogTitle>
         <DialogDescription>

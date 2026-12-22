@@ -491,7 +491,7 @@ const sharedGroups = computed(() => {
     </div>
 
     <Dialog :open="detailOpen" @update:open="(v: boolean) => (detailOpen = v)">
-      <DialogContent class="flex w-[calc(100%-2rem)] max-w-xl flex-col gap-0 overflow-hidden bg-background p-0 sm:w-[92vw]">
+      <DialogContent class="flex w-[calc(100%-2rem)] max-w-2xl flex-col gap-0 overflow-hidden bg-background p-0 sm:w-[92vw]">
         <div class="scrollbar-thin min-h-0 flex-1 overflow-y-auto p-6">
           <DialogTitle class="sr-only">User details</DialogTitle>
           <DialogDescription class="sr-only">Account actions, identity subjects, attributes and shared groups of this user.</DialogDescription>

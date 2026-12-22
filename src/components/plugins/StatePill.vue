@@ -9,6 +9,6 @@ defineProps<{ word: StateWord }>()
 </script>
 
 <template>
-  <StatusPill v-if="word.tone === 'done'" :state="word.label" :icon="CircleCheck" class="border-transparent bg-status-ok/10 text-status-ok" />
+  <StatusPill v-if="word.tone === 'done'" :state="word.label" tone="done" />
   <StatusPill v-else :state="word.label" :tone="word.tone" />
 </template>

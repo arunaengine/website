@@ -36,7 +36,7 @@ async function save() {
 
 <template>
   <Dialog :open="open" @update:open="(value: boolean) => emit('update:open', value)">
-    <DialogContent class="max-w-xl">
+    <DialogContent class="max-w-2xl">
       <DialogHeader>
         <DialogTitle :icon="Hammer">Build draft</DialogTitle>
         <DialogDescription>The builder runs on one folder of a commit, without network or credentials.</DialogDescription>

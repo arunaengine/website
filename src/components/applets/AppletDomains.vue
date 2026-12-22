@@ -109,7 +109,7 @@ async function confirmRemove() {
       <div v-for="domain in applet.domains" :key="domain.host" class="surface" :data-applet-domain="domain.host">
         <div class="flex flex-wrap items-center gap-2 px-5 py-3">
           <span class="min-w-0 break-all font-mono text-sm font-semibold text-foreground">{{ domain.host }}</span>
-          <StatusPill v-if="domainState(domain).tone === 'done'" :state="domainState(domain).label" :icon="CircleCheck" class="border-transparent bg-status-ok/10 text-status-ok" />
+          <StatusPill v-if="domainState(domain).tone === 'done'" :state="domainState(domain).label" tone="done" />
           <StatusPill v-else :state="domainState(domain).label" :tone="domainState(domain).tone" />
           <span class="flex-1" />
           <Button v-if="writes" variant="outline" size="sm" :disabled="record.acting.value === `verify:${domain.host}`" data-applet-domain-verify @click="verify(domain.host)">
@@ -135,7 +135,7 @@ async function confirmRemove() {
     </div>
 
     <Dialog :open="adding" @update:open="(open: boolean) => (adding = open)">
-      <DialogContent class="max-w-xl">
+      <DialogContent class="max-w-2xl">
         <DialogHeader>
           <DialogTitle :icon="Globe">{{ added ? `Set the records of ${added.host}` : 'Add a domain' }}</DialogTitle>
           <DialogDescription v-if="added">Add both records where the DNS of {{ added.host }} is kept, then check. It serves once a check passes.</DialogDescription>

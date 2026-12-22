@@ -171,7 +171,7 @@ onUnmounted(() => {
                 <p class="mt-1 truncate text-xs text-muted-foreground" :title="lineOf(row)">{{ lineOf(row) }}</p>
               </td>
               <td class="whitespace-nowrap">
-                <StatusPill v-if="WORDS[row.state].tone === 'done'" :state="WORDS[row.state].label" :icon="CircleCheck" class="border-transparent bg-status-ok/10 text-status-ok" />
+                <StatusPill v-if="WORDS[row.state].tone === 'done'" :state="WORDS[row.state].label" tone="done" />
                 <StatusPill v-else :state="WORDS[row.state].label" :tone="WORDS[row.state].tone" />
               </td>
               <td class="whitespace-nowrap pr-4 text-right">

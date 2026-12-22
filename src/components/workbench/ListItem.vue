@@ -14,7 +14,7 @@ import AppletActions from '@/components/applets/AppletActions.vue'
 import { useAppletAccess } from '@/components/applets/access'
 import { useStartAccess } from '@/components/compute/starts/access'
 import { againRun, useWorkflowStarts } from './monitor'
-import { formatBytes, formatDateTime, relativeTime, truncateMiddle } from '@/lib/utils'
+import { formatBytes, formatDateTime, relativeTime, spaced, truncateMiddle } from '@/lib/utils'
 import { columnWriter } from './element'
 import type { Fields, Naming, Row } from './expression'
 import type { RowThing } from './sources'
@@ -78,7 +78,7 @@ const line = computed(() => {
   }
   if (thing.kind === 'workflow') return when('changed') ? `Last change ${when('changed')}` : ''
   if (thing.kind === 'applet') return text('address') || 'No address yet'
-  if (thing.kind === 'dataset') return [text('type'), text('license')].filter(Boolean).join(', ')
+  if (thing.kind === 'dataset') return spaced([text('type'), text('license')])
   return truncateMiddle(text('folder'), 24, 18)
 })
 const size = computed(() => (props.thing?.kind === 'file' && typeof props.row.size === 'number' ? formatBytes(props.row.size) : ''))

@@ -328,7 +328,7 @@ async function setRemoved(remove: boolean) {
           <div class="grid gap-3 sm:grid-cols-2">
             <div v-for="field in fields" :key="field.key">
               <label :for="`${uid}-pub-${field.key}`" class="text-xs font-medium text-foreground">
-                {{ field.label }}<span v-if="!field.required" class="text-muted-foreground"> (optional)</span>
+                {{ field.label }}<span v-if="field.required" class="font-normal text-muted-foreground"> Required</span>
               </label>
               <template v-if="folderMode && field.key === 'root'">
                 <Select

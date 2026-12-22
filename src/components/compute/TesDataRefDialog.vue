@@ -246,7 +246,7 @@ watch(
 
 <template>
   <Dialog :open="props.open" @update:open="(value: boolean) => emit('update:open', value)">
-    <DialogContent data-tutorial="input-picker" class="max-w-xl">
+    <DialogContent data-tutorial="input-picker" class="max-w-2xl">
       <DialogHeader>
         <DialogTitle class="flex items-center gap-2">
           <Database class="h-4 w-4 text-primary" /> Add input reference

@@ -8,7 +8,7 @@ const emit = defineEmits<{ change: [patch: Record<string, unknown>] }>()
 
 <template>
   <label class="flex items-center gap-2 text-sm">
-    <input type="checkbox" class="size-4 accent-primary" :checked="settings.caption === true" data-field="caption" @change="emit('change', { caption: ($event.target as HTMLInputElement).checked })" />
+    <input type="checkbox" class="accent-primary" :checked="settings.caption === true" data-field="caption" @change="emit('change', { caption: ($event.target as HTMLInputElement).checked })" />
     Show what it counts under the number, also with a title
   </label>
 </template>

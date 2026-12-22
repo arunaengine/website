@@ -16,11 +16,11 @@ const runs = computed(() => {
 <template>
   <div v-if="runs" class="grid gap-2">
     <label class="flex items-center gap-2 text-sm">
-      <input type="checkbox" class="size-4 accent-primary" :checked="settings.counts === true" data-field="counts" @change="emit('change', { counts: ($event.target as HTMLInputElement).checked })" />
+      <input type="checkbox" class="accent-primary" :checked="settings.counts === true" data-field="counts" @change="emit('change', { counts: ($event.target as HTMLInputElement).checked })" />
       Counts of the states above the rows
     </label>
     <label class="flex items-center gap-2 text-sm">
-      <input type="checkbox" class="size-4 accent-primary" :checked="settings.steps === true" data-field="steps" @change="emit('change', { steps: ($event.target as HTMLInputElement).checked })" />
+      <input type="checkbox" class="accent-primary" :checked="settings.steps === true" data-field="steps" @change="emit('change', { steps: ($event.target as HTMLInputElement).checked })" />
       Steps of workflow runs in progress
     </label>
   </div>

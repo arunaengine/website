@@ -58,7 +58,7 @@ function submit() {
         <label class="flex items-center gap-2 text-sm"><input v-model="found" type="radio" value="no" /> It did not happen: run the step again on resume</label>
       </fieldset>
       <div>
-        <label for="step-note" class="text-xs font-medium text-foreground">{{ ask === 'resolve' ? 'Note' : 'Note (optional)' }}</label>
+        <label for="step-note" class="text-xs font-medium text-foreground">Note</label>
         <Textarea id="step-note" v-model="note" class="mt-1" :placeholder="ask === 'resolve' ? 'What you checked' : undefined" :invalid="tried && ask === 'resolve' && !note.trim() ? 'error' : undefined" />
         <p class="mt-1 text-xs text-muted-foreground">Kept with the run for the audit.</p>
       </div>

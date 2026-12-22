@@ -10,7 +10,7 @@ import EmptyState from '@/components/ui/EmptyState.vue'
 import Notice from '@/components/ui/Notice.vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
 import AskAiButton from '@/components/assistant/AskAiButton.vue'
-import { useAruna, colorFor, initials } from '@/composables/useAruna'
+import { useAruna, personColor, initials } from '@/composables/useAruna'
 import { useUserDirectory } from '@/composables/useUserDirectory'
 import { shortUserId } from '@/lib/utils'
 import type { GetUserResponse } from '@/lib/api'
@@ -73,7 +73,7 @@ const askPrompt = computed(() =>
     <PageHeader :title="user?.name ?? 'User profile'" :crumbs="crumbs" :docs="{ topic: 'portal-tour' }">
       <template v-if="user" #title>
         <span class="inline-flex flex-wrap items-center gap-3">
-          <Avatar :user="{ name: user.name, initials: initials(user.name), avatarColor: colorFor(user.user_id) }" size="md" />
+          <Avatar :user="{ name: user.name, initials: initials(user.name), avatarColor: personColor(user.user_id) }" size="md" />
           {{ user.name }}
           <span v-if="isSelf" class="text-sm font-normal text-muted-foreground">(you)</span>
         </span>

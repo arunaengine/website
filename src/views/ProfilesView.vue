@@ -377,18 +377,18 @@ function constraintSummary(rule: ProfilePropertyRule): string[] {
             <button
               type="button"
               :aria-current="isSelected(profile) ? 'true' : undefined"
-              class="flex w-full items-start gap-3 px-4 py-3 text-left transition-colors hover:bg-muted/30"
-              :class="isSelected(profile) ? 'bg-primary/[0.09] shadow-[inset_0_0_0_1px_hsl(var(--primary)/0.16)]' : ''"
+              class="m-1.5 flex w-[calc(100%-0.75rem)] items-start gap-3 rounded-lg px-2.5 py-2.5 text-left transition-colors hover:bg-muted/30"
+              :class="isSelected(profile) ? 'bg-primary/10' : ''"
               @click="select(profile)"
             >
               <IconTile :icon="ListChecks" size="sm" />
               <div class="min-w-0 flex-1">
                 <div class="flex items-center gap-1.5">
                   <span class="truncate text-sm font-medium text-foreground">{{ profile.name }}</span>
-                  <Star v-if="preferredId === profile.id" class="h-3.5 w-3.5 shrink-0 text-status-warn" fill="currentColor" aria-label="Your default" />
+                  <Star v-if="preferredId === profile.id" class="h-3.5 w-3.5 shrink-0 text-primary" fill="currentColor" aria-label="Your default" />
                 </div>
                 <div class="flex flex-wrap items-center gap-x-3 text-xs text-muted-foreground">
-                  <span>{{ profileScope(profile) }}, {{ propertyCount(profile) }} properties</span>
+                  <span>{{ profileScope(profile) }}</span><span>{{ propertyCount(profile) }} properties</span>
                 </div>
                 <p v-if="profile.description && visibleProfiles.length > 1" class="mt-1 line-clamp-2 text-xs text-muted-foreground/90">{{ profile.description }}</p>
               </div>
@@ -484,7 +484,7 @@ function constraintSummary(rule: ProfilePropertyRule): string[] {
           </div>
         </div>
 
-        <SectionHeading v-if="rulesKnown && selected.entityRules.length" title="Requirements" :icon="ListTodo" :level="3" class="!mb-0 pt-3">
+        <SectionHeading v-if="rulesKnown && selected.entityRules.length" title="Requirements" :icon="ListTodo" tone="aqua" :level="3" class="pt-3">
           <template #actions>
           <label class="flex items-center gap-2 text-[13px] text-muted-foreground"><Switch v-model:checked="technical" aria-label="Show technical names" /> Technical names</label>
           </template>

@@ -164,7 +164,7 @@ const person = (id: string) => names.person?.(id) || truncateMiddle(id, 8, 4)
             <div>
               <dt>State</dt>
               <dd>
-                <StatusPill v-if="pill.tone === 'done'" :state="pill.label" :icon="CircleCheck" class="border-transparent bg-status-ok/10 text-status-ok" />
+                <StatusPill v-if="pill.tone === 'done'" :state="pill.label" tone="done" />
                 <StatusPill v-else :state="pill.label" :tone="pill.tone" />
               </dd>
             </div>

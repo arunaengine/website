@@ -446,7 +446,7 @@ const pieces = (text: string) => truncateMiddle(text, 24, 24).split(/(?<=\/)/)
   <UploadDialog v-model:open="uploading" :targets="targets" @uploaded="uploaded" />
   <PreviewPane v-if="previewing" v-model:open="previewOpen" :bucket="previewing.bucket" :object-key="previewing.key" :name="previewing.name" :size="previewing.size" :node-id="previewing.nodeId" />
   <Dialog v-model:open="naming">
-    <DialogContent class="max-w-sm" data-files-naming>
+    <DialogContent class="max-w-md" data-files-naming>
       <DialogHeader><DialogTitle :icon="FolderPlus">Make a collection</DialogTitle></DialogHeader>
       <label class="grid gap-1.5 text-xs font-medium text-muted-foreground">
         Name

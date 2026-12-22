@@ -644,7 +644,6 @@ const intoDetails = computed(() => [
               <label class="space-y-1 text-xs font-medium text-foreground sm:col-span-2">
                 Description
                 <Textarea v-model="description" aria-label="Description" rows="2" class="font-sans" />
-                <span class="block font-normal text-muted-foreground">{{ kind === 'nfcore' && pipeline ? 'From nf-core' : 'Optional.' }}</span>
               </label>
             </div>
             <Notice v-if="saveError" tone="error" data-save-error>{{ saveError }}</Notice>
