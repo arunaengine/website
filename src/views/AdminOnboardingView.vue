@@ -357,7 +357,7 @@ const secretRows = computed<SecretRow[]>(() =>
     <!-- Gated content: wizard + outstanding secrets -->
     <div v-else class="w-full space-y-8 page-x py-6">
       <section aria-labelledby="onboarding-wizard-heading">
-        <h2 id="onboarding-wizard-heading" class="sr-only">Add node</h2>
+        <h2 id="onboarding-wizard-heading" class="sr-only">New node</h2>
         <div class="surface">
         <div class="border-b border-border-subtle px-5 py-4">
           <WizardSteps :steps="wizardSteps" :current="currentStep" />
@@ -541,7 +541,7 @@ const secretRows = computed<SecretRow[]>(() =>
                   <Button size="sm"><ExternalLink class="h-4 w-4" /> Open in Status</Button>
                 </RouterLink>
                 <Button v-if="watchTerminal" variant="outline" size="sm" @click="reset">
-                  {{ watchTerminal === 'expired' ? 'New secret' : 'Onboard another node' }}
+                  {{ watchTerminal === 'expired' ? 'New secret' : 'New node' }}
                 </Button>
               </template>
             </ClaimWatchStep>

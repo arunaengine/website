@@ -153,7 +153,7 @@ describe('adding a realm node', () => {
     await flush()
     expect(content(root)).toContain('redeemed at registration (admin claim)')
     expect(content(root)).toContain('Not applicable: the secret was redeemed at sign-up.')
-    await click(button(root, 'Onboard another node'))
+    await click(button(root, 'New node'))
     expect(onboarding.resetWatch).toHaveBeenCalledOnce()
     app.unmount()
   })

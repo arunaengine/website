@@ -4,7 +4,7 @@
 import { computed, ref } from 'vue'
 import Button from '@/components/ui/Button.vue'
 import ExternalLink from '@/components/ui/ExternalLink.vue'
-import { Check } from '@lucide/vue'
+import { Check, Plus } from '@lucide/vue'
 import Input from '@/components/ui/Input.vue'
 import Notice from '@/components/ui/Notice.vue'
 import { useAruna } from '@/composables/useAruna'
@@ -89,7 +89,7 @@ function save(clear = false) {
     </div>
 
     <div class="flex flex-wrap items-center gap-2">
-      <Button size="sm" variant="outline" @click="rules.push(emptyRule())">+ Add a rule</Button>
+      <Button size="sm" variant="outline" @click="rules.push(emptyRule())"><Plus class="size-3.5" /> Add rule</Button>
       <span class="text-xs text-muted-foreground">or start from</span>
       <button
         v-for="preset in PRESETS"

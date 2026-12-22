@@ -431,7 +431,7 @@ async function bucketPage(session) {
     // This node also takes aruna-cli over HTTPS; the key belongs to the direct way.
     await mount.getByRole('button', { name: /^Direct/ }).click()
     await page.getByRole('button', { name: /^Create a key$/ }).first().click()
-    const made = dialog(session, /Create a key/)
+    const made = dialog(session, /New key/)
     await made.getByLabel('Key name').fill('Walk follow-ups')
     await made.getByRole('button', { name: /^Create key$/ }).click()
     await made.waitFor({ state: 'detached' })

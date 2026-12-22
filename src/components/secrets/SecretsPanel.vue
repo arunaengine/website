@@ -54,8 +54,8 @@ const REFUSED: Record<SecretScope, string> = {
   node: 'Only realm admins see the secrets of this node.',
 }
 
-// Two scopes share the Admin page, so each button says whose secret it makes.
-const NEW: Record<SecretScope, string> = { user: 'New secret', group: 'New secret', realm: 'New realm secret', node: 'New node secret' }
+// Two scopes share the Admin page, so each button says to screen readers whose secret it makes.
+const NEW: Record<SecretScope, string | undefined> = { user: undefined, group: undefined, realm: 'New secret of the realm', node: 'New secret of the node' }
 
 const rows = ref<SecretView[]>([])
 const state = ref<'loading' | 'ready' | 'error' | 'refused' | 'absent'>('loading')
@@ -193,20 +193,20 @@ async function confirmDelete() {
 <template>
   <SectionRow v-if="asRow" :title="title" :note="place ? `None on ${place}` : 'None'" :icon="Key">
     <template v-if="canWrite" #actions>
-      <Button size="sm" :variant="secondary ? 'outline' : 'default'" data-new-secret @click="openDialog('create')"><Plus class="size-3.5" /> {{ NEW[scope] }}</Button>
+      <Button size="sm" :variant="secondary ? 'outline' : 'default'" data-new-secret :aria-label="NEW[scope]" @click="openDialog('create')"><Plus class="size-3.5" /> New secret</Button>
     </template>
   </SectionRow>
   <section v-else :aria-label="title || 'Secrets'">
     <SectionHeading v-if="title" :title="title" :count="place ? `on ${place}` : undefined" :icon="Key" :level="3">
       <!-- A tab without a secret has its button in the middle, under the empty label. -->
       <template v-if="canWrite && (rows.length || state === 'loading')" #actions>
-        <Button size="sm" :variant="secondary ? 'outline' : 'default'" data-new-secret @click="openDialog('create')"><Plus class="size-3.5" /> {{ NEW[scope] }}</Button>
+        <Button size="sm" :variant="secondary ? 'outline' : 'default'" data-new-secret :aria-label="NEW[scope]" @click="openDialog('create')"><Plus class="size-3.5" /> New secret</Button>
       </template>
     </SectionHeading>
     <div class="surface overflow-hidden">
       <!-- A tab of its own names the secrets already, so its button stands with the tabs. -->
       <SectionBar v-if="state === 'ready' && (!title || searchable)" name="secrets">
-        <template v-if="searchable" #default><Input v-model="search" class="h-8 max-w-xs text-xs" placeholder="Search secrets" aria-label="Search secrets" /></template>
+        <template v-if="searchable" #default><Input v-model="search" class="h-8 w-full sm:w-72" placeholder="Find a secret" aria-label="Find a secret" /></template>
         <template v-if="!title && canWrite && rows.length" #actions><Button size="sm" data-new-secret @click="openDialog('create')"><Plus class="size-3.5" /> New secret</Button></template>
       </SectionBar>
 

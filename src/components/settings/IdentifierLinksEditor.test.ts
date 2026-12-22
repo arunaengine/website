@@ -19,7 +19,7 @@ const Field = defineComponent({
 const component = compileClientComponent(new URL('./IdentifierLinksEditor.vue', import.meta.url), {
   vue: VueRuntime,
   '@/components/ui/ExternalLink.vue': { __esModule: true, default: defineComponent({ props: { href: String, label: String }, setup: (props) => () => h('a', { href: props.href }, props.label) }) },
-  '@lucide/vue': { Check: defineComponent(() => () => h('i')) },
+  '@lucide/vue': { Check: defineComponent(() => () => h('i')), Plus: defineComponent(() => () => h('i')) },
   '@/components/ui/Button.vue': moduleDefault(Slotted('button')),
   '@/components/ui/Input.vue': moduleDefault(Field),
   '@/components/ui/Notice.vue': moduleDefault(Slotted('aside')),

@@ -96,7 +96,7 @@ async function create(): Promise<void> {
   <Dialog :open="props.open" @update:open="(v: boolean) => emit('update:open', v)">
     <DialogContent class="max-w-md">
       <DialogHeader>
-        <DialogTitle :icon="KeyRound">Create a key</DialogTitle>
+        <DialogTitle :icon="KeyRound">New key</DialogTitle>
         <DialogDescription>
           Give it a name you will recognize later, for example the tool it is for.
         </DialogDescription>

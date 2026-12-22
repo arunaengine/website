@@ -271,7 +271,7 @@ function made(iso: string): string {
       >
         <template #actions>
           <Button variant="outline" size="sm" :disabled="!canCreate" @click="createOpen = true">
-            <Plus class="h-3.5 w-3.5" /> Create key
+            <Plus class="h-3.5 w-3.5" /> New key
           </Button>
         </template>
       </SectionHeading>
@@ -357,7 +357,7 @@ function made(iso: string): string {
                   <span class="font-medium text-foreground">Token needed.</span> Replace the token with a bearer token
                   that has only the access the assistant needs.
                 </span>
-                <Button variant="outline" size="sm" @click="tokenOpen = true">Create token</Button>
+                <Button variant="outline" size="sm" @click="tokenOpen = true">New token</Button>
               </div>
             </Notice>
             <Notice v-if="entry.id === 'assistant' && address && !assistant" tone="warning">

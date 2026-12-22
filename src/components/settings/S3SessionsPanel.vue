@@ -189,7 +189,7 @@ async function revoke(row: KeyRow) {
   <SectionRow v-if="empty" id="s3-keys-heading" :title="keys ? 'S3 access keys' : 'Temporary keys'" :icon="KeyRound" :info="keys ? 'Keys for command-line tools. A secret is shown once.' : 'The portal creates temporary keys automatically.'">
     <template #actions>
       <Button v-if="inactiveCount" variant="outline" size="sm" @click="showInactive = !showInactive"><Eye class="h-3.5 w-3.5" /> Show inactive ({{ inactiveCount }})</Button>
-      <Button v-if="keys" size="sm" @click="createOpen = true"><Plus class="h-3.5 w-3.5" /> Create key</Button>
+      <Button v-if="keys" size="sm" @click="createOpen = true"><Plus class="h-3.5 w-3.5" /> New key</Button>
     </template>
   </SectionRow>
   <section v-else-if="keys || !unsupported" aria-labelledby="s3-keys-heading">
@@ -198,7 +198,7 @@ async function revoke(row: KeyRow) {
         <Button v-if="inactiveCount" variant="outline" size="sm" @click="showInactive = !showInactive">
           <component :is="showInactive ? EyeOff : Eye" class="h-3.5 w-3.5" /> {{ showInactive ? 'Hide inactive' : `Show inactive (${inactiveCount})` }}
         </Button>
-        <Button v-if="keys" size="sm" :disabled="!currentUser" @click="createOpen = true"><Plus class="h-3.5 w-3.5" /> Create key</Button>
+        <Button v-if="keys" size="sm" :disabled="!currentUser" @click="createOpen = true"><Plus class="h-3.5 w-3.5" /> New key</Button>
       </template>
     </SectionHeading>
     <div class="surface overflow-hidden">

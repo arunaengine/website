@@ -209,7 +209,7 @@ describe('connect your tools in the desktop settings', () => {
     await flush()
 
     await click(tab(mounted.root, 'node-1-id'))
-    await click(button(mounted.root, 'Create key'))
+    await click(button(mounted.root, 'New key'))
     const pending = dialogs.create!('g1', 60)
     dialogs.emit!('update:open', false)
     await flush()
@@ -243,7 +243,7 @@ describe('connect your tools in the desktop settings', () => {
     await flush()
 
     await click(tab(mounted.root, 'node-1-id'))
-    await click(button(mounted.root, 'Create key'))
+    await click(button(mounted.root, 'New key'))
     await dialogs.create!('g1', 60)
     dialogs.emit!('created', { accessKeyId: 'ARKNEW', secret: 's3cr3t', name: 'Lab' })
     await flush()
