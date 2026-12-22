@@ -299,13 +299,13 @@ async function splitFit(session) {
     await mode('Split').click()
     await session.settle()
     // The fit follows the pane's new width on the next frames.
-    await page.getByText('50\u00a0%', { exact: true }).first().waitFor()
+    await page.getByText('50%', { exact: true }).first().waitFor()
     const box = await pane.boundingBox()
     const start = await page.locator('[data-trigger]').first().boundingBox()
     const inside = Boolean(start) && start.x >= box.x && start.x - box.x < 80 && start.x + start.width <= box.x + box.width && start.y >= box.y && start.y + start.height <= box.y + box.height
     await mode('Visual').click()
     await session.settle()
-    const back = await page.getByText('85\u00a0%', { exact: true }).first().waitFor().then(() => true, () => false)
+    const back = await page.getByText('85%', { exact: true }).first().waitFor().then(() => true, () => false)
     return (inside && back) || (console.log(`  start ${JSON.stringify(start)} in ${JSON.stringify(box)}, back to 85 % ${back}`), false)
   })
 }

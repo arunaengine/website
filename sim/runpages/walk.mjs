@@ -456,7 +456,7 @@ async function fitNames(session, world, token) {
   const runs = (await api(token, '/compute/workflow-runs?limit=100', {}, 'n3')).items
   const failed = runs.find((run) => run.state === 'failed' && run.workflow_name === 'RNA-seq counts')
   await go(session, `/app/compute/workflow-runs/${failed.run_id}?node=${failed.node_id}`)
-  const sizes = await page.locator('[data-placement-node] > span').first().evaluate((el) => [getComputedStyle(el).fontSize, getComputedStyle(el.closest('section')).fontSize])
+  const sizes = await page.locator('[data-placement-node] > span').first().evaluate((el) => [getComputedStyle(el).fontSize, getComputedStyle(el.closest('dd')).fontSize])
   step(`Jonas at ${width} px: the node under Placement has the size of the other values of the run`, sizes[0] === sizes[1], JSON.stringify(sizes))
   if (width > 400) return
   await page.getByRole('tab', { name: 'Timeline' }).click()

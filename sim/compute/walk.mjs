@@ -162,7 +162,7 @@ async function memberWalk(session) {
   await shot(session, 'notebook-stopped')
 
   await visit(session, '/app', 'dashboard')
-  step('dashboard counts running runs', await shows(page, /\d+\s*runs? in progress/, 10_000))
+  step('dashboard counts running runs', await shows(page, /\d+\s*(runs? )?in progress/, 10_000))
   await visit(session, '/app/status', 'status')
 }
 

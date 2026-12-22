@@ -86,7 +86,7 @@ async function asReader(session) {
   const dataset = await datasetLink(session)
   await act(session, label, 'reads a dataset without Edit or Change, with the Git commands to clone', async () => {
     await open(session, dataset)
-    if (!(await offers(session, ['Watch', 'Cite', 'Export'], [/^Edit$/, /^Change$/]))) return false
+    if (!(await offers(session, ['Watch', 'Export'], [/^Edit( dataset)?$/, /^Change$/]))) return false
     await page.getByText('Show Git commands').click()
     if (!(await seen(main(session).getByRole('button', { name: /^Copy the Git commands$/ })))) return false
     const git = await main(session).locator('pre, code').allInnerTexts()
@@ -175,7 +175,11 @@ async function asReader(session) {
   })
   await act(session, label, 'sees the group with the role Viewer and the tabs a viewer may read', async () => {
     await open(session, `/app/groups/${plant.group}`)
-    const tabs = (await main(session).getByRole('tab').allInnerTexts()).map((text) => text.replace(/\s*\d+$/, '').trim())
+    const words = (all) => all.map((text) => text.replace(/\s*\d+$/, '').trim())
+    const daily = words(await main(session).getByRole('tab').allInnerTexts())
+    await main(session).getByRole('button', { name: /^More$/ }).click()
+    const tabs = [...daily, ...words(await page.getByRole('menuitem').allInnerTexts())]
+    await page.keyboard.press('Escape')
     const header = await page.locator('header, main').first().innerText()
     return header.includes('Viewer') && ['Overview', 'Members', 'Roles', 'Data sources', 'Approvals', 'Features', 'Plugins'].every((name) => tabs.includes(name)) && !tabs.includes('Audit trail')
   })

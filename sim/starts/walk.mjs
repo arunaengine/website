@@ -194,14 +194,20 @@ async function memberOnStarts(session, label) {
   step(`${label} resumes a start whose run failed and reads that it goes on from its failed steps`, resumed.includes('The run goes on from its failed steps.'), resumed)
 }
 
+/** Pause and Resume stand in the menu of a workflow's row. */
+async function rowAction(page, name, action) {
+  await row(page, name).getByRole('button', { name: /Actions for/ }).click()
+  await page.getByRole('menuitem', { name: action, exact: true }).click()
+}
+
 async function adminOnList(session, label) {
   const { page } = session
   await page.goto(`${base}/app/compute?tab=workflows`)
   await session.idle()
-  await row(page, 'Nightly quality check').getByRole('button', { name: 'Pause' }).click()
+  await rowAction(page, 'Nightly quality check', 'Pause')
   await page.locator('[data-workflow-said]').waitFor()
   step(`${label} pauses a workflow`, (await text(row(page, 'Nightly quality check'))).includes('Paused'))
-  await row(page, 'Nightly quality check').getByRole('button', { name: 'Resume' }).click()
+  await rowAction(page, 'Nightly quality check', 'Resume')
   await page.getByText('Nightly quality check is on again.').waitFor()
   step(`${label} resumes it`, (await text(row(page, 'Nightly quality check'))).includes('On'))
   await row(page, 'Share checked reads').getByRole('button', { name: /Actions for/ }).click()
@@ -297,11 +303,13 @@ async function startsOff(session, label, token, groupId) {
   step(`${label} turns automatic starts off for the group`, (await set(false)).ok)
   await page.goto(`${base}/app/compute?tab=workflows`)
   await session.idle()
-  await row(page, 'Nightly quality check').getByRole('button', { name: 'Pause' }).click()
+  await rowAction(page, 'Nightly quality check', 'Pause')
   await page.locator('[data-workflow-said]').waitFor()
   await shot(session, `${label}-starts-off`)
   const said = await page.getByText('Automatic workflow starts are turned off for this group.').count()
-  step(`${label} reads that automatic starts are off and is offered no Resume`, said === 1 && (await row(page, 'Nightly quality check').getByRole('button', { name: 'Resume' }).count()) === 0)
+  await row(page, 'Nightly quality check').getByRole('button', { name: /Actions for/ }).click()
+  step(`${label} reads that automatic starts are off and is offered no Resume`, said === 1 && (await page.getByRole('menuitem', { name: 'Resume' }).count()) === 0)
+  await page.keyboard.press('Escape')
   step(`${label} turns automatic starts on again`, (await set(true)).ok)
 }
 
