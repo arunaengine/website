@@ -3,7 +3,7 @@
 // a centered dialog, Upload where the person may write, and the selection that the Start window reads.
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { RouterLink } from 'vue-router'
-import { ArrowLeft, ChevronDown, ChevronRight, Database, FileText, Folder, FolderPlus, Folders, Link2, Plus, RefreshCw } from '@lucide/vue'
+import { ArrowLeft, ChevronDown, ChevronRight, FileText, Folder, FolderPlus, Folders, Link2, Package, Plus, RefreshCw } from '@lucide/vue'
 import PreviewPane from '@/components/preview/PreviewPane.vue'
 import Button from '@/components/ui/Button.vue'
 import EmptyHint from '@/components/ui/EmptyHint.vue'
@@ -334,7 +334,7 @@ watch(
   },
   { immediate: true, flush: 'post' },
 )
-const icons = { collection: Folders, bucket: Database, folder: Folder, file: FileText }
+const icons = { collection: Folders, bucket: Package, folder: Folder, file: FileText }
 // Long paths and names shorten in the middle and wrap after a slash, so nothing is cut at its end.
 const pieces = (text: string) => truncateMiddle(text, 24, 24).split(/(?<=\/)/)
 </script>
@@ -370,7 +370,7 @@ const pieces = (text: string) => truncateMiddle(text, 24, 24).split(/(?<=\/)/)
         <p class="px-4 pb-1.5 pt-3 text-xs text-muted-foreground">Buckets</p>
         <ul>
           <li v-for="hit in offered" :key="`${hit.node_id}/${hit.bucket}`" class="flex items-center gap-3 border-b border-border-subtle px-4 py-2 last:border-0" :data-files-offer="hit.bucket">
-            <IconTile :icon="Database" size="sm" />
+            <IconTile :icon="Package" size="sm" />
             <span class="min-w-0 flex-1">
               <RouterLink :to="{ name: 'bucket', params: { bucketId: hit.bucket }, query: { node: hit.node_id } }" class="text-sm font-medium text-foreground [overflow-wrap:anywhere] hover:underline">{{ hit.bucket }}</RouterLink>
               <span class="block text-xs text-muted-foreground">{{ displayName(hit.node_id) }}</span>

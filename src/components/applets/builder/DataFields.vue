@@ -87,7 +87,7 @@ const sample = computed(() => builder.table.value)
     <KindSelectStep :options="KINDS" :model-value="spec.kind" aria-label="Kind of applet" data-builder-kind @update:model-value="setKind" />
 
     <template v-if="spec.kind === 'chart' || spec.kind === 'table'">
-      <div class="grid gap-3 sm:grid-cols-2">
+      <div class="grid gap-4">
         <BucketField v-model="bucket" label="Bucket" :node-id="choices.nodeOf(bucket)" :group-id="groupId" data-builder-bucket @choose="choices.remember" />
         <label v-if="bucket" class="space-y-1 text-xs font-medium text-foreground">
           File<Select v-if="!truncated" :model-value="file?.bucket === bucket ? file.key : ''" :options="fileOptions" placeholder="CSV or TSV file" aria-label="File" data-builder-file @update:model-value="pickFile" />
@@ -98,7 +98,7 @@ const sample = computed(() => builder.table.value)
           <span v-else-if="truncated" class="block font-normal text-muted-foreground">{{ bucket }} holds many files. Type the path of the file.</span>
         </label>
       </div>
-      <p class="text-xs text-muted-foreground">The applet shows the rows as they are now. New rows need a new version.</p>
+      <p v-if="file" class="text-xs text-muted-foreground">New rows need a new version</p>
       <p v-if="builder.readState.value === 'reading'" class="flex items-center gap-2 text-xs text-muted-foreground"><Spinner class="size-3.5" /> Reading {{ file?.key }}</p>
       <Notice v-else-if="builder.readState.value === 'failed'" tone="error">{{ builder.readError.value }}</Notice>
       <div v-if="sample && file" class="surface-inline overflow-x-auto text-xs" data-builder-sample>
@@ -110,7 +110,7 @@ const sample = computed(() => builder.table.value)
       </div>
     </template>
 
-    <div v-else-if="spec.kind === 'form' && form" class="grid gap-3 sm:grid-cols-2">
+    <div v-else-if="spec.kind === 'form' && form" class="grid gap-4">
       <BucketField label="Uploads go to" :model-value="form.bucket ?? ''" :node-id="choices.nodeOf(form.bucket ?? '')" :group-id="groupId" data-builder-upload-bucket @choose="choices.remember" @update:model-value="(value: string) => setForm({ bucket: value })" />
       <label class="space-y-1 text-xs font-medium text-foreground">
         Folder<Input :model-value="form.prefix" placeholder="uploads/" aria-label="Folder" @update:model-value="(value: string | number) => setForm({ folder: String(value) })" />

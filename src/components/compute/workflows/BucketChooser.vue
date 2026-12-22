@@ -6,7 +6,7 @@
 // holds, as this computer's node does for its own; `ordinary` leaves table buckets out.
 import { computed, ref, watch } from 'vue'
 import { useDebounceFn } from '@vueuse/core'
-import { Database } from '@lucide/vue'
+import { Package } from '@lucide/vue'
 import Button from '@/components/ui/Button.vue'
 import IconTile from '@/components/ui/IconTile.vue'
 import Input from '@/components/ui/Input.vue'
@@ -66,13 +66,13 @@ const listing = computed(() => picker.state.value === 'idle' || (picker.state.va
           {{ picker.hasNext.value ? 'No bucket to choose on this page.' : text ? 'No bucket matches.' : 'No buckets to choose from.' }}
         </p>
         <table v-else class="data-table data-table-stack sm:table-fixed">
-          <thead><tr><th class="w-1/2 pl-5">Bucket</th><th>Group</th><th class="pr-5">Node</th></tr></thead>
+          <thead><tr><th class="w-1/2 pl-5">Bucket</th><th v-if="!groupId">Group</th><th class="pr-5">Node</th></tr></thead>
           <tbody>
             <tr v-for="hit in pager.shown.value" :key="`${hit.node_id}/${hit.group_id}/${hit.bucket}`" class="cursor-pointer" data-bucket-choice @click="choose(hit)">
               <td class="pl-5">
-                <button type="button" class="flex items-center gap-3 text-left font-medium text-foreground [overflow-wrap:anywhere] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><IconTile :icon="Database" size="xs" />{{ hit.bucket }}</button>
+                <button type="button" class="flex items-center gap-3 text-left font-medium text-foreground [overflow-wrap:anywhere] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><IconTile :icon="Package" size="xs" />{{ hit.bucket }}</button>
               </td>
-              <td class="text-[13px] max-sm:!pl-5" data-label="Group">{{ groupName(hit.group_id) }}</td>
+              <td v-if="!groupId" class="text-[13px] max-sm:!pl-5" data-label="Group">{{ groupName(hit.group_id) }}</td>
               <td class="pr-5 text-[13px]" data-label="Node"><NodeLabel :node-id="hit.node_id" class="*:text-[13px]" /></td>
             </tr>
           </tbody>
