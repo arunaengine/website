@@ -2,7 +2,7 @@
 // One item of the Catalog in the shared centered modal: what it is, where it comes from, what the
 // node says of it, and Pin, Run or Open. A start offered here is the same as in the item's row.
 import StatusPill from '@/components/ui/StatusPill.vue'
-import { Activity, AppWindow, Box, Calendar, CalendarClock, Code, FileInput, FileOutput, GitBranch, Globe, HardDrive, History, NotebookPen, Pin, Play, Server, ShieldCheck, Star, Users, Wrench } from '@lucide/vue'
+import { Activity, AppWindow, Box, Calendar, CalendarClock, Code, FileInput, FileOutput, GitBranch, Globe, HardDrive, History, Library, NotebookPen, Pin, Play, Server, ShieldCheck, Star, Users, Wrench } from '@lucide/vue'
 import { computed, type Component } from 'vue'
 import { RouterLink } from 'vue-router'
 import Button from '@/components/ui/Button.vue'
@@ -11,6 +11,7 @@ import DialogDescription from '@/components/ui/DialogDescription.vue'
 import DialogTitle from '@/components/ui/DialogTitle.vue'
 import FactTile from '@/components/ui/FactTile.vue'
 import IconButton from '@/components/ui/IconButton.vue'
+import { useAruna } from '@/composables/useAruna'
 import { useRealmNodes } from '@/composables/useRealmNodes'
 import { languageLabel } from '@/lib/api/workflows'
 import { ACCESS_WORDS, servedAt } from '@/lib/applets/access'
@@ -24,7 +25,7 @@ import { usePins } from './pins'
 const KIND_ICONS: Record<CatalogKind, Component> = { workflow: GitBranch, tool: Wrench, notebook: NotebookPen, applet: AppWindow, template: Star }
 /** The icon of a fact by its label; a fact without one wears that of its kind. */
 const FACT_ICONS: Record<string, Component> = {
-  From: Users, Language: Code, Version: History, 'Latest version': History, Trigger: CalendarClock, 'Checked by': ShieldCheck, Image: Box, Takes: FileInput, Gives: FileOutput,
+  From: Library, Group: Users, Language: Code, Version: History, 'Latest version': History, Trigger: CalendarClock, 'Checked by': ShieldCheck, Image: Box, Takes: FileInput, Gives: FileOutput,
   Node: Server, Size: HardDrive, 'Last saved': Calendar, Saved: Calendar, State: Activity, Address: Globe, 'Who can open it': Users, 'Runs with': Box,
 }
 
@@ -33,6 +34,7 @@ const emit = defineEmits<{ (e: 'update:open', value: boolean): void }>()
 
 const pins = usePins()
 const { displayName } = useRealmNodes()
+const { myGroups } = useAruna()
 const kindWord = computed(() => CATALOG_KINDS.find((entry) => entry.kind === props.item?.kind)?.one ?? '')
 const launch = computed(() => (props.item ? launchRoute(props.item) : null))
 const action = computed(() => (props.item?.kind === 'notebook' || props.item?.kind === 'applet' ? 'Open' : 'Run'))
@@ -44,7 +46,7 @@ const ports = (list: ReadonlyArray<{ name: string; title?: string | null; format
 const facts = computed<Array<[string, string]>>(() => {
   const item = props.item
   if (!item) return []
-  const list: Array<[string, string]> = [['From', item.from]]
+  const list: Array<[string, string]> = [[myGroups.value.some((group) => group.name === item.from) ? 'Group' : 'From', item.from]]
   if (item.kind === 'workflow') {
     if (item.workflow) list.push(['Language', languageLabel(item.workflow.language)], ['Latest version', item.workflow.latest_version ?? 'Not stated'])
     if (item.automation) list.push(['Trigger', item.automation.spec.triggers.map((trigger) => triggerSummary(trigger, new Date())).join('. ')])

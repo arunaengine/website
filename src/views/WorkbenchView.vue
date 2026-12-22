@@ -92,7 +92,7 @@ useDeskBridge({
       <div class="w-full px-4 py-6 sm:px-6">
         <Tabs v-model="tab">
           <div class="flex flex-wrap items-end justify-between gap-x-4 gap-y-3 border-b border-border-subtle">
-            <TabsList class="flex-1 !border-b-0" aria-label="Workbench">
+            <TabsList class="flex-1 !border-b-0 max-sm:[&_.tab-icon]:hidden" aria-label="Workbench">
               <TabsTrigger value="desk" :icon="LayoutDashboard">Desk</TabsTrigger>
               <TabsTrigger value="catalog" :icon="Library">Catalog</TabsTrigger>
               <TabsTrigger value="monitor" :icon="Radar">Monitor<Badge v-if="inProgress" variant="success" size="count" :title="`${inProgress} ${inProgress === 1 ? 'run' : 'runs'} in progress`" :aria-label="`${inProgress} ${inProgress === 1 ? 'run' : 'runs'} in progress`" data-in-progress>{{ inProgress }}</Badge></TabsTrigger>

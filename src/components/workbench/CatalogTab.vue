@@ -5,7 +5,7 @@
 import StatusPill from '@/components/ui/StatusPill.vue'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter, type RouteLocationRaw } from 'vue-router'
-import { AppWindow, ArrowRight, CirclePlus, Download, Ellipsis, FolderOpen, GitBranch, Info, LayoutDashboard, Library, NotebookPen, Pin, Play, Star, Trash2, Upload, Wrench } from '@lucide/vue'
+import { AppWindow, ArrowRight, Ellipsis, GitBranch, Info, NotebookPen, Pin, Play, Star, Trash2, Wrench } from '@lucide/vue'
 import Button from '@/components/ui/Button.vue'
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
 import DropdownMenu from '@/components/ui/DropdownMenu.vue'
@@ -19,8 +19,6 @@ import Input from '@/components/ui/Input.vue'
 import ListPager from '@/components/ui/ListPager.vue'
 import ListShell from '@/components/ui/ListShell.vue'
 import Notice from '@/components/ui/Notice.vue'
-import SectionHeading from '@/components/ui/SectionHeading.vue'
-import type { TileTone } from '@/components/ui/IconTile.vue'
 import FilterMenu from '@/components/compute/FilterMenu.vue'
 import FilterFold from '@/components/ui/FilterFold.vue'
 import KindTile from '@/components/compute/KindTile.vue'
@@ -34,19 +32,14 @@ import type { SavedRun } from '@/lib/savedRuns'
 import { errorMessage } from '@/lib/utils'
 import type { PortalFeature } from '@/lib/features'
 import CatalogDetails from './CatalogDetails.vue'
+import CatalogMenu from './CatalogMenu.vue'
 import CreateCards from './CreateCards.vue'
 import { CATALOG_KINDS, CURATION_WORDS, launchRoute, orderItems, useCatalog, type CatalogItem, type CatalogKind } from './catalog'
 import { useDeskLayouts } from './layouts'
 import { usePins } from './pins'
 import { useOffWords } from './switched'
 
-const LOOK: Record<CatalogKind, { icon: typeof GitBranch; tone: TileTone }> = {
-  workflow: { icon: GitBranch, tone: 'indigo' },
-  tool: { icon: Wrench, tone: 'indigo' },
-  notebook: { icon: NotebookPen, tone: 'indigo' },
-  applet: { icon: AppWindow, tone: 'indigo' },
-  template: { icon: Star, tone: 'indigo' },
-}
+const LOOK: Record<CatalogKind, typeof GitBranch> = { workflow: GitBranch, tool: Wrench, notebook: NotebookPen, applet: AppWindow, template: Star }
 
 const props = defineProps<{ refreshRevision?: number }>()
 const route = useRoute()
@@ -86,6 +79,8 @@ const rows = computed(() => searched.value.filter((item) => kindShown.value === 
 const shown = computed(() => rows.value.slice((page.value - 1) * pageSize.value, page.value * pageSize.value))
 // Only tools carry a level, so the column steps aside on a page without one.
 const levelsShown = computed(() => shown.value.some((item) => item.curation))
+// The top bar names the group, so the origin shows on a page that holds something from elsewhere.
+const originsShown = computed(() => shown.value.some((item) => item.from !== catalog.groupName.value))
 watch([kind, text, from, levels, groupId], () => (page.value = 1))
 watch(() => rows.value.length, (count) => {
   if ((page.value - 1) * pageSize.value >= count) page.value = Math.max(1, Math.ceil(count / pageSize.value))
@@ -203,32 +198,24 @@ onBeforeUnmount(stopWake)
   <Notice v-if="!groupId" tone="info" title="No group chosen">Choose a group above</Notice>
   <template v-else>
     <Notice v-if="offWords" tone="info" class="mb-4" data-feature-off>{{ offWords }}</Notice>
-    <section v-show="creates > 0" class="mb-8" aria-labelledby="catalog-create">
-      <SectionHeading id="catalog-create" title="Create" :icon="CirclePlus">
-        <template #actions>
-          <Button v-if="desk.ready.value" variant="outline" size="sm" class="max-sm:hidden" data-create-to-desk @click="showOnDesk"><LayoutDashboard class="size-3.5" /> {{ onDesk ? 'Open on Desk' : 'Add to Desk' }}</Button>
-        </template>
-      </SectionHeading>
+    <!-- The tab names the page, so its menu stands at the end of the tab row. -->
+    <CatalogMenu
+      :notebooks="catalog.kinds.value.notebook"
+      :templates="catalog.kinds.value.template"
+      :saved="saved.runs.value.length"
+      :desk="desk.ready.value && creates > 0 ? (onDesk ? 'Open Create on the Desk' : 'Add Create to the Desk') : null"
+      @open="opening = true"
+      @import="picker?.click()"
+      @export="exportAll"
+      @desk="showOnDesk"
+    />
+    <section v-show="creates > 0" class="mb-4 sm:mb-6" aria-labelledby="catalog-create">
+      <h2 id="catalog-create" class="sr-only">Create</h2>
       <CreateCards :start="startNew" @count="(value: number) => (creates = value)" @started="newStarted" />
     </section>
 
     <section aria-labelledby="catalog-list">
-      <SectionHeading id="catalog-list" title="Catalog items" :icon="Library">
-        <template v-if="catalog.kinds.value.notebook || catalog.kinds.value.template" #actions>
-          <DropdownMenu>
-            <DropdownMenuTrigger as-child>
-              <Button variant="outline" size="icon" class="h-8 w-8" title="More for the Catalog" aria-label="More for the Catalog" data-catalog-more><Ellipsis class="size-3.5" /></Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem v-if="catalog.kinds.value.notebook" class="cursor-pointer" @select="opening = true"><FolderOpen class="h-3.5 w-3.5" /> Open a notebook</DropdownMenuItem>
-              <template v-if="catalog.kinds.value.template">
-                <DropdownMenuItem class="cursor-pointer" @select="picker?.click()"><Upload class="h-3.5 w-3.5" /> Import run templates</DropdownMenuItem>
-                <DropdownMenuItem v-if="saved.runs.value.length" class="cursor-pointer" @select="exportAll"><Download class="h-3.5 w-3.5" /> Export run templates</DropdownMenuItem>
-              </template>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </template>
-      </SectionHeading>
+      <h2 id="catalog-list" class="sr-only">Catalog items</h2>
       <Notice v-if="failure || saved.failure.value" tone="error" class="mb-3">{{ failure || saved.failure.value }}</Notice>
       <p v-else-if="done" role="status" class="mb-3 text-xs text-muted-foreground">{{ done }}</p>
       <Notice v-if="missing" tone="warning" class="mb-3 flex flex-wrap items-center gap-3" data-catalog-missing>
@@ -255,8 +242,8 @@ onBeforeUnmount(stopWake)
           </div>
         </template>
 
-        <div v-if="!rows.length" class="px-5 py-8">
-          <p v-if="emptyLoading" class="text-center text-sm text-muted-foreground">Loading the Catalog</p>
+        <div v-if="!rows.length" class="py-2">
+          <p v-if="emptyLoading" class="px-5 py-4 text-center text-sm text-muted-foreground">Loading the Catalog</p>
           <EmptyState v-else-if="emptyUnknown" compact class="rounded-none border-0 shadow-none" title="Catalog status unknown" description="Node unavailable">
             <Button variant="outline" size="sm" @click="catalog.reload()">Try again</Button>
           </EmptyState>
@@ -264,26 +251,34 @@ onBeforeUnmount(stopWake)
             <Button v-if="filtered" variant="outline" size="sm" @click="clearFilters">Clear filters</Button>
           </EmptyState>
         </div>
-        <table v-else class="data-table data-table-tall">
+        <table v-else class="data-table max-md:data-table-tall [&_td]:h-12">
           <thead class="max-sm:hidden">
             <tr>
-              <th class="w-12 pl-5 pr-0">Kind</th>
               <th class="pl-5">Name</th>
+              <th v-if="kindShown === 'all'" class="hidden md:table-cell">Kind</th>
+              <th v-if="originsShown" class="hidden md:table-cell">From</th>
               <th v-if="levelsShown" class="hidden whitespace-nowrap lg:table-cell">Checked by</th>
               <th class="text-right"><span class="sr-only">Actions</span></th>
             </tr>
           </thead>
           <tbody>
             <tr v-for="item in shown" :key="item.key" :data-catalog-row="item.name" :data-kind="item.kind">
-              <td class="w-12 pl-5 pr-0 max-sm:pl-4"><KindTile :icon="LOOK[item.kind].icon" :tone="LOOK[item.kind].tone" :label="kindWord(item.kind)" /></td>
-              <td class="w-full max-w-0 pl-5 max-sm:px-3">
-                <span class="flex min-w-0 gap-x-2 gap-y-1 max-sm:flex-col max-sm:items-start sm:items-center">
-                  <button type="button" class="line-clamp-2 min-w-0 text-left font-medium text-foreground hover:underline sm:line-clamp-1" :title="item.name" data-catalog-name @click="openDetails(item)">{{ item.name }}</button>
-                  <StatusPill v-if="item.state" :state="item.state" class="!h-5" />
-                </span>
-                <!-- The top bar names the group, so only what comes from elsewhere says so. -->
-                <p class="mt-0.5 flex gap-x-4 text-xs text-muted-foreground max-sm:hidden"><span class="min-w-0 truncate" :title="item.about">{{ item.about }}</span><span v-if="item.from !== catalog.groupName.value" class="shrink-0" data-from>{{ item.from }}</span></p>
+              <td class="w-full max-w-0 pl-5 max-sm:pl-4 max-sm:pr-2">
+                <div class="flex items-center gap-3">
+                  <KindTile :icon="LOOK[item.kind]" :label="kindWord(item.kind)" />
+                  <div class="min-w-0">
+                    <span class="flex min-w-0 gap-x-2 gap-y-1 max-sm:flex-col max-sm:items-start sm:items-center">
+                      <button type="button" class="line-clamp-2 min-w-0 text-left font-medium text-foreground hover:underline sm:line-clamp-1" :title="item.about || item.name" data-catalog-name @click="openDetails(item)">{{ item.name }}</button>
+                      <StatusPill v-if="item.state" :state="item.state" class="!h-5" />
+                    </span>
+                    <p v-if="kindShown === 'all' || originsShown" class="mt-0.5 flex flex-wrap gap-x-3 text-xs text-muted-foreground md:hidden"><span v-if="kindShown === 'all'">{{ kindWord(item.kind) }}</span> <span v-if="item.from !== catalog.groupName.value">{{ item.from }}</span></p>
+                    <!-- A search also finds words of the description, so it shows then; else it stands in the details. -->
+                    <p v-if="text.trim() && item.about" class="mt-0.5 text-xs text-muted-foreground max-sm:hidden">{{ item.about }}</p>
+                  </div>
+                </div>
               </td>
+              <td v-if="kindShown === 'all'" class="hidden whitespace-nowrap text-[13px] text-muted-foreground md:table-cell">{{ kindWord(item.kind) }}</td>
+              <td v-if="originsShown" class="hidden whitespace-nowrap text-[13px] text-muted-foreground md:table-cell" data-from>{{ item.from }}</td>
               <td v-if="levelsShown" class="hidden whitespace-nowrap text-[13px] text-muted-foreground lg:table-cell">{{ item.curation ? CURATION_WORDS[item.curation] : '-' }}</td>
               <td class="whitespace-nowrap pr-4 text-right max-sm:pl-0 max-sm:pr-3">
                 <div class="inline-flex items-center gap-1.5 max-sm:gap-0.5">
