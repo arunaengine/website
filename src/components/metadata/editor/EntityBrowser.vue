@@ -19,7 +19,7 @@ import {
 } from '@/lib/crate/editor'
 import { rootParts } from '@/lib/crate/references'
 import type { VocabIndex } from '@/lib/profiles/vocabulary'
-import { ChevronDown, Plus, Upload } from '@lucide/vue'
+import { ChevronDown, Plus, Upload, Workflow } from '@lucide/vue'
 
 const props = defineProps<{
   draft: CrateDraft
@@ -31,6 +31,8 @@ const props = defineProps<{
   profileTypes?: TypeOption[]
   /** A fresh draft: what is still missing counts without a warning color. */
   calm?: boolean
+  /** The record of a run: the dataset itself wears the icon of the page. */
+  ofRun?: boolean
 }>()
 const emit = defineEmits<{
   (e: 'select', entityId: string): void
@@ -48,7 +50,8 @@ watch(query, (text) => {
 })
 
 function iconFor(entity: DraftEntity) {
-  return entityIcon(entity, entity.id === props.draft.entities[0]?.id)
+  const isRoot = entity.id === props.draft.entities[0]?.id
+  return isRoot && props.ofRun ? Workflow : entityIcon(entity, isRoot)
 }
 
 // A file says its size; its name and icon tell the kind.

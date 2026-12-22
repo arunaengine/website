@@ -1029,6 +1029,7 @@ async function save(anyway = false) {
             :group-id="draft.groupId"
             :profile-types="profileTypes"
             :calm="mode === 'create' && !saveTried"
+            :of-run="ofRun"
             @select="(id) => (selected = id)"
             @update="update"
           />
