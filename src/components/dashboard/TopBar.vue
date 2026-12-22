@@ -159,9 +159,9 @@ async function handleSignOut() {
             class="flex h-9 items-center gap-2 rounded-md border border-transparent px-1.5 text-sm hover:border-border hover:bg-muted"
           >
             <Avatar :user="currentUser" size="sm" class="ring-0" />
-            <div class="hidden min-w-0 max-w-40 flex-col text-left leading-none xl:flex">
-              <div class="truncate text-[13px] font-medium leading-none text-foreground">{{ currentUser.name }}</div>
-              <div class="mt-0.5 truncate text-xs leading-none text-muted-foreground">
+            <div class="hidden min-w-0 max-w-40 flex-col text-left xl:flex">
+              <div class="truncate text-[13px] font-medium leading-[17px] text-foreground">{{ currentUser.name }}</div>
+              <div class="truncate text-xs leading-[15px] text-muted-foreground">
                 {{ homeRealm ?? (isRealmAdmin ? 'Realm admin' : 'Realm member') }}
               </div>
             </div>
