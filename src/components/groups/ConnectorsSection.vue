@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import Button from '@/components/ui/Button.vue'
-import EmptyState from '@/components/ui/EmptyState.vue'
 import InfoHint from '@/components/ui/InfoHint.vue'
 import Badge from '@/components/ui/Badge.vue'
 import IconTile from '@/components/ui/IconTile.vue'
 import SectionBar from '@/components/settings/SectionBar.vue'
+import SectionRow from '@/components/settings/SectionRow.vue'
 import MiddleText from '@/components/groups/MiddleText.vue'
 import ErrorPanel from '@/components/ui/ErrorPanel.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
@@ -193,7 +193,7 @@ onBeforeUnmount(() => {
 <template>
   <section aria-label="Data sources">
     <!-- The open tab names the section; its action stands at the end of the row of tabs. -->
-    <SectionBar v-if="connectors && !hidden && canWrite" name="data sources">
+    <SectionBar v-if="connectors?.length && !hidden && canWrite" name="data sources">
       <template #actions>
         <Button size="sm" :disabled="writesDisabled" :title="writesDisabled ? OFFLINE_WRITE_HINT : undefined" @click="openCreate">
           <Plus class="h-3.5 w-3.5" /> Add data source
@@ -205,7 +205,11 @@ onBeforeUnmount(() => {
     </div>
     <Skeleton v-else-if="loading && !connectors" class="h-16" />
     <ErrorPanel v-else-if="loadError" :message="loadError" @retry="load" />
-    <EmptyState v-else-if="connectors && !connectors.length" compact :icon="Cable" title="No data sources" />
+    <SectionRow v-else-if="connectors && !connectors.length" title="Data sources" :icon="Cable">
+      <template v-if="canWrite" #actions>
+        <Button size="sm" :disabled="writesDisabled" :title="writesDisabled ? OFFLINE_WRITE_HINT : undefined" @click="openCreate"><Plus class="h-3.5 w-3.5" /> Add data source</Button>
+      </template>
+    </SectionRow>
     <template v-else-if="connectors">
       <ul class="surface divide-y divide-border-subtle overflow-hidden">
         <li

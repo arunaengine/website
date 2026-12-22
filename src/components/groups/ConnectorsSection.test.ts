@@ -26,7 +26,7 @@ const Section = compileClientComponent(new URL('./ConnectorsSection.vue', import
   '@lucide/vue': new Proxy({}, { get: () => Empty }),
   '@/components/ui/Button.vue': moduleDefault(ButtonStub),
   '@/components/ui/Badge.vue': moduleDefault(Slot),
-  '@/components/ui/EmptyState.vue': moduleDefault(Slot),
+  '@/components/settings/SectionRow.vue': moduleDefault(Slot),
   '@/components/ui/ErrorPanel.vue': moduleDefault(Empty),
   '@/components/ui/Skeleton.vue': moduleDefault(Empty),
   '@/components/ui/Dialog.vue': moduleDefault(Empty),
