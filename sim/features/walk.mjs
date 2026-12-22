@@ -161,8 +161,7 @@ await check('Maria sets Workflows on for Plant genomics on the group page', asyn
   await maria.page.waitForURL(/\/app\/groups\/[0-9A-Z]{26}/)
   plant = maria.page.url().match(/groups\/([0-9A-Z]{26})/)[1]
   await open(maria, `/app/groups/${plant}?tab=features`)
-  await maria.page.getByRole('combobox', { name: 'Setting of Plant genomics for Workflows' }).click()
-  await maria.page.getByRole('option', { name: 'On', exact: true }).click()
+  await groupSetting(maria, 'Workflows', 'On')
   if (!(await has(maria, '1 change not saved.'))) return 'no pending change on the group page'
   await shot(maria, 'group-features-draft')
   return savePolicy(maria, 'Plant genomics')
@@ -277,9 +276,9 @@ await check('Lena opens the realm settings and sees her group read-only', async 
   await lena.page.getByRole('link', { name: /Features of / }).click()
   await lena.settle()
   await shot(lena, 'group-features-member')
-  const selects = await lena.page.getByRole('combobox', { name: /^Setting of / }).count()
+  const selects = await lena.page.getByRole('group', { name: /^Setting of / }).count()
   const saves = await lena.page.getByRole('main').getByRole('button', { name: 'Save', exact: true }).count()
-  return (selects === 0 && saves === 0 && (await has(lena, 'As the realm (on)'))) || `selects ${selects}, saves ${saves}`
+  return (selects === 0 && saves === 0 && (await has(lena, 'Inherit (on)'))) || `selects ${selects}, saves ${saves}`
 })
 
 await check('the three Features headings share one icon, and the system theme says what it follows', async () => {
