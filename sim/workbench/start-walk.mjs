@@ -62,7 +62,7 @@ const startWindow = (page) => page.locator('[data-desk] [data-window][data-kind=
 const filesWindow = (page) => page.locator('[data-desk] [data-window][data-kind="files"]')
 const startRows = (page) => startWindow(page).locator('[data-start-row]').evaluateAll((rows) => rows.map((row) => ({ name: row.dataset.startRow, kind: row.dataset.kind, act: row.querySelector('[data-start-act]')?.textContent?.trim() ?? null })))
 const lineOf = (page) => startWindow(page).locator('[data-start-line]').innerText().catch(() => '')
-const find = (page) => startWindow(page).getByRole('searchbox', { name: 'Search catalog' })
+const find = (page) => startWindow(page).getByRole('searchbox', { name: 'Find something to start' })
 
 // Opens the Desk and waits until the Start window has read the Catalog.
 async function openDesk(session) {
@@ -88,8 +88,12 @@ async function memberWalk(session) {
   const { page } = session
   await openDesk(session)
   await shot(session, 'empty')
-  const empty = await startWindow(page).locator('[data-start-empty]').innerText().catch(() => '')
-  step('the Start window of the default Desk says to select files and has no pin yet', (await lineOf(page)) === 'Select files for suggestions' && empty.startsWith('Nothing is pinned yet'), empty)
+  // Before anything is pinned the window offers the first entries of the Catalog that can start.
+  const offered = await startRows(page)
+  await startWindow(page).locator('[data-start-menu]').first().click()
+  const pin = (await page.locator('[data-start-pin]').innerText().catch(() => '')).trim()
+  await page.keyboard.press('Escape')
+  step('the Start window of the default Desk offers entries to start and has no pin yet', offered.length > 0 && offered.length <= 5 && offered.every((row) => row.act) && pin === 'Pin', `${offered.map((row) => `${row.act} ${row.name}`).join(', ')} | menu offers ${pin}`)
 
   await page.goto(`${base}/app/workbench?tab=catalog`)
   await session.settle()
@@ -150,8 +154,8 @@ async function memberWalk(session) {
   await page.waitForURL(/\/compute\/workflows\/import/)
   step('Import opens the import page', true)
   await openDesk(session)
-  await page.getByRole('button', { name: 'Menu of Start' }).click()
-  await page.getByRole('menuitem', { name: 'Import workflow' }).click()
+  await startWindow(page).getByRole('button', { name: /^Menu of / }).click()
+  await page.getByRole('menuitem', { name: /^Import (a )?workflow$/ }).click()
   await page.waitForURL(/\/compute\/workflows\/import/)
   step('Import workflow in the window menu opens the import page', true)
 }
@@ -161,21 +165,24 @@ async function smallWalk(session) {
   await openDesk(session)
   await find(page).fill('a')
   await session.settle()
-  await page.getByRole('button', { name: 'Menu of Start' }).click()
+  await startWindow(page).getByRole('button', { name: /^Menu of / }).click()
   await page.getByRole('menuitem', { name: 'Resize', exact: true }).click()
   await page.getByText('Resize with the arrow keys').waitFor()
   for (let turn = 0; turn < 8; turn++) await page.keyboard.press('ArrowUp')
-  await page.keyboard.press('Escape')
+  await page.keyboard.press('Enter')
   await session.settle()
   await page.waitForFunction(() => document.querySelector('[data-desk] [data-window][data-kind="start"] [data-start-row]') !== null)
   const shown = (await startRows(page)).length
   const title = (await startWindow(page).locator('header').innerText()).replace(/\s+/g, ' ')
+  // A wide window says it beside its title, a narrow one under the list.
+  const under = (await startWindow(page).locator('[data-start-rows]').innerText().catch(() => '')).trim()
+  const counted = (under || title).match(/(\d+) of (\d+)/)
   const area = await startWindow(page).evaluate((node) => {
     const content = node.querySelector('[data-start]')?.parentElement
     return content ? content.scrollHeight - content.clientHeight : -1
   })
   await shot(session, 'small')
-  step('the window made small shows the rows that fit, says so, and nothing is cut', /\d+ of \d+ rows/.test(title) && shown > 0 && area <= 1, `${title}, ${shown} rows, overflow ${area}`)
+  step('the window made small shows the rows that fit, says so, and nothing is cut', Number(counted?.[1]) === shown && Number(counted?.[2]) > shown && shown > 0 && area <= 1, `${title}, ${counted?.[0]}, ${shown} rows, overflow ${area}`)
 }
 
 async function offlineWalk(session) {
