@@ -29,11 +29,14 @@ async function open(path, height = 660) {
   await settle()
 }
 
-/** The part of the page a picture shows: everything, or a box around what `parts` cover. */
-async function area(parts, pad = 16) {
+/** The part of the page a picture shows: everything, or a box around what `parts` cover. A dialog ends
+ *  at its own edge, so none of the dimmed page shows. A part outside the window fails the picture. */
+async function area(parts) {
   if (!parts.length) return undefined
+  const pad = parts.includes(dialog) ? 0 : 16
   const boxes = await Promise.all(parts.map((part) => part.boundingBox()))
   const { width, height } = page.viewportSize()
+  if (boxes.some((box) => !box || box.y < 0 || box.y + box.height > height)) throw new Error('the window cuts what the picture shows')
   const left = Math.max(0, Math.min(...boxes.map((box) => box.x)) - pad)
   const top = Math.max(0, Math.min(...boxes.map((box) => box.y)) - pad)
   const right = Math.min(width, Math.max(...boxes.map((box) => box.x + box.width)) + pad)
@@ -48,7 +51,10 @@ const pictures = {
     await page.getByRole('combobox', { name: /search/i }).or(page.getByPlaceholder(/^Search data, datasets/)).first().fill('soil')
     await settle()
   },
-  'group-create': () => open('/app/groups?create=group', 560),
+  'group-create': async () => {
+    await open('/app/groups?create=group', 560)
+    return [dialog]
+  },
   'group-detail': async () => {
     await open('/app/groups', 700)
     await main.getByText('Soil microbiome', { exact: true }).first().click()
@@ -66,20 +72,20 @@ const pictures = {
     await dialog.getByRole('button', { name: /soil-microbiome-raw/ }).first().click()
     await settle()
     for (const box of (await dialog.getByRole('checkbox').all()).slice(1, 3)) await box.click()
+    return [dialog]
   },
   'dataset-detail': () => openDataset(700),
   'datasets-catalog': () => open('/app/datasets', 640),
   'quick-run-script': async () => {
     await openRun()
-    await main.locator('.cm-editor').first().scrollIntoViewIfNeeded()
-    return [main.locator('.cm-editor').first(), main.getByText('Paths in the script').first()]
+    return [main.locator('#section-script')]
   },
   'quick-run-review': async () => {
     await openRun()
-    await main.getByRole('button', { name: 'Run', exact: true }).scrollIntoViewIfNeeded()
+    return [main.locator('aside').filter({ has: page.getByRole('button', { name: 'Show request' }) })]
   },
   'run-detail': async () => {
-    await open('/app', 760)
+    await open('/app', 1100)
     await main.getByText('Segment root images').first().click()
     await dialog.getByText('Finished').first().waitFor()
     return [dialog]
@@ -97,8 +103,9 @@ const pictures = {
     return [dialog]
   },
   'assistant-providers': async () => {
-    await open('/app/settings?tab=assistant', 700)
-    return [main.getByRole('heading', { name: 'Connect MCP client' }), main.getByText('MCP endpoint').first().locator('xpath=..')]
+    await open('/app/settings?tab=assistant', 1400)
+    // The heading with its tile, and the first row of the card below it.
+    return [main.getByRole('heading', { name: 'Connect MCP client' }).locator('xpath=..'), main.getByText('MCP endpoint').first().locator('xpath=../..')]
   },
   'assistant-chat': async () => {
     await open('/app/assistant', 760)
@@ -117,8 +124,9 @@ async function openDataset(height) {
   await settle()
 }
 
+// The window is tall enough for the whole form, so no picture needs to scroll.
 async function openRun() {
-  await open('/app/compute/new', 900)
+  await open('/app/compute/new', 1900)
   await main.getByRole('button', { name: 'Script runtime' }).click()
   await main.getByText('Bash', { exact: true }).first().click()
   await main.locator('.cm-content').first().fill('# Count the reads of one sample\nzcat /work/in/S01_R1.fastq.gz | wc -l')
