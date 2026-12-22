@@ -10,12 +10,16 @@ import DialogDescription from '@/components/ui/DialogDescription.vue'
 import DialogHeader from '@/components/ui/DialogHeader.vue'
 import DialogTitle from '@/components/ui/DialogTitle.vue'
 import DocsLink from '@/components/ui/DocsLink.vue'
+import EmptyState from '@/components/ui/EmptyState.vue'
 import ErrorPanel from '@/components/ui/ErrorPanel.vue'
+import IconTile from '@/components/ui/IconTile.vue'
 import Input from '@/components/ui/Input.vue'
 import RefreshButton from '@/components/ui/RefreshButton.vue'
 import RefusalNote from '@/components/ui/RefusalNote.vue'
+import SectionHeading from '@/components/ui/SectionHeading.vue'
 import Select from '@/components/ui/Select.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
+import TechnicalDetails from '@/components/ui/TechnicalDetails.vue'
 import PlacementRuleEditor from '@/components/storage/PlacementRuleEditor.vue'
 import { usePlacementPolicies } from '@/composables/usePlacementPolicies'
 import { useRealmNodes } from '@/composables/useRealmNodes'
@@ -28,7 +32,7 @@ import {
   policyRefProblems,
 } from '@/lib/placementPolicies'
 import type { BucketPlacementResponse, PolicyRefBody, PolicyResponse } from '@/lib/placementPolicies'
-import { Plus, Save, ShieldCheck, Trash2 } from '@lucide/vue'
+import { Plus, ShieldCheck, Trash2 } from '@lucide/vue'
 
 const props = defineProps<{
   bucket: string
@@ -217,77 +221,56 @@ function onPublished(policy: PolicyResponse) {
 </script>
 
 <template>
-  <section class="surface">
-    <header class="flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle px-5 py-4">
-      <div class="flex items-center gap-2">
-        <ShieldCheck class="size-4 text-primary" />
-        <h2 class="font-display text-sm font-semibold text-foreground">Allowed copy locations</h2>
-      </div>
-      <div class="flex items-center gap-2">
-        <Button v-if="canPublish" variant="outline" size="sm" @click="editorOpen = true">
-          <Plus class="size-3.5" /> New policy
-        </Button>
+  <section>
+    <SectionHeading title="Allowed copy locations" :icon="ShieldCheck" info="Policies restrict where copies may go. Saving replaces all policies for future writes.">
+      <template #actions>
+        <DocsLink button topic="where-data-lives" section="Placement policies" />
         <RefreshButton :busy="spinning" :disabled="saving" sr-label="Reload the attached policies" @click="onReload" />
-      </div>
-    </header>
+        <Button v-if="canPublish" variant="outline" size="sm" @click="editorOpen = true"><Plus class="size-3.5" /> New policy</Button>
+      </template>
+    </SectionHeading>
 
-    <div class="space-y-4 px-5 py-4">
-      <RefusalNote v-if="refusal" :message="refusal" />
-      <ErrorPanel v-else-if="loadError" :message="loadError" @retry="load" />
-      <div v-else-if="loading && !placement" class="space-y-2">
-        <Skeleton class="h-10" />
-        <Skeleton class="h-10" />
-      </div>
+    <div class="surface">
+      <RefusalNote v-if="refusal" :message="refusal" class="m-5" />
+      <ErrorPanel v-else-if="loadError" :message="loadError" class="m-5" @retry="load" />
+      <div v-else-if="loading && !placement" class="p-5"><Skeleton class="h-8" /></div>
 
       <template v-else-if="placement">
-        <p v-if="asked.length > 1" class="text-xs text-muted-foreground">
-          The default is kept on each of the {{ asked.length }} nodes of this bucket, because the node that writes a range
-          applies it. Saving sets it on every node.
-        </p>
-        <p v-if="differing.length" class="text-xs text-status-warn">
-          {{ differing.join(', ') }} {{ differing.length === 1 ? 'has' : 'have' }} other rules. Saving sets these rules there too.
-        </p>
-        <p v-if="unread.length" class="text-xs text-muted-foreground">
-          {{ unread.join(', ') }} did not answer, so {{ unread.length === 1 ? 'its' : 'their' }} rules are not shown and not changed.
-        </p>
-        <p class="text-xs text-muted-foreground">
-          Policies restrict where copies may go
-          <DocsLink icon topic="where-data-lives" section="Placement policies" class="ml-0.5" />
-        </p>
+        <div class="space-y-1 px-5 pt-4 text-xs text-muted-foreground empty:hidden">
+          <p v-if="asked.length > 1">Kept on each of the {{ asked.length }} nodes of this bucket. Saving sets it on every node.</p>
+          <p v-if="differing.length" class="text-status-warn">
+            {{ differing.join(', ') }} {{ differing.length === 1 ? 'has' : 'have' }} other rules. Saving sets these rules there too.
+          </p>
+          <p v-if="unread.length">
+            {{ unread.join(', ') }} did not answer, so {{ unread.length === 1 ? 'its' : 'their' }} rules are not shown and not changed.
+          </p>
+        </div>
 
-        <ul v-if="draft.length" class="divide-y divide-border-subtle rounded-md border border-border">
-          <li
-            v-for="(policy, index) in draft"
-            :key="index"
-            class="flex items-center justify-between gap-2 px-3 py-2"
-          >
-            <div class="min-w-0">
-              <p class="truncate text-sm text-foreground">
-                {{ policyName(policy) || 'Unnamed reference' }}
-              </p>
-              <p class="text-xs text-muted-foreground">
-                <span v-if="ownerBadge(policy)" class="text-xs font-normal text-muted-foreground">{{ ownerBadge(policy) }}</span>
-                <span v-else>Owner not reported by this node</span>
-              </p>
+        <ul v-if="draft.length" class="divide-y divide-border-subtle border-b border-border-subtle">
+          <li v-for="(policy, index) in draft" :key="index" class="flex items-center gap-3 px-5 py-3">
+            <IconTile :icon="ShieldCheck" size="sm" />
+            <div class="min-w-0 flex-1">
+              <p class="truncate text-sm font-medium text-foreground">{{ policyName(policy) || 'Unnamed reference' }}</p>
+              <p class="text-[13px] leading-[18px] text-muted-foreground">{{ ownerBadge(policy) ?? 'Owner not reported by this node' }}</p>
             </div>
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              class="text-destructive hover:text-destructive"
-              :aria-label="`Remove policy ${index + 1}`"
-              @click="detach(index)"
-            >
-              <Trash2 class="size-3.5" />
-            </Button>
+            <Button variant="ghost" size="icon-sm" :aria-label="`Remove policy ${index + 1}`" @click="detach(index)"><Trash2 class="size-3.5" /></Button>
           </li>
         </ul>
-        <p v-else class="text-sm text-muted-foreground">
-          No bucket policies
-        </p>
-
-        <div class="flex flex-wrap items-center gap-2">
+        <EmptyState v-else compact bare :icon="ShieldCheck" title="No policies">
           <Select
             v-if="attachable.length"
+            :model-value="attachChoice"
+            :options="attachable"
+            class="w-64"
+            placeholder="Attach a policy…"
+            aria-label="Attach a placement policy"
+            @update:model-value="attach"
+          />
+        </EmptyState>
+
+        <div class="space-y-3 px-5 py-4 empty:hidden">
+          <Select
+            v-if="draft.length && attachable.length"
             :model-value="attachChoice"
             :options="attachable"
             class="max-w-sm"
@@ -295,68 +278,38 @@ function onPublished(policy: PolicyResponse) {
             aria-label="Attach a placement policy"
             @update:model-value="attach"
           />
-          <p v-else class="text-xs text-muted-foreground">
-            {{
-              libraryRead
-                ? 'No more available policies'
-                : 'No listed policies. Use Advanced.'
-            }}
-          </p>
+          <p v-if="!attachable.length && !libraryRead" class="text-xs text-muted-foreground">No listed policies. Use Advanced.</p>
+          <ul v-if="refErrors.length" class="list-disc space-y-1 pl-5 text-xs text-destructive">
+            <li v-for="problem in refErrors" :key="problem">{{ problem }}</li>
+          </ul>
+          <RefusalNote v-if="saveError" :message="saveError" />
         </div>
 
-        <ul v-if="refErrors.length" class="list-disc space-y-1 pl-5 text-xs text-destructive">
-          <li v-for="problem in refErrors" :key="problem">{{ problem }}</li>
-        </ul>
-        <RefusalNote v-if="saveError" :message="saveError" />
-        <p v-else-if="saveMessage" class="text-xs text-status-ok">{{ saveMessage }}</p>
-
-        <div class="flex flex-wrap items-center gap-2">
-          <Button :disabled="saving || !dirty || refErrors.length > 0" @click="save">
-            <Save class="size-3.5" /> {{ saving ? 'Saving…' : 'Save' }}
-          </Button>
-          <Button variant="outline" :disabled="saving || !dirty" @click="reset">Discard changes</Button>
-        </div>
-        <p class="text-xs text-muted-foreground">
-          Replaces all rules for future writes
-        </p>
-
-        <details class="rounded-md border border-border px-3 py-2">
-          <summary class="cursor-pointer text-xs font-medium text-foreground">Advanced</summary>
-          <div class="mt-3 space-y-3">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <p class="text-xs text-muted-foreground">
-                For policies this node does not list: ID plus definition digest.
-              </p>
-              <Button variant="outline" size="sm" @click="addRef"><Plus class="size-3.5" /> Add reference</Button>
-            </div>
-            <div
-              v-for="(policy, index) in draft"
-              :key="index"
-              class="grid gap-2 rounded-md border border-border bg-background p-3 md:grid-cols-[minmax(12rem,0.8fr)_minmax(20rem,1.4fr)]"
-            >
-              <div>
-                <label class="text-xs font-medium text-foreground">Policy id</label>
-                <Input
-                  v-model="policy.policy_id"
-                  class="mt-1 font-mono text-xs"
-                  :aria-label="`Policy id ${index + 1}`"
-                />
-              </div>
-              <div>
-                <label class="text-xs font-medium text-foreground">Definition digest</label>
-                <Input
-                  v-model="policy.digest"
-                  class="mt-1 font-mono text-xs"
-                  :aria-label="`Digest of policy ${index + 1}`"
-                />
-              </div>
-            </div>
-            <p class="text-xs text-muted-foreground">
-              Attached set generation {{ placement.generation }}. Saving checks it, so a change
-              somebody else made is refused instead of overwritten.
-            </p>
+        <TechnicalDetails label="Advanced">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <p class="text-xs text-muted-foreground">For policies this node does not list: ID plus definition digest.</p>
+            <Button variant="outline" size="sm" @click="addRef"><Plus class="size-3.5" /> Add reference</Button>
           </div>
-        </details>
+          <div v-for="(policy, index) in draft" :key="index" class="grid gap-3 md:grid-cols-[minmax(12rem,0.8fr)_minmax(20rem,1.4fr)]">
+            <label class="text-xs font-medium text-foreground">
+              Policy id
+              <Input v-model="policy.policy_id" class="mt-1 font-mono text-xs" :aria-label="`Policy id ${index + 1}`" />
+            </label>
+            <label class="text-xs font-medium text-foreground">
+              Definition digest
+              <Input v-model="policy.digest" class="mt-1 font-mono text-xs" :aria-label="`Digest of policy ${index + 1}`" />
+            </label>
+          </div>
+          <p class="text-xs text-muted-foreground">
+            Attached set generation {{ placement.generation }}. Saving checks it, so a change somebody else made is refused instead of overwritten.
+          </p>
+        </TechnicalDetails>
+
+        <div v-if="draft.length || dirty || saveMessage" class="flex flex-wrap items-center justify-end gap-2 border-t border-border-subtle px-5 py-3">
+          <p v-if="saveMessage && !saveError" class="mr-auto text-xs text-status-ok">{{ saveMessage }}</p>
+          <Button v-if="dirty" variant="outline" size="sm" :disabled="saving" @click="reset">Discard changes</Button>
+          <Button size="sm" :disabled="saving || !dirty || refErrors.length > 0" @click="save">{{ saving ? 'Saving…' : 'Save' }}</Button>
+        </div>
       </template>
     </div>
 
