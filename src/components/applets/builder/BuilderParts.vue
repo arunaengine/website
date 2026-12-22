@@ -9,6 +9,7 @@ import { PARTS, accessWords } from '@/lib/applets/steps'
 import type { AppletAccess } from '@/lib/api/applets'
 import type { SpecKind } from '@/lib/applets/spec'
 import { ArrowLeft, ArrowRight, ChartColumn, FileUp, Globe, Lock, Pencil, Save, Table2, Users } from '@lucide/vue'
+import AppletSketch from './AppletSketch.vue'
 import DataFields from './DataFields.vue'
 import LookFields from './LookFields.vue'
 import NameFields from './NameFields.vue'
@@ -68,6 +69,8 @@ function open(index: number) {
       <template v-if="draft.open === 0">
         <KindSelectStep :options="KINDS" :model-value="draft.spec.kind ?? 'chart'" aria-label="Type of applet" data-builder-kind @update:model-value="setKind" />
         <Notice v-if="problem" tone="error" role="alert" class="mt-3">{{ problem }}</Notice>
+        <!-- On a phone the sample stands right below the choice, before Continue. -->
+        <div v-if="!done(1)" class="mt-3 rounded-xl border border-border-subtle bg-background lg:hidden"><AppletSketch :kind="draft.spec.kind ?? 'chart'" small /></div>
       </template>
       <div v-else-if="draft.open === 1" class="space-y-6">
         <DataFields />
@@ -79,7 +82,7 @@ function open(index: number) {
       </div>
       <NameFields v-else :taken="props.taken" />
     </section>
-    <div class="flex items-center justify-between gap-3 border-t border-border-subtle px-5 py-4">
+    <div class="flex items-center justify-between gap-3 border-t border-border-subtle px-5 py-4 max-sm:pr-16">
       <Button v-if="draft.open > 0" variant="outline" data-builder-back @click="open(draft.open - 1)"><ArrowLeft class="size-4" /> Back</Button>
       <Button v-if="!last" class="ml-auto" :disabled="draft.open > 0 && !done(draft.open)" data-builder-continue @click="goOn">Continue <ArrowRight class="size-4" /></Button>
       <Button v-else-if="savable" class="ml-auto" :disabled="saving" data-builder-save @click="emit('save')"><Save class="size-4" /> Save</Button>

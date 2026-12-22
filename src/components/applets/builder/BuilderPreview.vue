@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // The applet's page as it will serve, in a sandboxed frame that runs no script, below the address it
-// will have. The frame takes the height of what it shows, measured after it drew; a table shows its
+// will have; a sample stands without one. The frame takes the height of what it shows, measured after it drew; a table shows its
 // first rows and says how many. Until the page can be drawn a sketch of its kind stands there.
 import { computed, nextTick, ref, watch } from 'vue'
 import { useElementSize } from '@vueuse/core'
@@ -35,8 +35,8 @@ watch(width, () => void nextTick(measure))
 <template>
   <div class="flex flex-col p-5" data-builder-preview>
     <h2 class="mb-4 text-xs font-medium text-muted-foreground">Preview</h2>
-    <div class="mx-auto my-auto w-full overflow-hidden rounded-xl border border-border bg-card shadow-lg" :class="shown ? '' : 'max-w-md'">
-      <p class="flex h-10 items-center border-b border-border-subtle bg-muted/50 px-3">
+    <div class="mx-auto my-auto w-full overflow-hidden rounded-xl border border-border bg-card" :class="shown ? 'shadow-lg' : 'max-w-sm'">
+      <p v-if="shown" class="flex h-10 items-center border-b border-border-subtle bg-muted/50 px-3">
         <span class="w-full truncate rounded-md border border-border-subtle bg-card px-2.5 py-1 text-center font-mono text-xs leading-4 text-muted-foreground">{{ address || '\u00a0' }}</span>
       </p>
       <iframe

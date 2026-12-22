@@ -240,7 +240,7 @@ const appletsLink = useSectionLink('applets', '#monitor-applets')
           <div class="border-b border-border-subtle px-5 py-4"><WizardSteps :steps="steps" :current="current" /></div>
           <div class="grid lg:grid-cols-2">
             <BuilderParts :taken="failure?.taken" :locked="locked" :savable="savable" :saving="making" @save="save" />
-            <BuilderPreview class="min-h-60 border-t border-border-subtle bg-background bg-[radial-gradient(hsl(var(--border))_1px,transparent_1px)] bg-[size:18px_18px] lg:min-h-[480px] lg:border-l lg:border-t-0" />
+            <BuilderPreview class="border-t border-border-subtle bg-background lg:min-h-[400px] lg:border-l lg:border-t-0" :class="draft.way === 'hand' && draft.open === 0 && !draft.spec.source && !locked ? 'max-lg:hidden' : ''" />
           </div>
         </section>
       </template>
