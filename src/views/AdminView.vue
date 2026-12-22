@@ -304,7 +304,11 @@ async function save() {
     <Tabs v-else v-model="tab" side>
       <div class="w-full page-x pt-6 lg:h-full lg:pr-0">
         <TabsList aria-label="Realm administration sections" :picker="tabs.map((entry) => ({ value: entry.id, label: entry.label, icon: entry.icon }))">
-          <TabsTrigger v-for="entry in tabs" :key="entry.id" :value="entry.id" :icon="entry.icon">{{ entry.label }}</TabsTrigger>
+          <template v-for="(entry, index) in tabs" :key="entry.id">
+            <!-- The line of the sidebar parts what is used, where data goes and what is offered. -->
+            <span v-if="index && tabs[index - 1]!.part !== entry.part" class="mx-1 my-1.5 border-t border-border/60" aria-hidden="true" />
+            <TabsTrigger :value="entry.id" :icon="entry.icon">{{ entry.label }}</TabsTrigger>
+          </template>
         </TabsList>
       </div>
 
@@ -355,7 +359,7 @@ async function save() {
             </OverviewCell>
             <OverviewCell v-if="groupOptions.length" class="@container" :label="bars ? 'Stored by group' : 'Groups'" :icon="Users" :parts="bars?.groups" :to="{ query: { tab: 'groups' } }">
               <template #value>{{ bars ? formatBinary(storedByGroups) : formatNumber(groupOptions.length) }}</template>
-              <template v-if="bars" #unit><span class="@max-[17rem]:hidden">in </span>{{ formatNumber(groupFigures!.length) }} {{ groupFigures!.length === 1 ? 'group' : 'groups' }}</template>
+              <template v-if="bars" #unit>in {{ formatNumber(groupFigures!.length) }} {{ groupFigures!.length === 1 ? 'group' : 'groups' }}</template>
               <ShareNames v-if="bars" :parts="bars.groups" />
             </OverviewCell>
           </div>
@@ -410,9 +414,9 @@ async function save() {
             <section id="group-overrides" class="scroll-mt-24">
               <div class="flex min-h-14 flex-wrap items-center gap-x-3 gap-y-2 px-5 py-3">
                 <IconTile :icon="Users" size="sm" />
-                <h3 class="min-w-0 flex-1 text-sm font-medium text-foreground">Group overrides</h3>
-                <span v-if="!draft.overrides.length" class="type-secondary max-sm:hidden">None</span>
-                <Button size="sm" variant="outline" @click="addOverride"><Plus class="h-3.5 w-3.5" /> Add override</Button>
+                <h3 class="min-w-0 text-sm font-medium text-foreground max-sm:flex-1 sm:mr-3 sm:w-60">Group overrides</h3>
+                <span v-if="!draft.overrides.length" class="flex-1 type-secondary max-sm:hidden">None</span>
+                <Button size="sm" variant="outline" class="ml-auto" @click="addOverride"><Plus class="h-3.5 w-3.5" /> Add override</Button>
               </div>
               <ul v-if="draft.overrides.length" class="divide-y divide-border-subtle border-t border-border-subtle">
                 <li v-for="(o, i) in draft.overrides" :key="i" class="flex flex-wrap items-center gap-x-3 gap-y-2 px-5 py-3">
@@ -440,9 +444,9 @@ async function save() {
             <section id="user-overrides" class="scroll-mt-24">
               <div class="flex min-h-14 flex-wrap items-center gap-x-3 gap-y-2 px-5 py-3">
                 <IconTile :icon="UserCog" size="sm" />
-                <h3 class="min-w-0 flex-1 text-sm font-medium text-foreground">Group limits by user</h3>
-                <span v-if="!draft.userCaps.length" class="type-secondary max-sm:hidden">None</span>
-                <div class="relative w-full sm:w-72">
+                <h3 class="min-w-0 text-sm font-medium text-foreground max-sm:flex-1 sm:mr-3 sm:w-60">Group limits by user</h3>
+                <span v-if="!draft.userCaps.length" class="flex-1 type-secondary max-sm:hidden">None</span>
+                <div class="relative ml-auto w-full sm:w-72">
                   <Input v-model="userQuery" class="h-8" placeholder="Find a user" aria-label="Find a user" />
                   <div v-if="userQuery.trim()" class="absolute right-0 z-20 mt-1 w-full overflow-hidden rounded-md border border-border bg-popover shadow-md">
                     <div v-if="userQuery.trim().length < 2" class="px-3 py-2 text-xs text-muted-foreground">At least 2 characters</div>

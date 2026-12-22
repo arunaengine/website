@@ -9,10 +9,10 @@ describe('realm administration tabs', () => {
       'realm',
       'groups',
       'compute',
-      'assistant',
       'placement',
       'data-placement',
       'policies',
+      'assistant',
       'secrets',
       'federation',
       'portal-features',
@@ -24,10 +24,10 @@ describe('realm administration tabs', () => {
     expect(tabs.at(-1)).toMatchObject({ id: 'portal-features', label: 'Features' })
   })
 
-  it('offers the jobs tab after the assistant when system jobs are on', () => {
+  it('offers the jobs tab beside compute when system jobs are on', () => {
     const tabs = adminTabs({ placement: false, policies: false, jobs: true })
 
-    expect(tabs.map((tab) => tab.id)).toEqual(['realm', 'groups', 'compute', 'assistant', 'jobs', 'secrets', 'federation', 'portal-features'])
+    expect(tabs.map((tab) => tab.id)).toEqual(['realm', 'groups', 'compute', 'jobs', 'assistant', 'secrets', 'federation', 'portal-features'])
   })
 
   it('drops both placement tabs when the feature is off', () => {
