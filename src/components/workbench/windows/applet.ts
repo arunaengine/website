@@ -1,9 +1,11 @@
 // Whether an applet runs in a Desk window's frame or shows as a card, decided as the node's edge
 // decides who may frame it: only a live, non-private applet, on its own host below the applet domain,
 // when the host node names this portal's origin. Everything else shows the card.
+import { computed, ref, watch, type Ref } from 'vue'
 import { nodeClientReady, sessionEpoch } from '@/composables/aruna/state'
 import { getAppletSettings, type Applet, type AppletSettings } from '@/lib/api/applets'
 import { addressOf } from '@/lib/applets/access'
+import { isDesktop } from '@/lib/desktop'
 
 /** The sandbox of the frame. Each permission is explained where the frame is drawn (AppletView.vue). */
 export const APPLET_SANDBOX = 'allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox'
@@ -70,6 +72,27 @@ export function hostSettings(groupId: string, nodeId: string, now: () => number 
   })
   asked.set(key, entry)
   return entry.found
+}
+
+/** Whether the applet may run in a frame here, read from its host node; `read` says how far that is. */
+export function useAppletShow(applet: Ref<Applet>, groupId: Ref<string>) {
+  const settings = ref<AppletSettings | null>(null)
+  const read = ref<'reading' | 'read' | 'failed'>('reading')
+  let generation = 0
+  watch([() => applet.value.host_node, groupId, sessionEpoch], async ([node, group]) => {
+    const run = ++generation
+    read.value = 'reading'
+    settings.value = null
+    try {
+      const found = await hostSettings(group, node)
+      if (run !== generation) return
+      settings.value = found
+      read.value = 'read'
+    } catch {
+      if (run === generation) read.value = 'failed'
+    }
+  }, { immediate: true })
+  return { read, shown: computed(() => appletShow(applet.value, settings.value, window.location.origin, isDesktop())) }
 }
 
 /** Forgets every read of the host settings, so the Desk reads them again after a refresh. */

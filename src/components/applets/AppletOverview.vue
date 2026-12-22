@@ -6,10 +6,12 @@ import Button from '@/components/ui/Button.vue'
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
 import CopyButton from '@/components/ui/CopyButton.vue'
 import DetailList, { type Detail } from '@/components/ui/DetailList.vue'
-import EmptyState from '@/components/ui/EmptyState.vue'
+import IconTile from '@/components/ui/IconTile.vue'
+import InfoHint from '@/components/ui/InfoHint.vue'
 import NodeLabel from '@/components/ui/NodeLabel.vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
 import StatusPill from '@/components/ui/StatusPill.vue'
+import { useAppletShow } from '@/components/workbench/windows/applet'
 import { useStartNames } from '@/components/compute/starts/names'
 import { useAruna } from '@/composables/useAruna'
 import { changeApplet, type Applet } from '@/lib/api/applets'
@@ -23,6 +25,7 @@ import { appletNote, appletState } from '@/lib/applets/states'
 import { formatDateTime, truncateMiddle } from '@/lib/utils'
 import { Activity, AlignLeft, CalendarDays, ClipboardCheck, Clock, Files, Gauge, Globe, History, Link2, Pencil, Play, Server, ShieldCheck, Undo2, Upload, User, Users } from '@lucide/vue'
 import { useWorkspace } from './workspace'
+import AppletPage from './AppletPage.vue'
 import RequestDialog from './versions/RequestDialog.vue'
 import ReviewDialog from './versions/ReviewDialog.vue'
 
@@ -34,18 +37,22 @@ const person = (id: string) => names.person?.(id) || truncateMiddle(id, 8, 4)
 const state = computed(() => appletState(applet.value))
 // The waiting version has its own card above, so the line under the state leaves it out.
 const note = computed(() => appletNote({ ...applet.value, pending: null }))
+const { shown } = useAppletShow(applet, computed(() => applet.value.group_id))
+const page = computed(() => (shown.value.kind === 'frame' ? shown.value.address : null))
 const domains = computed(() => applet.value.domains.filter((domain) => domain.state === 'active').map((domain) => domain.host))
 const about = computed<Detail[]>(() => [
   { key: 'state', label: 'State', value: state.value.label, icon: Activity },
   { label: 'Served now', value: servingText(applet.value), icon: History },
-  { label: 'Who can open it', value: ACCESS_WORDS[applet.value.access]?.label ?? 'Not known', icon: applet.value.access === 'public' ? Globe : Users },
+  { label: 'Access', value: ACCESS_WORDS[applet.value.access]?.label ?? 'Not known', icon: applet.value.access === 'public' ? Globe : Users },
   { key: 'node', label: 'Node', value: applet.value.host_node, icon: Server },
-  { key: 'address', label: 'Address', value: applet.value.host, mono: true, icon: Link2 },
+  // Its page shows the address above it.
+  ...(page.value ? [] : [{ key: 'address', label: 'Address', value: applet.value.host, mono: true, icon: Link2 }]),
   ...(domains.value.length ? [{ label: 'Also served at', value: domains.value.join(', '), mono: true, icon: Link2 }] : []),
   { label: 'Created by', value: person(applet.value.created_by), icon: User },
   { label: 'Created at', value: formatDateTime(applet.value.created_at), icon: CalendarDays },
 ])
 
+const GRANTS_INFO = 'What the applet may read, start and take in, as its last approval allowed.'
 // What it reads, starts and takes in leads with an icon; everything else is a limit.
 const GRANT_ICONS: Partial<Record<GrantLabel, Component>> = { Reads: Files, 'Refers to': Link2, Starts: Play, 'Takes in files': Upload }
 const granted = computed(() => grantLines(applet.value.grants, names))
@@ -121,8 +128,9 @@ async function withdraw() {
     <div class="space-y-6">
       <section>
         <SectionHeading title="About" :icon="AlignLeft" />
-        <div class="surface p-5">
-          <DetailList :items="about" class="sm:grid-cols-3 xl:grid-cols-4 xl:[&>:nth-child(5)]:col-span-2">
+        <div class="surface overflow-hidden" :class="page ? 'grid grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,32rem)_minmax(0,1fr)]' : ''">
+          <div v-if="page" class="graph-ground border-border-subtle p-5 max-lg:border-b lg:border-r"><AppletPage :applet="applet" :address="page" /></div>
+          <DetailList :items="about" class="p-5" :class="page ? 'content-center xl:px-8' : 'sm:grid-cols-3 xl:grid-cols-4 xl:[&>:nth-child(5)]:col-span-2'">
             <template #state>
               <StatusPill v-if="state.tone === 'done'" :state="state.label" tone="done" />
               <StatusPill v-else :state="state.label" :tone="state.tone" />
@@ -139,9 +147,15 @@ async function withdraw() {
         </div>
       </section>
       <section>
-        <SectionHeading title="Approved grants" :icon="ShieldCheck" info="What the applet may read, start and take in, as its last approval allowed." />
-        <EmptyState v-if="!granted.length && !applet.account" compact :icon="ShieldCheck" title="No grants" />
-        <div v-else class="surface p-5"><DetailList :items="grants" class="sm:grid-cols-3 xl:grid-cols-4" /></div>
+        <div v-if="!granted.length && !applet.account" class="surface flex items-center gap-3 px-5 py-3" data-no-grants>
+          <IconTile :icon="ShieldCheck" size="sm" />
+          <h2 class="flex items-center gap-1.5 text-sm font-medium text-foreground">Approved grants <InfoHint :label="GRANTS_INFO" name="About Approved grants" /></h2>
+          <span class="text-sm text-muted-foreground">None</span>
+        </div>
+        <template v-else>
+          <SectionHeading title="Approved grants" :icon="ShieldCheck" :info="GRANTS_INFO" />
+          <div class="surface p-5"><DetailList :items="grants" class="sm:grid-cols-3 xl:grid-cols-4" /></div>
+        </template>
       </section>
     </div>
   </div>

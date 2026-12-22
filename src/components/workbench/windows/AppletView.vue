@@ -2,40 +2,20 @@
 // One applet of the group: live in a labeled, sandboxed frame of its own host, or a card with its name
 // and state where the node would refuse the frame. The portal sends no message to the frame and
 // listens to none from it.
-import { computed, ref, watch } from 'vue'
+import { computed, toRef } from 'vue'
 import { CircleCheck } from '@lucide/vue'
 import Spinner from '@/components/ui/Spinner.vue'
 import StatusPill from '@/components/ui/StatusPill.vue'
-import { sessionEpoch } from '@/composables/aruna/state'
 import { useRealmNodes } from '@/composables/useRealmNodes'
-import type { Applet, AppletSettings } from '@/lib/api/applets'
+import type { Applet } from '@/lib/api/applets'
 import { appletState } from '@/lib/applets/states'
-import { isDesktop } from '@/lib/desktop'
 import { truncateMiddle } from '@/lib/utils'
-import { APPLET_SANDBOX, appletShow, hostSettings, type CardReason } from './applet'
+import { APPLET_SANDBOX, useAppletShow, type CardReason } from './applet'
 
 const props = defineProps<{ applet: Applet; groupId: string }>()
 
 const { displayName } = useRealmNodes()
-const settings = ref<AppletSettings | null>(null)
-const read = ref<'reading' | 'read' | 'failed'>('reading')
-let generation = 0
-
-watch([() => props.applet.host_node, () => props.groupId, sessionEpoch], async ([node, group]) => {
-  const run = ++generation
-  read.value = 'reading'
-  settings.value = null
-  try {
-    const found = await hostSettings(group, node)
-    if (run !== generation) return
-    settings.value = found
-    read.value = 'read'
-  } catch {
-    if (run === generation) read.value = 'failed'
-  }
-}, { immediate: true })
-
-const shown = computed(() => appletShow(props.applet, settings.value, window.location.origin, isDesktop()))
+const { read, shown } = useAppletShow(toRef(props, 'applet'), toRef(props, 'groupId'))
 const state = computed(() => appletState(props.applet))
 const LINES: Record<CardReason, string> = {
   paused: 'It is paused and serves nothing until a group admin resumes it.',
