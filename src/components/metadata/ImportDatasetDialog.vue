@@ -28,11 +28,11 @@ const repositoryAvailable = computed(
 )
 
 const sources = computed(() => [
-  { value: 'archive' as const, icon: FileArchive, tone: 'royal' as const, title: 'RO-Crate archive', text: 'Local file' },
+  { value: 'archive' as const, icon: FileArchive, title: 'RO-Crate archive', text: 'Local file' },
   ...(repositoryAvailable.value
-    ? [{ value: 'repository' as const, icon: BookMarked, tone: 'aqua' as const, title: 'Repository', text: 'Zenodo and others' }]
+    ? [{ value: 'repository' as const, icon: BookMarked, title: 'Repository', text: 'Zenodo and others' }]
     : []),
-  { value: 'realm' as const, icon: Globe, tone: 'navy' as const, title: 'Another realm', text: 'Sign-in required' },
+  { value: 'realm' as const, icon: Globe, title: 'Another realm', text: 'Sign-in required' },
 ])
 const source = ref<Source>('archive')
 // The dialog content unmounts when closed; the panels then wait outside the page. In the page, a
@@ -62,7 +62,10 @@ watch(repositoryAvailable, (available) => {
           :class="source === entry.value ? 'surface surface-chosen' : 'surface hover:border-primary/50'"
           @click="source = entry.value"
         >
-          <IconTile :icon="entry.icon" :tone="entry.tone" size="sm" />
+          <span class="flex w-full items-start justify-between">
+            <IconTile :icon="entry.icon" size="sm" />
+            <input type="radio" :checked="source === entry.value" tabindex="-1" aria-hidden="true" class="pointer-events-none" />
+          </span>
           <span class="mt-3 block text-sm font-medium text-foreground">{{ entry.title }}</span>
           <span class="mt-1 block text-xs text-muted-foreground">{{ entry.text }}</span>
         </button>

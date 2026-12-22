@@ -105,6 +105,7 @@ function onImportsCreated() {
   <AddDataShell
     :open="props.open"
     :bucket="bucket"
+    :node-id="nodeId"
     :prefix="prefix"
     :group-id="groupId"
     :basket="basket"

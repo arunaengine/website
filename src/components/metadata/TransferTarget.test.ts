@@ -47,7 +47,7 @@ const TransferTarget = compileClientComponent(new URL('./TransferTarget.vue', im
   '@/composables/useGroupSelection': { activeGroupId },
   '@/composables/useBucketShortcuts': { useBucketShortcuts: () => ({ recent: ref([]), pinned: ref([]) }) },
   '@/composables/useRealmNodes': {
-    useRealmNodes: () => ({ isTarget: (id: string) => id !== 'laptop', isLocalNode: (id: string) => id === 'node-1' }),
+    useRealmNodes: () => ({ isTarget: (id: string) => id !== 'laptop', isLocalNode: (id: string) => id === 'node-1', localNodeId: ref('node-1') }),
   },
   '@/composables/useS3': { useS3: () => ({ hasActiveKey: ref(true), endpoint: ref('https://s3.test') }) },
   '@/lib/utils': { errorMessage: String },

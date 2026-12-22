@@ -13,6 +13,7 @@ import Notice from '@/components/ui/Notice.vue'
 import Spinner from '@/components/ui/Spinner.vue'
 import Progress from '@/components/ui/Progress.vue'
 import { useAruna } from '@/composables/useAruna'
+import { useRealmNodes } from '@/composables/useRealmNodes'
 import { useBuilderBasket, type BuilderRow } from '@/composables/useBuilderBasket'
 import { UPLOAD_FINISHING_MESSAGE } from '@/composables/useUploadQueue'
 import { assessQuota, quotaCountedBytes, type QuotaAssessment } from '@/lib/quota'
@@ -28,12 +29,14 @@ import { STRATEGY_OPTIONS } from './useConnectorSource'
 const props = withDefaults(defineProps<{
   open: boolean
   bucket: string
+  /** The node holding the bucket; empty for this node. */
+  nodeId?: string | null
   prefix: string
   groupId: string | null
   basket: ReturnType<typeof useBuilderBasket>
   existingKeys: ReadonlySet<string>
   basketShown?: boolean
-}>(), { basketShown: true })
+}>(), { nodeId: null, basketShown: true })
 const emit = defineEmits<{
   (e: 'update:open', v: boolean): void
   (e: 'staged'): void
@@ -41,6 +44,7 @@ const emit = defineEmits<{
 
 const { getGroupUsage } = useAruna()
 const { writesDisabled } = useConnectivity()
+const { displayName, localNodeId } = useRealmNodes()
 const basket = props.basket
 
 // A ready/blocked row whose target key is already listed would overwrite it.
@@ -128,7 +132,7 @@ function rowEditable(row: BuilderRow): boolean {
   <DetailDialog :open="props.open" :fit="!basket.rows.value.length" @update:open="(v: boolean) => emit('update:open', v)">
     <template #header>
       <DialogTitle :icon="Upload">Add data</DialogTitle>
-      <DialogDescription class="mt-0.5">Into <span class="font-mono text-xs">{{ bucket }}/{{ prefix }}</span></DialogDescription>
+      <DialogDescription class="mt-0.5">Into <span class="break-all font-mono text-xs">{{ bucket }}/{{ prefix }}</span> on {{ displayName(nodeId || localNodeId) }}</DialogDescription>
     </template>
 
     <div class="flex min-h-full flex-col gap-5">
@@ -260,7 +264,7 @@ function rowEditable(row: BuilderRow): boolean {
     </div>
 
     <template #footer>
-      <DialogFooter class="sm:justify-between">
+      <DialogFooter>
         <DialogClose as-child><Button variant="outline">Close</Button></DialogClose>
         <Button
           v-if="basketShown"

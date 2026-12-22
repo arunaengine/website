@@ -45,6 +45,7 @@ const Shell = compileClientComponent(new URL('./AddDataShell.vue', import.meta.u
   '@/components/ui/Progress.vue': moduleDefault(defineComponent(() => () => null)),
   '@/composables/useAruna': { useAruna: () => aruna },
   '@/composables/useBuilderBasket': Basket,
+  '@/composables/useRealmNodes': { useRealmNodes: () => ({ displayName: (id: string) => `node ${id}`, localNodeId: ref('home') }) },
   '@/composables/useUploadQueue': { UPLOAD_FINISHING_MESSAGE: 'Finishing' },
   '@/lib/quota': Quota,
   '@/lib/utils': Utils,

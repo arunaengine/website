@@ -25,7 +25,7 @@ const prefix = defineModel<string>('prefix', { required: true })
 const nodeId = defineModel<string | null>('nodeId', { default: null })
 
 const { groups, searchBuckets, sessionEpoch } = useAruna()
-const { isTarget, isLocalNode } = useRealmNodes()
+const { isTarget, isLocalNode, localNodeId } = useRealmNodes()
 const uid = useId()
 const groupName = computed(() => groups.value.find((group) => group.id === groupId.value)?.name ?? 'None')
 
@@ -154,9 +154,9 @@ watch(
   <div class="sm:col-span-2" role="group" :aria-labelledby="`${uid}-target`">
     <p :id="`${uid}-target`" class="text-xs font-medium text-foreground">Target bucket</p>
     <div v-if="bucket" class="mt-1 flex items-center gap-3 rounded-lg border border-border px-3 py-2 text-sm">
-      <Package class="size-4 shrink-0 text-primary" aria-hidden="true" />
+      <Package class="size-4 shrink-0 text-tone-royal" aria-hidden="true" />
       <span class="min-w-0 flex-1 truncate font-medium text-foreground" :title="bucket">{{ bucket }}</span>
-      <NodeLabel v-if="nodeId" :node-id="nodeId" size="sm" class="shrink-0" />
+      <NodeLabel v-if="nodeId || localNodeId" :node-id="(nodeId || localNodeId)!" size="sm" class="shrink-0" />
       <Button variant="outline" size="sm" @click="choose({ bucket: '', nodeId: null })">Change</Button>
     </div>
     <div v-else-if="groupId" class="mt-1 space-y-2">

@@ -198,19 +198,19 @@ function reset() {
     <div class="scrollbar-thin min-h-0 flex-1 space-y-4 overflow-y-auto">
       <fieldset v-if="!activeJobId" :disabled="Boolean(busy)" class="min-w-0 space-y-4">
         <div
-          class="rounded-xl border-2 border-dashed p-6 text-center transition-colors"
+          class="flex min-h-28 flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed px-6 py-5 text-center transition-colors sm:flex-row sm:gap-4"
           :class="dragActive ? 'border-chosen-edge bg-chosen' : 'border-guide-edge bg-guide'"
           @dragover.prevent="dragActive = true"
           @dragleave="dragActive = false"
           @drop.prevent="onDrop"
         >
-          <IconTile :icon="Upload" class="mx-auto" />
-          <p v-if="file" class="mt-2 break-all text-sm font-medium text-foreground">
+          <IconTile :icon="Upload" />
+          <p v-if="file" class="min-w-0 break-all text-sm font-medium text-foreground">
             {{ file.name }} <span class="text-muted-foreground">({{ formatBytes(file.size) }})</span>
           </p>
-          <p v-else class="mt-2 text-sm text-foreground">Drop .zip or .eln</p>
+          <p v-else class="type-card-title">Drop .zip or .eln</p>
           <input ref="fileInput" type="file" :accept="ARCHIVE_FILE_ACCEPT" class="hidden" @change="onBrowse" />
-          <Button variant="outline" size="sm" class="mt-3" @click="fileInput?.click()">
+          <Button variant="outline" size="sm" @click="fileInput?.click()">
             {{ file ? 'Choose another file' : 'Choose file' }}
           </Button>
         </div>
