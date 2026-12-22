@@ -2,6 +2,7 @@
 // What describes a bucket comes from its dataset: title, description, version, license and
 // identifiers, edited in the dataset editor. The bucket keeps "Show as database" and its
 // identifier rules, saved together. Group admins of the bucket may change them.
+import EmptyState from '@/components/ui/EmptyState.vue'
 import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import IdentifierLinksEditor from '@/components/settings/IdentifierLinksEditor.vue'
@@ -18,7 +19,7 @@ import { useDatabases } from '@/composables/useDatabases'
 import { apiErrorMessage, type BucketMetadata, type BucketMetadataAnswer, type DatasetDescription, type IdentifierParser } from '@/lib/api'
 import { identifierUrl, pageText } from '@/lib/databases'
 import { licenseText, licenseUrl, spdxId } from '@/lib/licenses'
-import { FileJson2, FilePlus2, FileText, Link2, Pencil } from '@lucide/vue'
+import { FileJson2, FilePlus2, Link2, Pencil } from '@lucide/vue'
 
 const props = defineProps<{ bucket: string; nodeId: string | null; canAdmin: boolean }>()
 
@@ -141,7 +142,7 @@ function linked(answer: BucketMetadataAnswer) {
 
 <template>
   <section>
-    <SectionHeading title="Description" :icon="FileText">
+    <SectionHeading title="Description" :icon="FileJson2">
       <template v-if="canAdmin && state === 'ready'" #actions>
         <label class="flex items-center gap-2 text-sm" :title="datasetId ? undefined : 'Describe the bucket as a dataset first.'">
           <Switch v-model:checked="draftDatabase" :disabled="!datasetId" aria-label="Show as database" />
@@ -188,11 +189,12 @@ function linked(answer: BucketMetadataAnswer) {
         </div>
       </div>
       <template v-else>
-        <p class="text-sm text-muted-foreground">No dataset describes this bucket yet. Its title, description, version, license and identifiers live in a dataset.</p>
-        <div v-if="canAdmin && !choosing" class="flex flex-wrap gap-2">
-          <Button size="sm" @click="choosing = 'describe'"><FilePlus2 class="h-3.5 w-3.5" /> Describe this bucket as a dataset</Button>
-          <Button variant="outline" size="sm" @click="choosing = 'link'"><Link2 class="h-3.5 w-3.5" /> Link an existing dataset</Button>
-        </div>
+        <EmptyState compact bare class="!p-0" :icon="FileJson2" title="No dataset describes this bucket yet" description="A dataset holds its title, description, version, license and identifiers.">
+          <div v-if="canAdmin && !choosing" class="flex flex-wrap gap-2">
+            <Button size="sm" @click="choosing = 'describe'"><FilePlus2 class="h-3.5 w-3.5" /> Describe this bucket</Button>
+            <Button variant="outline" size="sm" @click="choosing = 'link'"><Link2 class="h-3.5 w-3.5" /> Link an existing dataset</Button>
+          </div>
+        </EmptyState>
         <BucketDatasetForm
           v-if="canAdmin && choosing"
           :mode="choosing"
@@ -217,7 +219,7 @@ function linked(answer: BucketMetadataAnswer) {
         @save="keepRules"
         @close="editingRules = false"
       />
-      <div v-if="canAdmin" class="flex items-center justify-end gap-2">
+      <div v-if="canAdmin && (busy || changed || savedNow || draftParser !== undefined)" class="flex items-center justify-end gap-2">
         <Spinner v-if="busy" />
         <span v-else-if="savedNow && !changed" role="status" class="text-xs text-muted-foreground">Saved.</span>
         <span v-else-if="draftParser !== undefined" class="text-xs text-muted-foreground">Press Save to keep the rules.</span>

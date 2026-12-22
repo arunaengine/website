@@ -183,7 +183,7 @@ function onClick() {
     @contextmenu="pressed && $event.preventDefault()"
   >
     <Table2 v-if="table" class="mt-0.5 h-4 w-4 shrink-0 text-primary" role="img" aria-label="Table bucket" />
-    <component :is="database ? Database : Package" v-else class="mt-0.5 h-4 w-4 shrink-0" :class="database || active ? 'text-primary' : 'text-sky-700 dark:text-aruna-sky'" aria-hidden="true" />
+    <component :is="database ? Database : Package" v-else class="mt-0.5 h-4 w-4 shrink-0" :class="database || active ? 'text-primary' : 'text-primary/80'" aria-hidden="true" />
     <div class="min-w-0 flex-1">
       <div class="flex min-w-0 items-center gap-1.5">
         <Tooltip v-if="$slots.tooltip" side="right">

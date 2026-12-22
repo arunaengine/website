@@ -16,6 +16,7 @@ const LinkStub = defineComponent({
 
 const Note = compileClientComponent(new URL('./BucketLinkNote.vue', import.meta.url), {
   vue: VueRuntime,
+  '@/components/ui/SectionHeading.vue': moduleDefault({ props: ['title'], render() { return [this.title, this.$slots.default?.(), this.$slots.actions?.()] } }),
   'vue-router': { RouterLink: LinkStub },
   '@/composables/useAruna': {
     useAruna: () => ({ apiBaseUrl: ref('https://api.test'), authToken: ref('t'), sessionEpoch, listGroupBackends }),
@@ -40,7 +41,9 @@ describe('bucket link note', () => {
     await flush()
     const text = content(root).replace(/\s+/g, ' ')
     expect(text).toContain('Where the files are')
-    expect(text).toContain('spire / aruna-spire-reef. New uploads are named {name}.')
+    expect(text).toContain('Storagespire')
+    expect(text).toContain('Folderaruna-spire-reef')
+    expect(text).toContain('New uploads are namedLike the file')
     expect(text).toContain('Change')
     const to = JSON.parse(String(element(root, (node) => node.tag === 'a').props['data-to']))
     expect(to).toEqual({ name: 'group', params: { id: 'g1' }, query: { tab: 'storage', link: 'i1' } })

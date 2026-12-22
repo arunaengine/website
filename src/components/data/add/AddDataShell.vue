@@ -22,7 +22,7 @@ import { stateVariant, toneVariant } from '@/lib/stateBadge'
 import type { UsageResponse } from '@/lib/api'
 import { OFFLINE_WRITE_HINT, useConnectivity } from '@/lib/connectivity'
 import { ref } from 'vue'
-import { AlertTriangle, CloudDownload, FolderInput, ShoppingBasket, Upload, X } from '@lucide/vue'
+import { AlertTriangle, FolderInput, ShoppingBasket, Upload, X } from '@lucide/vue'
 import { STRATEGY_OPTIONS } from './useConnectorSource'
 
 // A tab that finishes on its own (list import, databases) hides the basket and its Add.
@@ -282,8 +282,8 @@ function rowEditable(row: BuilderRow): boolean {
           :title="writesDisabled ? OFFLINE_WRITE_HINT : undefined"
           @click="exclusive(submitAll)"
         >
-          <Spinner v-if="basket.busy.value" label="Adding" class="text-current" /><CloudDownload v-else class="h-4 w-4" />
-          Add {{ basket.summary.value.ready || '' }}
+          <Spinner v-if="basket.busy.value" label="Adding" class="text-current" /><Upload v-else class="h-4 w-4" />
+          Start upload{{ basket.summary.value.ready ? ` (${basket.summary.value.ready})` : '' }}
         </Button>
       </DialogFooter>
     </template>

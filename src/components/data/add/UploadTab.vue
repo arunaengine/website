@@ -76,7 +76,6 @@ async function onDrop(event: DragEvent) {
       <DropdownMenu v-if="pickers">
         <DropdownMenuTrigger as-child>
           <Button
-            variant="outline"
             size="sm"
             :disabled="writesDisabled"
             :title="writesDisabled ? OFFLINE_WRITE_HINT : undefined"
@@ -95,7 +94,6 @@ async function onDrop(event: DragEvent) {
       </DropdownMenu>
       <Button
         v-else
-        variant="outline"
         size="sm"
         :disabled="writesDisabled"
         :title="writesDisabled ? OFFLINE_WRITE_HINT : undefined"

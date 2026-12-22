@@ -40,6 +40,7 @@ const SwitchStub = defineComponent({
 
 const component = compileClientComponent(new URL('./BucketMetadataSection.vue', import.meta.url), {
   vue: VueRuntime,
+  '@/components/ui/EmptyState.vue': moduleDefault({ props: ['title'], render() { return [this.title, this.$slots.default?.(), this.$slots.actions?.()] } }),
   'vue-router': { RouterLink: defineComponent({ props: { to: Object }, setup: (props, { slots }) => () => h('a', { 'data-to': JSON.stringify(props.to) }, slots.default?.()) }) },
   '@/components/settings/IdentifierLinksEditor.vue': moduleDefault(EditorStub),
   '@/components/storage/BucketDatasetForm.vue': moduleDefault(FormStub),
@@ -109,7 +110,7 @@ describe('bucket description from its dataset', () => {
     expect(content(root)).toContain('No dataset describes this bucket yet')
     expect(toggle().props.disabled).toBe(true)
     expect(content(root)).toContain('Link an existing dataset')
-    await click(button(root, 'Describe this bucket as a dataset'))
+    await click(button(root, 'Describe this bucket'))
     expect(element(root, (node) => node.props['data-mode'] === 'describe')).toBeTruthy()
 
     await click(button(root, 'Finish the form'))

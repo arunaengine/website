@@ -2,7 +2,8 @@
 // One settings page per bucket: a summary line, the description and releases, where its data
 // goes (Storage), who may read it, its encryption and how files got in. Policy parts are gated
 // by what the node will let this viewer write.
-import { ArrowLeftRight, FolderOpen, HardDrive, LayoutDashboard, Lock, Package, Server, Users } from '@lucide/vue'
+import IconTile from '@/components/ui/IconTile.vue'
+import { ArrowLeftRight, ChevronDown, FolderOpen, HardDrive, LayoutDashboard, Lock, Package, Server, Trash2, Users } from '@lucide/vue'
 import { computed, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import PageHeader from '@/components/dashboard/PageHeader.vue'
@@ -306,7 +307,7 @@ const browserLink = computed(() => ({
         </TabsList>
       </div>
 
-      <TabsContent value="overview" class="mt-0 space-y-5">
+      <TabsContent value="overview" class="mt-0 space-y-8">
         <Notice v-if="readsOnly" tone="info">You may only read the buckets of {{ group?.display_name || 'this group' }}.</Notice>
         <BucketLinkNote v-if="!nodeId" :bucket="bucket" :group-id="groupId" />
         <DistributionOverview v-if="live" :bucket="live" />
@@ -317,7 +318,14 @@ const browserLink = computed(() => ({
         </Notice>
         <!-- A bucket still loading or unreadable is not taken for an ordinary one. -->
         <details v-if="mayChange && (live || nodeId || distribution.state.value === 'ordinary')" class="surface">
-          <summary class="cursor-pointer px-5 py-4 text-sm font-semibold text-destructive">Delete bucket</summary>
+          <summary class="flex cursor-pointer list-none items-center gap-3 px-5 py-4">
+            <IconTile :icon="Trash2" tone="failed" size="sm" />
+            <span class="min-w-0 flex-1">
+              <span class="block text-sm font-medium text-status-failed">Delete bucket</span>
+              <span class="block text-[13px] leading-[18px] text-muted-foreground">Removes the bucket, or every file and version in it for good.</span>
+            </span>
+            <ChevronDown class="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+          </summary>
           <SetDeleteSection v-if="live" bare :bucket="live" :admin="canAdminGroup" @changed="distribution.reload" />
           <BucketDeleteSection v-else bare :bucket="bucket" :group-id="groupId" :node-id="nodeId" :table-bucket="tableBucket" />
         </details>

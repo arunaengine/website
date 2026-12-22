@@ -1,5 +1,7 @@
 <script setup lang="ts">
 // Where the files of a linked bucket are, with Change opening its Edit in the group Storage tab.
+import { HardDrive } from '@lucide/vue'
+import SectionHeading from '@/components/ui/SectionHeading.vue'
 import { ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import Button from '@/components/ui/Button.vue'
@@ -45,18 +47,18 @@ watch(() => [props.bucket, props.groupId, sessionEpoch.value], load, { immediate
 </script>
 
 <template>
-  <section v-for="{ link, storage, place } in lines" :key="link.import_id" class="surface flex items-center gap-3 px-5 py-4 lg:col-span-2" data-testid="link-note">
-    <div class="min-w-0 flex-1">
-      <h2 class="font-display text-sm font-semibold text-foreground">Where the files are</h2>
-      <p class="mt-1 text-xs text-muted-foreground">
-        {{ storage }} / <span class="font-mono text-foreground">{{ place }}</span>. New uploads are named
-        <span class="font-mono text-foreground">{{ shownPattern(link.write_pattern) }}</span>.
-      </p>
-    </div>
-    <Button as-child variant="outline" size="sm">
-      <RouterLink :to="{ name: 'group', params: { id: groupId! }, query: { tab: 'storage', link: link.import_id } }">
-        Change
-      </RouterLink>
-    </Button>
+  <section v-for="{ link, storage, place } in lines" :key="link.import_id" class="lg:col-span-2" data-testid="link-note">
+    <SectionHeading title="Where the files are" :icon="HardDrive">
+      <template #actions>
+        <Button as-child variant="outline" size="sm">
+          <RouterLink :to="{ name: 'group', params: { id: groupId! }, query: { tab: 'storage', link: link.import_id } }">Change</RouterLink>
+        </Button>
+      </template>
+    </SectionHeading>
+    <dl class="surface grid gap-x-6 gap-y-4 p-5 text-sm sm:grid-cols-3">
+      <div class="min-w-0"><dt class="type-label">Storage</dt><dd class="mt-1">{{ storage }}</dd></div>
+      <div class="min-w-0"><dt class="type-label">Folder</dt><dd class="mt-1 break-all font-mono text-[13px]">{{ place }}</dd></div>
+      <div class="min-w-0"><dt class="type-label">New uploads are named</dt><dd class="mt-1 break-all"><template v-if="shownPattern(link.write_pattern) === '{name}'">Like the file</template><span v-else class="font-mono text-[13px]">{{ shownPattern(link.write_pattern) }}</span></dd></div>
+    </dl>
   </section>
 </template>

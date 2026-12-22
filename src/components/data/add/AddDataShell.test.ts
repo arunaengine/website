@@ -90,7 +90,7 @@ async function open(): Promise<{ root: HostNode; staged: string[] }> {
 }
 
 function addButton(root: HostNode): HostNode {
-  return element(root, (node) => node.tag === 'button' && /^Add \d/.test(content(node).trim()))
+  return element(root, (node) => node.tag === 'button' && /^Start upload \(\d/.test(content(node).trim()))
 }
 
 describe('add data submit', () => {

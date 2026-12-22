@@ -706,7 +706,7 @@ async function onDrop(event: DragEvent) {
     <EmptyState v-if="!bucket" title="Select a bucket to browse its files" />
 
     <template v-else>
-      <SectionHeading :title="tableBucket && !notebooks ? 'Table bucket' : 'Files'" :icon="tableBucket && !notebooks ? Table2 : FolderOpen" :info="retainedUnknown ? `Retained writes show here once you have a long-lived S3 key on ${retainedUnknown}.` : undefined">
+      <SectionHeading :title="tableBucket && !notebooks ? 'Table bucket' : 'Files'" :count="usage && !(onlyTables && !notebooks) ? usageText(usage) : undefined" :icon="tableBucket && !notebooks ? Table2 : FolderOpen" :info="retainedUnknown ? `Retained writes show here once you have a long-lived S3 key on ${retainedUnknown}.` : undefined">
         <template #actions>
           <WatchButton
             surface="bucket"
@@ -745,7 +745,6 @@ async function onDrop(event: DragEvent) {
             <StatusMark label="Up to date" size="sm" />Up to date<template v-if="lastSync">, last sync {{ relativeTime(lastSync) }}</template>
           </span>
         </template>
-        <span v-if="usage && !(onlyTables && !notebooks)" class="tabular-nums">{{ usageText(usage) }}</span>
         <span v-if="referencedBucket && referencedSource">
           Referenced from
           <RouterLink v-if="referencedLink" :to="referencedLink" class="text-primary hover:underline">{{ referencedSource }}</RouterLink>

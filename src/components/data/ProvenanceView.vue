@@ -364,7 +364,7 @@ function shown(card: ChainCard): Shown {
   if (items.length > 1) {
     // The frame around the files names their database.
     const fold = { key: card.node.key, open: openFolds.value.has(card.node.key) }
-    return { ...base, icon: Files, role: item.role, title: `${items.length} files`, detail: repeat, fold }
+    return { ...base, icon: Files, role: item.role === 'Input file' ? 'Input files' : item.role, title: `${items.length} files`, detail: repeat, fold }
   }
   const document = item.link?.document
   const run = item.kind === 'run' ? item.id.replace(/^run:/, '') : ''

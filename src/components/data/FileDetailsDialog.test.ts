@@ -471,7 +471,7 @@ describe('file details public access', () => {
 
     expect(nodes(root).some((node) => String(node.props['data-copy'] ?? '').startsWith('https://'))).toBe(false)
 
-    await click(button(root, 'Access…'))
+    await click(button(root, 'Manage access'))
 
     expect(content(root)).toContain('public access dialog')
   })
@@ -481,7 +481,7 @@ describe('file details public access', () => {
     try {
       const { root } = await mount('general')
       expect(content(root)).toContain('Public')
-      expect(content(root)).toContain('Access…')
+      expect(content(root)).toContain('Manage access')
       const copy = element(root, (node) => String(node.props['data-copy'] ?? '').startsWith('https://'))
       expect(copy.props['data-copy']).toBe('https://s3.node-1.example/reef-survey/raw/reads.fastq')
       expect(content(root)).toContain('https://s3.node-1.example/reef-survey/raw/reads.fastq')
@@ -528,7 +528,7 @@ describe('folder details', () => {
     expect(content(root)).not.toContain('Preview')
     expect(content(root)).not.toContain('Current version')
     expect(content(root)).not.toContain('referencing datasets')
-    expect(content(root)).toContain('Access…')
+    expect(content(root)).toContain('Manage access')
     expect(headObject).toHaveBeenCalledWith(expect.any(String), 'raw/', null)
     expect(content(root)).toContain('taxid')
     expect(content(root)).toContain('511145')

@@ -450,7 +450,7 @@ const generalItems = computed<Detail[]>(() => [
                 <component :is="filePublic ? Globe : Lock" class="size-4" :class="filePublic ? 'text-status-ok' : 'text-muted-foreground'" aria-hidden="true" />
                 {{ filePublic ? 'Public' : 'Private' }}
               </span>
-              <Button variant="outline" size="sm" class="h-7" @click="publicOpen = true"><Globe class="h-3.5 w-3.5" /> Access…</Button>
+              <Button variant="outline" size="sm" class="h-7" @click="publicOpen = true"><Globe class="h-3.5 w-3.5" /> Manage access</Button>
             </span>
             <span v-if="fileUrl" class="mt-1 flex min-w-0 items-center gap-1">
               <a :href="fileUrl" target="_blank" rel="noopener noreferrer" class="min-w-0 truncate font-mono text-xs text-primary hover:underline" :title="fileUrl">{{ fileUrl }}</a>
