@@ -12,9 +12,8 @@ import ProfileControlField from '@/components/metadata/ProfileControlField.vue'
 import LiftNotesPanel from './LiftNotesPanel.vue'
 import ProfileVisibility from './ProfileVisibility.vue'
 import { CheckCircle2, AlertTriangle, ChevronDown, Download, FileCode2, Lightbulb, Repeat2 } from '@lucide/vue'
-import { controlsFromRules, defaultControlValues, normalizeProfileValues } from '@/lib/profiles/controls'
+import { controlsFromRules, defaultControlValues } from '@/lib/profiles/controls'
 import { buildProfileArtifactTexts, parseProfileCrate } from '@/lib/profiles/rocrate'
-import { validateProfileData } from '@/lib/profiles/validate'
 import { obligationBadgeVariant, PROFILE_ENTITY_SOURCE_LABELS, PROFILE_OBLIGATION_LABELS, PROFILE_VALUE_KIND_LABELS } from '@/lib/profiles/labels'
 import { entityTypeLabel } from '@/lib/profiles/entityTypes'
 import { errorMessage } from '@/lib/utils'
@@ -140,17 +139,8 @@ const controls = computed(() => {
   if (!parsed) return controlsFromRules(builder.datasetEntity?.propertyRules ?? [], builder.normalizedEntities)
   return controlsFromRules(parsed.datasetPropertyRules, parsed.entityRules)
 })
-// Validate against the round-tripped schema too, so warnings match the real form.
-const previewSchema = computed(() => roundTrip.value.parsed?.schema ?? builder.generatedSchema)
 const values = ref<Record<string, unknown>>({})
 watch(controls, (list) => { values.value = defaultControlValues(list) }, { immediate: true })
-
-const normalizedValues = computed(() => normalizeProfileValues(values.value, controls.value))
-const violations = computed(() => validateProfileData(previewSchema.value, normalizedValues.value))
-
-function violationsFor(property: string) {
-  return violations.value.filter((violation) => violation.fieldId === property)
-}
 </script>
 
 <template>
@@ -242,9 +232,7 @@ function violationsFor(property: string) {
     <div class="rounded-lg border border-border p-4">
       <div class="text-sm font-medium text-foreground">Rules preview</div>
       <p class="mt-1 text-xs text-muted-foreground">
-        A read-only preview of the rules, built by saving them into the profile RO-Crate and reading
-        them back (including any documented round-trip simplifications).
-        Required (MUST) values that are empty show an error, recommended (SHOULD) values show an amber warning.
+        How the dataset editor asks for these values. Fields with a star are required.
       </p>
       <p v-if="roundTrip.error" class="mt-2 text-xs text-destructive">
         The emitted RO-Crate could not be parsed back ({{ roundTrip.error }}), the preview below falls back to the in-memory rules.
@@ -270,21 +258,12 @@ function violationsFor(property: string) {
             References
             <span class="font-medium text-foreground">{{ control.entityRule ? entityTypeLabel(control.entityRule.type) : entityTypeLabel(control.entityTypes?.[0] ?? '') || 'an entity' }}</span>{{ control.multiple ? ', one or more' : '' }}.
           </div>
-          <p
-            v-for="violation in violationsFor(control.property)"
-            :key="violation.ruleId + violation.pointer"
-            class="mt-1 text-xs"
-            :class="violation.severity === 'error' ? 'text-destructive' : 'text-amber-800 dark:text-amber-300'"
-          >
-            {{ violation.message }}
-          </p>
         </div>
         <ProfileControlField
           v-for="control in controls.filter((c) => c.control !== 'entity')"
           :key="control.property"
           :control="control"
           :model-value="values[control.property]"
-          :violations="violationsFor(control.property)"
           disabled
           :class="control.control === 'textarea' || control.control === 'tags' ? 'sm:col-span-2' : ''"
         />
@@ -304,7 +283,7 @@ function violationsFor(property: string) {
           <Tooltip label="Your rules are written out as four files that travel inside the profile; the node validates against shapes.ttl.">
             <span>Generated files</span>
           </Tooltip>
-          <Badge variant="secondary" size="sm">profile.html · mode.json · schema.json · shapes.ttl</Badge>
+          <span class="text-xs font-normal text-muted-foreground">profile.html · mode.json · schema.json · shapes.ttl</span>
           <!-- Imported source shapes: read-only chip with count. -->
           <Badge v-if="builder.customShapesMeta" variant="secondary" size="sm" class="inline-flex items-center gap-1">
             <FileCode2 class="h-3 w-3" /> {{ builder.customShapesMeta.fileName }} merged into shapes.ttl<template v-if="builder.customShapesMeta.shapeCount !== undefined"> · {{ builder.customShapesMeta.shapeCount }} {{ builder.customShapesMeta.shapeCount === 1 ? 'shape' : 'shapes' }}</template>
