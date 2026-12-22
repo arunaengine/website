@@ -67,7 +67,7 @@ export interface TaskSource {
 /** What the time panel reads, bound to this run: the time facet and pages of all tasks. */
 export interface TimeSource {
   time(signal?: AbortSignal): Promise<Record<string, unknown>>
-  tasks(cursor: string | undefined, signal?: AbortSignal): Promise<CursorPage<WorkflowTask>>
+  tasks(cursor: string | undefined, signal?: AbortSignal, state?: WorkflowRunState): Promise<CursorPage<WorkflowTask>>
 }
 
 function pause(ms: number, signal: AbortSignal): Promise<void> {
@@ -313,7 +313,7 @@ export function useWorkflowRun(options: WorkflowRunOptions) {
 
   const timeSource: TimeSource = {
     time: (signal) => bound((api, runId) => getRunFacet(runId, 'time', api, signal)),
-    tasks: (cursor, signal) => bound((api, runId) => listWorkflowTasks(runId, { cursor, limit: 100 }, api, signal)),
+    tasks: (cursor, signal, state) => bound((api, runId) => listWorkflowTasks(runId, { cursor, limit: 100, ...(state ? { state } : {}) }, api, signal)),
   }
 
   // ── Actions ────────────────────────────────────────────────────────────────

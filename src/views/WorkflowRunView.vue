@@ -153,6 +153,7 @@ const duration = computed(() => {
 })
 // An older node leaves `writable` out; then the node decides on each action, as before.
 const mayAct = computed(() => snapshot.value?.writable !== false)
+const RESUME_HINT = 'Resume repeats only unfinished steps. Run again starts from the beginning.'
 const resumable = computed(() => mayAct.value && (state.value === 'failed' || state.value === 'cancelled'))
 const outputFolder = computed(() => {
   const output = snapshot.value?.output
@@ -348,22 +349,22 @@ async function publish() {
               <p class="mt-1.5 text-xs tabular-nums text-muted-foreground">{{ progress.done }} of {{ progress.total }} completed</p>
             </div>
           </div>
-          <dl class="grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2 xl:grid-cols-3">
+          <dl class="grid grid-cols-2 gap-x-6 gap-y-5 xl:grid-cols-3">
             <FactTile :icon="GitBranch" label="Workflow"><RouterLink :to="{ name: 'workflow-detail', params: { workflowId: snapshot.workflow_id }, query: { version: snapshot.version } }" class="text-primary hover:underline">{{ snapshot.workflow_name || 'Open the workflow' }}</RouterLink><span class="block text-xs font-normal text-muted-foreground">Version {{ snapshot.version }}</span></FactTile>
-            <FactTile v-if="outputFolder" :icon="FolderOutput" label="Results"><RouterLink :to="outputFolder.to" class="block truncate font-mono text-[13px] text-primary hover:underline" :title="outputFolder.text" data-output-folder>{{ truncateMiddle(outputFolder.text, 8, 10) }}</RouterLink></FactTile>
+            <FactTile v-if="outputFolder" :icon="FolderOutput" label="Results" class="max-sm:order-last max-sm:col-span-2"><RouterLink :to="outputFolder.to" class="block truncate font-mono text-xs leading-[22px] text-primary hover:underline" :title="outputFolder.text" data-output-folder>{{ truncateMiddle(outputFolder.text, 11, 12) }}</RouterLink></FactTile>
             <FactTile :icon="MapPin" label="Node">
               <span class="flex flex-wrap items-center gap-1.5">
                 <span v-if="local">This computer</span>
                 <template v-else>
-                  <NodeLabel v-for="id in nodes" :key="id" :node-id="id" class="*:text-[15px]" data-placement-node />
+                  <NodeLabel v-for="id in nodes" :key="id" :node-id="id" class="*:text-[15px] max-sm:[&_.truncate]:whitespace-normal" data-placement-node />
                   <span v-if="!nodes.length" class="font-normal text-muted-foreground">Not placed yet</span>
                   <Badge v-if="plan" variant="outline" size="sm">{{ VERDICT_LABEL[plan.verdict] }}</Badge>
                 </template>
               </span>
             </FactTile>
             <FactTile v-if="snapshot.created_at" :icon="CalendarDays" label="Started"><span :title="formatDateTime(snapshot.created_at)">{{ relativeTime(snapshot.created_at) }}</span></FactTile>
-            <FactTile v-if="duration" :icon="Clock" :label="active ? 'Elapsed' : 'Took'"><span class="tabular-nums">{{ duration }}</span></FactTile>
-            <FactTile :icon="FileJson2" label="Provenance">
+            <FactTile v-if="duration" :icon="Clock" :label="active ? 'Elapsed' : 'Duration'"><span class="tabular-nums">{{ duration }}</span></FactTile>
+            <FactTile :icon="FileJson2" label="Provenance" class="max-sm:order-last max-sm:col-span-2">
               <RouterLink v-if="snapshot.provenance?.document_id" :to="{ name: 'dataset', params: { id: snapshot.provenance.document_id } }" class="text-primary hover:underline">Provenance dataset</RouterLink>
               <span v-else class="font-normal text-muted-foreground">{{ snapshot.local_only ? 'Kept on this computer' : active ? 'Pending' : 'Not written yet' }}</span>
             </FactTile>
@@ -372,9 +373,9 @@ async function publish() {
         <Notice v-if="snapshot.error" tone="error">
           <Button v-if="failedStep" variant="outline" size="sm" class="float-right ml-4 text-foreground" @click="expand(failedStep)"><ScrollText class="size-3.5" /> View failed task</Button>
           <p class="font-medium">{{ snapshot.error.replace(/^./, (first) => first.toUpperCase()) }}</p>
-          <p v-if="resumable" class="mt-0.5 text-muted-foreground" data-resume-hint>Resume reruns only unfinished steps.</p>
+          <p v-if="resumable" class="mt-0.5 text-muted-foreground" data-resume-hint>{{ RESUME_HINT }}</p>
         </Notice>
-        <p v-else-if="resumable" class="text-xs text-muted-foreground" data-resume-hint>Resume reruns only unfinished steps.</p>
+        <p v-else-if="resumable" class="text-xs text-muted-foreground" data-resume-hint>{{ RESUME_HINT }}</p>
 
         <Notice v-if="snapshot.local_only" tone="info" class="flex flex-wrap items-center gap-2">
           <span class="flex-1">Run and results stored locally only</span>
@@ -538,10 +539,10 @@ async function publish() {
       @update:open="(open: boolean) => (deleting = open)"
       @confirm="confirmDelete"
     />
-    <DetailDialog :open="publishing" fit @update:open="(open: boolean) => (publishing = open)">
+    <DetailDialog :open="publishing" fit content-class="max-w-2xl" @update:open="(open: boolean) => (publishing = open)">
       <template #header>
-        <DialogTitle :icon="Upload" class="font-sans tracking-normal text-base font-semibold text-foreground">Publish results to group</DialogTitle>
-        <DialogDescription class="mt-0.5 text-xs text-muted-foreground">Copies the outputs into a realm bucket and writes the run crate there.</DialogDescription>
+        <DialogTitle :icon="Upload">Publish results to group</DialogTitle>
+        <DialogDescription>Copies the outputs into a realm bucket and writes the run crate there.</DialogDescription>
       </template>
       <div class="space-y-3">
         <div v-if="publishTarget" class="flex flex-wrap items-center gap-2 text-xs">

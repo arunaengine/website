@@ -153,12 +153,6 @@ export function pathSegments(data: TimeSpent): PathSegment[] {
   return segments.filter((segment) => segment.time > 0)
 }
 
-export function segmentTotals(segments: readonly PathSegment[]): Record<SegmentKind, number> {
-  const totals: Record<SegmentKind, number> = { ran: 0, waited: 0, between: 0 }
-  for (const segment of segments) totals[segment.kind] += segment.time
-  return totals
-}
-
 /** Each part placed on one bar; the bar is the run, or the parts when they add up to more. */
 export function scaleSegments(segments: readonly PathSegment[], length: number): ScaledSegment[] {
   const sum = segments.reduce((total, segment) => total + segment.time, 0)
@@ -189,7 +183,7 @@ export function timeTiles(data: TimeSpent): { length: number; ran: number; paral
 export type StepOrder = 'ran' | 'cpu' | 'memory' | 'io'
 
 export const STEP_ORDERS: ReadonlyArray<{ value: StepOrder; label: string }> = [
-  { value: 'ran', label: 'Ran the longest' },
+  { value: 'ran', label: 'Longest first' },
   { value: 'cpu', label: 'Most CPU time' },
   { value: 'memory', label: 'Most memory' },
   { value: 'io', label: 'Most read and written' },
@@ -202,6 +196,24 @@ export function stepValue(step: StepTime, order: StepOrder): number | null {
   if (order === 'memory') return step.memoryPeak
   if (step.readBytes === null && step.writeBytes === null && step.stagedBytes === null) return null
   return (step.readBytes ?? 0) + (step.writeBytes ?? 0) + (step.stagedBytes ?? 0)
+}
+
+/** What a step may report besides its time, in the order of the table. */
+export const RESOURCES = [
+  { key: 'cpuMs', label: 'CPU time' },
+  { key: 'memoryPeak', label: 'Peak memory' },
+  { key: 'readBytes', label: 'Read' },
+  { key: 'writeBytes', label: 'Written' },
+  { key: 'stagedBytes', label: 'Staged' },
+] as const satisfies ReadonlyArray<{ key: keyof StepTime; label: string }>
+
+/** The resources at least one step reports, and the line that names what no step does; null when all are there. */
+export function reportedResources(steps: readonly StepTime[]): { shown: Array<(typeof RESOURCES)[number]>; missing: string | null } {
+  const shown = RESOURCES.filter((entry) => steps.some((step) => step[entry.key] !== null))
+  const rest = RESOURCES.filter((entry) => !shown.includes(entry)).map((entry) => entry.label)
+  if (!rest.length) return { shown, missing: null }
+  if (!shown.length) return { shown, missing: 'Resource use not reported' }
+  return { shown, missing: `${rest.length > 1 ? `${rest.slice(0, -1).join(', ')} and ${rest.at(-1)}` : rest[0]} not reported` }
 }
 
 /** The steps with a figure above zero, the largest first. */

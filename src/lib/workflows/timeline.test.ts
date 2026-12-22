@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { WorkflowTask } from '@/lib/api/workflows'
-import { pathSegments, readTimeSpent, scaleSegments, segmentTotals, sortSteps, stepsFromTasks, stepValue, taskBars, timeTiles } from './timeline'
+import { pathSegments, readTimeSpent, reportedResources, scaleSegments, sortSteps, stepsFromTasks, stepValue, taskBars, timeTiles } from './timeline'
 
 const FACET = {
   run: 'R1',
@@ -51,7 +51,6 @@ describe('the time facet of a run', () => {
       ['between', 50],
       ['between', 300],
     ])
-    expect(segmentTotals(segments)).toEqual({ ran: 7_000, waited: 200, between: 950 })
   })
 
   it('names a reused task as from elsewhere and a run without a path has only its start', () => {
@@ -121,5 +120,19 @@ describe('steps and bars from a task list', () => {
     expect(placed.bars.map((bar) => bar.task.task_id)).toEqual(['c', 'e', 'a', 'b'])
     expect(placed.bars[2]).toMatchObject({ offset: 0.25, width: 0.75 })
     expect(taskBars([task('x', 'x', 1, null)])).toBeNull()
+  })
+})
+
+describe('the resources a step reports', () => {
+  const step = (extra: Partial<ReturnType<typeof stepsFromTasks>[number]> = {}) => ({ step: 'align', tasks: 1, ran: 1_000, waited: 0, cpuMs: null, memoryPeak: null, readBytes: null, writeBytes: null, stagedBytes: null, ...extra })
+
+  it('says once that none is reported', () => {
+    expect(reportedResources([step(), step()])).toEqual({ shown: [], missing: 'Resource use not reported' })
+  })
+
+  it('keeps a column that one step fills and names the others', () => {
+    const found = reportedResources([step({ cpuMs: 5 }), step({ memoryPeak: 0, readBytes: 1, writeBytes: 2 })])
+    expect(found.shown.map((entry) => entry.label)).toEqual(['CPU time', 'Peak memory', 'Read', 'Written'])
+    expect(found.missing).toBe('Staged not reported')
   })
 })
