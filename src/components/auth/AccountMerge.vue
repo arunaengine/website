@@ -19,6 +19,7 @@ import { portalConfig } from '@/lib/config'
 import { truncateMiddle } from '@/lib/utils'
 import {
   ArrowRight,
+  ChevronRight,
   CircleCheck,
   IdCard,
   KeyRound,
@@ -118,13 +119,11 @@ function close(value: boolean) {
 
 <template>
   <div class="border-t border-border-subtle first:border-t-0">
-    <div class="flex min-h-14 items-center gap-3 px-5 py-3">
+    <button type="button" class="flex min-h-14 w-full items-center gap-3 px-5 py-3 text-left text-sm font-medium text-foreground transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring" :disabled="open" @click="add">
       <IconTile :icon="UserPlus" size="sm" />
-      <div class="min-w-0 flex-1">
-        <div class="text-sm font-medium text-foreground">Another account</div>
-      </div>
-      <Button size="sm" variant="outline" :disabled="open" @click="add">Link account</Button>
-    </div>
+      <span class="min-w-0 flex-1">Link another account</span>
+      <ChevronRight class="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+    </button>
     <div v-if="merged.length" class="border-t border-border-subtle px-5 py-3">
       <div class="type-label">Merged accounts</div>
       <ul class="mt-1 space-y-1">

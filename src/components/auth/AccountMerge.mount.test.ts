@@ -93,7 +93,7 @@ describe('adding another account', () => {
     const { root, app } = await render()
     expect(content(root)).toContain('Merged accounts')
     expect(content(root)).toContain('b0@R')
-    await click(button(root, 'Link account'))
+    await click(button(root, 'Link another account'))
     expect(actions.start).toHaveBeenCalledTimes(1)
     app.unmount()
   })
@@ -109,7 +109,7 @@ describe('adding another account', () => {
   it('asks for the login of the other account when logins are configured', async () => {
     config = LOGINS
     const { root, app } = await render()
-    await click(button(root, 'Link account'))
+    await click(button(root, 'Link another account'))
     expect(actions.choose).toHaveBeenCalledTimes(1)
     expect(actions.start).not.toHaveBeenCalled()
     step.value = 'choose'
