@@ -945,7 +945,7 @@ describe('realm nodes in the overview', () => {
     const run = (state: string) => ({ task: { id: state + Math.random(), state }, nodeId: null })
     recentRunList.value = [run('COMPLETE'), run('COMPLETE'), run('EXECUTOR_ERROR')]
     // The card counts what the list below it shows.
-    expect(await renderedText()).toContain('Runs 3 2 completed 1 ended otherwise')
+    expect(await renderedText()).toContain('Tool runs 3 2 completed 1 ended otherwise')
 
     runningRuns.value = { count: 1, atLeast: true }
     expect(await renderedText()).toContain('Run records 3 at least 1 run in progress')

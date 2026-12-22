@@ -50,13 +50,13 @@ describe('recent runs', () => {
     expect(String(name.props.class)).toContain('line-clamp-2')
     const where = element(rows[1], (node) => node.tag === 'a' && content(node).includes('Giessen storage 1'))
     expect(JSON.parse(String(where.props['data-to']))).toEqual({ name: 'node', params: { nodeId: 'store-1' } })
-    expect(content(mounted.root)).toContain('Recent runs')
+    expect(content(mounted.root)).toContain('Recent tool runs')
     expect(content(mounted.root)).toContain('All runs')
     mounted.app.unmount()
   })
 
   it('says so while reading, when the read failed, and when there are none', async () => {
-    for (const [state, text] of [['loading', 'Loading'], ['failed', 'could not be read'], ['ready', 'No runs']] as const) {
+    for (const [state, text] of [['loading', 'Loading'], ['failed', 'could not be read'], ['ready', 'No tool runs']] as const) {
       const mounted = await mountApp(RecentRunsCard, { props: { runs: [], state } })
       expect(content(mounted.root)).toContain(text)
       mounted.app.unmount()

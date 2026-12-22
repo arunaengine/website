@@ -21,7 +21,7 @@ import Notice from '@/components/ui/Notice.vue'
 import type { RealmView } from '@/composables/aruna/realm'
 import type { RealmNodeInfo } from '@/lib/api'
 import { givenName, nodeOnline } from '@/components/nodes/node-display'
-import { Activity, FileJson2, Files, Gauge, HardDrive, Network, Plus, Users, Workflow } from '@lucide/vue'
+import { Activity, FileJson2, Files, Gauge, HardDrive, Network, Plus, Users, Workflow, Wrench } from '@lucide/vue'
 import { RouterLink, useRouter } from 'vue-router'
 import { computed, defineAsyncComponent, onUnmounted, ref, watch } from 'vue'
 import { useAruna } from '@/composables/useAruna'
@@ -383,11 +383,11 @@ const pageDescription = computed(() => (currentUser.value || authPending.value ?
             <Skeleton v-if="groupsUsage.pending" class="h-[132px] rounded-xl" />
             <OverviewCell
               v-else-if="runCounts"
-              label="Runs"
-              :icon="Workflow"
+              label="Tool runs"
+              :icon="Wrench"
               :parts="runCounts.parts"
               :to="{ name: 'compute', query: { tab: 'monitor' }, hash: '#monitor-runs' }"
-              info="The runs you can see, those of the last days first."
+              info="Your own runs of a tool. Monitor also counts the workflow runs of a group."
             >
               <template #value>{{ formatCount(runCounts.total) }}</template>
               <span v-for="part in runCounts.parts.filter((entry) => entry.value)" :key="part.label"><b>{{ formatCount(part.value) }}</b> {{ part.label }}</span>

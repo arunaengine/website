@@ -210,7 +210,7 @@ describe('group purpose counts', () => {
     const text = content(mounted.root)
 
     expect(text).toContain('Research group')
-    expect(text).toContain('Files 2 Bucket 1 Dataset 1 Runs 3')
+    expect(text).toContain('Files 2 Bucket 1 Dataset 1 Run records 3')
   })
 
   it('keeps a count of zero in its column of a card', async () => {
@@ -219,7 +219,7 @@ describe('group purpose counts', () => {
     const mounted = mountCards()
 
     await flush()
-    expect(content(mounted.root)).toContain('Files 2 Bucket 1 Datasets 0 Runs 0')
+    expect(content(mounted.root)).toContain('Files 2 Bucket 1 Datasets 0 Run records 0')
   })
 
   it('shows the member count and your role on each Groups page card', async () => {
@@ -281,7 +281,7 @@ describe('group purpose counts', () => {
     const text = content(mounted.root)
 
     expect(text).toMatch(/Datasets Unknown/)
-    expect(text).toMatch(/Runs 12/)
+    expect(text).toMatch(/Run records 12/)
     expect(text).not.toContain('~12')
   })
 

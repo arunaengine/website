@@ -39,7 +39,7 @@ const starts = computed<Start[]>(() => [
   ...(tutorial && shown('compute')
     ? [{ title: 'Run an analysis', icon: Workflow, tone: 'indigo' as const, to: { name: 'compute', query: { tab: 'catalog' } } }]
     : []),
-  { title: 'Work in a group', icon: Users, tone: 'navy', to: { name: 'groups' } },
+  { title: 'Groups', icon: Users, tone: 'navy', to: { name: 'groups' } },
 ])
 </script>
 

@@ -56,7 +56,7 @@ function counts(entry: GroupUsageEntry) {
     { key: 'objects', value: known(entry.objects), label: word(entry.objects, 'file', 'files'), short: word(entry.objects, 'File', 'Files') },
     { key: 'buckets', value: buckets.text, label: word(buckets.count, 'bucket', 'buckets'), short: word(buckets.count, 'Bucket', 'Buckets') },
     { key: 'datasets', value: known(entry.datasetCount), label: word(entry.datasetCount, 'dataset', 'datasets'), short: word(entry.datasetCount, 'Dataset', 'Datasets') },
-    { key: 'runs', value: known(entry.processRunCount), label: word(entry.processRunCount, 'run record', 'run records'), short: word(entry.processRunCount, 'Run', 'Runs') },
+    { key: 'runs', value: known(entry.processRunCount), label: word(entry.processRunCount, 'run record', 'run records'), short: word(entry.processRunCount, 'Run record', 'Run records') },
   ]
 }
 

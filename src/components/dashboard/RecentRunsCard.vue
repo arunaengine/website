@@ -3,7 +3,7 @@
 // any other state, the name as a link and a line of facts: tool, node, how long it took and when.
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
-import { CircleCheck, Plus, Workflow } from '@lucide/vue'
+import { CircleCheck, Plus, Wrench } from '@lucide/vue'
 import Button from '@/components/ui/Button.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import IconTile from '@/components/ui/IconTile.vue'
@@ -39,7 +39,7 @@ const stateLabel = (run: RecentRun) => TES_STATE_META[run.task.state ?? 'UNKNOWN
 
 <template>
   <section class="flex flex-col" aria-labelledby="recent-runs-heading">
-    <SectionHeading id="recent-runs-heading" title="Recent runs" :icon="Workflow">
+    <SectionHeading id="recent-runs-heading" title="Recent tool runs" :icon="Wrench">
       <template #actions>
         <slot name="actions">
           <Button variant="outline" size="sm" as-child><RouterLink :to="{ name: 'compute', query: { tab: 'monitor' }, hash: '#monitor-runs' }">All runs</RouterLink></Button>
@@ -49,10 +49,10 @@ const stateLabel = (run: RecentRun) => TES_STATE_META[run.task.state ?? 'UNKNOWN
     <div class="surface flex flex-1 flex-col overflow-hidden">
       <p v-if="state === 'loading' || state === 'idle'" class="px-5 py-4 text-xs text-muted-foreground">Loading…</p>
       <p v-else-if="state === 'failed'" class="px-5 py-4 text-xs text-muted-foreground">Your runs could not be read right now.</p>
-      <EmptyState v-else-if="!shown.length" compact bare :icon="Workflow" :title="local ? 'No local runs' : 'No runs'" />
+      <EmptyState v-else-if="!shown.length" compact bare :icon="Wrench" :title="local ? 'No local tool runs' : 'No tool runs'" />
       <ul v-else class="divide-y divide-border-subtle">
         <li v-for="run in shown" :key="run.task.id" class="flex items-center gap-3 px-4 py-3 hover:bg-muted/40 sm:px-5">
-          <IconTile :icon="Workflow" size="sm" class="self-start" />
+          <IconTile :icon="Wrench" size="sm" class="self-start" />
           <div class="min-w-0 flex-1">
             <RouterLink
               v-if="run.task.id"
