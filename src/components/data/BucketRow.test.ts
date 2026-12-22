@@ -24,6 +24,7 @@ const BucketRow = compileClientComponent(new URL('./BucketRow.vue', import.meta.
   '@/components/storage/BucketJobLabel.vue': moduleDefault(Label),
   '@/components/ui/Tooltip.vue': moduleDefault(TooltipStub),
   '@/components/ui/Popover.vue': moduleDefault(PopoverStub),
+  '@/components/ui/Skeleton.vue': moduleDefault(defineComponent(() => () => h('i', { 'data-reading': true }))),
   '@/composables/useRealmNodes': { useRealmNodes: () => ({ displayName: (id: string) => id }) },
 })
 
@@ -115,6 +116,18 @@ describe('BucketRow lines and marks', () => {
     expect(marks(root)).toEqual(['Public'])
     expect(content(root)).toContain('Everyone can read this bucket')
     expect(marks(await mount({ nodeId: 'node-2' }))).toEqual([])
+  })
+
+  it('shows node, files and size in columns, and an unanswered or silent node as such', async () => {
+    const columns = { share: 0.5, reading: false }
+    const root = await mount({ parts: { files: '16', stored: '50.2 MiB', referenced: '2 GiB' }, place: 'Giessen storage 1', columns })
+    for (const text of ['Giessen storage 1', '16', '50.2 MiB', '2 GiB referenced']) expect(content(root)).toContain(text)
+    expect(content(root)).not.toContain('16 files')
+    expect(content(await mount({ place: 'Giessen storage 1', columns }))).toContain('Unknown')
+    const reading = await mount({ place: 'Giessen storage 1', columns: { share: 0, reading: true } })
+    expect(content(reading)).not.toContain('Unknown')
+    expect(nodes(reading).some((node) => node.props['data-reading'])).toBe(true)
+    expect(content(await mount({ table: true, columns }))).toContain('Tables')
   })
 
   it('keeps the pin with the row actions, always visible', async () => {

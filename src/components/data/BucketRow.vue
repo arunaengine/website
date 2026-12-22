@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import BucketJobLabel from '@/components/storage/BucketJobLabel.vue'
+import IconTile from '@/components/ui/IconTile.vue'
 import Popover from '@/components/ui/Popover.vue'
+import Skeleton from '@/components/ui/Skeleton.vue'
 import Tooltip from '@/components/ui/Tooltip.vue'
 import { spaced } from '@/lib/utils'
 import { useRealmNodes } from '@/composables/useRealmNodes'
@@ -11,10 +13,16 @@ import { computed, onMounted, ref, watch, type Component } from 'vue'
 import { RouterLink } from 'vue-router'
 import { splitName } from '@/lib/objectListing'
 
+/** What the columns show: the size against the largest bucket, and whether its node still counts. */
+export interface BucketColumns {
+  share: number
+  reading: boolean
+}
+
 // One shared row for every bucket list (the Data view, the bucket search, the databases): the kind
 // icon, the name, a description line and the files and size. Where the bucket lives and its syncs
 // are small icons at the right: a tooltip on hover and focus, a popover with node links on a click
-// or tap. The name button covers the row; the pin shows on hover or focus, a long press pins.
+// or tap. The name button covers the row; the pin stays visible, a long press pins.
 const props = withDefaults(
   defineProps<{
     bucket: string
@@ -61,6 +69,8 @@ const props = withDefaults(
     linkedTo?: string | null
     /** A public role lets everyone read the whole bucket. */
     isPublic?: boolean
+    /** A row of the full-width list: node, files and size in the columns of the list's grid. */
+    columns?: BucketColumns | null
   }>(),
   {
     nodeId: null,
@@ -85,6 +95,7 @@ const props = withDefaults(
     placeTitle: null,
     placeNode: null,
     isPublic: false,
+    columns: null,
   },
 )
 
@@ -128,6 +139,11 @@ const marks = computed<Mark[]>(() => {
     list.push({ id: 'spread', icon: Network, tooltip: `Spread over ${props.nodeCount} nodes`, heading: 'Spread over', links: [], note: `${props.nodeCount} nodes` })
   }
   return list
+})
+const kindIcon = computed(() => (props.table ? Table2 : props.database ? Database : Package))
+const nodeCell = computed(() => {
+  const count = props.nodes.length || props.nodeCount
+  return count > 1 ? `${count}\u00a0nodes` : placeName.value ?? (props.nodes[0] ? realmNodes.displayName(props.nodes[0]) : '')
 })
 // The one node of an ordinary bucket ends its line of facts.
 const placeName = computed(() => (props.nodes.length || props.nodeCount ? null : props.place ?? (props.nodeId ? realmNodes.displayName(props.nodeId) : null)))
@@ -175,15 +191,16 @@ function onClick() {
 <template>
   <div
     ref="rowEl"
-    class="group relative grid grid-cols-[auto_minmax(0,1fr)_auto_auto] items-start gap-x-2.5 rounded-lg py-2.5 pl-2.5 pr-1.5 mx-1.5 hover:bg-muted/60 has-[:focus-visible]:bg-muted/60"
-    :class="[active ? 'bg-chosen' : '', highlighted && !active ? 'bg-muted/60' : '']"
+    class="group relative grid rounded-lg hover:bg-muted/60 has-[:focus-visible]:bg-muted/60"
+    :class="[columns ? 'col-span-full mx-2 grid-cols-subgrid items-center px-3 py-2' : 'mx-1.5 grid-cols-[auto_minmax(0,1fr)_auto_auto] items-start gap-x-2.5 py-2.5 pl-2.5 pr-1.5', active ? 'bg-chosen' : '', highlighted && !active ? 'bg-muted/60' : '']"
     @pointerdown="onPointerdown"
     @pointerup="endPress"
     @pointerleave="endPress"
     @pointercancel="endPress"
     @contextmenu="pressed && $event.preventDefault()"
   >
-    <Table2 v-if="table" class="mt-0.5 h-4 w-4 shrink-0 text-primary" role="img" aria-label="Table bucket" />
+    <IconTile v-if="columns" :icon="kindIcon" size="sm" />
+    <Table2 v-else-if="table" class="mt-0.5 h-4 w-4 shrink-0 text-primary" role="img" aria-label="Table bucket" />
     <component :is="database ? Database : Package" v-else class="mt-0.5 h-4 w-4 shrink-0" :class="database || active ? 'text-primary' : 'text-primary/80'" aria-hidden="true" />
     <div class="min-w-0 flex-1">
       <div class="flex min-w-0 items-center gap-1.5">
@@ -192,8 +209,8 @@ function onClick() {
             type="button"
             :role="option ? 'option' : undefined"
             :aria-selected="option ? highlighted : undefined"
-            class="flex min-w-0 text-left text-[13px] leading-5 text-foreground outline-none after:absolute after:inset-0 after:content-['']"
-            :class="active ? 'font-medium' : ''"
+            class="flex min-w-0 text-left leading-5 text-foreground outline-none after:absolute after:inset-0 after:content-['']"
+            :class="[columns ? 'text-sm font-medium' : 'text-[13px]', active ? 'font-medium' : '']"
             @mousedown="onMousedown"
             @click="onClick"
           ><span class="truncate">{{ nameParts[0] }}</span><span class="shrink-0 whitespace-nowrap">{{ nameParts[1] }}</span></button>
@@ -204,8 +221,8 @@ function onClick() {
           type="button"
           :role="option ? 'option' : undefined"
           :aria-selected="option ? highlighted : undefined"
-          class="flex min-w-0 text-left text-[13px] leading-5 text-foreground outline-none after:absolute after:inset-0 after:content-['']"
-          :class="active ? 'font-medium' : ''"
+          class="flex min-w-0 text-left leading-5 text-foreground outline-none after:absolute after:inset-0 after:content-['']"
+          :class="[columns ? 'text-sm font-medium' : 'text-[13px]', active ? 'font-medium' : '']"
           @mousedown="onMousedown"
           @click="onClick"
         ><span class="truncate">{{ nameParts[0] }}</span><span class="shrink-0 whitespace-nowrap">{{ nameParts[1] }}</span></button>
@@ -217,7 +234,7 @@ function onClick() {
         />
       </div>
       <p v-if="subtitle" class="truncate text-xs text-muted-foreground">{{ subtitle }}</p>
-      <p v-if="!parts && facts" class="text-xs tabular-nums text-muted-foreground">{{ facts }}</p>
+      <p v-if="!parts && facts && !columns" class="text-xs tabular-nums text-muted-foreground">{{ facts }}</p>
     </div>
     <div class="relative flex shrink-0 items-center gap-0.5">
       <Popover v-for="mark in marks" :key="mark.id" :tooltip="mark.tooltip" align="end">
@@ -241,7 +258,20 @@ function onClick() {
         </template>
       </Popover>
     </div>
-    <div v-if="$slots.link || $slots.actions || $slots.handle || pinnable" class="relative flex shrink-0 items-center gap-0.5">
+    <template v-if="columns">
+      <span class="truncate text-[13px] text-muted-foreground" :title="placeTitle ?? undefined">{{ nodeCell }}</span>
+      <Skeleton v-if="columns.reading && !table" class="ml-auto h-3.5 w-10" />
+      <span v-else class="text-right text-[13px] tabular-nums text-muted-foreground">{{ table ? 'Tables' : parts?.files ?? 'Unknown' }}</span>
+      <span class="h-2 overflow-hidden rounded-full" :class="table ? 'invisible' : 'bg-muted'" aria-hidden="true">
+        <span v-if="columns.share > 0" class="block h-full min-w-1.5 rounded-full bg-mark-royal" :style="{ width: `${columns.share * 100}%` }" />
+      </span>
+      <Skeleton v-if="columns.reading && !table" class="h-3.5 w-14" />
+      <span v-else class="whitespace-nowrap text-[13px] tabular-nums text-foreground">
+        <template v-if="!table">{{ parts ? parts.stored ?? parts.referenced : 'Unknown' }}</template>
+        <span v-if="!table && parts?.referenced" class="block text-xs text-muted-foreground">{{ parts.stored ? `${parts.referenced} referenced` : 'Referenced' }}</span>
+      </span>
+    </template>
+    <div v-if="$slots.link || $slots.actions || $slots.handle || $slots.menu || pinnable" class="relative flex shrink-0 items-center gap-0.5" :class="columns ? 'justify-end' : ''">
       <slot v-if="!linkedTo" name="link" />
       <slot name="actions" />
       <button
@@ -257,7 +287,8 @@ function onClick() {
         <Pin class="h-3.5 w-3.5" :fill="pinned ? 'currentColor' : 'none'" />
       </button>
       <slot name="handle" />
+      <slot name="menu" />
     </div>
-    <p v-if="parts || placeName" class="min-w-0 truncate [grid-column:2/-1] text-xs tabular-nums text-muted-foreground" :title="placeTitle ?? undefined">{{ line }}</p>
+    <p v-if="!columns && (parts || placeName)" class="min-w-0 truncate [grid-column:2/-1] text-xs tabular-nums text-muted-foreground" :title="placeTitle ?? undefined">{{ line }}</p>
   </div>
 </template>
