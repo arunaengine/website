@@ -389,7 +389,7 @@ describe('the live run page', () => {
     mounted.app.unmount()
   })
 
-  it('says a task ran only when its state says so', async () => {
+  it('says whether a result was reused only when its state says so', async () => {
     fake.tasks.value = [
       { task_id: 't1', step: 'align', state: 'succeeded' },
       { task_id: 't2', step: 'count', state: 'queued' },
@@ -401,7 +401,7 @@ describe('the live run page', () => {
     await flush()
 
     const cells = nodes(mounted.root).filter((node) => node.tag === 'tr' && typeof node.props.onClick === 'function').map((row) => nodes(row).filter((node) => node.tag === 'td').at(-1)!)
-    expect(cells.map((cell) => content(cell).trim())).toEqual(['Ran', '-', 'From cache', 'Ran', 'Unknown'])
+    expect(cells.map((cell) => content(cell).trim())).toEqual(['No', '-', 'Yes', 'No', 'Unknown'])
     expect(content(mounted.root)).toContain('Not started')
     fake.tasks.value = []
     mounted.app.unmount()

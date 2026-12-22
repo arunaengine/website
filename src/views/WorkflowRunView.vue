@@ -262,7 +262,7 @@ const taskTime = (task: WorkflowTask) => {
 // A task that never started says so; one that ran without a word on the cache stays unknown.
 const waitingTask = (task: WorkflowTask) => !task.started_at && ['queued', 'planning', 'cancelled'].includes(task.state ?? '')
 const startedText = (task: WorkflowTask) => (task.started_at ? relativeTime(task.started_at) : waitingTask(task) ? 'Not started' : 'Unknown')
-const cacheText = (task: WorkflowTask) => (task.cached ? 'From cache' : task.state === 'succeeded' || (task.started_at && task.cached === false) ? 'Ran' : task.state === 'running' ? 'Running' : waitingTask(task) ? '-' : 'Unknown')
+const cacheText = (task: WorkflowTask) => (task.cached ? 'Yes' : task.state === 'succeeded' || task.state === 'running' || (task.started_at && task.cached === false) ? 'No' : waitingTask(task) ? '-' : 'Unknown')
 
 // ── Outputs and inputs ───────────────────────────────────────────────────────
 
@@ -449,7 +449,7 @@ async function publish() {
                       <th class="hidden text-right sm:table-cell">Started</th>
                       <th class="pl-8 max-sm:hidden" colspan="2">Duration</th>
                       <th class="num pr-5 sm:hidden">Duration</th>
-                      <th class="pr-5 max-sm:hidden">Cache</th>
+                      <th class="pr-5 max-sm:hidden" title="Whether the result came from an earlier run">Reused</th>
                     </tr>
                   </thead>
                   <tbody>
