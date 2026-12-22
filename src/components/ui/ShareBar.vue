@@ -30,11 +30,11 @@ const shown = computed(() => props.parts.filter((part) => part.value > 0))
 </script>
 
 <template>
-  <div class="flex h-1.5 w-full gap-0.5 overflow-hidden rounded-full" :class="shown.length ? '' : 'bg-muted'" aria-hidden="true">
+  <div class="flex h-1.5 gap-[3px] px-0.5" :class="shown.length ? '' : 'bar-cut mx-0.5 bg-muted'" aria-hidden="true">
     <span
       v-for="part in shown"
       :key="part.label"
-      class="h-full min-w-1 rounded-full"
+      class="bar-cut h-full min-w-1"
       :class="FILLS[part.tone]"
       :style="{ flexGrow: part.value, flexBasis: 0 }"
       :title="`${part.label}: ${part.text ?? part.value}`"

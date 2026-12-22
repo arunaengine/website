@@ -1,14 +1,14 @@
 <script setup lang="ts">
 import { DialogTitle } from 'radix-vue'
 import { computed, type Component } from 'vue'
-import { iconTone } from '@/lib/iconTone'
+import LogoTile from '@/components/ui/LogoTile.vue'
 import { cn } from '@/lib/utils'
 
-/** `icon` leads the title in a tile of its color, red with `danger` for what cannot be taken back. */
+/** `icon` leads the title in the tile of a page, red with `danger` for what cannot be taken back. */
 const props = defineProps<{ class?: string; icon?: Component; danger?: boolean }>()
-const classes = computed(() => cn('dialog-title font-display text-lg font-semibold leading-6 tracking-tight', props.class))
+const classes = computed(() => cn('dialog-title font-display text-lg font-medium leading-6 text-title', props.class))
 </script>
 
 <template>
-  <DialogTitle :class="classes" :data-danger="danger || undefined" :data-tone="(!danger && icon && (iconTone(icon) ?? 'navy')) || undefined"><component :is="icon" v-if="icon" aria-hidden="true" /><slot /></DialogTitle>
+  <DialogTitle :class="classes"><LogoTile v-if="icon" class="dialog-tile" :tone="danger ? 'failed' : 'neutral'"><component :is="icon" class="size-5" aria-hidden="true" /></LogoTile><slot /></DialogTitle>
 </template>

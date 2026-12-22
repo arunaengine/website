@@ -1,7 +1,8 @@
 <script setup lang="ts">
-// An icon in a tinted square, as stat cards, rows and headings lead with it. The icon decides the
-// color (lib/iconTone.ts); a caller passes a tone only for a state or when the subject is another.
+// An icon in a quiet tile, as stat cards, rows and headings lead with it; the largest size is the
+// tile of a page (LogoTile). A caller passes a tone only for a state.
 import { computed, type Component } from 'vue'
+import LogoTile, { type LogoTone } from '@/components/ui/LogoTile.vue'
 import { iconTone } from '@/lib/iconTone'
 
 export type TileTone = 'royal' | 'aqua' | 'indigo' | 'navy' | 'running' | 'ok' | 'warn' | 'failed' | 'muted' | 'plain'
@@ -23,15 +24,19 @@ const SIZES: Record<TileSize, { box: string; icon: string }> = {
   xs: { box: 'size-7 rounded-lg', icon: 'size-4' },
   sm: { box: 'size-8 rounded-lg', icon: 'size-4' },
   lg: { box: 'size-10 rounded-[10px]', icon: 'size-5' },
-  xl: { box: 'size-11 rounded-xl sm:size-12', icon: 'size-5 sm:size-6' },
+  xl: { box: '', icon: 'size-5 sm:size-[22px]' },
 }
 
 const props = withDefaults(defineProps<{ icon: Component; tone?: TileTone; size?: TileSize }>(), { tone: undefined, size: 'lg' })
-const look = computed(() => TONES[props.tone ?? iconTone(props.icon) ?? 'navy'])
+const tone = computed(() => props.tone ?? iconTone(props.icon) ?? 'navy')
+const look = computed(() => TONES[tone.value])
+const STATES: readonly string[] = ['running', 'ok', 'warn', 'failed']
+const state = computed(() => (STATES.includes(tone.value) ? (tone.value as LogoTone) : 'neutral'))
 </script>
 
 <template>
-  <span class="grid shrink-0 place-items-center border" :class="[look, SIZES[size].box]" aria-hidden="true">
+  <LogoTile v-if="size === 'xl'" :tone="state"><component :is="icon" :class="SIZES.xl.icon" /></LogoTile>
+  <span v-else class="grid shrink-0 place-items-center border" :class="[look, SIZES[size].box]" aria-hidden="true">
     <component :is="icon" :class="SIZES[size].icon" />
   </span>
 </template>

@@ -1,15 +1,17 @@
 <script setup lang="ts">
-// One main fact inside a <dl>: its icon in a tinted tile, the label and the value beside it. Three
-// to five lead a card; what only experts read waits in TechnicalDetails.
-import type { Component } from 'vue'
-import IconTile, { type TileTone } from '@/components/ui/IconTile.vue'
+// One main fact inside a <dl>: its icon in a column of its own, the label and the value beside it.
+// Three to five lead a card; what only experts read waits in TechnicalDetails.
+import { computed, type Component } from 'vue'
 
-defineProps<{ icon: Component; label: string; tone?: TileTone }>()
+/** `tone` colors the icon for a state. */
+const props = defineProps<{ icon: Component; label: string; tone?: 'ok' | 'warn' | 'failed' | 'muted' }>()
+const COLORS = { ok: 'text-status-ok', warn: 'text-status-warn', failed: 'text-status-failed', muted: 'text-muted-foreground' }
+const color = computed(() => (props.tone ? COLORS[props.tone] : 'text-tone-navy'))
 </script>
 
 <template>
-  <div class="relative min-h-9 min-w-0 pl-11">
-    <dt class="type-label"><IconTile :icon="icon" :tone="tone" size="sm" class="absolute left-0 top-0.5" />{{ label }}</dt>
+  <div class="relative min-w-0 pl-8">
+    <dt class="type-label"><component :is="icon" class="absolute left-0 top-2.5 size-5" :class="color" aria-hidden="true" />{{ label }}</dt>
     <dd class="mt-0.5 min-w-0 text-[15px] font-medium leading-[22px] text-foreground"><slot /></dd>
   </div>
 </template>

@@ -43,10 +43,10 @@ export const PROFILE_OBLIGATION_LABELS: Record<ProfileObligation, { label: strin
   MAY: { label: 'Optional', help: 'Optional' },
 }
 
-// The words of the three levels in one hue: full for what is required, plain for advice, gray for the rest.
+// The words of the three levels: blue for what is required, plain for advice, gray for the rest.
 export const PROFILE_LEVEL_TEXT: Record<ProfileObligation, string> = {
-  MUST: 'font-medium text-tone-aqua',
-  SHOULD: 'text-tone-aqua',
+  MUST: 'font-medium text-primary',
+  SHOULD: 'text-foreground',
   MAY: 'text-muted-foreground',
 }
 

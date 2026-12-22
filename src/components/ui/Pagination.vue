@@ -45,7 +45,7 @@ function go(page: number) {
   <nav v-if="visible" class="flex flex-wrap items-center justify-center gap-1" aria-label="Pagination">
     <button
       type="button"
-      class="grid h-7 w-7 place-items-center rounded-md border border-border bg-background text-foreground/70 transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-40"
+      class="grid h-7 w-7 place-items-center rounded-md border border-border bg-control text-foreground/70 transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-40"
       :disabled="disabled || page <= 1"
       aria-label="Previous page"
       @click="go(page - 1)"
@@ -60,7 +60,7 @@ function go(page: number) {
         class="h-7 min-w-7 rounded-md border px-2 text-xs tabular-nums transition-colors disabled:cursor-not-allowed"
         :class="entry === page
           ? 'border-chosen-edge bg-chosen font-medium text-foreground'
-          : 'border-border bg-background text-foreground/70 hover:bg-muted disabled:opacity-40'"
+          : 'border-border bg-control text-foreground/70 hover:bg-muted disabled:opacity-40'"
         :disabled="disabled && entry !== page"
         :aria-current="entry === page ? 'page' : undefined"
         :aria-label="`Page ${entry}`"
@@ -71,7 +71,7 @@ function go(page: number) {
     </template>
     <button
       type="button"
-      class="grid h-7 w-7 place-items-center rounded-md border border-border bg-background text-foreground/70 transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-40"
+      class="grid h-7 w-7 place-items-center rounded-md border border-border bg-control text-foreground/70 transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-40"
       :disabled="disabled || !hasNext"
       aria-label="Next page"
       @click="go(page + 1)"

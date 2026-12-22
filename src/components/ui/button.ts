@@ -6,13 +6,13 @@ export const buttonVariants = cva(
     variants: {
       variant: {
         default:
-          'bg-aruna-royal bg-linear-to-b from-white/12 to-transparent text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_1px_3px_rgba(8,33,108,0.35)] hover:bg-[#2b4fa8] disabled:opacity-100 disabled:bg-muted disabled:bg-none disabled:text-muted-foreground disabled:shadow-[inset_0_0_0_1px_hsl(var(--border))] aria-disabled:bg-muted aria-disabled:bg-none aria-disabled:text-muted-foreground aria-disabled:shadow-[inset_0_0_0_1px_hsl(var(--border))] dark:hover:bg-[#476dcc] aria-disabled:hover:bg-muted',
+          'bg-aruna-royal text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_1px_3px_rgba(8,33,108,0.35)] hover:bg-[#2b4fa8] disabled:opacity-100 disabled:bg-muted disabled:text-muted-foreground disabled:shadow-[inset_0_0_0_1px_hsl(var(--border))] aria-disabled:bg-muted aria-disabled:text-muted-foreground aria-disabled:shadow-[inset_0_0_0_1px_hsl(var(--border))] dark:hover:bg-[#476dcc] aria-disabled:hover:bg-muted',
         solid:
           'bg-aruna-navy text-white shadow-sm hover:bg-aruna-navy/90 dark:bg-white dark:text-aruna-navy dark:hover:bg-white/90',
         destructive:
           'bg-[#c11f1f] text-white hover:bg-[#9e1a1a]',
         outline:
-          'border border-border bg-card text-foreground shadow-[var(--control-shadow)] hover:border-primary/40 hover:bg-accent hover:text-accent-foreground',
+          'border border-border bg-control text-foreground shadow-[var(--control-shadow)] hover:border-primary/40 hover:bg-accent hover:text-accent-foreground',
         secondary:
           'border border-border bg-secondary text-secondary-foreground shadow-sm hover:bg-accent hover:text-accent-foreground',
         ghost: 'hover:bg-accent hover:text-accent-foreground',

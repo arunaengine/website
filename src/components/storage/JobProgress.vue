@@ -65,7 +65,7 @@ function abort() {
     </div>
     <div
       v-if="job.total"
-      class="h-1.5 overflow-hidden rounded-full bg-muted"
+      class="bar-cut h-1.5 overflow-hidden bg-muted"
       role="progressbar"
       :aria-label="jobTitle(job)"
       :aria-valuetext="`${formatNumber(job.done)} of ${job.counted ? '' : 'at least '}${formatNumber(job.total)}`"

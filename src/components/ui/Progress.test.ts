@@ -12,7 +12,7 @@ async function bar(props: Record<string, number>) {
 
 describe('progress bar', () => {
   it('stays in the site colors when work completes', async () => {
-    expect(await bar({ value: 100 })).toContain('bg-aruna-gradient')
+    expect(await bar({ value: 100 })).toContain('bg-mark-royal')
   })
 
   it('warns only where a meter names its limits', async () => {

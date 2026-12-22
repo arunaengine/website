@@ -75,7 +75,7 @@ const tone = computed(() => {
     <!-- Only a quota gives the bar a meaning; without one the values above say it all. -->
     <div
       v-if="!unlimited"
-      :class="['relative w-full rounded-full bg-muted', compact ? 'h-1' : 'h-2']"
+      :class="['bar-cut relative w-full bg-muted', compact ? 'h-1' : 'h-2']"
       role="meter"
       :aria-label="label ?? 'Storage'"
       :aria-valuenow="used"
@@ -86,7 +86,7 @@ const tone = computed(() => {
       <span
         v-if="ceilingPct != null && ceilingPct > quotaPct"
         class="absolute inset-y-0"
-        :class="ceilingPct >= 100 ? 'rounded-r-full' : ''"
+       
         :style="{
           left: `${quotaPct}%`,
           width: `${ceilingPct - quotaPct}%`,
@@ -95,7 +95,7 @@ const tone = computed(() => {
         }"
       />
       <span
-        class="absolute inset-y-0 left-0 rounded-full transition-[width,background-color]"
+        class="absolute inset-y-0 left-0 rounded-[1.5px] transition-[width,background-color]"
         :style="{ width: `${usedPct}%`, backgroundColor: tone }"
       />
       <!-- Quota marker. -->

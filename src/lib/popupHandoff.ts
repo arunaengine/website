@@ -24,7 +24,7 @@ export function handOffPopup(): boolean {
   channel.close()
   const surface = element('div', 'surface p-8')
   surface.append(
-    element('h1', 'font-display text-base font-semibold text-foreground', 'Sign-in done'),
+    element('h1', 'font-display text-base font-medium text-foreground', 'Sign-in done'),
     element('p', 'mt-2 text-sm text-muted-foreground', 'You can close this window.'),
   )
   const column = element('div', 'w-full max-w-md text-center')

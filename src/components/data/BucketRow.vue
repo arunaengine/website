@@ -262,7 +262,7 @@ function onClick() {
       <span class="truncate text-[13px] text-muted-foreground" :title="placeTitle ?? undefined">{{ nodeCell }}</span>
       <Skeleton v-if="columns.reading && !table" class="ml-auto h-3.5 w-10" />
       <span v-else class="text-right text-[13px] tabular-nums text-muted-foreground">{{ table ? 'Tables' : parts?.files ?? 'Unknown' }}</span>
-      <span class="h-2 overflow-hidden rounded-full" :class="table ? 'invisible' : 'bg-muted'" aria-hidden="true">
+      <span class="bar-cut h-2 overflow-hidden" :class="table ? 'invisible' : 'bg-muted'" aria-hidden="true">
         <span v-if="columns.share > 0" class="block h-full min-w-1.5 rounded-full bg-mark-royal" :style="{ width: `${columns.share * 100}%` }" />
       </span>
       <Skeleton v-if="columns.reading && !table" class="h-3.5 w-14" />

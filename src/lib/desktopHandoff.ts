@@ -33,7 +33,7 @@ export function handOffDesktop(): boolean {
   actions.append(link)
   const surface = element('div', 'surface p-8')
   surface.append(
-    element('h1', 'font-display text-base font-semibold text-foreground', 'Continue in Aruna Desktop'),
+    element('h1', 'font-display text-base font-medium text-foreground', 'Continue in Aruna Desktop'),
     element('p', 'mt-2 text-sm text-muted-foreground', 'Your sign-in is done. Aruna Desktop completes it.'),
     actions,
     element('p', 'mt-4 text-xs text-muted-foreground', 'You can close this window afterwards.'),

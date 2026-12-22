@@ -39,20 +39,20 @@ const KINDS: [string[], Component, string][] = [
   [['zip', 'tar', 'gz', 'zst', 'xz', '7z', 'bz2'], FileArchive, 'archive'],
   [['pdf', 'txt', 'md', 'log'], FileText, 'text'],
 ]
-// Files are data, so all wear its blue and the shape tells the kind; a notebook computes.
-const colorOf = (icon: Component) => (icon === NotebookPen ? 'text-tone-indigo' : 'text-tone-royal')
+// Folders are blue; every file is quiet and the shape tells its kind.
+const FILE = 'text-tone-royal'
 const COMPRESSED = ['gz', 'zst', 'xz', 'bz2']
 const kindOf = (ext: string) => KINDS.find(([exts]) => exts.includes(ext))
 
 const pick = computed<{ icon: Component; kind: string; color: string }>(() => {
-  if (props.folder) return { icon: Folder, kind: 'folder', color: 'fill-tone-royal-ground text-tone-royal' }
+  if (props.folder) return { icon: Folder, kind: 'folder', color: 'fill-chosen text-primary' }
   const parts = props.name.toLowerCase().split('.').slice(1)
   const ext = parts.at(-1) ?? ''
   // A compressed sequence or table keeps the icon of what it holds.
   const inner = COMPRESSED.includes(ext) && parts.length > 1 ? kindOf(parts.at(-2)!) : undefined
-  if (inner && inner[1] !== FileArchive) return { icon: inner[1], kind: `compressed ${inner[2]}`, color: colorOf(inner[1]) }
+  if (inner && inner[1] !== FileArchive) return { icon: inner[1], kind: `compressed ${inner[2]}`, color: FILE }
   const found = kindOf(ext)
-  return { icon: found?.[1] ?? File, kind: found?.[2] ?? 'file', color: colorOf(found?.[1] ?? File) }
+  return { icon: found?.[1] ?? File, kind: found?.[2] ?? 'file', color: FILE }
 })
 </script>
 

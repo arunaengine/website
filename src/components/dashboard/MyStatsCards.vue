@@ -15,7 +15,7 @@ import { countText } from '@/composables/useBucketCount'
 import { useReachableUsage } from '@/composables/useReachableUsage'
 import { distinctCount } from '@/lib/distribution'
 import { formatCount } from '@/lib/formatCount'
-import { GROUP_TEXT, groupInitials, groupTone } from '@/lib/groupTone'
+import { groupInitials } from '@/lib/groupInitials'
 import { formatBytes } from '@/lib/utils'
 
 const props = withDefaults(defineProps<{ refreshRevision?: number }>(), { refreshRevision: 0 })
@@ -107,12 +107,14 @@ const buckets = computed(() => {
   return { value: countText(counted, formatCount), word: plural(counted.exact ? counted.count : 2, 'bucket', 'buckets') }
 })
 // The stored bytes by group, biggest first; the bar needs every group's figure.
+// The largest group leads the bar in full blue, the next ones follow in lighter steps.
+const STEPS: Share['tone'][] = ['royal', 'indigo', 'aqua', 'muted']
 const shares = computed(() => {
   const known = entries.value.filter((entry) => entry.usedBytes)
   if (!totals.value || known.length < 2) return []
   return [...known]
     .sort((a, b) => (b.usedBytes ?? 0) - (a.usedBytes ?? 0))
-    .map((entry) => ({ label: entry.name, value: entry.usedBytes ?? 0, tone: groupTone(entry.groupId), text: formatBytes(entry.usedBytes ?? 0) }))
+    .map((entry, index) => ({ label: entry.name, value: entry.usedBytes ?? 0, tone: STEPS[Math.min(index, STEPS.length - 1)], text: formatBytes(entry.usedBytes ?? 0) }))
 })
 const fileShares = computed(() => {
   const known = entries.value.filter((entry) => entry.objects)
@@ -152,9 +154,9 @@ const databaseText = computed(() => {
           <span><b>{{ figures.stored }}</b> stored</span>
           <span><b>{{ figures.referenced }}</b> referenced</span>
         </template>
-        <!-- The initials and colors of the group cards below name the parts of the bar. -->
+        <!-- The initials of the group cards below name the parts of the bar, in its order. -->
         <template v-else-if="shares.length">
-          <span v-for="share in named(shares)" :key="share.label" :title="`${share.label}: ${share.text}`"><span class="font-semibold" :class="GROUP_TEXT[share.tone]" aria-hidden="true">{{ groupInitials(share.label) }}</span><span class="sr-only">{{ share.label }}</span>{{ share.text }}</span>
+          <span v-for="share in named(shares)" :key="share.label" :title="`${share.label}: ${share.text}`"><span class="font-semibold text-foreground" aria-hidden="true">{{ groupInitials(share.label) }}</span><span class="sr-only">{{ share.label }}</span>{{ share.text }}</span>
           <span v-if="rest(shares).length" :title="restNames(shares)">{{ rest(shares).length }} more groups</span>
         </template>
       </OverviewCell>
@@ -163,7 +165,7 @@ const databaseText = computed(() => {
         <!-- With several groups the buckets stand beside the number, so the line can name the parts of the bar. -->
         <template v-if="buckets && fileShares.length" #unit>in {{ buckets.value }} {{ buckets.word }}</template>
         <template v-if="fileShares.length">
-          <span v-for="share in named(fileShares)" :key="share.label" :title="`${share.label}: ${share.text}`"><span class="font-semibold" :class="GROUP_TEXT[share.tone]" aria-hidden="true">{{ groupInitials(share.label) }}</span><span class="sr-only">{{ share.label }}</span>{{ share.text }}</span>
+          <span v-for="share in named(fileShares)" :key="share.label" :title="`${share.label}: ${share.text}`"><span class="font-semibold text-foreground" aria-hidden="true">{{ groupInitials(share.label) }}</span><span class="sr-only">{{ share.label }}</span>{{ share.text }}</span>
           <span v-if="rest(fileShares).length" :title="restNames(fileShares)">{{ rest(fileShares).length }} more groups</span>
         </template>
         <span v-else-if="buckets"><b>{{ buckets.value }}</b> {{ buckets.word }}</span>

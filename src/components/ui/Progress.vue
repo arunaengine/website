@@ -22,7 +22,7 @@ const pct = computed(() => (clamped.value / props.max) * 100)
 const tone = computed(() => {
   if (pct.value >= props.critical) return 'bg-mark-failed'
   if (pct.value >= props.warn) return 'bg-mark-warn'
-  return 'bg-aruna-gradient'
+  return 'bg-mark-royal'
 })
 </script>
 
@@ -33,7 +33,7 @@ const tone = computed(() => {
     :aria-valuemax="max"
     :aria-valuenow="props.indeterminate ? undefined : clamped"
     :aria-label="label"
-    :class="cn('relative h-2 w-full overflow-hidden rounded-full bg-muted', props.class)"
+    :class="cn('bar-cut relative h-2 w-full overflow-hidden bg-muted', props.class)"
   >
     <div
       class="h-full transition-[width] duration-700"

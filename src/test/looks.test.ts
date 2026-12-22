@@ -35,11 +35,10 @@ describe('looks', () => {
     expect(files.flatMap(({ file, text }) => (text.match(tint) ?? []).map((found) => `${file}: ${found}`))).toEqual([])
   })
 
-  it('defines the same colors for light and dark', () => {
+  it('defines every color for light and dark', () => {
     const theme = readFileSync(join(root, 'assets/main.css'), 'utf8')
-    const names = (block: string) => new Set(block.match(/--(?:tone|status|guide|chosen|raised)[\w-]*(?=:)/g))
+    const names = (block: string) => new Set(block.match(/--(?:tone|mark|status|guide|chosen|raised|control|title|code)[\w-]*(?=:)/g))
     const [light, dark] = [theme.slice(theme.indexOf(':root'), theme.indexOf('\n  .dark {')), theme.slice(theme.indexOf('\n  .dark {'), theme.indexOf('\n  * {'))]
     expect(names(dark)).toEqual(names(light))
-    expect(dark).not.toContain('--mark-')
   })
 })

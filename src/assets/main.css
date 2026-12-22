@@ -12,11 +12,19 @@
   box-shadow: var(--nav-current-shadow);
 }
 
+/* A bar, or one part of it, cut at the slope of the logo's bands. */
+@utility bar-cut {
+  border-radius: 1.5px;
+  transform: skewX(-35deg);
+}
+
 @layer base {
   :root {
     /* Light theme: cool whites */
     --background: 225 29% 97%; /* #F6F7FA */
     --foreground: 227 39% 10%; /* #0F1322 */
+    --title: #03163f; /* the ink of the name in the logo */
+    --control: #ffffff; /* the ground of a white button, raised in both themes */
 
     --card: 0 0% 100%; /* #FFFFFF */
     --card-foreground: 227 39% 10%;
@@ -66,26 +74,25 @@
     --nav-current: #ffffff;
     --nav-current-shadow: 0 0 0 1px rgba(51, 93, 198, 0.1), 0 1px 2px rgba(8, 33, 108, 0.08), 0 4px 10px -4px rgba(8, 33, 108, 0.16);
 
-    /* Every color below keeps its hue and its distance from the card in both themes, so a page reads
-       the same in light and dark. The values come from one hue per name (oklch): royal 264, aqua 217,
-       indigo 278, navy 268, sky 238, green 157, amber 70, red 25. */
+    /* Every color below has the same job and the same distance from the card in both themes. */
     /* States: the text and icon, the ground of a tile, pill or notice, and its edge. */
     --status-ok: 154.4 90.2% 23.9%; --status-ok-ground: #e2f9ea; --status-ok-edge: #a9e1be;
-    --status-running: 198.6 97.4% 30.6%; --status-running-ground: #e7f5ff; --status-running-edge: #a6dbfe;
+    --status-running: 223 59% 49%; --status-running-ground: #e8efff; --status-running-edge: #c4d4f6;
     --status-warn: 37.6 100% 27.8%; --status-warn-ground: #fef1e3; --status-warn-edge: #f6cea0;
     --status-failed: 357.3 67.7% 44.9%; --status-failed-ground: #fef0ee; --status-failed-edge: #ffc7c1;
 
-    /* The color of each kind of thing, as its icon, the ground of its tile and the edge: royal is data,
-       aqua describes data, indigo computes, navy is people, nodes, keys and settings. Sky is a group's
-       color and work in progress. Which icon wears which is in lib/iconTone.ts. */
-    --tone-royal: #335dc6; --tone-royal-ground: #e8efff; --tone-royal-edge: #c4d4f6;
-    --tone-aqua: #04687b; --tone-aqua-ground: #dff2f8; --tone-aqua-edge: #afdbe8;
-    --tone-indigo: #4d46cc; --tone-indigo-ground: #ecefff; --tone-indigo-edge: #cdd2f6;
-    --tone-navy: #4e5d87; --tone-navy-ground: #eceff8; --tone-navy-edge: #cdd4e7;
-    --tone-sky: #016592; --tone-sky-ground: #e2f1fc; --tone-sky-edge: #b6d9f1;
-    /* Bars, lines and chart series: the same colors in both themes, 3:1 on a white and a dark card. */
-    --mark-royal: #335dc6; --mark-aqua: #2b97b4; --mark-indigo: #5c62dd; --mark-sky: #1d95d3; --mark-navy: #5f719f; --mark-idle: #8b95a7;
+    /* One blue: buttons, selection, links, folders and bars. Every kind of thing wears the same quiet
+       slate tile and is known by its icon; green, amber and red are only states. */
+    --tone-royal: #33415f; --tone-royal-ground: #f1f3f7; --tone-royal-edge: #dfe3eb;
+    --tone-aqua: #33415f; --tone-aqua-ground: #f1f3f7; --tone-aqua-edge: #dfe3eb;
+    --tone-indigo: #33415f; --tone-indigo-ground: #f1f3f7; --tone-indigo-edge: #dfe3eb;
+    --tone-navy: #33415f; --tone-navy-ground: #f1f3f7; --tone-navy-edge: #dfe3eb;
+    --tone-sky: #33415f; --tone-sky-ground: #f1f3f7; --tone-sky-edge: #dfe3eb;
+    /* Bars and lines: royal leads, indigo and aqua are its lighter steps for the second and third part. */
+    --mark-royal: #335dc6; --mark-sky: #335dc6; --mark-indigo: #7c9be3; --mark-aqua: #bcccf0; --mark-navy: #8b95a7; --mark-idle: #b9c1cf;
     --mark-ok: #289462; --mark-warn: #c67d14; --mark-failed: #d63a3a;
+    /* Words in code. */
+    --code-keyword: #335dc6; --code-string: #4f6b3a; --code-number: #8a4b14; --code-name: #33415f;
     /* A place that helps, and the one of several cards or rows that is chosen. */
     --guide: #e6eefd; --guide-edge: #bfd0f2; --guide-shadow: 0 1px 2px rgba(8, 33, 108, 0.05);
     --chosen: #e5edfe; --chosen-edge: #335dc6;
@@ -106,6 +113,8 @@
     /* Dark theme (brand default): near-black neutrals */
     --background: 240 12% 5%; /* #0B0B0E */
     --foreground: 223 33% 96%; /* #F1F3F8 */
+    --title: #f1f3f8;
+    --control: #26272d;
 
     --card: 240 8% 9%; /* #16161A */
     --card-foreground: 223 33% 96%;
@@ -143,15 +152,18 @@
     --nav-current-shadow: inset 0 0 0 1px rgba(148, 170, 220, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 3px 8px -2px rgba(0, 0, 0, 0.5);
 
     --status-ok: 148.8 51% 52.7%; --status-ok-ground: #152e20; --status-ok-edge: #1a4c33;
-    --status-running: 203 77.9% 64.5%; --status-running-ground: #102a3c; --status-running-edge: #154867;
+    --status-running: 220.2 71.2% 70%; --status-running-ground: #192846; --status-running-edge: #2a4277;
     --status-warn: 33.9 81.1% 60.6%; --status-warn-ground: #32220f; --status-warn-edge: #5e3d0f;
     --status-failed: 3 92.2% 70%; --status-failed-ground: #361c1a; --status-failed-edge: #6f312d;
 
-    --tone-royal: #88adf7; --tone-royal-ground: #192846; --tone-royal-edge: #2a4277;
-    --tone-aqua: #56bbd4; --tone-aqua-ground: #102b34; --tone-aqua-edge: #144a59;
-    --tone-indigo: #9ea7f7; --tone-indigo-ground: #232449; --tone-indigo-edge: #3b3d7d;
-    --tone-navy: #a2aecb; --tone-navy-ground: #222938; --tone-navy-edge: #3a445d;
-    --tone-sky: #5eb5eb; --tone-sky-ground: #102a3c; --tone-sky-edge: #154867;
+    --tone-royal: #c9d2e4; --tone-royal-ground: #212227; --tone-royal-edge: #34353c;
+    --tone-aqua: #c9d2e4; --tone-aqua-ground: #212227; --tone-aqua-edge: #34353c;
+    --tone-indigo: #c9d2e4; --tone-indigo-ground: #212227; --tone-indigo-edge: #34353c;
+    --tone-navy: #c9d2e4; --tone-navy-ground: #212227; --tone-navy-edge: #34353c;
+    --tone-sky: #c9d2e4; --tone-sky-ground: #212227; --tone-sky-edge: #34353c;
+    --mark-royal: #4e86d7; --mark-sky: #4e86d7; --mark-indigo: #3b66b3; --mark-aqua: #2a477e; --mark-navy: #7a8499; --mark-idle: #4d5667;
+    --mark-ok: #289462; --mark-warn: #c67d14; --mark-failed: #d63a3a;
+    --code-keyword: #7ca0e9; --code-string: #a9c58d; --code-number: #dfa878; --code-name: #c9d2e4;
     --guide: #141f34; --guide-edge: #2b416f; --guide-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
     --chosen: #1c2b48; --chosen-edge: #597fcf;
     --raised: #313848; --raised-shadow: inset 0 0 0 1px rgba(148, 170, 220, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 1px 2px rgba(0, 0, 0, 0.4);
@@ -326,43 +338,28 @@
   .dialog-head {
     position: relative;
   }
-  .dialog-head:has(.dialog-title > svg:first-child) {
+  .dialog-head:has(.dialog-tile) {
     min-height: 2.75rem;
     padding-left: 3.625rem;
     justify-content: center;
   }
-  .dialog-title > svg:first-child {
-    position: absolute;
+  .dialog-tile {
+    position: absolute !important;
     left: 0;
     top: 0;
-    box-sizing: border-box;
     width: 2.75rem !important;
-    height: 2.75rem !important;
-    margin: 0;
-    padding: 0.6875rem;
-    border: 1px solid var(--tone-royal-edge);
-    border-radius: 0.75rem;
-    background: var(--tone-royal-ground);
-    color: var(--tone-royal);
-  }
-  .dialog-title[data-tone='indigo'] > svg:first-child { border-color: var(--tone-indigo-edge); background: var(--tone-indigo-ground); color: var(--tone-indigo); }
-  .dialog-title[data-tone='aqua'] > svg:first-child { border-color: var(--tone-aqua-edge); background: var(--tone-aqua-ground); color: var(--tone-aqua); }
-  .dialog-title[data-tone='navy'] > svg:first-child { border-color: var(--tone-navy-edge); background: var(--tone-navy-ground); color: var(--tone-navy); }
-  .dialog-title[data-danger] > svg:first-child {
-    border-color: var(--status-failed-edge);
-    background: var(--status-failed-ground);
-    color: hsl(var(--status-failed));
+    height: 2.5rem !important;
   }
   [data-dialog-panel] > .dialog-head {
     margin: -1.5rem -1.5rem 0;
     padding: 1rem 4rem 1rem 1.5rem;
     border-bottom: 1px solid hsl(var(--border-subtle));
   }
-  [data-dialog-panel] > .dialog-head:has(.dialog-title > svg:first-child) {
+  [data-dialog-panel] > .dialog-head:has(.dialog-tile) {
     min-height: 4.75rem;
     padding-left: 5.125rem;
   }
-  [data-dialog-panel] > .dialog-head .dialog-title > svg:first-child {
+  [data-dialog-panel] > .dialog-head .dialog-tile {
     left: 1.5rem;
     top: 1rem;
   }
@@ -514,16 +511,16 @@
 
 /* The type scale. Display for titles and big numbers, Inter for the rest; nothing below 12 px. */
 @utility type-page-title {
-  @apply font-display text-2xl leading-8 font-semibold tracking-tight text-foreground sm:text-[28px] sm:leading-9;
+  @apply font-display text-[26px] leading-8 font-normal text-title proportional-nums sm:text-[31px] sm:leading-9;
 }
 @utility type-section-title {
-  @apply font-display text-lg leading-6 font-semibold text-foreground;
+  @apply font-display text-lg leading-6 font-medium text-title proportional-nums sm:text-[19px];
 }
 @utility type-card-title {
-  @apply font-display text-base leading-6 font-semibold text-foreground;
+  @apply font-display text-base leading-6 font-medium text-title;
 }
 @utility type-number {
-  @apply font-display text-[28px] leading-8 font-semibold tabular-nums text-foreground;
+  @apply font-display text-[31px] leading-9 font-normal text-title proportional-nums;
 }
 @utility type-body {
   @apply text-sm leading-5;
@@ -568,7 +565,7 @@
   /* Icon buttons in a page's or a section's row of actions get the edge of the buttons beside them. */
   .page-actions .icon-quiet {
     border-color: hsl(var(--border));
-    background-color: hsl(var(--card));
+    background-color: var(--control);
     box-shadow: var(--control-shadow);
     color: hsl(var(--foreground));
   }
@@ -597,19 +594,10 @@
         transparent 52%
       );
   }
-  /* The ground of a page header: one faint blue light from above. */
-  .wash-header {
-    background-image: radial-gradient(ellipse 60% 100% at 30% -30%, rgba(51, 93, 198, 0.07), transparent 70%);
-  }
-  .dark .wash-header {
-    background-image: radial-gradient(ellipse 60% 100% at 30% -30%, rgba(78, 134, 215, 0.12), transparent 70%);
-  }
-  /* The landing grid fading out from the middle, behind an empty place. */
+  /* The outline of the logo, growing out of the lower edge of an empty place. */
   .empty-ground {
-    background-image: linear-gradient(to right, hsl(var(--border-subtle) / 0.8) 1px, transparent 1px), linear-gradient(to bottom, hsl(var(--border-subtle) / 0.8) 1px, transparent 1px);
-    background-position: center;
-    background-size: 28px 28px;
-    mask-image: radial-gradient(ellipse 50% 70% at 50% 35%, black, transparent);
+    background-color: hsl(var(--border));
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='17.8 32.8 94.4 54.6' fill='none' stroke='black' stroke-width='.28'%3E%3Cpath d='M18.3 86.9H25.8C32.4 86.9 36.6 84 39.9 79.2L61.2 48.6C65 43.2 68.6 40.7 72 40.7C73.7 40.7 75 41 76.2 41.5C73.2 36.6 70.3 33.3 65.2 33.3C60.6 33.3 56.9 36.7 53.4 41.7L31.4 73.8C27.4 79.6 23.4 84.4 18.3 86.9Z'/%3E%3Cpath d='M37.3 86.9H44.8C51.4 86.9 55.6 84 58.9 79.2L70.7 61C74.4 55.6 77.9 53.2 81.3 53.2C83 53.2 84.2 53.4 85.3 53.9C82.3 49.1 79.6 45.9 74.6 45.9C70 45.9 66.4 49.2 62.9 54.2L50.4 73.8C46.4 79.6 42.4 84.4 37.3 86.9Z'/%3E%3Cpath d='M55.7 86.9H63.2C69.8 86.9 73.6 83.6 76.6 79.2L80.6 73C83.8 68 86.8 65.7 90.2 65.6C91.9 65.6 93.2 65.8 94.5 66.3C91.6 61.7 88.8 58.4 83.8 58.4C79.2 58.4 75.8 61.6 72.6 66.5L68.2 73.8C64.6 79.6 60.8 84.4 55.7 86.9Z'/%3E%3Cpath d='M87.9 73.7C89.4 72 91.2 71.1 93.4 71.1C96.4 71.1 98.6 72.6 100.4 75.4L103.6 80.2C105.8 83.4 108.2 85.4 111.7 86.9H103.9C99.4 86.9 96.4 84.8 93.8 81.5C91.6 78.7 89.8 76.3 87.9 73.7Z'/%3E%3C/svg%3E") center 1.75rem / 34rem auto no-repeat;
   }
   .grid-faint {
     background-image:

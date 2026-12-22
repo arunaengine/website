@@ -4,6 +4,7 @@
 import type { Component } from 'vue'
 import { Inbox } from '@lucide/vue'
 import IconTile, { type TileTone } from '@/components/ui/IconTile.vue'
+import LogoTile from '@/components/ui/LogoTile.vue'
 
 withDefaults(defineProps<{ title: string; description?: string; compact?: boolean; bare?: boolean; icon?: Component; tone?: TileTone }>(), { description: undefined, icon: undefined, tone: undefined })
 
@@ -25,7 +26,7 @@ const TILE = 'grid shrink-0 place-items-center border border-tone-royal-edge bg-
   <div v-else class="relative overflow-hidden px-5 py-12 text-center" :class="bare ? 'grid place-items-center' : 'surface'">
     <div class="empty-ground pointer-events-none absolute inset-0" aria-hidden="true" />
     <div class="relative">
-      <span v-if="$slots.icon" class="mx-auto mb-4 size-12 rounded-xl [&_svg]:size-6" :class="TILE" aria-hidden="true"><slot name="icon" /></span>
+      <LogoTile v-if="$slots.icon" class="mx-auto mb-4 [&_svg]:size-[22px]"><slot name="icon" /></LogoTile>
       <IconTile v-else :icon="icon ?? Inbox" :tone="tone ?? (icon ? undefined : 'royal')" size="xl" class="mx-auto mb-4" />
       <p class="type-card-title">{{ title }}</p>
       <p v-if="description" class="mx-auto mt-1 max-w-md text-sm text-muted-foreground">{{ description }}</p>

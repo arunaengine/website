@@ -37,6 +37,7 @@ const Words = (...names: string[]) => ({
 const DECORATION: Record<string, unknown> = {
   '@lucide/vue': NO_ICONS,
   '@/components/ui/IconTile.vue': { __esModule: true, default: { render: () => null } },
+  '@/components/ui/LogoTile.vue': { __esModule: true, default: { render: () => null } },
   '@/components/data/ObjectIcon.vue': { __esModule: true, default: { render: () => null } },
   '@/components/ui/FactTile.vue': Words('label'),
   '@/components/ui/NextStep.vue': Words('title', 'text'),
