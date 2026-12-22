@@ -128,7 +128,16 @@ const topicSlug = computed(() => {
 const topic = computed(() => docsTopicBySlug(topicSlug.value))
 // Each picture of the portal exists in both themes, the light one as <name>-light.jpg.
 const { isDark } = useTheme()
-const picture = (src = '') => (isDark.value ? src : src.replace(/\.jpg$/, '-light.jpg'))
+// A light one that is missing falls back to the dark one, and a missing picture takes its caption along.
+const missing = ref(new Set<string>())
+const picture = (src = '') => {
+  const light = src.replace(/\.jpg$/, '-light.jpg')
+  return isDark.value || missing.value.has(light) ? src : light
+}
+const lost = (src: string) => (missing.value = new Set(missing.value).add(src))
+// A long page lists its sections beside the text; on a narrow window, or with very many of them, in a menu above it.
+const outline = computed(() => (topic.value && topic.value.sections.length > 3 ? topic.value.sections.map((section) => ({ value: sectionId(section.title), label: section.title })) : []))
+const beside = computed(() => outline.value.length > 0 && outline.value.length <= 16)
 const tour = computed(() => topic.value?.tour ?? [])
 // A guide either narrates its controls or hands over to an interactive tutorial.
 const tutorial = computed(() => topic.value?.tutorial ?? null)
@@ -174,9 +183,9 @@ const pageOf = (group: TopicGroup) =>
   pages.value[group.kind] ?? Math.floor(Math.max(0, group.topics.findIndex((entry) => entry.slug === topicSlug.value)) / PAGE_MIN) + 1
 const listed = (group: TopicGroup) =>
   paged(group) ? group.topics.slice((pageOf(group) - 1) * PAGE_MIN, pageOf(group) * PAGE_MIN) : group.topics.filter(matchesQuery)
-// The usual ways in, in the colors of the welcome panel on the dashboard.
-const STARTS: Array<{ slug: string; title: string; icon: Component; guide?: boolean }> = [
-  { slug: 'portal-tour', title: 'Portal tour', icon: Compass, guide: true },
+// The usual ways in; the tour leads and takes a row of its own on a phone.
+const STARTS: Array<{ slug: string; title: string; icon: Component }> = [
+  { slug: 'portal-tour', title: 'Portal tour', icon: Compass },
   { slug: 'upload-data', title: 'Upload files', icon: Upload },
   { slug: 'first-dataset', title: 'Describe a dataset', icon: FileJson2 },
   { slug: 'compute-run', title: 'Run an analysis', icon: Workflow },
@@ -190,7 +199,6 @@ const topicOptions = computed(() => topicGroups.value.flatMap((group) => group.t
     <PageHeader
       :title="topic?.title ?? 'Docs'"
       :crumbs="topic ? [{ label: topic.title }] : []"
-      tone="navy"
     >
       <template #actions>
         <Button size="sm" variant="outline" as-child>
@@ -207,13 +215,13 @@ const topicOptions = computed(() => topicGroups.value.flatMap((group) => group.t
         <IconTile :icon="tutorial ? Play : Compass" />
         <div class="min-w-0 flex-1 basis-48">
           <p class="font-display text-sm font-medium text-foreground">
-            {{ tutorial ? 'Interactive tutorial' : 'Guided tour' }}
+            {{ tutorial ? 'Tutorial' : 'Guided tour' }}
           </p>
           <p class="text-xs text-muted-foreground">
             {{
               tutorial
-                ? 'Practice only. Nothing created.'
-                : `${tour.length} steps. Esc exits.`
+                ? 'Creates nothing'
+                : `${tour.length} steps`
             }}
           </p>
         </div>
@@ -265,7 +273,9 @@ const topicOptions = computed(() => topicGroups.value.flatMap((group) => group.t
         <main class="min-w-0 max-lg:order-3">
           <template v-if="topic">
             <!-- Below 1024 px the list of topics is a menu above the page. -->
-            <Select :model-value="topic.slug" :options="topicOptions" label="Topic" aria-label="Topic" class="mb-4 lg:hidden" @update:model-value="(slug: string) => router.push({ name: 'docs', params: { topic: slug } })" />
+            <Select :model-value="topic.slug" :options="topicOptions" label="Topic" aria-label="Topic" class="mb-3 lg:hidden" @update:model-value="(slug: string) => router.push({ name: 'docs', params: { topic: slug } })" />
+            <Select v-if="outline.length" model-value="" :options="outline" placeholder="On this page" aria-label="On this page" class="mb-4" :class="beside ? 'xl:hidden' : 'max-w-sm'" @update:model-value="(id: string) => router.push({ name: 'docs', params: { topic: topicSlug }, hash: `#${id}` })" />
+            <div :class="beside ? 'grid items-start gap-8 xl:grid-cols-[minmax(0,1fr)_12rem]' : ''">
             <article class="surface overflow-hidden">
               <section
                 v-for="(section, sectionIndex) in topic.sections"
@@ -274,26 +284,20 @@ const topicOptions = computed(() => topicGroups.value.flatMap((group) => group.t
                 class="group/section px-5 py-5 sm:px-7"
                 :class="sectionIndex ? 'border-t border-border-subtle' : ''"
               >
-                <h2 class="flex items-center gap-2.5 font-display text-lg font-medium text-foreground">
+                <h2 class="flex items-center gap-2.5 type-section-title">
                   <IconTile :icon="sectionIcon(section.icon)" size="xs" />
-                  <span class="min-w-0">{{ section.title }}</span>
-                  <RouterLink
-                    :to="{ name: 'docs', params: { topic: topic.slug }, hash: `#${sectionId(section.title)}` }"
-                    class="font-sans text-base font-normal text-muted-foreground/60 transition-colors hover:text-primary"
-                    aria-label="Link to this section"
-                    >#</RouterLink
-                  >
+                  <RouterLink :to="{ name: 'docs', params: { topic: topic.slug }, hash: `#${sectionId(section.title)}` }" class="min-w-0 hover:underline" title="Link to this section">{{ section.title }}</RouterLink>
                 </h2>
                 <div v-if="section.paragraphs" class="mt-3 max-w-prose space-y-3 text-sm leading-relaxed text-foreground/85">
                   <p v-for="paragraph in section.paragraphs" :key="paragraph"><DocsInline :text="paragraph" /></p>
                 </div>
-                <ul v-if="section.bullets" class="mt-3 max-w-prose list-disc space-y-2 pl-5 text-sm leading-relaxed text-foreground/85 marker:text-primary/60">
+                <ul v-if="section.bullets" class="mt-3 max-w-prose list-disc space-y-2 pl-5 text-sm leading-relaxed text-foreground/85 marker:text-muted-foreground">
                   <li v-for="bullet in section.bullets" :key="bullet"><DocsInline :text="bullet" /></li>
                 </ul>
                 <ol v-if="section.steps" class="mt-3 max-w-prose space-y-2 text-sm leading-relaxed text-foreground/85">
                   <li v-for="(step, stepIndex) in section.steps" :key="step" class="flex items-start gap-3">
                     <span
-                      class="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-tone-royal-ground text-xs font-semibold tabular-nums text-primary"
+                      class="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full border border-tone-royal-edge bg-tone-royal-ground text-xs font-medium tabular-nums text-tone-royal"
                     >
                       {{ stepIndex + 1 }}
                     </span>
@@ -302,9 +306,9 @@ const topicOptions = computed(() => topicGroups.value.flatMap((group) => group.t
                 </ol>
                 <div v-if="section.table" class="mt-3 min-w-0 overflow-x-auto rounded-md border border-border">
                   <table class="w-full min-w-max text-sm">
-                    <thead class="bg-muted/20 text-xs text-muted-foreground">
+                    <thead class="text-xs text-muted-foreground">
                       <tr>
-                        <th v-for="column in section.table.columns" :key="column" class="px-3 py-2 text-left font-semibold">
+                        <th v-for="column in section.table.columns" :key="column" class="px-3 py-2 text-left font-medium">
                           {{ column }}
                         </th>
                       </tr>
@@ -322,14 +326,14 @@ const topicOptions = computed(() => topicGroups.value.flatMap((group) => group.t
                     </tbody>
                   </table>
                 </div>
-                <figure v-if="section.image" class="mt-4">
+                <figure v-if="section.image && !missing.has(section.image.src ?? '')" class="mt-4">
                   <component
                     :is="docsFigures[section.image.figure]"
                     v-if="section.image.figure"
-                    class="w-full rounded-md border border-border"
+                    class="w-full overflow-hidden rounded-xl border border-border-subtle"
                   />
                   <a v-else :href="picture(section.image.src)" target="_blank" rel="noopener" title="Open the picture in full size">
-                    <img :src="picture(section.image.src)" :alt="section.image.alt" loading="lazy" class="w-full rounded-md border border-border" />
+                    <img :src="picture(section.image.src)" :alt="section.image.alt" loading="lazy" class="w-full rounded-md border border-border [aspect-ratio:auto_16/10]" @error="lost(picture(section.image.src))" />
                   </a>
                   <figcaption v-if="section.image.caption" class="mt-1.5 text-xs leading-relaxed text-muted-foreground">
                     {{ section.image.caption }}
@@ -337,6 +341,15 @@ const topicOptions = computed(() => topicGroups.value.flatMap((group) => group.t
                 </figure>
               </section>
             </article>
+            <nav v-if="beside" class="sticky top-20 max-xl:hidden" aria-label="On this page">
+              <p class="type-label pb-1.5">On this page</p>
+              <ul class="space-y-0.5 border-l border-border-subtle">
+                <li v-for="entry in outline" :key="entry.value">
+                  <RouterLink :to="{ name: 'docs', params: { topic: topicSlug }, hash: `#${entry.value}` }" class="block rounded-r-lg py-1 pl-3 text-[13px] leading-[18px] text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">{{ entry.label }}</RouterLink>
+                </li>
+              </ul>
+            </nav>
+            </div>
           </template>
 
           <EmptyState
@@ -349,8 +362,8 @@ const topicOptions = computed(() => topicGroups.value.flatMap((group) => group.t
           <template v-else>
             <!-- The tour leads as the first of the ways in. -->
             <ul class="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 xl:grid-cols-5">
-              <li v-for="start in STARTS" :key="start.slug" class="max-sm:first:col-span-2">
-                <RouterLink :to="{ name: 'docs', params: { topic: start.slug } }" class="surface surface-link flex h-full items-start gap-3 p-4" :class="start.guide ? 'surface-guide max-sm:items-center sm:flex-col' : 'flex-col'">
+              <li v-for="(start, index) in STARTS" :key="start.slug" class="max-sm:first:col-span-2">
+                <RouterLink :to="{ name: 'docs', params: { topic: start.slug } }" class="surface surface-link flex h-full items-start gap-3 p-4" :class="index ? 'flex-col' : 'max-sm:items-center sm:flex-col'">
                   <IconTile :icon="start.icon" />
                   <span class="text-sm font-medium text-foreground">{{ start.title }}</span>
                 </RouterLink>

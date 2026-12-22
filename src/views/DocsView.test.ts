@@ -137,7 +137,7 @@ describe('versioned in-portal Docs', () => {
     expect(html).toContain('id="delete-is-recoverable"')
     expect(html).toContain('id="every-write-keeps-a-version"')
     expect(html).toContain('id="delete-permanently-is-separate"')
-    expect(html).toContain('aria-label="Link to this section"')
+    expect(html).toContain('title="Link to this section"')
   })
 
   it('defines glossary terms', async () => {
@@ -220,7 +220,7 @@ describe('versioned in-portal Docs', () => {
     expect(await renderTopic('datasets')).not.toContain('Start tutorial')
 
     const compute = await renderTopic('compute-run')
-    expect(compute).toContain('Interactive tutorial')
+    expect(compute).toContain('Creates nothing')
     expect(compute).toContain('Start tutorial')
     expect(await renderTopic('portal-tour')).toContain('Guided tour')
   })
