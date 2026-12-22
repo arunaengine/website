@@ -72,7 +72,6 @@ export function visibleBranches(branches: DatasetBranch[]): DatasetBranch[] {
 }
 
 export function branchLabel(name: string): string {
-  if (name === 'main') return 'main (current version)'
   if (name === 'aruna') return 'Snapshots by Aruna'
   return name
 }

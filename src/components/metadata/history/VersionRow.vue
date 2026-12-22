@@ -31,9 +31,8 @@ const emit = defineEmits<{
 const merge = computed(() => props.version.parents.length > 1)
 const mergeTitle = computed(() => `Merge of ${props.version.parents.map(shortVersion).join(' and ')}`)
 // The node names the first version after the dataset, which the page already does.
-const message = computed(() => (!props.version.parents.length && props.version.metadata_event_id && props.version.message.startsWith('Create ')
-  ? 'Created dataset'
-  : props.version.message || 'No message'))
+const first = computed(() => !props.version.parents.length && Boolean(props.version.metadata_event_id) && props.version.message.startsWith('Create '))
+const message = computed(() => (first.value ? 'Created dataset' : props.version.message || 'No message'))
 const absolute = computed(() => formatDateTime(props.version.created_at))
 </script>
 
@@ -58,7 +57,7 @@ const absolute = computed(() => formatDateTime(props.version.created_at))
       </div>
       <p class="flex flex-wrap items-center gap-x-3 text-[13px] leading-[18px] text-muted-foreground empty:hidden">
         <span v-if="merge">{{ mergeTitle }}</span>
-        <span v-if="version.metadata_event_id">Metadata edit</span>
+        <span v-if="version.metadata_event_id && !first">Metadata edit</span>
         <span v-if="version.signed">Signed, not verified</span>
         <span class="sm:hidden">Author: {{ author }}</span>
         <span class="sm:hidden">Version: <span class="font-mono text-xs">{{ shortVersion(version.version) }}</span></span>

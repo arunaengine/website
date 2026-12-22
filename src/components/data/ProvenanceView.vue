@@ -347,7 +347,7 @@ function earlierOf(card: ChainCard): Shown['earlier'] {
   if (!card.into || card.node.repeat) return undefined
   const { count, unread } = before(card.node, true)
   if (!count && !unread) return undefined
-  if (card.open) return { open: true, text: 'Inputs', label: 'Hide earlier steps' }
+  if (card.open) return { open: true, text: 'Hide steps', label: 'Hide earlier steps' }
   const steps = `${count}${unread ? '+' : ''} ${count === 1 && !unread ? 'step' : 'steps'}`
   return { open: false, text: count ? steps : 'More', label: count ? `Show ${steps} before this` : 'Show earlier steps' }
 }
@@ -460,13 +460,12 @@ const CardView = defineComponent({
         ? h(RouterLink, { to: view.to, class: stretch }, () => titleView(view))
         : view.href
           ? h('a', { href: view.href, target: '_blank', rel: 'noopener noreferrer', class: stretch }, titleView(view))
-          : titleView(view)
+          : view.fold
+            ? h('button', { type: 'button', class: `inline-flex items-center gap-1 text-primary ${stretch}`, 'aria-expanded': view.fold.open, 'aria-label': `${view.fold.open ? 'Hide' : 'Show'} ${view.title}`, onClick: () => toggleFold(view.fold!.key) }, [view.title, h(ChevronRight, { class: ['size-4 transition-transform', view.fold.open ? 'rotate-90' : ''], 'aria-hidden': 'true' })])
+            : titleView(view)
       const detail: (VNode | string)[] = view.detail ? [h('span', { class: view.mono ? 'font-mono' : '' }, view.detail)] : []
       for (const found of view.identifiers) {
         detail.push(h('span', { class: 'relative z-10' }, [`${found.name} `, h(ExternalLink, { href: found.url, label: found.value, class: 'font-mono' })]))
-      }
-      if (view.fold) {
-        detail.unshift(h('button', { type: 'button', class: 'relative z-10 inline-flex items-center gap-1 text-primary hover:underline', 'aria-expanded': view.fold.open, 'aria-label': view.fold.open ? 'Hide files' : 'Show files', onClick: () => toggleFold(view.fold!.key) }, ['Files', h(ChevronRight, { class: ['h-3.5 w-3.5 transition-transform', view.fold.open ? 'rotate-90' : ''], 'aria-hidden': 'true' })]))
       }
       // Steps made by a run of an input read as upstream; the icon still tells a run from a file.
       const head = [
@@ -492,7 +491,7 @@ const CardView = defineComponent({
         class: [
           'relative flex min-w-0 flex-col justify-start rounded-xl border px-4 py-3.5 shadow-[var(--surface-shadow)] transition-colors',
           view.me ? 'border-chosen-edge bg-chosen' : view.muted ? 'border-dashed border-border bg-muted/40' : 'border-border bg-card',
-          view.to || view.href ? 'hover:border-primary/40' : '',
+          view.to || view.href || view.fold ? 'hover:border-primary/40' : '',
         ],
         title: view.path,
         'data-box': cardProps.card.node.key,

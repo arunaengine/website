@@ -62,7 +62,7 @@ describe('visibleBranches', () => {
   })
 
   it('names main and the snapshot branch', () => {
-    expect(branchLabel('main')).toBe('main (current version)')
+    expect(branchLabel('main')).toBe('main')
     expect(branchLabel('aruna')).toBe('Snapshots by Aruna')
     expect(branchLabel('draft/a')).toBe('draft/a')
   })
