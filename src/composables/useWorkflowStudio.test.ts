@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ComposedModel } from '@/lib/workflows/composedModel'
-import { autoLayout, cardHeights, NODE_WIDTH, uniqueProblems } from './useWorkflowStudio'
+import { autoLayout, cardHeights, FOLD_GAP, foldLayout, NODE_WIDTH, uniqueProblems } from './useWorkflowStudio'
 
 const port = (name: string) => ({ name, kind: 'file' as const })
 const step = (id: string, inputs: string[], outputs: string[]) => ({
@@ -27,6 +27,26 @@ describe('the layout of the Studio', () => {
       const apart = a.x + NODE_WIDTH <= b.x || b.x + NODE_WIDTH <= a.x || a.y + a.height <= b.y || b.y + b.height <= a.y
       expect(apart, `${left} and ${right}`).toBe(true)
     }
+  })
+})
+
+describe('a graph wider than the canvas', () => {
+  const chain = { a: { x: 20, y: 60 }, b: { x: 370, y: 20 }, c: { x: 720, y: 60 }, d: { x: 1070, y: 60 }, e: { x: 1420, y: 60 } }
+
+  it('keeps its one row while that fits or the canvas is not measured yet', () => {
+    expect(foldLayout(chain, {}, 0)).toBe(chain)
+    expect(foldLayout(chain, {}, 1660)).toBe(chain)
+  })
+
+  it('folds into rows with about as many columns, each row below the tallest card above', () => {
+    const folded = foldLayout(chain, { b: 200 }, 1400)
+    expect(folded).toEqual({ a: { x: 0, y: 40 }, b: { x: 350, y: 0 }, c: { x: 700, y: 40 }, d: { x: 0, y: 200 + FOLD_GAP }, e: { x: 350, y: 200 + FOLD_GAP } })
+  })
+
+  it('stacks the cards where only one column fits', () => {
+    const folded = foldLayout(chain, {}, 300)
+    expect(Object.values(folded).every((at) => at.x === 0)).toBe(true)
+    expect(Object.values(folded).map((at) => at.y)).toEqual([0, 1, 2, 3, 4].map((row) => row * (120 + FOLD_GAP)))
   })
 })
 

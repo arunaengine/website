@@ -4,7 +4,7 @@
 // wire that maps over a list is dashed, an unknown fit is amber and a wire that does not fit is red.
 // The zoom and the legend sit in a bar of their own, so they never cover a card.
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { useVueFlow, VueFlow, type Connection, type EdgeMouseEvent, type NodeDragEvent } from '@vue-flow/core'
+import { BaseEdge, Handle, Position, useVueFlow, VueFlow, type Connection, type EdgeMouseEvent, type NodeDragEvent } from '@vue-flow/core'
 import { Background } from '@vue-flow/background'
 import { MiniMap } from '@vue-flow/minimap'
 import Button from '@/components/ui/Button.vue'
@@ -17,9 +17,9 @@ import WorkflowOutputNode from './WorkflowOutputNode.vue'
 import WorkflowRunStepNode from './WorkflowRunStepNode.vue'
 import WorkflowStepNode from './WorkflowStepNode.vue'
 import WorkflowSubworkflowNode from './WorkflowSubworkflowNode.vue'
-import { portOf, type CanvasEdge, type CanvasNode, type RunStepNodeData } from './nodeData'
+import { FLOW_IN, portOf, type CanvasEdge, type CanvasNode, type RunStepNodeData } from './nodeData'
 import type { End } from '@/lib/workflows/composedModel'
-import { LayoutGrid, Maximize, ZoomIn, ZoomOut } from '@lucide/vue'
+import { LayoutGrid, Maximize, Plus, ZoomIn, ZoomOut } from '@lucide/vue'
 
 const props = withDefaults(
   defineProps<{
@@ -34,8 +34,10 @@ const props = withDefaults(
     focus?: string | null
     /** The smallest zoom a fit goes to before it shows the start instead. */
     readable?: number
+    /** As tall as its cards need, within bounds, instead of `height`. */
+    grow?: boolean
   }>(),
-  { mode: 'studio', accepts: undefined, height: '100%', focus: null, readable: 0.9 },
+  { mode: 'studio', accepts: undefined, height: '100%', focus: null, readable: 0.75 },
 )
 const emit = defineEmits<{
   (e: 'connect', from: End, to: End): void
@@ -47,6 +49,10 @@ const emit = defineEmits<{
   (e: 'open', data: RunStepNodeData): void
   /** A folded scatter asks for its tasks. */
   (e: 'expand', step: string): void
+  /** The width in graph units the canvas shows at the readable zoom, for a layout that fits it. */
+  (e: 'room', width: number): void
+  /** The open end of a new workflow was clicked. */
+  (e: 'add'): void
 }>()
 
 const WIRES = [
@@ -56,7 +62,9 @@ const WIRES = [
   { mark: 'is-unknown', line: 'legend-unknown', label: 'Unchecked' },
   { mark: 'is-bad', line: 'legend-bad', label: 'Does not fit' },
 ]
-const legend = computed(() => WIRES.filter((kind) => props.edges.some((edge) => String(edge.class ?? '').split(' ').includes(kind.mark))))
+const kinds = computed(() => WIRES.filter((kind) => props.edges.some((edge) => String(edge.class ?? '').split(' ').includes(kind.mark))))
+// The start wire alone needs no legend: its cards say what it is.
+const legend = computed(() => (kinds.value.length === 1 && kinds.value[0]!.label === 'Start' ? [] : kinds.value))
 const MINIMAP_LIMIT = 20
 const FIT = { padding: 0.2, maxZoom: 1, duration: 0 }
 const { fitView, getNodes, onNodesInitialized, setViewport, viewport, zoomIn, zoomOut } = useVueFlow()
@@ -64,25 +72,55 @@ const percent = computed(() => `${Math.round((viewport.value.zoom || 1) * 100)}%
 // The canvas fits the cards, but never below a zoom where their text stays readable; then it starts
 // at the left end, where the triggers are.
 const pane = ref<HTMLElement | null>(null)
-// The graph of a run is as tall as its cards need, within these bounds, so no empty field surrounds them.
-const RUN_HEIGHT = { least: 260, most: 560, bar: 50 }
+const margin = 32
+// A graph that grows is as tall as its cards need, within these bounds, so no empty field surrounds them.
+const GROWN = { least: 260, most: { run: 560, studio: 720 }, bar: 50 }
 const grown = ref<string | null>(null)
+// Where each card stands: the place the caller gave and its measured size, or a card's usual size.
+const boxes = computed(() => {
+  const sizes = new Map(getNodes.value.map((node) => [node.id, node.dimensions]))
+  return props.nodes.map((node) => {
+    const size = sizes.get(node.id)
+    return { id: node.id, x: node.position.x, y: node.position.y, width: size?.width || 260, height: size?.height || 150 }
+  })
+})
+// The heights at which no card stands. A wire back to a card further left runs along one of them.
+const lanes = computed(() => {
+  const found: number[] = []
+  let low = -Infinity
+  for (const box of [...boxes.value].sort((left, right) => left.y - right.y)) {
+    if (Number.isFinite(low) && box.y > low + 8) found.push((low + box.y) / 2)
+    low = Math.max(low, box.y + box.height)
+  }
+  return found
+})
+const drawnEdges = computed(() => {
+  const at = new Map(boxes.value.map((box) => [box.id, box]))
+  return props.edges.map((edge) => {
+    const from = at.get(edge.source)
+    const to = at.get(edge.target)
+    if (!from || !to || to.x > from.x + from.width) return edge
+    const lane = lanes.value.filter((height) => height > from.y && height < to.y + to.height).at(-1)
+    return lane === undefined ? edge : { ...edge, type: 'fold', data: { ...edge.data, lane } }
+  })
+})
+const BEND = 16
+/** A wire with round corners: out of the card, along the lane between two rows and into the next row. */
+function foldPath(sx: number, sy: number, tx: number, ty: number, lane: number): string {
+  const radius = 8
+  const right = sx + BEND
+  const left = tx - BEND
+  return `M${sx} ${sy}H${right - radius}Q${right} ${sy} ${right} ${sy + radius}V${lane - radius}Q${right} ${lane} ${right - radius} ${lane}H${left + radius}Q${left} ${lane} ${left} ${lane + radius}V${ty - radius}Q${left} ${ty} ${left + radius} ${ty}H${tx}`
+}
 async function fit() {
   if (!props.nodes.length || !pane.value) return fitView(FIT)
-  // Bounds from the places the caller gave and each card's measured size, or a card's usual size.
-  const sizes = new Map(getNodes.value.map((node) => [node.id, node.dimensions]))
-  const boxes = props.nodes.map((node) => {
-    const size = sizes.get(node.id)
-    return { x: node.position.x, y: node.position.y, width: size?.width || 260, height: size?.height || 150 }
-  })
-  const left = Math.min(...boxes.map((box) => box.x))
-  const top = Math.min(...boxes.map((box) => box.y))
-  const right = Math.max(...boxes.map((box) => box.x + box.width))
-  const bottom = Math.max(...boxes.map((box) => box.y + box.height))
-  const margin = 32
-  if (props.mode === 'run') {
+  const left = Math.min(...boxes.value.map((box) => box.x))
+  const top = Math.min(...boxes.value.map((box) => box.y))
+  const right = Math.max(...boxes.value.map((box) => box.x + box.width))
+  const bottom = Math.max(...boxes.value.map((box) => box.y + box.height))
+  if (props.mode === 'run' || props.grow) {
     const wide = Math.max(props.readable, Math.min(1, (pane.value.clientWidth - 2 * margin) / (right - left)))
-    const next = `${Math.round(Math.min(RUN_HEIGHT.most, Math.max(RUN_HEIGHT.least, (bottom - top) * wide + 2 * margin + RUN_HEIGHT.bar)))}px`
+    const next = `${Math.round(Math.min(GROWN.most[props.mode], Math.max(GROWN.least, (bottom - top) * wide + 2 * margin + GROWN.bar)))}px`
     if (grown.value !== next) {
       grown.value = next
       await nextTick()
@@ -91,7 +129,8 @@ async function fit() {
   }
   const { clientWidth: width, clientHeight: height } = pane.value
   const fitted = Math.min(1, (width - 2 * margin) / (right - left), (height - 2 * margin) / (bottom - top))
-  const zoom = Math.max(props.readable, fitted)
+  // Where the cards only run on downward on a phone, their width decides the zoom.
+  const zoom = fitted >= props.readable ? fitted : width < 480 ? Math.max(props.readable, Math.min(1, (width - 2 * margin) / (right - left))) : props.readable
   const x = fitted >= props.readable ? (width - (right - left) * zoom) / 2 - left * zoom : margin - left * zoom
   const y = Math.max(margin, (height - (bottom - top) * zoom) / 2) - top * zoom
   await setViewport({ x, y, zoom })
@@ -109,12 +148,21 @@ watch(() => props.nodes.map((node) => node.id).join(' '), () => void nextTick(()
 // The pane narrows when the page around it settles, such as a list of parts that appears.
 let resized: ResizeObserver | null = null
 let paneWidth = 0
+let paneHeight = 0
+// Once a person moved the picture, only another width fits it again.
+let touched = false
+const touch = () => { touched = true }
 onMounted(() => {
   if (typeof ResizeObserver === 'undefined' || !pane.value) return
   resized = new ResizeObserver(([entry]) => {
     const next = Math.round(entry?.contentRect.width ?? 0)
-    if (paneWidth && next !== paneWidth) afterDraw()
+    const tall = Math.round(entry?.contentRect.height ?? 0)
+    const wider = next !== paneWidth
+    if (wider && next) emit('room', Math.floor((next - 2 * margin) / props.readable))
+    if (next && (wider || (tall !== paneHeight && !touched))) void nextTick(() => afterDraw())
+    if (wider) touched = false
     paneWidth = next
+    paneHeight = tall
   })
   resized.observe(pane.value)
 })
@@ -163,7 +211,7 @@ function relayout() {
       <div class="absolute inset-0 bg-background">
         <VueFlow
           :nodes="nodes"
-          :edges="edges"
+          :edges="drawnEdges"
           :nodes-connectable="editable"
           :nodes-draggable="true"
           :edges-updatable="false"
@@ -173,11 +221,21 @@ function relayout() {
           :max-zoom="1.5"
           :is-valid-connection="valid"
           @connect="connected"
+          @move-start="({ event }) => event && touch()"
           @node-drag-stop="moved"
           @edge-click="(event: EdgeMouseEvent) => emit('inspect', event.edge as unknown as CanvasEdge)"
         >
           <Background :gap="18" />
           <MiniMap v-if="nodes.length > MINIMAP_LIMIT" pannable zoomable />
+          <template #edge-fold="edge">
+            <BaseEdge :id="edge.id" :path="foldPath(edge.sourceX, edge.sourceY, edge.targetX, edge.targetY, edge.data.lane)" />
+          </template>
+          <template #node-wf-add>
+            <div class="relative" data-next-step>
+              <Handle :id="FLOW_IN" type="target" :position="Position.Left" :connectable="false" />
+              <Button class="nodrag" @click.stop="emit('add')"><Plus class="size-4" /> Add tool</Button>
+            </div>
+          </template>
           <template #node-wf-input="{ data }">
             <WorkflowInputNode :data="data" @configure="(id: string) => emit('configure', id)" />
           </template>
@@ -209,8 +267,8 @@ function relayout() {
       <div class="page-actions flex items-center gap-1.5">
         <Button v-if="mode === 'studio'" variant="outline" size="sm" @click="relayout"><LayoutGrid class="size-3.5" /> Auto layout</Button>
         <Button v-else variant="outline" size="sm" @click="fitView(FIT)"><Maximize class="size-3.5" /> Fit view</Button>
-        <IconButton label="Zoom out" variant="outline" size="icon-sm" @click="zoomOut()"><ZoomOut class="size-4" /></IconButton>
-        <IconButton label="Zoom in" variant="outline" size="icon-sm" @click="zoomIn()"><ZoomIn class="size-4" /></IconButton>
+        <IconButton label="Zoom out" variant="outline" size="icon-sm" @click="touch(); zoomOut()"><ZoomOut class="size-4" /></IconButton>
+        <IconButton label="Zoom in" variant="outline" size="icon-sm" @click="touch(); zoomIn()"><ZoomIn class="size-4" /></IconButton>
         <IconButton v-if="mode === 'studio'" label="Fit view" variant="outline" size="icon-sm" @click="fitView(FIT)"><Maximize class="size-4" /></IconButton>
         <span class="whitespace-nowrap text-xs tabular-nums text-muted-foreground" data-zoom>{{ percent }}</span>
       </div>

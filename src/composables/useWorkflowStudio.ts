@@ -17,7 +17,7 @@ import {
   type Automation,
   type AutomationRefusal,
 } from '@/lib/api/automations'
-import { flowIds, flowWires } from '@/lib/automations/flow'
+import { flowIds, flowWires, triggerId } from '@/lib/automations/flow'
 import { blankPlan, copyPlan, needsAutomation, planFrom, specFrom, type PathOf, type Plan } from '@/lib/automations/plan'
 import { refusalText } from '@/lib/automations/refusals'
 import {
@@ -113,6 +113,8 @@ interface Draft {
   positions: Record<string, Position>
   plan?: Plan
   savedPlan?: string
+  /** False while the graph stands as laid out by itself; absent in older drafts, which keep their places. */
+  arranged?: boolean
   /** The chat of "Build with the assistant" that belongs to this draft. */
   assistant?: string
 }
@@ -168,9 +170,36 @@ export function graphWires(model: ComposedModel, plan: Plan): Array<{ from: stri
   return [...wires, ...flowWires(plan, { ids: modelNodeIds(model), wires })]
 }
 
-const planHeights = (plan: Plan) => ({ conditions: 120 + 64 * (plan.conditions.items.length + plan.starts.length) })
+/** A trigger, an input or an output: a card without ports. */
+const SMALL_CARD = 72
+const planHeights = (plan: Plan) => ({ ...Object.fromEntries(plan.triggers.map((_, index) => [triggerId(index), SMALL_CARD])), conditions: 96 + 64 * (plan.conditions.items.length + plan.starts.length) })
 
 /** How tall a tool card draws: its head, a line per port and Configure, so the layout leaves room (WorkflowStepNode). */
+/** The space between two rows of a folded graph; the wires from row to row run in it. */
+export const FOLD_GAP = 56
+
+/**
+ * Breaks a layout wider than `room` into rows with about as many columns each, so the graph shows
+ * whole at a readable zoom. Without a room, or when it fits, the layout stays as it is.
+ */
+export function foldLayout(placed: Record<string, Position>, heights: Record<string, number>, room: number, width = NODE_WIDTH): Record<string, Position> {
+  const columns = [...new Set(Object.values(placed).map((at) => at.x))].sort((left, right) => left - right)
+  if (!room || columns.length < 2 || columns.at(-1)! + width - columns[0]! <= room) return placed
+  const pitch = columns[1]! - columns[0]!
+  const most = Math.max(1, Math.floor((room - width) / pitch) + 1)
+  const each = Math.ceil(columns.length / Math.ceil(columns.length / most))
+  const folded: Record<string, Position> = {}
+  let top = 0
+  for (let start = 0; start < columns.length; start += each) {
+    const row = columns.slice(start, start + each)
+    const cards = Object.entries(placed).filter(([, at]) => row.includes(at.x))
+    const high = Math.min(...cards.map(([, at]) => at.y))
+    for (const [id, at] of cards) folded[id] = { x: row.indexOf(at.x) * pitch, y: top + at.y - high }
+    top += Math.max(...cards.map(([id, at]) => at.y + (heights[id] ?? NODE_HEIGHT))) - high + FOLD_GAP
+  }
+  return folded
+}
+
 export function cardHeights(model: ComposedModel): Record<string, number> {
   return Object.fromEntries(model.steps.map((step) => {
     const inputs = step.card ? step.card.inputs.length : new Set(model.edges.filter((edge) => edge.to.node === step.id).map((edge) => edge.to.port)).size
@@ -178,7 +207,7 @@ export function cardHeights(model: ComposedModel): Record<string, number> {
     return [step.id, Math.max(NODE_HEIGHT, 140 + 22 * (inputs + outputs))]
   }))
 }
-const heightsOf = (model: ComposedModel, plan: Plan) => ({ ...cardHeights(model), ...planHeights(plan) })
+const heightsOf = (model: ComposedModel, plan: Plan) => ({ ...Object.fromEntries([...model.inputs, ...model.outputs].map((card) => [card.id, SMALL_CARD])), ...cardHeights(model), ...planHeights(plan) })
 
 export function modelNodeIds(model: ComposedModel): string[] {
   return [...model.inputs.map((input) => input.id), ...model.steps.map((step) => step.id), ...model.outputs.map((output) => output.id)]
@@ -359,10 +388,28 @@ export function useWorkflowStudio(options: StudioOptions) {
     return { model: model.value, positions: positions.value, plan: plan.value }
   }
 
+  // The width the canvas shows at a readable zoom. While nobody moved a card the whole graph is laid
+  // out for it again when the canvas or the graph changes; after that every card keeps its place.
+  let room = 0
+  let arranged = false
+  const laidOut = (next: ComposedModel, outer: Plan) => {
+    const heights = heightsOf(next, outer)
+    return foldLayout(autoLayout(graphIds(next, outer), graphWires(next, outer), heights), heights, room)
+  }
+  function setRoom(width: number) {
+    if (room === width) return
+    room = width
+    if (!arranged) positions.value = laidOut(model.value, plan.value)
+  }
+
   function placeNew(next: ComposedModel, outer: Plan = plan.value) {
     const ids = graphIds(next, outer)
     const missing = ids.filter((id) => !positions.value[id])
     if (!missing.length) return
+    if (room && !arranged) {
+      positions.value = laidOut(next, outer)
+      return
+    }
     const heights: Record<string, number> = heightsOf(next, outer)
     const laid = autoLayout(ids, graphWires(next, outer), heights)
     // Nodes the user placed keep their place; only new ones take the layout's, below any card there.
@@ -510,12 +557,14 @@ export function useWorkflowStudio(options: StudioOptions) {
   }
 
   function moveNode(id: string, position: Position) {
+    arranged = true
     positions.value = { ...positions.value, [id]: position }
   }
 
   function layout() {
     past.value = [...past.value, snapshot()].slice(-HISTORY_LIMIT)
-    positions.value = autoLayout(graphIds(model.value, plan.value), graphWires(model.value, plan.value), heightsOf(model.value, plan.value))
+    arranged = false
+    positions.value = laidOut(model.value, plan.value)
   }
 
   // ── Tool cards of the steps ───────────────────────────────────────────────
@@ -602,7 +651,7 @@ export function useWorkflowStudio(options: StudioOptions) {
       writeDraft(draftKey.value, dirty.value
         ? {
           language: language.value, name: name.value, description: description.value, groupId: options.groupId.value, text: text.value, files: files.value,
-          savedText: savedText.value, positions: positions.value, plan: plan.value, savedPlan: savedPlan.value, assistant: chatToken.value,
+          savedText: savedText.value, positions: positions.value, plan: plan.value, savedPlan: savedPlan.value, arranged, assistant: chatToken.value,
         }
         : null)
     }, DRAFT_DELAY_MS)
@@ -616,6 +665,7 @@ export function useWorkflowStudio(options: StudioOptions) {
     plan.value = outer
     savedPlan.value = JSON.stringify(outer)
     const ids = new Set(graphIds(fresh, outer))
+    if (!Object.keys(kept).length) arranged = false
     positions.value = Object.fromEntries(Object.entries(kept).filter(([id]) => ids.has(id)))
     text.value = freshText
     savedText.value = freshText
@@ -646,6 +696,7 @@ export function useWorkflowStudio(options: StudioOptions) {
     activeFile.value = draft.files[0]?.path ?? ''
     if (draft.language === 'uwe') setText(draft.text)
     positions.value = { ...positions.value, ...draft.positions }
+    arranged = draft.arranged !== false
     past.value = []
     restoredDraft.value = true
   }
@@ -1062,6 +1113,7 @@ export function useWorkflowStudio(options: StudioOptions) {
     editable,
     model,
     positions,
+    setRoom,
     text,
     files,
     activeFile,

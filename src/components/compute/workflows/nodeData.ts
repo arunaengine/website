@@ -85,12 +85,18 @@ export interface RunStepNodeData {
   nodeId: string | null
 }
 
-export type CanvasNodeData = StepNodeData | InputNodeData | OutputNodeData | RunStepNodeData | OuterNodeData
+/** The open end of a new workflow: a button that adds its first tool. */
+export interface AddNodeData {
+  kind: 'add'
+  id: string
+}
+
+export type CanvasNodeData = AddNodeData | StepNodeData | InputNodeData | OutputNodeData | RunStepNodeData | OuterNodeData
 
 export interface CanvasNode {
   id: string
   /** Own names, so Vue Flow's built-in `input` and `output` nodes never take over. */
-  type: 'wf-input' | 'wf-step' | 'wf-subworkflow' | 'wf-output' | 'wf-run-step' | 'wf-trigger' | 'wf-conditions' | 'wf-stage'
+  type: 'wf-input' | 'wf-step' | 'wf-subworkflow' | 'wf-output' | 'wf-run-step' | 'wf-trigger' | 'wf-conditions' | 'wf-stage' | 'wf-add'
   position: { x: number; y: number }
   data: CanvasNodeData
 }
@@ -225,6 +231,14 @@ export function studioGraph(
     })
   }
   return { nodes, edges }
+}
+
+/** The height of a card without ports: a trigger, an input or an output. */
+export const SMALL_CARD = 72
+
+/** The height each card of a drawn graph takes, by its ports. */
+export function cardRoom(nodes: readonly CanvasNode[]): Record<string, number> {
+  return Object.fromEntries(nodes.map((node) => [node.id, node.data.kind === 'step' || node.data.kind === 'subworkflow' ? 140 + 22 * (node.data.inputs.length + node.data.outputs.length) : SMALL_CARD]))
 }
 
 /** The graph preview of imported code; nothing in it is editable here. */
@@ -452,7 +466,7 @@ export type OuterNodeData = TriggerNodeData | ConditionsNodeData | StageNodeData
 
 /** Rough card heights, so the layout leaves room for a tall conditions card. */
 export function flowHeights(plan: Plan): Record<string, number> {
-  return { [CONDITIONS_ID]: 120 + 64 * (plan.conditions.items.length + plan.starts.length) + (plan.conditions.items.length > 1 ? 40 : 0) }
+  return { ...Object.fromEntries(plan.triggers.map((_, index) => [triggerId(index), SMALL_CARD])), [CONDITIONS_ID]: 96 + 64 * (plan.conditions.items.length + plan.starts.length) + (plan.conditions.items.length > 1 ? 40 : 0) }
 }
 
 export interface FlowOptions {

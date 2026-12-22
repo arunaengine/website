@@ -38,7 +38,7 @@ const frame = computed(() => [
       <p v-if="subworkflow || data.language" class="truncate text-xs text-muted-foreground">{{ [subworkflow ? 'Subworkflow' : '', data.language ? languageLabel(data.language) : ''].filter(Boolean).join(', ') }}</p>
       <div v-if="data.scatter || data.cached || data.unknownTool" class="mt-1.5 flex flex-wrap gap-1">
         <Badge v-if="data.scatter" variant="accent" size="sm" title="Runs once per item of a list">Scatter</Badge>
-        <Badge v-if="data.cached" variant="success" size="sm" title="Runs without network; its results are reused when the inputs repeat">Deterministic</Badge>
+        <Badge v-if="data.cached" variant="secondary" size="sm" title="Runs without network; its results are reused when the inputs repeat">Deterministic</Badge>
         <Badge v-if="data.unknownTool" variant="destructive" size="sm">Unknown tool</Badge>
       </div>
     </div>
