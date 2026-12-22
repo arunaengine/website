@@ -265,7 +265,7 @@ const fullPath = computed(() => {
       </div>
 
       <!-- A rule above the pinned actions, so the cards that scroll under them never look cut. -->
-      <DialogFooter class="-mx-6 min-w-0 items-center border-t border-border-subtle px-6 pt-4 sm:justify-between">
+      <DialogFooter class="-mx-5 min-w-0 items-center border-t border-border-subtle px-5 pt-4 sm:-mx-6 sm:px-6 sm:justify-between">
         <p class="min-w-0 flex-1 truncate font-mono text-xs text-muted-foreground" :title="fullPath">
           {{ fullPath }}
         </p>

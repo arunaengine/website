@@ -460,7 +460,7 @@ watch(sessionEpoch, () => {
       <p v-if="submitError" role="alert" class="text-xs text-destructive">{{ submitError }}</p>
     </div>
 
-    <DialogFooter class="-bottom-6 -mx-6 -mb-6 border-t border-border-subtle px-6 py-3 shadow-none">
+    <DialogFooter class="-bottom-5 -mx-5 -mb-5 border-t border-border-subtle px-5 py-3 shadow-none sm:-bottom-6 sm:-mx-6 sm:-mb-6 sm:px-6">
       <Button variant="outline" @click="emit('close')">Close</Button>
       <Button v-if="activeJobId && terminal" variant="outline" @click="reset">Import another</Button>
       <Button v-if="!activeJobId" :disabled="!ready || busy" @click="startImport">
