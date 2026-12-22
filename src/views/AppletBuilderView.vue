@@ -8,7 +8,6 @@ import PageHeader from '@/components/dashboard/PageHeader.vue'
 import Button from '@/components/ui/Button.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import Notice from '@/components/ui/Notice.vue'
-import OptionToggle from '@/components/ui/OptionToggle.vue'
 import SectionSkeleton from '@/components/ui/SectionSkeleton.vue'
 import Spinner from '@/components/ui/Spinner.vue'
 import { useAppletAccess } from '@/components/applets/access'
@@ -33,6 +32,7 @@ import { commitSource, createApplet, getApplet, getSource, listApplets, releaseV
 import { makeApplet, madeWords, STEP_WORDS, type MakeCalls, type MakeFailure } from '@/lib/applets/making'
 import { APPLET_ROOT, appletFiles, encodedFiles } from '@/lib/applets/page'
 import { datasetName, NEW_DATASET, PARTS } from '@/lib/applets/steps'
+import { GRAPH_GROUND } from '@/lib/graphGround'
 import { APPLET_PAGE } from '@/lib/assistant/prompt'
 import { AppWindow, Pencil, Save, Sparkles } from '@lucide/vue'
 import { useSectionLink } from '@/components/workbench/switched'
@@ -52,10 +52,7 @@ const writes = computed(() => access(groupId.value).write)
 
 const portalFeatures = usePortalFeatures()
 const assistantOffered = computed(() => portalFeatures.shown('assistant'))
-const WAYS = [
-  { value: 'hand', label: 'Form', icon: Pencil },
-  { value: 'guided', label: 'Build with the assistant', icon: Sparkles },
-]
+const offersWay = computed(() => gate.value === 'open' && !locked.value && (assistantOffered.value || draft.way === 'guided'))
 const chatSubject = computed(() => `New applet ${draft.chat}`)
 providePageContext(() => ({ kind: APPLET_PAGE, title: 'New applet', details: { group: groupName.value, applet: 'not saved yet' } }))
 provideAppletBridge(appletBridge(page))
@@ -195,8 +192,15 @@ const appletsLink = useSectionLink('applets', '#monitor-applets')
 <template>
   <div>
     <PageHeader title="New applet" :icon="AppWindow" :crumbs="[...(appletsLink ? [{ label: 'Applets', to: appletsLink }] : []), { label: 'New applet' }]" :docs="{ topic: 'applets', section: 'Make an applet' }">
-      <template v-if="savable && !lastPart" #actions>
-        <Button variant="outline" size="sm" :disabled="making" data-builder-save @click="save"><Save class="h-3.5 w-3.5" /> Save</Button>
+      <template v-if="offersWay || (savable && !lastPart)" #actions>
+        <template v-if="offersWay">
+          <Button v-if="draft.way === 'hand'" variant="outline" size="sm" data-builder-way="guided" @click="setWay('guided')"><Sparkles class="size-3.5" /> Build with the assistant</Button>
+          <template v-else>
+            <Button v-if="assistantAvailable && !assistantOpen" variant="outline" size="sm" data-builder-assistant @click="openAssistant"><Sparkles class="size-3.5" /> Open the assistant</Button>
+            <Button variant="outline" size="sm" data-builder-way="hand" @click="setWay('hand')"><Pencil class="size-3.5" /> Back to the form</Button>
+          </template>
+        </template>
+        <Button v-if="savable && !lastPart" variant="outline" size="sm" :disabled="making" data-builder-save @click="save"><Save class="h-3.5 w-3.5" /> Save</Button>
       </template>
     </PageHeader>
 
@@ -228,19 +232,15 @@ const appletsLink = useSectionLink('applets', '#monitor-applets')
         </Notice>
         <Notice v-if="page.size.value && !locked" tone="error" role="alert" data-builder-size>{{ page.size.value }} Nothing is made until it fits.</Notice>
 
-        <div v-if="!locked" class="flex flex-wrap items-center gap-3">
-          <OptionToggle :model-value="draft.way" :options="assistantOffered ? WAYS : WAYS.slice(0, 1)" aria-label="Way to build" data-builder-way @update:model-value="setWay" />
-          <Button v-if="draft.way === 'guided' && assistantAvailable && !assistantOpen" variant="outline" size="sm" data-builder-assistant @click="openAssistant"><Sparkles class="size-3.5" /> Open the assistant</Button>
-          <p v-if="draft.way === 'guided' && !assistantAvailable" class="text-xs text-muted-foreground">
-            No provider ready <RouterLink :to="{ name: 'settings', query: { tab: 'assistant' } }" class="text-primary hover:underline">Assistant settings</RouterLink>
-          </p>
-        </div>
+        <p v-if="!locked && draft.way === 'guided' && !assistantAvailable" class="text-xs text-muted-foreground">
+          No provider ready <RouterLink :to="{ name: 'settings', query: { tab: 'assistant' } }" class="text-primary hover:underline">Assistant settings</RouterLink>
+        </p>
 
         <section class="surface overflow-hidden" aria-label="Applet">
           <div class="border-b border-border-subtle px-5 py-4"><WizardSteps :steps="steps" :current="current" /></div>
           <div class="grid lg:grid-cols-2">
             <BuilderParts :taken="failure?.taken" :locked="locked" :savable="savable" :saving="making" @save="save" />
-            <BuilderPreview class="border-t border-border-subtle bg-background lg:min-h-[400px] lg:border-l lg:border-t-0" :class="draft.way === 'hand' && draft.open === 0 && !draft.spec.source && !locked ? 'max-lg:hidden' : ''" />
+            <BuilderPreview class="border-t border-border-subtle lg:min-h-[400px] lg:border-l lg:border-t-0" :class="[GRAPH_GROUND, draft.way === 'hand' && draft.open === 0 && !draft.spec.source && !locked ? 'max-lg:hidden' : '']" />
           </div>
         </section>
       </template>

@@ -6,6 +6,7 @@ import Button from '@/components/ui/Button.vue'
 import Notice from '@/components/ui/Notice.vue'
 import KindSelectStep, { type KindOption } from '@/components/onboarding/KindSelectStep.vue'
 import { PARTS, accessWords } from '@/lib/applets/steps'
+import { GRAPH_GROUND } from '@/lib/graphGround'
 import type { AppletAccess } from '@/lib/api/applets'
 import type { SpecKind } from '@/lib/applets/spec'
 import { ArrowLeft, ArrowRight, ChartColumn, FileUp, Globe, Lock, Pencil, Save, Table2, Users } from '@lucide/vue'
@@ -70,7 +71,7 @@ function open(index: number) {
         <KindSelectStep :options="KINDS" :model-value="draft.spec.kind ?? 'chart'" aria-label="Type of applet" data-builder-kind @update:model-value="setKind" />
         <Notice v-if="problem" tone="error" role="alert" class="mt-3">{{ problem }}</Notice>
         <!-- On a phone the sample stands right below the choice, before Next. -->
-        <div v-if="!done(1)" class="mt-3 rounded-xl border border-border-subtle bg-background lg:hidden"><AppletSketch :kind="draft.spec.kind ?? 'chart'" small /></div>
+        <div v-if="!done(1)" class="mt-3 rounded-xl border border-border-subtle p-4 lg:hidden" :class="GRAPH_GROUND"><AppletSketch :kind="draft.spec.kind ?? 'chart'" small /></div>
       </template>
       <div v-else-if="draft.open === 1" class="space-y-6">
         <DataFields />
