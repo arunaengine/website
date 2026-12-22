@@ -4,6 +4,7 @@
 // on the way out and parsed on the way in, keeping whatever this model cannot
 // express verbatim.
 
+import { crateTypeOf } from '@/lib/crateType'
 import { rorOf } from '@/lib/identifiers'
 import { slugify, uniqueId } from '@/lib/profiles/emit'
 import { entityTypeWords } from '@/lib/profiles/entityTypes'
@@ -86,6 +87,12 @@ export function rootId(draft: CrateDraft): string {
 
 export function rootEntity(draft: CrateDraft): DraftEntity | undefined {
   return draft.entities[0]
+}
+
+/** Whether the dataset is the record of a run, by the run profile its root declares. */
+export function isRunRecord(draft: CrateDraft): boolean {
+  const conformsToIds = rootEntity(draft)?.properties.conformsTo?.map((entry) => entry.value)
+  return crateTypeOf({ type: '', conformsToIds }).endsWith('-run')
 }
 
 export function findEntity(draft: CrateDraft, id: string): DraftEntity | undefined {

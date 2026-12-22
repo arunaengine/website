@@ -60,6 +60,7 @@ import {
   findEntity,
   fromRoCrate,
   isDataType,
+  isRunRecord,
   liveIssues,
   newDraft,
   partIds,
@@ -74,7 +75,7 @@ import {
 } from '@/lib/crate/editor'
 import { addFilePart } from '@/lib/crate/references'
 import { looksLikePart } from '@/lib/linkedPart'
-import { Braces, ChartNetwork, Ellipsis, Import, PenLine, Plus, Save, X } from '@lucide/vue'
+import { Braces, ChartNetwork, Ellipsis, Import, PenLine, Plus, Save, Workflow, X } from '@lucide/vue'
 
 // The graph carries Vue Flow and dagre; only the Graph tab pays for them.
 const CrateGraph = defineAsyncComponent(() => import('@/components/metadata/CrateGraph.vue'))
@@ -151,6 +152,8 @@ onMounted(() => void refreshProfiles())
 
 const rootName = computed(() => entityName(rootEntity(draft.value)))
 const title = computed(() => rootName.value || (mode.value === 'edit' ? 'Edit dataset' : 'New dataset'))
+// A run record keeps the icon of its own page.
+const ofRun = computed(() => mode.value === 'edit' && isRunRecord(draft.value))
 const groupOptions = computed(() => groups.value.map((group) => ({ value: group.id, label: group.name })))
 const groupName = computed(() => groups.value.find((group) => group.id === draft.value.groupId)?.name ?? '')
 // A viewer of the dataset's group may open the editor by its address but saves nothing there.
@@ -949,6 +952,7 @@ async function save(anyway = false) {
   <div class="relative flex min-h-[calc(100dvh-8.5rem)] flex-col md:min-h-[calc(100dvh-3.5rem)]">
     <PageHeader
       :title="mode === 'edit' ? 'Edit dataset' : title"
+      :icon="ofRun ? Workflow : undefined"
       :crumbs="mode === 'edit' ? [{ label: title, to: { name: 'dataset', params: { id: documentId } } }, { label: 'Edit' }] : [{ label: 'New dataset' }]"
       :docs="{ topic: 'first-dataset', section: 'Describe the dataset' }"
     >

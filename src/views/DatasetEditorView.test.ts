@@ -1285,6 +1285,21 @@ describe('DatasetEditorView', () => {
     mounted.app.unmount()
   })
 
+  it('wears the icon of runs only while it edits the record of a run', async () => {
+    const iconFor = async (conformsTo: string) => {
+      fetchRoCrateRaw.mockResolvedValue(Editor.toRoCrate(Editor.setProperty(seeded(Editor.newDraft()), './', 'conformsTo', [{ kind: 'reference', value: conformsTo }])))
+      route.name = 'dataset-edit'
+      route.params = { id: 'dataset-1' }
+      const mounted = await mountApp(DatasetEditorView)
+      await flush()
+      const icon = element(mounted.root, (node) => node.tag === 'header').props.icon
+      mounted.app.unmount()
+      return Boolean(icon)
+    }
+    expect(await iconFor('https://w3id.org/ro/wfrun/process/0.5')).toBe(true)
+    expect(await iconFor('https://example.test/profiles/genomics')).toBe(false)
+  })
+
   it('ignores a stale editor load after the route changes', async () => {
     const first = deferred<unknown>()
     const second = deferred<unknown>()
