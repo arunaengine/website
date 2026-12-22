@@ -51,7 +51,7 @@ watch(activeChatId, () => {
         role="tab"
         :aria-selected="tab.active"
         :title="tab.title"
-        class="relative flex h-11 min-w-16 max-w-44 shrink items-center gap-1.5 rounded-t-md px-2 text-[13px] font-medium after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:rounded-full hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+        class="relative flex h-11 min-w-16 max-w-44 shrink items-center gap-1.5 rounded-t-md px-2 text-[13px] font-medium after:absolute after:inset-x-px after:bottom-0 after:h-[3px] after:bar-cut hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
         :class="tab.active ? 'text-foreground after:bg-mark-royal' : 'text-muted-foreground'"
         @click="selectChat(tab.id)"
       >
