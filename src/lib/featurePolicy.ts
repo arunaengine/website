@@ -216,13 +216,15 @@ export function endWords(state: FeatureState | null): string {
 }
 
 /** One group's view across nodes; a null cell is a node that did not answer. */
-export function groupSentence(cells: (FeatureState | null)[]): string {
+export function groupSentence(cells: (FeatureState | null)[], names?: readonly string[]): string {
   const on = cells.filter((cell) => cell?.state === 'on')
   const off = cells.filter((cell) => cell?.state === 'off') as FeatureState[]
   const unknown = cells.length - on.length - off.length
   const tail = unknown ? `, not known for ${plural(unknown, 'node')}` : ''
   if (!off.length) return on.length ? (unknown ? `On${tail}` : 'On everywhere') : 'Not known'
-  if (on.length) return `On, off on ${off.length} of ${cells.length} nodes${tail}`
+  // With the names of the nodes a single one is named.
+  const one = off.length === 1 ? names?.[cells.indexOf(off[0]!)] : undefined
+  if (on.length) return `On, off on ${one ?? `${off.length} of ${cells.length} nodes`}${tail}`
   const reasons = new Set(off.map((cell) => (cell.reason === 'dependency' ? `needs ${cell.dependency}` : cell.reason)))
   if (reasons.size > 1) return `Off${tail}`
   const reason = off[0]!.reason

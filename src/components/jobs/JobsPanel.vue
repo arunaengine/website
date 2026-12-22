@@ -121,7 +121,8 @@ const chipOptions = computed(() => [
     value: group,
     label: GROUP_LABELS[group],
     count: remoteFailed.value ? undefined : jobs.value.filter((job) => inGroup(job, group)).length,
-  })),
+  // A state without a job is no choice, except the chosen one.
+  })).filter((chip) => chip.count !== 0 || chip.value === stateGroup.value),
 ])
 
 watch([jobs, listState, hasMore, unanswered], () => {

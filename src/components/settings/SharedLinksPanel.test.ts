@@ -49,6 +49,7 @@ const ButtonStub = defineComponent({ inheritAttrs: false, setup: (_, { attrs, sl
 
 const SharedLinksPanel = compileClientComponent(new URL('./SharedLinksPanel.vue', import.meta.url), {
   vue: VueRuntime,
+  'vue-router': { RouterLink: Pass },
   '@lucide/vue': new Proxy({}, { get: () => defineComponent(() => () => null) }),
   '@/components/ui/Button.vue': moduleDefault(ButtonStub),
   '@/components/ui/DropdownMenu.vue': moduleDefault(Pass),

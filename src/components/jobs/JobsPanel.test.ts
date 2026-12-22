@@ -1,7 +1,7 @@
 import * as VueRuntime from 'vue'
 import { computed, defineComponent, h, reactive, ref } from 'vue'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { button, click, compileClientComponent, content, element, moduleDefault, mountApp, nodes, type HostNode } from '@/test/clientRender'
+import { button, click, compileClientComponent, content, element, flush, moduleDefault, mountApp, nodes, type HostNode } from '@/test/clientRender'
 import * as Jobs from '@/lib/jobs'
 import { BUILD_KIND } from '@/lib/applets/builds'
 import { formatCount } from '@/lib/formatCount'
@@ -100,8 +100,11 @@ describe('the system jobs list', () => {
     await click(element(root, (node) => node.props['data-chip'] === 'failed'))
     expect(rows(root)).toHaveLength(1)
     expect(rows(root)[0]).toContain('Tool run')
-    await click(element(root, (node) => node.props['data-chip'] === 'cancelled'))
-    expect(content(root)).toContain('No canceled system jobs in the loaded list.')
+    // A state without a job is no choice; the chosen one stays when its last job leaves the list.
+    expect(nodes(root).some((node) => node.props['data-chip'] === 'cancelled')).toBe(false)
+    listed.value = listed.value.filter((entry) => entry.state !== 'failed')
+    await flush()
+    expect(content(root)).toContain('No failed system jobs in the loaded list.')
     app.unmount()
   })
 

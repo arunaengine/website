@@ -78,6 +78,8 @@ describe('feature policy', () => {
 
   it('never turns an unanswered node into on or off', () => {
     expect(groupSentence([{ state: 'on', reason: 'realm' }, null])).toBe('On, not known for 1 node')
+    expect(groupSentence([{ state: 'on', reason: 'realm' }, { state: 'off', reason: 'node' }])).toBe('On, off on 1 of 2 nodes')
+    expect(groupSentence([{ state: 'on', reason: 'realm' }, { state: 'off', reason: 'node' }], ['Giessen main', 'Marburg storage'])).toBe('On, off on Marburg storage')
     expect(groupSentence([null, { state: 'unknown', reason: 'unreadable' }])).toBe('Not known')
     expect(groupSentence([{ state: 'off', reason: 'dependency', dependency: 'runs' }, { state: 'off', reason: 'dependency', dependency: 'runs' }])).toBe('Off, needs Runs')
     expect(endWords(null)).toBe('Not known. The node did not answer.')

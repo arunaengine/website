@@ -2,6 +2,7 @@
 // Every share link of this account. Links live on the node that holds their data and there is
 // no realm index, so each realm node is asked; a node that does not answer is named, not hidden.
 import { computed, ref, watch } from 'vue'
+import { RouterLink } from 'vue-router'
 import { Copy, Ellipsis, Link2 } from '@lucide/vue'
 import Button from '@/components/ui/Button.vue'
 import DropdownMenu from '@/components/ui/DropdownMenu.vue'
@@ -110,7 +111,9 @@ function openLog(row: Row) {
 
 <template>
   <section aria-label="Shared links">
-    <EmptyState v-if="currentUser && !loading && !error && !silentNodes && !rows.length" :icon="Link2" title="No shared links" />
+    <EmptyState v-if="currentUser && !loading && !error && !silentNodes && !rows.length" :icon="Link2" title="No shared links">
+      <Button variant="outline" size="sm" as-child><RouterLink :to="{ name: 'buckets' }">Open Data</RouterLink></Button>
+    </EmptyState>
     <div v-else class="surface overflow-hidden">
       <!-- A node that did not answer leaves the whole number unknown. -->
       <SectionBar v-if="rows.length" name="shared links" :count="silentNodes ? 'Open without an account' : `${rows.length} ${rows.length === 1 ? 'link opens' : 'links open'} without an account`" />
