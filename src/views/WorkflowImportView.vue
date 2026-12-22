@@ -393,7 +393,7 @@ function typeName(value: string) {
 const ready = computed(() => mayImport.value && Boolean(into.value || name.value.trim()) && (checked.value?.ok === true || unchecked.value))
 // What follows the source shows once there is a source to check, or an answer about one.
 const chosen = computed(() => readyToCheck.value || unchecked.value || Boolean(reading.value || checked.value || checkError.value) || (kind.value === 'git' && Boolean(git.value.url.trim())))
-const NEXT = { nfcore: 'Choose a pipeline', workflowhub: '', git: 'Enter a repository URL', files: 'Add the workflow files', bucket: 'Choose a bucket' }
+const NEXT = { nfcore: '', workflowhub: '', git: 'Enter a repository URL', files: 'Add the workflow files', bucket: 'Choose a bucket' }
 const saving = ref(false)
 const saveError = ref<string | null>(null)
 const done = ref<ImportDone | null>(null)

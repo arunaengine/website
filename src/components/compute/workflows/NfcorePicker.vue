@@ -46,7 +46,7 @@ watch(text, () => (pager.page.value = 1))
 
 <template>
   <div class="space-y-3">
-    <Input v-model="text" type="search" placeholder="Find a pipeline by name or topic" aria-label="Search" class="max-w-md" />
+    <Input v-model="text" type="search" placeholder="Search by name or topic" aria-label="Search" class="max-w-md" />
     <p v-if="pipelines === null && !failed" class="flex items-center gap-2 text-xs text-muted-foreground"><Spinner label="Listing pipelines" /> Loading pipelines</p>
     <Notice v-else-if="failed" tone="error" class="flex flex-wrap items-center gap-2">
       <span class="flex-1">{{ failed }}</span>
@@ -59,25 +59,28 @@ watch(text, () => (pager.page.value = 1))
             <tr>
               <th class="w-14 pl-5 pr-0"><span class="sr-only">Choose</span></th>
               <th>Pipeline</th>
+              <th class="hidden sm:table-cell">About</th>
               <th class="hidden pr-5 sm:table-cell">License</th>
             </tr>
           </thead>
           <tbody>
-            <tr v-for="pipeline in pager.shown.value" :key="pipeline.name" :aria-selected="pipeline.name === props.picked" :class="pipeline.name === props.picked ? 'bg-chosen' : ''">
+            <tr v-for="pipeline in pager.shown.value" :key="pipeline.name" :aria-selected="pipeline.name === props.picked" :class="pipeline.name === props.picked ? 'bg-chosen outline outline-1 -outline-offset-1 outline-chosen-edge' : ''">
               <td class="w-14 pl-4 pr-0">
                 <IconButton :label="pipeline.name === props.picked ? `${pipeline.name} is chosen` : `Choose ${pipeline.name}`" :aria-pressed="pipeline.name === props.picked" @click="emit('pick', pipeline)">
                   <CircleDot v-if="pipeline.name === props.picked" class="size-4 text-primary" />
                   <Circle v-else class="size-4 text-muted-foreground" />
                 </IconButton>
               </td>
-              <td class="py-2.5">
+              <td class="py-2.5 max-sm:pr-5 sm:whitespace-nowrap">
                 <button type="button" class="text-left font-medium text-foreground [overflow-wrap:anywhere] hover:underline" @click="emit('pick', pipeline)">{{ pipeline.name }}</button>
-                <p class="mt-0.5 text-[13px] leading-[18px] text-muted-foreground">{{ pipeline.description || 'No description' }}</p>
+                <!-- A phone has room for the names alone; the chosen one says more. -->
+                <p v-if="pipeline.name === props.picked" class="mt-1 text-[13px] leading-[18px] text-muted-foreground sm:hidden">{{ pipeline.description || 'No description' }}<span class="mt-1 block">License: {{ pipeline.license ?? 'Not stated' }}</span></p>
               </td>
-              <td class="hidden whitespace-nowrap pr-5 text-[13px] sm:table-cell">{{ pipeline.license ?? 'Not stated' }}</td>
+              <td class="hidden w-full py-2.5 text-[13px] leading-[18px] text-muted-foreground sm:table-cell">{{ pipeline.description || 'No description' }}</td>
+              <td class="hidden whitespace-nowrap pr-5 text-[13px] text-muted-foreground sm:table-cell">{{ pipeline.license ?? 'Not stated' }}</td>
             </tr>
             <tr v-if="!shown.length">
-              <td colspan="3" class="py-4 text-center text-xs text-muted-foreground">No matching pipelines</td>
+              <td colspan="4" class="py-4 text-center text-xs text-muted-foreground">No matching pipelines</td>
             </tr>
           </tbody>
         </table>

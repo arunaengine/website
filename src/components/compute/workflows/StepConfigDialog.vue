@@ -534,7 +534,7 @@ const title = computed(() => {
       </label>
       <div class="divide-y divide-border-subtle rounded-lg border border-border-subtle text-[13px] font-medium text-foreground sm:col-span-2">
         <label class="flex cursor-pointer items-center justify-between gap-4 px-3 py-2.5">Required<Switch :checked="inputDraft.required" aria-label="Required" @update:checked="(value: boolean) => patchInput({ required: value })" /></label>
-        <label class="flex cursor-pointer items-center justify-between gap-4 px-3 py-2.5">List<Switch :checked="inputDraft.list" aria-label="A list" @update:checked="(value: boolean) => patchInput({ list: value })" /></label>
+        <label class="flex cursor-pointer items-center justify-between gap-4 px-3 py-2.5">Allow multiple values<Switch :checked="inputDraft.list" aria-label="Allow multiple values" @update:checked="(value: boolean) => patchInput({ list: value })" /></label>
         <label v-if="isFile" class="flex cursor-pointer items-center justify-between gap-4 px-3 py-2.5">Paired files per sample<Switch :checked="inputDraft.pair" aria-label="A pair" @update:checked="(value: boolean) => patchInput({ pair: value })" /></label>
       </div>
       <label class="space-y-1 text-xs font-medium text-foreground sm:col-span-2">Description<Textarea :model-value="inputDraft.description ?? ''" @update:model-value="(value: string) => patchInput({ description: value || undefined })" /></label>
