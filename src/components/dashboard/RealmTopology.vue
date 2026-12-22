@@ -45,7 +45,7 @@ const box = computed(() => {
   const lift = below || h < 260 ? 48 : 72
   const spreadX = narrow ? Math.max(80, (w - 32) / 2 - 64) : Math.min(320, Math.max(144, (w - 32) / 2 - 66))
   const top = 44
-  const room = h - 56 - top
+  const room = h - 28 - top
   const hubY = top + Math.max(0, (room - lift - 35 - 58 - below) / 2) + lift + 35
   return { w, h, cx: w / 2, hubY, lift, spreadX, spreadY: 70, deviceY: hubY + 58 + Math.min(110, Math.max(28, room - lift - 35 - 58 - 72)) + DEVICE_RING }
 })

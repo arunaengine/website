@@ -163,7 +163,7 @@ const databaseText = computed(() => {
         <!-- With several groups the buckets stand beside the number, so the line can name the parts of the bar. -->
         <template v-if="buckets && fileShares.length" #unit>in {{ buckets.value }} {{ buckets.word }}</template>
         <template v-if="fileShares.length">
-          <span v-for="share in named(fileShares)" :key="share.label" :title="`${share.label}: ${share.text}`"><span class="font-medium text-foreground" aria-hidden="true">{{ groupInitials(share.label) }}</span><span class="sr-only">{{ share.label }}</span><span class="sr-only @[15rem]:not-sr-only">{{ share.text }}</span></span>
+          <span v-for="share in named(fileShares)" :key="share.label" :title="`${share.label}: ${share.text}`"><span class="font-medium text-foreground" aria-hidden="true">{{ groupInitials(share.label) }}</span><span class="sr-only">{{ share.label }}</span><span class="sr-only @[14rem]:not-sr-only">{{ share.text }}</span></span>
           <span v-if="rest(fileShares).length" :title="restNames(fileShares)">{{ rest(fileShares).length }} more</span>
         </template>
         <span v-else-if="buckets"><b>{{ buckets.value }}</b> {{ buckets.word }}</span>

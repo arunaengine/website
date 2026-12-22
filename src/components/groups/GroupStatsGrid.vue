@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { CircleCheck, CircleHelp, KeyRound, LoaderCircle } from '@lucide/vue'
-import IconTile from '@/components/ui/IconTile.vue'
+import { CircleCheck, KeyRound, ListTodo } from '@lucide/vue'
+import FactTile from '@/components/ui/FactTile.vue'
 // Counts and sizes of one group; never names buckets, objects or datasets.
 import DetailList, { type Detail } from '@/components/ui/DetailList.vue'
 import QuotaBar from '@/components/ui/QuotaBar.vue'
@@ -15,9 +15,9 @@ const props = defineProps<{ stats: GroupStatistics; activity?: boolean }>()
 const activityItems = computed(() => {
   const stats = props.stats
   return [
-    { label: 'Running jobs', value: formatNumber(stats.running_jobs), icon: LoaderCircle, tone: 'running' as const },
-    { label: 'Finished in 24 hours', value: stats.recent_jobs === undefined ? 'Not reported' : formatNumber(stats.recent_jobs), icon: stats.recent_jobs === undefined ? CircleHelp : CircleCheck, tone: stats.recent_jobs === undefined ? ('muted' as const) : ('ok' as const) },
-    { label: 'Active tokens', value: stats.active_tokens === undefined ? 'Not reported' : formatNumber(stats.active_tokens), icon: KeyRound, tone: 'navy' as const },
+    { label: 'Running jobs', value: formatNumber(stats.running_jobs), icon: ListTodo },
+    { label: 'Finished in 24 hours', value: stats.recent_jobs === undefined ? 'Not reported' : formatNumber(stats.recent_jobs), icon: CircleCheck },
+    { label: 'Active tokens', value: stats.active_tokens === undefined ? 'Not reported' : formatNumber(stats.active_tokens), icon: KeyRound },
   ]
 })
 const items = computed<Detail[]>(() => {
@@ -39,15 +39,9 @@ const items = computed<Detail[]>(() => {
 
 <template>
   <div class="space-y-5">
-    <ul v-if="activity" class="grid gap-4 sm:grid-cols-3">
-      <li v-for="item in activityItems" :key="item.label" class="flex items-center gap-3">
-        <IconTile :icon="item.icon" :tone="item.tone" size="sm" />
-        <span class="min-w-0">
-          <span class="block text-xs font-medium text-muted-foreground">{{ item.label }}</span>
-          <span class="block text-sm font-medium tabular-nums text-foreground">{{ item.value }}</span>
-        </span>
-      </li>
-    </ul>
+    <dl v-if="activity" class="grid gap-4 sm:grid-cols-3">
+      <FactTile v-for="item in activityItems" :key="item.label" :icon="item.icon" :label="item.label"><span class="tabular-nums" :class="item.value === 'Not reported' ? 'text-muted-foreground' : ''">{{ item.value }}</span></FactTile>
+    </dl>
     <DetailList v-else :items="items" class="lg:grid-cols-4" />
     <div v-if="stats.quota && !activity">
       <p class="type-label mb-1">Quota</p>

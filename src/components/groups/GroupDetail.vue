@@ -5,6 +5,7 @@ import RecentRunsCard from '@/components/dashboard/RecentRunsCard.vue'
 import Button from '@/components/ui/Button.vue'
 import CopyButton from '@/components/ui/CopyButton.vue'
 import Pagination from '@/components/ui/Pagination.vue'
+import NextStep from '@/components/ui/NextStep.vue'
 import Notice from '@/components/ui/Notice.vue'
 import IconTile from '@/components/ui/IconTile.vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
@@ -59,7 +60,7 @@ import { writesInGroup } from '@/composables/useWorkflowCatalog'
 import { assessQuota, quotaCountedBytes, referencedBytes, storedLogicalBytes, QUOTA_STATE_BADGES } from '@/lib/quota'
 import { featureEnabled } from '@/lib/config'
 import { OFFLINE_WRITE_HINT, useConnectivity } from '@/lib/connectivity'
-import { errorMessage, formatBytes, formatNumber, relativeTime, spaced, truncateMiddle } from '@/lib/utils'
+import { errorMessage, formatBinary, formatBytes, formatNumber, relativeTime, spaced, truncateMiddle } from '@/lib/utils'
 import { useRouteTab } from '@/composables/useRouteTab'
 import { useRemotePicker } from '@/composables/usePicker'
 import { useRealmNodes } from '@/composables/useRealmNodes'
@@ -213,6 +214,7 @@ const canManage = computed(() =>
     ),
   ),
 )
+const mayJoin = computed(() => !isMember.value && joinRequestsEnabled.value && Boolean(currentUser.value))
 // A member whose roles grant no WRITE only reads; the header names those roles as Members does.
 const readRoles = computed(() => {
   const own = group.value?.roles.filter((role) => role.assigned_users?.includes(currentUser.value?.id ?? '')) ?? []
@@ -550,7 +552,8 @@ async function leave() {
             <Inbox class="h-3.5 w-3.5 shrink-0" />
             {{ formatCount(joinRequestCount) }} join {{ joinRequestCount === 1 ? 'request' : 'requests' }}
           </Button>
-          <JoinRequestButton :group-id="group.group_id" :group-name="group.display_name" primary />
+          <!-- The Overview leads with the request itself. -->
+          <JoinRequestButton v-if="!mayJoin || tab !== 'stats'" :group-id="group.group_id" :group-name="group.display_name" primary />
           <DropdownMenu v-if="isMember || canAdminGroup">
             <DropdownMenuTrigger as-child>
               <Button variant="outline" size="icon-sm" aria-label="More group actions" title="More actions" :disabled="saving || leaving" :aria-busy="leaving">
@@ -611,9 +614,12 @@ async function leave() {
         </div>
 
         <TabsContent value="stats" class="mt-0 space-y-8">
+          <NextStep v-if="mayJoin" :icon="UserPlus" title="Join this group" text="A group admin reviews each request">
+            <JoinRequestButton :group-id="group.group_id" :group-name="group.display_name" primary />
+          </NextStep>
           <div v-if="usage" class="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
             <OverviewCell id="storage-use" class="scroll-mt-24" label="Storage" :icon="HardDrive" :to="isMember && quotaStatus?.quota_bytes == null ? { name: 'buckets', query: { group: group.group_id } } : undefined" info="Stored data counts against the quota; referenced data stays at its source.">
-              <template #value>{{ formatBytes(storageBytes) }}</template>
+              <template #value>{{ formatBinary(storageBytes) }}</template>
               <template v-if="quotaStatus?.quota_bytes != null" #unit>of {{ formatBytes(quotaStatus.quota_bytes) }}</template>
               <span v-if="referenceBytes"><b>{{ formatBytes(referenceBytes) }}</b> referenced</span>
               <span v-if="quotaStatus && quotaStatus.quota_bytes == null">No quota</span>
@@ -700,7 +706,8 @@ async function leave() {
             </section>
 
             <div class="space-y-8">
-            <section class="flex min-w-0 flex-col" aria-labelledby="group-datasets-heading">
+            <EmptyState v-if="!isMember && docs && !docs.length" :icon="FileJson2" title="No public datasets" />
+            <section v-else class="flex min-w-0 flex-col" aria-labelledby="group-datasets-heading">
               <SectionHeading id="group-datasets-heading" :title="docs?.slice(0, DOC_LIMIT).some((doc) => kindWord(doc) === 'Run record') ? 'Datasets and run records' : 'Datasets'" :icon="FileJson2">
                 <template #actions>
                   <Button variant="outline" size="sm" as-child>
@@ -711,14 +718,14 @@ async function leave() {
               <div class="surface flex-1 overflow-hidden">
                 <div>
                   <p v-if="docsError" class="px-5 py-4 text-xs text-destructive">{{ docsError }}</p>
-                  <EmptyState v-else-if="docs && !docs.length" compact bare :icon="FileJson2" :title="isMember ? 'No datasets' : 'No public datasets'" />
+                  <EmptyState v-else-if="docs && !docs.length" compact bare :icon="FileJson2" title="No datasets" />
                   <ul v-else-if="docs" class="divide-y divide-border-subtle">
                     <li v-for="doc in docs.slice(0, DOC_LIMIT)" :key="doc.document_id">
                       <RouterLink :to="{ name: 'dataset', params: { id: doc.document_id } }" class="flex items-center gap-3 px-5 py-3 hover:bg-muted/40">
-                        <IconTile :icon="kindWord(doc) === 'Run record' ? Workflow : kindWord(doc) === 'Profile' ? ListChecks : FileJson2" :tone="kindWord(doc) === 'Run record' ? 'indigo' : 'aqua'" size="sm" />
+                        <IconTile :icon="kindWord(doc) === 'Run record' ? Workflow : kindWord(doc) === 'Profile' ? ListChecks : FileJson2" size="sm" />
                         <span class="min-w-0 flex-1">
                           <span class="line-clamp-4 sm:line-clamp-2 text-sm font-medium text-foreground">{{ datasetTitle(doc) }}</span>
-                          <span class="block text-xs text-muted-foreground">{{ spaced([kindWord(doc), doc.public ? 'Public' : 'Private', relativeTime(doc.updated_at)]) }}</span>
+                          <span class="block text-xs text-muted-foreground">{{ spaced([kindWord(doc), doc.public ? 'Public' : 'Private', `Updated ${relativeTime(doc.updated_at)}`]) }}</span>
                         </span>
                         <ChevronRight class="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                       </RouterLink>
