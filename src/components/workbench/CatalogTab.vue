@@ -246,7 +246,7 @@ onBeforeUnmount(stopWake)
         <template #tools>
           <FilterMenu v-model="from" label="From" :options="fromOptions" />
           <FilterMenu v-if="levelOptions.length" v-model="levels" label="Curation level" :options="levelOptions" />
-          <Button v-if="filtered" variant="ghost" size="sm" @click="clearFilters">Clear filters</Button>
+          <Button v-if="filtered && rows.length" variant="ghost" size="sm" @click="clearFilters">Clear filters</Button>
         </template>
 
         <div v-if="!rows.length" class="px-5 py-8">

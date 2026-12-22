@@ -79,7 +79,7 @@ async function confirmCancel() {
 </script>
 
 <template>
-  <DetailDialog :open="props.open" @update:open="(v: boolean) => emit('update:open', v)">
+  <DetailDialog :open="props.open" fit @update:open="(v: boolean) => emit('update:open', v)">
     <template #header>
       <DialogTitle class="sr-only">Details</DialogTitle>
       <DialogDescription class="sr-only">Progress, result and errors of this system job.</DialogDescription>

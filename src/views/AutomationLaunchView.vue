@@ -230,7 +230,7 @@ const runsRoute = computed(() => ({ name: 'compute', query: { tab: 'monitor', wo
             <p v-else class="text-sm text-muted-foreground">The kept events could not be read.</p>
           </section>
 
-          <section v-else class="surface p-5" data-values>
+          <section v-else-if="fields.length || whole.earlierMissing.value || filledText || deskLeft.length" class="surface p-5" data-values>
             <SectionHeading title="Values" :icon="SlidersHorizontal" />
             <Notice v-if="whole.earlierMissing.value" tone="warning" class="mb-4">The start to fill in from is not known here. The form is empty.</Notice>
             <p v-else-if="filledText" class="mb-3 text-xs text-muted-foreground" data-again>{{ filledText }}</p>
@@ -286,7 +286,6 @@ const runsRoute = computed(() => ({ name: 'compute', query: { tab: 'monitor', wo
                 </div>
               </div>
             </div>
-            <p v-else class="text-sm text-muted-foreground" data-no-values>This start takes no values. Each step uses what is saved in the workflow.</p>
           </section>
         </div>
 

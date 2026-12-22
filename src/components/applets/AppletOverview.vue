@@ -126,7 +126,7 @@ async function withdraw() {
             </template>
             <template #address>
               <span class="inline-flex max-w-full items-center gap-1">
-                <a :href="addressOf(applet.host)" target="_blank" rel="noopener" class="min-w-0 truncate text-primary hover:underline" :title="applet.host">{{ truncateMiddle(applet.host, 14, 18) }}</a>
+                <a :href="addressOf(applet.host)" target="_blank" rel="noopener" class="min-w-0 text-primary [overflow-wrap:anywhere] hover:underline">{{ applet.host }}</a>
                 <CopyButton :value="addressOf(applet.host)" label="Copy the address" />
               </span>
             </template>
