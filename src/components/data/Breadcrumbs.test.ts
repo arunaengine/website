@@ -44,9 +44,10 @@ describe('breadcrumbs', () => {
     expect(element(root, (node) => node.props['aria-current'] === 'page').tag).toBe('span')
   })
 
-  it('leads back to the bucket with its icon alone where the page names it', async () => {
+  it('leads back to all files where the page names the bucket', async () => {
     const { root, opened } = await mount('bakta', true)
     const back = element(root, (node) => node.props['aria-label'] === 'Files of laptop')
+    expect(content(back).trim()).toBe('All files')
     expect(content(root)).not.toContain('laptop')
     await click(back)
     expect(opened.value).toEqual([''])
