@@ -86,6 +86,8 @@ async function lifecycle(session, label) {
   await page.goto(`${base}/app/datasets/new`)
   await page.getByLabel('Dataset name').fill(name)
   await page.getByLabel('Dataset description').fill('Made by the dataset walk.')
+  // The optional fields of a new dataset wait folded.
+  await page.locator('summary', { hasText: 'More fields' }).click()
   await page.getByRole('combobox', { name: 'License preset' }).click()
   await page.getByRole('option', { name: 'CC BY 4.0', exact: true }).click()
   await page.getByPlaceholder('Add a keyword').fill('walk')
