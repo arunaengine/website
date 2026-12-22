@@ -122,7 +122,7 @@ onBeforeUnmount(() => flow.reset())
       </section>
     </div>
 
-    <DialogFooter class="-mx-6 -mb-6 border-t border-border-subtle px-6 py-3 shadow-none">
+    <DialogFooter class="-bottom-6 -mx-6 -mb-6 border-t border-border-subtle px-6 py-3 shadow-none">
       <Button variant="outline" @click="emit('close')">Close</Button>
       <template v-if="phase === 'failed' && canRetry">
         <Button variant="outline" @click="start">Import metadata only</Button>
