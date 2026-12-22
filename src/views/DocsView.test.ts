@@ -41,7 +41,7 @@ const EmptyStateStub = defineComponent({
 let DocsView: Component
 
 beforeAll(async () => {
-  vi.doMock('vue-router', () => ({ RouterLink: RouterLinkStub, useRoute: () => route }))
+  vi.doMock('vue-router', () => ({ RouterLink: RouterLinkStub, useRoute: () => route, useRouter: () => ({ push: vi.fn() }) }))
   vi.doMock('@/components/dashboard/PageHeader.vue', () => ({ default: PageHeaderStub }))
   vi.doMock('@/components/ui/Button.vue', () => ({ default: ButtonStub }))
   vi.doMock('@/components/ui/EmptyState.vue', () => ({ default: EmptyStateStub }))

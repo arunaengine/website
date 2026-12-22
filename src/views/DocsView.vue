@@ -2,6 +2,7 @@
 import PageHeader from '@/components/dashboard/PageHeader.vue'
 import Button from '@/components/ui/Button.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
+import Select from '@/components/ui/Select.vue'
 import WhereDataLivesFigure from '@/components/docs/WhereDataLivesFigure.vue'
 import {
   Activity,
@@ -67,7 +68,7 @@ import {
   Wrench,
 } from '@lucide/vue'
 import { computed, defineComponent, h, type Component } from 'vue'
-import { RouterLink, useRoute } from 'vue-router'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { startTour } from '@/composables/useTour'
 import { parseInline } from '@/docs/inline'
 import {
@@ -173,6 +174,7 @@ function sectionIcon(name?: string): Component {
 }
 
 const route = useRoute()
+const router = useRouter()
 
 const topicSlug = computed(() => {
   const value = route.params.topic
@@ -200,6 +202,7 @@ const topicGroups = computed(() => {
   ]
   return groups
 })
+const topicOptions = computed(() => topicGroups.value.flatMap((group) => group.topics.map((entry) => ({ value: entry.slug, label: entry.title }))))
 
 // The home diagram's nodes deep-link into the glossary entry for each term.
 function glossaryLink(anchor: string) {
@@ -288,6 +291,8 @@ function glossaryLink(anchor: string) {
 
         <main class="min-w-0">
           <template v-if="topic">
+            <!-- Below 1024 px the list of topics is a menu above the page. -->
+            <Select :model-value="topic.slug" :options="topicOptions" label="Topic" aria-label="Topic" class="mb-4 lg:hidden" @update:model-value="(slug: string) => router.push({ name: 'docs', params: { topic: slug } })" />
             <article class="surface overflow-hidden">
               <section
                 v-for="(section, sectionIndex) in topic.sections"
@@ -353,13 +358,9 @@ function glossaryLink(anchor: string) {
                     v-if="section.image.figure"
                     class="w-full rounded-md border border-border"
                   />
-                  <img
-                    v-else
-                    :src="section.image.src"
-                    :alt="section.image.alt"
-                    loading="lazy"
-                    class="w-full rounded-md border border-border"
-                  />
+                  <a v-else :href="section.image.src" target="_blank" rel="noopener" title="Open the picture in full size">
+                    <img :src="section.image.src" :alt="section.image.alt" loading="lazy" class="w-full rounded-md border border-border" />
+                  </a>
                   <figcaption v-if="section.image.caption" class="mt-1.5 text-xs leading-relaxed text-muted-foreground">
                     {{ section.image.caption }}
                   </figcaption>
