@@ -53,7 +53,7 @@ import { sessionEpoch } from '@/composables/aruna/state'
 import { useAruna } from '@/composables/useAruna'
 import { ApiError } from '@/lib/api'
 import { getWorkflowRunSnapshot } from '@/lib/api/workflows'
-import type { WorkflowRunState } from '@/lib/api/workflows'
+import type { WorkflowRunState, WorkflowTask } from '@/lib/api/workflows'
 import { folderRoute } from '@/lib/crate/dataIdentity'
 import { formatCount } from '@/lib/formatCount'
 import { bytesText, isActiveRun, isFinishedRun, planSummary, runStateLabel, VERDICT_LABEL } from '@/lib/workflows/runState'
@@ -152,7 +152,7 @@ const duration = computed(() => {
 })
 // An older node leaves `writable` out; then the node decides on each action, as before.
 const mayAct = computed(() => snapshot.value?.writable !== false)
-const RESUME_HINT = 'Resume repeats unfinished steps. Run again repeats all steps.'
+const RESUME_HINT = 'Resume repeats only the unfinished steps.'
 const resumable = computed(() => mayAct.value && (state.value === 'failed' || state.value === 'cancelled'))
 const outputFolder = computed(() => {
   const output = snapshot.value?.output
@@ -239,6 +239,11 @@ const taskDuration = (started?: string | null, finished?: string | null) => {
   return Number.isFinite(start) && Number.isFinite(end) && end >= start ? formatDuration(end - start) : ''
 }
 
+// A task that never started says so; one that ran without a word on the cache stays unknown.
+const waitingTask = (task: WorkflowTask) => !task.started_at && ['queued', 'planning', 'cancelled'].includes(task.state ?? '')
+const startedText = (task: WorkflowTask) => (task.started_at ? relativeTime(task.started_at) : waitingTask(task) ? 'Not started' : 'Unknown')
+const cacheText = (task: WorkflowTask) => (task.cached ? 'From cache' : task.state === 'succeeded' || (task.started_at && task.cached === false) ? 'Ran' : task.state === 'running' ? 'Running' : waitingTask(task) ? '-' : 'Unknown')
+
 // ── Outputs and inputs ───────────────────────────────────────────────────────
 
 const outputs = computed(() => snapshot.value?.outputs ?? [])
@@ -305,8 +310,8 @@ async function publish() {
       <template v-if="snapshot" #actions>
         <div class="flex flex-nowrap items-center gap-2">
           <Button v-if="active && mayAct" variant="outline" size="sm" :disabled="run.acting.value === 'cancel' || state === 'cancelling'" @click="forget('cancel'); cancelOpen = true"><Ban class="size-3.5" /> Cancel</Button>
-          <Button v-if="resumable" size="sm" :disabled="Boolean(run.acting.value)" @click="resume"><Play class="size-3.5" /> Resume</Button>
-          <Button v-if="finished && mayAct && !local && againRoute" variant="outline" size="sm" @click="runAgain"><RotateCcw class="size-3.5" /> Run again</Button>
+          <Button v-if="resumable" size="sm" :disabled="Boolean(run.acting.value)" title="Repeats the unfinished steps" @click="resume"><Play class="size-3.5" /> Resume</Button>
+          <Button v-if="finished && mayAct && !local && againRoute" variant="outline" size="sm" title="Repeats every step in a new run" @click="runAgain"><RotateCcw class="size-3.5" /> Run again</Button>
           <DropdownMenu>
             <DropdownMenuTrigger as-child>
               <IconButton label="More actions" variant="outline" size="icon-sm"><Ellipsis class="size-4" /></IconButton>
@@ -333,18 +338,29 @@ async function publish() {
         <Notice v-if="pageFailure" tone="error" data-run-failure>{{ pageFailure }}</Notice>
         <Notice v-if="run.streamError.value" tone="warning">Live updates stopped: {{ run.streamError.value }}</Notice>
 
+        <!-- The reason of a failure follows the progress; beside each other the facts come first. -->
         <section class="surface grid gap-x-8 gap-y-5 p-5 text-sm lg:grid-cols-[minmax(0,1.35fr)_minmax(0,3fr)]" aria-label="Summary">
-          <div class="flex min-w-0 flex-col justify-center gap-3 lg:border-r lg:border-border-subtle lg:pr-8">
+          <div class="flex min-w-0 flex-col justify-center gap-3.5 lg:border-r lg:border-border-subtle lg:pr-8">
             <p class="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-              <span class="font-display text-xl font-medium text-foreground" data-run-headline>{{ headline }}</span>
+              <span class="font-display text-2xl leading-8 text-title" data-run-headline>{{ headline }}</span>
               <StatusPill :state="runStateLabel(state)" :tone="stateTone(state ?? '') === 'done' ? 'done' : undefined" />
               <span v-if="active && run.live.value !== 'live' && LIVE_TEXT[run.live.value]" class="text-xs text-muted-foreground">{{ LIVE_TEXT[run.live.value] }}</span>
             </p>
             <div v-if="progress">
               <ShareBar :parts="progress.parts" class="!h-2" />
-              <p class="mt-1.5 text-xs tabular-nums text-muted-foreground">{{ progress.done }} of {{ progress.total }} completed</p>
+              <p class="mt-1.5 text-xs tabular-nums text-muted-foreground" :class="headline.startsWith('Step') ? 'sr-only' : ''">{{ progress.done }} of {{ progress.total }} completed</p>
             </div>
           </div>
+          <Notice v-if="snapshot.error" tone="error" class="lg:order-last lg:col-span-2">
+            <div class="flex gap-x-4 gap-y-3 max-sm:flex-col sm:items-center">
+              <div class="min-w-0 flex-1">
+                <p class="font-medium">{{ snapshot.error.replace(/^./, (first) => first.toUpperCase()) }}</p>
+                <p v-if="resumable" class="text-muted-foreground" data-resume-hint>{{ RESUME_HINT }}</p>
+              </div>
+              <Button v-if="failedStep" variant="outline" size="sm" class="shrink-0 self-start text-foreground sm:self-center" @click="expand(failedStep)"><ScrollText class="size-3.5" /> View failed task</Button>
+            </div>
+          </Notice>
+          <p v-else-if="resumable" class="text-xs text-muted-foreground lg:order-last lg:col-span-2" data-resume-hint>{{ RESUME_HINT }}</p>
           <dl class="grid grid-cols-2 gap-x-6 gap-y-5 xl:grid-cols-3">
             <FactTile :icon="GitBranch" label="Workflow"><RouterLink :to="{ name: 'workflow-detail', params: { workflowId: snapshot.workflow_id }, query: { version: snapshot.version } }" class="text-primary hover:underline">{{ snapshot.workflow_name || 'Open the workflow' }}</RouterLink><span class="block text-xs font-normal text-muted-foreground">Version {{ snapshot.version }}</span></FactTile>
             <FactTile v-if="outputFolder" :icon="FileOutput" label="Results" class="max-sm:order-last max-sm:col-span-2"><RouterLink :to="outputFolder.to" class="block truncate font-mono text-xs leading-[22px] text-primary hover:underline" :title="outputFolder.text" data-output-folder>{{ truncateMiddle(outputFolder.text, 11, 12) }}</RouterLink></FactTile>
@@ -366,17 +382,6 @@ async function publish() {
             </FactTile>
           </dl>
         </section>
-        <Notice v-if="snapshot.error" tone="error">
-          <div class="flex items-start gap-x-4 gap-y-3 max-sm:flex-col">
-            <div class="min-w-0 flex-1">
-              <p class="font-medium">{{ snapshot.error.replace(/^./, (first) => first.toUpperCase()) }}</p>
-              <p v-if="resumable" class="mt-0.5 text-muted-foreground" data-resume-hint>{{ RESUME_HINT }}</p>
-            </div>
-            <Button v-if="failedStep" variant="outline" size="sm" class="shrink-0 text-foreground" @click="expand(failedStep)"><ScrollText class="size-3.5" /> View failed task</Button>
-          </div>
-        </Notice>
-        <p v-else-if="resumable" class="text-xs text-muted-foreground" data-resume-hint>{{ RESUME_HINT }}</p>
-
         <Notice v-if="snapshot.local_only" tone="info" class="flex flex-wrap items-center gap-2">
           <span class="flex-1">Run and results stored locally only</span>
           <Button v-if="finished" variant="outline" size="sm" @click="forget('publish'); publishing = true">Publish results to group</Button>
@@ -430,10 +435,10 @@ async function publish() {
                         <StatusPill v-if="stateTone(task.state ?? '') === 'done'" :state="runStateLabel(task.state)" tone="done" />
                         <StatusPill v-else :state="runStateLabel(task.state)" />
                       </td>
-                      <td class="hidden whitespace-nowrap md:table-cell"><NodeLabel v-if="task.node_id" :node-id="task.node_id" /></td>
-                      <td class="hidden whitespace-nowrap text-right text-xs text-muted-foreground sm:table-cell">{{ task.started_at ? relativeTime(task.started_at) : '-' }}</td>
+                      <td class="hidden whitespace-nowrap text-muted-foreground md:table-cell"><NodeLabel v-if="task.node_id" :node-id="task.node_id" /></td>
+                      <td class="hidden whitespace-nowrap text-right text-xs text-muted-foreground sm:table-cell">{{ startedText(task) }}</td>
                       <td class="num whitespace-nowrap text-xs text-muted-foreground max-sm:pr-5">{{ taskDuration(task.started_at, task.finished_at) || '-' }}</td>
-                      <td class="whitespace-nowrap pr-5 text-xs max-sm:hidden">{{ task.cached ? 'From cache' : task.state === 'succeeded' ? 'Ran' : '' }}</td>
+                      <td class="whitespace-nowrap pr-5 text-xs text-muted-foreground max-sm:hidden">{{ cacheText(task) }}</td>
                     </tr>
                   </tbody>
                 </table>

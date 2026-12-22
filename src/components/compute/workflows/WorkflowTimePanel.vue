@@ -255,8 +255,8 @@ const taskName = (task: WorkflowTask) => `${task.step}${task.index !== null && t
           <ul class="divide-y divide-border-subtle">
             <li v-for="bar in barPages.shown.value" :key="bar.task.task_id" class="grid grid-cols-[minmax(6rem,12rem)_minmax(0,1fr)] items-center gap-3 px-5 py-1.5">
               <button type="button" class="truncate text-left font-mono text-xs text-foreground hover:underline" :title="taskName(bar.task)" @click="emit('open-task', bar.task.task_id)">{{ taskName(bar.task) }}</button>
-              <div class="relative h-3 rounded-sm bg-muted">
-                <span class="absolute inset-y-0 min-w-[2px] rounded-sm" :class="barTone(bar.task)" :style="{ left: percent(bar.offset), width: percent(bar.width) }" :title="ms(Date.parse(bar.task.finished_at ?? '') - Date.parse(bar.task.started_at ?? ''))" />
+              <div class="bar-cut relative h-2.5 bg-muted">
+                <span class="absolute inset-y-0 min-w-[2px]" :class="barTone(bar.task)" :style="{ left: percent(bar.offset), width: percent(bar.width) }" :title="ms(Date.parse(bar.task.finished_at ?? '') - Date.parse(bar.task.started_at ?? ''))" />
               </div>
             </li>
           </ul>
@@ -277,22 +277,24 @@ const taskName = (task: WorkflowTask) => `${task.step}${task.index !== null && t
             <thead>
               <tr>
                 <th class="pl-5">Step</th>
-                <th class="num">Tasks</th>
+                <th class="max-sm:hidden"><span class="sr-only">Compared with the longest</span></th>
                 <th class="num">Run time</th>
+                <th class="num">Tasks</th>
                 <th class="num max-md:pr-5" :class="resources.shown.length ? '' : 'pr-5'">Waited</th>
                 <th v-for="entry in resources.shown" :key="entry.key" class="num last:pr-5 max-md:hidden">{{ entry.label }}</th>
               </tr>
             </thead>
             <tbody>
               <tr v-for="step in stepPages.shown.value" :key="step.step">
-                <td class="w-2/5 pl-5 font-mono text-xs">
+                <td class="pl-5 font-mono text-xs">
                   <span class="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 max-sm:flex-col max-sm:items-start">{{ step.step }}<StatusPill v-if="failedSteps.has(step.step)" state="Failed" class="font-sans" /></span>
-                  <span class="bar-cut mt-2 block h-2 max-w-sm overflow-hidden bg-muted" aria-hidden="true"><span class="block h-2" :class="stepBar(step.step)" :style="{ width: `${share(step)}%` }" /></span>
+                  <span class="bar-cut mb-1 mt-2 block h-2 overflow-hidden bg-muted sm:hidden" aria-hidden="true"><span class="block h-2" :class="stepBar(step.step)" :style="{ width: `${share(step)}%` }" /></span>
                 </td>
-                <td class="num text-xs">{{ formatCount(step.tasks) }}</td>
-                <td class="num whitespace-nowrap text-xs">{{ ms(step.ran) }}</td>
-                <td class="num whitespace-nowrap text-xs max-md:pr-5" :class="resources.shown.length ? '' : 'pr-5'">{{ figure(step.waited, ms) }}</td>
-                <td v-for="entry in resources.shown" :key="entry.key" class="num whitespace-nowrap text-xs last:pr-5 max-md:hidden">{{ figure(step[entry.key], entry.key === 'cpuMs' ? ms : bytesText) }}</td>
+                <td class="w-1/2 max-sm:hidden"><span class="bar-cut mx-1 block h-2 overflow-hidden bg-muted" aria-hidden="true"><span class="block h-2" :class="stepBar(step.step)" :style="{ width: `${share(step)}%` }" /></span></td>
+                <td class="num whitespace-nowrap text-[13px] font-medium">{{ ms(step.ran) }}</td>
+                <td class="num text-xs text-muted-foreground">{{ formatCount(step.tasks) }}</td>
+                <td class="num whitespace-nowrap text-xs text-muted-foreground max-md:pr-5" :class="resources.shown.length ? '' : 'pr-5'">{{ figure(step.waited, ms) }}</td>
+                <td v-for="entry in resources.shown" :key="entry.key" class="num whitespace-nowrap text-xs text-muted-foreground last:pr-5 max-md:hidden">{{ figure(step[entry.key], entry.key === 'cpuMs' ? ms : bytesText) }}</td>
               </tr>
             </tbody>
           </table>

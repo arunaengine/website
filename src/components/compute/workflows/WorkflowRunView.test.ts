@@ -338,7 +338,7 @@ describe('the live run page', () => {
     ;(again.props.onClick as () => void)()
     expect(router.push).toHaveBeenCalledWith({ name: 'workflow-launch', params: { workflowId: 'wf-1' }, query: { again: 'R1', node: 'node-2' } })
     expect(fake.again).not.toHaveBeenCalled()
-    expect(content(mounted.root)).toContain('Resume repeats unfinished steps')
+    expect(content(mounted.root)).toContain('Resume repeats only the unfinished steps')
     const folder = nodes(mounted.root).find((node) => node.props['data-output-folder'] !== undefined)!
     expect(folder.props.to).toEqual({ name: 'bucket', params: { bucketId: 'results' }, query: { prefix: 'rna', node: 'node-5' } })
     fake.snapshot.value = snapshot
@@ -362,12 +362,15 @@ describe('the live run page', () => {
       { task_id: 't1', step: 'align', state: 'succeeded' },
       { task_id: 't2', step: 'count', state: 'queued' },
       { task_id: 't3', step: 'sort', state: 'failed', cached: true },
+      { task_id: 't4', step: 'merge', state: 'failed', cached: false, started_at: '2026-12-01T10:00:00Z' },
+      { task_id: 't5', step: 'index', state: 'failed', started_at: '2026-12-01T10:00:00Z' },
     ] as never
     const mounted = await mountApp(view)
     await flush()
 
     const cells = nodes(mounted.root).filter((node) => node.tag === 'tr' && typeof node.props.onClick === 'function').map((row) => nodes(row).filter((node) => node.tag === 'td').at(-1)!)
-    expect(cells.map((cell) => content(cell).trim())).toEqual(['Ran', '', 'From cache'])
+    expect(cells.map((cell) => content(cell).trim())).toEqual(['Ran', '-', 'From cache', 'Ran', 'Unknown'])
+    expect(content(mounted.root)).toContain('Not started')
     fake.tasks.value = []
     mounted.app.unmount()
   })
