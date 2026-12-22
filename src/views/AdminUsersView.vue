@@ -549,7 +549,7 @@ const sharedGroups = computed(() => {
       :open="askAdmin !== null"
       :title="askAdmin?.admin ? `Make ${askAdmin.user.name || 'this person'} realm admin` : `Remove ${askAdmin?.user.name || 'this person'} as realm admin`"
       :icon="askAdmin?.admin ? ShieldCheck : undefined"
-      :description="askAdmin ? (askAdmin.admin ? 'Full control over groups, nodes and settings.' : 'Keeps the account and the groups, but may no longer manage the realm.') : undefined"
+      :description="askAdmin ? spaced([secondLine(askAdmin.user) || shortUserId(askAdmin.user.user_id), askAdmin.admin ? 'Full control over groups, nodes and settings.' : 'Keeps the account and the groups, but may no longer manage the realm.']) : undefined"
       :confirm-label="askAdmin?.admin ? 'Make realm admin' : 'Remove realm admin'"
       :busy="adminBusy !== null"
       :error="adminError"
