@@ -1518,7 +1518,7 @@ export const docsTopics: DocsTopic[] = [
         ],
         bullets: [
           'Overview: About with the facts, keywords and identifiers, then People and organizations, Runs, Files, Related items as a List or a Graph, Links and Record.',
-          'Provenance: where the files came from, step by step. Earlier steps are marked Upstream, and Show full graph reads every step you are allowed to see.',
+          'Provenance: where the files came from, step by step. Earlier steps are marked Upstream, and Full graph reads every step you are allowed to see.',
           'History: the versions of the dataset, when the node keeps them.',
           'JSON-LD: the RO-Crate metadata as stored.',
         ],

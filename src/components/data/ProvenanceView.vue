@@ -11,8 +11,7 @@ import Notice from '@/components/ui/Notice.vue'
 import ExternalLink from '@/components/ui/ExternalLink.vue'
 import IconTile from '@/components/ui/IconTile.vue'
 import Spinner from '@/components/ui/Spinner.vue'
-import InfoHint from '@/components/ui/InfoHint.vue'
-import { ArrowDown, CloudOff, Database, Download, EyeOff, File, FileJson2, Files, Globe, ListTodo, Minus, MoveRight, Plus, RotateCw, UserRound, Workflow, Waypoints } from '@lucide/vue'
+import { ArrowDown, ChevronRight, CloudOff, Database, Download, EyeOff, File, FileJson2, Files, Globe, ListTodo, MoveRight, RotateCw, UserRound, Workflow, Waypoints } from '@lucide/vue'
 import { useAruna } from '@/composables/useAruna'
 import { useJobs } from '@/composables/useJobs'
 import { useRealmNodes } from '@/composables/useRealmNodes'
@@ -23,7 +22,7 @@ import { jobLabel } from '@/lib/jobs'
 import { folderRoute, objectRoute } from '@/lib/crate/dataIdentity'
 import { GRAPH_GROUND } from '@/lib/graphGround'
 import { splitName } from '@/lib/objectListing'
-import { shortUserId, truncateMiddle } from '@/lib/utils'
+import { shortUserId, urlSegments } from '@/lib/utils'
 import {
   addWriters,
   chainColumns,
@@ -48,8 +47,8 @@ import {
 
 const props = defineProps<{
   start: ProvenanceStart
-  /** A run record's results, shown as the record's own card; `where` names the run's node. */
-  record?: { files: number; path: string; to: RouteLocationRaw | null; runId?: string; where?: string } | null
+  /** A run record's results, shown as the record's own card; `node` holds them, `where` names the run's node. */
+  record?: { files: number; path: string; node?: string; to: RouteLocationRaw | null; runId?: string; where?: string } | null
 }>()
 
 const { getVersionOrigin, getRun, getBucketRuns, fetchRoCrateRaw, downloadProvenanceCrate, runSparql, listGroupConnectors, myGroups, sessionEpoch, currentUser } = useAruna()
@@ -204,7 +203,7 @@ async function findUses() {
 // A half row lets a card sit between two sources. With a dataset frame drawn, a row leaves 30 px
 // more above each card for the frame's header.
 const GAP = 48
-const CARD = 128
+const CARD = 144
 
 const chain = computed(() => intoRecord(graph, drawnChain(graph)))
 const layout = computed(() => chainColumns(graph, chain.value, !full.value, opened.value))
@@ -321,6 +320,8 @@ interface Shown {
   role: string
   title: string
   detail: string
+  /** A bucket and folder, in full, with the node that holds it. */
+  place?: { path: string; node?: string }
   mono?: boolean
   path?: string
   identifiers: Box['identifiers']
@@ -346,7 +347,7 @@ function earlierOf(card: ChainCard): Shown['earlier'] {
   if (!card.into || card.node.repeat) return undefined
   const { count, unread } = before(card.node, true)
   if (!count && !unread) return undefined
-  if (card.open) return { open: true, text: 'Hide inputs', label: 'Hide earlier steps' }
+  if (card.open) return { open: true, text: 'Inputs', label: 'Hide earlier steps' }
   const steps = `${count}${unread ? '+' : ''} ${count === 1 && !unread ? 'step' : 'steps'}`
   return { open: false, text: count ? steps : 'More', label: count ? `Show ${steps} before this` : 'Show earlier steps' }
 }
@@ -364,7 +365,7 @@ function shown(card: ChainCard): Shown {
   const base = { identifiers: [], me, muted: false, action, earlier: earlierOf(card) }
   if (me && props.record && props.start.kind === 'dataset') {
     const files = props.record.files
-    return { ...base, icon: Files, role: 'Results', title: `${files} ${files === 1 ? 'file' : 'files'}`, detail: props.record.path, mono: true, to: props.record.to ?? undefined }
+    return { ...base, icon: Files, role: 'Results', title: `${files} ${files === 1 ? 'file' : 'files'}`, detail: '', place: { path: props.record.path, node: props.record.node }, to: props.record.to ?? undefined }
   }
   if (items.length > 1) {
     // The frame around the files names their database.
@@ -445,8 +446,8 @@ function titleView(view: Shown): VNode {
   return h('span', { class: 'flex min-w-0' }, [h('span', { class: 'truncate' }, head), h('span', { class: 'shrink-0 whitespace-nowrap' }, tail)])
 }
 
-// A long path gives up its middle, so the bucket and the last folder stay readable.
-const pathMiddle = (path: string) => (path.length > 30 ? truncateMiddle(path, 13, 15) : path)
+// A path breaks after a slash, so the bucket and the last folder stay readable.
+const pathView = (path: string) => h('span', { class: 'font-mono [overflow-wrap:anywhere]' }, urlSegments(path).flatMap((part, index) => (index ? [h('wbr'), part] : [part])))
 
 const CardView = defineComponent({
   props: { card: { type: Object as PropType<ChainCard>, required: true } },
@@ -460,12 +461,12 @@ const CardView = defineComponent({
         : view.href
           ? h('a', { href: view.href, target: '_blank', rel: 'noopener noreferrer', class: stretch }, titleView(view))
           : titleView(view)
-      const detail: (VNode | string)[] = view.detail ? [h('span', { class: view.mono ? 'font-mono' : '' }, view.mono ? pathMiddle(view.detail) : view.detail)] : []
+      const detail: (VNode | string)[] = view.detail ? [h('span', { class: view.mono ? 'font-mono' : '' }, view.detail)] : []
       for (const found of view.identifiers) {
         detail.push(h('span', { class: 'relative z-10' }, [`${found.name} `, h(ExternalLink, { href: found.url, label: found.value, class: 'font-mono' })]))
       }
       if (view.fold) {
-        detail.unshift(h('button', { type: 'button', class: 'relative z-10 text-primary hover:underline', 'aria-expanded': view.fold.open, onClick: () => toggleFold(view.fold!.key) }, view.fold.open ? 'Hide files' : 'Show files'))
+        detail.unshift(h('button', { type: 'button', class: 'relative z-10 inline-flex items-center gap-1 text-primary hover:underline', 'aria-expanded': view.fold.open, 'aria-label': view.fold.open ? 'Hide files' : 'Show files', onClick: () => toggleFold(view.fold!.key) }, ['Files', h(ChevronRight, { class: ['h-3.5 w-3.5 transition-transform', view.fold.open ? 'rotate-90' : ''], 'aria-hidden': 'true' })]))
       }
       // Steps made by a run of an input read as upstream; the icon still tells a run from a file.
       const head = [
@@ -485,7 +486,7 @@ const CardView = defineComponent({
           'aria-label': earlier.label,
           'aria-expanded': earlier.open,
           onClick: () => toggleEarlier(cardProps.card),
-        }, [h(earlier.open ? Minus : Plus, { class: 'h-3.5 w-3.5', 'aria-hidden': 'true' }), earlier.text]))
+        }, [earlier.text, h(ChevronRight, { class: ['h-3.5 w-3.5 transition-transform', earlier.open ? 'rotate-90' : ''], 'aria-hidden': 'true' })]))
       }
       return h('div', {
         class: [
@@ -498,6 +499,7 @@ const CardView = defineComponent({
       }, [
         h('span', { class: 'flex items-center gap-2 text-xs text-muted-foreground' }, head),
         h('span', { class: 'mt-2 text-sm font-medium leading-[18px] text-foreground' }, [title]),
+        view.place?.path ? h('span', { class: 'mt-0.5 text-xs leading-4 text-muted-foreground' }, [pathView(view.place.path), view.place.node ? h('span', { class: 'block truncate' }, view.place.node) : null]) : null,
         detail.length ? h('span', { class: 'mt-0.5 truncate text-xs text-muted-foreground [&>*+*]:ml-2', title: view.detail || undefined }, detail) : null,
       ])
     }
@@ -536,7 +538,6 @@ const ListBranch: ReturnType<typeof defineComponent> = defineComponent({
 // Reads after every new start and every card opened by hand.
 watch(() => [props.start, sessionEpoch.value, opened.value], () => void readDirect(), { immediate: true })
 
-const INFO = 'You only see what you are allowed to read.'
 const LEGEND = [
   { icon: MoveRight, label: 'Flows from source to result' },
   { icon: UserRound, label: 'Uploaded by a person' },
@@ -559,11 +560,10 @@ const legend = computed(() => {
 <template>
   <div class="space-y-4">
     <TabActions :here="start.kind === 'file'">
-      <InfoHint :label="INFO" name="About provenance" />
       <Button v-if="!full" size="sm" variant="outline" @click="showFull(true)"><Waypoints class="h-4 w-4" /> Full graph</Button>
       <Button v-else-if="!walking && unread" size="sm" variant="outline" @click="readDirect"><Waypoints class="h-4 w-4" /> Read the rest</Button>
       <Button v-else-if="!walking" size="sm" variant="outline" @click="showFull(false)"><Waypoints class="h-4 w-4" /> Direct steps</Button>
-      <!-- Signed in, the dataset page's own Export saves the same file. -->
+      <!-- Signed in, the menu of the dataset page saves the same file. -->
       <Button v-if="start.kind === 'file' || !currentUser" size="sm" variant="outline" :disabled="exporting" @click="exportCrate"><Download class="h-4 w-4" /> Export RO-Crate</Button>
     </TabActions>
     <Notice v-if="exportError" tone="error">{{ exportError }}</Notice>

@@ -46,7 +46,7 @@ const component = compileClientComponent(new URL('./ProvenanceView.vue', import.
   '@/lib/jobs': Jobs,
   '@/composables/useRealmNodes': { useRealmNodes: () => ({ displayName: (id: string) => `node ${id}` }) },
   '@/composables/useUserDirectory': { useUserDirectory: () => ({ resolveUsers, cachedUser: (id: string) => (id === 'u' ? { user_id: 'u', name: 'Ada Lovelace' } : null) }) },
-  '@/lib/utils': { shortUserId: (id: string) => `user ${id}` },
+  '@/lib/utils': { shortUserId: (id: string) => `user ${id}`, urlSegments: (path: string) => path.split(/(?<=\/)/) },
   '@/composables/useDatabases': { useDatabases: () => ({ rows: ref([]) }) },
   '@/lib/api': { apiErrorMessage: (cause: unknown) => (cause as Error).message },
   '@/lib/provenance': Provenance,
@@ -67,7 +67,7 @@ const crate = {
 async function openAll(root: Awaited<ReturnType<typeof render>>) {
   for (;;) {
     await vi.waitFor(() => expect(content(root)).not.toContain('Reading:'))
-    const closed = nodes(root).find((node) => node.tag === 'button' && node.props['aria-expanded'] === false && String(node.props['aria-label'] ?? '').startsWith('Show '))
+    const closed = nodes(root).find((node) => node.tag === 'button' && node.props['aria-expanded'] === false && String(node.props['aria-label'] ?? '').startsWith('Show ') && node.props['aria-label'] !== 'Show files')
     if (!closed) return
     await click(closed)
   }
@@ -185,7 +185,7 @@ describe('provenance view', () => {
     getJob.mockClear()
     const root = await render({ origin: { kind: 'job', run_id: 'r1', started_by: 'u' } })
     await vi.waitFor(() => expect(content(root)).toContain('Data source: Lab archive'))
-    expect(content(root)).toContain('System jobHide inputsImport RO-Crate')
+    expect(content(root)).toContain('System jobInputsImport RO-Crate')
     // A download is an arrow from its source, so its job is not drawn or asked for.
     expect(getJob).toHaveBeenCalledWith('j1')
     expect(getJob).not.toHaveBeenCalledWith('j0')
@@ -215,7 +215,7 @@ describe('provenance view', () => {
 
     // The closed input still shows the run that made it, closed with its inputs unread.
     await vi.waitFor(() => expect(content(root)).toContain('UpstreamMoreDownload'))
-    expect(content(root)).toContain('UpstreamHide inputsTrimming')
+    expect(content(root)).toContain('UpstreamInputsTrimming')
     expect(content(root)).toContain('Upstreamy.fa')
     expect(content(root)).not.toContain('Reading')
     expect(aruna.getVersionOrigin).not.toHaveBeenCalledWith(z)
@@ -223,7 +223,7 @@ describe('provenance view', () => {
     await click(button(root, 'Full graph'))
     await vi.waitFor(() => expect(content(root)).toContain('Direct steps'))
     expect(aruna.getVersionOrigin).toHaveBeenCalledWith(z)
-    expect(content(root)).toContain('UpstreamHide inputsDownload')
+    expect(content(root)).toContain('UpstreamInputsDownload')
     expect(content(root)).toContain('z.fa')
 
     await click(button(root, 'Direct steps'))
@@ -352,9 +352,9 @@ describe('provenance view', () => {
     const root = await render()
     // Directly, the database files sit in their release's frame, made by a run marked upstream.
     await vi.waitFor(() => expect(content(root)).toContain('Prepare Bakta DB 6.0 light'))
-    expect(content(root)).toContain('66 filesShow files')
+    expect(content(root)).toContain('66 filesFiles')
     expect(content(root)).not.toContain('Release 6.0 light')
-    expect(content(root)).toContain('UpstreamHide inputsPrepare Bakta DB 6.0 light')
+    expect(content(root)).toContain('UpstreamInputsPrepare Bakta DB 6.0 light')
     // The archive the run unpacked is closed but shows the source it was downloaded from.
     await vi.waitFor(() => expect(content(root)).toContain('External sourcezenodo.org'))
     expect(content(root)).not.toContain('System job')
@@ -362,7 +362,7 @@ describe('provenance view', () => {
     await vi.waitFor(() => expect(content(root)).toContain('zenodo.org'))
     const text = content(root)
 
-    expect(text).toContain('66 filesShow files')
+    expect(text).toContain('66 filesFiles')
     expect(text).toContain('Downloaded')
     expect(text).toContain('genome.fasta')
     expect(text).not.toContain('work/in/genome.fasta')
@@ -380,7 +380,7 @@ describe('provenance view', () => {
     expect(release?.props.to).toEqual({ name: 'dataset', params: { id: 'd1' } })
     expect(nodes(root).some((node) => String(node.props.class).split(' ').includes('break-all'))).toBe(false)
 
-    await click(button(root, 'Show files'))
+    await click(button(root, 'Files'))
     expect(content(root)).toContain('/work/in/db/f3')
   })
 
@@ -416,13 +416,14 @@ describe('provenance view', () => {
       ],
     }
     const to = { name: 'bucket', params: { bucketId: 'lab' }, query: { prefix: 'out', run: 'r1' } }
-    const props = { start: { kind: 'dataset', documentId: 'd1', title: 'Annotate', crate: record }, record: { files: 2, path: 'lab/out/', to, runId: 'r1', where: 'Giessen storage 1' } }
+    const props = { start: { kind: 'dataset', documentId: 'd1', title: 'Annotate', crate: record }, record: { files: 2, path: 'lab/out/', node: 'Marburg storage', to, runId: 'r1', where: 'Giessen storage 1' } }
     const { root } = await mountApp(component, { props })
     await vi.waitFor(() => expect(content(root)).toContain('Not visible to you'))
     const text = content(root)
 
     expect(text).toContain('2 files')
     expect(text).toContain('This dataset')
+    expect(text).toContain('lab/out/Marburg storage')
     expect(text).toContain('Giessen storage 1')
     expect(text.split('No exact version recorded')).toHaveLength(1)
     expect(nodes(root).find((node) => node.tag === 'a' && content(node).includes('2 files'))?.props.to).toEqual(to)
