@@ -118,7 +118,7 @@ function published(tone: 'success' | 'warning', value: string) {
                   <IconTile :icon="Plug" size="sm" class="max-sm:self-start" />
                   <div class="min-w-0">
                     <button type="button" class="block text-left font-medium text-foreground hover:underline" @click="pick(name, 'details')">{{ grouped.get(name)![0]!.title || name }}</button>
-                    <p class="flex flex-wrap gap-x-3 text-xs leading-[18px] text-muted-foreground"><span class="font-mono">{{ name }}</span><span class="font-mono sm:hidden">{{ grouped.get(name)![0]!.version }}</span><span class="whitespace-nowrap md:hidden">{{ personName(grouped.get(name)![0]!.published_by) }}</span></p>
+                    <p class="flex flex-wrap gap-x-4 type-secondary"><span class="font-mono text-xs leading-[18px]">{{ name }}</span><span class="whitespace-nowrap sm:hidden">Version {{ grouped.get(name)![0]!.version }}</span><span class="whitespace-nowrap md:hidden">By {{ personName(grouped.get(name)![0]!.published_by) }}</span></p>
                   </div>
                 </div>
               </td>
