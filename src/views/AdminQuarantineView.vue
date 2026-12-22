@@ -50,7 +50,7 @@ const ready = computed(() => bootstrapped.value && !!currentUser.value && canMan
 const capacity = computed(() => {
   if (!usage.value) return undefined
   const limit = formatNumber(usage.value.max_records)
-  return usage.value.records ? `${formatNumber(usage.value.records)} of ${limit} events held` : `Limit ${limit} events`
+  return usage.value.records ? `${formatNumber(usage.value.records)} of ${limit} events held` : `Event limit: ${limit}`
 })
 const spaceUsed = computed(() => (usage.value?.records ? `${formatBytes(usage.value.bytes)} of ${formatBytes(usage.value.max_bytes)} used` : undefined))
 
@@ -193,10 +193,10 @@ const inspectFields = computed<Array<[string, string]>>(() => {
     ['Topic', record.topic],
     ['Actor', record.actor],
     ['Actor sequence', String(record.actor_seq)],
-    ['Event id', record.event_id ?? '-'],
-    ['Family', record.family ?? '-'],
-    ['Target', record.target ?? '-'],
-    ['Origin node', record.origin_node_id ?? '-'],
+    ['Event id', record.event_id ?? 'Not reported'],
+    ['Family', record.family ?? 'Not reported'],
+    ['Target', record.target ?? 'Not reported'],
+    ['Origin node', record.origin_node_id ?? 'Not reported'],
     ['Quarantined', quarantinedIso(record)],
     ['Retained bytes', formatBytes(record.event_bytes)],
   ]
@@ -340,7 +340,7 @@ async function runPrunePass() {
                 </td>
                 <td class="max-w-56 px-5 py-3">
                   <span class="block truncate font-mono text-xs text-foreground/80" :title="record.target">
-                    {{ record.target ?? '-' }}
+                    {{ record.target ?? 'Not reported' }}
                   </span>
                 </td>
                 <td class="px-5 py-3 text-xs text-muted-foreground">

@@ -188,16 +188,13 @@ onMounted(async () => {
               type="password"
               autocomplete="off"
               aria-label="API key"
-              :placeholder="setup ? 'Saved, type to replace' : 'Paste the key'"
+              :placeholder="setup ? 'Replace saved key' : 'Paste the key'"
             />
           </label>
           <label class="space-y-1.5">
-            <span class="text-xs font-medium">Daily limit</span>
-            <span class="relative block">
-              <Input v-model="dailyLimit" inputmode="numeric" class="pr-28 tabular-nums" placeholder="No limit" aria-label="Daily limit per member" />
-              <span class="pointer-events-none absolute right-3 top-2 text-sm text-muted-foreground">calls per day</span>
-            </span>
-            <span class="block text-xs text-muted-foreground">Per member, resets at 00:00 UTC</span>
+            <span class="text-xs font-medium">Daily calls per member</span>
+            <Input v-model="dailyLimit" inputmode="numeric" class="tabular-nums" placeholder="No limit" aria-label="Daily calls per member" />
+            <span class="block text-xs text-muted-foreground">Resets at 00:00 UTC</span>
           </label>
           <div class="sm:col-span-2">
             <div class="flex items-center justify-between gap-2">
@@ -264,8 +261,6 @@ onMounted(async () => {
           </Button>
           <span v-else />
           <span class="ml-auto flex flex-wrap items-center justify-end gap-2">
-            <!-- Where the facts stand below the form, the connection is named beside its test. -->
-            <span v-if="setup && tested" class="mr-1 text-[13px] lg:hidden" :class="tested.ok ? 'text-status-ok' : 'text-destructive'">{{ tested.ok ? 'Connected' : 'Not connected' }}</span>
             <Button variant="outline" size="sm" :disabled="busy || !setup" @click="run(test)">
               <PlugZap class="size-3.5" /> Test
             </Button>
@@ -274,7 +269,7 @@ onMounted(async () => {
         </div>
       </div>
       <dl v-if="setup" class="surface space-y-5 self-start p-5">
-        <FactTile :icon="!tested ? PlugZap : tested.ok ? CircleCheck : CircleX" :tone="!tested ? 'muted' : tested.ok ? 'ok' : 'failed'" label="Connection" class="max-lg:hidden">
+        <FactTile :icon="!tested ? PlugZap : tested.ok ? CircleCheck : CircleX" :tone="!tested ? 'muted' : tested.ok ? 'ok' : 'failed'" label="Connection">
           {{ !tested ? 'Not tested yet' : tested.ok ? 'Connected' : 'Not connected' }}
           <span v-if="tested" class="block type-secondary font-normal">{{ tested.ok ? `Tested ${relativeTime(tested.at)}` : tested.message }}</span>
         </FactTile>

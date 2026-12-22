@@ -94,7 +94,7 @@ describe('RealmAssistant', () => {
     const { root } = await mountApp(RealmAssistant)
 
     expect(field(root, 'API key').props.value).toBe('')
-    expect(field(root, 'API key').props.placeholder).toBe('Saved, type to replace')
+    expect(field(root, 'API key').props.placeholder).toBe('Replace saved key')
     expect(content(root)).toContain('Connected')
     expect(content(root)).toContain('Ada Admin')
     await click(button(root, 'Save'))
@@ -116,7 +116,7 @@ describe('RealmAssistant', () => {
     ;(reasoner.props.onChange as () => void)()
     await flush()
     await typeValue(field(root, 'API key'), 'sk-new')
-    await typeValue(field(root, 'Daily limit per member'), '')
+    await typeValue(field(root, 'Daily calls per member'), '')
     await click(button(root, 'Save'))
 
     expect(putCentralAssistant.mock.calls[0][0]).toMatchObject({
@@ -139,7 +139,7 @@ describe('RealmAssistant', () => {
   it('refuses a daily limit that is not a whole number', async () => {
     const { root } = await mountApp(RealmAssistant)
 
-    await typeValue(field(root, 'Daily limit per member'), '2.5')
+    await typeValue(field(root, 'Daily calls per member'), '2.5')
     await click(button(root, 'Save'))
 
     expect(putCentralAssistant).not.toHaveBeenCalled()

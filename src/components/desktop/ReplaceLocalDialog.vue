@@ -74,12 +74,12 @@ function hash(value: string | null): string {
 // Local times are the file's stat mtime, remote times the version's.
 const localDetails = computed(() => [
   { label: 'Size', value: bytes(entry.value?.local?.size ?? null) },
-  { label: 'Changed', value: when(entry.value?.local?.modified_at_ms ?? null) },
+  { label: 'Modified', value: when(entry.value?.local?.modified_at_ms ?? null) },
   { label: 'blake3', value: hash(entry.value?.local?.blake3 ?? null) },
 ])
 const remoteDetails = computed(() => [
   { label: 'Size', value: bytes(entry.value?.remote?.size ?? null) },
-  { label: 'Changed', value: when(entry.value?.remote?.modified_at_ms ?? null) },
+  { label: 'Modified', value: when(entry.value?.remote?.modified_at_ms ?? null) },
   { label: 'blake3', value: hash(entry.value?.remote?.blake3 ?? null) },
 ])
 

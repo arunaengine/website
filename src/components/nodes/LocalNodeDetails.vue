@@ -45,10 +45,10 @@ const portalValue = computed(() => {
 })
 
 const details = computed(() => [
-  { label: 'API version', value: props.info.api_version || '-', mono: true },
+  { label: 'API version', value: props.info.api_version || 'Not reported', mono: true },
   { label: 'Portal', value: portalValue.value },
   ...(portal.value?.source ? [{ label: 'Portal source', value: portal.value.source }] : []),
-  { label: 'Connections', value: String(connectionCount.value ?? '-') },
+  { label: 'Connections', value: String(connectionCount.value ?? 'Not reported') },
 ])
 
 const connectionCount = computed(() => {
@@ -126,7 +126,7 @@ const word = (status?: string | null) => (status || 'unknown').replace(/_/g, ' '
           <!-- One state word per interface, as for the services; a problem reads in red. -->
           <span :class="['inline-flex min-w-20 shrink-0 items-center gap-1.5 text-[13px]', statusProblem(iface.status) ? 'text-destructive' : 'text-foreground']"><component :is="statusProblem(iface.status) ? CircleX : CircleCheck" class="size-3.5" :class="statusProblem(iface.status) ? '' : 'text-status-ok'" aria-hidden="true" />{{ word(iface.status) }}</span>
           <span class="min-w-0 flex-1 truncate font-mono text-xs text-muted-foreground max-sm:order-last max-sm:basis-full" :title="iface.url">
-            {{ iface.url || '-' }}
+            {{ iface.url || 'Not reported' }}
           </span>
           <CopyButton v-if="iface.url" :value="iface.url" :label="'oai' in iface ? 'Copy OAI-PMH base URL' : `Copy the ${iface.label} address`" />
           <Button v-if="'oai' in iface && iface.url" variant="outline" size="sm" class="h-7 shrink-0" as-child>

@@ -235,11 +235,7 @@ const degradedNodes = computed(() =>
   }),
 )
 
-const lastUpdatedLabel = computed(() =>
-  lastUpdated.value
-    ? formatClock(lastUpdated.value)
-    : '-',
-)
+const lastUpdatedLabel = computed(() => (lastUpdated.value ? formatClock(lastUpdated.value) : ''))
 
 // The cards and their details come from the same realm snapshot as the map; in the desktop that
 // is a realm node's, which knows the names and heartbeats the device's own copy lacks.
@@ -311,7 +307,7 @@ function closeNode() {
         <span class="flex flex-wrap items-center gap-x-4 gap-y-1 max-sm:w-0 max-sm:min-w-full">
           <span v-if="realm.description && realm.description !== realm.name">{{ realm.description }}</span>
           <span class="inline-flex items-center gap-1.5">Realm ID <span class="font-mono text-xs" :title="realm.id">{{ truncateMiddle(realm.id) }}</span><CopyButton :value="realm.id" label="Copy realm ID" /></span>
-          <span class="tabular-nums">Updated {{ lastUpdatedLabel }}</span>
+          <span v-if="lastUpdatedLabel" class="tabular-nums">Updated {{ lastUpdatedLabel }}</span>
         </span>
       </template>
       <template #actions>

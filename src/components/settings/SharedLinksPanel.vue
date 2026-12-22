@@ -112,7 +112,7 @@ function openLog(row: Row) {
 <template>
   <section aria-label="Shared links">
     <EmptyState v-if="currentUser && !loading && !error && !silentNodes && !rows.length" :icon="Link2" title="No shared links">
-      <Button variant="outline" size="sm" as-child><RouterLink :to="{ name: 'buckets' }">Open Data</RouterLink></Button>
+      <Button variant="outline" size="sm" as-child><RouterLink :to="{ name: 'buckets' }">Go to Data</RouterLink></Button>
     </EmptyState>
     <div v-else class="surface overflow-hidden">
       <!-- A node that did not answer leaves the whole number unknown. -->
