@@ -561,7 +561,7 @@ async function leave() {
       <DeleteGroupDialog v-model:open="deleteOpen" :group-id="group.group_id" @deleted="emit('deleted')" />
 
       <Notice v-if="usageError" tone="error">Storage and quota could not be read: {{ usageError }}</Notice>
-      <div v-if="usage" class="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+      <div v-if="usage && tab === 'stats'" class="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <OverviewCell id="storage-use" class="scroll-mt-24" label="Storage" :icon="HardDrive" info="Stored data counts against the quota; referenced data stays at its source.">
           <template #value>{{ formatBytes(storageBytes) }}</template>
           <template #unit>{{ quotaStatus?.quota_bytes != null ? `of ${formatBytes(quotaStatus.quota_bytes)}` : 'stored' }}</template>
@@ -735,12 +735,9 @@ async function leave() {
         </TabsContent>
 
         <TabsContent value="members" :force-mount="canManage && joinRequestsEnabled" :class="tab === 'members' ? 'mt-0 space-y-8' : 'mt-0 hidden'">
-          <section v-if="canManage && joinRequestsEnabled" aria-label="Join requests">
-            <SectionHeading title="Join requests" :icon="Inbox">
-              <template #actions>
-                <Badge v-if="joinRequestCount !== null" :variant="joinRequestCount > 0 ? 'warn' : 'outline'" size="count" aria-label="Pending access requests">{{ joinRequestCount }}</Badge>
-              </template>
-            </SectionHeading>
+          <!-- Known to be none, the requests take no room; an unknown or failed read still shows. -->
+          <section v-if="canManage && joinRequestsEnabled" :class="joinRequestCount === 0 ? 'hidden' : ''" aria-label="Join requests">
+            <SectionHeading title="Join requests" :icon="Inbox" :count="joinRequestCount ? formatCount(joinRequestCount) : undefined" />
             <div class="surface overflow-hidden">
               <JoinRequestsInbox
                 :group-id="group.group_id"

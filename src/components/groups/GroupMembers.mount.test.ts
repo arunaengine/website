@@ -45,6 +45,10 @@ const GroupMembers = compileClientComponent(new URL('./GroupMembers.vue', import
     useUserDirectory: () => ({ resolveUsers: vi.fn(), cachedUser: (id: string) => directory.get(id) }),
   },
   '@/components/ui/Button.vue': moduleDefault(Button),
+  '@/components/ui/DropdownMenu.vue': moduleDefault(defineComponent((_, { slots }) => () => h('div', slots.default?.()))),
+  '@/components/ui/DropdownMenuContent.vue': moduleDefault(defineComponent((_, { slots }) => () => h('div', slots.default?.()))),
+  '@/components/ui/DropdownMenuItem.vue': moduleDefault(Button),
+  '@/components/ui/DropdownMenuTrigger.vue': moduleDefault(defineComponent((_, { slots }) => () => h('div', slots.default?.()))),
   '@/components/ui/Input.vue': moduleDefault(Input),
   '@/components/ui/Select.vue': moduleDefault(Empty),
   '@/components/ui/AccessBadge.vue': moduleDefault(Empty),
@@ -122,16 +126,16 @@ describe('group member picker', () => {
     const revoke = () => element(mounted.root, (node) => node.tag === 'button' && node.props['aria-label'] === 'Revoke user')
     void (removeButton().props.onClick as () => Promise<void>)()
     await flush()
-    expect(removeButton().props['aria-busy']).toBe(true)
-    expect(content(removeButton())).toContain('Removing the member')
+    // The row shows the wait in place of its menu, so nothing else can be sent for it.
+    expect(content(mounted.root)).toContain('Changing the member')
     expect(revoke().props['aria-busy']).toBe(false)
     expect(revoke().props.disabled).toBe(true)
     await click(revoke())
     expect(removeGroupMember).toHaveBeenCalledTimes(1)
     refuse(new Error('last admin'))
     await flush()
-    expect(removeButton().props['aria-busy']).toBe(false)
-    expect(removeButton().props.disabled).toBe(false)
+    expect(content(mounted.root)).not.toContain('Changing the member')
+    expect(removeButton()).toBeDefined()
     expect(content(mounted.root)).toContain('last admin')
     mounted.app.unmount()
   })
@@ -195,7 +199,7 @@ describe('group member picker', () => {
     const grant = () => element(mounted.root, (node) => node.tag === 'button' && content(node).includes('Make admin'))
     await click(grant())
     expect(content(mounted.root)).toContain('forbidden')
-    expect(grant().props.disabled).toBe(false)
+    expect(grant()).toBeDefined()
     mounted.app.unmount()
     const plain = await mountApp(GroupMembers, { props: { groupId: 'g1', members, roles: [roles[1]], canManage: true } })
     expect(content(plain.root)).not.toContain('Make admin')

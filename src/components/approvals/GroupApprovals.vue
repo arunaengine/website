@@ -141,9 +141,10 @@ watch([() => route.query.open, all, parts], async ([asked]) => {
 <template>
   <section class="space-y-4" aria-labelledby="approvals-heading">
     <Notice v-if="said" :tone="said.tone" aria-live="polite" data-approvals-said>{{ said.text }}</Notice>
-    <div class="space-y-1.5">
-      <SectionHeading id="approvals-heading" title="Waiting for approval" :icon="ClipboardCheck" />
-      <p class="text-[13px] text-muted-foreground" data-approvals-who>{{ [who, ...notes].join(' ') }}</p>
+    <div>
+      <SectionHeading id="approvals-heading" title="Waiting for approval" :icon="ClipboardCheck" :info="who || undefined" class="!mb-0" />
+      <!-- A kind that is off or unknown stays in plain sight. -->
+      <p v-if="notes.length" class="mt-1 text-[13px] text-muted-foreground" data-approvals-who>{{ notes.join(' ') }}</p>
     </div>
 
     <SectionSkeleton v-if="loading" :lines="4" />

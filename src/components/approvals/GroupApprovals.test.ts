@@ -48,7 +48,7 @@ const GroupApprovals = compileClientComponent(new URL('./GroupApprovals.vue', im
   '@/components/ui/Input.vue': moduleDefault(InputStub),
   '@/components/ui/ListPager.vue': moduleDefault(PagerStub),
   '@/components/ui/Notice.vue': moduleDefault(NoticeStub),
-  '@/components/ui/SectionHeading.vue': moduleDefault(Empty),
+  '@/components/ui/SectionHeading.vue': moduleDefault(defineComponent({ props: { info: String }, setup: (props) => () => h('h2', props.info) })),
   '@/components/ui/SectionSkeleton.vue': moduleDefault(SkeletonStub),
   '@/components/compute/KindTile.vue': moduleDefault(Empty),
   '@/components/compute/starts/access': { useStartAccess: () => ({ access: () => ({ admin: false, write: false }), features: () => ({}) }) },

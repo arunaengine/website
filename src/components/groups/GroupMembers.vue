@@ -1,5 +1,9 @@
 <script setup lang="ts">
 import Button from '@/components/ui/Button.vue'
+import DropdownMenu from '@/components/ui/DropdownMenu.vue'
+import DropdownMenuContent from '@/components/ui/DropdownMenuContent.vue'
+import DropdownMenuItem from '@/components/ui/DropdownMenuItem.vue'
+import DropdownMenuTrigger from '@/components/ui/DropdownMenuTrigger.vue'
 import Input from '@/components/ui/Input.vue'
 import Select from '@/components/ui/Select.vue'
 import AccessBadge from '@/components/ui/AccessBadge.vue'
@@ -8,7 +12,7 @@ import CopyButton from '@/components/ui/CopyButton.vue'
 import Spinner from '@/components/ui/Spinner.vue'
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
 import { computed, ref, watch } from 'vue'
-import { ArrowRight, KeyRound, ShieldCheck, UserMinus, UserPlus, X } from '@lucide/vue'
+import { Ellipsis, ArrowRight, KeyRound, ShieldCheck, UserMinus, UserPlus, X } from '@lucide/vue'
 import { useUserPicker } from '@/composables/useUserPicker'
 import { useAruna } from '@/composables/useAruna'
 import { useUserDirectory } from '@/composables/useUserDirectory'
@@ -197,20 +201,20 @@ async function removeMember(member: GroupMember, roleId?: string) {
         <tr>
           <th scope="col" class="px-5 py-2 text-left font-semibold">Member</th>
           <th scope="col" class="px-5 py-2 text-left font-semibold">Roles</th>
-          <th v-if="canManage" scope="col" class="px-5 py-2 text-right font-semibold">Actions</th>
+          <th v-if="canManage" scope="col"><span class="sr-only">Actions</span></th>
         </tr>
       </thead>
       <tbody>
-        <tr v-for="member in members" :key="member.user_id" class="border-t border-border" :class="isAdmin(member) ? 'bg-primary/[0.03]' : ''">
+        <tr v-for="member in members" :key="member.user_id">
           <td class="px-5 py-2.5">
             <div class="flex items-center gap-2">
-              <ShieldCheck v-if="isAdmin(member)" class="h-3.5 w-3.5 shrink-0 text-primary" />
               <div class="min-w-0">
                 <Popover>
                   <button type="button" class="max-w-full truncate text-left text-sm font-medium text-foreground decoration-dotted underline-offset-2 hover:underline">
                     {{ displayName(member) }}
                     <span v-if="member.user_id === currentUser?.id" class="text-xs font-normal text-muted-foreground">(you)</span>
-                    <span v-if="isAdmin(member)" class="ml-1 text-xs font-medium text-primary">Admin</span>
+                    <!-- An admin role under another name would not show that it is one. -->
+                    <span v-if="isAdmin(member) && !member.roles.some((role) => role.name.toLowerCase() === 'admin')" class="ml-1 text-xs font-normal text-muted-foreground">Admin</span>
                   </button>
                   <template #content>
                     <div class="space-y-2">
@@ -271,31 +275,18 @@ async function removeMember(member: GroupMember, roleId?: string) {
               </span>
             </div>
           </td>
-          <td v-if="canManage" class="space-x-1 whitespace-nowrap px-5 py-2.5 text-right">
-            <Button
-              v-if="adminRoleId && !isAdmin(member)"
-              variant="outline"
-              size="sm"
-              :disabled="saving || granting !== null"
-              :aria-busy="granting === member.user_id"
-              @click="makeAdmin(member)"
-            >
-              <Spinner v-if="granting === member.user_id" label="Granting admin" class="text-current" />
-              <ShieldCheck v-else class="h-3.5 w-3.5" /> Make admin
-            </Button>
-            <Button variant="outline" size="sm" :disabled="revokeBusy" @click="askRevoke(member)">
-              <KeyRound class="h-3.5 w-3.5" /> Revoke access
-            </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              :disabled="saving || removing !== null"
-              :aria-busy="removing === removalKey(member.user_id)"
-              @click="removeMember(member)"
-            >
-              <Spinner v-if="removing === removalKey(member.user_id)" label="Removing the member" class="text-current" />
-              <UserMinus v-else class="h-3.5 w-3.5" /> Remove
-            </Button>
+          <td v-if="canManage" class="w-12 py-2.5 pr-3 text-right">
+            <Spinner v-if="granting === member.user_id || removing === removalKey(member.user_id)" label="Changing the member" class="mr-2" />
+            <DropdownMenu v-else-if="!saving && granting === null && removing === null">
+              <DropdownMenuTrigger as-child>
+                <Button variant="outline" size="icon-sm" :aria-label="`Actions for ${displayName(member)}`" :title="`Actions for ${displayName(member)}`"><Ellipsis class="h-4 w-4" /></Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" class="w-48">
+                <DropdownMenuItem v-if="adminRoleId && !isAdmin(member)" @click="makeAdmin(member)"><ShieldCheck class="h-3.5 w-3.5" /> Make admin</DropdownMenuItem>
+                <DropdownMenuItem v-if="!revokeBusy" @click="askRevoke(member)"><KeyRound class="h-3.5 w-3.5" /> Revoke access</DropdownMenuItem>
+                <DropdownMenuItem class="text-destructive focus:text-destructive" @click="removeMember(member)"><UserMinus class="h-3.5 w-3.5" /> Remove</DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </td>
         </tr>
         <tr v-if="!members.length">
