@@ -160,8 +160,8 @@ function currentOption(target: DeletionTarget): DeletionOption {
 function permanentOption(target: DeletionTarget): DeletionOption {
   return {
     id: 'delete-permanently',
-    label: target.kind === 'bucket' ? 'Delete permanently' : 'Delete all versions',
-    description: `${target.kind === 'bucket' ? 'Deletes all versions. ' : ''}Cannot be undone. Stops open uploads.`,
+    label: 'Delete permanently',
+    description: 'All versions. Cannot be undone. Stops open uploads.',
     tier: 'typed-name',
     call: { operation: 'purge' },
     irreversible: true,
