@@ -92,6 +92,8 @@ const StorageSection = compileClientComponent(new URL('./StorageSection.vue', im
       getBucketRouting,
     }),
   },
+  '@/composables/useRealmNodes': { useRealmNodes: () => ({ localNodeId: ref('n1'), displayName: () => 'Giessen main' }) },
+  '@/components/plugins/ActionMenu.vue': moduleDefault(defineComponent({ props: { groups: Array }, emits: ['pick'], setup: (props, { emit }) => () => h('nav', (props.groups as { key: string; label: string }[][]).flat().map((action) => h('button', { onClick: () => emit('pick', action.key) }, action.label))) })),
   '@/lib/connectivity': { OFFLINE_WRITE_HINT: 'offline', useConnectivity: () => ({ writesDisabled }) },
   '@/lib/api': { ...Api, getLinkStatus, listBackendImports, listStorageBuckets, runBackendImport },
   '@/lib/bucketNaming': BucketNaming,
@@ -193,8 +195,8 @@ describe('StorageSection', () => {
     getGroupRouting.mockResolvedValue({ group_id: 'g1', warnings: [] })
     const { root } = await mount()
     const aruna = byTestId(root, 'aruna-storage')[0]
-    expect(content(aruna)).toContain('Default')
-    expect(content(aruna)).toContain('On this node')
+    expect(content(aruna)).toContain('New buckets')
+    expect(content(aruna)).toContain('Giessen main')
   })
 
   it('warns about files a sync did not add and lists them on click', async () => {
@@ -242,13 +244,13 @@ describe('StorageSection', () => {
     const { root } = await mount()
     const storage = byTestId(root, 'storage-s1')[0]
     const rows = byTestId(storage, 'bucket-row')
-    expect(rows.map((row) => content(row.children.find((child) => child.kind === 'element')!).trim())).toEqual(['genes', 'samples', 'raw'])
+    expect(rows.map((row) => content(row.children.find((child) => child.kind === 'element')!).replace('Aruna bucket', '').trim())).toEqual(['genes', 'samples', 'raw'])
     expect(content(rows[0])).toContain('3\u00a0days ago')
     expect(content(rows[1])).toContain('aruna-spire-default (shared)')
     expect(content(rows[1])).toContain('Automatic')
     const aruna = byTestId(root, 'aruna-storage')[0]
     expect(content(byTestId(aruna, 'bucket-row')[0])).toContain('scratch')
-    expect(content(byTestId(aruna, 'bucket-row')[0])).toContain('On this node')
+    expect(content(byTestId(aruna, 'bucket-row')[0])).toContain('Giessen main')
   })
 
   it('marks each bucket that has a step running', async () => {
@@ -471,7 +473,7 @@ describe('StorageSection', () => {
       )
       const { root } = await mount()
       await click(buttonIn(root, 'Show more buckets'))
-      await click(nodes(root).find((node) => node.props.title === 'Settings and organize')!)
+      await click(nodes(root).find((node) => node.tag === 'button' && content(node) === 'Settings and organize')!)
       // A rename on the second page is accepted: the dialog asks for a new read.
       second = { buckets: [listed('beta', { shared: true, provider_bucket: 'shared', job })], next: null }
       ;(byTestId(root, 'edit-dialog')[0].props.onSaved as () => void)()
@@ -511,7 +513,7 @@ describe('StorageSection', () => {
       const { root } = await mount()
       void (buttonIn(root, 'Show more buckets').props.onClick as () => void)()
       await flush()
-      await click(nodes(root).find((node) => node.props.title === 'Settings and organize')!)
+      await click(nodes(root).find((node) => node.tag === 'button' && content(node) === 'Settings and organize')!)
       // A rename is accepted and then seen while the page is still on its way.
       started = true
       const saved = byTestId(root, 'edit-dialog')[0].props.onSaved as () => void
@@ -665,7 +667,7 @@ describe('StorageSection', () => {
 
   it('opens the bucket edit from a row and from the address', async () => {
     const { root } = await mount()
-    await click(element(byTestId(root, 'bucket-row')[0], (node) => node.tag === 'button' && content(node).trim() === 'Edit'))
+    await click(element(byTestId(root, 'bucket-row')[0], (node) => node.tag === 'button' && content(node).trim() === 'Settings and organize'))
     expect(content(byTestId(root, 'edit-dialog')[0])).toBe('genes aruna-spire-genes')
 
     const focused = await mount('i2')
@@ -675,7 +677,7 @@ describe('StorageSection', () => {
   it('gives each bucket its own edit dialog and drops it when closed', async () => {
     const { root } = await mount()
     const edit = (row: number) =>
-      click(element(byTestId(root, 'bucket-row')[row], (node) => node.tag === 'button' && content(node).trim() === 'Edit'))
+      click(element(byTestId(root, 'bucket-row')[row], (node) => node.tag === 'button' && content(node).trim() === 'Settings and organize'))
     await edit(0)
     await edit(1)
     expect(mounts).toEqual(['i1', 'i2'])
