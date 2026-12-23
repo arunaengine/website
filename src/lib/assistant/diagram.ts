@@ -63,7 +63,7 @@ let turn: Promise<unknown> = Promise.resolve()
 export function drawDiagram(id: string, source: string, dark: boolean): Promise<Diagram> {
   const next = turn.then(async () => {
     const { default: mermaid } = await import('mermaid')
-    mermaid.initialize({ startOnLoad: false, securityLevel: 'strict', suppressErrorRendering: true, theme: 'base', look: 'classic', themeVariables: themeColors(dark), themeCSS: ROUND, fontFamily: 'system-ui, sans-serif', flowchart: { htmlLabels: false } })
+    mermaid.initialize({ startOnLoad: false, securityLevel: 'strict', suppressErrorRendering: true, theme: 'base', look: 'classic', themeVariables: themeColors(dark), themeCSS: ROUND, fontFamily: 'system-ui, sans-serif', flowchart: { htmlLabels: false }, gantt: { useWidth: 560 } })
     const { svg } = await mermaid.render(id, source)
     return sized(svg)
   })

@@ -423,7 +423,7 @@ export function renderTools(host: RenderHost): ToolSet {
       execute: (input, { toolCallId }) => {
         const items = (input.items ?? []).map((item) => ({
           label: String(item.label ?? ''),
-          value: String(item.value ?? ''),
+          value: String(item.value ?? '').trim() || 'Unknown',
           ...(item.hint ? { hint: String(item.hint) } : {}),
         })).filter((item) => item.label)
         if (!items.length) return { error: 'Stats need at least one labelled value.' }
