@@ -106,7 +106,7 @@ describe('the docked window', () => {
 
   it('never takes the room of the page', () => {
     expect(fitDock(DOCK.start, desk)).toBe(400)
-    expect(fitDock(2000, desk)).toBe(440)
+    expect(fitDock(2000, desk)).toBe(416)
     expect(fitDock(2000, { width: 2560, height: 1440 })).toBe(640)
     expect(fitDock(10, desk)).toBe(340)
   })

@@ -5,7 +5,7 @@ import { computed, ref, watch } from 'vue'
 import { useAruna } from '@/composables/useAruna'
 import { useAuth } from '@/composables/useAuth'
 import { usePortalFeatures } from '@/composables/usePortalFeatures'
-import { assistantAvailable } from '@/composables/assistantState'
+import { assistantAvailable, assistantDock } from '@/composables/assistantState'
 import { isDesktop } from '@/lib/desktop'
 import { legalLinks, portalConfig } from '@/lib/config'
 import Popover from '@/components/ui/Popover.vue'
@@ -46,7 +46,8 @@ function isActive(item: NavItem): boolean {
 }
 
 const COLLAPSE_KEY = 'aruna.sidebarCollapsed'
-const narrow = useMediaQuery('(max-width: 1279.98px)')
+// A docked assistant narrows the page like a smaller window does.
+const narrow = useMediaQuery(() => `(max-width: ${1279.98 + assistantDock.value}px)`)
 const manualCollapsed = ref(
   typeof window !== 'undefined' && window.localStorage.getItem(COLLAPSE_KEY) === '1',
 )

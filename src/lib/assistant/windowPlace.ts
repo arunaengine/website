@@ -30,8 +30,8 @@ export const DOCK = { start: 400, least: 340, most: 640 }
 const LEAST = { width: 340, height: 360 }
 /** The window never comes closer to an edge of the browser than this. */
 const MARGIN = 8
-/** The page beside a docked window keeps at least this width, its sidebar included. */
-const PAGE = 1000
+/** The page beside a docked window keeps at least the width of a small laptop; its sidebar folds to icons there. */
+const PAGE = 1024
 /** Below this width the window fills the screen, as the portal shows its bottom bar there. */
 const PHONE = 768
 /** The room of the file transfers above the button: their width, and how high they reach. */

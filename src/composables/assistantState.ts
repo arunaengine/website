@@ -13,6 +13,8 @@ export const assistantAnswering = ref(false)
 // The call an open approval is about, and the one of an open question; empty while none waits.
 export const assistantApproval = ref('')
 export const assistantQuestion = ref('')
+// The width a docked window takes beside the page, in px; 0 while none is docked.
+export const assistantDock = ref(0)
 // Why the assistant cannot answer right now, shown by the top bar; empty when it can.
 export const assistantWarning = ref('')
 // The provider being removed, announced before the list changes so the chat

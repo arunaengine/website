@@ -4,6 +4,8 @@ import { describe, expect, it, vi } from 'vitest'
 import { click, compileClientComponent, element, moduleDefault, mountApp, nodes } from '@/test/clientRender'
 
 const narrow = ref(true)
+const assistantDock = ref(0)
+let query: () => string = () => ''
 const Plain = (tag: string) => defineComponent({ inheritAttrs: false, setup: (_, { attrs, slots }) => () => h(tag, attrs, slots.default?.()) })
 const Empty = defineComponent(() => () => null)
 
@@ -12,7 +14,7 @@ vi.stubGlobal('window', { localStorage: { getItem: () => null, setItem: () => {}
 const SideNav = compileClientComponent(new URL('./SideNav.vue', import.meta.url), {
   vue: VueRuntime,
   'vue-router': { RouterLink: Plain('a'), useRoute: () => ({ path: '/app', query: {} }) },
-  '@vueuse/core': { useMediaQuery: () => narrow },
+  '@vueuse/core': { useMediaQuery: (asked: () => string) => { query = asked; return narrow } },
   '@lucide/vue': new Proxy({}, { get: () => Empty }),
   '@/components/layout/AppLogo.vue': moduleDefault(Empty),
   '@/components/ui/Popover.vue': moduleDefault(Plain('div')),
@@ -20,7 +22,7 @@ const SideNav = compileClientComponent(new URL('./SideNav.vue', import.meta.url)
   '@/composables/useAruna': { useAruna: () => ({ currentUser: ref({ id: 'u1' }), isRealmAdmin: ref(false), canInspectUsers: ref(false) }) },
   '@/composables/useAuth': { useAuth: () => ({ authPending: ref(false) }) },
   '@/composables/usePortalFeatures': { usePortalFeatures: () => ({ shown: () => true }) },
-  '@/composables/assistantState': { assistantAvailable: ref(false) },
+  '@/composables/assistantState': { assistantAvailable: ref(false), assistantDock },
   '@/lib/desktop': { isDesktop: () => false },
   '@/lib/config': { legalLinks: () => [], portalConfig: () => ({ landing: false }), featureEnabled: () => false, computeEnabled: () => false },
 })
@@ -37,6 +39,15 @@ describe('the side navigation', () => {
     expect(nodes(root).some((node) => node.tag === 'aside' && String(node.props.class).includes('w-56'))).toBe(true)
     await click(toggle())
     expect(toggle().props['aria-label']).toBe('Expand sidebar')
+    app.unmount()
+  })
+
+  it('counts a docked assistant as a narrower window', async () => {
+    const { app } = await mountApp(SideNav)
+    expect(query()).toBe('(max-width: 1279.98px)')
+    assistantDock.value = 400
+    expect(query()).toBe('(max-width: 1679.98px)')
+    assistantDock.value = 0
     app.unmount()
   })
 })
