@@ -1,7 +1,7 @@
 // The node's MCP tools, mapped to AI SDK tools. Nothing about the tool surface
 // is duplicated here: names, descriptions and schemas all come from the server.
 import { dynamicTool, jsonSchema, type JSONSchema7, type Tool, type ToolSet } from 'ai'
-import { denied, type ApprovalGate } from './types'
+import { denied, DENIAL_MESSAGE, type ApprovalGate } from './types'
 import { failedWith } from './untrusted'
 
 export interface McpToolAnnotations {
@@ -59,7 +59,12 @@ export function nodeTools(
       async execute(input, { toolCallId }) {
         const args = (input ?? {}) as Record<string, unknown>
         if (write && gate.enabled()) {
-          const approved = await gate.ask({ id: toolCallId, name: descriptor.name, input: args }, false)
+          const approved = await gate.ask({
+            id: toolCallId,
+            name: descriptor.name,
+            input: args,
+            ...(descriptor.annotations?.destructiveHint === true ? { destructive: true } : {}),
+          }, false)
           if (!approved) return denied()
         }
         try {
@@ -80,12 +85,14 @@ function thrownResult(cause: unknown): { error: string } {
   return { error: failedWith(cause) }
 }
 
+type CallOptions = Parameters<NonNullable<Tool['execute']>>[1]
+
 function guarded(entry: Tool): Tool {
   const execute = entry.execute
   if (!execute) return entry
   return {
     ...entry,
-    execute: async (input: unknown, options: Parameters<NonNullable<Tool['execute']>>[1]) => {
+    execute: async (input: unknown, options: CallOptions) => {
       try {
         return await execute(input, options)
       } catch (cause) {
@@ -93,6 +100,21 @@ function guarded(entry: Tool): Tool {
       }
     },
   } as Tool
+}
+
+const isDenial = (output: unknown) => typeof output === 'object' && output !== null && (output as { error?: unknown }).error === DENIAL_MESSAGE
+
+/** The same tools; a call the person declined with words answers with those words, so the model can propose it again. */
+export function withNotes(tools: ToolSet, noteOf: (callId: string) => string | undefined): ToolSet {
+  return Object.fromEntries(Object.entries(tools).map(([name, entry]) => {
+    const execute = entry.execute
+    if (!execute) return [name, entry]
+    const answered = async (input: unknown, options: CallOptions) => {
+      const output: unknown = await execute(input, options)
+      return isDenial(output) ? denied(noteOf(options.toolCallId)) : output
+    }
+    return [name, { ...entry, execute: answered }]
+  })) as ToolSet
 }
 
 /** One tool set for the model: node tools first, editor tools override by name. */

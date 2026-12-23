@@ -102,7 +102,7 @@ vi.stubGlobal('window', {
 
 const { apiBaseUrl, authToken, realmInfo, userInfo } = await import('./aruna/state')
 const { createAssistantChatStore } = await import('@/lib/assistant/chatHistory')
-const { DENIAL_MESSAGE } = await import('@/lib/assistant/types')
+const { CHANGE_MESSAGE, DENIAL_MESSAGE } = await import('@/lib/assistant/types')
 const { WATCH_FIRST_DELAY_MS } = await import('@/lib/assistant/watchers')
 const { useAssistantChat } = await import('./useAssistantChat')
 const { assistantAnswering, assistantApproval } = await import('./assistantState')
@@ -225,16 +225,57 @@ describe('write approvals', () => {
     const turn = chat.send('write both', { route: '/' })
     await until(() => chat.pending.value !== null)
     expect(chat.pending.value?.request.id).toBe('c1')
-    expect(chat.messages.value.at(-1)?.calls.map((call) => call.state)).toEqual(['approval', 'running'])
+    expect(chat.pending.value).toMatchObject({ place: 1, total: 2 })
+    expect(chat.messages.value.at(-1)?.calls.map((call) => call.state)).toEqual(['approval', 'approval'])
 
     chat.pending.value?.decide(false)
     await until(() => chat.pending.value?.request.id === 'c2')
+    expect(chat.pending.value).toMatchObject({ place: 2, total: 2 })
     chat.pending.value?.decide(true)
     await turn
 
     expect(state.applied).toEqual(['two'])
     expect(chat.messages.value.at(-1)?.calls.map((call) => call.state)).toEqual(['denied', 'done'])
+    expect(chat.messages.value.at(-1)?.calls.map((call) => call.decision)).toEqual(['declined', 'approved'])
     expect(toolResults(state.calls[0].messages)).toEqual([])
+  })
+
+  it('declines with the words sent in place of an approval, hands them to the model and keeps them', async () => {
+    const chat = useAssistantChat()
+    chat.newChat()
+    let output: unknown
+    state.scripts.push(async (options) => {
+      const ran = await write(options, 'c1', 'one')
+      output = (ran.at(-1) as unknown as { content: Array<{ output: { value: unknown } }> }).content[0]!.output.value
+      return { messages: ran }
+    })
+
+    const turn = chat.send('write one', { route: '/' })
+    await until(() => chat.pending.value !== null)
+    await chat.send('  Call it two  ', { route: '/' })
+    await turn
+
+    expect(output).toEqual({ error: DENIAL_MESSAGE, person_says: 'Call it two', next: CHANGE_MESSAGE })
+    expect(state.applied).toEqual([])
+    expect(state.calls).toHaveLength(1)
+    expect(chat.messages.value.filter((message) => message.role === 'user').map((message) => message.text)).toEqual(['write one'])
+    const kept = createAssistantChatStore(scope).load().chats.find((entry) => entry.id === chat.activeChatId.value)
+    expect(kept?.messages.at(-1)?.calls[0]).toMatchObject({ state: 'denied', decision: 'declined', note: 'Call it two', at: 0, about: { thing: 'file', action: 'Write file', name: 'one' } })
+  })
+
+  it('takes a better name for what the open call changes, and only for that call', async () => {
+    const chat = useAssistantChat()
+    chat.newChat()
+    state.scripts.push(async (options) => ({ messages: await write(options, 'c1', 'one') }))
+    const turn = chat.send('write one', { route: '/' })
+    await until(() => chat.pending.value !== null)
+    const open = chat.pending.value!
+    open.rename({ thing: 'file', action: 'Write file', name: 'The first' })
+    open.decide(true)
+    open.rename({ thing: 'file', action: 'Write file', name: 'Too late' })
+    open.decide(false)
+    await turn
+    expect(chat.messages.value.at(-1)?.calls[0]).toMatchObject({ state: 'done', decision: 'approved', about: { name: 'The first' } })
   })
 
   it('keeps an open approval while the facts of the realm are read again', async () => {
@@ -270,6 +311,8 @@ describe('write approvals', () => {
 
     expect(chat.pending.value).toBeNull()
     expect(outputs).toEqual([{ error: DENIAL_MESSAGE }, { error: DENIAL_MESSAGE }])
+    // Nobody chose anything, so neither call counts as declined.
+    expect(chat.messages.value.at(-1)?.calls.map((call) => [call.state, call.decision])).toEqual([['denied', undefined], ['denied', undefined]])
     expect(state.applied).toEqual([])
   })
 

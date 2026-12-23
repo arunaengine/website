@@ -34,7 +34,9 @@ import type { ArtifactRef, LoadedArtifact } from '@/lib/assistant/renderTools'
 import type { ContentPreview } from '@/lib/assistant/contentPreview'
 import { ARTIFACT_TEXT_CAP } from '@/lib/assistant/types'
 import type { AskPerson } from '@/lib/assistant/askTools'
-import type { ApprovalGate, ApprovalRequest, ChatMessage, DatasetSummary, JobView, ToolCallView } from '@/lib/assistant/types'
+import type { ApprovalGate, ApprovalRequest, CallAbout, ChatMessage, DatasetSummary, JobView, ToolCallView } from '@/lib/assistant/types'
+import { aboutCall } from '@/lib/assistant/approvalText'
+import { changeWords, isWriteAction, stepWords } from '@/lib/assistant/callSummary'
 import { clampEffort, modelSuggestions, reasoningEffortOptions } from '@/lib/assistant/modelOptions'
 import type { StreamProviderOptions, TurnHandlers } from '@/lib/assistant/chat'
 import {
@@ -127,6 +129,8 @@ const MAX_ARTIFACT_URLS = 24
 const WATCH_TICK_MS = 5_000
 /** A burst of change frames from the node makes one poll round. */
 const REVISION_DEBOUNCE_MS = 300
+/** How much of the person's words answers a question or goes with a declined call. */
+const MAX_WORDS = 2_000
 // Told to the model after a background update; the transcript shows the update alone.
 const RESUME_NOTE = 'Answer this update in this chat: read the current state with the tools, show it with a '
   + 'card, and carry on with whatever was waiting on it. If the portal stopped watching before the work '
@@ -190,7 +194,13 @@ export interface PendingApproval {
   request: ApprovalRequest
   /** True for a draft delete, which asks whatever the toggle says. */
   always: boolean
-  decide: (approved: boolean) => void
+  /** Its place among the calls that ask together, such as 2 of 3. */
+  place: number
+  total: number
+  /** Decides on the call; words declines it and tells the assistant what to change. */
+  decide: (approved: boolean, words?: string) => void
+  /** Gives the call the name its thing has in the portal, once that is read. */
+  rename: (about: CallAbout) => void
 }
 
 const busy = ref(false)
@@ -258,6 +268,8 @@ interface TurnContext {
   userMessageId: string
   messageId: string
   controller: AbortController
+  /** What the person wrote in place of an approval, by call id; it goes into the result of that call. */
+  notes: Map<string, string>
   /** Set on a watcher resume: the text to re-queue if the turn is cut short. */
   resumeText?: string
 }
@@ -265,6 +277,8 @@ interface TurnContext {
 interface ApprovalEntry {
   request: ApprovalRequest
   always: boolean
+  /** Its place among the calls that asked before all of them were decided. */
+  place: number
   turn: TurnContext
   resolve: (approved: boolean) => void
   settled: boolean
@@ -283,9 +297,12 @@ const running = computed(() => runningTurn.value?.chatId === activeChatId.value)
 const workingLabel = computed(() => {
   const answer = messages.value.find((message) => message.id === runningTurn.value?.messageId)
   const call = answer?.calls.filter((entry) => entry.state === 'running').at(-1)
-  return call ? `Running ${call.name}` : 'Thinking'
+  if (!call) return 'Thinking'
+  return isWriteAction(call.name) ? changeWords(call.about ?? aboutCall(call), 'doing') : stepWords(call, true)
 })
 let activeApproval: ApprovalEntry | null = null
+/** How many calls asked since none waited; the open one says "2 of 3". */
+let askedTogether = 0
 let activeQuestion: { id: string; turn: TurnContext; resolve: (answer: string | null) => void } | null = null
 const approvalQueue: ApprovalEntry[] = []
 let assistantEpoch = sessionEpoch.value
@@ -488,14 +505,21 @@ function updateJobCard(chatId: string, view: JobView): boolean {
   return false
 }
 
-function settleApproval(entry: ApprovalEntry, approved: boolean) {
+// `decided` is set when the person chose; a call that ends with its turn was neither approved nor declined.
+function settleApproval(entry: ApprovalEntry, approved: boolean, decided?: { words: string }) {
   if (entry.settled) return
   entry.settled = true
   if (activeApproval === entry) {
     activeApproval = null
     pending.value = null
   }
-  patchCall(entry.turn.chatId, entry.turn.messageId, entry.request.id, { state: approved ? 'running' : 'denied' })
+  const words = decided?.words ?? ''
+  if (words) entry.turn.notes.set(entry.request.id, words)
+  patchCall(entry.turn.chatId, entry.turn.messageId, entry.request.id, {
+    state: approved ? 'running' : 'denied',
+    ...(decided ? { decision: approved ? 'approved' : 'declined' } : {}),
+    ...(words ? { note: words } : {}),
+  })
   entry.resolve(approved)
 }
 
@@ -512,14 +536,18 @@ function pumpApprovals() {
     return
   }
   activeApproval = entry
-  patchCall(entry.turn.chatId, entry.turn.messageId, entry.request.id, { state: 'approval', ...(entry.request.changes ? { changes: entry.request.changes } : {}), ...(entry.request.title ? { title: entry.request.title } : {}) })
   pending.value = {
     request: entry.request,
     always: entry.always,
-    decide: (approved) => {
+    place: entry.place,
+    total: askedTogether,
+    decide: (approved, words = '') => {
       if (activeApproval !== entry) return
-      settleApproval(entry, approved)
+      settleApproval(entry, approved, { words: approved ? '' : words.trim().slice(0, MAX_WORDS) })
       pumpApprovals()
+    },
+    rename: (about) => {
+      if (activeApproval === entry) patchCall(entry.turn.chatId, entry.turn.messageId, entry.request.id, { about })
     },
   }
 }
@@ -554,7 +582,7 @@ function askPerson(turn: TurnContext): AskPerson {
 
 /** Gives the open question its answer; false when no question of the running turn waits. */
 function answerQuestion(text: string): boolean {
-  const answer = text.trim().slice(0, 2_000)
+  const answer = text.trim().slice(0, MAX_WORDS)
   if (!activeQuestion || !answer || !isCurrentTurn(activeQuestion.turn)) return false
   settleQuestion(answer)
   return true
@@ -572,13 +600,18 @@ function approvalGate(turn: TurnContext): ApprovalGate {
   return {
     enabled: () => approveWrites.value,
     ask: (request, always) => new Promise<boolean>((resolve) => {
-      const entry: ApprovalEntry = { request, always, turn, resolve, settled: false }
+      const entry: ApprovalEntry = { request, always, place: 0, turn, resolve, settled: false }
       // Nobody is there to answer a watcher's turn, so it never asks.
       if (!isCurrentTurn(turn) || turn.resumeText !== undefined) {
         settleApproval(entry, false)
         return
       }
+      askedTogether = activeApproval || approvalQueue.length ? askedTogether + 1 : 1
+      entry.place = askedTogether
+      const { changes, title } = request
+      patchCall(turn.chatId, turn.messageId, request.id, { state: 'approval', about: aboutCall(request), ...(changes ? { changes } : {}), ...(title ? { title } : {}) })
       approvalQueue.push(entry)
+      if (pending.value) pending.value = { ...pending.value, total: askedTogether }
       pumpApprovals()
     }),
   }
@@ -672,6 +705,9 @@ function artifactNode(
   return resolve(`${ref.endpointUrl.replace(/\/+$/, '')}/${ref.bucket}/${ref.key}`)?.nodeId ?? null
 }
 
+/** The store answered that no such file exists, which is not the same as a read that failed. */
+class MissingFile extends Error {}
+
 const INLINE_KINDS = new Set(['image', 'text', 'markdown', 'table'])
 const TEXT_KINDS = new Set(['text', 'markdown', 'table'])
 
@@ -709,7 +745,9 @@ async function readObjectStart(
   if (response.status === 416 && /^bytes \*\/0$/.test(response.headers.get('content-range')?.trim() ?? '')) {
     return { bytes: new Uint8Array(0), complete: true, total: 0, type: response.headers.get('content-type') ?? '' }
   }
-  if (!response.ok) throw new Error(`The file could not be fetched (HTTP ${response.status}).`)
+  const failure = `The file could not be fetched (HTTP ${response.status}).`
+  if (response.status === 404) throw new MissingFile(failure)
+  if (!response.ok) throw new Error(failure)
   const bytes = await readStart(response, limit)
   const total = objectTotal(response)
   // A body that ended before the limit is the whole object; at the limit only the stated total can tell.
@@ -783,6 +821,20 @@ export async function loadPreview(ref: ArtifactRef): Promise<ContentPreview | nu
   return contentPreview(read.bytes, read.complete, name, ref.contentType)
 }
 
+/** What a stored file holds now, for an approval that would replace or delete it; null when there is none. */
+export async function loadStored(ref: ArtifactRef): Promise<{ size?: number; text?: string } | null> {
+  const { PREVIEW_BYTES, decodeStart, looksBinary } = await import('@/lib/assistant/contentPreview')
+  let read: Awaited<ReturnType<typeof readObjectStart>>
+  try {
+    read = await readObjectStart(ref, PREVIEW_BYTES)
+  } catch (cause) {
+    if (cause instanceof MissingFile) return null
+    throw cause
+  }
+  const size = read.total ?? (read.complete ? read.bytes.length : undefined)
+  return { ...(size === undefined ? {} : { size }), ...(read.complete && !looksBinary(read.bytes) ? { text: decodeStart(read.bytes, true) } : {}) }
+}
+
 /**
  * Reads one stored HTML file as text, for the figures it carries inline. It is
  * read whole rather than capped like an artifact card's text, because a report
@@ -844,7 +896,7 @@ async function toolSet(turn: TurnContext, search: SearchKind): Promise<ToolSet> 
   const { deskTools } = await import('@/lib/assistant/deskTools')
   const { askTools } = await import('@/lib/assistant/askTools')
   const { watchTools } = await import('@/lib/assistant/watchTools')
-  const { mergeTools } = await import('@/lib/assistant/tools')
+  const { mergeTools, withNotes } = await import('@/lib/assistant/tools')
   const { searchTools } = await import('@/lib/assistant/webSearch')
   const { notebookCreateTools } = await import('@/lib/assistant/notebookCreate')
   const { sqlTools } = await import('@/lib/assistant/sqlTools')
@@ -866,14 +918,15 @@ async function toolSet(turn: TurnContext, search: SearchKind): Promise<ToolSet> 
     askTools(askPerson(turn)),
     await searchTools(search),
   )
+  const noteOf = (callId: string) => turn.notes.get(callId)
   try {
     const remote = await nodeToolSet(turn, gate)
     if (isShownTurn(turn) && realmInfo.value?.interfaces.mcp?.url) toolsNote.value = null
-    return mergeTools(remote, local)
+    return withNotes(mergeTools(remote, local), noteOf)
   } catch (cause) {
     if (isShownTurn(turn)) toolsNote.value = `The node tools are unavailable: ${errorMessage(cause)}`
     if (isCurrentTurn(turn)) await closeConnection()
-    return local
+    return withNotes(local, noteOf)
   }
 }
 
@@ -1113,6 +1166,7 @@ async function runChatTurn(chatId: string, prompt: string, context: PromptContex
     userMessageId: messageId,
     messageId: assistantMessageId,
     controller: new AbortController(),
+    notes: new Map(),
     ...(resumeText === undefined ? {} : { resumeText }),
   }
   activeTurn = turn
@@ -1200,7 +1254,7 @@ async function runChatTurn(chatId: string, prompt: string, context: PromptContex
         if (!isCurrentTurn(turn)) return
         const message = answer()
         if (!message) return
-        message.calls = [...message.calls, { ...call, state: 'running' }]
+        message.calls = [...message.calls, { ...call, state: 'running', at: message.text.length }]
       },
       onToolResult: ({ id, output }) => {
         // The change happened even when the turn is no longer on screen.
@@ -2087,6 +2141,11 @@ export function useAssistantChat() {
     if (!prompt || !chatStore || !historyReady.value) return
     // While a question waits, what the person types is its answer.
     if (activeQuestion && isActiveChat(activeQuestion.turn.chatId) && answerQuestion(prompt)) return
+    // While a call waits for approval, it says what to change: the call is declined with these words.
+    if (activeApproval && isActiveChat(activeApproval.turn.chatId)) {
+      pending.value?.decide(false, prompt)
+      return
+    }
     // A watcher's turn steps aside for the person typing; its update requeues.
     if (activeTurn?.resumeText !== undefined) discardTurn(abortTurn())
     else if (busy.value) return

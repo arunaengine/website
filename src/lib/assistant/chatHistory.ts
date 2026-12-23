@@ -1,5 +1,5 @@
 import type { ModelMessage } from 'ai'
-import type { ChatMessage, ToolCallView } from './types'
+import type { CallAbout, ChatMessage, ToolCallView } from './types'
 
 // Transcripts are kept in this browser and, where the node serves the routes,
 // pushed to it turn by turn so they follow the user. Provider credentials are
@@ -11,6 +11,8 @@ export const MAX_ASSISTANT_HISTORY_MESSAGES = 120
 export const MAX_ASSISTANT_STORAGE_CHARS = 900_000
 
 const MAX_TITLE_LENGTH = 80
+/** The name of the thing a call changes, or what it does with it. */
+const MAX_NAME_LENGTH = 200
 const MAX_TEXT_LENGTH = 8_000
 /** Web pages kept per answer; a search rarely cites more. */
 const MAX_SOURCES = 50
@@ -140,6 +142,13 @@ function normalizeCall(value: unknown): ToolCallView | null {
   if (typeof value.error === 'string') call.error = value.error.slice(0, MAX_TEXT_LENGTH)
   if (typeof value.title === 'string' && value.title.trim()) call.title = value.title.slice(0, MAX_TITLE_LENGTH)
   if (Array.isArray(value.changes)) call.changes = value.changes.filter((line): line is string => typeof line === 'string').map((line) => line.slice(0, MAX_TEXT_LENGTH))
+  if (typeof value.at === 'number' && value.at >= 0) call.at = value.at
+  if (value.decision === 'approved' || value.decision === 'declined') call.decision = value.decision
+  if (typeof value.note === 'string') call.note = value.note.slice(0, MAX_TEXT_LENGTH)
+  if (record(value.about) && typeof value.about.thing === 'string' && typeof value.about.action === 'string') {
+    const name = boundedString(value.about.name, '', MAX_NAME_LENGTH)
+    call.about = { thing: value.about.thing as CallAbout['thing'], action: value.about.action.slice(0, MAX_NAME_LENGTH), ...(name ? { name } : {}) }
+  }
   if (record(value.view) && typeof value.view.kind === 'string') {
     const view = restoredView(value.view)
     if (view) call.view = view
