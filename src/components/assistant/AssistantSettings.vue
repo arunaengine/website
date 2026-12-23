@@ -22,14 +22,12 @@ const {
   model,
   modelChoices,
   modelsError,
-  approveWrites,
   webSearch,
   reasoningEffort,
   effortOptions,
   selectProvider,
   selectModel,
   switchNotice,
-  setApproveWrites,
   setWebSearch,
   setReasoningEffort,
 } = useAssistantChat()
@@ -98,11 +96,6 @@ const effortChoices = computed(() =>
           <span>Web search</span>
           <Switch :checked="webSearch" aria-label="Web search" @update:checked="setWebSearch" />
         </div>
-        <div>
-          <span>Ask before changes</span>
-          <Switch :checked="approveWrites" aria-label="Ask before changes" @update:checked="setApproveWrites" />
-        </div>
-        <p v-if="!approveWrites" role="status" class="text-xs text-status-warn">Changes run without asking. Deletes still ask.</p>
       </div>
     </template>
   </Popover>

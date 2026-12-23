@@ -295,13 +295,20 @@ export interface ApprovalRequest {
   destructive?: boolean
 }
 
+/** How freely the assistant changes things: it asks before every change, only before critical ones, or never. */
+export const ACCESS_MODES = ['supervised', 'auto', 'full'] as const
+export type AccessMode = (typeof ACCESS_MODES)[number]
+
 /**
- * Asks the user about one tool call. `always` marks a call that is asked about
- * whatever the approval toggle says (a delete).
+ * Asks the user about one tool call. A critical call takes something away or opens
+ * something to everyone; Auto asks only about those, Full about none.
  */
 export interface ApprovalGate {
+  /** True while every change is asked about. */
   enabled: () => boolean
-  ask: (request: ApprovalRequest, always: boolean) => Promise<boolean>
+  /** True while critical changes are asked about. */
+  guards: () => boolean
+  ask: (request: ApprovalRequest, critical: boolean) => Promise<boolean>
 }
 
 /** The result shape a denied call answers with; `note` is what the person wants changed, in their own words. */

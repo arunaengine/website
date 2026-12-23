@@ -32,9 +32,9 @@ import type { McpConnection } from '@/lib/assistant/mcpClient'
 import type { PromptContext } from '@/lib/assistant/prompt'
 import type { ArtifactRef, LoadedArtifact } from '@/lib/assistant/renderTools'
 import type { ContentPreview } from '@/lib/assistant/contentPreview'
-import { ARTIFACT_TEXT_CAP } from '@/lib/assistant/types'
+import { ACCESS_MODES, ARTIFACT_TEXT_CAP } from '@/lib/assistant/types'
 import type { AskPerson } from '@/lib/assistant/askTools'
-import type { ApprovalGate, ApprovalRequest, CallAbout, ChatMessage, DatasetSummary, JobView, ToolCallView } from '@/lib/assistant/types'
+import type { AccessMode, ApprovalGate, ApprovalRequest, CallAbout, ChatMessage, DatasetSummary, JobView, ToolCallView } from '@/lib/assistant/types'
 import { aboutCall } from '@/lib/assistant/approvalText'
 import { changeWords, isErrorAnswer, isWriteAction, stepWords } from '@/lib/assistant/callSummary'
 import { clampEffort, modelSuggestions, reasoningEffortOptions } from '@/lib/assistant/modelOptions'
@@ -109,7 +109,7 @@ const PROVIDER_KEY = 'aruna.assistant.provider'
 const MODEL_KEY = 'aruna.assistant.model'
 /** Saves to the node are batched, so a streaming answer writes once. */
 export const REMOTE_SAVE_DELAY_MS = 3_000
-const APPROVE_KEY = 'aruna.assistant.approve'
+const ACCESS_KEY = 'aruna.assistant.approve'
 const SEARCH_KEY = 'aruna.assistant.search'
 const EFFORT_KEY = 'aruna.assistant.effort'
 const TABS_KEY = 'aruna.assistant.tabs'
@@ -138,6 +138,18 @@ const RESUME_NOTE = 'Answer this update in this chat: read the current state wit
 
 // Any string level the active model advertises; validated against its list.
 export type ReasoningEffort = string
+
+// Before the modes there was one switch; off meant that only deletes ask.
+function readAccess(): AccessMode {
+  const stored = readStored(ACCESS_KEY)
+  if (stored === 'off') return 'auto'
+  return ACCESS_MODES.find((mode) => mode === stored) ?? 'supervised'
+}
+
+function setAccessMode(value: AccessMode) {
+  accessMode.value = value
+  storeValue(ACCESS_KEY, value)
+}
 
 function readEffort(): string {
   return readStored(EFFORT_KEY) || 'medium'
@@ -193,7 +205,7 @@ export function turnRequest(support: TurnSupport): TurnRequest {
 export interface PendingApproval {
   request: ApprovalRequest
   /** True for a delete, which asks whatever the toggle says. */
-  always: boolean
+  critical: boolean
   /** Its place among the calls that ask together, such as 2 of 3. */
   place: number
   total: number
@@ -226,7 +238,7 @@ let tabsScope = ''
 const unreadChats = ref<Record<string, number>>({})
 const providerId = ref(readStored(PROVIDER_KEY))
 const modelId = ref(readStored(MODEL_KEY))
-const approveWrites = ref(readStored(APPROVE_KEY) !== 'off')
+const accessMode = ref<AccessMode>(readAccess())
 const webSearch = ref(readStored(SEARCH_KEY) !== 'off')
 const storedEffort = ref<string>(readEffort())
 
@@ -276,7 +288,7 @@ interface TurnContext {
 
 interface ApprovalEntry {
   request: ApprovalRequest
-  always: boolean
+  critical: boolean
   /** Its place among the calls that asked before all of them were decided. */
   place: number
   turn: TurnContext
@@ -541,7 +553,7 @@ function pumpApprovals() {
   activeApproval = entry
   pending.value = {
     request: entry.request,
-    always: entry.always,
+    critical: entry.critical,
     place: entry.place,
     total: askedTogether,
     decide: (approved, words = '') => {
@@ -601,9 +613,10 @@ function drainApprovals() {
 
 function approvalGate(turn: TurnContext): ApprovalGate {
   return {
-    enabled: () => approveWrites.value,
-    ask: (request, always) => new Promise<boolean>((resolve) => {
-      const entry: ApprovalEntry = { request, always, place: 0, turn, resolve, settled: false }
+    enabled: () => accessMode.value === 'supervised',
+    guards: () => accessMode.value !== 'full',
+    ask: (request, critical) => new Promise<boolean>((resolve) => {
+      const entry: ApprovalEntry = { request, critical, place: 0, turn, resolve, settled: false }
       // Nobody is there to answer a watcher's turn, so it never asks.
       if (!isCurrentTurn(turn) || turn.resumeText !== undefined) {
         settleApproval(entry, false)
@@ -1356,6 +1369,8 @@ function resetAssistantSession(keepChoice = false) {
   modelId.value = ''
   storeValue(PROVIDER_KEY, '')
   storeValue(MODEL_KEY, '')
+  // Full was one person's choice; whoever signs in next is asked again.
+  if (accessMode.value === 'full') setAccessMode('supervised')
 }
 
 function resetConversation() {
@@ -1970,10 +1985,6 @@ export function useAssistantChat() {
     switching.value = null
   }
 
-  function setApproveWrites(value: boolean) {
-    approveWrites.value = value
-    storeValue(APPROVE_KEY, value ? 'on' : 'off')
-  }
 
   function setWebSearch(value: boolean) {
     webSearch.value = value
@@ -2189,7 +2200,7 @@ export function useAssistantChat() {
     modelsError,
     loadModels,
     available,
-    approveWrites,
+    accessMode,
     webSearch,
     reasoningEffort,
     effortOptions,
@@ -2199,7 +2210,7 @@ export function useAssistantChat() {
     confirmSwitch,
     keepCurrent,
     removed,
-    setApproveWrites,
+    setAccessMode,
     setWebSearch,
     setReasoningEffort,
     openPanel,

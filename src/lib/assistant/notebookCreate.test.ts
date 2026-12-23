@@ -19,7 +19,7 @@ function host(options: { existing?: string[]; group?: string | null; off?: boole
 
 function gate(approve = true, enabled = true) {
   const asked: ApprovalRequest[] = []
-  const value: ApprovalGate = { enabled: () => enabled, ask: async (request) => (asked.push(request), approve) }
+  const value: ApprovalGate = { enabled: () => enabled, guards: () => true, ask: async (request) => (asked.push(request), approve) }
   return { value, asked }
 }
 

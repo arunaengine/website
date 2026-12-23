@@ -33,6 +33,7 @@ function gate(answer: boolean, enabled: boolean) {
   const asked: Array<{ name: string; always: boolean }> = []
   const value: ApprovalGate = {
     enabled: () => enabled,
+    guards: () => true,
     ask: async (request, always) => {
       asked.push({ name: request.name, always })
       return answer
@@ -68,7 +69,7 @@ describe('notebookTools', () => {
     let scope = 'A'
     api.scope = () => scope
     let approve = (_value: boolean) => {}
-    const gate: ApprovalGate = { enabled: () => true, ask: () => new Promise<boolean>(resolve => { approve = resolve }) }
+    const gate: ApprovalGate = { enabled: () => true, guards: () => true, ask: () => new Promise<boolean>(resolve => { approve = resolve }) }
     const pending = call(notebookTools(api, gate), name, { cell_id: 'c1' })
     scope = 'B'
     approve(true)
@@ -97,6 +98,13 @@ describe('notebookTools', () => {
     const { gate: value, asked } = gate(true, false)
     expect(await call(notebookTools(api, value), name, input)).not.toHaveProperty('error')
     expect(asked).toEqual(name === 'remove_notebook_cell' ? [{ name, always: true }] : [])
+  })
+
+  it('deletes a cell without asking under Full access', async () => {
+    const { gate: value, asked } = gate(true, false)
+    const [name, input] = WRITES.find(([entry]) => entry === 'remove_notebook_cell')!
+    expect(await call(notebookTools(bridge(), { ...value, guards: () => false }), name, input)).not.toHaveProperty('error')
+    expect(asked).toEqual([])
   })
 
   it.each(WRITES)('%s asks through the toggle while the gate is on', async (name, input) => {

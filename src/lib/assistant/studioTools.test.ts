@@ -33,7 +33,7 @@ function bridge(offer: StudioOffer | string = { lines: ['Every day at 02:00 CET.
 
 function gate(approve = true, enabled = true) {
   const asked: Array<{ request: ApprovalRequest; always: boolean }> = []
-  const value: ApprovalGate = { enabled: () => enabled, ask: async (request, always) => (asked.push({ request, always }), approve) }
+  const value: ApprovalGate = { enabled: () => enabled, guards: () => true, ask: async (request, always) => (asked.push({ request, always }), approve) }
   return { value, asked }
 }
 

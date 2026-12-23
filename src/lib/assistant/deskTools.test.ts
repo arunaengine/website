@@ -74,7 +74,7 @@ function desk(windows: WindowSpec[] = [], options: { unreadable?: boolean; noCat
 function gate(decide: (request: ApprovalRequest) => boolean | Promise<boolean> = () => true, enabled = true) {
   const asked: ApprovalRequest[] = []
   const always: boolean[] = []
-  const value: ApprovalGate = { enabled: () => enabled, ask: async (request, flag) => (asked.push(request), always.push(flag), decide(request)) }
+  const value: ApprovalGate = { enabled: () => enabled, guards: () => true, ask: async (request, flag) => (asked.push(request), always.push(flag), decide(request)) }
   return { value, asked, always }
 }
 

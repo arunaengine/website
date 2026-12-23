@@ -40,7 +40,7 @@ function choice(id: string, name: string, assignable = true, documentId = ''): P
   return { id, document_id: documentId, name, assignable }
 }
 
-function harness(approve = true, profiles = [choice('p-1', 'Workshop study profile', true, DOC_ID)]) {
+function harness(approve = true, guards = true, profiles = [choice('p-1', 'Workshop study profile', true, DOC_ID)]) {
   let draft = seedDraft()
   let expectation: ProfileExpectation | null = null
   const applyProfile = vi.fn(async (id: string): Promise<AppliedProfile> => ({ profile_id: id, seeded_root_fields: [], rules: [] }))
@@ -87,7 +87,7 @@ function harness(approve = true, profiles = [choice('p-1', 'Workshop study profi
     advisory,
     validate,
   }
-  const gate: ApprovalGate = { enabled: () => false, ask }
+  const gate: ApprovalGate = { enabled: () => false, guards: () => guards, ask }
   const declareRules = (next: ProfileExpectation | null) => {
     expectation = next
   }
@@ -245,12 +245,18 @@ describe('fixed options', () => {
 })
 
 describe('delete_entity', () => {
-  it('asks even while the approval toggle is off, and removes references', async () => {
+  it('asks under Auto too, and removes references', async () => {
     const output = await runTool(scene.tools.delete_entity, { id: '#alice' }, 'call-9')
 
     expect(scene.ask).toHaveBeenCalledWith({ id: 'call-9', name: 'delete_entity', input: { id: '#alice' } }, true)
     expect(output).toMatchObject({ deleted: '#alice' })
     expect(scene.current().entities.some((entity) => entity.id === '#alice')).toBe(false)
+  })
+
+  it('does not ask under Full access', async () => {
+    const full = harness(true, false)
+    expect(await runTool(full.tools.delete_entity, { id: '#alice' })).toMatchObject({ deleted: '#alice' })
+    expect(full.ask).not.toHaveBeenCalled()
   })
 
   it('keeps the entity and answers a denial when the user aborts', async () => {
@@ -393,7 +399,7 @@ describe('draft tools', () => {
   })
 
   it('refuses a profile private to another group and says why', async () => {
-    const foreign = harness(true, [choice('p-9', 'Lab profile', false, DOC_ID)])
+    const foreign = harness(true, true, [choice('p-9', 'Lab profile', false, DOC_ID)])
 
     const output = await runTool(foreign.tools.apply_profile, { profile_id: 'p-9' }) as { error: string }
     expect(output.error).toContain('"Lab profile" cannot be declared on this draft: it is private to another group.')
@@ -407,7 +413,7 @@ describe('draft tools', () => {
   })
 
   it('refuses a name more than one profile carries', async () => {
-    const twins = harness(true, [choice('p-1', 'Study'), choice('p-2', 'study')])
+    const twins = harness(true, true, [choice('p-1', 'Study'), choice('p-2', 'study')])
 
     expect(await runTool(twins.tools.apply_profile, { profile_id: 'Study' }))
       .toEqual({ error: 'More than one profile is named "Study": "p-1", "p-2". Name the one you mean by its id.' })
@@ -430,7 +436,7 @@ describe('read_profile', () => {
   })
 
   it('reads a profile by its document id or its name, also one the draft cannot declare', async () => {
-    const foreign = harness(true, [choice('p-9', 'Lab profile', false, DOC_ID)])
+    const foreign = harness(true, true, [choice('p-9', 'Lab profile', false, DOC_ID)])
 
     await runTool(foreign.tools.read_profile, { profile_id: DOC_ID })
     await runTool(foreign.tools.read_profile, { profile_id: 'lab profile' })

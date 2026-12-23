@@ -35,6 +35,7 @@ function stub(description: string) {
 function gate(enabled: boolean, approve = true): ApprovalGate & { ask: ReturnType<typeof vi.fn> } {
   return {
     enabled: () => enabled,
+    guards: () => true,
     ask: vi.fn(async () => approve),
   }
 }
@@ -112,6 +113,38 @@ describe('nodeTools', () => {
     expect(await runTool(tools.delete_dataset, { id: 'd' }, 'call-1')).toEqual({ error: DENIAL_MESSAGE })
     expect(approval.ask).toHaveBeenCalledWith({ id: 'call-1', name: 'delete_dataset', input: { id: 'd' }, destructive: true }, true)
     expect(transport.callTool).not.toHaveBeenCalled()
+  })
+})
+
+describe('the access modes', () => {
+  const MODES = { supervised: [true, true], auto: [false, true], full: [false, false] } as const
+  const CALLS: Array<[string, McpToolDescriptor, Record<string, unknown>]> = [
+    ['read', { name: 'list_buckets', annotations: { readOnlyHint: true } }, {}],
+    ['write', { name: 'write_object' }, { key: 'k' }],
+    ['private', { name: 'create_dataset' }, { public: false }],
+    ['delete', { name: 'delete_object', annotations: { destructiveHint: true } }, {}],
+    // A newer node may name a delete without marking it.
+    ['unmarked delete', { name: 'share_revoke' }, {}],
+    ['public', { name: 'create_dataset' }, { public: true }],
+    ['public applet', { name: 'applet_request_approval' }, { body: { access: 'public' } }],
+  ]
+  const asked = async (mode: keyof typeof MODES) => {
+    const names: string[] = []
+    for (const [name, descriptor, input] of CALLS) {
+      const [enabled, guards] = MODES[mode]
+      const approval = { enabled: () => enabled, guards: () => guards, ask: vi.fn(async () => true) }
+      const transport = source()
+      await runTool(nodeTools([descriptor], transport, approval)[descriptor.name], input)
+      expect(transport.callTool).toHaveBeenCalledOnce()
+      if (approval.ask.mock.calls.length) names.push(name)
+    }
+    return names
+  }
+
+  it('asks before every change, before critical ones, or never, and never before reading', async () => {
+    expect(await asked('supervised')).toEqual(['write', 'private', 'delete', 'unmarked delete', 'public', 'public applet'])
+    expect(await asked('auto')).toEqual(['delete', 'unmarked delete', 'public', 'public applet'])
+    expect(await asked('full')).toEqual([])
   })
 })
 

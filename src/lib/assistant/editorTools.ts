@@ -1,6 +1,6 @@
 // Tools that act on the dataset editor's live draft. They are offered only
 // while the editor is open, they never persist anything, and the user still
-// presses Save. A delete always asks first, whatever the approval toggle says.
+// presses Save. A delete is critical: it asks first unless the access mode is Full.
 import { failedWith, quoted } from './untrusted'
 import { jsonSchema, tool, type JSONSchema7, type ToolSet } from 'ai'
 import {
@@ -371,9 +371,10 @@ export function editorTools(bridge: EditorBridge, gate: ApprovalGate): ToolSet {
       execute: async ({ id }, { toolCallId }) => {
         const draft = bridge.draft()
         if (!findEntity(draft, id)) return NO_ENTITY(id)
-        // A delete always asks, whatever the approval toggle says.
-        const approved = await gate.ask({ id: toolCallId, name: 'delete_entity', input: { id } }, true)
-        if (!approved) return denied()
+        if (gate.guards()) {
+          const approved = await gate.ask({ id: toolCallId, name: 'delete_entity', input: { id } }, true)
+          if (!approved) return denied()
+        }
         const result = removeEntity(draft, id)
         bridge.update(result.draft)
         seen.delete(id)

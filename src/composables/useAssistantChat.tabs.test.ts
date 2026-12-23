@@ -5,7 +5,8 @@ import type { UserInfoResponse } from '@/lib/api'
 
 vi.mock('./useS3', () => ({ useS3: () => ({ hasActiveKey: { value: false } }), s3ErrorMessage: (err: unknown) => String(err) }))
 
-const stored = new Map<string, string>()
+// The switch of an earlier version, off: only deletes asked then.
+const stored = new Map([['aruna.assistant.approve', 'off']])
 
 vi.stubGlobal('window', {
   location: { origin: 'https://portal.test' },
@@ -125,6 +126,20 @@ describe('assistant chat tabs', () => {
 })
 
 describe('assistant choice across a reload', () => {
+  it('reads the earlier switch as Auto and gives Full access up with the person who chose it', () => {
+    const chat = useAssistantChat()
+    expect(chat.accessMode.value).toBe('auto')
+    chat.setAccessMode('full')
+    expect(stored.get('aruna.assistant.approve')).toBe('full')
+
+    state.restoredEpoch.value = state.sessionEpoch.value + 1
+    state.sessionEpoch.value += 1
+    expect(chat.accessMode.value).toBe('full')
+    state.sessionEpoch.value += 1
+    expect(chat.accessMode.value).toBe('supervised')
+    expect(stored.get('aruna.assistant.approve')).toBe('supervised')
+  })
+
   it('keeps the provider and model when the stored token is restored, and drops them on a switch', () => {
     const chat = useAssistantChat()
     chat.providerId.value = 'p-1'

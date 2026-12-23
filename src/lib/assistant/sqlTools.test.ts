@@ -16,7 +16,7 @@ function bridge(): SqlTableBridge {
 
 function gate(answer: boolean, enabled: boolean) {
   const asked: Array<{ name: string; always: boolean }> = []
-  const value: ApprovalGate = { enabled: () => enabled, ask: async (request, always) => (asked.push({ name: request.name, always }), answer) }
+  const value: ApprovalGate = { enabled: () => enabled, guards: () => true, ask: async (request, always) => (asked.push({ name: request.name, always }), answer) }
   return { value, asked }
 }
 

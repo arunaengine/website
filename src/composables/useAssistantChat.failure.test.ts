@@ -158,14 +158,14 @@ beforeEach(() => {
     preferences: {},
   } as unknown as UserInfoResponse
   if (state.ready) state.ready.value = [provider('p-own', 'Own')]
-  useAssistantChat().setApproveWrites(true)
+  useAssistantChat().setAccessMode('supervised')
 })
 
 describe('a turn that fails after a tool ran', () => {
   it('hands the tool result to the next turn instead of running the write again', async () => {
     const chat = useAssistantChat()
     chat.newChat()
-    chat.setApproveWrites(false)
+    chat.setAccessMode('auto')
     state.scripts.push(async (options) => ({ messages: await write(options, 'c1', 'a.txt'), error: '502: Bad Gateway' }))
 
     await chat.send('write a.txt', { route: '/' })
@@ -194,7 +194,7 @@ describe('a turn that fails after a tool ran', () => {
   it('keeps the tool calls of a turn the person stopped', async () => {
     const chat = useAssistantChat()
     chat.newChat()
-    chat.setApproveWrites(false)
+    chat.setAccessMode('auto')
     let stop = () => {}
     state.scripts.push(async (options) => {
       const ran = await write(options, 'c1', 'b.txt')

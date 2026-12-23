@@ -33,7 +33,7 @@ function bridge(overrides: Partial<RunFormBridge> = {}) {
 }
 
 function gate(approve = true, enabled = true): ApprovalGate {
-  return { enabled: () => enabled, ask: async () => approve }
+  return { enabled: () => enabled, guards: () => true, ask: async () => approve }
 }
 
 async function call(tools: ReturnType<typeof runFormTools>, name: string, input: unknown) {
@@ -61,7 +61,7 @@ describe('run form tools', () => {
     const api = bridge()
     const asked = vi.fn(async () => true)
 
-    const result = await call(runFormTools(api, { enabled: () => true, ask: asked }), 'read_run_form', {})
+    const result = await call(runFormTools(api, { enabled: () => true, guards: () => true, ask: asked }), 'read_run_form', {})
 
     expect(result).toEqual(SUMMARY)
     expect(asked).not.toHaveBeenCalled()
@@ -109,7 +109,7 @@ describe('run form tools', () => {
     const api = bridge()
     const asked = vi.fn(async () => true)
 
-    await call(runFormTools(api, { enabled: () => false, ask: asked }), 'set_run_script', { text: 'print(1)' })
+    await call(runFormTools(api, { enabled: () => false, guards: () => true, ask: asked }), 'set_run_script', { text: 'print(1)' })
 
     expect(asked).not.toHaveBeenCalled()
     expect(api.setScript).toHaveBeenCalledWith('print(1)')

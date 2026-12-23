@@ -30,6 +30,15 @@ export function isWriteTool(descriptor: McpToolDescriptor): boolean {
   return descriptor.annotations?.readOnlyHint !== true
 }
 
+const TAKES_AWAY = /(?:^|_)(?:delete|remove|revoke|purge|cancel)(?:_|$)/
+
+/** A change Auto still asks about: something is lost, or everyone may read it afterwards. */
+export function isCritical(descriptor: McpToolDescriptor, input: Record<string, unknown>): boolean {
+  if (descriptor.annotations?.destructiveHint === true || TAKES_AWAY.test(descriptor.name)) return true
+  const body = input.body && typeof input.body === 'object' ? (input.body as Record<string, unknown>) : {}
+  return [input, body].some((part) => part.public === true || part.access === 'public')
+}
+
 /** The node's tools without those that change workflows that start by themselves (automation_*). */
 export function withoutAutomationWrites(descriptors: McpToolDescriptor[]): McpToolDescriptor[] {
   return descriptors.filter((descriptor) => !(descriptor.name.startsWith('automation_') && isWriteTool(descriptor)))
@@ -42,8 +51,8 @@ function schemaOf(descriptor: McpToolDescriptor): JSONSchema7 {
 
 /**
  * Builds the AI SDK tool set for one MCP server. Write tools go through the
- * approval gate while the toggle is on, and one that takes something away always;
- * a denial answers the model with the denial result instead of running anything.
+ * approval gate as the access mode says; a denial answers the model with the denial
+ * result instead of running anything.
  */
 export function nodeTools(
   descriptors: McpToolDescriptor[],
@@ -59,13 +68,14 @@ export function nodeTools(
       inputSchema: jsonSchema(schemaOf(descriptor)),
       async execute(input, { toolCallId }) {
         const args = (input ?? {}) as Record<string, unknown>
-        if (write && (destructive || gate.enabled())) {
+        const critical = isCritical(descriptor, args)
+        if (write && (gate.enabled() || (critical && gate.guards()))) {
           const approved = await gate.ask({
             id: toolCallId,
             name: descriptor.name,
             input: args,
             ...(destructive ? { destructive } : {}),
-          }, destructive)
+          }, critical)
           if (!approved) return denied()
         }
         try {

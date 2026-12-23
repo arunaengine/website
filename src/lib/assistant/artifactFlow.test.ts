@@ -84,7 +84,7 @@ describe('a chart from a script run', () => {
     const kept: Array<[string, RenderView]> = []
     const ask = vi.fn(async () => true)
     const tools = mergeTools(
-      nodeTools(descriptors(), source, { enabled: () => true, ask }),
+      nodeTools(descriptors(), source, { enabled: () => true, guards: () => true, ask }),
       renderTools({
         keep: (id, view) => {
           kept.push([id, view])

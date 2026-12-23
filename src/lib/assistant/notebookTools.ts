@@ -79,7 +79,7 @@ function schema<INPUT>(properties: Record<string, unknown>, required: string[] =
 const STRING = { type: 'string' } as const
 
 export function notebookTools(bridge: NotebookBridge, gate: ApprovalGate): ToolSet {
-  /** Runs one write: asks the gate while it is on, and for a delete always, then applies it. */
+  /** Runs one write: asks as the access mode says, a delete being critical, then applies it. */
   async function write(
     name: string,
     toolCallId: string,
@@ -88,7 +88,7 @@ export function notebookTools(bridge: NotebookBridge, gate: ApprovalGate): ToolS
   ) {
     const scope = bridge.scope()
     const deletes = name === 'remove_notebook_cell'
-    if (deletes || gate.enabled()) {
+    if (gate.enabled() || (deletes && gate.guards())) {
       const approved = await gate.ask({ id: toolCallId, name, input }, deletes)
       if (!approved) return denied()
     }

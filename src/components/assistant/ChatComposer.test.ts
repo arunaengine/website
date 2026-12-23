@@ -121,6 +121,7 @@ const ChatComposer = compileClientComponent(new URL('./ChatComposer.vue', import
   '@/components/ui/DialogTitle.vue': moduleDefault(Passthrough),
   '@/components/ui/Notice.vue': moduleDefault(NoticeStub),
   '@/components/ui/Textarea.vue': moduleDefault(TextareaStub),
+  '@/components/assistant/AccessMenu.vue': moduleDefault(defineComponent(() => () => h('i', { 'data-access': '' }))),
   '@/components/assistant/AssistantSettings.vue': moduleDefault(SettingsStub),
   '@/components/assistant/ContextChip.vue': moduleDefault(ChipStub),
   '@/components/assistant/pageSubject': await import('@/components/assistant/pageSubject'),

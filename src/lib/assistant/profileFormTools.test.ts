@@ -29,7 +29,7 @@ function bridge(overrides: Partial<ProfileFormBridge> = {}) {
 }
 
 function gate(approve = true, enabled = true): ApprovalGate {
-  return { enabled: () => enabled, ask: async () => approve }
+  return { enabled: () => enabled, guards: () => true, ask: async () => approve }
 }
 
 async function call(tools: ReturnType<typeof profileFormTools>, name: string, input: unknown) {

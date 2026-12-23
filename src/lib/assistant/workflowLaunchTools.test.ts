@@ -13,7 +13,7 @@ function bridge(answer: string | null = null) {
 
 function gate(approve: boolean, enabled: boolean) {
   const asked: Array<{ request: ApprovalRequest; always: boolean }> = []
-  const value: ApprovalGate = { enabled: () => enabled, ask: async (request, always) => (asked.push({ request, always }), approve) }
+  const value: ApprovalGate = { enabled: () => enabled, guards: () => true, ask: async (request, always) => (asked.push({ request, always }), approve) }
   return { value, asked }
 }
 

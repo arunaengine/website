@@ -13,6 +13,7 @@ import DialogHeader from '@/components/ui/DialogHeader.vue'
 import DialogTitle from '@/components/ui/DialogTitle.vue'
 import Notice from '@/components/ui/Notice.vue'
 import Textarea from '@/components/ui/Textarea.vue'
+import AccessMenu from '@/components/assistant/AccessMenu.vue'
 import AssistantSettings from '@/components/assistant/AssistantSettings.vue'
 import ContextChip from '@/components/assistant/ContextChip.vue'
 import { usePageSubject, type Start } from '@/components/assistant/pageSubject'
@@ -315,7 +316,7 @@ defineExpose({ begin, focus })
         aria-label="Message"
         @keydown="onKeydown"
       />
-      <div class="flex items-center gap-2 px-2 pb-2">
+      <div class="flex items-center gap-1 px-2 pb-2">
         <AssistantSettings align="start" :raised="props.raised">
           <Button
             variant="ghost"
@@ -328,6 +329,7 @@ defineExpose({ begin, focus })
             <Settings2 class="size-4" /><span class="truncate">{{ model || 'Choose a model' }}</span>
           </Button>
         </AssistantSettings>
+        <AccessMenu :raised="props.raised" />
         <span
           v-if="quota"
           class="ml-auto whitespace-nowrap text-xs tabular-nums"

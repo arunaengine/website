@@ -40,7 +40,7 @@ function chat(options: { approve?: boolean } = {}) {
     nameTaken: () => false,
   }
   const asked: ApprovalRequest[] = []
-  const tools = deskTools(deskBridge(port), { enabled: () => true, ask: async (request) => (asked.push(request), options.approve ?? true) })
+  const tools = deskTools(deskBridge(port), { enabled: () => true, guards: () => true, ask: async (request) => (asked.push(request), options.approve ?? true) })
   const names = [...Object.keys(tools), 'ask_question']
   const messages: any[] = []
   let open: string | null = null

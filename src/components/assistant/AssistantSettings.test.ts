@@ -17,7 +17,6 @@ import { effortLabel, isValidModelId, normalizeModelId } from '@/lib/assistant/m
 
 const selectModel = vi.fn()
 const selectProvider = vi.fn()
-const setApproveWrites = vi.fn()
 const setWebSearch = vi.fn()
 const setReasoningEffort = vi.fn()
 
@@ -37,14 +36,12 @@ const chat = {
   model: ref('gpt-5.6-sol'),
   modelChoices: ref([{ id: 'gpt-5.6-sol' }, { id: 'gpt-5.5' }, { id: 'gpt-4.1' }]),
   modelsError: ref<string | null>(null),
-  approveWrites: ref(true),
   webSearch: ref(true),
   reasoningEffort: ref('medium'),
   effortOptions: ref<string[]>(['minimal', 'low', 'medium', 'high']),
   selectProvider,
   selectModel,
   switchNotice: ref(null),
-  setApproveWrites,
   setWebSearch,
   setReasoningEffort,
 }
@@ -122,7 +119,6 @@ function toggle(root: Parameters<typeof content>[0], label: string) {
 beforeEach(() => {
   selectModel.mockClear()
   selectProvider.mockClear()
-  setApproveWrites.mockClear()
   setReasoningEffort.mockClear()
   chat.providers.value = [openai]
   chat.modelsError.value = null
@@ -183,18 +179,6 @@ describe('AssistantSettings', () => {
     await click(toggle(root, 'Web search'))
 
     expect(setWebSearch).toHaveBeenCalledWith(false)
-  })
-
-  it('warns only while changes run without asking', async () => {
-    const { root } = await mountApp(AssistantSettings)
-    expect(content(root)).not.toContain('Changes run without asking. Deletes still ask.')
-    await click(toggle(root, 'Ask before changes'))
-    expect(setApproveWrites).toHaveBeenCalledWith(false)
-
-    chat.approveWrites.value = false
-    await flush()
-    expect(content(root)).toContain('Changes run without asking. Deletes still ask.')
-    chat.approveWrites.value = true
   })
 
   it('sets the reasoning effort the picker chose', async () => {
