@@ -44,7 +44,7 @@ try {
   await page.goto(`${base}/app/device`)
   const folder = page.getByRole('link', { name: 'sample-sheets', exact: true })
   step('the linked folders show after a reload', await folder.waitFor().then(() => true, () => false))
-  step('no empty card shows beside them', (await page.getByText('No folder is linked yet').count()) === 0)
+  step('no empty card shows beside them', (await page.getByText('No linked folders').count()) === 0)
   await folder.click()
   await page.waitForURL(/\/app\/folders\//)
   await page.reload()
