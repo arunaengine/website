@@ -485,9 +485,19 @@ async function accessNarrow(browser) {
     const box = await revoke.boundingBox()
     const keys = page.locator('section[aria-labelledby="s3-keys-heading"]')
     const fits = await keys.locator('table').evaluate((table) => table.scrollWidth <= table.parentElement.clientWidth + 1)
-    const lines = await keys.locator('tbody tr td:first-child').allInnerTexts()
-    const facts = lines.length > 0 && lines.every((line) => /Key|Temporary/.test(line) && /Giessen|Marburg|Frankfurt/.test(line))
-    return (!wide && inside === 0 && fits && box && box.x + box.width <= 390 && facts) || (console.log(`  page wider ${wide}, tables wider ${inside}, keys fit ${fits}, rows ${JSON.stringify(lines).slice(0, 200)}`), false)
+    // On a phone a row shows the key and its end; its node and kind open from the key.
+    const names = keys.getByRole('button', { name: /^Details of / })
+    const rows = await keys.locator('tbody tr').count()
+    let facts = rows > 0 && (await names.count()) === rows
+    let said = ''
+    for (let index = 0; facts && index < rows; index++) {
+      await names.nth(index).click()
+      said = await page.getByRole('dialog').innerText()
+      facts = /Kind\s+(Key|Temporary)/.test(said) && /Node\s+(Giessen|Marburg|Frankfurt)/.test(said)
+      await page.keyboard.press('Escape')
+      await page.getByRole('dialog').waitFor({ state: 'hidden' })
+    }
+    return (!wide && inside === 0 && fits && box && box.x + box.width <= 390 && facts) || (console.log(`  page wider ${wide}, tables wider ${inside}, keys fit ${fits}, rows ${rows}, details ${JSON.stringify(said).slice(0, 200)}`), false)
   })
   await act(session, 'enrolled computers and mounts show the computer ID shortened in the middle', async () => {
     const computers = await page.locator('td[data-label="Computer"]').allInnerTexts()
