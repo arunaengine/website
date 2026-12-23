@@ -27,7 +27,11 @@ const whole = (text: string): DiffPiece[] => [{ text, changed: false }]
 export function diffRows(before: string, after: string): DiffRow[] {
   let left = 0
   let right = 0
-  const rows = lineDiff(before.replace(/\n$/, ''), after.replace(/\n$/, '')).map((line): DiffRow => ({
+  const [old, next] = [before.replace(/\n$/, ''), after.replace(/\n$/, '')]
+  const all = (text: string, op: DiffOp) => text.split('\n').map((line) => ({ op, text: line }))
+  // A side without any text has no line that was removed or added.
+  const lines = before && after ? lineDiff(old, next) : before ? all(old, 'remove') : after ? all(next, 'add') : []
+  const rows = lines.map((line): DiffRow => ({
     kind: line.op,
     before: line.op === 'add' ? null : ++left,
     after: line.op === 'remove' ? null : ++right,

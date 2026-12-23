@@ -27,6 +27,9 @@ const ID_LIKE = /^"?[A-Za-z0-9]{24,}(-[A-Za-z0-9]+)?"?$/
 const FIGURE = /^([-+]?[\d,]*\.?\d+(?:e[-+]?\d+)?)[\s\u00a0]?(%|[a-zµ°/]{0,8})$/i
 const SIZES: Record<string, number> = { b: 1, kib: 1024, mib: 1024 ** 2, gib: 1024 ** 3, tib: 1024 ** 4, pib: 1024 ** 5, kb: 1e3, mb: 1e6, gb: 1e9, tb: 1e12, s: 1, sec: 1, min: 60, h: 3600, d: 86_400 }
 
+/** What people and tools write where there is no value, such as the NA of an R result. */
+const NONE = /^(?:n\/?a|nan|null|none|[-–—])?$/i
+
 /** The exact text of a value, as it is copied. */
 export function exactText(value: unknown): string {
   if (value === null || value === undefined) return ''
@@ -44,7 +47,7 @@ export function cellNumber(value: unknown): number | null {
 
 /** What a column holds, from its name and all of its values. */
 export function columnOf(name: string, values: readonly unknown[], unit = ''): TableColumn {
-  const given = values.filter((value) => exactText(value).trim())
+  const given = values.filter((value) => !NONE.test(exactText(value).trim()))
   const numbers = given.length > 0 && given.every((value) => cellNumber(value) !== null)
   const raw = given.every((value) => typeof value === 'number' || /^\d+$/.test(exactText(value)))
   if (numbers && raw && !unit && /\bbytes?\b|^size$/i.test(name) && given.every((value) => Number.isInteger(Number(value)) && Number(value) >= 0)) return { name: name.replace(/\s*\(?\bbytes\)?$/i, '') || name, kind: 'bytes', unit: 'bytes' }
@@ -62,6 +65,7 @@ export const isState = (word: string) => stateTone(word) !== 'count' || word.tri
 export function cellText(value: unknown, column: TableColumn, linked = false): TableCell {
   const exact = exactText(value)
   if (!exact || linked) return { text: exact, exact }
+  if (NONE.test(exact.trim())) return { text: exact, exact }
   if (column.unit) return { text: valueText(cellNumber(value), column.unit), exact }
   if (column.kind === 'date') return { text: relativeTime(exact), exact: formatDateTime(exact) }
   // A year or an id keeps its digits together; a count from ten thousand on gets its separators.
@@ -70,10 +74,11 @@ export function cellText(value: unknown, column: TableColumn, linked = false): T
   return { text: ID_LIKE.test(exact) ? truncateMiddle(exact, 8, 5) : exact, exact }
 }
 
-/** Orders two cells of a column; an empty cell stands last in both directions. */
+/** Orders two cells of a column; a cell without a value stands last in both directions. */
 export function compareCells(a: unknown, b: unknown, descending: boolean): number {
   const [left, right] = [exactText(a), exactText(b)]
-  if (!left || !right) return left ? -1 : right ? 1 : 0
+  const [empty, blank] = [NONE.test(left.trim()), NONE.test(right.trim())]
+  if (empty || blank) return Number(empty) - Number(blank)
   const [x, y] = [cellNumber(a), cellNumber(b)]
   const order = x !== null && y !== null ? x - y : left.localeCompare(right, 'en', { numeric: true })
   return descending ? -order : order

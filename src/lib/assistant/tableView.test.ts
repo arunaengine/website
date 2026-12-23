@@ -11,6 +11,9 @@ describe('table columns', () => {
     expect(kinds('State', ['failed'])).toEqual(['state', ''])
     expect(kinds('Name', ['S01', 12])).toEqual(['text', ''])
     expect(kinds('Name', [null, ''])).toEqual(['text', ''])
+    // A missing value written out leaves a column of numbers a column of numbers.
+    expect(kinds('padj', [0.04, 'NA', '1e-5', '-'])).toEqual(['number', ''])
+    expect(cellText('NA', columnOf('Size', [20480, 'NA']))).toEqual({ text: 'NA', exact: 'NA' })
   })
 
   it('writes cells in the words of the portal and keeps the exact value', () => {
@@ -28,6 +31,7 @@ describe('table columns', () => {
     expect(order(['1 GiB', '900 MiB', '', '2 KiB'])).toEqual(['2 KiB', '900 MiB', '1 GiB', ''])
     expect(order(['1 GiB', '900 MiB', '', '2 KiB'], true)).toEqual(['1 GiB', '900 MiB', '2 KiB', ''])
     expect(order(['S10', 'S2'])).toEqual(['S2', 'S10'])
+    expect([order([3, 'NA', 1]), order([3, 'NA', 1], true)]).toEqual([[1, 3, 'NA'], [3, 1, 'NA']])
   })
 
   it('shows the columns that fit and always the first one', () => {

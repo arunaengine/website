@@ -26,6 +26,11 @@ describe('comparison rows', () => {
     expect(foldRows(diffRows('a', 'a')).every((row) => row.kind === 'same')).toBe(true)
   })
 
+  it('shows a new or an emptied file without a line that never was', () => {
+    expect(diffRows('', 'a\n\nb').map((row) => [row.kind, row.after])).toEqual([['add', 1], ['add', 2], ['add', 3]])
+    expect(diffRows('a\nb\n', '').map((row) => [row.kind, row.before])).toEqual([['remove', 1], ['remove', 2]])
+  })
+
   it('leaves two unlike lines unmarked', () => {
     const rows = diffRows('alpha beta', 'something else entirely')
     expect(rows.every((row) => row.pieces.length === 1)).toBe(true)
