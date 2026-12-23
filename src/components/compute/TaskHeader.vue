@@ -17,7 +17,7 @@ const label = computed(() => TES_STATE_META[props.state ?? 'UNKNOWN'].label)
 
 <template>
   <div class="flex min-w-0 items-start gap-3">
-    <IconTile :icon="Wrench" size="xl" />
+    <IconTile :icon="Wrench" size="xl" class="sm:size-10!" />
     <div class="min-w-0 flex-1">
       <h2 class="type-section-title break-words">
         {{ title }}

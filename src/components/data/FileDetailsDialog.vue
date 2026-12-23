@@ -373,7 +373,7 @@ const generalItems = computed<Detail[]>(() => [
   >
     <template #header>
       <div class="flex items-center gap-3">
-      <PageTile><ObjectIcon :name="props.name" :folder="props.folder" class="size-5" /></PageTile>
+      <PageTile class="sm:size-10!"><ObjectIcon :name="props.name" :folder="props.folder" class="size-5" /></PageTile>
       <div class="min-w-0">
       <DialogTitle class="truncate" :title="props.name">
         {{ props.name || props.objectKey || 'File' }}
