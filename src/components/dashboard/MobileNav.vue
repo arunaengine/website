@@ -50,8 +50,7 @@ const moreActive = computed(() => moreNav.value.some(isActive))
       aria-label="Portal navigation"
     >
       <div
-        class="grid gap-0.5"
-        :style="{ gridTemplateColumns: `repeat(${primaryNav.length + 1}, minmax(0, 1fr))` }"
+        class="flex gap-0.5"
       >
         <RouterLink
           v-for="item in primaryNav"
@@ -59,16 +58,16 @@ const moreActive = computed(() => moreNav.value.some(isActive))
           :to="item.to"
           :data-tour="navAnchor(item.label)"
           :aria-current="isActive(item) ? 'page' : undefined"
-          class="flex min-h-12 min-w-0 flex-col items-center justify-center gap-1 rounded-lg px-0 py-1 text-[11px] font-medium leading-tight tracking-tight transition-colors hover:bg-muted hover:text-foreground"
-          :class="isActive(item) ? 'nav-current text-foreground [&>svg]:text-primary' : 'text-muted-foreground'"
+          class="flex min-h-12 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-lg px-0 py-1 text-[11px] font-medium leading-tight tracking-tight transition-colors hover:bg-muted hover:text-foreground"
+          :class="isActive(item) ? 'nav-current min-w-fit px-2! text-foreground [&>svg]:text-primary' : 'text-muted-foreground'"
         >
           <component :is="item.icon" class="h-4 w-4 shrink-0" />
           <span class="text-center whitespace-nowrap">{{ item.label }}</span>
         </RouterLink>
         <button
           type="button"
-          class="flex min-h-12 min-w-0 flex-col items-center justify-center gap-1 rounded-lg px-0 py-1 text-[11px] font-medium leading-tight tracking-tight transition-colors hover:bg-muted hover:text-foreground"
-          :class="moreOpen || moreActive ? 'nav-current text-foreground [&>svg]:text-primary' : 'text-muted-foreground'"
+          class="flex min-h-12 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-lg px-0 py-1 text-[11px] font-medium leading-tight tracking-tight transition-colors hover:bg-muted hover:text-foreground"
+          :class="moreOpen || moreActive ? 'nav-current min-w-fit px-2! text-foreground [&>svg]:text-primary' : 'text-muted-foreground'"
           aria-haspopup="dialog"
           :aria-expanded="moreOpen"
           aria-controls="mobile-more-drawer"
