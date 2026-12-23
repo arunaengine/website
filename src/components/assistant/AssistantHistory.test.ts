@@ -136,7 +136,9 @@ describe('AssistantHistory', () => {
   })
 
   it('shows ten chats at a time and turns the page', async () => {
-    chat.chats.value = Array.from({ length: 13 }, (_, index) => record(`c-${index}`, `Chat <${index}>`, 1))
+    const many: AssistantChatRecord[] = []
+    for (let index = 0; index < 13; index += 1) many.push(record(`c-${index}`, `Chat <${index}>`, 1))
+    ;(chat.chats as { value: unknown }).value = many
     const { root } = await mountApp(AssistantHistory)
     expect(content(root)).toContain('1-10 of 13')
     expect(content(root)).not.toContain('Chat <12>')
