@@ -1,105 +1,53 @@
 <script setup lang="ts">
-// The tool calls of one assistant message that produced no card, folded into a
-// single row that stays closed until the reader opens it. Writes keep a line of
-// their own so an approval and what followed it stay in view.
+// What the assistant looked at for an answer, as one line in plain words. While a step runs the line
+// names it; opened, it lists each step, and each step opens its raw data. A step that failed stands
+// below the line with its reason, also while the line is closed.
 import { computed, ref } from 'vue'
-import Badge from '@/components/ui/Badge.vue'
 import FoldRow from '@/components/assistant/FoldRow.vue'
 import ToolCallCard from '@/components/assistant/ToolCallCard.vue'
-import { callSummary, isWriteAction } from '@/lib/assistant/callSummary'
+import WorkingDots from '@/components/assistant/WorkingDots.vue'
+import { callFailed, failureText, stepsSentence, stepWords } from '@/lib/assistant/callSummary'
 import type { ToolCallView } from '@/lib/assistant/types'
-import { Wrench } from '@lucide/vue'
+import { Check, ChevronDown, TriangleAlert } from '@lucide/vue'
 
-const props = withDefaults(defineProps<{
-  calls: ToolCallView[]
-  deleteCallId?: string
-}>(), { deleteCallId: undefined })
-const emit = defineEmits<{ (e: 'decide', approved: boolean): void }>()
+const props = defineProps<{ calls: ToolCallView[]; live?: boolean }>()
 
-// The writes and anything still waiting for an answer, shown above the fold.
-const actions = computed(() =>
-  props.calls.filter((call) => call.state === 'approval' || isWriteAction(call.name)))
-// Applied changes fold into one row; a change still running, failed or waiting
-// for an answer stays in view.
-const changes = computed(() =>
-  actions.value.filter((call) => call.state === 'done' || call.state === 'denied'))
-const pinned = computed(() => actions.value.filter((call) => !changes.value.includes(call)))
-// The rest fold into one row, which only earns its place while it hides a call.
-const folded = computed(() => props.calls.filter((call) => !actions.value.includes(call)))
-
-const counts = computed(() => {
-  const tally = { running: 0, error: 0 }
-  for (const call of folded.value) {
-    if (call.state === 'running') tally.running += 1
-    else if (call.state === 'error') tally.error += 1
-  }
-  return tally
-})
 const open = ref(false)
-const changesOpen = ref(false)
+const shown = ref(new Set<string>())
+const running = computed(() => (props.live ? props.calls.filter((call) => call.state === 'running').at(-1) : undefined))
+const failed = computed(() => props.calls.filter(callFailed))
+const label = computed(() => stepsSentence(props.calls))
 
-const changesLabel = computed(() => {
-  const first = changes.value[0].title ?? callSummary(changes.value[0].name, changes.value[0].input)
-  if (changes.value.length === 1) return first
-  return `${changes.value.length} changes, starting with ${first.charAt(0).toLowerCase()}${first.slice(1)}`
-})
+function toggle(id: string) {
+  const next = new Set(shown.value)
+  if (!next.delete(id)) next.add(id)
+  shown.value = next
+}
 </script>
 
 <template>
-  <div class="space-y-1.5">
-    <FoldRow
-      v-if="folded.length"
-      :open="open"
-      :label="`${folded.length} tool call${folded.length === 1 ? '' : 's'}`"
-      @toggle="open = !open"
-    >
-      <template #icon>
-        <Wrench class="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
-      </template>
-      <Badge v-if="counts.running" size="sm" variant="secondary">{{ counts.running }} running</Badge>
-      <Badge v-if="counts.error" size="sm" variant="destructive">{{ counts.error }} failed</Badge>
+  <div class="space-y-1.5" data-steps>
+    <WorkingDots v-if="running && !open" :label="stepWords(running, true)" />
+    <FoldRow v-else :open="open" :label="label" @toggle="open = !open">
+      <template #icon><Check class="size-4" aria-hidden="true" /></template>
     </FoldRow>
-
-    <template v-if="!open">
-      <FoldRow
-        v-if="changes.length"
-        :open="changesOpen"
-        :label="changesLabel"
-        @toggle="changesOpen = !changesOpen"
-      >
-        <template #icon>
-          <Wrench class="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
-        </template>
-      </FoldRow>
-      <div v-if="changes.length && changesOpen" class="space-y-1.5">
-        <ToolCallCard
-          v-for="call in changes"
-          :key="call.id"
-          :call="call"
-          :awaiting-delete="deleteCallId === call.id"
-          collapsed
-          @decide="(approved) => emit('decide', approved)"
-        />
-      </div>
-      <ToolCallCard
-        v-for="call in pinned"
-        :key="call.id"
-        :call="call"
-        :awaiting-delete="deleteCallId === call.id"
-        collapsed
-        @decide="(approved) => emit('decide', approved)"
-      />
-    </template>
-
-    <div v-if="open" class="space-y-1.5">
-      <ToolCallCard
-        v-for="call in calls"
-        :key="call.id"
-        :call="call"
-        :awaiting-delete="deleteCallId === call.id"
-        collapsed
-        @decide="(approved) => emit('decide', approved)"
-      />
-    </div>
+    <ol v-if="open" class="space-y-1 pl-[38px]">
+      <li v-for="call in calls" :key="call.id" class="space-y-1.5">
+        <button
+          type="button"
+          class="flex min-h-7 max-w-full items-center gap-1.5 rounded-md text-left text-[13px] leading-[18px] text-foreground/85 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          :aria-expanded="shown.has(call.id)"
+          @click="toggle(call.id)"
+        >
+          <span class="min-w-0 break-words">{{ stepWords(call, live && call.state === 'running') }}</span>
+          <ChevronDown class="size-3.5 shrink-0 text-muted-foreground transition-transform" :class="shown.has(call.id) ? 'rotate-180' : ''" aria-hidden="true" />
+        </button>
+        <ToolCallCard v-if="shown.has(call.id)" :call="call" />
+      </li>
+    </ol>
+    <p v-for="call in failed" :key="call.id" class="flex gap-2.5 text-[13px] leading-[18px]" data-step-failed>
+      <span class="grid h-[18px] w-7 shrink-0 place-items-center text-status-failed"><TriangleAlert class="size-4" aria-hidden="true" /></span>
+      <span class="min-w-0 break-words text-foreground"><span class="font-medium text-status-failed">Failed: {{ stepWords(call, true).replace(/^./, (letter) => letter.toLowerCase()) }}.</span> {{ failureText(call).why }}</span>
+    </p>
   </div>
 </template>

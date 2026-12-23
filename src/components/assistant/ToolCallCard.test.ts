@@ -1,52 +1,32 @@
 import * as VueRuntime from 'vue'
-import { defineComponent, h } from 'vue'
 import { describe, expect, it } from 'vitest'
-import { compileClientComponent, content, moduleDefault, mountApp } from '@/test/clientRender'
-import { callSummary } from '@/lib/assistant/callSummary'
-import type { ToolCallView } from '@/lib/assistant/types'
+import { compileClientComponent, content, mountApp, nodes } from '@/test/clientRender'
+import * as approvalCall from '@/lib/assistant/approvalCall'
 
-const icons = new Proxy({}, { get: () => defineComponent(() => () => h('i')) })
-const Stub = (tag: string) => defineComponent({ setup: (_, { slots, attrs }) => () => h(tag, attrs, slots.default?.()) })
 const ToolCallCard = compileClientComponent(new URL('./ToolCallCard.vue', import.meta.url), {
   vue: VueRuntime,
-  '@lucide/vue': icons,
-  '@/components/ui/Badge.vue': moduleDefault(Stub('span')),
-  '@/components/ui/Button.vue': moduleDefault(Stub('button')),
-  '@/lib/assistant/callSummary': { callSummary },
+  '@/lib/assistant/approvalCall': approvalCall,
 })
-
-const STUDIO: ToolCallView = {
-  id: 'c1',
-  name: 'set_workflow_trigger',
-  input: { trigger: { kind: 'schedule', at: '02:00' } },
-  state: 'approval',
-  title: 'Trigger',
-  changes: ['Every day at 02:00 CET.', 'In place of: Someone presses Run.'],
-}
+const show = async (call: Record<string, unknown>) => (await mountApp(ToolCallCard, { props: { call } })).root
 
 describe('ToolCallCard', () => {
-  it('shows a worded change under its plain title, without the tool name, its input or its raw result', async () => {
-    const { root } = await mountApp(ToolCallCard, { props: { call: STUDIO, awaitingDelete: true } })
-    const text = content(root)
-
-    expect(text).toContain('Trigger')
-    expect(text).toContain('Every day at 02:00 CET.')
-    expect(text).toContain('Apply 2 changes')
-    expect(text).not.toContain('set_workflow_trigger')
-    expect(text).not.toContain('"kind"')
-
-    const done = await mountApp(ToolCallCard, { props: { call: { ...STUDIO, state: 'done', output: { applied: ['x'], draft: {} } } } })
-    expect(content(done.root)).not.toContain('"applied"')
+  it('writes out the name of the tool, what it was given and what came back', async () => {
+    const text = content(await show({ name: 'set_run_field', input: { field: 'name' }, output: { ok: true } }))
+    expect(text).toContain('set_run_field')
+    expect(text).toContain('"field": "name"')
+    expect(text).toContain('"ok": true')
   })
 
-  it('keeps the look of other tools: their summary, their name and their input', async () => {
-    const call: ToolCallView = { id: 'c2', name: 'set_run_field', input: { field: 'name', value: 'counts' }, state: 'approval' }
-    const { root } = await mountApp(ToolCallCard, { props: { call } })
-    const text = content(root)
+  it('leaves out what a call does not have and prefers the reason of a failed one', async () => {
+    expect(content(await show({ name: 'whoami', input: {} }))).toBe('whoami')
+    expect(content(await show({ name: 'whoami', input: {}, output: 'x', error: 'boom' }))).toContain('Answerboom')
+  })
 
-    expect(text).toContain(callSummary(call.name, call.input))
-    expect(text).toContain('set_run_field')
-    expect(text).toContain('"value": "counts"')
-    expect(text).toContain('Run tool')
+  it('keeps markup as text, shows hidden marks and bounds a huge value', async () => {
+    const root = await show({ name: 'write_object', input: { text: `<b>x</b>\u202e${'y'.repeat(60_000)}` } })
+    const written = content(root)
+    expect(written).toContain('<b>x</b>[U+202E]')
+    expect(written.length).toBeLessThan(21_000)
+    expect(nodes(root).some((node) => 'innerHTML' in node.props)).toBe(false)
   })
 })

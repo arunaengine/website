@@ -1,13 +1,16 @@
 <script setup lang="ts">
-// The marker under an answer still being written: its label, then three dots
-// that cycle. Assistive tech reads the label alone.
+// What the assistant does right now, at the end of an answer still being written: a turning ring in the
+// column of the tiles, the words, then three dots that cycle. Assistive tech reads the words alone.
+import { LoaderCircle } from '@lucide/vue'
+
 const props = withDefaults(defineProps<{ label?: string }>(), { label: 'Working' })
 </script>
 
 <template>
-  <span role="status" aria-live="polite" class="inline-flex items-center text-xs text-muted-foreground">
-    <span>{{ props.label }}</span>
-    <span class="working-dots" aria-hidden="true"><span>.</span><span>.</span><span>.</span></span>
+  <span role="status" aria-live="polite" class="flex min-h-7 items-center gap-2.5 text-[13px] leading-[18px] text-muted-foreground">
+    <span class="grid size-7 shrink-0 place-items-center" aria-hidden="true"><LoaderCircle class="size-4 text-primary motion-safe:animate-spin" /></span>
+    <span class="min-w-0 truncate">{{ props.label }}</span>
+    <span class="working-dots -ml-2.5" aria-hidden="true"><span>.</span><span>.</span><span>.</span></span>
   </span>
 </template>
 

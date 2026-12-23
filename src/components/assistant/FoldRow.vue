@@ -1,7 +1,7 @@
 <script setup lang="ts">
-// The folded row the chat uses for its machinery: tool calls and background
-// updates. The icon and any badges come from the caller.
-import { ChevronRight } from '@lucide/vue'
+// A quiet line of the chat that opens what it stands for: what the assistant looked at, a row of
+// changes, a background update. Its icon stands in the column of the tiles.
+import { ChevronDown } from '@lucide/vue'
 
 defineProps<{ open: boolean; label: string }>()
 defineEmits<{ (e: 'toggle'): void }>()
@@ -10,13 +10,13 @@ defineEmits<{ (e: 'toggle'): void }>()
 <template>
   <button
     type="button"
-    class="flex w-full items-center gap-2 rounded-md py-1 text-left text-xs text-muted-foreground hover:text-foreground"
+    class="flex min-h-7 w-full items-center gap-2.5 rounded-md text-left text-[13px] leading-[18px] text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
     :aria-expanded="open"
     @click="$emit('toggle')"
   >
-    <ChevronRight :class="['size-3.5 shrink-0 text-muted-foreground transition-transform', open && 'rotate-90']" />
-    <slot name="icon" />
-    <span class="min-w-0 flex-1 truncate">{{ label }}</span>
-    <span class="flex shrink-0 items-center gap-1"><slot /></span>
+    <span class="grid size-7 shrink-0 place-items-center"><slot name="icon" /></span>
+    <span class="min-w-0" :class="open ? 'break-words' : 'truncate'" :title="label">{{ label }}</span>
+    <ChevronDown class="-ml-1 size-3.5 shrink-0 transition-transform" :class="open ? 'rotate-180' : ''" aria-hidden="true" />
+    <span class="ml-auto flex shrink-0 items-center gap-1 empty:hidden"><slot /></span>
   </button>
 </template>
