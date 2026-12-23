@@ -322,10 +322,10 @@ defineExpose({ begin, focus })
           class="ml-auto whitespace-nowrap text-xs tabular-nums"
           :class="quota.left === 0 ? 'text-status-warn' : 'text-muted-foreground'"
         >{{ quota.left }} of {{ quota.limit }} left today</span>
-        <Button v-if="stops" variant="outline" size="sm" class="shrink-0" :class="quota ? '' : 'ml-auto'" @click="stop">
+        <Button v-if="stops" variant="outline" size="sm" class="shrink-0 max-md:h-10" :class="quota ? '' : 'ml-auto'" @click="stop">
           <Square class="size-3 fill-current" /> Stop
         </Button>
-        <Button v-else size="icon-sm" class="shrink-0" :class="quota ? '' : 'ml-auto'" aria-label="Send" title="Send" :disabled="!canSend" @click="submit">
+        <Button v-else size="icon-sm" class="shrink-0 max-md:size-10" :class="quota ? '' : 'ml-auto'" aria-label="Send" title="Send" :disabled="!canSend" @click="submit">
           <SendHorizontal class="size-4" />
         </Button>
       </div>

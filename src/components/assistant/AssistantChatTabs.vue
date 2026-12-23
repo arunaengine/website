@@ -82,7 +82,8 @@ defineExpose({ rename })
 </script>
 
 <template>
-  <div class="min-w-0 shrink-0 border-b border-border-subtle" data-chat-tabs>
+  <!-- On a phone its buttons are large enough for a thumb. -->
+  <div class="min-w-0 shrink-0 border-b border-border-subtle max-md:[&_.size-8]:size-10" data-chat-tabs>
     <div v-if="several && $slots.end" class="flex items-center gap-0.5 pl-4 pr-2" :class="props.tall ? 'h-14' : 'h-11'">
       <h2 class="min-w-0 flex-1 truncate type-card-title">Assistant</h2>
       <slot name="end" />
