@@ -280,8 +280,13 @@ const NO_REPEAT =
   + 'nothing.'
 
 const TABLE_SHAPE =
-  'Keep a table to the few columns that answer the question; a chat card is narrow. Leave out machine fields such '
-  + 'as ETag, raw UTC timestamps and content type unless the user asked for them.'
+  'Keep a table to the few columns that answer the question, the most telling ones first; a chat card is narrow. '
+  + 'Leave out machine fields such as ETag, raw UTC timestamps and content type unless the user asked for them.'
+
+const CHART_SHAPE =
+  'Choose a chart by the question: bar compares things, line shows a course over time, pie the shares of one whole, '
+  + 'points two numbers against each other. Pass exact values with their unit and never more than six series. Draw '
+  + 'how steps or parts fit together as a ```mermaid flowchart of at most twelve nodes with short labels.'
 
 const SHOW_MORE =
   'Show a bucket or folder listing with show_tree, passing the bucket so every file links; a job history, a '
@@ -395,6 +400,7 @@ export function systemPrompt(context: PromptContext): string {
     SHOW,
     NO_REPEAT,
     TABLE_SHAPE,
+    CHART_SHAPE,
     SHOW_MORE,
   ]
   const data: DataEntry[] = [['route', context.route]]
