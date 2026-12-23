@@ -125,6 +125,8 @@ const ready = computed(() =>
   && quota.value?.left !== 0)
 const canSend = computed(() => ready.value && Boolean(draft.value.trim()))
 const stops = computed(() => running.value && !canSend.value)
+// What a person wants changed about a waiting call goes back alone, without the page.
+const chip = computed(() => Boolean(attached.value || (subject.value && !pending.value)))
 
 function resize() {
   const field = box.value?.$el
@@ -299,8 +301,7 @@ defineExpose({ begin, focus })
       </span>
     </Notice>
     <div class="rounded-2xl border border-border bg-card shadow-sm focus-within:border-ring">
-      <!-- What a person wants changed about a waiting call goes back alone, without the page. -->
-      <div v-if="attached || (subject && !pending)" class="flex min-w-0 px-2.5 pt-2.5">
+      <div v-if="chip" class="flex min-w-0 px-2.5 pb-1.5 pt-2.5">
         <ContextChip v-if="attached" :label="attached.label" :name="attached.name" data-attached @toggle="attached = null" />
         <ContextChip v-else-if="subject" :label="subject.label" :name="subject.name" :out="!included" data-page-chip @toggle="toggle" />
       </div>
@@ -309,6 +310,7 @@ defineExpose({ begin, focus })
         v-model="draft"
         rows="1"
         class="max-h-[12.875rem] min-h-0 resize-none border-0 bg-transparent px-3.5 py-3 font-sans text-sm shadow-none focus-visible:border-0 focus-visible:ring-0"
+        :class="chip ? 'pt-1.5' : ''"
         :placeholder="placeholder"
         aria-label="Message"
         @keydown="onKeydown"
