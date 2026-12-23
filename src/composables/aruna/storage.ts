@@ -33,6 +33,7 @@ import {
   type TransferRangeRequest,
   type VersionStream,
   type BlobLocationsResponse,
+  type BucketLimits,
   type BucketRoutingResponse,
   type BucketLinksQuery,
   type BucketUsageResponse,
@@ -60,17 +61,19 @@ export async function getGroupRouting(groupId: string, nodeId?: string | null): 
 
 // An omitted target clears the group default, falling back to node routing. `bucket` names
 // the shared bucket on a storage without a fixed bucket; the node finds or creates it.
-// `bucketTemplate` gives each new bucket its own S3 bucket; "" clears it.
+// `bucketTemplate` gives each new bucket its own S3 bucket; "" clears it. `bucketLimits` are the
+// limits those S3 buckets start with; `{}` clears them, omitted keeps the stored ones.
 export async function putGroupRouting(
   groupId: string,
   target: RoutingTarget | null,
   bucket?: string,
   bucketTemplate?: string,
   nodeId?: string | null,
+  bucketLimits?: BucketLimits,
 ): Promise<GroupRoutingResponse> {
   saving.value = true
   try {
-    const extra = { ...(bucket ? { bucket } : {}), ...(bucketTemplate !== undefined ? { bucket_template: bucketTemplate } : {}) }
+    const extra = { ...(bucket ? { bucket } : {}), ...(bucketTemplate !== undefined ? { bucket_template: bucketTemplate } : {}), ...(bucketLimits ? { bucket_limits: bucketLimits } : {}) }
     const body = target ? { default_target: target, ...extra } : {}
     return await request<GroupRoutingResponse>(`/data/groups/${groupId}/storage/routing`, {
       method: 'PUT',

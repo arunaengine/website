@@ -1,3 +1,5 @@
+import type { BucketLimits } from './bucketOverflow'
+
 // ── Storage routing ─────────────────────────────────────────────────────────
 // GET/PUT /data/buckets/{bucket}/storage/routing and /data/groups/{gid}/storage/routing:
 // verified against aruna api/src/routes/storage_routing.rs. Group ADMIN.
@@ -30,5 +32,7 @@ export interface GroupRoutingResponse {
   bucket_template?: string | null
   /** The shared bucket of the target storage, if any. */
   bucket?: string | null
+  /** The limits each new bucket of the template starts with, if set. */
+  bucket_limits?: BucketLimits | null
   warnings: string[]
 }
