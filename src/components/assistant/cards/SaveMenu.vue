@@ -42,7 +42,8 @@ async function onCopy() {
   <Button v-if="copy" variant="outline" size="sm" :aria-label="copyLabel" :title="copyLabel" data-copy-large @click="onCopy">
     <Check v-if="copied" class="size-3.5 text-status-ok" /><Copy v-else class="size-3.5" /> {{ copied ? 'Copied' : 'Copy' }}
   </Button>
-  <DropdownMenu v-if="choices.length > 1">
+  <!-- Not modal: closing it together with the dialog around it would leave the page without a pointer. -->
+  <DropdownMenu v-if="choices.length > 1" :modal="false">
     <DropdownMenuTrigger as-child>
       <Button variant="outline" size="sm"><Download class="size-3.5" /> Save <ChevronDown class="size-3.5 text-muted-foreground" /></Button>
     </DropdownMenuTrigger>
