@@ -16,8 +16,16 @@ const DialogStub = defineComponent({
 })
 
 const objects = await import('@/composables/useAssistantObject')
+const routeName = ref('assistant')
+const activeSession = ref<{ groupId: string; issuerNodeId: string } | null>(null)
+const activateContext = vi.fn(async (nodeId: string | null, groupId: string) => {
+  activeSession.value = { groupId, issuerNodeId: nodeId! }
+})
 const AssistantFileDialog = compileClientComponent(new URL('./AssistantFileDialog.vue', import.meta.url), {
-  vue: { ...VueRuntime, defineAsyncComponent: () => DialogStub },
+  vue: { ...VueRuntime, defineAsyncComponent: () => DialogStub, inject: () => ({ get name() { return routeName.value } }) },
+  'vue-router': { routeLocationKey: Symbol('route') },
+  '@/composables/s3/session': { activateContext, activeSession },
+  '@/composables/s3/endpoints': { localNodeId: () => 'home' },
   '@/composables/aruna/state': { sessionEpoch },
   '@/composables/aruna/search': { searchBuckets },
   '@/composables/useAssistantObject': objects,
@@ -32,10 +40,17 @@ beforeEach(() => {
   searchBuckets.mockReset()
   searchBuckets.mockResolvedValue(answer([]))
   sessionEpoch.value = 1
+  routeName.value = 'assistant'
+  activeSession.value = null
+  activateContext.mockClear()
 })
+const settled = async () => {
+  for (let index = 0; index < 6; index++) await flush()
+}
 
 describe('the file dialog of the assistant', () => {
   it('opens the file a link asks for and closes again', async () => {
+    routeName.value = 'bucket'
     const { root, app } = await mountApp(AssistantFileDialog, { props: { raised: true } })
     expect(dialog(root)).toBeUndefined()
 
@@ -53,6 +68,7 @@ describe('the file dialog of the assistant', () => {
   })
 
   it('starts each file on its preview and keeps the tab picked meanwhile', async () => {
+    routeName.value = 'bucket'
     const { root, app } = await mountApp(AssistantFileDialog)
     const open = objects.useAssistantObject().opener.value!
     open({ bucket: 'reef', key: 'a', name: 'Named' })
@@ -67,6 +83,7 @@ describe('the file dialog of the assistant', () => {
   })
 
   it('acts in the group that holds the file, not in the active group', async () => {
+    routeName.value = 'bucket'
     // The same bucket name exists in another group on another node; only the file's node counts.
     searchBuckets.mockResolvedValueOnce(answer([hit('n3', 'g3')], { next_cursor: 'c1' })).mockResolvedValueOnce(answer([hit('n2', 'g2'), hit('n2', 'g9', 'reef-old')]))
     const { root, app } = await mountApp(AssistantFileDialog)
@@ -98,6 +115,44 @@ describe('the file dialog of the assistant', () => {
     open({ bucket: 'reef', key: 'd', nodeId: 'n2' })
     for (let index = 0; index < 4; index++) await flush()
     expect(dialog(root)!.props.groupId).toBeNull()
+    app.unmount()
+  })
+
+  it('opens the session of the file first and gives the page its own back', async () => {
+    activeSession.value = { groupId: 'g1', issuerNodeId: 'home' }
+    searchBuckets.mockResolvedValue(answer([hit('n2', 'g2')]))
+    const { root, app } = await mountApp(AssistantFileDialog)
+    const open = objects.useAssistantObject().opener.value!
+    open({ bucket: 'reef', key: 'a' })
+    await nextTick()
+    expect(dialog(root)).toBeUndefined()
+    await settled()
+    // The link named no node, so the one that holds the bucket is asked.
+    expect(activateContext.mock.calls).toEqual([['n2', 'g2']])
+    expect(dialog(root)!.props).toMatchObject({ nodeId: 'n2', groupId: 'g2' })
+    ;(dialog(root)!.props['onUpdate:open'] as (value: boolean) => void)(false)
+    await settled()
+    expect(activateContext.mock.calls.at(-1)).toEqual(['home', 'g1'])
+    expect(dialog(root)).toBeUndefined()
+
+    // A session that already fits is kept, and a refused one still shows the file with its reason.
+    activateContext.mockClear()
+    open({ bucket: 'reef', key: 'a', groupId: 'g1' })
+    await settled()
+    expect(activateContext).not.toHaveBeenCalled()
+    activateContext.mockRejectedValueOnce(new Error('refused'))
+    open({ bucket: 'reef', key: 'b', groupId: 'g3', nodeId: 'n3' })
+    await settled()
+    expect(dialog(root)!.props).toMatchObject({ objectKey: 'b', groupId: 'g3', nodeId: 'n3' })
+    app.unmount()
+  })
+
+  it('leaves the session of an open Data page alone', async () => {
+    routeName.value = 'buckets'
+    const { app } = await mountApp(AssistantFileDialog)
+    objects.useAssistantObject().opener.value!({ bucket: 'reef', key: 'a', groupId: 'g2', nodeId: 'n2' })
+    await settled()
+    expect(activateContext).not.toHaveBeenCalled()
     app.unmount()
   })
 
