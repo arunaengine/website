@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
-import { Database, Folder } from '@lucide/vue'
+import { Folder, Package } from '@lucide/vue'
+import IconTile from '@/components/ui/IconTile.vue'
 import { LAND_PATH } from '@/lib/landing/world'
 import { SITES, project } from '@/lib/landing/sites'
 import { createTimers, reducedMotion } from '@/lib/landing/timers'
@@ -107,7 +108,7 @@ onBeforeUnmount(() => {
       </g>
     </svg>
     <div ref="bucket" class="hb">
-      <div class="hb-h"><Database /><code>s3://zebrafish-heart-2026</code><small>1 bucket, 6 folders, 6 places</small></div>
+      <div class="hb-h"><IconTile :icon="Package" size="xs" /><code>s3://zebrafish-heart-2026</code><small>1 bucket, 6 folders, 6 places</small></div>
       <ul id="hrows">
         <li v-for="(site, index) in SITES" :key="site.folder" :class="{ on: index === active }">
           <Folder /><code>{{ site.folder }}</code><span class="sz">{{ site.size }}</span>

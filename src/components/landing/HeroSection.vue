@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { RouterLink } from 'vue-router'
+import { buttonVariants } from '@/components/ui/button'
 import HeroMap from './HeroMap.vue'
 
 const STANDARDS = ['S3', 'RO-Crate', 'ARC', 'RDF', 'SPARQL', 'GA4GH TES', 'GA4GH DRS', 'OIDC', 'OAI-PMH', 'Git', 'Jupyter', 'MCP']
@@ -12,7 +13,7 @@ const STANDARDS = ['S3', 'RO-Crate', 'ARC', 'RDF', 'SPARQL', 'GA4GH TES', 'GA4GH
       <p class="sub">
         <span class="t-l"><span>One S3 bucket across every lab, core facility and cloud.</span> <span>Every dataset keeps its metadata, provenance and access rules.</span></span><span class="t-s">One S3 bucket across all your sites, with metadata, provenance and access rules.</span>
       </p>
-      <div class="cta"><RouterLink class="primary" to="/app/datasets">Explore a dataset</RouterLink><a class="sec" href="#start">Run your own</a></div>
+      <div class="cta"><RouterLink :class="buttonVariants({ size: 'lg' })" to="/app/datasets">Explore a dataset</RouterLink><a :class="buttonVariants({ variant: 'outline', size: 'lg' })" href="#start">Run your own</a></div>
     </div>
     <div class="h25-vis"><HeroMap /></div>
     <div class="h25-std">
