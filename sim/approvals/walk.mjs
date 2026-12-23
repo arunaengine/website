@@ -112,6 +112,7 @@ const count = async (page) => {
   return (await badge.count()) ? Number((await badge.innerText()).trim()) : null
 }
 const dialog = (page) => page.getByRole('dialog')
+const heldStep = (page) => page.locator('tr[data-approval-row="Share checked reads"][data-approval-kind="step"]')
 const said = (page) => text(page.locator('[data-approvals-said]'))
 
 async function automationNamed(token, groupId, name) {
@@ -129,7 +130,8 @@ async function memberLooks(session, groupId) {
   step('member sees the workflow rows and no plugin row', found.some(([, kind]) => kind === 'workflow') && found.some(([, kind]) => kind === 'step') && !found.some(([, kind]) => kind === 'plugin'), JSON.stringify(found))
   step('member gets no deciding action, a way to look on each row', (await page.locator('tr[data-approval-row]:not([data-approval-kind="applet"])').getByRole('button', { name: 'Review' }).count()) === 0
     && (await row(page, 'Count genes in office hours').getByRole('button', { name: 'Show changes' }).count()) === 1
-    && (await row(page, 'Share checked reads, one run').getByRole('link', { name: 'Open run' }).count()) === 1)
+    && (await heldStep(page).getByRole('link', { name: 'Open run' }).count()) === 1
+    && (await text(heldStep(page).locator('td').nth(1))).trim() === 'Run')
   step('member sees the count of what they may see', (await count(page)) === found.length, `${await count(page)} of ${found.length}`)
   await row(page, 'Count genes in office hours').getByRole('button', { name: 'Show changes' }).click()
   await dialog(page).getByText('What changes').waitFor()
@@ -161,7 +163,7 @@ async function adminList(session, groupId) {
   const kinds = new Set(found.map(([, kind]) => kind))
   step('group admin sees one row of each kind', ['workflow', 'step', 'plugin'].every((kind) => kinds.has(kind)) && found.some(([name]) => name === 'Archive quality reports'), JSON.stringify(found))
   step('the tab counts every row', (await count(page)) === found.length, `${await count(page)} of ${found.length}`)
-  const chips = await text(page.locator('[data-approval-chips]'))
+  const chips = (await page.locator('[data-approval-chips] button[aria-pressed]').allInnerTexts()).join(' ')
   const numbers = [...chips.matchAll(/(\d+)/g)].map((match) => Number(match[1]))
   step('the chips add up to All', numbers.length === 4 && numbers[0] === numbers[1] + numbers[2] + numbers[3], chips.replace(/\s+/g, ' '))
   await page.getByLabel('Find a request').fill('Archive')
@@ -206,7 +208,7 @@ async function decide(session, name, button, expect) {
 
 async function waitingStep(session, groupId) {
   const { page } = session
-  await row(page, 'Share checked reads, one run').getByRole('link', { name: 'Review' }).click()
+  await heldStep(page).getByRole('link', { name: 'Review' }).click()
   await page.waitForURL(/workflow-starts\//)
   await session.idle()
   await page.locator('[data-decision]').getByRole('button', { name: 'Approve' }).click()
@@ -218,7 +220,7 @@ async function waitingStep(session, groupId) {
   await page.goBack()
   await session.idle()
   if (!page.url().includes('tab=approvals')) await visit(session, `/app/groups/${groupId}?tab=approvals`, 'admin-after-step')
-  step('the step leaves the list after its decision', (await row(page, 'Share checked reads, one run').count()) === 0)
+  step('the step leaves the list after its decision', (await heldStep(page).count()) === 0)
 }
 
 async function meanwhile(session, token, adminToken, groupId) {
