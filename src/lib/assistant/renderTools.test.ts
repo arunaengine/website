@@ -100,13 +100,13 @@ describe('show_chart', () => {
 })
 
 describe('show_table links', () => {
-  it('links rows only for a kind the portal has pages for, one id per row', async () => {
+  it('links the rows about things the portal has pages for, one per row', async () => {
     const { tools, kept } = harness()
     const table = { title: 'Runs', columns: ['Name'], rows: [['a'], ['b'], ['c']] }
-    await runTool(tools.show_table, { ...table, links: { kind: 'run', ids: ['01A', '', 'x\u0000y'] } })
-    await runTool(tools.show_table, { ...table, links: { kind: 'https://evil.example', ids: ['01A', '01B', '01C'] } })
+    await runTool(tools.show_table, { ...table, links: [{ kind: 'run', id: ' 01A ' }, { kind: 'https://evil.example', id: '01B' }, { kind: 'run', id: 'x\u0000y' }] })
+    await runTool(tools.show_table, { ...table, links: [{ kind: 'run', id: '' }, 'javascript:alert(1)', null, { kind: 'run', id: 'beyond' }] })
 
-    expect(kept[0][1]).toMatchObject({ links: { kind: 'run', ids: ['01A', null, null] } })
+    expect(kept[0][1]).toMatchObject({ links: [{ kind: 'run', id: '01A' }, null, null] })
     expect(kept[1][1]).not.toHaveProperty('links')
   })
 })

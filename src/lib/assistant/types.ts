@@ -2,7 +2,7 @@
 import type { PreviewKind } from '@/composables/useObjectPreview'
 import type { MessageSource } from '@/lib/assistant/citations'
 import type { ContentPreview } from '@/lib/assistant/contentPreview'
-import type { ThingKind } from '@/lib/assistant/thingLinks'
+import type { ThingRef } from '@/lib/assistant/thingLinks'
 import type { PortalAction } from '@/lib/assistant/actions'
 import type { ChartKind, ChartSeries } from '@/lib/charts/scene'
 
@@ -174,8 +174,8 @@ export interface TableView {
   columns: string[]
   rows: unknown[][]
   bucket?: string
-  /** One id per row of a thing the portal has a page for, so the first cell opens it. */
-  links?: { kind: ThingKind; ids: Array<string | null> }
+  /** What each row is about, where the portal has a page for it, so the first cell opens it. */
+  links?: Array<ThingRef | null>
 }
 
 /** What a render tool asked the conversation to show; kept beside the call. */

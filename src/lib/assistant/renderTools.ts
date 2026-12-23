@@ -8,7 +8,7 @@ import { ACTION_ROUTES, checkAction, type PortalAction } from './actions'
 import { cardNote } from './cardNote'
 import { cleanValue, failedWith, quoted } from './untrusted'
 import type { ContentPreview } from './contentPreview'
-import { THING_KINDS, thingKind, thingRoute, type ThingKind } from './thingLinks'
+import { THING_KINDS, thingRef, type ThingRef } from './thingLinks'
 import type {
   ChartKind,
   ChartView,
@@ -83,7 +83,7 @@ interface TableInput {
   columns: string[]
   rows: unknown[][]
   bucket?: string
-  links?: { kind?: string; ids?: unknown[] }
+  links?: unknown[]
 }
 
 interface ChartInput {
@@ -262,15 +262,11 @@ function chartView(input: ChartInput): ChartView | string {
   }
 }
 
-/** The page behind each row of a table, for a kind the portal has pages for. */
-function rowLinks(links: TableInput['links'], count: number): { links?: { kind: ThingKind; ids: Array<string | null> } } {
-  const kind = thingKind(links?.kind)
-  if (!kind || !Array.isArray(links?.ids)) return {}
-  const ids = Array.from({ length: count }, (_, index) => {
-    const id = text(links.ids![index])
-    return id && thingRoute(kind, id) ? id : null
-  })
-  return ids.some(Boolean) ? { links: { kind, ids } } : {}
+/** The page behind each row of a table, for the rows about a thing the portal has a page for. */
+function rowLinks(links: unknown[] | undefined, count: number): { links?: Array<ThingRef | null> } {
+  if (!Array.isArray(links)) return {}
+  const refs = Array.from({ length: count }, (_, index) => thingRef(links[index]))
+  return refs.some(Boolean) ? { links: refs } : {}
 }
 
 function crateTitle(crate: unknown): string {
@@ -287,15 +283,15 @@ export function renderTools(host: RenderHost): ToolSet {
         'Shows a table in the conversation that is sorted, searched and paged by the person. Use it for any tabular '
         + 'data instead of writing it out. Pass numbers as numbers, sizes in bytes under a column named Size, times as '
         + 'ISO strings and run states under a column named State; the portal writes them in its own words. When the rows '
-        + 'are about stored objects, pass the bucket they are in so every file name links. When each row is one run, '
-        + `dataset, bucket, group or workflow, pass links with that kind (${THING_KINDS.join(', ')}) and one id per row, `
-        + 'and the first column opens its page.',
+        + 'are about stored objects, pass the bucket they are in so every file name links. When the rows are '
+        + `runs, datasets, buckets, groups or workflows, pass links with one kind and id per row (${THING_KINDS.join(', ')}), `
+        + 'null where there is none, and the first column opens that page.',
       inputSchema: schema<TableInput>({
         title: STRING,
         columns: STRINGS,
         rows: { type: 'array', items: { type: 'array', items: {} } },
         bucket: STRING,
-        links: { type: 'object', properties: { kind: { type: 'string', enum: [...THING_KINDS] }, ids: STRINGS }, required: ['kind', 'ids'] },
+        links: { type: 'array', items: { type: ['object', 'null'], properties: { kind: { type: 'string', enum: [...THING_KINDS] }, id: STRING }, required: ['kind', 'id'] } },
       }, ['title', 'columns', 'rows']),
       execute: (input, { toolCallId }) => {
         const columns = strings(input.columns ?? [])

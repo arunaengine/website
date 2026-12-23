@@ -89,7 +89,7 @@ const LEAST = 112
  */
 export function columnsThatFit(columns: readonly string[], cells: readonly (readonly string[])[], width: number): number {
   const needs = columns.map((name, index) => Math.min(WIDEST, Math.max(textWidth(name) + 16, ...cells.map((row) => textWidth(row[index] ?? '', 13)))) + PADDING)
-  let used = Math.min(needs[0] ?? 0, LEAST)
+  let used = Math.min(needs[0] ?? 0, Math.max(LEAST, width * 0.4))
   let count = 1
   while (count < columns.length && used + needs[count]! <= width) used += needs[count++]!
   return count

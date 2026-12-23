@@ -5,6 +5,12 @@ import type { RouteLocationRaw } from 'vue-router'
 export const THING_KINDS = ['run', 'job', 'dataset', 'bucket', 'group', 'workflow', 'workflow_run'] as const
 export type ThingKind = (typeof THING_KINDS)[number]
 
+/** One thing by its kind and its id, such as a run. */
+export interface ThingRef {
+  kind: ThingKind
+  id: string
+}
+
 const ID = /^[^\u0000-\u001f\u007f]{1,200}$/
 
 /** The kind a model named, or null when the portal has no page for it. */
@@ -26,4 +32,11 @@ export function thingRoute(kind: unknown, id: unknown): RouteLocationRaw | null 
     case 'workflow_run': return { name: 'workflow-run', params: { runId: name } }
     case null: return null
   }
+}
+
+/** What a model named as one thing, or null when it leads to no page of the portal. */
+export function thingRef(value: unknown): ThingRef | null {
+  const { kind, id } = (typeof value === 'object' && value !== null ? value : {}) as { kind?: unknown; id?: unknown }
+  const known = thingKind(kind)
+  return known && thingRoute(known, id) ? { kind: known, id: (id as string).trim() } : null
 }

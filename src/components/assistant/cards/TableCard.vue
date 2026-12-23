@@ -11,6 +11,7 @@ import CopyButton from '@/components/ui/CopyButton.vue'
 import { saveBlob } from '@/composables/useKeyedRead'
 import { usePageContext } from '@/composables/usePageContext'
 import { exactText } from '@/lib/assistant/tableView'
+import type { ThingRef } from '@/lib/assistant/thingLinks'
 import { fileStem } from '@/lib/charts/picture'
 import { formatCount } from '@/lib/formatCount'
 import { copyToClipboard } from '@/lib/utils'
@@ -23,7 +24,7 @@ const props = withDefaults(defineProps<{
   /** Set when the rows are about stored objects, so file names link. */
   bucket?: string
   /** What each row is about, so its first cell opens that page. */
-  links?: { kind: string; ids: Array<string | null> }
+  links?: Array<ThingRef | null>
 }>(), { bucket: undefined, links: undefined })
 
 const frame = ref<InstanceType<typeof CardFrame> | null>(null)

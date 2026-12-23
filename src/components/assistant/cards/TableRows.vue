@@ -10,7 +10,7 @@ import ListPager from '@/components/ui/ListPager.vue'
 import StatusPill from '@/components/ui/StatusPill.vue'
 import { keyIn } from '@/lib/assistant/objectLinks'
 import { cellText, columnOf, columnsThatFit, compareCells, exactText, isState } from '@/lib/assistant/tableView'
-import { thingRoute } from '@/lib/assistant/thingLinks'
+import { thingRoute, type ThingRef } from '@/lib/assistant/thingLinks'
 import { stateTone } from '@/lib/stateBadge'
 import { stateWord } from '@/lib/terms'
 import { ArrowDown, ArrowUp } from '@lucide/vue'
@@ -21,7 +21,7 @@ const props = withDefaults(defineProps<{
   /** Set when the rows are about stored objects, so file names link. */
   bucket?: string
   /** What each row is about, so its first cell opens that page. */
-  links?: { kind: string; ids: Array<string | null> }
+  links?: Array<ThingRef | null>
   /** The unit of every column but the first, as a chart hands over its numbers. */
   unit?: string
   large?: boolean
@@ -42,7 +42,7 @@ watch([query, sortBy, descending, () => props.rows], () => (page.value = 1))
 const columns = computed(() => props.columns.map((name, index) => columnOf(name, props.rows.map((row) => row[index]), index > 0 ? props.unit : '')))
 const body = computed(() => props.rows.map((row, at) => ({
   row,
-  route: props.links ? thingRoute(props.links.kind, props.links.ids[at]) : null,
+  route: thingRoute(props.links?.[at]?.kind, props.links?.[at]?.id),
   cells: columns.value.map((column, index) => {
     // A cell value is a key inside the table's bucket, never a bucket and a key: splitting it
     // invents a bucket that does not exist.
