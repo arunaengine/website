@@ -75,7 +75,7 @@ await check('open the assistant', async () => {
 await check('answer a reading question from the realm', async () => {
   await ask('What is in my group?')
   await reply('You are a member of').waitFor()
-  const text = await reply('You are a member of').innerText()
+  const text = await page.locator('[data-list-card]').last().innerText()
   if (!(await page.getByText(NOTE).first().isVisible())) throw new Error('the scripted note is missing')
   const world = await (await fetch(`${base}/__sim/state.json`)).json()
   const named = world.buckets.filter((bucket) => text.includes(bucket.name)).length
@@ -93,6 +93,7 @@ await check('approve a change and see it in the portal', async () => {
   await approve.click()
   const done = reply('was created')
   await done.waitFor()
+  await page.getByRole('link', { name: 'Open the dataset' }).last().waitFor()
   dataset = /The dataset ["“]([^"”]+)["”] was created/.exec(await done.innerText())?.[1] ?? ''
   if (!dataset) throw new Error('the reply names no dataset')
   await shot(page, '4-approved')

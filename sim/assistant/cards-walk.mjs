@@ -1,6 +1,6 @@
-// Asks the scripted example for every card, in the panel and on the page: charts, tables, figures, a
-// listing, runs, a dataset, a comparison and a diagram. Opens one large, reads it with the arrow keys,
-// switches a series off, turns a page of a table and saves a CSV, a PNG and an SVG.
+// Asks the scripted example for every card, in the panel and on the page: lists, charts, tables, figures,
+// a listing, runs, a dataset, a comparison and a diagram, and for steps and rows in plain text. Opens one
+// large, reads it with the arrow keys, switches a series off, turns pages and saves a CSV, a PNG and an SVG.
 // Usage: node sim/assistant/cards-walk.mjs <base> [shots]
 import { createRequire } from 'node:module'
 import { mkdirSync, readFileSync } from 'node:fs'
@@ -42,6 +42,8 @@ await context.grantPermissions(['clipboard-read', 'clipboard-write'])
 const page = await context.newPage()
 page.setDefaultTimeout(20_000)
 page.on('console', (message) => {
+  // The file dialog of the Data page, which an answer opens, has no description of its own.
+  if (/Missing `Description`/.test(message.text())) return
   if (['error', 'warning'].includes(message.type()) && !message.text().startsWith('Failed to load resource')) problems.push(`${message.type()}: ${message.text().slice(0, 240)}`)
 })
 page.on('pageerror', (error) => problems.push(`page error: ${String(error).slice(0, 240)}`))
@@ -63,6 +65,13 @@ async function saved(button) {
 
 /** Every request once; each has to bring its cards. */
 async function cards() {
+  await ask('What is in my groups?')
+  await card('Your groups').locator('li a').first().waitFor()
+  await card('Their buckets').locator('[data-section]').nth(1).waitFor()
+  await ask('Find soil')
+  await card('Matches for soil').locator('li a').first().waitFor()
+  await ask('Show my buckets as a table')
+  await card('Your buckets').locator('tbody tr').first().waitFor()
   await ask('Show the largest buckets')
   await card('Largest buckets').locator('[data-bar]').first().waitFor()
   expect((await card('Largest buckets').locator('[data-look="value"]').first().innerHTML()).includes('iB'), 'the bars name no size')
@@ -75,7 +84,12 @@ async function cards() {
   await card('Bucket at a glance').locator('[data-figure]').nth(3).waitFor()
   await card('Files').locator('[data-tree]').waitFor()
   await ask('What ran lately?')
-  await card('Your latest runs').locator('tbody tr').first().waitFor()
+  await card('Your latest runs').getByText('Failed', { exact: true }).first().waitFor()
+  await ask('How do I show this table to others?')
+  await page.locator('[data-answer-steps]').last().getByText('Choose who may see it').waitFor()
+  await page.getByRole('note').last().getByText('Everyone can read a public file').waitFor()
+  await ask('Write me a poem')
+  await page.locator('[data-answer-rows]').last().getByText('Show the largest buckets').waitFor()
   await ask('Explain this run')
   await card('Tool run').locator('[data-steps]').waitFor()
   await card('What happened').locator('[data-timeline]').waitFor()
@@ -199,9 +213,39 @@ await check('turn the page of a long table and follow a link in it', async () =>
   expect((await dialog().locator('tbody tr').first().innerText()) !== first, 'the second page shows the first rows')
   await page.keyboard.press('Escape')
   await dialog().waitFor({ state: 'detached' })
+  await ask('Show my buckets as a table')
+  await card('Your buckets').getByRole('textbox', { name: 'Find in this table' }).or(card('Your buckets').getByRole('searchbox', { name: 'Find in this table' })).fill('images')
+  const found = await card('Your buckets').locator('tbody tr').allInnerTexts()
+  expect(found.length > 0 && found.every((row) => row.includes('images')), `the search shows ${found.join(', ')}`)
+  await card('Your buckets').locator('tbody a').first().click()
+  await page.waitForURL(/\/app\/buckets\/[\w-]*images/)
+})
+
+await check('turn the page of a list and open a run from its row', async () => {
+  await page.goto(`${base}/app/assistant`)
+  await ask('What is in my groups?')
+  const list = card('Their buckets')
+  const rows = list.locator('li a')
+  await rows.first().waitFor()
+  const first = await rows.first().innerText()
+  expect((await rows.count()) === 10, `the list shows ${await rows.count()} rows`)
+  await list.getByRole('button', { name: 'Page 2' }).click()
+  expect((await rows.first().innerText()) !== first, 'the second page shows the first rows')
   await ask('What ran lately?')
-  await card('Your latest runs').locator('tbody a').first().click()
+  const text = await card('Your latest runs').innerText()
+  expect(/ago/.test(text) && !/\d{4}-\d{2}-\d{2}T|UTC/.test(text), `the times read "${text.slice(0, 120)}"`)
+  // The whole row opens the run, not only its name.
+  await card('Your latest runs').locator('li').first().click({ position: { x: 300, y: 12 } })
   await page.waitForURL(/[?&](run|job)=\w{26}/)
+})
+
+await check('open a file an answer names over the chat', async () => {
+  await page.goto(`${base}/app/assistant`)
+  await ask('What is in this bucket?')
+  await page.locator('.assistant-markdown a[data-object]').last().click()
+  await page.getByRole('dialog').first().waitFor()
+  expect(new URL(page.url()).pathname === '/app/assistant', `the link led to ${page.url()}`)
+  await page.keyboard.press('Escape')
 })
 
 await check('no console errors', async () => expect(!problems.length, problems.slice(0, 8).join('; ')))

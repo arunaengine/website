@@ -174,6 +174,6 @@ describe('Build with the assistant, scripted', () => {
     const message = (await response.json()).choices[0].message
 
     expect(message.tool_calls).toBeUndefined()
-    expect(message.content).toContain('in the Workflow Studio: check new reads every night')
+    expect(message.content).toContain('In the Workflow Studio: check new reads every night')
   })
 })
