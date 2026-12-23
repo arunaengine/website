@@ -1,7 +1,8 @@
 import * as VueRuntime from 'vue'
-import { defineComponent, h, ref } from 'vue'
+import { defineComponent, effectScope, h, nextTick, ref, shallowRef } from 'vue'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
+  button,
   click,
   compileClientComponent,
   content,
@@ -11,9 +12,11 @@ import {
   typeValue,
 } from '@/test/clientRender'
 import type { AssistantProvider } from '@/lib/api'
+import { providePageContext } from '@/composables/usePageContext'
 
 const loadModels = vi.fn()
 const send = vi.fn()
+const stopAnswer = vi.fn()
 const confirmSwitch = vi.fn()
 const keepCurrent = vi.fn()
 
@@ -28,6 +31,7 @@ const openai: AssistantProvider = {
 }
 
 const page = { kind: 'dataset', title: 'Water quality', details: { 'document id': '01H' } }
+const attached = shallowRef<{ layout: string; window: string; name: string; label: string } | null>(null)
 
 const aruna = {
   currentUser: ref<{ name: string; id?: string } | null>(null),
@@ -50,6 +54,7 @@ const vaultState = ref<'absent' | 'locked' | 'unlocked' | 'unsupported'>('absent
 
 const chat = {
   busy: ref(false),
+  running: ref(false),
   pendingQuestion: ref<string | null>(null),
   draft: ref(''),
   toolsNote: ref<string | null>(null),
@@ -59,6 +64,7 @@ const chat = {
   historyReady: ref(true),
   loadModels,
   send,
+  stopAnswer,
   removed: ref<{ id: string; label: string } | null>(null),
   switchNotice: ref<{ providerId: string; providerLabel: string; model: string; messages: number; kiloChars: number } | null>(null),
   confirmSwitch,
@@ -96,6 +102,12 @@ const LinkStub = defineComponent({
   setup: (props, { slots }) => () => h('a', { 'data-to': JSON.stringify(props.to) }, slots.default?.()),
 })
 
+const ChipStub = defineComponent({
+  props: { label: String, name: String, out: Boolean },
+  emits: ['toggle'],
+  setup: (props, { emit }) => () => h('button', { 'data-out': props.out, onClick: () => emit('toggle') }, `${props.label} ${props.name}`),
+})
+
 const ChatComposer = compileClientComponent(new URL('./ChatComposer.vue', import.meta.url), {
   vue: VueRuntime,
   'vue-router': { useRoute: () => ({ fullPath: '/app/assistant' }), RouterLink: LinkStub },
@@ -109,6 +121,9 @@ const ChatComposer = compileClientComponent(new URL('./ChatComposer.vue', import
   '@/components/ui/Notice.vue': moduleDefault(NoticeStub),
   '@/components/ui/Textarea.vue': moduleDefault(TextareaStub),
   '@/components/assistant/AssistantSettings.vue': moduleDefault(SettingsStub),
+  '@/components/assistant/ContextChip.vue': moduleDefault(ChipStub),
+  '@/components/assistant/pageSubject': await import('@/components/assistant/pageSubject'),
+  '@/composables/useAssistantDesk': { useAssistantDesk: () => ({ attached }) },
   '@/components/settings/VaultUnlockForm.vue': moduleDefault(UnlockStub),
   '@/composables/useUserVault': { useUserVault: () => ({ state: vaultState }) },
   '@/composables/useAruna': { useAruna: () => aruna },
@@ -126,8 +141,10 @@ const ChatComposer = compileClientComponent(new URL('./ChatComposer.vue', import
   '@/composables/useAssistantProfileForm': { useAssistantProfileForm: () => ({ bridge: { value: null } }) },
   '@/composables/useAssistantEditor': { useAssistantEditor: () => ({ bridge: editorBridge }) },
   '@/lib/profiles/assignable': await import('@/lib/profiles/assignable'),
-  '@/composables/usePageContext': { usePageContext: () => ({ currentPage: () => page }) },
+  '@/composables/usePageContext': await import('@/composables/usePageContext'),
 })
+// The open page tells the message box what it shows, as a view does.
+effectScope(true).run(() => providePageContext(() => page))
 
 function control(root: Parameters<typeof content>[0], label: string) {
   return element(root, (node) => node.props['aria-label'] === label)
@@ -138,7 +155,10 @@ beforeEach(() => {
   send.mockClear()
   chat.draft.value = ''
   chat.toolsNote.value = null
+  stopAnswer.mockClear()
+  attached.value = null
   chat.busy.value = false
+  chat.running.value = false
   chat.pendingQuestion.value = null
   chat.provider.value = openai
   chat.providerId.value = 'browser-1'
@@ -163,11 +183,11 @@ beforeEach(() => {
 describe('ChatComposer', () => {
   it('shows the calls left today only for the realm assistant', async () => {
     central.value = { daily_limit: 50, used_today: 12, resets_at: '2026-11-03T00:00:00Z' }
-    const own = await mountApp(ChatComposer, { props: { size: 'full' } })
+    const own = await mountApp(ChatComposer)
     expect(content(own.root)).not.toContain('left today')
 
     chat.provider.value = realmAssistant
-    const { root } = await mountApp(ChatComposer, { props: { size: 'full' } })
+    const { root } = await mountApp(ChatComposer)
 
     expect(content(root)).toContain('38 of 50 left today')
   })
@@ -239,13 +259,13 @@ describe('ChatComposer', () => {
   it('shows no count without a daily limit', async () => {
     chat.provider.value = realmAssistant
     central.value = { daily_limit: null, used_today: 3, resets_at: '2026-11-03T00:00:00Z' }
-    const { root } = await mountApp(ChatComposer, { props: { size: 'full' } })
+    const { root } = await mountApp(ChatComposer)
 
     expect(content(root)).not.toContain('left today')
   })
 
   it('sends only once a message is typed', async () => {
-    const { root } = await mountApp(ChatComposer, { props: { size: 'full' } })
+    const { root } = await mountApp(ChatComposer)
     expect(control(root, 'Send').props.disabled).toBe(true)
 
     await typeValue(control(root, 'Message'), 'hi')
@@ -264,7 +284,7 @@ describe('ChatComposer', () => {
       { id: 'other', name: 'Other', documentId: '01HZXK8Q4M2N7P5R3S9T6V1W0Z', groupId: 'g-2', managed: false },
       { id: 'process-run', name: 'Process Run Crate', managed: true, builtIn: true },
     ]
-    const { root } = await mountApp(ChatComposer, { props: { size: 'full' } })
+    const { root } = await mountApp(ChatComposer)
     await typeValue(control(root, 'Message'), 'hi')
     await click(control(root, 'Send'))
 
@@ -282,7 +302,7 @@ describe('ChatComposer', () => {
       { id: 'lab', name: 'Lab', documentId: 'doc-lab', groupId: 'g-1', managed: false },
       { id: 'other', name: 'Other', documentId: 'doc-other', groupId: 'g-2', managed: false },
     ]
-    const { root } = await mountApp(ChatComposer, { props: { size: 'full' } })
+    const { root } = await mountApp(ChatComposer)
     await typeValue(control(root, 'Message'), 'hi')
     await click(control(root, 'Send'))
 
@@ -296,9 +316,92 @@ describe('ChatComposer', () => {
     const { root } = await mountApp(ChatComposer)
 
     expect(control(root, 'Message').props.value).toBe('half a question')
+    expect(control(root, 'Send').props.disabled).toBe(true)
     await click(control(root, 'Send'))
 
     expect(send).not.toHaveBeenCalled()
+  })
+
+  it('puts Stop in the place of Send while an answer runs', async () => {
+    chat.busy.value = true
+    chat.running.value = true
+    chat.draft.value = 'the next question'
+    const { root } = await mountApp(ChatComposer)
+    expect(() => control(root, 'Send')).toThrow()
+
+    await click(button(root, 'Stop'))
+    expect(stopAnswer).toHaveBeenCalledOnce()
+    expect(send).not.toHaveBeenCalled()
+    expect(chat.draft.value).toBe('the next question')
+
+    chat.busy.value = false
+    chat.running.value = false
+    await nextTick()
+    expect(control(root, 'Send').props.disabled).toBe(false)
+  })
+
+  it('sends over a background answer once something is typed, and stops it before', async () => {
+    // A watcher's turn leaves the box to the person, so `busy` stays off.
+    chat.running.value = true
+    const { root } = await mountApp(ChatComposer)
+    expect(button(root, 'Stop')).toBeTruthy()
+
+    await typeValue(control(root, 'Message'), 'mine first')
+    await click(control(root, 'Send'))
+    expect(send).toHaveBeenCalledOnce()
+  })
+
+  it('names the open page and leaves it out of the message on request', async () => {
+    const { root } = await mountApp(ChatComposer)
+    const chip = () => element(root, (node) => 'data-page-chip' in node.props)
+    expect(content(chip())).toBe('Dataset Water quality')
+
+    await click(chip())
+    expect(chip().props['data-out']).toBe(true)
+    await typeValue(control(root, 'Message'), 'hi')
+    await click(control(root, 'Send'))
+    // The address names the page as well, so neither goes along.
+    expect(send.mock.calls[0]![1]).toMatchObject({ page: null, route: '/' })
+
+    await click(chip())
+    await typeValue(control(root, 'Message'), 'hi again')
+    await click(control(root, 'Send'))
+    expect(send.mock.calls[1]![1]).toMatchObject({ page, route: '/app/assistant' })
+  })
+
+  it('shows an attached element in place of the page and sends the page with it', async () => {
+    attached.value = { layout: 'l', window: 'w', name: 'Failed runs', label: 'Number' }
+    const { root } = await mountApp(ChatComposer)
+    expect(content(element(root, (node) => 'data-attached' in node.props))).toBe('Number Failed runs')
+    expect(() => element(root, (node) => 'data-page-chip' in node.props)).toThrow()
+
+    await typeValue(control(root, 'Message'), 'hi')
+    await click(control(root, 'Send'))
+    expect(send.mock.calls[0]![1].page).toStrictEqual(page)
+    await click(element(root, (node) => 'data-attached' in node.props))
+    expect(attached.value).toBeNull()
+  })
+
+  it('sends a start that asks, fills the box with one that begins longer work', async () => {
+    const composer = ref<{ begin: (start: unknown) => void } | null>(null)
+    const Host = defineComponent(() => () => h(ChatComposer, { ref: composer }))
+    chat.draft.value = 'half a question'
+    await mountApp(Host)
+
+    composer.value?.begin({ text: 'What ran lately?', asks: true })
+    expect(send.mock.calls[0]![0]).toBe('What ran lately?')
+    expect(chat.draft.value).toBe('half a question')
+
+    composer.value?.begin({ text: 'Describe a dataset', asks: false })
+    expect(send).toHaveBeenCalledOnce()
+    expect(chat.draft.value).toBe('Describe a dataset')
+
+    // Without a provider nothing is sent; the question waits in the box.
+    chat.provider.value = null
+    await nextTick()
+    composer.value?.begin({ text: 'What ran lately?', asks: true })
+    expect(send).toHaveBeenCalledOnce()
+    expect(chat.draft.value).toBe('What ran lately?')
   })
 
   it('sends the typed text while the running turn waits on a question, as its answer', async () => {
@@ -320,9 +423,9 @@ describe('ChatComposer', () => {
     expect(element(root, (node) => node.props['data-settings'] !== undefined).props.raised).toBe(true)
   })
 
-  it('asks for the model list when the cogwheel opens the settings', async () => {
+  it('asks for the model list when the model opens the settings', async () => {
     const { root } = await mountApp(ChatComposer)
-    await click(control(root, 'Chat settings'))
+    await click(control(root, 'Chat settings, gpt-5.6-sol'))
 
     expect(loadModels).toHaveBeenCalledOnce()
   })
@@ -339,7 +442,7 @@ describe('ChatComposer', () => {
     }
     aruna.myGroups.value = [{}, {}]
     aruna.realmInfo.value = { nodes: [{ kind: 'server', present: true }, { kind: 'user', present: false }] }
-    const { root } = await mountApp(ChatComposer, { props: { size: 'full' } })
+    const { root } = await mountApp(ChatComposer)
 
     await typeValue(control(root, 'Message'), 'count')
     await click(control(root, 'Send'))
@@ -417,7 +520,7 @@ describe('ChatComposer', () => {
 
   it('explains the tool state and the send keys on the page', async () => {
     chat.toolsNote.value = 'The node tools are unavailable.'
-    const { root } = await mountApp(ChatComposer, { props: { size: 'full' } })
+    const { root } = await mountApp(ChatComposer)
 
     expect(content(root)).toContain('The node tools are unavailable.')
   })

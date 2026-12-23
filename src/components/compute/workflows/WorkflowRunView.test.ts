@@ -173,6 +173,7 @@ const useWorkflowRun = vi.fn(() => fake)
 
 const view = compileClientComponent(new URL('../../../views/WorkflowRunView.vue', import.meta.url), {
   vue: VueRuntime,
+  '@/composables/usePageContext': { providePageContext: () => undefined },
   '@/composables/useNow': { useNow: () => VueRuntime.ref(Date.now()) },
   'vue-router': { RouterLink: Plain('a'), useRoute: () => route, useRouter: () => router },
   '@/components/dashboard/PageHeader.vue': moduleDefault(Plain('header')),

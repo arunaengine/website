@@ -1,8 +1,8 @@
 <script setup lang="ts">
-// The message box: one rounded card holding the text area, the cogwheel and
-// Send. Enter sends, Shift+Enter breaks the line, and the turn's context
-// (route, open draft, realm profiles) is gathered here.
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+// The message box: one rounded card with what goes along, the text, the model with
+// its settings, and Send, whose place Stop takes while an answer runs. Enter sends,
+// Shift+Enter breaks the line, and the turn's context is gathered here.
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { useRealmBucketCount } from '@/composables/useBucketCount'
 import Button from '@/components/ui/Button.vue'
@@ -14,11 +14,14 @@ import DialogTitle from '@/components/ui/DialogTitle.vue'
 import Notice from '@/components/ui/Notice.vue'
 import Textarea from '@/components/ui/Textarea.vue'
 import AssistantSettings from '@/components/assistant/AssistantSettings.vue'
+import ContextChip from '@/components/assistant/ContextChip.vue'
+import { usePageSubject, type Start } from '@/components/assistant/pageSubject'
 import VaultUnlockForm from '@/components/settings/VaultUnlockForm.vue'
 import { useAruna } from '@/composables/useAruna'
 import { useRealm } from '@/composables/useRealm'
 import { activeGroupId } from '@/composables/useGroupSelection'
 import { useAssistantChat } from '@/composables/useAssistantChat'
+import { useAssistantDesk } from '@/composables/useAssistantDesk'
 import { useAssistantEditor } from '@/composables/useAssistantEditor'
 import { useAssistantProfileForm } from '@/composables/useAssistantProfileForm'
 import { useAssistantRunForm } from '@/composables/useAssistantRunForm'
@@ -28,18 +31,18 @@ import { useAssistantProviders } from '@/composables/useAssistantProviders'
 import { CENTRAL_PROVIDER_ID } from '@/lib/api'
 import { isAssignableProfile } from '@/lib/profiles/assignable'
 import { nodeOnline } from '@/components/nodes/node-display'
-import { Gauge, LockKeyhole, SendHorizontal, Settings2 } from '@lucide/vue'
+import type { PromptContext } from '@/lib/assistant/prompt'
+import { LockKeyhole, SendHorizontal, Settings2, Square } from '@lucide/vue'
 
 /** About eight rows; the card scrolls inside itself beyond that. */
-const MAX_HEIGHT = 200
+const MAX_HEIGHT = 206
 
 const props = withDefaults(
   defineProps<{
-    size?: 'compact' | 'full'
-    /** Set in the floating panel, so the settings popover opens above it. */
+    /** Set in the floating window, so the settings popover opens above it. */
     raised?: boolean
   }>(),
-  { size: 'compact', raised: false },
+  { raised: false },
 )
 
 const route = useRoute()
@@ -50,8 +53,11 @@ const { bridge } = useAssistantEditor()
 const { bridge: runForm } = useAssistantRunForm()
 const { bridge: profileForm } = useAssistantProfileForm()
 const { currentPage } = usePageContext()
+const { subject, included, toggle } = usePageSubject()
+const { attached } = useAssistantDesk()
 const {
   busy,
+  running,
   pendingQuestion,
   draft,
   toolsNote,
@@ -61,6 +67,7 @@ const {
   historyReady,
   loadModels,
   send,
+  stopAnswer,
   removed,
   switchNotice,
   confirmSwitch,
@@ -110,9 +117,12 @@ onUnmounted(() => {
   document.removeEventListener('visibilitychange', onActive)
 })
 
-const canSend = computed(() =>
-  historyReady.value && (!busy.value || pendingQuestion.value !== null) && Boolean(provider.value) && Boolean(model.value) && Boolean(draft.value.trim())
+// A person's own turn takes the next message only as the answer to its question.
+const ready = computed(() =>
+  historyReady.value && (!busy.value || pendingQuestion.value !== null) && Boolean(provider.value) && Boolean(model.value)
   && quota.value?.left !== 0)
+const canSend = computed(() => ready.value && Boolean(draft.value.trim()))
+const stops = computed(() => running.value && !canSend.value)
 
 function resize() {
   const field = box.value?.$el
@@ -184,16 +194,16 @@ function runFormContext() {
   }
 }
 
-function submit() {
-  if (!canSend.value) return
-  const text = draft.value
-  draft.value = ''
+// Everything a turn knows of the portal. An attached element is part of its page, so that page goes along.
+function turnContext(): PromptContext {
   const open = bridge.value?.summary() ?? null
   // A profile is assignable for the open draft's group, else for the active group.
   const scope = open?.groupId || activeGroupId.value
-  void send(text, {
-    route: route.fullPath,
-    page: currentPage(),
+  const whole = included.value || attached.value
+  return {
+    // The address names the page too, so it stays out with it.
+    route: whole ? route.fullPath : '/',
+    page: whole ? currentPage() : null,
     draft: open,
     runForm: runFormContext(),
     profileForm: profileFormContext(),
@@ -205,18 +215,51 @@ function submit() {
     })),
     realm: realmSummary(),
     identity: identity(),
+  }
+}
+
+function submit() {
+  if (!canSend.value) return
+  const text = draft.value
+  draft.value = ''
+  void send(text, turnContext())
+}
+
+/** A way to begin: a question goes off at once and leaves what is typed alone, longer work fills the box. */
+function begin(start: Start) {
+  if (start.asks && ready.value) {
+    void send(start.text, turnContext())
+    return
+  }
+  draft.value = start.text
+  focus()
+}
+
+function focus() {
+  void nextTick(() => {
+    const field = box.value?.$el
+    field?.focus?.({ preventScroll: true })
+    field?.setSelectionRange?.(field.value.length, field.value.length)
   })
 }
 
+// Stop leaves its place to Send, so the focus goes to the text.
+function stop() {
+  stopAnswer()
+  focus()
+}
+
 function onKeydown(event: KeyboardEvent) {
-  if (event.key !== 'Enter' || event.shiftKey) return
+  if (event.key !== 'Enter' || event.shiftKey || event.isComposing) return
   event.preventDefault()
   submit()
 }
+
+defineExpose({ begin, focus })
 </script>
 
 <template>
-  <div class="space-y-2">
+  <div class="space-y-2" data-composer>
     <Notice v-if="toolsNote" tone="info">{{ toolsNote }}</Notice>
     <Notice v-if="keysLocked" tone="warning" class="flex items-center justify-between gap-3">
       <span>
@@ -229,7 +272,7 @@ function onKeydown(event: KeyboardEvent) {
     </Notice>
     <Notice v-if="removed" tone="warning" class="flex items-center justify-between gap-3">
       <span>The provider {{ removed.label }} was removed. Pick a provider to continue.</span>
-      <AssistantSettings>
+      <AssistantSettings :raised="props.raised">
         <Button variant="outline" size="sm" @click="loadModels">Pick a provider</Button>
       </AssistantSettings>
     </Notice>
@@ -248,46 +291,45 @@ function onKeydown(event: KeyboardEvent) {
       </span>
     </Notice>
     <div class="rounded-2xl border border-border bg-card shadow-sm focus-within:border-ring">
+      <div v-if="attached || subject" class="flex min-w-0 px-2.5 pt-2.5">
+        <ContextChip v-if="attached" :label="attached.label" :name="attached.name" data-attached @toggle="attached = null" />
+        <ContextChip v-else-if="subject" :label="subject.label" :name="subject.name" :out="!included" data-page-chip @toggle="toggle" />
+      </div>
       <Textarea
         ref="box"
         v-model="draft"
         rows="1"
-        class="max-h-[12.5rem] min-h-0 resize-none border-0 bg-transparent px-3.5 py-3 font-sans shadow-none focus-visible:border-0 focus-visible:ring-0"
-        :class="props.size === 'full' ? 'text-sm' : 'text-xs'"
+        class="max-h-[12.875rem] min-h-0 resize-none border-0 bg-transparent px-3.5 py-3 font-sans text-sm shadow-none focus-visible:border-0 focus-visible:ring-0"
         :placeholder="quota?.left === 0 ? `The realm assistant is back at ${quota.reset}` : pendingQuestion ? 'Answer the assistant' : 'Ask about your data'"
         aria-label="Message"
         @keydown="onKeydown"
       />
-      <div class="flex items-center justify-end gap-1 px-2 pb-2">
-        <AssistantSettings :raised="props.raised">
+      <div class="flex items-center gap-2 px-2 pb-2">
+        <AssistantSettings align="start" :raised="props.raised">
           <Button
             variant="ghost"
-            :size="props.size === 'full' ? 'sm' : 'icon-sm'"
-            class="text-muted-foreground"
-            aria-label="Chat settings"
+            size="sm"
+            class="min-w-0 shrink px-2 text-muted-foreground"
+            :aria-label="`Chat settings, ${model || 'no model'}`"
             title="Chat settings"
             @click="loadModels"
           >
-            <Settings2 class="size-4" /><template v-if="props.size === 'full'"> Settings</template>
+            <Settings2 class="size-4" /><span class="truncate">{{ model || 'Choose a model' }}</span>
           </Button>
         </AssistantSettings>
-        <Button size="icon-sm" aria-label="Send" title="Send" :disabled="!canSend" @click="submit">
+        <span
+          v-if="quota"
+          class="ml-auto whitespace-nowrap text-xs tabular-nums"
+          :class="quota.left === 0 ? 'text-status-warn' : 'text-muted-foreground'"
+        >{{ quota.left }} of {{ quota.limit }} left today</span>
+        <Button v-if="stops" variant="outline" size="sm" class="shrink-0" :class="quota ? '' : 'ml-auto'" @click="stop">
+          <Square class="size-3 fill-current" /> Stop
+        </Button>
+        <Button v-else size="icon-sm" class="shrink-0" :class="quota ? '' : 'ml-auto'" aria-label="Send" title="Send" :disabled="!canSend" @click="submit">
           <SendHorizontal class="size-4" />
         </Button>
       </div>
     </div>
-    <p
-      v-if="props.size === 'full' || quota"
-      class="flex items-center justify-between gap-3 px-1 text-xs text-muted-foreground"
-    >
-      <span
-        v-if="quota"
-        class="ml-auto inline-flex items-center gap-1.5 whitespace-nowrap tabular-nums"
-        :class="quota.left === 0 ? 'text-status-warn' : ''"
-      >
-        <Gauge class="size-3.5" aria-hidden="true" />{{ quota.left }} of {{ quota.limit }} left today
-      </span>
-    </p>
     <Dialog :open="unlockOpen" @update:open="(open: boolean) => (unlockOpen = open)">
       <DialogContent class="max-w-md">
         <DialogHeader>

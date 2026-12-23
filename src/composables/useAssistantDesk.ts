@@ -9,7 +9,7 @@ const bridge = shallowRef<DeskBridge | null>(null)
 const chatWindow = shallowRef<{ reveal: () => void } | null>(null)
 
 /** The element a person put into the chat with its assistant button; it goes with the next message. */
-const attached = shallowRef<{ layout: string; window: string; name: string; kind: string } | null>(null)
+const attached = shallowRef<{ layout: string; window: string; name: string; label: string } | null>(null)
 
 /** Registers the Desk for the life of the calling scope. */
 export function provideDeskBridge(next: DeskBridge): void {

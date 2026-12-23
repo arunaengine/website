@@ -51,6 +51,7 @@ import { useWorkflowRun } from '@/composables/useWorkflowRun'
 import { askNodes, useHostNodes } from '@/components/compute/starts/nodes'
 import { sessionEpoch } from '@/composables/aruna/state'
 import { useAruna } from '@/composables/useAruna'
+import { providePageContext } from '@/composables/usePageContext'
 import { ApiError } from '@/lib/api'
 import { getWorkflowRunSnapshot } from '@/lib/api/workflows'
 import type { WorkflowRunState, WorkflowTask } from '@/lib/api/workflows'
@@ -137,6 +138,7 @@ const state = computed(() => snapshot.value?.state ?? 'unknown')
 const active = computed(() => isActiveRun(state.value))
 const finished = computed(() => isFinishedRun(state.value))
 const title = computed(() => snapshot.value?.workflow_name || (snapshot.value ? `Run ${snapshot.value.run_id}` : 'Workflow run'))
+providePageContext(() => (snapshot.value ? { kind: 'workflow run', title: title.value, details: { 'run id': runId.value, state: state.value, node: node.value ?? '' } } : null))
 const nodes = computed(() => {
   const seen: string[] = []
   for (const step of snapshot.value?.steps ?? []) if (step.node_id && !seen.includes(step.node_id)) seen.push(step.node_id)
