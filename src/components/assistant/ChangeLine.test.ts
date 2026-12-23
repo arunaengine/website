@@ -67,12 +67,16 @@ describe('ChangeLine', () => {
     expect(content(element(root, (node) => 'data-note' in node.props))).toBe('Keep it')
   })
 
-  it('opens the call as it was sent', async () => {
-    const { root } = await show({ changes: ['Every day at 02:00 CET.'] })
+  it('opens the call as it was sent, or the changes a builder worded', async () => {
+    const { root } = await show({})
     expect(nodes(root).some((node) => 'data-raw' in node.props)).toBe(false)
-    expect(content(root)).not.toContain('02:00')
     await click(element(root, (node) => node.tag === 'button'))
     expect(nodes(root).some((node) => 'data-raw' in node.props)).toBe(true)
-    expect(content(root)).toContain('Every day at 02:00 CET.')
+
+    const worded = await show({ changes: ['Every day at 02:00 CET.'] })
+    expect(content(worded.root)).not.toContain('02:00')
+    await click(element(worded.root, (node) => node.tag === 'button'))
+    expect(content(worded.root)).toContain('Every day at 02:00 CET.')
+    expect(nodes(worded.root).some((node) => 'data-raw' in node.props)).toBe(false)
   })
 })

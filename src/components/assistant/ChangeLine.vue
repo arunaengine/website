@@ -1,7 +1,8 @@
 <script setup lang="ts">
 // One change in the conversation: what was done, what the person decided and the way to the result. A
 // change that waits holds its place here while its card stands above the message box; a failed one says
-// why and what helps. The words a person wrote in place of an approval stand below, on their side.
+// why and what helps. Opened, it shows the changes a builder worded, else the call as it was sent. The
+// words a person wrote in place of an approval stand below, on their side.
 import { computed, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { Ban, ChevronDown, CircleHelp } from '@lucide/vue'
@@ -53,7 +54,7 @@ const LINK = 'whitespace-nowrap font-medium text-primary hover:underline'
     <div class="flex items-start gap-2.5 text-[13px] leading-[18px]">
       <IconTile :icon="thingIcon(about.thing)" size="xs" :tone="failed ? 'failed' : undefined" />
       <div class="flex min-h-7 min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1">
-        <button type="button" class="min-w-0 rounded-md text-left text-foreground [overflow-wrap:anywhere] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" :aria-expanded="open" title="The call as sent" @click="open = !open">
+        <button type="button" class="min-w-0 rounded-md text-left text-foreground [overflow-wrap:anywhere] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" :aria-expanded="open" :title="call.changes?.length ? 'What changed' : 'The call as sent'" @click="open = !open">
           {{ about.name ? `${words} ` : words }}<span v-if="about.name" class="font-medium">“{{ about.name }}</span><span class="whitespace-nowrap font-medium">{{ about.name ? '”' : '' }}<ChevronDown class="ml-1.5 inline size-3.5 align-[-2px] text-muted-foreground transition-transform" :class="open ? 'rotate-180' : ''" aria-hidden="true" /></span>
         </button>
         <Spinner v-if="running" :label="words" class="size-4" />
@@ -66,7 +67,7 @@ const LINK = 'whitespace-nowrap font-medium text-primary hover:underline'
     <p v-else-if="lost" class="pl-[38px] text-[13px] leading-[18px] text-muted-foreground">The answer ended while it ran. Check the result before asking again.</p>
     <template v-if="open">
       <ul v-if="call.changes?.length" class="space-y-1 pl-[38px] text-[13px] leading-[18px] text-foreground"><li v-for="(change, index) in call.changes" :key="index" class="[overflow-wrap:anywhere]">{{ change }}</li></ul>
-      <ToolCallCard :call="call" />
+      <ToolCallCard v-else :call="call" />
     </template>
     <p v-if="call.note" class="ml-auto w-fit max-w-[85%] whitespace-pre-wrap break-words rounded-2xl rounded-br-sm bg-chosen px-3.5 py-2 text-[1em] leading-relaxed text-foreground" data-note>{{ call.note }}</p>
   </div>
