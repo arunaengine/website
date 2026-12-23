@@ -26,6 +26,7 @@ const stubs = [
   '@/components/assistant/cards/DiffCard.vue',
   '@/components/assistant/cards/ActionsCard.vue',
   '@/components/assistant/cards/JobCard.vue',
+  '@/components/assistant/cards/ListCard.vue',
   '@/components/assistant/cards/ObjectCard.vue',
   '@/components/assistant/cards/StatsCard.vue',
   '@/components/assistant/cards/TableCard.vue',

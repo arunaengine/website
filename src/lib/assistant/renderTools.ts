@@ -8,13 +8,14 @@ import { ACTION_ROUTES, checkAction, type PortalAction } from './actions'
 import { cardNote } from './cardNote'
 import { cleanValue, failedWith, quoted } from './untrusted'
 import type { ContentPreview } from './contentPreview'
-import { THING_KINDS, thingRef, type ThingRef } from './thingLinks'
+import { THING_KINDS, thingKind, thingRef, type ThingRef } from './thingLinks'
 import type {
   ChartKind,
   ChartView,
   DatasetSummary,
   JobOutputRef,
   JobView,
+  ListItem,
   ObjectView,
   RenderView,
   TimelineEvent,
@@ -22,6 +23,7 @@ import type {
 } from './types'
 
 export const RENDER_TOOL_NAMES = [
+  'show_list',
   'show_table',
   'show_chart',
   'show_stats',
@@ -76,6 +78,12 @@ export interface RenderHost {
   loadPreview?: (ref: ArtifactRef) => Promise<ContentPreview | null>
   /** Reads one stored HTML file as text, so a figure inside it can be shown. */
   loadHtml: (ref: ArtifactRef) => Promise<string>
+}
+
+interface ListInput {
+  title: string
+  items: Array<{ kind?: string; id?: string; name?: string; facts?: unknown; state?: string; value?: unknown; section?: string }>
+  unit?: string
 }
 
 interface TableInput {
@@ -192,6 +200,8 @@ const MAX_EVENTS = 200
 const MAX_TEXT_CHARS = 20_000
 const MAX_DIFF_LINES = 300
 const MAX_ACTIONS = 8
+const MAX_FACTS = 4
+const MAX_FACT_CHARS = 160
 
 function schema<INPUT>(properties: Record<string, unknown>, required: string[]) {
   return jsonSchema<INPUT>({ type: 'object', properties, required } as JSONSchema7)
@@ -262,6 +272,25 @@ function chartView(input: ChartInput): ChartView | string {
   }
 }
 
+/** One row of a list, or null for one without a kind the portal knows or without a name. */
+function listItem(input: ListInput['items'][number]): ListItem | null {
+  const kind = thingKind(input?.kind)
+  const id = text(input?.id)
+  const name = cleanValue(text(input?.name) || id, MAX_FACT_CHARS)
+  if (!kind || !name) return null
+  const facts = strings(Array.isArray(input.facts) ? input.facts : [input.facts ?? '']).map((fact) => cleanValue(fact, MAX_FACT_CHARS)).filter(Boolean).slice(0, MAX_FACTS)
+  const value = typeof input.value === 'number' && Number.isFinite(input.value) ? input.value : cleanValue(text(input.value), 24)
+  return {
+    kind,
+    ...(thingRef({ kind, id }) ? { id } : {}),
+    name,
+    facts,
+    ...(text(input.state) ? { state: cleanValue(text(input.state), 40) } : {}),
+    ...(value !== '' ? { value } : {}),
+    ...(text(input.section) ? { section: cleanValue(text(input.section), MAX_AXIS_CHARS) } : {}),
+  }
+}
+
 /** The page behind each row of a table, for the rows about a thing the portal has a page for. */
 function rowLinks(links: unknown[] | undefined, count: number): { links?: Array<ThingRef | null> } {
   if (!Array.isArray(links)) return {}
@@ -278,6 +307,40 @@ function crateTitle(crate: unknown): string {
 
 export function renderTools(host: RenderHost): ToolSet {
   return {
+    show_list: tool({
+      description:
+        'Shows things of this portal as rows, each with its icon and a link to its page. Use it whenever an answer names '
+        + `more than two things instead of bullets. Each item has a kind (${THING_KINDS.join(', ')}), its id (a file, folder or notebook as `
+        + 'bucket/path; leave the id out when no tool gave one), its name and up to four short facts, such as "27 files" or "Changed '
+        + '2026-03-14T09:00:00Z"; the portal writes the times in its own words. Pass a run state in state and never in the '
+        + 'facts. Pass one figure per row as value where it matters, with the unit of all of them in unit, such as bytes or files. '
+        + 'section puts items under a heading, such as their group; keep the items of a section together. Compare several numbers '
+        + 'per row with show_table instead.',
+      inputSchema: schema<ListInput>({
+        title: STRING,
+        items: {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: { kind: { type: 'string', enum: [...THING_KINDS] }, id: STRING, name: STRING, facts: STRINGS, state: STRING, value: { type: ['number', 'string'] }, section: STRING },
+            required: ['kind', 'name'],
+          },
+        },
+        unit: STRING,
+      }, ['title', 'items']),
+      execute: (input, { toolCallId }) => {
+        const given = Array.isArray(input.items) ? input.items : []
+        const items = given.map(listItem).filter((item): item is ListItem => item !== null)
+        if (!items.length) return { error: `A list needs items with a name and one of these kinds: ${THING_KINDS.join(', ')}.` }
+        const shown = items.slice(0, MAX_ROWS)
+        const unit = text(input.unit).slice(0, MAX_AXIS_CHARS)
+        const view: RenderView = { kind: 'list', title: text(input.title) || 'List', items: shown, ...(unit ? { unit } : {}) }
+        host.keep(toolCallId, view)
+        const left = given.length - shown.length
+        return { shown: true, card: cardNote(view), items: shown.length, ...(left ? { left_out: left } : {}) }
+      },
+    }),
+
     show_table: tool({
       description:
         'Shows a table in the conversation that is sorted, searched and paged by the person. Use it for any tabular '

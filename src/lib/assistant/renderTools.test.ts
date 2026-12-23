@@ -45,6 +45,52 @@ describe('show_table', () => {
   })
 })
 
+describe('show_list', () => {
+  it('keeps the kind, id, name, facts, state and figure of each thing', async () => {
+    const { tools, kept } = harness()
+    const output = await runTool(tools.show_list, {
+      title: 'Your buckets',
+      unit: 'bytes',
+      items: [
+        { kind: 'bucket', id: 'raw', name: 'raw', facts: ['27 files'], value: 2048, section: 'Plants' },
+        { kind: 'object', id: 'raw/a.txt', name: 'a.txt' },
+        { kind: 'run', name: 'Somewhere else', state: 'failed', facts: 'Sent yesterday' },
+      ],
+    }, 'call-3') as { card: string }
+
+    expect(output).toEqual({ shown: true, card: expect.any(String), items: 3 })
+    expect(output.card).toContain('list "Your buckets" of 3 entries with their facts: "raw", "a.txt", "Somewhere else"')
+    expect(kept).toEqual([['call-3', {
+      kind: 'list',
+      title: 'Your buckets',
+      unit: 'bytes',
+      items: [
+        { kind: 'bucket', id: 'raw', name: 'raw', facts: ['27 files'], value: 2048, section: 'Plants' },
+        { kind: 'file', id: 'raw/a.txt', name: 'a.txt', facts: [] },
+        { kind: 'run', name: 'Somewhere else', facts: ['Sent yesterday'], state: 'failed' },
+      ],
+    }]])
+  })
+
+  it('leaves out what the portal has no kind for, and draws nothing when nothing is left', async () => {
+    const { tools, kept } = harness()
+    const output = await runTool(tools.show_list, { title: 'x', items: [{ kind: 'dataset', name: 'A' }, { kind: 'button', name: 'Approve' }, { kind: 'bucket' }, null] })
+    expect(output).toMatchObject({ items: 1, left_out: 3 })
+    expect(await runTool(tools.show_list, { title: 'x', items: [{ kind: 'button', name: 'Approve' }] })).toMatchObject({ error: expect.stringContaining('one of these kinds: dataset') })
+    expect(kept).toHaveLength(1)
+  })
+
+  it('bounds names and facts to one line', async () => {
+    const { tools, kept } = harness()
+    await runTool(tools.show_list, { title: 'x', items: [{ kind: 'dataset', id: 'a\nb', name: `Line\n${'x'.repeat(900)}`, facts: ['1', '2', '3', '4', '5'] }] })
+    const [item] = (kept[0]![1] as { items: Array<{ id?: string; name: string; facts: string[] }> }).items
+    expect(item).not.toHaveProperty('id')
+    expect(item!.name.length).toBeLessThanOrEqual(160)
+    expect(item!.name).not.toContain('\n')
+    expect(item!.facts).toEqual(['1', '2', '3', '4'])
+  })
+})
+
 describe('show_chart', () => {
   it('names unnamed series and trims values to the labels', async () => {
     const { tools, kept } = harness()

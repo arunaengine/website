@@ -6,6 +6,7 @@ import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import ActionsCard from '@/components/assistant/cards/ActionsCard.vue'
 import ArtifactCard from '@/components/assistant/cards/ArtifactCard.vue'
 import JobCard from '@/components/assistant/cards/JobCard.vue'
+import ListCard from '@/components/assistant/cards/ListCard.vue'
 import ChartCard from '@/components/assistant/cards/ChartCard.vue'
 import CodeCard from '@/components/assistant/cards/CodeCard.vue'
 import CrateCard from '@/components/assistant/cards/CrateCard.vue'
@@ -194,7 +195,8 @@ onUnmounted(() => listening?.removeEventListener('scroll', measure))
               </span>
             </p>
             <template v-for="call in shownCards(message)" :key="call.id">
-              <TableCard v-if="call.view?.kind === 'table'" v-bind="call.view" />
+              <ListCard v-if="call.view?.kind === 'list'" :view="call.view" />
+              <TableCard v-else-if="call.view?.kind === 'table'" v-bind="call.view" />
               <ChartCard v-else-if="call.view?.kind === 'chart'" v-bind="call.view" />
               <StatsCard v-else-if="call.view?.kind === 'stats'" v-bind="call.view" />
               <CrateCard

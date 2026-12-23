@@ -2,7 +2,7 @@
 import type { PreviewKind } from '@/composables/useObjectPreview'
 import type { MessageSource } from '@/lib/assistant/citations'
 import type { ContentPreview } from '@/lib/assistant/contentPreview'
-import type { ThingRef } from '@/lib/assistant/thingLinks'
+import type { ThingKind, ThingRef } from '@/lib/assistant/thingLinks'
 import type { PortalAction } from '@/lib/assistant/actions'
 import type { ChartKind, ChartSeries } from '@/lib/charts/scene'
 
@@ -178,9 +178,32 @@ export interface TableView {
   links?: Array<ThingRef | null>
 }
 
+/** One thing of a list: its page, its name, a few facts and, where one matters, a state and a figure. */
+export interface ListItem {
+  kind: ThingKind
+  /** Left out for a thing without a page, such as a run of someone else. */
+  id?: string
+  name: string
+  facts: string[]
+  state?: string
+  value?: string | number
+  /** The heading it stands under, such as the group that owns it. */
+  section?: string
+}
+
+/** Several things of the portal as rows; the portal makes their links, icons and pills. */
+export interface ListView {
+  kind: 'list'
+  title: string
+  items: ListItem[]
+  /** What the figures at the right are, such as bytes. */
+  unit?: string
+}
+
 /** What a render tool asked the conversation to show; kept beside the call. */
 export type RenderView =
   | TableView
+  | ListView
   | ChartView
   | { kind: 'stats'; title: string; scope?: string; items: Array<{ label: string; value: string; hint?: string }> }
   | { kind: 'crate'; title: string; documentId?: string; crate: unknown; summary?: DatasetSummary }

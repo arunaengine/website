@@ -4,6 +4,7 @@ import { formatBytes, formatDate, formatDateTime } from '@/lib/utils'
 import { firstLines } from './textLines'
 import { datasetCard, inputsText, outputsText, runCard, runSettled, sizeRow, type RunCard } from './crateCard'
 import { jobTiming, outputSummary } from './jobLive'
+import { countOf } from './thingLooks'
 import type { DatasetSummary, RenderView } from './types'
 import { quoted } from './untrusted'
 
@@ -57,6 +58,8 @@ function datasetFacts(title: string, crate: unknown, summary?: DatasetSummary): 
 
 function facts(view: RenderView): string {
   switch (view.kind) {
+    case 'list':
+      return `list ${q(view.title)} of ${countOf(view.items.map((item) => item.kind))} with their facts: ${list(view.items.map((item) => item.name))}`
     case 'table':
       return `table ${q(view.title)}, ${plural(view.rows.length, 'row')} of ${list(view.columns)}`
     case 'chart':
