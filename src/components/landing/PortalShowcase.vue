@@ -148,7 +148,7 @@ defineExpose({ select })
           <component :is="tab.view" :play="plays[tab.id]!" />
         </div>
       </div>
-      <p class="example">Example data in the Aruna portal. <a href="https://v3.aruna-engine.org/app">Try it in the NFDI realm</a></p>
+      <p class="example">Example data in the Aruna portal. <a class="link" href="https://v3.aruna-engine.org/app">Try it in the NFDI realm</a></p>
     </div>
   </section>
 </template>
