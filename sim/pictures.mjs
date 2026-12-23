@@ -64,7 +64,11 @@ const pictures = {
     await open('/app/groups', 700)
     await main.getByText('Soil microbiome', { exact: true }).first().click()
   },
-  'data-browser': () => open('/app/buckets/soil-microbiome-raw', 640),
+  'data-browser': async () => {
+    await open('/app/buckets/soil-microbiome-raw', 640)
+    // The counts beside the names come last.
+    if (!phone) await main.getByText(/^\d+\sfiles$/).nth(1).waitFor()
+  },
   'dataset-editor': async () => {
     await openDataset(700)
     await open(`${new URL(page.url()).pathname}/edit`, 700)
@@ -120,7 +124,7 @@ const pictures = {
   },
   'assistant-chat': async () => {
     await open('/app/assistant', 760, 844)
-    await page.getByRole('textbox', { name: 'Message' }).fill('What is in my group?')
+    await page.getByRole('textbox', { name: 'Message' }).fill('Show the largest buckets')
     await page.getByRole('button', { name: 'Send' }).click()
     await page.getByRole('button', { name: 'Send' }).waitFor()
     await page.waitForTimeout(3000)
