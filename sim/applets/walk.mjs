@@ -150,9 +150,9 @@ try {
     const { page } = lena
     await visit(lena, '/app/compute?tab=applets', 'list')
     const names = await rowNames(page)
-    step('member sees the applets in use, ordered by name', names.length === 7 && !names.includes('Field survey 2025') && names.join() === [...names].sort((a, b) => a.localeCompare(b)).join(), names.join(', '))
+    step('member sees the applets in use, ordered by name', names.length === 8 && !names.includes('Field survey 2025') && names.join() === [...names].sort((a, b) => a.localeCompare(b)).join(), names.join(', '))
     const chips = await text(page.locator('[data-applets-chips]'))
-    step('member sees the chips with In use chosen and counts', /In use\s*7/.test(chips) && (await page.getByRole('button', { name: /In use/ }).getAttribute('aria-pressed')) === 'true', chips)
+    step('member sees the chips with In use chosen and counts', /In use\s*8/.test(chips) && (await page.getByRole('button', { name: /In use/ }).getAttribute('aria-pressed')) === 'true', chips)
     await page.locator('[data-applets-search]').fill('leaf')
     step('member finds an applet by search', (await rowNames(page)).join() === 'Leaf image upload')
     await page.locator('[data-applets-search]').fill('')
@@ -294,7 +294,7 @@ try {
 
   // ── A node that does not answer stays unknown ─────────────────────────────
   await attempt('a node taken offline shows as not read', async () => {
-    const intake = (await api(jonasToken, `/applets?group_id=${soil}`, { node: 'n2' })).body?.items?.[0]
+    const intake = (await api(jonasToken, `/applets?group_id=${soil}`, { node: 'n2' })).body?.items?.find((entry) => entry.name === 'Soil sample intake')
     await sim('offline', 'n2')
     await visit(jonas, '/app/compute?tab=applets', 'offline')
     const words = await text(page.locator('main'))
