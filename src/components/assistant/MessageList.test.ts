@@ -114,6 +114,36 @@ describe('MessageList', () => {
     expect(seen).toEqual([{ top: 1000 }])
   })
 
+  it('keeps the newest question at the top of a long answer, until the reader reads on', async () => {
+    const calls = ref<ToolCallView[]>([])
+    const Host = defineComponent(() => () => h(MessageList, { messages: [messages[0]!, { ...messages[1]!, calls: calls.value }], working: true }))
+    const { root } = await mountApp(Host)
+    const node = scroller(root)
+    const seen = jumps(node)
+    // The question stands 300 px down the list, whatever the list shows now.
+    Object.assign(node, {
+      getBoundingClientRect: () => ({ top: 0 }),
+      querySelectorAll: () => [{ getBoundingClientRect: () => ({ top: 300 - (node as unknown as { scrollTop: number }).scrollTop }) }],
+    })
+    const step = async (top: number, view?: ToolCallView['view']) => {
+      await scrollTo(node, top)
+      seen.length = 0
+      calls.value = [...calls.value, { id: `c-${calls.value.length}`, name: 'show_chart', input: {}, state: 'done', view }]
+      await flush()
+      return seen.map((jump) => jump.top)
+    }
+
+    expect(await step(600 - 312)).toEqual([])
+    Object.assign(node, { clientHeight: 700 })
+    await scrollTo(node, 200, 500)
+    seen.length = 0
+    calls.value = [...calls.value, { id: 'd', name: 'show_chart', input: {}, state: 'done' }]
+    await flush()
+    expect(seen).toEqual([{ top: 288 }])
+    expect(await step(600)).toEqual([1000])
+    expect(await step(600, { kind: 'question', title: 'Which?', answers: [], free: true })).toEqual([1000])
+  })
+
   it('shows a model change as a small centred row, not a bubble', async () => {
     const { root } = await mountApp(MessageList, {
       props: {

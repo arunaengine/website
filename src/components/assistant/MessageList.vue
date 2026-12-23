@@ -57,9 +57,28 @@ function distanceToEnd(): number {
   return element ? element.scrollHeight - element.scrollTop - element.clientHeight : 0
 }
 
-function toEnd() {
+function scrollTo(top: number) {
   const element = scroller.value
-  if (element && typeof element.scrollTo === 'function') element.scrollTo({ top: element.scrollHeight })
+  if (element && typeof element.scrollTo === 'function') element.scrollTo({ top })
+}
+
+/** Where the newest message of the person stands at the top; a longer answer is read from its start. */
+function askedTop(): number {
+  const element = scroller.value
+  const asked = element && typeof element.querySelectorAll === 'function' ? [...element.querySelectorAll<HTMLElement>('[data-asked]')].at(-1) : undefined
+  return element && asked ? asked.getBoundingClientRect().top - element.getBoundingClientRect().top + element.scrollTop - 12 : Infinity
+}
+
+// An open question of the assistant stands at the end and waits, so it is brought into view.
+const asking = computed(() => (props.messages.at(-1)?.calls ?? []).some((call) => call.view?.kind === 'question' && !call.view.answer))
+
+function toNewest(force: boolean) {
+  const element = scroller.value
+  if (!element) return
+  const top = askedTop()
+  // Who read on past the start of the answer keeps following its end.
+  const past = !force && element.scrollTop > top + 4
+  scrollTo(asking.value || past ? element.scrollHeight : Math.min(top, element.scrollHeight))
 }
 
 // Follow the newest turn, but leave a reader who scrolled up where they are.
@@ -68,9 +87,14 @@ function toEnd() {
 function follow(force: boolean) {
   const near = distanceToEnd() < END_GAP
   void nextTick(() => {
-    if (force || near) toEnd()
+    if (force || near) toNewest(force)
     measure()
   })
+}
+
+function toEnd() {
+  scrollTo(scroller.value?.scrollHeight ?? 0)
+  measure()
 }
 
 // An unmeasurable list counts as read to the end, so the button stays away.
@@ -85,7 +109,7 @@ function callsKey(): string {
   return calls.map((call) => `${call.id}:${call.state}:${call.view ? 'card' : ''}`).join('|')
 }
 
-// A new turn or another chat jumps to the end; streamed text only follows on.
+// A new turn or another chat shows the newest question and its answer; streamed text only follows on.
 watch(() => `${props.messages.length}:${props.messages.at(-1)?.id ?? ''}`, () => follow(true))
 watch(() => props.messages.at(-1)?.text ?? '', () => follow(false))
 watch(() => props.messages.at(-1)?.error ?? '', () => follow(false))
@@ -102,7 +126,7 @@ onMounted(() => {
   // So does what grows late in an answer under way, such as a card that read its data.
   const inner = listening.firstElementChild
   resized = new ResizeObserver((entries) => {
-    if (atEnd.value && (props.working || entries.some((entry) => entry.target === listening))) toEnd()
+    if (atEnd.value && (props.working || entries.some((entry) => entry.target === listening))) toNewest(false)
     else measure()
   })
   resized.observe(listening)
@@ -159,11 +183,12 @@ onUnmounted(() => {
     <button
       v-if="!atEnd"
       type="button"
-      class="absolute inset-x-0 bottom-3 mx-auto flex w-fit items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-xs text-foreground shadow-md hover:bg-muted"
-      @click="follow(true)"
+      class="absolute inset-x-0 bottom-2 mx-auto grid size-8 place-items-center rounded-full border border-border bg-card text-foreground shadow-md hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring max-md:size-10"
+      title="Scroll to the end"
+      @click="toEnd"
     >
-      <ArrowDown class="size-3.5 shrink-0" aria-hidden="true" />
-      Scroll to the end
+      <ArrowDown class="size-4" aria-hidden="true" />
+      <span class="sr-only">Scroll to the end</span>
     </button>
   </div>
 </template>
