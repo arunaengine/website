@@ -132,7 +132,7 @@ async function asReader(session) {
     if (!(await absent(page.getByText('Delete bucket')))) return false
     await page.getByRole('tab', { name: 'Sources and transfers' }).click()
     await session.settle()
-    return absent(main(session).getByRole('button', { name: /^Add$/ }))
+    return absent(main(session).getByRole('button', { name: /^Add\b/ }))
   })
   await act(session, label, 'finds no New bucket in Data', async () => {
     await open(session, '/app/buckets')
