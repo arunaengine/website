@@ -14,7 +14,7 @@ defineProps<{ files: readonly ApprovalFile[]; whole?: boolean }>()
       <span v-if="whole" class="min-w-0 text-foreground [overflow-wrap:anywhere]">{{ file.name }}<span v-if="file.hint" class="block text-muted-foreground">{{ file.hint }}</span></span>
       <template v-else>
         <span class="min-w-0 truncate text-foreground">{{ file.name }}</span>
-        <span v-if="file.hint" class="min-w-0 shrink-[99] truncate text-muted-foreground">{{ file.hint }}</span>
+        <span v-if="file.hint" class="min-w-0 flex-1 basis-0 truncate text-muted-foreground">{{ file.hint }}</span>
       </template>
       <span v-if="file.size" class="ml-auto shrink-0 whitespace-nowrap pl-2 tabular-nums text-muted-foreground">{{ file.size }}</span>
     </li>

@@ -158,7 +158,7 @@ onBeforeUnmount(() => {
 
     <template v-if="floating">
       <span v-for="edge in EDGES" :key="edge" :class="['window-edge', `window-edge-${edge}`]" :data-edge="edge" aria-hidden="true" @pointerdown.prevent="(event: PointerEvent) => pull(event, edge)" />
-      <span class="pointer-events-none absolute left-1 top-1 size-2 rounded-tl-[3px] border-l-[1.5px] border-t-[1.5px] border-foreground/30" aria-hidden="true" />
+      <span class="pointer-events-none absolute left-1.5 top-1.5 size-2 rounded-tl-[6px] border-l-[1.5px] border-t-[1.5px] border-foreground/30" aria-hidden="true" />
     </template>
     <div
       v-else-if="docked"

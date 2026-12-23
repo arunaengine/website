@@ -61,7 +61,7 @@ function keepOpen(event: Event) {
               <TooltipContent
                 side="top"
                 :side-offset="6"
-                class="z-50 rounded-md border border-border bg-popover px-2 py-1 text-xs text-popover-foreground shadow-md data-[state=open]:animate-in data-[state=open]:fade-in-0"
+                class="z-[var(--z-assistant-modal)] rounded-md border border-border bg-popover px-2 py-1 text-xs text-popover-foreground shadow-md data-[state=open]:animate-in data-[state=open]:fade-in-0"
               >
                 {{ tooltip }}
               </TooltipContent>

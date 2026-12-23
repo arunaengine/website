@@ -116,7 +116,7 @@
 
     /* What floats over the page, from the bottom up: modals and sheets, the
        assistant panel above them so a dialog never buries it, and a dialog the
-       assistant itself opens above that panel. Used as z-[var(--z-modal)]. */
+       assistant itself opens above that panel, as is every tooltip. Used as z-[var(--z-modal)]. */
     --z-modal: 50;
     --z-assistant: 60;
     --z-assistant-modal: 70;
