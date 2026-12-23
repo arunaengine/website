@@ -439,14 +439,13 @@ const FOOT = 'flex min-h-14 items-center gap-3 border-t border-border-subtle px-
                   {{ row.entry.bucket }}
                 </RouterLink>
                 <BucketJobLabel v-if="row.entry.job" :job="row.entry.job" />
-                <span class="block basis-full type-secondary max-sm:hidden">Node: {{ hereName }}</span>
+                <span class="block basis-full type-secondary">Node: {{ hereName }}</span>
               </span>
               <ArrowRight :class="ARROW" aria-label="Stored in" />
               <span class="font-mono text-xs [overflow-wrap:anywhere]" :class="END">{{ bucketPlace(row.entry) }}</span>
               <span :class="NOTES">
                 <span class="truncate text-muted-foreground"><span class="sm:hidden">Names: </span>Automatic</span>
                 <span class="text-muted-foreground" title="Not linked for syncing">No sync</span>
-                <span class="text-muted-foreground sm:hidden">Node: {{ hereName }}</span>
               </span>
               <span class="max-sm:hidden" />
             </div>
@@ -463,7 +462,7 @@ const FOOT = 'flex min-h-14 items-center gap-3 border-t border-border-subtle px-
                   {{ row.link.key_prefix ? `${row.link.bucket}/${row.link.key_prefix}` : row.link.bucket }}
                 </RouterLink>
                 <BucketJobLabel v-if="row.entry?.job" :job="row.entry.job" />
-                <span class="block basis-full type-secondary" :class="canAdmin ? 'max-sm:hidden' : ''">Node: {{ hereName }}</span>
+                <span class="block basis-full type-secondary">Node: {{ hereName }}</span>
               </span>
               <ArrowLeftRight :class="ARROW" aria-label="Synced with" />
               <span class="font-mono text-xs [overflow-wrap:anywhere]" :class="END">{{ place(row.link) }}</span>

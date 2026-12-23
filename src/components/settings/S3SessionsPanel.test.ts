@@ -168,9 +168,11 @@ describe('S3SessionsPanel', () => {
     await vi.waitFor(() => expect(content(root)).toContain('AK1'))
     const text = content(root)
 
-    expect(text).toMatch(/LONG1\s*Expires in 1\u00a0day\s*Genomics\s*Giessen main\s*Key/)
-    expect(text).toMatch(/AK1\s*Expires in 1\u00a0hour\s*Genomics\s*Giessen main\s*Temporary/)
-    // A phone row names the key and its end; the key opens its group, node and kind.
+    expect(text).toMatch(/LONG1\s*Key\s*Expires in 1\u00a0day\s*Genomics\s*Giessen main\s*Key/)
+    expect(text).toMatch(/AK1\s*Temporary\s*Expires in 1\u00a0hour\s*Genomics\s*Giessen main\s*Temporary/)
+    // Both keys share group and node, so a phone names them once above the rows.
+    expect(content(nodes(root).find((node) => node.props['data-shared-place'] !== undefined)!)).toMatch(/Group: Genomics\s*Node: Giessen main/)
+    // A phone row names the key, its kind and its end; the key opens the rest.
     await click(nodes(root).find((node) => node.props['aria-label'] === 'Details of AK1')!)
     expect(content(nodes(root).find((node) => node.tag === 'dialog')!)).toMatch(/Genomics.*Temporary/)
     // A long-lived key is revoked only once the confirmation is accepted.
@@ -221,7 +223,7 @@ describe('S3SessionsPanel', () => {
     const { root } = await mountApp(S3SessionsPanel)
     await flush()
 
-    expect(content(root)).toMatch(/FAR1\s*Expires in 1\u00a0day\s*Genomics\s*Marburg storage\s*Key/)
+    expect(content(root)).toMatch(/FAR1\s*Key\s*Expires in 1\u00a0day\s*Genomics\s*Marburg storage\s*Key/)
     expect(content(root)).toContain('Frankfurt compute did not answer. Your keys there are unknown.')
     await click(button(root, 'Revoke'))
     await click(button(root, 'Confirm revoke'))

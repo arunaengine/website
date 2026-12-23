@@ -135,6 +135,9 @@ const allRows = computed<KeyRow[]>(() => [
 const page = ref(1)
 const pageSize = ref(10)
 const rows = computed(() => allRows.value.slice((page.value - 1) * pageSize.value, page.value * pageSize.value))
+// On a phone the group and the node stand once above the keys that all share them.
+const common = (of: (row: KeyRow) => string) => (new Set(allRows.value.map(of)).size === 1 ? of(allRows.value[0]!) : '')
+const shared = computed(() => ({ group: common((row) => row.group), node: common((row) => row.node.label) }))
 // Names given to keys in this app; the node keeps none. Read again whenever the rows change.
 const names = computed(() => {
   void allRows.value
@@ -224,6 +227,9 @@ async function revoke(row: KeyRow) {
       <ListSkeleton v-if="!rows.length && (loading || !remote.loaded.value)" bare :rows="2" label="Loading keys" />
       <EmptyState v-else-if="!rows.length" compact bare :icon="KeyRound" :title="remote.failed.value.length ? 'No keys on the nodes that answered' : 'No keys'" />
       <div v-else class="relative min-w-0 overflow-x-auto">
+        <p v-if="shared.group || shared.node" class="flex flex-wrap gap-x-3 border-b border-border-subtle px-5 py-2 type-secondary sm:hidden" data-shared-place>
+          <span v-if="shared.group">Group: {{ shared.group }}</span><span v-if="shared.node">Node: {{ shared.node }}</span>
+        </p>
         <table class="data-table sm:min-w-max">
           <thead class="max-sm:hidden">
             <tr>
@@ -245,8 +251,9 @@ async function revoke(row: KeyRow) {
                       <template v-if="row.kind === 'Key' && names[row.id]">{{ names[row.id] }}<span class="block font-mono text-muted-foreground">{{ truncateMiddle(row.id, 6, 4) }}</span></template>
                       <span v-else class="break-all font-mono">{{ row.id }}</span>
                     </span>
-                    <button type="button" class="block max-w-full break-all text-left text-primary sm:hidden" :class="keyName(row) ? '' : 'font-mono text-xs leading-5'" :aria-label="`Details of ${keyName(row) ?? row.id}`" @click="detailsOf = row">{{ keyName(row) ?? row.id }}</button>
-                    <span class="type-secondary sm:hidden" :class="expired(row.expires) ? 'text-destructive' : ''">{{ endOf(row) }}</span>
+                    <button type="button" class="block max-w-full break-all text-left font-medium text-foreground hover:underline sm:hidden" :class="keyName(row) ? '' : 'font-mono text-xs leading-5'" :aria-label="`Details of ${keyName(row) ?? row.id}`" @click="detailsOf = row">{{ keyName(row) ?? row.id }}</button>
+                    <span class="flex flex-wrap gap-x-3 type-secondary sm:hidden"><span>{{ row.kind }}</span><span :class="expired(row.expires) ? 'text-destructive' : ''">{{ endOf(row) }}</span></span>
+                    <span class="flex flex-wrap gap-x-3 type-secondary empty:hidden sm:hidden"><span v-if="!shared.group">Group: {{ row.group }}</span><span v-if="!shared.node">Node: {{ row.node.label }}</span></span>
                   </span>
                 </span>
               </td>

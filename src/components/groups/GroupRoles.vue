@@ -165,6 +165,8 @@ const assigned = (role: ApiRole) => (role.public ? 'Everyone' : role.assigned_us
 const capital = (word: string) => word.charAt(0).toUpperCase() + word.slice(1)
 // A phone names the scopes once above the list; each role has its levels below them in the same columns.
 const phoneScopes = computed(() => scopes.value.filter((scope) => scope.label !== 'group-wide access' || scopes.value.length === 1))
+/** The access to the whole group, on phones in a line of its own above the scopes. */
+const wholeScope = computed(() => scopes.value.find((scope) => !phoneScopes.value.includes(scope)) ?? null)
 const phoneGrid = computed(() => ({ gridTemplateColumns: phoneScopes.value.map((_, index) => `minmax(0, ${index ? 1 : 1.5}fr)`).join(' ') }))
 const levelOf = (role: ApiRole, paths: string[]) => capital(cellLevel(role, paths) ?? overall(role) ?? 'none')
 
@@ -222,6 +224,7 @@ const actionsFor = (role: ApiRole): MenuAction[] => [
                     <span v-else-if="canManage && BUILTIN_NAMES.includes(role.name)" class="type-secondary font-normal" title="You can delete built-in roles. Their rules are fixed.">Built-in</span>
                     <span class="type-secondary font-normal sm:hidden">Assigned: <span class="text-foreground">{{ assigned(role) }}</span></span>
                   </span>
+                  <span v-if="wholeScope" class="block font-normal type-secondary sm:hidden">{{ capital(wholeScope.label) }}: <span :class="levelOf(role, wholeScope.paths) === 'None' ? '' : 'text-foreground'">{{ levelOf(role, wholeScope.paths) }}</span></span>
                   <span v-if="phoneScopes.length" class="mt-0.5 grid gap-x-3 font-normal type-secondary sm:hidden" :style="phoneGrid">
                     <span v-for="scope in phoneScopes" :key="scope.label" :class="levelOf(role, scope.paths) === 'None' ? '' : 'text-foreground'">{{ levelOf(role, scope.paths) }}</span>
                   </span>
