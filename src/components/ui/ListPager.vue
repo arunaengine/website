@@ -7,7 +7,8 @@ import { formatCount } from '@/lib/formatCount'
 
 // `partial`: a node did not answer, so the list holds the rows read and the whole number is not known.
 // `more`: there is a next page, but the node does not say how many rows there are.
-const props = defineProps<{ page: number; pageSize: number; total: number; partial?: boolean; more?: boolean }>()
+// `compact`: a narrow card keeps the range and the pages; `raised`: inside the assistant or its dialogs.
+const props = defineProps<{ page: number; pageSize: number; total: number; partial?: boolean; more?: boolean; compact?: boolean; raised?: boolean }>()
 const emit = defineEmits<{ (e: 'update:page', value: number): void; (e: 'update:pageSize', value: number): void }>()
 
 // A list may start with a size of its own, such as five rows on a phone.
@@ -25,12 +26,13 @@ const range = computed(() => {
   <div data-pager class="flex flex-wrap items-center justify-between gap-3 px-5 py-2 text-xs text-muted-foreground">
     <span class="tabular-nums">{{ range }}</span>
     <div class="flex flex-wrap items-center gap-2 max-sm:contents">
-      <span class="max-sm:hidden">Rows per page</span>
-      <span class="flex items-center gap-2">
+      <span v-if="!compact" class="max-sm:hidden">Rows per page</span>
+      <span v-if="!compact" class="flex items-center gap-2">
         <Select
           :model-value="String(pageSize)"
           :options="sizes"
           aria-label="Rows per page"
+          :raised="raised"
           class="h-8 w-20 text-xs text-foreground max-sm:w-16"
           @update:model-value="(value: string) => { emit('update:pageSize', Number(value)); emit('update:page', 1) }"
         />
