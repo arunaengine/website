@@ -95,12 +95,12 @@ async function writer(session) {
   const compare = page.getByRole('dialog')
   step('comparing the draft with main counts the changed entities', await compare.getByText(/1 entity changed/).waitFor().then(() => true, () => false))
   await look(session, 'member-compare-draft')
-  await pick(page, 'Compare to', 'main (current version)')
-  await pick(page, 'Compare from', 'main (current version)')
+  await pick(page, 'Compare to', 'main')
+  await pick(page, 'Compare from', 'main')
   step('the same version on both sides says so', await shows(page, 'Both sides are the same version, so there is nothing to compare.'))
   await compare.getByRole('button', { name: 'Close' }).first().click()
 
-  await line(session, 'main (current version)')
+  await line(session, 'main')
   await page.getByRole('button', { name: 'New branch' }).click()
   await page.getByRole('dialog').getByRole('textbox').fill('draft/walk')
   await page.getByRole('dialog').getByRole('button', { name: 'Create' }).click()
@@ -109,7 +109,7 @@ async function writer(session) {
   step('a draft with nothing ahead offers no merge', await shows(page, 'Already merged') && (await page.getByRole('button', { name: 'Merge into current version' }).count()) === 0)
   await look(session, 'member-empty-draft')
 
-  await line(session, 'main (current version)')
+  await line(session, 'main')
   await page.locator('ol > li').first().getByRole('button', { name: /^Actions for / }).click()
   await page.getByRole('menuitem', { name: 'Create tag' }).click()
   await page.getByRole('dialog').getByRole('textbox').fill('walk-1')
@@ -119,7 +119,7 @@ async function writer(session) {
   await line(session, 'Tag walk-1')
   step('a tag shows its one version', await shows(page, 'names one version. Tags never move.'))
 
-  await line(session, 'main (current version)')
+  await line(session, 'main')
   const rows = page.locator('ol > li')
   await rows.last().getByRole('button', { name: /^Actions for / }).click()
   await page.getByRole('menuitem', { name: 'Compare with current version' }).click()
@@ -134,7 +134,7 @@ async function writer(session) {
   await merge.getByRole('button', { name: 'Merge', exact: true }).click()
   await session.settle()
   step('after the merge the page shows the current version', await shows(page, /Merged draft\/heat-stress into main\. The current version is now/)
-    && (await page.getByRole('combobox', { name: 'Branch or tag' }).innerText()).includes('main (current version)'))
+    && /(^|:\s*)main$/.test((await page.getByRole('combobox', { name: 'Branch or tag' }).innerText()).replace(/\s+/g, ' ').trim()))
   await look(session, 'member-merged')
 
   const kept = (text) => page.locator('li', { hasText: text })
