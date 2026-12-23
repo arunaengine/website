@@ -25,7 +25,7 @@ const LinkStub = defineComponent({
 const Note = compileClientComponent(new URL('./BucketLinkNote.vue', import.meta.url), {
   vue: VueRuntime,
   '@/components/ui/SectionHeading.vue': moduleDefault({ props: ['title'], render() { return [this.title, this.$slots.default?.(), this.$slots.actions?.()] } }),
-  'vue-router': { RouterLink: LinkStub },
+  'vue-router': { RouterLink: LinkStub, useRoute: () => ({ query: { group: 'g1' } }) },
   '@/composables/useLinkedStorage': LinkedStorage,
   '@/components/ui/Button.vue': moduleDefault(defineComponent((_, { slots }) => () => h('span', slots.default?.()))),
   '@/lib/bucketNaming': BucketNaming,
@@ -54,6 +54,18 @@ describe('bucket link note', () => {
     expect(text).toContain('Change')
     const to = JSON.parse(String(element(root, (node) => node.tag === 'a').props['data-to']))
     expect(to).toEqual({ name: 'group', params: { id: 'g1' }, query: { tab: 'storage', link: 'i1' } })
+  })
+
+  it('shows several S3 buckets as one place and leads to their list', async () => {
+    listBackendImports.mockResolvedValue(['', '-2'].map((end) => ({ ...LINK, import_id: `i${end}`, backend_prefix: `aruna-spire-reef${end}/` })))
+    const { root } = await mountApp(Note, { props: { bucket: 'reef', groupId: 'g1' } })
+    await flush()
+    const text = content(root)
+    expect(text.match(/Storage location/g)).toHaveLength(1)
+    expect(text).toContain('2 S3 buckets')
+    expect(text).not.toContain('aruna-spire-reef')
+    const list = element(root, (node) => node.tag === 'a' && content(node).includes('S3 buckets'))
+    expect(JSON.parse(String(list.props['data-to']))).toEqual({ query: { group: 'g1', tab: 'storage' } })
   })
 
   it('names the linked folder and where every other upload goes', async () => {

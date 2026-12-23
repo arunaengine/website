@@ -12,6 +12,8 @@ export interface LinkedStorage {
   /** The name of the storage and the folder in it. */
   storage: string
   place: string
+  /** The S3 buckets of a bucket linked as a whole; more than one once a limit was reached. */
+  stores: number
 }
 
 export function useLinkedStorage(bucket: Ref<string>, groupId: Ref<string | null>) {
@@ -36,12 +38,16 @@ export function useLinkedStorage(bucket: Ref<string>, groupId: Ref<string | null
       ])
       if (id !== generation) return
       const own = links.filter((link) => link.bucket === bucket.value)
-      lines.value = own.map((link) => {
+      // The S3 buckets of one bucket are one line, named by the newest.
+      const whole = own.filter((link) => !link.key_prefix)
+      const newest = whole.reduce<BackendImport | null>((best, link) => (best && best.import_id > link.import_id ? best : link), null)
+      lines.value = own.filter((link) => link.key_prefix || link === newest).map((link) => {
+        const stores = link.key_prefix ? 1 : whole.length
         const backend = listed.backends.find((entry) => entry.backend_id === link.backend_id)
-        if (!backend) return { link, storage: 'Your storage', place: link.backend_prefix }
+        if (!backend) return { link, storage: 'Your storage', place: link.backend_prefix, stores }
         const { bucket: store, folder } = splitPath(backend, link.backend_prefix)
         const path = folder.replace(/\/+$/, '')
-        return { link, storage: backend.name, place: path ? `${store}/${path}` : store }
+        return { link, storage: backend.name, place: path ? `${store}/${path}` : store, stores }
       })
       if (!own.length || own.some((link) => !link.key_prefix)) return
       const [rules, fallback] = await Promise.all([

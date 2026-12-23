@@ -32,6 +32,7 @@ import {
   type GroupRoutingResponse,
   type StorageBucket,
 } from '@/lib/api'
+import { limitsText } from '@/lib/bucketLimits'
 import { failedFiles, namingChoice, shownPattern, syncStatus } from '@/lib/bucketNaming'
 import { storeName } from '@/lib/linkedFolders'
 import { backendSchema } from '@/lib/storage'
@@ -260,21 +261,35 @@ async function moreBucketsPage() {
   }
 }
 
-type Row = { kind: 'link'; link: BackendImport; entry?: StorageBucket } | { kind: 'bucket'; entry: StorageBucket }
+/** `stores`: every S3 bucket of a bucket linked as a whole. `seen`: the link whose sync the row shows. */
+type Row = { kind: 'link'; link: BackendImport; stores: BackendImport[]; seen: BackendImport; entry?: StorageBucket } | { kind: 'bucket'; entry: StorageBucket }
+
+// A sync that runs comes first, then one with a problem, so none of them hides behind another.
+const SYNC_RANK = { error: 1, warn: 2, ok: 3, muted: 3 }
+const syncRank = (link: BackendImport) => (runActive(link.last_run) ? 0 : SYNC_RANK[syncStatus(link.last_run, link.schedule).tone])
+const storesOf = (link: BackendImport) => (link.key_prefix ? [link] : links.value.filter((other) => other.bucket === link.bucket && !other.key_prefix))
+function linkRow(link: BackendImport, entry?: StorageBucket): Row {
+  const stores = storesOf(link)
+  return { kind: 'link', link, stores, seen: stores.reduce((best, other) => (syncRank(other) < syncRank(best) ? other : best), link), entry }
+}
 
 /** The rows of a storage, or of Aruna storage for null: listed buckets, then links not listed. */
 function rowsOf(backendId: string | null): Row[] {
   const listed = firstBuckets.value ? [...firstBuckets.value, ...moreBuckets.value] : []
   const shown = new Set(listed.map((entry) => entry.import_id).filter(Boolean))
+  // The S3 buckets of one bucket are one row.
+  const whole = new Set(links.value.filter((link) => shown.has(link.import_id) && !link.key_prefix).map((link) => link.bucket))
   const rows: Row[] = []
   for (const entry of listed) {
     if (entry.backend_id !== backendId) continue
     const link = entry.import_id ? links.value.find((candidate) => candidate.import_id === entry.import_id) : undefined
-    rows.push(link ? { kind: 'link', link, entry } : { kind: 'bucket', entry })
+    rows.push(link ? linkRow(link, entry) : { kind: 'bucket', entry })
   }
   if (backendId === null) return rows
   for (const link of links.value) {
-    if (link.backend_id === backendId && !shown.has(link.import_id)) rows.push({ kind: 'link', link })
+    if (link.backend_id !== backendId || shown.has(link.import_id) || (!link.key_prefix && whole.has(link.bucket))) continue
+    if (!link.key_prefix) whole.add(link.bucket)
+    rows.push(linkRow(link))
   }
   return rows
 }
@@ -305,9 +320,9 @@ function place(link: BackendImport): string {
 }
 
 /** Where new buckets go on a storage, and how their files are named. */
-function newBucketsRow(backend: GroupBackendResponse): { where: string; names: string } {
+function newBucketsRow(backend: GroupBackendResponse): { where: string; names: string; limit?: string } {
   const template = routing.value?.bucket_template
-  if (splitsBuckets(backend) && template) return { where: `${template} (one each)`, names: 'same as in Aruna' }
+  if (splitsBuckets(backend) && template) return { where: `${template} (one each)`, names: 'same as in Aruna', limit: routing.value?.bucket_limits ? limitsText(routing.value.bucket_limits) : undefined }
   const shared = routing.value?.bucket ?? defaultBucket(backend) ?? backend.name
   return { where: splitsBuckets(backend) ? `${shared} (shared)` : shared, names: 'Automatic' }
 }
@@ -326,12 +341,20 @@ function openLink(backend: GroupBackendResponse) {
   linkDialog.value = true
 }
 
+// The S3 buckets to choose from while one of several is edited; the listing names the one for new files.
+const editStores = computed(() => {
+  const stores = editing.value ? storesOf(editing.value) : []
+  if (stores.length < 2) return undefined
+  const listed = [...(firstBuckets.value ?? []), ...moreBuckets.value].find((entry) => entry.bucket === editing.value?.bucket)
+  return stores.map((link) => ({ value: link.import_id, label: place(link), open: link.import_id === listed?.import_id }))
+})
+
 function openEdit(link: BackendImport) {
   editing.value = link
   editDialog.value = true
 }
 
-async function sync(link: BackendImport) {
+async function sync({ link, stores }: Extract<Row, { kind: 'link' }>) {
   if (syncing.value) return
   const id = link.import_id
   const epoch = sessionEpoch.value
@@ -340,10 +363,10 @@ async function sync(link: BackendImport) {
   actionError.value = null
   syncing.value = id
   try {
-    await runBackendImport(props.groupId, id, client())
-  } catch (err) {
+    const answers = await Promise.allSettled(stores.map((store) => runBackendImport(props.groupId, store.import_id, client())))
     // 409: a sync is already running, which is what was asked for.
-    if (current() && !(err instanceof ApiError && err.status === 409)) actionError.value = errorMessage(err)
+    const failed = answers.find((answer) => answer.status === 'rejected' && !(answer.reason instanceof ApiError && answer.reason.status === 409))
+    if (current() && failed?.status === 'rejected') actionError.value = errorMessage(failed.reason)
   } finally {
     if (current()) {
       syncing.value = null
@@ -465,29 +488,30 @@ const FOOT = 'flex min-h-14 items-center gap-3 border-t border-border-subtle px-
                 <span class="block basis-full type-secondary">Node: {{ hereName }}</span>
               </span>
               <ArrowLeftRight :class="ARROW" aria-label="Synced with" />
-              <span class="font-mono text-xs [overflow-wrap:anywhere]" :class="END">{{ place(row.link) }}</span>
+              <RouterLink v-if="row.stores.length > 1" :to="{ name: 'bucket-storage', params: { bucketId: row.link.bucket }, query: { group: groupId, tab: 'storage' } }" class="text-primary hover:underline" :class="END">{{ row.stores.length }} S3 buckets</RouterLink>
+              <span v-else class="font-mono text-xs [overflow-wrap:anywhere]" :class="END">{{ place(row.link) }}</span>
               <span :class="NOTES">
                 <span class="truncate" :class="namingChoice(row.link.write_pattern) === 'plain' ? 'text-muted-foreground' : 'font-mono text-xs'"><span class="font-sans text-[13px] text-muted-foreground sm:hidden">Names: </span>{{ namingChoice(row.link.write_pattern) === 'plain' ? 'As uploaded' : shownPattern(row.link.write_pattern) }}</span>
                 <component
-                  :is="['warn', 'error'].includes(syncStatus(row.link.last_run, row.link.schedule).tone) ? 'button' : 'span'"
+                  :is="['warn', 'error'].includes(syncStatus(row.seen.last_run, row.seen.schedule).tone) ? 'button' : 'span'"
                   class="truncate text-left"
                   :class="{
-                    'text-status-warn hover:underline ': syncStatus(row.link.last_run, row.link.schedule).tone === 'warn',
-                    'text-destructive hover:underline': syncStatus(row.link.last_run, row.link.schedule).tone === 'error',
-                    'text-muted-foreground': ['ok', 'muted'].includes(syncStatus(row.link.last_run, row.link.schedule).tone),
+                    'text-status-warn hover:underline ': syncStatus(row.seen.last_run, row.seen.schedule).tone === 'warn',
+                    'text-destructive hover:underline': syncStatus(row.seen.last_run, row.seen.schedule).tone === 'error',
+                    'text-muted-foreground': ['ok', 'muted'].includes(syncStatus(row.seen.last_run, row.seen.schedule).tone),
                   }"
-                  :title="syncStatus(row.link.last_run, row.link.schedule).title"
-                  @click="['warn', 'error'].includes(syncStatus(row.link.last_run, row.link.schedule).tone) && showProblems(row.link)"
+                  :title="syncStatus(row.seen.last_run, row.seen.schedule).title"
+                  @click="['warn', 'error'].includes(syncStatus(row.seen.last_run, row.seen.schedule).tone) && showProblems(row.seen)"
                 >
-                  <span v-if="syncStatus(row.link.last_run, row.link.schedule).tone === 'ok'" class="sm:hidden">Synced </span>{{ syncStatus(row.link.last_run, row.link.schedule).text }}
+                  <span v-if="syncStatus(row.seen.last_run, row.seen.schedule).tone === 'ok'" class="sm:hidden">Synced </span>{{ syncStatus(row.seen.last_run, row.seen.schedule).text }}
                 </component>
               </span>
               <span v-if="canAdmin" class="flex justify-end gap-0.5 max-sm:col-start-3 max-sm:row-start-1 max-sm:-my-1.5 max-sm:-mr-2">
                 <IconButton
                   label="Sync now"
-                  :disabled="writesDisabled || syncing !== null || runActive(row.link.last_run)"
+                  :disabled="writesDisabled || syncing !== null || runActive(row.seen.last_run)"
                   :aria-busy="syncing === row.link.import_id"
-                  @click="sync(row.link)"
+                  @click="sync(row)"
                 >
                   <Spinner v-if="syncing === row.link.import_id" label="Starting the sync" class="text-current" />
                   <ArrowLeftRight v-else class="size-3.5" />
@@ -495,7 +519,7 @@ const FOOT = 'flex min-h-14 items-center gap-3 border-t border-border-subtle px-
                 <ActionMenu :name="row.link.bucket" :groups="[[{ key: 'edit', label: 'Settings and organize', icon: Pencil }]]" @pick="openEdit(row.link)" />
               </span>
               <span v-else class="max-sm:hidden" />
-              <div v-if="problems?.id === row.link.import_id" class="col-span-full py-1" data-testid="sync-problems">
+              <div v-if="problems?.id === row.seen.import_id" class="col-span-full py-1" data-testid="sync-problems">
                 <p v-if="!problems.files" class="text-muted-foreground">Loading…</p>
                 <p v-else-if="!problems.files.length" class="text-muted-foreground">The node lists no files for this sync.</p>
                 <ul v-else class="space-y-0.5 text-xs">
@@ -512,7 +536,7 @@ const FOOT = 'flex min-h-14 items-center gap-3 border-t border-border-subtle px-
           <IconTile :icon="Package" size="sm" />
           <span class="min-w-0 flex-1">
             <span class="block text-sm font-medium text-foreground">New buckets</span>
-            <span class="flex flex-wrap gap-x-4 type-secondary"><span class="font-mono text-xs leading-[18px] [overflow-wrap:anywhere]">{{ newBucketsRow(backend).where }}</span><span>Upload names: {{ newBucketsRow(backend).names }}</span></span>
+            <span class="flex flex-wrap gap-x-4 type-secondary"><span class="font-mono text-xs leading-[18px] [overflow-wrap:anywhere]">{{ newBucketsRow(backend).where }}</span><span>Upload names: {{ newBucketsRow(backend).names }}</span><span v-if="newBucketsRow(backend).limit">Limit of each: about {{ newBucketsRow(backend).limit }}</span></span>
           </span>
           <Button v-if="canAdmin" variant="outline" size="sm" title="Change where new buckets are stored" aria-label="Change where new buckets are stored" @click="newBucketsDialog = true">Change</Button>
         </div>
@@ -594,6 +618,8 @@ const FOOT = 'flex min-h-14 items-center gap-3 border-t border-border-subtle px-
       :storage="backendOf(editing)?.name ?? 'Storage'"
       :node="hereName"
       :place="place(editing)"
+      :stores="editStores"
+      @pick="(id: string) => (editing = links.find((link) => link.import_id === id) ?? editing)"
       @saved="reread"
     />
   </section>

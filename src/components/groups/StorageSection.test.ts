@@ -3,6 +3,7 @@ import { defineComponent, h, reactive, ref } from 'vue'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { click, compileClientComponent, content, element, flush, moduleDefault, mountApp, nodes } from '@/test/clientRender'
 import * as Api from '@/lib/api'
+import * as BucketLimits from '@/lib/bucketLimits'
 import * as BucketNaming from '@/lib/bucketNaming'
 import * as LinkedFolders from '@/lib/linkedFolders'
 import * as Organize from '@/lib/organize'
@@ -96,6 +97,7 @@ const StorageSection = compileClientComponent(new URL('./StorageSection.vue', im
   '@/components/plugins/ActionMenu.vue': moduleDefault(defineComponent({ props: { groups: Array }, emits: ['pick'], setup: (props, { emit }) => () => h('nav', (props.groups as { key: string; label: string }[][]).flat().map((action) => h('button', { onClick: () => emit('pick', action.key) }, action.label))) })),
   '@/lib/connectivity': { OFFLINE_WRITE_HINT: 'offline', useConnectivity: () => ({ writesDisabled }) },
   '@/lib/api': { ...Api, getLinkStatus, listBackendImports, listStorageBuckets, runBackendImport },
+  '@/lib/bucketLimits': BucketLimits,
   '@/lib/bucketNaming': BucketNaming,
   '@/lib/linkedFolders': LinkedFolders,
   '@/lib/storage': Storage,
@@ -251,6 +253,25 @@ describe('StorageSection', () => {
     const aruna = byTestId(root, 'aruna-storage')[0]
     expect(content(byTestId(aruna, 'bucket-row')[0])).toContain('scratch')
     expect(content(byTestId(aruna, 'bucket-row')[0])).toContain('Giessen main')
+  })
+
+  it('shows the S3 buckets of one bucket as one row, syncs them all and edits the one for new files', async () => {
+    const stores = ['', '-2', '-3'].map((end, at) => ({ ...LINKS[0], import_id: `g${at}`, backend_prefix: `aruna-spire-genes${end}/`, last_run: run(at === 1 ? 'failed' : 'succeeded') }))
+    listBackendImports.mockResolvedValue(stores)
+    listStorageBuckets.mockResolvedValue({ buckets: [listed('genes', { provider_bucket: 'aruna-spire-genes-3', folder: '', import_id: 'g2' })], next: null })
+    const { root } = await mount()
+    const rows = byTestId(byTestId(root, 'storage-s1')[0]!, 'bucket-row')
+    expect(rows).toHaveLength(1)
+    expect(content(rows[0]!)).toContain('3 S3 buckets')
+    // The sync that failed is not hidden behind the ones that ended well.
+    expect(content(rows[0]!)).toContain('Failed')
+    await click(element(rows[0]!, (node) => node.props['aria-label'] === 'Sync now'))
+    expect(runBackendImport.mock.calls.map((call) => call[1])).toEqual(['g0', 'g1', 'g2'])
+
+    // A node without the listing still shows one row.
+    listStorageBuckets.mockResolvedValue({ buckets: [], next: null })
+    const older = await mount('g0')
+    expect(byTestId(byTestId(older.root, 'storage-s1')[0]!, 'bucket-row')).toHaveLength(1)
   })
 
   it('marks each bucket that has a step running', async () => {

@@ -805,7 +805,8 @@ async function onDrop(event: DragEvent) {
         <StatusPill v-if="lockedOnNode" state="Locked on the node" tone="attention" :icon="Lock" />
         <span v-if="availableToYou" class="inline-flex items-center gap-1.5"><StatusMark label="Available to you" size="sm" />Available to you</span>
         <span v-if="providerBucket" class="min-w-0 truncate">
-          Stored in provider bucket <span class="font-mono text-foreground">{{ providerBucket }}</span>
+          <template v-if="providerBucket.name">Stored in S3 bucket <span class="font-mono text-foreground">{{ providerBucket.name }}</span></template>
+          <template v-else>Stored in {{ formatCount(providerBucket.count) }} S3 buckets</template>
         </span>
         <Popover v-if="showReferenceStats">
           <Button

@@ -48,8 +48,10 @@ const props = defineProps<{
   place: string
   /** The name of the node that holds the bucket. */
   node: string
+  /** Every S3 bucket of a bucket that has several; each has settings of its own. */
+  stores?: { value: string; label: string; open: boolean }[]
 }>()
-const emit = defineEmits<{ (e: 'update:open', value: boolean): void; (e: 'saved'): void }>()
+const emit = defineEmits<{ (e: 'update:open', value: boolean): void; (e: 'saved'): void; (e: 'pick', importId: string): void }>()
 
 const { apiBaseUrl, authToken, sessionEpoch } = useAruna()
 const { writesDisabled } = useConnectivity()
@@ -57,6 +59,10 @@ const { renames, status, job, lastJob, error: stateError, controlling, finished,
   () => props.groupId,
   () => props.link.import_id,
 )
+
+const storeOptions = computed(() => (props.stores ?? []).map((store) => ({ value: store.value, label: store.open ? `${store.label} (new files)` : store.label })))
+// A full S3 bucket takes no uploads, so it has no upload names to set.
+const takesUploads = computed(() => !props.stores?.some((store) => store.open) || Boolean(props.stores.find((store) => store.value === props.link.import_id)?.open))
 
 const tab = ref('settings')
 const choice = ref<NamingChoice>('plain')
@@ -206,8 +212,13 @@ async function save() {
     <DialogContent class="max-w-2xl">
       <DialogHeader>
         <DialogTitle :icon="Package">{{ link.bucket }}</DialogTitle>
-        <DialogDescription class="flex flex-wrap gap-x-4"><span>{{ storage }} / <span class="font-mono">{{ place }}</span></span><span>Node: {{ node }}</span></DialogDescription>
+        <DialogDescription class="flex flex-wrap gap-x-4"><span>{{ storage }}<template v-if="!storeOptions.length"> / <span class="font-mono">{{ place }}</span></template></span><span>Node: {{ node }}</span></DialogDescription>
       </DialogHeader>
+
+      <div v-if="storeOptions.length" class="px-1">
+        <label class="text-xs font-medium">S3 bucket</label>
+        <Select :model-value="link.import_id" :options="storeOptions" aria-label="S3 bucket" class="mt-1" :disabled="dirty || saveBusy" @update:model-value="(id: string) => emit('pick', id)" />
+      </div>
 
       <Tabs v-model="tab" class="max-h-[70vh] overflow-y-auto px-1 scrollbar-thin">
         <TabsList>
@@ -216,7 +227,7 @@ async function save() {
         </TabsList>
 
         <TabsContent value="settings" class="grid gap-4">
-          <div>
+          <div v-if="takesUploads">
             <label class="text-xs font-medium">New uploads are named</label>
             <Select
               :model-value="choice"

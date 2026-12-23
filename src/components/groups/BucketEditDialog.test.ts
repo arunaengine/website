@@ -171,6 +171,20 @@ describe('BucketEditDialog', () => {
     expect(saved).toHaveBeenCalledTimes(2)
   })
 
+  it('chooses between several S3 buckets, and asks no upload names of a full one', async () => {
+    const pick = vi.fn()
+    const stores = [{ value: 'i0', label: 'aruna-spire-genes', open: false }, { value: 'i1', label: 'aruna-spire-genes-2', open: true }]
+    const { root } = await mount({ stores, onPick: pick })
+    expect(field(root, 'S3 bucket').props.value).toBe('i1')
+    expect(content(root)).toContain('New uploads are named')
+    await typeValue(field(root, 'S3 bucket'), 'i0')
+    expect(pick).toHaveBeenCalledWith('i0')
+
+    const full = await mount({ stores: stores.map((store) => ({ ...store, open: !store.open })) })
+    expect(content(full.root)).not.toContain('New uploads are named')
+    expect(content(full.root)).toContain('Look for new files')
+  })
+
   it('keeps a schedule changed while a save runs as unsaved', async () => {
     let answer: (value: unknown) => void = () => {}
     updateBackendImport.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)))

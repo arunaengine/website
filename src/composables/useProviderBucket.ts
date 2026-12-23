@@ -1,5 +1,5 @@
-// The provider bucket that holds a whole Aruna bucket, read from the group's
-// linked buckets on the browsed node. Only group admins may read them; everyone else gets null.
+// The S3 buckets that hold a whole Aruna bucket, read from the group's linked
+// buckets on the browsed node: its name, or their number when there are several. Only group admins may read them; everyone else gets null.
 import { computed, ref, watch, type Ref } from 'vue'
 import { useAruna } from '@/composables/useAruna'
 import { nodeApiBase } from '@/composables/s3/endpoints'
@@ -40,11 +40,11 @@ export function useProviderBucket(
   )
 
   return computed(() => {
-    for (const link of links.value) {
-      if (link.bucket !== bucket.value || link.key_prefix) continue
+    const names = links.value.flatMap((link) => {
+      if (link.bucket !== bucket.value || link.key_prefix) return []
       const backend = backends.value.find((entry) => entry.backend_id === link.backend_id)
-      if (backend && splitsBuckets(backend)) return splitPath(backend, link.backend_prefix).bucket || null
-    }
-    return null
+      return (backend && splitsBuckets(backend) && splitPath(backend, link.backend_prefix).bucket) || []
+    })
+    return names.length ? { name: names.length === 1 ? names[0]! : null, count: names.length } : null
   })
 }

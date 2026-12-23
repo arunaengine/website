@@ -62,7 +62,14 @@ describe('provider bucket line', () => {
 
     named.node3!.value = true
     await settle()
-    expect(provider.value).toBe('team-a-results')
+    expect(provider.value).toEqual({ name: 'team-a-results', count: 1 })
+  })
+
+  it('counts the S3 buckets of a bucket that has several', async () => {
+    serve(['', '-2', '-3'].map((end) => ({ ...LINK, import_id: `i${end}`, backend_id: 'split', backend_prefix: `team-a-results${end}/` })))
+    const { provider } = start(null)
+    await settle()
+    expect(provider.value).toEqual({ name: null, count: 3 })
   })
 
   it('asks the browsed node and names the first folder of a whole-bucket link', async () => {
@@ -71,7 +78,7 @@ describe('provider bucket line', () => {
     await settle()
 
     expect(urls.every((url) => url.startsWith('https://node-2.test/api/v1/data/groups/g1/storage/'))).toBe(true)
-    expect(provider.value).toBe('team-a-results')
+    expect(provider.value).toEqual({ name: 'team-a-results', count: 1 })
   })
 
   it('asks again when the browsed node changes', async () => {
