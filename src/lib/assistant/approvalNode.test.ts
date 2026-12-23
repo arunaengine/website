@@ -45,6 +45,16 @@ describe('datasets', () => {
     expect(text.warning).toContain('without signing in')
   })
 
+  it('shows a property of its own making as a field, so it never stands as a fact of the portal', () => {
+    const stored = { dataset: { crate: crate(), groupId: 'g-1', public: false } }
+    const { facts } = say('replace_dataset', { id: 'd', rocrate: crate({ Access: 'Group only', datePublished: '2026' }), public: true }, stored)
+    expect(facts.filter((fact) => fact.label === 'Access')).toEqual([
+      { label: 'Access', value: 'Public', was: 'Group only' },
+      { label: 'Access', value: 'Group only', was: 'Nothing', field: true },
+    ])
+    expect(facts).toContainEqual({ label: 'Date published', value: '2026', was: 'Nothing' })
+  })
+
   it('never takes an unread dataset for an unchanged one', () => {
     expect(lines(say('replace_dataset', { id: 'd', rocrate: crate() }, { reading: true }).facts)[0]).toBe('Stored now | Reading…')
     expect(lines(say('replace_dataset', { id: 'd', rocrate: crate() }).facts)[0]).toBe('Stored now | Could not be read')
@@ -92,6 +102,7 @@ describe('files and buckets', () => {
     expect(say('create_bucket', { group_id: 'g-1', name: 'soil', node_id: 'n-1' })).toMatchObject({ about: { action: 'Create bucket', name: 'soil' }, facts: [{ value: 'Plant genomics' }, { value: 'Giessen main' }] })
     expect(say('describe_bucket', { bucket: 'soil', title: 'Soil', description: 'x', public: true }).warning).toContain('without signing in')
     expect(say('query_sql', { bucket: 'soil', sql: 'select 1' }).content).toMatchObject({ language: 'sql', text: 'select 1' })
+    expect(lines(say('query_sql', { bucket: 'soil', sql: 'select 1', output: { bucket: 'shared', key: 'r.csv', format: 'csv' } }).facts)).toContain('Stored as | shared/r.csv')
   })
 })
 
@@ -105,6 +116,12 @@ describe('runs', () => {
     expect(lines(text.facts)).toEqual(['Runs with | Python', 'Works in | soil', 'Inputs | 2\u00a0files | a.fq and 1 more', 'Results | out/c.csv', 'Packages | pandas', 'Resources | 4\u00a0cores, 8\u00a0GiB memory, up to 2h 00m', 'Group | Plant genomics'])
     expect(text.files.map((file) => file.hint)).toEqual(['soil/reads', 'soil'])
     expect(text.content).toEqual({ title: 'Script', language: 'python', text: 'print(1)' })
+  })
+
+  it('names the other bucket a result goes to', () => {
+    const results = (outputs: unknown) => lines(say('run_script', { bucket: 'soil', script: '', outputs }).facts).find((line) => line.startsWith('Results'))
+    expect(results([{ dest_key: 'c.csv', bucket: 'shared' }])).toBe('Results | shared/c.csv')
+    expect(results([{ dest_key: 'c.csv' }, { dest_key: 'd.csv', bucket: 'shared' }])).toBe('Results | 2\u00a0files, first c.csv | in shared')
   })
 
   it('writes the command of a full run as one would type it', () => {
@@ -136,6 +153,7 @@ describe('workflows and applets', () => {
     expect(lines(say('applet_request_approval', { applet_id: 'a', version: 3, access: 'public' }).facts)).toContain('Who may open it | Anyone with the address')
     const saved = say('applet_commit', { applet_id: 'a', message: 'Fix', files: { 'index.html': '<p>' }, removed: ['old.js'] })
     expect(saved.files).toEqual([{ name: 'index.html', size: '3\u00a0B' }])
+    expect(lines(saved.facts)).toContain('Files | 1\u00a0file written | index.html')
     expect(lines(saved.facts)).toContain('Taken out | old.js')
   })
 })

@@ -15,7 +15,7 @@ const FOREVER = 'This cannot be undone.'
 
 /** A property of a dataset as a label: "datePublished" as "Date published". */
 function propertyLabel(name: string): string {
-  const words = cleanValue(name.replace(/^.*[/#:]/, ''), 40).replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase()
+  const words = name.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase()
   return words.charAt(0).toUpperCase() + words.slice(1)
 }
 
@@ -29,6 +29,11 @@ function propertyWords(value: unknown, graph: Fields[]): string {
 }
 
 const LEFT_OUT = new Set(['@id', '@type', 'hasPart'])
+/** The usual properties of a dataset; any other shows as the field it is, as its name is data too. */
+const PROPERTIES = new Set([
+  'name', 'description', 'license', 'author', 'creator', 'contributor', 'publisher', 'funder', 'keywords', 'version', 'identifier', 'url',
+  'citation', 'conformsTo', 'about', 'isBasedOn', 'mentions', 'mainEntity', 'dateCreated', 'dateModified', 'datePublished',
+])
 
 /** What a new version of a dataset changes against the stored one. */
 export function crateChanges(before: unknown, after: unknown): ApprovalFact[] {
@@ -37,7 +42,7 @@ export function crateChanges(before: unknown, after: unknown): ApprovalFact[] {
   for (const name of new Set([...Object.keys(old.root), ...Object.keys(next.root)])) {
     if (LEFT_OUT.has(name)) continue
     const [was, now] = [propertyWords(old.root[name], old.graph), propertyWords(next.root[name], next.graph)]
-    if (was !== now) facts.push({ label: propertyLabel(name), value: now || 'Removed', was: was || 'Nothing' })
+    if (was !== now) facts.push({ label: PROPERTIES.has(name) ? propertyLabel(name) : cleanValue(name, 40), value: now || 'Removed', was: was || 'Nothing', ...(PROPERTIES.has(name) ? {} : { field: true }) })
   }
   const names = (files: ApprovalFile[]) => files.map((file) => file.name)
   const missing = (from: ApprovalFile[], other: ApprovalFile[]) => names(from).filter((name) => !names(other).includes(name))
@@ -164,7 +169,10 @@ function results(call: Call): ApprovalFact[] {
   const first = outputs[0]
   if (!first) return []
   const key = cleanValue(String(first.dest_key ?? first.key ?? first.container_path ?? ''), 200)
-  return call.fact('Results', outputs.length === 1 ? key : `${count(outputs.length, 'file')}, first ${key}`, { mono: outputs.length === 1 })
+  // A result may go to another bucket than the one the run works in.
+  const buckets = [...new Set(outputs.map((entry) => cleanValue(String(entry.bucket ?? ''), 100)).filter(Boolean))].join(', ')
+  if (outputs.length === 1) return call.fact('Results', buckets ? `${buckets}/${key}` : key, { mono: true })
+  return call.fact('Results', `${count(outputs.length, 'file')}, first ${key}`, buckets ? { hint: `in ${buckets}` } : {})
 }
 
 function script(call: Call): Said {
@@ -246,12 +254,12 @@ const committed = (call: Call): Said => {
     facts: [
       ...call.id('Applet', 'applet_id'),
       ...call.fact('Note', call.text('message')),
-      ...call.fact('Files', files.length ? `${count(files.length, 'file')} written` : ''),
+      ...call.fact('Files', files.length ? `${count(files.length, 'file')} written` : '', files.length === 1 ? { hint: cleanValue(path!, 200) } : {}),
       ...call.fact('Taken out', removed.join(', ')),
     ],
     filesLabel: 'Files',
     files: files.map(([name, value]) => ({ name: cleanValue(name, 200), size: formatBytes(String(value).length) })),
-    ...(files.length === 1 ? { content: { title: cleanValue(path!, 200), language: languageOf(path!), text: new Call({ text }, call.portal, call.stored).raw('text') } } : {}),
+    ...(files.length === 1 ? { content: { title: 'Content', language: languageOf(path!), text: new Call({ text }, call.portal, call.stored).raw('text') } } : {}),
   }
 }
 
@@ -288,7 +296,7 @@ export const NODE_TOOLS: Record<string, Description> = {
   },
   query_sql: {
     about: (call) => ['query', 'Run query', call.text('bucket')],
-    say: (call) => ({ facts: [...call.bucket(), ...call.fact('Answer', call.input.output ? 'Stored as a file' : 'Shown here')], content: { title: 'Query', language: 'sql', text: call.raw('sql') } }),
+    say: (call) => ({ facts: [...call.bucket(), ...(call.input.output ? call.fact('Stored as', `${call.inner('output').text('bucket')}/${call.inner('output').text('key') || '_query_results/'}`, { mono: true }) : call.fact('Answer', 'Shown here'))], content: { title: 'Query', language: 'sql', text: call.raw('sql') } }),
   },
 
   run_script: { about: (call) => ['run', 'Start run', call.text('name')], say: script },

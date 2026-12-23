@@ -27,6 +27,7 @@ const VERBS: Record<string, [doing: string, done: string]> = {
   Grant: ['Granting', 'Granted'],
   Import: ['Importing', 'Imported'],
   Keep: ['Keeping', 'Kept'],
+  Make: ['Making', 'Made'],
   Move: ['Moving', 'Moved'],
   'Move or size': ['Moving or sizing', 'Moved or sized'],
   Name: ['Naming', 'Named'],

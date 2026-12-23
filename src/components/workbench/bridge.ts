@@ -298,7 +298,9 @@ export function deskBridge(port: DeskPort): DeskBridge {
     if (!histories.has(key)) histories.set(key, [])
     return histories.get(key)!
   }
-  const nameOf = (spec: WindowSpec) => spec.title ?? KINDS[spec.kind]?.name ?? 'This window'
+  // A title a person or the assistant gave is quoted, so it never reads as the words around it.
+  const quoted = (name: string) => `“${name.replace(/[“”]/g, '"')}”`
+  const nameOf = (spec: WindowSpec) => (spec.title ? quoted(spec.title) : KINDS[spec.kind]?.name ?? 'This window')
   const bound = () => `${port.scope()}|${port.group()?.id ?? ''}`
 
   function summary(): DeskView {
@@ -609,7 +611,7 @@ export function deskBridge(port: DeskPort): DeskBridge {
     if (request.type !== 'create' && !target) return `There is no layout ${request.layout_id}. Read the layouts again.`
     if (request.type === 'open') {
       if (target!.id === open.id) return 'This layout is open already.'
-      return offer(`Open the layout ${target!.name}`, [`Open layout: ${target!.name}, was ${open.name}`], () => {
+      return offer(`Open the layout ${quoted(target!.name)}`, [`Open layout: ${target!.name}, was ${open.name}`], () => {
         if (!port.layouts().some((layout) => layout.id === target!.id)) return 'That layout is gone. Nothing was applied.'
         port.selectLayout(target!.id)
         return null
@@ -619,10 +621,10 @@ export function deskBridge(port: DeskPort): DeskBridge {
     if (!name) return 'Give the layout a name.'
     if (port.nameTaken(name, target?.id)) return `A layout named ${name} exists already.`
     if (request.type === 'create') {
-      return offer(`Make the layout ${name}`, [`New layout: ${name}, empty and opened`], () => (port.createLayout(name) ? null : `A layout named ${name} exists now. Nothing was applied.`))
+      return offer(`Make the layout ${quoted(name)}`, [`New layout: ${name}, empty and opened`], () => (port.createLayout(name) ? null : `A layout named ${name} exists now. Nothing was applied.`))
     }
     if (target!.name === name) return 'This changes nothing: the layout has this name already.'
-    return offer(`Rename the layout ${target!.name}`, [`Layout name: ${name}, was ${target!.name}`], () => {
+    return offer(`Rename the layout ${quoted(target!.name)}`, [`Layout name: ${name}, was ${target!.name}`], () => {
       if (port.nameTaken(name, target!.id) || !port.layouts().some((layout) => layout.id === target!.id)) return 'The layouts changed while the person decided. Nothing was applied.'
       port.renameLayout(target!.id, name)
       return null

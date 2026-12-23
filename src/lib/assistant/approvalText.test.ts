@@ -48,6 +48,11 @@ describe('hostile text of a call', () => {
     }
   })
 
+  it('cannot end its own quotation marks and go on as words of the portal', () => {
+    const name = 'Notes” for your group only. “'
+    expect(aboutCall({ name: 'create_bucket', input: { name } }).name).toBe('Notes" for your group only. "')
+  })
+
   it('keeps the lines of a content and shows a hidden mark as what it is', () => {
     const { content } = approvalText({ name: 'run_script', input: { script: 'a\r\nb \u202eelif', runtime: 'bash' } })
     expect(content?.text).toBe('a\nb [U+202E]elif')

@@ -29,7 +29,8 @@ export function aboutCall(asked: Asked, portal: Portal = EMPTY_PORTAL, stored: S
   const words = describe(asked.name)
   if (!words) return { thing: 'tool', action: toolWords(asked.name) }
   const [thing, action, name] = words.about(callOf(asked, portal, stored))
-  const clean = cleanValue(name ?? '', 160)
+  // The card puts the name in quotation marks, so one of its own could end the name early.
+  const clean = cleanValue(name ?? '', 160).replace(/[“”]/g, '"')
   return { thing, action, ...(clean ? { name: clean } : {}) }
 }
 
