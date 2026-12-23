@@ -36,6 +36,7 @@ import type { BucketSearchHit } from '@/lib/api'
 import { mergeSets, type ListedBucket } from '@/lib/distribution'
 import { isDesktop } from '@/lib/desktop'
 import { cn, formatBinary } from '@/lib/utils'
+import { collectDropFiles } from '@/lib/upload/dropEntries'
 import { formatCount } from '@/lib/formatCount'
 import type { BindSource } from '@/lib/bindSource'
 import { folderName } from '@/lib/deviceApi'
@@ -48,12 +49,14 @@ import { computed, nextTick, ref, useId, watch } from 'vue'
 
 // `sheet`: the list inside the bucket picker of a narrow view, without its card and header.
 // `wide`: the start page of Data, where each bucket shows its node, files and size in columns.
-const props = defineProps<{ manager: DataManager; sheet?: boolean; wide?: boolean }>()
+// `uploads`: files dropped on a bucket of the start page go into it.
+const props = defineProps<{ manager: DataManager; sheet?: boolean; wide?: boolean; uploads?: boolean }>()
 // Aruna Desktop offers one action: link a bucket to a folder on this computer.
 const desktop = isDesktop()
 const emit = defineEmits<{
   (e: 'sync-computer', source: BindSource): void
   (e: 'new-bucket'): void
+  (e: 'files', files: File[]): void
 }>()
 
 const s3 = useS3()
@@ -409,7 +412,34 @@ function endDrag() {
   dropKey.value = null
 }
 const dropClass = (key: string, bucket: string) =>
-  dropKey.value === key && dragging.value?.bucket !== bucket ? 'bg-chosen' : dragging.value?.bucket === bucket ? 'opacity-50' : ''
+  fileKey.value === key ? 'bg-chosen ring-2 ring-inset ring-chosen-edge' : dropKey.value === key && dragging.value?.bucket !== bucket ? 'bg-chosen' : dragging.value?.bucket === bucket ? 'opacity-50' : ''
+
+// Files dragged over a bucket of the start page: a drop opens the bucket and uploads them there.
+const fileKey = ref<string | null>(null)
+function filesOver(event: DragEvent, key: string, table: boolean) {
+  if (dragging.value || !overview.value || !event.dataTransfer?.types.includes('Files')) return
+  event.preventDefault()
+  const takes = Boolean(props.uploads) && !table
+  event.dataTransfer.dropEffect = takes ? 'copy' : 'none'
+  fileKey.value = takes ? key : null
+}
+async function filesDropped(event: DragEvent, key: string, open: () => void) {
+  if (fileKey.value !== key) return
+  fileKey.value = null
+  event.preventDefault()
+  const files = await collectDropFiles(event.dataTransfer)
+  if (!files.length) return
+  emit('files', files)
+  open()
+}
+
+// Beside an open bucket a row has two lines. It names its node only when another row has its name.
+const sameNames = computed(() => {
+  const all = searchList.value ? allRows.value : [...sidebarBuckets.value, ...recentBuckets.value]
+  const seen = new Set<string>()
+  return new Set(all.map((row) => row.bucket).filter((name) => seen.has(name) || !seen.add(name)))
+})
+const dense = (name: string) => !overview.value && !sameNames.value.has(name)
 
 // Each shown row names its files and size once its node answered.
 watch(
@@ -664,12 +694,14 @@ const hitSource = (hit: BucketSearchHit) => (desktop ? bindSourceFor(hit.bucket,
               :key="row.key"
               role="presentation"
               :class="[rowClass, dropClass(row.key, row.bucket)]"
-              @dragover="dragOver($event, section.label, row.key)"
-              @drop="dropOn($event, section.label, section.rows, index)"
+              @dragover="dragOver($event, section.label, row.key), filesOver($event, row.key, rowTable(row))"
+              @dragleave="fileKey = null"
+              @drop="dropOn($event, section.label, section.rows, index), filesDropped($event, row.key, () => openRow(row))"
             >
               <BucketRow
                 v-if="row.hit"
                 :bucket="row.bucket"
+                :dense="dense(row.bucket)"
                 :database="Boolean(databaseOf(row.bucket, row.hit.node_id))"
                 :table="rowTable(row)"
                 :tables="tablesOf(row.bucket, row.hit.node_id)"
@@ -720,6 +752,7 @@ const hitSource = (hit: BucketSearchHit) => (desktop ? bindSourceFor(hit.bucket,
               <BucketRow
                 v-else
                 :bucket="row.bucket"
+                :dense="dense(row.bucket)"
                 :node-id="row.nodeId"
                 :database="Boolean(databaseOf(row.bucket, row.nodeId))"
                 :table="rowTable(row)"
@@ -810,11 +843,13 @@ const hitSource = (hit: BucketSearchHit) => (desktop ? bindSourceFor(hit.bucket,
                 :key="entryKey(entry)"
                 role="presentation"
                 :class="[rowClass, dropClass(entryKey(entry), entry.bucket)]"
-                @dragover="dragOver($event, section.label, entryKey(entry))"
-                @drop="dropOn($event, section.label, section.rows, index)"
+                @dragover="dragOver($event, section.label, entryKey(entry)), filesOver($event, entryKey(entry), entryTable(entry.bucket, entry.nodeId ?? null))"
+                @dragleave="fileKey = null"
+                @drop="dropOn($event, section.label, section.rows, index), filesDropped($event, entryKey(entry), () => openBucketOn(entry.bucket, entry.nodeId))"
               >
                 <BucketRow
                   :bucket="entry.bucket"
+                  :dense="dense(entry.bucket)"
                   option
                   :database="Boolean(databaseOf(entry.bucket, entry.nodeId ?? null))"
                   :table="entryTable(entry.bucket, entry.nodeId ?? null)"
@@ -891,6 +926,7 @@ const hitSource = (hit: BucketSearchHit) => (desktop ? bindSourceFor(hit.bucket,
               <li v-for="entry in recentBuckets" :key="`${entry.nodeId ?? 'local'}/${entry.bucket}`">
                 <BucketRow
                   :bucket="entry.bucket"
+                  :dense="dense(entry.bucket)"
                   :node-id="entry.nodeId"
                   :table="entryTable(entry.bucket, entry.nodeId ?? null)"
                   :pinned="false"

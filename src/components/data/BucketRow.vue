@@ -77,6 +77,8 @@ const props = withDefaults(
     share?: number
     /** A row of the page's own list on a narrow screen: the tile and insets of every page list. */
     listed?: boolean
+    /** A row beside an open bucket: two lines, with the node in the title only. */
+    dense?: boolean
   }>(),
   {
     nodeId: null,
@@ -105,6 +107,7 @@ const props = withDefaults(
     columns: null,
     share: 0,
     listed: false,
+    dense: false,
   },
 )
 
@@ -203,12 +206,13 @@ function onClick() {
   <div
     ref="rowEl"
     class="group relative grid hover:bg-muted/60 has-[:focus-visible]:bg-muted/60"
-    :class="[columns ? 'col-span-full grid-cols-subgrid items-center px-5 py-2.5' : listed ? 'grid-cols-[auto_minmax(0,1fr)_auto_auto] items-start gap-x-3 py-3 pl-5 pr-3' : 'mx-1.5 grid-cols-[auto_minmax(0,1fr)_auto_auto] items-start gap-x-2.5 rounded-lg py-2.5 pl-2.5 pr-1.5', active ? 'bg-chosen ring-1 ring-inset ring-chosen-edge hover:bg-chosen' : '', highlighted && !active ? 'bg-muted/60' : '']"
+    :class="[columns ? 'col-span-full grid-cols-subgrid items-center px-5 py-2.5' : listed ? 'grid-cols-[auto_minmax(0,1fr)_auto_auto] items-start gap-x-3 py-3 pl-5 pr-3' : ['mx-1.5 grid-cols-[auto_minmax(0,1fr)_auto_auto] items-start gap-x-2.5 rounded-lg pl-2.5 pr-1.5', dense ? 'py-1.5' : 'py-2.5'], active ? 'bg-chosen ring-1 ring-inset ring-chosen-edge hover:bg-chosen' : '', highlighted && !active ? 'bg-muted/60' : '']"
     @pointerdown="onPointerdown"
     @pointerup="endPress"
     @pointerleave="endPress"
     @pointercancel="endPress"
     @contextmenu="pressed && $event.preventDefault()"
+    :title="dense ? placeTitle ?? (placeName ? `Node: ${placeName}` : undefined) : undefined"
   >
     <IconTile v-if="columns || listed" :icon="kindIcon" size="sm" :class="listed ? 'mt-0.5 [grid-row:1/span_2]' : ''" />
     <Table2 v-else-if="table" class="mt-0.5 h-4 w-4 shrink-0 text-tone-neutral" role="img" aria-label="Table bucket" />
@@ -301,9 +305,9 @@ function onClick() {
       <slot name="menu" />
     </div>
     <!-- Files and size, then the node, both under the name, so nothing runs below the pin. -->
-    <div v-if="!columns && (line.length || placeName)" class="min-w-0 [grid-column:2] text-xs leading-[18px] tabular-nums text-muted-foreground" :title="placeTitle ?? undefined">
+    <div v-if="!columns && (line.length || (placeName && !dense))" class="min-w-0 [grid-column:2] text-xs leading-[18px] tabular-nums text-muted-foreground" :title="placeTitle ?? undefined">
       <p v-if="line.length" class="flex flex-wrap" :class="listed ? 'gap-x-3' : 'gap-x-2'"><span v-for="field in line" :key="String(field)">{{ field }}</span></p>
-      <p v-if="placeName" class="truncate">Node: {{ placeName }}</p>
+      <p v-if="placeName && !dense" class="truncate">Node: {{ placeName }}</p>
     </div>
     <span v-if="!columns && share > 0 && !table" class="mt-1.5 max-w-32 [grid-column:2/-1]" aria-hidden="true"><span class="bar-cut block h-1.5 min-w-1.5 bg-mark-royal" :style="{ width: `${share * 100}%` }" /></span>
   </div>

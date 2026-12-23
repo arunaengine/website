@@ -619,9 +619,11 @@ async function createFolder() {
           v-if="!narrow || !bucket"
           :manager="manager"
           :wide="!bucket && !narrow"
+          :uploads="mayUpload"
           :class="!bucket && !narrow ? 'col-span-2' : ''"
           @sync-computer="openBindDialog"
           @new-bucket="newBucketOpen = true"
+          @files="(files: File[]) => (pendingFiles = files)"
         />
 
         <!-- Files that wait for a bucket say so above the list, where the bucket is picked. -->

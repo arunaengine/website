@@ -103,6 +103,7 @@ const RowStub = defineComponent({
     syncedWith: { type: Array, default: () => [] },
     isPublic: Boolean,
     columns: { type: Object, default: null },
+    dense: Boolean,
   },
   emits: ['open', 'toggle-pin'],
   setup: (props, { slots, emit }) => () =>
@@ -131,6 +132,7 @@ const RowStub = defineComponent({
           ]),
       slots.actions?.(),
       slots.handle?.(),
+      props.dense ? h('i', { 'data-testid': 'row-dense' }, props.bucket) : null,
       props.columns ? h('small', { 'data-testid': 'row-columns' }, `${props.bucket}: ${(props.columns as { share: number }).share}`) : null,
       slots.menu?.(),
     ]),
@@ -241,6 +243,7 @@ const sidebarModules = {
   '@/lib/desktop': { isDesktop: () => desktopMode.on },
   '@/lib/formatCount': FormatCount,
   '@/lib/utils': Utils,
+  '@/lib/upload/dropEntries': { collectDropFiles: async (data: { files: unknown[] }) => data.files },
   '@/composables/useDatabases': { useDatabases: () => ({ rows: databaseRows, ensure: () => {} }) },
   '@/composables/useTableBuckets': { useTableBuckets: () => tableBuckets },
   '@/composables/useTableCounts': { useTableCounts: () => ({ ensure: (name: string) => countsAsked.push(name), countOf: () => 2 }) },
@@ -389,6 +392,41 @@ describe('Buckets on the start page', () => {
     allBuckets.hits.value = []
     allBuckets.more.value = false
     groupWrites = true
+  })
+
+  // Files dragged from the computer over a row, and dropped there.
+  async function drop(props: Record<string, unknown>, name: string) {
+    nodeChoice.value = null
+    allBuckets.hits.value = ['small', 'lake'].map((bucket) => ({ bucket, node_id: 'home', group_id: 'g1', nodes: ['home'] }))
+    for (const node of ['home', 'null']) tableNames.set(`g1|${node}`, new Set(['lake']))
+    const state = manager()
+    const onFiles = vi.fn()
+    const { root } = await mountApp(BucketSidebar, { props: { manager: state, wide: true, onFiles, ...props } })
+    const row = nodes(root).find((node) => node.tag === 'li' && typeof node.props.onDrop === 'function' && content(node).includes(name))!
+    const event = { preventDefault: vi.fn(), dataTransfer: { types: ['Files'], files: [{ name: 'reads.fastq' }], dropEffect: '' } }
+    ;(row.props.onDragover as (event: unknown) => void)(event)
+    await flush()
+    ;(row.props.onDrop as (event: unknown) => void)(event)
+    await flush()
+    tableNames.clear()
+    return { effect: event.dataTransfer.dropEffect, files: onFiles.mock.calls, opened: state.openBucketOn.mock.calls.length + state.openSearchHit.mock.calls.length }
+  }
+
+  it('takes files dropped on a bucket and opens it, and refuses them where none may go', async () => {
+    expect(await drop({ uploads: true }, 'small')).toEqual({ effect: 'copy', files: [[[{ name: 'reads.fastq' }]]], opened: 1 })
+    const refused = { effect: 'none', files: [], opened: 0 }
+    expect(await drop({ uploads: true }, 'lake')).toEqual(refused)
+    expect(await drop({ uploads: false }, 'small')).toEqual(refused)
+  })
+
+  it('keeps rows beside an open bucket at two lines unless two of them share a name', async () => {
+    nodeChoice.value = null
+    allBuckets.hits.value = [['reads', 'home'], ['reads', 'node-2'], ['small', 'home']].map(([bucket, node]) => ({ bucket, node_id: node, group_id: 'g1', nodes: [node] }))
+    const denseRows = (root: Parameters<typeof content>[0]) => nodes(root).filter((node) => node.props['data-testid'] === 'row-dense').map((node) => content(node))
+    const state = manager()
+    expect(denseRows((await mountApp(BucketSidebar, { props: { manager: state } })).root)).toEqual([])
+    state.bucket.value = 'small'
+    expect(denseRows((await mountApp(BucketSidebar, { props: { manager: state } })).root)).toEqual(['small'])
   })
 
   it('sums only what every node reported, and compares each bucket with the largest', async () => {

@@ -85,6 +85,13 @@ describe('BucketRow lines and marks', () => {
     expect(content(await mount({ parts: { files: '1', stored: null, referenced: '2 GiB' }, nodeId: 'node-2' }))).toContain('1\u00a0file2 GiB referencedNode: node-2')
   })
 
+  it('keeps the node of a row beside an open bucket in its title', async () => {
+    const root = await mount({ dense: true, parts: { files: '16', stored: '50.2 MiB', referenced: null }, place: 'Giessen storage 1', placeNode: 'node-1' })
+    expect(content(root)).toContain('16\u00a0files50.2 MiB')
+    expect(content(root)).not.toContain('Node:')
+    expect(nodes(root).some((node) => node.props.title === 'Node: Giessen storage 1')).toBe(true)
+  })
+
   it('names the nodes of a distributed bucket in one network icon instead', async () => {
     const root = await mount({ nodes: ['n1', 'n2'], placeNode: 'n1', place: 'Giessen 1' })
     expect(marks(root)).toEqual(['Spread over n1 and n2'])
