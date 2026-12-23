@@ -85,7 +85,7 @@ async function rowsOf(list) {
   return { shown, total: said ? Number(said[2].replace(/,/g, '')) : shown, said: said?.[0] ?? '' }
 }
 async function chipsOf(list) {
-  const texts = await list.locator('[data-chips] button').allInnerTexts()
+  const texts = await list.locator('[data-chips] button[aria-pressed]').allInnerTexts()
   return Object.fromEntries(texts.map((text) => {
     const found = text.trim().match(/^(.*?)\s*([\d,]+)?$/)
     return [found[1].trim(), found[2] === undefined ? null : Number(found[2].replace(/,/g, ''))]
@@ -148,19 +148,19 @@ try {
   step('the chips of Runs add up to all its rows', chips.All === sum && sum > 0, JSON.stringify(chips))
   const wrong = []
   for (const [label, count] of named) {
-    await runs.locator('[data-chips] button').filter({ hasText: new RegExp(`^${label}`) }).click()
+    await runs.locator('[data-chips] button[aria-pressed]').filter({ hasText: new RegExp(`^${label}`) }).click()
     await calm(lena)
     const listed = await rowsOf(runs)
     if (listed.total !== count || (count > 0 && !listed.shown)) wrong.push(`${label}: chip ${count}, list ${listed.total}`)
   }
-  await runs.locator('[data-chips] button').filter({ hasText: /^All/ }).click()
+  await runs.locator('[data-chips] button[aria-pressed]').filter({ hasText: /^All/ }).click()
   await calm(lena)
   const all = await rowsOf(runs)
   if (all.total !== sum) wrong.push(`All: chips ${sum}, list ${all.total}`)
   step('each chip filters Runs to as many rows as it counts', !wrong.length, wrong.join(', '))
 
   // A failed run opens its details: a tool run in a centered dialog, a workflow run on its page.
-  await runs.locator('[data-chips] button').filter({ hasText: /^Failed/ }).click()
+  await runs.locator('[data-chips] button[aria-pressed]').filter({ hasText: /^Failed/ }).click()
   await calm(lena)
   const failedTask = runs.locator('[data-list-row][data-thing="task"][data-state="Failed"]').first()
   const failedAny = runs.locator('[data-list-row][data-state="Failed"]').first()
@@ -186,7 +186,7 @@ try {
     await openDesk(lena)
   }
   step('a failed run opens its details', opened === 'dialog' || opened === 'page', `${thing} ${failedName}: ${opened}`)
-  await runs.locator('[data-chips] button').filter({ hasText: /^In progress/ }).click()
+  await runs.locator('[data-chips] button[aria-pressed]').filter({ hasText: /^In progress/ }).click()
   await calm(lena)
 
   // ---- A List of workflows: Run opens the launch page ----
@@ -295,7 +295,7 @@ try {
   await shot(lena, 'volcano')
 
   // ---- A List made small shows fewer rows and says so ----
-  await runs.locator('[data-chips] button').filter({ hasText: /^All/ }).click()
+  await runs.locator('[data-chips] button[aria-pressed]').filter({ hasText: /^All/ }).click()
   await calm(lena)
   const before = await rowsOf(runs)
   for (const [label, key] of [['Resize', 'ArrowUp']]) {
