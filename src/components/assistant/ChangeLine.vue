@@ -64,7 +64,10 @@ const LINK = 'whitespace-nowrap font-medium text-primary hover:underline'
     </div>
     <p v-if="reason" class="break-words pl-[38px] text-[13px] leading-[18px] text-foreground" data-reason>{{ reason.why }}<span class="block text-muted-foreground">{{ reason.next }}</span></p>
     <p v-else-if="lost" class="pl-[38px] text-[13px] leading-[18px] text-muted-foreground">The answer ended while it ran. Check the result before asking again.</p>
-    <ToolCallCard v-if="open" :call="call" />
+    <template v-if="open">
+      <ul v-if="call.changes?.length" class="space-y-1 pl-[38px] text-[13px] leading-[18px] text-foreground"><li v-for="(change, index) in call.changes" :key="index" class="[overflow-wrap:anywhere]">{{ change }}</li></ul>
+      <ToolCallCard :call="call" />
+    </template>
     <p v-if="call.note" class="ml-auto w-fit max-w-[85%] whitespace-pre-wrap break-words rounded-2xl rounded-br-sm bg-chosen px-3.5 py-2 text-[1em] leading-relaxed text-foreground" data-note>{{ call.note }}</p>
   </div>
 </template>

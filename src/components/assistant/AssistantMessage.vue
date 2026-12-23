@@ -41,11 +41,11 @@ const parts = computed(() => messageParts(props.message, props.live))
 const questions = computed(() => questionsOf(props.message))
 const model = computed(() => (props.message.model ? `${props.message.model.model} via ${props.message.model.providerLabel}` : ''))
 const at = computed(() => (Number.isFinite(props.message.at) && props.message.at ? props.message.at : null))
-// The line of the steps names the present one itself while it stands last.
+// The line of the steps and the one of a change say themselves what runs while they stand last.
 const busy = computed(() => {
   if (!props.live || props.waiting) return false
   const last = parts.value.at(-1)
-  return !(last?.kind === 'steps' && last.calls.some((call) => call.state === 'running'))
+  return !(last && 'calls' in last && last.calls.some((call) => call.state === 'running'))
 })
 
 const settled = (call: ToolCallView) => !callFailed(call) && (call.state === 'done' || call.state === 'denied') && !call.note

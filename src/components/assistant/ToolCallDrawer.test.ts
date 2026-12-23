@@ -55,5 +55,15 @@ describe('ToolCallDrawer', () => {
     const failed = has(root, 'data-step-failed')
     expect(failed).toHaveLength(1)
     expect(content(failed[0]!).replace(/\s+/g, ' ').trim()).toBe('Failed: reading your buckets. node away')
+    // What failed is not told as done, and still opens its raw data.
+    expect(content(root)).toContain('Read your groups')
+    expect(content(root)).not.toContain('your groups and')
+    await click(button(failed[0]!, 'Failed'))
+    expect(has(root, 'data-card').map((node) => node.props['data-card'])).toEqual(['b'])
+  })
+
+  it('has no line of what worked when nothing did', async () => {
+    const { root } = await mountApp(ToolCallDrawer, { props: { calls: [call('b', 'list_buckets', { state: 'error', error: 'away' })] } })
+    expect(nodes(root).filter((node) => node.tag === 'button')).toHaveLength(1)
   })
 })

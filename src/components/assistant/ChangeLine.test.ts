@@ -68,9 +68,11 @@ describe('ChangeLine', () => {
   })
 
   it('opens the call as it was sent', async () => {
-    const { root } = await show({})
+    const { root } = await show({ changes: ['Every day at 02:00 CET.'] })
     expect(nodes(root).some((node) => 'data-raw' in node.props)).toBe(false)
+    expect(content(root)).not.toContain('02:00')
     await click(element(root, (node) => node.tag === 'button'))
     expect(nodes(root).some((node) => 'data-raw' in node.props)).toBe(true)
+    expect(content(root)).toContain('Every day at 02:00 CET.')
   })
 })

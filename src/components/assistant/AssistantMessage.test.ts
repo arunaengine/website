@@ -45,8 +45,9 @@ describe('AssistantMessage', () => {
   it('says at its foot what is under way, once, and offers the copy after it', async () => {
     const running = call('a', 'list_groups', 0, { state: 'running' })
     expect(pieces(await show({}, { live: true, workingLabel: 'Thinking' }))).toEqual(['working:Thinking'])
-    // The line of the steps names the present one itself.
+    // These lines name what runs themselves.
     expect(pieces(await show({ calls: [running] }, { live: true, workingLabel: 'Reading your groups' }))).toEqual(['steps:a'])
+    expect(pieces(await show({ calls: [call('w', 'write_object', 0, { state: 'running' })] }, { live: true, workingLabel: 'Writing file' }))).toEqual(['change:w'])
     expect(pieces(await show({ text: 'So far.', calls: [running] }, { live: true, workingLabel: 'Reading your groups' }))).toEqual(['steps:a', 'text:So far.', 'working:Reading your groups'])
     expect(pieces(await show({ text: 'So far.' }, { live: true, waiting: true }))).toEqual(['text:So far.'])
     expect(pieces(await show({ text: 'All.' }))).toEqual(['text:All.', 'copy:All.'])
