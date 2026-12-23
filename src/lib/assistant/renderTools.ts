@@ -257,12 +257,14 @@ function chartView(input: ChartInput): ChartView | string {
   if (!labels.length || !series.length) return 'A chart needs labels and at least one series of numbers.'
   if (series.some((entry) => entry.values.some((value) => value !== null && !Number.isFinite(value)))) return 'Every value in a series must be a finite number, or null where there is none.'
   const kind = CHART_NAMES[text(input.kind).toLowerCase()] ?? 'bar'
-  // A ring shows the parts of one whole; the parts of several wholes stand on each other as bars.
+  // A ring shows the parts of one whole; the parts of several wholes stand on each other as bars, and
+  // so does a value below zero, which no ring can show.
   const split = kind === 'pie' && series.length > 1
+  const below = kind === 'pie' && series.some((entry) => entry.values.some((value) => value !== null && value < 0))
   return {
     kind: 'chart',
-    title: input.title,
-    chart: split ? 'bar' : kind,
+    title: text(input.title) || 'Chart',
+    chart: split || below ? 'bar' : kind,
     labels,
     series,
     ...(text(input.unit) ? { unit: text(input.unit).slice(0, MAX_AXIS_CHARS) } : {}),

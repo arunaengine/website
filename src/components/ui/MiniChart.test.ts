@@ -7,13 +7,14 @@ import * as Ring from '@/lib/charts/ring'
 import * as Scene from '@/lib/charts/scene'
 import * as Tones from '@/lib/charts/tones'
 import * as Units from '@/lib/charts/units'
+import * as Words from '@/lib/charts/words'
 import { click, compileClientComponent, content, flush, moduleDefault, mountApp, nodes, type HostNode } from '@/test/clientRender'
 
 const file = (path: string) => new URL(path, import.meta.url)
 const MiniChart = compileClientComponent(file('./MiniChart.vue'), {
   vue: VueRuntime,
   '@vueuse/core': { useElementSize: () => ({ width: ref(328) }) },
-  '@/components/charts/ChartLegend.vue': moduleDefault(compileClientComponent(file('../charts/ChartLegend.vue'), { vue: VueRuntime, '@/lib/charts/tones': Tones })),
+  '@/components/charts/ChartLegend.vue': moduleDefault(compileClientComponent(file('../charts/ChartLegend.vue'), { vue: VueRuntime, '@/lib/charts/tones': Tones, '@/lib/charts/words': Words })),
   '@/components/charts/ChartScene.vue': moduleDefault(compileClientComponent(file('../charts/ChartScene.vue'), { vue: VueRuntime, '@/lib/charts/scene': Scene, '@/lib/charts/tones': Tones })),
   '@/components/charts/ChartTip.vue': moduleDefault(defineComponent({ props: { slot: { type: Object, default: null } }, setup: () => () => h('i') })),
   '@/lib/charts/draw': Draw,
@@ -50,6 +51,14 @@ describe('MiniChart', () => {
     expect(tones(root)).toEqual([1, 1])
     await click(series(root, 'First'))
     expect(tones(root)).toEqual([0, 1, 0, 1])
+  })
+
+  it('shortens a long name of the legend in the middle and keeps it whole in its tooltip', async () => {
+    const name = (end: string) => `plant-genomics-annotations-2026-reprocessed-${end}`
+    const root = await mount({ ...yields, series: [{ name: name('one'), values: [1, 2] }, { name: name('two'), values: [2, 1] }] })
+    const second = series(root, name('two'))
+    expect(content(second)).toMatch(/^plant-.*….*-two$/)
+    expect(second.props.title).toBe(`Hide ${name('two')}`)
   })
 
   it('reads the values of one place with the arrow keys and lets go with Escape', async () => {

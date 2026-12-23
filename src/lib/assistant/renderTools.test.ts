@@ -129,6 +129,12 @@ describe('show_chart', () => {
     expect(output).toMatchObject({ card: expect.stringContaining('stacked area chart "Yield" of "Wheat" over 2 labels in "g"') })
   })
 
+  it('draws bars where a ring would leave a value below zero out', async () => {
+    const { tools, kept } = harness()
+    await runTool(tools.show_chart, { title: 'Change', kind: 'pie', labels: ['a', 'b'], series: [{ name: 'Change', values: [5, -3] }] })
+    expect(kept[0]![1]).toMatchObject({ kind: 'chart', chart: 'bar', series: [{ values: [5, -3] }] })
+  })
+
   it('takes the other names models use for a kind, and splits a pie of several series into stacked bars', async () => {
     const { tools, kept } = harness()
     const series = [{ name: 'A', values: [1, 2] }, { name: 'B', values: [3, 4] }]

@@ -2,6 +2,7 @@
 // The names of what a chart draws, each with the mark it is drawn in. Pressing one switches it off
 // and on; the parts of a ring stand as rows with their value and their share.
 import { toneOf } from '@/lib/charts/tones'
+import { fitText } from '@/lib/charts/words'
 
 export interface LegendEntry {
   id: number
@@ -11,8 +12,10 @@ export interface LegendEntry {
   share?: string
 }
 
-defineProps<{ entries: LegendEntry[]; hidden: ReadonlySet<number>; mark: 'bar' | 'line'; rows?: boolean; active?: number | null }>()
+/** `width`: the px of the chart, within which a long name shortens in the middle, as names often differ only at their end. */
+const props = defineProps<{ entries: LegendEntry[]; hidden: ReadonlySet<number>; mark: 'bar' | 'line'; width: number; rows?: boolean; active?: number | null }>()
 const emit = defineEmits<{ (e: 'toggle', id: number): void; (e: 'point', id: number | null): void }>()
+const shown = (name: string) => (props.rows ? name : fitText(name, props.width - 36, 13))
 </script>
 
 <template>
@@ -33,7 +36,7 @@ const emit = defineEmits<{ (e: 'toggle', id: number): void; (e: 'point', id: num
           <line v-if="mark === 'line'" x1="1" x2="17" y1="5" y2="5" stroke-width="2.5" stroke-linecap="round" :stroke-dasharray="toneOf(entry.tone).dash || undefined" :stroke="hidden.has(entry.id) ? 'var(--mark-track)' : toneOf(entry.tone).color" />
           <rect v-else x="0.75" y="0.75" width="8.5" height="8.5" rx="2" stroke-width="1.5" :stroke="hidden.has(entry.id) ? 'var(--mark-idle)' : toneOf(entry.tone).color" :fill="hidden.has(entry.id) ? 'none' : toneOf(entry.tone).color" :fill-opacity="toneOf(entry.tone).striped ? 0.35 : 1" />
         </svg>
-        <span class="min-w-0 break-words" :class="[rows ? 'flex-1' : 'truncate', hidden.has(entry.id) ? 'text-muted-foreground line-through' : '']">{{ entry.name }}</span>
+        <span class="min-w-0 break-words" :class="[rows ? 'flex-1' : 'truncate', hidden.has(entry.id) ? 'text-muted-foreground line-through' : '']">{{ shown(entry.name) }}</span>
         <span v-if="entry.value" class="shrink-0 whitespace-nowrap font-medium tabular-nums" :class="hidden.has(entry.id) ? 'text-muted-foreground' : ''">{{ entry.value }}</span>
         <span v-if="entry.share !== undefined" class="w-10 shrink-0 text-right tabular-nums text-muted-foreground">{{ entry.share }}</span>
       </button>

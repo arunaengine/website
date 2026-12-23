@@ -137,7 +137,7 @@ defineExpose({ picture: () => ({ svg: plot.value?.querySelector('svg') ?? null, 
   <div ref="box" class="min-w-0" data-chart :data-chart-kind="data.chart">
     <p v-if="!drawable" class="py-6 text-center text-muted-foreground" data-chart-empty>No values to draw</p>
     <div v-else :class="ring ? (beside ? 'flex items-center gap-6' : 'space-y-3') : 'space-y-2'">
-      <ChartLegend v-if="entries.length && !ring" :entries="entries" :hidden="hidden" :mark="mark" @toggle="toggle" />
+      <ChartLegend v-if="entries.length && !ring" :entries="entries" :hidden="hidden" :mark="mark" :width="width" @toggle="toggle" />
       <div
         ref="plot"
         class="relative rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4 focus-visible:ring-offset-card"
@@ -154,7 +154,7 @@ defineExpose({ picture: () => ({ svg: plot.value?.querySelector('svg') ?? null, 
         <ChartScene :scene="scene" :active="active" :center="center" />
         <span class="sr-only" role="status">{{ spoken }}</span>
       </div>
-      <ChartLegend v-if="ring" rows :entries="entries" :hidden="hidden" :active="activeEntry" mark="bar" class="w-full" @toggle="toggle" @point="pointPart" />
+      <ChartLegend v-if="ring" rows :entries="entries" :hidden="hidden" :active="activeEntry" mark="bar" :width="width" class="w-full" @toggle="toggle" @point="pointPart" />
     </div>
     <ChartTip v-if="tip && slot && !told" :slot="slot" :origin="tip" :mark="mark" />
     <table class="sr-only">

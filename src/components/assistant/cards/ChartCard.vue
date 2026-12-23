@@ -58,7 +58,7 @@ const copy = () => (view.value === 'table' ? copyToClipboard(csv()) : navigator.
     </template>
     <template #large>
       <MiniChart v-if="view === 'chart'" ref="drawn" :data="data" large />
-      <TableRows v-else :columns="numbers.columns" :rows="rows" :unit="unit" large />
+      <TableRows v-else :columns="numbers.columns" :rows="rows" :unit="unit || 'count'" large />
     </template>
   </CardFrame>
 </template>

@@ -27,7 +27,7 @@ export function framePicture(inner: string, size: { width: number; height: numbe
   const label = (entry: PictureEntry) => (entry.value ? `${entry.name}  ${entry.value}` : entry.name)
   const key = (entry: PictureEntry, x: number, y: number) => `<rect x="${x}" y="${y - 9}" width="10" height="10" rx="2" fill="${escaped(entry.color)}"/><text x="${x + 18}" y="${y}" fill="${colors.ink}">${escaped(label(entry))}</text>`
   const longest = Math.max(0, ...head.legend.map((entry) => textWidth(label(entry)) + 18))
-  const wide = Math.max(size.width + (head.beside && head.legend.length ? longest + 32 : 0), textWidth(head.title, 15, true))
+  const wide = Math.max(size.width + (head.beside && head.legend.length ? longest + 32 : 0), longest, textWidth(head.title, 15, true))
   let keys = ''
   let below = 0
   if (head.beside) {
