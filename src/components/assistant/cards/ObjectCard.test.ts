@@ -68,7 +68,7 @@ describe('ObjectCard', () => {
     })
 
     expect(markup).toContain('Lahn samples')
-    expect(markup).toContain('Showing the start of the file.')
+    expect(markup).toContain('The start of the file.')
     expect(markup).toContain('Open the whole file')
   })
 
@@ -78,7 +78,7 @@ describe('ObjectCard', () => {
       preview: { kind: 'markdown', language: 'markdown', text: 'All of it', truncated: false },
     })
 
-    expect(markup).not.toContain('Showing the start')
+    expect(markup).not.toContain('The start of the file')
   })
 
   it('leaves out every fact it was not given', async () => {

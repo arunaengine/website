@@ -39,10 +39,8 @@ const SpinnerStub = defineComponent({
   setup: (props) => () => h('span', {}, props.label),
 })
 
-const ImagePreview = compileClientComponent(
-  new URL('../../preview/ImagePreview.vue', import.meta.url),
-  { vue: VueRuntime },
-)
+// The frame's own look and its dialog are tested with the frame; here it only holds what the card gives it.
+const FrameStub = defineComponent({ inheritAttrs: false, setup: (_, { slots }) => () => h('section', [slots.title?.(), slots.actions?.(), slots.default?.(), slots.footer?.()]) })
 
 const loadArtifact = vi.fn()
 
@@ -50,14 +48,16 @@ const ArtifactCard = compileClientComponent(new URL('./ArtifactCard.vue', import
   vue: VueRuntime,
   '@lucide/vue': icons,
   '@/composables/useAssistantChat': { loadArtifact },
-  '@/components/preview/ImagePreview.vue': moduleDefault(ImagePreview),
-  '@/components/preview/TextPreview.vue': moduleDefault(TextStub),
+  '@/components/assistant/cards/CardFrame.vue': moduleDefault(FrameStub),
+  '@/components/assistant/cards/CodeLines.vue': moduleDefault(TextStub),
+  '@/components/assistant/cards/CsvRows.vue': moduleDefault(TextStub),
+  '@/components/assistant/cards/SaveMenu.vue': moduleDefault(TextStub),
   '@/components/preview/MarkdownPreview.vue': moduleDefault(TextStub),
-  '@/components/preview/CsvPreview.vue': moduleDefault(TextStub),
   '@/components/assistant/ObjectLink.vue': moduleDefault(LinkStub),
   '@/components/assistant/BucketLink.vue': moduleDefault(BucketStub),
   '@/components/ui/Notice.vue': moduleDefault(NoticeStub),
   '@/components/ui/Button.vue': moduleDefault(ButtonStub),
+  '@/components/ui/button': { buttonVariants: () => '' },
   '@/lib/assistant/textLines': { firstLines },
   '@/lib/assistant/contentPreview': ContentPreview,
   '@/components/ui/Spinner.vue': moduleDefault(SpinnerStub),
