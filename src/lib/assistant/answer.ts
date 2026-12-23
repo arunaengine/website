@@ -18,7 +18,7 @@ export interface PortalLink {
   key: string
 }
 
-/** An item that starts with a link to a thing or with a bold name. */
+/** An item that starts with a link to a thing, with a bold name or with a name in code. */
 export interface Row {
   link: PortalLink | null
   name: Inline
@@ -276,7 +276,8 @@ function rowOf(item: Inline, look: Look, depth: number): Row | null {
     const said = /^(?:run|job|workflow_run)$/.test(link.thing.kind) ? stateOf(text) : null
     return { link, name: inline.slice(1, close), text: said?.text ?? text, ...(said ? { state: said.state } : {}), more: more() }
   }
-  if (bold < 0 || portalLink(inline[0])) return null
+  if (inline[0]?.type === 'code_inline' && inline[1]?.type === 'text' && BESIDE.test(inline[1].content)) return { link: null, name: inline.slice(0, 1), text: trimStart(inline.slice(1), LEAD), more: more() }
+  if (bold < 0) return null
   const [name, rest] = [inline.slice(1, bold), inline.slice(bold + 1)]
   if (/:\s*$/.test(wordsOf(name))) return { link: null, name: withoutColon(name), text: trimStart(rest, /^\s+/), more: more() }
   const next = rest[0]

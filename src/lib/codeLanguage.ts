@@ -27,17 +27,20 @@ export function blockLanguage(info: string): string {
   return ALIASES[name] ?? name
 }
 
-// The languages whose name is more than the word with a capital letter.
+// How the languages are written; the ones in the second list only take a capital letter.
 const NAMES: Record<string, string> = {
   '': 'Text', text: 'Text', txt: 'Text', plaintext: 'Text', json: 'JSON', jsonld: 'JSON-LD', yaml: 'YAML', xml: 'XML', html: 'HTML', css: 'CSS', sql: 'SQL', sparql: 'SPARQL',
-  csv: 'CSV', tsv: 'TSV', toml: 'TOML', javascript: 'JavaScript', typescript: 'TypeScript', jsx: 'JSX', tsx: 'TSX', cpp: 'C++', csharp: 'C#', fasta: 'FASTA', fastq: 'FASTQ', http: 'HTTP', groovy: 'Groovy', nextflow: 'Nextflow', cwl: 'CWL', wdl: 'WDL',
+  csv: 'CSV', tsv: 'TSV', toml: 'TOML', ini: 'INI', http: 'HTTP', javascript: 'JavaScript', typescript: 'TypeScript', jsx: 'JSX', tsx: 'TSX', cpp: 'C++', csharp: 'C#', php: 'PHP', latex: 'LaTeX', tex: 'TeX',
+  matlab: 'MATLAB', powershell: 'PowerShell', graphql: 'GraphQL', cmake: 'CMake', cwl: 'CWL', wdl: 'WDL', fasta: 'FASTA', fastq: 'FASTQ',
 }
+const PLAIN_NAMES = new Set('python shell rust ruby kotlin swift java c go r julia perl lua scala haskell elixir dart groovy nextflow snakemake dockerfile makefile markdown turtle diff properties fortran awk'.split(' '))
 
-/** The name of a language as people write it: "Python" for `py`, "JSON" for `json`. */
+/** The name of a language as people write it: "Python" for `py`; an unknown word is only "Code". */
 export function languageName(info: string): string {
   const word = info.trim().split(/\s+/)[0]?.toLowerCase() ?? ''
-  const name = NAMES[word] ?? NAMES[blockLanguage(word)] ?? blockLanguage(word)
-  return (name.charAt(0).toUpperCase() + name.slice(1)).slice(0, 24)
+  const known = Object.hasOwn(NAMES, word) ? word : blockLanguage(word)
+  if (Object.hasOwn(NAMES, known)) return NAMES[known]!
+  return PLAIN_NAMES.has(known) ? known.charAt(0).toUpperCase() + known.slice(1) : 'Code'
 }
 
 // Each syntax package loads in its own dynamic chunk, fetched only when a file

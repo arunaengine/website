@@ -5,7 +5,11 @@ const FENCE = /^\s*(?:>\s?)*(?:(?:[-*+]|\d{1,9}[.)])\s+)*(`{3,}|~{3,})(.*)$/
 const ROW = /^\s*\|/
 // Only the mark of a list, a heading, a quote, a line or a number that may become one.
 const MARK = /^\s*(?:>\s*)*(?:(?:[-*+]|\d{1,9}[.)])\s+)?(?:[-*+]|\d{1,9}[.)]?|#{1,6}|=+|[-*_]{2,}|`{1,2})?\s*$/
-const BOLD = /^\s*(?:>\s*)*(?:(?:[-*+]|\d{1,9}[.)])\s+)?\*\*[^*]+\*\*\s*[-–—]?$/
+// A word beside the link to a run that is, or may still become, its state, which is drawn as a pill.
+const BESIDE_RUN = /(\]\(\/app\/[^)]*\b(?:runs|jobs|workflow-runs|compute)\/[^)]*\)(?:\*\*)?)[\s:(–—-]*([a-z]+)$/i
+const STATES = ['queued', 'preparing', 'running', 'succeeded', 'completed', 'failed', 'cancelled', 'canceled', 'cancelling', 'canceling']
+// A name at the start of a line, before what follows it says whether it is a label, a heading or a word.
+const NAME = /^\s*(?:>\s*)*(?:(?:[-*+]|\d{1,9}[.)])\s+)?(?:\*\*[^*]+\*\*|`[^`]+`)\s*[-–—]?$/
 
 export function settledPart(text: string): string {
   const lines = text.split('\n')
@@ -39,9 +43,11 @@ function openFence(lines: string[]): number {
 }
 
 function certain(line: string): string {
-  const kept = line.slice(0, unfinished(line))
+  const written = line.slice(0, unfinished(line))
+  const beside = BESIDE_RUN.exec(written)
+  const kept = beside && STATES.some((state) => state.startsWith(beside[2]!.toLowerCase())) ? written.slice(0, beside.index + beside[1]!.length) : written
   const word = kept.replace(/^[\s>]+/, '').trim().toLowerCase()
-  if (MARK.test(kept) || BOLD.test(kept) || (word && LABELS.some((label) => label.startsWith(word)))) return ''
+  if (MARK.test(kept) || NAME.test(kept) || (word && LABELS.some((label) => label.startsWith(word)))) return ''
   return kept
 }
 

@@ -25,6 +25,8 @@ describe('lists of an answer', () => {
   })
 
   it('draws items that each start with a bold name as rows, whatever sign follows it', () => {
+    expect(rows('- `raw/`: 12 files\n- `results/` - a table')).toEqual([['raw/', '12 files', ''], ['results/', 'a table', '']])
+    expect(kinds('- `ls` lists files\n- `rm` removes them')).toEqual(['list'])
     expect(rows('- **Raw reads:** 12 files\n- **Results**: a table\n- **Logs** - kept\n- **Plants** (your role: user): 6 buckets')).toEqual([
       ['Raw reads', '12 files', ''], ['Results', 'a table', ''], ['Logs', 'kept', ''], ['Plants', '(your role: user): 6 buckets', ''],
     ])
@@ -121,6 +123,7 @@ const ANSWERS = [
   '## Your buckets\n\nYou can read **3 buckets** in 2 groups.\n\n- **Plants:** `raw`, `images`\n- **Soil:** nothing yet\n\n**Next steps**\n\n1. Open [New bucket](/app/buckets?create=bucket).\n2. Choose **Create bucket**.\n\nNote: names cannot change later.\n',
   `Two runs failed.\n\n- [Align reads](/app/runs/${RUN}): failed, 2 hours ago\n- [Count lines](/app/runs/${RUN}): running\n\n**Cause:** the node ran out of memory\n**Fix:** ask for 20 GiB\n\n| Run | Memory |\n| --- | --- |\n| Align | 4 GiB |\n| Count | 1 GiB |\n\nThat is all.`,
   'Run this:\n\n```bash\nsamtools sort -m 2G in.bam\n```\n\n> **Warning:** it needs `18 GiB` of *memory*, see [the manual](https://example.org/samtools).\n\n### Why\n\nSorting merges *all* parts. It reads:\n* the header\n* the parts\n',
+  'The bucket has two folders:\n\n- `raw/`: 12 files\n- `results/`: 3 files\n\nUse these:\n\n- `ls` lists files\n- `rm` removes them\n\n`rm` cannot be undone.',
 ]
 
 describe('an answer while it is written', () => {
@@ -148,6 +151,11 @@ describe('an answer while it is written', () => {
     for (const text of ANSWERS) {
       for (let end = 1; end <= text.length; end++) expect(shown(answerBlocks(text.slice(0, end), { writing: true })), JSON.stringify(text.slice(Math.max(0, end - 60), end))).not.toMatch(/\*|[|`#[\]]|\/app\/|^\s*[-:]\s*$/m)
     }
+  })
+
+  it('waits with the word beside a run until it is sure to be its state', () => {
+    const said = (end: string) => { const row = only(`- [Sort](/app/runs/${RUN})${end}`, 'rows', { writing: true }).rows[0]!; return [row.state ?? '', wordsOf(row.text)] }
+    expect([': fai', ': failed', ': failed, 2 h', ' (runn', ': nothing', ': failing over'].map(said)).toEqual([['', ''], ['', ''], ['failed', '2 h'], ['', ''], ['', 'nothing'], ['', 'failing over']])
   })
 
   it('keeps code open until its last line and draws a finished answer whole', () => {

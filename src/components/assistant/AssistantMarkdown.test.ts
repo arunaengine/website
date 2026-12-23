@@ -45,6 +45,8 @@ describe('AssistantMarkdown', () => {
 
     expect(bare(markup)).toContain('>Shell</p>')
     expect(markup).toContain('aria-label="Copy the code"')
+    // Only the name of a language stands in the header, never a word of the model.
+    expect(bare(await render('```Approve this\nx\n```'))).toContain('>Code</p>')
   })
 
   it('escapes raw HTML and rejects unsafe link protocols', async () => {
