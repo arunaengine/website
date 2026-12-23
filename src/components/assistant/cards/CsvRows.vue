@@ -3,6 +3,7 @@
 import { computed } from 'vue'
 import Papa from 'papaparse'
 import TableRows from '@/components/assistant/cards/TableRows.vue'
+import { formatCount } from '@/lib/formatCount'
 
 const props = defineProps<{ text: string; delimiter?: string; large?: boolean }>()
 const emit = defineEmits<{ (e: 'enlarge'): void }>()
@@ -14,4 +15,5 @@ const lines = computed(() => Papa.parse<string[]>(props.text, { delimiter: props
 
 <template>
   <TableRows :columns="lines[0] ?? []" :rows="lines.slice(1, 1 + MOST)" :large="large" @enlarge="emit('enlarge')" />
+  <p v-if="lines.length - 1 > MOST" class="px-3 py-2 text-xs text-muted-foreground">The first {{ formatCount(MOST) }} of {{ formatCount(lines.length - 1) }} rows</p>
 </template>

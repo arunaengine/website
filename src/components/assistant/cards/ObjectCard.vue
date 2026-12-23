@@ -55,6 +55,7 @@ const tabs = computed(() => (props.view.preview?.language === 'tsv' ? '\t' : ','
       </p>
     </template>
     <template v-if="view.preview && view.preview.kind !== 'markdown'" #large>
+      <p v-if="view.preview.truncated" class="mb-3 text-xs text-muted-foreground">The start of the file. <ObjectLink v-bind="link" class="font-medium text-primary hover:underline">Open the whole file</ObjectLink></p>
       <CsvRows v-if="view.preview.kind === 'table'" :text="view.preview.text" :delimiter="tabs" large />
       <div v-else class="overflow-hidden rounded-lg border border-border-subtle"><CodeLines :text="view.preview.text" :language="view.preview.language" /></div>
     </template>

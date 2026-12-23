@@ -235,6 +235,7 @@ onBeforeUnmount(() => {
     </template>
     <template v-if="enlargeable" #large>
       <p v-if="caption" class="mb-3 text-foreground/85">{{ caption }}</p>
+      <p v-if="isText && !isHtml && truncated" class="mb-3 text-xs text-muted-foreground">The start of the file. <ObjectLink v-bind="link" class="font-medium text-primary hover:underline">Open the whole file</ObjectLink></p>
       <div v-if="kind === 'image'" class="grid place-items-center rounded-lg bg-muted/40 p-4"><img :src="url" :alt="artifact.name" class="max-h-[70dvh] max-w-full object-contain" /></div>
       <HtmlPreview v-else-if="isHtml" :text="text ?? ''" :name="artifact.name" />
       <CsvRows v-else-if="kind === 'table'" :text="text ?? ''" :delimiter="delimiter" large />
