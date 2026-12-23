@@ -393,7 +393,7 @@ async function run() {
       redirect-to="/app/compute/new"
     >
       <div class="grid w-full items-start gap-6 page-x py-6 lg:grid-cols-[minmax(0,1fr)_340px] 2xl:grid-cols-[minmax(0,1fr)_400px]">
-        <div class="min-w-0 space-y-6">
+        <div class="min-w-0 space-y-8">
           <Notice v-if="readsOnly" tone="info">No group allows runs</Notice>
           <RerunPrefillNote
             :loading="rerunLoading"

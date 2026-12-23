@@ -377,7 +377,7 @@ function jumpTo(entityId: string) {
       </template>
     </PageHeader>
 
-    <div class="w-full space-y-6 page-x py-6">
+    <div class="w-full space-y-8 page-x py-6">
       <DatasetDetailSkeleton v-if="!painted" />
 
       <template v-else-if="docState === 'found'">
@@ -426,7 +426,7 @@ function jumpTo(entityId: string) {
             <div :class="[cell, second]"><PeoplePlaces :state="state" part="places" @open="openInfo" /></div>
           </div>
 
-          <div v-if="runProvenance || actionCount" class="space-y-6">
+          <div v-if="runProvenance || actionCount" class="space-y-8">
             <RunProvenancePanel v-if="runProvenance" :run="runProvenance" :document-id="detailId" :published="current?.createdAt" />
             <CrateRuns
               :crate="currentCrate"

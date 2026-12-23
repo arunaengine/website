@@ -397,7 +397,7 @@ function constraintSummary(rule: ProfilePropertyRule): string[] {
         </div>
       </aside>
 
-      <section v-if="selected" class="min-w-0 space-y-6">
+      <section v-if="selected" class="min-w-0 space-y-8">
         <div class="surface p-5">
           <div class="flex flex-wrap items-start justify-between gap-3">
             <div class="flex min-w-0 items-start gap-4">
