@@ -134,7 +134,7 @@ try {
     await openDesk(lena)
     const list = lena.page.locator('[data-desk] [data-window="runs"]')
     await list.locator('[data-chips]').waitFor()
-    const chips = Object.fromEntries((await list.locator('[data-chips] button').allInnerTexts()).map((text) => {
+    const chips = Object.fromEntries((await list.locator('[data-chips] button[aria-pressed]').allInnerTexts()).map((text) => {
       const found = text.trim().match(/^(.*?)\s*([\d,]+)?$/)
       return [found[1].trim(), Number((found[2] ?? '0').replace(/,/g, ''))]
     }))
@@ -405,7 +405,7 @@ try {
       await showList(lena, key)
       if (key === 'jobs') await lena.page.locator('#monitor-jobs').getByText('did not answer').waitFor()
       return lena.page.locator(`#monitor-${key}`).evaluate((section) => {
-        const chips = [...section.querySelectorAll('[role="group"][aria-label^="Filter"] button')]
+        const chips = [...section.querySelectorAll('[role="group"][aria-label^="Filter"] button[aria-pressed]')]
         return { text: section.innerText, chips: chips.length, numbers: chips.filter((node) => /\d/.test(node.innerText)).map((node) => node.innerText.replace(/\s+/g, ' ')) }
       })
     }
