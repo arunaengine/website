@@ -120,5 +120,7 @@ const reopens = watch(offered, (ready) => {
     <span v-else-if="waiting && !assistantApproval" data-unread class="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full border border-primary bg-card px-1 text-xs font-semibold leading-none tabular-nums text-primary">{{ waiting }}</span>
     <span v-if="words" data-words class="absolute right-full top-1/2 mr-3 -translate-y-1/2 rounded-lg border border-status-warn-edge bg-popover px-3 py-2 text-[13px] font-medium leading-4 text-popover-foreground shadow-lg">Your approval is needed</span>
   </Button>
-  <span class="sr-only" role="status">{{ visible && assistantApproval ? 'The assistant needs your approval' : '' }}</span>
+  <!-- What a modal hides from a screen reader leaves out live regions and what stands beside them, so
+       the window stays reachable over a dialog of the page. -->
+  <span class="sr-only" role="status" aria-live="polite">{{ visible && assistantApproval ? 'The assistant needs your approval' : '' }}</span>
 </template>

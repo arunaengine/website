@@ -104,6 +104,7 @@ const IconButtonStub = defineComponent({
 const MenuItemStub = defineComponent({ emits: ['select'], setup: (_, { emit, slots }) => () => h('button', { onClick: () => emit('select') }, slots.default?.()) })
 const AssistantChatTabs = compileClientComponent(new URL('../components/assistant/AssistantChatTabs.vue', import.meta.url), {
   vue: VueRuntime,
+  '@vueuse/core': { useElementSize: () => ({ width: ref(0) }) },
   '@lucide/vue': icons,
   '@/components/ui/IconTile.vue': moduleDefault({ render: () => null }),
   '@/components/ui/Badge.vue': moduleDefault(PassthroughStub),
@@ -113,25 +114,49 @@ const AssistantChatTabs = compileClientComponent(new URL('../components/assistan
   '@/components/ui/DropdownMenuItem.vue': moduleDefault(MenuItemStub),
   '@/components/ui/DropdownMenuTrigger.vue': moduleDefault(PassthroughStub),
   '@/components/ui/IconButton.vue': moduleDefault(IconButtonStub),
+  '@/components/ui/Input.vue': moduleDefault(PassthroughStub),
   '@/components/ui/Popover.vue': moduleDefault(PassthroughStub),
   '@/components/ui/Spinner.vue': moduleDefault(PassthroughStub),
   '@/components/assistant/AssistantHistory.vue': moduleDefault(PassthroughStub),
   '@/composables/useAssistantChat': assistant,
 })
+const ComposerStub = defineComponent({
+  setup: (_, { expose }) => {
+    expose({ focus: () => {}, begin: () => {} })
+    return () => h('div')
+  },
+})
+// The one chat body of the window and the page, with a list that shows the plain messages.
+const AssistantChat = compileClientComponent(new URL('../components/assistant/AssistantChat.vue', import.meta.url), {
+  vue: VueRuntime,
+  '@/components/assistant/AssistantFileDialog.vue': moduleDefault(PassthroughStub),
+  '@/components/assistant/AssistantStarts.vue': moduleDefault(PassthroughStub),
+  '@/components/assistant/ChatComposer.vue': moduleDefault(ComposerStub),
+  '@/components/assistant/MessageList.vue': moduleDefault(MessageListStub),
+  '@/composables/useAssistantChat': assistant,
+})
+const frame = {
+  phone: ref(false), dockable: ref(false), docked: ref(false), place: ref({ right: 0, bottom: 0, width: 0, height: 0 }), dockWidth: ref(0),
+  moved: ref(false), held: ref(null), keyed: ref(null), pressKey: () => false,
+}
 const shared = {
   vue: VueRuntime,
   'vue-router': { RouterLink: PassthroughStub, useRouter: () => router },
   '@lucide/vue': icons,
-  '@/components/ui/IconTile.vue': moduleDefault({ render: () => null }),
   '@/components/ui/Button.vue': moduleDefault(ButtonStub),
+  '@/components/ui/IconButton.vue': moduleDefault(IconButtonStub),
+  '@/components/ui/DropdownMenu.vue': moduleDefault(PassthroughStub),
+  '@/components/ui/DropdownMenuContent.vue': moduleDefault(PassthroughStub),
   '@/components/ui/DropdownMenuItem.vue': moduleDefault(MenuItemStub),
+  '@/components/ui/DropdownMenuTrigger.vue': moduleDefault(PassthroughStub),
+  '@/components/assistant/AssistantChat.vue': moduleDefault(AssistantChat),
   '@/components/assistant/AssistantChatTabs.vue': moduleDefault(AssistantChatTabs),
-  '@/components/assistant/AssistantFileDialog.vue': moduleDefault(PassthroughStub),
-  '@/components/assistant/AssistantStarts.vue': moduleDefault(PassthroughStub),
-  '@/components/assistant/ChatComposer.vue': moduleDefault(PassthroughStub),
-  '@/components/assistant/MessageList.vue': moduleDefault(MessageListStub),
+  '@/composables/assistantState': { assistantPageOpen: ref(false), dockedOpen: () => false },
+  '@/composables/useAssistantWindow': { useAssistantWindow: () => frame },
+  '@/lib/shortcut': { shortcutName: () => 'Ctrl J' },
   '@/composables/useAssistantChat': { ...assistant, ensureKnownBuckets: () => {} },
 }
+// The page has no part in the unread count here, so it gets a state of its own.
 const AssistantPanel = compileClientComponent(new URL('../components/assistant/AssistantPanel.vue', import.meta.url), shared)
 const AssistantView = compileClientComponent(new URL('../views/AssistantView.vue', import.meta.url), {
   ...shared,
@@ -143,11 +168,7 @@ const AssistantView = compileClientComponent(new URL('../views/AssistantView.vue
   '@/components/ui/DialogDescription.vue': moduleDefault(PassthroughStub),
   '@/components/ui/DocsLink.vue': moduleDefault(PassthroughStub),
   '@/components/assistant/AssistantHistory.vue': moduleDefault(PassthroughStub),
-  '@/components/assistant/AssistantSettings.vue': moduleDefault(PassthroughStub),
-  '@/composables/useAssistantEditor': { useAssistantEditor: () => ({ bridge: ref(null) }) },
   '@/composables/useAruna': { useAruna: () => ({ currentUser: ref({ id: 'u-1' }) }) },
-  '@/composables/usePortalFeatures': { usePortalFeatures: () => ({ shown: () => true }) },
-  '@/composables/assistantState': { assistantPageOpen: ref(false) },
   '@/composables/useAssistantObject': { provideLeaveHandler: () => {} },
   '@/composables/aruna/state': aruna,
 })
@@ -212,7 +233,7 @@ describe('panel and full page', () => {
   it('keep the chat on screen when the full page opens', async () => {
     const panel = await panelOnOldChat()
 
-    await click(button(panel.root, 'Open the full view'))
+    await click(control(panel.root, 'Open the full page'))
     expect(chat.activeChatId.value).toBe('c-old')
     const page = await mountApp(AssistantView)
 
@@ -230,7 +251,7 @@ describe('panel and full page', () => {
     // A watcher's answer or the node's clock can date an older chat later.
     for (const entry of chat.chats.value) if (entry.id !== fresh) entry.updatedAt = Date.now() + 60_000
 
-    await click(button(panel.root, 'Open the full view'))
+    await click(control(panel.root, 'Open the full page'))
     const page = await mountApp(AssistantView)
 
     expect(chat.activeChatId.value).toBe(fresh)
@@ -246,12 +267,12 @@ describe('panel and full page', () => {
     const running = chat.send('a question', { route: '/' })
     await vi.waitFor(() => expect(content(panel.root)).toContain('assistant: first half'), SLOW)
 
-    await click(button(panel.root, 'Open the full view'))
+    await click(control(panel.root, 'Open the full page'))
     const page = await mountApp(AssistantView)
     expect(chat.activeChatId.value).toBe('c-old')
     expect(content(page.root)).toContain('assistant: first half')
 
-    await click(control(page.root, 'Continue in the panel'))
+    await click(control(page.root, 'Continue in the window'))
     page.app.unmount()
     stream.open()
     await running
@@ -267,12 +288,12 @@ describe('panel and full page', () => {
 
   it('show a new chat started on the page in the panel', async () => {
     const panel = await panelOnOldChat()
-    await click(button(panel.root, 'Open the full view'))
+    await click(control(panel.root, 'Open the full page'))
     const page = await mountApp(AssistantView)
 
     await click(button(page.root, 'New chat'))
     const fresh = chat.activeChatId.value
-    await click(control(page.root, 'Continue in the panel'))
+    await click(control(page.root, 'Continue in the window'))
     page.app.unmount()
 
     expect(fresh).not.toBe('c-old')
