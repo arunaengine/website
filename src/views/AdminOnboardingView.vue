@@ -32,7 +32,7 @@ import {
 import { kindLabel, kindVariant } from '@/components/nodes/node-display'
 import { shortUserId, truncateMiddle } from '@/lib/utils'
 import { apiOrigin, type CreateOnboardingSecretResponse, type OnboardingMode, type RealmNodeInfo } from '@/lib/api'
-import { Activity, ArrowLeft, ArrowRight, ExternalLink, HardDrive, KeyRound, Laptop, Server, ServerCog, ShieldCheck } from '@lucide/vue'
+import { Activity, ArrowLeft, ArrowRight, ExternalLink, HardDrive, Key, Laptop, Server, ServerCog, ShieldCheck } from '@lucide/vue'
 import Notice from '@/components/ui/Notice.vue'
 
 const { apiBaseUrl, bootstrapped, currentUser, canManageOnboarding, nodeInfo, realmInfo } = useAruna()
@@ -556,9 +556,9 @@ const secretRows = computed<SecretRow[]>(() =>
       </section>
 
       <!-- Outstanding secrets -->
-      <SectionRow v-if="!listError && !secretRows.length" id="onboarding-secrets-heading" title="Outstanding secrets" :icon="KeyRound" />
+      <SectionRow v-if="!listError && !secretRows.length" id="onboarding-secrets-heading" title="Outstanding secrets" :icon="Key" />
       <section v-else aria-labelledby="onboarding-secrets-heading">
-        <SectionHeading id="onboarding-secrets-heading" title="Outstanding secrets" :icon="KeyRound" />
+        <SectionHeading id="onboarding-secrets-heading" title="Outstanding secrets" :icon="Key" />
         <div class="surface overflow-hidden">
           <ErrorPanel v-if="listError" :message="listError" @retry="refreshSecrets" />
           <SecretsTable
