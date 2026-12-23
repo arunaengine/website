@@ -227,6 +227,7 @@ async function asWriter(session, label) {
   })
   await act(session, label, `sees the group as ${label === 'member' ? 'Member' : 'Admin'}`, async () => {
     await open(session, `/app/groups/${plant.group}`)
+    await page.getByText('Your role').first().waitFor()
     const header = await page.locator('header, main').first().innerText()
     return header.includes(label === 'member' ? 'Member' : 'Admin') && !header.includes('Viewer')
   })

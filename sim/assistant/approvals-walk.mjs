@@ -78,6 +78,12 @@ const launcher = page.locator('button[data-tour="top-assistant"]')
 const panel = page.getByRole('dialog', { name: 'Aruna assistant' })
 const card = (scope = panel) => scope.locator('[data-approval]')
 const button = (name, scope = panel) => scope.getByRole('button', { name, exact: true })
+/** Chooses an access mode beside the message box. */
+async function access(name) {
+  await panel.getByRole('button', { name: /^Access mode/ }).click()
+  await page.getByRole('menuitemradio', { name: new RegExp(`^${name}`) }).click()
+  await panel.getByRole('button', { name: `Access mode, ${name}` }).waitFor()
+}
 const line = (words, scope = panel) => scope.locator('[data-change]', { hasText: words }).last()
 const reply = (words, scope = panel) => scope.locator('.assistant-markdown', { hasText: words }).last()
 const flat = async (locator) => (await locator.innerText()).replace(/\s+/g, ' ').trim()
@@ -247,9 +253,7 @@ await check('a delete in the dataset editor asks in red, also when nothing else 
   await page.goto(`${page.url().split(/[?#]/)[0]}/edit`)
   await settle()
   await openWindow()
-  await panel.getByRole('button', { name: /^Chat settings/ }).click()
-  await page.getByRole('switch', { name: 'Ask before changes' }).click()
-  await page.keyboard.press('Escape')
+  await access('Auto')
   must((await entries()) > 0, 'the entry is not in the editor')
   const remove = { calls: [{ name: 'delete_entity', input: { id: 's3://plant-genomics-raw/README.txt' } }] }
   prepared = [remove, { text: 'It stays.' }]
@@ -271,15 +275,25 @@ await check('a delete in the dataset editor asks in red, also when nothing else 
   return words.slice(0, 140)
 })
 
-await check('with asking off a write runs at once and claims no approval', async () => {
+await check('under Auto a write runs at once and claims no approval, and Full access does not ask before a delete', async () => {
   prepared = [{ calls: [{ name: 'write_object', input: { bucket: 'plant-genomics-raw', key: 'walk/d.md', text: 'd' } }] }, { text: 'Written.' }]
   await ask('Write a fourth note')
   await reply('Written.').waitFor()
   const words = await flat(line('Wrote file “d.md”'))
   must(!words.includes('Approved') && words.includes('Open file'), words)
-  await panel.getByRole('button', { name: /^Chat settings/ }).click()
-  await page.getByRole('switch', { name: 'Ask before changes' }).click()
-  await page.keyboard.press('Escape')
+  await access('Full access')
+  await shot('full')
+  prepared = [
+    { calls: [{ name: 'create_entity', input: { types: ['Organization'], id: '#walk-lab', properties: { name: 'Walk lab' } } }] },
+    { calls: [{ name: 'delete_entity', input: { id: '#walk-lab' } }] },
+    { text: 'Gone at once.' },
+  ]
+  await ask('Add the lab and take it out again')
+  await reply('Gone at once.').waitFor()
+  const gone = await flat(line('Deleted dataset item'))
+  must(gone.includes('Walk lab') || gone.includes('walk-lab'), gone)
+  must(!gone.includes('Approved') && !(await card().count()), `Full access asked before a delete: ${gone}`)
+  await access('Supervised')
 })
 
 await check('a failed change and a failed step say why without being opened', async () => {
@@ -332,7 +346,7 @@ await check('the full page asks at the same place, and a reload finds the lines 
   must((await flat(card(main))).includes('Create folder “walks”'), await flat(card(main)))
   await shot('page')
   await decide('Approve', main)
-  await reply('now exists', main).waitFor()
+  await reply('was created', main).waitFor()
   await settle()
   await page.reload()
   await settle()
