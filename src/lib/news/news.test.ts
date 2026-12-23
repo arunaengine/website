@@ -11,7 +11,7 @@ let NewsPostView: Component
 
 beforeAll(async () => {
   vi.doMock('vue-router', () => ({ RouterLink: RouterLinkStub, useRoute: () => route }))
-  vi.doMock('@/components/landing/LandingNav.vue', () => ({ default: defineComponent(() => () => h('header')) }))
+  vi.doMock('@/components/landing/LandingHeader.vue', () => ({ default: defineComponent(() => () => h('header')) }))
   vi.doMock('@/components/landing/LandingFooter.vue', () => ({ default: defineComponent(() => () => h('footer')) }))
   NewsView = (await import('@/views/NewsView.vue')).default
   NewsPostView = (await import('@/views/NewsPostView.vue')).default

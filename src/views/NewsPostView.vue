@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { ArrowLeft } from '@lucide/vue'
-import LandingNav from '@/components/landing/LandingNav.vue'
+import LandingHeader from '@/components/landing/LandingHeader.vue'
 import LandingFooter from '@/components/landing/LandingFooter.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import Button from '@/components/ui/Button.vue'
@@ -15,7 +15,7 @@ const html = computed(() => (post.value ? renderPost(post.value) : ''))
 
 <template>
   <div class="flex min-h-full flex-col">
-    <LandingNav />
+    <LandingHeader away />
     <main class="flex-1 py-12 md:py-16">
       <article v-if="post" class="container max-w-4xl">
         <RouterLink

@@ -10,7 +10,7 @@ const legal = legalLinks()
 
 <template>
   <footer class="border-t border-border bg-background">
-    <div class="container grid gap-8 py-10 md:grid-cols-4">
+    <div class="mx-auto grid max-w-[1264px] gap-8 px-4 py-10 min-[901px]:px-8 md:grid-cols-4">
       <div class="md:col-span-2">
         <AppLogo :size="24" subtitle="the data orchestration engine" />
         <p class="mt-4 max-w-sm text-sm text-muted-foreground">
@@ -52,7 +52,7 @@ const legal = legalLinks()
     </div>
     <div class="border-t border-border bg-muted/20">
       <div
-        class="container flex flex-col items-start justify-between gap-3 py-5 text-xs text-muted-foreground md:flex-row md:items-center"
+        class="mx-auto flex max-w-[1264px] flex-col items-start justify-between gap-3 px-4 py-5 min-[901px]:px-8 text-xs text-muted-foreground md:flex-row md:items-center"
       >
         <div>
           © 2026 the Aruna project · Apache 2.0 and MIT licensed

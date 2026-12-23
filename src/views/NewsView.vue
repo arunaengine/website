@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { RouterLink } from 'vue-router'
-import LandingNav from '@/components/landing/LandingNav.vue'
+import LandingHeader from '@/components/landing/LandingHeader.vue'
 import LandingFooter from '@/components/landing/LandingFooter.vue'
 import { formatDate, newsPosts } from '@/lib/news/posts'
 
@@ -10,9 +10,9 @@ const [latest, ...earlier] = newsPosts
 
 <template>
   <div class="flex min-h-full flex-col">
-    <LandingNav />
+    <LandingHeader away />
     <main class="flex-1 py-12 md:py-16">
-      <div class="container max-w-6xl">
+      <div class="mx-auto max-w-[1264px] px-4 min-[901px]:px-8">
         <p class="eyebrow">News</p>
         <h1 class="mt-2 font-display text-3xl font-semibold tracking-tight text-aruna-navy md:text-4xl">
           News from the Aruna project
