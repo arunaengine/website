@@ -26,9 +26,9 @@ const ALLOWED = new Set([
   'https://www.surveymonkey.de/r/denbi-service?sc=bigi&amp;tool=aruna',
 ])
 
-async function render(component: object): Promise<string> {
+async function render(component: object, props: Record<string, unknown> = {}): Promise<string> {
   const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/:any(.*)*', component: { render: () => null } }] })
-  const app = createSSRApp({ render: () => h(component) })
+  const app = createSSRApp({ render: () => h(component, props) })
   app.use(router)
   await router.push('/')
   return renderToString(app)
@@ -88,6 +88,15 @@ describe('landing page', () => {
 
     expect(new Set(anchors)).toEqual(new Set(['#top', '#why', '#what', '#portal', '#start']))
     for (const anchor of anchors) expect(ids, anchor).toContain(anchor.slice(1))
+  })
+
+  it('leads from a page beside it to the same sections', async () => {
+    const here = hrefs(await render(LandingHeader)).filter((href) => href.startsWith('#'))
+    const away = hrefs(await render(LandingHeader, { away: true }))
+
+    expect(here.length).toBeGreaterThan(0)
+    for (const anchor of here) expect(away).toContain(`/${anchor}`)
+    expect(away.filter((href) => href.startsWith('#'))).toEqual([])
   })
 
   it('shows one of five portal views, each owned by its tab', async () => {
