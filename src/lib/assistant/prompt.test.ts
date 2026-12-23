@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { DESK_PAGE, STUDIO_PAGE, systemPrompt } from './prompt'
 import { CARD_NOTE_PREFIX } from './cardNote'
+import { RENDER_TOOL_NAMES } from './renderTools'
+import { thingAt } from './thingLinks'
 
 describe('systemPrompt', () => {
   it('names the page the user is looking at in the context data', () => {
@@ -159,6 +161,23 @@ describe('systemPrompt', () => {
     expect(prompt).toContain(`reported back as "${CARD_NOTE_PREFIX}: ..."`)
     expect(prompt).toContain('Never restate a fact a card shows')
     expect(prompt).toContain('When a card fully answers the question, write one short line or nothing.')
+  })
+
+  it('asks for the answer first, then the card, and for rows instead of bullets', () => {
+    const prompt = systemPrompt({ route: '/app/assistant' })
+
+    expect(prompt.split('\n')[0]).toContain('Lead with the answer in one sentence, then show it with the show_* card that fits.')
+    expect(prompt).toContain('More than two things of a kind never stand as bullets')
+    expect(prompt).toContain('steps as a numbered list')
+    expect(prompt).toContain('end with recommend_actions instead of a closing sentence')
+  })
+
+  it('names only tools and pages the portal has', () => {
+    const prompt = systemPrompt({ route: '/app/assistant' })
+    const tools: readonly string[] = RENDER_TOOL_NAMES
+
+    expect([...new Set(prompt.match(/\bshow_[a-z_]+/g))].filter((name) => !tools.includes(name))).toEqual([])
+    expect((prompt.match(/\/app\/[a-z/-]+<\w+>/g) ?? []).map((address) => thingAt(address.replace(/<\w+>/, '01KD5N3V9M7Q2T4X6Z8B0C1D2E'))?.kind)).toEqual(['dataset', 'bucket', 'run', 'group', 'workflow'])
   })
 
   it('omits the identity line when no user is set', () => {
