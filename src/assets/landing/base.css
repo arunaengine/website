@@ -41,6 +41,8 @@
   --land: #dbe4f6;
   --land-edge: #bccbeb;
   --lift: 0 1px 2px rgba(8, 33, 108, .06), 0 28px 56px -30px rgba(8, 33, 108, .24);
+  /* The logos of the supporters carry white letters and stay on one dark ground. */
+  --plaque: #19191d;
   --font-h: 'Space Grotesk', Inter, system-ui, sans-serif;
   --font-b: Inter, system-ui, sans-serif;
   --font-m: 'JetBrains Mono', ui-monospace, monospace;
@@ -79,7 +81,7 @@
   .supporters { padding: 56px 0 64px; border-top: 1px solid var(--edge); }
   .supporters .wrap { display: flex; flex-direction: column; align-items: center; gap: 28px; }
   .supporters .eb { margin: 0; }
-  .supporter-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 32px 72px; }
+  .supporter-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 32px 72px; padding: 28px 56px; border: 1px solid var(--edge); border-radius: var(--radius-container); background: var(--plaque); box-shadow: var(--surface-shadow); }
   .supporter-row img { width: auto; max-width: 100%; }
 
   .foot { display: flex; align-items: center; gap: 32px; max-width: 1264px; margin: 0 auto; padding: 40px 32px 20px; font-size: 14px; color: var(--soft); }
@@ -103,6 +105,7 @@
     .s25 .head-c p.body, .s25 .head-c h2 { margin-left: 0; }
 
     .supporters { padding: 40px 0 48px; }
+    .supporter-row { flex-direction: column; width: 100%; padding: 28px 24px; }
     .foot { flex-wrap: wrap; gap: 16px; padding: 32px 16px 16px; }
     .foot .developer { width: 100%; padding-left: 0; border-left: 0; }
     .foot-note { padding: 0 16px 40px; }
