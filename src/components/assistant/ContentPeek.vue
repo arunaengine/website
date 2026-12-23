@@ -20,7 +20,7 @@ watch(() => [peek.value, props.content.language] as const, async ([{ lines, comp
   if (compared || !language) return
   const { highlightHtml } = await import('@/lib/codeHighlight')
   const html = await highlightHtml(lines.map(textOf).join('\n'), language).catch(() => null)
-  const pieces = html?.replace(/\n$/, '').split('\n')
+  const pieces = html?.split('\n')
   if (current && pieces?.length === lines.length) drawn.value = pieces
 }, { immediate: true })
 

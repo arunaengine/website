@@ -15,7 +15,7 @@ const DetailsStub = defineComponent({ emits: ['close'], setup: (_, { emit }) => 
 const Facts = compileClientComponent(new URL('./ApprovalFacts.vue', import.meta.url), { vue: VueRuntime })
 const Files = compileClientComponent(new URL('./ApprovalFiles.vue', import.meta.url), { vue: VueRuntime })
 const Peek = compileClientComponent(new URL('./ContentPeek.vue', import.meta.url), {
-  vue: VueRuntime, '@/lib/assistant/peekLines': peekLines, '@/lib/formatCount': formatCount, '@/lib/codeHighlight': { highlightHtml: async () => null },
+  vue: VueRuntime, '@/lib/assistant/peekLines': peekLines, '@/lib/formatCount': formatCount, '@/lib/codeHighlight': { highlightHtml: async (code: string) => (code.includes('import') ? code.replaceAll('import', '<b>import</b>') : null) },
 })
 const ApprovalCard = compileClientComponent(new URL('./ApprovalCard.vue', import.meta.url), {
   vue: VueRuntime,
@@ -103,6 +103,12 @@ describe('ApprovalCard', () => {
     expect(nodes(root).some((node) => node.tag === 'dialog')).toBe(true)
     await click(element(root, (node) => node.tag === 'dialog'))
     expect(nodes(root).some((node) => node.tag === 'dialog')).toBe(false)
+  })
+
+  it('colors a script whose shown lines end with an empty one', async () => {
+    const { root } = await show({ name: 'run_script', input: { runtime: 'python-uv', script: 'import a\nimport b\nimport c\n\nx = 1' } })
+    await past(0)
+    expect(attribute(root, 'innerHTML')).toEqual(['<b>import</b> a', '<b>import</b> b', '<b>import</b> c', ''])
   })
 
   it('shows the worded changes of a builder with their labels in gray and the whole line as text', async () => {
