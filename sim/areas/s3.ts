@@ -1,6 +1,7 @@
 // The S3 endpoint of one node, path style: the operations the portal's S3 code sends.
 // Signatures are not checked; the access key names the session, its group and its node.
 import { concat } from '../content'
+import { linkNewBucket, unlinkBucket } from '../data/spread'
 import type { S3Grant, SimState } from '../state'
 import type { ObjectVersion } from '../storage'
 import type { Bucket, WorldNode } from '../world'
@@ -53,6 +54,7 @@ function createBucket(state: SimState, node: WorldNode, grant: S3Grant, name: st
   const bucket: Bucket = { name, groupId: grant.groupId, nodeSlug: node.slug, createdAtMs: state.now(), fileCount: 0 }
   state.world.buckets.push(bucket)
   state.store.dropBucket(name)
+  linkNewBucket(state, bucket)
   state.changed()
   return new Response(null, { status: 200, headers: { Location: `/${name}` } })
 }
@@ -68,6 +70,7 @@ async function bucketOperation(state: SimState, bucket: Bucket, grant: S3Grant, 
   if (method === 'DELETE') {
     if (state.store.liveCount(bucket).objects) return s3Error(409, 'BucketNotEmpty', 'The bucket is not empty.')
     state.world.buckets = state.world.buckets.filter((entry) => entry !== bucket)
+    unlinkBucket(state, bucket)
     state.changed()
     return new Response(null, { status: 204 })
   }

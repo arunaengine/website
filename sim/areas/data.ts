@@ -14,6 +14,7 @@ import { producedBy } from '../workflows/store'
 import type { Bucket } from '../world'
 import { bucketRead } from '../data/access'
 import { backendRoutes } from '../data/backends'
+import { spreadRoutes } from '../data/spread'
 import { blobRoutes } from '../data/blobs'
 import { bucketRoutes } from '../data/buckets'
 import { connectorRoutes } from '../data/connectors'
@@ -35,6 +36,7 @@ export const dataRoutes: Record<string, Handler> = {
   ...placementRoutes,
   ...fileRoutes,
   ...backendRoutes,
+  ...spreadRoutes,
   ...connectorRoutes,
   ...setRoutes,
   ...jobRoutes,

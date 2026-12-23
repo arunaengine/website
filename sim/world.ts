@@ -113,6 +113,9 @@ export function buildWorld(seed: number, size: WorldSize): World {
   people.push(person(seed, realmId, READER.index, READER.name, READER.role, false, true))
   const groups = size === 'empty' ? [] : buildGroups(seed, size, people)
   const buckets = groups.flatMap((group) => buildBuckets(seed, size, group, nodes))
+  // The first bucket of Climate models holds enough files to fill two S3 buckets and start a third.
+  const spread = groups[3] && buckets.find((bucket) => bucket.groupId === groups[3]!.id)
+  if (spread) spread.fileCount = 260
   // After the other buckets, so none of them moves to another node.
   for (const group of groups.slice(0, 2)) buckets.push({ name: `${slugOf(group)}-tables`, groupId: group.id, nodeSlug: 'n1', createdAtMs: group.createdAtMs + 30 * DAY_MS, fileCount: 0, tables: true })
   return { seed, size, realmId, realmName: 'Example research realm', epochMs: WORLD_EPOCH_MS, nodes, device: null, people, groups, buckets }

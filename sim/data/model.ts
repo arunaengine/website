@@ -3,6 +3,7 @@
 import type {
   BackendImport,
   BrokenFile,
+  BucketLimits,
   CheckProgress,
   GroupBackendResponse,
   MoveProgress,
@@ -14,6 +15,7 @@ import type { PolicyRefBody, PolicyResponse } from '../../src/lib/placementPolic
 import { isoTime } from '../context'
 import { hashParts, makeUlid } from '../random'
 import type { SimState } from '../state'
+import type { ObjectVersion } from '../storage'
 import { findGroup, type Bucket, type Group, type World } from '../world'
 
 export interface EncryptionSetting {
@@ -99,10 +101,27 @@ export interface DataArea {
   /** Paused purges and the result each purge job reports, by job id. */
   purges: Map<string, { paused: boolean; deleteFiles: boolean; idempotencyKey: string }>
   /** Group storage defaults per group and node, keyed `group@node`. */
-  groupRouting: Map<string, { backendId: string | null; template: string | null; shared: string | null }>
+  groupRouting: Map<string, { backendId: string | null; template: string | null; shared: string | null; limits: BucketLimits | null }>
+  /** How a bucket goes on in further S3 buckets, by bucket name. */
+  spreads: Map<string, BucketSpread>
+}
+
+export interface StoredFiles {
+  objects: number
+  bytes: number
+}
+
+export interface BucketSpread {
+  limits: BucketLimits | null
+  failure: { reason: string; at_ms: number } | null
+  /** The link whose S3 bucket takes new files. */
+  open: string
+  /** What the other S3 buckets hold, by link; the open one holds the rest. */
+  held: Map<string, StoredFiles>
 }
 
 const DAY_MS = 86_400_000
+const GIB = 1024 ** 3
 
 export function dataArea(state: SimState): DataArea {
   return state.area('data', () => seedArea(state))
@@ -145,7 +164,7 @@ export function policyDigest(policyId: string, name: string): string {
 
 function seedArea(state: SimState): DataArea {
   const { world, seed } = state
-  const area: DataArea = { profiles: new Map(), policies: [], backends: [], imports: [], connectors: [], syncs: [], quarantine: [], staging: new Map(), purges: new Map(), groupRouting: new Map() }
+  const area: DataArea = { profiles: new Map(), policies: [], backends: [], imports: [], connectors: [], syncs: [], quarantine: [], staging: new Map(), purges: new Map(), groupRouting: new Map(), spreads: new Map() }
   const [plant, soil, , climate] = world.groups
   const plantBuckets = groupBuckets(world, plant)
   const soilBuckets = groupBuckets(world, soil)
@@ -218,7 +237,7 @@ function seedArea(state: SimState): DataArea {
       last_run: { job_id: makeUlid(at(26), seed, 'import-run', soil.id), state: 'succeeded', started_at: isoTime(at(26)), imported: 18, skipped: 3, failed: 0, errors: [] },
     })
     area.connectors.push({ nodeSlug: stored.nodeSlug, connector_id: makeUlid(at(-12), seed, 'connector', soil.id), group_id: soil.id, name: 'Field station archive', kind: 'http', public_config: { endpoint: 'https://archive.field-station.example.org', root: 'data/' }, created_at: isoTime(at(-12)), updated_at: isoTime(at(-12)), created_by: soil.admins[0]!, has_secret_config: false })
-    area.groupRouting.set(`${soil.id}@${stored.nodeSlug}`, { backendId: null, template: null, shared: null })
+    area.groupRouting.set(`${soil.id}@${stored.nodeSlug}`, { backendId: null, template: null, shared: null, limits: null })
   }
 
   // Two syncs inside the first group: one that ran through and one whose target refused writes.
@@ -276,7 +295,57 @@ function seedArea(state: SimState): DataArea {
     if (!group || !bucket) continue
     area.connectors.push({ nodeSlug: bucket.nodeSlug, connector_id: makeUlid(at(-10), seed, 'connector', group.id), group_id: group.id, name, kind: 'http', public_config: { endpoint }, created_at: isoTime(at(-10)), updated_at: isoTime(at(-10)), created_by: group.admins[0]!, has_secret_config: false })
   }
+  const spread = climateBuckets[0]
+  if (climate && spread) seedSpread(state, area, climate, spread, at(-9))
   return area
+}
+
+/** The files of a bucket at the provider: each version is one, a delete marker is none. */
+export function storedVersions(state: SimState, bucket: Bucket): ObjectVersion[] {
+  return state.store.listVersions(bucket, '').filter((entry) => !entry.deleteMarker)
+}
+
+export function tallyFiles(files: ObjectVersion[]): StoredFiles {
+  return { objects: files.length, bytes: files.reduce((sum, entry) => sum + entry.size, 0) }
+}
+
+/** A whole-bucket link to an S3 bucket of a storage without a fixed bucket. */
+export function wholeLink(bucket: Bucket, backendId: string, name: string, importId: string, atMs: number): SimImport {
+  return {
+    import_id: importId,
+    groupId: bucket.groupId,
+    nodeSlug: bucket.nodeSlug,
+    backend_id: backendId,
+    backend_prefix: `${name}/`,
+    bucket: bucket.name,
+    key_prefix: '',
+    write_backend_id: backendId,
+    write_prefix: `${name}/`,
+    write_pattern: '{dir}{name}',
+    created_at: isoTime(atMs),
+    last_run: null,
+  }
+}
+
+// A bucket on an S3 storage where each bucket gets its own S3 bucket: two are full, the third is open.
+function seedSpread(state: SimState, area: DataArea, group: Group, bucket: Bucket, atMs: number) {
+  const backendId = makeUlid(atMs, state.seed, 'backend', group.id)
+  const limits: BucketLimits = { max_objects: 100, max_bytes: 50 * GIB }
+  area.backends.push({ nodeSlug: bucket.nodeSlug, backend_id: backendId, group_id: group.id, kind: 's3', name: 'Climate archive', public_config: { endpoint: 'https://s3.climate-archive.example.org', region: 'eu-central-1' }, disabled: false, cleanup: { mode: 'retain' } })
+  area.groupRouting.set(`${group.id}@${bucket.nodeSlug}`, { backendId, template: 'aruna-{bucket}', shared: null, limits })
+  const profile = plainProfile()
+  profile.backendId = backendId
+  area.profiles.set(bucket.name, profile)
+  const names = ['', '-2', '-3'].map((end) => `aruna-${bucket.name}${end}`)
+  const links = names.map((name, index) => {
+    const link = wholeLink(bucket, backendId, name, makeUlid(atMs + index * DAY_MS, state.seed, 'import', group.id, index), atMs + index * DAY_MS)
+    const jobId = makeUlid(atMs + 34 * DAY_MS, state.seed, 'import-run', group.id, index)
+    return { ...link, schedule: '0 3 * * *', last_run: { job_id: jobId, state: 'succeeded' as const, started_at: isoTime(atMs + 34 * DAY_MS), imported: 0, skipped: index < 2 ? 100 : 60, failed: 0, errors: [] } }
+  })
+  area.imports.push(...links)
+  const files = storedVersions(state, bucket).sort((left, right) => left.lastModifiedMs - right.lastModifiedMs)
+  const held = new Map(links.slice(0, 2).map((link, index) => [link.import_id, tallyFiles(files.slice(index * 100, (index + 1) * 100))]))
+  area.spreads.set(bucket.name, { limits, failure: null, open: links[2]!.import_id, held })
 }
 
 function makePolicy(seed: number, name: string, owner: string | null, places: string[], by: string, publisher: string, atMs: number): PolicyResponse {

@@ -5,11 +5,14 @@ import type {
   BackendImport,
   BackendImportRenames,
   BackendImportRequest,
+  BucketLimits,
+  DuplicatePreview,
   FileRule,
   GroupBackendRequest,
   GroupBackendResponse,
   GroupRoutingResponse,
   ImportRoot,
+  LinkStatus,
   RoutingTarget,
   StorageBucket,
 } from '../../src/lib/api'
@@ -18,6 +21,7 @@ import { json, Refusal, refuse } from '../router'
 import type { Group } from '../world'
 import { groupAccess, noContent } from './access'
 import { dataArea, profileOf, type SimBackend, type SimImport } from './model'
+import { checkedLimits, openLink } from './spread'
 
 export const backendRoutes: Record<string, Handler> = {
   'GET /data/groups/{group_id}/storage/backends': (context) => json({ backends: backendsHere(context, groupAccess(context, true).group).map(publicBackend) }),
@@ -39,6 +43,10 @@ export const backendRoutes: Record<string, Handler> = {
   'POST /data/groups/{group_id}/storage/imports/{import_id}/run': runImport,
   'GET /data/groups/{group_id}/storage/imports/{import_id}/discovery': (context) => json({ rules: fileRules(context).get(ownImport(context).import_id) ?? [] }),
   'PUT /data/groups/{group_id}/storage/imports/{import_id}/discovery': saveRules,
+  // No clean-up step ever runs here, and no file is stored twice.
+  'GET /data/groups/{group_id}/storage/imports/{import_id}/organize/job': (context) => (ownImport(context), json(null)),
+  'GET /data/groups/{group_id}/storage/imports/{import_id}/organize/status': (context) => (ownImport(context), json({ conflicts: [] } satisfies LinkStatus)),
+  'POST /data/groups/{group_id}/storage/imports/{import_id}/organize/duplicates/preview': (context) => (ownImport(context), json({ total: 0, bytes: 0, complete: true, items: [], next: null } satisfies DuplicatePreview)),
   'GET /data/groups/{group_id}/storage/imports/{import_id}/rename': (context) => (ownImport(context), json({ count: 0, complete: true, files: [], next: null, progress: null } satisfies BackendImportRenames)),
   'POST /data/groups/{group_id}/storage/imports/{import_id}/rename': (context) => {
     ownImport(context)
@@ -179,6 +187,7 @@ async function updateImport(context: Context): Promise<Response> {
 function deleteImport(context: Context): Response {
   const entry = ownImport(context)
   const area = dataArea(context.state)
+  if (area.spreads.has(entry.bucket) && entry.key_prefix === '') refuse(409, 'The link holds files of the bucket.')
   area.imports.splice(area.imports.indexOf(entry), 1)
   context.state.changed()
   return noContent()
@@ -218,19 +227,24 @@ async function saveRules(context: Context): Promise<Response> {
 function groupRouting(context: Context, group: Group): GroupRoutingResponse {
   const stored = dataArea(context.state).groupRouting.get(`${group.id}@${context.node.slug}`)
   const target: RoutingTarget | null = stored?.backendId ? { backend_id: stored.backendId } : null
-  return { group_id: group.id, default_target: target, bucket_template: stored?.template ?? null, bucket: stored?.shared ?? null, warnings: [] }
+  return { group_id: group.id, default_target: target, bucket_template: stored?.template ?? null, bucket: stored?.shared ?? null, ...(stored?.limits ? { bucket_limits: stored.limits } : {}), warnings: [] }
 }
 
 async function putGroupRouting(context: Context): Promise<Response> {
   const { group } = groupAccess(context, true)
-  const body = await readJson<{ default_target?: RoutingTarget | null; bucket_template?: string | null; bucket?: string | null }>(context)
+  const body = await readJson<{ default_target?: RoutingTarget | null; bucket_template?: string | null; bucket?: string | null; bucket_limits?: BucketLimits | null }>(context)
   const backendId = body.default_target?.backend_id ?? null
   if (body.default_target?.class) refuse(400, 'The group default names a backend.')
   if (backendId) {
     const backend = backendsHere(context, group).find((entry) => entry.backend_id === backendId) ?? refuse(400, 'The group does not own that backend.')
     if (backend.kind === 'fs') refuse(400, 'An fs backend serves imports only.')
   }
-  dataArea(context.state).groupRouting.set(`${group.id}@${context.node.slug}`, { backendId, template: body.bucket_template ?? null, shared: body.bucket ?? null })
+  const routes = dataArea(context.state).groupRouting
+  const key = `${group.id}@${context.node.slug}`
+  // Left out keeps the stored limits, an empty object clears them.
+  const given = body.bucket_limits
+  const limits = !given ? (routes.get(key)?.limits ?? null) : Object.keys(given).length ? checkedLimits(given) : null
+  routes.set(key, { backendId, template: body.bucket_template || null, shared: body.bucket ?? null, limits: backendId ? limits : null })
   context.state.changed()
   return json(groupRouting(context, group))
 }
@@ -240,15 +254,14 @@ function storageBuckets(context: Context): Response {
   const { group } = groupAccess(context, true)
   const { limit } = paging(context.url, 100, 1000)
   const after = context.url.searchParams.get('after') ?? ''
-  const imports = importsHere(context, group)
   const own = context.state.world.buckets
     .filter((bucket) => bucket.groupId === group.id && bucket.nodeSlug === context.node.slug && bucket.name > after)
     .sort((left, right) => (left.name < right.name ? -1 : 1))
   const page = own.slice(0, limit).map((bucket): StorageBucket => {
     const profile = profileOf(context.state, bucket)
-    const whole = imports.find((entry) => entry.bucket === bucket.name && entry.key_prefix === '')
+    const whole = openLink(context.state, bucket)
     const backend = dataArea(context.state).backends.find((entry) => entry.backend_id === profile.backendId)
-    return { bucket: bucket.name, backend_id: profile.backendId, provider_bucket: backend?.public_config.bucket ?? null, folder: null, shared: false, import_id: whole?.import_id ?? null, write_pattern: whole?.write_pattern ?? null }
+    return { bucket: bucket.name, backend_id: profile.backendId, provider_bucket: backend?.public_config.bucket ?? whole?.backend_prefix.split('/')[0] ?? null, folder: null, shared: false, import_id: whole?.import_id ?? null, write_pattern: whole?.write_pattern ?? null }
   })
   return json({ buckets: page, next: own.length > limit ? page.at(-1)!.bucket : null })
 }
