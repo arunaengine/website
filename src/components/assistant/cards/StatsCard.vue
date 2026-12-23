@@ -13,7 +13,7 @@ const singleLabel = computed(() =>
   single.value && single.value.label.trim().toLowerCase() !== props.title.trim().toLowerCase() ? single.value.label : '')
 // A name or a date is no figure and stands smaller, so a long one keeps to its place.
 const FIGURE = /^[-+<>~]?\s*[\d.,]+[\s\u00a0]?[^\s\u00a0]{0,8}$/
-const size = (value: string) => (FIGURE.test(value.trim()) ? 'text-[22px] leading-7' : value.length <= 14 ? 'text-lg leading-7' : 'text-[15px] leading-6')
+const size = (value: string) => (value.length <= 16 && FIGURE.test(value.trim()) ? 'text-[22px] leading-7' : value.length <= 14 ? 'text-lg leading-7' : 'text-[15px] leading-6')
 const columns = computed(() => (props.items.length === 3 && props.items.every((item) => item.value.length <= 10) ? 'grid-cols-3' : props.items.length > 3 ? 'grid-cols-2 @lg:grid-cols-4' : 'grid-cols-2'))
 </script>
 

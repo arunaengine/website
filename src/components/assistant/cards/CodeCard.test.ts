@@ -9,10 +9,10 @@ import { compileClientComponent, content, flush, moduleDefault, mountApp, nodes,
 
 const CodeLines = compileClientComponent(new URL('./CodeLines.vue', import.meta.url), { vue: VueRuntime, '@/lib/codeLanguage': CodeLanguage, '@/lib/codeHighlight': CodeHighlight })
 const Frame = defineComponent({
-  props: { title: { type: String, default: '' }, quiet: Boolean },
+  props: { title: { type: String, default: '' }, meta: { type: String, default: '' }, quiet: Boolean },
   setup: (props, { slots, expose }) => {
     expose({ enlarge: () => {} })
-    return () => h('section', { 'data-title': props.title, 'data-large': Boolean(slots.large) }, [slots.default?.(), slots.footer?.()])
+    return () => h('section', { 'data-title': props.title, 'data-meta': props.meta, 'data-large': Boolean(slots.large) }, [slots.default?.(), slots.footer?.()])
   },
 })
 const CodeCard = compileClientComponent(new URL('./CodeCard.vue', import.meta.url), {
@@ -22,6 +22,7 @@ const CodeCard = compileClientComponent(new URL('./CodeCard.vue', import.meta.ur
   '@/components/assistant/cards/SaveMenu.vue': moduleDefault(Frame),
   '@/components/ui/Button.vue': moduleDefault(defineComponent((_, { slots }) => () => h('button', slots.default?.()))),
   '@/components/ui/CopyButton.vue': moduleDefault(Frame),
+  '@/lib/codeLanguage': CodeLanguage,
   '@/lib/formatCount': Counts,
   '@/lib/utils': Utils,
 })
@@ -38,6 +39,11 @@ describe('code of an answer', () => {
     open.value = false
     await vi.waitFor(() => expect(colored(root)).toBe(1), { timeout: 30_000 })
     app.unmount()
+  })
+
+  it('names a language as people write it, and none for plain text', async () => {
+    const named = async (language: string) => nodes((await mountApp(CodeCard, { props: { view: { kind: 'code', title: 'x', language, code: 'a' } } })).root).find((node) => node.props['data-title'] === 'x')!.props['data-meta']
+    expect([await named('yaml'), await named('sparql'), await named('text'), await named('approve this')]).toEqual(['YAML', 'SPARQL', '', ''])
   })
 
   it('numbers a script, not a command, and keeps the lines a growing block has shown', async () => {

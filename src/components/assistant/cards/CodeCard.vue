@@ -8,6 +8,7 @@ import SaveMenu from '@/components/assistant/cards/SaveMenu.vue'
 import Button from '@/components/ui/Button.vue'
 import CopyButton from '@/components/ui/CopyButton.vue'
 import type { CodeView } from '@/lib/assistant/types'
+import { languageName } from '@/lib/codeLanguage'
 import { formatCount } from '@/lib/formatCount'
 import { copyToClipboard } from '@/lib/utils'
 import { Code } from '@lucide/vue'
@@ -27,10 +28,12 @@ const shown = computed(() => (cut.value ? lines.value.slice(0, props.quiet ? WHO
 // Numbers help to talk about a script; a command or a plain text needs none. Colors come once it is whole.
 const numbered = computed(() => !props.quiet || !['', 'text', 'txt', 'plaintext', 'shell'].includes(props.view.language))
 const language = computed(() => (props.open ? '' : props.view.language))
+// "Text" and "Code" say nothing beside the title.
+const named = computed(() => { const name = languageName(props.view.language); return props.quiet || ['Text', 'Code'].includes(name) ? undefined : name })
 </script>
 
 <template>
-  <CardFrame ref="frame" :quiet="quiet" :icon="Code" :title="view.title" :meta="quiet ? undefined : view.language">
+  <CardFrame ref="frame" :quiet="quiet" :icon="Code" :title="view.title" :meta="named">
     <template #actions><CopyButton :value="view.code" label="Copy the code" class="size-7!" /></template>
     <p v-if="view.caption" class="border-b border-border-subtle px-3 py-2 text-foreground/85">{{ view.caption }}</p>
     <CodeLines :text="shown" :language="language" :plain="!numbered" />
