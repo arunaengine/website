@@ -27,6 +27,19 @@ export function blockLanguage(info: string): string {
   return ALIASES[name] ?? name
 }
 
+// The languages whose name is more than the word with a capital letter.
+const NAMES: Record<string, string> = {
+  '': 'Text', text: 'Text', txt: 'Text', plaintext: 'Text', json: 'JSON', jsonld: 'JSON-LD', yaml: 'YAML', xml: 'XML', html: 'HTML', css: 'CSS', sql: 'SQL', sparql: 'SPARQL',
+  csv: 'CSV', tsv: 'TSV', toml: 'TOML', javascript: 'JavaScript', typescript: 'TypeScript', jsx: 'JSX', tsx: 'TSX', cpp: 'C++', csharp: 'C#', fasta: 'FASTA', fastq: 'FASTQ', http: 'HTTP', groovy: 'Groovy', nextflow: 'Nextflow', cwl: 'CWL', wdl: 'WDL',
+}
+
+/** The name of a language as people write it: "Python" for `py`, "JSON" for `json`. */
+export function languageName(info: string): string {
+  const word = info.trim().split(/\s+/)[0]?.toLowerCase() ?? ''
+  const name = NAMES[word] ?? NAMES[blockLanguage(word)] ?? blockLanguage(word)
+  return (name.charAt(0).toUpperCase() + name.slice(1)).slice(0, 24)
+}
+
 // Each syntax package loads in its own dynamic chunk, fetched only when a file
 // of that language is previewed; unknown languages render as plain text.
 export async function languageExtension(language?: string): Promise<Extension | null> {

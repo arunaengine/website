@@ -67,6 +67,7 @@ const STATE_TONE: Record<string, StateTone> = {
   cancelling: 'attention',
   indeterminate: 'attention',
   succeeded: 'done',
+  completed: 'done',
   failed: 'failed',
   cancelled: 'idle',
   not_run: 'failed',

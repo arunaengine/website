@@ -1,12 +1,22 @@
 // External links in an answer become numbered marks with one reference list
 // per message, so a web-search answer does not repeat "(example.org)" after
 // every sentence. Links into the portal are not citations and stay as they are.
+// The marks and the list are tokens of their own, which the chat draws itself.
 import type { MarkdownIt, StateCore, Token } from 'markdown-it'
 
 export interface MessageSource {
   url: string
   /** The page title the provider reported, when it did. */
   title?: string
+}
+
+/** One page of the reference list; `id` is the anchor its marks lead to. */
+export interface Reference {
+  id: string
+  number: number
+  url: string
+  title: string
+  host: string
 }
 
 export interface CitationEnv {
@@ -58,12 +68,11 @@ function stripParens(children: Token[], at: number) {
 }
 
 export function citations(md: MarkdownIt): void {
-  const escape = md.utils.escapeHtml
   md.core.ruler.push('citations', (state: StateCore) => {
     const env = (state.env ?? {}) as CitationEnv
     const prefix = env.refId ?? 'ref'
     const numbers = new Map<string, number>()
-    const refs: Array<{ url: string; title: string }> = []
+    const references: Reference[] = []
     for (const block of state.tokens) {
       const children = block.children
       if (block.type !== 'inline' || !children) continue
@@ -78,24 +87,22 @@ export function citations(md: MarkdownIt): void {
         const key = sameUrl(href)
         let number = numbers.get(key)
         if (!number) {
-          number = refs.length + 1
+          number = references.length + 1
           numbers.set(key, number)
-          refs.push({ url: href, title: titleFor(href, env.sources) })
+          references.push({ id: `${prefix}-${number}`, number, url: href, title: titleFor(href, env.sources), host: domain(href) })
         }
         const inner = children.slice(at + 1, close)
         const kept = bareText(inner.map((token) => token.content).join(''), href) ? [] : inner
-        const mark = new state.Token('html_inline', '', 0)
-        mark.content = `<sup class="assistant-cite"><a href="#${prefix}-${number}" data-cite>[${number}]</a></sup>`
+        const mark = new state.Token('citation', 'sup', 0)
+        mark.meta = { ...references[number - 1]! }
         children.splice(at, close - at + 1, ...kept, mark)
         if (!kept.length) stripParens(children, at)
         at += kept.length
       }
     }
-    if (!refs.length) return
-    const list = new state.Token('html_block', '', 0)
-    const items = refs.map((ref, index) =>
-      `<li id="${prefix}-${index + 1}"><a href="${escape(ref.url)}" target="_blank" rel="noopener noreferrer">[${index + 1}] ${escape(ref.title)}</a></li>`)
-    list.content = `<div class="assistant-references"><p>References</p><ol>${items.join('')}</ol></div>\n`
+    if (!references.length) return
+    const list = new state.Token('references', '', 0)
+    list.meta = { references }
     state.tokens.push(list)
   })
 }
