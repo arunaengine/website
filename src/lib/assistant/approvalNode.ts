@@ -161,7 +161,7 @@ const inputFiles = (call: Call): ApprovalFile[] => call.list('inputs').map((entr
 
 function inputs(call: Call): ApprovalFact[] {
   const files = inputFiles(call)
-  return call.fact('Inputs', files.length ? count(files.length, 'file') : '', files[0] ? { hint: `${files[0].name}${files.length > 1 ? ` and ${files.length - 1} more` : ''}` } : {})
+  return call.fact('Inputs', files[0] ? `${count(files.length, 'file')}: ${files[0].name}${files.length > 1 ? ` and ${files.length - 1} more` : ''}` : '')
 }
 
 function results(call: Call): ApprovalFact[] {
@@ -172,7 +172,7 @@ function results(call: Call): ApprovalFact[] {
   // A result may go to another bucket than the one the run works in.
   const buckets = [...new Set(outputs.map((entry) => cleanValue(String(entry.bucket ?? ''), 100)).filter(Boolean))].join(', ')
   if (outputs.length === 1) return call.fact('Results', buckets ? `${buckets}/${key}` : key, { mono: true })
-  return call.fact('Results', `${count(outputs.length, 'file')}, first ${key}`, buckets ? { hint: `in ${buckets}` } : {})
+  return call.fact('Results', `${count(outputs.length, 'file')}${buckets ? ` in ${buckets}` : ''}, first ${key}`)
 }
 
 function script(call: Call): Said {
@@ -254,7 +254,7 @@ const committed = (call: Call): Said => {
     facts: [
       ...call.id('Applet', 'applet_id'),
       ...call.fact('Note', call.text('message')),
-      ...call.fact('Files', files.length ? `${count(files.length, 'file')} written` : '', files.length === 1 ? { hint: cleanValue(path!, 200) } : {}),
+      ...(files.length === 1 ? call.fact('File', cleanValue(path!, 200), { mono: true }) : call.fact('Files', files.length ? `${count(files.length, 'file')} written` : '')),
       ...call.fact('Taken out', removed.join(', ')),
     ],
     filesLabel: 'Files',

@@ -113,7 +113,7 @@ describe('runs', () => {
       inputs: [{ bucket: 'soil', key: 'reads/a.fq' }, { bucket: 'soil', key: 'b.fq' }], outputs: [{ dest_key: 'out/c.csv' }],
     })
     expect(text.about).toEqual({ thing: 'run', action: 'Start run', name: 'Count' })
-    expect(lines(text.facts)).toEqual(['Runs with | Python', 'Works in | soil', 'Inputs | 2\u00a0files | a.fq and 1 more', 'Results | out/c.csv', 'Packages | pandas', 'Resources | 4\u00a0cores, 8\u00a0GiB memory, up to 2h 00m', 'Group | Plant genomics'])
+    expect(lines(text.facts)).toEqual(['Runs with | Python', 'Works in | soil', 'Inputs | 2\u00a0files: a.fq and 1 more', 'Results | out/c.csv', 'Packages | pandas', 'Resources | 4\u00a0cores, 8\u00a0GiB memory, up to 2h 00m', 'Group | Plant genomics'])
     expect(text.files.map((file) => file.hint)).toEqual(['soil/reads', 'soil'])
     expect(text.content).toEqual({ title: 'Script', language: 'python', text: 'print(1)' })
   })
@@ -121,7 +121,7 @@ describe('runs', () => {
   it('names the other bucket a result goes to', () => {
     const results = (outputs: unknown) => lines(say('run_script', { bucket: 'soil', script: '', outputs }).facts).find((line) => line.startsWith('Results'))
     expect(results([{ dest_key: 'c.csv', bucket: 'shared' }])).toBe('Results | shared/c.csv')
-    expect(results([{ dest_key: 'c.csv' }, { dest_key: 'd.csv', bucket: 'shared' }])).toBe('Results | 2\u00a0files, first c.csv | in shared')
+    expect(results([{ dest_key: 'c.csv' }, { dest_key: 'd.csv', bucket: 'shared' }])).toBe('Results | 2\u00a0files in shared, first c.csv')
   })
 
   it('writes the command of a full run as one would type it', () => {
@@ -153,7 +153,7 @@ describe('workflows and applets', () => {
     expect(lines(say('applet_request_approval', { applet_id: 'a', version: 3, access: 'public' }).facts)).toContain('Who may open it | Anyone with the address')
     const saved = say('applet_commit', { applet_id: 'a', message: 'Fix', files: { 'index.html': '<p>' }, removed: ['old.js'] })
     expect(saved.files).toEqual([{ name: 'index.html', size: '3\u00a0B' }])
-    expect(lines(saved.facts)).toContain('Files | 1\u00a0file written | index.html')
+    expect(lines(saved.facts)).toContain('File | index.html')
     expect(lines(saved.facts)).toContain('Taken out | old.js')
   })
 })

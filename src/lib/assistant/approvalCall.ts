@@ -16,7 +16,7 @@ export interface ApprovalFact {
   value: string
   /** What stands there now, where the call changes it. */
   was?: string
-  /** A quiet word beside the value, such as the node of a bucket. */
+  /** A quiet word of the portal beside the value, such as the node of a bucket; never text of the call. */
   hint?: string
   /** An id, a path or an address. */
   mono?: boolean
