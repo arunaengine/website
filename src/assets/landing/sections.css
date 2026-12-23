@@ -112,7 +112,7 @@
   .rt-r b { font-size: 14px; font-weight: 500; color: var(--soft); }
   .rt-r span { color: var(--copy); }
   .rt-r .a { font-weight: 500; color: var(--ink); }
-  .repo-n { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 28px; font-size: 15px; color: var(--copy); }
+  .repo-n { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 28px; font-size: 15px; line-height: 1.5; color: var(--copy); }
 
   .more26 { display: grid; grid-template-columns: 4fr 8fr; gap: 48px; align-items: start; }
   .head-l h2 { font-size: 40px; }

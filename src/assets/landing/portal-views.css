@@ -74,7 +74,7 @@
   .res li > small { font-size: 12.5px; color: var(--soft); }
   .res li.on { border-color: var(--chosen-edge); }
   .res li.on .nm small { color: var(--copy); }
-  .res mark { border-radius: 3px; background: var(--tone-neutral-edge); color: inherit; }
+  .res mark { border-radius: 3px; background: color-mix(in srgb, var(--tone-neutral-edge) 60%, transparent); color: inherit; }
   .res .link, .res .none { display: block; min-height: 0; font-size: 13px; }
   .sparql { min-height: 262px; padding: 12px 10px; font: 400 13.5px/1.8 var(--font-m); }
   .sparql b { font-weight: 400; color: var(--code-keyword); }
