@@ -1,4 +1,4 @@
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 
 // Lightweight shell state: loading the portal chrome must not pull in chat
 // history, provider storage and the assistant tool runtime.
@@ -21,23 +21,41 @@ export const assistantWarning = ref('')
 // can drop a selection that named it.
 export const assistantRemovedProvider = ref<{ id: string; label: string } | null>(null)
 
+const OFFERED_KEY = 'aruna.assistant.offered'
+
+/** What this tab knew before a reload, until the providers are read again; so the sidebar does not jump. */
+const expected = ref(stored(OFFERED_KEY) === 'yes')
+/** True when the shell shows the ways to the assistant. */
+export const assistantOffered = computed(() => assistantAvailable.value || expected.value)
+
+/** Notes for the next reload whether the read providers offer the assistant. */
+export function noteOffered(on: boolean): void {
+  expected.value = false
+  store(OFFERED_KEY, on ? 'yes' : null)
+}
+
+function stored(key: string): string | null {
+  try {
+    return typeof window !== 'undefined' ? window.sessionStorage.getItem(key) : null
+  } catch {
+    return null
+  }
+}
+
+// Without storage the shell starts as in a new tab.
+function store(key: string, value: string | null): void {
+  if (typeof window === 'undefined') return
+  try {
+    if (value === null) window.sessionStorage.removeItem(key)
+    else window.sessionStorage.setItem(key, value)
+  } catch {
+    // Nothing to keep it in.
+  }
+}
+
 const DOCKED_KEY = 'aruna.assistant.docked'
 
 /** A docked window belongs to the page beside it, so a reload of this tab opens it again. */
-export function dockedOpen(): boolean {
-  try {
-    return typeof window !== 'undefined' && window.sessionStorage.getItem(DOCKED_KEY) === 'open'
-  } catch {
-    return false
-  }
-}
+export const dockedOpen = (): boolean => stored(DOCKED_KEY) === 'open'
 
-export function noteDocked(on: boolean): void {
-  if (typeof window === 'undefined') return
-  try {
-    if (on) window.sessionStorage.setItem(DOCKED_KEY, 'open')
-    else window.sessionStorage.removeItem(DOCKED_KEY)
-  } catch {
-    // Without storage the window opens closed after a reload.
-  }
-}
+export const noteDocked = (on: boolean): void => store(DOCKED_KEY, on ? 'open' : null)

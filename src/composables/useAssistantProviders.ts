@@ -22,7 +22,7 @@ import {
 } from '@/lib/assistant/browserProviders'
 import { errorMessage } from '@/lib/utils'
 import { apiBaseUrl, authToken, sessionEpoch, sessionRestored, userInfo } from './aruna/state'
-import { assistantAvailable, assistantRemovedProvider } from './assistantState'
+import { assistantAvailable, assistantRemovedProvider, noteOffered } from './assistantState'
 import { useUserVault } from './useUserVault'
 
 /** Where a browser provider's key is kept. */
@@ -211,6 +211,7 @@ async function revalidate(epoch: number, generation: number, identity: string): 
     central.value = read.setup
     centralUnavailable.value = read.unreachable
     rebuild()
+    noteOffered(assistantAvailable.value)
     if (listed.failed) error.value = apiErrorMessage(listed.cause)
     else loaded.value = true
   } finally {
@@ -239,7 +240,10 @@ function resetNodeCache() {
 }
 
 function resetBrowserSession() {
-  if (!sessionRestored()) browserStore.clear()
+  if (!sessionRestored()) {
+    browserStore.clear()
+    noteOffered(false)
+  }
   resetNodeCache()
 }
 

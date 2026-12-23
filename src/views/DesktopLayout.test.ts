@@ -95,7 +95,7 @@ const DesktopLayoutClient = compileClientComponent(new URL('./DesktopLayout.vue'
   '@/composables/usePortalFeatures': { usePortalFeatures: () => ({ shown: () => true }) },
   '@/components/layout/FeatureHidden.vue': moduleDefault(SlotStub),
   '@/composables/assistantState': {
-    assistantAvailable: ref(false),
+    assistantOffered: ref(false),
     assistantOpen: ref(false),
     assistantPageOpen: ref(false),
     assistantUnread: ref(0),
@@ -137,7 +137,7 @@ beforeAll(async () => {
   vi.doMock('@/composables/usePortalFeatures', () => ({ usePortalFeatures: () => ({ shown: () => true }) }))
   vi.doMock('@/components/layout/FeatureHidden.vue', () => ({ default: SlotStub }))
   vi.doMock('@/composables/assistantState', () => ({
-    assistantAvailable: ref(false),
+    assistantOffered: ref(false),
     assistantOpen: ref(false),
     assistantPageOpen: ref(false),
     assistantUnread: ref(0),

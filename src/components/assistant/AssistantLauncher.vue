@@ -9,7 +9,7 @@ import Button from '@/components/ui/Button.vue'
 import {
   assistantAnswering,
   assistantApproval,
-  assistantAvailable,
+  assistantOffered,
   assistantOpen,
   assistantPageOpen,
   assistantQuestion,
@@ -28,7 +28,7 @@ const WORDS_MS = 10_000
 const { shown } = usePortalFeatures()
 const { chatWindow } = useAssistantDesk()
 
-const offered = computed(() => (assistantAvailable.value || Boolean(assistantWarning.value)) && shown('assistant'))
+const offered = computed(() => (assistantOffered.value || Boolean(assistantWarning.value)) && shown('assistant'))
 const visible = computed(() => offered.value && !assistantOpen.value && !assistantPageOpen.value)
 // An open question waits for the person like an answer does.
 const waiting = computed(() => assistantUnread.value + (assistantQuestion.value ? 1 : 0))

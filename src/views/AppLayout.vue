@@ -12,7 +12,7 @@ import { computed, defineAsyncComponent, nextTick, onMounted, ref, watch } from 
 import { useAruna } from '@/composables/useAruna'
 import { bootRestoring } from '@/composables/aruna/restoreGate'
 import Spinner from '@/components/ui/Spinner.vue'
-import { assistantOpen } from '@/composables/assistantState'
+import { assistantOpen, assistantPageOpen } from '@/composables/assistantState'
 import { useAssistantDesk } from '@/composables/useAssistantDesk'
 import { bindTourRouter, tourActive } from '@/composables/useTour'
 import { bindTutorialRouter, tutorialActive } from '@/lib/tutorial/session'
@@ -151,7 +151,7 @@ watch(
     <TransfersPanel v-if="uploadQueueItems.length" />
     <KeyIssueNotice />
     <!-- While the Desk shows the Assistant window, the window holds the chat. -->
-    <AssistantPanel v-if="assistantOpen && !deskChat" />
+    <AssistantPanel v-if="assistantOpen && !deskChat && !assistantPageOpen" />
     <AssistantLauncher />
     <TourOverlay v-if="tourActive" />
     <TutorialOverlay v-if="tutorialActive" />

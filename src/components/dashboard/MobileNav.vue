@@ -4,7 +4,7 @@ import { computed, ref } from 'vue'
 import { useAruna } from '@/composables/useAruna'
 import { useAuth } from '@/composables/useAuth'
 import { usePortalFeatures } from '@/composables/usePortalFeatures'
-import { assistantAvailable } from '@/composables/assistantState'
+import { assistantOffered } from '@/composables/assistantState'
 import { isDesktop } from '@/lib/desktop'
 import Sheet from '@/components/ui/Sheet.vue'
 import SheetContent from '@/components/ui/SheetContent.vue'
@@ -27,7 +27,7 @@ const items = computed<NavItem[]>(() =>
     desktop,
     isRealmAdmin: isRealmAdmin.value,
     canInspectUsers: canInspectUsers.value,
-    assistant: assistantAvailable.value,
+    assistant: assistantOffered.value,
     shown,
     visitor: !desktop && !currentUser.value && !authPending.value,
   }).filter((entry): entry is NavItem => !('separator' in entry)),

@@ -22,7 +22,7 @@ const SideNav = compileClientComponent(new URL('./SideNav.vue', import.meta.url)
   '@/composables/useAruna': { useAruna: () => ({ currentUser: ref({ id: 'u1' }), isRealmAdmin: ref(false), canInspectUsers: ref(false) }) },
   '@/composables/useAuth': { useAuth: () => ({ authPending: ref(false) }) },
   '@/composables/usePortalFeatures': { usePortalFeatures: () => ({ shown: () => true }) },
-  '@/composables/assistantState': { assistantAvailable: ref(false), assistantDock },
+  '@/composables/assistantState': { assistantOffered: ref(false), assistantDock },
   '@/lib/desktop': { isDesktop: () => false },
   '@/lib/config': { legalLinks: () => [], portalConfig: () => ({ landing: false }), featureEnabled: () => false, computeEnabled: () => false },
 })

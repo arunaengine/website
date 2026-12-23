@@ -5,7 +5,7 @@ import { computed, ref, watch } from 'vue'
 import { useAruna } from '@/composables/useAruna'
 import { useAuth } from '@/composables/useAuth'
 import { usePortalFeatures } from '@/composables/usePortalFeatures'
-import { assistantAvailable, assistantDock } from '@/composables/assistantState'
+import { assistantOffered, assistantDock } from '@/composables/assistantState'
 import { isDesktop } from '@/lib/desktop'
 import { legalLinks, portalConfig } from '@/lib/config'
 import Popover from '@/components/ui/Popover.vue'
@@ -31,7 +31,7 @@ const items = computed<NavEntry[]>(
       desktop: false,
       isRealmAdmin: isRealmAdmin.value,
       canInspectUsers: canInspectUsers.value,
-      assistant: assistantAvailable.value,
+      assistant: assistantOffered.value,
       shown,
       visitor: !currentUser.value && !authPending.value,
     }),

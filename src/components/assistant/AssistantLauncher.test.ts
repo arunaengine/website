@@ -12,7 +12,7 @@ const closePanel = vi.fn(() => {
 const state = {
   assistantAnswering: ref(false),
   assistantApproval: ref(''),
-  assistantAvailable: ref(false),
+  assistantOffered: ref(false),
   assistantOpen: ref(false),
   assistantPageOpen: ref(false),
   assistantQuestion: ref(''),
@@ -69,7 +69,7 @@ beforeEach(() => {
     addEventListener: (type: string, listener: (event: unknown) => void) => listeners.set(type, listener),
     removeEventListener: (type: string) => listeners.delete(type),
   })
-  for (const entry of [state.assistantAnswering, state.assistantAvailable, state.assistantOpen, state.assistantPageOpen]) entry.value = false
+  for (const entry of [state.assistantAnswering, state.assistantOffered, state.assistantOpen, state.assistantPageOpen]) entry.value = false
   for (const entry of [state.assistantApproval, state.assistantQuestion, state.assistantWarning]) entry.value = ''
   state.assistantUnread.value = 0
   chatWindow.value = null
@@ -99,7 +99,7 @@ describe('AssistantLauncher', () => {
   })
 
   it('follows the assistant feature of the person\'s group', async () => {
-    state.assistantAvailable.value = true
+    state.assistantOffered.value = true
     assistantShown.value = false
     const root = await mount()
     expect(() => launcher(root)).toThrow()
@@ -109,7 +109,7 @@ describe('AssistantLauncher', () => {
   })
 
   it('steps aside while the window or the assistant page shows the chat', async () => {
-    state.assistantAvailable.value = true
+    state.assistantOffered.value = true
     state.assistantPageOpen.value = true
     const root = await mount()
     expect(() => launcher(root)).toThrow()
@@ -120,7 +120,7 @@ describe('AssistantLauncher', () => {
   })
 
   it('stands in the corner, names its shortcut and opens the window', async () => {
-    state.assistantAvailable.value = true
+    state.assistantOffered.value = true
     const control = launcher(await mount())
     expect(String(control.props.class)).toContain('bottom-[var(--corner-floor)] right-[var(--corner)]')
     expect(control.props.title).toBe('Assistant (Ctrl J)')
@@ -130,7 +130,7 @@ describe('AssistantLauncher', () => {
   })
 
   it('shows an answer under way, then how many wait', async () => {
-    state.assistantAvailable.value = true
+    state.assistantOffered.value = true
     state.assistantAnswering.value = true
     const root = await mount()
     expect(launcher(root).props['aria-label']).toBe('Assistant, answering')
@@ -150,7 +150,7 @@ describe('AssistantLauncher', () => {
 
   it('says once in words that an approval is needed and stays amber', async () => {
     vi.useFakeTimers()
-    state.assistantAvailable.value = true
+    state.assistantOffered.value = true
     state.assistantApproval.value = 'call-1'
     const root = await mount()
     const words = () => element(root, (node) => 'data-words' in node.props)
@@ -175,7 +175,7 @@ describe('AssistantLauncher', () => {
 
 describe('the shortcut', () => {
   it('opens and closes the window', async () => {
-    state.assistantAvailable.value = true
+    state.assistantOffered.value = true
     await mount()
     const event = await press()
     expect(event.preventDefault).toHaveBeenCalledOnce()
@@ -192,14 +192,14 @@ describe('the shortcut', () => {
   })
 
   it('does not flicker while the key is held', async () => {
-    state.assistantAvailable.value = true
+    state.assistantOffered.value = true
     await mount()
     await press({ repeat: true })
     expect(openPanel).not.toHaveBeenCalled()
   })
 
   it('brings the window on the Desk into view in place of closing it', async () => {
-    state.assistantAvailable.value = true
+    state.assistantOffered.value = true
     state.assistantOpen.value = true
     chatWindow.value = { reveal: () => {} }
     await mount()
@@ -214,15 +214,15 @@ describe('after a reload', () => {
     docked.open = true
     await mount()
     expect(openPanel).not.toHaveBeenCalled()
-    state.assistantAvailable.value = true
+    state.assistantOffered.value = true
     await flush()
     expect(openPanel).toHaveBeenCalledOnce()
 
     // Closed by hand, it stays closed.
     state.assistantOpen.value = false
-    state.assistantAvailable.value = false
+    state.assistantOffered.value = false
     await flush()
-    state.assistantAvailable.value = true
+    state.assistantOffered.value = true
     await flush()
     expect(openPanel).toHaveBeenCalledOnce()
   })
