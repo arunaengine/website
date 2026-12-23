@@ -2,16 +2,16 @@
 import type { PreviewKind } from '@/composables/useObjectPreview'
 import type { MessageSource } from '@/lib/assistant/citations'
 import type { ContentPreview } from '@/lib/assistant/contentPreview'
+import type { ThingKind } from '@/lib/assistant/thingLinks'
 import type { PortalAction } from '@/lib/assistant/actions'
+import type { ChartKind, ChartSeries } from '@/lib/charts/scene'
 
-export type { MessageSource }
+export type { ChartKind, MessageSource }
 
 /** What a denied tool call answers the model, as NovaCrate words it. */
 export const DENIAL_MESSAGE = 'The user has denied this operation'
 
 export type ToolCallState = 'approval' | 'running' | 'done' | 'error' | 'denied'
-
-export type ChartKind = 'bar' | 'line' | 'pie'
 
 /** How much of a text file the card holds, so nothing huge is kept twice. */
 export const ARTIFACT_TEXT_CAP = 200_000
@@ -154,10 +154,34 @@ export interface ActionsView {
   actions: PortalAction[]
 }
 
+/** A chart of numbers a tool returned. A chart kept before units and axis names has none of them. */
+export interface ChartView {
+  kind: 'chart'
+  title: string
+  chart: ChartKind
+  labels: string[]
+  series: ChartSeries[]
+  unit?: string
+  stacked?: boolean
+  xLabel?: string
+  yLabel?: string
+}
+
+/** Rows the assistant shows instead of writing them out. */
+export interface TableView {
+  kind: 'table'
+  title: string
+  columns: string[]
+  rows: unknown[][]
+  bucket?: string
+  /** One id per row of a thing the portal has a page for, so the first cell opens it. */
+  links?: { kind: ThingKind; ids: Array<string | null> }
+}
+
 /** What a render tool asked the conversation to show; kept beside the call. */
 export type RenderView =
-  | { kind: 'table'; title: string; columns: string[]; rows: unknown[][]; bucket?: string }
-  | { kind: 'chart'; title: string; chart: ChartKind; labels: string[]; series: Array<{ name: string; values: number[] }> }
+  | TableView
+  | ChartView
   | { kind: 'stats'; title: string; scope?: string; items: Array<{ label: string; value: string; hint?: string }> }
   | { kind: 'crate'; title: string; documentId?: string; crate: unknown; summary?: DatasetSummary }
   | { kind: 'artifact'; title: string; caption?: string; artifact: ArtifactView }
