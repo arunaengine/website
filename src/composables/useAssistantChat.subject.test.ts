@@ -131,6 +131,7 @@ describe('openWith', () => {
     expect(chat.activeChatId.value).not.toBe(before)
     expect(chat.messages.value).toEqual([])
     expect(chat.draft.value).toBe('Explain this dataset.')
+    expect(chat.seeds.value).toBeGreaterThan(0)
   })
 })
 

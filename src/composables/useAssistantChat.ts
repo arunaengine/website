@@ -197,6 +197,8 @@ const busy = ref(false)
 // One message box shared by the page and the panel, so a suggestion chip and
 // a half-typed question survive the move between them.
 const draft = ref('')
+// Counts the texts a page put into the box, so an open window takes the focus to it.
+const seeds = ref(0)
 const messages = ref<ChatMessage[]>([])
 const error = ref<string | null>(null)
 const toolsNote = ref<string | null>(null)
@@ -2035,6 +2037,7 @@ export function useAssistantChat() {
       persistChatState()
     }
     draft.value = prompt.trim()
+    seeds.value += 1
   }
 
   /** Shows the panel on the chat already active, for a page handing the conversation over. */
@@ -2100,6 +2103,7 @@ export function useAssistantChat() {
     working,
     workingLabel,
     draft,
+    seeds,
     messages,
     error,
     toolsNote,

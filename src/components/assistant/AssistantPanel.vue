@@ -2,7 +2,7 @@
 // The assistant window over the page: it opens from the corner of the round button, is moved by its
 // head and sized at its edges, or stands docked beside the page. On a phone it fills the screen. The
 // tool loop runs here in the browser; the node only serves the tools and proxies the provider.
-import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { CornerRightDown, Ellipsis, Maximize2, Move, PanelRight, Pencil, PictureInPicture2, Scaling, X } from '@lucide/vue'
 import Button from '@/components/ui/Button.vue'
@@ -22,7 +22,7 @@ import type { Edge } from '@/lib/assistant/windowPlace'
 const EDGES: Edge[] = ['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw']
 
 const router = useRouter()
-const { hidePanel, closePanel } = useAssistantChat()
+const { hidePanel, closePanel, seeds } = useAssistantChat()
 // A docked window that comes back after a reload leaves the focus to the page.
 const restored = dockedOpen()
 const { phone, dockable, docked, place, dockWidth, moved, held, keyed, setDocked, resetPlace, pull, startKeys, endKeys, pressKey, stepDock } = useAssistantWindow()
@@ -66,6 +66,9 @@ function onHead(event: PointerEvent) {
   if (!floating.value || (event.target as Element).closest('button, a, input, [role="menuitem"]')) return
   pull(event, 'move')
 }
+
+// A page that asks something while the window is open leaves its text there, ready to send.
+watch(seeds, () => chat.value?.focus())
 
 // Escape belongs first to what lies open: a menu, a list, a dialog, a field with a use of its own.
 let layered = false
@@ -125,7 +128,7 @@ onBeforeUnmount(() => {
       ref="head"
       raised
       :tall="!floating"
-      :class="floating ? (held === 'move' ? 'cursor-grabbing touch-none' : 'cursor-grab touch-none') : ''"
+      :class="floating ? ['touch-none select-none', held === 'move' ? 'cursor-grabbing' : 'cursor-grab'] : ''"
       @pointerdown="onHead"
     >
       <template #end>

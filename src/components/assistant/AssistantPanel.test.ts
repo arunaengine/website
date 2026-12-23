@@ -3,7 +3,7 @@ import { defineComponent, h, ref } from 'vue'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { button, click, compileClientComponent, element, flush, moduleDefault, mountApp, nodes, type HostNode } from '@/test/clientRender'
 
-const chat = { hidePanel: vi.fn(), closePanel: vi.fn() }
+const chat = { hidePanel: vi.fn(), closePanel: vi.fn(), seeds: ref(0) }
 const push = vi.fn()
 const focus = vi.fn()
 const restored = { docked: false }
@@ -105,6 +105,15 @@ describe('the assistant window', () => {
     expect(focus).toHaveBeenCalledOnce()
     await click(labelled(root, 'Close the assistant'))
     expect(chat.closePanel).toHaveBeenCalledOnce()
+    app.unmount()
+  })
+
+  it('takes the focus to a text the page puts into its box', async () => {
+    const { app } = await mountApp(AssistantPanel)
+    await flush()
+    chat.seeds.value += 1
+    await flush()
+    expect(focus).toHaveBeenCalledTimes(2)
     app.unmount()
   })
 
