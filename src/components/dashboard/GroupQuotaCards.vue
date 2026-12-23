@@ -96,7 +96,7 @@ watch(() => props.refreshRevision, (revision, previousRevision) => {
 </script>
 
 <template>
-  <div class="space-y-3.5">
+  <div class="@container space-y-3.5">
     <ErrorPanel
       v-if="entries.length && entries.filter((e) => e.status === 'error').length * 2 > entries.length"
       message="Could not load storage for most of your groups."
@@ -104,7 +104,7 @@ watch(() => props.refreshRevision, (revision, previousRevision) => {
     />
 
     <!-- Cards of equal height; the dashboard of a phone keeps the short rows, so recent work comes sooner. -->
-    <div v-if="view === 'cards' && !(phone && !members)" class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+    <div v-if="view === 'cards' && !(phone && !members)" class="grid gap-4 @xl:grid-cols-2 @5xl:grid-cols-3">
       <!-- The name's link covers the card, so the whole card opens the group. -->
       <div v-for="entry in shownEntries" :key="entry.groupId" class="surface surface-link group/card relative flex h-full flex-col p-4 sm:p-5">
         <div class="flex items-center gap-3">
