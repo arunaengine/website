@@ -5,10 +5,12 @@ import DropdownMenuTrigger from '@/components/ui/DropdownMenuTrigger.vue'
 import DropdownMenuItem from '@/components/ui/DropdownMenuItem.vue'
 import DropdownMenuContent from '@/components/ui/DropdownMenuContent.vue'
 import DropdownMenu from '@/components/ui/DropdownMenu.vue'
-import { ref, type Ref } from 'vue'
+import { computed, ref, type Ref } from 'vue'
+import Badge from '@/components/ui/Badge.vue'
 import Button from '@/components/ui/Button.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import Input from '@/components/ui/Input.vue'
+import Pagination from '@/components/ui/Pagination.vue'
 import Spinner from '@/components/ui/Spinner.vue'
 import { useAssistantChat } from '@/composables/useAssistantChat'
 import { useLocalPicker } from '@/composables/usePicker'
@@ -24,7 +26,11 @@ const props = withDefaults(defineProps<{
 
 const { chats, activeChatId, historyReady, unreadChats, selectChat, deleteChat, renameChat } = useAssistantChat()
 // A long history is searched by name and paged, never rendered whole.
-const list = useLocalPicker<AssistantChatRecord>(chats as Ref<readonly AssistantChatRecord[]>, (chat) => chat.title, 20)
+const list = useLocalPicker<AssistantChatRecord>(chats as Ref<readonly AssistantChatRecord[]>, (chat) => chat.title)
+const range = computed(() => {
+  const first = (list.page.value - 1) * list.pageSize.value
+  return `${first + 1}-${first + list.items.value.length} of ${list.total.value}`
+})
 const editingId = ref<string | null>(null)
 const draftTitle = ref('')
 
@@ -51,7 +57,7 @@ function when(updatedAt: number): string {
 </script>
 
 <template>
-  <section aria-label="Assistant chats" class="flex min-h-0 flex-col overflow-hidden">
+  <section aria-label="Assistant chats" class="flex max-h-[calc(var(--radix-popover-content-available-height,100dvh)-0.5rem)] min-h-0 flex-col overflow-hidden">
     <div v-if="!historyReady" class="shrink-0 px-3 py-2"><Spinner label="Loading the chats" /></div>
 
     <EmptyState
@@ -61,8 +67,8 @@ function when(updatedAt: number): string {
       class="m-3 shrink-0"
     />
 
-    <Input v-if="historyReady && chats.length > 20" v-model="list.query.value" type="search" class="mx-3 mb-2 h-7 w-auto shrink-0 text-xs" placeholder="Find a chat" aria-label="Find a chat" />
-    <ul v-if="historyReady && chats.length" class="scrollbar-thin min-h-0 flex-1 space-y-0.5 overflow-y-auto pt-1.5">
+    <Input v-if="historyReady && chats.length > 10" v-model="list.query.value" type="search" class="mx-3 mb-1 mt-3 h-8 w-auto shrink-0 text-[13px]" placeholder="Find a chat" aria-label="Find a chat" />
+    <ul v-if="historyReady && chats.length" class="scrollbar-thin min-h-0 flex-1 space-y-0.5 overflow-y-auto py-1.5">
       <li
         v-for="chat in list.items.value"
         :key="chat.id"
@@ -94,14 +100,10 @@ function when(updatedAt: number): string {
             @dblclick="beginRename(chat.id, chat.title)"
           >
             <span class="flex min-w-0 items-center gap-1.5">
-              <span
-                v-if="unreadChats[chat.id]"
-                class="size-1.5 shrink-0 rounded-full bg-primary"
-                :title="`${unreadChats[chat.id]} background ${unreadChats[chat.id] === 1 ? 'update' : 'updates'}`"
-              />
               <span class="truncate text-[13px] leading-[18px] text-foreground" :class="activeChatId === chat.id ? 'font-medium' : ''">
                 {{ chat.title }}
               </span>
+              <Badge v-if="unreadChats[chat.id]" size="sm" class="shrink-0 tabular-nums" :title="`${unreadChats[chat.id]} not read yet`">{{ unreadChats[chat.id] }}</Badge>
             </span>
             <span v-if="chat.messages.length" class="mt-0.5 flex gap-x-3 text-xs text-muted-foreground">
               <span>{{ when(chat.updatedAt) }}</span><span>{{ chat.messages.length }} {{ chat.messages.length === 1 ? 'message' : 'messages' }}</span>
@@ -119,12 +121,9 @@ function when(updatedAt: number): string {
         </template>
       </li>
     </ul>
-    <div v-if="historyReady && list.pages.value > 1" class="flex shrink-0 items-center justify-between gap-2 px-3 py-1.5 text-xs text-muted-foreground">
-      <span class="tabular-nums">Page {{ list.page.value }} of {{ list.pages.value }}</span>
-      <span class="flex gap-1">
-        <Button variant="outline" size="sm" class="h-6 px-2 text-xs" :disabled="!list.hasPrevious.value" @click="list.previousPage()">Previous</Button>
-        <Button variant="outline" size="sm" class="h-6 px-2 text-xs" :disabled="!list.hasNext.value" @click="list.nextPage()">Next</Button>
-      </span>
+    <div v-if="historyReady && list.pages.value > 1" class="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-border-subtle px-3 py-2 text-xs text-muted-foreground">
+      <span class="tabular-nums">{{ range }}</span>
+      <Pagination :page="list.page.value" :page-count="list.pages.value" :has-next="list.hasNext.value" @update:page="(value: number) => (list.page.value = value)" />
     </div>
   </section>
 </template>

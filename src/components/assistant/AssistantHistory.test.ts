@@ -57,12 +57,18 @@ const EmptyStateStub = defineComponent({
   setup: (props) => () => h('div', { 'data-empty': '' }, props.title),
 })
 const SpinnerStub = defineComponent(() => () => h('span', { 'data-spinner': '' }))
+const PaginationStub = defineComponent({
+  props: { page: Number, pageCount: Number },
+  emits: ['update:page'],
+  setup: (props, { emit }) => () => h('button', { 'data-pages': props.pageCount, onClick: () => emit('update:page', Number(props.page) + 1) }),
+})
 const icons = new Proxy({}, { get: () => defineComponent(() => () => h('i')) })
 
 const AssistantHistory = compileClientComponent(new URL('./AssistantHistory.vue', import.meta.url), {
   vue: VueRuntime,
   '@/composables/usePicker': await import('@/composables/usePicker'),
   '@lucide/vue': icons,
+  '@/components/ui/Badge.vue': moduleDefault(defineComponent((_, { attrs, slots }) => () => h('b', attrs, slots.default?.()))),
   '@/components/ui/Button.vue': moduleDefault(ButtonStub),
   '@/components/ui/DropdownMenu.vue': moduleDefault(defineComponent((_, { slots }) => () => h('div', slots.default?.()))),
   '@/components/ui/DropdownMenuContent.vue': moduleDefault(defineComponent((_, { slots }) => () => h('div', slots.default?.()))),
@@ -70,6 +76,7 @@ const AssistantHistory = compileClientComponent(new URL('./AssistantHistory.vue'
   '@/components/ui/DropdownMenuItem.vue': moduleDefault(ButtonStub),
   '@/components/ui/EmptyState.vue': moduleDefault(EmptyStateStub),
   '@/components/ui/Input.vue': moduleDefault(InputStub),
+  '@/components/ui/Pagination.vue': moduleDefault(PaginationStub),
   '@/components/ui/Spinner.vue': moduleDefault(SpinnerStub),
   '@/composables/useAssistantChat': { useAssistantChat: () => chat },
   '@/lib/utils': { relativeTime },
@@ -124,8 +131,19 @@ describe('AssistantHistory', () => {
     chat.unreadChats.value = { 'c-2': 2 }
     const { root } = await mountApp(AssistantHistory)
 
-    expect(element(root, (node) => node.props.title === '2 background updates')).toBeDefined()
+    expect(content(element(root, (node) => node.props.title === '2 not read yet'))).toBe('2')
     chat.unreadChats.value = {}
+  })
+
+  it('shows ten chats at a time and turns the page', async () => {
+    chat.chats.value = Array.from({ length: 13 }, (_, index) => record(`c-${index}`, `Chat <${index}>`, 1))
+    const { root } = await mountApp(AssistantHistory)
+    expect(content(root)).toContain('1-10 of 13')
+    expect(content(root)).not.toContain('Chat <12>')
+
+    await click(element(root, (node) => 'data-pages' in node.props))
+    expect(content(root)).toContain('11-13 of 13')
+    expect(content(root)).toContain('Chat <12>')
   })
 
   it('hides the row controls while no provider may write', async () => {
