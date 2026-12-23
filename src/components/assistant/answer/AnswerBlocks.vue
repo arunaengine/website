@@ -97,7 +97,7 @@ const HEADINGS = ['', 'text-[1.3em] leading-snug', 'text-[1.18em] leading-snug',
   background: hsl(var(--muted));
   padding: 0.1em 0.35em;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 0.92em;
+  font-size: 0.93em;
 }
 
 /* A linked name is marked by its icon and color already. */

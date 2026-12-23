@@ -258,8 +258,8 @@ function listOf(items: Inline[], token: Token, look: Look, depth: number): Block
   return ordered && !look.plain && !depth ? { kind: 'steps', start, items: blocks } : { kind: 'list', ordered, start, items: blocks }
 }
 
-const BESIDE = /^\s*(?::\s*|[-–—]\s+)/
-const LEAD = /^\s*(?::\s*|[-–—]\s+)?/
+const BESIDE = /^\s*(?::\s*|[-–\u2014]\s+)/
+const LEAD = /^\s*(?::\s*|[-–\u2014]\s+)?/
 
 function rowOf(item: Inline, look: Look, depth: number): Row | null {
   if (item[0]?.type !== 'paragraph_open') return null
@@ -294,8 +294,8 @@ function unwrapped(inline: Inline): Inline {
 }
 
 const STATE = 'queued|preparing|running|succeeded|completed|complete|failed|cancelled|canceled|cancelling|canceling'
-const FIRST_STATE = new RegExp(`^\\s*(${STATE})\\s*(?:[,;.–—]\\s*|-\\s+|$)`, 'i')
-const LAST_STATE = new RegExp(`\\s*[,;–—-]\\s*(${STATE})\\s*\\.?\\s*$`, 'i')
+const FIRST_STATE = new RegExp(`^\\s*(${STATE})\\s*(?:[,;.–\u2014]\\s*|-\\s+|$)`, 'i')
+const LAST_STATE = new RegExp(`\\s*[,;–\u2014-]\\s*(${STATE})\\s*\\.?\\s*$`, 'i')
 
 /** The state at the start or the end of the text beside a run, where it stands as a word of its own. */
 function stateOf(text: Inline): { state: string; text: Inline } | null {
@@ -304,7 +304,7 @@ function stateOf(text: Inline): { state: string; text: Inline } | null {
     const word = new RegExp(`^(${STATE})$`, 'i').exec(text[marked]!.content.trim())?.[1]
     const rest = text.slice(marked ? 3 : 1)
     const after = rest[0]?.type === 'text' ? rest[0].content : ''
-    return word && (!rest.length || /^\s*[,;.–—(]|^\s+-\s/.test(after)) ? { state: word, text: trimStart(rest, /^\s*(?:[,;.–—]\s*|-\s+)?/) } : null
+    return word && (!rest.length || /^\s*[,;.–\u2014(]|^\s+-\s/.test(after)) ? { state: word, text: trimStart(rest, /^\s*(?:[,;.–\u2014]\s*|-\s+)?/) } : null
   }
   const [head, tail] = [text[0], text.at(-1)]
   const first = head?.type === 'text' ? FIRST_STATE.exec(head.content) : null

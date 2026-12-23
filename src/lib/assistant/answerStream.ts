@@ -6,10 +6,10 @@ const ROW = /^\s*\|/
 // Only the mark of a list, a heading, a quote, a line or a number that may become one.
 const MARK = /^\s*(?:>\s*)*(?:(?:[-*+]|\d{1,9}[.)])\s+)?(?:[-*+]|\d{1,9}[.)]?|#{1,6}|=+|[-*_]{2,}|`{1,2})?\s*$/
 // A word beside the link to a run that is, or may still become, its state, which is drawn as a pill.
-const BESIDE_RUN = /(\]\(\/app\/[^)]*\b(?:runs|jobs|workflow-runs|compute)\/[^)]*\)(?:\*\*)?)[\s:(–—-]*([a-z]+)$/i
+const BESIDE_RUN = /(\]\(\/app\/[^)]*\b(?:runs|jobs|workflow-runs|compute)\/[^)]*\)(?:\*\*)?)[\s:(–\u2014-]*([a-z]+)$/i
 const STATES = ['queued', 'preparing', 'running', 'succeeded', 'completed', 'failed', 'cancelled', 'canceled', 'cancelling', 'canceling']
 // A name at the start of a line, before what follows it says whether it is a label, a heading or a word.
-const NAME = /^\s*(?:>\s*)*(?:(?:[-*+]|\d{1,9}[.)])\s+)?(?:\*\*[^*]+\*\*|`[^`]+`)\s*[-–—]?$/
+const NAME = /^\s*(?:>\s*)*(?:(?:[-*+]|\d{1,9}[.)])\s+)?(?:\*\*[^*]+\*\*|`[^`]+`)\s*[-–\u2014]?$/
 
 export function settledPart(text: string): string {
   const lines = text.split('\n')

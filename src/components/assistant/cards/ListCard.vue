@@ -28,7 +28,10 @@ watch(() => props.view.items, () => (page.value = 1))
 
 const kinds = computed(() => props.view.items.map((item) => item.kind))
 const shared = computed(() => sharedKind(kinds.value))
-const figureOf = (value: ListItem['value']) => (typeof value === 'number' ? valueText(value, unitOf(props.view.unit)) : value)
+const unit = computed(() => unitOf(props.view.unit))
+/** What a list counts mostly, for a single one: "1 file". */
+const SINGLE = /^(file|folder|dataset|bucket|run|job|member|sample|read|row)s$/
+const figureOf = (value: ListItem['value']) => (typeof value === 'number' ? valueText(value, value === 1 ? unit.value.replace(SINGLE, '$1') : unit.value) : value)
 const rows = computed(() => props.view.items.map((item) => {
   // Only a word the portal knows as a state wears a pill; any other one is a fact like the rest.
   const state = item.state && isState(item.state) ? item.state : undefined

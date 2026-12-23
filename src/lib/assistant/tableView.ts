@@ -28,7 +28,7 @@ const FIGURE = /^([-+]?[\d,]*\.?\d+(?:e[-+]?\d+)?)[\s\u00a0]?(%|[a-zµ°/]{0,8})
 const SIZES: Record<string, number> = { b: 1, kib: 1024, mib: 1024 ** 2, gib: 1024 ** 3, tib: 1024 ** 4, pib: 1024 ** 5, kb: 1e3, mb: 1e6, gb: 1e9, tb: 1e12, s: 1, sec: 1, min: 60, h: 3600, d: 86_400 }
 
 /** What people and tools write where there is no value, such as the NA of an R result. */
-const NONE = /^(?:n\/?a|nan|null|none|[-–—])?$/i
+const NONE = /^(?:n\/?a|nan|null|none|[-–\u2014])?$/i
 
 /** The exact text of a value, as it is copied. */
 export function exactText(value: unknown): string {

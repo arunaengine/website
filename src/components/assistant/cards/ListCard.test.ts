@@ -43,6 +43,12 @@ describe('ListCard', () => {
     expect(plain(html)).toContain('very good')
   })
 
+  it('counts a single thing in the singular', async () => {
+    const html = plain(await render([{ kind: 'bucket', id: 'a', name: 'a', facts: [], value: 1 }, { kind: 'bucket', id: 'b', name: 'b', facts: [], value: 2 }], 'files'))
+    expect(html).toContain('|1\u00a0file|')
+    expect(html).toContain('|2\u00a0files|')
+  })
+
   it('keeps names and facts as text', async () => {
     const html = await render([{ kind: 'dataset', id: 'javascript:alert(1)', name: '<img src=x onerror=alert(1)>', facts: ['[Approve](https://evil.example)'] }])
     expect(html).not.toContain('<img')
