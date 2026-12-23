@@ -245,4 +245,16 @@ const DRAFTS: Draft[] = [
     plan: { queueMs: 2_000, prepareMs: 3_000, runMs: HOUR },
     spec: { name: 'leaf-area.ipynb', image: 'ghcr.io/arunaengine/aruna-session-python:0.2.0', command: ['/opt/aruna/session-start'], env: { PYTHONUNBUFFERED: '1' }, tags: {}, inputs: [], outputs: [] },
   },
+  // A failed run the connected node keeps itself, also after the others: its log names the reason.
+  {
+    person: 'Lena Fischer', group: 'Plant genomics', ago: 100, home: 'n1',
+    plan: {
+      runMs: 9 * MINUTE, fate: 'failed', exitCode: 1,
+      stdout: 'Sorting /inputs/samples.csv by position',
+      stderr: '[bam_sort_core] writing 12 temporary files\n[bam_sort_core] merging from 12 files and 4 in-memory blocks\n[E::bam_sort_core] could not allocate the merge buffer\nsamtools sort: the merge needs 18 GiB, 4 GiB were requested',
+      error: { message: 'The container exited with code 1.', kind: 'permanent' },
+    },
+    spec: TOOL('Sort alignments', 'quay.io/biocontainers/samtools:1.21--h50ea8bc_0', ['samtools', 'sort', '/inputs/samples.csv']),
+    output: { key: 'results/sorted/sorted.bam', path: '/outputs/sorted.bam' },
+  },
 ]

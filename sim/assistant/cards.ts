@@ -176,8 +176,9 @@ function latestRuns(plan: Plan): Step {
 
 /** The run of the open page, else the newest one that fits. */
 function runOf(plan: Plan, pick: (jobs: any[]) => any, input: Input): any {
-  const open = openId(plan, '(?:compute|runs|jobs)')
-  let id = /^[0-9A-HJKMNP-TV-Z]{26}$/i.test(open) && input.state === undefined ? open : ''
+  // The details of a run and of a system job open on the Monitor, which names them in its address.
+  const open = /[?&](?:run|job)=([0-9A-HJKMNP-TV-Z]{26})\b/i.exec(plan.turn.page?.route ?? '')?.[1]
+  let id = input.state === undefined ? (open ?? '') : ''
   if (!id) {
     const jobs = jobsOf(plan, input)
     if (!Array.isArray(jobs)) return jobs

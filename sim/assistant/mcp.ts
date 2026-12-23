@@ -33,16 +33,18 @@ class ToolFailure extends Error {
 const text = (description: string) => ({ type: 'string', description })
 const GROUP_ID = text('Bare group ULID. Use `list_groups` to find it.')
 const BUCKET = text('Bucket name as the S3 surface uses it. Call `list_buckets` for names.')
+const NODE_ID = text('Optional `node_id` from `list_buckets` that holds the bucket; found by its name when omitted.')
 const SCRIPT_RUNTIMES: Record<string, { image: string; command: string[]; file: string; type: string }> = {
   'python-uv': { image: 'ghcr.io/astral-sh/uv:python3.13-bookworm-slim', command: ['uv', 'run', '--no-project'], file: 'script.py', type: 'text/x-python' },
   deno: { image: 'denoland/deno:alpine-2.9.3', command: ['deno', 'run', '-A'], file: 'script.ts', type: 'text/typescript' },
   bash: { image: 'bash:5.2', command: ['bash'], file: 'script.sh', type: 'text/x-shellscript' },
 }
 
-async function rest(call: Call, method: string, path: string, body?: unknown): Promise<any> {
+/** One REST call on the answering node, or on `slug`, the node that holds the bucket it is about. */
+async function rest(call: Call, method: string, path: string, body?: unknown, slug = call.node.slug): Promise<any> {
   const headers: Record<string, string> = { Authorization: `Bearer ${call.token}` }
   if (body !== undefined) headers['Content-Type'] = 'application/json'
-  const base = `${call.origin}/__sim/nodes/${call.node.slug}/api/v1`
+  const base = `${call.origin}/__sim/nodes/${slug}/api/v1`
   const response = await call.handle(new Request(`${base}${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) }))
   const answer = response.status === 204 ? null : await response.json().catch(() => null)
   if (!response.ok) throw new ToolFailure(answer ?? { error: `Request failed with ${response.status}` })
@@ -53,6 +55,22 @@ const string = (input: Input, name: string): string => {
   const value = input[name]
   if (typeof value !== 'string' || !value.trim()) throw new ToolFailure({ error: `${name} is required`, code: 'Bad request' })
   return value.trim()
+}
+
+/** A bucket one of the caller's groups owns, and the node that holds it. */
+function memberBucket(call: Call, input: Input) {
+  const bucket = call.state.world.buckets.find((entry) => entry.name === string(input, 'bucket'))
+  const me = call.state.actor(new Request(call.origin, { headers: { Authorization: `Bearer ${call.token}` } }))!
+  const group = bucket && call.state.world.groups.find((entry) => entry.id === bucket.groupId)
+  if (!bucket || !group?.members.includes(me.id)) throw new ToolFailure({ error: 'Not found', code: 'Not found' })
+  return bucket
+}
+
+/** The first moment of the day, the week (from Monday) or the month a time lies in, in UTC. */
+function unitStart(ms: number, unit: string): string {
+  const at = new Date(ms)
+  const day = Date.UTC(at.getUTCFullYear(), at.getUTCMonth(), unit === 'month' ? 1 : at.getUTCDate())
+  return new Date(unit === 'week' ? day - ((at.getUTCDay() + 6) % 7) * 86_400_000 : day).toISOString().replace('.000Z', 'Z')
 }
 
 export const TOOLS: Record<string, ToolEntry> = {
@@ -79,14 +97,80 @@ export const TOOLS: Record<string, ToolEntry> = {
     properties: { bucket: BUCKET, prefix: text('Optional key prefix filter.'), cursor: text('Opaque continuation token.'), limit: { type: 'integer', description: 'Defaults to 100, clamped to 1 to 200.' } },
     required: ['bucket'],
     async run(call, input) {
-      const bucket = call.state.world.buckets.find((entry) => entry.name === string(input, 'bucket'))
-      const me = call.state.actor(new Request(call.origin, { headers: { Authorization: `Bearer ${call.token}` } }))!
-      const group = bucket && call.state.world.groups.find((entry) => entry.id === bucket.groupId)
-      if (!bucket || !group?.members.includes(me.id)) throw new ToolFailure({ error: 'Not found', code: 'Not found' })
+      const bucket = memberBucket(call, input)
       const limit = Math.min(200, Math.max(1, Number(input.limit) || 100))
       const page = call.state.store.list(bucket, typeof input.prefix === 'string' ? input.prefix : '', '', typeof input.cursor === 'string' ? input.cursor : '', limit)
       const objects = page.objects.map((entry) => ({ key: entry.key, size: entry.size, etag: entry.etag, last_modified: new Date(entry.lastModifiedMs).toISOString(), content_type: entry.contentType, reference: false }))
       return { bucket: bucket.name, objects, next_cursor: page.truncated ? page.nextToken : null, node_id: call.state.node(bucket.nodeSlug).id }
+    },
+  },
+  get_bucket_usage: {
+    description: 'Read one bucket\'s stored inventory: current objects, versions, delete markers, open multipart uploads, logical and referenced bytes, and whether the counters are complete.',
+    properties: { bucket: BUCKET, node_id: NODE_ID },
+    required: ['bucket'],
+    run(call, input) {
+      const bucket = memberBucket(call, input)
+      return rest(call, 'GET', `/data/buckets/${encodeURIComponent(bucket.name)}/usage`, undefined, bucket.nodeSlug)
+    },
+  },
+  aggregate_objects: {
+    description: 'Count objects and bytes per calendar bucket over one bucket and optional key prefix. Objects are bucketed by their last modification in UTC, with weeks starting Monday.',
+    properties: { bucket: BUCKET, prefix: text('Optional key prefix filter.'), bucket_by: { type: 'string', enum: ['day', 'week', 'month'] }, node_id: NODE_ID },
+    required: ['bucket', 'bucket_by'],
+    async run(call, input) {
+      const bucket = memberBucket(call, input)
+      const unit = string(input, 'bucket_by')
+      if (!['day', 'week', 'month'].includes(unit)) throw new ToolFailure({ error: 'bucket_by must be day, week or month', code: 'Bad request' })
+      const prefix = typeof input.prefix === 'string' ? input.prefix : ''
+      const { objects } = call.state.store.list(bucket, prefix, '', '', 50_000)
+      const found = new Map<string, { start: string; count: number; bytes: number }>()
+      for (const entry of objects) {
+        const start = unitStart(entry.lastModifiedMs, unit)
+        const sum = found.get(start) ?? { start, count: 0, bytes: 0 }
+        found.set(start, { start, count: sum.count + 1, bytes: sum.bytes + entry.size })
+      }
+      const buckets = [...found.values()].sort((left, right) => (left.start < right.start ? -1 : 1))
+      return { bucket: bucket.name, prefix: prefix || null, bucket_by: unit, buckets, total_count: objects.length, total_bytes: objects.reduce((sum, entry) => sum + entry.size, 0), scanned: objects.length, truncated: false, node_id: call.state.node(bucket.nodeSlug).id }
+    },
+  },
+  get_group_usage: {
+    description: 'Read one group\'s storage usage on this node next to its realm-wide totals, its dataset, Profile, and process-run counts, and its quota status.',
+    properties: { group_id: GROUP_ID },
+    required: ['group_id'],
+    run: (call, input) => rest(call, 'GET', `/access/groups/${encodeURIComponent(string(input, 'group_id'))}/usage`),
+  },
+  search_datasets: {
+    description: 'Search visible dataset metadata by free text, exact conformance IRI, and group, returning ranked hits with document_id, title, and subject_types.',
+    properties: { q: text('Free text.'), conforms_to: text('Exact profile IRI.'), group_id: GROUP_ID, limit: { type: 'integer' } },
+    run(call, input) {
+      const query = new URLSearchParams()
+      for (const name of ['q', 'conforms_to', 'group_id', 'limit']) if (input[name] !== undefined) query.set(name, String(input[name]))
+      return rest(call, 'GET', `/metadata/search?${query}`)
+    },
+  },
+  get_dataset: {
+    description: 'Read one metadata document and return its raw accepted RO-Crate revision with the projection state.',
+    properties: { id: text('The document\'s bare 26-character ULID.') },
+    required: ['id'],
+    run: (call, input) => rest(call, 'GET', `/metadata/${encodeURIComponent(string(input, 'id'))}/rocrate?view=raw`),
+  },
+  list_workflows: {
+    description: 'List the workflows the caller may run, newest first, with id, name, language, group, and newest version.',
+    properties: { group_id: GROUP_ID, q: text('Optional words of the workflow\'s name or description.'), cursor: text('Opaque continuation token.') },
+    run(call, input) {
+      const query = new URLSearchParams()
+      for (const name of ['group_id', 'q', 'cursor']) if (typeof input[name] === 'string') query.set(name, input[name] as string)
+      return rest(call, 'GET', `/compute/workflows?${query}`)
+    },
+  },
+  inspect_workflow: {
+    description: 'Inspect one workflow version before running it: its sources and form, the check with its diagnostics, and its step graph.',
+    properties: { workflow_id: text('The workflow\'s bare 26-character ULID, from `list_workflows`.'), version: text('The version number as text, like "1".') },
+    required: ['workflow_id', 'version'],
+    async run(call, input) {
+      const path = `/compute/workflows/${encodeURIComponent(string(input, 'workflow_id'))}/versions/${encodeURIComponent(string(input, 'version'))}`
+      const [version, check, graph] = await Promise.all([rest(call, 'GET', path), rest(call, 'GET', `${path}/check`), rest(call, 'GET', `${path}/graph`)])
+      return { version, check, graph }
     },
   },
   search: {
