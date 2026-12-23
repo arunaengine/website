@@ -5,6 +5,7 @@
 import { computed, ref, toRef, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import BucketRoutingSection from '@/components/data/BucketRoutingSection.vue'
+import BucketStores from '@/components/storage/BucketStores.vue'
 import SettingRow from '@/components/storage/SettingRow.vue'
 import Button from '@/components/ui/Button.vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
@@ -107,4 +108,5 @@ const settled = computed(() => loaded.value && stored.value !== undefined)
       <BucketRoutingSection open :bucket="props.bucket" :group-id="props.groupId" :node-id="node" class="border-t border-border-subtle" @stored="(rules: StorageRoutingRule[] | null) => (stored = rules)" />
     </div>
   </section>
+  <BucketStores v-if="props.groupId" :bucket="props.bucket" :group-id="props.groupId" :node-id="node" />
 </template>

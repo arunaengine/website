@@ -27,6 +27,7 @@ const Tab = compileClientComponent(new URL('./BucketBackendTab.vue', import.meta
   'vue-router': { RouterLink: Slotted },
   '@lucide/vue': new Proxy({}, { get: () => Empty }),
   '@/components/data/BucketRoutingSection.vue': moduleDefault(RoutingStub),
+  '@/components/storage/BucketStores.vue': moduleDefault(Empty),
   '@/components/ui/Button.vue': moduleDefault(Slotted),
   '@/components/ui/IconTile.vue': moduleDefault(Empty),
   '@/components/ui/SectionHeading.vue': moduleDefault(Slotted),
