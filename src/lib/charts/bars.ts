@@ -107,7 +107,7 @@ function lyingBars(data: ChartData, frame: Frame, series: Series): Scene {
       if (beside) scene.texts.push({ x: frame.width, y: y + 13, text, anchor: 'end', look: 'value' })
       else scene.texts.push({ x: round(x(end) + (value < 0 ? -8 : 10)), y: first + line * pitch + thick / 2 + 4, text, anchor: value < 0 ? 'end' : 'start', look: 'value' })
     })
-    scene.slots.push({ x: 0, y, width: frame.width, height: row, tipX: frame.width / 2, tipY: y, title: label, rows: slotRows(series, index, unit, stacked) })
+    scene.slots.push({ x: 0, y, width: frame.width, height: row, tipX: frame.width / 2, tipY: y + row + 8, title: label, rows: slotRows(series, index, unit, stacked) })
   })
   return scene
 }

@@ -70,7 +70,7 @@ describe('steps of a run', () => {
 
 describe('pages of things', () => {
   it('knows its own kinds only and takes plain ids', () => {
-    expect(thingRoute('run', ' 01RUN ')).toEqual({ name: 'task', params: { taskId: '01RUN' } })
+    expect(thingRoute('run', ' 01RUN ')).toMatchObject({ name: 'compute', query: { tab: 'monitor', run: '01RUN' } })
     expect([thingRoute('javascript:', 'x'), thingRoute('run', ''), thingRoute('run', 'a\nb'), thingRoute('run', { id: 1 })]).toEqual([null, null, null, null])
   })
 })

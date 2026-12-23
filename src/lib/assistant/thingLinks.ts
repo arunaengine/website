@@ -23,8 +23,9 @@ export function thingRoute(kind: unknown, id: unknown): RouteLocationRaw | null 
   const name = typeof id === 'string' ? id.trim() : ''
   if (!ID.test(name)) return null
   switch (thingKind(kind)) {
-    case 'run': return { name: 'task', params: { taskId: name } }
-    case 'job': return { name: 'job', params: { jobId: name } }
+    // Runs and system jobs open their details on the Monitor of the Workbench.
+    case 'run': return { name: 'compute', query: { tab: 'monitor', run: name }, hash: '#monitor-runs' }
+    case 'job': return { name: 'compute', query: { tab: 'monitor', job: name }, hash: '#monitor-jobs' }
     case 'dataset': return { name: 'dataset', params: { id: name } }
     case 'bucket': return { name: 'bucket', params: { bucketId: name } }
     case 'group': return { name: 'group', params: { id: name } }

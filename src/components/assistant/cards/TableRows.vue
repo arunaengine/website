@@ -79,7 +79,7 @@ function sort(column: number) {
     <div v-if="long" class="pb-2" :class="large ? '' : 'border-b border-border-subtle px-3 pt-2'">
       <Input v-model="query" type="search" placeholder="Find in this table" aria-label="Find in this table" class="h-8 text-[13px]" :class="large ? 'max-w-sm' : ''" />
     </div>
-    <div :class="large ? 'overflow-x-auto' : 'overflow-hidden'">
+    <div :class="large ? 'overflow-x-auto [overflow-wrap:break-word]' : 'overflow-hidden'">
       <table class="data-table text-[13px] leading-[18px]! [&_td]:h-9! [&_td]:py-1!">
         <thead>
           <tr>
@@ -102,7 +102,7 @@ function sort(column: number) {
             <td
               v-for="(cell, index) in entry.cells.slice(0, fitting)"
               :key="index"
-              :class="[figure(index) ? 'num' : '', index === 0 && !figure(0) ? 'w-full max-w-0 truncate' : 'max-w-[16rem] truncate', index === 0 ? 'text-foreground' : 'text-foreground/85']"
+              :class="[figure(index) ? 'num' : '', index === 0 ? 'text-foreground' : 'text-foreground/85', columns[index]!.kind !== 'text' ? 'whitespace-nowrap' : large ? '' : index === 0 ? 'w-full max-w-0 truncate' : 'max-w-[16rem] truncate']"
               :title="cell.exact"
             >
               <ObjectLink v-if="cell.object" :bucket="cell.object.bucket" :object-key="cell.object.key" class="text-primary hover:underline">{{ cell.text }}</ObjectLink>
