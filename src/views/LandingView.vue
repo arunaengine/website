@@ -20,8 +20,7 @@ const showcase = ref<InstanceType<typeof PortalShowcase> | null>(null)
 </script>
 
 <template>
-  <!-- Dark in both themes of the portal. -->
-  <div class="lp dark">
+  <div class="lp">
     <LandingHeader />
     <main class="landing">
       <HeroSection />

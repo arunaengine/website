@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { RouterLink } from 'vue-router'
+import AppLogo from '@/components/layout/AppLogo.vue'
 import institute from '@/assets/brand/computational-bio.png'
-import lockup from '@/assets/brand/lockup-horizontal-white.avif'
 import { legalLinks } from '@/lib/config'
 
 const legal = legalLinks()
@@ -10,7 +10,7 @@ const legal = legalLinks()
 <template>
   <footer>
     <div class="foot">
-      <img alt="Aruna" class="mark" :src="lockup" />
+      <AppLogo :size="20" />
       <span class="developer">
         Developed by
         <a href="https://computational.bio.uni-giessen.de/"><img alt="computational.bio, Bioinformatics and Systems Biology" :src="institute" /></a>

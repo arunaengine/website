@@ -64,7 +64,6 @@
 
   /* Dataset view. */
   .abar { display: flex; align-items: center; gap: 18px; height: 52px; padding: 0 24px; border-bottom: 1px solid var(--edge); font-size: 13px; font-weight: 500; }
-  .abar .mark { width: auto; height: 20px; }
   .ab-g, .ab-u { display: flex; flex: none; align-items: center; gap: 9px; }
   .ab-g i, .ab-u i { display: grid; place-items: center; width: 28px; height: 28px; font-size: 12px; font-style: normal; font-weight: 600; }
   .ab-g i { border: 1px solid var(--tone-neutral-edge); border-radius: var(--radius); background: var(--tone-neutral-ground); color: var(--tone-neutral); }

@@ -26,9 +26,9 @@ import {
   Workflow,
 } from '@lucide/vue'
 import ObjectIcon from '@/components/data/ObjectIcon.vue'
+import AppLogo from '@/components/layout/AppLogo.vue'
 import FactTile from '@/components/ui/FactTile.vue'
 import IconTile from '@/components/ui/IconTile.vue'
-import lockup from '@/assets/brand/lockup-horizontal-white.avif'
 import ProvenanceLane, { type LaneStep } from './ProvenanceLane.vue'
 import { reducedMotion } from '@/lib/landing/timers'
 
@@ -74,7 +74,7 @@ watch(
 <template>
   <figure ref="figure" aria-label="A dataset page in the Aruna portal" class="win ds13" :class="{ play: playing }">
     <div class="abar">
-      <img alt="" class="mark" :src="lockup" />
+      <AppLogo :size="20" />
       <span class="ab-g"><i>ZH</i><b>Zebrafish heart network</b></span>
       <span class="field"><Search />Search datasets, files and runs<kbd>Ctrl K</kbd></span>
       <span class="ab-u"><i>JF</i><b>Jonas Freund</b></span>

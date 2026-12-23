@@ -8,7 +8,6 @@ import GithubIcon from '@/components/icons/GithubIcon.vue'
 import AppLogo from '@/components/layout/AppLogo.vue'
 import { buttonVariants } from '@/components/ui/button'
 import { useTheme } from '@/composables/useTheme'
-import lockup from '@/assets/brand/lockup-horizontal-white.avif'
 
 const props = defineProps<{ away?: boolean }>()
 
@@ -52,8 +51,7 @@ async function onSignIn() {
   <header class="sticky top-0 z-40 border-b border-border-subtle bg-background/90 text-foreground backdrop-blur">
     <div class="mx-auto grid h-14 max-w-[1264px] grid-cols-[1fr_auto] items-center gap-6 px-4 min-[901px]:grid-cols-[1fr_auto_1fr] min-[901px]:px-8">
       <component :is="tag" v-bind="at('#top')" class="justify-self-start">
-        <AppLogo v-if="away" :size="26" />
-        <img v-else alt="Aruna" class="h-[26px] w-auto" :src="lockup" />
+        <AppLogo :size="26" />
       </component>
       <nav aria-label="Sections" class="hidden items-center gap-7 text-sm font-medium text-muted-foreground min-[901px]:flex">
         <component :is="tag" v-for="[hash, label] in SECTIONS" :key="hash" v-bind="at(hash)" :class="WORD">{{ label }}</component>

@@ -35,12 +35,12 @@
   --royal: #335dc6;
   --on-royal: #fff;
   /* What only this page has: its long text, the faint grid, the map and the shadow of a window. */
-  --copy: #b4bccb;
-  --grid: rgba(255, 255, 255, .02);
-  --grid-hero: rgba(255, 255, 255, .045);
-  --land: #1c273d;
-  --land-edge: #2f3f61;
-  --lift: inset 0 1px 0 rgba(255, 255, 255, .05), 0 32px 64px -32px rgba(0, 0, 0, .9);
+  --copy: #474f5e;
+  --grid: rgba(8, 33, 108, .025);
+  --grid-hero: rgba(8, 33, 108, .04);
+  --land: #dbe4f6;
+  --land-edge: #bccbeb;
+  --lift: 0 1px 2px rgba(8, 33, 108, .06), 0 28px 56px -30px rgba(8, 33, 108, .24);
   --font-h: 'Space Grotesk', Inter, system-ui, sans-serif;
   --font-b: Inter, system-ui, sans-serif;
   --font-m: 'JetBrains Mono', ui-monospace, monospace;
@@ -83,7 +83,6 @@
   .supporter-row img { width: auto; max-width: 100%; }
 
   .foot { display: flex; align-items: center; gap: 32px; max-width: 1264px; margin: 0 auto; padding: 40px 32px 20px; font-size: 14px; color: var(--soft); }
-  .foot .mark { width: auto; height: 20px; }
   .foot .developer { display: flex; align-items: center; gap: 12px; padding-left: 32px; border-left: 1px solid var(--rule); white-space: nowrap; }
   .foot .developer img { width: auto; height: 60px; }
   .foot-note { max-width: 1264px; margin: 0 auto; padding: 0 32px 40px; font-size: 13px; color: var(--soft); }
@@ -109,4 +108,13 @@
     .foot-note { padding: 0 16px 40px; }
     .flinks { display: grid; grid-template-columns: repeat(3, auto); justify-content: start; gap: 10px 28px; width: 100%; margin-left: 0; }
   }
+}
+
+.dark .lp {
+  --copy: #b4bccb;
+  --grid: rgba(255, 255, 255, .02);
+  --grid-hero: rgba(255, 255, 255, .045);
+  --land: #1c273d;
+  --land-edge: #2f3f61;
+  --lift: inset 0 1px 0 rgba(255, 255, 255, .05), 0 32px 64px -32px rgba(0, 0, 0, .9);
 }
