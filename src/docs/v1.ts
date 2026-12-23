@@ -1303,15 +1303,15 @@ export const docsTopics: DocsTopic[] = [
         ],
         image: {
           src: '/docs/v1/assistant-chat.jpg',
-          alt: 'Assistant chat answering a datasets question with three MCP tool calls and a result table',
-          caption: 'A turn that answered by calling the node’s own MCP tools and rendering the result.',
+          alt: 'Assistant answering "Show the largest buckets" with one sentence and a chart of the bucket sizes',
+          caption: 'The answer in one sentence, then a chart drawn from what the node’s own tools returned.',
         },
       },
       {
         title: 'What the assistant can do',
         icon: 'Wrench',
         paragraphs: [
-          'The assistant acts through tools. Most of them are served by your node over [MCP](concept:glossary#mcp); it reads that list with the first message of a chat, so a tool the node adds later needs no portal update. The rest run in your browser: the cards, the web search, the background watch, and the tools that fill in a form you have open. Reading happens on its own; every write asks you first, and a call you decline is not repeated.',
+          'The assistant acts through tools. Most of them are served by your node over [MCP](concept:glossary#mcp); it reads that list with the first message of a chat, so a tool the node adds later needs no portal update. The rest run in your browser: the cards, the web search, the background watch, and the tools that fill in a form you have open. Reading happens on its own. Whether a change asks you first is up to the access mode, and a call you decline is not repeated.',
           'An answer says in plain words what the assistant looked at. Open that line for each step, and a step for its tool name and its raw data. The tables below list every tool by that name, with one example of what to ask.',
         ],
       },
@@ -1319,11 +1319,19 @@ export const docsTopics: DocsTopic[] = [
         title: 'Approve a change',
         icon: 'ShieldCheck',
         paragraphs: [
-          'Before the assistant changes something, a card above the message box says what will happen: the action with its name, the group, the bucket and its node, the files, and the script or the text it would write. A file or a dataset that would be replaced is compared with what is stored now. Details opens all of it, and the call as it was sent.',
+          'You choose the access mode beside the message box. Where the assistant asks, a card above the message box says what will happen: the action with its name, the group, the bucket and its node, the files, and the script or the text it would write. A file or a dataset that would be replaced is compared with what is stored now. Details opens all of it, and the call as it was sent.',
           'Approve runs it and Decline runs nothing. To have it done differently, write what to change into the message box: the call is declined, and the assistant can propose it again with your words. Several changes are asked about one after the other.',
-          'A delete is red, says what is lost, and asks even while Ask before changes is off in the chat settings. Waiting or closing the window never approves anything.',
+          'A delete is red and says what is lost. Waiting or closing the window never approves anything.',
           'The answer keeps one line for each change: what was done, your decision, and a link to the result or the reason why it failed.',
         ],
+        table: {
+          columns: ['Access mode', 'What it asks about'],
+          rows: [
+            ['Supervised', 'Every change. This is the mode you start with.'],
+            ['Auto', 'Only a change that loses something, such as a delete, a moved file or a canceled run, and one that makes something public'],
+            ['Full access', 'Nothing, not even a delete. It ends when you sign out.'],
+          ],
+        },
       },
       {
         title: 'Find and read data',
