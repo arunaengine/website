@@ -11,7 +11,7 @@ const badgeVariants = cva(
     variants: {
       variant: {
         default:
-          'border-tone-neutral-edge bg-tone-neutral-ground text-tone-neutral',
+          'border-tone-quiet-edge bg-tone-quiet-ground text-tone-quiet',
         secondary:
           'border-transparent bg-muted text-foreground/80',
         outline:
@@ -23,10 +23,10 @@ const badgeVariants = cva(
         destructive:
           'border-transparent bg-status-failed-ground text-destructive ring-1 ring-inset ring-status-failed-edge',
         accent:
-          'border-tone-neutral-edge bg-tone-neutral-ground text-tone-neutral',
+          'border-tone-quiet-edge bg-tone-quiet-ground text-tone-quiet',
         royal:
-          'border-tone-neutral-edge bg-tone-neutral-ground text-tone-neutral',
-        sky: 'border-tone-neutral-edge bg-tone-neutral-ground text-tone-neutral',
+          'border-tone-quiet-edge bg-tone-quiet-ground text-tone-quiet',
+        sky: 'border-tone-quiet-edge bg-tone-quiet-ground text-tone-quiet',
       },
       size: {
         md: '',

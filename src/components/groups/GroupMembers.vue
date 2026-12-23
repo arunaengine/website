@@ -71,7 +71,7 @@ function secondLine(member: GroupMember): string {
   return spaced([attribute(member, 'email'), twin && shortUserId(member.user_id, memberIdList.value)])
 }
 
-const roleClass = (role: GroupMember['roles'][number]) => (role.name.toLowerCase() === 'admin' ? 'font-medium text-tone-neutral' : 'text-muted-foreground')
+const roleClass = (role: GroupMember['roles'][number]) => (role.name.toLowerCase() === 'admin' ? 'font-medium text-tone-quiet' : 'text-muted-foreground')
 
 function attribute(member: GroupMember, key: string): string | undefined {
   const value = cachedUser(member.user_id)?.attributes[key]

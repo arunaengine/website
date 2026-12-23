@@ -95,9 +95,11 @@
     --status-warn: 37.6 100% 27.8%; --status-warn-ground: #fef1e3; --status-warn-edge: #f6cea0;
     --status-failed: 357.3 67.7% 44.9%; --status-failed-ground: #fef0ee; --status-failed-edge: #ffc7c1;
 
-    /* One blue: buttons, selection, links, folders and bars. Every kind of thing wears the same quiet
-       slate tile and is known by its icon; green, amber and red are only states. */
-    --tone-neutral: #33415f; --tone-neutral-ground: #f1f3f7; --tone-neutral-edge: #dfe3eb; --tone-neutral-line: #c3cddf;
+    /* One blue: buttons, selection, links, bars and the icons of things. Every kind of thing wears the
+       same pale blue tile and is known by its icon; green, amber and red are only states. Chips stay
+       in quiet slate, so none looks like the pill of something that runs. */
+    --tone-neutral: #335dc6; --tone-neutral-ground: #e6eefd; --tone-neutral-edge: #bfd0f2;
+    --tone-quiet: #33415f; --tone-quiet-ground: #f1f3f7; --tone-quiet-edge: #dfe3eb;
     /* Every graph: its ground, the dots on it and its lines. */
     --graph: #eef2f9; --graph-dot: #c6d0e0; --graph-line: #8791a3;
     /* The outline of the logo on an empty place. */
@@ -167,7 +169,8 @@
     --status-warn: 33.9 81.1% 60.6%; --status-warn-ground: #2a2219; --status-warn-edge: #624415;
     --status-failed: 3 92.2% 70%; --status-failed-ground: #361c1a; --status-failed-edge: #6f312d;
 
-    --tone-neutral: #c9d2e4; --tone-neutral-ground: #212227; --tone-neutral-edge: #34353c; --tone-neutral-line: #454b5a;
+    --tone-neutral: #86a9ee; --tone-neutral-ground: #192846; --tone-neutral-edge: #2a4277;
+    --tone-quiet: #c9d2e4; --tone-quiet-ground: #212227; --tone-quiet-edge: #34353c;
     --graph: #08090c; --graph-dot: #363b47; --graph-line: #666e80;
     --outline: #4b4d59;
     --mark-royal: #86a9ee; --mark-sky: #86a9ee; --mark-indigo: #4f7bd0; --mark-aqua: #3f66ae; --mark-navy: #8a94a9; --mark-idle: #667085; --mark-track: #2c2f37;
@@ -345,24 +348,22 @@
     border-color: var(--chosen-edge);
     background: var(--chosen);
   }
-  /* On a blue ground a gray tile or button would look dirty: white in light. */
+  /* On a blue ground a tile is white in light, and blue again on the white cards of a panel. */
   :is(.surface-guide, .surface-chosen, .bg-guide, .bg-chosen) {
     --tone-neutral-ground: #ffffff;
     --tone-neutral-edge: #c9d6f3;
   }
   .surface-guide .surface {
-    --tone-neutral-ground: #f1f3f7;
-    --tone-neutral-edge: #dfe3eb;
+    --tone-neutral-ground: #e6eefd;
+    --tone-neutral-edge: #bfd0f2;
   }
-  /* In dark a gray part would look dirty too: cards, buttons and tiles share one blue slate. */
+  /* In dark a gray part would look dirty: cards and buttons are blue slate, a tile has a stronger edge. */
   .dark :is(.surface-guide, .bg-guide, .surface-chosen, .bg-chosen) {
     --control: #232a38;
-    --tone-neutral-ground: #232a38;
-    --tone-neutral-edge: #3d4659;
   }
-  .dark .surface-guide .surface {
-    --tone-neutral-ground: #2d3647;
-    --tone-neutral-edge: #48536a;
+  .dark :is(.surface-guide, .bg-guide, .surface-chosen, .bg-chosen, .surface-guide .surface) {
+    --tone-neutral-ground: #192846;
+    --tone-neutral-edge: #35508a;
   }
   /* One look for every dialog: a header with the icon in a 44 px tile, the title and one gray line
      beside it, a line under it, and the actions below a second line. */

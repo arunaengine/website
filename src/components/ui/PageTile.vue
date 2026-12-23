@@ -1,10 +1,10 @@
 <script setup lang="ts">
-// The tile of a page, a dialog and an empty place, larger and brighter than the tile of a section or
-// a row (IconTile).
+// The tile of a page, a dialog and an empty place: larger than the tile of a section or a row
+// (IconTile) and in the full blue.
 export type PageTone = 'neutral' | 'running' | 'ok' | 'warn' | 'failed'
 
 const LOOKS: Record<PageTone, string> = {
-  neutral: 'border-tone-neutral-line bg-control text-tone-neutral',
+  neutral: 'border-transparent bg-aruna-royal text-white [&_svg]:text-white',
   running: 'border-status-running-edge bg-status-running-ground text-status-running',
   ok: 'border-status-ok-edge bg-status-ok-ground text-status-ok',
   warn: 'border-status-warn-edge bg-status-warn-ground text-status-warn',

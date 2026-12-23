@@ -232,7 +232,7 @@ function drop(index: number) {
         <Search class="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
         <span v-if="hits"><b class="font-medium text-foreground">{{ found }}</b> in the whole bucket</span>
         <span v-else>The whole bucket</span>
-        <span v-for="(chip, index) in chips" :key="`${chip.column}=${chip.value}`" class="inline-flex items-center gap-1 rounded-full bg-tone-neutral-ground px-2 py-0.5 text-xs text-primary">
+        <span v-for="(chip, index) in chips" :key="`${chip.column}=${chip.value}`" class="inline-flex items-center gap-1 rounded-full bg-tone-quiet-ground px-2 py-0.5 text-xs text-primary">
           {{ chip.column }} = {{ chip.value }}
           <button type="button" :aria-label="`Remove ${chip.column}`" @click="drop(index)"><X class="h-3 w-3" /></button>
         </span>
