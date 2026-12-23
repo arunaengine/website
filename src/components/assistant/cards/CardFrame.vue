@@ -1,7 +1,8 @@
 <script setup lang="ts">
 // The frame every card of the chat shares: the icon of its kind, its title, one gray fact and its
 // buttons in a row, then the content without a frame of its own. A card with a `large` slot opens in
-// a centered dialog, above the assistant where the card is inside its panel.
+// a centered dialog, above the assistant where the card is inside its panel. A `quiet` card is a part
+// of the written answer, such as a table or code: only a slim line with its title and buttons.
 import { computed, inject, ref, watch, type Component } from 'vue'
 import { routeLocationKey } from 'vue-router'
 import Button from '@/components/ui/Button.vue'
@@ -12,7 +13,7 @@ import IconTile, { type TileTone } from '@/components/ui/IconTile.vue'
 import PageTile from '@/components/ui/PageTile.vue'
 import { Maximize2 } from '@lucide/vue'
 
-withDefaults(defineProps<{ icon: Component; title: string; meta?: string; tone?: TileTone }>(), { meta: undefined, tone: undefined })
+withDefaults(defineProps<{ icon: Component; title: string; meta?: string; tone?: TileTone; quiet?: boolean }>(), { meta: undefined, tone: undefined })
 
 const root = ref<HTMLElement | null>(null)
 const open = ref(false)
@@ -33,9 +34,12 @@ defineExpose({ enlarge })
 
 <template>
   <section ref="root" class="surface @container overflow-hidden text-[13px] leading-[18px]" :aria-label="title">
-    <header class="flex min-h-11 items-center gap-2.5 py-2 pl-3 pr-2">
-      <IconTile :icon="icon" :tone="tone" size="xs" />
-      <p class="min-w-0 flex-1 break-words font-display text-sm font-semibold leading-5 text-foreground"><slot name="title">{{ title }}</slot></p>
+    <header class="flex items-center gap-2.5 pl-3" :class="quiet ? 'min-h-9 bg-muted/40 py-0.5 pr-1.5' : 'min-h-11 py-2 pr-2'">
+      <p v-if="quiet" class="min-w-0 flex-1 truncate type-label">{{ title }}</p>
+      <template v-else>
+        <IconTile :icon="icon" :tone="tone" size="xs" />
+        <p class="min-w-0 flex-1 break-words font-display text-sm font-semibold leading-5 text-foreground"><slot name="title">{{ title }}</slot></p>
+      </template>
       <span v-if="meta" class="max-w-[45%] shrink-0 truncate text-xs tabular-nums text-muted-foreground" :title="meta">{{ meta }}</span>
       <div v-if="$slots.actions || $slots.large" class="flex shrink-0 items-center gap-0.5">
         <slot name="actions" />

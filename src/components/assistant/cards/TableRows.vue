@@ -27,6 +27,8 @@ const props = withDefaults(defineProps<{
   large?: boolean
 }>(), { bucket: '', links: undefined, unit: '' })
 const emit = defineEmits<{ (e: 'enlarge'): void }>()
+/** Draws a cell in another way, such as one with a link inside; without content the cell shows its words. */
+defineSlots<{ cell?: (props: { row: number; column: number }) => unknown }>()
 
 const PAGE = 10
 
@@ -42,6 +44,7 @@ watch([query, sortBy, descending, () => props.rows], () => (page.value = 1))
 const columns = computed(() => props.columns.map((name, index) => columnOf(name, props.rows.map((row) => row[index]), index > 0 ? props.unit : '')))
 const body = computed(() => props.rows.map((row, at) => ({
   row,
+  at,
   route: thingRoute(props.links?.[at]?.kind, props.links?.[at]?.id),
   cells: columns.value.map((column, index) => {
     // A cell value is a key inside the table's bucket, never a bucket and a key: splitting it
@@ -62,6 +65,8 @@ const fitting = computed(() => (props.large || !width.value
   ? props.columns.length
   : columnsThatFit(props.columns, body.value.map((entry) => entry.cells.map((cell) => (cell.state ? `${stateWord(cell.text)}........` : cell.text))), width.value)))
 const more = computed(() => props.columns.length - fitting.value)
+// A long name takes a second line in a narrow card, as names often differ only at their end.
+const clip = (index: number) => (index === 0 && !props.large && columns.value[0]!.kind === 'text' ? 'line-clamp-2 [overflow-wrap:anywhere]' : '')
 const figure = (index: number) => ['number', 'bytes'].includes(columns.value[index]!.kind)
 
 function sort(column: number) {
@@ -103,14 +108,14 @@ function sort(column: number) {
             <td
               v-for="(cell, index) in entry.cells.slice(0, fitting)"
               :key="index"
-              :class="[figure(index) ? 'num' : '', index === 0 ? 'text-foreground' : 'text-foreground/85', columns[index]!.kind !== 'text' ? 'whitespace-nowrap' : large ? '' : index === 0 ? 'w-full max-w-0 truncate' : 'max-w-[16rem] truncate']"
+              :class="[figure(index) ? 'num' : '', index === 0 ? 'text-foreground' : 'text-foreground/85', columns[index]!.kind !== 'text' ? 'whitespace-nowrap' : large ? '' : index === 0 ? 'w-full max-w-0' : 'max-w-[16rem] truncate']"
               :title="cell.exact"
               :data-label="large && index > 0 ? columns[index]!.name : undefined"
             >
-              <ObjectLink v-if="cell.object" :bucket="cell.object.bucket" :object-key="cell.object.key" class="text-primary hover:underline">{{ cell.text }}</ObjectLink>
-              <ThingLink v-else-if="index === 0 && entry.route" :to="entry.route" class="font-medium text-primary hover:underline">{{ cell.text }}</ThingLink>
+              <ObjectLink v-if="cell.object" :bucket="cell.object.bucket" :object-key="cell.object.key" class="text-primary hover:underline" :class="clip(index)">{{ cell.text }}</ObjectLink>
+              <ThingLink v-else-if="index === 0 && entry.route" :to="entry.route" class="font-medium text-primary hover:underline" :class="clip(index)">{{ cell.text }}</ThingLink>
               <StatusPill v-else-if="cell.state" :state="stateWord(cell.exact)" :tone="stateTone(cell.exact)" />
-              <template v-else>{{ cell.text }}</template>
+              <slot v-else name="cell" :row="entry.at" :column="index"><span v-if="cell.text && clip(index)" :class="clip(index)">{{ cell.text }}</span><template v-else>{{ cell.text }}</template></slot>
             </td>
           </tr>
         </tbody>
