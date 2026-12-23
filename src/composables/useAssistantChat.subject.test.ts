@@ -1,6 +1,6 @@
 // Ask AI on a page the user already asked about continues that page's chat,
 // even after the panel was closed and other chats were written meanwhile.
-import { beforeAll, describe, expect, it, vi } from 'vitest'
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ref } from 'vue'
 import type { AssistantProvider, UserInfoResponse } from '@/lib/api'
 
@@ -60,6 +60,7 @@ vi.stubGlobal('window', {
 
 const { createAssistantChatStore, newAssistantChat } = await import('@/lib/assistant/chatHistory')
 const { apiBaseUrl, authToken, userInfo } = await import('./aruna/state')
+const { assistantAnswering, assistantUnread } = await import('./assistantState')
 
 const scope = { apiBaseUrl: 'https://node.test', realmId: 'r-1', userId: 'u-1' }
 
@@ -133,23 +134,66 @@ describe('openWith', () => {
   })
 })
 
+beforeEach(() => {
+  turn.release = null
+})
+
 describe('closePanel', () => {
-  it('keeps the question of a stopped answer', async () => {
+  it('lets the answer run on and counts it until the window shows it', async () => {
     const chat = useAssistantChat()
     chat.openWith('Help me build this profile.', 'the profile form')
     turn.holding = true
     const running = chat.send('Help me build this profile.', { route: '/profiles/new' })
     const opened = chat.activeChatId.value
+    await vi.waitFor(() => expect(turn.release).toBeTruthy())
 
     chat.closePanel()
+    expect(assistantAnswering.value).toBe(true)
     turn.release?.()
     turn.holding = false
     await running
 
-    chat.openWith('Help me build this profile.', 'the profile form')
-
+    expect(assistantAnswering.value).toBe(false)
+    expect(assistantUnread.value).toBe(1)
     expect(chat.activeChatId.value).toBe(opened)
-    expect(chat.messages.value.some((message) => message.text === 'Help me build this profile.')).toBe(true)
-    expect(chat.messages.value.some((message) => message.error)).toBe(true)
+    expect(chat.messages.value.some((message) => message.error)).toBe(false)
+
+    chat.openPanel()
+    expect(assistantUnread.value).toBe(0)
+  })
+
+  it('counts nothing for an answer the open window shows', async () => {
+    const chat = useAssistantChat()
+    chat.openWith('Help me build this profile.', 'the profile form')
+    await chat.send('Help me build this profile.', { route: '/profiles/new' })
+
+    expect(assistantUnread.value).toBe(0)
+  })
+})
+
+describe('stopAnswer', () => {
+  it('keeps the question and what was written, and says who stopped it', async () => {
+    const chat = useAssistantChat()
+    chat.openWith('Help me build this profile.', 'the profile form')
+    turn.holding = true
+    const running = chat.send('Help me build this profile.', { route: '/profiles/new' })
+    expect(chat.running.value).toBe(true)
+
+    chat.stopAnswer()
+    turn.release?.()
+    turn.holding = false
+    await running
+
+    expect(chat.running.value).toBe(false)
+    expect(chat.busy.value).toBe(false)
+    expect(chat.messages.value.at(-2)?.text).toBe('Help me build this profile.')
+    expect(chat.messages.value.at(-1)).toMatchObject({ error: 'You stopped this answer.', stopped: true })
+  })
+
+  it('does nothing while no answer runs', () => {
+    const chat = useAssistantChat()
+    const before = chat.messages.value.length
+    chat.stopAnswer()
+    expect(chat.messages.value.length).toBe(before)
   })
 })

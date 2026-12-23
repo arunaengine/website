@@ -166,6 +166,7 @@ export function normalizeMessage(value: unknown, fallback: number): ChatMessage 
   if (value.marker === true) message.marker = true
   if (typeof value.error === 'string') message.error = value.error.slice(0, MAX_TEXT_LENGTH)
   if (value.limited === true) message.limited = true
+  if (value.stopped === true) message.stopped = true
   if (record(value.model)) {
     const providerId = boundedString(value.model.providerId, '', 200)
     const providerLabel = boundedString(value.model.providerLabel, '', 200)

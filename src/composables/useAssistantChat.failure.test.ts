@@ -105,6 +105,7 @@ const { createAssistantChatStore } = await import('@/lib/assistant/chatHistory')
 const { DENIAL_MESSAGE } = await import('@/lib/assistant/types')
 const { WATCH_FIRST_DELAY_MS } = await import('@/lib/assistant/watchers')
 const { useAssistantChat } = await import('./useAssistantChat')
+const { assistantAnswering, assistantApproval } = await import('./assistantState')
 
 const scope = { apiBaseUrl: 'https://node.test', realmId: 'r-1', userId: 'u-1' }
 
@@ -202,7 +203,7 @@ describe('a turn that fails after a tool ran', () => {
 
     const turn = chat.send('write b.txt', { route: '/' })
     await until(() => state.applied.length === 1)
-    chat.closePanel()
+    chat.stopAnswer()
     stop()
     await turn
     await chat.send('go on', { route: '/' })
@@ -250,12 +251,37 @@ describe('write approvals', () => {
 
     const turn = chat.send('write both', { route: '/' })
     await until(() => chat.pending.value !== null)
-    chat.closePanel()
+    chat.stopAnswer()
     await turn
 
     expect(chat.pending.value).toBeNull()
     expect(outputs).toEqual([{ error: DENIAL_MESSAGE }, { error: DENIAL_MESSAGE }])
     expect(state.applied).toEqual([])
+  })
+
+  it('waits behind a closed window, neither approved nor declined', async () => {
+    const chat = useAssistantChat()
+    chat.showPanel()
+    chat.newChat()
+    state.scripts.push(async (options) => ({ messages: await write(options, 'c1', 'one') }))
+
+    const turn = chat.send('write one', { route: '/' })
+    await until(() => chat.pending.value !== null)
+    chat.closePanel()
+    await new Promise((resolve) => setTimeout(resolve))
+
+    expect(state.applied).toEqual([])
+    expect(assistantApproval.value).toBe('c1')
+    expect(assistantAnswering.value).toBe(false)
+
+    chat.openPanel()
+    chat.pending.value?.decide(true)
+    expect(assistantApproval.value).toBe('')
+    expect(assistantAnswering.value).toBe(true)
+    await turn
+    expect(state.applied).toEqual(['one'])
+    expect(assistantAnswering.value).toBe(false)
+    chat.closePanel()
   })
 
   it('never asks during a watcher turn, so its write is denied', async () => {

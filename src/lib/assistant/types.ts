@@ -256,6 +256,8 @@ export interface ChatMessage {
   error?: string
   /** Set when the error is the realm assistant's daily limit. */
   limited?: true
+  /** Set when a person ended the answer; `error` then says how, and nothing failed. */
+  stopped?: true
   /** The web pages a search-backed answer drew on, with their titles. */
   sources?: MessageSource[]
 }

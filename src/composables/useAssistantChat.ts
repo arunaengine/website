@@ -92,9 +92,12 @@ import {
 import { until } from '@vueuse/core'
 import { errorMessage } from '@/lib/utils'
 import {
+  assistantAnswering,
+  assistantApproval,
   assistantAvailable as available,
   assistantOpen as open,
   assistantPageOpen,
+  assistantQuestion,
   assistantRemovedProvider,
   assistantUnread,
   assistantWarning,
@@ -273,6 +276,8 @@ const runningTurn = ref<{ chatId: string; messageId: string } | null>(null)
 const working = computed(() => runningTurn.value?.chatId === activeChatId.value && pendingQuestion.value === null)
 /** The chat a turn writes into now, shown or not; empty while none runs. */
 const streamingChatId = computed(() => runningTurn.value?.chatId ?? '')
+/** True while a turn of the chat on screen has not ended, also while it waits for the person. */
+const running = computed(() => runningTurn.value?.chatId === activeChatId.value)
 const workingLabel = computed(() => {
   const answer = messages.value.find((message) => message.id === runningTurn.value?.messageId)
   const call = answer?.calls.filter((entry) => entry.state === 'running').at(-1)
@@ -902,7 +907,10 @@ function stopShownTurn(note: string) {
   const turn = abortTurn()
   if (!turn) return
   const message = messagesOf(turn.chatId).find((entry) => entry.id === turn.messageId)
-  if (message && !message.error) message.error = note
+  if (message && !message.error) {
+    message.error = note
+    message.stopped = true
+  }
   persistChat(turn.chatId)
 }
 
@@ -919,8 +927,12 @@ function applyUnread(next: Record<string, number>) {
   assistantUnread.value = Object.values(next).reduce((total, value) => total + value, 0)
 }
 
+function chatShown(): boolean {
+  return open.value || assistantPageOpen.value
+}
+
 function markUnread(chatId: string) {
-  if (isActiveChat(chatId) && (open.value || assistantPageOpen.value)) return
+  if (isActiveChat(chatId) && chatShown()) return
   applyUnread({ ...unreadChats.value, [chatId]: Math.min(99, (unreadChats.value[chatId] ?? 0) + 1) })
   saveWatchState()
 }
@@ -931,6 +943,11 @@ function markChatRead(chatId: string) {
   delete next[chatId]
   applyUnread(next)
   saveWatchState()
+}
+
+/** The chat on screen is read as soon as the window or the page shows it. */
+function readShown() {
+  if (chatShown()) markChatRead(activeChatId.value)
 }
 
 function stopWatchTimer() {
@@ -996,6 +1013,7 @@ function startWatchers(scope: AssistantChatScope) {
   watchLead = watchLeadership(undefined, `${WATCH_LOCK_NAME}:${assistantChatScopeKey(scope)}`)
   applyUnread(payload.unread)
   watchRegistry = buildRegistry(payload.watches)
+  readShown()
   armWatchTimer()
 }
 
@@ -1252,6 +1270,8 @@ async function runChatTurn(chatId: string, prompt: string, context: PromptContex
       runningTurn.value = null
       busy.value = false
       persistChat(chatId)
+      // An answer that ended behind a closed window waits there; a watcher's was counted at its start.
+      if (resumeText === undefined) markUnread(chatId)
       pumpResumes()
     }
     if (central) void providers.refreshCentral()
@@ -1699,6 +1719,17 @@ function syncEpoch() {
 }
 
 watch(sessionEpoch, () => syncEpoch(), { flush: 'sync' })
+watch([open, assistantPageOpen, activeChatId], () => readShown(), { flush: 'sync' })
+// What the round button shows, without loading this module for it.
+watch(
+  [() => runningTurn.value !== null, () => pending.value?.request.id ?? '', () => pendingQuestion.value ?? ''] as const,
+  ([turn, approval, question]) => {
+    assistantApproval.value = approval
+    assistantQuestion.value = question
+    assistantAnswering.value = turn && !approval && !question
+  },
+  { flush: 'sync' },
+)
 // The chat on screen always has a tab; one that starts streaming or gets news opens one.
 watch([activeChatId, chats], () => setTabs(openTabIds.value), { flush: 'sync' })
 watch(() => runningTurn.value?.chatId ?? '', (id) => {
@@ -2016,11 +2047,20 @@ export function useAssistantChat() {
     open.value = false
   }
 
+  /** Closes the window; an answer under way goes on, and the round button shows it. */
   function closePanel() {
     syncEpoch()
     open.value = false
-    stopShownTurn('Closing the assistant stopped this answer.')
-    persistCurrentChat()
+    if (!activeTurn) persistCurrentChat()
+  }
+
+  /** Ends the answer of the chat on screen; what was written so far stays, with a retry. */
+  function stopAnswer() {
+    syncEpoch()
+    if (!activeTurn || !isActiveChat(activeTurn.chatId)) return
+    // A watcher's answer that a person stops is not asked for again.
+    delete activeTurn.resumeText
+    stopShownTurn('You stopped this answer.')
   }
 
   /** Runs a failed turn again with the same prompt, in place of the failed answer. */
@@ -2056,6 +2096,7 @@ export function useAssistantChat() {
   return {
     open,
     busy,
+    running,
     working,
     workingLabel,
     draft,
@@ -2097,6 +2138,7 @@ export function useAssistantChat() {
     openWith,
     hidePanel,
     closePanel,
+    stopAnswer,
     newChat,
     selectChat,
     selectLatestChat,

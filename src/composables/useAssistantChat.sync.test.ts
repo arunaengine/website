@@ -325,7 +325,7 @@ describe('pushing', () => {
     const running = chat.send('stopped question', { route: '/' })
     await settle(0)
 
-    chat.closePanel()
+    chat.stopAnswer()
     node.answerGate = null
     release()
     await running
@@ -333,7 +333,7 @@ describe('pushing', () => {
 
     expect(nodeTexts(id)).toEqual(['stopped question', 'stopped question answered'])
     const stopped = decodeTurn(node.chats.get(id)?.turns.get(0) ?? '')
-    expect(stopped?.messages.at(-1)?.error).toBe('Closing the assistant stopped this answer.')
+    expect(stopped?.messages.at(-1)).toMatchObject({ error: 'You stopped this answer.', stopped: true })
   })
 
   it('writes its own next turn at the next seq after another tab rewrote the chat', async () => {

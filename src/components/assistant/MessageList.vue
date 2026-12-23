@@ -240,7 +240,7 @@ onUnmounted(() => listening?.removeEventListener('scroll', measure))
               <Notice v-if="message.limited" tone="warning" title="Daily limit reached" class="min-w-0 flex-1">
                 {{ message.error }}
               </Notice>
-              <Notice v-else tone="error" class="min-w-0 flex-1">{{ message.error }}</Notice>
+              <Notice v-else :tone="message.stopped ? 'info' : 'error'" class="min-w-0 flex-1">{{ message.error }}</Notice>
               <Button
                 v-if="message.role === 'assistant' && !props.working && !message.limited"
                 variant="outline"

@@ -162,6 +162,7 @@ function jobCards(messages: unknown, jobId: string) {
 describe('a watcher resuming its own chat', () => {
   it('continues the chat that asked, while another one is on screen', async () => {
     const chat = useAssistantChat()
+    chat.showPanel()
     chat.selectChat('c-a')
     turns.onTurn = async ({ tools }) => {
       await watch(tools, '01JOB', 't-1')
