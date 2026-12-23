@@ -705,7 +705,7 @@ onUnmounted(() => {
   <Dialog :open="request !== null" @update:open="(v: boolean) => { if (!v) close() }">
     <DialogContent class="max-w-2xl">
       <DialogHeader>
-        <DialogTitle :icon="Trash2" :danger="danger">{{ title }}</DialogTitle>
+        <DialogTitle :icon="Trash2" danger>{{ title }}</DialogTitle>
         <DialogDescription v-if="request">
           <span class="flex flex-wrap items-baseline gap-x-3"><span class="break-all font-mono text-xs">{{ request.bucket }}<template v-if="request.kind !== 'bucket'">/{{ requestLabel(request) }}</template></span><span>Node: {{ nodeName }}</span></span>
         </DialogDescription>

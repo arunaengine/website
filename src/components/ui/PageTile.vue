@@ -1,7 +1,8 @@
 <script setup lang="ts">
 // The tile of a page, a dialog and an empty place: larger than the tile of a section or a row
 // (IconTile) and in the full blue.
-export type PageTone = 'neutral' | 'running' | 'ok' | 'warn' | 'failed'
+/** `danger` is the tile of a dialog that deletes; the others are states. */
+export type PageTone = 'neutral' | 'running' | 'ok' | 'warn' | 'failed' | 'danger'
 
 const LOOKS: Record<PageTone, string> = {
   neutral: 'border-transparent bg-aruna-royal text-white [&_svg]:text-white',
@@ -9,6 +10,7 @@ const LOOKS: Record<PageTone, string> = {
   ok: 'border-status-ok-edge bg-status-ok-ground text-status-ok',
   warn: 'border-status-warn-edge bg-status-warn-ground text-status-warn',
   failed: 'border-status-failed-edge bg-status-failed-ground text-status-failed',
+  danger: 'border-transparent bg-[#c11f1f] text-white [&_svg]:text-white',
 }
 withDefaults(defineProps<{ tone?: PageTone }>(), { tone: 'neutral' })
 </script>

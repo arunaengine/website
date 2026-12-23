@@ -10,5 +10,5 @@ const classes = computed(() => cn('dialog-title font-display text-lg font-semibo
 </script>
 
 <template>
-  <DialogTitle :class="classes"><PageTile v-if="icon" class="dialog-tile" :tone="danger ? 'failed' : 'neutral'"><component :is="icon" class="size-5" aria-hidden="true" /></PageTile><slot /></DialogTitle>
+  <DialogTitle :class="classes"><PageTile v-if="icon" class="dialog-tile" :tone="danger ? 'danger' : 'neutral'"><component :is="icon" class="size-5" aria-hidden="true" /></PageTile><slot /></DialogTitle>
 </template>
