@@ -130,7 +130,7 @@ onBeforeUnmount(() => {
   <figure aria-live="polite" class="card status">
     <div class="card-h">
       <IconTile :icon="Network" size="xs" /><h4>Node map</h4>
-      <button :aria-checked="offline" class="tb switch" role="switch" type="button" @click="toggle">
+      <button :aria-checked="!offline" class="tb switch" role="switch" type="button" @click="toggle">
         <span class="knob"></span>{{ offline ? 'Fish facility offline' : 'Fish facility online' }}
       </button>
       <small>Updated 14:32</small>
@@ -164,7 +164,7 @@ onBeforeUnmount(() => {
         <ShareBar :parts="shares" />
       </div>
       <ul class="nodes">
-        <li v-for="(node, index) in NODES" :key="node.id" :class="{ hl: index === 1 && highlight }">
+        <li v-for="(node, index) in NODES" :key="node.id" :class="{ 'hl bg-chosen': index === 1 && highlight }">
           <IconTile :icon="node.icon" size="sm" />
           <span class="nm"><b>{{ node.id }}</b><small>{{ node.org }}</small></span>
           <span v-if="index === 1 && status" class="pill" :class="status.pill"><component :is="PILL_ICONS[status.pill]" />{{ status.text }}</span>
