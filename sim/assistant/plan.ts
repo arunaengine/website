@@ -1,6 +1,7 @@
 // What every prepared request shares: the steps a script answers with, the calls of this turn and the
 // reads of groups, buckets and files. Tool results are data: only fields are read from them.
 import { DENIAL_MESSAGE } from '../../src/lib/assistant/types'
+import { formatNumber } from '../../src/lib/utils'
 
 export type Input = Record<string, unknown>
 
@@ -43,18 +44,22 @@ export function plain(value: unknown, limit = 120): string {
   return text.length > limit ? `${text.slice(0, limit - 3)}...` : text
 }
 
-export function when(iso: unknown): string {
-  const date = new Date(String(iso))
-  if (Number.isNaN(date.getTime())) return 'an unknown time'
-  return `${date.toISOString().slice(0, 16).replace('T', ' ')} UTC`
-}
-
 export function same(left: Input, right: Input): boolean {
   return JSON.stringify(left) === JSON.stringify(right)
 }
 
 export const call = (name: string, input: Input, text = ''): Step => ({ text, call: { name, input } })
 export const say = (text: string): Step => ({ text })
+export const use = (name: string, input: Input): ToolUse => ({ name, input })
+
+export const many = (count: number, one: string, more = `${one}s`) => `${formatNumber(count)} ${count === 1 ? one : more}`
+
+/** The addresses of the pages an answer links in its text. */
+export const bucketPath = (bucket: string) => `/app/buckets/${encodeURIComponent(bucket)}`
+export function filePath(bucket: string, key: string): string {
+  const folder = key.split('/').slice(0, -1).join('/')
+  return `${bucketPath(bucket)}?${new URLSearchParams({ ...(folder ? { prefix: folder } : {}), object: key })}`
+}
 
 function failure(output: any): string | null {
   if (!output || typeof output !== 'object' || typeof output.error !== 'string') return null
@@ -99,6 +104,11 @@ export class Plan {
   /** True once a card of this kind was shown in this turn. */
   shown(name: string): boolean {
     return this.turn.done.some((entry) => entry.name === name)
+  }
+
+  /** The answer in one sentence with the cards that show it; once they stand, nothing is left to say. */
+  answer(text: string, ...cards: ToolUse[]): Step {
+    return this.shown(cards[0]!.name) ? say('') : { text, calls: cards }
   }
 
   /** Every bucket page, following `next_cursor`; a Step while a page is missing. */

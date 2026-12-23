@@ -1,12 +1,14 @@
 // The scripted requests that answer with cards: charts, tables, figures, a listing, a run with its
 // history and its log, a dataset, a comparison and a diagram. Every number comes from the node's tools.
-import { formatBytes, formatDate, formatDateTime, formatDuration, formatNumber } from '../../src/lib/utils'
-import { Plan, plain, say, stopped, type Input, type Step, type ToolUse, type Turn } from './plan'
+import { formatBytes, formatDate, formatDateTime, formatNumber } from '../../src/lib/utils'
+import { bucketTable, jobsOf, kindOf, latestRuns } from './lists'
+import { bucketPath, filePath, many, Plan, plain, say, stopped, use, type Input, type Step, type ToolUse, type Turn } from './plan'
 
-type Show = 'largest' | 'storage' | 'months' | 'bucket' | 'recent' | 'explain' | 'failed' | 'dataset' | 'compare' | 'workflow'
+type Show = 'table' | 'largest' | 'storage' | 'months' | 'bucket' | 'recent' | 'explain' | 'failed' | 'dataset' | 'compare' | 'workflow'
 
 /** The words of each request, checked in this order. */
 const ASKED: Array<[RegExp, Show]> = [
+  [/\bbuckets?\b.*\btable\b|\btable\b.*\bbuckets\b/i, 'table'],
   [/\b(largest|biggest)\b.*\bbuckets?\b/i, 'largest'],
   [/\bstorage\b.*\bgroups?\b/i, 'storage'],
   [/\bfiles?\b.*\bper month\b/i, 'months'],
@@ -20,11 +22,12 @@ const ASKED: Array<[RegExp, Show]> = [
 ]
 
 const NEEDS: Record<Show, string[]> = {
+  table: ['list_groups', 'list_buckets', 'get_bucket_usage', 'show_table'],
   largest: ['list_buckets', 'get_bucket_usage', 'show_chart'],
   storage: ['list_groups', 'get_group_usage', 'show_chart', 'show_stats'],
   months: ['list_groups', 'list_buckets', 'aggregate_objects', 'show_chart'],
   bucket: ['list_groups', 'list_buckets', 'get_bucket_usage', 'list_objects', 'show_stats', 'show_tree'],
-  recent: ['list_jobs', 'show_table'],
+  recent: ['list_jobs', 'show_list'],
   explain: ['list_jobs', 'get_job', 'show_job', 'show_timeline'],
   failed: ['list_jobs', 'get_job', 'show_job', 'show_code', 'recommend_actions'],
   dataset: ['list_groups', 'search_datasets', 'get_dataset', 'show_crate'],
@@ -33,6 +36,7 @@ const NEEDS: Record<Show, string[]> = {
 }
 
 const PLANS: Record<Show, (plan: Plan) => Step> = {
+  table: bucketTable,
   largest: largestBuckets, storage: storagePerGroup, months: filesPerMonth, bucket: bucketGlance, recent: latestRuns,
   explain: explainRun, failed: failedRun, dataset: datasetGlance, compare: compareVersions, workflow: drawWorkflow,
 }
@@ -47,9 +51,7 @@ export function cardTurn(turn: Turn): boolean {
 
 export const cardStep = (turn: Turn): Step => PLANS[wanted(turn)!](new Plan(turn))
 
-const many = (count: number, one: string, more = `${one}s`) => `${formatNumber(count)} ${count === 1 ? one : more}`
 const cards = (...calls: ToolUse[]): Step => ({ text: '', calls })
-const use = (name: string, input: Input): ToolUse => ({ name, input })
 /** The id in the address of the open page, such as `/app/buckets/<name>`. */
 const openId = (plan: Plan, place: string) => decodeURIComponent(new RegExp(`^/app/${place}/([^/?#]+)`).exec(plan.turn.page?.route ?? '')?.[1] ?? '')
 
@@ -64,9 +66,11 @@ function largestBuckets(plan: Plan): Step {
   const sized = buckets.map((entry, index) => ({ name: String(entry.bucket), bytes: Number(usage[index]?.current_bytes ?? NaN) })).filter((entry) => entry.bytes > 0).sort((a, b) => b.bytes - a.bytes)
   if (!sized.length) return say('None of your buckets holds a file yet.')
   const top = sized.slice(0, 10)
-  if (!plan.shown('show_chart')) return cards(use('show_chart', { title: 'Largest buckets', kind: 'bar', labels: top.map((entry) => entry.name), series: [{ name: 'Stored', values: top.map((entry) => entry.bytes) }], unit: 'bytes' }))
   const total = sized.reduce((sum, entry) => sum + entry.bytes, 0)
-  return say(`**${plain(top[0]!.name)}** holds the most: ${Math.round((top[0]!.bytes / total) * 100)}% of the ${formatBytes(total)} in your ${many(sized.length, 'bucket')}.`)
+  return plan.answer(
+    `[${plain(top[0]!.name)}](${bucketPath(top[0]!.name)}) holds the most: ${Math.round((top[0]!.bytes / total) * 100)}% of the ${formatBytes(total)} in your ${many(sized.length, 'bucket')}.`,
+    use('show_chart', { title: 'Largest buckets', kind: 'bar', labels: top.map((entry) => entry.name), series: [{ name: 'Stored', values: top.map((entry) => entry.bytes) }], unit: 'bytes' }),
+  )
 }
 
 function storagePerGroup(plan: Plan): Step {
@@ -75,16 +79,14 @@ function storagePerGroup(plan: Plan): Step {
   if (!groups.length) return say('You are not a member of any group yet.')
   const usage = plan.each('get_group_usage', groups.map(({ group_id }) => ({ group_id })))
   if (!Array.isArray(usage)) return usage
-  const stored = groups.map((group, index) => ({ name: String(group.display_name), ...(usage[index]?.realm ?? {}) })).filter((entry) => typeof entry.logical_bytes === 'number').sort((a, b) => b.logical_bytes - a.logical_bytes)
+  const stored = groups.map((group, index) => ({ id: group.group_id, name: String(group.display_name), ...(usage[index]?.realm ?? {}) })).filter((entry) => typeof entry.logical_bytes === 'number').sort((a, b) => b.logical_bytes - a.logical_bytes)
   const sum = (field: string) => stored.reduce((total, entry) => total + Number(entry[field] ?? 0), 0)
   if (!sum('logical_bytes')) return say('Your groups hold no files yet.')
-  if (!plan.shown('show_chart')) {
-    return cards(
-      use('show_stats', { title: 'Storage of your groups', items: [{ label: 'Stored', value: formatBytes(sum('logical_bytes')) }, { label: 'Buckets', value: formatNumber(sum('buckets')) }, { label: 'Files', value: formatNumber(sum('objects')) }] }),
-      use('show_chart', { title: 'Storage per group', kind: 'pie', labels: stored.map((entry) => entry.name), series: [{ name: 'Stored', values: stored.map((entry) => entry.logical_bytes) }], unit: 'bytes' }),
-    )
-  }
-  return say(`**${plain(stored[0]!.name)}** uses the most.`)
+  return plan.answer(
+    `[${plain(stored[0]!.name)}](/app/groups/${encodeURIComponent(stored[0]!.id)}) uses the most.`,
+    use('show_stats', { title: 'Storage of your groups', items: [{ label: 'Stored', value: formatBytes(sum('logical_bytes')) }, { label: 'Buckets', value: formatNumber(sum('buckets')) }, { label: 'Files', value: formatNumber(sum('objects')) }] }),
+    use('show_chart', { title: 'Storage per group', kind: 'pie', labels: stored.map((entry) => entry.name), series: [{ name: 'Stored', values: stored.map((entry) => entry.logical_bytes) }], unit: 'bytes' }),
+  )
 }
 
 function filesPerMonth(plan: Plan): Step {
@@ -101,10 +103,12 @@ function filesPerMonth(plan: Plan): Step {
   if (!found.length) return say('Your buckets hold no files yet.')
   const months = monthsBetween(found.map((entry) => entry.month).sort())
   const series = groups.map((group) => ({ name: String(group.display_name), values: months.map((month) => found.filter((entry) => entry.group === group.group_id && entry.month === month).reduce((sum, entry) => sum + entry.count, 0)) })).filter((entry) => entry.values.some(Boolean))
-  if (!plan.shown('show_chart')) return cards(use('show_chart', { title: 'Files per month', kind: 'line', labels: months, series, unit: 'count' }))
   const totals = months.map((_, index) => series.reduce((sum, entry) => sum + entry.values[index]!, 0))
   const best = totals.indexOf(Math.max(...totals))
-  return say(`Most files were written in ${formatDate(`${months[best]}-01`, true).replace(/^\d+ /, '')}: ${formatNumber(totals[best]!)} of ${formatNumber(totals.reduce((sum, value) => sum + value, 0))}. Files are counted by their last change.`)
+  return plan.answer(
+    `Most files were written in ${formatDate(`${months[best]}-01`, true).replace(/^\d+ /, '')}: ${formatNumber(totals[best]!)} of ${formatNumber(totals.reduce((sum, value) => sum + value, 0))}. Files count in the month of their last change.`,
+    use('show_chart', { title: 'Files per month', kind: 'line', labels: months, series, unit: 'count' }),
+  )
 }
 
 function monthsBetween(sorted: string[]): string[] {
@@ -128,51 +132,21 @@ function bucketGlance(plan: Plan): Step {
   const stop = stopped('get_bucket_usage', usage) ?? stopped('list_objects', listing)
   if (stop) return stop
   const files: any[] = (listing.objects ?? []).filter((entry: any) => !String(entry.key).startsWith('.aruna/'))
-  if (!files.length) return say(`**${plain(bucket)}** is empty.`)
+  if (!files.length) return say(`[${plain(bucket)}](${bucketPath(bucket)}) is empty.`)
   const folders = new Set(files.map((entry) => String(entry.key).split('/')).filter((parts) => parts.length > 1).map((parts) => parts[0]))
   const newest = files.reduce((last, entry) => (entry.last_modified > last ? entry.last_modified : last), '')
-  if (!plan.shown('show_tree')) {
-    return cards(
-      use('show_stats', { title: 'Bucket at a glance', scope: bucket, items: [{ label: 'Files', value: formatNumber(usage.objects) }, { label: 'Stored', value: formatBytes(usage.current_bytes) }, { label: 'Folders', value: formatNumber(folders.size) }, { label: 'Last change', value: formatDate(newest) }] }),
-      use('show_tree', { title: 'Files', bucket, entries: files.map((entry) => ({ path: entry.key, kind: 'file', size: entry.size })) }),
-    )
-  }
   const largest = files.reduce((most, entry) => (entry.size > most.size ? entry : most), files[0])
-  return say(`Its largest file is ${plain(largest.key)} with ${formatBytes(largest.size)}.${listing.next_cursor ? ' The listing shows the first 200 files.' : ''}`)
+  return plan.answer(
+    `The largest file is [${plain(String(largest.key).split('/').pop())}](${filePath(bucket, largest.key)}) with ${formatBytes(largest.size)}.${listing.next_cursor ? '\n\nNote: the listing shows the first 200 files.' : ''}`,
+    use('show_stats', { title: 'Bucket at a glance', scope: bucket, items: [{ label: 'Files', value: formatNumber(usage.objects) }, { label: 'Stored', value: formatBytes(usage.current_bytes) }, { label: 'Folders', value: formatNumber(folders.size) }, { label: 'Last change', value: formatDate(newest) }] }),
+    use('show_tree', { title: 'Files', bucket, entries: files.map((entry) => ({ path: entry.key, kind: 'file', size: entry.size })) }),
+  )
 }
 
 // ---- Runs ----
 
-const KINDS: Record<string, string> = { execution: 'Tool run', session: 'Notebook', staging: 'Import of files', copy_object: 'Copy', workflow_run: 'Workflow run', import_rocrate: 'Dataset import', export_rocrate: 'Dataset export', harvest: 'Harvest', storage_purge: 'Clean-up' }
-const kindOf = (job: any) => KINDS[job.kind] ?? plain(String(job.kind).replace(/_/g, ' '))
-const took = (job: any) => (job.started_at && job.finished_at ? formatDuration(Date.parse(job.finished_at) - Date.parse(job.started_at)) : '')
-const ENDED = new Set(['succeeded', 'failed', 'cancelled'])
 /** A run by what it is and when it was sent, as the node keeps no name with a job. */
 const runName = (job: any) => `${kindOf(job)} of ${formatDateTime(job.created_at)}`
-
-function jobsOf(plan: Plan, input: Input): any[] | Step {
-  const page = plan.result('list_jobs', input)
-  if (page === undefined) return cards(use('list_jobs', input))
-  // Newest first by the time they were sent, whatever order the node lists them in.
-  return stopped('list_jobs', page) ?? (Array.isArray(page.jobs) ? [...page.jobs].sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at)) : [])
-}
-
-function latestRuns(plan: Plan): Step {
-  const jobs = jobsOf(plan, { limit: 25 })
-  if (!Array.isArray(jobs)) return jobs
-  if (!jobs.length) return say('You have no runs on this node yet.')
-  if (!plan.shown('show_table')) {
-    return cards(use('show_table', {
-      title: 'Your latest runs',
-      columns: ['Run', 'State', 'Sent', 'Took'],
-      rows: jobs.map((job) => [kindOf(job), job.state, job.created_at, took(job)]),
-      links: jobs.map((job) => ({ kind: job.kind === 'execution' ? 'run' : 'job', id: job.job_id })),
-    }))
-  }
-  const count = (fits: (job: any) => boolean) => jobs.filter(fits).length
-  const [failed, going] = [count((job) => job.state === 'failed'), count((job) => !ENDED.has(job.state))]
-  return say(`${going ? `${many(going, 'run is', 'runs are')} still going` : 'Nothing is running'}, and ${failed ? formatNumber(failed) : 'none'} failed.`)
-}
 
 /** The run of the open page, else the newest one that fits. */
 function runOf(plan: Plan, pick: (jobs: any[]) => any, input: Input): any {
@@ -191,10 +165,10 @@ function runOf(plan: Plan, pick: (jobs: any[]) => any, input: Input): any {
   return stopped('get_job', view) ?? view
 }
 
-function jobCard(job: any): ToolUse {
+export function jobCard(job: any, title = runName(job)): ToolUse {
   const outputs = (job.result?.outputs ?? []).map(({ bucket, key, size }: any) => ({ bucket, key, size }))
   return use('show_job', {
-    job_id: job.job_id, state: job.state, kind: job.kind, title: runName(job), submitted_at: job.created_at, started_at: job.started_at, finished_at: job.finished_at,
+    job_id: job.job_id, state: job.state, kind: job.kind, title, submitted_at: job.created_at, started_at: job.started_at, finished_at: job.finished_at,
     node_id: job.node_id, attempts: job.attempts, ...(job.error?.message ? { error: job.error.message } : {}), ...(outputs.length ? { outputs } : {}),
   })
 }
@@ -204,50 +178,49 @@ function explainRun(plan: Plan): Step {
   if (job === null) return say('You have no runs on this node yet.')
   if (!('job_id' in job)) return job
   const code = job.result?.exit_code
-  if (!plan.shown('show_timeline')) {
-    const files = job.result?.outputs?.length ?? 0
-    const events = [
-      { at: job.created_at, label: 'Sent', state: 'queued' },
-      ...(job.started_at ? [{ at: job.started_at, label: 'Started', state: 'running' }] : []),
-      ...(job.finished_at ? [{ at: job.finished_at, label: 'Finished', state: job.state, detail: [typeof code === 'number' ? `Exit code ${code}` : '', files ? `Wrote ${many(files, 'file')}` : ''].filter(Boolean).join(', ') || undefined }] : []),
-    ]
-    return cards(jobCard(job), use('show_timeline', { title: 'What happened', events }))
-  }
-  if (!job.started_at) return say('It still waits for a node to take it.')
-  if (!job.finished_at) return say('It is still at work.')
-  return say(job.state === 'succeeded' ? 'It did all of its work.' : job.state === 'cancelled' ? 'It was stopped before its work was done.' : `It ended early${typeof code === 'number' ? ` with exit code ${code}` : ''}. Ask "Why did my last run fail?" for its log.`)
+  const files = job.result?.outputs?.length ?? 0
+  const events = [
+    { at: job.created_at, label: 'Sent', state: 'queued' },
+    ...(job.started_at ? [{ at: job.started_at, label: 'Started', state: 'running' }] : []),
+    ...(job.finished_at ? [{ at: job.finished_at, label: 'Finished', state: job.state, detail: [typeof code === 'number' ? `Exit code ${code}` : '', files ? `Wrote ${many(files, 'file')}` : ''].filter(Boolean).join(', ') || undefined }] : []),
+  ]
+  const said = !job.started_at ? 'This run still waits for a node to take it.'
+    : !job.finished_at ? 'This run is still at work.'
+      : job.state === 'succeeded' ? 'This run did all of its work.'
+        : job.state === 'cancelled' ? 'This run was stopped before its work was done.'
+          : `This run ended early${typeof code === 'number' ? ` with exit code ${code}` : ''}. Ask "Why did my last run fail?" for its log.`
+  return plan.answer(said, jobCard(job), use('show_timeline', { title: 'What happened', events }))
 }
 
 const STAMP = /^\d{4}-\d{2}-\d{2}T[\d:.]+(?:Z|[+-]\d{2}:\d{2})\s?/
 
-function failedRun(plan: Plan): Step {
+export function failedRun(plan: Plan): Step {
   const job = runOf(plan, (jobs) => jobs.find((entry) => entry.kind === 'execution') ?? jobs[0], { state: 'failed', limit: 20 })
   if (job === null) return say('None of your runs on this node failed.')
   if (!('job_id' in job)) return job
   const log = [job.result?.stderr, job.result?.stdout].find((entry) => typeof entry === 'string' && entry.trim()) as string | undefined
   const lines = (log ?? '').split('\n').map((line) => line.replace(STAMP, '')).filter((line) => line.trim()).slice(-12)
   const reason = lines.at(-1) ?? job.error?.message ?? ''
-  if (!plan.shown('show_job')) {
-    const memory = /needs? ([\d.]+ ?[GM]i?B)/i.exec(reason)?.[1]
-    return cards(
-      jobCard(job),
-      ...(lines.length ? [use('show_code', { title: 'End of the log', language: 'text', code: lines.join('\n') })] : []),
-      use('recommend_actions', {
-        title: 'Next steps',
-        actions: [
-          ...(job.kind === 'execution' ? [{ label: memory ? 'Repeat the run with more memory' : 'Repeat the run', route: 'compute-new', query: { rerun: job.job_id }, ...(memory ? { hint: `It needs ${memory}` } : {}) }] : []),
-          { label: 'See all runs', route: 'compute', query: { tab: 'monitor' } },
-        ],
-      }),
-    )
-  }
-  return say(reason ? `It stopped with this message: "${plain(reason, 300)}"` : 'The run left no log and no reason.')
+  const memory = /needs? ([\d.]+ ?[GM]i?B)/i.exec(reason)?.[1]
+  return plan.answer(
+    reason ? `Your newest failed run stopped with this message: "${plain(reason, 300)}"` : 'Your newest failed run left no log and no reason.',
+    jobCard(job),
+    ...(lines.length ? [use('show_code', { title: 'End of the log', language: 'text', code: lines.join('\n') })] : []),
+    use('recommend_actions', {
+      title: 'Next steps',
+      actions: [
+        ...(job.kind === 'execution' ? [{ label: memory ? 'Repeat the run with more memory' : 'Repeat the run', route: 'compute-new', query: { rerun: job.job_id }, ...(memory ? { hint: `It needs ${memory}` } : {}) }] : []),
+        { label: 'See all runs', route: 'compute', query: { tab: 'monitor' } },
+      ],
+    }),
+  )
 }
 
 // ---- Datasets and workflows ----
 
 function datasetGlance(plan: Plan): Step {
   let id = plan.turn.page?.['page document id'] || openId(plan, 'datasets')
+  const lead = id ? '' : 'This is the newest dataset of your groups.\n\n'
   if (!id) {
     const groups = plan.groups('')
     if (!Array.isArray(groups)) return groups
@@ -262,7 +235,6 @@ function datasetGlance(plan: Plan): Step {
   if (stored === undefined) return cards(use('get_dataset', { id }))
   const stop = stopped('get_dataset', stored)
   if (stop) return stop
-  if (!plan.shown('show_crate')) return cards(use('show_crate', { document_id: id }))
   const graph: any[] = stored.raw?.['@graph'] ?? []
   const byId = new Map(graph.map((entity) => [entity['@id'], entity]))
   const about = byId.get('ro-crate-metadata.json')?.about?.['@id'] ?? './'
@@ -271,7 +243,7 @@ function datasetGlance(plan: Plan): Step {
   const license = byId.get(root.license?.['@id'])?.name ?? (typeof root.license === 'string' ? root.license : root.license?.['@id'])
   const words = [root.keywords ?? []].flat().flatMap((word) => String(word).split(',')).map((word) => plain(word)).filter(Boolean).slice(0, 5)
   const facts = [people.length ? `**By:** ${people.slice(0, 3).join(', ')}` : '', license ? `**License:** ${plain(license)}` : '', words.length ? `**Keywords:** ${words.join(', ')}` : ''].filter(Boolean)
-  return say(facts.length ? facts.join('\n\n') : 'It names no author, no license and no keywords yet.')
+  return plan.answer(`${lead}${facts.length ? facts.join('\n') : 'It names no author, no license and no keywords yet.'}`, use('show_crate', { document_id: id }))
 }
 
 /** The workflows the person may read, or a Step while they are missing. */
@@ -281,6 +253,7 @@ function workflowsOf(plan: Plan): any[] | Step {
   return stopped('list_workflows', page) ?? (Array.isArray(page.items) ? page.items : [])
 }
 
+const workflowPath = (workflow: any) => `/app/compute/workflows/${encodeURIComponent(workflow.workflow_id)}`
 const versionOf = (workflow: any) => Number(workflow.latest_version ?? 1)
 
 function compareVersions(plan: Plan): Step {
@@ -293,8 +266,10 @@ function compareVersions(plan: Plan): Step {
   if (!Array.isArray(versions)) return versions
   const [before, after] = versions.map((entry) => entry?.version)
   if (typeof before?.uwe_yaml !== 'string' || typeof after?.uwe_yaml !== 'string') return say('The two versions could not be read.')
-  if (!plan.shown('show_diff')) return cards(use('show_diff', { title: `Workflow file of ${workflow.name}`, before: before.uwe_yaml, after: after.uwe_yaml, before_label: `Version ${newest - 1}`, after_label: `Version ${newest}` }))
-  return say(`These are the two newest versions of the file behind the workflow **${plain(workflow.name)}**.${after.message ? ` The note of version ${newest} says: "${plain(after.message)}"` : ''}`)
+  return plan.answer(
+    `These are the two newest versions of the file behind [${plain(workflow.name)}](${workflowPath(workflow)}).${after.message ? `\n\n**Note of version ${newest}:** ${plain(after.message)}` : ''}`,
+    use('show_diff', { title: `Workflow file of ${workflow.name}`, before: before.uwe_yaml, after: after.uwe_yaml, before_label: `Version ${newest - 1}`, after_label: `Version ${newest}` }),
+  )
 }
 
 function drawWorkflow(plan: Plan): Step {
@@ -308,12 +283,12 @@ function drawWorkflow(plan: Plan): Step {
   const stop = stopped('inspect_workflow', read)
   if (stop) return stop
   const nodes: any[] = read.graph?.nodes ?? []
-  if (!nodes.length) return say(`The node could not read the steps of **${plain(workflow.name)}**.`)
+  if (!nodes.length) return say(`The node could not read the steps of [${plain(workflow.name)}](${workflowPath(workflow)}).`)
   // Ids and words of the graph are data: every node gets an id of its own and a quoted label.
   const ids = new Map(nodes.map((node, index) => [node.id, `n${index}`]))
   const label = (node: any) => plain([node.label, node.kind === 'step' && node.version ? node.version : ''].filter(Boolean).join(' '), 60).replace(/["{}]/g, '')
   const shape = (node: any) => (node.kind === 'input' ? `[("${label(node)}")]` : node.kind === 'output' ? `(["${label(node)}"])` : `["${label(node)}"]`)
   const edges = new Set((read.graph.edges ?? []).filter((edge: any) => ids.has(edge.from?.node) && ids.has(edge.to?.node)).map((edge: any) => `  ${ids.get(edge.from.node)} --> ${ids.get(edge.to.node)}`))
   const steps = nodes.filter((node) => node.kind === 'step').length
-  return say(`**${plain(workflow.name)}** has ${many(steps, 'step')}.\n\n\`\`\`mermaid\nflowchart LR\n${nodes.map((node) => `  ${ids.get(node.id)}${shape(node)}`).join('\n')}\n${[...edges].join('\n')}\n\`\`\``)
+  return say(`[${plain(workflow.name)}](${workflowPath(workflow)}) has ${many(steps, 'step')}.\n\n\`\`\`mermaid\nflowchart LR\n${nodes.map((node) => `  ${ids.get(node.id)}${shape(node)}`).join('\n')}\n${[...edges].join('\n')}\n\`\`\``)
 }
