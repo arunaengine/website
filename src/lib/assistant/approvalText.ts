@@ -4,7 +4,7 @@
 import { Call, EMPTY_PORTAL, isFields, lastPart, NOTHING_READ, type ApprovalText, type Description, type Portal, type Stored } from './approvalCall'
 import { DESK_TOOLS, FORM_TOOLS, plainFields } from './approvalForms'
 import { NODE_TOOLS } from './approvalNode'
-import { toolWords } from './callSummary'
+import { isErrorAnswer, toolWords } from './callSummary'
 import type { ApprovalRequest, CallAbout, ToolCallView } from './types'
 import { cleanValue } from './untrusted'
 
@@ -55,7 +55,7 @@ export type CallResult = { label: string; to: { name: string; params?: Record<st
 
 /** The page of what a finished call made, where its answer names one; null otherwise. */
 export function callResult(call: Pick<ToolCallView, 'name' | 'output'>): CallResult | null {
-  if (!isFields(call.output) || 'error' in call.output) return null
+  if (!isFields(call.output) || isErrorAnswer(call.output)) return null
   const output = isFields(call.output.copied) ? call.output.copied : call.output
   const id = (name: string) => (typeof output[name] === 'string' && ID.test(output[name]) ? output[name] : '')
   if (call.name === 'delete_dataset' || call.name === 'delete_object') return null

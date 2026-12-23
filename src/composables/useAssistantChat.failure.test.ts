@@ -278,6 +278,18 @@ describe('write approvals', () => {
     expect(chat.messages.value.at(-1)?.calls[0]).toMatchObject({ state: 'done', decision: 'approved', about: { name: 'The first' } })
   })
 
+  it('keeps a call whose answer is an error as failed, with its reason', async () => {
+    const chat = useAssistantChat()
+    chat.newChat()
+    state.scripts.push(async (options) => {
+      options.onToolCall({ id: 'c1', name: 'write_object', input: {} } as never)
+      options.onToolResult({ id: 'c1', output: { error: 'Not found' } } as never)
+      return { messages: [] }
+    })
+    await chat.send('write', { route: '/' })
+    expect(chat.messages.value.at(-1)?.calls[0]).toMatchObject({ state: 'error', error: 'Not found' })
+  })
+
   it('keeps an open approval while the facts of the realm are read again', async () => {
     const chat = useAssistantChat()
     chat.newChat()

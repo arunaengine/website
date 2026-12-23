@@ -249,9 +249,16 @@ export function stepsSentence(calls: ReadonlyArray<Pick<ToolCallView, 'name' | '
   return joined.map((part, index) => (index ? small(part) : part)).join(', ')
 }
 
-/** True for a call that ended without doing its work: it threw, or its answer is an error. */
+const ERROR_FIELDS = new Set(['error', 'code'])
+
+/** True for the answer of a call that did not do its work. A run that was read and that failed carries an error too, beside its other facts. */
+export function isErrorAnswer(output: unknown): output is { error: string } {
+  return isRecord(output) && typeof output.error === 'string' && Object.keys(output).every((name) => ERROR_FIELDS.has(name))
+}
+
+/** True for a call that ended without doing its work: it threw, or its answer is only an error. */
 export function callFailed(call: ToolCallView): boolean {
-  return call.state === 'error' || (call.state === 'done' && isRecord(call.output) && 'error' in call.output)
+  return call.state === 'error' || (call.state === 'done' && isErrorAnswer(call.output))
 }
 
 const WRAPPED = /^(?:The request failed|The request was refused|The tool reported an error): (".*")$/s

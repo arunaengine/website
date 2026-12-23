@@ -89,7 +89,7 @@ describe('callResult', () => {
 
   it('leads nowhere after a delete, an error or an answer that is no id', () => {
     expect(callResult({ name: 'delete_dataset', output: { document_id: '01ABC' } })).toBeNull()
-    expect(callResult({ name: 'create_dataset', output: { error: 'x', document_id: '01ABC' } })).toBeNull()
+    expect(callResult({ name: 'create_dataset', output: { error: 'x', code: 'x' } })).toBeNull()
     expect(callResult({ name: 'create_dataset', output: { document_id: '../admin?x=1' } })).toBeNull()
     expect(callResult({ name: 'create_dataset', output: 'done' })).toBeNull()
   })

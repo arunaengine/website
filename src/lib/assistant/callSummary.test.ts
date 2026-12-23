@@ -64,6 +64,9 @@ describe('a failed call', () => {
     expect(callFailed(call({ state: 'error', error: 'boom' }))).toBe(true)
     expect(callFailed(call({ output: { error: 'Not found' } }))).toBe(true)
     expect(callFailed(call({ output: { key: 'a' } }))).toBe(false)
+    // Reading a failed run worked; the error is the one of the run.
+    expect(callFailed(call({ name: 'get_job', output: { state: 'failed', error: { message: 'out of memory' } } }))).toBe(false)
+    expect(callFailed(call({ name: 'get_workflow_run', output: { state: 'failed', error: 'out of memory' } }))).toBe(false)
     expect(callFailed(call({ state: 'denied', output: { error: 'x' } }))).toBe(false)
   })
 
@@ -72,7 +75,6 @@ describe('a failed call', () => {
     expect(failureText(call({ output: { error: quoted } }))).toEqual({ why: 'Not authorized', next: 'Ask a group admin for access.' })
     expect(failureText(call({ output: { error: 'The request was refused: "No entity x in this draft."' } })).why).toBe('No entity x in this draft.')
     expect(failureText(call({ state: 'error', error: '409: conflict' })).next).toBe('It changed meanwhile, so ask again.')
-    expect(failureText(call({ output: { error: { deep: true } } })).why).not.toBe('')
     expect(failureText(call({ state: 'error' }))).toEqual({ why: 'No reason was given', next: 'Say below how to go on.' })
   })
 })

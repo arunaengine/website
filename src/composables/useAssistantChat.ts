@@ -36,7 +36,7 @@ import { ARTIFACT_TEXT_CAP } from '@/lib/assistant/types'
 import type { AskPerson } from '@/lib/assistant/askTools'
 import type { ApprovalGate, ApprovalRequest, CallAbout, ChatMessage, DatasetSummary, JobView, ToolCallView } from '@/lib/assistant/types'
 import { aboutCall } from '@/lib/assistant/approvalText'
-import { changeWords, isWriteAction, stepWords } from '@/lib/assistant/callSummary'
+import { changeWords, isErrorAnswer, isWriteAction, stepWords } from '@/lib/assistant/callSummary'
 import { clampEffort, modelSuggestions, reasoningEffortOptions } from '@/lib/assistant/modelOptions'
 import type { StreamProviderOptions, TurnHandlers } from '@/lib/assistant/chat'
 import {
@@ -1262,7 +1262,8 @@ async function runChatTurn(chatId: string, prompt: string, context: PromptContex
         if (!isCurrentTurn(turn)) return
         const denied = answer()?.calls.find((call) => call.id === id)?.state === 'denied'
         if (denied) patchCall(chatId, assistantMessageId, id, { output })
-        else patchCall(chatId, assistantMessageId, id, { state: 'done', output })
+        // The reason stays on the call: a stored chat may drop the results of its tools.
+        else patchCall(chatId, assistantMessageId, id, isErrorAnswer(output) ? { state: 'error', output, error: output.error } : { state: 'done', output })
       },
       onToolError: ({ id, message: toolError }) => {
         if (isCurrentTurn(turn)) patchCall(chatId, assistantMessageId, id, { state: 'error', error: toolError })
