@@ -1,6 +1,10 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { CircleCheck, Cloud, File, FlaskConical, Fish, Globe, HardDrive, Microscope, TestTubes } from '@lucide/vue'
+import { Cloud, FileJson2, Fingerprint, FlaskConical, Fish, Globe, HardDrive, Microscope, Server, ShieldCheck, Terminal, TestTubes } from '@lucide/vue'
+import ObjectIcon from '@/components/data/ObjectIcon.vue'
+import FactTile from '@/components/ui/FactTile.vue'
+import IconTile from '@/components/ui/IconTile.vue'
+import PageTile from '@/components/ui/PageTile.vue'
 import { createTimers, phoneScreen, reducedMotion } from '@/lib/landing/timers'
 
 const props = defineProps<{ play: number }>()
@@ -123,8 +127,8 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="pv-two">
-    <figure aria-label="An S3 client lists one bucket whose folders live in different places" class="term" :class="{ 'done-1': done }">
-      <div class="bar"><i></i><i></i><i></i><span class="url">jonas@imaging: ~</span></div>
+    <figure aria-label="An S3 client lists one bucket whose folders live in different places" class="card term" :class="{ 'done-1': done }">
+      <div class="bar"><IconTile :icon="Terminal" size="xs" />jonas@imaging: ~</div>
       <pre><code>
 <span class="ln on"><span class="pr">$</span> <span>{{ command }}</span><span class="cur c1"></span></span>
 <span v-for="(line, index) in LISTING" :key="line.path.join('')" class="ln f" :class="{ on: listed > index, sel: line.sel }"><span class="d">{{ line.date }}</span><span class="s">{{ line.size }}</span><span class="p"><template v-for="(part, k) in line.path" :key="part"><wbr v-if="k" /><span class="sg">{{ part }}</span></template></span><span class="lc"><component :is="line.icon" />{{ line.place }}</span></span>
@@ -139,15 +143,15 @@ onBeforeUnmount(() => {
 </code></pre>
     </figure>
     <figure class="card file">
-      <div class="f-h"><span class="tile"><File /></span><div><b>ZH-12_P01.cram</b><small>tokyo-sequencing / ZH-12_P01-P12</small></div></div>
-      <dl class="kv">
-        <dt>Size</dt><dd><span>38.6 GiB</span></dd>
-        <dt>Stored on</dt><dd><HardDrive /><span>Sequencing core, Tokyo, its own node</span></dd>
-        <dt>Checked</dt><dd><CircleCheck class="ok" /><span>Content hash verified on upload</span></dd>
-        <dt>SHA-256</dt><dd><code>3f9a0c51…d07b21e4</code></dd>
-        <dt>Used by</dt><dd><span>ZH-12 heart development, Zebrafish reference panel 2026</span></dd>
+      <div class="f-h"><PageTile class="sm:size-10!"><ObjectIcon name="ZH-12_P01.cram" class="size-5" /></PageTile><div><b>ZH-12_P01.cram</b><small>tokyo-sequencing/<wbr />ZH-12_P01-P12/</small></div></div>
+      <dl>
+        <FactTile :icon="HardDrive" label="Size">38.6&nbsp;GiB</FactTile>
+        <FactTile :icon="Server" label="Stored on">Sequencing core, Tokyo, its own node</FactTile>
+        <FactTile :icon="ShieldCheck" label="Checked">Content hash verified on upload</FactTile>
+        <FactTile :icon="Fingerprint" label="SHA-256"><code>3f9a0c51…d07b21e4</code></FactTile>
+        <FactTile :icon="FileJson2" label="Used by">ZH-12 heart development, Zebrafish reference panel 2026</FactTile>
       </dl>
-      <p class="f-note">Stored once in Tokyo and used by two datasets. The copy above came straight from that node.</p>
+      <p class="f-note surface-guide border">Stored once in Tokyo and used by two datasets. The copy above came straight from that node.</p>
     </figure>
   </div>
 </template>
