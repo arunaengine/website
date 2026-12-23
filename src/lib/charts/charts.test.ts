@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { ticksOf } from './axes'
 import { chartCsv, chartRows, chartSummary } from './numbers'
 import { sceneOf } from './draw'
 import { framePicture } from './picture'
@@ -47,6 +48,22 @@ describe('units', () => {
     expect(scaleOf('bytes', 14.2 * GIB)).toEqual({ divide: GIB, suffix: 'GiB' })
     expect(scaleOf('minutes', 600)).toEqual({ divide: 60, suffix: 'h' })
     expect(tickTexts([0, 5, 10], 'GiB')).toEqual(['0', '5', '10\u00a0GiB'])
+  })
+
+  it('tells close numbers, tiny ones and huge ones apart', () => {
+    const ticks = (low: number, high: number) => tickTexts(ticksOf(low, high).ticks, '')
+    expect(ticks(1.001, 1.003)).toEqual(['1.001', '1.0015', '1.002', '1.0025', '1.003'])
+    expect(ticks(0, 2e-5)).toEqual(['0', '5e-6', '1e-5', '1.5e-5', '2e-5'])
+    expect([1.0024, 12.3456, 3.4e18].map((value) => valueText(value, 'count'))).toEqual(['1.002', '12.35', '3.4e18'])
+  })
+
+  it('ends an axis of huge numbers that lie closer together than a step', () => {
+    for (const [low, high] of [[1e17, 1e17], [1e17, 1e17 + 32]]) {
+      const { min, max, ticks } = ticksOf(low!, high!)
+      expect(ticks.length).toBeGreaterThan(2)
+      expect(ticks.length).toBeLessThan(12)
+      expect([min < low!, max > high!]).toEqual([true, true])
+    }
   })
 })
 
@@ -114,6 +131,16 @@ describe('bars', () => {
     }
   })
 
+  it('name the sum of a stack outside of its bars, also below zero', () => {
+    const data = chart({ stacked: true, labels: ['Mon'], series: [{ name: 'Added', values: [3] }, { name: 'Removed', values: [-6] }] })
+    const standing = sceneOf(data, frame())
+    const ends = standing.bars.flatMap((bar) => [...bar.path.matchAll(/[MV][\d.]+ ?([\d.]*)/g)].map((match) => Number(match[1] || match[0].slice(1))))
+    expect(texts(standing, 'value')).toEqual(['-3'])
+    expect(standing.texts.find((text) => text.look === 'value')!.y).toBeGreaterThan(Math.max(...ends))
+    const lying = sceneOf({ ...data, labels: ['plant-genomics-annotations-2026'] }, frame(760))
+    expect(lying.texts.find((text) => text.look === 'value')!.x).toBeLessThan(Math.min(...lying.bars.map((bar) => Number(/^M([\d.]+)/.exec(bar.path)![1]))))
+  })
+
   it('keep the color of a series when another one is switched off', () => {
     const data = chart({ series: [{ name: 'A', values: [1, 2, 3] }, { name: 'B', values: [4, 5, 6] }] })
     const scene = sceneOf(data, frame(328, { hidden: new Set([0]) }))
@@ -140,6 +167,18 @@ describe('lines', () => {
     expect(scene.lines).toHaveLength(2)
     expect(scene.slots[2]!.rows[0]!.text).toBe('No value')
     inside(scene)
+  })
+
+  it('leave a gap in a stacked area too, and let the next series stand on what is there', () => {
+    const scene = sceneOf(chart({ chart: 'area', stacked: true, labels: months, series: [{ name: 'A', values: [1, 2, null, 4, 5, 6] }, { name: 'B', values: [1, 1, 1, 1, 1, 1] }] }), frame())
+    expect(scene.areas.map((area) => area.tone)).toEqual([0, 0, 1])
+    expect(scene.dots.filter((dot) => dot.tone === 0).map((dot) => dot.slot)).not.toContain(2)
+    expect(scene.slots[2]!.rows.map((row) => row.text)).toEqual(['No value', '1', '1'])
+    inside(scene)
+  })
+
+  it('stand on zero when every value is zero', () => {
+    expect(texts(sceneOf(chart({ chart: 'line', series: [{ name: 'Runs', values: [0, 0, 0] }] }), frame()), 'tick').slice(0, 2)).toEqual(['0', '1'])
   })
 
   it('carry their names at the end where there is room and they lie apart', () => {
@@ -173,6 +212,13 @@ describe('points and shares', () => {
     const [first, second, third] = scene.dots
     expect(second!.x - first!.x).toBeLessThan((third!.x - second!.x) / 4)
     inside(scene)
+  })
+
+  it('name the year of points that lie years apart', () => {
+    const scene = sceneOf(chart({ chart: 'points', labels: ['2024-03-01', '2025-06-14', '2026-04-20'], series: [{ name: 'Runs', values: [8, 4, 5] }] }), frame())
+    const across = scene.texts.filter((text) => text.look === 'tick' && text.anchor === 'middle').map((text) => text.text)
+    expect(across.length).toBeGreaterThan(1)
+    for (const text of across) expect(text).toMatch(/^[A-Z][a-z]{2} 20\d\d$/)
   })
 
   it('order the shares by size, fold the small rest and leave empty parts out', () => {
@@ -212,5 +258,7 @@ describe('numbers of a chart', () => {
     expect(svg).not.toContain('<script>')
     const looks = Array.from({ length: 12 }, (_, index) => JSON.stringify(toneOf(index)))
     expect(new Set(looks).size).toBe(12)
+    // A line has no stripes, so its color and its dash alone tell it from the others.
+    expect(new Set(Array.from({ length: 12 }, (_, index) => `${toneOf(index).color} ${toneOf(index).dash}`)).size).toBe(12)
   })
 })

@@ -4,6 +4,9 @@ import { placeLabels, plotBox, wholeValues } from './bars'
 import { shownSeries, valueAt, type ChartData, type Frame, type Scene } from './scene'
 import { numberText, unitOf, valueText } from './units'
 import { fullLabel, labelKind, textWidth } from './words'
+import { formatDate } from '@/lib/utils'
+
+const YEAR = 365 * 86_400_000
 
 export function pointScene(data: ChartData, frame: Frame): Scene {
   const series = shownSeries(data, frame.hidden)
@@ -47,7 +50,10 @@ function placesOf(labels: string[]): Across {
   }
   if (labelKind(labels) !== 'text') {
     const times = labels.map((label) => Date.parse(label))
-    return { at: times, ...dateTicks(Math.min(...times), Math.max(...times)) }
+    const [first, last] = [Math.min(...times), Math.max(...times)]
+    // Over most of a year or longer a tick names its month and year, as "12 Mar" could be any year.
+    const long = last - first > YEAR * 0.8 ? { text: (at: number) => formatDate(at, true).replace(/^\d+ /, '') } : {}
+    return { at: times, ...dateTicks(first, last), ...long }
   }
   return { at: labels.map((_, index) => index), min: 0, max: Math.max(labels.length - 1, 1), ticks: [], text: String }
 }

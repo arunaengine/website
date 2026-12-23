@@ -13,7 +13,8 @@ export function textWidth(text: string, size = LABEL_SIZE, bold = false): number
   if (pen === undefined) pen = typeof document === 'undefined' ? null : document.createElement('canvas').getContext('2d')
   if (!pen) return text.length * LETTER * (size / LABEL_SIZE)
   pen.font = `${bold ? 600 : 400} ${size}px Inter, ui-sans-serif, system-ui, sans-serif`
-  return pen.measureText(text).width
+  // Digits and dashes stand in columns of one width, which a canvas does not measure on its own.
+  return pen.measureText(text.replace(/[\d-]/g, '0')).width
 }
 
 /** The text at no more than `room` px, cut in the middle so its start and its end stay readable. */

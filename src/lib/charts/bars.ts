@@ -49,6 +49,9 @@ const totalAt = (series: Series, index: number) => {
   return values.length ? values.reduce((sum, value) => sum + value, 0) : null
 }
 
+/** Where a stack ends on the side of its sum, so the sum stands outside of the bars. */
+const endOf = (bars: Bar[], total: number) => (total < 0 ? Math.min(0, ...bars.map((bar) => bar.to)) : Math.max(0, ...bars.map((bar) => bar.to)))
+
 /** What a slot tells: every series, and their sum where they stand on each other. */
 export function slotRows(series: Series, index: number, unit: string, total: boolean): Slot['rows'] {
   const rows: Slot['rows'] = series.map((entry) => ({ name: entry.name, text: valueText(valueAt(entry, index), unit), tone: entry.tone }))
@@ -58,8 +61,7 @@ export function slotRows(series: Series, index: number, unit: string, total: boo
 
 function extent(rows: Bar[][]): { low: number; high: number } {
   const ends = rows.flatMap((bars) => bars.map((bar) => bar.to))
-  // Values that are all zero stand on an axis that rises from it.
-  return ends.length ? { low: Math.min(0, ...ends), high: Math.max(0, ...ends) } : { low: 0, high: 1 }
+  return { low: Math.min(0, ...ends), high: Math.max(0, ...ends) }
 }
 
 // ---- Lying ----
@@ -103,7 +105,7 @@ function lyingBars(data: ChartData, frame: Frame, series: Series): Scene {
     }
     values[index]!.forEach((text, line) => {
       const value = (stacked ? totalAt(series, index) : valueAt(series[line]!, index)) ?? 0
-      const end = stacked && value >= 0 ? Math.max(0, ...rows[index]!.map((bar) => bar.to)) : value
+      const end = stacked ? endOf(rows[index]!, value) : value
       if (beside) scene.texts.push({ x: frame.width, y: y + 13, text, anchor: 'end', look: 'value' })
       else scene.texts.push({ x: round(x(end) + (value < 0 ? -8 : 10)), y: first + line * pitch + thick / 2 + 4, text, anchor: value < 0 ? 'end' : 'start', look: 'value' })
     })
@@ -145,7 +147,7 @@ function standingBars(data: ChartData, frame: Frame, series: Series): Scene {
     }
     if (roomy) values[index]!.forEach((value, line) => {
       if (value === null) return
-      const end = stacked && value >= 0 ? Math.max(0, ...bars.map((bar) => bar.to)) : value
+      const end = stacked ? endOf(bars, value) : value
       scene.texts.push({ x: round(start + (stacked ? 0 : line * (thick + GAP)) + thick / 2), y: round(box.y(end) + (value < 0 ? 14 : -6)), text: valueText(value, unit), anchor: 'middle', look: 'value' })
     })
     scene.slots.push({ x: box.left + slot * index, y: 0, width: slot, height: frame.height, tipX: box.left + slot * (index + 0.5), tipY: box.y(Math.max(0, ...bars.map((bar) => bar.to))), half: group / 2, title: fullLabel(label, labelKind(data.labels)), rows: slotRows(series, index, unit, stacked) })
@@ -172,8 +174,10 @@ export interface PlotBox { scene: Scene; left: number; right: number; top: numbe
 
 /** The room inside the axes: round ticks upward with quiet lines, the name of the values above them. */
 export function plotBox(data: ChartData, frame: Frame, range: { low: number; high: number; zero: boolean; whole: boolean; right?: number }): PlotBox {
-  const scale = scaleOf(unitOf(data.unit), Math.max(Math.abs(range.low), Math.abs(range.high)))
-  const axis = ticksOf(range.low / scale.divide, range.high / scale.divide, range.zero, range.whole && scale.divide === 1, frame.height > 300 ? 5 : 3.4)
+  // Values that are all zero stand on an axis that rises from it.
+  const high = range.low === 0 && range.high === 0 ? 1 : range.high
+  const scale = scaleOf(unitOf(data.unit), Math.max(Math.abs(range.low), Math.abs(high)))
+  const axis = ticksOf(range.low / scale.divide, high / scale.divide, range.zero, range.whole && scale.divide === 1, frame.height > 300 ? 5 : 3.4)
   const texts = tickTexts(axis.ticks, scale.suffix)
   const left = Math.max(...texts.map((text) => textWidth(text))) + 10
   const right = frame.width - (range.right ?? 2)

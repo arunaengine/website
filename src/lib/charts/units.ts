@@ -44,10 +44,10 @@ export function scaleOf(unit: string, top: number): AxisScale {
 
 const joined = (text: string, suffix: string) => (suffix === '%' ? `${text}%` : suffix ? `${text}${SPACE}${suffix}` : text)
 
-/** A number in full, with thousands separators and no noise of floating point. */
-export function numberText(value: number, digits = 2): string {
+/** A number in full, with thousands separators and no noise of floating point; below ten with a third digit, as 1.002 is not 1. */
+export function numberText(value: number, digits = Math.abs(value) < 10 ? 3 : 2): string {
   const size = Math.abs(value)
-  if (size > 0 && (size < 0.0001 || size >= 1e15)) return value.toExponential(2).replace('e+', 'e')
+  if (size > 0 && (size < 0.0001 || size >= 1e15)) return Number(value.toPrecision(3)).toExponential().replace('e+', 'e')
   if (size >= 1 || size === 0) return formatNumber(Number(value.toFixed(digits)))
   return String(Number(value.toPrecision(3)))
 }
@@ -57,10 +57,13 @@ export function valueText(value: number | null | undefined, unit: string): strin
   if (value === null || value === undefined || !Number.isFinite(value)) return 'No value'
   if (unit === 'bytes') return value < 0 ? `-${formatBytes(-value)}` : formatBytes(value)
   const { divide, suffix } = scaleOf(unit, value)
-  return joined(numberText(value / divide, unit === 'count' ? 2 : unit in TIMES || unit === 'percent' ? 1 : 2), suffix)
+  return joined(unit in TIMES || unit === 'percent' ? numberText(value / divide, 1) : numberText(value / divide), suffix)
 }
 
-/** The ticks of an axis; only the last one carries the unit, so the others stay short. */
+/** The ticks of an axis, each with the digits its step needs; only the last one carries the unit, so the others stay short. */
 export function tickTexts(ticks: number[], suffix: string): string[] {
-  return ticks.map((tick, index) => (index === ticks.length - 1 ? joined(numberText(tick), suffix) : numberText(tick)))
+  const digits = Math.ceil(-Math.log10(Math.abs((ticks[1] ?? 1) - (ticks[0] ?? 0))) - 1e-9)
+  const fine = digits > 2 && ticks.every((tick) => !tick || Math.abs(tick) >= 0.0001)
+  const write = (tick: number) => (fine ? new Intl.NumberFormat('en-US', { maximumFractionDigits: Math.min(digits, 10) }).format(tick) : numberText(tick, 2))
+  return ticks.map((tick, index) => (index === ticks.length - 1 ? joined(write(tick), suffix) : write(tick)))
 }

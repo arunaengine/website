@@ -19,9 +19,9 @@ export function lineScene(data: ChartData, frame: Frame): Scene {
   // Stacked areas carry the sum so far; anything else stands on its own value.
   const levels = series.map((entry) => data.labels.map((_, index) => {
     const value = valueAt(entry, index)
-    if (!stacked) return { from: 0, to: value }
+    if (!stacked || value === null) return { from: 0, to: value }
     const from = floors[index]!
-    floors[index] = from + (value ?? 0)
+    floors[index] = from + value
     return { from, to: floors[index]! }
   }))
   const all = levels.flatMap((level) => level.map((point) => point.to)).filter((value) => value !== null)
@@ -41,9 +41,9 @@ export function lineScene(data: ChartData, frame: Frame): Scene {
 
   levels.forEach((level, place) => {
     const tone = series[place]!.tone
-    const points = level.map((point, index) => (point.to === null ? null : { x: x(index), y: box.y(point.to) }))
+    const points = level.map((point, index) => (point.to === null ? null : { x: x(index), y: box.y(point.to), base: box.y(point.from) }))
     for (const run of runsOf(points)) {
-      if (stacked) box.scene.areas.push({ path: between(run, level.map((point, index) => ({ x: x(index), y: box.y(point.from) }))), tone, solid: true })
+      if (stacked) box.scene.areas.push({ path: between(run), tone, solid: true })
       else if (area || series.length === 1) box.scene.areas.push({ path: areaPath(run, floor), tone })
       if (run.length > 1) box.scene.lines.push({ path: linePath(run), tone })
     }
@@ -66,9 +66,12 @@ export function lineScene(data: ChartData, frame: Frame): Scene {
   return box.scene
 }
 
+/** A point of a line and the height it stands on. */
+interface Level extends ChartPoint { base: number }
+
 /** The stretches without a gap. */
-function runsOf(points: Array<ChartPoint | null>): ChartPoint[][] {
-  const runs: ChartPoint[][] = []
+function runsOf(points: Array<Level | null>): Level[][] {
+  const runs: Level[][] = []
   points.forEach((point, index) => {
     if (!point) return
     if (index === 0 || !points[index - 1]) runs.push([])
@@ -77,7 +80,8 @@ function runsOf(points: Array<ChartPoint | null>): ChartPoint[][] {
   return runs
 }
 
-const between = (upper: ChartPoint[], lower: ChartPoint[]) => `${linePath(upper)} ${linePath([...lower].reverse()).replace('M', 'L')} Z`
+/** The area from a line down to what it stands on. */
+const between = (run: Level[]) => `${linePath(run)} ${linePath(run.map(({ x, base }) => ({ x, y: base })).reverse()).replace('M', 'L')} Z`
 
 /** The name of each line at its end, only where the ends lie far enough apart to tell them. */
 function nameEnds(scene: Scene, ends: Array<{ y: number; name: string }>, x: number, room: number) {

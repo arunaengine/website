@@ -14,7 +14,7 @@ const LOOKS: Record<SceneText['look'], string> = {
   value: 'fill-foreground font-medium tabular-nums',
 }
 const slot = computed(() => (props.active === null ? null : (props.scene.slots[props.active] ?? null)))
-const striped = computed(() => [...new Set(props.scene.bars.map((bar) => bar.tone))].filter((tone) => toneOf(tone).striped))
+const striped = computed(() => [...new Set([...props.scene.bars, ...props.scene.areas].map((mark) => mark.tone))].filter((tone) => toneOf(tone).striped))
 const fill = (tone: number) => (toneOf(tone).striped ? `url(#${id}-${tone})` : toneOf(tone).color)
 </script>
 
@@ -27,7 +27,7 @@ const fill = (tone: number) => (toneOf(tone).striped ? `url(#${id}-${tone})` : t
     </defs>
     <rect v-if="slot && (scene.find === 'row' || (scene.find === 'column' && scene.bars.length))" :x="slot.x" :y="slot.y" :width="slot.width" :height="slot.height" rx="6" class="fill-muted" fill-opacity="0.7" data-live />
     <line v-for="(line, index) in scene.grid" :key="`g${index}`" :x1="line.x1" :x2="line.x2" :y1="line.y1" :y2="line.y2" :class="line.base ? 'stroke-input' : 'stroke-border-subtle'" stroke-width="1" shape-rendering="crispEdges" />
-    <path v-for="(area, index) in scene.areas" :key="`a${index}`" :d="area.path" :fill="toneOf(area.tone).color" :fill-opacity="area.solid ? 0.85 : 0.1" />
+    <path v-for="(area, index) in scene.areas" :key="`a${index}`" :d="area.path" :fill="area.solid ? fill(area.tone) : toneOf(area.tone).color" :fill-opacity="area.solid ? 0.85 : 0.1" />
     <line v-if="slot && scene.lines.length" :x1="slot.tipX" :x2="slot.tipX" y1="4" :y2="scene.grid[0]?.y1 ?? scene.height" class="stroke-muted-foreground" stroke-width="1" data-live />
     <path v-for="(line, index) in scene.lines" :key="`l${index}`" :d="line.path" fill="none" :stroke="toneOf(line.tone).color" stroke-width="2" :stroke-dasharray="toneOf(line.tone).dash || undefined" stroke-linejoin="round" stroke-linecap="round" />
     <path v-for="(bar, index) in scene.bars" :key="`b${index}`" :d="bar.path" :fill="fill(bar.tone)" :data-tone="bar.tone" data-bar />

@@ -5,9 +5,12 @@ import { formatClock, formatDate } from '@/lib/utils'
 export function ticksOf(low: number, high: number, zero = false, whole = false, count = 5): { min: number; max: number; ticks: number[] } {
   let lo = zero ? Math.min(low, 0) : low
   let hi = zero ? Math.max(high, 0) : high
-  if (lo === hi) {
-    lo -= 1
-    hi += 1
+  // Values without a real difference get room around them; huge ones that lie close together have no
+  // step a number could still take, so the ticks would never reach the end.
+  const least = Math.max(Math.abs(lo), Math.abs(hi)) * 1e-9
+  if (hi - lo <= least) {
+    lo -= Math.max(least, lo === hi ? 1 : 0)
+    hi += Math.max(least, lo === hi ? 1 : 0)
   }
   const raw = (hi - lo) / count
   const size = 10 ** Math.floor(Math.log10(raw))
