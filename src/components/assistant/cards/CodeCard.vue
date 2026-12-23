@@ -1,28 +1,39 @@
 <script setup lang="ts">
-// A code, query or config block the assistant asked to show, in the same
-// read-only highlighted viewer the object preview uses.
-import { defineAsyncComponent } from 'vue'
+// A code, query or config block the assistant asked to show. A long one shows its start; the large
+// view has all of it.
+import { computed, ref } from 'vue'
+import CardFrame from '@/components/assistant/cards/CardFrame.vue'
+import CodeLines from '@/components/assistant/cards/CodeLines.vue'
+import SaveMenu from '@/components/assistant/cards/SaveMenu.vue'
+import Button from '@/components/ui/Button.vue'
 import CopyButton from '@/components/ui/CopyButton.vue'
 import type { CodeView } from '@/lib/assistant/types'
+import { formatCount } from '@/lib/formatCount'
+import { copyToClipboard } from '@/lib/utils'
 import { Code } from '@lucide/vue'
 
-// The viewer pulls in CodeMirror, so it loads only once a code card is shown.
-const TextPreview = defineAsyncComponent(() => import('@/components/preview/TextPreview.vue'))
+const props = defineProps<{ view: CodeView }>()
 
-defineProps<{ view: CodeView }>()
+/** A block up to this many lines shows whole; a longer one shows its first ones. */
+const WHOLE = 24
+const FIRST = 16
+
+const frame = ref<InstanceType<typeof CardFrame> | null>(null)
+const lines = computed(() => props.view.code.replace(/\n$/, '').split('\n'))
+const cut = computed(() => lines.value.length > WHOLE)
+const shown = computed(() => (cut.value ? lines.value.slice(0, FIRST).join('\n') : props.view.code))
 </script>
 
 <template>
-  <div class="surface-inline overflow-hidden text-xs">
-    <div class="flex items-center gap-2 border-b border-border-subtle px-2.5 py-1.5">
-      <Code class="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
-      <span class="min-w-0 flex-1 truncate font-medium text-foreground">{{ view.title }}</span>
-      <span class="shrink-0 font-mono text-xs text-muted-foreground">{{ view.language }}</span>
-      <CopyButton :value="view.code" label="Copy the code" />
-    </div>
-    <div class="space-y-2 px-3 py-2.5">
-      <p v-if="view.caption" class="leading-relaxed text-foreground/85">{{ view.caption }}</p>
-      <TextPreview :text="view.code" :language="view.language" />
-    </div>
-  </div>
+  <CardFrame ref="frame" :icon="Code" :title="view.title" :meta="view.language">
+    <template #actions><CopyButton :value="view.code" label="Copy the code" class="size-7!" /></template>
+    <p v-if="view.caption" class="border-b border-border-subtle px-3 py-2 text-foreground/85">{{ view.caption }}</p>
+    <CodeLines :text="shown" :language="view.language" />
+    <template v-if="cut" #footer><Button variant="outline" size="sm" @click="frame?.enlarge()">All {{ formatCount(lines.length) }} lines</Button></template>
+    <template #large-actions><SaveMenu :choices="[]" :copy="() => copyToClipboard(view.code)" copy-label="Copy the code" /></template>
+    <template #large>
+      <p v-if="view.caption" class="mb-3 text-foreground/85">{{ view.caption }}</p>
+      <div class="overflow-hidden rounded-lg border border-border-subtle"><CodeLines :text="view.code" :language="view.language" /></div>
+    </template>
+  </CardFrame>
 </template>
