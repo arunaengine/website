@@ -80,7 +80,8 @@ function sort(column: number) {
       <Input v-model="query" type="search" placeholder="Find in this table" aria-label="Find in this table" class="h-8 text-[13px]" :class="large ? 'max-w-sm' : ''" />
     </div>
     <div :class="large ? 'overflow-x-auto [overflow-wrap:break-word]' : 'overflow-hidden'">
-      <table class="data-table text-[13px] leading-[18px]! [&_td]:h-9! [&_td]:py-1!">
+      <!-- On a phone each row of the large view stands as a small card, so no column hides at the side. -->
+      <table class="data-table text-[13px] leading-[18px]!" :class="large ? 'data-table-stack sm:[&_td]:h-9! sm:[&_td]:py-1!' : '[&_td]:h-9! [&_td]:py-1!'">
         <thead>
           <tr>
             <th
@@ -104,6 +105,7 @@ function sort(column: number) {
               :key="index"
               :class="[figure(index) ? 'num' : '', index === 0 ? 'text-foreground' : 'text-foreground/85', columns[index]!.kind !== 'text' ? 'whitespace-nowrap' : large ? '' : index === 0 ? 'w-full max-w-0 truncate' : 'max-w-[16rem] truncate']"
               :title="cell.exact"
+              :data-label="large && index > 0 ? columns[index]!.name : undefined"
             >
               <ObjectLink v-if="cell.object" :bucket="cell.object.bucket" :object-key="cell.object.key" class="text-primary hover:underline">{{ cell.text }}</ObjectLink>
               <ThingLink v-else-if="index === 0 && entry.route" :to="entry.route" class="font-medium text-primary hover:underline">{{ cell.text }}</ThingLink>

@@ -26,7 +26,10 @@ const measured = useElementSize(box)
 // Before the card is measured it draws at the width of the panel.
 const width = computed(() => Math.floor(measured.width.value) || 328)
 const ring = computed(() => props.data.chart === 'pie')
+/** From this width on, the parts of a ring stand beside it, else below it. */
+const beside = computed(() => width.value >= 400)
 const height = computed(() => {
+  if (props.large && ring.value && !beside.value) return 224
   if (props.large) return Math.min(ring.value ? 340 : 520, Math.max(260, Math.round((typeof window === 'undefined' ? 900 : window.innerHeight) * 0.5)))
   return ring.value ? (width.value < 480 ? 152 : 188) : width.value < 480 ? 196 : 248
 })
@@ -133,7 +136,7 @@ defineExpose({ picture: () => ({ svg: plot.value?.querySelector('svg') ?? null, 
 <template>
   <div ref="box" class="min-w-0" data-chart :data-chart-kind="data.chart">
     <p v-if="!drawable" class="py-6 text-center text-muted-foreground" data-chart-empty>No values to draw</p>
-    <div v-else :class="ring ? (width < 400 && !large ? 'space-y-3' : 'flex items-center gap-6') : 'space-y-2'">
+    <div v-else :class="ring ? (beside ? 'flex items-center gap-6' : 'space-y-3') : 'space-y-2'">
       <ChartLegend v-if="entries.length && !ring" :entries="entries" :hidden="hidden" :mark="mark" @toggle="toggle" />
       <div
         ref="plot"

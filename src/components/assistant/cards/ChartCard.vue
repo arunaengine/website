@@ -53,7 +53,7 @@ const copy = () => (view.value === 'table' ? copyToClipboard(csv()) : navigator.
   <CardFrame :icon="icon" :title="title">
     <div class="px-3 py-3"><MiniChart :data="data" /></div>
     <template #large-actions>
-      <OptionToggle v-model="view" :options="views" aria-label="Show as" class="max-sm:basis-full max-sm:[&>*]:flex-1" />
+      <OptionToggle v-model="view" :options="views" aria-label="Show as" class="max-sm:flex-[1_0_100%]! max-sm:[&>*]:flex-1" />
       <SaveMenu :choices="choices" :copy="copy" :copy-label="view === 'table' ? 'Copy the numbers' : 'Copy the picture'" />
     </template>
     <template #large>

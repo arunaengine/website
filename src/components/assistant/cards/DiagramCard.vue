@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // A Mermaid diagram of an answer, drawn as an image in the colors of the portal. A wide flowchart
-// stands upright in a narrow card, so its words stay readable; the large view draws it as written.
+// stands upright where the room is narrow, so its words stay readable; a saved picture is as written.
 import { computed, ref, useId, watch } from 'vue'
 import { useElementSize } from '@vueuse/core'
 import CardFrame from '@/components/assistant/cards/CardFrame.vue'
@@ -22,8 +22,8 @@ const READABLE = 0.75
 
 const id = `diagram-${useId()}`
 const { isDark } = useTheme()
-const box = ref<HTMLElement | null>(null)
-const { width } = useElementSize(box)
+const [box, largeBox] = [ref<HTMLElement | null>(null), ref<HTMLElement | null>(null)]
+const [small, large] = [useElementSize(box), useElementSize(largeBox)]
 const drawn = ref<Diagram | null>(null)
 const upright = ref<Diagram | null>(null)
 const failed = ref(false)
@@ -43,7 +43,9 @@ watch(() => [props.source, props.open, isDark.value] as const, async ([source, o
   }
 }, { immediate: true })
 
-const shown = computed(() => (drawn.value && upright.value && width.value && width.value / drawn.value.width < READABLE ? upright.value : drawn.value))
+const fitting = (width: number) => (drawn.value && upright.value && width && width / drawn.value.width < READABLE ? upright.value : drawn.value)
+const shown = computed(() => fitting(small.width.value))
+const enlarged = computed(() => fitting(large.width.value))
 const title = computed(() => diagramName(props.source))
 const png = () => pngOf(drawn.value!.svg)
 const choices = [
@@ -67,7 +69,11 @@ const copy = () => navigator.clipboard.write([new ClipboardItem({ 'image/png': p
     </div>
     <template v-if="drawn" #large-actions><SaveMenu :choices="choices" :copy="copy" copy-label="Copy the picture" /></template>
     <template v-if="drawn" #large>
-      <div class="graph-ground grid min-h-64 place-items-center rounded-lg p-6"><img :src="diagramUrl(drawn.svg)" :alt="`${title} of this answer`" class="max-h-[70dvh] w-full object-contain" :style="{ maxWidth: `${drawn.width * 1.6}px` }" /></div>
+      <div class="graph-ground rounded-lg p-6 max-sm:p-3">
+        <div ref="largeBox" class="grid min-h-64 place-items-center">
+          <img v-if="enlarged" :src="diagramUrl(enlarged.svg)" :alt="`${title} of this answer`" class="w-full object-contain" :class="enlarged === upright ? '' : 'max-h-[70dvh]'" :style="{ maxWidth: `${enlarged.width * (enlarged === upright ? 1 : 1.6)}px` }" />
+        </div>
+      </div>
     </template>
   </CardFrame>
 </template>
