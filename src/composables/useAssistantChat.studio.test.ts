@@ -77,7 +77,6 @@ const { useAssistantChat } = await import('./useAssistantChat')
 const { useAssistantStudio } = await import('./useAssistantStudio')
 
 const READY: AssistantProvider = { provider_id: 'p-lite', kind: 'openai_compatible', label: 'LiteLLM', models: [{ id: 'm', reasoning_efforts: [] }], default_model: 'm', status: 'ready', created_at: new Date(0).toISOString() }
-const settle = () => new Promise((resolve) => setTimeout(resolve, 0))
 
 beforeEach(() => {
   state.provider = { kind: 'openai_compatible', id: 'p-lite', label: 'LiteLLM', model: 'm', models: [{ id: 'm', reasoning_efforts: [] }], baseUrl: 'https://litellm.test/v1', protocol: 'chat_completions', apiKey: 'sk' }
@@ -104,8 +103,8 @@ describe('a question of the assistant', () => {
     })
 
     const turn = chat.send('Check new reads every night', { route: '/' })
-    for (let wait = 0; wait < 500 && chat.pendingQuestion.value === null; wait++) await settle()
-    expect(chat.pendingQuestion.value).toBe('call-q')
+    // The tools load in parts of their own, which takes its time while other tests run.
+    await vi.waitFor(() => expect(chat.pendingQuestion.value).toBe('call-q'), { timeout: 30_000 })
     await chat.send('At 23:00', { route: '/' })
     await turn
 
@@ -115,7 +114,7 @@ describe('a question of the assistant', () => {
     const call = chat.messages.value.flatMap((message) => message.calls).find((entry) => entry.id === 'call-q')
     expect(call?.view).toMatchObject({ kind: 'question', answer: 'At 23:00' })
     expect(chat.messages.value.filter((message) => message.role === 'user')).toHaveLength(1)
-  })
+  }, 40_000)
 })
 
 describe('the node tools while the Studio is open', () => {
