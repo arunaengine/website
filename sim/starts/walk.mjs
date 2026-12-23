@@ -84,7 +84,7 @@ const row = (page, name) => page.locator(`tr[data-workflow-row="${name}"]`)
 async function listByState(session, label) {
   const { page } = session
   await visit(session, '/app/compute?tab=workflows', `${label}-workflows`)
-  const chips = await text(page.locator('[data-state-chips]'))
+  const chips = (await page.locator('[data-state-chips] button[aria-pressed]').allInnerTexts()).join(' ')
   const counts = [...chips.matchAll(/(\d+)/g)].map((found) => Number(found[1]))
   step(`${label} sees state chips that add up to All`, counts.length === 5 && counts[0] === counts.slice(1).reduce((sum, count) => sum + count, 0), chips.replace(/\s+/g, ' '))
   await page.locator('[data-state-chips]').getByRole('button', { name: /^Paused/ }).click()
