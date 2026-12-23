@@ -175,7 +175,7 @@ const chosenTile = computed(() => tiles.value.find((tile) => `monitor-${tile.key
   <!-- A scroll area holds its own hidden labels, which would otherwise widen the page. -->
   <div v-else class="space-y-4 sm:space-y-6 [&_.overflow-x-auto]:relative" data-monitor>
     <Notice v-if="offWords" tone="info" data-feature-off>{{ offWords }}</Notice>
-    <section v-if="waiting.length || runParts.length" class="surface overflow-hidden border-status-warn-edge" aria-labelledby="monitor-waiting-heading" data-monitor-waiting>
+    <section v-if="waiting.length" class="surface overflow-hidden border-status-warn-edge" aria-labelledby="monitor-waiting-heading" data-monitor-waiting>
       <h2 id="monitor-waiting-heading" class="flex items-center gap-2.5 border-b border-border-subtle px-4 py-2 type-card-title sm:px-5"><IconTile :icon="ClipboardCheck" tone="warn" size="xs" /> To review</h2>
       <ul class="min-w-0 flex-1 divide-y divide-border-subtle">
         <li v-for="item in waiting" :key="item.key" class="flex min-h-11 items-center gap-3 px-4 py-1.5 sm:px-5">
@@ -185,15 +185,6 @@ const chosenTile = computed(() => tiles.value.find((tile) => `monitor-${tile.key
             <span v-if="item.text" class="text-xs text-muted-foreground">{{ item.text }}</span>
           </span>
           <Button variant="outline" size="sm" as-child><RouterLink :to="item.to">{{ item.act }}</RouterLink></Button>
-        </li>
-        <li v-if="runParts.length" class="flex min-h-11 flex-wrap items-center gap-x-3 gap-y-2 px-4 py-1.5 max-sm:py-2.5 sm:px-5" data-waiting-runs>
-          <Workflow class="size-4 shrink-0 text-tone-neutral" aria-hidden="true" />
-          <span class="min-w-0 flex-1 text-sm font-medium text-foreground">Runs</span>
-          <span class="flex flex-wrap gap-2 max-sm:w-full">
-            <Button v-for="part in runParts" :key="part.state" variant="outline" size="sm" as-child>
-              <RouterLink :to="toSection('monitor-runs', { 'run-state': part.state })"><component :is="part.icon" class="size-3.5" :class="part.ink" aria-hidden="true" />{{ part.label }} <span class="tabular-nums text-muted-foreground">{{ formatCount(part.count) }}</span></RouterLink>
-            </Button>
-          </span>
         </li>
       </ul>
     </section>
@@ -242,6 +233,11 @@ const chosenTile = computed(() => tiles.value.find((tile) => `monitor-${tile.key
     <section v-if="shown.runs.value" v-show="open === 'monitor-runs'" id="monitor-runs" class="scroll-mt-20" aria-labelledby="monitor-runs-heading">
       <h2 id="monitor-runs-heading" class="sr-only">Runs</h2>
       <p v-if="runs?.partial" class="mb-3 type-secondary">Loaded runs only</p>
+      <div v-if="runParts.length" class="mb-3 flex flex-wrap gap-2" data-waiting-runs>
+        <Button v-for="part in runParts" :key="part.state" variant="outline" size="sm" as-child>
+          <RouterLink :to="toSection('monitor-runs', { 'run-state': part.state })"><component :is="part.icon" class="size-3.5" :class="part.ink" aria-hidden="true" />{{ part.label }} <span class="tabular-nums text-muted-foreground">{{ formatCount(part.count) }}</span></RouterLink>
+        </Button>
+      </div>
       <TasksPanel in-place :refresh-revision="runsRevision" :group-id="groupId" :sessions="false" :overview="false" :tes="shown.tes.value" :workflows="shown.workflows.value" @tally="(value) => (runs = value)" />
     </section>
 
