@@ -75,7 +75,8 @@
   .res li.on { border-color: var(--chosen-edge); }
   .res li.on .nm small { color: var(--copy); }
   .res mark { border-radius: 3px; background: color-mix(in srgb, var(--tone-neutral-edge) 60%, transparent); color: inherit; }
-  .res .link, .res .none { display: block; min-height: 0; font-size: 13px; }
+  .res .none, .res .rest { display: block; min-height: 0; font-size: 13px; }
+  .res .rest { display: none; }
   .sparql { min-height: 262px; padding: 12px 10px; font: 400 13.5px/1.8 var(--font-m); }
   .sparql b { font-weight: 400; color: var(--code-keyword); }
   .sparql s { color: var(--code-string); text-decoration: none; }
@@ -155,8 +156,10 @@
     .find-row { flex-direction: column-reverse; align-items: stretch; gap: 4px; margin-top: 12px; }
     .find-row .seg > * { flex: 1; }
     .res { min-height: 0; }
-    .res:has(.link) li:nth-child(n + 4):not(.link) { display: none; }
-    .res li { grid-template-columns: 32px 1fr; padding: 9px 10px; }
+    .res:not(.all) li:nth-child(n + 4):not(.rest) { display: none; }
+    .res:not(.all) .rest { display: block; }
+    .rest button { height: 36px; cursor: pointer; }
+    .res li { grid-template-columns: 32px 1fr; row-gap: 6px; padding: 9px 10px; }
     .res li > :last-child:not(.nm) { grid-column: 2; justify-self: start; }
     .share-b, .share .f-h { padding: 16px; }
     .share-b .seg { justify-self: stretch; }

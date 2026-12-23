@@ -75,7 +75,7 @@
   /* The large buttons of the portal. */
   .cta > a, .who a { border-radius: var(--radius); font-size: 16px; }
   .link { font-weight: 500; color: var(--blue); }
-  .link:hover { text-decoration: underline; }
+  :is(a, button).link:hover { text-decoration: underline; }
 
   footer { border-top: 1px solid var(--edge); background: var(--ground); }
   .supporters { padding: 56px 0 64px; border-top: 1px solid var(--edge); }

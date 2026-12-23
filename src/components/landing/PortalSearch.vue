@@ -24,6 +24,8 @@ const ROLES: { role: Role; label: string }[] = [
 const query = ref('')
 const role = ref<Role>('member')
 const sparql = ref(false)
+// Phones show three hits until the visitor asks for all.
+const all = ref(false)
 const input = ref<HTMLInputElement | null>(null)
 const roleButtons: (HTMLButtonElement | null)[] = []
 const timers = createTimers()
@@ -107,15 +109,15 @@ onBeforeUnmount(() => {
             >{{ item.label }}</button>
           </div>
         </div>
-        <ul class="res" :hidden="sparql">
+        <ul class="res" :class="{ all }" :hidden="sparql">
           <template v-if="hits.length">
-            <li v-for="hit in hits.slice(0, 5)" :key="hit.name" :class="{ 'on surface-chosen': hit.shared }">
+            <li v-for="hit in hits" :key="hit.name" :class="{ 'on surface-chosen': hit.shared }">
               <IconTile :icon="hit.kind" size="sm" />
               <span class="nm"><b>{{ hit.parts[0] }}<mark v-if="hit.parts[1]">{{ hit.parts[1] }}</mark>{{ hit.parts[2] }}</b><small>{{ hit.meta }}</small></span>
               <span v-if="hit.shared" class="chip-q">Sharing</span>
               <small v-else>{{ hit.open ? 'Public' : 'Your groups' }}</small>
             </li>
-            <li v-if="hits.length > 5" class="link">View all {{ hits.length }}</li>
+            <li v-if="hits.length > 3" class="rest"><button class="link" type="button" @click="all = true">View all {{ hits.length }}</button></li>
           </template>
           <li v-else class="none">No results</li>
         </ul>
