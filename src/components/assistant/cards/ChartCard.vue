@@ -30,7 +30,7 @@ const drawn = ref<InstanceType<typeof MiniChart> | null>(null)
 function picture(): string {
   const now = drawn.value?.picture()
   if (!now?.svg) throw new Error('The chart is not drawn yet.')
-  return chartPicture(now.svg, { title: props.title, beside: now.beside, legend: now.legend.map((entry) => ({ name: entry.name, color: toneOf(entry.tone).color, value: entry.value })) })
+  return chartPicture(now.svg, { title: props.title, beside: now.beside, legend: now.legend.map(({ name, tone, value }) => ({ name, value, color: toneOf(tone).color, striped: toneOf(tone).striped, ...(now.lines ? { dash: toneOf(tone).dash } : {}) })) })
 }
 const png = () => pngOf(picture())
 const csv = () => chartCsv(data.value)

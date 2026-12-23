@@ -137,6 +137,8 @@ describe('bars', () => {
     const ends = standing.bars.flatMap((bar) => [...bar.path.matchAll(/[MV][\d.]+ ?([\d.]*)/g)].map((match) => Number(match[1] || match[0].slice(1))))
     expect(texts(standing, 'value')).toEqual(['-3'])
     expect(standing.texts.find((text) => text.look === 'value')!.y).toBeGreaterThan(Math.max(...ends))
+    // The value keeps clear of the label below it.
+    expect(standing.texts.find((text) => text.text === 'Mon')!.y - standing.texts.find((text) => text.look === 'value')!.y).toBeGreaterThanOrEqual(14)
     const lying = sceneOf({ ...data, labels: ['plant-genomics-annotations-2026'] }, frame(760))
     expect(lying.texts.find((text) => text.look === 'value')!.x).toBeLessThan(Math.min(...lying.bars.map((bar) => Number(/^M([\d.]+)/.exec(bar.path)![1]))))
   })
@@ -253,9 +255,12 @@ describe('numbers of a chart', () => {
   })
 
   it('escape names in a picture and give every series its own look', () => {
-    const svg = framePicture('<g/>', { width: 300, height: 100 }, { title: 'A <b> & "c"', legend: [{ name: '<script>', color: 'red' }] }, { ground: '#fff', ink: '#000' })
+    const svg = framePicture('<g/>', { width: 300, height: 100 }, { title: 'A <b> & "c"', legend: [{ name: '<script>', color: 'red' }, { name: 'B', color: 'red', dash: '7 4' }, { name: 'C', color: 'red', striped: true }] }, { ground: '#fff', ink: '#000' })
     expect(svg).toContain('A &lt;b&gt; &amp; &quot;c&quot;')
     expect(svg).not.toContain('<script>')
+    // The legend of a picture tells its marks apart as the one on the page does.
+    expect(svg).toContain('stroke-dasharray="7 4"')
+    expect(svg).toContain('fill-opacity="0.35"')
     const looks = Array.from({ length: 12 }, (_, index) => JSON.stringify(toneOf(index)))
     expect(new Set(looks).size).toBe(12)
     // A line has no stripes, so its color and its dash alone tell it from the others.

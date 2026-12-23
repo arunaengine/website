@@ -129,7 +129,9 @@ function standingBars(data: ChartData, frame: Frame, series: Series): Scene {
   const lines = stacked ? 1 : Math.max(series.length, 1)
   const rows = data.labels.map((_, index) => barsAt(series, index, stacked))
   const { low, high } = extent(rows)
-  const box = plotBox(data, frame, { low, high, zero: true, whole: wholeValues(data) })
+  // The value of a bar below zero stands between its end and the labels.
+  const foot = low < 0 ? 14 : 0
+  const box = plotBox(data, frame, { low, high, zero: true, whole: wholeValues(data), foot })
   const slot = (box.right - box.left) / Math.max(data.labels.length, 1)
   const thick = Math.max(1, Math.min(lines > 1 ? 28 : 40, (Math.min(slot * 0.74, slot - 1) - (lines - 1) * GAP) / lines))
   const group = lines * thick + (lines - 1) * GAP
@@ -152,7 +154,7 @@ function standingBars(data: ChartData, frame: Frame, series: Series): Scene {
     })
     scene.slots.push({ x: box.left + slot * index, y: 0, width: slot, height: frame.height, tipX: box.left + slot * (index + 0.5), tipY: box.y(Math.max(0, ...bars.map((bar) => bar.to))), half: group / 2, title: fullLabel(label, labelKind(data.labels)), rows: slotRows(series, index, unit, stacked) })
   })
-  placeLabels(data, scene, (index) => box.left + slot * (index + 0.5), slot, box.bottom)
+  placeLabels(data, scene, (index) => box.left + slot * (index + 0.5), slot, box.bottom + foot)
   return scene
 }
 
@@ -173,7 +175,7 @@ export const wholeValues = (data: ChartData) => unitOf(data.unit) !== 'bytes' &&
 export interface PlotBox { scene: Scene; left: number; right: number; top: number; bottom: number; y: (value: number) => number }
 
 /** The room inside the axes: round ticks upward with quiet lines, the name of the values above them. */
-export function plotBox(data: ChartData, frame: Frame, range: { low: number; high: number; zero: boolean; whole: boolean; right?: number }): PlotBox {
+export function plotBox(data: ChartData, frame: Frame, range: { low: number; high: number; zero: boolean; whole: boolean; right?: number; foot?: number }): PlotBox {
   // Values that are all zero stand on an axis that rises from it.
   const high = range.low === 0 && range.high === 0 ? 1 : range.high
   const scale = scaleOf(unitOf(data.unit), Math.max(Math.abs(range.low), Math.abs(high)))
@@ -182,7 +184,7 @@ export function plotBox(data: ChartData, frame: Frame, range: { low: number; hig
   const left = Math.max(...texts.map((text) => textWidth(text))) + 10
   const right = frame.width - (range.right ?? 2)
   const top = data.yLabel ? 32 : 14
-  const bottom = frame.height - 22 - (data.xLabel ? 20 : 0)
+  const bottom = frame.height - 22 - (data.xLabel ? 20 : 0) - (range.foot ?? 0)
   const scene = emptyScene(frame.width, frame.height, 'column')
   const at = (tick: number) => bottom - ((tick - axis.min) / (axis.max - axis.min || 1)) * (bottom - top)
   axis.ticks.forEach((tick, index) => {

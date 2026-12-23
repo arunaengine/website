@@ -6,6 +6,9 @@ export interface PictureEntry {
   name: string
   color: string
   value?: string
+  /** Set for a line, with its dash or empty for a whole one. */
+  dash?: string
+  striped?: boolean
 }
 
 export interface PictureColors {
@@ -25,7 +28,10 @@ const escaped = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&lt
 /** The drawing on its own ground, with the title above and the legend below it, or beside a ring. */
 export function framePicture(inner: string, size: { width: number; height: number }, head: { title: string; legend: PictureEntry[]; beside?: boolean }, colors: PictureColors): string {
   const label = (entry: PictureEntry) => (entry.value ? `${entry.name}  ${entry.value}` : entry.name)
-  const key = (entry: PictureEntry, x: number, y: number) => `<rect x="${x}" y="${y - 9}" width="10" height="10" rx="2" fill="${escaped(entry.color)}"/><text x="${x + 18}" y="${y}" fill="${colors.ink}">${escaped(label(entry))}</text>`
+  const mark = (entry: PictureEntry, x: number, y: number) => (entry.dash === undefined
+    ? `<rect x="${x + 0.75}" y="${y - 8.25}" width="8.5" height="8.5" rx="2" stroke-width="1.5" stroke="${escaped(entry.color)}" fill="${escaped(entry.color)}"${entry.striped ? ' fill-opacity="0.35"' : ''}/>`
+    : `<line x1="${x - 4}" x2="${x + 12}" y1="${y - 4}" y2="${y - 4}" stroke-width="2.5" stroke-linecap="round" stroke="${escaped(entry.color)}"${entry.dash ? ` stroke-dasharray="${entry.dash}"` : ''}/>`)
+  const key = (entry: PictureEntry, x: number, y: number) => `${mark(entry, x, y)}<text x="${x + 18}" y="${y}" fill="${colors.ink}">${escaped(label(entry))}</text>`
   const longest = Math.max(0, ...head.legend.map((entry) => textWidth(label(entry)) + 18))
   const wide = Math.max(size.width + (head.beside && head.legend.length ? longest + 32 : 0), longest, textWidth(head.title, 15, true))
   let keys = ''

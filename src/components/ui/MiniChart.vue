@@ -125,12 +125,12 @@ if (typeof window !== 'undefined') {
   onScopeDispose(() => window.removeEventListener('scroll', leave, { capture: true }))
 }
 
-const spoken = computed(() => (slot.value ? `${slot.value.title}: ${slot.value.rows.map((row) => (slot.value!.rows.length > 1 || ring.value ? `${row.name} ${row.text}` : row.text)).join(', ')}` : ''))
+const spoken = computed(() => (slot.value ? `${slot.value.title}: ${slot.value.rows.map((row) => (props.data.series.length > 1 || ring.value ? `${row.name} ${row.text}` : row.text)).join(', ')}` : ''))
 const table = computed(() => chartRows(props.data))
 const summary = computed(() => chartSummary(props.data))
 
 /** What a picture of the chart takes along: the drawing and its legend as it stands now. */
-defineExpose({ picture: () => ({ svg: plot.value?.querySelector('svg') ?? null, beside: ring.value, legend: entries.value.filter((entry) => !hidden.value.has(entry.id)) }) })
+defineExpose({ picture: () => ({ svg: plot.value?.querySelector('svg') ?? null, beside: ring.value, lines: mark.value === 'line', legend: entries.value.filter((entry) => !hidden.value.has(entry.id)) }) })
 </script>
 
 <template>
