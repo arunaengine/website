@@ -125,7 +125,7 @@ export const docsTopics: DocsTopic[] = [
           'Context switcher: the active [realm](concept:realm-nodes-groups#nodes-and-the-realm) and [group](concept:realm-nodes-groups#groups-own-your-work) everything you create belongs to.',
           'Search: [datasets](concept:datasets), [files](concept:glossary#file), groups, and users in one field; Ctrl+K or Cmd+K focuses it anywhere.',
           'Add: upload files, or create a bucket, run, [dataset](page:dataset-new) or group.',
-          'Assistant, notifications, theme toggle, and the account menu with Account, Access and Sign out.',
+          'Notifications, theme toggle, and the account menu with Account, Access and Sign out.',
         ],
         image: {
           src: '/docs/v1/quick-search.jpg',
@@ -1246,7 +1246,7 @@ export const docsTopics: DocsTopic[] = [
         route: '/app',
         anchor: 'top-assistant',
         title: 'The assistant button',
-        body: 'Once a provider shows Ready, this button opens the assistant on every page and Assistant joins the sidebar. Without a provider neither is shown.',
+        body: 'Once a provider shows Ready, this button stands in the lower right corner of every page and Assistant joins the sidebar. Ctrl+J or Cmd+J does the same. Without a provider neither is shown.',
       },
     ],
     sections: [
@@ -1295,7 +1295,10 @@ export const docsTopics: DocsTopic[] = [
         title: 'Use it everywhere',
         icon: 'Sparkles',
         paragraphs: [
-          'Once a provider is ready the assistant button appears in the top bar and Assistant joins the sidebar.',
+          'Once a provider is ready, the assistant button appears in the lower right corner of every page and Assistant joins the sidebar. The button opens the assistant window, and Ctrl+J or Cmd+J opens and closes it.',
+          'Move the window by its head and size it at its edges, or dock it to the right side, where the page ends beside it. This browser keeps your choice. On a phone the window fills the screen.',
+          'Closing the window stops nothing. The button then shows an answer under way, counts the answers that wait, and turns amber when a change needs your approval. Stop, in the place of Send, ends an answer and keeps what was written.',
+          'The message box names the page that goes with your message, such as the open bucket or dataset. The X takes it out. The model beside it opens the chat settings.',
           'Each turn tells the model the route you are on, plus a few details from the [dataset](concept:datasets), [bucket](concept:data-and-deletion#buckets-hold-the-bytes), and [group](concept:realm-nodes-groups#groups-own-your-work) views. It acts through the tools this node serves over [MCP](concept:glossary#mcp) and, while the dataset editor is open, on the draft; writes ask you first, and only you save the draft.',
         ],
         image: {
@@ -1446,7 +1449,7 @@ export const docsTopics: DocsTopic[] = [
         title: 'Web search',
         icon: 'Globe',
         paragraphs: [
-          'The provider runs the search itself, so the portal sends no request of its own. Claude and the OpenAI Responses API offer it; a compatible endpoint gets it when its model reports the capability or the provider settings say on, and an endpoint that refuses it is remembered, with a note in the chat. Turn it on or off under Web in the chat settings. The pages an answer drew on are listed under it.',
+          'The provider runs the search itself, so the portal sends no request of its own. Claude and the OpenAI Responses API offer it; a compatible endpoint gets it when its model reports the capability or the provider settings say on, and an endpoint that refuses it is remembered, with a note in the chat. Turn it on or off with Web search in the chat settings. The pages an answer drew on are listed under it.',
         ],
         table: {
           columns: ['What it does', 'Tool', 'Ask for example'],
@@ -1459,7 +1462,7 @@ export const docsTopics: DocsTopic[] = [
         title: 'Background updates',
         icon: 'Clock',
         paragraphs: [
-          'A watch keeps going while the chat is closed and while you work elsewhere. When the run or the sync settles, the update lands in that chat as a folded row and the assistant carries on from it; the assistant button in the top bar shows a dot while an update is unread.',
+          'A watch keeps going while the chat is closed and while you work elsewhere. When the run or the sync settles, the update lands in that chat as a folded row and the assistant carries on from it; the assistant button counts the update until you open the chat.',
         ],
         table: {
           columns: ['What it does', 'Tool', 'Ask for example'],
