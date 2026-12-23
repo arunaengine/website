@@ -5,7 +5,11 @@
     isolation: isolate;
     overflow: hidden;
     border-bottom: 1px solid var(--edge);
-    background: var(--ground);
+    /* A quiet wash of the one blue from both upper corners. */
+    background:
+      radial-gradient(ellipse at 10% -12%, var(--wash), transparent 52%),
+      radial-gradient(ellipse at 90% -12%, var(--wash), transparent 52%),
+      var(--ground);
   }
   .hero::before {
     content: '';

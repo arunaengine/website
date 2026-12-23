@@ -34,10 +34,11 @@
   /* The solid blue of a main button, the same in both themes. */
   --royal: #335dc6;
   --on-royal: #fff;
-  /* What only this page has: its long text, the faint grid, the map and the shadow of a window. */
+  /* What only this page has: its long text, the faint grid, the wash of the hero, the map and the shadow of a window. */
   --copy: #474f5e;
   --grid: rgba(8, 33, 108, .025);
   --grid-hero: rgba(8, 33, 108, .04);
+  --wash: rgba(51, 93, 198, .11);
   --land: #dbe4f6;
   --land-edge: #bccbeb;
   --lift: 0 1px 2px rgba(8, 33, 108, .06), 0 28px 56px -30px rgba(8, 33, 108, .24);
@@ -117,6 +118,7 @@
   --copy: #b4bccb;
   --grid: rgba(255, 255, 255, .02);
   --grid-hero: rgba(255, 255, 255, .045);
+  --wash: rgba(51, 93, 198, .22);
   --land: #1c273d;
   --land-edge: #2f3f61;
   --lift: inset 0 1px 0 rgba(255, 255, 255, .05), 0 32px 64px -32px rgba(0, 0, 0, .9);
