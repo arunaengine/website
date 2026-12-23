@@ -308,7 +308,7 @@
     font-weight: 300;
     letter-spacing: 0.32em;
     text-transform: lowercase;
-    color: #4e86d7;
+    color: hsl(var(--primary));
   }
 
   /* One left-aligned content container shared by the app shell: the top
@@ -425,7 +425,7 @@
     @apply font-display text-2xl font-semibold tracking-tight text-aruna-navy md:text-3xl;
   }
   .eyebrow {
-    @apply font-mono text-xs font-medium text-primary/80;
+    @apply font-mono text-xs font-medium text-primary;
   }
   /* Long-form text on the public pages: news posts and legal pages. */
   .article-body {

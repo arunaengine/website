@@ -14,7 +14,7 @@ const [latest, ...earlier] = newsPosts
     <main class="flex-1 py-12 md:py-16">
       <div class="mx-auto max-w-[1264px] px-4 min-[901px]:px-8">
         <p class="eyebrow">News</p>
-        <h1 class="mt-2 font-display text-3xl font-semibold tracking-tight text-aruna-navy md:text-4xl">
+        <h1 class="mt-2 font-display text-3xl font-semibold tracking-tight md:text-4xl">
           News from the Aruna project
         </h1>
         <p class="mt-3 max-w-2xl text-muted-foreground">Releases, project updates and plans for Aruna.</p>
