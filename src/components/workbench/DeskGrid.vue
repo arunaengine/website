@@ -79,7 +79,8 @@ const shown = computed<Box[]>(() => held.value?.result?.list ?? keyed.value?.res
 const placeOf = (id: string) => shown.value.find((box) => box.id === id)
 const height = computed(() => {
   const bottom = shown.value.reduce((low, box) => Math.max(low, box.y + box.h), 0)
-  return (bottom + (phone.value ? 0 : 8)) * STEP
+  // Room below the last window only while one is moved or sized.
+  return (bottom + (held.value || keyed.value ? 8 : 0)) * STEP
 })
 const slot = computed(() => (held.value?.mode === 'move' && held.value.moved ? held.value.result?.placed ?? null : null))
 const lines = computed(() => {

@@ -2,9 +2,11 @@
 // The nf-core pipelines, read from GitHub when this list first shows: search, pages of ten and
 // one chosen pipeline. Only the parent fetches the files, when the person checks.
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { GitBranch } from '@lucide/vue'
 import Button from '@/components/ui/Button.vue'
 import IconButton from '@/components/ui/IconButton.vue'
 import Input from '@/components/ui/Input.vue'
+import IconTile from '@/components/ui/IconTile.vue'
 import ListPager from '@/components/ui/ListPager.vue'
 import Notice from '@/components/ui/Notice.vue'
 import Spinner from '@/components/ui/Spinner.vue'
@@ -70,10 +72,12 @@ watch(text, () => (pager.page.value = 1))
                 </IconButton>
               </td>
               <td class="py-2.5 max-sm:pr-5 sm:whitespace-nowrap">
+                <span class="flex items-center gap-3 max-sm:items-start"><IconTile :icon="GitBranch" size="sm" class="max-sm:hidden" /><span class="min-w-0">
                 <!-- The tab names the source, so a row leaves it out. -->
                 <button type="button" class="text-left font-medium text-foreground [overflow-wrap:anywhere] hover:underline" @click.stop="emit('pick', pipeline)"><span class="sr-only">nf-core/</span>{{ pipeline.name.replace(/^nf-core\//, '') }}</button>
                 <!-- A phone has no columns: the description stands below the name with its license. -->
                 <p class="mt-0.5 text-[13px] leading-[18px] text-muted-foreground sm:hidden">{{ pipeline.description || 'No description' }}<span class="mt-0.5 block">License: {{ pipeline.license ?? 'Not stated' }}</span></p>
+                </span></span>
               </td>
               <td class="hidden w-full py-2.5 text-[13px] leading-[18px] text-muted-foreground sm:table-cell">{{ pipeline.description || 'No description' }}</td>
               <td class="hidden whitespace-nowrap pr-5 text-[13px] text-muted-foreground sm:table-cell">{{ pipeline.license ?? 'Not stated' }}</td>

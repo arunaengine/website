@@ -855,7 +855,8 @@ const runTarget = computed(() => {
         <AssistantEntry v-if="assistantOffered && showCanvas" ref="assistantEntry" :subject="chatSubject" :fresh="fresh" />
         <div class="flex flex-nowrap items-center gap-2">
           <!-- On a phone the rarer actions move into the "..." menu, so the rows fit. -->
-          <Button v-if="runTarget" variant="outline" size="sm" class="hidden sm:inline-flex" as-child>
+          <!-- One blue button at a time: Run while everything is saved, else Save version. -->
+          <Button v-if="runTarget" :variant="studio.dirty.value ? 'outline' : 'default'" size="sm" class="hidden sm:inline-flex" as-child>
             <RouterLink :to="runTarget"><Play class="size-3.5" /> Run</RouterLink>
           </Button>
           <!-- The icon of the button is the state of the check, so no other button moves; the list below says the rest. -->
