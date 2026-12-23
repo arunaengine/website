@@ -60,8 +60,8 @@ function facts(view: RenderView): string {
     case 'table':
       return `table ${q(view.title)}, ${plural(view.rows.length, 'row')} of ${list(view.columns)}`
     case 'chart':
-      return `${view.chart} chart ${q(view.title)} of ${list(view.series.map((entry) => entry.name))} `
-        + `over ${plural(view.labels.length, 'label')}`
+      return `${view.stacked ? 'stacked ' : ''}${view.chart} chart ${q(view.title)} of ${list(view.series.map((entry) => entry.name))} `
+        + `over ${plural(view.labels.length, 'label')}${view.unit ? ` in ${q(view.unit)}` : ''}`
     case 'stats':
       return `${q(view.title)}${view.scope ? ` for ${q(view.scope)}` : ''} with `
         + view.items.slice(0, MAX_LIST)

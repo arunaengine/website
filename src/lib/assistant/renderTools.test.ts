@@ -74,6 +74,41 @@ describe('show_chart', () => {
     })
     expect(output).toMatchObject({ error: expect.stringContaining('finite number') })
   })
+
+  it('keeps the unit, the names of the axes and a missing value', async () => {
+    const { tools, kept } = harness()
+    const output = await runTool(tools.show_chart, { title: 'Yield', kind: 'area', labels: ['2026-01', '2026-02'], series: [{ name: 'Wheat', values: [1, null] }], unit: ' g ', stacked: true, x_label: 'Month', y_label: 'Yield' })
+
+    expect(kept[0][1]).toEqual({ kind: 'chart', title: 'Yield', chart: 'area', labels: ['2026-01', '2026-02'], series: [{ name: 'Wheat', values: [1, null] }], unit: 'g', stacked: true, xLabel: 'Month', yLabel: 'Yield' })
+    expect(output).toMatchObject({ card: expect.stringContaining('stacked area chart "Yield" of "Wheat" over 2 labels in "g"') })
+  })
+
+  it('takes the other names models use for a kind, and splits a pie of several series into stacked bars', async () => {
+    const { tools, kept } = harness()
+    const series = [{ name: 'A', values: [1, 2] }, { name: 'B', values: [3, 4] }]
+    for (const [kind, given] of [['donut', series.slice(0, 1)], ['Scatter', series], ['pie', series], ['unknown', series]] as const) {
+      await runTool(tools.show_chart, { title: 'x', kind, labels: ['a', 'b'], series: given })
+    }
+    expect(kept.map(([, view]) => (view.kind === 'chart' ? [view.chart, view.stacked ?? false] : null))).toEqual([['pie', false], ['points', false], ['bar', true], ['bar', false]])
+  })
+
+  it('says when it drew only part of the numbers', async () => {
+    const { tools } = harness()
+    const labels = Array.from({ length: 250 }, (_, index) => String(index))
+    expect(await runTool(tools.show_chart, { title: 'x', kind: 'line', labels, series: [{ values: labels.map(Number) }] })).toMatchObject({ truncated: true, labels: 200 })
+  })
+})
+
+describe('show_table links', () => {
+  it('links rows only for a kind the portal has pages for, one id per row', async () => {
+    const { tools, kept } = harness()
+    const table = { title: 'Runs', columns: ['Name'], rows: [['a'], ['b'], ['c']] }
+    await runTool(tools.show_table, { ...table, links: { kind: 'run', ids: ['01A', '', 'x\u0000y'] } })
+    await runTool(tools.show_table, { ...table, links: { kind: 'https://evil.example', ids: ['01A', '01B', '01C'] } })
+
+    expect(kept[0][1]).toMatchObject({ links: { kind: 'run', ids: ['01A', null, null] } })
+    expect(kept[1][1]).not.toHaveProperty('links')
+  })
 })
 
 describe('show_stats', () => {

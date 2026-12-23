@@ -8,8 +8,10 @@ import { ACTION_ROUTES, checkAction, type PortalAction } from './actions'
 import { cardNote } from './cardNote'
 import { cleanValue, failedWith, quoted } from './untrusted'
 import type { ContentPreview } from './contentPreview'
+import { THING_KINDS, thingKind, thingRoute, type ThingKind } from './thingLinks'
 import type {
   ChartKind,
+  ChartView,
   DatasetSummary,
   JobOutputRef,
   JobView,
@@ -81,13 +83,18 @@ interface TableInput {
   columns: string[]
   rows: unknown[][]
   bucket?: string
+  links?: { kind?: string; ids?: unknown[] }
 }
 
 interface ChartInput {
   title: string
-  kind: ChartKind
+  kind: string
   labels: string[]
-  series: Array<{ name?: string; values: number[] }>
+  series: Array<{ name?: string; values: unknown[] }>
+  unit?: string
+  stacked?: boolean
+  x_label?: string
+  y_label?: string
 }
 
 interface StatsInput {
@@ -177,6 +184,8 @@ interface DiffInput {
 
 const MAX_ROWS = 500
 const MAX_POINTS = 200
+const MAX_SERIES = 12
+const MAX_AXIS_CHARS = 60
 const MAX_OUTPUTS = 50
 const MAX_ENTRIES = 500
 const MAX_EVENTS = 200
@@ -219,6 +228,51 @@ function firstLines(value: unknown, limit: number): string {
   return value.slice(0, MAX_TEXT_CHARS).split('\n').slice(0, limit).join('\n')
 }
 
+// The names models know a kind of chart by, each drawn as one of the portal's five.
+const CHART_NAMES: Record<string, ChartKind> = {
+  bar: 'bar', bars: 'bar', column: 'bar', columns: 'bar', histogram: 'bar',
+  line: 'line', lines: 'line', area: 'area',
+  points: 'points', point: 'points', scatter: 'points',
+  pie: 'pie', donut: 'pie', doughnut: 'pie', ring: 'pie',
+}
+
+/** The chart as the card draws it, or why it cannot be drawn. */
+function chartView(input: ChartInput): ChartView | string {
+  const labels = strings(input.labels ?? []).slice(0, MAX_POINTS)
+  const series = (input.series ?? []).slice(0, MAX_SERIES).map((entry, index) => ({
+    name: entry.name?.trim() || `Series ${index + 1}`,
+    // A missing value stays missing: read as zero it would draw a number nobody measured.
+    values: (entry.values ?? []).slice(0, labels.length).map((value) => (value === null || value === undefined || value === '' ? null : Number(value))),
+  })).filter((entry) => entry.values.some((value) => value !== null))
+  if (!labels.length || !series.length) return 'A chart needs labels and at least one series of numbers.'
+  if (series.some((entry) => entry.values.some((value) => value !== null && !Number.isFinite(value)))) return 'Every value in a series must be a finite number, or null where there is none.'
+  const kind = CHART_NAMES[text(input.kind).toLowerCase()] ?? 'bar'
+  // A ring shows the parts of one whole; the parts of several wholes stand on each other as bars.
+  const split = kind === 'pie' && series.length > 1
+  return {
+    kind: 'chart',
+    title: input.title,
+    chart: split ? 'bar' : kind,
+    labels,
+    series,
+    ...(text(input.unit) ? { unit: text(input.unit).slice(0, MAX_AXIS_CHARS) } : {}),
+    ...(split || input.stacked === true ? { stacked: true } : {}),
+    ...(text(input.x_label) ? { xLabel: text(input.x_label).slice(0, MAX_AXIS_CHARS) } : {}),
+    ...(text(input.y_label) ? { yLabel: text(input.y_label).slice(0, MAX_AXIS_CHARS) } : {}),
+  }
+}
+
+/** The page behind each row of a table, for a kind the portal has pages for. */
+function rowLinks(links: TableInput['links'], count: number): { links?: { kind: ThingKind; ids: Array<string | null> } } {
+  const kind = thingKind(links?.kind)
+  if (!kind || !Array.isArray(links?.ids)) return {}
+  const ids = Array.from({ length: count }, (_, index) => {
+    const id = text(links.ids![index])
+    return id && thingRoute(kind, id) ? id : null
+  })
+  return ids.some(Boolean) ? { links: { kind, ids } } : {}
+}
+
 function crateTitle(crate: unknown): string {
   const graph = crateGraph(crate)
   const rootId = crateRootId(crate)
@@ -230,52 +284,62 @@ export function renderTools(host: RenderHost): ToolSet {
   return {
     show_table: tool({
       description:
-        'Shows a sortable table in the conversation. Use it for any tabular data instead of writing it out. '
-        + 'When the rows are about stored objects, pass the bucket they are in so every file name links.',
+        'Shows a table in the conversation that is sorted, searched and paged by the person. Use it for any tabular '
+        + 'data instead of writing it out. Pass numbers as numbers, sizes in bytes under a column named Size, times as '
+        + 'ISO strings and run states under a column named State; the portal writes them in its own words. When the rows '
+        + 'are about stored objects, pass the bucket they are in so every file name links. When each row is one run, '
+        + `dataset, bucket, group or workflow, pass links with that kind (${THING_KINDS.join(', ')}) and one id per row, `
+        + 'and the first column opens its page.',
       inputSchema: schema<TableInput>({
         title: STRING,
         columns: STRINGS,
         rows: { type: 'array', items: { type: 'array', items: {} } },
         bucket: STRING,
+        links: { type: 'object', properties: { kind: { type: 'string', enum: [...THING_KINDS] }, ids: STRINGS }, required: ['kind', 'ids'] },
       }, ['title', 'columns', 'rows']),
       execute: (input, { toolCallId }) => {
         const columns = strings(input.columns ?? [])
         if (!columns.length) return { error: 'A table needs at least one column.' }
         const rows = (input.rows ?? []).slice(0, MAX_ROWS).map((row) => (Array.isArray(row) ? row : [row]))
-        const view: RenderView = { kind: 'table', title: input.title, columns, rows, bucket: text(input.bucket) || undefined }
+        const view: RenderView = { kind: 'table', title: input.title, columns, rows, bucket: text(input.bucket) || undefined, ...rowLinks(input.links, rows.length) }
         host.keep(toolCallId, view)
         return { shown: true, card: cardNote(view), rows: rows.length, truncated: (input.rows?.length ?? 0) > MAX_ROWS }
       },
     }),
 
     show_chart: tool({
-      description: 'Shows a bar, line or pie chart in the conversation. Every series has one value per label.',
+      description:
+        'Shows a chart in the conversation. Choose the kind by the question: bar compares things, largest first, and '
+        + 'with stacked true it splits each one into parts; line follows values over time; area shows one amount over '
+        + 'time, or parts that add up with stacked true; points sets two numbers against each other, the ones across as '
+        + 'labels; pie shows the shares of one whole. Every series has one value per label, null where there is none. '
+        + 'Pass exact numbers and say what they are in unit: bytes, percent (0 to 100), minutes, seconds, count, or a '
+        + 'short unit such as g or mg/L; the portal scales and rounds them. Write months and days as 2026-03 or '
+        + '2026-03-14. Name an axis with x_label or y_label only where the title does not say it. A single number '
+        + 'belongs to show_stats, and more than about 40 rows with names to show_table.',
       inputSchema: schema<ChartInput>({
         title: STRING,
-        kind: { type: 'string', enum: ['bar', 'line', 'pie'] },
+        kind: { type: 'string', enum: ['bar', 'line', 'area', 'points', 'pie'] },
         labels: STRINGS,
         series: {
           type: 'array',
           items: {
             type: 'object',
-            properties: { name: STRING, values: { type: 'array', items: { type: 'number' } } },
+            properties: { name: STRING, values: { type: 'array', items: { type: ['number', 'null'] } } },
             required: ['values'],
           },
         },
+        unit: STRING,
+        stacked: { type: 'boolean' },
+        x_label: STRING,
+        y_label: STRING,
       }, ['title', 'kind', 'labels', 'series']),
       execute: (input, { toolCallId }) => {
-        const labels = strings(input.labels ?? []).slice(0, MAX_POINTS)
-        const series = (input.series ?? []).map((entry, index) => ({
-          name: entry.name?.trim() || `Series ${index + 1}`,
-          values: (entry.values ?? []).slice(0, labels.length).map((value) => Number(value)),
-        })).filter((entry) => entry.values.length)
-        if (!labels.length || !series.length) return { error: 'A chart needs labels and at least one series of numbers.' }
-        if (series.some((entry) => entry.values.some((value) => !Number.isFinite(value)))) {
-          return { error: 'Every value in a series must be a finite number.' }
-        }
-        const view: RenderView = { kind: 'chart', title: input.title, chart: input.kind, labels, series }
+        const view = chartView(input)
+        if (typeof view === 'string') return { error: view }
         host.keep(toolCallId, view)
-        return { shown: true, card: cardNote(view) }
+        const cut = input.labels.length > MAX_POINTS || input.series.length > MAX_SERIES
+        return { shown: true, card: cardNote(view), ...(cut ? { truncated: true, labels: view.labels.length, series: view.series.length } : {}) }
       },
     }),
 
