@@ -212,6 +212,9 @@
     .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .fl-h { display: none; }
     .fl li { grid-template-columns: 18px minmax(0, 1fr) auto; row-gap: 2px; padding: 10px 14px; }
+    .fl { grid-auto-rows: auto; }
+    .fl .n { white-space: nowrap; }
+    .fl .n:not(:empty)::after { content: '\a0 files'; }
     .fl .loc { grid-column: 2 / -1; }
     .pv .dsg .fl li:nth-child(n + 5) { display: none; }
     .lanes { padding: 14px; }
