@@ -4,6 +4,7 @@
 import { reactive } from 'vue'
 import type { JobStatusResponse } from '@/lib/jobs'
 import { formatCount } from '@/lib/formatCount'
+import { stateWord } from '@/lib/terms'
 import { formatBytes, formatDateTime, formatDuration } from '@/lib/utils'
 
 export interface JobLive {
@@ -74,6 +75,29 @@ export function jobTiming(job: { state: string; submittedAt?: string; startedAt?
     ? formatDuration(Date.parse(job.finishedAt) - Date.parse(job.startedAt))
     : ''
   return { settled, when: when && formatDateTime(when.at) ? when : null, took }
+}
+
+export interface JobStep {
+  key: 'queued' | 'running' | 'finished'
+  label: string
+  state: 'done' | 'active' | 'failed' | 'pending'
+  at?: string
+}
+
+const WAITING = new Set(['queued', 'awaiting_key'])
+
+/** How far a job came: queued, running and finished, each with its time where one is known. */
+export function jobSteps(job: { state: string; submittedAt?: string; startedAt?: string; finishedAt?: string }): JobStep[] {
+  const settled = SETTLED.has(job.state)
+  const waiting = WAITING.has(job.state)
+  const ran = job.state === 'succeeded' || Boolean(job.startedAt)
+  const step = (key: JobStep['key'], label: string, state: JobStep['state'], at?: string): JobStep => ({ key, label, state, ...(at && formatDateTime(at) ? { at } : {}) })
+  return [
+    step('queued', 'Queued', waiting ? 'active' : 'done', job.submittedAt),
+    // While it works the step says what it does now, such as preparing.
+    step('running', settled || waiting ? 'Running' : stateWord(job.state), settled ? (ran ? 'done' : 'pending') : waiting ? 'pending' : 'active', waiting ? undefined : job.startedAt),
+    step('finished', 'Finished', job.state === 'succeeded' ? 'done' : settled ? 'failed' : 'pending', settled ? job.finishedAt : undefined),
+  ]
 }
 
 /** "3 files, 1.2 MB"; the size only when every file names one. */

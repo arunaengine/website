@@ -1,39 +1,69 @@
 <script setup lang="ts">
-// Dated events the assistant asked to show in order: a job's history, an
-// object's versions, or a sync's activity.
-import Badge from '@/components/ui/Badge.vue'
+// Dated events in order: a run's history, a file's versions or a sync's activity. The icon of each step
+// tells its state, and the time between two steps stands beside the line that joins them.
+import { computed, ref, type Component } from 'vue'
+import CardFrame from '@/components/assistant/cards/CardFrame.vue'
+import ListPager from '@/components/ui/ListPager.vue'
 import type { TimelineView } from '@/lib/assistant/types'
-import { stateVariant } from '@/lib/stateBadge'
-import { relativeTime } from '@/lib/utils'
-import { History } from '@lucide/vue'
+import { stateTone, type StateTone } from '@/lib/stateBadge'
+import { stateIcon } from '@/lib/stateIcon'
+import { formatClock, formatDate, formatDateTime, formatDuration } from '@/lib/utils'
+import { Check, CircleDashed, History, LoaderCircle, Play, TriangleAlert, X } from '@lucide/vue'
 
-defineProps<{ view: TimelineView }>()
+const props = defineProps<{ view: TimelineView }>()
 
-function label(state: string): string {
-  return state.charAt(0).toUpperCase() + state.slice(1)
+const PAGE = 10
+const page = ref(1)
+const pageSize = ref(PAGE)
+
+const oneDay = computed(() => new Set(props.view.events.map((event) => formatDate(event.at))).size === 1)
+const meta = computed(() => (oneDay.value ? formatDate(props.view.events[0]?.at ?? '') : `${props.view.events.length} events`))
+
+const LOOKS: Partial<Record<StateTone, { icon: Component; color: string }>> = {
+  done: { icon: Check, color: 'border-status-ok-edge bg-status-ok-ground text-status-ok' },
+  progress: { icon: Play, color: 'border-status-running-edge bg-status-running-ground text-status-running' },
+  attention: { icon: TriangleAlert, color: 'border-status-warn-edge bg-status-warn-ground text-status-warn' },
+  failed: { icon: X, color: 'border-status-failed-edge bg-status-failed-ground text-status-failed' },
 }
+const QUIET = 'border-border-subtle bg-muted text-muted-foreground'
+
+const steps = computed(() => props.view.events.map((event, index) => {
+  const last = index === props.view.events.length - 1
+  const tone = event.state ? stateTone(event.state) : 'count'
+  const look = LOOKS[tone] ?? { icon: event.state ? stateIcon(event.state) : CircleDashed, color: QUIET }
+  const next = props.view.events[index + 1]
+  const gap = next ? Date.parse(next.at) - Date.parse(event.at) : 0
+  return {
+    ...event,
+    // Only what still goes on turns; a step that was running once is done.
+    icon: tone === 'progress' && last ? LoaderCircle : look.icon,
+    turns: tone === 'progress' && last,
+    color: look.color,
+    time: oneDay.value ? formatClock(event.at) : formatDate(event.at),
+    exact: formatDateTime(event.at),
+    after: gap >= 1000 ? formatDuration(gap) : '',
+    last,
+  }
+}))
+const shown = computed(() => steps.value.slice((page.value - 1) * pageSize.value, page.value * pageSize.value))
 </script>
 
 <template>
-  <div class="surface-inline overflow-hidden text-xs">
-    <div class="flex items-center gap-2 border-b border-border-subtle px-2.5 py-1.5">
-      <History class="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
-      <span class="min-w-0 flex-1 truncate font-medium text-foreground">{{ view.title }}</span>
-      <span class="shrink-0 text-xs text-muted-foreground">
-        {{ view.events.length }} {{ view.events.length === 1 ? 'event' : 'events' }}
-      </span>
-    </div>
-    <ol class="scrollbar-thin ml-4 max-h-72 space-y-2.5 overflow-auto border-l border-border/60 py-2.5 pl-3.5 pr-3">
-      <li v-for="(event, index) in view.events" :key="index" class="relative">
-        <!-- The marker only places the event on the line; its badge carries the state. -->
-        <span class="absolute -left-[1.125rem] top-1 h-2 w-2 rounded-full bg-border ring-2 ring-card" aria-hidden="true" />
-        <div class="flex items-baseline gap-2">
-          <span class="min-w-0 flex-1 text-foreground/90">{{ event.label }}</span>
-          <Badge state v-if="event.state" size="sm" :variant="stateVariant(event.state)">{{ label(event.state) }}</Badge>
-          <span class="shrink-0 text-xs text-muted-foreground" :title="event.at">{{ relativeTime(event.at) }}</span>
+  <CardFrame :icon="History" :title="view.title" :meta="meta">
+    <ol class="px-3 pb-1 pt-3" data-timeline>
+      <li v-for="(step, index) in shown" :key="index" class="relative flex gap-3 pb-3">
+        <span v-if="index < shown.length - 1" class="absolute bottom-0 left-3 top-6 w-px bg-border" aria-hidden="true" />
+        <span class="grid size-6 shrink-0 place-items-center rounded-full border" :class="step.color" :title="step.state"><component :is="step.icon" class="size-3.5" :class="step.turns ? 'motion-safe:animate-spin' : ''" aria-hidden="true" /></span>
+        <div class="min-w-0 flex-1 pt-[3px]">
+          <p class="flex items-baseline gap-3">
+            <span class="min-w-0 flex-1 break-words font-medium text-foreground">{{ step.label }}<span v-if="step.state" class="sr-only">, {{ step.state }}</span></span>
+            <time class="shrink-0 whitespace-nowrap text-xs tabular-nums text-muted-foreground" :datetime="step.at" :title="step.exact">{{ step.time }}</time>
+          </p>
+          <p v-if="step.detail" class="break-words text-muted-foreground">{{ step.detail }}</p>
+          <p v-if="step.after && index < shown.length - 1" class="pt-1.5 text-xs tabular-nums text-muted-foreground" title="Until the next step">{{ step.after }}</p>
         </div>
-        <p v-if="event.detail" class="mt-0.5 leading-relaxed text-muted-foreground">{{ event.detail }}</p>
       </li>
     </ol>
-  </div>
+    <ListPager v-if="steps.length > PAGE" v-model:page="page" v-model:page-size="pageSize" :total="steps.length" compact raised class="border-t border-border-subtle px-3!" />
+  </CardFrame>
 </template>

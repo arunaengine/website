@@ -60,15 +60,20 @@ afterEach(() => {
 const Passthrough = defineComponent((_, { attrs, slots }) => () => h('div', attrs, slots.default?.()))
 const LinkStub = defineComponent({ setup: (_, { slots }) => () => h('a', {}, slots.default?.()) })
 const NodeStub = defineComponent({ props: { nodeId: { type: String, default: '' } }, setup: (props) => () => h('span', {}, props.nodeId) })
+// The frame's own look and its dialog are tested with the frame; here it only holds what the card gives it.
+const FrameStub = defineComponent({ inheritAttrs: false, setup: (_, { slots }) => () => h('section', [slots.title?.(), slots.actions?.(), slots.default?.(), slots.footer?.()]) })
 const ClientCard = compileClientComponent(new URL('./JobCard.vue', import.meta.url), {
   vue: VueRuntime,
   'vue-router': { RouterLink: LinkStub },
   '@lucide/vue': new Proxy({}, { get: () => defineComponent(() => () => h('i')) }),
-  '@/components/ui/Badge.vue': moduleDefault(Passthrough),
+  '@/components/assistant/cards/CardFrame.vue': moduleDefault(FrameStub),
+  '@/components/assistant/cards/CardFact.vue': moduleDefault(Passthrough),
+  '@/components/assistant/ThingLink.vue': moduleDefault(LinkStub),
+  '@/components/ui/Button.vue': moduleDefault(Passthrough),
+  '@/components/ui/StatusPill.vue': moduleDefault(defineComponent({ props: { state: { type: String, default: '' } }, setup: (props) => () => h('span', {}, props.state) })),
   '@/components/ui/CopyButton.vue': moduleDefault(Passthrough),
   '@/components/ui/Notice.vue': moduleDefault(Passthrough),
   '@/components/ui/NodeLabel.vue': moduleDefault(NodeStub),
-  '@/components/ui/Spinner.vue': moduleDefault(Passthrough),
   '@/components/assistant/ObjectLink.vue': moduleDefault(LinkStub),
   '@/composables/aruna/state': { apiBaseUrl: ref('https://node.test'), authToken: ref('token') },
   '@/composables/useNow': UseNow,
@@ -91,8 +96,7 @@ describe('JobCard', () => {
 
     expect(markup).toContain('gc analysis')
     expect(markup).toContain('Completed')
-    expect(markup).toContain('Finished')
-    expect(markup).not.toContain('Submitted')
+    expect(markup.match(/data-step="done"/g)).toHaveLength(3)
     expect(markup).toContain('href="/app/buckets/lorem?prefix=results&amp;object=results%2Fgc_analysis_rerun.json"')
     expect(markup).toContain('1\u00a0file, 82\u00a0B')
   })
@@ -129,10 +133,10 @@ describe('JobCard', () => {
     const markup = await render({ ...succeeded, state: 'queued' })
 
     expect(markup).toContain('Running')
-    expect(markup).toContain('This card updates on its own.')
+    expect(markup).toContain('>Live<')
     expect(markup).toContain('Runs on')
-    expect(markup).toContain('2 attempts')
-    expect(markup).not.toContain('Queued')
+    expect(markup).toMatch(/Attempts<.*>2</)
+    expect([...markup.matchAll(/data-step="(\w+)"/g)].map((match) => match[1])).toEqual(['done', 'active', 'pending'])
   })
 
   it('stops following once the watched job settles', async () => {
@@ -142,7 +146,7 @@ describe('JobCard', () => {
 
     expect(markup).toContain('Failed')
     expect(markup).toContain('exit code 2')
-    expect(markup).not.toContain('updates on its own')
+    expect(markup).not.toContain('>Live<')
   })
 
   it('keeps the polled facts after the watch ended', async () => {
@@ -152,7 +156,7 @@ describe('JobCard', () => {
     const markup = await render({ ...succeeded, state: 'running' })
 
     expect(markup).toContain('Completed')
-    expect(markup).not.toContain('updates on its own')
+    expect(markup).not.toContain('>Live<')
   })
 
   it('reads the job once when a stale card mounts', async () => {
@@ -163,7 +167,6 @@ describe('JobCard', () => {
     expect(jobs.getJob).toHaveBeenCalledTimes(1)
     expect(jobs.getJob).toHaveBeenCalledWith(succeeded.jobId, { baseUrl: 'https://node.test', token: 'token' })
     expect(text).toContain('Completed')
-    expect(text).not.toContain('Running')
   })
 
   it('leaves a settled or already polled card alone', async () => {
@@ -183,8 +186,8 @@ describe('JobCard', () => {
   })
 
   it('names repeated attempts and stays quiet about the first', async () => {
-    expect(await render(succeeded)).not.toContain('attempt')
-    expect(await render({ ...succeeded, attempts: 3 })).toContain('3 attempts')
+    expect(await render(succeeded)).not.toContain('Attempts')
+    expect(await render({ ...succeeded, attempts: 3 })).toMatch(/Attempts<.*>3</)
   })
 
   it('shows a failed job with its error and no output list', async () => {
@@ -199,6 +202,7 @@ describe('JobCard', () => {
 
     expect(markup).toContain('Failed')
     expect(markup).toContain('exit code 1')
-    expect(markup).not.toContain('outputs')
+    expect(markup).not.toContain('Results')
+    expect([...markup.matchAll(/data-step="(\w+)"/g)].map((match) => match[1])).toEqual(['done', 'pending', 'failed'])
   })
 })
