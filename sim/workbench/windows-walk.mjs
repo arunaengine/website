@@ -206,7 +206,11 @@ try {
     await lena.settle()
     const kept = windowOf(page, 'note', 'walk-note')
     await kept.locator('[data-note-line="restored"]').waitFor()
-    step('after a reload the refused text is still there, marked as not saved', (await kept.locator('[data-note-text], [data-note-shown]').first().textContent()).includes('Refused line.') || (await kept.locator('[data-note-text]').count() ? (await kept.locator('[data-note-text]').inputValue()).includes('Refused line.') : false))
+    // The text view is loaded on first use, so it can draw after the line about the text.
+    const field = kept.locator('[data-note-text]')
+    const drawn = kept.locator('[data-note-shown]', { hasText: 'Refused line.' })
+    await drawn.or(field).first().waitFor()
+    step('after a reload the refused text is still there, marked as not saved', (await drawn.count()) === 1 || (await field.inputValue()).includes('Refused line.'))
   })
 
   // ---- File views of a table and an HTML report ----
