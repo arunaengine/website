@@ -65,7 +65,7 @@ async function search(session, words) {
   await session.page.getByRole('searchbox', { name: 'Search workflows' }).fill(words)
   await session.idle()
 }
-const chips = (page) => page.locator('[data-state-chips] button').allInnerTexts()
+const chips = (page) => page.locator('[data-state-chips] button[aria-pressed]').allInnerTexts()
 
 async function listAsAdmin(session) {
   const { page } = session
