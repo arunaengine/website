@@ -17,6 +17,7 @@
     gap: 8px;
     height: 46px;
     margin-bottom: -1px;
+    border-radius: 6px 6px 0 0;
     color: var(--soft);
     font: 500 15px var(--font-b);
     cursor: pointer;
@@ -77,7 +78,7 @@
   .acts { display: flex; gap: 8px; }
   .ds13 .page { padding: 4px 24px 24px; }
   .vtabs { display: flex; gap: 24px; margin-bottom: 18px; border-bottom: 1px solid var(--edge); font-size: 14px; font-weight: 500; color: var(--soft); }
-  .vtabs > * { position: relative; display: inline-flex; align-items: center; gap: 8px; height: 44px; margin-bottom: -1px; }
+  .vtabs > * { position: relative; display: inline-flex; align-items: center; gap: 8px; height: 44px; margin-bottom: -1px; border-radius: 6px 6px 0 0; }
   .dsg { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); gap: 20px; }
   .dsg > div { display: flex; flex-direction: column; min-width: 0; }
   .dsg .surface { display: flex; flex: 1; flex-direction: column; }
@@ -154,11 +155,11 @@
 
   @media (min-width: 901px) {
     .pstage { display: flex; flex-direction: column; }
-    #pv-s3 .pv-two { grid-template-columns: minmax(0, 1fr) 320px; }
   }
 
   /* Below this width the listing needs the whole row for its long names. */
   @media (min-width: 1101px) {
+    #pv-s3 .pv-two { grid-template-columns: minmax(0, 1fr) 320px; }
   }
 
   /* From 1200 px the views cycle, so each fills the stage and the stage keeps one height. */
@@ -211,10 +212,10 @@
     .about { padding: 16px; }
     .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .fl-h { display: none; }
-    .fl li { grid-template-columns: 18px minmax(0, 1fr) auto; row-gap: 2px; padding: 10px 14px; }
     .fl { grid-auto-rows: auto; }
     .fl .n { white-space: nowrap; }
     .fl .n:not(:empty)::after { content: '\a0 files'; }
+    .fl li { grid-template-columns: 18px minmax(0, 1fr) auto; row-gap: 2px; padding: 10px 14px; }
     .fl .loc { grid-column: 2 / -1; }
     .pv .dsg .fl li:nth-child(n + 5) { display: none; }
     .lanes { padding: 14px; }
