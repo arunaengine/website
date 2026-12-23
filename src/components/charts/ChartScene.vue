@@ -12,7 +12,6 @@ const LOOKS: Record<SceneText['look'], string> = {
   caption: 'fill-muted-foreground',
   label: 'fill-foreground',
   value: 'fill-foreground font-medium tabular-nums',
-  total: 'fill-foreground font-medium tabular-nums',
 }
 const slot = computed(() => (props.active === null ? null : (props.scene.slots[props.active] ?? null)))
 const striped = computed(() => [...new Set(props.scene.bars.map((bar) => bar.tone))].filter((tone) => toneOf(tone).striped))

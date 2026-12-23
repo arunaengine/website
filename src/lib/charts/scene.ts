@@ -27,7 +27,7 @@ export interface SceneText {
   y: number
   text: string
   anchor: 'start' | 'middle' | 'end'
-  look: 'tick' | 'label' | 'value' | 'total' | 'caption'
+  look: 'tick' | 'label' | 'value' | 'caption'
   /** The whole text where `text` is shortened. */
   full?: string
 }

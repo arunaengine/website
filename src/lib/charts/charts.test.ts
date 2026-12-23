@@ -207,7 +207,7 @@ describe('numbers of a chart', () => {
   })
 
   it('escape names in a picture and give every series its own look', () => {
-    const svg = framePicture('<g/>', { width: 300, height: 100 }, { title: 'A <b> & "c"', legend: [{ name: '<script>', color: 'red' }] }, { ground: '#fff', ink: '#000', quiet: '#888' })
+    const svg = framePicture('<g/>', { width: 300, height: 100 }, { title: 'A <b> & "c"', legend: [{ name: '<script>', color: 'red' }] }, { ground: '#fff', ink: '#000' })
     expect(svg).toContain('A &lt;b&gt; &amp; &quot;c&quot;')
     expect(svg).not.toContain('<script>')
     const looks = Array.from({ length: 12 }, (_, index) => JSON.stringify(toneOf(index)))

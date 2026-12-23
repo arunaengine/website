@@ -11,7 +11,6 @@ export interface PictureEntry {
 export interface PictureColors {
   ground: string
   ink: string
-  quiet: string
 }
 
 const PAD = 24
@@ -87,7 +86,7 @@ export function chartPicture(svg: SVGSVGElement, head: { title: string; legend: 
 
 /** The ground and the inks of a picture in the theme that is open. */
 export function pictureColors(): PictureColors {
-  return { ground: drawnColor('hsl(var(--card))'), ink: drawnColor('hsl(var(--foreground))'), quiet: drawnColor('hsl(var(--muted-foreground))') }
+  return { ground: drawnColor('hsl(var(--card))'), ink: drawnColor('hsl(var(--foreground))') }
 }
 
 const SHARP = 2

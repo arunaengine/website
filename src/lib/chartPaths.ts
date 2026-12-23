@@ -22,9 +22,3 @@ export function areaPath(points: ChartPoint[], baseline: number): string {
   const middle = points.map((point) => `L${at(point)}`).join(' ')
   return `M${first} ${baseline} ${middle} L${last} ${baseline} Z`
 }
-
-/** Maps a value onto a 0..extent axis, inverted for y so 0 sits at the bottom. */
-export function scale(value: number, max: number, extent: number, invert = false): number {
-  const ratio = max > 0 ? value / max : 0
-  return invert ? extent - ratio * extent : ratio * extent
-}
