@@ -221,7 +221,8 @@ export function failedRun(plan: Plan): Step {
 
 function datasetGlance(plan: Plan): Step {
   let id = plan.turn.page?.['page document id'] || openId(plan, 'datasets')
-  const lead = id ? '' : 'This is the newest dataset of your groups.\n\n'
+  // The node lists no datasets without a word to search for, so the answer says what it looked for.
+  const lead = id ? '' : 'No dataset is open, so this is the newest one a search for "data" finds in your groups.\n\n'
   if (!id) {
     const groups = plan.groups('')
     if (!Array.isArray(groups)) return groups
