@@ -2,6 +2,7 @@ import * as VueRuntime from 'vue'
 import { defineComponent, h, ref } from 'vue'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { compileClientComponent, content, element, flush, moduleDefault, mountApp, typeValue } from '@/test/clientRender'
+import * as BucketLimits from '@/lib/bucketLimits'
 import * as BucketNaming from '@/lib/bucketNaming'
 import * as StorageRules from '@/lib/storageRules'
 import * as Utils from '@/lib/utils'
@@ -29,8 +30,17 @@ const SelectStub = defineComponent({
     ),
 })
 
+// Takes the number of files only; the fields have a test of their own.
+const LimitsStub = defineComponent({
+  props: { modelValue: { type: Object, required: true } },
+  emits: ['update:modelValue'],
+  setup: (props, { emit }) => () =>
+    h('input', { 'aria-label': 'Files', value: props.modelValue.files, onInput: (event: { target: { value: string } }) => emit('update:modelValue', { ...props.modelValue, files: event.target.value }) }),
+})
+
 const Dialog = compileClientComponent(new URL('./NewBucketsDialog.vue', import.meta.url), {
   vue: VueRuntime,
+  '@/components/storage/BucketLimitFields.vue': moduleDefault(LimitsStub),
   '@/components/ui/Button.vue': moduleDefault(ButtonStub),
   '@/components/ui/Dialog.vue': moduleDefault(Slot),
   '@/components/ui/DialogClose.vue': moduleDefault(Slot),
@@ -44,6 +54,7 @@ const Dialog = compileClientComponent(new URL('./NewBucketsDialog.vue', import.m
   '@/components/ui/Select.vue': moduleDefault(SelectStub),
   '@/composables/useAruna': { useAruna: () => ({ putGroupRouting, sessionEpoch: ref(0) }) },
   '@/lib/connectivity': { OFFLINE_WRITE_HINT: 'offline', useConnectivity: () => ({ writesDisabled: ref(false) }) },
+  '@/lib/bucketLimits': BucketLimits,
   '@/lib/bucketNaming': BucketNaming,
   '@/lib/storageRules': StorageRules,
   '@/lib/utils': Utils,
@@ -89,14 +100,49 @@ describe('NewBucketsDialog', () => {
     await typeValue(field(root, 'S3 bucket template'), 'lab-{group}-{bucket}')
     expect(content(root)).toContain('After saving: new bucket samples → lab-spire-samples')
     await submit(root)
-    expect(putGroupRouting).toHaveBeenCalledWith('g1', { backend_id: 's1' }, undefined, 'lab-{group}-{bucket}')
+    expect(putGroupRouting).toHaveBeenCalledWith('g1', { backend_id: 's1' }, undefined, 'lab-{group}-{bucket}', undefined, undefined)
   })
 
   it('clears the template when one shared bucket is saved', async () => {
     const { root } = await mount({ default_target: { backend_id: 's1' }, bucket: 'aruna-spire-default' })
     await typeValue(field(root, 'Shared S3 bucket'), 'aruna-spire-shared')
     await submit(root)
-    expect(putGroupRouting).toHaveBeenCalledWith('g1', { backend_id: 's1' }, 'aruna-spire-shared', '')
+    expect(putGroupRouting).toHaveBeenCalledWith('g1', { backend_id: 's1' }, 'aruna-spire-shared', '', undefined, undefined)
+  })
+
+  it('sends changed limits, clears removed ones and says when the node does not know them', async () => {
+    const routing = { default_target: { backend_id: 's1' }, bucket_template: 'aruna-{bucket}', bucket_limits: { max_objects: 100, max_bytes: 5e12 } }
+    const { root } = await mount(routing)
+    expect(field(root, 'Files').props.value).toBe('100')
+    await typeValue(field(root, 'Files'), '0')
+    expect(save(root).props.disabled).toBe(true)
+    await typeValue(field(root, 'Files'), '200')
+    putGroupRouting.mockResolvedValue({})
+    await submit(root)
+    // The size was not touched, so its exact bytes stay.
+    expect(putGroupRouting).toHaveBeenLastCalledWith('g1', { backend_id: 's1' }, undefined, 'aruna-{bucket}', undefined, { max_objects: 200, max_bytes: 5e12 })
+    expect(content(root)).toContain('this node cannot limit S3 buckets yet')
+
+    const removed = await mount({ ...routing, bucket_limits: { max_objects: 100 } })
+    await typeValue(field(removed.root, 'Files'), '')
+    await submit(removed.root)
+    expect(putGroupRouting).toHaveBeenLastCalledWith('g1', { backend_id: 's1' }, undefined, 'aruna-{bucket}', undefined, {})
+
+    const shared = await mount(routing)
+    await typeValue(field(shared.root, 'Shared S3 bucket'), 'aruna-spire-shared')
+    await (field(shared.root, 'Shared S3 bucket').props.onFocus as () => void)()
+    await flush()
+    await submit(shared.root)
+    expect(putGroupRouting).toHaveBeenLastCalledWith('g1', { backend_id: 's1' }, 'aruna-spire-shared', '', undefined, {})
+  })
+
+  it('sends the limits along to another storage', async () => {
+    const other = { ...SPIRE, backend_id: 's2', name: 'archive' }
+    const { root } = await mount({ default_target: { backend_id: 's1' }, bucket_template: 'aruna-{bucket}', bucket_limits: { max_objects: 100 } }, [SPIRE, other])
+    await typeValue(field(root, 'Storage'), 's2')
+    putGroupRouting.mockResolvedValue({ bucket_limits: { max_objects: 100 } })
+    await submit(root)
+    expect(putGroupRouting).toHaveBeenLastCalledWith('g1', { backend_id: 's2' }, undefined, 'aruna-{bucket}', undefined, { max_objects: 100 })
   })
 
   it('sends new buckets back to Aruna storage', async () => {

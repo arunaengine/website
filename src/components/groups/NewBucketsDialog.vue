@@ -3,6 +3,7 @@
 // or one S3 bucket per bucket from a template. Existing buckets stay where they are.
 import { HardDrive } from '@lucide/vue'
 import { computed, ref, useId, watch } from 'vue'
+import BucketLimitFields from '@/components/storage/BucketLimitFields.vue'
 import Button from '@/components/ui/Button.vue'
 import Dialog from '@/components/ui/Dialog.vue'
 import DialogClose from '@/components/ui/DialogClose.vue'
@@ -17,6 +18,7 @@ import Select from '@/components/ui/Select.vue'
 import { useAruna } from '@/composables/useAruna'
 import { OFFLINE_WRITE_HINT, useConnectivity } from '@/lib/connectivity'
 import type { BackendImport, GroupBackendResponse, GroupRoutingResponse } from '@/lib/api'
+import { draftOf, draftProblem, limitsOf, sameLimits } from '@/lib/bucketLimits'
 import { fillTemplate, templateProblem } from '@/lib/bucketNaming'
 import { canRoute, defaultBucket, defaultConflict, splitsBuckets, suggestBucket } from '@/lib/storageRules'
 import { errorMessage } from '@/lib/utils'
@@ -39,6 +41,7 @@ const store = ref('')
 const mode = ref<'own' | 'shared'>('shared')
 const template = ref('')
 const shared = ref('')
+const limits = ref(draftOf(null))
 const saving = ref(false)
 const submitError = ref<string | null>(null)
 let initial = ''
@@ -54,10 +57,10 @@ const backend = computed(() => props.backends.find((entry) => entry.backend_id =
 const splits = computed(() => Boolean(backend.value && splitsBuckets(backend.value)))
 const problem = computed(() => {
   if (!backend.value || !splits.value) return null
-  if (mode.value === 'own') return templateProblem(template.value, props.groupName)
+  if (mode.value === 'own') return templateProblem(template.value, props.groupName) ?? draftProblem(limits.value)
   return defaultConflict(backend.value, props.links, shared.value.trim())
 })
-const draft = computed(() => JSON.stringify([store.value, splits.value ? mode.value : '', template.value.trim(), shared.value.trim()]))
+const draft = computed(() => JSON.stringify([store.value, splits.value ? mode.value : '', template.value.trim(), shared.value.trim(), limits.value]))
 const same = computed(() => draft.value === initial)
 const destination = computed(() => {
   if (!backend.value) return 'Aruna storage'
@@ -74,6 +77,7 @@ watch(
     const chosen = backend.value
     mode.value = routing?.bucket_template ? 'own' : 'shared'
     template.value = routing?.bucket_template ?? suggestBucket(props.groupName).replace(/-default$/, '-{bucket}')
+    limits.value = draftOf(routing?.bucket_limits)
     shared.value = routing?.bucket ?? (chosen ? defaultBucket(chosen) : null) ?? suggestBucket(props.groupName)
     submitError.value = null
     initial = draft.value
@@ -98,10 +102,21 @@ async function save() {
   const epoch = sessionEpoch.value
   try {
     const chosen = backend.value
+    // Each storage keeps limits of its own; those of another one are not known here.
+    const known = chosen?.backend_id === props.routing?.default_target?.backend_id
+    const stored = known ? props.routing?.bucket_limits : null
     if (!chosen) await putGroupRouting(props.groupId, null)
     else if (!splits.value) await putGroupRouting(props.groupId, { backend_id: chosen.backend_id })
-    else if (mode.value === 'own') await putGroupRouting(props.groupId, { backend_id: chosen.backend_id }, undefined, template.value.trim())
-    else await putGroupRouting(props.groupId, { backend_id: chosen.backend_id }, shared.value.trim(), '')
+    else if (mode.value === 'own') {
+      const wanted = limitsOf(limits.value, stored)
+      // Limits left as they were are not sent; an empty object removes them.
+      const answer = await putGroupRouting(props.groupId, { backend_id: chosen.backend_id }, undefined, template.value.trim(), undefined, known && sameLimits(wanted, stored) ? undefined : (wanted ?? {}))
+      if (wanted && epoch === sessionEpoch.value && !sameLimits(answer.bucket_limits, wanted)) {
+        emit('saved')
+        submitError.value = 'The storage is saved, but this node cannot limit S3 buckets yet.'
+        return
+      }
+    } else await putGroupRouting(props.groupId, { backend_id: chosen.backend_id }, shared.value.trim(), '', undefined, known && !stored ? undefined : {})
     if (epoch !== sessionEpoch.value) return
     emit('saved')
     emit('update:open', false)
@@ -141,14 +156,19 @@ function optionClass(value: 'own' | 'shared') {
                 v-model="template"
                 class="mt-2 font-mono"
                 aria-label="S3 bucket template"
-                :invalid="mode === 'own' && problem ? 'error' : undefined"
+                :invalid="mode === 'own' && templateProblem(template, groupName) ? 'error' : undefined"
                 @focus="mode = 'own'"
               />
               <p class="mt-1 text-xs text-muted-foreground">
                 <span class="font-mono">{bucket}</span> is the bucket name, <span class="font-mono">{group}</span> the group.
                 Files keep their names.
               </p>
-              <p v-if="mode === 'own' && problem" class="mt-1 text-xs text-destructive">{{ problem }}</p>
+              <p v-if="mode === 'own' && templateProblem(template, groupName)" class="mt-1 text-xs text-destructive">{{ templateProblem(template, groupName) }}</p>
+              <template v-if="mode === 'own'">
+                <p class="mb-1 mt-3 text-xs font-medium">Limit of each S3 bucket</p>
+                <BucketLimitFields v-model="limits" />
+                <p class="mt-1 text-xs text-muted-foreground">At a limit, Aruna opens the next S3 bucket for new files.</p>
+              </template>
             </div>
           </label>
           <label :class="optionClass('shared')">
