@@ -227,6 +227,7 @@ onUnmounted(() => listening?.removeEventListener('scroll', measure))
               :sources="message.sources"
               :size="props.size"
               :has-card="shownCards(message).length > 0"
+              :writing="message.id === writing"
             />
             <QuestionCard v-for="question in questions(message)" :key="question.id" :view="question.view" :call-id="question.id" />
             <ToolCallDrawer
