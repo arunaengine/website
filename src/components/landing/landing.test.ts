@@ -5,6 +5,8 @@ import { describe, expect, it, vi } from 'vitest'
 import LandingView from '@/views/LandingView.vue'
 import HeroMap from './HeroMap.vue'
 import LandingHeader from './LandingHeader.vue'
+import PortalNodes from './PortalNodes.vue'
+import PortalSearch from './PortalSearch.vue'
 import PortalShowcase from './PortalShowcase.vue'
 
 const ALLOWED = new Set([
@@ -108,5 +110,18 @@ describe('landing page', () => {
     expect(tabs.map((match) => match[1])).toEqual(panels.map((match) => match[1]))
     expect(panels.filter((match) => !match[2]).map((match) => match[1])).toEqual(['pv-ds'])
     expect(tabs.filter((match) => match[2] === 'true').map((match) => match[1])).toEqual(['pv-ds'])
+  })
+
+  it('lists every hit of the example search', async () => {
+    const markup = await render(PortalSearch)
+    const count = Number(/Results <small>(\d+)<\/small>/.exec(markup)![1])
+
+    expect(count).toBeGreaterThan(5)
+    expect(markup.match(/>(Public|Your groups|Sharing)</g)).toHaveLength(count)
+    expect(markup).toMatch(new RegExp(`<button[^>]*>View all ${count}</button>`))
+  })
+
+  it('has the switch of the fish facility on while its node is online', async () => {
+    expect(await render(PortalNodes)).toMatch(/<button aria-checked="true"[^>]*role="switch"[^>]*>.*?Fish facility online/)
   })
 })
