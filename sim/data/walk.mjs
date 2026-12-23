@@ -125,8 +125,7 @@ async function createSync(session, source, target) {
   const { page } = session
   await page.goto(`${base}/app/buckets/${source.name}/storage?node=${nodeIds[source.node]}&group=${source.group}&tab=transfers`)
   await session.settle()
-  // The top bar has its own Add menu; the transfers tab's one comes last.
-  await page.getByRole('button', { name: /^Add$/ }).last().click()
+  await page.getByRole('button', { name: 'Add transfer' }).click()
   await page.getByRole('menuitem', { name: /Sync between nodes/ }).click()
   const dialog = page.getByRole('dialog')
   // A bucket of another node is followed from the connected node, which then is the fixed target.
@@ -180,13 +179,13 @@ async function importCrate(session, bucket, groupName) {
   const dialog = page.getByRole('dialog')
   await dialog.getByText('RO-Crate archive', { exact: true }).click()
   await dialog.locator('input[type=file]').setInputFiles({ name: 'walk-export.zip', mimeType: 'application/zip', buffer: session.archive })
-  await dialog.locator('p:visible', { hasText: `Group${groupName}` }).first().waitFor()
+  await dialog.locator('p:visible', { hasText: `Group: ${groupName}` }).first().waitFor()
   // The bucket used last may stand there already.
   const change = dialog.getByRole('group', { name: 'Target bucket' }).getByRole('button', { name: 'Change' })
   await session.settle()
   if (await change.isVisible()) await change.click()
   await choose(dialog, page, 'Target bucket', bucket.name)
-  await dialog.getByRole('textbox', { name: 'Bucket folder' }).fill('imported/')
+  await dialog.getByRole('textbox', { name: 'Files folder' }).fill('imported/')
   await dialog.locator('input[placeholder="datasets/my-dataset"]:visible').fill(`datasets/walk-import-${Date.now().toString(36)}`)
   await dialog.getByRole('button', { name: /Import/ }).click()
   await dialog.getByRole('link', { name: /Open dataset/ }).waitFor({ timeout: 20_000 })
