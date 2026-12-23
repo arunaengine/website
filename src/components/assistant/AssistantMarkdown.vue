@@ -1,17 +1,22 @@
 <script setup lang="ts">
-import { computed, ref, useId, watch } from 'vue'
+import { computed, defineAsyncComponent, ref, useId, watch } from 'vue'
 import MarkdownIt from 'markdown-it'
 import { citations, type MessageSource } from '@/lib/assistant/citations'
 import { objectLinks } from '@/lib/assistant/objectLinks'
+import { diagramUrl, drawDiagram } from '@/lib/assistant/diagram'
 import { blockLanguage } from '@/lib/codeLanguage'
 import { useTheme } from '@/composables/useTheme'
 import { usePageContext } from '@/composables/usePageContext'
 import { useAssistantObject } from '@/composables/useAssistantObject'
 import { ChevronDown, ChevronUp } from '@lucide/vue'
 
+// Only an answer with a diagram loads its card.
+const DiagramCard = defineAsyncComponent(() => import('@/components/assistant/cards/DiagramCard.vue'))
+
 const props = withDefaults(defineProps<{
   text: string
   imageSources?: Record<string, string>
+  /** Set by a notebook, which draws its diagrams as plain figures; in the chat each one is a card. */
   mermaid?: boolean
   size?: 'compact' | 'full'
   /** True when the message already shows a card, so long prose folds away. */
@@ -64,7 +69,7 @@ const renderFence = md.renderer.rules.fence
 md.renderer.rules.fence = (tokens, idx, options, env, self) => {
   const token = tokens[idx]!
   const diagram = props.mermaid && token.info.trim() === 'mermaid' ? diagrams.value[token.content] : undefined
-  if (diagram?.url) return `<figure class="my-3 overflow-auto"><img src="${diagram.url}" alt="Mermaid diagram" /></figure>`
+  if (diagram?.url) return `<figure class="my-3"><img src="${diagram.url}" alt="Mermaid diagram" style="max-width:100%;height:auto" /></figure>`
   const error = diagram?.error ? `<p role="alert">${md.utils.escapeHtml(diagram.error)}</p>` : ''
   const language = blockLanguage(token.info)
   const code = highlighted.value[blockKey(language, token.content)]
@@ -107,35 +112,42 @@ watch([diagramSources, isDark], async ([sources, dark], _previous, onCleanup) =>
   onCleanup(() => { active = false })
   diagrams.value = {}
   if (!sources.length) return
-  try {
-    const { default: mermaid } = await import('mermaid')
-    if (!active) return
-    mermaid.initialize({ startOnLoad: false, securityLevel: 'strict', suppressErrorRendering: true, theme: dark ? 'dark' : 'default', fontFamily: 'system-ui, sans-serif', flowchart: { htmlLabels: false } })
-    for (const [index, source] of sources.entries()) {
-      try {
-        const { svg } = await mermaid.render(`${refId}-diagram-${index}`, source)
-        if (!active) return
-        diagrams.value[source] = { url: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}` }
-      } catch {
-        if (active) diagrams.value[source] = { error: 'Could not render this Mermaid diagram. Check its syntax below.' }
-      }
+  for (const [index, source] of sources.entries()) {
+    try {
+      const { svg } = await drawDiagram(`${refId}-diagram-${index}`, source, dark)
+      if (!active) return
+      diagrams.value[source] = { url: diagramUrl(svg) }
+    } catch {
+      if (active) diagrams.value[source] = { error: 'Could not render this Mermaid diagram. Check its syntax below.' }
     }
-  } catch {
-    if (active) diagrams.value = Object.fromEntries(sources.map((source) => [source, { error: 'The diagram renderer could not be loaded.' }]))
   }
 }, { immediate: true })
 
 // The bucket the reader has open lets a bare file name in the answer link too.
 const { currentPage } = usePageContext()
-const html = computed(() => md.render(props.text, {
-  bucket: currentPage()?.details.bucket ?? '',
-  refId,
-  sources: props.sources,
-}))
+type Part = { html: string } | { diagram: string; open: boolean }
+// The answer as stretches of prose with its diagrams between them, each of which is a card of its own.
+const parts = computed<Part[]>(() => {
+  const env = { bucket: currentPage()?.details.bucket ?? '', refId, sources: props.sources }
+  const tokens = md.parse(props.text, env)
+  const list: Part[] = []
+  let from = 0
+  const prose = (to: number) => { if (to > from) list.push({ html: md.renderer.render(tokens.slice(from, to), md.options, env) }) }
+  tokens.forEach((token, index) => {
+    if (props.mermaid || token.type !== 'fence' || token.level > 0 || token.info.trim() !== 'mermaid') return
+    prose(index)
+    from = index + 1
+    // The closing line is missing while the diagram is still being written.
+    const last = props.text.split('\n')[(token.map?.[1] ?? 1) - 1] ?? ''
+    list.push({ diagram: token.content, open: !last.trim().startsWith(token.markup) || token.map![1] - token.map![0] < 2 })
+  })
+  prose(tokens.length)
+  return list
+})
 
 const { follow } = useAssistantObject()
 const expanded = ref(false)
-const foldable = computed(() => props.hasCard && props.text.length > FOLD_ABOVE_CHARS)
+const foldable = computed(() => props.hasCard && props.text.length > FOLD_ABOVE_CHARS && !parts.value.some((part) => 'diagram' in part))
 
 // The copy control lives in rendered Markdown, so the block reads its code back
 // out of the DOM instead of holding a second copy of it.
@@ -176,12 +188,16 @@ function onClick(event: MouseEvent) {
 
 <template>
   <div class="min-w-0" @click="onClick">
-    <!-- eslint-disable-next-line vue/no-v-html -- markdown-it output, raw HTML disabled -->
-    <div
-      class="assistant-markdown min-w-0 max-w-full break-words px-1 leading-relaxed text-foreground"
-      :class="[size === 'full' ? 'text-sm' : 'text-xs', foldable && !expanded ? 'assistant-fold' : '']"
-      v-html="html"
-    />
+    <template v-for="(part, index) in parts" :key="index">
+      <DiagramCard v-if="'diagram' in part" :source="part.diagram" :open="part.open" class="my-3" />
+      <!-- eslint-disable-next-line vue/no-v-html -- markdown-it output, raw HTML disabled -->
+      <div
+        v-else
+        class="assistant-markdown min-w-0 max-w-full break-words px-1 leading-relaxed text-foreground"
+        :class="[size === 'full' ? 'text-sm' : 'text-xs', foldable && !expanded ? 'assistant-fold' : '']"
+        v-html="part.html"
+      />
+    </template>
     <button
       v-if="foldable"
       type="button"
