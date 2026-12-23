@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { ChevronDown, CircleCheck, Clock, Cloud, FileBraces, FlaskConical, Fish, Globe, Microscope, Network, Tag, TestTubes, Workflow } from '@lucide/vue'
+import { CircleCheck, CircleDashed, Cloud, FileJson2, FlaskConical, Fish, Globe, LoaderCircle, Microscope, Network, Tag, TestTubes, Workflow } from '@lucide/vue'
+import IconTile from '@/components/ui/IconTile.vue'
+import ShareBar, { type Share } from '@/components/ui/ShareBar.vue'
 import { createTimers, phoneScreen, reducedMotion } from '@/lib/landing/timers'
 
 const props = defineProps<{ play: number }>()
@@ -17,33 +19,42 @@ const LINKS: [number, number, boolean?][] = [[0, 1], [1, 2], [0, 3], [3, 4], [4,
 // The links of the fish facility, which goes offline in this view.
 const PILOT = [0, 1, 5, 6]
 const EDITS = [
-  { icon: FileBraces, text: 'Fish sheet: 6 crosses added' },
+  { icon: FileJson2, text: 'Fish sheet: 6 crosses added' },
   { icon: Tag, text: 'Fish ZH-12-07: status changed from breeding to retired' },
   { icon: Workflow, text: 'Run record of the genotyping check' },
 ]
 
-type Status = { pill: 'off' | 'wait' | 'ok'; text: string } | null
+type Status = { pill: 'off' | 'busy' | 'done'; text: string } | null
+const PILL_ICONS = { off: CircleDashed, busy: LoaderCircle, done: CircleCheck }
 
 const phone = ref(false)
+const beside = ref(false)
 const offline = ref(false)
 const highlight = ref(false)
 const editsShown = ref(false)
 const merged = ref(false)
-// Parts of the edits box shown so far: the disclosure line first, then one edit per step.
-const kept = ref(EDITS.length + 1)
+// The edits shown so far, one more per step.
+const kept = ref(EDITS.length)
 const status = ref<Status>(null)
 const timers = createTimers()
 let generation = 0
 let touched = false
 let run = 0
 
-// Phones spread the rows so the map is taller, and give edge labels more room.
-const points = computed(() => NODES.map((node) => ({ ...node, y: phone.value ? Math.round(40 + (node.y - 48) * 1.6) : node.y })))
-const viewBox = computed(() => (phone.value ? '14 -40 672 386' : '70 -6 560 224'))
+// Phones and the map beside the list spread the rows so the map is taller; phones also draw the nodes
+// larger and give edge labels more room.
+const spread = computed(() => (phone.value ? 1.6 : beside.value ? 2 : 1))
+const points = computed(() => NODES.map((node) => ({ ...node, y: Math.round(48 + (node.y - 48) * spread.value) })))
+const viewBox = computed(() => (phone.value ? '14 -34 672 386' : beside.value ? '70 -16 560 368' : '70 -6 560 224'))
+const pin = computed(() => (phone.value ? { r: 28, icon: 26, mark: 18 } : { r: 17, icon: 16, mark: 11 }))
+
+// One part per node of this realm, gray while the node is away.
+const shares = computed<Share[]>(() =>
+  NODES.filter((node) => !node.realm).map((node, index) => ({ label: node.id, value: 1, tone: index === 1 && offline.value ? 'muted' : 'ok' })))
 
 // Top-row labels sit above their node and bottom-row labels below, so no line runs through them.
 function labelY(y: number): number {
-  return y < 120 ? y - 21 : y + (phone.value ? 40 : 29)
+  return y < 48 + 60 * spread.value ? y - pin.value.r - 8 : y + pin.value.r + (phone.value ? 30 : 18)
 }
 
 // The fish facility goes offline, keeps its edits and merges them on return.
@@ -64,10 +75,10 @@ async function setOffline(off: boolean) {
     }
     return
   }
-  status.value = { pill: 'wait', text: 'Merging 3 edits' }
+  status.value = { pill: 'busy', text: 'Merging 3 edits' }
   await timers.wait(reducedMotion() ? 0 : 1200)
   if (mine !== generation) return
-  status.value = { pill: 'ok', text: 'Edits merged' }
+  status.value = { pill: 'done', text: 'Edits merged' }
   merged.value = true
   await timers.wait(2400)
   if (mine === generation) highlight.value = false
@@ -94,10 +105,11 @@ async function play() {
 
 onMounted(() => {
   phone.value = phoneScreen()
+  beside.value = window.matchMedia('(min-width: 1101px)').matches
   if (!reducedMotion()) return
   editsShown.value = true
   merged.value = true
-  status.value = { pill: 'ok', text: 'Edits merged' }
+  status.value = { pill: 'done', text: 'Edits merged' }
 })
 
 watch(
@@ -115,15 +127,15 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="pv-one">
-    <figure aria-live="polite" class="card status">
-      <div class="card-h">
-        <span><Network />Node map</span>
-        <button :aria-checked="offline" class="switch" role="switch" type="button" @click="toggle">
-          <span class="knob"></span><span class="sw-l">{{ offline ? 'Fish facility offline' : 'Fish facility online' }}</span>
-        </button>
-        <small><Clock />Updated 14:32</small>
-      </div>
+  <figure aria-live="polite" class="card status">
+    <div class="card-h">
+      <IconTile :icon="Network" size="xs" /><h4>Node map</h4>
+      <button :aria-checked="offline" class="tb switch" role="switch" type="button" @click="toggle">
+        <span class="knob"></span>{{ offline ? 'Fish facility offline' : 'Fish facility online' }}
+      </button>
+      <small>Updated 14:32</small>
+    </div>
+    <div class="map-ground graph-ground">
       <svg aria-label="Five connected nodes and one connected realm" class="map" role="img" :viewBox="viewBox">
         <line
           v-for="([a, b, far], index) in LINKS"
@@ -135,30 +147,34 @@ onBeforeUnmount(() => {
           :y1="points[a]!.y"
           :y2="points[b]!.y"
         />
-        <g v-for="(node, index) in points" :key="node.id" class="nd" :class="{ realm: node.realm, sel: index === 1, down: index === 1 && offline }">
-          <circle v-if="index === 1" class="h" :cx="node.x" :cy="node.y" r="19" />
-          <circle class="r" :cx="node.x" :cy="node.y" r="13" />
-          <circle class="c" :cx="node.x" :cy="node.y" r="5" />
+        <g v-for="(node, index) in points" :key="node.id" class="nd" :class="{ realm: node.realm, sel: index === 1 && highlight, down: index === 1 && offline }">
+          <circle class="r" :cx="node.x" :cy="node.y" :r="pin.r" />
+          <component :is="node.icon" :size="pin.icon" :x="node.x - pin.icon / 2" :y="node.y - pin.icon / 2" />
+          <template v-if="!node.realm && !(index === 1 && offline)">
+            <circle class="b" :cx="node.x + pin.r * 0.75" :cy="node.y + pin.r * 0.75" :r="pin.mark * 0.62" />
+            <CircleCheck class="ok" :size="pin.mark" :x="node.x + pin.r * 0.75 - pin.mark / 2" :y="node.y + pin.r * 0.75 - pin.mark / 2" />
+          </template>
           <text :x="node.x" :y="labelY(node.y)">{{ node.id }}</text>
         </g>
       </svg>
+    </div>
+    <div class="status-b">
+      <div class="online">
+        <p><b class="type-number">{{ offline ? 4 : 5 }}/5</b> nodes online</p>
+        <ShareBar :parts="shares" />
+      </div>
       <ul class="nodes">
         <li v-for="(node, index) in NODES" :key="node.id" :class="{ hl: index === 1 && highlight }">
-          <span class="tile"><component :is="node.icon" /></span>
-          <b :class="{ nm: node.realm }">{{ node.id }}</b>
-          <span class="org">{{ node.org }}</span>
-          <span class="st">
-            <span v-if="node.realm" class="pill">Connected</span>
-            <span v-else-if="index === 1 && status" class="pill" :class="status.pill">{{ status.text }}</span>
-            <CircleCheck v-else class="ok" />
-          </span>
+          <IconTile :icon="node.icon" size="sm" />
+          <span class="nm"><b>{{ node.id }}</b><small>{{ node.org }}</small></span>
+          <span v-if="index === 1 && status" class="pill" :class="status.pill"><component :is="PILL_ICONS[status.pill]" />{{ status.text }}</span>
+          <span v-else class="pill" :class="{ done: !node.realm }"><CircleCheck />{{ node.realm ? 'Connected' : 'Online' }}</span>
         </li>
       </ul>
-      <div class="edits" :class="{ merged }" :hidden="!editsShown">
+      <div class="edits surface-guide border" :hidden="!editsShown">
         <b>{{ merged ? '3 edits merged into the realm' : 'Edits made offline on fish-lab' }}</b>
-        <span v-show="kept > 0" class="disc sm"><ChevronDown />View the 3 edits</span>
-        <span v-for="(edit, index) in EDITS" v-show="index < kept" :key="edit.text"><component :is="edit.icon" /><em>{{ edit.text }}</em></span>
+        <span v-for="(edit, index) in EDITS" v-show="index < kept" :key="edit.text"><component :is="edit.icon" />{{ edit.text }}</span>
       </div>
-    </figure>
-  </div>
+    </div>
+  </figure>
 </template>

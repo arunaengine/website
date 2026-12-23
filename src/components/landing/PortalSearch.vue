@@ -1,19 +1,20 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { ChevronDown, Copy, File, FileBraces, Globe, KeyRound, Link, Lock, Search, Share2, ShieldCheck, Users, Workflow } from '@lucide/vue'
+import { ChevronDown, Copy, Dna, FileJson2, KeyRound, Link, Lock, Search, Share2, Workflow } from '@lucide/vue'
+import IconTile from '@/components/ui/IconTile.vue'
 import { createTimers, reducedMotion } from '@/lib/landing/timers'
 
 const props = defineProps<{ play: number }>()
 
 type Role = 'member' | 'guest'
 const ITEMS = [
-  { kind: FileBraces, name: 'Heart development in zebrafish line ZH-12', meta: 'Dataset of Zebrafish heart network on imaging', open: false },
+  { kind: FileJson2, name: 'Heart development in zebrafish line ZH-12', meta: 'Dataset of Zebrafish heart network on imaging', open: false, shared: true },
   { kind: Workflow, name: 'Cellpose segmentation of zebrafish line ZH-12', meta: 'Run of cellpose 3.1.1 on imaging', open: false },
-  { kind: File, name: 'ZH-12_P01.cram', meta: 'File in tokyo-sequencing/ZH-12_P01-P12', open: false },
-  { kind: FileBraces, name: 'Zebrafish fin regeneration, light-sheet atlas', meta: 'Dataset on imaging, CC BY 4.0', open: true },
-  { kind: FileBraces, name: 'Zebrafish reference panel 2026, 96 genomes', meta: 'Dataset on genomics, CC BY 4.0', open: true },
-  { kind: FileBraces, name: 'Line ZH-14 crosses and genotypes', meta: 'Dataset of Zebrafish heart network on fish-lab', open: false },
-  { kind: FileBraces, name: 'Zebrafish larval brain activity imaging', meta: 'Dataset on imaging, CC BY 4.0', open: true },
+  { kind: Dna, name: 'ZH-12_P01.cram', meta: 'File in tokyo-sequencing/ZH-12_P01-P12', open: false },
+  { kind: FileJson2, name: 'Zebrafish fin regeneration, light-sheet atlas', meta: 'Dataset on imaging, CC BY 4.0', open: true },
+  { kind: FileJson2, name: 'Zebrafish reference panel 2026, 96 genomes', meta: 'Dataset on genomics, CC BY 4.0', open: true },
+  { kind: FileJson2, name: 'Line ZH-14 crosses and genotypes', meta: 'Dataset of Zebrafish heart network on fish-lab', open: false },
+  { kind: FileJson2, name: 'Zebrafish larval brain activity imaging', meta: 'Dataset on imaging, CC BY 4.0', open: true },
 ]
 const ROLES: { role: Role; label: string }[] = [
   { role: 'member', label: 'As a member' },
@@ -39,10 +40,6 @@ const hits = computed(() => {
     return { ...item, parts }
   })
 })
-
-function more(count: number): string {
-  return `Show ${count} more result${count > 1 ? 's' : ''}`
-}
 
 function step(event: KeyboardEvent) {
   const forward = event.key === 'ArrowRight'
@@ -87,39 +84,38 @@ onBeforeUnmount(() => {
     <div class="fs-a">
       <h3>Search the realm</h3>
       <p>One search covers the connected nodes and shows only what your permissions allow. SPARQL answers deeper questions.</p>
-      <figure class="win search">
-        <div class="d-h"><span><Search />Connected nodes</span><small>5 nodes, 1 realm</small></div>
-        <div aria-label="Search as" class="seg" role="radiogroup" @keydown="step">
-          <button
-            v-for="(item, index) in ROLES"
-            :key="item.role"
-            :ref="(el) => (roleButtons[index] = el as HTMLButtonElement | null)"
-            :aria-checked="role === item.role"
-            role="radio"
-            type="button"
-            @click="role = item.role"
-          >{{ item.label }}</button>
-        </div>
-        <div class="sbox">
+      <figure class="card search">
+        <div class="sec-h"><IconTile :icon="Search" size="xs" /><h4>Connected nodes</h4><small>5 nodes, 1 realm</small></div>
+        <label class="field">
           <Search />
           <input ref="input" v-model="query" aria-label="Search the realm" autocomplete="off" placeholder="Search the realm" type="search" /><kbd>Ctrl K</kbd>
-        </div>
-        <div class="tabs">
-          <button :class="{ on: !sparql }" type="button" @click="sparql = false">Results <span>{{ hits.length }}</span></button>
-          <button :class="{ on: sparql }" type="button" @click="sparql = true">SPARQL</button>
+        </label>
+        <div class="find-row">
+          <div class="vtabs">
+            <button :class="{ on: !sparql }" type="button" @click="sparql = false">Results <small>{{ hits.length }}</small></button>
+            <button :class="{ on: sparql }" type="button" @click="sparql = true">SPARQL</button>
+          </div>
+          <div aria-label="Search as" class="seg" role="radiogroup" @keydown="step">
+            <button
+              v-for="(item, index) in ROLES"
+              :key="item.role"
+              :ref="(el) => (roleButtons[index] = el as HTMLButtonElement | null)"
+              :aria-checked="role === item.role"
+              role="radio"
+              type="button"
+              @click="role = item.role"
+            >{{ item.label }}</button>
+          </div>
         </div>
         <ul class="res" :hidden="sparql">
           <template v-if="hits.length">
-            <li v-for="(hit, index) in hits.slice(0, 5)" :key="hit.name">
-              <span class="tile"><component :is="hit.kind" /></span>
-              <div>
-                <b>{{ hit.parts[0] }}<mark v-if="hit.parts[1]">{{ hit.parts[1] }}</mark>{{ hit.parts[2] }}</b><small>{{ hit.meta }}</small>
-              </div>
-              <span v-if="index === 0" class="shr"><Share2 />Sharing</span>
-              <span v-else class="vis"><template v-if="hit.open"><Globe />Public</template><template v-else><Users />Your groups</template></span>
+            <li v-for="hit in hits.slice(0, 5)" :key="hit.name" :class="{ 'on surface-chosen': hit.shared }">
+              <IconTile :icon="hit.kind" size="sm" />
+              <span class="nm"><b>{{ hit.parts[0] }}<mark v-if="hit.parts[1]">{{ hit.parts[1] }}</mark>{{ hit.parts[2] }}</b><small>{{ hit.meta }}</small></span>
+              <span v-if="hit.shared" class="chip-q">Sharing</span>
+              <small v-else>{{ hit.open ? 'Public' : 'Your groups' }}</small>
             </li>
-            <li v-if="hits.length > 5" class="more-r">{{ more(hits.length - 5) }}</li>
-            <li v-if="hits.length > 3" class="more-r ph">{{ more(hits.length - 3) }}</li>
+            <li v-if="hits.length > 5" class="link">View all {{ hits.length }}</li>
           </template>
           <li v-else class="none">No results</li>
         </ul>
@@ -134,26 +130,28 @@ onBeforeUnmount(() => {
     <div class="fs-b">
       <h3>Share with a link</h3>
       <p>Links grant read access to chosen folders and never more than your own. Encrypted buckets stay locked.</p>
-      <figure class="card share tied">
-        <div class="d-h"><span><Share2 />Share dataset ZH-12</span></div>
-        <div class="shds">
-          <span class="tile"><FileBraces /></span>
-          <span><b>Heart development in zebrafish line <span class="nw">ZH-12</span></b><small>Selected in search</small></span>
+      <figure class="card share">
+        <div class="f-h"><IconTile :icon="Share2" size="xl" /><div><b>Share dataset ZH-12</b><p>Anyone with the link can open it without an account. It works with your access.</p></div></div>
+        <div class="share-b">
+          <div class="shds">
+            <IconTile :icon="FileJson2" size="sm" />
+            <span class="nm"><b>Heart development in zebrafish line <span class="nw">ZH-12</span></b><small>Selected in search</small></span>
+          </div>
+          <label>Access</label>
+          <div class="seg"><b>Read only</b><span>Download and upload</span><span>Upload only</span></div>
+          <label>Policy</label>
+          <div class="field"><span>Only files in <code>heidelberg-imaging/</code></span></div>
+          <label>Link</label>
+          <div class="lnk">
+            <div class="field"><Link /><code><span class="a">v3.aruna-engine.org/s/</span><span class="b">ZH-12-q7Kx2</span></code></div>
+            <span class="tb main"><Copy />Copy link</span>
+          </div>
+          <p class="disc">Link settings: expiry and password<ChevronDown /></p>
         </div>
-        <p class="d-sub">Anyone with the link can open the dataset and its files without an account. It never grants more than your own access.</p>
-        <label>Access</label>
-        <div class="opts"><b>Read only</b><span>Download and upload</span><span>Upload only</span></div>
-        <label>Policy</label>
-        <div class="field pol"><ShieldCheck /><span>Only files in</span><span class="chips"><code>heidelberg-imaging/</code></span></div>
-        <label>Link</label>
-        <div class="field lnk">
-          <Link /><code><span class="a">v3.aruna-engine.org/s/</span><span class="b">ZH-12-q7Kx2</span></code><span class="cp"><Copy />Copy</span>
-        </div>
-        <p class="disc"><ChevronDown />Link settings: expiry and password</p>
         <div class="keys">
-          <span class="tile"><KeyRound /></span>
-          <span><b>Not in this share: unpublished-lines</b>Encrypted bucket, keys stay with Mei Lin Tan and Jonas Freund</span>
-          <span class="lk"><Lock />Locked</span>
+          <IconTile :icon="KeyRound" size="sm" />
+          <span class="nm"><b>Not in this share: unpublished-lines</b><small>Encrypted bucket, keys stay with Mei Lin Tan and Jonas Freund</small></span>
+          <span class="pill"><Lock />Locked</span>
         </div>
       </figure>
     </div>
