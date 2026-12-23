@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Identity of one run: a tile, its name with its state, and one line on what ran.
 import { computed } from 'vue'
-import { Workflow } from '@lucide/vue'
+import { Wrench } from '@lucide/vue'
 import IconTile from '@/components/ui/IconTile.vue'
 import StatusMark from '@/components/ui/StatusMark.vue'
 import StatusPill from '@/components/ui/StatusPill.vue'
@@ -17,7 +17,7 @@ const label = computed(() => TES_STATE_META[props.state ?? 'UNKNOWN'].label)
 
 <template>
   <div class="flex min-w-0 items-start gap-3">
-    <IconTile :icon="Workflow" />
+    <IconTile :icon="Wrench" size="xl" />
     <div class="min-w-0 flex-1">
       <h2 class="type-section-title break-words">
         {{ title }}
