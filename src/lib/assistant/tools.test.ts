@@ -103,6 +103,16 @@ describe('nodeTools', () => {
     expect(approval.ask).not.toHaveBeenCalled()
     expect(transport.callTool).toHaveBeenCalledOnce()
   })
+
+  it('asks before what takes something away also while the toggle is off', async () => {
+    const transport = source()
+    const approval = gate(false, false)
+    const tools = nodeTools([{ name: 'delete_dataset', annotations: { readOnlyHint: false, destructiveHint: true } }], transport, approval)
+
+    expect(await runTool(tools.delete_dataset, { id: 'd' }, 'call-1')).toEqual({ error: DENIAL_MESSAGE })
+    expect(approval.ask).toHaveBeenCalledWith({ id: 'call-1', name: 'delete_dataset', input: { id: 'd' }, destructive: true }, true)
+    expect(transport.callTool).not.toHaveBeenCalled()
+  })
 })
 
 describe('withoutAutomationWrites', () => {

@@ -102,7 +102,7 @@ const effortChoices = computed(() =>
           <span>Ask before changes</span>
           <Switch :checked="approveWrites" aria-label="Ask before changes" @update:checked="setApproveWrites" />
         </div>
-        <p v-if="!approveWrites" role="status" class="text-xs text-status-warn">Changes run without asking you.</p>
+        <p v-if="!approveWrites" role="status" class="text-xs text-status-warn">Changes run without asking. Deletes still ask.</p>
       </div>
     </template>
   </Popover>

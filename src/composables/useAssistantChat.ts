@@ -192,7 +192,7 @@ export function turnRequest(support: TurnSupport): TurnRequest {
 
 export interface PendingApproval {
   request: ApprovalRequest
-  /** True for a draft delete, which asks whatever the toggle says. */
+  /** True for a delete, which asks whatever the toggle says. */
   always: boolean
   /** Its place among the calls that ask together, such as 2 of 3. */
   place: number

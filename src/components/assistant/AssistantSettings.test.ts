@@ -187,13 +187,13 @@ describe('AssistantSettings', () => {
 
   it('warns only while changes run without asking', async () => {
     const { root } = await mountApp(AssistantSettings)
-    expect(content(root)).not.toContain('Changes run without asking you.')
+    expect(content(root)).not.toContain('Changes run without asking. Deletes still ask.')
     await click(toggle(root, 'Ask before changes'))
     expect(setApproveWrites).toHaveBeenCalledWith(false)
 
     chat.approveWrites.value = false
     await flush()
-    expect(content(root)).toContain('Changes run without asking you.')
+    expect(content(root)).toContain('Changes run without asking. Deletes still ask.')
     chat.approveWrites.value = true
   })
 

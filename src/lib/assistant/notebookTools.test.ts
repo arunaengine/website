@@ -92,18 +92,18 @@ describe('notebookTools', () => {
   })
 
 
-  it.each(WRITES)('%s does not ask while the gate is off', async (name, input) => {
+  it.each(WRITES)('%s asks while the gate is off only when it deletes', async (name, input) => {
     const api = bridge()
     const { gate: value, asked } = gate(true, false)
     expect(await call(notebookTools(api, value), name, input)).not.toHaveProperty('error')
-    expect(asked).toEqual([])
+    expect(asked).toEqual(name === 'remove_notebook_cell' ? [{ name, always: true }] : [])
   })
 
   it.each(WRITES)('%s asks through the toggle while the gate is on', async (name, input) => {
     const api = bridge()
     const { gate: value, asked } = gate(true, true)
     expect(await call(notebookTools(api, value), name, input)).not.toHaveProperty('error')
-    expect(asked).toEqual([{ name, always: false }])
+    expect(asked).toEqual([{ name, always: name === 'remove_notebook_cell' }])
   })
 
   it('does not run a cell the user refused', async () => {

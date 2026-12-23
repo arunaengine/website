@@ -1321,7 +1321,7 @@ export const docsTopics: DocsTopic[] = [
         paragraphs: [
           'Before the assistant changes something, a card above the message box says what will happen: the action with its name, the group, the bucket and its node, the files, and the script or the text it would write. A file or a dataset that would be replaced is compared with what is stored now. Details opens all of it, and the call as it was sent.',
           'Approve runs it and Decline runs nothing. To have it done differently, write what to change into the message box: the call is declined, and the assistant can propose it again with your words. Several changes are asked about one after the other.',
-          'A delete is red and says what is lost. In an open dataset it asks even while Ask before changes is off in the chat settings. Waiting or closing the window never approves anything.',
+          'A delete is red, says what is lost, and asks even while Ask before changes is off in the chat settings. Waiting or closing the window never approves anything.',
           'The answer keeps one line for each change: what was done, your decision, and a link to the result or the reason why it failed.',
         ],
       },

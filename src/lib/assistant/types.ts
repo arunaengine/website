@@ -297,7 +297,7 @@ export interface ApprovalRequest {
 
 /**
  * Asks the user about one tool call. `always` marks a call that is asked about
- * whatever the approval toggle says (a draft delete).
+ * whatever the approval toggle says (a delete).
  */
 export interface ApprovalGate {
   enabled: () => boolean

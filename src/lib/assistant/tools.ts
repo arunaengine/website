@@ -42,8 +42,8 @@ function schemaOf(descriptor: McpToolDescriptor): JSONSchema7 {
 
 /**
  * Builds the AI SDK tool set for one MCP server. Write tools go through the
- * approval gate while the toggle is on; a denial answers the model with the
- * denial result instead of running anything.
+ * approval gate while the toggle is on, and one that takes something away always;
+ * a denial answers the model with the denial result instead of running anything.
  */
 export function nodeTools(
   descriptors: McpToolDescriptor[],
@@ -53,18 +53,19 @@ export function nodeTools(
   const tools: ToolSet = {}
   for (const descriptor of descriptors) {
     const write = isWriteTool(descriptor)
+    const destructive = descriptor.annotations?.destructiveHint === true
     tools[descriptor.name] = dynamicTool({
       description: descriptor.description ?? descriptor.annotations?.title ?? descriptor.name,
       inputSchema: jsonSchema(schemaOf(descriptor)),
       async execute(input, { toolCallId }) {
         const args = (input ?? {}) as Record<string, unknown>
-        if (write && gate.enabled()) {
+        if (write && (destructive || gate.enabled())) {
           const approved = await gate.ask({
             id: toolCallId,
             name: descriptor.name,
             input: args,
-            ...(descriptor.annotations?.destructiveHint === true ? { destructive: true } : {}),
-          }, false)
+            ...(destructive ? { destructive } : {}),
+          }, destructive)
           if (!approved) return denied()
         }
         try {

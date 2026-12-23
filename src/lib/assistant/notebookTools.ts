@@ -79,7 +79,7 @@ function schema<INPUT>(properties: Record<string, unknown>, required: string[] =
 const STRING = { type: 'string' } as const
 
 export function notebookTools(bridge: NotebookBridge, gate: ApprovalGate): ToolSet {
-  /** Runs one write: asks the gate while it is on, then applies it. */
+  /** Runs one write: asks the gate while it is on, and for a delete always, then applies it. */
   async function write(
     name: string,
     toolCallId: string,
@@ -87,8 +87,9 @@ export function notebookTools(bridge: NotebookBridge, gate: ApprovalGate): ToolS
     apply: () => Promise<string | null> | (string | null),
   ) {
     const scope = bridge.scope()
-    if (gate.enabled()) {
-      const approved = await gate.ask({ id: toolCallId, name, input }, false)
+    const deletes = name === 'remove_notebook_cell'
+    if (deletes || gate.enabled()) {
+      const approved = await gate.ask({ id: toolCallId, name, input }, deletes)
       if (!approved) return denied()
     }
     if (scope !== bridge.scope()) return { error: 'The notebook or kernel changed while waiting for approval. Read the notebook and request the action again.' }
