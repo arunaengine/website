@@ -60,6 +60,9 @@ async function act(session, label, name, work) {
 async function open(session, path) {
   await session.page.goto(`${base}${path}`)
   await session.settle()
+  // On a busy machine a page can still load its code after its last request.
+  await session.page.locator('main').getByText('Loading', { exact: true }).first().waitFor({ state: 'hidden' })
+  await session.settle()
 }
 
 const main = (session) => session.page.locator('main')
@@ -227,7 +230,6 @@ async function asWriter(session, label) {
   })
   await act(session, label, `sees the group as ${label === 'member' ? 'Member' : 'Admin'}`, async () => {
     await open(session, `/app/groups/${plant.group}`)
-    await page.getByText('Your role').first().waitFor()
     const header = await page.locator('header, main').first().innerText()
     return header.includes(label === 'member' ? 'Member' : 'Admin') && !header.includes('Viewer')
   })
