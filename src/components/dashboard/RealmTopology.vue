@@ -4,9 +4,9 @@
 // is gray, blue for the node pointed at, dashed while unconfirmed and red once the node did not answer.
 import { computed, ref } from 'vue'
 import { useElementSize } from '@vueuse/core'
-import { CircleCheck, CircleX, Laptop, MapPin } from '@lucide/vue'
+import { CircleCheck, CircleX, Laptop, MapPin, Server } from '@lucide/vue'
 import type { RealmNodeInfo } from '@/lib/api'
-import { mapOrder, nodeName, nodeOnline, roleIcon } from '@/components/nodes/node-display'
+import { mapOrder, nodeName, nodeOnline } from '@/components/nodes/node-display'
 import { THIS_COMPUTER } from '@/composables/useRealmNodes'
 import { GRAPH_GROUND } from '@/lib/graphGround'
 import { spaced } from '@/lib/utils'
@@ -182,7 +182,7 @@ const label = computed(() =>
         <circle :cx="spot.x" :cy="spot.y" :r="RING + 8" fill="none" stroke="var(--mark-royal)" stroke-width="2" :opacity="lit(spot.node.node_id) ? 0.6 : 0" />
         <circle :cx="spot.x" :cy="spot.y" :r="RING" fill="hsl(var(--card))" :stroke="spot.isHub ? 'var(--mark-royal)' : isOffline(spot.node) ? 'var(--mark-failed)' : 'var(--mark-idle)'" :stroke-width="spot.isHub ? 2 : 1.5" />
         <path v-if="importing(spot.node)" :d="arc(spot.x, spot.y)" fill="none" stroke="var(--mark-sky)" stroke-width="2.5" stroke-linecap="round" />
-        <component :is="roleIcon(spot.node)" :x="spot.x - 12" :y="spot.y - 12" :size="24" :color="nodeOnline(spot.node) ? 'var(--tone-neutral)' : 'hsl(var(--muted-foreground))'" />
+        <component :is="spot.node.kind === 'user' ? Laptop : Server" :x="spot.x - 12" :y="spot.y - 12" :size="24" :color="nodeOnline(spot.node) ? 'var(--tone-neutral)' : 'hsl(var(--muted-foreground))'" />
         <template v-if="nodeOnline(spot.node) || isOffline(spot.node)">
           <circle :cx="spot.x + MARK" :cy="spot.y + MARK" r="9" fill="hsl(var(--background))" />
           <component :is="isOffline(spot.node) ? CircleX : CircleCheck" :x="spot.x + MARK - 8" :y="spot.y + MARK - 8" :size="16" :color="isOffline(spot.node) ? 'hsl(var(--status-failed))' : 'hsl(var(--status-ok))'" />

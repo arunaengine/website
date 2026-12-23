@@ -280,7 +280,7 @@ const mapHeight = computed(() => `${220 + (cardNodes.value.length > 3 ? 60 : 0) 
 const hasOwnCard = computed(() => cardNodes.value.some((node) => node.node_id === localPeerId.value))
 const cells = computed(() => 3 + (deviceNodes.value.length ? 1 : 0) + (usageInfo.value && !hasOwnCard.value ? 1 : 0))
 // The bars of the tiles, one part per node in the order of the cards; a node without a report makes a sum a lower bound.
-const presenceShares = computed<Share[]>(() => (cardNodes.value.length > 1 ? cardNodes.value.map((node) => ({ label: nodeName(node), value: 1, tone: nodeOnline(node) ? 'ok' : 'muted', text: nodeOnline(node) ? 'online' : 'not online' })) : []))
+const presenceShares = computed<Share[]>(() => (cardNodes.value.length > 1 ? cardNodes.value.map((node) => ({ label: nodeName(node), value: 1, tone: nodeOnline(node) ? 'ok' : 'muted', text: nodeOnline(node) ? 'Online' : 'Not online' })) : []))
 const stored = computed(() => {
   const reported = cardNodes.value.filter((node) => node.info?.utilization)
   const parts = fixedShares(reported.map((node) => ({ label: nodeName(node), value: node.info!.utilization.storage_bytes_used, text: formatBinary(node.info!.utilization.storage_bytes_used) })))
@@ -346,14 +346,15 @@ function closeNode() {
 
       <!-- On a phone the data on disk stands last and takes the whole width, so the node names stay whole. -->
       <div class="grid grid-cols-2 gap-3 sm:gap-4" :class="cells === 4 ? 'max-sm:[&>:last-child]:col-span-2 xl:grid-cols-4' : cells === 3 ? 'sm:max-lg:[&>:last-child]:col-span-2 lg:grid-cols-3' : 'sm:max-xl:[&>:last-child]:col-span-2 xl:grid-cols-5'">
-        <OverviewCell label="Nodes" :icon="Server" :parts="presenceShares">
+        <!-- A phone has no room for a word beside each name; the figure above says that all are online. -->
+        <OverviewCell class="@container" :class="onlineCount === cardNodes.length ? 'max-sm:[&_b]:hidden' : ''" label="Nodes" :icon="Server" :info="metadataCopies ?? undefined" :parts="presenceShares">
           <template #value>{{ onlineCount }}/{{ cardNodes.length }}</template>
           <template #unit>online</template>
-          <template v-if="cardNodes.length">
+          <ShareNames v-if="presenceShares.length && presenceShares.length <= 3" :parts="presenceShares" />
+          <template v-else-if="cardNodes.length">
             <span v-if="offlineCount" class="text-status-warn"><b>{{ offlineCount }}</b> offline</span>
             <span v-if="cardNodes.length - onlineCount - offlineCount"><b>{{ cardNodes.length - onlineCount - offlineCount }}</b> not confirmed</span>
           </template>
-          <span v-if="metadataCopies">{{ metadataCopies }}</span>
         </OverviewCell>
         <OverviewCell class="@container max-sm:order-last max-sm:col-span-2" label="Data on disk" :icon="HardDrive" :parts="stored.parts">
           <template #value>{{ stored.parts.length ? `${stored.atLeast ? 'at least ' : ''}${formatBinary(stored.total)}` : 'Unknown' }}</template>

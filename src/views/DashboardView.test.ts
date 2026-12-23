@@ -653,7 +653,7 @@ describe('authenticated dashboard scope', () => {
     currentUser.value = { id: 'user-id', name: 'Ada Lovelace' }
     realmInfo.value = { metadata_replication: { default_replication_factor: 3 }, nodes: [{ node_id: 'server-node', kind: 'server', present: true }] }
 
-    const text = await renderedText()
+    const text = await renderToString(createSSRApp(DashboardView))
 
     expect(text).toContain('Metadata on 3 nodes')
     expect(text).not.toContain('Replication')

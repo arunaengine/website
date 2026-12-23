@@ -191,6 +191,11 @@ const renameId = computed(() => {
 const onlineNodes = computed(() => infraNodes.value.filter((node) => nodeOnline(node)).length)
 // One part per node, green while it is online.
 const nodeShares = computed<Share[]>(() => (infraNodes.value.length > 1 && infraNodes.value.length <= 12 ? infraNodes.value.map((node, index) => ({ label: `Node ${index + 1}`, value: 1, tone: index < onlineNodes.value ? ('ok' as const) : ('warn' as const), text: index < onlineNodes.value ? 'online' : 'offline' })) : []))
+/** Where the nodes of a small realm stand, the words below its bar; empty when a place is not known. */
+const nodePlaces = computed(() => {
+  const places = infraNodes.value.map((node) => node.placement?.location ?? '')
+  return places.length > 1 && places.length <= 3 && places.every((place) => place && place !== 'default') && new Set(places).size === places.length ? places : []
+})
 const offlineNodes = computed(() => infraNodes.value.length - onlineNodes.value)
 
 // Imports explain a busy node; each node's heartbeat counts them in the realm snapshot. A node
@@ -408,14 +413,14 @@ const pageDescription = computed(() => (currentUser.value || authPending.value ?
           <OverviewCell v-else label="Datasets" :icon="FileJson2" :to="{ name: 'datasets' }">
             <template #value>{{ guestRecords !== null ? formatCount(guestRecords) : 'Unknown' }}</template>
           </OverviewCell>
-          <OverviewCell label="Realm" :icon="Globe" :parts="nodeShares" :to="currentUser ? { name: 'status' } : undefined">
+          <OverviewCell label="Realm" :icon="Globe" :info="metadataCopies ?? undefined" :parts="nodeShares" :to="currentUser ? { name: 'status' } : undefined">
             <template #value>{{ infraNodes.length ? `${onlineNodes}/${infraNodes.length}` : realmNodeCount !== null ? formatCount(realmNodeCount) : 'Unknown' }}</template>
             <template v-if="infraNodes.length" #unit>{{ plural(infraNodes.length, 'node', 'nodes') }} online</template>
             <template v-else-if="realmNodeCount !== null" #unit>{{ plural(realmNodeCount, 'node', 'nodes') }}</template>
             <!-- A warning when nodes are offline; the realm scope shows what the nodes import when every node reports it. -->
             <span v-if="offlineNodes" class="text-status-warn"><b>{{ offlineNodes }}</b> offline</span>
             <span v-else-if="infraNodes.length && scope === 'realm' && currentUser && (activity.running || activity.reported)"><b>{{ activity.atLeast ? 'at least ' : '' }}{{ formatCount(activity.running) }}</b> importing</span>
-            <span v-if="metadataCopies">{{ metadataCopies }}</span>
+            <template v-else-if="nodePlaces.length"><span v-for="place in nodePlaces" :key="place">{{ place }}</span></template>
           </OverviewCell>
         </div>
       </section>

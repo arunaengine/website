@@ -1,17 +1,9 @@
-import type { Component } from 'vue'
-import { Cpu, HardDrive, Laptop, Server } from '@lucide/vue'
 import type { RealmNodeInfo } from '@/lib/api'
 import { stateVariant, toneVariant, type BadgeVariant, type StateTone } from '@/lib/stateBadge'
 import { nodeApiBase, type NodeProbe } from './node-probe'
 import { formatCount } from '@/lib/formatCount'
 
 type PresenceFields = Pick<RealmNodeInfo, 'kind' | 'present' | 'connection_status'> & { info?: Pick<NonNullable<RealmNodeInfo['info']>, 'telemetry'> | null }
-
-/** The icon of what a node does: one that manages keeps the realm, one with executors computes, others store. */
-export function roleIcon(node: Pick<RealmNodeInfo, 'kind' | 'info'>): Component {
-  if (node.kind === 'user') return Laptop
-  return node.kind === 'management' ? Server : node.info?.executors?.length ? Cpu : HardDrive
-}
 
 /** The nodes from left to right as the node map draws them: the serving node in the middle of the others. */
 export function mapOrder<T extends { node_id: string }>(nodes: readonly T[], servingId?: string): T[] {

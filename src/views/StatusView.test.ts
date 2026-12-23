@@ -224,8 +224,9 @@ describe('device summary', () => {
     // A node that reports nothing leaves its figures unknown, never zero.
     expect(text).toContain('Data on disk Unknown Jobs Unknown')
     expect(text).not.toContain('(not in placement map)')
-    // A plain line instead of the DHT term, with the replication beside it.
-    expect(text).toContain('1/1 online Metadata on 2 nodes')
+    // A plain line instead of the DHT term; the hint of the card names the copies of metadata.
+    expect(text).toContain('1/1 online')
+    expect(await renderToString(createSSRApp(StatusView))).toContain('Metadata on 2 nodes')
     expect(text).not.toContain('present in DHT')
   })
 
