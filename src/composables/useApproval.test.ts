@@ -1,0 +1,100 @@
+// What an approval reads of the stored thing, and that a late or failed read never says too much.
+import { ref, shallowRef } from 'vue'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type { ApprovalRequest } from '@/lib/assistant/types'
+
+const api = vi.hoisted(() => ({
+  lookup: null as null | ((name: string) => Promise<unknown>),
+  document: null as null | (() => Promise<unknown>),
+  crate: null as null | (() => Promise<unknown>),
+  job: null as null | (() => Promise<unknown>),
+}))
+vi.mock('@/composables/aruna/crates', () => ({ loadRoCrate: () => api.crate!() }))
+vi.mock('@/composables/aruna/documents', () => ({ getMetadataDocument: () => api.document!() }))
+vi.mock('@/composables/aruna/groups', async () => ({ myGroups: (await import('vue')).ref([{ id: 'g-1', name: 'Plant genomics' }]), discoverableGroups: (await import('vue')).ref([]) }))
+vi.mock('@/composables/aruna/search', () => ({ searchBuckets: () => {} }))
+vi.mock('@/composables/aruna/state', async () => ({ apiBaseUrl: (await import('vue')).ref(''), authToken: (await import('vue')).ref(''), sessionEpoch: (await import('vue')).ref(1) }))
+vi.mock('@/composables/useBucketCount', () => ({ lookupBuckets: async (_search: unknown, name: string) => api.lookup!(name) }))
+vi.mock('@/composables/useGroupSelection', async () => ({ activeGroupId: (await import('vue')).ref('g-1') }))
+vi.mock('@/composables/useRealmNodes', () => ({ useRealmNodes: () => ({ nodeById: () => null, displayName: (id: string) => `Node ${id}` }) }))
+vi.mock('@/lib/jobs', () => ({ getJob: () => api.job!(), jobLabel: () => 'Tool run' }))
+
+const { sessionEpoch } = await import('@/composables/aruna/state')
+const { useApproval } = await import('./useApproval')
+
+const settle = () => new Promise((resolve) => setTimeout(resolve))
+const request = (id: string, name: string, input: unknown): ApprovalRequest => ({ id, name, input })
+const write = (id = 'c1', key = 'a.txt') => request(id, 'write_object', { bucket: 'soil', key, text: 'new' })
+const crate = { '@graph': [{ '@id': 'ro-crate-metadata.json', about: { '@id': './' } }, { '@id': './', name: 'Soil reads' }] }
+const fact = (text: ReturnType<typeof useApproval>, label: string) => text.value?.facts.find((entry) => entry.label === label)
+
+beforeEach(() => {
+  sessionEpoch.value = 1
+  api.lookup = async () => ({ hits: [{ bucket: 'soil', node_id: 'n-1', group_id: 'g-1' }] })
+  api.document = async () => ({ group_id: 'g-1', public: false })
+  api.crate = async () => crate
+  api.job = async () => ({ state: 'running', created_at: new Date().toISOString() })
+})
+
+describe('useApproval', () => {
+  it('reads the place of the bucket and the file a write would replace', async () => {
+    const read = vi.fn(async () => ({ size: 3, text: 'old' }))
+    const text = useApproval(ref(write()), read)
+    expect(fact(text, 'Replaces')?.value).toBe('Reading…')
+    await settle()
+    expect(read).toHaveBeenCalledExactlyOnceWith({ bucket: 'soil', key: 'a.txt', nodeId: 'n-1' })
+    expect(fact(text, 'Bucket')).toMatchObject({ value: 'soil', hint: 'Node n-1' })
+    expect(text.value?.content).toMatchObject({ before: 'old', text: 'new' })
+  })
+
+  it('says a file is new only when the store said so', async () => {
+    const missing = useApproval(ref(write()), async () => null)
+    const failed = useApproval(ref(write()), async () => { throw new Error('away') })
+    await settle()
+    expect(fact(missing, 'Replaces')?.value).toBe('Nothing, the file is new')
+    expect(fact(failed, 'Replaces')?.value).toBe('Not known')
+  })
+
+  it('opens no file of another group and reads nothing for a folder', async () => {
+    const read = vi.fn(async () => null)
+    api.lookup = async () => ({ hits: [{ bucket: 'soil', node_id: 'n-1', group_id: 'g-2' }] })
+    const text = useApproval(ref(write()), read)
+    useApproval(ref(write('c2', 'raw/')), read)
+    await settle()
+    expect(read).not.toHaveBeenCalled()
+    expect(fact(text, 'Replaces')?.value).toBe('Not known')
+  })
+
+  it('names the dataset a call would delete, and leaves it unknown when it cannot be read', async () => {
+    const text = useApproval(ref(request('c1', 'delete_dataset', { id: 'd' })), async () => null)
+    expect(text.value?.about.name).toBeUndefined()
+    await settle()
+    expect(text.value?.about.name).toBe('Soil reads')
+    expect(fact(text, 'Group')?.value).toBe('Plant genomics')
+    api.document = async () => { throw new Error('gone') }
+    const unknown = useApproval(ref(request('c1', 'delete_dataset', { id: 'd' })), async () => null)
+    await settle()
+    expect(fact(unknown, 'Stored now')?.value).toBe('Could not be read')
+  })
+
+  it('drops an answer that comes after the next call or another sign-in', async () => {
+    let answer: (value: { text: string }) => void = () => {}
+    const slow = () => new Promise<{ text: string }>((resolve) => (answer = resolve))
+    const open = shallowRef<ApprovalRequest | null>(write())
+    const text = useApproval(open, slow)
+    await settle()
+    const first = answer
+    open.value = write('c2', 'b.txt')
+    await settle()
+    first({ text: 'of a.txt' })
+    await settle()
+    expect(text.value?.content?.before).toBeUndefined()
+    sessionEpoch.value = 2
+    answer({ text: 'of another account' })
+    await settle()
+    expect(text.value?.content?.before).toBeUndefined()
+    open.value = null
+    await settle()
+    expect(text.value).toBeNull()
+  })
+})
