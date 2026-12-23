@@ -1044,11 +1044,11 @@ describe('distributed job detail components', () => {
       [{ state: 'QUEUED', creation_time: new Date(Date.now() - 20000).toISOString() }, {}, /Queued, waiting for a node, 2\ds so far/],
       [{ state: 'INITIALIZING', creation_time: new Date(Date.now() - 95000).toISOString() }, {}, /Copying inputs, 1m 3\ds so far/],
       [{ state: 'RUNNING', logs: [{ start_time: new Date(Date.now() - 125000).toISOString(), logs: [], outputs: [] }] }, {}, /Running2m 0\ds\d{2}:\d{2}/],
-      [{ state: 'RUNNING', logs: [{ start_time: started, logs: [], outputs: [] }] }, {}, 'Running for'],
+      [{ state: 'RUNNING', logs: [{ start_time: started, logs: [], outputs: [] }] }, {}, /Duration1m 0\ds(?!.*Running for)/],
       [
         { state: 'RUNNING', logs: [{ start_time: new Date(Date.now() - 300000).toISOString(), logs: [], outputs: [] }, { start_time: new Date(Date.now() - 10000).toISOString(), logs: [], outputs: [] }] },
         {},
-        'Running for 5m',
+        /Duration5m/,
       ],
       [
         { state: 'EXECUTOR_ERROR', logs: [{ logs: [{ exit_code: 2, stderr: 'Traceback\nValueError: bad input' }], outputs: [] }] },

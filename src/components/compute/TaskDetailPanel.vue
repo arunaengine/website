@@ -386,6 +386,7 @@ function when(iso: string | undefined): string {
   const at = iso ? Date.parse(iso) : NaN
   return Number.isFinite(at) ? formatDateTime(at) : ''
 }
+const ago = (iso: string | undefined) => (iso && when(iso) ? relativeTime(iso) : '')
 function clock(iso: string | undefined): string {
   const at = iso ? Date.parse(iso) : NaN
   return Number.isFinite(at) ? formatClock(at) : ''
@@ -611,7 +612,8 @@ const STAGE_LOOK: Record<WatchStage['state'], string> = {
   pending: 'bg-mark-idle',
 }
 // Only a state the header does not already say gets a line of its own.
-const showSummary = computed(() => failed.value || active.value || awaitingKey.value)
+// A run that simply works says so by its state, its bar and its duration.
+const showSummary = computed(() => failed.value || awaitingKey.value || (active.value && (task.value?.state !== 'RUNNING' || Boolean(retryError.value || nodeConstraint.value))))
 
 // ── Output links ─────────────────────────────────────────────────────────────
 type ResolvedLink =
@@ -948,7 +950,7 @@ async function confirmDelete() {
 </script>
 
 <template>
-  <DetailDialog :open="props.open" content-class="max-w-4xl" fit @update:open="(v: boolean) => emit('update:open', v)">
+  <DetailDialog :open="props.open" content-class="max-w-4xl" fit icon-actions @update:open="(v: boolean) => emit('update:open', v)">
     <template #header>
       <DialogTitle class="sr-only">Run details</DialogTitle>
       <DialogDescription class="sr-only">Progress, inputs, results and execution of this run.</DialogDescription>
@@ -1000,6 +1002,8 @@ async function confirmDelete() {
         <p v-if="lastPollError" class="text-xs text-muted-foreground">Refresh failed, retrying.</p>
 
         <DetailList :items="facts" class="surface grid-cols-2 p-5 md:grid-cols-4">
+          <template #started="{ item }"><span :title="when(latestLog?.start_time)">{{ ago(latestLog?.start_time) || item.value }}</span></template>
+          <template #finished="{ item }"><span :title="when(latestLog?.end_time)">{{ ago(latestLog?.end_time) || item.value }}</span></template>
           <template #node>
             <RouterLink v-if="runNode" :to="{ name: 'node', params: { nodeId: runNode } }" class="text-primary hover:underline">{{ displayName(runNode) }}</RouterLink>
             <template v-else>{{ facts[1]!.value }}</template>

@@ -12,8 +12,8 @@ import { cn } from '@/lib/utils'
 import { buttonVariants } from './button'
 import { X } from '@lucide/vue'
 
-/** `contentClass` only carries layering; `fit` lets a short view take only the height it needs. */
-const props = defineProps<{ open: boolean; contentClass?: string; fit?: boolean }>()
+/** `contentClass` only carries layering; `fit` lets a short view take only the height it needs; `iconActions` keeps actions without a word beside the close button on phones. */
+const props = defineProps<{ open: boolean; contentClass?: string; fit?: boolean; iconActions?: boolean }>()
 const emit = defineEmits<{ (e: 'update:open', v: boolean): void }>()
 
 function focusSelf(event: Event) {
@@ -50,8 +50,8 @@ const classes = computed(() => cn(
     <DialogContent hide-close :class="classes" @open-auto-focus="focusSelf">
       <!-- On a phone the actions stand below the title as equal buttons, so the name keeps its room. -->
       <div class="flex shrink-0 items-start justify-between gap-2 border-b border-tone-quiet-edge px-5 py-4 max-sm:flex-wrap sm:px-6">
-        <div class="dialog-head min-w-0 flex-1 pr-1 max-sm:basis-[calc(100%-3rem)]"><Header /></div>
-        <div v-if="$slots.actions" class="flex flex-wrap items-center justify-end gap-2 max-sm:order-last max-sm:w-full max-sm:pt-1 max-sm:[&>*]:flex-1"><slot name="actions" /></div>
+        <div class="dialog-head min-w-0 flex-1 pr-1" :class="iconActions ? '' : 'max-sm:basis-[calc(100%-3rem)]'"><Header /></div>
+        <div v-if="$slots.actions" class="flex flex-wrap items-center justify-end gap-2" :class="iconActions ? '' : 'max-sm:order-last max-sm:w-full max-sm:pt-1 max-sm:[&>*]:flex-1'"><slot name="actions" /></div>
         <DialogClose :class="cn(buttonVariants({ variant: 'outline', size: 'icon-sm' }), 'shrink-0')" aria-label="Close">
           <X class="size-4" />
         </DialogClose>
