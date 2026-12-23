@@ -10,8 +10,21 @@ export type { ChartKind, MessageSource }
 
 /** What a denied tool call answers the model, as NovaCrate words it. */
 export const DENIAL_MESSAGE = 'The user has denied this operation'
+/** What the model reads beside the person's words when they answered an approval with a change. */
+export const CHANGE_MESSAGE = 'Nothing ran. The person wants it done differently: change the call as person_says asks, then propose it again.'
 
 export type ToolCallState = 'approval' | 'running' | 'done' | 'error' | 'denied'
+
+/** The kind of thing a call changes; it picks the icon. */
+export type Thing =
+  | 'dataset' | 'profile' | 'entity' | 'bucket' | 'folder' | 'file' | 'run' | 'workflow' | 'notebook' | 'applet' | 'desk' | 'query' | 'tool'
+
+/** What a call changes: an action in the portal's words, and the name of the thing, which is data. */
+export interface CallAbout {
+  thing: Thing
+  action: string
+  name?: string
+}
 
 /** How much of a text file the card holds, so nothing huge is kept twice. */
 export const ARTIFACT_TEXT_CAP = 200_000
@@ -230,6 +243,14 @@ export interface ToolCallView {
   changes?: string[]
   /** A plain title for the card in place of the tool's own name. */
   title?: string
+  /** How long the answer's text was when the call began, so what the call shows stands at its place. */
+  at?: number
+  /** What the call changes, kept from its approval: a deleted thing has no name to look up later. */
+  about?: CallAbout
+  /** What the person decided when the call asked; unset for a call that never asked. */
+  decision?: 'approved' | 'declined'
+  /** What the person wrote in place of an approval. */
+  note?: string
 }
 
 /** Which model wrote an answer, as the picker named it at the time. */
@@ -270,6 +291,8 @@ export interface ApprovalRequest {
   changes?: string[]
   /** A plain title for the card in place of the tool's own name. */
   title?: string
+  /** The node marks the tool as one that takes something away. */
+  destructive?: boolean
 }
 
 /**
@@ -281,7 +304,7 @@ export interface ApprovalGate {
   ask: (request: ApprovalRequest, always: boolean) => Promise<boolean>
 }
 
-/** The result shape a denied call answers with. */
-export function denied(): { error: string } {
-  return { error: DENIAL_MESSAGE }
+/** The result shape a denied call answers with; `note` is what the person wants changed, in their own words. */
+export function denied(note = ''): { error: string; person_says?: string; next?: string } {
+  return note ? { error: DENIAL_MESSAGE, person_says: note, next: CHANGE_MESSAGE } : { error: DENIAL_MESSAGE }
 }
