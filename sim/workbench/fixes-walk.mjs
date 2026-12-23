@@ -564,7 +564,7 @@ try {
     await win.getByRole('button', { name: 'Send' }).click()
     await win.getByRole('button', { name: 'Approve' }).last().waitFor()
     const during = await win.locator('[data-attached]').count()
-    await win.getByRole('button', { name: 'Abort' }).last().click()
+    await win.getByRole('button', { name: 'Decline' }).last().click()
     await win.locator('[data-attached]').waitFor({ state: 'detached' })
     await lena.settle()
     const after = await win.locator('[data-attached]').count()

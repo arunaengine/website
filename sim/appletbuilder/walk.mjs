@@ -349,7 +349,7 @@ try {
     step('the assistant opens with a start in its message box', (await composer.inputValue()).includes('Help me build this applet'))
     await page.getByRole('button', { name: 'Send' }).click()
     const card = () => page.locator('[data-question]').last()
-    const approval = () => page.getByRole('button', { name: 'Approve', exact: true }).locator('xpath=ancestor::div[contains(@class, "bg-muted/20")][1]')
+    const approval = () => page.locator('[data-approval]')
     async function answer(label) {
       const button = card().getByRole('button', { name: label }).first()
       await button.waitFor()

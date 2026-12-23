@@ -109,7 +109,7 @@ async function approve(session, scope, yes = true) {
   // The answer may join the text of the message that asked, so the last text changing counts too.
   const said = async () => `${await scope.locator('.assistant-markdown').count()} ${await scope.locator('.assistant-markdown').last().innerText().catch(() => '')}`
   const before = await said()
-  await scope.getByRole('button', { name: yes ? 'Approve' : 'Abort' }).last().click()
+  await scope.getByRole('button', { name: yes ? 'Approve' : 'Decline' }).last().click()
   const end = Date.now() + 20_000
   while ((await said()) === before) {
     if (Date.now() > end) throw new Error('no answer after the decision')

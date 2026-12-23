@@ -77,7 +77,7 @@ async function decide(before, words, approve) {
   await panel().locator('li', { hasText: words }).first().waitFor()
   if (JSON.stringify(await page.locator(PARTS).allInnerTexts()) !== JSON.stringify(before)) throw new Error('the canvas changed before the go')
   if (ENGINE.test(await panel().innerText())) throw new Error('a tool name shows in the panel')
-  await panel().getByRole('button', { name: approve ? 'Approve' : 'Abort' }).click()
+  await panel().getByRole('button', { name: approve ? 'Approve' : 'Decline' }).click()
   await idle()
 }
 
