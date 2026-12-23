@@ -127,7 +127,7 @@ async function registry(session) {
 async function install(session, plant) {
   const { page, idle } = session
   await visit(session, `/app/groups/${plant}?tab=plugins`, 'group-installed')
-  step('the group admin sees three installs with their states', (await page.locator('tr[data-install]').count()) === 3 && (await page.getByText('Waiting for approval').first().isVisible()))
+  step('the group admin sees three installs with their states', (await page.locator('tr[data-install]').count()) === 3 && (await page.locator('tr[data-install]').getByText('Waiting for approval').first().isVisible()))
   await page.getByRole('button', { name: 'Published plugins' }).click()
   await idle()
   await page.locator('tr[data-plugin="chat-notify"]').getByRole('button', { name: 'Notify a chat channel', exact: true }).click()
