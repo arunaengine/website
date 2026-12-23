@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { Bot, FileArchive, GitBranch, KeyRound, Laptop, ListChecks, Lock, NotebookPen, Quote, ShieldCheck } from '@lucide/vue'
+import { FileArchive, GitBranch, KeyRound, Laptop, ListChecks, Lock, NotebookPen, Quote, ShieldCheck, Sparkles } from '@lucide/vue'
+import IconTile from '@/components/ui/IconTile.vue'
 
 const FEATURES = [
   { icon: GitBranch, title: 'Git for datasets', text: 'Each dataset is a Git repository, optionally in the ARC layout. Clone, branch and push.' },
   { icon: Quote, title: 'Publish with a DOI', text: 'Publish to public repositories and get a DOI.' },
   { icon: NotebookPen, title: 'Notebooks', text: 'Run Jupyter notebooks in the portal, next to your data.' },
-  { icon: Bot, title: 'AI assistants', text: 'Built into the portal. Your own assistants connect through MCP and work with your permissions.' },
+  { icon: Sparkles, title: 'AI assistants', text: 'Built into the portal. Your own assistants connect through MCP and work with your permissions.' },
   { icon: ListChecks, title: 'Metadata checks', text: 'Profiles list the details a dataset needs. Aruna shows what is missing.' },
   { icon: ShieldCheck, title: 'Safe transfers', text: 'Files are checked when stored and copied, so corruption shows early.' },
   { icon: KeyRound, title: 'Single sign-on', text: "Use your organization's OIDC provider. Groups and roles control access." },
@@ -24,7 +25,7 @@ const FEATURES = [
         <p class="body">The same features on every node, whether you join the NFDI realm or run your own.</p>
       </div>
       <div class="feats">
-        <div v-for="feature in FEATURES" :key="feature.title"><component :is="feature.icon" /><b>{{ feature.title }}</b><p>{{ feature.text }}</p></div>
+        <div v-for="feature in FEATURES" :key="feature.title"><IconTile :icon="feature.icon" size="sm" /><b>{{ feature.title }}</b><p>{{ feature.text }}</p></div>
       </div>
     </div>
   </section>

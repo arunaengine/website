@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { CopyX, Files, Unlink } from '@lucide/vue'
+import IconTile from '@/components/ui/IconTile.vue'
 </script>
 
 <template>
@@ -10,22 +11,22 @@ import { CopyX, Files, Unlink } from '@lucide/vue'
         <h2>Research data is often fragmented</h2>
         <ul class="frag-p">
           <li>
-            <Files /><span><b>Files and descriptions sit in many systems</b><small class="t-l">Instruments, lab disks, clusters, clouds and repositories each keep a part of your data.</small></span>
+            <IconTile :icon="Files" /><span><b>Files and descriptions sit in many systems</b><small class="t-l">Instruments, lab disks, clusters, clouds and repositories each keep a part of your data.</small></span>
           </li>
           <li>
-            <CopyX /><span><b>Hand-made copies drift apart</b><small class="t-l">Every partner keeps a version, and nobody knows which one is current.</small></span>
+            <IconTile :icon="CopyX" /><span><b>Hand-made copies drift apart</b><small class="t-l">Every partner keeps a version, and nobody knows which one is current.</small></span>
           </li>
           <li>
-            <Unlink /><span><b>Links between data, analyses and results get lost</b><small class="t-l">Months later, nobody can say which run produced a figure.</small></span>
+            <IconTile :icon="Unlink" /><span><b>Links between data, analyses and results get lost</b><small class="t-l">Months later, nobody can say which run produced a figure.</small></span>
           </li>
         </ul>
-        <p class="frag-a">A big central storage only turns this into one larger silo. Aruna connects the ones you already have.</p>
+        <p class="frag-a surface-guide border">A big central storage only turns this into one larger silo. Aruna connects the ones you already have.</p>
       </div>
-      <figure class="frag-v">
+      <figure class="frag-v surface">
         <svg class="frag-s" viewBox="100 205 1300 680" role="img" aria-label="Data from four sources copied by hand into four places">
           <defs>
             <marker id="fa" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="5" markerHeight="5" markerUnits="strokeWidth" orient="auto-start-reverse">
-              <path d="M2 2 L10 6 L2 10" fill="none" stroke="#99a2b8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+              <path class="head" d="M2 2 L10 6 L2 10" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
             </marker>
           </defs>
           <g>

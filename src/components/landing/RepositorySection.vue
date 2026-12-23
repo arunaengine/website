@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Archive, Upload } from '@lucide/vue'
+import IconTile from '@/components/ui/IconTile.vue'
 import mark from '@/assets/brand/favicon.png'
 
 const ROWS = [
@@ -22,6 +23,6 @@ const ROWS = [
       <div class="rt-h"><span></span><span><Archive />Repository</span><span class="a"><img alt="" class="mk" :src="mark" />Aruna</span></div>
       <div v-for="[topic, repository, aruna] in ROWS" :key="topic" class="rt-r"><b>{{ topic }}</b><span>{{ repository }}</span><span class="a">{{ aruna }}</span></div>
     </div>
-    <p class="repo-n"><Upload />When a dataset is ready, Aruna publishes it to public repositories, with its description.</p>
+    <p class="repo-n"><IconTile :icon="Upload" size="xs" />When a dataset is ready, Aruna publishes it to public repositories, with its description.</p>
   </section>
 </template>

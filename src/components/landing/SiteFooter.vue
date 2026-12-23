@@ -10,7 +10,7 @@ const legal = legalLinks()
 <template>
   <footer>
     <div class="foot">
-      <img alt="Aruna" :src="lockup" />
+      <img alt="Aruna" class="mark" :src="lockup" />
       <span class="developer">
         Developed by
         <a href="https://computational.bio.uni-giessen.de/"><img alt="computational.bio, Bioinformatics and Systems Biology" :src="institute" /></a>
