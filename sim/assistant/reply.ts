@@ -50,6 +50,7 @@ export function turnOf(request: CompletionRequest, now: number) {
     textOf(message.content),
     ...(message.tool_calls ?? []).filter((entry) => entry.function.name === 'ask_question').map((entry) => String((parsed(entry.function.arguments) as { question?: unknown })?.question ?? '')),
   ].join('\n').trim()).filter(Boolean)
+  const page = pageOf(messages.filter((message) => message.role === 'system' || message.role === 'developer').map((message) => textOf(message.content)).join('\n'))
   return {
     asked: last < 0 ? '' : textOf(messages[last]!.content),
     previous: said.length ? said[said.length - 1]! : '',
@@ -57,7 +58,24 @@ export function turnOf(request: CompletionRequest, now: number) {
     first: !messages.some((message) => message.role === 'assistant'),
     tools: new Set((request.tools ?? []).map((tool) => tool.function?.name ?? '').filter(Boolean)),
     now,
+    page,
   }
+}
+
+/** The lines of the context data the script uses: the route and what the open page names. */
+function pageOf(system: string): Record<string, string> {
+  const page: Record<string, string> = {}
+  for (const [, name, value] of system.matchAll(/^(route|open page|page [\w ]+): (".*")$/gm)) {
+    const text = parsed(value!)
+    if (typeof text === 'string') page[name!] = text
+  }
+  return page
+}
+
+/** The tool calls of a step, each with an id of its own. */
+function callsOf(step: Step, callId: string) {
+  const uses = step.calls ?? (step.call ? [step.call] : [])
+  return uses.map((use, index) => ({ id: index ? `${callId}_${index + 1}` : callId, type: 'function', function: { name: use.name, arguments: JSON.stringify(use.input) } }))
 }
 
 function chunks(text: string): string[] {
@@ -69,15 +87,16 @@ function streamed(step: Step, id: string, created: number, callId: string): Resp
     `data: ${JSON.stringify({ id, object: 'chat.completion.chunk', created, model: SCRIPTED_MODEL, choices: [{ index: 0, delta, finish_reason: finish }] })}\n\n`
   const frames = [frame({ role: 'assistant', content: '' })]
   for (const piece of chunks(step.text)) frames.push(frame({ content: piece }))
-  if (step.call) frames.push(frame({ tool_calls: [{ index: 0, id: callId, type: 'function', function: { name: step.call.name, arguments: JSON.stringify(step.call.input) } }] }))
-  frames.push(frame({}, step.call ? 'tool_calls' : 'stop'), 'data: [DONE]\n\n')
+  const calls = callsOf(step, callId)
+  calls.forEach((entry, index) => frames.push(frame({ tool_calls: [{ index, ...entry }] })))
+  frames.push(frame({}, calls.length ? 'tool_calls' : 'stop'), 'data: [DONE]\n\n')
   return new Response(frames.join(''), { headers: { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache' } })
 }
 
 function whole(step: Step, id: string, created: number, callId: string): Response {
-  const calls = step.call ? [{ id: callId, type: 'function', function: { name: step.call.name, arguments: JSON.stringify(step.call.input) } }] : undefined
-  const message = { role: 'assistant', content: step.text || null, ...(calls ? { tool_calls: calls } : {}) }
-  return Response.json({ id, object: 'chat.completion', created, model: SCRIPTED_MODEL, choices: [{ index: 0, message, finish_reason: calls ? 'tool_calls' : 'stop' }] })
+  const calls = callsOf(step, callId)
+  const message = { role: 'assistant', content: step.text || null, ...(calls.length ? { tool_calls: calls } : {}) }
+  return Response.json({ id, object: 'chat.completion', created, model: SCRIPTED_MODEL, choices: [{ index: 0, message, finish_reason: calls.length ? 'tool_calls' : 'stop' }] })
 }
 
 /** One scripted completion; `nextId` gives the completion and tool call ids. */

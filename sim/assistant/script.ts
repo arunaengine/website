@@ -1,33 +1,12 @@
 // The scripted example assistant: it reads the last request and the tool results of this turn,
 // then answers with one prepared step. Tool results are data: only fields are read from them.
-import { DENIAL_MESSAGE } from '../../src/lib/assistant/types'
 import { studioStep, studioTurn } from './studio'
 import { appletStep, appletTurn } from './applet'
+import { cardStep, cardTurn } from './cards'
 import { deskStep, deskTurn } from './desk'
+import { call, Plan, plain, say, stopped, termOf, when, type Step, type Turn } from './plan'
 
-type Input = Record<string, unknown>
-
-export interface Done {
-  name: string
-  input: Input
-  output: any
-}
-
-export interface Step {
-  text: string
-  call?: { name: string; input: Input }
-}
-
-export interface Turn {
-  asked: string
-  done: Done[]
-  /** No assistant message came before, so this is the first reply of the chat. */
-  first: boolean
-  /** What the assistant said last before this request. */
-  previous?: string
-  tools: Set<string>
-  now: number
-}
+export { plain, termOf, type Done, type Step, type Turn } from './plan'
 
 export const NOTE = 'This is a scripted example, not a language model.'
 export const ABILITIES = [
@@ -35,6 +14,14 @@ export const ABILITIES = [
   'find something by a word, for example "find soil"',
   'what ran lately',
   'why did my last run fail',
+  'show the largest buckets',
+  'chart the storage per group',
+  'chart the files per month',
+  'what is in this bucket',
+  'explain this run',
+  'summarize this dataset',
+  'compare the two versions of a file',
+  'draw how my workflow fits together',
   'create a dataset for files of a bucket',
   'start a run that counts the lines of files',
   'create a folder in a bucket',
@@ -45,103 +32,6 @@ export const ABILITIES = [
   'in the applet builder: help me build this applet',
   'on the Desk of the Workbench: count the failed runs',
 ]
-const STOP = new Set(['the', 'and', 'for', 'from', 'with', 'files', 'file', 'dataset', 'datasets', 'create', 'make', 'new', 'start', 'run', 'tool', 'on', 'my', 'all', 'some', 'please', 'bucket', 'folder', 'called', 'named', 'find', 'search', 'about', 'what', 'where', 'can', 'you', 'count', 'lines', 'of', 'in', 'a', 'an'])
-
-/** A realm value shown in prose: one line, no Markdown control characters, bounded. */
-export function plain(value: unknown, limit = 120): string {
-  const text = String(value ?? '').replace(/[\r\n\t]+/g, ' ').replace(/[`*_[\]()<>#|\\]/g, '').trim()
-  return text.length > limit ? `${text.slice(0, limit - 3)}...` : text
-}
-
-function when(iso: unknown): string {
-  const date = new Date(String(iso))
-  if (Number.isNaN(date.getTime())) return 'an unknown time'
-  return `${date.toISOString().slice(0, 16).replace('T', ' ')} UTC`
-}
-
-function same(left: Input, right: Input): boolean {
-  return JSON.stringify(left) === JSON.stringify(right)
-}
-
-const call = (name: string, input: Input, text = ''): Step => ({ text, call: { name, input } })
-const say = (text: string): Step => ({ text })
-
-function failure(output: any): string | null {
-  if (!output || typeof output !== 'object' || typeof output.error !== 'string') return null
-  return output.error
-}
-
-function stopped(name: string, output: any): Step | null {
-  const error = failure(output)
-  if (error === null) return null
-  if (error === DENIAL_MESSAGE) return say('You declined the change, so nothing was changed.')
-  return say(`The tool ${name} did not succeed. Its answer, as data: "${plain(error, 300)}"`)
-}
-
-/** The word to search for: quoted text, or the first word that is not a request word. */
-export function termOf(asked: string): string {
-  const quoted = /["“']([^"”']{2,60})["”']/.exec(asked)?.[1]
-  if (quoted) return quoted.trim()
-  const named = /\b(?:called|named|about|for)\s+([\w.-]{2,60})/i.exec(asked)?.[1]
-  if (named && !STOP.has(named.toLowerCase())) return named
-  return asked.toLowerCase().split(/[^\w.-]+/).find((word) => word.length > 2 && !STOP.has(word)) ?? ''
-}
-
-class Plan {
-  constructor(readonly turn: Turn) {}
-
-  /** The output of a call made in this turn, or undefined while it has not run. */
-  result(name: string, input: Input): any {
-    return this.turn.done.find((entry) => entry.name === name && same(entry.input, input))?.output
-  }
-
-  /** Every bucket page, following `next_cursor`; a Step while a page is missing. */
-  buckets(): any[] | Step {
-    const all: any[] = []
-    let input: Input = {}
-    for (;;) {
-      const page = this.result('list_buckets', input)
-      if (page === undefined) return call('list_buckets', input)
-      const stop = stopped('list_buckets', page)
-      if (stop) return stop
-      all.push(...(Array.isArray(page.buckets) ? page.buckets : []))
-      if (typeof page.next_cursor !== 'string' || !page.next_cursor) return all
-      input = { cursor: page.next_cursor }
-    }
-  }
-
-  groups(lead: string): any[] | Step {
-    const groups = this.result('list_groups', {})
-    if (groups === undefined) return call('list_groups', {}, lead)
-    return stopped('list_groups', groups) ?? (Array.isArray(groups.groups) ? groups.groups : [])
-  }
-
-  /** A bucket named in the request, else the first bucket of one of the person's groups. */
-  target(lead: string): { group: any; bucket: any } | Step {
-    const groups = this.groups(lead)
-    if (!Array.isArray(groups)) return groups
-    const buckets = this.buckets()
-    if (!Array.isArray(buckets)) return buckets
-    const own = buckets.filter((entry) => groups.some((group) => group.group_id === entry.group_id))
-    const asked = this.turn.asked.toLowerCase()
-    const bucket = own.find((entry) => asked.includes(String(entry.bucket).toLowerCase())) ?? own[0]
-    if (!bucket) return say('None of your groups has a bucket yet, so there is nothing to work on.')
-    return { group: groups.find((group) => group.group_id === bucket.group_id), bucket }
-  }
-
-  /** The files a request names in the bucket, else its first three files. */
-  files(bucket: string): { files: any[]; named: boolean } | Step {
-    const input = { bucket, limit: 200 }
-    const page = this.result('list_objects', input)
-    if (page === undefined) return call('list_objects', input)
-    const stop = stopped('list_objects', page)
-    if (stop) return stop
-    const all = (Array.isArray(page.objects) ? page.objects : []).filter((entry: any) => typeof entry.key === 'string' && !entry.key.endsWith('/') && !entry.key.startsWith('.aruna/'))
-    const words = this.turn.asked.toLowerCase().split(/[^\w.-]+/).filter((word) => word.length > 2 && !STOP.has(word) && word !== bucket)
-    const named = all.filter((entry: any) => words.some((word) => entry.key.toLowerCase().includes(word)))
-    return named.length ? { files: named.slice(0, 10), named: true } : { files: all.slice(0, 3), named: false }
-  }
-}
 
 function groupsPlan(plan: Plan): Step {
   const groups = plan.groups('Reading your groups and buckets.')
@@ -304,6 +194,8 @@ export function intentOf(asked: string): Intent | null {
   const create = /\b(create|make|new|add|set up)\b/.test(text)
   if (/\bfail(ed|ure|s)?\b/.test(text)) return 'failed'
   if (create && /\bfolders?\b/.test(text)) return 'folder'
+  // "Create a dataset for files of a bucket" makes a dataset; the bucket only says which files.
+  if (/\b(?:create|make|add|set up)\s+(?:(?:a|an|the|my|new)\s+)*datasets?\b/.test(text) && !/\bhow\b/.test(text)) return 'dataset'
   if (/\bbuckets?\b/.test(text) && (create || /\bhow\b/.test(text))) return 'bucket'
   if (create && /\bdatasets?\b/.test(text)) return 'dataset'
   if (/\b(start|launch)\b.*\brun\b|\brun\b.*\bon\b.*\bfiles?\b|\bcount\b.*\blines\b/.test(text)) return 'run'
@@ -344,7 +236,8 @@ const PLANS: Record<Intent, (plan: Plan) => Step> = {
 export function nextStep(turn: Turn): Step {
   const intent = intentOf(turn.asked)
   let step: Step
-  if (studioTurn(turn)) step = studioStep(turn)
+  if (cardTurn(turn)) step = cardStep(turn)
+  else if (studioTurn(turn)) step = studioStep(turn)
   else if (appletTurn(turn)) step = appletStep(turn)
   else if (deskTurn(turn)) step = deskStep(turn)
   else if (!intent) step = say(`This example assistant answers only prepared requests. It can answer:\n\n${ABILITIES.map((entry) => `- ${entry}`).join('\n')}`)
