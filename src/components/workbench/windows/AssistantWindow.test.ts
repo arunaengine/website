@@ -7,8 +7,6 @@ import type { WindowAction } from '../frame'
 const historyReady = ref(false)
 const chat = {
   working: ref(false),
-  workingLabel: ref(''),
-  messages: ref([]),
   pending: ref(null),
   pendingQuestion: ref(null),
   historyReady,
@@ -16,7 +14,6 @@ const chat = {
   hidePanel: vi.fn(),
   newChat: vi.fn(),
   selectChat: vi.fn(),
-  retry: vi.fn(),
 }
 const push = vi.fn()
 const win = {
@@ -31,14 +28,10 @@ const AssistantWindow = compileClientComponent(new URL('./AssistantWindow.vue', 
   vue: VueRuntime,
   'vue-router': { useRouter: () => ({ push }) },
   '@lucide/vue': new Proxy({}, { get: () => Empty }),
-  '@/components/ui/IconButton.vue': moduleDefault(Empty),
   '@/components/assistant/AssistantChatTabs.vue': moduleDefault(TabsStub),
-  '@/components/assistant/AssistantFileDialog.vue': moduleDefault(Empty),
-  '@/components/assistant/ChatComposer.vue': moduleDefault(Empty),
-  '@/components/assistant/MessageList.vue': moduleDefault(Empty),
+  '@/components/assistant/AssistantChat.vue': moduleDefault(Empty),
   '@/composables/useAssistantChat': { useAssistantChat: () => chat },
-  '@/composables/useAssistantDesk': { provideDeskChat: () => {}, useAssistantDesk: () => ({ attached: ref(null) }) },
-  '../kinds': { KINDS: {} },
+  '@/composables/useAssistantDesk': { provideDeskChat: () => {} },
   '../frame': { useDeskWindow: () => win },
 })
 
@@ -50,10 +43,10 @@ beforeEach(() => {
 })
 
 describe('the Assistant window', () => {
-  it('shows the chat tabs and offers a new chat and the full view', async () => {
+  it('shows the chat tabs and offers a new chat and the full page', async () => {
     const { root, app } = await mountApp(AssistantWindow)
     expect(element(root, (node) => node.props['data-tabs'] !== undefined)).toBeTruthy()
-    expect(win.menu.value.map((entry) => entry.label)).toEqual(['New chat', 'Open full view'])
+    expect(win.menu.value.map((entry) => entry.label)).toEqual(['New chat', 'Open the full page'])
 
     win.menu.value[1].run()
     expect(push).toHaveBeenCalledWith({ name: 'assistant' })

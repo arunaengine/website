@@ -16,23 +16,16 @@ import type { ChatMessage } from '@/lib/assistant/types'
 const newChat = vi.fn()
 const hidePanel = vi.fn()
 const ensureProviders = vi.fn()
-const loadModels = vi.fn()
 const renameChat = vi.fn()
 const selectLatestChat = vi.fn()
 const stored = new Map<string, string>()
 
 const chat = {
-  busy: ref(false),
-  draft: ref(''),
   messages: ref<ChatMessage[]>([]),
-  pending: ref(null),
   available: ref(true),
   chats: ref([{ id: 'c-1', title: 'Bucket layout', createdAt: 0, updatedAt: 0, messages: [], history: [] }]),
   activeChatId: ref('c-1'),
   historyReady: ref(true),
-  provider: ref({ label: 'OpenAI' }),
-  model: ref('gpt-5.6-sol'),
-  loadModels,
   hidePanel,
   openPanel: vi.fn(),
   showPanel: vi.fn(),
@@ -64,14 +57,7 @@ const HistoryStub = defineComponent({
   props: { readOnly: { type: Boolean, default: false } },
   setup: (props) => () => h('nav', { 'data-history': String(props.readOnly) }, 'chats'),
 })
-const StartsStub = defineComponent({
-  props: { starts: Array },
-  emits: ['pick'],
-  setup: (props, { emit }) => () => (props.starts as Array<{ text: string }>).map((start, index) => h('button', { onClick: () => emit('pick', index) }, start.text)),
-})
-const SettingsStub = defineComponent((_, { slots }) => () => h('div', { 'data-settings': '' }, slots.default?.()))
-const ComposerStub = defineComponent(() => () => h('div', { 'data-composer': '' }, 'composer'))
-const MessageListStub = defineComponent(() => () => h('ol', { 'data-messages': '' }, 'messages'))
+const ChatStub = defineComponent({ props: { size: String }, setup: (props) => () => h('div', { 'data-chat': props.size }, 'the chat') })
 const RouterLinkStub = defineComponent({
   props: { to: { type: [String, Object], default: '' } },
   setup: (props, { slots }) => () => h('a', { 'data-to': JSON.stringify(props.to) }, slots.default?.()),
@@ -82,7 +68,6 @@ const AssistantView = compileClientComponent(new URL('./AssistantView.vue', impo
   vue: VueRuntime,
   'vue-router': { RouterLink: RouterLinkStub, useRouter: () => ({ back: vi.fn(), push: vi.fn() }) },
   '@lucide/vue': icons,
-  '@/components/ui/IconTile.vue': moduleDefault({ render: () => null }),
   '@/components/ui/Button.vue': moduleDefault(ButtonStub),
   '@/components/ui/EmptyState.vue': moduleDefault(EmptyStateStub),
   '@/components/ui/Input.vue': moduleDefault(InputStub),
@@ -91,17 +76,11 @@ const AssistantView = compileClientComponent(new URL('./AssistantView.vue', impo
   '@/components/ui/DialogTitle.vue': moduleDefault(PassthroughStub),
   '@/components/ui/DialogDescription.vue': moduleDefault(defineComponent((_, { slots }) => () => h('p', { 'data-description': '' }, slots.default?.()))),
   '@/components/assistant/AssistantHistory.vue': moduleDefault(HistoryStub),
-  '@/components/assistant/AssistantSettings.vue': moduleDefault(SettingsStub),
-  '@/components/assistant/AssistantStarts.vue': moduleDefault(StartsStub),
+  '@/components/assistant/AssistantChat.vue': moduleDefault(ChatStub),
   '@/components/ui/DocsLink.vue': moduleDefault(PassthroughStub),
-  '@/components/assistant/ChatComposer.vue': moduleDefault(ComposerStub),
-  '@/components/assistant/MessageList.vue': moduleDefault(MessageListStub),
   '@/composables/useAssistantChat': { useAssistantChat: () => chat },
-  '@/composables/useAssistantEditor': { useAssistantEditor: () => ({ bridge: ref(null) }) },
   '@/composables/useAssistantObject': { provideLeaveHandler: vi.fn() },
   '@/composables/assistantState': { assistantPageOpen: ref(false) },
-  '@/components/assistant/AssistantFileDialog.vue': moduleDefault(PassthroughStub),
-  '@/composables/usePortalFeatures': { usePortalFeatures: () => ({ shown: () => true }) },
   '@/composables/useAruna': { useAruna: () => ({ currentUser: ref({ id: 'u-1' }) }) },
   '@/composables/aruna/state': {
     readStored: (key: string) => stored.get(key) ?? '',
@@ -124,11 +103,9 @@ beforeEach(() => {
   newChat.mockClear()
   selectLatestChat.mockClear()
   renameChat.mockClear()
-  loadModels.mockClear()
   stored.clear()
   chat.available.value = true
   chat.messages.value = []
-  chat.draft.value = ''
 })
 
 describe('AssistantView', () => {
@@ -139,27 +116,9 @@ describe('AssistantView', () => {
     expect(String(root.children[0].props.class)).toContain('100dvh')
     expect(String(element(root, (node) => node.tag === 'header').props.class)).toContain('sticky')
     expect(has(root, 'data-history')).toBe(true)
-    expect(has(root, 'data-composer')).toBe(true)
+    expect(element(root, (node) => 'data-chat' in node.props).props['data-chat']).toBe('full')
     expect(has(root, 'data-empty')).toBe(false)
     expect(ensureProviders).toHaveBeenCalled()
-  })
-
-  it('greets an empty chat with prompts that fill the message box', async () => {
-    const { root } = await mountApp(AssistantView)
-    expect(content(root)).toContain('Aruna Assistant')
-    expect(has(root, 'data-messages')).toBe(false)
-
-    await click(nodes(root).find((node) => node.tag === 'button' && content(node).trim() === 'Describe a dataset')!)
-
-    expect(chat.draft.value).toBe('Describe a dataset')
-  })
-
-  it('shows the conversation once a turn exists', async () => {
-    chat.messages.value = [{ id: 'm-1', role: 'user', text: 'hi', calls: [], at: Date.now() }]
-    const { root } = await mountApp(AssistantView)
-
-    expect(has(root, 'data-messages')).toBe(true)
-    expect(content(root)).not.toContain('Aruna Assistant')
   })
 
   it('keeps the chat on screen when the page mounts', async () => {
@@ -247,7 +206,7 @@ describe('AssistantView', () => {
     const { root } = await mountApp(AssistantView)
 
     expect(has(root, 'data-empty')).toBe(true)
-    expect(has(root, 'data-composer')).toBe(false)
+    expect(has(root, 'data-chat')).toBe(false)
     expect(content(root)).toContain('No provider ready')
     expect(JSON.parse(String(element(root, (node) => node.tag === 'a').props['data-to'])))
       .toEqual({ name: 'settings', query: { tab: 'assistant' } })
@@ -259,14 +218,5 @@ describe('AssistantView', () => {
     await click(element(root, (node) => node.tag === 'button' && content(node).trim().startsWith('New chat')))
 
     expect(newChat).toHaveBeenCalledOnce()
-  })
-
-  it('asks for the model list from the header pill', async () => {
-    const { root } = await mountApp(AssistantView)
-    expect(content(control(root, 'Model and provider'))).toContain('gpt-5.6-sol')
-
-    await click(control(root, 'Model and provider'))
-
-    expect(loadModels).toHaveBeenCalledOnce()
   })
 })

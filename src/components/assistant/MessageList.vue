@@ -1,7 +1,6 @@
 <script setup lang="ts">
 // The conversation: what was asked, what the model wrote, the tool calls it
 // made along the way, and the cards a render tool asked to show.
-import IconTile from '@/components/ui/IconTile.vue'
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import ActionsCard from '@/components/assistant/cards/ActionsCard.vue'
 import ArtifactCard from '@/components/assistant/cards/ArtifactCard.vue'
@@ -122,6 +121,7 @@ function awaitingApproval(): boolean {
 // A new turn or another chat jumps to the end; streamed text only follows on.
 watch(() => `${props.messages.length}:${props.messages.at(-1)?.id ?? ''}`, () => follow(true))
 watch(() => props.messages.at(-1)?.text ?? '', () => follow(false))
+watch(() => props.messages.at(-1)?.error ?? '', () => follow(false))
 // An approval blocks the turn, so it is brought into view even from further up.
 watch(callsKey, () => follow(awaitingApproval()))
 // Held apart from the ref, which is already cleared when the hook runs.
@@ -139,17 +139,8 @@ onUnmounted(() => listening?.removeEventListener('scroll', measure))
     <div ref="scroller" class="chat-scroller scrollbar-thin min-h-0 flex-1 overflow-y-auto">
       <div
         class="mx-auto w-full"
-        :class="props.size === 'full' ? 'chat-column space-y-6 py-6' : messages.length ? 'space-y-4 px-3 py-3' : 'flex min-h-full flex-col px-3 py-3'"
+        :class="props.size === 'full' ? 'chat-column space-y-6 py-6' : 'space-y-4 px-3 py-3'"
       >
-        <!-- The name and the ways to begin stand together. -->
-        <div v-if="!messages.length && props.size !== 'full'" class="my-auto space-y-5 pt-3">
-          <div class="flex flex-col items-center gap-3 text-center">
-            <IconTile :icon="Sparkles" size="xl" />
-            <p class="type-section-title">Aruna Assistant</p>
-          </div>
-          <slot name="start" />
-        </div>
-
         <div v-for="message in messages" :key="message.id" class="min-w-0">
           <!-- A watcher's update is machinery, folded like a tool call. -->
           <div v-if="message.background" class="space-y-1.5">
