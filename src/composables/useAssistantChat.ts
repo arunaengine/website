@@ -1670,7 +1670,7 @@ function syncChatScope() {
 
   const nextStore = createAssistantChatStore(scope)
   chatStore = nextStore
-  chatScopeKey = nextStore.key
+  chatScopeKey = nextKey
   historyReady.value = true
   // Read before the active chat takes its tab, which would store over the saved list.
   const savedTabs = readTabs(nextKey)
@@ -1678,7 +1678,7 @@ function syncChatScope() {
   applyChatState(nextStore.load())
   setTabs(savedTabs)
   startWatchers(scope)
-  void syncChats(nextStore.key)
+  void syncChats(nextKey)
 }
 
 /** Takes chats another tab added or deleted; a running chat and one changed here stay as held. */

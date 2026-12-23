@@ -2,7 +2,7 @@
 // approvals go one at a time, in order, and end as denied when nobody can answer them.
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ModelMessage, ToolSet } from 'ai'
-import type { AssistantProvider, UserInfoResponse } from '@/lib/api'
+import type { AssistantProvider, RealmInfoResponse, UserInfoResponse } from '@/lib/api'
 import type { ApprovalGate } from '@/lib/assistant/types'
 
 interface TurnCall {
@@ -100,7 +100,7 @@ vi.stubGlobal('window', {
   },
 })
 
-const { apiBaseUrl, authToken, userInfo } = await import('./aruna/state')
+const { apiBaseUrl, authToken, realmInfo, userInfo } = await import('./aruna/state')
 const { createAssistantChatStore } = await import('@/lib/assistant/chatHistory')
 const { DENIAL_MESSAGE } = await import('@/lib/assistant/types')
 const { WATCH_FIRST_DELAY_MS } = await import('@/lib/assistant/watchers')
@@ -235,6 +235,20 @@ describe('write approvals', () => {
     expect(state.applied).toEqual(['two'])
     expect(chat.messages.value.at(-1)?.calls.map((call) => call.state)).toEqual(['denied', 'done'])
     expect(toolResults(state.calls[0].messages)).toEqual([])
+  })
+
+  it('keeps an open approval while the facts of the realm are read again', async () => {
+    const chat = useAssistantChat()
+    chat.newChat()
+    state.scripts.push(async (options) => ({ messages: await write(options, 'c1', 'one') }))
+    const turn = chat.send('write one', { route: '/' })
+    await until(() => chat.pending.value !== null)
+    realmInfo.value = { realm_id: 'r-1', nodes: [], interfaces: {} } as unknown as RealmInfoResponse
+    await new Promise((resolve) => setTimeout(resolve))
+    expect(chat.messages.value.map((message) => message.role)).toEqual(['user', 'assistant'])
+    chat.pending.value?.decide(true)
+    await turn
+    expect(state.applied).toEqual(['one'])
   })
 
   it('denies every open and queued approval when the turn stops', async () => {
