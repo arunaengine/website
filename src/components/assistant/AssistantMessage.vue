@@ -67,7 +67,7 @@ const open = (key: string) => (opened.value = new Set([...opened.value, key]))
     </p>
 
     <template v-for="part in parts" :key="part.key">
-      <AssistantMarkdown v-if="part.kind === 'text'" :text="part.text" :sources="message.sources" :size="size" />
+      <AssistantMarkdown v-if="part.kind === 'text'" :text="part.text" :sources="message.sources" :size="size" :writing="live && part === parts.at(-1)" />
       <ToolCallDrawer v-else-if="part.kind === 'steps'" :calls="part.calls" :live="live" />
       <MessageCard v-else-if="part.kind === 'card' && part.call.view" :view="part.call.view" />
       <div v-else-if="part.kind === 'changes'" class="space-y-2.5">

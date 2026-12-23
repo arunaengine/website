@@ -7,6 +7,7 @@ import CodeCard from '@/components/assistant/cards/CodeCard.vue'
 import CrateCard from '@/components/assistant/cards/CrateCard.vue'
 import DiffCard from '@/components/assistant/cards/DiffCard.vue'
 import JobCard from '@/components/assistant/cards/JobCard.vue'
+import ListCard from '@/components/assistant/cards/ListCard.vue'
 import ObjectCard from '@/components/assistant/cards/ObjectCard.vue'
 import StatsCard from '@/components/assistant/cards/StatsCard.vue'
 import TableCard from '@/components/assistant/cards/TableCard.vue'
@@ -18,7 +19,8 @@ defineProps<{ view: RenderView }>()
 </script>
 
 <template>
-  <TableCard v-if="view.kind === 'table'" v-bind="view" />
+  <ListCard v-if="view.kind === 'list'" :view="view" />
+  <TableCard v-else-if="view.kind === 'table'" v-bind="view" />
   <ChartCard v-else-if="view.kind === 'chart'" v-bind="view" />
   <StatsCard v-else-if="view.kind === 'stats'" v-bind="view" />
   <CrateCard v-else-if="view.kind === 'crate'" :title="view.title" :crate="view.crate" :document-id="view.documentId" :summary="view.summary" />

@@ -42,6 +42,12 @@ describe('AssistantMessage', () => {
     expect(pieces(root)).toEqual(['text:Looking.', 'steps:a', 'text:Here.', 'card:chart', 'change:d', 'text:Done.', 'copy:Looking.\n\nHere.\n\nDone.'])
   })
 
+  it('tells only the text that is still being written so', async () => {
+    const texts = async (live: boolean) => nodes(await show({ text: 'Looking.\n\nSo **fa', calls: [call('a', 'list_groups', 8)] }, { live })).filter((node) => node.props['data-kind'] === 'text').map((node) => node.props.writing)
+    expect(await texts(true)).toEqual([false, true])
+    expect(await texts(false)).toEqual([false, false])
+  })
+
   it('says at its foot what is under way, once, and offers the copy after it', async () => {
     const running = call('a', 'list_groups', 0, { state: 'running' })
     expect(pieces(await show({}, { live: true, workingLabel: 'Thinking' }))).toEqual(['working:Thinking'])
