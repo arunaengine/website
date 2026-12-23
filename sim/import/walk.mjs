@@ -300,7 +300,8 @@ async function storedFiles(session, label, created) {
 async function importNfcore(session, label) {
   const { page } = session
   await open(session, `${label}-nfcore`)
-  const listed = await page.getByRole('button', { name: 'nf-core/demo', exact: true }).isVisible()
+  // A row shows the name without its source, which only a screen reader still hears.
+  const listed = await page.getByRole('button', { name: /^nf-core\/ ?demo$/ }).isVisible()
   const tools = await page.getByText('nf-core/tools').count()
   step(`${label} lists the nf-core pipelines without other repositories`, listed && tools === 0)
   await page.getByRole('button', { name: 'Choose nf-core/demo' }).click()
