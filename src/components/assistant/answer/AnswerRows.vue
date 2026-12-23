@@ -22,7 +22,7 @@ const nameOf = (row: Row) => row.link?.key.split('/').pop() || wordsOf(row.name)
 </script>
 
 <template>
-  <div>
+  <div class="@container">
     <ul v-if="linked" class="divide-y divide-border-subtle border-y border-border-subtle" data-answer-rows>
       <template v-for="(row, index) in shown" :key="index">
         <ThingRow v-if="row.link?.thing" :kind="row.link.thing.kind" :name="nameOf(row)" :state="row.state">
@@ -35,7 +35,8 @@ const nameOf = (row: Row) => row.link?.key.split('/').pop() || wordsOf(row.name)
     <ul v-else class="grid grid-cols-[fit-content(38%)_minmax(0,1fr)] gap-x-4 divide-y divide-border-subtle border-y border-border-subtle" data-answer-rows>
       <li v-for="(row, index) in shown" :key="index" class="col-span-2 grid grid-cols-subgrid py-2">
         <p class="font-medium text-foreground"><InlineText :tokens="row.name" /></p>
-        <div class="min-w-0 text-foreground/80"><p v-if="row.text.length"><InlineText :tokens="row.text" /></p><AnswerBlocks v-if="row.more.length" :blocks="row.more" /></div>
+        <!-- A list that is all the row says needs no marks of its own beside the name. -->
+        <div class="min-w-0 text-foreground/80" :class="row.text.length ? '' : '[&_.answer-list]:list-none [&_.answer-list]:pl-0 [&_.answer-list>li]:pl-0'"><p v-if="row.text.length"><InlineText :tokens="row.text" /></p><AnswerBlocks v-if="row.more.length" :blocks="row.more" /></div>
       </li>
     </ul>
     <ListPager v-if="rows.length > PAGE" v-model:page="page" v-model:page-size="pageSize" :total="rows.length" compact raised class="px-0!" />

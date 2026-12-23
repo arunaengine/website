@@ -42,17 +42,12 @@ const foldable = computed(() => props.hasCard && props.text.length > FOLD_ABOVE_
 </script>
 
 <template>
-  <div class="assistant-markdown min-w-0 max-w-full">
-    <AnswerBlocks
-      :blocks="blocks"
-      :plain="mermaid"
-      class="px-1 text-foreground"
-      :class="[size === 'full' ? 'text-sm leading-6' : 'text-[13px] leading-5', foldable && !expanded ? 'assistant-fold' : '']"
-    />
+  <div class="assistant-markdown min-w-0 max-w-full px-1 text-foreground" :class="size === 'full' ? 'text-sm leading-6' : 'text-[13px] leading-5'">
+    <AnswerBlocks :blocks="blocks" :plain="mermaid" :class="foldable && !expanded ? 'assistant-fold' : ''" />
     <button
       v-if="foldable"
       type="button"
-      class="mt-1 inline-flex items-center gap-1 px-1 text-xs font-medium text-primary hover:underline"
+      class="mt-1 inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
       @click="expanded = !expanded"
     >
       <ChevronUp v-if="expanded" class="size-3.5 shrink-0" aria-hidden="true" />

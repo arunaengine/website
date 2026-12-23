@@ -6,7 +6,7 @@ import { blockLanguage } from '@/lib/codeLanguage'
 import { settledPart } from './answerStream'
 import { citations, type CitationEnv, type Reference } from './citations'
 import { objectLinks } from './objectLinks'
-import { portalPath, thingAt, type ThingRef } from './thingLinks'
+import { placeOf, portalPath, thingAt, type ThingRef } from './thingLinks'
 
 export type Inline = readonly Token[]
 
@@ -96,7 +96,10 @@ export function portalLink(token: Token | undefined): PortalLink | null {
   if (token?.type !== 'link_open') return null
   const [href, bucket, key] = [attribute(token, 'href'), attribute(token, 'data-bucket'), attribute(token, 'data-object')]
   if (bucket) return { href, bucket, key, thing: key ? { kind: 'file', id: `${bucket}/${key}` } : { kind: 'bucket', id: bucket } }
-  return portalPath(href) ? { href, bucket, key, thing: thingAt(href) } : null
+  if (!portalPath(href)) return null
+  const thing = thingAt(href)
+  const file = thing?.kind === 'file' ? placeOf(thing.id) : null
+  return { href, bucket: file?.bucket ?? '', key: file?.path ?? '', thing }
 }
 
 interface Look {

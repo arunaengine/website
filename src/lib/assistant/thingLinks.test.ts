@@ -42,6 +42,6 @@ describe('pages of things', () => {
   })
 
   it('counts things by their own word', () => {
-    expect([countOf(['run', 'run']), countOf(['person', 'person']), countOf(['dataset']), countOf(['dataset', 'bucket'])]).toEqual(['2 runs', '2 people', '1 dataset', '2 entries'])
+    expect([countOf(['run', 'run']), countOf(['person', 'person']), countOf(['dataset']), countOf(['dataset', 'bucket']), countOf(['run', 'job', 'run'])]).toEqual(['2 runs', '2 people', '1 dataset', '2 entries', '3 runs'])
   })
 })

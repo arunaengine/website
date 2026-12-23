@@ -25,7 +25,7 @@ const marked = (row: number, column: number) => (props.rows[row]?.[column] ?? []
 </script>
 
 <template>
-  <table v-if="plain" class="data-table [&_td]:h-9! [&_td]:py-1!">
+  <table v-if="plain" class="data-table w-auto! [&_td]:h-9! [&_td]:py-1!">
     <thead><tr><th v-for="(cell, index) in head" :key="index" :class="numbers[index] ? 'num' : ''"><InlineText :tokens="cell" /></th></tr></thead>
     <tbody><tr v-for="(row, at) in rows" :key="at"><td v-for="(cell, index) in row" :key="index" :class="numbers[index] ? 'num' : ''"><InlineText :tokens="cell" /></td></tr></tbody>
   </table>

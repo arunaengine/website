@@ -20,13 +20,16 @@ const icon = computed<Component>(() => {
 </script>
 
 <template>
+  <!-- In a narrow card the facts take the whole second line; in a wide one state and figure stand in the middle. -->
   <li class="relative flex min-h-12 items-center gap-3 py-2">
     <IconTile :icon="icon" size="xs" />
-    <div class="min-w-0 flex-1">
+    <div class="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3">
       <div class="font-medium text-foreground [overflow-wrap:anywhere]"><slot>{{ name }}</slot></div>
-      <div v-if="$slots.facts" class="text-xs text-muted-foreground [overflow-wrap:anywhere]"><slot name="facts" /></div>
+      <div v-if="state || figure" class="flex items-center gap-3" :class="$slots.facts ? '@lg:row-span-2' : ''">
+        <StatusPill v-if="state" :state="stateWord(state)" :tone="stateTone(state)" />
+        <span v-if="figure" class="whitespace-nowrap font-medium tabular-nums text-foreground" data-row-figure>{{ figure }}</span>
+      </div>
+      <div v-if="$slots.facts" class="col-span-2 text-xs text-muted-foreground [overflow-wrap:anywhere]" :class="state || figure ? '@lg:col-span-1' : ''"><slot name="facts" /></div>
     </div>
-    <StatusPill v-if="state" :state="stateWord(state)" :tone="stateTone(state)" />
-    <span v-if="figure" class="shrink-0 whitespace-nowrap font-medium tabular-nums text-foreground" data-row-figure>{{ figure }}</span>
   </li>
 </template>

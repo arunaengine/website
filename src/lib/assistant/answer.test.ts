@@ -19,6 +19,11 @@ describe('lists of an answer', () => {
     ])
   })
 
+  it('opens a file by its portal address as the file it is', () => {
+    const { rows: [row] } = only('- [S1](/app/buckets/reads?prefix=raw&object=raw%2FS1.fastq)', 'rows')
+    expect(row!.link).toMatchObject({ bucket: 'reads', key: 'raw/S1.fastq', thing: { kind: 'file', id: 'reads/raw/S1.fastq' } })
+  })
+
   it('draws items that each start with a bold name as rows, whatever sign follows it', () => {
     expect(rows('- **Raw reads:** 12 files\n- **Results**: a table\n- **Logs** - kept\n- **Plants** (your role: user): 6 buckets')).toEqual([
       ['Raw reads', '12 files', ''], ['Results', 'a table', ''], ['Logs', 'kept', ''], ['Plants', '(your role: user): 6 buckets', ''],

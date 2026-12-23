@@ -14,15 +14,18 @@ const NAMES: Readonly<Record<ThingKind, string>> = {
   notebook: 'notebook', applet: 'applet', group: 'group', person: 'person', node: 'node', profile: 'profile',
 }
 
-/** The one kind all of them are, or null for a mixed list. */
+const RUNS: readonly ThingKind[] = ['run', 'job', 'workflow_run']
+
+/** The one kind all of them are, or null for a mixed list. Everything that ran goes together as runs. */
 export function sharedKind(kinds: readonly ThingKind[]): ThingKind | null {
-  return kinds.length && kinds.every((kind) => kind === kinds[0]) ? kinds[0]! : null
+  if (kinds.length && kinds.every((kind) => kind === kinds[0])) return kinds[0]!
+  return kinds.length && kinds.every((kind) => RUNS.includes(kind)) ? 'workflow_run' : null
 }
 
 /** "7 runs", "1 dataset", or "5 entries" for things of several kinds. */
 export function countOf(kinds: readonly ThingKind[]): string {
   const shared = sharedKind(kinds)
-  const name = shared ? NAMES[shared] : 'entry'
+  const name = shared === 'workflow_run' && new Set(kinds).size > 1 ? 'run' : shared ? NAMES[shared] : 'entry'
   const many = name === 'person' ? 'people' : name === 'entry' ? 'entries' : `${name}s`
   return `${kinds.length} ${kinds.length === 1 ? name : many}`
 }

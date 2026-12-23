@@ -34,7 +34,7 @@ defineExpose({ enlarge })
 
 <template>
   <section ref="root" class="surface @container overflow-hidden text-[13px] leading-[18px]" :aria-label="title">
-    <header class="flex items-center gap-2.5 pl-3" :class="quiet ? 'min-h-9 bg-muted/40 py-0.5 pr-1.5' : 'min-h-11 py-2 pr-2'">
+    <header class="flex items-center gap-2.5 pl-3" :class="[quiet ? 'min-h-9 bg-muted/40 py-0.5' : 'min-h-11 py-2', !$slots.actions && !$slots.large ? 'pr-3' : quiet ? 'pr-1.5' : 'pr-2']">
       <p v-if="quiet" class="min-w-0 flex-1 truncate type-label">{{ title }}</p>
       <template v-else>
         <IconTile :icon="icon" :tone="tone" size="xs" />
