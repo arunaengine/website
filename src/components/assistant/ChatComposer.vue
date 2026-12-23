@@ -58,6 +58,7 @@ const { attached } = useAssistantDesk()
 const {
   busy,
   running,
+  pending,
   pendingQuestion,
   draft,
   toolsNote,
@@ -117,9 +118,10 @@ onUnmounted(() => {
   document.removeEventListener('visibilitychange', onActive)
 })
 
-// A person's own turn takes the next message only as the answer to its question.
+// A person's own turn takes the next message only as the answer to its question, or as what to change
+// about the call that waits for approval.
 const ready = computed(() =>
-  historyReady.value && (!busy.value || pendingQuestion.value !== null) && Boolean(provider.value) && Boolean(model.value)
+  historyReady.value && (!busy.value || pendingQuestion.value !== null || pending.value !== null) && Boolean(provider.value) && Boolean(model.value)
   && quota.value?.left !== 0)
 const canSend = computed(() => ready.value && Boolean(draft.value.trim()))
 const stops = computed(() => running.value && !canSend.value)
@@ -243,6 +245,12 @@ function focus() {
   })
 }
 
+const placeholder = computed(() => {
+  if (quota.value?.left === 0) return `The realm assistant is back at ${quota.value.reset}`
+  if (pending.value) return 'Tell the assistant what to change'
+  return pendingQuestion.value ? 'Answer the assistant' : 'Ask about your data'
+})
+
 // Stop leaves its place to Send, so the focus goes to the text.
 function stop() {
   stopAnswer()
@@ -291,7 +299,8 @@ defineExpose({ begin, focus })
       </span>
     </Notice>
     <div class="rounded-2xl border border-border bg-card shadow-sm focus-within:border-ring">
-      <div v-if="attached || subject" class="flex min-w-0 px-2.5 pt-2.5">
+      <!-- What a person wants changed about a waiting call goes back alone, without the page. -->
+      <div v-if="attached || (subject && !pending)" class="flex min-w-0 px-2.5 pt-2.5">
         <ContextChip v-if="attached" :label="attached.label" :name="attached.name" data-attached @toggle="attached = null" />
         <ContextChip v-else-if="subject" :label="subject.label" :name="subject.name" :out="!included" data-page-chip @toggle="toggle" />
       </div>
@@ -300,7 +309,7 @@ defineExpose({ begin, focus })
         v-model="draft"
         rows="1"
         class="max-h-[12.875rem] min-h-0 resize-none border-0 bg-transparent px-3.5 py-3 font-sans text-sm shadow-none focus-visible:border-0 focus-visible:ring-0"
-        :placeholder="quota?.left === 0 ? `The realm assistant is back at ${quota.reset}` : pendingQuestion ? 'Answer the assistant' : 'Ask about your data'"
+        :placeholder="placeholder"
         aria-label="Message"
         @keydown="onKeydown"
       />

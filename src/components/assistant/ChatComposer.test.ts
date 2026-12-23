@@ -55,6 +55,7 @@ const vaultState = ref<'absent' | 'locked' | 'unlocked' | 'unsupported'>('absent
 const chat = {
   busy: ref(false),
   running: ref(false),
+  pending: ref<object | null>(null),
   pendingQuestion: ref<string | null>(null),
   draft: ref(''),
   toolsNote: ref<string | null>(null),
@@ -159,6 +160,7 @@ beforeEach(() => {
   attached.value = null
   chat.busy.value = false
   chat.running.value = false
+  chat.pending.value = null
   chat.pendingQuestion.value = null
   chat.provider.value = openai
   chat.providerId.value = 'browser-1'
@@ -320,6 +322,23 @@ describe('ChatComposer', () => {
     await click(control(root, 'Send'))
 
     expect(send).not.toHaveBeenCalled()
+  })
+
+  it('takes what to change while a call waits for approval, and nothing on an empty box', async () => {
+    chat.busy.value = true
+    chat.running.value = true
+    chat.pending.value = {}
+    const { root } = await mountApp(ChatComposer)
+    const field = control(root, 'Message')
+    expect(field.props.placeholder).toBe('Tell the assistant what to change')
+
+    const press = { key: 'Enter', preventDefault: vi.fn() }
+    ;(field.props.onKeydown as (event: unknown) => void)(press)
+    expect(send).not.toHaveBeenCalled()
+
+    await typeValue(field, 'Only the first file')
+    ;(field.props.onKeydown as (event: unknown) => void)(press)
+    expect(send).toHaveBeenCalledExactlyOnceWith('Only the first file', expect.anything())
   })
 
   it('puts Stop in the place of Send while an answer runs', async () => {

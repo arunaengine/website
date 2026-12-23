@@ -129,6 +129,8 @@ const ComposerStub = defineComponent({
 // The one chat body of the window and the page, with a list that shows the plain messages.
 const AssistantChat = compileClientComponent(new URL('../components/assistant/AssistantChat.vue', import.meta.url), {
   vue: VueRuntime,
+  '@vueuse/core': { useElementSize: () => ({ height: ref(0) }) },
+  '@/components/assistant/ApprovalCard.vue': moduleDefault(PassthroughStub),
   '@/components/assistant/AssistantFileDialog.vue': moduleDefault(PassthroughStub),
   '@/components/assistant/AssistantStarts.vue': moduleDefault(PassthroughStub),
   '@/components/assistant/ChatComposer.vue': moduleDefault(ComposerStub),
