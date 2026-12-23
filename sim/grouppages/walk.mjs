@@ -283,10 +283,12 @@ async function statusUsage(session) {
 async function statusMap(session) {
   await act(session, 'maria', 'reads Frankfurt compute as Compute on the Node map (finding 14)', async () => {
     await open(session, '/app/status')
-    const svg = main(session).locator('svg text')
-    if (!(await seen(svg.filter({ hasText: 'Frankfurt compute' })))) return false
-    const texts = await svg.evaluateAll((all) => all.map((text) => (text.textContent ?? '').trim()))
-    return texts.filter((text) => text === 'Compute').length === 1 && texts.filter((text) => text === 'Storage').length === 1
+    const spot = (name) => main(session).locator(`svg [aria-label="Open ${name}"]`)
+    if (!(await seen(spot('Frankfurt compute')))) return false
+    // The map names no role in words: each node wears the icon of its role and its card says it.
+    const icons = (await spot('Frankfurt compute').locator('svg.lucide-cpu').count()) + (await spot('Marburg storage').locator('svg.lucide-hard-drive').count())
+    const role = async (name) => (await main(session).locator('li', { hasText: name }).locator('dt:text-is("Role") + dd').innerText()).trim()
+    return icons === 2 && (await role('Frankfurt compute')) === 'Compute' && (await role('Marburg storage')) === 'Storage'
   })
 }
 
