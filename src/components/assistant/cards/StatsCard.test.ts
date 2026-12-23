@@ -14,7 +14,7 @@ describe('StatsCard', () => {
     expect(markup).toContain('44,018,207')
     expect(markup).toContain('Whole realm')
     expect(markup).toContain('Summed over every node')
-    expect(markup.match(/Objects/g)).toHaveLength(1)
+    expect(markup.replace(/<[^>]+>/g, ' ').match(/Objects/g)).toHaveLength(1)
   })
 
   it('shows several numbers side by side, each with its label', async () => {

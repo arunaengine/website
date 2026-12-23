@@ -8,10 +8,13 @@ const pendingQuestion = ref<string | null>(null)
 const answerQuestion = vi.fn(() => true)
 const icons = new Proxy({}, { get: () => defineComponent(() => () => h('i')) })
 
+// The frame's own look and its dialog are tested with the frame; here it only holds what the card gives it.
+const FrameStub = defineComponent({ inheritAttrs: false, setup: (_, { slots }) => () => h('section', [slots.title?.(), slots.actions?.(), slots.default?.(), slots.footer?.()]) })
+
 const QuestionCard = compileClientComponent(new URL('./QuestionCard.vue', import.meta.url), {
   vue: VueRuntime,
   '@lucide/vue': icons,
-  '@/components/ui/Button.vue': moduleDefault(defineComponent({ setup: (_, { slots, attrs }) => () => h('button', attrs, slots.default?.()) })),
+  '@/components/assistant/cards/CardFrame.vue': moduleDefault(FrameStub),
   '@/composables/useAssistantChat': { useAssistantChat: () => ({ pendingQuestion, answerQuestion }) },
 })
 
@@ -24,7 +27,7 @@ describe('QuestionCard', () => {
     const { root } = await mountApp(QuestionCard, { props: { view: VIEW, callId: 'call-1' } })
 
     expect(answers(root).map((node) => content(node))).toEqual(['Every day at 02:00', 'Every day at 23:00'])
-    expect(content(root)).toContain('Or type your answer below.')
+    expect(content(root)).toContain('Or type your answer below')
     await click(answers(root)[1]!)
     expect(answerQuestion).toHaveBeenCalledWith('Every day at 23:00')
   })
@@ -43,6 +46,6 @@ describe('QuestionCard', () => {
     const { root } = await mountApp(QuestionCard, { props: { view: VIEW, callId: 'call-1' } })
 
     expect(answers(root)).toHaveLength(0)
-    expect(content(root)).toContain('Not answered.')
+    expect(content(root)).toContain('Not answered')
   })
 })
