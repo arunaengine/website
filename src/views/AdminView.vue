@@ -302,7 +302,8 @@ async function save() {
     </div>
 
     <Tabs v-else v-model="tab" side>
-      <div class="w-full page-x pt-6 lg:h-full lg:pr-0">
+      <!-- Its height does not count, so the ground of a short section starts below the section. -->
+      <div class="w-full page-x pt-6 lg:h-full lg:pr-0 lg:contain-size">
         <TabsList aria-label="Realm administration sections" :picker="tabs.map((entry) => ({ value: entry.id, label: entry.label, icon: entry.icon }))">
           <template v-for="(entry, index) in tabs" :key="entry.id">
             <!-- The line of the sidebar parts what is used, where data goes and what is offered. -->
@@ -357,9 +358,9 @@ async function save() {
               <ShareNames v-if="bars" :parts="bars.files" />
               <span v-if="usageInfo.realm.stored_blobs"><b>{{ formatNumber(usageInfo.realm.stored_blobs) }}</b> stored copies</span>
             </OverviewCell>
-            <OverviewCell v-if="groupOptions.length" class="@container" :label="bars ? 'Stored by group' : 'Groups'" :icon="Users" :parts="bars?.groups" :to="{ query: { tab: 'groups' } }">
-              <template #value>{{ bars ? formatBinary(storedByGroups) : formatNumber(groupOptions.length) }}</template>
-              <template v-if="bars" #unit>in {{ formatNumber(groupFigures!.length) }} {{ groupFigures!.length === 1 ? 'group' : 'groups' }}</template>
+            <OverviewCell v-if="groupOptions.length" class="@container" label="Groups" :icon="Users" :parts="bars?.groups" :to="{ query: { tab: 'groups' } }">
+              <template #value>{{ formatNumber(bars ? groupFigures!.length : groupOptions.length) }}</template>
+              <template v-if="bars" #unit>with {{ formatBinary(storedByGroups) }}</template>
               <ShareNames v-if="bars" :parts="bars.groups" />
             </OverviewCell>
           </div>

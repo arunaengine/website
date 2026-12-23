@@ -105,7 +105,7 @@
     /* The outline of the logo on an empty place. */
     --outline: #cbd2e0;
     /* Bars and lines: royal leads, indigo and aqua are its lighter steps for the second and third part. */
-    --mark-royal: #335dc6; --mark-sky: #335dc6; --mark-indigo: #7c9be3; --mark-aqua: #9bb3e8; --mark-navy: #8b95a7; --mark-idle: #b9c1cf; --mark-track: #e1e5ed;
+    --mark-royal: #335dc6; --mark-sky: #335dc6; --mark-indigo: #5b82d6; --mark-aqua: #8ba6e6; --mark-navy: #8b95a7; --mark-idle: #b9c1cf; --mark-track: #e1e5ed;
     --mark-ok: #289462; --mark-warn: #c67d14; --mark-failed: #d63a3a;
     /* Words in code. */
     --code-keyword: #335dc6; --code-string: #4f6b3a; --code-number: #8a4b14; --code-name: #33415f;
@@ -357,13 +357,13 @@
     --tone-neutral-ground: #e6eefd;
     --tone-neutral-edge: #bfd0f2;
   }
-  /* In dark a gray part would look dirty: cards and buttons are blue slate, a tile has a stronger edge. */
+  /* In dark a gray part would look dirty: cards and buttons are blue slate, a tile is lifted off them. */
   .dark :is(.surface-guide, .bg-guide, .surface-chosen, .bg-chosen) {
     --control: #232a38;
   }
   .dark :is(.surface-guide, .bg-guide, .surface-chosen, .bg-chosen, .surface-guide .surface) {
-    --tone-neutral-ground: #192846;
-    --tone-neutral-edge: #35508a;
+    --tone-neutral-ground: #22365e;
+    --tone-neutral-edge: #3b5a96;
   }
   /* One look for every dialog: a header with the icon in a 44 px tile, the title and one gray line
      beside it, a line under it, and the actions below a second line. */
@@ -385,7 +385,7 @@
   [data-dialog-panel] > .dialog-head {
     margin: calc(-1 * var(--dialog-pad)) calc(-1 * var(--dialog-pad)) 0;
     padding: 1rem 4rem 1rem var(--dialog-pad);
-    border-bottom: 1px solid var(--tone-neutral-edge);
+    border-bottom: 1px solid var(--tone-quiet-edge);
   }
   [data-dialog-panel] > .dialog-head:has(.dialog-tile) {
     min-height: 4.75rem;
@@ -410,7 +410,7 @@
     bottom: calc(-1 * var(--dialog-pad)) !important;
     margin: 0 calc(-1 * var(--dialog-pad)) calc(-1 * var(--dialog-pad));
     padding: 0.75rem var(--dialog-pad);
-    border-top: 1px solid var(--tone-neutral-edge);
+    border-top: 1px solid var(--tone-quiet-edge);
     box-shadow: none;
   }
   .surface-muted {
@@ -661,10 +661,10 @@
   .page-ground > .empty-ground {
     display: none;
     height: 100%;
-    mask-position: right 6rem bottom;
+    mask-position: right 7rem bottom;
     mask-size: 15rem auto;
   }
-  @container (width >= 46rem) and (height >= 17.5rem) {
+  @container (width >= 46rem) and (height >= 14rem) {
     .page-ground > .empty-ground {
       display: block;
     }

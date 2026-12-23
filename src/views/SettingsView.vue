@@ -281,7 +281,7 @@ const { mode: appearance, resolved: resolvedTheme, setTheme } = useTheme()
     </PageHeader>
 
     <Tabs v-model="tab" side>
-      <div class="w-full page-x pt-6 lg:h-full lg:pr-0">
+      <div class="w-full page-x pt-6 lg:h-full lg:pr-0 lg:contain-size">
         <TabsList aria-label="Settings sections" :picker="settingsTabs.map((entry) => ({ value: entry.id, label: entry.label, icon: entry.icon }))">
           <TabsTrigger
             v-for="entry in settingsTabs"
