@@ -86,7 +86,7 @@ defineExpose({ focus: () => composer.value?.focus() })
 
     <p class="sr-only" role="status">{{ approval ? 'The assistant needs your approval' : '' }}</p>
     <div v-if="approval" class="flex min-h-0 flex-col" :class="full ? 'chat-column pt-1' : 'px-3 pt-1'">
-      <ApprovalCard :key="approval.request.id" ref="card" :pending="approval" :roomy="height >= ROOMY" :raised="props.raised" />
+      <ApprovalCard :key="`${approval.place} ${approval.request.id}`" ref="card" :pending="approval" :roomy="height >= ROOMY" :raised="props.raised" />
     </div>
     <div class="shrink-0" :class="!full ? 'px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2' : centered ? '' : 'pb-4 pt-2'">
       <div :class="full ? 'chat-column' : ''"><ChatComposer ref="composer" :raised="props.raised" /></div>

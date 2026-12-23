@@ -488,7 +488,9 @@ function abortError(): DOMException {
 function patchCall(chatId: string, messageId: string, id: string, patch: Partial<ToolCallView>) {
   const message = messagesOf(chatId).find((entry) => entry.id === messageId)
   if (!message) return
-  message.calls = message.calls.map((call) => (call.id === id ? { ...call, ...patch } : call))
+  // Some providers use an id again in a later step, so the newest call of that id is meant.
+  const newest = message.calls.filter((call) => call.id === id).at(-1)
+  message.calls = message.calls.map((call) => (call === newest ? { ...call, ...patch } : call))
 }
 
 // One card per job: a later show_job updates the card already in the chat
@@ -515,6 +517,7 @@ function settleApproval(entry: ApprovalEntry, approved: boolean, decided?: { wor
   }
   const words = decided?.words ?? ''
   if (words) entry.turn.notes.set(entry.request.id, words)
+  else entry.turn.notes.delete(entry.request.id)
   patchCall(entry.turn.chatId, entry.turn.messageId, entry.request.id, {
     state: approved ? 'running' : 'denied',
     ...(decided ? { decision: approved ? 'approved' : 'declined' } : {}),
@@ -1260,7 +1263,7 @@ async function runChatTurn(chatId: string, prompt: string, context: PromptContex
         // The change happened even when the turn is no longer on screen.
         announceChange(callNames.get(id), output)
         if (!isCurrentTurn(turn)) return
-        const denied = answer()?.calls.find((call) => call.id === id)?.state === 'denied'
+        const denied = answer()?.calls.filter((call) => call.id === id).at(-1)?.state === 'denied'
         if (denied) patchCall(chatId, assistantMessageId, id, { output })
         // The reason stays on the call: a stored chat may drop the results of its tools.
         else patchCall(chatId, assistantMessageId, id, isErrorAnswer(output) ? { state: 'error', output, error: output.error } : { state: 'done', output })
@@ -1767,6 +1770,8 @@ if (typeof window !== 'undefined' && typeof window.addEventListener === 'functio
   window.addEventListener('storage', (event) => {
     if (chatStore?.listChanged(event.key)) adoptStoredChats()
   })
+  // An answer ends with its page. Its question and what already ran stay, as after Stop.
+  window.addEventListener('pagehide', () => stopShownTurn('Leaving the page stopped this answer.'))
 }
 
 function syncEpoch() {

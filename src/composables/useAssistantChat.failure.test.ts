@@ -82,9 +82,10 @@ vi.mock('@/lib/assistant/watchLock', () => ({
 }))
 
 const stored = new Map<string, string>()
+const listeners = new Map<string, () => void>()
 vi.stubGlobal('window', {
   location: { origin: 'https://portal.test' },
-  addEventListener: () => {},
+  addEventListener: (name: string, listener: () => void) => listeners.set(name, listener),
   localStorage: {
     getItem: (key: string) => stored.get(key) ?? null,
     setItem: (key: string, value: string) => {
@@ -326,6 +327,47 @@ describe('write approvals', () => {
     // Nobody chose anything, so neither call counts as declined.
     expect(chat.messages.value.at(-1)?.calls.map((call) => [call.state, call.decision])).toEqual([['denied', undefined], ['denied', undefined]])
     expect(state.applied).toEqual([])
+  })
+
+  it('keeps the question and what ran when the page is left while a call waits', async () => {
+    const chat = useAssistantChat()
+    chat.newChat()
+    state.scripts.push(async (options) => {
+      const ran = await write(options, 'c1', 'one')
+      return { messages: [...ran, ...await write(options, 'c2', 'two')] }
+    })
+    const turn = chat.send('write both', { route: '/' })
+    await until(() => chat.pending.value !== null)
+    chat.pending.value?.decide(true)
+    await until(() => chat.pending.value?.request.id === 'c2')
+
+    listeners.get('pagehide')?.()
+    const kept = createAssistantChatStore(scope).load().chats.find((entry) => entry.id === chat.activeChatId.value)
+    await turn
+
+    expect(kept?.messages.map((message) => message.text)).toEqual(['write both', ''])
+    expect(kept?.messages.at(-1)).toMatchObject({ stopped: true, error: 'Leaving the page stopped this answer.' })
+    expect(kept?.messages.at(-1)?.calls.map((call) => [call.state, call.decision])).toEqual([['done', 'approved'], ['denied', undefined]])
+    expect(state.applied).toEqual(['one'])
+  })
+
+  it('takes a used id for a new call, with its own decision and without the earlier words', async () => {
+    const chat = useAssistantChat()
+    chat.newChat()
+    const results: string[] = []
+    state.scripts.push(async (options) => {
+      results.push(...toolResults(await write(options, 'c1', 'one')), ...toolResults(await write(options, 'c1', 'two')))
+      return { messages: [] }
+    })
+    const turn = chat.send('write both', { route: '/' })
+    await until(() => chat.pending.value !== null)
+    chat.pending.value?.decide(false, 'Call it two')
+    await until(() => chat.pending.value !== null)
+    chat.pending.value?.decide(false)
+    await turn
+
+    expect(results.map((result) => result.includes('Call it two'))).toEqual([true, false])
+    expect(chat.messages.value.at(-1)?.calls.map((call) => [call.about?.name, call.note])).toEqual([['one', 'Call it two'], ['two', undefined]])
   })
 
   it('waits behind a closed window, neither approved nor declined', async () => {
