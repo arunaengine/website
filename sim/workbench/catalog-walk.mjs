@@ -63,7 +63,7 @@ async function openCatalog(session, query = '') {
 
 const rowsOf = (page) => page.locator('[data-catalog-row]').evaluateAll((rows) => rows.map((row) => ({ name: row.dataset.catalogRow, kind: row.dataset.kind, act: row.querySelector('[data-catalog-act]')?.textContent?.trim() ?? null })))
 const search = (page) => page.getByRole('searchbox', { name: 'Find in the Catalog' })
-const chip = (page, label) => page.locator('[data-kind-chips] button').filter({ hasText: new RegExp(`^${label}`) })
+const chip = (page, label) => page.locator('[data-kind-chips] button[aria-pressed]').filter({ hasText: new RegExp(`^${label}`) })
 // The count on the All chip: every item that passes the search and the filters, across the kinds.
 const total = async (page) => (await chip(page, 'All').innerText()).replace(/\D/g, '')
 // Waits until a dialog's opening animations ended, so its place is final.
@@ -91,7 +91,7 @@ async function memberWalk(session) {
   step('the Catalog opens from the tab row', page.url().includes('tab=catalog'))
   await openCatalog(session)
   await shot(session, 'catalog')
-  const counts = await page.locator('[data-kind-chips] button').allInnerTexts()
+  const counts = await page.locator('[data-kind-chips] button[aria-pressed]').allInnerTexts()
   step('the Catalog opens from its address with a count for every kind', ['Workflows', 'Tools', 'Notebooks', 'Applets', 'Run templates'].every((label) => counts.some((text) => new RegExp(`^${label}\\s*[1-9]`).test(text))), counts.join(' / '))
 
   for (const [key, pattern] of [['workflow', /\/compute\/workflows\/new$/], ['import', /\/compute\/workflows\/import$/], ['applet', /\/compute\/applets\/new$/]]) {
@@ -212,7 +212,7 @@ async function offlineWalk(session) {
   await sim({ action: 'offline', value: 'n3' })
   await openCatalog(session)
   const notice = await page.locator('[data-catalog-missing]').innerText().catch(() => '')
-  const chips = await page.locator('[data-kind-chips] button').allInnerTexts()
+  const chips = await page.locator('[data-kind-chips] button[aria-pressed]').allInnerTexts()
   const applets = chips.find((text) => text.startsWith('Applets')) ?? ''
   step('a node taken offline is named and leaves its kinds not known', notice.includes('Frankfurt compute') && !/\d/.test(applets) && !/^All\s*\d/.test(chips[0]), `${notice} | ${chips.join(' / ')}`)
   await shot(session, 'node-offline')
@@ -247,7 +247,7 @@ async function featureOff(browser) {
   const cells = await lena.page.locator('[data-create]').evaluateAll((nodes) => nodes.map((node) => ({ key: node.dataset.create, ...node.getBoundingClientRect().toJSON() })))
   const grid = await lena.page.locator('[data-create-cards]').boundingBox()
   const filled = cells.length === 3 && cells.every((cell) => Math.abs(cell.width - cells[0].width) < 2 && Math.abs(cell.y - cells[0].y) < 2) && Math.abs(cells.at(-1).right - (grid.x + grid.width)) < 2
-  const chips = await lena.page.locator('[data-kind-chips] button').allInnerTexts()
+  const chips = await lena.page.locator('[data-kind-chips] button[aria-pressed]').allInnerTexts()
   const kinds = await rowsOf(lena.page)
   step('Applets off for the group: no Create applet, no Applets chip, and the entries left fill the row', filled && !chips.some((text) => text.startsWith('Applets')) && !kinds.some((row) => row.kind === 'applet'), `${cells.map((cell) => `${cell.key} ${Math.round(cell.width)}`).join(', ')} | ${chips.join(' / ')}`)
   await lena.context.close()
@@ -258,11 +258,17 @@ async function phoneWalk(session) {
   await openCatalog(session)
   await shot(session, 'catalog')
   const wide = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
-  const controls = page.locator('[data-kind-chips] button, [data-create], [data-catalog-row] [data-pin], [data-catalog-row] [data-catalog-menu], [data-catalog-row] [data-catalog-act]')
-    .or(page.getByRole('button', { name: /^(From|Checked by):/ }))
+  // On a phone the kinds are one menu; it still offers every kind with its count.
+  const menu = page.getByRole('combobox', { name: 'Filter the Catalog by kind' })
+  await menu.click()
+  const offered = await page.getByRole('option').allInnerTexts()
+  await page.keyboard.press('Escape')
+  const controls = page.locator('[data-create], [data-catalog-row] [data-pin], [data-catalog-row] [data-catalog-menu], [data-catalog-row] [data-catalog-act]')
+    .or(page.getByRole('button', { name: /^(From|Checked by):/ })).or(menu)
   const outside = await controls.evaluateAll((nodes) =>
     nodes.filter((node) => { const box = node.getBoundingClientRect(); return box.width === 0 || box.left < 0 || box.right > window.innerWidth }).length)
-  step('at 390 px every control is reachable and nothing scrolls sideways', wide <= 0 && outside === 0, `sideways ${wide}, outside ${outside}`)
+  const kinds = ['All', 'Workflows', 'Tools', 'Notebooks', 'Applets', 'Run templates'].every((label) => offered.some((text) => new RegExp(`^${label}\\s*[1-9]`).test(text.trim())))
+  step('at 390 px every control is reachable and nothing scrolls sideways', wide <= 0 && outside === 0 && kinds && (await menu.isVisible()), `sideways ${wide}, outside ${outside}, ${offered.join(' / ')}`)
 }
 
 async function pictures(browser) {
