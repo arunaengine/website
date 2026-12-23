@@ -26,10 +26,18 @@ const props = withDefaults(
     tooltip?: string
     /** Set for a table: wider, yet never wider than the screen. */
     wide?: boolean
+    /** Opens with the focus on the panel, so its first field is not marked as if someone chose it. */
+    calm?: boolean
   }>(),
   { open: undefined },
 )
 const emit = defineEmits<{ (e: 'update:open', value: boolean): void }>()
+
+function onOpenFocus(event: Event) {
+  if (!props.calm) return
+  event.preventDefault()
+  ;(event.target as HTMLElement | null)?.focus?.({ preventScroll: true })
+}
 
 function keepOpen(event: Event) {
   if (insideFloatingLayer(event)) event.preventDefault()
@@ -72,6 +80,7 @@ function keepOpen(event: Event) {
         :side-offset="6"
         class="rounded-md border border-border bg-popover p-3 text-popover-foreground shadow-md outline-none [overflow-wrap:anywhere] data-[state=open]:animate-in data-[state=open]:fade-in-0"
         :class="[props.raised ? 'z-[var(--z-assistant-modal)]' : 'z-50', props.wide ? 'w-[34rem] max-w-[calc(100vw-2rem)]' : 'w-72']"
+        @open-auto-focus="onOpenFocus"
         @pointer-down-outside="keepOpen"
         @focus-outside="keepOpen"
       >

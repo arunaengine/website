@@ -1,23 +1,20 @@
 <script setup lang="ts">
-import { CENTRAL_PROVIDER_ID } from '@/lib/api'
-// The provider, model and approval choices, in one popover shared by the
-// composer cogwheel and the model pill in the chat header.
+// The choices of the chat, one row each, in a popover that opens from the message box.
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
 import Button from '@/components/ui/Button.vue'
 import Popover from '@/components/ui/Popover.vue'
 import Select from '@/components/ui/Select.vue'
+import Switch from '@/components/ui/Switch.vue'
 import ModelCombobox from '@/components/assistant/ModelCombobox.vue'
 import { useAssistantChat } from '@/composables/useAssistantChat'
 import { effortLabel } from '@/lib/assistant/modelOptions'
-import { Settings } from '@lucide/vue'
 
 const props = withDefaults(defineProps<{
-  side?: 'top' | 'bottom'
   align?: 'start' | 'center' | 'end'
-  /** Set inside the assistant panel, so the popover and its lists float above it. */
+  /** Set inside the assistant window, so the popover and its lists float above it. */
   raised?: boolean
-}>(), { side: 'top', align: 'end', raised: false })
+}>(), { align: 'end', raised: false })
 
 const {
   provider,
@@ -46,107 +43,72 @@ const providerOptions = computed(() =>
 
 const effortChoices = computed(() =>
   effortOptions.value.map((value) => ({ value, label: effortLabel(value) })))
-
-const searchChoices = [
-  { value: 'on', label: 'Search the web' },
-  { value: 'off', label: 'No web search' },
-]
-
-const writeChoices = [
-  { value: 'ask', label: 'Approve every write' },
-  { value: 'auto', label: 'Run writes automatically' },
-]
-
 </script>
 
 <template>
-  <Popover :side="props.side" :align="props.align" :raised="props.raised">
+  <Popover calm side="top" :align="props.align" :raised="props.raised">
     <slot />
     <template #content>
-      <div class="space-y-3">
+      <div class="flex items-center justify-between gap-3 pb-1">
+        <p class="type-card-title">Chat settings</p>
+        <Button variant="ghost" size="sm" as-child class="-mr-1.5 px-2 text-muted-foreground">
+          <RouterLink :to="{ name: 'settings', query: { tab: 'assistant' } }">All settings</RouterLink>
+        </Button>
+      </div>
+      <div class="settings-rows text-[13px]">
         <div>
-          <p class="text-xs font-medium text-foreground">Provider</p>
-          <p v-if="providers.length < 2 && provider" class="mt-1 truncate text-xs text-muted-foreground">
-            {{ provider?.label ?? 'No provider is ready' }}
-          </p>
+          <span>Provider</span>
+          <span v-if="providers.length < 2 && provider" class="min-w-0 truncate text-muted-foreground" :title="provider.label">{{ provider.label }}</span>
           <Select
             v-else
             :model-value="shownProvider"
             :options="providerOptions"
             :raised="props.raised"
-            class="mt-1 h-8 text-xs"
+            placeholder="None ready"
+            class="h-8 w-40 text-xs"
             aria-label="Provider"
             @update:model-value="selectProvider"
           />
         </div>
         <div>
-          <p class="text-xs font-medium text-foreground">Model</p>
+          <span>Model</span>
           <ModelCombobox
             :model-value="shownModel"
             :suggestions="modelChoices"
             :raised="props.raised"
-            class="mt-1 h-8"
+            class="h-8 w-40"
             aria-label="Model"
             required
             @update:model-value="selectModel"
           />
-          <p v-if="shownProvider === CENTRAL_PROVIDER_ID" class="mt-1 text-xs text-muted-foreground">
-            The realm admin chose the models.
-          </p>
-          <p v-else class="mt-1 text-xs text-muted-foreground">
-            Pick an id, or type one and press Enter. A change applies to the next turn; a chat with history asks first.
-          </p>
-          <p v-if="modelsError" class="mt-1 text-xs text-muted-foreground">{{ modelsError }}</p>
         </div>
+        <p v-if="modelsError" class="pb-2 text-xs text-muted-foreground">{{ modelsError }}</p>
         <div v-if="effortChoices.length">
-          <p class="text-xs font-medium text-foreground">Reasoning</p>
+          <span>Reasoning</span>
           <Select
             :model-value="reasoningEffort"
             :options="effortChoices"
             :raised="props.raised"
-            class="mt-1 h-8 text-xs"
+            class="h-8 w-40 text-xs"
             aria-label="Reasoning"
             @update:model-value="setReasoningEffort"
           />
         </div>
         <div>
-          <p class="text-xs font-medium text-foreground">Web</p>
-          <Select
-            :model-value="webSearch ? 'on' : 'off'"
-            :options="searchChoices"
-            :raised="props.raised"
-            class="mt-1 h-8 text-xs"
-            aria-label="Web search"
-            @update:model-value="(value: string) => setWebSearch(value === 'on')"
-          />
-          <p class="mt-1 text-xs text-muted-foreground">
-            The provider runs the search; a provider without one keeps working unchanged.
-          </p>
+          <span>Web search</span>
+          <Switch :checked="webSearch" aria-label="Web search" @update:checked="setWebSearch" />
         </div>
         <div>
-          <p class="text-xs font-medium text-foreground">Writes</p>
-          <Select
-            :model-value="approveWrites ? 'ask' : 'auto'"
-            :options="writeChoices"
-            :raised="props.raised"
-            class="mt-1 h-8 text-xs"
-            aria-label="Writes"
-            @update:model-value="(value: string) => setApproveWrites(value === 'ask')"
-          />
-          <p class="mt-1 text-xs text-muted-foreground">
-            {{ approveWrites
-              ? 'Every write asks you first.'
-              : 'Writes run without asking; the chat says what ran.' }}
-          </p>
+          <span>Ask before changes</span>
+          <Switch :checked="approveWrites" aria-label="Ask before changes" @update:checked="setApproveWrites" />
         </div>
-        <div class="flex items-center justify-end">
-          <Button variant="outline" size="sm" as-child>
-            <RouterLink :to="{ name: 'settings', query: { tab: 'assistant' } }">
-              <Settings class="size-3.5 shrink-0" aria-hidden="true" /> Assistant settings
-            </RouterLink>
-          </Button>
-        </div>
+        <p v-if="!approveWrites" role="status" class="text-xs text-status-warn">Changes run without asking you.</p>
       </div>
     </template>
   </Popover>
 </template>
+
+<style scoped>
+.settings-rows > div { display: flex; min-height: 2.75rem; align-items: center; justify-content: space-between; gap: 0.75rem; }
+.settings-rows > div > span:first-child { flex-shrink: 0; font-weight: 500; }
+</style>

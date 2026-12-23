@@ -86,6 +86,11 @@ const ComboboxStub = defineComponent({
       onChange: (event: { target: { value: unknown } }) => emit('update:modelValue', String(event.target.value ?? '')),
     }),
 })
+const SwitchStub = defineComponent({
+  props: { checked: Boolean, ariaLabel: String },
+  emits: ['update:checked'],
+  setup: (props, { emit }) => () => h('button', { role: 'switch', 'aria-label': props.ariaLabel, 'aria-checked': props.checked, onClick: () => emit('update:checked', !props.checked) }),
+})
 const icons = new Proxy({}, { get: () => defineComponent(() => () => h('i')) })
 const RouterLinkStub = defineComponent({
   props: { to: { type: [String, Object], default: '' } },
@@ -98,6 +103,7 @@ const AssistantSettings = compileClientComponent(new URL('./AssistantSettings.vu
   '@/components/ui/Button.vue': moduleDefault(ButtonStub),
   '@/components/ui/Popover.vue': moduleDefault(PopoverStub),
   '@/components/ui/Select.vue': moduleDefault(SelectStub),
+  '@/components/ui/Switch.vue': moduleDefault(SwitchStub),
   '@/components/assistant/ModelCombobox.vue': moduleDefault(ComboboxStub),
   '@/composables/useAssistantChat': { useAssistantChat: () => chat },
   '@/lib/api': { CENTRAL_PROVIDER_ID: 'central' },
@@ -107,6 +113,10 @@ const AssistantSettings = compileClientComponent(new URL('./AssistantSettings.vu
 
 function combobox(root: Parameters<typeof content>[0]) {
   return element(root, (node) => node.props['aria-label'] === 'Model')
+}
+
+function toggle(root: Parameters<typeof content>[0], label: string) {
+  return element(root, (node) => node.props.role === 'switch' && node.props['aria-label'] === label)
 }
 
 beforeEach(() => {
@@ -170,19 +180,21 @@ describe('AssistantSettings', () => {
   it('turns the provider web search off', async () => {
     const { root } = await mountApp(AssistantSettings)
 
-    expect(content(root)).toContain('Search the web')
-    await click(button(root, 'No web search'))
+    await click(toggle(root, 'Web search'))
 
     expect(setWebSearch).toHaveBeenCalledWith(false)
   })
 
-  it('names both write modes and picks the automatic one', async () => {
+  it('warns only while changes run without asking', async () => {
     const { root } = await mountApp(AssistantSettings)
-
-    expect(content(root)).toContain('Approve every write')
-    await click(button(root, 'Run writes automatically'))
-
+    expect(content(root)).not.toContain('Changes run without asking you.')
+    await click(toggle(root, 'Ask before changes'))
     expect(setApproveWrites).toHaveBeenCalledWith(false)
+
+    chat.approveWrites.value = false
+    await flush()
+    expect(content(root)).toContain('Changes run without asking you.')
+    chat.approveWrites.value = true
   })
 
   it('sets the reasoning effort the picker chose', async () => {
@@ -197,7 +209,7 @@ describe('AssistantSettings', () => {
 
     expect(element(root, (node) => node.props['data-popover'] !== undefined).props.raised).toBe(true)
     expect(combobox(root).props['data-raised']).toBe('true')
-    expect(element(root, (node) => node.props['aria-label'] === 'Writes').props['data-raised']).toBe('true')
+    expect(element(root, (node) => node.props['aria-label'] === 'Reasoning').props['data-raised']).toBe('true')
   })
 
   it('leaves the lists on the usual layer on the assistant page', async () => {

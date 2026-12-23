@@ -4,6 +4,7 @@
 // it is picked, entered, or the field is left with a changed valid id.
 import { computed, ref, watch } from 'vue'
 import { PopoverAnchor, PopoverContent, PopoverPortal, PopoverRoot } from 'radix-vue'
+import { ChevronDown } from '@lucide/vue'
 import Input from '@/components/ui/Input.vue'
 import type { AssistantModel } from '@/lib/api'
 import { isValidModelId, normalizeModelId } from '@/lib/assistant/modelOptions'
@@ -118,7 +119,7 @@ function onBlur() {
 <template>
   <div :class="cn('min-w-0', props.class)">
     <PopoverRoot :open="listOpen">
-      <PopoverAnchor as="div" class="h-full">
+      <PopoverAnchor as="div" class="relative h-full">
         <Input
           :model-value="draft"
           :placeholder="placeholder ?? 'Model id'"
@@ -127,7 +128,7 @@ function onBlur() {
           role="combobox"
           aria-autocomplete="list"
           :aria-expanded="listOpen"
-          class="h-full font-mono text-xs"
+          class="h-full pr-8 font-mono text-xs"
           autocomplete="off"
           spellcheck="false"
           @update:model-value="onInput"
@@ -136,6 +137,7 @@ function onBlur() {
           @blur="onBlur"
           @keydown="onKeydown"
         />
+        <ChevronDown v-if="props.suggestions.length" class="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 opacity-60" aria-hidden="true" />
       </PopoverAnchor>
       <!-- Portaled so the list floats over a dialog instead of growing its scroll area. -->
       <PopoverPortal>
