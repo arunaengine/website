@@ -1297,7 +1297,7 @@ export const docsTopics: DocsTopic[] = [
         paragraphs: [
           'Once a provider is ready, the assistant button appears in the lower right corner of every page and Assistant joins the sidebar. The button opens the assistant window, and Ctrl+J or Cmd+J opens and closes it.',
           'Move the window by its head and size it at its edges, or dock it to the right side, where the page ends beside it. This browser keeps your choice. On a phone the window fills the screen.',
-          'Closing the window stops nothing. The button then shows an answer under way, counts the answers that wait, and turns amber when a change needs your approval. Stop, in the place of Send, ends an answer and keeps what was written.',
+          'Closing the window stops nothing. The button then shows an answer under way, counts the answers that wait, and turns amber when a change needs your approval. Stop, in the place of Send, ends an answer, and so does leaving the page; what was written stays.',
           'The message box names the page that goes with your message, such as the open bucket or dataset. The X takes it out. The model beside it opens the chat settings.',
           'Each turn tells the model the route you are on, plus a few details from the [dataset](concept:datasets), [bucket](concept:data-and-deletion#buckets-hold-the-bytes), and [group](concept:realm-nodes-groups#groups-own-your-work) views. It acts through the tools this node serves over [MCP](concept:glossary#mcp) and, while the dataset editor is open, on the draft; writes ask you first, and only you save the draft.',
         ],

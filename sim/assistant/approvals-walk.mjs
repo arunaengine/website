@@ -303,6 +303,19 @@ await check('Stop ends a waiting call without running it or calling it declined'
   must((await flat(line('Write file “stopped.md”'))).includes('Not run'), await flat(line('Write file “stopped.md”')))
 })
 
+await check('a reload while a call waits runs nothing and keeps the question', async () => {
+  const before = writes('write_object')
+  prepared = [{ calls: [{ name: 'write_object', input: { bucket: 'plant-genomics-raw', key: 'walk/reload.md', text: 'x' } }] }]
+  await ask('Write one more')
+  await card().waitFor()
+  await page.reload()
+  await settle()
+  await openWindow()
+  const words = await flat(line('Write file “reload.md”'))
+  must(words.includes('Not run') && !(await card().count()) && writes('write_object') === before, words)
+  must(await panel.getByText('Leaving the page stopped this answer.').isVisible(), 'the answer does not say why it ended')
+})
+
 await check('an asked text goes back into the message box and an answer can be copied', async () => {
   await panel.getByRole('button', { name: 'Put it back into the message box' }).click()
   must((await panel.getByRole('textbox', { name: 'Message' }).inputValue()) === 'Write one more', 'another text came back')
