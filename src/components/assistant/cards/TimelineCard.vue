@@ -8,7 +8,7 @@ import type { TimelineView } from '@/lib/assistant/types'
 import { stateTone, type StateTone } from '@/lib/stateBadge'
 import { stateIcon } from '@/lib/stateIcon'
 import { formatClock, formatDate, formatDateTime, formatDuration } from '@/lib/utils'
-import { Check, CircleDashed, History, LoaderCircle, Play, TriangleAlert, X } from '@lucide/vue'
+import { Check, History, LoaderCircle, Play, TriangleAlert, X } from '@lucide/vue'
 
 const props = defineProps<{ view: TimelineView }>()
 
@@ -27,10 +27,13 @@ const LOOKS: Partial<Record<StateTone, { icon: Component; color: string }>> = {
 }
 const QUIET = 'border-border-subtle bg-muted text-muted-foreground'
 
+// The time between two steps matters for something that ran, less for a list of versions.
+const timed = computed(() => props.view.events.some((event) => event.state))
+
 const steps = computed(() => props.view.events.map((event, index) => {
   const last = index === props.view.events.length - 1
   const tone = event.state ? stateTone(event.state) : 'count'
-  const look = LOOKS[tone] ?? { icon: event.state ? stateIcon(event.state) : CircleDashed, color: QUIET }
+  const look = LOOKS[tone] ?? { icon: event.state ? stateIcon(event.state) : null, color: QUIET }
   const next = props.view.events[index + 1]
   const gap = next ? Date.parse(next.at) - Date.parse(event.at) : 0
   return {
@@ -41,7 +44,7 @@ const steps = computed(() => props.view.events.map((event, index) => {
     color: look.color,
     time: oneDay.value ? formatClock(event.at) : formatDate(event.at),
     exact: formatDateTime(event.at),
-    after: gap >= 1000 ? formatDuration(gap) : '',
+    after: timed.value && gap >= 1000 ? formatDuration(gap) : '',
     last,
   }
 }))
@@ -52,8 +55,10 @@ const shown = computed(() => steps.value.slice((page.value - 1) * pageSize.value
   <CardFrame :icon="History" :title="view.title" :meta="meta">
     <ol class="px-3 pb-1 pt-3" data-timeline>
       <li v-for="(step, index) in shown" :key="index" class="relative flex gap-3 pb-3">
-        <span v-if="index < shown.length - 1" class="absolute bottom-0 left-3 top-6 w-px bg-border" aria-hidden="true" />
-        <span class="grid size-6 shrink-0 place-items-center rounded-full border" :class="step.color" :title="step.state"><component :is="step.icon" class="size-3.5" :class="step.turns ? 'motion-safe:animate-spin' : ''" aria-hidden="true" /></span>
+        <span v-if="index < shown.length - 1" class="absolute left-3 w-px bg-border" :class="step.icon ? 'bottom-0 top-6' : '-bottom-[7px] top-[17px]'" aria-hidden="true" />
+        <!-- An event without a state is only a place on the line. -->
+        <span v-if="!step.icon" class="grid size-6 shrink-0 place-items-center" aria-hidden="true"><span class="size-2.5 rounded-full border-2 border-mark-idle bg-card" /></span>
+        <span v-else class="grid size-6 shrink-0 place-items-center rounded-full border" :class="step.color" :title="step.state"><component :is="step.icon" class="size-3.5" :class="step.turns ? 'motion-safe:animate-spin' : ''" aria-hidden="true" /></span>
         <div class="min-w-0 flex-1 pt-[3px]">
           <p class="flex items-baseline gap-3">
             <span class="min-w-0 flex-1 break-words font-medium text-foreground">{{ step.label }}<span v-if="step.state" class="sr-only">, {{ step.state }}</span></span>

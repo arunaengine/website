@@ -79,7 +79,8 @@ export function compareCells(a: unknown, b: unknown, descending: boolean): numbe
   return descending ? -order : order
 }
 
-const PADDING = 24
+// The room beside a text in its cell, with a little to spare for a font that runs wider.
+const PADDING = 28
 const WIDEST = 260
 const LEAST = 112
 

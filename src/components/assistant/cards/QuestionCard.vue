@@ -31,7 +31,7 @@ const open = computed(() => pendingQuestion.value === props.callId && !props.vie
       </ul>
       <p v-if="view.free" class="px-3 pb-3 text-xs text-muted-foreground" :class="view.answers.length ? '' : 'pt-3'">Or type your answer below</p>
     </template>
-    <p v-else-if="view.answer" class="flex items-start gap-2 px-3 py-3"><Check class="mt-px size-4 shrink-0 text-status-ok" aria-hidden="true" /><span class="sr-only">Answer: </span><span class="min-w-0 break-words font-medium text-foreground">{{ view.answer }}</span></p>
+    <p v-else-if="view.answer" class="flex items-start gap-2 px-3 py-3"><Check class="mt-px size-4 shrink-0 text-status-ok" aria-hidden="true" /><span class="min-w-0 break-words text-muted-foreground">Answer: <span class="font-medium text-foreground">{{ view.answer }}</span></span></p>
     <p v-else class="px-3 py-3 text-muted-foreground">Not answered</p>
   </CardFrame>
 </template>

@@ -60,7 +60,7 @@ const shown = computed(() => (long.value ? sorted.value.slice((page.value - 1) *
 // A state is a pill, wider than its word.
 const fitting = computed(() => (props.large || !width.value
   ? props.columns.length
-  : columnsThatFit(props.columns, body.value.map((entry) => entry.cells.map((cell) => (cell.state ? `${stateWord(cell.text)}......` : cell.text))), width.value)))
+  : columnsThatFit(props.columns, body.value.map((entry) => entry.cells.map((cell) => (cell.state ? `${stateWord(cell.text)}........` : cell.text))), width.value)))
 const more = computed(() => props.columns.length - fitting.value)
 const figure = (index: number) => ['number', 'bytes'].includes(columns.value[index]!.kind)
 
