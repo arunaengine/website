@@ -26,6 +26,7 @@ onMounted(() => void probeRealm())
 
 <template>
   <div class="relative flex min-h-full items-center justify-center overflow-hidden px-4 py-10">
+    <div class="empty-ground pointer-events-none absolute inset-0" aria-hidden="true" />
     <RealmUnreachable v-if="unreachable" class="relative" />
 
     <div v-else class="relative w-full max-w-3xl space-y-4">

@@ -23,10 +23,8 @@ const TILE = 'grid shrink-0 place-items-center border border-tone-neutral-edge b
     </div>
     <div v-if="$slots.default" class="shrink-0"><slot /></div>
   </div>
-  <!-- A query container takes no width from its words, so it takes its parent's. -->
-  <div v-else class="@container relative w-full overflow-hidden px-5 py-12 text-center" :class="bare ? 'grid place-items-center' : 'surface'">
-    <div class="empty-ground pointer-events-none absolute inset-0" aria-hidden="true" />
-    <div class="relative">
+  <div v-else class="w-full px-5 py-12 text-center" :class="bare ? 'grid place-items-center' : 'surface'">
+    <div>
       <PageTile v-if="$slots.icon" class="mx-auto mb-4 [&_svg]:size-[22px]"><slot name="icon" /></PageTile>
       <IconTile v-else :icon="icon ?? Inbox" size="xl" class="mx-auto mb-4" />
       <p class="type-card-title">{{ title }}</p>

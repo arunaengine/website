@@ -53,11 +53,10 @@ function leave(): void {
 <template>
   <UpdateRequiredView v-if="update" :local="update.local" :realm="update.realm" />
   <div v-else class="relative flex min-h-full items-center justify-center overflow-hidden px-4 py-10">
+    <div class="empty-ground pointer-events-none absolute inset-0" aria-hidden="true" />
     <div class="surface relative w-full max-w-3xl overflow-hidden">
       <div class="grid md:grid-cols-[0.95fr_1.05fr]">
         <div class="relative overflow-hidden border-b border-border-subtle p-6 md:border-b-0 md:border-r md:p-7">
-          <!-- The outline of the logo grows out of the lower edge. -->
-          <div class="empty-ground pointer-events-none absolute inset-x-0 bottom-0 h-40" aria-hidden="true" />
           <div class="relative">
             <AppLogo :size="26" subtitle="the data orchestration engine" />
             <h2 class="mt-6 font-display text-base font-semibold tracking-tight text-foreground">

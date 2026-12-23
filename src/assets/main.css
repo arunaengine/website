@@ -640,22 +640,11 @@
         transparent 52%
       );
   }
-  /* The outline of the logo, growing out of the lower edge of an empty place. */
+  /* The outline of the logo: one size and one place, the lower right of the window, clear of the
+     round assistant button. It stands on the free ground of a page, never inside a card. */
   .empty-ground {
     background-color: var(--outline);
-    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='17.8 32.8 94.4 54.6' fill='none' stroke='black' stroke-width='.5'%3E%3Cpath d='M18.3 86.9H25.8C32.4 86.9 36.6 84 39.9 79.2L61.2 48.6C65 43.2 68.6 40.7 72 40.7C73.7 40.7 75 41 76.2 41.5C73.2 36.6 70.3 33.3 65.2 33.3C60.6 33.3 56.9 36.7 53.4 41.7L31.4 73.8C27.4 79.6 23.4 84.4 18.3 86.9Z'/%3E%3Cpath d='M37.3 86.9H44.8C51.4 86.9 55.6 84 58.9 79.2L70.7 61C74.4 55.6 77.9 53.2 81.3 53.2C83 53.2 84.2 53.4 85.3 53.9C82.3 49.1 79.6 45.9 74.6 45.9C70 45.9 66.4 49.2 62.9 54.2L50.4 73.8C46.4 79.6 42.4 84.4 37.3 86.9Z'/%3E%3Cpath d='M55.7 86.9H63.2C69.8 86.9 73.6 83.6 76.6 79.2L80.6 73C83.8 68 86.8 65.7 90.2 65.6C91.9 65.6 93.2 65.8 94.5 66.3C91.6 61.7 88.8 58.4 83.8 58.4C79.2 58.4 75.8 61.6 72.6 66.5L68.2 73.8C64.6 79.6 60.8 84.4 55.7 86.9Z'/%3E%3Cpath d='M87.9 73.7C89.4 72 91.2 71.1 93.4 71.1C96.4 71.1 98.6 72.6 100.4 75.4L103.6 80.2C105.8 83.4 108.2 85.4 111.7 86.9H103.9C99.4 86.9 96.4 84.8 93.8 81.5C91.6 78.7 89.8 76.3 87.9 73.7Z'/%3E%3C/svg%3E") right 2rem bottom / 15rem auto no-repeat;
-  }
-  @container (width < 46rem) {
-    .empty-ground {
-      mask-position: right 1rem bottom;
-      mask-size: 9rem auto;
-    }
-  }
-  @container (width < 30rem) {
-    .empty-ground {
-      mask-position: right 1rem bottom;
-      mask-size: 7rem auto;
-    }
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='17.8 32.8 94.4 54.6' fill='none' stroke='black' stroke-width='.5'%3E%3Cpath d='M18.3 86.9H25.8C32.4 86.9 36.6 84 39.9 79.2L61.2 48.6C65 43.2 68.6 40.7 72 40.7C73.7 40.7 75 41 76.2 41.5C73.2 36.6 70.3 33.3 65.2 33.3C60.6 33.3 56.9 36.7 53.4 41.7L31.4 73.8C27.4 79.6 23.4 84.4 18.3 86.9Z'/%3E%3Cpath d='M37.3 86.9H44.8C51.4 86.9 55.6 84 58.9 79.2L70.7 61C74.4 55.6 77.9 53.2 81.3 53.2C83 53.2 84.2 53.4 85.3 53.9C82.3 49.1 79.6 45.9 74.6 45.9C70 45.9 66.4 49.2 62.9 54.2L50.4 73.8C46.4 79.6 42.4 84.4 37.3 86.9Z'/%3E%3Cpath d='M55.7 86.9H63.2C69.8 86.9 73.6 83.6 76.6 79.2L80.6 73C83.8 68 86.8 65.7 90.2 65.6C91.9 65.6 93.2 65.8 94.5 66.3C91.6 61.7 88.8 58.4 83.8 58.4C79.2 58.4 75.8 61.6 72.6 66.5L68.2 73.8C64.6 79.6 60.8 84.4 55.7 86.9Z'/%3E%3Cpath d='M87.9 73.7C89.4 72 91.2 71.1 93.4 71.1C96.4 71.1 98.6 72.6 100.4 75.4L103.6 80.2C105.8 83.4 108.2 85.4 111.7 86.9H103.9C99.4 86.9 96.4 84.8 93.8 81.5C91.6 78.7 89.8 76.3 87.9 73.7Z'/%3E%3C/svg%3E") right 7rem bottom / 15rem auto no-repeat;
   }
   /* The free ground below a short page: the outline of the logo stands on the lower edge of the window
      once there is room for it, unless the page shows it itself or the window is narrow. */
@@ -667,8 +656,6 @@
   .page-ground > .empty-ground {
     display: none;
     height: 100%;
-    mask-position: right 7rem bottom;
-    mask-size: 15rem auto;
   }
   @container (width >= 46rem) and (height >= 14rem) {
     .page-ground > .empty-ground {
@@ -679,6 +666,7 @@
     display: none;
   }
   @media (width < 48rem) {
+    .empty-ground,
     .page-ground {
       display: none;
     }

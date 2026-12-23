@@ -39,8 +39,6 @@ function startSignIn() {
     <div :class="props.compact ? '' : 'grid md:grid-cols-[1.1fr_1fr]'">
       <!-- The realm the visitor is about to enter. -->
       <div v-if="!props.compact" class="relative overflow-hidden border-b border-border-subtle p-6 md:border-b-0 md:border-r md:p-7">
-        <!-- The outline of the logo grows out of the lower edge. -->
-        <div class="empty-ground pointer-events-none absolute inset-x-0 bottom-0 h-40" aria-hidden="true" />
         <div class="relative">
           <p class="eyebrow">Realm</p>
           <h2 id="signin-realm-name" class="mt-2 font-display text-xl font-semibold tracking-tight text-foreground">
