@@ -1378,11 +1378,13 @@ export const docsTopics: DocsTopic[] = [
         icon: 'Gauge',
         paragraphs: [
           'Answers are drawn as cards instead of long text. The assistant picks the card that fits the question, and the card carries the facts, so the words beside it stay short. Cards belong to the chat: they are still there when you come back to it, and a file card reads its file again when the chat is reopened.',
+          'What the assistant writes beside the cards has the look of the portal too: steps with their numbers, facts with their labels, notes, tables and code with a copy button. A dataset, run, bucket, file, group or workflow it links carries the icon of its kind and opens in the portal.',
           'Charts, tables, listings, code, comparisons, pictures and diagrams open large from the button in their header. There a chart also reads as a table, and is copied or saved as PNG, SVG or CSV. Point at a chart, or press the arrow keys, to read its values; press a name in its legend to switch it off.',
         ],
         table: {
           columns: ['What it shows', 'Tool', 'Ask for example'],
           rows: [
+            ['Things of the portal as rows, such as runs, datasets, buckets, files or people; each row opens its page and shows its state', '`show_list`', 'What ran lately?'],
             ['A table; press a heading to sort, find a word, turn the pages, and copy or save it as CSV. A narrow card shows the columns that fit', '`show_table`', 'Show the files of the reef bucket as a table.'],
             ['A chart of numbers a tool returned: bars, stacked bars, lines, areas, points or the shares of a whole', '`show_chart`', 'Chart the storage per group.'],
             ['A row of labeled numbers', '`show_stats`', 'Give me the key numbers of this run.'],
