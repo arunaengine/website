@@ -143,7 +143,7 @@
   .f-h { display: flex; align-items: center; gap: 12px; padding: 16px 20px; border-bottom: 1px solid var(--edge); }
   .f-h b { display: block; font: 600 16px/22px var(--font-h); }
   .f-h small { display: block; font: 400 12px/18px var(--font-m); color: var(--soft); }
-  .file dl { display: grid; gap: 16px; padding: 18px 20px; }
+  .file dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(256px, 1fr)); gap: 16px; padding: 18px 20px; }
   .file dd { font-size: 14px; line-height: 20px; }
   .file dd code { font-size: 12.5px; font-weight: 400; }
   .f-note { margin: auto 16px 16px; padding: 12px 14px; border-radius: 10px; font-size: 13px; line-height: 1.55; }
@@ -157,6 +157,10 @@
     #pv-s3 .pv-two { grid-template-columns: minmax(0, 1fr) 320px; }
   }
 
+  /* Below this width the listing needs the whole row for its long names. */
+  @media (min-width: 1101px) {
+  }
+
   /* From 1200 px the views cycle, so each fills the stage and the stage keeps one height. */
   @media (min-width: 1200px) {
     .sc25 { padding-top: 28px; }
@@ -166,7 +170,7 @@
     .pstage .pv:not([hidden]) { display: flex; flex: 1; flex-direction: column; }
     .pstage .pv:not([hidden]) > * { flex: 1; }
     #pv-s3 .term { display: flex; flex-direction: column; }
-    #pv-s3 .term pre { flex: 1; font-size: 14px; line-height: 2.3; }
+    #pv-s3 .term pre { flex: 1; font-size: 14px; line-height: 2.7; }
   }
 
   @media (max-width: 1100px) {
