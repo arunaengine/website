@@ -1,11 +1,12 @@
 // The frame of the assistant window: where a person put it, how large, and whether it is docked. The
-// choice is kept in this browser. While it is open, the page reads from two CSS variables how much
-// room it takes: `--assistant-dock` beside the page, `--assistant-clear` beside the file transfers.
+// choice is kept in this browser. While it is open, CSS variables hold the room it takes beside the
+// page (`--assistant-dock`), a dialog of it (`--assistant-beside`) and the transfers (`--assistant-clear`).
 import { computed, onScopeDispose, ref, shallowRef, watchEffect } from 'vue'
 import { readStored, storeValue } from './aruna/state'
 import { assistantDock, noteDocked } from './assistantState'
 import {
   arrowStep,
+  besideWidth,
   canDock,
   clearWidth,
   fitDock,
@@ -145,6 +146,8 @@ export function useAssistantWindow() {
     const clear = docked.value ? dockWidth.value : phone.value ? 0 : clearWidth(place.value, view.value)
     assistantDock.value = docked.value ? dockWidth.value : 0
     root.setProperty('--assistant-dock', `${assistantDock.value}px`)
+    // A window that a person moved or sized stands where they want it, so a dialog keeps the middle.
+    root.setProperty('--assistant-beside', `${docked.value ? dockWidth.value : phone.value || moved.value ? 0 : besideWidth(place.value, view.value)}px`)
     root.setProperty('--assistant-clear', `${clear}px`)
     noteDocked(docked.value)
   })
@@ -153,6 +156,7 @@ export function useAssistantWindow() {
     stopPull?.()
     assistantDock.value = 0
     root.removeProperty('--assistant-dock')
+    root.removeProperty('--assistant-beside')
     root.removeProperty('--assistant-clear')
   })
 

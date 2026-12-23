@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   arrowStep,
+  besideWidth,
   canDock,
   clearWidth,
   CORNER,
@@ -118,6 +119,16 @@ describe('the file transfers', () => {
     expect(clearWidth(movePlace(START, -600, 0, desk), desk)).toBe(0)
     // Too narrow for both side by side.
     expect(clearWidth(START, { width: 780, height: 900 })).toBe(0)
+  })
+})
+
+describe('a dialog of the page', () => {
+  it('stands beside a window that would cover it, where the room allows it', () => {
+    expect(besideWidth(START, desk)).toBe(440)
+    expect(besideWidth(START, { width: 1280, height: 800 })).toBe(440)
+    // Nothing would be covered, and too narrow for both side by side.
+    expect(besideWidth(START, { width: 1920, height: 1080 })).toBe(0)
+    expect(besideWidth(START, { width: 1024, height: 768 })).toBe(0)
   })
 })
 

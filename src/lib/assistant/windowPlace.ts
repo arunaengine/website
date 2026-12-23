@@ -36,6 +36,8 @@ const PAGE = 1024
 const PHONE = 768
 /** The room of the file transfers above the button: their width, and how high they reach. */
 const TRANSFERS = { width: 320, height: 360 }
+/** The width of a usual dialog of the page, `max-w-2xl` in DialogContent.vue, and the margin at its sides. */
+const DIALOG = { width: 672, margin: 16 }
 
 export const isPhone = (view: View): boolean => view.width < PHONE
 
@@ -92,6 +94,13 @@ export function clearWidth(place: Place, view: View): number {
   const reached = place.right < CORNER + TRANSFERS.width && place.bottom < TRANSFERS.height
   const taken = place.right + place.width
   return reached && view.width - taken > TRANSFERS.width + 2 * CORNER ? taken : 0
+}
+
+/** How far a page dialog moves left of a window in the corner that would cover it; 0 where both fit or cannot. */
+export function besideWidth(place: Place, view: View): number {
+  const taken = place.right + place.width
+  const covered = (view.width + DIALOG.width) / 2 > view.width - taken
+  return covered && view.width - taken >= DIALOG.width + 2 * DIALOG.margin ? taken : 0
 }
 
 export function readFrame(text: string): Frame {

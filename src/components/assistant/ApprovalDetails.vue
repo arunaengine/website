@@ -28,7 +28,7 @@ const hidden = computed(() => (props.text.content ? peekLines(props.text.content
 
 <template>
   <!-- The window of the assistant floats above the ground of every dialog, so one of its own dims it too. -->
-  <Teleport v-if="raised" to="section[data-assistant-layer]"><div class="absolute inset-0 z-10 rounded-[inherit] bg-black/50 backdrop-blur-sm" aria-hidden="true" @click="emit('close')" /></Teleport>
+  <Teleport v-if="raised" to="section[data-assistant-layer]"><div class="absolute -inset-px z-10 rounded-[inherit] bg-black/50 backdrop-blur-sm" aria-hidden="true" @click="emit('close')" /></Teleport>
   <DetailDialog open fit :content-class="raised ? 'max-w-3xl z-[var(--z-assistant-modal)]' : 'max-w-3xl'" @update:open="(open: boolean) => { if (!open) emit('close') }">
     <template #header>
       <div class="flex items-center gap-3">

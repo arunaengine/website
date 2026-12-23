@@ -110,10 +110,12 @@ describe('docking', () => {
     const win = mount()
     expect(variables.get('--assistant-dock')).toBe('0px')
     expect(variables.get('--assistant-clear')).toBe('440px')
+    expect(variables.get('--assistant-beside')).toBe('440px')
     win.setDocked(true)
     return Promise.resolve().then(() => {
       expect(win.docked.value).toBe(true)
       expect([variables.get('--assistant-dock'), assistantDock.value]).toEqual(['400px', 400])
+      expect(variables.get('--assistant-beside')).toBe('400px')
       expect(dockedOpen()).toBe(true)
       win.stepDock(key('ArrowRight'))
       expect(saved()).toMatchObject({ docked: true, dock: 384 })
