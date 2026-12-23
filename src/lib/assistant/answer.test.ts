@@ -63,6 +63,12 @@ describe('lists of an answer', () => {
 })
 
 describe('paragraphs of an answer', () => {
+  it('keeps the facts above a list apart when the last label only names the list', () => {
+    const [first, second] = answerBlocks('**Owner:** Plant genomics\n**Files:**\n- a\n- b')
+    expect(first!.kind === 'facts' && first.facts.map((fact) => [wordsOf(fact.label), wordsOf(fact.value)])).toEqual([['Owner', 'Plant genomics'], ['Files', '']])
+    expect(second!.kind).toBe('list')
+  })
+
   it('draws labels with values as facts, over lines and paragraphs', () => {
     expect(facts('**License:** CC BY 4.0')).toEqual([['License', 'CC BY 4.0']])
     expect(facts('**By:** Lena Fischer\n**License**: CC BY 4.0\nor later\n\n**Files:** 27')).toEqual([['By', 'Lena Fischer'], ['License', 'CC BY 4.0 or later'], ['Files', '27']])

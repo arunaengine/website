@@ -193,7 +193,8 @@ function factsOf(inline: Inline): Array<{ label: Inline; value: Inline }> | null
     else if (last) last.value = last.value.length ? [...last.value, { type: 'softbreak', nesting: 0, content: '' } as Token, ...line] : line
     else return null
   }
-  return facts.every((fact) => fact.value.length) ? facts : null
+  // A label without a value, such as the "**Files:**" above a list, stays beside the facts it stands with.
+  return facts.some((fact) => fact.value.length) ? facts : null
 }
 
 function linesOf(inline: Inline): Inline[] {

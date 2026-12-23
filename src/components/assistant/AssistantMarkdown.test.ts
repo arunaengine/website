@@ -87,6 +87,10 @@ describe('AssistantMarkdown', () => {
     expect(bare(markup)).toContain('<span>[1]</span><span><a href="https://example.test/water" target="_blank" rel="noopener noreferrer">example.test</a>')
   })
 
+  it('names the site of an address that is all an item says', async () => {
+    expect(bare(await render('- https://example.org/a\n- see https://example.org/a'))).toContain('<li><div><p>example.org<sup>')
+  })
+
   it('keeps real link text and puts the mark after it', async () => {
     const markup = await render('Read [the boiling point article](https://example.test/water) first.')
 

@@ -92,7 +92,12 @@ export function citations(md: MarkdownIt): void {
           references.push({ id: `${prefix}-${number}`, number, url: href, title: titleFor(href, env.sources), host: domain(href) })
         }
         const inner = children.slice(at + 1, close)
-        const kept = bareText(inner.map((token) => token.content).join(''), href) ? [] : inner
+        const bare = bareText(inner.map((token) => token.content).join(''), href)
+        // An address that is all a line or a list item says keeps the name of its site beside the mark.
+        const alone = bare && at === 0 && close === children.length - 1
+        const site = new state.Token('text', '', 0)
+        site.content = domain(href)
+        const kept = alone ? [site] : bare ? [] : inner
         const mark = new state.Token('citation', 'sup', 0)
         mark.meta = { ...references[number - 1]! }
         children.splice(at, close - at + 1, ...kept, mark)
