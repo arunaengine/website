@@ -13,6 +13,7 @@ import { usePortalFeatures } from '@/composables/usePortalFeatures'
 import { emitPortalEvent } from '@/composables/usePortalEvents'
 import type { DeskBridge, DeskChoices, DeskFiles, DeskOffer, DeskRequest, DeskSource, DeskView, WindowOptions, WorkbenchCatalog, WorkbenchMonitor, WorkbenchSummary } from '@/lib/assistant/deskTools'
 import { DESK_PAGE, type PageContext } from '@/lib/assistant/prompt'
+import { quotable } from '@/lib/assistant/untrusted'
 import type { PortalFeature } from '@/lib/features'
 import { formatBytes } from '@/lib/utils'
 import { isHiddenBucket } from '@/lib/workspaces'
@@ -299,7 +300,7 @@ export function deskBridge(port: DeskPort): DeskBridge {
     return histories.get(key)!
   }
   // A title a person or the assistant gave is quoted, so it never reads as the words around it.
-  const quoted = (name: string) => `“${name.replace(/[“”]/g, '"')}”`
+  const quoted = (name: string) => `“${quotable(name)}”`
   const nameOf = (spec: WindowSpec) => (spec.title ? quoted(spec.title) : KINDS[spec.kind]?.name ?? 'This window')
   const bound = () => `${port.scope()}|${port.group()?.id ?? ''}`
 

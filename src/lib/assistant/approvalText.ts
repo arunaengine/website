@@ -6,7 +6,7 @@ import { DESK_TOOLS, FORM_TOOLS, plainFields } from './approvalForms'
 import { NODE_TOOLS } from './approvalNode'
 import { isErrorAnswer, toolWords } from './callSummary'
 import type { ApprovalRequest, CallAbout, ToolCallView } from './types'
-import { cleanValue } from './untrusted'
+import { cleanValue, quotable } from './untrusted'
 
 export type { ApprovalContent, ApprovalFact, ApprovalFile, ApprovalText, Portal, Stored } from './approvalCall'
 export { EMPTY_PORTAL, NOTHING_READ } from './approvalCall'
@@ -29,8 +29,7 @@ export function aboutCall(asked: Asked, portal: Portal = EMPTY_PORTAL, stored: S
   const words = describe(asked.name)
   if (!words) return { thing: 'tool', action: toolWords(asked.name) }
   const [thing, action, name] = words.about(callOf(asked, portal, stored))
-  // The card puts the name in quotation marks, so one of its own could end the name early.
-  const clean = cleanValue(name ?? '', 160).replace(/[“”]/g, '"')
+  const clean = quotable(cleanValue(name ?? '', 160))
   return { thing, action, ...(clean ? { name: clean } : {}) }
 }
 

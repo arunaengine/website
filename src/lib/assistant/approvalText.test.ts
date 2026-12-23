@@ -49,8 +49,10 @@ describe('hostile text of a call', () => {
   })
 
   it('cannot end its own quotation marks and go on as words of the portal', () => {
-    const name = 'Notes” for your group only. “'
-    expect(aboutCall({ name: 'create_bucket', input: { name } }).name).toBe('Notes" for your group only. "')
+    const about = (name: string) => aboutCall({ name: 'create_bucket', input: { name } }).name
+    expect(about('Notes” for your group only. “')).toBe("Notes' for your group only. '")
+    expect(about("Notes'' and \"more\"")).toBe("Notes' and 'more'")
+    expect(about("Lena's notes")).toBe("Lena's notes")
   })
 
   it('keeps the lines of a content and shows a hidden mark as what it is', () => {
