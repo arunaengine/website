@@ -8,6 +8,7 @@ import { createRenderer, defineComponent, h, nextTick, ref, type App, type Compo
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { isLeafFile } from '@/lib/dataEntities'
 import * as Databases from '@/lib/databases'
+import * as Shortcut from '@/lib/shortcut'
 
 const ButtonStub = defineComponent({
   inheritAttrs: false,
@@ -125,6 +126,7 @@ const compiled = compileClientComponent(new URL('./SearchOverlay.vue', import.me
   },
   '@/lib/dataEntities': { isLeafFile },
   '@/lib/databases': Databases,
+  '@/lib/shortcut': Shortcut,
   '@/composables/useDatabases': {
     useDatabases: () => ({
       search: (query: string) => databaseHits(query),

@@ -32,7 +32,7 @@ describe('dialog content', () => {
       '[overflow-wrap:anywhere]',
       '[&_.truncate:not(button_*)]:whitespace-normal',
       'max-h-[calc(100dvh-2rem)]',
-      'w-[calc(100%-2rem)]',
+      'w-[calc(100%-2rem-var(--assistant-dock,0px))]',
       'overflow-auto',
       'max-w-md',
     ]) expect(dialog.split(' ')).toContain(name)

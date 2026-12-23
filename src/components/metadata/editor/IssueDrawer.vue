@@ -159,7 +159,7 @@ onBeforeUnmount(() => observer?.disconnect())
       </div>
     </div>
 
-    <div data-tutorial="dataset-issues" class="flex w-full flex-wrap items-center gap-x-3 gap-y-1 px-5 py-3" :class="[expanded ? 'border-t border-border-subtle' : '', floats ? 'max-md:pr-12' : '']">
+    <div data-tutorial="dataset-issues" class="flex w-full flex-wrap items-center gap-x-3 gap-y-1 px-5 py-3" :class="[expanded ? 'border-t border-border-subtle' : '', floats ? 'pr-16 lg:pr-12' : '']">
       <!-- A fresh draft names the fields it waits for; on a phone they stand below their count. -->
       <div class="flex flex-col gap-x-4 sm:flex-row sm:flex-wrap sm:items-center">
         <button

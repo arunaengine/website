@@ -488,7 +488,7 @@ async function save() {
             </section>
 
             <!-- The foot follows the page while something is unsaved. On a phone it stands above the bottom bar. -->
-            <div class="flex flex-wrap items-center justify-between gap-3 rounded-b-xl py-3 pl-5" :class="dirty ? 'sticky bottom-0 z-10 bg-card pr-5 shadow-lg max-lg:pr-20 max-md:bottom-[calc(4.0625rem+max(env(safe-area-inset-bottom),0.5rem))]' : 'pr-5'">
+            <div class="flex flex-wrap items-center justify-between gap-3 rounded-b-xl py-3 pl-5" :class="dirty ? 'sticky bottom-0 z-10 bg-card pr-20 shadow-lg lg:pr-12 max-md:bottom-[calc(4.0625rem+max(env(safe-area-inset-bottom),0.5rem))]' : 'pr-5'">
               <p class="min-w-0 text-[13px] leading-[18px] empty:hidden" role="status">
                 <span v-if="saveError" class="text-destructive">{{ saveError }}</span>
                 <span v-else-if="dirty && invalid" class="text-destructive">{{ clientErrors[0] }}</span>

@@ -99,7 +99,7 @@ const frameClass = computed(() =>
   cn(
     'surface flex min-h-0 min-w-0 flex-col',
     props.focused
-      ? 'fixed inset-4 z-[var(--z-modal)] shadow-xl sm:inset-8'
+      ? 'fixed inset-4 z-[var(--z-modal)] shadow-xl sm:inset-8 sm:right-[calc(2rem+var(--assistant-dock,0px))]'
       : 'absolute transition-[left,top,box-shadow] duration-150 ease-out',
     (props.state || snap.value || props.follow) && 'transition-shadow',
     props.state === 'held' && 'z-[4] opacity-[.97] shadow-xl',

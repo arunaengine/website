@@ -24,6 +24,7 @@ import { OBJECT_SEARCH_MODE_LABELS, useUnifiedSearch } from '@/composables/useUn
 import { isLeafFile } from '@/lib/dataEntities'
 import { targetKey, type DatabaseRow } from '@/lib/databases'
 import type { MetadataSearchHit } from '@/lib/api'
+import { isShortcut, shortcutName } from '@/lib/shortcut'
 import { errorMessage, spaced, truncateMiddle } from '@/lib/utils'
 import { ArrowRight, Database, File, FileJson2, Package, Search, Settings2, UserRound, Users, X } from '@lucide/vue'
 import { useMediaQuery } from '@vueuse/core'
@@ -407,11 +408,10 @@ function onSearchFocusOut(event: FocusEvent) {
   if (!next || (!wrapperEl.value?.contains(next) && !portaledSelect)) showResults.value = false
 }
 
-// The search shortcut: Command K on a Mac, Ctrl K elsewhere, named as such beside the field.
-const mac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent)
-const shortcut = mac ? '⌘K' : 'Ctrl K'
+// The search shortcut, named as such beside the field.
+const shortcut = shortcutName('K')
 function onShortcut(event: KeyboardEvent) {
-  if (event.key.toLowerCase() !== 'k' || !(mac ? event.metaKey : event.ctrlKey) || event.altKey || event.shiftKey) return
+  if (!isShortcut(event, 'K')) return
   event.preventDefault()
   if (isNarrowSearch.value && !panelOpen.value) void openPanel(null)
   else inputEl.value?.focus()

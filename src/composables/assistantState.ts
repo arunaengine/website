@@ -18,3 +18,24 @@ export const assistantWarning = ref('')
 // The provider being removed, announced before the list changes so the chat
 // can drop a selection that named it.
 export const assistantRemovedProvider = ref<{ id: string; label: string } | null>(null)
+
+const DOCKED_KEY = 'aruna.assistant.docked'
+
+/** A docked window belongs to the page beside it, so a reload of this tab opens it again. */
+export function dockedOpen(): boolean {
+  try {
+    return typeof window !== 'undefined' && window.sessionStorage.getItem(DOCKED_KEY) === 'open'
+  } catch {
+    return false
+  }
+}
+
+export function noteDocked(on: boolean): void {
+  if (typeof window === 'undefined') return
+  try {
+    if (on) window.sessionStorage.setItem(DOCKED_KEY, 'open')
+    else window.sessionStorage.removeItem(DOCKED_KEY)
+  } catch {
+    // Without storage the window opens closed after a reload.
+  }
+}

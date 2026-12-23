@@ -86,6 +86,7 @@ const MOVES = [
     class="sticky bottom-0 z-30 flex items-center gap-1 border-t border-border-subtle bg-popover px-3 py-2 text-sm shadow-lg max-md:fixed max-md:inset-x-0 max-md:bottom-[calc(3.5625rem+max(env(safe-area-inset-bottom),0.5rem))]"
     role="region"
     aria-label="Selected files"
+    data-selection-bar
   >
     <span class="mr-auto whitespace-nowrap font-medium">{{ formatCount(selectedCount) }} selected</span>
     <IconButton v-if="download === 'download'" label="Download" variant="outline" size="icon" class="size-11" @click="emit('action', 'download')"><Download class="size-4" /></IconButton>

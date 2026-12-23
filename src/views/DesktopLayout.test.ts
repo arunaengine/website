@@ -168,6 +168,7 @@ beforeAll(async () => {
   vi.doMock('@/views/desktop/UpdateRequiredView.vue', () => ({ default: UpdateStub }))
   vi.doMock('@/components/data/TransfersPanel.vue', () => ({ default: EmptyStub }))
   vi.doMock('@/components/storage/KeyIssueNotice.vue', () => ({ default: EmptyStub }))
+  vi.doMock('@/components/assistant/AssistantLauncher.vue', () => ({ default: EmptyStub }))
   vi.doMock('@/components/assistant/AssistantPanel.vue', () => ({ default: EmptyStub }))
   vi.doMock('@/components/docs/TourOverlay.vue', () => ({ default: EmptyStub }))
   DesktopLayout = (await import('./DesktopLayout.vue')).default

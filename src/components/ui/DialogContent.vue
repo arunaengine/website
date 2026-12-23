@@ -26,9 +26,10 @@ const emits = defineEmits<{
 defineOptions({ inheritAttrs: false })
 const forwarded = useForwardPropsEmits(props, emits)
 // Dialogs never hide information: long values wrap and truncated text (outside buttons) wraps too.
+// They stand in the middle of the page, which ends where a docked assistant begins.
 const classes = computed(() =>
   cn(
-    'fixed inset-0 z-[var(--z-modal)] m-auto grid h-fit max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-2xl grid-cols-[minmax(0,1fr)] gap-5 overflow-auto rounded-xl border bg-background p-[var(--dialog-pad)] shadow-xl [--dialog-pad:1.25rem] sm:[--dialog-pad:1.5rem] outline-none duration-200 [--dialog-surface:hsl(var(--background))] dark:bg-[#17171b] dark:[--card:240_7%_12.5%] dark:[--dialog-surface:#17171b] [overflow-wrap:anywhere] [&_.truncate:not(button_*)]:whitespace-normal data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95',
+    'fixed inset-0 right-[var(--assistant-dock,0px)] z-[var(--z-modal)] m-auto grid h-fit max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem-var(--assistant-dock,0px))] max-w-2xl grid-cols-[minmax(0,1fr)] gap-5 overflow-auto rounded-xl border bg-background p-[var(--dialog-pad)] shadow-xl [--dialog-pad:1.25rem] sm:[--dialog-pad:1.5rem] outline-none duration-200 [--dialog-surface:hsl(var(--background))] dark:bg-[#17171b] dark:[--card:240_7%_12.5%] dark:[--dialog-surface:#17171b] [overflow-wrap:anywhere] [&_.truncate:not(button_*)]:whitespace-normal data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95',
     props.class,
   ),
 )

@@ -487,7 +487,7 @@ watch(
         <!-- The foot follows the page while something is unsaved. -->
         <div
           class="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-b-xl py-3 pl-5"
-          :class="dirty ? 'sticky bottom-0 z-10 bg-card pr-5 shadow-lg max-lg:pr-20 max-md:bottom-[calc(4.0625rem+max(env(safe-area-inset-bottom),0.5rem))]' : 'pr-5'"
+          :class="dirty ? 'sticky bottom-0 z-10 bg-card pr-20 shadow-lg lg:pr-12 max-md:bottom-[calc(4.0625rem+max(env(safe-area-inset-bottom),0.5rem))]' : 'pr-5'"
         >
           <div class="min-w-0 flex-1 basis-64 text-[13px] leading-[18px] empty:hidden" role="status">
             <p v-if="saveError" class="text-destructive">{{ saveError }}</p>

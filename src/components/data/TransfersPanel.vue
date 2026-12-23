@@ -10,8 +10,9 @@ import { AlertTriangle, ChevronDown, ChevronUp, UploadCloud, X } from '@lucide/v
 import { stateVariant, type BadgeVariant } from '@/lib/stateBadge'
 import { STATE_WORDS, stateWord } from '@/lib/terms'
 
-// Compact floating transfers list, bottom-right (file-transfer toasts): one
-// row per queued upload with live progress. Completed rows clear themselves
+// Compact floating transfers list, bottom-right above the assistant button and
+// beside an open assistant window (file-transfer toasts): one row per queued
+// upload with live progress. Completed rows clear themselves
 // after a moment; failed and canceled rows stay until dismissed. Renders
 // nothing while the queue is empty. Deliberately a floating panel, never a
 // side sheet.
@@ -76,7 +77,7 @@ function transferLabel(item: UploadQueueItem): string {
 <template>
   <div
     v-if="queue.items.value.length"
-    class="fixed bottom-4 right-4 z-50 w-80 max-w-[calc(100vw-2rem)] overflow-hidden rounded-lg border border-border bg-card shadow-lg md:bottom-6 md:right-6"
+    class="fixed bottom-[var(--corner-floor)] right-[calc(var(--corner)+var(--assistant-clear,0px))] z-50 w-80 max-w-[calc(100vw-2*var(--corner))] overflow-hidden rounded-lg border border-border bg-card shadow-lg [body:has([data-tour=top-assistant])_&]:bottom-[calc(var(--corner-floor)+3.5rem)]"
     role="status"
     aria-label="File transfers"
   >

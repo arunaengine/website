@@ -12,8 +12,7 @@
   box-shadow: var(--nav-current-shadow);
 }
 
-/* The side margin of every page. On wide windows it holds the round assistant button, so the button
-   never covers a control. `--page-start` narrows the left side beside a list of sections. */
+/* The side margin of every page. `--page-start` narrows the left side beside a list of sections. */
 @utility page-x {
   padding-inline: 1rem;
   @media (width >= 40rem) { padding-inline: 1.5rem; }
@@ -121,6 +120,18 @@
     --z-modal: 50;
     --z-assistant: 60;
     --z-assistant-modal: 70;
+
+    /* The lower right corner, where the assistant button stands on every page and its window opens
+       (`CORNER` in windowPlace.ts): as far from the right edge as from the floor, which on a phone is
+       the upper edge of the bottom bar. The room below every page is a little higher than the button. */
+    --corner: 1.25rem;
+    --corner-floor: var(--corner);
+  }
+  @media (width < 48rem) {
+    :root {
+      --corner: 1rem;
+      --corner-floor: calc(4.5625rem + max(env(safe-area-inset-bottom), 0.5rem));
+    }
   }
 
   .dark {
@@ -315,6 +326,11 @@
      bar, page headers and every view body align to the same edges. */
   .app-shell .container {
     @apply mx-0 w-full max-w-[1400px] px-6;
+  }
+
+  /* A docked assistant stands beside the page, which ends where it begins and is never covered. */
+  .app-shell {
+    padding-right: var(--assistant-dock, 0px);
   }
 
   /* Consistent surfaces across the app: a container radius, a subtle edge and the light of the

@@ -1,54 +1,124 @@
 <script setup lang="ts">
-// Round bottom right button that opens the assistant panel, with a mark while no provider can
-// answer. Hidden until a provider is set up, while the panel or the assistant page shows the
-// chat, and while the assistant feature is off for the person's group or hidden by them.
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
-import { Sparkles } from '@lucide/vue'
-import { assistantAvailable, assistantOpen, assistantPageOpen, assistantUnread, assistantWarning } from '@/composables/assistantState'
-import { uploadQueueItems } from '@/composables/uploadQueueState'
+// The round button of the assistant, in the lower right corner of every page and always at the same
+// place. It shows an answer under way, answers that wait and an approval that is needed. Hidden until
+// a provider is set up, while the window or the assistant page shows the chat, and while the feature is
+// off for the group or hidden by the person. It also holds the shortcut that opens and closes the window.
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { ClipboardCheck, Sparkles, TriangleAlert } from '@lucide/vue'
+import Button from '@/components/ui/Button.vue'
+import {
+  assistantAnswering,
+  assistantApproval,
+  assistantAvailable,
+  assistantOpen,
+  assistantPageOpen,
+  assistantQuestion,
+  assistantUnread,
+  assistantWarning,
+  dockedOpen,
+  noteDocked,
+} from '@/composables/assistantState'
+import { useAssistantDesk } from '@/composables/useAssistantDesk'
 import { usePortalFeatures } from '@/composables/usePortalFeatures'
+import { isShortcut, shortcutName } from '@/lib/shortcut'
+
+/** How long the words beside the button stay; its color and name keep saying the same. */
+const WORDS_MS = 10_000
 
 const { shown } = usePortalFeatures()
+const { chatWindow } = useAssistantDesk()
 
+const offered = computed(() => (assistantAvailable.value || Boolean(assistantWarning.value)) && shown('assistant'))
+const visible = computed(() => offered.value && !assistantOpen.value && !assistantPageOpen.value)
+// An open question waits for the person like an answer does.
+const waiting = computed(() => assistantUnread.value + (assistantQuestion.value ? 1 : 0))
 const label = computed(() => {
   if (assistantWarning.value) return `Assistant. ${assistantWarning.value}`
-  if (!assistantUnread.value) return 'Assistant'
-  return `Assistant, ${assistantUnread.value} background ${assistantUnread.value === 1 ? 'update' : 'updates'}`
+  if (assistantApproval.value) return 'Assistant, your approval is needed'
+  if (waiting.value) return `Assistant, ${waiting.value} ${waiting.value === 1 ? 'answer waits' : 'answers wait'}`
+  return assistantAnswering.value ? 'Assistant, answering' : 'Assistant'
 })
-// The transfers panel owns the corner while uploads run: step left of it, hide on phones.
-const transfers = computed(() => uploadQueueItems.value.length > 0)
+const title = computed(() => assistantWarning.value || `Assistant (${shortcutName('J')})`)
 
-// On a phone the button moves half over the edge once the page is scrolled, so it covers no control.
-const tucked = ref(false)
-function onScroll() {
-  tucked.value = window.scrollY > 24
-}
-onMounted(() => { if (typeof window !== 'undefined') window.addEventListener?.('scroll', onScroll, { passive: true }) })
-onBeforeUnmount(() => { if (typeof window !== 'undefined') window.removeEventListener?.('scroll', onScroll) })
+// The words come once for each approval, at the moment it shows on the button.
+const words = ref(false)
+let told = ''
+let timer: ReturnType<typeof setTimeout> | undefined
+watch([assistantApproval, visible], ([id, seen]) => {
+  if (!id) words.value = false
+  if (!id || !seen || id === told) return
+  told = id
+  words.value = true
+  clearTimeout(timer)
+  timer = setTimeout(() => (words.value = false), WORDS_MS)
+}, { immediate: true })
 
 // Lazy so the chat module stays out of the shell chunk.
-function open() {
-  void import('@/composables/useAssistantChat').then(({ useAssistantChat }) => useAssistantChat().openPanel())
+async function chat() {
+  const { useAssistantChat } = await import('@/composables/useAssistantChat')
+  return useAssistantChat()
 }
+
+async function open() {
+  words.value = false
+  ;(await chat()).openPanel()
+}
+
+const button = ref<{ $el: HTMLElement } | null>(null)
+// The focus comes back to the button when the window it stood in closes, never from the page.
+watch(assistantOpen, (now) => {
+  if (now || typeof document === 'undefined') return
+  noteDocked(false)
+  const from = document.activeElement
+  if (from && from !== document.body && !from.closest('[data-assistant-layer]')) return
+  void nextTick(() => button.value?.$el?.focus?.({ preventScroll: true }))
+}, { flush: 'sync' })
+
+async function onKeydown(event: KeyboardEvent) {
+  if (!isShortcut(event, 'J') || event.repeat || !offered.value) return
+  event.preventDefault()
+  if (assistantPageOpen.value) document.querySelector<HTMLElement>('[data-composer] textarea')?.focus()
+  // A window on the Desk stays and takes the focus.
+  else if (assistantOpen.value && !chatWindow.value) (await chat()).closePanel()
+  else await open()
+}
+onMounted(() => { if (typeof window !== 'undefined') window.addEventListener?.('keydown', onKeydown) })
+onBeforeUnmount(() => {
+  clearTimeout(timer)
+  if (typeof window !== 'undefined') window.removeEventListener?.('keydown', onKeydown)
+})
+
+// After a reload a docked window comes back as soon as the assistant is ready.
+const reopens = watch(offered, (ready) => {
+  if (!ready) return
+  void nextTick(() => reopens())
+  if (dockedOpen() && !assistantOpen.value && !assistantPageOpen.value) void open()
+}, { immediate: true })
 </script>
 
 <template>
-  <button
-    v-if="(assistantAvailable || assistantWarning) && shown('assistant') && !assistantOpen && !assistantPageOpen"
+  <Button
+    v-if="visible"
+    ref="button"
     type="button"
-    :title="assistantWarning || 'Assistant'"
-    data-tour="top-assistant"
+    :title="title"
     :aria-label="label"
+    aria-haspopup="dialog"
+    aria-keyshortcuts="Control+J Meta+J"
+    data-tour="top-assistant"
     data-assistant-layer
-    class="pointer-events-auto fixed z-40 inline-flex size-10 items-center md:size-9 justify-center rounded-full bg-aruna-royal text-white shadow-lg ring-2 ring-background transition-[background-color,transform] duration-200 motion-reduce:transition-none hover:bg-[#2b4fa8] dark:hover:bg-[#476dcc] focus-visible:outline-none focus-visible:ring-ring max-md:[body:has([role=dialog][data-state=open])_&]:hidden"
-    :class="[transfers ? 'bottom-6 right-[22.5rem] max-md:hidden' : 'bottom-20 right-1.5 md:bottom-5 lg:right-1', tucked ? 'max-md:translate-x-[calc(50%+0.375rem)] max-md:justify-start max-md:pl-1' : '']"
+    class="pointer-events-auto fixed bottom-[var(--corner-floor)] right-[var(--corner)] z-40 size-11 rounded-full p-0 shadow-lg ring-2 ring-background ring-offset-0 focus-visible:ring-ring max-md:[body:has([role=dialog][data-state=open],[data-selection-bar])_&]:hidden"
+    :class="assistantApproval ? 'bg-mark-warn hover:bg-mark-warn dark:hover:bg-mark-warn' : ''"
     @click="open"
   >
-    <Sparkles class="size-5" :class="tucked ? 'max-md:size-4' : ''" />
-    <span
-      v-if="assistantUnread || assistantWarning"
-      data-unread
-      class="absolute -right-0.5 -top-0.5 size-3 rounded-full bg-mark-warn ring-2 ring-background"
-    />
-  </button>
+    <component :is="assistantApproval ? ClipboardCheck : Sparkles" class="size-5" aria-hidden="true" />
+    <svg v-if="assistantAnswering" data-answering viewBox="0 0 56 56" fill="none" stroke-width="2.5" class="pointer-events-none absolute -inset-1.5 size-14 text-primary motion-safe:animate-spin" aria-hidden="true">
+      <circle cx="28" cy="28" r="26" stroke="var(--mark-track)" />
+      <circle cx="28" cy="28" r="26" stroke="currentColor" stroke-dasharray="48 116" stroke-linecap="round" />
+    </svg>
+    <span v-if="assistantWarning" data-warning class="absolute -right-1 -top-1 grid size-5 place-items-center rounded-full border border-status-warn-edge bg-status-warn-ground text-status-warn"><TriangleAlert class="size-3" aria-hidden="true" /></span>
+    <span v-else-if="waiting && !assistantApproval" data-unread class="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full border border-primary bg-card px-1 text-xs font-semibold leading-none tabular-nums text-primary">{{ waiting }}</span>
+    <span v-if="words" data-words class="absolute right-full top-1/2 mr-3 -translate-y-1/2 rounded-lg border border-status-warn-edge bg-popover px-3 py-2 text-[13px] font-medium leading-4 text-popover-foreground shadow-lg">Your approval is needed</span>
+  </Button>
+  <span class="sr-only" role="status">{{ visible && assistantApproval ? 'The assistant needs your approval' : '' }}</span>
 </template>
