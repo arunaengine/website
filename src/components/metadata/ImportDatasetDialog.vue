@@ -51,23 +51,26 @@ watch(repositoryAvailable, (available) => {
         <DialogTitle :icon="Import">Import dataset</DialogTitle>
         <DialogDescription class="sr-only">Choose where the dataset comes from.</DialogDescription>
       </DialogHeader>
-      <div role="radiogroup" aria-label="Source" class="grid gap-3 sm:grid-cols-3">
+      <!-- On a phone each source is one row: the choice, its icon and the words. -->
+      <div role="radiogroup" aria-label="Source" class="grid gap-2 sm:grid-cols-3 sm:gap-3">
         <button
           v-for="entry in sources"
           :key="entry.value"
           type="button"
           role="radio"
           :aria-checked="source === entry.value"
-          class="flex flex-col items-start rounded-xl border p-4 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          class="flex flex-col items-start rounded-xl border p-4 text-left max-sm:flex-row max-sm:items-center max-sm:gap-3 max-sm:px-4 max-sm:py-3 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           :class="source === entry.value ? 'surface surface-chosen' : 'surface hover:border-primary/50'"
           @click="source = entry.value"
         >
-          <span class="flex w-full items-start justify-between">
+          <span class="flex items-start justify-between max-sm:flex-row-reverse max-sm:items-center max-sm:gap-3 sm:w-full">
             <IconTile :icon="entry.icon" size="sm" />
             <input type="radio" :checked="source === entry.value" tabindex="-1" aria-hidden="true" class="pointer-events-none" />
           </span>
-          <span class="mt-3 block text-sm font-medium text-foreground">{{ entry.title }}</span>
-          <span class="mt-1 block text-xs text-muted-foreground">{{ entry.text }}</span>
+          <span class="block sm:mt-3">
+            <span class="block text-sm font-medium text-foreground">{{ entry.title }}</span>
+            <span class="block text-xs text-muted-foreground sm:mt-1">{{ entry.text }}</span>
+          </span>
         </button>
       </div>
       <div ref="panelHost" class="flex min-h-0 flex-1 flex-col" />
