@@ -13,9 +13,11 @@ import AppletSketch from './AppletSketch.vue'
 import { useBuilderPage } from './page'
 
 const { builder, done, host } = useBuilderPage()
-const app = computed(() => (builder.draft.spec.kind === 'app' ? webPreview(appFiles(builder.draft)) : null))
-const scripted = computed(() => done(1) && builder.draft.spec.kind === 'app' && app.value === null)
-const shown = computed(() => done(1) && !scripted.value)
+// A web app has a page from the start: the starter app stands as the example until files are chosen.
+const web = computed(() => (builder.draft.spec.kind ?? FIRST_KIND) === 'app')
+const app = computed(() => (web.value ? webPreview(appFiles(builder.draft)) : null))
+const scripted = computed(() => done(1) && web.value && app.value === null)
+const shown = computed(() => (web.value ? app.value !== null : done(1)))
 const address = computed(() => (host.value ? `${builder.draft.slug || 'applet'}.${host.value.domain}` : ''))
 const html = computed(() => {
   if (!shown.value) return ''
