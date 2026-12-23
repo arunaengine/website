@@ -4,7 +4,7 @@ import { h, inject, type FunctionalComponent, type InjectionKey, type VNodeChild
 import type { Token } from 'markdown-it'
 import AnswerLink from '@/components/assistant/answer/AnswerLink.vue'
 import { attribute, closeOf, portalLink, safeAddress, wordsOf, type Inline } from '@/lib/assistant/answer'
-import type { Reference } from '@/lib/assistant/citations'
+import { domain, type Reference } from '@/lib/assistant/citations'
 import { formatDateTime } from '@/lib/utils'
 
 export interface AnswerPictures {
@@ -80,7 +80,8 @@ function picture(token: Token, { sources, outside }: AnswerPictures): VNodeChild
   const words = wordsOf([token])
   const src = own && (safeAddress(own) || own.startsWith('data:image/svg+xml;utf8,')) ? own : address
   if (outside || /^data:image\//.test(src)) return h('img', { src, alt: words })
-  return h('a', { href: src, target: '_blank', rel: 'noopener noreferrer', class: 'text-primary underline underline-offset-2' }, words || 'Picture')
+  // The link names the site it leads to, as every reference does.
+  return h('a', { href: src, target: '_blank', rel: 'noopener noreferrer', class: 'text-primary underline underline-offset-2' }, `${words || 'Picture'} (${domain(src)})`)
 }
 
 /** Scrolls to the entry of a mark; the address of the page stays as it is. */

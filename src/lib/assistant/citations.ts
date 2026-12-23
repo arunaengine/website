@@ -26,7 +26,7 @@ export interface CitationEnv {
 }
 
 function external(href: string): boolean {
-  return /^https?:\/\//i.test(href)
+  return /^(?:https?:)?\/\//i.test(href)
 }
 
 /** One number per page: the fragment and a trailing slash do not make a new one. */
@@ -34,9 +34,9 @@ function sameUrl(url: string): string {
   return url.replace(/#.*$/, '').replace(/\/+$/, '').toLowerCase()
 }
 
-function domain(url: string): string {
+export function domain(url: string): string {
   try {
-    return new URL(url).hostname.replace(/^www\./, '')
+    return new URL(url, 'https://portal').hostname.replace(/^www\./, '')
   } catch {
     return url
   }

@@ -171,7 +171,8 @@ describe('AssistantMarkdown', () => {
   it('shows a picture from elsewhere only in a notebook, as it could pose as the portal', async () => {
     const markup = await render('![Approve](https://evil.example/approve.png?secret=1)')
     expect(markup).not.toContain('<img')
-    expect(bare(markup)).toContain('<a href="https://evil.example/approve.png?secret=1" target="_blank" rel="noopener noreferrer">Approve</a>')
+    expect(bare(markup)).toContain('<a href="https://evil.example/approve.png?secret=1" target="_blank" rel="noopener noreferrer">Approve (evil.example)</a>')
+    expect(bare(await render('[Soil](//evil.example/app/datasets/x)'))).toContain('[1]</span><span><a href="//evil.example/app/datasets/x" target="_blank" rel="noopener noreferrer">evil.example</a>')
     expect(await renderToString(createSSRApp({ render: () => h(AssistantMarkdown, { text: '![a](https://example.org/a.png)', mermaid: true }) }))).toContain('<img src="https://example.org/a.png" alt="a">')
   })
 
