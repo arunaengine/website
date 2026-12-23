@@ -256,7 +256,7 @@ await check('a delete in the dataset editor asks in red, also when nothing else 
   await ask('Remove the README from this dataset')
   await card().waitFor()
   const words = await flat(card())
-  must(words.includes('Delete an entry of the dataset “README.txt”') && words.includes('cannot be undone here') && words.includes('Used in'), words)
+  must(words.includes('Delete dataset item “README.txt”') && words.includes('cannot be undone here') && words.includes('Used in'), words)
   await shot('delete')
   const before = await entries()
   await decide('Decline')
@@ -267,7 +267,7 @@ await check('a delete in the dataset editor asks in red, also when nothing else 
   await decide('Approve')
   await reply('It is out.').waitFor()
   must((await entries()) < before, 'approving did not remove the entry')
-  must((await flat(line('Deleted an entry'))).includes('“README.txt” Approved'), await flat(line('Deleted an entry')))
+  must((await flat(line('Deleted dataset item'))).includes('“README.txt” Approved'), await flat(line('Deleted dataset item')))
   return words.slice(0, 140)
 })
 

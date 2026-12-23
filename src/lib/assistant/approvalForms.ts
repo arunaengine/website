@@ -64,7 +64,7 @@ const RUN_FORM: Record<string, Description> = {
     about: () => ['run', 'Keep a result of the run'],
     say: (call) => ({ facts: [...call.fact('Written at', call.text('path'), { mono: true }), ...(call.text('bucket') ? call.place('Kept as', call.text('bucket'), call.text('key') || '/') : call.fact('Kept in', 'The folder of the run'))] }),
   },
-  set_run_resources: { about: () => ['run', 'Set the room of the run'], say: runRoom },
+  set_run_resources: { about: () => ['run', 'Set the resources of the run'], say: runRoom },
   set_run_placement: { about: () => ['run', 'Set where the run goes'], say: runPlace },
 }
 
@@ -120,7 +120,7 @@ function shortTerm(value: string): string {
 
 const EDITOR: Record<string, Description> = {
   delete_entity: {
-    about: (call) => ['entity', 'Delete an entry of the dataset', call.portal.entity(call.text('id', 1024))?.name || call.text('id')],
+    about: (call) => ['entity', 'Delete dataset item', call.portal.entity(call.text('id', 1024))?.name || call.text('id')],
     danger: true,
     say: (call) => {
       const entity = call.portal.entity(call.text('id', 1024))
@@ -134,9 +134,9 @@ const EDITOR: Record<string, Description> = {
       }
     },
   },
-  edit_entity: { about: (call) => ['entity', 'Change an entry of the dataset', call.portal.entity(call.text('id', 1024))?.name] },
-  create_entity: { about: (call) => ['entity', 'Add an entry to the dataset', call.inner('properties').text('name')] },
-  rename_entity: { about: (call) => ['entity', 'Rename an entry of the dataset', call.text('new_id')] },
+  edit_entity: { about: (call) => ['entity', 'Change dataset item', call.portal.entity(call.text('id', 1024))?.name] },
+  create_entity: { about: (call) => ['entity', 'Add dataset item', call.inner('properties').text('name')] },
+  rename_entity: { about: (call) => ['entity', 'Rename dataset item', call.text('new_id')] },
   apply_profile: fixed('profile', 'Set the profile of the dataset'),
   set_dataset_location: fixed('dataset', 'Set the place of the dataset'),
   import_person_orcid: { about: (call) => ['entity', 'Add a person from ORCID', call.text('orcid')] },

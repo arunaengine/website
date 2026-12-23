@@ -49,7 +49,7 @@ export function crateChanges(before: unknown, after: unknown): ApprovalFact[] {
   const entries = (graph: Fields[], root: Fields) => new Map(graph.filter((entity) => entity !== root).map((entity) => [String(entity['@id']), stableJson(entity)]))
   const [left, right] = [entries(old.graph, old.root), entries(next.graph, next.root)]
   const others = [...new Set([...left.keys(), ...right.keys()])].filter((id) => left.get(id) !== right.get(id)).length
-  if (others) facts.push({ label: 'Entries', value: `${count(others, 'entry', 'entries')} changed` })
+  if (others) facts.push({ label: 'Items', value: `${count(others, 'item')} changed` })
   return facts
 }
 
@@ -142,9 +142,9 @@ const moved = (call: Call): Said => ({
 
 // ---- Runs ----
 
-const RUN_ROOM = (call: Call): ApprovalFact[] => {
+const RESOURCES = (call: Call): ApprovalFact[] => {
   const [cores, ram, time] = [call.number('cpu_cores'), call.number('ram_bytes'), call.number('max_walltime_ms')]
-  return call.fact('Room', [cores ? count(cores, 'core') : '', ram ? `${formatBytes(ram)} memory` : '', time ? `up to ${formatDuration(time)}` : ''].filter(Boolean).join(', '))
+  return call.fact('Resources', [cores ? count(cores, 'core') : '', ram ? `${formatBytes(ram)} memory` : '', time ? `up to ${formatDuration(time)}` : ''].filter(Boolean).join(', '))
 }
 
 const inputFiles = (call: Call): ApprovalFile[] => call.list('inputs').map((entry) => {
@@ -177,7 +177,7 @@ function script(call: Call): Said {
       ...inputs(call),
       ...results(call),
       ...call.fact('Packages', cleanValue(packages, 200)),
-      ...RUN_ROOM(call),
+      ...RESOURCES(call),
       ...call.group(),
     ],
     filesLabel: 'Inputs',
@@ -200,7 +200,7 @@ function submitted(outer: Call): Said {
       ...(workspace.text('bucket') ? workspace.bucket(undefined, 'Works in') : []),
       ...inputs(call),
       ...results(call),
-      ...RUN_ROOM(call),
+      ...RESOURCES(call),
       ...call.fact('Variables', variables ? count(variables, 'variable') : ''),
       ...call.group(),
     ],
@@ -297,7 +297,7 @@ export const NODE_TOOLS: Record<string, Description> = {
 
   start_session: {
     about: (call) => ['notebook', 'Start notebook', call.text('name')],
-    say: (call) => ({ facts: [...call.group(), ...call.fact('Runs with', sessionRuntimeById(call.text('runtime'))?.label ?? call.text('runtime')), ...call.bucket(undefined, 'Works in'), ...RUN_ROOM(call)] }),
+    say: (call) => ({ facts: [...call.group(), ...call.fact('Runs with', sessionRuntimeById(call.text('runtime'))?.label ?? call.text('runtime')), ...call.bucket(undefined, 'Works in'), ...RESOURCES(call)] }),
   },
   run_cell: { about: () => ['notebook', 'Run code'], say: (call) => ({ content: { title: 'Code', language: '', text: call.raw('code') } }) },
   interrupt_session: { about: () => ['notebook', 'Stop the running cell'], say: byId('Notebook', 'id') },

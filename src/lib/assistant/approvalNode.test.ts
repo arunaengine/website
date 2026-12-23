@@ -40,7 +40,7 @@ describe('datasets', () => {
     expect(text.about.name).toBe('Soil reads')
     expect(lines(text.facts)).toEqual([
       'Group | Plant genomics', 'Access | Public | was Group only', 'Name | Soil reads 2026 | was Soil reads',
-      'Added | 1\u00a0file: c.fastq.gz', 'Taken out | 1\u00a0file: b.fastq.gz', 'Entries | 2\u00a0entries changed',
+      'Added | 1\u00a0file: c.fastq.gz', 'Taken out | 1\u00a0file: b.fastq.gz', 'Items | 2\u00a0items changed',
     ])
     expect(text.warning).toContain('without signing in')
   })
@@ -102,7 +102,7 @@ describe('runs', () => {
       inputs: [{ bucket: 'soil', key: 'reads/a.fq' }, { bucket: 'soil', key: 'b.fq' }], outputs: [{ dest_key: 'out/c.csv' }],
     })
     expect(text.about).toEqual({ thing: 'run', action: 'Start run', name: 'Count' })
-    expect(lines(text.facts)).toEqual(['Runs with | Python', 'Works in | soil', 'Inputs | 2\u00a0files | a.fq and 1 more', 'Results | out/c.csv', 'Packages | pandas', 'Room | 4\u00a0cores, 8\u00a0GiB memory, up to 2h 00m', 'Group | Plant genomics'])
+    expect(lines(text.facts)).toEqual(['Runs with | Python', 'Works in | soil', 'Inputs | 2\u00a0files | a.fq and 1 more', 'Results | out/c.csv', 'Packages | pandas', 'Resources | 4\u00a0cores, 8\u00a0GiB memory, up to 2h 00m', 'Group | Plant genomics'])
     expect(text.files.map((file) => file.hint)).toEqual(['soil/reads', 'soil'])
     expect(text.content).toEqual({ title: 'Script', language: 'python', text: 'print(1)' })
   })

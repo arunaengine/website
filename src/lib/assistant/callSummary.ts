@@ -171,7 +171,7 @@ const STEPS: Record<string, [StepVerb, string | ((input: Fields) => string)]> = 
   applet_list: ['read', 'your applets'],
   applet_catalogue: ['read', 'the applet catalog'],
   applet_drafts: ['read', 'the drafts of an applet'],
-  read_entity: ['read', 'an entry of the dataset'],
+  read_entity: ['read', 'an item of the dataset'],
   crate_summary: ['read', 'the open dataset'],
   list_parts: ['read', 'the files of the dataset'],
   validate: ['check', 'the dataset'],
