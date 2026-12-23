@@ -139,7 +139,7 @@ async function save() {
       <div class="grid gap-4 p-5 sm:grid-cols-2">
         <div>
           <label for="federation-name" class="text-xs font-medium text-foreground">Realm name <span class="ml-1 font-normal text-muted-foreground">Public</span></label>
-          <Input id="federation-name" v-model="name" class="mt-1" />
+          <Input id="federation-name" v-model="name" placeholder="Example research realm" class="mt-1" />
         </div>
         <div>
           <label for="federation-portal" class="text-xs font-medium text-foreground">Portal address</label>

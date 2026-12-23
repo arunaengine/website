@@ -151,7 +151,7 @@ function onDeleted() {
               :key="column.key"
               scope="col"
               class="first:pl-5! last:pr-5!"
-              :class="column.numeric ? 'text-right' : 'text-left'"
+              :class="column.key === 'logical_bytes' ? 'text-right xl:text-left' : column.numeric ? 'text-right' : 'text-left'"
               :aria-sort="ariaSort(column.key)"
             >
               <button type="button" class="inline-flex items-center gap-1 hover:text-foreground" @click="sortBy(column.key)">
@@ -180,7 +180,7 @@ function onDeleted() {
             <td class="num last:pr-5! max-sm:hidden">{{ formatNumber(group.admins) }}</td>
             <td class="num last:pr-5! max-sm:hidden">{{ formatNumber(group.distinct_buckets ?? group.buckets) }}</td>
             <td class="num last:pr-5! max-sm:hidden">
-              <span class="flex items-center justify-end gap-3"><span class="w-20 max-xl:hidden" aria-hidden="true"><span v-if="group.logical_bytes" class="bar-cut block h-1.5 min-w-1.5 bg-mark-royal" :style="{ width: `${(100 * group.logical_bytes) / mostStored}%` }" /></span><span class="min-w-16">{{ formatBinary(group.logical_bytes) }}</span></span>
+              <span class="flex items-center justify-end gap-3 xl:justify-between"><span class="w-20 max-xl:hidden" aria-hidden="true"><span v-if="group.logical_bytes" class="bar-cut block h-1.5 min-w-1.5 bg-mark-royal" :style="{ width: `${(100 * group.logical_bytes) / mostStored}%` }" /></span><span class="min-w-16">{{ formatBinary(group.logical_bytes) }}</span></span>
             </td>
             <td v-if="referenced" class="num last:pr-5! max-sm:hidden">{{ formatBinary(group.referenced_bytes) }}</td>
             <td class="num last:pr-5! max-sm:hidden">{{ formatNumber(group.objects) }}</td>
