@@ -63,12 +63,13 @@ function largestBuckets(plan: Plan): Step {
   if (!buckets.length) return say('There is no bucket you can read yet.')
   const usage = plan.each('get_bucket_usage', buckets.map(({ bucket, node_id }) => ({ bucket, node_id })))
   if (!Array.isArray(usage)) return usage
-  const sized = buckets.map((entry, index) => ({ name: String(entry.bucket), bytes: Number(usage[index]?.current_bytes ?? NaN) })).filter((entry) => entry.bytes > 0).sort((a, b) => b.bytes - a.bytes)
+  const read = buckets.map((entry, index) => ({ name: String(entry.bucket), bytes: Number(usage[index]?.current_bytes ?? NaN) })).filter((entry) => entry.bytes >= 0)
+  const sized = read.filter((entry) => entry.bytes > 0).sort((a, b) => b.bytes - a.bytes)
   if (!sized.length) return say('None of your buckets holds a file yet.')
   const top = sized.slice(0, 10)
   const total = sized.reduce((sum, entry) => sum + entry.bytes, 0)
   return plan.answer(
-    `[${plain(top[0]!.name)}](${bucketPath(top[0]!.name)}) holds the most: ${Math.round((top[0]!.bytes / total) * 100)}% of the ${formatBytes(total)} in your ${many(sized.length, 'bucket')}.`,
+    `[${plain(top[0]!.name)}](${bucketPath(top[0]!.name)}) holds the most: ${Math.round((top[0]!.bytes / total) * 100)}% of the ${formatBytes(total)} in your ${many(read.length, 'bucket')}.`,
     use('show_chart', { title: 'Largest buckets', kind: 'bar', labels: top.map((entry) => entry.name), series: [{ name: 'Stored', values: top.map((entry) => entry.bytes) }], unit: 'bytes' }),
   )
 }

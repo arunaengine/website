@@ -28,6 +28,8 @@ describe.each([7, 11])('cards with seed %i', (seed) => {
     chart.labels.forEach((name, index) => expect(chart.series[0]!.values[index]).toBe(stored(name).bytes))
     expect(chart.series[0]!.values).toEqual([...chart.series[0]!.values].sort((a, b) => b! - a!))
     expect(text).toContain(chart.labels[0]!)
+    // The total covers every bucket that was read, also an empty one the chart leaves out.
+    expect(text).toContain(`in your ${buckets.length} buckets`)
   })
 
   it('charts the storage per group with the total as a figure', async () => {
