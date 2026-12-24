@@ -57,6 +57,7 @@ describe('createNotebook', () => {
 
   it('does not restore another account or node working copy', async () => {
     s3.getObjectText.mockRejectedValue({ name: 'NoSuchKey' })
+    s3.putTextObject.mockRejectedValue(new Error('offline'))
     const notebook = store()
     await notebook.load()
     notebook.setSource(notebook.cells.value[0].id, 'private code')
@@ -204,6 +205,7 @@ describe('createNotebook', () => {
   it('writes an unsaved edit under the notebook it belongs to', async () => {
     // The page may already show another notebook when the timer fires.
     s3.getObjectText.mockRejectedValue({ name: 'NoSuchKey' })
+    s3.putTextObject.mockRejectedValue(new Error('offline'))
     const key = ref('notebooks/a.ipynb')
     const notebook = store(ref('lab-data'), key)
     await notebook.load()
@@ -487,6 +489,22 @@ describe('createNotebook', () => {
     await vi.advanceTimersByTimeAsync(2_000)
     expect(notebook.saveError.value).toBeNull()
     expect(held.text).toContain('mine too')
+  })
+
+  it('forgets the kept copy of a save that ends after the page was left', async () => {
+    const { held, write } = storage(notebookText('stored'))
+    const key = ref('notebooks/counts.ipynb')
+    const notebook = store(ref('lab-data'), key)
+    await notebook.load()
+    slowWrites()
+    notebook.setSource(notebook.cells.value[0].id, 'mine')
+    key.value = 'notebooks/other.ipynb'
+    await vi.advanceTimersByTimeAsync(100)
+    expect(held.text).toContain('mine')
+    write(notebookText('theirs'))
+    const again = await opened()
+    expect(again.notebook.cells.value[0].source).toBe('theirs')
+    expect(again.notebook.conflict.value).toBe(false)
   })
 
   it('keeps the working copy when the stored version cannot be read', async () => {

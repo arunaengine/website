@@ -286,6 +286,8 @@ export function createNotebook(bucket: Ref<string>, key: Ref<string>, seed: () =
         conflict.value = true
         throw new Error(CHANGED_ELSEWHERE)
       }
+      // What is stored needs no copy, also when the page shows something else by now.
+      clearWorkingCopy(target.scope, target.bucket, target.key, sent)
       if (request !== generation.value) return false
       conflict.value = false
       lastSavedMs.value = Date.now()
