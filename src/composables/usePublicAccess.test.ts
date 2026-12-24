@@ -62,7 +62,7 @@ describe('usePublicAccess', () => {
       public: true,
     })
     expect(deleteGroupRole).not.toHaveBeenCalled()
-    expect(getGroup).toHaveBeenCalledTimes(2)
+    expect(getGroup).toHaveBeenCalledTimes(3)
   })
 
   it('replaces the existing role and removes the old copy', async () => {
@@ -88,6 +88,51 @@ describe('usePublicAccess', () => {
     expect(createGroupRole.mock.invocationCallOrder[0]).toBeLessThan(
       deleteGroupRole.mock.invocationCallOrder[0],
     )
+  })
+
+  it('builds a change on the rules the node holds now', async () => {
+    const publicRole = (role_id: string, ...names: string[]): ApiRole => ({
+      role_id, name: 'public', permissions: Object.fromEntries(names.map((name) => [`${ROOT}/reef/${name}`, 'read'])), public: true,
+    })
+    getGroup.mockResolvedValueOnce(detail([ADMIN, publicRole('r-old', 'x', 'y', 'z')]))
+    const access = usePublicAccess(ref('g-1'))
+    await settle()
+    // Another admin took x off since the page read the group.
+    getGroup.mockResolvedValue(detail([ADMIN, publicRole('r-new', 'y', 'z')]))
+
+    await access.grant(null, [{ kind: 'file', bucket: 'reef', key: 'n' }])
+
+    expect(Object.keys(createGroupRole.mock.calls[0][1].permissions)).toEqual(['y', 'z', 'n'].map((name) => `${ROOT}/reef/${name}`))
+    expect(deleteGroupRole).toHaveBeenCalledWith('g-1', 'r-new')
+
+    getGroup.mockResolvedValue(detail([ADMIN, publicRole('r-newer', 'z', 'n')]))
+    await access.revoke(null, [{ kind: 'file', bucket: 'reef', key: 'n' }])
+
+    expect(Object.keys(createGroupRole.mock.calls[1][1].permissions)).toEqual([`${ROOT}/reef/z`])
+    expect(deleteGroupRole).toHaveBeenLastCalledWith('g-1', 'r-newer')
+  })
+
+  it('changes nothing when the current rules cannot be read', async () => {
+    getGroup.mockResolvedValueOnce(detail([ADMIN]))
+    const access = usePublicAccess(ref('g-1'))
+    await settle()
+    getGroup.mockRejectedValue(new Error('node unreachable'))
+
+    await expect(access.grant(null, [{ kind: 'file', bucket: 'reef', key: 'a' }])).rejects.toThrow('node unreachable')
+    expect(createGroupRole).not.toHaveBeenCalled()
+  })
+
+  it('keeps a change in its own group when the page moves to another one', async () => {
+    getGroup.mockResolvedValue(detail([ADMIN]))
+    const groupId = ref('g-1')
+    const access = usePublicAccess(groupId)
+    await settle()
+
+    const change = access.grant(null, [{ kind: 'file', bucket: 'reef', key: 'a' }])
+    groupId.value = 'g-2'
+    await change
+
+    expect(createGroupRole.mock.calls.map(([id, role]) => [id, role.permissions])).toEqual([['g-1', { [`${ROOT}/reef/a`]: 'read' }]])
   })
 
   it('only deletes when the last rule is revoked', async () => {
@@ -125,7 +170,7 @@ describe('usePublicAccess', () => {
     const access = usePublicAccess(ref('g-1'))
     await settle()
 
-    getGroup.mockReturnValue(new Promise(() => undefined))
+    getGroup.mockResolvedValueOnce(detail([ADMIN, existing])).mockReturnValue(new Promise(() => undefined))
     void access.grant(null, [{ kind: 'file', bucket: 'reef', key: 'b' }])
     await settle()
 

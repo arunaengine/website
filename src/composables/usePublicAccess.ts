@@ -79,10 +79,12 @@ export function usePublicAccess(groupId: Ref<string | null | undefined>) {
 
   // The role API has no update: the replacement is created first, so the
   // group is never without its public rules, then the old copy is removed.
-  async function replaceRole(permissions: Record<string, GroupPermissionLevel>) {
+  async function replaceRole(change: (current?: Record<string, string>) => Record<string, GroupPermissionLevel>) {
     const id = groupId.value
     if (!id) throw new Error('No group is selected.')
-    const previous = role.value
+    // Another admin may have changed the rules since the page read them.
+    const previous = managedRole((await getGroup(id)).roles)
+    const permissions = change(previous?.permissions)
     if (Object.keys(permissions).length) {
       await createGroupRole(id, {
         name: PUBLIC_ROLE_NAME,
@@ -105,12 +107,12 @@ export function usePublicAccess(groupId: Ref<string | null | undefined>) {
 
   async function grant(nodeId: string | null | undefined, targets: readonly PublicTarget[]) {
     const paths = targets.map((target) => pathOf(nodeId, target))
-    await replaceRole(withGrants(role.value?.permissions, paths))
+    await replaceRole((current) => withGrants(current, paths))
   }
 
   async function revoke(nodeId: string | null | undefined, targets: readonly PublicTarget[]) {
     const paths = targets.map((target) => pathOf(nodeId, target))
-    await replaceRole(withoutGrants(role.value?.permissions, paths))
+    await replaceRole((current) => withoutGrants(current, paths))
   }
 
   return {
