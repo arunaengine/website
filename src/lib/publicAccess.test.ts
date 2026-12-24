@@ -120,6 +120,13 @@ describe('names that hold wildcard signs', () => {
     expect(withoutGrants(permissions, targets.map((target) => targetPath(root, target)))).toEqual({})
   })
 
+  it('keeps the rule of another name that reads like the plain name of the removed one', () => {
+    for (const [other, removed] of [[file('a*.txt'), file('a[*].txt')], [folder('raw*/'), folder('raw[*]/')]]) {
+      const permissions = withGrants(undefined, [targetPath(root, other), targetPath(root, removed)])
+      expect(Object.keys(withoutGrants(permissions, [targetPath(root, removed)]))).toEqual([targetPath(root, other)])
+    }
+  })
+
   it('reads a rule with wildcards of its own as the node does and still removes it', () => {
     const permissions = { [`${root}/reef/a*.txt`]: 'read', [`${root}/reef/report[1].pdf`]: 'read', [`${root}/reef/raw*/**`]: 'read' }
     const covering = (target: Parameters<typeof targetPath>[1]) => coveringRules([role(permissions)], targetPath(root, target))
@@ -129,7 +136,9 @@ describe('names that hold wildcard signs', () => {
     expect(covering(file('report[1].pdf'))).toEqual([])
     expect(covering(folder('raw 2/'))).toEqual([`${root}/reef/raw*/**`])
     expect(covering(folder('other/'))).toEqual([])
-    const listed = rulesInBucket(role(permissions), root, 'reef').map((entry) => targetPath(root, entry.target))
+    const named = [file('a*.txt'), folder('raw*/')].map((target) => targetPath(root, target))
+    expect(Object.keys(withoutGrants(permissions, named))).toEqual([`${root}/reef/report[1].pdf`])
+    const listed = rulesInBucket(role(permissions), root, 'reef').map((entry) => entry.rule)
     expect(withoutGrants(permissions, listed)).toEqual({})
   })
 })

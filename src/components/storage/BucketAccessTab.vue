@@ -32,7 +32,7 @@ async function removeRule(entry: PublicRule) {
   removingRule.value = entry.rule
   removeError.value = null
   try {
-    await access.revoke(props.nodeId, [entry.target])
+    await access.revokeRule(entry.rule)
   } catch (err) {
     removeError.value = errorMessage(err)
   } finally {

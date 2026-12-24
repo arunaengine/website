@@ -123,6 +123,11 @@ export function usePublicAccess(groupId: Ref<string | null | undefined>) {
     await replaceRole((current) => withoutGrants(current, paths))
   }
 
+  /** Removes a rule as it is stored, also an older one that does not reach the name it shows. */
+  async function revokeRule(rule: string) {
+    await replaceRole((current) => withoutGrants(current, [rule]))
+  }
+
   return {
     detail,
     loading,
@@ -138,6 +143,7 @@ export function usePublicAccess(groupId: Ref<string | null | undefined>) {
     isPublic,
     grant,
     revoke,
+    revokeRule,
   }
 }
 

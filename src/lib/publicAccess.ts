@@ -72,14 +72,14 @@ export function withGrants(
 
 /**
  * Drops the rules on the paths and everything below them, also an older one that holds the name
- * without escapes; broader rules stay.
+ * without escapes and reaches that name; broader rules stay.
  */
 export function withoutGrants(
   permissions: Record<string, string> | undefined,
   paths: readonly string[],
 ): Record<string, GroupPermissionLevel> {
   const next = withGrants(permissions, [])
-  const named = [...paths, ...paths.map(literalPath)]
+  const named = [...paths, ...paths.map(literalPath).filter((name) => permissionRegex(name)?.test(name))]
   for (const rule of Object.keys(next)) {
     if (named.some((path) => path.endsWith('/**') ? ruleCovers(path, rule) : rule === path)) {
       delete next[rule]
