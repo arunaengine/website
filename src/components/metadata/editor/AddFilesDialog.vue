@@ -7,6 +7,7 @@ import DialogTitle from '@/components/ui/DialogTitle.vue'
 import DialogDescription from '@/components/ui/DialogDescription.vue'
 import DialogFooter from '@/components/ui/DialogFooter.vue'
 import Button from '@/components/ui/Button.vue'
+import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
 import Input from '@/components/ui/Input.vue'
 import Notice from '@/components/ui/Notice.vue'
 import Progress from '@/components/ui/Progress.vue'
@@ -115,6 +116,12 @@ const urlName = ref('')
 const database = ref<{ bucket: string; nodeId: string | null; groupId: string } | null>(null)
 
 const uploads = computed(() => queue.items.value.filter((item) => uploading.value.includes(item.id)))
+// Files still on their way into the draft. Closing drops this dialog and them with it, so it asks first.
+const working = ref(0)
+const busy = computed(() => working.value > 0
+  || uploads.value.some((item) => item.state === 'queued' || item.state === 'uploading' || item.pausedForSession))
+const leaving = ref(false)
+watch(busy, () => (leaving.value = false))
 const targetEntity = computed(() => findEntity(props.draft, props.target.entityId))
 const targetName = computed(() =>
   (props.target.entityId === rootId(props.draft) ? '' : displayName(targetEntity.value)))
@@ -348,6 +355,20 @@ async function addObjects(selection: { bucket: string; objects: ObjectEntry[]; f
   apply(parts)
 }
 
+async function track(work: Promise<void>) {
+  working.value++
+  try {
+    await work
+  } finally {
+    working.value--
+  }
+}
+
+function close() {
+  if (busy.value) leaving.value = true
+  else emit('update:open', false)
+}
+
 function chooseDatabase(bucket: string, nodeId: string, groupId: string) {
   database.value = { bucket, nodeId: isLocalNode(nodeId) ? null : nodeId, groupId }
 }
@@ -385,7 +406,7 @@ async function upload(files: File[]) {
 }
 
 // An upload becomes a part only once the object exists on the node.
-watch(uploads, (items) => void linkUploads(items), { deep: true })
+watch(uploads, (items) => void track(linkUploads(items)), { deep: true })
 
 async function linkUploads(items: Array<{ id: number; bucket: string; key: string; name: string; size: number; state: string; nodeId?: string | null }>) {
   const ready = items.filter((item) => item.state === 'done' && !linked.value.has(item.id))
@@ -430,7 +451,7 @@ function addUrl() {
 </script>
 
 <template>
-  <Dialog :open="open" @update:open="(value: boolean) => emit('update:open', value)">
+  <Dialog :open="open" @update:open="close">
     <DialogContent class="max-w-2xl">
       <DialogHeader>
         <DialogTitle :icon="FilePlus">Add files</DialogTitle>
@@ -450,13 +471,14 @@ function addUrl() {
         Name the sources here only if the readers of this dataset may see where those files are stored.
         <Button size="sm" variant="outline" class="mt-2" @click="addSources">Name the sources</Button>
       </Notice>
+      <Spinner v-if="busy" label="Adding files…" show-label />
       <label class="block text-xs font-medium text-foreground sm:w-64">
         Source
         <Select v-model="tab" :options="SOURCES" class="mt-1" aria-label="Source" />
       </label>
 
       <div v-if="tab === 'bucket'" class="space-y-2">
-        <ObjectBrowserPanel selectable all-nodes @add="addObjects" />
+        <ObjectBrowserPanel selectable all-nodes @add="(selection) => track(addObjects(selection))" />
         <p class="text-xs text-muted-foreground">A folder is added as one part with everything in it.</p>
       </div>
 
@@ -472,7 +494,7 @@ function addUrl() {
             :bucket="database.bucket"
             :node-id="database.nodeId"
             :group-id="database.groupId"
-            @add="(selection: { bucket: string; objects: ObjectEntry[]; folders: FolderEntry[] }) => addObjects(selection, database?.nodeId ?? null)"
+            @add="(selection: { bucket: string; objects: ObjectEntry[]; folders: FolderEntry[] }) => track(addObjects(selection, database?.nodeId ?? null))"
           />
         </template>
         <DatabasesTab v-else bucket="" @choose="chooseDatabase" />
@@ -490,7 +512,7 @@ function addUrl() {
         <Notice v-if="missingBucket">
           The storage location bucket {{ missingBucket }} is not on any node you may read. Choose a bucket to upload to.
         </Notice>
-        <UploadTab v-if="bucket" @add="upload" />
+        <UploadTab v-if="bucket" @add="(files) => track(upload(files))" />
         <p v-else-if="!missingBucket" class="text-xs text-muted-foreground">Choose a bucket to upload to.</p>
         <ul v-if="uploads.length" class="divide-y divide-border-subtle rounded-md border border-border">
           <li v-for="item in uploads" :key="item.id" class="space-y-1 px-3 py-2">
@@ -565,8 +587,16 @@ function addUrl() {
       </div>
 
       <DialogFooter>
-        <Button variant="outline" @click="emit('update:open', false)">Done</Button>
+        <Button variant="outline" @click="close">Done</Button>
       </DialogFooter>
+
+      <ConfirmDialog
+        v-model:open="leaving"
+        title="Files are still being added"
+        description="Files that are not added yet will be missing from this dataset. Running uploads go on, and their files stay in the bucket."
+        confirm-label="Close anyway"
+        @confirm="emit('update:open', false)"
+      />
 
       <SubcratePickerDialog
         v-model:open="datasetsOpen"
