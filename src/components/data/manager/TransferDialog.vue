@@ -2,6 +2,7 @@
 // Asks where ticked files go, or for a new name, then copies them on this node.
 import { FolderInput } from '@lucide/vue'
 import Button from '@/components/ui/Button.vue'
+import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
 import Dialog from '@/components/ui/Dialog.vue'
 import DialogClose from '@/components/ui/DialogClose.vue'
 import DialogContent from '@/components/ui/DialogContent.vue'
@@ -20,6 +21,7 @@ import {
   parentPrefix,
   parseTarget,
   runTransfer,
+  TargetTaken,
   targetProblem,
   type TransferMode,
   type TransferSource,
@@ -45,6 +47,9 @@ const busy = ref(false)
 const error = ref<string | null>(null)
 // The prefilled value says nothing until a person types.
 const touched = ref(false)
+// What the target already holds; `asking` is open while the person decides whether to replace it.
+const taken = ref<string[]>([])
+const asking = ref(false)
 
 const renaming = computed(() => props.mode === 'rename')
 const label = computed(() => {
@@ -72,10 +77,16 @@ const problem = computed(() => {
     ? null
     : 'This session cannot write there.'
 })
+const takenText = computed(() => {
+  const names = taken.value.map((key) => `${baseName(key)}${key.endsWith('/') ? '/' : ''}`)
+  const where = `${target.value?.bucket}/${target.value?.prefix}`
+  return `${names.join(', ')} already ${names.length === 1 ? 'exists' : 'exist'} in ${where}. Files with the same name are replaced.`
+})
 
 watch(
   () => props.open,
   (open) => {
+    asking.value = false
     if (!open) return
     error.value = null
     touched.value = false
@@ -114,14 +125,21 @@ async function confirm() {
   busy.value = true
   error.value = null
   const moved: string[] = []
+  const replace = asking.value ? taken.value : []
+  asking.value = false
   try {
     const name = renaming.value ? text.value : undefined
     const { store, check } = startTransfer()
     const onMoved = (key: string) => moved.push(key)
-    await runTransfer(store, props.mode, props.bucket, props.sources, target.value, props.nodeId, name, onMoved, check)
+    await runTransfer(store, props.mode, props.bucket, props.sources, target.value, props.nodeId, name, onMoved, check, replace)
     emit('update:open', false)
     emit('done', moved)
   } catch (err) {
+    if (err instanceof TargetTaken) {
+      taken.value = err.keys
+      asking.value = props.open
+      return
+    }
     const message = err instanceof DOMException ? err.message : s3ErrorMessage(err)
     error.value = moved.length ? `${message} Already moved: ${moved.map((key) => baseName(key)).join(', ')}.` : message
     emit('done', moved)
@@ -164,4 +182,5 @@ async function confirm() {
       </DialogFooter>
     </DialogContent>
   </Dialog>
+  <ConfirmDialog v-model:open="asking" title="Replace existing files" :description="takenText" confirm-label="Replace" @confirm="confirm" />
 </template>

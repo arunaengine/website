@@ -14,8 +14,22 @@ const ButtonStub = defineComponent({
   setup: (props, { attrs, slots }) => () => h('button', { ...attrs, disabled: props.disabled }, slots.default?.()),
 })
 
+const ConfirmStub = defineComponent({
+  props: { open: Boolean, description: String, confirmLabel: String },
+  emits: ['confirm', 'update:open'],
+  setup: (props, { emit }) => () =>
+    props.open
+      ? h('section', [
+          h('p', props.description),
+          h('button', { onClick: () => emit('confirm') }, props.confirmLabel),
+          h('button', { onClick: () => emit('update:open', false) }, 'Keep'),
+        ])
+      : null,
+})
+
 const writesDisabled = ref(false)
 const activeContext = ref({ userId: 'u-1', nodeId: 'n-1', groupId: 'g-1', session: { accessKeyId: 'key-1' } })
+const existing = ['raw/a.txt', 'raw/b.txt']
 const s3 = {
   activeContext,
   referenceForContext: (_node: string | null, groupId: string) => ({ nodeId: 'n-1', groupId, accessKeyId: 'key-1' }),
@@ -23,12 +37,16 @@ const s3 = {
   listObjectsRecursive: vi.fn(),
   copyObject: vi.fn(async (..._args: unknown[]) => undefined),
   deleteObject: vi.fn(async (..._args: unknown[]) => undefined),
-  headObject: vi.fn(async (..._args: unknown[]) => ({ etag: 'v1' })),
+  headObject: vi.fn(async (_bucket: string, key: string) => {
+    if (!existing.includes(key)) throw Object.assign(new Error('Not Found'), { $metadata: { httpStatusCode: 404 } })
+    return { etag: 'v1' }
+  }),
 }
 
 const dialog = compileClientComponent(new URL('./TransferDialog.vue', import.meta.url), {
   vue: VueRuntime,
   '@/components/ui/Button.vue': moduleDefault(ButtonStub),
+  '@/components/ui/ConfirmDialog.vue': moduleDefault(ConfirmStub),
   '@/components/ui/Dialog.vue': moduleDefault(Slotted('div')),
   '@/components/ui/DialogClose.vue': moduleDefault(Slotted('div')),
   '@/components/ui/DialogContent.vue': moduleDefault(Slotted('div')),
@@ -77,7 +95,36 @@ describe('transfer dialog', () => {
     }
   })
 
+  it('asks before a rename replaces an existing file', async () => {
+    s3.copyObject.mockClear()
+    s3.deleteObject.mockClear()
+    const onDone = vi.fn()
+    const { root } = await mountApp(dialog, {
+      props: { open: true, mode: 'rename', bucket: 'reef', prefix: 'raw/', nodeId: null, sources, onDone },
+    })
+    const field = element(root, (node) => node.tag === 'input')
+    ;(field.props['onUpdate:modelValue'] as (value: string) => void)('b.txt')
+    await flush()
+
+    await click(button(root, 'Rename'))
+    expect(s3.copyObject).not.toHaveBeenCalled()
+    expect(content(root)).toContain('b.txt already exists in reef/raw/.')
+
+    await click(button(root, 'Keep'))
+    expect(content(root)).not.toContain('already exists')
+    await click(button(root, 'Rename'))
+    expect(s3.copyObject).not.toHaveBeenCalled()
+
+    await click(button(root, 'Replace'))
+    await vi.waitFor(() => expect(onDone).toHaveBeenCalledTimes(1))
+    expect(onDone).toHaveBeenCalledWith(['raw/a.txt'])
+    expect(s3.copyObject).toHaveBeenCalledTimes(1)
+    expect(s3.deleteObject.mock.calls.map(([, key]) => key)).toEqual(['raw/a.txt'])
+  })
+
   it('stops a move when another account takes over during the first copy', async () => {
+    s3.copyObject.mockClear()
+    s3.deleteObject.mockClear()
     s3.copyObject.mockImplementationOnce(async () => {
       activeContext.value = { userId: 'u-2', nodeId: 'n-1', groupId: 'g-2', session: { accessKeyId: 'key-2' } }
     })
