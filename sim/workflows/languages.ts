@@ -89,7 +89,7 @@ function readNextflow(entry: SourceFile, files: SourceFile[]): CodeReading {
   const text = entry.content
   const diagnostics: WorkflowDiagnostic[] = []
   const steps: CodeStep[] = []
-  for (const found of text.matchAll(/^\s*process\s+([A-Za-z_][\w]*)\s*\{/gm)) {
+  for (const found of text.matchAll(/^[ \t]*process\s+([A-Za-z_][\w]*)\s*\{/gm)) {
     steps.push({ id: found[1]!, line: lineOf(text, found.index), file: entry.path })
     const body = text.slice(found.index, text.indexOf('\n}', found.index) + 2)
     if (!/^\s*(script|shell|exec):/m.test(body) && !/"""/.test(body)) diagnostics.push(warning(`Process ${found[1]} has no script, shell or exec block.`, entry.path, lineOf(text, found.index), found[1]))
@@ -186,10 +186,10 @@ function readWdl(entry: SourceFile): CodeReading {
   const text = entry.content
   const diagnostics: WorkflowDiagnostic[] = []
   if (!/^version\s+\S+/m.test(text)) diagnostics.push(warning('The document names no version; it reads as WDL draft-2.', entry.path, 1))
-  const tasks = [...text.matchAll(/^\s*task\s+(\w+)\s*\{/gm)]
+  const tasks = [...text.matchAll(/^[ \t]*task\s+(\w+)\s*\{/gm)]
   const steps: CodeStep[] = []
   const wires: CodeReading['wires'] = []
-  for (const call of text.matchAll(/^\s*call\s+(\w+)(?:\s+as\s+(\w+))?([^\n]*\{[\s\S]*?\})?/gm)) {
+  for (const call of text.matchAll(/^[ \t]*call\s+(\w+)(?:\s+as\s+(\w+))?([^\n]*\{[\s\S]*?\})?/gm)) {
     const id = call[2] ?? call[1]!
     steps.push({ id, line: lineOf(text, call.index), file: entry.path })
     for (const used of (call[3] ?? '').matchAll(/\b(\w+)\.\w+/g)) wires.push({ from: used[1]!, to: id })
@@ -245,7 +245,7 @@ function readArgo(entry: SourceFile): CodeReading {
     const needs = /dependencies:\s*\[([^\]]*)\]/.exec(line)
     if (needs && current) for (const from of needs[1]!.split(',').map((item) => item.trim()).filter(Boolean)) wires.push({ from, to: current })
   }
-  if (!steps.length) for (const found of text.matchAll(/^\s+- name:\s*([\w-]+)\n\s+container:/gm)) steps.push({ id: found[1]!, line: lineOf(text, found.index), file: entry.path })
+  if (!steps.length) for (const found of text.matchAll(/^[ \t]+- name:\s*([\w-]+)\n\s+container:/gm)) steps.push({ id: found[1]!, line: lineOf(text, found.index), file: entry.path })
   if (!steps.length) diagnostics.push(error('The workflow has no tasks or container templates.', entry.path))
   const params: Record<string, unknown> = {}
   for (const found of text.matchAll(/^\s+- name:\s*(\w+)\n\s+value:\s*(.+)$/gm)) params[found[1]!] = literal(found[2]!)
