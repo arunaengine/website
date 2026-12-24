@@ -4,7 +4,7 @@ import { ApiError } from '@/lib/api'
 import type { SessionEvent } from '@/lib/notebook/session'
 
 const s3 = vi.hoisted(() => ({
-  getObjectText: vi.fn(), putTextObject: vi.fn(), activateContext: vi.fn(),
+  getObjectText: vi.fn(), putTextObject: vi.fn(), headObject: vi.fn().mockRejectedValue({ name: 'NotFound' }), activateContext: vi.fn(),
   referenceForContext: (nodeId: string, groupId: string) => ({ nodeId, groupId, accessKeyId: 'temporary' }),
 }))
 vi.mock('@/composables/useS3', () => ({ useS3: () => s3 }))
@@ -54,6 +54,7 @@ vi.mock('@/lib/notebook/session', async (importOriginal) => {
 const { createNotebook } = await import('./useNotebook')
 const { createNotebookSession } = await import('./useNotebookSession')
 const { memoryStorage } = await import('@/test/storage')
+const { emptyNotebook, serializeNotebook } = await import('@/lib/notebook/nbformat')
 const { readResumePoint, writeResumePoint } = await import('@/lib/notebook/document')
 
 function state(overrides: Record<string, unknown> = {}) {
@@ -105,6 +106,7 @@ beforeEach(() => {
   ]) {
     mock.mockReset()
   }
+  s3.putTextObject.mockResolvedValue({ versionId: null })
   session.openSessionStream.mockImplementation((options: { onEvent: (event: SessionEvent) => void }) => {
     session.stream.emit = options.onEvent
     return { close: vi.fn(), lastEventId: () => 0 }
@@ -560,9 +562,30 @@ describe('createNotebookSession', () => {
 
     expect(store.jobId.value).toBe('')
     expect(store.live.value).toBe(false)
-    expect(notebook.meta.value?.job_id).toBeUndefined()
     expect(store.error.value).toContain('no longer running')
     expect(session.openSessionStream).not.toHaveBeenCalled()
+    scope.stop()
+  })
+
+  it('leaves the notebook as it is when its kernel belongs to somebody else', async () => {
+    const { notebook, session: store, scope } = await setup()
+    s3.getObjectText.mockResolvedValue(serializeNotebook(emptyNotebook({
+      version: 1, runtime: 'python-notebook', workspace_bucket: 'lab-data', group_id: 'group-1', job_id: '01JOB', executor_node_id: 'node-a',
+    })))
+    await notebook.load()
+    session.getSessionState.mockRejectedValue(new ApiError(404, 'not found'))
+    vi.useFakeTimers()
+    try {
+      await store.attachSaved()
+      await vi.advanceTimersByTimeAsync(2_000)
+    } finally {
+      vi.useRealTimers()
+    }
+    expect(s3.putTextObject).not.toHaveBeenCalled()
+    expect(notebook.meta.value).toMatchObject({ job_id: '01JOB', executor_node_id: 'node-a' })
+    expect(notebook.dirty.value).toBe(false)
+    expect(store.running.value).toBe(false)
+    expect(store.error.value).toContain('belongs to somebody else')
     scope.stop()
   })
 

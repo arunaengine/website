@@ -5,7 +5,7 @@ import * as Pipeline from '@/lib/notebook/pipeline'
 import * as Document from '@/lib/notebook/document'
 import { newCell } from '@/lib/notebook/nbformat'
 import * as Tes from '@/lib/tes'
-import { button, click, compileClientComponent, content, moduleDefault, mountApp } from '@/test/clientRender'
+import { button, click, compileClientComponent, content, element, flush, moduleDefault, mountApp } from '@/test/clientRender'
 
 async function render() {
   const cell = newCell('raw', JSON.stringify({ image: 'alpine:3.20', command: ['true'], cpu_cores: 1, ram_bytes: 1_000_000_000 }))
@@ -15,6 +15,7 @@ async function render() {
   const submitJob = vi.fn()
   const getJob = vi.fn()
   const noteJob = vi.fn()
+  const listBucketObjects = vi.fn()
   let poll = async () => {}
   const stub = defineComponent({ setup: (_, { attrs, slots }) => () => h('button', attrs, slots.default?.()) })
   const component = compileClientComponent(new URL('./NotebookPipelineCell.vue', import.meta.url), {
@@ -30,7 +31,7 @@ async function render() {
       meta: ref({ group_id: 'group-1', workspace_bucket: 'lab-data' }),
       setSource: (_id: string, source: string) => { cell.source = source },
     } }) },
-    '@/composables/useAruna': { useAruna: () => ({ apiBaseUrl: ref('/api/v1'), authToken: ref('token') }) },
+    '@/composables/useAruna': { useAruna: () => ({ apiBaseUrl: ref('/api/v1'), authToken: ref('token'), nodeInfo: ref({ node: { peer_id: 'node-1' } }), listBucketObjects }) },
     '@/lib/jobs': { submitJob, getJob, submitErrorMessage: (cause: Error) => cause.message },
     '@/lib/notebook/pipeline': Pipeline,
     '@/lib/notebook/document': Document,
@@ -39,8 +40,45 @@ async function render() {
     '@/lib/assistant/jobLive': { liveJob: () => undefined, noteJob, jobFacts: (job: unknown) => job },
   })
   const { root, app } = await mountApp(defineComponent({ setup: () => () => h(component, { cell }) }))
-  return { root, app, submitJob, noteCellRun, generation, getJob, noteJob, poll: () => poll() }
+  /** Hands the cell a pick, as the shared file dialog does. */
+  const pick = async (entry: Tes.TesDataRefEntry) => {
+    await (element(root, (node) => typeof node.props.onAdd === 'function').props.onAdd as (entry: Tes.TesDataRefEntry) => unknown)(entry)
+    await flush()
+  }
+  const inputs = () => JSON.parse(cell.source).inputs
+  return { root, app, submitJob, noteCellRun, generation, getJob, noteJob, listBucketObjects, pick, inputs, poll: () => poll() }
 }
+
+describe('pipeline inputs', () => {
+  it('reads every file of a picked folder', async () => {
+    const { app, pick, inputs, listBucketObjects } = await render()
+    listBucketObjects.mockResolvedValue({ objects: [{ key: 'raw/', version_id: 'v' }, { key: 'raw/a/x.csv', version_id: 'v' }, { key: 'raw/b/x.csv', version_id: 'v' }] })
+    await pick({ kind: 'folder', bucket: 'source', prefix: 'raw/', name: 'raw', basePath: '/inputs/raw/', files: [], directory: true, nodeId: 'node-1' })
+    expect(inputs()).toEqual(['a', 'b'].map((folder) => expect.objectContaining({ bucket: 'source', key: `raw/${folder}/x.csv`, version_id: 'v', container_path: `/work/in/raw/${folder}/x.csv` })))
+    app.unmount()
+  })
+
+  it('reads the picked version of a database file from the node that holds it', async () => {
+    const { app, pick, inputs } = await render()
+    await pick({ kind: 'file', url: 'arn:aruna:realm:node-2:s3/db/6.0/x.fna@01K8W1B3D5F7H9KMQ1S3V5X7Z1', path: '/inputs/x.fna', name: 'x.fna' })
+    expect(inputs()).toEqual([{ bucket: 'db', key: '6.0/x.fna', source_node_id: 'node-2', dest_key: 'x.fna', container_path: '/work/in/x.fna', mode: 'snapshot', version_id: '01K8W1B3D5F7H9KMQ1S3V5X7Z1' }])
+    app.unmount()
+  })
+
+  it('does not run while a picked folder is still being listed', async () => {
+    const { root, app, pick, inputs, listBucketObjects } = await render()
+    let finish = (_page: unknown) => {}
+    listBucketObjects.mockReturnValue(new Promise((resolve) => { finish = resolve }))
+    const picking = pick({ kind: 'folder', bucket: 'source', prefix: 'raw/', name: 'raw', basePath: '/inputs/raw/', files: [], directory: true })
+    await flush()
+    expect(button(root, 'Run this step').props.disabled).toBe(true)
+    finish({ objects: [{ key: 'raw/a.csv', version_id: 'v' }] })
+    await picking
+    expect(inputs()).toHaveLength(1)
+    expect(button(root, 'Run this step').props.disabled).toBeFalsy()
+    app.unmount()
+  })
+})
 
 describe('pipeline runs', () => {
   it('runs the same cell twice using different submission keys', async () => {

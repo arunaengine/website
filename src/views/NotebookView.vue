@@ -6,6 +6,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, onUnmounted, ref, watch
 import { useRoute, useRouter } from 'vue-router'
 import PageHeader from '@/components/dashboard/PageHeader.vue'
 import Button from '@/components/ui/Button.vue'
+import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
 import IconButton from '@/components/ui/IconButton.vue'
 import Dialog from '@/components/ui/Dialog.vue'
 import DialogContent from '@/components/ui/DialogContent.vue'
@@ -141,7 +142,9 @@ watch(readOnly, (only) => {
   markdownLocked.value = true
 }, { immediate: true })
 const imageError = ref('')
-watch(notebook.generation, () => { imageError.value = '' })
+/** Asks before Save replaces a version that was saved elsewhere. */
+const replacing = ref(false)
+watch(notebook.generation, () => { imageError.value = ''; replacing.value = false })
 async function addCell(index?: number) {
   const cell = notebook.addCell('code', index)
   notebook.selectCell(cell.id)
@@ -262,13 +265,13 @@ const savedLabel = computed(() => {
             <IconButton v-if="session.ended.value && session.jobId.value" label="Session report" @click="reportOpen = true"><FileText class="size-3.5" /></IconButton>
             <template v-if="!readOnly">
               <IconButton :label="markdownLocked ? 'Unlock Markdown' : 'Lock Markdown'" :aria-pressed="markdownLocked" @click="markdownLocked = !markdownLocked"><component :is="markdownLocked ? Lock : Unlock" class="size-3.5" /></IconButton>
-              <Button size="sm" :disabled="notebook.saving.value" @click="notebook.save()">
+              <Button size="sm" :disabled="notebook.saving.value" @click="notebook.conflict.value ? (replacing = true) : notebook.save()">
                 <Spinner v-if="notebook.saving.value" class="text-current" aria-hidden="true" /><Save v-else class="size-3.5" /> Save
               </Button>
             </template>
           </div>
 
-          <NotebookFiles v-if="filesOpen" ref="filesPane" class="max-h-[70vh] overflow-auto xl:sticky xl:top-16 xl:mt-2 xl:col-start-1 xl:row-start-1 xl:row-span-2" @start="sessionBar?.startKernel()" @hide="filesOpen = false" />
+          <NotebookFiles v-if="!readOnly" ref="filesPane" :class="{ hidden: !filesOpen }" class="max-h-[70vh] overflow-auto xl:sticky xl:top-16 xl:mt-2 xl:col-start-1 xl:row-start-1 xl:row-span-2" @start="sessionBar?.startKernel()" @hide="filesOpen = false" />
 
           <div class="min-w-0 space-y-3" :class="filesOpen ? 'xl:col-start-2 xl:row-start-2' : ''">
             <Notice v-if="imageError" tone="error">{{ imageError }}</Notice>
@@ -290,6 +293,13 @@ const savedLabel = computed(() => {
             </div>
           </div>
         </div>
+        <ConfirmDialog
+          v-model:open="replacing"
+          title="Replace the other version?"
+          description="This notebook was changed elsewhere after you opened it. Yours becomes the current version, and the other one stays in the versions of the file."
+          confirm-label="Save mine"
+          @confirm="replacing = false; notebook.save(true)"
+        />
         <Dialog v-model:open="reportOpen">
           <DialogContent class="max-h-[85vh] max-w-6xl overflow-y-auto">
             <DialogHeader><DialogTitle :icon="FileText">Session report</DialogTitle><DialogDescription>The completed session's recorded inputs, writes, and end reason.</DialogDescription></DialogHeader>

@@ -18,7 +18,7 @@ async function render(roles = 'user') {
     name: ref('analysis'), meta: ref({ runtime: 'python-notebook', group_id: 'group', workspace_bucket: 'lab' }),
     scope: ref('account'), generation: ref(1),
     saving: ref(false), loading: ref(false), dirty: ref(false),
-    loadError: ref(null), saveError: ref<string | null>(null), loadDenied: ref(false), lastSavedMs: ref(0),
+    loadError: ref(null), saveError: ref<string | null>(null), conflict: ref(false), loadDenied: ref(false), lastSavedMs: ref(0),
     load: vi.fn(async () => {}), autosave: vi.fn(), save: vi.fn(), flushSave: vi.fn(async () => true), flushCopy: vi.fn(),
   }
   const Slotted = defineComponent((_, { attrs, slots }) => () => h('div', attrs, slots.default?.()))
@@ -60,6 +60,10 @@ async function render(roles = 'user') {
   for (const path of ['ui/DialogContent', 'ui/DialogHeader', 'ui/DialogTitle', 'ui/DialogDescription', 'dashboard/PageHeader', 'ui/Notice', 'ui/Spinner', 'compute/ComputeGates', 'notebook/NotebookFiles', 'notebook/NotebookCapture', 'notebook/NotebookSessionBar', 'jobs/JobReportPanel', 'notebook/NotebookPicker']) {
     modules[`@/components/${path}.vue`] = moduleDefault(Slotted)
   }
+  modules['@/components/ui/ConfirmDialog.vue'] = moduleDefault(defineComponent({
+    props: ['open', 'title', 'description', 'confirmLabel'], emits: ['confirm', 'update:open'],
+    setup: (props, { emit }) => () => props.open ? h('dialog', {}, [props.title, h('button', { onClick: () => emit('confirm') }, props.confirmLabel)]) : null,
+  }))
   modules['@/components/ui/Dialog.vue'] = moduleDefault(defineComponent({ props: ['open'], setup: (props, { slots }) => () => props.open ? h('dialog', {}, slots.default?.()) : null }))
   vi.stubGlobal('document', { getElementById: () => null, addEventListener: vi.fn(), removeEventListener: vi.fn() })
   const component = compileClientComponent(new URL('./NotebookView.vue', import.meta.url), modules)
@@ -94,6 +98,22 @@ describe('notebook workspace controls', () => {
     expect(notebook.flushSave).toHaveBeenCalledOnce()
   })
 
+  it('asks before Save replaces what was saved elsewhere', async () => {
+    const { root, app, notebook } = await render()
+    await click(button(root, 'Save'))
+    expect(notebook.save).toHaveBeenLastCalledWith()
+    notebook.save.mockClear()
+    notebook.conflict.value = true
+    await flush()
+    await click(button(root, 'Save'))
+    expect(notebook.save).not.toHaveBeenCalled()
+    expect(content(root)).toContain('Replace the other version?')
+    await click(button(root, 'Save mine'))
+    expect(notebook.save).toHaveBeenCalledExactlyOnceWith(true)
+    expect(content(root)).not.toContain('Replace the other version?')
+    app.unmount()
+  })
+
   it('folds the files column away and offers the way back in the toolbar', async () => {
     const { root, app } = await render()
     const band = element(root, (node) => String(node.props.class).includes('top-14 z-10'))
@@ -114,11 +134,12 @@ describe('notebook workspace controls', () => {
     await flush()
     expect(String(grid.props.class)).toContain('grid-cols-[minmax(0,1fr)]')
     expect(String(grid.props.class)).not.toContain('grid-rows')
-    expect(columns()).toHaveLength(2)
-    expect(() => element(root, (node) => typeof node.props.onHide === 'function')).toThrow()
+    // The hidden panel stays, so it goes on following the copies it has started.
+    const panel = () => String(element(root, (node) => typeof node.props.onHide === 'function').props.class).split(' ')
+    expect(panel()).toContain('hidden')
     const show = element(band, (node) => node.props.label === 'Show files')
     await click(show)
-    expect(() => element(root, (node) => typeof node.props.onHide === 'function')).not.toThrow()
+    expect(panel()).not.toContain('hidden')
     app.unmount()
   })
 

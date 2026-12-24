@@ -17,13 +17,15 @@ import TesDataRefDialog from '@/components/compute/TesDataRefDialog.vue'
 import AddDataDialog from '@/components/data/AddDataDialog.vue'
 import NotebookCopyDialog from '@/components/notebook/NotebookCopyDialog.vue'
 import { injectNotebook } from '@/composables/notebookContext'
-import { useS3 } from '@/composables/useS3'
+import { useAruna } from '@/composables/useAruna'
+import { useS3, type S3SessionReference } from '@/composables/useS3'
 import { useStagingReferences } from '@/composables/useStagingReferences'
 import { joinPath, parentPath, useSessionFiles } from '@/composables/useSessionFiles'
+import { ApiError } from '@/lib/api'
 import { getJob } from '@/lib/jobs'
 import { addSessionInputs, readScratch, SCRATCH_READ_LIMIT_BYTES, type ScratchEntry, type StagedInputRequest } from '@/lib/notebook/session'
 import { mountFolder, notebookMount } from '@/lib/notebook/document'
-import { parseS3Url, type TesDataRefEntry } from '@/lib/tes'
+import { pickedFiles, type TesDataRefEntry } from '@/lib/tes'
 import { errorMessage, formatBytes } from '@/lib/utils'
 import {
   ChevronRight,
@@ -59,6 +61,8 @@ interface PendingCopy {
   current: number
   total: number | null
 }
+/** The node takes at most this many objects in one call. */
+const STAGE_LIMIT = 64
 /** A folder is handled object by object; the bound keeps one action from moving an archive. */
 const FOLDER_LIMIT = 500
 
@@ -82,6 +86,7 @@ const emit = defineEmits<{ (event: 'start'): void; (event: 'hide'): void }>()
 
 const { notebook, session } = injectNotebook()
 const s3 = useS3()
+const { listBucketObjects } = useAruna()
 const files = useSessionFiles(session)
 
 /** The kernel folder the bucket is mounted under; only it can be written from here. */
@@ -196,6 +201,12 @@ watch([notebook.generation, session.jobId, dataFolder], () => {
 }, { flush: 'sync' })
 
 defineExpose({ refresh: () => refreshTree() })
+
+/** The node and session of the workspace; the file dialog may have left another one active. */
+async function workspace() {
+  const node = notebook.nodeId.value
+  return [node, await s3.referenceForNode(node, notebook.meta.value?.group_id ?? '')] as const
+}
 
 /** Reads the shown folders again, and which keys are only linked. */
 function refreshTree(folder?: string) {
@@ -525,8 +536,10 @@ async function loadDataKeys() {
   try {
     const keys = new Set<string>()
     let token: string | undefined
+    const [node, reference] = await workspace()
+    if (!active()) return
     do {
-      const page = await s3.listObjects(bucket.value, prefixOf(target.value), token)
+      const page = await s3.listObjects(bucket.value, prefixOf(target.value), token, node, { reference })
       if (!active()) return
       for (const object of page.objects) keys.add(object.key)
       token = page.nextToken && page.nextToken !== token ? page.nextToken : undefined
@@ -566,7 +579,7 @@ async function commitFolder() {
   if (folder === null || !validName(name)) return
   const active = current()
   try {
-    await s3.createFolder(bucket.value, prefixOf(folder), name)
+    await s3.createFolder(bucket.value, prefixOf(folder), name, ...(await workspace()))
     if (!active()) return
     refreshTree(folder)
   } catch (cause) {
@@ -591,7 +604,9 @@ async function commitRename() {
 async function folderKeys(row: TreeRow, verb: string): Promise<string[] | null> {
   const active = current()
   try {
-    const listing = await s3.listObjectsRecursive(bucket.value, prefixOf(row.path), FOLDER_LIMIT)
+    const [node, reference] = await workspace()
+    if (!active()) return null
+    const listing = await s3.listObjectsRecursive(bucket.value, prefixOf(row.path), FOLDER_LIMIT, node, { reference })
     if (!active()) return null
     if (listing.truncated) {
       record('error', `${row.name}/ holds more than ${FOLDER_LIMIT} files. ${verb} a smaller folder.`)
@@ -604,6 +619,16 @@ async function folderKeys(row: TreeRow, verb: string): Promise<string[] | null> 
   }
 }
 
+/** Whether the bucket holds a file or a folder of this name already. */
+async function nameTaken(folder: string, name: string): Promise<boolean> {
+  // A queued copy has not landed yet, but its name is given away.
+  if (pending.value.some((copy) => `${copy.destKey}/`.startsWith(`${keyOf(joinPath(folder, name))}/`))) return true
+  const [node, reference] = await workspace()
+  const first = (nameStart: string) => s3.listObjects(bucket.value, prefixOf(folder), undefined, node, { nameStart, maxKeys: 1, reference })
+  const [file, inside] = await Promise.all([first(name), first(`${name}/`)])
+  return file.objects.some((object) => object.name === name) || inside.objects.length + inside.folders.length > 0
+}
+
 /** Moves a data/ file or folder to `dest`: every key is copied first, then the old keys go. */
 async function relocate(source: TreeRow, dest: string, done: string): Promise<boolean> {
   if (!inData(source.path) || !inData(dest) || dest === source.path || busy.value) return false
@@ -614,6 +639,9 @@ async function relocate(source: TreeRow, dest: string, done: string): Promise<bo
       ? `Renaming ${source.name}…`
       : `Moving ${source.name} to ${shortPath(parentPath(dest) ?? '')}/…`
   try {
+    const name = dest.split('/').pop() ?? dest
+    if (await nameTaken(parentPath(dest) ?? '', name)) throw new Error(`${name} is there already.`)
+    if (!active()) return false
     const keys = source.kind === 'dir' ? await folderKeys(source, 'Move') : [keyOf(source.path)]
     if (!keys) return false
     if (!keys.length) {
@@ -621,11 +649,11 @@ async function relocate(source: TreeRow, dest: string, done: string): Promise<bo
       return false
     }
     for (const key of keys) {
-      await s3.copyObject({ bucket: bucket.value, key }, bucket.value, `${keyOf(dest)}${key.slice(keyOf(source.path).length)}`)
+      await s3.copyObject({ bucket: bucket.value, key }, bucket.value, `${keyOf(dest)}${key.slice(keyOf(source.path).length)}`, ...(await workspace()))
       if (!active()) return false
     }
     for (const key of keys) {
-      await s3.deleteObject(bucket.value, key)
+      await s3.deleteObject(bucket.value, key, ...(await workspace()))
       if (!active()) return false
     }
     if (isSelected(source.path)) selection.value = new Set([...selection.value].map((path) => (path === source.path ? dest : path)))
@@ -652,11 +680,11 @@ async function remove(list: TreeRow[]) {
     for (const row of list) {
       if (row.kind === 'dir') {
         if (!(await folderKeys(row, 'Delete'))) return
-        const result = await s3.deletePrefix(bucket.value, prefixOf(row.path))
+        const result = await s3.deletePrefix(bucket.value, prefixOf(row.path), ...(await workspace()))
         if (!active()) return
         if (result.errors.length) record('error', `${countFiles(result.errors.length)} could not be deleted: ${result.errors[0].message}`)
       } else {
-        await s3.deleteObject(bucket.value, keyOf(row.path))
+        await s3.deleteObject(bucket.value, keyOf(row.path), ...(await workspace()))
         if (!active()) return
       }
       gone.push(row.path)
@@ -681,7 +709,9 @@ async function upload(folder: string, list: File[]) {
   try {
     for (const file of list) {
       note.value = `Uploading ${done + 1} of ${countFiles(list.length)} to ${shortPath(folder)}/…`
-      await s3.uploadObject(bucket.value, keyOf(joinPath(folder, file.name)), file).promise
+      if (await nameTaken(folder, file.name)) throw new Error(`${file.name} is there already.`)
+      if (!active()) return
+      await s3.uploadObject(bucket.value, keyOf(joinPath(folder, file.name)), file, undefined, ...(await workspace())).promise
       if (!active()) return
       done += 1
     }
@@ -706,7 +736,9 @@ async function download(path: string, name: string) {
     if (inData(path)) {
       // The bucket serves any size, a linked file included; the name travels
       // in the response's Content-Disposition.
-      const url = await s3.downloadUrl(bucket.value, keyOf(path), undefined, undefined, name)
+      const [node, reference] = await workspace()
+      if (!active()) return
+      const url = await s3.downloadUrl(bucket.value, keyOf(path), node, undefined, name, reference)
       if (!active()) return
       const link = document.createElement('a')
       link.href = url
@@ -727,28 +759,43 @@ async function download(path: string, name: string) {
   }
 }
 
+// The dialog adds each pick on its own; the picks of one choice are staged together.
+const picks: TesDataRefEntry[] = []
+function stage(entry: TesDataRefEntry) {
+  if (picks.push(entry) === 1) queueMicrotask(() => void stagePicks(picks.splice(0)))
+}
+
 /** Stages picked objects into the workspace bucket, under the folder the menu was opened on. */
-async function stage(entry: TesDataRefEntry) {
+async function stagePicks(entries: TesDataRefEntry[]) {
   if (!session.jobId.value) return
   const active = current()
   const cellId = notebook.activeCellId.value
   const folder = target.value
   const strategy = copyMode.value ? 'snapshot' : 'reference'
-  const items: StagedInputRequest[] =
-    entry.kind === 'file'
-      ? (() => {
-          const parsed = parseS3Url(entry.url)
-          return parsed
-            ? [{ bucket: parsed.bucket, key: parsed.key, dest_key: keyOf(joinPath(folder, entry.name)), strategy }]
-            : []
-        })()
-      : entry.files.map((file) => ({
-          bucket: entry.bucket,
-          key: file.key,
-          dest_key: keyOf(joinPath(folder, `${entry.name}/${file.name}`)),
-          strategy,
-        }))
-  await submitInputs(items, folder, cellId)
+  let items: StagedInputRequest[]
+  try {
+    const found = await Promise.all(entries.map(async (entry) => (await pickedFiles(entry, listBucketObjects)).map(
+      ({ name, source_node_id = entry.nodeId, ...file }): StagedInputRequest => ({ ...file, source_node_id, dest_key: keyOf(joinPath(folder, name)), strategy }),
+    )))
+    items = found.flat()
+    // Two files of one name would replace each other, and a file cannot be a folder too.
+    const names = items.map((item) => item.dest_key.slice(prefixOf(folder).length))
+    const all = new Set(names)
+    const inFile = (name: string) => name.split('/').some((_part, end, parts) => end > 0 && all.has(parts.slice(0, end).join('/')))
+    const clash = names.find((name, index) => inFile(name) || (names.length > all.size && names.indexOf(name) < index))
+    if (clash) throw new Error(`${clash} is there already.`)
+    for (const name of new Set(names.map((path) => path.split('/')[0]))) {
+      if (await nameTaken(folder, name)) throw new Error(`${name} is there already.`)
+    }
+  } catch (cause) {
+    if (active()) record('error', errorMessage(cause))
+    return
+  }
+  for (let sent = 0; active() && sent < items.length; sent += STAGE_LIMIT) {
+    if (await submitInputs(items.slice(sent, sent + STAGE_LIMIT), folder, cellId)) continue
+    if (active() && sent) record('error', `Stopped after ${sent} of ${countFiles(items.length)}.`)
+    return
+  }
 }
 
 /** Copies a linked file into the workspace, so reads stop streaming from the source. */
@@ -760,13 +807,14 @@ async function stageCopy(row: TreeRow) {
   )
 }
 
-async function submitInputs(items: StagedInputRequest[], folder: string, cellId: string) {
-  if (!items.length || !session.jobId.value) return
+/** One call to the node; false when it was refused or the notebook changed. */
+async function submitInputs(items: StagedInputRequest[], folder: string, cellId: string): Promise<boolean> {
+  if (!items.length || !session.jobId.value) return false
   const active = current()
   staging.value = true
   try {
     const result = await addSessionInputs(session.jobId.value, items, session.client.value)
-    if (!active()) return
+    if (!active()) return false
     const failed = result.failed ?? []
     const linked = result.staged.filter((file) => file.linked).map((file) => file.dest_key)
     if (linked.length) justLinked.value = new Set([...justLinked.value, ...linked])
@@ -796,9 +844,10 @@ async function submitInputs(items: StagedInputRequest[], folder: string, cellId:
       )
     }
     if (failed.length) record('error', `${failed.length} of ${items.length} files failed: ${failed[0].error}`)
+    return true
   } catch (cause) {
-    if (!active()) return
-    record('error', errorMessage(cause))
+    if (active()) record('error', errorMessage(cause))
+    return false
   } finally {
     if (active()) staging.value = false
   }
@@ -844,6 +893,8 @@ async function pollPending() {
       }
     } catch (cause) {
       if (!active()) return
+      // Without an answer the copy goes on, so its name stays taken until the node says more.
+      if (!(cause instanceof ApiError && cause.status === 404)) continue
       pending.value = pending.value.filter((other) => other !== copy)
       record('error', errorMessage(cause))
     }
@@ -883,21 +934,19 @@ async function startCopy(list: TreeRow[]) {
 type CopyDestination = { bucket: string; prefix: string; nodeId?: string | null }
 
 // A bucket on another node cannot take a server-side copy: each file is read here and uploaded there.
-async function copyAcross(source: CopySource, destination: CopyDestination, node: string, active: () => boolean) {
-  const group = notebook.meta.value?.group_id ?? ''
-  const [from, to] = await Promise.all([s3.referenceForNode(null, group), s3.referenceForNode(node, group)])
+async function copyAcross(source: CopySource, destination: CopyDestination, from: S3SessionReference, to: S3SessionReference, active: () => boolean) {
   const put = (blob: Blob, key: string, name: string) =>
-    s3.uploadObject(destination.bucket, key, new File([blob], name, { type: blob.type }), undefined, node, to).promise
+    s3.uploadObject(destination.bucket, key, new File([blob], name, { type: blob.type }), undefined, to.nodeId, to).promise
   if (source.kind === 'dir') {
     for (const key of source.keys) {
       const relative = key.slice(prefixOf(source.path).length)
-      const blob = await s3.getObjectBlob(bucket.value, key, null, undefined, from)
+      const blob = await s3.getObjectBlob(bucket.value, key, from.nodeId, undefined, from)
       if (!active()) return
       await put(blob, `${destination.prefix}${source.name}/${relative}`, relative.split('/').pop() ?? relative)
       if (!active()) return
     }
   } else if (source.keys.length) {
-    const blob = await s3.getObjectBlob(bucket.value, keyOf(source.path), null, undefined, from)
+    const blob = await s3.getObjectBlob(bucket.value, keyOf(source.path), from.nodeId, undefined, from)
     if (active()) await put(blob, `${destination.prefix}${source.name}`, source.name)
   } else {
     if (!session.jobId.value) return
@@ -907,21 +956,23 @@ async function copyAcross(source: CopySource, destination: CopyDestination, node
 }
 
 async function copyOne(source: CopySource, destination: CopyDestination, active: () => boolean) {
-  if (destination.nodeId) return copyAcross(source, destination, destination.nodeId, active)
+  const [[, from], to] = await Promise.all([workspace(), s3.referenceForNode(destination.nodeId ?? null, notebook.meta.value?.group_id ?? '')])
+  if (!active()) return
+  if (from.nodeId !== to.nodeId) return copyAcross(source, destination, from, to, active)
   if (source.kind === 'dir') {
     for (const key of source.keys) {
       const relative = key.slice(prefixOf(source.path).length)
-      await s3.copyObject({ bucket: bucket.value, key }, destination.bucket, `${destination.prefix}${source.name}/${relative}`)
+      await s3.copyObject({ bucket: bucket.value, key }, destination.bucket, `${destination.prefix}${source.name}/${relative}`, to.nodeId, to)
       if (!active()) return
     }
   } else if (source.keys.length) {
-    await s3.copyObject({ bucket: bucket.value, key: keyOf(source.path) }, destination.bucket, `${destination.prefix}${source.name}`)
+    await s3.copyObject({ bucket: bucket.value, key: keyOf(source.path) }, destination.bucket, `${destination.prefix}${source.name}`, to.nodeId, to)
   } else {
     if (!session.jobId.value) return
     const blob = await readScratch(session.jobId.value, source.path, session.client.value)
     if (!active()) return
     const file = new File([blob], source.name, { type: blob.type })
-    await s3.uploadObject(destination.bucket, `${destination.prefix}${source.name}`, file).promise
+    await s3.uploadObject(destination.bucket, `${destination.prefix}${source.name}`, file, undefined, to.nodeId, to).promise
   }
 }
 
@@ -1138,6 +1189,7 @@ async function copyTo(destination: CopyDestination) {
     <AddDataDialog
       v-model:open="importOpen"
       :bucket="bucket"
+      :node-id="notebook.nodeId.value"
       :prefix="prefixOf(target)"
       :group-id="notebook.meta.value?.group_id ?? null"
       :existing-keys="dataKeys"

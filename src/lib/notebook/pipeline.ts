@@ -21,6 +21,10 @@ export interface PipelineInputRow {
   key: string
   path: string
   name: string
+  /** The exact version to read; the current one without it. */
+  version_id?: string
+  /** The node that holds it; this node without it. */
+  source_node_id?: string
 }
 
 export interface PipelineDraft {
@@ -60,14 +64,14 @@ export function pipelineRequest(draft: PipelineDraft, context: PipelineContext):
   const tokens = tokenizeCommand(draft.command)
   if (tokens.error) return { blocked: tokens.error }
   const bucket = context.workspaceBucket.trim()
+  const rows = draft.inputs.filter((row) => row.bucket.trim() && row.key.trim() && row.path.trim())
   const task = buildRunTask({
     name: draft.name,
     description: '',
     groupId: context.groupId,
     idempotencyKey: context.idempotencyKey,
     executor: runExecutor({ image: draft.image, command: tokens.argv, env: [], workdir: '/work' }),
-    inputs: draft.inputs
-      .filter((row) => row.bucket.trim() && row.key.trim() && row.path.trim())
+    inputs: rows
       .map((row) => ({
         name: row.name || row.key.split('/').filter(Boolean).pop() || 'input',
         url: `s3://${row.bucket.trim()}/${row.key.trim()}`,
@@ -77,17 +81,23 @@ export function pipelineRequest(draft: PipelineDraft, context: PipelineContext):
     outputs: draft.outputs
       .filter((row) => row.path.trim() && row.key.trim() && bucket)
       .map((row) => captureOutput(row.path.trim(), bucket, row.key.trim())),
-    resources: runResources({ cpuCores: draft.cpuCores, ramGb: draft.ramGb.trim() ? gibToGb(Number(draft.ramGb)) : '', diskGb: '' }),
+    resources: runResources({ cpuCores: draft.cpuCores, ramGb: String(draft.ramGb).trim() ? gibToGb(Number(draft.ramGb)) : '', diskGb: '' }),
   })
   const mapping = tesFormToExecutionRequest({
     groupId: context.groupId,
-    task,
+    // The task drops the version and the node of a file, so each input takes them from its own row.
+    task: { ...task, inputs: task.inputs?.map((input, index) => ({ ...input, version_id: rows[index].version_id, source_node_id: rows[index].source_node_id })) },
     placement: defaultPlacement(),
     idempotencyKey: context.idempotencyKey,
   })
   if (isNativeBlocked(mapping)) return { blocked: mapping.blocked }
+  // The node takes each name once, so files of one name are named by their whole path.
+  const names = new Map<string, number>()
+  for (const { dest_key } of mapping.request.inputs) names.set(dest_key, (names.get(dest_key) ?? 0) + 1)
+  const inputs = mapping.request.inputs.map((input) =>
+    names.get(input.dest_key) === 1 ? input : { ...input, dest_key: input.container_path?.replace(/^\//, '') ?? input.dest_key })
   // The cell works in the notebook's bucket, so its outputs land there.
-  return { request: { ...mapping.request, workspace: { mode: 'existing', bucket } } }
+  return { request: { ...mapping.request, inputs, workspace: { mode: 'existing', bucket } } }
 }
 
 /** Reads a stored pipeline cell back into the form it was built from. */
@@ -109,6 +119,8 @@ export function pipelineDraftFrom(source: string): PipelineDraft {
     key: String(input?.key ?? ''),
     path: String(input?.container_path ?? `/inputs/${input?.dest_key ?? ''}`),
     name: String(input?.dest_key ?? '').split('/').filter(Boolean).pop() ?? '',
+    version_id: typeof input?.version_id === 'string' ? input.version_id : undefined,
+    source_node_id: typeof input?.source_node_id === 'string' ? input.source_node_id : undefined,
   }))
   draft.outputs = (Array.isArray(request.outputs) ? request.outputs : []).map((output) => ({
     path: String(output?.container_path ?? ''),

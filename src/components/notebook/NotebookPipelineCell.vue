@@ -21,7 +21,7 @@ import {
 import { notebookMount } from '@/lib/notebook/document'
 import { follow, POLL_ACTIVE_MS } from '@/lib/poll'
 import { jobFacts, liveJob, noteJob } from '@/lib/assistant/jobLive'
-import { parseS3Url, type TesDataRefEntry } from '@/lib/tes'
+import { pickedFiles, type TesDataRefEntry } from '@/lib/tes'
 import type { NotebookCell } from '@/lib/notebook/nbformat'
 import type { JobView } from '@/lib/assistant/types'
 import { Plus, Send, X } from '@lucide/vue'
@@ -29,7 +29,7 @@ import { Plus, Send, X } from '@lucide/vue'
 const props = defineProps<{ cell: NotebookCell }>()
 
 const { notebook } = injectNotebook()
-const { apiBaseUrl, authToken } = useAruna()
+const { apiBaseUrl, authToken, listBucketObjects } = useAruna()
 
 const draft = ref(pipelineDraftFrom(props.cell.source))
 const submitting = ref(false)
@@ -84,27 +84,23 @@ onScopeDispose(follow(async () => {
 }, () => POLL_ACTIVE_MS, () => !jobId.value || ['succeeded', 'failed', 'cancelled'].includes(liveJob(jobId.value)?.state ?? '')))
 
 const inputsOpen = ref(false)
+/** Picks whose files are still being listed; a run without them would miss them. */
+const listing = ref(0)
 
 /** A picked object, or every file of a picked folder, becomes an input row. */
-function addInput(entry: TesDataRefEntry) {
-  if (entry.kind === 'file') {
-    const parsed = parseS3Url(entry.url)
-    if (!parsed) return
-    draft.value.inputs.push({
-      bucket: parsed.bucket,
-      key: parsed.key,
-      path: defaultInputPath(entry.name),
-      name: entry.name,
-    })
-    return
-  }
-  for (const file of entry.files) {
-    draft.value.inputs.push({
-      bucket: entry.bucket,
-      key: file.key,
-      path: defaultInputPath(`${entry.name}/${file.name}`),
-      name: file.name,
-    })
+async function addInput(entry: TesDataRefEntry) {
+  const request = notebook.generation.value
+  const active = () => !disposed && request === notebook.generation.value
+  error.value = null
+  listing.value += 1
+  try {
+    const files = await pickedFiles(entry, listBucketObjects)
+    if (!active()) return
+    draft.value.inputs = [...draft.value.inputs, ...files.map((file) => ({ ...file, path: defaultInputPath(file.name) }))]
+  } catch (cause) {
+    if (active()) error.value = submitErrorMessage(cause)
+  } finally {
+    listing.value -= 1
   }
 }
 
@@ -215,7 +211,7 @@ async function submit() {
     <Notice v-if="statusError" tone="warning">Could not refresh this run: {{ statusError }}</Notice>
 
     <div class="flex flex-wrap items-center gap-2">
-      <Button size="sm" :disabled="!ready || submitting" @click="submit">
+      <Button size="sm" :disabled="!ready || submitting || listing > 0" @click="submit">
         <Send class="size-3.5" /> {{ submitting ? 'Sending…' : jobId ? 'Run again' : 'Run this step' }}
       </Button>
       <span class="text-xs text-muted-foreground">Runs as an ordinary job, not in the kernel.</span>

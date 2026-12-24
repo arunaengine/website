@@ -87,7 +87,8 @@ export interface DeletePrefixResult {
 const { authToken, apiBaseUrl, currentUser, myGroups } = useAruna()
 
 // Small generated artifacts (profile mode/schema/html): a single PutObject,
-// no multipart machinery.
+// no multipart machinery. `base` is the ETag the text replaces, null for a key that
+// must be free; the node refuses the write with 412 when something else is there.
 export async function putTextObject(
   bucket: string,
   key: string,
@@ -95,16 +96,19 @@ export async function putTextObject(
   contentType: string,
   nodeId?: string | null,
   reference?: S3SessionReference,
-): Promise<{ versionId: string | null }> {
+  base?: string | null,
+): Promise<{ versionId: string | null; etag?: string }> {
   const response = await client(nodeId, reference).send(
     new PutObjectCommand({
       Bucket: bucket,
       Key: key,
       Body: new TextEncoder().encode(text),
       ContentType: contentType,
+      IfMatch: base ? `"${base}"` : undefined,
+      IfNoneMatch: base === null ? '*' : undefined,
     }),
   )
-  return { versionId: response.VersionId ?? null }
+  return { versionId: response.VersionId ?? null, etag: response.ETag?.replaceAll('"', '') }
 }
 
 // `nameStart` narrows the folder to names that start with it; names stay
@@ -611,8 +615,9 @@ export async function createFolder(
   prefix: string,
   name: string,
   nodeId?: string | null,
+  reference?: S3SessionReference,
 ): Promise<void> {
-  await client(nodeId).send(
+  await client(nodeId, reference).send(
     new PutObjectCommand({ Bucket: bucket, Key: `${prefix}${name}/`, Body: new Uint8Array(0) }),
   )
 }
@@ -822,8 +827,9 @@ export async function deletePrefix(
   bucket: string,
   prefix: string,
   nodeId?: string | null,
+  reference?: S3SessionReference,
 ): Promise<DeletePrefixResult> {
-  const s3 = client(nodeId)
+  const s3 = client(nodeId, reference)
   let deleted = 0
   const errors: DeletePrefixResult['errors'] = []
   // The zero-byte "folder/" marker object is deleted explicitly even when the

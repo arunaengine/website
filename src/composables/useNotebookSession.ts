@@ -187,7 +187,7 @@ export function createNotebookSession(notebook: NotebookStore) {
   function onStreamError(cause: unknown) {
     streamOpen.value = false
     if (sessionAbsent(cause)) {
-      forget('That session is no longer running.')
+      forget()
       return
     }
     const elsewhere = sessionNotHere(cause)
@@ -208,12 +208,11 @@ export function createNotebookSession(notebook: NotebookStore) {
     error.value = `The session stream stopped: ${errorMessage(cause)}`
   }
 
-  /** Drops the session for good, so the bar offers Start again. */
-  function forget(reason?: string) {
+  /** Lets go of a session the node does not show, so the bar offers Start again. */
+  function forget() {
+    // The notebook keeps the id: the running session of somebody else answers the same.
     detach()
-
-    notebook.patchMeta({ job_id: undefined, executor_node_id: undefined })
-    if (reason) error.value = reason
+    error.value = 'That session is no longer running, or it belongs to somebody else.'
   }
 
   /** Reads the state again, following the node that answers for it once. */
@@ -239,7 +238,7 @@ export function createNotebookSession(notebook: NotebookStore) {
         return refresh(true)
       }
       if (sessionAbsent(cause)) {
-        forget('That session is no longer running.')
+        forget()
         return false
       }
       error.value = errorMessage(cause)
@@ -407,7 +406,8 @@ export function createNotebookSession(notebook: NotebookStore) {
       if (submitted) {
         await stopUnfollowed(submitted, client.value, origin)
         if (!active()) return
-        forget()
+        detach()
+        notebook.patchMeta({ job_id: undefined, executor_node_id: undefined })
       }
       error.value = message
     } finally {

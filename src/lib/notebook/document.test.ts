@@ -64,7 +64,7 @@ describe('working copy', () => {
       text: '{"cells":[]}',
       changed_at_ms: 100,
     })
-    clearWorkingCopy('scope-a', 'lab-data', 'notebooks/counts.ipynb')
+    clearWorkingCopy('scope-a', 'lab-data', 'notebooks/counts.ipynb', '{"cells":[]}')
     expect(readWorkingCopy('scope-a', 'lab-data', 'notebooks/counts.ipynb')).toBeNull()
   })
 
