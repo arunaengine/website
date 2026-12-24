@@ -46,6 +46,9 @@ function call(tools: ToolSet, name: string, input: Record<string, unknown>) {
   return runTool(tools[name], input)
 }
 
+/** The writes after which a cell, results or variables are gone. */
+const LOSES = ['remove_notebook_cell', 'stop_notebook_kernel', 'clear_notebook_outputs']
+
 /** Every notebook tool that writes, with an input its bridge accepts. */
 const WRITES: Array<[string, Record<string, unknown>]> = [
   ['add_notebook_cell', { kind: 'code' }],
@@ -93,11 +96,11 @@ describe('notebookTools', () => {
   })
 
 
-  it.each(WRITES)('%s asks while the gate is off only when it deletes', async (name, input) => {
+  it.each(WRITES)('%s asks while the gate is off only when something is lost', async (name, input) => {
     const api = bridge()
     const { gate: value, asked } = gate(true, false)
     expect(await call(notebookTools(api, value), name, input)).not.toHaveProperty('error')
-    expect(asked).toEqual(name === 'remove_notebook_cell' ? [{ name, always: true }] : [])
+    expect(asked).toEqual(LOSES.includes(name) ? [{ name, always: true }] : [])
   })
 
   it('deletes a cell without asking under Full access', async () => {
@@ -111,7 +114,7 @@ describe('notebookTools', () => {
     const api = bridge()
     const { gate: value, asked } = gate(true, true)
     expect(await call(notebookTools(api, value), name, input)).not.toHaveProperty('error')
-    expect(asked).toEqual([{ name, always: name === 'remove_notebook_cell' }])
+    expect(asked).toEqual([{ name, always: LOSES.includes(name) }])
   })
 
   it('does not run a cell the user refused', async () => {
@@ -122,14 +125,15 @@ describe('notebookTools', () => {
     expect(api.runCell).not.toHaveBeenCalled()
   })
 
-  it('starts and restarts the kernel without asking while the gate is off', async () => {
+  it('starts the kernel without asking while the gate is off, and asks before its variables are lost', async () => {
     const api = bridge()
     const { gate: value, asked } = gate(true, false)
     const tools = notebookTools(api, value)
     await call(tools, 'start_notebook_kernel', {})
+    expect(asked).toEqual([])
     await call(tools, 'start_notebook_kernel', { restart: true })
     await call(tools, 'stop_notebook_kernel', {})
-    expect(asked).toEqual([])
+    expect(asked).toEqual(['start_notebook_kernel', 'stop_notebook_kernel'].map((name) => ({ name, always: true })))
     expect(api.startKernel).toHaveBeenNthCalledWith(1, false)
     expect(api.startKernel).toHaveBeenNthCalledWith(2, true)
     expect(api.stopKernel).toHaveBeenCalled()
