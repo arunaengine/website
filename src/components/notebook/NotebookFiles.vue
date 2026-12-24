@@ -17,13 +17,14 @@ import TesDataRefDialog from '@/components/compute/TesDataRefDialog.vue'
 import AddDataDialog from '@/components/data/AddDataDialog.vue'
 import NotebookCopyDialog from '@/components/notebook/NotebookCopyDialog.vue'
 import { injectNotebook } from '@/composables/notebookContext'
+import { useAruna } from '@/composables/useAruna'
 import { useS3 } from '@/composables/useS3'
 import { useStagingReferences } from '@/composables/useStagingReferences'
 import { joinPath, parentPath, useSessionFiles } from '@/composables/useSessionFiles'
 import { getJob } from '@/lib/jobs'
 import { addSessionInputs, readScratch, SCRATCH_READ_LIMIT_BYTES, type ScratchEntry, type StagedInputRequest } from '@/lib/notebook/session'
 import { mountFolder, notebookMount } from '@/lib/notebook/document'
-import { parseS3Url, type TesDataRefEntry } from '@/lib/tes'
+import { pickedFiles, type TesDataRefEntry } from '@/lib/tes'
 import { errorMessage, formatBytes } from '@/lib/utils'
 import {
   ChevronRight,
@@ -59,6 +60,8 @@ interface PendingCopy {
   current: number
   total: number | null
 }
+/** The node takes at most this many objects in one call. */
+const STAGE_LIMIT = 64
 /** A folder is handled object by object; the bound keeps one action from moving an archive. */
 const FOLDER_LIMIT = 500
 
@@ -82,6 +85,7 @@ const emit = defineEmits<{ (event: 'start'): void; (event: 'hide'): void }>()
 
 const { notebook, session } = injectNotebook()
 const s3 = useS3()
+const { listBucketObjects } = useAruna()
 const files = useSessionFiles(session)
 
 /** The kernel folder the bucket is mounted under; only it can be written from here. */
@@ -727,28 +731,34 @@ async function download(path: string, name: string) {
   }
 }
 
+// The dialog adds each pick on its own; the picks of one choice are staged together.
+const picks: TesDataRefEntry[] = []
+function stage(entry: TesDataRefEntry) {
+  if (picks.push(entry) === 1) queueMicrotask(() => void stagePicks(picks.splice(0)))
+}
+
 /** Stages picked objects into the workspace bucket, under the folder the menu was opened on. */
-async function stage(entry: TesDataRefEntry) {
+async function stagePicks(entries: TesDataRefEntry[]) {
   if (!session.jobId.value) return
   const active = current()
   const cellId = notebook.activeCellId.value
   const folder = target.value
   const strategy = copyMode.value ? 'snapshot' : 'reference'
-  const items: StagedInputRequest[] =
-    entry.kind === 'file'
-      ? (() => {
-          const parsed = parseS3Url(entry.url)
-          return parsed
-            ? [{ bucket: parsed.bucket, key: parsed.key, dest_key: keyOf(joinPath(folder, entry.name)), strategy }]
-            : []
-        })()
-      : entry.files.map((file) => ({
-          bucket: entry.bucket,
-          key: file.key,
-          dest_key: keyOf(joinPath(folder, `${entry.name}/${file.name}`)),
-          strategy,
-        }))
-  await submitInputs(items, folder, cellId)
+  let items: StagedInputRequest[]
+  try {
+    const found = await Promise.all(entries.map(async (entry) => (await pickedFiles(entry, listBucketObjects)).map(
+      ({ name, source_node_id = entry.nodeId, ...file }): StagedInputRequest => ({ ...file, source_node_id, dest_key: keyOf(joinPath(folder, name)), strategy }),
+    )))
+    items = found.flat()
+  } catch (cause) {
+    if (active()) record('error', errorMessage(cause))
+    return
+  }
+  for (let sent = 0; active() && sent < items.length; sent += STAGE_LIMIT) {
+    if (await submitInputs(items.slice(sent, sent + STAGE_LIMIT), folder, cellId)) continue
+    if (active() && sent) record('error', `Stopped after ${sent} of ${countFiles(items.length)}.`)
+    return
+  }
 }
 
 /** Copies a linked file into the workspace, so reads stop streaming from the source. */
@@ -760,13 +770,14 @@ async function stageCopy(row: TreeRow) {
   )
 }
 
-async function submitInputs(items: StagedInputRequest[], folder: string, cellId: string) {
-  if (!items.length || !session.jobId.value) return
+/** One call to the node; false when it was refused or the notebook changed. */
+async function submitInputs(items: StagedInputRequest[], folder: string, cellId: string): Promise<boolean> {
+  if (!items.length || !session.jobId.value) return false
   const active = current()
   staging.value = true
   try {
     const result = await addSessionInputs(session.jobId.value, items, session.client.value)
-    if (!active()) return
+    if (!active()) return false
     const failed = result.failed ?? []
     const linked = result.staged.filter((file) => file.linked).map((file) => file.dest_key)
     if (linked.length) justLinked.value = new Set([...justLinked.value, ...linked])
@@ -796,9 +807,10 @@ async function submitInputs(items: StagedInputRequest[], folder: string, cellId:
       )
     }
     if (failed.length) record('error', `${failed.length} of ${items.length} files failed: ${failed[0].error}`)
+    return true
   } catch (cause) {
-    if (!active()) return
-    record('error', errorMessage(cause))
+    if (active()) record('error', errorMessage(cause))
+    return false
   } finally {
     if (active()) staging.value = false
   }

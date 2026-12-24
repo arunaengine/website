@@ -21,7 +21,7 @@ import {
 import { notebookMount } from '@/lib/notebook/document'
 import { follow, POLL_ACTIVE_MS } from '@/lib/poll'
 import { jobFacts, liveJob, noteJob } from '@/lib/assistant/jobLive'
-import { parseS3Url, type TesDataRefEntry } from '@/lib/tes'
+import { pickedFiles, type TesDataRefEntry } from '@/lib/tes'
 import type { NotebookCell } from '@/lib/notebook/nbformat'
 import type { JobView } from '@/lib/assistant/types'
 import { Plus, Send, X } from '@lucide/vue'
@@ -29,7 +29,7 @@ import { Plus, Send, X } from '@lucide/vue'
 const props = defineProps<{ cell: NotebookCell }>()
 
 const { notebook } = injectNotebook()
-const { apiBaseUrl, authToken } = useAruna()
+const { apiBaseUrl, authToken, nodeInfo, listBucketObjects } = useAruna()
 
 const draft = ref(pipelineDraftFrom(props.cell.source))
 const submitting = ref(false)
@@ -86,25 +86,20 @@ onScopeDispose(follow(async () => {
 const inputsOpen = ref(false)
 
 /** A picked object, or every file of a picked folder, becomes an input row. */
-function addInput(entry: TesDataRefEntry) {
-  if (entry.kind === 'file') {
-    const parsed = parseS3Url(entry.url)
-    if (!parsed) return
-    draft.value.inputs.push({
-      bucket: parsed.bucket,
-      key: parsed.key,
-      path: defaultInputPath(entry.name),
-      name: entry.name,
-    })
-    return
-  }
-  for (const file of entry.files) {
-    draft.value.inputs.push({
-      bucket: entry.bucket,
-      key: file.key,
-      path: defaultInputPath(`${entry.name}/${file.name}`),
-      name: file.name,
-    })
+async function addInput(entry: TesDataRefEntry) {
+  const request = notebook.generation.value
+  const active = () => !disposed && request === notebook.generation.value
+  error.value = null
+  try {
+    const files = await pickedFiles(entry, listBucketObjects)
+    if (!active()) return
+    // This run is an ordinary job of the connected node, which reads its own buckets only.
+    const far = files.find((file) => file.source_node_id && file.source_node_id !== nodeInfo.value?.node.peer_id)
+    if (far) throw new Error(`${far.name} is on another node. Copy it into a bucket of this node first.`)
+    const rows = files.map(({ bucket, key, name, version_id }) => ({ bucket, key, name, version_id, path: defaultInputPath(name) }))
+    draft.value.inputs = [...draft.value.inputs, ...rows]
+  } catch (cause) {
+    if (active()) error.value = submitErrorMessage(cause)
   }
 }
 

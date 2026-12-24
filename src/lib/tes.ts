@@ -614,6 +614,38 @@ export function expandDataRefEntry(entry: TesDataRefEntry): TesInput[] {
   }))
 }
 
+/** One stored file of a pick, as a session or a native job names it; `name` keeps the path below a picked folder. */
+export interface PickedFile {
+  bucket: string
+  key: string
+  name: string
+  version_id?: string
+  source_node_id?: string
+}
+
+/** The stored files a pick stands for; a folder is listed now, page by page. */
+export async function pickedFiles(
+  entry: TesDataRefEntry,
+  list: (bucket: string, query: { prefix: string; cursor?: string; limit: number }, nodeId?: string) => Promise<ListedPage>,
+): Promise<PickedFile[]> {
+  let pick = entry
+  if (entry.kind === 'folder' && entry.directory) {
+    const place = `${entry.bucket}/${entry.prefix}`
+    const listed = await listedVersions((cursor) => list(entry.bucket, { prefix: entry.prefix, cursor, limit: 1000 }, entry.nodeId))
+    // A copy that lags may miss recent files, so the folder is not taken as complete.
+    if (listed.stale) throw new Error(`Part of ${place} is listed from a copy that may miss recent files. Try again later, or pick its files.`)
+    // A key ending in a slash marks a folder and holds no file.
+    const files = listed.files.filter((file) => !file.key.endsWith('/'))
+    if (!files.length) throw new Error(`The folder ${place} holds no files.`)
+    pick = { ...entry, directory: false, files: files.map(({ key }) => ({ key, name: key.slice(entry.prefix.length) })) }
+  }
+  return expandDataRefEntry(pick).map(nativeInput).map(({ url = '', name = url, version_id, source_node_id }) => {
+    const place = parseS3Url(url)
+    if (!place) throw new Error(`The address of ${name} cannot be read.`)
+    return { bucket: place.bucket, key: place.key, name, version_id, source_node_id }
+  })
+}
+
 // ── Output captures ──────────────────────────────────────────────────────────
 // The facade rejects `type: DIRECTORY`, so a folder capture is expressed as a
 // wildcard output instead. The glob is built with a literal separator, so `*`

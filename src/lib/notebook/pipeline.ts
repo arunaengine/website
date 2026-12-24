@@ -21,6 +21,8 @@ export interface PipelineInputRow {
   key: string
   path: string
   name: string
+  /** The exact version to read; the current one without it. */
+  version_id?: string
 }
 
 export interface PipelineDraft {
@@ -82,12 +84,20 @@ export function pipelineRequest(draft: PipelineDraft, context: PipelineContext):
   const mapping = tesFormToExecutionRequest({
     groupId: context.groupId,
     task,
-    placement: defaultPlacement(),
+    placement: {
+      ...defaultPlacement(),
+      inputs: Object.fromEntries(draft.inputs.flatMap((row) => row.version_id ? [[row.path.trim(), { mode: 'snapshot', versionId: row.version_id }]] : [])),
+    },
     idempotencyKey: context.idempotencyKey,
   })
   if (isNativeBlocked(mapping)) return { blocked: mapping.blocked }
+  // The node takes each name once, so files of one name are named by their whole path.
+  const names = new Map<string, number>()
+  for (const { dest_key } of mapping.request.inputs) names.set(dest_key, (names.get(dest_key) ?? 0) + 1)
+  const inputs = mapping.request.inputs.map((input) =>
+    names.get(input.dest_key) === 1 ? input : { ...input, dest_key: input.container_path?.replace(/^\//, '') ?? input.dest_key })
   // The cell works in the notebook's bucket, so its outputs land there.
-  return { request: { ...mapping.request, workspace: { mode: 'existing', bucket } } }
+  return { request: { ...mapping.request, inputs, workspace: { mode: 'existing', bucket } } }
 }
 
 /** Reads a stored pipeline cell back into the form it was built from. */
@@ -109,6 +119,7 @@ export function pipelineDraftFrom(source: string): PipelineDraft {
     key: String(input?.key ?? ''),
     path: String(input?.container_path ?? `/inputs/${input?.dest_key ?? ''}`),
     name: String(input?.dest_key ?? '').split('/').filter(Boolean).pop() ?? '',
+    version_id: typeof input?.version_id === 'string' ? input.version_id : undefined,
   }))
   draft.outputs = (Array.isArray(request.outputs) ? request.outputs : []).map((output) => ({
     path: String(output?.container_path ?? ''),

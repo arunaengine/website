@@ -12,6 +12,7 @@ vi.mock('@/lib/notebook/session', async (importOriginal) => ({
 
 import * as sessionFiles from '@/composables/useSessionFiles'
 import * as documentLib from '@/lib/notebook/document'
+import * as Tes from '@/lib/tes'
 
 const LIMIT = 8 * 1024 * 1024
 type Entry = { name: string; kind: 'file' | 'dir'; bytes: number; modified_ms: number }
@@ -50,13 +51,15 @@ const InputStub = defineComponent({
   setup: (props, { attrs, emit }) => () => h('input', { ...attrs, value: props.modelValue, onInput: (event: { target: { value: string } }) => emit('update:modelValue', event.target.value) }),
 })
 
-async function render(options: { live?: boolean; running?: boolean; starting?: boolean; mount?: { prefix: string; path: string }; copyNode?: string; nodeId?: string } = {}) {
+async function render(options: { live?: boolean; running?: boolean; starting?: boolean; mount?: { prefix: string; path: string }; copyNode?: string; nodeId?: string; picks?: Tes.TesDataRefEntry[] } = {}) {
   const generation = ref(1)
   const activeCellId = ref('first')
   const noteCellInputs = vi.fn()
   const addSessionInputs = vi.fn()
   const getJob = vi.fn()
   const readScratch = vi.fn()
+  const listBucketObjects = vi.fn()
+  const picks = options.picks ?? [{ kind: 'file', url: 's3://source/input.txt', path: '/x/input.txt', name: 'input.txt' }]
   const linkedKeys = new Set<string>()
   const referencesReload = vi.fn()
   // The bucket and node each reference listing was set up for.
@@ -80,7 +83,7 @@ async function render(options: { live?: boolean; running?: boolean; starting?: b
   })
   const textStub = defineComponent({ props: ['title', 'description'], setup: (props) => () => h('p', `${props.title} ${props.description ?? ''}`) })
   const picker = defineComponent({ props: ['destination', 'copy'], emits: ['add', 'update:copy'], setup: (props, { emit }) => () => h('div', [
-    h('button', { onClick: () => emit('add', { kind: 'file', url: 's3://source/input.txt', name: 'input.txt' }) }, `Pick input into ${props.destination}`),
+    h('button', { onClick: () => { for (const pick of picks) emit('add', pick) } }, `Pick input into ${props.destination}`),
     h('button', { onClick: () => emit('update:copy', true) }, `Copy instead (${props.copy ? 'on' : 'off'})`),
   ]) })
   const importer = defineComponent({ props: ['open', 'prefix', 'existingKeys'], setup: (props) => () => props.open ? h('p', `Import into ${props.prefix} beside ${[...(props.existingKeys ?? [])].join(',')}`) : null })
@@ -100,6 +103,7 @@ async function render(options: { live?: boolean; running?: boolean; starting?: b
       session,
     }) },
     '@/composables/useS3': { useS3: () => s3 },
+    '@/composables/useAruna': { useAruna: () => ({ listBucketObjects }) },
     '@/composables/useSessionFiles': sessionFiles,
     '@/composables/useStagingReferences': { useStagingReferences: (bucket: Ref<string>, _active: unknown, node?: Ref<string | null>) => {
       referencesAsked.push([bucket.value, node?.value])
@@ -110,7 +114,7 @@ async function render(options: { live?: boolean; running?: boolean; starting?: b
     '@/components/ui/PathSign.vue': moduleDefault({ render: () => null }),
   '@/components/ui/Progress.vue': moduleDefault(defineComponent({ props: ['value', 'max'], setup: (props) => () => h('div', { role: 'progressbar', 'aria-valuenow': props.value, 'aria-valuemax': props.max }) })),
     '@/lib/notebook/document': documentLib,
-    '@/lib/tes': { parseS3Url: () => ({ bucket: 'source', key: 'input.txt' }) },
+    '@/lib/tes': Tes,
     '@/lib/utils': { errorMessage: (cause: Error) => cause.message, formatBytes: (bytes: number) => `${bytes} B` },
     '@/components/ui/Button.vue': moduleDefault(ButtonStub),
     '@/components/ui/IconButton.vue': moduleDefault(ButtonStub),
@@ -129,7 +133,7 @@ async function render(options: { live?: boolean; running?: boolean; starting?: b
   const onHide = vi.fn()
   const { root, app } = await mountApp(defineComponent({ setup: () => () => h(component, { onStart, onHide }) }))
   await flush()
-  return { root, app, generation, activeCellId, noteCellInputs, addSessionInputs, getJob, readScratch, s3, session, onStart, onHide, linkedKeys, referencesReload, referencesAsked }
+  return { root, app, generation, activeCellId, noteCellInputs, addSessionInputs, getJob, readScratch, s3, session, onStart, onHide, linkedKeys, referencesReload, referencesAsked, listBucketObjects }
 }
 
 function row(root: HostNode, path: string): HostNode {
@@ -160,6 +164,11 @@ async function pressEnter(field: HostNode) {
 async function pressKey(node: HostNode, key: string, keys: Record<string, boolean> = {}) {
   await (node.props.onKeydown as (event: unknown) => void)({ key, target: node, currentTarget: node, preventDefault: vi.fn(), ...keys })
   await flush()
+}
+
+/** Lets a chain of answers run to its end. */
+async function settle() {
+  for (let turn = 0; turn < 10; turn += 1) await flush()
 }
 
 type Handler = (event: unknown) => Promise<void> | void
@@ -274,6 +283,68 @@ describe('notebook input provenance', () => {
     const badge = element(root, (node) => node.props['aria-label'] === 'Linked')
     expect(content(badge.parent as HostNode)).toContain('a.csv')
     expect(() => element(root, (node) => node.props['aria-label'] === 'Linked' && content(node.parent as HostNode).includes('z.csv'))).toThrow()
+    app.unmount()
+  })
+
+  it('stages every file of a picked folder in calls the node takes', async () => {
+    const { root, app, addSessionInputs, listBucketObjects } = await render({
+      picks: [{ kind: 'folder', bucket: 'source', prefix: 'runs/raw/', name: 'raw', basePath: '/x/raw/', files: [], directory: true, nodeId: 'node-1' }],
+    })
+    const keys = Array.from({ length: 70 }, (_, index) => `runs/raw/sub/${index}.csv`)
+    listBucketObjects
+      .mockResolvedValueOnce({ objects: [{ key: 'runs/raw/', version_id: 'v' }, ...keys.slice(0, 40).map((key) => ({ key, version_id: 'v' }))], next_cursor: 'c2' })
+      .mockResolvedValueOnce({ objects: keys.slice(40).map((key) => ({ key, version_id: 'v' })) })
+    addSessionInputs.mockResolvedValue({ staged: [], failed: [], pending: [] })
+    await click(await rowItem(root, 'data', 'Add files from buckets'))
+    await click(button(root, 'Pick input into workspace/data/'))
+    await settle()
+    expect(addSessionInputs.mock.calls.map((call) => call[1].length)).toEqual([64, 6])
+    expect(addSessionInputs.mock.calls[0][1][0]).toEqual({ bucket: 'source', key: 'runs/raw/sub/0.csv', source_node_id: 'node-1', dest_key: 'data/raw/sub/0.csv', strategy: 'reference' })
+    expect(addSessionInputs.mock.calls.flatMap((call) => call[1]).map((item) => item.key)).toEqual(keys)
+    app.unmount()
+  })
+
+  it('stops at the first refused call of a folder and says how far it came', async () => {
+    const { root, app, addSessionInputs, listBucketObjects } = await render({
+      picks: [{ kind: 'folder', bucket: 'source', prefix: 'raw/', name: 'raw', basePath: '/x/raw/', files: [], directory: true, nodeId: 'node-1' }],
+    })
+    listBucketObjects.mockResolvedValue({ objects: Array.from({ length: 130 }, (_, index) => ({ key: `raw/${index}.csv`, version_id: 'v' })) })
+    addSessionInputs.mockResolvedValueOnce({ staged: [], failed: [], pending: [] }).mockRejectedValue(new Error('quota'))
+    await click(await rowItem(root, 'data', 'Add files from buckets'))
+    await click(button(root, 'Pick input into workspace/data/'))
+    await settle()
+    expect(addSessionInputs).toHaveBeenCalledTimes(2)
+    expect(content(root)).toContain('quota')
+    expect(content(root)).toContain('Stopped after 64 of 130 files.')
+    app.unmount()
+  })
+
+  it('stages picked database files in one call, each by its exact version', async () => {
+    const version = '01K8W1B3D5F7H9KMQ1S3V5X7Z1'
+    const { root, app, addSessionInputs } = await render({
+      picks: ['a b.fna', 'c.fna'].map((name) => ({ kind: 'file', url: `arn:aruna:realm:node-1:s3/db/6.0/${encodeURIComponent(name)}@${version}`, path: `/x/${name}`, name })),
+    })
+    addSessionInputs.mockResolvedValue({ staged: [], failed: [], pending: [] })
+    await click(await rowItem(root, 'data', 'Add files from buckets'))
+    await click(button(root, 'Pick input into workspace/data/'))
+    await settle()
+    expect(addSessionInputs.mock.calls.map((call) => call[1])).toEqual([[
+      { bucket: 'db', key: '6.0/a b.fna', version_id: version, source_node_id: 'node-1', dest_key: 'data/a b.fna', strategy: 'reference' },
+      { bucket: 'db', key: '6.0/c.fna', version_id: version, source_node_id: 'node-1', dest_key: 'data/c.fna', strategy: 'reference' },
+    ]])
+    app.unmount()
+  })
+
+  it('says why a picked folder adds nothing', async () => {
+    const { root, app, addSessionInputs, listBucketObjects } = await render({
+      picks: [{ kind: 'folder', bucket: 'source', prefix: 'raw/', name: 'raw', basePath: '/x/raw/', files: [], directory: true }],
+    })
+    listBucketObjects.mockResolvedValue({ objects: [{ key: 'raw/', version_id: 'v' }] })
+    await click(await rowItem(root, 'data', 'Add files from buckets'))
+    await click(button(root, 'Pick input into workspace/data/'))
+    await settle()
+    expect(addSessionInputs).not.toHaveBeenCalled()
+    expect(content(root)).toContain('The folder source/raw/ holds no files.')
     app.unmount()
   })
 
