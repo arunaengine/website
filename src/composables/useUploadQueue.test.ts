@@ -287,6 +287,23 @@ describe('upload queue resume', () => {
     await vi.waitFor(() => expect(item.state).toBe('done'))
   })
 
+  it('does not start over when a canceled part finds the upload gone', async () => {
+    const item = failed('given-up', new Error('part failed'))
+    await vi.waitFor(() => expect(item.state).toBe('error'))
+    const resumed = deferredHandle('upload-1')
+    resumeUpload.mockReturnValueOnce(resumed.handle)
+    uploadObject.mockReturnValueOnce(deferredHandle().handle)
+
+    queue.retry(item)
+    await queue.cancel(item)
+    resumed.reject(Object.assign(new Error('gone'), { name: 'NoSuchUpload' }))
+    await new Promise((resolve) => setTimeout(resolve, 0))
+
+    expect(resumed.handle.abort).toHaveBeenCalledTimes(1)
+    expect(uploadObject).toHaveBeenCalledTimes(1)
+    expect(item.state).toBe('canceled')
+  })
+
   it('does not start over when a sent completion may have stored the file', async () => {
     const item = failed('completed', new Error('completion lost'), true)
     await vi.waitFor(() => expect(item.state).toBe('error'))
