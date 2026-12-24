@@ -781,10 +781,10 @@ describe('run page', () => {
     expect(second).not.toBe(first)
 
     const typed = ['results/count-reads/mine.txt', 'results/count-reads-20261224/table.txt', 'archive/count-reads~20261224/table.txt']
-    const again = await keys('/app/compute/new?rerun=old', ['quickruns/count-reads/a.txt', first!, 'lab/results/count-reads~0a1b2c3d/b.txt', 'quickruns/name-before~0a1b2c3d/c.txt', ...typed])
+    const again = await keys('/app/compute/new?rerun=old', ['quickruns/count-reads/a.txt', first!, 'lab/results/count-reads~0a1b2c3d/b.txt', 'quickruns/name-before~0a1b2c3d/c.txt', 'quickruns/chosen~0a1b2c3d/results/count-reads~0a1b2c3d/d.txt', ...typed])
     const own = /^quickruns\/(count-reads~[0-9a-f]{8})\/a\.txt$/.exec(again[0]!)?.[1]
     expect(first).not.toContain(own)
-    expect(again).toEqual([`quickruns/${own}/a.txt`, `quickruns/${own}/result.txt`, `lab/results/${own}/b.txt`, `quickruns/${own}/c.txt`, ...typed])
+    expect(again).toEqual([`quickruns/${own}/a.txt`, `quickruns/${own}/result.txt`, `lab/results/${own}/b.txt`, `quickruns/${own}/c.txt`, `quickruns/chosen~0a1b2c3d/results/${own}/d.txt`, ...typed])
   })
 
   it('starts a saved run with only its asked input open', async () => {

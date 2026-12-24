@@ -1389,7 +1389,7 @@ function createStore(deps: CustomRunDeps) {
     }
 
     // The folder the form made for the earlier run gives way to this run's own; any other path stays.
-    const former = new RegExp(`(^quickruns/)${runSlug(name.value)}/|((?:^quickruns|(?:^|/)results)/)[a-z0-9-]+~[0-9a-f]{8}/`)
+    const former = new RegExp(`^((?:.*/)?results/|quickruns/)[a-z0-9-]+~[0-9a-f]{8}/|^(quickruns/)${runSlug(name.value)}/`)
     outputRows.value = (source.outputs ?? []).flatMap((output) => {
       const parsed = parseS3Url(output.url)
       if (!parsed) {
