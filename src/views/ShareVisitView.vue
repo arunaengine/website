@@ -2,7 +2,7 @@
 // The page a share link opens, for people without an account: the signed-out top bar with only
 // Sign in, a password step when the link has one, then the files, the dataset or the upload area.
 // Unknown, ended and revoked links all get the same answer.
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { KeyRound, Link2Off, LogIn } from '@lucide/vue'
 import AppLogo from '@/components/layout/AppLogo.vue'
@@ -25,6 +25,13 @@ const { phase, share, error, busy, start, open, visit } = useShareVisit()
 const password = ref('')
 
 onMounted(() => void start(String(route.params.node ?? '')))
+// Another link in the same tab gets a page of its own, so nothing of the first share goes on.
+watch(
+  () => [route.params.node, route.hash],
+  ([node, hash], [before]) => {
+    if (hash || node !== before) window.location.reload()
+  },
+)
 
 const title = computed(() => share.value?.name || (share.value?.kind === 'dataset' ? 'Shared dataset' : 'Shared files'))
 const uploadOnly = computed(() => share.value?.mode === 'upload')

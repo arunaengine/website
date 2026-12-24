@@ -1,5 +1,5 @@
 import * as VueRuntime from 'vue'
-import { defineComponent, h, ref } from 'vue'
+import { defineComponent, h, reactive, ref } from 'vue'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { compileClientComponent, content, element, flush, moduleDefault, mountApp, nodes, type HostNode } from '@/test/clientRender'
 import * as ShareLinks from '@/lib/shareLinks'
@@ -13,6 +13,7 @@ const start = vi.fn()
 const open = vi.fn()
 const visit = vi.fn()
 const requestSignIn = vi.fn()
+const route = reactive({ params: { node: 'n2' }, hash: '#first' })
 
 const Empty = defineComponent(() => () => null)
 const Plain = (tag: string) => defineComponent({ inheritAttrs: false, setup: (_, { attrs, slots }) => () => h(tag, attrs, Object.values(slots).map((slot) => slot?.())) })
@@ -23,7 +24,7 @@ const Area = (name: string) => defineComponent({ inheritAttrs: false, setup: (_,
 
 const View = compileClientComponent(new URL('./ShareVisitView.vue', import.meta.url), {
   vue: VueRuntime,
-  'vue-router': { RouterLink: Plain('a'), useRoute: () => ({ params: { node: 'n2' } }) },
+  'vue-router': { RouterLink: Plain('a'), useRoute: () => route },
   '@lucide/vue': new Proxy({}, { get: () => Empty }),
   '@/components/layout/AppLogo.vue': moduleDefault(Empty),
   '@/components/ui/Button.vue': moduleDefault(Plain('button')),
@@ -55,6 +56,7 @@ beforeEach(() => {
   share.value = null
   error.value = null
   busy.value = false
+  route.hash = '#first'
 })
 
 describe('the page a share link opens', () => {
@@ -142,5 +144,19 @@ describe('the page a share link opens', () => {
     ;(button(root, 'Try again').props.onClick as () => void)()
     expect(open).toHaveBeenCalledWith()
     app.unmount()
+  })
+
+  it('loads the page again for another link in the same tab', async () => {
+    const reload = vi.fn()
+    vi.stubGlobal('window', { ...window, location: { reload } })
+    const { app } = await shown()
+    route.hash = ''
+    await flush()
+    expect(reload).not.toHaveBeenCalled()
+    route.hash = '#second'
+    await flush()
+    expect(reload).toHaveBeenCalledTimes(1)
+    app.unmount()
+    vi.unstubAllGlobals()
   })
 })
