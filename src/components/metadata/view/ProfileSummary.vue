@@ -11,7 +11,7 @@ import DialogHeader from '@/components/ui/DialogHeader.vue'
 import DialogTitle from '@/components/ui/DialogTitle.vue'
 import RequirementFindings from '@/components/metadata/view/RequirementFindings.vue'
 import { readableIri, useAruna } from '@/composables/useAruna'
-import { profileIdFromConformanceId } from '@/composables/aruna/profileIri'
+import { profileReferenceIri } from '@/composables/aruna/profileIri'
 import { crateGraph, stringProp } from '@/lib/dataEntities'
 import { isHttpUrl } from '@/lib/utils'
 import type { DatasetViewState } from '@/composables/useDatasetView'
@@ -25,15 +25,14 @@ const { profiles: allProfiles, profileValidationStatuses, loadProfileValidationS
 const profiles = computed(() => {
   const graph = crateGraph(currentCrate.value)
   return (current.value?.conformsToIds ?? []).map((iri) => {
-    const local = profileIdFromConformanceId(iri)
-    const known = local ? allProfiles.value.find((profile) => profile.id === local) : undefined
+    const known = allProfiles.value.find((profile) => profileReferenceIri(profile) === iri || profile.graphIri === iri)
     const entity = graph.find((candidate) => candidate['@id'] === iri)
     const name = known?.name ?? stringProp(entity?.name)
     const version = known ? '' : stringProp(entity?.version)
     return {
       key: iri,
       label: name ? [name, version].filter(Boolean).join(' ') : readableIri(iri),
-      profileId: known?.id ?? '',
+      profileId: known?.documentId ?? known?.id ?? '',
       href: !known && isHttpUrl(iri) ? iri : undefined,
     }
   })

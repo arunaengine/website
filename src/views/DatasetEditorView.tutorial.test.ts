@@ -6,7 +6,7 @@ import {
   settle,
   type TutorialMount,
 } from '@/test/tutorialProfile'
-import { TUTORIAL_PROFILE_SLUG } from '@/lib/tutorial/fixtures/profile'
+import { TUTORIAL_PROFILE_DOC_ID } from '@/lib/tutorial/fixtures/profile'
 import { exitTutorial, nextTutorialStep, tutorialStep } from '@/lib/tutorial/session'
 
 interface CrateNode {
@@ -104,7 +104,7 @@ async function advanceTo(id: string) {
 }
 
 async function pickTutorialProfile() {
-  await type(field('Profile'), TUTORIAL_PROFILE_SLUG)
+  await type(field('Profile'), TUTORIAL_PROFILE_DOC_ID)
   await until(() => Boolean(personNode()), 'the profile rules seeded a Person')
 }
 

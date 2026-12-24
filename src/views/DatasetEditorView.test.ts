@@ -833,6 +833,56 @@ describe('DatasetEditorView', () => {
     mounted.app.unmount()
   })
 
+  describe('with two profiles of one path name', () => {
+    const foreignIri = 'https://example.test/profiles/doc-a'
+    const ownIri = 'https://example.test/profiles/doc-b'
+    beforeEach(() => {
+      profiles.value = [
+        { ...profileFixture('genomics', 'Foreign genomics', ['identifier']), documentId: 'doc-a', groupId: 'group-9', profileUri: foreignIri },
+        { ...profileFixture('genomics', 'Own genomics', [], ['keywords']), documentId: 'doc-b', groupId: 'group-1', profileUri: ownIri },
+      ]
+    })
+
+    it('declares the chosen one and its rules', async () => {
+      const mounted = await mountApp(DatasetEditorView)
+      await click(button(mounted.root, 'Seed dataset'))
+      await click(button(mounted.root, 'Choose Own genomics'))
+      expect(drawerSays(mounted.root)).not.toContain('Foreign genomics')
+      await click(button(mounted.root, 'Create dataset'))
+      await flush()
+
+      const graph = createMetadata.mock.calls[0][0].rocrate['@graph'] as Array<Record<string, unknown>>
+      expect(graph.find((entity) => entity['@id'] === './')?.conformsTo).toEqual({ '@id': ownIri })
+      mounted.app.unmount()
+    })
+
+    it('checks a stored dataset by the one it declares and can remove it', async () => {
+      fetchRoCrateRaw.mockResolvedValue(Editor.toRoCrate(Editor.setProperty(seeded(Editor.newDraft()), './', 'conformsTo', [
+        { kind: 'reference', value: ownIri },
+      ])))
+      route.name = 'dataset-edit'
+      route.params = { id: 'dataset-1' }
+      const mounted = await mountApp(DatasetEditorView)
+      await flush()
+      expect(drawerSays(mounted.root)).not.toContain('Foreign genomics')
+
+      await click(button(mounted.root, 'Choose no profile'))
+      await click(button(mounted.root, 'Save changes'))
+      await flush()
+      expect(JSON.stringify(replaceMetadataRoCrate.mock.calls[0][1].rocrate)).not.toContain(ownIri)
+      mounted.app.unmount()
+    })
+
+    it('gives the assistant an id for each of them', async () => {
+      const mounted = await mountApp(DatasetEditorView)
+      const bridge = provideEditorBridge.mock.lastCall![0] as EditorTools.EditorBridge
+      const own = bridge.profiles().find((profile) => profile.name === 'Own genomics')!
+      expect(await bridge.applyProfile(own.id)).toMatchObject({ document_id: 'doc-b', name: 'Own genomics' })
+      expect(await bridge.readProfile(bridge.summary().profileId)).toMatchObject({ document_id: 'doc-b' })
+      mounted.app.unmount()
+    })
+  })
+
   it('validates the draft before it writes anything', async () => {
     const mounted = await mountApp(DatasetEditorView)
     await click(button(mounted.root, 'Seed dataset'))
@@ -1574,7 +1624,7 @@ describe('DatasetEditorView', () => {
     const mounted = await mountApp(DatasetEditorView)
 
     await click(button(mounted.root, 'Import crate'))
-    expect(content(mounted.root)).toContain('Declared old')
+    expect(content(mounted.root)).toContain('Declared doc-old')
 
     await click(button(mounted.root, 'Choose New'))
     await click(button(mounted.root, 'Create dataset'))
@@ -1596,7 +1646,7 @@ describe('DatasetEditorView', () => {
 
     await click(button(mounted.root, 'Import crate'))
     await flush()
-    expect(content(mounted.root)).toContain('Declared old')
+    expect(content(mounted.root)).toContain('Declared doc-old')
     expect(content(mounted.root)).toContain('identifier')
     const checked = previewDebounced.mock.lastCall?.[0]['@graph'] as Array<Record<string, unknown>>
     expect(checked.find((entity) => entity['@id'] === './')?.conformsTo).toEqual({ '@id': iri })
@@ -1618,7 +1668,7 @@ describe('DatasetEditorView', () => {
 
     await click(button(mounted.root, 'Import crate'))
     await flush()
-    expect(content(mounted.root)).toContain('Declared old')
+    expect(content(mounted.root)).toContain('Declared doc-old')
 
     await click(button(mounted.root, 'Create dataset'))
     await flush()
@@ -1642,7 +1692,7 @@ describe('DatasetEditorView', () => {
     profiles.value = [profileFixture('old', 'Old', ['identifier'])]
     await flush()
 
-    expect(content(mounted.root)).toContain('Declared old')
+    expect(content(mounted.root)).toContain('Declared doc-old')
     expect(drawerSays(mounted.root)).toContain('Old requires identifier')
     mounted.app.unmount()
   })
@@ -1654,7 +1704,7 @@ describe('DatasetEditorView', () => {
     const mounted = await mountApp(DatasetEditorView)
     await flush()
 
-    expect(content(mounted.root)).toContain('Declared genomics')
+    expect(content(mounted.root)).toContain('Declared doc-genomics')
     expect(drawerSays(mounted.root)).toContain('Genomics requires identifier')
     mounted.app.unmount()
   })
@@ -1706,7 +1756,7 @@ describe('DatasetEditorView', () => {
     const mounted = await mountApp(DatasetEditorView)
     await click(button(mounted.root, 'Seed dataset'))
     await click(button(mounted.root, 'Choose Own profile'))
-    expect(content(mounted.root)).toContain('Declared own')
+    expect(content(mounted.root)).toContain('Declared doc-own')
 
     await openLocation(mounted.root)
     await click(button(mounted.root, 'Move to Second group'))
@@ -1904,7 +1954,7 @@ describe('DatasetEditorView draft guard', () => {
     currentUser.value = { preferredProfileId: 'genomics' }
     const mounted = await mountApp(DatasetEditorView)
     await flush()
-    expect(content(mounted.root)).toContain('Declared genomics')
+    expect(content(mounted.root)).toContain('Declared doc-genomics')
 
     await expect(leaveGuard?.()).resolves.toBe(true)
     mounted.app.unmount()

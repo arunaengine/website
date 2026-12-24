@@ -50,13 +50,13 @@ const pendingResidual = computed(() => Boolean(pendingShacl.value?.lift.notes.le
 
 const storedOptions = computed(() =>
   profiles.value.map((profile) => ({
-    value: profile.id,
+    value: profile.documentId ?? profile.id,
     label: `${profile.name}${profile.builtIn ? ' (built-in)' : ''}`,
   })),
 )
 
 async function fromStored() {
-  const profile = profiles.value.find((item) => item.id === storedId.value)
+  const profile = profiles.value.find((item) => (item.documentId ?? item.id) === storedId.value)
   if (!profile) return
   storedBusy.value = true
   error.value = ''
