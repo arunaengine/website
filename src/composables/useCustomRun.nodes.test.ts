@@ -447,7 +447,7 @@ describe('loading a Python script with inline dependencies', () => {
       store.chooseRuntime('deno')
       await nextTick()
       store.dependencies.value = ['npm:zod']
-      store.script.value = store.selectedRuntime.value.template
+      store.script.value = runtimeById('deno').template
       store.onScriptPick({ bucket: 'demo', key: 'tools/next.ts', name: 'next.ts', nodeId: 'node-2' })
       await vi.waitFor(() => expect(store.selectedScript.value?.key).toBe('tools/next.ts'))
       expect(store.dependencies.value).toEqual(['npm:zod'])
