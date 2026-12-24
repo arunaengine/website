@@ -63,8 +63,9 @@ function warning(message: string, file: string, line?: number, node?: string): W
   return { severity: 'warning', message, file, ...(line ? { line } : {}), ...(node ? { node } : {}) }
 }
 
+/** The line of what stands at `index`; a match may start at the empty lines before it. */
 function lineOf(text: string, index: number): number {
-  return text.slice(0, index).split('\n').length
+  return text.slice(0, index + text.slice(index).search(/\S|$/)).split('\n').length
 }
 
 function literal(raw: string): unknown {
