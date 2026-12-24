@@ -117,7 +117,8 @@ export function useDatasetView() {
     crateNotReady.value = false
     loadingCrate.value = true
     try {
-      await loadRoCrate(id)
+      // The cached copy misses what a merge, another tab or another person changed.
+      await loadRoCrate(id, { force: true })
     } catch (err) {
       if (token !== crateFetchToken) return
       if (err instanceof CrateNotReadyError) crateNotReady.value = true

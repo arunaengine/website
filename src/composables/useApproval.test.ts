@@ -6,10 +6,10 @@ import type { ApprovalRequest } from '@/lib/assistant/types'
 const api = vi.hoisted(() => ({
   lookup: null as null | ((name: string) => Promise<unknown>),
   document: null as null | (() => Promise<unknown>),
-  crate: null as null | (() => Promise<unknown>),
+  crate: null as null | ((id: string, options?: { force?: boolean }) => Promise<unknown>),
   job: null as null | (() => Promise<unknown>),
 }))
-vi.mock('@/composables/aruna/crates', () => ({ loadRoCrate: () => api.crate!() }))
+vi.mock('@/composables/aruna/crates', () => ({ loadRoCrate: (id: string, options?: { force?: boolean }) => api.crate!(id, options) }))
 vi.mock('@/composables/aruna/documents', () => ({ getMetadataDocument: () => api.document!() }))
 vi.mock('@/composables/aruna/groups', async () => ({ myGroups: (await import('vue')).ref([{ id: 'g-1', name: 'Plant genomics' }]), discoverableGroups: (await import('vue')).ref([]) }))
 vi.mock('@/composables/aruna/search', () => ({ searchBuckets: () => {} }))
@@ -75,6 +75,14 @@ describe('useApproval', () => {
     const unknown = useApproval(ref(request('c1', 'delete_dataset', { id: 'd' })), async () => null)
     await settle()
     expect(fact(unknown, 'Stored now')?.value).toBe('Could not be read')
+  })
+
+  it('reads the dataset from the node and not from the copy this tab read before', async () => {
+    const renamed = { '@graph': [crate['@graph'][0], { '@id': './', name: 'Soil reads of 2026' }] }
+    api.crate = async (_id, options) => (options?.force ? renamed : crate)
+    const text = useApproval(ref(request('c1', 'delete_dataset', { id: 'd' })), async () => null)
+    await settle()
+    expect(text.value?.about.name).toBe('Soil reads of 2026')
   })
 
   it('drops an answer that comes after the next call or another sign-in', async () => {
