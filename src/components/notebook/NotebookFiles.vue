@@ -777,10 +777,14 @@ async function stagePicks(entries: TesDataRefEntry[]) {
       ({ name, source_node_id = entry.nodeId, ...file }): StagedInputRequest => ({ ...file, source_node_id, dest_key: keyOf(joinPath(folder, name)), strategy }),
     )))
     items = found.flat()
-    // Two picks of one name would replace each other; the files of one folder share its name.
-    const names = found.flatMap((files) => [...new Set(files.map((item) => item.dest_key.slice(prefixOf(folder).length).split('/')[0]))])
-    for (const [index, name] of names.entries()) {
-      if (names.indexOf(name) < index || (await nameTaken(folder, name))) throw new Error(`${name} is there already.`)
+    // Two files of one name would replace each other.
+    const seen = new Set<string>()
+    for (const name of items.map((item) => item.dest_key.slice(prefixOf(folder).length))) {
+      if (seen.has(name)) throw new Error(`${name} is there already.`)
+      seen.add(name)
+    }
+    for (const name of new Set([...seen].map((path) => path.split('/')[0]))) {
+      if (await nameTaken(folder, name)) throw new Error(`${name} is there already.`)
     }
   } catch (cause) {
     if (active()) record('error', errorMessage(cause))

@@ -365,7 +365,7 @@ describe('notebook input provenance', () => {
 
   it.each([
     ['two files', 'counts.csv', [{ kind: 'file', url: 's3://source/raw/counts.csv', path: '/x/counts.csv', name: 'counts.csv' }, { kind: 'file', url: 's3://source/clean/counts.csv', path: '/x/counts.csv', name: 'counts.csv' }]],
-    ['two folders', 'raw', ['one', 'two'].map((bucket) => ({ kind: 'folder', bucket, prefix: 'raw/', name: 'raw', basePath: '/x/raw/', files: [], directory: true }))],
+    ['two folders', 'raw/a.csv', ['one', 'two'].map((bucket) => ({ kind: 'folder', bucket, prefix: 'raw/', name: 'raw', basePath: '/x/raw/', files: [], directory: true }))],
   ] as [string, string, Tes.TesDataRefEntry[]][])('stages nothing when %s of the choice have one name', async (_kind, name, picks) => {
     const { root, app, addSessionInputs, listBucketObjects } = await render({ picks })
     listBucketObjects.mockResolvedValue({ objects: [{ key: 'raw/a.csv', version_id: 'v' }] })
@@ -375,6 +375,17 @@ describe('notebook input provenance', () => {
     await settle()
     expect(addSessionInputs).not.toHaveBeenCalled()
     expect(content(root)).toContain(`${name} is there already.`)
+    app.unmount()
+  })
+
+  it('stages every file of a folder on another node, which the dialog hands over file by file', async () => {
+    const picks = ['raw/a.csv', 'raw/b.csv'].map((name): Tes.TesDataRefEntry => ({ kind: 'file', url: `s3://source/${name}`, path: `/x/${name}`, name }))
+    const { root, app, addSessionInputs } = await render({ picks })
+    addSessionInputs.mockResolvedValue({ staged: [], failed: [], pending: [] })
+    await click(await rowItem(root, 'data', 'Add files from buckets'))
+    await click(button(root, 'Pick input into workspace/data/'))
+    await settle()
+    expect(addSessionInputs.mock.calls[0]?.[1]).toMatchObject([{ dest_key: 'data/raw/a.csv' }, { dest_key: 'data/raw/b.csv' }])
     app.unmount()
   })
 
