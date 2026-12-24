@@ -100,6 +100,48 @@ describe('retrying an upload row', () => {
   })
 })
 
+describe('files of one target', () => {
+  it('holds back a file of the same name from another folder until its key changes', async () => {
+    const { basket, scope } = mountBasket()
+    basket.addUploads([new File(['x'], 'report.html')])
+    basket.addUploads([new File(['yy'], 'report.html')])
+    expect(basket.rows.value.map((row) => [row.targetKey, row.state])).toEqual([['raw/report.html', 'ready'], ['raw/report.html', 'blocked']])
+
+    await basket.submit()
+    expect(queue.enqueue).toHaveBeenCalledTimes(1)
+    queue.items.value[0]!.state = 'done'
+    await nextTick()
+    const held = basket.rows.value[1]!
+    basket.addUploads([new File(['z'], 'other.html')])
+    await basket.retryRow(held.id)
+    expect([held.state, queue.enqueue.mock.calls.length]).toEqual(['blocked', 1])
+
+    basket.editKey(held.id, 'raw/b/report.html')
+    expect([held.state, held.blockedReason]).toEqual(['ready', null])
+    await basket.submit()
+    expect(queue.enqueue).toHaveBeenCalledWith([expect.any(File)], expect.objectContaining({ key: 'raw/b/report.html' }))
+    scope.stop()
+  })
+
+  it('frees the row once the other one is removed', () => {
+    const { basket, scope } = mountBasket()
+    basket.addUploads([new File(['x'], 'report.html'), new File(['yy'], 'report.html')])
+    expect(basket.summary.value).toMatchObject({ ready: 1, blocked: 1 })
+    basket.removeRow(basket.rows.value[0]!.id)
+    expect(basket.summary.value).toMatchObject({ ready: 1, blocked: 0 })
+    scope.stop()
+  })
+
+  it('keeps two files of one name and size, and leaves out the same file picked twice', () => {
+    const { basket, scope } = mountBasket()
+    basket.addUploads([new File(['x'], 'report.html', { lastModified: 1 })])
+    basket.addUploads([new File(['y'], 'report.html', { lastModified: 2 })])
+    basket.addUploads([new File(['x'], 'report.html', { lastModified: 1 })])
+    expect(basket.rows.value.map((row) => row.state)).toEqual(['ready', 'blocked'])
+    scope.stop()
+  })
+})
+
 describe('another bucket', () => {
   it('drops the rows not sent yet when the bucket, node or group changes', async () => {
     const { basket, scope, bucket, nodeId, groupId } = mountBasket()

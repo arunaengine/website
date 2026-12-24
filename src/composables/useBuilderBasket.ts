@@ -57,6 +57,8 @@ export interface StagingSeed {
   isPrefix?: boolean
 }
 
+const SAME_TARGET = 'Another file in the basket has the same target key. Change one of them.'
+
 // Builder ships on by default; a deployment can still disable it by serving
 // `{ "features": { "builder": false } }` in portal-config.json.
 export function builderEnabled(): boolean {
@@ -113,13 +115,35 @@ export function useBuilderBasket(ctx: {
     return `${ctx.prefix.value}${basename(source)}`
   }
 
-  function dedupeKey(kind: BasketSourceKind, source: string, size: number | null): string {
-    return kind === 'upload' ? `upload|${source}|${size ?? ''}` : `${kind}|${source}`
+  function dedupeKey(kind: BasketSourceKind, source: string, size: number | null, modified?: number): string {
+    return kind === 'upload' ? `upload|${source}|${size ?? ''}|${modified ?? ''}` : `${kind}|${source}`
   }
 
   const seen = computed(
-    () => new Set(rows.value.map((row) => dedupeKey(row.sourceKind, row.source, row.size))),
+    () => new Set(rows.value.map((row) => dedupeKey(row.sourceKind, row.source, row.size, files.get(row.id)?.lastModified))),
   )
+
+  // Files of one target would hide each other, so a later one waits until its key changes or the
+  // other row is gone. A folder row names no file, so it takes no target.
+  function blockSameTargets() {
+    const targetOf = (row: BuilderRow) => JSON.stringify([row.nodeId, row.bucket, row.targetKey.trim()])
+    const targetsIn = (...states: BasketRowState[]) =>
+      new Set(rows.value.filter((row) => !row.isPrefix && states.includes(row.state)).map(targetOf))
+    const taken = targetsIn('submitting', 'error')
+    const done = targetsIn('done')
+    for (const row of rows.value) {
+      if (row.isPrefix || (row.state !== 'ready' && row.state !== 'blocked')) continue
+      const target = targetOf(row)
+      if (row.state === 'ready' && taken.has(target)) {
+        row.state = 'blocked'
+        row.blockedReason = SAME_TARGET
+      } else if (row.blockedReason === SAME_TARGET && !taken.has(target) && !done.has(target)) {
+        row.state = 'ready'
+        row.blockedReason = null
+      }
+      taken.add(target)
+    }
+  }
 
   function addStaging(kind: 'internal' | 'connector', seeds: StagingSeed[]): number {
     let added = 0
@@ -162,7 +186,7 @@ export function useBuilderBasket(ctx: {
     let added = 0
     for (const file of list) {
       const source = uploadSource(file)
-      if (seen.value.has(dedupeKey('upload', source, file.size))) continue
+      if (seen.value.has(dedupeKey('upload', source, file.size, file.lastModified))) continue
       const row: BuilderRow = {
         id: ++counter,
         sourceKind: 'upload',
@@ -186,6 +210,7 @@ export function useBuilderBasket(ctx: {
       rows.value.push(row)
       added++
     }
+    blockSameTargets()
     return added
   }
 
@@ -194,16 +219,19 @@ export function useBuilderBasket(ctx: {
     if (!row) return
     row.keyEdited = true
     row.targetKey = value
+    blockSameTargets()
   }
 
   function removeRow(id: number) {
     files.delete(id)
     rows.value = rows.value.filter((entry) => entry.id !== id)
+    blockSameTargets()
   }
 
   function clearDone() {
     for (const row of rows.value) if (row.state === 'done') files.delete(row.id)
     rows.value = rows.value.filter((entry) => entry.state !== 'done')
+    blockSameTargets()
   }
 
   function startUpload(row: BuilderRow) {
@@ -417,7 +445,7 @@ export function useBuilderBasket(ctx: {
 
   async function retryRow(id: number) {
     const row = rows.value.find((entry) => entry.id === id)
-    if (!row || (row.state !== 'error' && row.state !== 'blocked')) return
+    if (!row || row.state !== 'error') return
     if (row.sourceKind !== 'upload') return await runBatch([row])
     // The queue item keeps its target, session and kept parts; a second item would send the file twice.
     const item = uploads.items.value.find((entry) => entry.id === row.uploadId)
@@ -445,6 +473,7 @@ export function useBuilderBasket(ctx: {
               : targetFor(row.source)
       }
     }
+    blockSameTargets()
   })
 
   // Mirror live upload queue state onto the linked rows.

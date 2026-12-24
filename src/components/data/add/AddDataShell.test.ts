@@ -63,7 +63,7 @@ afterEach(() => {
 })
 
 // A file upload (so the quota precheck reads usage) and two connector rows that stage as two batches.
-async function open(): Promise<{ root: HostNode; staged: string[] }> {
+async function open(files = [new File(['x'], 'scan.tif')]): Promise<{ root: HostNode; staged: string[] }> {
   queue.items = ref([])
   queue.enqueue.mockImplementation(() => queue.items.value.push({ id: queue.items.value.length + 1, state: 'uploading', progress: 0 }))
   const usage = new Promise<UsageResponse>((resolve) => (answerUsage = resolve))
@@ -76,7 +76,7 @@ async function open(): Promise<{ root: HostNode; staged: string[] }> {
   const staged: string[] = []
   const Host = defineComponent(() => {
     const basket = Basket.useBuilderBasket({ bucket: ref('reads'), prefix: ref('raw/'), groupId: ref('group-1'), nodeId: ref('node-b') })
-    basket.addUploads([new File(['x'], 'scan.tif')])
+    basket.addUploads(files)
     basket.addStaging('connector', [
       { source: 'runs/a.fastq', strategy: 'reference', groupId: 'group-1', connectorId: 'ncbi', connectorName: 'NCBI' },
       { source: 'runs/b.fastq', strategy: 'reference', groupId: 'group-1', connectorId: 'ena', connectorName: 'ENA' },
@@ -95,6 +95,13 @@ function addButton(root: HostNode): HostNode {
 }
 
 describe('add data submit', () => {
+  it('says why a second file of one target waits and offers no Retry for it', async () => {
+    const { root } = await open([new File(['x'], 'report.html'), new File(['yy'], 'report.html')])
+    expect(content(root)).toContain('Another file in the basket has the same target key')
+    expect(content(root)).not.toContain('Retry')
+    expect(content(addButton(root)).trim()).toBe('Upload (3)')
+  })
+
   it('stages each batch once when Add is clicked twice before the usage read answers', async () => {
     const { root, staged } = await open()
     const first = (addButton(root).props.onClick as () => Promise<void>)()
