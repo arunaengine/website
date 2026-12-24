@@ -162,9 +162,12 @@ export function createNotebook(bucket: Ref<string>, key: Ref<string>, seed: () =
     invalidate()
     const request = generation.value
     const defaults = { version: 1 as const, workspace_bucket: bucket.value, ...seed() }
+    const connected = nodeInfo.value?.node.peer_id ?? null
+    const holder = nodeId.value ?? connected
     const target = {
-      scope: scope.value, bucket: bucket.value, key: key.value,
-      nodeId: nodeId.value ?? nodeInfo.value?.node.peer_id ?? null, groupId: defaults.group_id,
+      // Another node may hold a notebook of the same bucket and key.
+      scope: holder === connected ? scope.value : JSON.stringify([scope.value, holder]),
+      bucket: bucket.value, key: key.value, nodeId: holder, groupId: defaults.group_id,
     }
     loading.value = true
     loadError.value = null

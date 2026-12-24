@@ -457,6 +457,26 @@ describe('createNotebook', () => {
     expect(held.text).toContain('second')
   })
 
+  it('keeps the unsaved edits of notebooks of one name on two nodes apart', async () => {
+    const { held } = storage(notebookText('stored'))
+    const { notebook, type } = await opened()
+    type('for this node')
+    notebook.flushCopy()
+    const on = async (node: string) => {
+      const other = createNotebook(ref('lab-data'), ref('notebooks/counts.ipynb'), seed, ref(node))
+      await other.load()
+      return other
+    }
+    const far = await on('node-b')
+    expect(far.cells.value[0].source).toBe('stored')
+    expect(held.text).toContain('stored')
+    far.setSource(far.cells.value[0].id, 'for the other node')
+    far.flushCopy()
+    expect((await on('node-b')).cells.value[0].source).toBe('for the other node')
+    // Named or not, the connected node is the same place.
+    expect((await on('node-a')).cells.value[0].source).toBe('for this node')
+  })
+
   it('keeps the working copy when the stored version cannot be read', async () => {
     storedAndCopy()
     s3.headObject.mockRejectedValue(new Error('no head'))
