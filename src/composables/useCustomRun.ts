@@ -871,9 +871,10 @@ function createStore(deps: CustomRunDeps) {
         await nextTick()
       }
       script.value = content
-      // The portal's own package list goes back into the field; other runtimes keep theirs.
-      if (executorMode.value === 'runtime' && runtimeId.value === 'python-uv') {
-        const extracted = extractInlineDependencies(content)
+      // Only a package list the portal would write the same way goes back into the field.
+      const extracted = extractInlineDependencies(content)
+      const own = extracted.dependencies.length > 0 && inlineDependencies(extracted.script, extracted.dependencies) === content
+      if (own && executorMode.value === 'runtime' && runtimeId.value === 'python-uv') {
         script.value = extracted.script
         dependencies.value = extracted.dependencies
         dependencyVerification.value = {}
