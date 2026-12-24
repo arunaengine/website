@@ -58,6 +58,13 @@ describe('pipelineRequest', () => {
     expect(pipelineDraftFrom(pipelineSource(mapping.request)).inputs).toEqual(inputs)
   })
 
+  it('keeps the version and the node of each of two files that share a path at first', () => {
+    const inputs = ['a', 'b'].map((folder) => ({ bucket: folder, key: 'x.csv', path: '/work/in/x.csv', name: 'x.csv', version_id: `version-${folder}`, source_node_id: `node-${folder}` }))
+    const mapping = pipelineRequest({ ...draft(), inputs }, context)
+    if ('blocked' in mapping) throw new Error(mapping.blocked)
+    expect(pipelineDraftFrom(pipelineSource(mapping.request)).inputs).toEqual(inputs)
+  })
+
   it('refuses a command that cannot be read', () => {
     const mapping = pipelineRequest({ ...draft(), command: 'tool "unclosed' }, context)
     expect('blocked' in mapping).toBe(true)

@@ -64,14 +64,14 @@ export function pipelineRequest(draft: PipelineDraft, context: PipelineContext):
   const tokens = tokenizeCommand(draft.command)
   if (tokens.error) return { blocked: tokens.error }
   const bucket = context.workspaceBucket.trim()
+  const rows = draft.inputs.filter((row) => row.bucket.trim() && row.key.trim() && row.path.trim())
   const task = buildRunTask({
     name: draft.name,
     description: '',
     groupId: context.groupId,
     idempotencyKey: context.idempotencyKey,
     executor: runExecutor({ image: draft.image, command: tokens.argv, env: [], workdir: '/work' }),
-    inputs: draft.inputs
-      .filter((row) => row.bucket.trim() && row.key.trim() && row.path.trim())
+    inputs: rows
       .map((row) => ({
         name: row.name || row.key.split('/').filter(Boolean).pop() || 'input',
         url: `s3://${row.bucket.trim()}/${row.key.trim()}`,
@@ -83,14 +83,11 @@ export function pipelineRequest(draft: PipelineDraft, context: PipelineContext):
       .map((row) => captureOutput(row.path.trim(), bucket, row.key.trim())),
     resources: runResources({ cpuCores: draft.cpuCores, ramGb: String(draft.ramGb).trim() ? gibToGb(Number(draft.ramGb)) : '', diskGb: '' }),
   })
-  const nodes = new Map(draft.inputs.map((row) => [row.path.trim(), row.source_node_id]))
   const mapping = tesFormToExecutionRequest({
     groupId: context.groupId,
-    task: { ...task, inputs: task.inputs?.map((input) => ({ ...input, source_node_id: nodes.get(input.path) })) },
-    placement: {
-      ...defaultPlacement(),
-      inputs: Object.fromEntries(draft.inputs.flatMap((row) => row.version_id ? [[row.path.trim(), { mode: 'snapshot', versionId: row.version_id }]] : [])),
-    },
+    // The task drops the version and the node of a file, so each input takes them from its own row.
+    task: { ...task, inputs: task.inputs?.map((input, index) => ({ ...input, version_id: rows[index].version_id, source_node_id: rows[index].source_node_id })) },
+    placement: defaultPlacement(),
     idempotencyKey: context.idempotencyKey,
   })
   if (isNativeBlocked(mapping)) return { blocked: mapping.blocked }
