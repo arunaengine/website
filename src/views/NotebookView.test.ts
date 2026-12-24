@@ -134,11 +134,12 @@ describe('notebook workspace controls', () => {
     await flush()
     expect(String(grid.props.class)).toContain('grid-cols-[minmax(0,1fr)]')
     expect(String(grid.props.class)).not.toContain('grid-rows')
-    expect(columns()).toHaveLength(2)
-    expect(() => element(root, (node) => typeof node.props.onHide === 'function')).toThrow()
+    // The hidden panel stays, so it goes on following the copies it has started.
+    const panel = () => String(element(root, (node) => typeof node.props.onHide === 'function').props.class).split(' ')
+    expect(panel()).toContain('hidden')
     const show = element(band, (node) => node.props.label === 'Show files')
     await click(show)
-    expect(() => element(root, (node) => typeof node.props.onHide === 'function')).not.toThrow()
+    expect(panel()).not.toContain('hidden')
     app.unmount()
   })
 

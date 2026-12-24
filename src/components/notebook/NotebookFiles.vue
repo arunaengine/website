@@ -21,6 +21,7 @@ import { useAruna } from '@/composables/useAruna'
 import { useS3, type S3SessionReference } from '@/composables/useS3'
 import { useStagingReferences } from '@/composables/useStagingReferences'
 import { joinPath, parentPath, useSessionFiles } from '@/composables/useSessionFiles'
+import { ApiError } from '@/lib/api'
 import { getJob } from '@/lib/jobs'
 import { addSessionInputs, readScratch, SCRATCH_READ_LIMIT_BYTES, type ScratchEntry, type StagedInputRequest } from '@/lib/notebook/session'
 import { mountFolder, notebookMount } from '@/lib/notebook/document'
@@ -777,13 +778,13 @@ async function stagePicks(entries: TesDataRefEntry[]) {
       ({ name, source_node_id = entry.nodeId, ...file }): StagedInputRequest => ({ ...file, source_node_id, dest_key: keyOf(joinPath(folder, name)), strategy }),
     )))
     items = found.flat()
-    // Two files of one name would replace each other.
-    const seen = new Set<string>()
-    for (const name of items.map((item) => item.dest_key.slice(prefixOf(folder).length))) {
-      if (seen.has(name)) throw new Error(`${name} is there already.`)
-      seen.add(name)
-    }
-    for (const name of new Set([...seen].map((path) => path.split('/')[0]))) {
+    // Two files of one name would replace each other, and a file cannot be a folder too.
+    const names = items.map((item) => item.dest_key.slice(prefixOf(folder).length))
+    const all = new Set(names)
+    const inFile = (name: string) => name.split('/').some((_part, end, parts) => end > 0 && all.has(parts.slice(0, end).join('/')))
+    const clash = names.find((name, index) => inFile(name) || (names.length > all.size && names.indexOf(name) < index))
+    if (clash) throw new Error(`${clash} is there already.`)
+    for (const name of new Set(names.map((path) => path.split('/')[0]))) {
       if (await nameTaken(folder, name)) throw new Error(`${name} is there already.`)
     }
   } catch (cause) {
@@ -892,6 +893,8 @@ async function pollPending() {
       }
     } catch (cause) {
       if (!active()) return
+      // Without an answer the copy goes on, so its name stays taken until the node says more.
+      if (!(cause instanceof ApiError && cause.status === 404)) continue
       pending.value = pending.value.filter((other) => other !== copy)
       record('error', errorMessage(cause))
     }

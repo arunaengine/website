@@ -110,6 +110,7 @@ async function render(options: { live?: boolean; running?: boolean; starting?: b
       return { keyIsReferenced: (key: string) => linkedKeys.has(key), reload: referencesReload }
     } },
     '@/lib/notebook/session': { addSessionInputs, readScratch, SCRATCH_READ_LIMIT_BYTES: LIMIT },
+    '@/lib/api': { ApiError },
     '@/lib/jobs': { getJob },
     '@/components/ui/PathSign.vue': moduleDefault({ render: () => null }),
   '@/components/ui/Progress.vue': moduleDefault(defineComponent({ props: ['value', 'max'], setup: (props) => () => h('div', { role: 'progressbar', 'aria-valuenow': props.value, 'aria-valuemax': props.max }) })),
@@ -365,6 +366,7 @@ describe('notebook input provenance', () => {
 
   it.each([
     ['two files', 'counts.csv', [{ kind: 'file', url: 's3://source/raw/counts.csv', path: '/x/counts.csv', name: 'counts.csv' }, { kind: 'file', url: 's3://source/clean/counts.csv', path: '/x/counts.csv', name: 'counts.csv' }]],
+    ['a file and a folder', 'raw/a.csv', [{ kind: 'file', url: 's3://source/old/raw', path: '/x/raw', name: 'raw' }, { kind: 'folder', bucket: 'source', prefix: 'raw/', name: 'raw', basePath: '/x/raw/', files: [], directory: true }]],
     ['two folders', 'raw/a.csv', ['one', 'two'].map((bucket) => ({ kind: 'folder', bucket, prefix: 'raw/', name: 'raw', basePath: '/x/raw/', files: [], directory: true }))],
   ] as [string, string, Tes.TesDataRefEntry[]][])('stages nothing when %s of the choice have one name', async (_kind, name, picks) => {
     const { root, app, addSessionInputs, listBucketObjects } = await render({ picks })
@@ -378,7 +380,7 @@ describe('notebook input provenance', () => {
     app.unmount()
   })
 
-  it('stages every file of a folder on another node, which the dialog hands over file by file', async () => {
+  it('stages every file of a folder that the dialog hands over file by file', async () => {
     const picks = ['raw/a.csv', 'raw/b.csv'].map((name): Tes.TesDataRefEntry => ({ kind: 'file', url: `s3://source/${name}`, path: `/x/${name}`, name }))
     const { root, app, addSessionInputs } = await render({ picks })
     addSessionInputs.mockResolvedValue({ staged: [], failed: [], pending: [] })
@@ -402,6 +404,26 @@ describe('notebook input provenance', () => {
     expect(addSessionInputs).toHaveBeenCalledOnce()
     expect(s3.uploadObject).not.toHaveBeenCalled()
     expect(content(root)).toContain('input.txt is there already.')
+    app.unmount()
+  })
+
+  it('keeps the name of a running copy while the node does not answer', async () => {
+    const { root, app, s3, addSessionInputs, getJob } = await render()
+    addSessionInputs.mockResolvedValue({ staged: [], failed: [], pending: [{ dest_key: 'data/input.txt', job_id: 'copy-1', source_node_id: 'node-1' }] })
+    vi.useFakeTimers()
+    try {
+      getJob.mockRejectedValue(new Error('offline'))
+      await click(await rowItem(root, 'data', 'Add files from buckets'))
+      await click(button(root, 'Pick input into workspace/data/'))
+      await vi.advanceTimersByTimeAsync(4_500)
+      expect(getJob.mock.calls.length).toBeGreaterThan(1)
+      await (row(root, 'data').props.onDrop as Handler)(dragEvent([new File(['a'], 'input.txt')]))
+      await vi.advanceTimersByTimeAsync(0)
+      expect(s3.uploadObject).not.toHaveBeenCalled()
+      expect(content(root)).toContain('input.txt is there already.')
+    } finally {
+      vi.useRealTimers()
+    }
     app.unmount()
   })
 
