@@ -158,8 +158,9 @@ watch(() => stepRuns.value.map((thing) => `${thing.run.run_id}:${thing.run.state
       if (run !== stepsRead || epoch !== sessionEpoch.value) return
       const steps = snapshot.steps ?? []
       if (!steps.length) continue
+      // The node lists only the steps that have started, so their number is no total.
       const done = steps.filter((step) => step.state === 'succeeded').length
-      snapshots.value = new Map(snapshots.value).set(`${thing.run.run_id}:${thing.run.state}`, `${formatNumber(done)} of ${formatNumber(steps.length)} ${steps.length === 1 ? 'step' : 'steps'} completed`)
+      snapshots.value = new Map(snapshots.value).set(`${thing.run.run_id}:${thing.run.state}`, `${formatNumber(done)} ${done === 1 ? 'step' : 'steps'} completed`)
     } catch {
       // The steps stay unsaid; the run's own page shows them.
     }

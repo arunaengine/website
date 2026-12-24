@@ -363,6 +363,35 @@ describe('the live run page', () => {
     fake.snapshot.value = snapshot
   })
 
+  it('counts the steps of the workflow, not those the node started, and names no total it does not know', async () => {
+    const steps = (...states: string[]) => states.map((state, index) => ({ step: ['align', 'count', 'plot'][index], state, total: 1, counts: {} })) as WorkflowStepSummary[]
+    const three = { ...GRAPH, nodes: [...GRAPH.nodes, { id: 'plot', kind: 'step' as const, label: 'Plot' }] }
+    const said = async (graph: WorkflowGraph | null, state: 'running' | 'failed' | 'succeeded', ...states: string[]) => {
+      fake.graph.value = graph
+      fake.snapshot.value = { ...snapshot, state, steps: steps(...states) }
+      const mounted = await mountApp(view)
+      await flush()
+      const headline = nodes(mounted.root).find((node) => node.props['data-run-headline'] !== undefined)!
+      const line = nodes(mounted.root).find((node) => node.tag === 'p' && /completed$/.test(content(node).trim()))!
+      const found = [content(headline), content(line).trim()]
+      mounted.app.unmount()
+      return found
+    }
+    try {
+      expect(await said(three, 'running', 'running')).toEqual(['Step 1 of 3', '0 of 3 completed'])
+      expect(await said(three, 'failed', 'succeeded', 'failed')).toEqual(['Step 2 of 3', '1 of 3 completed'])
+      // A graph that is known only at run time, none at all, or one without the started step gives no total.
+      for (const graph of [{ ...three, complete: false }, null, { ...GRAPH, nodes: [] }]) {
+        expect(await said(graph, 'running', 'succeeded', 'running')).toEqual(['Step 2', '1 completed'])
+      }
+      // A run that completed has started every step it runs.
+      expect(await said({ ...three, complete: false }, 'succeeded', 'succeeded', 'succeeded')).toEqual(['Completed', '2 of 2 completed'])
+    } finally {
+      fake.graph.value = GRAPH
+      fake.snapshot.value = snapshot
+    }
+  })
+
   it('counts the tasks by state, leaves out a state without any, and draws how long each ran', async () => {
     fake.tasks.value = [
       { task_id: 't1', step: 'align', state: 'succeeded', started_at: '2026-12-01T10:00:00Z', finished_at: '2026-12-01T10:05:00Z' },
