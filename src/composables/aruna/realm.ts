@@ -210,15 +210,23 @@ export function getNodeInfo(nodeId: string): Promise<InfoResponse> {
   return request<InfoResponse>('/system/info', {}, nodeId)
 }
 
+// The policy as a management node holds it, since a save goes to one; undefined when none answers.
+async function storedQuota(context: ReturnType<typeof refreshContext>) {
+  const own = await request<RealmInfoResponse>('/system/realm')
+  if (isManagementNode.value) return own.quota
+  for (const baseUrl of realmNodeBases({ ...own, nodes: [] })) {
+    const view = await readRealmNode(baseUrl, context)
+    if (view?.[1].realm_id === own.realm_id && view[1].quota) return view[1].quota
+  }
+}
+
 /** Replaces the whole policy, but only while the stored one is still `base`, which the edit started from. */
 export async function setRealmQuota(config: RealmQuotaConfig, base: RealmQuotaConfig | null): Promise<RealmQuotaConfig> {
   saving.value = true
   try {
-    // The save goes to a management node, and the copy of the connected node may lag behind it.
     const context = refreshContext()
-    const view = await loadRealmView(context)
+    const quota = await storedQuota(context)
     assertCurrentSession(context.epoch)
-    const { quota } = view?.realm ?? (await request<RealmInfoResponse>('/system/realm'))
     if (!quota) throw new Error('The stored limits could not be read. Nothing was saved.')
     if (JSON.stringify(quota) !== JSON.stringify(base)) {
       if (realmInfo.value) realmInfo.value = { ...realmInfo.value, quota }

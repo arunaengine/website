@@ -151,7 +151,7 @@ describe('saving the quota policy', () => {
   const theirs = { ...base, group_overrides: [{ group_id: 'g1', quota_bytes: 5, grace_factor_percent: null }] }
 
   function stored(quota: unknown) {
-    state.realmInfo.value = { realm_id: REALM_ID, nodes: [], quota: base } as never
+    state.realmInfo.value = { realm_id: REALM_ID, nodes: [], is_management_node: true, quota: base } as never
     vi.mocked(apiRequest).mockImplementation(async (_path, options) => (options?.method === 'PUT' ? JSON.parse(String(options.body)) : { realm_id: REALM_ID, nodes: [], quota }))
   }
   const puts = () => vi.mocked(apiRequest).mock.calls.filter(([, options]) => options?.method === 'PUT')
@@ -164,24 +164,38 @@ describe('saving the quota policy', () => {
     expect(state.saving.value).toBe(false)
   })
 
-  it('compares with the policy of a management node, which the save goes to', async () => {
-    const mgmt = 'https://mgmt.test/api/v1'
-    stored(base)
-    Object.assign(state.realmInfo.value!, { management_urls: [mgmt] })
-    const connected = vi.mocked(apiRequest).getMockImplementation()!
-    vi.mocked(apiRequest).mockImplementation(async (path, options, client) =>
-      client?.baseUrl === mgmt ? { realm_id: REALM_ID, nodes: [{ node_id: 'm', kind: 'management' }], quota: theirs } : connected(path, options, client))
+  // The connected node passes the save on to the management node; another member has an older copy.
+  function relayed(management: () => unknown) {
+    const known = { realm_id: REALM_ID, is_management_node: false, management_urls: ['https://mgmt.test'], nodes: [{ node_id: 's', kind: 'server', info: { urls: { api: 'https://server.test' } } }], quota: base }
+    state.realmInfo.value = known as never
+    vi.mocked(apiRequest).mockImplementation(async (_path, options, client) => {
+      if (options?.method === 'PUT') return edit
+      return client?.baseUrl === 'https://mgmt.test/api/v1' ? management() : known
+    })
+  }
+  const silent = () => {
+    throw new TypeError('Failed to fetch')
+  }
+
+  it('compares only with a management node, also when a server answered in its place before', async () => {
+    relayed(silent)
+    await loadRealmView()
+    relayed(() => ({ realm_id: REALM_ID, nodes: [], quota: theirs }))
     await expect(setRealmQuota(edit, base)).rejects.toThrow('The stored limits changed')
-    expect(puts()).toHaveLength(0)
     expect(state.realmInfo.value?.quota).toEqual(theirs)
+    expect(puts()).toHaveLength(0)
+  })
+
+  it('sends nothing when no management node answers', async () => {
+    relayed(silent)
+    await expect(setRealmQuota(edit, base)).rejects.toThrow('The stored limits could not be read.')
+    expect(puts()).toHaveLength(0)
   })
 
   it('sends nothing when the session ends while the stored policy is read', async () => {
-    stored(base)
-    Object.assign(state.realmInfo.value!, { management_urls: ['https://mgmt.test/api/v1'] })
-    vi.mocked(apiRequest).mockImplementation(async (_path, options) => {
+    relayed(() => {
       state.sessionEpoch.value++
-      return options?.method === 'PUT' ? edit : { realm_id: REALM_ID, nodes: [{ node_id: 'm', kind: 'management' }], quota: base }
+      return { realm_id: REALM_ID, nodes: [], quota: base }
     })
     await expect(setRealmQuota(edit, base)).rejects.toThrow('The API session changed.')
     expect(puts()).toHaveLength(0)
