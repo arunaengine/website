@@ -636,7 +636,7 @@ function jumpTo(entry: StudioDiagnostic) {
 
 // Where the node found the opened step. An edit moves the lines, so none shows until its next check.
 const codePlace = computed(() => {
-  const current = studio.serverCheck.value || !studio.toolsDirty.value
+  const current = studio.serverCheck.value || (!studio.editable.value && !studio.toolsDirty.value)
   const step = current ? studio.serverGraph.value?.nodes.find((node) => node.id === (configuring.value ?? readCard.value)) : null
   return step?.file && codeFiles.value.some((file) => file.path === step.file) ? { file: step.file, line: step.line ?? 1 } : null
 })

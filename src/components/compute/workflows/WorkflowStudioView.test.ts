@@ -1104,6 +1104,10 @@ describe('from a step in the Studio to its code', () => {
     canvas.emit?.('configure', 'align')
     await settle()
     expect(has(root, 'Open code')).toBe(false)
+    // An undo brings the saved text back, but the graph may still name the lines of the edit.
+    await click(button(root, 'Undo'))
+    await settle()
+    expect(has(root, 'Open code')).toBe(false)
     route.query = { view: 'code' }
     await settle()
     expect(editor.props?.jump).toBeNull()
