@@ -462,7 +462,7 @@ function createStore(deps: CustomRunDeps) {
   const inputMountDefault = ref('/work/in/')
 
   /** The folder of this run's results: its name to read and its id, so no two runs share one. */
-  const runFolder = computed(() => `${runSlug(name.value)}-${runId.value.slice(0, 8)}`)
+  const runFolder = computed(() => `${runSlug(name.value)}~${runId.value.slice(0, 8)}`)
   const runKey = computed(() => `quickruns/${runFolder.value}`)
   function outputTail(containerPath: string): string {
     const relative = containerPath.startsWith(`${activeWorkdir.value}/`)
@@ -1389,8 +1389,7 @@ function createStore(deps: CustomRunDeps) {
     }
 
     // The folder the form made for the earlier run gives way to this run's own; any other path stays.
-    const slug = runSlug(name.value)
-    const former = new RegExp(`(^quickruns/)${slug}/|(/)${slug}-[0-9a-f]{8}/`)
+    const former = new RegExp(`(^quickruns/)${runSlug(name.value)}/|((?:^quickruns|(?:^|/)results)/)[a-z0-9-]+~[0-9a-f]{8}/`)
     outputRows.value = (source.outputs ?? []).flatMap((output) => {
       const parsed = parseS3Url(output.url)
       if (!parsed) {
