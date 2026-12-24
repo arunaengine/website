@@ -4,6 +4,8 @@ import { describe, expect, it, vi } from 'vitest'
 const header = vi.hoisted(() => ({ id: { value: '' } }))
 vi.mock('@/composables/useGroupSelection', () => ({ activeGroupId: header.id }))
 
+import { inlineDependencies } from '@/lib/quickDependencies'
+import { TES_NETWORK_TAG, runtimeById } from '@/lib/quickRuntimes'
 import { createCustomRun } from './useCustomRun'
 
 const node = (nodeId: string, kind: string, executorKinds: string[]) =>
@@ -374,5 +376,84 @@ describe('the Bakta template database', () => {
 
     expect(ensureSession).not.toHaveBeenCalled()
     scope.stop()
+  })
+})
+
+describe('loading a stored script', () => {
+  it('switches image, environment and command to the inferred runtime', async () => {
+    const getObjectText = vi.fn(async () => 'console.log(1)\n')
+    const scope = effectScope()
+    const store = scope.run(() =>
+      createCustomRun({
+        runTarget: { local: computed(() => false), available: computed(() => true), target: ref('realm') } as never,
+        s3: { activeContext: ref(null), hasActiveKey: ref(false), endpoint: ref(null), getObjectText, ensureSession: async () => {} } as never,
+        myGroups: ref([]) as never,
+        currentUser: ref({ id: 'user-1' }) as never,
+        searchBuckets: (async () => ({ hits: [], nodes_failed: 0, next_cursor: null })) as never,
+        isTarget: () => true,
+        isLocalNode: () => false,
+        nodes: computed(() => []),
+        getTask: (async () => ({})) as never,
+        dataView: ref('tree') as never,
+        realmName: computed(() => 'Realm'),
+      }),
+    )!
+    store.chooseRuntime('python-uv')
+    store.onScriptPick({ bucket: 'demo', key: 'tools/tool.ts', name: 'tool.ts', nodeId: 'node-2' })
+    await vi.waitFor(() => expect(store.selectedScript.value?.key).toBe('tools/tool.ts'))
+    await nextTick()
+
+    expect(store.runtimeId.value).toBe('deno')
+    expect(store.image.value).toBe(runtimeById('deno').image)
+    expect(store.envRows.value).toEqual([{ key: 'DENO_DIR', value: '/work/.deno-cache' }])
+    expect(store.commandLine.value).toBe('deno run -A /work/script.ts')
+    scope.stop()
+  })
+})
+
+describe('loading a Python script with inline dependencies', () => {
+  it('extracts the package list, reuses the stored file and opens the network', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ releases: {} }), { status: 200 })))
+    const stored = inlineDependencies('print(1)\n', ['pandas'])
+    const getObjectText = vi.fn(async () => stored)
+    const scope = effectScope()
+    try {
+      const store = scope.run(() =>
+        createCustomRun({
+          runTarget: { local: computed(() => false), available: computed(() => true), target: ref('realm') } as never,
+          s3: { activeContext: ref(null), hasActiveKey: ref(false), endpoint: ref(null), getObjectText, ensureSession: async () => {} } as never,
+          myGroups: ref([]) as never,
+          currentUser: ref({ id: 'user-1' }) as never,
+          searchBuckets: (async () => ({ hits: [], nodes_failed: 0, next_cursor: null })) as never,
+          isTarget: () => true,
+          isLocalNode: () => false,
+          nodes: computed(() => []),
+          getTask: (async () => ({})) as never,
+          dataView: ref('tree') as never,
+          realmName: computed(() => 'Realm'),
+        }),
+      )!
+      store.chooseRuntime('deno')
+      store.onScriptPick({ bucket: 'demo', key: 'tools/run.py', name: 'run.py', nodeId: 'node-2' })
+      await vi.waitFor(() => expect(store.selectedScript.value?.content).toBe(stored))
+      await nextTick()
+
+      expect(store.script.value).toBe('print(1)\n')
+      expect(store.dependencies.value).toEqual(['pandas'])
+      expect(store.reuseSelectedScript.value).toBe(true)
+      expect(store.task.value.tags?.[TES_NETWORK_TAG]).toBe('open')
+
+      // Another script of the same language keeps the packages that were chosen for it.
+      store.chooseRuntime('deno')
+      await nextTick()
+      store.dependencies.value = ['npm:zod']
+      store.script.value = store.selectedRuntime.value.template
+      store.onScriptPick({ bucket: 'demo', key: 'tools/next.ts', name: 'next.ts', nodeId: 'node-2' })
+      await vi.waitFor(() => expect(store.selectedScript.value?.key).toBe('tools/next.ts'))
+      expect(store.dependencies.value).toEqual(['npm:zod'])
+    } finally {
+      scope.stop()
+      vi.unstubAllGlobals()
+    }
   })
 })

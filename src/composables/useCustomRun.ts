@@ -866,8 +866,19 @@ function createStore(deps: CustomRunDeps) {
       if (!pick.nodeId && groupId.value) await s3.ensureSession(groupId.value)
       const content = await (pick.nodeId ? s3.getObjectText(pick.bucket, pick.key, pick.nodeId) : s3.getObjectText(pick.bucket, pick.key))
       const inferred = inferRuntimeId(pick.name)
-      if (inferred && executorMode.value === 'runtime') runtimeId.value = inferred
+      if (inferred && executorMode.value === 'runtime' && inferred !== runtimeId.value) {
+        chooseRuntime(inferred)
+        await nextTick()
+      }
       script.value = content
+      // The portal's own package list goes back into the field; other runtimes keep theirs.
+      if (executorMode.value === 'runtime' && runtimeId.value === 'python-uv') {
+        const extracted = extractInlineDependencies(content)
+        script.value = extracted.script
+        dependencies.value = extracted.dependencies
+        dependencyVerification.value = {}
+        for (const dependency of extracted.dependencies) void verifyDependency(dependency)
+      }
       selectedScript.value = { bucket: pick.bucket, key: pick.key, content }
       pendingScriptPick.value = null
       loadScriptOpen.value = false
