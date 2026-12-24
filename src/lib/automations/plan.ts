@@ -116,6 +116,16 @@ export function templateFolder(template: string): string {
   return fixed.slice(0, fixed.lastIndexOf('/') + 1)
 }
 
+/**
+ * The scope of a run's results: the folder and all below it. The node checks the folder by its own
+ * path before it starts the run, and a pattern that ends in `/**` does not match that path.
+ */
+export function resultPaths(pathOf: PathOf, bucket: string, prefix: string): (string | null)[] {
+  const folder = prefix.replace(/^\/+|\/+$/g, '')
+  const below = pathOf(bucket, folder ? `${folder}/` : '')
+  return below === null ? [null] : [below.replace(/\/\*\*$/, ''), below]
+}
+
 export interface SpecContext {
   /** The workflow of the own tools; null for one not saved yet. */
   ownWorkflow: string | null
@@ -146,7 +156,7 @@ export function specFrom(plan: Plan, context: SpecContext): SpecInput {
   }
   const read = plan.triggers.flatMap((trigger) => (trigger.kind === 'data_uploaded' ? [context.pathOf(trigger.bucket, trigger.prefix ?? '')] : []))
   const write = stages.flatMap((stage) => {
-    if (stage.kind === 'run') return [context.pathOf(stage.output_bucket ?? '', stage.output_prefix ?? '')]
+    if (stage.kind === 'run') return resultPaths(context.pathOf, stage.output_bucket ?? '', stage.output_prefix ?? '')
     if (stage.kind === 'copy') return [context.pathOf(stage.dest_bucket, templateFolder(stage.dest_template))]
     return []
   })

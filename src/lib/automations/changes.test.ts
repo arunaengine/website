@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Automation, AutomationDiff } from '@/lib/api/automations'
-import { changeSections } from './changes'
+import { changeSections, shownPaths } from './changes'
 
 const spec = {
   triggers: [{ kind: 'manual' }], conditions: { mode: 'all', items: [] }, scope: { limits: {} },
@@ -17,6 +17,10 @@ const diff = {
 } as unknown as AutomationDiff
 
 describe('the changes of a review', () => {
+  it('shows a results folder once, though its own path and all below it are granted', () => {
+    expect(shownPaths(['/r/g/x/data/n/raw/out', '/r/g/x/data/n/raw/out/**', '/r/g/x/data/n/raw/other'])).toEqual(['/r/g/x/data/n/raw/out/**', '/r/g/x/data/n/raw/other'])
+  })
+
   it('names the workflow a step runs and who a notice goes to', () => {
     const found = changeSections(diff, { spec, pending: null, approved_by: null } as unknown as Automation, new Date(0), { workflow: (id) => (id === 'W1' ? 'Read quality' : null) })
     const lines = found.sections.flatMap((section) => section.lines.map((line) => `${section.title}: ${line.text}`))

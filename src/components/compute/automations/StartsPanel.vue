@@ -5,6 +5,7 @@ import { computed } from 'vue'
 import Button from '@/components/ui/Button.vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
 import type { AutomationScope, EffectiveLimits } from '@/lib/api/automations'
+import { shownPaths } from '@/lib/automations/changes'
 import { LIMIT_GROUPS, limitSentences, readySetName } from '@/lib/automations/limits'
 import type { Plan } from '@/lib/automations/plan'
 import { AUDIENCE_WORDS, withLimitConditions } from '@/lib/automations/words'
@@ -62,7 +63,7 @@ const runs = computed(() => [...(props.ownLine ? [props.ownLine] : []), ...props
         </div>
         <div>
           <dt class="text-xs text-muted-foreground">Writes</dt>
-          <dd v-if="scope.write.length"><span v-for="path in scope.write" :key="path" class="block font-mono text-xs" :title="path">{{ truncateMiddle(place(path), 24, 16) }}</span></dd>
+          <dd v-if="scope.write.length"><span v-for="path in shownPaths(scope.write)" :key="path" class="block font-mono text-xs" :title="path">{{ truncateMiddle(place(path), 24, 16) }}</span></dd>
           <dd v-else>Nothing</dd>
         </div>
         <div>

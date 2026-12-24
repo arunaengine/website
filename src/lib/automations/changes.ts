@@ -27,7 +27,9 @@ const added = (items: string[]): ChangeLine[] => items.map((text) => ({ sign: '+
 const removed = (items: string[]): ChangeLine[] => items.map((text) => ({ sign: '-', text }))
 // A scope path reads as bucket and folder: /realm/g/group/data/node/bucket/folder/**.
 const place = (path: string) => path.split('/').slice(6).join('/').replace(/\*\*$/, '') || path
-const pathLines = (paths: string[], sign: '+' | '-'): ChangeLine[] => paths.map((path) => ({ sign, text: place(path), full: path }))
+/** One line for a folder that is granted by its own path and with all below it. */
+export const shownPaths = (paths: readonly string[]) => paths.filter((path) => !paths.includes(`${path}/**`))
+const pathLines = (paths: string[], sign: '+' | '-'): ChangeLine[] => shownPaths(paths).map((path) => ({ sign, text: place(path), full: path }))
 
 function inEffect(limits: AutomationLimits, key: LimitKey): number {
   return limits[key] ?? limits.effective?.[key as keyof EffectiveLimits] ?? Number.POSITIVE_INFINITY
