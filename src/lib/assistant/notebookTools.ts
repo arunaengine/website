@@ -78,8 +78,11 @@ function schema<INPUT>(properties: Record<string, unknown>, required: string[] =
 
 const STRING = { type: 'string' } as const
 
+/** The writes after which a cell, results or the variables of the session are gone. */
+const LOSES = ['remove_notebook_cell', 'stop_notebook_kernel', 'clear_notebook_outputs']
+
 export function notebookTools(bridge: NotebookBridge, gate: ApprovalGate): ToolSet {
-  /** Runs one write: asks as the access mode says, a delete being critical, then applies it. */
+  /** Runs one write: asks as the access mode says, a loss being critical, then applies it. */
   async function write(
     name: string,
     toolCallId: string,
@@ -87,9 +90,10 @@ export function notebookTools(bridge: NotebookBridge, gate: ApprovalGate): ToolS
     apply: () => Promise<string | null> | (string | null),
   ) {
     const scope = bridge.scope()
-    const deletes = name === 'remove_notebook_cell'
-    if (gate.enabled() || (deletes && gate.guards())) {
-      const approved = await gate.ask({ id: toolCallId, name, input }, deletes)
+    // A restart loses the variables as a stop does.
+    const loses = LOSES.includes(name) || input.restart === true
+    if (gate.enabled() || (loses && gate.guards())) {
+      const approved = await gate.ask({ id: toolCallId, name, input }, loses)
       if (!approved) return denied()
     }
     if (scope !== bridge.scope()) return { error: 'The notebook or kernel changed while waiting for approval. Read the notebook and request the action again.' }
