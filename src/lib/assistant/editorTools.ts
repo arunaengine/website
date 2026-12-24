@@ -375,7 +375,10 @@ export function editorTools(bridge: EditorBridge, gate: ApprovalGate): ToolSet {
           const approved = await gate.ask({ id: toolCallId, name: 'delete_entity', input: { id } }, true)
           if (!approved) return denied()
         }
-        const result = removeEntity(draft, id)
+        // The draft may have changed, or be another dataset's, since the question was asked.
+        const now = bridge.draft()
+        if (now.documentId !== draft.documentId || !findEntity(now, id)) return NO_ENTITY(id)
+        const result = removeEntity(now, id)
         bridge.update(result.draft)
         seen.delete(id)
         return { deleted: id, references_removed: result.removed }
