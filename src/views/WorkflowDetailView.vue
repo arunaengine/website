@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // One workflow: what it is, its versions, whether the chosen version checks, its graph and its code.
 // Run starts it; Edit opens the studio for a composed workflow the caller may write.
-import { computed, onScopeDispose, ref, shallowRef, watch } from 'vue'
+import { computed, nextTick, onScopeDispose, ref, shallowRef, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import PageHeader from '@/components/dashboard/PageHeader.vue'
 import Badge from '@/components/ui/Badge.vue'
@@ -180,6 +180,22 @@ const errors = computed(() => check.value?.diagnostics.filter((entry) => entry.s
 const warnings = computed(() => check.value?.diagnostics.filter((entry) => entry.severity !== 'error') ?? [])
 const fileList = computed(() => files.value?.files ?? [])
 const filePager = usePagedList(fileList)
+// Where the node says the opened step stands, when that file is among those shown below.
+const codePlace = computed(() => {
+  const step = graph.value?.nodes.find((node) => node.id === openedCard.value)
+  const index = fileList.value.findIndex((file) => file.path === step?.file)
+  return index < 0 ? null : { index, path: fileList.value[index]!.path, line: step?.line ?? null }
+})
+const jump = ref<{ line: number | null; at: number } | null>(null)
+async function openCode() {
+  const place = codePlace.value
+  if (!place) return
+  filePager.page.value = Math.floor(place.index / filePager.pageSize.value) + 1
+  shownPath.value = place.path
+  jump.value = { line: place.line, at: Date.now() }
+  await nextTick()
+  document.getElementById('code-target')?.scrollIntoView({ block: 'center' })
+}
 function linesOf(content: string): string {
   const lines = content.replace(/\n$/, '').split('\n').length
   return `${formatCount(lines)}\u00a0${lines === 1 ? 'line' : 'lines'}`
@@ -308,7 +324,7 @@ async function confirmDelete() {
           <div v-else class="surface overflow-hidden">
             <ul class="divide-y divide-border-subtle text-[13px]">
               <li v-for="file in filePager.shown.value" :key="file.path">
-                <button v-if="file.encoding === 'utf8'" type="button" class="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-muted" :aria-expanded="file.path === shownPath" @click="shownPath = file.path === shownPath ? '' : file.path">
+                <button v-if="file.encoding === 'utf8'" type="button" class="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-muted" :aria-expanded="file.path === shownPath" @click="shownPath = file.path === shownPath ? '' : file.path; jump = null">
                   <FileCode class="size-4 shrink-0 text-tone-neutral" aria-hidden="true" />
                   <span class="min-w-0 flex-1 truncate font-mono text-foreground">{{ file.path }}</span>
                   <span v-if="file.path === files.entrypoint && fileList.length > 1" class="shrink-0 text-muted-foreground max-sm:hidden">Entry file</span>
@@ -322,7 +338,7 @@ async function confirmDelete() {
                   <span class="shrink-0 text-muted-foreground">Not text, not shown</span>
                   <span class="shrink-0 tabular-nums text-muted-foreground max-sm:hidden">{{ formatBytes(file.size_bytes) }}</span>
                 </div>
-                <WorkflowCode v-if="file.path === shownPath && file.encoding === 'utf8'" :path="file.path" :content="file.content" class="border-t border-border-subtle" />
+                <WorkflowCode v-if="file.path === shownPath && file.encoding === 'utf8'" :key="jump?.at" :line="jump?.line" :path="file.path" :content="file.content" class="border-t border-border-subtle" />
               </li>
             </ul>
             <ListPager v-if="filePager.paged.value" v-model:page="filePager.page.value" v-model:page-size="filePager.pageSize.value" :total="filePager.total.value" class="border-t border-border-subtle" />
@@ -330,7 +346,7 @@ async function confirmDelete() {
         </section>
       </template>
     </div>
-    <GraphNodeDialog v-model:open="cardOpen" :card="card" />
+    <GraphNodeDialog v-model:open="cardOpen" :card="card" :has-code="Boolean(codePlace)" @code="openCode" />
     <ConfirmDialog
       :open="deleting"
       title="Delete workflow"
