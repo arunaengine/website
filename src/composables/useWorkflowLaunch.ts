@@ -48,7 +48,7 @@ import {
   type ValueDiagnostic,
 } from '@/lib/workflows/schemaForm'
 import { matchLaunchItems, type LaunchItem } from '@/lib/workflows/launchMatch'
-import { fillFromRun, launchVersion } from '@/lib/workflows/runFill'
+import { fillFromRun, launchVersion, takesData } from '@/lib/workflows/runFill'
 import { isActiveRun } from '@/lib/workflows/runState'
 import { addressOf } from '@/lib/workflows/sampleSheet'
 import { isHiddenBucket } from '@/lib/workspaces'
@@ -117,7 +117,9 @@ const isEmpty = (value: unknown) => value === undefined || value === null || val
 /** The defaults the schema names, as starting values; a required output folder starts at `results`. */
 export function schemaDefaults(schema: Schema): Record<string, unknown> {
   let values: unknown = {}
-  for (const field of leafFields(buildForm(schema, {}))) {
+  for (const field of formFields(buildForm(schema, {}))) {
+    // A list of files shows its picks only, so its default stays with the node.
+    if (field.kind === 'object' || (field.kind === 'array' && (takesData(field) || !Array.isArray(field.default)))) continue
     if (field.default !== undefined && field.pointer) values = setValue(values, field.pointer, field.default)
     else if (field.required && isOutputPathField(field)) values = setValue(values, field.pointer, 'results')
   }

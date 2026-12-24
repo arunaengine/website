@@ -114,7 +114,7 @@ const valueOf = (field: FormField) => valueAt(props.values, field.pointer)
 const textOf = (field: FormField) => {
   const value = valueOf(field)
   if (value === undefined || value === null) return ''
-  return field.kind === 'any' && typeof value !== 'string' ? JSON.stringify(value) : String(value)
+  return typeof value === 'object' ? JSON.stringify(value) : String(value)
 }
 const messages = (field: FormField) => props.diagnostics.get(field.pointer) ?? []
 // A required value nobody chose yet is a state of the form, not a fault of the field.
@@ -122,7 +122,8 @@ const faults = (field: FormField) => messages(field).filter((entry) => entry.key
 const formMessages = computed(() => (props.part === 'inputs' ? [] : props.diagnostics.get('') ?? []))
 
 function setText(field: FormField, text: string | number) {
-  emit('set', field.pointer, readFieldText(field.kind, String(text)))
+  // A record or a list inside a list is typed as JSON, like a value without a type.
+  emit('set', field.pointer, readFieldText(field.kind === 'object' || field.kind === 'array' ? 'any' : field.kind, String(text)))
 }
 
 const choiceOptions = (field: FormField) => [
@@ -147,7 +148,9 @@ function setChoice(field: FormField, index: string) {
 function addItem(field: FormField) {
   const kind = field.items ? fieldKind(field.items) : 'string'
   const seed = kind === 'boolean' ? false : kind === 'object' ? {} : kind === 'array' ? [] : ''
-  emit('set', `${field.pointer}/${field.children.length}`, seed)
+  // The whole list is set: a place in a list that has no value yet would make an object of it.
+  const items = valueOf(field)
+  emit('set', field.pointer, [...(Array.isArray(items) ? items : []), seed])
 }
 </script>
 

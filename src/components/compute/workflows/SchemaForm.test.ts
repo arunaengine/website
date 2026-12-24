@@ -1,8 +1,8 @@
 import * as VueRuntime from 'vue'
 import { defineComponent, h } from 'vue'
 import { describe, expect, it } from 'vitest'
-import { compileClientComponent, content, moduleDefault, mountApp, nodes } from '@/test/clientRender'
-import { buildForm, type Schema } from '@/lib/workflows/schemaForm'
+import { click, compileClientComponent, content, element, moduleDefault, mountApp, nodes } from '@/test/clientRender'
+import { buildForm, setValue, type Schema } from '@/lib/workflows/schemaForm'
 
 const Plain = (tag: string) => defineComponent({ inheritAttrs: false, setup: (_, { attrs, slots }) => () => h(tag, attrs, slots.default?.()) })
 const PathStub = defineComponent({ props: { field: Object }, setup: (props) => () => h('section', { 'data-path': (props.field as { pointer: string }).pointer }) })
@@ -52,6 +52,38 @@ async function render(part: 'inputs' | 'settings') {
   const { root } = await mountApp(SchemaForm, { props: { form: buildForm(DEMO), values: { outdir: 'results' }, bindings: {}, diagnostics: new Map(), part } })
   return root
 }
+
+// Mounts the form of one schema over `values` and hands back what it sets.
+async function edit(properties: Record<string, Schema>, values: Record<string, unknown>) {
+  const sets: Array<[string, unknown]> = []
+  const props = { form: buildForm({ type: 'object', properties }, values), values, bindings: {}, diagnostics: new Map(), onSet: (pointer: string, value: unknown) => sets.push([pointer, value]) }
+  const { root } = await mountApp(SchemaForm, { props })
+  return { root, sets, after: () => sets.reduce<unknown>((found, [pointer, value]) => setValue(found, pointer, value), values) }
+}
+
+describe('a list of a workflow form', () => {
+  const samples: Schema = { type: 'array', items: { type: 'string' } }
+  const add = (root: Parameters<typeof nodes>[0]) => click(element(root, (node) => node.tag === 'button' && content(node).includes('Add item')))
+
+  it('starts as a list with its first item and grows behind the items it has', async () => {
+    const first = await edit({ samples }, {})
+    await add(first.root)
+    expect(first.after()).toEqual({ samples: [''] })
+
+    const next = await edit({ samples }, { samples: ['a', 'b'] })
+    expect(content(next.root)).toContain('2 items')
+    await add(next.root)
+    expect(next.after()).toEqual({ samples: ['a', 'b', ''] })
+  })
+
+  it('shows a record of a list as JSON and keeps it a record when it is edited', async () => {
+    const { root, after } = await edit({ samples: { type: 'array', items: { type: 'object', properties: { name: { type: 'string' } } } } }, { samples: [{ name: 'a' }] })
+    const input = element(root, (node) => node.tag === 'input' && node.props.id === 'field-/samples/0')
+    expect(input.props['model-value'] ?? input.props.modelValue).toBe('{"name":"a"}')
+    ;(input.props['onUpdate:modelValue'] as (text: string) => void)('{"name":"b"}')
+    expect(after()).toEqual({ samples: [{ name: 'b' }] })
+  })
+})
 
 describe('the launch form of an nf-core pipeline', () => {
   it('shows data and every required value under Inputs, and the output folder as a name to type', async () => {

@@ -475,6 +475,16 @@ describe('starting a workflow run', () => {
   })
 })
 
+describe('the lists and optional groups of a form', () => {
+  it('starts a list at the default the schema names', async () => {
+    vi.mocked(Api.getWorkflowSchema).mockResolvedValue({ type: 'object', properties: { samples: { type: 'array', items: { type: 'string' }, default: ['a', 'b'] }, lanes: { type: 'array', items: { type: 'integer' } } } })
+    const { launch, scope } = mountLaunch()
+    await settle()
+    expect(launch.values.value).toEqual({ samples: ['a', 'b'] })
+    scope.stop()
+  })
+})
+
 describe('the values and pinned inputs of a start agree', () => {
   const NESTED = {
     type: 'object',
