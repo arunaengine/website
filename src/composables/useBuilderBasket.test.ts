@@ -282,17 +282,17 @@ describe('the end of a connector import', () => {
   })
 
   it.each([
-    ['follows the job whose end nobody saw', new ApiError(401, 'expired'), 1],
-    ['starts again once the node no longer has the job', new ApiError(404, 'not found'), 2],
-  ])('on Retry %s', async (_, failure, starts) => {
+    ['whose end nobody saw', new ApiError(401, 'expired'), 'expired'],
+    ['that the node did not show', new ApiError(404, 'not found'), 'its end is not known'],
+  ])('on Retry follows the job %s', async (_, failure, message) => {
     const { basket, scope } = mountBasket()
     basket.addStaging('connector', [seed('runs/a.csv')])
     api.getStagingJob.mockRejectedValueOnce(failure).mockResolvedValueOnce(job('done'))
     await basket.submit()
-    expect(basket.rows.value[0]!.state).toBe('error')
+    expect(basket.rows.value[0]).toMatchObject({ state: 'error', error: expect.stringContaining(message) })
     await basket.retryRow(basket.rows.value[0]!.id)
     expect(basket.rows.value[0]!.state).toBe('done')
-    expect(api.createStagingJob).toHaveBeenCalledTimes(starts)
+    expect(api.createStagingJob).toHaveBeenCalledTimes(1)
     scope.stop()
   })
 

@@ -58,6 +58,8 @@ export interface StagingSeed {
 }
 
 const UNNAMED_OUTCOME = `Not confirmed, the node names at most ${MAX_NAMED_ERRORS} failed files. Check the bucket before a retry.`
+const IMPORT_NOT_SHOWN =
+  'The node does not show this import any more, so its end is not known. Check the bucket before you remove this row and add it again.'
 const SAME_TARGET = 'Another file in the basket has the same target key, or one is still being added there. Change the key.'
 
 // Builder ships on by default; a deployment can still disable it by serving
@@ -445,6 +447,8 @@ export function useBuilderBasket(ctx: {
         try {
           job = await getStagingJob(jobId, nodeId)
         } catch (err) {
+          // Also the answer for a running import that this token may not see.
+          if (err instanceof ApiError && err.status === 404) throw new Error(IMPORT_NOT_SHOWN)
           if (!transient(err)) throw err
           // Its rows are gone, so nobody waits for an answer; their targets stay taken.
           if (!batch.some((row) => rows.value.includes(row))) return
@@ -463,7 +467,6 @@ export function useBuilderBasket(ctx: {
       for (const row of batch) {
         row.state = 'error'
         row.error = stagingErrorMessage(err, first.strategy === 'sync' ? 'snapshot' : first.strategy)
-        if (err instanceof ApiError && err.status === 404) row.jobId = undefined
       }
     } finally {
       blockSameTargets()
