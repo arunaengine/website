@@ -165,6 +165,11 @@ export async function runTransfer(
   check()
   const copies = await step(plannedCopies(store, bucket, sources, target, nodeId, name, check))
   if (target.bucket === bucket && copies.some((copy) => copy.from === copy.to)) throw new Error('This is already their folder.')
+  // Two files of one name, or a copy over a file that is still to be copied, would lose one of them.
+  const from = new Set(target.bucket === bucket ? copies.map((copy) => copy.from) : [])
+  if (copies.some((copy) => from.has(copy.to)) || new Set(copies.map((copy) => copy.to)).size < copies.length) {
+    throw new Error('A file would replace another file of the selection. Move or copy them one after the other.')
+  }
   const taken = await takenKeys(store, sources, target, nodeId, name, check)
   if (taken.some((key) => !replace.includes(key))) throw new TargetTaken(taken)
   const copied = new Map<string, { etag?: string; versionId?: string }>()

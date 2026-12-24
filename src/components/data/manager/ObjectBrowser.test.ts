@@ -103,6 +103,19 @@ describe('object browser row actions', () => {
     expect(content(action(root, 'Preview')).trim()).toBe('')
   })
 
+  it('closes a move that waits for an answer when another bucket is opened', async () => {
+    const bucket = ref('reef')
+    const root = await render({ bucket })
+    const transfer = () => element(root, (node) => 'sources' in node.props && 'mode' in node.props)
+    await bubbleClick(menuItem(root, 'Move to'))
+    expect(transfer().props.open).toBe(true)
+
+    bucket.value = 'other'
+    await flush()
+
+    expect(transfer().props.open).toBe(false)
+  })
+
   it('previews without opening the details tabs', async () => {
     openDetails.mockClear()
     const root = await render()

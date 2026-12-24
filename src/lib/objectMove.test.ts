@@ -176,6 +176,18 @@ describe('transfer run', () => {
     expect(calls).toEqual([])
   })
 
+  it('stops before any copy that would replace another file of the selection', async () => {
+    const { fake, calls } = store(['raw/raw/reads.fastq', 'raw/reads.fastq'])
+    const sources = [
+      { key: 'raw/raw/', folder: true },
+      { key: 'raw/reads.fastq', folder: false },
+    ]
+    const agreed = ['raw/', 'reads.fastq']
+    const transfer = runTransfer(fake, 'move', 'reef', sources, { bucket: 'reef', prefix: '' }, null, undefined, undefined, undefined, agreed)
+    await expect(transfer).rejects.toThrow('another file of the selection')
+    expect(calls).toEqual([])
+  })
+
   it('names only the sources a move took away', async () => {
     const { fake } = store()
     fake.deleteObject = vi.fn(async (_bucket: string, key: string) => {
