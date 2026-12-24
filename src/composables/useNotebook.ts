@@ -52,10 +52,14 @@ interface NotebookSource {
   key: string
   nodeId: string | null
   groupId: string
-  /** Null when nothing is stored, undefined when that is unknown. */
-  version?: string | null
-  /** The text read or sent last. */
+  /** The ETag a save replaces: null when nothing is stored, undefined when that is unknown. */
+  etag?: string | null
+  /** The text read or saved last. */
   text?: string
+  /** A text that was sent and got no answer, so it may be stored. */
+  sent?: string
+  /** The text of the unsaved copy this page keeps in the browser. */
+  kept?: string
 }
 
 /** A read that found no object; a new notebook starts empty instead. */
@@ -101,7 +105,9 @@ export function createNotebook(bucket: Ref<string>, key: Ref<string>, seed: () =
   const copy = trailing(() => {
     if (!pending) return
     const { source, doc, changedAt } = pending
-    writeWorkingCopy(source.scope, source.bucket, source.key, serializeNotebook(doc), changedAt, source.version)
+    const text = serializeNotebook(doc)
+    writeWorkingCopy(source.scope, source.bucket, source.key, text, changedAt, source.etag, source.kept)
+    source.kept = text
     pending = null
   }, 1_000)
   function dropPending() {
@@ -169,7 +175,7 @@ export function createNotebook(bucket: Ref<string>, key: Ref<string>, seed: () =
       const reference = s3.referenceForContext(target.nodeId, target.groupId)
       if (!reference) throw new Error('The notebook storage session is unavailable.')
       // Read before the text, so a save in between shows as a change and never as known.
-      const head = await storedHead(target, reference)
+      const etag = await storedTag(target, reference).catch(() => undefined)
       if (request !== generation.value) return
       let text: string | null = null
       let missing = false
@@ -180,11 +186,9 @@ export function createNotebook(bucket: Ref<string>, key: Ref<string>, seed: () =
         missing = true
       }
       if (request !== generation.value) return
-      // The crash buffer of this browser wins when it is newer than what is
-      // stored; it is saved right away. Otherwise the stored document wins.
+      // The crash buffer of this browser wins unless it is what is stored.
+      clearWorkingCopy(target.scope, target.bucket, target.key, text ?? '')
       const unsaved = readWorkingCopy(target.scope, target.bucket, target.key)
-      let keepCopy = false
-      if (unsaved && unsaved.text !== (text ?? '')) keepCopy = unsaved.changed_at_ms > (missing ? 0 : head.modifiedMs)
       isNew.value = missing
       // The bucket was opened as this group; a stored id of a group that is
       // gone would refuse the kernel start.
@@ -194,23 +198,18 @@ export function createNotebook(bucket: Ref<string>, key: Ref<string>, seed: () =
       }
       notebook.value = opened(text === null ? emptyNotebook({ ...defaults, mount: NEW_MOUNT }) : parseNotebook(text, defaults))
       // Everything this document does later happens where it was read from.
-      loadedFrom = { ...target, version: missing ? null : head.version, text: text ?? '' }
+      loadedFrom = { ...target, etag: missing ? null : etag, text: text ?? '' }
       lastSavedMs.value = Date.now()
       changedAt.value = null
-      if (!keepCopy || !unsaved) {
-        if (unsaved) clearWorkingCopy(target.scope, target.bucket, target.key)
-        return
-      }
+      if (!unsaved) return
       try {
         notebook.value = opened(parseNotebook(unsaved.text))
-        // Edits that began from another version must not replace this one by themselves.
-        if (unsaved.base_version !== undefined && unsaved.base_version !== loadedFrom.version) {
-          loadedFrom = { ...target, version: unsaved.base_version }
-        }
+        // By themselves the edits replace only the version they began from.
+        loadedFrom = { ...target, etag: unsaved.base_etag, kept: unsaved.text }
         changedAt.value = unsaved.changed_at_ms || Date.now()
         void save()
       } catch {
-        clearWorkingCopy(target.scope, target.bucket, target.key)
+        clearWorkingCopy(target.scope, target.bucket, target.key, unsaved.text)
       }
     } catch (error) {
       if (request !== generation.value) return
@@ -221,23 +220,40 @@ export function createNotebook(bucket: Ref<string>, key: Ref<string>, seed: () =
     }
   }
 
-  /** The stored version and when it changed; null when nothing is stored, undefined when that is unknown. */
-  async function storedHead(target: NotebookSource, reference: S3SessionReference): Promise<{ version?: string | null; modifiedMs: number }> {
+  /** The stored ETag, null when nothing is stored. A weak one is no condition, so it counts as unknown. */
+  async function storedTag(target: NotebookSource, reference: S3SessionReference): Promise<string | null | undefined> {
     try {
-      const head = await s3.headObject(target.bucket, target.key, target.nodeId, undefined, reference)
-      return { version: head.versionId, modifiedMs: head.lastModified?.getTime() ?? 0 }
+      const { etag } = await s3.headObject(target.bucket, target.key, target.nodeId, undefined, reference)
+      return etag?.startsWith('W/') ? undefined : etag
     } catch (error) {
-      return { version: missingObject(error) ? null : undefined, modifiedMs: 0 }
+      if (missingObject(error)) return null
+      throw error
     }
   }
 
-  /** Whether the stored notebook is not the one this page read or wrote last. */
-  async function changedElsewhere(target: NotebookSource, reference: S3SessionReference): Promise<boolean> {
-    const { version } = await storedHead(target, reference)
-    if (version !== undefined && version === target.version) return false
-    // A save of this page that got no answer may have arrived, so the text decides.
-    const stored = version === null ? '' : await s3.getObjectText(target.bucket, target.key, target.nodeId, version, reference)
-    return stored !== target.text
+  /** Writes only over what this page read or wrote, which the node checks; false when something else is stored. */
+  async function write(target: NotebookSource, reference: S3SessionReference, text: string, replace: boolean): Promise<boolean> {
+    // A text that got no answer may be stored, so the next one is not sent before a look.
+    let look = !replace && (target.etag === undefined || target.sent !== undefined)
+    for (let turn = 0; turn < 2; turn += 1) {
+      if (look) {
+        const etag = await storedTag(target, reference)
+        const stored = etag === null ? '' : await s3.getObjectText(target.bucket, target.key, target.nodeId, undefined, reference)
+        if (![target.text, target.sent, text].includes(stored)) return false
+        target.etag = etag
+      }
+      try {
+        const { etag } = await s3.putTextObject(target.bucket, target.key, text, NOTEBOOK_CONTENT_TYPE, target.nodeId, reference, replace ? undefined : target.etag)
+        Object.assign(target, { etag, text, sent: undefined })
+        return true
+      } catch (error) {
+        look = (error as { $metadata?: { httpStatusCode?: number } } | null)?.$metadata?.httpStatusCode === 412
+        if (look) continue
+        target.sent = text
+        throw error
+      }
+    }
+    return false
   }
 
   /** `replace`: the person chose to write over a version saved elsewhere. */
@@ -259,13 +275,11 @@ export function createNotebook(bucket: Ref<string>, key: Ref<string>, seed: () =
         reference = s3.referenceForContext(target.nodeId, target.groupId)
       }
       if (!reference) throw new Error('The notebook storage session is unavailable.')
-      if (!replace && (await changedElsewhere(target, reference))) {
+      if (!(await write(target, reference, sent, replace))) {
         if (request !== generation.value) return false
         conflict.value = true
         throw new Error(CHANGED_ELSEWHERE)
       }
-      target.text = sent
-      target.version = (await s3.putTextObject(target.bucket, target.key, sent, NOTEBOOK_CONTENT_TYPE, target.nodeId, reference)).versionId
       if (request !== generation.value) return false
       conflict.value = false
       lastSavedMs.value = Date.now()
@@ -274,9 +288,10 @@ export function createNotebook(bucket: Ref<string>, key: Ref<string>, seed: () =
       if (changeCount === changedBefore) {
         changedAt.value = null
         dropPending()
-        clearWorkingCopy(target.scope, target.bucket, target.key)
+        clearWorkingCopy(target.scope, target.bucket, target.key, target.kept)
       } else {
-        scheduleSave()
+        // The copy of that edit now begins from this save.
+        markChanged()
       }
       return true
     } catch (error) {

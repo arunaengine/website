@@ -52,7 +52,7 @@ describe('createNotebook', () => {
     expect(s3.getObjectText.mock.calls[0].slice(2)).toEqual(['node-b', undefined, { nodeId: 'node-b', groupId: 'group-1', accessKeyId: 'temporary' }])
     notebook.setSource(notebook.cells.value[0].id, 'remote edit')
     await notebook.save()
-    expect(s3.putTextObject.mock.calls[0].slice(4)).toEqual(['node-b', { nodeId: 'node-b', groupId: 'group-1', accessKeyId: 'temporary' }])
+    expect(s3.putTextObject.mock.calls[0].slice(4)).toEqual(['node-b', { nodeId: 'node-b', groupId: 'group-1', accessKeyId: 'temporary' }, null])
   })
 
   it('does not restore another account or node working copy', async () => {
@@ -97,7 +97,7 @@ describe('createNotebook', () => {
     await notebook.save()
     expect(s3.putTextObject.mock.calls[0]).toEqual([
       'lab-data', 'notebooks/b.ipynb', expect.stringContaining('new document'),
-      'application/x-ipynb+json', 'node-a', { nodeId: 'node-a', groupId: 'group-1', accessKeyId: 'temporary' },
+      'application/x-ipynb+json', 'node-a', { nodeId: 'node-a', groupId: 'group-1', accessKeyId: 'temporary' }, null,
     ])
   })
 
@@ -237,7 +237,7 @@ describe('createNotebook', () => {
     expect(notebook.notebook.value).toBeNull()
   })
 
-  function storedAndCopy(changedAtMs: number) {
+  function storedAndCopy() {
     const stored = emptyNotebook({ version: 1, runtime: 'python-notebook', workspace_bucket: 'lab-data', group_id: 'group-1' })
     stored.cells[0].source = 'print(1)'
     s3.getObjectText.mockResolvedValue(serializeNotebook(stored))
@@ -246,13 +246,13 @@ describe('createNotebook', () => {
     unsaved.cells[0].source = 'print(99)'
     localStorage.setItem(
       workingCopyKey(copyScope(), 'lab-data', 'notebooks/counts.ipynb'),
-      JSON.stringify({ text: serializeNotebook(unsaved), changed_at_ms: changedAtMs }),
+      JSON.stringify({ text: serializeNotebook(unsaved), changed_at_ms: 5_000, base_etag: 'e1' }),
     )
   }
 
-  it('applies and saves a working copy newer than the stored file', async () => {
-    storedAndCopy(5_000)
-    s3.headObject.mockResolvedValue({ lastModified: new Date(4_000) })
+  it('applies and saves a working copy that began from the stored file', async () => {
+    storedAndCopy()
+    s3.headObject.mockResolvedValue({ etag: 'e1' })
     s3.putTextObject.mockResolvedValue({ versionId: 'v2' })
     const notebook = store()
     await notebook.load()
@@ -273,82 +273,192 @@ describe('createNotebook', () => {
   }
 
   it('does not save over a notebook that was saved elsewhere', async () => {
-    s3.getObjectText.mockResolvedValue(notebookText('mine'))
-    s3.headObject.mockResolvedValue({ versionId: 'v1' })
-    s3.putTextObject.mockResolvedValue({ versionId: 'v3' })
+    const { held, write } = storage(notebookText('mine'))
     const notebook = store()
     await notebook.load()
     // Another tab saves in the meantime.
-    s3.getObjectText.mockResolvedValue(notebookText('theirs'))
-    s3.headObject.mockResolvedValue({ versionId: 'v2' })
+    write(notebookText('theirs'))
     notebook.setSource(notebook.cells.value[0].id, 'mine too')
     await vi.advanceTimersByTimeAsync(2_000)
-    expect(s3.putTextObject).not.toHaveBeenCalled()
+    expect(held.text).toContain('theirs')
     expect(notebook.saveError.value).toContain('was changed elsewhere')
     expect(notebook.dirty.value).toBe(true)
     // Neither a later edit nor leaving the page writes it.
     notebook.setSource(notebook.cells.value[0].id, 'still mine')
     await vi.advanceTimersByTimeAsync(2_000)
     expect(await notebook.flushSave()).toBe(false)
-    expect(s3.putTextObject).not.toHaveBeenCalled()
+    expect(held.text).toContain('theirs')
     expect(notebook.saveError.value).toContain('was changed elsewhere')
 
     // The person decides to keep this one; from then on it saves by itself again.
     expect(await notebook.save(true)).toBe(true)
-    expect(s3.putTextObject.mock.calls[0][2]).toContain('still mine')
+    expect(held.text).toContain('still mine')
     expect(notebook.conflict.value).toBe(false)
     expect(notebook.saveError.value).toBeNull()
-    s3.headObject.mockResolvedValue({ versionId: 'v3' })
     notebook.setSource(notebook.cells.value[0].id, 'more')
     await vi.advanceTimersByTimeAsync(2_000)
-    expect(s3.putTextObject).toHaveBeenCalledTimes(2)
+    expect(held.text).toContain('more')
   })
 
   it('does not write an unsaved copy over a notebook that was saved elsewhere', async () => {
-    s3.getObjectText.mockResolvedValue(notebookText('theirs'))
-    s3.headObject.mockResolvedValue({ versionId: 'v2', lastModified: new Date(4_000) })
-    writeWorkingCopy(copyScope(), 'lab-data', 'notebooks/counts.ipynb', notebookText('mine'), 5_000, 'v1')
+    const { held } = storage(notebookText('theirs'))
+    writeWorkingCopy(copyScope(), 'lab-data', 'notebooks/counts.ipynb', notebookText('mine'), 5_000, 'e0')
     const notebook = store()
     await notebook.load()
     await vi.advanceTimersByTimeAsync(0)
     expect(notebook.cells.value[0].source).toBe('mine')
-    expect(s3.putTextObject).not.toHaveBeenCalled()
+    expect(held.text).toContain('theirs')
     expect(notebook.saveError.value).toContain('was changed elsewhere')
     expect(readWorkingCopy(copyScope(), 'lab-data', 'notebooks/counts.ipynb')?.text).toContain('mine')
   })
 
   it('knows its own save again that arrived without an answer', async () => {
-    s3.getObjectText.mockResolvedValue(notebookText('stored'))
-    s3.headObject.mockResolvedValue({ versionId: 'v1' })
+    const { held, write } = storage(notebookText('stored'))
     const notebook = store()
     await notebook.load()
     s3.putTextObject.mockImplementationOnce(async (_bucket: string, _key: string, text: string) => {
-      s3.getObjectText.mockResolvedValue(text)
-      s3.headObject.mockResolvedValue({ versionId: 'v2' })
+      write(text)
       throw new Error('offline')
-    }).mockResolvedValue({ versionId: 'v3' })
+    })
     notebook.setSource(notebook.cells.value[0].id, 'first')
     await vi.advanceTimersByTimeAsync(2_000)
     expect(notebook.saveError.value).toBe('offline')
     notebook.setSource(notebook.cells.value[0].id, 'second')
     await vi.advanceTimersByTimeAsync(2_000)
-    expect(s3.putTextObject).toHaveBeenCalledTimes(2)
+    expect(held.text).toContain('second')
     expect(notebook.dirty.value).toBe(false)
   })
 
-  it('drops a working copy older than the stored file', async () => {
-    storedAndCopy(3_000)
-    s3.headObject.mockResolvedValue({ lastModified: new Date(4_000) })
+  /** One notebook in a bucket that checks the condition of each write, as the node does. */
+  function storage(text: string | null) {
+    const held = { text, count: 1, at: Date.now() }
+    const head = () => ({ etag: `e${held.count}`, versionId: `v${held.count}`, lastModified: new Date(held.at) })
+    const write = (next: string) => {
+      Object.assign(held, { text: next, count: held.count + 1, at: Date.now() })
+      return head()
+    }
+    s3.headObject.mockImplementation(async () => held.text === null ? Promise.reject({ name: 'NotFound' }) : head())
+    s3.getObjectText.mockImplementation(async () => held.text ?? Promise.reject({ name: 'NoSuchKey' }))
+    s3.putTextObject.mockImplementation(async (...call: unknown[]) => {
+      const refused = call[6] !== undefined && call[6] !== (held.text === null ? null : head().etag)
+      if (refused) throw Object.assign(new Error('refused'), { $metadata: { httpStatusCode: 412 } })
+      return write(call[2] as string)
+    })
+    return { held, write }
+  }
+
+  /** Every write takes a while to arrive. */
+  function slowWrites() {
+    const arrive = s3.putTextObject.getMockImplementation()!
+    s3.putTextObject.mockImplementation(async (...call) => {
+      await new Promise((resolve) => setTimeout(resolve, 10))
+      return arrive(...call)
+    })
+  }
+
+  async function opened() {
     const notebook = store()
     await notebook.load()
-    expect(notebook.cells.value[0].source).toBe('print(1)')
-    expect(notebook.dirty.value).toBe(false)
-    expect(s3.putTextObject).not.toHaveBeenCalled()
-    expect(readWorkingCopy(copyScope(), 'lab-data', 'notebooks/counts.ipynb')).toBeNull()
+    await vi.advanceTimersByTimeAsync(0)
+    return { notebook, type: (source: string) => notebook.setSource(notebook.cells.value[0].id, source) }
+  }
+
+  it('keeps edits made without a network when somebody else saved after them', async () => {
+    const { held, write } = storage(notebookText('stored'))
+    const { type } = await opened()
+    s3.putTextObject.mockRejectedValueOnce(new Error('offline'))
+    type('mine')
+    await vi.advanceTimersByTimeAsync(60_000)
+    write(notebookText('theirs'))
+    const { notebook } = await opened()
+    expect(notebook.cells.value[0].source).toBe('mine')
+    expect(notebook.saveError.value).toContain('was changed elsewhere')
+    expect(held.text).toContain('theirs')
+    expect(await notebook.save(true)).toBe(true)
+    expect(held.text).toContain('mine')
   })
 
-  it('keeps the working copy when the stored time cannot be read', async () => {
-    storedAndCopy(5)
+  it('asks before it saves a kept copy whose stored version was never known', async () => {
+    const { held, write } = storage(notebookText('stored'))
+    s3.headObject.mockRejectedValueOnce(new Error('no head'))
+    const first = await opened()
+    write(notebookText('theirs'))
+    await vi.advanceTimersByTimeAsync(10)
+    first.type('mine')
+    first.notebook.flushCopy()
+    const { notebook } = await opened()
+    expect(held.text).toContain('theirs')
+    expect(notebook.cells.value[0].source).toBe('mine')
+    expect(notebook.saveError.value).toContain('was changed elsewhere')
+  })
+
+  it.each([['stored', notebookText('stored')], ['new', null]])('lets one of two saves at the same time through: %s notebook', async (_kind, text) => {
+    const { held } = storage(text)
+    const [one, two] = [await opened(), await opened()]
+    // Both look before either write arrives.
+    slowWrites()
+    one.type('from one')
+    two.type('from two')
+    await vi.advanceTimersByTimeAsync(2_100)
+    expect(held.text).toContain('from one')
+    expect(one.notebook.dirty.value).toBe(false)
+    expect(two.notebook.dirty.value).toBe(true)
+    expect(two.notebook.saveError.value).toContain('was changed elsewhere')
+  })
+
+  it('knows its own save again that arrives while the notebook is opened anew', async () => {
+    const { held } = storage(notebookText('stored'))
+    const { notebook, type } = await opened()
+    slowWrites()
+    type('mine')
+    await notebook.load()
+    await vi.advanceTimersByTimeAsync(100)
+    expect(notebook.cells.value[0].source).toBe('mine')
+    expect(notebook.saveError.value).toBeNull()
+    expect(notebook.dirty.value).toBe(false)
+    expect(held.text).toContain('mine')
+  })
+
+  it('saves a linked notebook whose ETag cannot be a condition', async () => {
+    const { held } = storage(notebookText('stored'))
+    s3.headObject.mockResolvedValue({ etag: 'W/seen' })
+    const { notebook, type } = await opened()
+    type('mine')
+    await vi.advanceTimersByTimeAsync(2_000)
+    expect(notebook.saveError.value).toBeNull()
+    expect(held.text).toContain('mine')
+  })
+
+  it('keeps the edits of a tab in conflict while another tab goes on saving', async () => {
+    storage(notebookText('stored'))
+    const [one, two] = [await opened(), await opened()]
+    for (const [tab, source] of [[two, 'from two'], [one, 'from one'], [two, 'two again']] as const) {
+      tab.type(source)
+      await vi.advanceTimersByTimeAsync(2_000)
+    }
+    expect(one.notebook.conflict.value).toBe(true)
+    expect(two.notebook.dirty.value).toBe(false)
+    const { notebook } = await opened()
+    expect(notebook.cells.value[0].source).toBe('from one')
+    expect(notebook.conflict.value).toBe(true)
+  })
+
+  it('goes on saving after a save that never arrived', async () => {
+    const { held } = storage(notebookText('stored'))
+    s3.headObject.mockRejectedValueOnce(new Error('no head'))
+    const { notebook, type } = await opened()
+    s3.putTextObject.mockRejectedValueOnce(new Error('offline'))
+    type('first')
+    await vi.advanceTimersByTimeAsync(2_000)
+    expect(notebook.saveError.value).toBe('offline')
+    type('second')
+    await vi.advanceTimersByTimeAsync(2_000)
+    expect(notebook.saveError.value).toBeNull()
+    expect(held.text).toContain('second')
+  })
+
+  it('keeps the working copy when the stored version cannot be read', async () => {
+    storedAndCopy()
     s3.headObject.mockRejectedValue(new Error('no head'))
     s3.putTextObject.mockResolvedValue({ versionId: 'v2' })
     const notebook = store()
@@ -376,8 +486,8 @@ describe('createNotebook', () => {
   it('saves an edit made during a save right after it', async () => {
     s3.getObjectText.mockRejectedValue({ name: 'NoSuchKey' })
     let release = () => {}
-    s3.putTextObject.mockImplementationOnce(() => new Promise((resolve) => { release = () => resolve({ versionId: 'v1' }) }))
-    s3.putTextObject.mockResolvedValue({ versionId: 'v2' })
+    s3.putTextObject.mockImplementationOnce(() => new Promise((resolve) => { release = () => resolve({ versionId: 'v1', etag: 'e1' }) }))
+    s3.putTextObject.mockResolvedValue({ versionId: 'v2', etag: 'e2' })
     const notebook = store()
     await notebook.load()
     const cell = notebook.cells.value[0]
@@ -385,10 +495,12 @@ describe('createNotebook', () => {
     const saved = notebook.save()
     await vi.advanceTimersByTimeAsync(0)
     notebook.setSource(cell.id, 'print(3)')
-    s3.headObject.mockResolvedValue({ versionId: 'v1' })
+    notebook.flushCopy()
     release()
     await saved
     expect(notebook.dirty.value).toBe(true)
+    await vi.advanceTimersByTimeAsync(1_000)
+    expect(readWorkingCopy(copyScope(), 'lab-data', 'notebooks/counts.ipynb')?.base_etag).toBe('e1')
     await vi.advanceTimersByTimeAsync(2_000)
     expect(s3.putTextObject).toHaveBeenCalledTimes(2)
     expect(notebook.dirty.value).toBe(false)

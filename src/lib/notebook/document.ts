@@ -81,8 +81,8 @@ const WORKING_COPY_PREFIX = 'aruna.notebook.'
 export interface WorkingCopy {
   text: string
   changed_at_ms: number
-  /** The stored version the edits began from; null when nothing was stored. */
-  base_version?: string | null
+  /** The ETag of the text the edits began from; null when nothing was stored. */
+  base_etag?: string | null
 }
 
 export function workingCopyKey(scope: string, bucket: string, key: string): string {
@@ -97,30 +97,36 @@ function store(): Storage | null {
   }
 }
 
-export function readWorkingCopy(scope: string, bucket: string, key: string): WorkingCopy | null {
+/** Every tab may keep a copy, the newest first; an older portal kept one without a list. */
+function workingCopies(scope: string, bucket: string, key: string): WorkingCopy[] {
   try {
-    const raw = store()?.getItem(workingCopyKey(scope, bucket, key))
-    if (!raw) return null
-    const parsed = JSON.parse(raw) as WorkingCopy
-    if (typeof parsed?.text !== 'string') return null
-    return { text: parsed.text, changed_at_ms: Number(parsed.changed_at_ms) || 0, base_version: parsed.base_version }
+    const kept = JSON.parse(store()?.getItem(workingCopyKey(scope, bucket, key)) ?? '[]') as WorkingCopy | WorkingCopy[]
+    return [kept].flat().filter((copy) => typeof copy?.text === 'string')
   } catch {
-    return null
+    return []
   }
 }
 
-export function writeWorkingCopy(scope: string, bucket: string, key: string, text: string, nowMs: number, version?: string | null): void {
+export function readWorkingCopy(scope: string, bucket: string, key: string): WorkingCopy | null {
+  return workingCopies(scope, bucket, key)[0] ?? null
+}
+
+/** Replaces the copy that holds the text `before`; the copies of other tabs stay. */
+export function writeWorkingCopy(scope: string, bucket: string, key: string, text: string, nowMs: number, etag?: string | null, before?: string): void {
   try {
-    const copy: WorkingCopy = { text, changed_at_ms: nowMs, base_version: version }
-    store()?.setItem(workingCopyKey(scope, bucket, key), JSON.stringify(copy))
+    const others = workingCopies(scope, bucket, key).filter((copy) => copy.text !== text && copy.text !== before)
+    store()?.setItem(workingCopyKey(scope, bucket, key), JSON.stringify([{ text, changed_at_ms: nowMs, base_etag: etag }, ...others]))
   } catch {
     // A full or blocked store only costs the unsaved copy, never the notebook.
   }
 }
 
-export function clearWorkingCopy(scope: string, bucket: string, key: string): void {
+/** Drops the copy that holds this text and no other. */
+export function clearWorkingCopy(scope: string, bucket: string, key: string, text?: string): void {
   try {
-    store()?.removeItem(workingCopyKey(scope, bucket, key))
+    const others = workingCopies(scope, bucket, key).filter((copy) => copy.text !== text)
+    if (others.length) store()?.setItem(workingCopyKey(scope, bucket, key), JSON.stringify(others))
+    else store()?.removeItem(workingCopyKey(scope, bucket, key))
   } catch {
     // Nothing to do; the next save overwrites it.
   }

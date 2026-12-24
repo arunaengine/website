@@ -27,7 +27,7 @@ const fakeClient = {
 
 vi.mock('./client', () => ({ client: () => fakeClient }))
 
-const { UPLOAD_PART_SIZE, resumeUpload, uploadObject, uploadPartSize } = await import('./objects')
+const { UPLOAD_PART_SIZE, putTextObject, resumeUpload, uploadObject, uploadPartSize } = await import('./objects')
 
 function payload(bytes: number): File {
   return new File([new Uint8Array(bytes)], 'payload.bin', { type: 'application/octet-stream' })
@@ -494,5 +494,16 @@ describe('multipart upload resume', () => {
     const huge = 400 * 1024 ** 3
     expect(Math.ceil(huge / uploadPartSize(huge))).toBeLessThanOrEqual(10_000)
     expect(uploadPartSize(huge) % (1024 * 1024)).toBe(0)
+  })
+})
+
+describe('text writes', () => {
+  it('names the version a text replaces, or that its name must be free', async () => {
+    sent.length = 0
+    respond = async () => ({ VersionId: 'v2', ETag: '"e2"' })
+    for (const base of ['e1', null, undefined]) {
+      expect(await putTextObject('bucket', 'a.ipynb', '{}', 'text/plain', null, undefined, base)).toEqual({ versionId: 'v2', etag: 'e2' })
+    }
+    expect(of(PutObjectCommand).map(({ input }) => [input.IfMatch, input.IfNoneMatch])).toEqual([['"e1"', undefined], [undefined, '*'], [undefined, undefined]])
   })
 })
