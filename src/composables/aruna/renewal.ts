@@ -117,7 +117,7 @@ function adopt(event: StorageEvent) {
   // Another tab signed this account out: what is stored now holds here too, nothing or a later sign-in.
   if (event.key === signedOutKey(key) && event.newValue === claims.sub) {
     setAuthToken(readStored(key))
-    if (tokenClaims(authToken.value)?.sub !== claims.sub) accountChanges.value++
+    if (!authToken.value) accountChanges.value++
     void refresh()
   }
 }

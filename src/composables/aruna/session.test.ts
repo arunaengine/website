@@ -40,6 +40,8 @@ const { adoptSession, useAuth } = await import('@/composables/useAuth')
 let storage: Record<string, string>
 
 beforeEach(() => {
+  // A sign-in without a named account, so no test inherits the account of the one before.
+  setAuthToken('ANY')
   vi.mocked(apiRequest).mockReset()
   vi.mocked(nodeStatus).mockReset().mockRejectedValue(new Error('No desktop shell.'))
   storage = memoryStorage({
@@ -139,8 +141,9 @@ describe('token restore', () => {
 })
 
 describe('a tab whose account ended', () => {
+  const KEY = `aruna.authToken:REALM-A@${A}`
   const jwt = (sub: string, iat = 1) => `x.${btoa(JSON.stringify({ sub, iat, exp: 4_000_000_000 }))}.x`
-  const ada = jwt('ada')
+  const [ada, bob] = [jwt('ada'), jwt('bob')]
   const notes = () => written.filter(([key]) => key.endsWith(':signed-out')).map(([, account]) => account)
 
   function refuse(status: number) {
@@ -156,6 +159,52 @@ describe('a tab whose account ended', () => {
     state.realmInfo.value = { realm_id: 'REALM-A' } as never
     setAuthToken(ada)
     written.length = 0
+  })
+
+  it('takes up no stored token after its own sign-out until somebody signs in', async () => {
+    storage[KEY] = bob
+    await useAuth().signOut()
+    expect(state.authToken.value).toBe('')
+    storage[KEY] = jwt('ada', 2)
+    await refresh()
+    expect(state.authToken.value).toBe('')
+    expect(storage[KEY]).toBe(jwt('ada', 2))
+
+    setAuthToken(ada)
+    refuse(401)
+    await refresh()
+    storage[KEY] = jwt('ada', 2)
+    serveRealm('REALM-A')
+    await refresh()
+    expect(state.authToken.value).toBe(jwt('ada', 2))
+  })
+
+  it('takes up only a token of the same account after the realm refused its own', async () => {
+    storage[KEY] = bob
+    refuse(401)
+    await refresh()
+    expect(state.authToken.value).toBe('')
+    serveRealm('REALM-A')
+    await refresh()
+    expect(state.authToken.value).toBe('')
+    expect(storage[KEY]).toBe(bob)
+  })
+
+  it('closes the open page when another account signs in after it, not for the same one', () => {
+    const before = state.accountChanges.value
+    setAuthToken('')
+    setAuthToken(jwt('ada', 2))
+    expect(state.accountChanges.value).toBe(before)
+    setAuthToken('')
+    setAuthToken(bob)
+    expect(state.accountChanges.value).toBe(before + 1)
+  })
+
+  it('takes up the token stored for a base that the person changed to', async () => {
+    storage[`aruna.authToken:REALM-A@${B}`] = bob
+    setApiBaseUrl(`${B}/api/v1`)
+    await refresh()
+    expect(state.authToken.value).toBe(bob)
   })
 
   it('tells the other tabs of a sign-out, not of a sign-in that failed', async () => {
