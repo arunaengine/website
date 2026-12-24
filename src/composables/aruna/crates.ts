@@ -10,6 +10,7 @@ import {
   crateGenerations,
   crateLoads,
   cratePending,
+  crateRevisions,
   fullCrates,
   profileCrateLoads,
   profileCrateParses,
@@ -117,6 +118,7 @@ export async function fetchAndCacheCrate(documentId: string, groupId?: string): 
         // flight; the caller still gets the value it asked for, but a graph
         // superseded by a write never re-enters the shared cache.
         if ((crateGenerations.get(documentId) ?? 0) === generation) {
+          crateRevisions.set(documentId, response.revision)
           // An unchanged crate keeps its copy, so a repeated read starts nothing on a page over.
           if (JSON.stringify(toRaw(fullCrates.value[documentId])) !== JSON.stringify(resolved)) {
             fullCrates.value = { ...fullCrates.value, [documentId]: resolved }

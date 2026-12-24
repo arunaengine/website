@@ -10,6 +10,7 @@ import * as Utils from '@/lib/utils'
 const replaceMetadataRoCrate = vi.fn()
 const copyToClipboard = vi.fn(async () => {})
 const downloadCrateJson = vi.fn()
+const crateRevisions = new Map<string, string>()
 const profiles = ref([{ profileUri: 'https://w3id.org/aruna/profile/known', graphIri: '' }])
 
 const Empty = defineComponent(() => () => null)
@@ -29,6 +30,7 @@ const CrateImportExport = compileClientComponent(new URL('./CrateImportExport.vu
   '@/components/ui/Textarea.vue': moduleDefault(TextareaStub),
   '@/components/ui/Spinner.vue': moduleDefault(Empty),
   '@/composables/useAruna': { useAruna: () => ({ profiles, saving: ref(false), replaceMetadataRoCrate }) },
+  '@/composables/aruna/state': { crateRevisions },
   '@/lib/api': { ApiError },
   '@/lib/dataEntities': { crateGraph },
   '@/lib/crateImport': { analyzeCrateJson, downloadCrateJson },
@@ -62,6 +64,7 @@ async function paste(root: HostNode, text: string) {
 
 beforeEach(() => {
   vi.clearAllMocks()
+  crateRevisions.clear()
   // The host tree cannot scroll, so the frame that scrolls the panel into view never runs.
   vi.stubGlobal('requestAnimationFrame', () => 0)
   vi.stubGlobal('window', { setTimeout: () => 1, clearTimeout: () => {} })
@@ -125,6 +128,20 @@ describe('importing RO-Crate metadata', () => {
     await click(button(root, 'Replace metadata'))
     expect(content(root)).toContain('You need write permission in the owning group.')
     expect(content(root)).toContain('pasted JSON: Reef survey')
+    app.unmount()
+  })
+
+  it('replaces only the revision this page has read and says when the dataset changed since', async () => {
+    crateRevisions.set('doc-1', '01JABCDEFGHJKMNPQRSTVWXYZ0')
+    replaceMetadataRoCrate.mockRejectedValue(new ApiError(412, 'the document changed since revision 1; it is now at 2'))
+    const { root, section, imported, app } = await shown()
+    section.value?.openImport()
+    await flush()
+    await paste(root, JSON.stringify(CRATE))
+    await click(button(root, 'Replace metadata'))
+    expect(replaceMetadataRoCrate).toHaveBeenCalledWith('doc-1', { rocrate: CRATE, expected_revision: '01JABCDEFGHJKMNPQRSTVWXYZ0' })
+    expect(content(root)).toContain('The dataset changed since this page read it. Nothing was replaced.')
+    expect(imported).not.toHaveBeenCalled()
     app.unmount()
   })
 

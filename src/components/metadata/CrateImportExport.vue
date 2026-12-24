@@ -17,6 +17,7 @@ import {
 } from '@lucide/vue'
 import Spinner from '@/components/ui/Spinner.vue'
 import { useAruna } from '@/composables/useAruna'
+import { crateRevisions } from '@/composables/aruna/state'
 import { ApiError, type MetadataDocumentSummary } from '@/lib/api'
 import { crateGraph } from '@/lib/dataEntities'
 import { analyzeCrateJson, downloadCrateJson, type CrateImportPreview } from '@/lib/crateImport'
@@ -133,13 +134,15 @@ async function confirmImport() {
   importError.value = ''
   try {
     // `public` omitted keeps the document's current visibility.
-    const summary = await replaceMetadataRoCrate(props.documentId, { rocrate: pending.crate })
+    const revision = crateRevisions.get(props.documentId)
+    const summary = await replaceMetadataRoCrate(props.documentId, { rocrate: pending.crate, ...(revision ? { expected_revision: revision } : {}) })
     importedSummary.value = { rootName: pending.rootName, entityCount: pending.entityCount }
     pendingImport.value = null
     pasteText.value = ''
     emit('imported', summary)
   } catch (err) {
     if (err instanceof ApiError && err.status === 403) importError.value = 'You need write permission in the owning group.'
+    else if (err instanceof ApiError && err.status === 412) importError.value = 'The dataset changed since this page read it. Nothing was replaced. Reload the page and import again.'
     else importError.value = errorMessage(err)
   } finally {
     importing.value = false

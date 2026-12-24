@@ -18,7 +18,8 @@ vi.mock('@/lib/profiles/rocrate', () => ({
   parseProfileCrateForControls: async () => ({ name: 'Lab', entityRules: [], datasetPropertyRules: [] }),
 }))
 
-const { loadProfileCrate } = await import('./crates')
+const { loadProfileCrate, loadRoCrate } = await import('./crates')
+const { crateRevisions } = await import('./state')
 
 beforeEach(() => {
   mocks.apiRequest.mockReset().mockResolvedValue({ rocrate: { '@graph': [] } })
@@ -36,5 +37,15 @@ describe('loadProfileCrate', () => {
     await loadProfileCrate('doc-public')
 
     expect(mocks.fetchUrlText).toHaveBeenCalledWith('https://node-2.example/profiles/lab/shapes.ttl', {})
+  })
+})
+
+describe('loadRoCrate', () => {
+  it('keeps the revision of the crate it caches', async () => {
+    mocks.apiRequest.mockResolvedValueOnce({ rocrate: { '@graph': [] }, revision: 'first' }).mockResolvedValueOnce({ rocrate: { '@graph': [] }, revision: 'second' })
+    await loadRoCrate('doc-revised')
+    expect(crateRevisions.get('doc-revised')).toBe('first')
+    await loadRoCrate('doc-revised', { force: true })
+    expect(crateRevisions.get('doc-revised')).toBe('second')
   })
 })
