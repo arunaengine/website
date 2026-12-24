@@ -160,6 +160,10 @@ export function parseAddress(url: string): { bucket: string; key: string; versio
   }
 }
 
+/** Whether a value names this pick, in the short form a pick writes or the full one of a run. */
+const namesPin = (value: unknown, pin: PinnedInput) =>
+  [`s3://${pin.bucket}/${pin.key}`, addressOf(pin, null), addressOf(pin, pin.source_node_id ?? null)].some((address) => address === value)
+
 /** A folder pick: no version, and a key that names the bucket root or ends in `/`. */
 const isFolder = (pin: PinnedInput) => !pin.version_id && (!pin.key || pin.key.endsWith('/'))
 
@@ -215,8 +219,21 @@ export function useWorkflowLaunch(options: LaunchOptions) {
   const unchecked = ref<string[]>([])
 
   const values = ref<Record<string, unknown>>({})
-  /** The exact object versions of path fields, by the pointer of their field. */
-  const bindings = ref<Record<string, PinnedInput | PinnedInput[]>>({})
+  const picked = ref<Record<string, PinnedInput | PinnedInput[]>>({})
+  /**
+   * The exact object versions of path fields, by the pointer of their field. A record of a list is
+   * edited as text, so a pick inside one counts only while the record names it.
+   */
+  const bindings = computed<Record<string, PinnedInput | PinnedInput[]>>({
+    get: () => Object.fromEntries(Object.entries(picked.value).filter(([pointer, pins]) => {
+      if (!/\/\d+\//.test(pointer)) return true
+      const value = valueAt(values.value, pointer)
+      const named = [value].flat()
+      const wanted = Array.isArray(value) ? [pins].flat() : [pins].flat().slice(0, 1)
+      return named.length === wanted.length && wanted.every((pin, index) => namesPin(named[index], pin))
+    })),
+    set: (next) => (picked.value = next),
+  })
   const output = ref<OutputTarget>({ bucket: '', prefix: '', nodeId: null })
   const outputChosen = ref(false)
   const crate = ref(true)
@@ -549,6 +566,16 @@ export function useWorkflowLaunch(options: LaunchOptions) {
   }
 
   function setField(pointer: string, value: unknown) {
+    const list = pointer.slice(0, pointer.lastIndexOf('/'))
+    if (value === undefined && Array.isArray(valueAt(values.value, list))) {
+      // The picks of a removed row go with it, and the rows behind it take theirs along.
+      const removed = Number(pointer.slice(list.length + 1))
+      picked.value = Object.fromEntries(Object.entries(picked.value).flatMap(([key, pins]) => {
+        const row = key.startsWith(`${list}/`) ? parseInt(key.slice(list.length + 1), 10) : -1
+        if (row === removed) return []
+        return [[row > removed ? key.replace(`${list}/${row}`, `${list}/${row - 1}`) : key, pins]]
+      }))
+    }
     values.value = setValue(values.value, pointer, value) as Record<string, unknown>
   }
 
