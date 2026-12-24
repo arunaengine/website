@@ -490,6 +490,19 @@ describe('live issues', () => {
       .toContainEqual(expect.objectContaining({ '@id': 's3://bucket/one.csv', version: 3 }))
   })
 
+  it('keeps the version of a linked dataset when the profile asks the root for a number', () => {
+    const part = addFilePart(seeded(), { id: 's3://bucket/one/', name: 'one' })
+    const versioned = addValue(part, 's3://bucket/one/', 'version', { kind: 'text', value: '3.9' })
+    const draft = {
+      ...versioned,
+      entities: versioned.entities.map((entity) => (entity.id === 's3://bucket/one/' ? { ...entity, types: ['Dataset'] } : entity)),
+    }
+    const root = shape('Dataset', [propertyRule({ valueName: 'version', kind: 'number' })])
+
+    expect(toRoCrate(alignValueKinds(draft, vocab, expectation({ root, shapes: { Dataset: root } })))['@graph'])
+      .toContainEqual(expect.objectContaining({ '@id': 's3://bucket/one/', version: '3.9' }))
+  })
+
   it('names an empty row by the rule that asked for it', () => {
     // One message per missing value: the rule says it better than the row does.
     const profile = expectation({

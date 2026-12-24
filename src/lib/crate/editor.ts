@@ -859,8 +859,10 @@ export function alignValueKinds(
   let changed = false
   const entities = draft.entities.map((entity) => {
     const shape = profileShape(draft, entity, profile, parts)
-    // A linked file has no shape here, yet the node checks it by the rules of its type.
-    const typed = entity.types.flatMap((type) => profile?.shapes[typeLabel(vocabTypeUri(type))] ?? [])
+    // A linked file has no shape here, yet the node checks it by the rules of its type; those of a
+    // Dataset are meant for the root.
+    const typed = entity.types.filter((type) => typeLabel(type) !== 'Dataset')
+      .flatMap((type) => profile?.shapes[typeLabel(vocabTypeUri(type))] ?? [])
     let touched = false
     const properties = { ...entity.properties }
     for (const [property, list] of Object.entries(properties)) {
