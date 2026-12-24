@@ -447,8 +447,8 @@ describe('loading a Python script with inline dependencies', () => {
       // stays in the script, replaces them and opens the network too.
       for (const [name, content, chosen] of [
         ['plain.py', 'import pandas\n', ['pandas']],
-        ['old.py', stored.replace('>=3.13', '==3.12.*'), []],
-        ['empty.py', '# /// script\n# dependencies = []\n# ///\nprint(1)\n', []],
+        ['old.py', stored.replace('[\n', '[\n#   # data analysis\n').replace('>=3.13', '==3.12.*'), []],
+        ['empty.py', '# /// script\n# dependencies = [\n#   # "pandas",\n# ]\n# ///\nprint(1)\n', []],
       ] as const) {
         getObjectText.mockResolvedValueOnce(content)
         store.script.value = runtimeById('python-uv').template

@@ -150,9 +150,10 @@ export function hasInlineBlock(script: string): boolean {
   return /^# \/\/\/ script$/m.test(script)
 }
 
-/** Whether that block names at least one package. */
+/** Whether that block names at least one package; entries that are commented out do not count. */
 export function hasInlinePackages(script: string): boolean {
-  return hasInlineBlock(script) && /^#\s*dependencies\s*=\s*\[[\s#]*["']/m.test(script)
+  const block = script.match(/^# \/\/\/ script$[\s\S]*?^# \/\/\/$/m)?.[0].replace(/^# ?/gm, '') ?? ''
+  return /^dependencies\s*=\s*\[(?:\s|#.*\n)*["']/m.test(block)
 }
 
 // Reverses the injection: strips a portal-shaped leading metadata block and
