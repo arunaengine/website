@@ -64,7 +64,7 @@ const getDeleteImpact = vi.fn(async (..._args: unknown[]): Promise<unknown> => {
 })
 // An ordinary bucket answers 404.
 const getBucketDistribution = vi.fn(async (..._args: unknown[]): Promise<unknown> => {
-  throw Object.assign(new Error('not found'), { status: 404 })
+  throw new ApiError(404, 'not found')
 })
 const backlinkPreflight = ref<BacklinkPreflightResponse | null>(null)
 const sessionEpoch = ref(1)
@@ -249,7 +249,7 @@ function dialogModules(overrides: Record<string, unknown> = {}) {
   '@/components/groups/bucketRemoval': { removeBucket },
   '@/composables/s3/endpoints': { nodeApiBase: (id: string) => `https://${id}.test/api/v1` },
   '@/composables/useAruna': {
-    isUnsupportedEndpoint: (err: { status?: number }) => err?.status === 404,
+    isUnsupportedEndpoint: (err: { status?: number }) => [404, 405, 501].includes(err?.status ?? 0),
     useAruna: () => ({ apiBaseUrl: ref('https://node.test/api/v1'), authToken: ref('token'), sessionEpoch }),
   },
   '@/lib/connectivity': { OFFLINE_WRITE_HINT: 'offline', useConnectivity: () => ({ writesDisabled: offline }) },
@@ -849,7 +849,8 @@ describe('delete dialog', () => {
     expect(content(spread.root)).toContain('This bucket is set up for several nodes. Delete it in the bucket settings.')
     expect(spread.completed).toEqual([expect.objectContaining({ committed: [] })])
 
-    getBucketDistribution.mockRejectedValueOnce(new ApiError(503, 'The node is busy.'))
+    // Only a 404 says that the bucket belongs to one node.
+    getBucketDistribution.mockRejectedValueOnce(new ApiError(501, 'The node is busy.'))
     const unknown = await confirmEmpty()
     expect(deleteBucket).not.toHaveBeenCalled()
     expect(content(unknown.root)).toContain('The node is busy.')

@@ -631,7 +631,7 @@ async function runOption(current: DeleteRequest, option: DeletionOption): Promis
       const asked = requestId
       const shared = await getBucketDistribution(current.bucket, apiClient() ?? {}).then(
         () => true,
-        (cause: unknown) => (isUnsupportedEndpoint(cause) ? false : Promise.reject(cause)),
+        (cause: unknown) => (cause instanceof ApiError && cause.status === 404 ? false : Promise.reject(cause)),
       )
       if (asked !== requestId) return []
       if (shared) throw new Error('This bucket is set up for several nodes. Delete it in the bucket settings.')
