@@ -138,8 +138,8 @@ const syncNow = () =>
     ]),
   )
 
-/** A failed file is retried by sweeping its folder again. */
-const retry = (transfer: DeviceTransfer) => run(async () => transfer.folder_id && sync(transfer.folder_id))
+/** A sweep leaves an upload alone that used up its tries, so a failed file also needs the sync of the device. */
+const retry = (transfer: DeviceTransfer) => run(() => Promise.all([runSync(), transfer.folder_id && sync(transfer.folder_id)]))
 
 function moved(transfer: DeviceTransfer): string {
   const percent = transferPercent(transfer)
