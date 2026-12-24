@@ -1262,6 +1262,8 @@ describe('run page', () => {
 
   it('keeps the script and the package list of an older Deno run where they are while nothing changed', async () => {
     const [script, config] = ['script.ts', 'deno.json'].map((file) => ({ name: file, path: `/work/${file}`, url: `arn:aruna:realm:node-id:s3/results/.aruna/scripts/old/${file}@01K8W1B3D5F7H9KMQ1S3V5X7Z1`, type: 'FILE' }))
+    // The package check asks the npm registry; no test does.
+    const registry = vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('offline'))
     s3.getObjectText.mockResolvedValueOnce('console.log(1)\n').mockResolvedValueOnce('{"imports":{"ms":"npm:ms@2.1.3"}}')
     getTask.mockResolvedValueOnce({
       id: 'old', name: 'Deno',
@@ -1282,6 +1284,7 @@ describe('run page', () => {
     const [submitted] = createTask.mock.calls.at(-1) as unknown as [Tes.TesTask]
     expect(submitted.inputs?.map((entry) => entry.url)).toEqual([script!.url, config!.url])
     mounted.app.unmount()
+    registry.mockRestore()
   })
 
   it('sends a local run to this device with the local target', async () => {
