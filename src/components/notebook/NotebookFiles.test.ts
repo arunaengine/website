@@ -65,7 +65,7 @@ async function render(options: { live?: boolean; running?: boolean; starting?: b
   // The bucket and node each reference listing was set up for.
   const referencesAsked: unknown[][] = []
   const s3 = {
-    listObjects: vi.fn().mockResolvedValue({ objects: [] }),
+    listObjects: vi.fn().mockResolvedValue({ objects: [], folders: [] }),
     downloadUrl: vi.fn().mockResolvedValue('https://s3.example/get'),
     listObjectsRecursive: vi.fn(),
     createFolder: vi.fn().mockResolvedValue(undefined),
@@ -739,6 +739,46 @@ describe('kernel file tree', () => {
     expect(s3.copyObject).toHaveBeenCalledWith({ bucket: 'workspace', key: 'data/sub/a.csv' }, 'workspace', 'data/sub/b.csv')
     expect(s3.deleteObject).toHaveBeenCalledWith('workspace', 'data/sub/a.csv')
     expect(content(root)).toContain('Renamed a.csv to b.csv.')
+    app.unmount()
+  })
+
+  it.each([
+    ['file', { objects: [{ key: 'data/sub/b.csv', name: 'b.csv' }], folders: [] }],
+    ['folder', { objects: [{ key: 'data/sub/b.csv/x', name: 'b.csv/x' }], folders: [] }],
+  ])('does not rename a file onto a %s that is there', async (kind, there) => {
+    const { root, app, s3 } = await render()
+    s3.listObjects.mockImplementation(async (_bucket: string, folder: string, _token: unknown, _node: unknown, options: { nameStart: string }) =>
+      folder === 'data/sub/' && options.nameStart === (kind === 'file' ? 'b.csv' : 'b.csv/') ? there : { objects: [], folders: [] })
+    await expand(root, 'data')
+    await expand(root, 'sub')
+    await click(await rowItem(root, 'a.csv', 'Rename'))
+    const field = element(root, (node) => node.props['aria-label'] === 'New name')
+    await typeValue(field, 'b.csv')
+    await pressEnter(field)
+    expect(s3.copyObject).not.toHaveBeenCalled()
+    expect(s3.deleteObject).not.toHaveBeenCalled()
+    expect(content(root)).toContain('b.csv is there already.')
+    expect(content(root)).not.toContain('Renamed')
+    app.unmount()
+  })
+
+  it('does not move or upload over a file that is there', async () => {
+    const { root, app, s3 } = await render()
+    await expand(root, 'data')
+    await expand(root, 'sub')
+    s3.listObjects.mockImplementation(async (_bucket: string, folder: string, _token: unknown, _node: unknown, options: { nameStart: string }) =>
+      ({ objects: options.nameStart === 'a.csv' ? [{ key: `${folder}a.csv`, name: 'a.csv' }] : [], folders: [] }))
+    const move = dragEvent()
+    await (row(root, 'data/sub/a.csv').props.onDragstart as Handler)(move)
+    await (row(root, 'data/other').props.onDrop as Handler)(move)
+    await settle()
+    expect(s3.copyObject).not.toHaveBeenCalled()
+    expect(content(root)).toContain('a.csv is there already.')
+    const event = dragEvent([new File(['a'], 'x.txt'), new File(['b'], 'a.csv')])
+    await (row(root, 'data/other').props.onDrop as Handler)(event)
+    await settle()
+    expect(s3.uploadObject.mock.calls.map((call) => call[1])).toEqual(['data/other/x.txt'])
+    expect(content(root)).toContain('Uploaded 1 of 2 files to data/other/.')
     app.unmount()
   })
 

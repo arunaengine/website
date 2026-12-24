@@ -608,6 +608,13 @@ async function folderKeys(row: TreeRow, verb: string): Promise<string[] | null> 
   }
 }
 
+/** Whether the bucket holds a file or a folder of this name already. */
+async function nameTaken(folder: string, name: string): Promise<boolean> {
+  const first = (nameStart: string) => s3.listObjects(bucket.value, prefixOf(folder), undefined, undefined, { nameStart, maxKeys: 1 })
+  const [file, inside] = await Promise.all([first(name), first(`${name}/`)])
+  return file.objects.some((object) => object.name === name) || inside.objects.length + inside.folders.length > 0
+}
+
 /** Moves a data/ file or folder to `dest`: every key is copied first, then the old keys go. */
 async function relocate(source: TreeRow, dest: string, done: string): Promise<boolean> {
   if (!inData(source.path) || !inData(dest) || dest === source.path || busy.value) return false
@@ -618,6 +625,9 @@ async function relocate(source: TreeRow, dest: string, done: string): Promise<bo
       ? `Renaming ${source.name}…`
       : `Moving ${source.name} to ${shortPath(parentPath(dest) ?? '')}/…`
   try {
+    const name = dest.split('/').pop() ?? dest
+    if (await nameTaken(parentPath(dest) ?? '', name)) throw new Error(`${name} is there already.`)
+    if (!active()) return false
     const keys = source.kind === 'dir' ? await folderKeys(source, 'Move') : [keyOf(source.path)]
     if (!keys) return false
     if (!keys.length) {
@@ -685,6 +695,8 @@ async function upload(folder: string, list: File[]) {
   try {
     for (const file of list) {
       note.value = `Uploading ${done + 1} of ${countFiles(list.length)} to ${shortPath(folder)}/…`
+      if (await nameTaken(folder, file.name)) throw new Error(`${file.name} is there already.`)
+      if (!active()) return
       await s3.uploadObject(bucket.value, keyOf(joinPath(folder, file.name)), file).promise
       if (!active()) return
       done += 1
