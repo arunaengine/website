@@ -60,6 +60,7 @@ import {
   dependenciesFromDenoConfig,
   dependencyError as dependencyRefusal,
   extractInlineDependencies,
+  hasInlineBlock,
   inlineDependencies,
   type DependencyVerificationResult,
 } from '@/lib/quickDependencies'
@@ -874,7 +875,10 @@ function createStore(deps: CustomRunDeps) {
       // Only a package list the portal would write the same way goes back into the field.
       const extracted = extractInlineDependencies(content)
       const own = extracted.dependencies.length > 0 && inlineDependencies(extracted.script, extracted.dependencies) === content
-      if (own && executorMode.value === 'runtime' && runtimeId.value === 'python-uv') {
+      const python = executorMode.value === 'runtime' && runtimeId.value === 'python-uv'
+      // Another list stays in the script and counts instead of the packages chosen before.
+      if (python && !own && hasInlineBlock(content)) dependencies.value = []
+      if (python && own) {
         script.value = extracted.script
         dependencies.value = extracted.dependencies
         dependencyVerification.value = {}
@@ -941,6 +945,9 @@ function createStore(deps: CustomRunDeps) {
     runResources({ cpuCores: cpuCores.value, ramGb: inGb(ramGb.value), diskGb: inGb(diskGb.value) }),
   )
 
+  const needsNetwork = computed(
+    () => dependencies.value.length > 0 || (executorMode.value === 'runtime' && runtimeId.value === 'python-uv' && hasInlineBlock(script.value)),
+  )
   const task = computed<TesTask>(() =>
     buildRunTask({
       name: name.value,
@@ -956,7 +963,7 @@ function createStore(deps: CustomRunDeps) {
       outputs: outputs.value,
       resources: resources.value,
       executorConstraint: executorConstraint.value,
-      networkOpen: dependencies.value.length > 0,
+      networkOpen: needsNetwork.value,
       placementLabels: runTarget.local.value ? {} : placementLabels.value,
     }),
   )

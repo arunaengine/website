@@ -443,14 +443,20 @@ describe('loading a Python script with inline dependencies', () => {
       expect(store.reuseSelectedScript.value).toBe(true)
       expect(store.task.value.tags?.[TES_NETWORK_TAG]).toBe('open')
 
-      // A list the portal would write differently stays in the script, and the chosen packages stay.
-      for (const [name, content] of [['old.py', stored.replace('>=3.13', '==3.12.*')], ['plain.py', 'import pandas\n']]) {
+      // A script without a list keeps the chosen packages. A list the portal would write differently
+      // stays in the script, replaces them and opens the network too.
+      for (const [name, content, chosen] of [
+        ['plain.py', 'import pandas\n', ['pandas']],
+        ['old.py', stored.replace('>=3.13', '==3.12.*'), []],
+      ] as const) {
         getObjectText.mockResolvedValueOnce(content)
         store.script.value = runtimeById('python-uv').template
         store.onScriptPick({ bucket: 'demo', key: `tools/${name}`, name, nodeId: 'node-2' })
         await vi.waitFor(() => expect(store.selectedScript.value?.key).toBe(`tools/${name}`))
         expect(store.script.value).toBe(content)
-        expect(store.dependencies.value).toEqual(['pandas'])
+        expect(store.dependencies.value).toEqual(chosen)
+        expect(store.stagedScript.value.match(/\/\/\/ script/g)).toHaveLength(1)
+        expect(store.task.value.tags?.[TES_NETWORK_TAG]).toBe('open')
       }
 
       // Another script of the same language keeps the packages that were chosen for it.
