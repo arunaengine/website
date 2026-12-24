@@ -81,6 +81,8 @@ const WORKING_COPY_PREFIX = 'aruna.notebook.'
 export interface WorkingCopy {
   text: string
   changed_at_ms: number
+  /** The stored version the edits began from; null when nothing was stored. */
+  base_version?: string | null
 }
 
 export function workingCopyKey(scope: string, bucket: string, key: string): string {
@@ -101,15 +103,15 @@ export function readWorkingCopy(scope: string, bucket: string, key: string): Wor
     if (!raw) return null
     const parsed = JSON.parse(raw) as WorkingCopy
     if (typeof parsed?.text !== 'string') return null
-    return { text: parsed.text, changed_at_ms: Number(parsed.changed_at_ms) || 0 }
+    return { text: parsed.text, changed_at_ms: Number(parsed.changed_at_ms) || 0, base_version: parsed.base_version }
   } catch {
     return null
   }
 }
 
-export function writeWorkingCopy(scope: string, bucket: string, key: string, text: string, nowMs: number): void {
+export function writeWorkingCopy(scope: string, bucket: string, key: string, text: string, nowMs: number, version?: string | null): void {
   try {
-    const copy: WorkingCopy = { text, changed_at_ms: nowMs }
+    const copy: WorkingCopy = { text, changed_at_ms: nowMs, base_version: version }
     store()?.setItem(workingCopyKey(scope, bucket, key), JSON.stringify(copy))
   } catch {
     // A full or blocked store only costs the unsaved copy, never the notebook.

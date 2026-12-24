@@ -4,7 +4,7 @@ import { ApiError } from '@/lib/api'
 import type { SessionEvent } from '@/lib/notebook/session'
 
 const s3 = vi.hoisted(() => ({
-  getObjectText: vi.fn(), putTextObject: vi.fn(), activateContext: vi.fn(),
+  getObjectText: vi.fn(), putTextObject: vi.fn(), headObject: vi.fn().mockRejectedValue({ name: 'NotFound' }), activateContext: vi.fn(),
   referenceForContext: (nodeId: string, groupId: string) => ({ nodeId, groupId, accessKeyId: 'temporary' }),
 }))
 vi.mock('@/composables/useS3', () => ({ useS3: () => s3 }))
@@ -106,6 +106,7 @@ beforeEach(() => {
   ]) {
     mock.mockReset()
   }
+  s3.putTextObject.mockResolvedValue({ versionId: null })
   session.openSessionStream.mockImplementation((options: { onEvent: (event: SessionEvent) => void }) => {
     session.stream.emit = options.onEvent
     return { close: vi.fn(), lastEventId: () => 0 }

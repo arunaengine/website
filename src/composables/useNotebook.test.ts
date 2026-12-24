@@ -15,7 +15,7 @@ import { memoryStorage } from '@/test/storage'
 
 const { createNotebook } = await import('./useNotebook')
 const { emptyNotebook, serializeNotebook } = await import('@/lib/notebook/nbformat')
-const { readWorkingCopy, workingCopyKey } = await import('@/lib/notebook/document')
+const { readWorkingCopy, workingCopyKey, writeWorkingCopy } = await import('@/lib/notebook/document')
 const copyScope = () => JSON.stringify([apiBaseUrl.value, currentUser.value.id, nodeInfo.value.node.realm_id, nodeInfo.value.node.peer_id])
 
 
@@ -32,8 +32,8 @@ beforeEach(() => {
   vi.useFakeTimers()
   vi.stubGlobal('localStorage', memoryStorage())
   s3.getObjectText.mockReset()
-  s3.putTextObject.mockReset()
-  s3.headObject.mockReset().mockResolvedValue({ lastModified: new Date(1_000) })
+  s3.putTextObject.mockReset().mockResolvedValue({ versionId: null })
+  s3.headObject.mockReset().mockRejectedValue({ name: 'NotFound' })
   metadata.create.mockReset().mockResolvedValue({ document_id: 'snapshot-dataset' })
 })
 
@@ -87,7 +87,7 @@ describe('createNotebook', () => {
     const key = ref('notebooks/a.ipynb')
     const notebook = store(ref('lab-data'), key)
     const loading = notebook.load()
-    await Promise.resolve()
+    await vi.advanceTimersByTimeAsync(0)
     key.value = 'notebooks/b.ipynb'
     await notebook.load()
     finish(serializeNotebook(first))
@@ -191,6 +191,7 @@ describe('createNotebook', () => {
     const cell = notebook.cells.value[0]
     notebook.setSource(cell.id, 'print(2)')
     const saved = notebook.save()
+    await vi.advanceTimersByTimeAsync(0)
     notebook.setSource(cell.id, 'print(3)')
     release()
     await saved
@@ -228,6 +229,7 @@ describe('createNotebook', () => {
     key.value = 'notebooks/b.ipynb'
     notebook.flushCopy()
     await notebook.save()
+    await vi.advanceTimersByTimeAsync(0)
 
     expect(readWorkingCopy(copyScope(), 'lab-data', 'notebooks/b.ipynb')).toBeNull()
     expect(s3.putTextObject).toHaveBeenCalledOnce()
@@ -262,6 +264,76 @@ describe('createNotebook', () => {
     expect(notebook.meta.value?.group_id).toBe('group-1')
     expect(notebook.dirty.value).toBe(false)
     expect(readWorkingCopy(copyScope(), 'lab-data', 'notebooks/counts.ipynb')).toBeNull()
+  })
+
+  function notebookText(source: string) {
+    const stored = emptyNotebook({ version: 1, runtime: 'python-notebook', workspace_bucket: 'lab-data', group_id: 'group-1' })
+    stored.cells[0].source = source
+    return serializeNotebook(stored)
+  }
+
+  it('does not save over a notebook that was saved elsewhere', async () => {
+    s3.getObjectText.mockResolvedValue(notebookText('mine'))
+    s3.headObject.mockResolvedValue({ versionId: 'v1' })
+    s3.putTextObject.mockResolvedValue({ versionId: 'v3' })
+    const notebook = store()
+    await notebook.load()
+    // Another tab saves in the meantime.
+    s3.getObjectText.mockResolvedValue(notebookText('theirs'))
+    s3.headObject.mockResolvedValue({ versionId: 'v2' })
+    notebook.setSource(notebook.cells.value[0].id, 'mine too')
+    await vi.advanceTimersByTimeAsync(2_000)
+    expect(s3.putTextObject).not.toHaveBeenCalled()
+    expect(notebook.saveError.value).toContain('was changed elsewhere')
+    expect(notebook.dirty.value).toBe(true)
+    // Neither a later edit nor leaving the page writes it.
+    notebook.setSource(notebook.cells.value[0].id, 'still mine')
+    await vi.advanceTimersByTimeAsync(2_000)
+    expect(await notebook.flushSave()).toBe(false)
+    expect(s3.putTextObject).not.toHaveBeenCalled()
+    expect(notebook.saveError.value).toContain('was changed elsewhere')
+
+    // The person decides to keep this one; from then on it saves by itself again.
+    expect(await notebook.save(true)).toBe(true)
+    expect(s3.putTextObject.mock.calls[0][2]).toContain('still mine')
+    expect(notebook.conflict.value).toBe(false)
+    expect(notebook.saveError.value).toBeNull()
+    s3.headObject.mockResolvedValue({ versionId: 'v3' })
+    notebook.setSource(notebook.cells.value[0].id, 'more')
+    await vi.advanceTimersByTimeAsync(2_000)
+    expect(s3.putTextObject).toHaveBeenCalledTimes(2)
+  })
+
+  it('does not write an unsaved copy over a notebook that was saved elsewhere', async () => {
+    s3.getObjectText.mockResolvedValue(notebookText('theirs'))
+    s3.headObject.mockResolvedValue({ versionId: 'v2', lastModified: new Date(4_000) })
+    writeWorkingCopy(copyScope(), 'lab-data', 'notebooks/counts.ipynb', notebookText('mine'), 5_000, 'v1')
+    const notebook = store()
+    await notebook.load()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(notebook.cells.value[0].source).toBe('mine')
+    expect(s3.putTextObject).not.toHaveBeenCalled()
+    expect(notebook.saveError.value).toContain('was changed elsewhere')
+    expect(readWorkingCopy(copyScope(), 'lab-data', 'notebooks/counts.ipynb')?.text).toContain('mine')
+  })
+
+  it('knows its own save again that arrived without an answer', async () => {
+    s3.getObjectText.mockResolvedValue(notebookText('stored'))
+    s3.headObject.mockResolvedValue({ versionId: 'v1' })
+    const notebook = store()
+    await notebook.load()
+    s3.putTextObject.mockImplementationOnce(async (_bucket: string, _key: string, text: string) => {
+      s3.getObjectText.mockResolvedValue(text)
+      s3.headObject.mockResolvedValue({ versionId: 'v2' })
+      throw new Error('offline')
+    }).mockResolvedValue({ versionId: 'v3' })
+    notebook.setSource(notebook.cells.value[0].id, 'first')
+    await vi.advanceTimersByTimeAsync(2_000)
+    expect(notebook.saveError.value).toBe('offline')
+    notebook.setSource(notebook.cells.value[0].id, 'second')
+    await vi.advanceTimersByTimeAsync(2_000)
+    expect(s3.putTextObject).toHaveBeenCalledTimes(2)
+    expect(notebook.dirty.value).toBe(false)
   })
 
   it('drops a working copy older than the stored file', async () => {
@@ -311,7 +383,9 @@ describe('createNotebook', () => {
     const cell = notebook.cells.value[0]
     notebook.setSource(cell.id, 'print(2)')
     const saved = notebook.save()
+    await vi.advanceTimersByTimeAsync(0)
     notebook.setSource(cell.id, 'print(3)')
+    s3.headObject.mockResolvedValue({ versionId: 'v1' })
     release()
     await saved
     expect(notebook.dirty.value).toBe(true)
