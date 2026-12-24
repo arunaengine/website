@@ -112,6 +112,34 @@ describe('usePublicAccess', () => {
     expect(deleteGroupRole).toHaveBeenLastCalledWith('g-1', 'r-newer')
   })
 
+  it('changes the role the page shows when another one is named public too', async () => {
+    const named = (role_id: string, ...names: string[]): ApiRole => ({
+      role_id, name: 'public', permissions: Object.fromEntries(names.map((name) => [`${ROOT}/reef/${name}`, 'read'])), public: true,
+    })
+    getGroup.mockResolvedValueOnce(detail([ADMIN, named('r-shown', 'a', 'b'), named('r-twin', 'c')]))
+    const access = usePublicAccess(ref('g-1'))
+    await settle()
+    // The node gives the roles in no fixed order.
+    getGroup.mockResolvedValue(detail([named('r-twin', 'c'), named('r-shown', 'a', 'b'), ADMIN]))
+
+    await access.revoke(null, [{ kind: 'file', bucket: 'reef', key: 'a' }])
+
+    expect(createGroupRole.mock.calls.map(([, role]) => Object.keys(role.permissions))).toEqual([[`${ROOT}/reef/b`]])
+    expect(deleteGroupRole.mock.calls).toEqual([['g-1', 'r-shown']])
+  })
+
+  it('changes nothing when several roles are named public and none is on the page', async () => {
+    const named = (role_id: string): ApiRole => ({ role_id, name: 'public', permissions: { [`${ROOT}/reef/a`]: 'read' }, public: true })
+    getGroup.mockResolvedValueOnce(detail([ADMIN, named('r-old')]))
+    const access = usePublicAccess(ref('g-1'))
+    await settle()
+    getGroup.mockResolvedValue(detail([ADMIN, named('r-1'), named('r-2')]))
+
+    await expect(access.revoke(null, [{ kind: 'file', bucket: 'reef', key: 'a' }])).rejects.toThrow('Nothing was changed')
+    expect(createGroupRole).not.toHaveBeenCalled()
+    expect(deleteGroupRole).not.toHaveBeenCalled()
+  })
+
   it('changes nothing when the current rules cannot be read', async () => {
     getGroup.mockResolvedValueOnce(detail([ADMIN]))
     const access = usePublicAccess(ref('g-1'))

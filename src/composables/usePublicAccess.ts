@@ -82,8 +82,16 @@ export function usePublicAccess(groupId: Ref<string | null | undefined>) {
   async function replaceRole(change: (current?: Record<string, string>) => Record<string, GroupPermissionLevel>) {
     const id = groupId.value
     if (!id) throw new Error('No group is selected.')
+    const shown = role.value?.role_id
     // Another admin may have changed the rules since the page read them.
-    const previous = managedRole((await getGroup(id)).roles)
+    const found = (await getGroup(id)).roles.filter((entry) => managedRole([entry]))
+    // Several roles may have this name, and the node gives them in no fixed order.
+    const previous = found.find((entry) => entry.role_id === shown) ?? found[0]
+    if (found.length > 1 && previous.role_id !== shown) {
+      throw new Error(
+        `This group has several public roles named "${PUBLIC_ROLE_NAME}" now, and none of them is the one this page shows. Nothing was changed. Reload the page and try again.`,
+      )
+    }
     const permissions = change(previous?.permissions)
     if (Object.keys(permissions).length) {
       await createGroupRole(id, {
