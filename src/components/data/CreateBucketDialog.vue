@@ -17,6 +17,7 @@ import DialogFooter from '@/components/ui/DialogFooter.vue'
 import DialogClose from '@/components/ui/DialogClose.vue'
 import BucketCreateResults from '@/components/data/BucketCreateResults.vue'
 import BucketStorageDialog from '@/components/data/BucketStorageDialog.vue'
+import BucketNamePattern from '@/components/storage/BucketNamePattern.vue'
 import { useAruna } from '@/composables/useAruna'
 import { usePortalFeatures } from '@/composables/usePortalFeatures'
 import { useRealmNodes } from '@/composables/useRealmNodes'
@@ -297,7 +298,7 @@ function spreadCreated(outcome: AdmissionResponse) {
                 <span class="block font-medium text-foreground">{{ realmNodes.displayName(entry.nodeId) }}</span>
                 <span v-if="kind !== 'table' && rules.has(entry.nodeId)" class="block text-xs text-muted-foreground">
                   <template v-if="rules.get(entry.nodeId)">
-                    Own S3 bucket <span class="font-mono text-foreground">{{ ownBucket(rules.get(entry.nodeId)!.template) }}</span>
+                    Own S3 bucket <BucketNamePattern :template="ownBucket(rules.get(entry.nodeId)!.template)" />
                     <template v-if="rules.get(entry.nodeId)!.store"> on <span class="whitespace-nowrap">{{ rules.get(entry.nodeId)!.store }}</span></template>
                   </template>
                   <template v-else>Node storage without a rule</template>

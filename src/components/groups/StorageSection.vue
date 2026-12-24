@@ -11,6 +11,7 @@ import Skeleton from '@/components/ui/Skeleton.vue'
 import Spinner from '@/components/ui/Spinner.vue'
 import ActionMenu from '@/components/plugins/ActionMenu.vue'
 import BucketJobLabel from '@/components/storage/BucketJobLabel.vue'
+import BucketNamePattern from '@/components/storage/BucketNamePattern.vue'
 import BucketEditDialog from '@/components/groups/BucketEditDialog.vue'
 import LinkBucketDialog from '@/components/groups/LinkBucketDialog.vue'
 import NewBucketsDialog from '@/components/groups/NewBucketsDialog.vue'
@@ -320,9 +321,9 @@ function place(link: BackendImport): string {
 }
 
 /** Where new buckets go on a storage, and how their files are named. */
-function newBucketsRow(backend: GroupBackendResponse): { where: string; names: string; limit?: string } {
+function newBucketsRow(backend: GroupBackendResponse): { where?: string; template?: string; names: string; limit?: string } {
   const template = routing.value?.bucket_template
-  if (splitsBuckets(backend) && template) return { where: `${template} (one each)`, names: 'same as in Aruna', limit: routing.value?.bucket_limits ? limitsText(routing.value.bucket_limits) : undefined }
+  if (splitsBuckets(backend) && template) return { template, names: 'same as in Aruna', limit: routing.value?.bucket_limits ? limitsText(routing.value.bucket_limits) : undefined }
   const shared = routing.value?.bucket ?? defaultBucket(backend) ?? backend.name
   return { where: splitsBuckets(backend) ? `${shared} (shared)` : shared, names: 'Automatic' }
 }
@@ -536,7 +537,7 @@ const FOOT = 'flex min-h-14 items-center gap-3 border-t border-border-subtle px-
           <IconTile :icon="Package" size="sm" />
           <span class="min-w-0 flex-1">
             <span class="block text-sm font-medium text-foreground">New buckets</span>
-            <span class="flex flex-wrap gap-x-4 type-secondary"><span class="font-mono text-xs leading-[18px] [overflow-wrap:anywhere]">{{ newBucketsRow(backend).where }}</span><span>Upload names: {{ newBucketsRow(backend).names }}</span><span v-if="newBucketsRow(backend).limit">Limit of each: about {{ newBucketsRow(backend).limit }}</span></span>
+            <span class="flex flex-wrap gap-x-4 type-secondary"><span v-if="newBucketsRow(backend).template">Own S3 bucket each: <BucketNamePattern class="text-xs" :template="newBucketsRow(backend).template!" :group="groupName" /></span><span v-else class="font-mono text-xs leading-[18px] [overflow-wrap:anywhere]">{{ newBucketsRow(backend).where }}</span><span>Upload names: {{ newBucketsRow(backend).names }}</span><span v-if="newBucketsRow(backend).limit">Another one opens at about {{ newBucketsRow(backend).limit }}</span></span>
           </span>
           <Button v-if="canAdmin" variant="outline" size="sm" title="Change where new buckets are stored" aria-label="Change where new buckets are stored" @click="newBucketsDialog = true">Change</Button>
         </div>

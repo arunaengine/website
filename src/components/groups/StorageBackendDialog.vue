@@ -19,6 +19,7 @@ import { BACKEND_KINDS, BACKEND_KIND_SCHEMAS, backendSchema, folderProblem, shor
 import type { GroupBackendKind, GroupBackendResponse } from '@/lib/api'
 import { errorMessage } from '@/lib/utils'
 import Notice from '@/components/ui/Notice.vue'
+import BucketNamePattern from '@/components/storage/BucketNamePattern.vue'
 import Spinner from '@/components/ui/Spinner.vue'
 
 const props = defineProps<{
@@ -375,13 +376,13 @@ async function setRemoved(remove: boolean) {
               Could not read where new buckets go on this node, so that stays as it is.
             </p>
             <p v-else-if="ruleCurrent === null" class="text-xs text-muted-foreground">
-              New buckets on this node get their own S3 bucket <span class="font-mono text-foreground">{{ rule }}</span>.
+              New buckets on this node get their own S3 bucket <BucketNamePattern :template="rule!" />.
             </p>
             <label v-else class="flex items-start gap-2 text-xs text-muted-foreground">
               <input type="checkbox" class="mt-0.5 accent-primary" :checked="replaceRule" @change="replaceRule = !replaceRule" />
               <span>
                 Send new buckets on this node to {{ name.trim() || 'this storage' }} instead of {{ ruleCurrent }}, each in its own
-                S3 bucket <span class="font-mono text-foreground">{{ rule }}</span>
+                S3 bucket <BucketNamePattern :template="rule!" />
               </span>
             </label>
           </template>

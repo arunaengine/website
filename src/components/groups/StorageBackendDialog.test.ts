@@ -76,6 +76,7 @@ const SwitchStub = defineComponent({
 
 const StorageBackendDialog = compileClientComponent(new URL('./StorageBackendDialog.vue', import.meta.url), {
   vue: VueRuntime,
+  '@/components/storage/BucketNamePattern.vue': moduleDefault(compileClientComponent(new URL('../storage/BucketNamePattern.vue', import.meta.url), { vue: VueRuntime })),
   '@lucide/vue': icons,
   '@/lib/storage': Storage,
   '@/lib/utils': Utils,
@@ -279,7 +280,7 @@ describe('Storage dialog connection', () => {
       const { root, events } = await mount(null, { prefill: source, nodeId: 'node-2', rule: 'aruna-spire-{bucket}' })
       expect(byId(root, '-name').props.value).toBe('spire')
       expect(byId(root, '-pub-endpoint').props.value).toBe('https://s3.test')
-      expect(content(root)).toContain('aruna-spire-{bucket}')
+      expect(content(root)).toContain('aruna-spire-bucket name')
       expect(save(root).props.disabled).toBe(true)
       await fillKeys(root)
       await submit(root)

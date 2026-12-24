@@ -42,6 +42,7 @@ const nodeList = ref([
 
 const Dialog = compileClientComponent(new URL('./CreateBucketDialog.vue', import.meta.url), {
   vue: VueRuntime,
+  '@/components/storage/BucketNamePattern.vue': moduleDefault(compileClientComponent(new URL('../storage/BucketNamePattern.vue', import.meta.url), { vue: VueRuntime })),
   '@lucide/vue': new Proxy({}, { get: () => defineComponent(() => () => null) }),
   '@/components/ui/Button.vue': moduleDefault(ButtonStub),
   '@/components/ui/Input.vue': moduleDefault(InputStub),
@@ -244,7 +245,7 @@ describe('new bucket dialog', () => {
     expect(content(chosen()!)).toContain('name-two')
     const [one, two] = rows()
     expect(content(one)).toContain('Node storage without a rule')
-    expect(content(two)).toContain('Own S3 bucket aruna-spire-{bucket}')
+    expect(content(two)).toContain('Own S3 bucket aruna-spire-bucket name')
     expect(content(two)).toContain('on de.NBI-spire')
     await typeValue(name(), 'progenomes')
     expect(content(rows()[1])).toContain('aruna-spire-progenomes')

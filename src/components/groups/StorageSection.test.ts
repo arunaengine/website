@@ -67,6 +67,7 @@ const LinkStub = defineComponent({
 
 const StorageSection = compileClientComponent(new URL('./StorageSection.vue', import.meta.url), {
   vue: VueRuntime,
+  '@/components/storage/BucketNamePattern.vue': moduleDefault(compileClientComponent(new URL('../storage/BucketNamePattern.vue', import.meta.url), { vue: VueRuntime })),
   'vue-router': { RouterLink: Slot },
   '@lucide/vue': new Proxy({}, { get: () => Empty }),
   '@/components/ui/EmptyState.vue': moduleDefault(defineComponent({ props: { title: String }, setup: (props) => () => h('p', props.title) })),
@@ -190,7 +191,7 @@ describe('StorageSection', () => {
       warnings: [],
     })
     const own = await mount()
-    expect(content(byTestId(own.root, 'new-buckets-row')[0])).toContain('aruna-spire-{bucket} (one each)')
+    expect(content(byTestId(own.root, 'new-buckets-row')[0])).toContain('Own S3 bucket each: aruna-spire-bucket name')
   })
 
   it('puts new buckets under Aruna storage without a group default', async () => {
