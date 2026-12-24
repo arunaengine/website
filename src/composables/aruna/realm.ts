@@ -14,6 +14,7 @@ import { isDesktop } from '@/lib/desktop'
 import { realmIdText, type RealmDescriptor, type Signed } from '@/lib/federation/descriptor'
 import { colorFor, shortId, truncateLabel } from './format'
 import {
+  assertCurrentSession,
   federationName,
   metadataItems,
   nodeInfo,
@@ -213,7 +214,11 @@ export function getNodeInfo(nodeId: string): Promise<InfoResponse> {
 export async function setRealmQuota(config: RealmQuotaConfig, base: RealmQuotaConfig | null): Promise<RealmQuotaConfig> {
   saving.value = true
   try {
-    const { quota } = await request<RealmInfoResponse>('/system/realm')
+    // The save goes to a management node, and the copy of the connected node may lag behind it.
+    const context = refreshContext()
+    const view = await loadRealmView(context)
+    assertCurrentSession(context.epoch)
+    const { quota } = view?.realm ?? (await request<RealmInfoResponse>('/system/realm'))
     if (!quota) throw new Error('The stored limits could not be read. Nothing was saved.')
     if (JSON.stringify(quota) !== JSON.stringify(base)) {
       if (realmInfo.value) realmInfo.value = { ...realmInfo.value, quota }

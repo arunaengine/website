@@ -164,6 +164,29 @@ describe('saving the quota policy', () => {
     expect(state.saving.value).toBe(false)
   })
 
+  it('compares with the policy of a management node, which the save goes to', async () => {
+    const mgmt = 'https://mgmt.test/api/v1'
+    stored(base)
+    Object.assign(state.realmInfo.value!, { management_urls: [mgmt] })
+    const connected = vi.mocked(apiRequest).getMockImplementation()!
+    vi.mocked(apiRequest).mockImplementation(async (path, options, client) =>
+      client?.baseUrl === mgmt ? { realm_id: REALM_ID, nodes: [{ node_id: 'm', kind: 'management' }], quota: theirs } : connected(path, options, client))
+    await expect(setRealmQuota(edit, base)).rejects.toThrow('The stored limits changed')
+    expect(puts()).toHaveLength(0)
+    expect(state.realmInfo.value?.quota).toEqual(theirs)
+  })
+
+  it('sends nothing when the session ends while the stored policy is read', async () => {
+    stored(base)
+    Object.assign(state.realmInfo.value!, { management_urls: ['https://mgmt.test/api/v1'] })
+    vi.mocked(apiRequest).mockImplementation(async (_path, options) => {
+      state.sessionEpoch.value++
+      return options?.method === 'PUT' ? edit : { realm_id: REALM_ID, nodes: [{ node_id: 'm', kind: 'management' }], quota: base }
+    })
+    await expect(setRealmQuota(edit, base)).rejects.toThrow('The API session changed.')
+    expect(puts()).toHaveLength(0)
+  })
+
   it('sends nothing when the stored policy is not in the answer', async () => {
     stored(undefined)
     await expect(setRealmQuota(edit, base)).rejects.toThrow('could not be read')
