@@ -171,6 +171,10 @@ async function settle() {
   for (let turn = 0; turn < 10; turn += 1) await flush()
 }
 
+/** The node and session of a workspace on the connected node, as the last arguments of a storage call. */
+const SESSION = { nodeId: 'node-1', groupId: 'group', accessKeyId: 'k-null' }
+const HERE = [null, SESSION]
+
 type Handler = (event: unknown) => Promise<void> | void
 /** A click that holds Shift, Ctrl or Cmd. */
 async function clickWith(node: HostNode, keys: Record<string, boolean>) {
@@ -531,7 +535,7 @@ describe('kernel file tree', () => {
     await typeValue(field, 'fresh')
     listScratch.mockClear()
     await pressEnter(field)
-    expect(s3.createFolder).toHaveBeenCalledWith('workspace', 'data/', 'fresh')
+    expect(s3.createFolder).toHaveBeenCalledWith('workspace', 'data/', 'fresh', ...HERE)
     expect(listScratch.mock.calls.map((call) => call[1])).toContain('data')
     app.unmount()
   })
@@ -585,7 +589,7 @@ describe('kernel file tree', () => {
     const field = element(root, (node) => node.props['aria-label'] === 'New folder name')
     await typeValue(field, 'fresh')
     await pressEnter(field)
-    expect(s3.createFolder).toHaveBeenCalledWith('workspace', '', 'fresh')
+    expect(s3.createFolder).toHaveBeenCalledWith('workspace', '', 'fresh', ...HERE)
     await click(await rowItem(root, 'a.csv', 'Copy to bucket'))
     await click(button(root, 'Copy 1 of a.csv to dest'))
     expect(s3.copyObject).toHaveBeenCalledWith({ bucket: 'workspace', key: 'sub/a.csv' }, 'dest', 'out/a.csv')
@@ -638,7 +642,7 @@ describe('kernel file tree', () => {
     expect(() => menuButton(root, 'tmp')).toThrow()
     s3.listObjectsRecursive.mockResolvedValue({ objects: [{ key: 'data/sub/a.csv' }, { key: 'data/sub/deep/b.csv' }], truncated: false })
     await click(await rowItem(root, 'sub', 'Copy to bucket'))
-    expect(s3.listObjectsRecursive).toHaveBeenCalledWith('workspace', 'data/sub/', 500)
+    expect(s3.listObjectsRecursive).toHaveBeenCalledWith('workspace', 'data/sub/', 500, null, { reference: SESSION })
     await click(button(root, 'Copy 2 of sub to dest'))
     expect(s3.copyObject.mock.calls.map((call) => call[2])).toEqual(['out/sub/a.csv', 'out/sub/deep/b.csv'])
     expect(content(root)).toContain('Copied 2 files from sub/ to dest/out/sub/.')
@@ -686,8 +690,8 @@ describe('kernel file tree', () => {
     listScratch.mockClear()
     await (row(root, 'data/other').props.onDrop as Handler)(event)
     await flush()
-    expect(s3.copyObject).toHaveBeenCalledWith({ bucket: 'workspace', key: 'data/sub/a.csv' }, 'workspace', 'data/other/a.csv')
-    expect(s3.deleteObject).toHaveBeenCalledWith('workspace', 'data/sub/a.csv')
+    expect(s3.copyObject).toHaveBeenCalledWith({ bucket: 'workspace', key: 'data/sub/a.csv' }, 'workspace', 'data/other/a.csv', ...HERE)
+    expect(s3.deleteObject).toHaveBeenCalledWith('workspace', 'data/sub/a.csv', ...HERE)
     expect(s3.copyObject.mock.invocationCallOrder[0]).toBeLessThan(s3.deleteObject.mock.invocationCallOrder[0])
     expect(content(root)).toContain('Moved a.csv to data/other/.')
     expect(String(row(root, 'data/other').props.class)).not.toContain('ring-chosen-edge')
@@ -763,8 +767,8 @@ describe('kernel file tree', () => {
     expect(field.props.value).toBe('a.csv')
     await typeValue(field, 'b.csv')
     await pressEnter(field)
-    expect(s3.copyObject).toHaveBeenCalledWith({ bucket: 'workspace', key: 'data/sub/a.csv' }, 'workspace', 'data/sub/b.csv')
-    expect(s3.deleteObject).toHaveBeenCalledWith('workspace', 'data/sub/a.csv')
+    expect(s3.copyObject).toHaveBeenCalledWith({ bucket: 'workspace', key: 'data/sub/a.csv' }, 'workspace', 'data/sub/b.csv', ...HERE)
+    expect(s3.deleteObject).toHaveBeenCalledWith('workspace', 'data/sub/a.csv', ...HERE)
     expect(content(root)).toContain('Renamed a.csv to b.csv.')
     app.unmount()
   })
@@ -809,6 +813,34 @@ describe('kernel file tree', () => {
     app.unmount()
   })
 
+  it('changes the workspace on its own node, whatever session the file dialog left active', async () => {
+    const { root, app, s3 } = await render({ nodeId: 'node-3' })
+    const reference = { nodeId: 'node-3', groupId: 'group', accessKeyId: 'k-node-3' }
+    await expand(root, 'data')
+    await expand(root, 'sub')
+    for (const [name, item, label, typed] of [['data', 'New folder', 'New folder name', 'fresh'], ['a.csv', 'Rename', 'New name', 'b.csv']]) {
+      await click(await rowItem(root, name, item))
+      const field = element(root, (node) => node.props['aria-label'] === label)
+      await typeValue(field, typed)
+      await pressEnter(field)
+      await settle()
+    }
+    await (row(root, 'data/sub').props.onDrop as Handler)(dragEvent([new File(['a'], 'x.txt')]))
+    s3.listObjectsRecursive.mockResolvedValue({ objects: [{ key: 'data/sub/deep/z.csv' }], truncated: false })
+    for (const name of ['a.csv', 'deep']) {
+      await click(await rowItem(root, name, 'Delete'))
+      await click(element(root, (node) => node.tag === 'button' && node.props.variant === 'destructive'))
+      await settle()
+    }
+    expect(s3.createFolder.mock.calls).toEqual([['workspace', 'data/', 'fresh', 'node-3', reference]])
+    expect(s3.copyObject.mock.calls).toEqual([[{ bucket: 'workspace', key: 'data/sub/a.csv' }, 'workspace', 'data/sub/b.csv', 'node-3', reference]])
+    expect(s3.uploadObject.mock.calls.map((call) => call.slice(4))).toEqual([['node-3', reference]])
+    expect(s3.deleteObject.mock.calls.map((call) => call.slice(1))).toEqual([['data/sub/a.csv', 'node-3', reference], ['data/sub/a.csv', 'node-3', reference]])
+    expect(s3.listObjectsRecursive.mock.calls).toEqual([['workspace', 'data/sub/deep/', 500, 'node-3', { reference }]])
+    expect(s3.deletePrefix.mock.calls).toEqual([['workspace', 'data/sub/deep/', 'node-3', reference]])
+    app.unmount()
+  })
+
   it('deletes a data/ entry after the inline confirm', async () => {
     const { root, app, s3 } = await render()
     await expand(root, 'data')
@@ -819,13 +851,13 @@ describe('kernel file tree', () => {
     expect(s3.deleteObject).not.toHaveBeenCalled()
     await click(await rowItem(root, 'a.csv', 'Delete'))
     await click(element(root, (node) => node.tag === 'button' && node.props.variant === 'destructive'))
-    expect(s3.deleteObject).toHaveBeenCalledWith('workspace', 'data/sub/a.csv')
+    expect(s3.deleteObject).toHaveBeenCalledWith('workspace', 'data/sub/a.csv', ...HERE)
     s3.listObjectsRecursive.mockResolvedValue({ objects: [{ key: 'data/sub/a.csv' }], truncated: false })
     await click(await rowItem(root, 'sub', 'Delete'))
     expect(content(root)).toContain('Delete sub/?')
     await click(element(root, (node) => node.tag === 'button' && node.props.variant === 'destructive'))
-    expect(s3.listObjectsRecursive).toHaveBeenCalledWith('workspace', 'data/sub/', 500)
-    expect(s3.deletePrefix).toHaveBeenCalledWith('workspace', 'data/sub/')
+    expect(s3.listObjectsRecursive).toHaveBeenCalledWith('workspace', 'data/sub/', 500, null, { reference: SESSION })
+    expect(s3.deletePrefix).toHaveBeenCalledWith('workspace', 'data/sub/', ...HERE)
     app.unmount()
   })
 
@@ -892,8 +924,8 @@ describe('kernel file selection', () => {
     expect(content(root)).toContain('Delete 2 items?')
     expect(content(root)).toContain('data/other, data/sub/a.csv')
     await click(destructive(root))
-    expect(s3.deletePrefix).toHaveBeenCalledWith('workspace', 'data/other/')
-    expect(s3.deleteObject).toHaveBeenCalledWith('workspace', 'data/sub/a.csv')
+    expect(s3.deletePrefix).toHaveBeenCalledWith('workspace', 'data/other/', ...HERE)
+    expect(s3.deleteObject).toHaveBeenCalledWith('workspace', 'data/sub/a.csv', ...HERE)
     expect(selectedPaths(root)).toEqual([])
     app.unmount()
   })
@@ -925,7 +957,7 @@ describe('kernel file selection', () => {
     await pressKey(row(root, 'data/sub/a.csv'), 'Delete')
     expect(content(root)).toContain('Delete a.csv?')
     await click(destructive(root))
-    expect(s3.deleteObject).toHaveBeenCalledWith('workspace', 'data/sub/a.csv')
+    expect(s3.deleteObject).toHaveBeenCalledWith('workspace', 'data/sub/a.csv', ...HERE)
     await click(row(root, 'out.txt'))
     await pressKey(row(root, 'out.txt'), 'Delete')
     expect(content(root)).not.toContain('Delete out.txt?')

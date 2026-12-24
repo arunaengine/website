@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from 'vitest'
 
 const send = vi.fn()
-vi.mock('./client', () => ({ client: () => ({ send }) }))
+const client = vi.fn((..._place: unknown[]) => ({ send }))
+vi.mock('./client', () => ({ client: (...place: unknown[]) => client(...place) }))
 
 const { listDeletedObjects, listObjects, listObjectVersions } = await import('./objects')
 
@@ -48,6 +49,20 @@ describe('object copy', () => {
     const source = send.mock.calls.at(-1)?.[0].input.CopySource
     expect(source).toBe('reef/raw/a%3FversionId%3Dx%23b%20c.txt')
     expect(source).not.toContain('?')
+  })
+})
+
+describe('folder changes', () => {
+  it('makes and deletes a folder with the session it is given', async () => {
+    const { createFolder, deletePrefix } = await import('./objects')
+    const reference = { nodeId: 'node-3', groupId: 'group', accessKeyId: 'key' }
+    send.mockResolvedValueOnce({}).mockResolvedValueOnce({}).mockResolvedValueOnce({})
+    client.mockClear()
+
+    await createFolder('reef', 'raw/', 'new', 'node-3', reference)
+    await deletePrefix('reef', 'raw/new/', 'node-3', reference)
+
+    expect(client.mock.calls).toEqual([['node-3', reference], ['node-3', reference]])
   })
 })
 

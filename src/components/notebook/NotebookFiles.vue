@@ -201,6 +201,12 @@ watch([notebook.generation, session.jobId, dataFolder], () => {
 
 defineExpose({ refresh: () => refreshTree() })
 
+/** The node and session of the workspace; the file dialog may have left another one active. */
+async function workspace() {
+  const node = notebook.nodeId.value
+  return [node, await s3.referenceForNode(node, notebook.meta.value?.group_id ?? '')] as const
+}
+
 /** Reads the shown folders again, and which keys are only linked. */
 function refreshTree(folder?: string) {
   files.refresh(folder)
@@ -570,7 +576,7 @@ async function commitFolder() {
   if (folder === null || !validName(name)) return
   const active = current()
   try {
-    await s3.createFolder(bucket.value, prefixOf(folder), name)
+    await s3.createFolder(bucket.value, prefixOf(folder), name, ...(await workspace()))
     if (!active()) return
     refreshTree(folder)
   } catch (cause) {
@@ -595,7 +601,9 @@ async function commitRename() {
 async function folderKeys(row: TreeRow, verb: string): Promise<string[] | null> {
   const active = current()
   try {
-    const listing = await s3.listObjectsRecursive(bucket.value, prefixOf(row.path), FOLDER_LIMIT)
+    const [node, reference] = await workspace()
+    if (!active()) return null
+    const listing = await s3.listObjectsRecursive(bucket.value, prefixOf(row.path), FOLDER_LIMIT, node, { reference })
     if (!active()) return null
     if (listing.truncated) {
       record('error', `${row.name}/ holds more than ${FOLDER_LIMIT} files. ${verb} a smaller folder.`)
@@ -610,9 +618,7 @@ async function folderKeys(row: TreeRow, verb: string): Promise<string[] | null> 
 
 /** Whether the bucket holds a file or a folder of this name already. */
 async function nameTaken(folder: string, name: string): Promise<boolean> {
-  // The file dialog may have left the session of another node or group active.
-  const node = notebook.nodeId.value
-  const reference = await s3.referenceForNode(node, notebook.meta.value?.group_id ?? '')
+  const [node, reference] = await workspace()
   const first = (nameStart: string) => s3.listObjects(bucket.value, prefixOf(folder), undefined, node, { nameStart, maxKeys: 1, reference })
   const [file, inside] = await Promise.all([first(name), first(`${name}/`)])
   return file.objects.some((object) => object.name === name) || inside.objects.length + inside.folders.length > 0
@@ -638,11 +644,11 @@ async function relocate(source: TreeRow, dest: string, done: string): Promise<bo
       return false
     }
     for (const key of keys) {
-      await s3.copyObject({ bucket: bucket.value, key }, bucket.value, `${keyOf(dest)}${key.slice(keyOf(source.path).length)}`)
+      await s3.copyObject({ bucket: bucket.value, key }, bucket.value, `${keyOf(dest)}${key.slice(keyOf(source.path).length)}`, ...(await workspace()))
       if (!active()) return false
     }
     for (const key of keys) {
-      await s3.deleteObject(bucket.value, key)
+      await s3.deleteObject(bucket.value, key, ...(await workspace()))
       if (!active()) return false
     }
     if (isSelected(source.path)) selection.value = new Set([...selection.value].map((path) => (path === source.path ? dest : path)))
@@ -669,11 +675,11 @@ async function remove(list: TreeRow[]) {
     for (const row of list) {
       if (row.kind === 'dir') {
         if (!(await folderKeys(row, 'Delete'))) return
-        const result = await s3.deletePrefix(bucket.value, prefixOf(row.path))
+        const result = await s3.deletePrefix(bucket.value, prefixOf(row.path), ...(await workspace()))
         if (!active()) return
         if (result.errors.length) record('error', `${countFiles(result.errors.length)} could not be deleted: ${result.errors[0].message}`)
       } else {
-        await s3.deleteObject(bucket.value, keyOf(row.path))
+        await s3.deleteObject(bucket.value, keyOf(row.path), ...(await workspace()))
         if (!active()) return
       }
       gone.push(row.path)
@@ -700,7 +706,7 @@ async function upload(folder: string, list: File[]) {
       note.value = `Uploading ${done + 1} of ${countFiles(list.length)} to ${shortPath(folder)}/…`
       if (await nameTaken(folder, file.name)) throw new Error(`${file.name} is there already.`)
       if (!active()) return
-      await s3.uploadObject(bucket.value, keyOf(joinPath(folder, file.name)), file).promise
+      await s3.uploadObject(bucket.value, keyOf(joinPath(folder, file.name)), file, undefined, ...(await workspace())).promise
       if (!active()) return
       done += 1
     }

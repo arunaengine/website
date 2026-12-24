@@ -615,8 +615,9 @@ export async function createFolder(
   prefix: string,
   name: string,
   nodeId?: string | null,
+  reference?: S3SessionReference,
 ): Promise<void> {
-  await client(nodeId).send(
+  await client(nodeId, reference).send(
     new PutObjectCommand({ Bucket: bucket, Key: `${prefix}${name}/`, Body: new Uint8Array(0) }),
   )
 }
@@ -826,8 +827,9 @@ export async function deletePrefix(
   bucket: string,
   prefix: string,
   nodeId?: string | null,
+  reference?: S3SessionReference,
 ): Promise<DeletePrefixResult> {
-  const s3 = client(nodeId)
+  const s3 = client(nodeId, reference)
   let deleted = 0
   const errors: DeletePrefixResult['errors'] = []
   // The zero-byte "folder/" marker object is deleted explicitly even when the
