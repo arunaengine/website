@@ -24,6 +24,7 @@ import * as DataIdentity from '@/lib/crate/dataIdentity'
 import * as Api from '@/lib/api'
 import * as Emit from '@/lib/profiles/emit'
 import * as Assignable from '@/lib/profiles/assignable'
+import { contextTermsOf } from '@/lib/profiles/contextTerms'
 import * as EditorTools from '@/lib/assistant/editorTools'
 import { PROCESS_RUN_CRATE_PROFILE } from '@/lib/profiles/builtinProfiles'
 import * as Utils from '@/lib/utils'
@@ -139,6 +140,7 @@ function namedCrate(name: string) {
 
 const pathTaken = ref(false)
 const pathChecking = ref(false)
+const recheckPath = vi.fn(async () => true)
 
 const EmptyStub = defineComponent(() => () => null)
 const ButtonStub = defineComponent((_, { attrs, slots }) => () => h('button', attrs, slots.default?.()))
@@ -399,7 +401,7 @@ const DatasetEditorView = compileClientComponent(new URL('./DatasetEditorView.vu
     }),
   },
   '@/composables/usePathTaken': {
-    usePathTaken: () => ({ taken: pathTaken, checking: pathChecking }),
+    usePathTaken: () => ({ taken: pathTaken, checking: pathChecking, recheck: recheckPath }),
   },
   '@/composables/useProfilePreview': {
     useProfilePreview: () => ({
@@ -503,6 +505,7 @@ beforeEach(() => {
   previewReset.mockClear()
   pathTaken.value = false
   pathChecking.value = false
+  recheckPath.mockReset().mockResolvedValue(true)
   routerPush.mockClear()
   previewResult.value = null
   previewRejection.value = null
@@ -560,6 +563,82 @@ describe('DatasetEditorView', () => {
 
     expect(content(mounted.root)).toContain('already in use')
     expect(button(mounted.root, 'Create dataset').props.disabled).toBe(true)
+    mounted.app.unmount()
+  })
+
+  it('creates nothing while the path is still being checked', async () => {
+    pathChecking.value = true
+    const mounted = await mountApp(DatasetEditorView)
+    await click(button(mounted.root, 'Seed dataset'))
+    await click(button(mounted.root, 'Create dataset'))
+    expect(createMetadata).not.toHaveBeenCalled()
+    expect(content(mounted.root)).toContain('Checking the path')
+
+    pathChecking.value = false
+    await flush()
+    expect(button(mounted.root, 'Create dataset').props.disabled).toBe(false)
+    mounted.app.unmount()
+  })
+
+  it('creates nothing at a path that turns out used while the draft is validated', async () => {
+    const pending = deferred<boolean>()
+    verify.mockReturnValue(pending.promise)
+    const mounted = await mountApp(DatasetEditorView)
+    await click(button(mounted.root, 'Seed dataset'))
+    await click(button(mounted.root, 'Create dataset'))
+    pathTaken.value = true
+    pending.resolve(true)
+    await flush()
+
+    expect(createMetadata).not.toHaveBeenCalled()
+    expect(button(mounted.root, 'Create dataset').props.disabled).toBe(true)
+    mounted.app.unmount()
+  })
+
+  it('asks for the path once more before the first create', async () => {
+    const mounted = await mountApp(DatasetEditorView)
+    await click(button(mounted.root, 'Seed dataset'))
+    recheckPath.mockResolvedValueOnce(false)
+    await click(button(mounted.root, 'Create dataset'))
+    expect(createMetadata).not.toHaveBeenCalled()
+    expect(content(mounted.root)).toContain('The dataset may already exist.')
+
+    recheckPath.mockImplementationOnce(async () => (pathTaken.value = true))
+    await click(button(mounted.root, 'Create dataset'))
+    expect(createMetadata).not.toHaveBeenCalled()
+    expect(drawerSays(mounted.root)).toContain('Dataset exists at datasets/example-dataset.')
+    mounted.app.unmount()
+  })
+
+  it('looks for the dataset before it repeats a create that got no answer', async () => {
+    createMetadata.mockRejectedValueOnce(new TypeError('Failed to fetch'))
+    const mounted = await mountApp(DatasetEditorView)
+    await click(button(mounted.root, 'Seed dataset'))
+    await click(button(mounted.root, 'Create dataset'))
+    expect(content(mounted.root)).toContain('Failed to fetch')
+
+    // Still no answer: whether the first create arrived stays unknown.
+    recheckPath.mockResolvedValueOnce(false)
+    await click(button(mounted.root, 'Create dataset'))
+    expect(createMetadata).toHaveBeenCalledTimes(1)
+    expect(content(mounted.root)).toContain('The dataset may already exist.')
+
+    recheckPath.mockImplementationOnce(async () => (pathTaken.value = true))
+    await click(button(mounted.root, 'Create dataset'))
+    expect(createMetadata).toHaveBeenCalledTimes(1)
+    expect(drawerSays(mounted.root)).toContain('Dataset exists at datasets/example-dataset.')
+    mounted.app.unmount()
+  })
+
+  it('creates again once the node knows no dataset at the path', async () => {
+    createMetadata.mockRejectedValueOnce(new Api.ApiError(504, 'Gateway timeout'))
+    const mounted = await mountApp(DatasetEditorView)
+    await click(button(mounted.root, 'Seed dataset'))
+    await click(button(mounted.root, 'Create dataset'))
+    await click(button(mounted.root, 'Create dataset'))
+
+    expect(recheckPath).toHaveBeenCalledTimes(2)
+    expect(createMetadata).toHaveBeenCalledTimes(2)
     mounted.app.unmount()
   })
 
@@ -927,6 +1006,24 @@ describe('DatasetEditorView', () => {
     mounted.app.unmount()
   })
 
+  it('opens the dataset it made instead of making a second one', async () => {
+    routerPush.mockRejectedValueOnce(new Error('Failed to fetch dynamically imported module'))
+    const mounted = await mountApp(DatasetEditorView)
+    await click(button(mounted.root, 'Seed dataset'))
+    await click(button(mounted.root, 'Create dataset'))
+    routerPush.mockResolvedValueOnce({ type: 8, message: 'aborted' })
+    await click(button(mounted.root, 'Create dataset'))
+    expect(createMetadata).toHaveBeenCalledTimes(1)
+    expect(routerPush.mock.calls).toEqual([[{ name: 'dataset', params: { id: 'dataset-1' } }], [{ name: 'dataset', params: { id: 'dataset-1' } }]])
+
+    await name(mounted.root, 'Typed later')
+    await click(button(mounted.root, 'Create dataset'))
+    expect(createMetadata).toHaveBeenCalledTimes(1)
+    expect(routerPush).toHaveBeenCalledTimes(2)
+    expect(content(mounted.root)).toContain('Saved. Newer edits remain unsaved.')
+    mounted.app.unmount()
+  })
+
   it('hands a refused write to the drawer with its code', async () => {
     createMetadata.mockRejectedValue(new Api.ApiError(400, 'Bad request', 'Bad request', { error: 'Bad request' }))
     const mounted = await mountApp(DatasetEditorView)
@@ -1226,6 +1323,41 @@ describe('DatasetEditorView', () => {
     const saved = replaceMetadataRoCrate.mock.calls[0][1].rocrate as Record<string, unknown>
     expect((saved['@graph'] as Array<Record<string, unknown>>).some((entity) => entity['@id'] === '#ada-lovelace')).toBe(true)
     expect(routerPush).toHaveBeenCalledWith({ name: 'dataset', params: { id: 'dataset-1' } })
+    mounted.app.unmount()
+  })
+
+  it('defines a field of the profile that is added to a stored dataset', async () => {
+    const uri = 'https://example.org/study#studyDesign'
+    const site = 'https://example.org/study#Site'
+    const habitat = 'https://example.org/study#habitat'
+    profiles.value = [{
+      ...profileFixture('genomics', 'Genomics'),
+      contextTerms: { studyDesign: uri, version: 'https://example.org/study#version' },
+      entityRules: [{
+        id: 'site', label: 'Site', description: '', type: site, className: 'Site',
+        propertyRules: [{ id: 'habitat', label: 'Habitat', description: '', kind: 'text', propertyUri: habitat, valueName: 'habitat', obligation: 'SHOULD' }],
+      }],
+    }]
+    const stored = Editor.addValue(seeded(Editor.newDraft()), './', 'version', { kind: 'text', value: '1.0' })
+    fetchRoCrateRaw.mockResolvedValue(Editor.toRoCrate(Editor.setProperty(stored, './', 'conformsTo', [
+      { kind: 'reference', value: 'https://example.test/profiles/genomics' },
+    ])))
+    route.name = 'dataset-edit'
+    route.params = { id: 'dataset-1' }
+    const mounted = await mountApp(DatasetEditorView)
+    await flush()
+    const bridge = provideEditorBridge.mock.lastCall![0] as EditorTools.EditorBridge
+    // The stored version keeps the meaning it has, whatever the profile calls a version.
+    bridge.update(Editor.updateValue(bridge.draft(), './', 'description', 0, 'What it holds now.'))
+    expect(contextTermsOf(bridge.draft().context)).toEqual({})
+
+    bridge.update(Editor.addValue(bridge.draft(), './', 'studyDesign', { kind: 'text', value: 'Field experiment' }))
+    bridge.update(Editor.addEntity(bridge.draft(), { type: site, name: 'Meadow' }).draft)
+    await click(button(mounted.root, 'Save changes'))
+
+    const saved = replaceMetadataRoCrate.mock.calls[0][1].rocrate
+    expect(saved['@graph']).toContainEqual(expect.objectContaining({ '@id': './', studyDesign: 'Field experiment' }))
+    expect(contextTermsOf(saved['@context'])).toEqual({ studyDesign: uri, habitat })
     mounted.app.unmount()
   })
 

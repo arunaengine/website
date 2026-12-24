@@ -14,6 +14,7 @@ import {
   defaultValue,
   findEntity,
   isDataType,
+  keptValues,
   partIds,
   removeEntity,
   rootId,
@@ -131,8 +132,13 @@ function seedRows(
 ): CrateDraft {
   let next = draft
   for (const rule of rules) {
-    if (findEntity(next, entityId)?.properties[rule.valueName]?.length) continue
-    const target = newEntityType(rule)
+    const entity = findEntity(next, entityId)
+    if (entity?.properties[rule.valueName]?.length) continue
+    // Beside a value no row can show the row stays empty, so nothing joins that value unasked.
+    const kept = keptValues(entity, rule.valueName).length > 0
+    // A yes or no row is never empty, so a kept answer gets none.
+    if (kept && ruleKind(rule) === 'boolean') continue
+    const target = kept ? undefined : newEntityType(rule)
     if (target && !isDataType(target) && ancestors.length < MAX_ENTITY_DEPTH) {
       const created = addEntity(next, { type: target })
       next = linkReference(created.draft, entityId, rule.valueName, created.entity.id)
@@ -140,7 +146,7 @@ function seedRows(
       next = seedRows(next, rulesFor, created.entity.id, rulesFor(target, ancestors), below)
       continue
     }
-    next = setProperty(next, entityId, rule.valueName, [seedValue(rule)])
+    next = setProperty(next, entityId, rule.valueName, [kept ? defaultValue(ruleKind(rule)) : seedValue(rule)])
   }
   return next
 }
@@ -275,21 +281,36 @@ export function seedNewEntities(previous: CrateDraft, next: CrateDraft, profile:
   return seeded
 }
 
+/** The names of every type and field a draft uses. */
+function usedTerms(draft: CrateDraft): Set<string> {
+  return new Set(draft.entities.flatMap((entity) =>
+    [...entity.types, ...Object.keys(entity.properties), ...Object.keys(entity.extra ?? {})]))
+}
+
+/**
+ * Adds the profile's own terms the crate context lacks; the node drops a field no context defines.
+ * After an edit only what `previous` did not use is defined, so a stored field keeps its meaning.
+ */
+export function defineTerms(draft: CrateDraft, profile: MetadataProfile, previous?: CrateDraft): CrateDraft {
+  const context = draft.context ?? contextIri(DEFAULT_CRATE_VERSION)
+  const existing: Record<string, string> = {}
+  collectContextObjects(context, existing)
+  const terms = contextTermsOf(buildProfileContext(profile.entityRules, profile.contextTerms))
+  const held = previous && usedTerms(previous)
+  const used = previous && usedTerms(draft)
+  const additions = Object.fromEntries(Object.entries(terms)
+    .filter(([key]) => !(key in existing) && !held?.has(key) && (!used || used.has(key))))
+  if (!Object.keys(additions).length) return draft
+  return { ...draft, context: [...(Array.isArray(context) ? context : [context]), additions] }
+}
+
 /** Declares the profile on the root and seeds what it asks the dataset for. */
 export function applyProfile(draft: CrateDraft, profile: MetadataProfile, iri?: string, previousIri?: string): CrateDraft {
   const root = rootId(draft)
   const declared = findEntity(draft, root)?.properties.conformsTo ?? []
-  let next = iri ? setProperty(draft, root, 'conformsTo', [
+  const next = iri ? setProperty(draft, root, 'conformsTo', [
     ...declared.filter((value) => value.value !== previousIri && value.value !== iri),
     { kind: 'reference', value: iri },
   ]) : draft
-  const context = next.context ?? contextIri(DEFAULT_CRATE_VERSION)
-  const existing: Record<string, string> = {}
-  collectContextObjects(context, existing)
-  const terms = contextTermsOf(buildProfileContext(profile.entityRules, profile.contextTerms))
-  const additions = Object.fromEntries(Object.entries(terms).filter(([key]) => !(key in existing)))
-  if (Object.keys(additions).length) {
-    next = { ...next, context: [...(Array.isArray(context) ? context : [context]), additions] }
-  }
-  return seedRows(next, profileRows(profile), root, expected(profile.propertyRules ?? []), [])
+  return seedRows(defineTerms(next, profile), profileRows(profile), root, expected(profile.propertyRules ?? []), [])
 }

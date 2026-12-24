@@ -190,6 +190,36 @@ describe('crate draft', () => {
     expect(graph.find((node) => node['@id'] === '#odd')).toMatchObject({ retained: true, count: 3 })
   })
 
+  it('keeps a typed value beside one no row can show', () => {
+    const license = { '@id': '#terms', '@type': 'CreativeWork', name: 'Own terms' }
+    const draft = fromRoCrate({
+      '@context': 'https://w3id.org/ro/crate/1.2/context',
+      '@graph': [
+        { '@id': 'ro-crate-metadata.json', '@type': 'CreativeWork', about: { '@id': './' } },
+        { '@id': './', '@type': 'Dataset', author: [], hasPart: [], license, datePublished: { '@value': '2020-01-01' } },
+      ],
+    })
+    const added = [
+      ['author', { kind: 'reference', value: '#ada' }],
+      ['hasPart', { kind: 'reference', value: 's3://bucket/one.csv' }],
+      ['license', { kind: 'url', value: 'https://spdx.org/licenses/MIT.html' }],
+      ['datePublished', { kind: 'date', value: '2026-12-24' }],
+    ] as const
+    const filled = added.reduce((next, [property, value]) => addValue(next, './', property, value), draft)
+
+    expect(toRoCrate(filled)['@graph']).toContainEqual({
+      '@id': './',
+      '@type': 'Dataset',
+      author: { '@id': '#ada' },
+      hasPart: { '@id': 's3://bucket/one.csv' },
+      license: [license, 'https://spdx.org/licenses/MIT.html'],
+      // The node takes one publication date, so the typed one replaces the kept one.
+      datePublished: '2026-12-24',
+    })
+    expect(toRoCrate(draft)['@graph']).toContainEqual(expect.objectContaining({ author: [], license }))
+    expect(liveIssues(draft).map((issue) => issue.property)).toEqual(['name', 'description'])
+  })
+
   it('keeps one entry when an imported crate names a part twice', () => {
     const crate = {
       '@context': 'https://w3id.org/ro/crate/1.1/context',
@@ -427,6 +457,50 @@ describe('live issues', () => {
     expect(findEntity(alignValueKinds(byRule, null, textRule), geo.entity.id)?.properties.latitude)
       .toEqual([{ kind: 'text', value: '50.6' }])
     expect(alignValueKinds(byRule, null, numberRule)).toBe(byRule)
+  })
+
+  it('keeps text whose digits a number would lose', () => {
+    const software = addEntity(seeded(), { type: 'SoftwareApplication', id: '#tool', name: 'Tool' })
+    const versioned = addValue(software.draft, '#tool', 'version', { kind: 'text', value: '3.10' })
+    const draft = addValue(versioned, '#tool', 'position', { kind: 'text', value: '007' })
+
+    expect(toRoCrate(alignValueKinds(draft, vocab, null))['@graph'])
+      .toContainEqual(expect.objectContaining({ '@id': '#tool', version: '3.10', position: '007' }))
+  })
+
+  it('writes the next version as it is typed', () => {
+    const software = addEntity(seeded(), { type: 'SoftwareApplication', id: '#tool', name: 'Tool' })
+    // An earlier save may have left a number, which must not cut the corrected version again.
+    for (const version of [{ kind: 'text', value: '3.9' }, { kind: 'number', value: '3.1' }] as const) {
+      const stored = addValue(software.draft, '#tool', 'version', version)
+      const edited = updateValue(alignValueKinds(stored, vocab, null), '#tool', 'version', 0, '3.10')
+
+      expect(toRoCrate(edited)['@graph']).toContainEqual(expect.objectContaining({ '@id': '#tool', version: '3.10' }))
+    }
+  })
+
+  it('keeps the number a profile asks of a linked file', () => {
+    const file = addFilePart(seeded(), { id: 's3://bucket/one.csv', name: 'one.csv' })
+    const draft = addValue(file, 's3://bucket/one.csv', 'version', { kind: 'number', value: '3' })
+    const profile = expectation({
+      shapes: { MediaObject: shape('File', [propertyRule({ valueName: 'version', kind: 'integer' })]) },
+    })
+
+    expect(toRoCrate(alignValueKinds(draft, vocab, profile))['@graph'])
+      .toContainEqual(expect.objectContaining({ '@id': 's3://bucket/one.csv', version: 3 }))
+  })
+
+  it('keeps the version of a linked dataset when the profile asks the root for a number', () => {
+    const part = addFilePart(seeded(), { id: 's3://bucket/one/', name: 'one' })
+    const versioned = addValue(part, 's3://bucket/one/', 'version', { kind: 'text', value: '3.9' })
+    const draft = {
+      ...versioned,
+      entities: versioned.entities.map((entity) => (entity.id === 's3://bucket/one/' ? { ...entity, types: ['Dataset'] } : entity)),
+    }
+    const root = shape('Dataset', [propertyRule({ valueName: 'version', kind: 'number' })])
+
+    expect(toRoCrate(alignValueKinds(draft, vocab, expectation({ root, shapes: { Dataset: root } })))['@graph'])
+      .toContainEqual(expect.objectContaining({ '@id': 's3://bucket/one/', version: '3.9' }))
   })
 
   it('names an empty row by the rule that asked for it', () => {

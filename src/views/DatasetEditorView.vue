@@ -53,7 +53,7 @@ import { collectIssues, rejectionIssues, type WriteIssue } from '@/lib/crate/iss
 import type { MetadataProfile } from '@/data/types'
 import { joinPath, splitPath } from '@/lib/crate/paths'
 import { chosenStorage, groupStorage } from '@/lib/crate/dataIdentity'
-import { applyProfile, clearProfile, profileExpectation, seedNewEntities, unseedProfile } from '@/lib/crate/profileSeed'
+import { applyProfile, clearProfile, defineTerms, profileExpectation, seedNewEntities, unseedProfile } from '@/lib/crate/profileSeed'
 import {
   alignValueKinds,
   entityName,
@@ -223,7 +223,7 @@ watch(() => draft.value.groupId, async (groupId) => {
 }, { immediate: true })
 
 // Only a new dataset can still collide; a stored one owns its path.
-const { taken: pathTaken, checking: pathChecking } = usePathTaken(
+const { taken: pathTaken, checking: pathChecking, recheck: recheckPath } = usePathTaken(
   computed(() => draft.value.groupId),
   computed(() => (mode.value === 'create' ? draft.value.path ?? '' : '')),
   prefixes.documentPaths,
@@ -233,8 +233,11 @@ const locationPath = computed(() => joinPath(location.value.prefix, location.val
 let loadGeneration = 0
 let imports = 0
 let loadedRevision: string | null = null
+// The dataset this draft was created as; when the move to it failed, the next try only moves.
+let createdId = ''
 async function load() {
   const generation = ++loadGeneration
+  createdId = ''
   const id = documentId.value
   if (mode.value !== 'edit' || !id) {
     draft.value = newDraft({ groupId: draft.value.groupId })
@@ -380,7 +383,7 @@ const checkFailed = computed(() => Boolean(profileId.value)
 
 // Nothing invalid is offered to the node: what the editor found, what the node
 // last refused and a check still in flight all hold the save back.
-const canSave = computed(() => Boolean(draft.value.groupId && draft.value.path)
+const canSave = computed(() => Boolean(draft.value.groupId && draft.value.path) && !pathChecking.value
   && !blockers.value.length && !violations.value.length && !preview.running.value && !checkFailed.value)
 // What the save waits for that neither the count of open fields nor the node's verdict says.
 const saveHint = computed(() => {
@@ -388,6 +391,7 @@ const saveHint = computed(() => {
   if (!draft.value.groupId) return 'Choose a group'
   // The location follows the name until someone chooses another one.
   if (!draft.value.path) return rootName.value.trim() ? 'Choose a location for this dataset' : 'Name required'
+  if (pathChecking.value) return 'Checking the path'
   return checkFailed.value ? 'Saving needs validation' : null
 })
 
@@ -558,7 +562,7 @@ async function locateForAssistant(input: DatasetLocation): Promise<DatasetLocati
 function update(next: CrateDraft) {
   if (writing.value) return
   const profile = selectedProfile.value
-  draft.value = profile ? seedNewEntities(draft.value, next, profile) : next
+  draft.value = profile ? defineTerms(seedNewEntities(draft.value, next, profile), profile, draft.value) : next
   if (!findEntity(next, selected.value)) selected.value = rootId(next)
 }
 
@@ -868,9 +872,10 @@ async function makePublic() {
 }
 
 // A change that reached the draft while it saved is not in the saved version: the page stays.
+const NEWER_EDITS = 'Saved. Newer edits remain unsaved.'
 function changedSince(source: typeof crate.value): boolean {
   if (crate.value === source) return false
-  submitError.value = 'Saved. Newer edits remain unsaved.'
+  submitError.value = NEWER_EDITS
   return true
 }
 
@@ -883,6 +888,11 @@ async function save(anyway = false) {
   saveTried.value = true
   if (!(await settleJson())) return
   if (!canSave.value || saving.value || submitting.value) return
+  if (createdId) {
+    if (dirty.value) submitError.value = NEWER_EDITS
+    else await leaveTo({ name: 'dataset', params: { id: createdId } })
+    return
+  }
   const generation = publicationGeneration
   const base = loadGeneration
   const source = crate.value
@@ -897,16 +907,20 @@ async function save(anyway = false) {
   submitError.value = null
   saveIssues.value = []
   let verified = false
+  let pathKnown = true
   try {
     verified = await preview.verify(source)
+    // The path may be taken by now, also by an earlier create that got no answer.
+    if (verified && sourceMode === 'create') pathKnown = await recheckPath()
   } finally {
-    if (!verified) submitting.value = false
+    if (!verified || !pathKnown || pathTaken.value) submitting.value = false
   }
   if (generation !== publicationGeneration || source !== crate.value || sourceMode !== mode.value || targetId !== documentId.value
     || groupId !== (draft.value.groupId ?? '') || path !== (draft.value.path?.trim() ?? '')) {
     submitting.value = false
     return
   }
+  if (!pathKnown) submitError.value = 'The dataset may already exist. The node did not answer. Try again later.'
   if (!verified || !submitting.value) return
   const restricted = isPublic ? preview.result.value?.restricted_files ?? [] : []
   const unchecked = isPublic && preview.result.value?.restricted_files_complete !== true
@@ -932,6 +946,7 @@ async function save(anyway = false) {
       await leaveTo({ name: 'dataset', params: { id: targetId } })
       return
     }
+    const sent = snapshot()
     const result = await createMetadata({
       group_id: groupId,
       path,
@@ -940,6 +955,10 @@ async function save(anyway = false) {
       ...optional,
       ...(storageLocation ? { storage_location: storageLocation } : {}),
     })
+    if (base === loadGeneration) {
+      createdId = result.document_id
+      baseline.value = sent
+    }
     versionMessage.value = ''
     if (changedSince(source)) return
     await leaveTo({ name: 'dataset', params: { id: result.document_id } })

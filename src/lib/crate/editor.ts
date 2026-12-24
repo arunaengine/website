@@ -76,6 +76,11 @@ function values(value: unknown): unknown[] {
   return Array.isArray(value) ? value : [value]
 }
 
+/** The values of a property no row can show, kept from the crate as it was read. */
+export function keptValues(entity: DraftEntity | undefined, property: string): unknown[] {
+  return values(entity?.extra?.[property])
+}
+
 function idOf(value: unknown): string {
   if (typeof value === 'string') return value
   return isRecord(value) && typeof value['@id'] === 'string' ? value['@id'] : ''
@@ -641,10 +646,12 @@ export function toRoCrate(draft: CrateDraft): Record<string, unknown> {
       // An empty row is a prompt in the editor, not a value in the crate.
       const filled = list.filter((value) => value.kind === 'boolean' || value.value.trim())
       if (!filled.length) continue
-      const encoded = filled.map(jsonFrom)
+      // The node takes one publication date of the dataset, so a typed one replaces the kept one.
+      const single = property === 'datePublished' && entity.id === rootId(draft)
+      const encoded = [...(single ? [] : keptValues(entity, property)), ...filled.map(jsonFrom)]
       node[property] = encoded.length === 1 ? encoded[0] : encoded
     }
-    for (const [property, value] of Object.entries(entity.extra ?? {})) node[property] = value
+    for (const [property, value] of Object.entries(entity.extra ?? {})) node[property] ??= value
     graph.push(node)
   }
   return { '@context': context, '@graph': graph }
@@ -705,7 +712,7 @@ const ROOT_EXPECTED: Array<{ property: string; message: string; severity: IssueS
 ]
 
 function filled(entity: DraftEntity | undefined, property: string): boolean {
-  return Boolean(entity?.properties[property]?.some((value) => value.value.trim()))
+  return Boolean(entity?.properties[property]?.some((value) => value.value.trim())) || keptValues(entity, property).length > 0
 }
 
 /** The rules a profile puts on one entity type, by how strongly it asks. */
@@ -828,19 +835,21 @@ function numeric(value: string, kind = 'number'): boolean {
 }
 
 /** The literal kind a property is meant to hold: the profile's rule first, else the vocabulary. */
-function literalKind(vocab: VocabIndex | null, shape: ProfileShape | undefined, property: string): 'number' | 'text' | undefined {
+function literalKind(vocab: VocabIndex | null, shape: ProfileShape | undefined, property: string, typed: ProfileShape[]): 'number' | 'text' | undefined {
   const rule = shapeRule(shape, property)
   if (rule) {
     if (NUMERIC_KINDS.has(rule.kind)) return 'number'
     return rule.kind === 'text' || rule.kind === 'longtext' ? 'text' : undefined
   }
-  const kind = propertyTerm(vocab, property)?.kind
-  return kind && NUMERIC_KINDS.has(kind) ? 'number' : undefined
+  const term = propertyTerm(vocab, property)
+  // A version is a name made of digits: 3.10 follows 3.9, although the vocabulary calls it a number.
+  if (term?.name === 'version' && !typed.some((entry) => NUMERIC_KINDS.has(shapeRule(entry, property)?.kind ?? ''))) return 'text'
+  return term?.kind && NUMERIC_KINDS.has(term.kind) ? 'number' : undefined
 }
 
 // Re-types rows that read the same either way: a coordinate imported as the
 // text "50.6" becomes a number where the profile or vocabulary expects one, and
-// a number becomes text where the profile asks for text. The rest is reported.
+// a number becomes text where text is asked for. The rest is reported.
 export function alignValueKinds(
   draft: CrateDraft,
   vocab: VocabIndex | null,
@@ -850,13 +859,19 @@ export function alignValueKinds(
   let changed = false
   const entities = draft.entities.map((entity) => {
     const shape = profileShape(draft, entity, profile, parts)
+    // A linked file has no shape here, yet the node checks it by the rules of its type; those of a
+    // Dataset are meant for the root.
+    const typed = entity.types.filter((type) => typeLabel(type) !== 'Dataset')
+      .flatMap((type) => profile?.shapes[typeLabel(vocabTypeUri(type))] ?? [])
     let touched = false
     const properties = { ...entity.properties }
     for (const [property, list] of Object.entries(properties)) {
-      const expected = literalKind(vocab, shape, property)
+      const expected = literalKind(vocab, shape, property, typed)
       if (!expected) continue
       const next = list.map((value) => {
-        if (expected === 'number' && value.kind === 'text' && numeric(value.value)) return { ...value, kind: 'number' as const }
+        // Only a profile's own rule may cost digits: "007" would be written as 7.
+        const exact = String(Number(value.value)) === value.value.trim() || shapeRule(shape, property)
+        if (expected === 'number' && value.kind === 'text' && numeric(value.value) && exact) return { ...value, kind: 'number' as const }
         if (expected === 'text' && value.kind === 'number') return { ...value, kind: 'text' as const }
         return value
       })
