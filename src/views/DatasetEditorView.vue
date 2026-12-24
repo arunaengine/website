@@ -489,7 +489,7 @@ async function applyForAssistant(id: string): Promise<AppliedProfile> {
   }
   const root = rootEntity(draft.value)
   return {
-    profile_id: profile.id,
+    profile_id: assistantId(profile),
     ...(profile.documentId ? { document_id: profile.documentId } : {}),
     name: profile.name,
     seeded_root_fields: Object.keys(root?.properties ?? {}).filter((property) => !before.has(property)),
@@ -512,7 +512,7 @@ async function readForAssistant(reference?: string): Promise<ProfileDetails | Fa
   }
   const profile = find() ?? found
   return {
-    id: profile.id,
+    id: assistantId(profile),
     document_id: profile.documentId ?? '',
     name: profile.name,
     description: profile.description,

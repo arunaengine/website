@@ -877,8 +877,12 @@ describe('DatasetEditorView', () => {
       const mounted = await mountApp(DatasetEditorView)
       const bridge = provideEditorBridge.mock.lastCall![0] as EditorTools.EditorBridge
       const own = bridge.profiles().find((profile) => profile.name === 'Own genomics')!
-      expect(await bridge.applyProfile(own.id)).toMatchObject({ document_id: 'doc-b', name: 'Own genomics' })
-      expect(await bridge.readProfile(bridge.summary().profileId)).toMatchObject({ document_id: 'doc-b' })
+      const applied = await bridge.applyProfile(own.id)
+      expect(applied).toMatchObject({ document_id: 'doc-b', name: 'Own genomics' })
+      const read = await bridge.readProfile(bridge.summary().profileId) as EditorTools.ProfileDetails
+      expect(read).toMatchObject({ document_id: 'doc-b' })
+      // The ids it gets back name the same profile in its next call.
+      expect([applied.profile_id, read.id]).toEqual([own.id, own.id])
       mounted.app.unmount()
     })
   })
