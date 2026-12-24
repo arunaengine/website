@@ -514,6 +514,15 @@ describe('the lists and optional groups of a form', () => {
     expect(launch.request.value?.values).toEqual({ advanced: {} })
     scope.stop()
   })
+
+  it('needs a value for an empty entry of a list, also when its entries have a default', async () => {
+    vi.mocked(Api.getWorkflowSchema).mockResolvedValue({ type: 'object', properties: { lanes: { type: 'array', items: { type: 'integer', default: 4 } } } })
+    const { launch, scope } = mountLaunch()
+    await settle()
+    launch.setField('/lanes', [4, ''])
+    expect(launch.missing.value.map((entry) => entry.message)).toEqual(['Item 2 is required.'])
+    scope.stop()
+  })
 })
 
 describe('the values and pinned inputs of a start agree', () => {

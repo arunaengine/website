@@ -149,7 +149,7 @@ function setChoice(field: FormField, index: string) {
 
 function addItem(field: FormField) {
   const kind = field.items ? fieldKind(field.items) : 'string'
-  const seed = kind === 'boolean' ? false : kind === 'object' ? {} : kind === 'array' ? [] : ''
+  const seed = field.items?.default ?? (kind === 'boolean' ? false : kind === 'object' ? {} : kind === 'array' ? [] : '')
   // The whole list is set: a place in a list that has no value yet would make an object of it.
   const items = valueOf(field)
   emit('set', field.pointer, [...(Array.isArray(items) ? items : []), seed])

@@ -92,6 +92,12 @@ describe('a list of a workflow form', () => {
     await click(element(root, (node) => node.tag === 'button' && node.props.label === 'Remove Item 1'))
     expect(after()).toEqual({ samples: ['b'] })
   })
+
+  it('starts an added item at the default the schema names for it', async () => {
+    const { root, after } = await edit({ lanes: { type: 'array', items: { type: 'integer', default: 4 } } }, {})
+    await add(root)
+    expect(after()).toEqual({ lanes: [4] })
+  })
 })
 
 describe('the launch form of an nf-core pipeline', () => {
