@@ -184,6 +184,14 @@ describe('files of one target', () => {
     scope.stop()
   })
 
+  it('keeps a file of the same path from another connector, and leaves out the same one picked twice', () => {
+    const { basket, scope } = mountBasket()
+    const file = seed('reports/data.csv')
+    expect(basket.addStaging('connector', [file, { ...file, connectorId: 'conn-2' }, file])).toBe(2)
+    expect(basket.rows.value.map((row) => [row.connectorId, row.state])).toEqual([['conn-1', 'ready'], ['conn-2', 'blocked']])
+    scope.stop()
+  })
+
   it('sends no row that came to share a target while an earlier import ran', async () => {
     const { basket, scope } = mountBasket()
     basket.addStaging('connector', [seed('a.csv'), { ...seed('b.csv'), connectorId: 'conn-2' }])

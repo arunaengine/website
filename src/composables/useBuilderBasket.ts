@@ -124,12 +124,12 @@ export function useBuilderBasket(ctx: {
     return `${ctx.prefix.value}${basename(source)}`
   }
 
-  function dedupeKey(kind: BasketSourceKind, source: string, size: number | null, modified?: number): string {
-    return kind === 'upload' ? `upload|${source}|${size ?? ''}|${modified ?? ''}` : `${kind}|${source}`
+  function dedupeKey(kind: BasketSourceKind, source: string, size: number | null, modified?: number, ...from: (string | null)[]): string {
+    return kind === 'upload' ? `upload|${source}|${size ?? ''}|${modified ?? ''}` : JSON.stringify([kind, source, ...from])
   }
 
   const seen = computed(
-    () => new Set(rows.value.map((row) => dedupeKey(row.sourceKind, row.source, row.size, files.get(row.id)?.lastModified))),
+    () => new Set(rows.value.map((row) => dedupeKey(row.sourceKind, row.source, row.size, files.get(row.id)?.lastModified, row.groupId, row.connectorId))),
   )
 
   // Files of one target would hide each other, so a later one waits until its key changes or the
@@ -162,7 +162,7 @@ export function useBuilderBasket(ctx: {
   function addStaging(kind: 'internal' | 'connector', seeds: StagingSeed[]): number {
     let added = 0
     for (const seed of seeds) {
-      if (seen.value.has(dedupeKey(kind, seed.source, null))) continue
+      if (seen.value.has(dedupeKey(kind, seed.source, null, undefined, seed.groupId, seed.connectorId))) continue
       const blocked = Boolean(seed.blockedReason) || !seed.connectorId
       rows.value.push({
         id: ++counter,
