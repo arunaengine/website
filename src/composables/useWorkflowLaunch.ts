@@ -132,8 +132,11 @@ export function missingValues(form: FormField, values: unknown): ValueDiagnostic
   const walk = (field: FormField) => {
     if (field.hidden && !field.required) return
     for (const child of field.children) {
-      // A default stands in for an absent value, never for an empty entry of a list.
-      if (child.required && isEmpty(valueAt(values, child.pointer)) && (child.default === undefined || field.kind === 'array')) {
+      const value = valueAt(values, child.pointer)
+      // A default stands in for an absent value, never for an empty entry of a list. Null counts
+      // where the schema allows it.
+      const given = child.choices?.includes(value) || (value === null && child.nullable) || (field.kind !== 'array' && child.default !== undefined)
+      if (child.required && isEmpty(value) && !given) {
         const tokens = pointerTokens(child.pointer)
         found.push({
           message: `${child.title || child.name} is required.`,

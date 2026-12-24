@@ -98,6 +98,12 @@ describe('a list of a workflow form', () => {
     await add(root)
     expect(after()).toEqual({ lanes: [4] })
   })
+
+  it('starts an added item at null when that is its default', async () => {
+    const { root, after } = await edit({ modes: { type: 'array', items: { enum: [null, 'auto'], default: null } } }, {})
+    await add(root)
+    expect(after()).toEqual({ modes: [null] })
+  })
 })
 
 describe('the launch form of an nf-core pipeline', () => {
