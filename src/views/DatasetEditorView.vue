@@ -229,6 +229,7 @@ const { taken: pathTaken, checking: pathChecking } = usePathTaken(
 const locationPath = computed(() => joinPath(location.value.prefix, location.value.slug || '…'))
 
 let loadGeneration = 0
+let imports = 0
 let loadedRevision: string | null = null
 async function load() {
   const generation = ++loadGeneration
@@ -430,6 +431,7 @@ watch([expectation, vocab], ([rules, index]) => {
 provideEditorBridge({
   draft: () => draft.value,
   update,
+  replaced: () => loadGeneration + imports,
   summary: () => ({
     profileId: profileId.value,
     rootName: rootName.value,
@@ -587,6 +589,7 @@ async function switchTab(next: 'editor' | 'graph' | 'json') {
 }
 
 function imported(next: CrateDraft) {
+  imports += 1
   draft.value = { ...next, groupId: draft.value.groupId, path: draft.value.path, visibility: draft.value.visibility }
   selected.value = rootId(draft.value)
   preview.reset()

@@ -64,6 +64,7 @@ function harness(approve = true, guards = true, profiles = [choice('p-1', 'Works
     update: (next) => {
       draft = next
     },
+    replaced: () => 0,
     summary: () => ({
       profileId: 'p-1',
       rootName: '',
