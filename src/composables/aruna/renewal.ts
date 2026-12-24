@@ -108,7 +108,8 @@ async function check(): Promise<void> {
 
 function adopt(event: StorageEvent) {
   const claims = tokenClaims(authToken.value)
-  if (claims && event.newValue && event.key === currentTokenKey() && newerToken(event.newValue, claims)) {
+  // A tab that slept gets old messages late, so a renewal counts only while it is still the stored one.
+  if (claims && event.newValue && event.key === currentTokenKey() && event.newValue === readStored(event.key) && newerToken(event.newValue, claims)) {
     replaceToken(event.newValue)
   }
   // Another tab signed this account out: what is stored now holds here too, nothing or a later sign-in.

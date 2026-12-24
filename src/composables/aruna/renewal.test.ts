@@ -120,10 +120,26 @@ describe('token renewal', () => {
     expect(state.authToken.value).toBe(other)
   })
 
-  const removed = (oldValue: string) => {
+  const deliver = (event: unknown) => {
     const [, listener] = vi.mocked(window.addEventListener).mock.calls.find(([type]) => type === 'storage')!
-    ;(listener as (event: unknown) => void)({ key: KEY, oldValue, newValue: null })
+    ;(listener as (event: unknown) => void)(event)
   }
+  const removed = (oldValue: string) => deliver({ key: KEY, oldValue, newValue: null })
+
+  it('leaves a later sign-in stored when the message about an earlier renewal comes late', () => {
+    const token = mint()
+    signIn(token)
+    const renewed = mint('USER@REALM', { iat: Math.floor(Date.now() / 1000) + 60 })
+    const later = mint('OTHER@REALM')
+    storage[KEY] = later
+    deliver({ key: KEY, oldValue: token, newValue: renewed })
+    expect(storage[KEY]).toBe(later)
+    expect(state.authToken.value).toBe(token)
+
+    storage[KEY] = renewed
+    deliver({ key: KEY, oldValue: token, newValue: renewed })
+    expect(state.authToken.value).toBe(renewed)
+  })
 
   it('signs out with the account that another tab signed out, and with no other', async () => {
     const token = mint()
