@@ -172,6 +172,7 @@ export function useBuilderBasket(ctx: {
       })
       added++
     }
+    blockSameTargets()
     return added
   }
 
@@ -438,8 +439,9 @@ export function useBuilderBasket(ctx: {
     }
     const stagingRows = pending.filter((row) => row.sourceKind !== 'upload')
     if (!stagingRows.length) return
+    // A row can come to wait for its target while an earlier batch runs.
     for (const batch of batchGroups(stagingRows)) {
-      await runBatch(batch)
+      await runBatch(batch.filter((row) => row.state === 'ready'))
     }
   }
 

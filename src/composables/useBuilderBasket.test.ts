@@ -140,7 +140,43 @@ describe('files of one target', () => {
     expect(basket.rows.value.map((row) => row.state)).toEqual(['ready', 'blocked'])
     scope.stop()
   })
+
+  it('holds back a connector file of the same name from another folder', async () => {
+    const { basket, scope } = mountBasket()
+    basket.addStaging('connector', [seed('a/data.csv'), seed('b/data.csv')])
+    expect(basket.rows.value.map((row) => row.state)).toEqual(['ready', 'blocked'])
+    api.createStagingJob.mockClear()
+    await basket.submit()
+    expect(api.createStagingJob).toHaveBeenCalledWith(
+      expect.objectContaining({ items: [{ source_path: 'a/data.csv', target_key: 'raw/data.csv' }] }), 'node-b',
+    )
+    scope.stop()
+  })
+
+  it('sends no row that came to share a target while an earlier import ran', async () => {
+    const { basket, scope } = mountBasket()
+    basket.addStaging('connector', [seed('a.csv'), { ...seed('b.csv'), connectorId: 'conn-2' }])
+    api.createStagingJob.mockClear()
+    const submitted = basket.submit()
+    basket.editKey(basket.rows.value[1]!.id, 'raw/a.csv')
+    await submitted
+    expect(basket.rows.value[1]!.state).toBe('blocked')
+    expect(api.createStagingJob).toHaveBeenCalledTimes(1)
+    scope.stop()
+  })
+
+  it('still imports two folders into one target folder', () => {
+    const { basket, scope } = mountBasket()
+    basket.addStaging('connector', [
+      { ...seed('a/'), isPrefix: true, targetKey: 'raw/' },
+      { ...seed('b/'), isPrefix: true, targetKey: 'raw/' },
+    ])
+    expect(basket.rows.value.map((row) => row.state)).toEqual(['ready', 'ready'])
+    scope.stop()
+  })
 })
+
+const seed = (source: string) => ({ source, strategy: 'snapshot' as const, groupId: 'group-1', connectorId: 'conn-1', connectorName: 'NCBI' })
 
 describe('another bucket', () => {
   it('drops the rows not sent yet when the bucket, node or group changes', async () => {
