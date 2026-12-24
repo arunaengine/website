@@ -123,6 +123,34 @@ describe('assistant model listing', () => {
 })
 
 
+describe('testing a provider', () => {
+  it('accepts a Claude model that refuses a forced tool', async () => {
+    vi.stubGlobal('fetch', async (_input: RequestInfo | URL, init?: RequestInit) => {
+      const body = JSON.parse(String(init?.body)) as { model: string; tool_choice?: { type: string }; tools: Array<{ name: string }> }
+      if (body.tool_choice?.type === 'tool' || body.tool_choice?.type === 'any') {
+        const message = 'tool_choice: type "tool" and "any" are not supported for this model.'
+        return new Response(JSON.stringify({ type: 'error', error: { type: 'invalid_request_error', message } }), { status: 400 })
+      }
+      return new Response(JSON.stringify({
+        id: 'msg-1',
+        type: 'message',
+        role: 'assistant',
+        model: body.model,
+        content: [{ type: 'tool_use', id: 'call-1', name: body.tools[0].name, input: {} }],
+        stop_reason: 'tool_use',
+        stop_sequence: null,
+        usage: { input_tokens: 1, output_tokens: 1 },
+      }), { status: 200, headers: { 'content-type': 'application/json' } })
+    })
+
+    const result = await useAssistantProviders().check({
+      id: 'claude', kind: 'anthropic', label: 'Claude', model: 'claude-opus-5-6', apiKey: 'sk-1',
+    })
+
+    expect(result).toEqual({ ok: true, message: 'The provider accepted function tools.' })
+  })
+})
+
 describe('removing a provider', () => {
   it('keeps the session keys through the startup restore and drops them on a switch', async () => {
     const state = await import('./aruna/state')

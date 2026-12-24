@@ -383,8 +383,9 @@ export function useAssistantProviders() {
             execute: async () => ({ ok: true }),
           }),
         },
-        toolChoice: { type: 'tool', toolName: probeToolName },
-        maxOutputTokens: 128,
+        // New Claude models refuse a forced tool, and thinking counts toward the output limit.
+        toolChoice: validated.kind === 'anthropic' ? 'auto' : { type: 'tool', toolName: probeToolName },
+        maxOutputTokens: validated.kind === 'anthropic' ? 2_000 : 128,
         maxRetries: 0,
         providerOptions: validated.kind === 'openai_compatible' && validated.protocol === 'responses'
           ? { openai: { store: false } }
