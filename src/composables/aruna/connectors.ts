@@ -10,9 +10,10 @@ import {
 import { request, saving } from './state'
 
 // Source connectors registered on a group (GET /data/groups/{group_id}/connectors), every page:
-// an empty filtered page may still name the next one.
-export async function listGroupConnectors(groupId: string): Promise<ListSourceConnectorsResponse> {
-  const read = (cursor?: string) => request<ListSourceConnectorsResponse>(`/data/groups/${groupId}/connectors`, { query: { cursor } })
+// an empty filtered page may still name the next one. A connector belongs to one node, this one
+// unless named.
+export async function listGroupConnectors(groupId: string, nodeId?: string | null): Promise<ListSourceConnectorsResponse> {
+  const read = (cursor?: string) => request<ListSourceConnectorsResponse>(`/data/groups/${groupId}/connectors`, { query: { cursor } }, nodeId)
   return { connectors: await storagePages(read, (page) => page.connectors) }
 }
 
@@ -23,13 +24,14 @@ export async function getGroupConnector(groupId: string, connectorId: string): P
 export async function createGroupConnector(
   groupId: string,
   input: SourceConnectorRequest,
+  nodeId?: string | null,
 ): Promise<SourceConnectorSummary> {
   saving.value = true
   try {
     return await request<SourceConnectorSummary>(`/data/groups/${groupId}/connectors`, {
       method: 'POST',
       body: JSON.stringify(input),
-    })
+    }, nodeId)
   } finally {
     saving.value = false
   }
@@ -69,11 +71,12 @@ export async function deleteGroupConnector(groupId: string, connectorId: string)
 export async function checkConnectorConfig(
   groupId: string,
   input: SourceConnectorRequest,
+  nodeId?: string | null,
 ): Promise<ConnectorCheckResponse> {
   return request<ConnectorCheckResponse>(`/data/groups/${groupId}/connectors/check`, {
     method: 'POST',
     body: JSON.stringify(input),
-  })
+  }, nodeId)
 }
 
 export async function checkGroupConnector(groupId: string, connectorId: string): Promise<ConnectorCheckResponse> {
@@ -89,10 +92,12 @@ export async function listConnectorEntries(
   path?: string,
   limit?: number,
   cursor?: string,
+  nodeId?: string | null,
 ): Promise<ConnectorEntriesResponse> {
   return request<ConnectorEntriesResponse>(
     `/data/groups/${groupId}/connectors/${encodeURIComponent(connectorId)}/entries`,
     { query: { path: path || undefined, limit, cursor } },
+    nodeId,
   )
 }
 

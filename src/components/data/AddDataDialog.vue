@@ -58,6 +58,7 @@ const basket = useBuilderBasket({
 const connectorSource = useConnectorSource({
   open: toRef(props, 'open'),
   groupId: toRef(props, 'groupId'),
+  nodeId: toRef(props, 'nodeId'),
   prefix: toRef(props, 'prefix'),
   existingReferences: toRef(props, 'existingReferences'),
 })
@@ -129,6 +130,7 @@ function onImportsCreated() {
       <TabsContent v-if="shown('connectors')" value="connector" class="space-y-3">
         <ConnectorTab
           :source="connectorSource"
+          :node-id="nodeId"
           @add="addConnectorRows"
           @navigate="emit('update:open', false)"
         />
@@ -152,7 +154,7 @@ function onImportsCreated() {
     </Tabs>
 
     <template #dialogs>
-      <ConnectorDialog v-model:open="registerOpen" :group-id="groupSel" @saved="onConnectorSaved" />
+      <ConnectorDialog v-model:open="registerOpen" :group-id="groupSel" :node-id="nodeId" @saved="onConnectorSaved" />
     </template>
   </AddDataShell>
 </template>

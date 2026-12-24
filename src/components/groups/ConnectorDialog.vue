@@ -22,6 +22,8 @@ import Spinner from '@/components/ui/Spinner.vue'
 const props = defineProps<{
   open: boolean
   groupId: string
+  /** The node a new connector is registered on; empty for this node. */
+  nodeId?: string | null
   connector?: SourceConnectorSummary | null
 }>()
 const emit = defineEmits<{
@@ -205,7 +207,7 @@ async function testConnection() {
   testResult.value = null
   testError.value = null
   try {
-    testResult.value = await checkConnectorConfig(props.groupId, requestBody())
+    testResult.value = await checkConnectorConfig(props.groupId, requestBody(), props.nodeId)
   } catch (err) {
     if (isUnsupportedEndpoint(err)) {
       testUnsupported.value = true
@@ -231,7 +233,7 @@ async function submit() {
   try {
     const saved = props.connector
       ? await replaceGroupConnector(props.groupId, props.connector.connector_id, body)
-      : await createGroupConnector(props.groupId, body)
+      : await createGroupConnector(props.groupId, body, props.nodeId)
     emit('saved', saved)
     emit('update:open', false)
   } catch (err) {

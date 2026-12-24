@@ -24,6 +24,8 @@ export interface ConnectorStagingRow {
 export function useConnectorSource(options: {
   open: Ref<boolean>
   groupId: Ref<string | null>
+  /** The node holding the bucket; its connectors are the ones an import there can use. */
+  nodeId?: Ref<string | null | undefined>
   prefix: Ref<string>
   existingReferences: Ref<readonly StagingReferenceEntry[] | undefined>
 }) {
@@ -49,7 +51,7 @@ export function useConnectorSource(options: {
     connectorsLoading.value = true
     connectorsError.value = null
     try {
-      const response = await listGroupConnectors(groupId)
+      const response = await listGroupConnectors(groupId, options.nodeId?.value)
       if (seq !== connLoadSeq) return
       const listed = response.connectors
       const missing = saved?.group_id === groupId && !listed.some((entry) => entry.connector_id === saved.connector_id)
@@ -155,8 +157,8 @@ export function useConnectorSource(options: {
   }
 
   watch(
-    options.open,
-    (open) => {
+    [options.open, () => options.nodeId?.value],
+    ([open]) => {
       if (!open) return
       const groups = myGroups.value
       groupSel.value =

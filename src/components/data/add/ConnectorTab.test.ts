@@ -27,7 +27,7 @@ const InputStub = defineComponent({
       onInput: (event: { target: HostNode }) => emit('update:modelValue', String(event.target.value)),
     }),
 })
-const BrowserStub = defineComponent(() => () => h('div', 'entries browser'))
+const BrowserStub = defineComponent({ props: { nodeId: String }, setup: (props) => () => h('div', `entries browser ${props.nodeId}`) })
 
 const ConnectorTab = compileClientComponent(new URL('./ConnectorTab.vue', import.meta.url), {
   vue: VueRuntime,
@@ -73,6 +73,7 @@ async function render(rows: ConnectorStagingRow[] = []) {
   const { root } = await mountApp(ConnectorTab, {
     props: {
       source: fakeSource(rows),
+      nodeId: 'node-2',
       onAdd: (staged: ConnectorStagingRow[]) => added.push(staged),
     },
   })
@@ -95,7 +96,7 @@ describe('connector tab', () => {
   it('offers the source path while browsing works', async () => {
     const { root } = await render()
 
-    expect(content(root)).toContain('entries browser')
+    expect(content(root)).toContain('entries browser node-2')
     expect(content(root)).toContain('Source path')
     expect(content(root)).not.toContain('not supported by this node yet')
     expect(pathInput(root)).toBeTruthy()
