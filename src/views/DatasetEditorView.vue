@@ -230,8 +230,11 @@ const locationPath = computed(() => joinPath(location.value.prefix, location.val
 
 let loadGeneration = 0
 let loadedRevision: string | null = null
+// The dataset this draft was created as; when the move to it failed, the next try only moves.
+let createdId = ''
 async function load() {
   const generation = ++loadGeneration
+  createdId = ''
   const id = documentId.value
   if (mode.value !== 'edit' || !id) {
     draft.value = newDraft({ groupId: draft.value.groupId })
@@ -857,9 +860,10 @@ async function makePublic() {
 }
 
 // A change that reached the draft while it saved is not in the saved version: the page stays.
+const NEWER_EDITS = 'Saved. Newer edits remain unsaved.'
 function changedSince(source: typeof crate.value): boolean {
   if (crate.value === source) return false
-  submitError.value = 'Saved. Newer edits remain unsaved.'
+  submitError.value = NEWER_EDITS
   return true
 }
 
@@ -872,6 +876,11 @@ async function save(anyway = false) {
   saveTried.value = true
   if (!(await settleJson())) return
   if (!canSave.value || saving.value || submitting.value) return
+  if (createdId) {
+    if (dirty.value) submitError.value = NEWER_EDITS
+    else await leaveTo({ name: 'dataset', params: { id: createdId } })
+    return
+  }
   const generation = publicationGeneration
   const base = loadGeneration
   const source = crate.value
@@ -925,6 +934,7 @@ async function save(anyway = false) {
       await leaveTo({ name: 'dataset', params: { id: targetId } })
       return
     }
+    const sent = snapshot()
     const result = await createMetadata({
       group_id: groupId,
       path,
@@ -933,6 +943,10 @@ async function save(anyway = false) {
       ...optional,
       ...(storageLocation ? { storage_location: storageLocation } : {}),
     })
+    if (base === loadGeneration) {
+      createdId = result.document_id
+      baseline.value = sent
+    }
     versionMessage.value = ''
     if (changedSince(source)) return
     await leaveTo({ name: 'dataset', params: { id: result.document_id } })

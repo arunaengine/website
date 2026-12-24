@@ -951,6 +951,24 @@ describe('DatasetEditorView', () => {
     mounted.app.unmount()
   })
 
+  it('opens the dataset it made instead of making a second one', async () => {
+    routerPush.mockRejectedValueOnce(new Error('Failed to fetch dynamically imported module'))
+    const mounted = await mountApp(DatasetEditorView)
+    await click(button(mounted.root, 'Seed dataset'))
+    await click(button(mounted.root, 'Create dataset'))
+    routerPush.mockResolvedValueOnce({ type: 8, message: 'aborted' })
+    await click(button(mounted.root, 'Create dataset'))
+    expect(createMetadata).toHaveBeenCalledTimes(1)
+    expect(routerPush.mock.calls).toEqual([[{ name: 'dataset', params: { id: 'dataset-1' } }], [{ name: 'dataset', params: { id: 'dataset-1' } }]])
+
+    await name(mounted.root, 'Typed later')
+    await click(button(mounted.root, 'Create dataset'))
+    expect(createMetadata).toHaveBeenCalledTimes(1)
+    expect(routerPush).toHaveBeenCalledTimes(2)
+    expect(content(mounted.root)).toContain('Saved. Newer edits remain unsaved.')
+    mounted.app.unmount()
+  })
+
   it('hands a refused write to the drawer with its code', async () => {
     createMetadata.mockRejectedValue(new Api.ApiError(400, 'Bad request', 'Bad request', { error: 'Bad request' }))
     const mounted = await mountApp(DatasetEditorView)
