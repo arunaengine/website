@@ -549,7 +549,7 @@ async function locateForAssistant(input: DatasetLocation): Promise<DatasetLocati
 function update(next: CrateDraft) {
   if (writing.value) return
   const profile = selectedProfile.value
-  draft.value = profile ? seedNewEntities(draft.value, defineTerms(next, profile), profile) : next
+  draft.value = profile ? defineTerms(seedNewEntities(draft.value, next, profile), profile, draft.value) : next
   if (!findEntity(next, selected.value)) selected.value = rootId(next)
 }
 

@@ -279,13 +279,25 @@ export function seedNewEntities(previous: CrateDraft, next: CrateDraft, profile:
   return seeded
 }
 
-/** Adds the profile's own terms the crate context lacks; the node drops a field no context defines. */
-export function defineTerms(draft: CrateDraft, profile: MetadataProfile): CrateDraft {
+/** The names of every type and field a draft uses. */
+function usedTerms(draft: CrateDraft): Set<string> {
+  return new Set(draft.entities.flatMap((entity) =>
+    [...entity.types, ...Object.keys(entity.properties), ...Object.keys(entity.extra ?? {})]))
+}
+
+/**
+ * Adds the profile's own terms the crate context lacks; the node drops a field no context defines.
+ * After an edit only what `previous` did not use is defined, so a stored field keeps its meaning.
+ */
+export function defineTerms(draft: CrateDraft, profile: MetadataProfile, previous?: CrateDraft): CrateDraft {
   const context = draft.context ?? contextIri(DEFAULT_CRATE_VERSION)
   const existing: Record<string, string> = {}
   collectContextObjects(context, existing)
   const terms = contextTermsOf(buildProfileContext(profile.entityRules, profile.contextTerms))
-  const additions = Object.fromEntries(Object.entries(terms).filter(([key]) => !(key in existing)))
+  const held = previous && usedTerms(previous)
+  const used = previous && usedTerms(draft)
+  const additions = Object.fromEntries(Object.entries(terms)
+    .filter(([key]) => !(key in existing) && !held?.has(key) && (!used || used.has(key))))
   if (!Object.keys(additions).length) return draft
   return { ...draft, context: [...(Array.isArray(context) ? context : [context]), additions] }
 }
