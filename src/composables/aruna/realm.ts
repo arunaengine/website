@@ -209,9 +209,16 @@ export function getNodeInfo(nodeId: string): Promise<InfoResponse> {
   return request<InfoResponse>('/system/info', {}, nodeId)
 }
 
-export async function setRealmQuota(config: RealmQuotaConfig): Promise<RealmQuotaConfig> {
+/** Replaces the whole policy, but only while the stored one is still `base`, which the edit started from. */
+export async function setRealmQuota(config: RealmQuotaConfig, base: RealmQuotaConfig | null): Promise<RealmQuotaConfig> {
   saving.value = true
   try {
+    const { quota } = await request<RealmInfoResponse>('/system/realm')
+    if (!quota) throw new Error('The stored limits could not be read. Nothing was saved.')
+    if (JSON.stringify(quota) !== JSON.stringify(base)) {
+      if (realmInfo.value) realmInfo.value = { ...realmInfo.value, quota }
+      throw new Error('The stored limits changed since you opened them. Nothing was saved. Press Reset to load them, then change them again.')
+    }
     const stored = await request<RealmQuotaConfig>('/system/realm/quota', {
       method: 'PUT',
       body: JSON.stringify(config),

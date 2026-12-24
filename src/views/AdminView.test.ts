@@ -208,7 +208,7 @@ describe('the quota policy', () => {
     await type(grace(root), '120')
     expect(content(root)).toContain('Saving replaces the entire realm quota policy.')
     await click(button(root, 'Save'))
-    expect(setRealmQuota).toHaveBeenCalledWith(expect.objectContaining({ grace_factor_percent: 120, default_group_quota_bytes: 100 * 1024 ** 3, max_groups_per_user: 3, count_replicas: false }))
+    expect(setRealmQuota).toHaveBeenCalledWith(expect.objectContaining({ grace_factor_percent: 120, default_group_quota_bytes: 100 * 1024 ** 3, max_groups_per_user: 3, count_replicas: false }), QUOTA)
     expect(content(root)).toContain('Quota policy saved.')
     app.unmount()
   })
@@ -230,6 +230,16 @@ describe('the quota policy', () => {
     await click(button(root, 'Reset'))
     expect(content(root)).not.toContain('The stored limits')
     expect(input(root, (props) => props.placeholder === '0').props.value).toBe('100')
+    app.unmount()
+  })
+
+  it('saves against the policy the edit started from, also when a newer one was read meanwhile', async () => {
+    const { root, app } = await mountApp(AdminView)
+    await type(grace(root), '120')
+    realmInfo.value = { quota: { ...QUOTA, group_overrides: [{ group_id: 'g1', quota_bytes: 5, grace_factor_percent: null }] }, nodes: [] }
+    await flush()
+    await click(button(root, 'Save'))
+    expect(setRealmQuota).toHaveBeenCalledWith(expect.objectContaining({ grace_factor_percent: 120 }), QUOTA)
     app.unmount()
   })
 

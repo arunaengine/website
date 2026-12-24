@@ -252,7 +252,7 @@ async function save() {
   saveError.value = null
   saveMessage.value = null
   try {
-    await setRealmQuota(buildConfig(draft.value))
+    await setRealmQuota(buildConfig(draft.value), draft.value.stored)
     reseed()
     saveMessage.value = 'Quota policy saved.'
   } catch (err) {

@@ -14,7 +14,7 @@ const BYTES = Array.from({ length: 32 }, (_, index) => index)
 const REALM_ID = toBase64Url(Uint8Array.from(BYTES))
 
 const state = await import('./state')
-const { loadInfo, loadRealmView, realm, refreshRealmName } = await import('./realm')
+const { loadInfo, loadRealmView, realm, refreshRealmName, setRealmQuota } = await import('./realm')
 
 function serve(descriptor: unknown, description = 'Test_Deploy_Realm', realmId = REALM_ID) {
   vi.mocked(apiRequest).mockImplementation(async (path) => {
@@ -142,6 +142,40 @@ describe('realm read with a token', () => {
     expect(state.realmReadEpoch.value).not.toBe(state.sessionEpoch.value)
     await loadInfo({ epoch: state.sessionEpoch.value, client: { baseUrl: 'https://api.test', token: 't' } })
     expect(state.realmReadEpoch.value).toBe(state.sessionEpoch.value)
+  })
+})
+
+describe('saving the quota policy', () => {
+  const base = { default_group_quota_bytes: null, grace_factor_percent: 110, warn_threshold_percent: 85, group_overrides: [], max_groups_per_user: 3, user_group_cap_overrides: [], max_devices_per_user: null }
+  const edit = { ...base, warn_threshold_percent: 90 }
+  const theirs = { ...base, group_overrides: [{ group_id: 'g1', quota_bytes: 5, grace_factor_percent: null }] }
+
+  function stored(quota: unknown) {
+    state.realmInfo.value = { realm_id: REALM_ID, nodes: [], quota: base } as never
+    vi.mocked(apiRequest).mockImplementation(async (_path, options) => (options?.method === 'PUT' ? JSON.parse(String(options.body)) : { realm_id: REALM_ID, nodes: [], quota }))
+  }
+  const puts = () => vi.mocked(apiRequest).mock.calls.filter(([, options]) => options?.method === 'PUT')
+
+  it('sends nothing when another admin changed the policy meanwhile, and keeps their policy to load', async () => {
+    stored(theirs)
+    await expect(setRealmQuota(edit, base)).rejects.toThrow('The stored limits changed')
+    expect(puts()).toHaveLength(0)
+    expect(state.realmInfo.value?.quota).toEqual(theirs)
+    expect(state.saving.value).toBe(false)
+  })
+
+  it('sends nothing when the stored policy is not in the answer', async () => {
+    stored(undefined)
+    await expect(setRealmQuota(edit, base)).rejects.toThrow('could not be read')
+    expect(puts()).toHaveLength(0)
+    expect(state.realmInfo.value?.quota).toEqual(base)
+  })
+
+  it('stores the whole policy while the stored one is unchanged', async () => {
+    stored({ ...base })
+    await setRealmQuota(edit, base)
+    expect(puts().map(([path, options]) => [path, JSON.parse(String(options?.body))])).toEqual([['/system/realm/quota', edit]])
+    expect(state.realmInfo.value?.quota).toEqual(edit)
   })
 })
 
