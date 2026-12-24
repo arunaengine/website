@@ -120,6 +120,35 @@ describe('token renewal', () => {
     expect(state.authToken.value).toBe(other)
   })
 
+  const removed = (oldValue: string) => {
+    const [, listener] = vi.mocked(window.addEventListener).mock.calls.find(([type]) => type === 'storage')!
+    ;(listener as (event: unknown) => void)({ key: KEY, oldValue, newValue: null })
+  }
+
+  it('signs out with the account that another tab signed out, and with no other', async () => {
+    const token = mint()
+    signIn(token)
+    state.apiGroups.value = [{ group_id: 'G1' }] as never
+    removed(mint('OTHER@REALM'))
+    expect(state.authToken.value).toBe(token)
+
+    delete storage[KEY]
+    removed(token)
+    expect(state.authToken.value).toBe('')
+    expect(state.apiGroups.value).toEqual([])
+    expect(refresh).toHaveBeenCalledTimes(1)
+  })
+
+  it('takes over the account another tab signed in after the sign-out and keeps it stored', async () => {
+    const token = mint()
+    signIn(token)
+    const next = mint('OTHER@REALM')
+    storage[KEY] = next
+    removed(token)
+    expect(state.authToken.value).toBe(next)
+    expect(storage[KEY]).toBe(next)
+  })
+
   it('signs out once the realm refuses the token and never renews another realm session', async () => {
     vi.mocked(apiRequest).mockRejectedValue(new ApiError(401, 'Unauthorized'))
     signIn(mint())

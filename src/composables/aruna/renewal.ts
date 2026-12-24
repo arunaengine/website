@@ -1,6 +1,6 @@
 import { watch } from 'vue'
 import { ApiError, apiRequest, revokeSession } from '@/lib/api'
-import { refresh, replaceToken } from './session'
+import { refresh, replaceToken, setAuthToken } from './session'
 import { apiBaseUrl, authToken, currentTokenKey, readStored } from './state'
 
 // A token is renewed at four hours old, so it outlasts a night away; a day away signs out.
@@ -110,6 +110,11 @@ function adopt(event: StorageEvent) {
   const claims = tokenClaims(authToken.value)
   if (claims && event.newValue && event.key === currentTokenKey() && newerToken(event.newValue, claims)) {
     replaceToken(event.newValue)
+  }
+  // Another tab signed this account out: what is stored now holds here too, nothing or a later sign-in.
+  if (claims && event.key && !event.newValue && event.key === currentTokenKey() && tokenClaims(event.oldValue ?? '')?.sub === claims.sub) {
+    setAuthToken(readStored(event.key))
+    void refresh()
   }
 }
 
