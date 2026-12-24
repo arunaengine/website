@@ -37,4 +37,13 @@ describe('loadProfileCrate', () => {
 
     expect(mocks.fetchUrlText).toHaveBeenCalledWith('https://node-2.example/profiles/lab/shapes.ttl', {})
   })
+
+  it('hands over the revision of the crate a forced load reads', async () => {
+    await loadProfileCrate('doc-edited')
+    mocks.apiRequest.mockResolvedValue({ rocrate: { '@graph': [] }, revision: 'revision-2' })
+    const onRevision = vi.fn()
+    await loadProfileCrate('doc-edited', { force: true, onRevision })
+
+    expect(onRevision).toHaveBeenCalledExactlyOnceWith('revision-2')
+  })
 })
