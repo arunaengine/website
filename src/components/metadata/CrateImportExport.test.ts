@@ -10,7 +10,7 @@ import * as Utils from '@/lib/utils'
 const replaceMetadataRoCrate = vi.fn()
 const copyToClipboard = vi.fn(async () => {})
 const downloadCrateJson = vi.fn()
-const crateRevisions = new Map<string, string>()
+const crateRevisions = new Map<string, string | undefined>()
 const profiles = ref([{ profileUri: 'https://w3id.org/aruna/profile/known', graphIri: '' }])
 
 const Empty = defineComponent(() => () => null)
@@ -65,6 +65,8 @@ async function paste(root: HostNode, text: string) {
 beforeEach(() => {
   vi.clearAllMocks()
   crateRevisions.clear()
+  // An older node was read and named no revision.
+  crateRevisions.set('doc-1', undefined)
   // The host tree cannot scroll, so the frame that scrolls the panel into view never runs.
   vi.stubGlobal('requestAnimationFrame', () => 0)
   vi.stubGlobal('window', { setTimeout: () => 1, clearTimeout: () => {} })
@@ -142,6 +144,31 @@ describe('importing RO-Crate metadata', () => {
     expect(replaceMetadataRoCrate).toHaveBeenCalledWith('doc-1', { rocrate: CRATE, expected_revision: '01JABCDEFGHJKMNPQRSTVWXYZ0' })
     expect(content(root)).toContain('The dataset changed since this page read it. Nothing was replaced.')
     expect(imported).not.toHaveBeenCalled()
+    app.unmount()
+  })
+
+  it('replaces the revision the preview was made for, not one read while it was open', async () => {
+    crateRevisions.set('doc-1', 'before')
+    const { root, section, app } = await shown()
+    section.value?.openImport()
+    await flush()
+    await paste(root, JSON.stringify(CRATE))
+    // The page of a running run reads its record again.
+    crateRevisions.set('doc-1', 'after')
+    await click(button(root, 'Replace metadata'))
+    expect(replaceMetadataRoCrate).toHaveBeenCalledWith('doc-1', { rocrate: CRATE, expected_revision: 'before' })
+    app.unmount()
+  })
+
+  it('replaces no dataset that could not be read', async () => {
+    crateRevisions.clear()
+    const { root, section, app } = await shown()
+    section.value?.openImport()
+    await flush()
+    await paste(root, JSON.stringify(CRATE))
+    await click(button(root, 'Replace metadata'))
+    expect(replaceMetadataRoCrate).not.toHaveBeenCalled()
+    expect(content(root)).toContain('This dataset could not be read. Nothing was replaced.')
     app.unmount()
   })
 
