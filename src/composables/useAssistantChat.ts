@@ -284,6 +284,8 @@ interface TurnContext {
   notes: Map<string, string>
   /** Set on a watcher resume: the text to re-queue if the turn is cut short. */
   resumeText?: string
+  /** Resolves once the turn has ended and its history is written. */
+  ended: Promise<void>
 }
 
 interface ApprovalEntry {
@@ -298,6 +300,8 @@ interface ApprovalEntry {
 
 let turnGeneration = 0
 let activeTurn: TurnContext | null = null
+/** What the next turn waits for, so it reads the changes a watcher's turn made before it ended. */
+let historyWritten: Promise<void> | null = null
 // The turn under way as the panel sees it: which chat, and which answer it writes.
 const runningTurn = ref<{ chatId: string; messageId: string } | null>(null)
 /** True while a turn writes into the chat on screen, the person's or a watcher's; not while it waits on a question. */
@@ -985,6 +989,20 @@ function stopShownTurn(note: string) {
   persistChat(turn.chatId)
 }
 
+// A watcher's turn steps aside for the person and its update requeues. One that started a change
+// only loses its update, so the caller stops it: asked again, it could make the change twice.
+function yieldResume() {
+  const turn = activeTurn
+  if (turn?.resumeText === undefined) return
+  const calls = messagesOf(turn.chatId).find((entry) => entry.id === turn.messageId)?.calls ?? []
+  if (!calls.some((call) => isWriteAction(call.name) && call.state !== 'denied')) {
+    discardTurn(abortTurn())
+    return
+  }
+  delete turn.resumeText
+  historyWritten = turn.ended
+}
+
 // ── Background watchers ────────────────────────────────────────────────────
 
 function saveWatchState() {
@@ -1175,6 +1193,7 @@ async function runChatTurn(chatId: string, prompt: string, context: PromptContex
   if (resumeText === undefined) busy.value = true
   const messageId = nextId()
   const assistantMessageId = nextId()
+  let end = () => {}
   const turn: TurnContext = {
     generation: ++turnGeneration,
     chatId,
@@ -1183,6 +1202,7 @@ async function runChatTurn(chatId: string, prompt: string, context: PromptContex
     messageId: assistantMessageId,
     controller: new AbortController(),
     notes: new Map(),
+    ended: new Promise((resolve) => (end = resolve)),
     ...(resumeText === undefined ? {} : { resumeText }),
   }
   activeTurn = turn
@@ -1205,11 +1225,6 @@ async function runChatTurn(chatId: string, prompt: string, context: PromptContex
     markHead(chatId)
   }
   updateChatList()
-  const before = historyOf(chatId)
-  const turnMessages: ModelMessage[] = [
-    ...before,
-    { role: 'user', content: resumeText === undefined ? prompt : `${prompt} ${RESUME_NOTE}` },
-  ]
   const central = selectedProvider.provider_id === CENTRAL_PROVIDER_ID
   const modelContext = { apiBaseUrl: apiBaseUrl.value, token: authToken.value, ...(central ? { sessionId: chatId } : {}) }
   const answer = () => messagesOf(chatId).find((entry) => entry.id === assistantMessageId)
@@ -1219,8 +1234,14 @@ async function runChatTurn(chatId: string, prompt: string, context: PromptContex
       import('@/lib/assistant/models'),
       import('@/lib/assistant/browserModels'),
       import('@/lib/assistant/prompt'),
+      historyWritten,
     ])
     if (!isCurrentTurn(turn)) return
+    const before = historyOf(chatId)
+    const turnMessages: ModelMessage[] = [
+      ...before,
+      { role: 'user', content: resumeText === undefined ? prompt : `${prompt} ${RESUME_NOTE}` },
+    ]
     const direct = providers.direct(selectedProvider.provider_id)
     const kind = direct?.kind ?? selectedProvider.kind
     const openAiResponses = (direct?.kind === 'openai_compatible' && direct.protocol === 'responses')
@@ -1316,8 +1337,8 @@ async function runChatTurn(chatId: string, prompt: string, context: PromptContex
     }
     if (!isCurrentTurn(turn)) {
       // A stopped turn keeps the tool calls that ran, unless it was set aside or a later turn
-      // already wrote this chat's history.
-      if (result.messages.length && answer() && historyOf(chatId) === before) {
+      // already wrote this chat's history. A save copies the list and keeps its messages.
+      if (result.messages.length && answer() && historyOf(chatId).at(-1) === before.at(-1)) {
         setHistoryOf(chatId, [...turnMessages, ...result.messages])
       }
       return
@@ -1338,6 +1359,7 @@ async function runChatTurn(chatId: string, prompt: string, context: PromptContex
       if (message) message.error = failure
     }
   } finally {
+    end()
     if (activeTurn === turn) {
       activeTurn = null
       runningTurn.value = null
@@ -1999,8 +2021,8 @@ export function useAssistantChat() {
 
   function newChat() {
     syncEpoch()
-    if (activeTurn?.resumeText !== undefined) discardTurn(abortTurn())
-    else stopShownTurn('Starting a new chat stopped this answer.')
+    yieldResume()
+    stopShownTurn('Starting a new chat stopped this answer.')
     chatPicked = true
     persistCurrentChat()
     if (!chatStore || !historyReady.value) {
@@ -2163,9 +2185,9 @@ export function useAssistantChat() {
       pending.value?.decide(false, prompt)
       return
     }
-    // A watcher's turn steps aside for the person typing; its update requeues.
-    if (activeTurn?.resumeText !== undefined) discardTurn(abortTurn())
-    else if (busy.value) return
+    if (busy.value) return
+    yieldResume()
+    stopShownTurn('Sending a message stopped this answer.')
     const current = activeChat()
     if (!current) return
     lastContext = context

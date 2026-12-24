@@ -9,6 +9,7 @@ interface TurnCall {
   messages: ModelMessage[]
   tools: ToolSet
   model: unknown
+  abortSignal?: AbortSignal
 }
 
 // One scripted turn: it gets the options runTurn got and answers like runTurn.
@@ -211,6 +212,60 @@ describe('a turn that fails after a tool ran', () => {
 
     expect(toolResults(state.calls[1].messages)).toEqual(['c1:{"type":"json","value":{"written":"b.txt"}}'])
     expect(state.applied).toEqual(['b.txt'])
+  })
+})
+
+describe('a watcher turn that already changed something', () => {
+  /** A chat in Auto whose watched job ended; the answer to that wrote b.txt and is still under way. */
+  async function heldUpdate() {
+    const chat = useAssistantChat()
+    chat.newChat()
+    chat.setAccessMode('auto')
+    jobs.state = 'running'
+    state.scripts.push(async (options) => {
+      const watch = options.tools.watch_progress.execute as (input: unknown, extra: unknown) => Promise<unknown>
+      await watch({ kind: 'job', id: '02JOB', label: 'read counts' }, { toolCallId: 't-1', messages: [] })
+      return { messages: [{ role: 'assistant', content: 'watching' }] }
+    }, async (options) => {
+      const ran = await write(options, 'c1', 'b.txt')
+      await new Promise((resolve) => options.abortSignal?.addEventListener('abort', resolve))
+      return { messages: ran, error: 'The operation was aborted.' }
+    })
+    await chat.send('write b.txt once the job is done', { route: '/' })
+    jobs.state = 'succeeded'
+    await vi.advanceTimersByTimeAsync(WATCH_FIRST_DELAY_MS * 3)
+    expect(state.applied).toEqual(['b.txt'])
+    return chat
+  }
+
+  beforeEach(() => {
+    vi.useFakeTimers()
+    return () => vi.useRealTimers()
+  })
+
+  it('ends when the person writes, and the next turn knows what it did', async () => {
+    const chat = await heldUpdate()
+
+    await chat.send('what else is queued?', { route: '/' })
+    await vi.advanceTimersByTimeAsync(WATCH_FIRST_DELAY_MS * 3)
+
+    expect(toolResults(state.calls[2].messages)).toEqual(['c1:{"type":"json","value":{"written":"b.txt"}}'])
+    // The update is not asked again, which could write the file a second time.
+    expect(state.calls).toHaveLength(3)
+    expect(chat.messages.value.at(-3)).toMatchObject({ stopped: true, calls: [{ id: 'c1', state: 'done' }] })
+  })
+
+  it('ends with a new chat and stays in the memory of its own', async () => {
+    const chat = await heldUpdate()
+    const watched = chat.activeChatId.value
+
+    chat.newChat()
+    await vi.advanceTimersByTimeAsync(WATCH_FIRST_DELAY_MS * 3)
+    expect(state.calls).toHaveLength(2)
+
+    chat.selectChat(watched)
+    await chat.send('go on', { route: '/' })
+    expect(toolResults(state.calls[2].messages)).toEqual(['c1:{"type":"json","value":{"written":"b.txt"}}'])
   })
 })
 
