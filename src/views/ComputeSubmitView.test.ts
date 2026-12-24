@@ -749,13 +749,42 @@ describe('run page', () => {
     const mounted = await mount(ComputeSubmitView, '/app/compute/new')
     await click(button(mounted.root, 'Add output'))
     const key = () => (input(mounted.root, 'aria-label', 'Destination key') as unknown as { value: string }).value
-    expect(key()).toBe('quickruns/run/result.txt')
+    expect(key()).toMatch(/^quickruns\/run-[0-9a-f]{8}\/result\.txt$/)
 
     await typeValue(input(mounted.root, 'id', 'run-name'), 'count reads')
     await flush()
 
-    expect(key()).toBe('quickruns/count-reads/result.txt')
+    expect(key()).toMatch(/^quickruns\/count-reads-[0-9a-f]{8}\/result\.txt$/)
     mounted.app.unmount()
+  })
+
+  it('gives each run of one name a results folder of its own, also when it is run again', async () => {
+    const keys = async (path: string, outputs: string[] = []) => {
+      if (outputs.length) getTask.mockResolvedValueOnce({
+        id: 'old', name: 'Count reads', executors: [{ image: 'alpine:3.20', command: ['true'] }],
+        outputs: outputs.map((key, index) => ({ url: `s3://results/${key}`, path: `/work/out/${index}.txt`, type: 'FILE' })),
+      } as never)
+      const mounted = await mount(ComputeSubmitView, path)
+      await new Promise((resolve) => setTimeout(resolve, 0))
+      await flush()
+      if (!outputs.length) {
+        await typeValue(input(mounted.root, 'id', 'run-name'), 'Count reads')
+        await click(button(mounted.root, 'Add output'))
+      }
+      const found = nodes(mounted.root).filter((node) => node.props['aria-label'] === 'Destination key').map((node) => String(node.value))
+      mounted.app.unmount()
+      return found
+    }
+    const [first] = await keys('/app/compute/new')
+    const [second] = await keys('/app/compute/new')
+    expect(first).toMatch(/^quickruns\/count-reads-[0-9a-f]{8}\/result\.txt$/)
+    expect(second).not.toBe(first)
+
+    const typed = ['results/count-reads/mine.txt', 'shared/table.txt']
+    const again = await keys('/app/compute/new?rerun=old', ['quickruns/count-reads/a.txt', first!, 'lab/results/count-reads-0a1b2c3d/b.txt', ...typed])
+    const own = /^quickruns\/(count-reads-[0-9a-f]{8})\/a\.txt$/.exec(again[0]!)?.[1]
+    expect(first).not.toContain(own)
+    expect(again).toEqual([`quickruns/${own}/a.txt`, `quickruns/${own}/result.txt`, `lab/results/${own}/b.txt`, ...typed])
   })
 
   it('starts a saved run with only its asked input open', async () => {
@@ -1145,7 +1174,7 @@ describe('run page', () => {
 
     const [submitted] = createTask.mock.calls.at(-1) as unknown as [Tes.TesTask]
     expect(submitted.outputs).toEqual([
-      { url: 's3://results/quickruns/run/out', path: '/work/out/*', path_prefix: '/work/out', type: 'FILE' },
+      { url: expect.stringMatching(/^s3:\/\/results\/quickruns\/run-[0-9a-f]{8}\/out$/), path: '/work/out/*', path_prefix: '/work/out', type: 'FILE' },
     ])
     mounted.app.unmount()
   })

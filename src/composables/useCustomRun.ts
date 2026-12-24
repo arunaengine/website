@@ -461,7 +461,9 @@ function createStore(deps: CustomRunDeps) {
   const inputDialogOpen = ref(false)
   const inputMountDefault = ref('/work/in/')
 
-  const runKey = computed(() => `quickruns/${runSlug(name.value)}`)
+  /** The folder of this run's results: its name to read and its id, so no two runs share one. */
+  const runFolder = computed(() => `${runSlug(name.value)}-${runId.value.slice(0, 8)}`)
+  const runKey = computed(() => `quickruns/${runFolder.value}`)
   function outputTail(containerPath: string): string {
     const relative = containerPath.startsWith(`${activeWorkdir.value}/`)
       ? containerPath.slice(activeWorkdir.value.length + 1)
@@ -520,7 +522,7 @@ function createStore(deps: CustomRunDeps) {
   /** Sends every capture below a bucket folder, such as the realm side of a linked folder. */
   function sendOutputsTo(bucket: string, prefix: string) {
     outputRows.value.forEach((row, index) =>
-      setOutputDestination(index, bucket, resultsKey(prefix, runSlug(name.value), outputTail(row.path))),
+      setOutputDestination(index, bucket, resultsKey(prefix, runFolder.value, outputTail(row.path))),
     )
   }
 
@@ -1386,6 +1388,9 @@ function createStore(deps: CustomRunDeps) {
       notes.push('Folder selections were restored as individual file inputs.')
     }
 
+    // The folder the form made for the earlier run gives way to this run's own; any other path stays.
+    const slug = runSlug(name.value)
+    const former = new RegExp(`(^quickruns/)${slug}/|(/)${slug}-[0-9a-f]{8}/`)
     outputRows.value = (source.outputs ?? []).flatMap((output) => {
       const parsed = parseS3Url(output.url)
       if (!parsed) {
@@ -1394,7 +1399,7 @@ function createStore(deps: CustomRunDeps) {
       }
       const path = captureContainerPath(output)
       const key = isDirCapture(path) && !parsed.key.endsWith('/') ? `${parsed.key}/` : parsed.key
-      return [{ path, bucket: parsed.bucket, key, keyTouched: true }]
+      return [{ path, bucket: parsed.bucket, key: key.replace(former, `$1$2${runFolder.value}/`), keyTouched: true }]
     })
 
     const r = source.resources
