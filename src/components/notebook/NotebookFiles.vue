@@ -18,7 +18,7 @@ import AddDataDialog from '@/components/data/AddDataDialog.vue'
 import NotebookCopyDialog from '@/components/notebook/NotebookCopyDialog.vue'
 import { injectNotebook } from '@/composables/notebookContext'
 import { useAruna } from '@/composables/useAruna'
-import { useS3 } from '@/composables/useS3'
+import { useS3, type S3SessionReference } from '@/composables/useS3'
 import { useStagingReferences } from '@/composables/useStagingReferences'
 import { joinPath, parentPath, useSessionFiles } from '@/composables/useSessionFiles'
 import { getJob } from '@/lib/jobs'
@@ -535,8 +535,10 @@ async function loadDataKeys() {
   try {
     const keys = new Set<string>()
     let token: string | undefined
+    const [node, reference] = await workspace()
+    if (!active()) return
     do {
-      const page = await s3.listObjects(bucket.value, prefixOf(target.value), token)
+      const page = await s3.listObjects(bucket.value, prefixOf(target.value), token, node, { reference })
       if (!active()) return
       for (const object of page.objects) keys.add(object.key)
       token = page.nextToken && page.nextToken !== token ? page.nextToken : undefined
@@ -731,7 +733,9 @@ async function download(path: string, name: string) {
     if (inData(path)) {
       // The bucket serves any size, a linked file included; the name travels
       // in the response's Content-Disposition.
-      const url = await s3.downloadUrl(bucket.value, keyOf(path), undefined, undefined, name)
+      const [node, reference] = await workspace()
+      if (!active()) return
+      const url = await s3.downloadUrl(bucket.value, keyOf(path), node, undefined, name, reference)
       if (!active()) return
       const link = document.createElement('a')
       link.href = url
@@ -919,21 +923,19 @@ async function startCopy(list: TreeRow[]) {
 type CopyDestination = { bucket: string; prefix: string; nodeId?: string | null }
 
 // A bucket on another node cannot take a server-side copy: each file is read here and uploaded there.
-async function copyAcross(source: CopySource, destination: CopyDestination, node: string, active: () => boolean) {
-  const group = notebook.meta.value?.group_id ?? ''
-  const [from, to] = await Promise.all([s3.referenceForNode(null, group), s3.referenceForNode(node, group)])
+async function copyAcross(source: CopySource, destination: CopyDestination, from: S3SessionReference, to: S3SessionReference, active: () => boolean) {
   const put = (blob: Blob, key: string, name: string) =>
-    s3.uploadObject(destination.bucket, key, new File([blob], name, { type: blob.type }), undefined, node, to).promise
+    s3.uploadObject(destination.bucket, key, new File([blob], name, { type: blob.type }), undefined, to.nodeId, to).promise
   if (source.kind === 'dir') {
     for (const key of source.keys) {
       const relative = key.slice(prefixOf(source.path).length)
-      const blob = await s3.getObjectBlob(bucket.value, key, null, undefined, from)
+      const blob = await s3.getObjectBlob(bucket.value, key, from.nodeId, undefined, from)
       if (!active()) return
       await put(blob, `${destination.prefix}${source.name}/${relative}`, relative.split('/').pop() ?? relative)
       if (!active()) return
     }
   } else if (source.keys.length) {
-    const blob = await s3.getObjectBlob(bucket.value, keyOf(source.path), null, undefined, from)
+    const blob = await s3.getObjectBlob(bucket.value, keyOf(source.path), from.nodeId, undefined, from)
     if (active()) await put(blob, `${destination.prefix}${source.name}`, source.name)
   } else {
     if (!session.jobId.value) return
@@ -943,21 +945,23 @@ async function copyAcross(source: CopySource, destination: CopyDestination, node
 }
 
 async function copyOne(source: CopySource, destination: CopyDestination, active: () => boolean) {
-  if (destination.nodeId) return copyAcross(source, destination, destination.nodeId, active)
+  const [[, from], to] = await Promise.all([workspace(), s3.referenceForNode(destination.nodeId ?? null, notebook.meta.value?.group_id ?? '')])
+  if (!active()) return
+  if (from.nodeId !== to.nodeId) return copyAcross(source, destination, from, to, active)
   if (source.kind === 'dir') {
     for (const key of source.keys) {
       const relative = key.slice(prefixOf(source.path).length)
-      await s3.copyObject({ bucket: bucket.value, key }, destination.bucket, `${destination.prefix}${source.name}/${relative}`)
+      await s3.copyObject({ bucket: bucket.value, key }, destination.bucket, `${destination.prefix}${source.name}/${relative}`, to.nodeId, to)
       if (!active()) return
     }
   } else if (source.keys.length) {
-    await s3.copyObject({ bucket: bucket.value, key: keyOf(source.path) }, destination.bucket, `${destination.prefix}${source.name}`)
+    await s3.copyObject({ bucket: bucket.value, key: keyOf(source.path) }, destination.bucket, `${destination.prefix}${source.name}`, to.nodeId, to)
   } else {
     if (!session.jobId.value) return
     const blob = await readScratch(session.jobId.value, source.path, session.client.value)
     if (!active()) return
     const file = new File([blob], source.name, { type: blob.type })
-    await s3.uploadObject(destination.bucket, `${destination.prefix}${source.name}`, file).promise
+    await s3.uploadObject(destination.bucket, `${destination.prefix}${source.name}`, file, undefined, to.nodeId, to).promise
   }
 }
 
@@ -1174,6 +1178,7 @@ async function copyTo(destination: CopyDestination) {
     <AddDataDialog
       v-model:open="importOpen"
       :bucket="bucket"
+      :node-id="notebook.nodeId.value"
       :prefix="prefixOf(target)"
       :group-id="notebook.meta.value?.group_id ?? null"
       :existing-keys="dataKeys"

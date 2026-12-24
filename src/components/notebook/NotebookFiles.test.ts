@@ -86,7 +86,7 @@ async function render(options: { live?: boolean; running?: boolean; starting?: b
     h('button', { onClick: () => { for (const pick of picks) emit('add', pick) } }, `Pick input into ${props.destination}`),
     h('button', { onClick: () => emit('update:copy', true) }, `Copy instead (${props.copy ? 'on' : 'off'})`),
   ]) })
-  const importer = defineComponent({ props: ['open', 'prefix', 'existingKeys'], setup: (props) => () => props.open ? h('p', `Import into ${props.prefix} beside ${[...(props.existingKeys ?? [])].join(',')}`) : null })
+  const importer = defineComponent({ props: ['open', 'prefix', 'existingKeys', 'nodeId'], setup: (props) => () => props.open ? h('p', `Import into ${props.prefix} beside ${[...(props.existingKeys ?? [])].join(',')} on ${props.nodeId}`) : null })
   const copyDialog = defineComponent({ props: ['open', 'source', 'count'], emits: ['copy'], setup: (props, { emit }) => () => props.open
     ? h('button', { onClick: () => emit('copy', { bucket: 'dest', prefix: 'out/', nodeId: options.copyNode ?? null }) }, `Copy ${props.count} of ${props.source} to dest`)
     : null })
@@ -487,7 +487,7 @@ describe('kernel file tree', () => {
     await expand(root, 'sub')
     await (row(root, 'data/sub/a.csv').props.onDblclick as Handler)({})
     await flush()
-    expect(s3.downloadUrl).toHaveBeenCalledWith('workspace', 'data/sub/a.csv', undefined, undefined, 'a.csv')
+    expect(s3.downloadUrl).toHaveBeenCalledWith('workspace', 'data/sub/a.csv', null, undefined, 'a.csv', SESSION)
     expect(readScratch).not.toHaveBeenCalled()
     expect(link.href).toBe('https://s3.example/get')
     expect(link.click).toHaveBeenCalledOnce()
@@ -566,7 +566,7 @@ describe('kernel file tree', () => {
     await flush()
     // A file on the folder's second page counts as there, so the import warns before it overwrites it.
     expect(content(root)).toContain('Import into data/sub/ beside data/sub/a.csv,data/sub/z.csv')
-    expect(s3.listObjects).toHaveBeenLastCalledWith('workspace', 'data/sub/', 't2')
+    expect(s3.listObjects).toHaveBeenLastCalledWith('workspace', 'data/sub/', 't2', null, { reference: SESSION })
     app.unmount()
   })
 
@@ -579,7 +579,7 @@ describe('kernel file tree', () => {
     await expand(root, 'sub')
     await (row(root, 'data/sub/a.csv').props.onDblclick as Handler)({})
     await flush()
-    expect(s3.downloadUrl).toHaveBeenCalledWith('workspace', 'sub/a.csv', undefined, undefined, 'a.csv')
+    expect(s3.downloadUrl).toHaveBeenCalledWith('workspace', 'sub/a.csv', null, undefined, 'a.csv', SESSION)
     await click(await rowItem(root, 'sub', 'Add files from buckets'))
     addSessionInputs.mockResolvedValue({ staged: [{ dest_key: 'sub/input.txt', bytes: 1, blake3: 'hash' }], pending: [], failed: [] })
     await click(button(root, 'Pick input into workspace/sub/'))
@@ -592,7 +592,7 @@ describe('kernel file tree', () => {
     expect(s3.createFolder).toHaveBeenCalledWith('workspace', '', 'fresh', ...HERE)
     await click(await rowItem(root, 'a.csv', 'Copy to bucket'))
     await click(button(root, 'Copy 1 of a.csv to dest'))
-    expect(s3.copyObject).toHaveBeenCalledWith({ bucket: 'workspace', key: 'sub/a.csv' }, 'dest', 'out/a.csv')
+    expect(s3.copyObject).toHaveBeenCalledWith({ bucket: 'workspace', key: 'sub/a.csv' }, 'dest', 'out/a.csv', 'node-1', SESSION)
     app.unmount()
   })
 
@@ -602,7 +602,7 @@ describe('kernel file tree', () => {
     await expand(root, 'sub')
     await click(await rowItem(root, 'a.csv', 'Copy to bucket'))
     await click(button(root, 'Copy 1 of a.csv to dest'))
-    expect(s3.copyObject).toHaveBeenCalledWith({ bucket: 'workspace', key: 'data/sub/a.csv' }, 'dest', 'out/a.csv')
+    expect(s3.copyObject).toHaveBeenCalledWith({ bucket: 'workspace', key: 'data/sub/a.csv' }, 'dest', 'out/a.csv', 'node-1', SESSION)
     expect(content(root)).toContain('Copied a.csv to dest/out/.')
     app.unmount()
   })
@@ -616,8 +616,7 @@ describe('kernel file tree', () => {
     await flush()
 
     expect(s3.copyObject).not.toHaveBeenCalled()
-    const from = { nodeId: 'node-1', groupId: 'group', accessKeyId: 'k-null' }
-    expect(s3.getObjectBlob).toHaveBeenCalledWith('workspace', 'data/sub/a.csv', null, undefined, from)
+    expect(s3.getObjectBlob).toHaveBeenCalledWith('workspace', 'data/sub/a.csv', 'node-1', undefined, SESSION)
     const [bucket, key, file, , node, reference] = s3.uploadObject.mock.calls[0]
     expect([bucket, key, file.name, node, reference]).toEqual(['dest', 'out/a.csv', 'a.csv', 'node-2', { nodeId: 'node-2', groupId: 'group', accessKeyId: 'k-node-2' }])
     expect(content(root)).toContain('Copied a.csv to dest/out/.')
@@ -631,7 +630,7 @@ describe('kernel file tree', () => {
     await click(await rowItem(root, 'out.txt', 'Copy to bucket'))
     await click(button(root, 'Copy 1 of out.txt to dest'))
     expect(readScratch).toHaveBeenCalledWith('job-a', 'out.txt', { baseUrl: '/api/v1' })
-    expect(s3.uploadObject).toHaveBeenCalledWith('dest', 'out/out.txt', expect.objectContaining({ name: 'out.txt' }))
+    expect(s3.uploadObject).toHaveBeenCalledWith('dest', 'out/out.txt', expect.objectContaining({ name: 'out.txt' }), undefined, 'node-1', SESSION)
     expect(s3.copyObject).not.toHaveBeenCalled()
     app.unmount()
   })
@@ -841,6 +840,31 @@ describe('kernel file tree', () => {
     app.unmount()
   })
 
+  it.each([['another', undefined], ['the same', 'node-3']])('reads the workspace on its own node for a download, an import and a copy to %s node', async (_kind, copyNode) => {
+    const { root, app, s3 } = await render({ nodeId: 'node-3', copyNode })
+    const reference = { nodeId: 'node-3', groupId: 'group', accessKeyId: 'k-node-3' }
+    vi.stubGlobal('document', { createElement: () => ({ click: vi.fn() }) })
+    await expand(root, 'data')
+    await expand(root, 'sub')
+    await (row(root, 'data/sub/a.csv').props.onDblclick as Handler)({})
+    await settle()
+    expect(s3.downloadUrl.mock.calls).toEqual([['workspace', 'data/sub/a.csv', 'node-3', undefined, 'a.csv', reference]])
+    await click(await rowItem(root, 'sub', 'Import from a data source'))
+    await settle()
+    expect(s3.listObjects).toHaveBeenLastCalledWith('workspace', 'data/sub/', undefined, 'node-3', { reference })
+    expect(content(root)).toContain('on node-3')
+    await click(await rowItem(root, 'a.csv', 'Copy to bucket'))
+    await click(button(root, 'Copy 1 of a.csv to dest'))
+    await settle()
+    if (copyNode) expect(s3.copyObject.mock.calls).toEqual([[{ bucket: 'workspace', key: 'data/sub/a.csv' }, 'dest', 'out/a.csv', 'node-3', reference]])
+    else {
+      expect(s3.copyObject).not.toHaveBeenCalled()
+      expect(s3.getObjectBlob.mock.calls).toEqual([['workspace', 'data/sub/a.csv', 'node-3', undefined, reference]])
+      expect(s3.uploadObject.mock.calls.map((call) => call.slice(4))).toEqual([['node-1', SESSION]])
+    }
+    app.unmount()
+  })
+
   it('deletes a data/ entry after the inline confirm', async () => {
     const { root, app, s3 } = await render()
     await expand(root, 'data')
@@ -943,8 +967,9 @@ describe('kernel file selection', () => {
     expect(content(root)).not.toContain('Delete 2 items?')
     await click(await rowItem(root, 'a.csv', 'Copy 2 items to bucket'))
     await click(button(root, 'Copy 2 of 2 items to dest'))
-    expect(s3.copyObject).toHaveBeenCalledWith({ bucket: 'workspace', key: 'data/sub/a.csv' }, 'dest', 'out/a.csv')
-    expect(s3.uploadObject).toHaveBeenCalledWith('dest', 'out/out.txt', expect.objectContaining({ name: 'out.txt' }))
+    await settle()
+    expect(s3.copyObject).toHaveBeenCalledWith({ bucket: 'workspace', key: 'data/sub/a.csv' }, 'dest', 'out/a.csv', 'node-1', SESSION)
+    expect(s3.uploadObject).toHaveBeenCalledWith('dest', 'out/out.txt', expect.objectContaining({ name: 'out.txt' }), undefined, 'node-1', SESSION)
     expect(content(root)).toContain('Copied 2 items to dest/out/.')
     app.unmount()
   })
