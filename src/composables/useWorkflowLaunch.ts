@@ -48,7 +48,7 @@ import {
   type ValueDiagnostic,
 } from '@/lib/workflows/schemaForm'
 import { matchLaunchItems, type LaunchItem } from '@/lib/workflows/launchMatch'
-import { fillFromRun, launchVersion } from '@/lib/workflows/runFill'
+import { fillFromRun, launchVersion, takesData } from '@/lib/workflows/runFill'
 import { isActiveRun } from '@/lib/workflows/runState'
 import { addressOf } from '@/lib/workflows/sampleSheet'
 import { isHiddenBucket } from '@/lib/workspaces'
@@ -117,7 +117,9 @@ const isEmpty = (value: unknown) => value === undefined || value === null || val
 /** The defaults the schema names, as starting values; a required output folder starts at `results`. */
 export function schemaDefaults(schema: Schema): Record<string, unknown> {
   let values: unknown = {}
-  for (const field of leafFields(buildForm(schema, {}))) {
+  for (const field of formFields(buildForm(schema, {}))) {
+    // A list of files shows its picks only, so its default stays with the node.
+    if (field.kind === 'object' || (field.kind === 'array' && (takesData(field) || !Array.isArray(field.default)))) continue
     if (field.default !== undefined && field.pointer) values = setValue(values, field.pointer, field.default)
     else if (field.required && isOutputPathField(field)) values = setValue(values, field.pointer, 'results')
   }
@@ -130,7 +132,13 @@ export function missingValues(form: FormField, values: unknown): ValueDiagnostic
   const walk = (field: FormField) => {
     if (field.hidden && !field.required) return
     for (const child of field.children) {
-      if (child.required && isEmpty(valueAt(values, child.pointer)) && child.default === undefined) {
+      const value = valueAt(values, child.pointer)
+      // Null counts where the schema allows it, and then nothing below it is missing.
+      if (value === null && child.nullable) continue
+      // A default stands in for an absent value, never for an empty entry of a list. An empty list
+      // counts as an entry of a list.
+      const given = child.choices?.includes(value) || (field.kind === 'array' ? Array.isArray(value) : child.default !== undefined)
+      if (child.required && isEmpty(value) && !given) {
         const tokens = pointerTokens(child.pointer)
         found.push({
           message: `${child.title || child.name} is required.`,
@@ -138,7 +146,8 @@ export function missingValues(form: FormField, values: unknown): ValueDiagnostic
           instance_path: field.pointer,
           params: { missingProperty: tokens[tokens.length - 1] },
         })
-      } else walk(child)
+      // An optional group nobody gave a value is left out whole.
+      } else if (child.kind !== 'object' || child.required || !isEmpty(valueAt(values, child.pointer))) walk(child)
     }
   }
   walk(form)
@@ -156,6 +165,10 @@ export function parseAddress(url: string): { bucket: string; key: string; versio
     return null
   }
 }
+
+/** Whether a value names this pick, in the short form a pick writes or the full one of a run. */
+const namesPin = (value: unknown, pin: PinnedInput) =>
+  [`s3://${pin.bucket}/${pin.key}`, addressOf(pin, null), addressOf(pin, pin.source_node_id ?? null)].some((address) => address === value)
 
 /** A folder pick: no version, and a key that names the bucket root or ends in `/`. */
 const isFolder = (pin: PinnedInput) => !pin.version_id && (!pin.key || pin.key.endsWith('/'))
@@ -212,8 +225,23 @@ export function useWorkflowLaunch(options: LaunchOptions) {
   const unchecked = ref<string[]>([])
 
   const values = ref<Record<string, unknown>>({})
-  /** The exact object versions of path fields, by the pointer of their field. */
-  const bindings = ref<Record<string, PinnedInput | PinnedInput[]>>({})
+  const picked = ref<Record<string, PinnedInput | PinnedInput[]>>({})
+  /**
+   * The exact object versions of path fields, by the pointer of their field. A record of a list is
+   * edited as text, so a pick inside one counts only while the record names it.
+   */
+  const bindings = computed<Record<string, PinnedInput | PinnedInput[]>>({
+    get: () => Object.fromEntries(Object.entries(picked.value).flatMap(([pointer, pins]): Array<[string, PinnedInput | PinnedInput[]]> => {
+      if (!/\/\d+(\/|$)/.test(pointer)) return [[pointer, pins]]
+      const value = valueAt(values.value, pointer)
+      const named = [value].flat()
+      const wanted = Array.isArray(value) ? [pins].flat() : [pins].flat().slice(0, 1)
+      if (named.length === wanted.length && wanted.every((pin, index) => namesPin(named[index], pin))) return [[pointer, pins]]
+      // A list that was edited keeps the picks it still names, each at its own entry.
+      return !Array.isArray(value) ? [] : named.flatMap((url, index) => [wanted[index], ...wanted].filter((pin) => pin && namesPin(url, pin)).slice(0, 1).map((pin): [string, PinnedInput] => [joinPointer(pointer, index), pin]))
+    })),
+    set: (next) => (picked.value = next),
+  })
   const output = ref<OutputTarget>({ bucket: '', prefix: '', nodeId: null })
   const outputChosen = ref(false)
   const crate = ref(true)
@@ -242,6 +270,8 @@ export function useWorkflowLaunch(options: LaunchOptions) {
 
   let loadGeneration = 0
   let loadedFor = ''
+  /** What the person entered, kept until a version is read, so a failed read loses nothing. */
+  let carried: { values: Record<string, unknown>; inputs: Record<string, PinnedInput | PinnedInput[]> } | null = null
   /** What a change of version could not keep: settings back at their default, inputs left out. */
   const versionNote = shallowRef<{ version: string; lost: string[]; left: string[] } | null>(null)
   let loadController: AbortController | null = null
@@ -256,7 +286,8 @@ export function useWorkflowLaunch(options: LaunchOptions) {
     const asked = options.version.value
     const current = () => id === loadGeneration && epoch === sessionEpoch.value && workflowId === options.workflowId.value && asked === options.version.value
     // Another version of the same workflow keeps what still fits; a new workflow starts fresh.
-    const carried = schema.value && loadedFor === `${workflowId}#${epoch}` ? { values: changedValues(schema.value), inputs: bindings.value } : null
+    if (loadedFor !== `${workflowId}#${epoch}`) carried = null
+    else if (schema.value) carried = { values: changedValues(schema.value), inputs: bindings.value }
     loadState.value = 'loading'
     loadError.value = null
     schema.value = null
@@ -543,12 +574,22 @@ export function useWorkflowLaunch(options: LaunchOptions) {
   }
 
   function setField(pointer: string, value: unknown) {
-    values.value = setValue(values.value, pointer, value) as Record<string, unknown>
+    const list = pointer.slice(0, pointer.lastIndexOf('/'))
+    if (value === undefined && Array.isArray(valueAt(values.value, list))) {
+      // The picks of a removed row go with it, and the rows behind it take theirs along.
+      const removed = Number(pointer.slice(list.length + 1))
+      picked.value = Object.fromEntries(Object.entries(picked.value).flatMap(([key, pins]) => {
+        const row = key.startsWith(`${list}/`) ? parseInt(key.slice(list.length + 1), 10) : -1
+        if (row === removed) return []
+        return [[row > removed ? key.replace(`${list}/${row}`, `${list}/${row - 1}`) : key, pins]]
+      }))
+    }
+    values.value = setValue(values.value, pointer, value, form.value) as Record<string, unknown>
   }
 
   /** Binds a path field to exact object versions; the value is their s3:// address. */
   function bind(pointer: string, pins: PinnedInput[], many: boolean) {
-    const next = { ...bindings.value }
+    const next = { ...picked.value }
     if (!pins.length) delete next[pointer]
     else next[pointer] = many ? pins : pins[0]
     bindings.value = next
@@ -558,7 +599,7 @@ export function useWorkflowLaunch(options: LaunchOptions) {
 
   /** Binds a written sample sheet; the files its rows name travel with it as pinned inputs. */
   function bindSheet(pointer: string, sheet: PinnedInput, files: PinnedInput[]) {
-    bindings.value = { ...bindings.value, [pointer]: [sheet, ...files] }
+    bindings.value = { ...picked.value, [pointer]: [sheet, ...files] }
     setField(pointer, `s3://${sheet.bucket}/${sheet.key}`)
     if (sheetOffer.value?.pointer === pointer) sheetOffer.value = null
   }

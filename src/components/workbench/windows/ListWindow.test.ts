@@ -23,7 +23,7 @@ const Chips = defineComponent({
 const Item = defineComponent({
   props: { row: Object, steps: String },
   emits: ['record'],
-  setup: (props, { emit }) => () => h('li', { 'data-list-row': '' }, [String((props.row as Row).name), h('button', { onClick: () => emit('record', String((props.row as Row).name)) }, 'Record')]),
+  setup: (props, { emit }) => () => h('li', { 'data-list-row': '', 'data-steps': props.steps }, [String((props.row as Row).name), h('button', { onClick: () => emit('record', String((props.row as Row).name)) }, 'Record')]),
 })
 
 const FIELDS: Fields = { name: 'text', kind: 'text', state: 'text', node: 'text', started: 'date', ended: 'date', minutes: 'minutes' }
@@ -34,6 +34,7 @@ const runs: Row[] = Array.from({ length: 14 }, (_, index) => ({
 // One element window: its settings, what its view shows and its window frame.
 const expr = ref('')
 const counts = ref(false)
+const steps = ref(false)
 const partial = ref(false)
 const missing = ref<string[]>([])
 const focused = ref(false)
@@ -49,12 +50,13 @@ const view = {
   note: ref<string | null>(null),
   stage: computed(() => ({ stage: 'shown', result: evaluate(model.value, runs, FIELDS), partial: partial.value })),
 }
-const settings = computed(() => ({ expr: expr.value, counts: counts.value }))
+const settings = computed(() => ({ expr: expr.value, counts: counts.value, steps: steps.value }))
 const win = { natural: ref<number | null>(null), fallback: ref(''), focused, subtitle: ref<string | null>(null), spec: computed(() => ({ id: windowId.value, settings: settings.value })), setSettings, groupId: ref('g1') }
 const element = { win, view, settings, panel: ref(false), change: vi.fn() }
 const push = vi.fn()
 const metadataAtPath = vi.fn()
 const getRun = vi.fn()
+const getWorkflowRunSnapshot = vi.fn()
 
 const ListWindow = compileClientComponent(new URL('./ListWindow.vue', import.meta.url), {
   vue: VueRuntime,
@@ -68,7 +70,7 @@ const ListWindow = compileClientComponent(new URL('./ListWindow.vue', import.met
   '@/composables/aruna/state': { nodeClientReady: vi.fn(), sessionEpoch: ref(1) },
   '@/composables/useAruna': { useAruna: () => ({ metadataAtPath, getRun }) },
   '@/composables/useRealmNodes': { useRealmNodes: () => ({ targets: ref([]) }) },
-  '@/lib/api/workflows': { getWorkflowRunSnapshot: vi.fn() },
+  '@/lib/api/workflows': { getWorkflowRunSnapshot },
   '@/lib/automations/listing': await import('@/lib/automations/listing'),
   '@/lib/formatCount': await import('@/lib/formatCount'),
   '@/lib/utils': await import('@/lib/utils'),
@@ -77,7 +79,7 @@ const ListWindow = compileClientComponent(new URL('./ListWindow.vue', import.met
   '../elements/list': await import('../elements/list'),
   '../elements/fit': await import('../elements/fit'),
   '../measure': { naturalHeight: () => null, useBoxSize: () => ({ width: ref(300), height: ref(400) }) },
-  '../sources': { thingOf: () => null, useSourceRows: () => ({ rows: computed(() => runs) }) },
+  '../sources': { thingOf: (row: Row) => (steps.value ? { kind: 'run', nodeId: null, run: { run_id: row.name, state: 'running' } } : null), useSourceRows: () => ({ rows: computed(() => runs) }) },
   '../elements/ElementTools.vue': moduleDefault(Empty),
   '../elements/StageNote.vue': moduleDefault(Empty),
   '../ListItem.vue': moduleDefault(Item),
@@ -89,6 +91,7 @@ const foot = (root: HostNode) => content(find(root, (node) => 'data-foot' in nod
 async function show(text: string, change: () => void = () => {}) {
   expr.value = text
   counts.value = false
+  steps.value = false
   partial.value = false
   missing.value = []
   focused.value = true
@@ -145,6 +148,14 @@ describe('a List on the Desk', () => {
     expect(chips.slice(0, 4)).toEqual(['All', 'In progress', 'Failed', 'Completed'])
     expect(content(find(mounted.root, (node) => 'data-partial' in node.props))).toBe('Giessen compute 2 did not answer. These are the rows of the nodes that answered.')
     expect(content(find(mounted.root, (node) => 'data-empty' in node.props))).toContain('The nodes that answered have no runs that match.')
+    mounted.app.unmount()
+  })
+
+  it('says how many steps of a running run completed, without a total the node does not give', async () => {
+    getWorkflowRunSnapshot.mockResolvedValue({ steps: [{ step: 'align', state: 'succeeded' }, { step: 'count', state: 'running' }] })
+    const mounted = await show("select * from runs where state = 'Running' limit 1", () => (steps.value = true))
+    await flush()
+    expect(nodes(mounted.root).filter((node) => node.tag === 'li').map((node) => node.props['data-steps'])).toEqual(['1 step completed'])
     mounted.app.unmount()
   })
 

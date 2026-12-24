@@ -46,6 +46,9 @@ export function reconnectDelay(attempt: number): number {
   return Math.min(1000 * 2 ** Math.max(0, attempt - 1), 30_000)
 }
 
+/** The least time between two reads of the task list that events ask for. */
+const TASKS_AGAIN_MS = 1000
+
 export type LiveState = 'off' | 'connecting' | 'live' | 'reconnecting' | 'ended' | 'failed'
 
 export interface WorkflowRunOptions {
@@ -140,6 +143,7 @@ export function useWorkflowRun(options: WorkflowRunOptions) {
       snapshot.value = { ...shown, steps: found ? steps.map((entry) => (entry.step === step.step ? step : entry)) : [...steps, step] }
     } else if (event.type === 'task' && typeof data.task_id === 'string') {
       const task = data as unknown as WorkflowTask
+      noteTask(task, taskUpdates.value.get(task.task_id))
       const next = new Map(taskUpdates.value)
       next.set(task.task_id, { ...next.get(task.task_id), ...task })
       taskUpdates.value = next
@@ -247,8 +251,11 @@ export function useWorkflowRun(options: WorkflowRunOptions) {
   const tasksLoading = ref(false)
   const tasksError = ref<string | null>(null)
   let taskGeneration = 0
+  let tasksAsked = false
+  let tasksTimer: ReturnType<typeof setTimeout> | undefined
 
   async function loadTasks() {
+    tasksAsked = true
     const id = ++taskGeneration
     const guard = fence()
     const asked = `${taskStep.value}|${taskState.value}`
@@ -274,6 +281,27 @@ export function useWorkflowRun(options: WorkflowRunOptions) {
     }
   }
 
+  /** Reads the shown page again for a task that is new to it, or that comes to fit its filter. */
+  function noteTask(task: WorkflowTask, before: WorkflowTask | undefined) {
+    if (!tasksAsked || taskItems.value.some((item) => item.task_id === task.task_id)) return
+    if ((taskStep.value && taskStep.value !== task.step) || (taskState.value && taskState.value !== task.state)) return
+    // After a failed read any event of a task that is not listed asks again.
+    if (before && !tasksError.value && (!taskState.value || before.state === task.state)) return
+    readTasksSoon()
+  }
+  function readTasksSoon() {
+    tasksTimer ??= setTimeout(() => {
+      tasksTimer = undefined
+      if (tasksLoading.value) readTasksSoon()
+      else void loadTasks()
+    }, TASKS_AGAIN_MS)
+  }
+  function forgetTasksTimer() {
+    clearTimeout(tasksTimer)
+    tasksTimer = undefined
+  }
+  onScopeDispose(forgetTasksTimer)
+
   function firstTasks() {
     pages.reset()
     taskItems.value = []
@@ -283,6 +311,8 @@ export function useWorkflowRun(options: WorkflowRunOptions) {
   watch([taskStep, taskState], firstTasks)
   watch([options.runId, sessionEpoch], () => {
     taskGeneration++
+    tasksAsked = false
+    forgetTasksTimer()
     pages.reset()
     taskItems.value = []
     taskTotal.value = null

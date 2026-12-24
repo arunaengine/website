@@ -189,6 +189,13 @@ function openCard(data: RunStepNodeData) {
   else expand(data.step)
 }
 
+// How many steps the workflow has. The node lists a step only once it has a task, so until the run
+// completed only a graph that is complete and holds every listed step tells; null is not known.
+const stepTotal = computed(() => {
+  const steps = snapshot.value?.steps ?? []
+  if (state.value === 'succeeded') return steps.length
+  return run.graph.value?.complete && steps.every((step) => stepNames.value.includes(step.step)) ? stepNames.value.length : null
+})
 // The steps by state, for the summary and the way to the failed one.
 const progress = computed(() => {
   const steps = snapshot.value?.steps ?? []
@@ -200,14 +207,17 @@ const progress = computed(() => {
     { label: 'Running', value: count('running'), tone: 'active' },
     { label: 'Failed', value: count('failed'), tone: 'failed' },
   ]
-  return { done, total: steps.length, parts: [...parts, { label: 'Not done', value: steps.length - parts.reduce((sum, part) => sum + part.value, 0), tone: 'muted' as const }] }
+  return { done, total: stepTotal.value, parts: [...parts, { label: 'Not done', value: (stepTotal.value ?? steps.length) - parts.reduce((sum, part) => sum + part.value, 0), tone: 'muted' as const }] }
 })
 // The first thing a person asks: how is it doing.
 const headline = computed(() => {
   const steps = snapshot.value?.steps ?? []
-  const at = (wanted: string) => steps.findIndex((step) => step.state === wanted) + 1
-  if (state.value === 'failed') return at('failed') ? `Step ${at('failed')} of ${steps.length}` : 'Failed'
-  if (active.value) return at('running') ? `Step ${at('running')} of ${steps.length}` : 'Waiting to run'
+  const at = (wanted: string) => {
+    const place = steps.findIndex((step) => step.state === wanted) + 1
+    return place ? `Step ${place}${stepTotal.value === null ? '' : ` of ${stepTotal.value}`}` : ''
+  }
+  if (state.value === 'failed') return at('failed') || 'Failed'
+  if (active.value) return at('running') || 'Waiting to run'
   return stateTone(state.value ?? '') === 'done' ? 'Completed' : 'Stopped'
 })
 const errorText = computed(() => (snapshot.value?.error ?? '').replace(/^./, (first) => first.toUpperCase()))
@@ -372,8 +382,9 @@ async function publish() {
               <span v-if="active && run.live.value !== 'live' && LIVE_TEXT[run.live.value]" class="text-xs text-muted-foreground">{{ LIVE_TEXT[run.live.value] }}</span>
             </p>
             <div v-if="progress">
-              <ShareBar :parts="progress.parts" class="!h-2" />
-              <p class="mt-1.5 text-xs tabular-nums text-muted-foreground" :class="headline.startsWith('Step') ? 'sr-only' : ''">{{ progress.done }} of {{ progress.total }} completed</p>
+              <!-- Shares of an unknown whole would look like progress, so then only the words stand here. -->
+              <ShareBar v-if="progress.total !== null" :parts="progress.parts" class="!h-2" />
+              <p class="mt-1.5 text-xs tabular-nums text-muted-foreground" :class="headline.startsWith('Step') && progress.total !== null ? 'sr-only' : ''">{{ progress.done }}{{ progress.total === null ? '' : ` of ${progress.total}` }} completed</p>
             </div>
           </div>
           <Notice v-if="snapshot.error" tone="error" class="lg:order-last lg:col-span-2">

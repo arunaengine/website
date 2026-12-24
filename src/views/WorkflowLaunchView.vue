@@ -81,7 +81,8 @@ const versionOptions = computed(() => launch.versions.value.map((entry) => ({
 })))
 const hasSettings = computed(() => Boolean(launch.form.value?.children.some((field) => !inInputs(field))))
 
-// Every value the run needs, through required groups, and whether it is filled in yet.
+// Every value the run needs, through required groups, and whether it is filled in yet. What an
+// optional group or a list needs shows only while it is missing.
 const needed = computed(() => {
   const missing = new Set(launch.missing.value.map((entry) => joinPointer(entry.instance_path ?? '', entry.params?.missingProperty ?? '')))
   const found: Array<{ pointer: string; title: string; ready: boolean }> = []
@@ -90,6 +91,9 @@ const needed = computed(() => {
     else found.push({ pointer: child.pointer, title: child.title, ready: !missing.has(child.pointer) })
   })
   if (launch.form.value) walk(launch.form.value)
+  for (const field of launch.form.value ? formFields(launch.form.value) : []) {
+    if (missing.has(field.pointer) && !found.some((entry) => entry.pointer === field.pointer)) found.push({ pointer: field.pointer, title: field.title, ready: false })
+  }
   return found
 })
 const stillNeeded = computed(() => needed.value.filter((entry) => !entry.ready).map((entry) => entry.title))

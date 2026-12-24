@@ -312,8 +312,11 @@ export function readFieldText(kind: FieldKind, text: string): unknown {
   return text
 }
 
-/** A copy of `values` with the value at `pointer` set, or removed when undefined. */
-export function setValue(values: unknown, pointer: string, value: unknown): unknown {
+/**
+ * A copy of `values` with the value at `pointer` set, or removed when undefined. With the `form` of
+ * the values, an optional group goes with its last value, so it counts as left out again.
+ */
+export function setValue(values: unknown, pointer: string, value: unknown, form?: FormField | null): unknown {
   const tokens = pointerTokens(pointer)
   if (!tokens.length) return value
   const [head, ...rest] = tokens
@@ -321,14 +324,16 @@ export function setValue(values: unknown, pointer: string, value: unknown): unkn
   if (Array.isArray(values)) {
     const copy = [...values]
     const index = Number(head)
-    const next = rest.length ? setValue(copy[index], inner, value) : value
+    const next = rest.length ? setValue(copy[index], inner, value, form?.children[index]) : value
     if (next === undefined) copy.splice(index, 1)
     else copy[index] = next
     return copy
   }
   const copy: Record<string, unknown> = isSchema(values) ? { ...values } : {}
-  const next = rest.length ? setValue(copy[head], inner, value) : value
-  if (next === undefined) delete copy[head]
+  const group = form?.children.find((child) => child.name === head)
+  const next = rest.length ? setValue(copy[head], inner, value, group) : value
+  const emptied = value === undefined && group?.required === false && isSchema(next) && !Object.keys(next).length
+  if (next === undefined || emptied) delete copy[head]
   else Object.defineProperty(copy, head, { value: next, enumerable: true, writable: true, configurable: true })
   return copy
 }

@@ -475,6 +475,80 @@ describe('starting a workflow run', () => {
   })
 })
 
+describe('the lists and optional groups of a form', () => {
+  it('starts a list at the default the schema names', async () => {
+    vi.mocked(Api.getWorkflowSchema).mockResolvedValue({ type: 'object', properties: { samples: { type: 'array', items: { type: 'string' }, default: ['a', 'b'] }, lanes: { type: 'array', items: { type: 'integer' } } } })
+    const { launch, scope } = mountLaunch()
+    await settle()
+    expect(launch.values.value).toEqual({ samples: ['a', 'b'] })
+    scope.stop()
+  })
+
+  it('needs the required values of an optional group only once the group has a value', async () => {
+    vi.mocked(Api.getWorkflowSchema).mockResolvedValue({
+      type: 'object',
+      properties: { advanced: { type: 'object', required: ['threads'], properties: { threads: { type: 'integer' }, memory: { type: 'integer' } } } },
+    })
+    const { launch, scope } = mountLaunch()
+    await settle()
+    expect(launch.missing.value).toEqual([])
+
+    launch.setField('/advanced/memory', 8)
+    expect(launch.missing.value.map((entry) => entry.message)).toEqual(['Threads is required.'])
+    launch.setField('/advanced/memory', undefined)
+    expect(launch.missing.value).toEqual([])
+    scope.stop()
+  })
+
+  it('keeps a required group whose last value is cleared, since it may be empty', async () => {
+    vi.mocked(Api.getWorkflowSchema).mockResolvedValue({
+      type: 'object',
+      required: ['advanced'],
+      properties: { advanced: { type: 'object', properties: { memory: { type: 'integer' } } } },
+    })
+    const { launch, scope } = mountLaunch()
+    await settle()
+    launch.setField('/advanced/memory', 8)
+    launch.setField('/advanced/memory', undefined)
+    expect(launch.missing.value).toEqual([])
+    expect(launch.request.value?.values).toEqual({ advanced: {} })
+    scope.stop()
+  })
+
+  it('needs a value for an empty entry of a list, also when its entries have a default', async () => {
+    vi.mocked(Api.getWorkflowSchema).mockResolvedValue({ type: 'object', properties: { lanes: { type: 'array', items: { type: 'integer', default: 4 } } } })
+    const { launch, scope } = mountLaunch()
+    await settle()
+    launch.setField('/lanes', [4, ''])
+    expect(launch.missing.value.map((entry) => entry.message)).toEqual(['Item 2 is required.'])
+    scope.stop()
+  })
+
+  it('takes null as an entry where the schema of the entries allows it', async () => {
+    vi.mocked(Api.getWorkflowSchema).mockResolvedValue({
+      type: 'object',
+      properties: { modes: { type: 'array', items: { enum: [null, 'auto'] } }, limits: { type: 'array', items: { type: ['integer', 'null'] } }, marks: { type: 'array', items: { type: ['object', 'null'], properties: { name: { type: 'string' } }, required: ['name'] } } },
+    })
+    const { launch, scope } = mountLaunch()
+    await settle()
+    launch.setField('/modes', [null, ''])
+    launch.setField('/limits', [null])
+    launch.setField('/marks', [null])
+    expect(launch.missing.value.map((entry) => entry.instance_path)).toEqual(['/modes'])
+    expect(launch.missing.value.map((entry) => entry.message)).toEqual(['Item 2 is required.'])
+    scope.stop()
+  })
+
+  it('starts with an empty list inside a list, as the default of the schema has it', async () => {
+    vi.mocked(Api.getWorkflowSchema).mockResolvedValue({ type: 'object', properties: { pairs: { type: 'array', items: { type: 'array', items: { type: 'string' } }, default: [[]] } } })
+    const { launch, scope } = mountLaunch()
+    await settle()
+    expect(launch.values.value).toEqual({ pairs: [[]] })
+    expect(launch.missing.value).toEqual([])
+    scope.stop()
+  })
+})
+
 describe('the values and pinned inputs of a start agree', () => {
   const NESTED = {
     type: 'object',
@@ -494,6 +568,90 @@ describe('the values and pinned inputs of a start agree', () => {
     expect(launch.request.value?.inputs).toEqual({ '/options/reads': pin('reads', 'node-2') })
     expect(launch.request.value?.values).toEqual({ options: { reads: 'aruna://reads/reads/sample.fastq.gz?version=v-reads' } })
     scope.stop()
+  })
+
+  describe('for the files that records of a list name', () => {
+    const first = pin('reads', 'node-2')
+    const second = pin('refs', 'node-2')
+    async function records() {
+      vi.mocked(Api.getWorkflowSchema).mockResolvedValue({
+        type: 'object',
+        properties: { samples: { type: 'array', items: { type: 'object', properties: { name: { type: 'string' }, file: { type: 'string', format: 'file-path' } } }, default: [{ name: 'a' }, { name: 'b' }] } },
+      })
+      const mounted = mountLaunch(handoffOf([{ kind: 'file', ...first }, { kind: 'file', ...second }]))
+      await settle()
+      expect(mounted.launch.bindings.value).toEqual({ '/samples/0/file': first, '/samples/1/file': second })
+      return mounted
+    }
+
+    it('sends the path typed over a picked file, and pins the pick again once the record names it', async () => {
+      const { launch, scope } = await records()
+      launch.setField('/samples/0', { name: 'a', file: 's3://reads/other.fastq.gz' })
+      expect(launch.request.value?.values.samples).toEqual([{ name: 'a', file: 's3://reads/other.fastq.gz' }, { name: 'b', file: 'aruna://refs/refs/sample.fastq.gz?version=v-refs' }])
+      expect(launch.request.value?.inputs).toEqual({ '/samples/1/file': second })
+
+      // A record is no record while its JSON is typed; that text is sent as it stands.
+      launch.setField('/samples/1', '{"name":"c","file"')
+      expect(launch.request.value?.values.samples).toEqual([{ name: 'a', file: 's3://reads/other.fastq.gz' }, '{"name":"c","file"'])
+      launch.setField('/samples/1', { name: 'c', file: 's3://refs/refs/sample.fastq.gz' })
+      expect(launch.request.value?.inputs).toEqual({ '/samples/1/file': second })
+      scope.stop()
+    })
+
+    it('moves a pick with its record and drops it with a removed one', async () => {
+      const { launch, scope } = await records()
+      launch.setField('/samples/0', undefined)
+      expect(launch.request.value?.values.samples).toEqual([{ name: 'b', file: 'aruna://refs/refs/sample.fastq.gz?version=v-refs' }])
+      expect(launch.request.value?.inputs).toEqual({ '/samples/0/file': second })
+      launch.setField('/samples/0', undefined)
+      expect(launch.request.value?.values.samples).toEqual([])
+      expect(launch.request.value?.inputs).toEqual({})
+      scope.stop()
+    })
+
+    it('sends the paths typed over the picks of a list inside a list', async () => {
+      vi.mocked(Api.getWorkflowSchema).mockResolvedValue({ type: 'object', properties: { samples: { type: 'array', items: { type: 'array', items: { type: 'string', format: 'file-path' } }, default: [[]] } } })
+      const { launch, scope } = mountLaunch(handoffOf([{ kind: 'file', ...first }, { kind: 'file', ...second }]))
+      await settle()
+      expect(launch.request.value?.inputs).toEqual({ '/samples/0': [first, second] })
+      launch.setField('/samples/0', ['s3://reads/other.fastq.gz'])
+      expect(launch.request.value?.values).toEqual({ samples: [['s3://reads/other.fastq.gz']] })
+      expect(launch.request.value?.inputs).toEqual({})
+      scope.stop()
+    })
+
+    it('keeps the picks that an edited file list of a record still names', async () => {
+      vi.mocked(Api.getWorkflowSchema).mockResolvedValue({
+        type: 'object',
+        properties: { samples: { type: 'array', items: { type: 'object', properties: { files: { type: 'array', items: { type: 'string', format: 'file-path' } } } }, default: [{ files: [] }] } },
+      })
+      const { launch, scope } = mountLaunch(handoffOf([{ kind: 'file', ...first }, { kind: 'file', ...second }]))
+      await settle()
+      expect(launch.request.value?.inputs).toEqual({ '/samples/0/files': [first, second] })
+      launch.setField('/samples/0', { files: ['s3://reads/reads/sample.fastq.gz', 's3://reads/other.fastq.gz'] })
+      expect(launch.request.value?.values).toEqual({ samples: [{ files: ['aruna://reads/reads/sample.fastq.gz?version=v-reads', 's3://reads/other.fastq.gz'] }] })
+      expect(launch.request.value?.inputs).toEqual({ '/samples/0/files/0': first })
+      launch.setField('/samples/0', { files: ['s3://refs/refs/sample.fastq.gz'] })
+      expect(launch.request.value?.inputs).toEqual({ '/samples/0/files/0': second })
+
+      // A pick for another field forgets none of them.
+      launch.setField('/samples/0', { files: ['s3://reads/other.fastq.gz', 's3://refs/refs/sample.fastq.gz'] })
+      launch.bind('/extra', [pin('index', 'node-2')], false)
+      launch.setField('/samples/0', { files: ['s3://refs/refs/sample.fastq.gz'] })
+      expect(launch.bindings.value).toEqual({ '/samples/0/files/0': second, '/extra': pin('index', 'node-2') })
+      scope.stop()
+    })
+
+    it('sends the records of an earlier run whose settings are filled in', async () => {
+      vi.mocked(Api.listWorkflowRuns).mockResolvedValue({ items: [earlierRun()], next_cursor: null, total: null })
+      const { launch, scope } = await records()
+      const samples = [{ name: 'old', file: 's3://reads/old.fastq.gz' }]
+      vi.mocked(Api.getWorkflowRunSnapshot).mockResolvedValue(earlierRun({ values: { samples }, inputs: {} }))
+      await launch.fillSettings('R0')
+      expect(launch.values.value).toEqual({ samples })
+      expect(launch.request.value?.values).toEqual({ samples })
+      scope.stop()
+    })
   })
 
   it('pins a list of files at the list pointer, in order', async () => {
@@ -824,6 +982,40 @@ describe('versions on the launch page', () => {
     expect(launch.versionNote.value).toEqual({ version: '1', lost: ['Reference'], left: ['s3://refs/refs/sample.fastq.gz'] })
     scope.stop()
   })
+
+  it('keeps them over a version that could not be read, and drops them for another workflow or session', async () => {
+    vi.mocked(Api.listWorkflowVersions).mockResolvedValue({ items: [{ workflow_id: 'wf-1', version: '2', language: 'uwe' }, { workflow_id: 'wf-1', version: '1', language: 'uwe' }], next_cursor: null, total: null })
+    const version = ref('')
+    const workflowId = ref('wf-1')
+    const scope = effectScope()
+    const launch = scope.run(() => Launch.useWorkflowLaunch({ workflowId, version, groupId: ref('g1') }))!
+    const fill = async () => {
+      launch.bind('/reads', [pin('reads', 'node-2')], false)
+      launch.setField('/threads', 12)
+      vi.mocked(Api.getWorkflowSchema).mockRejectedValueOnce(new ApiError(503, 'Unavailable'))
+      version.value = version.value ? '' : '1'
+      await settle()
+      expect(launch.loadState.value).toBe('error')
+    }
+    await settle()
+    await fill()
+    await launch.reload()
+    expect(launch.loadState.value).toBe('ready')
+    expect(launch.values.value.threads).toBe(12)
+    expect(launch.bindings.value).toEqual({ '/reads': pin('reads', 'node-2') })
+
+    await fill()
+    sessionEpoch.value = 2
+    await settle()
+    expect(launch.values.value).toEqual({ threads: 4 })
+    expect(launch.bindings.value).toEqual({})
+
+    await fill()
+    workflowId.value = 'wf-2'
+    await settle()
+    expect(launch.values.value).toEqual({ threads: 4 })
+    scope.stop()
+  })
 })
 
 describe('the settings of an earlier run', () => {
@@ -1132,6 +1324,20 @@ describe('the launch page in the desktop', () => {
     expect(content(bar)).toContain('Genome: Ready')
     const still = nodes(mounted.root).find((node) => node.props['data-still-needed'] !== undefined)!
     expect(content(still).trim()).toBe('Input')
+    mounted.app.unmount()
+  })
+
+  it('names a value that an optional group needs, so Run never stays off without a reason', async () => {
+    vi.mocked(Api.getWorkflowSchema).mockResolvedValue({
+      type: 'object',
+      properties: { advanced: { type: 'object', required: ['threads'], properties: { threads: { type: 'integer' }, mode: { type: 'string', default: 'fast' } } } },
+    })
+    const mounted = await mountApp(view)
+    await settle()
+    await flush()
+    expect(runButton(mounted.root).props.disabled).toBe(true)
+    const still = nodes(mounted.root).find((node) => node.props['data-still-needed'] !== undefined)
+    expect(still && content(still).trim()).toBe('Threads')
     mounted.app.unmount()
   })
 

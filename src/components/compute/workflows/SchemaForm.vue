@@ -114,15 +114,18 @@ const valueOf = (field: FormField) => valueAt(props.values, field.pointer)
 const textOf = (field: FormField) => {
   const value = valueOf(field)
   if (value === undefined || value === null) return ''
-  return field.kind === 'any' && typeof value !== 'string' ? JSON.stringify(value) : String(value)
+  return typeof value === 'object' ? JSON.stringify(value) : String(value)
 }
 const messages = (field: FormField) => props.diagnostics.get(field.pointer) ?? []
 // A required value nobody chose yet is a state of the form, not a fault of the field.
 const faults = (field: FormField) => messages(field).filter((entry) => entry.keyword !== 'required')
 const formMessages = computed(() => (props.part === 'inputs' ? [] : props.diagnostics.get('') ?? []))
 
-function setText(field: FormField, text: string | number) {
-  emit('set', field.pointer, readFieldText(field.kind, String(text)))
+function setText(field: FormField, text: string | number, item: boolean) {
+  // A record or a list inside a list is typed as JSON, like a value without a type.
+  const value = readFieldText(field.kind === 'object' || field.kind === 'array' ? 'any' : field.kind, String(text))
+  // An item without text keeps its row; only Remove takes it away.
+  emit('set', field.pointer, item && value === undefined ? '' : value)
 }
 
 const choiceOptions = (field: FormField) => [
@@ -146,8 +149,10 @@ function setChoice(field: FormField, index: string) {
 
 function addItem(field: FormField) {
   const kind = field.items ? fieldKind(field.items) : 'string'
-  const seed = kind === 'boolean' ? false : kind === 'object' ? {} : kind === 'array' ? [] : ''
-  emit('set', `${field.pointer}/${field.children.length}`, seed)
+  const seed = field.items?.default !== undefined ? field.items.default : (kind === 'boolean' ? false : kind === 'object' ? {} : kind === 'array' ? [] : '')
+  // The whole list is set: a place in a list that has no value yet would make an object of it.
+  const items = valueOf(field)
+  emit('set', field.pointer, [...(Array.isArray(items) ? items : []), seed])
 }
 </script>
 
@@ -220,7 +225,7 @@ function addItem(field: FormField) {
                 :model-value="textOf(row.field)"
                 class="min-h-16 font-mono text-xs"
                 :aria-label="row.field.title"
-                @update:model-value="(text: string | number) => setText(row.field, text)"
+                @update:model-value="(text: string | number) => setText(row.field, text, isItem(row))"
               />
               <Input
                 v-else
@@ -231,7 +236,7 @@ function addItem(field: FormField) {
                 :aria-label="row.field.title"
                 :invalid="faults(row.field).length ? 'error' : undefined"
                 class="h-8 text-sm"
-                @update:model-value="(text: string | number) => setText(row.field, text)"
+                @update:model-value="(text: string | number) => setText(row.field, text, isItem(row))"
               />
             </div>
             <IconButton v-if="isItem(row)" :label="`Remove ${row.field.title}`" @click="emit('set', row.field.pointer, undefined)"><X class="size-3.5" /></IconButton>
