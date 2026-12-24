@@ -62,6 +62,10 @@ const preflightResponse = vi.fn()
 const getDeleteImpact = vi.fn(async (..._args: unknown[]): Promise<unknown> => {
   throw Object.assign(new Error('not found'), { status: 404 })
 })
+// An ordinary bucket answers 404.
+const getBucketDistribution = vi.fn(async (..._args: unknown[]): Promise<unknown> => {
+  throw Object.assign(new Error('not found'), { status: 404 })
+})
 const backlinkPreflight = ref<BacklinkPreflightResponse | null>(null)
 const sessionEpoch = ref(1)
 const offline = ref(false)
@@ -156,7 +160,7 @@ function dialogModules(overrides: Record<string, unknown> = {}) {
   '@/lib/api/tables': { ...TablesLib, listNamespaces: (...args: unknown[]) => listNamespaces(...args) },
   '@/lib/deletion/request': DeletionRequest,
   '@/lib/objectVersions': ObjectVersions,
-  '@/lib/api': { ApiError, failureText, getDeleteImpact },
+  '@/lib/api': { ApiError, failureText, getBucketDistribution, getDeleteImpact },
   '@/lib/organize': Organize,
   'vue-router': { RouterLink: LinkStub },
   '@/components/data/deletion/PermanentDeleteImpact.vue': moduleDefault(
@@ -821,6 +825,48 @@ describe('delete dialog', () => {
       s3DeletesBucket = true
       deleteApiBase.value = 'https://api.test'
     }
+  })
+
+  it('drops an empty bucket only once its node says it is an ordinary one', async () => {
+    const request = { kind: 'bucket' as const, bucket: 'reef', nodeId: null }
+    // The first mount installs the default answer; the later ones see it empty.
+    await open(request)
+    const empty = { ...(await preflightResponse()), counts: { current_heads: 0, noncurrent_versions: 0, delete_markers: 0, open_multipart_uploads: 0, complete: true } }
+    const confirmEmpty = async () => {
+      deleteBucket.mockClear()
+      preflightResponse.mockResolvedValueOnce(empty)
+      const { root, completed } = await open(request)
+      expect(labels(root)).toEqual(['delete-bucket'])
+      await typeValue(element(root, (node) => node.props.id === 'deletion-typed-name'), 'reef')
+      void click(confirmButton(root))
+      await flush()
+      return { root, completed }
+    }
+
+    getBucketDistribution.mockResolvedValueOnce({ set_id: 's1' })
+    const spread = await confirmEmpty()
+    expect(deleteBucket).not.toHaveBeenCalled()
+    expect(content(spread.root)).toContain('This bucket is set up for several nodes. Delete it in the bucket settings.')
+    expect(spread.completed).toEqual([expect.objectContaining({ committed: [] })])
+
+    getBucketDistribution.mockRejectedValueOnce(new ApiError(503, 'The node is busy.'))
+    const unknown = await confirmEmpty()
+    expect(deleteBucket).not.toHaveBeenCalled()
+    expect(content(unknown.root)).toContain('The node is busy.')
+
+    // Another account opened meanwhile must not run the delete.
+    let answer = () => {}
+    getBucketDistribution.mockImplementationOnce(() => new Promise((_, reject) => (answer = () => reject(new ApiError(404, 'not found')))))
+    await confirmEmpty()
+    sessionEpoch.value++
+    answer()
+    await flush()
+    expect(deleteBucket).not.toHaveBeenCalled()
+
+    const ordinary = await confirmEmpty()
+    expect(getBucketDistribution).toHaveBeenLastCalledWith('reef', { baseUrl: 'https://api.test', token: 'token' })
+    expect(deleteBucket).toHaveBeenCalledWith('reef', null)
+    expect(ordinary.completed).toEqual([expect.objectContaining({ committed: ['reef'] })])
   })
 
   it('leaves a bucket the node refuses to purge undeletable', async () => {
