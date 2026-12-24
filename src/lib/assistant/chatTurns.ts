@@ -25,9 +25,11 @@ export function turnKey(turn: ChatTurn): string {
 
 /** Whether the turn wrote this step: it was answered, or it failed or stopped after a call the step names. */
 function wrote(messages: ChatMessage[], step: ModelMessage[], running?: string): boolean {
-  if (messages.some((message) => message.role === 'assistant' && !message.error && message.id !== running)) return true
+  // The answer still being written has no part yet, also when its calls are named like earlier ones.
+  const ended = messages.filter((message) => message.id !== running)
+  if (ended.some((message) => message.role === 'assistant' && !message.error)) return true
   const text = JSON.stringify(step)
-  return messages.some((message) => message.calls.some((call) => text.includes(call.id)))
+  return ended.some((message) => message.calls.some((call) => text.includes(call.id)))
 }
 
 function groupAtUser<T extends { role: string }>(entries: T[]): T[][] {

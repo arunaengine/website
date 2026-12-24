@@ -357,7 +357,8 @@ describe('pushing', () => {
     await stopped
 
     hold()
-    const next = chat.send('next question', { route: '/' })
+    // Its call has the same id as the one of the stopped answer, as some providers count them anew.
+    const next = chat.send('write again', { route: '/' })
     await settle()
     node.answerGate = null
     release()
@@ -368,7 +369,7 @@ describe('pushing', () => {
     expect(turns.map((history) => history.map((message) => message.role))).toEqual([
       ['user', 'assistant'],
       ['user', 'assistant', 'tool', 'assistant'],
-      ['user', 'assistant'],
+      ['user', 'assistant', 'tool', 'assistant'],
     ])
   })
 
