@@ -236,6 +236,16 @@ describe('account actions in the user details', () => {
     mounted.app.unmount()
   })
 
+  it('says before a ban and before a token revoke that the enrolled devices go too', async () => {
+    const warning = 'Enrolled devices are removed and must be enrolled again.'
+    for (const [name, label] of [['Bob', 'Ban'], ['Bob', 'Revoke all tokens'], ['Ada', 'Revoke all tokens']]) {
+      const { root, app } = await inspect(name)
+      await click(action(root, label))
+      expect.soft(content(root), `${label} ${name}`).toContain(warning)
+      app.unmount()
+    }
+  })
+
   it('warns that revoking the own tokens ends the current session', async () => {
     const own = await inspect('Ada')
     await click(action(own.root, 'Revoke all tokens'))

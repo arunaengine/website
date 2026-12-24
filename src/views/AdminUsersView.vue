@@ -561,7 +561,7 @@ const sharedGroups = computed(() => {
     <ConfirmDialog
       :open="banOpen && detail !== null"
       title="Ban this user"
-      description="All nodes sign this user out and block sign-in and new tokens. Memberships and data stay. You can unban later."
+      description="All nodes sign this user out and block sign-in and new tokens. Enrolled devices are removed and must be enrolled again. Memberships and data stay. You can unban later."
       confirm-label="Ban"
       :busy="banBusy"
       :error="banError"
@@ -573,8 +573,8 @@ const sharedGroups = computed(() => {
       :open="revokeOpen && detail !== null"
       title="Revoke all tokens"
       :description="detail?.user_id === currentUser?.id
-        ? 'Every session, API token, S3 key and S3 session of your account stops working on every node. This ends your current session at once, so you have to sign in again.'
-        : 'Every session, API token, S3 key and S3 session of this user stops working on every node. The user can sign in again.'"
+        ? 'Every session, API token, S3 key and S3 session of your account stops working on every node. Enrolled devices are removed and must be enrolled again. This ends your current session at once, so you have to sign in again.'
+        : 'Every session, API token, S3 key and S3 session of this user stops working on every node. Enrolled devices are removed and must be enrolled again. The user can sign in again.'"
       confirm-label="Revoke all tokens"
       :busy="revokeBusy"
       :error="revokeError"
