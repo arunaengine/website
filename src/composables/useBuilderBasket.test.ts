@@ -166,6 +166,20 @@ describe('files of one target', () => {
     scope.stop()
   })
 
+  it('sends no row that was removed while an earlier import ran', async () => {
+    const { basket, scope } = mountBasket()
+    basket.addStaging('connector', ['a', 'b', 'c'].map((name) => ({ ...seed(`${name}.csv`), connectorId: `conn-${name}` })))
+    api.createStagingJob.mockClear()
+    const submitted = basket.submit()
+    const [, removed, renamed] = basket.rows.value
+    basket.removeRow(removed!.id)
+    basket.editKey(renamed!.id, 'raw/b.csv')
+    await submitted
+    const sent = (api.createStagingJob.mock.calls as unknown as Array<[{ items: unknown[] }]>).flatMap(([body]) => body.items)
+    expect(sent).toEqual([{ source_path: 'a.csv', target_key: 'raw/a.csv' }, { source_path: 'c.csv', target_key: 'raw/b.csv' }])
+    scope.stop()
+  })
+
   it('still imports two folders into one target folder', () => {
     const { basket, scope } = mountBasket()
     basket.addStaging('connector', [
