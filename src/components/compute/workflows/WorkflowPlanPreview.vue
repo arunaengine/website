@@ -30,6 +30,8 @@ const props = withDefaults(defineProps<{
   earlier?: string
   /** False for a person who may only read the workflow, who is not told the run is ready to start. */
   startable?: boolean
+  /** Leaves out nodes that cannot run a workflow. */
+  canRun?: (nodeId: string) => boolean
 }>(), { state: 'ready', error: null, pinnedNode: '', placeable: true, earlier: '', startable: true })
 const emit = defineEmits<{ (e: 'update:pinnedNode', value: string): void }>()
 
@@ -54,7 +56,7 @@ const MODES = [
   { value: 'auto', label: 'Automatic' },
   { value: 'pinned', label: 'Pick a node' },
 ]
-const nodeOptions = computed(() => targets.value.map((node) => ({ value: node.nodeId, label: displayName(node.nodeId) })))
+const nodeOptions = computed(() => targets.value.filter((node) => props.canRun?.(node.nodeId) ?? true).map((node) => ({ value: node.nodeId, label: displayName(node.nodeId) })))
 function setMode(value: string) {
   mode.value = value === 'pinned' ? 'pinned' : 'auto'
   if (mode.value === 'auto') emit('update:pinnedNode', '')

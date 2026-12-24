@@ -22,6 +22,12 @@ vi.mock('@/composables/aruna/state', async () => ({
   apiBaseUrl: (await import('vue')).ref('https://a.test/api/v1'),
   userInfo: (await import('vue')).ref({ user: { user_id: 'lena' } }),
 }))
+// Nodes a test names here have workflows turned off.
+const workflowsOff = vi.hoisted(() => new Set<string | null>())
+vi.mock('@/composables/aruna/effectiveFeatures', () => ({
+  loadFeatures: vi.fn(async () => undefined),
+  featureInEffect: (_key: string, _group: string, node: string | null) => (workflowsOff.has(node) ? 'off' : 'on'),
+}))
 vi.mock('@/composables/useRunTarget', () => ({ useRunTarget: () => runTarget }))
 vi.mock('@/composables/aruna/storage', () => ({ listBucketObjects: vi.fn() }))
 vi.mock('@/composables/s3/objects', () => ({ headObject: vi.fn() }))
@@ -75,6 +81,7 @@ function mountLaunch(
 
 beforeEach(() => {
   sessionEpoch.value = 1
+  workflowsOff.clear()
   runTarget.target.value = 'realm'
   runTarget.available.value = true
   deviceIdentity.value = null
@@ -155,6 +162,29 @@ describe('starting a workflow run', () => {
     })
     expect(body.provenance).toEqual({ crate: true })
     expect(started).toEqual({ run, node: 'node-2', local: false })
+    scope.stop()
+  })
+
+  it('runs on the node of the results when workflows are off where the input lies', async () => {
+    vi.useFakeTimers()
+    workflowsOff.add('node-2')
+    const { launch, scope } = mountLaunch()
+    await settle()
+    launch.bind('/reads', [pin('reads', 'node-2')], false)
+    await settle()
+    // Results next to the input would send the run to a node that refuses it.
+    expect(launch.output.value.bucket).toBe('')
+    expect(launch.outputProblem.value).toBe('Choose a results bucket.')
+    launch.chooseOutput({ nodeId: 'node-2', bucket: 'reads', prefix: '' })
+    expect(launch.outputProblem.value).toContain('Workflows are off on the node of this bucket.')
+    await vi.advanceTimersByTimeAsync(Launch.PLAN_DELAY_MS)
+    expect(Api.planWorkflowRun).not.toHaveBeenCalled()
+
+    launch.chooseOutput({ nodeId: 'node-3', bucket: 'results', prefix: '' })
+    await vi.advanceTimersByTimeAsync(Launch.PLAN_DELAY_MS)
+    const [body, client] = vi.mocked(Api.planWorkflowRun).mock.calls[0]
+    expect(client.baseUrl).toContain('node-3')
+    expect(body.values.reads).toBe('aruna://reads/reads/sample.fastq.gz?version=v-reads&node=node-2')
     scope.stop()
   })
 

@@ -3,7 +3,8 @@
 // name on the nodes and paged by their cursor, so a bucket past any count of others is found.
 // `groupId` limits the list to one group's buckets and `keep` to others a host can use. A choice
 // names its node, group and bucket. With `client`, one node's API lists the buckets `nodeId`
-// holds, as this computer's node does for its own; `ordinary` leaves table buckets out.
+// holds, as this computer's node does for its own; `ordinary` leaves table buckets out, and
+// `feature` those on a node where that feature is off, saying how many.
 import { computed, ref, watch } from 'vue'
 import { useDebounceFn } from '@vueuse/core'
 import { ChevronRight, Package } from '@lucide/vue'
@@ -14,15 +15,18 @@ import ListPager from '@/components/ui/ListPager.vue'
 import NodeLabel from '@/components/ui/NodeLabel.vue'
 import Notice from '@/components/ui/Notice.vue'
 import Spinner from '@/components/ui/Spinner.vue'
+import { featureInEffect, loadFeatures } from '@/composables/aruna/effectiveFeatures'
 import { usePagedList } from '@/composables/usePagedList'
 import { useAruna } from '@/composables/useAruna'
 import { useRemotePicker } from '@/composables/usePicker'
 import { useRealmNodes } from '@/composables/useRealmNodes'
 import { useTableBuckets } from '@/composables/useTableBuckets'
-import type { ApiClientOptions, BucketSearchHit } from '@/lib/api'
+import type { ApiClientOptions, BucketSearchHit, FeatureKey } from '@/lib/api'
+import { nodeFeature } from '@/lib/features'
+import { formatNumber } from '@/lib/utils'
 import { isHiddenBucket } from '@/lib/workspaces'
 
-const props = defineProps<{ groupId?: string; keep?: (hit: BucketSearchHit) => boolean; client?: ApiClientOptions | null; nodeId?: string | null; ordinary?: boolean }>()
+const props = defineProps<{ groupId?: string; keep?: (hit: BucketSearchHit) => boolean; client?: ApiClientOptions | null; nodeId?: string | null; ordinary?: boolean; feature?: FeatureKey }>()
 const emit = defineEmits<{ (e: 'choose', bucket: { bucket: string; nodeId: string; groupId: string }): void }>()
 
 const { searchBuckets, sessionEpoch, myGroups } = useAruna()
@@ -47,10 +51,16 @@ watch(text, () => void searchSoon())
 const groupName = (id: string) => myGroups.value.find((group) => group.id === id)?.name ?? id
 const tableBuckets = useTableBuckets()
 // A bucket whose kind is not known yet stays listed; a known table bucket leaves.
-const shown = computed(() => (props.ordinary ? picker.items.value.filter((hit) => {
+const listed = computed(() => (props.ordinary ? picker.items.value.filter((hit) => {
   tableBuckets.ensureBucket(hit.bucket, hit.group_id, hit.node_id)
   return tableBuckets.kindOf(hit.bucket, hit.group_id, hit.node_id) !== 'table'
 }) : picker.items.value))
+// A node whose features are not known keeps its buckets listed; the node decides at the start.
+const shown = computed(() => (props.feature ? listed.value.filter((hit) => {
+  void loadFeatures(hit.group_id, hit.node_id)
+  return featureInEffect(props.feature!, hit.group_id, hit.node_id) !== 'off'
+}) : listed.value))
+const leftOut = computed(() => listed.value.length - shown.value.length)
 // Five rows and the pager fit the dialog on a phone.
 const pager = usePagedList(shown, typeof window !== 'undefined' && window.innerWidth < 640 ? 5 : undefined)
 const choose = (hit: BucketSearchHit) => emit('choose', { bucket: hit.bucket, nodeId: hit.node_id, groupId: hit.group_id })
@@ -81,6 +91,7 @@ const listing = computed(() => picker.state.value === 'idle' || (picker.state.va
         </table>
         <ListPager v-if="pager.paged.value" v-model:page="pager.page.value" v-model:page-size="pager.pageSize.value" :total="pager.total.value" :partial="picker.hasPrevious.value || picker.hasNext.value" class="border-t border-border-subtle" />
       </div>
+      <p v-if="leftOut" class="text-xs text-muted-foreground" data-left-out>{{ leftOut === 1 ? '1 bucket is' : `${formatNumber(leftOut)} buckets are` }} left out: {{ nodeFeature(feature!)?.label ?? feature }} are off on {{ leftOut === 1 ? 'its node' : 'their nodes' }}.</p>
       <div v-if="picker.hasPrevious.value || picker.hasNext.value" class="flex items-center justify-end gap-2 text-xs text-muted-foreground">
         <span>Buckets, part {{ picker.page.value }}</span>
         <Button variant="outline" size="sm" :disabled="!picker.hasPrevious.value" @click="picker.previousPage()">Previous</Button>

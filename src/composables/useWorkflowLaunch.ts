@@ -2,6 +2,7 @@
 // values with the exact data versions they read, a plan preview while the form changes, and one
 // start per request. Plans and starts go to the node that holds the first input's bucket.
 import { computed, onScopeDispose, ref, shallowRef, watch, type Ref } from 'vue'
+import { featureInEffect, loadFeatures } from '@/composables/aruna/effectiveFeatures'
 import { nodeClientReady } from '@/composables/aruna/state'
 import { listBucketObjects } from '@/composables/aruna/storage'
 import { headObject } from '@/composables/s3/objects'
@@ -642,13 +643,27 @@ export function useWorkflowLaunch(options: LaunchOptions) {
     return tableBuckets.kindOf(pin.bucket, groupId, pin.source_node_id) === 'table'
   })
 
+  // A node with workflows off neither plans nor starts one; an unknown answer rules out no node.
+  const runGroup = () => options.groupId.value || workflow.value?.group_id
+  const canRun = (node: string | null) => featureInEffect('workflows', runGroup(), node) !== 'off'
+  /** The same for a list of nodes to choose from, whose answers are asked for here. */
+  const offersRuns = (node: string) => {
+    if (runGroup()) void loadFeatures(runGroup(), node)
+    return canRun(node)
+  }
+  const inputNode = computed(() => primaryInput.value?.source_node_id ?? null)
+  watch([inputNode, () => output.value.nodeId, runGroup, runTarget.local], ([input, results, group, local]) => {
+    if (!local && group) for (const node of new Set([input, results])) void loadFeatures(group, node)
+  }, { immediate: true })
+  const inputRuns = computed(() => canRun(inputNode.value))
+
   // The results go next to the first input, or on this computer for a run here, until the user
   // picks another place.
-  watch([primaryInput, runTarget.local, localOutput, inputInTable], ([pin, local, found, table]) => {
+  watch([primaryInput, runTarget.local, localOutput, inputInTable, inputRuns], ([pin, local, found, table, runs]) => {
     if (outputChosen.value) return
     const prefix = output.value.prefix || 'results/'
     if (local) output.value = found ? { ...found, prefix } : { bucket: '', prefix, nodeId: null }
-    else if (pin && !table) output.value = { bucket: pin.bucket, prefix, nodeId: pin.source_node_id ?? null }
+    else if (pin && !table && runs) output.value = { bucket: pin.bucket, prefix, nodeId: pin.source_node_id ?? null }
     else if (pin) output.value = { bucket: '', prefix, nodeId: null }
     else if (output.value.nodeId && output.value.nodeId === localNode.value) output.value = { bucket: '', prefix, nodeId: null }
   })
@@ -658,7 +673,7 @@ export function useWorkflowLaunch(options: LaunchOptions) {
     output.value = next
   }
 
-  const routeNode = computed<string | null>(() => (runTarget.local.value ? '' : pinnedNode.value) || (primaryInput.value?.source_node_id ?? output.value.nodeId ?? null))
+  const routeNode = computed<string | null>(() => (runTarget.local.value ? '' : pinnedNode.value) || ((inputRuns.value ? inputNode.value : null) ?? output.value.nodeId ?? null))
   /** The node the run reads its inputs on; a sample sheet names every other holder. */
   const runNode = computed(() => (runTarget.local.value ? localNode.value : routeNode.value))
   const outputProblem = computed(() => {
@@ -669,6 +684,7 @@ export function useWorkflowLaunch(options: LaunchOptions) {
     }
     // The node keeps a run's task files below its output, so a realm run needs a bucket too.
     if (!output.value.bucket) return 'Choose a results bucket.'
+    if (!canRun(output.value.nodeId)) return 'Workflows are off on the node of this bucket. Choose a results bucket on another node.'
     return routeNode.value && holder !== routeNode.value ? 'Choose a results bucket on the node where the workflow will run.' : null
   })
 
@@ -901,6 +917,7 @@ export function useWorkflowLaunch(options: LaunchOptions) {
     unmatched,
     primaryInput,
     routeNode,
+    offersRuns,
     runNode,
     output,
     chooseOutput,

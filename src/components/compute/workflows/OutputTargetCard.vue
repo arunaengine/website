@@ -92,7 +92,7 @@ const setDataset = (patch: Partial<ResultsDataset>) => emit('update:dataset', { 
         <DialogTitle :icon="FolderOutput">Results location</DialogTitle>
         <DialogDescription class="sr-only">A bucket of the run's group; the run writes there on the node that holds it.</DialogDescription>
       </template>
-      <BucketChooser :group-id="groupId" :client="localClient" :node-id="localNode" ordinary @choose="(chosen) => { emit('update:target', { ...target, bucket: chosen.bucket, nodeId: chosen.nodeId }); choosing = false }" />
+      <BucketChooser :group-id="groupId" :client="localClient" :node-id="localNode" ordinary :feature="localClient ? undefined : 'workflows'" @choose="(chosen) => { emit('update:target', { ...target, bucket: chosen.bucket, nodeId: chosen.nodeId }); choosing = false }" />
     </DetailDialog>
   </div>
 </template>

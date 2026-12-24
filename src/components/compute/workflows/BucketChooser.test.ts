@@ -3,6 +3,8 @@ import * as VueRuntime from 'vue'
 import { describe, expect, it, vi } from 'vitest'
 import * as PagedList from '@/composables/usePagedList'
 import * as Picker from '@/composables/usePicker'
+import * as Features from '@/lib/features'
+import * as Utils from '@/lib/utils'
 import * as Workspaces from '@/lib/workspaces'
 import { click, compileClientComponent, content, element, flush, moduleDefault, mountApp, nodes, typeValue } from '@/test/clientRender'
 
@@ -18,6 +20,8 @@ const NodeLabel = defineComponent({ props: { nodeId: String }, setup: (props) =>
 const searchBuckets = vi.fn()
 // Buckets named `tables-*` are table buckets; their kind is read on the node that holds them.
 const tableBuckets = { ensureBucket: vi.fn(), kindOf: (bucket: string) => (bucket.startsWith('tables-') ? 'table' : 'ordinary') }
+// Workflows are off on n2 and not known on n4.
+const loadFeatures = vi.fn()
 const Chooser = compileClientComponent(new URL('./BucketChooser.vue', import.meta.url), {
   vue: VueRuntime,
   '@lucide/vue': new Proxy({}, { get: () => Empty }),
@@ -30,6 +34,9 @@ const Chooser = compileClientComponent(new URL('./BucketChooser.vue', import.met
   '@/components/ui/NodeLabel.vue': moduleDefault(NodeLabel),
   '@/components/ui/Notice.vue': moduleDefault(Slotted('aside')),
   '@/components/ui/Spinner.vue': moduleDefault(Empty),
+  '@/composables/aruna/effectiveFeatures': { loadFeatures, featureInEffect: (_key: string, _group: string, node: string) => (node === 'n2' ? 'off' : node === 'n4' ? 'unknown' : 'on') },
+  '@/lib/features': Features,
+  '@/lib/utils': Utils,
   '@/composables/useAruna': { useAruna: () => ({ searchBuckets, sessionEpoch: ref(1), myGroups: ref([{ id: 'g1', name: 'Lab' }]) }) },
   '@/composables/usePicker': Picker,
   '@/composables/useRealmNodes': { useRealmNodes: () => ({ isTarget: (node: string) => node !== 'device-1' }) },
@@ -66,6 +73,16 @@ describe('the bucket chooser of workflows', () => {
     expect(rows.map(content)).toEqual([expect.stringContaining('on n2'), expect.stringContaining('on n3')])
     await click(rows[1]!)
     expect(chosen).toEqual([{ bucket: 'raw', nodeId: 'n3', groupId: 'g1' }])
+  })
+
+  it('leaves out buckets on a node where the feature is off and says so', async () => {
+    searchBuckets.mockResolvedValue({ hits: [hit('raw', 'n2'), hit('results', 'n3'), hit('other', 'n4')], nodes_failed: 0, next_cursor: null })
+    const { root } = await mountApp(defineComponent(() => () => h(Chooser, { groupId: 'g1', feature: 'workflows' })))
+    await flush()
+    const rows = nodes(root).filter((node) => node.props['data-bucket-choice'] !== undefined).map(content)
+    expect(rows).toEqual([expect.stringContaining('results'), expect.stringContaining('other')])
+    expect(content(root)).toContain('1 bucket is left out: Workflows are off on its node.')
+    expect(loadFeatures).toHaveBeenCalledWith('g1', 'n2')
   })
 
   it('lists the buckets of this computer through its own node and leaves table buckets out', async () => {

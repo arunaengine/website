@@ -396,6 +396,7 @@ async function run() {
             :placeable="!runTarget.local.value"
             :earlier="runTarget.local.value ? '' : earlierText"
             :startable="!readOnly"
+            :can-run="launch.offersRuns"
             @update:pinned-node="(node: string) => (launch.pinnedNode.value = node)"
           />
           <Notice v-if="launch.submitError.value" tone="error">{{ launch.submitError.value }}</Notice>
