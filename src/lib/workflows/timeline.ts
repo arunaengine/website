@@ -133,9 +133,9 @@ export function readTimeSpent(raw: unknown): TimeSpent | null {
   }
 }
 
-/** The length of the run in milliseconds. */
+/** The length of the run in milliseconds; the node may name a span shorter than its tasks took. */
 export function runLength(data: TimeSpent): number {
-  return Math.max(0, data.ended - data.started)
+  return Math.max(0, data.ended - data.started, data.busy)
 }
 
 /**
@@ -167,12 +167,13 @@ export function scaleSegments(segments: readonly PathSegment[], length: number):
 }
 
 /** The numbers of the run: its length, all task time, tasks at a time, waits and idle time. */
-export function timeTiles(data: TimeSpent): { length: number; ran: number; parallel: number; waited: number; idle: number } {
+export function timeTiles(data: TimeSpent): { length: number; ran: number; parallel: number | null; waited: number; idle: number } {
   const length = runLength(data)
   return {
     length,
     ran: data.ran,
-    parallel: length > 0 ? data.ran / length : 0,
+    // Tasks shorter than the node measures leave nothing to divide.
+    parallel: length > 0 && data.ran > 0 ? data.ran / length : null,
     waited: data.waited,
     idle: Math.max(0, length - data.busy),
   }

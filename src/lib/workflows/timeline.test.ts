@@ -75,6 +75,10 @@ describe('the time facet of a run', () => {
 
   it('counts tasks at a time and the time no task ran', () => {
     expect(timeTiles(readTimeSpent(FACET)!)).toEqual({ length: 10_000, ran: 12_000, parallel: 1.2, waited: 1_500, idle: 2_000 })
+    // A node once named a span of 6 ms for a task of 2.3 s, and no time at all for shorter ones.
+    const short = { ...readTimeSpent(FACET)!, started: 1_000, ended: 1_006, ran: 2_268, busy: 2_268 }
+    expect(timeTiles(short)).toMatchObject({ length: 2_268, parallel: 1, idle: 0 })
+    expect(timeTiles({ ...short, ran: 0, busy: 0 }).parallel).toBeNull()
   })
 })
 

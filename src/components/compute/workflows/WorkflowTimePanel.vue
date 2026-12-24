@@ -195,7 +195,7 @@ const taskName = (task: WorkflowTask) => `${task.step}${task.index !== null && t
       <template v-if="data && tiles">
         <dl class="surface grid grid-cols-2 gap-x-6 gap-y-5 p-5 lg:grid-cols-4" aria-label="Run times">
           <FactTile :icon="Timer" label="Total task time"><span class="tabular-nums">{{ ms(tiles.ran) }}</span></FactTile>
-          <FactTile :icon="Layers2" label="Concurrent tasks"><span class="tabular-nums">{{ tiles.parallel.toFixed(1) }}</span></FactTile>
+          <FactTile :icon="Layers2" label="Concurrent tasks"><span class="tabular-nums">{{ tiles.parallel === null ? 'Unknown' : tiles.parallel.toFixed(1) }}</span></FactTile>
           <FactTile :icon="Hourglass" label="Start delay"><span class="tabular-nums">{{ ms(tiles.waited) }}</span></FactTile>
           <FactTile :icon="Pause" label="Idle time"><span class="tabular-nums">{{ ms(tiles.idle) }}</span></FactTile>
         </dl>
