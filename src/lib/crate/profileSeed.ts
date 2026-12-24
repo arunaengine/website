@@ -14,6 +14,7 @@ import {
   defaultValue,
   findEntity,
   isDataType,
+  keptValues,
   partIds,
   removeEntity,
   rootId,
@@ -131,8 +132,11 @@ function seedRows(
 ): CrateDraft {
   let next = draft
   for (const rule of rules) {
-    if (findEntity(next, entityId)?.properties[rule.valueName]?.length) continue
-    const target = newEntityType(rule)
+    const entity = findEntity(next, entityId)
+    if (entity?.properties[rule.valueName]?.length) continue
+    // Beside a value no row can show the row stays empty, so nothing joins that value unasked.
+    const kept = keptValues(entity, rule.valueName).length > 0
+    const target = kept ? undefined : newEntityType(rule)
     if (target && !isDataType(target) && ancestors.length < MAX_ENTITY_DEPTH) {
       const created = addEntity(next, { type: target })
       next = linkReference(created.draft, entityId, rule.valueName, created.entity.id)
@@ -140,7 +144,7 @@ function seedRows(
       next = seedRows(next, rulesFor, created.entity.id, rulesFor(target, ancestors), below)
       continue
     }
-    next = setProperty(next, entityId, rule.valueName, [seedValue(rule)])
+    next = setProperty(next, entityId, rule.valueName, [kept ? defaultValue(ruleKind(rule)) : seedValue(rule)])
   }
   return next
 }

@@ -76,6 +76,11 @@ function values(value: unknown): unknown[] {
   return Array.isArray(value) ? value : [value]
 }
 
+/** The values of a property no row can show, kept from the crate as it was read. */
+export function keptValues(entity: DraftEntity | undefined, property: string): unknown[] {
+  return values(entity?.extra?.[property])
+}
+
 function idOf(value: unknown): string {
   if (typeof value === 'string') return value
   return isRecord(value) && typeof value['@id'] === 'string' ? value['@id'] : ''
@@ -641,10 +646,12 @@ export function toRoCrate(draft: CrateDraft): Record<string, unknown> {
       // An empty row is a prompt in the editor, not a value in the crate.
       const filled = list.filter((value) => value.kind === 'boolean' || value.value.trim())
       if (!filled.length) continue
-      const encoded = filled.map(jsonFrom)
+      // The node takes one publication date of the dataset, so a typed one replaces the kept one.
+      const single = property === 'datePublished' && entity.id === rootId(draft)
+      const encoded = [...(single ? [] : keptValues(entity, property)), ...filled.map(jsonFrom)]
       node[property] = encoded.length === 1 ? encoded[0] : encoded
     }
-    for (const [property, value] of Object.entries(entity.extra ?? {})) node[property] = value
+    for (const [property, value] of Object.entries(entity.extra ?? {})) node[property] ??= value
     graph.push(node)
   }
   return { '@context': context, '@graph': graph }
@@ -705,7 +712,7 @@ const ROOT_EXPECTED: Array<{ property: string; message: string; severity: IssueS
 ]
 
 function filled(entity: DraftEntity | undefined, property: string): boolean {
-  return Boolean(entity?.properties[property]?.some((value) => value.value.trim()))
+  return Boolean(entity?.properties[property]?.some((value) => value.value.trim())) || keptValues(entity, property).length > 0
 }
 
 /** The rules a profile puts on one entity type, by how strongly it asks. */

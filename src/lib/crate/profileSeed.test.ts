@@ -194,6 +194,20 @@ describe('profile seeding', () => {
     expect(draft.entities.some((entity) => entity.types.includes('http://schema.org/MediaObject'))).toBe(false)
   })
 
+  it('seeds an empty row beside a value no row can show', () => {
+    const chosen = profile()
+    chosen.propertyRules.push(rule({ valueName: 'license', defaultValue: 'https://spdx.org/licenses/MIT.html' }))
+    const draft = newDraft()
+    const license = { '@type': 'CreativeWork', name: 'Own terms' }
+    draft.entities[0] = { ...draft.entities[0], properties: {}, extra: { license, author: [{ name: 'Ada' }], citation: [] } }
+    const seeded = applyProfile(draft, chosen)
+
+    expect(seeded.entities).toHaveLength(1)
+    expect(Object.keys(seeded.entities[0].properties)).toEqual(['identifier', 'author', 'citation', 'license'])
+    expect(toRoCrate(seeded)['@graph'])
+      .toContainEqual({ '@id': './', '@type': 'Dataset', license, author: [{ name: 'Ada' }], citation: [] })
+  })
+
   it('leaves a filled row alone', () => {
     const first = applyProfile(newDraft(), profile())
     const edited = { ...first, entities: first.entities.map((entity) => (entity.id === './'

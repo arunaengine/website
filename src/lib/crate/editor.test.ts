@@ -190,6 +190,36 @@ describe('crate draft', () => {
     expect(graph.find((node) => node['@id'] === '#odd')).toMatchObject({ retained: true, count: 3 })
   })
 
+  it('keeps a typed value beside one no row can show', () => {
+    const license = { '@id': '#terms', '@type': 'CreativeWork', name: 'Own terms' }
+    const draft = fromRoCrate({
+      '@context': 'https://w3id.org/ro/crate/1.2/context',
+      '@graph': [
+        { '@id': 'ro-crate-metadata.json', '@type': 'CreativeWork', about: { '@id': './' } },
+        { '@id': './', '@type': 'Dataset', author: [], hasPart: [], license, datePublished: { '@value': '2020-01-01' } },
+      ],
+    })
+    const added = [
+      ['author', { kind: 'reference', value: '#ada' }],
+      ['hasPart', { kind: 'reference', value: 's3://bucket/one.csv' }],
+      ['license', { kind: 'url', value: 'https://spdx.org/licenses/MIT.html' }],
+      ['datePublished', { kind: 'date', value: '2026-12-24' }],
+    ] as const
+    const filled = added.reduce((next, [property, value]) => addValue(next, './', property, value), draft)
+
+    expect(toRoCrate(filled)['@graph']).toContainEqual({
+      '@id': './',
+      '@type': 'Dataset',
+      author: { '@id': '#ada' },
+      hasPart: { '@id': 's3://bucket/one.csv' },
+      license: [license, 'https://spdx.org/licenses/MIT.html'],
+      // The node takes one publication date, so the typed one replaces the kept one.
+      datePublished: '2026-12-24',
+    })
+    expect(toRoCrate(draft)['@graph']).toContainEqual(expect.objectContaining({ author: [], license }))
+    expect(liveIssues(draft).map((issue) => issue.property)).toEqual(['name', 'description'])
+  })
+
   it('keeps one entry when an imported crate names a part twice', () => {
     const crate = {
       '@context': 'https://w3id.org/ro/crate/1.1/context',

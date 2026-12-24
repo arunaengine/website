@@ -125,6 +125,14 @@ describe('read_entity', () => {
     })
   })
 
+  it('answers a filled row beside a value no row can show', async () => {
+    const root = scene.current().entities[0]
+    root.extra = { author: [{ name: 'Bob' }] }
+
+    expect(await runTool(scene.tools.read_entity, { id: root.id }))
+      .toMatchObject({ author: [{ name: 'Bob' }, { '@id': '#alice' }] })
+  })
+
   it('reports an unknown identifier instead of throwing', async () => {
     expect(await runTool(scene.tools.read_entity, { id: '#nobody' }))
       .toEqual({ error: 'No entity "#nobody" in this draft.' })

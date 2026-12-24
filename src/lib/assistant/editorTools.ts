@@ -8,6 +8,7 @@ import {
   draftValues,
   findEntity,
   findSimilarEntity,
+  keptValues,
   liveIssues,
   partIds,
   removeEntity,
@@ -116,10 +117,10 @@ function jsonValue(value: DraftValue): unknown {
 function entityJson(entity: DraftEntity): Record<string, unknown> {
   const properties: Record<string, unknown> = {}
   for (const [property, list] of Object.entries(entity.properties)) {
-    const encoded = list.map(jsonValue)
+    const encoded = [...keptValues(entity, property), ...list.map(jsonValue)]
     properties[property] = encoded.length === 1 ? encoded[0] : encoded
   }
-  return { '@id': entity.id, '@type': entity.types, ...properties, ...entity.extra }
+  return { '@id': entity.id, '@type': entity.types, ...entity.extra, ...properties }
 }
 
 /** What the editor's own row offers for a property: its rule and its options. */
