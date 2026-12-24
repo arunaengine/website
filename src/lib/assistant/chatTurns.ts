@@ -23,8 +23,11 @@ export function turnKey(turn: ChatTurn): string {
   return turn.messages[0]?.id ?? ''
 }
 
-function answered(messages: ChatMessage[]): boolean {
-  return messages.some((message) => message.role === 'assistant' && !message.error)
+/** Whether the turn wrote this step: it was answered, or it failed or stopped after a call the step names. */
+function wrote(messages: ChatMessage[], step: ModelMessage[], running?: string): boolean {
+  if (messages.some((message) => message.role === 'assistant' && !message.error && message.id !== running)) return true
+  const text = JSON.stringify(step)
+  return messages.some((message) => message.calls.some((call) => text.includes(call.id)))
 }
 
 function groupAtUser<T extends { role: string }>(entries: T[]): T[][] {
@@ -38,15 +41,15 @@ function groupAtUser<T extends { role: string }>(entries: T[]): T[][] {
 
 /**
  * Splits a chat into turns. The history is matched to the turns from the
- * tail: it is trimmed from the front, and a turn whose reply failed or has
- * not finished holds none. History left over at the front joins the first turn.
+ * tail: it is trimmed from the front, and a turn that wrote none yet, such as
+ * the `running` one, holds none. History left over at the front joins the first turn.
  */
-export function splitTurns(messages: ChatMessage[], history: ModelMessage[]): ChatTurn[] {
+export function splitTurns(messages: ChatMessage[], history: ModelMessage[], running?: string): ChatTurn[] {
   const turns = groupAtUser(messages).map((group) => ({ messages: group, history: [] as ModelMessage[] }))
   const chunks = groupAtUser(history)
   let left = chunks.length
   for (let index = turns.length - 1; index >= 0 && left > 0; index -= 1) {
-    if (!answered(turns[index].messages)) continue
+    if (!wrote(turns[index].messages, chunks[left - 1], running)) continue
     left -= 1
     turns[index].history = chunks[left]
   }

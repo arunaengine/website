@@ -1340,6 +1340,8 @@ async function runChatTurn(chatId: string, prompt: string, context: PromptContex
       // already wrote this chat's history. A save copies the list and keeps its messages.
       if (result.messages.length && answer() && historyOf(chatId).at(-1) === before.at(-1)) {
         setHistoryOf(chatId, [...turnMessages, ...result.messages])
+        // The stop saved the chat without it; a later turn of the chat saves it at its own end.
+        if (activeTurn?.chatId !== chatId) persistChat(chatId)
       }
       return
     }
@@ -1424,7 +1426,7 @@ function stopRemoteSync() {
 }
 
 function chatTurns(chat: AssistantChatRecord): ChatTurn[] {
-  return splitTurns(chat.messages, chat.history)
+  return splitTurns(chat.messages, chat.history, activeTurn?.messageId)
 }
 
 function markHead(chatId: string) {

@@ -262,6 +262,9 @@ describe('a watcher turn that already changed something', () => {
     chat.newChat()
     await vi.advanceTimersByTimeAsync(WATCH_FIRST_DELAY_MS * 3)
     expect(state.calls).toHaveLength(2)
+    // A reload reads the chat the browser kept.
+    const kept = createAssistantChatStore(scope).load().chats.find((entry) => entry.id === watched)
+    expect(toolResults(kept?.history ?? [])).toEqual(['c1:{"type":"json","value":{"written":"b.txt"}}'])
 
     chat.selectChat(watched)
     await chat.send('go on', { route: '/' })
