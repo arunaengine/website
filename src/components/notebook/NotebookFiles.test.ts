@@ -299,7 +299,7 @@ describe('notebook input provenance', () => {
     await click(button(root, 'Pick input into workspace/data/'))
     await settle()
     expect(addSessionInputs.mock.calls.map((call) => call[1].length)).toEqual([64, 6])
-    expect(addSessionInputs.mock.calls[0][1][0]).toEqual({ bucket: 'source', key: 'runs/raw/sub/0.csv', source_node_id: 'node-1', dest_key: 'data/raw/sub/0.csv', strategy: 'reference' })
+    expect(addSessionInputs.mock.calls[0][1][0]).toEqual({ bucket: 'source', key: 'runs/raw/sub/0.csv', version_id: 'v', source_node_id: 'node-1', dest_key: 'data/raw/sub/0.csv', strategy: 'reference' })
     expect(addSessionInputs.mock.calls.flatMap((call) => call[1]).map((item) => item.key)).toEqual(keys)
     app.unmount()
   })

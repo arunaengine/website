@@ -628,7 +628,6 @@ export async function pickedFiles(
   entry: TesDataRefEntry,
   list: (bucket: string, query: { prefix: string; cursor?: string; limit: number }, nodeId?: string) => Promise<ListedPage>,
 ): Promise<PickedFile[]> {
-  let pick = entry
   if (entry.kind === 'folder' && entry.directory) {
     const place = `${entry.bucket}/${entry.prefix}`
     const listed = await listedVersions((cursor) => list(entry.bucket, { prefix: entry.prefix, cursor, limit: 1000 }, entry.nodeId))
@@ -637,9 +636,9 @@ export async function pickedFiles(
     // A key ending in a slash marks a folder and holds no file.
     const files = listed.files.filter((file) => !file.key.endsWith('/'))
     if (!files.length) throw new Error(`The folder ${place} holds no files.`)
-    pick = { ...entry, directory: false, files: files.map(({ key }) => ({ key, name: key.slice(entry.prefix.length) })) }
+    return files.map(({ key, versionId }) => ({ bucket: entry.bucket, key, name: `${entry.name}/${key.slice(entry.prefix.length)}`, version_id: versionId }))
   }
-  return expandDataRefEntry(pick).map(nativeInput).map(({ url = '', name = url, version_id, source_node_id }) => {
+  return expandDataRefEntry(entry).map(nativeInput).map(({ url = '', name = url, version_id, source_node_id }) => {
     const place = parseS3Url(url)
     if (!place) throw new Error(`The address of ${name} cannot be read.`)
     return { bucket: place.bucket, key: place.key, name, version_id, source_node_id }

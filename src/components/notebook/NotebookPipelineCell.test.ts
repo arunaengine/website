@@ -54,7 +54,7 @@ describe('pipeline inputs', () => {
     const { app, pick, inputs, listBucketObjects } = await render()
     listBucketObjects.mockResolvedValue({ objects: [{ key: 'raw/', version_id: 'v' }, { key: 'raw/a/x.csv', version_id: 'v' }, { key: 'raw/b/x.csv', version_id: 'v' }] })
     await pick({ kind: 'folder', bucket: 'source', prefix: 'raw/', name: 'raw', basePath: '/inputs/raw/', files: [], directory: true, nodeId: 'node-1' })
-    expect(inputs()).toEqual(['a', 'b'].map((folder) => expect.objectContaining({ bucket: 'source', key: `raw/${folder}/x.csv`, container_path: `/work/in/raw/${folder}/x.csv` })))
+    expect(inputs()).toEqual(['a', 'b'].map((folder) => expect.objectContaining({ bucket: 'source', key: `raw/${folder}/x.csv`, version_id: 'v', container_path: `/work/in/raw/${folder}/x.csv` })))
     app.unmount()
   })
 
