@@ -150,9 +150,9 @@ export function settingValue(text: string, asText: boolean): unknown {
   return value
 }
 
-/** The typed parts as the parts of a form start: the granted folder, else the whole group. */
-export function startParts(lines: readonly PermissionLine[], group: string): Record<string, string> {
-  return Object.fromEntries(lines.map((line) => [line.permission, line.granted.length ? line.granted.map((pattern) => belowGroup(pattern, group)).join(', ') : '/**']))
+/** The parts a form starts with: the granted folder, else `missing`, the whole group by default. */
+export function startParts(lines: readonly PermissionLine[], group: string, missing = '/**'): Record<string, string> {
+  return Object.fromEntries(lines.map((line) => [line.permission, line.granted.length ? line.granted.map((pattern) => belowGroup(pattern, group)).join(', ') : missing]))
 }
 
 /** The grants to send: the whole group is left out, as the node then grants all of it. */
@@ -165,9 +165,10 @@ export function partsGrants(parts: Record<string, string>, group: string): Grant
   return grants
 }
 
-/** The first typed part the node would refuse, with its reason. */
-export function partsProblem(parts: Record<string, string>): { permission: string; text: string } | null {
+/** The first typed part the node would refuse, with its reason; `mayOmit` lets an empty one pass. */
+export function partsProblem(parts: Record<string, string>, mayOmit = false): { permission: string; text: string } | null {
   for (const [permission, text] of Object.entries(parts)) {
+    if (mayOmit && !text.trim()) continue
     const pieces = text.split(',').map((part) => part.trim())
     const wrong = pieces.map((part) => pathProblem(part)).find(Boolean)
     if (wrong || !pieces.some(Boolean)) return { permission, text: `${permission === 'write' ? 'Write' : 'Read'}: ${wrong ?? 'Enter a folder, or /** for the whole group.'}` }
