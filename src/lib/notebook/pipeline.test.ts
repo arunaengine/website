@@ -42,6 +42,11 @@ describe('pipelineRequest', () => {
     ])
   })
 
+  it('takes the number a memory field gives back', () => {
+    const mapping = pipelineRequest({ ...draft(), ramGb: 4 as unknown as string }, context)
+    expect(mapping).toMatchObject({ request: { ram_bytes: 4 * 1024 ** 3 } })
+  })
+
   it('refuses a command that cannot be read', () => {
     const mapping = pipelineRequest({ ...draft(), command: 'tool "unclosed' }, context)
     expect('blocked' in mapping).toBe(true)

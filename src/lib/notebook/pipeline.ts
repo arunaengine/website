@@ -77,7 +77,7 @@ export function pipelineRequest(draft: PipelineDraft, context: PipelineContext):
     outputs: draft.outputs
       .filter((row) => row.path.trim() && row.key.trim() && bucket)
       .map((row) => captureOutput(row.path.trim(), bucket, row.key.trim())),
-    resources: runResources({ cpuCores: draft.cpuCores, ramGb: draft.ramGb.trim() ? gibToGb(Number(draft.ramGb)) : '', diskGb: '' }),
+    resources: runResources({ cpuCores: draft.cpuCores, ramGb: String(draft.ramGb).trim() ? gibToGb(Number(draft.ramGb)) : '', diskGb: '' }),
   })
   const mapping = tesFormToExecutionRequest({
     groupId: context.groupId,
