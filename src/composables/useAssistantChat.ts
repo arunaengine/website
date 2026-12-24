@@ -1214,7 +1214,8 @@ async function runChatTurn(chatId: string, prompt: string, context: PromptContex
   const modelContext = { apiBaseUrl: apiBaseUrl.value, token: authToken.value, ...(central ? { sessionId: chatId } : {}) }
   const answer = () => messagesOf(chatId).find((entry) => entry.id === assistantMessageId)
   try {
-    const [{ runTurn }, { buildModel }, { buildBrowserModel }, { systemPrompt }] = await Promise.all([
+    const [{ pruneMessages }, { runTurn }, { buildModel }, { buildBrowserModel }, { systemPrompt }] = await Promise.all([
+      import('ai'),
       import('@/lib/assistant/chat'),
       import('@/lib/assistant/models'),
       import('@/lib/assistant/browserModels'),
@@ -1247,7 +1248,8 @@ async function runChatTurn(chatId: string, prompt: string, context: PromptContex
       return runTurn({
         model: languageModel,
         system: systemPrompt(context),
-        messages: turnMessages,
+        // Claude refuses earlier thinking once the instructions or tools changed, as they do per page.
+        messages: kind === 'anthropic' ? pruneMessages({ messages: turnMessages, reasoning: 'all' }) : turnMessages,
         tools,
         abortSignal: turn.controller.signal,
         providerOptions: req.providerOptions,

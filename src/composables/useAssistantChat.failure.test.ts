@@ -214,6 +214,31 @@ describe('a turn that fails after a tool ran', () => {
   })
 })
 
+describe('the earlier thinking of a Claude model', () => {
+  it('stays out of the next question, whose instructions and tools may differ', async () => {
+    const chat = useAssistantChat()
+    chat.newChat()
+    state.scripts.push(async () => ({
+      messages: [{
+        role: 'assistant',
+        content: [
+          { type: 'reasoning', text: '', providerOptions: { anthropic: { signature: 'bound to the first question' } } },
+          { type: 'text', text: 'one bucket' },
+        ],
+      }],
+    }))
+
+    await chat.send('what is here', { route: '/buckets/b-1' })
+    await chat.send('and here', { route: '/datasets/d-1' })
+
+    expect(state.calls[1].messages).toEqual([
+      { role: 'user', content: 'what is here' },
+      { role: 'assistant', content: [{ type: 'text', text: 'one bucket' }] },
+      { role: 'user', content: 'and here' },
+    ])
+  })
+})
+
 describe('write approvals', () => {
   it('asks one at a time and in order, and runs only the approved write', async () => {
     const chat = useAssistantChat()
