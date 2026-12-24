@@ -99,6 +99,9 @@ export function currentTokenKey(): string | null {
   return typeof window !== 'undefined' && realmInfo.value ? tokenKey(realmInfo.value.realm_id) : null
 }
 
+/** Where a tab names the account it signs out, for a moment, to the other tabs. */
+export const signedOutKey = (key: string) => `${key}:signed-out`
+
 /** Whether a token of any realm is stored for the API origin of `baseUrl`. */
 export function hasStoredToken(baseUrl?: string): boolean {
   if (typeof window === 'undefined') return false

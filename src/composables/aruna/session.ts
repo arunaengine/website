@@ -1,4 +1,5 @@
 import { apiRequest, defaultApiBaseUrl, setSessionGate, type RealmInfoResponse } from '@/lib/api'
+import { tokenClaims } from '@/lib/federation/secret'
 import { ownerNodeAllowed } from '@/lib/federation/transfer'
 import { errorMessage } from '@/lib/utils'
 import { loadMetadata, resetRecentOrderProbe } from './catalog'
@@ -26,6 +27,7 @@ import {
   restoredEpoch,
   restoring,
   sessionEpoch,
+  signedOutKey,
   storeValue,
   tokenKey,
   userInfo,
@@ -86,9 +88,17 @@ async function refreshForContext(context: ReturnType<typeof refreshContext>): Pr
   }
 }
 
-function forgetToken() {
+// The token of another account that another tab stored meanwhile stays. Only a sign-out is told to
+// the other tabs: they keep a page with unsaved work when the realm refused a token here.
+function forgetToken(signOut = false) {
   const key = currentTokenKey()
-  if (key) storeValue(key, '')
+  if (!key) return
+  const own = tokenClaims(authToken.value).sub
+  const stored = tokenClaims(readStored(key)).sub
+  if (!own || !stored || own === stored) storeValue(key, '')
+  if (!signOut || !own) return
+  storeValue(signedOutKey(key), own)
+  storeValue(signedOutKey(key), '')
 }
 
 /**
@@ -175,7 +185,7 @@ export function setAuthToken(token: string, options: { restoring?: boolean } = {
   closeGate()
   const next = token.trim()
   if (next === authToken.value) return
-  if (!next) forgetToken()
+  if (!next) forgetToken(true)
   restoredEpoch.value = options.restoring && next && !authToken.value ? sessionEpoch.value + 1 : -1
   sessionEpoch.value++
   authToken.value = next

@@ -1,7 +1,7 @@
 import { watch } from 'vue'
 import { ApiError, apiRequest, revokeSession } from '@/lib/api'
 import { refresh, replaceToken, setAuthToken } from './session'
-import { apiBaseUrl, authToken, currentTokenKey, readStored } from './state'
+import { apiBaseUrl, authToken, currentTokenKey, readStored, signedOutKey } from './state'
 
 // A token is renewed at four hours old, so it outlasts a night away; a day away signs out.
 const RENEW_AGE_MS = 4 * 60 * 60_000
@@ -108,13 +108,15 @@ async function check(): Promise<void> {
 
 function adopt(event: StorageEvent) {
   const claims = tokenClaims(authToken.value)
+  const key = currentTokenKey()
+  if (!claims || !key) return
   // A tab that slept gets old messages late, so a renewal counts only while it is still the stored one.
-  if (claims && event.newValue && event.key === currentTokenKey() && event.newValue === readStored(event.key) && newerToken(event.newValue, claims)) {
+  if (event.newValue && event.key === key && event.newValue === readStored(key) && newerToken(event.newValue, claims)) {
     replaceToken(event.newValue)
   }
   // Another tab signed this account out: what is stored now holds here too, nothing or a later sign-in.
-  if (claims && event.key && !event.newValue && event.key === currentTokenKey() && tokenClaims(event.oldValue ?? '')?.sub === claims.sub) {
-    setAuthToken(readStored(event.key))
+  if (event.key === signedOutKey(key) && event.newValue === claims.sub) {
+    setAuthToken(readStored(key))
     void refresh()
   }
 }
