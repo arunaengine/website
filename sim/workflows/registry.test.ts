@@ -71,7 +71,7 @@ describe('check before saving', () => {
     expect(nextflow.body.check.ok).toBe(true)
     expect(nextflow.body.graph).toMatchObject({ complete: false, edges: [{ from: { node: 'A' }, to: { node: 'B' } }] })
     const spaced = await validate({ language: 'nextflow', entrypoint: 'main.nf', files: [{ path: 'main.nf', content: 'params.reads = null\n\n\nprocess A {\n  input:\n  val x\n}\n' }] })
-    expect(spaced.body.graph!.nodes.find((node) => node.id === 'A')).toMatchObject({ file: 'main.nf', line: 4 })
+    expect(spaced.body.graph!.nodes).toContainEqual(expect.objectContaining({ id: 'A', file: 'main.nf', line: 4 }))
     expect(spaced.body.check.diagnostics).toContainEqual(expect.objectContaining({ node: 'A', line: 4 }))
     const open = await validate({ language: 'nextflow', entrypoint: 'main.nf', files: [{ path: 'main.nf', content: 'process A {\n  script:\n  "echo"\n' }] })
     expect(open.body.check.diagnostics).toContainEqual(expect.objectContaining({ severity: 'error', line: 1 }))
