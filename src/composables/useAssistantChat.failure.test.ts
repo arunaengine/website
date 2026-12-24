@@ -216,8 +216,8 @@ describe('a turn that fails after a tool ran', () => {
 })
 
 describe('a watcher turn that already changed something', () => {
-  /** A chat in Auto whose watched job ended; the answer to that wrote b.txt and is still under way. */
-  async function heldUpdate() {
+  /** A chat in Auto whose watched job ended; the answer ran its `tools`, a write by default, and is under way. */
+  async function heldUpdate(tools: Script = async (options) => ({ messages: await write(options, 'c1', 'b.txt') })) {
     const chat = useAssistantChat()
     chat.newChat()
     chat.setAccessMode('auto')
@@ -227,14 +227,14 @@ describe('a watcher turn that already changed something', () => {
       await watch({ kind: 'job', id: '02JOB', label: 'read counts' }, { toolCallId: 't-1', messages: [] })
       return { messages: [{ role: 'assistant', content: 'watching' }] }
     }, async (options) => {
-      const ran = await write(options, 'c1', 'b.txt')
+      const ran = await tools(options)
       await new Promise((resolve) => options.abortSignal?.addEventListener('abort', resolve))
-      return { messages: ran, error: 'The operation was aborted.' }
+      return { ...ran, error: 'The operation was aborted.' }
     })
     await chat.send('write b.txt once the job is done', { route: '/' })
     jobs.state = 'succeeded'
     await vi.advanceTimersByTimeAsync(WATCH_FIRST_DELAY_MS * 3)
-    expect(state.applied).toEqual(['b.txt'])
+    expect(state.calls).toHaveLength(2)
     return chat
   }
 
@@ -269,6 +269,24 @@ describe('a watcher turn that already changed something', () => {
     chat.selectChat(watched)
     await chat.send('go on', { route: '/' })
     expect(toolResults(state.calls[2].messages)).toEqual(['c1:{"type":"json","value":{"written":"b.txt"}}'])
+  })
+
+  it.each([
+    ['is asked again when it only asked and looked', undefined, 4],
+    ['ends when a query stored its answer', { bucket: 'runs' }, 3],
+  ])('%s', async (_, output, calls) => {
+    const chat = await heldUpdate(async (options) => {
+      for (const [id, name] of [['c1', 'ask_question'], ['c2', 'query_sql']]) {
+        options.onToolCall({ id, name, input: { output } } as never)
+        options.onToolResult({ id, output: {} } as never)
+      }
+      return { messages: [] }
+    })
+
+    await chat.send('what else is queued?', { route: '/' })
+    await vi.advanceTimersByTimeAsync(WATCH_FIRST_DELAY_MS * 3)
+
+    expect(state.calls).toHaveLength(calls)
   })
 })
 

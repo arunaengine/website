@@ -989,13 +989,19 @@ function stopShownTurn(note: string) {
   persistChat(turn.chatId)
 }
 
+// A question changes nothing, and neither does a query that stores no answer.
+function mayHaveChanged(call: ToolCallView): boolean {
+  if (call.name === 'query_sql') return Boolean((call.input as { output?: unknown } | null)?.output)
+  return call.name !== 'ask_question' && isWriteAction(call.name)
+}
+
 // A watcher's turn steps aside for the person and its update requeues. One that started a change
 // only loses its update, so the caller stops it: asked again, it could make the change twice.
 function yieldResume() {
   const turn = activeTurn
   if (turn?.resumeText === undefined) return
   const calls = messagesOf(turn.chatId).find((entry) => entry.id === turn.messageId)?.calls ?? []
-  if (!calls.some((call) => isWriteAction(call.name) && call.state !== 'denied')) {
+  if (!calls.some((call) => mayHaveChanged(call) && call.state !== 'denied')) {
     discardTurn(abortTurn())
     return
   }
