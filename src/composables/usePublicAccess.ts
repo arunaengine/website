@@ -83,11 +83,12 @@ export function usePublicAccess(groupId: Ref<string | null | undefined>) {
     const id = groupId.value
     if (!id) throw new Error('No group is selected.')
     const shown = role.value?.role_id
+    const listed = detail.value?.roles ?? []
     // Another admin may have changed the rules since the page read them.
     const found = (await getGroup(id)).roles.filter((entry) => managedRole([entry]))
     // Several roles may have this name, and the node gives them in no fixed order.
     const previous = found.find((entry) => entry.role_id === shown) ?? found[0]
-    const known = detail.value?.roles.some((entry) => entry.role_id === previous?.role_id)
+    const known = listed.some((entry) => entry.role_id === previous?.role_id)
     if (previous && previous.role_id !== shown && (found.length > 1 || known)) {
       throw new Error(
         `The public role "${PUBLIC_ROLE_NAME}" that this page shows is gone, and another one has the same name. Nothing was changed. Reload the page and try again.`,
