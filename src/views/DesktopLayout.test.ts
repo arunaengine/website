@@ -439,7 +439,7 @@ describe('desktop shell', () => {
 
   it.each([['portal', AppLayoutClient], ['desktop', DesktopLayoutClient]])('closes the open page of the %s shell when another tab signs its account out, and for nothing less', async (_shell, layout) => {
     const { startRenewal } = await import('@/composables/aruna/renewal')
-    const { setApiBaseUrl, setAuthToken } = await import('@/composables/aruna/session')
+    const { announceSignOut, setApiBaseUrl, setAuthToken } = await import('@/composables/aruna/session')
     const mint = (sub: string, iat: number) => `x.${btoa(JSON.stringify({ sub, iat, exp: iat + 86_400 }))}.x`
     const now = Math.floor(Date.now() / 1000)
     const [first, renewed, again] = [mint('ada', now), mint('ada', now + 1), mint('ada', now + 2)]
@@ -465,7 +465,10 @@ describe('desktop shell', () => {
       const here = State.authToken.value
       messages = []
       if (token) window.localStorage.setItem(State.currentTokenKey()!, token)
-      else setAuthToken('')
+      else {
+        setAuthToken('')
+        announceSignOut(here)
+      }
       State.authToken.value = here
       if (later) stored[State.currentTokenKey()!] = later
       messages.forEach(listener)

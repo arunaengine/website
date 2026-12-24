@@ -88,16 +88,22 @@ async function refreshForContext(context: ReturnType<typeof refreshContext>): Pr
   }
 }
 
-// The token of another account that another tab stored meanwhile stays. Only a sign-out is told to
-// the other tabs: they keep a page with unsaved work when the realm refused a token here.
-function forgetToken(signOut = false) {
+// The token of another account that another tab stored meanwhile stays.
+function forgetToken() {
   const key = currentTokenKey()
   if (!key) return
   const own = tokenClaims(authToken.value).sub
   const stored = tokenClaims(readStored(key)).sub
   if (!own || !stored || own === stored) storeValue(key, '')
-  if (!signOut || !own) return
-  storeValue(signedOutKey(key), own)
+}
+
+// Only the person's own sign-out is told to the other tabs: after a refused token or a failed sign-in
+// they keep their pages with unsaved work.
+export function announceSignOut(token: string) {
+  const key = currentTokenKey()
+  const account = tokenClaims(token).sub
+  if (!key || !account) return
+  storeValue(signedOutKey(key), account)
   storeValue(signedOutKey(key), '')
 }
 
@@ -185,7 +191,7 @@ export function setAuthToken(token: string, options: { restoring?: boolean } = {
   closeGate()
   const next = token.trim()
   if (next === authToken.value) return
-  if (!next) forgetToken(true)
+  if (!next) forgetToken()
   restoredEpoch.value = options.restoring && next && !authToken.value ? sessionEpoch.value + 1 : -1
   sessionEpoch.value++
   authToken.value = next

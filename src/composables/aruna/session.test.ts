@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { watch } from 'vue'
-import { apiRequest } from '@/lib/api'
+import { ApiError, apiRequest } from '@/lib/api'
 import { nodeStatus } from '@/lib/desktopBridge'
 
 vi.mock('@/lib/api', async (original) => ({ ...(await original<typeof import('@/lib/api')>()), apiRequest: vi.fn() }))
@@ -9,12 +9,18 @@ vi.mock('@/lib/desktopBridge', () => ({ nodeStatus: vi.fn() }))
 const A = 'https://api.a.example'
 const B = 'https://api.b.example'
 
+const written: Array<[key: string, value: string]> = []
 // Like the browser's storage: entries are own keys, the methods are not.
 function memoryStorage(entries: Record<string, string>) {
   const storage = { ...entries }
   Object.defineProperties(storage, {
     getItem: { value: (key: string) => (key in storage ? storage[key] : null) },
-    setItem: { value: (key: string, value: string) => void (storage[key] = value) },
+    setItem: {
+      value: (key: string, value: string) => {
+        written.push([key, value])
+        storage[key] = value
+      },
+    },
     removeItem: { value: (key: string) => void delete storage[key] },
   })
   return storage as Record<string, string>
@@ -29,6 +35,7 @@ function serveRealm(realmId: string) {
 const state = await import('./state')
 const { refresh, setApiBaseUrl, setAuthToken } = await import('./session')
 const { bootRestoring, bootstrapGate } = await import('./restoreGate')
+const { adoptSession, useAuth } = await import('@/composables/useAuth')
 
 let storage: Record<string, string>
 
@@ -128,6 +135,38 @@ describe('token restore', () => {
     setAuthToken('')
     expect(storage[`aruna.authToken:REALM-A@${A}`]).toBeUndefined()
     expect(storage[`aruna.authToken:REALM-OLD@${A}`]).toBe('TOKEN-OLD')
+  })
+})
+
+describe('a tab whose account ended', () => {
+  const jwt = (sub: string, iat = 1) => `x.${btoa(JSON.stringify({ sub, iat, exp: 4_000_000_000 }))}.x`
+  const ada = jwt('ada')
+  const notes = () => written.filter(([key]) => key.endsWith(':signed-out')).map(([, account]) => account)
+
+  function refuse(status: number) {
+    vi.mocked(apiRequest).mockImplementation(async (path) => {
+      if (path === '/access/users/me') throw new ApiError(status, 'No answer')
+      return path === '/system/realm' ? { realm_id: 'REALM-A', nodes: [], oidc_providers: [] } : {}
+    })
+  }
+
+  beforeEach(() => {
+    vi.stubGlobal('window', { ...window, sessionStorage: memoryStorage({}) })
+    serveRealm('REALM-A')
+    state.realmInfo.value = { realm_id: 'REALM-A' } as never
+    setAuthToken(ada)
+    written.length = 0
+  })
+
+  it('tells the other tabs of a sign-out, not of a sign-in that failed', async () => {
+    refuse(503)
+    await expect(adoptSession(jwt('ada', 2))).rejects.toThrow('No answer')
+    expect(state.authToken.value).toBe('')
+    expect(notes()).toEqual([])
+
+    setAuthToken(ada)
+    await useAuth().signOut()
+    expect(notes()).toEqual(['ada'])
   })
 })
 

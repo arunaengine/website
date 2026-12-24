@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
 import { ApiError, apiRequest, revokeSession } from '@/lib/api'
-import { refresh, setAuthToken } from './session'
+import { announceSignOut, refresh, setAuthToken } from './session'
 
 vi.mock('@/lib/api', async (original) => ({
   ...(await original<typeof import('@/lib/api')>()),
@@ -137,6 +137,7 @@ describe('token renewal', () => {
     const here = state.authToken.value
     state.authToken.value = token
     setAuthToken('')
+    announceSignOut(token)
     state.authToken.value = here
     return messages
   }
