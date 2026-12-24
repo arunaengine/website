@@ -26,7 +26,7 @@ import { ArrowDownToLine, ArrowLeftRight, ArrowUpFromLine, History, Pause, Play,
 const { realm } = useRealm()
 const { folders, listState: foldersState, listError: foldersError, ensureLoaded, setPaused, sync } = useSyncedFolders()
 const { all: transfers, state: transfersState, error: transfersError, load: loadTransfers } = useDeviceTransfers()
-const { status: syncStatus, state: syncState, running: syncRunning, runSync, load: loadSync } = useDeviceSync()
+const { status: syncStatus, state: syncState, running: syncRunning, runSync, runError, load: loadSync } = useDeviceSync()
 const decisions = useFolderDecisions()
 
 const filter = ref<ActivityFilter>('all')
@@ -130,16 +130,23 @@ const pauseAll = () =>
     ),
   )
 
+// The sync of the device keeps its refusal to itself; here it is shown like any other.
+async function syncDevice() {
+  await runSync()
+  if (runError.value) throw new Error(runError.value)
+}
+
 const syncNow = () =>
   run(() =>
     Promise.all([
-      runSync(),
+      syncDevice(),
       ...folders.value.filter((folder) => folder.state === 'active').map((folder) => sync(folder.folder_id)),
     ]),
   )
 
-/** A sweep leaves an upload alone that used up its tries, so a failed file also needs the sync of the device. */
-const retry = (transfer: DeviceTransfer) => run(() => Promise.all([runSync(), transfer.folder_id && sync(transfer.folder_id)]))
+/** A sweep leaves an upload alone that used up its tries, so a failed one also needs the sync of the device. */
+const retry = (transfer: DeviceTransfer) =>
+  run(() => Promise.all([transfer.direction === 'upload' && syncDevice(), transfer.folder_id && sync(transfer.folder_id)]))
 
 function moved(transfer: DeviceTransfer): string {
   const percent = transferPercent(transfer)

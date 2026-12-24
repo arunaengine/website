@@ -22,6 +22,7 @@ const { deviceClient, folders } = await vi.hoisted(async () => {
 const actionLog = vi.fn()
 const setPaused = vi.fn()
 const runSync = vi.fn(async () => undefined)
+const syncError = ref<string | null>(null)
 const sync = vi.fn(async () => undefined)
 const transfers = ref<DeviceApi.DeviceTransfer[]>([])
 
@@ -54,6 +55,7 @@ const ActivityCard = compileClientComponent(new URL('./ActivityCard.vue', import
       state: ref('ready'),
       running: ref(false),
       runSync,
+      runError: syncError,
       load: vi.fn(async () => undefined),
     }),
   },
@@ -101,6 +103,20 @@ describe('the mounted Activity card', () => {
     await click(button(mounted.root, 'Retry'))
     expect(sync).toHaveBeenCalledWith('f1')
     expect(runSync).toHaveBeenCalledTimes(1)
+
+    // The device keeps a refused sync to itself, so the card has to show it.
+    syncError.value = 'The device refused the sync.'
+    await click(button(mounted.root, 'Retry'))
+    await vi.waitFor(() => expect(content(mounted.root)).toContain('The device refused the sync.'))
+    syncError.value = null
+
+    // A download needs no sync of the device, which would also send other files.
+    runSync.mockClear()
+    transfers.value = [DeviceApi.readTransfer({ folder_id: 'f1', path: 'runs/b.csv', state: 'failed' }, 'download')]
+    await vi.waitFor(() => expect(content(mounted.root)).toContain('b.csv'))
+    await click(button(mounted.root, 'Retry'))
+    expect(sync).toHaveBeenCalledTimes(3)
+    expect(runSync).not.toHaveBeenCalled()
     transfers.value = []
     mounted.app.unmount()
   })
