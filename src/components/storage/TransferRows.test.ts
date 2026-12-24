@@ -107,6 +107,20 @@ describe('staging job rows', () => {
     expect(counts.at(-1)).toBeNull()
   })
 
+  it('does not call the named errors all of them once the node names no more', async () => {
+    const errors = Array.from({ length: 100 }, (_, index) => ({ source_path: `${index}.csv`, target_key: `${index}.csv`, error: 'refused' }))
+    listStagingJobs.mockReset().mockResolvedValue({
+      jobs: [{
+        job_id: 'j1', strategy: 'reference', group_id: 'g', connector_id: 'c', bucket: 'reef', state: 'done', phase: 'completed',
+        submitted_at: '2026-10-26T12:00:00Z', progress: { items_current: 150, bytes_current: 0 }, errors,
+      }],
+    })
+    const { root } = await mountApp(stagingRows, { props: { bucket: 'reef' } })
+    await flush()
+
+    expect(content(root)).toContain('At least 100 files failed')
+  })
+
   it('says the scan stopped early instead of claiming none', async () => {
     listStagingJobs.mockResolvedValue({ jobs: [], next_cursor: 'more' })
     const counts: Array<number | null> = []

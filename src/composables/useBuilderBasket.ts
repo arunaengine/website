@@ -7,7 +7,7 @@ import { stagingErrorMessage, useStaging } from './useStaging'
 import { useUploadQueue } from './useUploadQueue'
 import { useAruna } from './useAruna'
 import { portalConfig } from '@/lib/config'
-import { ApiError, type StagingBatchRequest, type StagingBatchResponse, type StagingJob, type StagingJobPhase, type StagingStrategy } from '@/lib/api'
+import { ApiError, MAX_NAMED_ERRORS, type StagingBatchRequest, type StagingBatchResponse, type StagingJob, type StagingJobPhase, type StagingStrategy } from '@/lib/api'
 
 export type BasketSourceKind = 'internal' | 'connector' | 'upload'
 export type BasketRowState = 'ready' | 'blocked' | 'submitting' | 'done' | 'error'
@@ -57,6 +57,7 @@ export interface StagingSeed {
   isPrefix?: boolean
 }
 
+const UNNAMED_OUTCOME = `Not confirmed, the node names at most ${MAX_NAMED_ERRORS} failed files. Check the bucket before a retry.`
 const SAME_TARGET = 'Another file in the basket has the same target key. Change one of them.'
 
 // Builder ships on by default; a deployment can still disable it by serving
@@ -345,6 +346,9 @@ export function useBuilderBasket(ctx: {
       if (job.state === 'failed' || failure) {
         row.state = 'error'
         row.error = failure?.error ?? job.error ?? 'Staging failed.'
+      } else if (job.errors.length >= MAX_NAMED_ERRORS) {
+        row.state = 'error'
+        row.error = UNNAMED_OUTCOME
       } else {
         row.state = 'done'
         row.progress = 100

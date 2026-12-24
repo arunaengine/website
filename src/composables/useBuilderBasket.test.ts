@@ -1,5 +1,5 @@
 import { effectScope, nextTick, ref } from 'vue'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const api = vi.hoisted(() => ({
   createStagingJob: vi.fn(async () => ({ job_id: 'job-1' })),
@@ -177,6 +177,50 @@ describe('files of one target', () => {
 })
 
 const seed = (source: string) => ({ source, strategy: 'snapshot' as const, groupId: 'group-1', connectorId: 'conn-1', connectorName: 'NCBI' })
+const job = (state: string, errors: Array<{ source_path: string; target_key: string; error: string }> = []) => ({
+  job_id: 'job-1', state, phase: 'writing', strategy: 'snapshot', errors, error: null, items: [],
+  progress: { items_current: 1, items_total: 1, bytes_current: 0, bytes_total: null, current_path: null },
+})
+
+describe('the end of a connector import', () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+    vi.stubGlobal('window', globalThis)
+    api.createStagingJob.mockReset()
+    api.getStagingJob.mockReset()
+  })
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.useRealTimers()
+  })
+
+  const failures = (count: number) =>
+    Array.from({ length: count }, (_, index) => ({ source_path: `runs/${index}.csv`, target_key: `raw/${index}.csv`, error: 'refused' }))
+
+  it.each([
+    [99, 'done', null],
+    [100, 'error', expect.stringContaining('Not confirmed')],
+  ])('with %i named errors a file without one is %s', async (count, state, message) => {
+    const { basket, scope } = mountBasket()
+    basket.addStaging('connector', Array.from({ length: 101 }, (_, index) => seed(`runs/${index}.csv`)))
+    api.getStagingJob.mockResolvedValueOnce(job('done', failures(count)))
+    await basket.submit()
+    expect(basket.rows.value[0]).toMatchObject({ state: 'error', error: 'refused' })
+    expect(basket.rows.value[100]).toMatchObject({ state, error: message })
+    scope.stop()
+  })
+
+  it('starts a new import on Retry once the job ended with an error', async () => {
+    const { basket, scope } = mountBasket()
+    basket.addStaging('connector', [seed('runs/0.csv')])
+    api.getStagingJob.mockResolvedValueOnce(job('done', failures(1))).mockResolvedValueOnce(job('done'))
+    await basket.submit()
+    await basket.retryRow(basket.rows.value[0]!.id)
+    expect(api.createStagingJob).toHaveBeenCalledTimes(2)
+    expect(basket.rows.value[0]!.state).toBe('done')
+    scope.stop()
+  })
+})
 
 describe('another bucket', () => {
   it('drops the rows not sent yet when the bucket, node or group changes', async () => {
