@@ -241,8 +241,11 @@ export function createNotebook(bucket: Ref<string>, key: Ref<string>, seed: () =
     for (let turn = 0; turn < 2; turn += 1) {
       if (look) {
         const etag = await storedTag(target, reference)
-        const stored = etag === null ? '' : await s3.getObjectText(target.bucket, target.key, target.nodeId, undefined, reference)
-        if (![target.text, target.sent, text].includes(stored)) return false
+        // The ETag the edits began from is still there, so nothing was written since.
+        if (etag === undefined || etag !== target.etag) {
+          const stored = etag === null ? '' : await s3.getObjectText(target.bucket, target.key, target.nodeId, undefined, reference)
+          if (![target.text, target.sent, text].includes(stored)) return false
+        }
         target.etag = etag
       }
       try {

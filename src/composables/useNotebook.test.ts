@@ -477,6 +477,18 @@ describe('createNotebook', () => {
     expect((await on('node-a')).cells.value[0].source).toBe('for this node')
   })
 
+  it.each([['stored', notebookText('stored'), 'e1'], ['new', null, null]])('goes on saving a kept copy whose first save never arrived: %s notebook', async (_kind, text, base) => {
+    const { held } = storage(text)
+    writeWorkingCopy(copyScope(), 'lab-data', 'notebooks/counts.ipynb', notebookText('mine'), 5_000, base)
+    s3.putTextObject.mockRejectedValueOnce(new Error('offline'))
+    const { notebook, type } = await opened()
+    expect(notebook.saveError.value).toBe('offline')
+    type('mine too')
+    await vi.advanceTimersByTimeAsync(2_000)
+    expect(notebook.saveError.value).toBeNull()
+    expect(held.text).toContain('mine too')
+  })
+
   it('keeps the working copy when the stored version cannot be read', async () => {
     storedAndCopy()
     s3.headObject.mockRejectedValue(new Error('no head'))
