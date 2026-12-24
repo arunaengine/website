@@ -2,7 +2,8 @@
 // One card of a workflow graph to read, opened by a click: the tool with its version and language,
 // and what each port takes or gives. The card itself shows only its name and version.
 import { computed } from 'vue'
-import { Code, FileInput, FileOutput, GitBranch, History, RotateCcw, Wrench } from '@lucide/vue'
+import { Code, FileCode, FileInput, FileOutput, GitBranch, History, RotateCcw, Wrench } from '@lucide/vue'
+import Button from '@/components/ui/Button.vue'
 import DetailDialog from '@/components/ui/DetailDialog.vue'
 import DialogDescription from '@/components/ui/DialogDescription.vue'
 import DialogTitle from '@/components/ui/DialogTitle.vue'
@@ -10,8 +11,19 @@ import FactTile from '@/components/ui/FactTile.vue'
 import { languageLabel } from '@/lib/api/workflows'
 import type { CanvasNodeData, PortView } from './nodeData'
 
-const props = defineProps<{ open: boolean; card: CanvasNodeData | null }>()
-const emit = defineEmits<{ (e: 'update:open', value: boolean): void }>()
+/** `hasCode` offers the code of the step, once it is known where that stands. */
+const props = defineProps<{ open: boolean; card: CanvasNodeData | null; hasCode?: boolean }>()
+const emit = defineEmits<{ (e: 'update:open', value: boolean): void; (e: 'code'): void }>()
+// The code opens after the dialog left: the focus returns to the card then and scrolls the page there.
+let asked = false
+function askCode() {
+  asked = true
+  emit('update:open', false)
+}
+function closed() {
+  if (asked) emit('code')
+  asked = false
+}
 
 const step = computed(() => (props.card?.kind === 'step' || props.card?.kind === 'subworkflow' ? props.card : null))
 const title = computed(() => step.value?.title ?? (props.card?.kind === 'input' || props.card?.kind === 'output' ? props.card.name : ''))
@@ -25,11 +37,12 @@ const takes = (port: PortView) => [...port.formatLabels, port.kindLabel === 'fil
 </script>
 
 <template>
-  <DetailDialog :open="open && Boolean(card)" fit content-class="sm:max-w-2xl" @update:open="(value: boolean) => emit('update:open', value)">
+  <DetailDialog :open="open && Boolean(card)" fit content-class="sm:max-w-2xl" @update:open="(value: boolean) => emit('update:open', value)" @closed="closed">
     <template #header>
       <DialogTitle :icon="icon">{{ title }}</DialogTitle>
       <DialogDescription class="mt-0.5 text-sm text-muted-foreground">{{ kind }}</DialogDescription>
     </template>
+    <template v-if="hasCode" #actions><Button variant="outline" size="sm" @click="askCode"><FileCode class="size-3.5" /> Open code</Button></template>
     <div class="space-y-6" data-graph-card>
       <dl v-if="step" class="grid gap-x-6 gap-y-4 sm:grid-cols-3">
         <FactTile :icon="History" label="Version">{{ step.version || 'Unknown' }}</FactTile>

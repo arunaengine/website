@@ -14,7 +14,8 @@ import { X } from '@lucide/vue'
 
 /** `contentClass` only carries layering; `fit` lets a short view take only the height it needs; `iconActions` keeps actions without a word beside the close button on phones. */
 const props = defineProps<{ open: boolean; contentClass?: string; fit?: boolean; iconActions?: boolean }>()
-const emit = defineEmits<{ (e: 'update:open', v: boolean): void }>()
+/** `closed` comes when the dialog has left the page and the focus returns to where it was. */
+const emit = defineEmits<{ (e: 'update:open', v: boolean): void; (e: 'closed'): void }>()
 
 function focusSelf(event: Event) {
   event.preventDefault()
@@ -47,7 +48,7 @@ const classes = computed(() => cn(
 <template>
   <Dialog :open="open" @update:open="(v) => emit('update:open', v)">
     <!-- Focus goes to the dialog itself on open, so no button shows a focus ring unasked. -->
-    <DialogContent hide-close :class="classes" @open-auto-focus="focusSelf">
+    <DialogContent hide-close :class="classes" @open-auto-focus="focusSelf" @close-auto-focus="emit('closed')">
       <!-- On a phone the actions stand below the title as equal buttons, so the name keeps its room. -->
       <div class="flex shrink-0 items-start justify-between gap-2 border-b border-tone-quiet-edge py-4 pl-5 pr-4 max-sm:flex-wrap sm:pl-6">
         <div class="dialog-head min-w-0 flex-1 pr-1" :class="iconActions ? '' : 'max-sm:basis-[calc(100%-3rem)]'"><Header /></div>

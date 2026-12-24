@@ -214,7 +214,8 @@ watch(() => activeFile.value?.path, (path, previous) => {
 watch(() => activeFile.value?.content, () => sync())
 watch(() => [props.marks, props.readOnly], () => sync(), { deep: true })
 
-watch(() => props.jump?.at, () => {
+// Also once the editor stands: a jump may be what opened it.
+watch([() => props.jump?.at, view], () => {
   const jump = props.jump
   const editor = view.value
   if (!jump || !editor) return

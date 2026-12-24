@@ -6,7 +6,8 @@ import { ChevronDown, ChevronUp } from '@lucide/vue'
 import Button from '@/components/ui/Button.vue'
 import { formatCount } from '@/lib/formatCount'
 
-const props = defineProps<{ path: string; content: string }>()
+/** `line` is tinted, and the file starts open to its end when the line lies past the first ones. */
+const props = defineProps<{ path: string; content: string; line?: number | null }>()
 const FIRST = 60
 const LANGUAGES: Array<[RegExp, string]> = [
   [/\.(nf|config|groovy)$/i, 'groovy'],
@@ -19,7 +20,7 @@ const LANGUAGES: Array<[RegExp, string]> = [
 const lines = computed(() => props.content.replace(/\n$/, '').split('\n'))
 // Each line as highlighted HTML; null until it is ready or for a language without colors.
 const colored = ref<string[] | null>(null)
-const whole = ref(false)
+const whole = ref((props.line ?? 0) > FIRST)
 const long = computed(() => lines.value.length > FIRST)
 const shown = computed(() => (whole.value ? lines.value.length : Math.min(FIRST, lines.value.length)))
 
@@ -40,7 +41,7 @@ onBeforeUnmount(() => generation++)
 <template>
   <div data-code>
     <ol class="py-3 font-mono text-[12.5px] leading-5">
-      <li v-for="index in shown" :key="index" class="flex gap-4 px-4">
+      <li v-for="index in shown" :id="index === (line ?? 1) ? 'code-target' : undefined" :key="index" class="flex gap-4 px-4" :class="index === line ? 'bg-muted' : ''">
         <span class="w-7 shrink-0 select-none text-right tabular-nums text-muted-foreground" aria-hidden="true">{{ index }}</span>
         <!-- eslint-disable-next-line vue/no-v-html -- escaped by the highlighter -->
         <code v-if="colored" class="min-w-0 flex-1 whitespace-pre-wrap [overflow-wrap:anywhere]" v-html="colored[index - 1] || ' '" />

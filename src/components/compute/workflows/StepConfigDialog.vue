@@ -43,7 +43,7 @@ import {
 } from '@/lib/workflows/composedModel'
 import { buildForm, leafFields, readFieldText, setValue, valueAt, type FormField, type Schema } from '@/lib/workflows/schemaForm'
 import type { Json, JsonObject } from '@/lib/workflows/yamlText'
-import { FileInput, FileOutput, Plus, Wrench, X } from '@lucide/vue'
+import { FileCode, FileInput, FileOutput, Plus, Wrench, X } from '@lucide/vue'
 
 const props = defineProps<{
   open: boolean
@@ -53,12 +53,15 @@ const props = defineProps<{
   formats?: readonly EdamFormat[] | null
   /** Open inputs of steps that run a saved workflow; an input connected to one is asked when started. */
   stageInputs?: ReadonlyArray<{ stage: string; name: string }>
+  /** Offers the code of the step, once it is known where that stands. */
+  hasCode?: boolean
 }>()
 const emit = defineEmits<{
   (e: 'update:open', value: boolean): void
   (e: 'apply', model: ComposedModel, moved?: { from: string; to: string }): void
   (e: 'ask', stage: string, input: string, key: string): void
   (e: 'remove', id: string): void
+  (e: 'code'): void
 }>()
 
 const step = computed(() => props.model.steps.find((entry) => entry.id === props.nodeId) ?? null)
@@ -362,6 +365,7 @@ const title = computed(() => {
         <template v-if="step.card?.language"> · {{ languageLabel(step.card.language) }}</template>
       </DialogDescription>
     </template>
+    <template v-if="hasCode" #actions><Button variant="outline" size="sm" @click="emit('code')"><FileCode class="size-3.5" /> Open code</Button></template>
 
     <div v-if="step" class="space-y-4">
       <label class="block max-w-sm space-y-1 text-xs font-medium text-foreground">

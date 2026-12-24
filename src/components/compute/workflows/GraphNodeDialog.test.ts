@@ -1,16 +1,25 @@
 import * as VueRuntime from 'vue'
 import { defineComponent, h } from 'vue'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { WorkflowGraph } from '@/lib/api/workflows'
-import { compileClientComponent, content, moduleDefault, mountApp } from '@/test/clientRender'
+import { button, click, compileClientComponent, content, moduleDefault, mountApp, nodes } from '@/test/clientRender'
 import { graphPlacer, previewGraph, RUN_IN, RUN_OUT, type CanvasNodeData } from './nodeData'
 
 const Slots = defineComponent({ setup: (_, { slots }) => () => h('div', Object.values(slots).map((slot) => slot?.())) })
 const Fact = defineComponent({ props: { label: String }, setup: (props, { slots }) => () => h('dd', [props.label, ' ', slots.default?.()]) })
+let leave = () => {}
+const Frame = defineComponent({
+  emits: ['closed', 'update:open'],
+  setup: (_, { emit, slots }) => {
+    leave = () => emit('closed')
+    return () => h('div', Object.values(slots).map((slot) => slot?.()))
+  },
+})
 const Dialog = compileClientComponent(new URL('./GraphNodeDialog.vue', import.meta.url), {
   vue: VueRuntime,
   '@lucide/vue': new Proxy({}, { get: () => ({ render: () => null }) }),
-  '@/components/ui/DetailDialog.vue': moduleDefault(Slots),
+  '@/components/ui/Button.vue': moduleDefault(defineComponent({ setup: (_, { attrs, slots }) => () => h('button', attrs, slots.default?.()) })),
+  '@/components/ui/DetailDialog.vue': moduleDefault(Frame),
   '@/components/ui/DialogDescription.vue': moduleDefault(Slots),
   '@/components/ui/DialogTitle.vue': moduleDefault(Slots),
   '@/components/ui/FactTile.vue': moduleDefault(Fact),
@@ -54,6 +63,23 @@ describe('a card of a workflow graph to read', () => {
     const text = await shown('check')
     expect(text).toContain('Version Unknown')
     expect(text).toContain('Deterministic Unknown')
+  })
+
+  it('offers the code of a step only when it is known where that stands, and opens it after closing', async () => {
+    const card = previewGraph(GRAPH).nodes.find((node) => node.id === 'trim')!.data
+    const onCode = vi.fn()
+    const onClose = vi.fn()
+    const known = await mountApp(Dialog, { props: { open: true, card, hasCode: true, onCode, 'onUpdate:open': onClose } })
+    leave()
+    expect(onCode).not.toHaveBeenCalled()
+    await click(button(known.root, 'Open code'))
+    expect(onClose).toHaveBeenCalledWith(false)
+    expect(onCode).not.toHaveBeenCalled()
+    leave()
+    leave()
+    expect(onCode).toHaveBeenCalledOnce()
+    const unknown = await mountApp(Dialog, { props: { open: true, card, hasCode: false } })
+    expect(nodes(unknown.root).some((node) => node.tag === 'button')).toBe(false)
   })
 
   it('joins two cards by one wire that shows the worst fit of their ports', () => {

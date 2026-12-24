@@ -634,6 +634,21 @@ function jumpTo(entry: StudioDiagnostic) {
   }
 }
 
+// Where the node found the opened step. An edit moves the lines, so none shows until its next check.
+const codePlace = computed(() => {
+  const current = studio.serverCheck.value || (!studio.editable.value && !studio.toolsDirty.value)
+  const step = current ? studio.serverGraph.value?.nodes.find((node) => node.id === (configuring.value ?? readCard.value)) : null
+  return step?.file && codeFiles.value.some((file) => file.path === step.file) ? { file: step.file, line: step.line ?? 1 } : null
+})
+function openCode() {
+  if (!codePlace.value) return
+  jump.value = { ...codePlace.value, at: Date.now() }
+  configuring.value = null
+  if (!showCode.value) reveal('code')
+}
+// Code opened again later starts as usual, not at an old jump.
+watch(showCode, (shown) => { if (!shown) jump.value = null })
+
 // ── Saving and leaving ───────────────────────────────────────────────────────
 
 const saveNote = ref<string | null>(null)
@@ -1082,12 +1097,14 @@ const runTarget = computed(() => {
       :edam="studio.edam.value"
       :formats="studio.formatList.value"
       :stage-inputs="stageInputs"
+      :has-code="Boolean(codePlace)"
+      @code="openCode"
       @update:open="(open: boolean) => { if (!open) configuring = null }"
       @apply="studio.apply"
       @ask="askStageInput"
       @remove="studio.removeNode"
     />
-    <GraphNodeDialog v-model:open="cardOpen" :card="graph.nodes.find((node) => node.id === readCard)?.data ?? null" />
+    <GraphNodeDialog v-model:open="cardOpen" :has-code="Boolean(codePlace)" @code="openCode" :card="graph.nodes.find((node) => node.id === readCard)?.data ?? null" />
     <EdgeInspectorDialog
       :open="Boolean(inspecting)"
       :model="studio.model.value"

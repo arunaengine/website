@@ -1,9 +1,9 @@
 import * as VueRuntime from 'vue'
 import { defineComponent, h, reactive, ref } from 'vue'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { button, click, compileClientComponent, content, flush, moduleDefault, mountApp, nodes, type HostNode } from '@/test/clientRender'
 import { ApiError } from '@/lib/api'
-import type { WorkflowCheck, WorkflowSummary } from '@/lib/api/workflows'
+import type { WorkflowCheck, WorkflowGraphNode, WorkflowSummary } from '@/lib/api/workflows'
 
 const sessionEpoch = ref(1)
 const Plain = (tag: string) => defineComponent({
@@ -43,6 +43,35 @@ const { listAutomations, askNodes } = vi.hoisted(() => ({
 vi.mock('@/lib/api/automations', () => ({ listAutomations }))
 vi.mock('@/components/compute/starts/nodes', () => ({ askNodes }))
 const nodeClientReady = vi.fn(async () => ({ baseUrl: 'https://serving.test/api/v1' }))
+// The files and graph of the shown version, and the card dialog as a handle the test drives.
+let files: Array<{ path: string; content: string }> = []
+let steps: WorkflowGraphNode[] = []
+let openCard: (id: string) => void = () => {}
+const card = reactive({ open: false, hasCode: false, code: () => {} })
+const Canvas = defineComponent({
+  emits: ['configure'],
+  setup: (_, { emit }) => {
+    openCard = (id) => emit('configure', id)
+    return () => null
+  },
+})
+const Card = defineComponent({
+  props: { open: Boolean, hasCode: Boolean },
+  emits: ['code'],
+  setup: (props, { emit }) => {
+    card.code = () => emit('code')
+    return () => {
+      Object.assign(card, { open: props.open, hasCode: props.hasCode })
+      return null
+    }
+  },
+})
+const code = compileClientComponent(new URL('./WorkflowCode.vue', import.meta.url), {
+  vue: VueRuntime,
+  '@/components/ui/Button.vue': moduleDefault(Plain('button')),
+  '@/lib/formatCount': await import('@/lib/formatCount'),
+  '@/lib/codeHighlight': { highlightHtml: async () => Promise.reject(new Error('no colors')) },
+})
 const route = reactive({ params: { workflowId: 'wf-1' } as Record<string, string>, query: {} as Record<string, string> })
 const router = { push: vi.fn(), replace: vi.fn() }
 
@@ -68,10 +97,10 @@ const view = compileClientComponent(new URL('../../../views/WorkflowDetailView.v
   '@/components/ui/SectionSkeleton.vue': moduleDefault(Empty),
   '@/components/ui/SearchableSelect.vue': moduleDefault(Empty),
   '@/components/compute/workflows/InputSummary.vue': moduleDefault(Empty),
-  '@/components/compute/workflows/WorkflowCode.vue': moduleDefault(Empty),
-  '@/components/compute/workflows/WorkflowDagCanvas.vue': moduleDefault(Empty),
+  '@/components/compute/workflows/WorkflowCode.vue': moduleDefault(code),
+  '@/components/compute/workflows/WorkflowDagCanvas.vue': moduleDefault(Canvas),
   '@/components/ui/FactTile.vue': moduleDefault(defineComponent({ setup: (_, { slots }) => () => h('dd', slots.default?.()) })),
-  '@/components/compute/workflows/GraphNodeDialog.vue': moduleDefault(Empty),
+  '@/components/compute/workflows/GraphNodeDialog.vue': moduleDefault(Card),
   '@/components/compute/workflows/nodeData': { previewGraph: () => ({ nodes: [], edges: [] }), graphPlacer: () => (graph: object) => ({ ...graph, direction: 'right' }) },
   '@/composables/aruna/state': { nodeClientReady },
   '@/composables/useAruna': { useAruna: () => ({ sessionEpoch }) },
@@ -88,8 +117,8 @@ const view = compileClientComponent(new URL('../../../views/WorkflowDetailView.v
     checkWorkflowVersion,
     deleteWorkflow,
     getWorkflow,
-    getVersionFiles: async () => ({ entrypoint: 'main.nf', files: [] }),
-    getWorkflowGraph: async () => ({ nodes: [], edges: [], complete: true }),
+    getVersionFiles: async () => ({ entrypoint: 'main.nf', files: files.map((file) => ({ ...file, encoding: 'utf8', size_bytes: file.content.length })) }),
+    getWorkflowGraph: async () => ({ nodes: steps, edges: [], complete: true }),
     getWorkflowSchema: async () => ({ type: 'object', properties: {} }),
     languageLabel: (language: string) => language,
     everyPage: async () => ({ items: [{ version: '1' }] }),
@@ -113,6 +142,8 @@ beforeEach(() => {
   route.query = {}
   workflow = summary()
   check = { ok: true, diagnostics: [] } as unknown as WorkflowCheck
+  files = []
+  steps = []
   router.push.mockClear()
   listAutomations.mockReset().mockResolvedValue({ items: [] })
   deleteWorkflow.mockReset()
@@ -228,5 +259,80 @@ describe('deleting a workflow', () => {
     const reason = nodes(mounted.root).find((node) => node.props['data-confirm-error'] !== undefined)
     expect(content(reason!)).toContain('The workflow could not be deleted')
     mounted.app.unmount()
+  })
+})
+
+describe('from a step of the graph to its code', () => {
+  const step = (place: Partial<WorkflowGraphNode>): WorkflowGraphNode => ({ id: 'ALIGN', kind: 'step', label: 'ALIGN', ...place })
+  const text = (lines: number) => Array.from({ length: lines }, (_, index) => `line ${index + 1}`).join('\n')
+  const scrollIntoView = vi.fn()
+  const getElementById = vi.fn((_id: string) => ({ scrollIntoView }))
+  const target = (root: HostNode) => nodes(root).find((node) => node.props.id === 'code-target')
+  const opened = (root: HostNode) => nodes(root).filter((node) => node.props['aria-expanded'] === true).map((node) => content(node))
+
+  beforeEach(() => {
+    scrollIntoView.mockClear()
+    vi.stubGlobal('document', { getElementById })
+    files = [{ path: 'main.nf', content: text(5) }, { path: 'modules/align.nf', content: text(90) }]
+  })
+  afterEach(() => vi.unstubAllGlobals())
+
+  async function opensCard(place: Partial<WorkflowGraphNode>) {
+    steps = [step(place)]
+    const mounted = await mountApp(view)
+    await settle()
+    openCard('ALIGN')
+    await settle()
+    return mounted
+  }
+
+  it('opens the file at the line, past the first lines too, and again after a fold', async () => {
+    const { root, app } = await opensCard({ file: 'modules/align.nf', line: 80 })
+    expect(card).toMatchObject({ open: true, hasCode: true })
+    card.code()
+    await settle()
+    expect(opened(root)[0]).toContain('modules/align.nf')
+    expect(content(target(root)!)).toBe('80line 80')
+    expect(target(root)!.props.class).toContain('bg-muted')
+    expect(scrollIntoView).toHaveBeenCalledOnce()
+
+    await click(button(root, 'Show less'))
+    expect(target(root)).toBeUndefined()
+    card.code()
+    await settle()
+    expect(content(target(root)!)).toBe('80line 80')
+    app.unmount()
+  })
+
+  it('opens the file at its start and marks no line when only the file is known', async () => {
+    const { root, app } = await opensCard({ file: 'modules/align.nf' })
+    expect(card.hasCode).toBe(true)
+    card.code()
+    await settle()
+    expect(opened(root)[0]).toContain('modules/align.nf')
+    expect(content(target(root)!)).toBe('1line 1')
+    expect(target(root)!.props.class).not.toContain('bg-muted')
+    app.unmount()
+  })
+
+  it('offers no code for an older node, for nothing known and for a file that is not in the source', async () => {
+    for (const place of [{}, { file: null, line: null }, { line: 3 }, { file: 'gone.nf', line: 3 }]) {
+      const { root, app } = await opensCard(place)
+      expect(card).toMatchObject({ open: true, hasCode: false })
+      card.code()
+      await settle()
+      expect(opened(root)).toEqual([])
+      app.unmount()
+    }
+  })
+
+  it('turns to the page of the file list that holds the file', async () => {
+    files = Array.from({ length: 25 }, (_, index) => ({ path: `modules/m${index}.nf`, content: text(3) }))
+    const { root, app } = await opensCard({ file: 'modules/m23.nf', line: 2 })
+    card.code()
+    await settle()
+    expect(opened(root)[0]).toContain('modules/m23.nf')
+    expect(content(target(root)!)).toBe('2line 2')
+    app.unmount()
   })
 })

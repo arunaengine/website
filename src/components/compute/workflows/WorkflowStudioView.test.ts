@@ -34,6 +34,9 @@ vi.mock('@/lib/api/workflows', async (importOriginal) => ({
   getWorkflowVersion: vi.fn(),
   getWorkflowGraph: vi.fn(),
   getWorkflowSchema: vi.fn(),
+  getVersionFiles: vi.fn(async () => {
+    throw new Error('no files')
+  }),
   getTool: vi.fn(async () => {
     throw new Error('unknown tool')
   }),
@@ -82,7 +85,7 @@ const icons = new Proxy({}, { get: () => Icon })
 const DetailDialog = defineComponent({
   props: { open: Boolean, fit: Boolean },
   setup: (props, { slots }) => () =>
-    props.open ? h('section', { 'data-detail-dialog': 'centered' }, [slots.header?.(), slots.default?.(), slots.footer?.()]) : null,
+    props.open ? h('section', { 'data-detail-dialog': 'centered' }, [slots.header?.(), slots.actions?.(), slots.default?.(), slots.footer?.()]) : null,
 })
 const DiscardDraftConfirm = defineComponent({
   props: { open: Boolean },
@@ -122,6 +125,15 @@ const Form = (name: string, emits: string[]) => defineComponent({
   setup(props, { emit }) {
     forms[name] = { props, emit: emit as (event: string, ...args: unknown[]) => void }
     return () => (props.open ? h('section', { [`data-${name}`]: '1' }) : null)
+  },
+})
+// The code editor as a handle: the file it shows and the line it is asked for.
+const editor = reactive<{ props: { active: string; jump: { file?: string; line: number } | null } | null }>({ props: null })
+const Editor = defineComponent({
+  props: ['files', 'active', 'jump'],
+  setup(props) {
+    editor.props = props as never
+    return () => null
   },
 })
 const automation = (name: string, emits: string[]) => [`@/components/compute/automations/${name}.vue`, moduleDefault(Form(name, emits))] as const
@@ -223,6 +235,7 @@ const view = compileClientComponent(new URL('../../../views/WorkflowStudioView.v
   '@/components/compute/workflows/ToolExtractDialog.vue': moduleDefault(Stub('div')),
   '@/components/compute/workflows/ToolPalette.vue': moduleDefault(Palette),
   '@/components/compute/workflows/ToolPaletteDialog.vue': moduleDefault(Stub('div')),
+  '@/components/compute/workflows/WorkflowCodeEditor.vue': moduleDefault(Editor),
   '@/components/compute/workflows/WorkflowDagCanvas.vue': moduleDefault(Canvas),
   '@/components/compute/workflows/nodeData': NodeData,
   '@/composables/useGroupSelection': { activeGroupId: activeGroup },
@@ -1037,5 +1050,91 @@ describe('inputs of a step that runs a saved workflow', () => {
     await settle()
 
     expect(has(root, 'Expose step inputs')).toBe(false)
+  })
+})
+
+describe('from a step in the Studio to its code', () => {
+  const yaml = 'uwe_version: "1"\nname: Align\nsteps:\n  align:\n    tool: bwa\n'
+  const graphOf = (place: Partial<import('@/lib/api/workflows').WorkflowGraphNode>) => ({ nodes: [{ id: 'align', kind: 'step' as const, label: 'align', ...place }], edges: [], complete: true })
+  const settle = async () => {
+    for (let turn = 0; turn < 8; turn++) await flush()
+  }
+  const card = (root: HostNode) => nodes(root).find((node) => 'has-code' in node.props)!
+
+  beforeEach(() => {
+    vi.useFakeTimers()
+    editor.props = null
+    route.params = { workflowId: 'w1' }
+    router.replace.mockImplementation(({ query }: { query: Record<string, string> }) => { route.query = query })
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+    router.replace.mockReset()
+  })
+
+  /** Opens a saved workflow and lets the node check it, as the Studio does after each change. */
+  async function studio(language: 'uwe' | 'nextflow', place: Parameters<typeof graphOf>[0], checks = true) {
+    vi.mocked(Api.getWorkflow).mockResolvedValue({ workflow_id: 'w1', group_id: 'g1', name: 'Align', language, latest_version: '1', can_write: true })
+    vi.mocked(Api.getWorkflowVersion).mockResolvedValue({ workflow_id: 'w1', version: '1', language, ...(language === 'uwe' ? { uwe_yaml: yaml } : {}) })
+    vi.mocked(Api.getWorkflowGraph).mockResolvedValue(graphOf(place))
+    vi.mocked(Api.getVersionFiles).mockResolvedValue({ workflow_id: 'w1', version: '1', entrypoint: 'main.nf', files: ['main.nf', 'modules/align.nf'].map((path) => ({ path, content: 'x', encoding: 'utf8', size_bytes: 1, executable: false })) })
+    if (checks) vi.mocked(Api.validateWorkflow).mockResolvedValue({ check: { ok: true, diagnostics: [] }, graph: graphOf(place) })
+    const { root } = await mountStudio()
+    await settle()
+    await vi.advanceTimersByTimeAsync(Studio.VALIDATE_DELAY_MS)
+    await settle()
+    canvas.emit?.('configure', 'align')
+    await settle()
+    return root
+  }
+
+  it('opens the text of a composed step at its line from the settings, and offers none after an edit', async () => {
+    const root = await studio('uwe', { file: 'workflow.uwe.yaml', line: 4 })
+    await click(button(root, 'Open code'))
+    await settle()
+    expect(has(root, 'Open code')).toBe(false)
+    expect(route.query.view).toBe('split')
+    expect(editor.props).toMatchObject({ active: 'workflow.uwe.yaml', jump: { file: 'workflow.uwe.yaml', line: 4 } })
+
+    // Back in the graph, an edit moves the lines and the next look at the code starts as usual.
+    route.query = {}
+    await settle()
+    palette.emit?.('add', tool('sort', 'cwl'))
+    await settle()
+    canvas.emit?.('configure', 'align')
+    await settle()
+    expect(has(root, 'Open code')).toBe(false)
+    // An undo brings the saved text back, but the graph may still name the lines of the edit.
+    await click(button(root, 'Undo'))
+    await settle()
+    expect(has(root, 'Open code')).toBe(false)
+    route.query = { view: 'code' }
+    await settle()
+    expect(editor.props?.jump).toBeNull()
+  })
+
+  it('opens the file of an imported step at its line, or at its start when only the file is known', async () => {
+    for (const [line, expected] of [[7, 7], [undefined, 1]] as const) {
+      const root = await studio('nextflow', { file: 'modules/align.nf', line })
+      expect(card(root).props['has-code']).toBe(true)
+      ;(card(root).props.onCode as () => void)()
+      await settle()
+      expect(editor.props?.jump).toMatchObject({ file: 'modules/align.nf', line: expected })
+      route.query = {}
+    }
+  })
+
+  it('offers the code of a stored version to a person whose check the node refuses', async () => {
+    vi.mocked(Api.validateWorkflow).mockRejectedValue(new Error('Forbidden'))
+    const root = await studio('nextflow', { file: 'main.nf', line: 2 }, false)
+    expect(card(root).props['has-code']).toBe(true)
+  })
+
+  it('offers no code for an older node, for nothing known and for a file that is not in the source', async () => {
+    for (const place of [{}, { file: null, line: null }, { line: 3 }, { file: 'gone.nf', line: 3 }]) {
+      const root = await studio('nextflow', place)
+      expect(card(root).props['has-code']).toBe(false)
+    }
+    expect(has(await studio('uwe', {}), 'Open code')).toBe(false)
   })
 })
