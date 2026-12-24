@@ -15,7 +15,7 @@ import {
   planProblems,
   specFrom,
   templateFolder,
-  resultPaths,
+  runPaths,
   type PathOf,
 } from './plan'
 
@@ -56,7 +56,7 @@ describe('the plan of a stored workflow', () => {
     expect(spec.scope!.limits).toMatchObject({ per_hour: 2, bytes_per_day: 1024 })
     expect(spec.scope!.limits).not.toHaveProperty('effective')
     expect(spec.scope!.workflows).toEqual([{ workflow_id: WORKFLOW, version: 3 }])
-    expect(spec.scope!.write).toEqual(['/realm/g/group/data/node/results/nightly', '/realm/g/group/data/node/results/nightly/**', '/realm/g/group/data/node/shared/qc/**'])
+    expect(spec.scope!.write).toEqual(['/realm/g/group/data/node', '/realm/g/group/data/node/results/nightly', '/realm/g/group/data/node/results/nightly/**', '/realm/g/group/data/node/shared/qc/**'])
     expect(spec.scope!.audiences).toEqual(['group_admins'])
     expect(spec.scope!.metadata).toEqual(['/meta/**'])
   })
@@ -77,10 +77,10 @@ describe('the plan of a stored workflow', () => {
     expect(spec.scope!.workflows).toEqual([])
   })
 
-  it('grants the results folder by its own path too, which the node checks before the start', () => {
-    expect(resultPaths(pathOf, 'results', '')).toEqual(['/realm/g/group/data/node/results', '/realm/g/group/data/node/results/**'])
-    expect(resultPaths(pathOf, 'results', 'out')).toEqual(resultPaths(pathOf, 'results', 'out/'))
-    expect(resultPaths(pathOf, 'lost', 'out/')).toEqual([null])
+  it('grants the paths the node checks before a run and before each task, not only what lies below', () => {
+    expect(runPaths(pathOf, 'results', '')).toEqual(['/realm/g/group/data/node', '/realm/g/group/data/node/results', '/realm/g/group/data/node/results/**'])
+    expect(runPaths(pathOf, 'results', 'out')).toEqual(runPaths(pathOf, 'results', 'out/'))
+    expect(runPaths(pathOf, 'lost', 'out/')).toEqual([null])
   })
 
   it('leaves a bucket it cannot place out of the scope and drops OWN without tools', () => {

@@ -110,6 +110,11 @@ export function needsAutomation(plan: Plan): boolean {
 /** Where scope paths point: `/{realm}/g/{group}/data/{node}/{bucket}/{prefix}**`; null when the bucket is unknown. */
 export type PathOf = (bucket: string, prefix: string) => string | null
 
+// `/{realm}/g/{group}/data/{node}` split at its slashes.
+const NODE_PARTS = 6
+/** Whether a scope path is the group's own path on a node, which lets tasks start there. */
+export const isNodePath = (path: string) => path.split('/').length === NODE_PARTS && !path.includes('*')
+
 /** The folder a copy writes into: the target path up to its first placeholder. */
 export function templateFolder(template: string): string {
   const fixed = template.split('{')[0] ?? ''
@@ -117,13 +122,14 @@ export function templateFolder(template: string): string {
 }
 
 /**
- * The scope of a run's results: the folder and all below it. The node checks the folder by its own
- * path before it starts the run, and a pattern that ends in `/**` does not match that path.
+ * What a run needs to write: the group's own path on the node, which the node checks before each
+ * task and which opens no bucket, then the results folder and all below it. A pattern that ends in
+ * `/**` does not match the folder itself, so each stands by its exact path.
  */
-export function resultPaths(pathOf: PathOf, bucket: string, prefix: string): (string | null)[] {
+export function runPaths(pathOf: PathOf, bucket: string, prefix: string): (string | null)[] {
   const folder = prefix.replace(/^\/+|\/+$/g, '')
   const below = pathOf(bucket, folder ? `${folder}/` : '')
-  return below === null ? [null] : [below.replace(/\/\*\*$/, ''), below]
+  return below === null ? [null] : [below.split('/').slice(0, NODE_PARTS).join('/'), below.replace(/\/\*\*$/, ''), below]
 }
 
 export interface SpecContext {
@@ -156,7 +162,7 @@ export function specFrom(plan: Plan, context: SpecContext): SpecInput {
   }
   const read = plan.triggers.flatMap((trigger) => (trigger.kind === 'data_uploaded' ? [context.pathOf(trigger.bucket, trigger.prefix ?? '')] : []))
   const write = stages.flatMap((stage) => {
-    if (stage.kind === 'run') return resultPaths(context.pathOf, stage.output_bucket ?? '', stage.output_prefix ?? '')
+    if (stage.kind === 'run') return runPaths(context.pathOf, stage.output_bucket ?? '', stage.output_prefix ?? '')
     if (stage.kind === 'copy') return [context.pathOf(stage.dest_bucket, templateFolder(stage.dest_template))]
     return []
   })

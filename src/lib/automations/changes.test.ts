@@ -18,7 +18,15 @@ const diff = {
 
 describe('the changes of a review', () => {
   it('shows a results folder once, though its own path and all below it are granted', () => {
-    expect(shownPaths(['/r/g/x/data/n/raw/out', '/r/g/x/data/n/raw/out/**', '/r/g/x/data/n/raw/other'])).toEqual(['/r/g/x/data/n/raw/out/**', '/r/g/x/data/n/raw/other'])
+    expect(shownPaths(['/r/g/x/data/n', '/r/g/x/data/n/raw/out', '/r/g/x/data/n/raw/out/**', '/r/g/x/data/n/raw/other'])).toEqual(['/r/g/x/data/n/raw/out/**', '/r/g/x/data/n/raw/other'])
+  })
+
+  it('says in words that tasks may start on the node, apart from what is written', () => {
+    const writes = { ...diff, write_added: ['/r/g/x/data/n', '/r/g/x/data/n/raw/out', '/r/g/x/data/n/raw/out/**'] }
+    const found = changeSections(writes, { spec, pending: null, approved_by: null } as unknown as Automation, new Date(0), { workflow: () => null })
+    const lines = found.sections.flatMap((section) => section.lines.map((line) => `${section.title}: ${line.sign} ${line.text}`))
+    expect(lines).toContain('Starts tasks: + On the node that keeps it')
+    expect(lines.filter((line) => line.startsWith('Writes:'))).toEqual(['Writes: + raw/out/'])
   })
 
   it('names the workflow a step runs and who a notice goes to', () => {

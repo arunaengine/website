@@ -2,6 +2,7 @@
 // lines with + are new, lines with - go away. A review dialog of any page renders these.
 import type { Automation, AutomationDiff, AutomationLimits, EffectiveLimits, LimitKey } from '@/lib/api/automations'
 import { LIMIT_GROUPS, limitValue } from './limits'
+import { isNodePath } from './plan'
 import { AUDIENCE_WORDS, conditionSummary, limitConditions, limitConditionText, STEP_NAMES, triggerSummary, type Names } from './words'
 
 export interface ChangeLine {
@@ -28,7 +29,8 @@ const removed = (items: string[]): ChangeLine[] => items.map((text) => ({ sign: 
 // A scope path reads as bucket and folder: /realm/g/group/data/node/bucket/folder/**.
 const place = (path: string) => path.split('/').slice(6).join('/').replace(/\*\*$/, '') || path
 /** One line for a folder that is granted by its own path and with all below it. */
-export const shownPaths = (paths: readonly string[]) => paths.filter((path) => !paths.includes(`${path}/**`))
+export const shownPaths = (paths: readonly string[]) => paths.filter((path) => !isNodePath(path) && !paths.includes(`${path}/**`))
+const taskLines = (paths: string[], sign: '+' | '-'): ChangeLine[] => paths.filter(isNodePath).map((path) => ({ sign, text: 'On the node that keeps it', full: path }))
 const pathLines = (paths: string[], sign: '+' | '-'): ChangeLine[] => shownPaths(paths).map((path) => ({ sign, text: place(path), full: path }))
 
 function inEffect(limits: AutomationLimits, key: LimitKey): number {
@@ -93,6 +95,7 @@ export function changeSections(diff: AutomationDiff, automation: Pick<Automation
     },
     { title: 'Reads', lines: [...pathLines(diff.read_added, '+'), ...pathLines(diff.read_removed, '-')] },
     { title: 'Writes', lines: [...pathLines(diff.write_added, '+'), ...pathLines(diff.write_removed, '-')] },
+    { title: 'Starts tasks', lines: [...taskLines(diff.write_added, '+'), ...taskLines(diff.write_removed, '-')] },
     { title: 'Writes metadata under', lines: [...pathLines(diff.metadata_added, '+'), ...pathLines(diff.metadata_removed, '-')] },
     {
       title: 'Runs workflows',
