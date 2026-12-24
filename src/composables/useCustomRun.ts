@@ -167,7 +167,7 @@ export function outputFolder(row: OutputRow): string {
   const folder = isDirCapture(row.path) ? key : key.slice(0, key.lastIndexOf('/') + 1)
   return `${row.bucket.trim() || '<bucket>'}/${folder}`
 }
-/** The run name as a key segment; an unnamed run stages under "run". */
+/** The run name as a key segment; an unnamed run is "run". */
 export function runSlug(name: string): string {
   return name.trim().toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '') || 'run'
 }
@@ -315,7 +315,8 @@ function createStore(deps: CustomRunDeps) {
     markTouched('scriptPath')
   }
 
-  const defaultScriptKey = computed(() => `.aruna/scripts/${runSlug(name.value)}/${language.value.file}`)
+  // A folder per run, so two runs of one name never save their scripts over each other.
+  const defaultScriptKey = computed(() => `.aruna/scripts/${runId.value}/${language.value.file}`)
   const scriptKey = ref(defaultScriptKey.value)
   const scriptKeyTouched = ref(false)
   function setScriptKey(value: string) {
@@ -1431,7 +1432,6 @@ function createStore(deps: CustomRunDeps) {
       dependencies.value = extracted.dependencies
       selectedScript.value = { bucket: scriptRef.bucket, key: scriptRef.key, content, ...(pinned?.version_id ? { ref: url } : {}) }
       stagingBucket.value = scriptRef.bucket
-      setScriptKey(scriptRef.key)
       for (const dependency of extracted.dependencies) void verifyDependency(dependency)
     } catch (err) {
       notes.push(`The script content could not be loaded from ${url} (${errorMessage(err)}); the editor shows the template.`)

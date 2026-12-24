@@ -258,6 +258,7 @@ const runTarget = {
 }
 const submitJob = vi.fn(async () => ({ job_id: 'local-job-id', created: true }))
 const databaseRows = ref<unknown[]>([])
+const getTask = vi.fn()
 const createTask = vi.fn(async () => ({ id: 'task-id' }))
 const s3 = {
   hasActiveKey: ref(true),
@@ -366,7 +367,7 @@ const ComputeSubmitView = compileClientComponent(new URL('./ComputeSubmitView.vu
   '@/composables/useDatabases': { useDatabases: () => ({ rows: databaseRows, state: ref('ready'), ensure: () => {} }) },
   '@/composables/useTes': {
     isTesUnsupported: () => false,
-    useTes: () => ({ tesEnabled: ref(true), busy: ref(false), createTask, getTask: vi.fn() }),
+    useTes: () => ({ tesEnabled: ref(true), busy: ref(false), createTask, getTask }),
   },
   '@/composables/useAruna': useArunaModule,
   '@/lib/contentIdentity': ContentIdentity,
@@ -1215,6 +1216,47 @@ describe('run page', () => {
     const [submitted] = createTask.mock.calls.at(-1) as unknown as [Tes.TesTask]
     const script = submitted.inputs?.find((entry) => entry.path.endsWith('script.py'))
     expect(script?.url).toBe(`arn:aruna:realm:node-id:s3/results/${uploadedKey}@v1`)
+    mounted.app.unmount()
+  })
+
+  it('saves the scripts of two runs without a name apart', async () => {
+    for (let run = 0; run < 2; run++) {
+      const mounted = await mount(ComputeSubmitView, '/app/compute/new?template=python')
+      await click(runButton(mounted.root))
+      await new Promise((resolve) => setTimeout(resolve, 0))
+      await flush()
+      mounted.app.unmount()
+    }
+    const keys = (s3.putTextObject.mock.calls as unknown as Array<[string, string]>).map(([, key]) => key)
+    expect(keys).toHaveLength(2)
+    expect(keys[0]).toMatch(/^\.aruna\/scripts\/[^/]+\/script\.py$/)
+    expect(keys[1]).not.toBe(keys[0])
+  })
+
+  it('opens the script of an older run and saves an edit of it apart from the old one', async () => {
+    const old = '.aruna/scripts/count-reads/script.py'
+    s3.getObjectText.mockClear()
+    s3.getObjectText.mockResolvedValueOnce('print("old")\n')
+    getTask.mockResolvedValueOnce({
+      id: 'old', name: 'Count reads',
+      executors: [{ image: 'ghcr.io/astral-sh/uv:python3.13-bookworm-slim', command: ['uv', 'run', '--no-project', '/work/script.py'] }],
+      inputs: [{ name: 'script.py', path: '/work/script.py', url: `s3://results/${old}`, type: 'FILE' }],
+    } as never)
+    const mounted = await mount(ComputeSubmitView, '/app/compute/new?rerun=old')
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    await flush()
+    expect((s3.getObjectText.mock.calls as unknown as string[][])[0]!.slice(0, 2)).toEqual(['results', old])
+    const editor = () => element(mounted.root, (node) => node.props.language === 'python' && 'onUpdate:modelValue' in node.props)
+    expect(editor().props.modelValue).toBe('print("old")\n')
+
+    ;(editor().props['onUpdate:modelValue'] as (value: string) => void)('print("new")\n')
+    await flush()
+    await click(runButton(mounted.root))
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    await flush()
+    const [, key, text] = s3.putTextObject.mock.calls.at(-1) as unknown as [string, string, string]
+    expect(text).toBe('print("new")\n')
+    expect(key).not.toBe(old)
     mounted.app.unmount()
   })
 
