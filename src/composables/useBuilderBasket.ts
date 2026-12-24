@@ -7,7 +7,7 @@ import { stagingErrorMessage, useStaging } from './useStaging'
 import { useUploadQueue } from './useUploadQueue'
 import { useAruna } from './useAruna'
 import { portalConfig } from '@/lib/config'
-import { ApiError, type StagingBatchRequest, type StagingBatchResponse, type StagingJob, type StagingJobPhase, type StagingStrategy } from '@/lib/api'
+import { ApiError, MAX_NAMED_ERRORS, type StagingBatchRequest, type StagingBatchResponse, type StagingJob, type StagingJobPhase, type StagingStrategy } from '@/lib/api'
 
 export type BasketSourceKind = 'internal' | 'connector' | 'upload'
 export type BasketRowState = 'ready' | 'blocked' | 'submitting' | 'done' | 'error'
@@ -57,6 +57,11 @@ export interface StagingSeed {
   isPrefix?: boolean
 }
 
+const UNNAMED_OUTCOME = `Not confirmed, the node names at most ${MAX_NAMED_ERRORS} failed files. Check the bucket before a retry.`
+const IMPORT_NOT_SHOWN =
+  'The node does not show this import any more, so its end is not known. Check the bucket before you remove this row and add it again.'
+const SAME_TARGET = 'Another file in the basket has the same target key, or one is still being added there. Change the key.'
+
 // Builder ships on by default; a deployment can still disable it by serving
 // `{ "features": { "builder": false } }` in portal-config.json.
 export function builderEnabled(): boolean {
@@ -87,6 +92,12 @@ function sourceMatchesPrefix(sourcePath: string, prefixPath: string): boolean {
   return !prefix || source === prefix || source.startsWith(`${prefix}/`)
 }
 
+// No answer, or a busy or failing node: the import still runs there, so its state is read again.
+function transient(err: unknown): boolean {
+  if (err instanceof ApiError) return err.status >= 500 || err.status === 408 || err.status === 429
+  return err instanceof TypeError || (err instanceof DOMException && err.name === 'TimeoutError')
+}
+
 function stagingEndpointMissing(err: unknown): boolean {
   if (!(err instanceof ApiError)) return false
   if (err.status === 405 || err.status === 501) return true
@@ -107,24 +118,53 @@ export function useBuilderBasket(ctx: {
 
   const rows = ref<BuilderRow[]>([])
   const files = new Map<number, File>()
+  // Imports whose row was removed while they ran; they can still write their target.
+  const removedImports: BuilderRow[] = []
   let counter = 0
 
   function targetFor(source: string): string {
     return `${ctx.prefix.value}${basename(source)}`
   }
 
-  function dedupeKey(kind: BasketSourceKind, source: string, size: number | null): string {
-    return kind === 'upload' ? `upload|${source}|${size ?? ''}` : `${kind}|${source}`
+  function dedupeKey(kind: BasketSourceKind, source: string, size: number | null, modified?: number, ...from: (string | null)[]): string {
+    return kind === 'upload' ? `upload|${source}|${size ?? ''}|${modified ?? ''}` : JSON.stringify([kind, source, ...from])
   }
 
   const seen = computed(
-    () => new Set(rows.value.map((row) => dedupeKey(row.sourceKind, row.source, row.size))),
+    () => new Set(rows.value.map((row) => dedupeKey(row.sourceKind, row.source, row.size, files.get(row.id)?.lastModified, row.groupId, row.connectorId))),
   )
+
+  // Files of one target would hide each other, so a later one waits until its key changes or the
+  // other row is gone. A folder row names no file, so it takes no target.
+  function blockSameTargets() {
+    const targetOf = (row: BuilderRow) => JSON.stringify([row.nodeId, row.bucket, row.targetKey.trim()])
+    const started = rows.value.filter((row) => row.state !== 'ready' && row.state !== 'blocked')
+    const importing = removedImports.filter((row) => row.state === 'submitting')
+    const taken = new Set([...started, ...importing].filter((row) => !row.isPrefix).map(targetOf))
+    // An upload goes on without its row, and a paused one starts again by itself.
+    for (const item of uploads.items.value) {
+      if (item.state === 'queued' || item.state === 'uploading' || item.pausedForSession) {
+        taken.add(JSON.stringify([item.nodeId, item.bucket, item.key]))
+      }
+    }
+    for (const row of rows.value) {
+      if (row.isPrefix || (row.state !== 'ready' && row.state !== 'blocked')) continue
+      const target = targetOf(row)
+      if (row.state === 'ready' && taken.has(target)) {
+        row.state = 'blocked'
+        row.blockedReason = SAME_TARGET
+      } else if (row.blockedReason === SAME_TARGET && !taken.has(target)) {
+        row.state = 'ready'
+        row.blockedReason = null
+      }
+      taken.add(target)
+    }
+  }
 
   function addStaging(kind: 'internal' | 'connector', seeds: StagingSeed[]): number {
     let added = 0
     for (const seed of seeds) {
-      if (seen.value.has(dedupeKey(kind, seed.source, null))) continue
+      if (seen.value.has(dedupeKey(kind, seed.source, null, undefined, seed.groupId, seed.connectorId))) continue
       const blocked = Boolean(seed.blockedReason) || !seed.connectorId
       rows.value.push({
         id: ++counter,
@@ -148,6 +188,7 @@ export function useBuilderBasket(ctx: {
       })
       added++
     }
+    blockSameTargets()
     return added
   }
 
@@ -162,7 +203,7 @@ export function useBuilderBasket(ctx: {
     let added = 0
     for (const file of list) {
       const source = uploadSource(file)
-      if (seen.value.has(dedupeKey('upload', source, file.size))) continue
+      if (seen.value.has(dedupeKey('upload', source, file.size, file.lastModified))) continue
       const row: BuilderRow = {
         id: ++counter,
         sourceKind: 'upload',
@@ -186,6 +227,7 @@ export function useBuilderBasket(ctx: {
       rows.value.push(row)
       added++
     }
+    blockSameTargets()
     return added
   }
 
@@ -194,16 +236,21 @@ export function useBuilderBasket(ctx: {
     if (!row) return
     row.keyEdited = true
     row.targetKey = value
+    blockSameTargets()
   }
 
   function removeRow(id: number) {
+    const row = rows.value.find((entry) => entry.id === id)
+    if (row?.state === 'submitting' && row.sourceKind !== 'upload') removedImports.push(row)
     files.delete(id)
     rows.value = rows.value.filter((entry) => entry.id !== id)
+    blockSameTargets()
   }
 
   function clearDone() {
     for (const row of rows.value) if (row.state === 'done') files.delete(row.id)
     rows.value = rows.value.filter((entry) => entry.state !== 'done')
+    blockSameTargets()
   }
 
   function startUpload(row: BuilderRow) {
@@ -297,6 +344,7 @@ export function useBuilderBasket(ctx: {
     const total = useBytes ? job.progress.bytes_total : job.progress.items_total
     for (const row of batch) {
       row.jobId = job.job_id
+      row.error = null
       row.phase = job.phase
       row.progressCurrent = current
       row.progressTotal = total
@@ -316,10 +364,15 @@ export function useBuilderBasket(ctx: {
       if (job.state === 'failed' || failure) {
         row.state = 'error'
         row.error = failure?.error ?? job.error ?? 'Staging failed.'
+      } else if (job.errors.length >= MAX_NAMED_ERRORS) {
+        row.state = 'error'
+        row.error = UNNAMED_OUTCOME
       } else {
         row.state = 'done'
         row.progress = 100
       }
+      // The import ended, so a retry starts a new one.
+      row.jobId = undefined
     }
   }
 
@@ -375,19 +428,34 @@ export function useBuilderBasket(ctx: {
         await runLegacyBatch(batch, body, nodeId)
         return
       }
-      let created
-      try {
-        created = await createStagingJob(body, nodeId)
-      } catch (err) {
-        if (!stagingEndpointMissing(err)) throw err
-        jobsUnsupported = true
-        await runLegacyBatch(batch, body, nodeId)
-        return
+      // An import whose end nobody saw may still run, so a retry follows it instead of a second one.
+      let jobId = first.jobId
+      if (!jobId) {
+        try {
+          jobId = (await createStagingJob(body, nodeId)).job_id
+        } catch (err) {
+          if (!stagingEndpointMissing(err)) throw err
+          jobsUnsupported = true
+          await runLegacyBatch(batch, body, nodeId)
+          return
+        }
       }
-      for (const row of batch) row.jobId = created.job_id
+      for (const row of batch) row.jobId = jobId
       while (true) {
         if (disposed) return
-        const job = await getStagingJob(created.job_id, nodeId)
+        let job: StagingJob
+        try {
+          job = await getStagingJob(jobId, nodeId)
+        } catch (err) {
+          // Also the answer for a running import that this token may not see.
+          if (err instanceof ApiError && err.status === 404) throw new Error(IMPORT_NOT_SHOWN)
+          if (!transient(err)) throw err
+          // Its rows are gone, so nobody waits for an answer; their targets stay taken.
+          if (!batch.some((row) => rows.value.includes(row))) return
+          for (const row of batch) row.error = 'Progress not known, asking the node again.'
+          await pollDelay()
+          continue
+        }
         applyJobProgress(batch, job)
         if (job.state === 'done' || job.state === 'failed') {
           finishJob(batch, job)
@@ -397,9 +465,13 @@ export function useBuilderBasket(ctx: {
       }
     } catch (err) {
       for (const row of batch) {
+        // The import of a removed row may still run, so its target stays taken.
+        if (row.jobId && !rows.value.includes(row)) continue
         row.state = 'error'
         row.error = stagingErrorMessage(err, first.strategy === 'sync' ? 'snapshot' : first.strategy)
       }
+    } finally {
+      blockSameTargets()
     }
   }
 
@@ -410,14 +482,15 @@ export function useBuilderBasket(ctx: {
     }
     const stagingRows = pending.filter((row) => row.sourceKind !== 'upload')
     if (!stagingRows.length) return
+    // A row can be removed or come to wait for its target while an earlier batch runs.
     for (const batch of batchGroups(stagingRows)) {
-      await runBatch(batch)
+      await runBatch(batch.filter((row) => row.state === 'ready' && rows.value.includes(row)))
     }
   }
 
   async function retryRow(id: number) {
     const row = rows.value.find((entry) => entry.id === id)
-    if (!row || (row.state !== 'error' && row.state !== 'blocked')) return
+    if (!row || row.state !== 'error') return
     if (row.sourceKind !== 'upload') return await runBatch([row])
     // The queue item keeps its target, session and kept parts; a second item would send the file twice.
     const item = uploads.items.value.find((entry) => entry.id === row.uploadId)
@@ -445,6 +518,7 @@ export function useBuilderBasket(ctx: {
               : targetFor(row.source)
       }
     }
+    blockSameTargets()
   })
 
   // Mirror live upload queue state onto the linked rows.
@@ -466,6 +540,7 @@ export function useBuilderBasket(ctx: {
           row.error = 'Upload canceled.'
         } else row.state = 'submitting'
       }
+      blockSameTargets()
     },
     { deep: true },
   )

@@ -23,6 +23,8 @@ import { Folder, Home } from '@lucide/vue'
 const props = defineProps<{
   groupId: string
   connectorId: string
+  /** The node that has the connector; empty for this node. */
+  nodeId?: string | null
   selectable?: boolean
   /** Connector paths already referenced by the target bucket. */
   checkedPaths?: ReadonlySet<string>
@@ -66,7 +68,7 @@ async function load() {
   error.value = null
   gatewayError.value = null
   try {
-    const response = await listConnectorEntries(props.groupId, props.connectorId, path.value || undefined, 500, cursors.value[pageAt.value])
+    const response = await listConnectorEntries(props.groupId, props.connectorId, path.value || undefined, 500, cursors.value[pageAt.value], props.nodeId)
     if (mySeq !== seq) return
     entries.value = response.entries
     truncated.value = response.truncated
@@ -95,7 +97,7 @@ const { busy: reloadBusy, refresh: onReload } = useRefresh(() => load())
 const spinning = computed(() => reloadBusy.value || loading.value)
 
 watch(
-  () => [props.groupId, props.connectorId],
+  () => [props.groupId, props.connectorId, props.nodeId],
   () => {
     path.value = ''
     filter.value = ''

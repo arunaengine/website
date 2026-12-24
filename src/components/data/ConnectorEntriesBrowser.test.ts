@@ -136,7 +136,7 @@ describe('connector entries browser', () => {
       .mockResolvedValueOnce({ entries: [file('r500.fastq')], truncated: false, next_cursor: null })
     const added: Array<{ files: ConnectorEntry[] }> = []
     const { root } = await mountApp(browser, {
-      props: { groupId: 'g-1', connectorId: 'c-1', selectable: true, onAdd: (selection: { files: ConnectorEntry[] }) => added.push(selection) },
+      props: { groupId: 'g-1', connectorId: 'c-1', nodeId: 'node-2', selectable: true, onAdd: (selection: { files: ConnectorEntry[] }) => added.push(selection) },
     })
     await flush()
     const tick = (name: string) => (element(root, (node) => node.tag === 'input' && node.props['aria-label'] === `Select ${name}`).props.onChange as (event: unknown) => void)({ target: { checked: true } })
@@ -145,7 +145,7 @@ describe('connector entries browser', () => {
 
     await click(button(root, 'Next'))
     await flush()
-    expect(listConnectorEntries).toHaveBeenLastCalledWith('g-1', 'c-1', undefined, 500, 'c500')
+    expect(listConnectorEntries).toHaveBeenLastCalledWith('g-1', 'c-1', undefined, 500, 'c500', 'node-2')
     tick('r500.fastq')
     await flush()
     await click(element(root, (node) => node.tag === 'button' && content(node).trim().startsWith('Add')))

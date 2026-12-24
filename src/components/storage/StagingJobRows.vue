@@ -10,7 +10,7 @@ import StatusDot from '@/components/ui/StatusDot.vue'
 import { useAruna } from '@/composables/useAruna'
 import { useRealmNodes } from '@/composables/useRealmNodes'
 import { bucketStagingJobs } from '@/composables/useStaging'
-import { ApiError, type StagingJob } from '@/lib/api'
+import { ApiError, MAX_NAMED_ERRORS, type StagingJob } from '@/lib/api'
 import { featureEnabled } from '@/lib/config'
 import { stateTone } from '@/lib/stateBadge'
 import { errorMessage, formatBytes, formatClock, relativeTime } from '@/lib/utils'
@@ -205,7 +205,7 @@ function percent(job: StagingJob): number {
         </p>
         <p v-if="job.error" class="mt-1 break-all text-xs text-destructive">{{ job.error }}</p>
         <p v-else-if="job.errors.length" class="mt-1 break-all text-xs text-destructive">
-          {{ job.errors.length }} {{ job.errors.length === 1 ? 'file' : 'files' }} failed, first:
+          {{ job.errors.length >= MAX_NAMED_ERRORS ? 'At least ' : '' }}{{ job.errors.length }} {{ job.errors.length === 1 ? 'file' : 'files' }} failed, first:
           <span class="font-mono">{{ job.errors[0].source_path }}</span>: {{ job.errors[0].error }}
         </p>
       </li>

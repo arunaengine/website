@@ -59,7 +59,7 @@ async function shown(connector: SourceConnectorSummary | null = null) {
   const state = reactive({ open: false })
   const events: Array<[string, unknown]> = []
   const host = defineComponent(() => () => h(Dialog, {
-    open: state.open, groupId: 'g1', connector,
+    open: state.open, groupId: 'g1', nodeId: 'node-2', connector,
     onSaved: (saved: unknown) => events.push(['saved', saved]),
     'onUpdate:open': (value: boolean) => events.push(['open', value]),
   }))
@@ -88,7 +88,7 @@ describe('the data source dialog', () => {
     await typeInto(root, '-sec-token', 'tok')
     expect(button(root, 'Add data source').props.disabled).toBe(false)
     await submit(root)
-    expect(createGroupConnector).toHaveBeenCalledWith('g1', { name: 'genomes', kind: 'http', public_config: { endpoint: 'https://data.example.org' }, secret_config: { token: 'tok' } })
+    expect(createGroupConnector).toHaveBeenCalledWith('g1', { name: 'genomes', kind: 'http', public_config: { endpoint: 'https://data.example.org' }, secret_config: { token: 'tok' } }, 'node-2')
     expect(events.map(([kind]) => kind)).toEqual(['saved', 'open'])
     app.unmount()
   })
@@ -127,7 +127,7 @@ describe('the data source dialog', () => {
     await typeInto(root, '-pub-endpoint', 'https://data.example.org')
     await (button(root, 'Test connection').props.onClick as () => Promise<void>)()
     await flush()
-    expect(checkConnectorConfig).toHaveBeenCalledWith('g1', { name: 'connection-test', kind: 'http', public_config: { endpoint: 'https://data.example.org' }, secret_config: {} })
+    expect(checkConnectorConfig).toHaveBeenCalledWith('g1', { name: 'connection-test', kind: 'http', public_config: { endpoint: 'https://data.example.org' }, secret_config: {} }, 'node-2')
     expect(content(root)).toContain('Connection OK, 12 ms.')
     await typeInto(root, '-pub-root', 'datasets/')
     expect(content(root)).not.toContain('Connection OK')

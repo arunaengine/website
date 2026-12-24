@@ -225,7 +225,7 @@ function rowEditable(row: BuilderRow): boolean {
               <td class="px-3 py-2">
                 <div class="flex items-center justify-end gap-1">
                   <Button
-                    v-if="row.state === 'error' || row.state === 'blocked'"
+                    v-if="row.state === 'error'"
                     variant="ghost"
                     size="sm"
                     class="h-6 px-2"

@@ -12,7 +12,7 @@ import type { ConnectorEntry } from '@/lib/api'
 import { Cable, Plus } from '@lucide/vue'
 import { STRATEGY_OPTIONS, type ConnectorSource, type ConnectorStagingRow } from './useConnectorSource'
 
-const props = defineProps<{ source: ConnectorSource }>()
+const props = defineProps<{ source: ConnectorSource; nodeId?: string | null }>()
 const emit = defineEmits<{
   (e: 'add', rows: ConnectorStagingRow[]): void
   (e: 'navigate'): void
@@ -99,6 +99,7 @@ function addTypedConnectorPath() {
       v-if="!entriesUnsupported"
       :group-id="groupSel"
       :connector-id="connectorSel"
+      :node-id="nodeId"
       :checked-paths="existingConnectorPaths"
       selectable
       @add="addConnectorSelection"

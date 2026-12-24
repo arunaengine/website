@@ -1,5 +1,6 @@
 import { effectScope, nextTick, ref } from 'vue'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { ApiError } from '@/lib/api'
 
 const api = vi.hoisted(() => ({
   createStagingJob: vi.fn(async () => ({ job_id: 'job-1' })),
@@ -63,7 +64,7 @@ function mountBasket(bucket = ref('reads'), nodeId = ref<string | null>('node-b'
 
 beforeEach(() => {
   queue.items.value = []
-  queue.enqueue.mockReset().mockImplementation(() => void queue.items.value.push({ id: queue.items.value.length + 1, state: 'queued', progress: 0 }))
+  queue.enqueue.mockReset().mockImplementation((_, target) => void queue.items.value.push({ ...target, id: queue.items.value.length + 1, state: 'queued', progress: 0 }))
   queue.retry.mockReset()
 })
 
@@ -96,6 +97,255 @@ describe('retrying an upload row', () => {
     await basket.retryRow(basket.rows.value[0]!.id)
     expect(queue.retry).not.toHaveBeenCalled()
     expect(queue.enqueue).toHaveBeenCalledTimes(2)
+    scope.stop()
+  })
+})
+
+describe('files of one target', () => {
+  it('holds back a file of the same name from another folder until its key changes', async () => {
+    const { basket, scope } = mountBasket()
+    basket.addUploads([new File(['x'], 'report.html')])
+    basket.addUploads([new File(['yy'], 'report.html')])
+    expect(basket.rows.value.map((row) => [row.targetKey, row.state])).toEqual([['raw/report.html', 'ready'], ['raw/report.html', 'blocked']])
+
+    await basket.submit()
+    expect(queue.enqueue).toHaveBeenCalledTimes(1)
+    queue.items.value[0]!.state = 'done'
+    await nextTick()
+    const held = basket.rows.value[1]!
+    basket.addUploads([new File(['z'], 'other.html')])
+    await basket.retryRow(held.id)
+    expect([held.state, queue.enqueue.mock.calls.length]).toEqual(['blocked', 1])
+
+    basket.editKey(held.id, 'raw/b/report.html')
+    expect([held.state, held.blockedReason]).toEqual(['ready', null])
+    await basket.submit()
+    expect(queue.enqueue).toHaveBeenCalledWith([expect.any(File)], expect.objectContaining({ key: 'raw/b/report.html' }))
+    scope.stop()
+  })
+
+  it('holds back a file added after another one arrived at its target, until that row is gone', async () => {
+    const { basket, scope } = mountBasket()
+    basket.addUploads([new File(['x'], 'report.html')])
+    await basket.submit()
+    queue.items.value[0]!.state = 'done'
+    await nextTick()
+    basket.addUploads([new File(['yy'], 'report.html')])
+    expect(basket.rows.value.map((row) => row.state)).toEqual(['done', 'blocked'])
+    basket.clearDone()
+    expect(basket.rows.value.map((row) => row.state)).toEqual(['ready'])
+    scope.stop()
+  })
+
+  it('frees the row once the other one is removed', () => {
+    const { basket, scope } = mountBasket()
+    basket.addUploads([new File(['x'], 'report.html'), new File(['yy'], 'report.html')])
+    expect(basket.summary.value).toMatchObject({ ready: 1, blocked: 1 })
+    basket.removeRow(basket.rows.value[0]!.id)
+    expect(basket.summary.value).toMatchObject({ ready: 1, blocked: 0 })
+    scope.stop()
+  })
+
+  it.each([
+    ['runs', { state: 'uploading' }],
+    ['is paused for its session', { state: 'error', pausedForSession: true }],
+  ])('keeps the target of a removed row taken while its upload %s', async (_, running) => {
+    const { basket, scope } = mountBasket()
+    basket.addUploads([new File(['x'], 'report.html'), new File(['yy'], 'report.html')])
+    await basket.submit()
+    Object.assign(queue.items.value[0]!, running)
+    await nextTick()
+    basket.removeRow(basket.rows.value[0]!.id)
+    expect(basket.rows.value.map((row) => row.state)).toEqual(['blocked'])
+    Object.assign(queue.items.value[0]!, { state: 'done', pausedForSession: undefined })
+    await nextTick()
+    expect(basket.rows.value.map((row) => row.state)).toEqual(['ready'])
+    scope.stop()
+  })
+
+  it('keeps two files of one name and size, and leaves out the same file picked twice', () => {
+    const { basket, scope } = mountBasket()
+    basket.addUploads([new File(['x'], 'report.html', { lastModified: 1 })])
+    basket.addUploads([new File(['y'], 'report.html', { lastModified: 2 })])
+    basket.addUploads([new File(['x'], 'report.html', { lastModified: 1 })])
+    expect(basket.rows.value.map((row) => row.state)).toEqual(['ready', 'blocked'])
+    scope.stop()
+  })
+
+  it('holds back a connector file of the same name from another folder', async () => {
+    const { basket, scope } = mountBasket()
+    basket.addStaging('connector', [seed('a/data.csv'), seed('b/data.csv')])
+    expect(basket.rows.value.map((row) => row.state)).toEqual(['ready', 'blocked'])
+    api.createStagingJob.mockClear()
+    await basket.submit()
+    expect(api.createStagingJob).toHaveBeenCalledWith(
+      expect.objectContaining({ items: [{ source_path: 'a/data.csv', target_key: 'raw/data.csv' }] }), 'node-b',
+    )
+    scope.stop()
+  })
+
+  it('keeps a file of the same path from another connector, and leaves out the same one picked twice', () => {
+    const { basket, scope } = mountBasket()
+    const file = seed('reports/data.csv')
+    expect(basket.addStaging('connector', [file, { ...file, connectorId: 'conn-2' }, file])).toBe(2)
+    expect(basket.rows.value.map((row) => [row.connectorId, row.state])).toEqual([['conn-1', 'ready'], ['conn-2', 'blocked']])
+    scope.stop()
+  })
+
+  it('sends no row that came to share a target while an earlier import ran', async () => {
+    const { basket, scope } = mountBasket()
+    basket.addStaging('connector', [seed('a.csv'), { ...seed('b.csv'), connectorId: 'conn-2' }])
+    api.createStagingJob.mockClear()
+    const submitted = basket.submit()
+    basket.editKey(basket.rows.value[1]!.id, 'raw/a.csv')
+    await submitted
+    expect(basket.rows.value[1]!.state).toBe('blocked')
+    expect(api.createStagingJob).toHaveBeenCalledTimes(1)
+    scope.stop()
+  })
+
+  it('sends no row that was removed while an earlier import ran', async () => {
+    const { basket, scope } = mountBasket()
+    basket.addStaging('connector', ['a', 'b', 'c'].map((name) => ({ ...seed(`${name}.csv`), connectorId: `conn-${name}` })))
+    api.createStagingJob.mockClear()
+    const submitted = basket.submit()
+    const [, removed, renamed] = basket.rows.value
+    basket.removeRow(removed!.id)
+    basket.editKey(renamed!.id, 'raw/b.csv')
+    await submitted
+    const sent = (api.createStagingJob.mock.calls as unknown as Array<[{ items: unknown[] }]>).flatMap(([body]) => body.items)
+    expect(sent).toEqual([{ source_path: 'a.csv', target_key: 'raw/a.csv' }, { source_path: 'c.csv', target_key: 'raw/b.csv' }])
+    scope.stop()
+  })
+
+  it('still imports two folders into one target folder', () => {
+    const { basket, scope } = mountBasket()
+    basket.addStaging('connector', [
+      { ...seed('a/'), isPrefix: true, targetKey: 'raw/' },
+      { ...seed('b/'), isPrefix: true, targetKey: 'raw/' },
+    ])
+    expect(basket.rows.value.map((row) => row.state)).toEqual(['ready', 'ready'])
+    scope.stop()
+  })
+})
+
+const seed = (source: string) => ({ source, strategy: 'snapshot' as const, groupId: 'group-1', connectorId: 'conn-1', connectorName: 'NCBI' })
+const job = (state: string, errors: Array<{ source_path: string; target_key: string; error: string }> = []) => ({
+  job_id: 'job-1', state, phase: 'writing', strategy: 'snapshot', errors, error: null, items: [],
+  progress: { items_current: 1, items_total: 1, bytes_current: 0, bytes_total: null, current_path: null },
+})
+
+describe('the end of a connector import', () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+    vi.stubGlobal('window', globalThis)
+    api.createStagingJob.mockReset()
+    api.getStagingJob.mockReset()
+  })
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.useRealTimers()
+  })
+
+  const failures = (count: number) =>
+    Array.from({ length: count }, (_, index) => ({ source_path: `runs/${index}.csv`, target_key: `raw/${index}.csv`, error: 'refused' }))
+
+  it.each([
+    [99, 'done', null],
+    [100, 'error', expect.stringContaining('Not confirmed')],
+  ])('with %i named errors a file without one is %s', async (count, state, message) => {
+    const { basket, scope } = mountBasket()
+    basket.addStaging('connector', Array.from({ length: 101 }, (_, index) => seed(`runs/${index}.csv`)))
+    api.getStagingJob.mockResolvedValueOnce(job('done', failures(count)))
+    await basket.submit()
+    expect(basket.rows.value[0]).toMatchObject({ state: 'error', error: 'refused' })
+    expect(basket.rows.value[100]).toMatchObject({ state, error: message })
+    scope.stop()
+  })
+
+  it.each([
+    ['no answer', new TypeError('Failed to fetch')],
+    ['a timeout', new DOMException('Request timed out.', 'TimeoutError')],
+    ['a busy node', new ApiError(503, 'starting')],
+  ])('keeps following the job after %s', async (_, failure) => {
+    const { basket, scope } = mountBasket()
+    basket.addStaging('connector', [seed('runs/a.csv')])
+    api.getStagingJob.mockRejectedValueOnce(failure).mockResolvedValueOnce(job('done'))
+    const submitted = basket.submit()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(basket.rows.value[0]!.state).toBe('submitting')
+    await vi.advanceTimersByTimeAsync(1_000)
+    await submitted
+    expect(basket.rows.value[0]).toMatchObject({ state: 'done', error: null })
+    expect(api.createStagingJob).toHaveBeenCalledTimes(1)
+    scope.stop()
+  })
+
+  it.each([
+    ['whose end nobody saw', new ApiError(401, 'expired'), 'expired'],
+    ['that the node did not show', new ApiError(404, 'not found'), 'its end is not known'],
+  ])('on Retry follows the job %s', async (_, failure, message) => {
+    const { basket, scope } = mountBasket()
+    basket.addStaging('connector', [seed('runs/a.csv')])
+    api.getStagingJob.mockRejectedValueOnce(failure).mockResolvedValueOnce(job('done'))
+    await basket.submit()
+    expect(basket.rows.value[0]).toMatchObject({ state: 'error', error: expect.stringContaining(message) })
+    await basket.retryRow(basket.rows.value[0]!.id)
+    expect(basket.rows.value[0]!.state).toBe('done')
+    expect(api.createStagingJob).toHaveBeenCalledTimes(1)
+    scope.stop()
+  })
+
+  it('keeps the target of a removed row taken until its import has ended', async () => {
+    const { basket, scope } = mountBasket()
+    basket.addStaging('connector', [seed('a/data.csv'), seed('b/data.csv')])
+    api.getStagingJob.mockResolvedValueOnce(job('running')).mockResolvedValueOnce(job('done'))
+    const submitted = basket.submit()
+    await vi.advanceTimersByTimeAsync(0)
+    basket.removeRow(basket.rows.value[0]!.id)
+    expect(basket.rows.value.map((row) => row.state)).toEqual(['blocked'])
+    await vi.advanceTimersByTimeAsync(1_000)
+    await submitted
+    expect(basket.rows.value.map((row) => row.state)).toEqual(['ready'])
+    scope.stop()
+  })
+
+  it('stops asking a silent node once the rows are removed, and keeps their target taken', async () => {
+    const { basket, scope } = mountBasket()
+    basket.addStaging('connector', [seed('a/data.csv'), seed('b/data.csv')])
+    api.getStagingJob.mockRejectedValue(new TypeError('Failed to fetch'))
+    const ended = vi.fn()
+    void basket.submit().then(ended)
+    await vi.advanceTimersByTimeAsync(2_000)
+    expect(ended).not.toHaveBeenCalled()
+    basket.removeRow(basket.rows.value[0]!.id)
+    await vi.advanceTimersByTimeAsync(2_000)
+    expect(ended).toHaveBeenCalled()
+    expect(basket.rows.value.map((row) => row.state)).toEqual(['blocked'])
+    scope.stop()
+  })
+
+  it('keeps the target of a removed row taken when the node does not show its import', async () => {
+    const { basket, scope } = mountBasket()
+    basket.addStaging('connector', [seed('a/data.csv'), seed('b/data.csv')])
+    api.getStagingJob.mockResolvedValueOnce(job('running')).mockRejectedValueOnce(new ApiError(404, 'not found'))
+    const submitted = basket.submit()
+    await vi.advanceTimersByTimeAsync(0)
+    basket.removeRow(basket.rows.value[0]!.id)
+    await vi.advanceTimersByTimeAsync(1_000)
+    await submitted
+    expect(basket.rows.value.map((row) => row.state)).toEqual(['blocked'])
+    scope.stop()
+  })
+
+  it('starts a new import on Retry once the job ended with an error', async () => {
+    const { basket, scope } = mountBasket()
+    basket.addStaging('connector', [seed('runs/0.csv')])
+    api.getStagingJob.mockResolvedValueOnce(job('done', failures(1))).mockResolvedValueOnce(job('done'))
+    await basket.submit()
+    await basket.retryRow(basket.rows.value[0]!.id)
+    expect(api.createStagingJob).toHaveBeenCalledTimes(2)
+    expect(basket.rows.value[0]!.state).toBe('done')
     scope.stop()
   })
 })

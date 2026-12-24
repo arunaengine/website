@@ -84,6 +84,9 @@ export interface StagingJobProgress {
   current_path?: string | null
 }
 
+/** Most failed files a job names in `errors`; with this many, others may have failed unnamed. */
+export const MAX_NAMED_ERRORS = 100
+
 export interface StagingJob {
   job_id: string
   strategy: 'reference' | 'snapshot'
