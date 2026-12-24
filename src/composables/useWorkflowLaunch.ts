@@ -245,6 +245,8 @@ export function useWorkflowLaunch(options: LaunchOptions) {
 
   let loadGeneration = 0
   let loadedFor = ''
+  /** What the person entered, kept until a version is read, so a failed read loses nothing. */
+  let carried: { values: Record<string, unknown>; inputs: Record<string, PinnedInput | PinnedInput[]> } | null = null
   /** What a change of version could not keep: settings back at their default, inputs left out. */
   const versionNote = shallowRef<{ version: string; lost: string[]; left: string[] } | null>(null)
   let loadController: AbortController | null = null
@@ -259,7 +261,8 @@ export function useWorkflowLaunch(options: LaunchOptions) {
     const asked = options.version.value
     const current = () => id === loadGeneration && epoch === sessionEpoch.value && workflowId === options.workflowId.value && asked === options.version.value
     // Another version of the same workflow keeps what still fits; a new workflow starts fresh.
-    const carried = schema.value && loadedFor === `${workflowId}#${epoch}` ? { values: changedValues(schema.value), inputs: bindings.value } : null
+    if (loadedFor !== `${workflowId}#${epoch}`) carried = null
+    else if (schema.value) carried = { values: changedValues(schema.value), inputs: bindings.value }
     loadState.value = 'loading'
     loadError.value = null
     schema.value = null

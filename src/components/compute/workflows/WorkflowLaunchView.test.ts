@@ -850,6 +850,40 @@ describe('versions on the launch page', () => {
     expect(launch.versionNote.value).toEqual({ version: '1', lost: ['Reference'], left: ['s3://refs/refs/sample.fastq.gz'] })
     scope.stop()
   })
+
+  it('keeps them over a version that could not be read, and drops them for another workflow or session', async () => {
+    vi.mocked(Api.listWorkflowVersions).mockResolvedValue({ items: [{ workflow_id: 'wf-1', version: '2', language: 'uwe' }, { workflow_id: 'wf-1', version: '1', language: 'uwe' }], next_cursor: null, total: null })
+    const version = ref('')
+    const workflowId = ref('wf-1')
+    const scope = effectScope()
+    const launch = scope.run(() => Launch.useWorkflowLaunch({ workflowId, version, groupId: ref('g1') }))!
+    const fill = async () => {
+      launch.bind('/reads', [pin('reads', 'node-2')], false)
+      launch.setField('/threads', 12)
+      vi.mocked(Api.getWorkflowSchema).mockRejectedValueOnce(new ApiError(503, 'Unavailable'))
+      version.value = version.value ? '' : '1'
+      await settle()
+      expect(launch.loadState.value).toBe('error')
+    }
+    await settle()
+    await fill()
+    await launch.reload()
+    expect(launch.loadState.value).toBe('ready')
+    expect(launch.values.value.threads).toBe(12)
+    expect(launch.bindings.value).toEqual({ '/reads': pin('reads', 'node-2') })
+
+    await fill()
+    sessionEpoch.value = 2
+    await settle()
+    expect(launch.values.value).toEqual({ threads: 4 })
+    expect(launch.bindings.value).toEqual({})
+
+    await fill()
+    workflowId.value = 'wf-2'
+    await settle()
+    expect(launch.values.value).toEqual({ threads: 4 })
+    scope.stop()
+  })
 })
 
 describe('the settings of an earlier run', () => {
