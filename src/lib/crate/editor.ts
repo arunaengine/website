@@ -835,7 +835,7 @@ function numeric(value: string, kind = 'number'): boolean {
 }
 
 /** The literal kind a property is meant to hold: the profile's rule first, else the vocabulary. */
-function literalKind(vocab: VocabIndex | null, shape: ProfileShape | undefined, property: string): 'number' | 'text' | undefined {
+function literalKind(vocab: VocabIndex | null, shape: ProfileShape | undefined, property: string, typed: ProfileShape[]): 'number' | 'text' | undefined {
   const rule = shapeRule(shape, property)
   if (rule) {
     if (NUMERIC_KINDS.has(rule.kind)) return 'number'
@@ -843,7 +843,7 @@ function literalKind(vocab: VocabIndex | null, shape: ProfileShape | undefined, 
   }
   const term = propertyTerm(vocab, property)
   // A version is a name made of digits: 3.10 follows 3.9, although the vocabulary calls it a number.
-  if (term?.name === 'version') return 'text'
+  if (term?.name === 'version' && !typed.some((entry) => NUMERIC_KINDS.has(shapeRule(entry, property)?.kind ?? ''))) return 'text'
   return term?.kind && NUMERIC_KINDS.has(term.kind) ? 'number' : undefined
 }
 
@@ -859,10 +859,12 @@ export function alignValueKinds(
   let changed = false
   const entities = draft.entities.map((entity) => {
     const shape = profileShape(draft, entity, profile, parts)
+    // A linked file has no shape here, yet the node checks it by the rules of its type.
+    const typed = entity.types.flatMap((type) => profile?.shapes[typeLabel(vocabTypeUri(type))] ?? [])
     let touched = false
     const properties = { ...entity.properties }
     for (const [property, list] of Object.entries(properties)) {
-      const expected = literalKind(vocab, shape, property)
+      const expected = literalKind(vocab, shape, property, typed)
       if (!expected) continue
       const next = list.map((value) => {
         // Only a profile's own rule may cost digits: "007" would be written as 7.

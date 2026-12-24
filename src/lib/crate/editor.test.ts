@@ -479,6 +479,17 @@ describe('live issues', () => {
     }
   })
 
+  it('keeps the number a profile asks of a linked file', () => {
+    const file = addFilePart(seeded(), { id: 's3://bucket/one.csv', name: 'one.csv' })
+    const draft = addValue(file, 's3://bucket/one.csv', 'version', { kind: 'number', value: '3' })
+    const profile = expectation({
+      shapes: { MediaObject: shape('File', [propertyRule({ valueName: 'version', kind: 'integer' })]) },
+    })
+
+    expect(toRoCrate(alignValueKinds(draft, vocab, profile))['@graph'])
+      .toContainEqual(expect.objectContaining({ '@id': 's3://bucket/one.csv', version: 3 }))
+  })
+
   it('names an empty row by the rule that asked for it', () => {
     // One message per missing value: the rule says it better than the row does.
     const profile = expectation({
