@@ -537,9 +537,19 @@ describe('ProfileNewView edit', () => {
     await flush()
     await click(button(mounted.root, 'Next'))
     await click(button(mounted.root, 'Next'))
-    await click(button(mounted.root, 'Save'))
+    // It is public already, so the button opens nothing new.
+    await click(button(mounted.root, 'Save profile'))
     await flush()
     expect(replaceMetadataRoCrate).toHaveBeenCalledWith('doc-1', expect.objectContaining({ public: true }))
+    mounted.app.unmount()
+  })
+
+  it('looks up the datasets when the node stores a public profile the list calls group only', async () => {
+    getMetadataDocument.mockResolvedValue({ public: true })
+    const mounted = await mountApp(ProfileNewView)
+    await flush()
+    await click(button(mounted.root, 'Toggle visibility'))
+    expect(referenceIri?.value).toBe('https://w3id.org/aruna/profile/doc-1')
     mounted.app.unmount()
   })
 

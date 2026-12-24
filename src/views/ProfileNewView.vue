@@ -116,7 +116,7 @@ const wholeBucketPublic = computed(() => selectedDestBucket.value === defaultDes
 // The last button names what it opens to everyone; saving a profile that is public already opens nothing new.
 const submitLabel = computed(() => {
   if (publishing.value) return 'Publishing…'
-  if (seeded.value && builder.isPublic && !editProfile.value?.managed) {
+  if (seeded.value && builder.isPublic && !opened.value?.managed) {
     return `${isEditing.value ? 'Save' : 'Publish'} and make ${wholeBucketPublic.value ? 'bucket' : 'folder'} public`
   }
   return isEditing.value ? 'Save profile' : 'Publish to group'
@@ -209,8 +209,8 @@ const blockerMessages = computed(() => blockers.value.map((blocker) => blocker.m
 // of other groups that declare it unable to save (decision Q14), so the edit
 // flow names them. The IRI stays null everywhere else, and nothing is looked up.
 const referenceIri = computed(() =>
-  isEditing.value && editProfile.value?.managed && !builder.isPublic
-    ? profileReferenceIri(editProfile.value) ?? null
+  opened.value?.managed && !builder.isPublic
+    ? profileReferenceIri(opened.value) ?? null
     : null,
 )
 const { warning: referenceWarning } = useProfileReferences(referenceIri)
