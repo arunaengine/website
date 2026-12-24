@@ -300,6 +300,7 @@ const shareNode = computed(() => {
 })
 /** The registered address of the persistent ID, once the About section has read it. */
 const persistentId = ref<string | null>(null)
+watch([detailId, sessionEpoch], () => (persistentId.value = null))
 const citation = computed(() => {
   const root = crateGraph(currentCrate.value).find((entity) => entity['@id'] === crateRootId(currentCrate.value))
   const publisher = presentation.value.organizations.find((entity) => entity.roles.includes('Publisher'))?.name
