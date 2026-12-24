@@ -58,7 +58,7 @@ export interface StagingSeed {
 }
 
 const UNNAMED_OUTCOME = `Not confirmed, the node names at most ${MAX_NAMED_ERRORS} failed files. Check the bucket before a retry.`
-const SAME_TARGET = 'Another file in the basket has the same target key. Change one of them.'
+const SAME_TARGET = 'Another file in the basket has the same target key, or one is still being added there. Change the key.'
 
 // Builder ships on by default; a deployment can still disable it by serving
 // `{ "features": { "builder": false } }` in portal-config.json.
@@ -116,6 +116,8 @@ export function useBuilderBasket(ctx: {
 
   const rows = ref<BuilderRow[]>([])
   const files = new Map<number, File>()
+  // Imports whose row was removed while they ran; they can still write their target.
+  const removedImports: BuilderRow[] = []
   let counter = 0
 
   function targetFor(source: string): string {
@@ -135,7 +137,14 @@ export function useBuilderBasket(ctx: {
   function blockSameTargets() {
     const targetOf = (row: BuilderRow) => JSON.stringify([row.nodeId, row.bucket, row.targetKey.trim()])
     const started = rows.value.filter((row) => row.state !== 'ready' && row.state !== 'blocked')
-    const taken = new Set(started.filter((row) => !row.isPrefix).map(targetOf))
+    const importing = removedImports.filter((row) => row.state === 'submitting')
+    const taken = new Set([...started, ...importing].filter((row) => !row.isPrefix).map(targetOf))
+    // An upload goes on without its row, and a paused one starts again by itself.
+    for (const item of uploads.items.value) {
+      if (item.state === 'queued' || item.state === 'uploading' || item.pausedForSession) {
+        taken.add(JSON.stringify([item.nodeId, item.bucket, item.key]))
+      }
+    }
     for (const row of rows.value) {
       if (row.isPrefix || (row.state !== 'ready' && row.state !== 'blocked')) continue
       const target = targetOf(row)
@@ -229,6 +238,8 @@ export function useBuilderBasket(ctx: {
   }
 
   function removeRow(id: number) {
+    const row = rows.value.find((entry) => entry.id === id)
+    if (row?.state === 'submitting' && row.sourceKind !== 'upload') removedImports.push(row)
     files.delete(id)
     rows.value = rows.value.filter((entry) => entry.id !== id)
     blockSameTargets()
@@ -452,6 +463,8 @@ export function useBuilderBasket(ctx: {
         row.error = stagingErrorMessage(err, first.strategy === 'sync' ? 'snapshot' : first.strategy)
         if (err instanceof ApiError && err.status === 404) row.jobId = undefined
       }
+    } finally {
+      blockSameTargets()
     }
   }
 
@@ -520,6 +533,7 @@ export function useBuilderBasket(ctx: {
           row.error = 'Upload canceled.'
         } else row.state = 'submitting'
       }
+      blockSameTargets()
     },
     { deep: true },
   )

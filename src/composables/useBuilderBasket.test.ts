@@ -64,7 +64,7 @@ function mountBasket(bucket = ref('reads'), nodeId = ref<string | null>('node-b'
 
 beforeEach(() => {
   queue.items.value = []
-  queue.enqueue.mockReset().mockImplementation(() => void queue.items.value.push({ id: queue.items.value.length + 1, state: 'queued', progress: 0 }))
+  queue.enqueue.mockReset().mockImplementation((_, target) => void queue.items.value.push({ ...target, id: queue.items.value.length + 1, state: 'queued', progress: 0 }))
   queue.retry.mockReset()
 })
 
@@ -143,6 +143,23 @@ describe('files of one target', () => {
     expect(basket.summary.value).toMatchObject({ ready: 1, blocked: 1 })
     basket.removeRow(basket.rows.value[0]!.id)
     expect(basket.summary.value).toMatchObject({ ready: 1, blocked: 0 })
+    scope.stop()
+  })
+
+  it.each([
+    ['runs', { state: 'uploading' }],
+    ['is paused for its session', { state: 'error', pausedForSession: true }],
+  ])('keeps the target of a removed row taken while its upload %s', async (_, running) => {
+    const { basket, scope } = mountBasket()
+    basket.addUploads([new File(['x'], 'report.html'), new File(['yy'], 'report.html')])
+    await basket.submit()
+    Object.assign(queue.items.value[0]!, running)
+    await nextTick()
+    basket.removeRow(basket.rows.value[0]!.id)
+    expect(basket.rows.value.map((row) => row.state)).toEqual(['blocked'])
+    Object.assign(queue.items.value[0]!, { state: 'done', pausedForSession: undefined })
+    await nextTick()
+    expect(basket.rows.value.map((row) => row.state)).toEqual(['ready'])
     scope.stop()
   })
 
@@ -268,6 +285,20 @@ describe('the end of a connector import', () => {
     await basket.retryRow(basket.rows.value[0]!.id)
     expect(basket.rows.value[0]!.state).toBe('done')
     expect(api.createStagingJob).toHaveBeenCalledTimes(starts)
+    scope.stop()
+  })
+
+  it('keeps the target of a removed row taken until its import has ended', async () => {
+    const { basket, scope } = mountBasket()
+    basket.addStaging('connector', [seed('a/data.csv'), seed('b/data.csv')])
+    api.getStagingJob.mockResolvedValueOnce(job('running')).mockResolvedValueOnce(job('done'))
+    const submitted = basket.submit()
+    await vi.advanceTimersByTimeAsync(0)
+    basket.removeRow(basket.rows.value[0]!.id)
+    expect(basket.rows.value.map((row) => row.state)).toEqual(['blocked'])
+    await vi.advanceTimersByTimeAsync(1_000)
+    await submitted
+    expect(basket.rows.value.map((row) => row.state)).toEqual(['ready'])
     scope.stop()
   })
 
