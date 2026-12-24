@@ -163,9 +163,11 @@ const visibilityText = computed(() =>
   draft.value.visibility === 'public' ? 'Public' : 'Group only')
 const selectableProfiles = computed(() =>
   profiles.value.filter((profile) => isAssignableProfile(profile, draft.value.groupId)))
+// A path name is unique only in its group, so a stored profile goes by its document id here.
+const profileKey = (profile?: MetadataProfile) => profile?.documentId ?? profile?.id ?? ''
 const profileOptions = computed(() =>
-  selectableProfiles.value.map((profile) => ({ value: profile.id, label: profile.name })))
-const selectedProfile = computed(() => profiles.value.find((candidate) => candidate.id === profileId.value))
+  selectableProfiles.value.map((profile) => ({ value: profileKey(profile), label: profile.name })))
+const selectedProfile = computed(() => profiles.value.find((candidate) => profileKey(candidate) === profileId.value))
 const expectation = computed(() => (selectedProfile.value ? profileExpectation(selectedProfile.value) : null))
 // The contextual types the profile describes, offered first when adding an entity.
 const profileTypes = computed(() => (selectedProfile.value?.entityRules ?? [])
@@ -303,7 +305,7 @@ function declaredIriOf(profile?: MetadataProfile): string | undefined {
 }
 
 function declaredProfile(): string {
-  return profiles.value.find((profile) => declaredIriOf(profile))?.id ?? ''
+  return profileKey(profiles.value.find((profile) => declaredIriOf(profile)))
 }
 
 // The picker follows what the root declares, so an import, a hand-edited
@@ -433,7 +435,7 @@ provideEditorBridge({
   update,
   replaced: () => loadGeneration + imports,
   summary: () => ({
-    profileId: profileId.value,
+    profileId: assistantId(selectedProfile.value),
     rootName: rootName.value,
     entityCount: draft.value.entities.length,
     partCount: partIds(draft.value).size,
@@ -443,7 +445,7 @@ provideEditorBridge({
     visibility: draft.value.visibility,
   }),
   profiles: () => profiles.value.map((profile) => ({
-    id: profile.id,
+    id: assistantId(profile),
     document_id: profile.documentId ?? '',
     name: profile.name,
     assignable: isAssignableProfile(profile, draft.value.groupId),
@@ -459,6 +461,12 @@ provideEditorBridge({
   },
 })
 
+// The assistant reads the path name, and the document id where two profiles share that name.
+function assistantId(profile?: MetadataProfile): string {
+  const shared = profiles.value.filter((other) => other.id === profile?.id).length > 1
+  return shared ? profileKey(profile) : profile?.id ?? ''
+}
+
 function entityRules(entityId: string, types?: string[]) {
   const entity = findEntity(draft.value, entityId) ?? { id: entityId, types: types ?? [], properties: {} }
   const shape = profileShape(draft.value, entity, expectation.value)
@@ -469,13 +477,13 @@ function entityRules(entityId: string, types?: string[]) {
 // read already sees the rows the profile asks for.
 async function applyForAssistant(id: string): Promise<AppliedProfile> {
   const before = new Set(Object.keys(rootEntity(draft.value)?.properties ?? {}))
-  pickProfile(id)
+  pickProfile(profileKey(profiles.value.find((candidate) => assistantId(candidate) === id)))
   const profile = selectedProfile.value
   if (!profile) return { profile_id: '', seeded_root_fields: [], rules: [] }
   let error: string | undefined
-  if (profile.documentId && pendingSeed.value === profile.id) {
+  if (profile.documentId && pendingSeed.value === profile.documentId) {
     await loadProfileRules(profile.documentId)
-    if (profileId.value !== profile.id) {
+    if (profileId.value !== profile.documentId) {
       return { profile_id: profileId.value, seeded_root_fields: [], rules: [], error: 'Another profile was declared while this one loaded.' }
     }
     error = profileRulesError.value ?? undefined
@@ -483,7 +491,7 @@ async function applyForAssistant(id: string): Promise<AppliedProfile> {
   }
   const root = rootEntity(draft.value)
   return {
-    profile_id: profile.id,
+    profile_id: assistantId(profile),
     ...(profile.documentId ? { document_id: profile.documentId } : {}),
     name: profile.name,
     seeded_root_fields: Object.keys(root?.properties ?? {}).filter((property) => !before.has(property)),
@@ -506,7 +514,7 @@ async function readForAssistant(reference?: string): Promise<ProfileDetails | Fa
   }
   const profile = find() ?? found
   return {
-    id: profile.id,
+    id: assistantId(profile),
     document_id: profile.documentId ?? '',
     name: profile.name,
     description: profile.description,
@@ -602,7 +610,7 @@ function imported(next: CrateDraft) {
   if (profile && declared) {
     preferredProfileInitialized.value = true
     draft.value = applyProfile(draft.value, profile, profileReferenceIri(profile), declared)
-    pendingSeed.value = hasRules(expectation.value) ? '' : profile.id
+    pendingSeed.value = hasRules(expectation.value) ? '' : profileId.value
   }
   draft.value = alignValueKinds(draft.value, vocab.value, expectation.value)
 }
@@ -633,11 +641,11 @@ function pickProfile(id: string) {
   profileId.value = id
   const profile = selectedProfile.value
   // The rows the left profile seeded and nobody filled leave with it.
-  const kept = previous && previous.id !== id ? unseedProfile(draft.value, previous) : draft.value
+  const kept = previous && profileKey(previous) !== id ? unseedProfile(draft.value, previous) : draft.value
   draft.value = profile
     ? applyProfile(kept, profile, profileReferenceIri(profile), previousIri)
     : clearProfile(kept, previousIri)
-  pendingSeed.value = profile && !hasRules(expectation.value) ? profile.id : ''
+  pendingSeed.value = profile && !hasRules(expectation.value) ? id : ''
 }
 
 // A public profile keeps its shapes outside the catalog summary, so its rules
@@ -677,7 +685,7 @@ watch(() => selectedProfile.value?.documentId, (id) => {
 // first expectation that carries them seeds the form once more.
 function seedPending() {
   const profile = selectedProfile.value
-  if (!profile || profile.id !== pendingSeed.value || !hasRules(expectation.value)) return
+  if (!profile || profileId.value !== pendingSeed.value || !hasRules(expectation.value)) return
   pendingSeed.value = ''
   const iri = profileReferenceIri(profile)
   keepSettled(() => {
@@ -688,7 +696,7 @@ watch(expectation, seedPending)
 
 // A profile the newly chosen group may not use cannot stay declared.
 watch(() => draft.value.groupId, () => {
-  if (profileId.value && !selectableProfiles.value.some((profile) => profile.id === profileId.value)) pickProfile('')
+  if (profileId.value && !selectableProfiles.value.some((profile) => profileKey(profile) === profileId.value)) pickProfile('')
 })
 
 watch([mode, currentUser, selectableProfiles], ([currentMode, user, available]) => {
@@ -702,14 +710,15 @@ watch([mode, currentUser, selectableProfiles], ([currentMode, user, available]) 
     preferredProfileInitialized.value = true
     return
   }
-  if (available.some((profile) => profile.id === preferred)) keepSettled(() => pickProfile(preferred))
+  const match = available.find((profile) => profile.id === preferred)
+  if (match) keepSettled(() => pickProfile(profileKey(match)))
 }, { immediate: true })
 
 // A create link may name the profile to start from; a pick already made wins.
 watch([() => String(route.query?.profile ?? ''), selectableProfiles], ([wanted, available]) => {
   if (mode.value !== 'create' || !wanted || profileId.value) return
   const match = available.find((profile) => profile.documentId === wanted || profile.id === wanted)
-  if (match) keepSettled(() => pickProfile(match.id))
+  if (match) keepSettled(() => pickProfile(profileKey(match)))
 }, { immediate: true })
 
 // A create link may name a bucket root or folder that the new dataset starts with as a linked part.

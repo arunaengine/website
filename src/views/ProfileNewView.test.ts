@@ -23,6 +23,7 @@ vi.mock('@/composables/useAruna', () => ({
 
 import * as ProfileIri from '@/composables/aruna/profileIri'
 import * as ProfileMode from '@/lib/profiles/mode'
+import * as Api from '@/lib/api'
 import * as Rocrate from '@/lib/profiles/rocrate'
 import * as Tes from '@/lib/tes'
 import * as Utils from '@/lib/utils'
@@ -43,6 +44,8 @@ const createMetadata = vi.fn()
 const replaceMetadataRoCrate = vi.fn()
 const loadProfileCrate = vi.fn()
 const fetchRoCrateRaw = vi.fn()
+let crateRevision: string | undefined
+const getMetadataDocument = vi.fn()
 const sessionEpoch = ref(0)
 const publishProfileArtifacts = vi.fn()
 const listBuckets = vi.fn()
@@ -76,6 +79,8 @@ arunaModule.value = {
   replaceMetadataRoCrate,
   loadProfileCrate,
   fetchRoCrateRaw,
+  fetchRevisedCrate: async (id: string) => ({ rocrate: await fetchRoCrateRaw(id), revision: crateRevision }),
+  getMetadataDocument,
   nodeInfo: ref(null),
   sessionEpoch,
   saving,
@@ -238,6 +243,7 @@ const ProfileNewView = compileClientComponent(new URL('./ProfileNewView.vue', im
     },
   },
   '@/composables/aruna/profileIri': ProfileIri,
+  '@/lib/api': Api,
   '@/lib/profiles/rocrate': Rocrate,
   '@/lib/profiles/mode': ProfileMode,
   '@/lib/tes': Tes,
@@ -309,11 +315,19 @@ beforeEach(() => {
     graph_iri: 'https://example.test/profiles/example-profile',
   })
   replaceMetadataRoCrate.mockReset().mockResolvedValue(undefined)
-  loadProfileCrate.mockReset().mockResolvedValue({})
+  // A forced load reads the node; any other answers from this tab's earlier copy.
+  loadProfileCrate.mockReset().mockImplementation(async (_id: string, options?: { force?: boolean; onRevision?: (revision?: string) => void }) => {
+    if (options?.force) options.onRevision?.(crateRevision)
+    return {}
+  })
   fetchRoCrateRaw.mockReset().mockImplementation(async () => Rocrate.buildProfileCrate({
     slug: 'example', name: storedProfile.name, description: storedProfile.description,
     version: storedProfile.version, datePublished: '2026-09-01', license: 'https://example.org/license',
     entityRules: [rootRule],
+  }))
+  crateRevision = undefined
+  getMetadataDocument.mockReset().mockImplementation(async (id: string) => ({
+    public: profiles.value.find((profile) => profile.documentId === id)?.managed,
   }))
   sessionEpoch.value = 0
   publishProfileArtifacts.mockReset().mockResolvedValue(undefined)
@@ -484,7 +498,7 @@ describe('ProfileNewView edit', () => {
     const mounted = await mountApp(ProfileNewView)
     await flush()
 
-    expect(loadProfileCrate).toHaveBeenCalledWith('doc-1')
+    expect(loadProfileCrate).toHaveBeenCalledWith('doc-1', expect.objectContaining({ force: true }))
     const text = content(mounted.root)
     expect(text).toContain('Edit profile')
     expect(text).toContain('Basics locked')
@@ -504,13 +518,98 @@ describe('ProfileNewView edit', () => {
     mounted.app.unmount()
   })
 
+  it('saves on top of the revision the form was filled from', async () => {
+    crateRevision = 'revision-1'
+    const mounted = await mountApp(ProfileNewView)
+    await flush()
+
+    await click(button(mounted.root, 'Next'))
+    await click(button(mounted.root, 'Next'))
+    await click(button(mounted.root, 'Save profile'))
+    await flush()
+    expect(replaceMetadataRoCrate).toHaveBeenCalledWith('doc-1', expect.objectContaining({ expected_revision: 'revision-1' }))
+    mounted.app.unmount()
+  })
+
+  it('keeps the visibility the node stores when the list is older', async () => {
+    getMetadataDocument.mockResolvedValue({ public: true })
+    const mounted = await mountApp(ProfileNewView)
+    await flush()
+    await click(button(mounted.root, 'Next'))
+    await click(button(mounted.root, 'Next'))
+    // It is public already, so the button opens nothing new.
+    await click(button(mounted.root, 'Save profile'))
+    await flush()
+    expect(replaceMetadataRoCrate).toHaveBeenCalledWith('doc-1', expect.objectContaining({ public: true }))
+    mounted.app.unmount()
+  })
+
+  it('looks up the datasets when the node stores a public profile the list calls group only', async () => {
+    getMetadataDocument.mockResolvedValue({ public: true })
+    const mounted = await mountApp(ProfileNewView)
+    await flush()
+    await click(button(mounted.root, 'Toggle visibility'))
+    expect(referenceIri?.value).toBe('https://w3id.org/aruna/profile/doc-1')
+    mounted.app.unmount()
+  })
+
+  it('makes no new profile when the opened one leaves the list', async () => {
+    crateRevision = 'revision-1'
+    const mounted = await mountApp(ProfileNewView)
+    await flush()
+    await click(button(mounted.root, 'Next'))
+    await click(button(mounted.root, 'Next'))
+    profiles.value = []
+    fetchRoCrateRaw.mockRejectedValueOnce(new Api.ApiError(404, 'Not found'))
+    await click(button(mounted.root, 'Save profile'))
+    await flush()
+    expect(createMetadata).not.toHaveBeenCalled()
+    expect(content(mounted.root)).toContain('Profile not found. Changes not saved.')
+
+    // A list that only lags behind the node does not stop the save.
+    await click(button(mounted.root, 'Save profile'))
+    await flush()
+    expect(createMetadata).not.toHaveBeenCalled()
+    expect(replaceMetadataRoCrate).toHaveBeenCalledWith('doc-1', expect.objectContaining({ expected_revision: 'revision-1' }))
+    mounted.app.unmount()
+  })
+
+  it('writes neither files nor profile over a change made since the form was opened', async () => {
+    profiles.value = [{ ...storedProfile, managed: true }]
+    crateRevision = 'revision-1'
+    const mounted = await mountApp(ProfileNewView)
+    await flush()
+    await click(button(mounted.root, 'Next'))
+    await click(button(mounted.root, 'Next'))
+    crateRevision = 'revision-2'
+    await click(button(mounted.root, 'Save profile'))
+    await flush()
+    expect(replaceMetadataRoCrate).not.toHaveBeenCalled()
+    expect(publishProfileArtifacts).not.toHaveBeenCalled()
+    expect(content(mounted.root)).toContain('Conflict. Profile not saved. Reload the latest version.')
+    mounted.app.unmount()
+  })
+
+  it('names the conflict when the node refuses the revision', async () => {
+    replaceMetadataRoCrate.mockRejectedValue(new Api.ApiError(412, 'Precondition failed', 'Precondition failed', { error: 'Precondition failed' }))
+    const mounted = await mountApp(ProfileNewView)
+    await flush()
+    await click(button(mounted.root, 'Next'))
+    await click(button(mounted.root, 'Next'))
+    await click(button(mounted.root, 'Save profile'))
+    await flush()
+    expect(content(mounted.root)).toContain('Conflict. Profile not saved. Reload the latest version.')
+    expect(routerPush).not.toHaveBeenCalledWith({ name: 'profile', params: { profileId: 'doc-1' } })
+    mounted.app.unmount()
+  })
+
   it('edits the profile a document id names when groups share its slug', async () => {
     profiles.value = [{ ...storedProfile, name: 'Alpha profile', documentId: 'doc-a' }, { ...storedProfile, name: 'Beta profile', documentId: 'doc-b' }]
     route.params = { profileId: 'doc-b' }
     const mounted = await mountApp(ProfileNewView)
     await flush()
 
-    expect(loadProfileCrate).toHaveBeenCalledWith('doc-b')
+    expect(loadProfileCrate).toHaveBeenCalledWith('doc-b', expect.anything())
     expect(input(mounted.root, 'data-field', 'name').value).toBe('Beta profile')
 
     await click(button(mounted.root, 'Next'))
@@ -582,9 +681,9 @@ describe('ProfileNewView edit', () => {
   })
 
   it('keeps the draft and refuses replacement when the original crate cannot load', async () => {
-    fetchRoCrateRaw.mockRejectedValue(new Error('Original profile is unavailable'))
     const mounted = await mountApp(ProfileNewView)
     await flush()
+    fetchRoCrateRaw.mockRejectedValue(new Error('Original profile is unavailable'))
     await typeValue(input(mounted.root, 'data-field', 'description'), 'Unsaved changes')
     await click(button(mounted.root, 'Next'))
     await click(button(mounted.root, 'Next'))
@@ -602,9 +701,9 @@ describe('ProfileNewView edit', () => {
   it.each(['route', 'session'])('refuses a stale original-crate load after the %s changes', async (changed) => {
     const original = await fetchRoCrateRaw()
     const pending = deferred<unknown>()
-    fetchRoCrateRaw.mockReturnValue(pending.promise)
     const mounted = await mountApp(ProfileNewView)
     await flush()
+    fetchRoCrateRaw.mockReturnValue(pending.promise)
     await click(button(mounted.root, 'Next'))
     await click(button(mounted.root, 'Next'))
     const save = button(mounted.root, 'Save profile').props.onClick as () => Promise<void>

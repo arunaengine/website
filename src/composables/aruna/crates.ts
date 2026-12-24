@@ -42,6 +42,13 @@ export async function fetchProfileArtifact(url: string, groupId?: string): Promi
   return fetchUrlText(url, groupId ? { groupId } : {})
 }
 
+interface CrateLoadOptions {
+  force?: boolean
+  groupId?: string
+  /** The revision a forced load reflects, for a guarded save. */
+  onRevision?: (revision: MetadataRoCrateResponse['revision']) => void
+}
+
 // A 503 from the rocrate export means the graph projection is still
 // materializing (expected right after create), so poll with backoff instead
 // of surfacing an error, and give up with CrateNotReadyError after ~20s.
@@ -49,14 +56,14 @@ export async function fetchProfileArtifact(url: string, groupId?: string): Promi
 // caller that just invalidated the document always gets a fresh fetch.
 export async function loadRoCrate(
   documentId: string,
-  options: { force?: boolean; groupId?: string } = {},
+  options: CrateLoadOptions = {},
 ): Promise<unknown> {
   if (!options.force) {
     if (fullCrates.value[documentId]) return fullCrates.value[documentId]
     const inFlight = crateLoads.get(documentId)
     if (inFlight) return inFlight
   }
-  const load = fetchAndCacheCrate(documentId, options.groupId)
+  const load = fetchAndCacheCrate(documentId, options.groupId, options.onRevision)
   crateLoads.set(documentId, load)
   try {
     return await load
@@ -67,7 +74,7 @@ export async function loadRoCrate(
 
 export async function loadProfileCrate(
   documentId: string,
-  options: { force?: boolean; groupId?: string } = {},
+  options: CrateLoadOptions = {},
 ): Promise<ParsedProfileControls> {
   if (!options.force) {
     const cached = profileCrateParses.value[documentId]
@@ -93,7 +100,11 @@ export async function loadProfileCrate(
   }
 }
 
-export async function fetchAndCacheCrate(documentId: string, groupId?: string): Promise<unknown> {
+export async function fetchAndCacheCrate(
+  documentId: string,
+  groupId?: string,
+  onRevision?: CrateLoadOptions['onRevision'],
+): Promise<unknown> {
   const generation = crateGenerations.get(documentId) ?? 0
   const context = refreshContext()
   try {
@@ -118,6 +129,7 @@ export async function fetchAndCacheCrate(documentId: string, groupId?: string): 
         if ((crateGenerations.get(documentId) ?? 0) === generation) {
           fullCrates.value = { ...fullCrates.value, [documentId]: resolved }
         }
+        onRevision?.(response.revision)
         return resolved
       } catch (err) {
         const materializing = err instanceof ApiError && err.status === 503

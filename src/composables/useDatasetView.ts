@@ -8,6 +8,7 @@ import { computed, nextTick, ref, watch } from 'vue'
 import { useDocumentVisibility, useIntervalFn } from '@vueuse/core'
 import { useRoute } from 'vue-router'
 import { CrateNotReadyError, readableIri, useAruna } from '@/composables/useAruna'
+import { profileReferenceIri } from '@/composables/aruna/profileIri'
 import { useOfflineDoc } from '@/composables/useDeviceSync'
 import { useGroupRights } from '@/composables/useRepository'
 import { ApiError, type MetadataDocumentSummary } from '@/lib/api'
@@ -69,7 +70,9 @@ export function useDatasetView() {
   // Header export/import: export is enabled once the crate has entities; import
   // delegates to the crate section's panel (scrolled into view on open).
   const crateHasEntities = computed(() => crateGraph(currentCrate.value).length > 0)
-  const currentProfile = computed(() => profiles.value.find((profile) => profile.id === current.value?.profileId))
+  // A path name is unique only in its group, so the address the dataset declares decides.
+  const currentProfile = computed(() => profiles.value.find((profile) => profile.id === current.value?.profileId
+    && [profileReferenceIri(profile), profile.graphIri].some((iri) => iri && current.value?.conformsToIds?.includes(iri))))
   // Keep unresolved conformance paths visible without treating their order as meaningful.
   const conformsIris = computed(() => (currentProfile.value ? [] : current.value?.conformsToIds ?? []))
   const conformsTitle = computed(() => conformsIris.value.join('\n'))

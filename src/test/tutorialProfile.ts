@@ -13,6 +13,7 @@ import {
   mountApp,
   type Mounted,
 } from '@/test/clientRender'
+import * as Api from '@/lib/api'
 import * as Utils from '@/lib/utils'
 import * as GroupAdmin from '@/lib/groupAdmin'
 import * as VueUse from '@vueuse/core'
@@ -219,6 +220,7 @@ const ProfileReviewStep = compileClientComponent(
   },
 )
 const ProfileNewView = compileClientComponent(url('views/ProfileNewView.vue'), {
+  '@/lib/api': Api,
   '@/composables/useWorkflowCatalog': { useWorkflowGroups: () => ({ groups: ref([]), writable: ref([{ group_id: 'g1' }]), canWrite: () => true }) },
   ...builderShared,
   'vue-router': RouterRuntime,

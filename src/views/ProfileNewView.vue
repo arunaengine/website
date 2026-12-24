@@ -24,7 +24,7 @@ import { profileBlockers } from '@/components/metadata/profile-builder/state/blo
 import { PROFILE_BUILDER, useProfileBuilder } from '@/components/metadata/profile-builder/useProfileBuilder'
 import { provideProfileFormBridge } from '@/composables/useAssistantProfileForm'
 import { createProfileFormBridge } from '@/lib/profileFormBridge'
-import { computed, inject, nextTick, ref, watch } from 'vue'
+import { computed, inject, nextTick, ref, shallowRef, watch } from 'vue'
 import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
 import { ArrowLeft, ArrowRight, CheckCircle2, ClipboardList, FileUp, FolderOutput, KeyRound, Plus } from '@lucide/vue'
 import { useAruna } from '@/composables/useAruna'
@@ -35,6 +35,7 @@ import { useProfilePublish } from '@/composables/useProfilePublish'
 import { useProfileReferences } from '@/composables/useProfileReferences'
 import { profileReferenceIri } from '@/composables/aruna/profileIri'
 import type { MetadataProfile } from '@/data/types'
+import { ApiError } from '@/lib/api'
 import { buildProfileArtifactTexts, buildProfileCrate, updateProfileCrate } from '@/lib/profiles/rocrate'
 import { entityRulesToMode } from '@/lib/profiles/mode'
 import { parseS3Url } from '@/lib/tes'
@@ -50,7 +51,8 @@ const { nodeInfo,
   createMetadata,
   replaceMetadataRoCrate,
   loadProfileCrate,
-  fetchRoCrateRaw,
+  fetchRevisedCrate,
+  getMetadataDocument,
   sessionEpoch,
 } = useAruna()
 const localNodeId = computed(() => nodeInfo.value?.node.peer_id ?? null)
@@ -65,6 +67,8 @@ const editProfile = computed<MetadataProfile | null>(() => {
   return profiles.value.find((profile) => profile.documentId === id) ?? profiles.value.find((profile) => profile.id === id) ?? null
 })
 const isEditing = computed(() => Boolean(editId.value))
+// The profile the form was filled from, as the node stored it; the list may lose or change it meanwhile.
+const opened = shallowRef<MetadataProfile | null>(null)
 const s3 = useS3()
 const { publishProfileArtifacts } = useProfilePublish()
 // A provided draft belongs to its host, which seeds it and decides what
@@ -112,7 +116,7 @@ const wholeBucketPublic = computed(() => selectedDestBucket.value === defaultDes
 // The last button names what it opens to everyone; saving a profile that is public already opens nothing new.
 const submitLabel = computed(() => {
   if (publishing.value) return 'Publishing…'
-  if (seeded.value && builder.isPublic && !editProfile.value?.managed) {
+  if (seeded.value && builder.isPublic && !opened.value?.managed) {
     return `${isEditing.value ? 'Save' : 'Publish'} and make ${wholeBucketPublic.value ? 'bucket' : 'folder'} public`
   }
   return isEditing.value ? 'Save profile' : 'Publish to group'
@@ -205,8 +209,8 @@ const blockerMessages = computed(() => blockers.value.map((blocker) => blocker.m
 // of other groups that declare it unable to save (decision Q14), so the edit
 // flow names them. The IRI stays null everywhere else, and nothing is looked up.
 const referenceIri = computed(() =>
-  isEditing.value && editProfile.value?.managed && !builder.isPublic
-    ? profileReferenceIri(editProfile.value) ?? null
+  opened.value?.managed && !builder.isPublic
+    ? profileReferenceIri(opened.value) ?? null
     : null,
 )
 const { warning: referenceWarning } = useProfileReferences(referenceIri)
@@ -328,11 +332,17 @@ function seedDraft(profile: MetadataProfile | null) {
 }
 
 let seedGeneration = 0
+let seedingGeneration = 0
+// The revision the form was filled from; the save refuses to replace any other.
+let seedRevision: string | null | undefined
+const CONFLICT = 'Conflict. Profile not saved. Reload the latest version.'
+const NOT_FOUND = 'Profile not found. Changes not saved.'
 watch(
   editId,
   (id) => {
     seedGeneration += 1
     seeded.value = false
+    opened.value = null
     if (id) resetDraft()
     else seedDraft(null)
   },
@@ -342,22 +352,34 @@ watch(
 watch(
   editProfile,
   async (profile) => {
-    if (seeded.value) return
+    if (seeded.value || seedingGeneration === seedGeneration) return
     if (!profile) return
     const id = editId.value
     const generation = seedGeneration
+    seedingGeneration = generation
     // A list summary can omit rules; an incomplete profile must never become a saved replacement.
     let parsed: Awaited<ReturnType<typeof loadProfileCrate>> | undefined
+    let revision: typeof seedRevision
+    let current: MetadataProfile | null = profile
+    let managed = profile.managed
     try {
-      parsed = profile.documentId ? await loadProfileCrate(profile.documentId) : undefined
+      if (profile.documentId) {
+        parsed = await loadProfileCrate(profile.documentId, { force: true, onRevision: (read) => (revision = read) })
+        current = editProfile.value
+        // Read after the revision, so a change in between is refused at the save.
+        managed = (await getMetadataDocument(profile.documentId)).public
+      }
     } catch (error) {
       if (generation === seedGeneration && editId.value === id) builder.submitError = errorMessage(error)
       return
+    } finally {
+      if (seedingGeneration === generation) seedingGeneration = 0
     }
     if (generation !== seedGeneration || editId.value !== id) return
-    const current = editProfile.value
     if (!seeded.value && current && named(current, id)) {
-      seedDraft(current)
+      opened.value = { ...current, managed }
+      seedDraft(opened.value)
+      seedRevision = revision
       if (parsed?.datePublished) builder.datePublished = parsed.datePublished
       if (parsed?.license) builder.license = parsed.license
     }
@@ -391,7 +413,7 @@ async function submit() {
   if (!seeded.value || blockers.value.length || publishing.value) return
   builder.submitError = null
   publishing.value = true
-  const edited = editProfile.value
+  const edited = opened.value
   const generation = seedGeneration
   const epoch = sessionEpoch.value
   const isPublic = builder.isPublic
@@ -417,8 +439,10 @@ async function submit() {
     const destination = isDefaultDestination
       ? undefined
       : { bucket: chosenBucket, prefix: chosenPrefix || undefined }
-    const original = edited?.documentId ? await fetchRoCrateRaw(edited.documentId) : undefined
+    const stored = edited?.documentId ? await fetchRevisedCrate(edited.documentId) : undefined
     if (generation !== seedGeneration || epoch !== sessionEpoch.value) return
+    // Known before the public files are written.
+    if (stored && stored.revision !== seedRevision) throw new Error(CONFLICT)
     const externalArtifacts = isPublic
       ? await publishProfileArtifacts(groupId, basics.slug, buildProfileArtifactTexts(crateInput), destination)
       : undefined
@@ -426,8 +450,9 @@ async function submit() {
     if (generation !== seedGeneration || epoch !== sessionEpoch.value) return
     if (edited?.documentId) {
       await replaceMetadataRoCrate(edited.documentId, {
-        rocrate: updateProfileCrate(original, profileCrate),
+        rocrate: updateProfileCrate(stored?.rocrate, profileCrate),
         public: isPublic,
+        ...(seedRevision ? { expected_revision: seedRevision } : {}),
       })
       submitted.value = true
       void router.push({ name: 'profile', params: { profileId: edited.documentId } })
@@ -443,7 +468,10 @@ async function submit() {
     // The document id names this profile even when another group's profile shares its slug.
     void router.push({ name: 'profile', params: { profileId: created.document_id } })
   } catch (err) {
-    if (generation === seedGeneration && epoch === sessionEpoch.value) builder.submitError = errorMessage(err)
+    if (generation === seedGeneration && epoch === sessionEpoch.value) {
+      const status = err instanceof ApiError ? err.status : 0
+      builder.submitError = status === 412 ? CONFLICT : status === 404 && edited?.documentId ? NOT_FOUND : errorMessage(err)
+    }
   } finally {
     publishing.value = false
   }
