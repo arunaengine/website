@@ -216,7 +216,8 @@ async function storedQuota(context: ReturnType<typeof refreshContext>) {
   if (isManagementNode.value) return { quota: own.quota, client: context.client }
   for (const baseUrl of realmNodeBases({ ...own, nodes: [] })) {
     const view = await readRealmNode(baseUrl, context)
-    if (view?.[1].realm_id === own.realm_id && view[1].quota) return { quota: view[1].quota, client: { ...context.client, baseUrl } }
+    // A promoted node passes a save on until it restarts, so it is no management node yet.
+    if (view?.[1].realm_id === own.realm_id && view[1].is_management_node !== false && view[1].quota) return { quota: view[1].quota, client: { ...context.client, baseUrl } }
   }
 }
 

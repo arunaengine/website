@@ -192,6 +192,12 @@ describe('saving the quota policy', () => {
     expect(puts().map(([, , client]) => client?.baseUrl)).toEqual(['https://mgmt.test/api/v1'])
   })
 
+  it('takes no promoted node that does not act as a management node yet', async () => {
+    relayed(() => ({ realm_id: REALM_ID, is_management_node: false, nodes: [], quota: base }))
+    await expect(setRealmQuota(edit, base)).rejects.toThrow('The stored limits could not be read.')
+    expect(puts()).toHaveLength(0)
+  })
+
   it('sends nothing when no management node answers', async () => {
     relayed(silent)
     await expect(setRealmQuota(edit, base)).rejects.toThrow('The stored limits could not be read.')
