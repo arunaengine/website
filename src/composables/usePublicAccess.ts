@@ -87,9 +87,10 @@ export function usePublicAccess(groupId: Ref<string | null | undefined>) {
     const found = (await getGroup(id)).roles.filter((entry) => managedRole([entry]))
     // Several roles may have this name, and the node gives them in no fixed order.
     const previous = found.find((entry) => entry.role_id === shown) ?? found[0]
-    if (found.length > 1 && previous.role_id !== shown) {
+    const known = detail.value?.roles.some((entry) => entry.role_id === previous?.role_id)
+    if (previous && previous.role_id !== shown && (found.length > 1 || known)) {
       throw new Error(
-        `This group has several public roles named "${PUBLIC_ROLE_NAME}" now, and none of them is the one this page shows. Nothing was changed. Reload the page and try again.`,
+        `The public role "${PUBLIC_ROLE_NAME}" that this page shows is gone, and another one has the same name. Nothing was changed. Reload the page and try again.`,
       )
     }
     const permissions = change(previous?.permissions)
@@ -127,7 +128,7 @@ export function usePublicAccess(groupId: Ref<string | null | undefined>) {
 
   /** Removes a rule as it is stored, also an older one that does not reach the name it shows. */
   async function revokeRule(rule: string) {
-    await replaceRole((current) => withoutGrants(current, [rule]))
+    await replaceRole((current) => withoutGrants(current, [rule], true))
   }
 
   return {

@@ -140,6 +140,29 @@ describe('usePublicAccess', () => {
     expect(deleteGroupRole).not.toHaveBeenCalled()
   })
 
+  it('changes no other public role after the one on the page was deleted', async () => {
+    const named = (role_id: string): ApiRole => ({ role_id, name: 'public', permissions: { [`${ROOT}/reef/a`]: 'read' }, public: true })
+    getGroup.mockResolvedValueOnce(detail([ADMIN, named('r-shown'), named('r-twin')]))
+    const access = usePublicAccess(ref('g-1'))
+    await settle()
+    getGroup.mockResolvedValue(detail([ADMIN, named('r-twin')]))
+
+    await expect(access.revoke(null, [{ kind: 'file', bucket: 'reef', key: 'a' }])).rejects.toThrow('Nothing was changed')
+    expect(deleteGroupRole).not.toHaveBeenCalled()
+  })
+
+  it('removes a stored rule and not a broader one that its plain name spells', async () => {
+    const rules = [`${ROOT}/reef/a[*].txt`, `${ROOT}/reef/a*.txt`]
+    const role: ApiRole = { role_id: 'r-1', name: 'public', permissions: Object.fromEntries(rules.map((rule) => [rule, 'read'])), public: true }
+    getGroup.mockResolvedValue(detail([ADMIN, role]))
+    const access = usePublicAccess(ref('g-1'))
+    await settle()
+
+    await access.revokeRule(rules[0])
+
+    expect(Object.keys(createGroupRole.mock.calls[0][1].permissions)).toEqual([rules[1]])
+  })
+
   it('changes nothing when the current rules cannot be read', async () => {
     getGroup.mockResolvedValueOnce(detail([ADMIN]))
     const access = usePublicAccess(ref('g-1'))
