@@ -325,6 +325,19 @@ describe('the end of a connector import', () => {
     scope.stop()
   })
 
+  it('keeps the target of a removed row taken when the node does not show its import', async () => {
+    const { basket, scope } = mountBasket()
+    basket.addStaging('connector', [seed('a/data.csv'), seed('b/data.csv')])
+    api.getStagingJob.mockResolvedValueOnce(job('running')).mockRejectedValueOnce(new ApiError(404, 'not found'))
+    const submitted = basket.submit()
+    await vi.advanceTimersByTimeAsync(0)
+    basket.removeRow(basket.rows.value[0]!.id)
+    await vi.advanceTimersByTimeAsync(1_000)
+    await submitted
+    expect(basket.rows.value.map((row) => row.state)).toEqual(['blocked'])
+    scope.stop()
+  })
+
   it('starts a new import on Retry once the job ended with an error', async () => {
     const { basket, scope } = mountBasket()
     basket.addStaging('connector', [seed('runs/0.csv')])

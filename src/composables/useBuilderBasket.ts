@@ -465,6 +465,8 @@ export function useBuilderBasket(ctx: {
       }
     } catch (err) {
       for (const row of batch) {
+        // The import of a removed row may still run, so its target stays taken.
+        if (row.jobId && !rows.value.includes(row)) continue
         row.state = 'error'
         row.error = stagingErrorMessage(err, first.strategy === 'sync' ? 'snapshot' : first.strategy)
       }
