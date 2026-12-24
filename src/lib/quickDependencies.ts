@@ -145,9 +145,14 @@ export function inlineDependencies(script: string, dependencies: string[]): stri
   return `# /// script\n# requires-python = ">=3.13"\n# dependencies = [\n${lines}\n# ]\n# ///\n${script}`
 }
 
-/** Whether a Python script brings a package list of its own. */
+/** Whether a Python script brings a metadata block of its own. */
 export function hasInlineBlock(script: string): boolean {
   return /^# \/\/\/ script$/m.test(script)
+}
+
+/** Whether that block names at least one package. */
+export function hasInlinePackages(script: string): boolean {
+  return hasInlineBlock(script) && /^#\s*dependencies\s*=\s*\[[\s#]*["']/m.test(script)
 }
 
 // Reverses the injection: strips a portal-shaped leading metadata block and

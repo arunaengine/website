@@ -448,6 +448,7 @@ describe('loading a Python script with inline dependencies', () => {
       for (const [name, content, chosen] of [
         ['plain.py', 'import pandas\n', ['pandas']],
         ['old.py', stored.replace('>=3.13', '==3.12.*'), []],
+        ['empty.py', '# /// script\n# dependencies = []\n# ///\nprint(1)\n', []],
       ] as const) {
         getObjectText.mockResolvedValueOnce(content)
         store.script.value = runtimeById('python-uv').template
@@ -456,7 +457,10 @@ describe('loading a Python script with inline dependencies', () => {
         expect(store.script.value).toBe(content)
         expect(store.dependencies.value).toEqual(chosen)
         expect(store.stagedScript.value.match(/\/\/\/ script/g)).toHaveLength(1)
-        expect(store.task.value.tags?.[TES_NETWORK_TAG]).toBe('open')
+        expect(store.task.value.tags?.[TES_NETWORK_TAG]).toBe(name === 'empty.py' ? undefined : 'open')
+        store.dependencies.value = ['pandas']
+        store.selectedScript.value = null
+        await nextTick()
       }
 
       // Another script of the same language keeps the packages that were chosen for it.

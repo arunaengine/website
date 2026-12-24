@@ -2,7 +2,7 @@ import type { InputModeRequest } from '@/lib/jobs'
 
 export interface RunTargetProblemInput {
   target: 'realm' | 'local'
-  dependencies?: readonly string[]
+  needsNetwork?: boolean
   executorConstraint?: string | null
   backend?: string | null
   inputModes?: readonly InputModeRequest[]
@@ -19,7 +19,7 @@ export function targetProblems(input: RunTargetProblemInput): string[] {
   if (input.target === 'realm') return []
 
   const problems: string[] = []
-  if (input.dependencies?.length) {
+  if (input.needsNetwork) {
     problems.push(
       'A run on this computer has no network access, so the dependencies cannot be installed. Remove them, or run this in the realm.',
     )

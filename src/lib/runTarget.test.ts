@@ -6,7 +6,7 @@ describe('run target problems', () => {
     expect(
       targetProblems({
         target: 'realm',
-        dependencies: ['requests'],
+        needsNetwork: true,
         executorConstraint: 'apptainer',
         backend: 'docker',
         inputModes: ['floating_reference'],
@@ -22,7 +22,7 @@ describe('run target problems', () => {
     expect(
       targetProblems({
         target: 'local',
-        dependencies: ['requests'],
+        needsNetwork: true,
         executorConstraint: 'apptainer',
         backend: 'docker',
         inputModes: ['snapshot', 'exact_reference'],

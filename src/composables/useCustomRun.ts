@@ -61,6 +61,7 @@ import {
   dependencyError as dependencyRefusal,
   extractInlineDependencies,
   hasInlineBlock,
+  hasInlinePackages,
   inlineDependencies,
   type DependencyVerificationResult,
 } from '@/lib/quickDependencies'
@@ -946,7 +947,7 @@ function createStore(deps: CustomRunDeps) {
   )
 
   const needsNetwork = computed(
-    () => dependencies.value.length > 0 || (executorMode.value === 'runtime' && runtimeId.value === 'python-uv' && hasInlineBlock(script.value)),
+    () => dependencies.value.length > 0 || (executorMode.value === 'runtime' && runtimeId.value === 'python-uv' && hasInlinePackages(script.value)),
   )
   const task = computed<TesTask>(() =>
     buildRunTask({
@@ -1083,7 +1084,7 @@ function createStore(deps: CustomRunDeps) {
       target: runTarget.local.value ? 'local' : 'realm',
       executorConstraint: executorConstraint.value,
       backend: runTarget.compute.value?.backend,
-      dependencies: dependencies.value,
+      needsNetwork: needsNetwork.value,
       // A pinned ARN carries its node and version; it counts once read as the native job reads it.
       realmInputsMissingVersion:
         (reuseSelectedScript.value && !selectedScript.value?.ref) ||
