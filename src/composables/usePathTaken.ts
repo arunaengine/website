@@ -4,7 +4,7 @@ import { onScopeDispose, ref, watch, type Ref } from 'vue'
 import { listMetadataPage } from './aruna/catalog'
 
 const CHECK_DEBOUNCE_MS = 300
-const CHECK_LIMIT = 5
+const CHECK_LIMIT = 100
 
 export function usePathTaken(
   groupId: Ref<string | undefined>,
@@ -26,13 +26,19 @@ export function usePathTaken(
   // Answers false when the node said nothing about the newest check.
   async function ask(id: string, value: string, current: number): Promise<boolean> {
     try {
-      // The prefix filter matches the path itself and what sits below it.
-      const page = await listMetadataPage({ group_id: id, path_prefix: value, limit: CHECK_LIMIT })
-      if (current !== generation) return false
-      taken.value = page.documents.some((document) => document.document_path === value)
+      // The prefix filter matches the path itself and what sits below it. Only the
+      // recent order also lists a dataset the node is still making.
+      let page
+      let offset = 0
+      do {
+        page = await listMetadataPage({ group_id: id, path_prefix: value, order: 'recent', limit: CHECK_LIMIT, offset })
+        if (current !== generation) return false
+        taken.value = page.documents.some((document) => document.document_path === value)
+        offset += page.total_returned
+      } while (!taken.value && page.total_returned && page.total_returned >= page.limit)
       return true
     } catch {
-      // A listing that failed must not block the save.
+      // The save asks again, so a failed listing says nothing here.
       return false
     } finally {
       if (current === generation) checking.value = false

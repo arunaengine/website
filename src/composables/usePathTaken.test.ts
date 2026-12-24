@@ -56,7 +56,9 @@ describe('dataset path conflicts', () => {
     expect(listMetadataPage).toHaveBeenCalledWith({
       group_id: 'group-1',
       path_prefix: 'datasets/two',
-      limit: 5,
+      order: 'recent',
+      limit: 100,
+      offset: 0,
     })
     expect(taken.value).toBe(true)
     expect(checking.value).toBe(false)
@@ -71,6 +73,18 @@ describe('dataset path conflicts', () => {
     await vi.advanceTimersByTimeAsync(300)
 
     expect(taken.value).toBe(false)
+  })
+
+  it('looks behind the documents below the path', async () => {
+    const below = [1, 2, 3, 4, 5].map((run) => `datasets/two/run-${run}`)
+    listMetadataPage.mockResolvedValueOnce(page(below)).mockResolvedValueOnce({ ...page(['datasets/two']), offset: 5 })
+    const { taken } = start(ref('group-1'), ref('datasets/two'), ref([]))
+
+    await vi.advanceTimersByTimeAsync(300)
+
+    expect(listMetadataPage).toHaveBeenCalledTimes(2)
+    expect(listMetadataPage.mock.lastCall![0]).toMatchObject({ order: 'recent', offset: 5 })
+    expect(taken.value).toBe(true)
   })
 
   it('leaves the path free when the listing fails', async () => {
