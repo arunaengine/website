@@ -537,6 +537,15 @@ describe('the lists and optional groups of a form', () => {
     expect(launch.missing.value.map((entry) => entry.message)).toEqual(['Item 2 is required.'])
     scope.stop()
   })
+
+  it('starts with an empty list inside a list, as the default of the schema has it', async () => {
+    vi.mocked(Api.getWorkflowSchema).mockResolvedValue({ type: 'object', properties: { pairs: { type: 'array', items: { type: 'array', items: { type: 'string' } }, default: [[]] } } })
+    const { launch, scope } = mountLaunch()
+    await settle()
+    expect(launch.values.value).toEqual({ pairs: [[]] })
+    expect(launch.missing.value).toEqual([])
+    scope.stop()
+  })
 })
 
 describe('the values and pinned inputs of a start agree', () => {
