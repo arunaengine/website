@@ -1315,7 +1315,7 @@ export function useDataManager() {
     if (
       kindWriteReason.value ||
       files.some((file) =>
-        !s3.canWrite(bucket.value, `${s3Prefix.value}${file.name}`, remoteNodeId.value),
+        !s3.canWrite(bucket.value, `${s3Prefix.value}${file.webkitRelativePath || file.name}`, remoteNodeId.value),
       )
     ) {
       uploadRestrictionError.value = 'This session does not allow one or more selected upload paths.'
@@ -1372,7 +1372,7 @@ export function useDataManager() {
     if (!uploadCurrent(context)) return
     const checkOverwrite = context.bucket === bucket.value && context.prefix === s3Prefix.value
     for (const file of context.files) {
-      const key = `${context.prefix}${file.name}`
+      const key = `${context.prefix}${file.webkitRelativePath || file.name}`
       uploadQueue.enqueue([file], {
         bucket: context.bucket,
         prefix: context.prefix,

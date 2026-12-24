@@ -154,7 +154,8 @@ async function run(item: UploadQueueItem): Promise<void> {
       await handle.promise
     } catch (err) {
       const code = (err as { Code?: string; name?: string } | null)
-      if (!item.uploadId || (code?.Code ?? code?.name) !== 'NoSuchUpload') throw err
+      // A cancel drops the upload itself, so its part in flight finds it gone and nothing starts over.
+      if ((item.state as UploadItemState) === 'canceled' || !item.uploadId || (code?.Code ?? code?.name) !== 'NoSuchUpload') throw err
       if (item.completionSent || handle.completionSent()) {
         // A completion the node finished also ends the upload, so starting over could store it twice.
         gone = true

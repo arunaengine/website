@@ -26,7 +26,7 @@ const s3 = {
   endpointForNode: () => endpointUrl.value,
   endpoint: () => 'https://s3.example',
   canRead: () => true,
-  canWrite: () => true,
+  canWrite: vi.fn((..._args: unknown[]) => true),
   canWritePrefix: () => true,
   canDeletePrefix: () => true,
   listObjects: vi.fn(async () => ({ folders: [], objects: [{ key: 'results/alignment/genome-vs-k12.paf', name: 'genome-vs-k12.paf' }] })),
@@ -218,6 +218,18 @@ describe('an upload across a change of account', () => {
     enqueue.mockClear()
     await manager.requestUpload([file])
     expect(enqueue).toHaveBeenCalledWith([file], expect.objectContaining({ bucket: 'reef', groupId: 'g-a', key: 'reads.fastq' }))
+  })
+
+  it('keeps the folders of a dropped folder in the keys it checks and uploads', async () => {
+    const manager = await open()
+    getGroupUsage.mockResolvedValue(null)
+    enqueue.mockClear()
+    s3.canWrite.mockClear()
+    const paths = ['run/a/data.csv', 'run/b/data.csv']
+    await manager.requestUpload(paths.map((path) => ({ name: 'data.csv', size: 10, webkitRelativePath: path }) as File))
+
+    expect(enqueue.mock.calls.map(([, target]) => target.key)).toEqual(paths)
+    expect(s3.canWrite.mock.calls.map(([, key]) => key)).toEqual(expect.arrayContaining(paths))
   })
 
   it('uploads no file into a table bucket or a bucket of no known kind', async () => {

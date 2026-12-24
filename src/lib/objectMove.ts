@@ -107,6 +107,38 @@ export async function plannedCopies(
   return copies
 }
 
+/** Raised before any copy: the target already holds these files and folders. */
+export class TargetTaken extends Error {
+  constructor(public keys: string[]) {
+    super(`Already there: ${keys.map((key) => baseName(key)).join(', ')}.`)
+  }
+}
+
+/** The files and folders of the target that a source would replace or mix with. */
+async function takenKeys(
+  store: TransferStore,
+  sources: TransferSource[],
+  target: TransferTarget,
+  nodeId: string | null,
+  name: string | undefined,
+  check: () => void,
+): Promise<string[]> {
+  const taken: string[] = []
+  for (const source of sources) {
+    const key = `${target.prefix}${name?.trim() || baseName(source.key)}${source.folder ? '/' : ''}`
+    const found = source.folder
+      ? (await store.listObjectsRecursive(target.bucket, key, 1, nodeId, { markers: true })).objects.length > 0
+      : await store.headObject(target.bucket, key, nodeId).then(() => true, (err) => {
+          // Only a confirmed missing file is free; any other failure stops the transfer.
+          if (err?.$metadata?.httpStatusCode === 404) return false
+          throw err
+        })
+    check()
+    if (found) taken.push(key)
+  }
+  return taken
+}
+
 /**
  * Copies everything first; a move or rename then deletes exactly the copied revisions,
  * so a file that arrives or changes meanwhile stays. `onMoved` names each source fully moved.
@@ -122,6 +154,8 @@ export async function runTransfer(
   onMoved: (key: string) => void = () => undefined,
   // Throws once the session the transfer started in is gone; it runs after every await.
   check: () => void = () => undefined,
+  // The target keys the person agreed to replace; any other taken one raises TargetTaken.
+  replace: string[] = [],
 ): Promise<void> {
   const step = async <T>(work: Promise<T>): Promise<T> => {
     const result = await work
@@ -130,6 +164,14 @@ export async function runTransfer(
   }
   check()
   const copies = await step(plannedCopies(store, bucket, sources, target, nodeId, name, check))
+  if (target.bucket === bucket && copies.some((copy) => copy.from === copy.to)) throw new Error('This is already their folder.')
+  // Two files of one name, or a copy over a file that is still to be copied, would lose one of them.
+  const from = new Set(target.bucket === bucket ? copies.map((copy) => copy.from) : [])
+  if (copies.some((copy) => from.has(copy.to)) || new Set(copies.map((copy) => copy.to)).size < copies.length) {
+    throw new Error('A file would replace another file of the selection. Move or copy them one after the other.')
+  }
+  const taken = await takenKeys(store, sources, target, nodeId, name, check)
+  if (taken.some((key) => !replace.includes(key))) throw new TargetTaken(taken)
   const copied = new Map<string, { etag?: string; versionId?: string }>()
   for (const copy of copies) {
     // A move remembers the revision it copies; a newer one is never deleted.

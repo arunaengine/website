@@ -529,7 +529,7 @@ async function downloadSelected() {
   }
 }
 
-// The ticked rows as they were when the ZIP dialog opened; another bucket, node or session closes it.
+// The ticked rows as they were when a dialog opened; another bucket, node or session closes it.
 const archiveOpen = ref(false)
 const archiveFiles = ref<ObjectEntry[]>([])
 const archiveFolders = ref<FolderEntry[]>([])
@@ -538,6 +538,7 @@ let startedTimer: ReturnType<typeof setTimeout> | undefined
 watch([bucket, remoteNodeId, contextFingerprint], () => {
   archiveOpen.value = false
   zipStarted.value = false
+  transferOpen.value = false
 })
 onBeforeUnmount(() => clearTimeout(startedTimer))
 // No ZIP before the lock state is read, and an open dialog closes once the bucket is locked.

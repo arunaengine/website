@@ -8,7 +8,10 @@ function store(listed: string[] = [], truncated = false, markers: string[] = [])
   // The current ETag per key; a test changes one to overwrite the file.
   const revisions = new Map<string, string>()
   const fake: TransferStore = {
-    listObjectsRecursive: vi.fn(async () => ({ objects: listed.map((key) => ({ key })), truncated })),
+    listObjectsRecursive: vi.fn(async (_bucket: string, prefix: string) => ({
+      objects: listed.filter((key) => key.startsWith(prefix)).map((key) => ({ key })),
+      truncated,
+    })),
     copyObject: vi.fn(async (source, bucket, key) => {
       calls.push(`copy ${source.bucket}/${source.key} -> ${bucket}/${key}`)
     }),
@@ -16,7 +19,8 @@ function store(listed: string[] = [], truncated = false, markers: string[] = [])
       calls.push(`delete ${bucket}/${key}`)
     }),
     headObject: vi.fn(async (_bucket: string, key: string) => {
-      if (key.endsWith('/') && !markers.includes(key)) throw missing
+      // The files of these tests lie below raw/; every other key is free unless it is listed.
+      if (key.endsWith('/') ? !markers.includes(key) : !/^raw\/(?!r2\.)/.test(key) && !listed.includes(key)) throw missing
       return { etag: revisions.get(key) ?? 'v1' }
     }),
   }
@@ -126,6 +130,62 @@ describe('transfer run', () => {
     const rename = store()
     await runTransfer(rename.fake, 'rename', 'reef', [{ key: 'raw/reads.fastq', folder: false }], { bucket: 'reef', prefix: 'raw/' }, null, 'r2.fastq')
     expect(rename.calls).toEqual(['copy reef/raw/reads.fastq -> reef/raw/r2.fastq', 'delete reef/raw/reads.fastq'])
+  })
+
+  it('replaces an existing file only after the person agreed', async () => {
+    const { fake, calls } = store()
+    const rename = (replace?: string[]) =>
+      runTransfer(fake, 'rename', 'reef', [{ key: 'raw/a.txt', folder: false }], { bucket: 'reef', prefix: 'raw/' }, null, 'b.txt', undefined, undefined, replace)
+
+    await expect(rename()).rejects.toMatchObject({ keys: ['raw/b.txt'] })
+    await expect(rename(['raw/other.txt'])).rejects.toMatchObject({ keys: ['raw/b.txt'] })
+    expect(calls).toEqual([])
+
+    await rename(['raw/b.txt'])
+    expect(calls).toEqual(['copy reef/raw/a.txt -> reef/raw/b.txt', 'delete reef/raw/a.txt'])
+  })
+
+  it('mixes no folder into an existing one without a question', async () => {
+    const { fake, calls } = store(['raw/genomes/a.fa', 'old/genomes/z.fa'])
+
+    await expect(
+      runTransfer(fake, 'move', 'reef', [{ key: 'raw/genomes/', folder: true }], { bucket: 'reef', prefix: 'old/' }, null),
+    ).rejects.toMatchObject({ keys: ['old/genomes/'] })
+    expect(calls).toEqual([])
+  })
+
+  it('stops before any copy when the target cannot be read', async () => {
+    const { fake, calls } = store()
+    fake.headObject = vi.fn(async (_bucket: string, key: string) => {
+      if (key.startsWith('x/')) throw new Error('offline')
+      return { etag: 'v1' }
+    })
+
+    await expect(
+      runTransfer(fake, 'move', 'reef', [{ key: 'raw/a.txt', folder: false }], { bucket: 'reef', prefix: 'x/' }, null),
+    ).rejects.toThrow('offline')
+    expect(calls).toEqual([])
+  })
+
+  it('copies no file onto itself', async () => {
+    const { fake, calls } = store()
+
+    await expect(
+      runTransfer(fake, 'copy', 'reef', [{ key: 'raw/a.txt', folder: false }], { bucket: 'reef', prefix: 'raw/' }, null),
+    ).rejects.toThrow('This is already their folder.')
+    expect(calls).toEqual([])
+  })
+
+  it('stops before any copy that would replace another file of the selection', async () => {
+    const { fake, calls } = store(['raw/raw/reads.fastq', 'raw/reads.fastq'])
+    const sources = [
+      { key: 'raw/raw/', folder: true },
+      { key: 'raw/reads.fastq', folder: false },
+    ]
+    const agreed = ['raw/', 'reads.fastq']
+    const transfer = runTransfer(fake, 'move', 'reef', sources, { bucket: 'reef', prefix: '' }, null, undefined, undefined, undefined, agreed)
+    await expect(transfer).rejects.toThrow('another file of the selection')
+    expect(calls).toEqual([])
   })
 
   it('names only the sources a move took away', async () => {
