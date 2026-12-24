@@ -21,6 +21,9 @@ const { deviceClient, folders } = await vi.hoisted(async () => {
 })
 const actionLog = vi.fn()
 const setPaused = vi.fn()
+const runSync = vi.fn(async () => undefined)
+const sync = vi.fn(async () => undefined)
+const transfers = ref<DeviceApi.DeviceTransfer[]>([])
 
 vi.mock('@/composables/useDeviceStatus', () => ({ useDeviceStatus: () => ({ deviceClient }) }))
 vi.mock('@/composables/useSyncedFolders', () => ({ useSyncedFolders: () => ({ folders, actionLog }) }))
@@ -50,12 +53,12 @@ const ActivityCard = compileClientComponent(new URL('./ActivityCard.vue', import
       status: ref({ realmReachable: true, lastSyncMs: null }),
       state: ref('ready'),
       running: ref(false),
-      runSync: vi.fn(),
+      runSync,
       load: vi.fn(async () => undefined),
     }),
   },
   '@/composables/useDeviceTransfers': {
-    useDeviceTransfers: () => ({ all: ref([]), state: ref('ready'), error: ref(null), load: vi.fn(async () => undefined) }),
+    useDeviceTransfers: () => ({ all: transfers, state: ref('ready'), error: ref(null), load: vi.fn(async () => undefined) }),
   },
   '@/composables/useFolderDecisions': RealDecisions,
   '@/composables/useRealm': { useRealm: () => ({ realm: ref({ name: 'Test realm' }) }) },
@@ -66,7 +69,7 @@ const ActivityCard = compileClientComponent(new URL('./ActivityCard.vue', import
       listError: ref(null),
       ensureLoaded: vi.fn(async () => undefined),
       setPaused,
-      sync: vi.fn(),
+      sync,
     }),
   },
   '@/lib/activityGroups': ActivityGroups,
@@ -87,6 +90,20 @@ beforeEach(() => {
   setPaused.mockReset()
   folders.value = [DeviceApi.readFolder({ folder_id: 'f1', root: '/home/me/Runs' })]
   deviceClient.value = clientA
+})
+
+describe('the mounted Activity card', () => {
+  it('retries a failed file with the uploads that used up their tries, which a sweep leaves alone', async () => {
+    transfers.value = [DeviceApi.readTransfer({ folder_id: 'f1', path: 'runs/a.csv', state: 'failed' }, 'upload')]
+    actionLog.mockResolvedValue([])
+    const mounted = await mountApp(ActivityCard)
+    await vi.waitFor(() => expect(content(mounted.root)).toContain('Retry'))
+    await click(button(mounted.root, 'Retry'))
+    expect(sync).toHaveBeenCalledWith('f1')
+    expect(runSync).toHaveBeenCalledTimes(1)
+    transfers.value = []
+    mounted.app.unmount()
+  })
 })
 
 describe('the mounted Activity card when the device changes', () => {
