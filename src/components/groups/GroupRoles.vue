@@ -21,6 +21,7 @@ import { computed, ref } from 'vue'
 import { ChevronDown, Globe, IdCard, Info, Pencil, Plus, Trash2, Users } from '@lucide/vue'
 import { useAruna } from '@/composables/useAruna'
 import type { ApiRole, GroupDetailResponse } from '@/lib/api'
+import { isRunRole } from '@/lib/groupAdmin'
 import { errorMessage } from '@/lib/utils'
 
 const props = defineProps<{
@@ -76,7 +77,9 @@ function customRules(role: ApiRole): { path: string; label: string; level: strin
     })
 }
 
-const anyCustom = computed(() => props.group.roles.some((role) => customRules(role).length > 0))
+// The role of a workflow's or applet's own account changes with its approval, never here.
+const roles = computed(() => props.group.roles.filter((role) => !isRunRole(role)))
+const anyCustom = computed(() => roles.value.some((role) => customRules(role).length > 0))
 
 // The column shows the widest level the custom rules grant; the modal names each path.
 function customSummary(role: ApiRole): { level: string; count: number } {
@@ -92,7 +95,7 @@ const sortedRoles = computed(() => {
     const index = ['admin', 'user', 'viewer'].indexOf(role.name)
     return index === -1 ? 3 : index
   }
-  return [...props.group.roles].sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name))
+  return [...roles.value].sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name))
 })
 // More than ten roles show a page at a time.
 const rolePage = ref(1)
@@ -102,7 +105,7 @@ const shownRoles = computed(() => sortedRoles.value.slice((rolePage.value - 1) *
 
 const scopes = computed(() => {
   const labels = new Map<string, string[]>()
-  for (const role of props.group.roles) {
+  for (const role of roles.value) {
     for (const path of Object.keys(role.permissions)) {
       const label = scopeLabel(path)
       if (!label) continue

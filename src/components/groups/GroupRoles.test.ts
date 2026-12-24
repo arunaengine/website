@@ -2,6 +2,7 @@ import { defineComponent, h, ref } from 'vue'
 import * as VueRuntime from 'vue'
 import { describe, expect, it, vi } from 'vitest'
 import * as PermissionPaths from './permission-paths'
+import * as GroupAdmin from '@/lib/groupAdmin'
 import * as Utils from '@/lib/utils'
 import { button, click, compileClientComponent, content, element, flush, mountApp, moduleDefault, nodes } from '@/test/clientRender'
 
@@ -44,6 +45,7 @@ const roles = compileClientComponent(new URL('./GroupRoles.vue', import.meta.url
   './RoleBuilder.vue': moduleDefault(BuilderStub),
   './permission-paths': PermissionPaths,
   '@/composables/useAruna': { useAruna: () => ({ deleteGroupRole, saving: ref(false) }) },
+  '@/lib/groupAdmin': GroupAdmin,
   '@/lib/utils': Utils,
 })
 

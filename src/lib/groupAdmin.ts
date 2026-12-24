@@ -1,6 +1,6 @@
 // Mirrors the backend permission gates for a group. Public roles apply to every
 // principal, so they count too.
-import type { ApiRole, GroupDetailResponse } from '@/lib/api'
+import type { ApiRole, GroupDetailResponse, GroupMember } from '@/lib/api'
 import { permissionRegex } from '@/lib/permissionGlob'
 
 function grantsWrite(role: ApiRole, target: string): boolean {
@@ -11,6 +11,19 @@ function grantsWrite(role: ApiRole, target: string): boolean {
     const base = key.slice(0, -3)
     return target === base || target.startsWith(`${base}/`)
   })
+}
+
+/**
+ * The account an approved workflow or applet runs under: a member whose id is the id of its only
+ * role. The node makes and removes both, so neither is a person or a role to manage.
+ */
+export function isRunAccount(member: Pick<GroupMember, 'user_id' | 'roles'>): boolean {
+  return member.roles.length === 1 && member.user_id.startsWith(`${member.roles[0]!.role_id}@`)
+}
+
+/** The role of such an account. */
+export function isRunRole(role: Pick<ApiRole, 'role_id' | 'assigned_users'>): boolean {
+  return role.assigned_users?.length === 1 && role.assigned_users[0]!.startsWith(`${role.role_id}@`)
 }
 
 export function hasGroupWrite(

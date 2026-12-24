@@ -35,6 +35,8 @@ const props = defineProps<{
   groupId: string
   members: GroupMember[]
   roles: ApiRole[]
+  /** Accounts of workflows and applets, which are no people and are not listed. */
+  accounts?: number
   canManage: boolean
   /** The Add member dialog is open; the button stands with the section's heading. */
   adding?: boolean
@@ -330,6 +332,7 @@ watch(shownMembers, (members) => { if (canInspectUsers.value) for (const member 
     </table>
     <ListPager v-if="found.length > 10" v-model:page="page" v-model:page-size="pageSize" :total="found.length" class="border-t border-border-subtle" />
 
+    <p v-if="accounts" class="border-t border-border-subtle px-5 py-2.5 type-secondary" data-accounts>{{ accounts === 1 ? '1 approved workflow or applet runs' : `${accounts} approved workflows and applets run` }} under an account of its own</p>
     <div v-if="memberError" class="border-t border-border-subtle px-5 py-2 text-xs text-destructive">{{ memberError }}</div>
     <div v-if="revokeResult" class="border-t border-border-subtle px-5 py-2 text-xs text-muted-foreground" role="status">{{ revokeResult }}</div>
 

@@ -58,7 +58,7 @@ import { crateTypeOf } from '@/lib/crateType'
 import { useJoinRequests } from '@/composables/useJoinRequests'
 import { useRefresh } from '@/composables/useRefresh'
 import { usePortalFeatures } from '@/composables/usePortalFeatures'
-import { hasGroupWrite } from '@/lib/groupAdmin'
+import { hasGroupWrite, isRunAccount, isRunRole } from '@/lib/groupAdmin'
 import { writesInGroup } from '@/composables/useWorkflowCatalog'
 import { assessQuota, quotaCountedBytes, referencedBytes, storedLogicalBytes, QUOTA_STATE_BADGES } from '@/lib/quota'
 import { featureEnabled } from '@/lib/config'
@@ -127,6 +127,9 @@ const renameOpen = ref(false)
 
 const group = ref<GroupDetailResponse | null>(null)
 const members = ref<GroupMember[]>([])
+// Approved workflows and applets run under accounts of their own, which the node keeps as members.
+const people = computed(() => members.value.filter((member) => !isRunAccount(member)))
+const manageable = computed(() => (group.value?.roles ?? []).filter((role) => !isRunRole(role)))
 const membersHidden = ref(false)
 const loadError = ref<string | null>(null)
 const leaveError = ref<string | null>(null)
@@ -299,8 +302,8 @@ const approvals = useApprovals(() => ({ groupId: isMember.value ? props.groupId 
 
 const groupTabs = computed<Array<{ value: string; label: string; icon: Component; count?: number | null; waiting?: number }>>(() => [
   { value: 'stats', label: 'Overview', icon: LayoutDashboard },
-  { value: 'members', label: 'Members', icon: Users, count: membersHidden.value ? undefined : members.value.length },
-  { value: 'roles', label: 'Roles', icon: IdCard, count: group.value?.roles.length },
+  { value: 'members', label: 'Members', icon: Users, count: membersHidden.value ? undefined : people.value.length },
+  { value: 'roles', label: 'Roles', icon: IdCard, count: group.value ? manageable.value.length : undefined },
   ...(sourcesVisible.value ? [{ value: 'sources', label: 'Data sources', icon: Cable, count: shown('connectors') ? connectorCount.value : undefined }] : []),
   ...(canAdminStorage.value ? [{ value: 'storage', label: 'Storage', icon: HardDrive, count: backendCount.value }] : []),
   ...(policiesTabVisible.value ? [{ value: 'policies', label: 'Request policies', icon: Gavel }] : []),
@@ -593,7 +596,7 @@ async function leave() {
           <span v-if="canManage"><span class="max-sm:hidden">Your role </span><span class="sm:text-foreground">Admin</span></span>
           <span v-else-if="isMember"><span class="max-sm:hidden">Your role </span><span class="sm:text-foreground">{{ readRoles || 'Member' }}</span></span>
           <!-- The tab counts the members where the tabs stand. -->
-          <span v-if="!membersHidden" class="lg:hidden">{{ formatCount(members.length) }} {{ members.length === 1 ? 'member' : 'members' }}</span>
+          <span v-if="!membersHidden" class="lg:hidden">{{ formatCount(people.length) }} {{ people.length === 1 ? 'member' : 'members' }}</span>
           <!-- Below 1024 px one select stands in for the tabs, so what waits for a decision is named here. -->
           <button v-if="approvals.count.value" type="button" class="inline-flex h-[22px] items-center gap-1 rounded-full border border-status-warn-edge bg-status-warn-ground px-2 text-xs font-medium text-status-warn focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:hidden" @click="tab = 'approvals'"><ClipboardCheck class="size-3" aria-hidden="true" />{{ formatCount(approvals.count.value) }} to approve</button>
           <span class="inline-flex items-center gap-1.5 font-mono text-xs max-sm:hidden" :title="group.group_id"><span class="font-sans text-sm">Group ID</span> {{ truncateMiddle(group.group_id) }}<CopyButton :value="group.group_id" label="Copy group id" /></span>
@@ -851,7 +854,7 @@ async function leave() {
             <div class="surface overflow-hidden">
               <JoinRequestsInbox
                 :group-id="group.group_id"
-                :roles="group.roles"
+                :roles="manageable"
                 @changed="reload"
                 @count="joinRequestCount = $event"
                 @load-error="joinRequestError = $event"
@@ -867,8 +870,9 @@ async function leave() {
               <GroupMembers
                 v-model:adding="addingMember"
                 :group-id="group.group_id"
-                :members="members"
-                :roles="group.roles"
+                :members="people"
+                :accounts="members.length - people.length"
+                :roles="manageable"
                 :can-manage="canManage"
                 @changed="reload"
                 @revoked="tokensKey++"

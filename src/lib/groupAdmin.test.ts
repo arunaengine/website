@@ -1,5 +1,21 @@
 import { describe, expect, it } from 'vitest'
-import { ownRolesAllowWrite, ownRolesWrite, permissionRegex } from './groupAdmin'
+import { isRunAccount, isRunRole, ownRolesAllowWrite, ownRolesWrite, permissionRegex } from './groupAdmin'
+
+describe('accounts of workflows and applets', () => {
+  const id = '01MAJT80K1NXM1NRM30FPWY001'
+  it('are told from people by the id they share with their only role', () => {
+    expect(isRunAccount({ user_id: `${id}@realm`, roles: [{ role_id: id, name: 'automation Morning count' }] })).toBe(true)
+    expect(isRunAccount({ user_id: `${id}@realm`, roles: [{ role_id: 'r1', name: 'automation of the lab' }] })).toBe(false)
+    expect(isRunAccount({ user_id: `${id}@realm`, roles: [] })).toBe(false)
+    expect(isRunAccount({ user_id: `${id}@realm`, roles: [{ role_id: id, name: 'x' }, { role_id: 'r1', name: 'user' }] })).toBe(false)
+  })
+
+  it('bring a role that only they hold', () => {
+    expect(isRunRole({ role_id: id, assigned_users: [`${id}@realm`] })).toBe(true)
+    expect(isRunRole({ role_id: 'r1', assigned_users: [`${id}@realm`] })).toBe(false)
+    expect(isRunRole({ role_id: id, assigned_users: [] })).toBe(false)
+  })
+})
 
 describe('own role grants', () => {
   const role = (permissions: Record<string, string>) => ({ role_id: 'r', name: 'r', permissions })
