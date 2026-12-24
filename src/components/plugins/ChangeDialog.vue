@@ -42,7 +42,7 @@ let round = 0
 
 const name = computed(() => props.install.summary.title || props.install.plugin)
 const title = computed(() => (props.kind === 'settings' ? `Settings of ${name.value}` : props.kind === 'rights' ? `Rights of ${name.value}` : `Update ${name.value} to ${props.newest?.version ?? ''}`))
-const text = computed(() => (props.kind === 'settings' ? 'Saved as the same version with new settings.' : props.kind === 'rights' ? `The plugin account gets these rights in ${props.groupName}.` : 'It keeps the rights the new version still asks for and gets nothing new by itself.'))
+const text = computed(() => (props.kind === 'settings' ? 'Saved as the same version with new settings.' : props.kind === 'rights' ? `The plugin account gets these rights in ${props.groupName}. A right left empty is not granted.` : 'It keeps the rights the new version still asks for and gets nothing new by itself.'))
 const changes = computed(() => (preview.value ? summaryChanges(props.install.summary, preview.value) : []))
 const asksMore = computed(() => changes.value.some((group) => group.key === 'rights' && group.items.some((item) => item.kind === 'new')))
 
@@ -50,7 +50,7 @@ watch(() => props.open, (open) => {
   if (!open) return
   round++
   fields.value = props.kind === 'settings' ? Object.entries(props.install.settings ?? {}).map(([key, value]) => ({ name: key, text: String(value ?? ''), asText: typeof value === 'string' })) : []
-  parts.value = startParts(props.install.summary.permissions, props.group)
+  parts.value = startParts(props.install.summary.permissions, props.group, '')
   problem.value = ''
   bad.value = null
   unconfirmed.value = false
@@ -102,7 +102,7 @@ async function save() {
   problem.value = ''
   bad.value = null
   if (props.kind === 'rights') {
-    const local = partsProblem(parts.value)
+    const local = partsProblem(parts.value, true)
     if (local) {
       problem.value = local.text
       bad.value = local.permission
@@ -114,7 +114,7 @@ async function save() {
   try {
     const client = await pluginClient()
     if (props.kind === 'rights') {
-      await putGrants(props.install.id, partsGrants(parts.value, props.group), client)
+      await putGrants(props.install.id, partsGrants(parts.value, props.group), client, props.install.revision)
       if (epoch === sessionEpoch.value) emit('done', 'success', `Saved the rights of ${name.value}.`)
     } else if (props.kind === 'settings') {
       await putVersion(props.install.id, props.install.digest, values(), client)

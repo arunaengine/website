@@ -28,6 +28,7 @@ import * as EditorTools from '@/lib/assistant/editorTools'
 import { PROCESS_RUN_CRATE_PROFILE } from '@/lib/profiles/builtinProfiles'
 import * as Utils from '@/lib/utils'
 import * as GroupAdmin from '@/lib/groupAdmin'
+import { runTool } from '@/test/aiTool'
 
 const route = reactive<{ name: string; params: Record<string, string>; query: Record<string, string> }>({
   name: 'dataset-new',
@@ -1884,6 +1885,25 @@ describe('DatasetEditorView', () => {
         .toEqual({ error: 'Group and path fixed after saving' })
       expect(await bridge.setLocation({ visibility: 'public' }))
         .toMatchObject({ group_id: 'group-1', path: 'datasets/existing', visibility: 'public' })
+      mounted.app.unmount()
+    })
+
+    it('deletes nothing from a dataset imported while the question about another one waited', async () => {
+      const mounted = await mountApp(DatasetEditorView)
+      const bridge = lentBridge()
+      const authored = Editor.addEntity(bridge.draft(), { type: 'Person', id: '#author', name: 'Ada' }).draft
+      bridge.update(authored)
+      let answer = (_approved: boolean) => {}
+      const ask = () => new Promise<boolean>((resolve) => (answer = resolve))
+      const tools = EditorTools.editorTools(bridge, { enabled: () => false, guards: () => true, ask })
+      const pending = runTool(tools.delete_entity, { id: '#author' })
+
+      importDraft.value = Editor.addEntity(Editor.newDraft(), { type: 'Person', id: '#author', name: 'Grace' }).draft
+      await click(button(mounted.root, 'Import crate'))
+      answer(true)
+
+      expect(await pending).toHaveProperty('error')
+      expect(Editor.findEntity(bridge.draft(), '#author')).toBeDefined()
       mounted.app.unmount()
     })
   })

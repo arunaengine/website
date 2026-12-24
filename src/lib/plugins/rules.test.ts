@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { InstallSummary } from '@/lib/api/plugins'
-import { approvalGrants, belowGroup, byPlugin, compareVersions, fullPattern, narrowedGrants, pathProblem, settingValue, summaryChanges, waitsForApproval } from './rules'
+import { approvalGrants, belowGroup, byPlugin, compareVersions, fullPattern, narrowedGrants, partsGrants, partsProblem, pathProblem, settingValue, startParts, summaryChanges, waitsForApproval } from './rules'
 
 const GROUP = '/R1/g/G1'
 
@@ -38,6 +38,16 @@ describe('approval', () => {
     expect(approvalGrants(waiting)).toEqual({ read: [`${GROUP}/meta/**`] })
     expect(narrowedGrants(summary(), GROUP)).toEqual({})
     expect(narrowedGrants(waiting, GROUP)).toEqual({ read: [`${GROUP}/meta/**`] })
+  })
+
+  it('starts a change with the rights held now and keeps a right left empty not granted', () => {
+    const lines = [{ permission: 'read', required: true, granted: [`${GROUP}/meta/**`] }, { permission: 'write', required: false, granted: [] }]
+    const parts = startParts(lines, GROUP, '')
+    expect(parts).toEqual({ read: '/meta/**', write: '' })
+    expect(partsGrants(parts, GROUP)).toEqual({ read: [`${GROUP}/meta/**`], write: [] })
+    expect(partsProblem(parts, true)).toBeNull()
+    expect(startParts(lines, GROUP).write).toBe('/**')
+    expect(partsProblem(parts)?.permission).toBe('write')
   })
 
   it('names what changes between two summaries', () => {

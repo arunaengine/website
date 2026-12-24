@@ -74,6 +74,8 @@ export interface DatasetLocation {
 export interface EditorBridge {
   draft: () => CrateDraft
   update: (next: CrateDraft) => void
+  /** How often a load or an import put another draft in place of this one; edits do not count. */
+  replaced: () => number
   /** What the system prompt says about the open draft. */
   summary: () => DraftContext
   profiles: () => ProfileChoice[]
@@ -370,12 +372,18 @@ export function editorTools(bridge: EditorBridge, gate: ApprovalGate): ToolSet {
       inputSchema: schema<{ id: string }>({ id: STRING }, ['id']),
       execute: async ({ id }, { toolCallId }) => {
         const draft = bridge.draft()
+        const replaced = bridge.replaced()
         if (!findEntity(draft, id)) return NO_ENTITY(id)
         if (gate.guards()) {
           const approved = await gate.ask({ id: toolCallId, name: 'delete_entity', input: { id } }, true)
           if (!approved) return denied()
         }
-        const result = removeEntity(draft, id)
+        // The draft may have changed, or be another dataset's, since the question was asked.
+        const now = bridge.draft()
+        if (now.documentId !== draft.documentId || bridge.replaced() !== replaced || !findEntity(now, id)) {
+          return { error: `${quoted(id)} was not deleted: the draft was replaced or no longer has it.` }
+        }
+        const result = removeEntity(now, id)
         bridge.update(result.draft)
         seen.delete(id)
         return { deleted: id, references_removed: result.removed }

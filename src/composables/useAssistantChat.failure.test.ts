@@ -9,6 +9,7 @@ interface TurnCall {
   messages: ModelMessage[]
   tools: ToolSet
   model: unknown
+  abortSignal?: AbortSignal
 }
 
 // One scripted turn: it gets the options runTurn got and answers like runTurn.
@@ -236,6 +237,81 @@ describe('the earlier thinking of a Claude model', () => {
       { role: 'assistant', content: [{ type: 'text', text: 'one bucket' }] },
       { role: 'user', content: 'and here' },
     ])
+  })
+})
+
+describe('a watcher turn that already changed something', () => {
+  /** A chat in Auto whose watched job ended; the answer ran its `tools`, a write by default, and is under way. */
+  async function heldUpdate(tools: Script = async (options) => ({ messages: await write(options, 'c1', 'b.txt') })) {
+    const chat = useAssistantChat()
+    chat.newChat()
+    chat.setAccessMode('auto')
+    jobs.state = 'running'
+    state.scripts.push(async (options) => {
+      const watch = options.tools.watch_progress.execute as (input: unknown, extra: unknown) => Promise<unknown>
+      await watch({ kind: 'job', id: '02JOB', label: 'read counts' }, { toolCallId: 't-1', messages: [] })
+      return { messages: [{ role: 'assistant', content: 'watching' }] }
+    }, async (options) => {
+      const ran = await tools(options)
+      await new Promise((resolve) => options.abortSignal?.addEventListener('abort', resolve))
+      return { ...ran, error: 'The operation was aborted.' }
+    })
+    await chat.send('write b.txt once the job is done', { route: '/' })
+    jobs.state = 'succeeded'
+    await vi.advanceTimersByTimeAsync(WATCH_FIRST_DELAY_MS * 3)
+    expect(state.calls).toHaveLength(2)
+    return chat
+  }
+
+  beforeEach(() => {
+    vi.useFakeTimers()
+    return () => vi.useRealTimers()
+  })
+
+  it('ends when the person writes, and the next turn knows what it did', async () => {
+    const chat = await heldUpdate()
+
+    await chat.send('what else is queued?', { route: '/' })
+    await vi.advanceTimersByTimeAsync(WATCH_FIRST_DELAY_MS * 3)
+
+    expect(toolResults(state.calls[2].messages)).toEqual(['c1:{"type":"json","value":{"written":"b.txt"}}'])
+    // The update is not asked again, which could write the file a second time.
+    expect(state.calls).toHaveLength(3)
+    expect(chat.messages.value.at(-3)).toMatchObject({ stopped: true, calls: [{ id: 'c1', state: 'done' }] })
+  })
+
+  it('ends with a new chat and stays in the memory of its own', async () => {
+    const chat = await heldUpdate()
+    const watched = chat.activeChatId.value
+
+    chat.newChat()
+    await vi.advanceTimersByTimeAsync(WATCH_FIRST_DELAY_MS * 3)
+    expect(state.calls).toHaveLength(2)
+    // A reload reads the chat the browser kept.
+    const kept = createAssistantChatStore(scope).load().chats.find((entry) => entry.id === watched)
+    expect(toolResults(kept?.history ?? [])).toEqual(['c1:{"type":"json","value":{"written":"b.txt"}}'])
+
+    chat.selectChat(watched)
+    await chat.send('go on', { route: '/' })
+    expect(toolResults(state.calls[2].messages)).toEqual(['c1:{"type":"json","value":{"written":"b.txt"}}'])
+  })
+
+  it.each([
+    ['is asked again when it only asked and looked', undefined, 4],
+    ['ends when a query stored its answer', { bucket: 'runs' }, 3],
+  ])('%s', async (_, output, calls) => {
+    const chat = await heldUpdate(async (options) => {
+      for (const [id, name] of [['c1', 'ask_question'], ['c2', 'query_sql']]) {
+        options.onToolCall({ id, name, input: { output } } as never)
+        options.onToolResult({ id, output: {} } as never)
+      }
+      return { messages: [] }
+    })
+
+    await chat.send('what else is queued?', { route: '/' })
+    await vi.advanceTimersByTimeAsync(WATCH_FIRST_DELAY_MS * 3)
+
+    expect(state.calls).toHaveLength(calls)
   })
 })
 

@@ -64,6 +64,7 @@ function harness(approve = true, guards = true, profiles = [choice('p-1', 'Works
     update: (next) => {
       draft = next
     },
+    replaced: () => 0,
     summary: () => ({
       profileId: 'p-1',
       rootName: '',
@@ -91,7 +92,7 @@ function harness(approve = true, guards = true, profiles = [choice('p-1', 'Works
   const declareRules = (next: ProfileExpectation | null) => {
     expectation = next
   }
-  return { tools: editorTools(bridge, gate), current: () => draft, applyProfile, readProfile, setLocation, advisory, declareRules, validate, ask }
+  return { tools: editorTools(bridge, gate), current: () => draft, replace: bridge.update, applyProfile, readProfile, setLocation, advisory, declareRules, validate, ask }
 }
 
 let scene: ReturnType<typeof harness>
@@ -266,6 +267,47 @@ describe('delete_entity', () => {
 
     expect(output).toEqual({ error: DENIAL_MESSAGE })
     expect(aborted.current().entities.some((entity) => entity.id === '#alice')).toBe(true)
+  })
+
+  /** A scene with a second person, whose questions wait until `answers` are called. */
+  function waiting() {
+    const held = harness()
+    held.replace(addEntity(held.current(), { type: 'Person', id: '#bob', name: 'Bob' }).draft)
+    const answers: Array<(approved: boolean) => void> = []
+    held.ask.mockImplementation(() => new Promise<boolean>((resolve) => answers.push(resolve)))
+    return { ...held, answers, ids: () => held.current().entities.map((entity) => entity.id) }
+  }
+
+  it('removes every item of one step, each from the draft as it is after its approval', async () => {
+    const held = waiting()
+    const deletes = Promise.all(['#alice', '#bob'].map((id) => runTool(held.tools.delete_entity, { id }, id)))
+    held.answers.forEach((answer) => answer(true))
+
+    expect(await deletes).toMatchObject([{ deleted: '#alice' }, { deleted: '#bob' }])
+    expect(held.ids()).not.toContain('#alice')
+    expect(held.ids()).not.toContain('#bob')
+  })
+
+  it('keeps what the person changed while the question waited', async () => {
+    const held = waiting()
+    const pending = runTool(held.tools.delete_entity, { id: '#alice' })
+    held.replace(addValue(held.current(), rootId(held.current()), 'description', { kind: 'text', value: 'New words' }))
+    held.answers[0]!(true)
+
+    expect(await pending).toMatchObject({ deleted: '#alice' })
+    expect(held.current().entities[0]?.properties.description?.map((entry) => entry.value)).toContain('New words')
+    expect(held.ids()).not.toContain('#alice')
+  })
+
+  it('touches no other dataset opened while the question waited', async () => {
+    const held = waiting()
+    const pending = runTool(held.tools.delete_entity, { id: '#alice' })
+    const other = { ...seedDraft(), documentId: DOC_ID }
+    held.replace(other)
+    held.answers[0]!(true)
+
+    expect(await pending).toMatchObject({ error: expect.stringContaining('#alice') })
+    expect(held.current()).toBe(other)
   })
 })
 

@@ -37,12 +37,18 @@ vi.mock('./useAssistantProviders', () => ({
 }))
 
 vi.mock('@/lib/assistant/chat', () => ({
-  // Answers every prompt with "<prompt> answered", in the transcript and the history.
-  runTurn: async (options: { messages: Array<{ content: unknown }>; onText: (delta: string) => void }) => {
+  // Answers every prompt with "<prompt> answered", in the transcript and the history; "write" runs a tool first.
+  runTurn: async (options: { messages: Array<{ content: unknown }>; onText: (delta: string) => void; onToolCall: (call: object) => void }) => {
     const answer = `${String(options.messages.at(-1)?.content)} answered`
+    const call = { toolCallId: 'c1', toolName: 'write_object' }
+    const ran = answer.startsWith('write') ? [
+      { role: 'assistant', content: [{ type: 'tool-call', ...call, input: {} }] },
+      { role: 'tool', content: [{ type: 'tool-result', ...call, output: { type: 'text', value: 'written' } }] },
+    ] : []
+    if (ran.length) options.onToolCall({ id: call.toolCallId, name: call.toolName, input: {} })
     options.onText(answer)
     if (node.answerGate) await node.answerGate
-    return { messages: [{ role: 'assistant', content: answer }], error: null }
+    return { messages: [...ran, { role: 'assistant', content: answer }], error: null }
   },
 }))
 vi.mock('@/lib/assistant/models', () => ({ buildModel: () => ({ id: 'm-1' }) }))
@@ -334,6 +340,37 @@ describe('pushing', () => {
     expect(nodeTexts(id)).toEqual(['stopped question', 'stopped question answered'])
     const stopped = decodeTurn(node.chats.get(id)?.turns.get(0) ?? '')
     expect(stopped?.messages.at(-1)).toMatchObject({ error: 'You stopped this answer.', stopped: true })
+  })
+
+  it('writes what ran in a stopped answer with its own turn, also while the next answer is under way', async () => {
+    await login()
+    const id: string = chat.activeChatId.value
+    let release = () => {}
+    const hold = () => (node.answerGate = new Promise<void>((resolve) => (release = resolve)))
+    await chat.send('first question', { route: '/' })
+    await settle()
+    hold()
+    const stopped = chat.send('write it', { route: '/' })
+    await settle(0)
+    chat.stopAnswer()
+    release()
+    await stopped
+
+    hold()
+    // Its call has the same id as the one of the stopped answer, as some providers count them anew.
+    const next = chat.send('write again', { route: '/' })
+    await settle()
+    node.answerGate = null
+    release()
+    await next
+    await settle()
+
+    const turns = [0, 1, 2].map((seq) => decodeTurn(node.chats.get(id)?.turns.get(seq) ?? '')?.history ?? [])
+    expect(turns.map((history) => history.map((message) => message.role))).toEqual([
+      ['user', 'assistant'],
+      ['user', 'assistant', 'tool', 'assistant'],
+      ['user', 'assistant', 'tool', 'assistant'],
+    ])
   })
 
   it('writes its own next turn at the next seq after another tab rewrote the chat', async () => {
