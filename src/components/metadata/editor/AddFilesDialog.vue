@@ -512,7 +512,7 @@ function addUrl() {
         <Notice v-if="missingBucket">
           The storage location bucket {{ missingBucket }} is not on any node you may read. Choose a bucket to upload to.
         </Notice>
-        <UploadTab v-if="bucket" @add="(files) => track(upload(files))" />
+        <UploadTab v-if="bucket" @add="(files) => track(upload(files))" @collecting="track" />
         <p v-else-if="!missingBucket" class="text-xs text-muted-foreground">Choose a bucket to upload to.</p>
         <ul v-if="uploads.length" class="divide-y divide-border-subtle rounded-md border border-border">
           <li v-for="item in uploads" :key="item.id" class="space-y-1 px-3 py-2">

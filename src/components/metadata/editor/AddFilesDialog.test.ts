@@ -100,6 +100,22 @@ const UploadStub = defineComponent({
   }, 'Pick files'),
 })
 
+// The real tab beside the stub's shortcut. The test says when a dropped folder has been walked.
+let walked: (files: unknown[]) => void = () => {}
+const UploadTab = compileClientComponent(new URL('../../data/add/UploadTab.vue', import.meta.url), {
+  vue: VueRuntime,
+  '@lucide/vue': new Proxy({}, { get: () => EmptyStub }),
+  '@/components/ui/IconTile.vue': moduleDefault(EmptyStub),
+  '@/components/ui/Button.vue': moduleDefault(ButtonStub),
+  '@/components/ui/DropdownMenu.vue': moduleDefault(EmptyStub),
+  '@/components/ui/DropdownMenuContent.vue': moduleDefault(EmptyStub),
+  '@/components/ui/DropdownMenuItem.vue': moduleDefault(EmptyStub),
+  '@/components/ui/DropdownMenuTrigger.vue': moduleDefault(EmptyStub),
+  '@/lib/connectivity': { OFFLINE_WRITE_HINT: 'offline', useConnectivity: () => ({ writesDisabled: ref(false) }) },
+  '@/lib/upload/dropEntries': { collectDropFiles: () => new Promise((resolve) => (walked = resolve)) },
+  '@/lib/upload/pickers': { pickersSupported: () => false },
+})
+
 // The source select as one button per option; other selects render nothing.
 const SelectStub = defineComponent({
   props: { options: { type: Array, default: () => [] } },
@@ -130,7 +146,7 @@ const AddFilesDialog = compileClientComponent(new URL('./AddFilesDialog.vue', im
   '@/components/ui/Spinner.vue': moduleDefault(EmptyStub),
   '@/components/ui/Select.vue': moduleDefault(SelectStub),
   '@/components/data/ObjectBrowserPanel.vue': moduleDefault(BrowserStub),
-  '@/components/data/add/UploadTab.vue': moduleDefault(UploadStub),
+  '@/components/data/add/UploadTab.vue': moduleDefault(defineComponent((_, { attrs }) => () => [h(UploadStub, attrs), h(UploadTab, attrs)])),
   '@/components/data/add/DatabasesTab.vue': moduleDefault(defineComponent({
     emits: ['choose'],
     setup: (_, { emit }) => () => h('button', { onClick: () => emit('choose', 'reads', 'node-2', 'group-9') }, 'Choose a database'),
@@ -616,6 +632,22 @@ describe('AddFilesDialog', () => {
     items.value = items.value.map((item) => ({ ...item, state: 'done' }))
     await vi.waitFor(() => expect(updates).toHaveLength(1))
     expect(mounted.open.value).toBe(true)
+    mounted.app.unmount()
+  })
+
+  it('asks before it closes while a dropped folder is still walked', async () => {
+    const mounted = await mountHosted([])
+    await source(mounted.root, 'Upload to a bucket')
+    await flush()
+    const zone = element(mounted.root, (node) => typeof node.props.onDrop === 'function')
+    ;(zone.props.onDrop as (event: unknown) => void)({ preventDefault: () => {} })
+    await flush()
+
+    await click(button(mounted.root, 'Done'))
+    expect(mounted.open.value).toBe(true)
+    expect(content(mounted.root)).toContain('Close anyway')
+    walked([{ name: 'two.json', size: 64 }])
+    await vi.waitFor(() => expect(enqueue).toHaveBeenCalledTimes(1))
     mounted.app.unmount()
   })
 
