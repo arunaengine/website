@@ -88,4 +88,19 @@ describe('group tokens', () => {
     expect(mounted.errors).toEqual([])
     mounted.app.unmount()
   })
+
+  it('offers no revoke button on an active service account token', async () => {
+    listGroupTokens.mockResolvedValueOnce({
+      tokens: [
+        ...TOKENS,
+        { kind: 'session', id: 'S2', owner: 'svc', created_at: '2026-04-09T12:00:00Z', expires_at: '2027-04-09T12:00:00Z', last_used_at: null, status: 'active' },
+      ],
+    })
+    const mounted = await mountApp(GroupTokens, { props: { groupId: 'g1' } })
+    await flush()
+    const row = element(mounted.root, (node) => node.tag === 'tr' && content(node).includes('S2'))
+    expect(nodes(row).some((node) => node.tag === 'button' && content(node).includes('Revoke'))).toBe(false)
+    expect(nodes(mounted.root).filter((node) => node.tag === 'button' && content(node).includes('Revoke'))).toHaveLength(1)
+    mounted.app.unmount()
+  })
 })

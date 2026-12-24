@@ -122,7 +122,7 @@ function statusLabel(token: GroupToken): string {
           <td class="whitespace-nowrap tabular-nums text-muted-foreground max-sm:hidden">{{ when(token.last_used_at) }}</td>
           <td class="whitespace-nowrap tabular-nums text-muted-foreground max-sm:hidden" :title="when(token.expires_at)">{{ token.expires_at ? relativeTime(token.expires_at) : 'Unknown' }}</td>
           <td class="px-5! text-right">
-            <Button v-if="token.status === 'active'" variant="outline" size="sm" :disabled="busy" @click="target = token; revokeError = null">Revoke</Button>
+            <Button v-if="token.status === 'active' && token.kind !== 'session'" variant="outline" size="sm" :disabled="busy" @click="target = token; revokeError = null">Revoke</Button>
           </td>
         </tr>
       </tbody>
