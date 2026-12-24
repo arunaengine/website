@@ -30,7 +30,7 @@ import { featureEnabled } from '@/lib/config'
 const props = withDefaults(defineProps<{ variant?: 'portal' | 'desktop' }>(), { variant: 'portal' })
 
 const { realm } = useRealm()
-const { currentUser, authError, isRealmAdmin, loading } = useAruna()
+const { currentUser, authError, isRealmAdmin, loading, refresh } = useAruna()
 const { hasSession, requestSignIn, signOut, stage, authPending } = useAuth()
 const { isDark, toggleTheme } = useTheme()
 const { label: nodeLabel, state: nodeState, start: watchNode, stop: unwatchNode } = useDeviceStatus()
@@ -51,7 +51,7 @@ const { writable } = useWorkflowGroups()
 // A user of another realm shows that home realm next to the name.
 const homeRealm = computed(() => (currentUser.value ? homeRealmLabel(currentUser.value.id, realm.value.id) : null))
 
-// A token is stored but the API rejected it (expired/revoked session).
+// A token is stored, and the account read failed without refusing it.
 const sessionBroken = computed(() => hasSession.value && !currentUser.value && Boolean(authError.value))
 const signingIn = computed(() => stage.value === 'redirecting')
 
@@ -207,13 +207,13 @@ async function handleSignOut() {
           variant="outline"
           size="sm"
           class="h-9 border-mark-warn text-status-warn"
-          aria-label="Session expired, sign in again"
+          aria-label="Account could not be read, retry"
           :title="authError ?? undefined"
-          :disabled="signingIn"
-          @click="onSignIn"
+          :disabled="loading"
+          @click="refresh"
         >
           <RefreshCw class="h-3.5 w-3.5" />
-          <span class="hidden min-[480px]:inline">Session expired - sign in again</span>
+          <span class="hidden min-[480px]:inline">Account could not be read - retry</span>
         </Button>
         <Button
           v-else

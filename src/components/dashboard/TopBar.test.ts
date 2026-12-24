@@ -11,6 +11,8 @@ const push = vi.fn()
 let currentRoute: Record<string, unknown> = { fullPath: '/app' }
 const signOut = vi.fn(async () => undefined)
 const currentUser = ref<Record<string, unknown> | null>({ id: 'u1', name: 'Test User', email: 'me@example.org' })
+const authError = ref<string | null>(null)
+const refresh = vi.fn()
 const nodeLabel = ref('online')
 const nodeState = ref('running')
 const watchNode = vi.fn()
@@ -62,7 +64,7 @@ const TopBar = compileClientComponent(new URL('./TopBar.vue', import.meta.url), 
   '@/composables/useTheme': { useTheme: () => ({ isDark: ref(false), toggleTheme: vi.fn() }) },
   '@/composables/useWorkflowCatalog': { useWorkflowGroups: () => ({ writable: writableGroups }) },
   '@/composables/useAruna': {
-    useAruna: () => ({ currentUser, authError: ref(null), loading: ref(false) }),
+    useAruna: () => ({ currentUser, authError, loading: ref(false), refresh }),
   },
   '@/composables/useAuth': {
     useAuth: () => ({
@@ -94,6 +96,8 @@ beforeEach(() => {
   signOut.mockClear()
   watchNode.mockClear()
   currentUser.value = { id: 'u1', name: 'Test User', email: 'me@example.org' }
+  authError.value = null
+  refresh.mockClear()
   assistantAvailable.value = false
   assistantWarning.value = ''
   openAssistant.mockClear()
@@ -199,6 +203,19 @@ describe('portal chrome', () => {
 
     expect(signOut).toHaveBeenCalled()
     expect(push).toHaveBeenCalledWith({ name: 'landing' })
+    mounted.app.unmount()
+  })
+
+  it('offers to retry the account read instead of saying the session expired', async () => {
+    currentUser.value = null
+    authError.value = 'Request timed out.'
+    const mounted = await mountApp(TopBar)
+    const text = content(mounted.root)
+
+    expect(text).not.toContain('Session expired')
+    expect(text).toContain('Account could not be read')
+    await click(button(mounted.root, 'Account could not be read'))
+    expect(refresh).toHaveBeenCalledOnce()
     mounted.app.unmount()
   })
 })
