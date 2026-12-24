@@ -9,6 +9,7 @@ export {
   PROPERTY_RULE_TEMPLATES,
   propertyName,
   slugify,
+  splitOptions,
   toText,
   trimmed,
   VALUE_KIND_OPTIONS,

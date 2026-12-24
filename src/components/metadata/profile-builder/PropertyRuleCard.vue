@@ -29,6 +29,7 @@ import {
   VALUE_KIND_OPTIONS,
   hasPreservedUrlOptions,
   propertyName,
+  splitOptions,
   trimmed,
   type DraftEntityRule,
   type DraftPropertyRule,
@@ -102,11 +103,7 @@ const valueNameError = computed(() => {
 // always-visible Allowed values input so the fix is never hidden.
 const enumOptionsError = computed(() => {
   if (property.value.kind !== 'enum') return ''
-  const options = String(property.value.enumOptions ?? '')
-    .split(',')
-    .map((entry) => entry.trim())
-    .filter(Boolean)
-  return options.length ? '' : 'Add at least one allowed value, comma-separated, e.g. LC-MS, MALDI-TOF.'
+  return splitOptions(property.value.enumOptions).length ? '' : 'Add at least one allowed value, comma-separated, e.g. LC-MS, MALDI-TOF.'
 })
 
 // Imported Describo/Crate-O SelectObject rules are preserved verbatim and not

@@ -193,10 +193,14 @@ export function propertyName(value: string): string {
   return camel ? camel.charAt(0).toLowerCase() + camel.slice(1) : ''
 }
 
+// The allowed values as one text: a value that commas or trimming would change stands in double quotes.
+export function joinOptions(options: unknown[]): string {
+  return options.map(toText).map((option) => (/^[\s"]|,|\s$/.test(option) ? `"${option.replaceAll('"', '""')}"` : option)).join(', ')
+}
+
 export function splitOptions(value: unknown): string[] {
-  return toText(value)
-    .split(',')
-    .map((option) => option.trim())
+  return [...toText(value).matchAll(/\s*(?:"((?:[^"]|"")*)"\s*|([^,]*))(?:,|$)/g)]
+    .map(([, quoted, plain]) => quoted?.replaceAll('""', '"') ?? plain.trim())
     .filter(Boolean)
 }
 
