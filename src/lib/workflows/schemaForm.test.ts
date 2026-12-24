@@ -161,9 +161,14 @@ describe('values and pointers', () => {
     expect(values.sample.reads).toEqual(['a.fq', 'b.fq'])
   })
 
-  it('takes a group away with its last value, but never a record of a list', () => {
-    expect(setValue({ threads: 4, advanced: { memory: 8 } }, '/advanced/memory', undefined)).toEqual({ threads: 4 })
-    expect(setValue({ samples: [{ name: 'a' }] }, '/samples/0/name', undefined)).toEqual({ samples: [{}] })
+  it('takes an optional group away with its last value, but never a required one or a record of a list', () => {
+    const group = { type: 'object', properties: { memory: { type: 'integer' } } }
+    const properties = { advanced: group, limits: group, samples: { type: 'array', items: group } }
+    const values = { advanced: { memory: 8 }, limits: { memory: 8 }, samples: [{ memory: 8 }] }
+    const form = buildForm({ type: 'object', required: ['limits'], properties }, values)
+    expect(setValue(values, '/advanced/memory', undefined, form)).toEqual({ limits: { memory: 8 }, samples: [{ memory: 8 }] })
+    expect(setValue(values, '/limits/memory', undefined, form)).toEqual({ ...values, limits: {} })
+    expect(setValue(values, '/samples/0/memory', undefined, form)).toEqual({ ...values, samples: [{}] })
   })
 
   it('keeps a text that is no whole number for the check to refuse', () => {

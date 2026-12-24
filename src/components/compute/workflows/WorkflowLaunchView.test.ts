@@ -499,6 +499,21 @@ describe('the lists and optional groups of a form', () => {
     expect(launch.missing.value).toEqual([])
     scope.stop()
   })
+
+  it('keeps a required group whose last value is cleared, since it may be empty', async () => {
+    vi.mocked(Api.getWorkflowSchema).mockResolvedValue({
+      type: 'object',
+      required: ['advanced'],
+      properties: { advanced: { type: 'object', properties: { memory: { type: 'integer' } } } },
+    })
+    const { launch, scope } = mountLaunch()
+    await settle()
+    launch.setField('/advanced/memory', 8)
+    launch.setField('/advanced/memory', undefined)
+    expect(launch.missing.value).toEqual([])
+    expect(launch.request.value?.values).toEqual({ advanced: {} })
+    scope.stop()
+  })
 })
 
 describe('the values and pinned inputs of a start agree', () => {

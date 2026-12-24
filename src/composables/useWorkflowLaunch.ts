@@ -576,7 +576,7 @@ export function useWorkflowLaunch(options: LaunchOptions) {
         return [[row > removed ? key.replace(`${list}/${row}`, `${list}/${row - 1}`) : key, pins]]
       }))
     }
-    values.value = setValue(values.value, pointer, value) as Record<string, unknown>
+    values.value = setValue(values.value, pointer, value, form.value) as Record<string, unknown>
   }
 
   /** Binds a path field to exact object versions; the value is their s3:// address. */
