@@ -66,7 +66,7 @@ import { stageId, toolEnds } from '@/lib/automations/flow'
 import { GAPS, type Direction } from '@/lib/workflows/graphLayout'
 import { askedInputs, askedKeys, askInput, eventKeys, openInputs } from '@/lib/automations/bindings'
 import { pickDefaultBucket } from '@/lib/workspaces'
-import { NEW_WORKFLOW, newStage, planProblems, specFrom, type OwnRun, type Plan, type Problem } from '@/lib/automations/plan'
+import { needsAutomation, NEW_WORKFLOW, newStage, planProblems, specFrom, type OwnRun, type Plan, type Problem } from '@/lib/automations/plan'
 import { featureText, refusalText } from '@/lib/automations/refusals'
 import { STUDIO_PAGE } from '@/lib/assistant/prompt'
 import type { Access, Features } from '@/lib/automations/rights'
@@ -329,7 +329,7 @@ const prompts = computed(() => {
   const ownRun = { name: own.name, needs: [], when: own.when, kind: 'run' as const, workflow_id: '', version: 0, values_json: own.values_json }
   return startFields({ triggers: plan.value.triggers, stages: [...(studio.hasTools.value ? [ownRun] : []), ...plan.value.stages] })
 })
-const firstBucket = computed(() => pickDefaultBucket(choices.bucketNames.value))
+const firstBucket = computed(() => pickDefaultBucket(choices.hostBuckets.value))
 // A saved bucket past the first page is looked up by name, so its folder's path names its node.
 const planBuckets = computed(() => [...new Set([
   plan.value.own.output_bucket,
@@ -557,6 +557,18 @@ const stageGaps = computed<Problem[]>(() => (outerEditable.value ? runStages.val
     ? [{ severity: 'error' as const, message: `${stage.name}: the required input${missing.length === 1 ? '' : 's'} ${missing.map((field) => field.name).join(', ')} ${missing.length === 1 ? 'is' : 'are'} not set. Set ${missing.length === 1 ? 'it' : 'them'} in the step, or ask when started.` }]
     : []
 }))
+// Results on a node other than the one that runs the workflow fail each start, so they block a save too.
+const resultGaps = computed<Problem[]>(() => {
+  if (!needsAutomation(plan.value)) return []
+  const own = plan.value.own
+  const runs = [...(studio.hasTools.value ? [{ name: 'Its tools', bucket: own.output_bucket }] : []), ...plan.value.stages.flatMap((stage) => (stage.kind === 'run' ? [{ name: stage.name, bucket: stage.output_bucket ?? '' }] : []))]
+  return runs.flatMap(({ name, bucket }) => {
+    const node = bucket ? choices.nodeOf(bucket) : null
+    return node && choices.host.value && node !== choices.host.value
+      ? [{ severity: 'error' as const, message: `${name}: the results bucket ${bucket} is on another node. Choose one on the node that keeps this workflow.` }]
+      : []
+  })
+})
 /** Asks a step's input when started, under a trigger key; a Manual trigger is added when none exists. */
 function askStageInput(stage: string, input: string, key?: string) {
   const taken = [...prompts.value.map((prompt) => prompt.key), ...studio.model.value.inputs.map((entry) => entry.name)]
@@ -626,7 +638,7 @@ function jumpTo(entry: StudioDiagnostic) {
 
 const saveNote = ref<string | null>(null)
 const nameOpen = ref(false)
-const planChecks = computed(() => (showOuter.value ? [...planProblems(plan.value, studio.hasTools.value), ...stageGaps.value] : []))
+const planChecks = computed(() => (showOuter.value ? [...planProblems(plan.value, studio.hasTools.value), ...stageGaps.value, ...resultGaps.value] : []))
 const featureOff = computed(() => automationsFeature.value === 'off')
 const blocked = computed(() => (studio.startsItself.value && featureOff.value) || planChecks.value.some((problem) => problem.severity === 'error') || studio.unwiredOutputs.value.length > 0)
 // Why Save version is off while there are changes to save; a failed save itself never turns it off.
@@ -1147,6 +1159,7 @@ const runTarget = computed(() => {
       :editable="outerEditable"
       :group-id="groupId"
       :node-of="choices.nodeOf"
+      :host="choices.host.value"
       @bucket="choices.remember"
       :workflows="workflowChoices"
       :own-inputs="studio.model.value.inputs"

@@ -7,6 +7,7 @@ import Select from '@/components/ui/Select.vue'
 import BucketField from '@/components/compute/workflows/BucketField.vue'
 import Textarea from '@/components/ui/Textarea.vue'
 import { nodeClientReady, sessionEpoch } from '@/composables/aruna/state'
+import type { BucketSearchHit } from '@/lib/api'
 import type { AutomationStage, StageWhen } from '@/lib/api/automations'
 import { getWorkflowSchema } from '@/lib/api/workflows'
 import { eventKeys, inputsSchema } from '@/lib/automations/bindings'
@@ -33,6 +34,8 @@ const props = defineProps<{
   groupId: string
   /** The node that holds a bucket of the group, when known. */
   nodeOf: (bucket: string) => string | null
+  /** The node that keeps the workflow: runs write into its buckets only. */
+  host?: string | null
   workflows: readonly WorkflowChoice[]
   /** The inputs of the workflow's own tools, which the `own` step runs. */
   ownInputs?: readonly ModelInput[]
@@ -56,6 +59,7 @@ watch(() => [props.open, props.stage, props.own] as const, ([open]) => {
   tried.value = false
 }, { immediate: true })
 
+const onHost = (hit: BucketSearchHit) => !props.host || hit.node_id === props.host
 const kind = computed(() => (props.own ? 'own' : props.stage?.kind ?? 'notify'))
 const label = (name: string) => (name === OWN ? 'Its tools' : name)
 const myName = computed(() => (props.own ? OWN : props.stage?.name ?? ''))
@@ -180,7 +184,7 @@ const icon = computed(() => (props.own ? Wrench : STEP_ICONS[props.stage?.kind ?
               <span v-if="newer" class="block font-normal text-muted-foreground">{{ newer }}</span>
             </label>
           </template>
-          <BucketField label="Output bucket" :model-value="text('output_bucket')" :node-id="nodeOf(text('output_bucket'))" :group-id="groupId" :disabled="!editable" @update:model-value="(value: string) => patch({ output_bucket: value })" @choose="(choice) => emit('bucket', choice)" />
+          <BucketField label="Output bucket" :model-value="text('output_bucket')" :node-id="nodeOf(text('output_bucket'))" :group-id="groupId" :disabled="!editable" :keep="onHost" @update:model-value="(value: string) => patch({ output_bucket: value })" @choose="(choice) => emit('bucket', choice)" />
           <label class="space-y-1 text-xs font-medium text-foreground">
             Output folder<Input :model-value="text('output_prefix')" placeholder="results/" @update:model-value="(value: string | number) => patch({ output_prefix: String(value) })" />
             <span class="block font-normal text-muted-foreground">Blank uses bucket root</span>

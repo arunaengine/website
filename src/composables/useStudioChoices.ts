@@ -40,7 +40,7 @@ export function copySources(workflows: readonly WorkflowSummary[], automations: 
 }
 
 export function useStudioChoices(groupId: Ref<string>, node: () => string | null) {
-  const { searchBuckets, sessionEpoch } = useAruna()
+  const { searchBuckets, sessionEpoch, nodeInfo } = useAruna()
   const { realmId } = useRealm()
   const workflows = shallowRef<WorkflowSummary[]>([])
   const workflowState = ref<ChoiceState>('loading')
@@ -120,6 +120,9 @@ export function useStudioChoices(groupId: Ref<string>, node: () => string | null
     const nodes = [...new Set(buckets.value.filter((entry) => entry.bucket === bucket).map((entry) => entry.node_id))]
     return chosen.get(bucket) ?? (nodes.length === 1 ? nodes[0]! : null)
   }
+  /** The node that keeps the workflow. It runs there, so its results go to buckets of this node. */
+  const host = computed(() => node() || nodeInfo.value?.node.peer_id || null)
+  const hostBuckets = computed(() => (host.value ? bucketNames.value.filter((name) => nodeOf(name) === host.value) : bucketNames.value))
   const pathOf = computed<PathOf>(() => (bucket, prefix) => {
     const node = nodeOf(bucket)
     if (!node || !realmId.value) return null
@@ -127,5 +130,5 @@ export function useStudioChoices(groupId: Ref<string>, node: () => string | null
   })
   const workflowName = (id: string) => workflows.value.find((entry) => entry.workflow_id === id)?.name ?? null
 
-  return { workflows, workflowState, automations, automationState, missingNodes, buckets, bucketNames, bucketState, pathOf, nodeOf, remember, find, workflowName, reload: load }
+  return { workflows, workflowState, automations, automationState, missingNodes, buckets, bucketNames, bucketState, pathOf, nodeOf, host, hostBuckets, remember, find, workflowName, reload: load }
 }

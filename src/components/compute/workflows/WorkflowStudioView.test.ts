@@ -233,7 +233,7 @@ const view = compileClientComponent(new URL('../../../views/WorkflowStudioView.v
   '@/composables/useStudioChoices': {
     copySources: () => [],
     useStudioChoices: () => ({
-      workflows: ref([]), workflowState: ref('ready'), automations: ref([]), automationState: ref('ready'), missingNodes: ref([]), bucketNames: ref(['results']), bucketState: ref('ready'), pathOf: ref((bucket: string, prefix: string) => `/realm/g/g1/data/n1/${bucket}/${prefix}**`), workflowName: () => null,
+      workflows: ref([]), workflowState: ref('ready'), automations: ref([]), automationState: ref('ready'), missingNodes: ref([]), bucketNames: ref(['results']), bucketState: ref('ready'), nodeOf: () => resultsNode, host: ref('n1'), hostBuckets: ref(['results']), pathOf: ref((bucket: string, prefix: string) => `/realm/g/g1/data/n1/${bucket}/${prefix}**`), workflowName: () => null,
     }),
   },
   '@/composables/useWorkflowLifecycle': Lifecycle,
@@ -282,7 +282,10 @@ async function mountStudio() {
   return mounted
 }
 
+// The node that holds the results bucket; runs write on n1, which keeps the workflow.
+let resultsNode = 'n1'
 beforeEach(() => {
+  resultsNode = 'n1'
   aruna.userInfo.value = { user: { user_id: 'u1' }, groups: [{ group_id: 'g1', display_name: 'Lab', roles: roles('WRITE') }] }
   route.params = {}
   route.query = {}
@@ -976,6 +979,13 @@ describe('inputs of a step that runs a saved workflow', () => {
     await click(button(root, 'demo / input'))
     await settle()
     expect(problems(root)).not.toContain(gap)
+  })
+
+  it('blocks a save while the results go to a node that does not run the workflow', async () => {
+    resultsNode = 'n2'
+    const { root } = await withDemo()
+    expect(problems(root)).toContain('demo: the results bucket results is on another node. Choose one on the node that keeps this workflow.')
+    expect(text(root)).toContain('Fix listed errors before saving')
   })
 
   it('draws a wire from a workflow input to the step that asks it', async () => {

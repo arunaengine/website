@@ -5,7 +5,7 @@ import type { WorkflowSummary } from '@/lib/api/workflows'
 import { copySources, useStudioChoices } from './useStudioChoices'
 
 const searchBuckets = vi.fn()
-vi.mock('@/composables/useAruna', () => ({ useAruna: () => ({ searchBuckets, sessionEpoch: ref(1) }) }))
+vi.mock('@/composables/useAruna', () => ({ useAruna: () => ({ searchBuckets, sessionEpoch: ref(1), nodeInfo: ref({ node: { peer_id: 'n1' } }) }) }))
 vi.mock('@/composables/useRealm', () => ({ useRealm: () => ({ realmId: ref('realm') }) }))
 vi.mock('@/composables/aruna/state', () => ({ nodeClientReady: () => new Promise(() => undefined) }))
 vi.mock('@/components/compute/starts/hosted', () => ({ useHostedWorkflows: () => ({ items: ref([]), loaded: ref(true), failed: ref([]) }) }))
@@ -45,12 +45,18 @@ describe('the buckets of the Studio', () => {
     await vi.waitFor(() => expect(choices.bucketState.value).toBe('ready'))
     expect(searchBuckets).toHaveBeenCalledTimes(1)
     expect(choices.bucketNames.value).toEqual(['first'])
+    // Runs write on the node that keeps the workflow: the connected one until the address names another.
+    expect([choices.host.value, choices.hostBuckets.value]).toEqual(['n1', ['first']])
 
     expect((await choices.find('raw')).map((entry) => entry.node_id)).toEqual(['n2', 'n3'])
     expect(choices.pathOf.value('raw', 'in/')).toBeNull()
     choices.remember({ bucket: 'raw', nodeId: 'n3', groupId: 'g1' })
     await nextTick()
     expect(choices.pathOf.value('raw', 'in/')).toBe('/realm/g/g1/data/n3/raw/in/**')
+    expect(choices.hostBuckets.value).toEqual(['first'])
+    const there = scope.run(() => useStudioChoices(ref('g1'), () => 'n3'))!
+    await vi.waitFor(() => expect(there.bucketState.value).toBe('ready'))
+    expect(there.hostBuckets.value).toEqual([])
     scope.stop()
   })
 })
