@@ -18,6 +18,7 @@ vi.mock('@/lib/api/workflows', async (importOriginal) => ({
   readRunEvents: vi.fn(),
   deleteWorkflowRun: vi.fn(),
   controlWorkflowRun: vi.fn(),
+  listWorkflowTasks: vi.fn(),
 }))
 
 const Api = await import('@/lib/api/workflows')
@@ -183,6 +184,77 @@ describe('the live run', () => {
     expect(signal?.aborted).toBe(true)
     await vi.advanceTimersByTimeAsync(60_000)
     expect(streams).toHaveLength(1)
+  })
+})
+
+describe('the task list of a live run', () => {
+  const task = (id: string, state: 'queued' | 'running' | 'failed', step = 'align') => ({ task_id: id, step, state })
+  const started = (id: number, data: ReturnType<typeof task>) => streams[0].options.onEvent({ id, type: 'task', data })
+  const page = (...items: ReturnType<typeof task>[]) => ({ items, next_cursor: null, total: items.length })
+
+  it('reads its page again for tasks it does not list yet, at most once a second', async () => {
+    vi.useFakeTimers()
+    vi.mocked(Api.listWorkflowTasks).mockResolvedValue(page())
+    const { run, scope } = mount()
+    await settle()
+    // Nobody asked for the tasks yet, so an event reads none.
+    started(5, task('t0', 'running'))
+    await vi.advanceTimersByTimeAsync(5000)
+    expect(Api.listWorkflowTasks).not.toHaveBeenCalled()
+
+    await run.loadTasks()
+    expect(run.tasks.value).toEqual([])
+    vi.mocked(Api.listWorkflowTasks).mockResolvedValue(page(task('t1', 'queued'), task('t2', 'queued')))
+    started(6, task('t1', 'queued'))
+    started(7, task('t2', 'queued'))
+    started(8, task('t1', 'running'))
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(Api.listWorkflowTasks).toHaveBeenCalledTimes(2)
+    expect(run.tasks.value.map((entry) => `${entry.task_id} ${entry.state}`)).toEqual(['t1 running', 't2 queued'])
+
+    // A listed task changes in place.
+    started(9, task('t2', 'running'))
+    await vi.advanceTimersByTimeAsync(5000)
+    expect(Api.listWorkflowTasks).toHaveBeenCalledTimes(2)
+    scope.stop()
+  })
+
+  it('reads a filtered page again only for a task that comes to fit it', async () => {
+    vi.useFakeTimers()
+    vi.mocked(Api.listWorkflowTasks).mockResolvedValue(page())
+    const { run, scope } = mount()
+    await settle()
+    run.taskState.value = 'failed'
+    await settle()
+    expect(Api.listWorkflowTasks).toHaveBeenCalledTimes(1)
+    started(5, task('t1', 'running'))
+    await vi.advanceTimersByTimeAsync(5000)
+    expect(Api.listWorkflowTasks).toHaveBeenCalledTimes(1)
+    started(6, task('t1', 'failed'))
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(Api.listWorkflowTasks).toHaveBeenCalledTimes(2)
+    scope.stop()
+  })
+
+  it('waits for a slow answer before it asks again, and asks no more once the page is gone', async () => {
+    vi.useFakeTimers()
+    const { run, scope } = mount()
+    await settle()
+    const slow = deferred<Awaited<ReturnType<typeof Api.listWorkflowTasks>>>()
+    vi.mocked(Api.listWorkflowTasks).mockReturnValueOnce(slow.promise).mockResolvedValue(page(task('t1', 'running')))
+    void run.loadTasks()
+    await settle()
+    started(5, task('t1', 'running'))
+    await vi.advanceTimersByTimeAsync(3000)
+    expect(Api.listWorkflowTasks).toHaveBeenCalledTimes(1)
+    slow.resolve(page())
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(run.tasks.value.map((entry) => entry.task_id)).toEqual(['t1'])
+
+    started(6, task('t2', 'running'))
+    scope.stop()
+    await vi.advanceTimersByTimeAsync(5000)
+    expect(Api.listWorkflowTasks).toHaveBeenCalledTimes(2)
   })
 })
 
