@@ -148,7 +148,7 @@ describe('the page a share link opens', () => {
 
   it('loads the page again for another link in the same tab', async () => {
     const reload = vi.fn()
-    vi.stubGlobal('window', { ...window, location: { reload } })
+    vi.stubGlobal('window', { location: { reload } })
     const { app } = await shown()
     route.hash = ''
     await flush()
