@@ -328,7 +328,9 @@ export function setValue(values: unknown, pointer: string, value: unknown): unkn
   }
   const copy: Record<string, unknown> = isSchema(values) ? { ...values } : {}
   const next = rest.length ? setValue(copy[head], inner, value) : value
-  if (next === undefined) delete copy[head]
+  // A group goes with its last value, so an optional one counts as left out again.
+  const emptied = value === undefined && isSchema(next) && !Object.keys(next).length
+  if (next === undefined || emptied) delete copy[head]
   else Object.defineProperty(copy, head, { value: next, enumerable: true, writable: true, configurable: true })
   return copy
 }

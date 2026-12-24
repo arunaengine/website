@@ -161,6 +161,11 @@ describe('values and pointers', () => {
     expect(values.sample.reads).toEqual(['a.fq', 'b.fq'])
   })
 
+  it('takes a group away with its last value, but never a record of a list', () => {
+    expect(setValue({ threads: 4, advanced: { memory: 8 } }, '/advanced/memory', undefined)).toEqual({ threads: 4 })
+    expect(setValue({ samples: [{ name: 'a' }] }, '/samples/0/name', undefined)).toEqual({ samples: [{}] })
+  })
+
   it('keeps a text that is no whole number for the check to refuse', () => {
     expect(readFieldText('integer', ' 12 ')).toBe(12)
     expect(readFieldText('integer', '3.5')).toBe('3.5')

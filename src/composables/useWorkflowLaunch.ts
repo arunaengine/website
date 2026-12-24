@@ -140,7 +140,8 @@ export function missingValues(form: FormField, values: unknown): ValueDiagnostic
           instance_path: field.pointer,
           params: { missingProperty: tokens[tokens.length - 1] },
         })
-      } else walk(child)
+      // An optional group nobody gave a value is left out whole.
+      } else if (child.kind !== 'object' || child.required || !isEmpty(valueAt(values, child.pointer))) walk(child)
     }
   }
   walk(form)

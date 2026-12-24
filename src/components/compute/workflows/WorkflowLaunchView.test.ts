@@ -483,6 +483,22 @@ describe('the lists and optional groups of a form', () => {
     expect(launch.values.value).toEqual({ samples: ['a', 'b'] })
     scope.stop()
   })
+
+  it('needs the required values of an optional group only once the group has a value', async () => {
+    vi.mocked(Api.getWorkflowSchema).mockResolvedValue({
+      type: 'object',
+      properties: { advanced: { type: 'object', required: ['threads'], properties: { threads: { type: 'integer' }, memory: { type: 'integer' } } } },
+    })
+    const { launch, scope } = mountLaunch()
+    await settle()
+    expect(launch.missing.value).toEqual([])
+
+    launch.setField('/advanced/memory', 8)
+    expect(launch.missing.value.map((entry) => entry.message)).toEqual(['Threads is required.'])
+    launch.setField('/advanced/memory', undefined)
+    expect(launch.missing.value).toEqual([])
+    scope.stop()
+  })
 })
 
 describe('the values and pinned inputs of a start agree', () => {
@@ -1142,6 +1158,20 @@ describe('the launch page in the desktop', () => {
     expect(content(bar)).toContain('Genome: Ready')
     const still = nodes(mounted.root).find((node) => node.props['data-still-needed'] !== undefined)!
     expect(content(still).trim()).toBe('Input')
+    mounted.app.unmount()
+  })
+
+  it('names a value that an optional group needs, so Run never stays off without a reason', async () => {
+    vi.mocked(Api.getWorkflowSchema).mockResolvedValue({
+      type: 'object',
+      properties: { advanced: { type: 'object', required: ['threads'], properties: { threads: { type: 'integer' }, mode: { type: 'string', default: 'fast' } } } },
+    })
+    const mounted = await mountApp(view)
+    await settle()
+    await flush()
+    expect(runButton(mounted.root).props.disabled).toBe(true)
+    const still = nodes(mounted.root).find((node) => node.props['data-still-needed'] !== undefined)
+    expect(still && content(still).trim()).toBe('Threads')
     mounted.app.unmount()
   })
 
