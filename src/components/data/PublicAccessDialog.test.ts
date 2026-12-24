@@ -1,6 +1,7 @@
 import { computed, defineComponent, h, ref } from 'vue'
 import * as VueRuntime from 'vue'
 import { describe, expect, it, vi } from 'vitest'
+import * as PermissionGlob from '@/lib/permissionGlob'
 import * as PublicAccessLib from '@/lib/publicAccess'
 import * as Utils from '@/lib/utils'
 import { button, click, compileClientComponent, content, element, mountApp, moduleDefault, nodes } from '@/test/clientRender'
@@ -36,6 +37,7 @@ const dialog = compileClientComponent(new URL('./PublicAccessDialog.vue', import
   '@/components/ui/Notice.vue': moduleDefault(Slotted('div')),
   '@/components/ui/Spinner.vue': moduleDefault(Slotted('i')),
   '@/composables/s3/endpoints': { endpointForNode: () => 'https://s3.node-1.example/' },
+  '@/lib/permissionGlob': PermissionGlob,
   '@/lib/publicAccess': PublicAccessLib,
   '@/lib/utils': Utils,
 })
@@ -119,6 +121,23 @@ describe('public access dialog', () => {
     expect(JSON.parse(String(link.props['data-to']))).toEqual({ name: 'group', params: { id: 'g-1' }, query: { tab: 'roles' } })
 
     expect(button(root, 'Remove public access').props.disabled).toBe(true)
+  })
+
+  it('names a folder rule by the plain name of a folder with wildcard signs', async () => {
+    const access = fakeAccess([`${ROOT}/reef/raw [[]private[]]/**`])
+    const { root } = await render(access, [{ kind: 'file', bucket: 'reef', key: 'raw [private]/reads.fastq' }])
+
+    expect(content(root)).toContain('Through the rule on reef/raw [private]/')
+  })
+
+  it('offers the removal of an older rule that holds the name unchanged', async () => {
+    const access = fakeAccess([`${ROOT}/reef/a*.txt`])
+    const target: PublicAccessLib.PublicTarget = { kind: 'file', bucket: 'reef', key: 'a*.txt' }
+    const { root } = await render(access, [target])
+
+    expect(content(root)).not.toContain('Group only')
+    await click(button(root, 'Remove public access'))
+    expect(access.revoke).toHaveBeenCalledWith(null, [target])
   })
 
   it('counts the targets a folder rule keeps public', async () => {

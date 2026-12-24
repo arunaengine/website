@@ -11,7 +11,7 @@ const Slotted = (tag: string) =>
 
 const ROOT = '/realm-1/g/g-1/data/node-1'
 const publicRole = ref<{ role_id: string; name: string; permissions: Record<string, string>; public: boolean } | null>(null)
-const revokePublic = vi.fn().mockResolvedValue(undefined)
+const revokeRule = vi.fn().mockResolvedValue(undefined)
 
 const tab = compileClientComponent(new URL('./BucketAccessTab.vue', import.meta.url), {
   '@/components/storage/SettingRow.vue': moduleDefault(defineComponent({ props: { label: String }, setup: (props, { slots }) => () => h('div', [props.label, slots.hint?.(), slots.default?.(), slots.action?.()]) })),
@@ -35,7 +35,7 @@ const tab = compileClientComponent(new URL('./BucketAccessTab.vue', import.meta.
       error: ref(null),
       canManage: ref(true),
       root: () => ROOT,
-      revoke: revokePublic,
+      revokeRule,
     }),
   },
   '@/lib/publicAccess': PublicAccessLib,
@@ -80,7 +80,7 @@ describe('bucket public access', () => {
       expect(removes).toHaveLength(2)
       await click(removes[1]!)
 
-      expect(revokePublic).toHaveBeenCalledWith(null, [{ kind: 'folder', bucket: 'reef-survey', key: 'raw/' }])
+      expect(revokeRule).toHaveBeenCalledWith(`${ROOT}/reef-survey/raw/**`)
       expect(button(root, 'Make bucket public')).toBeTruthy()
     } finally {
       publicRole.value = null

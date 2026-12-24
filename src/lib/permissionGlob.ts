@@ -193,3 +193,16 @@ export function permissionRegex(pattern: string): RegExp | null {
     return null
   }
 }
+
+/** A name as the rule that matches only this name, as the node's escape_permission_path writes it. */
+export function escapePath(name: string): string {
+  return name.replace(/\\/g, '\\\\').replace(/[*?[\]{}]/g, '[$&]')
+}
+
+/** The rule with its escaped names as plain text; a rule with wildcards of its own stays as it is. */
+export function literalPath(rule: string): string {
+  const tail = rule.endsWith('/**') ? '/**' : ''
+  const path = tail ? rule.slice(0, -3) : rule
+  const name = path.replace(/\[([*?[\]{}])\]|\\(\\)/g, '$1$2')
+  return escapePath(name) === path && !name.endsWith('/**') ? name + tail : rule
+}

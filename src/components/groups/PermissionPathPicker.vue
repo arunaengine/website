@@ -13,6 +13,7 @@ import { buildMetaPathTree, shortNodeId, type MetaPathFolder } from './permissio
 import { kindLabel } from '@/components/nodes/node-display'
 import { useAruna } from '@/composables/useAruna'
 import { useRefresh } from '@/composables/useRefresh'
+import { escapePath } from '@/lib/permissionGlob'
 import { errorMessage } from '@/lib/utils'
 
 const props = defineProps<{
@@ -127,7 +128,7 @@ const typedFolder = ref('')
 function selectTyped() {
   const cleaned = typedFolder.value.trim().replace(/^\/+|\/+$/g, '')
   if (!cleaned) return
-  emit('select', [`data/${nodeChoice.value}/${cleaned}/**`])
+  emit('select', [`data/${nodeChoice.value}/${escapePath(cleaned)}/**`])
 }
 
 // The metadata tree is only fetched once the metadata browser is revealed.

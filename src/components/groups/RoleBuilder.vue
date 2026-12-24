@@ -24,7 +24,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{ (e: 'saved'): void; (e: 'cancel'): void }>()
 
-const { createGroupRole, deleteGroupRole, saving } = useAruna()
+const { getGroup, createGroupRole, deleteGroupRole, saving } = useAruna()
 
 const prefix = computed(() => `/${props.group.realm_id}/g/${props.group.group_id}/`)
 
@@ -60,6 +60,7 @@ const pending = ref<string[]>([])
 const pendingLevel = ref<GroupPermissionLevel>('read')
 const notice = ref<string | null>(null)
 const error = ref<string | null>(null)
+const submitting = ref(false)
 const showRaw = ref(false)
 const rawPath = ref('')
 const rawLevel = ref<GroupPermissionLevel>('read')
@@ -83,7 +84,7 @@ const RESERVED_NAMES = ['admin', 'user']
 const nameReserved = computed(() => RESERVED_NAMES.includes(name.value.trim()))
 const readOnly = computed(() => !isPublic.value || grants.value.every((grant) => grant.level === 'read'))
 const canSave = computed(
-  () => !!name.value.trim() && !nameReserved.value && grants.value.length > 0 && readOnly.value && !saving.value,
+  () => !!name.value.trim() && !nameReserved.value && grants.value.length > 0 && readOnly.value && !saving.value && !submitting.value,
 )
 
 const pendingPreview = computed(() => pending.value.map(describeTarget).join(' and '))
@@ -129,14 +130,22 @@ function removeGrant(index: number) {
 async function submit() {
   if (!canSave.value) return
   error.value = null
+  submitting.value = true
   const permissions: Record<string, GroupPermissionLevel> = {}
   for (const grant of grants.value) permissions[`${prefix.value}${grant.suffix}`] = grant.level
   try {
     if (props.role) {
+      // Another admin may have replaced the role or changed its members since the page read it.
+      const { roles } = await getGroup(props.group.group_id)
+      const current = roles.find((role) => role.role_id === props.role?.role_id)
+      if (!current) {
+        error.value = `The role "${props.role.name}" was changed or deleted in the meantime. Close this form and open the role again.`
+        return
+      }
       await createGroupRole(props.group.group_id, {
         name: name.value.trim(),
         permissions,
-        assigned_users: props.role.assigned_users ?? [],
+        assigned_users: current.assigned_users ?? [],
         public: isPublic.value,
       })
       try {
@@ -157,6 +166,8 @@ async function submit() {
     emit('saved')
   } catch (err) {
     error.value = errorMessage(err)
+  } finally {
+    submitting.value = false
   }
 }
 </script>
@@ -317,7 +328,7 @@ async function submit() {
 
           <div class="mt-4 flex items-center gap-2 border-t border-border-subtle pt-3">
             <Button :disabled="!canSave" @click="submit">{{ role ? 'Save changes' : 'Create role' }}</Button>
-            <Button variant="ghost" :disabled="saving" @click="emit('cancel')">Cancel</Button>
+            <Button variant="ghost" :disabled="saving || submitting" @click="emit('cancel')">Cancel</Button>
           </div>
         </div>
       </div>

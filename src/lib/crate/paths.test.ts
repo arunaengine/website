@@ -28,6 +28,7 @@ describe('writablePrefixes', () => {
       role({ [scoped('data/**')]: 'write' }),
     ]
     expect(writablePrefixes(roles, REALM, GROUP)).toEqual(['projects'])
+    expect(writablePrefixes([role({ [scoped('meta/raw [[]x[]]/**')]: 'write' })], REALM, GROUP)).toEqual(['raw [x]'])
   })
 
   it('maps a whole-group or whole-meta grant to the root', () => {

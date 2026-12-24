@@ -3,7 +3,7 @@ import * as VueRuntime from 'vue'
 import { describe, expect, it, vi } from 'vitest'
 import * as PermissionPaths from './permission-paths'
 import * as Utils from '@/lib/utils'
-import { button, click, compileClientComponent, content, element, mountApp, moduleDefault, nodes, typeValue } from '@/test/clientRender'
+import { button, click, compileClientComponent, content, element, flush, mountApp, moduleDefault, nodes, typeValue } from '@/test/clientRender'
 
 const IconStub = defineComponent((_, { attrs }) => () => h('i', attrs))
 const Slotted = (tag: string) =>
@@ -39,6 +39,7 @@ const PickerStub = defineComponent({
 
 const createGroupRole = vi.fn().mockResolvedValue({})
 const deleteGroupRole = vi.fn().mockResolvedValue(undefined)
+const getGroup = vi.fn()
 
 const builder = compileClientComponent(new URL('./RoleBuilder.vue', import.meta.url), {
   vue: VueRuntime,
@@ -50,7 +51,7 @@ const builder = compileClientComponent(new URL('./RoleBuilder.vue', import.meta.
   './PermissionPathPicker.vue': moduleDefault(PickerStub),
   './GrantNodeWarning.vue': moduleDefault({ render: () => null }),
   './permission-paths': PermissionPaths,
-  '@/composables/useAruna': { useAruna: () => ({ createGroupRole, deleteGroupRole, saving: ref(false) }) },
+  '@/composables/useAruna': { useAruna: () => ({ getGroup, createGroupRole, deleteGroupRole, saving: ref(false) }) },
   '@/lib/utils': Utils,
 })
 
@@ -58,6 +59,7 @@ const group = { display_name: 'Reef lab', group_id: 'g-1', realm_id: 'realm-1', 
 
 async function render(role: Record<string, unknown> | null = null, props: Record<string, unknown> = {}) {
   const saved = vi.fn()
+  getGroup.mockReset().mockResolvedValue({ ...group, roles: role ? [role] : [] })
   const host = defineComponent({ setup: () => () => h(builder, { group, role, onSaved: saved, ...props }) })
   const { root, errors } = await mountApp(host)
   expect(errors).toEqual([])
@@ -146,6 +148,50 @@ describe('role builder public roles', () => {
       public: true,
     })
     expect(deleteGroupRole).toHaveBeenCalledWith('g-1', 'r-1')
+  })
+
+  it('gives an edited role to the people who hold it now', async () => {
+    createGroupRole.mockClear()
+    const role = { role_id: 'r-1', name: 'curators', permissions: { '/realm-1/g/g-1/data/**': 'read' }, assigned_users: ['ada', 'eve'] }
+    const { root, saved } = await render(role)
+    // Another admin took the role from eve and gave it to bob since the page read it.
+    getGroup.mockResolvedValue({ ...group, roles: [{ ...role, assigned_users: ['ada', 'bob'] }] })
+
+    await click(button(root, 'Save changes'))
+
+    expect(createGroupRole.mock.calls.map(([, input]) => input.assigned_users)).toEqual([['ada', 'bob']])
+    expect(deleteGroupRole).toHaveBeenLastCalledWith('g-1', 'r-1')
+    expect(saved).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not bring back a role that was replaced or deleted', async () => {
+    createGroupRole.mockClear()
+    const role = { role_id: 'r-1', name: 'curators', permissions: { '/realm-1/g/g-1/data/**': 'read' }, assigned_users: ['ada'] }
+    const { root, saved } = await render(role)
+    getGroup.mockResolvedValue({ ...group, roles: [{ ...role, role_id: 'r-2' }] })
+
+    await click(button(root, 'Save changes'))
+
+    expect(createGroupRole).not.toHaveBeenCalled()
+    expect(saved).not.toHaveBeenCalled()
+    expect(content(root)).toContain('"curators" was changed or deleted in the meantime')
+  })
+
+  it('takes one save at a time while it reads the role again', async () => {
+    createGroupRole.mockClear()
+    const role = { role_id: 'r-1', name: 'curators', permissions: { '/realm-1/g/g-1/data/**': 'read' }, assigned_users: ['ada'] }
+    const { root } = await render(role)
+    let answer = (_detail: unknown) => {}
+    getGroup.mockReturnValue(new Promise((resolve) => { answer = resolve }))
+
+    const first = click(button(root, 'Save changes'))
+    await flush()
+    expect(button(root, 'Save changes').props.disabled).toBe(true)
+    answer({ ...group, roles: [role] })
+    await first
+
+    expect(createGroupRole).toHaveBeenCalledTimes(1)
+    expect(button(root, 'Save changes').props.disabled).toBe(false)
   })
 
   it('starts public with the public name when asked', async () => {

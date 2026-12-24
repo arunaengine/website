@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ChevronRight, Folder, FileJson2 } from '@lucide/vue'
+import { escapePath } from '@/lib/permissionGlob'
 import type { MetaPathFolder } from './permission-paths'
 
 defineProps<{
@@ -32,10 +33,10 @@ defineEmits<{
           type="button"
           :class="[
             'rounded px-1.5 py-0.5 text-xs transition-opacity hover:bg-muted hover:text-foreground focus-visible:opacity-100 group-hover:opacity-100',
-            selected?.includes(`meta/${folder.path}/**`) ? 'text-primary opacity-100' : 'text-muted-foreground opacity-0',
+            selected?.includes(`meta/${escapePath(folder.path)}/**`) ? 'text-primary opacity-100' : 'text-muted-foreground opacity-0',
           ]"
           :title="`Select this folder, includes everything inside (meta/${folder.path}/**)`"
-          @click="$emit('select', `meta/${folder.path}/**`)"
+          @click="$emit('select', `meta/${escapePath(folder.path)}/**`)"
         >
           select folder
         </button>
@@ -55,10 +56,10 @@ defineEmits<{
         type="button"
         :class="[
           'flex min-w-0 items-center gap-1.5 rounded px-1.5 py-1 text-xs hover:bg-muted hover:text-foreground',
-          selected?.includes(`meta/${doc.path}`) ? 'text-primary' : 'text-muted-foreground',
+          selected?.includes(`meta/${escapePath(doc.path)}`) ? 'text-primary' : 'text-muted-foreground',
         ]"
         :title="`Select only this dataset (meta/${doc.path})`"
-        @click="$emit('select', `meta/${doc.path}`)"
+        @click="$emit('select', `meta/${escapePath(doc.path)}`)"
       >
         <span class="w-3 shrink-0" />
         <FileJson2 class="h-3.5 w-3.5 shrink-0" />

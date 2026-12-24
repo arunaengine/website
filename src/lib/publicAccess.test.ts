@@ -10,6 +10,7 @@ import {
   withGrants,
   withoutGrants,
 } from '@/lib/publicAccess'
+import { permissionRegex } from '@/lib/permissionGlob'
 
 const root = dataRoot('realm-1', 'g-1', 'node-1')
 
@@ -90,6 +91,55 @@ describe('public access paths', () => {
       { kind: 'folder', bucket: 'reef', key: 'raw/' },
     ])
     expect(rulesInBucket(null, root, 'reef')).toEqual([])
+  })
+})
+
+describe('names that hold wildcard signs', () => {
+  const file = (key: string) => ({ kind: 'file', bucket: 'reef', key }) as const
+  const folder = (key: string) => ({ kind: 'folder', bucket: 'reef', key }) as const
+  const reaches = (rule: string, key: string) => permissionRegex(rule)!.test(`${root}/reef/${key}`)
+
+  it('makes a rule that reaches the named file or folder only', () => {
+    for (const [key, other] of [['report[1].pdf', 'report1.pdf'], ['a*.txt', 'a-secret.txt'], ['q?.csv', 'q1.csv'], ['{x,y}', 'x'], ['a\\b', 'ab']]) {
+      const rule = targetPath(root, file(key))
+      expect(reaches(rule, key), key).toBe(true)
+      expect(reaches(rule, other), other).toBe(false)
+    }
+    const rule = targetPath(root, folder('raw [private]/'))
+    expect(reaches(rule, 'raw [private]/reads.fastq')).toBe(true)
+    expect(reaches(rule, 'raw p/reads.fastq')).toBe(false)
+  })
+
+  it('lists and removes such a rule under the plain name', () => {
+    const targets = [file('report[1].pdf'), folder('raw [private]/')]
+    const permissions = withGrants(undefined, targets.map((target) => targetPath(root, target)))
+    const entries = rulesInBucket(role(permissions), root, 'reef')
+
+    expect(entries.map((entry) => entry.target)).toEqual([targets[1], targets[0]])
+    expect(coveringRules([role(permissions)], targetPath(root, file('raw [private]/reads.fastq')))).toHaveLength(1)
+    expect(withoutGrants(permissions, targets.map((target) => targetPath(root, target)))).toEqual({})
+  })
+
+  it('keeps the rule of another name that reads like the plain name of the removed one', () => {
+    for (const [other, removed] of [[file('a*.txt'), file('a[*].txt')], [folder('raw*/'), folder('raw[*]/')]]) {
+      const permissions = withGrants(undefined, [targetPath(root, other), targetPath(root, removed)])
+      expect(Object.keys(withoutGrants(permissions, [targetPath(root, removed)]))).toEqual([targetPath(root, other)])
+    }
+  })
+
+  it('reads a rule with wildcards of its own as the node does and still removes it', () => {
+    const permissions = { [`${root}/reef/a*.txt`]: 'read', [`${root}/reef/report[1].pdf`]: 'read', [`${root}/reef/raw*/**`]: 'read' }
+    const covering = (target: Parameters<typeof targetPath>[1]) => coveringRules([role(permissions)], targetPath(root, target))
+
+    expect(covering(file('a*.txt'))).toEqual([`${root}/reef/a*.txt`])
+    expect(covering(file('a-secret.txt'))).toEqual([`${root}/reef/a*.txt`])
+    expect(covering(file('report[1].pdf'))).toEqual([])
+    expect(covering(folder('raw 2/'))).toEqual([`${root}/reef/raw*/**`])
+    expect(covering(folder('other/'))).toEqual([])
+    const named = [file('a*.txt'), folder('raw*/')].map((target) => targetPath(root, target))
+    expect(Object.keys(withoutGrants(permissions, named))).toEqual([`${root}/reef/report[1].pdf`])
+    const listed = rulesInBucket(role(permissions), root, 'reef').map((entry) => entry.rule)
+    expect(withoutGrants(permissions, listed)).toEqual({})
   })
 })
 

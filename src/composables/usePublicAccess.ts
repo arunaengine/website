@@ -79,15 +79,29 @@ export function usePublicAccess(groupId: Ref<string | null | undefined>) {
 
   // The role API has no update: the replacement is created first, so the
   // group is never without its public rules, then the old copy is removed.
-  async function replaceRole(permissions: Record<string, GroupPermissionLevel>) {
+  async function replaceRole(change: (current?: Record<string, string>) => Record<string, GroupPermissionLevel>) {
     const id = groupId.value
     if (!id) throw new Error('No group is selected.')
-    const previous = role.value
-    if (Object.keys(permissions).length) {
+    const shown = role.value?.role_id
+    const listed = detail.value?.roles ?? []
+    // Another admin may have changed the rules since the page read them.
+    const found = (await getGroup(id)).roles.filter((entry) => managedRole([entry]))
+    // Several roles may have this name, and the node gives them in no fixed order.
+    const previous = found.find((entry) => entry.role_id === shown) ?? found[0]
+    const known = listed.some((entry) => entry.role_id === previous?.role_id)
+    if (previous && previous.role_id !== shown && (found.length > 1 || known)) {
+      throw new Error(
+        `The public role "${PUBLIC_ROLE_NAME}" that this page shows is gone, and another one has the same name. Nothing was changed. Reload the page and try again.`,
+      )
+    }
+    const permissions = change(previous?.permissions)
+    // Whoever holds the role is a member of the group through it, also without a rule.
+    const people = previous?.assigned_users ?? []
+    if (Object.keys(permissions).length || people.length) {
       await createGroupRole(id, {
         name: PUBLIC_ROLE_NAME,
         permissions,
-        assigned_users: [],
+        assigned_users: people,
         public: true,
       })
     }
@@ -105,12 +119,17 @@ export function usePublicAccess(groupId: Ref<string | null | undefined>) {
 
   async function grant(nodeId: string | null | undefined, targets: readonly PublicTarget[]) {
     const paths = targets.map((target) => pathOf(nodeId, target))
-    await replaceRole(withGrants(role.value?.permissions, paths))
+    await replaceRole((current) => withGrants(current, paths))
   }
 
   async function revoke(nodeId: string | null | undefined, targets: readonly PublicTarget[]) {
     const paths = targets.map((target) => pathOf(nodeId, target))
-    await replaceRole(withoutGrants(role.value?.permissions, paths))
+    await replaceRole((current) => withoutGrants(current, paths))
+  }
+
+  /** Removes a rule as it is stored, also an older one that does not reach the name it shows. */
+  async function revokeRule(rule: string) {
+    await replaceRole((current) => withoutGrants(current, [rule], true))
   }
 
   return {
@@ -128,6 +147,7 @@ export function usePublicAccess(groupId: Ref<string | null | undefined>) {
     isPublic,
     grant,
     revoke,
+    revokeRule,
   }
 }
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { pathProblem } from './permission-paths'
+import { describeTarget, pathProblem } from './permission-paths'
 
 describe('permission path namespaces', () => {
   it('accepts the authorized namespaces', () => {
@@ -13,5 +13,12 @@ describe('permission path namespaces', () => {
     // so a member holding only that rule gets no S3 session.
     expect(pathProblem('testy')).toContain('"testy" grants nothing')
     expect(pathProblem('datasets/**')).toContain('must start with data/, meta/ or admin/')
+  })
+
+  it('describes a rule on a name with wildcard signs by the plain name', () => {
+    expect(describeTarget('data/node-1/reef/raw [[]private[]]/**')).toBe('files in "reef/raw [private]/" on node node-1')
+    expect(describeTarget('meta/runs/a[*]')).toBe('the dataset "runs/a*"')
+    expect(describeTarget('data/node-1/reef/a*.txt')).toBe('the file "reef/a*.txt" on node node-1')
+    expect(describeTarget('meta/a[*][*]b*')).toBe('the dataset "a[*][*]b*"')
   })
 })

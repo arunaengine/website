@@ -1,6 +1,7 @@
 // Public access is one group role named "public" with the public flag: read
 // rules on data paths that every principal, signed in or not, may use.
 import type { ApiRole, GroupPermissionLevel } from '@/lib/api'
+import { escapePath, literalPath, permissionRegex } from '@/lib/permissionGlob'
 
 export const PUBLIC_ROLE_NAME = 'public'
 
@@ -15,12 +16,12 @@ export function dataRoot(realmId: string, groupId: string, nodeId: string): stri
   return `/${realmId}/g/${groupId}/data/${nodeId}`
 }
 
-/** The permission path a target is authorized under; folders cover their subtree. */
+/** The rule that reaches a target and nothing else; folders cover their subtree. */
 export function targetPath(root: string, target: PublicTarget): string {
   const bucket = `${root}/${target.bucket}`
   if (target.kind === 'bucket') return `${bucket}/**`
-  if (target.kind === 'folder') return `${bucket}/${target.key.replace(/\/+$/, '')}/**`
-  return `${bucket}/${target.key}`
+  if (target.kind === 'folder') return `${bucket}/${escapePath(target.key.replace(/\/+$/, ''))}/**`
+  return `${bucket}/${escapePath(target.key)}`
 }
 
 export function ruleCovers(rule: string, path: string): boolean {
@@ -29,6 +30,14 @@ export function ruleCovers(rule: string, path: string): boolean {
   const base = rule.slice(0, -3)
   const subject = path.endsWith('/**') ? path.slice(0, -3) : path
   return subject === base || subject.startsWith(`${base}/`)
+}
+
+/** Whether a rule with wildcards of its own reaches the path, matched as the node does. */
+function wildcardCovers(rule: string, path: string): boolean {
+  const subtree = path.endsWith('/**')
+  if (!/[*?[{\\]/.test(rule.replace(/\/\*\*$/, '')) || (subtree && !rule.endsWith('/**'))) return false
+  const name = literalPath(path)
+  return permissionRegex(rule)?.test(subtree ? name.slice(0, -2) : name) ?? false
 }
 
 export function readRules(role: ApiRole): string[] {
@@ -42,7 +51,7 @@ export function coveringRules(roles: readonly ApiRole[], path: string): string[]
   return roles
     .filter((role) => role.public)
     .flatMap(readRules)
-    .filter((rule) => ruleCovers(rule, path))
+    .filter((rule) => ruleCovers(rule, path) || wildcardCovers(rule, path))
 }
 
 export function managedRole(roles: readonly ApiRole[]): ApiRole | null {
@@ -61,14 +70,20 @@ export function withGrants(
   return next
 }
 
-/** Drops the rules on the paths and everything below them; broader rules stay. */
+/**
+ * Drops the rules on the paths and everything below them, also an older one that holds the name
+ * without escapes and reaches that name; broader rules stay. `stored` paths are rules as they are.
+ */
 export function withoutGrants(
   permissions: Record<string, string> | undefined,
   paths: readonly string[],
+  stored = false,
 ): Record<string, GroupPermissionLevel> {
   const next = withGrants(permissions, [])
+  const plain = stored ? [] : paths.map(literalPath).filter((name) => permissionRegex(name)?.test(name))
+  const named = [...paths, ...plain]
   for (const rule of Object.keys(next)) {
-    if (paths.some((path) => path.endsWith('/**') ? ruleCovers(path, rule) : rule === path)) {
+    if (named.some((path) => path.endsWith('/**') ? ruleCovers(path, rule) : rule === path)) {
       delete next[rule]
     }
   }
@@ -90,10 +105,11 @@ export function rulesInBucket(role: ApiRole | null, root: string, bucket: string
     .map((rule) => {
       const rest = rule.slice(prefix.length)
       if (rest === '**') return { rule, target: { kind: 'bucket', bucket, key: '' } }
-      if (rest.endsWith('/**')) {
-        return { rule, target: { kind: 'folder', bucket, key: `${rest.slice(0, -3)}/` } }
+      const name = literalPath(rest)
+      if (name.endsWith('/**')) {
+        return { rule, target: { kind: 'folder', bucket, key: `${name.slice(0, -3)}/` } }
       }
-      return { rule, target: { kind: 'file', bucket, key: rest } }
+      return { rule, target: { kind: 'file', bucket, key: name } }
     })
 }
 
