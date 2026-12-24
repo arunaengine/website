@@ -25,6 +25,7 @@ describe('own role grants', () => {
     expect(ownRolesWrite([role({ '/realm/g/g1/**': 'Write' })], '/realm/g/g1/admin')).toBe(true)
     expect(ownRolesWrite([role({ '/realm/g/g1/**': 'Read' })], '/realm/g/g1/admin')).toBe(false)
     expect(ownRolesWrite([role({ '/realm/g/g2/**': 'Write' })], '/realm/g/g1/admin')).toBe(false)
+    expect(ownRolesWrite([role({ '/realm/g/g1/data/raw [[]x[]]/**': 'Write' })], '/realm/g/g1/data/raw [x]/a')).toBe(true)
   })
 
   it('matches patterns as the node\'s glob matcher does', () => {

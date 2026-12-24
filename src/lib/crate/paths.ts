@@ -3,6 +3,7 @@
 // dataset lands at <prefix>/<slug> under /{realm}/g/{group}/meta/.
 
 import type { ApiRole } from '@/lib/api'
+import { literalPath } from '@/lib/permissionGlob'
 
 export interface PathPrefixOption {
   value: string
@@ -44,7 +45,7 @@ export function writablePrefixes(roles: ApiRole[], realmId: string, groupId: str
   for (const role of roles) {
     for (const [path, level] of Object.entries(role.permissions)) {
       if (level.toLowerCase() !== 'write' || !path.startsWith(scope)) continue
-      const suffix = trimSlashes(path.slice(scope.length))
+      const suffix = trimSlashes(literalPath(path).slice(scope.length))
       if (suffix === '**' || suffix === 'meta' || suffix === 'meta/**') {
         add('')
       } else if (suffix.startsWith('meta/') && suffix.endsWith('/**')) {

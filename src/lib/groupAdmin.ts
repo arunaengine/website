@@ -1,11 +1,12 @@
 // Mirrors the backend permission gates for a group. Public roles apply to every
 // principal, so they count too.
 import type { ApiRole, GroupDetailResponse, GroupMember } from '@/lib/api'
-import { permissionRegex } from '@/lib/permissionGlob'
+import { literalPath, permissionRegex } from '@/lib/permissionGlob'
 
 function grantsWrite(role: ApiRole, target: string): boolean {
-  return Object.entries(role.permissions).some(([key, value]) => {
+  return Object.entries(role.permissions).some(([rule, value]) => {
     if (value.toLowerCase() !== 'write') return false
+    const key = literalPath(rule)
     if (key === target) return true
     if (!key.endsWith('/**')) return false
     const base = key.slice(0, -3)

@@ -1,3 +1,5 @@
+import { literalPath } from '@/lib/permissionGlob'
+
 // Shared shapes for the group permission-path browser. A group's datasets are
 // authorized at /{realm}/g/{group}/meta/{document_path} (aruna
 // operations/check_permissions), so the browsable tree mirrors the group's
@@ -21,7 +23,7 @@ export function shortNodeId(id: string): string {
 
 // Human phrase for a role-path suffix, used by grant rows and summaries.
 export function describeTarget(suffix: string): string {
-  const clean = suffix.replace(/^\/+/, '').replace(/\/+$/, '')
+  const clean = literalPath(suffix.replace(/^\/+/, '').replace(/\/+$/, ''))
   if (clean === '**' || clean === '') return 'everything in this group'
   if (clean === 'admin' || clean === 'admin/**') return 'group settings, roles and members'
   if (clean === 'meta' || clean === 'meta/**') return 'all datasets'

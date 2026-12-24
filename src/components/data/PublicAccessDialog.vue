@@ -19,6 +19,7 @@ import Notice from '@/components/ui/Notice.vue'
 import Spinner from '@/components/ui/Spinner.vue'
 import { endpointForNode } from '@/composables/s3/endpoints'
 import type { PublicAccess } from '@/composables/usePublicAccess'
+import { literalPath } from '@/lib/permissionGlob'
 import { coveringRules, publicUrl, targetLabel, type PublicTarget } from '@/lib/publicAccess'
 import { errorMessage } from '@/lib/utils'
 
@@ -50,7 +51,7 @@ const rows = computed(() => {
     const rules = props.access.rulesFor(props.nodeId, target)
     // Removal drops only the target's own rule in the "public" role, so a parent
     // rule there or a rule in another public role keeps the target public.
-    const inherited = own ? coveringRules([own], path).filter((rule) => rule !== path) : []
+    const inherited = own ? coveringRules([own], path).filter((rule) => rule !== path && rule !== literalPath(path)) : []
     const otherRole = others.find((role) => coveringRules([role], path).length)?.name ?? null
     const endpoint = rules.length ? endpointForNode(props.nodeId) : null
     return {
@@ -91,7 +92,7 @@ const blocked = computed(() =>
 )
 
 function ruleName(rule: string): string {
-  const inside = rule.slice(props.access.root(props.nodeId).length + 1)
+  const inside = literalPath(rule.slice(props.access.root(props.nodeId).length + 1))
   return inside.endsWith('/**') ? `${inside.slice(0, -3)}/` : inside
 }
 

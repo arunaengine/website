@@ -4,6 +4,7 @@ import { ChevronRight, File, Folder } from '@lucide/vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
 import { ApiError, listGroupDataPaths, type DataPathEntry } from '@/lib/api'
 import { useAruna } from '@/composables/useAruna'
+import { escapePath } from '@/lib/permissionGlob'
 import { errorMessage } from '@/lib/utils'
 
 // Lazy data-path browser: each level fetches GET /access/groups/{id}/data/paths for its
@@ -35,7 +36,7 @@ const nextToken = ref<string | null>(null)
 const expanded = ref(new Set<string>())
 
 function suffixOf(path: string): string {
-  return path.startsWith(props.pathPrefix) ? path.slice(props.pathPrefix.length) : path
+  return escapePath(path.startsWith(props.pathPrefix) ? path.slice(props.pathPrefix.length) : path)
 }
 
 function subtreeSuffix(path: string): string {
