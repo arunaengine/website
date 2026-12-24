@@ -114,7 +114,7 @@ async function save() {
   try {
     const client = await pluginClient()
     if (props.kind === 'rights') {
-      await putGrants(props.install.id, partsGrants(parts.value, props.group), client)
+      await putGrants(props.install.id, partsGrants(parts.value, props.group), client, props.install.revision)
       if (epoch === sessionEpoch.value) emit('done', 'success', `Saved the rights of ${name.value}.`)
     } else if (props.kind === 'settings') {
       await putVersion(props.install.id, props.install.digest, values(), client)

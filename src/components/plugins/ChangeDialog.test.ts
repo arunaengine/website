@@ -40,7 +40,7 @@ const ChangeDialog = compileClientComponent(new URL('./ChangeDialog.vue', import
 it('narrows one right and does not grant another that nobody granted', async () => {
   // The node calls every right required, also one an update added as optional.
   const permissions = [{ permission: 'read', required: true, granted: [`${GROUP}/**`] }, { permission: 'write', required: true, granted: [] }]
-  const install = { id: 'I1', plugin: 'qc', status: 'active', summary: { title: 'QC', permissions } } as unknown as InstallView
+  const install = { id: 'I1', plugin: 'qc', status: 'active', revision: 4, summary: { title: 'QC', permissions } } as unknown as InstallView
   const done = vi.fn()
   const { root, app } = await mountApp(ChangeDialog, { props: { open: true, kind: 'rights', install, group: GROUP, groupName: 'Reef', onDone: done } })
   const field = (right: string) => element(root, (node) => node.props['data-right'] === right)
@@ -51,7 +51,8 @@ it('narrows one right and does not grant another that nobody granted', async () 
   await click(button(root, 'Save'))
   await flush()
 
-  expect(putGrants.mock.calls).toEqual([['I1', { read: [`${GROUP}/data/qc/**`], write: [] }, CLIENT]])
+  // With the revision the form was read at, the node refuses it once the plugin has changed.
+  expect(putGrants.mock.calls).toEqual([['I1', { read: [`${GROUP}/data/qc/**`], write: [] }, CLIENT, 4]])
   expect(done).toHaveBeenCalledWith('success', 'Saved the rights of QC.')
   app.unmount()
 })
