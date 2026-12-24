@@ -23,14 +23,17 @@ export function usePathTaken(
     timer = undefined
   }
 
-  async function ask(id: string, value: string, current: number) {
+  // Answers false when the node said nothing about the newest check.
+  async function ask(id: string, value: string, current: number): Promise<boolean> {
     try {
       // The prefix filter matches the path itself and what sits below it.
       const page = await listMetadataPage({ group_id: id, path_prefix: value, limit: CHECK_LIMIT })
-      if (current !== generation) return
+      if (current !== generation) return false
       taken.value = page.documents.some((document) => document.document_path === value)
+      return true
     } catch {
       // A listing that failed must not block the save.
+      return false
     } finally {
       if (current === generation) checking.value = false
     }
@@ -53,10 +56,17 @@ export function usePathTaken(
     }, CHECK_DEBOUNCE_MS)
   }, { immediate: true })
 
+  /** Asks the node again right away; false when it gave no answer. */
+  function recheck(): Promise<boolean> {
+    clearTimer()
+    checking.value = true
+    return ask(groupId.value ?? '', path.value, ++generation)
+  }
+
   onScopeDispose(() => {
     generation += 1
     clearTimer()
   })
 
-  return { taken, checking }
+  return { taken, checking, recheck }
 }

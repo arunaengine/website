@@ -98,6 +98,20 @@ describe('dataset path conflicts', () => {
     expect(taken.value).toBe(false)
   })
 
+  it('asks again on request and says whether the node answered', async () => {
+    const { taken, checking, recheck } = start(ref('group-1'), ref('datasets/two'), ref([]))
+    await vi.advanceTimersByTimeAsync(300)
+    expect(taken.value).toBe(false)
+
+    listMetadataPage.mockRejectedValueOnce(new Error('offline'))
+    expect(await recheck()).toBe(false)
+
+    listMetadataPage.mockResolvedValueOnce(page(['datasets/two']))
+    expect(await recheck()).toBe(true)
+    expect(taken.value).toBe(true)
+    expect(checking.value).toBe(false)
+  })
+
   it('checks nothing without a group or a path', async () => {
     const groupId = ref<string | undefined>(undefined)
     const path = ref('datasets/two')

@@ -221,7 +221,7 @@ watch(() => draft.value.groupId, async (groupId) => {
 }, { immediate: true })
 
 // Only a new dataset can still collide; a stored one owns its path.
-const { taken: pathTaken, checking: pathChecking } = usePathTaken(
+const { taken: pathTaken, checking: pathChecking, recheck: recheckPath } = usePathTaken(
   computed(() => draft.value.groupId),
   computed(() => (mode.value === 'create' ? draft.value.path ?? '' : '')),
   prefixes.documentPaths,
@@ -377,7 +377,7 @@ const checkFailed = computed(() => Boolean(profileId.value)
 
 // Nothing invalid is offered to the node: what the editor found, what the node
 // last refused and a check still in flight all hold the save back.
-const canSave = computed(() => Boolean(draft.value.groupId && draft.value.path)
+const canSave = computed(() => Boolean(draft.value.groupId && draft.value.path) && !pathChecking.value
   && !blockers.value.length && !violations.value.length && !preview.running.value && !checkFailed.value)
 // What the save waits for that neither the count of open fields nor the node's verdict says.
 const saveHint = computed(() => {
@@ -385,6 +385,7 @@ const saveHint = computed(() => {
   if (!draft.value.groupId) return 'Choose a group'
   // The location follows the name until someone chooses another one.
   if (!draft.value.path) return rootName.value.trim() ? 'Choose a location for this dataset' : 'Name required'
+  if (pathChecking.value) return 'Checking the path'
   return checkFailed.value ? 'Saving needs validation' : null
 })
 
@@ -867,6 +868,8 @@ function changedSince(source: typeof crate.value): boolean {
 // everyone can read pauses for a choice unless it is saved anyway.
 // A new dataset's form names missing values once a save was tried or the field was edited.
 const saveTried = ref(false)
+// A create whose answer was lost may have reached the node, so the next one looks for the dataset first.
+let createUnanswered = false
 async function save(anyway = false) {
   saveTried.value = true
   if (!(await settleJson())) return
@@ -885,16 +888,19 @@ async function save(anyway = false) {
   submitError.value = null
   saveIssues.value = []
   let verified = false
+  let pathKnown = true
   try {
     verified = await preview.verify(source)
+    if (verified && createUnanswered && sourceMode === 'create') pathKnown = await recheckPath()
   } finally {
-    if (!verified) submitting.value = false
+    if (!verified || !pathKnown || pathTaken.value) submitting.value = false
   }
   if (generation !== publicationGeneration || source !== crate.value || sourceMode !== mode.value || targetId !== documentId.value
     || groupId !== (draft.value.groupId ?? '') || path !== (draft.value.path?.trim() ?? '')) {
     submitting.value = false
     return
   }
+  if (!pathKnown) submitError.value = 'The dataset may already exist. The node did not answer. Try again later.'
   if (!verified || !submitting.value) return
   const restricted = isPublic ? preview.result.value?.restricted_files ?? [] : []
   const unchecked = isPublic && preview.result.value?.restricted_files_complete !== true
@@ -940,6 +946,7 @@ async function save(anyway = false) {
     const refused = stale ? [] : rejectionIssues(error)
     saveIssues.value = refused
     submitError.value = refused.length || stale ? null : apiErrorMessage(error)
+    if (!(error instanceof ApiError) || error.status >= 500) createUnanswered = true
   } finally {
     submitting.value = false
     writing.value = false

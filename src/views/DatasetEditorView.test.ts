@@ -139,6 +139,7 @@ function namedCrate(name: string) {
 
 const pathTaken = ref(false)
 const pathChecking = ref(false)
+const recheckPath = vi.fn(async () => true)
 
 const EmptyStub = defineComponent(() => () => null)
 const ButtonStub = defineComponent((_, { attrs, slots }) => () => h('button', attrs, slots.default?.()))
@@ -399,7 +400,7 @@ const DatasetEditorView = compileClientComponent(new URL('./DatasetEditorView.vu
     }),
   },
   '@/composables/usePathTaken': {
-    usePathTaken: () => ({ taken: pathTaken, checking: pathChecking }),
+    usePathTaken: () => ({ taken: pathTaken, checking: pathChecking, recheck: recheckPath }),
   },
   '@/composables/useProfilePreview': {
     useProfilePreview: () => ({
@@ -503,6 +504,7 @@ beforeEach(() => {
   previewReset.mockClear()
   pathTaken.value = false
   pathChecking.value = false
+  recheckPath.mockReset().mockResolvedValue(true)
   routerPush.mockClear()
   previewResult.value = null
   previewRejection.value = null
@@ -560,6 +562,67 @@ describe('DatasetEditorView', () => {
 
     expect(content(mounted.root)).toContain('already in use')
     expect(button(mounted.root, 'Create dataset').props.disabled).toBe(true)
+    mounted.app.unmount()
+  })
+
+  it('creates nothing while the path is still being checked', async () => {
+    pathChecking.value = true
+    const mounted = await mountApp(DatasetEditorView)
+    await click(button(mounted.root, 'Seed dataset'))
+    await click(button(mounted.root, 'Create dataset'))
+    expect(createMetadata).not.toHaveBeenCalled()
+    expect(content(mounted.root)).toContain('Checking the path')
+
+    pathChecking.value = false
+    await flush()
+    expect(button(mounted.root, 'Create dataset').props.disabled).toBe(false)
+    mounted.app.unmount()
+  })
+
+  it('creates nothing at a path that turns out used while the draft is validated', async () => {
+    const pending = deferred<boolean>()
+    verify.mockReturnValue(pending.promise)
+    const mounted = await mountApp(DatasetEditorView)
+    await click(button(mounted.root, 'Seed dataset'))
+    await click(button(mounted.root, 'Create dataset'))
+    pathTaken.value = true
+    pending.resolve(true)
+    await flush()
+
+    expect(createMetadata).not.toHaveBeenCalled()
+    expect(button(mounted.root, 'Create dataset').props.disabled).toBe(true)
+    mounted.app.unmount()
+  })
+
+  it('looks for the dataset before it repeats a create that got no answer', async () => {
+    createMetadata.mockRejectedValueOnce(new TypeError('Failed to fetch'))
+    const mounted = await mountApp(DatasetEditorView)
+    await click(button(mounted.root, 'Seed dataset'))
+    await click(button(mounted.root, 'Create dataset'))
+    expect(content(mounted.root)).toContain('Failed to fetch')
+
+    // Still no answer: whether the first create arrived stays unknown.
+    recheckPath.mockResolvedValueOnce(false)
+    await click(button(mounted.root, 'Create dataset'))
+    expect(createMetadata).toHaveBeenCalledTimes(1)
+    expect(content(mounted.root)).toContain('The dataset may already exist.')
+
+    recheckPath.mockImplementationOnce(async () => (pathTaken.value = true))
+    await click(button(mounted.root, 'Create dataset'))
+    expect(createMetadata).toHaveBeenCalledTimes(1)
+    expect(drawerSays(mounted.root)).toContain('Dataset exists at datasets/example-dataset.')
+    mounted.app.unmount()
+  })
+
+  it('creates again once the node knows no dataset at the path', async () => {
+    createMetadata.mockRejectedValueOnce(new Api.ApiError(504, 'Gateway timeout'))
+    const mounted = await mountApp(DatasetEditorView)
+    await click(button(mounted.root, 'Seed dataset'))
+    await click(button(mounted.root, 'Create dataset'))
+    await click(button(mounted.root, 'Create dataset'))
+
+    expect(recheckPath).toHaveBeenCalledTimes(1)
+    expect(createMetadata).toHaveBeenCalledTimes(2)
     mounted.app.unmount()
   })
 
