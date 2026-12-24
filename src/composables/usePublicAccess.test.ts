@@ -179,6 +179,25 @@ describe('usePublicAccess', () => {
     expect(deleteGroupRole).toHaveBeenCalledWith('g-1', 'r-public')
   })
 
+  it('keeps the people who hold the public role, also without a rule', async () => {
+    const held = (assigned_users: string[]): ApiRole => ({
+      role_id: 'r-public', name: 'public', permissions: { [`${ROOT}/reef/a`]: 'read' }, assigned_users, public: true,
+    })
+    getGroup.mockResolvedValueOnce(detail([ADMIN, held([])]))
+    const access = usePublicAccess(ref('g-1'))
+    await settle()
+    // Another admin gave the role to somebody since the page read the group.
+    getGroup.mockResolvedValue(detail([ADMIN, held(['user-2'])]))
+
+    await access.grant(null, [{ kind: 'file', bucket: 'reef', key: 'b' }])
+    await access.revoke(null, [{ kind: 'file', bucket: 'reef', key: 'a' }])
+
+    expect(createGroupRole.mock.calls.map(([, role]) => [Object.keys(role.permissions), role.assigned_users])).toEqual([
+      [[`${ROOT}/reef/a`, `${ROOT}/reef/b`], ['user-2']],
+      [[], ['user-2']],
+    ])
+  })
+
   it('names a leftover copy when the old role cannot be removed', async () => {
     getGroup.mockResolvedValue(
       detail([ADMIN, { role_id: 'r-public', name: 'public', permissions: { [`${ROOT}/reef/a`]: 'read' }, public: true }]),

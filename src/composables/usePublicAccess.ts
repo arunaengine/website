@@ -93,11 +93,13 @@ export function usePublicAccess(groupId: Ref<string | null | undefined>) {
       )
     }
     const permissions = change(previous?.permissions)
-    if (Object.keys(permissions).length) {
+    // Whoever holds the role is a member of the group through it, also without a rule.
+    const people = previous?.assigned_users ?? []
+    if (Object.keys(permissions).length || people.length) {
       await createGroupRole(id, {
         name: PUBLIC_ROLE_NAME,
         permissions,
-        assigned_users: [],
+        assigned_users: people,
         public: true,
       })
     }
