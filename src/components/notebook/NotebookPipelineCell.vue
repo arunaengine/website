@@ -84,18 +84,23 @@ onScopeDispose(follow(async () => {
 }, () => POLL_ACTIVE_MS, () => !jobId.value || ['succeeded', 'failed', 'cancelled'].includes(liveJob(jobId.value)?.state ?? '')))
 
 const inputsOpen = ref(false)
+/** Picks whose files are still being listed; a run without them would miss them. */
+const listing = ref(0)
 
 /** A picked object, or every file of a picked folder, becomes an input row. */
 async function addInput(entry: TesDataRefEntry) {
   const request = notebook.generation.value
   const active = () => !disposed && request === notebook.generation.value
   error.value = null
+  listing.value += 1
   try {
     const files = await pickedFiles(entry, listBucketObjects)
     if (!active()) return
     draft.value.inputs = [...draft.value.inputs, ...files.map((file) => ({ ...file, path: defaultInputPath(file.name) }))]
   } catch (cause) {
     if (active()) error.value = submitErrorMessage(cause)
+  } finally {
+    listing.value -= 1
   }
 }
 
@@ -206,7 +211,7 @@ async function submit() {
     <Notice v-if="statusError" tone="warning">Could not refresh this run: {{ statusError }}</Notice>
 
     <div class="flex flex-wrap items-center gap-2">
-      <Button size="sm" :disabled="!ready || submitting" @click="submit">
+      <Button size="sm" :disabled="!ready || submitting || listing > 0" @click="submit">
         <Send class="size-3.5" /> {{ submitting ? 'Sending…' : jobId ? 'Run again' : 'Run this step' }}
       </Button>
       <span class="text-xs text-muted-foreground">Runs as an ordinary job, not in the kernel.</span>

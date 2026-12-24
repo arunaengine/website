@@ -64,6 +64,20 @@ describe('pipeline inputs', () => {
     expect(inputs()).toEqual([{ bucket: 'db', key: '6.0/x.fna', source_node_id: 'node-2', dest_key: 'x.fna', container_path: '/work/in/x.fna', mode: 'snapshot', version_id: '01K8W1B3D5F7H9KMQ1S3V5X7Z1' }])
     app.unmount()
   })
+
+  it('does not run while a picked folder is still being listed', async () => {
+    const { root, app, pick, inputs, listBucketObjects } = await render()
+    let finish = (_page: unknown) => {}
+    listBucketObjects.mockReturnValue(new Promise((resolve) => { finish = resolve }))
+    const picking = pick({ kind: 'folder', bucket: 'source', prefix: 'raw/', name: 'raw', basePath: '/inputs/raw/', files: [], directory: true })
+    await flush()
+    expect(button(root, 'Run this step').props.disabled).toBe(true)
+    finish({ objects: [{ key: 'raw/a.csv', version_id: 'v' }] })
+    await picking
+    expect(inputs()).toHaveLength(1)
+    expect(button(root, 'Run this step').props.disabled).toBeFalsy()
+    app.unmount()
+  })
 })
 
 describe('pipeline runs', () => {
