@@ -133,9 +133,11 @@ export function missingValues(form: FormField, values: unknown): ValueDiagnostic
     if (field.hidden && !field.required) return
     for (const child of field.children) {
       const value = valueAt(values, child.pointer)
-      // A default stands in for an absent value, never for an empty entry of a list. Null counts
-      // where the schema allows it, and an empty list counts as an entry of a list.
-      const given = child.choices?.includes(value) || (value === null && child.nullable) || (field.kind === 'array' ? Array.isArray(value) : child.default !== undefined)
+      // Null counts where the schema allows it, and then nothing below it is missing.
+      if (value === null && child.nullable) continue
+      // A default stands in for an absent value, never for an empty entry of a list. An empty list
+      // counts as an entry of a list.
+      const given = child.choices?.includes(value) || (field.kind === 'array' ? Array.isArray(value) : child.default !== undefined)
       if (child.required && isEmpty(value) && !given) {
         const tokens = pointerTokens(child.pointer)
         found.push({
@@ -587,7 +589,7 @@ export function useWorkflowLaunch(options: LaunchOptions) {
 
   /** Binds a path field to exact object versions; the value is their s3:// address. */
   function bind(pointer: string, pins: PinnedInput[], many: boolean) {
-    const next = { ...bindings.value }
+    const next = { ...picked.value }
     if (!pins.length) delete next[pointer]
     else next[pointer] = many ? pins : pins[0]
     bindings.value = next
@@ -597,7 +599,7 @@ export function useWorkflowLaunch(options: LaunchOptions) {
 
   /** Binds a written sample sheet; the files its rows name travel with it as pinned inputs. */
   function bindSheet(pointer: string, sheet: PinnedInput, files: PinnedInput[]) {
-    bindings.value = { ...bindings.value, [pointer]: [sheet, ...files] }
+    bindings.value = { ...picked.value, [pointer]: [sheet, ...files] }
     setField(pointer, `s3://${sheet.bucket}/${sheet.key}`)
     if (sheetOffer.value?.pointer === pointer) sheetOffer.value = null
   }

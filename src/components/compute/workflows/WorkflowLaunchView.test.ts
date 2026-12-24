@@ -527,12 +527,13 @@ describe('the lists and optional groups of a form', () => {
   it('takes null as an entry where the schema of the entries allows it', async () => {
     vi.mocked(Api.getWorkflowSchema).mockResolvedValue({
       type: 'object',
-      properties: { modes: { type: 'array', items: { enum: [null, 'auto'] } }, limits: { type: 'array', items: { type: ['integer', 'null'] } } },
+      properties: { modes: { type: 'array', items: { enum: [null, 'auto'] } }, limits: { type: 'array', items: { type: ['integer', 'null'] } }, marks: { type: 'array', items: { type: ['object', 'null'], properties: { name: { type: 'string' } }, required: ['name'] } } },
     })
     const { launch, scope } = mountLaunch()
     await settle()
     launch.setField('/modes', [null, ''])
     launch.setField('/limits', [null])
+    launch.setField('/marks', [null])
     expect(launch.missing.value.map((entry) => entry.instance_path)).toEqual(['/modes'])
     expect(launch.missing.value.map((entry) => entry.message)).toEqual(['Item 2 is required.'])
     scope.stop()
@@ -632,6 +633,12 @@ describe('the values and pinned inputs of a start agree', () => {
       expect(launch.request.value?.inputs).toEqual({ '/samples/0/files/0': first })
       launch.setField('/samples/0', { files: ['s3://refs/refs/sample.fastq.gz'] })
       expect(launch.request.value?.inputs).toEqual({ '/samples/0/files/0': second })
+
+      // A pick for another field forgets none of them.
+      launch.setField('/samples/0', { files: ['s3://reads/other.fastq.gz', 's3://refs/refs/sample.fastq.gz'] })
+      launch.bind('/extra', [pin('index', 'node-2')], false)
+      launch.setField('/samples/0', { files: ['s3://refs/refs/sample.fastq.gz'] })
+      expect(launch.bindings.value).toEqual({ '/samples/0/files/0': second, '/extra': pin('index', 'node-2') })
       scope.stop()
     })
 
