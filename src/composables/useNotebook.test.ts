@@ -507,6 +507,25 @@ describe('createNotebook', () => {
     expect(again.notebook.conflict.value).toBe(false)
   })
 
+  it('sends an edit made during a save also when the page is left before it ends', async () => {
+    const { held } = storage(notebookText('stored'))
+    const key = ref('notebooks/counts.ipynb')
+    const notebook = store(ref('lab-data'), key)
+    await notebook.load()
+    slowWrites()
+    notebook.setSource(notebook.cells.value[0].id, 'first')
+    const saving = notebook.save()
+    await vi.advanceTimersByTimeAsync(5)
+    notebook.setSource(notebook.cells.value[0].id, 'second')
+    key.value = 'notebooks/other.ipynb'
+    await vi.advanceTimersByTimeAsync(100)
+    await saving
+    expect(held.text).toContain('second')
+    const again = await opened()
+    expect(again.notebook.cells.value[0].source).toBe('second')
+    expect(again.notebook.conflict.value).toBe(false)
+  })
+
   it('keeps the working copy when the stored version cannot be read', async () => {
     storedAndCopy()
     s3.headObject.mockRejectedValue(new Error('no head'))
