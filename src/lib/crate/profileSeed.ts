@@ -136,6 +136,8 @@ function seedRows(
     if (entity?.properties[rule.valueName]?.length) continue
     // Beside a value no row can show the row stays empty, so nothing joins that value unasked.
     const kept = keptValues(entity, rule.valueName).length > 0
+    // A yes or no row is never empty, so a kept answer gets none.
+    if (kept && ruleKind(rule) === 'boolean') continue
     const target = kept ? undefined : newEntityType(rule)
     if (target && !isDataType(target) && ancestors.length < MAX_ENTITY_DEPTH) {
       const created = addEntity(next, { type: target })

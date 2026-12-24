@@ -197,15 +197,18 @@ describe('profile seeding', () => {
   it('seeds an empty row beside a value no row can show', () => {
     const chosen = profile()
     chosen.propertyRules.push(rule({ valueName: 'license', defaultValue: 'https://spdx.org/licenses/MIT.html' }))
+    chosen.propertyRules.push(rule({ valueName: 'isAccessibleForFree', kind: 'boolean' }))
     const draft = newDraft()
     const license = { '@type': 'CreativeWork', name: 'Own terms' }
-    draft.entities[0] = { ...draft.entities[0], properties: {}, extra: { license, author: [{ name: 'Ada' }], citation: [] } }
+    // A yes or no row always holds an answer, so a kept one gets no row at all.
+    const extra = { license, author: [{ name: 'Ada' }], citation: [], isAccessibleForFree: { '@value': true } }
+    draft.entities[0] = { ...draft.entities[0], properties: {}, extra }
     const seeded = applyProfile(draft, chosen)
 
     expect(seeded.entities).toHaveLength(1)
     expect(Object.keys(seeded.entities[0].properties)).toEqual(['identifier', 'author', 'citation', 'license'])
     expect(toRoCrate(seeded)['@graph'])
-      .toContainEqual({ '@id': './', '@type': 'Dataset', license, author: [{ name: 'Ada' }], citation: [] })
+      .toContainEqual({ '@id': './', '@type': 'Dataset', ...extra })
   })
 
   it('leaves a filled row alone', () => {
