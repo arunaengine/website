@@ -8,7 +8,7 @@ import { adminTabs } from '@/views/adminTabs'
 import * as Utils from '@/lib/utils'
 
 const QUOTA: RealmQuotaConfig = { ...AdminQuota.DEFAULT_QUOTA, default_group_quota_bytes: 100 * 1024 ** 3, max_groups_per_user: 3 }
-const realmInfo = ref<{ quota: RealmQuotaConfig; nodes: unknown[] } | null>({ quota: QUOTA, nodes: [] })
+const realmInfo = ref<{ quota?: RealmQuotaConfig; nodes: unknown[] } | null>({ quota: QUOTA, nodes: [] })
 const isRealmAdmin = ref(true)
 const canManageQuarantine = ref(false)
 const isAuthenticated = ref(true)
@@ -210,6 +210,26 @@ describe('the quota policy', () => {
     await click(button(root, 'Save'))
     expect(setRealmQuota).toHaveBeenCalledWith(expect.objectContaining({ grace_factor_percent: 120, default_group_quota_bytes: 100 * 1024 ** 3, max_groups_per_user: 3, count_replicas: false }))
     expect(content(root)).toContain('Quota policy saved.')
+    app.unmount()
+  })
+
+  it('names limits that were not read and never saves the defaults in their place', async () => {
+    realmInfo.value = { nodes: [] }
+    const { root, app } = await mountApp(AdminView)
+    expect.soft(content(root)).toContain('The stored limits could not be read.')
+    await type(grace(root), '120')
+    await click(button(root, 'Save'))
+    expect(setRealmQuota).not.toHaveBeenCalled()
+
+    // The edit stays when the limits arrive, and still cannot replace them.
+    realmInfo.value = { quota: QUOTA, nodes: [] }
+    await flush()
+    await click(button(root, 'Save'))
+    expect(setRealmQuota).not.toHaveBeenCalled()
+    expect(grace(root).props.value).toBe('120')
+    await click(button(root, 'Reset'))
+    expect(content(root)).not.toContain('The stored limits')
+    expect(input(root, (props) => props.placeholder === '0').props.value).toBe('100')
     app.unmount()
   })
 
