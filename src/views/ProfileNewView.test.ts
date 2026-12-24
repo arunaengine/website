@@ -543,6 +543,27 @@ describe('ProfileNewView edit', () => {
     mounted.app.unmount()
   })
 
+  it('makes no new profile when the opened one leaves the list', async () => {
+    crateRevision = 'revision-1'
+    const mounted = await mountApp(ProfileNewView)
+    await flush()
+    await click(button(mounted.root, 'Next'))
+    await click(button(mounted.root, 'Next'))
+    profiles.value = []
+    fetchRoCrateRaw.mockRejectedValueOnce(new Api.ApiError(404, 'Not found'))
+    await click(button(mounted.root, 'Save profile'))
+    await flush()
+    expect(createMetadata).not.toHaveBeenCalled()
+    expect(content(mounted.root)).toContain('Profile not found. Changes not saved.')
+
+    // A list that only lags behind the node does not stop the save.
+    await click(button(mounted.root, 'Save profile'))
+    await flush()
+    expect(createMetadata).not.toHaveBeenCalled()
+    expect(replaceMetadataRoCrate).toHaveBeenCalledWith('doc-1', expect.objectContaining({ expected_revision: 'revision-1' }))
+    mounted.app.unmount()
+  })
+
   it('writes neither files nor profile over a change made since the form was opened', async () => {
     profiles.value = [{ ...storedProfile, managed: true }]
     crateRevision = 'revision-1'

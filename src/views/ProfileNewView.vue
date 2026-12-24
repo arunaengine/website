@@ -24,7 +24,7 @@ import { profileBlockers } from '@/components/metadata/profile-builder/state/blo
 import { PROFILE_BUILDER, useProfileBuilder } from '@/components/metadata/profile-builder/useProfileBuilder'
 import { provideProfileFormBridge } from '@/composables/useAssistantProfileForm'
 import { createProfileFormBridge } from '@/lib/profileFormBridge'
-import { computed, inject, nextTick, ref, watch } from 'vue'
+import { computed, inject, nextTick, ref, shallowRef, watch } from 'vue'
 import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
 import { ArrowLeft, ArrowRight, CheckCircle2, ClipboardList, FileUp, FolderOutput, KeyRound, Plus } from '@lucide/vue'
 import { useAruna } from '@/composables/useAruna'
@@ -67,6 +67,8 @@ const editProfile = computed<MetadataProfile | null>(() => {
   return profiles.value.find((profile) => profile.documentId === id) ?? profiles.value.find((profile) => profile.id === id) ?? null
 })
 const isEditing = computed(() => Boolean(editId.value))
+// The profile the form was filled from, as the node stored it; the list may lose or change it meanwhile.
+const opened = shallowRef<MetadataProfile | null>(null)
 const s3 = useS3()
 const { publishProfileArtifacts } = useProfilePublish()
 // A provided draft belongs to its host, which seeds it and decides what
@@ -334,11 +336,13 @@ let seedingGeneration = 0
 // The revision the form was filled from; the save refuses to replace any other.
 let seedRevision: string | null | undefined
 const CONFLICT = 'Conflict. Profile not saved. Reload the latest version.'
+const NOT_FOUND = 'Profile not found. Changes not saved.'
 watch(
   editId,
   (id) => {
     seedGeneration += 1
     seeded.value = false
+    opened.value = null
     if (id) resetDraft()
     else seedDraft(null)
   },
@@ -373,7 +377,8 @@ watch(
     }
     if (generation !== seedGeneration || editId.value !== id) return
     if (!seeded.value && current && named(current, id)) {
-      seedDraft({ ...current, managed })
+      opened.value = { ...current, managed }
+      seedDraft(opened.value)
       seedRevision = revision
       if (parsed?.datePublished) builder.datePublished = parsed.datePublished
       if (parsed?.license) builder.license = parsed.license
@@ -408,7 +413,7 @@ async function submit() {
   if (!seeded.value || blockers.value.length || publishing.value) return
   builder.submitError = null
   publishing.value = true
-  const edited = editProfile.value
+  const edited = opened.value
   const generation = seedGeneration
   const epoch = sessionEpoch.value
   const isPublic = builder.isPublic
@@ -464,7 +469,8 @@ async function submit() {
     void router.push({ name: 'profile', params: { profileId: created.document_id } })
   } catch (err) {
     if (generation === seedGeneration && epoch === sessionEpoch.value) {
-      builder.submitError = err instanceof ApiError && err.status === 412 ? CONFLICT : errorMessage(err)
+      const status = err instanceof ApiError ? err.status : 0
+      builder.submitError = status === 412 ? CONFLICT : status === 404 && edited?.documentId ? NOT_FOUND : errorMessage(err)
     }
   } finally {
     publishing.value = false
