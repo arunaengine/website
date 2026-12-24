@@ -1,5 +1,6 @@
 import { effectScope, nextTick, ref } from 'vue'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { ApiError } from '@/lib/api'
 
 const api = vi.hoisted(() => ({
   createStagingJob: vi.fn(async () => ({ job_id: 'job-1' })),
@@ -207,6 +208,39 @@ describe('the end of a connector import', () => {
     await basket.submit()
     expect(basket.rows.value[0]).toMatchObject({ state: 'error', error: 'refused' })
     expect(basket.rows.value[100]).toMatchObject({ state, error: message })
+    scope.stop()
+  })
+
+  it.each([
+    ['no answer', new TypeError('Failed to fetch')],
+    ['a timeout', new DOMException('Request timed out.', 'TimeoutError')],
+    ['a busy node', new ApiError(503, 'starting')],
+  ])('keeps following the job after %s', async (_, failure) => {
+    const { basket, scope } = mountBasket()
+    basket.addStaging('connector', [seed('runs/a.csv')])
+    api.getStagingJob.mockRejectedValueOnce(failure).mockResolvedValueOnce(job('done'))
+    const submitted = basket.submit()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(basket.rows.value[0]!.state).toBe('submitting')
+    await vi.advanceTimersByTimeAsync(1_000)
+    await submitted
+    expect(basket.rows.value[0]).toMatchObject({ state: 'done', error: null })
+    expect(api.createStagingJob).toHaveBeenCalledTimes(1)
+    scope.stop()
+  })
+
+  it.each([
+    ['follows the job whose end nobody saw', new ApiError(401, 'expired'), 1],
+    ['starts again once the node no longer has the job', new ApiError(404, 'not found'), 2],
+  ])('on Retry %s', async (_, failure, starts) => {
+    const { basket, scope } = mountBasket()
+    basket.addStaging('connector', [seed('runs/a.csv')])
+    api.getStagingJob.mockRejectedValueOnce(failure).mockResolvedValueOnce(job('done'))
+    await basket.submit()
+    expect(basket.rows.value[0]!.state).toBe('error')
+    await basket.retryRow(basket.rows.value[0]!.id)
+    expect(basket.rows.value[0]!.state).toBe('done')
+    expect(api.createStagingJob).toHaveBeenCalledTimes(starts)
     scope.stop()
   })
 

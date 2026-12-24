@@ -90,6 +90,12 @@ function sourceMatchesPrefix(sourcePath: string, prefixPath: string): boolean {
   return !prefix || source === prefix || source.startsWith(`${prefix}/`)
 }
 
+// No answer, or a busy or failing node: the import still runs there, so its state is read again.
+function transient(err: unknown): boolean {
+  if (err instanceof ApiError) return err.status >= 500 || err.status === 408 || err.status === 429
+  return err instanceof TypeError || (err instanceof DOMException && err.name === 'TimeoutError')
+}
+
 function stagingEndpointMissing(err: unknown): boolean {
   if (!(err instanceof ApiError)) return false
   if (err.status === 405 || err.status === 501) return true
@@ -327,6 +333,7 @@ export function useBuilderBasket(ctx: {
     const total = useBytes ? job.progress.bytes_total : job.progress.items_total
     for (const row of batch) {
       row.jobId = job.job_id
+      row.error = null
       row.phase = job.phase
       row.progressCurrent = current
       row.progressTotal = total
@@ -353,6 +360,8 @@ export function useBuilderBasket(ctx: {
         row.state = 'done'
         row.progress = 100
       }
+      // The import ended, so a retry starts a new one.
+      row.jobId = undefined
     }
   }
 
@@ -408,19 +417,30 @@ export function useBuilderBasket(ctx: {
         await runLegacyBatch(batch, body, nodeId)
         return
       }
-      let created
-      try {
-        created = await createStagingJob(body, nodeId)
-      } catch (err) {
-        if (!stagingEndpointMissing(err)) throw err
-        jobsUnsupported = true
-        await runLegacyBatch(batch, body, nodeId)
-        return
+      // An import whose end nobody saw may still run, so a retry follows it instead of a second one.
+      let jobId = first.jobId
+      if (!jobId) {
+        try {
+          jobId = (await createStagingJob(body, nodeId)).job_id
+        } catch (err) {
+          if (!stagingEndpointMissing(err)) throw err
+          jobsUnsupported = true
+          await runLegacyBatch(batch, body, nodeId)
+          return
+        }
       }
-      for (const row of batch) row.jobId = created.job_id
+      for (const row of batch) row.jobId = jobId
       while (true) {
         if (disposed) return
-        const job = await getStagingJob(created.job_id, nodeId)
+        let job: StagingJob
+        try {
+          job = await getStagingJob(jobId, nodeId)
+        } catch (err) {
+          if (!transient(err)) throw err
+          for (const row of batch) row.error = 'Progress not known, asking the node again.'
+          await pollDelay()
+          continue
+        }
         applyJobProgress(batch, job)
         if (job.state === 'done' || job.state === 'failed') {
           finishJob(batch, job)
@@ -432,6 +452,7 @@ export function useBuilderBasket(ctx: {
       for (const row of batch) {
         row.state = 'error'
         row.error = stagingErrorMessage(err, first.strategy === 'sync' ? 'snapshot' : first.strategy)
+        if (err instanceof ApiError && err.status === 404) row.jobId = undefined
       }
     }
   }
