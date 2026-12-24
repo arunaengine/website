@@ -596,6 +596,22 @@ describe('the values and pinned inputs of a start agree', () => {
       scope.stop()
     })
 
+    it('keeps the picks that an edited file list of a record still names', async () => {
+      vi.mocked(Api.getWorkflowSchema).mockResolvedValue({
+        type: 'object',
+        properties: { samples: { type: 'array', items: { type: 'object', properties: { files: { type: 'array', items: { type: 'string', format: 'file-path' } } } }, default: [{ files: [] }] } },
+      })
+      const { launch, scope } = mountLaunch(handoffOf([{ kind: 'file', ...first }, { kind: 'file', ...second }]))
+      await settle()
+      expect(launch.request.value?.inputs).toEqual({ '/samples/0/files': [first, second] })
+      launch.setField('/samples/0', { files: ['s3://reads/reads/sample.fastq.gz', 's3://reads/other.fastq.gz'] })
+      expect(launch.request.value?.values).toEqual({ samples: [{ files: ['aruna://reads/reads/sample.fastq.gz?version=v-reads', 's3://reads/other.fastq.gz'] }] })
+      expect(launch.request.value?.inputs).toEqual({ '/samples/0/files/0': first })
+      launch.setField('/samples/0', { files: ['s3://refs/refs/sample.fastq.gz'] })
+      expect(launch.request.value?.inputs).toEqual({ '/samples/0/files/0': second })
+      scope.stop()
+    })
+
     it('sends the records of an earlier run whose settings are filled in', async () => {
       vi.mocked(Api.listWorkflowRuns).mockResolvedValue({ items: [earlierRun()], next_cursor: null, total: null })
       const { launch, scope } = await records()

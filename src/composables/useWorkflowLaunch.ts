@@ -226,12 +226,14 @@ export function useWorkflowLaunch(options: LaunchOptions) {
    * edited as text, so a pick inside one counts only while the record names it.
    */
   const bindings = computed<Record<string, PinnedInput | PinnedInput[]>>({
-    get: () => Object.fromEntries(Object.entries(picked.value).filter(([pointer, pins]) => {
-      if (!/\/\d+(\/|$)/.test(pointer)) return true
+    get: () => Object.fromEntries(Object.entries(picked.value).flatMap(([pointer, pins]): Array<[string, PinnedInput | PinnedInput[]]> => {
+      if (!/\/\d+(\/|$)/.test(pointer)) return [[pointer, pins]]
       const value = valueAt(values.value, pointer)
       const named = [value].flat()
       const wanted = Array.isArray(value) ? [pins].flat() : [pins].flat().slice(0, 1)
-      return named.length === wanted.length && wanted.every((pin, index) => namesPin(named[index], pin))
+      if (named.length === wanted.length && wanted.every((pin, index) => namesPin(named[index], pin))) return [[pointer, pins]]
+      // A list that was edited keeps the picks it still names, each at its own entry.
+      return !Array.isArray(value) ? [] : named.flatMap((url, index) => [wanted[index], ...wanted].filter((pin) => pin && namesPin(url, pin)).slice(0, 1).map((pin): [string, PinnedInput] => [joinPointer(pointer, index), pin]))
     })),
     set: (next) => (picked.value = next),
   })
