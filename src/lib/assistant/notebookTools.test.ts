@@ -103,6 +103,15 @@ describe('notebookTools', () => {
     expect(asked).toEqual(LOSES.includes(name) ? [{ name, always: true }] : [])
   })
 
+  it('asks before a new type clears the results of a cell', async () => {
+    const api = bridge()
+    const { gate: value, asked } = gate(true, false)
+    const input = { cell_id: 'c1', kind: 'markdown' }
+    api.summary = () => ({ ...bridge().summary(), cells: [{ cell_id: 'c1', kind: 'code', source: 'print(1)', outputs: 1 }] })
+    await call(notebookTools(api, value), 'set_notebook_cell_type', input)
+    expect(asked).toEqual([{ name: 'set_notebook_cell_type', always: true }])
+  })
+
   it('deletes a cell without asking under Full access', async () => {
     const { gate: value, asked } = gate(true, false)
     const [name, input] = WRITES.find(([entry]) => entry === 'remove_notebook_cell')!

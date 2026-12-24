@@ -90,8 +90,9 @@ export function notebookTools(bridge: NotebookBridge, gate: ApprovalGate): ToolS
     apply: () => Promise<string | null> | (string | null),
   ) {
     const scope = bridge.scope()
-    // A restart loses the variables as a stop does.
-    const loses = LOSES.includes(name) || input.restart === true
+    // A restart loses the variables as a stop does, and a new type clears the results of a cell.
+    const cleared = name === 'set_notebook_cell_type' && bridge.summary().cells.some((cell) => cell.cell_id === input.cell_id && cell.outputs)
+    const loses = LOSES.includes(name) || input.restart === true || cleared
     if (gate.enabled() || (loses && gate.guards())) {
       const approved = await gate.ask({ id: toolCallId, name, input }, loses)
       if (!approved) return denied()
