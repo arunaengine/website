@@ -259,7 +259,7 @@ export function useDatasetView() {
   useIntervalFn(() => {
     if (crateVisibility.value !== 'visible') return
     if (!runActive.value || !detailId.value || loadingCrate.value) return
-    void loadRoCrate(detailId.value).catch(() => undefined)
+    void loadRoCrate(detailId.value, { force: true }).catch(() => undefined)
   }, 12_000)
 
   return {
