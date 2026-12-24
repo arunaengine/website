@@ -53,7 +53,7 @@ import { collectIssues, rejectionIssues, type WriteIssue } from '@/lib/crate/iss
 import type { MetadataProfile } from '@/data/types'
 import { joinPath, splitPath } from '@/lib/crate/paths'
 import { chosenStorage, groupStorage } from '@/lib/crate/dataIdentity'
-import { applyProfile, clearProfile, profileExpectation, seedNewEntities, unseedProfile } from '@/lib/crate/profileSeed'
+import { applyProfile, clearProfile, defineTerms, profileExpectation, seedNewEntities, unseedProfile } from '@/lib/crate/profileSeed'
 import {
   alignValueKinds,
   entityName,
@@ -548,7 +548,7 @@ async function locateForAssistant(input: DatasetLocation): Promise<DatasetLocati
 function update(next: CrateDraft) {
   if (writing.value) return
   const profile = selectedProfile.value
-  draft.value = profile ? seedNewEntities(draft.value, next, profile) : next
+  draft.value = profile ? seedNewEntities(draft.value, defineTerms(next, profile), profile) : next
   if (!findEntity(next, selected.value)) selected.value = rootId(next)
 }
 

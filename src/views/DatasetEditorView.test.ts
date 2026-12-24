@@ -24,6 +24,7 @@ import * as DataIdentity from '@/lib/crate/dataIdentity'
 import * as Api from '@/lib/api'
 import * as Emit from '@/lib/profiles/emit'
 import * as Assignable from '@/lib/profiles/assignable'
+import { contextTermsOf } from '@/lib/profiles/contextTerms'
 import * as EditorTools from '@/lib/assistant/editorTools'
 import { PROCESS_RUN_CRATE_PROFILE } from '@/lib/profiles/builtinProfiles'
 import * as Utils from '@/lib/utils'
@@ -1171,6 +1172,26 @@ describe('DatasetEditorView', () => {
     const saved = replaceMetadataRoCrate.mock.calls[0][1].rocrate as Record<string, unknown>
     expect((saved['@graph'] as Array<Record<string, unknown>>).some((entity) => entity['@id'] === '#ada-lovelace')).toBe(true)
     expect(routerPush).toHaveBeenCalledWith({ name: 'dataset', params: { id: 'dataset-1' } })
+    mounted.app.unmount()
+  })
+
+  it('defines a field of the profile that is added to a stored dataset', async () => {
+    const uri = 'https://example.org/study#studyDesign'
+    profiles.value = [{ ...profileFixture('genomics', 'Genomics'), contextTerms: { studyDesign: uri } }]
+    fetchRoCrateRaw.mockResolvedValue(Editor.toRoCrate(Editor.setProperty(seeded(Editor.newDraft()), './', 'conformsTo', [
+      { kind: 'reference', value: 'https://example.test/profiles/genomics' },
+    ])))
+    route.name = 'dataset-edit'
+    route.params = { id: 'dataset-1' }
+    const mounted = await mountApp(DatasetEditorView)
+    await flush()
+    const bridge = provideEditorBridge.mock.lastCall![0] as EditorTools.EditorBridge
+    bridge.update(Editor.addValue(bridge.draft(), './', 'studyDesign', { kind: 'text', value: 'Field experiment' }))
+    await click(button(mounted.root, 'Save changes'))
+
+    const saved = replaceMetadataRoCrate.mock.calls[0][1].rocrate
+    expect(saved['@graph']).toContainEqual(expect.objectContaining({ '@id': './', studyDesign: 'Field experiment' }))
+    expect(contextTermsOf(saved['@context'])).toEqual({ studyDesign: uri })
     mounted.app.unmount()
   })
 

@@ -279,21 +279,24 @@ export function seedNewEntities(previous: CrateDraft, next: CrateDraft, profile:
   return seeded
 }
 
-/** Declares the profile on the root and seeds what it asks the dataset for. */
-export function applyProfile(draft: CrateDraft, profile: MetadataProfile, iri?: string, previousIri?: string): CrateDraft {
-  const root = rootId(draft)
-  const declared = findEntity(draft, root)?.properties.conformsTo ?? []
-  let next = iri ? setProperty(draft, root, 'conformsTo', [
-    ...declared.filter((value) => value.value !== previousIri && value.value !== iri),
-    { kind: 'reference', value: iri },
-  ]) : draft
-  const context = next.context ?? contextIri(DEFAULT_CRATE_VERSION)
+/** Adds the profile's own terms the crate context lacks; the node drops a field no context defines. */
+export function defineTerms(draft: CrateDraft, profile: MetadataProfile): CrateDraft {
+  const context = draft.context ?? contextIri(DEFAULT_CRATE_VERSION)
   const existing: Record<string, string> = {}
   collectContextObjects(context, existing)
   const terms = contextTermsOf(buildProfileContext(profile.entityRules, profile.contextTerms))
   const additions = Object.fromEntries(Object.entries(terms).filter(([key]) => !(key in existing)))
-  if (Object.keys(additions).length) {
-    next = { ...next, context: [...(Array.isArray(context) ? context : [context]), additions] }
-  }
-  return seedRows(next, profileRows(profile), root, expected(profile.propertyRules ?? []), [])
+  if (!Object.keys(additions).length) return draft
+  return { ...draft, context: [...(Array.isArray(context) ? context : [context]), additions] }
+}
+
+/** Declares the profile on the root and seeds what it asks the dataset for. */
+export function applyProfile(draft: CrateDraft, profile: MetadataProfile, iri?: string, previousIri?: string): CrateDraft {
+  const root = rootId(draft)
+  const declared = findEntity(draft, root)?.properties.conformsTo ?? []
+  const next = iri ? setProperty(draft, root, 'conformsTo', [
+    ...declared.filter((value) => value.value !== previousIri && value.value !== iri),
+    { kind: 'reference', value: iri },
+  ]) : draft
+  return seedRows(defineTerms(next, profile), profileRows(profile), root, expected(profile.propertyRules ?? []), [])
 }
