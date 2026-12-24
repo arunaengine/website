@@ -58,15 +58,10 @@ describe('pipeline inputs', () => {
     app.unmount()
   })
 
-  it('reads the picked version of a database file on this node only', async () => {
-    const { root, app, pick, inputs } = await render()
-    const file = (node: string) => ({ kind: 'file' as const, url: `arn:aruna:realm:${node}:s3/db/6.0/x.fna@01K8W1B3D5F7H9KMQ1S3V5X7Z1`, path: '/inputs/x.fna', name: 'x.fna' })
-    await pick(file('node-1'))
-    const picked = [{ bucket: 'db', key: '6.0/x.fna', dest_key: 'x.fna', container_path: '/work/in/x.fna', mode: 'snapshot', version_id: '01K8W1B3D5F7H9KMQ1S3V5X7Z1' }]
-    expect(inputs()).toEqual(picked)
-    await pick(file('node-2'))
-    expect(inputs()).toEqual(picked)
-    expect(content(root)).toContain('x.fna is on another node. Copy it into a bucket of this node first.')
+  it('reads the picked version of a database file from the node that holds it', async () => {
+    const { app, pick, inputs } = await render()
+    await pick({ kind: 'file', url: 'arn:aruna:realm:node-2:s3/db/6.0/x.fna@01K8W1B3D5F7H9KMQ1S3V5X7Z1', path: '/inputs/x.fna', name: 'x.fna' })
+    expect(inputs()).toEqual([{ bucket: 'db', key: '6.0/x.fna', source_node_id: 'node-2', dest_key: 'x.fna', container_path: '/work/in/x.fna', mode: 'snapshot', version_id: '01K8W1B3D5F7H9KMQ1S3V5X7Z1' }])
     app.unmount()
   })
 })

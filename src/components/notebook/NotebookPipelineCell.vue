@@ -29,7 +29,7 @@ import { Plus, Send, X } from '@lucide/vue'
 const props = defineProps<{ cell: NotebookCell }>()
 
 const { notebook } = injectNotebook()
-const { apiBaseUrl, authToken, nodeInfo, listBucketObjects } = useAruna()
+const { apiBaseUrl, authToken, listBucketObjects } = useAruna()
 
 const draft = ref(pipelineDraftFrom(props.cell.source))
 const submitting = ref(false)
@@ -93,11 +93,7 @@ async function addInput(entry: TesDataRefEntry) {
   try {
     const files = await pickedFiles(entry, listBucketObjects)
     if (!active()) return
-    // This run is an ordinary job of the connected node, which reads its own buckets only.
-    const far = files.find((file) => file.source_node_id && file.source_node_id !== nodeInfo.value?.node.peer_id)
-    if (far) throw new Error(`${far.name} is on another node. Copy it into a bucket of this node first.`)
-    const rows = files.map(({ bucket, key, name, version_id }) => ({ bucket, key, name, version_id, path: defaultInputPath(name) }))
-    draft.value.inputs = [...draft.value.inputs, ...rows]
+    draft.value.inputs = [...draft.value.inputs, ...files.map((file) => ({ ...file, path: defaultInputPath(file.name) }))]
   } catch (cause) {
     if (active()) error.value = submitErrorMessage(cause)
   }

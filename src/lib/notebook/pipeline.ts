@@ -23,6 +23,8 @@ export interface PipelineInputRow {
   name: string
   /** The exact version to read; the current one without it. */
   version_id?: string
+  /** The node that holds it; this node without it. */
+  source_node_id?: string
 }
 
 export interface PipelineDraft {
@@ -81,9 +83,10 @@ export function pipelineRequest(draft: PipelineDraft, context: PipelineContext):
       .map((row) => captureOutput(row.path.trim(), bucket, row.key.trim())),
     resources: runResources({ cpuCores: draft.cpuCores, ramGb: String(draft.ramGb).trim() ? gibToGb(Number(draft.ramGb)) : '', diskGb: '' }),
   })
+  const nodes = new Map(draft.inputs.map((row) => [row.path.trim(), row.source_node_id]))
   const mapping = tesFormToExecutionRequest({
     groupId: context.groupId,
-    task,
+    task: { ...task, inputs: task.inputs?.map((input) => ({ ...input, source_node_id: nodes.get(input.path) })) },
     placement: {
       ...defaultPlacement(),
       inputs: Object.fromEntries(draft.inputs.flatMap((row) => row.version_id ? [[row.path.trim(), { mode: 'snapshot', versionId: row.version_id }]] : [])),
@@ -120,6 +123,7 @@ export function pipelineDraftFrom(source: string): PipelineDraft {
     path: String(input?.container_path ?? `/inputs/${input?.dest_key ?? ''}`),
     name: String(input?.dest_key ?? '').split('/').filter(Boolean).pop() ?? '',
     version_id: typeof input?.version_id === 'string' ? input.version_id : undefined,
+    source_node_id: typeof input?.source_node_id === 'string' ? input.source_node_id : undefined,
   }))
   draft.outputs = (Array.isArray(request.outputs) ? request.outputs : []).map((output) => ({
     path: String(output?.container_path ?? ''),

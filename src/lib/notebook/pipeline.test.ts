@@ -47,13 +47,13 @@ describe('pipelineRequest', () => {
     expect(mapping).toMatchObject({ request: { ram_bytes: 4 * 1024 ** 3 } })
   })
 
-  it('keeps the version of an input and tells files of one name apart', () => {
+  it('keeps the version and the node of an input and tells files of one name apart', () => {
     const version_id = '01K8W1B3D5F7H9KMQ1S3V5X7Z1'
-    const inputs = ['a', 'b'].map((folder) => ({ bucket: 'db', key: `raw/${folder}/x.csv`, path: `/work/in/raw/${folder}/x.csv`, name: 'x.csv', version_id }))
+    const inputs = ['a', 'b'].map((folder) => ({ bucket: 'db', key: `raw/${folder}/x.csv`, path: `/work/in/raw/${folder}/x.csv`, name: 'x.csv', version_id, source_node_id: 'node-2' }))
     const mapping = pipelineRequest({ ...draft(), inputs }, context)
     if ('blocked' in mapping) throw new Error(mapping.blocked)
     expect(mapping.request.inputs).toEqual(['a', 'b'].map((folder) => ({
-      bucket: 'db', key: `raw/${folder}/x.csv`, dest_key: `work/in/raw/${folder}/x.csv`, container_path: `/work/in/raw/${folder}/x.csv`, mode: 'snapshot', version_id,
+      bucket: 'db', key: `raw/${folder}/x.csv`, dest_key: `work/in/raw/${folder}/x.csv`, container_path: `/work/in/raw/${folder}/x.csv`, mode: 'snapshot', version_id, source_node_id: 'node-2',
     })))
     expect(pipelineDraftFrom(pipelineSource(mapping.request)).inputs).toEqual(inputs)
   })
