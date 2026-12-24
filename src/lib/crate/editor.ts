@@ -834,13 +834,15 @@ function literalKind(vocab: VocabIndex | null, shape: ProfileShape | undefined, 
     if (NUMERIC_KINDS.has(rule.kind)) return 'number'
     return rule.kind === 'text' || rule.kind === 'longtext' ? 'text' : undefined
   }
-  const kind = propertyTerm(vocab, property)?.kind
-  return kind && NUMERIC_KINDS.has(kind) ? 'number' : undefined
+  const term = propertyTerm(vocab, property)
+  // A version is a name made of digits: 3.10 follows 3.9, although the vocabulary calls it a number.
+  if (term?.name === 'version') return 'text'
+  return term?.kind && NUMERIC_KINDS.has(term.kind) ? 'number' : undefined
 }
 
 // Re-types rows that read the same either way: a coordinate imported as the
 // text "50.6" becomes a number where the profile or vocabulary expects one, and
-// a number becomes text where the profile asks for text. The rest is reported.
+// a number becomes text where text is asked for. The rest is reported.
 export function alignValueKinds(
   draft: CrateDraft,
   vocab: VocabIndex | null,
@@ -856,7 +858,9 @@ export function alignValueKinds(
       const expected = literalKind(vocab, shape, property)
       if (!expected) continue
       const next = list.map((value) => {
-        if (expected === 'number' && value.kind === 'text' && numeric(value.value)) return { ...value, kind: 'number' as const }
+        // Only a profile's own rule may cost digits: "007" would be written as 7.
+        const exact = String(Number(value.value)) === value.value.trim() || shapeRule(shape, property)
+        if (expected === 'number' && value.kind === 'text' && numeric(value.value) && exact) return { ...value, kind: 'number' as const }
         if (expected === 'text' && value.kind === 'number') return { ...value, kind: 'text' as const }
         return value
       })

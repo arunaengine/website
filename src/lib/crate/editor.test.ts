@@ -429,6 +429,26 @@ describe('live issues', () => {
     expect(alignValueKinds(byRule, null, numberRule)).toBe(byRule)
   })
 
+  it('keeps text whose digits a number would lose', () => {
+    const software = addEntity(seeded(), { type: 'SoftwareApplication', id: '#tool', name: 'Tool' })
+    const versioned = addValue(software.draft, '#tool', 'version', { kind: 'text', value: '3.10' })
+    const draft = addValue(versioned, '#tool', 'position', { kind: 'text', value: '007' })
+
+    expect(toRoCrate(alignValueKinds(draft, vocab, null))['@graph'])
+      .toContainEqual(expect.objectContaining({ '@id': '#tool', version: '3.10', position: '007' }))
+  })
+
+  it('writes the next version as it is typed', () => {
+    const software = addEntity(seeded(), { type: 'SoftwareApplication', id: '#tool', name: 'Tool' })
+    // An earlier save may have left a number, which must not cut the corrected version again.
+    for (const version of [{ kind: 'text', value: '3.9' }, { kind: 'number', value: '3.1' }] as const) {
+      const stored = addValue(software.draft, '#tool', 'version', version)
+      const edited = updateValue(alignValueKinds(stored, vocab, null), '#tool', 'version', 0, '3.10')
+
+      expect(toRoCrate(edited)['@graph']).toContainEqual(expect.objectContaining({ '@id': '#tool', version: '3.10' }))
+    }
+  })
+
   it('names an empty row by the rule that asked for it', () => {
     // One message per missing value: the rule says it better than the row does.
     const profile = expectation({
