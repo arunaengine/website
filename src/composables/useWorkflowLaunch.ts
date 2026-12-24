@@ -227,7 +227,7 @@ export function useWorkflowLaunch(options: LaunchOptions) {
    */
   const bindings = computed<Record<string, PinnedInput | PinnedInput[]>>({
     get: () => Object.fromEntries(Object.entries(picked.value).filter(([pointer, pins]) => {
-      if (!/\/\d+\//.test(pointer)) return true
+      if (!/\/\d+(\/|$)/.test(pointer)) return true
       const value = valueAt(values.value, pointer)
       const named = [value].flat()
       const wanted = Array.isArray(value) ? [pins].flat() : [pins].flat().slice(0, 1)

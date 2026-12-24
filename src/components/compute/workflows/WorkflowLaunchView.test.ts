@@ -585,6 +585,17 @@ describe('the values and pinned inputs of a start agree', () => {
       scope.stop()
     })
 
+    it('sends the paths typed over the picks of a list inside a list', async () => {
+      vi.mocked(Api.getWorkflowSchema).mockResolvedValue({ type: 'object', properties: { samples: { type: 'array', items: { type: 'array', items: { type: 'string', format: 'file-path' } }, default: [[]] } } })
+      const { launch, scope } = mountLaunch(handoffOf([{ kind: 'file', ...first }, { kind: 'file', ...second }]))
+      await settle()
+      expect(launch.request.value?.inputs).toEqual({ '/samples/0': [first, second] })
+      launch.setField('/samples/0', ['s3://reads/other.fastq.gz'])
+      expect(launch.request.value?.values).toEqual({ samples: [['s3://reads/other.fastq.gz']] })
+      expect(launch.request.value?.inputs).toEqual({})
+      scope.stop()
+    })
+
     it('sends the records of an earlier run whose settings are filled in', async () => {
       vi.mocked(Api.listWorkflowRuns).mockResolvedValue({ items: [earlierRun()], next_cursor: null, total: null })
       const { launch, scope } = await records()
