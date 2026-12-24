@@ -82,7 +82,7 @@ const {
   stagingBucket,
   stagingNode,
   normalizedScriptKey,
-  dependencyConfig,
+  newDependencyConfig,
   dependencyConfigKey,
   problems,
   saveInputDefaults,
@@ -109,7 +109,7 @@ const saveOpen = ref(false)
 const savedRun = ref(false)
 // A new script is stored only when the run starts, so a saved run could not find it yet.
 const saveBlocked = computed(() =>
-  hasScript.value && !reuseSelectedScript.value ? 'Start the run before saving its script from run details.' : null,
+  (hasScript.value && !reuseSelectedScript.value) || newDependencyConfig.value ? 'Start the run before saving its script from run details.' : null,
 )
 const submitting = ref(false)
 const submitError = ref<string | null>(null)
@@ -313,7 +313,7 @@ async function run() {
     const remote = stagingNode.value
     const reference = remote ? await s3.referenceForNode(remote, groupId.value) : undefined
     // Nothing on this page needed a storage session before, so the upload may be the first to ask for one.
-    const uploads = (hasScript.value && !reuseSelectedScript.value) || Boolean(dependencyConfig.value)
+    const uploads = (hasScript.value && !reuseSelectedScript.value) || Boolean(newDependencyConfig.value)
     if (uploads && !remote) await s3.ensureSession(groupId.value)
     const target: UploadTarget = {
       bucket: stagingBucket.value.trim(),
@@ -327,8 +327,8 @@ async function run() {
       hasScript.value && !reuseSelectedScript.value
         ? put(target.scriptKey, stagedScript.value, language.value.contentType)
         : Promise.resolve(null),
-      dependencyConfig.value
-        ? put(target.dependencyKey, dependencyConfig.value, 'application/json')
+      newDependencyConfig.value
+        ? put(target.dependencyKey, newDependencyConfig.value, 'application/json')
         : Promise.resolve(null),
     ])
     if (runTarget.local.value) {

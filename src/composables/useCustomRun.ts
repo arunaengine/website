@@ -347,14 +347,17 @@ function createStore(deps: CustomRunDeps) {
     const key = normalizedScriptKey.value
     return `${key.slice(0, key.lastIndexOf('/') + 1)}deno.json`
   })
-  const dependencyConfigUrl = computed(
-    () => `s3://${stagingBucket.value.trim()}/${dependencyConfigKey.value}`,
+  const dependencyConfigUrl = computed(() =>
+    restoredConfig.value && !newDependencyConfig.value ? restoredConfig.value.url : `s3://${stagingBucket.value.trim()}/${dependencyConfigKey.value}`,
   )
   const dependencyConfig = computed(() =>
     executorMode.value !== 'runtime' || runtimeId.value !== 'deno' || !dependencies.value.length
       ? null
       : denoImportMap(dependencies.value),
   )
+  /** The exact deno.json a stored run named; it is read again while the dependencies stay the same. */
+  const restoredConfig = ref<{ url: string; content: string | null } | null>(null)
+  const newDependencyConfig = computed(() => (dependencyConfig.value === restoredConfig.value?.content ? null : dependencyConfig.value))
   const stagedScript = computed(() =>
     executorMode.value !== 'runtime' || runtimeId.value !== 'python-uv' || !dependencies.value.length
       ? script.value
@@ -371,7 +374,7 @@ function createStore(deps: CustomRunDeps) {
       : stagingScriptUrl.value
   })
   const needsStagingLocation = computed(
-    () => hasScript.value && (!reuseSelectedScript.value || dependencyConfig.value !== null),
+    () => hasScript.value && (!reuseSelectedScript.value || newDependencyConfig.value !== null),
   )
   const stagedFileUrl = computed(() =>
     reuseSelectedScript.value && dependencyConfig.value ? dependencyConfigUrl.value : stagingScriptUrl.value,
@@ -1446,6 +1449,7 @@ function createStore(deps: CustomRunDeps) {
       const reference = config?.source_node_id ? await s3.referenceForNode(config.source_node_id, groupId.value) : undefined
       const list = dependenciesFromDenoConfig(await s3.getObjectText(configRef.bucket, configRef.key, config?.source_node_id, config?.version_id, reference))
       dependencies.value = list
+      if (config?.version_id) restoredConfig.value = { url: configInput!.url!, content: dependencyConfig.value }
       for (const dependency of list) void verifyDependency(dependency)
     } catch {
       notes.push('The npm dependency list (deno.json) could not be restored.')
@@ -1521,7 +1525,7 @@ function createStore(deps: CustomRunDeps) {
     reuseSelectedScript,
     selectedScript,
     needsStagingLocation,
-    dependencyConfig,
+    newDependencyConfig,
     dependencyConfigKey,
     dependencyConfigPath,
     editorTab,

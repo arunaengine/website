@@ -1260,6 +1260,30 @@ describe('run page', () => {
     mounted.app.unmount()
   })
 
+  it('keeps the script and the package list of an older Deno run where they are while nothing changed', async () => {
+    const [script, config] = ['script.ts', 'deno.json'].map((file) => ({ name: file, path: `/work/${file}`, url: `arn:aruna:realm:node-id:s3/results/.aruna/scripts/old/${file}@01K8W1B3D5F7H9KMQ1S3V5X7Z1`, type: 'FILE' }))
+    s3.getObjectText.mockResolvedValueOnce('console.log(1)\n').mockResolvedValueOnce('{"imports":{"ms":"npm:ms@2.1.3"}}')
+    getTask.mockResolvedValueOnce({
+      id: 'old', name: 'Deno',
+      executors: [{ image: 'denoland/deno:alpine-2.9.3', command: ['deno', 'run', '-A', '--config=/work/deno.json', '/work/script.ts'] }],
+      inputs: [script, config],
+    } as never)
+    const mounted = await mount(ComputeSubmitView, '/app/compute/new?rerun=old')
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    await flush()
+    const save = element(mounted.root, (node) => 'blocked' in node.props && 'task' in node.props)
+    expect(save.props.blocked).toBeNull()
+    expect((save.props.task as Tes.TesTask).inputs?.map((entry) => entry.url)).toEqual([script!.url, config!.url])
+
+    await click(runButton(mounted.root))
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    await flush()
+    expect(s3.putTextObject).not.toHaveBeenCalled()
+    const [submitted] = createTask.mock.calls.at(-1) as unknown as [Tes.TesTask]
+    expect(submitted.inputs?.map((entry) => entry.url)).toEqual([script!.url, config!.url])
+    mounted.app.unmount()
+  })
+
   it('sends a local run to this device with the local target', async () => {
     runTargetAvailable.value = true
     const mounted = await mount(ComputeSubmitView, '/app/compute/new')
