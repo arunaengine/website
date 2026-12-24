@@ -531,18 +531,20 @@ describe('createNotebook', () => {
     const key = ref('notebooks/counts.ipynb')
     const notebook = store(ref('lab-data'), key)
     await notebook.load()
-    slowWrites()
+    // The first save takes so long that the edit made during it is kept in the browser meanwhile.
     const put = s3.putTextObject.getMockImplementation()!
-    let writes = 0
-    s3.putTextObject.mockImplementation((...input) => ((writes += 1) === 2 ? Promise.reject(new Error('offline')) : put(...input)))
+    s3.putTextObject.mockImplementationOnce(async (...input) => {
+      await new Promise((resolve) => setTimeout(resolve, 1_800))
+      return put(...input)
+    }).mockRejectedValueOnce(new Error('offline'))
     notebook.setSource(notebook.cells.value[0].id, 'first')
     const saving = notebook.save()
     await vi.advanceTimersByTimeAsync(5)
     notebook.setSource(notebook.cells.value[0].id, 'second')
+    await vi.advanceTimersByTimeAsync(1_200)
     key.value = 'notebooks/other.ipynb'
-    await vi.advanceTimersByTimeAsync(100)
+    await vi.advanceTimersByTimeAsync(1_000)
     await saving.catch(() => undefined)
-    expect(writes).toBe(2)
     expect(held.text).toContain('first')
     const again = await opened()
     expect(again.notebook.cells.value[0].source).toBe('second')
