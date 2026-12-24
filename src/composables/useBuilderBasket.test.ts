@@ -310,6 +310,21 @@ describe('the end of a connector import', () => {
     scope.stop()
   })
 
+  it('stops asking a silent node once the rows are removed, and keeps their target taken', async () => {
+    const { basket, scope } = mountBasket()
+    basket.addStaging('connector', [seed('a/data.csv'), seed('b/data.csv')])
+    api.getStagingJob.mockRejectedValue(new TypeError('Failed to fetch'))
+    const ended = vi.fn()
+    void basket.submit().then(ended)
+    await vi.advanceTimersByTimeAsync(2_000)
+    expect(ended).not.toHaveBeenCalled()
+    basket.removeRow(basket.rows.value[0]!.id)
+    await vi.advanceTimersByTimeAsync(2_000)
+    expect(ended).toHaveBeenCalled()
+    expect(basket.rows.value.map((row) => row.state)).toEqual(['blocked'])
+    scope.stop()
+  })
+
   it('starts a new import on Retry once the job ended with an error', async () => {
     const { basket, scope } = mountBasket()
     basket.addStaging('connector', [seed('runs/0.csv')])

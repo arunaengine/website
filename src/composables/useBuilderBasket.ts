@@ -446,6 +446,8 @@ export function useBuilderBasket(ctx: {
           job = await getStagingJob(jobId, nodeId)
         } catch (err) {
           if (!transient(err)) throw err
+          // Its rows are gone, so nobody waits for an answer; their targets stay taken.
+          if (!batch.some((row) => rows.value.includes(row))) return
           for (const row of batch) row.error = 'Progress not known, asking the node again.'
           await pollDelay()
           continue
