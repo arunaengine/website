@@ -3,7 +3,9 @@
 // or one S3 bucket per bucket from a template. Existing buckets stay where they are.
 import { HardDrive } from '@lucide/vue'
 import { computed, ref, useId, watch } from 'vue'
+import BucketFlow from '@/components/storage/BucketFlow.vue'
 import BucketLimitFields from '@/components/storage/BucketLimitFields.vue'
+import BucketNameField from '@/components/storage/BucketNameField.vue'
 import Button from '@/components/ui/Button.vue'
 import Dialog from '@/components/ui/Dialog.vue'
 import DialogClose from '@/components/ui/DialogClose.vue'
@@ -18,7 +20,7 @@ import Select from '@/components/ui/Select.vue'
 import { useAruna } from '@/composables/useAruna'
 import { OFFLINE_WRITE_HINT, useConnectivity } from '@/lib/connectivity'
 import type { BackendImport, GroupBackendResponse, GroupRoutingResponse } from '@/lib/api'
-import { draftOf, draftProblem, limitsOf, sameLimits } from '@/lib/bucketLimits'
+import { draftOf, draftProblem, exampleFlow, limitsOf, sameLimits } from '@/lib/bucketLimits'
 import { fillTemplate, templateProblem } from '@/lib/bucketNaming'
 import { canRoute, defaultBucket, defaultConflict, splitsBuckets, suggestBucket } from '@/lib/storageRules'
 import { errorMessage } from '@/lib/utils'
@@ -57,9 +59,11 @@ const backend = computed(() => props.backends.find((entry) => entry.backend_id =
 const splits = computed(() => Boolean(backend.value && splitsBuckets(backend.value)))
 const problem = computed(() => {
   if (!backend.value || !splits.value) return null
-  if (mode.value === 'own') return templateProblem(template.value, props.groupName) ?? draftProblem(limits.value)
+  if (mode.value === 'own') return nameProblem.value ?? draftProblem(limits.value)
   return defaultConflict(backend.value, props.links, shared.value.trim())
 })
+const nameProblem = computed(() => templateProblem(template.value, props.groupName))
+const flow = computed(() => exampleFlow(destination.value, draftProblem(limits.value) ? null : limitsOf(limits.value)))
 const draft = computed(() => JSON.stringify([store.value, splits.value ? mode.value : '', template.value.trim(), shared.value.trim(), limits.value]))
 const same = computed(() => draft.value === initial)
 const destination = computed(() => {
@@ -129,7 +133,7 @@ async function save() {
 
 function optionClass(value: 'own' | 'shared') {
   return [
-    'flex cursor-pointer gap-3 rounded-lg border px-3 py-2.5',
+    'flex gap-3 rounded-lg border px-3 py-2.5',
     mode.value === value ? 'border-chosen-edge bg-chosen' : 'border-border',
   ]
 }
@@ -148,30 +152,23 @@ function optionClass(value: 'own' | 'shared') {
           <Select v-model="store" :options="storeOptions" aria-label="Storage" class="mt-1" />
         </div>
         <div v-if="splits" class="grid gap-2">
-          <label :class="optionClass('own')">
-            <input v-model="mode" type="radio" value="own" :name="`${uid}-mode`" class="mt-1" />
+          <div :class="optionClass('own')">
+            <input :id="`${uid}-own`" v-model="mode" type="radio" value="own" :name="`${uid}-mode`" class="mt-1" />
             <div class="min-w-0 flex-1">
-              <div class="text-sm font-medium">Own S3 bucket for each bucket</div>
-              <Input
-                v-model="template"
-                class="mt-2 font-mono"
-                aria-label="S3 bucket template"
-                :invalid="mode === 'own' && templateProblem(template, groupName) ? 'error' : undefined"
-                @focus="mode = 'own'"
-              />
-              <p class="mt-1 text-xs text-muted-foreground">
-                <span class="font-mono">{bucket}</span> is the bucket name, <span class="font-mono">{group}</span> the group.
-                Files keep their names.
-              </p>
-              <p v-if="mode === 'own' && templateProblem(template, groupName)" class="mt-1 text-xs text-destructive">{{ templateProblem(template, groupName) }}</p>
+              <label class="block cursor-pointer text-sm font-medium" :for="`${uid}-own`">Own S3 bucket for each bucket</label>
+              <p class="mb-1 mt-2 text-xs font-medium">Name of the S3 bucket</p>
+              <BucketNameField v-model="template" :invalid="mode === 'own' && Boolean(nameProblem)" @focus="mode = 'own'" />
+              <p v-if="mode === 'own' && nameProblem" class="mt-1 text-xs text-destructive">{{ nameProblem }}</p>
+              <p v-if="template.includes('{group}')" class="mt-1 text-xs text-muted-foreground"><span class="font-mono">{group}</span> stands for {{ groupName }}.</p>
               <template v-if="mode === 'own'">
                 <p class="mb-1 mt-3 text-xs font-medium">Limit of each S3 bucket</p>
                 <BucketLimitFields v-model="limits" />
-                <p class="mt-1 text-xs text-muted-foreground">At a limit, Aruna opens the next S3 bucket for new files.</p>
+                <p class="mb-1.5 mt-4 text-xs font-medium">Example for a bucket named samples</p>
+                <BucketFlow :steps="flow" :note="flow.length > 1 ? 'Files keep their names and stay where they are stored. In Aruna it stays one bucket.' : 'Files keep their names. With a limit, Aruna opens another S3 bucket when this one is full.'" />
               </template>
             </div>
-          </label>
-          <label :class="optionClass('shared')">
+          </div>
+          <label class="cursor-pointer" :class="optionClass('shared')">
             <input v-model="mode" type="radio" value="shared" :name="`${uid}-mode`" class="mt-1" />
             <div class="min-w-0 flex-1">
               <div class="text-sm font-medium">One shared S3 bucket</div>
@@ -187,7 +184,7 @@ function optionClass(value: 'own' | 'shared') {
             </div>
           </label>
         </div>
-        <p class="text-xs text-muted-foreground">
+        <p v-if="!splits || mode === 'shared'" class="text-xs text-muted-foreground">
           {{ same ? 'Example' : 'After saving' }}: new bucket <span class="font-mono text-foreground">samples</span> →
           <span class="font-mono text-foreground">{{ destination }}</span>
         </p>

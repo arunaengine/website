@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { draftOf, draftProblem, filledShare, limitsOf, limitsText, nextStep, sameLimits } from './bucketLimits'
+import { draftOf, draftProblem, exampleFlow, filledShare, flowOf, limitsOf, limitsText, nextName, nextStep, sameLimits } from './bucketLimits'
 
 const GIB = 1024 ** 3
 const bucket = (name: string, objects: number, open = false, bytes = 0) => ({ import_id: name, backend_id: 's', bucket: name, objects, bytes, open })
@@ -41,5 +41,23 @@ describe('limits of S3 buckets', () => {
     expect(nextStep({ max_objects: 60 }, [bucket('a', 54), buckets[2]!])).toEqual({ kind: 'older', bucket: 'a' })
     expect(nextStep({ max_objects: 60 }, [bucket('a', 55), buckets[2]!])).toEqual({ kind: 'new' })
     expect(nextStep({ max_objects: 60 }, [{ ...bucket('a', 0, true), objects: null }])).toBeNull()
+  })
+
+  it('counts the next name up from the first S3 bucket', () => {
+    expect(nextName(['lab-raw'])).toBe('lab-raw-2')
+    expect(nextName(['lab-raw', 'lab-raw-2', 'lab-raw-4'])).toBe('lab-raw-3')
+  })
+
+  it('draws the open S3 bucket and the one after it', () => {
+    const line = (steps: ReturnType<typeof flowOf>) => steps.map((step) => `${step.name}${step.open ? ' takes new files' : ''}: ${step.text}`)
+    const two = [bucket('raw', 100), bucket('raw-2', 60, true)]
+    expect(line(flowOf({ max_objects: 100 }, two))).toEqual(['raw-2 takes new files: 60\u00a0files, 0\u00a0B', 'raw-3: Opens at about 100\u00a0files'])
+    expect(line(flowOf({ max_objects: 50 }, two))).toEqual(['raw-2: Full with 60\u00a0files, 0\u00a0B', 'raw-3 takes new files: Opens when you save'])
+    expect(line(flowOf({ max_objects: 60 }, [bucket('raw', 10), two[1]!]))).toEqual(['raw-2: Full with 60\u00a0files, 0\u00a0B', 'raw takes new files: Has room again'])
+    expect(line(flowOf(null, two))).toEqual(['raw-2 takes new files: 60\u00a0files, 0\u00a0B'])
+    // An S3 bucket nobody counted promises nothing about how full it is.
+    expect(flowOf({ max_objects: 50 }, [{ ...bucket('raw', 0, true), objects: null }])[0]).toMatchObject({ share: null, text: '', open: true })
+    expect(flowOf(null, [])).toEqual([])
+    expect(line(exampleFlow('lab-samples', { max_objects: 100 }))).toEqual(['lab-samples: Full at about 100\u00a0files', 'lab-samples-2 takes new files: Opened by Aruna', 'lab-samples-3: Opens when that one is full'])
   })
 })

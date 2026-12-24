@@ -4,6 +4,7 @@
 import { Gauge } from '@lucide/vue'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
+import BucketFlow from '@/components/storage/BucketFlow.vue'
 import BucketLimitFields from '@/components/storage/BucketLimitFields.vue'
 import Button from '@/components/ui/Button.vue'
 import Dialog from '@/components/ui/Dialog.vue'
@@ -17,9 +18,9 @@ import Notice from '@/components/ui/Notice.vue'
 import Spinner from '@/components/ui/Spinner.vue'
 import { useAruna } from '@/composables/useAruna'
 import { deleteBucketOverflow, getBucketOverflow, getImportRenames, putBucketOverflow, type BucketOverflowResponse } from '@/lib/api'
-import { draftOf, draftProblem, filesText, limitsOf, nextStep, sameLimits } from '@/lib/bucketLimits'
+import { draftOf, draftProblem, filesText, flowOf, limitsOf, sameLimits } from '@/lib/bucketLimits'
 import { OFFLINE_WRITE_HINT, useConnectivity } from '@/lib/connectivity'
-import { errorMessage, formatBinary } from '@/lib/utils'
+import { errorMessage } from '@/lib/utils'
 
 const props = defineProps<{ open: boolean; bucket: string; groupId: string; nodeId: string | null; info: BucketOverflowResponse }>()
 /** The stored answer; null when the limits must be read again. */
@@ -65,8 +66,10 @@ void prepare()
 const problem = computed(() => draftProblem(draft.value))
 const limits = computed(() => (problem.value ? null : limitsOf(draft.value, stored)))
 const same = computed(() => !problem.value && sameLimits(limits.value, stored))
-const next = computed(() => (limits.value ? nextStep(limits.value, buckets.value) : null))
-const held = computed(() => (openStore.value?.objects == null || openStore.value.bytes == null ? null : `${filesText(openStore.value.objects)}, ${formatBinary(openStore.value.bytes)}`))
+const flow = computed(() => flowOf(limits.value, buckets.value))
+const note = computed(() => (limits.value
+  ? 'Each next S3 bucket gets the next number in its name. Stored files stay where they are, and in Aruna it stays one bucket.'
+  : `Without a limit, all new files go into this one.${buckets.value.length > 1 ? ' The other S3 buckets keep their files.' : ''}`))
 const savingLabel = computed(() => (!slow.value ? 'Saving…' : stored ? 'Still saving…' : 'Counting the files…'))
 
 async function save() {
@@ -95,29 +98,17 @@ async function save() {
 
 <template>
   <Dialog :open="open" @update:open="(value: boolean) => emit('update:open', value)">
-    <DialogContent class="max-w-lg">
+    <DialogContent class="max-w-xl">
       <DialogHeader>
         <DialogTitle :icon="Gauge">Limit of each S3 bucket</DialogTitle>
-        <DialogDescription>At the first limit reached, Aruna opens the next S3 bucket for new files.</DialogDescription>
+        <DialogDescription>When an S3 bucket is full, Aruna opens another one, and new files go there.</DialogDescription>
       </DialogHeader>
       <form class="grid gap-4" @submit.prevent="save">
         <fieldset :disabled="saving"><BucketLimitFields v-model="draft" /></fieldset>
-        <dl class="grid gap-x-4 gap-y-1.5 rounded-lg bg-muted/50 px-3.5 py-3 text-[13px] sm:grid-cols-[6.5rem_minmax(0,1fr)]" aria-live="polite">
-          <template v-if="openStore">
-            <dt class="text-muted-foreground">Now</dt>
-            <dd class="min-w-0"><span class="break-all font-mono text-xs">{{ openStore.bucket }}</span><span class="block text-muted-foreground"><Spinner v-if="counting" show-label label="Counting the files" /><template v-else>{{ held ?? 'Not counted' }}</template></span></dd>
-          </template>
-          <template v-if="!same && !problem">
-            <dt class="text-muted-foreground">After saving</dt>
-            <dd class="min-w-0" data-testid="after-saving">
-              <template v-if="!limits">No limit. All S3 buckets stay in use, and no new one opens.</template>
-              <template v-else-if="next?.kind === 'new'">This one is full, so new files go to a new S3 bucket.</template>
-              <template v-else-if="next?.kind === 'older'">This one is full, so new files go to <span class="break-all font-mono text-xs">{{ next.bucket }}</span>, which has room.</template>
-              <template v-else-if="next">New files stay here until about the limit.</template>
-              <template v-else>New files stay here, or go to the next S3 bucket if this one is full.</template>
-            </dd>
-          </template>
-        </dl>
+        <div v-if="flow.length" class="rounded-lg bg-muted/50 p-3.5" aria-live="polite" data-testid="after-saving">
+          <p class="mb-2 flex items-center justify-between gap-3 text-xs font-medium text-foreground">{{ same ? 'How it works now' : 'After saving' }}<Spinner v-if="counting" show-label label="Counting the files" /></p>
+          <BucketFlow :steps="flow" :note="note" />
+        </div>
         <Notice v-if="earlierNames" tone="warning">
           {{ filesText(earlierNames) }} still {{ earlierNames === 1 ? 'has' : 'have' }} an earlier upload name and keep{{ earlierNames === 1 ? 's' : '' }} it once this S3 bucket is full.
           <RouterLink v-if="!nodeId && openStore" :to="{ name: 'group', params: { id: groupId }, query: { tab: 'storage', link: openStore.import_id } }" class="font-medium underline">Rename first</RouterLink>

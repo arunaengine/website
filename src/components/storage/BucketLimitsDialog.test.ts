@@ -28,8 +28,13 @@ const Fields = compileClientComponent(new URL('./BucketLimitFields.vue', import.
   '@/components/ui/Input.vue': moduleDefault(Input),
   '@/components/ui/Select.vue': moduleDefault(Input),
 })
+const Flow = defineComponent({
+  props: { steps: { type: Array, required: true }, note: String },
+  setup: (props) => () => h('p', [...(props.steps as { name: string; text: string; open: boolean }[]).map((step) => `${step.name}${step.open ? ' [new files]' : ''} ${step.text}; `), props.note]),
+})
 const Dialog = compileClientComponent(new URL('./BucketLimitsDialog.vue', import.meta.url), {
   ...ui,
+  '@/components/storage/BucketFlow.vue': moduleDefault(Flow),
   '@/components/storage/BucketLimitFields.vue': moduleDefault(Fields),
   '@/components/ui/Button.vue': moduleDefault(defineComponent({ inheritAttrs: false, setup: (_, { attrs, slots }) => () => h('button', attrs, slots.default?.()) })),
   ...Object.fromEntries(['Dialog', 'DialogClose', 'DialogContent', 'DialogDescription', 'DialogFooter', 'DialogHeader', 'DialogTitle', 'Notice'].map((name) => [`@/components/ui/${name}.vue`, moduleDefault(Slot)])),
@@ -74,14 +79,14 @@ describe('limits of the S3 buckets', () => {
     expect(save(root).props.disabled).toBe(true)
     await typeValue(files(root), '100')
     // Without the count nothing is promised.
-    expect(after(root)).toBe('New files stay here, or go to the next S3 bucket if this one is full.')
+    expect(after(root)).toContain('one [new files] ; one-2 Opens at about 100 files;')
     counted({ provider_buckets: [store('one', true, 312_480, 2048)] })
     await flush()
     await flush()
-    expect(content(root)).toContain('312,480\u00a0files')
-    expect(after(root)).toBe('This one is full, so new files go to a new S3 bucket.')
+    expect(after(root)).toContain('one Full with 312,480 files, 2 KiB; one-2 [new files] Opens when you save;')
+    expect(after(root)).toContain('Stored files stay where they are')
     await typeValue(files(root), '400000')
-    expect(after(root)).toBe('New files stay here until about the limit.')
+    expect(after(root)).toContain('one [new files] 312,480 files, 2 KiB; one-2 Opens at about 400,000 files;')
   })
 
   it('stores both limits once and hands the answer on', async () => {
@@ -106,7 +111,7 @@ describe('limits of the S3 buckets', () => {
   it('removes the limits when both fields are empty', async () => {
     const root = await mount({ limits: { max_objects: 5 }, provider_buckets: [store('one', true, 1, 1)] })
     await typeValue(files(root), '')
-    expect(after(root)).toContain('no new one opens')
+    expect(after(root)).toContain('Without a limit, all new files go into this one.')
     await submit(root)
     expect(api.deleteBucketOverflow).toHaveBeenCalledWith('raw', { baseUrl: 'n2' })
     expect(api.putBucketOverflow).not.toHaveBeenCalled()

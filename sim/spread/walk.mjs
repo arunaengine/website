@@ -90,7 +90,7 @@ async function bucketSteps() {
   })
   await act(maria, 'says before saving that the next one opens, and opens it', async () => {
     await limit(maria, '50')
-    await page.getByTestId('after-saving').filter({ hasText: 'new files go to a new S3 bucket' }).waitFor()
+    await page.getByTestId('after-saving').filter({ hasText: 'Opens when you save' }).waitFor()
     await look(maria, 'dialog-new')
     await save(maria)
     return (await rowsOf(page))[0].startsWith('aruna-climate-models-raw-4 New files 0 ')
@@ -108,7 +108,7 @@ async function bucketSteps() {
   })
   await act(maria, 'removes the limit and keeps every S3 bucket', async () => {
     await limit(maria, '', '')
-    await page.getByTestId('after-saving').filter({ hasText: 'no new one opens' }).waitFor()
+    await page.getByTestId('after-saving').filter({ hasText: 'Without a limit' }).waitFor()
     await save(maria)
     await page.getByRole('button', { name: 'Set limit' }).waitFor()
     return (await rowsOf(page)).length === 5
@@ -116,7 +116,7 @@ async function bucketSteps() {
   await act(maria, 'counts the files again for the first limit', async () => {
     await limit(maria, '100')
     await dialogOf(page).getByText(/^0.files, 0.B$/).waitFor()
-    await page.getByTestId('after-saving').filter({ hasText: 'New files stay here' }).waitFor()
+    await page.getByTestId('after-saving').filter({ hasText: 'Opens at about 100' }).waitFor()
     await save(maria)
     await page.getByRole('button', { name: 'Change limit' }).waitFor()
   })

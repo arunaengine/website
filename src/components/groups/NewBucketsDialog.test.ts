@@ -38,9 +38,14 @@ const LimitsStub = defineComponent({
     h('input', { 'aria-label': 'Files', value: props.modelValue.files, onInput: (event: { target: { value: string } }) => emit('update:modelValue', { ...props.modelValue, files: event.target.value }) }),
 })
 
+const FlowStub = defineComponent({ props: { steps: { type: Array, required: true } }, setup: (props) => () => h('p', (props.steps as { name: string }[]).map((step) => step.name).join(' then ')) })
+const NameField = compileClientComponent(new URL('../storage/BucketNameField.vue', import.meta.url), { vue: VueRuntime })
+
 const Dialog = compileClientComponent(new URL('./NewBucketsDialog.vue', import.meta.url), {
   vue: VueRuntime,
+  '@/components/storage/BucketFlow.vue': moduleDefault(FlowStub),
   '@/components/storage/BucketLimitFields.vue': moduleDefault(LimitsStub),
+  '@/components/storage/BucketNameField.vue': moduleDefault(NameField),
   '@/components/ui/Button.vue': moduleDefault(ButtonStub),
   '@/components/ui/Dialog.vue': moduleDefault(Slot),
   '@/components/ui/DialogClose.vue': moduleDefault(Slot),
@@ -90,17 +95,22 @@ beforeEach(() => {
 describe('NewBucketsDialog', () => {
   it('saves a changed template without keys and checks it first', async () => {
     const { root } = await mount({ default_target: { backend_id: 's1' }, bucket_template: 'aruna-spire-{bucket}' })
-    expect(content(root)).toContain('Example: new bucket samples → aruna-spire-samples')
+    // The bucket's own name is a fixed part between two fields, so no placeholder has to be typed.
+    expect(content(root)).toContain('bucket name')
+    expect(content(root)).not.toContain('{bucket}')
+    expect(field(root, 'Before the bucket name').props.value).toBe('aruna-spire-')
     expect(save(root).props.disabled).toBe(true)
 
-    await typeValue(field(root, 'S3 bucket template'), 'aruna-{group}')
-    expect(content(root)).toContain('Needs {bucket}, so each bucket gets its own S3 bucket.')
+    await typeValue(field(root, 'Before the bucket name'), 'Lab_')
+    expect(content(root)).toContain('S3 bucket names use a-z')
     expect(save(root).props.disabled).toBe(true)
 
-    await typeValue(field(root, 'S3 bucket template'), 'lab-{group}-{bucket}')
-    expect(content(root)).toContain('After saving: new bucket samples → lab-spire-samples')
+    await typeValue(field(root, 'Before the bucket name'), 'lab-{group}-')
+    await typeValue(field(root, 'After the bucket name'), '-x')
+    expect(content(root)).toContain('lab-spire-samples-x')
+    expect(content(root)).toContain('{group} stands for spire.')
     await submit(root)
-    expect(putGroupRouting).toHaveBeenCalledWith('g1', { backend_id: 's1' }, undefined, 'lab-{group}-{bucket}', undefined, undefined)
+    expect(putGroupRouting).toHaveBeenCalledWith('g1', { backend_id: 's1' }, undefined, 'lab-{group}-{bucket}-x', undefined, undefined)
   })
 
   it('clears the template when one shared bucket is saved', async () => {
@@ -114,6 +124,7 @@ describe('NewBucketsDialog', () => {
     const routing = { default_target: { backend_id: 's1' }, bucket_template: 'aruna-{bucket}', bucket_limits: { max_objects: 100, max_bytes: 5e12 } }
     const { root } = await mount(routing)
     expect(field(root, 'Files').props.value).toBe('100')
+    expect(content(root)).toContain('aruna-samples then aruna-samples-2 then aruna-samples-3')
     await typeValue(field(root, 'Files'), '0')
     expect(save(root).props.disabled).toBe(true)
     await typeValue(field(root, 'Files'), '200')

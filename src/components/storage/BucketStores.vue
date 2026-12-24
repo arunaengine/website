@@ -74,12 +74,12 @@ function saved(answer: BucketOverflowResponse | null) {
 
 <template>
   <section v-if="visible || failed" data-testid="bucket-stores">
-    <SectionHeading title="S3 buckets" :icon="Package" :count="visible ? formatNumber(stores.length) : undefined" info="When an S3 bucket is full, Aruna opens the next one for new files. Files and names in Aruna stay the same." />
+    <SectionHeading title="S3 buckets" :icon="Package" :count="visible ? formatNumber(stores.length) : undefined" />
     <ErrorPanel v-if="failed" :message="failed" @retry="load" />
     <div v-else class="surface">
       <SettingRow label="Limit of each" :icon="Gauge" class="border-b border-border-subtle">
         <span :class="limits ? 'text-foreground' : ''">{{ limits ? `About ${limitsText(limits)}` : 'No limit' }}</span>
-        <span v-if="info?.blocked" class="basis-full text-xs">{{ info.blocked }}</span>
+        <span class="basis-full text-xs leading-[18px]">{{ info?.blocked ?? (limits ? 'When one is full, Aruna opens another with the next number in its name, and new files go there. Stored files stay where they are.' : 'All new files go into one S3 bucket. With a limit, Aruna opens another one when it is full.') }}</span>
         <template v-if="!info?.blocked || limits" #action>
           <Button variant="outline" size="sm" :disabled="writesDisabled" :title="writesDisabled ? OFFLINE_WRITE_HINT : undefined" @click="editing = true">{{ limits ? 'Change limit' : 'Set limit' }}</Button>
         </template>
