@@ -210,13 +210,13 @@ export function getNodeInfo(nodeId: string): Promise<InfoResponse> {
   return request<InfoResponse>('/system/info', {}, nodeId)
 }
 
-// The policy as a management node holds it, since a save goes to one; undefined when none answers.
+// The policy as a management node holds it and the client for that node; undefined when none answers.
 async function storedQuota(context: ReturnType<typeof refreshContext>) {
   const own = await request<RealmInfoResponse>('/system/realm')
-  if (isManagementNode.value) return own.quota
+  if (isManagementNode.value) return { quota: own.quota, client: context.client }
   for (const baseUrl of realmNodeBases({ ...own, nodes: [] })) {
     const view = await readRealmNode(baseUrl, context)
-    if (view?.[1].realm_id === own.realm_id && view[1].quota) return view[1].quota
+    if (view?.[1].realm_id === own.realm_id && view[1].quota) return { quota: view[1].quota, client: { ...context.client, baseUrl } }
   }
 }
 
@@ -225,17 +225,16 @@ export async function setRealmQuota(config: RealmQuotaConfig, base: RealmQuotaCo
   saving.value = true
   try {
     const context = refreshContext()
-    const quota = await storedQuota(context)
+    const { quota, client } = (await storedQuota(context)) ?? {}
     assertCurrentSession(context.epoch)
     if (!quota) throw new Error('The stored limits could not be read. Nothing was saved.')
     if (JSON.stringify(quota) !== JSON.stringify(base)) {
       if (realmInfo.value) realmInfo.value = { ...realmInfo.value, quota }
       throw new Error('The stored limits changed since you opened them. Nothing was saved. Press Reset to load them, then change them again.')
     }
-    const stored = await request<RealmQuotaConfig>('/system/realm/quota', {
-      method: 'PUT',
-      body: JSON.stringify(config),
-    })
+    // It goes to the node that was asked: another management node may hold a newer policy.
+    const stored = await apiRequest<RealmQuotaConfig>('/system/realm/quota', { method: 'PUT', body: JSON.stringify(config) }, client)
+    assertCurrentSession(context.epoch)
     if (realmInfo.value) realmInfo.value = { ...realmInfo.value, quota: stored }
     return stored
   } finally {
