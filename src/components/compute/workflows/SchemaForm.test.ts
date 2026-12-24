@@ -83,6 +83,15 @@ describe('a list of a workflow form', () => {
     ;(input.props['onUpdate:modelValue'] as (text: string) => void)('{"name":"b"}')
     expect(after()).toEqual({ samples: [{ name: 'b' }] })
   })
+
+  it('keeps an item whose text is cleared until it is removed', async () => {
+    const { root, after } = await edit({ samples }, { samples: ['a', 'b'] })
+    const input = element(root, (node) => node.tag === 'input' && node.props.id === 'field-/samples/0')
+    ;(input.props['onUpdate:modelValue'] as (text: string) => void)('')
+    expect(after()).toEqual({ samples: ['', 'b'] })
+    await click(element(root, (node) => node.tag === 'button' && node.props.label === 'Remove Item 1'))
+    expect(after()).toEqual({ samples: ['b'] })
+  })
 })
 
 describe('the launch form of an nf-core pipeline', () => {

@@ -121,9 +121,11 @@ const messages = (field: FormField) => props.diagnostics.get(field.pointer) ?? [
 const faults = (field: FormField) => messages(field).filter((entry) => entry.keyword !== 'required')
 const formMessages = computed(() => (props.part === 'inputs' ? [] : props.diagnostics.get('') ?? []))
 
-function setText(field: FormField, text: string | number) {
+function setText(field: FormField, text: string | number, item: boolean) {
   // A record or a list inside a list is typed as JSON, like a value without a type.
-  emit('set', field.pointer, readFieldText(field.kind === 'object' || field.kind === 'array' ? 'any' : field.kind, String(text)))
+  const value = readFieldText(field.kind === 'object' || field.kind === 'array' ? 'any' : field.kind, String(text))
+  // An item without text keeps its row; only Remove takes it away.
+  emit('set', field.pointer, item && value === undefined ? '' : value)
 }
 
 const choiceOptions = (field: FormField) => [
@@ -223,7 +225,7 @@ function addItem(field: FormField) {
                 :model-value="textOf(row.field)"
                 class="min-h-16 font-mono text-xs"
                 :aria-label="row.field.title"
-                @update:model-value="(text: string | number) => setText(row.field, text)"
+                @update:model-value="(text: string | number) => setText(row.field, text, isItem(row))"
               />
               <Input
                 v-else
@@ -234,7 +236,7 @@ function addItem(field: FormField) {
                 :aria-label="row.field.title"
                 :invalid="faults(row.field).length ? 'error' : undefined"
                 class="h-8 text-sm"
-                @update:model-value="(text: string | number) => setText(row.field, text)"
+                @update:model-value="(text: string | number) => setText(row.field, text, isItem(row))"
               />
             </div>
             <IconButton v-if="isItem(row)" :label="`Remove ${row.field.title}`" @click="emit('set', row.field.pointer, undefined)"><X class="size-3.5" /></IconButton>
