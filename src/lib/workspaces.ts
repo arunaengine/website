@@ -17,8 +17,11 @@ export function isFolderBucket(name: string): boolean {
   return FOLDER_BUCKET_RE.test(name)
 }
 
+// Where a node keeps the work folders of a group's workflow tasks: runs-<group ULID>-<node prefix>.
+const RUN_AREA_RE = /^runs-[0-7][0-9a-hjkmnp-tv-z]{25}-[0-9a-f]{12}$/
+
 export function isHiddenBucket(name: string): boolean {
-  return isWorkspaceBucket(name) || isFolderBucket(name)
+  return isWorkspaceBucket(name) || isFolderBucket(name) || RUN_AREA_RE.test(name)
 }
 
 // Applet code and dataset descriptions live in applets-… and datasets-… buckets of the group.

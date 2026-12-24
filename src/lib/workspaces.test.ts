@@ -24,6 +24,12 @@ describe('isFolderBucket', () => {
 })
 
 describe('isHiddenBucket', () => {
+  it('hides the run area a node keeps for a group, not a bucket of a similar name', () => {
+    expect(isHiddenBucket('runs-01majr1jhc3c2rjv955v0h4000-8464ec856e13')).toBe(true)
+    expect(isHiddenBucket('runs-3')).toBe(false)
+    expect(isHiddenBucket('runs-2026-results')).toBe(false)
+  })
+
   it('hides workspace and folder buckets only', () => {
     expect(isHiddenBucket('ws-abc')).toBe(true)
     expect(isHiddenBucket('folder-01m5rs8b3hngjtjva82x7vv8ng')).toBe(true)
