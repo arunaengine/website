@@ -526,6 +526,29 @@ describe('createNotebook', () => {
     expect(again.notebook.conflict.value).toBe(false)
   })
 
+  it('keeps an edit whose own save fails after the page was left on the version saved before it', async () => {
+    const { held } = storage(notebookText('stored'))
+    const key = ref('notebooks/counts.ipynb')
+    const notebook = store(ref('lab-data'), key)
+    await notebook.load()
+    slowWrites()
+    const put = s3.putTextObject.getMockImplementation()!
+    let writes = 0
+    s3.putTextObject.mockImplementation((...input) => ((writes += 1) === 2 ? Promise.reject(new Error('offline')) : put(...input)))
+    notebook.setSource(notebook.cells.value[0].id, 'first')
+    const saving = notebook.save()
+    await vi.advanceTimersByTimeAsync(5)
+    notebook.setSource(notebook.cells.value[0].id, 'second')
+    key.value = 'notebooks/other.ipynb'
+    await vi.advanceTimersByTimeAsync(100)
+    await saving.catch(() => undefined)
+    expect(writes).toBe(2)
+    expect(held.text).toContain('first')
+    const again = await opened()
+    expect(again.notebook.cells.value[0].source).toBe('second')
+    expect(again.notebook.conflict.value).toBe(false)
+  })
+
   it('keeps the working copy when the stored version cannot be read', async () => {
     storedAndCopy()
     s3.headObject.mockRejectedValue(new Error('no head'))

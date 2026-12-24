@@ -291,7 +291,10 @@ export function createNotebook(bucket: Ref<string>, key: Ref<string>, seed: () =
       if (request !== generation.value) {
         // An edit made during the save goes out with the page too.
         const last = serializeNotebook(doc)
-        if (last !== sent && (await write(target, reference, last, false))) clearWorkingCopy(target.scope, target.bucket, target.key, last)
+        if (last === sent) return false
+        // Its copy begins from the save that just ended, should this one fail.
+        writeWorkingCopy(target.scope, target.bucket, target.key, last, Date.now(), target.etag, target.kept)
+        if (await write(target, reference, last, false)) clearWorkingCopy(target.scope, target.bucket, target.key, last)
         return false
       }
       conflict.value = false
