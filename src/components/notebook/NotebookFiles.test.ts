@@ -335,6 +335,30 @@ describe('notebook input provenance', () => {
     app.unmount()
   })
 
+  it.each(['raw', 'counts.csv'])('stages nothing when %s of the choice is there already', async (there) => {
+    const { root, app, s3, addSessionInputs, listBucketObjects } = await render({
+      nodeId: 'node-3',
+      picks: [
+        { kind: 'file', url: 's3://source/free.csv', path: '/x/free.csv', name: 'free.csv' },
+        { kind: 'file', url: 's3://source/counts.csv', path: '/x/counts.csv', name: 'counts.csv' },
+        { kind: 'folder', bucket: 'source', prefix: 'raw/', name: 'raw', basePath: '/x/raw/', files: [], directory: true },
+      ],
+    })
+    listBucketObjects.mockResolvedValue({ objects: [{ key: 'raw/a.csv', version_id: 'v' }, { key: 'raw/b.csv', version_id: 'v' }] })
+    addSessionInputs.mockResolvedValue({ staged: [], failed: [], pending: [] })
+    const add = await rowItem(root, 'data', 'Add files from buckets')
+    s3.listObjects.mockImplementation(async (_bucket: string, folder: string, _token: unknown, _node: unknown, options: { nameStart: string }) =>
+      ({ objects: folder === 'data/' && options.nameStart === (there === 'raw' ? 'raw/' : there) ? [{ key: `data/${options.nameStart}`, name: options.nameStart }] : [], folders: [] }))
+    await click(add)
+    await click(button(root, 'Pick input into workspace/data/'))
+    await settle()
+    expect(addSessionInputs).not.toHaveBeenCalled()
+    expect(content(root)).toContain(`${there} is there already.`)
+    // The workspace is asked on its own node, whatever the file dialog had open.
+    expect(s3.listObjects).toHaveBeenLastCalledWith('workspace', 'data/', undefined, 'node-3', expect.objectContaining({ reference: { nodeId: 'node-3', groupId: 'group', accessKeyId: 'k-node-3' } }))
+    app.unmount()
+  })
+
   it('says why a picked folder adds nothing', async () => {
     const { root, app, addSessionInputs, listBucketObjects } = await render({
       picks: [{ kind: 'folder', bucket: 'source', prefix: 'raw/', name: 'raw', basePath: '/x/raw/', files: [], directory: true }],
@@ -469,8 +493,9 @@ describe('kernel file tree', () => {
   })
 
   it('lets a linked file be staged as a copy', async () => {
-    const { root, app, addSessionInputs, linkedKeys } = await render()
+    const { root, app, s3, addSessionInputs, linkedKeys } = await render()
     linkedKeys.add('data/sub/a.csv')
+    s3.listObjects.mockResolvedValue({ objects: [{ key: 'data/sub/a.csv', name: 'a.csv' }], folders: [] })
     addSessionInputs.mockResolvedValue({ staged: [], failed: [], pending: [{ dest_key: 'data/sub/a.csv', job_id: 'copy-2', source_node_id: 'node-1' }] })
     await expand(root, 'data')
     await expand(root, 'sub')
@@ -524,6 +549,7 @@ describe('kernel file tree', () => {
     })
     listScratch.mockClear()
     await click(button(root, 'Pick input into workspace/data/sub/'))
+    await settle()
     expect(addSessionInputs).toHaveBeenCalledWith('job-a', [expect.objectContaining({ dest_key: 'data/sub/input.txt' })], { baseUrl: '/api/v1' })
     expect(content(root)).toContain('1 of 1 files failed: source gone')
     expect(content(root)).not.toContain('are now in')
@@ -553,6 +579,7 @@ describe('kernel file tree', () => {
     await click(await rowItem(root, 'sub', 'Add files from buckets'))
     addSessionInputs.mockResolvedValue({ staged: [{ dest_key: 'sub/input.txt', bytes: 1, blake3: 'hash' }], pending: [], failed: [] })
     await click(button(root, 'Pick input into workspace/sub/'))
+    await settle()
     expect(addSessionInputs).toHaveBeenCalledWith('job-a', [expect.objectContaining({ dest_key: 'sub/input.txt' })], { baseUrl: '/api/v1' })
     await click(await rowItem(root, 'data', 'New folder'))
     const field = element(root, (node) => node.props['aria-label'] === 'New folder name')

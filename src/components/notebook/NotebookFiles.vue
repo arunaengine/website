@@ -610,7 +610,10 @@ async function folderKeys(row: TreeRow, verb: string): Promise<string[] | null> 
 
 /** Whether the bucket holds a file or a folder of this name already. */
 async function nameTaken(folder: string, name: string): Promise<boolean> {
-  const first = (nameStart: string) => s3.listObjects(bucket.value, prefixOf(folder), undefined, undefined, { nameStart, maxKeys: 1 })
+  // The file dialog may have left the session of another node or group active.
+  const node = notebook.nodeId.value
+  const reference = await s3.referenceForNode(node, notebook.meta.value?.group_id ?? '')
+  const first = (nameStart: string) => s3.listObjects(bucket.value, prefixOf(folder), undefined, node, { nameStart, maxKeys: 1, reference })
   const [file, inside] = await Promise.all([first(name), first(`${name}/`)])
   return file.objects.some((object) => object.name === name) || inside.objects.length + inside.folders.length > 0
 }
@@ -762,6 +765,9 @@ async function stagePicks(entries: TesDataRefEntry[]) {
       ({ name, source_node_id = entry.nodeId, ...file }): StagedInputRequest => ({ ...file, source_node_id, dest_key: keyOf(joinPath(folder, name)), strategy }),
     )))
     items = found.flat()
+    for (const name of new Set(items.map((item) => item.dest_key.slice(prefixOf(folder).length).split('/')[0]))) {
+      if (await nameTaken(folder, name)) throw new Error(`${name} is there already.`)
+    }
   } catch (cause) {
     if (active()) record('error', errorMessage(cause))
     return
