@@ -29,7 +29,7 @@ export const dataRoutes: Record<string, Handler> = {
   'GET /data/buckets/{bucket}/usage': bucketUsage,
   'GET /data/buckets/{bucket}/objects/origin': fileOrigin,
   // Simulated files are all node-local bytes, none is a reference.
-  'GET /data/staging/references': (context) => (ownBucket(context, context.url.searchParams.get('bucket') ?? ''), json({ entries: [] } satisfies StagingReferencesResponse)),
+  'GET /data/staging/references': (context) => (ownBucket(context, context.url.searchParams.get('bucket') ?? ''), json({ entries: [], complete: true } satisfies StagingReferencesResponse)),
   'POST /data/storage/deletion/preflight': deletionPreflight,
   ...keyRoutes,
   ...bucketRoutes,

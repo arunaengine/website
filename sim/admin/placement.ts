@@ -161,7 +161,7 @@ function groupStatistics(context: Context): Response {
         objects: counts.reduce((sum, entry) => sum + entry.objects, 0),
         logical_bytes: bytes,
         referenced_bytes: 0,
-        quota: { quota_bytes: null, ceiling_bytes: null, warn_threshold_percent: 80, warning: false },
+        quota: { used_bytes: 0, quota_bytes: null, ceiling_bytes: null, warn_threshold_percent: 80, warning: false },
         running_jobs: running.filter((job) => job.groupId === group.id).length,
         recent_jobs: jobs.filter((job) => job.groupId === group.id && job.submittedMs >= since).length,
       }

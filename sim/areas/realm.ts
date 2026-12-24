@@ -125,7 +125,7 @@ export function groupQuota(state: SimState, groupId: string, usedBytes: number) 
   const bytes = override ? override.quota_bytes : quota.default_group_quota_bytes
   const grace = override?.grace_factor_percent ?? quota.grace_factor_percent
   const ceiling = bytes === null ? null : Math.floor((bytes * grace) / 100)
-  return { quota_bytes: bytes, ceiling_bytes: ceiling, warn_threshold_percent: quota.warn_threshold_percent, warning: bytes !== null && usedBytes * 100 >= bytes * quota.warn_threshold_percent }
+  return { used_bytes: usedBytes, quota_bytes: bytes, ceiling_bytes: ceiling, warn_threshold_percent: quota.warn_threshold_percent, warning: bytes !== null && usedBytes * 100 >= bytes * quota.warn_threshold_percent }
 }
 
 function etagOf(revision: number): string {
@@ -169,17 +169,17 @@ function nodeInfo(context: Context): InfoResponse {
   const address = nodeAddress(origin, node.slug)
   const peers = everyNode(state.world).filter((entry) => entry.slug !== node.slug)
   return {
-    node: { status: 'running', realm_id: state.world.realmId, peer_id: node.id, capabilities: node.kind === 'management' ? 'management' : 'server' },
+    node: { status: 'available', realm_id: state.world.realmId, peer_id: node.id, capabilities: node.kind === 'management' ? 'management' : 'server' },
     api_version: API_VERSION,
     portal: { installed: true, version: 'simulated', source: 'simulated' },
     my_addresses: [address.api],
     connections: peers.map((peer) => ({ peer_id: peer.id, status: state.scenario.offlineNode === peer.slug ? 'unreachable' : 'connected' })),
     services: {
-      interfaces: { rest: { status: 'running', url: address.api }, s3: { status: 'running', url: address.s3 }, mcp: { status: 'running', url: address.mcp } },
-      database: { status: 'running' },
-      network: { status: 'running' },
+      interfaces: { rest: { status: 'available', url: address.api }, s3: { status: 'available', url: address.s3 }, mcp: { status: 'available', url: address.mcp } },
+      database: { status: 'available' },
+      network: { status: 'available' },
       // Every node offers a second, labelled store that routing rules may prefer for archives.
-      blob: { status: 'running', backend: 'simulated', backends: [{ name: 'default', backend: 'simulated', allow_tenants: false, default: true, status: 'running' }, { name: 'archive', backend: 'simulated', class: 'archive', allow_tenants: true, default: false, status: 'running' }] },
+      blob: { status: 'available', backend: 'simulated', backends: [{ name: 'default', backend: 'simulated', allow_tenants: false, default: true, status: 'available' }, { name: 'archive', backend: 'simulated', class: 'archive', allow_tenants: true, default: false, status: 'available' }] },
     },
     warnings: [],
   }
