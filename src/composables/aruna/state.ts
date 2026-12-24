@@ -81,6 +81,9 @@ export function sessionRestored(): boolean {
 }
 /** The signed-in session, or -1 signed out; a renewal that replaces the token keeps it. */
 export const signedInEpoch = computed(() => (authToken.value ? sessionEpoch.value : -1))
+// Counts the account changes taken over from another tab and keys the open page, so none of the old
+// account stays in it. `sessionEpoch` also rises when the desktop moves to another node.
+export const accountChanges = ref(0)
 // The session whose realm document was read with its token; only that one names the nodes.
 export const realmReadEpoch = ref(-1)
 
