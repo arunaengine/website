@@ -121,7 +121,6 @@ export interface JobFamilyResponse {
   executions: number
   // Omitted by an older node, which then serves the count only.
   execution_list?: JobExecutionResponse[]
-  started_at_ms?: number | null
   duplicate_successes: number
   outputs: JobOutputResponse[]
   revision: number

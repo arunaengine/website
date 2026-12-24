@@ -199,7 +199,6 @@ function family(job: SimJob, phase: Phase, world: World, origin: string, answeri
     logical_state: logicalState(phase.state),
     executions: listed.length,
     execution_list: listed,
-    started_at_ms: phase.startedMs,
     duplicate_successes: 0,
     outputs,
     revision: listed.length + (isTerminal(phase.state) ? 1 : 0) + (phase.cancelRequested ? 1 : 0),

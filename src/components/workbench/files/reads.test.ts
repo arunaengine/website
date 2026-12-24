@@ -66,6 +66,9 @@ describe('reading one link', () => {
   it('takes a whole bucket from its usage, never from a listing of every key', async () => {
     usage.mockResolvedValue({ bucket: 'raw', objects: 12, versions: 12, delete_markers: 0, open_multipart_uploads: 0, logical_bytes: 900, current_bytes: 800, complete: false })
     expect(await readLink(link(''))).toEqual({ state: 'bucket', bytes: 800, objects: 12, complete: false })
+    // A node that counts no current bytes still names what the bucket stores.
+    usage.mockResolvedValueOnce({ bucket: 'raw', objects: 12, versions: 12, delete_markers: 0, open_multipart_uploads: 0, logical_bytes: 900, referenced_bytes: 100, complete: true })
+    expect(await readLink(link(''))).toEqual({ state: 'bucket', bytes: 1000, objects: 12, complete: true })
     expect(usage).toHaveBeenCalledWith('raw', 'node-b')
     expect(calls).toHaveLength(0)
   })

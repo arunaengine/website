@@ -364,7 +364,7 @@ const executorKind = computed(
 const runDuration = computed(() => {
   const log = latestLog.value
   const starts = [
-    nativeFamily.value?.started_at_ms ?? NaN,
+    ...(nativeFamily.value?.execution_list ?? []).map((entry) => entry.started_at_ms ?? NaN),
     ...(task.value?.logs ?? []).map((entry) => (entry.start_time ? Date.parse(entry.start_time) : NaN)),
   ].filter(Number.isFinite)
   if (!starts.length || !log?.start_time) return null

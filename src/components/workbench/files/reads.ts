@@ -40,7 +40,7 @@ export async function readLink(link: FileLink, signal?: AbortSignal): Promise<Li
   try {
     if (!link.key) {
       const usage = await getBucketUsage(link.bucket, link.nodeId)
-      return { state: 'bucket', bytes: usage.current_bytes ?? null, objects: usage.objects, complete: usage.complete }
+      return { state: 'bucket', bytes: usage.current_bytes ?? usage.logical_bytes + (usage.referenced_bytes ?? 0), objects: usage.objects, complete: usage.complete }
     }
     if (link.key.endsWith('/')) {
       const page = await listBucketObjects(link.bucket, { prefix: link.key, delimiter: '/', limit: FOLDER_PAGE }, link.nodeId, signal)
