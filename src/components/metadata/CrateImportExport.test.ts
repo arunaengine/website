@@ -166,6 +166,8 @@ describe('importing RO-Crate metadata', () => {
     section.value?.openImport()
     await flush()
     await paste(root, JSON.stringify(CRATE))
+    // Another dialog reads the dataset only after the preview was made.
+    crateRevisions.set('doc-1', 'later')
     await click(button(root, 'Replace metadata'))
     expect(replaceMetadataRoCrate).not.toHaveBeenCalled()
     expect(content(root)).toContain('This dataset could not be read. Nothing was replaced.')

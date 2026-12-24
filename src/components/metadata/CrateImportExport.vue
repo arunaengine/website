@@ -105,7 +105,7 @@ function preview(text: string, source: string) {
   importedSummary.value = null
   try {
     pendingImport.value = analyzeCrateJson(text, source)
-    previewed = crateRevisions.get(props.documentId)
+    previewed = crateRevisions.has(props.documentId) ? crateRevisions.get(props.documentId) ?? null : undefined
   } catch (err) {
     pendingImport.value = null
     importError.value = errorMessage(err)
@@ -134,7 +134,7 @@ async function confirmImport() {
   const pending = pendingImport.value
   if (!pending || importing.value) return
   // Without a read nobody knows what would be replaced; an older node is read without a revision.
-  if (!crateRevisions.has(props.documentId)) {
+  if (previewed === undefined) {
     importError.value = 'This dataset could not be read. Nothing was replaced. Reload the page and import again.'
     return
   }
