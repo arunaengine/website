@@ -95,6 +95,23 @@ const Chips = defineComponent({
   props: { options: Array },
   setup: (props) => () => h('nav', (props.options as Array<{ value: string; label: string; count?: number }>).map((option) => h('i', { 'data-chip': option.value }, `${option.label} ${option.count ?? 'uncounted'}`))),
 })
+const TAB_SET = Symbol('tab')
+const TabsStub = defineComponent({
+  props: { modelValue: String },
+  emits: ['update:modelValue'],
+  setup(props, { emit, slots }) {
+    VueRuntime.provide(TAB_SET, (next: string) => emit('update:modelValue', next))
+    return () => h('div', { 'data-tabs': props.modelValue }, slots.default?.())
+  },
+})
+const TabTriggerStub = defineComponent({
+  inheritAttrs: false,
+  props: { value: String },
+  setup(props, { slots }) {
+    const pick = VueRuntime.inject<(next: string) => void>(TAB_SET)
+    return () => h('button', { role: 'tab', onClick: () => props.value && pick?.(props.value) }, slots.default?.())
+  },
+})
 
 const ui = (name: string, component: Component = Plain('div')) => [`@/components/ui/${name}.vue`, moduleDefault(component)] as const
 
@@ -202,10 +219,10 @@ const view = compileClientComponent(new URL('../../../views/WorkflowRunView.vue'
     ui('SectionSkeleton', Empty),
     ui('Select', Empty),
     ui('StatusPill', Empty),
-    ui('Tabs'),
+    ui('Tabs', TabsStub),
     ui('TabsContent'),
     ui('TabsList'),
-    ui('TabsTrigger', Plain('button', { role: 'tab' })),
+    ui('TabsTrigger', TabTriggerStub),
   ]),
   '@/components/compute/workflows/BucketChooser.vue': moduleDefault(Empty),
   '@/components/compute/workflows/RunComparePicker.vue': moduleDefault(Empty),
@@ -530,5 +547,20 @@ describe('the live run page', () => {
     expect(content(rows()[0]!)).toContain('s3://reads/sample-20.fq')
     fake.snapshot.value = snapshot
     mounted.app.unmount()
+  })
+
+  it('opens the Graph tab on a narrow screen where Tasks opens first', async () => {
+    vi.stubGlobal('window', { matchMedia: () => ({ matches: true }) })
+    const mounted = await mountApp(view)
+    try {
+      await flush()
+      expect(nodes(mounted.root).find((node) => node.props['data-tabs'] !== undefined)?.props['data-tabs']).toBe('tasks')
+      await press(mounted.root, 'Graph')
+      expect(router.replace).toHaveBeenLastCalledWith({ query: { node: 'node-2', view: 'graph' } })
+      expect(nodes(mounted.root).find((node) => node.props['data-tabs'] !== undefined)?.props['data-tabs']).toBe('graph')
+    } finally {
+      mounted.app.unmount()
+      vi.unstubAllGlobals()
+    }
   })
 })

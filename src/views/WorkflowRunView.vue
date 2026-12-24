@@ -119,7 +119,7 @@ function setQuery(patch: Record<string, string | undefined>) {
   for (const [key, value] of Object.entries({ ...route.query, ...patch })) if (typeof value === 'string' && value) query[key] = value
   void router.replace({ query })
 }
-const setView = (next: string) => setQuery({ view: next === 'graph' ? undefined : next })
+const setView = (next: string) => setQuery({ view: next === first ? undefined : next })
 const openTaskId = computed(() => (typeof route.query.task === 'string' ? route.query.task : null))
 const openTask = (taskId: string) => setQuery({ task: taskId })
 
