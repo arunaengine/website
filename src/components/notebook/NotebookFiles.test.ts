@@ -363,6 +363,37 @@ describe('notebook input provenance', () => {
     app.unmount()
   })
 
+  it.each([
+    ['two files', 'counts.csv', [{ kind: 'file', url: 's3://source/raw/counts.csv', path: '/x/counts.csv', name: 'counts.csv' }, { kind: 'file', url: 's3://source/clean/counts.csv', path: '/x/counts.csv', name: 'counts.csv' }]],
+    ['two folders', 'raw', ['one', 'two'].map((bucket) => ({ kind: 'folder', bucket, prefix: 'raw/', name: 'raw', basePath: '/x/raw/', files: [], directory: true }))],
+  ] as [string, string, Tes.TesDataRefEntry[]][])('stages nothing when %s of the choice have one name', async (_kind, name, picks) => {
+    const { root, app, addSessionInputs, listBucketObjects } = await render({ picks })
+    listBucketObjects.mockResolvedValue({ objects: [{ key: 'raw/a.csv', version_id: 'v' }] })
+    addSessionInputs.mockResolvedValue({ staged: [], failed: [], pending: [] })
+    await click(await rowItem(root, 'data', 'Add files from buckets'))
+    await click(button(root, 'Pick input into workspace/data/'))
+    await settle()
+    expect(addSessionInputs).not.toHaveBeenCalled()
+    expect(content(root)).toContain(`${name} is there already.`)
+    app.unmount()
+  })
+
+  it('does not put a second file where a copy is still on its way', async () => {
+    const { root, app, s3, addSessionInputs } = await render()
+    addSessionInputs.mockResolvedValue({ staged: [], failed: [], pending: [{ dest_key: 'data/input.txt', job_id: 'copy-1', source_node_id: 'node-1' }] })
+    await click(await rowItem(root, 'data', 'Add files from buckets'))
+    await click(button(root, 'Pick input into workspace/data/'))
+    await settle()
+    expect(addSessionInputs).toHaveBeenCalledOnce()
+    await click(button(root, 'Pick input into workspace/data/'))
+    await (row(root, 'data').props.onDrop as Handler)(dragEvent([new File(['a'], 'input.txt')]))
+    await settle()
+    expect(addSessionInputs).toHaveBeenCalledOnce()
+    expect(s3.uploadObject).not.toHaveBeenCalled()
+    expect(content(root)).toContain('input.txt is there already.')
+    app.unmount()
+  })
+
   it('says why a picked folder adds nothing', async () => {
     const { root, app, addSessionInputs, listBucketObjects } = await render({
       picks: [{ kind: 'folder', bucket: 'source', prefix: 'raw/', name: 'raw', basePath: '/x/raw/', files: [], directory: true }],

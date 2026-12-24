@@ -620,6 +620,8 @@ async function folderKeys(row: TreeRow, verb: string): Promise<string[] | null> 
 
 /** Whether the bucket holds a file or a folder of this name already. */
 async function nameTaken(folder: string, name: string): Promise<boolean> {
+  // A queued copy has not landed yet, but its name is given away.
+  if (pending.value.some((copy) => `${copy.destKey}/`.startsWith(`${keyOf(joinPath(folder, name))}/`))) return true
   const [node, reference] = await workspace()
   const first = (nameStart: string) => s3.listObjects(bucket.value, prefixOf(folder), undefined, node, { nameStart, maxKeys: 1, reference })
   const [file, inside] = await Promise.all([first(name), first(`${name}/`)])
@@ -775,8 +777,10 @@ async function stagePicks(entries: TesDataRefEntry[]) {
       ({ name, source_node_id = entry.nodeId, ...file }): StagedInputRequest => ({ ...file, source_node_id, dest_key: keyOf(joinPath(folder, name)), strategy }),
     )))
     items = found.flat()
-    for (const name of new Set(items.map((item) => item.dest_key.slice(prefixOf(folder).length).split('/')[0]))) {
-      if (await nameTaken(folder, name)) throw new Error(`${name} is there already.`)
+    // Two picks of one name would replace each other; the files of one folder share its name.
+    const names = found.flatMap((files) => [...new Set(files.map((item) => item.dest_key.slice(prefixOf(folder).length).split('/')[0]))])
+    for (const [index, name] of names.entries()) {
+      if (names.indexOf(name) < index || (await nameTaken(folder, name))) throw new Error(`${name} is there already.`)
     }
   } catch (cause) {
     if (active()) record('error', errorMessage(cause))
