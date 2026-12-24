@@ -164,6 +164,12 @@ const bucketInvalid = computed(() => {
   return null
 })
 
+// The node takes every key that starts with the prefix, so a folder needs its slash: raw is not raw-old.
+function folderPrefix(typed: string): string {
+  const folder = typed.trim()
+  return folder && !folder.endsWith('/') ? `${folder}/` : folder
+}
+
 const sameEndpoint = computed(() => {
   const sourceNodeKey = props.sourceNodeId ?? realmNodes.localNodeId.value ?? ''
   const targetNodeKey = targetNodeId.value
@@ -171,7 +177,7 @@ const sameEndpoint = computed(() => {
     Boolean(targetNodeKey) &&
     sourceNodeKey === targetNodeKey &&
     props.sourceBucket === targetBucket.value.trim() &&
-    (sourcePrefix.value.trim() || '') === (targetPrefix.value.trim() || '')
+    folderPrefix(sourcePrefix.value) === folderPrefix(targetPrefix.value)
   )
 })
 
@@ -190,13 +196,13 @@ async function submit() {
   busy.value = true
   error.value = null
   const source: CreateSyncRelationshipRequest['source'] = { bucket: props.sourceBucket }
-  const srcPrefix = sourcePrefix.value.trim()
+  const srcPrefix = folderPrefix(sourcePrefix.value)
   if (srcPrefix) source.prefix = srcPrefix
   const target: CreateSyncRelationshipRequest['target'] = {
     node_id: targetNodeId.value,
     bucket: targetBucket.value.trim(),
   }
-  const tgtPrefix = targetPrefix.value.trim()
+  const tgtPrefix = folderPrefix(targetPrefix.value)
   if (tgtPrefix) target.prefix = tgtPrefix
   const request: CreateSyncRelationshipRequest = {
     source,

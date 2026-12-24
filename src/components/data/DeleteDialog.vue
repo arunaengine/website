@@ -26,7 +26,7 @@ import {
   useSelectionDelete,
 } from '@/components/data/deletion/useSelectionDelete'
 import { removeBucket } from '@/components/groups/bucketRemoval'
-import { ApiError, failureText, getDeleteImpact, type DeleteImpact, type DeleteScope } from '@/lib/api'
+import { ApiError, failureText, getBucketDistribution, getDeleteImpact, type DeleteImpact, type DeleteScope } from '@/lib/api'
 import { organizeError, type ProgressJob } from '@/lib/organize'
 import { nodeApiBase } from '@/composables/s3/endpoints'
 import { OFFLINE_WRITE_HINT, useConnectivity } from '@/lib/connectivity'
@@ -626,9 +626,18 @@ async function runOption(current: DeleteRequest, option: DeletionOption): Promis
       return [current.key ?? '']
     case 'purge':
       return runPurge(current)
-    case 'delete-bucket':
+    case 'delete-bucket': {
+      // On a bucket of several nodes this call would drop only the part on this node.
+      const asked = requestId
+      const shared = await getBucketDistribution(current.bucket, apiClient() ?? {}).then(
+        () => true,
+        (cause: unknown) => (cause instanceof ApiError && cause.status === 404 ? false : Promise.reject(cause)),
+      )
+      if (asked !== requestId) return []
+      if (shared) throw new Error('This bucket is set up for several nodes. Delete it in the bucket settings.')
       await s3.deleteBucket(current.bucket, current.nodeId)
       return [current.bucket]
+    }
   }
 }
 

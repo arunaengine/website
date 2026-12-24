@@ -5,7 +5,7 @@ import * as Api from '@/lib/api'
 import * as Wording from '@/lib/bucketEncryption'
 import * as Utils from '@/lib/utils'
 import * as Workspaces from '@/lib/workspaces'
-import { button, click, compileClientComponent, content, flush, mountApp, moduleDefault } from '@/test/clientRender'
+import { button, click, compileClientComponent, content, element, flush, mountApp, moduleDefault, typeValue } from '@/test/clientRender'
 
 interface Option {
   value: string
@@ -212,6 +212,25 @@ describe('sync bucket dialog', () => {
     await click(button(root, 'Node A'))
 
     expect(button(root, 'Sync now').props.disabled).toBe(true)
+    expect(content(root)).toContain('Source and target are the same bucket and folder')
+  })
+
+  it('sends a typed folder with its slash, so a folder whose name only starts alike stays out', async () => {
+    const root = await render()
+    const type = (id: string, value: string) => typeValue(element(root, (node) => node.props.id === id), value)
+    await type('sync-source-prefix', 'raw')
+    await type('sync-target-prefix', 'copy')
+    await click(button(root, 'Node B'))
+    await click(button(root, 'Sync in both directions'))
+    await click(button(root, 'Sync now'))
+
+    expect(createSyncRelationship.mock.calls.map(([request]) => [request.source.prefix, request.target.prefix])).toEqual([
+      ['raw/', 'copy/'],
+      ['copy/', 'raw/'],
+    ])
+
+    await type('sync-target-prefix', 'raw/')
+    await click(button(root, 'Node A'))
     expect(content(root)).toContain('Source and target are the same bucket and folder')
   })
 
