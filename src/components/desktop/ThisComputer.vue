@@ -53,7 +53,10 @@ const folderState = computed(() => {
   const needsYou = list.reduce((sum, folder) => sum + needsYouCount(folder.counters), 0)
   if (needsYou) return { warn: true, text: `${formatCount(needsYou)} ${plural(needsYou, 'file needs', 'files need')} you` }
   if (list.some((folder) => folder.state === 'error' || folder.last_error || folder.counters.errors)) return { warn: true, text: 'With errors' }
-  if (list.some((folder) => folder.state !== 'active' || folder.counters.uploading)) return { warn: false, text: 'Syncing' }
+  if (list.some((folder) => folder.state === 'binding' || (folder.state === 'active' && folder.counters.uploading))) return { warn: false, text: 'Syncing' }
+  const paused = list.filter((folder) => folder.state === 'paused').length
+  if (paused) return { warn: false, text: paused === list.length ? 'Paused' : `${paused} paused` }
+  if (list.some((folder) => folder.state === 'deleting')) return { warn: false, text: 'Deleting' }
   const last = Math.max(0, ...list.map((folder) => folder.last_reconcile_ms ?? 0))
   return { warn: false, ok: true, text: last ? `In sync, ${relativeTime(new Date(last).toISOString())}` : 'In sync' }
 })

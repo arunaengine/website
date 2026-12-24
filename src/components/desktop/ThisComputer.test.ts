@@ -157,6 +157,23 @@ describe('this computer', () => {
     expect(content(mounted.root)).not.toContain('Local runs')
     mounted.app.unmount()
 
+    folders.value = [folder({ state: 'paused' })]
+    mounted = await mountApp(ThisComputer, { props: { name: 'This computer' } })
+    expect(card(mounted.root, 'Linked folders')).toContain('Paused')
+    expect(card(mounted.root, 'Linked folders')).not.toContain('Syncing')
+    mounted.app.unmount()
+
+    folders.value = [folder(), folder({ folder_id: 'F2', state: 'paused' })]
+    mounted = await mountApp(ThisComputer, { props: { name: 'This computer' } })
+    expect(card(mounted.root, 'Linked folders')).toContain('1 paused')
+    mounted.app.unmount()
+
+    folders.value = [folder({ state: 'deleting' })]
+    mounted = await mountApp(ThisComputer, { props: { name: 'This computer' } })
+    expect(card(mounted.root, 'Linked folders')).toContain('Deleting')
+    expect(card(mounted.root, 'Linked folders')).not.toContain('Syncing')
+    mounted.app.unmount()
+
     status.value = { state: 'stopped', ready: false, enrolled: true, enrolling: false } as NodeStatus
     folders.value = [folder()]
     compute.value = docker()
