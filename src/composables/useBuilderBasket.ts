@@ -134,17 +134,15 @@ export function useBuilderBasket(ctx: {
   // other row is gone. A folder row names no file, so it takes no target.
   function blockSameTargets() {
     const targetOf = (row: BuilderRow) => JSON.stringify([row.nodeId, row.bucket, row.targetKey.trim()])
-    const targetsIn = (...states: BasketRowState[]) =>
-      new Set(rows.value.filter((row) => !row.isPrefix && states.includes(row.state)).map(targetOf))
-    const taken = targetsIn('submitting', 'error')
-    const done = targetsIn('done')
+    const started = rows.value.filter((row) => row.state !== 'ready' && row.state !== 'blocked')
+    const taken = new Set(started.filter((row) => !row.isPrefix).map(targetOf))
     for (const row of rows.value) {
       if (row.isPrefix || (row.state !== 'ready' && row.state !== 'blocked')) continue
       const target = targetOf(row)
       if (row.state === 'ready' && taken.has(target)) {
         row.state = 'blocked'
         row.blockedReason = SAME_TARGET
-      } else if (row.blockedReason === SAME_TARGET && !taken.has(target) && !done.has(target)) {
+      } else if (row.blockedReason === SAME_TARGET && !taken.has(target)) {
         row.state = 'ready'
         row.blockedReason = null
       }

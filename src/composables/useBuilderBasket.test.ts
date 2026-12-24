@@ -124,6 +124,19 @@ describe('files of one target', () => {
     scope.stop()
   })
 
+  it('holds back a file added after another one arrived at its target, until that row is gone', async () => {
+    const { basket, scope } = mountBasket()
+    basket.addUploads([new File(['x'], 'report.html')])
+    await basket.submit()
+    queue.items.value[0]!.state = 'done'
+    await nextTick()
+    basket.addUploads([new File(['yy'], 'report.html')])
+    expect(basket.rows.value.map((row) => row.state)).toEqual(['done', 'blocked'])
+    basket.clearDone()
+    expect(basket.rows.value.map((row) => row.state)).toEqual(['ready'])
+    scope.stop()
+  })
+
   it('frees the row once the other one is removed', () => {
     const { basket, scope } = mountBasket()
     basket.addUploads([new File(['x'], 'report.html'), new File(['yy'], 'report.html')])
