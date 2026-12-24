@@ -1,4 +1,5 @@
 import { apiRequest, defaultApiBaseUrl, setSessionGate, type RealmInfoResponse } from '@/lib/api'
+import { tokenClaims } from '@/lib/federation/secret'
 import { ownerNodeAllowed } from '@/lib/federation/transfer'
 import { errorMessage } from '@/lib/utils'
 import { loadMetadata, resetRecentOrderProbe } from './catalog'
@@ -6,6 +7,7 @@ import { bootstrapGate, closeGate, openGate, pendingGate } from './restoreGate'
 import { loadAuthenticated } from './identity'
 import { loadInfo, withPublicAddresses } from './realm'
 import {
+  accountChanges,
   apiBaseKey,
   apiBaseUrl,
   apiGroups,
@@ -26,6 +28,7 @@ import {
   restoredEpoch,
   restoring,
   sessionEpoch,
+  signedOutKey,
   storeValue,
   tokenKey,
   userInfo,
@@ -37,6 +40,10 @@ let loadedEpoch = -1
 export const refreshedEpoch = () => loadedEpoch
 // The live token the desktop shell moved to `baseUrl`, with the realm info trusted while it was live.
 let carried: { token: string; realm: RealmInfoResponse; baseUrl: string } | null = null
+// The account this tab held last, whose page may still be open, and whether the person signed out here.
+// A stored token is taken up only for that same account, and after such a sign-out not at all.
+let lastAccount: string | undefined
+let signedOut = false
 
 async function refreshForContext(context: ReturnType<typeof refreshContext>): Promise<void> {
   loading.value = true
@@ -86,9 +93,24 @@ async function refreshForContext(context: ReturnType<typeof refreshContext>): Pr
   }
 }
 
+// The token of another account that another tab stored meanwhile stays.
 function forgetToken() {
   const key = currentTokenKey()
-  if (key) storeValue(key, '')
+  if (!key) return
+  const own = tokenClaims(authToken.value).sub
+  const stored = tokenClaims(readStored(key)).sub
+  if (!own || !stored || own === stored) storeValue(key, '')
+}
+
+// Only the person's own sign-out is told to the other tabs: after a refused token or a failed sign-in
+// they keep their pages with unsaved work.
+export function announceSignOut(token: string) {
+  signedOut = true
+  const key = currentTokenKey()
+  const account = tokenClaims(token).sub
+  if (!key || !account) return
+  storeValue(signedOutKey(key), account)
+  storeValue(signedOutKey(key), '')
 }
 
 /**
@@ -124,7 +146,7 @@ async function restoreToken(context: ReturnType<typeof refreshContext>, restored
     if (context.epoch !== sessionEpoch.value) return
     carried = null
     const stored = held || readStored(tokenKey(realm.realm_id, context.client.baseUrl))
-    if (!stored) return
+    if (!stored || (lastAccount && tokenClaims(stored).sub !== lastAccount)) return
     setAuthToken(stored, { restoring: true })
     restored()
   } catch {
@@ -143,7 +165,7 @@ export function refresh(): Promise<void> {
   const context = refreshContext()
   if (refreshInFlight?.epoch === context.epoch) return refreshInFlight.promise
 
-  restoring.value = !context.client.token
+  restoring.value = !signedOut && !context.client.token
     && (carried?.baseUrl === context.client.baseUrl || hasStoredToken(context.client.baseUrl))
   const gate = restoring.value ? openGate() : null
   if (!gate) closeGate()
@@ -179,6 +201,12 @@ export function setAuthToken(token: string, options: { restoring?: boolean } = {
   restoredEpoch.value = options.restoring && next && !authToken.value ? sessionEpoch.value + 1 : -1
   sessionEpoch.value++
   authToken.value = next
+  if (next) {
+    const account = tokenClaims(next).sub
+    if (lastAccount && account !== lastAccount) accountChanges.value++
+    lastAccount = account
+    signedOut = false
+  }
   const key = currentTokenKey()
   if (key && next) storeValue(key, next)
   clearIdentityState()
@@ -205,6 +233,7 @@ export function setApiBaseUrl(url: string, options: { keepToken?: boolean } = {}
   const live = authToken.value ? (realm ? { token: authToken.value, realm } : null) : carried
   carried = options.keepToken && live ? { token: live.token, realm: live.realm, baseUrl: next } : null
   sessionEpoch.value++
+  if (!options.keepToken) lastAccount = undefined
   // The token stays stored for its own realm and API origin; it is not sent to this one.
   // It goes first, so no watcher sees the new base together with the old token.
   authToken.value = ''

@@ -1,5 +1,5 @@
 import * as VueRuntime from 'vue'
-import { defineComponent, h } from 'vue'
+import { defineComponent, h, ref } from 'vue'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { button, click, compileClientComponent, content, flush, moduleDefault, mountApp, nodes } from '@/test/clientRender'
 import * as Api from '@/lib/api'
@@ -162,6 +162,25 @@ describe('ShareLinkDialog', () => {
     await click(button(root, 'Revoke'))
     expect(sent.at(-1)).toMatchObject({ url: 'https://node.test/api/v1/shares/S9', method: 'DELETE' })
     expect(content(root)).toContain('Revoked')
+  })
+
+  it('shows no link of the item opened before when the list of the next one cannot be read', async () => {
+    answers.push({ body: { shares: [share()] } }, { status: 500, body: { error: 'The list is not available' } })
+    const shown = ref(true)
+    const target = ref({ kind: 'folder', bucket: 'data', prefix: 'results/' })
+    const { root } = await mountApp(defineComponent(() => () => h(ShareLinkDialog, { open: shown.value, target: target.value, nodeId: null, name: target.value.prefix })))
+    const copies = () => nodes(root).filter((node) => node.tag === 'button' && node.props['aria-label'] === 'Copy link')
+    await vi.waitFor(() => expect(copies()).toHaveLength(1))
+
+    shown.value = false
+    await flush()
+    target.value = { kind: 'folder', bucket: 'data', prefix: 'raw/' }
+    shown.value = true
+    await flush()
+    expect(copies()).toHaveLength(0)
+    await vi.waitFor(() => expect(content(root)).toContain('The list is not available'))
+    expect(copies()).toHaveLength(0)
+    expect(nodes(root).filter((node) => node.tag === 'tr')).toHaveLength(0)
   })
 
   it('names each link by its label so two links of one item read apart', async () => {

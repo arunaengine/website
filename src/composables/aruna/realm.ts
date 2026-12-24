@@ -14,6 +14,7 @@ import { isDesktop } from '@/lib/desktop'
 import { realmIdText, type RealmDescriptor, type Signed } from '@/lib/federation/descriptor'
 import { colorFor, shortId, truncateLabel } from './format'
 import {
+  assertCurrentSession,
   federationName,
   metadataItems,
   nodeInfo,
@@ -209,13 +210,31 @@ export function getNodeInfo(nodeId: string): Promise<InfoResponse> {
   return request<InfoResponse>('/system/info', {}, nodeId)
 }
 
-export async function setRealmQuota(config: RealmQuotaConfig): Promise<RealmQuotaConfig> {
+// The policy as a management node holds it and the client for that node; undefined when none answers.
+async function storedQuota(context: ReturnType<typeof refreshContext>) {
+  const own = await request<RealmInfoResponse>('/system/realm')
+  if (isManagementNode.value) return { quota: own.quota, client: context.client }
+  for (const baseUrl of realmNodeBases({ ...own, nodes: [] })) {
+    const view = await readRealmNode(baseUrl, context)
+    if (view?.[1].realm_id === own.realm_id && view[1].quota) return { quota: view[1].quota, client: { ...context.client, baseUrl } }
+  }
+}
+
+/** Replaces the whole policy, but only while the stored one is still `base`, which the edit started from. */
+export async function setRealmQuota(config: RealmQuotaConfig, base: RealmQuotaConfig | null): Promise<RealmQuotaConfig> {
   saving.value = true
   try {
-    const stored = await request<RealmQuotaConfig>('/system/realm/quota', {
-      method: 'PUT',
-      body: JSON.stringify(config),
-    })
+    const context = refreshContext()
+    const { quota, client } = (await storedQuota(context)) ?? {}
+    assertCurrentSession(context.epoch)
+    if (!quota) throw new Error('The stored limits could not be read. Nothing was saved.')
+    if (JSON.stringify(quota) !== JSON.stringify(base)) {
+      if (realmInfo.value) realmInfo.value = { ...realmInfo.value, quota }
+      throw new Error('The stored limits changed since you opened them. Nothing was saved. Press Reset to load them, then change them again.')
+    }
+    // It goes to the node that was asked: another management node may hold a newer policy.
+    const stored = await apiRequest<RealmQuotaConfig>('/system/realm/quota', { method: 'PUT', body: JSON.stringify(config) }, client)
+    assertCurrentSession(context.epoch)
     if (realmInfo.value) realmInfo.value = { ...realmInfo.value, quota: stored }
     return stored
   } finally {

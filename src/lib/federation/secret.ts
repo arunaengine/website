@@ -26,7 +26,7 @@ export async function linkNonce(sessionId: string, secret: string): Promise<stri
   return sha256Hex(Uint8Array.from(parts.flatMap((part) => Array.from(part))))
 }
 
-function tokenClaims(token: string): { sid?: unknown; via?: unknown } {
+export function tokenClaims(token: string): { sid?: unknown; sub?: string; via?: unknown } {
   try {
     return JSON.parse(new TextDecoder().decode(fromBase64Url(token.split('.')[1] ?? ''))) ?? {}
   } catch {

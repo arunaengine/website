@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
 import { ApiError, apiRequest, revokeSession } from '@/lib/api'
-import { refresh } from './session'
+import { announceSignOut, refresh, setAuthToken } from './session'
 
 vi.mock('@/lib/api', async (original) => ({
   ...(await original<typeof import('@/lib/api')>()),
@@ -118,6 +118,93 @@ describe('token renewal', () => {
     await settle()
     expect(renewals()).toHaveLength(0)
     expect(state.authToken.value).toBe(other)
+  })
+
+  const deliver = (event: unknown) => {
+    const [, listener] = vi.mocked(window.addEventListener).mock.calls.find(([type]) => type === 'storage')!
+    ;(listener as (event: unknown) => void)(event)
+  }
+
+  /** Signs `token` out as another tab does and returns what every further tab hears of it. */
+  function signOutElsewhere(token: string) {
+    const messages: unknown[] = []
+    const write = (key: string, newValue: string | null) => {
+      messages.push({ key, oldValue: storage[key] ?? null, newValue })
+      if (newValue === null) delete storage[key]
+      else storage[key] = newValue
+    }
+    Object.assign(window.localStorage, { setItem: write, removeItem: (key: string) => write(key, null) })
+    const here = state.authToken.value
+    state.authToken.value = token
+    setAuthToken('')
+    announceSignOut(token)
+    state.authToken.value = here
+    return messages
+  }
+
+  it('leaves a later sign-in stored when the message about an earlier renewal comes late', () => {
+    const token = mint()
+    signIn(token)
+    const renewed = mint('USER@REALM', { iat: Math.floor(Date.now() / 1000) + 60 })
+    const later = mint('OTHER@REALM')
+    storage[KEY] = later
+    deliver({ key: KEY, oldValue: token, newValue: renewed })
+    expect(storage[KEY]).toBe(later)
+    expect(state.authToken.value).toBe(token)
+
+    storage[KEY] = renewed
+    deliver({ key: KEY, oldValue: token, newValue: renewed })
+    expect(state.authToken.value).toBe(renewed)
+  })
+
+  it('signs out only its own account while another tab has stored the token of another', () => {
+    const own = mint()
+    const other = mint('OTHER@REALM')
+    signIn(other)
+    const messages = signOutElsewhere(own)
+    expect(storage).toEqual({ [KEY]: other })
+
+    // The tab of the other account stays signed in, a second tab of this one does not.
+    messages.forEach(deliver)
+    expect(state.authToken.value).toBe(other)
+    expect(refresh).not.toHaveBeenCalled()
+    state.authToken.value = own
+    messages.forEach(deliver)
+    expect(state.authToken.value).toBe(other)
+  })
+
+  it('stays when another tab only drops a token that the realm refused', () => {
+    const token = mint()
+    signIn(token)
+    delete storage[KEY]
+    deliver({ key: KEY, oldValue: token, newValue: null })
+    expect(state.authToken.value).toBe(token)
+  })
+
+  it('signs out with the account that another tab signed out, and with no other', async () => {
+    const token = mint()
+    signIn(token)
+    state.apiGroups.value = [{ group_id: 'G1' }] as never
+    signOutElsewhere(mint('OTHER@REALM')).forEach(deliver)
+    expect(state.authToken.value).toBe(token)
+
+    const messages = signOutElsewhere(token)
+    state.apiGroups.value = [{ group_id: 'G1' }] as never
+    messages.forEach(deliver)
+    expect(state.authToken.value).toBe('')
+    expect(state.apiGroups.value).toEqual([])
+    expect(refresh).toHaveBeenCalledTimes(1)
+  })
+
+  it('takes over the account another tab signed in after the sign-out and keeps it stored', async () => {
+    const token = mint()
+    signIn(token)
+    const next = mint('OTHER@REALM')
+    const messages = signOutElsewhere(token)
+    storage[KEY] = next
+    messages.forEach(deliver)
+    expect(state.authToken.value).toBe(next)
+    expect(storage[KEY]).toBe(next)
   })
 
   it('signs out once the realm refuses the token and never renews another realm session', async () => {

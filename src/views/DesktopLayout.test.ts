@@ -3,8 +3,9 @@ import { createSSRApp, defineComponent, h, ref, type Component } from 'vue'
 import { renderToString } from '@vue/server-renderer'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as Nav from '@/components/layout/nav'
+import * as State from '@/composables/aruna/state'
 import * as Utils from '@/lib/utils'
-import { button, click, compileClientComponent, content, moduleDefault, mountApp } from '@/test/clientRender'
+import { button, click, compileClientComponent, content, flush, moduleDefault, mountApp } from '@/test/clientRender'
 import { bootRestoring } from '@/composables/aruna/restoreGate'
 
 const route = { name: 'dashboard', path: '/app', hash: '' }
@@ -39,7 +40,11 @@ const RouterLinkStub = defineComponent({
 })
 const EmptyStub = defineComponent(() => () => null)
 const SlotStub = defineComponent((_, { slots }) => () => slots.default?.())
-const RouterViewStub = defineComponent(() => () => h('div', 'routed-view'))
+const pageOpened = vi.fn()
+const RouterViewStub = defineComponent(() => {
+  pageOpened()
+  return () => h('div', 'routed-view')
+})
 const NodeDownStub = defineComponent(() => () => h('div', 'node-down'))
 const UpdateStub = defineComponent({
   props: { local: String, realm: String },
@@ -67,9 +72,10 @@ const Notice = compileClientComponent(new URL('../components/ui/Notice.vue', imp
   '@/lib/utils': Utils,
 })
 
-const DesktopLayoutClient = compileClientComponent(new URL('./DesktopLayout.vue', import.meta.url), {
+const layoutModules = {
   vue: VueRuntime,
   'vue-router': {
+    RouterLink: RouterLinkStub,
     RouterView: RouterViewStub,
     useRoute: () => route,
     useRouter: () => ({ push: () => {}, resolve: resolveRoute }),
@@ -91,6 +97,7 @@ const DesktopLayoutClient = compileClientComponent(new URL('./DesktopLayout.vue'
   '@/components/ui/Notice.vue': moduleDefault(Notice),
   '@/components/ui/Spinner.vue': moduleDefault(EmptyStub),
   '@/composables/aruna/restoreGate': { bootRestoring },
+  '@/composables/aruna/state': State,
   '@/composables/useAruna': { useAruna: () => ({ ...permissions, bootstrapped: ref(true) }) },
   '@/composables/usePortalFeatures': { usePortalFeatures: () => ({ shown: () => true }) },
   '@/components/layout/FeatureHidden.vue': moduleDefault(SlotStub),
@@ -121,7 +128,11 @@ const DesktopLayoutClient = compileClientComponent(new URL('./DesktopLayout.vue'
   '@/lib/desktopBoot': { probeRealm, realmReach },
   '@/lib/utils': Utils,
   '@/components/layout/nav': Nav,
-})
+  '@/components/dashboard/MobileNav.vue': moduleDefault(EmptyStub),
+  '@/components/federation/LinkOffer.vue': moduleDefault(EmptyStub),
+}
+const DesktopLayoutClient = compileClientComponent(new URL('./DesktopLayout.vue', import.meta.url), layoutModules)
+const AppLayoutClient = compileClientComponent(new URL('./AppLayout.vue', import.meta.url), layoutModules)
 
 let DesktopLayout: Component
 let AppLayout: Component
@@ -424,6 +435,68 @@ describe('desktop shell', () => {
     bootRestoring.value = false
     expect(await renderToString(createSSRApp(AppLayout))).toContain('routed-view')
     expect(await renderToString(createSSRApp(DesktopLayout))).toContain('routed-view')
+  })
+
+  it.each([['portal', AppLayoutClient], ['desktop', DesktopLayoutClient]])('closes the open page of the %s shell when another tab signs its account out, and for nothing less', async (_shell, layout) => {
+    const { startRenewal } = await import('@/composables/aruna/renewal')
+    const { announceSignOut, setApiBaseUrl, setAuthToken } = await import('@/composables/aruna/session')
+    const mint = (sub: string, iat: number) => `x.${btoa(JSON.stringify({ sub, iat, exp: iat + 86_400 }))}.x`
+    const now = Math.floor(Date.now() / 1000)
+    const [first, renewed, again] = [mint('ada', now), mint('ada', now + 1), mint('ada', now + 2)]
+    const stored: Record<string, string> = {}
+    let listener: (event: unknown) => void = () => undefined
+    let messages: unknown[] = []
+    const write = (key: string, newValue: string | null) => {
+      messages.push({ key, oldValue: stored[key] ?? null, newValue })
+      if (newValue === null) delete stored[key]
+      else stored[key] = newValue
+    }
+    const { app } = await mountApp(layout)
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(null, { status: 503 })))
+    vi.stubGlobal('document', { addEventListener: () => {}, removeEventListener: () => {} })
+    vi.stubGlobal('window', {
+      location: { origin: 'https://portal.test' },
+      addEventListener: (_type: string, added: typeof listener) => (listener = added),
+      removeEventListener: () => {},
+      localStorage: { getItem: (key: string) => stored[key] ?? null, setItem: write, removeItem: (key: string) => write(key, null) },
+    })
+    // The other tab writes, then this tab hears of it; `later` is stored before it does.
+    const elsewhere = async (token: string, later = '') => {
+      const here = State.authToken.value
+      messages = []
+      if (token) window.localStorage.setItem(State.currentTokenKey()!, token)
+      else {
+        setAuthToken('')
+        announceSignOut(here)
+      }
+      State.authToken.value = here
+      if (later) stored[State.currentTokenKey()!] = later
+      messages.forEach(listener)
+      await flush()
+    }
+    State.realmInfo.value = { realm_id: 'R', nodes: [] } as never
+    setAuthToken(first)
+    const stop = startRenewal()
+    await flush()
+    pageOpened.mockClear()
+
+    await elsewhere(renewed)
+    expect(State.authToken.value).toBe(renewed)
+    // The same person signed in again before this tab woke up, then the shell moved to another node.
+    await elsewhere('', again)
+    expect(State.authToken.value).toBe(again)
+    setApiBaseUrl('https://node.test/api/v1', { keepToken: true })
+    await flush()
+    State.realmInfo.value = { realm_id: 'R', nodes: [] } as never
+    setAuthToken(again)
+    await flush()
+    expect(pageOpened).not.toHaveBeenCalled()
+
+    await elsewhere('')
+    expect(State.authToken.value).toBe('')
+    expect(pageOpened).toHaveBeenCalledTimes(1)
+    stop()
+    app.unmount()
   })
 
   it('keeps the realm failure page ahead of the node failure page', async () => {

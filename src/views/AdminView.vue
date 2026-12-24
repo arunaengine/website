@@ -207,7 +207,14 @@ const clientErrors = computed(() => {
   if (duplicateUserIds.value.size) errs.push('Each user may appear in at most one cap override.')
   return errs
 })
-const invalid = computed(() => clientErrors.value.length > 0)
+// Without the stored policy the form holds only defaults, and saving them would drop every override.
+const unread = computed(() => {
+  if (draft.value.stored) return ''
+  return realmInfo.value?.quota
+    ? 'The stored limits are read now. Press Reset to load them.'
+    : 'The stored limits could not be read. These values are only the defaults. Refresh the page.'
+})
+const invalid = computed(() => Boolean(unread.value) || clientErrors.value.length > 0)
 
 function addOverride() {
   draft.value.overrides.push({ group_id: '', quota: { unlimited: false, value: '', unit: 'GiB' }, grace: '', count_replicas: null })
@@ -245,7 +252,7 @@ async function save() {
   saveError.value = null
   saveMessage.value = null
   try {
-    await setRealmQuota(buildConfig(draft.value))
+    await setRealmQuota(buildConfig(draft.value), draft.value.stored)
     reseed()
     saveMessage.value = 'Quota policy saved.'
   } catch (err) {
@@ -491,6 +498,7 @@ async function save() {
             <div class="flex flex-wrap items-center justify-between gap-3 rounded-b-xl py-3 pl-5" :class="dirty ? 'sticky bottom-0 z-10 bg-card pr-20 shadow-lg lg:pr-12 max-md:bottom-[calc(4.0625rem+max(env(safe-area-inset-bottom),0.5rem))]' : 'pr-5'">
               <p class="min-w-0 text-[13px] leading-[18px] empty:hidden" role="status">
                 <span v-if="saveError" class="text-destructive">{{ saveError }}</span>
+                <span v-else-if="unread" class="text-destructive">{{ unread }}</span>
                 <span v-else-if="dirty && invalid" class="text-destructive">{{ clientErrors[0] }}</span>
                 <span v-else-if="saveMessage" class="text-status-ok">{{ saveMessage }}</span>
                 <span v-else-if="dirty" class="flex items-center gap-2 text-muted-foreground"><TriangleAlert class="size-4 shrink-0 text-status-warn" aria-hidden="true" /> Saving replaces the entire realm quota policy.</span>

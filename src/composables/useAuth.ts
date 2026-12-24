@@ -1,5 +1,6 @@
 import { computed, ref } from 'vue'
 import { useAruna } from '@/composables/useAruna'
+import { announceSignOut } from '@/composables/aruna/session'
 import { restoring } from '@/composables/aruna/state'
 import { tokenClaims } from '@/composables/aruna/renewal'
 import { ApiError, apiRequest, issueToken, signInHasNoAccount } from '@/lib/api'
@@ -495,8 +496,10 @@ function revokeCurrent(token: string, baseUrl: string) {
  */
 async function signOut() {
   const aruna = useAruna()
-  revokeCurrent(aruna.authToken.value, aruna.apiBaseUrl.value)
+  const token = aruna.authToken.value
+  revokeCurrent(token, aruna.apiBaseUrl.value)
   aruna.setAuthToken('')
+  announceSignOut(token)
   const idToken = window.sessionStorage.getItem(ID_TOKEN_KEY)
   window.sessionStorage.removeItem(ID_TOKEN_KEY)
   lastAttempt = null

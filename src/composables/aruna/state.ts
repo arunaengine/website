@@ -83,6 +83,9 @@ export function sessionRestored(): boolean {
 }
 /** The signed-in session, or -1 signed out; a renewal that replaces the token keeps it. */
 export const signedInEpoch = computed(() => (authToken.value ? sessionEpoch.value : -1))
+// Counts the account changes taken over from another tab and keys the open page, so none of the old
+// account stays in it. `sessionEpoch` also rises when the desktop moves to another node.
+export const accountChanges = ref(0)
 // The session whose realm document was read with its token; only that one names the nodes.
 export const realmReadEpoch = ref(-1)
 
@@ -100,6 +103,9 @@ export function tokenKey(realmId: string, baseUrl = apiBaseUrl.value): string {
 export function currentTokenKey(): string | null {
   return typeof window !== 'undefined' && realmInfo.value ? tokenKey(realmInfo.value.realm_id) : null
 }
+
+/** Where a tab names the account it signs out, for a moment, to the other tabs. */
+export const signedOutKey = (key: string) => `${key}:signed-out`
 
 /** Whether a token of any realm is stored for the API origin of `baseUrl`. */
 export function hasStoredToken(baseUrl?: string): boolean {

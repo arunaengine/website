@@ -15,6 +15,7 @@ import { RouterView, useRoute, useRouter } from 'vue-router'
 import { computed, defineAsyncComponent, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useAruna } from '@/composables/useAruna'
 import { bootRestoring } from '@/composables/aruna/restoreGate'
+import { accountChanges } from '@/composables/aruna/state'
 import Spinner from '@/components/ui/Spinner.vue'
 import { usePortalFeatures } from '@/composables/usePortalFeatures'
 import { uploadQueueItems } from '@/composables/uploadQueueState'
@@ -166,7 +167,7 @@ watch(
           <!-- Pages start once the stored sign-in is back, so their first load is not discarded. -->
           <Spinner v-if="bootRestoring" label="Signing in" class="m-6" />
           <!-- A page whose feature is off for the group says why instead of opening. -->
-          <div v-else class="page-body"><FeatureHidden><RouterView /></FeatureHidden></div>
+          <div v-else class="page-body"><FeatureHidden><RouterView :key="accountChanges" /></FeatureHidden></div>
         </template>
         <!-- Its least height is the room that `main` keeps free, so a tall page ends where it did. -->
         <div class="page-ground -mb-20 min-h-20" aria-hidden="true"><div class="empty-ground" /></div>

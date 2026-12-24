@@ -62,6 +62,7 @@ watch(
     error.value = null
     created.value = null
     copied.value = false
+    existing.value = []
     void loadExisting()
   },
   { immediate: true },

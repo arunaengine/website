@@ -139,6 +139,23 @@ describe('SessionsPanel', () => {
     expect(content(root)).toContain('Signed out 1 of 2 other sign-ins. Marburg storage:')
   })
 
+  it('counts a sign-in that its node holds no more as signed out', async () => {
+    remoteRows.value = [{ node: OTHER, item: session({ session_id: 'far' }) }]
+    const api = await vi.importActual<typeof import('@/lib/api')>('@/lib/api')
+    revokeSession.mockImplementationOnce(api.revokeSession as never)
+    vi.stubGlobal('window', { location: { origin: 'https://portal.test' } })
+    vi.stubGlobal('fetch', vi.fn(async (_url: URL, init: RequestInit) => (init.method === 'DELETE' ? Response.json({ error: 'Not found' }, { status: 404 }) : Response.json({ sessions: [] }))))
+    const { root } = await mountApp(SessionsPanel)
+
+    await click(button(root, 'Sign out all others'))
+    await click(button(root, 'Sign out'))
+    vi.unstubAllGlobals()
+    expect(revokeSession).toHaveBeenCalledWith('far', OTHER.client)
+    expect(reload).toHaveBeenCalledWith('n2')
+    expect(content(root)).not.toContain('Not found')
+    expect(content(root)).not.toContain('Signed out 0 of 1')
+  })
+
   it('names a node that did not answer, so its sign-ins read as unknown', async () => {
     sessions.value = [session({ session_id: 'here', current: true })]
     failed.value = [OTHER]
