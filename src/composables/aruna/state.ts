@@ -56,6 +56,8 @@ export const profileValidationCapabilities = ref<ProfileValidationCapabilitiesRe
 // re-cache the replaced graph. The loads map keeps concurrent consumers on one
 // shared request instead of stacking their own materialization polls.
 export const crateGenerations = new Map<string, number>()
+// The revision each cached crate was read at, for a replace that must not hit a newer change.
+export const crateRevisions = new Map<string, string | null | undefined>()
 export const crateLoads = new Map<string, Promise<unknown>>()
 export const profileCrateLoads = new Map<string, Promise<ParsedProfileControls>>()
 export const profileValidationStatusGenerations = new Map<string, number>()
@@ -214,6 +216,7 @@ export function clearIdentityState(clearPublic = false) {
   profileValidationStatuses.value = {}
   profileValidationCapabilities.value = null
   crateGenerations.clear()
+  crateRevisions.clear()
   crateLoads.clear()
   profileCrateLoads.clear()
   profileValidationStatusGenerations.clear()

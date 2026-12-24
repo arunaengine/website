@@ -1,3 +1,4 @@
+import { toRaw } from 'vue'
 import { ApiError, apiRequest, type MetadataRoCrateResponse } from '@/lib/api'
 import {
   parseProfileCrateForControls,
@@ -9,6 +10,7 @@ import {
   crateGenerations,
   crateLoads,
   cratePending,
+  crateRevisions,
   fullCrates,
   profileCrateLoads,
   profileCrateParses,
@@ -127,7 +129,11 @@ export async function fetchAndCacheCrate(
         // flight; the caller still gets the value it asked for, but a graph
         // superseded by a write never re-enters the shared cache.
         if ((crateGenerations.get(documentId) ?? 0) === generation) {
-          fullCrates.value = { ...fullCrates.value, [documentId]: resolved }
+          crateRevisions.set(documentId, response.revision)
+          // An unchanged crate keeps its copy, so a repeated read starts nothing on a page over.
+          if (JSON.stringify(toRaw(fullCrates.value[documentId])) !== JSON.stringify(resolved)) {
+            fullCrates.value = { ...fullCrates.value, [documentId]: resolved }
+          }
         }
         onRevision?.(response.revision)
         return resolved

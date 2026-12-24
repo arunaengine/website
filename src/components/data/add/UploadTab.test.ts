@@ -111,6 +111,21 @@ describe('upload tab', () => {
     expect(added).toEqual([[picked]])
   })
 
+  it('tells of the wait for a picker, which ends also when the picker is canceled', async () => {
+    let cancel: (reason: Error) => void = () => {}
+    Object.assign(globalThis, {
+      showOpenFilePicker: () => Promise.resolve([]),
+      showDirectoryPicker: () => new Promise((_, reject) => (cancel = reject)),
+    })
+    const waits: Promise<void>[] = []
+    const { root } = await mountApp(defineComponent(() => () => h(UploadTab, { onCollecting: (work: Promise<void>) => waits.push(work) })))
+    const folder = element(root, (node) => node.tag === 'button' && content(node).trim() === 'Folder')
+    ;(folder.props.onClick as (event: unknown) => void)({})
+    expect(waits).toHaveLength(1)
+    cancel(new Error('The user aborted a request.'))
+    await expect(waits[0]).resolves.toBeUndefined()
+  })
+
   it('adds a dropped folder as files that keep their paths', async () => {
     const { root, added } = await render()
     const zone = element(root, (node) => typeof node.props.onDrop === 'function')

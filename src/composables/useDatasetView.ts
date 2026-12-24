@@ -120,7 +120,8 @@ export function useDatasetView() {
     crateNotReady.value = false
     loadingCrate.value = true
     try {
-      await loadRoCrate(id)
+      // The cached copy misses what a merge, another tab or another person changed.
+      await loadRoCrate(id, { force: true })
     } catch (err) {
       if (token !== crateFetchToken) return
       if (err instanceof CrateNotReadyError) crateNotReady.value = true
@@ -261,7 +262,7 @@ export function useDatasetView() {
   useIntervalFn(() => {
     if (crateVisibility.value !== 'visible') return
     if (!runActive.value || !detailId.value || loadingCrate.value) return
-    void loadRoCrate(detailId.value).catch(() => undefined)
+    void loadRoCrate(detailId.value, { force: true }).catch(() => undefined)
   }, 12_000)
 
   return {

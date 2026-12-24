@@ -16,7 +16,8 @@ import { ChevronDown, Files, Folder, FolderOpen, Upload } from '@lucide/vue'
 
 /** `started`: something is chosen, so Upload is the next step and Browse steps back. */
 withDefaults(defineProps<{ started?: boolean }>(), { started: false })
-const emit = defineEmits<{ (e: 'add', files: File[]): void }>()
+// `collecting` hands over the wait for a drop or a picker: walking a large folder takes a while.
+const emit = defineEmits<{ (e: 'add', files: File[]): void; (e: 'collecting', work: Promise<void>): void }>()
 
 const { writesDisabled } = useConnectivity()
 
@@ -38,19 +39,16 @@ function onBrowse(event: Event) {
   input.value = ''
 }
 
-async function pick(kind: 'files' | 'folder') {
+function pick(kind: 'files' | 'folder') {
   if (writesDisabled.value) return
-  try {
-    add(kind === 'files' ? await pickFiles() : await pickFolder())
-  } catch {
-    // A cancelled picker is not a failure.
-  }
+  // A cancelled picker is not a failure.
+  emit('collecting', (kind === 'files' ? pickFiles() : pickFolder()).then(add, () => undefined))
 }
 
-async function onDrop(event: DragEvent) {
+function onDrop(event: DragEvent) {
   dragActive.value = false
   if (writesDisabled.value) return
-  add(await collectDropFiles(event.dataTransfer))
+  emit('collecting', collectDropFiles(event.dataTransfer).then(add))
 }
 </script>
 

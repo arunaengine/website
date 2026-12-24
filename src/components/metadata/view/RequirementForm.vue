@@ -7,7 +7,7 @@ import Spinner from '@/components/ui/Spinner.vue'
 import PropertyRow from '@/components/metadata/editor/PropertyRow.vue'
 import { ROW_LIST } from '@/components/metadata/editor/grid'
 import { useAruna } from '@/composables/useAruna'
-import type { ProfileValidationFinding } from '@/lib/api'
+import { ApiError, type ProfileValidationFinding } from '@/lib/api'
 import { displayName, findEntity, fromRoCrate, rootId, toRoCrate, type CrateDraft } from '@/lib/crate/editor'
 import type { ProfileEntityRule } from '@/lib/profiles/types'
 import { loadVocabIndex, type VocabIndex } from '@/lib/profiles/vocabulary'
@@ -17,7 +17,7 @@ import { errorMessage } from '@/lib/utils'
 const props = defineProps<{ documentId: string; findings: readonly ProfileValidationFinding[]; shapes: string }>()
 const emit = defineEmits<{ (e: 'saved'): void }>()
 
-const { fetchRoCrateRaw, replaceMetadataRoCrate, sessionEpoch } = useAruna()
+const { fetchRevisedCrate, replaceMetadataRoCrate, sessionEpoch } = useAruna()
 
 const draft = shallowRef<CrateDraft | null>(null)
 const entities = shallowRef<ProfileEntityRule[]>([])
@@ -26,6 +26,8 @@ const loading = ref(false)
 const saving = ref(false)
 const changed = ref(false)
 const error = ref<string | null>(null)
+// What the draft was read at: the node refuses a save over a newer change.
+let revision: string | null | undefined
 
 let generation = 0
 async function load() {
@@ -37,10 +39,11 @@ async function load() {
   error.value = null
   loading.value = true
   try {
-    const [{ liftShapes }, crate] = await Promise.all([import('@/lib/shacl/lift'), fetchRoCrateRaw(props.documentId)])
+    const [{ liftShapes }, read] = await Promise.all([import('@/lib/shacl/lift'), fetchRevisedCrate(props.documentId)])
     if (!fresh()) return
     entities.value = liftShapes(props.shapes).entities
-    draft.value = fromRoCrate(crate)
+    revision = read.revision
+    draft.value = fromRoCrate(read.rocrate)
   } catch (err) {
     if (fresh()) error.value = errorMessage(err)
   } finally {
@@ -70,12 +73,15 @@ async function save() {
   saving.value = true
   error.value = null
   try {
-    await replaceMetadataRoCrate(documentId, { rocrate: toRoCrate(current) })
+    await replaceMetadataRoCrate(documentId, { rocrate: toRoCrate(current), ...(revision ? { expected_revision: revision } : {}) })
     if (epoch !== sessionEpoch.value || documentId !== props.documentId) return
     changed.value = false
     emit('saved')
   } catch (err) {
-    if (epoch === sessionEpoch.value) error.value = errorMessage(err)
+    if (epoch !== sessionEpoch.value) return
+    error.value = err instanceof ApiError && err.status === 412
+      ? 'The dataset changed since you opened this. Nothing was saved. Close this and open it again.'
+      : errorMessage(err)
   } finally {
     saving.value = false
   }

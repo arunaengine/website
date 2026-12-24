@@ -2,6 +2,7 @@ import * as VueRuntime from 'vue'
 import { defineComponent, h, ref } from 'vue'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { button, click, compileClientComponent, content, flush, moduleDefault, mountApp } from '@/test/clientRender'
+import { ApiError } from '@/lib/api'
 import * as Editor from '@/lib/crate/editor'
 import * as Lift from '@/lib/shacl/lift'
 import * as Repository from '@/lib/repository'
@@ -23,6 +24,7 @@ const AUTHOR = {
   code: 'constraint_violation', severity: 'violation', focus_node: './', rule: 'minCount', message: 'Add an author.',
   path: '(<http://schema.org/author> | <http://schema.org/creator>)', completeness: 'complete',
 }
+const REVISION = '01JABCDEFGHJKMNPQRSTVWXYZ0'
 const CRATE = {
   '@context': 'https://w3id.org/ro/crate/1.2/context',
   '@graph': [
@@ -54,7 +56,15 @@ const Form = compileClientComponent(new URL('./RequirementForm.vue', import.meta
   '@/components/ui/Spinner.vue': moduleDefault(Empty),
   '@/components/metadata/editor/PropertyRow.vue': moduleDefault(RowStub),
   '@/components/metadata/editor/grid': { ROW_LIST: '' },
-  '@/composables/useAruna': { useAruna: () => ({ fetchRoCrateRaw, replaceMetadataRoCrate, sessionEpoch }) },
+  '@/composables/useAruna': {
+    useAruna: () => ({
+      fetchRoCrateRaw,
+      fetchRevisedCrate: async (id: string) => ({ rocrate: await fetchRoCrateRaw(id), revision: REVISION }),
+      replaceMetadataRoCrate,
+      sessionEpoch,
+    }),
+  },
+  '@/lib/api': { ApiError },
   '@/lib/crate/editor': Editor,
   '@/lib/profiles/vocabulary': { loadVocabIndex: () => Promise.resolve(null) },
   '@/lib/repository': Repository,
@@ -90,6 +100,8 @@ describe('RequirementForm', () => {
     const root = body.rocrate['@graph'].find((node: { '@id': string }) => node['@id'] === './')
     expect(documentId).toBe('d1')
     expect(body).not.toHaveProperty('public')
+    // The node refuses the save when someone else changed the dataset after this read.
+    expect(body.expected_revision).toBe(REVISION)
     expect(root).toMatchObject({ name: 'Soil data', author: 'Ada Lovelace' })
     expect(onSaved).toHaveBeenCalledTimes(1)
     mounted.app.unmount()
@@ -99,6 +111,17 @@ describe('RequirementForm', () => {
     const mounted = await mount([{ ...AUTHOR, path: 'http://schema.org/publisher' }])
     expect(content(mounted.root)).not.toContain('Row')
     expect(content(mounted.root)).not.toContain('Save to the dataset')
+    mounted.app.unmount()
+  })
+
+  it('says that the dataset changed meanwhile and saves nothing over it', async () => {
+    replaceMetadataRoCrate.mockRejectedValue(new ApiError(412, 'the document changed since revision 1; it is now at 2'))
+    const mounted = await mount([AUTHOR])
+    await click(button(mounted.root, 'Row author'))
+    await click(button(mounted.root, 'Save to the dataset'))
+
+    expect(content(mounted.root)).toContain('The dataset changed since you opened this. Nothing was saved.')
+    expect(onSaved).not.toHaveBeenCalled()
     mounted.app.unmount()
   })
 

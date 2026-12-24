@@ -77,7 +77,7 @@ function readsOf(request: ApprovalRequest, readFile: FileReader, nodeName: (id: 
   const id = text('id')
   if (id && DATASET_TOOLS.has(request.name)) {
     reads.push(async () => {
-      const [summary, crate] = await Promise.all([getMetadataDocument(id), loadRoCrate(id)])
+      const [summary, crate] = await Promise.all([getMetadataDocument(id), loadRoCrate(id, { force: true })])
       return { dataset: { crate, groupId: summary.group_id, public: summary.public } }
     })
   }

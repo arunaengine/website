@@ -1,26 +1,65 @@
-import { effectScope, ref } from 'vue'
-import { expect, it, vi } from 'vitest'
+import { effectScope, ref, watch } from 'vue'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { PROCESS_RUN_PROFILE_URI } from '@/lib/profiles/builtinProfiles'
 
-const ownIri = 'https://w3id.org/aruna/profile/doc-b'
-vi.mock('vue-router', () => ({ useRoute: () => ({ params: { id: 'dataset-1' } }) }))
-vi.mock('@/composables/useDeviceSync', () => ({ useOfflineDoc: () => ({}) }))
-vi.mock('@/composables/useRepository', () => ({ useGroupRights: () => ({ canWriteMeta: ref(false) }) }))
-vi.mock('@/composables/useAruna', () => ({
-  useAruna: () => ({
-    metadata: ref([{ ulid: 'dataset-1', profileId: 'genomics', conformsToIds: [ownIri], roCrate: {} }]),
-    profiles: ref(['doc-a', 'doc-b'].map((documentId) => ({ id: 'genomics', documentId, name: `Rules of ${documentId}`, entityRules: [] }))),
-    bootstrapped: ref(false),
-    loadRoCrate: vi.fn(async () => ({})),
-    fullCrates: ref({}),
-    cratePending: ref({}),
-  }),
+const apiRequest = vi.hoisted(() => vi.fn())
+const poll = vi.hoisted(() => ({ run: () => {} }))
+vi.mock('@vueuse/core', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@vueuse/core')>()),
+  useIntervalFn: (run: () => void) => void (poll.run = run),
 }))
+vi.mock('@/lib/api', async (importOriginal) => ({ ...(await importOriginal<typeof import('@/lib/api')>()), apiRequest }))
+vi.mock('vue-router', () => ({ useRoute: () => ({ params: { id: 'd1' }, query: {} }) }))
+vi.mock('@/composables/useDeviceSync', () => ({ useOfflineDoc: () => ({}) }))
+vi.mock('@/composables/useRepository', () => ({ useGroupRights: () => ({ canWriteMeta: ref(true) }) }))
 
-import { useDatasetView } from './useDatasetView'
+const { fullCrates } = await import('@/composables/aruna/state')
+const { useDatasetView } = await import('./useDatasetView')
 
-it('reads the declared profile when groups share its path name', () => {
-  const scope = effectScope()
-  const view = scope.run(() => useDatasetView())!
-  expect(view.currentProfile.value?.documentId).toBe('doc-b')
-  scope.stop()
+const crate = (name: string) => ({ '@graph': [{ '@id': './', '@type': 'Dataset', name }] })
+const run = (actionStatus: string) => ({
+  '@graph': [
+    { '@id': 'ro-crate-metadata.json', about: { '@id': './' } },
+    { '@id': './', '@type': 'Dataset', conformsTo: { '@id': PROCESS_RUN_PROFILE_URI }, mentions: { '@id': '#run-1' } },
+    { '@id': '#run-1', '@type': 'CreateAction', actionStatus },
+  ],
+})
+
+beforeEach(() => {
+  apiRequest.mockReset().mockResolvedValue({ rocrate: crate('Merged') })
+  fullCrates.value = { d1: crate('Before the merge') }
+})
+
+describe('useDatasetView', () => {
+  it('reads the dataset again and keeps the old copy on screen until the answer', async () => {
+    const scope = effectScope()
+    const view = scope.run(() => useDatasetView())!
+
+    const read = view.fetchCrate('d1')
+    expect(view.currentCrate.value).toEqual(crate('Before the merge'))
+    await read
+
+    expect(apiRequest).toHaveBeenCalledExactlyOnceWith('/metadata/d1/rocrate', { query: { view: 'full' } }, expect.anything())
+    expect(view.currentCrate.value).toEqual(crate('Merged'))
+    scope.stop()
+  })
+
+  it('reads a running run again and changes the page only when its record changed', async () => {
+    fullCrates.value = { d1: run('ActiveActionStatus') }
+    apiRequest.mockResolvedValueOnce({ rocrate: run('ActiveActionStatus') }).mockResolvedValueOnce({ rocrate: run('CompletedActionStatus') })
+    const scope = effectScope()
+    const view = scope.run(() => useDatasetView())!
+    const changed = vi.fn()
+    scope.run(() => watch(view.currentCrate, changed, { flush: 'sync' }))
+
+    poll.run()
+    expect(apiRequest).toHaveBeenCalledTimes(1)
+    poll.run()
+    await vi.waitFor(() => expect(view.runProvenance.value?.actionStatus).toBe('CompletedActionStatus'))
+    expect(changed).toHaveBeenCalledTimes(1)
+
+    poll.run()
+    expect(apiRequest).toHaveBeenCalledTimes(2)
+    scope.stop()
+  })
 })

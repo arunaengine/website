@@ -17,6 +17,7 @@ import {
 } from '@lucide/vue'
 import Spinner from '@/components/ui/Spinner.vue'
 import { useAruna } from '@/composables/useAruna'
+import { crateRevisions } from '@/composables/aruna/state'
 import { ApiError, type MetadataDocumentSummary } from '@/lib/api'
 import { crateGraph } from '@/lib/dataEntities'
 import { analyzeCrateJson, downloadCrateJson, type CrateImportPreview } from '@/lib/crateImport'
@@ -43,6 +44,8 @@ const importError = ref('')
 const importing = ref(false)
 
 const pendingImport = ref<CrateImportPreview | null>(null)
+// The revision on screen when the preview was made; the page may read a newer one meanwhile.
+let previewed: string | null | undefined
 const unrecognizedImportProfiles = computed(() =>
   (pendingImport.value?.conformsToIds ?? []).filter(
     (iri) => !profiles.value.some((profile) => profile.profileUri === iri || profile.graphIri === iri),
@@ -102,6 +105,7 @@ function preview(text: string, source: string) {
   importedSummary.value = null
   try {
     pendingImport.value = analyzeCrateJson(text, source)
+    previewed = crateRevisions.has(props.documentId) ? crateRevisions.get(props.documentId) ?? null : undefined
   } catch (err) {
     pendingImport.value = null
     importError.value = errorMessage(err)
@@ -129,17 +133,23 @@ function previewPaste() {
 async function confirmImport() {
   const pending = pendingImport.value
   if (!pending || importing.value) return
+  // Without a read nobody knows what would be replaced; an older node is read without a revision.
+  if (previewed === undefined) {
+    importError.value = 'This dataset could not be read. Nothing was replaced. Reload the page and import again.'
+    return
+  }
   importing.value = true
   importError.value = ''
   try {
     // `public` omitted keeps the document's current visibility.
-    const summary = await replaceMetadataRoCrate(props.documentId, { rocrate: pending.crate })
+    const summary = await replaceMetadataRoCrate(props.documentId, { rocrate: pending.crate, ...(previewed ? { expected_revision: previewed } : {}) })
     importedSummary.value = { rootName: pending.rootName, entityCount: pending.entityCount }
     pendingImport.value = null
     pasteText.value = ''
     emit('imported', summary)
   } catch (err) {
     if (err instanceof ApiError && err.status === 403) importError.value = 'You need write permission in the owning group.'
+    else if (err instanceof ApiError && err.status === 412) importError.value = 'The dataset changed since this page read it. Nothing was replaced. Reload the page and import again.'
     else importError.value = errorMessage(err)
   } finally {
     importing.value = false

@@ -31,6 +31,7 @@ let resolvable = true
 let bucketNames = ['reads']
 // Buckets the search lists on other nodes and devices, beside this node's `bucketNames`.
 let otherHits: Array<{ bucket: string; node_id: string }> = []
+const headObject = vi.fn()
 const referenceForNode = vi.fn(async (nodeId: string, groupId: string) => ({ nodeId, groupId, accessKeyId: 'k-2' }))
 const getGroup = vi.fn()
 const getStorageLocation = vi.fn()
@@ -99,6 +100,22 @@ const UploadStub = defineComponent({
   }, 'Pick files'),
 })
 
+// The real tab beside the stub's shortcut. The test says when a dropped folder has been walked.
+let walked: (files: unknown[]) => void = () => {}
+const UploadTab = compileClientComponent(new URL('../../data/add/UploadTab.vue', import.meta.url), {
+  vue: VueRuntime,
+  '@lucide/vue': new Proxy({}, { get: () => EmptyStub }),
+  '@/components/ui/IconTile.vue': moduleDefault(EmptyStub),
+  '@/components/ui/Button.vue': moduleDefault(ButtonStub),
+  '@/components/ui/DropdownMenu.vue': moduleDefault(EmptyStub),
+  '@/components/ui/DropdownMenuContent.vue': moduleDefault(EmptyStub),
+  '@/components/ui/DropdownMenuItem.vue': moduleDefault(EmptyStub),
+  '@/components/ui/DropdownMenuTrigger.vue': moduleDefault(EmptyStub),
+  '@/lib/connectivity': { OFFLINE_WRITE_HINT: 'offline', useConnectivity: () => ({ writesDisabled: ref(false) }) },
+  '@/lib/upload/dropEntries': { collectDropFiles: () => new Promise((resolve) => (walked = resolve)) },
+  '@/lib/upload/pickers': { pickersSupported: () => false },
+})
+
 // The source select as one button per option; other selects render nothing.
 const SelectStub = defineComponent({
   props: { options: { type: Array, default: () => [] } },
@@ -118,13 +135,18 @@ const AddFilesDialog = compileClientComponent(new URL('./AddFilesDialog.vue', im
   '@/components/ui/DialogDescription.vue': moduleDefault(Passthrough),
   '@/components/ui/DialogFooter.vue': moduleDefault(Passthrough),
   '@/components/ui/Button.vue': moduleDefault(ButtonStub),
+  '@/components/ui/ConfirmDialog.vue': moduleDefault(defineComponent({
+    props: { open: Boolean, confirmLabel: String },
+    emits: ['confirm', 'update:open'],
+    setup: (props, { emit }) => () => props.open ? h('button', { onClick: () => emit('confirm') }, props.confirmLabel) : null,
+  })),
   '@/components/ui/Input.vue': moduleDefault(InputStub),
   '@/components/ui/Notice.vue': moduleDefault(Passthrough),
   '@/components/ui/Progress.vue': moduleDefault(EmptyStub),
   '@/components/ui/Spinner.vue': moduleDefault(EmptyStub),
   '@/components/ui/Select.vue': moduleDefault(SelectStub),
   '@/components/data/ObjectBrowserPanel.vue': moduleDefault(BrowserStub),
-  '@/components/data/add/UploadTab.vue': moduleDefault(UploadStub),
+  '@/components/data/add/UploadTab.vue': moduleDefault(defineComponent((_, { attrs }) => () => [h(UploadStub, attrs), h(UploadTab, attrs)])),
   '@/components/data/add/DatabasesTab.vue': moduleDefault(defineComponent({
     emits: ['choose'],
     setup: (_, { emit }) => () => h('button', { onClick: () => emit('choose', 'reads', 'node-2', 'group-9') }, 'Choose a database'),
@@ -161,7 +183,7 @@ const AddFilesDialog = compileClientComponent(new URL('./AddFilesDialog.vue', im
   '@/composables/useS3': {
     useS3: () => ({
       activeContext: ref({ groupId: 'group-1' }),
-      headObject: async () => ({ versionId: '01VERSION', metadata: {} }),
+      headObject,
       referenceForNode,
     }),
     s3ErrorMessage: (error: unknown) => String(error),
@@ -203,6 +225,22 @@ function mount(updates: Editor.CrateDraft[], props: Record<string, unknown> = {}
   })
 }
 
+// The editor drops the dialog once it closes, so a part that comes later is lost.
+async function mountHosted(updates: Editor.CrateDraft[]) {
+  const open = ref(true)
+  const Host = defineComponent(() => () => open.value
+    ? h(AddFilesDialog, {
+        open: true,
+        draft: Editor.newDraft(),
+        target: ROOT_TARGET,
+        groupId: 'group-1',
+        onUpdate: (next: Editor.CrateDraft) => updates.push(next),
+        'onUpdate:open': (value: boolean) => (open.value = value),
+      })
+    : null)
+  return { ...(await mountApp(Host)), open }
+}
+
 beforeEach(() => {
   items.value = []
   counter = 0
@@ -210,6 +248,7 @@ beforeEach(() => {
   bucketNames = ['reads']
   browserNode = null
   otherHits = []
+  headObject.mockReset().mockResolvedValue({ versionId: '01VERSION', metadata: {} })
   referenceForNode.mockClear()
   browserEveryNode.length = 0
   enqueue.mockClear()
@@ -559,6 +598,70 @@ describe('AddFilesDialog', () => {
         contentSize: [{ value: '64' }],
       },
     })
+    mounted.app.unmount()
+  })
+
+  it('adds picked files also when Done is pressed while the node still looks them up', async () => {
+    let answer: (head: unknown) => void = () => {}
+    headObject.mockReturnValue(new Promise((resolve) => (answer = resolve)))
+    const updates: Editor.CrateDraft[] = []
+    const mounted = await mountHosted(updates)
+
+    await click(button(mounted.root, 'Pick objects'))
+    await click(button(mounted.root, 'Done'))
+    answer({ versionId: '01VERSION', metadata: {} })
+    await vi.waitFor(() => expect(updates).toHaveLength(1))
+
+    expect(mounted.open.value).toBe(true)
+    await flush()
+    await click(button(mounted.root, 'Done'))
+    expect(mounted.open.value).toBe(false)
+    mounted.app.unmount()
+  })
+
+  it('adds an upload also when the dialog is dismissed while it runs', async () => {
+    const updates: Editor.CrateDraft[] = []
+    const mounted = await mountHosted(updates)
+    await source(mounted.root, 'Upload to a bucket')
+    await flush()
+    await click(button(mounted.root, 'Pick files'))
+
+    const dialog = element(mounted.root, (node) => typeof node.props['onUpdate:open'] === 'function')
+    ;(dialog.props['onUpdate:open'] as (open: boolean) => void)(false)
+    await flush()
+    items.value = items.value.map((item) => ({ ...item, state: 'done' }))
+    await vi.waitFor(() => expect(updates).toHaveLength(1))
+    expect(mounted.open.value).toBe(true)
+    mounted.app.unmount()
+  })
+
+  it('asks before it closes while a dropped folder is still walked', async () => {
+    const mounted = await mountHosted([])
+    await source(mounted.root, 'Upload to a bucket')
+    await flush()
+    const zone = element(mounted.root, (node) => typeof node.props.onDrop === 'function')
+    ;(zone.props.onDrop as (event: unknown) => void)({ preventDefault: () => {} })
+    await flush()
+
+    await click(button(mounted.root, 'Done'))
+    expect(mounted.open.value).toBe(true)
+    expect(content(mounted.root)).toContain('Close anyway')
+    walked([{ name: 'two.json', size: 64 }])
+    await vi.waitFor(() => expect(enqueue).toHaveBeenCalledTimes(1))
+    mounted.app.unmount()
+  })
+
+  it('leaves files behind only when the user confirms it', async () => {
+    const mounted = await mountHosted([])
+    await source(mounted.root, 'Upload to a bucket')
+    await flush()
+    await click(button(mounted.root, 'Pick files'))
+    expect(() => button(mounted.root, 'Close anyway')).toThrow()
+
+    await click(button(mounted.root, 'Done'))
+    expect(mounted.open.value).toBe(true)
+    await click(button(mounted.root, 'Close anyway'))
+    expect(mounted.open.value).toBe(false)
     mounted.app.unmount()
   })
 
