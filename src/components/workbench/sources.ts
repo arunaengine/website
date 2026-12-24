@@ -502,6 +502,13 @@ async function readFolder(context: ReadContext, bucket: string, prefix: string):
 }
 
 const EMPTY = new Set(['', 'na', 'nan', 'null', 'none'])
+const DECIMAL = /^[+-]?(?:(?:0|[1-9]\d*)(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/
+const WHOLE = /^[+-]?\d+$/
+function numericCell(cell: string): boolean {
+  if (!DECIMAL.test(cell)) return false
+  const value = Number(cell)
+  return Number.isFinite(value) && (!WHOLE.test(cell) || Number.isSafeInteger(value))
+}
 
 /** The rows of a table file: the first line names the columns, a column of numbers only holds numbers. */
 export function tableRows(table: string[][]): { rows: Row[]; fields: Fields } {
@@ -520,7 +527,7 @@ export function tableRows(table: string[][]): { rows: Row[]; fields: Fields } {
   names.forEach((name, index) => {
     const numeric = body.every((line) => {
       const cell = (line[index] ?? '').trim()
-      return EMPTY.has(cell.toLowerCase()) || Number.isFinite(Number(cell))
+      return EMPTY.has(cell.toLowerCase()) || numericCell(cell)
     })
     fields[name] = numeric ? 'number' : 'text'
   })

@@ -287,4 +287,14 @@ describe('places and files', () => {
     expect(Object.keys(fields)).toEqual(['x', 'x 3', 'x 2', 'x 4'])
     expect(rows[0]).toEqual({ x: 'a', 'x 3': 'b', 'x 2': 'c', 'x 4': 'd' })
   })
+
+  it('keeps numeric IDs with leading zeros or outside the safe integer range as text', () => {
+    const { rows, fields } = tableRows([['id', 'big', 'n'], ['001', '9007199254740993', '0'], ['010', '1', '2']])
+    expect(fields).toEqual({ id: 'text', big: 'text', n: 'number' })
+    expect(rows).toEqual([
+      { id: '001', big: '9007199254740993', n: 0 },
+      { id: '010', big: '1', n: 2 },
+    ])
+    expect(tableRows([['x'], ['1.'], ['1.e-3']]).fields).toEqual({ x: 'number' })
+  })
 })
