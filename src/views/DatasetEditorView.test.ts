@@ -1274,11 +1274,14 @@ describe('DatasetEditorView', () => {
   it('defines a field of the profile that is added to a stored dataset', async () => {
     const uri = 'https://example.org/study#studyDesign'
     const site = 'https://example.org/study#Site'
-    const habitat = { ...profileFixture('', '', [], ['habitat']).propertyRules[0], propertyUri: 'https://example.org/study#habitat' }
+    const habitat = 'https://example.org/study#habitat'
     profiles.value = [{
       ...profileFixture('genomics', 'Genomics'),
       contextTerms: { studyDesign: uri, version: 'https://example.org/study#version' },
-      entityRules: [{ id: 'site', label: 'Site', description: '', type: site, className: 'Site', propertyRules: [habitat] }],
+      entityRules: [{
+        id: 'site', label: 'Site', description: '', type: site, className: 'Site',
+        propertyRules: [{ id: 'habitat', label: 'Habitat', description: '', kind: 'text', propertyUri: habitat, valueName: 'habitat', obligation: 'SHOULD' }],
+      }],
     }]
     const stored = Editor.addValue(seeded(Editor.newDraft()), './', 'version', { kind: 'text', value: '1.0' })
     fetchRoCrateRaw.mockResolvedValue(Editor.toRoCrate(Editor.setProperty(stored, './', 'conformsTo', [
@@ -1299,7 +1302,7 @@ describe('DatasetEditorView', () => {
 
     const saved = replaceMetadataRoCrate.mock.calls[0][1].rocrate
     expect(saved['@graph']).toContainEqual(expect.objectContaining({ '@id': './', studyDesign: 'Field experiment' }))
-    expect(contextTermsOf(saved['@context'])).toEqual({ studyDesign: uri, habitat: habitat.propertyUri })
+    expect(contextTermsOf(saved['@context'])).toEqual({ studyDesign: uri, habitat })
     mounted.app.unmount()
   })
 
