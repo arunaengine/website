@@ -594,6 +594,21 @@ describe('DatasetEditorView', () => {
     mounted.app.unmount()
   })
 
+  it('asks for the path once more before the first create', async () => {
+    const mounted = await mountApp(DatasetEditorView)
+    await click(button(mounted.root, 'Seed dataset'))
+    recheckPath.mockResolvedValueOnce(false)
+    await click(button(mounted.root, 'Create dataset'))
+    expect(createMetadata).not.toHaveBeenCalled()
+    expect(content(mounted.root)).toContain('The dataset may already exist.')
+
+    recheckPath.mockImplementationOnce(async () => (pathTaken.value = true))
+    await click(button(mounted.root, 'Create dataset'))
+    expect(createMetadata).not.toHaveBeenCalled()
+    expect(drawerSays(mounted.root)).toContain('Dataset exists at datasets/example-dataset.')
+    mounted.app.unmount()
+  })
+
   it('looks for the dataset before it repeats a create that got no answer', async () => {
     createMetadata.mockRejectedValueOnce(new TypeError('Failed to fetch'))
     const mounted = await mountApp(DatasetEditorView)
@@ -621,7 +636,7 @@ describe('DatasetEditorView', () => {
     await click(button(mounted.root, 'Create dataset'))
     await click(button(mounted.root, 'Create dataset'))
 
-    expect(recheckPath).toHaveBeenCalledTimes(1)
+    expect(recheckPath).toHaveBeenCalledTimes(2)
     expect(createMetadata).toHaveBeenCalledTimes(2)
     mounted.app.unmount()
   })

@@ -868,8 +868,6 @@ function changedSince(source: typeof crate.value): boolean {
 // everyone can read pauses for a choice unless it is saved anyway.
 // A new dataset's form names missing values once a save was tried or the field was edited.
 const saveTried = ref(false)
-// A create whose answer was lost may have reached the node, so the next one looks for the dataset first.
-let createUnanswered = false
 async function save(anyway = false) {
   saveTried.value = true
   if (!(await settleJson())) return
@@ -891,7 +889,8 @@ async function save(anyway = false) {
   let pathKnown = true
   try {
     verified = await preview.verify(source)
-    if (verified && createUnanswered && sourceMode === 'create') pathKnown = await recheckPath()
+    // The path may be taken by now, also by an earlier create that got no answer.
+    if (verified && sourceMode === 'create') pathKnown = await recheckPath()
   } finally {
     if (!verified || !pathKnown || pathTaken.value) submitting.value = false
   }
@@ -946,7 +945,6 @@ async function save(anyway = false) {
     const refused = stale ? [] : rejectionIssues(error)
     saveIssues.value = refused
     submitError.value = refused.length || stale ? null : apiErrorMessage(error)
-    if (!(error instanceof ApiError) || error.status >= 500) createUnanswered = true
   } finally {
     submitting.value = false
     writing.value = false
