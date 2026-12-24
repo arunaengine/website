@@ -121,7 +121,8 @@ function choose(key: string) {
   const kinds = valueKindsFor(props.vocab, key)
   if (kinds.length > 1) {
     pending.value = { key, kinds }
-    kind.value = kinds[0]
+    // A version such as 3.10 loses its last digit as a number.
+    kind.value = chosen.value?.name === 'version' ? 'text' : kinds[0]
     return
   }
   pick(key, kinds[0])

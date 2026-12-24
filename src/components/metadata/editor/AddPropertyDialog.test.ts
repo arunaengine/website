@@ -182,6 +182,18 @@ describe('AddPropertyDialog', () => {
     mounted.app.unmount()
   })
 
+  it('starts a version as text, which keeps 3.10 as it is typed', async () => {
+    const picked: Array<{ key: string; kind: string }> = []
+    const mounted = await mount(dataset, picked)
+    await typeValue(search(mounted.root), 'version')
+    await click(row(mounted.root, 'Version'))
+    await flush()
+    await click(row(mounted.root, 'Add property'))
+
+    expect(picked).toEqual([{ key: 'version', kind: 'text' }])
+    mounted.app.unmount()
+  })
+
   it('offers what the profile still suggests before the vocabulary', async () => {
     const picked: Array<{ key: string; kind: string }> = []
     const mounted = await mount(dataset, picked, {
