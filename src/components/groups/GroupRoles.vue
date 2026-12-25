@@ -81,10 +81,16 @@ function customRules(role: ApiRole): { path: string; label: string; level: strin
 const roles = computed(() => props.group.roles.filter((role) => !isRunRole(role)))
 const anyCustom = computed(() => roles.value.some((role) => customRules(role).length > 0))
 
-// The column shows the widest level the custom rules grant; the modal names each path.
+/** What a role may do at one of its paths: every rule that covers the path counts. */
+function reachedLevel(role: ApiRole, path: string): string | null {
+  const covers = (rule: string) => rule === path || (rule.endsWith('**') && path.startsWith(rule.slice(0, -2)))
+  return rankLevel(Object.entries(role.permissions).filter(([rule]) => covers(rule)).map(([, level]) => level))
+}
+
+// The column shows the widest level the custom paths have; the modal names each rule.
 function customSummary(role: ApiRole): { level: string; count: number } {
   const rules = customRules(role)
-  const levels = new Set(rules.map((rule) => rule.level))
+  const levels = new Set(rules.map((rule) => reachedLevel(role, rule.path)))
   return { level: levels.has('write') ? 'write' : levels.has('read') ? 'read' : 'deny', count: rules.length }
 }
 

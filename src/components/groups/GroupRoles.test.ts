@@ -148,6 +148,7 @@ describe('group roles table', () => {
       ...group,
       roles: [
         { role_id: 'r-writer', name: 'writer', permissions: { [`${PREFIX}**`]: 'WRITE', [`${PREFIX}data/**`]: 'READ' }, assigned_users: ['u-1'] },
+        { role_id: 'r-nested', name: 'nested', permissions: { [`${PREFIX}data/**`]: 'DENY', [`${PREFIX}data/node-1/study/**`]: 'WRITE' }, assigned_users: ['u-1'] },
         { role_id: 'r-blocked', name: 'blocked', permissions: { [`${PREFIX}**`]: 'DENY', [`${PREFIX}data/**`]: 'WRITE' }, assigned_users: ['u-1'] },
       ],
     })
@@ -158,8 +159,9 @@ describe('group roles table', () => {
         .map((td) => content(td).trim())
     expect(cells('writer')[2]).toBe('write')
     expect(cells('blocked')[2]).toBe('deny')
-    // Sorted alphabetically: blocked, then writer.
+    expect(cells('nested').join(' ')).not.toContain('write')
+    // Sorted alphabetically: blocked, nested, then writer.
     const [, ...levels] = phoneGrid(root).map((grid) => grid.children.map((child) => content(child)).filter(Boolean))
-    expect(levels).toEqual([['Deny'], ['Write']])
+    expect(levels).toEqual([['Deny'], ['Deny'], ['Write']])
   })
 })
