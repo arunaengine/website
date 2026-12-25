@@ -151,9 +151,10 @@ let lastResult: typeof result.value = null
 let lastEpoch = sessionEpoch.value
 const stepRuns = computed(() => (settings.value.steps === true && runs.value ? shown.value.map(thingOf).filter((thing): thing is Extract<RowThing, { kind: 'run' }> => thing?.kind === 'run' && ['queued', 'planning', 'running'].includes(thing.run.state)) : []))
 watch([result, () => stepRuns.value.map((thing) => `${thing.run.run_id}:${thing.run.state}`).join(), sessionEpoch], async () => {
-  const run = ++stepsRead
   const epoch = sessionEpoch.value
   const refreshed = result.value !== lastResult || epoch !== lastEpoch
+  // Other rows in view, as while the window is measured, leave a refresh that runs alone.
+  const run = refreshed ? ++stepsRead : stepsRead
   if (epoch !== lastEpoch) snapshots.value = new Map()
   lastResult = result.value
   lastEpoch = epoch

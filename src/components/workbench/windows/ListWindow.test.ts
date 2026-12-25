@@ -187,6 +187,29 @@ describe('a List on the Desk', () => {
     mounted.app.unmount()
   })
 
+  it('finishes a refresh of the steps when fewer rows are in view meanwhile', async () => {
+    const step = { step: 'align', state: 'succeeded' }
+    getWorkflowRunSnapshot.mockReset().mockResolvedValue({ steps: [step] })
+    const busy = runs.map((row) => ({ ...row, state: 'Running' }))
+    const mounted = await show('select * from runs order by minutes', () => {
+      sourceRows.value = busy
+      steps.value = true
+    })
+    const stepLine = () => nodes(mounted.root).filter((node) => node.tag === 'li').map((node) => node.props['data-steps'])
+    expect(stepLine()[0]).toBe('1 step completed')
+
+    let answer!: (snapshot: unknown) => void
+    getWorkflowRunSnapshot.mockReturnValueOnce(new Promise((resolve) => (answer = resolve))).mockResolvedValue({ steps: [step, { ...step, step: 'count' }] })
+    sourceRows.value = [...busy]
+    await flush()
+    windowId.value = 'preview'
+    await flush()
+    answer({ steps: [step, { ...step, step: 'count' }] })
+    for (let row = 0; row < 10; row++) await flush()
+    expect(stepLine()).toEqual(Array(5).fill('2 steps completed'))
+    mounted.app.unmount()
+  })
+
   it('opens the record of a run, and says so when the run has none', async () => {
     metadataAtPath.mockResolvedValueOnce({ document_id: 'D1' }).mockResolvedValueOnce(null)
     getRun.mockResolvedValue({ run_crate: null })
