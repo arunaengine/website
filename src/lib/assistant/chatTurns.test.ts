@@ -58,6 +58,14 @@ describe('splitTurns', () => {
     expect(turns.map((entry) => entry.history)).toEqual([step('u1'), [], step('u3')])
   })
 
+  it('keeps the history of a turn that hit the output limit without tool calls', () => {
+    const messages = [user('u1'), reply('a1'), user('u2'), reply('a2', 'u2 answered', 'output limit')]
+
+    const turns = splitTurns(messages, [...step('u1'), ...step('u2')])
+
+    expect(turns.map((entry) => entry.history)).toEqual([step('u1'), step('u2')])
+  })
+
   it('hands history trimmed from the front to the first turn', () => {
     // Messages start before the history does: the turn for u1 lost its step.
     const messages = [user('u1'), reply('a1'), user('u2'), reply('a2')]

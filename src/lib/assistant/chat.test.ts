@@ -9,7 +9,7 @@ const USAGE = {
   outputTokens: { total: 1, text: 1, reasoning: 0 },
 }
 
-function textStream(text: string) {
+function textStream(text: string, finishReason: 'stop' | 'length' | 'content-filter' = 'stop') {
   return {
     stream: simulateReadableStream({
       chunks: [
@@ -17,7 +17,7 @@ function textStream(text: string) {
         { type: 'text-start' as const, id: '1' },
         { type: 'text-delta' as const, id: '1', delta: text },
         { type: 'text-end' as const, id: '1' },
-        { type: 'finish' as const, finishReason: { unified: 'stop' as const, raw: undefined }, usage: USAGE },
+        { type: 'finish' as const, finishReason: { unified: finishReason, raw: undefined }, usage: USAGE },
       ],
     }),
   }
@@ -248,6 +248,35 @@ describe('runTurn', () => {
 
     expect(result.error).toBe('429: rate limited')
     expect(result.messages).toEqual([])
+  })
+
+  it('notes when a turn stops at its step limit', async () => {
+    const sink = handlers()
+    const execute = vi.fn(async () => ({ ok: true }))
+    const tools: ToolSet = {
+      list_buckets: dynamicTool({
+        description: 'lists',
+        inputSchema: jsonSchema({ type: 'object', properties: {} }),
+        execute,
+      }),
+    }
+    const model = new MockLanguageModelV4({
+      doStream: async () => toolCallStream('list_buckets', {}),
+    })
+
+    const result = await runTurn({ ...options(model, tools, sink), maxSteps: 2 })
+
+    expect(execute).toHaveBeenCalledTimes(2)
+    expect(result.error).toContain('2 steps')
+  })
+
+  it('notes when the model stops at its output limit or a content filter', async () => {
+    const cut = await runTurn(options(new MockLanguageModelV4({ doStream: textStream('half an answer', 'length') }), {}, handlers()))
+    expect(cut.error).toContain('output limit')
+    expect(cut.messages.length).toBeGreaterThan(0)
+
+    const filtered = await runTurn(options(new MockLanguageModelV4({ doStream: textStream('partial', 'content-filter') }), {}, handlers()))
+    expect(filtered.error).toContain('content filter')
   })
 })
 

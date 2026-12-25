@@ -23,13 +23,27 @@ export function turnKey(turn: ChatTurn): string {
   return turn.messages[0]?.id ?? ''
 }
 
-/** Whether the turn wrote this step: it was answered, or it failed or stopped after a call the step names. */
+function stepText(step: ModelMessage[]): string {
+  return step.flatMap((entry) => {
+    if (entry.role !== 'assistant') return []
+    return typeof entry.content === 'string'
+      ? [entry.content]
+      : entry.content.flatMap((part) => (part.type === 'text' ? [part.text] : []))
+  }).filter(Boolean).join('\n\n')
+}
+
+/** Whether the turn wrote this step: it was answered, or it ended after calls or text the step holds. */
 function wrote(messages: ChatMessage[], step: ModelMessage[], running?: string): boolean {
   // The answer still being written has no part yet, also when its calls are named like earlier ones.
   const ended = messages.filter((message) => message.id !== running)
   if (ended.some((message) => message.role === 'assistant' && !message.error)) return true
   const text = JSON.stringify(step)
-  return ended.some((message) => message.calls.some((call) => text.includes(call.id)))
+  if (ended.some((message) => message.calls.some((call) => text.includes(call.id)))) return true
+  const prompt = messages.find((message) => message.role === 'user')?.text
+  const reply = stepText(step)
+  return prompt !== undefined && Boolean(reply)
+    && step[0]?.role === 'user' && typeof step[0].content === 'string' && step[0].content.startsWith(prompt)
+    && ended.some((message) => message.role === 'assistant' && Boolean(message.text) && reply.startsWith(message.text))
 }
 
 function groupAtUser<T extends { role: string }>(entries: T[]): T[][] {

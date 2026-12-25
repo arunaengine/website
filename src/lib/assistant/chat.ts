@@ -144,12 +144,20 @@ function announcedTools(tools: ToolSet, announce: (call: { id: string; name: str
   })) as ToolSet
 }
 
+function stopNote(reason: string, maxSteps: number): string | undefined {
+  if (reason === 'tool-calls') return `Stopped after ${maxSteps} steps. Ask me to continue if you want me to go on.`
+  if (reason === 'length') return 'The answer hit the output limit and may be cut short. Ask me to continue if you need the rest.'
+  if (reason === 'content-filter') return 'The provider stopped the answer with a content filter.'
+  return undefined
+}
+
 export async function runTurn(options: TurnOptions): Promise<TurnResult> {
   // What already ran stays with a failed turn: the steps that finished, and the tool calls of
   // the step the failure cut off.
   const finished: ModelMessage[] = []
   const cut = new Map<string, { name: string; outcome: string }>()
   const partial = () => partialTurn(finished, cut)
+  const maxSteps = options.maxSteps ?? MAX_STEPS
   const announce = (call: { id: string; name: string; input: unknown }) => {
     // Some providers use an id again in a later step, so only a call still running is known.
     if (cut.get(call.id)?.outcome === UNKNOWN) return
@@ -161,7 +169,7 @@ export async function runTurn(options: TurnOptions): Promise<TurnResult> {
     system: options.system,
     messages: options.messages,
     tools: announcedTools(options.tools, announce),
-    stopWhen: ({ steps }) => stepsSinceAnswer(steps) >= (options.maxSteps ?? MAX_STEPS),
+    stopWhen: ({ steps }) => stepsSinceAnswer(steps) >= maxSteps,
     abortSignal: options.abortSignal,
     providerOptions: options.providerOptions,
     maxOutputTokens: options.maxOutputTokens,
@@ -206,7 +214,8 @@ export async function runTurn(options: TurnOptions): Promise<TurnResult> {
       }
     }
     if (failure) return { messages: partial(), error: failure, ...(limited ? { limited } : {}) }
-    return { messages: await result.responseMessages, error: failure, ...(limited ? { limited } : {}) }
+    const [messages, reason] = await Promise.all([result.responseMessages, result.finishReason])
+    return { messages, error: stopNote(reason, maxSteps), ...(limited ? { limited } : {}) }
   } catch (cause) {
     const error = fail(cause)
     return { messages: partial(), error, ...(limited ? { limited } : {}) }
