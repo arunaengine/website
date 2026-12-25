@@ -114,4 +114,18 @@ describe('ExportChoice', () => {
     expect(content(mounted.root)).not.toContain('Send Late reads to B')
     mounted.app.unmount()
   })
+
+  it('says when some nodes did not answer a dataset search', async () => {
+    searchMetadata.mockResolvedValueOnce({ hits: [], nodes_queried: 2, nodes_failed: 1, next_cursor: null })
+    const ExportWithInput = compileClientComponent(new URL('./ExportChoice.vue', import.meta.url), {
+      ...modules,
+      '@/components/ui/Input.vue': moduleDefault(defineComponent({ props: { modelValue: String }, emits: ['update:modelValue'], setup: (props, { emit }) => () => h('input', { value: props.modelValue, onInput: (event: { target: { value: string } }) => emit('update:modelValue', event.target.value) }) })),
+    })
+    const mounted = await mountApp(ExportWithInput, { props: { serving: { name: 'B' }, homeName: 'A', busy: false } })
+    await flush()
+    await typeValue(element(mounted.root, (node) => node.tag === 'input'), 'missing')
+    await flush()
+    expect(content(mounted.root)).toContain('Some nodes did not answer')
+    mounted.app.unmount()
+  })
 })

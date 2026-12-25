@@ -122,6 +122,7 @@ function send() {
         <Button variant="outline" size="sm" :disabled="!picker.hasPrevious.value" @click="picker.previousPage()">Previous</Button>
         <Button variant="outline" size="sm" :disabled="!picker.hasNext.value" @click="picker.nextPage()">Next</Button>
       </div>
+      <p v-if="picker.failed.value" class="mt-2 text-xs text-muted-foreground">Some nodes did not answer, so their datasets are missing here.</p>
     </div>
 
     <template v-else>
