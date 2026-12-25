@@ -22,7 +22,7 @@ export function textValue(value: unknown): string {
   if (typeof value === 'string') return value
   if (typeof value === 'number' || typeof value === 'boolean') return String(value)
   if (Array.isArray(value)) return textValue(value[0])
-  if (isRecord(value)) return textValue(value.name ?? value['@id'] ?? value.id)
+  if (isRecord(value)) return textValue(value['@value'] ?? value.name ?? value['@id'] ?? value.id)
   return ''
 }
 

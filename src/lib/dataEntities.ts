@@ -58,7 +58,10 @@ export function stringProp(value: unknown): string | undefined {
   if (typeof value === 'string') return value
   if (typeof value === 'number' || typeof value === 'boolean') return String(value)
   if (Array.isArray(value)) return stringProp(value[0])
-  if (isRecord(value)) return typeof value['@id'] === 'string' ? value['@id'] : undefined
+  if (isRecord(value)) {
+    if ('@value' in value) return stringProp(value['@value'])
+    return typeof value['@id'] === 'string' ? value['@id'] : undefined
+  }
   return undefined
 }
 

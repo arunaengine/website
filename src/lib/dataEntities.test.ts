@@ -119,6 +119,14 @@ describe('the data entity tree', () => {
     expect(meta).toMatchObject({ name: './meta.json', types: ['File'], directory: false })
   })
 
+  it('reads language-tagged file names instead of falling back to the id', () => {
+    const crate = crateOf(
+      { '@id': 'root', '@type': 'Dataset', hasPart: [{ '@id': './messdaten.csv' }] },
+      { '@id': './messdaten.csv', '@type': 'File', name: { '@value': 'Messdaten', '@language': 'de' } },
+    )
+    expect(dataEntityTreeOf(crate)[0]?.name).toBe('Messdaten')
+  })
+
   it('detects data types through an ontology URI and a full schema.org URI', () => {
     // The mixs URI sits beside MediaObject in the @type array, and a Dataset
     // written as a full URI must still recurse as a directory.

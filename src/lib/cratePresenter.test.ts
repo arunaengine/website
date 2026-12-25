@@ -192,6 +192,15 @@ describe('presentCrate', () => {
     expect(result.organizations.map((row) => row.name)).toEqual(['A lab'])
   })
 
+  it('reads language-tagged person names', () => {
+    const result = presentCrate(
+      crate({}, [
+        { '@id': '#p1', '@type': 'Person', name: { '@value': 'Ada Lovelace', '@language': 'en' } },
+      ]),
+    )
+    expect(result.people.map((row) => row.name)).toEqual(['Ada Lovelace'])
+  })
+
   it('classifies compact and full-IRI research organizations as organization cards', () => {
     const result = presentCrate(
       crate({}, [
