@@ -50,8 +50,8 @@ interface ToggleSpec {
 }
 
 // Mirrors the backend allowlists in aruna domain/ops-data/src/connectors/
-// validation.rs (rules_for_kind). `aruna_native` is rejected by
-// validate_connector_input, so it is not offered here.
+// validation.rs (rules_for_kind). `aruna_native` and `ftp` are rejected on create;
+// `ftp` stays in the schema only so a stored FTP source can still be opened and edited.
 const KIND_SCHEMAS: Record<
   Exclude<SourceConnectorKind, 'aruna_native'>,
   { label: string; public: FieldSpec[]; secret: FieldSpec[]; toggle?: ToggleSpec }
@@ -115,10 +115,11 @@ const KIND_SCHEMAS: Record<
 
 type EditableKind = keyof typeof KIND_SCHEMAS
 
-const KIND_OPTIONS = (Object.keys(KIND_SCHEMAS) as EditableKind[]).map((kind) => ({
-  value: kind,
-  label: KIND_SCHEMAS[kind].label,
-}))
+const CREATABLE_KINDS: EditableKind[] = ['http', 's3', 'webdav']
+const kindOptions = computed(() => {
+  const kinds: EditableKind[] = props.connector?.kind === 'ftp' ? [...CREATABLE_KINDS, 'ftp'] : CREATABLE_KINDS
+  return kinds.map((kind) => ({ value: kind, label: KIND_SCHEMAS[kind].label }))
+})
 
 const name = ref('')
 const kind = ref<EditableKind>('http')
@@ -264,7 +265,7 @@ async function submit() {
               <label class="text-xs font-medium text-foreground">Kind</label>
               <Select
                 :model-value="kind"
-                :options="KIND_OPTIONS"
+                :options="kindOptions"
                 aria-label="Kind"
                 class="mt-1"
                 @update:model-value="(v: string) => (kind = v as EditableKind)"

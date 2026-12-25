@@ -171,4 +171,18 @@ describe('the data source dialog', () => {
     expect(events).toEqual([])
     app.unmount()
   })
+
+  it('offers only HTTP, S3 and WebDAV for new sources, keeping FTP only when editing one', async () => {
+    const kindValues = (root: HostNode) =>
+      (element(root, (node) => node.tag === 'select' && node.props['aria-label'] === 'Kind').props.options as Array<{ value: string }>)
+        .map((option) => option.value)
+
+    const fresh = await shown()
+    expect(kindValues(fresh.root)).toEqual(['http', 's3', 'webdav'])
+    fresh.app.unmount()
+
+    const legacy = await shown({ ...STORED, kind: 'ftp', public_config: { endpoint: 'ftp://ftp.example.org:21' } })
+    expect(kindValues(legacy.root)).toEqual(['http', 's3', 'webdav', 'ftp'])
+    legacy.app.unmount()
+  })
 })

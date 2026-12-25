@@ -223,7 +223,7 @@ onBeforeUnmount(() => {
           <div class="min-w-0 flex-1 basis-52">
             <p class="text-sm font-medium text-foreground">{{ connector.name }}</p>
             <p class="flex min-w-0 flex-wrap gap-x-4 type-secondary">
-              <span class="inline-flex items-center gap-1.5"><span class="uppercase">{{ connector.kind }}</span><InfoHint v-if="!index" label="Outside places such as HTTP, S3, WebDAV or FTP this group reads data from." name="About data sources" /></span>
+              <span class="inline-flex items-center gap-1.5"><span class="uppercase">{{ connector.kind }}</span><InfoHint v-if="!index" label="Outside places such as HTTP, S3 or WebDAV this group reads data from." name="About data sources" /></span>
               <MiddleText v-if="endpointOf(connector)" :text="endpointOf(connector)" class="font-mono text-xs leading-[18px]" />
               <span v-if="connector.has_secret_config" title="Stored credentials; write-only, never displayed">With credentials</span>
               <span>Updated {{ relativeTime(connector.updated_at) }}</span>

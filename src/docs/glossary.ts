@@ -259,7 +259,7 @@ export const glossaryTopic: DocsTopic = {
       title: 'Data source',
       icon: 'Plug',
       paragraphs: [
-        'An outside place a group takes data from, such as an HTTP, S3, WebDAV or FTP server. A group adds its data sources on the Data sources tab of its group page, and a bucket\'s Add data dialog brings their files in.',
+        'An outside place a group takes data from, such as an HTTP, S3 or WebDAV server. A group adds its data sources on the Data sources tab of its group page, and a bucket\'s Add data dialog brings their files in.',
       ],
     },
     {

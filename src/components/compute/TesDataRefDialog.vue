@@ -312,7 +312,7 @@ watch(
       <p v-if="folderError" class="mt-2 text-xs text-destructive">{{ folderError }}</p>
 
       <p class="text-xs text-muted-foreground">
-        External sources (S3, HTTP, WebDAV, FTP) are referenced into a bucket first: in the
+        External sources (S3, HTTP, WebDAV) are referenced into a bucket first: in the
         <RouterLink :to="{ name: 'buckets' }" class="font-medium text-primary hover:underline">Data view</RouterLink>,
         open a bucket, choose Upload, then Add from…, and use From connector with the Reference strategy. Then pick the referenced objects here.
       </p>
