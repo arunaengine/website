@@ -14,7 +14,8 @@ const MAX_TITLE_LENGTH = 80
 /** The name of the thing a call changes, or what it does with it. */
 const MAX_NAME_LENGTH = 200
 const MAX_TEXT_LENGTH = 8_000
-const MAX_MESSAGE_TEXT = 100_000
+/** Two texts of one turn, stored twice, stay below the 256 KiB that the node keeps of a turn. */
+const MAX_MESSAGE_TEXT = 50_000
 /** Web pages kept per answer; a search rarely cites more. */
 const MAX_SOURCES = 50
 /** Room kept beside the largest single chat for the other keys of its scope. */
@@ -304,13 +305,16 @@ function compactHistory(history: ModelMessage[]): ModelMessage[] {
   return history.slice(start)
 }
 
+/** The whole transcript with less of what the model reads; without `remote` the node restores the rest. */
+function withHistory(chat: AssistantChatRecord, history: ModelMessage[]): AssistantChatRecord {
+  const { remote: _remote, ...local } = withoutOutputs(chat)
+  return { ...local, history }
+}
+
 function compactChat(chat: AssistantChatRecord): AssistantChatRecord {
-  // Reached only when dropping call outputs is not enough; drop `remote` so the node restores the full chat.
-  const { remote: _remote, ...local } = chat
   return {
-    ...local,
+    ...withHistory(chat, compactHistory(chat.history)),
     messages: chat.messages.slice(-8).map((message) => ({ ...message, text: message.text.slice(-2_000), calls: [] })),
-    history: compactHistory(chat.history),
   }
 }
 
@@ -319,6 +323,8 @@ function fittedChat(chat: AssistantChatRecord): { chat: AssistantChatRecord; raw
   const candidates: Array<() => AssistantChatRecord> = [
     () => chat,
     () => withoutOutputs(chat),
+    () => withHistory(chat, compactHistory(chat.history)),
+    () => withHistory(chat, []),
     () => compactChat(chat),
     () => ({ ...compactChat(chat), history: [] }),
   ]

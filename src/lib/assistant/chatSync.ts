@@ -17,6 +17,8 @@ export interface ChatSync {
   changes: number
   /** A turn the node refused as too large; it is not written again until it changes. */
   refused?: { seq: number; bytes: number }
+  /** Why the node keeps no copy of the newest turns; shown while the chat is open. */
+  note?: string
 }
 
 export function newChatSync(): ChatSync {

@@ -95,7 +95,7 @@ describe('assistant chat history', () => {
     expect(restored.chats[0]?.history).toEqual([{ role: 'user', content: 'Which datasets are public?' }])
   })
 
-  it('keeps long message text up to 100,000 characters and marks text cut past that', () => {
+  it('keeps long message text up to 50,000 characters and marks text cut past that', () => {
     const store = createAssistantChatStore(scope('user-a'), backing)
     const chat = newAssistantChat('Long output', 10)
     const kept = 'a'.repeat(9_000)
@@ -114,7 +114,7 @@ describe('assistant chat history', () => {
     const first = createAssistantChatStore(scope('user-a'), backing).load().chats[0]?.messages ?? []
     expect(first[0]?.text).toBe(kept)
     expect(first[1]?.text).toContain('[cut, 120,000 characters]')
-    expect(first[1]?.text.length).toBeLessThanOrEqual(100_000)
+    expect(first[1]?.text.length).toBeLessThanOrEqual(50_000)
 
     store.save({ activeChatId: chat.id, chats: [{ ...chat, messages: first }] })
     expect(createAssistantChatStore(scope('user-a'), backing).load().chats[0]?.messages[1]?.text).toBe(first[1]?.text)
@@ -164,6 +164,9 @@ describe('assistant chat history', () => {
       { role: 'assistant', content: 'done' },
     ]
     store.save({ activeChatId: chat.id, chats: [{ ...chat, messages, history }] })
+
+    // What only the model reads goes before the transcript, also when the node holds no copy.
+    store.save({ activeChatId: chat.id, chats: [{ ...chat, messages, history: [...history, { role: 'user', content: big }] }] })
 
     const restored = createAssistantChatStore(scope('user-a'), backing).load().chats[0]
     expect(restored?.messages).toHaveLength(20)

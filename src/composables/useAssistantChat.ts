@@ -402,7 +402,7 @@ function applyChatState(next: AssistantChatState) {
   activeChatId.value = next.activeChatId
   const current = activeChat()
   error.value = null
-  toolsNote.value = null
+  toolsNote.value = current ? syncOf(current.id).note ?? null : null
   messages.value = current?.messages ?? []
   history = current?.history ?? []
   updateChatList()
@@ -941,7 +941,7 @@ async function toolSet(turn: TurnContext, search: SearchKind): Promise<ToolSet> 
   const noteOf = (callId: string) => turn.notes.get(callId)
   try {
     const remote = await nodeToolSet(turn, gate)
-    if (isShownTurn(turn) && realmInfo.value?.interfaces.mcp?.url) toolsNote.value = null
+    if (isShownTurn(turn) && realmInfo.value?.interfaces.mcp?.url) toolsNote.value = syncOf(turn.chatId).note ?? null
     return withNotes(mergeTools(remote, local), noteOf)
   } catch (cause) {
     if (isShownTurn(turn)) toolsNote.value = `The node tools are unavailable: ${errorMessage(cause)}`
@@ -1056,7 +1056,7 @@ function stopWatchTimer() {
 
 /** Takes in the watches other tabs put in the store; a job the last leader answered is gone from it. */
 function reloadWatches() {
-  if (watchStore && watchRegistry) watchRegistry.reload(watchStore.load().watches)
+  if (watchStore && watchRegistry) watchRegistry.reload(watchStore.load(Date.now(), true).watches)
 }
 
 async function claimWatchLead(): Promise<boolean> {
@@ -1518,13 +1518,15 @@ async function pullChat(head: AssistantChatHead): Promise<void> {
     markNew(sync, chatTurns(before))
     return
   }
-  // The revision moved while next_seq did not: another browser rewrote the tail turn.
-  const rewritten = known && sync.revision > 0 && sync.nextSeq === head.next_seq && head.next_seq > 0
+  // The revision moved further than next_seq: another browser may have rewritten the last turn held here.
+  const tailSeq = sync.nextSeq - 1
+  const rewritten = known && sync.revision > 0 && tailSeq >= 0 && head.revision - sync.revision > head.next_seq - sync.nextSeq
   // A head this browser knows without any turn is read in full, not after -1.
   const after = rewritten
-    ? (head.next_seq > 1 ? head.next_seq - 2 : undefined)
+    ? (tailSeq > 0 ? tailSeq - 1 : undefined)
     : (known && sync.revision && sync.nextSeq > 0 ? sync.nextSeq - 1 : undefined)
   let pulled: ChatTurn[] = []
+  let tail: string | undefined
   if (after === undefined || head.next_seq > sync.nextSeq || rewritten) {
     let turns
     try {
@@ -1537,6 +1539,7 @@ async function pullChat(head: AssistantChatHead): Promise<void> {
     pulled = turns.flatMap((turn) => {
       const decoded = decodeTurn(turn.payload, Date.parse(turn.updated_at))
       if (decoded) sync.seqs.set(turnKey(decoded), turn.seq)
+      if (decoded && turn.seq === tailSeq) tail = turnKey(decoded)
       return decoded ? [decoded] : []
     })
   }
@@ -1546,10 +1549,9 @@ async function pullChat(head: AssistantChatHead): Promise<void> {
   if (known && !local) return
   const chat = local ?? chatFromHead(head)
   let turns = chatTurns(chat)
-  if (rewritten && pulled.length) {
-    // The node's tail replaces whatever this browser held at that seq, by key.
-    const tail = turnKey(pulled[pulled.length - 1])
-    const replaced = [...sync.seqs].filter(([key, seq]) => seq === head.next_seq - 1 && key !== tail).map(([key]) => key)
+  if (rewritten && tail !== undefined) {
+    // The node's turn replaces whatever this browser held at that seq, by key.
+    const replaced = [...sync.seqs].filter(([key, seq]) => seq === tailSeq && key !== tail).map(([key]) => key)
     for (const key of replaced) sync.seqs.delete(key)
     turns = turns.filter((turn) => !replaced.includes(turnKey(turn)))
   }
@@ -1682,6 +1684,7 @@ async function pushChat(chat: AssistantChatRecord, sync: ChatSync, retry: boolea
       const head = await putTurn(chat.id, seq, request, client())
       if (chatScopeKey !== scopeKey) return
       if (sync.refused?.seq === seq) delete sync.refused
+      if (!sync.refused) delete sync.note
       trackHead(sync, head)
       sync.seqs.set(turnKey(turns[index]), seq)
       sync.tailKey = turnKey(turns[index])
@@ -1704,7 +1707,8 @@ async function pushChat(chat: AssistantChatRecord, sync: ChatSync, retry: boolea
       sync.dirtyTurns.clear()
       if (writing) sync.refused = writing
       // Said once; the turn is tried again only once it changes.
-      if (isActiveChat(chat.id)) toolsNote.value = `This ${writing ? 'turn' : 'chat'} is kept in this browser only: ${cause.message}.${writing ? '' : ' Delete an old chat to make room.'}`
+      sync.note = `${writing ? 'This turn and the ones after it are' : 'This chat is'} kept in this browser only: ${cause.message}.${writing ? '' : ' Delete an old chat to make room.'}`
+      if (isActiveChat(chat.id)) toolsNote.value = sync.note
       return
     } else return
     const again = chatById(chat.id)

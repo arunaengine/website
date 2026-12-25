@@ -344,6 +344,11 @@ describe('pushing', () => {
       await settle()
 
       expect(chat.toolsNote.value).toContain('larger than the node keeps')
+      const refused = chat.activeChatId.value
+      chat.newChat()
+      expect(chat.toolsNote.value).toBeNull()
+      chat.selectChat(refused)
+      expect(chat.toolsNote.value).toContain('larger than the node keeps')
       expect(node.log.filter((line) => line.startsWith('PUT turn'))).toHaveLength(1)
 
       // The next save writes the head again but leaves the refused turn alone.
@@ -759,6 +764,24 @@ describe('conflicts', () => {
       'one', 'one answered', 'two, finished', 'two, finished answered', 'ours', 'ours answered',
     ])
     expect(nodeTexts('n-6')).toEqual(texts('n-6'))
+  })
+
+  it('takes a last turn that another browser rewrote before it added one more', async () => {
+    await login(() => seedNode('n-7', 'Retried', [payload('u1', 'one'), payload('u2', 'failed')]))
+    await settle()
+    chat.selectChat('n-7')
+    const held = node.chats.get('n-7')!
+    held.turns.set(1, payload('u3', 'tried again'))
+    held.turns.set(2, payload('u4', 'three'))
+    held.head = { ...held.head, next_seq: 3, revision: held.head.revision + 2 }
+
+    await chat.send('ours', { route: '/' })
+    await settle()
+
+    expect(texts('n-7')).toEqual([
+      'one', 'one answered', 'tried again', 'tried again answered', 'three', 'three answered', 'ours', 'ours answered',
+    ])
+    expect(nodeTexts('n-7')).toEqual(texts('n-7'))
   })
 
   it('never writes over one turn another browser appended a moment earlier', async () => {

@@ -404,6 +404,19 @@ describe('watches shared between tabs', () => {
     expect(transcript(chat.chats.value, 'c-a')).toContain('has still not settled')
     expect(jobWatched('09JOB')).toBe(false)
   })
+
+  it('leaves a watch alone that another tab settled at its deadline', async () => {
+    const chat = await startWatch('14JOB', 't-14')
+    const notes = () => String(transcript(chat.chats.value, 'c-a')).split('has still not settled').length
+    const before = notes()
+    lead.value = false
+    await vi.advanceTimersByTimeAsync(WATCH_DEADLINE_MS)
+    store().save({ ...store().load(), watches: [] })
+    lead.value = true
+    await vi.advanceTimersByTimeAsync(WATCH_FIRST_DELAY_MS)
+
+    expect(notes()).toBe(before)
+  })
 })
 
 describe('retrying a failed turn', () => {

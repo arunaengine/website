@@ -141,14 +141,14 @@ function count(value: unknown): number {
   return typeof value === 'number' && Number.isFinite(value) ? value : 0
 }
 
-function normalizeWatch(value: unknown, now: number): AssistantWatch | null {
+function normalizeWatch(value: unknown, now: number, ended: boolean): AssistantWatch | null {
   if (!record(value)) return null
   const chatId = text(value.chatId, MAX_ID_LENGTH)
   const target = text(value.target, MAX_ID_LENGTH)
   const kind = value.kind === 'job' || value.kind === 'sync' ? value.kind : null
   if (!chatId || !target || !kind) return null
   const deadlineAt = count(value.deadlineAt)
-  if (deadlineAt <= now) return null
+  if (deadlineAt <= now && !ended) return null
   return {
     id: watchId(chatId, kind, target),
     chatId,
@@ -179,7 +179,8 @@ export function createWatchStore(scope: AssistantChatScope, storage = browserSto
   const key = `${ASSISTANT_WATCH_STORAGE_KEY}:${assistantChatScopeKey(scope)}`
   return {
     key,
-    load(now = Date.now()): WatchPayload {
+    /** With `ended`, watches past their deadline too, which the leading tab still has to settle. */
+    load(now = Date.now(), ended = false): WatchPayload {
       if (!storage) return { watches: [], unread: {} }
       try {
         const raw = storage.getItem(key)
@@ -188,7 +189,7 @@ export function createWatchStore(scope: AssistantChatScope, storage = browserSto
         if (!record(parsed) || parsed.version !== 1) return { watches: [], unread: {} }
         const seen = new Set<string>()
         const watches = (Array.isArray(parsed.watches) ? parsed.watches : [])
-          .map((entry) => normalizeWatch(entry, now))
+          .map((entry) => normalizeWatch(entry, now, ended))
           .filter((watch): watch is AssistantWatch => {
             if (!watch || seen.has(watch.id)) return false
             seen.add(watch.id)
@@ -332,11 +333,10 @@ export function createWatchRegistry(options: WatchRegistryOptions): WatchRegistr
     },
 
     reload(stored) {
-      const at = now()
       const known = new Map(watches.map((watch) => [watch.id, watch]))
       const next = stored.map((entry) => known.get(entry.id) ?? entry)
       for (const watch of watches) {
-        if ((running.has(watch.id) || watch.deadlineAt <= at) && !next.some((entry) => entry.id === watch.id)) next.push(watch)
+        if (running.has(watch.id) && !next.some((entry) => entry.id === watch.id)) next.push(watch)
       }
       watches = next.slice(0, MAX_ASSISTANT_WATCHES)
     },
