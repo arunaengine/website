@@ -2153,7 +2153,7 @@ export function useAssistantChat() {
       changedChats.add(chat.id)
       persistChatState()
     }
-    const next = prompt.trim()
+    const next = prompt.trimStart()
     if (!next) return
     if (!draft.value.trim() || draft.value === seededDraft) draft.value = next
     else if (draft.value !== next && !draft.value.endsWith(`\n${next}`)) draft.value = `${draft.value}\n${next}`

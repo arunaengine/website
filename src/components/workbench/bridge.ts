@@ -907,7 +907,6 @@ export async function askAbout(spec: WindowSpec): Promise<void> {
   const { useAssistantChat } = await import('@/composables/useAssistantChat')
   const chat = useAssistantChat()
   chat.openWith(askText(name))
-  chat.draft.value = askText(name)
   attached.value = { layout, window: spec.id, name, label: KINDS[spec.kind].name }
   // The element goes with the next message and stays for the turn it starts, not into another chat.
   unwatchSent?.()

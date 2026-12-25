@@ -144,6 +144,10 @@ describe('openWith', () => {
     chat.openWith('Explain this run.', 'run 1')
     expect(chat.draft.value).toBe('Check whether the fastq files are paired.\nExplain this run.')
     chat.draft.value = ''
+
+    chat.openWith('Change what Failed runs shows: ')
+    expect(chat.draft.value).toBe('Change what Failed runs shows: ')
+    chat.draft.value = ''
   })
 })
 
