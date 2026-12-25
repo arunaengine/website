@@ -103,7 +103,11 @@ describe('the applet draft of a group', () => {
       await nextTick()
     }
 
-    const reloaded = useBuilder(group)
-    expect(reloaded.draft.files?.['index.html']).toBe('f'.repeat(400))
+    expect(useBuilder(group).draft.files?.['index.html']).toBe('f'.repeat(400))
+
+    // Without room for the draft alone the last stored one stays.
+    builder.apply({ files: { 'index.html': 'g'.repeat(4_000) } }, 'assistant')
+    await nextTick()
+    expect(useBuilder(group).draft.files?.['index.html']).toBe('f'.repeat(400))
   })
 })

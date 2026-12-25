@@ -47,7 +47,8 @@ function stored(key: string): BuilderDraft {
 }
 
 function write(key: string, value: BuilderDraft | null) {
-  // Each undo step holds all files. When they do not fit, the draft is kept without them, never an older one.
+  // Each undo step holds all files. When they do not fit, the draft is kept without them. When it does
+  // not fit at all, the one stored last stays: an older state is better than none.
   for (const kept of value ? [value, { ...value, undo: [] }] : []) {
     try {
       return window.sessionStorage.setItem(key, JSON.stringify(kept))
@@ -55,6 +56,7 @@ function write(key: string, value: BuilderDraft | null) {
       // Too large, or there is no storage; then the draft lives as long as the page.
     }
   }
+  if (value) return
   try {
     window.sessionStorage.removeItem(key)
   } catch {
