@@ -17,6 +17,7 @@ import {
   bootstrapped,
   clearIdentityState,
   credentials,
+  credentialsError,
   currentTokenKey,
   error,
   hasStoredToken,
@@ -70,12 +71,14 @@ async function refreshForContext(context: ReturnType<typeof refreshContext>): Pr
         userInfo.value = null
         apiGroups.value = []
         credentials.value = []
+        credentialsError.value = null
       } else {
         apiGroups.value = []
       }
     } else if (!context.client.token) {
       userInfo.value = null
       credentials.value = []
+      credentialsError.value = null
     } else {
       // A login made before the realm was known is stored once it is.
       const key = currentTokenKey()

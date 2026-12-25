@@ -41,6 +41,8 @@ const aruna = {
   myGroups: ref([{ id: 'g1', name: 'Genomics' }]),
   discoverableGroups: ref([]),
   credentials: ref<Array<Record<string, string>>>([]),
+  credentialsError: ref<string | null>(null),
+  loadAuthenticated: vi.fn(async () => undefined),
   revokeS3Credential: vi.fn(async () => undefined),
 }
 
@@ -102,6 +104,8 @@ function session(overrides: Record<string, unknown> = {}) {
 beforeEach(() => {
   aruna.currentUser.value = { id: 'u1' }
   aruna.credentials.value = []
+  aruna.credentialsError.value = null
+  aruna.loadAuthenticated.mockClear()
   aruna.revokeS3Credential.mockClear()
   routeQuery.value = {}
   remoteRows.value = []
@@ -242,5 +246,18 @@ describe('S3SessionsPanel', () => {
     const linked = await mountApp(S3SessionsPanel)
     expect(content(linked.root)).toContain('create dialog open')
     linked.app.unmount()
+  })
+
+  it('shows a refusal with Try again instead of empty when local keys could not be read', async () => {
+    aruna.credentialsError.value = 'Credentials unavailable'
+    stubFetch([{ payload: { sessions: [] } }])
+    const { root } = await mountApp(S3SessionsPanel)
+    await flush()
+
+    expect(content(root)).toContain('Giessen main: Credentials unavailable')
+    expect(content(root)).not.toContain('S3 access keys None')
+    expect(content(root)).not.toContain('No keys')
+    await click(button(root, 'Try again'))
+    expect(aruna.loadAuthenticated).toHaveBeenCalledTimes(1)
   })
 })

@@ -36,7 +36,7 @@ import SectionHeading from '@/components/ui/SectionHeading.vue'
 /** `keys`: also list and create the long-lived keys (the desktop lists them elsewhere). */
 const props = withDefaults(defineProps<{ keys?: boolean; refreshRevision?: number }>(), { keys: true, refreshRevision: 0 })
 
-const { apiBaseUrl, authToken, currentUser, myGroups, discoverableGroups, credentials, revokeS3Credential } = useAruna()
+const { apiBaseUrl, authToken, currentUser, myGroups, discoverableGroups, credentials, credentialsError, loadAuthenticated, revokeS3Credential } = useAruna()
 
 const sessions = ref<S3SessionSummary[]>([])
 const loading = ref(false)
@@ -105,6 +105,7 @@ const groupName = (id: string) => groupNames.value.get(id) ?? id.slice(0, 8)
 // Revoked and expired keys stay listed by the node; they show on request.
 const showInactive = ref(false)
 const keyList = computed(() => (props.keys ? credentials.value : []))
+const keysError = computed(() => (props.keys ? (credentialsError?.value ?? null) : null))
 const inactiveCount = computed(() => keyList.value.filter((key) => key.status !== 'active').length + inactiveRemote.value)
 const shownKeys = computed(() => (showInactive.value ? keyList.value : keyList.value.filter((key) => key.status === 'active')))
 
@@ -147,7 +148,10 @@ watch(() => allRows.value.length, (count) => {
   if ((page.value - 1) * pageSize.value >= count) page.value = 1
 })
 /** Every node answered and none has a key. */
-const empty = computed(() => Boolean(currentUser.value) && (props.keys || !unsupported.value) && !error.value && !loading.value && remote.loaded.value && !remote.failed.value.length && !allRows.value.length)
+const empty = computed(() => Boolean(currentUser.value) && (props.keys || !unsupported.value) && !error.value && !keysError.value && !loading.value && remote.loaded.value && !remote.failed.value.length && !allRows.value.length)
+function retryKeys() {
+  void loadAuthenticated().catch(() => undefined)
+}
 const keyName = (row: KeyRow) => (row.kind === 'Key' ? names.value[row.id] : undefined)
 const rowKey = (row: KeyRow) => `${row.node.nodeId}/${row.kind}/${row.id}`
 
@@ -218,6 +222,12 @@ async function revoke(row: KeyRow) {
     <p v-if="!currentUser" class="px-5 py-6 text-xs text-muted-foreground">Sign in to view keys</p>
     <template v-else>
       <RefusalNote v-if="error" :message="error" class="mx-5 mt-4" />
+      <Notice v-if="keysError" tone="error" class="mx-5 mt-4" :class="rows.length || remote.failed.value.length ? '' : 'mb-4'">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span>{{ here.label }}: {{ keysError }}</span>
+          <Button variant="outline" size="sm" @click="retryKeys"><RotateCw class="h-3.5 w-3.5" /> Try again</Button>
+        </div>
+      </Notice>
       <Notice v-if="remote.failed.value.length" tone="warning" class="mx-5 mt-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <span>{{ joinNames(remote.failed.value.map((node) => node.label)) }} did not answer. Your keys there are unknown.</span>
@@ -225,8 +235,8 @@ async function revoke(row: KeyRow) {
         </div>
       </Notice>
       <ListSkeleton v-if="!rows.length && (loading || !remote.loaded.value)" bare :rows="2" label="Loading keys" />
-      <EmptyState v-else-if="!rows.length" compact bare :icon="KeyRound" :title="remote.failed.value.length ? 'No keys on the nodes that answered' : 'No keys'" />
-      <div v-else class="relative min-w-0 overflow-x-auto">
+      <EmptyState v-else-if="!rows.length && !keysError" compact bare :icon="KeyRound" :title="remote.failed.value.length ? 'No keys on the nodes that answered' : 'No keys'" />
+      <div v-else-if="rows.length" class="relative min-w-0 overflow-x-auto">
         <p v-if="shared.group || shared.node" class="flex flex-wrap gap-x-3 border-b border-border-subtle px-5 py-2 type-secondary sm:hidden" data-shared-place>
           <span v-if="shared.group">Group: {{ shared.group }}</span><span v-if="shared.node">Node: {{ shared.node }}</span>
         </p>

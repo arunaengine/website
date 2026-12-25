@@ -1,6 +1,7 @@
 import { computed } from 'vue'
 import type { User } from '@/data/types'
 import {
+  apiErrorMessage,
   apiRequest,
   type ApiGroup,
   type ListGroupsResponse,
@@ -9,7 +10,7 @@ import {
 } from '@/lib/api'
 import { PERSON_BLUE, initials } from './format'
 import { profileIdFromPath } from './profileIri'
-import { apiGroups, credentials, refreshContext, sessionEpoch, userInfo } from './state'
+import { apiGroups, credentials, credentialsError, refreshContext, sessionEpoch, userInfo } from './state'
 
 export async function loadAuthenticated(context = refreshContext()) {
   // /access/users/me is the authentication authority. Optional group and credential
@@ -22,8 +23,13 @@ export async function loadAuthenticated(context = refreshContext()) {
     apiRequest<ListS3CredentialsResponse>('/access/credentials', {}, context.client),
   ])
   if (context.epoch !== sessionEpoch.value) return
-  apiGroups.value = groups.status === 'fulfilled' ? groups.value.groups : []
-  credentials.value = credentialList.status === 'fulfilled' ? credentialList.value.credentials : []
+  if (groups.status === 'fulfilled') apiGroups.value = groups.value.groups
+  if (credentialList.status === 'fulfilled') {
+    credentials.value = credentialList.value.credentials
+    credentialsError.value = null
+  } else {
+    credentialsError.value = apiErrorMessage(credentialList.reason)
+  }
 }
 
 export async function listGroups(context = refreshContext()): Promise<ListGroupsResponse> {

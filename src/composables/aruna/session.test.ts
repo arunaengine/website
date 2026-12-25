@@ -298,3 +298,26 @@ describe('saved API base', () => {
     expect((await import('./state')).apiBaseUrl.value).toBe(`${B}/api/v1`)
   })
 })
+
+describe('partial account reads', () => {
+  it('keeps known credentials and records an error when /access/credentials fails', async () => {
+    state.authToken.value = 'TOKEN-A'
+    state.credentials.value = [{ access_key_id: 'AK1', group_id: 'g1', status: 'active', expires_at: null } as never]
+    state.apiGroups.value = [{ group_id: 'g1', display_name: 'Lab', realm_id: 'REALM-A' } as never]
+    vi.mocked(apiRequest).mockImplementation(async (path) => {
+      if (path === '/system/realm') return { realm_id: 'REALM-A', nodes: [], oidc_providers: [] }
+      if (path === '/access/users/me') {
+        return { user: { user_id: 'u1', name: 'Ada', attributes: {} }, realm: { realm_id: 'REALM-A', roles: [] }, groups: [], preferences: { favourite_metadata_ids: [] } }
+      }
+      if (path === '/access/credentials') throw new ApiError(503, 'Credentials unavailable')
+      if (path === '/access/groups') throw new ApiError(503, 'Groups unavailable')
+      return {}
+    })
+
+    await refresh()
+
+    expect(state.credentials.value.map((key) => key.access_key_id)).toEqual(['AK1'])
+    expect(state.apiGroups.value.map((group) => group.group_id)).toEqual(['g1'])
+    expect(state.credentialsError.value).toBe('Credentials unavailable')
+  })
+})
