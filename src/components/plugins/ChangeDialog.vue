@@ -76,7 +76,8 @@ async function readPreview() {
   bad.value = null
   const settings = { ...(props.install.settings ?? {}), ...values() }
   const secrets = Object.fromEntries(props.install.summary.secrets.map((line) => [line.slot, line.secret]))
-  for (let tries = 0; tries < 8; tries++) {
+  // Each round but the last takes out one setting.
+  for (;;) {
     try {
       const summary = await previewInstall(props.install.plugin, { group: props.install.group, version: newest.digest, settings, secrets }, await pluginClient())
       if (mine !== round || epoch !== sessionEpoch.value) return
@@ -87,7 +88,7 @@ async function readPreview() {
       if (mine !== round || epoch !== sessionEpoch.value) return
       const refused = settingRefusal(cause)
       // A setting the new version no longer has is left out; one it needs gets a field.
-      if (refused?.why === 'unknown') {
+      if (refused?.why === 'unknown' && refused.name in settings) {
         delete settings[refused.name]
         dropped.add(refused.name)
         continue

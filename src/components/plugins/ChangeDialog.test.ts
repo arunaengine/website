@@ -62,14 +62,14 @@ it('narrows one right and does not grant another that nobody granted', async () 
 
 it('drops removed settings when updating to a newer version', async () => {
   const summary = { id: 'I1', plugin: 'qc', title: 'QC', version: '1.0.0', digest: 'sha256:v1', group: GROUP, permissions: [], connections: [], triggers: [], secrets: [], warnings: [], tasks: [] }
-  previewInstall
-    .mockRejectedValueOnce(new ApiError(400, 'settings: `old_flag` is not a field of this plugin'))
-    .mockResolvedValueOnce({ ...summary, version: '2.0.0', digest: 'sha256:v2' })
-  const install = { id: 'I1', plugin: 'qc', version: '1.0.0', digest: 'sha256:v1', group: GROUP, status: 'active', revision: 4, settings: { old_flag: true, keep: 'yes' }, summary } as unknown as InstallView
+  // The node names one unknown setting at a time.
+  const old = Array.from({ length: 9 }, (_, index) => `old_${index}`)
+  for (const name of old) previewInstall.mockRejectedValueOnce(new ApiError(400, `settings: \`${name}\` is not a field of this plugin`))
+  previewInstall.mockResolvedValueOnce({ ...summary, version: '2.0.0', digest: 'sha256:v2' })
+  const install = { id: 'I1', plugin: 'qc', version: '1.0.0', digest: 'sha256:v1', group: GROUP, status: 'active', revision: 4, settings: { ...Object.fromEntries(old.map((name) => [name, true])), keep: 'yes' }, summary } as unknown as InstallView
   const newest = { name: 'qc', version: '2.0.0', title: 'QC', digest: 'sha256:v2', size: 100, published_by: 'u1', published_at_ms: 1 }
   const { root, app } = await mountApp(ChangeDialog, { props: { open: true, kind: 'update', install, newest, group: GROUP, groupName: 'Reef' } })
-  await flush()
-  await flush()
+  for (let round = 0; round < 5; round++) await flush()
   await click(button(root, 'Update'))
   await flush()
 
