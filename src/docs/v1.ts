@@ -766,7 +766,7 @@ export const docsTopics: DocsTopic[] = [
         bullets: [
           'Run runs one cell, Run to here runs everything above it as well.',
           'Add files from buckets stages stored files into the workspace bucket, so nothing is copied into the container.',
-          'Save writes the file; the portal also saves at most every five minutes after a change.',
+          'Save writes the file; the portal also saves two seconds after the last change, and each save is a kept version.',
           'Unsaved edits stay in this browser until they are saved.',
         ],
       },
