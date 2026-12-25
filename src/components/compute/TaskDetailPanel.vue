@@ -134,7 +134,7 @@ const crateJob = computed(() => {
 
 async function loadNativeJob(jobId: string, requestId: number) {
   try {
-    const next = await getNativeJob(jobId)
+    const next = await getNativeJob(jobId, props.apiBase)
     if (requestId !== nativeRequestId) return
     nativeJob.value = next
     nativeDetailUnavailable.value = false
@@ -661,13 +661,22 @@ const FileDetailsDialog = defineAsyncComponent({
 })
 const previewing = ref<OutRow | null>(null)
 const previewTab = ref('preview')
-// The run page opens no S3 session of its own, so the first preview asks for
-// one on the run's group before the dialog reads the object.
+const previewNodeId = computed(() =>
+  previewing.value?.link.kind === 's3' ? (outputNodes.value.get(previewing.value.link.bucketId) ?? null) : null,
+)
+const previewBrowseHref = computed(() => {
+  if (!previewing.value || previewing.value.link.kind !== 's3') return undefined
+  const href = objectHref({ bucket: previewing.value.link.bucketId, key: previewing.value.link.objectKey })
+  return previewNodeId.value ? `${href}&node=${encodeURIComponent(previewNodeId.value)}` : href
+})
+// The run page opens no S3 session of its own, so each preview activates the
+// session for the run's group and the node that holds the output bucket.
 async function openPreview(row: OutRow) {
   const groupId = groupTagId.value
-  if (groupId && !s3.hasActiveKey.value) {
+  const nodeId = row.link.kind === 's3' ? (outputNodes.value.get(row.link.bucketId) ?? null) : null
+  if (groupId) {
     try {
-      await s3.ensureSession(groupId)
+      await s3.activateContext(nodeId, groupId)
     } catch {
       // The dialog reports the missing session itself and offers a retry.
     }
@@ -1379,8 +1388,9 @@ async function confirmDelete() {
     :name="objectName(previewing.link.objectKey)"
     :version-id="previewing.link.versionId ?? null"
     :size="previewing.size !== undefined && !Number.isNaN(previewing.size) ? previewing.size : undefined"
+    :node-id="previewNodeId"
     :group-id="groupTagId ?? null"
-    :browse-href="objectHref({ bucket: previewing.link.bucketId, key: previewing.link.objectKey })"
+    :browse-href="previewBrowseHref"
     @update:open="(value: boolean) => { if (!value) previewing = null }"
     @update:tab="(value: string) => (previewTab = value)"
   />

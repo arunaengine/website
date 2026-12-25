@@ -391,9 +391,11 @@ export function useJobDetail(jobId: () => string | null, options: { client?: Job
 export function useJobs() {
   const resolveClient = useJobClient()
 
-  function getJob(jobId: string): Promise<JobStatusResponse> {
+  /** `baseUrl` names the node that owns the run, when that is not the serving node. */
+  function getJob(jobId: string, baseUrl?: string): Promise<JobStatusResponse> {
     assertEnabled()
-    return requestGetJob(jobId, resolveClient())
+    const options = resolveClient()
+    return requestGetJob(jobId, baseUrl ? { ...options, baseUrl } : options)
   }
 
   function getJobAudit(jobId: string, params: GetJobAuditParams): Promise<JobAuditResponse> {

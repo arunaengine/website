@@ -10,6 +10,10 @@ const cancelTask = vi.fn()
 const deleteJob = vi.fn()
 const getJob = vi.fn()
 const push = vi.fn()
+const hasActiveKey = ref(false)
+const ensureSession = vi.fn(async () => {})
+const activateContext = vi.fn(async () => {})
+const previewDialogs: Array<Record<string, unknown>> = []
 
 const Plain = (tag: string) => defineComponent({
   inheritAttrs: false,
@@ -35,12 +39,19 @@ const named: Record<string, unknown> = {
     useAruna: () => ({ myGroups: ref([]), apiBaseUrl: ref('https://here.test/api/v1'), metadataAtPath: vi.fn(async () => null), downloadProvenanceCrate: vi.fn(), getFileOrigin: vi.fn(), getRun: vi.fn(async () => null), loadRoCrate: vi.fn() }),
   },
   '@/composables/useRealmNodes': { useRealmNodes: () => ({ displayName: (id: string | null) => id ?? 'this node', targets: ref([]) }) },
-  '@/composables/useS3': { useS3: () => ({}) },
+  '@/composables/useS3': { useS3: () => ({ hasActiveKey, ensureSession, activateContext, endpoint: ref('https://s3.here.test') }) },
   '@/composables/useRefresh': { useRefresh: (run: () => Promise<void>) => ({ busy: ref(false), refresh: run }) },
   '@/composables/useDeviceStatus': { useDeviceStatus: () => ({ deviceClient: ref(null) }) },
-  '@/composables/s3/endpoints': { resolveObjectUrl: () => null },
+  '@/composables/s3/endpoints': { resolveObjectUrl: (url: string) => (url.startsWith('https://s3.n2.test/') ? { bucket: 'results', key: 'out.txt', nodeId: 'n2' } : null) },
   '@/lib/poll': { POLL_ACTIVE_MS: 5000, follow: () => () => {}, onWake: () => () => {} },
   '@/lib/chunk-recovery': { asyncChunkError: () => undefined },
+  '@/components/data/FileDetailsDialog.vue': moduleDefault(defineComponent({
+    props: { nodeId: String, groupId: String, browseHref: String },
+    setup: (props) => () => {
+      previewDialogs.push({ nodeId: props.nodeId, groupId: props.groupId, browseHref: props.browseHref })
+      return h('div', { 'data-file-preview': '' })
+    },
+  })),
 }
 const modules = new Proxy(named, {
   has: () => true,
@@ -77,6 +88,10 @@ beforeEach(() => {
   deleteJob.mockReset().mockResolvedValue(undefined)
   getJob.mockReset().mockRejectedValue(new ApiError(404, 'not found'))
   push.mockReset()
+  hasActiveKey.value = false
+  ensureSession.mockReset().mockResolvedValue(undefined)
+  activateContext.mockReset().mockResolvedValue(undefined)
+  previewDialogs.length = 0
   vi.stubGlobal('window', { setTimeout: (run: () => void, ms: number) => setTimeout(run, ms), clearTimeout: (id: number) => clearTimeout(id) })
 })
 afterEach(() => vi.unstubAllGlobals())
@@ -147,6 +162,43 @@ describe('the run details', () => {
     const mounted = await mount()
     await click(button(mounted.root, 'Run again'))
     expect(push).toHaveBeenCalledWith({ name: 'compute-new', query: { rerun: 'J1' } })
+    mounted.app.unmount()
+  })
+
+  it('activates the run group and output node and passes the node to the preview dialog', async () => {
+    hasActiveKey.value = true
+    getTask.mockResolvedValue({
+      ...task('COMPLETE'),
+      tags: { 'aruna-engine.org/group': 'group-b' },
+      logs: [{
+        start_time: '2026-12-01T10:01:00Z',
+        end_time: '2026-12-01T10:05:00Z',
+        outputs: [{ url: 's3://results/out.txt?versionId=V1', path: '/out/out.txt', size_bytes: '42' }],
+      }],
+    })
+    getJob.mockResolvedValue({
+      job_id: 'J1', kind: 'execution', state: 'succeeded', attempts: 1, cancel_requested: false,
+      created_at: '2026-12-01T10:00:00Z', updated_at: '2026-12-01T10:05:00Z',
+      progress: { current: 1, unit: 'items' }, workspace_mode: 'none',
+      family: {
+        request_digest: 'rd', canonical_job_id: 'J1', aliases: ['J1'], alias_count: 1, conflict_count: 0,
+        logical_state: 'succeeded', executions: 1, duplicate_successes: 0, revision: 1,
+        projection_digest: 'pd', partial: false, locally_exhausted: false, cancel_requested: false,
+        outputs: [{ bucket: 'results', key: 'out.txt', version_id: 'V1', execution_id: 'E1', size: 42, endpoint_url: 'https://s3.n2.test' }],
+      },
+    })
+    const mounted = await mount()
+    await click(button(mounted.root, 'Preview'))
+    await flush()
+    expect(activateContext).toHaveBeenCalledWith('n2', 'group-b')
+    expect(previewDialogs.at(-1)).toEqual({ nodeId: 'n2', groupId: 'group-b', browseHref: '/app/buckets/results?object=out.txt&node=n2' })
+    mounted.app.unmount()
+  })
+
+  it('reads the native job from the node that owns the run', async () => {
+    getTask.mockResolvedValue(task('COMPLETE'))
+    const mounted = await mount('https://n2.test/api/v1')
+    expect(getJob).toHaveBeenCalledWith('J1', 'https://n2.test/api/v1')
     mounted.app.unmount()
   })
 })
