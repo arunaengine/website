@@ -19,7 +19,7 @@ import { requestApproval, setGuests, type AppletAccess, type GuestPolicy } from 
 import { ACCESS_ORDER, ACCESS_WORDS, guestWords } from '@/lib/applets/access'
 import { askRequest } from '@/lib/applets/asking'
 import { mayGuests, mayRequest } from '@/lib/applets/rights'
-import { formatDate } from '@/lib/utils'
+import { formatDate, formatNumber } from '@/lib/utils'
 import { Users } from '@lucide/vue'
 import GuestsDialog from './GuestsDialog.vue'
 import { useWorkspace } from './workspace'
@@ -42,6 +42,12 @@ const guestsSet = computed(() => mayGuests(access.value, record.settings.value))
 const guestsOff = computed(() => access.value.write === true && access.value.admin === true && applet.value.guests !== null)
 const guestLines = computed(() => guestWords(applet.value.guests, applet.value.guest_deletion_at))
 const deletedFrom = computed(() => formatDate(applet.value.guest_deletion_at ?? ''))
+// What becomes of the files that guests sent before, once guests are turned off.
+const filesAfter = computed(() => {
+  if (deletedFrom.value) return `Files they sent before are still deleted, not before ${deletedFrom.value}.`
+  const days = applet.value.guests?.expiry_days
+  return days ? `Files they sent before are kept ${formatNumber(days)} ${days === 1 ? 'day' : 'days'}.` : 'What they sent stays.'
+})
 
 const choosing = ref(false)
 const choice = ref<AppletAccess>('private')
@@ -163,7 +169,7 @@ async function confirmOff() {
     <ConfirmDialog
       :open="turningOff"
       title="Turn guest submissions off"
-      description="People without an account can no longer send forms and files. What they sent stays."
+      :description="`People without an account can no longer send forms and files. ${filesAfter}`"
       confirm-label="Turn off"
       :busy="record.acting.value === 'guests'"
       :error="offError"

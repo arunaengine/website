@@ -15,9 +15,9 @@ const Plain = (tag: string) => defineComponent({ inheritAttrs: false, setup: (_,
 const Shown = defineComponent({ inheritAttrs: false, props: { open: Boolean }, setup: (props, { attrs, slots }) => () => (props.open ? h('div', attrs, slots.default?.()) : null) })
 const SwitchStub = defineComponent({ inheritAttrs: false, props: { checked: Boolean }, emits: ['update:checked'], setup: (props, { attrs, emit }) => () => h('button', { ...attrs, 'data-switch': String(props.checked), onClick: () => emit('update:checked', !props.checked) }) })
 const ConfirmStub = defineComponent({
-  props: { open: Boolean, title: String },
+  props: { open: Boolean, title: String, description: String },
   emits: ['confirm'],
-  setup: (props, { emit }) => () => (props.open ? h('div', { 'data-confirm': props.title }, h('button', { 'data-confirm-go': '', onClick: () => emit('confirm') })) : null),
+  setup: (props, { emit }) => () => (props.open ? h('div', { 'data-confirm': props.title }, [props.description, h('button', { 'data-confirm-go': '', onClick: () => emit('confirm') })]) : null),
 })
 const GuestsStub = defineComponent({
   props: { open: Boolean },
@@ -113,6 +113,20 @@ describe('who may open an applet', () => {
       const { root } = await mountApp(Section)
       expect(content(root)).toContain('Files that guests sent before are deleted, not before 24 Jan 2027.')
       expect(nodes(root).some((node) => node.props['aria-label'] === 'Guests may send forms')).toBe(grants === takesFiles)
+    }
+  })
+
+  it('says before guests are turned off what becomes of their files', async () => {
+    const guest_deletion_at = new Date(2027, 0, 24, 12).toISOString()
+    for (const [applet, text] of [
+      [{ guests: GUESTS, guest_deletion_at }, 'Files they sent before are still deleted, not before 24 Jan 2027.'],
+      [{ guests: GUESTS }, 'Files they sent before are kept 30 days.'],
+      [{ guests: { ...GUESTS, expiry_days: 0 } }, 'What they sent stays.'],
+    ] as const) {
+      workspace = fakeWorkspace({ access: { admin: true }, applet: { grants: takesFiles, ...applet } })
+      const { root } = await mountApp(Section)
+      await click(element(root, (node) => node.props['aria-label'] === 'Guests may send forms'))
+      expect(content(marked(root, 'data-confirm'))).toBe(`People without an account can no longer send forms and files. ${text}`)
     }
   })
 
