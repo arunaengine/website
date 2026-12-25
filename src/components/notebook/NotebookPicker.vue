@@ -68,10 +68,10 @@ const loadingMore = ref(false)
 let listRun = 0
 
 async function listPage(name: string, at: string, run: number, token?: string) {
-  // A bucket on another node is read through that node's own session.
+  // Every bucket is read through a scoped session for its node and the active group.
   const node = bucketNode.value
-  const reference = node ? await s3.referenceForNode(node, activeGroupId.value) : undefined
-  const page = node ? await s3.listObjects(name, at, token, node, { reference }) : await s3.listObjects(name, at, token)
+  const reference = await s3.referenceForNode(node, activeGroupId.value)
+  const page = await s3.listObjects(name, at, token, node, { reference })
   if (run !== listRun) return
   folders.value = [...folders.value, ...page.folders]
   files.value = [...files.value, ...page.objects]

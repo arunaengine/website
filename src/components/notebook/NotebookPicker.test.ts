@@ -32,7 +32,7 @@ const finder = {
   error: ref(null),
   load: vi.fn(),
 }
-const referenceForNode = vi.fn(async (nodeId: string, groupId: string) => ({ nodeId, groupId, accessKeyId: 'k2' }))
+const referenceForNode = vi.fn(async (nodeId: string | null, groupId: string) => ({ nodeId, groupId, accessKeyId: 'k2' }))
 const listObjects = vi.fn(async (_bucket: string, prefix: string, _token?: string, _node?: string, _options?: unknown) => (prefix === ''
   ? { folders: [{ prefix: 'notebooks/', name: 'notebooks' }, { prefix: 'results/', name: 'results' }], objects: [{ key: 'readme.md', name: 'readme.md' }] }
   : { folders: [{ prefix: 'notebooks/deep/', name: 'deep' }], objects: [{ key: 'notebooks/a.ipynb', name: 'a.ipynb' }] }))
@@ -128,7 +128,7 @@ describe('the notebook picker', () => {
 
     await click(button(root, 'Load more'))
     await flush()
-    expect(listObjects).toHaveBeenLastCalledWith('lab', '', 't2')
+    expect(listObjects).toHaveBeenLastCalledWith('lab', '', 't2', null, { reference: { nodeId: null, groupId: 'group', accessKeyId: 'k2' } })
     expect(rows(root).join(' ')).toContain('z.ipynb')
     expect(() => button(root, 'Load more')).toThrow()
   })
@@ -146,5 +146,15 @@ describe('the notebook picker', () => {
     await bubbleClick(button(root, 'far'))
     await flush()
     expect(listObjects).toHaveBeenLastCalledWith('far', '', undefined, 'node-2', { reference: { nodeId: 'node-2', groupId: 'group', accessKeyId: 'k2' } })
+  })
+
+  it('opens a scoped S3 session when browsing a bucket on the connected node', async () => {
+    referenceForNode.mockClear()
+    listObjects.mockClear()
+    const { root } = await mountApp(component, { props: { open: true, finder } })
+    await bubbleClick(button(root, 'lab'))
+    await flush()
+    expect(referenceForNode).toHaveBeenCalledWith(null, 'group')
+    expect(listObjects).toHaveBeenLastCalledWith('lab', '', undefined, null, { reference: { nodeId: null, groupId: 'group', accessKeyId: 'k2' } })
   })
 })
