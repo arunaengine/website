@@ -19,20 +19,21 @@ function fileOf(entry: FileSystemFileEntry): Promise<File | null> {
   })
 }
 
-function readPage(reader: FileSystemDirectoryReader): Promise<FileSystemEntry[]> {
+function readPage(reader: FileSystemDirectoryReader): Promise<FileSystemEntry[] | null> {
   return new Promise((resolve) => {
     reader.readEntries(
       (entries) => resolve(entries),
-      () => resolve([]),
+      () => resolve(null),
     )
   })
 }
 
-async function walk(entry: FileSystemEntry, prefix: string, out: File[]) {
+async function walk(entry: FileSystemEntry, prefix: string, out: File[], skipped?: string[]) {
   const path = prefix ? `${prefix}/${entry.name}` : entry.name
   if (entry.isFile) {
     const file = await fileOf(entry as FileSystemFileEntry)
     if (file) out.push(withRelativePath(file, path))
+    else skipped?.push(path)
     return
   }
   if (!entry.isDirectory) return
@@ -40,8 +41,12 @@ async function walk(entry: FileSystemEntry, prefix: string, out: File[]) {
   const reader = (entry as FileSystemDirectoryEntry).createReader()
   for (;;) {
     const page = await readPage(reader)
+    if (!page) {
+      skipped?.push(path)
+      return
+    }
     if (!page.length) return
-    for (const child of page) await walk(child, path, out)
+    for (const child of page) await walk(child, path, out, skipped)
   }
 }
 
@@ -49,7 +54,7 @@ async function walk(entry: FileSystemEntry, prefix: string, out: File[]) {
  * Files a drop carries, folders included. The item list is read synchronously
  * because the browser empties it once the drop handler returns.
  */
-export async function collectDropFiles(transfer: DataTransfer | null | undefined): Promise<File[]> {
+export async function collectDropFiles(transfer: DataTransfer | null | undefined, skipped?: string[]): Promise<File[]> {
   if (!transfer) return []
   const items = Array.from(transfer.items ?? [])
   const entries = items
@@ -58,6 +63,6 @@ export async function collectDropFiles(transfer: DataTransfer | null | undefined
     .filter((entry): entry is FileSystemEntry => Boolean(entry))
   if (!entries.length) return Array.from(transfer.files ?? [])
   const out: File[] = []
-  for (const entry of entries) await walk(entry, '', out)
+  for (const entry of entries) await walk(entry, '', out, skipped)
   return out
 }

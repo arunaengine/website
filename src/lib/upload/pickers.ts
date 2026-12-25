@@ -30,26 +30,45 @@ export function pickersSupported(): boolean {
   return typeof global.showOpenFilePicker === 'function' && typeof global.showDirectoryPicker === 'function'
 }
 
-export async function pickFiles(): Promise<File[]> {
+export async function pickFiles(skipped?: string[]): Promise<File[]> {
   const open = scope().showOpenFilePicker
   if (!open) return []
   const handles = await open({ multiple: true })
-  return Promise.all(handles.map((handle) => handle.getFile()))
+  const out: File[] = []
+  for (const handle of handles) {
+    try {
+      out.push(await handle.getFile())
+    } catch {
+      skipped?.push(handle.name)
+    }
+  }
+  return out
 }
 
-export async function pickFolder(): Promise<File[]> {
+export async function pickFolder(skipped?: string[]): Promise<File[]> {
   const open = scope().showDirectoryPicker
   if (!open) return []
   const directory = await open()
   const out: File[] = []
-  await walk(directory, directory.name, out)
+  await walk(directory, directory.name, out, skipped)
   return out
 }
 
-async function walk(directory: PickedDirectory, prefix: string, out: File[]) {
-  for await (const entry of directory.values()) {
-    const path = prefix ? `${prefix}/${entry.name}` : entry.name
-    if (entry.kind === 'file') out.push(withRelativePath(await entry.getFile(), path))
-    else await walk(entry, path, out)
+async function walk(directory: PickedDirectory, prefix: string, out: File[], skipped?: string[]) {
+  try {
+    for await (const entry of directory.values()) {
+      const path = prefix ? `${prefix}/${entry.name}` : entry.name
+      if (entry.kind === 'file') {
+        try {
+          out.push(withRelativePath(await entry.getFile(), path))
+        } catch {
+          skipped?.push(path)
+        }
+      } else {
+        await walk(entry, path, out, skipped)
+      }
+    }
+  } catch {
+    skipped?.push(prefix || directory.name)
   }
 }

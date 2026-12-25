@@ -143,4 +143,48 @@ describe('upload tab', () => {
       ['reef/scan.tif'],
     ])
   })
+
+  it('keeps readable files from a picked folder and names one that could not be read', async () => {
+    const ok = new File(['x'], 'scan.tif')
+    Object.assign(globalThis, {
+      showOpenFilePicker: () => Promise.resolve([]),
+      showDirectoryPicker: () => Promise.resolve({
+        kind: 'directory',
+        name: 'reef',
+        async *values() {
+          yield { kind: 'file', name: 'scan.tif', getFile: () => Promise.resolve(ok) }
+          yield { kind: 'file', name: 'locked.tif', getFile: () => Promise.reject(new DOMException('blocked', 'NotReadableError')) }
+        },
+      }),
+    })
+    const { root, added } = await render()
+    const folder = element(root, (node) => node.tag === 'button' && content(node).trim() === 'Folder')
+    await (folder.props.onClick as (event: unknown) => Promise<void>)({})
+    await flush()
+
+    expect(added.map((files) => files.map((file) => file.webkitRelativePath))).toEqual([['reef/scan.tif']])
+    expect(content(root)).toContain('Could not be read: reef/locked.tif.')
+  })
+
+  it('names unreadable files from a dropped folder instead of skipping them silently', async () => {
+    const broken = {
+      isFile: true,
+      isDirectory: false,
+      name: 'broken.tif',
+      file: (_resolve: unknown, reject: () => void) => reject(),
+    } as unknown as FileSystemEntry
+    const { root, added } = await render()
+    const zone = element(root, (node) => typeof node.props.onDrop === 'function')
+    await (zone.props.onDrop as (event: unknown) => Promise<void>)({
+      preventDefault: () => {},
+      dataTransfer: {
+        items: [{ kind: 'file', webkitGetAsEntry: () => folderEntry('reef', [broken, fileEntry('scan.tif')]) }],
+        files: [],
+      },
+    })
+    await flush()
+
+    expect(added.map((files) => files.map((file) => file.webkitRelativePath))).toEqual([['reef/scan.tif']])
+    expect(content(root)).toContain('Could not be read: reef/broken.tif.')
+  })
 })
