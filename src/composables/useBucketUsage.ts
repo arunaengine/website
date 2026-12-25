@@ -3,6 +3,7 @@
 import { ref, watch, type Ref } from 'vue'
 import { useAruna } from '@/composables/useAruna'
 import { lastUpload } from '@/composables/uploadQueueState'
+import { onPortalEvent, PORTAL_EVENT_DELAY_MS } from '@/composables/usePortalEvents'
 import type { BucketUsageResponse } from '@/lib/api'
 import { formatCount } from '@/lib/formatCount'
 import { formatBinary, spaced } from '@/lib/utils'
@@ -62,6 +63,8 @@ export function useBucketUsage(bucket: Ref<string>, nodeId: Ref<string | null>) 
     if (done?.bucket === bucket.value && done.nodeId === nodeId.value) void read()
   })
   watch(refreshRound, () => void read())
+  // So do a deletion, a restore, a move and a copy.
+  onPortalEvent('usage', () => void read(), { delay: PORTAL_EVENT_DELAY_MS })
   return usage
 }
 
@@ -107,11 +110,18 @@ export function useListedUsage() {
     pump()
   })
   // A bucket name holds no slash, so the last one ends the node part of the key.
-  watch(refreshRound, () => {
+  function rereadAll() {
     for (const key of listed.value.keys()) {
       const cut = key.lastIndexOf('/')
       reread(key.slice(cut + 1), key.slice(0, cut) || null)
     }
+    pump()
+  }
+  watch(refreshRound, rereadAll)
+  // A deletion or restore names its bucket; a move or copy names none.
+  onPortalEvent('usage', (_topics, detail) => {
+    if (typeof detail?.bucket !== 'string') return rereadAll()
+    reread(detail.bucket, typeof detail.nodeId === 'string' ? detail.nodeId : null)
     pump()
   })
 

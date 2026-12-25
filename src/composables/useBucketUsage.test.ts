@@ -1,4 +1,4 @@
-import { nextTick, ref } from 'vue'
+import { effectScope, nextTick, ref } from 'vue'
 import { describe, expect, it, vi } from 'vitest'
 import type { BucketUsageResponse } from '@/lib/api'
 
@@ -11,6 +11,7 @@ vi.mock('@/composables/useAruna', () => ({
 }))
 const { refreshUsage, usageParts, usageText, useBucketUsage } = await import('./useBucketUsage')
 const { lastUpload } = await import('./uploadQueueState')
+const { emitPortalEvent, PORTAL_EVENT_DELAY_MS } = await import('./usePortalEvents')
 const settle = async () => {
   for (let i = 0; i < 4; i++) await Promise.resolve()
 }
@@ -92,6 +93,29 @@ describe('bucket usage', () => {
     await settle()
     expect(read.value?.objects).toBe(9)
   })
+
+  it('reads the open bucket again after a usage event for it', async () => {
+    vi.useFakeTimers()
+    const scope = effectScope()
+    try {
+      asked.length = 0
+      const read = scope.run(() => useBucketUsage(ref('moved'), ref<string | null>(null)))!
+      asked[0].resolve(usage({ bucket: 'moved', objects: 5 }))
+      await settle()
+
+      emitPortalEvent(['objects', 'usage'], { bucket: 'moved', nodeId: null })
+      await vi.advanceTimersByTimeAsync(PORTAL_EVENT_DELAY_MS)
+      const hits = asked.filter((entry) => entry.bucket === 'moved')
+      expect(hits).toHaveLength(2)
+      expect(read.value?.objects).toBe(5)
+      hits[1].resolve(usage({ bucket: 'moved', objects: 2 }))
+      await settle()
+      expect(read.value?.objects).toBe(2)
+    } finally {
+      scope.stop()
+      vi.useRealTimers()
+    }
+  })
 })
 
 describe('listed bucket usage', () => {
@@ -151,5 +175,38 @@ describe('listed bucket usage', () => {
       await settle()
     }
     expect(listed.textOf('kept', 'n3')).toBe('7\u00a0files\u200350.2\u00a0MiB stored')
+  })
+
+  it('reads listed buckets again after a named or unnamed usage event', async () => {
+    vi.useFakeTimers()
+    const scope = effectScope()
+    try {
+      const { useListedUsage } = await import('./useBucketUsage')
+      for (const entry of asked.splice(0)) entry.resolve(usage({ bucket: entry.bucket }))
+      await settle()
+      const listed = scope.run(() => useListedUsage())!
+      listed.ensure([{ bucket: 'del', nodeId: 'n2' }])
+      asked.splice(0)[0].resolve(usage({ bucket: 'del', objects: 8 }))
+      await settle()
+
+      emitPortalEvent(['objects', 'usage'], { bucket: 'del', nodeId: 'n2' })
+      await vi.advanceTimersByTimeAsync(PORTAL_EVENT_DELAY_MS)
+      const named = asked.splice(0).find((entry) => entry.bucket === 'del')
+      expect(named).toBeTruthy()
+      named!.resolve(usage({ bucket: 'del', objects: 3 }))
+      await settle()
+      expect(listed.textOf('del', 'n2')).toBe('3\u00a0files\u200350.2\u00a0MiB stored')
+
+      emitPortalEvent(['objects', 'usage'])
+      await vi.advanceTimersByTimeAsync(PORTAL_EVENT_DELAY_MS)
+      while (asked.length) {
+        for (const entry of asked.splice(0)) entry.resolve(usage({ bucket: entry.bucket, objects: 1 }))
+        await settle()
+      }
+      expect(listed.textOf('del', 'n2')).toBe('1\u00a0file\u200350.2\u00a0MiB stored')
+    } finally {
+      scope.stop()
+      vi.useRealTimers()
+    }
   })
 })
