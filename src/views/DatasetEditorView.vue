@@ -117,8 +117,11 @@ const profileRulesLoading = ref(false)
 const profileRulesError = ref<string | null>(null)
 const submitError = ref<string | null>(null)
 const STALE_SAVE = 'Conflict. Nothing saved. Reload the latest version.'
+const SAVING_DRAFT = 'The draft is being saved. Try again once the save is done.'
+const UNCERTAIN_SAVE = 'A newer version exists, which may be your earlier save. Reload to check.'
 // Stays until a load gives the draft a new base; editing cannot repair it.
-const staleSave = ref(false)
+const staleSave = ref<'conflict' | 'uncertain' | null>(null)
+const saveUncertain = ref(false)
 const saveIssues = ref<WriteIssue[]>([])
 const submitting = ref(false)
 // The write itself runs: the draft is locked, so no edit lands after what was sent.
@@ -251,7 +254,8 @@ async function load() {
     loading.value = false
     loadError.value = null
     submitError.value = null
-    staleSave.value = false
+    staleSave.value = null
+    saveUncertain.value = false
     saveIssues.value = []
     markSettled()
     return
@@ -266,7 +270,8 @@ async function load() {
     ])
     if (generation !== loadGeneration || mode.value !== 'edit' || documentId.value !== id) return
     loadedRevision = revision ?? null
-    staleSave.value = false
+    staleSave.value = null
+    saveUncertain.value = false
     draft.value = {
       ...fromRoCrate(crate, {
         groupId: summary.group_id,
@@ -479,7 +484,8 @@ function entityRules(entityId: string, types?: string[]) {
 
 // The assistant's pick answers once the rules are loaded and seeded, so its next
 // read already sees the rows the profile asks for.
-async function applyForAssistant(id: string): Promise<AppliedProfile> {
+async function applyForAssistant(id: string): Promise<AppliedProfile | Failure> {
+  if (writing.value) return { error: SAVING_DRAFT }
   const before = new Set(Object.keys(rootEntity(draft.value)?.properties ?? {}))
   pickProfile(profileKey(profiles.value.find((candidate) => assistantId(candidate) === id)))
   const profile = selectedProfile.value
@@ -487,6 +493,7 @@ async function applyForAssistant(id: string): Promise<AppliedProfile> {
   let error: string | undefined
   if (profile.documentId && pendingSeed.value === profile.documentId) {
     await loadProfileRules(profile.documentId, true)
+    if (writing.value) return { error: SAVING_DRAFT }
     if (profileId.value !== profile.documentId) {
       return { profile_id: profileId.value, seeded_root_fields: [], rules: [], error: 'Another profile was declared while this one loaded.' }
     }
@@ -532,8 +539,11 @@ async function readForAssistant(reference?: string): Promise<ProfileDetails | Fa
 }
 
 // The same change the Location dialog makes; a stored dataset keeps its group and path.
+const CLOSED_EDITOR = 'The dataset editor was closed. Open the dataset again before editing.'
+let closed = false
 async function locateForAssistant(input: DatasetLocation): Promise<DatasetLocation | Failure> {
-  if (writing.value) return { error: 'The draft is being saved. Try again once the save is done.' }
+  if (closed) return { error: CLOSED_EDITOR }
+  if (writing.value) return { error: SAVING_DRAFT }
   const wantedGroup = input.group_id?.trim() ?? ''
   const wantedPath = input.path?.trim() ?? ''
   const moves = (wantedGroup && wantedGroup !== draft.value.groupId) || (wantedPath && wantedPath !== draft.value.path)
@@ -559,8 +569,9 @@ async function locateForAssistant(input: DatasetLocation): Promise<DatasetLocati
 }
 
 // An entity created while a profile is picked starts with the rows its shape asks for.
-function update(next: CrateDraft) {
-  if (writing.value) return
+function update(next: CrateDraft): Failure | undefined {
+  if (closed) return { error: CLOSED_EDITOR }
+  if (writing.value) return { error: SAVING_DRAFT }
   const profile = selectedProfile.value
   draft.value = profile ? defineTerms(seedNewEntities(draft.value, next, profile), profile, draft.value) : next
   if (!findEntity(next, selected.value)) selected.value = rootId(next)
@@ -635,6 +646,7 @@ function hasRules(rules: ProfileExpectation | null): boolean {
 }
 
 function pickProfile(id: string) {
+  if (writing.value) return
   preferredProfileInitialized.value = true
   // Findings belong to the profile that produced them, so the change drops them.
   preview.reset()
@@ -688,6 +700,7 @@ watch(() => selectedProfile.value?.documentId, (id) => {
 // Seeding runs at the pick, when a public profile still has no rules; the
 // first expectation that carries them seeds the form once more.
 function seedPending() {
+  if (writing.value) return
   const profile = selectedProfile.value
   if (!profile || profileId.value !== pendingSeed.value || !hasRules(expectation.value)) return
   pendingSeed.value = ''
@@ -800,6 +813,7 @@ onMounted(() => {
   if (typeof window !== 'undefined') window.addEventListener('beforeunload', warnUnload)
 })
 onUnmounted(() => {
+  closed = true
   if (typeof window !== 'undefined') window.removeEventListener('beforeunload', warnUnload)
 })
 
@@ -967,7 +981,8 @@ async function save(anyway = false) {
     if (base !== loadGeneration) return
     // A refused write states its own findings; only anything else needs a line.
     const stale = error instanceof ApiError && error.status === 412
-    if (stale) staleSave.value = true
+    if (stale) staleSave.value ??= saveUncertain.value ? 'uncertain' : 'conflict'
+    else if (sourceMode === 'edit' && !(error instanceof ApiError)) saveUncertain.value = true
     const refused = stale ? [] : rejectionIssues(error)
     saveIssues.value = refused
     submitError.value = refused.length || stale ? null : apiErrorMessage(error)
@@ -1131,7 +1146,7 @@ async function save(anyway = false) {
               <template #check>
                 <NodeCheckPanel v-bind="nodeCheck" @preview="preview.previewNow(crate)" @retry-profile="retryProfileRules" />
               </template>
-              <p v-if="staleSave || submitError" class="min-w-0 text-xs text-destructive">{{ staleSave ? STALE_SAVE : submitError }}</p>
+              <p v-if="staleSave || submitError" class="min-w-0 text-xs text-destructive">{{ staleSave === 'uncertain' ? UNCERTAIN_SAVE : staleSave ? STALE_SAVE : submitError }}</p>
               <!-- A missing field is counted at the left, and the node's verdict stands beside it. -->
               <p v-else-if="saveHint && !(saving || submitting)" class="min-w-0 text-xs text-muted-foreground">{{ saveHint }}</p>
               <Input v-if="mode === 'edit' && !readOnly" v-model="versionMessage" class="h-9 w-0 min-w-32 max-w-64 flex-1 max-sm:text-[13px]" placeholder="Version message" aria-label="Version message" />

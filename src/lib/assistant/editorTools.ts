@@ -74,7 +74,7 @@ export interface DatasetLocation {
 /** What the editor view lends the assistant; nothing reaches into the view. */
 export interface EditorBridge {
   draft: () => CrateDraft
-  update: (next: CrateDraft) => void
+  update: (next: CrateDraft) => Failure | void
   /** How often a load or an import put another draft in place of this one; edits do not count. */
   replaced: () => number
   /** What the system prompt says about the open draft. */
@@ -83,7 +83,7 @@ export interface EditorBridge {
   /** The profile rules on this entity; `types` describes one not created yet. */
   rules: (entityId: string, types?: string[]) => ProfilePropertyRule[]
   /** Resolves once the profile's rules are loaded and its rows are seeded. */
-  applyProfile: (profileId: string) => Promise<AppliedProfile>
+  applyProfile: (profileId: string) => Promise<AppliedProfile | Failure>
   /** Reads a profile by `id` or `document_id`; the declared one when none is named. */
   readProfile: (profileRef?: string) => Promise<ProfileDetails | Failure>
   /** Moves the draft; a stored dataset keeps its group and path. */
@@ -275,6 +275,14 @@ export function editorTools(bridge: EditorBridge, gate: ApprovalGate): ToolSet {
     return { ...entityJson(entity), fields: fieldsOf(entity, bridge.rules(entity.id)) }
   }
 
+  function commit(next: CrateDraft): Failure | null {
+    const before = bridge.draft()
+    const result = bridge.update(next)
+    if (isFailure(result)) return result
+    if (bridge.draft() === before && next !== before) return { error: 'The editor did not take the change.' }
+    return null
+  }
+
   return {
     read_entity: tool({
       description: 'Reads one entity of the open draft. Required before editing it.',
@@ -299,7 +307,8 @@ export function editorTools(bridge: EditorBridge, gate: ApprovalGate): ToolSet {
         if (!guard(entity)) return { error: STALE_READ }
         const next = applyEdit(draft, input)
         if (isFailure(next)) return next
-        bridge.update(next)
+        const failure = commit(next)
+        if (failure) return failure
         const updated = findEntity(next, input.id)
         if (updated) remember(updated)
         return updated ? entityAnswer(updated) : NO_ENTITY(input.id)
@@ -346,7 +355,8 @@ export function editorTools(bridge: EditorBridge, gate: ApprovalGate): ToolSet {
         })
         const draft = input.types.length > 1 ? setTypes(added.draft, added.entity.id, input.types) : added.draft
         const entity = findEntity(draft, added.entity.id) ?? added.entity
-        bridge.update(draft)
+        const failure = commit(draft)
+        if (failure) return failure
         remember(entity)
         return entityAnswer(entity)
       },
@@ -360,7 +370,8 @@ export function editorTools(bridge: EditorBridge, gate: ApprovalGate): ToolSet {
         if (!findEntity(draft, input.id)) return NO_ENTITY(input.id)
         if (findEntity(draft, input.new_id)) return { error: `${quoted(input.new_id)} is already taken.` }
         const next = renameEntity(draft, input.id, input.new_id)
-        bridge.update(next)
+        const failure = commit(next)
+        if (failure) return failure
         seen.delete(input.id)
         const renamed = findEntity(next, input.new_id)
         if (renamed) remember(renamed)
@@ -385,7 +396,8 @@ export function editorTools(bridge: EditorBridge, gate: ApprovalGate): ToolSet {
           return { error: `${quoted(id)} was not deleted: the draft was replaced or no longer has it.` }
         }
         const result = removeEntity(now, id)
-        bridge.update(result.draft)
+        const failure = commit(result.draft)
+        if (failure) return failure
         seen.delete(id)
         return { deleted: id, references_removed: result.removed }
       },
@@ -510,7 +522,8 @@ export function editorTools(bridge: EditorBridge, gate: ApprovalGate): ToolSet {
               ...(record.familyName ? { familyName: rows(record.familyName) ?? [] } : {}),
             },
           })
-          bridge.update(created.draft)
+          const failure = commit(created.draft)
+          if (failure) return failure
           remember(created.entity)
           return entityJson(created.entity)
         } catch (cause) {
@@ -533,7 +546,8 @@ export function editorTools(bridge: EditorBridge, gate: ApprovalGate): ToolSet {
               ...(record.url ? { url: rows(record.url) ?? [] } : {}),
             },
           })
-          bridge.update(created.draft)
+          const failure = commit(created.draft)
+          if (failure) return failure
           remember(created.entity)
           return entityJson(created.entity)
         } catch (cause) {

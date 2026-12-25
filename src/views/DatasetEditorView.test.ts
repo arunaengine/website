@@ -1000,7 +1000,7 @@ describe('DatasetEditorView', () => {
       const mounted = await mountApp(DatasetEditorView)
       const bridge = provideEditorBridge.mock.lastCall![0] as EditorTools.EditorBridge
       const own = bridge.profiles().find((profile) => profile.name === 'Own genomics')!
-      const applied = await bridge.applyProfile(own.id)
+      const applied = await bridge.applyProfile(own.id) as EditorTools.AppliedProfile
       expect(applied).toMatchObject({ document_id: 'doc-b', name: 'Own genomics' })
       const read = await bridge.readProfile(bridge.summary().profileId) as EditorTools.ProfileDetails
       expect(read).toMatchObject({ document_id: 'doc-b' })
@@ -1444,6 +1444,27 @@ describe('DatasetEditorView', () => {
     await click(button(mounted.root, 'Seed dataset'))
     await flush()
     expect(content(mounted.root)).toContain('Nothing saved.')
+    mounted.app.unmount()
+  })
+
+  it('does not claim nothing was saved when 412 follows a lost save answer', async () => {
+    route.name = 'dataset-edit'
+    route.params = { id: 'dataset-1' }
+    crateRevision = '01JABCDEFGHJKMNPQRSTVWXYZ0'
+    replaceMetadataRoCrate
+      .mockRejectedValueOnce(new TypeError('Failed to fetch'))
+      .mockRejectedValueOnce(new Api.ApiError(412, 'Precondition failed', 'Precondition failed', { error: 'Precondition failed' }))
+    const mounted = await mountApp(DatasetEditorView)
+    await flush()
+
+    await click(button(mounted.root, 'Save changes'))
+    await flush()
+    await click(button(mounted.root, 'Save changes'))
+    await flush()
+
+    const text = content(mounted.root)
+    expect(text).toContain('may be your earlier save')
+    expect(text).not.toContain('Nothing saved')
     mounted.app.unmount()
   })
 
@@ -2061,13 +2082,37 @@ describe('DatasetEditorView', () => {
       expect(answered).toBe(false)
 
       rules.resolve()
-      const result = await applied
+      const result = await applied as EditorTools.AppliedProfile
       const root = Editor.rootEntity(bridge.draft())
 
       expect(result).toMatchObject({ profile_id: 'genomics', document_id: 'doc-genomics', name: 'Genomics' })
       expect(result.seeded_root_fields).toContain('identifier')
       expect(result.rules.map((field) => field.property)).toContain('identifier')
       expect(Object.keys(root?.properties ?? {})).toContain('identifier')
+      mounted.app.unmount()
+    })
+
+    it('refuses a profile pick while the dataset is being saved', async () => {
+      profiles.value = [profileFixture('genomics', 'Genomics', ['identifier'])]
+      const pending = deferred<unknown>()
+      replaceMetadataRoCrate.mockReturnValueOnce(pending.promise)
+      route.name = 'dataset-edit'
+      route.params = { id: 'dataset-1' }
+      const mounted = await mountApp(DatasetEditorView)
+      await flush()
+      const bridge = lentBridge()
+      const before = bridge.draft()
+
+      await click(button(mounted.root, 'Save changes'))
+      await flush()
+      expect(replaceMetadataRoCrate).toHaveBeenCalledTimes(1)
+      expect(await bridge.applyProfile('genomics'))
+        .toEqual({ error: 'The draft is being saved. Try again once the save is done.' })
+      expect(bridge.draft()).toBe(before)
+      expect(bridge.summary().profileId).toBe('')
+
+      pending.resolve({ document_id: 'dataset-1' })
+      await flush()
       mounted.app.unmount()
     })
 

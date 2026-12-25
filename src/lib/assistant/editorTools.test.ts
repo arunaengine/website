@@ -40,7 +40,7 @@ function choice(id: string, name: string, assignable = true, documentId = ''): P
   return { id, document_id: documentId, name, assignable }
 }
 
-function harness(approve = true, guards = true, profiles = [choice('p-1', 'Workshop study profile', true, DOC_ID)]) {
+function harness(approve = true, guards = true, profiles = [choice('p-1', 'Workshop study profile', true, DOC_ID)], update?: EditorBridge['update']) {
   let draft = seedDraft()
   let expectation: ProfileExpectation | null = null
   const applyProfile = vi.fn(async (id: string): Promise<AppliedProfile> => ({ profile_id: id, seeded_root_fields: [], rules: [] }))
@@ -61,9 +61,7 @@ function harness(approve = true, guards = true, profiles = [choice('p-1', 'Works
   const ask = vi.fn(async () => approve)
   const bridge: EditorBridge = {
     draft: () => draft,
-    update: (next) => {
-      draft = next
-    },
+    update: update ?? ((next) => { draft = next }),
     replaced: () => 0,
     summary: () => ({
       profileId: 'p-1',
@@ -180,6 +178,20 @@ describe('edit_entity read-before-edit guard', () => {
     const output = await runTool(scene.tools.edit_entity, { id: '#alice', delete: ['name'] })
 
     expect(output).not.toHaveProperty('name')
+  })
+
+  it('reports an error when the editor does not take a change', async () => {
+    const silent = harness(true, true, undefined, () => {})
+    await runTool(silent.tools.read_entity, { id: '#alice' })
+    expect(await runTool(silent.tools.edit_entity, { id: '#alice', set: { name: 'Bob' } }))
+      .toEqual({ error: 'The editor did not take the change.' })
+
+    const saving = harness(true, true, undefined, () => ({ error: 'The draft is being saved.' }))
+    await runTool(saving.tools.read_entity, { id: '#alice' })
+    expect(await runTool(saving.tools.edit_entity, { id: '#alice', set: { name: 'Bob' } }))
+      .toEqual({ error: 'The draft is being saved.' })
+    expect(await runTool(saving.tools.create_entity, { types: ['Organization'], id: '#org', properties: { name: 'Lab' } }))
+      .toEqual({ error: 'The draft is being saved.' })
   })
 })
 
