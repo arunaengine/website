@@ -1,6 +1,7 @@
 import * as VueRuntime from 'vue'
 import { defineComponent, h, ref } from 'vue'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import * as PagedList from '@/composables/usePagedList'
 import * as PortalEvents from '@/composables/usePortalEvents'
 import { click, compileClientComponent, content, element, flush, moduleDefault, mountApp, nodes, type HostNode } from '@/test/clientRender'
 import { ApiError, apiErrorMessage } from '@/lib/api/client'
@@ -51,13 +52,14 @@ const SecretsPanel = compileClientComponent(new URL('./SecretsPanel.vue', import
   '@/components/ui/DropdownMenuTrigger.vue': moduleDefault(Empty),
   '@/components/ui/EmptyState.vue': moduleDefault(defineComponent({ props: { title: String }, setup: (props, { slots }) => () => h('div', { 'data-empty': '' }, [props.title, slots.default?.()]) })),
   '@/components/ui/Input.vue': moduleDefault(InputStub),
-  '@/components/ui/ListPager.vue': moduleDefault(defineComponent({ props: { total: Number }, setup: (props) => () => h('nav', { 'data-pager': props.total }) })),
+  '@/components/ui/ListPager.vue': moduleDefault(defineComponent({ props: { total: Number }, emits: ['update:page'], setup: (props, { emit }) => () => h('nav', { 'data-pager': props.total }, [h('button', { 'data-page-2': '', onClick: () => emit('update:page', 2) }, 'Page 2')]) })),
   '@/components/ui/Notice.vue': moduleDefault(Passthrough),
   '@/components/ui/SectionHeading.vue': moduleDefault(defineComponent({ props: { title: String }, setup: (props, { slots }) => () => h('header', [props.title, slots.actions?.()]) })),
   '@/components/settings/SectionBar.vue': moduleDefault(defineComponent({ props: { count: String }, setup: (props, { slots }) => () => h('header', { 'data-count': props.count }, [slots.default?.(), slots.actions?.()]) })),
   '@/components/ui/Spinner.vue': moduleDefault(defineComponent({ props: { label: String }, setup: (props) => () => h('i', props.label) })),
   './SecretDialog.vue': moduleDefault(DialogStub),
   '@/composables/aruna/state': { nodeClientReady: async () => CLIENT, sessionEpoch },
+  '@/composables/usePagedList': PagedList,
   '@/composables/usePortalEvents': PortalEvents,
   '@/lib/api/client': { ApiError, apiErrorMessage },
   '@/lib/api/secrets': { deleteSecret, listSecrets, readUserSecretValue },
@@ -283,6 +285,24 @@ describe('the secrets panel', () => {
     expect(deleteSecret).toHaveBeenCalledWith('user', 'alpha', 'R-alpha', CLIENT, '')
     expect(heard).toEqual([{ scope: 'user', groupId: '' }])
     stop()
+    mounted.app.unmount()
+  })
+
+  it('returns to page one after deleting the only secret on page two', async () => {
+    const eleven = Array.from({ length: 11 }, (_, index) => secret(`key-${String(index).padStart(2, '0')}`))
+    listSecrets.mockResolvedValueOnce(eleven).mockResolvedValue(eleven.slice(0, 10))
+    deleteSecret.mockResolvedValueOnce(undefined)
+    const mounted = await mountApp(SecretsPanel, { props: { scope: 'user', canWrite: true } })
+    await settle()
+
+    await click(marked(mounted.root, 'data-page-2'))
+    expect(nodes(mounted.root).filter((node) => node.props['data-secret'] !== undefined)).toHaveLength(1)
+
+    await click(marked(row(mounted.root, 'key-10'), 'data-delete'))
+    await click(element(marked(mounted.root, 'data-confirm'), (node) => node.tag === 'button'))
+    await settle()
+
+    expect(nodes(mounted.root).filter((node) => node.props['data-secret'] !== undefined)).toHaveLength(10)
     mounted.app.unmount()
   })
 })

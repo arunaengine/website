@@ -1,6 +1,7 @@
 import * as VueRuntime from 'vue'
 import { defineComponent, h, reactive, ref, shallowRef } from 'vue'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import * as PagedList from '@/composables/usePagedList'
 import { button, click, compileClientComponent, content, element, flush, moduleDefault, mountApp, nodes, typeValue, type HostNode } from '@/test/clientRender'
 import * as Listing from '@/lib/automations/listing'
 import * as Rights from '@/lib/automations/rights'
@@ -62,7 +63,7 @@ const view = compileClientComponent(new URL('./WorkflowEventsView.vue', import.m
   '@/components/ui/ErrorPanel.vue': moduleDefault(Empty),
   '@/components/ui/FilterChips.vue': moduleDefault(Chips),
   '@/components/ui/Input.vue': moduleDefault(InputStub),
-  '@/components/ui/ListPager.vue': moduleDefault(Empty),
+  '@/components/ui/ListPager.vue': moduleDefault(defineComponent({ props: { total: Number }, emits: ['update:page'], setup: (props, { emit }) => () => h('nav', { 'data-pager': props.total }, [h('button', { 'data-page-2': '', onClick: () => emit('update:page', 2) }, 'Page 2')]) })),
   '@/components/ui/ListShell.vue': moduleDefault(Shell),
   '@/components/ui/Notice.vue': moduleDefault(Plain('aside')),
   '@/components/ui/SearchableSelect.vue': moduleDefault(Empty),
@@ -75,6 +76,7 @@ const view = compileClientComponent(new URL('./WorkflowEventsView.vue', import.m
   '@/components/compute/starts/names': { useStartNames: () => ({ names: { person: (id: string) => (id === 'u1' ? 'Lena' : null) }, want: vi.fn() }) },
   '@/components/compute/starts/MiddleText.vue': moduleDefault(defineComponent({ props: { text: String }, setup: (props) => () => h('span', props.text) })),
   '@/composables/aruna/effectiveFeatures': { featureAnswer: () => null },
+  '@/composables/usePagedList': PagedList,
   '@/composables/useNow': { useNow: () => ref(NOW) },
   '@/lib/automations/listing': Listing,
   '@/lib/automations/refusals': { featureText: () => '' },
@@ -166,5 +168,24 @@ describe('the events of a workflow', () => {
     const gone = await mountApp(view)
     expect(content(gone.root)).toContain('Workflow unavailable')
     gone.app.unmount()
+  })
+
+  it('returns to page one after starting the only kept event on page two', async () => {
+    events.runs.value = []
+    events.kept.value = Array.from({ length: 11 }, (_, index) => kept(`E${index}`, `raw/f${index}.fq`, `2026-12-01T09:${String(index).padStart(2, '0')}:00Z`))
+    events.start.mockImplementationOnce(async (ids: string[]) => {
+      events.kept.value = events.kept.value.filter((entry) => !ids.includes(String(entry.event_id)))
+      return { ok: true, text: 'One run started.', started: [{ firing_id: 'R99' }], skipped: [] }
+    })
+    const mounted = await mountApp(view)
+    await flush()
+    await click(element(mounted.root, (node) => node.props['data-chip'] === 'kept'))
+    await click(element(mounted.root, (node) => node.props['data-page-2'] !== undefined))
+    expect(rowKinds(mounted.root)).toHaveLength(1)
+    check(element(mounted.root, (node) => node.tag === 'input' && node.props['aria-label'] === 'Choose this kept event'))
+    await flush()
+    await click(element(mounted.root, (node) => node.props['data-start-kept'] !== undefined))
+    expect(rowKinds(mounted.root)).toHaveLength(10)
+    mounted.app.unmount()
   })
 })

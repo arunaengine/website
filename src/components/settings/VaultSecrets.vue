@@ -21,6 +21,7 @@ import IconTile from '@/components/ui/IconTile.vue'
 import Input from '@/components/ui/Input.vue'
 import ListPager from '@/components/ui/ListPager.vue'
 import Notice from '@/components/ui/Notice.vue'
+import { usePagedList } from '@/composables/usePagedList'
 import { useUserVault } from '@/composables/useUserVault'
 import type { VaultSecretEntry } from '@/lib/vault/crypto'
 import { errorMessage, formatDateTime, relativeTime } from '@/lib/utils'
@@ -33,9 +34,7 @@ const capacity = computed(() => `${kib(payloadBytes.value)} / ${kib(maxPayloadBy
 const nearlyFull = computed(() => payloadBytes.value > maxPayloadBytes * 0.9)
 
 const sorted = computed(() => [...secrets.value].sort((a, b) => a.name.localeCompare(b.name)))
-const page = ref(1)
-const pageSize = ref(10)
-const shown = computed(() => sorted.value.slice((page.value - 1) * pageSize.value, page.value * pageSize.value))
+const { page, pageSize, shown } = usePagedList(sorted)
 
 const visible = ref<string | null>(null)
 let timer: ReturnType<typeof setTimeout> | undefined

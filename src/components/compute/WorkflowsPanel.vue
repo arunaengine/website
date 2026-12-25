@@ -24,6 +24,7 @@ import { useGroupCatalog } from '@/components/compute/starts/catalog'
 import { useHostedWorkflows, type HostedChange } from '@/components/compute/starts/hosted'
 import { useStartNames } from '@/components/compute/starts/names'
 import { useHostNodes } from '@/components/compute/starts/nodes'
+import { usePagedList } from '@/composables/usePagedList'
 import { useRealmNodes } from '@/composables/useRealmNodes'
 import { isDesktop } from '@/lib/desktop'
 import { useAruna } from '@/composables/useAruna'
@@ -116,10 +117,8 @@ function clearFilters() {
   language.value = ''
   setChip('')
 }
-const page = ref(1)
-const pageSize = ref(10)
+const { page, pageSize, shown: shownRows } = usePagedList(filtered)
 watch([chip, text, language, groupId, scope], () => (page.value = 1))
-const shownRows = computed<ListRow[]>(() => filtered.value.slice((page.value - 1) * pageSize.value, page.value * pageSize.value))
 const groupState = computed<'loading' | 'error' | 'empty' | 'ready'>(() => {
   if (!groupId.value) return 'empty'
   if (whole.error.value) return 'error'

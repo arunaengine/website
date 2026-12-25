@@ -1,6 +1,7 @@
 import * as VueRuntime from 'vue'
 import { defineComponent, h, ref } from 'vue'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import * as PagedList from '@/composables/usePagedList'
 import { click, compileClientComponent, content, element, flush, moduleDefault, mountApp, nodes, type HostNode } from '@/test/clientRender'
 import type { VaultSecretEntry } from '@/lib/vault/crypto'
 import * as Utils from '@/lib/utils'
@@ -45,8 +46,9 @@ const VaultSecrets = compileClientComponent(new URL('./VaultSecrets.vue', import
   '@/components/ui/DropdownMenuTrigger.vue': moduleDefault(Empty),
   '@/components/ui/EmptyState.vue': moduleDefault(defineComponent({ props: { title: String }, setup: (props) => () => h('p', props.title) })),
   '@/components/ui/Input.vue': moduleDefault(InputStub),
-  '@/components/ui/ListPager.vue': moduleDefault(defineComponent({ props: { total: Number }, setup: (props) => () => h('nav', { 'data-pager': props.total }) })),
+  '@/components/ui/ListPager.vue': moduleDefault(defineComponent({ props: { total: Number }, emits: ['update:page'], setup: (props, { emit }) => () => h('nav', { 'data-pager': props.total }, [h('button', { 'data-page-2': '', onClick: () => emit('update:page', 2) }, 'Page 2')]) })),
   '@/components/ui/Notice.vue': moduleDefault(Passthrough),
+  '@/composables/usePagedList': PagedList,
   '@/composables/useUserVault': { useUserVault: () => ({ state, secrets, payloadBytes, maxPayloadBytes: 64 * 1024, upsertSecret, deleteSecret }) },
   '@/lib/utils': Utils,
 })
@@ -128,5 +130,18 @@ describe('private vault secrets', () => {
     expect(deleteSecret).not.toHaveBeenCalled()
     await click(marked(root, 'data-confirm'))
     expect(deleteSecret).toHaveBeenCalledWith('s2')
+  })
+
+  it('returns to page one after deleting the only secret on page two', async () => {
+    secrets.value = Array.from({ length: 11 }, (_, index) => entry(`s-${index}`, `Secret ${String(index).padStart(2, '0')}`, 'val'))
+    deleteSecret.mockImplementationOnce(async (id: string) => {
+      secrets.value = secrets.value.filter((item) => item.id !== id)
+    })
+    const { root } = await mountApp(VaultSecrets)
+    await click(marked(root, 'data-page-2'))
+    expect(nodes(root).filter((node) => node.props['data-private'] !== undefined)).toHaveLength(1)
+    await click(element(row(root, 'Secret 10'), (node) => node.tag === 'button' && content(node) === 'Delete'))
+    await click(marked(root, 'data-confirm'))
+    expect(nodes(root).filter((node) => node.props['data-private'] !== undefined)).toHaveLength(10)
   })
 })

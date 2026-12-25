@@ -23,6 +23,7 @@ import SectionHeading from '@/components/ui/SectionHeading.vue'
 import Spinner from '@/components/ui/Spinner.vue'
 import SecretDialog from './SecretDialog.vue'
 import { nodeClientReady, sessionEpoch } from '@/composables/aruna/state'
+import { usePagedList } from '@/composables/usePagedList'
 import { emitPortalEvent, onPortalEvent } from '@/composables/usePortalEvents'
 import { ApiError, apiErrorMessage } from '@/lib/api/client'
 import { deleteSecret, listSecrets, readUserSecretValue, type SecretScope, type SecretView } from '@/lib/api/secrets'
@@ -61,8 +62,6 @@ const rows = ref<SecretView[]>([])
 const state = ref<'loading' | 'ready' | 'error' | 'refused' | 'absent'>('loading')
 const error = ref('')
 const search = ref('')
-const page = ref(1)
-const pageSize = ref(10)
 
 let generation = 0
 async function load() {
@@ -96,9 +95,9 @@ const filtered = computed(() => {
   if (!needle) return rows.value
   return rows.value.filter((row) => row.name.includes(needle) || row.description.toLowerCase().includes(needle) || row.kind.includes(needle))
 })
+const { page, pageSize, shown } = usePagedList(filtered)
 watch(search, () => (page.value = 1))
 const searchable = computed(() => rows.value.length > 10 || Boolean(search.value))
-const shown = computed(() => filtered.value.slice((page.value - 1) * pageSize.value, page.value * pageSize.value))
 
 // ── Read-back ────────────────────────────────────────────────────────────────
 

@@ -1,6 +1,7 @@
 import * as VueRuntime from 'vue'
 import { computed, defineComponent, h, ref } from 'vue'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import * as PagedList from '@/composables/usePagedList'
 import * as PortalEvents from '@/composables/usePortalEvents'
 import * as Listing from '@/lib/automations/listing'
 import * as Refusals from '@/lib/automations/refusals'
@@ -72,7 +73,7 @@ const WorkflowsPanel = compileClientComponent(new URL('./WorkflowsPanel.vue', im
   '@/components/ui/FilterChips.vue': moduleDefault(FilterChips),
   '@/components/ui/FilterFold.vue': moduleDefault(defineComponent((_, { slots }) => () => slots.default?.())),
   '@/components/ui/Input.vue': moduleDefault(Empty),
-  '@/components/ui/ListPager.vue': moduleDefault(Empty),
+  '@/components/ui/ListPager.vue': moduleDefault(defineComponent({ props: { total: Number }, emits: ['update:page'], setup: (props, { emit }) => () => h('nav', { 'data-pager': props.total }, [h('button', { 'data-page-2': '', onClick: () => emit('update:page', 2) }, 'Page 2')]) })),
   '@/components/ui/ListShell.vue': moduleDefault(ShellStub),
   '@/components/ui/DropdownMenu.vue': moduleDefault(Plain),
   '@/components/ui/DropdownMenuContent.vue': moduleDefault(Plain),
@@ -101,6 +102,7 @@ const WorkflowsPanel = compileClientComponent(new URL('./WorkflowsPanel.vue', im
   '@/components/compute/starts/names': { useStartNames: () => ({ names: { applet: (id: string) => (id === 'A1' ? 'Leaf image upload' : null) }, want: vi.fn() }) },
   '@/composables/aruna/effectiveFeatures': { featureAnswer: () => ({ features: features.value }), loadFeatures: vi.fn() },
   '@/composables/useGroupSelection': { activeGroupId: ref('g1') },
+  '@/composables/usePagedList': PagedList,
   '@/composables/usePortalEvents': PortalEvents,
   '@/composables/useWorkflowCatalog': {
     useWorkflowGroups: () => ({ groups: ref([{ group_id: 'g1', display_name: 'Plant genomics' }]), canWrite: () => true }),
@@ -356,6 +358,26 @@ describe('the Workflows list', () => {
 
     expect(change).toHaveBeenCalledWith(expect.objectContaining({ automation_id: 'Nightly' }), 'pause')
     expect(content(mounted.root)).toContain('Nightly is paused.')
+    mounted.app.unmount()
+  })
+
+  it('returns to page one after deleting the only workflow on page two', async () => {
+    hostedItems.value = []
+    wholeItems.value = Array.from({ length: 11 }, (_, index) => ({
+      workflow_id: `W${index}`, group_id: 'g1', name: `Flow ${String(index).padStart(2, '0')}`, language: 'snakemake',
+    }))
+    askNodes.mockResolvedValue({ items: [], failed: [] })
+    wholeCatalog.remove.mockImplementationOnce(async (target: { workflow_id: string }) => {
+      wholeItems.value = wholeItems.value.filter((item) => item.workflow_id !== target.workflow_id)
+    })
+    const mounted = await mountApp(WorkflowsPanel)
+    await flush()
+    await click(element(mounted.root, (node) => node.props['data-page-2'] !== undefined))
+    expect(rows(mounted.root)).toHaveLength(1)
+    await click(element(mounted.root, (node) => node.tag === 'span' && content(node).trim() === 'Delete'))
+    await click(element(element(mounted.root, (node) => node.props['data-confirm'] === 'Delete Flow 10'), (node) => node.tag === 'button'))
+    await flush()
+    expect(rows(mounted.root)).toHaveLength(10)
     mounted.app.unmount()
   })
 })

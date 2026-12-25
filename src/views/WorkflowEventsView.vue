@@ -23,6 +23,7 @@ import { useHostedWorkflows } from '@/components/compute/starts/hosted'
 import { useStartNames } from '@/components/compute/starts/names'
 import { featureAnswer } from '@/composables/aruna/effectiveFeatures'
 import { useNow } from '@/composables/useNow'
+import { usePagedList } from '@/composables/usePagedList'
 import type { TriggerEvent, TriggerKind } from '@/lib/api/automations'
 import { hasEvents, keptReason } from '@/lib/automations/listing'
 import { featureText } from '@/lib/automations/refusals'
@@ -93,10 +94,8 @@ const found = (row: Row) => {
 }
 const chips = computed(() => OUTCOMES.map((entry) => ({ value: entry.value, label: entry.label, count: rows.value.filter((row) => found(row) && (!entry.value || row.outcome === entry.value)).length })))
 const filtered = computed(() => rows.value.filter((row) => found(row) && (!outcome.value || row.outcome === outcome.value)))
-const page = ref(1)
-const pageSize = ref(10)
+const { page, pageSize, shown } = usePagedList(filtered)
 watch([outcome, text, since], () => (page.value = 1))
-const shown = computed(() => filtered.value.slice((page.value - 1) * pageSize.value, page.value * pageSize.value))
 
 // Only kept events the filters show can be chosen, so Start never acts on rows nobody sees.
 const picked = ref<string[]>([])
@@ -124,6 +123,7 @@ async function resume() {
 watch(automationId, () => {
   said.value = null
   picked.value = []
+  page.value = 1
 })
 // Run again of a start an event made opens the launch page while the node keeps that event.
 function againOf(runId: string | null) {
