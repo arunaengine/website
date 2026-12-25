@@ -28,11 +28,12 @@ vi.mock('@/composables/useAruna', () => ({
 
 // The runtime config, the discovery cache and the opener are module singletons,
 // so every case builds a graph of its own.
-async function load(desktop: boolean, idToken: string | null = 'id-token') {
+async function load(desktop: boolean, idToken: string | null = 'id-token', bridged = false) {
   vi.resetModules()
   vi.clearAllMocks()
   const assign = vi.fn()
   const session = new Map<string, string>(idToken ? [['aruna.oidc.idToken', idToken]] : [])
+  if (bridged) session.set('aruna.oidc.bridged', '1')
   vi.stubGlobal('window', {
     location: { origin: 'http://127.0.0.1:47713', assign },
     sessionStorage: {
@@ -112,6 +113,16 @@ describe('signing out', () => {
     expect(assign).toHaveBeenCalledWith(expect.stringContaining('https://idp.test/logout'))
     expect(assign).toHaveBeenCalledWith(expect.not.stringContaining('id_token_hint'))
     expect(refresh).not.toHaveBeenCalled()
+  })
+
+  it('ends no login at the provider after one through another provider in this tab', async () => {
+    const { auth, assign } = await load(false, null, true)
+    authToken.value = jwt({ sub: 'USER@REALM', iat: 1, exp: 2, session_kind: 'portal' })
+
+    await auth.useAuth().signOut()
+
+    expect(assign).not.toHaveBeenCalled()
+    expect(refresh).toHaveBeenCalled()
   })
 
   it('does not redirect a non-portal session without an id token to the provider', async () => {

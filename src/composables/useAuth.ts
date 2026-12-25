@@ -25,6 +25,8 @@ const STATE_KEY = 'aruna.oidc.state'
 const REDIRECT_KEY = 'aruna.oidc.redirect'
 const ONBOARDING_KEY = 'aruna.oidc.onboardingSecret'
 const ID_TOKEN_KEY = 'aruna.oidc.idToken'
+// Set when this tab signed in without a login at the realm's provider, so a sign-out ends none there.
+const BRIDGED_KEY = 'aruna.oidc.bridged'
 const LINK_KEY = 'aruna.oidc.link'
 const UPSTREAM_KEY = 'aruna.oidc.upstream'
 
@@ -351,6 +353,8 @@ export async function adoptSession(token: string, idToken?: string): Promise<voi
     throw err
   }
   if (idToken) window.sessionStorage.setItem(ID_TOKEN_KEY, idToken)
+  if (idToken) window.sessionStorage.removeItem(BRIDGED_KEY)
+  else window.sessionStorage.setItem(BRIDGED_KEY, '1')
 }
 
 /**
@@ -502,12 +506,15 @@ async function signOut() {
   announceSignOut(token)
   const idToken = window.sessionStorage.getItem(ID_TOKEN_KEY)
   window.sessionStorage.removeItem(ID_TOKEN_KEY)
+  const bridged = window.sessionStorage.getItem(BRIDGED_KEY) !== null
+  window.sessionStorage.removeItem(BRIDGED_KEY)
   lastAttempt = null
   stage.value = 'idle'
   stageError.value = null
   claimOutcome.value = null
   claimConsumed.value = false
-  if (idToken || tokenClaims(token)?.session_kind === 'portal') {
+  // Another tab may hold the id token; the provider ends the login without it too.
+  if (idToken || (!bridged && tokenClaims(token)?.session_kind === 'portal')) {
     try {
       const { clientId, discoveryUrl } = await resolveProvider()
       const discovery = await discover(discoveryUrl)
