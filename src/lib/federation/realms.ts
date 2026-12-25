@@ -81,8 +81,8 @@ export function rememberRealm(realm: VerifiedRealm, options: { save?: boolean } 
 export function setRealmSaved(realmId: string, saved: boolean) {
   const base = currentStore()
   const current = base[realmId]
-  if (!current || current.saved === saved) return
-  writeStore({ ...base, [realmId]: { ...current, saved } })
+  if (!current || current.saved === saved) store.value = base
+  else writeStore({ ...base, [realmId]: { ...current, saved } })
 }
 
 /** Reloads the store, for another tab's change or a test. */

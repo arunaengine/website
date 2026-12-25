@@ -71,6 +71,14 @@ describe('remembered realms', () => {
     reloadRealms()
     expect(savedRealms.value.map((entry) => entry.name)).toEqual(['Alpha', 'Beta', 'Gamma'])
   })
+
+  it('shows a realm as removed that another tab has removed already', async () => {
+    const realm = await verifyDescriptor((await signedRealm({ name: 'Alpha' })).signed)
+    rememberRealm(realm, { save: true })
+    window.localStorage.setItem('aruna.federation.realms', JSON.stringify({ [realm.realmId]: { ...realm, saved: false } }))
+    setRealmSaved(realm.realmId, false)
+    expect(savedRealms.value).toEqual([])
+  })
 })
 
 describe('listRegistry', () => {
