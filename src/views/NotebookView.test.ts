@@ -15,7 +15,7 @@ async function render(roles = 'user') {
   const addCell = vi.fn((kind: CellKind = 'code', index?: number) => { const cell = { ...newCell(kind), id: 'new-cell' }; cells.value.splice(index ?? cells.value.length, 0, cell); return cell })
   const addAttachment = vi.fn()
   const setSource = vi.fn((id: string, source: string) => { const cell = cells.value.find((entry) => entry.id === id); if (cell) cell.source = source })
-  let bridge: NotebookBridge | null = null
+  let bridge = null as NotebookBridge | null
   const notebook = {
     cells, activeCellId, moveCell, addCell, addAttachment, setSource,
     cellById: (id: string) => cells.value.find((cell) => cell.id === id),
