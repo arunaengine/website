@@ -417,3 +417,33 @@ describe('another bucket', () => {
     scope.stop()
   })
 })
+
+describe('large folders', () => {
+  it('matches upload progress in linear time and lets a removed file be added again', async () => {
+    const { basket, scope } = mountBasket()
+    const count = 2000
+    const files = Array.from({ length: count }, (_, index) => new File(['x'], `reads-${index}.fastq`))
+    expect(basket.addUploads(files)).toBe(count)
+    const removed = basket.rows.value[0]!
+    basket.removeRow(removed.id)
+    expect(basket.addUploads([files[0]!])).toBe(1)
+
+    await basket.submit()
+    let idReads = 0
+    queue.items.value = queue.items.value.map((item) => {
+      const value = item.id
+      return Object.defineProperty({ ...item, progress: 50 }, 'id', {
+        enumerable: true,
+        get: () => {
+          idReads++
+          return value
+        },
+      })
+    })
+    await nextTick()
+
+    expect(idReads).toBeLessThan(count * 10)
+    expect(basket.rows.value.every((row) => row.progress === 50)).toBe(true)
+    scope.stop()
+  })
+})

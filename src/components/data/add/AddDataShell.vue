@@ -12,9 +12,11 @@ import Badge from '@/components/ui/Badge.vue'
 import Notice from '@/components/ui/Notice.vue'
 import Spinner from '@/components/ui/Spinner.vue'
 import Progress from '@/components/ui/Progress.vue'
+import ListPager from '@/components/ui/ListPager.vue'
 import { useAruna } from '@/composables/useAruna'
 import { useRealmNodes } from '@/composables/useRealmNodes'
 import { useBuilderBasket, type BuilderRow } from '@/composables/useBuilderBasket'
+import { usePagedList } from '@/composables/usePagedList'
 import { UPLOAD_FINISHING_MESSAGE } from '@/composables/useUploadQueue'
 import { assessQuota, quotaCountedBytes, type QuotaAssessment } from '@/lib/quota'
 import { formatBytes } from '@/lib/utils'
@@ -46,6 +48,7 @@ const { getGroupUsage } = useAruna()
 const { writesDisabled } = useConnectivity()
 const { displayName, localNodeId } = useRealmNodes()
 const basket = props.basket
+const basketPage = usePagedList(basket.rows)
 
 // A ready/blocked row whose target key is already listed would overwrite it.
 function rowOverwrites(row: BuilderRow): boolean {
@@ -165,7 +168,7 @@ function rowEditable(row: BuilderRow): boolean {
             </tr>
           </thead>
           <tbody>
-            <tr v-for="row in basket.rows.value" :key="row.id" class="border-t border-border-subtle align-top">
+            <tr v-for="row in basketPage.shown.value" :key="row.id" class="border-t border-border-subtle align-top">
               <td class="px-3 py-2">
                 <div class="flex items-center gap-2">
                   <span class="text-xs font-normal text-muted-foreground">{{ kindLabel[row.sourceKind] }}</span>
@@ -237,6 +240,13 @@ function rowEditable(row: BuilderRow): boolean {
             </tr>
           </tbody>
         </table>
+        <ListPager
+          v-if="basketPage.paged.value"
+          v-model:page="basketPage.page.value"
+          v-model:page-size="basketPage.pageSize.value"
+          :total="basketPage.total.value"
+          class="border-t border-border-subtle"
+        />
       </section>
 
       <!-- Advisory quota precheck (same rules as the old toolbar upload). -->

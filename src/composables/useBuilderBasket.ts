@@ -130,9 +130,10 @@ export function useBuilderBasket(ctx: {
     return kind === 'upload' ? `upload|${source}|${size ?? ''}|${modified ?? ''}` : JSON.stringify([kind, source, ...from])
   }
 
-  const seen = computed(
-    () => new Set(rows.value.map((row) => dedupeKey(row.sourceKind, row.source, row.size, files.get(row.id)?.lastModified, row.groupId, row.connectorId))),
-  )
+  const seen = new Set<string>()
+  function rowKey(row: BuilderRow): string {
+    return dedupeKey(row.sourceKind, row.source, row.size, files.get(row.id)?.lastModified, row.groupId, row.connectorId)
+  }
 
   // Files of one target would hide each other, so a later one waits until its key changes or the
   // other row is gone. A folder row names no file, so it takes no target.
@@ -162,11 +163,13 @@ export function useBuilderBasket(ctx: {
   }
 
   function addStaging(kind: 'internal' | 'connector', seeds: StagingSeed[]): number {
-    let added = 0
+    const batch: BuilderRow[] = []
     for (const seed of seeds) {
-      if (seen.value.has(dedupeKey(kind, seed.source, null, undefined, seed.groupId, seed.connectorId))) continue
+      const key = dedupeKey(kind, seed.source, null, undefined, seed.groupId, seed.connectorId)
+      if (seen.has(key)) continue
+      seen.add(key)
       const blocked = Boolean(seed.blockedReason) || !seed.connectorId
-      rows.value.push({
+      batch.push({
         id: ++counter,
         sourceKind: kind,
         source: seed.source,
@@ -186,10 +189,10 @@ export function useBuilderBasket(ctx: {
         uploadId: null,
         ...(seed.isPrefix ? { isPrefix: true } : {}),
       })
-      added++
     }
+    if (batch.length) rows.value = rows.value.concat(batch)
     blockSameTargets()
-    return added
+    return batch.length
   }
 
   // A picked folder's files carry webkitRelativePath; keep the folder
@@ -200,10 +203,12 @@ export function useBuilderBasket(ctx: {
   }
 
   function addUploads(list: File[]): number {
-    let added = 0
+    const batch: BuilderRow[] = []
     for (const file of list) {
       const source = uploadSource(file)
-      if (seen.value.has(dedupeKey('upload', source, file.size, file.lastModified))) continue
+      const key = dedupeKey('upload', source, file.size, file.lastModified)
+      if (seen.has(key)) continue
+      seen.add(key)
       const row: BuilderRow = {
         id: ++counter,
         sourceKind: 'upload',
@@ -224,11 +229,11 @@ export function useBuilderBasket(ctx: {
         uploadId: null,
       }
       files.set(row.id, file)
-      rows.value.push(row)
-      added++
+      batch.push(row)
     }
+    if (batch.length) rows.value = rows.value.concat(batch)
     blockSameTargets()
-    return added
+    return batch.length
   }
 
   function editKey(id: number, value: string) {
@@ -242,13 +247,19 @@ export function useBuilderBasket(ctx: {
   function removeRow(id: number) {
     const row = rows.value.find((entry) => entry.id === id)
     if (row?.state === 'submitting' && row.sourceKind !== 'upload') removedImports.push(row)
+    if (row) seen.delete(rowKey(row))
     files.delete(id)
     rows.value = rows.value.filter((entry) => entry.id !== id)
     blockSameTargets()
   }
 
   function clearDone() {
-    for (const row of rows.value) if (row.state === 'done') files.delete(row.id)
+    for (const row of rows.value) {
+      if (row.state === 'done') {
+        seen.delete(rowKey(row))
+        files.delete(row.id)
+      }
+    }
     rows.value = rows.value.filter((entry) => entry.state !== 'done')
     blockSameTargets()
   }
@@ -502,7 +513,13 @@ export function useBuilderBasket(ctx: {
   // that is not running or done, so nothing added for one bucket goes into another.
   watch([ctx.bucket, () => ctx.nodeId?.value ?? null, ctx.groupId], () => {
     const kept = rows.value.filter((row) => row.state === 'submitting' || row.state === 'done')
-    for (const row of rows.value) if (!kept.includes(row)) files.delete(row.id)
+    const keptSet = new Set(kept)
+    for (const row of rows.value) {
+      if (!keptSet.has(row)) {
+        seen.delete(rowKey(row))
+        files.delete(row.id)
+      }
+    }
     rows.value = kept
   })
 
@@ -525,9 +542,10 @@ export function useBuilderBasket(ctx: {
   watch(
     uploads.items,
     (items) => {
+      const byId = new Map(items.map((entry) => [entry.id, entry]))
       for (const row of rows.value) {
         if (row.uploadId == null) continue
-        const item = items.find((entry) => entry.id === row.uploadId)
+        const item = byId.get(row.uploadId)
         if (!item) continue
         row.progress = item.progress
         row.finishing = item.state === 'uploading' && item.finishing === true

@@ -3,7 +3,9 @@ import Badge from '@/components/ui/Badge.vue'
 import Button from '@/components/ui/Button.vue'
 import Progress from '@/components/ui/Progress.vue'
 import Spinner from '@/components/ui/Spinner.vue'
+import ListPager from '@/components/ui/ListPager.vue'
 import { UPLOAD_FINISHING_MESSAGE, useUploadQueue, type UploadQueueItem } from '@/composables/useUploadQueue'
+import { usePagedList } from '@/composables/usePagedList'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { AlertTriangle, ChevronDown, ChevronUp, UploadCloud, X } from '@lucide/vue'
@@ -19,6 +21,7 @@ import { STATE_WORDS, stateWord } from '@/lib/terms'
 const queue = useUploadQueue()
 
 const collapsed = ref(false)
+const transferPage = usePagedList(queue.items)
 
 const activeCount = computed(
   () => queue.items.value.filter((item) => item.state === 'queued' || item.state === 'uploading').length,
@@ -100,7 +103,7 @@ function transferLabel(item: UploadQueueItem): string {
 
     <ul v-if="!collapsed" class="scrollbar-thin max-h-64 overflow-y-auto">
       <li
-        v-for="item in queue.items.value"
+        v-for="item in transferPage.shown.value"
         :key="item.id"
         class="space-y-1 border-b border-border-subtle px-3 py-2 last:border-b-0"
       >
@@ -173,5 +176,13 @@ function transferLabel(item: UploadQueueItem): string {
         </div>
       </li>
     </ul>
+    <ListPager
+      v-if="!collapsed && transferPage.paged.value"
+      v-model:page="transferPage.page.value"
+      v-model:page-size="transferPage.pageSize.value"
+      :total="transferPage.total.value"
+      compact
+      class="border-t border-border-subtle px-3"
+    />
   </div>
 </template>
