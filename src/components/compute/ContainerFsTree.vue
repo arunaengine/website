@@ -359,6 +359,7 @@ defineExpose({ newOutputFile })
 // ── Output destination, edited in place ──────────────────────────────────────
 const destEditing = ref<number | null>(null)
 const destDraft = ref({ bucket: '', key: '' })
+const destMenuOpen = ref(false)
 function outMarkerOf(row: Row): Marker | null {
   return row.markers.find((marker) => marker.kind === 'out' && marker.index !== undefined) ?? null
 }
@@ -371,9 +372,11 @@ function startDest(index: number) {
   const entry = props.outputs[index]
   if (props.disabled || !entry) return
   destDraft.value = { bucket: entry.bucket, key: entry.key }
+  destMenuOpen.value = false
   destEditing.value = index
 }
 function commitDest() {
+  destMenuOpen.value = false
   const index = destEditing.value
   destEditing.value = null
   if (index === null) return
@@ -483,7 +486,7 @@ const MARKER_VARIANT: Record<MarkerKind, 'secondary' | 'sky' | 'warn' | 'outline
             <span
               v-if="destEditing === outMarkerOf(row)!.index"
               class="flex min-w-0 flex-1 items-center gap-1"
-              @focusout="(e: FocusEvent) => { if (!(e.currentTarget as HTMLElement).contains(e.relatedTarget as Node)) commitDest() }"
+              @focusout="(e: FocusEvent) => { if (!destMenuOpen && !(e.currentTarget as HTMLElement).contains(e.relatedTarget as Node)) commitDest() }"
             >
               <span class="shrink-0 text-xs text-muted-foreground">s3://</span>
               <Select
@@ -492,6 +495,7 @@ const MARKER_VARIANT: Record<MarkerKind, 'secondary' | 'sky' | 'warn' | 'outline
                 :options="bucketOptions"
                 class="h-6 w-28 shrink-0 text-xs"
                 aria-label="Destination bucket"
+                @update:open="(open: boolean) => (destMenuOpen = open)"
               />
               <Input
                 v-else

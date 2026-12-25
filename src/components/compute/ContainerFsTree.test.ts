@@ -37,6 +37,12 @@ const MenuItemStub = defineComponent({
   emits: ['select'],
   setup: (_, { emit, slots }) => () => h('button', { onClick: () => emit('select') }, slots.default?.()),
 })
+const SelectStub = defineComponent({
+  props: { modelValue: String, options: Array, ariaLabel: String },
+  emits: ['update:modelValue', 'update:open'],
+  setup: (props, { emit }) => () =>
+    h('button', { type: 'button', 'aria-label': props.ariaLabel, onClick: () => emit('update:open', true) }, props.modelValue),
+})
 
 const ContainerFsTree = compileClientComponent(new URL('./ContainerFsTree.vue', import.meta.url), {
   vue: VueRuntime,
@@ -45,7 +51,7 @@ const ContainerFsTree = compileClientComponent(new URL('./ContainerFsTree.vue', 
   '@/components/ui/Notice.vue': moduleDefault(PassThrough),
   '@/components/ui/Button.vue': moduleDefault(ButtonStub),
   '@/components/ui/Input.vue': moduleDefault(InputStub),
-  '@/components/ui/Select.vue': moduleDefault(EmptyStub),
+  '@/components/ui/Select.vue': moduleDefault(SelectStub),
   '@/components/ui/DropdownMenu.vue': moduleDefault(PassThrough),
   '@/components/ui/DropdownMenuContent.vue': moduleDefault(PassThrough),
   '@/components/ui/DropdownMenuItem.vue': moduleDefault(MenuItemStub),
@@ -149,6 +155,28 @@ describe('container filesystem tree', () => {
     await click(element(mounted.root, (node) => node.props['aria-label'] === 'Done'))
 
     expect(mounted.events).toEqual([['update-output-destination', [0, 'results', 'runs/other.txt']]])
+    mounted.app.unmount()
+  })
+
+  it('keeps the destination editor open when opening the teleported bucket menu moves focus outside', async () => {
+    const mounted = await mount({
+      bucketOptions: [
+        { value: 'results', label: 'results' },
+        { value: 'archive', label: 'archive' },
+      ],
+    })
+
+    await click(menuItem(mounted.root, 'Change destination'))
+    const editor = element(mounted.root, (node) => node.tag === 'span' && typeof node.props.onFocusout === 'function')
+    await click(element(mounted.root, (node) => node.tag === 'button' && node.props['aria-label'] === 'Destination bucket'))
+    ;(editor.props.onFocusout as (e: { currentTarget: { contains: () => boolean }; relatedTarget: object }) => void)({
+      currentTarget: { contains: () => false },
+      relatedTarget: {},
+    })
+    await flush()
+
+    expect(mounted.events).toEqual([])
+    expect(input(mounted.root, 'aria-label', 'Destination key')).toBeTruthy()
     mounted.app.unmount()
   })
 

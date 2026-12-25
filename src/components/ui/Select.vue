@@ -40,7 +40,7 @@ const props = defineProps<
     raised?: boolean
   }
 >()
-const emits = defineEmits<{ (e: 'update:modelValue', v: string): void }>()
+const emits = defineEmits<{ (e: 'update:modelValue', v: string): void; (e: 'update:open', v: boolean): void }>()
 const forwarded = useForwardPropsEmits(props, emits)
 // radix-vue refuses an empty item value, so callers that offer '' as "nothing
 // selected" get a private stand-in that is translated back on every update.
