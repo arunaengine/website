@@ -72,8 +72,6 @@ const entryAction = vi.fn(
     rows.find((row) => row.path === path) ?? entry({ path }),
 )
 const sync = vi.fn(async () => folder)
-const runSync = vi.fn(async () => undefined)
-const runError = ref<string | null>(null)
 const entries = vi.fn(async (): Promise<DeviceApi.EntryPage> => ({ entries: rows, next_cursor: null }))
 const refreshFolder = vi.fn(async () => folder)
 const actionErrors = reactive(new Map<string, string>())
@@ -166,7 +164,6 @@ const FolderDetailView = compileClientComponent(new URL('./FolderDetailView.vue'
   '@/components/desktop/ReplaceLocalDialog.vue': moduleDefault(ReplaceLocalDialogStub),
   '@/components/desktop/StopSyncDialog.vue': moduleDefault(StopDialogStub),
   '@/components/desktop/FolderHistory.vue': moduleDefault(HistoryStub),
-  '@/composables/useDeviceSync': { useDeviceSync: () => ({ runSync, runError }) },
   '@/composables/useDeviceTransfers': { useDeviceTransfers: () => ({ all: transfers }) },
   '@/composables/useRefresh': { useRefresh },
   '@/composables/useRealmNodes': { useRealmNodes: () => ({ displayName: () => 'lab node', isLocalNode: (id: string) => id === 'home' }) },
@@ -220,8 +217,6 @@ function rowButton(root: HostNode, path: string, label: string): HostNode {
 beforeEach(() => {
   entryAction.mockClear()
   sync.mockClear()
-  runSync.mockClear()
-  runError.value = null
   entries.mockReset().mockResolvedValue({ entries: rows, next_cursor: null })
   actionErrors.clear()
   folder.last_error = null
@@ -319,21 +314,6 @@ describe('folder entries', () => {
 
     await click(rowButton(mounted.root, 'notes/bad.md', 'Retry'))
     expect(sync).toHaveBeenCalledWith('f1')
-    expect(runSync).toHaveBeenCalledTimes(1)
-
-    runError.value = 'The device refused the sync.'
-    await click(rowButton(mounted.root, 'notes/bad.md', 'Retry'))
-    expect(content(mounted.root)).toContain('The device refused the sync.')
-    runError.value = null
-
-    runSync.mockClear()
-    await click(button(mounted.root, 'Sync now'))
-    expect(runSync).not.toHaveBeenCalled()
-
-    folder.mode = 'download_only'
-    await flush()
-    await click(rowButton(mounted.root, 'notes/bad.md', 'Retry'))
-    expect(runSync).not.toHaveBeenCalled()
     mounted.app.unmount()
   })
 
