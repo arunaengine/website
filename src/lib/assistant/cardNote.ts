@@ -107,7 +107,7 @@ function facts(view: RenderView): string {
     case 'code':
       return `${q(view.language)} code ${q(view.title)}`
     case 'diff':
-      return `comparison ${q(view.title)} of ${q(view.beforeLabel)} and ${q(view.afterLabel)}`
+      return `comparison ${q(view.title)} of ${q(view.beforeLabel)} and ${q(view.afterLabel)}${view.truncated ? ' (first part only)' : ''}`
     case 'question':
       return `question ${q(view.title)}${view.answer ? ` answered ${q(view.answer)}` : ''}`
     case 'actions':

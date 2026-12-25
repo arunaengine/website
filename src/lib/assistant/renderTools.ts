@@ -682,9 +682,13 @@ export function renderTools(host: RenderHost): ToolSet {
         after_label: STRING,
       }, ['title', 'before', 'after']),
       execute: (input, { toolCallId }) => {
-        const before = firstLines(input.before, MAX_DIFF_LINES)
-        const after = firstLines(input.after, MAX_DIFF_LINES)
+        const rawBefore = typeof input.before === 'string' ? input.before : ''
+        const rawAfter = typeof input.after === 'string' ? input.after : ''
+        const before = firstLines(rawBefore, MAX_DIFF_LINES)
+        const after = firstLines(rawAfter, MAX_DIFF_LINES)
         if (!before && !after) return { error: 'A comparison needs a before and an after text.' }
+        const truncated = before !== rawBefore || after !== rawAfter
+        const changed = rawBefore !== rawAfter
         const view: RenderView = {
           kind: 'diff',
           title: input.title,
@@ -692,9 +696,10 @@ export function renderTools(host: RenderHost): ToolSet {
           after,
           beforeLabel: text(input.before_label) || 'Before',
           afterLabel: text(input.after_label) || 'After',
+          ...(truncated ? { truncated: true } : {}),
         }
         host.keep(toolCallId, view)
-        return { shown: true, card: cardNote(view), changed: before !== after }
+        return { shown: true, card: cardNote(view), changed, truncated }
       },
     }),
 

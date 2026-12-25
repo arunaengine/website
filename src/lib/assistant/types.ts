@@ -124,6 +124,8 @@ export interface DiffView {
   after: string
   beforeLabel: string
   afterLabel: string
+  /** True when either text was shortened before comparing. */
+  truncated?: boolean
 }
 
 /** One stored object the assistant shows instead of listing its facts as prose. */

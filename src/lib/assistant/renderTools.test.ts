@@ -618,7 +618,7 @@ describe('show_diff', () => {
       after_label: 'Version 2',
     }, 'call-6')
 
-    expect(output).toEqual({ shown: true, card: expect.any(String), changed: true })
+    expect(output).toEqual({ shown: true, card: expect.any(String), changed: true, truncated: false })
     expect(kept).toEqual([['call-6', {
       kind: 'diff',
       title: 'Config change',
@@ -635,6 +635,18 @@ describe('show_diff', () => {
     await runTool(tools.show_diff, { title: 'x', before, after: 'line 0' })
 
     expect((kept[0][1] as { before: string }).before.split('\n')).toHaveLength(300)
+  })
+
+  it('reports a difference past the compared lines and marks the cut', async () => {
+    const { tools, kept } = harness()
+    const base = Array.from({ length: 400 }, (_, index) => `line ${index}`)
+    const after = [...base]
+    after[349] = 'line 349 changed'
+
+    const output = await runTool(tools.show_diff, { title: 'Long file', before: base.join('\n'), after: after.join('\n') })
+
+    expect(output).toMatchObject({ shown: true, changed: true, truncated: true })
+    expect(kept[0][1]).toMatchObject({ kind: 'diff', truncated: true })
   })
 
   it('refuses a comparison with nothing on either side', async () => {
