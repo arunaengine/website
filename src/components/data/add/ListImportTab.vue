@@ -78,7 +78,9 @@ async function read() {
     } else if (from.value === 'bucket') {
       if (!listBucket.value || !listKey.value) return
       const url = await s3.downloadUrl(listBucket.value, listKey.value)
-      blob = await (await fetch(url, { headers: { Range: 'bytes=0-262143' } })).blob()
+      const response = await fetch(url, { headers: { Range: 'bytes=0-262143' } })
+      if (!response.ok && response.status !== 206) throw new Error(`The list answered ${response.status}.`)
+      blob = await response.blob()
       name = listKey.value
     } else {
       if (!/^https?:\/\//.test(link.value)) return

@@ -2,7 +2,7 @@ import { defineComponent, h, ref } from 'vue'
 import * as VueRuntime from 'vue'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import * as TableImport from '@/lib/tableImport'
-import { button, click, compileClientComponent, content, element, flush, mountApp, moduleDefault, type HostNode } from '@/test/clientRender'
+import { button, click, compileClientComponent, content, element, flush, mountApp, moduleDefault, nodes, type HostNode } from '@/test/clientRender'
 
 const createStagingJob = vi.fn(async () => ({ job_id: 'j1', created: true }))
 const upload = vi.fn()
@@ -22,7 +22,10 @@ const component = compileClientComponent(new URL('./ListImportTab.vue', import.m
   '@/components/ui/OptionToggle.vue': moduleDefault(defineComponent({
     props: { modelValue: String },
     emits: ['update:modelValue'],
-    setup: (_, { emit }) => () => h('div', [h('button', { onClick: () => emit('update:modelValue', 'upload') }, 'Upload source')]),
+    setup: (_, { emit }) => () => h('div', [
+      h('button', { onClick: () => emit('update:modelValue', 'bucket') }, 'Bucket source'),
+      h('button', { onClick: () => emit('update:modelValue', 'upload') }, 'Upload source'),
+    ]),
   })),
   '@/composables/useAruna': { useAruna: () => ({ createStagingJob }) },
   '@/composables/useS3': { useS3: () => ({ downloadUrl: async () => 'https://s3.test/list', uploadObject: upload }) },
@@ -180,5 +183,18 @@ describe('import from a list', () => {
     const sent = (createStagingJob.mock.calls.at(-1) as unknown as [{ table: { format: { delimiter: string; header: unknown }; rows: { kind: string; exact: string[] } } }])[0]
     expect(sent.table.format).toMatchObject({ delimiter: '\t', header: { columns: ['ftp_path', 'taxid'] } })
     expect(sent.table.rows).toMatchObject({ kind: 'folder', exact: ['taxid'] })
+  })
+
+  it('shows an error instead of XML columns when a bucket list returns 404', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('<Error><Code>NoSuchKey</Code></Error>', { status: 404 })))
+    const { root } = await mountApp(component, { props: { bucket: 'samples', source } })
+    await click(button(root, 'Bucket source'))
+    await change(labelled(root, 'Key of the list'), 'lists/missing.csv')
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    await flush()
+
+    expect(content(root)).toContain('The list answered 404.')
+    expect(content(root)).not.toContain('NoSuchKey')
+    expect(nodes(root).some((node) => node.tag === 'table')).toBe(false)
   })
 })
