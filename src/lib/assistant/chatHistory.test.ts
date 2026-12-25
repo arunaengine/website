@@ -94,6 +94,31 @@ describe('assistant chat history', () => {
     expect(restored.chats[0]?.history).toEqual([{ role: 'user', content: 'Which datasets are public?' }])
   })
 
+  it('keeps long message text up to 100,000 characters and marks text cut past that', () => {
+    const store = createAssistantChatStore(scope('user-a'), backing)
+    const chat = newAssistantChat('Long output', 10)
+    const kept = 'a'.repeat(9_000)
+    const huge = 'b'.repeat(120_000)
+    store.save({
+      activeChatId: chat.id,
+      chats: [{
+        ...chat,
+        messages: [
+          { id: 'm1', role: 'assistant', text: kept, calls: [], at: 1 },
+          { id: 'm2', role: 'assistant', text: huge, calls: [], at: 2 },
+        ],
+      }],
+    })
+
+    const first = createAssistantChatStore(scope('user-a'), backing).load().chats[0]?.messages ?? []
+    expect(first[0]?.text).toBe(kept)
+    expect(first[1]?.text).toContain('[cut, 120,000 characters]')
+    expect(first[1]?.text.length).toBeLessThanOrEqual(100_000)
+
+    store.save({ activeChatId: chat.id, chats: [{ ...chat, messages: first }] })
+    expect(createAssistantChatStore(scope('user-a'), backing).load().chats[0]?.messages[1]?.text).toBe(first[1]?.text)
+  })
+
   it('bounds the number of chats and serialized storage', () => {
     const chatState = Array.from({ length: MAX_ASSISTANT_CHATS + 8 }, (_, index) => {
       const chat = newAssistantChat(`Chat ${index}`, index)

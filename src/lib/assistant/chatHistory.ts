@@ -14,6 +14,7 @@ const MAX_TITLE_LENGTH = 80
 /** The name of the thing a call changes, or what it does with it. */
 const MAX_NAME_LENGTH = 200
 const MAX_TEXT_LENGTH = 8_000
+const MAX_MESSAGE_TEXT = 100_000
 /** Web pages kept per answer; a search rarely cites more. */
 const MAX_SOURCES = 50
 /** Room kept beside the largest single chat for the other keys of its scope. */
@@ -156,6 +157,12 @@ function normalizeCall(value: unknown): ToolCallView | null {
   return call
 }
 
+function cutText(value: string, limit: number): string {
+  if (value.length <= limit) return value
+  const note = ` [cut, ${value.length.toLocaleString('en-US')} characters]`
+  return `${value.slice(0, Math.max(0, limit - note.length))}${note}`
+}
+
 // `fallback` dates a message stored before messages carried their own time.
 export function normalizeMessage(value: unknown, fallback: number): ChatMessage | null {
   if (!record(value) || (value.role !== 'user' && value.role !== 'assistant')) return null
@@ -167,7 +174,7 @@ export function normalizeMessage(value: unknown, fallback: number): ChatMessage 
   const message: ChatMessage = {
     id,
     role: value.role,
-    text: typeof value.text === 'string' ? value.text.slice(0, MAX_TEXT_LENGTH) : '',
+    text: typeof value.text === 'string' ? cutText(value.text, MAX_MESSAGE_TEXT) : '',
     calls,
     at: numberValue(value.at, fallback),
   }
