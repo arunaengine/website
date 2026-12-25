@@ -16,7 +16,7 @@ afterAll(() => {
 
 function group(groupId = 'group-1') {
   return { group_id: groupId, realm_id: 'realm', roles: [{
-    name: 'admin', assigned_users: ['user'], permissions: { [`/realm/g/${groupId}/admin/**`]: 'write' },
+    name: 'admin', assigned_users: ['user'], permissions: { [`/realm/g/${groupId}/**`]: 'write' },
   }] }
 }
 

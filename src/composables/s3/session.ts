@@ -586,7 +586,8 @@ export function canWritePrefix(bucket: string, prefix: string, nodeId?: string |
   const session = sessionForNode(nodeId)
   if (!session) return false
   const path = permissionPath(session, bucket, prefix.replace(/\/$/, ''))
-  if (!path || !roleWrites(session, path)) return false
+  // Writes below the bucket or folder check object_permission_path, so match below path/.
+  if (!path || !roleWrites(session, `${path}/`)) return false
   if (!session.restrictions.length) return true
   return session.restrictions.some((restriction) => {
     if (restriction.permission.toLowerCase() !== 'write') return false
@@ -614,7 +615,7 @@ export function canDeletePrefix(bucket: string, prefix: string, nodeId?: string 
   if (!session) return false
   const normalizedPrefix = prefix.replace(/\/$/, '')
   const path = permissionPath(session, bucket, normalizedPrefix)
-  if (!path || !roleWrites(session, path)) return false
+  if (!path || !roleWrites(session, `${path}/`)) return false
   if (!session.restrictions.length) return true
   const coversTree = session.restrictions.some((restriction) => {
     if (restriction.permission.toLowerCase() !== 'write' || !restriction.pattern.endsWith('/**')) {

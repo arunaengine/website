@@ -25,7 +25,7 @@ const ROOT = '/realm-1/g/g-1/data/node-1'
 const ADMIN: ApiRole = {
   role_id: 'r-admin',
   name: 'admin',
-  permissions: { '/realm-1/g/g-1/admin/**': 'write' },
+  permissions: { '/realm-1/g/g-1/**': 'write' },
   assigned_users: ['user-1'],
 }
 

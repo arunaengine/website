@@ -572,6 +572,28 @@ describe('session restrictions', () => {
       userInfo.value = writer
     }
   })
+
+  it('hides write and delete on a bucket blocked by a DENY role', async () => {
+    await s3.activateContext(null, 'group-a')
+    const writer = userInfo.value
+    userInfo.value = {
+      groups: [{
+        group_id: 'group-a',
+        roles: [
+          { role_id: 'user', name: 'user', permissions: { '/realm-a/g/group-a/data/**': 'Write' } },
+          { role_id: 'block', name: 'block', permissions: { '/realm-a/g/group-a/data/node-a/bucket-a/**': 'Deny' } },
+        ],
+      }],
+    }
+    try {
+      expect(s3.canWrite('bucket-a', 'object.txt', null)).toBe(false)
+      expect(s3.canWritePrefix('bucket-a', '', null)).toBe(false)
+      expect(s3.canDeletePrefix('bucket-a', '', null)).toBe(false)
+      expect(s3.canWritePrefix('bucket-b', '', null)).toBe(true)
+    } finally {
+      userInfo.value = writer
+    }
+  })
 })
 
 describe('ordinary operation errors', () => {

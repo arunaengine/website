@@ -1,18 +1,7 @@
-// Mirrors the backend permission gates for a group. Public roles apply to every
-// principal, so they count too.
+// Mirrors the backend permission gates for a group: only direct roles grant
+// WRITE or apply DENY (public roles only ever grant READ on the node).
 import type { ApiRole, GroupDetailResponse, GroupMember } from '@/lib/api'
-import { literalPath, permissionRegex } from '@/lib/permissionGlob'
-
-function grantsWrite(role: ApiRole, target: string): boolean {
-  return Object.entries(role.permissions).some(([rule, value]) => {
-    if (value.toLowerCase() !== 'write') return false
-    const key = literalPath(rule)
-    if (key === target) return true
-    if (!key.endsWith('/**')) return false
-    const base = key.slice(0, -3)
-    return target === base || target.startsWith(`${base}/`)
-  })
-}
+import { permissionRegex } from '@/lib/permissionGlob'
 
 /**
  * The account an approved workflow or applet runs under: a member whose id is the id of its only
@@ -32,12 +21,13 @@ export function hasGroupWrite(
   target: string,
   userId: string,
 ): boolean {
-  return detail.roles.some((role) => (role.public || role.assigned_users?.includes(userId)) && grantsWrite(role, target))
+  const own = detail.roles.filter((role) => role.assigned_users?.includes(userId))
+  return ownRolesAllowWrite(own, target)
 }
 
 /** WRITE on `target` through the caller's own roles, as /access/users/me lists them. */
 export function ownRolesWrite(roles: readonly ApiRole[], target: string): boolean {
-  return roles.some((role) => grantsWrite(role, target))
+  return ownRolesAllowWrite(roles, target)
 }
 
 export { permissionRegex }
@@ -57,8 +47,8 @@ export function ownRolesAllowWrite(roles: readonly ApiRole[], target: string): b
   return rules.some(([pattern, value]) => value === 'write' && matches(pattern, target, false))
 }
 
-/** The gate group storage, routing and request policies share (ensure_group_admin). */
+/** The gate of renaming, roles, secrets and deletion (ensure_group_admin); `admin/**` does not reach it. */
 export function isGroupAdmin(detail: GroupDetailResponse | null, userId: string): boolean {
   if (!detail) return false
-  return hasGroupWrite(detail, `/${detail.realm_id}/g/${detail.group_id}/admin/**`, userId)
+  return hasGroupWrite(detail, `/${detail.realm_id}/g/${detail.group_id}/admin`, userId)
 }

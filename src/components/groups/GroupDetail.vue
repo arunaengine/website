@@ -58,7 +58,7 @@ import { crateTypeOf } from '@/lib/crateType'
 import { useJoinRequests } from '@/composables/useJoinRequests'
 import { useRefresh } from '@/composables/useRefresh'
 import { usePortalFeatures } from '@/composables/usePortalFeatures'
-import { hasGroupWrite, isRunAccount, isRunRole } from '@/lib/groupAdmin'
+import { hasGroupWrite, isGroupAdmin, isRunAccount, isRunRole } from '@/lib/groupAdmin'
 import { writesInGroup } from '@/composables/useWorkflowCatalog'
 import { assessQuota, quotaCountedBytes, referencedBytes, storedLogicalBytes, QUOTA_STATE_BADGES } from '@/lib/quota'
 import { featureEnabled } from '@/lib/config'
@@ -223,13 +223,13 @@ async function loadHistory() {
 const isMember = computed(() =>
   Boolean(group.value?.roles.some((role) => role.assigned_users?.includes(currentUser.value?.id ?? ''))),
 )
-const canManage = computed(() =>
-  Boolean(
-    group.value?.roles.some(
-      (role) => role.name === 'admin' && role.assigned_users?.includes(currentUser.value?.id ?? ''),
-    ),
-  ),
-)
+// The rights below the group's admin path, as the node asks for them; the name of a role says nothing.
+const canAdminGroup = computed(() => isGroupAdmin(group.value, currentUser.value?.id ?? ''))
+const canManage = canAdminGroup
+const adminBelow = (path: string) =>
+  Boolean(group.value && hasGroupWrite(group.value, `/${group.value.realm_id}/g/${group.value.group_id}/admin/${path}`, currentUser.value?.id ?? ''))
+const canAdminStorage = computed(() => adminBelow('**'))
+const canAdminPolicies = computed(() => adminBelow('config'))
 const mayJoin = computed(() => !isMember.value && joinRequestsEnabled.value && Boolean(currentUser.value))
 // A member whose roles grant no WRITE only reads; the header names those roles as Members does.
 const readRoles = computed(() => {
@@ -278,18 +278,10 @@ const canWriteMeta = computed(() => {
   return hasGroupWrite(detail, `/${detail.realm_id}/g/${detail.group_id}/meta/**`, currentUser.value?.id ?? '')
 })
 
-// Group admin (api ensure_group_admin), the gate storage, routing and request
-// policies share, not the write rights objects need.
-const canAdminGroup = computed(() => {
-  const detail = group.value
-  if (!detail) return false
-  return hasGroupWrite(detail, `/${detail.realm_id}/g/${detail.group_id}/admin/**`, currentUser.value?.id ?? '')
-})
-const canAdminStorage = canAdminGroup
 
 // Reading a group's policies already needs admin/config, so the tab tracks
 // group admin rather than membership.
-const policiesTabVisible = computed(() => featureEnabled('policies') && canAdminGroup.value)
+const policiesTabVisible = computed(() => featureEnabled('policies') && canAdminPolicies.value)
 
 const { shown } = usePortalFeatures()
 // Hidden features lose their tab trigger and sections; a deep link still opens them.
@@ -906,7 +898,7 @@ async function leave() {
 
         <TabsContent v-if="policiesTabVisible" value="policies" class="mt-0">
           <div class="space-y-8">
-            <PoliciesSection scope="group" :group-id="group.group_id" :can-admin="canAdminGroup" :revision="panelRevision" @read="policyReads++">
+            <PoliciesSection scope="group" :group-id="group.group_id" :can-admin="canAdminPolicies" :revision="panelRevision" @read="policyReads++">
               <EffectivePolicies :group-id="group.group_id" :revision="policyReads + panelRevision" />
             </PoliciesSection>
           </div>
@@ -924,7 +916,7 @@ async function leave() {
               @count="backendCount = $event"
               @backends="(groupBackends = $event), storageTick++"
             />
-            <GroupLocationSection :group="group" can-admin :reload="storageTick" @changed="group = $event" />
+            <GroupLocationSection :group="group" :can-admin="canAdminGroup" :reload="storageTick" @changed="group = $event" />
           </div>
         </TabsContent>
 

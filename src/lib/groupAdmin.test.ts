@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isRunAccount, isRunRole, ownRolesAllowWrite, ownRolesWrite, permissionRegex } from './groupAdmin'
+import { hasGroupWrite, isGroupAdmin, isRunAccount, isRunRole, ownRolesAllowWrite, ownRolesWrite, permissionRegex } from './groupAdmin'
 
 describe('accounts of workflows and applets', () => {
   const id = '01MAJT80K1NXM1NRM30FPWY001'
@@ -96,5 +96,28 @@ describe('own role grants', () => {
     expect(ownRolesAllowWrite([role({ '/realm/g/g1/**': 'Write' }), role({ '/realm/g/g1/data/**': 'Deny' })], root)).toBe(false)
     expect(ownRolesAllowWrite([role({ '/realm/g/g1/**': 'Write', [root]: 'DENY' })], root)).toBe(false)
     expect(ownRolesAllowWrite([role({ '/realm/g/g1/**': 'Write', '/realm/g/g1/data/node-3/**': 'Deny' })], root)).toBe(true)
+  })
+
+  it('requires write on /admin itself for isGroupAdmin, not only /admin/**', () => {
+    const detail = (permissions: Record<string, string>) => ({
+      group_id: 'g1',
+      realm_id: 'realm',
+      roles: [{ role_id: 'r', name: 'r', permissions, assigned_users: ['u1'] }],
+    })
+    expect(isGroupAdmin(detail({ '/realm/g/g1/admin/**': 'Write' }), 'u1')).toBe(false)
+    expect(isGroupAdmin(detail({ '/realm/g/g1/admin': 'Write' }), 'u1')).toBe(true)
+    expect(isGroupAdmin(detail({ '/realm/g/g1/**': 'Write' }), 'u1')).toBe(true)
+  })
+
+  it('lets a direct DENY override WRITE in hasGroupWrite, ownRolesWrite and isGroupAdmin', () => {
+    const allow = { role_id: 'r1', name: 'full', permissions: { '/realm/g/g1/**': 'Write' }, assigned_users: ['u1'] }
+    const denyData = { role_id: 'r2', name: 'block-data', permissions: { '/realm/g/g1/data/**': 'Deny' }, assigned_users: ['u1'] }
+    const denyAdmin = { role_id: 'r3', name: 'block-admin', permissions: { '/realm/g/g1/admin': 'Deny' }, assigned_users: ['u1'] }
+    const publicWrite = { role_id: 'r4', name: 'public', permissions: { '/realm/g/g1/data/**': 'Write' }, public: true, assigned_users: [] }
+
+    expect(hasGroupWrite({ display_name: 'Lab', group_id: 'g1', realm_id: 'realm', roles: [allow, denyData] }, '/realm/g/g1/data/**', 'u1')).toBe(false)
+    expect(ownRolesWrite([allow, denyData], '/realm/g/g1/data/**')).toBe(false)
+    expect(isGroupAdmin({ display_name: 'Lab', group_id: 'g1', realm_id: 'realm', roles: [allow, denyAdmin] }, 'u1')).toBe(false)
+    expect(hasGroupWrite({ display_name: 'Lab', group_id: 'g1', realm_id: 'realm', roles: [publicWrite] }, '/realm/g/g1/data/**', 'u1')).toBe(false)
   })
 })

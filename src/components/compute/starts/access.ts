@@ -14,7 +14,7 @@ export function useStartAccess() {
     const info = userInfo.value
     if (!info) return { write: null, admin: null }
     const group = info.groups.find((entry) => entry.group_id === groupId)
-    const admin = Boolean(group && ownRolesWrite(group.roles, `/${info.realm.realm_id}/g/${groupId}/admin/**`)) || canAdminGroups.value
+    const admin = Boolean(group && ownRolesWrite(group.roles, `/${info.realm.realm_id}/g/${groupId}/admin`)) || canAdminGroups.value
     return { write: Boolean(group && writesInGroup(group.roles)), admin }
   }
 

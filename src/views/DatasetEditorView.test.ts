@@ -1159,7 +1159,7 @@ describe('DatasetEditorView', () => {
       group_id: 'group-1',
       realm_id: 'realm-1',
       display_name: 'Research group',
-      roles: [{ role_id: 'r', name: 'admin', permissions: { '/realm-1/g/group-1/admin/**': 'write' }, assigned_users: ['user-1'] }],
+      roles: [{ role_id: 'r', name: 'admin', permissions: { '/realm-1/g/group-1/**': 'write' }, assigned_users: ['user-1'] }],
     })
     grantPublicRead.mockImplementation(async () => {
       previewResult.value = { ...restrictedVerdict(), restricted_files: [] }

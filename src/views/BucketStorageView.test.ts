@@ -22,7 +22,7 @@ function groupDetail(admin: boolean): GroupDetailResponse {
           {
             role_id: 'role-1',
             name: 'Admins',
-            permissions: { '/r-1/g/g-1/admin/**': 'write' },
+            permissions: { '/r-1/g/g-1/admin': 'write', '/r-1/g/g-1/admin/**': 'write' },
             assigned_users: ['u-1'],
           },
         ]

@@ -27,7 +27,7 @@ interface Role {
 const ADMIN_ROLE: Role = {
   role_id: 'r1',
   name: 'admin',
-  permissions: { [`/${REALM}/g/g1/admin/**`]: 'write', [`/${REALM}/g/g1/data/**`]: 'write' },
+  permissions: { [`/${REALM}/g/g1/admin`]: 'write', [`/${REALM}/g/g1/admin/**`]: 'write', [`/${REALM}/g/g1/data/**`]: 'write' },
   assigned_users: ['user-1'],
 }
 const MEMBER_ROLE: Role = {
@@ -217,11 +217,11 @@ const GroupDetail = compileClientComponent(new URL('./GroupDetail.vue', import.m
     defineComponent({ props: { datasetBucket: String }, setup: (p) => () => h('div', { 'data-dataset-bucket': p.datasetBucket }) }),
   ),
   '@/components/groups/GroupLocationSection.vue': moduleDefault(Empty),
-  '@/components/groups/GroupMembers.vue': moduleDefault(Empty),
+  '@/components/groups/GroupMembers.vue': moduleDefault(defineComponent({ props: { canManage: Boolean }, setup: (p) => () => h('div', { 'data-members-manage': String(p.canManage) }) })),
   '@/components/groups/GroupStatsGrid.vue': moduleDefault(StatsStub),
   '@/components/groups/GroupTokens.vue': moduleDefault(TokensStub),
   '@/components/groups/GroupDetailSkeleton.vue': moduleDefault(Empty),
-  '@/components/groups/GroupRoles.vue': moduleDefault(Empty),
+  '@/components/groups/GroupRoles.vue': moduleDefault(defineComponent({ props: { canManage: Boolean }, setup: (p) => () => h('div', { 'data-roles-manage': String(p.canManage) }) })),
   '@/components/groups/JoinRequestButton.vue': moduleDefault(Empty),
   '@/components/groups/JoinRequestsInbox.vue': moduleDefault(InboxStub),
   '@/components/groups/RenameGroupDialog.vue': moduleDefault(Empty),
@@ -682,5 +682,31 @@ describe('Group approvals tab', () => {
     expect(tabOf(root)).toBeUndefined()
     expect(element(root, (node) => node.props['data-active'] !== undefined).props['data-active']).toBe('stats')
     expect(approvalScopes.at(-1)!().groupId).toBe('')
+  })
+})
+
+describe('Group management by rights', () => {
+  it('lets a custom role with full group rights manage members, roles, tokens and join requests', async () => {
+    const leads: Role = {
+      role_id: 'r3',
+      name: 'leads',
+      permissions: { [`/${REALM}/g/g1/**`]: 'Write' },
+      assigned_users: ['user-1'],
+    }
+    canAdminGroups.value = false
+    joinRequestsEnabled.value = true
+    group.value = { display_name: 'Genomics lab', group_id: 'g1', realm_id: REALM, roles: [leads] }
+    try {
+      const { root, errors } = await mount('/app/groups/g1?tab=members')
+      expect(errors).toEqual([])
+      expect(element(root, (node) => node.props['data-members-manage'] !== undefined).props['data-members-manage']).toBe('true')
+      expect(element(root, (node) => node.props['data-roles-manage'] !== undefined).props['data-roles-manage']).toBe('true')
+      expect(content(root)).toContain('Add member')
+      expect(content(root)).toContain('Pending request inbox')
+      expect(nodes(root).some((node) => node.props['data-tokens'] === 'g1')).toBe(true)
+      expect(content(element(root, (node) => node.tag === 'header'))).toContain('Admin')
+    } finally {
+      joinRequestsEnabled.value = false
+    }
   })
 })
