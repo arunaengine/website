@@ -222,6 +222,7 @@ export function encodeTurn(turn: ChatTurn, cap = MAX_TURN_BYTES): string {
   let payload = payloadOf(current)
   if (byteLength(payload) <= cap) return payload
   const resultIds = resultsBySize(current.history)
+  const whole = current.messages.map((message) => message.text)
   const callIds = current.messages.flatMap((message) => message.calls.map((call) => call.id))
   const steps: Array<() => void> = [
     ...resultIds.map((id) => () => {
@@ -238,7 +239,7 @@ export function encodeTurn(turn: ChatTurn, cap = MAX_TURN_BYTES): string {
       current = { ...current, messages }
     },
     () => {
-      current = { ...current, history: [] }
+      current = { messages: current.messages.map((message, at) => ({ ...message, text: whole[at] })), history: [] }
     },
     ...current.messages.map((_, index) => () => {
       current = {

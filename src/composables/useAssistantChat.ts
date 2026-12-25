@@ -1026,19 +1026,23 @@ function chatShown(): boolean {
   return open.value || assistantPageOpen.value
 }
 
+/** Saves the marks beside the watches, which a tab that does not lead takes from the store. */
+function saveUnread(next: Record<string, number>) {
+  applyUnread(next)
+  if (!watchLead.leading()) reloadWatches()
+  saveWatchState()
+}
+
 function markUnread(chatId: string) {
   if (isActiveChat(chatId) && chatShown()) return
-  applyUnread({ ...unreadChats.value, [chatId]: Math.min(99, (unreadChats.value[chatId] ?? 0) + 1) })
-  saveWatchState()
+  saveUnread({ ...unreadChats.value, [chatId]: Math.min(99, (unreadChats.value[chatId] ?? 0) + 1) })
 }
 
 function markChatRead(chatId: string) {
   if (!unreadChats.value[chatId]) return
   const next = { ...unreadChats.value }
   delete next[chatId]
-  applyUnread(next)
-  if (!watchLead.leading()) reloadWatches()
-  saveWatchState()
+  saveUnread(next)
 }
 
 /** The chat on screen is read as soon as the window or the page shows it. */

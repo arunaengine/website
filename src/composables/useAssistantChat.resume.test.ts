@@ -438,6 +438,19 @@ describe('watches shared between tabs', () => {
     expect(store().load().watches).toEqual([])
     lead.value = true
   })
+
+  it('leaves out a watch the leading tab settled when this tab marks a chat unread', async () => {
+    const chat = await startWatch('17JOB', 't-17')
+    lead.value = false
+    store().save({ ...store().load(), watches: [] })
+    chat.hidePanel()
+    await chat.send('and now?', { route: '/compute' })
+    chat.showPanel()
+
+    expect(polls('17JOB')).toBe(0)
+    expect(store().load().watches).toEqual([])
+    lead.value = true
+  })
 })
 
 describe('retrying a failed turn', () => {
