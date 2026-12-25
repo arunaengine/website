@@ -13,6 +13,8 @@ interface Snapshot {
   runtimeId: string
   image: string
   commandLine: string
+  workdir: string
+  activeWorkdir: string
   envRows: { key: string; value: string }[]
   script: string
   scriptPath: string
@@ -93,6 +95,8 @@ export function createRunFormBridge(store: CustomRunStore): RunFormBridge {
       runtimeId: store.runtimeId.value,
       image: store.image.value,
       commandLine: store.commandLine.value,
+      workdir: store.workdir.value,
+      activeWorkdir: store.activeWorkdir.value,
       envRows: store.envRows.value.map((row) => ({ ...row })),
       script: store.script.value,
       scriptPath: store.scriptPath.value,
@@ -123,6 +127,8 @@ export function createRunFormBridge(store: CustomRunStore): RunFormBridge {
     store.runtimeId.value = saved.runtimeId as (typeof RUNTIMES)[number]['id']
     store.image.value = saved.image
     store.commandLine.value = saved.commandLine
+    store.workdir.value = saved.workdir
+    store.activeWorkdir.value = saved.activeWorkdir
     store.envRows.value = saved.envRows
     store.script.value = saved.script
     store.scriptPath.value = saved.scriptPath
