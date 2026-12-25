@@ -6,6 +6,7 @@ const state = vi.hoisted(() => ({
   referenceForNode: vi.fn(),
 }))
 const hasActiveKey = ref(false)
+const activeSession = ref<{ groupId: string } | null>(null)
 const authToken = ref<string | null>(null)
 const currentUser = ref<{ id: string } | null>(null)
 const myGroups = ref<Array<{ id: string }>>([])
@@ -21,6 +22,7 @@ vi.mock('./client', () => ({
 vi.mock('@aws-sdk/s3-request-presigner', () => ({ getSignedUrl: async () => 'https://s3.example/signed' }))
 vi.mock('./session', () => ({
   hasActiveKey,
+  activeSession,
   contextMismatch: () => mismatch.value,
   referenceForNode: state.referenceForNode,
 }))
@@ -50,6 +52,7 @@ beforeEach(() => {
   state.clientCalls.length = 0
   state.referenceForNode.mockReset().mockResolvedValue(REFERENCE)
   hasActiveKey.value = false
+  activeSession.value = null
   mismatch.value = null
   authToken.value = 'token'
   currentUser.value = { id: 'user-1' }
@@ -84,6 +87,16 @@ describe('fetchUrlText', () => {
     expect(await fetchUrlText(ARTIFACT)).toBe('active shapes')
     expect(state.referenceForNode).not.toHaveBeenCalled()
     expect(state.clientCalls).toEqual([['node-2', undefined]])
+  })
+
+  it('opens a session of the asked group when the open one serves another group', async () => {
+    hasActiveKey.value = true
+    activeSession.value = { groupId: 'group-x' }
+    serve(() => new Response('group a shapes'), () => new Response('', { status: 403 }))
+
+    expect(await fetchUrlText(ARTIFACT, { groupId: 'group-a' })).toBe('group a shapes')
+    expect(state.referenceForNode).toHaveBeenCalledWith('node-2', 'group-a')
+    expect(state.clientCalls).toEqual([['node-2', REFERENCE]])
   })
 
   it('opens a session of the file node when the open one serves another node', async () => {

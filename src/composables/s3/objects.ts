@@ -33,7 +33,7 @@ import { activeGroupId } from '../useGroupSelection'
 import { client } from './client'
 import { resolveObjectUrl } from './endpoints'
 import { BUCKET_LOCKED_HEADER, isS3AuthError, isS3NetworkError, PURGE_IN_PROGRESS_MESSAGE } from './errors'
-import { contextMismatch, hasActiveKey, referenceForNode, type S3SessionReference } from './session'
+import { activeSession, contextMismatch, hasActiveKey, referenceForNode, type S3SessionReference } from './session'
 
 export interface ObjectEntry {
   key: string
@@ -1021,7 +1021,8 @@ export async function getObjectBlob(
 // loadRoCrate when resolving externalized profile artifacts.
 export async function fetchUrlText(target: string, options: { groupId?: string } = {}): Promise<string> {
   const object = resolveObjectUrl(target)
-  if (object && hasActiveKey.value && !contextMismatch(object.nodeId)) {
+  const sameGroup = !options.groupId || activeSession.value?.groupId === options.groupId
+  if (object && hasActiveKey.value && !contextMismatch(object.nodeId) && sameGroup) {
     return getObjectText(object.bucket, object.key, object.nodeId, object.versionId)
   }
   // Otherwise a signed-in reader gets a temporary session of that node and the owning group
