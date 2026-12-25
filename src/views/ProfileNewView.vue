@@ -24,7 +24,7 @@ import { profileBlockers } from '@/components/metadata/profile-builder/state/blo
 import { PROFILE_BUILDER, useProfileBuilder } from '@/components/metadata/profile-builder/useProfileBuilder'
 import { provideProfileFormBridge } from '@/composables/useAssistantProfileForm'
 import { createProfileFormBridge } from '@/lib/profileFormBridge'
-import { computed, inject, nextTick, ref, shallowRef, watch } from 'vue'
+import { computed, inject, nextTick, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue'
 import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
 import { ArrowLeft, ArrowRight, CheckCircle2, ClipboardList, FileUp, FolderOutput, KeyRound, Plus } from '@lucide/vue'
 import { useAruna } from '@/composables/useAruna'
@@ -241,6 +241,17 @@ onBeforeRouteLeave(
       confirmDiscardOpen.value = true
     }),
 )
+
+// A reload or a closed tab would drop the draft just as silently.
+function warnUnload(event: BeforeUnloadEvent) {
+  if (!submitted.value && !hostedBuilder && builder.hasEdits) event.preventDefault()
+}
+onMounted(() => {
+  if (typeof window !== 'undefined') window.addEventListener('beforeunload', warnUnload)
+})
+onUnmounted(() => {
+  if (typeof window !== 'undefined') window.removeEventListener('beforeunload', warnUnload)
+})
 
 function keepDraft() {
   confirmDiscardOpen.value = false

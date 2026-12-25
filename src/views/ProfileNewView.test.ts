@@ -885,4 +885,39 @@ describe('ProfileNewView draft guard', () => {
     expect(content(mounted.root)).not.toContain('Discard draft')
     mounted.app.unmount()
   })
+
+  it('warns before unloading the tab with unsaved edits, and not after a submit', async () => {
+    let listener: ((event: { preventDefault: () => void }) => void) | null = null
+    const addEventListener = vi.fn((type: string, fn: (event: { preventDefault: () => void }) => void) => {
+      if (type === 'beforeunload') listener = fn
+    })
+    const removeEventListener = vi.fn((type: string, fn: unknown) => {
+      if (type === 'beforeunload' && listener === fn) listener = null
+    })
+    vi.stubGlobal('window', { addEventListener, removeEventListener })
+    try {
+      const mounted = await mountApp(ProfileNewView)
+      const fire = () => {
+        const preventDefault = vi.fn()
+        listener?.({ preventDefault })
+        return preventDefault
+      }
+      expect(listener).not.toBeNull()
+      expect(fire()).not.toHaveBeenCalled()
+
+      await fillPublic(mounted.root)
+      expect(fire()).toHaveBeenCalledOnce()
+
+      await click(button(mounted.root, 'Next'))
+      await click(button(mounted.root, 'Next'))
+      await click(button(mounted.root, 'Publish and make bucket public'))
+      await flush()
+
+      expect(fire()).not.toHaveBeenCalled()
+      mounted.app.unmount()
+      expect(listener).toBeNull()
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
 })
