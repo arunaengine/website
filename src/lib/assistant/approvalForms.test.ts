@@ -89,6 +89,24 @@ describe('the notebook and the query', () => {
     expect(say('run_all_cells', {}).facts[0]?.value).toBe('1\u00a0cell')
   })
 
+  it('counts only code cells when asking to run all cells', () => {
+    const withPipeline: Portal = {
+      ...portal,
+      notebook: () => ({
+        ...notebook,
+        cells: [
+          { cell_id: 'c1', kind: 'code', source: 'a = 1', outputs: 0 },
+          { cell_id: 'c2', kind: 'code', source: 'b = 2', outputs: 0 },
+          { cell_id: 'c3', kind: 'code', source: 'c = 3', outputs: 0 },
+          { cell_id: 'c4', kind: 'code', source: 'd = 4', outputs: 0 },
+          { cell_id: 'c5', kind: 'pipeline', source: '', outputs: 0 },
+          { cell_id: 'c6', kind: 'raw', source: 'note', outputs: 0 },
+        ],
+      }),
+    }
+    expect(approvalText({ name: 'run_all_cells', input: {} }, withPipeline, NOTHING_READ).facts[0]?.value).toBe('4\u00a0cells')
+  })
+
   it('compares the query with the one that stands there', () => {
     expect(say('set_sql_query', { sql: 'select 2' }).content).toMatchObject({ title: 'Changes', text: 'select 2', before: 'select 1' })
     expect(say('add_sql_source', { alias: 'reads', kind: 'key', location: 'a.csv' })).toMatchObject({ about: { name: 'reads' }, facts: [{ value: 'A file' }, { value: 'a.csv' }] })

@@ -329,6 +329,10 @@ export const NODE_TOOLS: Record<string, Description> = {
   applet_create: { about: (call) => ['applet', 'Create applet', call.text('name')], say: (call) => ({ facts: [...call.group(), ...call.fact('Address', call.text('slug'), { mono: true })] }) },
   applet_commit: { about: () => ['applet', 'Save files of an applet'], say: committed },
   applet_build: { about: () => ['applet', 'Build applet'], say: byId('Applet', 'applet_id') },
+  applet_drafts: {
+    about: () => ['applet', 'Capture finished drafts of an applet'],
+    say: (call) => ({ facts: [...call.id('Applet', 'applet_id'), ...call.fact('Effect', 'Lists drafts and captures any finished build')] }),
+  },
   applet_release: { about: () => ['applet', 'Release applet'], say: byId('Applet', 'applet_id') },
   applet_keep_draft: { about: () => ['applet', 'Keep draft of an applet'], say: byId('Applet', 'applet_id') },
   applet_delete_draft: { about: () => ['applet', 'Delete draft of an applet'], danger: true, say: (call) => ({ facts: [...call.id('Applet', 'applet_id'), ...call.id('Draft', 'build_id')], warning: FOREVER }) },

@@ -64,7 +64,7 @@ const VERBS: Record<string, [doing: string, done: string]> = {
 const QUIET = new Set(['run_sql_preview', 'describe_table'])
 const CHANGES = new Set([
   'interrupt_session', 'query_sql', 'wire_workflow_ports', 'bind_workflow_secret', 'manage_desk_layout',
-  'automation_request_approval', 'applet_request_approval', 'applet_commit',
+  'automation_request_approval', 'applet_request_approval', 'applet_commit', 'applet_drafts',
 ])
 const FAMILIES = new Set(['automation', 'applet'])
 
@@ -171,7 +171,6 @@ const STEPS: Record<string, [StepVerb, string | ((input: Fields) => string)]> = 
   applet_source: ['read', 'the files of an applet'],
   applet_list: ['read', 'your applets'],
   applet_catalogue: ['read', 'the applet catalog'],
-  applet_drafts: ['read', 'the drafts of an applet'],
   read_entity: ['read', 'an item of the dataset'],
   crate_summary: ['read', 'the open dataset'],
   list_parts: ['read', 'the files of the dataset'],

@@ -198,7 +198,7 @@ const NOTEBOOK: Record<string, Description> = {
   },
   stop_notebook_kernel: { about: () => ['notebook', 'Stop the notebook session'], danger: true, say: () => ({ warning: 'Its variables are lost. The notebook and its files stay.' }) },
   run_notebook_cell: { about: () => ['notebook', 'Run a cell of the notebook'], say: cellSource },
-  run_all_cells: { about: () => ['notebook', 'Run all cells of the notebook'], say: (call) => ({ facts: call.fact('Cells', call.portal.notebook() ? count(call.portal.notebook()!.cells.filter((cell) => cell.kind !== 'markdown').length, 'cell') : '') }) },
+  run_all_cells: { about: () => ['notebook', 'Run all cells of the notebook'], say: (call) => ({ facts: call.fact('Cells', call.portal.notebook() ? count(call.portal.notebook()!.cells.filter((cell) => cell.kind === 'code').length, 'cell') : '') }) },
   clear_notebook_outputs: { about: (call) => ['notebook', call.text('cell_id') ? 'Clear the results of a cell' : 'Clear all results of the notebook'], danger: true, say: (call) => ({ facts: call.text('cell_id') ? cellFact(call) : [], warning: 'Running the cells again makes new ones.' }) },
 }
 

@@ -156,4 +156,11 @@ describe('workflows and applets', () => {
     expect(lines(saved.facts)).toContain('File | index.html')
     expect(lines(saved.facts)).toContain('Taken out | old.js')
   })
+
+  it('explains that listing applet drafts also captures finished builds', () => {
+    const text = say('applet_drafts', { applet_id: '01APPLET' })
+    expect(text.about).toEqual({ thing: 'applet', action: 'Capture finished drafts of an applet' })
+    expect(lines(text.facts)).toEqual(['Applet | 01APPLET', 'Effect | Lists drafts and captures any finished build'])
+    expect(text.facts.some((fact) => fact.field)).toBe(false)
+  })
 })
