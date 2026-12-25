@@ -72,7 +72,6 @@ const {
   syncByBucket,
   syncKeyFor,
   openSearchHit,
-  openBucket,
   openBucketOn,
   shortcuts,
   sidebarBuckets,
@@ -737,6 +736,7 @@ const hitSource = (hit: BucketSearchHit) => (desktop ? bindSourceFor(hit.bucket,
                     :node-id="usageNode(row.hit.node_id)"
                     :group-id="selectedGroupId"
                     :writes="mayCreate"
+                    :distributed="Boolean(row.hit.set_id)"
                     :linkable="Boolean(hitSource(row.hit)) && !linkedTo(row.hit.node_id, row.bucket)"
                     @link="emitSync(hitSource(row.hit))"
                     @delete="requestDelete({ kind: 'bucket', bucket: row.bucket, nodeId: usageNode(row.hit.node_id), groupId: selectedGroupId })"
@@ -968,8 +968,8 @@ const hitSource = (hit: BucketSearchHit) => (desktop ? bindSourceFor(hit.bucket,
                 <button
                   class="flex w-full items-center gap-2 px-3 py-1.5 text-left text-xs hover:bg-muted"
                   :title="rowNode(remoteNodeId)"
-                  :class="entry.name === bucket && !remoteNodeId ? 'bg-muted font-medium text-foreground' : 'text-muted-foreground'"
-                  @click="openBucket(entry.name)"
+                  :class="entry.name === bucket ? 'bg-muted font-medium text-foreground' : 'text-muted-foreground'"
+                  @click="openBucketOn(entry.name, remoteNodeId)"
                 >
                   <Package class="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
                   <span class="truncate font-mono">{{ entry.name }}</span>

@@ -263,6 +263,24 @@ const sidebarModules = {
 }
 const BucketSidebar = compileClientComponent(new URL('./BucketSidebar.vue', import.meta.url), sidebarModules)
 
+// The same sidebar with the real row menu, to test which entries it offers.
+const MenuSidebar = compileClientComponent(new URL('./BucketSidebar.vue', import.meta.url), {
+  ...sidebarModules,
+  '@/components/data/manager/BucketMenu.vue': moduleDefault(
+    compileClientComponent(new URL('./BucketMenu.vue', import.meta.url), {
+      vue: VueRuntime,
+      'vue-router': { RouterLink: Passthrough },
+      '@lucide/vue': icons,
+      '@/components/ui/Button.vue': moduleDefault(ButtonStub),
+      '@/components/ui/DropdownMenu.vue': moduleDefault(Passthrough),
+      '@/components/ui/DropdownMenuContent.vue': moduleDefault(Passthrough),
+      '@/components/ui/DropdownMenuItem.vue': moduleDefault(Passthrough),
+      '@/components/ui/DropdownMenuSeparator.vue': moduleDefault(Passthrough),
+      '@/components/ui/DropdownMenuTrigger.vue': moduleDefault(Passthrough),
+    }),
+  ),
+})
+
 // The same sidebar on the real cross-group search, for its timing and keys.
 const RealSearchSidebar = compileClientComponent(new URL('./BucketSidebar.vue', import.meta.url), {
   ...sidebarModules,
@@ -473,6 +491,18 @@ describe('Buckets on the start page', () => {
     expect(requestDelete).toHaveBeenLastCalledWith({ kind: 'bucket', bucket: 'far', nodeId: 'node-2', groupId: 'g1' })
     groupWrites = false
     expect(nodes(await start(['far'])).some((node) => node.props['aria-label'] === 'Delete far')).toBe(false)
+  })
+
+  it('leaves Delete bucket out of the menu for a bucket on several nodes', async () => {
+    nodeChoice.value = null
+    allBuckets.hits.value = [{ bucket: 'shared', node_id: 'home', group_id: 'g1', set_id: 'set-1', nodes: ['home', 'node-2'] } as never]
+    const { root } = await mountApp(MenuSidebar, { props: { manager: manager(), wide: true } })
+    expect(content(root)).toContain('Settings')
+    expect(content(root)).not.toContain('Delete bucket')
+
+    allBuckets.hits.value = [{ bucket: 'plain', node_id: 'home', group_id: 'g1', nodes: ['home'] }]
+    await flush()
+    expect(content(root)).toContain('Delete bucket')
   })
 })
 
@@ -1015,6 +1045,24 @@ describe('Bucket sidebar node choice', () => {
     const { root } = await mountApp(BucketSidebar, { props: { manager: state } })
 
     expect(element(root, (node) => node.tag === 'button' && content(node).includes('ws-run-1')).props.title).toBe('On name-node-2')
+  })
+
+  it('opens a workspace row on the browsed node and marks it while open', async () => {
+    const state = {
+      ...manager(),
+      bucket: ref('ws-run-1'),
+      remoteNodeId: ref<string | null>('node-2'),
+      bucketNodeChoice: ref<string | null>('node-2'),
+      workspaceBuckets: ref([{ name: 'ws-run-1' }]),
+      workspacesOpen: ref(true),
+    }
+    const { root } = await mountApp(BucketSidebar, { props: { manager: state } })
+    const row = element(root, (node) => node.tag === 'button' && content(node).includes('ws-run-1'))
+
+    expect(String(row.props.class)).toContain('font-medium')
+    await click(row)
+    expect(state.openBucketOn).toHaveBeenCalledExactlyOnceWith('ws-run-1', 'node-2')
+    expect(state.openBucket).not.toHaveBeenCalled()
   })
 
   it('falls back to the open node list when the node needs a name', async () => {

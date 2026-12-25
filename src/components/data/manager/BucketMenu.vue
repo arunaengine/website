@@ -18,6 +18,8 @@ defineProps<{
   writes: boolean
   /** Desktop: the bucket can be linked to a folder on this computer. */
   linkable?: boolean
+  /** Stored on several nodes; deleted in the bucket settings. */
+  distributed?: boolean
 }>()
 const emit = defineEmits<{ (e: 'link'): void; (e: 'delete'): void }>()
 </script>
@@ -34,7 +36,7 @@ const emit = defineEmits<{ (e: 'link'): void; (e: 'delete'): void }>()
         <RouterLink :to="{ name: 'bucket-storage', params: { bucketId: bucket }, query: { ...(nodeId ? { node: nodeId } : {}), ...(groupId ? { group: groupId } : {}) } }"><Settings class="size-4" /> Settings</RouterLink>
       </DropdownMenuItem>
       <DropdownMenuItem v-if="linkable" @click="emit('link')"><FolderSync class="size-4" /> Link a local folder</DropdownMenuItem>
-      <template v-if="writes">
+      <template v-if="writes && !distributed">
         <DropdownMenuSeparator />
         <DropdownMenuItem class="text-destructive focus:text-destructive" @click="emit('delete')"><Trash2 class="size-4" /> Delete bucket</DropdownMenuItem>
       </template>
