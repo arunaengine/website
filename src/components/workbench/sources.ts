@@ -68,6 +68,8 @@ export interface ReadContext {
   signal: AbortSignal
   /** The connected node first (null), then every other server of the realm. */
   nodes: AskedNode[]
+  /** Peer id of the connected node, so a host_node match recognizes local answers too. */
+  localNodeId?: string | null
   /** The API of a node for the TES list; undefined is the connected node. */
   apiBase: (nodeId: string | null) => string | undefined
   listTasks: (params: { view: 'BASIC'; page_size: number; page_token?: string; state?: TesState; tag_key: string; tag_value: string }, base?: string) => Promise<TesListTasksResponse>
@@ -353,11 +355,13 @@ const APPLETS: NamedSource = {
   every: 60,
   read: async (context) => {
     const found = await askNodes(context.nodes, (client, cursor, signal) => listApplets({ group_id: context.groupId, cursor, limit: PAGE }, client, signal), { epoch: context.epoch, signal: context.signal, pages: null })
-    const seen = new Set<string>()
-    const rows = found.items
-      .map(({ item }) => item)
-      .filter((applet) => applet.group_id === context.groupId && !seen.has(applet.applet_id) && Boolean(seen.add(applet.applet_id)))
-      .map((applet): Row => tagged({ name: applet.name, state: appletState(applet).label, address: applet.host || null, created: applet.created_at }, { kind: 'applet', applet }))
+    // Another node may answer a non-hosting or older copy; the host node's answer wins over it.
+    const kept = new Map<string, Applet>()
+    for (const { item, nodeId } of found.items) {
+      if (item.group_id !== context.groupId) continue
+      if (!kept.has(item.applet_id) || (nodeId ?? context.localNodeId ?? null) === item.host_node) kept.set(item.applet_id, item)
+    }
+    const rows = [...kept.values()].map((applet): Row => tagged({ name: applet.name, state: appletState(applet).label, address: applet.host || null, created: applet.created_at }, { kind: 'applet', applet }))
     return { rows, fields: APPLET_FIELDS, missing: found.failed.map((node) => node.name), cut: null, note: null, failed: null }
   },
 }
@@ -739,7 +743,7 @@ let contextFor: (key: SourceKey) => Omit<ReadContext, 'signal'> = () => {
 /** The rows of a source for the group of the top bar, shared by every window that shows it. */
 export function useSourceRows(from: Ref<string | null>, groupId: Ref<string | null>, node: Ref<string | null>) {
   const nodes = useHostNodes()
-  const { targets } = useRealmNodes()
+  const { targets, localNodeId } = useRealmNodes()
   const tes = useTes()
   const features = usePortalFeatures()
   contextFor = (key) => ({
@@ -748,6 +752,7 @@ export function useSourceRows(from: Ref<string | null>, groupId: Ref<string | nu
     epoch: key.epoch,
     now: Date.now(),
     nodes: nodes.value,
+    localNodeId: localNodeId.value,
     apiBase: (nodeId) => targets.value.find((target) => target.nodeId === nodeId)?.apiBase ?? undefined,
     listTasks: (params, base) => tes.listTasks(params, base),
     findBucket: (bucket) => findBucket(bucket, key.groupId),
@@ -769,6 +774,11 @@ export function useSourceRows(from: Ref<string | null>, groupId: Ref<string | nu
     },
     { immediate: true },
   )
+  // The servers of the realm may be known only after the first read.
+  watch(() => nodes.value.map((entry) => entry.nodeId).join(), () => {
+    const entry = held.value
+    if (entry && placeOf(entry.source.from).type === 'named') void store.refresh(entry, entry.source)
+  })
   onScopeDispose(() => {
     if (held.value) store.release(held.value)
     held.value = null

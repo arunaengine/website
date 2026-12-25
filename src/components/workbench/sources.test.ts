@@ -4,11 +4,13 @@ vi.mock('@/composables/aruna/state', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   nodeClientReady: vi.fn(async (nodeId: string | null) => ({ nodeId })),
 }))
+vi.mock('@/lib/api/applets', async (importOriginal) => ({ ...(await importOriginal<object>()), listApplets: vi.fn() }))
 vi.mock('@/lib/api/workflows', async (importOriginal) => ({ ...(await importOriginal<object>()), listWorkflowRuns: vi.fn() }))
 vi.mock('@/composables/aruna/search', async (importOriginal) => ({ ...(await importOriginal<object>()), searchBuckets: vi.fn() }))
 vi.mock('@/lib/api/automations', async (importOriginal) => ({ ...(await importOriginal<object>()), listAutomationRuns: vi.fn(), listAutomations: vi.fn() }))
 
 import { searchBuckets } from '@/composables/aruna/search'
+import { listApplets } from '@/lib/api/applets'
 import { listAutomationRuns, listAutomations } from '@/lib/api/automations'
 import { listWorkflowRuns } from '@/lib/api/workflows'
 import { TES_GROUP_TAG, type TesState } from '@/lib/tes'
@@ -296,5 +298,17 @@ describe('places and files', () => {
       { id: '010', big: '1', n: 2 },
     ])
     expect(tableRows([['x'], ['1.'], ['1.e-3']]).fields).toEqual({ x: 'number' })
+  })
+})
+
+describe('reading the applets of a group', () => {
+  it('prefers the host node copy so live remote applets do not appear Not served', async () => {
+    const base = { applet_id: 'a1', group_id: GROUP, name: 'Bakta', host: 'bakta.apps.example', host_node: 'n2', lifecycle: 'live', created_at: '2026-11-29T09:00:00Z' }
+    vi.mocked(listApplets).mockImplementation(async (_query, client) =>
+      page([(client as { nodeId: string | null }).nodeId === 'n2' ? { ...base, serving: 'live' } : { ...base, serving: 'gone' }]) as never)
+    const read = readOf(await readSource('applets', context()))
+    expect(read.rows).toEqual([expect.objectContaining({ name: 'Bakta', state: 'Live' })])
+    const live = checkModel(parseExpression("count() from applets where state = 'Live'"), read.fields!, 'applets')
+    expect(evaluate(live, read.rows, read.fields!).rows[0]![0]).toBe(1)
   })
 })
