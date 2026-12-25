@@ -65,26 +65,46 @@ describe('favourite toggles', () => {
 
   it('drops a toggle queued before the account changed', async () => {
     let release!: (value: unknown) => void
-    state.request.mockImplementationOnce(() => new Promise((resolve) => (release = resolve)))
+    state.request
+      .mockResolvedValueOnce({ preferences: { favourite_metadata_ids: [] } })
+      .mockImplementationOnce(() => new Promise((resolve) => (release = resolve)))
     const first = toggleFavourite('d1')
     const queued = toggleFavourite('d2')
-    await vi.waitFor(() => expect(state.request).toHaveBeenCalledTimes(1))
+    await vi.waitFor(() => expect(state.request).toHaveBeenCalledTimes(2))
     // Another account signs in while the first PATCH is still open.
     state.sessionEpoch.value = 1
     state.userInfo.value = { preferences: { favourite_metadata_ids: ['other'] } }
     release({ preferences: { favourite_metadata_ids: ['d1'] } })
-    await first
+    await expect(first).rejects.toMatchObject({ name: 'AbortError' })
     await expect(queued).rejects.toMatchObject({ name: 'AbortError' })
-    expect(state.request).toHaveBeenCalledTimes(1)
+    expect(state.request).toHaveBeenCalledTimes(2)
+    expect(state.userInfo.value?.preferences.favourite_metadata_ids).toEqual(['other'])
   })
 
   it('sends a queued toggle of the same session', async () => {
-    state.request.mockImplementation(async (_path: string, init: { body: string }) => {
-      const ids = JSON.parse(init.body).set_attributes['ui.favourite_metadata_ids'].split(',')
-      return { preferences: { favourite_metadata_ids: ids } }
+    let stored: string[] = []
+    state.request.mockImplementation(async (_path: string, init?: { method?: string; body?: string }) => {
+      if (init?.method === 'PATCH') {
+        stored = JSON.parse(init.body!).set_attributes['ui.favourite_metadata_ids'].split(',')
+      }
+      return { preferences: { favourite_metadata_ids: stored } }
     })
     await Promise.all([toggleFavourite('d1'), toggleFavourite('d2')])
-    expect(state.request).toHaveBeenCalledTimes(2)
+    expect(state.request.mock.calls.filter(([, init]) => init?.method === 'PATCH')).toHaveLength(2)
     expect(state.userInfo.value?.preferences.favourite_metadata_ids).toEqual(['d1', 'd2'])
+  })
+
+  it('keeps a favourite added in another tab when toggling another dataset', async () => {
+    state.request.mockImplementation(async (_path: string, init?: { method?: string; body?: string }) => {
+      if (init?.method === 'PATCH') {
+        const ids = JSON.parse(init.body!).set_attributes['ui.favourite_metadata_ids'].split(',')
+        return { preferences: { favourite_metadata_ids: ids } }
+      }
+      return { preferences: { favourite_metadata_ids: ['X'] } }
+    })
+    await toggleFavourite('Y')
+    const patch = state.request.mock.calls.find(([, init]) => init?.method === 'PATCH')
+    expect(JSON.parse(patch?.[1]?.body)).toEqual({ set_attributes: { 'ui.favourite_metadata_ids': 'X,Y' } })
+    expect(state.userInfo.value?.preferences.favourite_metadata_ids).toEqual(['X', 'Y'])
   })
 })

@@ -13,11 +13,14 @@ import { assertCurrentSession, request, saving, sessionEpoch, userInfo } from '.
 
 // Favourites live in the user attribute ui.favourite_metadata_ids as a
 // comma-separated id list (see backend user_preferences_from_attributes).
-export async function doToggleFavourite(documentId: string): Promise<void> {
-  const current = userInfo.value?.preferences.favourite_metadata_ids ?? []
-  const next = current.includes(documentId)
-    ? current.filter((id) => id !== documentId)
-    : [...current, documentId]
+export async function doToggleFavourite(documentId: string, epoch = sessionEpoch.value): Promise<void> {
+  const add = !(userInfo.value?.preferences.favourite_metadata_ids ?? []).includes(documentId)
+  const fresh = await request<UserInfoResponse>('/access/users/me')
+  assertCurrentSession(epoch)
+  const current = fresh.preferences?.favourite_metadata_ids ?? []
+  const next = add
+    ? (current.includes(documentId) ? current : [...current, documentId])
+    : current.filter((id) => id !== documentId)
   const body = next.length
     ? { set_attributes: { 'ui.favourite_metadata_ids': next.join(',') } }
     : { remove_attributes: ['ui.favourite_metadata_ids'] }
@@ -25,6 +28,7 @@ export async function doToggleFavourite(documentId: string): Promise<void> {
     method: 'PATCH',
     body: JSON.stringify(body),
   })
+  assertCurrentSession(epoch)
   userInfo.value = updated // PATCH returns the full GetUserInfoResponse
 }
 
@@ -39,7 +43,7 @@ export async function toggleFavourite(documentId: string): Promise<void> {
   const epoch = sessionEpoch.value
   const run = favouriteQueue.then(() => {
     assertCurrentSession(epoch)
-    return doToggleFavourite(documentId)
+    return doToggleFavourite(documentId, epoch)
   })
   favouriteQueue = run.catch(() => undefined)
   return run
