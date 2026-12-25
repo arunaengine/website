@@ -209,4 +209,28 @@ describe('listed bucket usage', () => {
       vi.useRealTimers()
     }
   })
+
+  it('reads a count again that changed while no list was open', async () => {
+    // Lists of the tests before still listen; fresh modules have none.
+    vi.resetModules()
+    const { useListedUsage } = await import('./useBucketUsage')
+    const events = await import('./usePortalEvents')
+    asked.length = 0
+    const first = effectScope()
+    first.run(() => useListedUsage())!.ensure([{ bucket: 'closed', nodeId: 'n4' }])
+    for (const entry of asked.splice(0)) entry.resolve(usage({ bucket: entry.bucket, objects: 8 }))
+    await settle()
+    first.stop()
+    events.emitPortalEvent(['objects', 'usage'], { bucket: 'closed', nodeId: 'n4' })
+
+    const second = effectScope()
+    const listed = second.run(() => useListedUsage())!
+    listed.ensure([{ bucket: 'closed', nodeId: 'n4' }])
+    while (asked.length) {
+      for (const entry of asked.splice(0)) entry.resolve(usage({ bucket: entry.bucket, objects: 3 }))
+      await settle()
+    }
+    expect(listed.textOf('closed', 'n4')).toBe('3\u00a0files\u200350.2\u00a0MiB stored')
+    second.stop()
+  })
 })

@@ -3,7 +3,7 @@
 import { ref, watch, type Ref } from 'vue'
 import { useAruna } from '@/composables/useAruna'
 import { lastUpload } from '@/composables/uploadQueueState'
-import { onPortalEvent, PORTAL_EVENT_DELAY_MS } from '@/composables/usePortalEvents'
+import { onPortalEvent, PORTAL_EVENT_DELAY_MS, usePortalEvents } from '@/composables/usePortalEvents'
 import type { BucketUsageResponse } from '@/lib/api'
 import { formatCount } from '@/lib/formatCount'
 import { formatBinary, spaced } from '@/lib/utils'
@@ -75,10 +75,13 @@ const pending = new Set<string>()
 const queue: { key: string; bucket: string; nodeId: string | null }[] = []
 let running = 0
 let listedEpoch: number | null = null
+// The change of the counts that the listed ones took in last; a closed list hears of none.
+let listedRevision = 0
 const listedKey = (bucket: string, nodeId: string | null) => `${nodeId ?? ''}/${bucket}`
 
 export function useListedUsage() {
   const { getBucketUsage, sessionEpoch } = useAruna()
+  const { revisions } = usePortalEvents()
 
   function pump() {
     while (running < 4 && queue.length) {
@@ -120,6 +123,7 @@ export function useListedUsage() {
   watch(refreshRound, rereadAll)
   // A deletion or restore names its bucket; a move or copy names none.
   onPortalEvent('usage', (_topics, detail) => {
+    listedRevision = revisions.usage
     if (typeof detail?.bucket !== 'string') return rereadAll()
     reread(detail.bucket, typeof detail.nodeId === 'string' ? detail.nodeId : null)
     pump()
@@ -131,6 +135,10 @@ export function useListedUsage() {
       listed.value = new Map()
       pending.clear()
       queue.length = 0
+    }
+    if (listedRevision !== revisions.usage) {
+      listedRevision = revisions.usage
+      rereadAll()
     }
     for (const { bucket, nodeId } of entries) {
       const key = listedKey(bucket, nodeId)
