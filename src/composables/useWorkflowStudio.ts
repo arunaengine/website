@@ -989,9 +989,11 @@ export function useWorkflowStudio(options: StudioOptions) {
     if (!workflowId || !latest) return
     const epoch = sessionEpoch.value
     const id = ++loadGeneration
+    const beforeText = text.value
+    const beforeFiles = JSON.stringify(files.value)
     try {
       const tools = await readTools(workflowId, latest, epoch, positions.value, plan.value)
-      if (id !== loadGeneration || epoch !== sessionEpoch.value) return
+      if (id !== loadGeneration || epoch !== sessionEpoch.value || text.value !== beforeText || JSON.stringify(files.value) !== beforeFiles) return
       const outer = plan.value
       tools.apply()
       baseVersion.value = tools.version

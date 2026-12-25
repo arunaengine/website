@@ -794,19 +794,36 @@ function onKey(event: KeyboardEvent) {
 
 const confirmOpen = ref(false)
 let pendingLeave: RouteLocationRaw | null = null
+let pendingNewest = false
 let leaving = false
 onBeforeRouteLeave((to) => {
   if (leaving || !studio.dirty.value || !canWrite.value) return true
+  pendingNewest = false
   pendingLeave = to.fullPath
   confirmOpen.value = true
   return false
 })
+function switchNewest() {
+  if (!studio.toolsDirty.value) {
+    void studio.useNewest()
+    return
+  }
+  pendingLeave = null
+  pendingNewest = true
+  confirmOpen.value = true
+}
 function keepEditing() {
   confirmOpen.value = false
   pendingLeave = null
+  pendingNewest = false
 }
 function discard() {
   confirmOpen.value = false
+  if (pendingNewest) {
+    pendingNewest = false
+    void studio.useNewest()
+    return
+  }
   studio.discardDraft()
   leaving = true
   if (pendingLeave) void router.push(pendingLeave)
@@ -972,7 +989,7 @@ const runTarget = computed(() => {
         <Notice v-else-if="!stored && studio.startsItself.value && showOuter" tone="info">Not saved yet. A workflow that starts by itself waits for a group admin to approve it, then runs under its own account.</Notice>
         <Notice v-if="newer" tone="info">
           It runs version {{ newer.pinned }} of its tools when it starts by itself. Version {{ newer.latest }} is newer.
-          <Button v-if="outerEditable" variant="outline" size="sm" class="ml-2 h-7" @click="studio.useNewest">Use version {{ newer.latest }}</Button>
+          <Button v-if="outerEditable" variant="outline" size="sm" class="ml-2 h-7" @click="switchNewest">Use version {{ newer.latest }}</Button>
         </Notice>
         <Notice v-if="studio.copiedFrom.value" tone="info">A copy of {{ studio.copiedFrom.value }} is open. It is not saved yet and starts nothing until a group admin approves it. The approval and the runs of {{ studio.copiedFrom.value }} stay with it.</Notice>
 

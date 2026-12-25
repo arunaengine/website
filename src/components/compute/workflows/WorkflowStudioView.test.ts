@@ -767,6 +767,40 @@ describe('what starts a workflow', () => {
     expect(text(root)).toContain('keeps starting version 1 by itself')
   })
 
+  it('asks before Use version replaces unsaved tool changes', async () => {
+    featureState.automations = 'on'
+    route.params = { workflowId: 'w1' }
+    const found = stored()
+    const v2 = 'uwe_version: "1"\nname: Align\ninputs:\n  reads: {type: file}\nsteps:\n  align:\n    tool: bwa\n    in:\n      reads: reads\n'
+    vi.mocked(Api.getWorkflow).mockResolvedValue({ workflow_id: 'w1', group_id: 'g1', name: 'Align', language: 'uwe', latest_version: '2', can_write: true, automation_id: found.automation_id })
+    vi.mocked(Api.getWorkflowVersion).mockImplementation(async (_id, version) => ({ workflow_id: 'w1', version, language: 'uwe', uwe_yaml: version === '2' ? v2 : yaml }))
+    vi.mocked(AutomationApi.listAutomations).mockResolvedValue({ items: [found], next_cursor: null, total: 1 })
+    vi.mocked(AutomationApi.getAutomation).mockResolvedValue(found)
+    const { root } = await mountStudio()
+    for (let turn = 0; turn < 4; turn++) await flush()
+    vi.mocked(Api.getWorkflowVersion).mockClear()
+
+    palette.emit?.('add', tool('fastqc', 'nextflow'))
+    await flush()
+    expect(canvasNodes().some((node) => node.id === 'fastqc')).toBe(true)
+
+    await click(button(root, 'Use version 2'))
+    await flush()
+    expect(nodes(root).some((node) => node.props['data-discard'] === '1')).toBe(true)
+    expect(canvasNodes().some((node) => node.id === 'fastqc')).toBe(true)
+    expect(Api.getWorkflowVersion).not.toHaveBeenCalled()
+
+    await click(button(root, 'Keep editing'))
+    await flush()
+    expect(canvasNodes().some((node) => node.id === 'fastqc')).toBe(true)
+
+    await click(button(root, 'Use version 2'))
+    await click(button(root, 'Discard'))
+    for (let turn = 0; turn < 4; turn++) await flush()
+    expect(Api.getWorkflowVersion).toHaveBeenCalledWith('w1', '2', expect.anything())
+    expect(canvasNodes().some((node) => node.id === 'fastqc')).toBe(false)
+  })
+
   it('says a changed record and an unanswered save in plain words and never sends again', async () => {
     featureState.automations = 'on'
     const { root } = await openLinked()
