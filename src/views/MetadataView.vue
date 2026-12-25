@@ -66,6 +66,8 @@ import { folderRoute, parseDataIdentity } from '@/lib/crate/dataIdentity'
 import { soleNode } from '@/lib/linkedPart'
 import { useS3 } from '@/composables/useS3'
 import { type MetadataDocumentSummary, type RepositoryLink, type ShareTarget } from '@/lib/api'
+import { graphIriFor } from '@/lib/graphIri'
+import { listPersistentIds } from '@/lib/pid'
 import { publishedLinks } from '@/lib/repository'
 import { errorMessage } from '@/lib/utils'
 import { ArrowLeft, Braces, ChartNetwork, History as HistoryIcon, LayoutDashboard, List, LogIn, Shapes, Trash2, Waypoints, Wrench } from '@lucide/vue'
@@ -73,7 +75,7 @@ import { ArrowLeft, Braces, ChartNetwork, History as HistoryIcon, LayoutDashboar
 const router = useRouter()
 const route = useRoute()
 const { requestSignIn } = useAuth()
-const { currentUser, saving, deleteMetadataDocument, fullCrates, sessionEpoch } = useAruna()
+const { apiBaseUrl, authToken, currentUser, saving, deleteMetadataDocument, fullCrates, sessionEpoch } = useAruna()
 const { shown } = usePortalFeatures()
 
 const state = useDatasetView()
@@ -301,6 +303,14 @@ const shareNode = computed(() => {
 /** The registered address of the persistent ID, once the About section has read it. */
 const persistentId = ref<string | null>(null)
 watch([detailId, sessionEpoch], () => (persistentId.value = null))
+// The About section stands in the Overview only, so Cite reads the ID itself on another tab.
+watch([detailId, tab, sessionEpoch], async ([id, shownTab], _before, onCleanup) => {
+  if (!id || shownTab === 'overview' || persistentId.value) return
+  let current = true
+  onCleanup(() => (current = false))
+  const [pid] = await listPersistentIds(id, { baseUrl: apiBaseUrl.value, token: authToken.value }).catch(() => [])
+  if (current && pid?.state === 'active') persistentId.value = pid.value ?? graphIriFor(id)
+}, { immediate: true })
 const citation = computed(() => {
   const root = crateGraph(currentCrate.value).find((entity) => entity['@id'] === crateRootId(currentCrate.value))
   const publisher = presentation.value.organizations.find((entity) => entity.roles.includes('Publisher'))?.name

@@ -7,6 +7,7 @@ import * as CrateType from '@/lib/crateType'
 import * as DataEntities from '@/lib/dataEntities'
 import * as DatasetAbout from '@/lib/datasetAbout'
 import * as DatasetFacts from '@/lib/datasetFacts'
+import * as GraphIri from '@/lib/graphIri'
 import * as LinkedPart from '@/lib/linkedPart'
 import * as Repository from '@/lib/repository'
 import * as RunCrate from '@/lib/runCrate'
@@ -15,6 +16,7 @@ import * as Utils from '@/lib/utils'
 const detailId = ref('a')
 const tab = ref('overview')
 const none = () => undefined
+const listPersistentIds = vi.fn(async (_id: string): Promise<Array<{ state: string; value?: string }>> => [])
 
 const Pass = defineComponent((_, { slots }) => () => h('div', slots.default?.()))
 const state = {
@@ -49,7 +51,7 @@ const modules: Record<string, unknown> = {
     setup: (props) => () => h('p', props.citation),
   })),
   '@/components/data/tabActions': { provideTabActions: none },
-  '@/composables/useAruna': { useAruna: () => ({ currentUser: ref(null), saving: ref(false), fullCrates: ref({}), sessionEpoch: ref(0) }) },
+  '@/composables/useAruna': { useAruna: () => ({ apiBaseUrl: ref('/api/v1'), authToken: ref('t'), currentUser: ref(null), saving: ref(false), fullCrates: ref({}), sessionEpoch: ref(0) }) },
   '@/composables/useAuth': { useAuth: () => ({}) },
   '@/composables/useDatasetView': { useDatasetView: () => state },
   '@/composables/useDatasetHistory': { useDatasetHistory: () => ({ supported: ref(false), conflicts: ref([]) }) },
@@ -65,7 +67,9 @@ const modules: Record<string, unknown> = {
   '@/lib/dataEntities': DataEntities,
   '@/lib/datasetAbout': DatasetAbout,
   '@/lib/datasetFacts': DatasetFacts,
+  '@/lib/graphIri': GraphIri,
   '@/lib/linkedPart': LinkedPart,
+  '@/lib/pid': { listPersistentIds: (id: string) => listPersistentIds(id) },
   '@/lib/repository': Repository,
   '@/lib/runCrate': RunCrate,
   '@/lib/utils': Utils,
@@ -85,13 +89,26 @@ describe('MetadataView citation', () => {
     await click(button(root, 'Persistent ID read'))
     expect(content(root)).toContain('https://w3id.org/aruna/a')
 
-    // Back to a dataset on its Provenance tab, where nothing reads the persistent ID.
+    // Back to a dataset without a persistent ID on its Provenance tab.
     tab.value = 'provenance'
     detailId.value = 'c'
     await flush()
 
     expect(content(root)).toContain('https://portal.example.test/datasets/c')
     expect(content(root)).not.toContain('https://w3id.org/aruna/a')
+    expect(errors).toEqual([])
+    app.unmount()
+  })
+
+  it('cites the persistent ID of a dataset opened on another tab', async () => {
+    vi.stubGlobal('window', { location: { origin: 'https://portal.example.test' } })
+    listPersistentIds.mockResolvedValue([{ state: 'active', value: 'https://w3id.org/aruna/d' }])
+    tab.value = 'provenance'
+    detailId.value = 'd'
+    const { app, root, errors } = await mountApp(MetadataView)
+    await flush()
+
+    expect(content(root)).toContain('https://w3id.org/aruna/d')
     expect(errors).toEqual([])
     app.unmount()
   })
