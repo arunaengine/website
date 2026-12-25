@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { ref } from 'vue'
+import { ref, watch } from 'vue'
 import type { BrowserProvider } from '@/lib/assistant/browserProviders'
 import type { VaultState } from './useUserVault'
 
@@ -21,6 +21,7 @@ vi.mock('@/lib/api', async (importOriginal) => ({
 vi.mock('./useUserVault', () => ({ useUserVault: () => vault }))
 
 const { useAssistantProviders } = await import('./useAssistantProviders')
+const { assistantRemovedProvider } = await import('./assistantState')
 
 const session: BrowserProvider = {
   id: 'browser-session',
@@ -108,5 +109,26 @@ describe('providers kept on the node', () => {
     expect(await ids()).toEqual(['browser-session'])
     expect(providers.direct('browser-node')).toBeNull()
     await expect(providers.create({ ...session, id: 'browser-moved' }, 'node')).rejects.toThrow('Unlock your provider keys first.')
+  })
+
+  it('announces removal of a sealed provider only after the node save succeeds', async () => {
+    const providers = useAssistantProviders()
+    assistantRemovedProvider.value = null
+    vault.saveProviders.mockRejectedValueOnce(new Error('offline'))
+
+    await expect(providers.remove('browser-node')).rejects.toThrow('offline')
+    expect(assistantRemovedProvider.value).toBeNull()
+    expect(await ids()).toEqual(['browser-node'])
+
+    const seen: Array<{ id: string; label: string } | null> = []
+    const stop = watch(assistantRemovedProvider, (gone) => {
+      seen.push(gone)
+      expect(providers.providers.value.some((entry) => entry.provider_id === 'browser-node')).toBe(true)
+    }, { flush: 'sync' })
+    await providers.remove('browser-node')
+    stop()
+
+    expect(seen).toEqual([{ id: 'browser-node', label: 'Node key' }])
+    expect(await ids()).toEqual([])
   })
 })

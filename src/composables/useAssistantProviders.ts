@@ -251,7 +251,10 @@ function resetBrowserSession() {
 // at startup. A user-info-only change only invalidates node Codex summaries and in-flight loads.
 watch(sessionEpoch, resetBrowserSession, { flush: 'sync' })
 watch(() => userInfo.value?.user.user_id ?? '', resetNodeCache)
-watch([vault.state, vault.providers], rebuild)
+let heldRebuilds = 0
+watch([vault.state, vault.providers], () => {
+  if (!heldRebuilds) rebuild()
+})
 
 export function useAssistantProviders() {
   /** Revalidates the node-managed provider summaries once per concurrent wave. */
@@ -351,9 +354,15 @@ export function useAssistantProviders() {
       return
     }
     if (storage === 'node') {
-      announceRemoval(providerId)
-      await vault.saveProviders(vault.providers.value.filter((entry) => entry.id !== providerId))
-      rebuild()
+      const gone = providers.value.find((provider) => provider.provider_id === providerId)
+      heldRebuilds += 1
+      try {
+        await vault.saveProviders(vault.providers.value.filter((entry) => entry.id !== providerId))
+        if (gone) assistantRemovedProvider.value = { id: gone.provider_id, label: gone.label }
+      } finally {
+        heldRebuilds -= 1
+        rebuild()
+      }
       return
     }
     const nodeProvider = nodeProviders.value.find((provider) => provider.provider_id === providerId)
