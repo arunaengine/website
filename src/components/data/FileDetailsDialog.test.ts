@@ -246,11 +246,10 @@ describe('file details storage tab', () => {
     expect(headObject).toHaveBeenCalledWith('reef-survey', 'raw/reads.fastq', 'node-2')
 
     activeContext.value = { nodeId: 'node-2', groupId: 'g-1' }
-    await flush()
+    await vi.waitFor(() => expect(content(root)).toContain('abc123'))
     const text = content(root)
     expect(text).toContain('text/plain')
     expect(text).toContain('HEAD')
-    expect(text).toContain('abc123')
   })
 
   it('puts the rules beside the copies of the chosen version', async () => {

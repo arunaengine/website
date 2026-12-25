@@ -1,6 +1,6 @@
 import * as VueRuntime from 'vue'
 import { defineComponent, h, ref } from 'vue'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import * as DropEntries from '@/lib/upload/dropEntries'
 import * as Pickers from '@/lib/upload/pickers'
 import {
@@ -160,6 +160,7 @@ describe('upload tab', () => {
     const { root, added } = await render()
     const folder = element(root, (node) => node.tag === 'button' && content(node).trim() === 'Folder')
     await (folder.props.onClick as (event: unknown) => Promise<void>)({})
+    await vi.waitFor(() => expect(added).toHaveLength(1))
     await flush()
 
     expect(added.map((files) => files.map((file) => file.webkitRelativePath))).toEqual([['reef/scan.tif']])
@@ -182,6 +183,7 @@ describe('upload tab', () => {
         files: [],
       },
     })
+    await vi.waitFor(() => expect(added).toHaveLength(1))
     await flush()
 
     expect(added.map((files) => files.map((file) => file.webkitRelativePath))).toEqual([['reef/scan.tif']])
