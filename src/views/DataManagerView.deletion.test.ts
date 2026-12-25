@@ -401,9 +401,8 @@ describe('Data Manager versions and restore', () => {
     expect(objectBrowserSource).toContain('fileRows(visibleObjects.value, deletedRows.value)')
     expect(objectBrowser.template).toContain('>Deleted</Badge>')
     expect(objectBrowser.template).toContain('label="Restore"')
-    // Left out on a bucket held by another node.
-    expect(listBar.template).toContain('v-if="!remoteNodeId"')
-    expect(listBar.template).not.toContain(':disabled="Boolean(remoteNodeId)"')
+    // The node that holds the bucket lists them, so another node is no exception.
+    expect(listBar.template).not.toContain('remoteNodeId')
   })
 
   it('keeps the open file and its section in the route', () => {
