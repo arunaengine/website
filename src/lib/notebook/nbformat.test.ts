@@ -64,6 +64,16 @@ describe('parseNotebook', () => {
     expect(() => parseNotebook('[]')).not.toThrow()
     expect(() => parseNotebook('not json')).toThrow()
   })
+
+  it('refuses a notebook of format 3 instead of opening it empty', () => {
+    const legacy = JSON.stringify({
+      nbformat: 3,
+      nbformat_minor: 0,
+      metadata: {},
+      worksheets: [{ cells: [{ cell_type: 'code', input: 'print(1)' }] }],
+    })
+    expect(() => parseNotebook(legacy)).toThrow('This notebook uses format 3. Convert it with Jupyter first.')
+  })
 })
 
 describe('serializeNotebook', () => {

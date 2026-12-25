@@ -203,11 +203,14 @@ function readAruna(value: unknown, defaults: Partial<NotebookAruna>): NotebookAr
   }
 }
 
-/** Reads a stored .ipynb file. Throws only when the text is not JSON. */
+/** Reads a stored .ipynb file. Throws when the text is not JSON or uses a format below 4. */
 export function parseNotebook(text: string, defaults: Partial<NotebookAruna> = {}): Notebook {
   const parsed = JSON.parse(text) as unknown
   if (!parsed || typeof parsed !== 'object') throw new Error('This file does not hold a notebook.')
   const record = parsed as Record<string, unknown>
+  if (typeof record.nbformat === 'number' && record.nbformat < NBFORMAT_MAJOR) {
+    throw new Error(`This notebook uses format ${record.nbformat}. Convert it with Jupyter first.`)
+  }
   const metadata = (record.metadata && typeof record.metadata === 'object' ? record.metadata : {}) as
     Record<string, unknown>
   const cells = Array.isArray(record.cells)
