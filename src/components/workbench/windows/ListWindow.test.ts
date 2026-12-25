@@ -71,6 +71,8 @@ const ListWindow = compileClientComponent(new URL('./ListWindow.vue', import.met
   '@/composables/aruna/state': { nodeClientReady: vi.fn(), sessionEpoch: ref(1) },
   '@/composables/useAruna': { useAruna: () => ({ metadataAtPath, getRun }) },
   '@/composables/useRealmNodes': { useRealmNodes: () => ({ targets: ref([]) }) },
+  '@/composables/useS3': { S3_SOURCE: Symbol('s3'), useS3: () => ({}) },
+  '@/composables/s3/session': { referenceForContext: vi.fn(() => null), referenceForNode: vi.fn(), sessionForReference: vi.fn(() => null) },
   '@/lib/api/workflows': { getWorkflowRunSnapshot },
   '@/lib/automations/listing': await import('@/lib/automations/listing'),
   '@/lib/formatCount': await import('@/lib/formatCount'),

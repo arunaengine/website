@@ -2,7 +2,7 @@
 // A List on the Desk: whole rows of its source with their actions. The window shows as many rows as fit
 // and says how many beside its title; its full screen shows all of them, with the pager past ten.
 // A List of runs can show the counts of their states as chips that filter it, and the steps of a run.
-import { computed, nextTick, ref, shallowRef, watch } from 'vue'
+import { computed, nextTick, provide, ref, shallowRef, watch } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import { useMediaQuery } from '@vueuse/core'
 import FilterChips from '@/components/ui/FilterChips.vue'
@@ -13,6 +13,8 @@ import PreviewPane from '@/components/preview/PreviewPane.vue'
 import { nodeClientReady, sessionEpoch } from '@/composables/aruna/state'
 import { useAruna } from '@/composables/useAruna'
 import { useRealmNodes } from '@/composables/useRealmNodes'
+import { S3_SOURCE, useS3 } from '@/composables/useS3'
+import { referenceForContext, referenceForNode, sessionForReference } from '@/composables/s3/session'
 import { getWorkflowRunSnapshot } from '@/lib/api/workflows'
 import { progressText } from '@/lib/automations/listing'
 import { formatCount } from '@/lib/formatCount'
@@ -189,6 +191,21 @@ function details(id: string, nodeId: string | null) {
   task.value = { id, apiBase: nodeId ? (targets.value.find((target) => target.nodeId === nodeId)?.apiBase ?? undefined) : undefined }
 }
 const file = ref<Extract<RowThing, { kind: 'file' }> | null>(null)
+// The preview of a file reads through a session of the file's node and the Desk's group.
+const storage = useS3()
+const previewReference = (nodeId?: string | null) => referenceForNode(nodeId ?? null, win.groupId.value ?? '')
+provide(S3_SOURCE, {
+  ...storage,
+  activeSession: computed(() => {
+    if (!file.value) return storage.activeSession.value
+    const known = referenceForContext(file.value.nodeId, win.groupId.value ?? '')
+    return known ? sessionForReference(known) : null
+  }),
+  headObject: async (bucket, key, nodeId, versionId) => storage.headObject(bucket, key, nodeId, versionId, await previewReference(nodeId)),
+  getObjectText: async (bucket, key, nodeId, versionId) => storage.getObjectText(bucket, key, nodeId, versionId, await previewReference(nodeId)),
+  getObjectBlob: async (bucket, key, nodeId, versionId) => storage.getObjectBlob(bucket, key, nodeId, versionId, await previewReference(nodeId)),
+  downloadUrl: async (bucket, key, nodeId, versionId, filename) => storage.downloadUrl(bucket, key, nodeId, versionId, filename, await previewReference(nodeId)),
+})
 const recordError = ref<string | null>(null)
 // The record is looked up only when asked for, as the runs list finds it.
 async function openRecord(id: string) {
