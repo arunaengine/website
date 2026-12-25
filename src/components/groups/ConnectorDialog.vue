@@ -190,8 +190,8 @@ function requestBody() {
   // PUT replaces the whole config, so an off toggle omits the key instead of
   // sending "false".
   if (spec && toggleOn.value) publicConfig[spec.key] = 'true'
-  // Preserve API-set routing weight when the kind still supports it (http, s3, webdav).
-  const weight = props.connector?.kind === kind.value && kind.value !== 'ftp' ? publicValues.value.weight?.trim() : ''
+  // The weight for routing is set over the API; every kind but FTP takes it.
+  const weight = kind.value === 'ftp' ? '' : publicValues.value.weight?.trim()
   if (weight) publicConfig.weight = weight
   return {
     name: name.value.trim() || 'connection-test',

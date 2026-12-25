@@ -226,4 +226,17 @@ describe('the data source dialog', () => {
     )
     app.unmount()
   })
+
+  it('keeps an API-set weight also when the kind changes to one that takes it', async () => {
+    const http: SourceConnectorSummary = { ...STORED, kind: 'http', has_secret_config: false, public_config: { endpoint: 'https://data.example.org', weight: '5' } }
+    const { root, app } = await shown(http)
+    ;(element(root, (node) => node.tag === 'select' && node.props['aria-label'] === 'Kind').props['onUpdate:modelValue'] as (value: string) => void)('webdav')
+    await submit(root)
+    expect(replaceGroupConnector).toHaveBeenLastCalledWith(
+      'g1',
+      'c1',
+      expect.objectContaining({ kind: 'webdav', public_config: { endpoint: 'https://data.example.org', weight: '5' } }),
+    )
+    app.unmount()
+  })
 })
