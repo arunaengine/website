@@ -18,6 +18,7 @@ import PageHeader from '@/components/dashboard/PageHeader.vue'
 import FolderHistory from '@/components/desktop/FolderHistory.vue'
 import ReplaceLocalDialog from '@/components/desktop/ReplaceLocalDialog.vue'
 import StopSyncDialog from '@/components/desktop/StopSyncDialog.vue'
+import { useDeviceSync } from '@/composables/useDeviceSync'
 import { useDeviceTransfers } from '@/composables/useDeviceTransfers'
 import { useRealmNodes } from '@/composables/useRealmNodes'
 import { useRefresh } from '@/composables/useRefresh'
@@ -49,6 +50,7 @@ import { FolderOpen, Pause, Play, RotateCw } from '@lucide/vue'
 const route = useRoute()
 const router = useRouter()
 const { displayName, isLocalNode } = useRealmNodes()
+const { runSync, runError } = useDeviceSync({ poll: false })
 const {
   folders,
   listState: foldersState,
@@ -159,15 +161,25 @@ async function loadPage(reset = true): Promise<void> {
   }
 }
 
-/** A failed file is retried by sweeping the folder again; the list is read afterwards. */
-async function retry(): Promise<void> {
+async function syncDevice() {
+  await runSync()
+  if (runError.value) throw new Error(runError.value)
+}
+
+/** A sweep leaves an exhausted upload alone, so retrying a failed file also syncs the device. */
+async function retry(withDevice = false): Promise<void> {
+  let failure: string | null = null
   actionError.value = null
   try {
-    await sync(folderId.value)
+    await Promise.all([
+      withDevice && folder.value?.mode !== 'download_only' && syncDevice(),
+      sync(folderId.value),
+    ])
   } catch (err) {
-    actionError.value = errorMessage(err)
+    failure = errorMessage(err)
   }
   await refresh()
+  if (failure) actionError.value = failure
 }
 
 async function refresh(): Promise<void> {
@@ -341,7 +353,7 @@ const filesText = computed(() => {
           v-if="folder && folder.state !== 'paused' && folder.state !== 'deleting' && folder.state !== 'binding'"
           size="sm"
           :disabled="busy"
-          @click="retry"
+          @click="retry()"
         >
           Sync now
         </Button>
@@ -472,7 +484,7 @@ const filesText = computed(() => {
                   </template>
                   <template v-else>
                     <Button variant="ghost" size="sm" :disabled="busy" @click="act(entry, 'resolve')">Mark handled</Button>
-                    <Button v-if="folder" variant="outline" size="sm" :disabled="busy || folder.state === 'paused'" @click="retry">
+                    <Button v-if="folder" variant="outline" size="sm" :disabled="busy || folder.state === 'paused'" @click="retry(true)">
                       <RotateCw class="h-3.5 w-3.5" /> Retry
                     </Button>
                   </template>
