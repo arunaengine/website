@@ -3,6 +3,8 @@ import { defineComponent, h, ref } from 'vue'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import * as Runtimes from '@/lib/notebook/runtimes'
 import { newCell, type CellKind } from '@/lib/notebook/nbformat'
+import { createNotebookBridge } from '@/lib/notebook/bridge'
+import type { NotebookBridge } from '@/lib/assistant/notebookTools'
 import { button, click, compileClientComponent, content, element, flush, moduleDefault, mountApp } from '@/test/clientRender'
 
 async function render(roles = 'user') {
@@ -12,8 +14,11 @@ async function render(roles = 'user') {
   const moveCell = vi.fn()
   const addCell = vi.fn((kind: CellKind = 'code', index?: number) => { const cell = { ...newCell(kind), id: 'new-cell' }; cells.value.splice(index ?? cells.value.length, 0, cell); return cell })
   const addAttachment = vi.fn()
+  const setSource = vi.fn((id: string, source: string) => { const cell = cells.value.find((entry) => entry.id === id); if (cell) cell.source = source })
+  let bridge: NotebookBridge | null = null
   const notebook = {
-    cells, activeCellId, moveCell, addCell, addAttachment,
+    cells, activeCellId, moveCell, addCell, addAttachment, setSource,
+    cellById: (id: string) => cells.value.find((cell) => cell.id === id),
     selectCell: (id: string) => { activeCellId.value = id },
     name: ref('analysis'), meta: ref({ runtime: 'python-notebook', group_id: 'group', workspace_bucket: 'lab' }),
     scope: ref('account'), generation: ref(1),
@@ -45,10 +50,10 @@ async function render(roles = 'user') {
     '@/composables/notebookContext': { provideNotebook: vi.fn() },
     '@/composables/useNotebook': { createNotebook: () => notebook },
     '@/composables/useNotebookSession': { createNotebookSession: () => ({
-      detach: vi.fn(), attachSaved: vi.fn(), live: ref(true), ended, jobId: ref('job'), running: ref(true), runCells: vi.fn(),
+      detach: vi.fn(), attachSaved: vi.fn(), live: ref(true), ended, jobId: ref('job'), running: ref(true), runCells: vi.fn(), cellStates: ref({}),
     }) },
-    '@/composables/useAssistantNotebook': { provideNotebookBridge: vi.fn() },
-    '@/lib/notebook/bridge': { createNotebookBridge: vi.fn() },
+    '@/composables/useAssistantNotebook': { provideNotebookBridge: (next: NotebookBridge) => { bridge = next } },
+    '@/lib/notebook/bridge': { createNotebookBridge },
     '@/composables/useAruna': { useAruna: () => ({ myGroups: ref([{ id: 'group' }]) }) },
     '@/composables/useGroupSelection': { activeGroupId: ref('group') },
     '@/composables/useWorkflowCatalog': { useWorkflowGroups: () => ({ groups: ref([{ group_id: 'group', display_name: 'Lab' }]), canWrite: () => roles !== 'viewer' }) },
@@ -68,7 +73,7 @@ async function render(roles = 'user') {
   vi.stubGlobal('document', { getElementById: () => null, addEventListener: vi.fn(), removeEventListener: vi.fn() })
   const component = compileClientComponent(new URL('./NotebookView.vue', import.meta.url), modules)
   const { root, app } = await mountApp(component)
-  return { root, app, moveCell, addCell, activeCellId, ended, cells, addAttachment, notebook }
+  return { root, app, moveCell, addCell, activeCellId, ended, cells, addAttachment, notebook, bridge, setSource }
 }
 
 afterEach(() => vi.unstubAllGlobals())
@@ -80,6 +85,15 @@ describe('notebook workspace controls', () => {
     expect(text).toContain('You may only read notebooks of Lab.')
     for (const label of ['Add cell', 'Save', 'Lock Markdown', 'Show files']) expect(() => button(root, label)).toThrow()
     expect(element(root, (node) => node.props.locked !== undefined).props.locked).toBe(true)
+    app.unmount()
+  })
+
+  it('refuses assistant edits to a notebook for a viewer of the group', async () => {
+    const { app, bridge, cells, setSource } = await render('viewer')
+    expect(bridge?.editCell('a', 'print(2)')).toBe('This person may only read this notebook.')
+    expect(bridge?.addCell('code', 'print(3)')).toBe('This person may only read this notebook.')
+    expect(setSource).not.toHaveBeenCalled()
+    expect(cells.value.map((cell) => cell.source)).toEqual(['a', 'b', 'c'])
     app.unmount()
   })
 

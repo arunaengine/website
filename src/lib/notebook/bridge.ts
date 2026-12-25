@@ -36,6 +36,7 @@ export function createNotebookBridge(
   notebook: NotebookStore,
   session: NotebookSessionStore,
   list: ListFolder = listFolder,
+  writeRefusal: () => string | null = () => null,
 ): NotebookBridge {
   function summary(): NotebookSummary {
     return {
@@ -63,6 +64,8 @@ export function createNotebookBridge(
 
   /** Starts or restarts the session the way the toolbar does. */
   async function startKernel(restart: boolean): Promise<string | null> {
+    const refused = writeRefusal()
+    if (refused) return refused
     const meta = notebook.meta.value
     if (!meta) return 'The notebook is still loading.'
     const problems = sessionProblems({
@@ -80,6 +83,8 @@ export function createNotebookBridge(
   }
 
   function editable(cellId: string): string | null {
+    const refused = writeRefusal()
+    if (refused) return refused
     if (!notebook.cellById(cellId)) return `There is no cell ${quoted(cellId)} in this notebook.`
     const state = session.cellStates.value[cellId]?.state
     return state === 'queued' || state === 'running' ? 'Wait for this cell to finish before editing it.' : null
@@ -93,6 +98,8 @@ export function createNotebookBridge(
 
   return {
     runAllCells: async () => {
+      const refused = writeRefusal()
+      if (refused) return refused
       if (!session.live.value) return 'The session is not running; start it first.'
       if (busy()) return 'Wait for the running cells to finish first.'
       const code = notebook.cells.value.filter((cell) => cell.cell_type === 'code')
@@ -103,6 +110,8 @@ export function createNotebookBridge(
       return session.error.value && session.error.value !== before ? session.error.value : null
     },
     clearOutputs: (cellId) => {
+      const refused = writeRefusal()
+      if (refused) return refused
       if (cellId !== undefined) {
         const error = editable(cellId)
         if (error) return error
@@ -133,6 +142,8 @@ export function createNotebookBridge(
     summary,
     scope: () => JSON.stringify([notebook.scope.value, notebook.generation.value, session.jobId.value]),
     addCell: (kind, source, after) => {
+      const refused = writeRefusal()
+      if (refused) return refused
       if (!notebook.meta.value) return 'The notebook is still loading.'
       const invalid = validType(kind)
       if (invalid) return invalid
@@ -159,15 +170,23 @@ export function createNotebookBridge(
       notebook.setCellType(id, kind)
       return null
     },
-    save: async () => await notebook.save() ? (notebook.dirty.value ? 'Saved the earlier snapshot; newer edits still need saving.' : null) : notebook.saveError.value ?? 'The notebook could not be saved.',
-    capture: () => notebook.capture(),
+    save: async () => writeRefusal() ?? (await notebook.save() ? (notebook.dirty.value ? 'Saved the earlier snapshot; newer edits still need saving.' : null) : notebook.saveError.value ?? 'The notebook could not be saved.'),
+    capture: async () => {
+      const refused = writeRefusal()
+      if (refused) throw new Error(refused)
+      return notebook.capture()
+    },
     startKernel,
     stopKernel: async () => {
+      const refused = writeRefusal()
+      if (refused) return refused
       if (!session.running.value) return 'No session is running.'
       await session.end()
       return session.error.value ?? null
     },
     setKernel: (patch) => {
+      const refused = writeRefusal()
+      if (refused) return refused
       const meta = notebook.meta.value
       if (!meta) return 'The notebook is still loading.'
       if (!Object.values(patch).some((value) => value !== undefined)) return null
@@ -194,6 +213,8 @@ export function createNotebookBridge(
       return null
     },
     runCell: async (cellId) => {
+      const refused = writeRefusal()
+      if (refused) return refused
       const cell = notebook.cellById(cellId)
       if (!cell) return `There is no cell ${quoted(cellId)} in this notebook.`
       if (cell.cell_type !== 'code') return 'Only a code cell runs in the session.'

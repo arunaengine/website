@@ -55,8 +55,6 @@ const notebook = createNotebook(bucket, key, () => ({
 }), node)
 const session = createNotebookSession(notebook)
 provideNotebook({ notebook, session })
-// The assistant may read and change this notebook while the page is open.
-provideNotebookBridge(createNotebookBridge(notebook, session))
 
 // The chat belongs to this notebook alone, so reopening it never resumes the
 // conversation about another one.
@@ -135,6 +133,10 @@ const markdownLocked = ref(false)
 // A viewer of the bucket's group only reads the notebook: no kernel, no edits and so no saves.
 const workflowGroups = useWorkflowGroups()
 const readOnly = computed(() => Boolean(routeGroup.value) && workflowGroups.groups.value.some((group) => group.group_id === routeGroup.value) && !workflowGroups.canWrite(routeGroup.value))
+provideNotebookBridge(createNotebookBridge(
+  notebook, session, undefined,
+  () => (readOnly.value ? 'This person may only read this notebook.' : null),
+))
 const groupName = computed(() => workflowGroups.groups.value.find((group) => group.group_id === routeGroup.value)?.display_name || 'this group')
 watch(readOnly, (only) => {
   if (!only) return
