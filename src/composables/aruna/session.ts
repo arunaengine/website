@@ -66,12 +66,9 @@ async function refreshForContext(context: ReturnType<typeof refreshContext>): Pr
         authToken.value = ''
         clearIdentityState()
       } else if (context.client.token) {
+        // A lost request says nothing about the account: what is known of it stays shown.
         authError.value = errorMessage(authResult.reason)
         authRejected.value = false
-        userInfo.value = null
-        apiGroups.value = []
-        credentials.value = []
-        credentialsError.value = null
       } else {
         apiGroups.value = []
       }

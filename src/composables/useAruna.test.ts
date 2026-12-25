@@ -775,6 +775,47 @@ describe('a session the realm refused', () => {
     expect(aruna.authToken.value).toBe('')
     expect(aruna.currentUser.value).toBeNull()
   })
+
+  it('keeps the known account when a later account read fails transiently', async () => {
+    const aruna = useAruna()
+    aruna.setAuthToken('token')
+    const request = vi.mocked(apiRequest)
+    let failMe = false
+    request.mockImplementation(async (path) => {
+      if (path === '/access/users/me') {
+        if (failMe) throw new TypeError('Failed to fetch')
+        return {
+          user: { user_id: 'u1', name: 'Ada', attributes: {} },
+          realm: { realm_id: 'realm', roles: [] },
+          groups: [{ group_id: 'g1', display_name: 'Lab', roles: [] }],
+          preferences: { preferred_profile_path: null, favourite_metadata_ids: [] },
+        }
+      }
+      if (path === '/access/groups') return { groups: [{ group_id: 'g1', display_name: 'Lab', roles: [] }] }
+      if (path === '/access/credentials') return { credentials: [] }
+      if (path === '/system/realm') {
+        return { realm_id: 'realm', metadata_replication: { default_replication_factor: null }, oidc_providers: [], discovery: {}, nodes: [], interfaces: { rest: { status: 'ok' }, s3: { status: 'ok' } } }
+      }
+      if (path === '/system/info') {
+        return { node: { status: 'ok', realm_id: 'realm', peer_id: 'peer', capabilities: 'server' }, my_addresses: [], services: { interfaces: { rest: { status: 'ok' }, s3: { status: 'ok' } } }, warnings: [] }
+      }
+      if (path === '/system/usage') {
+        return { buckets: 0, objects: 0, stored_blobs: 0, stored_bytes: 0, referenced_bytes: 0 }
+      }
+      return { documents: [], limit: 100, offset: 0, total_returned: 0 }
+    })
+
+    await aruna.refresh()
+    expect(aruna.currentUser.value?.id).toBe('u1')
+    expect(aruna.myGroups.value.map((group) => group.id)).toEqual(['g1'])
+
+    failMe = true
+    await aruna.refresh()
+    expect(aruna.authError.value).toBe('Failed to fetch')
+    expect(aruna.authRejected.value).toBe(false)
+    expect(aruna.currentUser.value?.id).toBe('u1')
+    expect(aruna.myGroups.value.map((group) => group.id)).toEqual(['g1'])
+  })
 })
 
 describe('initial refresh coordination', () => {
