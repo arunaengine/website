@@ -147,11 +147,17 @@ const partialLine = computed(() => (view.missing.value.length ? `${view.missing.
 // ---- Steps of runs in progress ----
 const snapshots = shallowRef(new Map<string, string>())
 let stepsRead = 0
+let lastResult: typeof result.value = null
+let lastEpoch = sessionEpoch.value
 const stepRuns = computed(() => (settings.value.steps === true && runs.value ? shown.value.map(thingOf).filter((thing): thing is Extract<RowThing, { kind: 'run' }> => thing?.kind === 'run' && ['queued', 'planning', 'running'].includes(thing.run.state)) : []))
-watch(() => stepRuns.value.map((thing) => `${thing.run.run_id}:${thing.run.state}`).join(), async () => {
+watch([result, () => stepRuns.value.map((thing) => `${thing.run.run_id}:${thing.run.state}`).join(), sessionEpoch], async () => {
   const run = ++stepsRead
   const epoch = sessionEpoch.value
-  const wanted = stepRuns.value.filter((thing) => !snapshots.value.has(`${thing.run.run_id}:${thing.run.state}`))
+  const refreshed = result.value !== lastResult || epoch !== lastEpoch
+  if (epoch !== lastEpoch) snapshots.value = new Map()
+  lastResult = result.value
+  lastEpoch = epoch
+  const wanted = refreshed ? stepRuns.value : stepRuns.value.filter((thing) => !snapshots.value.has(`${thing.run.run_id}:${thing.run.state}`))
   for (const thing of wanted) {
     try {
       const snapshot = await getWorkflowRunSnapshot(thing.run.run_id, await nodeClientReady(thing.nodeId, epoch))

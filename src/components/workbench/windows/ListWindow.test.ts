@@ -30,6 +30,7 @@ const FIELDS: Fields = { name: 'text', kind: 'text', state: 'text', node: 'text'
 const runs: Row[] = Array.from({ length: 14 }, (_, index) => ({
   name: `run ${String(index).padStart(2, '0')}`, kind: 'Workflow run', state: index < 4 ? 'Failed' : index < 6 ? 'Running' : 'Completed', node: 'Giessen compute 1', started: null, ended: null, minutes: index,
 }))
+const sourceRows = shallowRef(runs)
 
 // One element window: its settings, what its view shows and its window frame.
 const expr = ref('')
@@ -48,7 +49,7 @@ const view = {
   fields: computed(() => FIELDS),
   missing,
   note: ref<string | null>(null),
-  stage: computed(() => ({ stage: 'shown', result: evaluate(model.value, runs, FIELDS), partial: partial.value })),
+  stage: computed(() => ({ stage: 'shown', result: evaluate(model.value, sourceRows.value, FIELDS), partial: partial.value })),
 }
 const settings = computed(() => ({ expr: expr.value, counts: counts.value, steps: steps.value }))
 const win = { natural: ref<number | null>(null), fallback: ref(''), focused, subtitle: ref<string | null>(null), spec: computed(() => ({ id: windowId.value, settings: settings.value })), setSettings, groupId: ref('g1') }
@@ -90,6 +91,7 @@ const foot = (root: HostNode) => content(find(root, (node) => 'data-foot' in nod
 
 async function show(text: string, change: () => void = () => {}) {
   expr.value = text
+  sourceRows.value = runs
   counts.value = false
   steps.value = false
   partial.value = false
@@ -156,6 +158,32 @@ describe('a List on the Desk', () => {
     const mounted = await show("select * from runs where state = 'Running' limit 1", () => (steps.value = true))
     await flush()
     expect(nodes(mounted.root).filter((node) => node.tag === 'li').map((node) => node.props['data-steps'])).toEqual(['1 step completed'])
+    mounted.app.unmount()
+  })
+
+  it('updates the completed steps of a running run when the rows refresh', async () => {
+    getWorkflowRunSnapshot.mockReset()
+      .mockResolvedValueOnce({ steps: [] })
+      .mockResolvedValueOnce({ steps: [{ step: 'align', state: 'succeeded' }] })
+      .mockResolvedValueOnce({
+        steps: [
+          { step: 'align', state: 'succeeded' },
+          { step: 'count', state: 'succeeded' },
+          { step: 'report', state: 'running' },
+        ],
+      })
+    const mounted = await show("select * from runs where state = 'Running' limit 1", () => (steps.value = true))
+    const stepLine = () => nodes(mounted.root).filter((node) => node.tag === 'li').map((node) => node.props['data-steps'])
+    expect(stepLine()).toEqual([null])
+
+    sourceRows.value = [...runs]
+    await flush()
+    expect(stepLine()).toEqual(['1 step completed'])
+
+    sourceRows.value = [...runs]
+    await flush()
+    expect(stepLine()).toEqual(['2 steps completed'])
+    expect(getWorkflowRunSnapshot).toHaveBeenCalledTimes(3)
     mounted.app.unmount()
   })
 
