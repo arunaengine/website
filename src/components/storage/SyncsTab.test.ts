@@ -34,7 +34,7 @@ function relationship(state: string, extra: Partial<SyncRelationship> = {}): Syn
   }
 }
 
-const rows = ref([{ relationship: relationship('enabled'), direction: 'outgoing' as const }])
+const rows = ref<Array<{ relationship: SyncRelationship; direction: 'outgoing' | 'incoming' }>>([{ relationship: relationship('enabled'), direction: 'outgoing' }])
 const updateSyncRelationship = vi.fn()
 const getSyncRelationship = vi.fn()
 const syncsLoading = ref(false)
@@ -96,8 +96,8 @@ const tab = compileClientComponent(new URL('./SyncsTab.vue', import.meta.url), {
   '@/lib/utils': Utils,
 })
 
-async function render(state = 'enabled', extra: Partial<SyncRelationship> = {}, focus?: string) {
-  rows.value = [{ relationship: relationship(state, extra), direction: 'outgoing' as const }]
+async function render(state = 'enabled', extra: Partial<SyncRelationship> = {}, focus?: string, direction: 'outgoing' | 'incoming' = 'outgoing') {
+  rows.value = [{ relationship: relationship(state, extra), direction }]
   updateSyncRelationship.mockReset()
   updateSyncRelationship.mockResolvedValue(relationship(state))
   getSyncRelationship.mockResolvedValue({ relationship: relationship(state), pending_jobs: 0 })
@@ -151,6 +151,24 @@ describe('bucket syncs tab', () => {
 
     expect(content(root)).toContain('does not serve pausing a sync')
     expect(() => pauseButton(root, 'Pause this sync')).toThrow()
+  })
+
+  it('offers no pause control for an incoming sync', async () => {
+    const root = await render('enabled', {}, undefined, 'incoming')
+    expect(() => pauseButton(root, 'Pause this sync')).toThrow()
+    expect(() => pauseButton(root, 'Resume this sync')).toThrow()
+  })
+
+  it('keeps the pause control and shows the row error on 403 or 404', async () => {
+    for (const status of [403, 404]) {
+      const root = await render('enabled')
+      updateSyncRelationship.mockRejectedValueOnce(new Api.ApiError(status, 'not allowed on source'))
+      await click(pauseButton(root, 'Pause this sync'))
+      await flush()
+      expect(content(root)).not.toContain('does not serve pausing a sync')
+      expect(content(root)).toContain('not allowed on source')
+      expect(pauseButton(root, 'Pause this sync')).toBeTruthy()
+    }
   })
 
   it('shows copies that wait for the source bucket key and an unencrypted target', async () => {

@@ -196,6 +196,7 @@ function setReferenceHandling(row: SyncRow, value: string) {
 }
 
 function setPaused(row: SyncRow, paused: boolean) {
+  if (row.direction !== 'outgoing') return
   void act(row, () =>
     updateSyncRelationship(
       row.relationship.id,
@@ -203,7 +204,7 @@ function setPaused(row: SyncRow, paused: boolean) {
       hostOpts(row.relationship.id),
     ),
   ).catch((err) => {
-    if (err instanceof ApiError && err.status >= 400 && err.status < 500) {
+    if (err instanceof ApiError && [400, 405, 422].includes(err.status)) {
       pausingSupported.value = false
       rowError.value = { ...rowError.value, [row.relationship.id]: '' }
     }
@@ -329,7 +330,7 @@ function remove(row: SyncRow) {
               </template>
               <Spinner v-if="busyId === row.relationship.id" label="Working" class="text-primary" />
               <Button
-                v-if="pausingSupported"
+                v-if="pausingSupported && row.direction === 'outgoing'"
                 variant="ghost"
                 size="icon-sm"
                 :title="row.relationship.state === 'paused' ? 'Resume this sync' : 'Pause this sync'"
