@@ -19,7 +19,7 @@ const realmInfo = ref({
     },
   ],
 })
-const userInfo = ref({ groups: [{ group_id: 'group-a', roles: [{ role_id: 'user', name: 'user', permissions: { '/realm-a/g/group-a/data/**': 'Write' } }] }] })
+const userInfo = ref({ groups: [{ group_id: 'group-a', roles: [{ role_id: 'user', name: 'user', permissions: { '/realm-a/g/group-a/data/**': 'Write' } as Record<string, string> }] }] })
 const apiRequest = vi.fn()
 const fetchMock = vi.fn(async () => new Response(null, { status: 204 }))
 let pageHide: (() => void) | undefined

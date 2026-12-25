@@ -100,6 +100,7 @@ describe('own role grants', () => {
 
   it('requires write on /admin itself for isGroupAdmin, not only /admin/**', () => {
     const detail = (permissions: Record<string, string>) => ({
+      display_name: 'Lab',
       group_id: 'g1',
       realm_id: 'realm',
       roles: [{ role_id: 'r', name: 'r', permissions, assigned_users: ['u1'] }],
