@@ -45,6 +45,14 @@ function writeStore(next: Record<string, KnownRealm>) {
   }
 }
 
+function currentStore(): Record<string, KnownRealm> {
+  const merged = { ...store.value }
+  for (const [id, entry] of Object.entries(readStore())) {
+    if (!merged[id] || entry.issuedAt >= merged[id].issuedAt) merged[id] = entry
+  }
+  return merged
+}
+
 export const knownRealms = computed(() => Object.values(store.value))
 export const savedRealms = computed(() =>
   knownRealms.value.filter((realm) => realm.saved).sort((a, b) => a.name.localeCompare(b.name)),
@@ -59,20 +67,22 @@ export function knownRealm(realmId: string): KnownRealm | undefined {
  * stored one stays; `save` stars the realm, and an unstarred realm keeps its star.
  */
 export function rememberRealm(realm: VerifiedRealm, options: { save?: boolean } = {}): RememberResult {
-  const current = store.value[realm.realmId]
+  const base = currentStore()
+  const current = base[realm.realmId]
   if (current && current.issuedAt > realm.issuedAt) {
-    if (options.save && !current.saved) writeStore({ ...store.value, [realm.realmId]: { ...current, saved: true } })
+    if (options.save && !current.saved) writeStore({ ...base, [realm.realmId]: { ...current, saved: true } })
     return 'older'
   }
   const saved = Boolean(options.save || current?.saved)
-  writeStore({ ...store.value, [realm.realmId]: { ...realm, saved } })
+  writeStore({ ...base, [realm.realmId]: { ...realm, saved } })
   return 'stored'
 }
 
 export function setRealmSaved(realmId: string, saved: boolean) {
-  const current = store.value[realmId]
+  const base = currentStore()
+  const current = base[realmId]
   if (!current || current.saved === saved) return
-  writeStore({ ...store.value, [realmId]: { ...current, saved } })
+  writeStore({ ...base, [realmId]: { ...current, saved } })
 }
 
 /** Reloads the store, for another tab's change or a test. */

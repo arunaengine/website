@@ -54,6 +54,23 @@ describe('remembered realms', () => {
     reloadRealms()
     expect(savedRealms.value[0]?.realmId).toBe(realm.realmId)
   })
+
+  it('keeps a realm starred in another tab when this tab stores a third', async () => {
+    const first = await verifyDescriptor((await signedRealm({ name: 'Alpha' })).signed)
+    const second = await verifyDescriptor((await signedRealm({ name: 'Beta' })).signed)
+    const third = await verifyDescriptor((await signedRealm({ name: 'Gamma' })).signed)
+    rememberRealm(first, { save: true })
+    const stored = JSON.parse(window.localStorage.getItem('aruna.federation.realms') ?? '{}') as Record<string, unknown>
+    window.localStorage.setItem(
+      'aruna.federation.realms',
+      JSON.stringify({ ...stored, [second.realmId]: { ...second, saved: true } }),
+    )
+
+    rememberRealm(third, { save: true })
+    expect(savedRealms.value.map((entry) => entry.name)).toEqual(['Alpha', 'Beta', 'Gamma'])
+    reloadRealms()
+    expect(savedRealms.value.map((entry) => entry.name)).toEqual(['Alpha', 'Beta', 'Gamma'])
+  })
 })
 
 describe('listRegistry', () => {
