@@ -904,6 +904,10 @@ describe('ProfileNewView draft guard', () => {
       }
       expect(listener).not.toBeNull()
       expect(fire()).not.toHaveBeenCalled()
+      await click(button(mounted.root, 'Toggle visibility'))
+      expect(fire()).toHaveBeenCalledOnce()
+      await click(button(mounted.root, 'Toggle visibility'))
+      expect(fire()).not.toHaveBeenCalled()
 
       await fillPublic(mounted.root)
       expect(fire()).toHaveBeenCalledOnce()

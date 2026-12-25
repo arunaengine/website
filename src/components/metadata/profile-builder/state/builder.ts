@@ -90,6 +90,8 @@ export function useProfileBuilder() {
   const hasEdits = computed(() => {
     if (importSummary.value) return true
     if (trimmed(name.value) || trimmed(description.value) || trimmed(customShapesText.value)) return true
+    if (slugTouched.value || isPublic.value || license.value !== DEFAULT_LICENSE) return true
+    if (version.value !== '0.1.0' || datePublished.value !== todayIso()) return true
     const defaults = defaultEntities()
     if (entities.value.length !== defaults.length) return true
     const root = entities.value[0]
