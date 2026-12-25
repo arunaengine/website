@@ -812,6 +812,35 @@ describe('inputs remembered as defaults', () => {
     handed.scope.stop()
     vi.unstubAllGlobals()
   })
+
+  it('remembers and restores a list of files for the next launch', async () => {
+    const storage = new Map<string, string>()
+    vi.stubGlobal('localStorage', { getItem: (key: string) => storage.get(key) ?? null, setItem: (key: string, value: string) => void storage.set(key, value) })
+    vi.mocked(Api.getWorkflowSchema).mockResolvedValue({
+      type: 'object',
+      properties: {
+        reads: { type: 'array', items: { type: 'string', format: 'file-path' } },
+      },
+    })
+    const picked = [pin('reads', 'node-2'), pin('refs', 'node-3')]
+    const first = mountLaunch()
+    await settle()
+    first.launch.bind('/reads', picked, true)
+    first.launch.chooseOutput({ bucket: 'results', prefix: '', nodeId: 'node-2' })
+    first.launch.rememberInputs.value = true
+    await first.launch.submit()
+    first.scope.stop()
+
+    const second = mountLaunch()
+    await settle()
+    expect(second.launch.bindings.value).toEqual({ '/reads': picked })
+    expect(second.launch.values.value.reads).toEqual([
+      's3://reads/reads/sample.fastq.gz',
+      's3://refs/refs/sample.fastq.gz',
+    ])
+    second.scope.stop()
+    vi.unstubAllGlobals()
+  })
 })
 
 describe('Run again fills the launch page from the run', () => {

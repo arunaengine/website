@@ -543,7 +543,7 @@ export function useWorkflowLaunch(options: LaunchOptions) {
   /** Fills each data field nothing filled yet with the inputs remembered for it. */
   function applyRemembered(document: Schema) {
     const remembered = readDefaults(options.groupId.value)
-    for (const field of leafFields(buildForm(document, values.value)).filter((entry) => PATH_KINDS.has(entry.kind) && !isOutputPathField(entry))) {
+    for (const field of formFields(buildForm(document, values.value)).filter(takesData)) {
       const stored = remembered[rememberedName(field.pointer)] as { value?: unknown; pins?: unknown } | undefined
       if (!stored || stored.value === undefined || !stored.pins || bindings.value[field.pointer]) continue
       if (!isEmpty(valueAt(values.value, field.pointer)) && JSON.stringify(valueAt(values.value, field.pointer)) !== JSON.stringify(field.default)) continue
@@ -554,7 +554,7 @@ export function useWorkflowLaunch(options: LaunchOptions) {
   function saveRemembered() {
     if (!rememberInputs.value || !form.value) return
     const next: Record<string, unknown> = {}
-    for (const field of leafFields(form.value).filter((entry) => PATH_KINDS.has(entry.kind) && !isOutputPathField(entry))) {
+    for (const field of formFields(form.value).filter(takesData)) {
       const pins = bindings.value[field.pointer]
       if (pins) next[rememberedName(field.pointer)] = { value: valueAt(values.value, field.pointer), pins }
     }
