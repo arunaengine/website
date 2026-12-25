@@ -102,4 +102,21 @@ describe('WipePanel', () => {
     expect(mounted.errors).toEqual([])
     mounted.app.unmount()
   })
+
+  it('wipes locally without the realm step when the realm was recreated', async () => {
+    identity.value = null
+    status.value = {
+      enrolled: true,
+      nodeId: null,
+      state: 'stopped',
+      realmMismatch: { expected: 'old-realm', actual: 'new-realm', realmUrl: 'https://realm.test' },
+    }
+    const mounted = await confirmWipe()
+
+    expect(apiRequest).not.toHaveBeenCalled()
+    expect(wipeDevice).toHaveBeenCalledWith('wipe')
+    expect(calls).toEqual(['local'])
+    expect(mounted.errors).toEqual([])
+    mounted.app.unmount()
+  })
 })
