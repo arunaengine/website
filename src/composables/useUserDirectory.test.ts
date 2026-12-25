@@ -46,4 +46,19 @@ describe('profile directory cache', () => {
     await directory.resolveUser('b1')
     expect(directory.cachedUser('b1')).toMatchObject({ name: 'Alice', merged_into: 'a1' })
   })
+
+  it('asks again after a failed batch lookup instead of caching missing', async () => {
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(new Response(JSON.stringify({ error: 'unavailable' }), { status: 503 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify([{ user_id: 'u1', name: 'Ada', attributes: {} }]), { status: 200 }))
+    vi.stubGlobal('fetch', fetchMock)
+    const directory = useUserDirectory()
+
+    await directory.resolveUsers(['u1'])
+    expect(directory.cachedUser('u1')).toBeNull()
+
+    await directory.resolveUsers(['u1'])
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+    expect(directory.cachedUser('u1')?.name).toBe('Ada')
+  })
 })

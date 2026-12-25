@@ -60,7 +60,6 @@ export function useUserDirectory() {
         for (const id of batch) liteCache.set(id, byId.get(id) ?? null)
       } catch {
         if (epoch !== sessionEpoch.value) return []
-        for (const id of batch) if (!liteCache.has(id)) liteCache.set(id, null)
       } finally {
         if (epoch === sessionEpoch.value) for (const id of batch) liteInFlight.delete(id)
       }
