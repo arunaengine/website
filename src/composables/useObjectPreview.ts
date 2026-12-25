@@ -66,11 +66,15 @@ const CODE_LANG: Record<string, string> = {
   fq: 'fastq', fastq: 'fastq',
 }
 
-// A minified JSON object is unreadable on one line, so the preview stores the
-// formatted text instead. Anything that does not parse is left untouched.
+// A minified JSON object is unreadable on one line, so the preview formats it
+// only when parsing and serializing keeps every token exact.
 export function prettyJson(content: string): string {
+  const trimmed = content.trim()
+  if (/[\r\n]/.test(trimmed)) return content
   try {
-    return `${JSON.stringify(JSON.parse(content), null, 2)}\n`
+    const parsed = JSON.parse(trimmed)
+    if (JSON.stringify(parsed).replace(/\s+/g, '') !== trimmed.replace(/\s+/g, '')) return content
+    return `${JSON.stringify(parsed, null, 2)}\n`
   } catch {
     return content
   }

@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { effectScope, shallowRef } from 'vue'
 import * as Api from '@/lib/api'
 import type { BucketEncryptionResponse, BucketUnlockStatus } from '@/lib/api'
-import { useObjectPreview } from './useObjectPreview'
+import { prettyJson, useObjectPreview } from './useObjectPreview'
 
 const getObjectText = vi.fn()
 const probeAccess = vi.fn()
@@ -369,6 +369,19 @@ describe('preview of a locked bucket', () => {
     preview.reset()
 
     expect(await check).toBe(false)
+  })
+})
+
+describe('prettyJson', () => {
+  it('keeps long integers, decimal floats, repeated keys and multi-line JSON unchanged', () => {
+    expect(prettyJson('{"id":12345678901234567890}')).toBe('{"id":12345678901234567890}')
+    expect(prettyJson('{"v":1.0}')).toBe('{"v":1.0}')
+    expect(prettyJson('{"a":1,"a":2}')).toBe('{"a":1,"a":2}')
+    expect(prettyJson('{\n  "a": 1\n}')).toBe('{\n  "a": 1\n}')
+  })
+
+  it('formats safe single-line JSON including strings with spaces', () => {
+    expect(prettyJson('{"a":1,"b":"hello world"}')).toBe('{\n  "a": 1,\n  "b": "hello world"\n}\n')
   })
 })
 
