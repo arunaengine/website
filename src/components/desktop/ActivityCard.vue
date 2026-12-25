@@ -100,11 +100,14 @@ const actionable = computed(() => folders.value.filter((folder) => folder.state 
 const allPaused = computed(() => actionable.value.length > 0 && actionable.value.every((folder) => folder.state === 'paused'))
 const canAct = computed(() => actionable.value.length > 0)
 // Sync now also carries offline datasets, so it needs the node and the realm, not a folder.
-const canSync = computed(() => syncState.value === 'ready' && syncStatus.value.realmReachable && !syncRunning.value)
+const canSync = computed(() =>
+  syncState.value === 'ready' && syncStatus.value.realmReachable && !syncStatus.value.removedFromRealm && !syncRunning.value,
+)
 
 const lastCheck = computed(() => {
   const at = syncStatus.value.lastSyncMs
   const when = at ? relativeTime(new Date(at).toISOString()) : 'never'
+  if (syncStatus.value.removedFromRealm) return `Last check: ${when}, removed from ${realm.value.name}`
   return `Last check: ${when}, ${realm.value.name} is ${syncStatus.value.realmReachable ? 'reachable' : 'not reachable'}`
 })
 

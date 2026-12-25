@@ -93,7 +93,11 @@ function toggleFolder(folder: SyncedFolder): void {
     </SectionHeading>
     <div class="surface overflow-hidden">
 
-    <Notice v-if="state === 'ready' && !status.realmReachable" tone="warning" class="mx-5 mt-3" title="Realm unreachable">
+    <Notice v-if="state === 'ready' && status.removedFromRealm" tone="error" class="mx-5 mt-3" title="Removed from the realm">
+      This computer was removed from the realm, so edits kept here will not sync.
+      <a href="#wipe" class="font-medium underline">Remove this computer</a> to wipe it or set it up again.
+    </Notice>
+    <Notice v-else-if="state === 'ready' && !status.realmReachable" tone="warning" class="mx-5 mt-3" title="Realm unreachable">
       Your edits are kept here and go out on their own once it answers.
     </Notice>
 

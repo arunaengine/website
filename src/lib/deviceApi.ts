@@ -675,6 +675,7 @@ export interface SyncDataset {
 
 export interface DeviceSyncStatus {
   realmReachable: boolean
+  removedFromRealm: boolean
   lastSyncMs: number | null
   pendingTotal: number
   documents: SyncDocument[]
@@ -737,6 +738,7 @@ export async function deviceSyncStatus(client: DeviceClient): Promise<DeviceSync
   const raw = record(await request<unknown>('/device/sync/status', client))
   return {
     realmReachable: raw.realmReachable === true,
+    removedFromRealm: raw.removedFromRealm === true,
     lastSyncMs: size(raw.lastSyncMs),
     pendingTotal: count(raw.pendingTotal),
     documents: list(raw.documents).map(readSyncDocument),

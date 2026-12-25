@@ -4,7 +4,7 @@ import type { DeviceSyncStatus, SyncDataset, SyncDocument } from '@/lib/deviceAp
 import { mountApp } from '@/test/clientRender'
 
 function statusOf(overrides: Partial<DeviceSyncStatus> = {}): DeviceSyncStatus {
-  return { realmReachable: true, lastSyncMs: 1_000, pendingTotal: 0, documents: [], datasets: [], ...overrides }
+  return { realmReachable: true, removedFromRealm: false, lastSyncMs: 1_000, pendingTotal: 0, documents: [], datasets: [], ...overrides }
 }
 
 function doc(overrides: Partial<SyncDocument> = {}): SyncDocument {

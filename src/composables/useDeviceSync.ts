@@ -21,6 +21,7 @@ import { errorMessage } from '@/lib/utils'
 
 const EMPTY: DeviceSyncStatus = {
   realmReachable: false,
+  removedFromRealm: false,
   lastSyncMs: null,
   pendingTotal: 0,
   documents: [],

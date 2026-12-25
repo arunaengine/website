@@ -90,6 +90,7 @@ function transfer(overrides: Partial<DeviceTransfer> = {}): DeviceTransfer {
 
 const status = ref<DeviceSyncStatus>({
   realmReachable: true,
+  removedFromRealm: false,
   lastSyncMs: null,
   pendingTotal: 0,
   documents: [],
@@ -242,6 +243,7 @@ function badge(root: HostNode, label: string): HostNode {
 beforeEach(() => {
   status.value = {
     realmReachable: true,
+    removedFromRealm: false,
     lastSyncMs: Date.now() - 60_000,
     pendingTotal: 3,
     documents: [doc()],
@@ -285,6 +287,16 @@ describe('the linked folders card', () => {
     const mounted = await mount()
 
     expect(content(mounted.root)).toContain('Realm unreachable')
+    mounted.app.unmount()
+  })
+
+  it('tells the owner when this computer was removed from the realm instead of promising auto-sync', async () => {
+    status.value = { ...status.value, realmReachable: false, removedFromRealm: true }
+    const mounted = await mount()
+
+    expect(content(mounted.root)).toContain('Removed from the realm')
+    expect(content(mounted.root)).not.toContain('go out on their own')
+    expect(element(mounted.root, (node) => node.tag === 'a' && node.props.href === '#wipe')).toBeDefined()
     mounted.app.unmount()
   })
 

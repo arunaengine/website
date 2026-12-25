@@ -11,7 +11,7 @@ const decisionItems = ref<Array<{ folderId: string; folder: string; text: string
 const decisionsState = ref('ready')
 const decisionsError = ref<string | null>(null)
 const decisionsPartial = ref(false)
-const syncStatus = ref({ realmReachable: true, lastSyncMs: null as number | null })
+const syncStatus = ref({ realmReachable: true, removedFromRealm: false, lastSyncMs: null as number | null })
 const syncState = ref('ready')
 
 const passthrough = defineComponent((_, { attrs, slots }) => () => h('div', attrs, slots.default?.()))
@@ -65,7 +65,7 @@ beforeEach(() => {
   decisionsPartial.value = false
   decisionsState.value = 'ready'
   decisionsError.value = null
-  syncStatus.value = { realmReachable: true, lastSyncMs: null }
+  syncStatus.value = { realmReachable: true, removedFromRealm: false, lastSyncMs: null }
   syncState.value = 'ready'
 })
 
@@ -103,9 +103,9 @@ describe('activity', () => {
     const syncButton = (html: string) => html.match(/<button[^>]*>(?:(?!<\/button>)[\s\S])*Sync now/)?.[0] ?? ''
 
     expect(syncButton(await render())).not.toContain('disabled')
-    syncStatus.value = { realmReachable: false, lastSyncMs: null }
+    syncStatus.value = { realmReachable: false, removedFromRealm: false, lastSyncMs: null }
     expect(syncButton(await render())).toContain('disabled')
-    syncStatus.value = { realmReachable: true, lastSyncMs: null }
+    syncStatus.value = { realmReachable: true, removedFromRealm: false, lastSyncMs: null }
     syncState.value = 'offline'
     expect(syncButton(await render())).toContain('disabled')
   })
@@ -137,6 +137,14 @@ describe('activity', () => {
     const html = await render()
 
     expect(html).toContain('Last check: never, Test realm is reachable')
+  })
+
+  it('says when this computer was removed from the realm and disables Sync now', async () => {
+    syncStatus.value = { realmReachable: false, removedFromRealm: true, lastSyncMs: null }
+    const html = await render()
+
+    expect(html).toContain('Last check: never, removed from Test realm')
+    expect(html.match(/<button[^>]*>(?:(?!<\/button>)[\s\S])*Sync now/)?.[0] ?? '').toContain('disabled')
   })
 
   it('explains an absent node instead of showing empty counts', async () => {

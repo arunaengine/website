@@ -337,6 +337,21 @@ describe('sync dataset mapping', () => {
     expect(status.datasets[0]?.unsyncedFiles).toBe(4)
     expect(status.datasets[0]?.lastError).toBe('retrying')
     expect(status.datasets[1]?.state).toBe('deleting')
+    expect(status.removedFromRealm).toBe(false)
+    request.mockRestore()
+  })
+
+  it('keeps removedFromRealm when the device reports it', async () => {
+    const request = vi.spyOn(await import('./api'), 'apiRequest').mockResolvedValue({
+      realmReachable: false,
+      removedFromRealm: true,
+    })
+    const client = { baseUrl: 'http://127.0.0.1:9000/api/v1', token: 'owner-token' }
+
+    const status = await deviceSyncStatus(client)
+
+    expect(status.removedFromRealm).toBe(true)
+    expect(status.realmReachable).toBe(false)
     request.mockRestore()
   })
 })
