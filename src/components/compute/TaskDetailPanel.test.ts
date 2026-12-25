@@ -200,6 +200,23 @@ describe('the run details', () => {
     mounted.app.unmount()
   })
 
+  it('opens no session for a preview whose run was closed meanwhile', async () => {
+    getTask.mockResolvedValue({
+      ...task('COMPLETE'),
+      tags: { 'aruna-engine.org/group': 'group-b' },
+      logs: [{ outputs: [{ url: 's3://results/out.txt?versionId=V1', path: '/out/out.txt', size_bytes: '42' }] }],
+    })
+    let arrive = (_job: unknown) => {}
+    getJob.mockReturnValue(new Promise((resolve) => (arrive = resolve)))
+    const mounted = await mount()
+    const clicked = click(button(mounted.root, 'Preview'))
+    await flush()
+    mounted.app.unmount()
+    arrive({ job_id: 'J1' })
+    await clicked
+    expect(activateContext).not.toHaveBeenCalled()
+  })
+
   it('reads the native job from the node that owns the run', async () => {
     getTask.mockResolvedValue(task('COMPLETE'))
     const mounted = await mount('https://n2.test/api/v1')

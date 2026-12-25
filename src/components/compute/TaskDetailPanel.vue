@@ -163,7 +163,8 @@ function startPolling() {
 async function poll() {
   const requestId = nativeRequestId
   try {
-    const [next] = await Promise.all([getTask(props.taskId, 'FULL', props.apiBase), loadNativeJob(props.taskId, requestId)])
+    nativeRead = loadNativeJob(props.taskId, requestId)
+    const [next] = await Promise.all([getTask(props.taskId, 'FULL', props.apiBase), nativeRead])
     if (requestId !== nativeRequestId) return
     task.value = next
     now.value = Date.now()
@@ -218,7 +219,10 @@ watch(
   { immediate: true },
 )
 
-onUnmounted(stopPolling)
+onUnmounted(() => {
+  nativeRequestId++
+  stopPolling()
+})
 
 // A run record names the executing node's copy of the run; the started run holds node and placement.
 let startedAsked = ''
@@ -685,6 +689,7 @@ async function openPreview(row: OutRow) {
     } catch {
       // The dialog reports the missing session itself and offers a retry.
     }
+    if (requestId !== nativeRequestId) return
   }
   previewing.value = row
   previewTab.value = 'preview'
