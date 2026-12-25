@@ -21,7 +21,7 @@ const props = defineProps<{
   open: boolean
   entity: DraftEntity
   vocab: VocabIndex | null
-  /** The picked profile's remaining optional rules for this entity's type. */
+  /** The picked profile's remaining rules for this entity's type. */
   suggestions?: ProfilePropertyRule[]
   profileName?: string
 }>()
@@ -173,7 +173,7 @@ function add() {
     <template v-else>
       <template v-if="fromProfile.length">
         <p class="px-2.5 pb-1 pt-1.5 text-xs font-medium text-muted-foreground">
-          Optional in {{ profileName }}
+          From {{ profileName }}
         </p>
         <button
           v-for="rule in fromProfile"
@@ -184,7 +184,7 @@ function add() {
           @click="pick(rule.valueName, ruleKind(rule))"
         >
           <span class="text-xs font-medium text-foreground">{{ rule.label }}</span>
-          <span class="ml-1.5 text-xs font-normal text-muted-foreground">Profile</span>
+          <span class="ml-1.5 text-xs font-normal text-muted-foreground">{{ rule.obligation === 'MUST' ? 'Required' : rule.obligation === 'SHOULD' ? 'Recommended' : 'Profile' }}</span>
           <span v-if="rule.description" class="block text-xs text-muted-foreground">{{ rule.description }}</span>
         </button>
       </template>

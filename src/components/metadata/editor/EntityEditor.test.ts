@@ -209,6 +209,35 @@ describe('EntityEditor', () => {
     mounted.app.unmount()
   })
 
+  it('offers missing required and recommended profile fields in Add property without adding them under Add all optional fields', async () => {
+    const updates: Editor.CrateDraft[] = []
+    const action = Editor.addEntity(Editor.newDraft(), { type: 'http://schema.org/CreateAction', id: '#run' })
+    const mounted = await mount(updates, action.draft, '#run', {
+      name: 'Process Run Crate',
+      root: { label: 'Root dataset', required: [], recommended: [], optional: [] },
+      shapes: {
+        CreateAction: {
+          label: 'Run action',
+          required: [rule('customAccession', 'MUST')],
+          recommended: [rule('endTime', 'SHOULD')],
+          optional: [rule('startTime', 'MAY')],
+        },
+      },
+      types: [],
+      contents: [],
+    })
+
+    await click(button(mounted.root, 'Add property'))
+    expect(content(mounted.root)).toContain('Suggests customAccession, endTime, startTime from Process Run Crate')
+
+    await click(button(mounted.root, 'Add all optional fields'))
+    const added = Editor.findEntity(updates[0], '#run')?.properties ?? {}
+    expect(added).toHaveProperty('startTime')
+    expect(added).not.toHaveProperty('customAccession')
+    expect(added).not.toHaveProperty('endTime')
+    mounted.app.unmount()
+  })
+
   it('seeds a picked profile field with the fields it describes', async () => {
     const updates: Editor.CrateDraft[] = []
     const mounted = await mount(updates, Editor.newDraft(), './', placeRules())

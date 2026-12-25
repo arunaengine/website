@@ -53,7 +53,9 @@ const isRoot = computed(() => props.selected === rootId(props.draft))
 const shape = computed(() =>
   (entity.value ? profileShape(props.draft, entity.value, props.profileRules ?? null) : undefined))
 // What the profile still offers this entity, once its rows are added.
-const suggested = computed(() => (shape.value?.optional ?? [])
+const optional = computed(() => (shape.value?.optional ?? [])
+  .filter((rule) => !entity.value?.properties[rule.valueName]))
+const suggested = computed(() => [...(shape.value?.required ?? []), ...(shape.value?.recommended ?? []), ...(shape.value?.optional ?? [])]
   .filter((rule) => !entity.value?.properties[rule.valueName]))
 // A new dataset without rows of its own shows the buttons with its More fields; else they follow the rows.
 const moreOpen = ref(false)
@@ -86,7 +88,7 @@ function addProperty(picked: { key: string; kind: DraftValueKind }) {
 // One click on what the profile still offers, each field with its own fields.
 function addOptional() {
   if (!entity.value || !props.profileRules) return
-  emit('update', seedRules(props.draft, props.profileRules, entity.value.id, suggested.value))
+  emit('update', seedRules(props.draft, props.profileRules, entity.value.id, optional.value))
 }
 </script>
 
@@ -136,7 +138,7 @@ function addOptional() {
       <Button variant="outline" size="sm" @click="propertyOpen = true">
         <Plus class="h-3.5 w-3.5" /> Add property
       </Button>
-      <Button v-if="suggested.length" variant="outline" size="sm" @click="addOptional">
+      <Button v-if="optional.length" variant="outline" size="sm" @click="addOptional">
         <Plus class="h-3.5 w-3.5" /> Add all optional fields
       </Button>
     </div>
