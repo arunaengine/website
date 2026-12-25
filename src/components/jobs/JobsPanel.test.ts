@@ -149,6 +149,14 @@ describe('the system jobs list', () => {
     app.unmount()
   })
 
+  it('omits chip counts while more pages exist', async () => {
+    hasMore.value = true
+    const { root, app } = await mountApp(JobsPanel)
+    expect(content(element(root, (node) => node.props['data-chip'] === 'all'))).toBe('All')
+    expect(content(element(root, (node) => node.props['data-chip'] === 'failed'))).toBe('Failed')
+    app.unmount()
+  })
+
   it.each([
     ['unsupported', 'This node does not serve system jobs yet'],
     ['forbidden', 'path-restricted tokens have no access to them'],

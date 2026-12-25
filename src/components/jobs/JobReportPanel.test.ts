@@ -98,4 +98,18 @@ describe('job report panel', () => {
     expect(content(root)).toContain('This report was replaced while it was being paged. Reload it to start from the first page.')
     expect(entries(root)).toEqual(['a', 'b', 'c'])
   })
+
+  it('notes that summary badges cover only loaded rows while more pages exist', async () => {
+    getJobReport
+      .mockResolvedValueOnce({ rows: [row('a'), row('b')], report_digest: 'sha256:one', next_cursor: 'c1' })
+      .mockResolvedValueOnce({ rows: [row('c', 'failed')], report_digest: 'sha256:one' })
+    const root = await open()
+
+    expect(content(root)).toContain('Imported 2')
+    expect(content(root)).toContain('in the rows loaded')
+
+    await click(button(root, 'Load more'))
+    expect(content(root)).toContain('Failed 1')
+    expect(content(root)).not.toContain('in the rows loaded')
+  })
 })

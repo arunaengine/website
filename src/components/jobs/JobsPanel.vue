@@ -115,12 +115,12 @@ const emptyGroupLabel = computed(() => {
   return group === 'all' ? '' : `${GROUP_LABELS[group].toLowerCase()} `
 })
 const chipOptions = computed(() => [
-  // While a node does not answer, a count would be too low, so the chips show none.
-  { value: 'all', label: 'All', count: remoteFailed.value ? undefined : jobs.value.length },
+  // While a node does not answer or more pages exist, a count would be too low, so the chips show none.
+  { value: 'all', label: 'All', count: remoteFailed.value || hasMore.value ? undefined : jobs.value.length },
   ...(Object.keys(GROUP_LABELS) as Array<Exclude<StateGroup, 'all'>>).map((group) => ({
     value: group,
     label: GROUP_LABELS[group],
-    count: remoteFailed.value ? undefined : jobs.value.filter((job) => inGroup(job, group)).length,
+    count: remoteFailed.value || hasMore.value ? undefined : jobs.value.filter((job) => inGroup(job, group)).length,
   // A state without a job is no choice, except the chosen one.
   })).filter((chip) => chip.count !== 0 || chip.value === stateGroup.value),
 ])

@@ -161,10 +161,11 @@ const summary = computed(() => {
     <ErrorPanel v-else-if="panelState === 'error'" :message="loadError || 'The report could not be loaded.'" @retry="load" />
 
     <template v-else-if="panelState === 'ready'">
-      <div v-if="summary.length" class="flex flex-wrap gap-1.5">
+      <div v-if="summary.length" class="flex flex-wrap items-center gap-1.5">
         <Badge v-for="[code, count] in summary" :key="code" :variant="codeVariant(code)" size="sm">
           {{ codeLabel(code) }} {{ count }}
         </Badge>
+        <span v-if="nextCursor" class="text-xs text-muted-foreground">in the rows loaded</span>
       </div>
 
       <div v-if="rows.length" class="overflow-x-auto rounded-md border border-border">
