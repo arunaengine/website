@@ -191,7 +191,7 @@ const prefixes = usePathPrefixes(computed(() => draft.value.groupId))
 const folder = ref<string | null>(null)
 const slug = ref<string | null>(null)
 const location = computed(() => (mode.value === 'create'
-  ? { prefix: folder.value ?? prefixes.preselected.value, slug: slug.value ?? slugify(rootName.value) }
+  ? { prefix: folder.value ?? prefixes.preselected.value, slug: slug.value ?? slugify(rootName.value.replace(/\//g, '-')) }
   : splitPath(draft.value.path ?? '')))
 watch(location, ({ prefix, slug: name }) => {
   if (mode.value !== 'create') return
@@ -641,7 +641,7 @@ function pickProfile(id: string) {
   saveIssues.value = []
   submitError.value = null
   const previous = selectedProfile.value
-  const previousIri = profileReferenceIri(previous)
+  const previousIri = declaredIriOf(previous) ?? profileReferenceIri(previous)
   profileId.value = id
   const profile = selectedProfile.value
   // The rows the left profile seeded and nobody filled leave with it.

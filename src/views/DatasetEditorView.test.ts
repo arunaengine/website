@@ -768,6 +768,16 @@ describe('DatasetEditorView', () => {
     mounted.app.unmount()
   })
 
+  it('keeps a slash in the dataset name inside one path segment', async () => {
+    const mounted = await mountApp(DatasetEditorView)
+    await openLocation(mounted.root)
+    const path = () => element(mounted.root, (node) => node.props['aria-label'] === 'Dataset path')
+
+    await name(mounted.root, 'RNA/DNA')
+    expect(path().props.value).toBe('datasets/rna-dna')
+    mounted.app.unmount()
+  })
+
   it('initializes a new draft from the preferred profile', async () => {
     profiles.value = [{
       id: 'genomics',
@@ -895,6 +905,39 @@ describe('DatasetEditorView', () => {
 
     const saved = replaceMetadataRoCrate.mock.calls[0][1].rocrate['@graph'] as Array<Record<string, unknown>>
     expect(saved.find((entity) => entity['@id'] === './')?.conformsTo).toEqual({ '@id': spec })
+    mounted.app.unmount()
+  })
+
+  it('clears a stored profile declared by its legacy graph address', async () => {
+    const legacy = 'https://w3id.org/aruna/doc-old'
+    profiles.value = [
+      {
+        id: 'old',
+        name: 'Old',
+        managed: true,
+        profileUri: 'https://w3id.org/aruna/profile/doc-old',
+        graphIri: legacy,
+        propertyRules: [],
+        entityRules: [],
+      },
+    ]
+    const existing = Editor.setProperty(seeded(Editor.newDraft()), './', 'conformsTo', [
+      { kind: 'reference', value: legacy },
+    ])
+    fetchRoCrateRaw.mockResolvedValue(Editor.toRoCrate(existing))
+    route.name = 'dataset-edit'
+    route.params = { id: 'dataset-1' }
+    const mounted = await mountApp(DatasetEditorView)
+    await flush()
+    expect(content(mounted.root)).toContain('Declared old')
+
+    await click(button(mounted.root, 'Choose no profile'))
+    expect(content(mounted.root)).toContain('Declared none')
+    await click(button(mounted.root, 'Save changes'))
+    await flush()
+
+    const saved = replaceMetadataRoCrate.mock.calls[0][1].rocrate['@graph'] as Array<Record<string, unknown>>
+    expect(saved.find((entity) => entity['@id'] === './')).not.toHaveProperty('conformsTo')
     mounted.app.unmount()
   })
 
