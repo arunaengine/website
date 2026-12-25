@@ -185,6 +185,82 @@ describe('the live run', () => {
     await vi.advanceTimersByTimeAsync(60_000)
     expect(streams).toHaveLength(1)
   })
+
+  it('reads a renewed token when reconnecting the stream', async () => {
+    vi.useFakeTimers()
+    const original = vi.mocked(nodeClientReady).getMockImplementation()!
+    let token = 'token-a'
+    vi.mocked(nodeClientReady).mockImplementation(async (nodeId?: string | null) => ({
+      baseUrl: `https://${nodeId ?? 'serving'}.test/api/v1`,
+      token,
+    }))
+    try {
+      const { scope } = mount()
+      await settle()
+      expect(streams[0].options.client.token).toBe('token-a')
+
+      token = 'token-b'
+      streams[0].fail(new TypeError('network'))
+      await settle()
+      await vi.advanceTimersByTimeAsync(1000)
+      expect(streams).toHaveLength(2)
+      expect(streams[1].options.client.token).toBe('token-b')
+      scope.stop()
+    } finally {
+      vi.mocked(nodeClientReady).mockImplementation(original)
+    }
+  })
+
+  it('keeps listed tasks and appends new ones across step events', async () => {
+    vi.mocked(Api.getWorkflowRunSnapshot).mockResolvedValueOnce({
+      ...snapshot('R1'),
+      steps: [{
+        step: 'align',
+        state: 'running',
+        total: 1,
+        counts: { running: 1 },
+        started_at: '2026-12-01T10:00:00Z',
+        tasks: [{ task_id: 't1', state: 'running', index: 0, cached: false }],
+      }],
+    })
+    const { run, scope } = mount()
+    await settle()
+
+    streams[0].options.onEvent({ id: 5, type: 'task', data: { task_id: 't2', step: 'align', state: 'queued', index: 1, cached: false } })
+    streams[0].options.onEvent({ id: 6, type: 'step', data: { step: 'align', state: 'running', total: 2, counts: { running: 1, queued: 1 } } })
+
+    expect(run.snapshot.value?.steps?.[0].started_at).toBe('2026-12-01T10:00:00Z')
+    expect(run.snapshot.value?.steps?.[0].tasks).toEqual([
+      { task_id: 't1', state: 'running', index: 0, cached: false },
+      { task_id: 't2', state: 'queued', index: 1, cached: false },
+    ])
+    scope.stop()
+  })
+
+  it('reads the snapshot again after the run ends until provenance lands', async () => {
+    vi.useFakeTimers()
+    vi.mocked(Api.getWorkflowRunSnapshot)
+      .mockResolvedValueOnce({ ...snapshot('R1', 'running'), provenance: { document_id: null, status: null } })
+      .mockResolvedValueOnce({ ...snapshot('R1', 'succeeded'), provenance: { document_id: null, status: null } })
+      .mockResolvedValueOnce({ ...snapshot('R1', 'succeeded'), provenance: { document_id: 'doc-prov-1', status: 'written' } })
+    const { run, scope } = mount()
+    await settle()
+
+    streams[0].options.onEvent({ id: 5, type: 'state', data: { run_id: 'R1', state: 'succeeded' } })
+    streams[0].end(5)
+    await settle()
+    expect(run.live.value).toBe('ended')
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(Api.getWorkflowRunSnapshot).toHaveBeenCalledTimes(2)
+    expect(run.snapshot.value?.provenance?.document_id).toBeNull()
+
+    await vi.advanceTimersByTimeAsync(2000)
+    expect(run.snapshot.value?.provenance?.document_id).toBe('doc-prov-1')
+
+    await vi.advanceTimersByTimeAsync(30_000)
+    expect(Api.getWorkflowRunSnapshot).toHaveBeenCalledTimes(3)
+    scope.stop()
+  })
 })
 
 describe('the task list of a live run', () => {

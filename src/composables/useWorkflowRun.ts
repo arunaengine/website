@@ -48,6 +48,10 @@ export function reconnectDelay(attempt: number): number {
 
 /** The least time between two reads of the task list that events ask for. */
 const TASKS_AGAIN_MS = 1000
+/** The most tasks a step lists one by one (events.rs `LISTED_TASKS`). */
+const LISTED_TASKS = 25
+/** The pauses before a finished run is read again while its provenance record is written. */
+const RECORD_AGAIN_MS = [1000, 2000, 4000, 8000]
 
 export type LiveState = 'off' | 'connecting' | 'live' | 'reconnecting' | 'ended' | 'failed'
 
@@ -140,7 +144,10 @@ export function useWorkflowRun(options: WorkflowRunOptions) {
       const step = data as unknown as WorkflowStepSummary
       const steps = shown.steps ?? []
       const found = steps.some((entry) => entry.step === step.step)
-      snapshot.value = { ...shown, steps: found ? steps.map((entry) => (entry.step === step.step ? step : entry)) : [...steps, step] }
+      snapshot.value = {
+        ...shown,
+        steps: found ? steps.map((entry) => (entry.step === step.step ? { ...entry, tasks: (step.total ?? 0) > LISTED_TASKS ? undefined : entry.tasks, ...step } : entry)) : [...steps, step],
+      }
     } else if (event.type === 'task' && typeof data.task_id === 'string') {
       const task = data as unknown as WorkflowTask
       noteTask(task, taskUpdates.value.get(task.task_id))
@@ -148,23 +155,32 @@ export function useWorkflowRun(options: WorkflowRunOptions) {
       next.set(task.task_id, { ...next.get(task.task_id), ...task })
       taskUpdates.value = next
       // A small step lists its tasks; their cards follow the task.
-      const steps = shown.steps?.map((entry) => entry.step !== task.step || !entry.tasks ? entry : {
-        ...entry,
-        tasks: entry.tasks.map((item) => (item.task_id === task.task_id ? { ...item, state: task.state, cached: task.cached ?? item.cached } : item)),
+      const steps = shown.steps?.map((entry) => {
+        if (entry.step !== task.step || !entry.tasks) return entry
+        if (!entry.tasks.some((item) => item.task_id === task.task_id)) {
+          return { ...entry, tasks: [...entry.tasks, { task_id: task.task_id, state: task.state, index: task.index, cached: task.cached }] }
+        }
+        return {
+          ...entry,
+          tasks: entry.tasks.map((item) => (item.task_id === task.task_id ? { ...item, state: task.state, cached: task.cached ?? item.cached } : item)),
+        }
       })
       if (steps) snapshot.value = { ...shown, steps }
     }
   }
 
-  async function follow(api: ApiClientOptions, guard: ReturnType<typeof fence>, signal: AbortSignal) {
+  async function follow(guard: ReturnType<typeof fence>, signal: AbortSignal) {
     let attempt = 0
+    const watched = isActiveRun(snapshot.value?.state)
     streamError.value = null
     while (guard.current() && isActiveRun(snapshot.value?.state)) {
       live.value = attempt ? 'reconnecting' : 'connecting'
       let delivered = false
       try {
+        const client = await clientFor(guard.epoch, signal)
+        if (!guard.current()) return
         const last = await readRunEvents(guard.runId, {
-          client: api,
+          client,
           lastEventId: lastEventId.value,
           signal,
           fetchImpl: options.fetchImpl,
@@ -195,7 +211,22 @@ export function useWorkflowRun(options: WorkflowRunOptions) {
       live.value = 'reconnecting'
       await pause(reconnectDelay(attempt), signal)
     }
-    if (guard.current()) live.value = 'ended'
+    if (!guard.current()) return
+    live.value = 'ended'
+    if (watched) await readRecord(guard, signal)
+  }
+
+  // The node writes the record after the run has ended, and no event names it.
+  async function readRecord(guard: ReturnType<typeof fence>, signal: AbortSignal) {
+    for (const wait of RECORD_AGAIN_MS) {
+      const record = snapshot.value?.provenance
+      if (!record || record.document_id || record.status) return
+      await pause(wait, signal)
+      if (!guard.current()) return
+      const fresh = await clientFor(guard.epoch, signal).then((client) => getWorkflowRunSnapshot(guard.runId, client, signal)).catch(() => null)
+      if (!guard.current()) return
+      if (fresh) snapshot.value = fresh
+    }
   }
 
   function stop() {
@@ -230,7 +261,7 @@ export function useWorkflowRun(options: WorkflowRunOptions) {
       graph.value = shape
       lastEventId.value = run.last_event_id ?? 0
       loadState.value = 'ready'
-      await follow(api, guard, active.signal)
+      await follow(guard, active.signal)
     } catch (cause) {
       if (!guard.current()) return
       loadState.value = 'error'
