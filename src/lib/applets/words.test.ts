@@ -42,6 +42,7 @@ describe('applet words', () => {
     expect(guestWords(null)[0]![1]).toBe('Off. Visitors sign in to send forms and files')
     const guests = { in_frames: false, cpu_cores: 1, ram_bytes: 1, walltime_ms: 1, file_bytes: 1024 ** 3, hourly: 1, daily: 1, expiry_days: 30 }
     expect(guestWords(guests)[1]).toEqual(['Files', `Up to 1${NB}GiB each, kept 30${NB}days`])
+    expect(guestWords({ ...guests, expiry_days: 0 })[1]).toEqual(['Files', `Up to 1${NB}GiB each`])
     const from = new Date(2027, 0, 24, 12).toISOString()
     expect(guestWords(guests, from)[1]).toEqual(['Files', `Up to 1${NB}GiB each, deleted 30${NB}days after the upload, not before 24 Jan 2027`])
     expect(guestWords({ ...guests, expiry_days: 0 }, from)[1]).toEqual(['Files', `Up to 1${NB}GiB each, deleted, not before 24 Jan 2027`])

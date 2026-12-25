@@ -80,10 +80,10 @@ export function guestWords(guests: GuestPolicy | null, deletedFrom?: string | nu
   const from = deletedFrom ? formatDate(deletedFrom) : ''
   // With 0 days the node goes on with the number before, which it does not name.
   const after = guests.expiry_days ? ` ${days} after the upload` : ''
-  const kept = from ? `deleted${after}, not before ${from}` : `kept ${days}`
+  const kept = from ? `, deleted${after}, not before ${from}` : guests.expiry_days ? `, kept ${days}` : ''
   return [
     ['Each guest', often],
-    ['Files', `Up to ${formatBytes(guests.file_bytes)} each, ${kept}`],
+    ['Files', `Up to ${formatBytes(guests.file_bytes)} each${kept}`],
     ['Each run', capital(runWords(guests.cpu_cores, guests.ram_bytes, guests.walltime_ms))],
     ['In frames on other sites', guests.in_frames ? 'Guests may submit' : 'Guests may not submit'],
   ]
