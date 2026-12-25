@@ -1447,12 +1447,15 @@ describe('DatasetEditorView', () => {
     mounted.app.unmount()
   })
 
-  it('does not claim nothing was saved when 412 follows a lost save answer', async () => {
+  it.each([
+    ['a lost answer', new TypeError('Failed to fetch')],
+    ['a gateway timeout', new Api.ApiError(504, 'Gateway timeout', 'Gateway timeout', {})],
+  ])('does not claim nothing was saved when 412 follows %s', async (_name, lost) => {
     route.name = 'dataset-edit'
     route.params = { id: 'dataset-1' }
     crateRevision = '01JABCDEFGHJKMNPQRSTVWXYZ0'
     replaceMetadataRoCrate
-      .mockRejectedValueOnce(new TypeError('Failed to fetch'))
+      .mockRejectedValueOnce(lost)
       .mockRejectedValueOnce(new Api.ApiError(412, 'Precondition failed', 'Precondition failed', { error: 'Precondition failed' }))
     const mounted = await mountApp(DatasetEditorView)
     await flush()
@@ -2114,6 +2117,8 @@ describe('DatasetEditorView', () => {
       pending.resolve({ document_id: 'dataset-1' })
       await flush()
       mounted.app.unmount()
+      expect(await bridge.applyProfile('genomics'))
+        .toEqual({ error: 'The dataset editor was closed. Open the dataset again before editing.' })
     })
 
     it('lists every profile with its document id and whether the draft group may declare it', async () => {

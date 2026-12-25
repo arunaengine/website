@@ -485,6 +485,7 @@ function entityRules(entityId: string, types?: string[]) {
 // The assistant's pick answers once the rules are loaded and seeded, so its next
 // read already sees the rows the profile asks for.
 async function applyForAssistant(id: string): Promise<AppliedProfile | Failure> {
+  if (closed) return { error: CLOSED_EDITOR }
   if (writing.value) return { error: SAVING_DRAFT }
   const before = new Set(Object.keys(rootEntity(draft.value)?.properties ?? {}))
   pickProfile(profileKey(profiles.value.find((candidate) => assistantId(candidate) === id)))
@@ -493,6 +494,7 @@ async function applyForAssistant(id: string): Promise<AppliedProfile | Failure> 
   let error: string | undefined
   if (profile.documentId && pendingSeed.value === profile.documentId) {
     await loadProfileRules(profile.documentId, true)
+    if (closed) return { error: CLOSED_EDITOR }
     if (writing.value) return { error: SAVING_DRAFT }
     if (profileId.value !== profile.documentId) {
       return { profile_id: profileId.value, seeded_root_fields: [], rules: [], error: 'Another profile was declared while this one loaded.' }
@@ -982,7 +984,8 @@ async function save(anyway = false) {
     // A refused write states its own findings; only anything else needs a line.
     const stale = error instanceof ApiError && error.status === 412
     if (stale) staleSave.value ??= saveUncertain.value ? 'uncertain' : 'conflict'
-    else if (sourceMode === 'edit' && !(error instanceof ApiError)) saveUncertain.value = true
+    // Without an answer of the node the save may still have been made.
+    else if (sourceMode === 'edit' && !(error instanceof ApiError && error.status < 502)) saveUncertain.value = true
     const refused = stale ? [] : rejectionIssues(error)
     saveIssues.value = refused
     submitError.value = refused.length || stale ? null : apiErrorMessage(error)
