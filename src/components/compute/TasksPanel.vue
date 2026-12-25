@@ -761,6 +761,8 @@ watch(() => props.groupId, () => {
   workflowRuns.value = []
   void fetchList()
 })
+// The other servers of the realm may be known only after the first list.
+watch(() => realmNodes.value.map((node) => node.nodeId).join(), () => void fetchList())
 const spinning = computed(() => reloadBusy.value || refreshing.value)
 
 // No listed run brings the run-mode chooser back.

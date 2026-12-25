@@ -259,6 +259,21 @@ describe('runs on other nodes', () => {
   })
 })
 
+describe('servers that are known later', () => {
+  it('lists their runs too', async () => {
+    desktopMode.value = false
+    realmNodes.value = []
+    listTasks.mockReset().mockResolvedValue({ tasks: [localRun] })
+    const mounted = await mountApp(TasksPanel)
+    for (let round = 0; round < 4; round++) await flush()
+    realmNodes.value = [{ name: 'node-2', nodeId: 'n2', isLocal: false, apiBase: 'https://n2.test/api/v1' }]
+    for (let round = 0; round < 4; round++) await flush()
+    expect(listTasks).toHaveBeenCalledWith({ view: 'BASIC', page_size: 50 }, 'https://n2.test/api/v1')
+    realmNodes.value = []
+    mounted.app.unmount()
+  })
+})
+
 describe('the open run of another node', () => {
   it('names the node that owns it to the run details', async () => {
     desktopMode.value = false
