@@ -30,6 +30,7 @@ import NfsSteps from '@/components/mounts/NfsSteps.vue'
 import RetainedDialog from '@/components/mounts/RetainedDialog.vue'
 import { useListNodes } from '@/components/settings/nodeLists'
 import { useAruna } from '@/composables/useAruna'
+import { usePagedList } from '@/composables/usePagedList'
 import { deleteMount, listHosts, listMounts, readAll, revokeHost, type NfsHost, type NfsMount, type S3CredentialSummary } from '@/lib/api'
 import { listDeviceCredentials } from '@/lib/deviceApi'
 import { ownRolesWrite } from '@/lib/groupAdmin'
@@ -103,16 +104,12 @@ const isBucketAdmin = (groupId: string) => {
   return Boolean(group && ownRolesWrite(group.roles, `/${userInfo.value?.realm.realm_id ?? ''}/g/${groupId}/admin/**`))
 }
 
-const mountPage = ref(1)
-const mountSize = ref(10)
-const mountRows = computed(() => (mounts.value ?? []).slice((mountPage.value - 1) * mountSize.value, mountPage.value * mountSize.value))
+const { page: mountPage, pageSize: mountSize, shown: mountRows, paged: mountsPaged } = usePagedList(computed(() => mounts.value ?? []))
 
 const showRevoked = ref(false)
 const revokedCount = computed(() => (hosts.value ?? []).filter((host) => host.revoked_at_ms).length)
 const shownHosts = computed(() => (hosts.value ?? []).filter((host) => showRevoked.value || !host.revoked_at_ms))
-const hostPage = ref(1)
-const hostSize = ref(10)
-const hostRows = computed(() => shownHosts.value.slice((hostPage.value - 1) * hostSize.value, hostPage.value * hostSize.value))
+const { page: hostPage, pageSize: hostSize, shown: hostRows, paged: hostsPaged } = usePagedList(shownHosts)
 const mountCount = (host: NfsHost) => (mounts.value ?? []).filter((mount) => mount.host_id === host.host_id).length
 
 // Dialogs of the section.
@@ -224,7 +221,7 @@ const revokeComputer = () => change(() => revokeHost(revoking.value!.host_id, no
             </tbody>
           </table>
         </div>
-        <ListPager v-if="(mounts?.length ?? 0) > 10" v-model:page="mountPage" v-model:page-size="mountSize" :total="mounts!.length" class="border-t border-border-subtle" />
+        <ListPager v-if="mountsPaged" v-model:page="mountPage" v-model:page-size="mountSize" :total="mounts!.length" class="border-t border-border-subtle" />
       </template>
     </div>
   </section>
@@ -293,7 +290,7 @@ const revokeComputer = () => change(() => revokeHost(revoking.value!.host_id, no
           </tbody>
         </table>
       </div>
-      <ListPager v-if="shownHosts.length > 10" v-model:page="hostPage" v-model:page-size="hostSize" :total="shownHosts.length" class="border-t border-border-subtle" />
+      <ListPager v-if="hostsPaged" v-model:page="hostPage" v-model:page-size="hostSize" :total="shownHosts.length" class="border-t border-border-subtle" />
     </div>
   </section>
 

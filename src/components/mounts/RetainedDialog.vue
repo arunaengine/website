@@ -24,6 +24,7 @@ import CreateKeyDialog from '@/components/desktop/CreateKeyDialog.vue'
 import { useListNodes } from '@/components/settings/nodeLists'
 import { useAruna } from '@/composables/useAruna'
 import { usePortalFeatures } from '@/composables/usePortalFeatures'
+import { usePagedList } from '@/composables/usePagedList'
 import { useUserDirectory } from '@/composables/useUserDirectory'
 import {
   ApiError,
@@ -125,10 +126,8 @@ const chips = computed(() => {
   for (const item of items.value ?? []) counts.set(item.reason ?? '', (counts.get(item.reason ?? '') ?? 0) + 1)
   return [{ value: '', label: 'All', count: items.value?.length ?? 0 }, ...Object.entries(REASONS).filter(([value]) => counts.get(value)).map(([value, entry]) => ({ value, label: entry.label, count: counts.get(value)! }))]
 })
-const page = ref(1)
-const pageSize = ref(10)
+const { page, pageSize, shown: rows, paged } = usePagedList(shown)
 watch([find, reason], () => (page.value = 1))
-const rows = computed(() => shown.value.slice((page.value - 1) * pageSize.value, page.value * pageSize.value))
 const owner = (id: string) => cachedUser(id)?.name ?? truncateMiddle(id, 8, 10)
 
 // Publish: the head at the destination is read first and named as the fence.
@@ -323,7 +322,7 @@ async function onKey(made: { accessKeyId: string; secret: string }): Promise<voi
                 </tbody>
               </table>
             </div>
-            <ListPager v-if="shown.length > 10" v-model:page="page" v-model:page-size="pageSize" :total="shown.length" class="border-t border-border-subtle" />
+            <ListPager v-if="paged" v-model:page="page" v-model:page-size="pageSize" :total="shown.length" class="border-t border-border-subtle" />
           </div>
         </template>
       </div>

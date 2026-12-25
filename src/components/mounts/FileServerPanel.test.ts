@@ -3,6 +3,7 @@ import { defineComponent, h, ref } from 'vue'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { click, compileClientComponent, content, element, flush, moduleDefault, mountApp, nodes, type HostNode } from '@/test/clientRender'
 import { ApiError } from '@/lib/api/client'
+import * as PagedList from '@/composables/usePagedList'
 import * as Rules from '@/lib/mounts/rules'
 import * as Utils from '@/lib/utils'
 import type { NfsHost, NfsMount } from '@/lib/api'
@@ -17,6 +18,11 @@ const ConfirmStub = defineComponent({
   setup: (props, { emit }) => () => (props.open ? h('div', { 'data-confirm': props.title }, [props.error ?? '', h('button', { 'data-confirm-go': '', onClick: () => emit('confirm') })]) : null),
 })
 const RetainedStub = defineComponent({ props: { open: Boolean, target: Object }, setup: (props) => () => (props.open ? h('div', { 'data-retained': JSON.stringify(props.target) }) : null) })
+const PagerStub = defineComponent({
+  props: { page: Number, total: Number },
+  emits: ['update:page', 'update:pageSize'],
+  setup: (props, { emit }) => () => h('nav', [h('button', { 'aria-label': 'Next page', onClick: () => emit('update:page', (props.page ?? 1) + 1) }, 'Next')]),
+})
 
 const NODE_A = { nodeId: 'n1', label: 'Node A', local: true, client: { baseUrl: 'https://node-a.test/api/v1', token: 't' } }
 const NODE_B = { nodeId: 'n2', label: 'Node B', local: false, client: { baseUrl: 'https://node-b.test/api/v1', token: 't' } }
@@ -47,7 +53,7 @@ const Panel = compileClientComponent(new URL('./FileServerPanel.vue', import.met
   '@/components/ui/IconButton.vue': moduleDefault(IconButtonStub),
   '@/components/ui/EmptyState.vue': moduleDefault(defineComponent({ props: { title: String }, setup: (props) => () => h('p', props.title) })),
   '@/components/ui/ListSkeleton.vue': moduleDefault(defineComponent(() => () => null)),
-  '@/components/ui/ListPager.vue': moduleDefault(Empty),
+  '@/components/ui/ListPager.vue': moduleDefault(PagerStub),
   '@/components/ui/Notice.vue': moduleDefault(Plain('aside')),
   '@/components/ui/SectionHeading.vue': moduleDefault(defineComponent({ setup: (_, { slots }) => () => h('header', slots.actions?.()) })),
   '@/components/ui/Select.vue': moduleDefault(SelectStub),
@@ -59,6 +65,7 @@ const Panel = compileClientComponent(new URL('./FileServerPanel.vue', import.met
   '@/components/mounts/RetainedDialog.vue': moduleDefault(RetainedStub),
   '@/components/settings/nodeLists': { useListNodes: () => listNodes },
   '@/composables/useAruna': { useAruna: () => ({ currentUser: ref({ id: 'u-1' }), userInfo: ref({ realm: { realm_id: 'r' }, groups: [{ group_id: 'g1', roles: [] }] }) }) },
+  '@/composables/usePagedList': PagedList,
   '@/lib/api': { deleteMount, listHosts, listMounts, readAll: async <T,>(read: (cursor?: string) => Promise<{ items: T[] }>) => (await read()).items, revokeHost },
   '@/lib/deviceApi': { listDeviceCredentials },
   '@/lib/groupAdmin': { ownRolesWrite: () => admin.value },
@@ -158,5 +165,22 @@ describe('file server mounts and computers', () => {
     const { root } = await mountApp(Panel)
     await click(element(root, (node) => node.tag === 'button' && content(node).trim() === 'Retained writes of bucket-m1'))
     expect(JSON.parse(String(element(root, (node) => node.props['data-retained'] !== undefined).props['data-retained']))).toMatchObject({ bucket: 'bucket-m1', nodeId: null, groupId: 'g1' })
+  })
+
+  it('shows the remaining ten mounts after deleting the only entry on page two', async () => {
+    const eleven = Array.from({ length: 11 }, (_, i) => mount(`m${String(i).padStart(2, '0')}`, 'H1', 'AK1'))
+    listMounts
+      .mockResolvedValueOnce({ items: eleven, next_cursor: null })
+      .mockResolvedValueOnce({ items: eleven.slice(0, 10), next_cursor: null })
+    const { root } = await mountApp(Panel)
+
+    await click(element(root, (node) => node.props['aria-label'] === 'Next page'))
+    const row = element(root, (node) => node.tag === 'tr' && content(node).includes('bucket-m10'))
+    await click(element(row, (node) => node.tag === 'button' && content(node).includes('Delete')))
+    await click(element(root, (node) => node.props['data-confirm-go'] !== undefined))
+    await flush()
+
+    expect(nodes(root).filter((node) => node.tag === 'tr' && content(node).includes('bucket-m'))).toHaveLength(10)
+    expect(content(root)).toContain('bucket-m00')
   })
 })

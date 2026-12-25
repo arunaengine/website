@@ -3,6 +3,7 @@ import { defineComponent, h, reactive, ref } from 'vue'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { click, compileClientComponent, content, element, flush, moduleDefault, mountApp, nodes, type HostNode } from '@/test/clientRender'
 import { ApiError } from '@/lib/api/client'
+import * as PagedList from '@/composables/usePagedList'
 import * as Rules from '@/lib/mounts/rules'
 import * as Utils from '@/lib/utils'
 import type { RetainedWrite } from '@/lib/api'
@@ -16,6 +17,11 @@ const ConfirmStub = defineComponent({
   props: { open: Boolean, title: String },
   emits: ['confirm'],
   setup: (props, { emit }) => () => (props.open ? h('div', { 'data-confirm': props.title }, h('button', { 'data-confirm-go': '', onClick: () => emit('confirm') })) : null),
+})
+const PagerStub = defineComponent({
+  props: { page: Number, total: Number },
+  emits: ['update:page', 'update:pageSize'],
+  setup: (props, { emit }) => () => h('nav', [h('button', { 'aria-label': 'Next page', onClick: () => emit('update:page', (props.page ?? 1) + 1) }, 'Next')]),
 })
 
 const listDeviceCredentials = vi.fn()
@@ -40,7 +46,7 @@ const Dialog = compileClientComponent(new URL('./RetainedDialog.vue', import.met
   '@/components/ui/FilterChips.vue': moduleDefault(Field('nav')),
   '@/components/ui/IconButton.vue': moduleDefault(IconButtonStub),
   '@/components/ui/Input.vue': moduleDefault(Field('input')),
-  '@/components/ui/ListPager.vue': moduleDefault(Empty),
+  '@/components/ui/ListPager.vue': moduleDefault(PagerStub),
   '@/components/ui/Notice.vue': moduleDefault(Plain('aside')),
   '@/components/ui/Select.vue': moduleDefault(Field('select')),
   '@/components/ui/Spinner.vue': moduleDefault(Empty),
@@ -49,6 +55,7 @@ const Dialog = compileClientComponent(new URL('./RetainedDialog.vue', import.met
   '@/components/settings/nodeLists': { useListNodes: () => ref([NODE]) },
   '@/composables/useAruna': { useAruna: () => ({ myGroups: ref([{ id: 'g1', name: 'Lab' }]) }) },
   '@/composables/usePortalFeatures': { usePortalFeatures: () => ({ shown: () => true }) },
+  '@/composables/usePagedList': PagedList,
   '@/composables/useUserDirectory': { useUserDirectory: () => ({ resolveUsers: async () => undefined, cachedUser: () => ({ name: 'Ada' }) }) },
   '@/lib/api': {
     ApiError,
@@ -155,5 +162,22 @@ describe('retained writes of a bucket', () => {
 
     expect(discardRetained).toHaveBeenCalledWith('reef', expect.objectContaining({ stage_id: 'notes.txt' }), 'AK1', NODE.client)
     expect(content(root)).toContain('Discarded 1 of 1 retained write.')
+  })
+
+  it('shows the remaining ten writes after discarding the only entry on page two', async () => {
+    const eleven = Array.from({ length: 11 }, (_, i) => write(`file-${String(i).padStart(2, '0')}.txt`, 'unlinked'))
+    listRetained
+      .mockResolvedValueOnce({ items: eleven, next_cursor: null })
+      .mockResolvedValueOnce({ items: eleven.slice(0, 10), next_cursor: null })
+    const root = await render()
+
+    await click(labelled(root, 'Next page'))
+    expect(content(root)).toContain('file-10.txt')
+    await click(labelled(root, 'Discard file-10.txt'))
+    await click(marked(root, 'data-confirm-go'))
+    await flush()
+
+    expect(nodes(root).filter((node) => node.tag === 'tr' && content(node).includes('file-'))).toHaveLength(10)
+    expect(content(root)).not.toContain('No file matches.')
   })
 })
