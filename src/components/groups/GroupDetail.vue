@@ -571,7 +571,7 @@ async function leave() {
         <span class="inline-flex flex-wrap items-center gap-2">
           {{ group?.display_name ?? name ?? groupId }}
           <Button
-            v-if="group && canAdminGroup"
+            v-if="group && canSeeAccess"
             variant="ghost"
             size="icon-sm"
             aria-label="Rename group"
@@ -620,7 +620,7 @@ async function leave() {
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" class="w-52">
               <DropdownMenuItem v-if="!refreshBusy" class="sm:hidden" @click="onRefresh"><RefreshCw class="h-3.5 w-3.5" /> Refresh</DropdownMenuItem>
-              <DropdownMenuItem v-if="canAdminGroup" class="sm:hidden" @click="renameOpen = true"><Pencil class="h-3.5 w-3.5" /> Rename group</DropdownMenuItem>
+              <DropdownMenuItem v-if="canSeeAccess" class="sm:hidden" @click="renameOpen = true"><Pencil class="h-3.5 w-3.5" /> Rename group</DropdownMenuItem>
               <DropdownMenuItem v-if="isMember" @click="leave"><LogOut class="h-3.5 w-3.5" /> Leave group</DropdownMenuItem>
               <DropdownMenuItem
                 v-if="canAdminGroup && !writesDisabled"
@@ -837,7 +837,7 @@ async function leave() {
             </div>
           </section>
 
-          <GroupLocationSection v-if="isMember && !canAdminStorage" :group="group" :can-admin="false" />
+          <GroupLocationSection v-if="isMember && !canAdminStorage" :group="group" :can-admin="canSeeAccess" @changed="group = $event" />
         </TabsContent>
 
         <TabsContent value="members" :force-mount="canManageMembers && joinRequestsEnabled" :class="tab === 'members' ? 'mt-0 space-y-8' : 'mt-0 hidden'">
@@ -867,6 +867,7 @@ async function leave() {
                 :accounts="members.length - people.length"
                 :roles="manageable"
                 :can-manage="canManageMembers"
+                :can-revoke="canSeeAccess"
                 @changed="reload"
                 @revoked="tokensKey++"
               />
@@ -917,7 +918,7 @@ async function leave() {
               @count="backendCount = $event"
               @backends="(groupBackends = $event), storageTick++"
             />
-            <GroupLocationSection :group="group" :can-admin="canAdminGroup" :reload="storageTick" @changed="group = $event" />
+            <GroupLocationSection :group="group" :can-admin="canSeeAccess" :reload="storageTick" @changed="group = $event" />
           </div>
         </TabsContent>
 

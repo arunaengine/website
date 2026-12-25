@@ -88,7 +88,7 @@ describe('group member picker', () => {
     await router.isReady()
     const mounted = await mountApp(GroupMembers, {
       router,
-      props: { groupId: 'g1', members: [], roles: [{ role_id: 'r1', name: 'user' }], canManage: true, adding: true },
+      props: { groupId: 'g1', members: [], roles: [{ role_id: 'r1', name: 'user' }], canManage: true, canRevoke: true, adding: true },
     })
     await typeValue(element(mounted.root, (node) => node.tag === 'input'), 'Invited')
     await search.mock.results[0]!.value
@@ -110,7 +110,7 @@ describe('group member picker', () => {
       .mockResolvedValueOnce({ users: members.map((member) => ({ user_id: member.user_id, name: member.name })), next_start_after: 'm19' })
       .mockResolvedValueOnce({ users: [{ user_id: 'new', name: 'Member Newcomer' }], next_start_after: null })
     const mounted = await mountApp(GroupMembers, {
-      props: { groupId: 'g1', members, roles: [{ role_id: 'r1', name: 'user' }], canManage: true, adding: true },
+      props: { groupId: 'g1', members, roles: [{ role_id: 'r1', name: 'user' }], canManage: true, canRevoke: true, adding: true },
     })
     await typeValue(element(mounted.root, (node) => node.tag === 'input' && node.props.placeholder === 'At least 2 characters'), 'Member')
     await flush()
@@ -128,7 +128,7 @@ describe('group member picker', () => {
   it('finds a member by name, email or role once there are more than ten', async () => {
     const members = Array.from({ length: 11 }, (_, index) => ({ user_id: `m${index}`, name: `Member ${index}`, roles: [{ role_id: 'r1', name: index ? 'user' : 'admin' }] }))
     directory.set('m4', { user_id: 'm4', name: 'Member 4', attributes: { email: 'ada@lab.test' } })
-    const mounted = await mountApp(GroupMembers, { props: { groupId: 'g1', members, roles: [], canManage: false } })
+    const mounted = await mountApp(GroupMembers, { props: { groupId: 'g1', members, roles: [], canManage: false, canRevoke: false } })
     const rows = () => nodes(mounted.root).filter((node) => node.tag === 'tr').slice(1).map(content)
     const field = element(mounted.root, (node) => node.tag === 'input')
     expect(rows()).toHaveLength(10)
@@ -146,7 +146,7 @@ describe('group member picker', () => {
     removeGroupMember.mockReturnValueOnce(new Promise<undefined>((_, reject) => (refuse = reject)))
     const members = [{ user_id: 'u1', name: 'Ada', roles: [{ role_id: 'r1', name: 'user' }] }]
     const mounted = await mountApp(GroupMembers, {
-      props: { groupId: 'g1', members, roles: [{ role_id: 'r1', name: 'user' }], canManage: true },
+      props: { groupId: 'g1', members, roles: [{ role_id: 'r1', name: 'user' }], canManage: true, canRevoke: true },
     })
     const removeButton = () => element(mounted.root, (node) => node.tag === 'button' && content(node).includes('Remove'))
     const revoke = () => nodes(mounted.root).find((node) => node.tag === 'button' && node.props['aria-label'] === 'Revoke user')
@@ -169,7 +169,7 @@ describe('group member picker', () => {
     directory.set('b1@own', { user_id: 'b1@own', name: 'Alice', attributes: {}, merged_into: 'a1@own' })
     const members = [{ user_id: 'b1@own', name: 'Bob', roles: [{ role_id: 'r1', name: 'user' }] }]
     const mounted = await mountApp(GroupMembers, {
-      props: { groupId: 'g1', members, roles: [{ role_id: 'r1', name: 'user' }], canManage: false },
+      props: { groupId: 'g1', members, roles: [{ role_id: 'r1', name: 'user' }], canManage: false, canRevoke: false },
     })
     expect(content(mounted.root)).toContain('Alice (merged)')
     expect(content(mounted.root)).not.toContain('Bob')
@@ -182,7 +182,7 @@ describe('group member picker', () => {
       { user_id: 'u1', name: 'Bob', roles: [{ role_id: 'r2', name: 'user' }], admin: false },
     ]
     const mounted = await mountApp(GroupMembers, {
-      props: { groupId: 'g1', members, roles: [{ role_id: 'r2', name: 'user' }], canManage: true },
+      props: { groupId: 'g1', members, roles: [{ role_id: 'r2', name: 'user' }], canManage: true, canRevoke: true },
     })
     const row = (name: string) => element(mounted.root, (node) => node.tag === 'tr' && content(node).includes(name))
     expect(content(row('Ada'))).toContain('Admin')

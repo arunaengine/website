@@ -723,5 +723,18 @@ describe('Group management by rights', () => {
     expect(errors).toEqual([])
     expect(element(root, (node) => node.props['data-members-manage'] !== undefined).props['data-members-manage']).toBe('true')
     expect(element(root, (node) => node.props['data-roles-manage'] !== undefined).props['data-roles-manage']).toBe('false')
+    expect(nodes(root).some((node) => node.props['aria-label'] === 'Rename group')).toBe(false)
+  })
+
+  it('lets an administrator of the realm\'s groups rename a group', async () => {
+    canAdminGroups.value = true
+    group.value = { display_name: 'Genomics lab', group_id: 'g1', realm_id: REALM, roles: [] }
+    try {
+      const { root, errors } = await mount('/app/groups/g1')
+      expect(errors).toEqual([])
+      expect(nodes(root).some((node) => node.props['aria-label'] === 'Rename group')).toBe(true)
+    } finally {
+      canAdminGroups.value = false
+    }
   })
 })

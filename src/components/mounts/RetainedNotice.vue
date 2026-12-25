@@ -25,7 +25,7 @@ const node = computed(() => {
 })
 const bucketAdmin = computed(() => {
   const group = userInfo.value?.groups.find((entry) => entry.group_id === props.target.groupId)
-  return Boolean(group && ownRolesWrite(group.roles, `/${userInfo.value?.realm.realm_id ?? ''}/g/${group.group_id}/admin/**`))
+  return Boolean(group && ownRolesWrite(group.roles, `/${userInfo.value?.realm.realm_id ?? ''}/g/${group.group_id}/admin`))
 })
 
 const count = ref(0)

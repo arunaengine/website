@@ -109,7 +109,7 @@ const nodeName = computed(() => node.value?.label ?? 'its node')
 const group = computed(() => userInfo.value?.groups.find((entry) => entry.group_id === target.value?.groupId) ?? null)
 const groupName = computed(() => myGroups.value.find((entry) => entry.id === target.value?.groupId)?.name ?? 'this group')
 const groupWrites = computed(() => Boolean(group.value && writesInGroup(group.value.roles)))
-const bucketAdmin = computed(() => Boolean(group.value && ownRolesWrite(group.value.roles, `/${userInfo.value?.realm.realm_id ?? ''}/g/${group.value.group_id}/admin/**`)))
+const bucketAdmin = computed(() => Boolean(group.value && ownRolesWrite(group.value.roles, `/${userInfo.value?.realm.realm_id ?? ''}/g/${group.value.group_id}/admin`)))
 // The node that holds the bucket says whether it is spread over several nodes; the page may not know yet.
 const spread = ref(false)
 const spreadBucket = computed(() => Boolean(target.value?.distributed || spread.value))

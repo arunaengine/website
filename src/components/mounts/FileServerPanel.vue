@@ -101,7 +101,7 @@ const targetOf = (mount: NfsMount) => (mount.kind === 'job_inputs' ? `Run inputs
 
 const isBucketAdmin = (groupId: string) => {
   const group = userInfo.value?.groups.find((entry) => entry.group_id === groupId)
-  return Boolean(group && ownRolesWrite(group.roles, `/${userInfo.value?.realm.realm_id ?? ''}/g/${groupId}/admin/**`))
+  return Boolean(group && ownRolesWrite(group.roles, `/${userInfo.value?.realm.realm_id ?? ''}/g/${groupId}/admin`))
 }
 
 const { page: mountPage, pageSize: mountSize, shown: mountRows, paged: mountsPaged } = usePagedList(computed(() => mounts.value ?? []))

@@ -38,6 +38,8 @@ const props = defineProps<{
   /** Accounts of workflows and applets, which are no people and are not listed. */
   accounts?: number
   canManage: boolean
+  /** Ending all tokens of a member needs the right on the group itself, not on its members. */
+  canRevoke: boolean
   /** The Add member dialog is open; the button stands with the section's heading. */
   adding?: boolean
 }>()
@@ -319,7 +321,7 @@ watch(shownMembers, (members) => { if (canInspectUsers.value) for (const member 
                 <DropdownMenuItem @click="copyToClipboard(member.user_id)"><Copy class="h-3.5 w-3.5" /> Copy ID</DropdownMenuItem>
                 <DropdownMenuItem v-if="adminRoleId && !isAdmin(member)" @click="makeAdmin(member)"><ShieldCheck class="h-3.5 w-3.5" /> Make admin</DropdownMenuItem>
                 <DropdownMenuItem v-for="role in member.roles" :key="role.role_id" :aria-label="`Revoke ${role.name}`" @click="removeMember(member, role.role_id)"><X class="h-3.5 w-3.5" /> Take away role {{ role.name }}</DropdownMenuItem>
-                <DropdownMenuItem v-if="!revokeBusy" @click="askRevoke(member)"><KeyRound class="h-3.5 w-3.5" /> Revoke access</DropdownMenuItem>
+                <DropdownMenuItem v-if="canRevoke && !revokeBusy" @click="askRevoke(member)"><KeyRound class="h-3.5 w-3.5" /> Revoke access</DropdownMenuItem>
                 <DropdownMenuItem class="text-destructive focus:text-destructive" @click="removeMember(member)"><UserMinus class="h-3.5 w-3.5" /> Remove from the group</DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
