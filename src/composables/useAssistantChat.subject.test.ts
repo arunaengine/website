@@ -133,6 +133,18 @@ describe('openWith', () => {
     expect(chat.draft.value).toBe('Explain this dataset.')
     expect(chat.seeds.value).toBeGreaterThan(0)
   })
+
+  it('keeps typed text when a page button opens the assistant', () => {
+    const chat = useAssistantChat()
+    chat.draft.value = 'Check whether the fastq files are paired.'
+
+    chat.openWith('', 'the workflow')
+    expect(chat.draft.value).toBe('Check whether the fastq files are paired.')
+
+    chat.openWith('Explain this run.', 'run 1')
+    expect(chat.draft.value).toBe('Check whether the fastq files are paired.\nExplain this run.')
+    chat.draft.value = ''
+  })
 })
 
 beforeEach(() => {

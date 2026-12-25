@@ -104,7 +104,7 @@ vi.stubGlobal('window', {
 
 const { apiBaseUrl, authToken, realmInfo, userInfo } = await import('./aruna/state')
 const { createAssistantChatStore } = await import('@/lib/assistant/chatHistory')
-const { CHANGE_MESSAGE, DENIAL_MESSAGE } = await import('@/lib/assistant/types')
+const { CHANGE_MESSAGE, DENIAL_MESSAGE, UNATTENDED_MESSAGE } = await import('@/lib/assistant/types')
 const { WATCH_FIRST_DELAY_MS } = await import('@/lib/assistant/watchers')
 const { useAssistantChat } = await import('./useAssistantChat')
 const { assistantAnswering, assistantApproval } = await import('./assistantState')
@@ -520,7 +520,7 @@ describe('write approvals', () => {
       await vi.advanceTimersByTimeAsync(WATCH_FIRST_DELAY_MS * 3)
 
       expect(state.calls).toHaveLength(2)
-      expect(output).toEqual({ error: DENIAL_MESSAGE })
+      expect(output).toEqual({ error: UNATTENDED_MESSAGE })
       expect(chat.pending.value).toBeNull()
       expect(state.applied).toEqual([])
     } finally {

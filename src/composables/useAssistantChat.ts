@@ -219,6 +219,7 @@ const busy = ref(false)
 // One message box shared by the page and the panel, so a suggestion chip and
 // a half-typed question survive the move between them.
 const draft = ref('')
+let seededDraft = ''
 // Counts the texts a page put into the box, so an open window takes the focus to it.
 const seeds = ref(0)
 const messages = ref<ChatMessage[]>([])
@@ -939,14 +940,15 @@ async function toolSet(turn: TurnContext, search: SearchKind): Promise<ToolSet> 
     await searchTools(search),
   )
   const noteOf = (callId: string) => turn.notes.get(callId)
+  const unattended = turn.resumeText !== undefined
   try {
     const remote = await nodeToolSet(turn, gate)
     if (isShownTurn(turn) && realmInfo.value?.interfaces.mcp?.url) toolsNote.value = syncOf(turn.chatId).note ?? null
-    return withNotes(mergeTools(remote, local), noteOf)
+    return withNotes(mergeTools(remote, local), noteOf, unattended)
   } catch (cause) {
     if (isShownTurn(turn)) toolsNote.value = `The node tools are unavailable: ${errorMessage(cause)}`
     if (isCurrentTurn(turn)) await closeConnection()
-    return withNotes(local, noteOf)
+    return withNotes(local, noteOf, unattended)
   }
 }
 
@@ -1329,7 +1331,7 @@ async function runChatTurn(chatId: string, prompt: string, context: PromptContex
     if (!result) return
     const refused = direct?.kind === 'openai_compatible' ? refusedExtras(result.error) : null
     const retry = refused && ((refused.search && extras.search === 'openai') || (refused.reasoning && extras.effort))
-    if (retry && !turn.controller.signal.aborted) {
+    if (retry && !result.messages.length && !turn.controller.signal.aborted) {
       // The endpoint refused an extra it does not know: once more without it,
       // and remembered on the model so the next turn does not ask again.
       if (refused.search) extras.search = 'none'
@@ -2151,7 +2153,11 @@ export function useAssistantChat() {
       changedChats.add(chat.id)
       persistChatState()
     }
-    draft.value = prompt.trim()
+    const next = prompt.trim()
+    if (!next) return
+    if (!draft.value.trim() || draft.value === seededDraft) draft.value = next
+    else if (draft.value !== next && !draft.value.endsWith(`\n${next}`)) draft.value = `${draft.value}\n${next}`
+    seededDraft = next
     seeds.value += 1
   }
 

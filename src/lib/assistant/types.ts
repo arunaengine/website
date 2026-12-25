@@ -12,6 +12,8 @@ export type { ChartKind, MessageSource }
 export const DENIAL_MESSAGE = 'The user has denied this operation'
 /** What the model reads beside the person's words when they answered an approval with a change. */
 export const CHANGE_MESSAGE = 'Nothing ran. The person wants it done differently: change the call as person_says asks, then propose it again.'
+/** What an unasked write answers in a background turn, where nobody is there to approve it. */
+export const UNATTENDED_MESSAGE = 'Nothing ran: nobody was there to approve. Say what waits and let the person ask for it.'
 
 export type ToolCallState = 'approval' | 'running' | 'done' | 'error' | 'denied'
 

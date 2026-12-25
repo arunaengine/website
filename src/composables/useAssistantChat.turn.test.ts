@@ -2,7 +2,7 @@
 // extras follow what the model reports, the provider's own choice, and what
 // an endpoint refused before.
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { ToolSet } from 'ai'
+import type { ModelMessage, ToolSet } from 'ai'
 import type { AssistantModel, AssistantProvider, UserInfoResponse } from '@/lib/api'
 import type { BrowserProvider } from '@/lib/assistant/browserProviders'
 
@@ -10,7 +10,7 @@ const state = vi.hoisted(() => ({
   provider: null as null | (BrowserProvider & { kind: 'openai_compatible' }),
   ready: null as null | { value: AssistantProvider[] },
   learned: [] as Array<{ providerId: string; modelId: string; patch: Partial<AssistantModel> }>,
-  answers: [] as Array<{ error?: string }>,
+  answers: [] as Array<{ error?: string; messages?: ModelMessage[] }>,
   calls: [] as Array<{ tools: ToolSet; providerOptions: unknown; model: unknown }>,
   built: [] as string[],
 }))
@@ -42,7 +42,7 @@ vi.mock('@/lib/assistant/chat', () => ({
     state.calls.push({ tools: options.tools, providerOptions: options.providerOptions, model: options.model })
     const answer = state.answers.shift() ?? {}
     return answer.error
-      ? { messages: [], error: answer.error }
+      ? { messages: answer.messages ?? [], error: answer.error }
       : { messages: [{ role: 'assistant', content: 'answered' }] }
   },
 }))
@@ -157,6 +157,25 @@ describe('a turn against a compatible Responses provider', () => {
     expect(state.learned).toEqual([{ providerId: 'p-lite', modelId: 'jlu/qwen3.8-27b', patch: { web_search: false } }])
     expect(chat.toolsNote.value).toBe('Web search is not available for this model.')
     expect(chat.messages.value.at(-1)?.error).toBeUndefined()
+  })
+
+  it('does not retry a reasoning refusal once a tool step already ran', async () => {
+    compatible([{ id: 'jlu/qwen3.8-27b', web_search: false, reasoning_efforts: ['low', 'medium'] }])
+    state.answers.push({
+      messages: [
+        { role: 'assistant', content: [{ type: 'tool-call', toolCallId: 'c1', toolName: 'create_bucket', input: { name: 'reads' } }] },
+        { role: 'tool', content: [{ type: 'tool-result', toolCallId: 'c1', toolName: 'create_bucket', output: { type: 'json', value: { created: true } } }] },
+      ],
+      error: '400: Bad Request: reasoning item missing',
+    })
+    const chat = useAssistantChat()
+    chat.newChat()
+
+    await chat.send('create bucket reads', { route: '/' })
+
+    expect(state.calls).toHaveLength(1)
+    expect(state.learned).toEqual([])
+    expect(chat.messages.value.at(-1)?.error).toBe('400: Bad Request: reasoning item missing')
   })
 
   it('uses a changed model on the next turn and keeps the choice', async () => {

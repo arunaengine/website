@@ -1,7 +1,7 @@
 // The node's MCP tools, mapped to AI SDK tools. Nothing about the tool surface
 // is duplicated here: names, descriptions and schemas all come from the server.
 import { dynamicTool, jsonSchema, type JSONSchema7, type Tool, type ToolSet } from 'ai'
-import { denied, DENIAL_MESSAGE, type ApprovalGate } from './types'
+import { denied, DENIAL_MESSAGE, UNATTENDED_MESSAGE, type ApprovalGate } from './types'
 import { failedWith } from './untrusted'
 
 export interface McpToolAnnotations {
@@ -116,13 +116,15 @@ function guarded(entry: Tool): Tool {
 const isDenial = (output: unknown) => typeof output === 'object' && output !== null && (output as { error?: unknown }).error === DENIAL_MESSAGE
 
 /** The same tools; a call the person declined with words answers with those words, so the model can propose it again. */
-export function withNotes(tools: ToolSet, noteOf: (callId: string) => string | undefined): ToolSet {
+export function withNotes(tools: ToolSet, noteOf: (callId: string) => string | undefined, unattended = false): ToolSet {
   return Object.fromEntries(Object.entries(tools).map(([name, entry]) => {
     const execute = entry.execute
     if (!execute) return [name, entry]
     const answered = async (input: unknown, options: CallOptions) => {
       const output: unknown = await execute(input, options)
-      return isDenial(output) ? denied(noteOf(options.toolCallId)) : output
+      if (!isDenial(output)) return output
+      if (unattended) return { error: UNATTENDED_MESSAGE }
+      return denied(noteOf(options.toolCallId))
     }
     return [name, { ...entry, execute: answered }]
   })) as ToolSet
