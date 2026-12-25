@@ -57,8 +57,8 @@ function owner(token: GroupToken): string {
   return cachedUser(token.owner)?.name ?? shortUserId(token.owner)
 }
 
-function when(value: string | null): string {
-  return value ? formatDateTime(value) : 'Unknown'
+function when(value: string | null, missing = 'Unknown'): string {
+  return value ? formatDateTime(value) : missing
 }
 
 // The end of the ID, which is no secret, tells two tokens of one owner apart.
@@ -113,14 +113,14 @@ function statusLabel(token: GroupToken): string {
               <span class="min-w-0">
                 <span class="flex flex-wrap items-center gap-x-2" :title="`ID ${token.id}`"><span class="font-medium">{{ KIND_LABELS[token.kind] }}</span><span class="font-mono text-xs text-muted-foreground">{{ ending(token) }}</span><Badge v-if="token.status !== 'active'" state size="sm" :variant="stateVariant(token.status)">{{ statusLabel(token) }}</Badge></span>
                 <!-- A phone keeps two lines; the question before a revoke names the other times. -->
-                <span class="flex flex-col type-secondary sm:hidden"><span>Owner: {{ owner(token) }}</span><span :title="when(token.expires_at)">Expires {{ token.expires_at ? relativeTime(token.expires_at) : 'unknown' }}</span></span>
+                <span class="flex flex-col type-secondary sm:hidden"><span>Owner: {{ owner(token) }}</span><span :title="when(token.expires_at, 'Never')">{{ token.expires_at ? `Expires ${relativeTime(token.expires_at)}` : 'Never expires' }}</span></span>
               </span>
             </span>
           </td>
           <td class="text-muted-foreground max-sm:hidden">{{ owner(token) }}</td>
           <td class="whitespace-nowrap tabular-nums text-muted-foreground max-sm:hidden">{{ when(token.created_at) }}</td>
           <td class="whitespace-nowrap tabular-nums text-muted-foreground max-sm:hidden">{{ when(token.last_used_at) }}</td>
-          <td class="whitespace-nowrap tabular-nums text-muted-foreground max-sm:hidden" :title="when(token.expires_at)">{{ token.expires_at ? relativeTime(token.expires_at) : 'Unknown' }}</td>
+          <td class="whitespace-nowrap tabular-nums text-muted-foreground max-sm:hidden" :title="when(token.expires_at, 'Never')">{{ token.expires_at ? relativeTime(token.expires_at) : 'Never' }}</td>
           <td class="px-5! text-right">
             <Button v-if="token.status === 'active' && token.kind !== 'session'" variant="outline" size="sm" :disabled="busy" @click="target = token; revokeError = null">Revoke</Button>
           </td>

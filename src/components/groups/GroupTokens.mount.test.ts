@@ -103,4 +103,21 @@ describe('group tokens', () => {
     expect(nodes(mounted.root).filter((node) => node.tag === 'button' && content(node).includes('Revoke'))).toHaveLength(1)
     mounted.app.unmount()
   })
+
+  it('shows Never for an S3 key that never expires', async () => {
+    listGroupTokens.mockResolvedValueOnce({
+      tokens: [
+        { kind: 's3_credential', id: 'KEY2', owner: 'u1', created_at: '2026-04-09T12:00:00Z', expires_at: null, last_used_at: null, status: 'active' },
+      ],
+    })
+    const mounted = await mountApp(GroupTokens, { props: { groupId: 'g1' } })
+    await flush()
+    const row = element(mounted.root, (node) => node.tag === 'tr' && content(node).includes('KEY2'))
+    const expiresCell = nodes(row).filter((node) => node.tag === 'td')[4]!
+    expect(content(expiresCell)).toBe('Never')
+    expect(expiresCell.props.title).toBe('Never')
+    expect(content(row)).toContain('Never expires')
+    expect(content(row)).not.toContain('Expires unknown')
+    mounted.app.unmount()
+  })
 })
