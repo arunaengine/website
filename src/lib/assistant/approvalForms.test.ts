@@ -47,6 +47,17 @@ describe('the run form', () => {
     expect(fact('set_run_placement', { target: 'local' }, 'Runs on')).toMatchObject({ value: 'This computer', was: 'The realm' })
   })
 
+  it('shows run memory and disk directly in GiB without decimal conversion', () => {
+    const withRoom: Portal = {
+      ...portal,
+      runForm: () => ({ ...run, resources: { cpuCores: '2', ramGb: '4', diskGb: '20' } }),
+    }
+    const facts = approvalText({ name: 'set_run_resources', input: { ram_gb: '8', disk_gb: '50' } }, withRoom, NOTHING_READ).facts
+
+    expect(facts.find((entry) => entry.label === 'Memory')).toMatchObject({ value: '8\u00a0GiB', was: '4\u00a0GiB' })
+    expect(facts.find((entry) => entry.label === 'Disk')).toMatchObject({ value: '50\u00a0GiB', was: '20\u00a0GiB' })
+  })
+
   it('shows a script as code and an input by its place', () => {
     expect(say('set_run_script', { text: 'print(1)' }).content).toMatchObject({ language: 'python', text: 'print(1)' })
     expect(say('add_run_input', { bucket: 'soil', key: 'reads/a.fq' })).toMatchObject({ about: { name: 'a.fq' }, facts: [{ value: 'soil/reads/a.fq' }] })

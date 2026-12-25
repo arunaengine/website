@@ -11,13 +11,14 @@ const fixed = (thing: ReturnType<Description['about']>[0], action: string): Desc
 // ---- The run form ----
 
 const gib = (value: string) => (value && Number.isFinite(Number(value)) ? `${gbToGib(Number(value))}\u00a0GiB` : value)
+const runGib = (value: string) => (value && Number.isFinite(Number(value)) ? `${value}\u00a0GiB` : value)
 
 function runRoom(call: Call): Said {
   const now = call.portal.runForm()?.resources
   const facts = [
     ...call.fields({ cpu_cores: 'Cores' }, { cpu_cores: now?.cpuCores }),
     ...call.fields({ ram_gb: 'Memory', disk_gb: 'Disk' }, { ram_gb: now?.ramGb, disk_gb: now?.diskGb })
-      .map((fact) => ({ ...fact, value: gib(fact.value), ...(fact.was ? { was: gib(fact.was) } : {}) })),
+      .map((fact) => ({ ...fact, value: runGib(fact.value), ...(fact.was ? { was: runGib(fact.was) } : {}) })),
   ]
   return { facts: facts.map((fact) => (fact.value === 'Nothing' ? { ...fact, value: 'The node decides' } : fact)) }
 }
