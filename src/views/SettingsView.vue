@@ -163,12 +163,13 @@ watch(storedVisibility, () => {
   visibility.value = Object.fromEntries(profileFields.value.map((key) => [key, fieldPublic(key)]))
 }, { immediate: true })
 const preferredProfileId = ref('')
+const defaultError = ref<string | null>(null)
 const profileMessage = ref<string | null>(null)
 const profileError = ref<string | null>(null)
 
 const storedProfile = () => {
   const user = currentUser.value
-  return [user?.id, user?.name, user?.email, user?.affiliation, user?.orcid, user?.preferredProfileId].join('\n')
+  return [user?.id, user?.name, user?.email, user?.affiliation, user?.orcid].join('\n')
 }
 watch(storedProfile, () => {
   const user = currentUser.value
@@ -176,8 +177,13 @@ watch(storedProfile, () => {
   email.value = user?.email ?? ''
   affiliation.value = user?.affiliation ?? ''
   orcid.value = user?.orcid ?? ''
-  preferredProfileId.value = user?.preferredProfileId ?? ''
 }, { immediate: true })
+watch(() => [currentUser.value?.id, currentUser.value?.preferredProfileId].join('\n'), () => {
+  preferredProfileId.value = currentUser.value?.preferredProfileId ?? ''
+}, { immediate: true })
+watch(preferredProfileId, () => {
+  defaultError.value = null
+})
 
 // The row of the watched resources says how many there are.
 watch([() => tab.value === 'notifications', watchesAvailable], ([open, available]) => {
@@ -192,8 +198,7 @@ const profileDirty = computed(() => {
     name.value !== (user.name ?? '') ||
     email.value !== (user.email ?? '') ||
     affiliation.value !== (user.affiliation ?? '') ||
-    orcid.value !== (user.orcid ?? '') ||
-    preferredProfileId.value !== (user.preferredProfileId ?? '')
+    orcid.value !== (user.orcid ?? '')
   )
 })
 
@@ -254,13 +259,24 @@ async function saveProfile() {
         email: email.value,
         affiliation: affiliation.value,
         orcid: orcid.value,
-        ...(preferredProfileId.value ? { 'ui.preferred_profile_path': `profiles/${preferredProfileId.value}` } : {}),
       },
-      ...(defaultDirty.value && !preferredProfileId.value ? { remove_attributes: ['ui.preferred_profile_path'] } : {}),
     })
     profileMessage.value = 'Saved.'
   } catch (err) {
     profileError.value = errorMessage(err)
+  }
+}
+
+async function saveDefault() {
+  defaultError.value = null
+  try {
+    await updateUserProfile(
+      preferredProfileId.value
+        ? { set_attributes: { 'ui.preferred_profile_path': `profiles/${preferredProfileId.value}` } }
+        : { remove_attributes: ['ui.preferred_profile_path'] },
+    )
+  } catch (err) {
+    defaultError.value = errorMessage(err)
   }
 }
 
@@ -469,9 +485,9 @@ const { mode: appearance, resolved: resolvedTheme, setTheme } = useTheme()
           <p v-if="hiddenProfiles" class="px-5 pb-3 text-xs text-muted-foreground">
             {{ PROFILE_SCOPE_REASON }} {{ hiddenProfiles }} {{ hiddenProfiles === 1 ? 'profile is' : 'profiles are' }} not listed here.
           </p>
-          <div v-if="defaultDirty" class="flex items-center justify-between gap-3 border-t border-border-subtle px-5 py-3">
-            <p class="min-w-0 text-[13px] text-muted-foreground">{{ preferredProfile?.name ?? 'No default' }}, not saved</p>
-            <Button size="sm" :disabled="saving" @click="saveProfile"><Save class="h-3.5 w-3.5" /> {{ saving ? 'Saving…' : 'Save' }}</Button>
+          <div v-if="defaultDirty || defaultError" class="flex items-center justify-between gap-3 border-t border-border-subtle px-5 py-3">
+            <p class="min-w-0 text-[13px]" :class="defaultError ? 'text-destructive' : 'text-muted-foreground'">{{ defaultError ?? `${preferredProfile?.name ?? 'No default'}, not saved` }}</p>
+            <Button size="sm" :disabled="saving || !defaultDirty" @click="saveDefault"><Save class="h-3.5 w-3.5" /> {{ saving ? 'Saving…' : 'Save' }}</Button>
           </div>
           </div>
         </section>

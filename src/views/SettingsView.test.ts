@@ -488,6 +488,27 @@ describe('SettingsView default profile', () => {
     expect(text).not.toContain('Other group profile')
     expect(text).toContain('1 profile is not listed here.')
   })
+
+  it('saves only the default profile and keeps unsaved account drafts', async () => {
+    currentUser.value = { id: 'user-1', name: 'Ada', email: 'ada@example.test' }
+    userInfo.value = { user: { user_id: 'user-1', attributes: { email: 'ada@example.test' } } }
+    aruna.updateUserProfile.mockClear().mockImplementationOnce(async () => {
+      currentUser.value = { ...currentUser.value, preferredProfileId: 'public' }
+    })
+    const { root } = await mount('?tab=profile')
+    const email = input(root, 'id', 'settings-email')
+    ;(email.props['onUpdate:modelValue'] as (value: string) => void)('foo@')
+    await flush()
+
+    await click(button(root, 'Public profile'))
+    const defaultSection = element(root, (node) => node.tag === 'section' && node.props['aria-labelledby'] === 'settings-default-profile-heading')
+    await click(button(defaultSection, 'Save'))
+
+    expect(aruna.updateUserProfile).toHaveBeenCalledWith({
+      set_attributes: { 'ui.preferred_profile_path': 'profiles/public' },
+    })
+    expect(input(root, 'id', 'settings-email').props.value).toBe('foo@')
+  })
 })
 
 describe('profile field visibility', () => {
