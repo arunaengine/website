@@ -90,6 +90,7 @@ vi.stubGlobal('window', {
 
 const { createAssistantChatStore, newAssistantChat } = await import('@/lib/assistant/chatHistory')
 const { apiBaseUrl, authToken, userInfo } = await import('./aruna/state')
+const { jobWatched } = await import('@/lib/assistant/jobLive')
 const { WATCH_DEADLINE_MS, WATCH_FIRST_DELAY_MS, createWatchStore, watchId } = await import('@/lib/assistant/watchers')
 const { useNotifications } = await import('./useNotifications')
 
@@ -392,6 +393,16 @@ describe('watches shared between tabs', () => {
     await settle()
     expect(polls('12JOB')).toBe(0)
     expect(polls('13JOB')).toBeGreaterThan(0)
+  })
+
+  it('stops an open watch at its two-hour deadline with a note and clears its live badge', async () => {
+    const chat = await startWatch('09JOB', 't-9')
+    expect(jobWatched('09JOB')).toBe(true)
+
+    await vi.advanceTimersByTimeAsync(WATCH_DEADLINE_MS + WATCH_FIRST_DELAY_MS)
+
+    expect(transcript(chat.chats.value, 'c-a')).toContain('has still not settled')
+    expect(jobWatched('09JOB')).toBe(false)
   })
 })
 

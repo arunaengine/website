@@ -332,10 +332,11 @@ export function createWatchRegistry(options: WatchRegistryOptions): WatchRegistr
     },
 
     reload(stored) {
+      const at = now()
       const known = new Map(watches.map((watch) => [watch.id, watch]))
       const next = stored.map((entry) => known.get(entry.id) ?? entry)
       for (const watch of watches) {
-        if (running.has(watch.id) && !next.some((entry) => entry.id === watch.id)) next.push(watch)
+        if ((running.has(watch.id) || watch.deadlineAt <= at) && !next.some((entry) => entry.id === watch.id)) next.push(watch)
       }
       watches = next.slice(0, MAX_ASSISTANT_WATCHES)
     },
@@ -344,7 +345,7 @@ export function createWatchRegistry(options: WatchRegistryOptions): WatchRegistr
       const gone = watches.filter((watch) => !options.hasChat(watch.chatId))
       if (gone.length) watches = watches.filter((watch) => options.hasChat(watch.chatId))
       const at = now()
-      const due = watches.filter((watch) => !running.has(watch.id) && (force || watch.nextPollAt <= at))
+      const due = watches.filter((watch) => !running.has(watch.id) && (force || watch.nextPollAt <= at || watch.deadlineAt <= at))
       if (!due.length && !gone.length) return
       for (const watch of due.filter((entry) => at >= entry.deadlineAt)) finish(watch, deadlineText(watch))
       await Promise.all(due.filter((watch) => watches.includes(watch)).map(poll))
