@@ -40,7 +40,7 @@ export interface ProfileFormSummary {
 export interface ProfileFormBridge {
   summary: () => ProfileFormSummary
   /** Records the state the next Undo restores. */
-  snapshot: () => void
+  snapshot: () => (() => void) | void
   undo: () => boolean
   setBasics: (input: {
     name?: string
@@ -119,9 +119,12 @@ async function guarded(
     const approved = await gate.ask({ id: toolCallId, name, input }, false)
     if (!approved) return denied()
   }
-  bridge.snapshot()
+  const rollback = bridge.snapshot()
   const error = run()
-  if (error) return { error: refused(error) }
+  if (error) {
+    rollback?.()
+    return { error: refused(error) }
+  }
   const summary = bridge.summary()
   return { applied: true, problems: summary.problems }
 }

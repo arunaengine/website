@@ -101,7 +101,8 @@ export function createProfileFormBridge(builder: ProfileBuilder, hooks: ProfileF
     }
   }
 
-  function snapshot() {
+  function snapshot(): () => void {
+    const previous = saved
     saved = {
       name: builder.name,
       description: builder.description,
@@ -110,6 +111,9 @@ export function createProfileFormBridge(builder: ProfileBuilder, hooks: ProfileF
       groupId: builder.groupId,
       isPublic: builder.isPublic,
       entities: JSON.stringify(builder.entities),
+    }
+    return () => {
+      saved = previous
     }
   }
 

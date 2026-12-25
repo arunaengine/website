@@ -37,7 +37,7 @@ export interface RunFormSummary {
 export interface RunFormBridge {
   summary: () => RunFormSummary
   /** Records the state the last Undo restores. */
-  snapshot: () => void
+  snapshot: () => (() => void) | void
   undo: () => boolean
   setField: (field: 'name' | 'description' | 'group', value: string) => string | null
   setExecutor: (input: { runtime?: string; image?: string; command?: string; workdir?: string }) => string | null
@@ -72,9 +72,12 @@ export function runFormTools(bridge: RunFormBridge, gate: ApprovalGate): ToolSet
       const approved = await gate.ask({ id: toolCallId, name, input }, false)
       if (!approved) return denied()
     }
-    bridge.snapshot()
+    const rollback = bridge.snapshot()
     const refusal = apply()
-    if (refusal) return { error: refused(refusal) }
+    if (refusal) {
+      rollback?.()
+      return { error: refused(refusal) }
+    }
     return bridge.summary()
   }
 

@@ -85,4 +85,18 @@ describe('createProfileFormBridge', () => {
     expect(bridge.summary().entities.some((entity) => entity.label === 'Organization')).toBe(false)
     expect(bridge.undo()).toBe(false)
   })
+
+  it('still undoes the last applied change after a refused tool call', async () => {
+    const { profileFormTools } = await import('@/lib/assistant/profileFormTools')
+    const { runTool } = await import('@/test/aiTool')
+    const tools = profileFormTools(bridge, { enabled: () => false, guards: () => false, ask: async () => true })
+
+    await runTool(tools.set_profile_basics, { name: 'RNA-seq runs' })
+    expect(bridge.summary().name).toBe('RNA-seq runs')
+
+    expect(await runTool(tools.set_profile_basics, { group: 'Other lab' })).toHaveProperty('error')
+
+    expect(await runTool(tools.undo_profile_change, {})).toMatchObject({ undone: true })
+    expect(bridge.summary().name).toBe('')
+  })
 })

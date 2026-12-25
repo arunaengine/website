@@ -83,7 +83,8 @@ export function createRunFormBridge(store: CustomRunStore): RunFormBridge {
     }
   }
 
-  function snapshot() {
+  function snapshot(): () => void {
+    const previous = saved
     saved = {
       name: store.name.value,
       description: store.description.value,
@@ -106,6 +107,10 @@ export function createRunFormBridge(store: CustomRunStore): RunFormBridge {
       executorConstraint: store.executorConstraint.value,
       constraintRows: store.constraintRows.value.map((row) => ({ ...row })),
       aiMarks: [...store.aiMarks.value],
+    }
+    return () => {
+      undo()
+      saved = previous
     }
   }
 
