@@ -923,7 +923,7 @@ describe('distributed job detail components', () => {
     const text = content(mounted.root)
 
     expect(mounted.errors).toEqual([])
-    expect(getJob).toHaveBeenCalledWith('native-job-id')
+    expect(getJob).toHaveBeenCalledWith('native-job-id', undefined)
     expect(text).toContain('Distributed execution detail could not be loaded.')
     expect(text).not.toContain('native family detail')
     expect(text).not.toContain('ERROR:')
