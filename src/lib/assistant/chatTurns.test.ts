@@ -66,6 +66,16 @@ describe('splitTurns', () => {
     expect(turns.map((entry) => entry.history)).toEqual([step('u1'), step('u2')])
   })
 
+  it('keeps the history of a long prompt that the transcript shows shortened', () => {
+    const long = 'p'.repeat(60_000)
+    const last = decodeTurn(encodeTurn({ messages: [user('u2', long), reply('a2', 'cut off', 'output limit')], history: [] }))
+    const messages = [user('u1'), reply('a1'), ...(last?.messages ?? [])]
+
+    const turns = splitTurns(messages, [...step('u1'), ...step(long, 'cut off')])
+
+    expect(turns.map((entry) => entry.history.length)).toEqual([2, 2])
+  })
+
   it('hands history trimmed from the front to the first turn', () => {
     // Messages start before the history does: the turn for u1 lost its step.
     const messages = [user('u1'), reply('a1'), user('u2'), reply('a2')]
@@ -270,6 +280,18 @@ describe('encodeTurn', () => {
       ['read_object', 'done', undefined],
     ])
     expect(kept[0].view).toEqual({ kind: 'artifact', title: 'plot.png', artifact: { url: '', ...record } })
+  })
+
+  it('shortens what the transcript shows before it drops the history', () => {
+    const entry: ChatTurn = {
+      messages: [user('u1', 'y'.repeat(50_000)), reply('a1', 'z'.repeat(20_000))],
+      history: step('y'.repeat(180_000), 'z'.repeat(20_000)),
+    }
+
+    const decoded = decodeTurn(encodeTurn(entry))
+
+    expect(decoded?.history).toEqual(entry.history)
+    expect(decoded?.messages.map((message) => message.text.length)).toEqual([8_000, 8_000])
   })
 
   it('cuts the history and then the text before giving up', () => {

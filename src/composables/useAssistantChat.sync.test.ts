@@ -371,6 +371,12 @@ describe('pushing', () => {
       expect(chat.toolsNote.value).toContain('This chat is kept in this browser only')
       expect(chat.toolsNote.value).toContain('at most 20 chats')
       expect(chat.toolsNote.value).toContain('Delete an old chat')
+      node.maxChats = Infinity
+      await chat.send('after a chat was deleted', { route: '/' })
+      expect(chat.toolsNote.value).toContain('Delete an old chat')
+      await settle()
+      expect(nodeTexts(chat.activeChatId.value)).toContain('twenty-first chat')
+      expect(chat.toolsNote.value).toBeNull()
     } finally {
       node.maxChats = Infinity
     }

@@ -678,7 +678,7 @@ async function closeConnection(): Promise<void> {
 async function nodeToolSet(turn: TurnContext, gate: ApprovalGate): Promise<ToolSet> {
   const url = realmInfo.value?.interfaces.mcp?.url
   if (!url) {
-    if (isShownTurn(turn)) toolsNote.value = NO_MCP_NOTE
+    if (isShownTurn(turn)) toolsNote.value = syncOf(turn.chatId).note ?? NO_MCP_NOTE
     if (isCurrentTurn(turn)) await closeConnection()
     return {}
   }
@@ -1037,6 +1037,7 @@ function markChatRead(chatId: string) {
   const next = { ...unreadChats.value }
   delete next[chatId]
   applyUnread(next)
+  if (!watchLead.leading()) reloadWatches()
   saveWatchState()
 }
 
@@ -1684,7 +1685,10 @@ async function pushChat(chat: AssistantChatRecord, sync: ChatSync, retry: boolea
       const head = await putTurn(chat.id, seq, request, client())
       if (chatScopeKey !== scopeKey) return
       if (sync.refused?.seq === seq) delete sync.refused
-      if (!sync.refused) delete sync.note
+      if (!sync.refused) {
+        if (isActiveChat(chat.id) && toolsNote.value === sync.note) toolsNote.value = null
+        delete sync.note
+      }
       trackHead(sync, head)
       sync.seqs.set(turnKey(turns[index]), seq)
       sync.tailKey = turnKey(turns[index])

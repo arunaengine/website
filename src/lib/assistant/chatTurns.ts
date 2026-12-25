@@ -2,7 +2,7 @@
 // message, the reply with its tool calls, and the model history of that step.
 // Earlier turns never change once written; only the tail is rewritten.
 import type { ModelMessage } from 'ai'
-import { isModelMessage, normalizeMessage } from './chatHistory'
+import { cutText, isModelMessage, normalizeMessage } from './chatHistory'
 import type { ChatMessage, RenderView, ToolCallView } from './types'
 
 /** The node refuses a turn payload above this many bytes. */
@@ -10,7 +10,11 @@ export const MAX_TURN_BYTES = 256 * 1024
 /** A stored tool result is never cut shorter than this many characters. */
 export const MAX_RESULT_CHARS = 4_000
 
+/** How much of a text the transcript shows once the turn is too large with its history. */
+const SHOWN_TEXT_LENGTH = 8_000
 const CUT_TEXT_LENGTH = 2_000
+/** A shown text may be shortened, so only its start is compared with the history. */
+const MATCHED_TEXT_LENGTH = 1_000
 const DROPPED_NOTE = 'This tool output was left out of the stored chat.'
 
 export interface ChatTurn {
@@ -39,11 +43,12 @@ function wrote(messages: ChatMessage[], step: ModelMessage[], running?: string):
   if (ended.some((message) => message.role === 'assistant' && !message.error)) return true
   const text = JSON.stringify(step)
   if (ended.some((message) => message.calls.some((call) => text.includes(call.id)))) return true
+  const start = (value: string) => value.slice(0, MATCHED_TEXT_LENGTH)
   const prompt = messages.find((message) => message.role === 'user')?.text
   const reply = stepText(step)
   return prompt !== undefined && Boolean(reply)
-    && step[0]?.role === 'user' && typeof step[0].content === 'string' && step[0].content.startsWith(prompt)
-    && ended.some((message) => message.role === 'assistant' && Boolean(message.text) && reply.startsWith(message.text))
+    && step[0]?.role === 'user' && typeof step[0].content === 'string' && step[0].content.startsWith(start(prompt))
+    && ended.some((message) => message.role === 'assistant' && Boolean(message.text) && reply.startsWith(start(message.text)))
 }
 
 function groupAtUser<T extends { role: string }>(entries: T[]): T[][] {
@@ -209,8 +214,8 @@ function patchCall(messages: ChatMessage[], callId: string, patch: (call: ToolCa
 /**
  * The turn as JSON text under the node's per-turn cap. Tool results are kept
  * once, in the history, and only minified while the turn fits. Over the cap
- * the largest results are cut to a floor, then dropped, then the inputs, the
- * history and the texts go; the cards always stay. The live chat is left as is.
+ * the largest results are cut to a floor, then dropped, then the inputs go, the
+ * shown texts get shorter, and the history and the texts go; the cards always stay. The live chat is left as is.
  */
 export function encodeTurn(turn: ChatTurn, cap = MAX_TURN_BYTES): string {
   let current: ChatTurn = { messages: storedMessages(turn.messages), history: mapResults(turn.history, minifyResult) }
@@ -228,6 +233,10 @@ export function encodeTurn(turn: ChatTurn, cap = MAX_TURN_BYTES): string {
     ...callIds.map((id) => () => {
       current = { ...current, messages: patchCall(current.messages, id, (call) => ({ ...call, input: undefined })) }
     }),
+    () => {
+      const messages = current.messages.map((message) => ({ ...message, text: cutText(message.text, SHOWN_TEXT_LENGTH) }))
+      current = { ...current, messages }
+    },
     () => {
       current = { ...current, history: [] }
     },

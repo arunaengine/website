@@ -417,6 +417,27 @@ describe('watches shared between tabs', () => {
 
     expect(notes()).toBe(before)
   })
+
+  it('leaves out a watch the leading tab settled when this tab marks a chat read', async () => {
+    const chat = await startWatch('15JOB', 't-15')
+    chat.newChat()
+    jobs.state = 'succeeded'
+    await settle()
+    expect(chat.unreadChats.value['c-a']).toBe(1)
+    jobs.state = 'running'
+    turns.onTurn = async ({ tools }) => {
+      await watch(tools, '16JOB', 't-16')
+      turns.onTurn = null
+    }
+    await chat.send('watch 16JOB', { route: '/compute' })
+    lead.value = false
+    store().save({ ...store().load(), watches: [] })
+
+    chat.selectChat('c-a')
+
+    expect(store().load().watches).toEqual([])
+    lead.value = true
+  })
 })
 
 describe('retrying a failed turn', () => {

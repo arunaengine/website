@@ -158,7 +158,7 @@ function normalizeCall(value: unknown): ToolCallView | null {
   return call
 }
 
-function cutText(value: string, limit: number): string {
+export function cutText(value: string, limit: number): string {
   if (value.length <= limit) return value
   const note = ` [cut, ${value.length.toLocaleString('en-US')} characters]`
   return `${value.slice(0, Math.max(0, limit - note.length))}${note}`
