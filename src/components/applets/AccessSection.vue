@@ -97,19 +97,19 @@ async function confirmOff() {
           </div>
           <Button v-if="canAsk && alive" variant="outline" size="sm" @click="openChoice">Change</Button>
         </li>
-        <li v-if="takes" class="py-3" data-applet-guests>
+        <li v-if="takes || deletedFrom" class="py-3" data-applet-guests>
           <div class="flex flex-wrap items-center gap-4">
             <div class="min-w-0 flex-1">
               <div class="text-sm font-medium text-foreground">Guests without an account</div>
               <div v-if="!applet.guests" class="text-xs text-muted-foreground">
-                {{ hosting && !hosting.guests ? 'This node takes no guest submissions.' : 'Off. Visitors sign in to send forms and files.' }}
-                <template v-if="access.admin !== true && (!hosting || hosting.guests)"> A group admin sets this.</template>
-                <template v-if="deletedFrom"> Files that guests sent before are deleted, from {{ deletedFrom }} on.</template>
+                <template v-if="takes">{{ hosting && !hosting.guests ? 'This node takes no guest submissions.' : 'Off. Visitors sign in to send forms and files.' }}</template>
+                <template v-if="takes && access.admin !== true && (!hosting || hosting.guests)"> A group admin sets this.</template>
+                <template v-if="deletedFrom"> Files that guests sent before are deleted, not before {{ deletedFrom }}.</template>
               </div>
             </div>
             <Button v-if="applet.guests && guestsSet && alive" variant="outline" size="sm" @click="editing = true">Change caps</Button>
             <Switch
-              v-if="alive && (applet.guests ? guestsOff : guestsSet)"
+              v-if="takes && alive && (applet.guests ? guestsOff : guestsSet)"
               :checked="applet.guests !== null"
               aria-label="Guests may send forms"
               :disabled="record.acting.value === 'guests'"

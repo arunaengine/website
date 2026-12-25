@@ -107,8 +107,13 @@ describe('who may open an applet', () => {
   it('says that files are still deleted after guests were turned off', async () => {
     workspace = fakeWorkspace({ applet: { grants: takesFiles } })
     expect(content((await mountApp(Section)).root)).not.toContain('deleted')
-    workspace = fakeWorkspace({ applet: { grants: takesFiles, guest_deletion_at: '2027-01-24T12:00:00Z' } })
-    expect(content((await mountApp(Section)).root)).toContain('Files that guests sent before are deleted, from 24 Jan 2027 on.')
+    const guest_deletion_at = new Date(2027, 0, 24, 12).toISOString()
+    for (const grants of [takesFiles, NO_GRANTS]) {
+      workspace = fakeWorkspace({ access: { admin: true }, applet: { grants, guest_deletion_at } })
+      const { root } = await mountApp(Section)
+      expect(content(root)).toContain('Files that guests sent before are deleted, not before 24 Jan 2027.')
+      expect(nodes(root).some((node) => node.props['aria-label'] === 'Guests may send forms')).toBe(grants === takesFiles)
+    }
   })
 
   it('lets a group admin turn guests on with caps and off again', async () => {

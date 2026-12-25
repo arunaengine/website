@@ -78,7 +78,9 @@ export function guestWords(guests: GuestPolicy | null, deletedFrom?: string | nu
   const often = `Up to ${uses(guests.hourly)} an hour and ${formatNumber(guests.daily)} a day`
   const days = `${formatNumber(guests.expiry_days)}${NB}${guests.expiry_days === 1 ? 'day' : 'days'}`
   const from = deletedFrom ? formatDate(deletedFrom) : ''
-  const kept = from ? `deleted ${days} after the upload, from ${from} on` : `kept ${days}`
+  // With 0 days the node goes on with the number before, which it does not name.
+  const after = guests.expiry_days ? ` ${days} after the upload` : ''
+  const kept = from ? `deleted${after}, not before ${from}` : `kept ${days}`
   return [
     ['Each guest', often],
     ['Files', `Up to ${formatBytes(guests.file_bytes)} each, ${kept}`],
