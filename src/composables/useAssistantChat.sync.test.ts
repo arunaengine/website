@@ -39,6 +39,7 @@ vi.mock('./useAssistantProviders', () => ({
 vi.mock('@/lib/assistant/chat', () => ({
   // Answers every prompt with "<prompt> answered", in the transcript and the history; "write" runs a tool first.
   runTurn: async (options: { messages: Array<{ content: unknown }>; onText: (delta: string) => void; onToolCall: (call: object) => void }) => {
+    if (node.turnError) return { messages: [], error: node.turnError }
     const answer = `${String(options.messages.at(-1)?.content)} answered`
     const call = { toolCallId: 'c1', toolName: 'write_object' }
     const ran = answer.startsWith('write') ? [
@@ -69,6 +70,7 @@ const node = vi.hoisted(() => ({
   listStatus: 200,
   listGate: null as Promise<void> | null,
   answerGate: null as Promise<void> | null,
+  turnError: null as string | null,
   maxTurnChars: Infinity,
   fail: (status: number, message: string): Error => new Error(`${status} ${message}`),
   now: () => new Date().toISOString(),
@@ -192,6 +194,7 @@ async function login(seedLocal?: (scope: { apiBaseUrl: string; realmId: string; 
   users += 1
   node.chats.clear()
   node.listStatus = 200
+  node.turnError = null
   const scope = { apiBaseUrl: 'https://node.test', realmId: 'r-1', userId: `u-${users}` }
   seedLocal?.(scope)
   apiBaseUrl.value = scope.apiBaseUrl
@@ -299,6 +302,33 @@ describe('pushing', () => {
     await settle()
     expect(node.log.at(-1)).toBe(`DELETE chat ${id}`)
     expect(node.chats.get(id)?.deleted).toBe(true)
+  })
+
+  it('replaces a pushed failed tail on retry and keeps syncing later turns', async () => {
+    await login()
+    const id: string = chat.activeChatId.value
+    await chat.send('first question', { route: '/' })
+    node.turnError = '429: rate limited'
+    try {
+      await chat.send('second question', { route: '/' })
+    } finally {
+      node.turnError = null
+    }
+    await settle()
+    const failed = chat.messages.value.find((message) => message.error)
+    expect(failed).toBeDefined()
+
+    await chat.retry(failed!.id)
+    await settle()
+    await chat.send('third question', { route: '/' })
+    await settle()
+
+    expect(nodeTexts(id)).toEqual([
+      'first question', 'first question answered',
+      'second question', 'second question answered',
+      'third question', 'third question answered',
+    ])
+    expect(decodeTurn(node.chats.get(id)?.turns.get(1) ?? '')?.messages.at(-1)?.error).toBeUndefined()
   })
 
   it('says once that the node refused a turn and leaves it alone until it changes', async () => {

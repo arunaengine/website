@@ -69,7 +69,7 @@ export function markTurns(sync: ChatSync, turns: ChatTurn[]) {
   markNew(sync, turns)
   const seqs = turnSeqs(sync, turns)
   const tail = seqs[seqs.length - 1]
-  if (tail !== undefined && tail >= 0) sync.dirtyTurns.add(tail)
+  if (tail !== undefined && tail >= Math.max(0, sync.nextSeq - 1)) sync.dirtyTurns.add(tail)
 }
 
 /** Starts the chat over as one the node does not hold. */

@@ -2178,8 +2178,15 @@ export function useAssistantChat() {
     const failed = list[index]
     const asked = index > 0 ? list[index - 1] : undefined
     if (!failed?.error || asked?.role !== 'user') return
+    const sync = syncOf(current.id)
+    const tail = sync.seqs.get(asked.id)
+    if (provider.value && model.value && tail !== undefined && tail === sync.nextSeq - 1) {
+      sync.seqs.delete(asked.id)
+      sync.dirtyTurns.delete(tail)
+      sync.nextSeq -= 1
+    }
     setMessagesOf(current.id, [...list.slice(0, index - 1), ...list.slice(index + 1)])
-    persistChat(current.id)
+    persistCurrentChat()
     const context = lastContext ?? resumeContext()
     await runChatTurn(current.id, asked.text, context, asked.background ? asked.text : undefined)
   }
