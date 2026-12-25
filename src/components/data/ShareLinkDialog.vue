@@ -59,6 +59,7 @@ watch(
     expiry.value = '7'
     password.value = ''
     label.value = ''
+    busy.value = false
     error.value = null
     created.value = null
     copied.value = false

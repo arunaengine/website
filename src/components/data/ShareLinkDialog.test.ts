@@ -201,4 +201,32 @@ describe('ShareLinkDialog', () => {
 
     await vi.waitFor(() => expect(content(root)).toContain('not for distributed buckets'))
   })
+
+  it('enables Create link again after closing during a slow create', async () => {
+    let finishCreate!: () => void
+    const pending = new Promise<void>((resolve) => { finishCreate = resolve })
+    vi.stubGlobal('fetch', vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
+      if (init?.method === 'POST') {
+        await pending
+        return new Response(JSON.stringify({ share: share(), token: 'S1.secret' }), { status: 200 })
+      }
+      return new Response(JSON.stringify({ shares: [] }), { status: 200 })
+    }))
+    const shown = ref(true)
+    const target = { kind: 'folder', bucket: 'data', prefix: 'results/' }
+    const { root } = await mountApp(defineComponent(() => () => h(ShareLinkDialog, { open: shown.value, target, nodeId: null, name: 'results' })))
+    await flush()
+
+    const creating = click(button(root, 'Create link'))
+    await vi.waitFor(() => expect(content(root)).toContain('Creating…'))
+
+    shown.value = false
+    await flush()
+    finishCreate()
+    await creating
+
+    shown.value = true
+    await flush()
+    expect(button(root, 'Create link').props.disabled).toBe(false)
+  })
 })
