@@ -110,6 +110,7 @@ const headError = ref<string | null>(null)
 const headBusy = ref(false)
 // A version chosen in the Versions tab; the Preview and Storage tabs follow it.
 const pinnedVersion = ref<string | null>(null)
+const pinnedSize = ref<number | undefined>(undefined)
 let headSeq = 0
 
 const remote = computed(() => Boolean(props.nodeId))
@@ -134,7 +135,7 @@ async function plainDownload(object: { key: string; name: string }) {
   }
 }
 const locked = useLockedBucket(computed(() => (props.open && !props.folder ? props.bucket : '')), computed(() => props.nodeId ?? null), computed(() => props.groupId), plainDownload)
-const shownSize = computed(() => props.size)
+const shownSize = computed(() => pinnedSize.value ?? props.size)
 const shownModified = computed(() => props.lastModified)
 const currentVersion = computed(() => pinnedVersion.value ?? head.value?.versionId ?? null)
 // Preview is a mode of this dialog, not a tab: it fills the frame under the
@@ -296,6 +297,7 @@ watch(
   () => [props.open, props.bucket, props.objectKey, props.nodeId, props.revision, props.versionId],
   () => {
     pinnedVersion.value = props.versionId ?? null
+    pinnedSize.value = undefined
     if (props.open) {
       void loadHead()
       void loadReferences()
@@ -318,8 +320,9 @@ watch(
   },
 )
 
-function previewVersion(versionId: string) {
+function previewVersion(versionId: string, size?: number) {
   pinnedVersion.value = versionId
+  pinnedSize.value = size
   emit('update:tab', 'preview')
 }
 
@@ -408,7 +411,7 @@ const generalItems = computed<Detail[]>(() => [
     <div v-if="previewMode" class="flex h-full min-h-[60dvh] flex-col gap-3">
       <p v-if="pinnedVersion" class="text-xs text-muted-foreground">
         Showing version <span class="hash break-all">{{ pinnedVersion }}</span>.
-        <button type="button" class="underline" @click="pinnedVersion = null">Show the current version</button>
+        <button type="button" class="underline" @click="pinnedVersion = null; pinnedSize = undefined">Show the current version</button>
       </p>
       <PreviewBody
         class="flex-1"
@@ -416,7 +419,7 @@ const generalItems = computed<Detail[]>(() => [
         :bucket="props.bucket"
         :object-key="props.objectKey"
         :name="props.name"
-        :size="props.size"
+        :size="shownSize"
         :content-type="head?.contentType"
         :node-id="props.nodeId"
         :version-id="pinnedVersion"

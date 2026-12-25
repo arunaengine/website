@@ -32,7 +32,7 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{
   (e: 'delete', request: DeleteRequest): void
-  (e: 'preview', versionId: string): void
+  (e: 'preview', versionId: string, size?: number): void
   (e: 'changed'): void
 }>()
 
@@ -211,7 +211,7 @@ async function restore(entry: ObjectVersionEntry) {
         </span>
         <span class="flex flex-1 items-center justify-end gap-1">
           <template v-if="!entry.deleteMarker">
-            <IconButton label="Preview this version" @click="emit('preview', entry.versionId)">
+            <IconButton label="Preview this version" @click="emit('preview', entry.versionId, entry.size)">
               <Eye class="size-3.5" />
             </IconButton>
             <IconButton label="Download this version" @click="download(entry)">

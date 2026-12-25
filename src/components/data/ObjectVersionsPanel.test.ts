@@ -111,6 +111,7 @@ const older = {
 async function render(versions: unknown[], nodeId: string | null = null, extra: Record<string, unknown> = {}) {
   listObjectVersions.mockResolvedValue({ versions, truncated: false })
   const requests: unknown[] = []
+  const previews: unknown[][] = []
   const host = defineComponent({
     setup: () => () =>
       h(panel, {
@@ -120,10 +121,11 @@ async function render(versions: unknown[], nodeId: string | null = null, extra: 
         nodeId,
         ...extra,
         onDelete: (request: unknown) => requests.push(request),
+        onPreview: (...args: unknown[]) => previews.push(args),
       }),
   })
   const { root } = await mountApp(host)
-  return { root, requests }
+  return { root, requests, previews }
 }
 
 function actions(root: HostNode): string[] {
@@ -140,6 +142,12 @@ describe('object versions panel', () => {
     expect(text).toContain('Current')
     expect(text).toContain('Older')
     expect(text).toContain('2\u00a0KiB')
+  })
+
+  it('emits the version size alongside its id when previewing a version', async () => {
+    const { root, previews } = await render([older])
+    await click(element(root, (node) => node.props['aria-label'] === 'Preview this version'))
+    expect(previews).toEqual([['01OLDER00000', 1024]])
   })
 
   it('offers no bytes actions on a delete marker', async () => {

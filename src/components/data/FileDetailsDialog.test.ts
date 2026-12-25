@@ -100,7 +100,10 @@ const dialog = compileClientComponent(new URL('./FileDetailsDialog.vue', import.
   '@/components/data/FileOrigin.vue': moduleDefault(OriginStub),
   '@/components/data/ObjectMetadata.vue': moduleDefault(compileClientComponent(new URL('./ObjectMetadata.vue', import.meta.url), { vue: VueRuntime })),
   '@/components/data/ObjectLocationsPanel.vue': moduleDefault(Marker('copies of this version')),
-  '@/components/data/ObjectVersionsPanel.vue': moduleDefault(Marker('version rows')),
+  '@/components/data/ObjectVersionsPanel.vue': moduleDefault(defineComponent({
+    emits: ['preview'],
+    setup: (_, { emit }) => () => h('section', ['version rows', h('button', { 'data-pick-version': '', onClick: () => emit('preview', '01J000000000000000000OLD1', 512) }, 'Preview old')]),
+  })),
   '@/components/data/ReferencedBy.vue': moduleDefault(defineComponent({
     props: { busy: Boolean },
     setup: (props) => () => h('section', props.busy ? 'referencing datasets, loading' : 'referencing datasets'),
@@ -113,7 +116,10 @@ const dialog = compileClientComponent(new URL('./FileDetailsDialog.vue', import.
     setup: (props) => () => h('section', `table of ${props.bucket}/${props.objectKey} on ${props.nodeId}${props.active ? ', read' : ''}`),
   })),
   '@/lib/api/tables': TablesLib,
-  '@/components/preview/PreviewBody.vue': moduleDefault(defineComponent({ setup: (_, { slots }) => () => h('section', [slots.actions?.(), 'preview']) })),
+  '@/components/preview/PreviewBody.vue': moduleDefault(defineComponent({
+    props: { size: Number, versionId: String },
+    setup: (props, { slots }) => () => h('section', { 'data-preview-size': props.size, 'data-preview-version': props.versionId }, [slots.actions?.(), 'preview']),
+  })),
   '@/composables/useLockedBucket': {
     useLockedBucket: (_bucket: unknown, _node: unknown, _group: unknown, plain: (object: object) => unknown) => ({ wait: ref(null), cancel: vi.fn(), download: plain }),
   },
@@ -348,6 +354,29 @@ describe('file details preview mode', () => {
     expect(text).toContain('General')
     expect(text).toContain('Versions')
     expect(text).not.toContain('preview')
+  })
+
+  it('judges the preview of an older version by the size of that version', async () => {
+    const tab = ref('versions')
+    headObject.mockResolvedValue({ contentType: 'text/plain', versionId: '01J000000000000000000HEAD' })
+    apiRequest.mockResolvedValue({ checksums: [] })
+    const host = defineComponent({
+      setup: () => () => h(dialog, {
+        open: true, tab: tab.value, bucket: 'reef-survey', objectKey: 'raw/reads.fastq', name: 'reads.fastq',
+        size: 50 * 1024 * 1024, nodeId: null, groupId: 'g-1', 'onUpdate:tab': (value: string) => (tab.value = value),
+      }),
+    })
+    const { root } = await mountApp(host)
+    await flush()
+
+    await click(element(root, (node) => node.props['data-pick-version'] !== undefined))
+    const preview = () => element(root, (node) => node.tag === 'section' && 'data-preview-size' in node.props)
+    expect(preview().props['data-preview-version']).toBe('01J000000000000000000OLD1')
+    expect(preview().props['data-preview-size']).toBe(512)
+
+    await click(button(root, 'Show the current version'))
+    expect(preview().props['data-preview-version']).toBeNull()
+    expect(preview().props['data-preview-size']).toBe(50 * 1024 * 1024)
   })
 })
 
