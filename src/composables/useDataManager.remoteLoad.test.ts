@@ -166,6 +166,46 @@ describe('the sync overview of the bucket list', () => {
   })
 })
 
+describe('deleting the last file of the last page', () => {
+  it('steps back to page one instead of showing an empty page', async () => {
+    realmInfo.value = { nodes: [{ node_id: 'n-2' }] }
+    endpointUrl.value = 'https://s3.example'
+    let deleted = false
+    s3.listObjects.mockImplementation((async (_bucket: string, _prefix: string, token?: string) => {
+      if (token === 'tok-2') return deleted ? { folders: [], objects: [] } : { folders: [], objects: [{ key: 'b.txt', name: 'b.txt' }] }
+      return { folders: [], objects: [{ key: 'a.txt', name: 'a.txt' }], nextToken: deleted ? undefined : 'tok-2' }
+    }) as never)
+    const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/buckets/:bucketId', name: 'bucket', component: View }] })
+    await router.push({ name: 'bucket', params: { bucketId: 'reef' }, query: { group: 'g-a' } })
+    let manager: ReturnType<typeof useDataManager> | null = null
+    const { app } = await mountApp(defineComponent({ setup: () => ((manager = useDataManager()), () => null) }), { router })
+    try {
+      await settle()
+      expect(manager!.page.value).toBe(1)
+
+      manager!.nextPage()
+      await settle()
+      expect(manager!.page.value).toBe(2)
+      expect(manager!.visibleObjects.value.map((object) => object.key)).toEqual(['b.txt'])
+
+      deleted = true
+      await manager!.onDeleteCompleted({
+        request: { kind: 'object', bucket: 'reef', nodeId: null, key: 'b.txt' },
+        option: { id: 'delete' } as never,
+        committed: ['b.txt'],
+      })
+      await settle()
+
+      expect(manager!.page.value).toBe(1)
+      expect(manager!.isEmpty.value).toBe(false)
+      expect(manager!.visibleObjects.value.map((object) => object.key)).toEqual(['a.txt'])
+    } finally {
+      s3.listObjects.mockReset()
+      app.unmount()
+    }
+  })
+})
+
 describe('an upload across a change of account', () => {
   async function open() {
     // The realm and the endpoint are known, so the session opens at once.

@@ -824,6 +824,11 @@ export function useDataManager() {
     try {
       const page = await s3.listObjects(targetBucket, targetPrefix, continuation, targetNode, { nameStart, maxKeys })
       if (requestId !== listRequestId) return
+      if (!page.folders.length && !page.objects.length && !page.nextToken && pages.page.value > 1) {
+        pages.previous()
+        await loadObjects(renewed)
+        return
+      }
       folders.value = page.folders
       objects.value = page.objects
       nextToken.value = page.nextToken
