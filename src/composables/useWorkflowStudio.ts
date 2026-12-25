@@ -924,6 +924,7 @@ export function useWorkflowStudio(options: StudioOptions) {
           ? await createWorkflowVersion(workflowId, { ...source(), ...(message ? { message } : {}) }, client)
           : await createWorkflow({ group_id: options.groupId.value, name: wanted || 'workflow', ...(description.value.trim() ? { description: description.value.trim() } : {}), language: language.value, ...source() }, client)
         if (epoch !== sessionEpoch.value) return null
+        if (workflow.value) workflow.value = { ...workflow.value, latest_version: created.version }
         settleSaved(sentText, sentFiles, created.version)
         return { saved: toolsOnly ? 'tools' : 'workflow', workflowId: created.workflow_id, automationId: stored?.automation_id ?? null }
       }

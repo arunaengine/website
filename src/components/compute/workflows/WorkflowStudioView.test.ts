@@ -765,6 +765,7 @@ describe('what starts a workflow', () => {
     expect(Api.createWorkflowVersion).toHaveBeenCalledWith('w1', expect.anything(), expect.anything())
     expect(AutomationApi.saveWorkflowBundle).not.toHaveBeenCalled()
     expect(text(root)).toContain('keeps starting version 1 by itself')
+    expect(has(root, 'Use version 2')).toBe(true)
   })
 
   it('asks before Use version replaces unsaved tool changes', async () => {
