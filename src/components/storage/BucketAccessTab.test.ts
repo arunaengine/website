@@ -29,7 +29,7 @@ const tab = compileClientComponent(new URL('./BucketAccessTab.vue', import.meta.
   '@/composables/usePublicAccess': {
     usePublicAccess: () => ({
       role: publicRole,
-      detail: ref({ group_id: 'g-1', roles: [{ assigned_users: ['u1', 'u2'] }, { assigned_users: ['u2'] }] }),
+      detail: ref({ group_id: 'g-1', roles: [{ role_id: 'r1', assigned_users: ['u1', 'u2'] }, { role_id: 'r2', assigned_users: ['u2'] }, { role_id: 'R1', assigned_users: ['R1@realm'] }] }),
       groupName: ref('Reef survey'),
       loading: ref(false),
       error: ref(null),
@@ -38,6 +38,7 @@ const tab = compileClientComponent(new URL('./BucketAccessTab.vue', import.meta.
       revokeRule,
     }),
   },
+  '@/composables/aruna/groups': await import('@/composables/aruna/groups'),
   '@/lib/publicAccess': PublicAccessLib,
   '@/lib/utils': Utils,
 })

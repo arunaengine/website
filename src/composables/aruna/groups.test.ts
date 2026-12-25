@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { getGroupUsage, updateGroup } from './groups'
+import { getGroupUsage, memberCount, updateGroup } from './groups'
 import * as state from './state'
 
 const desktop = vi.hoisted(() => ({ on: false }))
@@ -95,5 +95,16 @@ describe('group usage on the desktop', () => {
 
     expect(usage.realm?.referenced_bytes).toBe(5)
     expect(urls.at(-1)).toBe('http://127.0.0.1:34116/api/v1/access/groups/g1/usage')
+  })
+})
+
+describe('memberCount', () => {
+  it('counts people across roles and skips workflow and applet accounts', () => {
+    expect(memberCount([
+      { role_id: 'r-user', name: 'user', permissions: {}, assigned_users: ['u1@realm', 'u2@realm'] },
+      { role_id: 'r-admin', name: 'admin', permissions: {}, assigned_users: ['u2@realm'] },
+      { role_id: 'R1', name: 'automation Morning', permissions: {}, assigned_users: ['R1@realm'] },
+    ])).toBe(2)
+    expect(memberCount([{ role_id: 'r-user', name: 'user', permissions: {} }])).toBeUndefined()
   })
 })

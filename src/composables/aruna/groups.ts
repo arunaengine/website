@@ -19,6 +19,7 @@ import {
   apiRequest,
 } from '@/lib/api'
 import { isDesktop } from '@/lib/desktop'
+import { isRunRole } from '@/lib/groupAdmin'
 import { roleSummary, slugify } from './format'
 import { loadAuthenticated } from './identity'
 import { realm, realmNodeBase } from './realm'
@@ -236,6 +237,9 @@ export function mapGroup(group: ApiGroup): Group {
 export function memberCount(roles?: ApiRole[]): number | undefined {
   if (!roles?.some((role) => role.assigned_users)) return undefined
   const users = new Set<string>()
-  for (const role of roles) for (const user of role.assigned_users ?? []) users.add(user)
+  for (const role of roles) {
+    if (isRunRole(role)) continue
+    for (const user of role.assigned_users ?? []) users.add(user)
+  }
   return users.size
 }

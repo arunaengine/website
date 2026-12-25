@@ -11,6 +11,7 @@ import ListPager from '@/components/ui/ListPager.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
 import { usePagedList } from '@/composables/usePagedList'
 import { usePublicAccess } from '@/composables/usePublicAccess'
+import { memberCount } from '@/composables/aruna/groups'
 import { rulesInBucket, targetLabel, type PublicRule, type PublicTarget } from '@/lib/publicAccess'
 import { errorMessage, formatNumber } from '@/lib/utils'
 import { Globe, Users } from '@lucide/vue'
@@ -20,8 +21,8 @@ const props = defineProps<{ bucket: string; groupId: string | null; nodeId: stri
 const access = usePublicAccess(computed(() => props.groupId))
 const publicRules = computed(() => rulesInBucket(access.role.value, access.root(props.nodeId), props.bucket))
 const { page, pageSize, shown, total, paged } = usePagedList(publicRules)
-// Everyone with a role of the group; a node that hides the members gives none.
-const people = computed(() => new Set((access.detail.value?.roles ?? []).flatMap((role) => role.assigned_users ?? [])).size)
+// People with a role of the group; a node that hides the members gives none.
+const people = computed(() => memberCount(access.detail.value?.roles) ?? 0)
 const bucketPublic = computed(() => publicRules.value.some((entry) => entry.target.kind === 'bucket'))
 const bucketTarget = computed<PublicTarget>(() => ({ kind: 'bucket', bucket: props.bucket, key: '' }))
 const publicOpen = ref(false)
