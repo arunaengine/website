@@ -13,8 +13,7 @@ import { assertCurrentSession, request, saving, sessionEpoch, userInfo } from '.
 
 // Favourites live in the user attribute ui.favourite_metadata_ids as a
 // comma-separated id list (see backend user_preferences_from_attributes).
-export async function doToggleFavourite(documentId: string, epoch = sessionEpoch.value): Promise<void> {
-  const add = !(userInfo.value?.preferences.favourite_metadata_ids ?? []).includes(documentId)
+async function setFavourite(documentId: string, add: boolean, epoch: number): Promise<void> {
   const fresh = await request<UserInfoResponse>('/access/users/me')
   assertCurrentSession(epoch)
   const current = fresh.preferences?.favourite_metadata_ids ?? []
@@ -41,9 +40,11 @@ export async function doToggleFavourite(documentId: string, epoch = sessionEpoch
 let favouriteQueue: Promise<unknown> = Promise.resolve()
 export async function toggleFavourite(documentId: string): Promise<void> {
   const epoch = sessionEpoch.value
+  // What the click means is fixed by the star it was made on, not by what the queue brings.
+  const add = !(userInfo.value?.preferences.favourite_metadata_ids ?? []).includes(documentId)
   const run = favouriteQueue.then(() => {
     assertCurrentSession(epoch)
-    return doToggleFavourite(documentId, epoch)
+    return setFavourite(documentId, add, epoch)
   })
   favouriteQueue = run.catch(() => undefined)
   return run

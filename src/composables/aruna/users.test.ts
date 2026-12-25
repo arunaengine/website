@@ -107,4 +107,15 @@ describe('favourite toggles', () => {
     expect(JSON.parse(patch?.[1]?.body)).toEqual({ set_attributes: { 'ui.favourite_metadata_ids': 'X,Y' } })
     expect(state.userInfo.value?.preferences.favourite_metadata_ids).toEqual(['X', 'Y'])
   })
+
+  it('keeps a star that another tab has set when it is set here too', async () => {
+    state.userInfo.value = { preferences: { favourite_metadata_ids: [] } }
+    let stored = ['B']
+    state.request.mockImplementation(async (_path: string, init?: { method?: string; body?: string }) => {
+      if (init?.method === 'PATCH') stored = JSON.parse(init.body!).set_attributes?.['ui.favourite_metadata_ids'].split(',') ?? []
+      return { preferences: { favourite_metadata_ids: stored } }
+    })
+    await Promise.all([toggleFavourite('A'), toggleFavourite('B')])
+    expect(stored).toEqual(['B', 'A'])
+  })
 })
