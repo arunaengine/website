@@ -28,11 +28,11 @@ vi.mock('@/composables/useAruna', () => ({
 
 // The runtime config, the discovery cache and the opener are module singletons,
 // so every case builds a graph of its own.
-async function load(desktop: boolean) {
+async function load(desktop: boolean, idToken: string | null = 'id-token') {
   vi.resetModules()
   vi.clearAllMocks()
   const assign = vi.fn()
-  const session = new Map<string, string>([['aruna.oidc.idToken', 'id-token']])
+  const session = new Map<string, string>(idToken ? [['aruna.oidc.idToken', idToken]] : [])
   vi.stubGlobal('window', {
     location: { origin: 'http://127.0.0.1:47713', assign },
     sessionStorage: {
@@ -101,5 +101,26 @@ describe('signing out', () => {
     expect(new Headers(init.headers).get('Authorization')).toBe(`Bearer ${token}`)
     expect(setAuthToken).toHaveBeenCalledWith('')
     expect(assign).toHaveBeenCalledWith(expect.stringContaining('https://idp.test/logout'))
+  })
+
+  it('ends the provider session without an id token hint in another tab', async () => {
+    const { auth, assign } = await load(false, null)
+    authToken.value = jwt({ sub: 'USER@REALM', iat: 1, exp: 2, sid: 'SID-1', session_kind: 'portal' })
+
+    await auth.useAuth().signOut()
+
+    expect(assign).toHaveBeenCalledWith(expect.stringContaining('https://idp.test/logout'))
+    expect(assign).toHaveBeenCalledWith(expect.not.stringContaining('id_token_hint'))
+    expect(refresh).not.toHaveBeenCalled()
+  })
+
+  it('does not redirect a non-portal session without an id token to the provider', async () => {
+    const { auth, assign } = await load(false, null)
+    authToken.value = jwt({ sub: 'USER@REALM', iat: 1, exp: 2, session_kind: 'api' })
+
+    await auth.useAuth().signOut()
+
+    expect(assign).not.toHaveBeenCalled()
+    expect(refresh).toHaveBeenCalled()
   })
 })

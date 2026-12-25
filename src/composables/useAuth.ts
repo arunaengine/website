@@ -507,7 +507,7 @@ async function signOut() {
   stageError.value = null
   claimOutcome.value = null
   claimConsumed.value = false
-  if (idToken) {
+  if (idToken || tokenClaims(token)?.session_kind === 'portal') {
     try {
       const { clientId, discoveryUrl } = await resolveProvider()
       const discovery = await discover(discoveryUrl)
@@ -520,7 +520,7 @@ async function signOut() {
         beginAuthRedirect(
           buildEndSessionUrl({
             endSessionEndpoint: discovery.end_session_endpoint,
-            idTokenHint: idToken,
+            idTokenHint: idToken ?? undefined,
             postLogoutRedirectUri: inShell ? undefined : window.location.origin,
             clientId,
           }),
