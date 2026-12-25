@@ -50,6 +50,7 @@ export function reconnectDelay(attempt: number): number {
 const TASKS_AGAIN_MS = 1000
 /** The most tasks a step lists one by one (events.rs `LISTED_TASKS`). */
 const LISTED_TASKS = 25
+const listedTask = ({ task_id, state, index, cached }: WorkflowTask) => ({ task_id, state, index, cached })
 /** The pauses before a finished run is read again while its provenance record is written. */
 const RECORD_AGAIN_MS = [1000, 2000, 4000, 8000]
 
@@ -143,11 +144,11 @@ export function useWorkflowRun(options: WorkflowRunOptions) {
     } else if (event.type === 'step' && typeof data.step === 'string') {
       const step = data as unknown as WorkflowStepSummary
       const steps = shown.steps ?? []
-      const found = steps.some((entry) => entry.step === step.step)
-      snapshot.value = {
-        ...shown,
-        steps: found ? steps.map((entry) => (entry.step === step.step ? { ...entry, tasks: (step.total ?? 0) > LISTED_TASKS ? undefined : entry.tasks, ...step } : entry)) : [...steps, step],
-      }
+      const found = steps.find((entry) => entry.step === step.step)
+      // The event names no tasks; those of a step that is new here came with events before it.
+      const tasks = found ? found.tasks : [...taskUpdates.value.values()].filter((task) => task.step === step.step).map(listedTask)
+      const next = { ...found, tasks: (step.total ?? 0) > LISTED_TASKS ? undefined : tasks, ...step }
+      snapshot.value = { ...shown, steps: found ? steps.map((entry) => (entry === found ? next : entry)) : [...steps, next] }
     } else if (event.type === 'task' && typeof data.task_id === 'string') {
       const task = data as unknown as WorkflowTask
       noteTask(task, taskUpdates.value.get(task.task_id))
@@ -158,7 +159,7 @@ export function useWorkflowRun(options: WorkflowRunOptions) {
       const steps = shown.steps?.map((entry) => {
         if (entry.step !== task.step || !entry.tasks) return entry
         if (!entry.tasks.some((item) => item.task_id === task.task_id)) {
-          return { ...entry, tasks: [...entry.tasks, { task_id: task.task_id, state: task.state, index: task.index, cached: task.cached }] }
+          return { ...entry, tasks: [...entry.tasks, listedTask(task)] }
         }
         return {
           ...entry,

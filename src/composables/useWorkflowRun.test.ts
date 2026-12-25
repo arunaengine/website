@@ -237,6 +237,20 @@ describe('the live run', () => {
     scope.stop()
   })
 
+  it('lists the tasks of a small step that starts while the page is open', async () => {
+    vi.mocked(Api.getWorkflowRunSnapshot).mockResolvedValueOnce({ ...snapshot('R1'), steps: [] })
+    const { run, scope } = mount()
+    await settle()
+
+    streams[0].options.onEvent({ id: 5, type: 'task', data: { task_id: 't1', step: 'sort', state: 'running', index: null, cached: false } })
+    streams[0].options.onEvent({ id: 6, type: 'step', data: { step: 'sort', state: 'running', total: 1, counts: { running: 1 } } })
+    expect(run.snapshot.value?.steps?.[0].tasks).toEqual([{ task_id: 't1', state: 'running', index: null, cached: false }])
+
+    streams[0].options.onEvent({ id: 7, type: 'step', data: { step: 'sort', state: 'running', total: 26, counts: { running: 26 } } })
+    expect(run.snapshot.value?.steps?.[0].tasks).toBeUndefined()
+    scope.stop()
+  })
+
   it('reads the snapshot again after the run ends until provenance lands', async () => {
     vi.useFakeTimers()
     vi.mocked(Api.getWorkflowRunSnapshot)
