@@ -45,7 +45,7 @@ import { useRouteTab } from '@/composables/useRouteTab'
 import { usePortalFeatures } from '@/composables/usePortalFeatures'
 import { useS3 } from '@/composables/useS3'
 import { isMulti } from '@/lib/distribution'
-import { isGroupAdmin } from '@/lib/groupAdmin'
+import { hasGroupWrite, isGroupAdmin } from '@/lib/groupAdmin'
 import type { BucketSearchHit, BucketUsageResponse, GroupDetailResponse } from '@/lib/api'
 import { errorMessage, formatBinary, formatNumber } from '@/lib/utils'
 
@@ -178,13 +178,15 @@ const ownerNodes = computed<(string | null)[] | null>(() => {
   return distribution.state.value === 'loading' ? null : [nodeId.value]
 })
 const canAdminGroup = computed(() => isGroupAdmin(group.value, currentUser.value?.id ?? ''))
+// Storage routing and the check of the files ask below the group's admin path.
+const canAdminStorage = computed(() => Boolean(group.value && hasGroupWrite(group.value, `/${group.value.realm_id}/g/${group.value.group_id}/admin/**`, currentUser.value?.id ?? '')))
 // A viewer of the bucket's group reads these settings and changes none of them.
 const writableGroups = useWorkflowGroups()
 const readsOnly = computed(() => Boolean(groupId.value) && writableGroups.groups.value.some((entry) => entry.group_id === groupId.value) && !writableGroups.canWrite(groupId.value))
 // Deleting needs write in the group; a viewer or a person outside the group gets no Delete bucket.
 const mayChange = computed(() => !groupId.value || writableGroups.canWrite(groupId.value))
 // The node of the bucket answers for its settings, so they show for a bucket of any node.
-const backendVisible = computed(() => canAdminGroup.value)
+const backendVisible = computed(() => canAdminStorage.value)
 const placementVisible = computed(() => canAdminGroup.value || isRealmAdmin.value)
 // The member nodes of a distributed bucket; each keeps its own storage rules and placement default.
 const memberNodes = computed(() => [...new Set(live.value?.members.map((member) => member.nodeId) ?? [])])
@@ -372,7 +374,7 @@ const browserLink = computed(() => ({
               :can-apply="canAdminGroup || isRealmAdmin"
               blocked-reason="Only group admins of this bucket and realm admins may apply the rules."
             />
-            <BucketCheckSection v-if="canAdminGroup" :bucket="bucket" :node-id="nodeId" />
+            <BucketCheckSection v-if="canAdminStorage" :bucket="bucket" :node-id="nodeId" />
           </div>
         </section>
       </TabsContent>

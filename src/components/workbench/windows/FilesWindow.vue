@@ -249,7 +249,8 @@ const realmId = computed(() => userInfo.value?.realm.realm_id ?? '')
 function writable(link: Pick<FileLink, 'nodeId' | 'groupId' | 'bucket'>, prefix: string) {
   const group = memberOf(link.groupId)
   const path = `/${realmId.value}/g/${link.groupId}/data/${link.nodeId}/${link.bucket}${prefix ? `/${prefix.replace(/\/$/, '')}` : ''}`
-  return Boolean(group && realmId.value && ownRolesWrite(group.roles, path))
+  // A file goes below the folder, which is where a grant on `folder/**` begins.
+  return Boolean(group && realmId.value && ownRolesWrite(group.roles, `${path}/`))
 }
 const targets = computed<UploadTarget[]>(() => {
   const label = (bucket: string, prefix: string, nodeId: string) => `${truncateMiddle(`${bucket}/${prefix}`, 28, 24)} on ${displayName(nodeId)}`

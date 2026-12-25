@@ -172,11 +172,11 @@ const hiddenFeatures = new Set<string>()
 const writes = { on: true }
 let previous: { unmount: () => void } | null = null
 
-async function render(options: { admin?: boolean; realmAdmin?: boolean; stored?: unknown; query?: Record<string, string> } = {}) {
+async function render(options: { admin?: boolean; group?: GroupDetailResponse; realmAdmin?: boolean; stored?: unknown; query?: Record<string, string> } = {}) {
   setView.value = options.stored ?? null
   setState.value = options.stored ? 'ready' : 'ordinary'
   setError.value = null
-  group.value = groupDetail(options.admin ?? false)
+  group.value = options.group ?? groupDetail(options.admin ?? false)
   isRealmAdmin.value = options.realmAdmin ?? false
   // Only the newest page stays mounted, so the shared route drives no earlier one.
   previous?.unmount()
@@ -464,6 +464,15 @@ describe('bucket storage page', () => {
     expect(tabs(root)).toEqual(['overview', 'storage', 'access', 'encryption', 'transfers'])
     expect(content(root)).toContain('where copies may be stored')
     expect(content(root)).not.toContain('compliance on this node')
+  })
+
+  it('offers the storage rules but no placement to a role with admin/**', async () => {
+    const detail = groupDetail(true)
+    detail.roles[0]!.permissions = { '/r-1/g/g-1/admin/**': 'write' }
+    const root = await render({ group: detail, query: { tab: 'backend' } })
+
+    expect(content(root)).toContain('backend rules')
+    expect(content(root)).not.toContain('where copies may be stored')
   })
 
   it('opens a deep-linked placement tab whose trigger the user hid', async () => {

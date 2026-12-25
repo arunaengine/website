@@ -230,6 +230,7 @@ const adminBelow = (path: string) =>
   Boolean(group.value && hasGroupWrite(group.value, `/${group.value.realm_id}/g/${group.value.group_id}/admin/${path}`, currentUser.value?.id ?? ''))
 const canAdminStorage = computed(() => adminBelow('**'))
 const canAdminPolicies = computed(() => adminBelow('config'))
+const canManageMembers = computed(() => adminBelow('users/**'))
 const mayJoin = computed(() => !isMember.value && joinRequestsEnabled.value && Boolean(currentUser.value))
 // A member whose roles grant no WRITE only reads; the header names those roles as Members does.
 const readRoles = computed(() => {
@@ -597,7 +598,7 @@ async function leave() {
       <template #actions>
         <template v-if="group">
           <Button
-            v-if="tab === 'stats' && canManage && joinRequestsEnabled && !joinRequestError && joinRequestCount !== null && joinRequestCount > 0"
+            v-if="tab === 'stats' && canManageMembers && joinRequestsEnabled && !joinRequestError && joinRequestCount !== null && joinRequestCount > 0"
             variant="outline"
             size="sm"
             class="border-status-warn-edge bg-status-warn-ground text-status-warn hover:bg-status-warn/20 hover:text-status-warn"
@@ -839,9 +840,9 @@ async function leave() {
           <GroupLocationSection v-if="isMember && !canAdminStorage" :group="group" :can-admin="false" />
         </TabsContent>
 
-        <TabsContent value="members" :force-mount="canManage && joinRequestsEnabled" :class="tab === 'members' ? 'mt-0 space-y-8' : 'mt-0 hidden'">
+        <TabsContent value="members" :force-mount="canManageMembers && joinRequestsEnabled" :class="tab === 'members' ? 'mt-0 space-y-8' : 'mt-0 hidden'">
           <!-- Known to be none, the requests take no room; an unknown or failed read still shows. -->
-          <section v-if="canManage && joinRequestsEnabled" :class="joinRequestCount === 0 ? 'hidden' : ''" aria-label="Join requests">
+          <section v-if="canManageMembers && joinRequestsEnabled" :class="joinRequestCount === 0 ? 'hidden' : ''" aria-label="Join requests">
             <SectionHeading title="Join requests" :icon="Inbox" :count="joinRequestCount ? formatCount(joinRequestCount) : undefined" />
             <div class="surface overflow-hidden">
               <JoinRequestsInbox
@@ -854,7 +855,7 @@ async function leave() {
             </div>
           </section>
           <section aria-label="Members">
-            <SectionBar v-if="tab === 'members' && canManage && !membersHidden" name="members">
+            <SectionBar v-if="tab === 'members' && canManageMembers && !membersHidden" name="members">
               <template #actions><Button size="sm" @click="addingMember = true"><UserPlus class="h-3.5 w-3.5" /> Add member</Button></template>
             </SectionBar>
             <EmptyState v-if="membersHidden" :icon="Users" title="Only members see the list" />
@@ -865,7 +866,7 @@ async function leave() {
                 :members="people"
                 :accounts="members.length - people.length"
                 :roles="manageable"
-                :can-manage="canManage"
+                :can-manage="canManageMembers"
                 @changed="reload"
                 @revoked="tokensKey++"
               />

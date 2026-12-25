@@ -709,4 +709,19 @@ describe('Group management by rights', () => {
       joinRequestsEnabled.value = false
     }
   })
+
+  it('lets a role with admin/** manage members but not roles, as the node does', async () => {
+    const helpers: Role = {
+      role_id: 'r4',
+      name: 'helpers',
+      permissions: { [`/${REALM}/g/g1/admin/**`]: 'Write' },
+      assigned_users: ['user-1'],
+    }
+    canAdminGroups.value = false
+    group.value = { display_name: 'Genomics lab', group_id: 'g1', realm_id: REALM, roles: [helpers] }
+    const { root, errors } = await mount('/app/groups/g1?tab=members')
+    expect(errors).toEqual([])
+    expect(element(root, (node) => node.props['data-members-manage'] !== undefined).props['data-members-manage']).toBe('true')
+    expect(element(root, (node) => node.props['data-roles-manage'] !== undefined).props['data-roles-manage']).toBe('false')
+  })
 })
