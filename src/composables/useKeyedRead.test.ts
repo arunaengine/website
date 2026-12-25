@@ -37,7 +37,8 @@ vi.mock('./s3/endpoints', () => ({
   },
 }))
 const headObject = vi.hoisted(() => vi.fn())
-vi.mock('./useS3', () => ({ useS3: () => ({ headObject }) }))
+const useS3 = vi.hoisted(() => vi.fn())
+vi.mock('./useS3', () => ({ useS3 }))
 vi.mock('./aruna/state', async () => {
   const { ref } = await import('vue')
   return { sessionEpoch: ref(0), userInfo: ref({ user: { user_id: 'U' } }), authToken: ref('T1') }
@@ -54,6 +55,7 @@ async function settle() {
 beforeEach(() => {
   vi.useFakeTimers()
   vi.clearAllMocks()
+  useS3.mockImplementation(() => ({ headObject }))
   read.fetchEnvelope.mockResolvedValue({})
   read.usableGrant.mockImplementation((grants: unknown[]) => grants[0] ?? null)
   read.readWithGrant.mockResolvedValue(new Blob(['ok']))
@@ -253,6 +255,20 @@ describe('version lookup', () => {
     expect(await Promise.race([outcome, lookup().then(() => 'pending')])).toBe('ReadEndedError')
     name()
     address.known = Promise.resolve()
+  })
+
+  it('looks the version up in the storage session of its view', async () => {
+    const own = vi.fn(async () => ({ versionId: 'V1' }))
+    useS3.mockImplementationOnce(() => ({ headObject: own }))
+    read.ownGrants.mockResolvedValue([GRANT])
+    const keyed = useKeyedRead()
+    // Later calls, outside the setup of the view, reach the session of the page.
+    useS3.mockReset().mockImplementation(() => ({ headObject }))
+    const found = keyed.readObject({ bucket: 'reef', key: 'a.csv' })
+    await settle()
+    await found
+    expect(own).toHaveBeenCalledOnce()
+    expect(headObject).not.toHaveBeenCalled()
   })
 
   it('ends a read whose lookup outlived a cancel or a session change', async () => {

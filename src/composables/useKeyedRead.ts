@@ -38,6 +38,8 @@ export interface KeyedObject {
 
 export function useKeyedRead() {
   const vault = useUserVault()
+  // Taken at the start, so a view with a storage session of its own reads through that one.
+  const s3 = useS3()
   /** What the current read waits for; `vault` and `setup` ask the user to open or create their vault. */
   const wait = ref<ReadWait | 'vault' | 'setup' | null>(null)
   /** Files of this view whose read waits for a key, as `bucket` and `key` joined by a zero byte. */
@@ -186,7 +188,7 @@ export function useKeyedRead() {
     const client = { baseUrl, token: authToken.value }
     let versionId = object.versionId
     try {
-      versionId ||= (await useS3().headObject(object.bucket, object.key, object.nodeId)).versionId
+      versionId ||= (await s3.headObject(object.bucket, object.key, object.nodeId)).versionId
     } catch (cause) {
       throw action.ended() ? new ReadEndedError() : cause
     }
