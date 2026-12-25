@@ -695,9 +695,9 @@ function stored(overrides: Record<string, unknown> = {}) {
   } as unknown as import('@/lib/api/automations').Automation
 }
 
-async function openLinked(found = stored()) {
+async function openLinked(found = stored(), latest = '1') {
   route.params = { workflowId: 'w1' }
-  vi.mocked(Api.getWorkflow).mockResolvedValue({ workflow_id: 'w1', group_id: 'g1', name: 'Align', language: 'uwe', latest_version: '1', can_write: true, automation_id: found.automation_id })
+  vi.mocked(Api.getWorkflow).mockResolvedValue({ workflow_id: 'w1', group_id: 'g1', name: 'Align', language: 'uwe', latest_version: latest, can_write: true, automation_id: found.automation_id })
   vi.mocked(Api.getWorkflowVersion).mockResolvedValue({ workflow_id: 'w1', version: '1', language: 'uwe', uwe_yaml: yaml })
   vi.mocked(AutomationApi.listAutomations).mockResolvedValue({ items: [found], next_cursor: null, total: 1 })
   vi.mocked(AutomationApi.getAutomation).mockResolvedValue(found)
@@ -805,6 +805,24 @@ describe('what starts a workflow', () => {
     expect(Api.getWorkflowVersion).toHaveBeenCalledWith('w1', '2', expect.anything())
     expect(canvasNodes().some((node) => node.id === 'fastqc')).toBe(false)
     expect(planNow().own.values_json).toBe(savedValues)
+  })
+
+  it('keeps the values that name a renamed step when changed tools are discarded', async () => {
+    type Stage = import('@/lib/api/automations').AutomationStage
+    featureState.automations = 'on'
+    const spec = stored().spec
+    const prep = { name: 'prep', needs: [], when: 'passed', kind: 'run', workflow_id: 'w9', version: 1, output_bucket: 'results', output_prefix: 'prep/', values_json: '{}', secrets: {}, provenance_crate: true } as Stage
+    const own = { ...spec.stages[0]!, needs: ['prep'], values_json: '{"reads":"{{stages.prep.first_output}}"}' } as Stage
+    const { root } = await openLinked(stored({ spec: { ...spec, stages: [prep, own] } }), '2')
+    const planNow = () => forms.StageDialog!.props.plan as import('@/lib/automations/plan').Plan
+    forms.StageDialog!.emit('apply', { ...prep, name: 'trim' }, 'prep')
+    palette.emit?.('add', tool('fastqc', 'nextflow'))
+    await flush()
+    await click(button(root, 'Use version 2'))
+    await click(button(root, 'Discard'))
+    for (let turn = 0; turn < 4; turn++) await flush()
+    expect(canvasNodes().some((node) => node.id === 'fastqc')).toBe(false)
+    expect(planNow().own).toMatchObject({ needs: ['trim'], values_json: '{"reads":"{{stages.trim.first_output}}"}' })
   })
 
   it('saves an edited waiting change with the secrets of that change', async () => {

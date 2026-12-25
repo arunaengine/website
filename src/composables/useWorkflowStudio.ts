@@ -996,9 +996,12 @@ export function useWorkflowStudio(options: StudioOptions) {
     try {
       const tools = await readTools(workflowId, latest, epoch, positions.value, plan.value)
       if (id !== loadGeneration || epoch !== sessionEpoch.value || text.value !== beforeText || JSON.stringify(files.value) !== beforeFiles) return
-      // Inputs renamed in the discarded tools get their saved values back.
+      // Inputs renamed in the discarded tools get their saved values back, unless those name a step
+      // that has another name by now.
       const saved = (JSON.parse(savedPlan.value) as Plan).own
-      const outer = toolsDirty.value
+      const steps = new Set(plan.value.stages.map((stage) => stage.name))
+      const known = [...saved.values_json.matchAll(/\{\{\s*stages\.([\w-]+)\./g)].every(([, name]) => steps.has(name!))
+      const outer = toolsDirty.value && known
         ? { ...plan.value, own: { ...plan.value.own, values_json: saved.values_json, inputs_json: saved.inputs_json } }
         : plan.value
       tools.apply()
