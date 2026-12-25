@@ -14,6 +14,7 @@ import {
   apiErrorMessage,
   getRealmFederation,
   setRealmFederation,
+  type RealmFederationSettings,
   type StoredFederation,
 } from '@/lib/api'
 import { checkRealm, knownRealm } from '@/lib/federation/realms'
@@ -33,6 +34,8 @@ const address = ref('')
 const loading = ref(true)
 // Saving needs the loaded settings' ETag, or a realm without settings (the first setup).
 const etag = ref<string | null>(null)
+// A save sends back the stored values this form does not show.
+const kept = ref<Partial<RealmFederationSettings>>({})
 const firstSetup = ref(false)
 const editable = computed(() => Boolean(etag.value) || firstSetup.value)
 const saving = ref(false)
@@ -62,6 +65,7 @@ async function load(context = refreshContext()) {
 onMounted(() => load())
 
 function apply({ settings: stored, etag: version }: StoredFederation) {
+  kept.value = { description: stored.description, contact: stored.contact, login_providers: stored.login_providers }
   name.value = stored.name
   apiUrl.value = stored.api_url
   portalUrl.value = stored.portal_url
@@ -99,6 +103,7 @@ async function save() {
   try {
     const stored = await setRealmFederation(
       {
+        ...kept.value,
         name: name.value.trim(),
         api_url: apiUrl.value.trim(),
         portal_url: portalUrl.value.trim(),

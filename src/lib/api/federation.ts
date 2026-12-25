@@ -97,6 +97,9 @@ export type AcceptedRealmsSetting = { mode: 'none' } | { mode: 'any' } | { mode:
 
 export interface RealmFederationSettings {
   name: string
+  description?: string | null
+  contact?: string | null
+  login_providers?: string[]
   api_url: string
   portal_url: string
   registry_url: string | null
