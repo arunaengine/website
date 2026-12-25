@@ -1,9 +1,9 @@
 import * as VueRuntime from 'vue'
-import { defineComponent, h } from 'vue'
+import { defineComponent, h, ref } from 'vue'
 import { describe, expect, it } from 'vitest'
 import * as CrateImport from '@/lib/crateImport'
 import * as Utils from '@/lib/utils'
-import { button, click, compileClientComponent, content, element, moduleDefault, mountApp, typeValue } from '@/test/clientRender'
+import { button, click, compileClientComponent, content, element, flush, moduleDefault, mountApp, typeValue } from '@/test/clientRender'
 
 const EmptyStub = defineComponent(() => () => null)
 const ButtonStub = defineComponent((_, { attrs, slots }) => () => h('button', attrs, slots.default?.()))
@@ -84,6 +84,27 @@ describe('JsonLdPane', () => {
     await typeValue(field, original)
 
     expect(changes).toEqual([true, false])
+    app.unmount()
+  })
+
+  it('follows draft changes while untouched and warns once the text was edited', async () => {
+    const current = ref(crate)
+    const Host = defineComponent(() => () => h(JsonLdPane, { rocrate: current.value }))
+    const { root, app } = await mountApp(Host)
+    const field = element(root, (node) => node.tag === 'textarea')
+    const withAuthor = { ...crate, '@graph': [...crate['@graph'], { '@id': '#ada', '@type': 'Person', name: 'Ada' }] }
+
+    current.value = withAuthor
+    await flush()
+    expect(String(field.props.value)).toContain('"Ada"')
+    expect(content(root)).not.toContain('The draft changed in the editor')
+
+    await typeValue(field, String(field.props.value).replace('Before', 'Edited'))
+    current.value = { ...withAuthor, '@graph': [...withAuthor['@graph'], { '@id': '#grace', '@type': 'Person', name: 'Grace' }] }
+    await flush()
+    expect(String(field.props.value)).toContain('"Edited"')
+    expect(String(field.props.value)).not.toContain('"Grace"')
+    expect(content(root)).toContain('The draft changed in the editor')
     app.unmount()
   })
 })

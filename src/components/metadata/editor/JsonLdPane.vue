@@ -15,17 +15,30 @@ const emit = defineEmits<{
   (e: 'changed', changed: boolean): void
 }>()
 
-const original = JSON.stringify(props.rocrate, null, 2)
-const text = ref(original)
+const format = (crate: unknown) => JSON.stringify(crate, null, 2)
+const original = ref(format(props.rocrate))
+const text = ref(original.value)
+const stale = ref(false)
 const error = ref('')
-const changed = computed(() => text.value !== original)
+const changed = computed(() => text.value !== original.value)
 watch(changed, (value) => emit('changed', value))
+watch(() => format(props.rocrate), (next) => {
+  if (text.value === original.value) {
+    original.value = next
+    text.value = next
+    stale.value = false
+    return
+  }
+  original.value = next
+  stale.value = text.value !== next
+})
 
 /** Applies the text and says whether it was a valid RO-Crate. */
 function apply(): boolean {
   try {
     const { crate } = analyzeCrateJson(text.value, 'ro-crate-metadata.json')
     error.value = ''
+    stale.value = false
     emit('apply', crate)
     return true
   } catch (cause) {
@@ -48,6 +61,7 @@ defineExpose({ apply })
         <Button variant="outline" size="sm" @click="apply"><Check class="h-3.5 w-3.5" /> Apply</Button>
       </span>
     </div>
+    <Notice v-if="stale && changed" tone="warning" title="The draft changed in the editor">Applying now replaces those changes.</Notice>
     <Notice v-if="error" tone="error" title="The JSON-LD could not be read">{{ error }}</Notice>
     <Textarea
       v-model="text"
