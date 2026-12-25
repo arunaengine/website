@@ -66,8 +66,8 @@ const group = {
   ],
 }
 
-async function render() {
-  const host = defineComponent({ setup: () => () => h(roles, { group, canManage: true }) })
+async function render(target: object = group) {
+  const host = defineComponent({ setup: () => () => h(roles, { group: target, canManage: true }) })
   const { root, errors } = await mountApp(host)
   expect(errors).toEqual([])
   return root
@@ -141,5 +141,25 @@ describe('group roles table', () => {
     await click(element(root, (node) => node.tag === 'button' && content(node).includes('Public role')))
 
     expect(element(root, (node) => node.props['data-builder'] !== undefined).props['data-builder']).toBe('public')
+  })
+
+  it('combines group-wide and scope rules using node precedence (deny > write > read)', async () => {
+    const root = await render({
+      ...group,
+      roles: [
+        { role_id: 'r-writer', name: 'writer', permissions: { [`${PREFIX}**`]: 'WRITE', [`${PREFIX}data/**`]: 'READ' }, assigned_users: ['u-1'] },
+        { role_id: 'r-blocked', name: 'blocked', permissions: { [`${PREFIX}**`]: 'DENY', [`${PREFIX}data/**`]: 'WRITE' }, assigned_users: ['u-1'] },
+      ],
+    })
+
+    const cells = (name: string) =>
+      nodes(element(root, (node) => node.tag === 'tr' && content(node).includes(name)))
+        .filter((node) => node.tag === 'td')
+        .map((td) => content(td).trim())
+    expect(cells('writer')[2]).toBe('write')
+    expect(cells('blocked')[2]).toBe('deny')
+    // Sorted alphabetically: blocked, then writer.
+    const [, ...levels] = phoneGrid(root).map((grid) => grid.children.map((child) => content(child)).filter(Boolean))
+    expect(levels).toEqual([['Deny'], ['Write']])
   })
 })

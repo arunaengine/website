@@ -123,16 +123,28 @@ const scopes = computed(() => {
     })
 })
 
-function cellLevel(role: ApiRole, paths: string[]): string | null {
-  for (const path of paths) {
-    const level = role.permissions[path]
-    if (level) return level.toLowerCase()
+const LEVEL_RANK = { read: 1, write: 2, deny: 3 } as const
+
+function rankLevel(levels: Array<string | undefined>): string | null {
+  let best: keyof typeof LEVEL_RANK | null = null
+  for (const raw of levels) {
+    const level = raw?.toLowerCase()
+    if (level && level in LEVEL_RANK) {
+      const key = level as keyof typeof LEVEL_RANK
+      if (!best || LEVEL_RANK[key] > LEVEL_RANK[best]) best = key
+    }
   }
-  return null
+  return best
 }
 
-/** The level of a role that reaches the whole group; it holds for every narrower scope too. */
-const overall = (role: ApiRole) => role.permissions[`${pathPrefix.value}**`]?.toLowerCase() ?? null
+function cellLevel(role: ApiRole, paths: string[]): string | null {
+  return rankLevel(paths.map((path) => role.permissions[path]))
+}
+
+/** Effective level for a scope: every matching rule counts, with deny > write > read. */
+function effectiveLevel(role: ApiRole, paths: string[]): string | null {
+  return rankLevel([...paths.map((path) => role.permissions[path]), role.permissions[`${pathPrefix.value}**`]])
+}
 
 function levelVariant(level: string) {
   switch (level) {
@@ -171,7 +183,7 @@ const phoneScopes = computed(() => scopes.value.filter((scope) => scope.label !=
 /** The access to the whole group, on phones in a line of its own above the scopes. */
 const wholeScope = computed(() => scopes.value.find((scope) => !phoneScopes.value.includes(scope)) ?? null)
 const phoneGrid = computed(() => ({ gridTemplateColumns: phoneScopes.value.map((_, index) => `minmax(0, ${index ? 1 : 1.5}fr)`).join(' ') }))
-const levelOf = (role: ApiRole, paths: string[]) => capital(cellLevel(role, paths) ?? overall(role) ?? 'none')
+const levelOf = (role: ApiRole, paths: string[]) => capital(effectiveLevel(role, paths) ?? 'none')
 
 // The rules of a built-in role are fixed, so it can only be deleted.
 const actionsFor = (role: ApiRole): MenuAction[] => [
@@ -235,8 +247,11 @@ const actionsFor = (role: ApiRole): MenuAction[] => [
               </span>
             </td>
             <td v-for="scope in scopes" :key="scope.label" class="max-sm:hidden">
-              <span v-if="cellLevel(role, scope.paths)" class="inline-block text-foreground first-letter:uppercase">{{ cellLevel(role, scope.paths) }}</span>
-              <span v-else-if="overall(role)" class="inline-block text-foreground first-letter:uppercase" title="Through its group-wide access">{{ overall(role) }}</span>
+              <span
+                v-if="effectiveLevel(role, scope.paths)"
+                class="inline-block text-foreground first-letter:uppercase"
+                :title="effectiveLevel(role, scope.paths) !== cellLevel(role, scope.paths) ? 'Through its group-wide access' : undefined"
+              >{{ effectiveLevel(role, scope.paths) }}</span>
               <span v-else class="text-muted-foreground">None</span>
             </td>
             <td v-if="anyCustom" class="max-sm:text-right">
