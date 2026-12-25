@@ -82,7 +82,7 @@ watch(relatedDocs, (rows) => {
   for (const row of rows) {
     if (row.documentId && !relatedPaths.value[row.documentId]) void ensureRelatedPath(row.documentId)
   }
-})
+}, { immediate: true })
 </script>
 
 <template>
