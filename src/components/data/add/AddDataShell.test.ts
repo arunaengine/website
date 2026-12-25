@@ -16,7 +16,7 @@ const aruna = vi.hoisted(() => ({
   getStagingJob: vi.fn(),
   stageBatch: vi.fn(),
 }))
-const queue = vi.hoisted(() => ({ items: null as unknown as VueRuntime.Ref<Array<{ id: number; state: string; progress: number }>>, enqueue: vi.fn() }))
+const queue = vi.hoisted(() => ({ items: null as unknown as VueRuntime.Ref<Array<{ id: number; state: string; progress: number }>>, enqueue: vi.fn(), start: vi.fn() }))
 vi.mock('@/composables/useAruna', () => ({ useAruna: () => aruna }))
 vi.mock('@/composables/useStaging', () => ({ useStaging: () => ({}), stagingErrorMessage: (err: unknown) => String(err) }))
 vi.mock('@/composables/useUploadQueue', () => ({ useUploadQueue: () => queue, UPLOAD_FINISHING_MESSAGE: 'Finishing' }))

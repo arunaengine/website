@@ -69,6 +69,23 @@ export function readValues(text: string): Record<string, unknown> | null {
   }
 }
 
+/** The JSON object `text` with its key `from` named `to`; the same text when it has no such key. */
+export function renameInput(text: string, from: string, to: string): string {
+  const values = readValues(text)
+  if (!values || !Object.prototype.hasOwnProperty.call(values, from)) return text
+  const entries = Object.entries(values).filter(([key]) => key !== to).map(([key, value]) => [key === from ? to : key, value])
+  return JSON.stringify(Object.fromEntries(entries))
+}
+
+/** The fixed files of a step without those of inputs that got another value. */
+export function keptPins(pins: string | undefined, before: string, after: string): string | undefined {
+  const fixed = readValues(pins ?? '')
+  if (!pins || !fixed) return pins
+  const [old, next] = [readValues(before) ?? {}, readValues(after) ?? {}]
+  const kept = Object.entries(fixed).filter(([name]) => JSON.stringify(old[name]) === JSON.stringify(next[name]))
+  return kept.length ? JSON.stringify(Object.fromEntries(kept)) : undefined
+}
+
 /**
  * The top-level inputs of a run step's workflow that its values leave open, required ones first. The
  * output folder is left out, as the step's results location sets it; hidden settings unless required.

@@ -11,7 +11,7 @@ vi.mock('./useAruna', () => ({ useAruna: () => api }))
 vi.mock('./useStaging', () => ({ useStaging: () => ({}), stagingErrorMessage: (err: unknown) => String(err) }))
 const queue = await vi.hoisted(async () => {
   const { ref } = await import('vue')
-  return { items: ref<Array<Record<string, unknown> & { id: number; state: string }>>([]), enqueue: vi.fn(), retry: vi.fn() }
+  return { items: ref<Array<Record<string, unknown> & { id: number; state: string }>>([]), enqueue: vi.fn(), start: vi.fn(), retry: vi.fn() }
 })
 const enqueue = queue.enqueue
 vi.mock('./useUploadQueue', () => ({ useUploadQueue: () => queue }))
@@ -66,6 +66,17 @@ beforeEach(() => {
   queue.items.value = []
   queue.enqueue.mockReset().mockImplementation((_, target) => void queue.items.value.push({ ...target, id: queue.items.value.length + 1, state: 'queued', progress: 0 }))
   queue.retry.mockReset()
+  queue.start.mockReset()
+})
+
+it('starts the queue once for all files of a submit', async () => {
+  const { basket, scope } = mountBasket()
+  basket.addUploads(['a', 'b', 'c'].map((name) => new File(['x'], `${name}.fastq`)))
+  await basket.submit()
+  expect(queue.enqueue).toHaveBeenCalledTimes(3)
+  expect(queue.start).toHaveBeenCalledTimes(1)
+  expect(basket.rows.value.map((row) => row.uploadId)).toEqual([1, 2, 3])
+  scope.stop()
 })
 
 describe('retrying an upload row', () => {

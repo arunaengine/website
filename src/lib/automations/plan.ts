@@ -362,6 +362,8 @@ export function copyPlan(plan: Plan): Plan {
   const copy = JSON.parse(JSON.stringify(plan)) as Plan
   // A copy holds no saved tools yet, so it pins no version of them.
   delete copy.own.version
+  // Its own scope names no secret yet, so the node would refuse the ones of the original.
+  delete copy.own.secrets
   return copy
 }
 

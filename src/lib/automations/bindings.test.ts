@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { askedInputs, askInput, bindingOf, bindingValue, eventKeys, inputsSchema, openInputs, readValues } from './bindings'
+import { askedInputs, askInput, bindingOf, bindingValue, eventKeys, inputsSchema, keptPins, openInputs, readValues, renameInput } from './bindings'
 import { buildForm } from '@/lib/workflows/schemaForm'
 
 describe('the bindings of a step input', () => {
@@ -36,6 +36,21 @@ describe('the bindings of a step input', () => {
       { id: 'input:threads', name: 'threads', type: 'integer', list: false, pair: false, formats: [], required: false, default: 4, description: 'Cores.', raw },
     ]))
     expect(form.children.map((field) => [field.name, field.kind, field.required, field.default])).toEqual([['reads', 'array', true, undefined], ['threads', 'integer', false, 4]])
+  })
+})
+
+describe('the fixed files of a step', () => {
+  const pins = '{"reads":"a.fq","genome":"g.fa"}'
+  it('drops only the file of an input that got another value', () => {
+    expect(keptPins(pins, '{}', '{"reads":"{{trigger.path}}"}')).toBe('{"genome":"g.fa"}')
+    expect(keptPins(pins, '{"depth":1}', '{"depth":2}')).toBe(pins)
+    expect(keptPins('{"reads":"a.fq"}', '{}', '{"reads":"b.fq"}')).toBeUndefined()
+    expect(keptPins(undefined, '{}', '{"reads":"b.fq"}')).toBeUndefined()
+  })
+
+  it('follows a renamed input and keeps other text as it is', () => {
+    expect(renameInput(pins, 'reads', 'fastq')).toBe('{"fastq":"a.fq","genome":"g.fa"}')
+    expect(renameInput('{ "depth": 1 }', 'reads', 'fastq')).toBe('{ "depth": 1 }')
   })
 })
 

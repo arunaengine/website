@@ -264,7 +264,7 @@ export function useBuilderBasket(ctx: {
     blockSameTargets()
   }
 
-  function startUpload(row: BuilderRow) {
+  function startUpload(row: BuilderRow, hold = false) {
     const file = files.get(row.id)
     if (!file) {
       row.state = 'error'
@@ -281,6 +281,7 @@ export function useBuilderBasket(ctx: {
       key: targetKey,
       overwrite: ctx.existingKeys?.value.has(targetKey) ?? false,
       nodeId: row.nodeId,
+      hold,
     })
     // enqueue appends synchronously, so the row's item is the last one.
     row.uploadId = uploads.items.value[uploads.items.value.length - 1]?.id ?? null
@@ -488,9 +489,9 @@ export function useBuilderBasket(ctx: {
 
   async function submit() {
     const pending = rows.value.filter((row) => row.state === 'ready')
-    for (const row of pending) {
-      if (row.sourceKind === 'upload') startUpload(row)
-    }
+    const uploadRows = pending.filter((row) => row.sourceKind === 'upload')
+    for (const row of uploadRows) startUpload(row, true)
+    if (uploadRows.length) uploads.start()
     const stagingRows = pending.filter((row) => row.sourceKind !== 'upload')
     if (!stagingRows.length) return
     // A row can be removed or come to wait for its target while an earlier batch runs.

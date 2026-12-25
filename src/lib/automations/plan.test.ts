@@ -186,7 +186,9 @@ describe('a condition tested now', () => {
 
 it('copies a plan with its triggers and no pinned version', () => {
   const { plan } = planFrom(stored(), WORKFLOW)
+  plan.own.secrets = { TOKEN: { scope: 'group', name: 'token' } } as never
   const copy = copyPlan(plan)
+  expect(copy.own.secrets).toBeUndefined()
   expect(copy.triggers).toEqual(plan.triggers)
   expect(copy.triggers).not.toBe(plan.triggers)
   expect(copy.conditions).toEqual(plan.conditions)

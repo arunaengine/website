@@ -783,6 +783,11 @@ describe('what starts a workflow', () => {
     palette.emit?.('add', tool('fastqc', 'nextflow'))
     await flush()
     expect(canvasNodes().some((node) => node.id === 'fastqc')).toBe(true)
+    const planNow = () => forms.StageDialog!.props.plan as import('@/lib/automations/plan').Plan
+    const savedValues = planNow().own.values_json
+    forms.StageDialog!.emit('apply-own', { ...planNow().own, values_json: '{"fastq":"{{trigger.path}}"}' })
+    await flush()
+    expect(planNow().own.values_json).not.toBe(savedValues)
 
     await click(button(root, 'Use version 2'))
     await flush()
@@ -799,6 +804,21 @@ describe('what starts a workflow', () => {
     for (let turn = 0; turn < 4; turn++) await flush()
     expect(Api.getWorkflowVersion).toHaveBeenCalledWith('w1', '2', expect.anything())
     expect(canvasNodes().some((node) => node.id === 'fastqc')).toBe(false)
+    expect(planNow().own.values_json).toBe(savedValues)
+  })
+
+  it('saves an edited waiting change with the secrets of that change', async () => {
+    featureState.automations = 'on'
+    const secrets = { TOKEN: { scope: 'group', name: 'token' } } as never
+    const spec = stored().spec
+    const { root } = await openLinked(stored({ pending: { spec: { ...spec, scope: { ...spec.scope, secrets } }, requested_by: 'u1', requested_at: '2026-11-28T10:00:00Z' } }))
+    canvas.emit?.('configure', 'condition-new:weekdays')
+    await flush()
+    forms.ConditionDialog!.emit('apply', { kind: 'weekdays', days: ['mon'], zone: 'UTC' })
+    await flush()
+    await click(button(root, 'Save version'))
+    await flush()
+    expect(vi.mocked(AutomationApi.saveWorkflowBundle).mock.calls[0]![0].automation?.spec?.scope?.secrets).toEqual(secrets)
   })
 
   it('says a changed record and an unanswered save in plain words and never sends again', async () => {
@@ -1001,7 +1021,7 @@ describe('inputs of a step that runs a saved workflow', () => {
     featureState.automations = 'on'
     const spec = stored().spec
     const { root } = await openLinked(stored({
-      spec: { ...spec, stages: [{ ...spec.stages[0]!, values_json: '{"reads":"{{trigger.path}}"}' }] },
+      spec: { ...spec, stages: [{ ...spec.stages[0]!, values_json: '{"reads":"{{trigger.path}}"}', inputs_json: '{"reads":"a.fq","genome":"g.fa"}' } as never] },
     }))
     canvas.emit?.('configure', 'input:reads')
     await flush()
@@ -1014,6 +1034,7 @@ describe('inputs of a step that runs a saved workflow', () => {
     await settle()
 
     expect(JSON.parse(planNow().own.values_json)).toEqual({ fastq: '{{trigger.path}}' })
+    expect(JSON.parse(planNow().own.inputs_json!)).toEqual({ fastq: 'a.fq', genome: 'g.fa' })
     await click(button(root, 'Undo'))
     await settle()
     expect(JSON.parse(planNow().own.values_json)).toEqual({ reads: '{{trigger.path}}' })
