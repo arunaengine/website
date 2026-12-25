@@ -141,6 +141,17 @@ describe('group member picker', () => {
     mounted.app.unmount()
   })
 
+  it('offers only the end of all access to somebody who may not change the members', async () => {
+    const members = [{ user_id: 'u1', name: 'Ada', roles: [{ role_id: 'r1', name: 'user' }] }]
+    const mounted = await mountApp(GroupMembers, {
+      props: { groupId: 'g1', members, roles: [{ role_id: 'r1', name: 'user' }], canManage: false, canRevoke: true },
+    })
+    expect(content(mounted.root)).toContain('Revoke access')
+    expect(content(mounted.root)).not.toContain('Take away role')
+    expect(content(mounted.root)).not.toContain('Remove from the group')
+    mounted.app.unmount()
+  })
+
   it('shows the wait on the removal that was clicked, sends one at a time and frees it when it fails', async () => {
     let refuse: (err: unknown) => void = () => {}
     removeGroupMember.mockReturnValueOnce(new Promise<undefined>((_, reject) => (refuse = reject)))

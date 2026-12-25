@@ -576,7 +576,7 @@ async function leave() {
             size="icon-sm"
             aria-label="Rename group"
             title="Rename group"
-            class="max-sm:hidden"
+            :class="isMember || canAdminGroup ? 'max-sm:hidden' : ''"
             @click="renameOpen = true"
           >
             <Pencil class="h-3.5 w-3.5" />

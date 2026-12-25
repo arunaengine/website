@@ -732,7 +732,8 @@ describe('Group management by rights', () => {
     try {
       const { root, errors } = await mount('/app/groups/g1')
       expect(errors).toEqual([])
-      expect(nodes(root).some((node) => node.props['aria-label'] === 'Rename group')).toBe(true)
+      // Without a menu the button stays on a phone too.
+      expect(element(root, (node) => node.props['aria-label'] === 'Rename group').props.class).not.toContain('max-sm:hidden')
     } finally {
       canAdminGroups.value = false
     }

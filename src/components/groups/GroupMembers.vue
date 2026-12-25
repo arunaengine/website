@@ -245,7 +245,7 @@ watch(shownMembers, (members) => { if (canInspectUsers.value) for (const member 
           <th scope="col" class="px-5!" :class="affiliations ? 'sm:w-2/5' : 'sm:w-1/2'">Member</th>
           <th scope="col" class="px-5!">Role</th>
           <th v-if="affiliations" scope="col" class="px-5! max-lg:hidden">Affiliation</th>
-          <th v-if="canManage" scope="col"><span class="sr-only">Actions</span></th>
+          <th v-if="canManage || canRevoke" scope="col"><span class="sr-only">Actions</span></th>
         </tr>
       </thead>
       <tbody>
@@ -311,7 +311,7 @@ watch(shownMembers, (members) => { if (canInspectUsers.value) for (const member 
             <span v-if="attribute(member, 'affiliation')" class="text-muted-foreground">{{ attribute(member, 'affiliation') }}</span>
             <span v-else class="text-muted-foreground">Not reported</span>
           </td>
-          <td v-if="canManage" class="w-12 pr-3! text-right">
+          <td v-if="canManage || canRevoke" class="w-12 pr-3! text-right">
             <Spinner v-if="granting === member.user_id || changing(member)" label="Changing the member" class="mr-2" />
             <DropdownMenu v-else-if="!saving && granting === null && removing === null">
               <DropdownMenuTrigger as-child>
@@ -319,10 +319,10 @@ watch(shownMembers, (members) => { if (canInspectUsers.value) for (const member 
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" class="w-56">
                 <DropdownMenuItem @click="copyToClipboard(member.user_id)"><Copy class="h-3.5 w-3.5" /> Copy ID</DropdownMenuItem>
-                <DropdownMenuItem v-if="adminRoleId && !isAdmin(member)" @click="makeAdmin(member)"><ShieldCheck class="h-3.5 w-3.5" /> Make admin</DropdownMenuItem>
-                <DropdownMenuItem v-for="role in member.roles" :key="role.role_id" :aria-label="`Revoke ${role.name}`" @click="removeMember(member, role.role_id)"><X class="h-3.5 w-3.5" /> Take away role {{ role.name }}</DropdownMenuItem>
+                <DropdownMenuItem v-if="canManage && adminRoleId && !isAdmin(member)" @click="makeAdmin(member)"><ShieldCheck class="h-3.5 w-3.5" /> Make admin</DropdownMenuItem>
+                <DropdownMenuItem v-for="role in canManage ? member.roles : []" :key="role.role_id" :aria-label="`Revoke ${role.name}`" @click="removeMember(member, role.role_id)"><X class="h-3.5 w-3.5" /> Take away role {{ role.name }}</DropdownMenuItem>
                 <DropdownMenuItem v-if="canRevoke && !revokeBusy" @click="askRevoke(member)"><KeyRound class="h-3.5 w-3.5" /> Revoke access</DropdownMenuItem>
-                <DropdownMenuItem class="text-destructive focus:text-destructive" @click="removeMember(member)"><UserMinus class="h-3.5 w-3.5" /> Remove from the group</DropdownMenuItem>
+                <DropdownMenuItem v-if="canManage" class="text-destructive focus:text-destructive" @click="removeMember(member)"><UserMinus class="h-3.5 w-3.5" /> Remove from the group</DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
           </td>
