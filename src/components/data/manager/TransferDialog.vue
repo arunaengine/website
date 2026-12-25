@@ -4,7 +4,6 @@ import { FolderInput } from '@lucide/vue'
 import Button from '@/components/ui/Button.vue'
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
 import Dialog from '@/components/ui/Dialog.vue'
-import DialogClose from '@/components/ui/DialogClose.vue'
 import DialogContent from '@/components/ui/DialogContent.vue'
 import DialogDescription from '@/components/ui/DialogDescription.vue'
 import DialogFooter from '@/components/ui/DialogFooter.vue'
@@ -149,10 +148,15 @@ async function confirm() {
     emitPortalEvent(['objects', 'usage'])
   }
 }
+
+function setOpen(value: boolean) {
+  if (!value && busy.value) return
+  emit('update:open', value)
+}
 </script>
 
 <template>
-  <Dialog :open="props.open" @update:open="(value: boolean) => emit('update:open', value)">
+  <Dialog :open="props.open" @update:open="setOpen">
     <DialogContent class="max-w-md">
       <DialogHeader>
         <DialogTitle :icon="FolderInput">{{ title }}</DialogTitle>
@@ -173,7 +177,7 @@ async function confirm() {
       <p v-if="touched && problem" class="text-xs text-destructive">{{ problem }}</p>
       <Notice v-if="error" tone="error">{{ error }}</Notice>
       <DialogFooter>
-        <DialogClose as-child><Button variant="outline">Cancel</Button></DialogClose>
+        <Button variant="outline" :disabled="busy" @click="setOpen(false)">Cancel</Button>
         <Button
           :disabled="Boolean(problem) || busy || writesDisabled"
           :title="writesDisabled ? OFFLINE_WRITE_HINT : undefined"

@@ -149,4 +149,43 @@ describe('transfer dialog', () => {
     expect(onDone).toHaveBeenCalledWith([])
     expect(content(root)).toContain('The session changed. The move stopped.')
   })
+
+  it('stays open while a move runs so a later failure is shown', async () => {
+    s3.copyObject.mockClear()
+    let fail!: (err: Error) => void
+    s3.copyObject.mockImplementationOnce(() => new Promise((_, reject) => (fail = reject)))
+    const openChanges: boolean[] = []
+    const { root } = await mountApp(dialog, {
+      props: {
+        open: true,
+        mode: 'move',
+        bucket: 'reef',
+        prefix: 'raw/',
+        nodeId: null,
+        sources,
+        'onUpdate:open': (value: boolean) => openChanges.push(value),
+      },
+    })
+    const field = element(root, (node) => node.tag === 'input')
+    ;(field.props['onUpdate:modelValue'] as (value: string) => void)('reef/archive/')
+    await flush()
+
+    const running = click(button(root, 'Move'))
+    await vi.waitFor(() => expect(s3.copyObject).toHaveBeenCalledTimes(1))
+    await flush()
+    expect(button(root, 'Cancel').props.disabled).toBe(true)
+    await click(button(root, 'Cancel'))
+    const modal = element(root, (node) => node.tag === 'div' && typeof node.props['onUpdate:open'] === 'function')
+    ;(modal.props['onUpdate:open'] as (value: boolean) => void)(false)
+    await flush()
+    expect(openChanges).toEqual([])
+
+    fail(new Error('copy failed'))
+    await running
+    await flush()
+    expect(content(root)).toContain('copy failed')
+    expect(button(root, 'Cancel').props.disabled).toBe(false)
+    await click(button(root, 'Cancel'))
+    expect(openChanges).toEqual([false])
+  })
 })
