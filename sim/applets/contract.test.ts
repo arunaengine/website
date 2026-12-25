@@ -9,7 +9,7 @@ import { ORIGIN, clockedSimulation, groupId, tokenOf } from '../workflows/testin
 const APPLET = {
   applet_id: 1, group_id: 1, name: 1, slug: 1, host: 1, repository: 1, host_node: 1, lifecycle: 1, access: 1, serving: 1, live_version: 1, versions: 1,
   grants: 1, embedding: 1, guests: 1, domains: 1, pending: 1, account: 1, created_by: 1, created_at: 1, revision: 1, automation_ids: 1,
-} satisfies Record<keyof api.Applet, 1>
+} satisfies Record<Exclude<keyof api.Applet, 'guest_deletion_at'>, 1>
 const GRANTS = { read: 1, references: 1, start: 1, submissions: 1, limits: 1 } satisfies Record<keyof api.AppletGrants, 1>
 const LIMITS = {
   cpu_cores: 1, ram_bytes: 1, walltime_ms: 1, upload_bytes: 1, visitor_hourly: 1, visitor_daily: 1, applet_daily: 1, active_runs: 1,
