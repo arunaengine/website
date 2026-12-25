@@ -486,7 +486,7 @@ async function applyForAssistant(id: string): Promise<AppliedProfile> {
   if (!profile) return { profile_id: '', seeded_root_fields: [], rules: [] }
   let error: string | undefined
   if (profile.documentId && pendingSeed.value === profile.documentId) {
-    await loadProfileRules(profile.documentId)
+    await loadProfileRules(profile.documentId, true)
     if (profileId.value !== profile.documentId) {
       return { profile_id: profileId.value, seeded_root_fields: [], rules: [], error: 'Another profile was declared while this one loaded.' }
     }
@@ -511,7 +511,7 @@ async function readForAssistant(reference?: string): Promise<ProfileDetails | Fa
   if (!found) return { error: wanted ? 'No such profile in this realm.' : 'The draft declares no profile.' }
   let error: string | undefined
   if (found.documentId) {
-    const options = found.groupId ? { groupId: found.groupId } : {}
+    const options = { force: true, ...(found.groupId ? { groupId: found.groupId } : {}) }
     await loadProfileCrate(found.documentId, options).catch(() => {
       error = 'Profile rules unavailable'
     })
@@ -682,7 +682,7 @@ watch(() => selectedProfile.value?.documentId, (id) => {
     profileRulesError.value = null
     return
   }
-  void loadProfileRules(id)
+  void loadProfileRules(id, true)
 }, { immediate: true })
 
 // Seeding runs at the pick, when a public profile still has no rules; the

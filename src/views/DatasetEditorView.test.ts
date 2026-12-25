@@ -1854,7 +1854,7 @@ describe('DatasetEditorView', () => {
     await click(button(mounted.root, 'Seed dataset'))
     await click(button(mounted.root, 'Choose Genomics'))
 
-    expect(loadProfileCrate).toHaveBeenCalledWith('doc-genomics')
+    expect(loadProfileCrate).toHaveBeenCalledWith('doc-genomics', { force: true })
     expect(content(mounted.root)).toContain('loading its rules')
     expect(drawerSays(mounted.root)).not.toContain('Genomics requires')
 
@@ -1865,6 +1865,22 @@ describe('DatasetEditorView', () => {
 
     expect(content(mounted.root)).not.toContain('loading its rules')
     expect(drawerSays(mounted.root)).toContain('Genomics requires identifier')
+    mounted.app.unmount()
+  })
+
+  it('re-reads a declared profile instead of keeping rules cached earlier in the tab', async () => {
+    const stored = Editor.setProperty(seeded(Editor.newDraft()), './', 'conformsTo', [
+      { kind: 'reference', value: 'https://example.test/profiles/genomics' },
+    ])
+    fetchRoCrateRaw.mockResolvedValue(Editor.toRoCrate(stored))
+    profiles.value = [profileFixture('genomics', 'Genomics', ['identifier'])]
+    route.name = 'dataset-edit'
+    route.params = { id: 'dataset-1' }
+    loadProfileCrate.mockClear()
+    const mounted = await mountApp(DatasetEditorView)
+    await flush()
+
+    expect(loadProfileCrate).toHaveBeenCalledWith('doc-genomics', { force: true })
     mounted.app.unmount()
   })
 
@@ -2033,7 +2049,7 @@ describe('DatasetEditorView', () => {
 
       const details = await lentBridge().readProfile('doc-own')
 
-      expect(loadProfileCrate).toHaveBeenCalledWith('doc-own', { groupId: 'group-1' })
+      expect(loadProfileCrate).toHaveBeenCalledWith('doc-own', { force: true, groupId: 'group-1' })
       expect(details).toMatchObject({
         id: 'own',
         document_id: 'doc-own',
