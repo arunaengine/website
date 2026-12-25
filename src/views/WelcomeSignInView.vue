@@ -2,8 +2,8 @@
 // Desktop first run, once a realm is known: signing in is the way into the
 // app, so it owns the window instead of sitting on a guest dashboard. The
 // panel itself is the portal's, and the redirect returns through /auth/callback.
-import { computed, onMounted } from 'vue'
-import { RouterLink, useRoute } from 'vue-router'
+import { computed, onMounted, onUnmounted, watch } from 'vue'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 import AppLogo from '@/components/layout/AppLogo.vue'
 import RealmUnreachable from '@/components/layout/RealmUnreachable.vue'
 import SignInPanel from '@/components/auth/SignInPanel.vue'
@@ -13,13 +13,24 @@ import { probeRealm, realmOrigin, realmReach } from '@/lib/desktopBoot'
 
 // Follows the shell: a realm switched under this window renames it in place.
 const origin = computed(() => realmOrigin())
-const { bootstrapped, refresh } = useAruna()
+const { authToken, bootstrapped, currentUser, refresh } = useAruna()
 if (typeof window !== 'undefined' && !bootstrapped.value) void refresh()
 const route = useRoute()
+const router = useRouter()
 const followed = computed(() => (typeof route.query.from === 'string' ? route.query.from : null))
 // This page boots the app for a returning owner, so a dead realm is named here
 // rather than behind a sign-in button that can only fail.
 const unreachable = computed(() => realmReach.value === 'unreachable')
+
+let active = true
+onUnmounted(() => { active = false })
+
+// A start without network left the stored token untouched; try it once a probe succeeds.
+watch(realmReach, async (next, previous) => {
+  if (next !== 'reachable' || previous === 'reachable' || authToken.value) return
+  await refresh()
+  if (active && (authToken.value || currentUser.value)) void router.replace({ name: 'dashboard' })
+})
 
 onMounted(() => void probeRealm())
 </script>
