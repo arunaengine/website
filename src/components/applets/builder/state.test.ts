@@ -82,4 +82,28 @@ describe('the applet draft of a group', () => {
     expect(storage.has(owner)).toBe(false)
     expect(builder.draft.name).toBe('Open in g2')
   })
+
+  it('keeps the latest files on reload when undo history fills sessionStorage', async () => {
+    const limit = 2_000
+    vi.stubGlobal('window', {
+      sessionStorage: {
+        getItem: (key: string) => storage.get(key) ?? null,
+        setItem: (key: string, value: string) => {
+          if (value.length > limit) throw new Error('QuotaExceededError')
+          storage.set(key, value)
+        },
+        removeItem: (key: string) => void storage.delete(key),
+      },
+    })
+    const group = ref('g1')
+    const builder = useBuilder(group)
+
+    for (const mark of ['a', 'b', 'c', 'd', 'e', 'f']) {
+      builder.apply({ files: { 'index.html': mark.repeat(400) } }, 'assistant')
+      await nextTick()
+    }
+
+    const reloaded = useBuilder(group)
+    expect(reloaded.draft.files?.['index.html']).toBe('f'.repeat(400))
+  })
 })

@@ -47,11 +47,18 @@ function stored(key: string): BuilderDraft {
 }
 
 function write(key: string, value: BuilderDraft | null) {
+  // Each undo step holds all files. When they do not fit, the draft is kept without them, never an older one.
+  for (const kept of value ? [value, { ...value, undo: [] }] : []) {
+    try {
+      return window.sessionStorage.setItem(key, JSON.stringify(kept))
+    } catch {
+      // Too large, or there is no storage; then the draft lives as long as the page.
+    }
+  }
   try {
-    if (value) window.sessionStorage.setItem(key, JSON.stringify(value))
-    else window.sessionStorage.removeItem(key)
+    window.sessionStorage.removeItem(key)
   } catch {
-    // Without storage the draft lives as long as the page.
+    // Without storage there is nothing to remove.
   }
 }
 
