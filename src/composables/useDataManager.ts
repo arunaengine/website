@@ -196,12 +196,11 @@ export function groupSwitchRoute(state: {
   previous: string
   next: string
   bucket: string
-  remoteNodeId: string | null
   queryGroup: string
   notebooks: boolean
 }): { name: string; query: LocationQueryRaw } | null {
-  const { previous, next, bucket, remoteNodeId, queryGroup } = state
-  if (!previous || !next || previous === next || !bucket || remoteNodeId || queryGroup === next) return null
+  const { previous, next, bucket, queryGroup } = state
+  if (!previous || !next || previous === next || !bucket || queryGroup === next) return null
   return { name: 'buckets', query: { group: next, ...(state.notebooks ? { notebooks: '1' } : {}) } }
 }
 
@@ -1073,7 +1072,6 @@ export function useDataManager() {
       previous,
       next,
       bucket: bucket.value,
-      remoteNodeId: remoteNodeId.value,
       queryGroup: routeString(route.query.group),
       notebooks: route.name === 'notebooks' || route.query.notebooks === '1',
     })
@@ -1564,6 +1562,7 @@ export function useDataManager() {
     if (request.kind === 'bucket') {
       if (!committed.length) return
       shortcuts.remove(request.bucket, request.nodeId)
+      forgetBucket(request.bucket)
       const scope = stickyScope.value
       const remembered = scope ? readLastBucket(scope) : null
       if (scope && remembered?.bucket === request.bucket && remembered.nodeId === request.nodeId) {
@@ -1573,6 +1572,7 @@ export function useDataManager() {
         await router.push({ name: 'buckets' })
       }
       await bucketList.refresh()
+      if (bucketNodeChoice.value === null) await allBuckets.reload()
       void loadSyncOverview()
       return
     }

@@ -67,6 +67,7 @@ const OriginStub = defineComponent({
 })
 let afterReset: (() => void) | null = null
 const hasActiveKey = ref(true)
+const activeContext = ref<{ nodeId: string; groupId: string } | null>({ nodeId: 'node-1', groupId: 'g-1' })
 const downloadUrl = vi.fn(async (..._args: unknown[]): Promise<string> => { throw new Error('no session') })
 const currentUser = ref<{ id: string } | null>({ id: 'u-1' })
 const loadReferences = vi.fn()
@@ -119,7 +120,7 @@ const dialog = compileClientComponent(new URL('./FileDetailsDialog.vue', import.
   '@/components/storage/KeyedReadNotice.vue': moduleDefault(Marker('waiting for a key')),
   '@/components/ui/Notice.vue': moduleDefault(Slotted('aside')),
   '@/composables/useS3': {
-    useS3: () => ({ headObject, hasActiveKey, downloadUrl }),
+    useS3: () => ({ headObject, hasActiveKey, activeContext, downloadUrl }),
     s3ErrorMessage: (error: unknown) => String(error),
   },
   '@/composables/s3/endpoints': {
@@ -235,6 +236,20 @@ describe('file details storage tab', () => {
     expect(content(root)).not.toContain('code NotFound')
     expect(content(root)).toContain('origin of this version')
     expect(content(root)).toContain('datasets this file is part of')
+  })
+
+  it('loads head details, checksums and retries on context change for a file on another node', async () => {
+    headObject.mockClear()
+    activeContext.value = { nodeId: 'node-1', groupId: 'g-1' }
+    headObject.mockRejectedValueOnce(new Error('wrong node session'))
+    const { root } = await mount('general', { nodeId: 'node-2' }, [{ type: 'sha256', checksum: 'abc123' }])
+    expect(headObject).toHaveBeenCalledWith('reef-survey', 'raw/reads.fastq', 'node-2')
+
+    activeContext.value = { nodeId: 'node-2', groupId: 'g-1' }
+    await vi.waitFor(() => expect(content(root)).toContain('abc123'))
+    const text = content(root)
+    expect(text).toContain('text/plain')
+    expect(text).toContain('HEAD')
   })
 
   it('puts the rules beside the copies of the chosen version', async () => {

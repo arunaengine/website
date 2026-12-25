@@ -695,9 +695,9 @@ function stored(overrides: Record<string, unknown> = {}) {
   } as unknown as import('@/lib/api/automations').Automation
 }
 
-async function openLinked(found = stored()) {
+async function openLinked(found = stored(), latest = '1') {
   route.params = { workflowId: 'w1' }
-  vi.mocked(Api.getWorkflow).mockResolvedValue({ workflow_id: 'w1', group_id: 'g1', name: 'Align', language: 'uwe', latest_version: '1', can_write: true, automation_id: found.automation_id })
+  vi.mocked(Api.getWorkflow).mockResolvedValue({ workflow_id: 'w1', group_id: 'g1', name: 'Align', language: 'uwe', latest_version: latest, can_write: true, automation_id: found.automation_id })
   vi.mocked(Api.getWorkflowVersion).mockResolvedValue({ workflow_id: 'w1', version: '1', language: 'uwe', uwe_yaml: yaml })
   vi.mocked(AutomationApi.listAutomations).mockResolvedValue({ items: [found], next_cursor: null, total: 1 })
   vi.mocked(AutomationApi.getAutomation).mockResolvedValue(found)
@@ -765,6 +765,78 @@ describe('what starts a workflow', () => {
     expect(Api.createWorkflowVersion).toHaveBeenCalledWith('w1', expect.anything(), expect.anything())
     expect(AutomationApi.saveWorkflowBundle).not.toHaveBeenCalled()
     expect(text(root)).toContain('keeps starting version 1 by itself')
+  })
+
+  it('asks before Use version replaces unsaved tool changes', async () => {
+    featureState.automations = 'on'
+    route.params = { workflowId: 'w1' }
+    const found = stored()
+    const v2 = 'uwe_version: "1"\nname: Align\ninputs:\n  reads: {type: file}\nsteps:\n  align:\n    tool: bwa\n    in:\n      reads: reads\n'
+    vi.mocked(Api.getWorkflow).mockResolvedValue({ workflow_id: 'w1', group_id: 'g1', name: 'Align', language: 'uwe', latest_version: '2', can_write: true, automation_id: found.automation_id })
+    vi.mocked(Api.getWorkflowVersion).mockImplementation(async (_id, version) => ({ workflow_id: 'w1', version, language: 'uwe', uwe_yaml: version === '2' ? v2 : yaml }))
+    vi.mocked(AutomationApi.listAutomations).mockResolvedValue({ items: [found], next_cursor: null, total: 1 })
+    vi.mocked(AutomationApi.getAutomation).mockResolvedValue(found)
+    const { root } = await mountStudio()
+    for (let turn = 0; turn < 4; turn++) await flush()
+    vi.mocked(Api.getWorkflowVersion).mockClear()
+
+    palette.emit?.('add', tool('fastqc', 'nextflow'))
+    await flush()
+    expect(canvasNodes().some((node) => node.id === 'fastqc')).toBe(true)
+    const planNow = () => forms.StageDialog!.props.plan as import('@/lib/automations/plan').Plan
+    const savedValues = planNow().own.values_json
+    forms.StageDialog!.emit('apply-own', { ...planNow().own, values_json: '{"fastq":"{{trigger.path}}"}' })
+    await flush()
+    expect(planNow().own.values_json).not.toBe(savedValues)
+
+    await click(button(root, 'Use version 2'))
+    await flush()
+    expect(nodes(root).some((node) => node.props['data-discard'] === '1')).toBe(true)
+    expect(canvasNodes().some((node) => node.id === 'fastqc')).toBe(true)
+    expect(Api.getWorkflowVersion).not.toHaveBeenCalled()
+
+    await click(button(root, 'Keep editing'))
+    await flush()
+    expect(canvasNodes().some((node) => node.id === 'fastqc')).toBe(true)
+
+    await click(button(root, 'Use version 2'))
+    await click(button(root, 'Discard'))
+    for (let turn = 0; turn < 4; turn++) await flush()
+    expect(Api.getWorkflowVersion).toHaveBeenCalledWith('w1', '2', expect.anything())
+    expect(canvasNodes().some((node) => node.id === 'fastqc')).toBe(false)
+    expect(planNow().own.values_json).toBe(savedValues)
+  })
+
+  it('keeps the values that name a renamed step when changed tools are discarded', async () => {
+    type Stage = import('@/lib/api/automations').AutomationStage
+    featureState.automations = 'on'
+    const spec = stored().spec
+    const prep = { name: 'prep', needs: [], when: 'passed', kind: 'run', workflow_id: 'w9', version: 1, output_bucket: 'results', output_prefix: 'prep/', values_json: '{}', secrets: {}, provenance_crate: true } as Stage
+    const own = { ...spec.stages[0]!, needs: ['prep'], values_json: '{"reads":"{{stages.prep.first_output}}"}' } as Stage
+    const { root } = await openLinked(stored({ spec: { ...spec, stages: [prep, own] } }), '2')
+    const planNow = () => forms.StageDialog!.props.plan as import('@/lib/automations/plan').Plan
+    forms.StageDialog!.emit('apply', { ...prep, name: 'trim' }, 'prep')
+    palette.emit?.('add', tool('fastqc', 'nextflow'))
+    await flush()
+    await click(button(root, 'Use version 2'))
+    await click(button(root, 'Discard'))
+    for (let turn = 0; turn < 4; turn++) await flush()
+    expect(canvasNodes().some((node) => node.id === 'fastqc')).toBe(false)
+    expect(planNow().own).toMatchObject({ needs: ['trim'], values_json: '{"reads":"{{stages.trim.first_output}}"}' })
+  })
+
+  it('saves an edited waiting change with the secrets of that change', async () => {
+    featureState.automations = 'on'
+    const secrets = { TOKEN: { scope: 'group', name: 'token' } } as never
+    const spec = stored().spec
+    const { root } = await openLinked(stored({ pending: { spec: { ...spec, scope: { ...spec.scope, secrets } }, requested_by: 'u1', requested_at: '2026-11-28T10:00:00Z' } }))
+    canvas.emit?.('configure', 'condition-new:weekdays')
+    await flush()
+    forms.ConditionDialog!.emit('apply', { kind: 'weekdays', days: ['mon'], zone: 'UTC' })
+    await flush()
+    await click(button(root, 'Save version'))
+    await flush()
+    expect(vi.mocked(AutomationApi.saveWorkflowBundle).mock.calls[0]![0].automation?.spec?.scope?.secrets).toEqual(secrets)
   })
 
   it('says a changed record and an unanswered save in plain words and never sends again', async () => {
@@ -961,6 +1033,29 @@ describe('inputs of a step that runs a saved workflow', () => {
     forms.StageDialog!.emit('apply', { ...demo, name: 'align' }, 'demo')
     await settle()
     expect(planNow().stages.at(-1)).toMatchObject({ needs: ['align'], values_json: JSON.stringify(values).replaceAll('stages.demo.', 'stages.align.') })
+  })
+
+  it('renames the matching key in the own tools values when an input is renamed', async () => {
+    featureState.automations = 'on'
+    const spec = stored().spec
+    const { root } = await openLinked(stored({
+      spec: { ...spec, stages: [{ ...spec.stages[0]!, values_json: '{"reads":"{{trigger.path}}"}', inputs_json: '{"reads":"a.fq","genome":"g.fa"}' } as never] },
+    }))
+    canvas.emit?.('configure', 'input:reads')
+    await flush()
+    const dialog = nodes(root).find((node) => node.props['data-detail-dialog'] === 'centered')!
+    const nameInput = nodes(dialog).find((node) => node.props['aria-label'] === 'Name')!
+    const update = nameInput.props['onUpdate:modelValue']
+    for (const listener of Array.isArray(update) ? update : [update]) (listener as (value: string) => void)('fastq')
+    await flush()
+    await click(button(dialog, 'Done'))
+    await settle()
+
+    expect(JSON.parse(planNow().own.values_json)).toEqual({ fastq: '{{trigger.path}}' })
+    expect(JSON.parse(planNow().own.inputs_json!)).toEqual({ fastq: 'a.fq', genome: 'g.fa' })
+    await click(button(root, 'Undo'))
+    await settle()
+    expect(JSON.parse(planNow().own.values_json)).toEqual({ reads: '{{trigger.path}}' })
   })
 
   it('connects a workflow input to an open input of the step from its settings', async () => {

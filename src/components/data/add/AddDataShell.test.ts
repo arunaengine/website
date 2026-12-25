@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import * as Quota from '@/lib/quota'
 import * as StateBadge from '@/lib/stateBadge'
 import * as Utils from '@/lib/utils'
+import * as PagedList from '@/composables/usePagedList'
 import { compileClientComponent, content, element, flush, moduleDefault, mountApp, type HostNode, type Mounted } from '@/test/clientRender'
 import type { UsageResponse } from '@/lib/api'
 
@@ -15,7 +16,7 @@ const aruna = vi.hoisted(() => ({
   getStagingJob: vi.fn(),
   stageBatch: vi.fn(),
 }))
-const queue = vi.hoisted(() => ({ items: null as unknown as VueRuntime.Ref<Array<{ id: number; state: string; progress: number }>>, enqueue: vi.fn() }))
+const queue = vi.hoisted(() => ({ items: null as unknown as VueRuntime.Ref<Array<{ id: number; state: string; progress: number }>>, enqueue: vi.fn(), start: vi.fn() }))
 vi.mock('@/composables/useAruna', () => ({ useAruna: () => aruna }))
 vi.mock('@/composables/useStaging', () => ({ useStaging: () => ({}), stagingErrorMessage: (err: unknown) => String(err) }))
 vi.mock('@/composables/useUploadQueue', () => ({ useUploadQueue: () => queue, UPLOAD_FINISHING_MESSAGE: 'Finishing' }))
@@ -43,8 +44,10 @@ const Shell = compileClientComponent(new URL('./AddDataShell.vue', import.meta.u
   '@/components/ui/Notice.vue': moduleDefault(Pass),
   '@/components/ui/Spinner.vue': moduleDefault(defineComponent(() => () => null)),
   '@/components/ui/Progress.vue': moduleDefault(defineComponent(() => () => null)),
+  '@/components/ui/ListPager.vue': moduleDefault(defineComponent(() => () => null)),
   '@/composables/useAruna': { useAruna: () => aruna },
   '@/composables/useBuilderBasket': Basket,
+  '@/composables/usePagedList': PagedList,
   '@/composables/useRealmNodes': { useRealmNodes: () => ({ displayName: (id: string) => `node ${id}`, localNodeId: ref('home') }) },
   '@/composables/useUploadQueue': { UPLOAD_FINISHING_MESSAGE: 'Finishing' },
   '@/lib/quota': Quota,

@@ -5,6 +5,7 @@ import { button, click, compileClientComponent, content, element, moduleDefault,
 import type { UploadQueueItem } from '@/composables/useUploadQueue'
 import * as StateBadge from '@/lib/stateBadge'
 import * as Terms from '@/lib/terms'
+import * as PagedList from '@/composables/usePagedList'
 
 const Empty = defineComponent(() => () => null)
 const Plain = (tag: string) => defineComponent({ inheritAttrs: false, setup: (_, { attrs, slots }) => () => h(tag, attrs, slots.default?.()) })
@@ -33,7 +34,9 @@ const Panel = compileClientComponent(new URL('./TransfersPanel.vue', import.meta
   '@/components/ui/Button.vue': moduleDefault(Plain('button')),
   '@/components/ui/Progress.vue': moduleDefault(Empty),
   '@/components/ui/Spinner.vue': moduleDefault(Empty),
+  '@/components/ui/ListPager.vue': moduleDefault(Empty),
   '@/composables/useUploadQueue': { UPLOAD_FINISHING_MESSAGE: 'Finishing', useUploadQueue: () => queue },
+  '@/composables/usePagedList': PagedList,
   '@/lib/stateBadge': StateBadge,
   '@/lib/terms': Terms,
 })

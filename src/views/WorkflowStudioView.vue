@@ -64,7 +64,7 @@ import { ENTRYPOINTS, useWorkflowStudio, type SaveResult, type StudioDiagnostic 
 import { automationRefusal, checkAutomation, type Automation, type AutomationLimits, type AutomationScope, type AutomationStage, type AutomationTrigger, type CheckKind, type TriggerKind } from '@/lib/api/automations'
 import { stageId, toolEnds } from '@/lib/automations/flow'
 import { GAPS, type Direction } from '@/lib/workflows/graphLayout'
-import { askedInputs, askedKeys, askInput, eventKeys, openInputs } from '@/lib/automations/bindings'
+import { askedInputs, askedKeys, askInput, eventKeys, keptPins, openInputs, renameInput } from '@/lib/automations/bindings'
 import { pickDefaultBucket } from '@/lib/workspaces'
 import { needsAutomation, NEW_WORKFLOW, newStage, planProblems, specFrom, type OwnRun, type Plan, type Problem } from '@/lib/automations/plan'
 import { featureText, refusalText } from '@/lib/automations/refusals'
@@ -76,7 +76,7 @@ import { limitConditions, withLimitConditions } from '@/lib/automations/words'
 import { ownRolesWrite } from '@/lib/groupAdmin'
 import { formatDateTime } from '@/lib/utils'
 import { getWorkflowSchema, WORKFLOW_LANGUAGES, type ToolSummary, type WorkflowLanguage } from '@/lib/api/workflows'
-import { addInput as addModelInput, exposePort, inputId, isOutputNode, unwiredPorts, type End } from '@/lib/workflows/composedModel'
+import { addInput as addModelInput, exposePort, inputId, INPUT_PREFIX, isInputNode, isOutputNode, unwiredPorts, type ComposedModel, type End } from '@/lib/workflows/composedModel'
 import { checkConnection, inputSupply, outputSupply, type InputPortDef } from '@/lib/workflows/portCompat'
 import type { Schema } from '@/lib/workflows/schemaForm'
 import { asyncChunkError } from '@/lib/chunk-recovery'
@@ -461,11 +461,26 @@ function removeStage() {
   })
 }
 function applyOwn(own: OwnRun) {
-  const previous = plan.value.own.name
+  const { name: previous, values_json: before } = plan.value.own
   change((next) => {
-    next.own = { ...own }
+    // A fixed file would win over the value that the person has just chosen.
+    next.own = { ...own, inputs_json: keptPins(own.inputs_json, before, own.values_json) }
     renameStage(next, previous, own.name)
   })
+}
+function applyNode(next: ComposedModel, moved?: { from: string; to: string }) {
+  if (moved && moved.from !== moved.to && isInputNode(moved.from) && isInputNode(moved.to)) {
+    const from = moved.from.slice(INPUT_PREFIX.length)
+    const to = moved.to.slice(INPUT_PREFIX.length)
+    const nextPlan = JSON.parse(JSON.stringify(plan.value)) as Plan
+    nextPlan.own.values_json = renameInput(nextPlan.own.values_json, from, to)
+    if (nextPlan.own.inputs_json) nextPlan.own.inputs_json = renameInput(nextPlan.own.inputs_json, from, to)
+    if (JSON.stringify(nextPlan) !== JSON.stringify(plan.value)) {
+      studio.applyDraft(next, nextPlan, moved)
+      return
+    }
+  }
+  studio.apply(next, moved)
 }
 function applyLimits(limits: AutomationLimits) {
   change((next) => {
@@ -779,19 +794,36 @@ function onKey(event: KeyboardEvent) {
 
 const confirmOpen = ref(false)
 let pendingLeave: RouteLocationRaw | null = null
+let pendingNewest = false
 let leaving = false
 onBeforeRouteLeave((to) => {
   if (leaving || !studio.dirty.value || !canWrite.value) return true
+  pendingNewest = false
   pendingLeave = to.fullPath
   confirmOpen.value = true
   return false
 })
+function switchNewest() {
+  if (!studio.toolsDirty.value) {
+    void studio.useNewest()
+    return
+  }
+  pendingLeave = null
+  pendingNewest = true
+  confirmOpen.value = true
+}
 function keepEditing() {
   confirmOpen.value = false
   pendingLeave = null
+  pendingNewest = false
 }
 function discard() {
   confirmOpen.value = false
+  if (pendingNewest) {
+    pendingNewest = false
+    void studio.useNewest()
+    return
+  }
   studio.discardDraft()
   leaving = true
   if (pendingLeave) void router.push(pendingLeave)
@@ -957,7 +989,7 @@ const runTarget = computed(() => {
         <Notice v-else-if="!stored && studio.startsItself.value && showOuter" tone="info">Not saved yet. A workflow that starts by itself waits for a group admin to approve it, then runs under its own account.</Notice>
         <Notice v-if="newer" tone="info">
           It runs version {{ newer.pinned }} of its tools when it starts by itself. Version {{ newer.latest }} is newer.
-          <Button v-if="outerEditable" variant="outline" size="sm" class="ml-2 h-7" @click="studio.useNewest">Use version {{ newer.latest }}</Button>
+          <Button v-if="outerEditable" variant="outline" size="sm" class="ml-2 h-7" @click="switchNewest">Use version {{ newer.latest }}</Button>
         </Notice>
         <Notice v-if="studio.copiedFrom.value" tone="info">A copy of {{ studio.copiedFrom.value }} is open. It is not saved yet and starts nothing until a group admin approves it. The approval and the runs of {{ studio.copiedFrom.value }} stay with it.</Notice>
 
@@ -1100,7 +1132,7 @@ const runTarget = computed(() => {
       :has-code="Boolean(codePlace)"
       @code="openCode"
       @update:open="(open: boolean) => { if (!open) configuring = null }"
-      @apply="studio.apply"
+      @apply="applyNode"
       @ask="askStageInput"
       @remove="studio.removeNode"
     />

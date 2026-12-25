@@ -153,7 +153,7 @@ async function loadHead() {
   const seq = ++headSeq
   headError.value = null
   headBusy.value = false
-  if (!props.objectKey || remote.value) return
+  if (!props.objectKey) return
   // A folder may have a marker object that carries metadata, such as a folder row of a list import.
   if (props.folder) {
     const marker = props.objectKey.endsWith('/') ? props.objectKey : `${props.objectKey}/`
@@ -312,8 +312,8 @@ watch(
 // A deep link opens the dialog before the browser holds an S3 session, so the
 // first head lookup fails; the session's arrival repeats it.
 watch(
-  () => s3.hasActiveKey.value,
-  (ready) => {
+  () => [s3.hasActiveKey.value, s3.activeContext?.value] as const,
+  ([ready]) => {
     if (ready && props.open && !head.value) void loadHead()
   },
 )

@@ -929,12 +929,14 @@ export function useWorkflowStudio(options: StudioOptions) {
       }
       const client = await nodeClientReady(host.value ?? options.node?.() ?? null, epoch)
       const sendTools = tools && (toolsDirty.value || !workflowId)
+      // The plan on screen comes from the waiting change where there is one, and so does its scope.
+      const loaded = stored?.pending?.spec ?? stored?.spec
       const spec = specFrom(sentPlan, {
         ownWorkflow: workflowId,
         ownVersion: sendTools ? (pinned.value ?? 0) : sentPlan.own.version ?? pinned.value ?? Number(baseVersion.value ?? 0),
         hasOwn: tools,
         pathOf: options.pathOf?.() ?? (() => null),
-        kept: stored ? { metadata: stored.spec.scope.metadata, secrets: stored.spec.scope.secrets } : undefined,
+        kept: loaded ? { metadata: loaded.scope.metadata, secrets: loaded.scope.secrets } : undefined,
       })
       const identity = { name: wanted, description: description.value.trim() }
       if (!tools) {
@@ -989,10 +991,19 @@ export function useWorkflowStudio(options: StudioOptions) {
     if (!workflowId || !latest) return
     const epoch = sessionEpoch.value
     const id = ++loadGeneration
+    const beforeText = text.value
+    const beforeFiles = JSON.stringify(files.value)
     try {
       const tools = await readTools(workflowId, latest, epoch, positions.value, plan.value)
-      if (id !== loadGeneration || epoch !== sessionEpoch.value) return
-      const outer = plan.value
+      if (id !== loadGeneration || epoch !== sessionEpoch.value || text.value !== beforeText || JSON.stringify(files.value) !== beforeFiles) return
+      // Inputs renamed in the discarded tools get their saved values back, unless those name a step
+      // that has another name by now.
+      const saved = (JSON.parse(savedPlan.value) as Plan).own
+      const steps = new Set(plan.value.stages.map((stage) => stage.name))
+      const known = [...saved.values_json.matchAll(/\{\{\s*stages\.([\w-]+)\./g)].every(([, name]) => steps.has(name!))
+      const outer = toolsDirty.value && known
+        ? { ...plan.value, own: { ...plan.value.own, values_json: saved.values_json, inputs_json: saved.inputs_json } }
+        : plan.value
       tools.apply()
       baseVersion.value = tools.version
       savedPlan.value = JSON.stringify(outer)

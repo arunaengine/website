@@ -84,6 +84,7 @@ vi.mock('./useRealmNodes', () => ({
   useRealmNodes: () => ({
     isLocalNode: (id: string) => id === 'n-local',
     displayName: (id: string) => id,
+    isTarget: () => true,
     localNodeId: ref('n-local'),
   }),
 }))
@@ -226,6 +227,40 @@ describe('deleted bucket', () => {
     expect(searchBuckets).toHaveBeenCalledWith('gone', { limit: 50, groupId: 'g-a' })
     expect(manager.bucketMissing.value).toBe(true)
     expect(router.currentRoute.value.query).toEqual({ group: 'g-a' })
+    await flush()
+  })
+
+  it('reloads the all-nodes bucket list after deleting a bucket from the start page', async () => {
+    const answer = searchBuckets.getMockImplementation()!
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes: [
+        { path: '/buckets', name: 'buckets', component: View },
+        { path: '/buckets/:bucketId', name: 'bucket', component: View },
+      ],
+    })
+    await router.push({ name: 'buckets', query: { group: 'g-a' } })
+    let manager!: ReturnType<typeof useDataManager>
+    const host = defineComponent({
+      setup: () => {
+        manager = useDataManager()
+        return () => null
+      },
+    })
+    const { app } = await mountApp(host, { router })
+    for (let round = 0; round < 8; round++) await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(manager.allBuckets.hits.value.map((hit) => hit.bucket)).toContain('laptop')
+
+    searchBuckets.mockImplementation(async () => ({ hits: [], nodes_queried: 2, nodes_failed: 0, failed_nodes: [] }))
+    await manager.onDeleteCompleted({
+      request: { kind: 'bucket', bucket: 'laptop', nodeId: 'n-2' },
+      option: { id: 'delete-bucket', label: 'Delete bucket', description: '', tier: 'typed-name', call: { operation: 'delete-bucket' }, irreversible: true, disabledReason: null },
+      committed: ['laptop'],
+    })
+
+    expect(manager.allBuckets.hits.value).toEqual([])
+    searchBuckets.mockImplementation(answer)
+    app.unmount()
     await flush()
   })
 })

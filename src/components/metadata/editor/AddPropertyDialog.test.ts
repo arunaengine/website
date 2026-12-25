@@ -202,7 +202,7 @@ describe('AddPropertyDialog', () => {
     })
     const text = content(mounted.root)
 
-    expect(text).toContain('Optional in Process Run Crate')
+    expect(text).toContain('From Process Run Crate')
     expect(text).toContain('When the run started.')
     // The profile's own suggestion is listed above the vocabulary's.
     expect(text.indexOf('Start time')).toBeLessThan(text.indexOf('License'))
@@ -232,9 +232,9 @@ describe('AddPropertyDialog', () => {
     await typeValue(search(mounted.root), 'time')
     const text = content(mounted.root)
 
-    expect(text).toContain('Optional in Process Run Crate')
+    expect(text).toContain('From Process Run Crate')
     expect(content(row(mounted.root, 'Start time'))).toContain('Profile')
-    expect(text.indexOf('Optional in Process Run Crate')).toBeLessThan(text.indexOf('Temporal coverage'))
+    expect(text.indexOf('From Process Run Crate')).toBeLessThan(text.indexOf('Temporal coverage'))
     mounted.app.unmount()
   })
 

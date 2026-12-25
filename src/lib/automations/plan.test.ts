@@ -61,6 +61,23 @@ describe('the plan of a stored workflow', () => {
     expect(spec.scope!.metadata).toEqual(['/meta/**'])
   })
 
+  it('keeps secrets, inputs_json and placement_site on the run step of its own tools', () => {
+    const specIn = stored()
+    const first = specIn.stages[0]!
+    if (first.kind === 'run') {
+      first.secrets = { TOKEN: { scope: 'group', name: 'api-token', field: 'value' } }
+      first.inputs_json = '{"reads":"/data/a.fq"}'
+      first.placement_site = 'hpc-west'
+    }
+    const { plan } = planFrom(specIn, WORKFLOW)
+    const specOut = specFrom(plan, { ownWorkflow: WORKFLOW, ownVersion: 3, hasOwn: true, pathOf, kept: { metadata: ['/meta/**'], secrets: ['group:api-token'] } })
+    expect(specOut.stages![0]).toMatchObject({
+      secrets: { TOKEN: { scope: 'group', name: 'api-token', field: 'value' } },
+      inputs_json: '{"reads":"/data/a.fq"}',
+      placement_site: 'hpc-west',
+    })
+  })
+
   it('keeps a run step of another workflow as a step of its own', () => {
     const { plan, pinned } = planFrom(stored(), OTHER)
     expect(pinned).toBeNull()
@@ -169,7 +186,9 @@ describe('a condition tested now', () => {
 
 it('copies a plan with its triggers and no pinned version', () => {
   const { plan } = planFrom(stored(), WORKFLOW)
+  plan.own.secrets = { TOKEN: { scope: 'group', name: 'token' } } as never
   const copy = copyPlan(plan)
+  expect(copy.own.secrets).toBeUndefined()
   expect(copy.triggers).toEqual(plan.triggers)
   expect(copy.triggers).not.toBe(plan.triggers)
   expect(copy.conditions).toEqual(plan.conditions)

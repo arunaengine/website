@@ -30,6 +30,8 @@ export interface UploadTarget {
   key?: string
   // Marks the enqueued item as overwriting an existing object.
   overwrite?: boolean
+  /** The files wait for `start`, so that many targets are queued at once. */
+  hold?: boolean
 }
 
 const s3 = useS3()
@@ -89,6 +91,10 @@ function enqueue(list: File[], target: UploadTarget): void {
     files.set(item.id, file)
     items.value.push(item)
   }
+  if (!target.hold) start()
+}
+
+function start(): void {
   touch()
   pump()
 }
@@ -319,5 +325,5 @@ if (typeof window !== 'undefined') {
 }
 
 export function useUploadQueue() {
-  return { items, hasActiveUploads, lastCompleted, enqueue, cancel, retry, dismiss, clearFinished }
+  return { items, hasActiveUploads, lastCompleted, enqueue, start, cancel, retry, dismiss, clearFinished }
 }

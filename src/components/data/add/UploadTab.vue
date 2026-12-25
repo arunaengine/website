@@ -24,6 +24,7 @@ const { writesDisabled } = useConnectivity()
 const dragActive = ref(false)
 const fileInput = ref<HTMLInputElement | null>(null)
 const folderInput = ref<HTMLInputElement | null>(null)
+const readNote = ref<string | null>(null)
 
 const pickers = pickersSupported()
 const folderInputSupported =
@@ -35,24 +36,45 @@ function add(files: File[]) {
 
 function onBrowse(event: Event) {
   const input = event.target as HTMLInputElement
+  readNote.value = null
   add(Array.from(input.files ?? []))
   input.value = ''
 }
 
+function isAbort(err: unknown): boolean {
+  return typeof err === 'object' && err !== null && (err as { name?: unknown }).name === 'AbortError'
+}
+
+function skippedNote(skipped: string[]): string | null {
+  if (!skipped.length) return null
+  const shown = skipped.slice(0, 3).join(', ')
+  const more = skipped.length > 3 ? ` and ${skipped.length - 3} more` : ''
+  return `Could not be read: ${shown}${more}.`
+}
+
+function collect(run: (skipped: string[]) => Promise<File[]>) {
+  readNote.value = null
+  const skipped: string[] = []
+  emit('collecting', run(skipped).then(
+    (files) => { add(files); readNote.value = skippedNote(skipped) },
+    (err) => { if (!isAbort(err)) readNote.value = 'Could not read the chosen files.' },
+  ))
+}
+
 function pick(kind: 'files' | 'folder') {
   if (writesDisabled.value) return
-  // A cancelled picker is not a failure.
-  emit('collecting', (kind === 'files' ? pickFiles() : pickFolder()).then(add, () => undefined))
+  collect((skipped) => (kind === 'files' ? pickFiles(skipped) : pickFolder(skipped)))
 }
 
 function onDrop(event: DragEvent) {
   dragActive.value = false
   if (writesDisabled.value) return
-  emit('collecting', collectDropFiles(event.dataTransfer).then(add))
+  collect((skipped) => collectDropFiles(event.dataTransfer, skipped))
 }
 </script>
 
 <template>
+  <div class="space-y-2">
   <div
     class="flex min-h-36 flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed px-6 py-5 text-center transition-colors sm:flex-row sm:gap-4"
     :class="dragActive ? 'border-chosen-edge bg-chosen' : 'border-guide-edge bg-guide'"
@@ -113,5 +135,7 @@ function onDrop(event: DragEvent) {
     >
       Choose folder
     </button>
+  </div>
+  <p v-if="readNote" role="status" class="text-xs text-status-warn">{{ readNote }}</p>
   </div>
 </template>

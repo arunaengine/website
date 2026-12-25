@@ -11,7 +11,7 @@ vi.mock('./useAruna', () => ({ useAruna: () => api }))
 vi.mock('./useStaging', () => ({ useStaging: () => ({}), stagingErrorMessage: (err: unknown) => String(err) }))
 const queue = await vi.hoisted(async () => {
   const { ref } = await import('vue')
-  return { items: ref<Array<Record<string, unknown> & { id: number; state: string }>>([]), enqueue: vi.fn(), retry: vi.fn() }
+  return { items: ref<Array<Record<string, unknown> & { id: number; state: string }>>([]), enqueue: vi.fn(), start: vi.fn(), retry: vi.fn() }
 })
 const enqueue = queue.enqueue
 vi.mock('./useUploadQueue', () => ({ useUploadQueue: () => queue }))
@@ -66,6 +66,17 @@ beforeEach(() => {
   queue.items.value = []
   queue.enqueue.mockReset().mockImplementation((_, target) => void queue.items.value.push({ ...target, id: queue.items.value.length + 1, state: 'queued', progress: 0 }))
   queue.retry.mockReset()
+  queue.start.mockReset()
+})
+
+it('starts the queue once for all files of a submit', async () => {
+  const { basket, scope } = mountBasket()
+  basket.addUploads(['a', 'b', 'c'].map((name) => new File(['x'], `${name}.fastq`)))
+  await basket.submit()
+  expect(queue.enqueue).toHaveBeenCalledTimes(3)
+  expect(queue.start).toHaveBeenCalledTimes(1)
+  expect(basket.rows.value.map((row) => row.uploadId)).toEqual([1, 2, 3])
+  scope.stop()
 })
 
 describe('retrying an upload row', () => {
@@ -414,6 +425,36 @@ describe('another bucket', () => {
     await basket.retryRow(basket.rows.value[0]!.id)
     expect(queue.enqueue).toHaveBeenCalledTimes(2)
     expect(queue.enqueue).toHaveBeenLastCalledWith([expect.any(File)], expect.objectContaining({ bucket: 'reads', nodeId: 'node-b' }))
+    scope.stop()
+  })
+})
+
+describe('large folders', () => {
+  it('matches upload progress in linear time and lets a removed file be added again', async () => {
+    const { basket, scope } = mountBasket()
+    const count = 2000
+    const files = Array.from({ length: count }, (_, index) => new File(['x'], `reads-${index}.fastq`))
+    expect(basket.addUploads(files)).toBe(count)
+    const removed = basket.rows.value[0]!
+    basket.removeRow(removed.id)
+    expect(basket.addUploads([files[0]!])).toBe(1)
+
+    await basket.submit()
+    let idReads = 0
+    queue.items.value = queue.items.value.map((item) => {
+      const value = item.id
+      return Object.defineProperty({ ...item, progress: 50 }, 'id', {
+        enumerable: true,
+        get: () => {
+          idReads++
+          return value
+        },
+      })
+    })
+    await nextTick()
+
+    expect(idReads).toBeLessThan(count * 10)
+    expect(basket.rows.value.every((row) => row.progress === 50)).toBe(true)
     scope.stop()
   })
 })

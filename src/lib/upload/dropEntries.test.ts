@@ -58,6 +58,20 @@ describe('dropped entries', () => {
     expect(paths(await collectDropFiles(drop([tree])))).toEqual(['reef/ok.txt'])
   })
 
+  it('names unreadable files and folders when asked', async () => {
+    const locked = {
+      isFile: false,
+      isDirectory: true,
+      name: 'locked',
+      createReader: () => ({ readEntries: (_ok: unknown, fail: () => void) => fail() }),
+    } as unknown as FileSystemEntry
+    const tree = folderEntry('reef', [[fileEntry('broken.txt', false), locked, fileEntry('ok.txt')]])
+    const skipped: string[] = []
+
+    expect(paths(await collectDropFiles(drop([tree]), skipped))).toEqual(['reef/ok.txt'])
+    expect(skipped).toEqual(['reef/broken.txt', 'reef/locked'])
+  })
+
   it('falls back to the plain file list without the entries API', async () => {
     const dropped = new File(['x'], 'loose.txt')
 
