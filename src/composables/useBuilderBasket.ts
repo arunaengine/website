@@ -7,7 +7,7 @@ import { stagingErrorMessage, useStaging } from './useStaging'
 import { useUploadQueue } from './useUploadQueue'
 import { useAruna } from './useAruna'
 import { portalConfig } from '@/lib/config'
-import { ApiError, MAX_NAMED_ERRORS, type StagingBatchRequest, type StagingBatchResponse, type StagingJob, type StagingJobPhase, type StagingStrategy } from '@/lib/api'
+import { ApiError, MAX_NAMED_ERRORS, type StagingBatchRequest, type StagingBatchResponse, type StagingJob, type StagingJobPhase, type StagingJobState, type StagingStrategy } from '@/lib/api'
 
 export type BasketSourceKind = 'internal' | 'connector' | 'upload'
 export type BasketRowState = 'ready' | 'blocked' | 'submitting' | 'done' | 'error'
@@ -366,6 +366,14 @@ export function useBuilderBasket(ctx: {
     }
   }
 
+  const TERMINAL_STATES = new Set<StagingJobState>(['done', 'failed', 'cancelled', 'not_run', 'indeterminate'])
+  function endError(state: StagingJobState): string {
+    if (state === 'cancelled') return 'Import was canceled.'
+    if (state === 'not_run') return 'Import was not run.'
+    if (state === 'indeterminate') return 'Import outcome is unknown. Check the bucket before a retry.'
+    return 'Staging failed.'
+  }
+
   function finishJob(batch: BuilderRow[], job: StagingJob) {
     applyJobProgress(batch, job)
     for (const row of batch) {
@@ -373,9 +381,9 @@ export function useBuilderBasket(ctx: {
       const failure = job.errors.find((entry) =>
         row.isPrefix ? sourceMatchesPrefix(entry.source_path, source) : entry.source_path === source,
       )
-      if (job.state === 'failed' || failure) {
+      if (job.state !== 'done' || failure) {
         row.state = 'error'
-        row.error = failure?.error ?? job.error ?? 'Staging failed.'
+        row.error = failure?.error ?? job.error ?? endError(job.state)
       } else if (job.errors.length >= MAX_NAMED_ERRORS) {
         row.state = 'error'
         row.error = UNNAMED_OUTCOME
@@ -469,7 +477,7 @@ export function useBuilderBasket(ctx: {
           continue
         }
         applyJobProgress(batch, job)
-        if (job.state === 'done' || job.state === 'failed') {
+        if (TERMINAL_STATES.has(job.state)) {
           finishJob(batch, job)
           return
         }

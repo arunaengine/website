@@ -359,6 +359,27 @@ describe('the end of a connector import', () => {
     expect(basket.rows.value[0]!.state).toBe('done')
     scope.stop()
   })
+
+  it.each([
+    ['cancelled', 'canceled'],
+    ['not_run', 'not run'],
+    ['indeterminate', 'unknown'],
+  ])('settles as an error when the node reports %s', async (state, words) => {
+    const { basket, scope } = mountBasket()
+    try {
+      basket.addStaging('connector', [seed('runs/a.csv')])
+      api.getStagingJob.mockResolvedValueOnce(job(state))
+      const settled = vi.fn()
+      const submitted = basket.submit().then(settled)
+      await vi.advanceTimersByTimeAsync(0)
+      expect(settled).toHaveBeenCalledTimes(1)
+      await submitted
+      expect(basket.rows.value[0]).toMatchObject({ state: 'error', error: expect.stringContaining(words) })
+      expect(basket.summary.value.submitting).toBe(0)
+    } finally {
+      scope.stop()
+    }
+  })
 })
 
 describe('another bucket', () => {

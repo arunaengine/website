@@ -43,7 +43,8 @@ function clearPoll() {
   pollTimer = undefined
 }
 
-const active = (job: StagingJob) => job.state === 'queued' || job.state === 'running'
+const active = (job: StagingJob) =>
+  job.state === 'queued' || job.state === 'awaiting_key' || job.state === 'running' || job.state === 'cancelling'
 
 function schedulePoll() {
   clearPoll()

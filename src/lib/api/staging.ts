@@ -65,7 +65,16 @@ export interface StageBlobResponse {
 // Durable staging jobs. POST accepts StagingBatchRequest and recursively walks
 // prefixes; list/detail expose truthful item/byte progress and per-item errors.
 // ---------------------------------------------------------------------------
-export type StagingJobState = 'queued' | 'running' | 'done' | 'failed'
+export type StagingJobState =
+  | 'queued'
+  | 'awaiting_key'
+  | 'running'
+  | 'cancelling'
+  | 'indeterminate'
+  | 'done'
+  | 'failed'
+  | 'cancelled'
+  | 'not_run'
 export type StagingJobPhase =
   | 'queued'
   | 'discovering'
