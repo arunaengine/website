@@ -96,6 +96,22 @@ describe('version listing in parts', () => {
     expect(second.versions.map((entry) => entry.versionId)).toEqual(['v1000'])
   })
 
+  it('stops once the node moves past the asked key onto other keys', async () => {
+    send.mockReset()
+    send
+      .mockResolvedValueOnce({
+        Versions: [row('v1'), { Key: 'raw/a.txt.bak', VersionId: 'b1', IsLatest: true }],
+        IsTruncated: true,
+        NextKeyMarker: 'raw/a.txt.bak',
+        NextVersionIdMarker: 'b1',
+      })
+      .mockResolvedValueOnce({ Versions: [], IsTruncated: false })
+    const result = await listObjectVersions('reef', 'raw/a.txt', null)
+    expect(send).toHaveBeenCalledTimes(1)
+    expect(result).toMatchObject({ truncated: false, next: null })
+    expect(result.versions.map((entry) => entry.versionId)).toEqual(['v1'])
+  })
+
   it('says more exist when the node is truncated but names no marker, never that it is complete', async () => {
     send.mockReset()
     send.mockResolvedValueOnce({ DeleteMarkers: [{ Key: 'raw/gone.txt', VersionId: 'm1', IsLatest: true }], IsTruncated: true })

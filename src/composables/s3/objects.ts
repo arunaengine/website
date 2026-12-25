@@ -680,6 +680,7 @@ export async function listObjectVersions(
     )
     versions.push(...keyVersions(page, key))
     const { truncated, next } = continuation(page)
+    if (next?.keyMarker && next.keyMarker !== key) return { versions: sortVersions(versions), truncated: false, next: null }
     if (!next || versions.length >= VERSION_LIMIT) return { versions: sortVersions(versions), truncated, next }
     keyMarker = next.keyMarker
     versionMarker = next.versionMarker
