@@ -19,6 +19,7 @@ import { requestApproval, setGuests, type AppletAccess, type GuestPolicy } from 
 import { ACCESS_ORDER, ACCESS_WORDS, guestWords } from '@/lib/applets/access'
 import { askRequest } from '@/lib/applets/asking'
 import { mayGuests, mayRequest } from '@/lib/applets/rights'
+import { formatDate } from '@/lib/utils'
 import { Users } from '@lucide/vue'
 import GuestsDialog from './GuestsDialog.vue'
 import { useWorkspace } from './workspace'
@@ -39,7 +40,8 @@ const takes = computed(() => {
 const guestsSet = computed(() => mayGuests(access.value, record.settings.value))
 // Turning guests off needs a group admin; the node takes it also where it no longer allows guests.
 const guestsOff = computed(() => access.value.write === true && access.value.admin === true && applet.value.guests !== null)
-const guestLines = computed(() => guestWords(applet.value.guests))
+const guestLines = computed(() => guestWords(applet.value.guests, applet.value.guest_deletion_at))
+const deletedFrom = computed(() => formatDate(applet.value.guest_deletion_at ?? ''))
 
 const choosing = ref(false)
 const choice = ref<AppletAccess>('private')
@@ -102,6 +104,7 @@ async function confirmOff() {
               <div v-if="!applet.guests" class="text-xs text-muted-foreground">
                 {{ hosting && !hosting.guests ? 'This node takes no guest submissions.' : 'Off. Visitors sign in to send forms and files.' }}
                 <template v-if="access.admin !== true && (!hosting || hosting.guests)"> A group admin sets this.</template>
+                <template v-if="deletedFrom"> Files that guests sent before are deleted, from {{ deletedFrom }} on.</template>
               </div>
             </div>
             <Button v-if="applet.guests && guestsSet && alive" variant="outline" size="sm" @click="editing = true">Change caps</Button>

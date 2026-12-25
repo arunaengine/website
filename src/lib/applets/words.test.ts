@@ -40,6 +40,9 @@ describe('applet words', () => {
     expect(limitWords({}).every(([, text]) => text === 'no cap')).toBe(true)
     expect(requestText(sampleApplet({ pending: { version: 4, access: 'public', grants, origins: [], requested_by: 'u1', requested_at: '' } }))).toBe('Version 4, update of version 1, 6 grants')
     expect(guestWords(null)[0]![1]).toBe('Off. Visitors sign in to send forms and files')
+    const guests = { in_frames: false, cpu_cores: 1, ram_bytes: 1, walltime_ms: 1, file_bytes: 1024 ** 3, hourly: 1, daily: 1, expiry_days: 30 }
+    expect(guestWords(guests)[1]).toEqual(['Files', `Up to 1${NB}GiB each, kept 30${NB}days`])
+    expect(guestWords(guests, '2027-01-24T12:00:00Z')[1]).toEqual(['Files', `Up to 1${NB}GiB each, deleted 30${NB}days after the upload, from 24 Jan 2027 on`])
   })
 
   it('gives plain words for each refusal, never the node text', () => {

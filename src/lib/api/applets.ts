@@ -112,6 +112,8 @@ export interface Applet {
   grants: AppletGrants
   embedding: AppletEmbedding
   guests: GuestPolicy | null
+  /** From when on files of guests are deleted, also after guests were turned off; only the host node knows it. */
+  guest_deletion_at?: string | null
   domains: CustomDomain[]
   pending: PendingApproval | null
   account: string | null

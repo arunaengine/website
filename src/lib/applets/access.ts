@@ -1,7 +1,7 @@
 // Who may open an applet and use its forms, where it is served, which other sites may frame it and
 // what guests may do, in plain words. The node knows three access kinds (record.rs) and guests.
 import type { Applet, AppletAccess, CustomDomain, GuestPolicy } from '@/lib/api/applets'
-import { formatBytes, formatNumber } from '@/lib/utils'
+import { formatBytes, formatDate, formatNumber } from '@/lib/utils'
 import { runWords, uses } from './grants'
 
 const NB = ' '
@@ -72,14 +72,16 @@ export function embeddingText(applet: Pick<Applet, 'embedding'>): string {
   return `These sites may show it in a frame: ${origins.join(', ')}.`
 }
 
-/** Guest submissions as labeled sentences; null means guests are off. */
-export function guestWords(guests: GuestPolicy | null): Array<[string, string]> {
+/** Guest submissions as labeled sentences; null means guests are off. `deletedFrom` is when the node starts to delete their files. */
+export function guestWords(guests: GuestPolicy | null, deletedFrom?: string | null): Array<[string, string]> {
   if (!guests) return [['Guests', 'Off. Visitors sign in to send forms and files']]
   const often = `Up to ${uses(guests.hourly)} an hour and ${formatNumber(guests.daily)} a day`
   const days = `${formatNumber(guests.expiry_days)}${NB}${guests.expiry_days === 1 ? 'day' : 'days'}`
+  const from = deletedFrom ? formatDate(deletedFrom) : ''
+  const kept = from ? `deleted ${days} after the upload, from ${from} on` : `kept ${days}`
   return [
     ['Each guest', often],
-    ['Files', `Up to ${formatBytes(guests.file_bytes)} each, kept ${days}`],
+    ['Files', `Up to ${formatBytes(guests.file_bytes)} each, ${kept}`],
     ['Each run', capital(runWords(guests.cpu_cores, guests.ram_bytes, guests.walltime_ms))],
     ['In frames on other sites', guests.in_frames ? 'Guests may submit' : 'Guests may not submit'],
   ]
