@@ -359,8 +359,17 @@ export function readAction(value: unknown): ActionRecord {
 }
 
 export async function listFolders(client: DeviceClient): Promise<SyncedFolder[]> {
-  const answer = await request<unknown>('/device/folders', client)
-  return list(record(answer).folders).map(readFolder)
+  const found: SyncedFolder[] = []
+  const seen = new Set<string>()
+  let cursor: string | undefined
+  for (;;) {
+    const answer = record(await request<unknown>('/device/folders', client, { query: { cursor } }))
+    found.push(...list(answer.folders).map(readFolder))
+    const next = text(answer.next_cursor)
+    if (!next || seen.has(next)) return found
+    seen.add(next)
+    cursor = next
+  }
 }
 
 export async function getFolder(folderId: string, client: DeviceClient): Promise<SyncedFolder> {

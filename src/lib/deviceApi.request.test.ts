@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { applyEntryAction, applyFolderAction, getLocalRunCrate, listEntries, type DeviceClient } from './deviceApi'
+import { applyEntryAction, applyFolderAction, getLocalRunCrate, listEntries, listFolders, type DeviceClient } from './deviceApi'
 
 // The device's own listener, never the realm's.
 const client: DeviceClient = { baseUrl: 'http://127.0.0.1:9000/api/v1', token: 'owner-token' }
@@ -101,5 +101,35 @@ describe('local run record', () => {
       method: 'GET',
       authorization: 'Bearer owner-token',
     })
+  })
+})
+
+describe('folder listing', () => {
+  it('follows next_cursor until every linked folder is read', async () => {
+    const pages = [
+      { folders: [{ folder_id: 'f1', root: '/home/me/a' }], next_cursor: 'c2' },
+      { folders: [{ folder_id: 'f2', root: '/home/me/b' }], next_cursor: null },
+    ]
+    vi.stubGlobal('fetch', async (input: URL | string, init: RequestInit = {}) => {
+      const headers = new Headers(init.headers)
+      calls.push({
+        url: String(input),
+        method: (init.method ?? 'GET').toUpperCase(),
+        body: typeof init.body === 'string' ? JSON.parse(init.body) : null,
+        authorization: headers.get('Authorization'),
+      })
+      return new Response(JSON.stringify(pages.shift() ?? { folders: [] }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      })
+    })
+
+    const folders = await listFolders(client)
+
+    expect(folders.map((folder) => folder.folder_id)).toEqual(['f1', 'f2'])
+    expect(calls.map((call) => call.url)).toEqual([
+      'http://127.0.0.1:9000/api/v1/device/folders',
+      'http://127.0.0.1:9000/api/v1/device/folders?cursor=c2',
+    ])
   })
 })
