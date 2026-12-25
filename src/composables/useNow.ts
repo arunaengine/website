@@ -4,11 +4,15 @@ import { onMounted, onUnmounted, ref, type Ref } from 'vue'
 
 const now = ref(Date.now())
 let readers = 0
+let tickMs = 0
 let timer: ReturnType<typeof setInterval> | null = null
 
 function start(intervalMs: number) {
   readers += 1
-  if (timer !== null) return
+  // A reader that needs a finer clock speeds it up for all, until the last one leaves.
+  if (timer !== null && intervalMs >= tickMs) return
+  if (timer !== null) clearInterval(timer)
+  tickMs = intervalMs
   timer = setInterval(() => {
     now.value = Date.now()
   }, intervalMs)
