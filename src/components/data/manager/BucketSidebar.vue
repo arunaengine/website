@@ -303,6 +303,14 @@ watch([selectedGroupId, bucketNameFilter, bucketNodeChoice, kindFilter, nodeFilt
   pageRun++
   page.value = 1
 })
+watch([() => allRows.value.length, () => all.loading.value], ([count, busy]) => {
+  if (busy) return
+  const last = Math.max(1, Math.ceil(count / BUCKETS_PER_PAGE))
+  if (page.value > last) {
+    pageRun++
+    page.value = last
+  }
+})
 const pageSlice = computed(() => allRows.value.slice((page.value - 1) * BUCKETS_PER_PAGE, page.value * BUCKETS_PER_PAGE))
 const pageRows = computed(() => pageSlice.value.filter((row) => readsInPlace(row.bucket, row.hit?.node_id ?? row.nodeId)))
 const pageFilled = () => allRows.value.length > page.value * BUCKETS_PER_PAGE

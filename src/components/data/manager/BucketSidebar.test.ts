@@ -920,6 +920,34 @@ describe('Bucket sidebar node choice', () => {
     allBuckets.hits.value = []
   })
 
+  it('falls back to the last filled page when a reload drops later pages', async () => {
+    const listed = (count: number, from = 0) =>
+      Array.from({ length: count }, (_, index) => ({ bucket: `b${String(from + index).padStart(2, '0')}`, node_id: 'home', group_id: 'g1' }))
+    const shown = (root: Parameters<typeof content>[0]) =>
+      nodes(root).filter((node) => String(node.props['aria-label']).startsWith('Open b')).map((node) => content(node))
+    allBuckets.hits.value = listed(25)
+    allBuckets.more.value = true
+    loadMore.mockImplementationOnce(async () => {
+      allBuckets.hits.value = [...allBuckets.hits.value, ...listed(5, 25)]
+      allBuckets.more.value = false
+    })
+    const { root } = await mountApp(BucketSidebar, { props: { manager: manager(), wide: true } })
+    await flush()
+    await click(pager(root, 'Next page'))
+    await flush()
+    expect(shown(root)).toEqual(['b25', 'b26', 'b27', 'b28', 'b29'])
+
+    allBuckets.hits.value = listed(25)
+    allBuckets.more.value = true
+    await flush()
+    expect(shown(root)).toHaveLength(25)
+    expect(shown(root)[0]).toBe('b00')
+    expect(content(root)).toContain('1-25 of at least 25')
+    expect(content(root)).not.toContain('No buckets yet')
+    allBuckets.hits.value = []
+    allBuckets.more.value = false
+  })
+
   it('lists one node after picking it', async () => {
     const state = withBucket()
     state.requiredNodeId.value = 'node-2'
