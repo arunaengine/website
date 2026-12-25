@@ -196,12 +196,11 @@ export function groupSwitchRoute(state: {
   previous: string
   next: string
   bucket: string
-  remoteNodeId: string | null
   queryGroup: string
   notebooks: boolean
 }): { name: string; query: LocationQueryRaw } | null {
-  const { previous, next, bucket, remoteNodeId, queryGroup } = state
-  if (!previous || !next || previous === next || !bucket || remoteNodeId || queryGroup === next) return null
+  const { previous, next, bucket, queryGroup } = state
+  if (!previous || !next || previous === next || !bucket || queryGroup === next) return null
   return { name: 'buckets', query: { group: next, ...(state.notebooks ? { notebooks: '1' } : {}) } }
 }
 
@@ -1073,7 +1072,6 @@ export function useDataManager() {
       previous,
       next,
       bucket: bucket.value,
-      remoteNodeId: remoteNodeId.value,
       queryGroup: routeString(route.query.group),
       notebooks: route.name === 'notebooks' || route.query.notebooks === '1',
     })

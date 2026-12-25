@@ -186,4 +186,23 @@ describe('bucket address with another group', () => {
     app.unmount()
     await flush()
   })
+
+  it('leaves a remote bucket for the picker when the user switches group', async () => {
+    const original = s3.listObjects.getMockImplementation()!
+    s3.listObjects.mockImplementation(async () => {
+      if (activeContext.value?.groupId === 'g-b') throw Object.assign(new Error('Access Denied'), { status: 403 })
+      return { folders: [], objects: [] }
+    })
+    const { router, manager, app } = await open({ group: 'g-a', node: 'n-2' })
+
+    manager.selectedGroupId.value = 'g-b'
+    for (let round = 0; round < 12; round++) await new Promise((resolve) => setTimeout(resolve, 0))
+
+    expect(router.currentRoute.value.name).toBe('buckets')
+    expect(router.currentRoute.value.query).toEqual({ group: 'g-b' })
+    expect(manager.selectedGroupId.value).toBe('g-b')
+    s3.listObjects.mockImplementation(original)
+    app.unmount()
+    await flush()
+  })
 })

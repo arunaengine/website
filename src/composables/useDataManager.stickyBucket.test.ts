@@ -134,7 +134,6 @@ describe('group switch', () => {
       previous: 'g-1',
       next: 'g-2',
       bucket: 'reef-survey',
-      remoteNodeId: null,
       queryGroup: 'g-1',
       notebooks: false,
       ...overrides,
@@ -150,9 +149,8 @@ describe('group switch', () => {
     expect(state({ queryGroup: 'g-2' })).toBeNull()
   })
 
-  it('keeps the route for a first group, the same group and remote buckets', () => {
+  it('keeps the route for a first group or the same group', () => {
     expect(state({ previous: '' })).toBeNull()
     expect(state({ next: 'g-1' })).toBeNull()
-    expect(state({ remoteNodeId: 'node-far' })).toBeNull()
   })
 })
