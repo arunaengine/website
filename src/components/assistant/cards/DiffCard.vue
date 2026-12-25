@@ -34,7 +34,7 @@ const cut = computed(() => foldRows(rows.value).length > MOST)
       <DiffLines :before="view.before" :after="view.after" folded :most="MOST" />
       <p v-if="view.truncated" class="border-t border-border-subtle px-3 py-1.5 text-xs text-muted-foreground">Only the start of each text was compared.</p>
     </template>
-    <template v-if="cut" #footer><Button variant="outline" size="sm" @click="frame?.enlarge()">All changes</Button></template>
-    <template #large><div class="@container overflow-hidden rounded-lg border border-border-subtle"><DiffLines :before="view.before" :after="view.after" /></div></template>
+    <template v-if="cut" #footer><Button variant="outline" size="sm" @click="frame?.enlarge()">{{ view.truncated ? 'More changes' : 'All changes' }}</Button></template>
+    <template #large><div class="@container overflow-hidden rounded-lg border border-border-subtle"><DiffLines :before="view.before" :after="view.after" /><p v-if="view.truncated" class="border-t border-border-subtle px-3 py-1.5 text-xs text-muted-foreground">Only the start of each text was compared.</p></div></template>
   </CardFrame>
 </template>
