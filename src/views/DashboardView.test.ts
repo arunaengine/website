@@ -513,8 +513,8 @@ describe('authenticated dashboard scope', () => {
     expect(overview).toBeGreaterThanOrEqual(0)
     expect(text.indexOf('my stats cards')).toBeGreaterThan(overview)
     expect(text.indexOf('Run records Unknown')).toBeGreaterThan(text.indexOf('my stats cards'))
-    // One state signal: an offline node turns the online count into a warning.
-    expect(text.indexOf('Realm 1/2 nodes online 1 offline')).toBeGreaterThan(text.indexOf('Run records Unknown'))
+    // One state signal: an unconfirmed node turns the online count into a warning without claiming it is down.
+    expect(text.indexOf('Realm 1/2 nodes online 1 not confirmed')).toBeGreaterThan(text.indexOf('Run records Unknown'))
     expect(text.indexOf('Groups New group')).toBeGreaterThan(realmCard)
     expect(text).toContain('scope toggle personal')
     expect(text).not.toContain('topology')
