@@ -224,6 +224,10 @@ export function encodeTurn(turn: ChatTurn, cap = MAX_TURN_BYTES): string {
   const resultIds = resultsBySize(current.history)
   const whole = current.messages.map((message) => message.text)
   const callIds = current.messages.flatMap((message) => message.calls.map((call) => call.id))
+  const shorten = () => {
+    const messages = current.messages.map((message) => ({ ...message, text: cutText(message.text, SHOWN_TEXT_LENGTH) }))
+    current = { ...current, messages }
+  }
   const steps: Array<() => void> = [
     ...resultIds.map((id) => () => {
       current = { ...current, history: patchResult(current.history, id, cutResult) }
@@ -234,13 +238,11 @@ export function encodeTurn(turn: ChatTurn, cap = MAX_TURN_BYTES): string {
     ...callIds.map((id) => () => {
       current = { ...current, messages: patchCall(current.messages, id, (call) => ({ ...call, input: undefined })) }
     }),
-    () => {
-      const messages = current.messages.map((message) => ({ ...message, text: cutText(message.text, SHOWN_TEXT_LENGTH) }))
-      current = { ...current, messages }
-    },
+    shorten,
     () => {
       current = { messages: current.messages.map((message, at) => ({ ...message, text: whole[at] })), history: [] }
     },
+    shorten,
     ...current.messages.map((_, index) => () => {
       current = {
         ...current,

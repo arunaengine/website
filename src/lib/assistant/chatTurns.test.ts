@@ -296,6 +296,9 @@ describe('encodeTurn', () => {
     const larger = decodeTurn(encodeTurn({ ...entry, history: step('y'.repeat(240_000), 'z'.repeat(20_000)) }))
     expect(larger?.history).toEqual([])
     expect(larger?.messages.map((message) => message.text.length)).toEqual([50_000, 20_000])
+
+    const tight = decodeTurn(encodeTurn({ ...entry, history: step('y'.repeat(240_000), 'z'.repeat(20_000)) }, 24_000))
+    expect(tight?.messages.map((message) => message.text.length)).toEqual([8_000, 8_000])
   })
 
   it('cuts the history and then the text before giving up', () => {
