@@ -89,6 +89,7 @@ function fakeContext(overrides: { state?: Record<string, unknown> | null; runnin
     notebook: {
       name: computed(() => 'counts'),
       key: ref('notebooks/counts.ipynb'),
+      nodeId: ref(''),
       meta: ref<NotebookAruna | null>({ ...meta }),
       patchMeta: vi.fn(),
       loading: ref(false), generation: ref(1),
@@ -434,6 +435,21 @@ describe('the session bar', () => {
     expect(content(root)).toContain('other bucket or runtime')
   })
 
+  it('attaches to no kernel of another group or node with a bucket of the same name', async () => {
+    jobs.listJobs.mockResolvedValue({ jobs: [runningJob()] })
+    sessionApi.getSessionState.mockResolvedValue(runningSession({ group_id: 'group-2' }))
+    const root = await render()
+    await openOptions(root)
+    await flush()
+    expect(button(root, 'Attach').props.disabled).toBe(true)
+    sessionApi.getSessionState.mockResolvedValue(runningSession({ group_id: 'group-1' }))
+    const other = await render()
+    ;(context.notebook.nodeId as { value: string }).value = 'node-b'
+    await openOptions(other)
+    await flush()
+    expect(button(other, 'Attach').props.disabled).toBe(true)
+  })
+
   it('asks for a choice before starting while a kernel runs', async () => {
     jobs.listJobs.mockResolvedValue({ jobs: [runningJob()] })
     sessionApi.getSessionState.mockResolvedValue(runningSession())
@@ -518,6 +534,7 @@ describe('the session bar', () => {
       used.baseUrl.includes('node-b') ? { jobs: [runningJob()] } : { jobs: [] })
     sessionApi.getSessionState.mockResolvedValue(runningSession({ executor_node_id: 'node-b' }))
     const root = await render()
+    ;(context.notebook.nodeId as { value: string }).value = 'node-b'
     await flush()
 
     expect(content(root)).toContain('1 running')

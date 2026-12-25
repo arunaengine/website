@@ -17,6 +17,9 @@ export interface RunningSession {
   nodeId: string
   runtime: string
   bucket: string
+  groupId: string
+  /** The APIs that listed the job: of the node that holds its bucket and of the one that runs it. */
+  listedOn: string[]
   startedAtMs: number
   state: SessionRunState
 }
@@ -51,28 +54,36 @@ function candidate(job: JobStatusResponse): boolean {
   return job.kind === 'execution' && job.workspace_mode === 'existing' && Boolean(job.workspace_bucket)
 }
 
+/** A listed job and the clients of the nodes that listed it. */
+interface ListedJob {
+  job: JobStatusResponse
+  clients: ApiClientOptions[]
+}
+
 /** The session behind this job, null when it is no session, 'unknown' when
  * nobody answered for it. */
 async function readSession(
-  job: JobStatusResponse,
+  { job, clients }: ListedJob,
   options: RunningSessionsOptions,
   node: string,
   followed = false,
 ): Promise<RunningSession | 'unknown' | null> {
   try {
-    const state = await getSessionState(job.job_id, node ? options.nodeClient(node) : options.client)
+    const state = await getSessionState(job.job_id, node ? options.nodeClient(node) : clients[0]!)
     if (state.state === 'ended') return null
     return {
       jobId: job.job_id,
       nodeId: state.executor_node_id || node,
       runtime: state.runtime,
       bucket: state.workspace_bucket || job.workspace_bucket || '',
+      groupId: state.group_id ?? job.group_id ?? '',
+      listedOn: clients.map((client) => client.baseUrl ?? ''),
       startedAtMs: state.started_at_ms,
       state: state.state,
     }
   } catch (cause) {
     const elsewhere = sessionNotHere(cause)
-    if (elsewhere && !followed && elsewhere !== node) return readSession(job, options, elsewhere, true)
+    if (elsewhere && !followed && elsewhere !== node) return readSession({ job, clients }, options, elsewhere, true)
     // A 404 means this job is no session of this caller, which is an answer.
     return sessionAbsent(cause) ? null : 'unknown'
   }
@@ -93,27 +104,33 @@ async function readClientCandidates(client: ApiClientOptions, limit: number) {
 
 async function candidateJobs(options: RunningSessionsOptions) {
   const limit = options.limit ?? 50
-  const [primary, ...others] = await Promise.all([
-    readClientCandidates(options.client, limit),
-    ...(options.otherClients ?? []).map((other) => readClientCandidates(other, limit).catch(() => null)),
-  ])
-  const seen = new Set<string>()
-  const jobs: JobStatusResponse[] = []
-  for (const answer of [primary, ...others]) {
-    if (!answer) continue
-    for (const job of answer.jobs) {
-      if (!seen.has(job.job_id) && seen.add(job.job_id)) jobs.push(job)
+  const clients = [options.client, ...(options.otherClients ?? [])]
+  const answers = await Promise.allSettled(clients.map((client) => readClientCandidates(client, limit)))
+  const listed = new Map<string, ListedJob>()
+  let truncated = false
+  let failed = 0
+  answers.forEach((answer, index) => {
+    if (answer.status === 'rejected') {
+      failed += 1
+      return
     }
-  }
-  const failed = others.filter((answer) => answer === null).length
-  const truncated = primary.truncated || others.some((answer) => Boolean(answer?.truncated))
-  return { jobs, failed, truncated }
+    truncated ||= answer.value.truncated
+    for (const job of answer.value.jobs) {
+      const known = listed.get(job.job_id)
+      if (known) known.clients.push(clients[index]!)
+      else listed.set(job.job_id, { job, clients: [clients[index]!] })
+    }
+  })
+  // Only when no node answered is there nothing to show but the reason.
+  const [first] = answers
+  if (failed === answers.length && first?.status === 'rejected') throw first.reason
+  return { jobs: [...listed.values()], failed, truncated }
 }
 
 export async function listRunningSessions(options: RunningSessionsOptions): Promise<RunningSessions> {
   const candidates = await candidateJobs(options)
   const asked = candidates.jobs.slice(0, MAX_CANDIDATES)
-  const found = await Promise.all(asked.map((job) => readSession(job, options, executorNode(job))))
+  const found = await Promise.all(asked.map((entry) => readSession(entry, options, executorNode(entry.job) || (entry.job.node_id ?? ''))))
   return {
     sessions: found.filter((entry): entry is RunningSession => entry !== null && entry !== 'unknown'),
     unchecked: found.filter((entry) => entry === 'unknown').length + (candidates.jobs.length - asked.length) + candidates.failed,

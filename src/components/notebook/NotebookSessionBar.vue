@@ -145,9 +145,12 @@ watch([kernelOpen, session.running, notebook.loading, notebook.generation, () =>
   if (open || !live) void loadSessions()
 }, { immediate: true })
 
-/** A session of this notebook's bucket and runtime is the one it wants. */
+/** A session of this notebook's bucket and runtime is the one it wants. Another group or node may
+ * have a bucket of the same name. */
 function matches(entry: RunningSession): boolean {
+  const home = (notebook.nodeId.value ? nodeById(notebook.nodeId.value)?.apiBase : null) ?? apiBaseUrl.value
   return entry.bucket === meta.value?.workspace_bucket && entry.runtime === meta.value?.runtime
+    && (!entry.groupId || entry.groupId === meta.value?.group_id) && entry.listedOn.includes(home)
 }
 // Attaching to another bucket or runtime would run the notebook's inputs
 // somewhere its files panel does not show, so only a match may be picked up.

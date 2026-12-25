@@ -82,7 +82,7 @@ describe('listRunningSessions', () => {
     expect(state.getSessionState).toHaveBeenCalledTimes(1)
     expect(state.getSessionState).toHaveBeenCalledWith('01JOB', nodeClient('node-a'))
     expect(found).toEqual({
-      sessions: [{ jobId: '01JOB', nodeId: 'node-a', runtime: 'python-notebook', bucket: 'lab-data', startedAtMs: 5, state: 'ready' }],
+      sessions: [{ jobId: '01JOB', nodeId: 'node-a', runtime: 'python-notebook', bucket: 'lab-data', groupId: '', listedOn: ['/api/v1'], startedAtMs: 5, state: 'ready' }],
       unchecked: 0,
       truncated: false,
     })
@@ -142,6 +142,19 @@ describe('listRunningSessions', () => {
     expect(found.sessions).toHaveLength(12)
     expect(found.unchecked).toBe(1)
     expect(found.truncated).toBe(true)
+  })
+
+  it('asks the node a listed job names, also when another node does not answer', async () => {
+    const other = nodeClient('node-c')
+    jobs.listJobs.mockImplementation(async (_params: unknown, used: { baseUrl: string }) => {
+      if (used.baseUrl === client.baseUrl) throw new Error('down')
+      return { jobs: [job('01JOB', { family: undefined, node_id: 'node-b', group_id: 'group-1' })] }
+    })
+    state.getSessionState.mockResolvedValue(sessionState({ executor_node_id: 'node-b' }))
+    const found = await listRunningSessions({ ...options, otherClients: [other] })
+    expect(state.getSessionState).toHaveBeenCalledWith('01JOB', nodeClient('node-b'))
+    expect(found.sessions).toEqual([expect.objectContaining({ nodeId: 'node-b', groupId: 'group-1', listedOn: [other.baseUrl] })])
+    expect(found.unchecked).toBe(1)
   })
 
   it('reports the listing failure instead of an empty list', async () => {
