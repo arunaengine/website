@@ -21,7 +21,8 @@ import { useEnrollWatch } from '@/composables/useEnrollWatch'
 
 const route = useRoute()
 const { invite, start, clear } = useEnrollWatch()
-const { status, loaded, refresh } = useDeviceStatus()
+const { status, loaded, identity, refresh } = useDeviceStatus()
+const nodeId = computed(() => identity.value?.nodeId ?? status.value?.nodeId ?? null)
 
 // Enrolling is a first-run step, so the form goes away once the node joined -
 // but only once the shell actually said so.
@@ -52,8 +53,8 @@ function onEnrolled() {
       :docs="{ topic: 'realm-nodes-groups', section: 'Nodes and the realm' }"
     >
       <template #actions>
-        <Button v-if="status?.nodeId" size="sm" variant="outline" as-child>
-          <RouterLink :to="{ name: 'node', params: { nodeId: status.nodeId } }"><Server class="h-4 w-4" /> Node details</RouterLink>
+        <Button v-if="nodeId" size="sm" variant="outline" as-child>
+          <RouterLink :to="{ name: 'node', params: { nodeId } }"><Server class="h-4 w-4" /> Node details</RouterLink>
         </Button>
       </template>
     </PageHeader>

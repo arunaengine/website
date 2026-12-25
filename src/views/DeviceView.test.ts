@@ -2,15 +2,25 @@ import { createSSRApp, defineComponent, h, ref, type Component } from 'vue'
 import { renderToString } from '@vue/server-renderer'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
-const status = ref<{ enrolled: boolean } | null>(null)
+const status = ref<{ enrolled: boolean; nodeId?: string | null } | null>(null)
+const identity = ref<{ nodeId: string; realm: string } | null>(null)
 const loaded = ref(true)
 const panel = (name: string) => ({ default: defineComponent(() => () => h('section', { 'data-panel': name })) })
 
 let DeviceView: Component
 
 beforeAll(async () => {
-  vi.doMock('vue-router', () => ({ useRoute: () => ({ query: {} }) }))
-  vi.doMock('@/components/dashboard/PageHeader.vue', () => panel('header'))
+  vi.doMock('vue-router', () => ({
+    useRoute: () => ({ query: {} }),
+    RouterLink: defineComponent({
+      props: { to: { type: Object, required: true } },
+      setup: (props, { slots }) => () => h('a', { 'data-to': JSON.stringify(props.to) }, slots.default?.()),
+    }),
+  }))
+  vi.doMock('@/components/dashboard/PageHeader.vue', () => ({
+    default: defineComponent((_, { slots }) => () => h('section', { 'data-panel': 'header' }, slots.actions?.())),
+  }))
+  vi.doMock('@/components/ui/Button.vue', () => ({ default: defineComponent((_, { slots }) => () => slots.default?.()) }))
   vi.doMock('@/components/device/EnrollPanel.vue', () => panel('enroll'))
   vi.doMock('@/components/device/NodePanel.vue', () => panel('status'))
   vi.doMock('@/components/desktop/LinkedFolders.vue', () => panel('folders'))
@@ -19,7 +29,7 @@ beforeAll(async () => {
   vi.doMock('@/components/device/LocalPanel.vue', () => panel('storage'))
   vi.doMock('@/components/desktop/LocalBuckets.vue', () => panel('buckets'))
   vi.doMock('@/components/device/WipePanel.vue', () => panel('wipe'))
-  vi.doMock('@/composables/useDeviceStatus', () => ({ useDeviceStatus: () => ({ status, loaded, refresh: vi.fn() }) }))
+  vi.doMock('@/composables/useDeviceStatus', () => ({ useDeviceStatus: () => ({ status, loaded, identity, refresh: vi.fn() }) }))
   vi.doMock('@/composables/useEnrollWatch', () => ({
     useEnrollWatch: () => ({ invite: ref(null), start: vi.fn(), clear: vi.fn() }),
   }))
@@ -28,6 +38,7 @@ beforeAll(async () => {
 
 beforeEach(() => {
   status.value = { enrolled: true }
+  identity.value = null
 })
 
 const render = () => renderToString(createSSRApp(DeviceView))
@@ -60,5 +71,14 @@ describe('the this computer page', () => {
 
     expect(html.indexOf('data-panel="enroll"')).toBeGreaterThan(-1)
     expect(html.indexOf('data-panel="enroll"')).toBeLessThan(html.indexOf('data-panel="status"'))
+  })
+
+  it('links to the node details from the node identity when the shell reports no nodeId', async () => {
+    status.value = { enrolled: true, nodeId: null }
+    identity.value = { nodeId: 'n1', realm: 'r1' }
+    const html = await render()
+
+    expect(html).toContain('Node details')
+    expect(html).toContain(JSON.stringify({ name: 'node', params: { nodeId: 'n1' } }).replace(/"/g, '&quot;'))
   })
 })
