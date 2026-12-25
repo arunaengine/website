@@ -1564,6 +1564,7 @@ export function useDataManager() {
     if (request.kind === 'bucket') {
       if (!committed.length) return
       shortcuts.remove(request.bucket, request.nodeId)
+      forgetBucket(request.bucket)
       const scope = stickyScope.value
       const remembered = scope ? readLastBucket(scope) : null
       if (scope && remembered?.bucket === request.bucket && remembered.nodeId === request.nodeId) {
@@ -1573,6 +1574,7 @@ export function useDataManager() {
         await router.push({ name: 'buckets' })
       }
       await bucketList.refresh()
+      if (bucketNodeChoice.value === null) await allBuckets.reload()
       void loadSyncOverview()
       return
     }
