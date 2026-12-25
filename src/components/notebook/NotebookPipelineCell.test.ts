@@ -33,7 +33,7 @@ async function render(nodeId: string | null = null) {
       setSource: (_id: string, source: string) => { cell.source = source },
     } }) },
     '@/composables/useAruna': { useAruna: () => ({ apiBaseUrl: ref('/api/v1'), authToken: ref('token'), nodeInfo: ref({ node: { peer_id: 'node-1' } }), listBucketObjects }) },
-    '@/composables/useRealmNodes': { useRealmNodes: () => ({ nodeById: (id: string) => (id === 'node-2' ? { apiBase: 'https://node-2.example/api/v1' } : null) }) },
+    '@/composables/useRealmNodes': { useRealmNodes: () => ({ localNodeId: ref('node-1'), nodeById: (id: string) => (id === 'node-2' ? { apiBase: 'https://node-2.example/api/v1' } : null) }) },
     '@/lib/jobs': { submitJob, getJob, submitErrorMessage: (cause: Error) => cause.message },
     '@/lib/notebook/pipeline': Pipeline,
     '@/lib/notebook/document': Document,
@@ -65,6 +65,21 @@ describe('pipeline inputs', () => {
     await pick({ kind: 'file', url: 'arn:aruna:realm:node-2:s3/db/6.0/x.fna@01K8W1B3D5F7H9KMQ1S3V5X7Z1', path: '/work/in/x.fna', name: 'x.fna' })
     expect(inputs()).toEqual([{ bucket: 'db', key: '6.0/x.fna', source_node_id: 'node-2', dest_key: 'x.fna', container_path: '/work/in/x.fna', mode: 'snapshot', version_id: '01K8W1B3D5F7H9KMQ1S3V5X7Z1' }])
     app.unmount()
+  })
+
+  it('names a file of another node than the notebook with its node and version', async () => {
+    const { app, pick, inputs, listBucketObjects } = await render('node-2')
+    listBucketObjects.mockResolvedValue({ objects: [{ key: 'raw/x.csv', version_id: 'v1' }] })
+    const file = { kind: 'file' as const, url: 's3://source/raw/x.csv', path: '/work/in/x.csv', name: 'x.csv' }
+    await pick({ ...file, nodeId: 'node-1' })
+    expect(listBucketObjects).toHaveBeenCalledWith('source', { prefix: 'raw/x.csv', limit: 1 }, 'node-1')
+    expect(inputs()).toEqual([expect.objectContaining({ key: 'raw/x.csv', source_node_id: 'node-1', version_id: 'v1' })])
+    app.unmount()
+    const home = await render('node-2')
+    await home.pick({ ...file, nodeId: 'node-2' })
+    expect(home.inputs()[0].source_node_id).toBeUndefined()
+    expect(home.listBucketObjects).not.toHaveBeenCalled()
+    home.app.unmount()
   })
 
   it('mounts picked files and folders under the directory chosen in the dialog', async () => {
@@ -158,6 +173,7 @@ describe('pipeline runs', () => {
     await poll()
     expect(submitJob).toHaveBeenCalledWith(expect.any(Object), { baseUrl: 'https://node-2.example/api/v1', token: 'token' })
     expect(getJob).toHaveBeenCalledWith('job-2', { baseUrl: 'https://node-2.example/api/v1', token: 'token' })
+    expect(element(root, (node) => 'view' in node.props).props.client).toEqual({ baseUrl: 'https://node-2.example/api/v1', token: 'token' })
     app.unmount()
   })
 })

@@ -84,8 +84,8 @@ const ClientCard = compileClientComponent(new URL('./JobCard.vue', import.meta.u
   '@/lib/utils': Utils,
 })
 
-async function mount(view: JobView): Promise<string> {
-  const { root } = await mountApp(ClientCard, { props: { view } })
+async function mount(view: JobView, client?: { baseUrl: string; token: string }): Promise<string> {
+  const { root } = await mountApp(ClientCard, { props: { view, client } })
   await flush()
   return content(root)
 }
@@ -166,6 +166,10 @@ describe('JobCard', () => {
 
     expect(jobs.getJob).toHaveBeenCalledTimes(1)
     expect(jobs.getJob).toHaveBeenCalledWith(succeeded.jobId, { baseUrl: 'https://node.test', token: 'token' })
+    clearLiveJobs()
+    const other = { baseUrl: 'https://other.test', token: 'token' }
+    await mount({ ...succeeded, state: 'queued' }, other)
+    expect(jobs.getJob).toHaveBeenLastCalledWith(succeeded.jobId, other)
     expect(text).toContain('Completed')
   })
 

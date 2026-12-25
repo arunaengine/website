@@ -14,6 +14,7 @@ import CopyButton from '@/components/ui/CopyButton.vue'
 import NodeLabel from '@/components/ui/NodeLabel.vue'
 import Notice from '@/components/ui/Notice.vue'
 import StatusPill from '@/components/ui/StatusPill.vue'
+import type { ApiClientOptions } from '@/lib/api'
 import type { JobView } from '@/lib/assistant/types'
 import { jobFacts, jobSteps, jobTiming, jobWatched, liveJob, noteJob, outputSummary, type JobStep } from '@/lib/assistant/jobLive'
 import { getJob } from '@/lib/jobs'
@@ -23,7 +24,8 @@ import { formatBytes, formatClock, formatDate, formatDateTime, formatDuration, r
 import { useNow } from '@/composables/useNow'
 import { ListTodo, Workflow } from '@lucide/vue'
 
-const props = defineProps<{ view: JobView }>()
+/** `client` is the node that holds the job; the connected node without one. */
+const props = defineProps<{ view: JobView; client?: ApiClientOptions }>()
 
 const OUTPUT_CAP = 3
 const TERMINAL = new Set(['succeeded', 'failed', 'cancelled'])
@@ -73,7 +75,7 @@ async function readJob() {
   const jobId = props.view.jobId
   if (!jobId || liveJob(jobId) || TERMINAL.has(props.view.state)) return
   try {
-    noteJob(jobId, jobFacts(await getJob(jobId, { baseUrl: apiBaseUrl.value, token: authToken.value })))
+    noteJob(jobId, jobFacts(await getJob(jobId, props.client ?? { baseUrl: apiBaseUrl.value, token: authToken.value })))
   } catch {
     // The stored facts stay on the card; the watcher or the next reload tries again.
   }

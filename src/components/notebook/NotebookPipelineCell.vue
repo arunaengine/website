@@ -31,7 +31,7 @@ const props = defineProps<{ cell: NotebookCell }>()
 
 const { notebook } = injectNotebook()
 const { apiBaseUrl, authToken, listBucketObjects } = useAruna()
-const { nodeById } = useRealmNodes()
+const { nodeById, localNodeId } = useRealmNodes()
 const homeClient = computed(() => ({
   baseUrl: (notebook.nodeId.value ? nodeById(notebook.nodeId.value)?.apiBase : null) ?? apiBaseUrl.value,
   token: authToken.value,
@@ -107,7 +107,16 @@ async function addInput(entry: TesDataRefEntry) {
   error.value = null
   listing.value += 1
   try {
-    const files = await pickedFiles(entry, listBucketObjects)
+    const picked = await pickedFiles(entry, listBucketObjects)
+    const home = notebook.nodeId.value || localNodeId.value
+    // A file of another node than the notebook's is named with its node and exact version.
+    const files = await Promise.all(picked.map(async (file) => {
+      const source_node_id = file.source_node_id ?? entry.nodeId
+      if (!source_node_id || source_node_id === home) return file
+      if (file.version_id) return { ...file, source_node_id }
+      const { objects } = await listBucketObjects(file.bucket, { prefix: file.key, limit: 1 }, source_node_id)
+      return { ...file, source_node_id, version_id: objects.find((object) => object.key === file.key)?.version_id }
+    }))
     if (!active()) return
     draft.value.inputs = [...draft.value.inputs, ...files.map((file) => ({ ...file, path: inputPath(entry, file.name) }))]
   } catch (cause) {
@@ -230,7 +239,7 @@ async function submit() {
       <span class="text-xs text-muted-foreground">Runs as an ordinary job, not in the kernel.</span>
     </div>
 
-    <JobCard v-if="jobId" :view="jobView" />
+    <JobCard v-if="jobId" :view="jobView" :client="homeClient" />
 
     <TesDataRefDialog v-model:open="inputsOpen" mode="input" mount-default="/work/in/" @add="addInput" />
   </div>
