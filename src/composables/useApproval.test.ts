@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ApprovalRequest } from '@/lib/assistant/types'
 
 const api = vi.hoisted(() => ({
-  lookup: null as null | ((name: string) => Promise<unknown>),
+  lookup: null as null | ((name: string, options?: { enough?: (hits: Array<{ node_id: string }>) => boolean }) => Promise<unknown>),
   document: null as null | (() => Promise<unknown>),
   crate: null as null | ((id: string, options?: { force?: boolean }) => Promise<unknown>),
   job: null as null | (() => Promise<unknown>),
@@ -14,9 +14,9 @@ vi.mock('@/composables/aruna/documents', () => ({ getMetadataDocument: () => api
 vi.mock('@/composables/aruna/groups', async () => ({ myGroups: (await import('vue')).ref([{ id: 'g-1', name: 'Plant genomics' }]), discoverableGroups: (await import('vue')).ref([]) }))
 vi.mock('@/composables/aruna/search', () => ({ searchBuckets: () => {} }))
 vi.mock('@/composables/aruna/state', async () => ({ apiBaseUrl: (await import('vue')).ref(''), authToken: (await import('vue')).ref(''), sessionEpoch: (await import('vue')).ref(1) }))
-vi.mock('@/composables/useBucketCount', () => ({ lookupBuckets: async (_search: unknown, name: string) => api.lookup!(name) }))
+vi.mock('@/composables/useBucketCount', () => ({ lookupBuckets: async (_search: unknown, name: string, options?: { enough?: (hits: Array<{ node_id: string }>) => boolean }) => api.lookup!(name, options) }))
 vi.mock('@/composables/useGroupSelection', async () => ({ activeGroupId: (await import('vue')).ref('g-1') }))
-vi.mock('@/composables/useRealmNodes', () => ({ useRealmNodes: () => ({ nodeById: () => null, displayName: (id: string) => `Node ${id}` }) }))
+vi.mock('@/composables/useRealmNodes', () => ({ useRealmNodes: () => ({ nodeById: () => null, displayName: (id: string) => `Node ${id}`, isLocalNode: (id: string) => id === 'n-1' }) }))
 vi.mock('@/lib/jobs', () => ({ getJob: () => api.job!(), jobLabel: () => 'Tool run' }))
 
 const { sessionEpoch } = await import('@/composables/aruna/state')
@@ -45,6 +45,22 @@ describe('useApproval', () => {
     expect(read).toHaveBeenCalledExactlyOnceWith({ bucket: 'soil', key: 'a.txt', nodeId: 'n-1' })
     expect(fact(text, 'Bucket')).toMatchObject({ value: 'soil', hint: 'Node n-1' })
     expect(text.value?.content).toMatchObject({ before: 'old', text: 'new' })
+  })
+
+  it('prefers the connected node when two nodes hold a bucket of the same name', async () => {
+    const foreign = { bucket: 'soil', node_id: 'n-2', group_id: 'g-1' }
+    const local = { bucket: 'soil', node_id: 'n-1', group_id: 'g-1' }
+    let stoppedOnForeign: boolean | undefined
+    api.lookup = async (_name, options) => {
+      stoppedOnForeign = options?.enough?.([foreign])
+      return { hits: [foreign, local] }
+    }
+    const read = vi.fn(async () => ({ size: 3, text: 'local' }))
+    const text = useApproval(ref(write()), read)
+    await settle()
+    expect(stoppedOnForeign).toBe(false)
+    expect(read).toHaveBeenCalledExactlyOnceWith({ bucket: 'soil', key: 'a.txt', nodeId: 'n-1' })
+    expect(fact(text, 'Bucket')).toMatchObject({ value: 'soil', hint: 'Node n-1' })
   })
 
   it('says a file is new only when the store said so', async () => {

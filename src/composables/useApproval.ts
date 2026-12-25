@@ -53,14 +53,17 @@ function usePortal(): Portal {
 }
 
 /** The reads one call needs, each bringing what it found; the card shows them as they come. */
-function readsOf(request: ApprovalRequest, readFile: FileReader, nodeName: (id: string) => string): Array<() => Promise<Partial<Stored>>> {
+function readsOf(request: ApprovalRequest, readFile: FileReader, nodeName: (id: string) => string, isLocalNode: (id: string) => boolean): Array<() => Promise<Partial<Stored>>> {
   const input = (typeof request.input === 'object' && request.input !== null ? request.input : {}) as Record<string, unknown>
   const text = (name: string) => (typeof input[name] === 'string' ? input[name].trim() : '')
   const bucket = text('bucket')
   const reads: Array<() => Promise<Partial<Stored>>> = []
   if (bucket && !request.changes) {
     const node = text('node_id')
-    const holder = lookupBuckets(searchBuckets, bucket, { keep: (hit) => !node || hit.node_id === node, enough: (found) => found.length > 0 }).then(({ hits }) => hits[0])
+    const holder = lookupBuckets(searchBuckets, bucket, {
+      keep: (hit) => !node || hit.node_id === node,
+      enough: (found) => (node ? found.length > 0 : found.some((hit) => isLocalNode(hit.node_id))),
+    }).then(({ hits }) => (node ? hits[0] : hits.find((hit) => isLocalNode(hit.node_id)) ?? hits[0]))
     reads.push(async () => {
       const hit = await holder
       return hit ? { bucket: { node: nodeName(hit.node_id), group: hit.group_id } } : {}
@@ -93,7 +96,7 @@ function readsOf(request: ApprovalRequest, readFile: FileReader, nodeName: (id: 
 /** The words of the open approval; null while none waits. */
 export function useApproval(request: Ref<ApprovalRequest | null>, readFile: FileReader): Ref<ApprovalText | null> {
   const portal = usePortal()
-  const { displayName } = useRealmNodes()
+  const { displayName, isLocalNode } = useRealmNodes()
   const stored = ref<Stored>(NOTHING_READ)
   watch(() => request.value?.id, async (id) => {
     stored.value = NOTHING_READ
@@ -101,7 +104,7 @@ export function useApproval(request: Ref<ApprovalRequest | null>, readFile: File
     if (!id || !asked) return
     const epoch = sessionEpoch.value
     const current = () => request.value?.id === id && sessionEpoch.value === epoch
-    const reads = readsOf(asked, readFile, displayName)
+    const reads = readsOf(asked, readFile, displayName, isLocalNode)
     if (!reads.length) return
     stored.value = { reading: true }
     await Promise.all(reads.map(async (read) => {
