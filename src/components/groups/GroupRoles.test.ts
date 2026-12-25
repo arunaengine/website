@@ -164,4 +164,15 @@ describe('group roles table', () => {
     const [, ...levels] = phoneGrid(root).map((grid) => grid.children.map((child) => content(child)).filter(Boolean))
     expect(levels).toEqual([['Deny'], ['Deny'], ['Write']])
   })
+
+  it('counts a wildcard rule at the paths it covers', async () => {
+    const root = await render({
+      ...group,
+      roles: [{ role_id: 'r-1', name: 'reports', permissions: { [`${PREFIX}meta/reports/*`]: 'DENY', [`${PREFIX}meta/reports/june`]: 'WRITE' }, assigned_users: ['u-1'] }],
+    })
+
+    const row = content(element(root, (node) => node.tag === 'tr' && content(node).includes('reports')))
+    expect(row).toContain('deny')
+    expect(row).not.toContain('write')
+  })
 })

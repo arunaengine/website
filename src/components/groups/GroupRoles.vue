@@ -21,7 +21,7 @@ import { computed, ref } from 'vue'
 import { ChevronDown, Globe, IdCard, Info, Pencil, Plus, Trash2, Users } from '@lucide/vue'
 import { useAruna } from '@/composables/useAruna'
 import type { ApiRole, GroupDetailResponse } from '@/lib/api'
-import { isRunRole } from '@/lib/groupAdmin'
+import { isRunRole, permissionRegex } from '@/lib/groupAdmin'
 import { errorMessage } from '@/lib/utils'
 
 const props = defineProps<{
@@ -83,7 +83,9 @@ const anyCustom = computed(() => roles.value.some((role) => customRules(role).le
 
 /** What a role may do at one of its paths: every rule that covers the path counts. */
 function reachedLevel(role: ApiRole, path: string): string | null {
-  const covers = (rule: string) => rule === path || (rule.endsWith('**') && path.startsWith(rule.slice(0, -2)))
+  const exact = !/[*?[\]{}\\]/.test(path)
+  const covers = (rule: string) =>
+    rule === path || (rule.endsWith('**') && path.startsWith(rule.slice(0, -2))) || (exact && Boolean(permissionRegex(rule)?.test(path)))
   return rankLevel(Object.entries(role.permissions).filter(([rule]) => covers(rule)).map(([, level]) => level))
 }
 
