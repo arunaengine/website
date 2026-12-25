@@ -99,8 +99,12 @@ let listing: Promise<void> = Promise.resolve()
 function boundClients() {
   const base = apiBaseUrl.value
   const token = authToken.value
+  const otherClients = nodes.value
+    .filter((node) => !node.isLocal && node.apiBase && node.apiBase !== base)
+    .map((node) => ({ baseUrl: node.apiBase!, token }))
   return {
     client: { baseUrl: base, token },
+    otherClients,
     nodeClient: (id: string) => ({ baseUrl: nodeById(id)?.apiBase ?? base, token }),
     active: () => base === apiBaseUrl.value && token === authToken.value,
   }
@@ -133,7 +137,7 @@ function loadSessions(): Promise<void> {
   return listing
 }
 
-watch([kernelOpen, session.running, notebook.loading, notebook.generation], ([open, live, loading]) => {
+watch([kernelOpen, session.running, notebook.loading, notebook.generation, () => nodes.value.map((node) => node.apiBase ?? '').join()], ([open, live, loading]) => {
   // A new document, the dialog and an attached session drop what is in flight.
   listGeneration += 1
   sessionsLoading.value = false

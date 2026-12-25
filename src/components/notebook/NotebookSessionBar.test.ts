@@ -123,6 +123,10 @@ function fakeContext(overrides: { state?: Record<string, unknown> | null; runnin
 }
 
 let realmIdleMs: number | undefined = 1_800_000
+const realmNodeList = ref<Array<Record<string, unknown>>>([
+  { nodeId: 'node-a', label: 'Node A', executorKinds: ['docker'] },
+  { nodeId: 'device-1', label: 'Laptop', kind: 'user', executorKinds: ['apptainer'] },
+])
 
 let compiled: Component | null = null
 
@@ -159,12 +163,9 @@ function sessionBar(): Component {
     },
     '@/composables/useRealmNodes': {
       useRealmNodes: () => ({
-        nodes: ref([
-          { nodeId: 'node-a', label: 'Node A', executorKinds: ['docker'] },
-          { nodeId: 'device-1', label: 'Laptop', kind: 'user', executorKinds: ['apptainer'] },
-        ]),
+        nodes: realmNodeList,
         displayName: () => 'Node A',
-        nodeById: () => ({ apiBase: 'https://node-a.example/api/v1' }),
+        nodeById: (id: string) => (id === 'node-b' ? { apiBase: 'https://node-b.example/api/v1' } : { apiBase: 'https://node-a.example/api/v1' }),
       }),
     },
     '@/lib/notebook/runtimes': NotebookRuntimes,
@@ -197,6 +198,10 @@ beforeEach(() => {
   jobs.listJobs.mockReset().mockResolvedValue({ jobs: [] })
   sessionApi.getSessionState.mockReset()
   sessionApi.endSession.mockReset()
+  realmNodeList.value = [
+    { nodeId: 'node-a', label: 'Node A', executorKinds: ['docker'] },
+    { nodeId: 'device-1', label: 'Laptop', kind: 'user', executorKinds: ['apptainer'] },
+  ]
 })
 
 /** How often a button with this label is on screen. */
@@ -404,6 +409,7 @@ describe('the session bar', () => {
     await flush()
     expect(content(root)).toContain('1 running')
     await openOptions(root)
+    await flush()
     await click(button(root, 'Attach'))
     expect(context.session.attachTo).toHaveBeenCalledWith('01JOB', 'node-a')
   })
@@ -424,6 +430,7 @@ describe('the session bar', () => {
     expect(content(root)).toContain('1 running')
     expect(content(root)).not.toContain('Attach')
     await openOptions(root)
+    await flush()
     expect(content(root)).toContain('other bucket or runtime')
   })
 
@@ -500,5 +507,22 @@ describe('the session bar', () => {
     )
     expect(labels).toEqual(['Realm default', '15 minutes', '30 minutes'])
     realmIdleMs = 1_800_000
+  })
+
+  it('finds a running kernel admitted on another realm node and prompts before starting a second one', async () => {
+    realmNodeList.value = [
+      { nodeId: 'node-a', label: 'Node A', kind: 'server', apiBase: '/api/v1', isLocal: true, executorKinds: ['docker'] },
+      { nodeId: 'node-b', label: 'Node B', kind: 'server', apiBase: 'https://node-b.example/api/v1', isLocal: false, executorKinds: ['docker'] },
+    ]
+    jobs.listJobs.mockImplementation(async (_query: unknown, used: { baseUrl: string }) =>
+      used.baseUrl.includes('node-b') ? { jobs: [runningJob()] } : { jobs: [] })
+    sessionApi.getSessionState.mockResolvedValue(runningSession({ executor_node_id: 'node-b' }))
+    const root = await render()
+    await flush()
+
+    expect(content(root)).toContain('1 running')
+    await click(button(root, 'Run notebook'))
+    expect(context.session.start).not.toHaveBeenCalled()
+    expect(buttonCount(root, 'Start new kernel')).toBe(1)
   })
 })

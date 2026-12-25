@@ -32,6 +32,8 @@ export interface RunningSessions {
 export interface RunningSessionsOptions {
   /** The realm the portal signed into, which owns the job list. */
   client: ApiClientOptions
+  /** Other realm server nodes, since each node lists only the jobs it admitted or runs. */
+  otherClients?: ApiClientOptions[]
   /** The API of the node that runs a job; session routes live there alone. */
   nodeClient: (nodeId: string) => ApiClientOptions
   limit?: number
@@ -77,17 +79,35 @@ async function readSession(
 }
 
 /** Follows the job cursor until enough candidates are collected or it ends. */
-async function candidateJobs(options: RunningSessionsOptions) {
-  const limit = options.limit ?? 50
+async function readClientCandidates(client: ApiClientOptions, limit: number) {
   const jobs: JobStatusResponse[] = []
   let cursor: string | undefined
   for (let page = 0; page < MAX_PAGES; page += 1) {
-    const listed = await listJobs({ state: LIVE_STATE, limit, cursor }, options.client)
+    const listed = await listJobs({ state: LIVE_STATE, limit, cursor }, client)
     jobs.push(...listed.jobs.filter(candidate))
     cursor = listed.next_cursor
     if (!cursor || jobs.length >= MAX_CANDIDATES) break
   }
   return { jobs, truncated: Boolean(cursor) }
+}
+
+async function candidateJobs(options: RunningSessionsOptions) {
+  const limit = options.limit ?? 50
+  const [primary, ...others] = await Promise.all([
+    readClientCandidates(options.client, limit),
+    ...(options.otherClients ?? []).map((other) => readClientCandidates(other, limit).catch(() => null)),
+  ])
+  const seen = new Set<string>()
+  const jobs: JobStatusResponse[] = []
+  for (const answer of [primary, ...others]) {
+    if (!answer) continue
+    for (const job of answer.jobs) {
+      if (!seen.has(job.job_id) && seen.add(job.job_id)) jobs.push(job)
+    }
+  }
+  const failed = others.filter((answer) => answer === null).length
+  const truncated = primary.truncated || others.some((answer) => Boolean(answer?.truncated))
+  return { jobs, failed, truncated }
 }
 
 export async function listRunningSessions(options: RunningSessionsOptions): Promise<RunningSessions> {
@@ -96,7 +116,7 @@ export async function listRunningSessions(options: RunningSessionsOptions): Prom
   const found = await Promise.all(asked.map((job) => readSession(job, options, executorNode(job))))
   return {
     sessions: found.filter((entry): entry is RunningSession => entry !== null && entry !== 'unknown'),
-    unchecked: found.filter((entry) => entry === 'unknown').length + (candidates.jobs.length - asked.length),
+    unchecked: found.filter((entry) => entry === 'unknown').length + (candidates.jobs.length - asked.length) + candidates.failed,
     truncated: candidates.truncated,
   }
 }
