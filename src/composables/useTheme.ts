@@ -7,8 +7,12 @@ const STORAGE_KEY = 'aruna.theme'
 function readInitialMode(): ThemeMode {
   // Dark is the brand default; 'system' and 'light' remain opt-in.
   if (typeof window === 'undefined') return 'dark'
-  const stored = window.localStorage.getItem(STORAGE_KEY)
-  return stored === 'light' || stored === 'dark' || stored === 'system' ? stored : 'dark'
+  try {
+    const stored = window.localStorage.getItem(STORAGE_KEY)
+    return stored === 'light' || stored === 'dark' || stored === 'system' ? stored : 'dark'
+  } catch {
+    return 'dark'
+  }
 }
 
 const mode = ref<ThemeMode>(readInitialMode())
@@ -41,7 +45,11 @@ function initialize() {
   watch(
     [mode, systemDark],
     () => {
-      window.localStorage.setItem(STORAGE_KEY, mode.value)
+      try {
+        window.localStorage.setItem(STORAGE_KEY, mode.value)
+      } catch {
+        // The chosen theme still applies until the page closes.
+      }
       applyTheme()
     },
     { immediate: true },

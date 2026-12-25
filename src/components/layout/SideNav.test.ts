@@ -50,4 +50,25 @@ describe('the side navigation', () => {
     assistantDock.value = 0
     app.unmount()
   })
+
+  it('mounts and toggles when browser storage is blocked', async () => {
+    narrow.value = false
+    vi.stubGlobal('window', {
+      get localStorage() {
+        throw new DOMException('The operation is insecure.', 'SecurityError')
+      },
+    })
+    try {
+      const { root, app, errors } = await mountApp(SideNav)
+      const toggle = () => element(root, (node) => node.tag === 'button' && String(node.props['aria-label'] ?? '').endsWith('sidebar'))
+      expect(toggle().props['aria-label']).toBe('Collapse sidebar')
+      await click(toggle())
+      expect(toggle().props['aria-label']).toBe('Expand sidebar')
+      expect(errors).toEqual([])
+      app.unmount()
+    } finally {
+      narrow.value = true
+      vi.stubGlobal('window', { localStorage: { getItem: () => null, setItem: () => {} } })
+    }
+  })
 })

@@ -48,10 +48,22 @@ function isActive(item: NavItem): boolean {
 const COLLAPSE_KEY = 'aruna.sidebarCollapsed'
 // A docked assistant narrows the page like a smaller window does.
 const narrow = useMediaQuery(() => `(max-width: ${1279.98 + assistantDock.value}px)`)
-const manualCollapsed = ref(
-  typeof window !== 'undefined' && window.localStorage.getItem(COLLAPSE_KEY) === '1',
-)
-watch(manualCollapsed, (value) => window.localStorage.setItem(COLLAPSE_KEY, value ? '1' : '0'))
+function readCollapsed(): boolean {
+  if (typeof window === 'undefined') return false
+  try {
+    return window.localStorage.getItem(COLLAPSE_KEY) === '1'
+  } catch {
+    return false
+  }
+}
+const manualCollapsed = ref(readCollapsed())
+watch(manualCollapsed, (value) => {
+  try {
+    window.localStorage.setItem(COLLAPSE_KEY, value ? '1' : '0')
+  } catch {
+    // The choice still applies until the page closes.
+  }
+})
 
 // Narrow viewports start as the rail; Expand opens it there for the moment, without storing it.
 const narrowOpen = ref(false)
