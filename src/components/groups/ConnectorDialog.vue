@@ -77,8 +77,8 @@ const KIND_SCHEMAS: Record<
       { key: 'root', label: 'Root prefix', placeholder: 'datasets/' },
     ],
     secret: [
-      { key: 'access_key_id', label: 'Access key ID' },
-      { key: 'secret_access_key', label: 'Secret access key' },
+      { key: 'access_key_id', label: 'Access key ID', required: true },
+      { key: 'secret_access_key', label: 'Secret access key', required: true },
     ],
     // skip_signature="true" sends unsigned requests; the backend rejects it
     // together with any secret credentials.
@@ -136,8 +136,12 @@ const toggleSpec = computed(() => schema.value.toggle ?? null)
 // An active toggle drops the credentials: the backend rejects the combination.
 const toggleActive = computed(() => toggleSpec.value !== null && toggleOn.value)
 
-const missingRequired = computed(() =>
-  schema.value.public.some((field) => field.required && !publicValues.value[field.key]?.trim()),
+const secretsRequired = computed(() => !toggleActive.value && schema.value.secret.some((field) => field.required))
+const missingSecrets = computed(
+  () => !toggleActive.value && schema.value.secret.some((field) => field.required && !secretValues.value[field.key]?.trim()),
+)
+const missingRequired = computed(
+  () => schema.value.public.some((field) => field.required && !publicValues.value[field.key]?.trim()) || missingSecrets.value,
 )
 const submitDisabled = computed(
   () => saving.value || writesDisabled.value || !name.value.trim() || missingRequired.value,
@@ -148,10 +152,10 @@ const secretsEntered = computed(
     !toggleActive.value &&
     schema.value.secret.some((field) => secretValues.value[field.key]?.trim()),
 )
-// PUT is a full replace: stored secrets cannot be read back, so leaving the
-// credential fields blank on an edit removes them.
+// PUT is a full replace: stored secrets cannot be read back, so editing either
+// requires re-entering required keys or leaves blank optional fields cleared.
 const secretsWillBeRemoved = computed(
-  () => isEdit.value && Boolean(props.connector?.has_secret_config) && !secretsEntered.value,
+  () => isEdit.value && Boolean(props.connector?.has_secret_config) && (secretsRequired.value ? missingSecrets.value : !secretsEntered.value),
 )
 
 watch(
@@ -186,6 +190,9 @@ function requestBody() {
   // PUT replaces the whole config, so an off toggle omits the key instead of
   // sending "false".
   if (spec && toggleOn.value) publicConfig[spec.key] = 'true'
+  // Preserve API-set routing weight when the kind still supports it (http, s3, webdav).
+  const weight = props.connector?.kind === kind.value && kind.value !== 'ftp' ? publicValues.value.weight?.trim() : ''
+  if (weight) publicConfig.weight = weight
   return {
     name: name.value.trim() || 'connection-test',
     kind: kind.value,
@@ -309,13 +316,16 @@ async function submit() {
                 Stored write-only, the node never returns them.
               </p>
               <div v-for="field in schema.secret" :key="field.key">
-                <label :for="`${uid}-sec-${field.key}`" class="text-xs font-medium text-foreground">{{ field.label }}</label>
+                <label :for="`${uid}-sec-${field.key}`" class="text-xs font-medium text-foreground">
+                  {{ field.label }}<span v-if="field.required" class="font-normal text-muted-foreground"> Required</span>
+                </label>
                 <Input
                   :id="`${uid}-sec-${field.key}`"
                   :model-value="secretValues[field.key] ?? ''"
                   type="password"
                   autocomplete="new-password"
                   class="mt-1 font-mono text-xs"
+                  :required="field.required"
                   @update:model-value="(v: string | number) => (secretValues[field.key] = String(v))"
                 />
               </div>
@@ -325,6 +335,10 @@ async function submit() {
               <span v-if="toggleActive">
                 This data source has stored credentials that cannot be shown. Saving it as a public
                 bucket removes them.
+              </span>
+              <span v-else-if="secretsRequired">
+                This data source has stored credentials that cannot be shown. Saving replaces the whole
+                secret configuration, re-enter both keys to save changes, or turn on Public bucket to remove them.
               </span>
               <span v-else>
                 This data source has stored credentials that cannot be shown. Saving replaces the whole

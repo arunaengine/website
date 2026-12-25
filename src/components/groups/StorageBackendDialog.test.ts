@@ -448,4 +448,21 @@ describe('Storage dialog connection', () => {
       })
     })
   })
+
+  it('keeps an API-set bucket_delete on a bucketless S3 backend when editing', async () => {
+    const { root } = await mount({
+      ...stored,
+      public_config: { ...stored.public_config, bucket_delete: 'delete_empty' },
+    })
+    await typeValue(byId(root, '-name'), 'lab renamed')
+    await submit(root)
+    expect(replaceGroupBackend).toHaveBeenCalledWith(
+      'g1',
+      'b1',
+      expect.objectContaining({
+        name: 'lab renamed',
+        public_config: { endpoint: 'https://s3.test', force_path_style: 'true', bucket_delete: 'delete_empty' },
+      }),
+    )
+  })
 })

@@ -208,6 +208,9 @@ function fullBody() {
   }
   const toggle = schema.value.toggle
   if (toggle && toggleOn.value) publicConfig[toggle.key] = 'true'
+  // Preserve API-set bucket_delete on bucketless S3 backends (edit and node copy).
+  const bucketDelete = kind.value === 's3' && !publicConfig.bucket ? publicValues.value.bucket_delete?.trim() : ''
+  if (bucketDelete) publicConfig.bucket_delete = bucketDelete
   const cleanup = props.backend?.cleanup
   return {
     name: name.value.trim(),

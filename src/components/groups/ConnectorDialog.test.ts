@@ -110,15 +110,42 @@ describe('the data source dialog', () => {
   })
 
   it('warns that saving an edit without credentials removes the stored ones, and replaces the source', async () => {
-    const { root, app } = await shown(STORED)
+    const httpStored: SourceConnectorSummary = { ...STORED, kind: 'http', public_config: { endpoint: 'https://data.example.org' } }
+    const { root, app } = await shown(httpStored)
     expect(content(root)).toContain('Edit data source')
-    expect(field(root, '-pub-bucket').props.value).toBe('refs')
+    expect(field(root, '-pub-endpoint').props.value).toBe('https://data.example.org')
     expect(content(root)).toContain('leave the fields blank to remove them')
-    await typeInto(root, '-sec-access_key_id', 'AK')
+    await typeInto(root, '-sec-token', 'tok')
     expect(content(root)).not.toContain('leave the fields blank to remove them')
     await submit(root)
-    expect(replaceGroupConnector).toHaveBeenCalledWith('g1', 'c1', expect.objectContaining({ name: 'reference-data', secret_config: { access_key_id: 'AK' } }))
+    expect(replaceGroupConnector).toHaveBeenCalledWith('g1', 'c1', expect.objectContaining({ name: 'reference-data', secret_config: { token: 'tok' } }))
     app.unmount()
+  })
+
+  it('requires both S3 keys on a signed source and says so when editing', async () => {
+    const { root, app } = await shown(STORED)
+    expect(field(root, '-pub-bucket').props.value).toBe('refs')
+    expect(button(root, 'Save changes').props.disabled).toBe(true)
+    expect(button(root, 'Test connection').props.disabled).toBe(true)
+    expect(content(root)).toContain('re-enter both keys to save changes')
+    expect(content(root)).not.toContain('leave the fields blank to remove them')
+    await typeInto(root, '-sec-access_key_id', 'AK')
+    expect(button(root, 'Save changes').props.disabled).toBe(true)
+    await typeInto(root, '-sec-secret_access_key', 'SK')
+    expect(button(root, 'Save changes').props.disabled).toBe(false)
+    expect(content(root)).not.toContain('re-enter both keys to save changes')
+    await submit(root)
+    expect(replaceGroupConnector).toHaveBeenCalledWith('g1', 'c1', expect.objectContaining({ name: 'reference-data', secret_config: { access_key_id: 'AK', secret_access_key: 'SK' } }))
+    app.unmount()
+
+    const fresh = await shown()
+    ;(element(fresh.root, (node) => node.tag === 'select' && node.props['aria-label'] === 'Kind').props['onUpdate:modelValue'] as (value: string) => void)('s3')
+    await flush()
+    await typeInto(fresh.root, '-name', 'signed-refs')
+    await typeInto(fresh.root, '-pub-endpoint', 'https://s3.example.org')
+    await typeInto(fresh.root, '-pub-bucket', 'refs')
+    expect(button(fresh.root, 'Add data source').props.disabled).toBe(true)
+    fresh.app.unmount()
   })
 
   it('tests the connection before saving and forgets the verdict once a field changes', async () => {
@@ -184,5 +211,19 @@ describe('the data source dialog', () => {
     const legacy = await shown({ ...STORED, kind: 'ftp', public_config: { endpoint: 'ftp://ftp.example.org:21' } })
     expect(kindValues(legacy.root)).toEqual(['http', 's3', 'webdav', 'ftp'])
     legacy.app.unmount()
+  })
+
+  it('keeps an API-set weight when editing a data source of the same kind', async () => {
+    const { root, app } = await shown({ ...STORED, public_config: { ...STORED.public_config, weight: '5' } })
+    await typeInto(root, '-name', 'renamed-refs')
+    await typeInto(root, '-sec-access_key_id', 'AK')
+    await typeInto(root, '-sec-secret_access_key', 'SK')
+    await submit(root)
+    expect(replaceGroupConnector).toHaveBeenCalledWith(
+      'g1',
+      'c1',
+      expect.objectContaining({ name: 'renamed-refs', public_config: { endpoint: 'https://s3.example.org', bucket: 'refs', weight: '5' } }),
+    )
+    app.unmount()
   })
 })
