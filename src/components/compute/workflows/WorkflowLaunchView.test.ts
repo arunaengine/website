@@ -841,12 +841,14 @@ describe('inputs remembered as defaults', () => {
 
     // A list that was emptied is no default any longer.
     second.launch.bind('/reads', [], true)
+    expect(second.launch.startedRemembered.value).toBe(true)
     second.launch.chooseOutput({ bucket: 'results', prefix: '', nodeId: 'node-2' })
     second.launch.rememberInputs.value = true
     await second.launch.submit()
     const third = mountLaunch()
     await settle()
     expect(third.launch.bindings.value).toEqual({})
+    expect(third.launch.startedRemembered.value).toBe(false)
     third.scope.stop()
     second.scope.stop()
     vi.unstubAllGlobals()

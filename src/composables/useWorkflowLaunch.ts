@@ -539,9 +539,12 @@ export function useWorkflowLaunch(options: LaunchOptions) {
 
   /** The user asked to keep this launch's data inputs as defaults for the workflow. */
   const rememberInputs = ref(false)
+  /** The form started with remembered inputs, so they can be emptied and saved as well. */
+  const startedRemembered = ref(false)
   const rememberedName = (pointer: string) => `workflow:${options.workflowId.value}:${pointer}`
   /** Fills each data field nothing filled yet with the inputs remembered for it. */
   function applyRemembered(document: Schema) {
+    startedRemembered.value = false
     const remembered = readDefaults(options.groupId.value)
     for (const field of formFields(buildForm(document, values.value)).filter(takesData)) {
       const stored = remembered[rememberedName(field.pointer)] as { value?: unknown; pins?: unknown } | undefined
@@ -549,6 +552,7 @@ export function useWorkflowLaunch(options: LaunchOptions) {
       if (!isEmpty(valueAt(values.value, field.pointer)) && JSON.stringify(valueAt(values.value, field.pointer)) !== JSON.stringify(field.default)) continue
       bindings.value = { ...bindings.value, [field.pointer]: stored.pins as PinnedInput | PinnedInput[] }
       setField(field.pointer, stored.value)
+      startedRemembered.value = true
     }
   }
   function saveRemembered() {
@@ -954,6 +958,7 @@ export function useWorkflowLaunch(options: LaunchOptions) {
     bind,
     bindSheet,
     rememberInputs,
+    startedRemembered,
     sheetOffer,
     unmatched,
     primaryInput,
