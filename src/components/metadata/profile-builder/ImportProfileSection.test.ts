@@ -1,18 +1,30 @@
+import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 import * as VueRuntime from 'vue'
 import { defineComponent, h, ref } from 'vue'
 import { expect, it, vi } from 'vitest'
-import { button, click, compileClientComponent, flush, moduleDefault, mountApp } from '@/test/clientRender'
+import { button, click, compileClientComponent, element, flush, moduleDefault, mountApp, typeValue } from '@/test/clientRender'
 import * as ProfileMode from '@/lib/profiles/mode'
 import * as Rocrate from '@/lib/profiles/rocrate'
+import * as ShaclLift from '@/lib/shacl/lift'
 import * as Uri from '@/lib/profiles/uri'
 import * as Utils from '@/lib/utils'
 
 const Passthrough = moduleDefault(defineComponent((_, { attrs, slots }) => () => h('div', attrs, slots.default?.())))
 const loadRoCrate = vi.fn(async (_documentId: string) => ({ '@graph': [] }))
+const fetchArtifactText = vi.fn()
 const profiles = ['doc-a', 'doc-b'].map((documentId) => ({ id: 'genomics', documentId, name: `Rules of ${documentId}` }))
 const ImportProfileSection = compileClientComponent(new URL('./ImportProfileSection.vue', import.meta.url), {
   vue: VueRuntime,
-  '@/components/ui/Input.vue': Passthrough,
+  '@/components/ui/Input.vue': moduleDefault(defineComponent({
+    props: { modelValue: { type: [String, Number], default: '' } },
+    emits: ['update:modelValue'],
+    setup: (props, { attrs, emit }) => () => h('input', {
+      ...attrs,
+      value: props.modelValue,
+      onInput: (event: { target: { value: string } }) => emit('update:modelValue', event.target.value),
+    }),
+  })),
   '@/components/ui/Button.vue': moduleDefault(defineComponent({
     inheritAttrs: false,
     setup: (_, { attrs, slots }) => () => h('button', attrs, slots.default?.()),
@@ -29,8 +41,9 @@ const ImportProfileSection = compileClientComponent(new URL('./ImportProfileSect
   '@/lib/profiles/rocrate': Rocrate,
   '@/lib/profiles/uri': Uri,
   '@/lib/utils': Utils,
+  '@/lib/shacl/lift': ShaclLift,
   '@/composables/useAruna': { useAruna: () => ({ profiles: ref(profiles), loadRoCrate }) },
-  './useArtifactFetch': { useArtifactFetch: () => ({ fetchArtifactText: vi.fn() }) },
+  './useArtifactFetch': { useArtifactFetch: () => ({ fetchArtifactText }) },
   './LiftNotesPanel.vue': Passthrough,
 })
 
@@ -40,5 +53,32 @@ it('starts from the chosen profile when groups share its path name', async () =>
   await click(button(mounted.root, 'Use as starting point'))
   await flush()
   expect(loadRoCrate).toHaveBeenCalledWith('doc-b')
+  mounted.app.unmount()
+})
+
+it('keeps the source SHACL attached when importing a SHACL-only profile crate with unlifted constraints', async () => {
+  const fixture = (name: string) =>
+    readFileSync(fileURLToPath(new URL(`../../../lib/shacl/__fixtures__/${name}`, import.meta.url)), 'utf8')
+  const crateUrl = 'https://example.org/crates/chemical-substance/ro-crate-metadata.json'
+  const shapesUrl = 'https://example.org/crates/chemical-substance/constraints/chemical-substance.shacl.ttl'
+  const crateText = fixture('chemical-substance-profile-crate.json')
+  const shapesText = fixture('chemical-substance.shacl.ttl')
+  fetchArtifactText.mockImplementation(async (target: string) => {
+    if (target === crateUrl) return crateText
+    if (target === shapesUrl) return shapesText
+    throw new Error(`not found: ${target}`)
+  })
+  const applyImport = vi.fn()
+  const mounted = await mountApp(ImportProfileSection, { props: { builder: { hasEdits: false, applyImport } } })
+
+  await typeValue(element(mounted.root, (node) => node.tag === 'input' && node.props.type !== 'file'), crateUrl)
+  await click(button(mounted.root, 'Fetch'))
+  await flush()
+
+  expect(applyImport).toHaveBeenCalledOnce()
+  const result = applyImport.mock.calls[0]?.[0]
+  expect(result.liftNotes?.length).toBeGreaterThan(0)
+  expect(result.customShapesText).toBe(shapesText)
+  expect(mounted.errors).toEqual([])
   mounted.app.unmount()
 })

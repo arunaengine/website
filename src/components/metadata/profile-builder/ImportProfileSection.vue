@@ -127,8 +127,9 @@ async function ingest(json: unknown, baseUrl?: string) {
       mode: parsed.mode ?? null,
       kind: 'crate',
       preservedKeys: preservedKeys(parsed.mode),
-      // An attached shapes.custom.ttl survives import verbatim.
-      customShapesText: parsed.customShapesText,
+      // An attached shapes.custom.ttl survives import verbatim; a SHACL-only crate
+      // with unlifted constraints keeps its source attached too.
+      customShapesText: parsed.customShapesText ?? (lifted?.notes.length ? parsed.shapesText : undefined),
       liftNotes: lifted?.notes,
     }
     if (!result.entityRules.length) {
