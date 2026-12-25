@@ -106,6 +106,21 @@ describe('serializeNotebook', () => {
     expect(written.cells[0].outputs).toBeUndefined()
     expect(written.cells[0].execution_count).toBeUndefined()
   })
+
+  it('raises older format 4 minor versions to 5 because every saved cell carries an id', () => {
+    const notebook = parseNotebook(
+      JSON.stringify({
+        cells: [{ cell_type: 'code', source: 'x = 1', metadata: {} }],
+        metadata: {},
+        nbformat: 4,
+        nbformat_minor: 4,
+      }),
+    )
+    const written = JSON.parse(serializeNotebook(notebook)) as { nbformat: number; nbformat_minor: number; cells: Array<{ id?: string }> }
+    expect(written.nbformat).toBe(4)
+    expect(written.nbformat_minor).toBe(5)
+    expect(written.cells[0].id).toBeTruthy()
+  })
 })
 
 describe('cells', () => {

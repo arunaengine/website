@@ -216,11 +216,13 @@ export function parseNotebook(text: string, defaults: Partial<NotebookAruna> = {
         return cell ? [cell] : []
       })
     : []
+  const nbformat = typeof record.nbformat === 'number' ? record.nbformat : NBFORMAT_MAJOR
+  const minor = typeof record.nbformat_minor === 'number' ? record.nbformat_minor : NBFORMAT_MINOR
   return {
     cells: cells.length ? cells : [newCell('code')],
     metadata: { ...metadata, aruna: readAruna(metadata.aruna, defaults) },
-    nbformat: typeof record.nbformat === 'number' ? record.nbformat : NBFORMAT_MAJOR,
-    nbformat_minor: typeof record.nbformat_minor === 'number' ? record.nbformat_minor : NBFORMAT_MINOR,
+    nbformat,
+    nbformat_minor: nbformat === NBFORMAT_MAJOR ? Math.max(minor, NBFORMAT_MINOR) : minor,
   }
 }
 
