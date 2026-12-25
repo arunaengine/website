@@ -57,9 +57,10 @@ const S3_SESSION_REFRESH_JITTER_MAX_MS = 5_000
 /** One-time migration only. Portal S3 sessions are never written to storage. */
 export function purgeLegacyS3KeyStorage(): void {
   if (typeof window === 'undefined') return
-  for (const storage of [window.localStorage, window.sessionStorage]) {
+  for (const name of ['localStorage', 'sessionStorage'] as const) {
     try {
-      storage.removeItem(STORAGE_KEY)
+      // With blocked storage even the lookup throws.
+      window[name].removeItem(STORAGE_KEY)
     } catch {
       // Continue with the other storage and the in-memory session layer.
     }

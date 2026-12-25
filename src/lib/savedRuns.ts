@@ -81,9 +81,9 @@ function isSavedRun(value: unknown): value is SavedRun {
 }
 
 /** The saved runs of this browser; an unreadable store reads as none. */
-export function readSavedRuns(storage: Storage | undefined = globalThis.localStorage): SavedRun[] {
+export function readSavedRuns(storage?: Storage): SavedRun[] {
   try {
-    const parsed = JSON.parse(storage?.getItem(STORE) ?? '[]') as unknown
+    const parsed = JSON.parse((storage ?? globalThis.localStorage)?.getItem(STORE) ?? '[]') as unknown
     return Array.isArray(parsed) ? parsed.filter(isSavedRun).map(withoutSecrets) : []
   } catch {
     return []

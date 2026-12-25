@@ -146,6 +146,15 @@ describe('portal S3 session migration and selection', () => {
     expect(sessionSet).not.toHaveBeenCalled()
   })
 
+  it('loads also when the browser blocks its storage', () => {
+    const blocked = { configurable: true, get: () => { throw new Error('SecurityError') } }
+    Object.defineProperty(globalThis, 'window', {
+      configurable: true,
+      value: Object.defineProperties({}, { localStorage: blocked, sessionStorage: blocked }),
+    })
+    expect(() => sessionModule.purgeLegacyS3KeyStorage()).not.toThrow()
+  })
+
   it('opens a session of another node for one read without changing the active one', async () => {
     await s3.activateContext(null, 'group-a')
     apiRequest.mockResolvedValueOnce(sessionResponse({

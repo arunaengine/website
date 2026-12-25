@@ -93,6 +93,17 @@ describe('saved runs', () => {
     expect(askedFor(readSavedRuns(storage)[0])).toEqual(['genome.fna', 'results folder'])
   })
 
+  it('reads no runs when the browser blocks its storage', () => {
+    const before = Object.getOwnPropertyDescriptor(globalThis, 'localStorage')
+    Object.defineProperty(globalThis, 'localStorage', { configurable: true, get: () => { throw new Error('SecurityError') } })
+    try {
+      expect(readSavedRuns()).toEqual([])
+    } finally {
+      if (before) Object.defineProperty(globalThis, 'localStorage', before)
+      else Reflect.deleteProperty(globalThis, 'localStorage')
+    }
+  })
+
   it('keeps the exact version ARNs a past run names', () => {
     const arn = 'arn:aruna:realm:node-b:s3/db/x/a%20b.fna@01K8W1B3D5F7H9KMQ1S3V5X7Z1'
     const past = { ...run('a').task, id: 't1', state: 'COMPLETE' as const, inputs: [{ name: 'a', path: '/in/a', url: arn, type: 'FILE' as const }] }
