@@ -15,6 +15,7 @@ import PersistentIdRow from '@/components/metadata/view/PersistentIdRow.vue'
 import { useAruna } from '@/composables/useAruna'
 import type { DatasetViewState } from '@/composables/useDatasetView'
 import { ABOUT_KEYS, aboutFacts } from '@/lib/datasetAbout'
+import { crateGraph } from '@/lib/dataEntities'
 import { formatClock, formatDate, formatDateTime, isHttpUrl, truncateMiddle } from '@/lib/utils'
 import { AlignLeft, CalendarDays, ChevronDown, ChevronUp, Globe, HardDrive, History, Link2, ListChecks, MapPin, Scale, Tag, Upload, Users } from '@lucide/vue'
 
@@ -25,6 +26,7 @@ const { current, currentCrate, presentation, licenseLabel, loadingCrate, crateNo
 const { myGroups } = useAruna()
 
 const facts = computed(() => aboutFacts(currentCrate.value))
+const crateUnknown = computed(() => !crateGraph(currentCrate.value).length && Boolean(loadingCrate?.value || crateNotReady?.value || crateError?.value))
 const groupId = computed(() => fetchedSummary.value?.group_id ?? '')
 const group = computed(() => myGroups.value.find((entry) => entry.id === groupId.value))
 const fields = computed(() => presentation.value.fields.filter((field) => !ABOUT_KEYS.has(field.key)))
@@ -71,7 +73,7 @@ const places = computed(() => {
         <FactTile :icon="Scale" label="License">
           <a v-if="current?.license && isHttpUrl(current.license)" :href="current.license" target="_blank" rel="noopener noreferrer" class="text-primary hover:underline" :title="current.license">{{ licenseLabel }}</a>
           <span v-else-if="current?.license" :title="current.license">{{ licenseLabel }}</span>
-          <span v-else class="font-normal text-muted-foreground">Not given</span>
+          <span v-else class="font-normal text-muted-foreground">{{ crateUnknown ? 'Unknown' : 'Not given' }}</span>
         </FactTile>
         <FactTile v-if="facts.published" :icon="Upload" label="Date published">{{ facts.published }}</FactTile>
         <FactTile v-if="facts.modified" :icon="CalendarDays" label="Date modified">{{ facts.modified }}</FactTile>

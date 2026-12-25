@@ -53,7 +53,7 @@ const emit = defineEmits<{
   (e: 'preview', target: PreviewTarget): void
   (e: 'info', entityId: string): void
 }>()
-const { detailId, currentCrate, subcrateIris, loadingCrate, crateNotReady } = props.state
+const { detailId, currentCrate, subcrateIris, loadingCrate, crateNotReady, crateError } = props.state
 const { fetchCrate } = props.state
 
 const s3 = useS3()
@@ -355,7 +355,7 @@ function openPreview(row: DataEntity) {
 </script>
 
 <template>
-  <section v-if="loadingCrate || crateNotReady || run || dataEntities.length || layout.rows.length" aria-labelledby="files-heading">
+  <section v-if="loadingCrate || crateNotReady || crateError || run || dataEntities.length || layout.rows.length" aria-labelledby="files-heading">
     <SectionHeading id="files-heading" title="Files" :icon="Files" :count="fileCount && !filtered ? formatCount(fileCount) : undefined">
       <template v-if="filtered" #actions>
         <OptionToggle :model-value="role" :options="roleOptions" aria-label="Show files" class="flex-nowrap" @update:model-value="(value: string) => (role = value as typeof role)" />
@@ -585,6 +585,9 @@ function openPreview(row: DataEntity) {
       </div>
 
       <EmptyState v-if="crateNotReady" compact title="This dataset is still being prepared.">
+        <Button variant="outline" size="sm" @click="fetchCrate(detailId)">Retry</Button>
+      </EmptyState>
+      <EmptyState v-else-if="crateError && !dataEntities.length" compact :title="crateError">
         <Button variant="outline" size="sm" @click="fetchCrate(detailId)">Retry</Button>
       </EmptyState>
     </div>

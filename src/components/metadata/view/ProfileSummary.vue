@@ -18,8 +18,9 @@ import type { DatasetViewState } from '@/composables/useDatasetView'
 import { CircleCheck, ListChecks, TriangleAlert } from '@lucide/vue'
 
 const props = defineProps<{ state: DatasetViewState }>()
-const { current, currentCrate, detailId } = props.state
+const { current, currentCrate, detailId, loadingCrate, crateNotReady, crateError } = props.state
 const { profiles: allProfiles, profileValidationStatuses, loadProfileValidationStatus, revalidateProfileValidationStatus } = useAruna()
+const crateUnknown = computed(() => !crateGraph(currentCrate.value).length && Boolean(loadingCrate?.value || crateNotReady?.value || crateError?.value))
 
 // Each conformsTo profile: a known profile links to its page, a crate entity gives its name.
 const profiles = computed(() => {
@@ -60,7 +61,7 @@ const issuesOpen = ref(false)
 </script>
 
 <template>
-  <span v-if="!profiles.length" class="text-muted-foreground">No profile</span>
+  <span v-if="!profiles.length" class="text-muted-foreground">{{ crateUnknown ? 'Unknown' : 'No profile' }}</span>
   <span v-else class="flex flex-col-reverse gap-0.5">
     <span class="flex flex-wrap items-center gap-2">
       <button v-if="validation?.status === 'invalid'" type="button" class="rounded-full" @click="issuesOpen = true">

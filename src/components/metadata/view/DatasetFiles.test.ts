@@ -384,6 +384,23 @@ describe('DatasetFiles', () => {
     expect(text).toContain('2,925,467 files')
     mounted.app.unmount()
   })
+
+  it('keeps the Files section visible with the error when the crate could not be read', async () => {
+    const state = {
+      detailId: ref('d1'),
+      currentCrate: ref({}),
+      subcrateIris: ref(new Set<string>()),
+      loadingCrate: ref(false),
+      crateNotReady: ref(false),
+      crateError: ref('500 Server Error'),
+      fetchCrate: vi.fn(),
+    }
+    const mounted = await mountApp(DatasetFiles, { props: { state } })
+    const text = content(mounted.root)
+
+    expect(text).toContain('500 Server Error')
+    mounted.app.unmount()
+  })
 })
 
 const VERSION = '01JABCDEF0123456789ABCDEFG'
