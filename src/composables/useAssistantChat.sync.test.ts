@@ -72,6 +72,7 @@ const node = vi.hoisted(() => ({
   answerGate: null as Promise<void> | null,
   turnError: null as string | null,
   maxTurnChars: Infinity,
+  maxChats: Infinity,
   fail: (status: number, message: string): Error => new Error(`${status} ${message}`),
   now: () => new Date().toISOString(),
 }))
@@ -119,7 +120,11 @@ vi.mock('@/lib/api', async (importOriginal) => {
       node.log.push(`PUT chat ${id} rev ${request.revision ?? '-'} ${request.title}`)
       const held = node.chats.get(id)
       if (held?.deleted) throw node.fail(410, 'deleted chat')
-      if (!held) return seedNode(id, request.title, [], request.subject ?? null).head
+      if (!held) {
+        const live = [...node.chats.values()].filter((chat) => !chat.deleted).length
+        if (live >= node.maxChats) throw node.fail(413, 'a user may keep at most 20 chats')
+        return seedNode(id, request.title, [], request.subject ?? null).head
+      }
       if (request.revision !== undefined && request.revision !== held.head.revision) throw node.fail(409, 'stale revision')
       held.head = {
         ...held.head,
@@ -338,7 +343,7 @@ describe('pushing', () => {
       await chat.send('far too long for this node', { route: '/' })
       await settle()
 
-      expect(chat.error.value).toContain('larger than the node keeps')
+      expect(chat.toolsNote.value).toContain('larger than the node keeps')
       expect(node.log.filter((line) => line.startsWith('PUT turn'))).toHaveLength(1)
 
       // The next save writes the head again but leaves the refused turn alone.
@@ -348,6 +353,21 @@ describe('pushing', () => {
       expect(node.log.filter((line) => line.startsWith('PUT chat'))).toHaveLength(2)
     } finally {
       node.maxTurnChars = Infinity
+    }
+  })
+
+  it('shows a composer notice when the node refuses a new chat at its cap', async () => {
+    await login()
+    node.maxChats = 0
+    try {
+      await chat.send('twenty-first chat', { route: '/' })
+      await settle()
+
+      expect(chat.toolsNote.value).toContain('This chat is kept in this browser only')
+      expect(chat.toolsNote.value).toContain('at most 20 chats')
+      expect(chat.toolsNote.value).toContain('Delete an old chat')
+    } finally {
+      node.maxChats = Infinity
     }
   })
 

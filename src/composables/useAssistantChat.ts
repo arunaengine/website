@@ -1704,7 +1704,7 @@ async function pushChat(chat: AssistantChatRecord, sync: ChatSync, retry: boolea
       sync.dirtyTurns.clear()
       if (writing) sync.refused = writing
       // Said once; the turn is tried again only once it changes.
-      if (isActiveChat(chat.id)) error.value = `The node did not keep the last turn: ${cause.message}`
+      if (isActiveChat(chat.id)) toolsNote.value = `This ${writing ? 'turn' : 'chat'} is kept in this browser only: ${cause.message}.${writing ? '' : ' Delete an old chat to make room.'}`
       return
     } else return
     const again = chatById(chat.id)
