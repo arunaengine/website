@@ -12,7 +12,7 @@ const aruna = {
   apiBaseUrl: ref('https://node-1.test/api/v1'),
   userInfo: ref<{ user: { user_id: string }; groups: Array<{ group_id: string; display_name: string; roles: unknown[] }> } | null>(null),
   realmInfo: ref<{ nodes: Array<{ node_id: string }> } | null>({ nodes: [{ node_id: 'n1' }] }),
-  isRealmAdmin: ref(false),
+  canAdminGroups: ref(false),
 }
 vi.mock('@/composables/useAruna', () => ({ useAruna: () => aruna }))
 vi.mock('@/composables/aruna/state', () => ({ nodeClientReady: vi.fn(async () => ({ baseUrl: 'https://node-1.test/api/v1', token: 'token' })) }))
