@@ -666,6 +666,7 @@ export function useDataManager() {
     const id = ++deletedRequestId
     deletedError.value = null
     if (!showDeleted.value || remoteBlocked.value || !bucket.value || !contextReady.value) {
+      deletedLoading.value = false
       deletedObjects.value = []
       deletedTruncated.value = false
       deletedNext.value = null
