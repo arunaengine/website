@@ -3,6 +3,7 @@ import * as VueRuntime from 'vue'
 import { describe, expect, it, vi } from 'vitest'
 import * as PermissionPaths from './permission-paths'
 import * as GroupAdmin from '@/lib/groupAdmin'
+import * as PermissionGlob from '@/lib/permissionGlob'
 import * as Utils from '@/lib/utils'
 import { button, click, compileClientComponent, content, element, flush, mountApp, moduleDefault, nodes } from '@/test/clientRender'
 
@@ -46,6 +47,7 @@ const roles = compileClientComponent(new URL('./GroupRoles.vue', import.meta.url
   './permission-paths': PermissionPaths,
   '@/composables/useAruna': { useAruna: () => ({ deleteGroupRole, saving: ref(false) }) },
   '@/lib/groupAdmin': GroupAdmin,
+  '@/lib/permissionGlob': PermissionGlob,
   '@/lib/utils': Utils,
 })
 
@@ -168,11 +170,16 @@ describe('group roles table', () => {
   it('counts a wildcard rule at the paths it covers', async () => {
     const root = await render({
       ...group,
-      roles: [{ role_id: 'r-1', name: 'reports', permissions: { [`${PREFIX}meta/reports/*`]: 'DENY', [`${PREFIX}meta/reports/june`]: 'WRITE' }, assigned_users: ['u-1'] }],
+      roles: [
+        { role_id: 'r-1', name: 'reports', permissions: { [`${PREFIX}meta/reports/*`]: 'DENY', [`${PREFIX}meta/reports/june`]: 'WRITE' }, assigned_users: ['u-1'] },
+        { role_id: 'r-2', name: 'tables', permissions: { [`${PREFIX}data/n/b/*.csv`]: 'DENY', [`${PREFIX}data/n/b/report[[]1[]].csv`]: 'WRITE' }, assigned_users: ['u-1'] },
+      ],
     })
 
-    const row = content(element(root, (node) => node.tag === 'tr' && content(node).includes('reports')))
-    expect(row).toContain('deny')
-    expect(row).not.toContain('write')
+    for (const name of ['reports', 'tables']) {
+      const row = content(element(root, (node) => node.tag === 'tr' && content(node).includes(name)))
+      expect(row, name).toContain('deny')
+      expect(row, name).not.toContain('write')
+    }
   })
 })
