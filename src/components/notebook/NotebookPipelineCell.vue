@@ -11,6 +11,8 @@ import TesDataRefDialog from '@/components/compute/TesDataRefDialog.vue'
 import { injectNotebook } from '@/composables/notebookContext'
 import { useAruna } from '@/composables/useAruna'
 import { useRealmNodes } from '@/composables/useRealmNodes'
+import { ApiError } from '@/lib/api'
+import { fromStatus, keyHolder } from '@/lib/distribution'
 import { getJob, submitErrorMessage, submitJob } from '@/lib/jobs'
 import {
   defaultInputPath,
@@ -22,7 +24,7 @@ import {
 import { notebookMount } from '@/lib/notebook/document'
 import { follow, POLL_ACTIVE_MS } from '@/lib/poll'
 import { jobFacts, liveJob, noteJob } from '@/lib/assistant/jobLive'
-import { normalizeContainerDir, pickedFiles, type TesDataRefEntry } from '@/lib/tes'
+import { normalizeContainerDir, pickedFiles, type PickedFile, type TesDataRefEntry } from '@/lib/tes'
 import type { NotebookCell } from '@/lib/notebook/nbformat'
 import type { JobView } from '@/lib/assistant/types'
 import { Plus, Send, X } from '@lucide/vue'
@@ -30,7 +32,7 @@ import { Plus, Send, X } from '@lucide/vue'
 const props = defineProps<{ cell: NotebookCell }>()
 
 const { notebook } = injectNotebook()
-const { apiBaseUrl, authToken, listBucketObjects } = useAruna()
+const { apiBaseUrl, authToken, getBucketDistribution, listBucketObjects } = useAruna()
 const { nodeById, localNodeId } = useRealmNodes()
 const homeClient = computed(() => ({
   baseUrl: (notebook.nodeId.value ? nodeById(notebook.nodeId.value)?.apiBase : null) ?? apiBaseUrl.value,
@@ -100,6 +102,23 @@ function inputPath(entry: TesDataRefEntry, fileName: string): string {
   return `${normalizeContainerDir(entry.basePath)}${relative}`
 }
 
+/** Names files listed on another node than the notebook's with the node that holds each one and its version. */
+async function fromNode(listedOn: string | undefined, files: PickedFile[]): Promise<PickedFile[]> {
+  if (!listedOn || listedOn === (notebook.nodeId.value || localNodeId.value) || files.every((file) => file.source_node_id)) return files
+  // Each key of a distributed bucket lies on the node that holds its range.
+  const status = await getBucketDistribution(files[0]!.bucket, undefined, listedOn).catch((cause) => {
+    if (cause instanceof ApiError && cause.status === 404) return null
+    throw cause
+  })
+  const view = status && fromStatus(status)
+  return Promise.all(files.map(async (file) => {
+    const version_id = file.version_id
+      ?? (await listBucketObjects(file.bucket, { prefix: file.key, limit: 1 }, listedOn)).objects.find((object) => object.key === file.key)?.version_id
+    if (!version_id) throw new Error(`${file.name} is not in ${file.bucket} any more.`)
+    return { ...file, version_id, source_node_id: (view && keyHolder(view, file.key)) ?? listedOn }
+  }))
+}
+
 /** A picked object, or every file of a picked folder, becomes an input row. */
 async function addInput(entry: TesDataRefEntry) {
   const request = notebook.generation.value
@@ -108,15 +127,7 @@ async function addInput(entry: TesDataRefEntry) {
   listing.value += 1
   try {
     const picked = await pickedFiles(entry, listBucketObjects)
-    const home = notebook.nodeId.value || localNodeId.value
-    // A file of another node than the notebook's is named with its node and exact version.
-    const files = await Promise.all(picked.map(async (file) => {
-      const source_node_id = file.source_node_id ?? entry.nodeId
-      if (!source_node_id || source_node_id === home) return file
-      if (file.version_id) return { ...file, source_node_id }
-      const { objects } = await listBucketObjects(file.bucket, { prefix: file.key, limit: 1 }, source_node_id)
-      return { ...file, source_node_id, version_id: objects.find((object) => object.key === file.key)?.version_id }
-    }))
+    const files = await fromNode(entry.nodeId, picked)
     if (!active()) return
     draft.value.inputs = [...draft.value.inputs, ...files.map((file) => ({ ...file, path: inputPath(entry, file.name) }))]
   } catch (cause) {

@@ -5,6 +5,8 @@ import * as Pipeline from '@/lib/notebook/pipeline'
 import * as Document from '@/lib/notebook/document'
 import { newCell } from '@/lib/notebook/nbformat'
 import * as Tes from '@/lib/tes'
+import * as Distribution from '@/lib/distribution'
+import { ApiError } from '@/lib/api'
 import { button, click, compileClientComponent, content, element, flush, moduleDefault, mountApp } from '@/test/clientRender'
 
 async function render(nodeId: string | null = null) {
@@ -16,6 +18,7 @@ async function render(nodeId: string | null = null) {
   const getJob = vi.fn()
   const noteJob = vi.fn()
   const listBucketObjects = vi.fn()
+  const getBucketDistribution = vi.fn().mockRejectedValue(new ApiError(404, 'Not found'))
   let poll = async () => {}
   const stub = defineComponent({ setup: (_, { attrs, slots }) => () => h('button', attrs, slots.default?.()) })
   const component = compileClientComponent(new URL('./NotebookPipelineCell.vue', import.meta.url), {
@@ -32,7 +35,9 @@ async function render(nodeId: string | null = null) {
       meta: ref({ group_id: 'group-1', workspace_bucket: 'lab-data' }),
       setSource: (_id: string, source: string) => { cell.source = source },
     } }) },
-    '@/composables/useAruna': { useAruna: () => ({ apiBaseUrl: ref('/api/v1'), authToken: ref('token'), nodeInfo: ref({ node: { peer_id: 'node-1' } }), listBucketObjects }) },
+    '@/composables/useAruna': { useAruna: () => ({ apiBaseUrl: ref('/api/v1'), authToken: ref('token'), nodeInfo: ref({ node: { peer_id: 'node-1' } }), getBucketDistribution, listBucketObjects }) },
+    '@/lib/api': { ApiError },
+    '@/lib/distribution': Distribution,
     '@/composables/useRealmNodes': { useRealmNodes: () => ({ localNodeId: ref('node-1'), nodeById: (id: string) => (id === 'node-2' ? { apiBase: 'https://node-2.example/api/v1' } : null) }) },
     '@/lib/jobs': { submitJob, getJob, submitErrorMessage: (cause: Error) => cause.message },
     '@/lib/notebook/pipeline': Pipeline,
@@ -48,7 +53,7 @@ async function render(nodeId: string | null = null) {
     await flush()
   }
   const inputs = () => JSON.parse(cell.source).inputs
-  return { root, app, submitJob, noteCellRun, generation, getJob, noteJob, listBucketObjects, pick, inputs, poll: () => poll() }
+  return { root, app, submitJob, noteCellRun, generation, getJob, noteJob, listBucketObjects, getBucketDistribution, pick, inputs, poll: () => poll() }
 }
 
 describe('pipeline inputs', () => {
@@ -80,6 +85,24 @@ describe('pipeline inputs', () => {
     expect(home.inputs()[0].source_node_id).toBeUndefined()
     expect(home.listBucketObjects).not.toHaveBeenCalled()
     home.app.unmount()
+  })
+
+  it('names the node that holds each file of a distributed bucket, and refuses a file without a version', async () => {
+    const { root, app, pick, inputs, listBucketObjects, getBucketDistribution } = await render('node-2')
+    const range = (range_id: string, lower: string, upper: string, member: string) => ({ range_id, lower, upper, coordinator: member, replicas: [] })
+    getBucketDistribution.mockResolvedValue({
+      bucket: 'source',
+      members: [{ member_id: 'm1', node_id: 'node-1' }, { member_id: 'm3', node_id: 'node-3' }],
+      ranges: [range('r1', '', 'm', 'm1'), range('r2', 'm', '', 'm3')],
+    })
+    listBucketObjects.mockResolvedValue({ objects: [{ key: 'a.csv', version_id: 'v1' }, { key: 'z.csv', version_id: 'v2' }] })
+    await pick({ kind: 'folder', bucket: 'source', prefix: '', name: 'raw', basePath: '/work/in/raw/', files: [], directory: true, nodeId: 'node-1' })
+    expect(inputs().map((input: { source_node_id: string; version_id: string }) => [input.source_node_id, input.version_id])).toEqual([['node-1', 'v1'], ['node-3', 'v2']])
+    listBucketObjects.mockResolvedValue({ objects: [] })
+    await pick({ kind: 'file', url: 's3://source/gone.csv', path: '/work/in/gone.csv', name: 'gone.csv', nodeId: 'node-1' })
+    expect(content(root)).toContain('gone.csv is not in source any more.')
+    expect(inputs()).toHaveLength(2)
+    app.unmount()
   })
 
   it('mounts picked files and folders under the directory chosen in the dialog', async () => {
