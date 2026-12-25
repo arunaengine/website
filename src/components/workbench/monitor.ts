@@ -235,7 +235,7 @@ export function useInProgress(groupId: Ref<string>): ComputedRef<number | null> 
     void starts.reload()
     void readFlows()
   }
-  watch([groupId, sessionEpoch, shown.workflowRuns], () => void readFlows(), { immediate: true })
+  watch([groupId, sessionEpoch, shown.workflowRuns, () => nodes.value.map((node) => node.nodeId).join()], () => void readFlows(), { immediate: true })
   const open = () => Boolean(reported.value)
   const stopFollow = follow(async () => reload(), () => 30_000, open)
   const stopWake = onWake(() => (open() ? undefined : reload()))

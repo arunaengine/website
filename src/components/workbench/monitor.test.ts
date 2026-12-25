@@ -6,11 +6,12 @@ const listTasks = vi.fn()
 const listWorkflowRuns = vi.fn()
 const starts = { items: ref<Array<{ firing_id: string; state: string }>>([]), failed: ref<unknown[]>([]), loaded: ref(true), reload: vi.fn() }
 const features = ref<Record<string, boolean>>({ notebooks: true, workflows: true, applets: true })
+const hostNodes = ref<Array<{ nodeId: string | null; name: string }>>([{ nodeId: null, name: 'Giessen main' }, { nodeId: 'n3', name: 'Frankfurt compute' }])
 
 vi.mock('@/composables/aruna/state', async (original) => ({ ...(await original<typeof import('@/composables/aruna/state')>()), nodeClientReady: async (nodeId: string | null) => ({ baseUrl: nodeId ?? 'here' }) }))
 vi.mock('@/components/compute/starts/nodes', async (original) => ({
   ...(await original<typeof import('@/components/compute/starts/nodes')>()),
-  useHostNodes: () => ref([{ nodeId: null, name: 'Giessen main' }, { nodeId: 'n3', name: 'Frankfurt compute' }]),
+  useHostNodes: () => hostNodes,
 }))
 vi.mock('@/components/compute/starts/started', () => ({ useHostedStarts: () => starts }))
 vi.mock('@/composables/useTes', () => ({ useTes: () => ({ tesEnabled: computed(() => true), listTasks: (...args: unknown[]) => listTasks(...args) }) }))
@@ -34,6 +35,7 @@ function task(id: string, state: TesTask['state'], extra: Partial<TesTask> = {},
 
 beforeEach(() => {
   features.value = { notebooks: true, workflows: true, applets: true }
+  hostNodes.value = [{ nodeId: null, name: 'Giessen main' }, { nodeId: 'n3', name: 'Frankfurt compute' }]
   starts.items.value = []
   starts.failed.value = []
   starts.loaded.value = true
@@ -147,6 +149,24 @@ describe('the count on the Monitor tab', () => {
     reportProgress('g', null)
     expect(count.value).toBeNull()
     reportProgress('other', 7)
+    expect(count.value).toBe(1)
+    scope.stop()
+  })
+
+  it('re-reads workflow runs when remote nodes finish loading after mount', async () => {
+    hostNodes.value = [{ nodeId: null, name: 'Giessen main' }]
+    listTasks.mockResolvedValue({ tasks: [] })
+    listWorkflowRuns.mockImplementation(async (_query: unknown, client: { baseUrl: string }) => ({
+      items: client.baseUrl === 'n3' ? [{ run_id: 'r-remote', state: 'running' }] : [],
+      next_cursor: null,
+    }))
+    const scope = effectScope()
+    const count = scope.run(() => useInProgress(ref('g')))!
+    await settle()
+    expect(count.value).toBe(0)
+
+    hostNodes.value = [{ nodeId: null, name: 'Giessen main' }, { nodeId: 'n3', name: 'Frankfurt compute' }]
+    await settle()
     expect(count.value).toBe(1)
     scope.stop()
   })
