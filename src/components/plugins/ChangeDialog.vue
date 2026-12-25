@@ -38,6 +38,8 @@ const busy = ref(false)
 const unconfirmed = ref(false)
 const preview = ref<InstallSummary | null>(null)
 const previewState = ref<'loading' | 'ready' | 'error'>('loading')
+// The settings of the install that the new version refused as unknown.
+let dropped = new Set<string>()
 let round = 0
 
 const name = computed(() => props.install.summary.title || props.install.plugin)
@@ -54,6 +56,7 @@ watch(() => props.open, (open) => {
   problem.value = ''
   bad.value = null
   unconfirmed.value = false
+  dropped = new Set()
   preview.value = null
   if (props.kind === 'update') void readPreview()
 }, { immediate: true })
@@ -86,6 +89,7 @@ async function readPreview() {
       // A setting the new version no longer has is left out; one it needs gets a field.
       if (refused?.why === 'unknown') {
         delete settings[refused.name]
+        dropped.add(refused.name)
         continue
       }
       if (refused?.why === 'missing' && !fields.value.some((field) => field.name === refused.name)) fields.value = [...fields.value, { name: refused.name, text: '', asText: false }]
@@ -120,7 +124,8 @@ async function save() {
       await putVersion(props.install.id, props.install.digest, values(), client)
       if (epoch === sessionEpoch.value) emit('done', 'success', `Saved the settings of ${name.value}.`)
     } else {
-      const extra = fields.value.length ? { ...(props.install.settings ?? {}), ...values() } : null
+      const kept = Object.entries(props.install.settings ?? {}).filter(([key]) => !dropped.has(key))
+      const extra = fields.value.length || dropped.size ? { ...Object.fromEntries(kept), ...values() } : null
       const done = await putVersion(props.install.id, props.newest!.digest, extra, client)
       if (epoch !== sessionEpoch.value) return
       const count = done.missing.length

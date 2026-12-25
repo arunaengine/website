@@ -2,11 +2,14 @@ import * as VueRuntime from 'vue'
 import { defineComponent, h, ref } from 'vue'
 import { expect, it, vi } from 'vitest'
 import { button, click, compileClientComponent, element, flush, moduleDefault, mountApp } from '@/test/clientRender'
+import { ApiError } from '@/lib/api/client'
 import type { InstallView } from '@/lib/api/plugins'
 import * as Rules from '@/lib/plugins/rules'
 import * as Words from '@/lib/plugins/words'
 
+const previewInstall = vi.fn()
 const putGrants = vi.fn(async () => ({}))
+const putVersion = vi.fn(async () => ({ install: { version: '2.0.0' }, missing: [] }))
 const CLIENT = { baseUrl: 'https://node.test', token: 'T' }
 const GROUP = '/R/g/G1'
 
@@ -32,7 +35,7 @@ const ChangeDialog = compileClientComponent(new URL('./ChangeDialog.vue', import
   './RightsFields.vue': moduleDefault(RightsStub),
   './usePlugins': { pluginClient: async () => CLIENT },
   '@/composables/aruna/state': { sessionEpoch: ref(1) },
-  '@/lib/api/plugins': { previewInstall: vi.fn(), putGrants, putVersion: vi.fn() },
+  '@/lib/api/plugins': { previewInstall, putGrants, putVersion },
   '@/lib/plugins/rules': Rules,
   '@/lib/plugins/words': Words,
 })
@@ -54,5 +57,22 @@ it('narrows one right and does not grant another that nobody granted', async () 
   // With the revision the form was read at, the node refuses it once the plugin has changed.
   expect(putGrants.mock.calls).toEqual([['I1', { read: [`${GROUP}/data/qc/**`], write: [] }, CLIENT, 4]])
   expect(done).toHaveBeenCalledWith('success', 'Saved the rights of QC.')
+  app.unmount()
+})
+
+it('drops removed settings when updating to a newer version', async () => {
+  const summary = { id: 'I1', plugin: 'qc', title: 'QC', version: '1.0.0', digest: 'sha256:v1', group: GROUP, permissions: [], connections: [], triggers: [], secrets: [], warnings: [], tasks: [] }
+  previewInstall
+    .mockRejectedValueOnce(new ApiError(400, 'settings: `old_flag` is not a field of this plugin'))
+    .mockResolvedValueOnce({ ...summary, version: '2.0.0', digest: 'sha256:v2' })
+  const install = { id: 'I1', plugin: 'qc', version: '1.0.0', digest: 'sha256:v1', group: GROUP, status: 'active', revision: 4, settings: { old_flag: true, keep: 'yes' }, summary } as unknown as InstallView
+  const newest = { name: 'qc', version: '2.0.0', title: 'QC', digest: 'sha256:v2', size: 100, published_by: 'u1', published_at_ms: 1 }
+  const { root, app } = await mountApp(ChangeDialog, { props: { open: true, kind: 'update', install, newest, group: GROUP, groupName: 'Reef' } })
+  await flush()
+  await flush()
+  await click(button(root, 'Update'))
+  await flush()
+
+  expect(putVersion).toHaveBeenCalledWith('I1', 'sha256:v2', { keep: 'yes' }, CLIENT)
   app.unmount()
 })
