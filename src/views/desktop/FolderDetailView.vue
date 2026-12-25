@@ -161,13 +161,16 @@ async function loadPage(reset = true): Promise<void> {
 
 /** A failed file is retried by sweeping the folder again; the list is read afterwards. */
 async function retry(): Promise<void> {
+  const folder = folderId.value
+  let failed: string | null = null
   actionError.value = null
   try {
-    await sync(folderId.value)
+    await sync(folder)
   } catch (err) {
-    actionError.value = errorMessage(err)
+    failed = errorMessage(err)
   }
   await refresh()
+  if (failed && folder === folderId.value && !actionError.value) actionError.value = failed
 }
 
 async function refresh(): Promise<void> {

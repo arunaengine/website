@@ -493,6 +493,19 @@ describe('reading the list after a retry', () => {
     expect(entries).toHaveBeenCalled()
     mounted.app.unmount()
   })
+
+  it('keeps the sync refusal on screen when reading the folder afterwards succeeds', async () => {
+    sync.mockRejectedValueOnce(new Error('the directory is missing'))
+    const mounted = await mount()
+    refreshFolder.mockClear()
+
+    await click(button(mounted.root, 'Sync now'))
+    await flush()
+
+    expect(refreshFolder).toHaveBeenCalledWith('f1')
+    expect(content(mounted.root)).toContain('the directory is missing')
+    mounted.app.unmount()
+  })
 })
 
 describe('answers for another filter or folder', () => {
