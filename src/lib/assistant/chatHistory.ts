@@ -288,20 +288,42 @@ function readJson(storage: AssistantChatStorage, key: string): Record<string, un
   }
 }
 
-function compactChat(chat: AssistantChatRecord): AssistantChatRecord {
-  // This path is only reached for an unusually large tool payload. Keep the
-  // transcript usable while dropping nonessential card/call payload bytes.
+function withoutOutputs(chat: AssistantChatRecord): AssistantChatRecord {
   return {
     ...chat,
+    messages: chat.messages.map((message) => ({
+      ...message,
+      calls: message.calls.map(({ output: _output, ...call }) => call),
+    })),
+  }
+}
+
+function compactHistory(history: ModelMessage[]): ModelMessage[] {
+  let start = Math.max(0, history.length - 8)
+  while (start < history.length && history[start]?.role !== 'user') start += 1
+  return history.slice(start)
+}
+
+function compactChat(chat: AssistantChatRecord): AssistantChatRecord {
+  // Reached only when dropping call outputs is not enough; drop `remote` so the node restores the full chat.
+  const { remote: _remote, ...local } = chat
+  return {
+    ...local,
     messages: chat.messages.slice(-8).map((message) => ({ ...message, text: message.text.slice(-2_000), calls: [] })),
-    history: chat.history.slice(-8),
+    history: compactHistory(chat.history),
   }
 }
 
 /** The chat as stored, compacted until it fits; a circular or still oversized one is not stored. */
 function fittedChat(chat: AssistantChatRecord): { chat: AssistantChatRecord; raw: string } | null {
-  const compact = compactChat(chat)
-  for (const next of [chat, compact, { ...compact, history: [] }]) {
+  const candidates: Array<() => AssistantChatRecord> = [
+    () => chat,
+    () => withoutOutputs(chat),
+    () => compactChat(chat),
+    () => ({ ...compactChat(chat), history: [] }),
+  ]
+  for (const make of candidates) {
+    const next = make()
     const raw = serialize(next)
     if (raw && raw.length <= MAX_ASSISTANT_STORAGE_CHARS - SPARE_CHARS) return { chat: next, raw }
   }

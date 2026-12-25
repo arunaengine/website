@@ -1,3 +1,4 @@
+import type { ModelMessage } from 'ai'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   MAX_ASSISTANT_CHATS,
@@ -140,6 +141,63 @@ describe('assistant chat history', () => {
     expect(restored.chats.length).toBeLessThanOrEqual(MAX_ASSISTANT_CHATS)
     expect(restored.chats[0]?.title).toBe(`Chat ${MAX_ASSISTANT_CHATS + 7}`)
     expect(restored.activeChatId).toBe(chatState[0].id)
+  })
+
+  it('drops only call outputs before compacting messages and cards of a large chat', () => {
+    const store = createAssistantChatStore(scope('user-a'), backing)
+    const chat = newAssistantChat('Large read', 10)
+    const big = 'r'.repeat(500_000)
+    const messages = Array.from({ length: 20 }, (_, index) => ({
+      id: `m-${index}`,
+      role: (index % 2 === 0 ? 'user' : 'assistant') as 'user' | 'assistant',
+      text: `message ${index}`,
+      calls: index === 1 ? [
+        { id: 'c1', name: 'read_object', input: {}, state: 'done' as const, output: big },
+        { id: 'c2', name: 'show_table', input: {}, state: 'done' as const, view: { kind: 'table' as const, title: 'Rows', columns: ['a'], rows: [['1']] } },
+      ] : [],
+      at: index + 1,
+    }))
+    const history: ModelMessage[] = [
+      { role: 'user', content: 'read it' },
+      { role: 'assistant', content: [{ type: 'tool-call', toolCallId: 'c1', toolName: 'read_object', input: {} }] },
+      { role: 'tool', content: [{ type: 'tool-result', toolCallId: 'c1', toolName: 'read_object', output: { type: 'text', value: big } }] },
+      { role: 'assistant', content: 'done' },
+    ]
+    store.save({ activeChatId: chat.id, chats: [{ ...chat, messages, history }] })
+
+    const restored = createAssistantChatStore(scope('user-a'), backing).load().chats[0]
+    expect(restored?.messages).toHaveLength(20)
+    expect(restored?.messages[1]?.calls[0]?.output).toBeUndefined()
+    expect(restored?.messages[1]?.calls[1]?.view).toEqual({ kind: 'table', title: 'Rows', columns: ['a'], rows: [['1']] })
+  })
+
+  it('starts compacted history on a user message and drops remote so the node can restore it', () => {
+    const store = createAssistantChatStore(scope('user-a'), backing)
+    const chat = newAssistantChat('Huge history', 10)
+    const history: ModelMessage[] = [
+      { role: 'user', content: 'q1' },
+      { role: 'assistant', content: [{ type: 'tool-call', toolCallId: 'c1', toolName: 'read_object', input: {} }] },
+      { role: 'tool', content: [{ type: 'tool-result', toolCallId: 'c1', toolName: 'read_object', output: { type: 'text', value: 'x'.repeat(920_000) } }] },
+      { role: 'user', content: 'q2' },
+      { role: 'assistant', content: [{ type: 'tool-call', toolCallId: 'c2', toolName: 'read_object', input: {} }] },
+      { role: 'tool', content: [{ type: 'tool-result', toolCallId: 'c2', toolName: 'read_object', output: { type: 'text', value: 'ok' } }] },
+      { role: 'user', content: 'q3' },
+      { role: 'assistant', content: 'a3' },
+      { role: 'user', content: 'q4' },
+      { role: 'assistant', content: 'a4' },
+      { role: 'user', content: 'q5' },
+      { role: 'assistant', content: 'a5' },
+      { role: 'user', content: 'q6' },
+    ]
+    store.save({
+      activeChatId: chat.id,
+      chats: [{ ...chat, remote: { revision: 4, nextSeq: 3, tailKey: 'u3' }, history }],
+    })
+
+    const restored = createAssistantChatStore(scope('user-a'), backing).load().chats[0]
+    expect(restored?.history[0]?.role).toBe('user')
+    expect(restored?.history[0]?.content).toBe('q3')
+    expect(restored?.remote).toBeUndefined()
   })
 
   it('keeps a restored artifact card without its dead blob URL', () => {
