@@ -106,6 +106,7 @@ export function draftFromEntityRule(rule: ProfileEntityRule, isRoot = false): Dr
       className: rule.className,
       // L2: forward the root flag so the dataset root's baseline rules re-lock.
       properties: rule.propertyRules.map((property) => draftFromPropertyRule(property, isRoot)),
+      lock: isRoot ? 'full' : undefined,
     }),
     imported: true,
   }

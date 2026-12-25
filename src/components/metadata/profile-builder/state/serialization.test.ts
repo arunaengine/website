@@ -37,3 +37,13 @@ describe('allowed values', () => {
     expect(splitOptions(' LC-MS,"Yes, partly" , 5" pipe, ,"open')).toEqual(['LC-MS', 'Yes, partly', '5" pipe', '"open'])
   })
 })
+
+describe('root dataset lock', () => {
+  it('re-locks the root dataset entity when hydrating a profile rule', () => {
+    const root = draftFromEntityRule(answerRule(['A']), true)
+    const nested = draftFromEntityRule(answerRule(['A']), false)
+
+    expect(root.lock).toBe('full')
+    expect(nested.lock).toBeUndefined()
+  })
+})
