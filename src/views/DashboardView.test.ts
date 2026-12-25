@@ -101,8 +101,8 @@ const PageHeaderStub = defineComponent({
 const RouterLinkStub = defineComponent((_, { attrs, slots }) => () => h('a', { ...attrs, 'data-to': JSON.stringify(attrs.to) }, slots.default?.()))
 const SkeletonStub = defineComponent(() => () => h('span', 'loading'))
 const OverviewCellStub = defineComponent({
-  props: { label: String, info: String },
-  setup: (props, { slots }) => () => h('div', { 'data-info': props.info }, [h('span', props.label), slots.value?.(), ' ', slots.unit?.(), ' ', slots.default?.()]),
+  props: { label: String, info: String, parts: Array },
+  setup: (props, { slots }) => () => h('div', { 'data-info': props.info, 'data-parts': (props.parts as Array<{ text: string }> | undefined)?.map((part) => part.text).join() }, [h('span', props.label), slots.value?.(), ' ', slots.unit?.(), ' ', slots.default?.()]),
 })
 // The realm's database list; its count shows once the list was read.
 const databaseRows = ref<unknown[]>([])
@@ -502,6 +502,13 @@ describe('authenticated dashboard scope', () => {
       ],
     }
   }
+
+  it('names the state of each node in the bar by the node itself', async () => {
+    signedInRealm()
+    realmInfo.value = { ...realmInfo.value!, nodes: [...realmInfo.value!.nodes].reverse() }
+
+    expect(await renderToString(createSSRApp(DashboardView))).toContain('data-parts="not confirmed,online"')
+  })
 
   it('shows my figures in the Overview, then my groups and no node list', async () => {
     signedInRealm()

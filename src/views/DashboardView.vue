@@ -191,7 +191,7 @@ const renameId = computed(() => {
 const onlineNodes = computed(() => infraNodes.value.filter((node) => nodeOnline(node)).length)
 const unconfirmedLabel = presenceLabel.unconfirmed.toLowerCase()
 // One part per node, green while it is online.
-const nodeShares = computed<Share[]>(() => (infraNodes.value.length > 1 && infraNodes.value.length <= 12 ? infraNodes.value.map((node, index) => ({ label: `Node ${index + 1}`, value: 1, tone: index < onlineNodes.value ? ('ok' as const) : ('warn' as const), text: index < onlineNodes.value ? 'online' : unconfirmedLabel })) : []))
+const nodeShares = computed<Share[]>(() => (infraNodes.value.length > 1 && infraNodes.value.length <= 12 ? infraNodes.value.map((node, index) => ({ label: `Node ${index + 1}`, value: 1, tone: nodeOnline(node) ? ('ok' as const) : ('warn' as const), text: nodeOnline(node) ? 'online' : unconfirmedLabel })) : []))
 /** Where the nodes of a small realm stand, the words below its bar; empty when a place is not known. */
 const nodePlaces = computed(() => {
   const places = infraNodes.value.map((node) => node.placement?.location ?? '')
