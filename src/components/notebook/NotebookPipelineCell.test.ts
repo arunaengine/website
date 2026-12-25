@@ -53,15 +53,31 @@ describe('pipeline inputs', () => {
   it('reads every file of a picked folder', async () => {
     const { app, pick, inputs, listBucketObjects } = await render()
     listBucketObjects.mockResolvedValue({ objects: [{ key: 'raw/', version_id: 'v' }, { key: 'raw/a/x.csv', version_id: 'v' }, { key: 'raw/b/x.csv', version_id: 'v' }] })
-    await pick({ kind: 'folder', bucket: 'source', prefix: 'raw/', name: 'raw', basePath: '/inputs/raw/', files: [], directory: true, nodeId: 'node-1' })
+    await pick({ kind: 'folder', bucket: 'source', prefix: 'raw/', name: 'raw', basePath: '/work/in/raw/', files: [], directory: true, nodeId: 'node-1' })
     expect(inputs()).toEqual(['a', 'b'].map((folder) => expect.objectContaining({ bucket: 'source', key: `raw/${folder}/x.csv`, version_id: 'v', container_path: `/work/in/raw/${folder}/x.csv` })))
     app.unmount()
   })
 
   it('reads the picked version of a database file from the node that holds it', async () => {
     const { app, pick, inputs } = await render()
-    await pick({ kind: 'file', url: 'arn:aruna:realm:node-2:s3/db/6.0/x.fna@01K8W1B3D5F7H9KMQ1S3V5X7Z1', path: '/inputs/x.fna', name: 'x.fna' })
+    await pick({ kind: 'file', url: 'arn:aruna:realm:node-2:s3/db/6.0/x.fna@01K8W1B3D5F7H9KMQ1S3V5X7Z1', path: '/work/in/x.fna', name: 'x.fna' })
     expect(inputs()).toEqual([{ bucket: 'db', key: '6.0/x.fna', source_node_id: 'node-2', dest_key: 'x.fna', container_path: '/work/in/x.fna', mode: 'snapshot', version_id: '01K8W1B3D5F7H9KMQ1S3V5X7Z1' }])
+    app.unmount()
+  })
+
+  it('mounts picked files and folders under the directory chosen in the dialog', async () => {
+    const { root, app, pick, inputs, listBucketObjects } = await render()
+    const dialog = element(root, (node) => typeof node.props.onAdd === 'function')
+    expect(dialog.props['mount-default']).toBe('/work/in/')
+
+    await pick({ kind: 'file', url: 's3://source/a.csv', path: '/data/a.csv', name: 'a.csv' })
+    listBucketObjects.mockResolvedValue({ objects: [{ key: 'raw/b.csv', version_id: 'v' }] })
+    await pick({ kind: 'folder', bucket: 'source', prefix: 'raw/', name: 'raw', basePath: '/data/raw/', files: [], directory: true })
+
+    expect(inputs()).toEqual([
+      expect.objectContaining({ bucket: 'source', key: 'a.csv', container_path: '/data/a.csv' }),
+      expect.objectContaining({ bucket: 'source', key: 'raw/b.csv', container_path: '/data/raw/b.csv' }),
+    ])
     app.unmount()
   })
 

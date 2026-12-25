@@ -21,7 +21,7 @@ import {
 import { notebookMount } from '@/lib/notebook/document'
 import { follow, POLL_ACTIVE_MS } from '@/lib/poll'
 import { jobFacts, liveJob, noteJob } from '@/lib/assistant/jobLive'
-import { pickedFiles, type TesDataRefEntry } from '@/lib/tes'
+import { normalizeContainerDir, pickedFiles, type TesDataRefEntry } from '@/lib/tes'
 import type { NotebookCell } from '@/lib/notebook/nbformat'
 import type { JobView } from '@/lib/assistant/types'
 import { Plus, Send, X } from '@lucide/vue'
@@ -87,6 +87,13 @@ const inputsOpen = ref(false)
 /** Picks whose files are still being listed; a run without them would miss them. */
 const listing = ref(0)
 
+function inputPath(entry: TesDataRefEntry, fileName: string): string {
+  if (entry.kind === 'file') return entry.path.trim() || defaultInputPath(fileName)
+  if (!entry.basePath.trim()) return defaultInputPath(fileName)
+  const relative = fileName.startsWith(`${entry.name}/`) ? fileName.slice(entry.name.length + 1) : fileName
+  return `${normalizeContainerDir(entry.basePath)}${relative}`
+}
+
 /** A picked object, or every file of a picked folder, becomes an input row. */
 async function addInput(entry: TesDataRefEntry) {
   const request = notebook.generation.value
@@ -96,7 +103,7 @@ async function addInput(entry: TesDataRefEntry) {
   try {
     const files = await pickedFiles(entry, listBucketObjects)
     if (!active()) return
-    draft.value.inputs = [...draft.value.inputs, ...files.map((file) => ({ ...file, path: defaultInputPath(file.name) }))]
+    draft.value.inputs = [...draft.value.inputs, ...files.map((file) => ({ ...file, path: inputPath(entry, file.name) }))]
   } catch (cause) {
     if (active()) error.value = submitErrorMessage(cause)
   } finally {
@@ -219,6 +226,6 @@ async function submit() {
 
     <JobCard v-if="jobId" :view="jobView" />
 
-    <TesDataRefDialog v-model:open="inputsOpen" mode="input" @add="addInput" />
+    <TesDataRefDialog v-model:open="inputsOpen" mode="input" mount-default="/work/in/" @add="addInput" />
   </div>
 </template>
