@@ -963,6 +963,28 @@ describe('inputs of a step that runs a saved workflow', () => {
     expect(planNow().stages.at(-1)).toMatchObject({ needs: ['align'], values_json: JSON.stringify(values).replaceAll('stages.demo.', 'stages.align.') })
   })
 
+  it('renames the matching key in the own tools values when an input is renamed', async () => {
+    featureState.automations = 'on'
+    const spec = stored().spec
+    const { root } = await openLinked(stored({
+      spec: { ...spec, stages: [{ ...spec.stages[0]!, values_json: '{"reads":"{{trigger.path}}"}' }] },
+    }))
+    canvas.emit?.('configure', 'input:reads')
+    await flush()
+    const dialog = nodes(root).find((node) => node.props['data-detail-dialog'] === 'centered')!
+    const nameInput = nodes(dialog).find((node) => node.props['aria-label'] === 'Name')!
+    const update = nameInput.props['onUpdate:modelValue']
+    for (const listener of Array.isArray(update) ? update : [update]) (listener as (value: string) => void)('fastq')
+    await flush()
+    await click(button(dialog, 'Done'))
+    await settle()
+
+    expect(JSON.parse(planNow().own.values_json)).toEqual({ fastq: '{{trigger.path}}' })
+    await click(button(root, 'Undo'))
+    await settle()
+    expect(JSON.parse(planNow().own.values_json)).toEqual({ reads: '{{trigger.path}}' })
+  })
+
   it('connects a workflow input to an open input of the step from its settings', async () => {
     const { root } = await withDemo()
     await click(button(root, 'Add input'))

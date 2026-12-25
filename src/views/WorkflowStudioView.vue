@@ -64,7 +64,7 @@ import { ENTRYPOINTS, useWorkflowStudio, type SaveResult, type StudioDiagnostic 
 import { automationRefusal, checkAutomation, type Automation, type AutomationLimits, type AutomationScope, type AutomationStage, type AutomationTrigger, type CheckKind, type TriggerKind } from '@/lib/api/automations'
 import { stageId, toolEnds } from '@/lib/automations/flow'
 import { GAPS, type Direction } from '@/lib/workflows/graphLayout'
-import { askedInputs, askedKeys, askInput, eventKeys, openInputs } from '@/lib/automations/bindings'
+import { askedInputs, askedKeys, askInput, eventKeys, openInputs, readValues } from '@/lib/automations/bindings'
 import { pickDefaultBucket } from '@/lib/workspaces'
 import { needsAutomation, NEW_WORKFLOW, newStage, planProblems, specFrom, type OwnRun, type Plan, type Problem } from '@/lib/automations/plan'
 import { featureText, refusalText } from '@/lib/automations/refusals'
@@ -76,7 +76,7 @@ import { limitConditions, withLimitConditions } from '@/lib/automations/words'
 import { ownRolesWrite } from '@/lib/groupAdmin'
 import { formatDateTime } from '@/lib/utils'
 import { getWorkflowSchema, WORKFLOW_LANGUAGES, type ToolSummary, type WorkflowLanguage } from '@/lib/api/workflows'
-import { addInput as addModelInput, exposePort, inputId, isOutputNode, unwiredPorts, type End } from '@/lib/workflows/composedModel'
+import { addInput as addModelInput, exposePort, inputId, INPUT_PREFIX, isInputNode, isOutputNode, unwiredPorts, type ComposedModel, type End } from '@/lib/workflows/composedModel'
 import { checkConnection, inputSupply, outputSupply, type InputPortDef } from '@/lib/workflows/portCompat'
 import type { Schema } from '@/lib/workflows/schemaForm'
 import { asyncChunkError } from '@/lib/chunk-recovery'
@@ -466,6 +466,21 @@ function applyOwn(own: OwnRun) {
     next.own = { ...own }
     renameStage(next, previous, own.name)
   })
+}
+function applyNode(next: ComposedModel, moved?: { from: string; to: string }) {
+  if (moved && moved.from !== moved.to && isInputNode(moved.from) && isInputNode(moved.to)) {
+    const from = moved.from.slice(INPUT_PREFIX.length)
+    const to = moved.to.slice(INPUT_PREFIX.length)
+    const values = readValues(plan.value.own.values_json)
+    if (values && Object.prototype.hasOwnProperty.call(values, from)) {
+      const entries = Object.entries(values).filter(([key]) => key !== to).map(([key, value]) => [key === from ? to : key, value])
+      const nextPlan = JSON.parse(JSON.stringify(plan.value)) as Plan
+      nextPlan.own.values_json = JSON.stringify(Object.fromEntries(entries))
+      studio.applyDraft(next, nextPlan, moved)
+      return
+    }
+  }
+  studio.apply(next, moved)
 }
 function applyLimits(limits: AutomationLimits) {
   change((next) => {
@@ -1100,7 +1115,7 @@ const runTarget = computed(() => {
       :has-code="Boolean(codePlace)"
       @code="openCode"
       @update:open="(open: boolean) => { if (!open) configuring = null }"
-      @apply="studio.apply"
+      @apply="applyNode"
       @ask="askStageInput"
       @remove="studio.removeNode"
     />
