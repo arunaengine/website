@@ -46,10 +46,11 @@ export function analyzeCrateJson(text: string, source: string): CrateImportPrevi
   const rootId = crateRootId(json)
   const root = rootId ? graph.find((entity) => entity['@id'] === rootId) : undefined
   if (!root) throw new Error('Not an RO-Crate: no root dataset entity was found in @graph.')
-  const conformsToIds = [...new Set(idValues(root.conformsTo))]
   const descriptor = graph.find((entity) => entity['@id'] === 'ro-crate-metadata.json')
+  const descriptorConforms = idValues(descriptor?.conformsTo)
+  const conformsToIds = [...new Set([...idValues(root.conformsTo), ...descriptorConforms])]
   const specClassifications = [...new Set([
-    ...idValues(descriptor?.conformsTo),
+    ...descriptorConforms,
     ...idValues(json['@context']),
     ...conformsToIds,
   ])]

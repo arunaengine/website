@@ -158,6 +158,26 @@ describe('crate draft', () => {
     expect(displayName(draft.entities[1])).toBe('Ada Lovelace')
   })
 
+  it('keeps a profile declared on the metadata descriptor', () => {
+    const workflowProfile = { '@id': 'https://w3id.org/workflowhub/workflow-ro-crate/1.0' }
+    const crate = {
+      '@context': 'https://w3id.org/ro/crate/1.1/context',
+      '@graph': [
+        {
+          '@id': 'ro-crate-metadata.json',
+          '@type': 'CreativeWork',
+          conformsTo: [{ '@id': 'https://w3id.org/ro/crate/1.1' }, workflowProfile],
+          about: { '@id': './' },
+        },
+        { '@id': './', '@type': 'Dataset', name: 'Workflow crate' },
+      ],
+    }
+    const graph = toRoCrate(fromRoCrate(crate))['@graph'] as Array<Record<string, unknown>>
+    const descriptor = graph.find((node) => node['@id'] === 'ro-crate-metadata.json')
+
+    expect(descriptor?.conformsTo).toEqual([{ '@id': 'https://w3id.org/ro/crate/1.2' }, workflowProfile])
+  })
+
   it('keeps a custom property through the crate without a context change', () => {
     const key = customPropertyKey(vocab, 'sampleCount')
     expect(key).toBe('https://w3id.org/aruna/terms/sampleCount')

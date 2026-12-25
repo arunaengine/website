@@ -12,6 +12,7 @@ import { isAbsoluteUri, isRecord, normalizeTypeUri, SCHEMA_ORG, termNameFromUri 
 import { datatypeKind, type VocabIndex, type VocabTerm } from '@/lib/profiles/vocabulary'
 import { validateRequiredInstances } from '@/lib/profiles/validate'
 import type { ProfilePropertyRule } from '@/lib/profiles/types'
+import { classifyRoCrateSpecIri } from '@/lib/rocrateVersions'
 import { orphanedDataEntities } from './orphans'
 import { contextIri, contextVersion, DEFAULT_CRATE_VERSION, normalizeContext, specIri } from './version'
 
@@ -630,12 +631,15 @@ export function referencesTo(draft: CrateDraft, id: string): ReferenceUse[] {
 
 export function toRoCrate(draft: CrateDraft): Record<string, unknown> {
   const context = draft.context ?? contextIri(DEFAULT_CRATE_VERSION)
+  const { conformsTo: extraConforms, ...descriptor } = draft.descriptor ?? {}
+  const spec = { '@id': specIri(contextVersion(context)) }
+  const kept = values(extraConforms)
   const graph: Record<string, unknown>[] = [{
     '@id': DESCRIPTOR_ID,
     '@type': 'CreativeWork',
-    conformsTo: { '@id': specIri(contextVersion(context)) },
+    conformsTo: kept.length ? [spec, ...kept] : spec,
     about: { '@id': rootId(draft) },
-    ...draft.descriptor,
+    ...descriptor,
   }]
   for (const entity of draft.entities) {
     const node: Record<string, unknown> = {
@@ -687,7 +691,9 @@ export function fromRoCrate(
   }
   const rootIndex = entities.findIndex((entity) => entity.id === root)
   if (rootIndex > 0) entities.unshift(...entities.splice(rootIndex, 1))
-  const { ['@id']: _id, ['@type']: _type, conformsTo: _conformsTo, about: _about, ...descriptor } = descriptorNode ?? {}
+  const { ['@id']: _id, ['@type']: _type, conformsTo, about: _about, ...descriptor } = descriptorNode ?? {}
+  const extraConforms = values(conformsTo).filter((entry) => classifyRoCrateSpecIri(idOf(entry)).kind === 'non-spec')
+  if (extraConforms.length) descriptor.conformsTo = extraConforms
   return {
     entities: entities.length ? entities : newDraft().entities,
     visibility: options.visibility ?? 'group',

@@ -113,4 +113,24 @@ describe('analyzeCrateJson', () => {
     expect(preview.unknownSpecVersion).toBe('1.4')
     expect(preview.conformsToIds).toEqual(['https://example.test/profiles/future'])
   })
+
+  it('lists a non-spec profile declared on the metadata descriptor', () => {
+    const workflowProfile = 'https://w3id.org/workflowhub/workflow-ro-crate/1.0'
+    const crate = {
+      '@context': 'https://w3id.org/ro/crate/1.1/context',
+      '@graph': [
+        {
+          '@id': 'ro-crate-metadata.json',
+          '@type': 'CreativeWork',
+          conformsTo: [{ '@id': 'https://w3id.org/ro/crate/1.1' }, { '@id': workflowProfile }],
+          about: { '@id': './' },
+        },
+        { '@id': './', '@type': 'Dataset', name: 'Workflow crate' },
+      ],
+    }
+
+    const preview = analyzeCrateJson(JSON.stringify(crate), 'workflow.json')
+    expect(preview.specVersion).toBe('1.1')
+    expect(preview.conformsToIds).toEqual([workflowProfile])
+  })
 })
