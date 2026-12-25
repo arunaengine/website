@@ -132,6 +132,7 @@ const crateJob = computed(() => {
   return output ? `${props.taskId}:${output.bucket}/${output.key}@${output.version_id}` : props.taskId
 })
 
+let nativeRead: Promise<void> = Promise.resolve()
 async function loadNativeJob(jobId: string, requestId: number) {
   try {
     const next = await getNativeJob(jobId, props.apiBase)
@@ -211,7 +212,7 @@ watch(
     resultsFormOpen.value = false
     if (!open || !id) return
     void initialLoad()
-    void loadNativeJob(id, requestId)
+    nativeRead = loadNativeJob(id, requestId)
     void findRunCrate()
   },
   { immediate: true },
@@ -670,8 +671,12 @@ const previewBrowseHref = computed(() => {
   return previewNodeId.value ? `${href}&node=${encodeURIComponent(previewNodeId.value)}` : href
 })
 // The run page opens no S3 session of its own, so each preview activates the
-// session for the run's group and the node that holds the output bucket.
+// session for the run's group and the node that holds the output bucket. The
+// run's job names that node, so an early preview waits for it.
 async function openPreview(row: OutRow) {
+  const requestId = nativeRequestId
+  await nativeRead
+  if (requestId !== nativeRequestId) return
   const groupId = groupTagId.value
   const nodeId = row.link.kind === 's3' ? (outputNodes.value.get(row.link.bucketId) ?? null) : null
   if (groupId) {

@@ -176,7 +176,14 @@ describe('the run details', () => {
         outputs: [{ url: 's3://results/out.txt?versionId=V1', path: '/out/out.txt', size_bytes: '42' }],
       }],
     })
-    getJob.mockResolvedValue({
+    // The job, which names the node of the output, arrives after the click.
+    let arrive = (_job: unknown) => {}
+    getJob.mockReturnValue(new Promise((resolve) => (arrive = resolve)))
+    const mounted = await mount()
+    const clicked = click(button(mounted.root, 'Preview'))
+    await flush()
+    expect(activateContext).not.toHaveBeenCalled()
+    arrive({
       job_id: 'J1', kind: 'execution', state: 'succeeded', attempts: 1, cancel_requested: false,
       created_at: '2026-12-01T10:00:00Z', updated_at: '2026-12-01T10:05:00Z',
       progress: { current: 1, unit: 'items' }, workspace_mode: 'none',
@@ -187,10 +194,8 @@ describe('the run details', () => {
         outputs: [{ bucket: 'results', key: 'out.txt', version_id: 'V1', execution_id: 'E1', size: 42, endpoint_url: 'https://s3.n2.test' }],
       },
     })
-    const mounted = await mount()
-    await click(button(mounted.root, 'Preview'))
-    await flush()
-    expect(activateContext).toHaveBeenCalledWith('n2', 'group-b')
+    await clicked
+    expect(activateContext.mock.calls).toEqual([['n2', 'group-b']])
     expect(previewDialogs.at(-1)).toEqual({ nodeId: 'n2', groupId: 'group-b', browseHref: '/app/buckets/results?object=out.txt&node=n2' })
     mounted.app.unmount()
   })
