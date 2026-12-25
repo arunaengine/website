@@ -10,7 +10,18 @@ import { SESSION_RUNTIMES, sessionRuntimeById } from './runtimes'
 
 /** How much of one output the assistant reads, so a long log stays readable. */
 const OUTPUT_TEXT_CAP = 4_000
+const OUTPUT_HEAD = 1_500
+const OUTPUT_TAIL = 2_400
 const SOURCE_CAP = 20_000
+
+function clipOutput(text: string): { text: string; truncated?: true } {
+  if (text.length <= OUTPUT_TEXT_CAP) return { text }
+  const skipped = text.length - OUTPUT_HEAD - OUTPUT_TAIL
+  return {
+    text: `${text.slice(0, OUTPUT_HEAD)}\n[... ${skipped.toLocaleString('en-US')} characters omitted ...]\n${text.slice(-OUTPUT_TAIL)}`,
+    truncated: true,
+  }
+}
 
 /** One page of a folder of a bucket on a node; null is the connected node. */
 export type ListFolder = (bucket: string, prefix: string, cursor: string | null, node: string | null) => Promise<{ folders: string[]; files: Array<{ key: string; size: number }>; next: string | null }>
@@ -42,6 +53,7 @@ export function createNotebookBridge(
         cell_id: cell.id,
         kind: cell.metadata.aruna?.kind === 'pipeline' ? 'pipeline' : cell.cell_type,
         source: cell.source.slice(0, SOURCE_CAP),
+        ...(cell.source.length > SOURCE_CAP ? { truncated: true as const } : {}),
         state: session.cellStates.value[cell.id]?.state,
         execution_count: cell.execution_count,
         outputs: cell.outputs.length,
@@ -177,6 +189,7 @@ export function createNotebookBridge(
     editCell: (cellId, source) => {
       const error = editable(cellId)
       if (error) return error
+      if (notebook.cellById(cellId)!.source.length > SOURCE_CAP) return 'This cell is too long to replace through the assistant; edit it in the notebook.'
       notebook.setSource(cellId, source)
       return null
     },
@@ -194,7 +207,7 @@ export function createNotebookBridge(
         cell_id: cellId,
         outputs: cell.outputs.map((output) => ({
           type: output.output_type,
-          text: outputText(output).slice(0, OUTPUT_TEXT_CAP),
+          ...clipOutput(outputText(output)),
         })),
       }
     },

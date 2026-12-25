@@ -184,4 +184,26 @@ describe('createNotebookBridge', () => {
     })
     expect(bridge.readOutputs('nope')).toContain('no cell "nope"')
   })
+
+  it('marks a long cell output as truncated while keeping its start and trailing lines', () => {
+    const { bridge, code } = doubles({ live: true })
+    code.outputs = [{ output_type: 'stream', name: 'stdout', text: `first line\n${'log line\n'.repeat(600)}ValueError: bad count` }]
+
+    const result = bridge.readOutputs(code.id)
+    expect(typeof result).toBe('object')
+    if (typeof result === 'string') return
+    expect(result.outputs[0]?.truncated).toBe(true)
+    expect(result.outputs[0]?.text).toContain('first line')
+    expect(result.outputs[0]?.text).toContain('ValueError: bad count')
+    expect(result.outputs[0]?.text.length).toBeLessThanOrEqual(4_000)
+  })
+
+  it('marks a long cell in summary and refuses to overwrite it through editCell', () => {
+    const { bridge, code, setSource } = doubles()
+    code.source = 'x = 1\n'.repeat(4_000)
+
+    expect(bridge.summary().cells[0]?.truncated).toBe(true)
+    expect(bridge.editCell(code.id, 'short')).toContain('too long')
+    expect(setSource).not.toHaveBeenCalled()
+  })
 })

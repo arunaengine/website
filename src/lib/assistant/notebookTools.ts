@@ -9,6 +9,7 @@ export interface NotebookCellSummary {
   cell_id: string
   kind: string
   source: string
+  truncated?: true
   /** What the session last reported about this cell, when it ran one. */
   state?: string
   execution_count?: number | null
@@ -27,7 +28,7 @@ export interface NotebookSummary {
 
 export interface NotebookOutputSummary {
   cell_id: string
-  outputs: { type: string; text: string }[]
+  outputs: { type: string; text: string; truncated?: true }[]
 }
 
 /** One folder of the notebook's workspace bucket; `path` is where the kernel sees a file, when it does. */

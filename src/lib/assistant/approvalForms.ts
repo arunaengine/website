@@ -171,7 +171,7 @@ const NOTEBOOK: Record<string, Description> = {
   },
   edit_notebook_cell: {
     about: () => ['notebook', 'Change a cell of the notebook'],
-    say: (call) => ({ facts: cellFact(call), content: { title: 'Changes', language: cellLanguage(call), text: call.raw('source'), ...(cellOf(call) ? { before: plainText(cellOf(call)!.source) } : {}) } }),
+    say: (call) => ({ facts: cellFact(call), content: { title: 'Changes', language: cellLanguage(call), text: call.raw('source'), ...(cellOf(call) && !cellOf(call)!.truncated ? { before: plainText(cellOf(call)!.source) } : {}) } }),
   },
   remove_notebook_cell: { about: () => ['notebook', 'Delete a cell of the notebook'], danger: true, say: (call) => ({ ...cellSource(call), warning: 'This cannot be undone. Its results go too.' }) },
   move_notebook_cell: { about: () => ['notebook', 'Move a cell of the notebook'], say: (call) => ({ facts: [...cellFact(call), ...call.fact('By', call.number('offset') ? `${count(Math.abs(call.number('offset')!), 'place')} ${call.number('offset')! < 0 ? 'up' : 'down'}` : '')] }) },
