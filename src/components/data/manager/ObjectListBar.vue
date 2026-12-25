@@ -39,7 +39,6 @@ const {
   resetFilters,
   showDeleted,
   setShowDeleted,
-  remoteNodeId,
   bucket,
   prefix,
 } = props.manager
@@ -140,10 +139,9 @@ function onEscape() {
           </span>
           {{ option.label }}
         </DropdownMenuItem>
-        <DropdownMenuSeparator v-if="!remoteNodeId" />
+        <DropdownMenuSeparator />
         <!-- Deleted keys are listed by the node that holds the bucket. -->
         <DropdownMenuItem
-          v-if="!remoteNodeId"
           role="menuitemcheckbox"
           :aria-checked="showDeleted"
           class="pl-8"

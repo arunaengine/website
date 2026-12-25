@@ -665,7 +665,7 @@ export function useDataManager() {
   async function loadDeleted(more = false) {
     const id = ++deletedRequestId
     deletedError.value = null
-    if (!showDeleted.value || remoteNodeId.value || !bucket.value || !contextReady.value) {
+    if (!showDeleted.value || remoteBlocked.value || !bucket.value || !contextReady.value) {
       deletedObjects.value = []
       deletedTruncated.value = false
       deletedNext.value = null
@@ -690,7 +690,7 @@ export function useDataManager() {
   }
 
   watch(
-    [bucket, s3Prefix, remoteNodeId, showDeleted, contextReady, effectiveEndpoint],
+    [bucket, s3Prefix, remoteNodeId, showDeleted, contextReady, effectiveEndpoint, remoteBlocked],
     () => {
       void loadDeleted()
     },

@@ -135,6 +135,10 @@ describe('a folder on another node opened by its address', () => {
     expect(s3.listObjects).toHaveBeenCalledWith('laptop', 'results/alignment/', undefined, 'n-2', expect.anything())
     expect(manager!.visibleObjects.value.map((object) => object.key)).toEqual(['results/alignment/genome-vs-k12.paf'])
     expect(manager!.isEmpty.value).toBe(false)
+
+    manager!.setShowDeleted(true)
+    await settle()
+    expect(s3.listDeletedObjects).toHaveBeenCalledWith('laptop', 'results/alignment/', 'n-2', {})
     app.unmount()
   })
 })

@@ -2,9 +2,9 @@ import * as VueRuntime from 'vue'
 import { defineComponent, h, ref } from 'vue'
 import { describe, expect, it } from 'vitest'
 import * as ObjectListing from '@/lib/objectListing'
-import { compileClientComponent, content, element, flush, moduleDefault, mountApp, nodes } from '@/test/clientRender'
+import { click, compileClientComponent, content, element, flush, moduleDefault, mountApp, nodes } from '@/test/clientRender'
 
-const Plain = defineComponent((_, { slots }) => () => h('div', slots.default?.()))
+const Plain = defineComponent({ inheritAttrs: false, setup: (_, { attrs, slots }) => () => h('div', attrs, slots.default?.()) })
 const ButtonStub = defineComponent({ inheritAttrs: false, setup: (_, { attrs, slots }) => () => h('button', attrs, slots.default?.()) })
 const InputStub = defineComponent({
   props: { modelValue: String },
@@ -36,21 +36,22 @@ const ObjectListBar = compileClientComponent(new URL('./ObjectListBar.vue', impo
   '@lucide/vue': new Proxy({}, { get: () => defineComponent(() => () => null) }),
 })
 
-function manager() {
+function manager(remoteNodeId: string | null = null) {
+  const showDeleted = ref(false)
   return {
     nameFilter: ref(''),
     listShow: ref('all'),
     resetFilters: () => {},
-    showDeleted: ref(false),
-    setShowDeleted: () => {},
-    remoteNodeId: ref(null),
+    showDeleted,
+    setShowDeleted: (next: boolean) => { showDeleted.value = next },
+    remoteNodeId: ref(remoteNodeId),
     bucket: ref('laptop'),
     prefix: ref('results/bakta/final'),
   }
 }
 
-async function mount(wholeBucket = false, listShow = 'all') {
-  const state = manager()
+async function mount(wholeBucket = false, listShow = 'all', remoteNodeId: string | null = null) {
+  const state = manager(remoteNodeId)
   state.listShow.value = listShow
   const text = ref('')
   const hinting = ref(false)
@@ -162,6 +163,15 @@ describe('the one search box of the file list', () => {
   it('marks changed filters once, on the filter icon, without a second dot', async () => {
     const { mounted } = await mount(false, 'files')
     expect(nodes(mounted.root).some((node) => String(node.props.class ?? '').includes('rounded-full bg-primary'))).toBe(false)
+    mounted.app.unmount()
+  })
+
+  it('offers Include deleted for a bucket on another node too', async () => {
+    const { mounted, state } = await mount(false, 'all', 'node-2')
+    const item = element(mounted.root, (node) => node.props.role === 'menuitemcheckbox' && content(node).includes('Include deleted'))
+    expect(item.props['aria-checked']).toBe(false)
+    await click(item)
+    expect(state.showDeleted.value).toBe(true)
     mounted.app.unmount()
   })
 })
