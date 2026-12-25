@@ -838,6 +838,16 @@ describe('inputs remembered as defaults', () => {
       's3://reads/reads/sample.fastq.gz',
       's3://refs/refs/sample.fastq.gz',
     ])
+
+    // A list that was emptied is no default any longer.
+    second.launch.bind('/reads', [], true)
+    second.launch.chooseOutput({ bucket: 'results', prefix: '', nodeId: 'node-2' })
+    second.launch.rememberInputs.value = true
+    await second.launch.submit()
+    const third = mountLaunch()
+    await settle()
+    expect(third.launch.bindings.value).toEqual({})
+    third.scope.stop()
     second.scope.stop()
     vi.unstubAllGlobals()
   })

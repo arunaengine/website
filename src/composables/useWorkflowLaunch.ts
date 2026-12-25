@@ -556,7 +556,7 @@ export function useWorkflowLaunch(options: LaunchOptions) {
     const next: Record<string, unknown> = {}
     for (const field of formFields(form.value).filter(takesData)) {
       const pins = bindings.value[field.pointer]
-      if (pins) next[rememberedName(field.pointer)] = { value: valueAt(values.value, field.pointer), pins }
+      next[rememberedName(field.pointer)] = pins ? { value: valueAt(values.value, field.pointer), pins } : null
     }
     rememberDefaults(options.groupId.value, next)
   }
