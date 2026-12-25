@@ -37,7 +37,7 @@ export function useUserDirectory() {
       .catch(() => null)
       .then((user) => {
         if (epoch !== sessionEpoch.value) return null
-        fullCache.set(userId, user)
+        if (user) fullCache.set(userId, user)
         fullPending.delete(userId)
         return user
       })

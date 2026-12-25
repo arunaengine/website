@@ -61,4 +61,15 @@ describe('profile directory cache', () => {
     expect(fetchMock).toHaveBeenCalledTimes(2)
     expect(directory.cachedUser('u1')?.name).toBe('Ada')
   })
+
+  it('asks again after a failed lookup of one account', async () => {
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(new Response(JSON.stringify({ error: 'unavailable' }), { status: 503 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify([{ user_id: 'u7', name: 'Ada', attributes: {} }]), { status: 200 }))
+    vi.stubGlobal('fetch', fetchMock)
+    const directory = useUserDirectory()
+    expect(await directory.resolveUser('u7')).toBeNull()
+    await directory.resolveUsers(['u7'])
+    expect(directory.cachedUser('u7')?.name).toBe('Ada')
+  })
 })
