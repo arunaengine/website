@@ -7,7 +7,7 @@ import { newCell } from '@/lib/notebook/nbformat'
 import * as Tes from '@/lib/tes'
 import { button, click, compileClientComponent, content, element, flush, moduleDefault, mountApp } from '@/test/clientRender'
 
-async function render() {
+async function render(nodeId: string | null = null) {
   const cell = newCell('raw', JSON.stringify({ image: 'alpine:3.20', command: ['true'], cpu_cores: 1, ram_bytes: 1_000_000_000 }))
   cell.metadata.aruna = { kind: 'pipeline' }
   const generation = ref(1)
@@ -28,10 +28,12 @@ async function render() {
     '@/components/compute/TesDataRefDialog.vue': moduleDefault(stub),
     '@/composables/notebookContext': { injectNotebook: () => ({ notebook: {
       generation, noteCellRun,
+      nodeId: ref(nodeId),
       meta: ref({ group_id: 'group-1', workspace_bucket: 'lab-data' }),
       setSource: (_id: string, source: string) => { cell.source = source },
     } }) },
     '@/composables/useAruna': { useAruna: () => ({ apiBaseUrl: ref('/api/v1'), authToken: ref('token'), nodeInfo: ref({ node: { peer_id: 'node-1' } }), listBucketObjects }) },
+    '@/composables/useRealmNodes': { useRealmNodes: () => ({ nodeById: (id: string) => (id === 'node-2' ? { apiBase: 'https://node-2.example/api/v1' } : null) }) },
     '@/lib/jobs': { submitJob, getJob, submitErrorMessage: (cause: Error) => cause.message },
     '@/lib/notebook/pipeline': Pipeline,
     '@/lib/notebook/document': Document,
@@ -145,6 +147,17 @@ describe('pipeline runs', () => {
     finish({ job_id: 'old-job' })
     await sending
     expect(noteCellRun).not.toHaveBeenCalled()
+    app.unmount()
+  })
+
+  it('submits and polls a remote notebook pipeline cell on the node holding its bucket', async () => {
+    const { root, app, submitJob, getJob, poll } = await render('node-2')
+    submitJob.mockResolvedValue({ job_id: 'job-2' })
+    getJob.mockResolvedValue({ state: 'running' })
+    await click(button(root, 'Run this step'))
+    await poll()
+    expect(submitJob).toHaveBeenCalledWith(expect.any(Object), { baseUrl: 'https://node-2.example/api/v1', token: 'token' })
+    expect(getJob).toHaveBeenCalledWith('job-2', { baseUrl: 'https://node-2.example/api/v1', token: 'token' })
     app.unmount()
   })
 })

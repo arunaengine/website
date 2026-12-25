@@ -10,6 +10,7 @@ import JobCard from '@/components/assistant/cards/JobCard.vue'
 import TesDataRefDialog from '@/components/compute/TesDataRefDialog.vue'
 import { injectNotebook } from '@/composables/notebookContext'
 import { useAruna } from '@/composables/useAruna'
+import { useRealmNodes } from '@/composables/useRealmNodes'
 import { getJob, submitErrorMessage, submitJob } from '@/lib/jobs'
 import {
   defaultInputPath,
@@ -30,6 +31,11 @@ const props = defineProps<{ cell: NotebookCell }>()
 
 const { notebook } = injectNotebook()
 const { apiBaseUrl, authToken, listBucketObjects } = useAruna()
+const { nodeById } = useRealmNodes()
+const homeClient = computed(() => ({
+  baseUrl: (notebook.nodeId.value ? nodeById(notebook.nodeId.value)?.apiBase : null) ?? apiBaseUrl.value,
+  token: authToken.value,
+}))
 
 const draft = ref(pipelineDraftFrom(props.cell.source))
 const submitting = ref(false)
@@ -74,7 +80,7 @@ onScopeDispose(follow(async () => {
   const request = notebook.generation.value
   const active = () => !disposed && id === jobId.value && request === notebook.generation.value
   try {
-    const job = await getJob(id, { baseUrl: apiBaseUrl.value, token: authToken.value })
+    const job = await getJob(id, homeClient.value)
     if (!active()) return
     statusError.value = null
     noteJob(id, jobFacts(job))
@@ -127,7 +133,7 @@ async function submit() {
     pendingKey ||= crypto.randomUUID()
     const created = await submitJob(
       { ...built.request, idempotency_key: pendingKey },
-      { baseUrl: apiBaseUrl.value, token: authToken.value },
+      homeClient.value,
     )
     if (!active()) return
     pendingKey = ''
