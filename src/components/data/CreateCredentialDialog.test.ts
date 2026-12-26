@@ -227,6 +227,24 @@ describe('CreateCredentialDialog', () => {
     expect(createS3Credentials).toHaveBeenCalledWith(expect.objectContaining({ encrypted_buckets: ['reef'] }))
   })
 
+  it('makes one key when Create is pressed twice, and waits for its secret', async () => {
+    createS3Credentials.mockClear()
+    let answer: (value: Api.CreateS3CredentialsResponse) => void = () => undefined
+    createS3Credentials.mockImplementationOnce(() => new Promise((resolve) => { answer = resolve }))
+    const { root } = await openDialog()
+    await chooseBucket(root, 'kelp')
+    const create = button(root, 'Create').props.onClick as () => Promise<void>
+    void create()
+    void create()
+    for (let round = 0; round < 5; round++) await flush()
+
+    expect(createS3Credentials).toHaveBeenCalledTimes(1)
+    expect(button(root, 'Cancel').props.disabled).toBe(true)
+    answer({ access_key_id: 'AK9', access_secret: 'SECRET9' })
+    for (let round = 0; round < 3; round++) await flush()
+    expect(content(root)).toContain('SECRET9')
+  })
+
   it('sends no encrypted buckets unless one is chosen', async () => {
     const { root } = await openDialog()
     await click(button(root, 'Pick Genomics'))

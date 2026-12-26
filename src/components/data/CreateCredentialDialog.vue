@@ -203,8 +203,21 @@ async function tokenKey(): Promise<{ token: string; publicKey: string }> {
   }
 }
 
+// The secret comes once with the answer, so nothing is sent twice and the dialog stays until it is there.
+const sending = ref(false)
+const waiting = computed(() => sending.value || tokenBusy.value)
+
 async function submit() {
-  if (!groupId.value) return
+  if (!groupId.value || waiting.value) return
+  sending.value = true
+  try {
+    await createKey()
+  } finally {
+    sending.value = false
+  }
+}
+
+async function createKey() {
   submitError.value = null
   // Only send restrictions that actually specify a pattern; the backend
   // normalizes and validates them (a 400/403 surfaces via submitError).
@@ -271,7 +284,7 @@ async function submitToken() {
 </script>
 
 <template>
-  <Dialog :open="props.open" @update:open="(v: boolean) => emit('update:open', v)">
+  <Dialog :open="props.open" @update:open="(v: boolean) => (v || !waiting) && emit('update:open', v)">
     <DialogContent class="max-w-md" @close-auto-focus="restoreFocus">
       <DialogHeader>
         <DialogTitle :icon="kind === 's3' ? KeyRound : Code2">{{ dialogTitle }}</DialogTitle>
@@ -464,8 +477,8 @@ async function submitToken() {
 
       <DialogFooter>
         <template v-if="!created && !createdToken">
-          <DialogClose as-child><Button variant="outline">Cancel</Button></DialogClose>
-          <Button v-if="kind === 's3'" :disabled="saving || !groupId" @click="submit">{{ saving ? 'Creating…' : 'Create' }}</Button>
+          <DialogClose as-child><Button variant="outline" :disabled="waiting">Cancel</Button></DialogClose>
+          <Button v-if="kind === 's3'" :disabled="saving || waiting || !groupId" @click="submit">{{ saving || sending ? 'Creating…' : 'Create' }}</Button>
           <Button v-else :disabled="tokenBusy || !tokenLabel.trim()" @click="submitToken">{{ tokenBusy ? 'Creating…' : 'Create' }}</Button>
         </template>
         <template v-else>
