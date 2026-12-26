@@ -16,6 +16,8 @@ const resolved = vi.fn(async (id: string) => users.get(id) ?? null)
 // What the node's directory answers for the id of the page.
 const entries = new Map<string, ResolveUserResult>()
 const currentUser = ref<{ id: string } | null>({ id: 'me@R' })
+const bootstrapped = ref(true)
+const authToken = ref('tok')
 const readDirectory = vi.fn(async (ids: string[]) => ids.flatMap((id) => entries.get(id) ?? []))
 
 const UserProfileView = compileClientComponent(new URL('./UserProfileView.vue', import.meta.url), {
@@ -34,7 +36,7 @@ const UserProfileView = compileClientComponent(new URL('./UserProfileView.vue', 
   '@/components/ui/SectionHeading.vue': moduleDefault(Empty),
   '@/composables/usePageContext': { providePageContext: () => undefined },
   '@/composables/useAruna': {
-    useAruna: () => ({ currentUser, sessionEpoch: ref(1), apiGroups: ref([]), canInspectUsers: ref(false), resolveUsers: readDirectory }),
+    useAruna: () => ({ currentUser, bootstrapped, authToken, sessionEpoch: ref(1), apiGroups: ref([]), canInspectUsers: ref(false), resolveUsers: readDirectory }),
     colorFor: () => '',
   },
   '@/composables/useUserDirectory': {
@@ -47,7 +49,12 @@ const UserProfileView = compileClientComponent(new URL('./UserProfileView.vue', 
   '@/lib/utils': Utils,
 })
 
-beforeEach(() => vi.clearAllMocks())
+beforeEach(() => {
+  vi.clearAllMocks()
+  currentUser.value = { id: 'me@R' }
+  bootstrapped.value = true
+  authToken.value = 'tok'
+})
 
 async function open(id: string) {
   const router = createRouter({
@@ -92,28 +99,32 @@ describe('user profile', () => {
     app.unmount()
   })
 
-  it('takes the private fields back once a reload knows the account', async () => {
+  it('waits for the account before showing the own profile, so private fields never appear', async () => {
     users.set('me@R', { user_id: 'me@R', name: 'Ada', subject_ids: ['s1'], attributes: { email: 'private@example.test' } })
     entries.set('me@R', { user_id: 'me@R', name: 'Ada', attributes: { affiliation: 'Reef lab' } })
+    bootstrapped.value = false
     currentUser.value = null
     const { root, app } = await open('me@R')
-    await flush()
+    for (let tick = 0; tick < 5; tick++) await flush()
+    expect(content(root)).not.toContain('private@example.test')
+    expect(resolved).not.toHaveBeenCalled()
+
     currentUser.value = { id: 'me@R' }
+    bootstrapped.value = true
     await vi.waitFor(() => expect(content(root)).toContain('Reef lab'))
     expect(content(root)).not.toContain('private@example.test')
+    expect(resolved).not.toHaveBeenCalled()
     app.unmount()
+  })
 
-    // The read from before the account was known may answer last.
-    let late = (_user: GetUserResponse | null) => {}
-    resolved.mockImplementationOnce(() => new Promise((resolve) => (late = resolve)))
+  it('loads a profile when signed out once bootstrap finishes', async () => {
+    users.set('c1@R', { user_id: 'c1@R', name: 'Carol', subject_ids: [], attributes: {} })
     currentUser.value = null
-    const again = await open('me@R')
-    currentUser.value = { id: 'me@R' }
-    await vi.waitFor(() => expect(content(again.root)).toContain('Reef lab'))
-    late(users.get('me@R')!)
-    for (let tick = 0; tick < 5; tick++) await flush()
-    expect(content(again.root)).not.toContain('private@example.test')
-    again.app.unmount()
+    authToken.value = ''
+    bootstrapped.value = true
+    const { root, app } = await open('c1@R')
+    await vi.waitFor(() => expect(content(root)).toContain('Carol'))
+    app.unmount()
   })
 
   it('shows no note for an account of its own', async () => {

@@ -18,7 +18,7 @@ import type { GetUserResponse, ResolveUserResult } from '@/lib/api'
 import { ChevronRight, Pencil, RefreshCw, UserRound, Users } from '@lucide/vue'
 
 const route = useRoute()
-const { currentUser, sessionEpoch, apiGroups, canInspectUsers, resolveUsers: readDirectory } = useAruna()
+const { currentUser, bootstrapped, authToken, sessionEpoch, apiGroups, canInspectUsers, resolveUsers: readDirectory } = useAruna()
 const { resolveUser, resolveUsers, cachedUser } = useUserDirectory()
 
 const userId = computed(() => (route.params.id as string) || '')
@@ -27,10 +27,13 @@ const user = ref<GetUserResponse | null>(null)
 const listed = ref<ResolveUserResult | null>(null)
 const loading = ref(false)
 const failed = ref(false)
+// Wait for the account before reading the record so the own page never flashes private fields.
+const accountKnown = computed(() => Boolean(currentUser.value) || (bootstrapped.value && !authToken.value))
 
 // Only the newest read shows: the one before the account is known may answer last, with the private fields.
 let reads = 0
 async function load(id: string, force = false) {
+  if (!accountKnown.value) return
   const read = ++reads
   const epoch = sessionEpoch.value
   loading.value = true
@@ -53,8 +56,19 @@ async function load(id: string, force = false) {
   }
 }
 
-// A reload shows the page before the account is known, so it is read again once it is.
-watch([userId, sessionEpoch, () => currentUser.value?.id === userId.value], ([id]) => { if (id) void load(id) }, { immediate: true })
+// Wait for the account to be known before loading, then read again on route or session changes.
+watch([userId, sessionEpoch, accountKnown, () => currentUser.value?.id === userId.value], ([id, , ready]) => {
+  if (!id) return
+  if (!ready) {
+    reads++
+    loading.value = true
+    failed.value = false
+    user.value = null
+    listed.value = null
+    return
+  }
+  void load(id)
+}, { immediate: true })
 
 const attributes = computed(() => user.value?.attributes ?? {})
 const isSelf = computed(() => currentUser.value?.id === userId.value)
