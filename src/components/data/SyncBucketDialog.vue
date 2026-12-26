@@ -116,11 +116,13 @@ const sourceEncrypted = useEncryptedSource(
 const sameNode = computed(() => Boolean(targetNodeId.value) && targetNodeId.value === (props.sourceNodeId ?? realmNodes.localNodeId.value))
 // A reference copies no data, but on one node Aruna asks for the same consent when the target does not encrypt.
 const localReference = computed(() => mode.value === 'reference' && sameNode.value)
+const targetPending = ref(false)
 const targetEncrypts = useEncryptedSource(
   computed(() => targetBucket.value.trim()),
   computed(() => (pullMode.value ? sourceApiBase.value : apiBaseUrl.value)),
   computed(() => props.open && sameNode.value && ((localReference.value && sourceEncrypted.value === true) || (syncBack.value && sourceEncrypted.value === false))),
   encryptsWrites,
+  targetPending,
 )
 const offerPlaintext = computed(() =>
   sourceEncrypted.value === true && (mode.value !== 'reference' || (localReference.value && targetEncrypts.value !== true)))
@@ -209,6 +211,7 @@ const canSubmit = computed(
     !bucketInvalid.value &&
     !sameEndpoint.value &&
     !consentMissing.value &&
+    !targetPending.value &&
     !(pullMode.value && !sourceApiBase.value),
 )
 

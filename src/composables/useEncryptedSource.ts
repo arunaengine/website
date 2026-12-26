@@ -9,7 +9,7 @@ import { authToken, sessionEpoch } from './aruna/state'
 /** Whether new writes to a bucket are encrypted; one that only keeps old keys takes them plain. */
 export const encryptsWrites = (status: BucketEncryptionResponse) => status.mode !== 'off'
 
-export function useEncryptedSource(bucket: Ref<string>, apiBase: Ref<string | null>, active: Ref<boolean>, test = holdsEncrypted) {
+export function useEncryptedSource(bucket: Ref<string>, apiBase: Ref<string | null>, active: Ref<boolean>, test = holdsEncrypted, pending = ref(false)) {
   const encrypted = ref<boolean | null>(null)
   let run = 0
 
@@ -18,6 +18,7 @@ export function useEncryptedSource(bucket: Ref<string>, apiBase: Ref<string | nu
     async ([name, base, on]) => {
       const current = ++run
       encrypted.value = null
+      pending.value = Boolean(on && name && base)
       if (!on || !name || !base) return
       try {
         const status = await getBucketEncryption(name, { baseUrl: base, token: authToken.value })
@@ -25,6 +26,7 @@ export function useEncryptedSource(bucket: Ref<string>, apiBase: Ref<string | nu
       } catch {
         // Unknown stays null, so the choice to store a copy unencrypted stays hidden.
       }
+      if (current === run) pending.value = false
     },
     { immediate: true },
   )

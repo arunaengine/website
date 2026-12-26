@@ -81,10 +81,13 @@ describe('encrypted copy source', () => {
   })
 
   it('keeps an unreported state unknown, never plain', async () => {
-    const encrypted = scope.run(() => useEncryptedSource(ref('older'), ref('https://b.test/api/v1'), ref(true)))!
+    const pending = ref(false)
+    const encrypted = scope.run(() => useEncryptedSource(ref('older'), ref('https://b.test/api/v1'), ref(true), undefined, pending))!
+    expect(pending.value).toBe(true)
     await settle()
 
     expect(encrypted.value).toBeNull()
+    expect(pending.value).toBe(false)
   })
 
   it('asks nothing while closed or without a node address', async () => {

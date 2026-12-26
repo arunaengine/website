@@ -1,4 +1,4 @@
-import { computed, defineComponent, h, ref } from 'vue'
+import { computed, defineComponent, h, nextTick, ref } from 'vue'
 import * as VueRuntime from 'vue'
 import { describe, expect, it, vi } from 'vitest'
 import * as Api from '@/lib/api'
@@ -65,6 +65,7 @@ const createSyncRelationship = vi.fn()
 const runSyncRelationship = vi.fn()
 const sourceEncrypted = ref<boolean | null>(null)
 const targetEncrypts = ref<boolean | null>(null)
+let targetPending = { value: false }
 
 const dialog = compileClientComponent(new URL('./SyncBucketDialog.vue', import.meta.url), {
   vue: VueRuntime,
@@ -87,7 +88,10 @@ const dialog = compileClientComponent(new URL('./SyncBucketDialog.vue', import.m
   '@/components/ui/DialogClose.vue': moduleDefault(Slotted('div')),
   '@/components/data/BucketSearchBox.vue': moduleDefault(SearchBoxStub),
   '@/composables/useAruna': { useAruna: () => ({ apiBaseUrl: ref('http://a/api/v1'), createSyncRelationship, runSyncRelationship }) },
-  '@/composables/useEncryptedSource': { encryptsWrites: true, useEncryptedSource: (...args: unknown[]) => (args[3] ? targetEncrypts : sourceEncrypted) },
+  '@/composables/useEncryptedSource': { encryptsWrites: true, useEncryptedSource: (...args: unknown[]) => {
+    if (args[4]) targetPending = args[4] as { value: boolean }
+    return args[3] ? targetEncrypts : sourceEncrypted
+  } },
   '@/composables/useRealmNodes': {
     useRealmNodes: () => ({
       nodes: computed(() => [...NODES, { nodeId: 'device-1', label: 'Laptop', isLocal: false, reachable: true, apiBase: 'http://d/api/v1', kind: 'user' }]),
@@ -362,8 +366,14 @@ describe('sync bucket dialog', () => {
     await click(button(root, 'Node A'))
     await typeValue(element(root, (node) => node.props.id === 'sync-target-prefix'), 'copy')
     await click(button(root, 'Reference'))
+    targetEncrypts.value = null
+    targetPending.value = true
     await click(button(root, 'Sync in both directions'))
+    expect(button(root, 'Create sync').props.disabled).toBe(true)
 
+    targetEncrypts.value = true
+    targetPending.value = false
+    await nextTick()
     expect(content(root)).toContain('Store the copy unencrypted')
     expect(button(root, 'Create sync').props.disabled).toBe(true)
 
