@@ -326,6 +326,30 @@ describe('the task list of a live run', () => {
     scope.stop()
   })
 
+  it('shows no task or time of an earlier attempt once a restart sets a step back', async () => {
+    vi.useFakeTimers()
+    vi.mocked(Api.getWorkflowRunSnapshot).mockResolvedValue({
+      ...snapshot('R1'),
+      steps: [{ step: 'align', state: 'failed', total: 1, counts: { failed: 1 }, started_at: '2026-12-01T10:00:00Z', finished_at: '2026-12-01T10:05:00Z', tasks: [{ task_id: 't1', state: 'failed', index: 0, cached: false }] }],
+    })
+    vi.mocked(Api.listWorkflowTasks).mockResolvedValue(page(task('t1', 'failed')))
+    const { run, scope } = mount()
+    await settle()
+    await run.loadTasks()
+    started(5, task('t1', 'failed'))
+
+    vi.mocked(Api.listWorkflowTasks).mockResolvedValue(page(task('t7', 'queued')))
+    streams[0].options.onEvent({ id: 6, type: 'step', data: { run_id: 'R1', step: 'align', state: 'queued', total: 0, counts: { queued: 0, running: 0, succeeded: 0, failed: 0, cancelled: 0, cached: 0 }, node_id: null, mode: null } })
+    const step = run.snapshot.value!.steps![0]!
+    expect(step).toMatchObject({ state: 'queued', total: 0, tasks: [] })
+    expect([step.started_at, step.finished_at]).toEqual([undefined, undefined])
+    expect(run.tasks.value).toEqual([])
+    expect(run.taskUpdates.value.size).toBe(0)
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(run.tasks.value.map((entry) => entry.task_id)).toEqual(['t7'])
+    scope.stop()
+  })
+
   it('waits for a slow answer before it asks again, and asks no more once the page is gone', async () => {
     vi.useFakeTimers()
     const { run, scope } = mount()

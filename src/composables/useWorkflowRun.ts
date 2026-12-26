@@ -143,11 +143,13 @@ export function useWorkflowRun(options: WorkflowRunOptions) {
       snapshot.value = { ...shown, ...(data as Partial<WorkflowRunSnapshot>), run_id: shown.run_id }
     } else if (event.type === 'step' && typeof data.step === 'string') {
       const step = data as unknown as WorkflowStepSummary
+      // A restart sets every step back to no tasks before its new tasks come (tasks/aside.rs).
+      if (step.total === 0) forgetTasks(step.step)
       const steps = shown.steps ?? []
       const found = steps.find((entry) => entry.step === step.step)
       // The event names no tasks; those of a step that is new here came with events before it.
-      const tasks = found ? found.tasks : [...taskUpdates.value.values()].filter((task) => task.step === step.step).map(listedTask)
-      const next = { ...found, tasks: (step.total ?? 0) > LISTED_TASKS ? undefined : tasks, ...step }
+      const tasks = step.total === 0 ? [] : found ? found.tasks : [...taskUpdates.value.values()].filter((task) => task.step === step.step).map(listedTask)
+      const next = { ...(step.total === 0 ? {} : found), tasks: (step.total ?? 0) > LISTED_TASKS ? undefined : tasks, ...step }
       snapshot.value = { ...shown, steps: found ? steps.map((entry) => (entry === found ? next : entry)) : [...steps, next] }
     } else if (event.type === 'task' && typeof data.task_id === 'string') {
       const task = data as unknown as WorkflowTask
@@ -319,6 +321,14 @@ export function useWorkflowRun(options: WorkflowRunOptions) {
     if ((taskStep.value && taskStep.value !== task.step) || (taskState.value && taskState.value !== task.state)) return
     // After a failed read any event of a task that is not listed asks again.
     if (before && !tasksError.value && (!taskState.value || before.state === task.state)) return
+    readTasksSoon()
+  }
+  /** Drops the tasks an earlier attempt of the step left behind, and reads the shown page anew. */
+  function forgetTasks(step: string) {
+    taskUpdates.value = new Map([...taskUpdates.value].filter(([, task]) => task.step !== step))
+    taskItems.value = taskItems.value.filter((task) => task.step !== step)
+    if (!tasksAsked) return
+    pages.reset()
     readTasksSoon()
   }
   function readTasksSoon() {
