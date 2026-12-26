@@ -128,6 +128,22 @@ describe('group member picker', () => {
     mounted.app.unmount()
   })
 
+  it('starts the next person without the role of the one before', async () => {
+    const adding = ref(true)
+    const roles = [{ role_id: 'ra', name: 'admin' }, { role_id: 'r3', name: 'user' }]
+    const mounted = await mountApp(defineComponent(() => () => h(GroupMembers, { groupId: 'g1', members: [], roles, canManage: true, canRevoke: true, adding: adding.value })))
+    const role = () => element(mounted.root, (node) => node.tag === 'select')
+    ;(role().props.onChange as (value: string) => void)('ra')
+    await flush()
+    expect(role().props.value).toBe('ra')
+    adding.value = false
+    await flush()
+    adding.value = true
+    await flush()
+    expect(role().props.value).toBe('r3')
+    mounted.app.unmount()
+  })
+
   it('reaches an eligible person behind a full page of members with Next', async () => {
     const members = Array.from({ length: 20 }, (_, index) => ({ user_id: `m${index}`, name: `Member ${index}`, roles: [{ role_id: 'r1', name: 'user' }] }))
     search

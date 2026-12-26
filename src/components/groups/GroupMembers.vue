@@ -98,15 +98,18 @@ const memberIds = computed(() => new Set(props.members.map((member) => member.us
 const people = useUserPicker(searchUsers, () => memberIds.value, () => [props.groupId, sessionEpoch.value])
 const visibleResults = people.items
 
+const usualRole = () => props.roles.find((role) => role.name === 'user')?.role_id ?? ''
 watch(
   () => props.roles,
   (roles) => {
-    if (!selectedRoleId.value || !roles.some((role) => role.role_id === selectedRoleId.value)) {
-      selectedRoleId.value = roles.find((role) => role.name === 'user')?.role_id ?? ''
-    }
+    if (!selectedRoleId.value || !roles.some((role) => role.role_id === selectedRoleId.value)) selectedRoleId.value = usualRole()
   },
   { immediate: true },
 )
+// The role chosen for one person is no choice for the next one.
+watch(() => props.adding, (open) => {
+  if (open) selectedRoleId.value = usualRole()
+})
 
 watch(query, (term) => {
   if (selectedUser.value && term.trim() === selectedUser.value.name) return
