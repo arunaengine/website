@@ -49,7 +49,7 @@ const SwitchStub = defineComponent({
   props: { checked: Boolean, disabled: Boolean },
   emits: ['update:checked'],
   setup: (props, { attrs, emit }) => () =>
-    h('button', { disabled: props.disabled, onClick: () => emit('update:checked', !props.checked) }, String(attrs['aria-label'] ?? '')),
+    h('button', { disabled: props.disabled, 'data-checked': props.checked, onClick: () => emit('update:checked', !props.checked) }, String(attrs['aria-label'] ?? '')),
 })
 const DocsLinkStub = defineComponent({
   props: { section: String, icon: Boolean },
@@ -59,6 +59,7 @@ const DocsLinkStub = defineComponent({
 const NODES = [
   { nodeId: 'node-a', label: 'Node A', isLocal: true, reachable: true, apiBase: 'http://a/api/v1' },
   { nodeId: 'node-b', label: 'Node B', isLocal: false, reachable: true, apiBase: 'http://b/api/v1' },
+  { nodeId: 'node-c', label: 'Node C', isLocal: false, reachable: false, apiBase: null },
 ]
 const createSyncRelationship = vi.fn()
 const runSyncRelationship = vi.fn()
@@ -197,10 +198,22 @@ describe('sync bucket dialog', () => {
     void (button(root, 'Sync now').props.onClick as () => Promise<void>)()
     await flush()
     await click(button(root, 'Node A'))
+    createSyncRelationship.mockRejectedValueOnce(new Error('boom'))
     finish({ id: 's-1' })
     await flush()
 
     expect(createSyncRelationship.mock.calls[1]).toMatchObject([{ target: { node_id: 'node-a' } }, { baseUrl: 'http://b/api/v1' }])
+    expect(content(root)).toContain('The sync to Node B was created, but the sync back failed: boom')
+  })
+
+  it('makes no sync back from a node that gives no address', async () => {
+    const root = await render()
+    await click(button(root, 'Node B'))
+    await click(button(root, 'Sync in both directions'))
+    await click(button(root, 'Node C (unreachable)'))
+    expect(button(root, 'Sync in both directions').props['data-checked']).toBe(false)
+    await click(button(root, 'Sync now'))
+    expect(createSyncRelationship.mock.calls.map(([request]) => request.target.node_id)).toEqual(['node-c'])
   })
 
   it('keeps the dialog open when only the sync back fails', async () => {

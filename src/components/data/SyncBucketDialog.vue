@@ -72,6 +72,7 @@ const reverseUnavailable = computed(() => {
   const node = realmNodes.nodeById(targetNodeId.value)
   return !node?.isLocal && !node?.apiBase
 })
+const syncBack = computed(() => bothDirections.value && !reverseUnavailable.value)
 
 const sourcePrefix = ref('')
 const targetNodeId = ref('')
@@ -217,16 +218,17 @@ async function submit() {
   const forwardOptions = pullMode.value && sourceApiBase.value ? { baseUrl: sourceApiBase.value } : {}
   const key = JSON.stringify([forward, forwardOptions])
   // Fixed before the first request, as the form can change while that runs.
-  const back = bothDirections.value ? { request: reverseRequest(request), options: reverseBaseUrl.value ? { baseUrl: reverseBaseUrl.value } : {} } : null
+  const targetName = targetNodeLabel.value
+  const back = syncBack.value ? { request: reverseRequest(request), options: reverseBaseUrl.value ? { baseUrl: reverseBaseUrl.value } : {} } : null
   try {
     if (created.value?.key !== key) created.value = { key }
     // The list shows the forward sync at once, also when the sync back fails below.
-    const problems = [await ensureSync('there', forward, forwardOptions)]
+    const problems = [await ensureSync('there', forward, forwardOptions, `The sync to ${targetName}`)]
     if (back) {
       try {
-        problems.push(await ensureSync('back', back.request, back.options))
+        problems.push(await ensureSync('back', back.request, back.options, 'The sync back'))
       } catch (err) {
-        problems.push(`The sync to ${targetNodeLabel.value} was created, but the sync back failed: ${describeError(err)}`)
+        problems.push(`The sync to ${targetName} was created, but the sync back failed: ${describeError(err)}`)
       }
     }
     error.value = problems.filter(Boolean).join(' ') || null
@@ -240,7 +242,7 @@ async function submit() {
 
 // Creates one direction and starts its first copy, each unless an earlier attempt did. The node copies
 // what is there by itself for every mode but continuous. Answers why the copy did not start, if so.
-async function ensureSync(way: 'there' | 'back', request: CreateSyncRelationshipRequest, options: { baseUrl?: string }): Promise<string | null> {
+async function ensureSync(way: 'there' | 'back', request: CreateSyncRelationshipRequest, options: { baseUrl?: string }, name: string): Promise<string | null> {
   const attempt = created.value!
   let made = attempt[way]
   if (!made) {
@@ -254,7 +256,6 @@ async function ensureSync(way: 'there' | 'back', request: CreateSyncRelationship
     made.copying = true
     return null
   } catch (err) {
-    const name = way === 'there' ? `The sync to ${targetNodeLabel.value}` : 'The sync back'
     return `${name} was created, but its first copy did not start: ${copyRefusal(err) ?? errorMessage(err)}`
   }
 }
@@ -420,7 +421,7 @@ function describeError(err: unknown): string {
             </span>
           </span>
           <Switch
-            :checked="bothDirections"
+            :checked="syncBack"
             :disabled="reverseUnavailable"
             aria-label="Sync in both directions"
             @update:checked="(v: boolean) => (bothDirections = v)"
