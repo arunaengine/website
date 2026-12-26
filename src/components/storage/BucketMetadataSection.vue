@@ -131,9 +131,14 @@ function keepRules(parser: IdentifierParser | null) {
 }
 
 // A described or linked bucket answers its new metadata; any read still under way is dropped.
+// Link rules and a database mark that wait for Save stay.
 function linked(answer: BucketMetadataAnswer) {
   ++runs
+  const parser = draftParser.value
+  const database = draftDatabase.value !== current.value.database ? draftDatabase.value : null
   fill(answer)
+  draftParser.value = parser
+  if (database !== null) draftDatabase.value = database
   choosing.value = null
   state.value = 'ready'
   if (answer.metadata?.database) void databases.reload()

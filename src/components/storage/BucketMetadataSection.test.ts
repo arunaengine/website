@@ -139,6 +139,31 @@ describe('bucket description from its dataset', () => {
     expect(content(root)).toContain('Saved.')
   })
 
+  it('keeps link rules and a database mark that wait for Save when a dataset is linked', async () => {
+    aruna.getBucketMetadata.mockResolvedValue({ metadata: { database: true }, description: null })
+    aruna.putBucketMetadata.mockReset().mockImplementation(async (_bucket: string, metadata: unknown) => ({ metadata, description: described }))
+    const { root } = await mountApp(component, { props: { bucket: 'reads', nodeId: null, canAdmin: true } })
+    await flush()
+    const toggle = () => element(root, (node) => node.tag === 'input' && node.props.type === 'checkbox')
+    await click(button(root, 'Add rule'))
+    await click(button(root, 'Use these rules'))
+    linkedAnswer.metadata.database = true
+    try {
+      await click(toggle())
+      await click(button(root, 'Link dataset'))
+      await click(button(root, 'Finish the form'))
+      await flush()
+    } finally {
+      linkedAnswer.metadata.database = false
+    }
+
+    expect(content(root)).toContain('Annotation database')
+    expect(content(root)).toContain('1 rule')
+    expect(toggle().props.checked).toBe(false)
+    await click(button(root, 'Save'))
+    expect(aruna.putBucketMetadata.mock.calls[0][1]).toEqual({ database: false, dataset: DATASET, parser: RULES })
+  })
+
   it('shows nothing of the previous account and drops its answers after a session change', async () => {
     // Other tests' sections still watch the shared epoch, so only this bucket's reads are queued.
     const answers: Promise<unknown>[] = [Promise.resolve(linkedAnswer)]
