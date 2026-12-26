@@ -97,7 +97,7 @@ export async function previewProfileValidation(
   const post = (body: Record<string, unknown>) =>
     apiRequest<ProfileValidationPreviewResponse>(
       '/metadata/profile/validation/preview',
-      { method: 'POST', body: JSON.stringify(body), signal },
+      { repeatBusy: false, method: 'POST', body: JSON.stringify(body), signal },
       client,
     )
   // Newest field first: each refusal drops one more field, `public` before `group_id`.

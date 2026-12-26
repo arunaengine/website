@@ -293,6 +293,7 @@ export function useJobDetail(jobId: () => string | null, options: { client?: Job
   const cancelling = ref(false)
   const cancelError = ref<string | null>(null)
 
+  let closed = false
   let pollTimer: number | undefined
   function stopPolling() {
     if (pollTimer) {
@@ -302,6 +303,8 @@ export function useJobDetail(jobId: () => string | null, options: { client?: Job
   }
   function startPolling() {
     stopPolling()
+    // An answer may come after the panel was closed.
+    if (closed) return
     pollTimer = window.setInterval(() => {
       if (document.hidden) return
       if (!job.value || isTerminalJobState(job.value.state)) {
@@ -383,7 +386,10 @@ export function useJobDetail(jobId: () => string | null, options: { client?: Job
     },
     { immediate: true },
   )
-  onUnmounted(stopPolling)
+  onUnmounted(() => {
+    closed = true
+    stopPolling()
+  })
 
   return { job, loadState, loadError, lastPollError, cancelling, cancelError, load, cancel }
 }

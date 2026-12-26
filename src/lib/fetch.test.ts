@@ -147,6 +147,25 @@ describe('fetchWithRetry', () => {
     }
   })
 
+  it('does not send a change again after the person left the page', async () => {
+    const page = { href: 'https://portal.test/app/datasets/new' }
+    vi.stubGlobal('location', page)
+    vi.useFakeTimers()
+    try {
+      const { calls } = stubFetch([busy('node_busy', '5'), done()])
+      const answer = fetchWithRetry('https://example.test/x', { method: 'POST', body: '{}' }, 1000)
+      await vi.advanceTimersByTimeAsync(1_000)
+      page.href = 'https://portal.test/app/datasets'
+      await vi.advanceTimersByTimeAsync(4_000)
+      const response = await answer
+      expect([response.status, (await response.json()).code]).toEqual([503, 'node_busy'])
+      expect(calls).toEqual(['POST'])
+    } finally {
+      vi.useRealTimers()
+      vi.stubGlobal('location', undefined)
+    }
+  })
+
   it('waits as long as the node says, but no more than five seconds in all', async () => {
     vi.useFakeTimers()
     try {

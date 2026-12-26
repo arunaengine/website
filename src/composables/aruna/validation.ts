@@ -161,7 +161,7 @@ async function fetchStatus(
     try {
       return await apiRequest<ProfileValidationStatusResponse>(
         `/metadata/${encodeURIComponent(documentId)}/profile/validation`,
-        {},
+        { repeatBusy: false },
         client,
       )
     } catch (err) {

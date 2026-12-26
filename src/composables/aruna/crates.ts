@@ -115,7 +115,7 @@ export async function fetchAndCacheCrate(
         assertCurrentSession(context.epoch)
         const response = await apiRequest<MetadataRoCrateResponse>(
           `/metadata/${documentId}/rocrate`,
-          { query: { view: 'full' } },
+          { query: { view: 'full' }, repeatBusy: false },
           context.client,
         )
         assertCurrentSession(context.epoch)

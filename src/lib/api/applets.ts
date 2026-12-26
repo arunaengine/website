@@ -452,7 +452,7 @@ export function getVersionDiff(id: string, version: number, client: ApiClientOpt
 }
 
 export function getSource(id: string, query: SourceQuery, client: ApiClientOptions, signal?: AbortSignal): Promise<SourceTree> {
-  return apiRequest<SourceTree>(appletPath(id, '/source'), { query: { ...query }, signal }, client)
+  return apiRequest<SourceTree>(appletPath(id, '/source'), { query: { ...query }, signal, repeatBusy: false }, client)
 }
 
 /** One commit on main by the node; answers the new head, or the base when nothing changed. */

@@ -99,10 +99,8 @@ const BUSY_WAIT_MS = 5_000
 /** With these codes the node says that it stored nothing, so a change may be sent again. */
 const NOTHING_STORED = new Set(['node_busy'])
 
-/** Whether the same request may be sent again: a read, or a change of which nothing was stored. */
-async function busyFor(response: Response, reads: boolean): Promise<boolean> {
-  if (response.status !== BUSY_STATUS) return false
-  if (reads) return true
+/** Whether a refused change may be sent again: nothing of it was stored. */
+async function storedNothing(response: Response): Promise<boolean> {
   const body = await response.clone().json().catch(() => null) as { code?: string } | null
   return NOTHING_STORED.has(body?.code ?? '')
 }
@@ -114,8 +112,9 @@ async function busyFor(response: Response, reads: boolean): Promise<boolean> {
  *
  * After a 429 only idempotent requests are retried, and only once: a second
  * one means the budget is genuinely exhausted rather than momentarily full.
- * A change is sent again only when the node says that it stored nothing, never
- * after a timeout. Everything else is handed back for the caller to surface.
+ * A change is sent again only when the node says that it stored nothing and the
+ * person is still on the same page, never after a timeout. Everything else is
+ * handed back for the caller to surface.
  */
 export async function fetchWithRetry(
   input: RequestInfo | URL,
@@ -126,13 +125,16 @@ export async function fetchWithRetry(
 ): Promise<Response> {
   let response = await fetchWithTimeout(input, init, timeoutMs, stream)
   const reads = ['GET', 'HEAD'].includes((init.method ?? 'GET').toUpperCase())
+  const page = globalThis.location?.href
   let waited = 0
-  for (let repeats = 0; repeatBusy && repeats < BUSY_REPEATS && await busyFor(response, reads); repeats++) {
+  for (let repeats = 0; repeatBusy && response.status === BUSY_STATUS && repeats < BUSY_REPEATS; repeats++) {
     const wait = retryAfterMs(response)
-    if (wait === null || waited + wait > BUSY_WAIT_MS) break
+    if (wait === null || waited + wait > BUSY_WAIT_MS || !(reads || await storedNothing(response))) break
     waited += wait
-    await response.body?.cancel()
     await delay(wait, init.signal)
+    // Whoever left the page meanwhile may have discarded the change.
+    if (!reads && globalThis.location?.href !== page) break
+    await response.body?.cancel()
     response = await fetchWithTimeout(input, init, timeoutMs, stream)
   }
   if (response.status !== RATE_LIMITED_STATUS || !reads) return response

@@ -53,7 +53,7 @@ export async function createMetadata(input: CreateMetadataRequest) {
 
 export async function getMetadataDocument(
   documentId: string,
-  options: { pollPreparing?: boolean; onPreparing?: (recentlyCreated: boolean) => void } = {},
+  options: { pollPreparing?: boolean; repeatBusy?: boolean; onPreparing?: (recentlyCreated: boolean) => void } = {},
 ): Promise<MetadataDocumentSummary> {
   const context = refreshContext()
   const recentlyCreated = recentlyCreatedMetadataIds.has(documentId)
@@ -61,7 +61,7 @@ export async function getMetadataDocument(
     try {
       const summary = await apiRequest<MetadataDocumentSummary>(
         `/metadata/${encodeURIComponent(documentId)}`,
-        { repeatBusy: !options.pollPreparing },
+        { repeatBusy: options.repeatBusy ?? !options.pollPreparing },
         context.client,
       )
       assertCurrentSession(context.epoch)
@@ -88,7 +88,7 @@ export async function getMetadataDocument(
 export async function awaitCrateMaterialized(documentId: string): Promise<void> {
   for (let attempt = 0; ; attempt++) {
     try {
-      await getMetadataDocument(documentId)
+      await getMetadataDocument(documentId, { repeatBusy: false })
       return
     } catch (err) {
       const materializing = err instanceof ApiError && err.status === 503

@@ -1,17 +1,19 @@
-import { ref } from 'vue'
+import { defineComponent, ref } from 'vue'
 import { describe, expect, it, vi } from 'vitest'
 import type { JobStatusResponse } from '@/lib/jobs'
+import { flush, mountApp } from '@/test/clientRender'
 
-const listJobs = vi.hoisted(() => vi.fn())
+const { listJobs, getJob } = vi.hoisted(() => ({ listJobs: vi.fn(), getJob: vi.fn() }))
 vi.mock('@/lib/config', () => ({ featureEnabled: () => true }))
 vi.mock('@/composables/useAruna', () => ({
   useAruna: () => ({ currentUser: ref({ id: 'u1' }), apiBaseUrl: ref('https://n1.test/api/v1'), authToken: ref('t') }),
 }))
 vi.mock('@/composables/useAuth', () => ({ useAuth: () => ({ authPending: ref(false) }) }))
-vi.mock('@/lib/jobs', async (load) => ({ ...(await load<typeof import('@/lib/jobs')>()), listJobs }))
-vi.stubGlobal('window', { setInterval: () => 0, clearInterval: () => undefined })
+vi.mock('@/lib/jobs', async (load) => ({ ...(await load<typeof import('@/lib/jobs')>()), listJobs, getJob }))
+const setInterval = vi.fn(() => 1)
+vi.stubGlobal('window', { setInterval, clearInterval: () => undefined })
 
-const { useJobsList } = await import('./useJobs')
+const { useJobDetail, useJobsList } = await import('./useJobs')
 
 const job = (id: string, created: string, kind = 'staging') => ({ job_id: id, kind, state: 'succeeded', created_at: created }) as JobStatusResponse
 
@@ -64,5 +66,23 @@ describe('system jobs list', () => {
 
     expect(list.jobs.value.map((entry) => entry.job_id)).toContain('old')
     expect(list.remoteFailed.value).toBe(1)
+  })
+})
+
+describe('job details', () => {
+  it('starts no polling when the job arrives after its panel was closed', async () => {
+    const panel = defineComponent({ setup: () => (useJobDetail(() => 'j1'), () => null) })
+    const running = { ...job('j1', '2026-11-01T01:00:00Z'), state: 'running' }
+    for (const closed of [false, true]) {
+      setInterval.mockClear()
+      let answer = (_job: unknown) => {}
+      getJob.mockImplementationOnce(() => new Promise((resolve) => (answer = resolve)))
+      const { app } = await mountApp(panel)
+      if (closed) app.unmount()
+      answer(running)
+      await flush()
+      expect(setInterval).toHaveBeenCalledTimes(closed ? 0 : 1)
+      if (!closed) app.unmount()
+    }
   })
 })
