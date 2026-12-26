@@ -249,17 +249,20 @@ function saveConnection() {
 async function saveProfile() {
   profileMessage.value = null
   profileError.value = null
+  // Only what changed is sent, so an older page writes no other field back.
+  const user = currentUser.value
+  const edited = [['email', email.value, user?.email], ['affiliation', affiliation.value, user?.affiliation], ['orcid', orcid.value, user?.orcid]]
+    .filter(([, value, stored]) => value !== (stored ?? '')) as [string, string][]
   try {
     await updateUserProfile({
-      name: name.value,
-      set_attributes: {
-        ...Object.fromEntries(profileFields.value
+      ...(name.value === (user?.name ?? '') ? {} : { name: name.value }),
+      set_attributes: Object.fromEntries([
+        ...profileFields.value
           .filter((key) => visibility.value[key] !== fieldPublic(key))
-          .map((key) => [`profile.visibility.${key}`, visibility.value[key] ? 'public' : 'private'])),
-        email: email.value,
-        affiliation: affiliation.value,
-        orcid: orcid.value,
-      },
+          .map((key) => [`profile.visibility.${key}`, visibility.value[key] ? 'public' : 'private']),
+        ...edited.filter(([, value]) => value),
+      ]),
+      remove_attributes: edited.filter(([, value]) => !value).map(([key]) => key),
     })
     profileMessage.value = 'Saved.'
   } catch (err) {

@@ -534,6 +534,24 @@ describe('profile field visibility', () => {
     expect(errors).toEqual([])
   })
 
+  it('sends only the changed fields and removes a cleared one', async () => {
+    currentUser.value = { id: 'user-1', name: 'Ada', email: 'ada@example.test', affiliation: 'Old lab' }
+    userInfo.value = { user: { user_id: 'user-1', attributes: { email: 'ada@example.test', affiliation: 'Old lab' } } }
+    aruna.updateUserProfile.mockClear()
+    const { root } = await mount('?tab=profile')
+    const set = (id: string, value: string) => (input(root, 'id', id).props['onUpdate:modelValue'] as (value: string) => void)(value)
+    set('settings-email', '')
+    set('settings-orcid', '0000-0002-1825-0097')
+    await flush()
+    const save = element(root, (node) => node.tag === 'button' && content(node).trim() === 'Save')
+    await (save.props.onClick as () => Promise<void>)()
+
+    expect(aruna.updateUserProfile).toHaveBeenCalledWith({
+      set_attributes: { orcid: '0000-0002-1825-0097' },
+      remove_attributes: ['email'],
+    })
+  })
+
   it('keeps unsaved profile edits when another setting refreshes the profile', async () => {
     currentUser.value = { id: 'user-1', name: 'Ada' }
     userInfo.value = { user: { user_id: 'user-1', attributes: {} } }
