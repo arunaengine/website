@@ -360,6 +360,26 @@ describe('record placement run family controls', () => {
     mounted.app.unmount()
   })
 
+  it('keeps the edits of an open rule when another one is started or a group is assigned', async () => {
+    const bound = { ...placementConfig(familyId), bindings: [{ scope: { kind: 'group' as const, group_id: 'G1' }, strategy_id: otherId }] }
+    getRealmPlacement.mockResolvedValueOnce(bound)
+    const mounted = await mountPanel(familyId)
+    const name = () => nodes(mounted.root).find((node) => node.tag === 'input' && node.props.value === 'Edited records')
+    const field = nodes(mounted.root).find((node) => node.tag === 'input' && node.props.value === 'Family records')!
+    ;(field.props.onInput as (event: unknown) => void)({ target: { value: 'Edited records' } })
+    await nextTick()
+    await press(button(mounted.root, 'New rule'))
+    expect(content(mounted.root)).toContain('Save or reset this rule first.')
+    expect(name()).toBeDefined()
+
+    mutateRealmPlacement.mockResolvedValueOnce(placementConfig(familyId))
+    await press(button(mounted.root, 'Remove'))
+    expect(mutateRealmPlacement).toHaveBeenCalledWith({ mutation: 'remove_binding', scope: { kind: 'group', group_id: 'G1' } })
+    expect(name()).toBeDefined()
+    expect(mounted.errors).toEqual([])
+    mounted.app.unmount()
+  })
+
   it('locks the shard count while the run family rule is edited', async () => {
     const mounted = await mountPanel(familyId)
     const shardCount = nodes(mounted.root).find(

@@ -107,6 +107,8 @@ watch(selectedStrategyId, (strategyId) => {
 
 function applyConfig(next: RealmPlacementConfigResponse, preferredId?: string) {
   config.value = next
+  // An assignment changes no rule, so the edits of an open form stay.
+  if (preferredId === selectedStrategyId.value && strategyDirty.value) return
   const strategyId =
     preferredId && next.strategies.some((strategy) => strategy.strategy_id === preferredId)
       ? preferredId
@@ -161,7 +163,14 @@ function ruleSummary(rule: RealmPlacementStrategy): string {
   ].map((part) => part && part.replaceAll(' ', '\u00a0')))
 }
 
+/** Another choice would drop the open form, so its edits are saved or reset first. */
+function keepsEdits(): boolean {
+  if (strategyDirty.value) saveError.value = 'Save or reset this rule first.'
+  return strategyDirty.value
+}
+
 function createStrategy() {
+  if (keepsEdits()) return
   formOpen.value = true
   creatingStrategy.value = true
   selectedStrategyId.value = ''
