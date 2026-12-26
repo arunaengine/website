@@ -503,6 +503,28 @@ describe('workflow runs in the run list', () => {
     mounted.app.unmount()
   })
 
+  it('opens the copy of a run on the connected node while the node that made it does not answer', async () => {
+    desktopMode.value = false
+    realmNodes.value = [{ name: 'node-2', nodeId: 'node-2', isLocal: false, apiBase: 'https://n2.test/api/v1' }]
+    const open = async () => {
+      const mounted = await mountApp(TasksPanel, { props: { workflows: true } })
+      await flush()
+      const row = element(mounted.root, (node) => node.tag === 'tr' && node.props['data-workflow-run'] !== undefined && content(node).includes('Align far reads'))
+      await bubbleClick(row)
+      mounted.app.unmount()
+      return push.mock.lastCall
+    }
+    const copy = { ...workflowRun('W2', 'Align far reads', 'running'), node_id: 'node-2' }
+    listWorkflowRuns.mockImplementation(async (_query: unknown, client: { baseUrl: string }) => {
+      if (client.baseUrl.includes('node-2')) throw new Error('down')
+      return { items: [copy] }
+    })
+    expect(await open()).toEqual([{ name: 'workflow-run', params: { runId: 'W2' }, query: {} }])
+    listWorkflowRuns.mockResolvedValue({ items: [copy] })
+    expect(await open()).toEqual([{ name: 'workflow-run', params: { runId: 'W2' }, query: { node: 'node-2' } }])
+    realmNodes.value = []
+  })
+
   it('lists the runs that exist while workflows are off for the group, without Run again', async () => {
     desktopMode.value = false
     listWorkflowRuns.mockResolvedValue({ items: [workflowRun('W1', 'Align reads', 'succeeded')] })

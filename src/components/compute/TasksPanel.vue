@@ -379,9 +379,13 @@ async function fetchWorkflowRuns(more = false): Promise<{ runs: Array<WorkflowRu
     }
   }))
   const seen = new Set<string>()
+  const failed = answers.filter((answer) => !answer.runs).map((answer) => answer.entry.name ?? 'this node')
+  // The connected node lists copies too; a copy opens there when the run's own node did not answer.
+  const silent = [...failed, ...(more ? workflowFailed.value : [])]
+  const answered = (id: string | null | undefined) => asked.some((entry) => (entry.nodeId ?? localNodeId.value) === id && !silent.includes(entry.name ?? 'this node'))
   return {
-    runs: answers.flatMap((answer) => answer.runs ?? []).filter((run) => !seen.has(run.run_id) && Boolean(seen.add(run.run_id))),
-    failed: answers.filter((answer) => !answer.runs).map((answer) => answer.entry.name ?? 'this node'),
+    runs: answers.flatMap((answer) => (answer.runs ?? []).map((run) => (answer.entry.nodeId || answered(run.node_id) ? run : { ...run, holder: null }))).filter((run) => !seen.has(run.run_id) && Boolean(seen.add(run.run_id))),
+    failed,
     truncated: asked.filter((entry) => flowCursors.has(entry.nodeId)).map((entry) => entry.name ?? 'this node'),
   }
 }
