@@ -185,7 +185,7 @@ const selectedRuleState = computed(() => {
   return profileRulesLoadState({
     loading: Boolean(docId && loadingCrateIds.value[docId]),
     unavailable: Boolean(selectedLoadError.value),
-    complete: Boolean(profile && (!docId || selectedProfileParse.value || loadedCrateIds.value[docId])),
+    complete: Boolean(profile && isRead(profile)),
     hasRules: selectedHasRules.value,
   })
 })
@@ -199,6 +199,11 @@ const painted = useFirstPaint(
   () => selectedId.value,
 )
 const additionalRequirements = computed(() => cloneLiftNotes(selectedProfileParse.value?.liftNotes ?? []))
+
+// A stored profile is known once its whole crate was read; the list may hold only a summary.
+function isRead(profile: MetadataProfile): boolean {
+  return !profile.documentId || Boolean(profileCrateParses.value[profile.documentId] || loadedCrateIds.value[profile.documentId])
+}
 
 function propertyCount(profile: MetadataProfile): number {
   return profile.entityRules.length
@@ -255,40 +260,35 @@ function downloadJson(data: unknown, filename: string) {
   URL.revokeObjectURL(url)
 }
 
-// Full-fidelity export (D1): the profile's stored crate carries mode + schema
-// losslessly. Prefer the already-loaded crate; when it is not loaded yet, fetch it
-// on demand (L9) rather than rebuilding with fabricated basics. Only if the fetch
-// fails do we rebuild from the record's fields, and then omit datePublished /
-// license (buildProfileCrate drops empty ones) instead of inventing them.
+// A stored profile is downloaded as its stored crate or not at all: one that cannot be read shows
+// the message with a new try. Only a built-in profile, which has no document, is made here.
 const downloadingCrate = ref(false)
 async function downloadProfileCrate(profile: MetadataProfile) {
-  let crate = profile.documentId ? fullCrates.value[profile.documentId] : undefined
-  if (!(isRecord(crate) && Array.isArray(crate['@graph'])) && profile.documentId) {
-    downloadingCrate.value = true
-    try {
-      crate = await loadRoCrate(profile.documentId)
-    } catch {
-      crate = undefined
-    } finally {
-      downloadingCrate.value = false
-    }
+  const docId = profile.documentId
+  if (!docId) {
+    downloadJson(buildProfileCrate({
+      slug: profile.id,
+      name: profile.name,
+      description: profile.description,
+      version: profile.version,
+      datePublished: '',
+      license: '',
+      entityRules: profile.entityRules,
+      importedMode: profile.mode ?? undefined,
+      customShapesText: profile.customShapesText,
+    }), `${profile.id}.crate.json`)
+    return
   }
-  const finalCrate =
-    isRecord(crate) && Array.isArray(crate['@graph'])
-      ? crate
-      : buildProfileCrate({
-          slug: profile.id,
-          name: profile.name,
-          description: profile.description,
-          version: profile.version,
-          datePublished: '',
-          license: '',
-          entityRules: profile.entityRules,
-          importedMode: profile.mode ?? undefined,
-          // An attached shapes.custom.ttl survives the best-effort rebuild too.
-          customShapesText: profile.customShapesText,
-        })
-  downloadJson(finalCrate, `${profile.id}.crate.json`)
+  downloadingCrate.value = true
+  try {
+    const crate = fullCrates.value[docId] ?? await loadRoCrate(docId)
+    if (!isRecord(crate) || !Array.isArray(crate['@graph'])) throw new Error('The stored profile could not be read.')
+    downloadJson(crate, `${profile.id}.crate.json`)
+  } catch (err) {
+    profileLoadErrors.value = { ...profileLoadErrors.value, [docId]: errorMessage(err) }
+  } finally {
+    downloadingCrate.value = false
+  }
 }
 
 // Secondary export: the Describo/Crate-O mode file: form structure only. The
@@ -383,7 +383,7 @@ function constraintSummary(rule: ProfilePropertyRule): string[] {
               <div class="min-w-0 flex-1">
                 <p class="break-words text-sm font-medium text-foreground">{{ profile.name }}</p>
                 <div class="flex flex-wrap items-center gap-x-3 text-xs text-muted-foreground">
-                  <span v-if="preferredId === profile.id" class="font-medium text-foreground">Your default</span><span>{{ profileScope(profile) }}</span><span>{{ propertyCount(profile) }} properties</span>
+                  <span v-if="preferredId === profile.id" class="font-medium text-foreground">Your default</span><span>{{ profileScope(profile) }}</span><span v-if="isRead(profile) || propertyCount(profile)">{{ propertyCount(profile) }} properties</span>
                 </div>
                 <p v-if="profile.description && visibleProfiles.length > 1" class="mt-1 text-xs text-muted-foreground">{{ profile.description }}</p>
               </div>
@@ -439,7 +439,7 @@ function constraintSummary(rule: ProfilePropertyRule): string[] {
               >
                 <Trash2 class="h-3.5 w-3.5" /> Delete
               </Button>
-              <DropdownMenu>
+              <DropdownMenu v-if="rulesKnown">
                 <DropdownMenuTrigger as-child>
                   <Button variant="outline" size="sm"><Download class="h-3.5 w-3.5" /> Download <ChevronDown class="h-3.5 w-3.5" /></Button>
                 </DropdownMenuTrigger>

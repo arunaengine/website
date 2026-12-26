@@ -39,6 +39,8 @@ const loading = ref(false)
 const bootstrapped = ref(true)
 const ruleState = ref('ready')
 const routerPush = vi.fn(async () => undefined)
+const loadRoCrate = vi.fn()
+const loadProfileCrate = vi.fn(async (_id: string): Promise<object> => ({}))
 const route = reactive({ name: 'profiles', params: {} as Record<string, string> })
 
 const EmptyStub = defineComponent(() => () => null)
@@ -89,7 +91,7 @@ const ProfilesView = compileClientComponent(new URL('./ProfilesView.vue', import
   '@/composables/useRepository': { useGroupRights: (groupId: () => string) => ({ canWriteMeta: VueRuntime.computed(() => userInfo.value.groups.some((group) => group.group_id === groupId())) }) },
   '@/composables/useWorkflowCatalog': { useWorkflowGroups: () => ({ writable: VueRuntime.computed(() => userInfo.value.groups) }) },
   '@/composables/useAruna': {
-    profileRulesLoadState: () => ruleState.value,
+    profileRulesLoadState: (options: { unavailable: boolean }) => (options.unavailable ? 'unavailable' : ruleState.value),
     useAruna: () => ({
       profiles,
       profileItems,
@@ -99,8 +101,8 @@ const ProfilesView = compileClientComponent(new URL('./ProfilesView.vue', import
       bootstrapped,
       updateUserProfile: vi.fn(),
       saving,
-      loadRoCrate: vi.fn(),
-      loadProfileCrate: vi.fn(async () => ({})),
+      loadRoCrate,
+      loadProfileCrate,
       profileCrateParses,
       deleteMetadataDocument: vi.fn(),
       fullCrates,
@@ -207,6 +209,33 @@ describe('ProfilesView', () => {
     expect(nodes(mounted.root).find((node) => content(node).trim() === 'Required1' && node.props.title)?.props.title).toBe('Name')
     expect(text).toContain('Recommended1')
     expect(text).not.toContain('Optional')
+    mounted.app.unmount()
+  })
+
+  it('offers a stored profile for download only as it was read, and counts nothing before', async () => {
+    const saved: string[] = []
+    vi.stubGlobal('document', { createElement: () => ({ click: () => saved.push('file'), remove: () => {} }), body: { appendChild: () => {} } })
+    vi.stubGlobal('URL', { createObjectURL: () => 'blob:', revokeObjectURL: () => {} })
+    const stored = { '@graph': [{ '@id': './' }] }
+    loadRoCrate.mockRejectedValueOnce(new Error('The node did not answer.')).mockResolvedValueOnce(stored)
+    let mounted = await mountApp(ProfilesView)
+    await click(nodes(mounted.root).find((node) => node.props.onClick && content(node).includes('Profile RO-Crate'))!)
+    expect(saved).toEqual([])
+    expect(content(mounted.root)).toContain('The node did not answer.')
+    expect(content(mounted.root)).not.toContain('Profile RO-Crate')
+
+    await click(button(mounted.root, 'Retry'))
+    await click(nodes(mounted.root).find((node) => node.props.onClick && content(node).includes('Profile RO-Crate'))!)
+    expect(saved).toEqual(['file'])
+    mounted.app.unmount()
+    vi.unstubAllGlobals()
+
+    // A second profile of the list, of which only the summary is known.
+    profiles.value = [profile, { ...profile, id: 'unread', documentId: 'doc-2', name: 'Unread profile' }]
+    mounted = await mountApp(ProfilesView)
+    const row = (name: string) => content(nodes(mounted.root).find((node) => node.tag === 'li' && content(node).includes(name))!)
+    expect(row('Example profile')).toContain('0 properties')
+    expect(row('Unread profile')).not.toContain('properties')
     mounted.app.unmount()
   })
 
