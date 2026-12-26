@@ -121,6 +121,20 @@ export interface ListStagingJobsResponse {
 export interface CreateStagingJobResponse {
   job_id: string
   created: boolean
+  /** Distributed bucket: the jobs of its other coordinating nodes, each for its own keys. */
+  coordinator_jobs?: Array<{ node_id: string; job_id?: string; error?: string }>
+}
+
+/** Every job an import started, with its node; `job_id` repeats one of the list when the asked node imports nothing itself. */
+export function startedStagingJobs(answer: CreateStagingJobResponse, nodeId: string | null): Array<{ nodeId: string | null; jobId: string }> {
+  const others = (answer.coordinator_jobs ?? []).flatMap((entry) => (entry.job_id ? [{ nodeId: entry.node_id, jobId: entry.job_id }] : []))
+  return others.some((entry) => entry.jobId === answer.job_id) ? others : [{ nodeId, jobId: answer.job_id }, ...others]
+}
+
+/** The nodes of a distributed bucket that started no job, so their files are missing; null when all did. */
+export function refusedStagingJobs(answer: CreateStagingJobResponse, nodeName: (nodeId: string) => string): string | null {
+  const refused = (answer.coordinator_jobs ?? []).filter((entry) => !entry.job_id)
+  return refused.length ? refused.map((entry) => `${nodeName(entry.node_id)} did not start its part of the import: ${entry.error ?? 'no reason given'}`).join('; ') : null
 }
 
 // ---------------------------------------------------------------------------

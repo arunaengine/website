@@ -1,10 +1,11 @@
 import { defineComponent, h, ref } from 'vue'
 import * as VueRuntime from 'vue'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import * as Api from '@/lib/api'
 import * as TableImport from '@/lib/tableImport'
 import { button, click, compileClientComponent, content, element, flush, mountApp, moduleDefault, nodes, type HostNode } from '@/test/clientRender'
 
-const createStagingJob = vi.fn(async () => ({ job_id: 'j1', created: true }))
+const createStagingJob = vi.fn(async (): Promise<Api.CreateStagingJobResponse> => ({ job_id: 'j1', created: true }))
 const upload = vi.fn()
 const source = { groupSel: ref('g1'), connectorSel: ref('c1'), connectorOptions: ref([{ value: 'c1', label: 'web (http)' }]) }
 
@@ -28,6 +29,8 @@ const component = compileClientComponent(new URL('./ListImportTab.vue', import.m
     ]),
   })),
   '@/composables/useAruna': { useAruna: () => ({ createStagingJob }) },
+  '@/composables/useRealmNodes': { useRealmNodes: () => ({ displayName: (id: string) => `Node ${id}` }) },
+  '@/lib/api': Api,
   '@/composables/useS3': { useS3: () => ({ downloadUrl: async () => 'https://s3.test/list', uploadObject: upload }) },
   '@/lib/tableImport': TableImport,
   '@/lib/utils': { errorMessage: (cause: unknown) => (cause as Error).message },
@@ -83,6 +86,18 @@ describe('import from a list', () => {
     await click(button(root, 'Start import'))
 
     expect(createStagingJob).toHaveBeenCalledWith(expect.objectContaining({ bucket: 'samples' }), 'node-2')
+  })
+
+  it('names the nodes of the bucket that did not start their part', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('sample,url\nS01,https://x.org/S01.fq\n', { status: 200 })))
+    createStagingJob.mockResolvedValueOnce({ job_id: 'j1', created: true, coordinator_jobs: [{ node_id: 'b', job_id: 'j2' }, { node_id: 'c', error: 'connector c1 is not registered' }] })
+    const { root } = await mountApp(component, { props: { bucket: 'samples', source, link: 'https://x.org/given.csv' } })
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    await flush()
+    await click(button(root, 'Start import'))
+
+    expect(content(root)).toContain('Node c did not start its part of the import: connector c1 is not registered')
+    expect(content(root)).not.toContain('Node b')
   })
 
   it('saves the rows into the folder Add data names as the target', async () => {

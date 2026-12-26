@@ -6,8 +6,9 @@ import { computed, onScopeDispose, ref, watch, type Ref } from 'vue'
 import { stagingErrorMessage, useStaging } from './useStaging'
 import { useUploadQueue } from './useUploadQueue'
 import { useAruna } from './useAruna'
+import { useRealmNodes } from './useRealmNodes'
 import { portalConfig } from '@/lib/config'
-import { ApiError, MAX_NAMED_ERRORS, type StagingBatchRequest, type StagingBatchResponse, type StagingJob, type StagingJobPhase, type StagingJobState, type StagingStrategy } from '@/lib/api'
+import { ApiError, MAX_NAMED_ERRORS, refusedStagingJobs, startedStagingJobs, type StagingBatchRequest, type StagingBatchResponse, type StagingJob, type StagingJobPhase, type StagingJobState, type StagingStrategy } from '@/lib/api'
 
 export type BasketSourceKind = 'internal' | 'connector' | 'upload'
 export type BasketRowState = 'ready' | 'blocked' | 'submitting' | 'done' | 'error'
@@ -34,7 +35,8 @@ export interface BuilderRow {
   // Links an upload row to its useUploadQueue item for live progress.
   uploadId: number | null
   finishing?: boolean
-  jobId?: string
+  /** The started jobs of an import whose end was not seen, and the nodes that started none. */
+  jobs?: { started: Array<{ nodeId: string | null; jobId: string }>; refused: string | null }
   phase?: StagingJobPhase
   progressCurrent?: number
   progressTotal?: number | null
@@ -313,6 +315,7 @@ export function useBuilderBasket(ctx: {
   // Staging rows sharing group+connector+strategy submit as one durable job;
   // older nodes fall back through batch staging to one-shot file staging.
   const { stageBatch, createStagingJob, getStagingJob } = useAruna()
+  const { displayName } = useRealmNodes()
   let jobsUnsupported = false
   let batchUnsupported = false
   let disposed = false
@@ -350,13 +353,17 @@ export function useBuilderBasket(ctx: {
     }
   }
 
-  function applyJobProgress(batch: BuilderRow[], job: StagingJob) {
-    const useBytes = job.strategy === 'snapshot' && job.progress.bytes_total != null && job.progress.bytes_total > 0
-    const current = useBytes ? job.progress.bytes_current : job.progress.items_current
-    const total = useBytes ? job.progress.bytes_total : job.progress.items_total
+  // The jobs of one import count together; the phase is that of one that still runs.
+  function applyJobProgress(batch: BuilderRow[], jobs: StagingJob[]) {
+    const job = jobs.find((entry) => !TERMINAL_STATES.has(entry.state)) ?? jobs[0]!
+    const sum = (field: 'items_current' | 'items_total' | 'bytes_current' | 'bytes_total') =>
+      jobs.reduce<number | null>((all, { progress }) => (all == null || progress[field] == null ? null : all + progress[field]), 0)
+    const bytes = sum('bytes_total')
+    const useBytes = job.strategy === 'snapshot' && bytes != null && bytes > 0
+    const current = sum(useBytes ? 'bytes_current' : 'items_current') ?? 0
+    const total = useBytes ? bytes : sum('items_total')
     for (const row of batch) {
-      row.jobId = job.job_id
-      row.error = null
+      row.error = row.jobs?.refused ?? null
       row.phase = job.phase
       row.progressCurrent = current
       row.progressTotal = total
@@ -374,25 +381,26 @@ export function useBuilderBasket(ctx: {
     return 'Staging failed.'
   }
 
-  function finishJob(batch: BuilderRow[], job: StagingJob) {
-    applyJobProgress(batch, job)
+  function finishJobs(batch: BuilderRow[], jobs: StagingJob[]) {
+    applyJobProgress(batch, jobs)
+    const unfinished = jobs.find((job) => job.state !== 'done')
     for (const row of batch) {
       const source = stagingSourcePath(row)
-      const failure = job.errors.find((entry) =>
+      const failure = jobs.flatMap((job) => job.errors).find((entry) =>
         row.isPrefix ? sourceMatchesPrefix(entry.source_path, source) : entry.source_path === source,
       )
-      if (job.state !== 'done' || failure) {
+      if (unfinished || failure || row.jobs?.refused) {
         row.state = 'error'
-        row.error = failure?.error ?? job.error ?? endError(job.state)
-      } else if (job.errors.length >= MAX_NAMED_ERRORS) {
+        row.error = failure?.error ?? row.jobs?.refused ?? unfinished?.error ?? endError(unfinished?.state ?? 'failed')
+      } else if (jobs.some((job) => job.errors.length >= MAX_NAMED_ERRORS)) {
         row.state = 'error'
         row.error = UNNAMED_OUTCOME
       } else {
         row.state = 'done'
         row.progress = 100
       }
-      // The import ended, so a retry starts a new one.
-      row.jobId = undefined
+      // Every job of the import ended, so a retry starts a new one.
+      row.jobs = undefined
     }
   }
 
@@ -449,10 +457,11 @@ export function useBuilderBasket(ctx: {
         return
       }
       // An import whose end nobody saw may still run, so a retry follows it instead of a second one.
-      let jobId = first.jobId
-      if (!jobId) {
+      let jobs = first.jobs
+      if (!jobs) {
         try {
-          jobId = (await createStagingJob(body, nodeId)).job_id
+          const answer = await createStagingJob(body, nodeId)
+          jobs = { started: startedStagingJobs(answer, nodeId), refused: refusedStagingJobs(answer, displayName) }
         } catch (err) {
           if (!stagingEndpointMissing(err)) throw err
           jobsUnsupported = true
@@ -460,12 +469,12 @@ export function useBuilderBasket(ctx: {
           return
         }
       }
-      for (const row of batch) row.jobId = jobId
+      for (const row of batch) row.jobs = jobs
       while (true) {
         if (disposed) return
-        let job: StagingJob
+        let answers: StagingJob[]
         try {
-          job = await getStagingJob(jobId, nodeId)
+          answers = await Promise.all(jobs.started.map((job) => getStagingJob(job.jobId, job.nodeId)))
         } catch (err) {
           // Also the answer for a running import that this token may not see.
           if (err instanceof ApiError && err.status === 404) throw new Error(IMPORT_NOT_SHOWN)
@@ -476,9 +485,9 @@ export function useBuilderBasket(ctx: {
           await pollDelay()
           continue
         }
-        applyJobProgress(batch, job)
-        if (TERMINAL_STATES.has(job.state)) {
-          finishJob(batch, job)
+        applyJobProgress(batch, answers)
+        if (answers.every((job) => TERMINAL_STATES.has(job.state))) {
+          finishJobs(batch, answers)
           return
         }
         await pollDelay()
@@ -486,7 +495,7 @@ export function useBuilderBasket(ctx: {
     } catch (err) {
       for (const row of batch) {
         // The import of a removed row may still run, so its target stays taken.
-        if (row.jobId && !rows.value.includes(row)) continue
+        if (row.jobs && !rows.value.includes(row)) continue
         row.state = 'error'
         row.error = stagingErrorMessage(err, first.strategy === 'sync' ? 'snapshot' : first.strategy)
       }

@@ -3,11 +3,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '@/lib/api'
 
 const api = vi.hoisted(() => ({
-  createStagingJob: vi.fn(async () => ({ job_id: 'job-1' })),
+  createStagingJob: vi.fn(async (): Promise<{ job_id: string; coordinator_jobs?: Array<{ node_id: string; job_id?: string; error?: string }> }> => ({ job_id: 'job-1' })),
   getStagingJob: vi.fn(async () => ({ job_id: 'job-1', state: 'done', items: [] })),
   stageBatch: vi.fn(),
 }))
 vi.mock('./useAruna', () => ({ useAruna: () => api }))
+vi.mock('./useRealmNodes', () => ({ useRealmNodes: () => ({ displayName: (id: string) => `Node ${id}` }) }))
 vi.mock('./useStaging', () => ({ useStaging: () => ({}), stagingErrorMessage: (err: unknown) => String(err) }))
 const queue = await vi.hoisted(async () => {
   const { ref } = await import('vue')
@@ -357,6 +358,53 @@ describe('the end of a connector import', () => {
     await basket.retryRow(basket.rows.value[0]!.id)
     expect(api.createStagingJob).toHaveBeenCalledTimes(2)
     expect(basket.rows.value[0]!.state).toBe('done')
+    scope.stop()
+  })
+
+  // The jobs the nodes answer with in turn; the asked node imports nothing itself when its id is listed.
+  const byNode = (answers: Record<string, unknown[]>) =>
+    api.getStagingJob.mockImplementation((async (id: string, node: string) => {
+      const next = answers[`${id}@${node}`]!
+      return next.length > 1 ? next.shift() : next[0]
+    }) as never)
+
+  it('is done once the job of every node of the bucket is done', async () => {
+    const { basket, scope } = mountBasket()
+    basket.addStaging('connector', [seed('runs/a.csv')])
+    api.createStagingJob.mockResolvedValueOnce({ job_id: 'job-1', coordinator_jobs: [{ node_id: 'node-c', job_id: 'job-2' }] })
+    byNode({ 'job-1@node-b': [job('done')], 'job-2@node-c': [job('running'), job('done')] })
+    const submitted = basket.submit()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(basket.rows.value[0]!.state).toBe('submitting')
+    await vi.advanceTimersByTimeAsync(1_000)
+    await submitted
+    expect(basket.rows.value[0]!.state).toBe('done')
+    scope.stop()
+  })
+
+  it('follows the first listed job on its own node when the asked node imports nothing itself', async () => {
+    const { basket, scope } = mountBasket()
+    basket.addStaging('connector', [seed('runs/a.csv')])
+    api.createStagingJob.mockResolvedValueOnce({ job_id: 'job-2', coordinator_jobs: [{ node_id: 'node-c', job_id: 'job-2' }, { node_id: 'node-d', job_id: 'job-3' }] })
+    byNode({ 'job-2@node-c': [job('done')], 'job-3@node-d': [job('done', [{ source_path: 'runs/a.csv', target_key: 'raw/a.csv', error: 'refused' }])] })
+    await basket.submit()
+    expect(basket.rows.value[0]).toMatchObject({ state: 'error', error: 'refused' })
+    expect(api.getStagingJob).toHaveBeenCalledTimes(2)
+    scope.stop()
+  })
+
+  it('names a node that started no job, and starts nothing again while another one runs', async () => {
+    const { basket, scope } = mountBasket()
+    basket.addStaging('connector', [seed('runs/a.csv')])
+    api.createStagingJob.mockResolvedValue({ job_id: 'job-1', coordinator_jobs: [{ node_id: 'node-c', error: 'range moving' }] })
+    api.getStagingJob.mockRejectedValueOnce(new ApiError(401, 'expired')).mockResolvedValue(job('done') as never)
+    const refused = { state: 'error', error: 'Node node-c did not start its part of the import: range moving' }
+    await basket.submit()
+    await basket.retryRow(basket.rows.value[0]!.id)
+    expect(basket.rows.value[0]).toMatchObject(refused)
+    expect(api.createStagingJob).toHaveBeenCalledTimes(1)
+    await basket.retryRow(basket.rows.value[0]!.id)
+    expect(api.createStagingJob).toHaveBeenCalledTimes(2)
     scope.stop()
   })
 

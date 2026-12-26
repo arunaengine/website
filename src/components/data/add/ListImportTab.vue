@@ -7,9 +7,10 @@ import Input from '@/components/ui/Input.vue'
 import Notice from '@/components/ui/Notice.vue'
 import OptionToggle from '@/components/ui/OptionToggle.vue'
 import { useAruna } from '@/composables/useAruna'
+import { useRealmNodes } from '@/composables/useRealmNodes'
 import { useS3 } from '@/composables/useS3'
 import type { ConnectorSource } from '@/components/data/add/useConnectorSource'
-import type { TableFormat, TableSource } from '@/lib/api'
+import { refusedStagingJobs, type TableFormat, type TableSource } from '@/lib/api'
 import {
   defaultTemplates, fillTemplate, guessFormat, guessUses, presetUses, PRESETS, previewOf, previewText,
   rowPasses, rowsOf, unknownColumns, type ColumnChoice, type ColumnUse,
@@ -21,6 +22,7 @@ const props = defineProps<{ bucket: string; prefix?: string; nodeId?: string | n
 const emit = defineEmits<{ started: [jobId: string] }>()
 
 const { createStagingJob } = useAruna()
+const { displayName } = useRealmNodes()
 const s3 = useS3()
 const { groupSel, connectorSel, connectorOptions } = props.source
 
@@ -218,6 +220,7 @@ async function start() {
     if (listFile) await s3.uploadObject(request.bucket, `lists/${listFile.name}`, listFile, undefined, nodeId).promise
     const answer = await createStagingJob(request, nodeId)
     started.value = answer.job_id
+    failure.value = refusedStagingJobs(answer, displayName)
     emit('started', answer.job_id)
   } catch (cause) {
     failure.value = errorMessage(cause)
