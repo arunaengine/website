@@ -148,18 +148,21 @@ describe('fetchWithRetry', () => {
   })
 
   it('does not send a change again after the person left the page', async () => {
-    const page = { href: 'https://portal.test/app/datasets/new' }
+    const page = { href: '' }
     vi.stubGlobal('location', page)
     vi.useFakeTimers()
     try {
-      const { calls } = stubFetch([busy('node_busy', '5'), done()])
-      const answer = fetchWithRetry('https://example.test/x', { method: 'POST', body: '{}' }, 1000)
-      await vi.advanceTimersByTimeAsync(1_000)
-      page.href = 'https://portal.test/app/datasets'
-      await vi.advanceTimersByTimeAsync(4_000)
-      const response = await answer
-      expect([response.status, (await response.json()).code]).toEqual([503, 'node_busy'])
-      expect(calls).toEqual(['POST'])
+      for (const left of ['before the answer', 'while waiting']) {
+        page.href = 'https://portal.test/app/datasets/new'
+        const { calls } = stubFetch([busy('node_busy', '5'), done()])
+        const answer = fetchWithRetry('https://example.test/x', { method: 'POST', body: '{}' }, 1000)
+        if (left === 'while waiting') await vi.advanceTimersByTimeAsync(1_000)
+        page.href = 'https://portal.test/app/datasets'
+        await vi.advanceTimersByTimeAsync(5_000)
+        const response = await answer
+        expect([left, response.status, (await response.json()).code]).toEqual([left, 503, 'node_busy'])
+        expect(calls).toEqual(['POST'])
+      }
     } finally {
       vi.useRealTimers()
       vi.stubGlobal('location', undefined)

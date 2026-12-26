@@ -123,9 +123,9 @@ export async function fetchWithRetry(
   stream = false,
   repeatBusy = true,
 ): Promise<Response> {
+  const page = globalThis.location?.href
   let response = await fetchWithTimeout(input, init, timeoutMs, stream)
   const reads = ['GET', 'HEAD'].includes((init.method ?? 'GET').toUpperCase())
-  const page = globalThis.location?.href
   let waited = 0
   for (let repeats = 0; repeatBusy && response.status === BUSY_STATUS && repeats < BUSY_REPEATS; repeats++) {
     const wait = retryAfterMs(response)

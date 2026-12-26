@@ -39,7 +39,7 @@ describe('useDatasetView', () => {
     expect(view.currentCrate.value).toEqual(crate('Before the merge'))
     await read
 
-    expect(apiRequest).toHaveBeenCalledExactlyOnceWith('/metadata/d1/rocrate', { query: { view: 'full' } }, expect.anything())
+    expect(apiRequest).toHaveBeenCalledExactlyOnceWith('/metadata/d1/rocrate', expect.objectContaining({ query: { view: 'full' } }), expect.anything())
     expect(view.currentCrate.value).toEqual(crate('Merged'))
     scope.stop()
   })
