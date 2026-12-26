@@ -54,6 +54,7 @@ const AccountMerge = compileClientComponent(new URL('./AccountMerge.vue', import
     loginFresh: () => age.value <= 240,
   },
   '@/lib/utils': { truncateMiddle: (value: string) => value },
+  '@/lib/federation/realms': { knownRealm: (id: string) => (id === 'X' ? { name: 'Realm X' } : undefined) },
 })
 
 function account(vault = false): OtherAccount {
@@ -216,8 +217,21 @@ describe('adding another account', () => {
     step.value = 'vault-blocked'
     other.value = account(true)
     await flush()
-    expect(content(root)).toContain('Both accounts have a vault.')
+    expect(content(root)).toContain('Both accounts have a vault')
+    expect(content(root)).toContain('Bob stays a separate account and keeps its keys.')
+    expect(content(root)).not.toContain('delete')
     expect(() => button(root, 'Merge')).toThrow()
+    app.unmount()
+  })
+
+  it('names the sign-in of another realm that the merge unlinks', async () => {
+    userInfo.value = { linked_logins: ['a1@X'] }
+    step.value = 'confirm'
+    const bob = account()
+    other.value = { ...bob, info: { ...bob.info, linked_logins: ['b1@X', 'b2@Y'] } }
+    const { root, app } = await render()
+    expect(content(root)).toContain('Its sign-in from Realm X')
+    expect(content(root)).not.toContain('Its sign-in from Y')
     app.unmount()
   })
 

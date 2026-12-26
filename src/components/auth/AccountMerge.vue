@@ -16,6 +16,7 @@ import Spinner from '@/components/ui/Spinner.vue'
 import { useAruna } from '@/composables/useAruna'
 import { loginFresh, useAccountMerge } from '@/composables/useAccountMerge'
 import { portalConfig } from '@/lib/config'
+import { knownRealm } from '@/lib/federation/realms'
 import { truncateMiddle } from '@/lib/utils'
 import {
   ArrowRight,
@@ -62,7 +63,7 @@ const title = computed(() => {
   switch (step.value) {
     case 'unregistered': return 'Attach this sign-in?'
     case 'copy-vault': return 'Copy the vault first?'
-    case 'vault-blocked': return 'Merge the vaults first'
+    case 'vault-blocked': return other.value?.ownVault ? 'Both accounts have a vault' : 'Merge the vaults first'
     case 'confirm':
     case 'merging': return `Merge ${name.value} into this account?`
     case 'merged': return result.value?.repeated ? 'Already merged' : 'Accounts merged'
@@ -82,6 +83,15 @@ const moves = computed(() => {
     { icon: Settings, label: 'Preferences', value: 'Copied where this account has none' },
   ]
 })
+
+// An account has one sign-in per other realm, so a second one of a realm is unlinked by the merge.
+const unlinked = computed(() => {
+  const own = new Set((userInfo.value?.linked_logins ?? []).map(realmOf))
+  return (other.value?.info.linked_logins ?? []).filter((login) => own.has(realmOf(login)))
+})
+function realmOf(login: string): string {
+  return login.split('@')[1] ?? ''
+}
 
 const outcome = computed(() => {
   const done = result.value
@@ -160,7 +170,7 @@ function close(value: boolean) {
         </p>
         <p v-else class="text-sm text-muted-foreground">
           <template v-if="other?.ownVault">
-            Both accounts have a vault. Sign in with {{ name }}, move its entries to this account in the vault view, then delete its vault.
+            The portal cannot join two vaults, so {{ name }} stays a separate account and keeps its keys.
           </template>
           <template v-else>
             The vault of {{ name }} has changes from two browsers. Sign in with it and unlock its vault once, then try again.
@@ -198,6 +208,10 @@ function close(value: boolean) {
             <li v-for="item in ends" :key="item.label" class="flex items-center gap-2 text-sm text-muted-foreground">
               <IconTile :icon="item.icon" tone="failed" size="sm" />
               {{ item.label }}
+            </li>
+            <li v-for="login in unlinked" :key="login" class="flex items-center gap-2 text-sm text-muted-foreground" :title="login">
+              <IconTile :icon="Link2Off" tone="failed" size="sm" />
+              Its sign-in from {{ knownRealm(realmOf(login))?.name ?? truncateMiddle(realmOf(login), 8, 6) }}
             </li>
           </ul>
         </section>
