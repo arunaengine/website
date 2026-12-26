@@ -15,7 +15,7 @@ import Notice from '@/components/ui/Notice.vue'
 import SearchableSelect from '@/components/ui/SearchableSelect.vue'
 import type { DatasetHistoryState } from '@/composables/useDatasetHistory'
 import { createBranch, createTag } from '@/lib/api'
-import { branchLabel, shortVersion, writeMessage } from '@/lib/versions'
+import { branchLabel, shortVersion, TAG_PREFIX, writeMessage } from '@/lib/versions'
 
 const props = defineProps<{ history: DatasetHistoryState; kind: 'branch' | 'tag'; source: string }>()
 const emit = defineEmits<{ (e: 'created', name: string): void }>()
@@ -37,13 +37,20 @@ watch(open, (isOpen) => {
 const options = computed(() => {
   const list = [
     ...(props.history.branches.value ?? []).map((branch) => ({ value: branch.name, label: branchLabel(branch.name) })),
-    ...props.history.tags.value.map((tag) => ({ value: tag.name, label: `Tag ${tag.name}` })),
+    ...props.history.tags.value.map((tag) => ({ value: TAG_PREFIX + tag.name, label: `Tag ${tag.name}` })),
   ]
   if (from.value && !list.some((option) => option.value === from.value)) {
     list.unshift({ value: from.value, label: `Version ${shortVersion(from.value)}` })
   }
   return list
 })
+
+// A branch and a tag may share a name, so the version behind the choice is sent.
+function chosenVersion(): string {
+  const branch = props.history.branches.value?.find((entry) => entry.name === from.value)
+  const tag = props.history.tags.value.find((entry) => TAG_PREFIX + entry.name === from.value)
+  return (branch ?? tag)?.version ?? from.value
+}
 
 async function submit() {
   const wanted = name.value.trim()
@@ -53,8 +60,8 @@ async function submit() {
   try {
     const documentId = props.history.documentId.value
     const client = props.history.client()
-    if (props.kind === 'branch') await createBranch(documentId, { name: wanted, from: from.value }, client)
-    else await createTag(documentId, { name: wanted, version: from.value }, client)
+    if (props.kind === 'branch') await createBranch(documentId, { name: wanted, from: chosenVersion() }, client)
+    else await createTag(documentId, { name: wanted, version: chosenVersion() }, client)
     open.value = false
     emit('created', wanted)
   } catch (err) {
