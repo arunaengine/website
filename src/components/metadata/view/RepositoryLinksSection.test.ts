@@ -17,6 +17,8 @@ const getJob = vi.fn()
 const userId = ref('u1')
 // Groups the caller administers.
 const adminGroups = ref<string[]>([])
+// Groups whose metadata the reader may only read.
+const readGroups = ref<string[]>([])
 const ALL_CAPABILITIES = { drafts: true, reserve_identifier: true, versions: true, review: true, pull: true, search: true, release_date: true }
 const capabilities = ref<Record<string, boolean>>({ ...ALL_CAPABILITIES })
 // The captured poll: run is one tick, delay the next wait, skip whether the tick would idle.
@@ -79,7 +81,7 @@ const Section = compileClientComponent(new URL('./RepositoryLinksSection.vue', i
   '@/components/ui/Skeleton.vue': moduleDefault(Empty),
   '@/components/ui/Switch.vue': moduleDefault(Empty),
   '@/composables/useRepository': {
-    useGroupRights: () => ({ userId, adminOf: (group: string) => adminGroups.value.includes(group) }),
+    useGroupRights: () => ({ userId, adminOf: (group: string) => adminGroups.value.includes(group), writesMeta: (group: string) => !readGroups.value.includes(group) }),
     useRepositoryKinds: () => ({
       kindOf: (kind: string) => (kind === 'invenio' ? { kind, capabilities: capabilities.value, profiles: [] } : null),
     }),
@@ -108,8 +110,8 @@ const Section = compileClientComponent(new URL('./RepositoryLinksSection.vue', i
 
 const onSettled = vi.fn()
 
-async function mount(documentId = 'd1') {
-  const mounted = await mountApp(Section, { props: { documentId, groupId: 'g1', canWrite: true, onSettled } })
+async function mount(documentId = 'd1', canWrite = true) {
+  const mounted = await mountApp(Section, { props: { documentId, groupId: 'g1', canWrite, onSettled } })
   await flush()
   if (mounted.errors.length) throw mounted.errors[0]
   return mounted
@@ -119,6 +121,7 @@ beforeEach(() => {
   sessionEpoch.value = 0
   userId.value = 'u1'
   adminGroups.value = []
+  readGroups.value = []
   capabilities.value = { ...ALL_CAPABILITIES }
   for (const mock of [onSettled, listRepositoryLinks, patchRepositoryLink, rotateLinkToken, pushRepositoryLink, acceptRemoteLink, pullRepositoryLink, getJob]) {
     mock.mockReset()
@@ -270,6 +273,18 @@ describe('RepositoryLinksSection', () => {
     const other = await mount()
     expect(hasButton(other.root, 'Push now')).toBe(true)
     expect(hasButton(other.root, 'Remove link')).toBe(true)
+    other.app.unmount()
+  })
+
+  it('asks for the right to write in the group of the link, not on the dataset', async () => {
+    listRepositoryLinks.mockResolvedValue([link({ group_id: 'g2' })])
+    const mounted = await mount('d1', false)
+    expect(hasButton(mounted.root, 'Push now')).toBe(true)
+    mounted.app.unmount()
+
+    readGroups.value = ['g2']
+    const other = await mount('d1', true)
+    expect(hasButton(other.root, 'Push now')).toBe(false)
     other.app.unmount()
   })
 

@@ -58,15 +58,17 @@ const emit = defineEmits<{
 }>()
 
 const { apiBaseUrl, authToken, sessionEpoch } = useAruna()
-const { userId, adminOf } = useGroupRights(() => props.groupId)
+const { userId, adminOf, writesMeta } = useGroupRights(() => props.groupId)
 const { kindOf } = useRepositoryKinds()
 function client() {
   return { baseUrl: apiBaseUrl.value, token: authToken.value }
 }
 
-// A link belongs to the group that created it, which may not be the dataset's group.
+// A link belongs to the group that created it, which may not be the dataset's group, and Aruna asks
+// for WRITE on that group's metadata.
 function rights(link: RepositoryLink) {
-  return linkRights(link, userId.value, adminOf(link.group_id))
+  const allowed = linkRights(link, userId.value, adminOf(link.group_id))
+  return writesMeta(link.group_id) ? allowed : { owner: false, manage: false }
 }
 
 // An action the link's repository kind does not offer stays hidden, also while unknown.
@@ -360,7 +362,7 @@ function reasonTone(link: RepositoryLink): string {
           </p>
           <p v-if="actionError[link.link_id]" role="alert" class="text-xs text-destructive">{{ actionError[link.link_id] }}</p>
 
-          <div v-if="canWrite && here(link) && rights(link).manage" class="flex flex-wrap items-center gap-2">
+          <div v-if="here(link) && rights(link).manage" class="flex flex-wrap items-center gap-2">
             <template v-if="confirming?.id === link.link_id && confirming.action === 'publish'">
               <span class="text-xs text-foreground">Publishing is permanent in the repository.</span>
               <Button size="sm" :disabled="busyId !== null || !canPublish(link)" @click="publish(link)">Publish</Button>
