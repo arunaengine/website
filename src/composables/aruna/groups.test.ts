@@ -1,5 +1,6 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
-import { getGroupUsage, memberCount, updateGroup } from './groups'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import * as Groups from './groups'
+import { addGroupMember, createGroupRole, getGroupUsage, memberCount, removeGroupMember, updateGroup } from './groups'
 import * as state from './state'
 
 const desktop = vi.hoisted(() => ({ on: false }))
@@ -48,6 +49,42 @@ describe('group rename request', () => {
     expect(calls[0].body).toEqual({ display_name: 'Genomics lab 2' })
     // Every screen reads the name from /access/users/me and the group list.
     expect(calls.map((call) => call.url)).toContain('https://portal.test/api/v1/access/users/me')
+  })
+})
+
+describe('key requests of a grant', () => {
+  let answer: object
+  beforeEach(() => {
+    state.sessionEpoch.value++
+    vi.stubGlobal('window', { location: { origin: 'https://portal.test' } })
+    vi.stubGlobal('fetch', vi.fn(async () => Response.json(answer)))
+  })
+
+  it('keeps what failed until the member is granted again, leaves or the session ends', async () => {
+    answer = { roles: [], key_requests: [], key_requests_complete: false, key_requests_failed: [{ bucket: 'reef', user_id: 'u1' }] }
+    await addGroupMember('g1', { user_id: 'u1' })
+    expect(Groups.missedKeys.value.g1).toEqual([{ bucket: 'reef', user_id: 'u1' }])
+
+    // Without names of buckets the request of everybody in the grant is in doubt.
+    answer = { role_id: 'r', key_requests_complete: false, key_requests_failed: [] }
+    await createGroupRole('g1', { name: 'curators', permissions: {}, assigned_users: ['u2'] })
+    expect(Groups.missedKeys.value.g1).toEqual([{ bucket: 'reef', user_id: 'u1' }, { user_id: 'u2' }])
+
+    answer = { roles: [], key_requests: [], key_requests_complete: true, key_requests_failed: [] }
+    await addGroupMember('g1', { user_id: 'u1' })
+    await removeGroupMember('g1', 'u2')
+    expect(Groups.missedKeys.value.g1).toEqual([])
+
+    answer = { roles: [], key_requests_complete: false }
+    await addGroupMember('g1', { user_id: 'u1' })
+    state.sessionEpoch.value++
+    expect(Groups.missedKeys.value).toEqual({})
+  })
+
+  it('warns of nothing on a node that does not report it', async () => {
+    answer = { roles: [] }
+    await addGroupMember('g1', { user_id: 'u1' })
+    expect(Groups.missedKeys.value.g1).toEqual([])
   })
 })
 

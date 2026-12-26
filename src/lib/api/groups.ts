@@ -115,10 +115,16 @@ export interface AddGroupMemberRequest {
   role_ids?: string[]
 }
 
-export interface GroupRolesResponse {
-  roles: ApiRole[]
-  /** Open scoped key requests for the member in encrypted buckets on this node. */
+/** What a grant opened of the key requests for encrypted buckets of its node; absent on older nodes. */
+export interface KeyRequestOutcome {
   key_requests?: string[]
+  /** False when a request could not be opened; the grant holds, and granting again retries it. */
+  key_requests_complete?: boolean
+  key_requests_failed?: { bucket: string; user_id: string }[]
+}
+
+export interface GroupRolesResponse extends KeyRequestOutcome {
+  roles: ApiRole[]
 }
 
 export type GroupPermissionLevel = 'read' | 'write' | 'deny'

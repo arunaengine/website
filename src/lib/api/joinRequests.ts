@@ -1,3 +1,5 @@
+import type { KeyRequestOutcome } from './groups'
+
 export type JoinRequestStatus = 'pending' | 'approved' | 'denied' | 'withdrawn'
 
 export interface JoinRequest {
@@ -35,8 +37,6 @@ export interface DecideJoinRequestRequest {
   reason?: string
 }
 
-export interface DecideJoinRequestResponse {
+export interface DecideJoinRequestResponse extends KeyRequestOutcome {
   request: JoinRequest
-  /** Open scoped key requests for an approved member in encrypted buckets on this node. */
-  key_requests?: string[]
 }

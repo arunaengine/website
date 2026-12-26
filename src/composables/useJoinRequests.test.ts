@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useJoinRequests } from './useJoinRequests'
+import { missedKeys } from './aruna/groups'
 import { apiBaseUrl, authToken, sessionEpoch } from './aruna/state'
 import { applyPortalConfig } from '@/lib/config'
 
@@ -63,6 +64,12 @@ describe('membership requests', () => {
     const [url, init] = fetch.mock.calls[0]!
     expect(url.pathname).toBe('/api/v1/access/groups/group-1/join-requests/one/decide')
     expect(JSON.parse(init.body as string)).toEqual({ approve: true, role_ids: ['user-role'] })
+  })
+
+  it('keeps the key requests an approval could not open', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => json({ request: { ...entry('one'), status: 'approved' }, key_requests: [], key_requests_complete: false, key_requests_failed: [] })))
+    await useJoinRequests().decideJoinRequest('group-1', 'one', { approve: true, role_ids: ['user-role'] })
+    expect(missedKeys.value['group-1']).toEqual([{ user_id: 'member' }])
   })
 
   it('does not call a disabled request API', async () => {

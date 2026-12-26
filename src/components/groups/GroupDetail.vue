@@ -88,6 +88,7 @@ import {
   type GroupStatistics,
   getGroupStatistics,
 } from '@/lib/api'
+import { missedKeys } from '@/composables/aruna/groups'
 import { refreshContext, sessionEpoch } from '@/composables/aruna/state'
 
 const props = defineProps<{ groupId: string; name?: string }>()
@@ -131,6 +132,14 @@ const members = ref<GroupMember[]>([])
 const people = computed(() => members.value.filter((member) => !isRunAccount(member)))
 const manageable = computed(() => (group.value?.roles ?? []).filter((role) => !isRunRole(role)))
 const membersHidden = ref(false)
+// A grant holds although some of its key requests for encrypted buckets failed.
+const keyWarning = computed(() => {
+  const missed = missedKeys.value[props.groupId] ?? []
+  if (!missed.length) return ''
+  const people = new Set(missed.map((entry) => entry.user_id)).size
+  const buckets = [...new Set(missed.flatMap((entry) => entry.bucket ?? []))].join(', ')
+  return `The change is saved, but the encryption keys of ${buckets || 'the encrypted buckets'} could not all be requested for ${people === 1 ? '1 member' : `${people} members`}.`
+})
 const loadError = ref<string | null>(null)
 const leaveError = ref<string | null>(null)
 const leaving = ref(false)
@@ -649,6 +658,7 @@ async function leave() {
       <DeleteGroupDialog v-model:open="deleteOpen" :group-id="group.group_id" @deleted="emit('deleted')" />
 
       <Notice v-if="usageError" tone="error">Storage and quota could not be read: {{ usageError }}</Notice>
+      <Notice v-if="keyWarning" tone="warning">{{ keyWarning }} A member asks for the key when they open a file there.</Notice>
       <Tabs v-model="tab">
         <div data-tour="group-tabs" class="mb-6 flex flex-wrap items-stretch gap-y-3 max-lg:flex-nowrap max-lg:gap-x-2 max-lg:[&>button]:w-auto max-lg:[&>button]:min-w-0 max-lg:[&>button]:flex-1">
           <TabsList class="flex-auto" aria-label="Group sections" :picker="groupTabs.map((entry) => ({ value: entry.value, label: entry.label, icon: entry.icon }))">

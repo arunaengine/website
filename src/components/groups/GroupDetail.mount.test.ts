@@ -12,6 +12,7 @@ import * as Quota from '@/lib/quota'
 import * as Utils from '@/lib/utils'
 import * as ShareSteps from '@/components/dashboard/shareSteps'
 
+const missedKeys = ref<Record<string, { user_id: string; bucket?: string }[]>>({})
 const TAB_NAMES = ['stats', 'members', 'roles', 'sources', 'storage', 'policies', 'audit', 'secrets']
 const leaveGroup = vi.fn(async (_group: string) => undefined)
 const getGroupUsage = vi.fn(async (): Promise<Record<string, unknown>> => ({ quota: null }))
@@ -125,6 +126,7 @@ const GroupDetail = compileClientComponent(new URL('./GroupDetail.vue', import.m
   '@/components/groups/GroupMark.vue': moduleDefault({ render: () => null }),
   '@/lib/api': { ...Api, getGroupStatistics },
   '@/lib/groupAdmin': GroupAdmin,
+  '@/composables/aruna/groups': { missedKeys },
   '@/composables/aruna/state': { refreshContext: () => ({ epoch: 1, client: {} }), sessionEpoch: ref(1) },
   '@/lib/quota': Quota,
   '@/lib/utils': Utils,
@@ -262,6 +264,20 @@ async function settled(router: Router, expected: string | undefined) {
     await flush()
   }
 }
+
+describe('key requests that a change of the members could not open', () => {
+  it('stay on the page with their buckets until none is left', async () => {
+    missedKeys.value = { g1: [{ user_id: 'u1', bucket: 'reef-raw' }, { user_id: 'u2', bucket: 'reef-raw' }], g2: [{ user_id: 'u3', bucket: 'other' }] }
+    const { root } = await mount('/app/groups/g1?tab=members')
+    expect(content(root)).toContain('the encryption keys of reef-raw could not all be requested for 2 members.')
+    missedKeys.value = { g1: [{ user_id: 'u1' }] }
+    await flush()
+    expect(content(root)).toContain('the encryption keys of the encrypted buckets could not all be requested for 1 member.')
+    missedKeys.value = { g1: [] }
+    await flush()
+    expect(content(root)).not.toContain('could not all be requested')
+  })
+})
 
 describe('Group detail tabs', () => {
   beforeEach(() => {

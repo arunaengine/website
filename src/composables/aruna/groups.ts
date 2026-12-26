@@ -1,4 +1,4 @@
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
 import type { Group } from '@/data/types'
 import {
   type AddGroupMemberRequest,
@@ -8,6 +8,7 @@ import {
   type GroupDetailResponse,
   type GroupMembersResponse,
   type GroupRolesResponse,
+  type KeyRequestOutcome,
   type UpdateGroupRequest,
   type UsageHistoryResolution,
   type UsageHistoryResponse,
@@ -23,7 +24,7 @@ import { isRunRole } from '@/lib/groupAdmin'
 import { roleSummary, slugify } from './format'
 import { loadAuthenticated } from './identity'
 import { realm, realmNodeBase } from './realm'
-import { apiGroups, assertCurrentSession, refreshContext, request, saving, userInfo } from './state'
+import { apiGroups, assertCurrentSession, refreshContext, request, saving, sessionEpoch, userInfo } from './state'
 
 // Throws ApiError with status 409 and the server's verbatim message when the
 // caller is over the owned-group cap.
@@ -106,6 +107,19 @@ export function issueKeys(groupId: string, requests: string[] | undefined) {
   void import('../useKeyIssue').then(({ useKeyIssue }) => useKeyIssue().issueAfterGrant(groupId, requests))
 }
 
+/** Key requests a grant could not open, by group; without a bucket Aruna did not say which ones. */
+export const missedKeys = ref<Record<string, { user_id: string; bucket?: string }[]>>({})
+watch(sessionEpoch, () => (missedKeys.value = {}), { flush: 'sync' })
+
+/** Issues the keys a grant to `users` asked for and keeps what it could not ask for until a later one can. */
+export function noteKeys(groupId: string, users: string[], answer: KeyRequestOutcome) {
+  const failed = answer.key_requests_failed ?? []
+  const missed = answer.key_requests_complete === false && !failed.length ? users.map((user_id) => ({ user_id })) : failed
+  const others = (missedKeys.value[groupId] ?? []).filter((entry) => !users.includes(entry.user_id))
+  missedKeys.value = { ...missedKeys.value, [groupId]: [...others, ...missed] }
+  issueKeys(groupId, answer.key_requests)
+}
+
 export async function addGroupMember(groupId: string, input: AddGroupMemberRequest): Promise<GroupRolesResponse> {
   saving.value = true
   try {
@@ -113,7 +127,7 @@ export async function addGroupMember(groupId: string, input: AddGroupMemberReque
       method: 'POST',
       body: JSON.stringify(input),
     })
-    issueKeys(groupId, response.key_requests)
+    noteKeys(groupId, [input.user_id], response)
     await loadAuthenticated().catch(() => undefined)
     return response
   } finally {
@@ -128,6 +142,7 @@ export async function removeGroupMember(groupId: string, userId: string, roleId?
       method: 'DELETE',
       query: { role_id: roleId },
     })
+    if (!roleId) noteKeys(groupId, [userId], {})
     await loadAuthenticated().catch(() => undefined)
   } finally {
     saving.value = false
@@ -165,11 +180,11 @@ export async function getGroupDeletionBlockers(groupId: string): Promise<GroupDe
 export async function createGroupRole(groupId: string, input: CreateGroupRoleRequest): Promise<ApiRole> {
   saving.value = true
   try {
-    const role = await request<ApiRole & { key_requests?: string[] }>(`/access/groups/${groupId}/roles`, {
+    const role = await request<ApiRole & KeyRequestOutcome>(`/access/groups/${groupId}/roles`, {
       method: 'POST',
       body: JSON.stringify(input),
     })
-    issueKeys(groupId, role.key_requests)
+    noteKeys(groupId, input.assigned_users ?? [], role)
     await loadAuthenticated().catch(() => undefined)
     return role
   } finally {
