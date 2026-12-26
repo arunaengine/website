@@ -8,6 +8,7 @@ import OverviewCell from '@/components/dashboard/OverviewCell.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
 import Button from '@/components/ui/Button.vue'
+import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
 import DropdownMenu from '@/components/ui/DropdownMenu.vue'
 import DropdownMenuContent from '@/components/ui/DropdownMenuContent.vue'
 import DropdownMenuItem from '@/components/ui/DropdownMenuItem.vue'
@@ -39,7 +40,7 @@ import { useRouteTab } from '@/composables/useRouteTab'
 import { hasRealmGrant } from '@/composables/aruna/identity'
 import { activeGroupId } from '@/composables/useGroupSelection'
 import { adminTabs } from '@/views/adminTabs'
-import { RouterLink, useRouter } from 'vue-router'
+import { onBeforeRouteLeave, RouterLink, useRouter } from 'vue-router'
 import { useAruna } from '@/composables/useAruna'
 import { nodeInfo, refreshContext, sessionEpoch } from '@/composables/aruna/state'
 import { useAuth } from '@/composables/useAuth'
@@ -55,7 +56,7 @@ import {
   type Draft, type OverrideRow, type QuotaField, type UserCapRow,
 } from '@/views/adminQuota'
 import { useUserPicker } from '@/composables/useUserPicker'
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { ChevronDown, Files, Gauge, HardDrive, Plus, Save, Server, ServerCog, ShieldAlert, ShieldCheck, Trash2, TriangleAlert, UserCog, Users } from '@lucide/vue'
 
 const router = useRouter()
@@ -246,6 +247,31 @@ function reset() {
   reseed()
   saveError.value = null
   saveMessage.value = null
+}
+// The draft outlives a change of the tab, so only leaving Admin with unsaved limits asks first.
+const leaveTarget = ref<string | null>(null)
+const unsaved = () => isRealmAdmin.value && dirty.value
+onBeforeRouteLeave((to) => {
+  if (!unsaved()) return true
+  leaveTarget.value = to.fullPath
+  return false
+})
+function warnUnload(event: BeforeUnloadEvent) {
+  if (!unsaved()) return
+  event.preventDefault()
+  event.returnValue = ''
+}
+onMounted(() => {
+  if (typeof window !== 'undefined') window.addEventListener('beforeunload', warnUnload)
+})
+onBeforeUnmount(() => {
+  if (typeof window !== 'undefined') window.removeEventListener('beforeunload', warnUnload)
+})
+function discardAndLeave() {
+  const target = leaveTarget.value
+  reset()
+  leaveTarget.value = null
+  if (target) void router.push(target)
 }
 async function save() {
   if (!dirty.value || saving.value || invalid.value) return
@@ -512,6 +538,15 @@ async function save() {
         </section>
       </TabsContent>
     </Tabs>
+
+    <ConfirmDialog
+      :open="leaveTarget !== null"
+      title="Leave without saving"
+      description="Leaving discards unsaved changes to the limits."
+      confirm-label="Discard and leave"
+      @update:open="(open: boolean) => !open && (leaveTarget = null)"
+      @confirm="discardAndLeave"
+    />
   </div>
 </template>
 

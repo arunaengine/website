@@ -18,6 +18,7 @@ const readGrant = ref(false)
 const usageInfo = ref<{ realm: Record<string, number> } | null>(null)
 const setRealmQuota = vi.fn(async () => {})
 const push = vi.fn()
+let leaveGuard: (to: { fullPath: string }) => boolean = () => true
 
 const Empty = defineComponent(() => () => null)
 const Passthrough = defineComponent((_, { slots }) => () => h('div', slots.default?.()))
@@ -41,7 +42,7 @@ const PanelStub = defineComponent({ props: { value: String }, setup: (props, { s
 
 const AdminView = compileClientComponent(new URL('./AdminView.vue', import.meta.url), {
   vue: VueRuntime,
-  'vue-router': { RouterLink: Passthrough, useRouter: () => ({ push }) },
+  'vue-router': { RouterLink: Passthrough, useRouter: () => ({ push }), onBeforeRouteLeave: (guard: typeof leaveGuard) => (leaveGuard = guard) },
   '@lucide/vue': new Proxy({}, { get: () => Empty }),
   '@/components/dashboard/PageHeader.vue': moduleDefault(defineComponent((_, { slots }) => () => h('header', slots.actions?.()))),
   '@/components/dashboard/ShareNames.vue': moduleDefault(defineComponent({ props: { parts: Array }, setup: (props) => () => h('i', (props.parts as Array<{ label: string }>).map((part) => part.label).join(' ')) })),
@@ -50,6 +51,11 @@ const AdminView = compileClientComponent(new URL('./AdminView.vue', import.meta.
   '@/components/ui/SectionHeading.vue': moduleDefault(defineComponent((_, { slots }) => () => h('h2', slots.actions?.()))),
   '@/components/dashboard/shareSteps': { steppedShares: (parts: object[]) => parts },
   '@/components/ui/Button.vue': moduleDefault(ButtonStub),
+  '@/components/ui/ConfirmDialog.vue': moduleDefault(defineComponent({
+    props: { open: Boolean, title: String, confirmLabel: String },
+    emits: ['confirm', 'update:open'],
+    setup: (props, { emit }) => () => (props.open ? h('div', [props.title, h('button', { onClick: () => emit('update:open', false) }, 'Stay'), h('button', { onClick: () => emit('confirm') }, props.confirmLabel)]) : null),
+  })),
   '@/components/ui/DropdownMenu.vue': moduleDefault(Passthrough),
   '@/components/ui/DropdownMenuContent.vue': moduleDefault(Passthrough),
   '@/components/ui/DropdownMenuItem.vue': moduleDefault(Passthrough),
@@ -250,6 +256,29 @@ describe('the quota policy', () => {
     await click(button(root, 'Save'))
     expect(content(root)).toContain('Another update of the realm configuration won the race; retry')
     expect(grace(root).props.value).toBe('130')
+    app.unmount()
+  })
+})
+
+describe('leaving Admin', () => {
+  it('asks while limits are not saved and drops them only on Discard and leave', async () => {
+    const { root, app } = await mountApp(AdminView)
+    const to = { fullPath: '/app/status' }
+    expect(leaveGuard(to)).toBe(true)
+
+    await type(grace(root), '120')
+    expect(leaveGuard(to)).toBe(false)
+    await flush()
+    expect(content(root)).toContain('Leave without saving')
+    await click(button(root, 'Stay'))
+    expect(content(root)).not.toContain('Leave without saving')
+    expect(grace(root).props.value).toBe('120')
+
+    leaveGuard(to)
+    await flush()
+    await click(button(root, 'Discard and leave'))
+    expect(push).toHaveBeenCalledWith('/app/status')
+    expect(leaveGuard(to)).toBe(true)
     app.unmount()
   })
 })
