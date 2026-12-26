@@ -317,8 +317,7 @@ function declaredIriOf(profile?: MetadataProfile): string | undefined {
 }
 
 function declaredProfile(): string {
-  const declared = profiles.value.find((profile) => declaredIriOf(profile))
-  return declared ? profileKey(declared) : ''
+  return profileKey(profiles.value.find((profile) => declaredIriOf(profile)))
 }
 
 // The picker follows what the root declares, so an import, a hand-edited

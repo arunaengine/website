@@ -10,8 +10,8 @@ import type { MetadataProfile } from '@/data/types'
 export const GROUP_SCOPED_PROFILES: boolean = true
 
 /** The one name of a profile: its document, as a path name is unique only in its group. */
-export function profileKey(profile: Pick<MetadataProfile, 'id' | 'documentId'>): string {
-  return profile.documentId ?? profile.id
+export function profileKey(profile?: Pick<MetadataProfile, 'id' | 'documentId'>): string {
+  return profile?.documentId ?? profile?.id ?? ''
 }
 
 /** The profile a stored name means: a document id, or an older path name that only one profile has. */
