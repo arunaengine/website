@@ -66,6 +66,12 @@ describe('notebook sessions joined with their files', () => {
     ])
   })
 
+  it('keeps every session that still works when two notebooks share a name', () => {
+    const session = (id: string, state: TesTask['state'], hour: string) => ({ task: task(id, state, { name: 'qc', creation_time: `2026-11-29T${hour}:00:00Z` }, true), nodeId: null })
+    const held = [session('ended', 'COMPLETE', '07'), session('first', 'RUNNING', '08'), session('second', 'QUEUED', '09'), session('newest', 'COMPLETE', '10')]
+    expect(sessionRows(held, null).map((row) => [row.key, row.state])).toEqual([['newest', 'stopped'], ['second', 'starting'], ['first', 'running']])
+  })
+
   it('joins no file while the notebook files are not known', () => {
     const rows = sessionRows([{ task: task('s', 'RUNNING', { name: 'drought-trial' }, true), nodeId: null }], null)
     expect(rows[0]!.file).toBeNull()

@@ -156,7 +156,7 @@ export function sessionState(task: Pick<TesTask, 'state'>): SessionState {
   return SESSION_STATES[task.state ?? 'UNKNOWN'] ?? 'stopped'
 }
 
-/** One notebook with its latest session; `file` stays null unless exactly one notebook of the group has its name. */
+/** One session of a notebook; `file` stays null unless exactly one notebook of the group has its name. */
 export interface SessionRow {
   key: string
   name: string
@@ -168,19 +168,19 @@ export interface SessionRow {
 }
 
 /**
- * The latest session per notebook name, newest first. A session names its notebook, not its folder,
- * so a name that two notebooks share leaves the session without a file rather than guessing one.
+ * The latest session per notebook name and every session that still works, newest first. A session
+ * names its notebook, not its folder, so a name that two notebooks share leaves it without a file.
  */
 export function sessionRows(held: HeldTask[], files: FoundNotebook[] | null): SessionRow[] {
   const sessions = held
     .filter((entry) => sessionRuntime(entry.task.tags) !== null)
     .sort((left, right) => (right.task.creation_time ?? '').localeCompare(left.task.creation_time ?? ''))
-  const latest = new Map<string, HeldTask>()
-  for (const entry of sessions) {
+  const named = new Set<string>()
+  return sessions.filter((entry) => {
     const name = notebookName(entry.task.name ?? '')
-    if (!latest.has(name)) latest.set(name, entry)
-  }
-  return [...latest].map(([name, entry]) => {
+    return isActiveTesState(entry.task.state) || !named.has(name) ? Boolean(named.add(name)) : false
+  }).map((entry) => {
+    const name = notebookName(entry.task.name ?? '')
     const matches = (files ?? []).filter((file) => notebookName(file.key) === name)
     return {
       key: entry.task.id ?? name,

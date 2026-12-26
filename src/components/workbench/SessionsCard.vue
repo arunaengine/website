@@ -1,6 +1,6 @@
 <script setup lang="ts">
-// The Monitor's Notebooks: each notebook with the person's latest session of it, Open or Start (both
-// open the notebook) and Stop, which ends the session on the node that runs it.
+// The Monitor's Notebooks: each notebook with the person's latest session of it and every one that still
+// works, Open or Start (both open the notebook) and Stop, which ends the session on its node.
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { RouterLink, type RouteLocationRaw } from 'vue-router'
 import Button from '@/components/ui/Button.vue'
