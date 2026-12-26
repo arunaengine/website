@@ -105,10 +105,11 @@ watch(selectedStrategyId, (strategyId) => {
   if (!creatingStrategy.value && strategyDraft.value?.strategy_id !== strategyId) selectStrategy(strategyId)
 })
 
-function applyConfig(next: RealmPlacementConfigResponse, preferredId?: string) {
-  config.value = next
+function applyConfig(next: RealmPlacementConfigResponse, preferredId?: string, assigned = false) {
   // An assignment changes no rule, so the edits of an open form stay.
-  if (preferredId === selectedStrategyId.value && strategyDirty.value) return
+  const editing = assigned && strategyDirty.value
+  config.value = next
+  if (editing) return
   const strategyId =
     preferredId && next.strategies.some((strategy) => strategy.strategy_id === preferredId)
       ? preferredId
@@ -312,6 +313,7 @@ async function saveGroupBinding() {
         },
       }),
       selectedStrategyId.value,
+      true,
     )
     bindingGroupId.value = ''
   } catch (err) {
@@ -326,6 +328,7 @@ async function removeGroupBinding(binding: RealmPlacementBinding) {
     applyConfig(
       await mutateRealmPlacement({ mutation: 'remove_binding', scope: binding.scope }),
       selectedStrategyId.value,
+      true,
     )
   } catch (err) {
     bindingError.value = placementMutationErrorMessage(err)

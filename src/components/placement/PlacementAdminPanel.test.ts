@@ -38,6 +38,7 @@ function placementConfig(defaultStrategyId: string): RealmPlacementConfigRespons
 
 let response = placementConfig(familyId)
 const busy = ref(false)
+const revision = ref(0)
 const getRealmPlacement = vi.fn(async () => structuredClone(response))
 const mutateRealmPlacement = vi.fn()
 
@@ -265,7 +266,7 @@ async function mountPanel(defaultStrategyId: string) {
   busy.value = false
   mutateRealmPlacement.mockReset()
   const root = hostNode('root')
-  const app: App<HostNode> = renderer.createApp(PlacementAdminPanel)
+  const app: App<HostNode> = renderer.createApp(defineComponent(() => () => h(PlacementAdminPanel, { revision: revision.value })))
   const errors: unknown[] = []
   app.config.errorHandler = (error) => errors.push(error)
   app.mount(root)
@@ -377,6 +378,20 @@ describe('record placement run family controls', () => {
     expect(mutateRealmPlacement).toHaveBeenCalledWith({ mutation: 'remove_binding', scope: { kind: 'group', group_id: 'G1' } })
     expect(name()).toBeDefined()
     expect(mounted.errors).toEqual([])
+    mounted.app.unmount()
+  })
+
+  it('shows a rule as another administrator saved it after a refresh', async () => {
+    const mounted = await mountPanel(familyId)
+    const names = () => nodes(mounted.root).filter((node) => node.tag === 'input').map((node) => node.props.value)
+    expect(names()).toContain('Family records')
+    const changed = placementConfig(familyId)
+    getRealmPlacement.mockResolvedValueOnce({ ...changed, strategies: changed.strategies.map((strategy) => (strategy.strategy_id === familyId ? { ...strategy, name: 'Renamed records' } : strategy)) })
+    revision.value += 1
+    for (let i = 0; i < 4; i += 1) await nextTick()
+    expect(names()).toContain('Renamed records')
+    await press(button(mounted.root, 'New rule'))
+    expect(content(mounted.root)).not.toContain('Save or reset this rule first.')
     mounted.app.unmount()
   })
 
