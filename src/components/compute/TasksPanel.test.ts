@@ -700,6 +700,26 @@ describe('workflow runs in the run list', () => {
     realmNodes.value = []
     mounted.app.unmount()
   })
+
+  it('still names the node that failed on the first page', async () => {
+    desktopMode.value = false
+    realmNodes.value = [{ name: 'node-2', nodeId: 'node-2', isLocal: false, apiBase: 'https://n2.test/api/v1' }, { name: 'node-3', nodeId: 'node-3', isLocal: false, apiBase: 'https://n3.test/api/v1' }]
+    listWorkflowRuns.mockImplementation(async (query: { cursor?: string }, client: { baseUrl: string }) => {
+      if (client.baseUrl.includes('node-3')) throw new Error('no answer')
+      if (!client.baseUrl.includes('node-2')) return { items: [] }
+      return query.cursor ? { items: [workflowRun('W3', 'Align later reads', 'done')] } : { items: [workflowRun('W2', 'Align far reads', 'done')], next_cursor: 'c2' }
+    })
+    const mounted = await mountApp(TasksPanel, { props: { workflows: true } })
+    for (let tick = 0; tick < 5; tick++) await flush()
+    const silent = 'Workflow runs on node-3 could not be read.'
+    expect(content(mounted.root)).toContain(silent)
+    await click(element(mounted.root, (node) => typeof node.props.onClick === 'function' && content(node).trim() === 'Load more'))
+    for (let tick = 0; tick < 5; tick++) await flush()
+    expect(content(mounted.root)).toContain('Align later reads')
+    expect(content(mounted.root)).toContain(silent)
+    realmNodes.value = []
+    mounted.app.unmount()
+  })
 })
 
 describe('starts of workflows in the run list', () => {

@@ -368,7 +368,7 @@ async function fetchWorkflowRuns(more = false): Promise<{ runs: Array<WorkflowRu
   if (!more) flowCursors.clear()
   const answers = await Promise.all(asked.map(async (entry) => {
     const cursor = more ? flowCursors.get(entry.nodeId) : undefined
-    if (more && !cursor) return { entry, runs: [] }
+    if (more && !cursor) return { entry, runs: [], asked: false }
     try {
       const page = await listWorkflowRuns({ limit: 50, ...(cursor ? { cursor } : {}), ...(props.groupId ? { group_id: props.groupId } : {}) }, await nodeClientReady(entry.nodeId))
       if (page.next_cursor) flowCursors.set(entry.nodeId, page.next_cursor)
@@ -379,10 +379,10 @@ async function fetchWorkflowRuns(more = false): Promise<{ runs: Array<WorkflowRu
     }
   }))
   const seen = new Set<string>()
-  const failed = answers.filter((answer) => !answer.runs).map((answer) => answer.entry.name ?? 'this node')
+  // A node that failed on the first page is not asked for the next one, so it still counts as failed.
+  const failed = answers.filter((answer) => !answer.runs || (answer.asked === false && workflowFailed.value.includes(answer.entry.name ?? 'this node'))).map((answer) => answer.entry.name ?? 'this node')
   // The connected node lists copies too; a copy opens there when the run's own node did not answer.
-  const silent = [...failed, ...(more ? workflowFailed.value : [])]
-  const answered = (id: string | null | undefined) => asked.some((entry) => (entry.nodeId ?? localNodeId.value) === id && !silent.includes(entry.name ?? 'this node'))
+  const answered = (id: string | null | undefined) => asked.some((entry) => (entry.nodeId ?? localNodeId.value) === id && !failed.includes(entry.name ?? 'this node'))
   return {
     runs: answers.flatMap((answer) => (answer.runs ?? []).map((run) => (answer.entry.nodeId || answered(run.node_id) ? run : { ...run, holder: null }))).filter((run) => !seen.has(run.run_id) && Boolean(seen.add(run.run_id))),
     failed,
