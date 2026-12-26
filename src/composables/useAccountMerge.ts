@@ -143,7 +143,7 @@ export function useAccountMerge() {
       failure.value = 'This is the account you are signed in with.'
       return
     }
-    other.value = { info, devices: devices.devices.length, vault: vault.heads, ownVault: ownVault.heads.length > 0 }
+    other.value = { info, devices: devices.devices.filter((device) => device.status === 'enrolled').length, vault: vault.heads, ownVault: ownVault.heads.length > 0 }
     step.value = vaultStep(vault.heads, ownVault.heads)
   }
 

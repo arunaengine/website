@@ -80,7 +80,7 @@ beforeEach(() => {
   replaceToken.mockClear()
   answer('GET', '/access/token', ({ bearer }) => (bearer === OIDC_B ? json({ token: TOKEN_B }) : undefined))
   answer('GET', '/access/users/me', json(info(B, 'Bob')))
-  answer('GET', '/access/users/me/devices', json({ devices: [{ id: 'd1' }] }))
+  answer('GET', '/access/users/me/devices', json({ devices: [{ id: 'd1', status: 'enrolled' }, { id: 'enr-1', status: 'pending' }, { id: 'enr-2', status: 'expired' }] }))
   vi.stubGlobal('window', { location: { origin: 'https://portal.test' } })
   vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = new URL(String(input))
