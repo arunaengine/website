@@ -145,6 +145,16 @@ describe('who may open an applet', () => {
     expect(has(root, 'data-confirm')).toBe(false)
   })
 
+  it('does not save the guest form over settings that changed since it was opened', async () => {
+    workspace = fakeWorkspace({ access: { admin: true }, applet: { grants: takesFiles, revision: 3 } })
+    const { root } = await mountApp(Section)
+    await click(element(root, (node) => node.props['aria-label'] === 'Guests may send forms'))
+    workspace.applet.value = { ...workspace.applet.value!, revision: 4 }
+    await flush()
+    await click(marked(root, 'data-guests-dialog'))
+    expect(setGuests.mock.calls[0]![2]).toBe(3)
+  })
+
   it('says a node without guest submissions and offers no switch there', async () => {
     workspace = fakeWorkspace({ access: { admin: true }, applet: { grants: takesFiles }, settings: { hosting: { ...HOSTING, guests: false } } })
     const { root } = await mountApp(Section)

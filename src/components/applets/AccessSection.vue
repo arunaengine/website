@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Who may open an applet and whether guests may send its forms. The node knows three kinds of
 // access; a change goes live with a request for approval. Guests are set by a group admin.
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import Button from '@/components/ui/Button.vue'
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
 import Dialog from '@/components/ui/Dialog.vue'
@@ -69,6 +69,11 @@ async function saveChoice() {
 }
 
 const editing = ref(false)
+// The form keeps the settings it was opened with, so it is saved only over that revision.
+let guestsRevision = 0
+watch(editing, (open) => {
+  if (open) guestsRevision = applet.value?.revision ?? 0
+}, { flush: 'sync' })
 const turningOff = ref(false)
 const offError = ref<string | null>(null)
 function toggleGuests(on: boolean) {
@@ -79,7 +84,7 @@ function toggleGuests(on: boolean) {
   }
 }
 async function saveGuests(policy: GuestPolicy, done: (text: string | null) => void) {
-  const result = await change('guests', (client, current) => setGuests(current.applet_id, policy, current.revision, client), (next) => `Guests may send the forms of ${next.name} now, within their caps.`, 'applet', 'dialog')
+  const result = await change('guests', (client, current) => setGuests(current.applet_id, policy, guestsRevision, client), (next) => `Guests may send the forms of ${next.name} now, within their caps.`, 'applet', 'dialog')
   if (result.ok) editing.value = false
   done(result.ok ? null : result.text)
 }
