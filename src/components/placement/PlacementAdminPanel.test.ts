@@ -391,16 +391,25 @@ describe('record placement run family controls', () => {
     for (let i = 0; i < 4; i += 1) await nextTick()
     expect(names()).toContain('Renamed records')
 
-    // What is typed while the next refresh runs stays.
-    let answer = (_config: RealmPlacementConfigResponse) => {}
-    getRealmPlacement.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)))
-    revision.value += 1
-    await nextTick()
-    const field = nodes(mounted.root).find((node) => node.tag === 'input' && node.props.value === 'Renamed records')!
-    ;(field.props.onInput as (event: unknown) => void)({ target: { value: 'Typed meanwhile' } })
-    answer(structuredClone(changed))
-    for (let i = 0; i < 4; i += 1) await nextTick()
+    // What is typed while the next refresh runs stays, unless that refresh brings no such rule any more.
+    const typeDuringRefresh = async (stored: RealmPlacementConfigResponse) => {
+      let answer = (_config: RealmPlacementConfigResponse) => {}
+      getRealmPlacement.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)))
+      revision.value += 1
+      await nextTick()
+      const field = nodes(mounted.root).find((node) => node.tag === 'input' && ['Renamed records', 'Family records'].includes(String(node.props.value)))!
+      ;(field.props.onInput as (event: unknown) => void)({ target: { value: 'Typed meanwhile' } })
+      answer(stored)
+      for (let i = 0; i < 4; i += 1) await nextTick()
+    }
+    await typeDuringRefresh(structuredClone(changed))
     expect(names()).toContain('Typed meanwhile')
+    await press(button(mounted.root, 'Reset'))
+    await typeDuringRefresh({ ...placementConfig(otherId), strategies: [strategy(otherId, 'General records')] })
+    expect(names()).not.toContain('Typed meanwhile')
+    await press(button(mounted.root, 'New rule'))
+    await press(button(mounted.root, 'Cancel'))
+    expect(mounted.errors).toEqual([])
     mounted.app.unmount()
   })
 

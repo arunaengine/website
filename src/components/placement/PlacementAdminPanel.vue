@@ -106,8 +106,10 @@ watch(selectedStrategyId, (strategyId) => {
 })
 
 function applyConfig(next: RealmPlacementConfigResponse, preferredId?: string, keepEdits = false) {
-  // A refresh or an assignment changes no rule of this form, so its edits stay, also those typed meanwhile.
+  // A refresh or an assignment changes no rule of this form, so its edits stay, also those typed meanwhile,
+  // unless the rule itself is gone.
   const editing = keepEdits && strategyDirty.value
+    && (creatingStrategy.value || next.strategies.some((strategy) => strategy.strategy_id === selectedStrategyId.value))
   config.value = next
   if (editing) return
   const strategyId =
