@@ -5,6 +5,7 @@ import { button, click, compileClientComponent, content, element, flush, moduleD
 import { ApiError } from '@/lib/api'
 import { crateGraph } from '@/lib/dataEntities'
 import { analyzeCrateJson } from '@/lib/crateImport'
+import * as CrateIssues from '@/lib/crate/issues'
 import * as Utils from '@/lib/utils'
 
 const replaceMetadataRoCrate = vi.fn()
@@ -32,6 +33,7 @@ const CrateImportExport = compileClientComponent(new URL('./CrateImportExport.vu
   '@/composables/useAruna': { useAruna: () => ({ profiles, saving: ref(false), replaceMetadataRoCrate }) },
   '@/composables/aruna/state': { crateRevisions },
   '@/lib/api': { ApiError },
+  '@/lib/crate/issues': CrateIssues,
   '@/lib/dataEntities': { crateGraph },
   '@/lib/crateImport': { analyzeCrateJson, downloadCrateJson },
   '@/lib/utils': { ...Utils, copyToClipboard },
@@ -145,6 +147,24 @@ describe('importing RO-Crate metadata', () => {
     await click(button(root, 'Replace metadata'))
     expect(content(root)).toContain('You need write permission in the owning group.')
     expect(content(root)).toContain('pasted JSON: Reef survey')
+    app.unmount()
+  })
+
+  it('names what Aruna refused in the metadata', async () => {
+    replaceMetadataRoCrate.mockRejectedValueOnce(new ApiError(400, 'Validation failed', 'validation_failed', {
+      violations: [{ code: 'missing_name', message: 'The root dataset needs a name.', entity_id: './' }],
+    }))
+    const { root, section, app } = await shown()
+    section.value?.openImport()
+    await flush()
+    await paste(root, JSON.stringify(CRATE))
+    await click(button(root, 'Replace metadata'))
+    expect(content(root)).toContain('Aruna refused this metadata, so nothing was replaced.')
+    expect(content(root)).toContain('./: The root dataset needs a name.')
+    expect(content(root)).not.toContain('Validation failed')
+
+    await click(button(root, 'Replace metadata'))
+    expect(content(root)).not.toContain('The root dataset needs a name.')
     app.unmount()
   })
 

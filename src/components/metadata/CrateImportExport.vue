@@ -21,6 +21,7 @@ import { crateRevisions } from '@/composables/aruna/state'
 import { ApiError, type MetadataDocumentSummary } from '@/lib/api'
 import { crateGraph } from '@/lib/dataEntities'
 import { analyzeCrateJson, downloadCrateJson, type CrateImportPreview } from '@/lib/crateImport'
+import { rejectionIssues } from '@/lib/crate/issues'
 import { copyToClipboard, errorMessage } from '@/lib/utils'
 
 const props = defineProps<{
@@ -41,6 +42,9 @@ const fileInput = ref<HTMLInputElement | null>(null)
 const sectionEl = ref<HTMLElement | null>(null)
 const pasteText = ref('')
 const importError = ref('')
+// What Aruna named in metadata it refused.
+const refused = ref<string[]>([])
+watch(importError, () => (refused.value = []), { flush: 'sync' })
 const importing = ref(false)
 
 const pendingImport = ref<CrateImportPreview | null>(null)
@@ -152,7 +156,11 @@ async function confirmImport() {
   } catch (err) {
     if (err instanceof ApiError && err.status === 403) importError.value = 'You need write permission in the owning group.'
     else if (err instanceof ApiError && err.status === 412) importError.value = 'The dataset changed since this page read it. Nothing was replaced. Reload the page and import again.'
-    else importError.value = errorMessage(err)
+    else {
+      const issues = rejectionIssues(err)
+      importError.value = issues.length ? 'Aruna refused this metadata, so nothing was replaced.' : errorMessage(err)
+      refused.value = [...new Set(issues.map((issue) => [[issue.entityId, issue.path].filter(Boolean).join(', '), issue.message].filter(Boolean).join(': ')))]
+    }
   } finally {
     importing.value = false
   }
@@ -215,7 +223,10 @@ async function confirmImport() {
 
       <Notice v-if="importError" tone="error" class="flex items-start gap-2" :icon="false">
         <AlertTriangle class="mt-0.5 h-3.5 w-3.5 shrink-0" />
-        <span>{{ importError }}</span>
+        <div class="min-w-0">
+          <p>{{ importError }}</p>
+          <ul v-if="refused.length" class="mt-1 list-disc space-y-0.5 pl-4 [overflow-wrap:anywhere]"><li v-for="line in refused" :key="line">{{ line }}</li></ul>
+        </div>
       </Notice>
 
       <div v-if="pendingImport" class="space-y-2 rounded-md border border-border bg-card px-3 py-2 text-xs">
