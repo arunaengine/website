@@ -13,12 +13,13 @@ import SectionHeading from '@/components/ui/SectionHeading.vue'
 import { providePageContext } from '@/composables/usePageContext'
 import { useAruna } from '@/composables/useAruna'
 import { useUserDirectory } from '@/composables/useUserDirectory'
+import { tokenClaims } from '@/lib/federation/secret'
 import { shortUserId } from '@/lib/utils'
 import type { GetUserResponse, ResolveUserResult } from '@/lib/api'
 import { ChevronRight, Pencil, RefreshCw, UserRound, Users } from '@lucide/vue'
 
 const route = useRoute()
-const { currentUser, bootstrapped, sessionEpoch, apiGroups, canInspectUsers, resolveUsers: readDirectory } = useAruna()
+const { currentUser, bootstrapped, authToken, sessionEpoch, apiGroups, canInspectUsers, resolveUsers: readDirectory } = useAruna()
 const { resolveUser, resolveUsers, cachedUser } = useUserDirectory()
 
 const userId = computed(() => (route.params.id as string) || '')
@@ -28,8 +29,9 @@ const listed = ref<ResolveUserResult | null>(null)
 const loading = ref(false)
 const failed = ref(false)
 // Wait for the account before reading the record so the own page never flashes private fields. An
-// account that could not be read does not come any more, so the page goes on without it.
+// account that could not be read does not come any more, so the token tells whose page this is.
 const accountKnown = computed(() => Boolean(currentUser.value) || bootstrapped.value)
+const isSelf = computed(() => (currentUser.value?.id ?? tokenClaims(authToken.value).sub) === userId.value)
 
 // Only the newest read shows: the one before the account is known may answer last, with the private fields.
 let reads = 0
@@ -42,7 +44,7 @@ async function load(id: string, force = false) {
   user.value = null
   listed.value = null
   // The own page shows what others see, never the private fields of the own record.
-  const self = currentUser.value?.id === id
+  const self = isSelf.value
   const [record, entry] = await Promise.all([
     self ? null : resolveUser(id, { force }),
     readDirectory([id]).then((found) => found.find((one) => one.user_id === id) ?? null, () => null),
@@ -58,7 +60,7 @@ async function load(id: string, force = false) {
 }
 
 // Wait for the account to be known before loading, then read again on route or session changes.
-watch([userId, sessionEpoch, accountKnown, () => currentUser.value?.id === userId.value], ([id, , ready]) => {
+watch([userId, sessionEpoch, accountKnown, isSelf], ([id, , ready]) => {
   if (!id) return
   if (!ready) {
     reads++
@@ -72,7 +74,6 @@ watch([userId, sessionEpoch, accountKnown, () => currentUser.value?.id === userI
 }, { immediate: true })
 
 const attributes = computed(() => user.value?.attributes ?? {})
-const isSelf = computed(() => currentUser.value?.id === userId.value)
 // A merged account is closed; its sign-ins and roles moved to the account it names.
 const mergedInto = computed(() => attributes.value['aruna-engine.org/merged-into'] || listed.value?.merged_into || null)
 watch(mergedInto, (id) => { if (id) void resolveUsers([id]) }, { immediate: true })

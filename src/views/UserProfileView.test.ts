@@ -4,6 +4,7 @@ import * as RouterRuntime from 'vue-router'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { compileClientComponent, content, element, flush, moduleDefault, mountApp } from '@/test/clientRender'
+import * as Secret from '@/lib/federation/secret'
 import * as Utils from '@/lib/utils'
 import type { GetUserResponse, ResolveUserResult } from '@/lib/api'
 
@@ -17,6 +18,7 @@ const resolved = vi.fn(async (id: string) => users.get(id) ?? null)
 const entries = new Map<string, ResolveUserResult>()
 const currentUser = ref<{ id: string } | null>({ id: 'me@R' })
 const bootstrapped = ref(true)
+const authToken = ref('')
 const readDirectory = vi.fn(async (ids: string[]) => ids.flatMap((id) => entries.get(id) ?? []))
 
 const UserProfileView = compileClientComponent(new URL('./UserProfileView.vue', import.meta.url), {
@@ -35,7 +37,7 @@ const UserProfileView = compileClientComponent(new URL('./UserProfileView.vue', 
   '@/components/ui/SectionHeading.vue': moduleDefault(Empty),
   '@/composables/usePageContext': { providePageContext: () => undefined },
   '@/composables/useAruna': {
-    useAruna: () => ({ currentUser, bootstrapped, sessionEpoch: ref(1), apiGroups: ref([]), canInspectUsers: ref(false), resolveUsers: readDirectory }),
+    useAruna: () => ({ currentUser, bootstrapped, authToken, sessionEpoch: ref(1), apiGroups: ref([]), canInspectUsers: ref(false), resolveUsers: readDirectory }),
     colorFor: () => '',
   },
   '@/composables/useUserDirectory': {
@@ -45,6 +47,7 @@ const UserProfileView = compileClientComponent(new URL('./UserProfileView.vue', 
       cachedUser: (id: string) => directory.get(id) ?? null,
     }),
   },
+  '@/lib/federation/secret': Secret,
   '@/lib/utils': Utils,
 })
 
@@ -52,6 +55,7 @@ beforeEach(() => {
   vi.clearAllMocks()
   currentUser.value = { id: 'me@R' }
   bootstrapped.value = true
+  authToken.value = ''
 })
 
 async function open(id: string) {
@@ -112,6 +116,17 @@ describe('user profile', () => {
     await vi.waitFor(() => expect(content(root)).toContain('Reef lab'))
     expect(content(root)).not.toContain('private@example.test')
     expect(resolved).not.toHaveBeenCalled()
+    app.unmount()
+  })
+
+  it('shows the own page without its private fields also when the account could not be read', async () => {
+    users.set('me@R', { user_id: 'me@R', name: 'Ada', subject_ids: ['s1'], attributes: { email: 'private@example.test' } })
+    entries.set('me@R', { user_id: 'me@R', name: 'Ada', attributes: { affiliation: 'Reef lab' } })
+    currentUser.value = null
+    authToken.value = `h.${btoa(JSON.stringify({ sub: 'me@R' }))}.s`
+    const { root, app } = await open('me@R')
+    await vi.waitFor(() => expect(content(root)).toContain('Reef lab'))
+    expect(content(root)).not.toContain('private@example.test')
     app.unmount()
   })
 
