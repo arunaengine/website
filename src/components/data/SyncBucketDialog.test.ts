@@ -61,6 +61,7 @@ const NODES = [
   { nodeId: 'node-b', label: 'Node B', isLocal: false, reachable: true, apiBase: 'http://b/api/v1' },
 ]
 const createSyncRelationship = vi.fn()
+const runSyncRelationship = vi.fn()
 const sourceEncrypted = ref<boolean | null>(null)
 
 const dialog = compileClientComponent(new URL('./SyncBucketDialog.vue', import.meta.url), {
@@ -83,7 +84,7 @@ const dialog = compileClientComponent(new URL('./SyncBucketDialog.vue', import.m
   '@/components/ui/DialogFooter.vue': moduleDefault(Slotted('footer')),
   '@/components/ui/DialogClose.vue': moduleDefault(Slotted('div')),
   '@/components/data/BucketSearchBox.vue': moduleDefault(SearchBoxStub),
-  '@/composables/useAruna': { useAruna: () => ({ apiBaseUrl: ref('http://a/api/v1'), createSyncRelationship }) },
+  '@/composables/useAruna': { useAruna: () => ({ apiBaseUrl: ref('http://a/api/v1'), createSyncRelationship, runSyncRelationship }) },
   '@/composables/useEncryptedSource': { useEncryptedSource: () => sourceEncrypted },
   '@/composables/useRealmNodes': {
     useRealmNodes: () => ({
@@ -107,6 +108,7 @@ async function render(encrypted: boolean | null = null) {
   sourceEncrypted.value = encrypted
   createSyncRelationship.mockReset()
   createSyncRelationship.mockResolvedValue({ id: 's-1' })
+  runSyncRelationship.mockReset().mockResolvedValue({ queued: 1 })
   onCreated.mockReset()
   const open = ref(false)
   const host = defineComponent({
@@ -204,6 +206,40 @@ describe('sync bucket dialog', () => {
     expect(createSyncRelationship.mock.calls[2][0]).toMatchObject({ target: { node_id: 'node-a' } })
     expect(content(root)).not.toContain('sync back failed')
     expect(onCreated.mock.calls).toEqual([[{ id: 's-1' }], [{ id: 's-2' }]])
+  })
+
+  it('starts the first copy of a sync that keeps up, in each direction on the node that holds it', async () => {
+    const root = await render()
+    createSyncRelationship.mockResolvedValueOnce({ id: 's-1' }).mockResolvedValueOnce({ id: 's-2' })
+
+    await click(button(root, 'Node B'))
+    await click(button(root, 'Keep in sync'))
+    await click(button(root, 'Sync in both directions'))
+    await click(button(root, 'Create sync'))
+
+    expect(runSyncRelationship.mock.calls).toEqual([['s-1', {}], ['s-2', { baseUrl: 'http://b/api/v1' }]])
+  })
+
+  it('leaves the first copy of a one-off sync to the node', async () => {
+    const root = await render()
+    await click(button(root, 'Node B'))
+    await click(button(root, 'Sync now'))
+    expect(runSyncRelationship).not.toHaveBeenCalled()
+  })
+
+  it('says that the sync exists when only its first copy did not start, and a retry starts only the copy', async () => {
+    const root = await render()
+    runSyncRelationship.mockRejectedValueOnce(new Error('node busy'))
+    await click(button(root, 'Node B'))
+    await click(button(root, 'Keep in sync'))
+    await click(button(root, 'Create sync'))
+    expect(content(root)).toContain('The sync to Node B was created, but its first copy did not start: node busy')
+
+    await click(button(root, 'Create sync'))
+    expect(createSyncRelationship).toHaveBeenCalledTimes(1)
+    expect(runSyncRelationship).toHaveBeenCalledTimes(2)
+    expect(content(root)).not.toContain('did not start')
+    expect(onCreated).toHaveBeenCalledTimes(1)
   })
 
   it('blocks the same bucket on the same node', async () => {

@@ -48,7 +48,7 @@ const emit = defineEmits<{
   (e: 'created', relationship: SyncRelationship): void
 }>()
 
-const { apiBaseUrl, createSyncRelationship } = useAruna()
+const { apiBaseUrl, createSyncRelationship, runSyncRelationship } = useAruna()
 const realmNodes = useRealmNodes()
 
 const pullMode = computed(() => Boolean(props.sourceNodeId))
@@ -84,8 +84,9 @@ const bothDirections = ref(false)
 const plaintext = ref(false)
 const busy = ref(false)
 const error = ref<string | null>(null)
-// The forward sync of an attempt whose sync back failed; a resubmit of the same request reuses it.
-const created = ref<{ key: string; relationship: SyncRelationship } | null>(null)
+// The syncs of an attempt that did not get through; a resubmit of the same request goes on from them.
+interface Made { relationship: SyncRelationship; copying: boolean }
+const created = ref<{ key: string; there?: Made; back?: Made } | null>(null)
 
 watch(
   () => props.open,
@@ -216,29 +217,43 @@ async function submit() {
   const forwardOptions = pullMode.value && sourceApiBase.value ? { baseUrl: sourceApiBase.value } : {}
   const key = JSON.stringify([forward, forwardOptions])
   try {
-    const previous = created.value?.key === key ? created.value.relationship : null
-    const relationship = previous ?? (await createSyncRelationship(forward, forwardOptions))
-    created.value = { key, relationship }
+    if (created.value?.key !== key) created.value = { key }
     // The list shows the forward sync at once, also when the sync back fails below.
-    if (!previous) emit('created', relationship)
+    const problems = [await ensureSync('there', forward, forwardOptions)]
     if (bothDirections.value) {
-      let reverse: SyncRelationship
       try {
-        reverse = await createSyncRelationship(
-          reverseRequest(request),
-          reverseBaseUrl.value ? { baseUrl: reverseBaseUrl.value } : {},
-        )
+        problems.push(await ensureSync('back', reverseRequest(request), reverseBaseUrl.value ? { baseUrl: reverseBaseUrl.value } : {}))
       } catch (err) {
-        error.value = `The sync to ${targetNodeLabel.value} was created, but the sync back failed: ${describeError(err)}`
-        return
+        problems.push(`The sync to ${targetNodeLabel.value} was created, but the sync back failed: ${describeError(err)}`)
       }
-      emit('created', reverse)
     }
-    emit('update:open', false)
+    error.value = problems.filter(Boolean).join(' ') || null
+    if (!error.value) emit('update:open', false)
   } catch (err) {
     error.value = describeError(err)
   } finally {
     busy.value = false
+  }
+}
+
+// Creates one direction and starts its first copy, each unless an earlier attempt did. The node copies
+// what is there by itself for every mode but continuous. Answers why the copy did not start, if so.
+async function ensureSync(way: 'there' | 'back', request: CreateSyncRelationshipRequest, options: { baseUrl?: string }): Promise<string | null> {
+  const attempt = created.value!
+  let made = attempt[way]
+  if (!made) {
+    const relationship = await createSyncRelationship(request, options)
+    made = attempt[way] = { relationship, copying: request.mode !== 'continuous' }
+    emit('created', relationship)
+  }
+  if (made.copying) return null
+  try {
+    await runSyncRelationship(made.relationship.id, options)
+    made.copying = true
+    return null
+  } catch (err) {
+    const name = way === 'there' ? `The sync to ${targetNodeLabel.value}` : 'The sync back'
+    return `${name} was created, but its first copy did not start: ${copyRefusal(err) ?? errorMessage(err)}`
   }
 }
 
