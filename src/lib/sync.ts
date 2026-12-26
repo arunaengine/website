@@ -60,11 +60,11 @@ export function syncStateVariant(state: SyncRelationshipState): SyncStateVariant
   return 'outline'
 }
 
-// Client-side prefix overlap, mirroring the backend list filter: two key
-// prefixes overlap when either is a prefix of the other (an empty prefix
-// covers the whole bucket).
-export function prefixesOverlap(a: string, b: string): boolean {
-  return a.startsWith(b) || b.startsWith(a)
+// Whether a sync of `prefix` touches the row `key`; a folder row also counts when it holds the synced
+// path. As on the node, a prefix without a slash is one file or folder: `a.bam` takes no `a.bam.bai`.
+export function prefixesOverlap(key: string, prefix: string): boolean {
+  if (key.startsWith(prefix)) return !prefix || prefix.endsWith('/') || key === prefix || key[prefix.length] === '/'
+  return (!key || key.endsWith('/')) && prefix.startsWith(key)
 }
 
 // Map key for (hosting node, bucket) sync summaries. `nodeId` must already be
