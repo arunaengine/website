@@ -828,7 +828,7 @@ describe('what starts a workflow', () => {
 
   it('saves an edited waiting change with the secrets of that change', async () => {
     featureState.automations = 'on'
-    const secrets = { TOKEN: { scope: 'group', name: 'token' } } as never
+    const secrets = ['TOKEN']
     const spec = stored().spec
     const { root } = await openLinked(stored({ pending: { spec: { ...spec, scope: { ...spec.scope, secrets } }, requested_by: 'u1', requested_at: '2026-11-28T10:00:00Z' } }))
     canvas.emit?.('configure', 'condition-new:weekdays')
