@@ -143,10 +143,12 @@ const email = ref('')
 const affiliation = ref('')
 const orcid = ref('')
 const visibility = ref<Record<string, boolean>>({})
+// The node sets reserved attributes itself and refuses a whole save that names one (update_user.rs).
+const RESERVED = 'aruna-engine.org/'
 const profileFields = computed(() => [...new Set([
   'name', 'email', 'affiliation', 'orcid',
   ...Object.keys(userInfo.value?.user.attributes ?? {}).filter((key) =>
-    !key.startsWith('ui.') && !key.startsWith('profile.visibility.')),
+    !key.startsWith('ui.') && !key.startsWith('profile.visibility.') && !key.startsWith(RESERVED)),
 ])])
 const accountFields = [
   { key: 'name', value: name, placeholder: '' },

@@ -576,6 +576,15 @@ describe('profile field visibility', () => {
     })
   })
 
+  it('offers no visibility for attributes that only the node sets', async () => {
+    currentUser.value = { id: 'user-1', name: 'Ada' }
+    userInfo.value = { user: { user_id: 'user-1', attributes: { lab: 'Reef', 'aruna-engine.org/email-verified': 'abc' } } }
+    const { root } = await mount('?tab=profile')
+    const text = panelText(root, 'profile')
+    expect(text).toContain('lab')
+    expect(text).not.toContain('aruna-engine.org')
+  })
+
   it('asks before unsaved profile fields are left behind', async () => {
     currentUser.value = { id: 'user-1', name: 'Ada' }
     userInfo.value = { user: { user_id: 'user-1', attributes: {} } }
