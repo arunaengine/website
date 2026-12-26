@@ -80,8 +80,11 @@ watch(isPublic, (everyone) => {
   rawLevel.value = 'read'
 })
 
-const RESERVED_NAMES = ['admin', 'user']
-const nameReserved = computed(() => RESERVED_NAMES.includes(name.value.trim()))
+// A group that lost its "user" role may have it again, so that name is taken only while the role exists.
+const nameReserved = computed(() => {
+  const wanted = name.value.trim()
+  return wanted === 'admin' || (wanted === 'user' && props.group.roles.some((role) => role.name === 'user'))
+})
 const readOnly = computed(() => !isPublic.value || grants.value.every((grant) => grant.level === 'read'))
 const canSave = computed(
   () => !!name.value.trim() && !nameReserved.value && grants.value.length > 0 && readOnly.value && !saving.value && !submitting.value,
@@ -194,7 +197,7 @@ async function submit() {
           <label class="sr-only" for="role-name">Role name</label>
           <Input id="role-name" v-model="name" placeholder="e.g. curators" />
           <p v-if="nameReserved" class="mt-1 text-xs text-destructive">
-            The names "admin" and "user" are reserved for built-in roles.
+            The name "{{ name.trim() }}" is reserved for a built-in role.
           </p>
         </div>
 

@@ -84,6 +84,29 @@ async function typeName(root: ReturnType<typeof nodes>[number], value: string) {
   await typeValue(element(root, (node) => node.tag === 'input'), value)
 }
 
+describe('the name of a new role', () => {
+  it('may be user again once the group lost that role', async () => {
+    createGroupRole.mockClear()
+    const { root, saved } = await render()
+    await typeName(root, 'user')
+    expect(content(root)).not.toContain('reserved')
+    await click(button(root, 'pick data'))
+    await click(button(root, 'Add access rule'))
+    await click(button(root, 'Create role'))
+    expect(createGroupRole.mock.calls[0]![1].name).toBe('user')
+    expect(saved).toHaveBeenCalledTimes(1)
+  })
+
+  it('stays reserved while the built-in role exists', async () => {
+    const roles = [{ role_id: 'r-u', name: 'user', permissions: {} }]
+    const { root } = await render(null, { group: { ...group, roles } })
+    await typeName(root, 'user')
+    expect(content(root)).toContain('The name "user" is reserved for a built-in role.')
+    await typeName(root, 'admin')
+    expect(content(root)).toContain('The name "admin" is reserved for a built-in role.')
+  })
+})
+
 describe('role builder public roles', () => {
   it('keeps a public role to the view level and sends the flag', async () => {
     createGroupRole.mockClear()

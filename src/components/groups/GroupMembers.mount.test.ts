@@ -60,7 +60,11 @@ const GroupMembers = compileClientComponent(new URL('./GroupMembers.vue', import
   '@/components/ui/EmptyState.vue': moduleDefault(defineComponent({ props: { title: String }, setup: (props) => () => h('p', props.title) })),
   '@/components/ui/Input.vue': moduleDefault(Input),
   '@/components/ui/ListPager.vue': moduleDefault(Empty),
-  '@/components/ui/Select.vue': moduleDefault(Empty),
+  '@/components/ui/Select.vue': moduleDefault(defineComponent({
+    props: ['modelValue', 'options'],
+    emits: ['update:modelValue'],
+    setup: (props, { emit, attrs }) => () => h('select', { ...attrs, value: props.modelValue, onChange: (value: string) => emit('update:modelValue', value) }),
+  })),
   '@/components/ui/AccessBadge.vue': moduleDefault(defineComponent((_, { slots }) => () => h('span', slots.default?.()))),
   '@/components/ui/Popover.vue': moduleDefault(defineComponent((_, { slots }) => () => h('div', slots.default?.()))),
   '@/components/ui/CopyButton.vue': moduleDefault(Empty),
@@ -101,6 +105,26 @@ describe('group member picker', () => {
     await click(element(mounted.root, (node) => node.tag === 'button' && content(node).trim() === 'Add member'))
     expect(addGroupMember).toHaveBeenCalledWith('g1', { user_id: 'invitee', role_ids: ['r1'] })
     expect(mounted.errors).toEqual([])
+    mounted.app.unmount()
+  })
+
+  it('asks for a role when the group has no user role', async () => {
+    search.mockResolvedValueOnce({ users: [{ user_id: 'invitee', name: 'Invited Member' }], next_start_after: null })
+    const mounted = await mountApp(GroupMembers, {
+      props: { groupId: 'g1', members: [], roles: [{ role_id: 'ra', name: 'admin' }, { role_id: 'r3', name: 'curators' }], canManage: true, canRevoke: true, adding: true },
+    })
+    await typeValue(element(mounted.root, (node) => node.tag === 'input'), 'Invited')
+    await flush()
+    await click(element(mounted.root, (node) => node.tag === 'button' && content(node).includes('Invited Member')))
+    const add = () => element(mounted.root, (node) => node.tag === 'button' && content(node).trim() === 'Add member')
+    const role = element(mounted.root, (node) => node.tag === 'select')
+    expect(role.props.placeholder).toBe('Choose a role')
+    expect(add().props.disabled).toBe(true)
+    ;(role.props.onChange as (value: string) => void)('r3')
+    await flush()
+    expect(add().props.disabled).toBe(false)
+    await click(add())
+    expect(addGroupMember).toHaveBeenCalledWith('g1', { user_id: 'invitee', role_ids: ['r3'] })
     mounted.app.unmount()
   })
 

@@ -159,14 +159,14 @@ async function confirmRevoke() {
 }
 
 async function addMember() {
-  if (!selectedUser.value) return
+  if (!selectedUser.value || !selectedRoleId.value) return
   const groupId = props.groupId
   const epoch = sessionEpoch.value
   memberError.value = null
   try {
     await addGroupMember(groupId, {
       user_id: selectedUser.value.user_id,
-      ...(selectedRoleId.value ? { role_ids: [selectedRoleId.value] } : {}),
+      role_ids: [selectedRoleId.value],
     })
     if (groupId !== props.groupId || epoch !== sessionEpoch.value) return
     query.value = ''
@@ -386,13 +386,13 @@ watch(shownMembers, (members) => { if (canInspectUsers.value) for (const member 
           </p>
           <div>
             <span class="text-xs font-medium text-foreground">Role</span>
-            <Select v-model="selectedRoleId" :options="roleOptions" placeholder="Role" aria-label="Role" class="mt-1.5" />
+            <Select v-model="selectedRoleId" :options="roleOptions" placeholder="Choose a role" aria-label="Role" class="mt-1.5" />
           </div>
           <Notice v-if="memberError" tone="error">{{ memberError }}</Notice>
         </div>
         <DialogFooter>
           <Button variant="outline" @click="emit('update:adding', false)">Cancel</Button>
-          <Button :disabled="!selectedUser || saving" @click="addMember"><UserPlus class="h-3.5 w-3.5" /> Add member</Button>
+          <Button :disabled="!selectedUser || !selectedRoleId || saving" @click="addMember"><UserPlus class="h-3.5 w-3.5" /> Add member</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
