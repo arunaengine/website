@@ -185,6 +185,8 @@ export interface BucketHoldersResponse {
 export interface SealedCopyEntry {
   bucket_id: string
   generation: number
+  /** The account the copy is sealed for: the caller's or one merged into it. */
+  user_id: string
   /** The key directory record the copy is sealed to. */
   key_record: string
   /** The vault keypair id of that record. */

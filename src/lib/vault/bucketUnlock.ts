@@ -82,7 +82,7 @@ async function openFirst(
     held = true
     try {
       const sealed = { enc: bytes(copy.enc), ciphertext: bytes(copy.ciphertext) }
-      return await openBucketCopy(pair, sealed, { ...target.context, keyRecord: copy.key_record }, publicKey)
+      return await openBucketCopy(pair, sealed, { ...target.context, userId: copy.user_id, keyRecord: copy.key_record }, publicKey)
     } catch (cause) {
       if (!(cause instanceof SealOpenError || cause instanceof BucketKeyMismatchError)) throw cause
     }

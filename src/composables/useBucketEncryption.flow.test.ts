@@ -116,6 +116,7 @@ async function fakeNodes(options: { decrypting?: boolean } = {}) {
   const sealedCopy = {
     bucket_id: copy.bucket_id,
     generation: copy.generation,
+    user_id: copy.user_id,
     key_record: copy.key_record,
     key_id: KEY_ID,
     enc: base64(copy.enc),

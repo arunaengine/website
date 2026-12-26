@@ -15,6 +15,7 @@ function base64(bytes: Uint8Array): string {
 const COPY = {
   bucket_id: vector.bucket_id,
   generation: vector.generation,
+  user_id: vector.user_id,
   key_record: vector.key_record,
   key_id: vector.key_id,
   enc: base64(hex(vector.enc)),
@@ -115,6 +116,15 @@ describe('bucket unlock from the browser', () => {
     expect((await unlockWithVault(TARGET, keys, always)).kind).toBe('unlocked')
     expect(keys.order).toEqual(['check', 'open KEY-OTHER-VAULT', `open ${vector.key_id}`])
     expect(sent[0].url.searchParams.get('generation')).toBe(String(vector.generation))
+  })
+
+  it('opens a copy sealed for an account that was merged into this one', async () => {
+    const sent = node([COPY], UNLOCKED)
+    const realm = vector.user_id.split('@')[1]
+    const target = { ...TARGET, context: { ...TARGET.context, userId: `01JB2S7YQ4M8N3V6K9R1T5W0Y0@${realm}` } }
+
+    expect((await unlockWithVault(target, vault(), always)).kind).toBe('unlocked')
+    expect(sent[1].copy).toBe(vector.bucket_private)
   })
 
   it('sends nothing when the bucket changes before the key leaves the browser', async () => {
