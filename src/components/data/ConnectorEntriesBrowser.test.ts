@@ -2,6 +2,7 @@ import { defineComponent, h } from 'vue'
 import * as VueRuntime from 'vue'
 import { describe, expect, it, vi } from 'vitest'
 import * as Api from '@/lib/api'
+import { isUnsupportedEndpoint } from '@/composables/aruna/connectors'
 import * as Refresh from '@/composables/useRefresh'
 import * as Utils from '@/lib/utils'
 import {
@@ -47,7 +48,7 @@ const browser = compileClientComponent(new URL('./ConnectorEntriesBrowser.vue', 
   '@/components/ui/Spinner.vue': moduleDefault(Slotted('span')),
   '@/components/data/ObjectIcon.vue': moduleDefault(IconStub),
   '@/composables/useAruna': {
-    isUnsupportedEndpoint: () => false,
+    isUnsupportedEndpoint,
     useAruna: () => ({ listConnectorEntries }),
   },
   '@/composables/useRefresh': Refresh,
@@ -165,5 +166,30 @@ describe('connector entries browser', () => {
 
     expect(filterInput(root).props.value).toBe('')
     expect(content(root)).toContain('inner.txt')
+  })
+
+  it('tells an absent endpoint 404 apart from a server 404 for a missing folder', async () => {
+    const unsupported = vi.fn()
+    listConnectorEntries.mockReset()
+      .mockResolvedValueOnce({ entries: [{ name: 'gone', path: 'gone', kind: 'dir' }], truncated: false })
+      .mockRejectedValueOnce(new Api.ApiError(404, 'Not found', 'Not found', { error: 'Not found', code: 'Not found' }))
+    const { root } = await mountApp(browser, {
+      props: { groupId: 'g-1', connectorId: 'c-1', onUnsupported: unsupported },
+    })
+    await flush()
+    await click(element(root, (node) => node.tag === 'button' && content(node).trim() === 'gone/'))
+    await flush()
+    expect(unsupported).not.toHaveBeenCalled()
+    expect(content(root)).not.toContain('not supported by this node yet')
+    expect(content(root)).toContain('This folder does not exist or could not be read.')
+    expect(content(root)).toContain('Retry')
+
+    listConnectorEntries.mockReset().mockRejectedValueOnce(new Api.ApiError(404, '404 Not Found'))
+    const older = await mountApp(browser, {
+      props: { groupId: 'g-1', connectorId: 'c-1', onUnsupported: unsupported },
+    })
+    await flush()
+    expect(unsupported).toHaveBeenCalledOnce()
+    expect(content(older.root)).toContain('not supported by this node yet')
   })
 })

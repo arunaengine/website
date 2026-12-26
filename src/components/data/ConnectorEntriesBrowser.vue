@@ -79,9 +79,15 @@ async function load() {
     entries.value = []
     truncated.value = false
     nextCursor.value = null
-    if (isUnsupportedEndpoint(err)) {
+    // A node without the endpoint answers an empty 404; one with it explains the 404 in a JSON body.
+    const missing = err instanceof ApiError && err.status === 404 && Boolean(err.details || err.code)
+    if (!missing && isUnsupportedEndpoint(err)) {
       unsupported.value = true
       emit('unsupported')
+    } else if (missing) {
+      error.value = path.value
+        ? 'This folder does not exist or could not be read.'
+        : 'This data source or folder does not exist or could not be read.'
     } else if (err instanceof ApiError && (err.status === 502 || err.status === 504)) {
       gatewayError.value = err.message
       emit('list-failed')
