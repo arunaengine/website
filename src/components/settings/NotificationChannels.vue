@@ -29,9 +29,10 @@ import {
   type WebhookSubscription,
 } from '@/lib/api'
 import { errorMessage, formatDateTime } from '@/lib/utils'
+import { blake3 } from 'hash-wasm'
 
 const props = defineProps<{ refreshRevision?: number }>()
-const { apiBaseUrl, authToken, currentUser, isRealmAdmin, sessionEpoch } = useAruna()
+const { apiBaseUrl, authToken, currentUser, userInfo, isRealmAdmin, sessionEpoch } = useAruna()
 
 const CATEGORY_LABELS: Record<string, string> = {
   'group.membership': 'Group membership changes',
@@ -95,6 +96,15 @@ async function orNone<T>(read: Promise<T>): Promise<T | null> {
 
 const isDevice = (cause: unknown) => cause instanceof ApiError && cause.status === 409
 
+// The node sends only to the address the sign-in provider verified and keeps its hash
+// (validation.rs email_hash); a profile that names another address fills in none.
+const ownAddress = ref('')
+async function readAddress(): Promise<string> {
+  const email = currentUser.value?.email ?? ''
+  const verified = userInfo.value?.user.attributes['aruna-engine.org/email-hash']
+  return !verified || verified === (await blake3(email.trim().toLowerCase())) ? email : ''
+}
+
 // The editable fields and the values last filled into them from the node.
 interface Form {
   address: string
@@ -112,7 +122,7 @@ let shown: Form | null = null
 function formOf(state: RealmEmailState | null, opt: EmailOptIn | null, stored: WebhookSubscription | null): Form {
   const profile = state?.profile
   return {
-    address: currentUser.value?.email ?? '',
+    address: ownAddress.value,
     categories: opt ? [...opt.categories] : ['share.upload'],
     hookUrl: stored?.url ?? '',
     host: profile?.host ?? '',
@@ -154,6 +164,7 @@ function clear() {
   onDevice.value = false
   optInReadError.value = null
   hookReadError.value = null
+  ownAddress.value = ''
   secret.value = ''
   password.value = ''
   busy.value = ''
@@ -174,13 +185,15 @@ async function load() {
   const current = () => seq === loadSeq && userId === currentUser.value?.id && epoch === sessionEpoch.value
   loading.value = true
   loadError.value = null
-  const [realmRead, optInRead, hookRead] = await Promise.allSettled([
+  const [addressRead, realmRead, optInRead, hookRead] = await Promise.allSettled([
+    readAddress(),
     getRealmEmail(client()),
     orNone(getEmailOptIn(client())),
     orNone(getWebhook(client())),
   ])
   if (!current()) return
   loading.value = false
+  ownAddress.value = addressRead.status === 'fulfilled' ? addressRead.value : ''
   if (realmRead.status === 'rejected') {
     loadError.value = errorMessage(realmRead.reason)
     return

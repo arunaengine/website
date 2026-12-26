@@ -21,6 +21,7 @@ const missing = () => Promise.reject(new ApiError(404, 'Not found'))
 
 const sessionEpoch = ref(1)
 const currentUser = ref<{ id: string; email: string } | null>({ id: 'u1', email: 'ada@example.org' })
+const userInfo = ref<{ user: { attributes: Record<string, string> } } | null>(null)
 const isRealmAdmin = ref(false)
 
 const Empty = defineComponent(() => () => null)
@@ -48,7 +49,8 @@ const NotificationChannels = compileClientComponent(new URL('./NotificationChann
   '@/components/ui/Notice.vue': moduleDefault(NoticeStub),
   '@/components/ui/SectionSkeleton.vue': moduleDefault(Empty),
   '@/components/ui/Select.vue': moduleDefault(SelectStub),
-  '@/composables/useAruna': { useAruna: () => ({ apiBaseUrl: ref('https://node.test'), authToken: ref('T'), currentUser, isRealmAdmin, sessionEpoch }) },
+  '@/composables/useAruna': { useAruna: () => ({ apiBaseUrl: ref('https://node.test'), authToken: ref('T'), currentUser, userInfo, isRealmAdmin, sessionEpoch }) },
+  'hash-wasm': { blake3: async (text: string) => `hash of ${text}` },
   '@/lib/api': { ApiError, EMAIL_CATEGORIES, ...api },
   '@/lib/utils': Utils,
 })
@@ -72,6 +74,7 @@ beforeEach(() => {
   sessionEpoch.value = 1
   currentUser.value = { id: 'u1', email: 'ada@example.org' }
   isRealmAdmin.value = false
+  userInfo.value = null
   api.getRealmEmail.mockResolvedValue({ configured: true })
   api.getEmailOptIn.mockImplementation(missing)
   api.getWebhook.mockImplementation(missing)
@@ -101,6 +104,25 @@ describe('notification emails', () => {
     await click(button(root, 'Turn off'))
     expect(api.deleteEmailOptIn).toHaveBeenCalledOnce()
     expect(content(root)).toContain('Off')
+    app.unmount()
+  })
+
+  it('fills in the address of the profile only when it is the verified one', async () => {
+    api.getEmailOptIn.mockResolvedValue({ categories: ['share.upload'], created_at_ms: 1 })
+    userInfo.value = { user: { attributes: { 'aruna-engine.org/email-hash': 'hash of ada@example.org' } } }
+    currentUser.value = { id: 'u1', email: ' Ada@example.org' }
+    const same = await mountApp(NotificationChannels)
+    expect(field(same.root, 'notify-email-address').props.value).toBe(' Ada@example.org')
+    same.app.unmount()
+
+    currentUser.value = { id: 'u1', email: 'other@example.org' }
+    const { root, app } = await mountApp(NotificationChannels)
+    expect(field(root, 'notify-email-address').props.value).toBe('')
+    await check(checkbox(root, 'Group membership changes'), true)
+    expect(button(root, 'Save').props.disabled).toBe(true)
+    await typeValue(field(root, 'notify-email-address'), 'ada@example.org')
+    await click(button(root, 'Save'))
+    expect(api.setEmailOptIn).toHaveBeenCalledWith({ address: 'ada@example.org', categories: ['share.upload', 'group.membership'] }, expect.anything())
     app.unmount()
   })
 
