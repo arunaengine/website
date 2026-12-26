@@ -17,7 +17,7 @@ const shownSteps: Array<Record<string, unknown>> = []
 type Made = { access_key_id: string; access_secret: string }
 const handles: { askKey?: () => void; created?: (made: { accessKeyId: string; secret: string }) => void; create?: (groupId: string, seconds: number) => Promise<Made> } = {}
 const Tunnel = defineComponent({
-  props: ['system', 'api', 'nodeId', 'bucket', 'prefix', 'readOnly', 'keyOptions', 'keyId', 'blocked', 'readable', 'smb', 'smbPending', 'offerKey'],
+  props: ['system', 'api', 'nodeId', 'bucket', 'prefix', 'readOnly', 'smbReadOnly', 'smbReadOnlyReason', 'keyOptions', 'keyId', 'blocked', 'readable', 'smb', 'smbPending', 'offerKey'],
   emits: ['create-key'],
   setup: (props, { emit }) => {
     handles.askKey = () => emit('create-key')
@@ -403,6 +403,18 @@ describe('mount as folder', () => {
     const mounted = await open()
     expect(shownSteps.at(-1)).toMatchObject({ system: 'linux', readOnly: true })
     expect(content(mounted.root)).toContain('The vault locks plant-raw')
+  })
+
+  it('marks SMB through the tunnel read only on Windows for a vault-locked bucket while keeping Cloud Files writable', async () => {
+    vi.stubGlobal('navigator', { userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)' })
+    getBucketEncryption.mockResolvedValue({ mode: 'vault_locked' })
+    await open()
+    expect(shownSteps.at(-1)).toMatchObject({
+      system: 'windows',
+      readOnly: false,
+      smbReadOnly: true,
+      smbReadOnlyReason: 'The vault locks plant-raw, so the file server only reads it.',
+    })
   })
 
   it('offers read only over NFS and explains why when the lock state could not be read', async () => {

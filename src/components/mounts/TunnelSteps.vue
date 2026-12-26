@@ -18,6 +18,9 @@ const props = withDefaults(defineProps<{
   bucket: string
   prefix: string
   readOnly: boolean
+  /** SMB cannot write even when Cloud Files on Windows can (for example on a vault-locked bucket). */
+  smbReadOnly?: boolean
+  smbReadOnlyReason?: string | null
   keyOptions: ReadonlyArray<{ value: string; label: string }>
   /** Why the CLI cannot make its own temporary SMB key here; then SMB needs a long-lived key. */
   blocked?: string | null
@@ -28,11 +31,11 @@ const props = withDefaults(defineProps<{
   /** Whether SMB can be offered is still being read; Cloud Files on Windows shows meanwhile. */
   smbPending?: boolean
   offerKey?: boolean
-}>(), { blocked: null, readable: true, smb: true, smbPending: false, offerKey: false })
+}>(), { blocked: null, readable: true, smb: true, smbPending: false, offerKey: false, smbReadOnly: false, smbReadOnlyReason: null })
 const emit = defineEmits<{ (e: 'create-key'): void }>()
 const keyId = defineModel<string>('keyId', { default: '' })
 
-const lines = computed(() => tunnelLines(props.system, props.api, props.nodeId, props.bucket, props.prefix, props.readOnly, keyId.value || undefined))
+const lines = computed(() => tunnelLines(props.system, props.api, props.nodeId, props.bucket, props.prefix, props.readOnly, keyId.value || undefined, props.readOnly || props.smbReadOnly))
 const cloud = computed(() => (props.system === 'windows' && props.readable ? lines.value.cloud : null))
 const smbAuto = computed(() => props.smb && !props.blocked)
 const steps = computed(() => [
@@ -78,6 +81,7 @@ const fallback = computed(() => {
           <template v-if="smbAuto">
             <CommandBox :text="lines.mount" label="Copy the mount command" />
             <p class="text-xs text-muted-foreground">{{ result }}</p>
+            <p v-if="smbReadOnly && !readOnly && smbReadOnlyReason" class="text-xs text-muted-foreground">{{ smbReadOnlyReason }}</p>
           </template>
           <template v-if="cloud">
             <CommandBox :text="cloud" label="Copy the Cloud Files command" />

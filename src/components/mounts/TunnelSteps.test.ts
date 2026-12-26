@@ -63,6 +63,21 @@ describe('the aruna-cli mount steps', () => {
     mounted.app.unmount()
   })
 
+  it('marks only SMB read-only on Windows when the file server cannot write but Cloud Files can', async () => {
+    const reason = 'The vault locks plant-raw, so the file server only reads it.'
+    const mounted = await mountApp(Steps, {
+      props: { ...base, system: 'windows', keyOptions: key, keyId: 'AK1', smbReadOnly: true, smbReadOnlyReason: reason },
+    })
+    await flush()
+    const mount = content(step(mounted.root, 2))
+    expect(mount).toContain("aruna-cli mount 'plant-raw/reads' --node 'n2' --read-only --driver smb")
+    expect(mount).toContain(reason)
+    expect(mount).toContain("aruna-cli mount 'plant-raw/reads' --node 'n2' --driver cloud-files")
+    expect(mount).not.toContain('--read-only --driver cloud-files')
+    expect(content(step(mounted.root, 3))).toContain('--read-only --driver smb --no-mount')
+    mounted.app.unmount()
+  })
+
   it('keeps Cloud Files on Windows when the temporary SMB key is blocked', async () => {
     const blocked = 'S3 keys are off for Lab on Node B, so aruna-cli cannot make its temporary key.'
     const mounted = await mountApp(Steps, { props: { ...base, system: 'windows', blocked, keyOptions: [] } })

@@ -589,6 +589,8 @@ const userId = computed(() => currentUser.value?.id ?? '')
                   :bucket="target.bucket"
                   :prefix="target.prefix"
                   :read-only="tunnelAccess.readOnly || wantReadOnly"
+                  :smb-read-only="Boolean(lockedAccess)"
+                  :smb-read-only-reason="lockedAccess?.reason ?? null"
                   :key-options="keyOptions"
                   :blocked="autoBlocked"
                   :readable="folderAccess !== 'none'"

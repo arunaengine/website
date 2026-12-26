@@ -91,12 +91,13 @@ function quoted(word: string, system: System): string {
  * tunnel with a long-lived key that lives for that one run: in a subshell, or in a PowerShell script
  * block whose `finally` puts back what was set before. Its secret is asked for, never written, and none stops it.
  */
-export function tunnelLines(system: System, api: string, nodeId: string, bucket: string, prefix: string | null, readOnly: boolean, accessKey?: string) {
+export function tunnelLines(system: System, api: string, nodeId: string, bucket: string, prefix: string | null, readOnly: boolean, accessKey?: string, smbReadOnly = readOnly) {
   const folder = trimmed(prefix)
-  const flags = [...(nodeId ? [`--node ${quoted(nodeId, system)}`] : []), ...(readOnly ? ['--read-only'] : [])]
-  const plain = ['aruna-cli mount', quoted(folder ? `${bucket}/${folder}` : bucket, system), ...flags].join(' ')
+  const target = quoted(folder ? `${bucket}/${folder}` : bucket, system)
+  const build = (ro: boolean) => ['aruna-cli mount', target, ...(nodeId ? [`--node ${quoted(nodeId, system)}`] : []), ...(ro ? ['--read-only'] : [])].join(' ')
+  const plain = build(readOnly)
   const windows = system === 'windows'
-  const mount = windows ? `${plain} --driver smb` : plain
+  const mount = windows ? `${build(readOnly || smbReadOnly)} --driver smb` : build(readOnly || smbReadOnly)
   const key = quoted(accessKey ?? '', system)
   const manual = windows
     ? [
