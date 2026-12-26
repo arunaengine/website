@@ -182,6 +182,42 @@ describe('device mint', () => {
   })
 })
 
+describe('the device list', () => {
+  const pending = device({ id: 'enr-1', node_id: null, enrollment_id: 'enr-1', status: 'pending', expires_at: 1800 })
+  const landed = device({ id: 'enr-2', node_id: 'node-1', enrollment_id: 'enr-2', status: 'claimed', expires_at: 1800 })
+
+  it('keeps a started enrollment that only the management node knows', async () => {
+    realmInfo.value = { ...realm(['node-1']), management_urls: ['https://mgmt.test'] } as RealmInfoResponse
+    serve((url) => json({ devices: url.startsWith('https://mgmt.test/api/v1/') ? [device({ id: 'node-5', node_id: 'node-5' }), pending, landed] : [device()] }))
+
+    const { loadDevices, devices, deviceCount, devicesError } = await mount()
+    await loadDevices()
+    expect(devices.value.map((entry) => entry.id)).toEqual(['node-1', 'enr-1'])
+    expect(deviceCount.value).toBe(2)
+    expect(devicesError.value).toBeNull()
+  })
+
+  it('says that enrollments may be missing when the management node does not answer', async () => {
+    realmInfo.value = { ...realm(['node-1']), management_urls: ['https://mgmt.test'] } as RealmInfoResponse
+    serve((url) => (url.startsWith('https://mgmt.test') ? json({ message: 'forbidden' }, 403) : json({ devices: [device()] })))
+
+    const { loadDevices, devices, devicesError } = await mount()
+    await loadDevices()
+    expect(devices.value.map((entry) => entry.id)).toEqual(['node-1'])
+    expect(devicesError.value).toContain('Devices that are still being enrolled may be missing here.')
+  })
+
+  it('asks the connected node once when it is the management node', async () => {
+    realmInfo.value = { ...realm(['node-1']), management_urls: [`${PAGE_ORIGIN}/api/v1`] } as RealmInfoResponse
+    const calls = serve(() => json({ devices: [device(), pending] }))
+
+    const { loadDevices, devices } = await mount()
+    await loadDevices()
+    expect(calls).toHaveLength(1)
+    expect(devices.value).toHaveLength(2)
+  })
+})
+
 describe('claim watch', () => {
   it('walks pending to claimed to present', async () => {
     vi.useFakeTimers()

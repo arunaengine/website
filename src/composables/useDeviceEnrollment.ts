@@ -19,10 +19,12 @@ import {
   type UserDevicesResponse,
 } from '@/lib/api'
 import { useAruna } from '@/composables/useAruna'
-import { normalizeSeedUrl } from '@/lib/onboarding-config'
+import { managementPortals, normalizeSeedUrl } from '@/lib/onboarding-config'
 import { errorMessage } from '@/lib/utils'
 
 export const WATCH_INTERVAL_MS = 5_000
+// A management node that does not answer must not hold up the list of the connected one.
+const ENROLLMENTS_TIMEOUT_MS = 5_000
 
 // pending → the secret is live and unclaimed; claimed → a device redeemed it;
 // present → it is a member of the realm configuration. Devices never publish
@@ -108,12 +110,25 @@ export function useDeviceEnrollment() {
     return Date.now() / 1000
   }
 
+  // An enrollment in flight is kept by the management node that minted it alone (device.rs
+  // owned_devices), so the other nodes are asked for theirs; null when one did not answer.
+  function enrollmentsElsewhere(): Array<Promise<UserDevice[] | null>> {
+    const own = normalizeSeedUrl(new URL(apiBaseUrl.value, window.location.origin).href)
+    return managementPortals(realmInfo.value).filter((portal) => portal.url !== own).map((portal) =>
+      apiRequest<UserDevicesResponse>('/access/users/me/devices', { timeoutMs: ENROLLMENTS_TIMEOUT_MS }, { baseUrl: `${portal.url}/api/v1`, token: authToken.value })
+        .then((response) => response.devices.filter((device) => device.enrollment_id), () => null))
+  }
+
   async function loadDevices(): Promise<void> {
     loadingDevices.value = true
     try {
-      const response = await request<UserDevicesResponse>('/access/users/me/devices')
-      devices.value = response.devices
-      devicesError.value = null
+      const [response, ...elsewhere] = await Promise.all([request<UserDevicesResponse>('/access/users/me/devices'), ...enrollmentsElsewhere()])
+      const listed = [...response.devices]
+      for (const device of elsewhere.flatMap((found) => found ?? [])) {
+        if (!listed.some((entry) => entry.id === device.id || entry.id === device.node_id)) listed.push(device)
+      }
+      devices.value = listed
+      devicesError.value = elsewhere.includes(null) ? 'A management node did not answer.\nDevices that are still being enrolled may be missing here.' : null
     } catch (err) {
       devicesError.value = message(err)
     } finally {
