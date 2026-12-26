@@ -885,7 +885,9 @@ export async function deletePrefix(
       keys.add(markerKey)
       markerBatched = true
     }
-    if (keys.size) await deleteBatch([...keys])
+    // The marker comes on top of a full page, and a request takes 1000 keys at most.
+    const batch = [...keys]
+    for (let start = 0; start < batch.length; start += 1000) await deleteBatch(batch.slice(start, start + 1000))
     if (lastPage) break
     token = page.NextContinuationToken
   }

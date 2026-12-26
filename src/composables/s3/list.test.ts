@@ -53,6 +53,19 @@ describe('object copy', () => {
 })
 
 describe('folder changes', () => {
+  it('deletes a folder of exactly 1000 files and its marker without a request over 1000 keys', async () => {
+    const { deletePrefix } = await import('./objects')
+    const Contents = Array.from({ length: 1000 }, (_, index) => ({ Key: `raw/${index}.txt` }))
+    send.mockReset().mockResolvedValueOnce({ Contents, IsTruncated: false }).mockResolvedValue({})
+
+    expect(await deletePrefix('reef', 'raw/', null)).toEqual({ deleted: 1001, errors: [] })
+
+    const sent = send.mock.calls.slice(1).map(([command]) => command.input.Delete.Objects.map((entry: { Key: string }) => entry.Key))
+    expect(sent.map((keys) => keys.length)).toEqual([1000, 1])
+    expect(sent.flat()).toContain('raw/')
+    send.mockReset()
+  })
+
   it('makes and deletes a folder with the session it is given', async () => {
     const { createFolder, deletePrefix } = await import('./objects')
     const reference = { nodeId: 'node-3', groupId: 'group', accessKeyId: 'key' }
