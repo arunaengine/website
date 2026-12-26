@@ -72,7 +72,7 @@ export function withGrants(
 
 /**
  * Drops the rules on the paths and everything below them, also an older one that holds the name
- * without escapes and reaches that name; broader rules stay. `stored` paths are rules as they are.
+ * without escapes and reaches that name; broader rules stay. `stored` paths are single rules as they are.
  */
 export function withoutGrants(
   permissions: Record<string, string> | undefined,
@@ -80,7 +80,11 @@ export function withoutGrants(
   stored = false,
 ): Record<string, GroupPermissionLevel> {
   const next = withGrants(permissions, [])
-  const plain = stored ? [] : paths.map(literalPath).filter((name) => permissionRegex(name)?.test(name))
+  if (stored) {
+    for (const path of paths) delete next[path]
+    return next
+  }
+  const plain = paths.map(literalPath).filter((name) => permissionRegex(name)?.test(name))
   const named = [...paths, ...plain]
   for (const rule of Object.keys(next)) {
     if (named.some((path) => path.endsWith('/**') ? ruleCovers(path, rule) : rule === path)) {
@@ -111,6 +115,18 @@ export function rulesInBucket(role: ApiRole | null, root: string, bucket: string
       }
       return { rule, target: { kind: 'file', bucket, key: name } }
     })
+}
+
+/** The rules that open the bucket or a part of it from another public role, or from above the bucket. */
+export function outerRules(roles: readonly ApiRole[], root: string, bucket: string): Array<PublicRule & { role: string }> {
+  const managed = managedRole(roles)
+  const whole = targetPath(root, { kind: 'bucket', bucket, key: '' })
+  return roles.filter((role) => role.public).flatMap((role) => [
+    ...(role === managed ? [] : rulesInBucket(role, root, bucket)),
+    ...coveringRules([role], whole)
+      .filter((rule) => !rule.startsWith(`${root}/${bucket}/`))
+      .map((rule): PublicRule => ({ rule, target: { kind: 'bucket', bucket, key: '' } })),
+  ].map((entry) => ({ ...entry, role: role.name })))
 }
 
 /** The path-style S3 address everyone can read a public target at. */

@@ -11,6 +11,7 @@ const Slotted = (tag: string) =>
 
 const ROOT = '/realm-1/g/g-1/data/node-1'
 const publicRole = ref<{ role_id: string; name: string; permissions: Record<string, string>; public: boolean } | null>(null)
+const otherRoles = ref<Array<{ role_id: string; name: string; permissions: Record<string, string>; public: boolean }>>([])
 const revokeRule = vi.fn().mockResolvedValue(undefined)
 
 const tab = compileClientComponent(new URL('./BucketAccessTab.vue', import.meta.url), {
@@ -29,6 +30,7 @@ const tab = compileClientComponent(new URL('./BucketAccessTab.vue', import.meta.
   '@/composables/usePublicAccess': {
     usePublicAccess: () => ({
       role: publicRole,
+      roles: VueRuntime.computed(() => [...(publicRole.value ? [publicRole.value] : []), ...otherRoles.value]),
       detail: ref({ group_id: 'g-1', roles: [{ role_id: 'r1', assigned_users: ['u1', 'u2'] }, { role_id: 'r2', assigned_users: ['u2'] }, { role_id: 'R1', assigned_users: ['R1@realm'] }] }),
       groupName: ref('Reef survey'),
       loading: ref(false),
@@ -57,6 +59,18 @@ describe('bucket public access', () => {
     // Two people, one of them with two roles.
     expect(content(root)).toContain('Reef surveyBy role2 members')
     expect(content(root)).toContain('EveryoneNo access')
+  })
+
+  it('names a public role with another name instead of saying nobody has access', async () => {
+    otherRoles.value = [{ role_id: 'r-9', name: 'readers', permissions: { [`${ROOT}/reef-survey/**`]: 'read' }, public: true }]
+    try {
+      const root = await mountTab()
+      expect(content(root)).toContain('1 public rule, readable without signing in')
+      expect(content(root)).toContain('Everyone can read the whole bucket reef-survey through the group role readers')
+      expect(nodes(root).some((node) => node.tag === 'button' && content(node).trim() === 'Remove')).toBe(false)
+    } finally {
+      otherRoles.value = []
+    }
   })
 
   it('lists the bucket rules and removes one', async () => {

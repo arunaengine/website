@@ -4,6 +4,7 @@ import {
   coveringRules,
   dataRoot,
   managedRole,
+  outerRules,
   publicUrl,
   rulesInBucket,
   targetPath,
@@ -91,6 +92,22 @@ describe('public access paths', () => {
       { kind: 'folder', bucket: 'reef', key: 'raw/' },
     ])
     expect(rulesInBucket(null, root, 'reef')).toEqual([])
+  })
+
+  it('names the rules of other public roles and those from above the bucket', () => {
+    const readers = { ...role({ [`${root}/reef/raw/**`]: 'read', [`${root}/other/**`]: 'read' }), role_id: 'r2', name: 'readers' }
+    const members = { ...role({ [`${root}/reef/**`]: 'read' }), role_id: 'r3', name: 'members', public: false }
+    const entries = outerRules([role({ [`${root}/reef/notes.md`]: 'read', [`${root}/**`]: 'read' }), readers, members], root, 'reef')
+
+    expect(entries.map((entry) => [entry.role, entry.rule, entry.target.kind])).toEqual([
+      ['public', `${root}/**`, 'bucket'],
+      ['readers', `${root}/reef/raw/**`, 'folder'],
+    ])
+  })
+
+  it('removes a listed rule alone and keeps one inside its folder', () => {
+    const permissions = withGrants(undefined, [`${root}/reef/raw/**`, `${root}/reef/raw/open.txt`])
+    expect(Object.keys(withoutGrants(permissions, [`${root}/reef/raw/**`], true))).toEqual([`${root}/reef/raw/open.txt`])
   })
 })
 

@@ -12,7 +12,7 @@ import Skeleton from '@/components/ui/Skeleton.vue'
 import { usePagedList } from '@/composables/usePagedList'
 import { usePublicAccess } from '@/composables/usePublicAccess'
 import { memberCount } from '@/composables/aruna/groups'
-import { rulesInBucket, targetLabel, type PublicRule, type PublicTarget } from '@/lib/publicAccess'
+import { outerRules, rulesInBucket, targetLabel, type PublicRule, type PublicTarget } from '@/lib/publicAccess'
 import { errorMessage, formatNumber } from '@/lib/utils'
 import { Globe, Users } from '@lucide/vue'
 
@@ -20,10 +20,12 @@ const props = defineProps<{ bucket: string; groupId: string | null; nodeId: stri
 
 const access = usePublicAccess(computed(() => props.groupId))
 const publicRules = computed(() => rulesInBucket(access.role.value, access.root(props.nodeId), props.bucket))
+const outer = computed(() => outerRules(access.roles.value, access.root(props.nodeId), props.bucket))
+const ruleCount = computed(() => publicRules.value.length + outer.value.length)
 const { page, pageSize, shown, total, paged } = usePagedList(publicRules)
 // People with a role of the group; a node that hides the members gives none.
 const people = computed(() => memberCount(access.detail.value?.roles) ?? 0)
-const bucketPublic = computed(() => publicRules.value.some((entry) => entry.target.kind === 'bucket'))
+const bucketPublic = computed(() => [...publicRules.value, ...outer.value].some((entry) => entry.target.kind === 'bucket'))
 const bucketTarget = computed<PublicTarget>(() => ({ kind: 'bucket', bucket: props.bucket, key: '' }))
 const publicOpen = ref(false)
 const removingRule = ref<string | null>(null)
@@ -55,10 +57,10 @@ async function removeRule(entry: PublicRule) {
           </Button>
         </template>
       </SettingRow>
-      <SettingRow label="Everyone" :icon="Globe" :tone="publicRules.length ? 'warn' : undefined">
+      <SettingRow label="Everyone" :icon="Globe" :tone="ruleCount ? 'warn' : undefined">
         <Skeleton v-if="access.loading.value && !access.detail.value" class="h-3.5 w-32" />
         <template v-else-if="access.error.value">The group's roles could not be loaded: {{ access.error.value }}</template>
-        <span v-else-if="publicRules.length" class="text-status-warn">{{ publicRules.length }} public {{ publicRules.length === 1 ? 'rule' : 'rules' }}, readable without signing in</span>
+        <span v-else-if="ruleCount" class="text-status-warn">{{ ruleCount }} public {{ ruleCount === 1 ? 'rule' : 'rules' }}, readable without signing in</span>
         <span v-else class="text-foreground">No access</span>
         <template v-if="access.canManage.value" #action>
           <Button variant="outline" size="sm" @click="publicOpen = true"><Globe class="size-3.5" /> {{ bucketPublic ? 'Manage public access' : 'Make bucket public' }}</Button>
@@ -76,6 +78,14 @@ async function removeRule(entry: PublicRule) {
             @click="removeRule(entry)"
           >
             {{ removingRule === entry.rule ? 'Removing…' : 'Remove' }}
+          </Button>
+        </li>
+      </ul>
+      <ul v-if="outer.length" class="divide-y divide-border-subtle" data-outer-rules>
+        <li v-for="entry in outer" :key="`${entry.role} ${entry.rule}`" class="flex items-center gap-3 py-3 pl-16 pr-5">
+          <span class="min-w-0 flex-1 break-all text-sm">Everyone can read {{ targetLabel(entry.target) }} through the group role {{ entry.role }}</span>
+          <Button v-if="groupId" variant="outline" size="sm" class="shrink-0" as-child>
+            <RouterLink :to="{ name: 'group', params: { id: groupId }, query: { tab: 'roles' } }">Roles</RouterLink>
           </Button>
         </li>
       </ul>
