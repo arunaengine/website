@@ -18,7 +18,7 @@ import {
 import Spinner from '@/components/ui/Spinner.vue'
 import { useAruna } from '@/composables/useAruna'
 import { crateRevisions } from '@/composables/aruna/state'
-import { ApiError, type MetadataDocumentSummary } from '@/lib/api'
+import { ApiError, previewProfileValidation, type MetadataDocumentSummary, type RestrictedFile } from '@/lib/api'
 import { crateGraph } from '@/lib/dataEntities'
 import { analyzeCrateJson, downloadCrateJson, type CrateImportPreview } from '@/lib/crateImport'
 import { leftOutText, rejectionIssues } from '@/lib/crate/issues'
@@ -29,12 +29,15 @@ const props = defineProps<{
   documentId: string
   // Write permission heuristic from the parent; the backend still enforces it.
   canImport: boolean
+  /** A public dataset lists its files for everyone, so those not everyone can read are named first. */
+  isPublic?: boolean
+  groupId?: string
 }>()
 // The imported event carries the summary the write returned, so the host view
 // can adopt the new updated_at without a second fetch.
 const emit = defineEmits<{ (e: 'imported', summary: MetadataDocumentSummary): void }>()
 
-const { profiles, saving, replaceMetadataRoCrate } = useAruna()
+const { profiles, saving, replaceMetadataRoCrate, apiBaseUrl, authToken } = useAruna()
 
 const showCrate = ref(false)
 const importOpen = ref(false)
@@ -58,6 +61,30 @@ const unrecognizedImportProfiles = computed(() =>
 const importedSummary = ref<{ rootName: string; entityCount: number; leftOut: string } | null>(null)
 // A preview holds the text it was made from, so changed text needs a new one.
 watch(pasteText, () => (pendingImport.value = null))
+
+// Files visitors could not read, or null before the check; the next press replaces anyway.
+const closedFiles = ref<{ files: RestrictedFile[]; unchecked: boolean } | null>(null)
+watch(pendingImport, () => (closedFiles.value = null))
+const fileLabel = (file: RestrictedFile) => (file.bucket && file.key ? `${file.bucket}/${file.key}` : file.entity_id)
+
+/** Whether visitors can read every file of a public dataset; what they cannot is shown first. */
+async function readableByAll(pending: CrateImportPreview): Promise<boolean> {
+  if (!props.isPublic || closedFiles.value) return true
+  let files: RestrictedFile[] = []
+  let unchecked = true
+  try {
+    const answer = await previewProfileValidation(pending.crate, { baseUrl: apiBaseUrl.value, token: authToken.value ?? undefined }, undefined, props.groupId, true)
+    files = answer.restricted_files ?? []
+    unchecked = answer.restricted_files_complete !== true
+  } catch (err) {
+    // Metadata Aruna refuses is refused by the write too, which names the reasons.
+    if (err instanceof ApiError && err.status === 400) return true
+  }
+  if (pending !== pendingImport.value) return false
+  if (!files.length && !unchecked) return true
+  closedFiles.value = { files, unchecked }
+  return false
+}
 
 // The page header's dropdown opens this panel from outside; the section sits
 // at the bottom of the page, so scroll it into view.
@@ -147,6 +174,7 @@ async function confirmImport() {
   importing.value = true
   importError.value = ''
   try {
+    if (!await readableByAll(pending)) return
     // `public` omitted keeps the document's current visibility.
     const summary = await replaceMetadataRoCrate(props.documentId, { rocrate: pending.crate, ...(previewed ? { expected_revision: previewed } : {}) })
     importedSummary.value = { rootName: pending.rootName, entityCount: pending.entityCount, leftOut: leftOutText(summary) }
@@ -256,10 +284,16 @@ async function confirmImport() {
           <AlertTriangle class="mt-0.5 h-3.5 w-3.5 shrink-0" />
           <span>Importing replaces this dataset's current metadata, every field and file reference. This cannot be undone.</span>
         </Notice>
+        <Notice v-if="closedFiles" tone="warning" :title="closedFiles.files.length ? 'Not everyone can read these files' : 'Some file access could not be checked'">
+          <ul v-if="closedFiles.files.length" class="list-disc space-y-0.5 pl-4 font-mono">
+            <li v-for="file in closedFiles.files" :key="file.entity_id" class="break-all">{{ fileLabel(file) }}</li>
+          </ul>
+          <p v-if="closedFiles.unchecked">Visitors may be unable to download some files.</p>
+        </Notice>
         <div class="flex flex-wrap items-center gap-2">
           <Button type="button" variant="destructive" size="sm" :disabled="importing || saving" @click="confirmImport">
             <Spinner v-if="importing" class="text-current" aria-hidden="true" />
-            <template v-else>Replace metadata</template>
+            <template v-else>{{ closedFiles ? 'Replace anyway' : 'Replace metadata' }}</template>
           </Button>
           <Button type="button" variant="ghost" size="sm" :disabled="importing" @click="pendingImport = null">Cancel</Button>
         </div>

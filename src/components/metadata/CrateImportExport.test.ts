@@ -9,6 +9,7 @@ import * as CrateIssues from '@/lib/crate/issues'
 import * as Utils from '@/lib/utils'
 
 const replaceMetadataRoCrate = vi.fn()
+const previewProfileValidation = vi.fn()
 const copyToClipboard = vi.fn(async () => {})
 const downloadCrateJson = vi.fn()
 const crateRevisions = new Map<string, string | undefined>()
@@ -30,9 +31,9 @@ const CrateImportExport = compileClientComponent(new URL('./CrateImportExport.vu
   '@/components/ui/Notice.vue': moduleDefault(NoticeStub),
   '@/components/ui/Textarea.vue': moduleDefault(TextareaStub),
   '@/components/ui/Spinner.vue': moduleDefault(Empty),
-  '@/composables/useAruna': { useAruna: () => ({ profiles, saving: ref(false), replaceMetadataRoCrate }) },
+  '@/composables/useAruna': { useAruna: () => ({ profiles, saving: ref(false), replaceMetadataRoCrate, apiBaseUrl: ref('https://node.test'), authToken: ref('T') }) },
   '@/composables/aruna/state': { crateRevisions },
-  '@/lib/api': { ApiError },
+  '@/lib/api': { ApiError, previewProfileValidation },
   '@/lib/crate/issues': CrateIssues,
   '@/lib/dataEntities': { crateGraph },
   '@/lib/crateImport': { analyzeCrateJson, downloadCrateJson },
@@ -49,11 +50,11 @@ const CRATE = {
 }
 
 // The section with a handle on what it exposes to the page header.
-async function shown(canImport = true) {
+async function shown(canImport = true, isPublic = false) {
   const documentId = ref('doc-1')
   const section = ref<{ openImport: () => void; openRaw: () => void } | null>(null)
   const imported = vi.fn()
-  const Host = defineComponent(() => () => h(CrateImportExport, { ref: section, crate: CRATE, documentId: documentId.value, canImport, onImported: imported }))
+  const Host = defineComponent(() => () => h(CrateImportExport, { ref: section, crate: CRATE, documentId: documentId.value, canImport, isPublic, groupId: 'g1', onImported: imported }))
   const mounted = await mountApp(Host)
   return { documentId, section, imported, ...mounted }
 }
@@ -147,6 +148,32 @@ describe('importing RO-Crate metadata', () => {
     await click(button(root, 'Replace metadata'))
     expect(content(root)).toContain('You need write permission in the owning group.')
     expect(content(root)).toContain('pasted JSON: Reef survey')
+    app.unmount()
+  })
+
+  it('names the files of a public dataset that visitors cannot read before it replaces', async () => {
+    previewProfileValidation.mockResolvedValueOnce({ restricted_files: [{ entity_id: 'a.csv', bucket: 'raw', key: 'a.csv' }], restricted_files_complete: true })
+    const { root, section, app } = await shown(true, true)
+    section.value?.openImport()
+    await flush()
+    await paste(root, JSON.stringify(CRATE))
+    await click(button(root, 'Replace metadata'))
+    expect(previewProfileValidation).toHaveBeenCalledWith(CRATE, { baseUrl: 'https://node.test', token: 'T' }, undefined, 'g1', true)
+    expect(replaceMetadataRoCrate).not.toHaveBeenCalled()
+    expect(content(root)).toContain('raw/a.csv')
+    await click(button(root, 'Replace anyway'))
+    expect(replaceMetadataRoCrate).toHaveBeenCalledTimes(1)
+
+    // A check without an answer says so, and one that finds nothing asks nothing.
+    previewProfileValidation.mockRejectedValueOnce(new Error('offline'))
+    await paste(root, JSON.stringify(CRATE))
+    await click(button(root, 'Replace metadata'))
+    expect(content(root)).toContain('Visitors may be unable to download some files.')
+    expect(replaceMetadataRoCrate).toHaveBeenCalledTimes(1)
+    previewProfileValidation.mockResolvedValueOnce({ restricted_files: [], restricted_files_complete: true })
+    await paste(root, JSON.stringify(CRATE))
+    await click(button(root, 'Replace metadata'))
+    expect(replaceMetadataRoCrate).toHaveBeenCalledTimes(2)
     app.unmount()
   })
 

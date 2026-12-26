@@ -423,6 +423,8 @@ function jumpTo(entityId: string) {
           :crate="currentCrate"
           :document-id="detailId"
           :can-import="canWrite"
+          :is-public="fetchedSummary?.public"
+          :group-id="fetchedSummary?.group_id"
           @imported="onSaved"
         />
 
