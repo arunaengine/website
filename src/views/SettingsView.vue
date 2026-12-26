@@ -38,6 +38,7 @@ import { useRefresh } from '@/composables/useRefresh'
 import { useFirstPaint } from '@/composables/useFirstPaint'
 import { useRouteTab } from '@/composables/useRouteTab'
 import { useAuth } from '@/composables/useAuth'
+import { homeRealmLabel } from '@/composables/useFederation'
 import { useWatches } from '@/composables/useWatches'
 import { usePortalFeatures } from '@/composables/usePortalFeatures'
 import { RouterLink } from 'vue-router'
@@ -64,6 +65,7 @@ const {
   userInfo,
   myGroups,
   profiles,
+  realm,
   authError,
   bootstrapped,
   loading,
@@ -133,6 +135,8 @@ function startSignIn() {
   void requestSignIn({ onboardingSecret: onboardingSecret.value, redirectTo: '/app/settings' })
 }
 const identityOpen = ref(false)
+// The home realm of a visitor, which alone holds and changes the profile; null for an account of this realm.
+const homeRealm = computed(() => (currentUser.value ? homeRealmLabel(currentUser.value.id, realm.value.id) : null))
 const name = ref('')
 const email = ref('')
 const affiliation = ref('')
@@ -430,7 +434,8 @@ const { mode: appearance, resolved: resolvedTheme, setTheme } = useTheme()
         <section aria-label="Account">
           <div class="surface">
           <div v-if="!currentUser" class="px-5 py-5 text-sm text-muted-foreground">Sign in to manage your account</div>
-          <template v-if="currentUser">
+          <div v-else-if="homeRealm" class="px-5 py-5 text-sm text-muted-foreground" data-visitor-profile>Your profile is kept in {{ homeRealm }}. Change it there.</div>
+          <template v-else>
           <div class="flex gap-5 p-5 max-sm:flex-col">
             <Avatar :user="currentUser" size="lg" class="sm:mt-5 sm:size-14 sm:text-lg" />
             <div class="grid min-w-0 flex-1 gap-5 md:grid-cols-2">
@@ -469,7 +474,7 @@ const { mode: appearance, resolved: resolvedTheme, setTheme } = useTheme()
           </div>
         </section>
 
-        <section v-if="currentUser" aria-labelledby="settings-default-profile-heading">
+        <section v-if="currentUser && !homeRealm" aria-labelledby="settings-default-profile-heading">
           <SectionHeading id="settings-default-profile-heading" title="Default dataset profile" :icon="ListChecks">
             <template v-if="shown('profiles')" #actions>
               <Button variant="outline" size="sm" as-child><RouterLink :to="{ name: 'profiles' }"><ListChecks class="h-3.5 w-3.5" /> Browse profiles</RouterLink></Button>

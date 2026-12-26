@@ -180,7 +180,9 @@ const discoverableGroups = ref<Array<Record<string, unknown>>>([])
 
 const profiles = ref<Array<Record<string, unknown>>>([])
 
+const realm = ref({ id: 'here' })
 const aruna = {
+  realm,
   apiBaseUrl,
   authToken,
   currentUser,
@@ -255,6 +257,7 @@ const SettingsView = compileClientComponent(new URL('./SettingsView.vue', import
   '@/composables/useAruna': { useAruna: () => aruna },
   '@/lib/profiles/assignable': Assignable,
   '@/composables/useAuth': { useAuth: () => auth },
+  '@/composables/useFederation': { homeRealmLabel: (id: string, own: string) => (id.includes('@') && !id.endsWith(`@${own}`) ? 'Marine Data Realm' : null) },
   '@/composables/useTheme': { useTheme: () => ({ mode: ref('system'), setTheme: vi.fn() }) },
   '@/composables/useRefresh': { useRefresh: () => ({ busy: ref(false), refresh: vi.fn() }) },
   '@/composables/useFirstPaint': { useFirstPaint: () => ref(true) },
@@ -508,6 +511,21 @@ describe('SettingsView default profile', () => {
       set_attributes: { 'ui.preferred_profile_path': 'profiles/public' },
     })
     expect(input(root, 'id', 'settings-email').props.value).toBe('foo@')
+  })
+})
+
+describe('a visitor of another realm', () => {
+  it('reads where the profile is kept in place of a form this realm cannot save', async () => {
+    const own = currentUser.value
+    currentUser.value = { id: '01J@home', name: 'Ada' }
+    profiles.value = [{ id: 'public', name: 'Public profile', description: '', iconColor: '#fff', managed: true }]
+    const { root } = await mount('?tab=profile')
+    const text = panelText(root, 'profile')
+    expect(text).toContain('Your profile is kept in Marine Data Realm. Change it there.')
+    expect(text).not.toContain('Save')
+    expect(text).not.toContain('Public profile')
+    currentUser.value = own
+    profiles.value = []
   })
 })
 

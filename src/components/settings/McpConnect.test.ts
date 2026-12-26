@@ -10,6 +10,7 @@ const Plain = (tag: string) => defineComponent({ inheritAttrs: false, setup: (_,
 const NoticeStub = defineComponent({ inheritAttrs: false, props: { tone: String }, setup: (props, { attrs, slots }) => () => h('aside', { ...attrs, 'data-tone': props.tone }, slots.default?.()) })
 
 const sessionEpoch = ref(1)
+const authToken = ref('portal-token')
 const sessionsError = ref<string | null>(null)
 const reloadSessions = vi.fn(async () => undefined)
 const createSession = vi.fn()
@@ -17,7 +18,7 @@ const createSession = vi.fn()
 const Connect = compileClientComponent(new URL('./McpConnect.vue', import.meta.url), {
   vue: VueRuntime,
   '@lucide/vue': new Proxy({}, { get: () => Empty }),
-  '@/components/settings/SectionRow.vue': moduleDefault(defineComponent({ props: { title: String }, setup: (props, { slots }) => () => h('section', [props.title, slots.actions?.(), slots.default?.()]) })),
+  '@/components/settings/SectionRow.vue': moduleDefault(defineComponent({ props: { title: String, note: String }, setup: (props, { slots }) => () => h('section', [props.title, props.note, slots.actions?.(), slots.default?.()]) })),
   '@/components/ui/Button.vue': moduleDefault(Plain('button')),
   '@/components/ui/CopyButton.vue': moduleDefault(Empty),
   '@/components/ui/Input.vue': moduleDefault(Empty),
@@ -26,7 +27,8 @@ const Connect = compileClientComponent(new URL('./McpConnect.vue', import.meta.u
   '@/composables/useAruna': { useAruna: () => ({ realmInfo: ref({ interfaces: { mcp: { url: 'https://node.example.org/mcp' } } }), currentUser: ref({ user_id: 'u1' }) }) },
   '@/composables/useUserSessions': { useUserSessions: () => ({ load: reloadSessions, error: sessionsError }) },
   '@/lib/api': { createSession },
-  '@/composables/aruna/state': { apiBaseUrl: ref('https://node.example.org/api/v1'), authToken: ref('portal-token'), sessionEpoch },
+  '@/composables/aruna/state': { apiBaseUrl: ref('https://node.example.org/api/v1'), authToken, sessionEpoch },
+  '@/composables/aruna/renewal': await import('@/composables/aruna/renewal'),
   '@/lib/assistant/mcpSnippets': Snippets,
   '@/lib/utils': Utils,
 })
@@ -42,6 +44,15 @@ beforeEach(() => {
 })
 
 describe('connecting an MCP client', () => {
+  it('offers no session to a visitor of another realm, whose session can create none', async () => {
+    authToken.value = `x.${btoa(JSON.stringify({ sub: 'u1@home', iat: 1, exp: 2, session_kind: 'federated' }))}.x`
+    const { root, app } = await mountApp(Connect)
+    expect(content(root)).toContain('Needs a sign-in at this realm')
+    expect(nodes(root).filter((node) => node.tag === 'button')).toHaveLength(0)
+    authToken.value = 'portal-token'
+    app.unmount()
+  })
+
   it('keeps a new token shown with a warning when the session list cannot be read again', async () => {
     reloadSessions.mockImplementation(async () => {
       sessionsError.value = 'The node did not answer.'

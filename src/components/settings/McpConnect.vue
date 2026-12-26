@@ -12,6 +12,7 @@ import Select from '@/components/ui/Select.vue'
 import { useAruna } from '@/composables/useAruna'
 import { useUserSessions } from '@/composables/useUserSessions'
 import { createSession } from '@/lib/api'
+import { tokenClaims } from '@/composables/aruna/renewal'
 import { apiBaseUrl, authToken, sessionEpoch } from '@/composables/aruna/state'
 import { MCP_CLIENTS, mcpSnippet, type McpClientId } from '@/lib/assistant/mcpSnippets'
 import { errorMessage, formatDateTime, relativeTime } from '@/lib/utils'
@@ -20,7 +21,9 @@ import { Plug } from '@lucide/vue'
 const { realmInfo, currentUser } = useAruna()
 const { load: reloadSessions, error: sessionsError } = useUserSessions()
 
-const mcpUrl = computed(() => realmInfo.value?.interfaces.mcp?.url ?? '')
+// A session opened from another realm creates no other session (sessions.rs), so it connects no client.
+const visiting = computed(() => tokenClaims(authToken.value)?.session_kind === 'federated')
+const mcpUrl = computed(() => (visiting.value ? '' : realmInfo.value?.interfaces.mcp?.url ?? ''))
 const clientId = ref<McpClientId>('claude-code')
 const label = ref('')
 // The steps open below the row once someone wants them.
@@ -69,7 +72,7 @@ async function mint() {
 </script>
 
 <template>
-  <SectionRow id="mcp-heading" data-tour="assistant-mcp" title="MCP client" :note="mcpUrl ? '' : 'Not available on this node'" :icon="Plug" info="Point an AI client at this node's MCP endpoint. Its session is listed under Access.">
+  <SectionRow id="mcp-heading" data-tour="assistant-mcp" title="MCP client" :note="visiting ? 'Needs a sign-in at this realm' : mcpUrl ? '' : 'Not available on this node'" :icon="Plug" info="Point an AI client at this node's MCP endpoint. Its session is listed under Access.">
     <template v-if="mcpUrl" #actions><Button variant="outline" size="sm" :aria-expanded="open" @click="open = !open">{{ open ? 'Close' : 'Connect' }}</Button></template>
     <div :class="open && mcpUrl ? '' : 'hidden'">
     <div v-if="mcpUrl" class="flex items-center gap-3 border-b border-border-subtle px-5 py-3">
