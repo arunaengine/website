@@ -18,7 +18,7 @@ import type { GetUserResponse, ResolveUserResult } from '@/lib/api'
 import { ChevronRight, Pencil, RefreshCw, UserRound, Users } from '@lucide/vue'
 
 const route = useRoute()
-const { currentUser, bootstrapped, authToken, sessionEpoch, apiGroups, canInspectUsers, resolveUsers: readDirectory } = useAruna()
+const { currentUser, bootstrapped, sessionEpoch, apiGroups, canInspectUsers, resolveUsers: readDirectory } = useAruna()
 const { resolveUser, resolveUsers, cachedUser } = useUserDirectory()
 
 const userId = computed(() => (route.params.id as string) || '')
@@ -27,8 +27,9 @@ const user = ref<GetUserResponse | null>(null)
 const listed = ref<ResolveUserResult | null>(null)
 const loading = ref(false)
 const failed = ref(false)
-// Wait for the account before reading the record so the own page never flashes private fields.
-const accountKnown = computed(() => Boolean(currentUser.value) || (bootstrapped.value && !authToken.value))
+// Wait for the account before reading the record so the own page never flashes private fields. An
+// account that could not be read does not come any more, so the page goes on without it.
+const accountKnown = computed(() => Boolean(currentUser.value) || bootstrapped.value)
 
 // Only the newest read shows: the one before the account is known may answer last, with the private fields.
 let reads = 0

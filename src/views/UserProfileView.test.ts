@@ -17,7 +17,6 @@ const resolved = vi.fn(async (id: string) => users.get(id) ?? null)
 const entries = new Map<string, ResolveUserResult>()
 const currentUser = ref<{ id: string } | null>({ id: 'me@R' })
 const bootstrapped = ref(true)
-const authToken = ref('tok')
 const readDirectory = vi.fn(async (ids: string[]) => ids.flatMap((id) => entries.get(id) ?? []))
 
 const UserProfileView = compileClientComponent(new URL('./UserProfileView.vue', import.meta.url), {
@@ -36,7 +35,7 @@ const UserProfileView = compileClientComponent(new URL('./UserProfileView.vue', 
   '@/components/ui/SectionHeading.vue': moduleDefault(Empty),
   '@/composables/usePageContext': { providePageContext: () => undefined },
   '@/composables/useAruna': {
-    useAruna: () => ({ currentUser, bootstrapped, authToken, sessionEpoch: ref(1), apiGroups: ref([]), canInspectUsers: ref(false), resolveUsers: readDirectory }),
+    useAruna: () => ({ currentUser, bootstrapped, sessionEpoch: ref(1), apiGroups: ref([]), canInspectUsers: ref(false), resolveUsers: readDirectory }),
     colorFor: () => '',
   },
   '@/composables/useUserDirectory': {
@@ -53,7 +52,6 @@ beforeEach(() => {
   vi.clearAllMocks()
   currentUser.value = { id: 'me@R' }
   bootstrapped.value = true
-  authToken.value = 'tok'
 })
 
 async function open(id: string) {
@@ -117,11 +115,9 @@ describe('user profile', () => {
     app.unmount()
   })
 
-  it('loads a profile when signed out once bootstrap finishes', async () => {
+  it('loads a profile without an account once the session has started', async () => {
     users.set('c1@R', { user_id: 'c1@R', name: 'Carol', subject_ids: [], attributes: {} })
     currentUser.value = null
-    authToken.value = ''
-    bootstrapped.value = true
     const { root, app } = await open('c1@R')
     await vi.waitFor(() => expect(content(root)).toContain('Carol'))
     app.unmount()
