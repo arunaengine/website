@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { button, click, compileClientComponent, content, element, flush, mountApp, moduleDefault, nodes, type HostNode } from '@/test/clientRender'
 import type { ApiUser } from '@/lib/api'
 import { ApiError } from '@/lib/api/client'
+import * as GroupAdmin from '@/lib/groupAdmin'
 import * as Utils from '@/lib/utils'
 
 const USERS: ApiUser[] = [
@@ -49,7 +50,8 @@ const AdminUsersView = compileClientComponent(new URL('./AdminUsersView.vue', im
   '@/components/ui/PersonAvatar.vue': moduleDefault({ render: () => null }),
   '@vueuse/core': { useDebounceFn: (fn: unknown) => fn },
   '@/lib/utils': Utils,
-  '@/lib/api': { setRealmAdmin, setAccountActive, revokeUserTokens, DEACTIVATED_ATTRIBUTE: 'deactivated', MERGED_ATTRIBUTE: 'merged' },
+  '@/lib/api': { setRealmAdmin, setAccountActive, revokeUserTokens, DEACTIVATED_ATTRIBUTE: 'deactivated', MERGED_ATTRIBUTE: 'merged', SERVICE_GROUP_ATTRIBUTE: 'service-group', INSTALL_ATTRIBUTE: 'install' },
+  '@/lib/groupAdmin': GroupAdmin,
   '@/components/dashboard/PageHeader.vue': moduleDefault(Empty),
   ...Object.fromEntries([
     ui('AccessBadge', Badge), ui('Badge', Pass), ui('Button', Button), ui('RefreshButton'), ui('Dialog', Pass),
@@ -89,6 +91,36 @@ async function inspect(name: string) {
   await flush()
   return mounted
 }
+
+describe('service accounts in the user directory', () => {
+  const service = (id: string, attributes: Record<string, string>) => ({ user_id: id, name: id, subject_ids: [], attributes })
+  const show = async (user: ApiUser) => {
+    listUsers.mockResolvedValue({ users: [user], next_start_after: null })
+    getUser.mockResolvedValue(user)
+    return inspect(user.name)
+  }
+
+  it('offers a ban only to an admin of the group that owns the account', async () => {
+    const info = (groups: unknown[]) => ({ realm: { realm_id: 'r', roles: [{ role_id: 'a', name: 'realm_admin', permissions: { '/r/admin/**': 'Write' }, assigned_users: ['me@r'] }] }, groups })
+    const lab = { group_id: 'lab', roles: [{ role_id: 'b', name: 'admin', permissions: { '/r/g/lab/admin': 'Write' } }] }
+    for (const [groups, banned, offered] of [[[], false, []], [[lab], false, ['Ban']], [[], true, []], [[lab], true, ['Unban']]] as const) {
+      userInfo.value = info([...groups])
+      tokenWriter.value = false
+      const mounted = await show(service('bot@r', { 'service-group': 'lab', ...(banned ? { deactivated: '1' } : {}) }))
+      expect(actions(mounted.root)).toEqual(offered)
+      mounted.app.unmount()
+    }
+  })
+
+  it('makes no realm admin of the account of a plugin', async () => {
+    const mounted = await show(service('plugin@r', { 'service-group': 'lab', install: 'i1' }))
+    expect(content(mounted.root)).not.toContain('Make admin')
+    mounted.app.unmount()
+    const plain = await show(service('bot@r', { 'service-group': 'lab' }))
+    expect(content(plain.root)).toContain('Make admin')
+    plain.app.unmount()
+  })
+})
 
 describe('realm admins in the user directory', () => {
   it('names the other realm admins from the own role, until a change answers a newer list', async () => {

@@ -30,7 +30,8 @@ import { useAruna } from '@/composables/useAruna'
 import { useAuth } from '@/composables/useAuth'
 import { useRefresh } from '@/composables/useRefresh'
 import { copyToClipboard, errorMessage, shortUserId, spaced, truncateMiddle } from '@/lib/utils'
-import { DEACTIVATED_ATTRIBUTE, MERGED_ATTRIBUTE, revokeUserTokens, setAccountActive, setRealmAdmin, type ApiUser } from '@/lib/api'
+import { DEACTIVATED_ATTRIBUTE, INSTALL_ATTRIBUTE, MERGED_ATTRIBUTE, SERVICE_GROUP_ATTRIBUTE, revokeUserTokens, setAccountActive, setRealmAdmin, type ApiUser } from '@/lib/api'
+import { ownRolesWrite } from '@/lib/groupAdmin'
 import { useDebounceFn } from '@vueuse/core'
 import { Ban, Copy, Ellipsis, KeyRound, Search, ShieldCheck, ShieldOff, UserCheck, UserRound, Users, UserSearch } from '@lucide/vue'
 
@@ -104,6 +105,8 @@ function realmAdmin(userId: string): boolean | null {
   return userId === currentUser.value?.id ? true : null
 }
 
+/** The role of a realm admin can change; the account of a plugin takes none. */
+const mayChangeAdmin = (user: ApiUser) => isRealmAdmin.value && adminBusy.value === null && !user.attributes?.[INSTALL_ATTRIBUTE]
 /** Whom the question asks about: realm admin rights reach every group and node, so a click alone gives none. */
 const askAdmin = ref<{ user: ApiUser; admin: boolean } | null>(null)
 async function setAdmin(userId: string, admin: boolean) {
@@ -298,12 +301,20 @@ function inspect(row: UserRow) {
 }
 
 // The node refuses a revoke without WRITE on the user's admin path, a ban or unban without the
-// realm admin grant, and a ban of oneself or of a realm admin (409).
+// realm admin grant (for a service account: without the admin right in its group), and a ban of
+// oneself or of a realm admin (409).
+function maySetStatus(user: ApiUser): boolean {
+  const groupId = user.attributes?.[SERVICE_GROUP_ATTRIBUTE]
+  if (!groupId) return isRealmAdmin.value
+  const info = userInfo.value
+  const own = info?.groups.find((group) => group.group_id === groupId)?.roles ?? []
+  return Boolean(info && ownRolesWrite([...info.realm.roles, ...own], `/${info.realm.realm_id}/g/${groupId}/admin`))
+}
 const canRevoke = computed(() => Boolean(detail.value && hasRealmGrant(`admin/u/${detail.value.user_id}`, 'Write')))
-const canUnban = computed(() => Boolean(detail.value && isRealmAdmin.value && isBanned(detail.value) && !isMerged(detail.value)))
+const canUnban = computed(() => Boolean(detail.value && maySetStatus(detail.value) && isBanned(detail.value) && !isMerged(detail.value)))
 const canBan = computed(() => {
   const user = detail.value
-  if (!user || !isRealmAdmin.value || isBanned(user)) return false
+  if (!user || !maySetStatus(user) || isBanned(user)) return false
   return user.user_id !== currentUser.value?.id && realmAdmin(user.user_id) !== true
 })
 
@@ -432,8 +443,8 @@ const sharedGroups = computed(() => {
                     <DropdownMenuContent align="end">
                       <DropdownMenuItem @click="inspect(row)"><Search class="h-3.5 w-3.5" /> Inspect</DropdownMenuItem>
                       <DropdownMenuItem @click="copyToClipboard(row.user.user_id)"><Copy class="h-3.5 w-3.5" /> Copy ID</DropdownMenuItem>
-                      <DropdownMenuItem v-if="isRealmAdmin && !realmAdmin(row.user.user_id) && adminBusy === null" @click="askAdmin = { user: row.user, admin: true }"><ShieldCheck class="h-3.5 w-3.5" /> Make admin</DropdownMenuItem>
-                      <DropdownMenuItem v-if="isRealmAdmin && realmAdmin(row.user.user_id) && adminBusy === null" aria-label="Remove realm admin" class="text-destructive focus:text-destructive" @click="askAdmin = { user: row.user, admin: false }"><ShieldOff class="h-3.5 w-3.5" /> Remove realm admin role</DropdownMenuItem>
+                      <DropdownMenuItem v-if="mayChangeAdmin(row.user) && !realmAdmin(row.user.user_id)" @click="askAdmin = { user: row.user, admin: true }"><ShieldCheck class="h-3.5 w-3.5" /> Make admin</DropdownMenuItem>
+                      <DropdownMenuItem v-if="mayChangeAdmin(row.user) && realmAdmin(row.user.user_id)" aria-label="Remove realm admin" class="text-destructive focus:text-destructive" @click="askAdmin = { user: row.user, admin: false }"><ShieldOff class="h-3.5 w-3.5" /> Remove realm admin role</DropdownMenuItem>
                     </DropdownMenuContent>
                   </DropdownMenu>
                 </td>

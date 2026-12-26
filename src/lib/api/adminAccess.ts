@@ -88,6 +88,10 @@ export function setRealmAdmin(userId: string, admin: boolean, client: ApiClientO
 export const DEACTIVATED_ATTRIBUTE = 'aruna-engine.org/deactivated'
 /** Names the account that a merged one belongs to; its sign-ins moved there. */
 export const MERGED_ATTRIBUTE = 'aruna-engine.org/merged-into'
+/** Names the group that owns a service account. */
+export const SERVICE_GROUP_ATTRIBUTE = 'aruna-engine.org/service-group'
+/** Names the plugin install that a service account acts for; only that install changes it. */
+export const INSTALL_ATTRIBUTE = 'aruna-engine.org/install'
 
 export function setAccountActive(userId: string, active: boolean, client: ApiClientOptions = {}): Promise<void> {
   const path = `/access/users/${encodeURIComponent(userId)}/status`
