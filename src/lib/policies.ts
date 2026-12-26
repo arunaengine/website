@@ -148,8 +148,8 @@ export interface DryRunResponse {
 
 /**
  * The local edits of `draft`, made on `base`, applied again on a newer stored set: removed
- * policies stay removed, edited ones replace theirs, and new ones are added at the end. An
- * edited policy the newer set no longer holds comes back as a new one.
+ * policies stay removed, edited ones change only the fields edited here, and new ones are added
+ * at the end. An edited policy the newer set no longer holds comes back as a new one.
  */
 export function reapplyEdits(remote: Policy[], base: Policy[], draft: Policy[]): Policy[] {
   const same = (a: Policy, b: Policy) => JSON.stringify(a) === JSON.stringify(b)
@@ -160,7 +160,13 @@ export function reapplyEdits(remote: Policy[], base: Policy[], draft: Policy[]):
   })
   const kept = remote
     .filter((policy) => !removed.has(policy.policy_id))
-    .map((policy) => edited.find((entry) => entry.policy_id === policy.policy_id) ?? { ...policy })
+    .map((policy) => {
+      const edit = edited.find((entry) => entry.policy_id === policy.policy_id)
+      const before = base.find((entry) => entry.policy_id === policy.policy_id)
+      if (!edit || !before) return { ...policy }
+      const fields = (Object.keys({ ...before, ...edit }) as (keyof Policy)[]).filter((key) => edit[key] !== before[key])
+      return { ...policy, ...Object.fromEntries(fields.map((key) => [key, edit[key]])) }
+    })
   const orphaned = edited
     .filter((policy) => !remote.some((entry) => entry.policy_id === policy.policy_id))
     .map(({ policy_id: _gone, ...policy }) => policy)

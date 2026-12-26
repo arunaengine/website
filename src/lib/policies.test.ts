@@ -5,6 +5,7 @@ import {
   expressionBytes,
   policyProblems,
   effectLabel,
+  reapplyEdits,
   scopeLabel,
   toWirePolicy,
   traceLabel,
@@ -14,6 +15,14 @@ import {
 function policy(overrides: Partial<Policy> = {}): Policy {
   return { name: 'no-anon-writes', kind: 'deny', expression: 'anonymous', enabled: true, ...overrides }
 }
+
+describe('reapplyEdits', () => {
+  it('changes only the fields edited here and keeps those changed elsewhere', () => {
+    const base = { policy_id: 'p1', name: 'old', kind: 'deny' as const, when: '', expression: 'a', enabled: true }
+    const theirs = { ...base, expression: 'b' }
+    expect(reapplyEdits([theirs], [base], [{ ...base, name: 'new' }])).toEqual([{ ...theirs, name: 'new' }])
+  })
+})
 
 describe('policyProblems', () => {
   it('accepts a complete policy', () => {
