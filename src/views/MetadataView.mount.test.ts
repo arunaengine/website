@@ -15,6 +15,9 @@ import * as Utils from '@/lib/utils'
 
 const detailId = ref('a')
 const tab = ref('overview')
+// The router puts a new tab into the address a moment after it was asked for.
+const routedTab = VueRuntime.computed({ get: () => tab.value, set: (next) => void VueRuntime.nextTick().then(VueRuntime.nextTick).then(() => (tab.value = next)) })
+const opened: string[] = []
 const none = () => undefined
 const listPersistentIds = vi.fn(async (_id: string): Promise<Array<{ state: string; value?: string }>> => [])
 
@@ -50,12 +53,26 @@ const modules: Record<string, unknown> = {
     props: { citation: String },
     setup: (props) => () => h('p', props.citation),
   })),
+  '@/components/metadata/view/DatasetActions.vue': moduleDefault(defineComponent({
+    emits: ['import', 'raw'],
+    setup: (_, { emit }) => () => [
+      h('button', { onClick: () => emit('import') }, 'Replace from file'),
+      h('button', { onClick: () => emit('raw') }, 'View raw JSON-LD'),
+    ],
+  })),
+  '@/components/dashboard/PageHeader.vue': moduleDefault(defineComponent((_, { slots }) => () => h('div', [slots.default?.(), slots.actions?.()]))),
+  '@/components/metadata/CrateImportExport.vue': moduleDefault(defineComponent((_, { expose }) => {
+    const openImport = () => void opened.push('import')
+    const openRaw = () => void opened.push('raw')
+    expose({ openImport, openRaw })
+    return () => null
+  })),
   '@/components/data/tabActions': { provideTabActions: none },
   '@/composables/useAruna': { useAruna: () => ({ apiBaseUrl: ref('/api/v1'), authToken: ref('t'), currentUser: ref(null), saving: ref(false), fullCrates: ref({}), sessionEpoch: ref(0) }) },
   '@/composables/useAuth': { useAuth: () => ({}) },
   '@/composables/useDatasetView': { useDatasetView: () => state },
   '@/composables/useDatasetHistory': { useDatasetHistory: () => ({ supported: ref(false), conflicts: ref([]) }) },
-  '@/composables/useRouteTab': { useRouteTab: (allowed: string[]) => (allowed.includes('overview') ? tab : ref(allowed[0])) },
+  '@/composables/useRouteTab': { useRouteTab: (allowed: string[]) => (allowed.includes('overview') ? routedTab : ref(allowed[0])) },
   '@/composables/usePortalFeatures': { usePortalFeatures: () => ({ shown: () => true }) },
   '@/composables/usePageContext': { providePageContext: none },
   '@/composables/useFirstPaint': { useFirstPaint: () => ref(true) },
@@ -81,6 +98,28 @@ const MetadataView = compileClientComponent(new URL('./MetadataView.vue', import
 }))
 
 afterEach(() => vi.unstubAllGlobals())
+
+describe('MetadataView JSON-LD tab', () => {
+  it('opens the import form at the first click from another tab, and the raw view otherwise', async () => {
+    vi.stubGlobal('window', { location: { origin: 'https://portal.example.test' } })
+    tab.value = 'overview'
+    const { app, root } = await mountApp(MetadataView)
+    await click(button(root, 'Replace from file'))
+    await flush()
+    await flush()
+    expect(opened).toEqual(['import'])
+    await click(button(root, 'View raw JSON-LD'))
+    expect(opened).toEqual(['import', 'raw'])
+
+    tab.value = 'overview'
+    await flush()
+    tab.value = 'jsonld'
+    await flush()
+    expect(opened).toEqual(['import', 'raw', 'raw'])
+    tab.value = 'overview'
+    app.unmount()
+  })
+})
 
 describe('MetadataView citation', () => {
   it('never ends with the persistent ID of the dataset seen before', async () => {

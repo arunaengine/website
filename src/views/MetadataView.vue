@@ -280,15 +280,19 @@ async function onSaved(summary?: MetadataDocumentSummary) {
 // Header import and raw view both drive the crate section on the JSON-LD tab.
 const crateSection = ref<InstanceType<typeof CrateImportExport> | null>(null)
 const details = ref<InstanceType<typeof DatasetDetails> | null>(null)
-async function openCrate(part: 'openImport' | 'openRaw') {
+// The section exists only once its tab is open, so what to open there waits for it.
+let crateOpens: 'openImport' | 'openRaw' = 'openRaw'
+function openCrate(part: 'openImport' | 'openRaw') {
+  if (tab.value === 'jsonld') return crateSection.value?.[part]()
+  crateOpens = part
   tab.value = 'jsonld'
-  await nextTick()
-  crateSection.value?.[part]()
 }
 watch(tab, async (value) => {
+  const part = crateOpens
+  crateOpens = 'openRaw'
   if (value !== 'jsonld') return
   await nextTick()
-  crateSection.value?.openRaw()
+  crateSection.value?.[part]()
 }, { immediate: true })
 
 // Cite: authors, year, title, publisher and the DOI, or else this page's address.
