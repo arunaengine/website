@@ -18,7 +18,7 @@ import Select from '@/components/ui/Select.vue'
 import StatusPill from '@/components/ui/StatusPill.vue'
 import KindTile from '@/components/compute/KindTile.vue'
 import { useStartAccess } from '@/components/compute/starts/access'
-import { KEPT_LIMIT, useWorkflowEvents } from '@/components/compute/starts/events'
+import { useWorkflowEvents } from '@/components/compute/starts/events'
 import { useHostedWorkflows } from '@/components/compute/starts/hosted'
 import { useStartNames } from '@/components/compute/starts/names'
 import { featureAnswer } from '@/composables/aruna/effectiveFeatures'
@@ -168,7 +168,6 @@ const startRoute = (id: string) => ({ name: 'workflow-start', params: { startId:
         </Notice>
         <Notice v-if="automation?.lifecycle === 'draft' || automation?.lifecycle === 'waiting_for_approval'">Runs start only after a group admin approves {{ automation.name }}.</Notice>
         <Notice v-if="startsOff">{{ startsOff }}</Notice>
-        <p v-if="events.kept.value.length >= KEPT_LIMIT" class="text-xs text-muted-foreground">The node lists the newest {{ KEPT_LIMIT }} kept events.</p>
 
         <ListShell
           :state="events.loadState.value === 'loading' ? 'loading' : rows.length ? 'ready' : 'empty'"

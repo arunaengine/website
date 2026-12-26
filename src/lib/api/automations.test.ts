@@ -3,6 +3,7 @@ import {
   automationRefusal,
   changeAutomation,
   deleteAutomation,
+  listKeptEvents,
   retrySeconds,
   startAutomation,
   startKeptEvents,
@@ -69,6 +70,16 @@ describe('automation refusals', () => {
 })
 
 describe('automation requests', () => {
+  it('reads every page of the kept events, newest first, and takes the plain list of an older node', async () => {
+    const pages: Record<string, unknown> = { '': { items: [{ event_id: 'E1' }, { event_id: 'E2' }], next_cursor: 'E2' }, E2: { items: [{ event_id: 'E3' }], next_cursor: null } }
+    const calls = stubFetch((call) => json(pages[call.url.searchParams.get('cursor') ?? '']))
+    expect((await listKeptEvents('a1', node)).map((entry) => entry.event_id)).toEqual(['E3', 'E2', 'E1'])
+    expect(calls.map((call) => call.url.search)).toEqual(['?limit=500', '?limit=500&cursor=E2'])
+
+    stubFetch(() => json([{ event_id: 'E9' }]))
+    expect(await listKeptEvents('a1', node)).toEqual([{ event_id: 'E9' }])
+  })
+
   it('answers a start the conditions stop as skipped, with the run the node kept', async () => {
     const firing = { firing_id: 'f1', state: 'skipped', reason: 'It was 22:00 UTC, outside 08:00 to 18:00 UTC.' }
     const calls = stubFetch(() => json({ error: 'conditions_not_met', code: 'conditions_not_met', message: firing.reason, firing }, 409))

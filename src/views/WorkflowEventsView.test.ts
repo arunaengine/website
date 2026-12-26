@@ -71,7 +71,7 @@ const view = compileClientComponent(new URL('./WorkflowEventsView.vue', import.m
   '@/components/ui/StatusPill.vue': moduleDefault(defineComponent({ props: { state: String }, setup: (props) => () => h('em', props.state) })),
   '@/components/compute/KindTile.vue': moduleDefault(Empty),
   '@/components/compute/starts/access': { useStartAccess: () => ({ access: () => ({ write: true, admin: false }), features: () => ({ automations: true, applets: true }) }) },
-  '@/components/compute/starts/events': { KEPT_LIMIT: 200, useWorkflowEvents: () => events },
+  '@/components/compute/starts/events': { useWorkflowEvents: () => events },
   '@/components/compute/starts/hosted': { useHostedWorkflows: () => ({ items: ref([]) }) },
   '@/components/compute/starts/names': { useStartNames: () => ({ names: { person: (id: string) => (id === 'u1' ? 'Lena' : null) }, want: vi.fn() }) },
   '@/components/compute/starts/MiddleText.vue': moduleDefault(defineComponent({ props: { text: String }, setup: (props) => () => h('span', props.text) })),

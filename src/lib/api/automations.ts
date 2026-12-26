@@ -526,9 +526,18 @@ export async function startAutomation(id: string, values: Record<string, unknown
   }
 }
 
-/** The matched events the node keeps, newest first; the node answers at most 100 and no cursor. */
+/** Every matched event the node keeps, newest first; its pages go from the oldest to the newest. */
 export async function listKeptEvents(id: string, client: ApiClientOptions, signal?: AbortSignal): Promise<KeptEvent[]> {
-  return (await apiRequest<KeptEvent[] | null>(automationPath(id, '/events'), { signal }, client)) ?? []
+  const found: KeptEvent[] = []
+  let cursor: string | undefined
+  do {
+    const page = await apiRequest<KeptEvent[] | Partial<CursorPage<KeptEvent>> | null>(automationPath(id, '/events'), { query: { limit: 500, cursor }, signal }, client)
+    // An older node knows no pages and answers its newest events alone.
+    if (Array.isArray(page)) return page
+    found.push(...(page?.items ?? []))
+    cursor = page?.next_cursor ?? undefined
+  } while (cursor)
+  return found.reverse()
 }
 
 /** Starts the chosen kept events once each; the answer lists started and skipped runs. */

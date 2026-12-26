@@ -1,6 +1,6 @@
-// The events of one workflow on the node that hosts it: the kept events (at most 100, no paging on
-// the node) and the starts that events made, with the start of kept events and Resume. Answers stay
-// bound to the session, the workflow and the read; a start without an answer is never sent again.
+// The events of one workflow on the node that hosts it: the kept events and the starts that events
+// made, with the start of kept events and Resume. Answers stay bound to the session, the workflow and
+// the read; a start without an answer is never sent again.
 import { onScopeDispose, ref, shallowRef, watch, type Ref } from 'vue'
 import { nodeClientReady, sessionEpoch } from '@/composables/aruna/state'
 import {
@@ -17,9 +17,6 @@ import {
 import { fromEvent } from '@/lib/automations/listing'
 import { failureOf } from '@/lib/automations/outcome'
 import { refusalText } from '@/lib/automations/refusals'
-
-/** The node answers at most this many kept events and no cursor (events.rs). */
-export const KEPT_LIMIT = 100
 
 export interface EventsResult {
   ok: boolean
