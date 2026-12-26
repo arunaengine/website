@@ -156,7 +156,7 @@ function userName(userId: string): string {
 <template>
   <section aria-label="Audit trail">
     <Notice v-if="partial" tone="warning" class="mb-3">
-      {{ missingNodes === 1 ? '1 node' : `${missingNodes} nodes` }} did not answer, so records may be missing. Refresh to ask again.
+      {{ missingNodes ? `${missingNodes === 1 ? '1 node' : `${missingNodes} nodes`} did not answer, so records may be missing.` : 'The audit trail could not be read completely, so records may be missing.' }} Refresh to ask again.
     </Notice>
     <Notice v-if="dataset" tone="info" class="mb-3">
       <span class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
@@ -168,7 +168,7 @@ function userName(userId: string): string {
     <ListShell
       :state="state"
       :error="loadError ?? undefined"
-      :empty-title="dataset ? 'No audit records for this dataset' : 'No audit records'"
+      :empty-title="partial ? 'No records read' : dataset ? 'No audit records for this dataset' : 'No audit records'"
       @retry="load()"
     >
       <template #filters>

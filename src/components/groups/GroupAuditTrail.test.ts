@@ -138,6 +138,16 @@ describe('group audit trail', () => {
     expect(content(root)).not.toContain('Load more')
   })
 
+  it('never calls a trail empty that was not read completely, and names no number of nodes it does not know', async () => {
+    listGroupAudit.mockResolvedValue(page({ records: [], partial: true }))
+    const root = await render()
+
+    expect(content(root)).toContain('The audit trail could not be read completely, so records may be missing.')
+    expect(content(root)).not.toContain('0 nodes')
+    expect(content(root)).toContain('No records read')
+    expect(content(root)).not.toContain('No audit records')
+  })
+
   it('lets the node narrow a trail that is longer than the records read', async () => {
     listGroupAudit.mockResolvedValueOnce(page())
     const complete = await render()
