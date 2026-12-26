@@ -73,6 +73,8 @@ const attachChoice = ref('')
 const saved = computed(() => placement.value?.policies ?? [])
 const refErrors = computed(() => policyRefProblems(draft.value))
 const dirty = computed(() => JSON.stringify(draft.value) !== JSON.stringify(saved.value))
+// Rules that differ between the nodes are made equal by saving the shown ones.
+const savable = computed(() => dirty.value || differing.value.length > 0)
 const ownerGroupId = computed(() => (props.canPublishForGroup ? props.groupId : null))
 const ownerLabel = computed(() =>
   props.canPublishForGroup ? (props.groupName ?? 'This group') : 'Realm',
@@ -305,10 +307,10 @@ function onPublished(policy: PolicyResponse) {
           </p>
         </TechnicalDetails>
 
-        <div v-if="draft.length || dirty || saveMessage" class="flex flex-wrap items-center justify-end gap-2 border-t border-border-subtle px-5 py-3">
+        <div v-if="draft.length || savable || saveMessage" class="flex flex-wrap items-center justify-end gap-2 border-t border-border-subtle px-5 py-3">
           <p v-if="saveMessage && !saveError" class="mr-auto text-xs text-status-ok">{{ saveMessage }}</p>
           <Button v-if="dirty" variant="outline" size="sm" :disabled="saving" @click="reset">Discard changes</Button>
-          <Button size="sm" :disabled="saving || !dirty || refErrors.length > 0" @click="save">{{ saving ? 'Saving…' : 'Save' }}</Button>
+          <Button size="sm" :disabled="saving || !savable || refErrors.length > 0" @click="save">{{ saving ? 'Saving…' : 'Save' }}</Button>
         </div>
       </template>
     </div>

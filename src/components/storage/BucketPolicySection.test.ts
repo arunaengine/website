@@ -177,6 +177,21 @@ describe('bucket policy section', () => {
     expect(content(root)).toContain('Not saved on node-2')
   })
 
+  it('saves the shown rules unchanged when another node has other ones', async () => {
+    const eu = { policy_id: 'p-eu', digest: digestOne }
+    getBucketPlacement.mockReset().mockImplementation(async (_bucket: string, node: string | null) => ({ bucket: 'reef-survey', generation: 1, policies: node ? [eu] : [] }))
+    putBucketPlacement.mockReset().mockResolvedValue({ bucket: 'reef-survey', generation: 2, policies: [] })
+    listPoliciesForGroup.mockResolvedValue([])
+    const root = await render({ nodes: [null, 'node-2'] })
+
+    expect(button(root, 'Save').props.disabled).toBe(false)
+    await (button(root, 'Save').props.onClick as () => Promise<void>)()
+    await flush()
+    expect(putBucketPlacement.mock.calls.map(([, body, node]) => [node, body.policies])).toEqual([[null, []], ['node-2', []]])
+    expect(content(root)).not.toContain('has other rules')
+    expect(button(root, 'Save').props.disabled).toBe(true)
+  })
+
   it('asks the node that holds a bucket on another node', async () => {
     getBucketPlacement.mockReset().mockResolvedValue({ bucket: 'reef-survey', generation: 1, policies: [] })
     listPoliciesForGroup.mockResolvedValue([])
