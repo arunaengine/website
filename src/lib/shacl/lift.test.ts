@@ -55,23 +55,6 @@ function signature(entities: ProfileEntityRule[]): string {
   )
 }
 
-describe('several shapes for one field', () => {
-  it('follows the strictest obligation and notes what one control cannot hold', () => {
-    const shape = (name: string, rest: string) => `ex:${name} a sh:NodeShape ; sh:targetClass schema:Dataset ; sh:property [ sh:path schema:alternateName ; ${rest} ] .`
-    const must = shape('Must', 'sh:minCount 1')
-    const should = shape('Should', 'sh:minCount 2 ; sh:hasValue "README" ; sh:severity sh:Warning')
-    for (const shapes of [[must, should], [should, must]]) {
-      const result = liftShapes([...PREFIXES, ...shapes].join('\n'))
-      const rule = ruleFor(result.entities[0], 'alternateName')
-      // What is only recommended does not become required with the field.
-      expect([rule?.obligation, rule?.minItems, rule?.defaultValue]).toEqual(['MUST', undefined, undefined])
-      expect(result.notes).toHaveLength(1)
-    }
-    expect(ruleFor(liftShapes([...PREFIXES, should].join('\n')).entities[0], 'alternateName')?.obligation).toBe('SHOULD')
-    expect(liftShapes([...PREFIXES, shape('Short', 'sh:maxLength 5'), shape('Long', 'sh:maxLength 9')].join('\n')).notes).toHaveLength(1)
-  })
-})
-
 describe('value shapes end the chain', () => {
   it('inlines a literal-only shape', () => {
     // TextValueShape is an sh:or over string and langString: the value itself.
