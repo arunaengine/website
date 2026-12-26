@@ -10,9 +10,9 @@ export function useAppletAccess() {
 
   function access(groupId: string): Access {
     const info = userInfo.value
-    if (!info) return { read: null, write: null, admin: null }
-    const { write, admin } = start.access(groupId)
-    return { read: info.groups.some((group) => group.group_id === groupId), write, admin }
+    if (!info) return { read: null, write: null, admin: null, home: null }
+    const { write, admin, home } = start.access(groupId)
+    return { read: info.groups.some((group) => group.group_id === groupId), write, admin, home }
   }
 
   return { access, features: start.features }

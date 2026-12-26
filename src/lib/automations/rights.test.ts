@@ -39,6 +39,8 @@ describe('workflow rights', () => {
     const off = workflow('paused', { approved_by: 'u2', pause_reason: 'account_off' })
     expect(mayResume(off, member, on)).toBe(false)
     expect(mayResume(off, admin, on)).toBe(true)
+    expect(mayResume(off, { ...admin, home: false }, on)).toBe(false)
+    expect(mayResume(off, { ...admin, home: null }, on)).toBe(false)
   })
 
   it('asks for approval from a draft or a paused one with a change', () => {

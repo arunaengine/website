@@ -12,6 +12,7 @@ export interface Access {
   read: boolean | null
   write: boolean | null
   admin: boolean | null
+  home?: boolean | null
 }
 
 /** The features in effect for the group on the applet's host node; null while unknown. */
@@ -81,7 +82,8 @@ export function mayPause(applet: Pick<Applet, 'lifecycle'>, access: Access): boo
  * or resumes one. With its account switched off only a group admin resumes it.
  */
 export function mayResume(applet: Pick<Applet, 'lifecycle' | 'live_version' | 'account_off'>, access: Access): boolean {
-  return writes(access) && applet.lifecycle === 'paused' && applet.live_version !== null && (!applet.account_off || access.admin === true)
+  return writes(access) && applet.lifecycle === 'paused' && applet.live_version !== null
+    && (!applet.account_off || (access.admin === true && access.home !== false && access.home !== null))
 }
 
 /** The approved versions that are not live, to serve instead. */

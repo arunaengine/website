@@ -97,7 +97,7 @@ function stale(): DOMException {
 const isRecord = (value: unknown): value is Record<string, unknown> => Boolean(value) && typeof value === 'object' && !Array.isArray(value)
 
 export function useWorkflowRun(options: WorkflowRunOptions) {
-  const { sessionEpoch } = useAruna()
+  const { sessionEpoch, currentUser } = useAruna()
   const { deviceClient } = useDeviceStatus()
   const local = options.local ?? ref(false)
 
@@ -430,8 +430,15 @@ export function useWorkflowRun(options: WorkflowRunOptions) {
 
   /** Resumes or repeats the run; the answer is a new run of the same lineage. */
   function again(action: 'resume' | 'repeat'): Promise<WorkflowRun | null> {
-    return act(action, (api, runId) => controlWorkflowRun(runId, action, api), (status, message) =>
-      status === 409 && message.includes('the run is still') ? 'The run still works, so it cannot start again yet.' : null)
+    return act(action, (api, runId) => controlWorkflowRun(runId, action, api), (status, message) => {
+      if (status === 409 && message.includes('the run is still')) return 'The run still works, so it cannot start again yet.'
+      if (status === 403 && message.trim().toLowerCase() === 'forbidden') {
+        const other = Boolean(snapshot.value?.created_by && currentUser?.value && snapshot.value.created_by !== currentUser.value.id)
+        if (action === 'resume' && other) return 'Only its owner can resume a run that uses personal secrets, or you lack permission on this run.'
+        return action === 'resume' ? 'You do not have permission to resume this run.' : 'You do not have permission to start this run again.'
+      }
+      return null
+    })
   }
 
   /** Deletes a finished run; a run that still works is refused with 409 and stays. */

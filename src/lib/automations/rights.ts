@@ -3,10 +3,11 @@
 import type { Automation, AutomationRun, AutomationSpec, StageRun } from '@/lib/api/automations'
 import { waitingFor } from './states'
 
-/** WRITE on the group; `admin` is a human group admin or a realm groups admin. Null is unknown. */
+/** WRITE on the group; `admin` is a human group admin or a realm groups admin, `home` is this realm. Null is unknown. */
 export interface Access {
   write: boolean | null
   admin: boolean | null
+  home?: boolean | null
 }
 
 /** The features in effect for the group; null while they are unknown. */
@@ -48,9 +49,9 @@ export function mayPause(automation: Pick<Automation, 'lifecycle'>, access: Acce
   return mayEdit(access) && automation.lifecycle === 'active'
 }
 
-/** Only an approved workflow that is paused resumes; with its account switched off only by a group admin. */
+/** Only an approved workflow that is paused resumes; with its account switched off only by a local group admin. */
 export function mayResume(automation: Workflow & Pick<Automation, 'pause_reason'>, access: Access, features: Features): boolean {
-  if (automation.pause_reason === 'account_off' && access.admin !== true) return false
+  if (automation.pause_reason === 'account_off' && (access.admin !== true || access.home === false || access.home === null)) return false
   return mayEdit(access) && automation.lifecycle === 'paused' && Boolean(automation.approved_by) && featuresAllow(automation.spec, features)
 }
 

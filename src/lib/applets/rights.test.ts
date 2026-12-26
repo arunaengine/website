@@ -80,6 +80,8 @@ describe('applet rights', () => {
     const switchedOff = sampleApplet({ lifecycle: 'paused', account_off: true })
     expect(mayResume(switchedOff, member)).toBe(false)
     expect(mayResume(switchedOff, admin)).toBe(true)
+    expect(mayResume(switchedOff, { ...admin, home: false })).toBe(false)
+    expect(mayResume(switchedOff, { ...admin, home: null })).toBe(false)
   })
 
   it('rolls back only to approved versions that do not serve now', () => {

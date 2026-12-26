@@ -12,10 +12,13 @@ export function useStartAccess() {
   /** WRITE on the group, and whether the caller is its admin or a realm admin of groups. */
   function access(groupId: string): Access {
     const info = userInfo.value
-    if (!info) return { write: null, admin: null }
+    if (!info) return { write: null, admin: null, home: null }
     const group = info.groups.find((entry) => entry.group_id === groupId)
     const admin = Boolean(group && ownRolesWrite(group.roles, `/${info.realm.realm_id}/g/${groupId}/admin`)) || canAdminGroups.value
-    return { write: Boolean(group && writesInGroup(group.roles)), admin }
+    // Visiting accounts of another realm cannot take over a group service account.
+    const [, userRealm] = info.user.user_id.split('@')
+    const home = Boolean(userRealm) && userRealm === info.realm.realm_id
+    return { write: Boolean(group && writesInGroup(group.roles)), admin, home }
   }
 
   /** The features on the node that hosts the workflow; asked once per session. */

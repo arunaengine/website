@@ -4,7 +4,8 @@ import { ApiError } from '@/lib/api/client'
 import type { RunEventsOptions, WorkflowRunSnapshot } from '@/lib/api/workflows'
 
 const sessionEpoch = ref(1)
-vi.mock('@/composables/useAruna', () => ({ useAruna: () => ({ sessionEpoch }) }))
+const currentUser = ref<{ id: string } | null>({ id: 'admin@r' })
+vi.mock('@/composables/useAruna', () => ({ useAruna: () => ({ sessionEpoch, currentUser }) }))
 vi.mock('@/composables/aruna/state', () => ({
   nodeClientReady: vi.fn(async (nodeId?: string | null) => ({ baseUrl: `https://${nodeId ?? 'serving'}.test/api/v1`, token: 't' })),
   readStored: () => null,
@@ -444,6 +445,26 @@ describe('resuming a run', () => {
     expect(run.actionError.value).toBe('The run still works, so it cannot start again yet.')
     await run.again('resume')
     expect(run.actionError.value).toBe('the output is a table bucket')
+    scope.stop()
+  })
+
+  it('explains a bare 403 refusal on another user run in one sentence and keeps specific server reasons', async () => {
+    vi.mocked(Api.getWorkflowRunSnapshot).mockResolvedValueOnce({ ...snapshot('R1', 'running'), created_by: 'tom@r', notice: 'coordinator node unreachable' })
+    vi.mocked(Api.controlWorkflowRun).mockReset()
+      .mockRejectedValueOnce(new ApiError(403, 'Forbidden', 'Forbidden'))
+      .mockRejectedValueOnce(new ApiError(403, 'Runs with personal secrets can only be resumed by their owner.'))
+    const { run, scope } = mount()
+    await settle()
+
+    await expect(run.again('resume')).resolves.toBeNull()
+    expect(run.actionFailed.value).toBe('resume')
+    expect(run.actionError.value).not.toBe('Forbidden')
+    expect(run.actionError.value).toContain('personal secrets')
+    expect(run.acting.value).toBe('')
+    expect(run.snapshot.value?.run_id).toBe('R1')
+
+    await expect(run.again('resume')).resolves.toBeNull()
+    expect(run.actionError.value).toBe('Runs with personal secrets can only be resumed by their owner.')
     scope.stop()
   })
 })

@@ -417,6 +417,23 @@ describe('the live run page', () => {
     fake.snapshot.value = snapshot
   })
 
+  it('keeps Resume offered for a cut off run of somebody else and shows a refusal without breaking the page', async () => {
+    canAdminGroups.value = true
+    fake.snapshot.value = { ...snapshot, node_id: 'node-3', created_by: 'tom', writable: true, notice: 'coordinator node unreachable' }
+    fake.again.mockReset().mockImplementationOnce(fails('resume', 'Only its owner can resume a run that uses personal secrets, or you lack permission on this run.'))
+    const mounted = await mountApp(view)
+    await flush()
+
+    await press(mounted.root, 'Resume')
+    const failure = nodes(mounted.root).find((node) => node.props['data-run-failure'] !== undefined)!
+    expect(content(failure)).toBe('Only its owner can resume a run that uses personal secrets, or you lack permission on this run.')
+    expect(nodes(mounted.root).some((node) => node.tag === 'button' && content(node).trim() === 'Cancel')).toBe(true)
+    expect(nodes(mounted.root).some((node) => node.tag === 'button' && content(node).trim() === 'Resume')).toBe(true)
+    canAdminGroups.value = false
+    fake.snapshot.value = snapshot
+    mounted.app.unmount()
+  })
+
   it('says Created until the run starts, and counts its duration from the start', async () => {
     const tiles = (root: HostNode) => nodes(root).filter((node) => node.props['data-tile'] !== undefined).map((node) => [node.props['data-tile'], content(node).trim()])
     const times = { created_at: '2026-12-01T10:00:00Z', finished_at: '2026-12-01T10:32:00Z' }
