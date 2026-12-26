@@ -379,6 +379,13 @@ watch(addDataOpen, (open) => {
   if (!open) addDataTab.value = addDataLink.value = undefined
 })
 
+// Browsing another node in the dialog takes the active session along; the bucket keeps its group.
+const addDataGroup = ref<string | null>(null)
+watch([activeGroupId, selectedGroupId, sessionEpoch], ([active, selected, epoch], [, , before]) => {
+  if (active) addDataGroup.value = active
+  else if (selected !== addDataGroup.value || epoch !== before) addDataGroup.value = null
+}, { immediate: true })
+
 // Upload files asks for a bucket first: the dialog opens once one is open and ready.
 const uploadPending = ref(false)
 watch([bucket, contextReady, uploadPending], () => {
@@ -695,7 +702,7 @@ async function createFolder() {
       :bucket="bucket"
       :node-id="remoteNodeId"
       :prefix="s3Prefix"
-      :group-id="activeGroupId"
+      :group-id="addDataGroup"
       :existing-keys="listedKeys"
       :existing-references="references.entries.value"
       @staged="() => { void loadObjects(); void references.reload() }"

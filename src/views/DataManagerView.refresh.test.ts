@@ -60,6 +60,7 @@ const children = [
 let manager: Record<string, unknown> = {}
 const user = ref<unknown>(null)
 const booted = ref(false)
+const epoch = ref(0)
 const endpoint = ref<string | null>(null)
 
 const DataManagerView = compileClientComponent(new URL('./DataManagerView.vue', import.meta.url), {
@@ -74,7 +75,7 @@ const DataManagerView = compileClientComponent(new URL('./DataManagerView.vue', 
   '@/components/ui/SheetContent.vue': slotted('SheetContent'),
   '@vueuse/core': { useElementSize: () => ({ width: viewWidth, height: ref(0) }) },
   '@/composables/useAruna': {
-    useAruna: () => ({ bootstrapped: booted, currentUser: user, myGroups: ref([]), sessionEpoch: ref(0) }),
+    useAruna: () => ({ bootstrapped: booted, currentUser: user, myGroups: ref([]), sessionEpoch: epoch }),
   },
   '@/composables/usePortalFeatures': {
     usePortalFeatures: () => ({ shown: () => true }),
@@ -322,5 +323,31 @@ describe('Data view for a visitor', () => {
     expect(content(root)).not.toContain('Sign in to browse data')
     app.unmount()
     booted.value = false
+  })
+})
+
+describe('Group of the open Add data dialog', () => {
+  it('stays while another node is browsed and goes with another group or account', async () => {
+    const active = ref<string | null>('g1')
+    const selected = ref('g1')
+    manager = Object.assign(fakeManager(null), { activeGroupId: active, selectedGroupId: selected })
+    const { root, app } = await mountApp(DataManagerView)
+    const group = () => element(root, (node: HostNode) => node.props['data-stub'] === 'AddDataDialog').props['group-id']
+
+    active.value = null
+    await flush()
+    expect(group()).toBe('g1')
+    selected.value = 'g2'
+    await flush()
+    expect(group()).toBeNull()
+
+    active.value = 'g2'
+    await flush()
+    expect(group()).toBe('g2')
+    active.value = null
+    epoch.value++
+    await flush()
+    expect(group()).toBeNull()
+    app.unmount()
   })
 })
