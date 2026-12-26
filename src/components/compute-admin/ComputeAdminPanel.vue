@@ -133,7 +133,8 @@ async function saveConfig() {
       return
     }
     // Settings this page does not show go back as they came.
-    const stored = await putComputeConfig({ ...config.value, ...computeConfigBodyFromDraft(draft.value) })
+    const { revision, ...shown } = config.value!
+    const stored = await putComputeConfig({ ...shown, ...computeConfigBodyFromDraft(draft.value), ...(revision ? { expected_revision: revision } : {}) })
     seedConfig(stored)
     saveMessage.value = 'Compute settings saved'
   } catch (error) {

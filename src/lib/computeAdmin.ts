@@ -34,6 +34,9 @@ export interface ComputeConfigBody {
   session_idle_after_ms?: number
   default_group_quota: ComputeQuotaBody
   group_quotas: GroupQuotaBody[]
+  /** Names the stored settings; a save that sends it as `expected_revision` answers 409 once they changed. Absent on older nodes. */
+  revision?: string
+  expected_revision?: string
 }
 
 export interface ResourceTotalsBody {

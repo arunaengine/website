@@ -149,6 +149,16 @@ describe('the compute administration', () => {
     app.unmount()
   })
 
+  it('names the settings it read, so the node refuses a save over newer ones', async () => {
+    api.getComputeConfig.mockResolvedValue({ ...structuredClone(CONFIG), revision: 'r1' })
+    const { root, app } = await mountApp(ComputeAdminPanel)
+    await type(labelled(root, 'Bandwidth for link 1'), '200')
+    await click(button(root, 'Save'))
+    expect(api.putComputeConfig.mock.lastCall![0]).toMatchObject({ expected_revision: 'r1' })
+    expect(api.putComputeConfig.mock.lastCall![0]).not.toHaveProperty('revision')
+    app.unmount()
+  })
+
   it('shows rates and times in readable units and sends the stored values back', async () => {
     const stored = { ...structuredClone(CONFIG), links: [{ from: 'eu-de', to: 'eu-fr', bandwidth_bytes_per_sec: 125_000_000 }], availability_stale_after_ms: 300_000, catch_up_after_ms: 90_000 }
     api.getComputeConfig.mockResolvedValue(stored)
