@@ -4,7 +4,7 @@ import type { TesTask } from '@/lib/tes'
 
 const listTasks = vi.fn()
 const listWorkflowRuns = vi.fn()
-const starts = { items: ref<Array<{ firing_id: string; state: string }>>([]), failed: ref<unknown[]>([]), loaded: ref(true), reload: vi.fn() }
+const starts = { items: ref<Array<{ firing_id: string; state: string }>>([]), failed: ref<unknown[]>([]), truncated: ref<unknown[]>([]), loaded: ref(true), reload: vi.fn() }
 const features = ref<Record<string, boolean>>({ notebooks: true, workflows: true, applets: true })
 const hostNodes = ref<Array<{ nodeId: string | null; name: string }>>([{ nodeId: null, name: 'Giessen main' }, { nodeId: 'n3', name: 'Frankfurt compute' }])
 
@@ -38,6 +38,7 @@ beforeEach(() => {
   hostNodes.value = [{ nodeId: null, name: 'Giessen main' }, { nodeId: 'n3', name: 'Frankfurt compute' }]
   starts.items.value = []
   starts.failed.value = []
+  starts.truncated.value = []
   starts.loaded.value = true
   listWorkflowRuns.mockResolvedValue({ items: [], next_cursor: null })
 })
@@ -141,6 +142,25 @@ describe('the count on the Monitor tab', () => {
     await settle()
     expect(count.value).toBeNull()
     scope.stop()
+  })
+
+  it('is not known while a node holds more runs or starts than were read', async () => {
+    listTasks.mockResolvedValue({ tasks: [task('t1', 'RUNNING')] })
+    const scope = effectScope()
+    const count = scope.run(() => useInProgress(ref('g')))!
+    await settle()
+    expect(count.value).toBe(1)
+    starts.truncated.value = [{ nodeId: 'n3', name: 'Frankfurt compute' }]
+    expect(count.value).toBeNull()
+    scope.stop()
+
+    starts.truncated.value = []
+    listWorkflowRuns.mockResolvedValue({ items: [{ run_id: 'r1', state: 'running' }], next_cursor: 'c2' })
+    const second = effectScope()
+    const more = second.run(() => useInProgress(ref('g')))!
+    await settle()
+    expect(more.value).toBeNull()
+    second.stop()
   })
 
   it('takes the open Monitor figure of the same group, never one of another group', async () => {

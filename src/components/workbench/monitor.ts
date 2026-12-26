@@ -207,7 +207,8 @@ export function clearProgress() {
 
 /**
  * Runs in progress in a group, for the count on the Monitor tab: the open Monitor's own figure, else
- * a read of the same lists. Notebook sessions count under Notebooks only. Null while not known.
+ * a read of the same lists. Notebook sessions count under Notebooks only. Null while not known, also
+ * while a node holds more than the pages read.
  */
 export function useInProgress(groupId: Ref<string>): ComputedRef<number | null> {
   const shown = useMonitorShown()
@@ -225,7 +226,7 @@ export function useInProgress(groupId: Ref<string>): ComputedRef<number | null> 
     try {
       const found = await askNodes(nodes.value, (client, cursor, signal) => listWorkflowRuns({ group_id: group, limit: 50, cursor }, client, signal), { epoch: sessionEpoch.value, signal: new AbortController().signal, pages: 1 })
       const seen = new Set<string>()
-      if (id === generation) flows.value = found.failed.length ? null : found.items.map((entry) => entry.item).filter((run) => !seen.has(run.run_id) && Boolean(seen.add(run.run_id)))
+      if (id === generation) flows.value = found.failed.length || found.truncated.length ? null : found.items.map((entry) => entry.item).filter((run) => !seen.has(run.run_id) && Boolean(seen.add(run.run_id)))
     } catch {
       // The session ended; the next read decides.
     }
@@ -255,7 +256,7 @@ export function useInProgress(groupId: Ref<string>): ComputedRef<number | null> 
       if (shown.runs.value) count += tasks.items.value.filter(({ task }) => sessionRuntime(task.tags) === null && isActiveTesState(task.state) && task.state !== undefined && task.state !== 'UNKNOWN').length
     }
     if (shown.workflowRuns.value) {
-      if (!flows.value || !starts.loaded.value || starts.failed.value.length) return null
+      if (!flows.value || !starts.loaded.value || starts.failed.value.length || starts.truncated.value.length) return null
       const fired = new Set(starts.items.value.map((run) => run.firing_id))
       count += flows.value.filter((run) => isActiveRun(run.state) && !fired.has((run as WorkflowRun & { firing_id?: string }).firing_id ?? '')).length
       count += starts.items.value.filter((run) => !runEnded(run.state) && startGroup(run.state) !== 'unknown').length

@@ -112,6 +112,13 @@ describe('the Monitor of a group', () => {
     expect(content(cell(mounted.root, 'runs'))).not.toContain('in progress')
     // The tab's count is not known either, never the runs of the nodes that answered.
     expect(reportProgress).toHaveBeenLastCalledWith('g1', null)
+    // A list that holds more than was read gives the tab no number either.
+    emits.runs!('tally', runTally())
+    await flush()
+    expect(reportProgress).toHaveBeenLastCalledWith('g1', 2)
+    emits.runs!('tally', runTally({ partial: true }))
+    await flush()
+    expect(reportProgress).toHaveBeenLastCalledWith('g1', null)
     mounted.app.unmount()
   })
 

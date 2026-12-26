@@ -76,7 +76,7 @@ const flowCount = (state: string) => (flows.value?.rows ?? []).filter((row) => l
 const inProgress = computed<number | null | undefined>(() => {
   if (!groupId.value || !shown.runs.value) return null
   if (!runs.value) return undefined
-  return runs.value.missing.length ? null : runs.value.active
+  return runs.value.missing.length || runs.value.partial ? null : runs.value.active
 })
 watch([inProgress, groupId], ([value, group]) => (value === undefined ? clearProgress() : reportProgress(group, value)), { immediate: true })
 onUnmounted(clearProgress)
