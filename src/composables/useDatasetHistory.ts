@@ -26,7 +26,7 @@ const PAGE_SIZE = 50
 export function useDatasetHistory(documentId: Ref<string>, enabled: () => boolean, active: () => boolean) {
   const route = useRoute()
   const router = useRouter()
-  const { apiBaseUrl, authToken, sessionEpoch } = useAruna()
+  const { apiBaseUrl, authToken, sessionEpoch, datasetChanges } = useAruna()
   const { resolveUsers, cachedUser } = useUserDirectory()
   const client = () => ({ baseUrl: apiBaseUrl.value, token: authToken.value })
 
@@ -206,6 +206,18 @@ export function useDatasetHistory(documentId: Ref<string>, enabled: () => boolea
     },
     { immediate: true },
   )
+
+  // A write of this dataset, wherever it was made, adds a version. A closed tab reads it when it opens.
+  watch(datasetChanges, (ids, before) => {
+    if (!enabled() || !ids.slice(before.length).includes(documentId.value)) return
+    if (active()) return void refresh()
+    refsToken++
+    listToken++
+    branches.value = null
+    versions.value = null
+    refsProblem.value = null
+    void loadKept()
+  })
 
   watch(branch, () => {
     if (enabled() && active() && branches.value) void loadList()

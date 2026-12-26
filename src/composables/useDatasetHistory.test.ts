@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { DatasetBranch, DatasetVersion } from '@/lib/api'
 
 const sessionEpoch = ref(0)
+const datasetChanges = ref<string[]>([])
 const route = reactive({ query: {} as Record<string, string> })
 const listBranches = vi.fn()
 const listTags = vi.fn()
@@ -16,7 +17,7 @@ vi.mock('vue-router', () => ({
   useRouter: () => ({ replace: ({ query }: { query: Record<string, string> }) => (route.query = query) }),
 }))
 vi.mock('@/composables/useAruna', () => ({
-  useAruna: () => ({ apiBaseUrl: ref('https://api.test'), authToken: ref('bearer'), sessionEpoch }),
+  useAruna: () => ({ apiBaseUrl: ref('https://api.test'), authToken: ref('bearer'), sessionEpoch, datasetChanges }),
 }))
 vi.mock('@/composables/useUserDirectory', () => ({
   useUserDirectory: () => ({ resolveUsers, cachedUser: (id: string) => (id === 'u1' ? { user_id: 'u1', name: 'Ada Lovelace' } : null) }),
@@ -60,9 +61,9 @@ async function settle() {
   for (let round = 0; round < 5; round += 1) await nextTick()
 }
 
-function start(documentId = ref('d1')) {
+function start(documentId = ref('d1'), active = () => true) {
   const scope = effectScope()
-  const history = scope.run(() => useDatasetHistory(documentId, () => true, () => true))!
+  const history = scope.run(() => useDatasetHistory(documentId, () => true, active))!
   return { history, documentId }
 }
 
@@ -97,6 +98,31 @@ describe('useDatasetHistory', () => {
     late.resolve({ versions: [version('a')] })
     await settle()
     expect(history.versions.value?.map((entry) => entry.message)).toEqual(['b'])
+  })
+
+  it('reads the versions again after a write, also one made while the tab was closed', async () => {
+    const tab = ref(true)
+    listVersions.mockResolvedValueOnce({ versions: [version('a')], next_cursor: null })
+    const { history } = start(ref('written'), () => tab.value)
+    await settle()
+    listVersions.mockResolvedValueOnce({ versions: [version('b'), version('a')], next_cursor: null })
+    datasetChanges.value = [...datasetChanges.value, 'other', 'written']
+    await settle()
+    expect(history.versions.value).toHaveLength(2)
+
+    tab.value = false
+    await settle()
+    datasetChanges.value = [...datasetChanges.value, 'written']
+    await settle()
+    expect(listVersions).toHaveBeenCalledTimes(2)
+    listVersions.mockResolvedValueOnce({ versions: [version('c'), version('b'), version('a')], next_cursor: null })
+    tab.value = true
+    await settle()
+    expect(history.versions.value).toHaveLength(3)
+
+    datasetChanges.value = [...datasetChanges.value, 'other']
+    await settle()
+    expect(listVersions).toHaveBeenCalledTimes(3)
   })
 
   it('keeps versions while refreshing', async () => {
