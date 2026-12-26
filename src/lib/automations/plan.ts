@@ -146,11 +146,18 @@ export interface SpecContext {
   ownVersion: number
   hasOwn: boolean
   pathOf: PathOf
-  /** Scope entries the Studio does not edit, kept as stored. */
+  /** Scope entries stored before; they stay beside what the steps need. */
   kept?: Pick<AutomationSpec['scope'], 'metadata' | 'secrets'>
 }
 
 const unique = <T>(items: T[]) => items.filter((item, index) => items.findIndex((other) => sameJson(other, item)) === index)
+
+const folderOf = (path: string) => path.replace(/^\/+|\/+$/g, '')
+/** Whether a stored metadata folder holds a dataset step's folder, as the node checks it (dag.rs validate_scope). */
+function covers(stored: string, folder: string): boolean {
+  const root = folderOf(stored)
+  return !root || folder === root || folder.startsWith(`${root}/`)
+}
 
 /** The spec the node stores for this plan, with the scope its triggers and steps need. */
 export function specFrom(plan: Plan, context: SpecContext): SpecInput {
@@ -175,6 +182,9 @@ export function specFrom(plan: Plan, context: SpecContext): SpecInput {
   })
   const workflows = stages.flatMap((stage) => (stage.kind === 'run' && stage.workflow_id !== NEW_WORKFLOW && stage.version > 0 ? [{ workflow_id: stage.workflow_id, version: stage.version }] : []))
   const audiences = stages.flatMap((stage): Audience[] => (stage.kind === 'notify' ? [stage.audience] : []))
+  const metadata = context.kept?.metadata ?? []
+  const folders = stages.flatMap((stage) => (stage.kind === 'dataset' ? [folderOf(stage.metadata_path)] : []))
+  const secrets = stages.flatMap((stage) => (stage.kind === 'run' ? Object.keys(stage.secrets ?? {}) : []))
   return {
     triggers: plan.triggers,
     conditions: plan.conditions,
@@ -182,10 +192,10 @@ export function specFrom(plan: Plan, context: SpecContext): SpecInput {
     scope: {
       read: unique(read.filter((path): path is string => path !== null)),
       write: unique(write.filter((path): path is string => path !== null)),
-      metadata: context.kept?.metadata ?? [],
+      metadata: unique([...metadata, ...folders.filter((folder) => !metadata.some((stored) => covers(stored, folder)))]),
       workflows: unique(workflows),
       audiences: unique(audiences),
-      secrets: context.kept?.secrets ?? [],
+      secrets: unique([...(context.kept?.secrets ?? []), ...secrets]),
       allow_downgrade: stages.some((stage) => stage.kind === 'copy' && stage.allow_downgrade === true),
       allow_outside_input: plan.outside,
       limits: withLimitConditions(plan.limits, plan.starts),

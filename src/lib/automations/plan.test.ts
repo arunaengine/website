@@ -78,6 +78,20 @@ describe('the plan of a stored workflow', () => {
     })
   })
 
+  it('adds the folder of a new dataset step and the names of its secrets to the stored scope', () => {
+    const { plan } = planFrom(stored(), WORKFLOW)
+    plan.own.secrets = { TOKEN: { scope: 'group', name: 'api-token' } }
+    plan.stages.push(
+      { name: 'publish', kind: 'dataset', needs: [OWN], from_stage: OWN, metadata_path: '/plants/2026/', name_template: 'Results {date}' },
+      { name: 'publish-2', kind: 'dataset', needs: [OWN], from_stage: OWN, metadata_path: 'archive/old', name_template: 'Results {date}' },
+    )
+    const context = { ownWorkflow: WORKFLOW, ownVersion: 3, hasOwn: true, pathOf }
+    const spec = specFrom(plan, { ...context, kept: { metadata: ['archive'], secrets: ['OLD'] } })
+    expect(spec.scope!.metadata).toEqual(['archive', 'plants/2026'])
+    expect(spec.scope!.secrets).toEqual(['OLD', 'TOKEN'])
+    expect(specFrom(plan, context).scope).toMatchObject({ metadata: ['plants/2026', 'archive/old'], secrets: ['TOKEN'] })
+  })
+
   it('keeps a run step of another workflow as a step of its own', () => {
     const { plan, pinned } = planFrom(stored(), OTHER)
     expect(pinned).toBeNull()
