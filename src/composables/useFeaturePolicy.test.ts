@@ -115,6 +115,24 @@ describe('feature policy draft', () => {
     expect(effective.invalidateFeatures).toHaveBeenCalled()
   })
 
+  it('finds an unconfirmed change that the node stored in another order', async () => {
+    const setting = (groups: Record<string, boolean>): FeaturePolicy => ({ features: { applets: { mode: 'scoped', default: true, groups } } })
+    const policy = await loaded()
+    policy.setFeature('applets', { mode: 'scoped', default: true, groups: { G1: false, G2: true } })
+    vi.mocked(getFeaturePolicy).mockResolvedValueOnce(EMPTY)
+    vi.mocked(setFeaturePolicy).mockRejectedValueOnce(new ApiError(502, 'Bad gateway'))
+    await policy.save()
+    vi.mocked(getFeaturePolicy).mockResolvedValueOnce(setting({ G2: true, G1: false }))
+    await policy.reread()
+    expect([policy.outcome.value?.title, policy.draft.value]).toEqual(['Your change is stored.', null])
+
+    policy.setFeature('watches', { mode: 'forced_off' })
+    vi.mocked(getFeaturePolicy).mockResolvedValueOnce(setting({ G1: false, G2: true }))
+    vi.mocked(setFeaturePolicy).mockResolvedValueOnce(EMPTY)
+    await policy.save()
+    expect([policy.conflict.value, vi.mocked(setFeaturePolicy).mock.calls.length]).toEqual([null, 2])
+  })
+
   it('keeps the changes when the node refuses, and drops an answer of an ended session', async () => {
     const policy = await loaded()
     policy.setFeature('applets', { mode: 'scoped', default: true, groups: {} })

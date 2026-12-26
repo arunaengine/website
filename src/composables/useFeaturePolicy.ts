@@ -5,7 +5,7 @@ import { computed, ref, watch } from 'vue'
 import { ApiError, getFeaturePolicy, getPortalFeatures, listGroupStatistics, setFeaturePolicy, type FeatureKey, type FeaturePolicy, type FeatureSetting } from '@/lib/api'
 import { settingOf, switchOn } from '@/lib/featurePolicy'
 import { FEATURES } from '@/lib/features'
-import { errorMessage } from '@/lib/utils'
+import { errorMessage, stableJson } from '@/lib/utils'
 import { invalidateFeatures, loadFeatures } from './aruna/effectiveFeatures'
 import { refreshContext, sessionEpoch } from './aruna/state'
 import { policySaves } from './useFeatureNodes'
@@ -46,7 +46,8 @@ const conflict = ref<PolicyConflict | null>(null)
 let readCount = 0
 let installed = false
 
-const same = (left: unknown, right: unknown) => JSON.stringify(left ?? null) === JSON.stringify(right ?? null)
+// A node lists features and groups in any order, so the order is no change.
+const same = (left: unknown, right: unknown) => stableJson(left ?? null) === stableJson(right ?? null)
 const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T
 const keys = () => FEATURES.map((info) => info.node)
 const changedKeys = (from: FeaturePolicy | null, to: FeaturePolicy | null) => keys().filter((key) => !same(settingOf(from, key), settingOf(to, key)))
