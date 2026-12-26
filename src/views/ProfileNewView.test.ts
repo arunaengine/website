@@ -39,7 +39,7 @@ const activeGroupId = ref('')
 const profiles = ref<MetadataProfile[]>([])
 const profileItems = ref<Array<{ document_id: string; group_id: string }>>([])
 const bootstrapped = ref(true)
-const refreshProfiles = vi.fn(async () => undefined)
+const refreshProfiles = vi.fn(async (): Promise<void> => undefined)
 const saving = ref(false)
 const currentUser = ref<{ id: string } | null>({ id: 'user-1' })
 const createMetadata = vi.fn()
@@ -692,14 +692,44 @@ describe('ProfileNewView edit', () => {
   })
 
   it('refuses an edit seeded only from a summary when the complete profile fails to load', async () => {
-    loadProfileCrate.mockRejectedValue(new Error('The complete profile is unavailable'))
+    loadProfileCrate.mockRejectedValueOnce(new Error('The complete profile is unavailable'))
     route.query = { step: '3' }
     const mounted = await mountApp(ProfileNewView)
     await flush()
     expect(content(mounted.root)).toContain('The complete profile is unavailable')
-    await click(button(mounted.root, 'Save profile'))
-    expect(fetchRoCrateRaw).not.toHaveBeenCalled()
-    expect(replaceMetadataRoCrate).not.toHaveBeenCalled()
+    expect(() => button(mounted.root, 'Save profile')).toThrow()
+
+    await click(button(mounted.root, 'Try again'))
+    await flush()
+    expect(content(mounted.root)).not.toContain('The complete profile is unavailable')
+    expect(button(mounted.root, 'Save profile')).toBeDefined()
+    mounted.app.unmount()
+  })
+
+  it('shows no field before the stored profile is read, so nothing typed is overwritten', async () => {
+    const stored = deferred<object>()
+    loadProfileCrate.mockReturnValueOnce(stored.promise)
+    const mounted = await mountApp(ProfileNewView)
+    await flush()
+    expect(content(mounted.root)).toContain('Loading the profile')
+    expect(() => input(mounted.root, 'data-field', 'name')).toThrow()
+
+    stored.resolve({})
+    await flush()
+    await flush()
+    expect(input(mounted.root, 'data-field', 'name').value).toBe('Example profile')
+    mounted.app.unmount()
+  })
+
+  it('says when no profile has the asked name and reads the list again', async () => {
+    profiles.value = []
+    refreshProfiles.mockImplementationOnce(async () => { profiles.value = [storedProfile] })
+    const mounted = await mountApp(ProfileNewView)
+    expect(content(mounted.root)).toContain('Profile not found.')
+    await click(button(mounted.root, 'Try again'))
+    await flush()
+    await flush()
+    expect(input(mounted.root, 'data-field', 'name').value).toBe('Example profile')
     mounted.app.unmount()
   })
 

@@ -4,10 +4,12 @@ import WizardSteps from '@/components/onboarding/WizardSteps.vue'
 import AskAiButton from '@/components/assistant/AskAiButton.vue'
 import DiscardDraftConfirm from '@/components/ui/DiscardDraftConfirm.vue'
 import DocsLink from '@/components/ui/DocsLink.vue'
+import ErrorPanel from '@/components/ui/ErrorPanel.vue'
 import Button from '@/components/ui/Button.vue'
 import IconTile from '@/components/ui/IconTile.vue'
 import Notice from '@/components/ui/Notice.vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
+import SectionSkeleton from '@/components/ui/SectionSkeleton.vue'
 import Select from '@/components/ui/Select.vue'
 import Input from '@/components/ui/Input.vue'
 import Tabs from '@/components/ui/Tabs.vue'
@@ -48,6 +50,8 @@ const { nodeInfo,
   groups,
   profiles,
   profileItems,
+  bootstrapped,
+  refreshProfiles,
   createMetadata,
   replaceMetadataRoCrate,
   loadProfileCrate,
@@ -294,6 +298,15 @@ const currentStepCallout = computed(() => {
 // Seed once: a create page starts on the RO-Crate baseline, an edit page waits
 // for the stored crate so the builder opens on the profile's real rules.
 const seeded = ref(false)
+// The fields of a stored profile show only once it is read, so nothing typed before is overwritten.
+const reading = computed(() => isEditing.value && !seeded.value)
+const readError = ref('')
+const readFailure = computed(() => readError.value || (bootstrapped.value && !editProfile.value ? 'Profile not found.' : ''))
+const readAttempt = ref(0)
+function readAgain() {
+  if (editProfile.value) readAttempt.value++
+  else void refreshProfiles()
+}
 
 function resetDraft() {
   // A hosted draft is the host's to seed and to clear.
@@ -359,6 +372,7 @@ watch(
     seedGeneration += 1
     seeded.value = false
     opened.value = null
+    readError.value = ''
     if (id) resetDraft()
     else seedDraft(null)
   },
@@ -366,13 +380,14 @@ watch(
 )
 
 watch(
-  editProfile,
-  async (profile) => {
+  [editProfile, readAttempt],
+  async ([profile]) => {
     if (seeded.value || seedingGeneration === seedGeneration) return
     if (!profile) return
     const id = editId.value
     const generation = seedGeneration
     seedingGeneration = generation
+    readError.value = ''
     // A list summary can omit rules; an incomplete profile must never become a saved replacement.
     let parsed: Awaited<ReturnType<typeof loadProfileCrate>> | undefined
     let revision: typeof seedRevision
@@ -386,7 +401,7 @@ watch(
         managed = (await getMetadataDocument(profile.documentId)).public
       }
     } catch (error) {
-      if (generation === seedGeneration && editId.value === id) builder.submitError = errorMessage(error)
+      if (generation === seedGeneration && editId.value === id) readError.value = errorMessage(error)
       return
     } finally {
       if (seedingGeneration === generation) seedingGeneration = 0
@@ -508,9 +523,11 @@ async function submit() {
     </PageHeader>
 
     <div class="w-full page-x space-y-5 py-6">
-      <Notice v-if="readOnly" tone="info">You may only read profiles of {{ readOnlyGroup }}.</Notice>
+      <Notice v-if="readOnly && !reading" tone="info">You may only read profiles of {{ readOnlyGroup }}.</Notice>
       <!-- One card in every step: the steps on top, the form, the buttons at the bottom. -->
-      <section class="surface overflow-clip" aria-label="Profile">
+      <ErrorPanel v-if="reading && readFailure" :message="readFailure" @retry="readAgain" />
+      <SectionSkeleton v-else-if="reading" :lines="5" label="Loading the profile" />
+      <section v-else class="surface overflow-clip" aria-label="Profile">
       <div class="border-b border-border-subtle px-5 py-4"><WizardSteps :steps="steps" :current="step - 1" :missing="missingSteps" pickable @pick="(index: number) => goStep(index + 1)" /></div>
       <div v-if="step > 1 && missingFields.length" class="flex items-center gap-3 border-b border-border-subtle px-5 py-4" :data-tutorial="step === 3 ? 'profile-review' : undefined">
         <IconTile :icon="ClipboardList" size="sm" />
