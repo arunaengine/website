@@ -194,6 +194,21 @@ describe('changes of a set', () => {
     expect(transferBlock(copyless)).toBe('No other member holds a copy of a range yet, so no range can move.')
   })
 
+  it('keeps the new copies of a range that still fill and moves none of it meanwhile', () => {
+    const [first, second] = base().ranges
+    const bucket = fromStatus(base({ ranges: [{ ...first!, replicas: ['m2', 'm4'], filling: [{ member_id: 'm4', admitted: false }] }, second!] }))
+
+    expect(bucket.ranges[0].filling).toEqual([{ memberId: 'm4', admitted: false }])
+    expect(bucket.ranges[1]).not.toHaveProperty('filling')
+    const choice = transferChoice(bucket, bucket.ranges[0])
+    expect(choice.offered).toEqual([])
+    expect(choice.refused.map((item) => [item.member.memberId, item.reason])).toEqual(expect.arrayContaining([
+      ['m2', 'Waits until the new copy of this range is filled'],
+      ['m4', 'Its copy is still filling'],
+    ]))
+    expect(transferBlock(bucket)).toBe('A new copy of a range is still filling, so no range can move yet.')
+  })
+
   it('keeps the lineage of a split range', () => {
     expect(fromStatus(base()).ranges.map((range) => range.lineage)).toEqual(['r0', undefined])
   })

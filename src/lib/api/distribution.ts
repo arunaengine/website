@@ -99,6 +99,8 @@ export interface DistributedRangeResponse {
   degraded: boolean
   /** Unix milliseconds of the last contact with the unreachable coordinator. */
   unreachable_since_ms?: number | null
+  /** New copies of the range that are still filling; absent when there are none. */
+  filling?: { member_id: string; admitted: boolean }[]
 }
 
 export interface DistributedResponse {

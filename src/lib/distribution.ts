@@ -265,6 +265,8 @@ export interface DistributedRange {
   /** The coordinator is unreachable, so writes to the range are refused. */
   degraded?: boolean
   degradedSince?: string
+  /** Members whose new copy still fills; one that is not admitted waits for its node. */
+  filling?: { memberId: string; admitted: boolean }[]
 }
 
 export interface DistributedBucket {
@@ -430,6 +432,9 @@ export function transferChoice(bucket: DistributedBucket, range: DistributedRang
     if (!copy) refused.push({ member, reason: 'Keeps no copy of this range' })
     else if (member.state !== 'ready') refused.push({ member, reason: `Is ${member.state}, not ready` })
     else if (member.strategy !== 'copy') refused.push({ member, reason: 'Keeps no full copy' })
+    else if (range.filling?.some((fill) => fill.memberId === member.memberId)) refused.push({ member, reason: 'Its copy is still filling' })
+    // Aruna moves no range while any new copy of it fills.
+    else if (range.filling?.length) refused.push({ member, reason: 'Waits until the new copy of this range is filled' })
     else offered.push(member)
   }
   return { offered, refused }
@@ -438,6 +443,7 @@ export function transferChoice(bucket: DistributedBucket, range: DistributedRang
 /** Why no range can move now, or null. A move needs another member with a ready copy of the range. */
 export function transferBlock(bucket: DistributedBucket): string | null {
   if (bucket.ranges.some((range) => transferChoice(bucket, range).offered.length)) return null
+  if (bucket.ranges.some((range) => range.filling?.length)) return 'A new copy of a range is still filling, so no range can move yet.'
   return 'No other member holds a copy of a range yet, so no range can move.'
 }
 
@@ -497,6 +503,7 @@ export function fromStatus(status: DistributedResponse): DistributedBucket {
     ...(range.lineage ? { lineage: range.lineage } : {}),
     degraded: range.degraded,
     degradedSince: isoTime(range.unreachable_since_ms),
+    ...(range.filling?.length ? { filling: range.filling.map((fill) => ({ memberId: fill.member_id, admitted: fill.admitted })) } : {}),
   }))
   const members = status.members.map((member): DistributedMember => {
     const since = ranges

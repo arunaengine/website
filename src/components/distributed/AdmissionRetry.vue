@@ -10,7 +10,8 @@ import { apiErrorMessage, type AdmissionResponse } from '@/lib/api'
 import type { LiveState } from '@/lib/distribution'
 import { RefreshCw } from '@lucide/vue'
 
-const props = defineProps<{ live: LiveState }>()
+/** `copies`: every member is admitted, only new copies of ranges wait. */
+const props = defineProps<{ live: LiveState; copies?: boolean }>()
 const emit = defineEmits<{ (e: 'done'): void }>()
 
 const { retryDistributedAdmission } = useAruna()
@@ -36,6 +37,9 @@ async function retry() {
   <div class="space-y-3">
     <Notice v-if="live.pending" tone="warning" title="The bucket is pending">
       It starts serving when every coordinator and replica is admitted. Members that were created are kept.
+    </Notice>
+    <Notice v-else-if="copies" tone="warning" title="Some new copies are not admitted">
+      The bucket serves. A new copy does not fill until its node admits it.
     </Notice>
     <Notice v-else tone="warning" title="Some members are not admitted">
       The bucket serves. The members that are not admitted hold no data until they are.
