@@ -256,10 +256,17 @@ function readFacets(
   index: ShapeIndex,
   branch: boolean,
 ) {
-  const datatype = objectValue(store, shape, `${SH}datatype`)
-  if (datatype) facets.datatype ??= datatype
-  const classIri = objectValue(store, shape, `${SH}class`)
-  if (classIri) facets.classIri ??= classIri
+  // One field holds one restriction of each sort: the first, and a note for another one.
+  const take = <K extends keyof Facets>(key: K, value: Facets[K] | undefined) => {
+    if (value === undefined) return
+    if (facets[key] === undefined) facets[key] = value
+    else if (JSON.stringify(facets[key]) !== JSON.stringify(value)) {
+      notes.add('partial', 'Several shapes restrict this field in different ways; the field follows the first one and the others only apply while the file stays attached.', scope)
+    }
+  }
+
+  take('datatype', objectValue(store, shape, `${SH}datatype`))
+  take('classIri', objectValue(store, shape, `${SH}class`))
   for (const quad of store.getQuads(shape, `${SH}node`, null, null)) {
     // A referenced shape that only constrains a literal IS the value: its facets
     // belong to this rule and the chain ends there (a value shape never names a
@@ -283,14 +290,14 @@ function readFacets(
     if (!items) notes.add('partial', 'A list of allowed values is malformed and was skipped.', scope)
     else if (items.some((item) => item.termType !== 'Literal')) {
       notes.add('partial', 'A list of allowed values contains references rather than plain values; the builder only offers plain values.', scope)
-    } else facets.inOptions ??= items.map((item) => item.value)
+    } else take('inOptions', items.map((item) => item.value))
   }
 
   for (const quad of store.getQuads(shape, `${SH}pattern`, null, null)) facets.patterns.push(quad.object.value)
-  facets.minLength ??= intValue(objectValue(store, shape, `${SH}minLength`))
-  facets.maxLength ??= intValue(objectValue(store, shape, `${SH}maxLength`))
-  facets.minValue ??= floatValue(objectValue(store, shape, `${SH}minInclusive`))
-  facets.maxValue ??= floatValue(objectValue(store, shape, `${SH}maxInclusive`))
+  take('minLength', intValue(objectValue(store, shape, `${SH}minLength`)))
+  take('maxLength', intValue(objectValue(store, shape, `${SH}maxLength`)))
+  take('minValue', floatValue(objectValue(store, shape, `${SH}minInclusive`)))
+  take('maxValue', floatValue(objectValue(store, shape, `${SH}maxInclusive`)))
 
   // sh:not excludes values; there is no "everything except" input.
   if (!branch && store.getQuads(shape, `${SH}not`, null, null).length) {

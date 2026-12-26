@@ -199,10 +199,14 @@ describe('an externally authored profile crate', () => {
     const saved = updateProfileCrate(crateOf([...own['@graph'] as unknown[], extra]), buildProfileCrate({ ...basics, customShapesText: extra.text }))
     expect(parseProfileCrate(saved).customShapesText).toBe(extra.text)
 
-    // Two files can bind one field, which a single control cannot hold, so both stay attached in a saved copy.
-    const copy = parseProfileCrate(buildProfileCrate({ ...basics, customShapesText: parsed.customShapesText }))
-    expect(copy.customShapesText).toContain('<https://example.org/name>')
-    expect(copy.customShapesText).toContain('<https://example.org/license>')
+    // Fields that became controls keep no second copy, which would hold a changed one to its old rule.
+    expect(parsed.customShapesText).toBeUndefined()
+    // Two files can restrict one field in different ways, which a single control cannot hold, so both stay attached.
+    const colours = (name: string, list: string) => shape(name).replaceAll(`schema:${name}`, 'schema:color').replace('sh:minCount 1', `sh:in ( ${list} )`)
+    const graph = authored['@graph'].map((entry) => ('text' in entry ? { ...entry, text: entry['@id'] === 'first.ttl' ? colours('warm', '"red" "green"') : colours('cold', '"green" "blue"') } : entry))
+    const both = await parseProfileCrateForControls({ ...authored, '@graph': graph })
+    expect(both.customShapesText).toContain('<https://example.org/warm>')
+    expect(both.customShapesText).toContain('<https://example.org/cold>')
   })
 
   it('names the file it cannot reach', async () => {
