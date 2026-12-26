@@ -132,7 +132,7 @@ async function ingest(json: unknown, baseUrl?: string) {
       customShapesText: retainedShapes(parsed, lifted?.notes),
       liftNotes: lifted?.notes,
     }
-    if (!result.entityRules.length) {
+    if (lifted || !result.entityRules.length) {
       const missing = missingShapesArtifacts(resolved)
       if (missing.length) {
         throw new Error(`That profile RO-Crate keeps its rules in ${missing.join(', ')}, which is not part of the file you opened. Import the RO-Crate by URL so the file can be read alongside it, or upload the shapes file on its own.`)

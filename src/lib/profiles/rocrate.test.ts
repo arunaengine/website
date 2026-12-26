@@ -198,6 +198,11 @@ describe('an externally authored profile crate', () => {
     }
     const saved = updateProfileCrate(crateOf([...own['@graph'] as unknown[], extra]), buildProfileCrate({ ...basics, customShapesText: extra.text }))
     expect(parseProfileCrate(saved).customShapesText).toBe(extra.text)
+
+    // Two files can bind one field, which a single control cannot hold, so both stay attached in a saved copy.
+    const copy = parseProfileCrate(buildProfileCrate({ ...basics, customShapesText: parsed.customShapesText }))
+    expect(copy.customShapesText).toContain('<https://example.org/name>')
+    expect(copy.customShapesText).toContain('<https://example.org/license>')
   })
 
   it('names the file it cannot reach', async () => {

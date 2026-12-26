@@ -347,7 +347,7 @@ export function parseProfileCrate(rocrate: unknown): ParsedProfileCrate {
   // Keep that source attached when the crate is imported and saved again, so
   // constraints that cannot become controls remain available to validation.
   const liftableShapesText = shapesText ?? (!entityRules.length ? customShapesText : undefined)
-  const retainedShapesText = customShapesText !== liftableShapesText ? customShapesText : undefined
+  const retainedShapesText = shapesText || entityRules.length ? customShapesText : undefined
   const artifactUrl = publishedArtifactUrl(entries)
   return {
     ...(liftableShapesText ? { shapesText: liftableShapesText } : {}),
@@ -383,7 +383,7 @@ export async function parseProfileCrateForControls(rocrate: unknown): Promise<Pa
 
   const { liftShapes } = await import('../shacl/lift')
   const lifted = liftShapes(parsed.shapesText ?? shapeTexts[0])
-  const liftNotes = shapeTexts.length === 1 ? lifted.notes : liftShapes(shapeTexts.join('\n\n')).notes
+  const liftNotes = shapeTexts.length === 1 ? lifted.notes : liftShapes(joinShapes(shapeTexts) ?? '').notes
   if (parsed.entityRules.length) return { ...parsed, liftNotes }
 
   const entityRules = lifted.entities
@@ -565,6 +565,10 @@ export function extractShapesTexts(rocrate: unknown, modeRules = false): { shape
     if (generated === undefined && text.startsWith(GENERATED_SHAPES)) generated = split.shapesText
     else authored.push(split.shapesText)
     attached.push(split.customShapesText)
+  }
+  // Shapes of several files can bind the same field, which one control cannot hold, so they stay attached too.
+  if (generated === undefined && !modeRules && authored.length > 1) {
+    return { shapesText: joinShapes(authored), customShapesText: joinShapes([...attached, ...authored]) }
   }
   return generated !== undefined || modeRules
     ? { shapesText: generated, customShapesText: joinShapes([...attached, ...authored]) }

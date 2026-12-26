@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url'
 import * as VueRuntime from 'vue'
 import { defineComponent, h, ref } from 'vue'
 import { expect, it, vi } from 'vitest'
-import { button, click, compileClientComponent, element, flush, moduleDefault, mountApp, typeValue } from '@/test/clientRender'
+import { button, click, compileClientComponent, content, element, flush, moduleDefault, mountApp, typeValue } from '@/test/clientRender'
 import * as ProfileMode from '@/lib/profiles/mode'
 import * as Rocrate from '@/lib/profiles/rocrate'
 import * as ShaclLift from '@/lib/shacl/lift'
@@ -80,5 +80,39 @@ it('keeps the source SHACL attached when importing a SHACL-only profile crate wi
   expect(result.liftNotes?.length).toBeGreaterThan(0)
   expect(result.customShapesText).toBe(shapesText)
   expect(mounted.errors).toEqual([])
+  mounted.app.unmount()
+})
+
+it('imports nothing when one of several rule files cannot be read', async () => {
+  const crateUrl = 'https://example.org/crates/two/ro-crate-metadata.json'
+  const rules = (id: string) => [
+    { '@id': `#rules-of-${id.split('.')[0]}`, '@type': 'ResourceDescriptor', hasRole: { '@id': 'http://www.w3.org/ns/dx/prof/role/validation' }, hasArtifact: { '@id': id } },
+    { '@id': id, '@type': 'File', encodingFormat: 'text/turtle' },
+  ]
+  fetchArtifactText.mockImplementation(async (target: string) => {
+    if (target === crateUrl) {
+      return JSON.stringify({ '@context': 'https://w3id.org/ro/crate/1.2/context', '@graph': [
+        { '@id': 'ro-crate-metadata.json', '@type': 'CreativeWork', about: { '@id': './' } },
+        { '@id': './', '@type': ['Dataset', 'Profile'], name: 'Two rule files' },
+        ...rules('first.ttl'),
+        ...rules('second.ttl'),
+      ] })
+    }
+    if (target.endsWith('/first.ttl')) {
+      return `@prefix sh: <http://www.w3.org/ns/shacl#> .
+        @prefix schema: <http://schema.org/> .
+        <https://example.org/first> a sh:NodeShape ; sh:targetClass schema:Dataset ; sh:property [ sh:path schema:name ; sh:minCount 1 ] .`
+    }
+    throw new Error(`not found: ${target}`)
+  })
+  const applyImport = vi.fn()
+  const mounted = await mountApp(ImportProfileSection, { props: { builder: { hasEdits: false, applyImport } } })
+
+  await typeValue(element(mounted.root, (node) => node.tag === 'input' && node.props.type !== 'file'), crateUrl)
+  await click(button(mounted.root, 'Fetch'))
+  await flush()
+
+  expect(content(mounted.root)).toContain('keeps its rules in second.ttl')
+  expect(applyImport).not.toHaveBeenCalled()
   mounted.app.unmount()
 })
