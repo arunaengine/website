@@ -261,6 +261,42 @@ describe('runs on other nodes', () => {
     realmNodes.value = []
     mounted.app.unmount()
   })
+
+  it('keeps a failed node apart from another node with the same display name after Load more', async () => {
+    desktopMode.value = false
+    realmNodes.value = [
+      { name: 'node-1', nodeId: 'n1', isLocal: true, apiBase: 'https://n1.test/api/v1' },
+      { name: 'Compute', nodeId: 'n2', isLocal: false, apiBase: 'https://n2.test/api/v1' },
+      { name: 'Compute', nodeId: 'n3', isLocal: false, apiBase: 'https://n3.test/api/v1' },
+    ]
+    const page1 = { id: 'J3', name: 'far-1', state: 'COMPLETE', creation_time: created, tags: { [Tes.TES_JOB_ID_TAG]: 'J3' } }
+    const page2 = { id: 'J4', name: 'far-2', state: 'COMPLETE', creation_time: created, tags: { [Tes.TES_JOB_ID_TAG]: 'J4' } }
+    listTasks.mockReset().mockImplementation(async (params: { page_token?: string }, baseUrl?: string) => {
+      if (baseUrl === 'https://n3.test/api/v1') throw new Error('down')
+      if (baseUrl === 'https://n2.test/api/v1') return params.page_token ? { tasks: [page2] } : { tasks: [page1], next_page_token: 'more' }
+      return { tasks: [localRun] }
+    })
+    listWorkflowRuns.mockReset().mockImplementation(async (params: { cursor?: string }, client?: { baseUrl?: string }) => {
+      if (client?.baseUrl === 'https://n3.test/api/v1') throw new Error('down')
+      if (client?.baseUrl === 'https://n2.test/api/v1') return params.cursor ? { items: [] } : { items: [], next_cursor: 'c2' }
+      return { items: [] }
+    })
+    const mounted = await mountApp(TasksPanel)
+    try {
+      for (let round = 0; round < 4; round++) await flush()
+      expect(content(mounted.root)).toContain('Runs on Compute could not be read.')
+      expect(content(mounted.root)).toContain('Workflow runs on Compute could not be read.')
+
+      await click(element(mounted.root, (node) => typeof node.props.onClick === 'function' && content(node).trim() === 'Load more'))
+      for (let round = 0; round < 4; round++) await flush()
+      expect(content(mounted.root)).toContain('Runs on Compute could not be read.')
+      expect(content(mounted.root)).toContain('Workflow runs on Compute could not be read.')
+      expect(nodes(mounted.root).some((node) => node.props['data-info'] === 'Counts the loaded runs only.')).toBe(true)
+    } finally {
+      realmNodes.value = []
+      mounted.app.unmount()
+    }
+  })
 })
 
 describe('servers that are known later', () => {

@@ -254,8 +254,9 @@ const WORKFLOW_GROUP_STATES: Record<StateFilterGroup, string[]> = {
 const startPart = (run: HeldStart): StateFilterGroup => (runRejected(run) ? 'rejected' : startGroup(run.state))
 // A start that waits or needs attention has not ended, so it is in progress too, as the Monitor counts it.
 const startIn = (run: HeldStart, group: StateFilterGroup) => startPart(run) === group || (group === 'active' && ['waiting', 'attention'].includes(startPart(run)))
+interface FailedNode { id: string | null; name: string }
 const workflowRuns = ref<Array<WorkflowRun & { holder: string | null }>>([])
-const workflowFailed = ref<string[]>([])
+const workflowFailed = ref<FailedNode[]>([])
 const workflowTruncated = ref<string[]>([])
 const placedWorkflowRuns = computed(() => workflowRuns.value.filter((run) => (place.value === 'all' || Boolean(run.local_only) === (place.value === 'local'))
   && !startIds.value.has((run as WorkflowRun & { firing_id?: string }).firing_id ?? '')))
@@ -361,10 +362,13 @@ const visibleWorkflowRuns = computed(() => {
 
 // Each node's own cursor of workflow runs; only a served cursor says that node holds more.
 const flowCursors = new Map<string | null, string>()
-async function fetchWorkflowRuns(more = false): Promise<{ runs: Array<WorkflowRun & { holder: string | null }>; failed: string[]; truncated: string[] } | null> {
+async function fetchWorkflowRuns(more = false): Promise<{ runs: Array<WorkflowRun & { holder: string | null }>; failed: FailedNode[]; truncated: string[] } | null> {
   if (!listsWorkflows.value) return null
   const others = desktop ? [] : realmNodes.value.filter((node) => !node.isLocal && node.apiBase)
-  const asked = [{ nodeId: null as string | null, name: null as string | null }, ...others.map((node) => ({ nodeId: node.nodeId, name: node.name ?? node.nodeId }))]
+  const asked = [
+    { id: null as string | null, nodeId: null as string | null, name: null as string | null },
+    ...others.map((node) => ({ id: node.nodeId ?? node.apiBase ?? node.name, nodeId: node.nodeId, name: node.name ?? node.nodeId })),
+  ]
   if (!more) flowCursors.clear()
   const answers = await Promise.all(asked.map(async (entry) => {
     const cursor = more ? flowCursors.get(entry.nodeId) : undefined
@@ -380,9 +384,13 @@ async function fetchWorkflowRuns(more = false): Promise<{ runs: Array<WorkflowRu
   }))
   const seen = new Set<string>()
   // A node that failed on the first page is not asked for the next one, so it still counts as failed.
-  const failed = answers.filter((answer) => !answer.runs || (answer.asked === false && workflowFailed.value.includes(answer.entry.name ?? 'this node'))).map((answer) => answer.entry.name ?? 'this node')
+  const priorFailed = new Set(workflowFailed.value.map((node) => node.id))
+  const failed = answers
+    .filter((answer) => !answer.runs || (answer.asked === false && priorFailed.has(answer.entry.id)))
+    .map((answer) => ({ id: answer.entry.id, name: answer.entry.name ?? 'this node' }))
+  const failedIds = new Set(failed.map((node) => node.id))
   // The connected node lists copies too; a copy opens there when the run's own node did not answer.
-  const answered = (id: string | null | undefined) => asked.some((entry) => (entry.nodeId ?? localNodeId.value) === id && !failed.includes(entry.name ?? 'this node'))
+  const answered = (id: string | null | undefined) => asked.some((entry) => (entry.nodeId ?? localNodeId.value) === id && !failedIds.has(entry.id))
   return {
     runs: answers.flatMap((answer) => (answer.runs ?? []).map((run) => (answer.entry.nodeId || answered(run.node_id) ? run : { ...run, holder: null }))).filter((run) => !seen.has(run.run_id) && Boolean(seen.add(run.run_id))),
     failed,
@@ -469,7 +477,7 @@ const lastPollError = ref<string | null>(null)
 // Each node lists only the runs it owns, so the first page also reads the other nodes.
 // Only places of the realm are asked; a device is its owner's computer.
 const { targets: realmNodes, localNodeId, displayName } = useRealmNodes()
-const otherNodes = ref<{ failed: string[]; truncated: string[] }>({ failed: [], truncated: [] })
+const otherNodes = ref<{ failed: FailedNode[]; truncated: string[] }>({ failed: [], truncated: [] })
 // Each other node's own page token, by its API address; Load more reads on from it.
 const tesTokens = new Map<string, string>()
 function otherNodeTasks(more = false) {
@@ -622,7 +630,7 @@ const tally = computed<RunTally | null>(() => {
     waiting: count('waiting'),
     attention: count('attention'),
     other: [...other].map(([label, value]) => ({ label, count: value })),
-    missing: [...new Set([...otherNodes.value.failed, ...workflowFailed.value, ...starts.failed.value.map((node) => node.name)])],
+    missing: [...new Set([...otherNodes.value.failed.map((node) => node.name), ...workflowFailed.value.map((node) => node.name), ...starts.failed.value.map((node) => node.name)])],
     partial: Boolean(otherNodes.value.truncated.length || workflowTruncated.value.length || starts.truncated.value.length || moreListed.value),
   }
 })
@@ -695,9 +703,13 @@ async function fetchList({ more = false, silent = false } = {}) {
         else tesTokens.delete(entry.node.apiBase!)
       }
       const nodes = desktop ? [] : realmNodes.value.filter((node) => !node.isLocal && node.apiBase)
-      const asked = others.map((entry) => entry.node.name ?? entry.node.nodeId)
+      const keyOf = (node: { nodeId?: string; apiBase?: string | null; name?: string }) => node.nodeId ?? node.apiBase ?? node.name ?? ''
+      const asked = new Set(others.map((entry) => keyOf(entry.node)))
       otherNodes.value = {
-        failed: [...(more ? otherNodes.value.failed.filter((name) => !asked.includes(name)) : []), ...others.filter((entry) => !entry.page).map((entry) => entry.node.name ?? entry.node.nodeId)],
+        failed: [
+          ...(more ? otherNodes.value.failed.filter((entry) => !asked.has(entry.id ?? '')) : []),
+          ...others.filter((entry) => !entry.page).map((entry) => ({ id: keyOf(entry.node), name: entry.node.name ?? entry.node.nodeId })),
+        ],
         truncated: nodes.filter((node) => tesTokens.has(node.apiBase!)).map((node) => node.name ?? node.nodeId),
       }
       const before = more ? tasks.value : []
@@ -869,11 +881,11 @@ onUnmounted(() => {
 
     <!-- Outside the list, so an empty list still shows what other nodes did not answer. -->
     <Notice v-if="otherNodes.failed.length" tone="error" class="flex items-center gap-2">
-      <span class="flex-1">Runs on {{ otherNodes.failed.join(', ') }} could not be read.</span>
+      <span class="flex-1">Runs on {{ otherNodes.failed.map((node) => node.name).join(', ') }} could not be read.</span>
       <Button variant="outline" size="sm" :disabled="spinning" @click="onReload">Retry</Button>
     </Notice>
     <Notice v-if="workflowFailed.length" tone="error" class="flex items-center gap-2">
-      <span class="flex-1">Workflow runs on {{ workflowFailed.join(', ') }} could not be read.</span>
+      <span class="flex-1">Workflow runs on {{ workflowFailed.map((node) => node.name).join(', ') }} could not be read.</span>
       <Button variant="outline" size="sm" :disabled="spinning" @click="onReload">Retry</Button>
     </Notice>
     <Notice v-if="starts.failed.value.length" tone="error" class="flex items-center gap-2">
