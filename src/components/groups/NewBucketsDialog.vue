@@ -44,6 +44,12 @@ const mode = ref<'own' | 'shared'>('shared')
 const template = ref('')
 const shared = ref('')
 const limits = ref(draftOf(null))
+// The limits the form was filled with; other ones were typed.
+let filledLimits = ''
+function fillLimits(kept: BucketLimits | null) {
+  limits.value = draftOf(kept)
+  filledLimits = JSON.stringify(limits.value)
+}
 const saving = ref(false)
 const submitError = ref<string | null>(null)
 let initial = ''
@@ -81,7 +87,7 @@ watch(
     const chosen = backend.value
     mode.value = routing?.bucket_template ? 'own' : 'shared'
     template.value = routing?.bucket_template ?? suggestBucket(props.groupName).replace(/-default$/, '-{bucket}')
-    limits.value = draftOf(routing?.bucket_limits)
+    fillLimits(routing?.bucket_limits ?? null)
     shared.value = routing?.bucket ?? (chosen ? defaultBucket(chosen) : null) ?? suggestBucket(props.groupName)
     submitError.value = null
     initial = draft.value
@@ -97,10 +103,10 @@ function keptLimits(id: string): BucketLimits | null {
 }
 
 // Another storage starts from its own shared bucket, and shows the limits it keeps unless others were typed.
-watch(store, (id, before) => {
+watch(store, (id) => {
   if (!props.open) return
   const kept = keptLimits(id)
-  if (kept && JSON.stringify(limits.value) === JSON.stringify(draftOf(keptLimits(before)))) limits.value = draftOf(kept)
+  if (kept && JSON.stringify(limits.value) === filledLimits) fillLimits(kept)
   if (id === props.routing?.default_target?.backend_id) return
   shared.value = (backend.value ? defaultBucket(backend.value) : null) ?? suggestBucket(props.groupName)
 })

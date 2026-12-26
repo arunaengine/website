@@ -165,6 +165,17 @@ describe('NewBucketsDialog', () => {
     expect(putGroupRouting).toHaveBeenLastCalledWith('g1', { backend_id: 's1' }, undefined, 'aruna-{bucket}', undefined, undefined)
   })
 
+  it('shows the limits of the last storage when one without limits was chosen in between', async () => {
+    const limited = (id: string, files: string) => ({ ...SPIRE, backend_id: id, name: id, public_config: { ...SPIRE.public_config, bucket_max_objects: files } })
+    const { root } = await mount({ bucket_template: 'aruna-{bucket}' }, [limited('s1', '100'), { ...SPIRE, backend_id: 's2', name: 's2' }, limited('s3', '50')])
+    for (const id of ['s1', 's2', 's3']) await typeValue(field(root, 'Storage'), id)
+    expect(field(root, 'Files').props.value).toBe('50')
+
+    await typeValue(field(root, 'Files'), '70')
+    await typeValue(field(root, 'Storage'), 's1')
+    expect(field(root, 'Files').props.value).toBe('70')
+  })
+
   it('sends new buckets back to Aruna storage', async () => {
     const { root } = await mount({ default_target: { backend_id: 's1' } })
     await typeValue(field(root, 'Storage'), 'aruna')
