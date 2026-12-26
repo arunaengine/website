@@ -430,8 +430,8 @@ export function useWorkflowRun(options: WorkflowRunOptions) {
 
   /** Resumes or repeats the run; the answer is a new run of the same lineage. */
   function again(action: 'resume' | 'repeat'): Promise<WorkflowRun | null> {
-    return act(action, (api, runId) => controlWorkflowRun(runId, action, api), (status) =>
-      status === 409 ? 'The run still works, so it cannot start again yet.' : null)
+    return act(action, (api, runId) => controlWorkflowRun(runId, action, api), (status, message) =>
+      status === 409 && message.includes('the run is still') ? 'The run still works, so it cannot start again yet.' : null)
   }
 
   /** Deletes a finished run; a run that still works is refused with 409 and stays. */

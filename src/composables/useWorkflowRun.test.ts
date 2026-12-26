@@ -434,6 +434,20 @@ describe('cancelling a copy of a run', () => {
   })
 })
 
+describe('resuming a run', () => {
+  it('says that the run still works only when that is the reason', async () => {
+    vi.mocked(Api.controlWorkflowRun).mockReset().mockRejectedValueOnce(new ApiError(409, 'the run is still running'))
+      .mockRejectedValueOnce(new ApiError(409, 'the output is a table bucket'))
+    const { run, scope } = mount()
+    await settle()
+    await run.again('resume')
+    expect(run.actionError.value).toBe('The run still works, so it cannot start again yet.')
+    await run.again('resume')
+    expect(run.actionError.value).toBe('the output is a table bucket')
+    scope.stop()
+  })
+})
+
 describe('the words for a run page error', () => {
   it('says that the node did not answer instead of the browser error', () => {
     expect(runError(new TypeError('Failed to fetch'))).toBe('The node that holds this run did not answer.')
