@@ -2,7 +2,7 @@ import * as VueRuntime from 'vue'
 import { defineComponent, h, ref } from 'vue'
 import { describe, expect, it, vi } from 'vitest'
 import { click, compileClientComponent, content, element, flush, moduleDefault, mountApp, typeValue } from '@/test/clientRender'
-import { exactBuckets } from '@/composables/useBucketCount'
+import { exactBuckets, lookupBuckets } from '@/composables/useBucketCount'
 import * as Workspaces from '@/lib/workspaces'
 
 const Empty = defineComponent(() => () => null)
@@ -43,7 +43,7 @@ const TransferTarget = compileClientComponent(new URL('./TransferTarget.vue', im
   '@/composables/useAruna': {
     useAruna: () => ({ groups: ref([{ id: 'g1', name: 'Lab' }]), searchBuckets, sessionEpoch: ref(0) }),
   },
-  '@/composables/useBucketCount': { exactBuckets },
+  '@/composables/useBucketCount': { exactBuckets, lookupBuckets },
   '@/composables/useGroupSelection': { activeGroupId },
   '@/composables/useBucketShortcuts': { useBucketShortcuts: () => ({ recent: ref([]), pinned: ref([]) }) },
   '@/composables/useRealmNodes': {
@@ -128,6 +128,29 @@ describe('TransferTarget', () => {
     await submit()
     await flush()
     expect([target.bucket.value, target.nodeId.value]).toEqual(['demo', 'node-2'])
+    app.unmount()
+  })
+
+  it('refuses a typed name that the group does not hold and says when a node was silent', async () => {
+    const { mounted, target } = mountTarget()
+    const { root, app } = await mounted
+    await flush()
+    const typed = element(root, (node) => node.tag === 'input' && node.props['aria-label'] === 'Type a bucket name')
+    const submit = () => click(element(root, (node) => node.tag === 'button' && content(node).includes('Use name')))
+
+    await typeValue(typed, 'archive')
+    await submit()
+    await flush()
+    expect(target.bucket.value).toBe('')
+    expect(content(root)).toContain('The group has no bucket archive to import into.')
+    expect(content(root)).not.toContain('did not answer')
+
+    // Another group's bucket of that name is no target either.
+    searchBuckets.mockResolvedValueOnce({ hits: [{ bucket: 'archive', node_id: 'node-1', group_id: 'g2' }], nodes_failed: 1, next_cursor: null })
+    await submit()
+    await flush()
+    expect(target.bucket.value).toBe('')
+    expect(content(root)).toContain('Some nodes did not answer, so it may be there.')
     app.unmount()
   })
 })

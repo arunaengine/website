@@ -8,7 +8,7 @@ import NodeLabel from '@/components/ui/NodeLabel.vue'
 import BucketChooser from '@/components/compute/workflows/BucketChooser.vue'
 import ObjectBrowserPanel from '@/components/data/ObjectBrowserPanel.vue'
 import { useAruna } from '@/composables/useAruna'
-import { exactBuckets } from '@/composables/useBucketCount'
+import { exactBuckets, lookupBuckets } from '@/composables/useBucketCount'
 import { useBucketShortcuts } from '@/composables/useBucketShortcuts'
 import { activeGroupId } from '@/composables/useGroupSelection'
 import { useRealmNodes } from '@/composables/useRealmNodes'
@@ -46,7 +46,7 @@ function choose(next: { bucket: string; nodeId: string | null }) {
 }
 
 // A typed name takes the node that holds it, the connected node first. A name on several other
-// nodes must be chosen in the list; a name no node holds is new and goes to the connected node.
+// nodes must be chosen in the list. An import makes no bucket, and other groups may hold the name.
 async function useTyped() {
   const name = typed.value.trim()
   const group = groupId.value
@@ -55,11 +55,12 @@ async function useTyped() {
   resolving.value = true
   typedError.value = null
   try {
-    const hits = await exactBuckets(searchBuckets, name, { groupId: group, keep: (hit) => !isHiddenBucket(hit.bucket) && isTarget(hit.node_id) })
+    const { hits, complete } = await lookupBuckets(searchBuckets, name, { groupId: group, keep: (hit) => !isHiddenBucket(hit.bucket) && isTarget(hit.node_id) })
     if (run !== typedRun || group !== groupId.value) return
     const nodes = [...new Set(hits.map((hit) => hit.node_id))]
-    if (nodes.length > 1 && !nodes.some(isLocalNode)) typedError.value = `${name} is on several nodes. Choose one in the list.`
-    else choose({ bucket: name, nodeId: nodes.length ? place(nodes.find(isLocalNode) ?? nodes[0]!) : null })
+    if (!nodes.length) typedError.value = `The group has no bucket ${name} to import into.${complete ? '' : ' Some nodes did not answer, so it may be there. Try again later.'}`
+    else if (nodes.length > 1 && !nodes.some(isLocalNode)) typedError.value = `${name} is on several nodes. Choose one in the list.`
+    else choose({ bucket: name, nodeId: place(nodes.find(isLocalNode) ?? nodes[0]!) })
   } catch (err) {
     if (run === typedRun) typedError.value = errorMessage(err)
   } finally {
@@ -164,7 +165,7 @@ watch(
     <div v-else-if="groupId" class="mt-1 space-y-2">
       <BucketChooser :group-id="groupId" @choose="(found) => choose({ bucket: found.bucket, nodeId: place(found.nodeId) })" />
       <div class="flex items-center gap-2">
-        <Input :id="`${uid}-bucket`" v-model="typed" placeholder="new-bucket" aria-label="Type a bucket name" class="h-8 flex-1 font-mono text-xs" @keydown.enter.prevent="useTyped" />
+        <Input :id="`${uid}-bucket`" v-model="typed" placeholder="bucket-name" aria-label="Type a bucket name" class="h-8 flex-1 font-mono text-xs" @keydown.enter.prevent="useTyped" />
         <Button variant="outline" size="sm" :disabled="!typed.trim() || resolving" @click="useTyped">Use name</Button>
       </div>
       <p v-if="typedError" class="text-xs text-destructive">{{ typedError }}</p>
