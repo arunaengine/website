@@ -155,4 +155,32 @@ describe('bucket routing rules', () => {
     expect(putBucketRouting).toHaveBeenCalledWith('reef-survey', [], 'node-far')
     expect(() => button(root, 'Save rules')).toThrow()
   })
+
+  it('keeps the unsaved rules of each node and never offers them for another one', async () => {
+    const rule = (prefix: string): StorageRoutingRule => ({ key_prefix: prefix, exact: false, target: { class: 'archive' } })
+    getNodeInfo.mockReset().mockResolvedValue(withClasses(['archive']))
+    listGroupBackends.mockResolvedValue({ backends: [] })
+    let answer: () => void = () => {}
+    getBucketRouting.mockReset().mockImplementation((_bucket: string, node: string) =>
+      node === 'node-b' ? new Promise((resolve) => (answer = () => resolve({ rules: [rule('b/')], warnings: [] }))) : Promise.resolve({ rules: [rule('a/')], warnings: [] }))
+    const node = ref('node-a')
+    const { root } = await mountApp(defineComponent({ setup: () => () => h(section, { open: true, bucket: 'reef-survey', groupId: 'g-1', nodeId: node.value }) }))
+    await flush()
+    const folder = () => element(root, (entry) => entry.props['aria-label'] === 'Folder of rule 1')
+    ;(folder().props['onUpdate:modelValue'] as (value: string) => void)('edited/')
+    await flush()
+
+    node.value = 'node-b'
+    await flush()
+    expect(() => button(root, 'Save rules')).toThrow()
+    answer()
+    await flush()
+    expect(folder().props['model-value']).toBe('b/')
+    expect(button(root, 'Save rules').props.disabled).toBe(true)
+
+    node.value = 'node-a'
+    await flush()
+    expect(folder().props['model-value']).toBe('edited/')
+    expect(button(root, 'Save rules').props.disabled).toBe(false)
+  })
 })

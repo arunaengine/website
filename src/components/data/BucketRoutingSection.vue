@@ -67,6 +67,17 @@ const noTarget = computed(
     && classes.value.length === 0,
 )
 
+// The bucket and node whose rules are shown, and the unsaved rules of each one left while the tab is open.
+let shownPlace = ''
+const drafts = new Map<string, StorageRoutingRule[]>()
+function leavePlace() {
+  if (shownPlace && changed.value) drafts.set(shownPlace, rules.value)
+  shownPlace = ''
+  rules.value = []
+  storedRules.value = '[]'
+  warnings.value = []
+}
+
 let loadSeq = 0
 async function load() {
   const seq = ++loadSeq
@@ -76,6 +87,7 @@ async function load() {
   hidden.value = false
   remoteClasses.value = null
   const node = props.nodeId ?? null
+  const place = JSON.stringify([props.bucket, node])
   try {
     const [routing, listed, info] = await Promise.all([
       getBucketRouting(props.bucket, node),
@@ -84,7 +96,9 @@ async function load() {
     ])
     if (seq !== loadSeq) return
     remoteClasses.value = info ? tenantClasses(info.services.blob?.backends) : null
-    rules.value = routing.rules
+    rules.value = drafts.get(place) ?? routing.rules
+    drafts.delete(place)
+    shownPlace = place
     storedRules.value = JSON.stringify(routing.rules)
     emit('stored', routing.rules)
     warnings.value = routing.warnings
@@ -103,6 +117,7 @@ async function load() {
 watch(
   () => [props.open, props.bucket, props.nodeId],
   () => {
+    leavePlace()
     if (props.open) void load()
   },
   { immediate: true },
@@ -132,14 +147,17 @@ function patchRule(index: number, patch: Partial<StorageRoutingRule>) {
 
 async function save() {
   saveError.value = null
+  const place = shownPlace
   try {
     const stored = await putBucketRouting(props.bucket, rules.value, props.nodeId ?? null)
+    // The answer for a node left meanwhile is not shown for the next one.
+    if (place !== shownPlace) return
     rules.value = stored.rules
     storedRules.value = JSON.stringify(stored.rules)
     emit('stored', stored.rules)
     warnings.value = stored.warnings
   } catch (err) {
-    saveError.value = errorMessage(err)
+    if (place === shownPlace) saveError.value = errorMessage(err)
   }
 }
 </script>
