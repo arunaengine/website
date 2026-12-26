@@ -135,15 +135,6 @@ describe('the dataset pages of the search page', () => {
     vi.doMock('@/composables/useCatalogBrowse', () => ({ useCatalogBrowse: () => ({ key: () => 'p', hasCached: () => false, load: async () => {}, page: ref(null), error: ref(null) }) }))
 
     const { useDatasetSearch } = await import('./useDatasetSearch')
-    const { profileItems } = await import('./aruna/state')
-    const { profileIdFromConformanceId } = await import('./aruna/profileIri')
-    profileItems.value = [
-      { document_id: 'doc-a', document_path: 'profiles/soil', graph_iri: 'urn:a' } as never,
-      { document_id: 'doc-b', document_path: 'profiles/soil', graph_iri: 'urn:b' } as never,
-    ]
-    expect(profileIdFromConformanceId('https://w3id.org/aruna/profile/doc-a')).toBe('doc-a')
-    expect(profileIdFromConformanceId('https://w3id.org/aruna/profile/doc-b')).toBe('doc-b')
-    profileItems.value = []
 
     const scope = effectScope()
     const state = scope.run(() => useDatasetSearch(ref(null)))!

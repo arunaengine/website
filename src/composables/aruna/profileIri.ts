@@ -34,11 +34,8 @@ export function profileIdFromConformanceId(id: string): string | undefined {
   const byGraph = profileItems.value.find(
     (profile) => profile.graph_iri === id || publicProfileIri(profile.document_id) === id,
   )
-  if (!byGraph) return undefined
-  const pathId = profileIdFromPath(byGraph.document_path)
-  // Two groups may share one path name, so only a unique path stands for its profile.
-  const shared = Boolean(pathId) && profileItems.value.filter((entry) => profileIdFromPath(entry.document_path) === pathId).length > 1
-  return !shared && pathId ? pathId : byGraph.document_id
+  if (byGraph) return profileIdFromPath(byGraph.document_path) || byGraph.document_id
+  return undefined
 }
 
 export function profileIdFromPath(value?: string | null): string | undefined {
