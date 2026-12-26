@@ -197,6 +197,28 @@ describe('the device list', () => {
     expect(devicesError.value).toBeNull()
   })
 
+  it('takes an enrollment back on the management node that keeps it', async () => {
+    realmInfo.value = { ...realm(['node-1']), management_urls: ['https://mgmt.test'] } as RealmInfoResponse
+    let kept = [pending]
+    const removed: string[] = []
+    serve((url, method) => {
+      if (method === 'DELETE') {
+        removed.push(url)
+        if (!url.startsWith('https://mgmt.test')) return json({ message: 'not found' }, 404)
+        kept = []
+        return json({})
+      }
+      return json({ devices: url.startsWith('https://mgmt.test/api/v1/') ? kept : [device()] })
+    })
+    const { loadDevices, revoke, devices } = await mount()
+    await loadDevices()
+    await revoke('enr-1')
+    await revoke('node-1')
+    expect(removed[0]).toBe('https://mgmt.test/api/v1/access/users/me/devices/enr-1')
+    expect(removed[1]).not.toContain('mgmt.test')
+    expect(devices.value.map((entry) => entry.id)).toEqual(['node-1'])
+  })
+
   it('says that enrollments may be missing when the management node does not answer', async () => {
     realmInfo.value = { ...realm(['node-1']), management_urls: ['https://mgmt.test'] } as RealmInfoResponse
     serve((url) => (url.startsWith('https://mgmt.test') ? json({ message: 'forbidden' }, 403) : json({ devices: [device()] })))

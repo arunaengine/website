@@ -112,11 +112,15 @@ export function useDeviceEnrollment() {
 
   // An enrollment in flight is kept by the management node that minted it alone (device.rs
   // owned_devices), so the other nodes are asked for theirs; null when one did not answer.
+  // Only that node can take one back, so the address stays with the enrollment.
+  const keptAt = new Map<string, string>()
   function enrollmentsElsewhere(): Array<Promise<UserDevice[] | null>> {
     const own = normalizeSeedUrl(new URL(apiBaseUrl.value, window.location.origin).href)
-    return managementPortals(realmInfo.value).filter((portal) => portal.url !== own).map((portal) =>
-      apiRequest<UserDevicesResponse>('/access/users/me/devices', { timeoutMs: ENROLLMENTS_TIMEOUT_MS }, { baseUrl: `${portal.url}/api/v1`, token: authToken.value })
-        .then((response) => response.devices.filter((device) => device.enrollment_id), () => null))
+    return managementPortals(realmInfo.value).filter((portal) => portal.url !== own).map((portal) => {
+      const baseUrl = `${portal.url}/api/v1`
+      return apiRequest<UserDevicesResponse>('/access/users/me/devices', { timeoutMs: ENROLLMENTS_TIMEOUT_MS }, { baseUrl, token: authToken.value })
+        .then((response) => response.devices.filter((device) => device.enrollment_id && keptAt.set(device.enrollment_id, baseUrl)), () => null)
+    })
   }
 
   async function loadDevices(): Promise<void> {
@@ -182,7 +186,7 @@ export function useDeviceEnrollment() {
     markBusy(id, true)
     let failure: string | null = null
     try {
-      await request<void>(`/access/users/me/devices/${encodeURIComponent(id)}`, { method: 'DELETE' })
+      await apiRequest<void>(`/access/users/me/devices/${encodeURIComponent(id)}`, { method: 'DELETE' }, { baseUrl: keptAt.get(id) ?? apiBaseUrl.value, token: authToken.value })
     } catch (err) {
       // A 404 means the device is already gone; the row disappears either way.
       if (!(err instanceof ApiError && err.status === 404)) failure = message(err)
