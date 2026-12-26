@@ -139,7 +139,7 @@ export function deleteMount(mountId: string, client: ApiClientOptions): Promise<
 /** Whether the node takes SMB over its HTTPS tunnel (vfs_tunnel.rs); 503 means off, 404 an older node. */
 export async function smbTunnelEnabled(client: ApiClientOptions, signal?: AbortSignal): Promise<boolean> {
   try {
-    await apiRequest<void>('/data/vfs/smb/tunnel', { method: 'HEAD', signal }, client)
+    await apiRequest<void>('/data/vfs/smb/tunnel', { method: 'HEAD', signal, repeatBusy: false }, client)
     return true
   } catch (cause) {
     if (cause instanceof ApiError && (cause.status === 503 || cause.status === 404)) return false

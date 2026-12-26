@@ -123,6 +123,51 @@ describe('fetchWithRetry', () => {
     expect(calls).toHaveLength(1)
   })
 
+  const busy = (code?: string, retryAfter = '0') => new Response(JSON.stringify({ code }), { status: 503, headers: { 'Retry-After': retryAfter } })
+  const done = () => new Response('{}', { status: 200 })
+
+  it('asks a busy node up to three times more for a read', async () => {
+    const { calls } = stubFetch([busy(), busy(), busy(), done()])
+    expect((await fetchWithRetry('https://example.test/x', {}, 1000)).status).toBe(200)
+    expect(calls).toHaveLength(4)
+    const second = stubFetch([busy(), busy(), busy(), busy(), done()])
+    expect((await fetchWithRetry('https://example.test/x', {}, 1000)).status).toBe(503)
+    expect(second.calls).toHaveLength(4)
+  })
+
+  it('sends a change again only when the node says that it stored nothing', async () => {
+    const { calls } = stubFetch([busy('node_busy'), done()])
+    expect((await fetchWithRetry('https://example.test/x', { method: 'POST', body: '{}' }, 1000)).status).toBe(200)
+    expect(calls).toEqual(['POST', 'POST'])
+    for (const code of [undefined, 'no_management_node']) {
+      const unclear = stubFetch([busy(code), done()])
+      const response = await fetchWithRetry('https://example.test/x', { method: 'POST', body: '{}' }, 1000)
+      expect([response.status, (await response.json()).code]).toEqual([503, code])
+      expect(unclear.calls).toEqual(['POST'])
+    }
+  })
+
+  it('waits as long as the node says, but no more than five seconds in all', async () => {
+    vi.useFakeTimers()
+    try {
+      const { calls } = stubFetch([busy(undefined, '3'), busy(undefined, '3'), done()])
+      const answer = fetchWithRetry('https://example.test/x', {}, 1000)
+      await vi.advanceTimersByTimeAsync(2_999)
+      expect(calls).toHaveLength(1)
+      await vi.advanceTimersByTimeAsync(1)
+      expect((await answer).status).toBe(503)
+      expect(calls).toHaveLength(2)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('hands a busy answer back at once where the caller asks for it', async () => {
+    const { calls } = stubFetch([busy(), done()])
+    expect((await fetchWithRetry('https://example.test/x', {}, 1000, false, false)).status).toBe(503)
+    expect(calls).toHaveLength(1)
+  })
+
   it('passes other statuses straight through', async () => {
     const { calls } = stubFetch([new Response('{}', { status: 503 })])
     const response = await fetchWithRetry('https://example.test/x', {}, 1000)

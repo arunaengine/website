@@ -92,26 +92,50 @@ export async function fetchWithTimeout(
   }
 }
 
+const BUSY_STATUS = 503
+/** How often a node that is busy for a moment is asked again, and how long that may wait in all. */
+const BUSY_REPEATS = 3
+const BUSY_WAIT_MS = 5_000
+/** With these codes the node says that it stored nothing, so a change may be sent again. */
+const NOTHING_STORED = new Set(['node_busy'])
+
+/** Whether the same request may be sent again: a read, or a change of which nothing was stored. */
+async function busyFor(response: Response, reads: boolean): Promise<boolean> {
+  if (response.status !== BUSY_STATUS) return false
+  if (reads) return true
+  const body = await response.clone().json().catch(() => null) as { code?: string } | null
+  return NOTHING_STORED.has(body?.code ?? '')
+}
+
 /**
  * `fetchWithTimeout` plus one bounded retry when the backend rate limiter
- * answers 429 (api/src/rate_limit.rs, which always sets Retry-After).
+ * answers 429 (api/src/rate_limit.rs, which always sets Retry-After), and a
+ * few when the node is busy (503) and names when to come back.
  *
- * Only idempotent requests are retried, and only once: a write must never be
- * replayed, and a second 429 means the budget is genuinely exhausted rather
- * than momentarily full. Everything else is handed back for the caller to
- * surface as a rate-limited notice.
+ * After a 429 only idempotent requests are retried, and only once: a second
+ * one means the budget is genuinely exhausted rather than momentarily full.
+ * A change is sent again only when the node says that it stored nothing, never
+ * after a timeout. Everything else is handed back for the caller to surface.
  */
 export async function fetchWithRetry(
   input: RequestInfo | URL,
   init: RequestInit = {},
   timeoutMs: number,
   stream = false,
+  repeatBusy = true,
 ): Promise<Response> {
-  const response = await fetchWithTimeout(input, init, timeoutMs, stream)
-  if (response.status !== RATE_LIMITED_STATUS) return response
-
-  const method = (init.method ?? 'GET').toUpperCase()
-  if (method !== 'GET' && method !== 'HEAD') return response
+  let response = await fetchWithTimeout(input, init, timeoutMs, stream)
+  const reads = ['GET', 'HEAD'].includes((init.method ?? 'GET').toUpperCase())
+  let waited = 0
+  for (let repeats = 0; repeatBusy && repeats < BUSY_REPEATS && await busyFor(response, reads); repeats++) {
+    const wait = retryAfterMs(response)
+    if (wait === null || waited + wait > BUSY_WAIT_MS) break
+    waited += wait
+    await response.body?.cancel()
+    await delay(wait, init.signal)
+    response = await fetchWithTimeout(input, init, timeoutMs, stream)
+  }
+  if (response.status !== RATE_LIMITED_STATUS || !reads) return response
 
   const wait = retryAfterMs(response)
   if (wait === null) return response

@@ -74,6 +74,8 @@ export interface ApiRequestOptions extends RequestInit {
   parse?: (body: string) => unknown
   /** Waits this long for the answer instead of the default 30 seconds. */
   timeoutMs?: number
+  /** False hands a 503 back at once, where it is an answer of its own or the caller waits itself. */
+  repeatBusy?: boolean
 }
 
 /**
@@ -164,7 +166,7 @@ export async function apiRequest<T>(
     headers.set('Content-Type', 'application/json')
   }
 
-  const response = await fetchWithRetry(url, { ...options, headers }, options.timeoutMs ?? DEFAULT_REQUEST_TIMEOUT_MS)
+  const response = await fetchWithRetry(url, { ...options, headers }, options.timeoutMs ?? DEFAULT_REQUEST_TIMEOUT_MS, false, options.repeatBusy)
   if (!response.ok) {
     let message = `${response.status} ${response.statusText}`
     let code: string | undefined

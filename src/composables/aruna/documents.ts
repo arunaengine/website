@@ -61,7 +61,7 @@ export async function getMetadataDocument(
     try {
       const summary = await apiRequest<MetadataDocumentSummary>(
         `/metadata/${encodeURIComponent(documentId)}`,
-        {},
+        { repeatBusy: !options.pollPreparing },
         context.client,
       )
       assertCurrentSession(context.epoch)

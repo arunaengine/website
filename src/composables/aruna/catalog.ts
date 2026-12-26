@@ -64,7 +64,7 @@ async function readMetadataPage(
   const attempts = 3
   for (let attempt = 0; attempt < attempts; attempt++) {
     try {
-      return await apiRequest<ListMetadataResponse>('/metadata', { query, ...(signal ? { signal } : {}) }, context.client)
+      return await apiRequest<ListMetadataResponse>('/metadata', { query, repeatBusy: attempt === 0, ...(signal ? { signal } : {}) }, context.client)
     } catch (err) {
       const transient = err instanceof ApiError && err.status >= 500
       if (transient && attempt < attempts - 1) {
@@ -73,7 +73,7 @@ async function readMetadataPage(
       }
       if (transient) {
         const { include: _summary, ...withoutSummary } = query
-        return apiRequest<ListMetadataResponse>('/metadata', { query: withoutSummary, ...(signal ? { signal } : {}) }, context.client)
+        return apiRequest<ListMetadataResponse>('/metadata', { query: withoutSummary, repeatBusy: false, ...(signal ? { signal } : {}) }, context.client)
       }
       throw err
     }
