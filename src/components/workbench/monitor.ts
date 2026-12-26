@@ -16,7 +16,7 @@ import type { FoundNotebook } from '@/lib/notebook/finder'
 import { sessionRuntime } from '@/lib/notebook/submit'
 import { follow, onWake } from '@/lib/poll'
 import { isActiveTesState, TES_GROUP_TAG, TES_NODE_TAG, type TesState, type TesTask } from '@/lib/tes'
-import { isActiveRun, isFinishedRun } from '@/lib/workflows/runState'
+import { isActiveRun, isEndedRun } from '@/lib/workflows/runState'
 
 /** The figures of the Runs section as TasksPanel hands them up. */
 export interface RunTally {
@@ -55,7 +55,7 @@ export function useWorkflowStarts(): ComputedRef<boolean> {
 
 /** Where Run again of a workflow run leads, or null: it must have ended, be repeatable here, and starts allowed. */
 export function againRun(run: Pick<WorkflowRun, 'workflow_id' | 'run_id' | 'state' | 'writable' | 'local_only'>, nodeId: string | null, starts: boolean) {
-  if (!starts || !isFinishedRun(run.state) || run.writable === false || run.local_only) return null
+  if (!starts || !isEndedRun(run.state) || run.writable === false || run.local_only) return null
   return { name: 'workflow-launch', params: { workflowId: run.workflow_id }, query: { again: run.run_id, ...(nodeId ? { node: nodeId } : {}) } }
 }
 

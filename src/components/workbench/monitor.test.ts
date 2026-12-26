@@ -189,6 +189,7 @@ describe('the one rule for starting a workflow', () => {
 
   it('offers no Run again for a run that still works, may not be repeated or ran only on a computer', () => {
     expect(againRun({ ...ended, state: 'running' }, null, true)).toBeNull()
+    expect(againRun({ ...ended, state: 'unknown' }, 'n3', true)).not.toBeNull()
     expect(againRun({ ...ended, writable: false }, null, true)).toBeNull()
     expect(againRun({ ...ended, local_only: true }, null, true)).toBeNull()
   })

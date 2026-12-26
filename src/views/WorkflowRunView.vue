@@ -57,7 +57,7 @@ import { getWorkflowRunSnapshot } from '@/lib/api/workflows'
 import type { WorkflowRunState, WorkflowTask } from '@/lib/api/workflows'
 import { folderRoute } from '@/lib/crate/dataIdentity'
 import { formatCount } from '@/lib/formatCount'
-import { bytesText, isActiveRun, isFinishedRun, planSummary, runStateLabel, VERDICT_LABEL } from '@/lib/workflows/runState'
+import { bytesText, isActiveRun, isEndedRun, isFinishedRun, planSummary, runStateLabel, VERDICT_LABEL } from '@/lib/workflows/runState'
 import { formatDateTime, formatDuration, relativeTime, urlSegments } from '@/lib/utils'
 import { Ban, CalendarDays, ChartGantt, CircleCheck, Clock, Ellipsis, FileInput, FileOutput, GitBranch, ListTodo, Play, RotateCcw, ScrollText, Trash2, Upload, Workflow, Waypoints, Server } from '@lucide/vue'
 
@@ -137,6 +137,7 @@ watch([view, () => run.loadState.value, runId], ([shown, loaded]) => {
 const state = computed(() => snapshot.value?.state ?? 'unknown')
 const active = computed(() => isActiveRun(state.value))
 const finished = computed(() => isFinishedRun(state.value))
+const ended = computed(() => isEndedRun(state.value))
 const title = computed(() => snapshot.value?.workflow_name || (snapshot.value ? `Run ${snapshot.value.run_id}` : 'Workflow run'))
 providePageContext(() => (snapshot.value ? { kind: 'workflow run', title: title.value, details: { 'run id': runId.value, state: state.value, node: node.value ?? '' } } : null))
 const nodes = computed(() => {
@@ -155,7 +156,7 @@ const duration = computed(() => {
 // An older node leaves `writable` out; then the node decides on each action, as before.
 const mayAct = computed(() => snapshot.value?.writable !== false)
 const RESUME_HINT = 'Resume runs only unfinished steps.'
-const resumable = computed(() => mayAct.value && (state.value === 'failed' || state.value === 'cancelled'))
+const resumable = computed(() => mayAct.value && ended.value && state.value !== 'succeeded')
 const outputFolder = computed(() => {
   const output = snapshot.value?.output
   if (!output?.bucket || local.value) return null
@@ -346,7 +347,7 @@ async function publish() {
         <div class="flex flex-nowrap items-center gap-2">
           <Button v-if="active && mayAct" variant="outline" size="sm" :disabled="run.acting.value === 'cancel' || state === 'cancelling'" @click="forget('cancel'); cancelOpen = true"><Ban class="size-3.5" /> Cancel</Button>
           <Button v-if="resumable" size="sm" :disabled="Boolean(run.acting.value)" title="Repeats the unfinished steps" @click="resume"><Play class="size-3.5" /> Resume</Button>
-          <Button v-if="finished && mayAct && !local && againRoute" variant="outline" size="sm" title="Repeats every step in a new run" @click="runAgain"><RotateCcw class="size-3.5" /> Run again</Button>
+          <Button v-if="ended && mayAct && !local && againRoute" variant="outline" size="sm" title="Repeats every step in a new run" @click="runAgain"><RotateCcw class="size-3.5" /> Run again</Button>
           <DropdownMenu>
             <DropdownMenuTrigger as-child>
               <IconButton label="More actions" variant="outline" size="icon-sm"><Ellipsis class="size-4" /></IconButton>
@@ -355,7 +356,7 @@ async function publish() {
               <DropdownMenuItem v-if="!local" class="cursor-pointer" @click="comparing = true">Compare</DropdownMenuItem>
               <DropdownMenuItem class="cursor-pointer" @click="saveCrate">Export RO-Crate metadata (JSON-LD)</DropdownMenuItem>
               <DropdownMenuItem class="cursor-pointer" @click="saveReport">Export report (.html file)</DropdownMenuItem>
-              <template v-if="finished && mayAct">
+              <template v-if="ended && mayAct">
                 <DropdownMenuSeparator />
                 <DropdownMenuItem class="cursor-pointer gap-2 text-destructive focus:text-destructive" @click="forget('delete'); deleting = true"><Trash2 class="size-3.5" /> Delete run</DropdownMenuItem>
               </template>

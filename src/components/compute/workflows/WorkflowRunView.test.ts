@@ -336,16 +336,17 @@ describe('the live run page', () => {
     mounted.app.unmount()
   })
 
-  it('offers Run again, Delete and Publish only for a run that ended in a known state', async () => {
+  it('offers Resume, Run again and Delete for a run that ended, and Publish only for one with a known end', async () => {
     const buttons = (root: HostNode) => nodes(root).filter((node) => node.tag === 'button').map((node) => content(node).trim())
-    for (const [state, offered] of [['unknown', false], ['failed', true], ['running', false]] as const) {
+    for (const [state, offered, published] of [['unknown', true, false], ['failed', true, true], ['running', false, false]] as const) {
       fake.snapshot.value = { ...snapshot, state, local_only: true }
       const mounted = await mountApp(view)
       await flush()
+      expect(buttons(mounted.root).includes('Resume')).toBe(offered)
       expect(buttons(mounted.root).includes('Run again')).toBe(offered)
       expect(buttons(mounted.root).includes('Repeat')).toBe(false)
       expect(buttons(mounted.root).includes('Delete run')).toBe(offered)
-      expect(buttons(mounted.root).includes('Publish results to group')).toBe(offered)
+      expect(buttons(mounted.root).includes('Publish results to group')).toBe(published)
       mounted.app.unmount()
     }
     fake.snapshot.value = snapshot
@@ -370,7 +371,7 @@ describe('the live run page', () => {
 
   it('leaves out every action the node says the caller may not take', async () => {
     const buttons = (root: HostNode) => nodes(root).filter((node) => node.tag === 'button').map((node) => content(node).trim())
-    for (const state of ['failed', 'running'] as const) {
+    for (const state of ['failed', 'running', 'unknown'] as const) {
       fake.snapshot.value = { ...snapshot, state, writable: false }
       const mounted = await mountApp(view)
       await flush()

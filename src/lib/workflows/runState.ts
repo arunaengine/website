@@ -34,6 +34,11 @@ export function isFinishedRun(state: string | null | undefined): boolean {
   return FINISHED.has(state ?? '')
 }
 
+/** Whether the run ended at all: the node also resumes, repeats and deletes a run it ended as unknown. */
+export function isEndedRun(state: string | null | undefined): boolean {
+  return state === 'unknown' || isFinishedRun(state)
+}
+
 /** A size in binary units with a no-break space; "Unknown" when the figure is missing. */
 export function bytesText(bytes: number | null | undefined): string {
   if (bytes === null || bytes === undefined || !Number.isFinite(bytes) || bytes < 0) return 'Unknown'
