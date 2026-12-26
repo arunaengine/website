@@ -57,6 +57,15 @@ describe('limits of S3 buckets', () => {
     expect(nextName(['lab-raw', 'lab-raw-2', 'lab-raw-4'])).toBe('lab-raw-3')
   })
 
+  it('cuts a long name before the number, as Aruna does', () => {
+    const long = 'a'.repeat(63)
+    const cut = `${'a'.repeat(61)}-2`
+    expect(nextName([long])).toBe(cut)
+    expect(nextName([long, cut])).toBe(`${'a'.repeat(61)}-3`)
+    for (const mark of ['.', '-']) expect(nextName([`${'a'.repeat(60)}${mark}bc`])).toBe(`${'a'.repeat(60)}-2`)
+    expect(exampleFlow(long, { max_objects: 1 }).map((step) => step.name)).toEqual([long, cut, `${'a'.repeat(61)}-3`])
+  })
+
   it('draws the open S3 bucket and the one after it', () => {
     const line = (steps: ReturnType<typeof flowOf>) => steps.map((step) => `${step.name}${step.open ? ' takes new files' : ''}: ${step.text}`)
     const two = [bucket('raw', 100), bucket('raw-2', 60, true)]

@@ -95,11 +95,17 @@ export interface FlowStep {
   later: boolean
 }
 
+/** Aruna cuts a long name before the number, so that the whole stays within 63 characters. */
+function numberedName(base: string, number: number): string {
+  const suffix = `-${number}`
+  return `${base.slice(0, 63 - suffix.length).replace(/[.-]+$/, '')}${suffix}`
+}
+
 /** The name Aruna gives the next S3 bucket: the first one's name with the next free number. */
 export function nextName(names: readonly string[]): string {
   let number = 2
-  while (names.includes(`${names[0]}-${number}`)) number++
-  return `${names[0]}-${number}`
+  while (names.includes(numberedName(names[0], number))) number++
+  return numberedName(names[0], number)
 }
 
 /** The picture for a bucket still to be created, with the S3 bucket name it would get. */
@@ -107,8 +113,8 @@ export function exampleFlow(name: string, limits: BucketLimits | null): FlowStep
   if (!limits) return [{ name, share: null, text: 'Takes all files', open: true, later: false }]
   return [
     { name, share: 1, text: `Full at about ${limitsText(limits)}`, open: false, later: false },
-    { name: `${name}-2`, share: 0.4, text: 'Opened by Aruna', open: true, later: false },
-    { name: `${name}-3`, share: 0, text: 'Opens when that one is full', open: false, later: true },
+    { name: numberedName(name, 2), share: 0.4, text: 'Opened by Aruna', open: true, later: false },
+    { name: numberedName(name, 3), share: 0, text: 'Opens when that one is full', open: false, later: true },
   ]
 }
 
