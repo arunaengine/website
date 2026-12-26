@@ -105,9 +105,9 @@ watch(selectedStrategyId, (strategyId) => {
   if (!creatingStrategy.value && strategyDraft.value?.strategy_id !== strategyId) selectStrategy(strategyId)
 })
 
-function applyConfig(next: RealmPlacementConfigResponse, preferredId?: string, assigned = false) {
-  // An assignment changes no rule, so the edits of an open form stay.
-  const editing = assigned && strategyDirty.value
+function applyConfig(next: RealmPlacementConfigResponse, preferredId?: string, keepEdits = false) {
+  // A refresh or an assignment changes no rule of this form, so its edits stay, also those typed meanwhile.
+  const editing = keepEdits && strategyDirty.value
   config.value = next
   if (editing) return
   const strategyId =
@@ -126,7 +126,7 @@ async function loadPlacement() {
   saveError.value = null
   saveMessage.value = null
   try {
-    applyConfig(await getRealmPlacement(), selectedStrategyId.value)
+    applyConfig(await getRealmPlacement(), selectedStrategyId.value, true)
   } catch (err) {
     config.value = null
     strategyDraft.value = null

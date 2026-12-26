@@ -390,8 +390,17 @@ describe('record placement run family controls', () => {
     revision.value += 1
     for (let i = 0; i < 4; i += 1) await nextTick()
     expect(names()).toContain('Renamed records')
-    await press(button(mounted.root, 'New rule'))
-    expect(content(mounted.root)).not.toContain('Save or reset this rule first.')
+
+    // What is typed while the next refresh runs stays.
+    let answer = (_config: RealmPlacementConfigResponse) => {}
+    getRealmPlacement.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)))
+    revision.value += 1
+    await nextTick()
+    const field = nodes(mounted.root).find((node) => node.tag === 'input' && node.props.value === 'Renamed records')!
+    ;(field.props.onInput as (event: unknown) => void)({ target: { value: 'Typed meanwhile' } })
+    answer(structuredClone(changed))
+    for (let i = 0; i < 4; i += 1) await nextTick()
+    expect(names()).toContain('Typed meanwhile')
     mounted.app.unmount()
   })
 
