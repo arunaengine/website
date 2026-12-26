@@ -109,6 +109,23 @@ describe('exporting a dataset archive', () => {
     app.unmount()
   })
 
+  it('keeps the key of an attempt until it is run again', async () => {
+    fullCrates.value = { 'doc-1': { '@graph': [] } }
+    submitExport.mockRejectedValueOnce(new Error('The node did not answer.'))
+    const { root, app } = await opened()
+    await click(button(root, 'Start export'))
+    await click(button(root, 'Start export'))
+    const keys = () => submitExport.mock.calls.map((call) => (call as unknown[])[2])
+    expect(keys()[1]).toBe(keys()[0])
+
+    job.value = { state: 'failed' }
+    await flush()
+    await click(button(root, 'Run again'))
+    await click(button(root, 'Start export'))
+    expect(keys()[2]).not.toBe(keys()[0])
+    app.unmount()
+  })
+
   it('starts over for another dataset instead of showing the last report', async () => {
     fullCrates.value = { 'doc-1': { '@graph': [] }, 'doc-2': { '@graph': [] } }
     const { root, id, app } = await opened()

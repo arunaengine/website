@@ -96,7 +96,8 @@ async function startExport() {
   submitError.value = null
   busy.value = 'submitting'
   try {
-    attemptKey.value = crypto.randomUUID()
+    // One attempt keeps its key, so a second press after a lost answer finds the same job.
+    if (!attemptKey.value) attemptKey.value = crypto.randomUUID()
     const submitted = await submitExport(props.documentId, client(), attemptKey.value)
     activeJobId.value = submitted.job_id
   } catch (err) {
