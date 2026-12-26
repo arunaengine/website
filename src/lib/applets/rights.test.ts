@@ -20,7 +20,7 @@ import {
 import { NO_GRANTS, sampleApplet } from './testing'
 
 const member: Access = { read: true, write: true, admin: false }
-const admin: Access = { read: true, write: true, admin: true }
+const admin: Access = { read: true, write: true, admin: true, home: true }
 const reader: Access = { read: true, write: false, admin: false }
 const unknown: Access = { read: null, write: null, admin: null }
 const on: Features = { applets: true, automations: true }
@@ -82,6 +82,7 @@ describe('applet rights', () => {
     expect(mayResume(switchedOff, admin)).toBe(true)
     expect(mayResume(switchedOff, { ...admin, home: false })).toBe(false)
     expect(mayResume(switchedOff, { ...admin, home: null })).toBe(false)
+    expect(mayResume(switchedOff, { read: true, write: true, admin: true })).toBe(false)
   })
 
   it('rolls back only to approved versions that do not serve now', () => {

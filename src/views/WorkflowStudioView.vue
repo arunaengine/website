@@ -138,7 +138,8 @@ const features = computed<Features>(() => ({
 const access = computed<Access>(() => {
   const roles = userInfo.value?.groups.find((group) => group.group_id === groupId.value)?.roles ?? []
   const admin = ownRolesWrite(roles, `/${realmId.value}/g/${groupId.value}/admin`) || canAdminGroups.value
-  return { write: canWrite.value, admin: groupId.value ? admin : null }
+  const home = userInfo.value ? userInfo.value.user.user_id.split('@')[1] === realmId.value : null
+  return { write: canWrite.value, admin: groupId.value ? admin : null, home }
 })
 const stored = computed(() => studio.automation.value)
 const removed = computed(() => stored.value?.lifecycle === 'removed')

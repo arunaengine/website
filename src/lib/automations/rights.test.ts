@@ -3,7 +3,7 @@ import type { Automation, AutomationRun, StageRun } from '@/lib/api/automations'
 import { mayApprove, mayCancelRun, mayDecide, mayPause, mayReject, mayRequest, mayResume, mayResumeRun, mayStart, mayStartKept, stageDecision, type Access, type Features } from './rights'
 
 const member: Access = { write: true, admin: false }
-const admin: Access = { write: true, admin: true }
+const admin: Access = { write: true, admin: true, home: true }
 const reader: Access = { write: false, admin: false }
 const unknown: Access = { write: null, admin: null }
 const on: Features = { automations: true, applets: true }
@@ -41,6 +41,7 @@ describe('workflow rights', () => {
     expect(mayResume(off, admin, on)).toBe(true)
     expect(mayResume(off, { ...admin, home: false }, on)).toBe(false)
     expect(mayResume(off, { ...admin, home: null }, on)).toBe(false)
+    expect(mayResume(off, { write: true, admin: true }, on)).toBe(false)
   })
 
   it('asks for approval from a draft or a paused one with a change', () => {

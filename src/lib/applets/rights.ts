@@ -83,7 +83,7 @@ export function mayPause(applet: Pick<Applet, 'lifecycle'>, access: Access): boo
  */
 export function mayResume(applet: Pick<Applet, 'lifecycle' | 'live_version' | 'account_off'>, access: Access): boolean {
   return writes(access) && applet.lifecycle === 'paused' && applet.live_version !== null
-    && (!applet.account_off || (access.admin === true && access.home !== false && access.home !== null))
+    && (!applet.account_off || Boolean(access.admin && access.home))
 }
 
 /** The approved versions that are not live, to serve instead. */
