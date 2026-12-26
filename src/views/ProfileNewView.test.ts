@@ -38,6 +38,8 @@ const groups = ref([{ id: 'group-1', name: 'Research group' }])
 const activeGroupId = ref('')
 const profiles = ref<MetadataProfile[]>([])
 const profileItems = ref<Array<{ document_id: string; group_id: string }>>([])
+const bootstrapped = ref(true)
+const refreshProfiles = vi.fn(async () => undefined)
 const saving = ref(false)
 const currentUser = ref<{ id: string } | null>({ id: 'user-1' })
 const createMetadata = vi.fn()
@@ -75,6 +77,8 @@ arunaModule.value = {
   groups,
   profiles,
   profileItems,
+  bootstrapped,
+  refreshProfiles,
   createMetadata,
   replaceMetadataRoCrate,
   loadProfileCrate,
@@ -196,6 +200,12 @@ const RulesStub = defineComponent({
 })
 
 const ProfileNewView = compileClientComponent(new URL('./ProfileNewView.vue', import.meta.url), {
+  '@/components/ui/SectionSkeleton.vue': moduleDefault(defineComponent({ props: { label: String }, setup: (props) => () => h('p', props.label) })),
+  '@/components/ui/ErrorPanel.vue': moduleDefault(defineComponent({
+    props: { message: String },
+    emits: ['retry'],
+    setup: (props, { emit }) => () => h('div', [props.message, h('button', { onClick: () => emit('retry') }, 'Try again')]),
+  })),
   '@/components/ui/SectionHeading.vue': moduleDefault(defineComponent({ props: { title: String }, setup: (props, { slots }) => () => h('header', [h('h2', props.title), slots.actions?.()]) })),
   '@/composables/useGroupSelection': { activeGroupId },
   vue: VueRuntime,
@@ -587,6 +597,19 @@ describe('ProfileNewView edit', () => {
     expect(replaceMetadataRoCrate).not.toHaveBeenCalled()
     expect(publishProfileArtifacts).not.toHaveBeenCalled()
     expect(content(mounted.root)).toContain('Conflict. Profile not saved. Reload the latest version.')
+    mounted.app.unmount()
+  })
+
+  it('names the folder that holds the files of the edited profile, also when another one is chosen', async () => {
+    profiles.value = [{ ...storedProfile, managed: true, artifactUrl: 'https://s3.test/shared/profiles/old/mode.json' }]
+    const mounted = await mountApp(ProfileNewView)
+    await flush()
+    await click(button(mounted.root, 'Next'))
+    await click(button(mounted.root, 'Next'))
+    await typeValue(input(mounted.root, 'aria-label', 'Publish destination folder'), 'profiles/new')
+    await click(button(mounted.root, 'Save profile'))
+    await flush()
+    expect(publishProfileArtifacts.mock.calls[0]!.slice(3)).toEqual([{ bucket: 'shared', prefix: 'profiles/new' }, { bucket: 'shared', prefix: 'profiles/old' }])
     mounted.app.unmount()
   })
 

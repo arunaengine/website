@@ -305,6 +305,12 @@ function resetDraft() {
   destBuckets.value = []
 }
 
+/** Where the files of a stored public profile are. */
+function publishedFolder(profile: MetadataProfile | null): { bucket: string; prefix: string } | undefined {
+  const file = profile?.artifactUrl ? parseS3Url(profile.artifactUrl, s3.endpoint.value) : null
+  return file ? { bucket: file.bucket, prefix: file.key.split('/').slice(0, -1).join('/') } : undefined
+}
+
 function seedDraft(profile: MetadataProfile | null) {
   resetDraft()
   if (profile) {
@@ -330,12 +336,11 @@ function seedDraft(profile: MetadataProfile | null) {
   destPrefix.value = `profiles/${builder.slug.trim()}`
   // Editing a published profile keeps its actual destination: derive bucket
   // and prefix from a stored artifact URL instead of the computed default.
-  const published = profile?.artifactUrl ? parseS3Url(profile.artifactUrl, s3.endpoint.value) : null
+  const published = publishedFolder(profile)
   if (published) {
     destBucket.value = published.bucket === defaultDestBucket.value ? '' : published.bucket
-    const prefix = published.key.split('/').slice(0, -1).join('/')
-    if (prefix && prefix !== destPrefix.value) {
-      destPrefix.value = prefix
+    if (published.prefix && published.prefix !== destPrefix.value) {
+      destPrefix.value = published.prefix
       destPrefixEdited.value = true
     }
   }
@@ -455,7 +460,7 @@ async function submit() {
     // Known before the public files are written.
     if (stored && stored.revision !== seedRevision) throw new Error(CONFLICT)
     const externalArtifacts = isPublic
-      ? await publishProfileArtifacts(groupId, basics.slug, buildProfileArtifactTexts(crateInput), destination)
+      ? await publishProfileArtifacts(groupId, basics.slug, buildProfileArtifactTexts(crateInput), destination, publishedFolder(edited))
       : undefined
     const profileCrate = buildProfileCrate({ ...crateInput, externalArtifacts })
     if (generation !== seedGeneration || epoch !== sessionEpoch.value) return

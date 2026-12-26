@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
     createBucket: vi.fn(),
     allowPublicReadCors: vi.fn(),
     putTextObject: vi.fn(),
+    headObject: vi.fn(),
   },
   aruna: {
     nodeInfo: { value: { node: { peer_id: 'node-id' } } },
@@ -19,6 +20,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock('./useS3', () => ({
   useS3: () => mocks.s3,
   isS3NetworkError: () => false,
+  isS3BucketMissingError: (err: { name?: string }) => err.name === 'NotFound',
 }))
 
 vi.mock('./useAruna', () => ({
@@ -35,6 +37,7 @@ describe('useProfilePublish content identities', () => {
     mocks.s3.createBucket.mockResolvedValue(undefined)
     mocks.s3.allowPublicReadCors.mockResolvedValue(undefined)
     mocks.s3.putTextObject.mockResolvedValue(undefined)
+    mocks.s3.headObject.mockRejectedValue({ name: 'NotFound' })
     mocks.aruna.getGroup.mockReset().mockResolvedValue({ realm_id: 'realm-id', roles: [] })
     mocks.aruna.createGroupRole.mockReset().mockResolvedValue(undefined)
   })
@@ -56,5 +59,37 @@ describe('useProfilePublish content identities', () => {
       contentUrl: 'https://s3.example.test/profiles-group-1/profiles/example/profile.html',
       contentSize: new TextEncoder().encode(html).byteLength,
     })
+  })
+
+  const texts = { html: '<p/>', schema: '{}', mode: '{}', shapes: '' }
+
+  it('writes nothing into a folder that holds the files of another profile', async () => {
+    mocks.s3.headObject.mockImplementation(async (_bucket: string, key: string) => {
+      if (key === 'profiles/example/mode.json') return {}
+      throw { name: 'NotFound' }
+    })
+    const { publishProfileArtifacts } = useProfilePublish()
+    await expect(publishProfileArtifacts('GROUP-1', 'example', texts)).rejects.toThrow('This folder already holds the files of a profile. Choose another folder.')
+    // Refused before the folder becomes public.
+    expect(mocks.s3.createBucket).not.toHaveBeenCalled()
+    expect(mocks.aruna.createGroupRole).not.toHaveBeenCalled()
+    expect(mocks.s3.putTextObject).not.toHaveBeenCalled()
+
+    // The profile that is stored there writes over its own files.
+    await publishProfileArtifacts('GROUP-1', 'example', texts, undefined, { bucket: 'profiles-group-1', prefix: 'profiles/example' })
+    expect(mocks.s3.putTextObject).toHaveBeenCalledTimes(4)
+  })
+
+  it('takes no folder for free that could not be read, and goes on after a broken upload', async () => {
+    mocks.s3.headObject.mockRejectedValue(new Error('The node did not answer.'))
+    const { publishProfileArtifacts } = useProfilePublish()
+    await expect(publishProfileArtifacts('GROUP-1', 'example', texts)).rejects.toThrow('The node did not answer.')
+    expect(mocks.s3.putTextObject).not.toHaveBeenCalled()
+
+    mocks.s3.headObject.mockRejectedValue({ name: 'NotFound' })
+    mocks.s3.putTextObject.mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error('Upload broke off.'))
+    await expect(publishProfileArtifacts('GROUP-1', 'example', texts)).rejects.toThrow('Upload broke off.')
+    mocks.s3.headObject.mockResolvedValue({})
+    await expect(publishProfileArtifacts('GROUP-1', 'example', texts)).resolves.toMatchObject({ html: {}, shapes: {} })
   })
 })

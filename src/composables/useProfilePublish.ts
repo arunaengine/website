@@ -1,6 +1,6 @@
 import { blake3, sha256 } from 'hash-wasm'
 import { useAruna } from './useAruna'
-import { isS3NetworkError, useS3 } from './useS3'
+import { isS3BucketMissingError, isS3NetworkError, useS3 } from './useS3'
 import { arunaContentReference, resolveContentIdentity } from '@/lib/contentIdentity'
 import type { ExternalProfileArtifacts, ProfileArtifactTexts } from '@/lib/profiles/rocrate'
 
@@ -33,12 +33,16 @@ export interface PublishDestination {
 export function useProfilePublish() {
   const s3 = useS3()
   const { getGroup, createGroupRole } = useAruna()
+  // Folders found free by this page, so a publish that broke off can go on.
+  const claimed = new Set<string>()
 
+  // `own` is the folder that holds the files of this profile already; any other one must be free.
   async function publishProfileArtifacts(
     groupId: string,
     slug: string,
     texts: ProfileArtifactTexts,
     destination?: PublishDestination,
+    own?: PublishDestination,
   ): Promise<ExternalProfileArtifacts> {
     const endpoint = s3.endpoint.value
     if (!endpoint) throw new Error('Publishing a public profile needs the node S3 endpoint, which this node does not advertise.')
@@ -48,6 +52,9 @@ export function useProfilePublish() {
     const defaultPrefix = `profiles/${slug}`
     const bucket = destination?.bucket?.trim() || defaultBucket
     const prefix = sanitizePrefix(destination?.prefix, defaultPrefix)
+    const folder = `${bucket}/${prefix}`
+    if (folder !== `${own?.bucket}/${own?.prefix}` && !claimed.has(folder)) await requireFree(bucket, prefix)
+    claimed.add(folder)
     // The whole-bucket role path is safe only for the dedicated default bucket;
     // any custom bucket or prefix scopes the public role to just this prefix so
     // publishing can never make an unrelated existing bucket world-readable.
@@ -83,6 +90,20 @@ export function useProfilePublish() {
       mode: refs.mode!,
       shapes: refs.shapes!,
     }
+  }
+
+  // The files have fixed names, so a second profile in the same folder would overwrite the first.
+  async function requireFree(bucket: string, prefix: string): Promise<void> {
+    const held = await Promise.all(ARTIFACT_FILES.map(async ({ name }) => {
+      try {
+        await s3.headObject(bucket, `${prefix}/${name}`)
+        return true
+      } catch (err) {
+        if (isS3BucketMissingError(err)) return false
+        throw corsAwareError(err, `Looking for ${name}`, bucket)
+      }
+    }))
+    if (held.some(Boolean)) throw new Error('This folder already holds the files of a profile. Choose another folder.')
   }
 
   // `scopePrefix` undefined means the dedicated default bucket: the public role

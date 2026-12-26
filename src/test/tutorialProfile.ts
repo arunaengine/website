@@ -133,6 +133,7 @@ const ui = {
   '@/components/ui/Notice.vue': moduleDefault(NoticeStub),
   '@/components/ui/Card.vue': moduleDefault(PassThroughStub),
   '@/components/ui/Skeleton.vue': moduleDefault(GenericStub),
+  '@/components/ui/SectionSkeleton.vue': moduleDefault(GenericStub),
   '@/components/ui/Spinner.vue': moduleDefault(GenericStub),
   '@/components/ui/EmptyState.vue': moduleDefault(GenericStub),
   '@/components/ui/ErrorPanel.vue': moduleDefault(GenericStub),
