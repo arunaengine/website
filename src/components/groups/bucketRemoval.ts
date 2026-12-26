@@ -7,14 +7,14 @@ import { useConnectivity } from '@/lib/connectivity'
 import {
   createStoragePurgeOperation,
   getStorageDeletionPreflight,
-  type StorageDeletionScope,
+  type StoragePurgeOperation,
 } from '@/lib/storageDeletion'
 
 export async function removeBucket(
   nodeId: string,
   bucket: string,
   job: PurgeJob = usePurgeJob(),
-  deleteStorageFiles = false,
+  operation: StoragePurgeOperation = createStoragePurgeOperation({ kind: 'bucket', bucket }),
 ): Promise<void> {
   const { authToken, sessionEpoch } = useAruna()
   const { writesDisabled } = useConnectivity()
@@ -24,16 +24,12 @@ export async function removeBucket(
   if (sessionEpoch.value !== epoch) throw new Error('Your session changed. Nothing was deleted.')
   if (!baseUrl) throw new Error('This node has no API address.')
   const client = { baseUrl, token: authToken.value || undefined }
-  const scope: StorageDeletionScope = { kind: 'bucket', bucket }
-  const { permissions } = await getStorageDeletionPreflight(scope, client)
+  const { permissions } = await getStorageDeletionPreflight({ kind: 'bucket', bucket }, client)
   // The account or the connection may have changed while the node answered.
   if (sessionEpoch.value !== epoch) throw new Error('Your session changed. Nothing was deleted.')
   if (writesDisabled.value) throw new Error('You are offline. Nothing was deleted.')
   if (!permissions.purge) throw new Error('You may not delete this bucket.')
-  const status = await job.run(
-    createStoragePurgeOperation(scope, undefined, deleteStorageFiles ? { deleteStorageFiles, confirm: bucket } : undefined),
-    client,
-  )
+  const status = await job.run(operation, client)
   if (status?.state === 'failed') throw new Error(status.error?.message ?? 'The deletion failed.')
   if (status?.state === 'cancelled') throw new Error('The deletion was canceled.')
 }

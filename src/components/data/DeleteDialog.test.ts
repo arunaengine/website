@@ -58,7 +58,7 @@ const purgePollError = ref<string | null>(null)
 const purgeControl = vi.fn(async (..._args: unknown[]) => undefined)
 let purgeKeys = 0
 const purgeRun = vi.fn(async (_operation?: unknown): Promise<{ state: string; error?: { message: string } }> => ({ state: 'succeeded' }))
-const removeBucket = vi.fn(async (_nodeId: string, _bucket: string, _job: unknown) => undefined)
+const removeBucket = vi.fn(async (_nodeId: string, _bucket: string, _job: unknown, _operation?: unknown) => undefined)
 const preflightResponse = vi.fn()
 const getDeleteImpact = vi.fn(async (..._args: unknown[]): Promise<unknown> => {
   throw Object.assign(new Error('not found'), { status: 404 })
@@ -1111,7 +1111,7 @@ describe('delete dialog', () => {
     const { root } = await open({ kind: 'bucket', bucket: 'reef', nodeId: 'node-far', option: 'delete-permanently' })
     await typeValue(element(root, (node) => node.tag === 'input' && node.props.type !== 'radio'), 'reef')
     await click(confirmButton(root))
-    expect(removeBucket).toHaveBeenCalledWith('node-far', 'reef', expect.anything(), true)
+    expect(removeBucket).toHaveBeenCalledWith('node-far', 'reef', expect.anything(), expect.objectContaining({ deleteStorageFiles: true, confirm: 'reef' }))
   })
 
   it('does not say nothing is in storage while the check is incomplete', async () => {
@@ -1184,11 +1184,32 @@ describe('delete dialog for a bucket on another node', () => {
     await typeValue(field, 'reef')
     await click(button(root, 'Delete permanently'))
 
-    expect(removeBucket).toHaveBeenCalledWith('node-far', 'reef', expect.anything(), false)
+    expect(removeBucket).toHaveBeenCalledWith('node-far', 'reef', expect.anything(), expect.not.objectContaining({ deleteStorageFiles: true }))
     expect(purgeRun).not.toHaveBeenCalled()
     // The bucket is gone, so its preflight is not asked again.
     expect(preflightResponse).toHaveBeenCalledTimes(asked)
     expect(completed).toEqual([expect.objectContaining({ committed: ['reef'] })])
+  })
+
+  it('asks for the same deletion again after a lost answer, and for a new one once it ended', async () => {
+    removeBucket.mockClear()
+    removeBucket.mockRejectedValueOnce(new Error('Failed to fetch'))
+    removeBucket.mockImplementationOnce(async () => {
+      purgeStatus.value = { state: 'failed' }
+      throw new Error('No space')
+    })
+    const { root } = await open(request)
+    await typeValue(element(root, (node) => node.props.id === 'deletion-typed-name'), 'reef')
+    for (let round = 0; round < 3; round++) {
+      await click(confirmButton(root))
+      await flush()
+    }
+    purgeStatus.value = null
+
+    const keys = removeBucket.mock.calls.map((call) => (call[3] as { idempotencyKey: string }).idempotencyKey)
+    expect(keys).toHaveLength(3)
+    expect(keys[1]).toBe(keys[0])
+    expect(keys[2]).not.toBe(keys[0])
   })
 
   it('shows the error when the node refuses', async () => {

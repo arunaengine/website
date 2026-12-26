@@ -559,13 +559,6 @@ async function runPurge(current: DeleteRequest): Promise<string[]> {
     await selection.purgeKeys(pending, client, ids.value)
     return selection.outcome.value?.committed ?? []
   }
-  if (remoteBucket.value && current.nodeId) {
-    await removeBucket(current.nodeId, current.bucket, purge, impactState.value !== 'missing')
-    if (id !== requestId) return []
-    // The bucket is gone, so a preflight would only answer 404.
-    remainingMissing.value = true
-    return [current.bucket]
-  }
   const target = scope.value
   if (!target) throw new Error('This target has no permanent deletion scope.')
   // A node without the storage preview has no storage deletion either, so it gets the plain job.
@@ -575,6 +568,17 @@ async function runPurge(current: DeleteRequest): Promise<string[]> {
       : { deleteStorageFiles: true, confirm: target.kind === 'bucket' ? target.bucket : undefined }
   const plan = JSON.stringify([target, storage])
   if (uncertain?.plan !== plan) uncertain = { plan, operation: createStoragePurgeOperation(target, undefined, storage) }
+  if (remoteBucket.value && current.nodeId) {
+    try {
+      await removeBucket(current.nodeId, current.bucket, purge, uncertain.operation)
+    } finally {
+      if (id === requestId && purge.status.value && isTerminalStoragePurgeJob(purge.status.value.state)) uncertain = null
+    }
+    if (id !== requestId) return []
+    // The bucket is gone, so a preflight would only answer 404.
+    remainingMissing.value = true
+    return [current.bucket]
+  }
   const status = await purge.run(uncertain.operation, client)
   if (id !== requestId) return []
   if (status) uncertain = null
