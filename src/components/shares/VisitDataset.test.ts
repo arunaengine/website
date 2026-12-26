@@ -128,4 +128,20 @@ describe('VisitDataset', () => {
     expect(assign).toHaveBeenLastCalledWith('https://node.test/api/v1/shares/download?ticket=T1')
     expect(downloadOf('results')).toBeUndefined()
   })
+
+  it('says that the link does not work when the dataset or a download is gone', async () => {
+    const gone = () => Promise.reject(new Api.ApiError(404, 'not found', 'share_unavailable'))
+    const first = await mountApp(VisitDataset, { props: { visit: gone } })
+    await flush()
+    expect(content(first.root)).toContain('This link does not work.')
+
+    let open = true
+    const { root } = await mountApp(VisitDataset, { props: { visit: ((call) => (open ? visit(call) : gone())) as typeof visit } })
+    await vi.waitFor(() => expect(content(root)).toContain('summary.pdf'))
+    open = false
+    await (nodes(root).find((node) => node.props['aria-label'] === 'Download summary.pdf')!.props.onClick as () => Promise<void>)()
+    await flush()
+    expect(content(root)).toContain('This link does not work.')
+    expect(assign).not.toHaveBeenCalled()
+  })
 })

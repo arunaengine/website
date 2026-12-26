@@ -44,6 +44,8 @@ const levels = ref<Record<string, Level>>({})
 const summary = computed(() => (dataset.value ? crateSummary(dataset.value.rocrate) : { title: '', description: '' }))
 const top = computed(() => dataset.value?.files ?? [])
 const leaf = (name: string) => name.replace(/\/$/, '').split('/').at(-1) || name
+// The visit opened the link again before it answers unavailable, so the link itself is at fault.
+const failure = (cause: unknown) => (isUnavailable(cause) ? 'This link does not work.' : errorMessage(cause))
 const levelKey = (row: Row) => `${row.entityId}\n${row.path ?? ''}`
 
 function children(row: Row): Row[] {
@@ -79,7 +81,7 @@ onMounted(async () => {
   try {
     dataset.value = await props.visit((token, base) => visitDataset(token, base))
   } catch (cause) {
-    if (!isUnavailable(cause)) error.value = errorMessage(cause)
+    error.value = failure(cause)
   } finally {
     loading.value = false
   }
@@ -105,7 +107,7 @@ async function toggle(row: Row) {
     } while (cursor)
     if (levels.value[key]) levels.value = { ...levels.value, [key]: { state: 'ready', ...found, page: 1, pageSize: 10 } }
   } catch (cause) {
-    if (levels.value[key]) levels.value = { ...levels.value, [key]: { state: 'failed', message: isUnavailable(cause) ? 'This link does not work.' : errorMessage(cause) } }
+    if (levels.value[key]) levels.value = { ...levels.value, [key]: { state: 'failed', message: failure(cause) } }
   }
 }
 
@@ -118,7 +120,7 @@ async function download(row: Row) {
     const url = await props.visit(async (token, base) => ticketUrl(base, (await datasetTicket(row.entityId, row.path, token, base)).path))
     window.location.assign(url)
   } catch (cause) {
-    if (!isUnavailable(cause)) error.value = errorMessage(cause)
+    error.value = failure(cause)
   } finally {
     downloading.value = null
   }
