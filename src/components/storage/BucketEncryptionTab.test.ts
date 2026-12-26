@@ -43,7 +43,7 @@ const tab = compileClientComponent(new URL('./BucketEncryptionTab.vue', import.m
   vue: VueRuntime,
   '@lucide/vue': new Proxy({}, { get: () => Slotted('i') }),
   '@/components/storage/BucketEncryptionSettings.vue': moduleDefault(
-    defineComponent({ props: { busy: Boolean }, setup: (props, { slots }) => () => h('section', [`mode settings, busy ${props.busy}`, slots.hint?.(), slots.state?.(), slots.default?.()]) }),
+    defineComponent({ props: { busy: Boolean, tableBucket: Boolean }, setup: (props, { slots }) => () => h('section', [`mode settings, busy ${props.busy}, tables ${props.tableBucket}`, slots.hint?.(), slots.state?.(), slots.default?.()]) }),
   ),
   '@/components/storage/BucketEncryptionReader.vue': moduleDefault(
     compileClientComponent(new URL('./BucketEncryptionReader.vue', import.meta.url), { vue: VueRuntime, '@/components/storage/SettingRow.vue': moduleDefault(RowStub) }),
@@ -112,7 +112,7 @@ async function mount(next: EncryptionLoadState, value: BucketEncryptionResponse 
   state.value = next
   status.value = value
   compression.value = { bucket: 'reef', mode: 'zstd', level: 3, effective_level: 4 }
-  const { root } = await mountApp(tab, { props: { bucket: 'reef', nodeId: 'node-b', groupId: 'g-1' } })
+  const { root } = await mountApp(tab, { props: { bucket: 'reef', nodeId: 'node-b', groupId: 'g-1', tableBucket: true } })
   return root
 }
 
@@ -152,7 +152,7 @@ describe('bucket encryption tab', () => {
     expect(text).toContain('The node did not answer.')
     expect(text).toContain('Unknown')
     expect(text).not.toContain('Locked since restart')
-    expect(text).toContain('mode settings, busy true')
+    expect(text).toContain('mode settings, busy true, tables true')
   })
 
   it('shows the lock state, key, format and recovery of a vault-locked bucket', async () => {

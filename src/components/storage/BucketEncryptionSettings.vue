@@ -33,6 +33,8 @@ const props = defineProps<{
   busy: boolean
   save: (request: PutBucketEncryptionRequest) => Promise<unknown>
   rotate: (expectedGeneration: number) => Promise<unknown>
+  /** Aruna keeps no vault-locked table bucket. */
+  tableBucket?: boolean
 }>()
 
 const mode = ref<EncryptionMode>('off')
@@ -70,6 +72,7 @@ function reset() {
 }
 
 const options = (labels: Record<string, string>) => Object.entries(labels).map(([value, label]) => ({ value, label }))
+const modes = computed(() => options(MODE_LABEL).filter(({ value }) => value !== 'vault_locked' || !props.tableBucket || props.status.mode === value))
 const draft = computed<EncryptionDraft>(() => ({
   mode: mode.value,
   cipher: cipher.value,
@@ -149,7 +152,7 @@ async function confirm() {
   <div class="divide-y divide-border-subtle" data-encryption-settings>
       <SettingRow label="Encryption" :icon="status.mode === 'off' ? LockOpen : Lock">
         <template #hint><slot name="hint" /></template>
-        <Select v-model="mode" class="w-60 text-foreground" :options="options(MODE_LABEL)" aria-label="Encryption mode" />
+        <Select v-model="mode" class="w-60 text-foreground" :options="modes" aria-label="Encryption mode" />
         <slot name="state" />
       </SettingRow>
       <!-- An unlock only means something where people hold the key. -->

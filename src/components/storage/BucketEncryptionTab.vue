@@ -34,7 +34,7 @@ import {
 import { stateVariant } from '@/lib/stateBadge'
 import { FileArchive, RefreshCcw } from '@lucide/vue'
 
-const props = defineProps<{ bucket: string; nodeId: string | null; groupId: string | null }>()
+const props = defineProps<{ bucket: string; nodeId: string | null; groupId: string | null; tableBucket?: boolean }>()
 
 const encryption = useBucketEncryption(toRef(props, 'bucket'), toRef(props, 'nodeId'), toRef(props, 'groupId'))
 const { status, compression, state, error, refreshing, busy, outcomeUnknown } = encryption
@@ -125,7 +125,7 @@ const WARNINGS = [
           :is="caller?.admin ? BucketEncryptionSettings : BucketEncryptionReader"
           class="surface"
           :status="status"
-          v-bind="caller?.admin ? { busy: Boolean(busy) || stale, save: encryption.save, rotate: encryption.rotate } : {}"
+          v-bind="caller?.admin ? { busy: Boolean(busy) || stale, save: encryption.save, rotate: encryption.rotate, tableBucket } : {}"
         >
           <template #hint><InfoHint v-if="reporter" name="About the encryption state" :label="`Reported by ${reporter}`" /></template>
           <template #state>

@@ -67,7 +67,8 @@ function status(overrides: Partial<BucketEncryptionResponse> = {}): BucketEncryp
 const UNLOCKED = { state: 'unlocked' as const, lock_reason: null, locked_at_ms: null, session_id: 'S', unlocked_at_ms: 1, deadline_ms: null, max_deadline_ms: null }
 
 const shown = ref<BucketEncryptionResponse | null>(null)
-const Host = defineComponent(() => () => h(settings, { status: shown.value, busy: false, save, rotate }))
+const tables = ref(false)
+const Host = defineComponent(() => () => h(settings, { status: shown.value, busy: false, save, rotate, tableBucket: tables.value }))
 
 async function render(value: BucketEncryptionResponse) {
   shown.value = value
@@ -211,6 +212,19 @@ describe('bucket encryption settings', () => {
     await click(button(root, 'Discard'))
     await replace(status({ mode: 'vault_locked', unlock: UNLOCKED, max_unlock_ms: 3_600_000 }))
     expect(selected(root, 'Longest unlock')).toBe('3600000')
+  })
+
+  it('offers no vault-locked mode for a table bucket', async () => {
+    const root = await render(status())
+    const modes = () => (element(root, (node) => node.props['aria-label'] === 'Encryption mode').props.options as { value: string }[]).map((option) => option.value)
+    expect(modes()).toContain('vault_locked')
+    tables.value = true
+    try {
+      await flush()
+      expect(modes()).toEqual(['off', 'node_managed'])
+    } finally {
+      tables.value = false
+    }
   })
 
   it('leaves the longest unlock out of a change that does not touch it', async () => {

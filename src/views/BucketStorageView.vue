@@ -386,7 +386,7 @@ const browserLink = computed(() => ({
       </TabsContent>
 
       <TabsContent value="encryption" class="mt-0">
-        <BucketEncryptionTab :bucket="bucket" :node-id="nodeId" :group-id="groupId" />
+        <BucketEncryptionTab :bucket="bucket" :node-id="nodeId" :group-id="groupId" :table-bucket="tableBucket" />
       </TabsContent>
 
       <TabsContent value="transfers" class="mt-0 space-y-8">
