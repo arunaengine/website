@@ -12,7 +12,7 @@ import { useS3 } from '@/composables/useS3'
 import type { ConnectorSource } from '@/components/data/add/useConnectorSource'
 import { refusedStagingJobs, type TableFormat, type TableSource } from '@/lib/api'
 import {
-  defaultTemplates, fillTemplate, guessFormat, guessUses, presetUses, PRESETS, previewOf, previewText,
+  defaultTemplates, fillTemplate, guessFormat, guessUses, presetUses, PRESETS, PREVIEW_BYTES, previewOf, previewText,
   rowPasses, rowsOf, unknownColumns, type ColumnChoice, type ColumnUse,
 } from '@/lib/tableImport'
 import { errorMessage } from '@/lib/utils'
@@ -48,6 +48,8 @@ const reading = ref(false)
 const failure = ref<string | null>(null)
 const started = ref<string | null>(null)
 const busy = ref(false)
+// One byte more than the preview shows, so a longer list is known to be cut.
+const PREVIEW_RANGE = `bytes=0-${PREVIEW_BYTES}`
 let reads = 0
 
 // Without a preview (a link the browser may not read) typed column names still give the columns.
@@ -83,13 +85,13 @@ async function read() {
     } else if (from.value === 'bucket') {
       if (!listBucket.value || !listKey.value) return
       const url = await s3.downloadUrl(listBucket.value, listKey.value, props.nodeId ?? null, undefined, undefined, await bucketSession())
-      const response = await fetch(url, { headers: { Range: 'bytes=0-262143' } })
+      const response = await fetch(url, { headers: { Range: PREVIEW_RANGE } })
       if (!response.ok && response.status !== 206) throw new Error(`The list answered ${response.status}.`)
       blob = await response.blob()
       name = listKey.value
     } else {
       if (!/^https?:\/\//.test(link.value)) return
-      const response = await fetch(link.value, { headers: { Range: 'bytes=0-262143' } })
+      const response = await fetch(link.value, { headers: { Range: PREVIEW_RANGE } })
       if (!response.ok && response.status !== 206) throw new Error(`The list answered ${response.status}.`)
       blob = await response.blob()
       name = link.value

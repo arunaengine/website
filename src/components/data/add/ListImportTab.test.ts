@@ -213,6 +213,17 @@ describe('import from a list', () => {
     expect(content(root)).toContain('S01')
   })
 
+  it('says that only the first rows are shown when the list is longer than the preview', async () => {
+    const whole = `sample,url\n${'S01,https://x.org/S01.fq\n'.repeat(12_000)}`
+    vi.stubGlobal('fetch', vi.fn(async (_url: string, init: { headers: { Range: string } }) => {
+      const last = Number(init.headers.Range.split('-')[1])
+      return new Response(whole.slice(0, last + 1), { status: 206 })
+    }))
+    const { root } = await mountApp(component, { props: { bucket: 'samples', source, link: 'https://x.org/long.csv' } })
+    await vi.waitFor(() => expect(content(root)).toContain('S01'))
+    expect(content(root)).toContain(' first rows')
+  })
+
   it('shows an error instead of XML columns when a bucket list returns 404', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response('<Error><Code>NoSuchKey</Code></Error>', { status: 404 })))
     const { root } = await mountApp(component, { props: { bucket: 'samples', source } })
