@@ -41,10 +41,12 @@ const listDeviceCredentials = vi.fn()
 const createDeviceCredential = vi.fn()
 const reloadFeatures = vi.fn(async () => {})
 const getBucketDistribution = vi.fn()
+const getBucketEncryption = vi.fn()
 const api = {
   ApiError,
   createMount: vi.fn(),
   getBucketDistribution,
+  getBucketEncryption,
   listHosts,
   listMounts: vi.fn(async () => ({ items: [] as unknown[], next_cursor: null })),
   readAll: async <T,>(read: (cursor?: string) => Promise<{ items: T[] }>) => (await read()).items,
@@ -152,6 +154,7 @@ beforeEach(() => {
   featureRead.value = 'ready'
   reloadFeatures.mockClear()
   getBucketDistribution.mockReset().mockRejectedValue(new ApiError(404, 'not distributed'))
+  getBucketEncryption.mockReset().mockResolvedValue({ mode: 'off' })
   shownSteps.length = 0
   smbTunnelEnabled.mockReset().mockResolvedValue(true)
   listHosts.mockReset().mockResolvedValue({ items: [], next_cursor: null })
@@ -381,6 +384,27 @@ describe('mount as folder', () => {
     expect(shownSteps.at(-1)).toMatchObject({ smb: true, smbPending: false })
   })
 
+  it('offers a bucket the vault locks read only over the file server, also while it is unlocked', async () => {
+    getBucketEncryption.mockResolvedValue({ mode: 'vault_locked', unlock: { state: 'unlocked' } })
+    smbTunnelEnabled.mockResolvedValue(false)
+    listDeviceCredentials.mockResolvedValue([key('AK1')])
+    listHosts.mockResolvedValue({ items: [{ host_id: 'H1', allowed_networks: [], created_at_ms: 0, worker_pool: false, revoked_at_ms: null }], next_cursor: null })
+    api.createMount.mockReset().mockResolvedValue({ mount_id: 'M1', read_only: true })
+    const mounted = await open()
+    expect(getBucketEncryption).toHaveBeenCalledWith('plant-raw', nodeB.client, expect.anything())
+    expect(labelled(mounted.root, 'Access')).toBeUndefined()
+    expect(content(mounted.root)).toContain('The vault locks plant-raw, so the file server only reads it.')
+    await (nodes(mounted.root).find((node) => node.tag === 'button' && content(node).includes('Create mount'))!.props.onClick as () => Promise<void>)()
+    expect(api.createMount.mock.calls[0]![0]).toMatchObject({ read_only: true, mode: 0o555 })
+  })
+
+  it('mounts a bucket the vault locks read only through the tunnel of Linux', async () => {
+    getBucketEncryption.mockResolvedValue({ mode: 'vault_locked' })
+    const mounted = await open()
+    expect(shownSteps.at(-1)).toMatchObject({ system: 'linux', readOnly: true })
+    expect(content(mounted.root)).toContain('The vault locks plant-raw')
+  })
+
   it('creates a mount only with a key and a computer listed by the current node', async () => {
     smbTunnelEnabled.mockResolvedValue(false)
     state.target = { ...state.target, nodeId: null as unknown as string }
@@ -426,6 +450,23 @@ describe('mount as folder', () => {
       expect(api.createMount).toHaveBeenCalledTimes(1)
     })
 
+    it('takes no older mount with other settings for the new one', async () => {
+      const { root } = await lost()
+      const others = [{ read_only: true }, { allowed_networks: ['0.0.0.0/0'] }, { display_uid: 0 }, { display_gid: 0 }, { mode: 0o777 }]
+      api.listMounts.mockResolvedValueOnce({ items: others.map((extra, index) => mount(`M${index}`, index, extra)), next_cursor: null })
+      await (button(root, 'Read again').props.onClick as () => Promise<void>)()
+      await settle()
+      expect(nodes(root).some((node) => node.props['data-mount'])).toBe(false)
+      expect(content(root)).toContain('No answer came, so the mount is not confirmed.')
+      expect(content(root)).toContain('The node lists this folder only with other settings')
+      expect(content(root)).not.toContain('Nothing was created')
+
+      api.listMounts.mockResolvedValueOnce({ items: [mount('old', 1, { mode: 0o777 }), mount('new', 2)], next_cursor: null })
+      await (button(root, 'Read again').props.onClick as () => Promise<void>)()
+      await settle()
+      expect(nodes(root).find((node) => node.props['data-mount'])?.props['data-mount']).toBe('new')
+    })
+
     it('keeps an answer for the folder chosen before off the folder chosen now', async () => {
       const { root } = await lost()
       const list = deferred<{ items: unknown[]; next_cursor: null }>()
@@ -450,23 +491,6 @@ describe('mount as folder', () => {
       { bucket: 'raw', node_id: 'n3', group_id: 'g1' },
       { bucket: 'solo', node_id: 'n3', group_id: 'g1' },
       // A spread bucket is one choice for all its members.
-    it('takes no older mount with other settings for the new one', async () => {
-      const { root } = await lost()
-      const others = [{ read_only: true }, { allowed_networks: ['0.0.0.0/0'] }, { display_uid: 0 }, { display_gid: 0 }, { mode: 0o777 }]
-      api.listMounts.mockResolvedValueOnce({ items: others.map((extra, index) => mount(`M${index}`, index, extra)), next_cursor: null })
-      await (button(root, 'Read again').props.onClick as () => Promise<void>)()
-      await settle()
-      expect(nodes(root).some((node) => node.props['data-mount'])).toBe(false)
-      expect(content(root)).toContain('No answer came, so the mount is not confirmed.')
-      expect(content(root)).toContain('The node lists this folder only with other settings')
-      expect(content(root)).not.toContain('Nothing was created')
-
-      api.listMounts.mockResolvedValueOnce({ items: [mount('old', 1, { mode: 0o777 }), mount('new', 2)], next_cursor: null })
-      await (button(root, 'Read again').props.onClick as () => Promise<void>)()
-      await settle()
-      expect(nodes(root).find((node) => node.props['data-mount'])?.props['data-mount']).toBe('new')
-    })
-
       { bucket: 'bakrep', node_id: 'n2', group_id: 'g1', set_id: 's1' },
       { bucket: 'bakrep', node_id: 'n3', group_id: 'g1', set_id: 's1' },
     ]

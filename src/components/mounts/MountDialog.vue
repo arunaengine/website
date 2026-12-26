@@ -31,7 +31,7 @@ import { useAruna } from '@/composables/useAruna'
 import { usePortalFeatures } from '@/composables/usePortalFeatures'
 import { activeGroupId } from '@/composables/useGroupSelection'
 import { writesInGroup } from '@/composables/useWorkflowCatalog'
-import { ApiError, createMount, getBucketDistribution, listHosts, listMounts, readAll, smbTunnelEnabled, type NfsHost, type NfsMount, type S3CredentialSummary } from '@/lib/api'
+import { ApiError, createMount, getBucketDistribution, getBucketEncryption, listHosts, listMounts, readAll, smbTunnelEnabled, type NfsHost, type NfsMount, type S3CredentialSummary } from '@/lib/api'
 import { createDeviceCredential, listDeviceCredentials } from '@/lib/deviceApi'
 import { ownRolesWrite } from '@/lib/groupAdmin'
 import { smbLines, type System } from '@/lib/mounts/commands'
@@ -145,6 +145,8 @@ const keyError = ref<string | null>(null)
 const hostError = ref<string | null>(null)
 // Whether the bucket is kept on this node alone; the automatic mount waits for the answer.
 const distribution = ref<'pending' | 'single' | 'spread' | 'failed'>('pending')
+// The file servers write to no bucket the vault locks, also not while a key holder has it unlocked.
+const vaultLocked = ref(false)
 // One read per opening, account, node address, bucket, folder and group; a newer one aborts it.
 let reads = 0
 let controller: AbortController | null = null
@@ -160,6 +162,7 @@ async function load(): Promise<void> {
   hostError.value = null
   spread.value = false
   distribution.value = 'pending'
+  vaultLocked.value = false
   tunnel.value = null
   const at = node.value
   // A spread bucket still reads on: Cloud Files may serve it once Windows is chosen.
@@ -171,6 +174,7 @@ async function load(): Promise<void> {
   const groupId = target.value.groupId
   void probe(at, mine, epoch, signal)
   if (at.nodeId) void loadFeatures(groupId, at.nodeId)
+  const locks = getBucketEncryption(target.value.bucket, at.client, signal).then((status) => status.mode === 'vault_locked', () => false)
   try {
     const distributed = await getBucketDistribution(target.value.bucket, at.client, signal).then(
       () => true,
@@ -182,6 +186,9 @@ async function load(): Promise<void> {
       distribution.value = 'spread'
       return
     }
+    const locked = await locks
+    if (!current(mine, epoch, signal)) return
+    vaultLocked.value = locked
     distribution.value = 'single'
   } catch (cause) {
     if (!current(mine, epoch, signal)) return
@@ -235,7 +242,8 @@ onBeforeUnmount(() => {
 const keyId = ref('')
 const hostId = ref('')
 const key = computed(() => keys.value?.find((entry) => entry.access_key_id === keyId.value) ?? null)
-const access = computed(() => mountAccess(groupWrites.value, groupName.value, key.value))
+const lockedAccess = computed(() => ({ readOnly: true, reason: `The vault locks ${target.value?.bucket}, so the file server only reads it.` }))
+const access = computed(() => (vaultLocked.value ? lockedAccess.value : mountAccess(groupWrites.value, groupName.value, key.value)))
 const wantReadOnly = ref(false)
 const readOnly = computed(() => access.value.readOnly || wantReadOnly.value)
 // The CLI issues its own temporary key for the folder, so the person's rights on the folder count.
@@ -247,6 +255,8 @@ const folderAccess = computed(() => {
 })
 // Writing needs WRITE confirmed on the folder; rights this page cannot read mount read only.
 const tunnelAccess = computed(() => {
+  // On Linux and macOS the tunnel leads to the file server; Cloud Files on Windows writes over S3.
+  if (vaultLocked.value && system.value !== 'windows') return lockedAccess.value
   if (folderAccess.value === 'write') return { readOnly: false, reason: null }
   if (folderAccess.value === 'unknown') return { readOnly: true, reason: `Your rights on this folder of ${groupName.value} are not known here, so it mounts read only.` }
   return { readOnly: true, reason: `You may only read this folder of ${groupName.value}.` }
@@ -403,27 +413,27 @@ async function readAgain(): Promise<void> {
   const settings = (mount: Pick<NfsMount, 'read_only' | 'allowed_networks' | 'display_uid' | 'display_gid' | 'mode'>) =>
     JSON.stringify([mount.read_only, [...mount.allowed_networks].sort(), mount.display_uid, mount.display_gid, mount.mode])
   busy.value = true
+  createError.value = null
   try {
     const list = await readAll((cursor) => listMounts(at.client, cursor))
     if (mine !== reads || epoch !== sessionEpoch.value) return
     const near = list.filter((mount) => mount.host_id === sent.host_id && mount.access_key === sent.access_key && mount.bucket === sent.bucket && folder(mount.prefix) === folder(sent.prefix))
     const matches = near.filter((mount) => settings(mount) === settings(sent))
     const found = matches.reduce<NfsMount | null>((newest, mount) => (!newest || mount.created_at_ms > newest.created_at_ms ? mount : newest), null)
+    if (!found && near.length) {
+      createError.value = 'The node lists this folder only with other settings, so the new mount is still not confirmed. Settings, Access lists every mount.'
+      return
+    }
     if (found) created.value = found
     else createError.value = 'The node lists no such mount. Nothing was created, so you can create it now.'
     unconfirmed.value = null
   } catch (cause) {
     if (mine === reads && epoch === sessionEpoch.value) createError.value = refusal(cause)
-  createError.value = null
   } finally {
     if (mine === reads && epoch === sessionEpoch.value) busy.value = false
   }
 }
 
-    if (!found && near.length) {
-      createError.value = 'The node lists this folder only with other settings, so the new mount is still not confirmed. Settings, Access lists every mount.'
-      return
-    }
 // Names given to keys in this app; read again whenever the key list changes, as a new key brings one.
 const names = computed(() => {
   void keys.value
