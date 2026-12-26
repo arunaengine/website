@@ -254,6 +254,10 @@ describe('runs on other nodes', () => {
     expect(rows(mounted.root).join(' ')).toContain('far-run')
     expect(text).toContain('Runs on node-3 could not be read.')
     expect(text).toContain('More runs of node-2 are not listed yet.')
+    // The silent node is not asked for more, so it stays named.
+    await click(element(mounted.root, (node) => typeof node.props.onClick === 'function' && content(node).trim() === 'Load more'))
+    for (let round = 0; round < 4; round++) await flush()
+    expect(content(mounted.root)).toContain('Runs on node-3 could not be read.')
     realmNodes.value = []
     mounted.app.unmount()
   })

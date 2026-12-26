@@ -695,8 +695,9 @@ async function fetchList({ more = false, silent = false } = {}) {
         else tesTokens.delete(entry.node.apiBase!)
       }
       const nodes = desktop ? [] : realmNodes.value.filter((node) => !node.isLocal && node.apiBase)
+      const asked = others.map((entry) => entry.node.name ?? entry.node.nodeId)
       otherNodes.value = {
-        failed: others.filter((entry) => !entry.page).map((entry) => entry.node.name ?? entry.node.nodeId),
+        failed: [...(more ? otherNodes.value.failed.filter((name) => !asked.includes(name)) : []), ...others.filter((entry) => !entry.page).map((entry) => entry.node.name ?? entry.node.nodeId)],
         truncated: nodes.filter((node) => tesTokens.has(node.apiBase!)).map((node) => node.name ?? node.nodeId),
       }
       const before = more ? tasks.value : []
