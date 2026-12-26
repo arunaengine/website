@@ -137,14 +137,15 @@ function snapshot(): string {
   return JSON.stringify(draft.value)
 }
 const baseline = ref(snapshot())
-const dirty = computed(() => baseline.value !== snapshot())
+const edited = computed(() => baseline.value !== snapshot())
+const dirty = computed(() => edited.value || Boolean(versionMessage.value.trim()))
 function markSettled() {
   baseline.value = snapshot()
 }
 // A change the page makes itself moves the baseline; a draft the user already
 // changed keeps its unsaved work.
 function keepSettled(change: () => void, own = true) {
-  const clean = !dirty.value
+  const clean = !edited.value
   change()
   if (own && clean) markSettled()
 }
@@ -241,6 +242,7 @@ let createdId = ''
 async function load() {
   const generation = ++loadGeneration
   createdId = ''
+  versionMessage.value = ''
   const id = documentId.value
   if (mode.value !== 'edit' || !id) {
     draft.value = newDraft({ groupId: draft.value.groupId })

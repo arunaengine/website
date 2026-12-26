@@ -2296,6 +2296,27 @@ describe('DatasetEditorView draft guard', () => {
     mounted.app.unmount()
   })
 
+  it('counts a typed version message as unsaved work and drops it with its dataset', async () => {
+    route.name = 'dataset-edit'
+    route.params = { id: 'dataset-1' }
+    const mounted = await mountApp(DatasetEditorView)
+    await flush()
+    const message = () => element(mounted.root, (node) => node.tag === 'input' && node.props['aria-label'] === 'Version message')
+    await typeValue(message(), 'Fix the license')
+
+    const switching = updateGuard?.()
+    await flush()
+    expect(content(mounted.root)).toContain('Discard draft')
+    await click(button(mounted.root, 'Discard draft'))
+    await expect(switching).resolves.toBe(true)
+
+    route.params = { id: 'dataset-2' }
+    await flush()
+    await flush()
+    expect(message().props.value).toBe('')
+    mounted.app.unmount()
+  })
+
   it('does not ask on the navigation that follows a save', async () => {
     const mounted = await mountApp(DatasetEditorView)
     await click(button(mounted.root, 'Seed dataset'))
