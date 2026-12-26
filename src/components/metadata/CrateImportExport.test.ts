@@ -1,7 +1,7 @@
 import * as VueRuntime from 'vue'
 import { defineComponent, h, nextTick, ref } from 'vue'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { button, click, compileClientComponent, content, element, flush, moduleDefault, mountApp, type HostNode } from '@/test/clientRender'
+import { button, click, compileClientComponent, content, element, flush, moduleDefault, mountApp, typeValue, type HostNode } from '@/test/clientRender'
 import { ApiError } from '@/lib/api'
 import { crateGraph } from '@/lib/dataEntities'
 import { analyzeCrateJson } from '@/lib/crateImport'
@@ -118,6 +118,21 @@ describe('importing RO-Crate metadata', () => {
     expect(replaceMetadataRoCrate).toHaveBeenCalledWith('doc-1', { rocrate: CRATE })
     expect(imported).toHaveBeenCalledWith({ id: 'doc-1', updated_at: '2026-12-01T10:00:00Z' })
     expect(content(root)).toContain('Imported Reef survey (3 entities).')
+    app.unmount()
+  })
+
+  it('takes the preview back when the pasted text changes', async () => {
+    const { root, section, app } = await shown()
+    section.value?.openImport()
+    await flush()
+    await paste(root, JSON.stringify(CRATE))
+    expect(content(root)).toContain('pasted JSON: Reef survey')
+    await typeValue(element(root, (node) => node.tag === 'textarea'), JSON.stringify(CRATE).replace('Reef survey', 'Reef survey 2'))
+    expect(content(root)).not.toContain('pasted JSON: Reef survey')
+    expect(content(root)).not.toContain('Replace metadata')
+    await click(button(root, 'Preview pasted JSON'))
+    await click(button(root, 'Replace metadata'))
+    expect(replaceMetadataRoCrate.mock.calls[0]![1].rocrate['@graph'][1].name).toBe('Reef survey 2')
     app.unmount()
   })
 

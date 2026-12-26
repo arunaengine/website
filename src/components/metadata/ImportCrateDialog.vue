@@ -35,6 +35,8 @@ const importPaste = ref('')
 const importError = ref('')
 const importPreview = ref<CrateImportPreview | null>(null)
 const confirmDiscardOpen = ref(false)
+// A preview holds the text it was made from, so changed text needs a new one.
+watch(importPaste, () => (importPreview.value = null))
 
 const unrecognizedImportProfiles = computed(() =>
   (importPreview.value?.conformsToIds ?? []).filter(

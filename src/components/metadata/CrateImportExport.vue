@@ -52,6 +52,8 @@ const unrecognizedImportProfiles = computed(() =>
   ),
 )
 const importedSummary = ref<{ rootName: string; entityCount: number } | null>(null)
+// A preview holds the text it was made from, so changed text needs a new one.
+watch(pasteText, () => (pendingImport.value = null))
 
 // The page header's dropdown opens this panel from outside; the section sits
 // at the bottom of the page, so scroll it into view.
