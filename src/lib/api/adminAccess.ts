@@ -86,6 +86,8 @@ export function setRealmAdmin(userId: string, admin: boolean, client: ApiClientO
 
 // PUT /access/users/{id}/status: a ban ends every token at once and blocks sign-in until undone.
 export const DEACTIVATED_ATTRIBUTE = 'aruna-engine.org/deactivated'
+/** Names the account that a merged one belongs to; its sign-ins moved there. */
+export const MERGED_ATTRIBUTE = 'aruna-engine.org/merged-into'
 
 export function setAccountActive(userId: string, active: boolean, client: ApiClientOptions = {}): Promise<void> {
   const path = `/access/users/${encodeURIComponent(userId)}/status`

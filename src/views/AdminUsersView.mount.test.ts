@@ -10,6 +10,7 @@ const USERS: ApiUser[] = [
   { user_id: 'me@r', name: 'Ada', subject_ids: [], attributes: {} },
   { user_id: 'u1@r', name: 'Bob', subject_ids: [], attributes: { email: 'bob@example.test' } },
   { user_id: 'u2@r', name: 'Cleo', subject_ids: [], attributes: { deactivated: '1' } },
+  { user_id: 'u3@r', name: 'Dan', subject_ids: [], attributes: { deactivated: '1', merged: 'u1@r' } },
 ]
 const setRealmAdmin = vi.fn(async (..._args: unknown[]): Promise<string[]> => [])
 const setAccountActive = vi.fn(async (..._args: unknown[]): Promise<void> => undefined)
@@ -47,7 +48,7 @@ const AdminUsersView = compileClientComponent(new URL('./AdminUsersView.vue', im
   '@/components/ui/PersonAvatar.vue': moduleDefault({ render: () => null }),
   '@vueuse/core': { useDebounceFn: (fn: unknown) => fn },
   '@/lib/utils': Utils,
-  '@/lib/api': { setRealmAdmin, setAccountActive, revokeUserTokens, DEACTIVATED_ATTRIBUTE: 'deactivated' },
+  '@/lib/api': { setRealmAdmin, setAccountActive, revokeUserTokens, DEACTIVATED_ATTRIBUTE: 'deactivated', MERGED_ATTRIBUTE: 'merged' },
   '@/components/dashboard/PageHeader.vue': moduleDefault(Empty),
   ...Object.fromEntries([
     ui('AccessBadge', Badge), ui('Badge', Pass), ui('Button', Button), ui('RefreshButton'), ui('Dialog', Pass),
@@ -207,6 +208,13 @@ describe('account actions in the user details', () => {
     await click(action(cleo.root, 'Unban'))
     expect(setAccountActive).toHaveBeenCalledWith('u2@r', true, { token: 't' })
     cleo.app.unmount()
+  })
+
+  it('offers no unban of an account that was merged into another one', async () => {
+    const dan = await inspect('Dan')
+    expect(content(dan.root)).toContain('Merged into another account')
+    expect(actions(dan.root)).toEqual(['Revoke all tokens'])
+    dan.app.unmount()
   })
 
   it('offers no ban of oneself or of a known realm admin', async () => {

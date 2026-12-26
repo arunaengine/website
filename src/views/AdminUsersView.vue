@@ -30,7 +30,7 @@ import { useAruna } from '@/composables/useAruna'
 import { useAuth } from '@/composables/useAuth'
 import { useRefresh } from '@/composables/useRefresh'
 import { copyToClipboard, errorMessage, shortUserId, spaced, truncateMiddle } from '@/lib/utils'
-import { DEACTIVATED_ATTRIBUTE, revokeUserTokens, setAccountActive, setRealmAdmin, type ApiUser } from '@/lib/api'
+import { DEACTIVATED_ATTRIBUTE, MERGED_ATTRIBUTE, revokeUserTokens, setAccountActive, setRealmAdmin, type ApiUser } from '@/lib/api'
 import { useDebounceFn } from '@vueuse/core'
 import { Ban, Copy, Ellipsis, KeyRound, Search, ShieldCheck, ShieldOff, UserCheck, UserRound, Users, UserSearch } from '@lucide/vue'
 
@@ -66,6 +66,10 @@ async function revokeTokens(userId: string) {
 const banOpen = ref(false)
 const banBusy = ref(false)
 const banError = ref<string | null>(null)
+
+function isMerged(user: ApiUser): boolean {
+  return Boolean(user.attributes?.[MERGED_ATTRIBUTE])
+}
 
 function isBanned(user: ApiUser): boolean {
   return Boolean(user.attributes?.[DEACTIVATED_ATTRIBUTE])
@@ -296,7 +300,7 @@ function inspect(row: UserRow) {
 // The node refuses a revoke without WRITE on the user's admin path, a ban or unban without the
 // realm admin grant, and a ban of oneself or of a realm admin (409).
 const canRevoke = computed(() => Boolean(detail.value && hasRealmGrant(`admin/u/${detail.value.user_id}`, 'Write')))
-const canUnban = computed(() => Boolean(detail.value && isRealmAdmin.value && isBanned(detail.value)))
+const canUnban = computed(() => Boolean(detail.value && isRealmAdmin.value && isBanned(detail.value) && !isMerged(detail.value)))
 const canBan = computed(() => {
   const user = detail.value
   if (!user || !isRealmAdmin.value || isBanned(user)) return false
@@ -493,7 +497,8 @@ const sharedGroups = computed(() => {
                 <Ban class="h-3.5 w-3.5" /> Ban
               </Button>
             </div>
-            <p v-if="isBanned(detail)" class="text-xs text-muted-foreground">Banned from signing in</p>
+            <p v-if="isMerged(detail)" class="text-xs text-muted-foreground">Merged into another account</p>
+            <p v-else-if="isBanned(detail)" class="text-xs text-muted-foreground">Banned from signing in</p>
             <Notice v-if="banError && !banOpen" tone="error">{{ banError }}</Notice>
             <Notice v-if="revokeDone === detail.user_id" tone="success">Every token of this user is revoked.</Notice>
           </section>
