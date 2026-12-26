@@ -2,6 +2,7 @@
 import PageHeader from '@/components/dashboard/PageHeader.vue'
 import Button from '@/components/ui/Button.vue'
 import Badge from '@/components/ui/Badge.vue'
+import Notice from '@/components/ui/Notice.vue'
 import RefreshButton from '@/components/ui/RefreshButton.vue'
 import DropdownMenu from '@/components/ui/DropdownMenu.vue'
 import DropdownMenuContent from '@/components/ui/DropdownMenuContent.vue'
@@ -40,6 +41,7 @@ const {
   groupFilter,
   groupNames,
   groupOptions,
+  profileNotice,
   favError,
   searchActive,
   searchBusy,
@@ -140,6 +142,7 @@ function askAi() {
           </template>
         </DatasetSearch>
 
+        <Notice v-if="profileNotice" tone="warning">{{ profileNotice }}</Notice>
         <p v-if="favError" class="text-xs text-destructive">{{ favError }}</p>
 
         <DatasetResults v-if="searchActive" :state="state" />

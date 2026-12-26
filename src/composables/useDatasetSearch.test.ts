@@ -86,4 +86,71 @@ describe('the dataset pages of the search page', () => {
     scope.stop()
     vi.doUnmock('vue-router')
   })
+
+  it('does not filter by a shared path name when an old link matches more than one profile, and explains why', async () => {
+    vi.resetModules()
+    const { ref, effectScope } = await import('vue')
+    const empty = () => ref([])
+    const docA = { ulid: 'd1', realmId: 'g1', profileIds: ['soil'], conformsToIds: ['https://w3id.org/aruna/profile/doc-a'] }
+    const docB = { ulid: 'd2', realmId: 'g2', profileIds: ['soil'], conformsToIds: ['https://w3id.org/aruna/profile/doc-b'] }
+    const docOther = { ulid: 'd3', realmId: 'g3', profileIds: ['other'], conformsToIds: ['https://w3id.org/aruna/profile/doc-c'] }
+    vi.doMock('vue-router', () => ({ useRoute: () => ({ query: { q: 'sample', profile: 'soil' } }), useRouter: () => ({ replace: vi.fn(async () => {}) }) }))
+    vi.doMock('@/composables/useAruna', () => ({
+      profileReferenceIri: (profile?: { documentId: string }) => profile && `https://w3id.org/aruna/profile/${profile.documentId}`,
+      useAruna: () => ({
+        metadata: empty(),
+        profiles: ref([
+          { id: 'soil', documentId: 'doc-a', name: 'Soil A' },
+          { id: 'soil', documentId: 'doc-b', name: 'Soil B' },
+        ]),
+        currentUser: ref(null),
+        toggleFavourite: vi.fn(),
+        myGroups: empty(),
+        discoverableGroups: empty(),
+        searchAllUsers: vi.fn(async () => ({ users: [] })),
+        searchBuckets: vi.fn(async () => ({ hits: [], nodes_queried: 0, nodes_failed: 0, next_cursor: null })),
+        getMetadataItem: vi.fn(),
+        toMetadataDoc: vi.fn(),
+        realm: ref({ shortName: 'Realm' }),
+      }),
+    }))
+    const asked = vi.fn()
+    vi.doMock('@/composables/useMetadataSearch', () => ({
+      useMetadataSearch: (_q: unknown, scope: { conformsTo: { value: string | null } }) => (asked(scope.conformsTo.value), {
+        active: ref(true), pending: ref(false), paging: ref(false), restarting: ref(false), error: ref(null), pageError: ref(null), searched: ref(true),
+        results: ref([
+          { hit: { document_id: 'd1' }, doc: docA },
+          { hit: { document_id: 'd2' }, doc: docB },
+          { hit: { document_id: 'd3' }, doc: docOther },
+        ]),
+        nodesQueried: ref(1), nodesFailed: ref(0), truncated: ref(false), partial: ref(false), capped: ref(false), page: ref(1),
+        pageCount: ref(1), hasNextPage: ref(false), depthCapped: ref(false), cursorEnabled: true, goToPage: vi.fn(), retry: vi.fn(),
+      }),
+    }))
+    vi.doMock('@/composables/useUnifiedSearch', () => ({
+      coverageComplete: () => true,
+      useUnifiedSearch: () => ({ objects: empty(), objectCursor: ref(null), objectCoverage: ref(null), objectError: ref(null), objectSearched: ref(false), requestMs: ref(0), pending: ref(false), loadingSection: ref(null), loadMore: vi.fn(), retry: vi.fn() }),
+    }))
+    vi.doMock('@/composables/useSearchSettings', () => ({ useSearchSettings: () => ({ objectSearchMode: ref('names') }) }))
+    vi.doMock('@/composables/useCatalogBrowse', () => ({ useCatalogBrowse: () => ({ key: () => 'p', hasCached: () => false, load: async () => {}, page: ref(null), error: ref(null) }) }))
+
+    const { useDatasetSearch } = await import('./useDatasetSearch')
+    const { profileItems } = await import('./aruna/state')
+    const { profileIdFromConformanceId } = await import('./aruna/profileIri')
+    profileItems.value = [
+      { document_id: 'doc-a', document_path: 'profiles/soil', graph_iri: 'urn:a' } as never,
+      { document_id: 'doc-b', document_path: 'profiles/soil', graph_iri: 'urn:b' } as never,
+    ]
+    expect(profileIdFromConformanceId('https://w3id.org/aruna/profile/doc-a')).toBe('doc-a')
+    expect(profileIdFromConformanceId('https://w3id.org/aruna/profile/doc-b')).toBe('doc-b')
+    profileItems.value = []
+
+    const scope = effectScope()
+    const state = scope.run(() => useDatasetSearch(ref(null)))!
+    expect(asked).toHaveBeenCalledWith(null)
+    expect(state.visibleResults.value.map((line) => line.hit.document_id)).toEqual(['d1', 'd2', 'd3'])
+    expect((state as unknown as { profileNotice: { value: string | null } }).profileNotice.value).toContain('soil')
+    scope.stop()
+    vi.doUnmock('vue-router')
+  })
 })

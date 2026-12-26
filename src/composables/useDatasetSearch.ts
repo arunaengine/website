@@ -156,10 +156,20 @@ export function useDatasetSearch(searchBox: Ref<{ focus: () => void } | null>) {
   const browsePage = ref(queryPage(route.query.page))
 
   const filterProfile = computed(() => profileNamed(profiles.value, profileFilter.value))
+  const ambiguousProfile = computed(() =>
+    Boolean(profileFilter.value && !filterProfile.value)
+    && profiles.value.filter((profile) => profile.id === profileFilter.value).length > 1,
+  )
+  const activeProfileFilter = computed(() => (ambiguousProfile.value ? null : profileFilter.value))
+  const profileNotice = computed(() =>
+    ambiguousProfile.value
+      ? `More than one profile is named "${profileFilter.value}", so no profile filter is applied; pick one from the Profile menu.`
+      : null,
+  )
   // Two groups may use one path name for a profile, so the address a dataset declares decides.
   function conformsToFilter(doc?: MetadataDoc | null): boolean {
     const profile = filterProfile.value
-    if (!profile) return (doc?.profileIds ?? []).includes(profileFilter.value!)
+    if (!profile) return (doc?.profileIds ?? []).includes(activeProfileFilter.value!)
     return [profileReferenceIri(profile), profile.profileUri, profile.graphIri].some((iri) => iri && doc?.conformsToIds?.includes(iri))
   }
 
@@ -259,9 +269,9 @@ export function useDatasetSearch(searchBox: Ref<{ focus: () => void } | null>) {
 
   // The active search query switches the whole branch, so the browse "filtering"
   // state only tracks the client-side filters.
-  const filtering = computed(() => Boolean(profileFilter.value || groupFilter.value || typeFilter.value || favouritesOnly.value))
+  const filtering = computed(() => Boolean(activeProfileFilter.value || groupFilter.value || typeFilter.value || favouritesOnly.value))
   // Browse narrows each served page by profile and type, so these speak for one page only.
-  const pageFiltering = computed(() => Boolean(profileFilter.value || typeFilter.value))
+  const pageFiltering = computed(() => Boolean(activeProfileFilter.value || typeFilter.value))
   const favouriteIds = computed(() => currentUser.value?.favouriteMetadataIds ?? [])
 
   const browseDocs = ref<MetadataDoc[]>([])
@@ -469,7 +479,7 @@ export function useDatasetSearch(searchBox: Ref<{ focus: () => void } | null>) {
   // still narrow what the source returned.
   const hits = computed(() =>
     browseSource.value.filter((doc) => {
-      if (profileFilter.value && !conformsToFilter(doc)) return false
+      if (activeProfileFilter.value && !conformsToFilter(doc)) return false
       if (groupFilter.value && doc.realmId !== groupFilter.value) return false
       if (!typeMatches(doc, typeFilter.value)) return false
       if (favouritesOnly.value && !favouriteIds.value.includes(doc.ulid)) return false
@@ -521,7 +531,7 @@ export function useDatasetSearch(searchBox: Ref<{ focus: () => void } | null>) {
   const visibleResults = computed(() =>
     searchResults.value.filter((line) => {
       if (favouritesOnly.value && !favouriteIds.value.includes(line.hit.document_id)) return false
-      if (profileFilter.value && !profilePushedDown.value && !conformsToFilter(line.doc)) return false
+      if (activeProfileFilter.value && !profilePushedDown.value && !conformsToFilter(line.doc)) return false
       if (line.doc && !typeMatches(line.doc, typeFilter.value)) return false
       return true
     }),
@@ -529,7 +539,7 @@ export function useDatasetSearch(searchBox: Ref<{ focus: () => void } | null>) {
   // Only a client-side profile filter hides id-only hits; a pushed-down filter is
   // already applied server-side, so every returned hit conforms.
   const hiddenByProfile = computed(() =>
-    profileFilter.value && !profilePushedDown.value
+    activeProfileFilter.value && !profilePushedDown.value
       ? searchResults.value.filter((line) => !line.doc).length
       : 0,
   )
@@ -718,6 +728,7 @@ export function useDatasetSearch(searchBox: Ref<{ focus: () => void } | null>) {
     expertMode,
     filtering,
     pageFiltering,
+    profileNotice,
     filterModel,
     groupNames,
     groupOptions,
