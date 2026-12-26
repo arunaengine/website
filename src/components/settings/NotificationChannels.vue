@@ -102,7 +102,7 @@ const ownAddress = ref('')
 async function readAddress(): Promise<string> {
   const email = currentUser.value?.email ?? ''
   const verified = userInfo.value?.user.attributes['aruna-engine.org/email-hash']
-  return !verified || verified === (await blake3(email.trim().toLowerCase())) ? email : ''
+  return verified && verified === (await blake3(email.trim().toLowerCase())) ? email : ''
 }
 
 // The editable fields and the values last filled into them from the node.

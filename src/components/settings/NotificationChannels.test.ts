@@ -74,7 +74,7 @@ beforeEach(() => {
   sessionEpoch.value = 1
   currentUser.value = { id: 'u1', email: 'ada@example.org' }
   isRealmAdmin.value = false
-  userInfo.value = null
+  userInfo.value = { user: { attributes: { 'aruna-engine.org/email-hash': 'hash of ada@example.org' } } }
   api.getRealmEmail.mockResolvedValue({ configured: true })
   api.getEmailOptIn.mockImplementation(missing)
   api.getWebhook.mockImplementation(missing)
@@ -109,11 +109,15 @@ describe('notification emails', () => {
 
   it('fills in the address of the profile only when it is the verified one', async () => {
     api.getEmailOptIn.mockResolvedValue({ categories: ['share.upload'], created_at_ms: 1 })
-    userInfo.value = { user: { attributes: { 'aruna-engine.org/email-hash': 'hash of ada@example.org' } } }
     currentUser.value = { id: 'u1', email: ' Ada@example.org' }
     const same = await mountApp(NotificationChannels)
     expect(field(same.root, 'notify-email-address').props.value).toBe(' Ada@example.org')
     same.app.unmount()
+
+    userInfo.value = { user: { attributes: {} } }
+    const unverified = await mountApp(NotificationChannels)
+    expect(field(unverified.root, 'notify-email-address').props.value).toBe('')
+    unverified.app.unmount()
 
     currentUser.value = { id: 'u1', email: 'other@example.org' }
     const { root, app } = await mountApp(NotificationChannels)
@@ -235,6 +239,7 @@ describe('account switches during a write', () => {
     await flush()
     expect(button(root, 'Save').props.disabled).toBe(true)
 
+    userInfo.value = { user: { attributes: { 'aruna-engine.org/email-hash': 'hash of bo@example.org' } } }
     currentUser.value = { id: 'u2', email: 'bo@example.org' }
     await flush()
     expect(field(root, 'notify-webhook-url').props.value).toBe('')
