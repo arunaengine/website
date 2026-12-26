@@ -19,7 +19,7 @@ import Notice from '@/components/ui/Notice.vue'
 import Select from '@/components/ui/Select.vue'
 import { useAruna } from '@/composables/useAruna'
 import { OFFLINE_WRITE_HINT, useConnectivity } from '@/lib/connectivity'
-import type { BackendImport, GroupBackendResponse, GroupRoutingResponse } from '@/lib/api'
+import type { BackendImport, BucketLimits, GroupBackendResponse, GroupRoutingResponse } from '@/lib/api'
 import { draftOf, draftProblem, exampleFlow, limitsOf, sameLimits } from '@/lib/bucketLimits'
 import { fillTemplate, templateProblem } from '@/lib/bucketNaming'
 import { canRoute, defaultBucket, defaultConflict, splitsBuckets, suggestBucket } from '@/lib/storageRules'
@@ -88,9 +88,20 @@ watch(
   },
 )
 
-// Another storage starts from its own shared bucket.
-watch(store, (id) => {
-  if (!props.open || id === props.routing?.default_target?.backend_id) return
+/** The limits a storage keeps for the buckets of its template. */
+function keptLimits(id: string): BucketLimits | null {
+  if (id === props.routing?.default_target?.backend_id) return props.routing.bucket_limits ?? null
+  const config = props.backends.find((entry) => entry.backend_id === id)?.public_config
+  const [max_objects, max_bytes] = [config?.bucket_max_objects, config?.bucket_max_bytes].map((value) => Number(value) || null)
+  return max_objects || max_bytes ? { max_objects, max_bytes } : null
+}
+
+// Another storage starts from its own shared bucket, and shows the limits it keeps unless others were typed.
+watch(store, (id, before) => {
+  if (!props.open) return
+  const kept = keptLimits(id)
+  if (kept && JSON.stringify(limits.value) === JSON.stringify(draftOf(keptLimits(before)))) limits.value = draftOf(kept)
+  if (id === props.routing?.default_target?.backend_id) return
   shared.value = (backend.value ? defaultBucket(backend.value) : null) ?? suggestBucket(props.groupName)
 })
 
@@ -106,21 +117,19 @@ async function save() {
   const epoch = sessionEpoch.value
   try {
     const chosen = backend.value
-    // Each storage keeps limits of its own; those of another one are not known here.
-    const known = chosen?.backend_id === props.routing?.default_target?.backend_id
-    const stored = known ? props.routing?.bucket_limits : null
+    const stored = chosen ? keptLimits(chosen.backend_id) : null
     if (!chosen) await putGroupRouting(props.groupId, null)
     else if (!splits.value) await putGroupRouting(props.groupId, { backend_id: chosen.backend_id })
     else if (mode.value === 'own') {
       const wanted = limitsOf(limits.value, stored)
       // Limits left as they were are not sent; an empty object removes them.
-      const answer = await putGroupRouting(props.groupId, { backend_id: chosen.backend_id }, undefined, template.value.trim(), undefined, known && sameLimits(wanted, stored) ? undefined : (wanted ?? {}))
+      const answer = await putGroupRouting(props.groupId, { backend_id: chosen.backend_id }, undefined, template.value.trim(), undefined, sameLimits(wanted, stored) ? undefined : (wanted ?? {}))
       if (wanted && epoch === sessionEpoch.value && !sameLimits(answer.bucket_limits, wanted)) {
         emit('saved')
         submitError.value = 'The storage is saved, but this node cannot limit S3 buckets yet.'
         return
       }
-    } else await putGroupRouting(props.groupId, { backend_id: chosen.backend_id }, shared.value.trim(), '', undefined, known && !stored ? undefined : {})
+    } else await putGroupRouting(props.groupId, { backend_id: chosen.backend_id }, shared.value.trim(), '', undefined, stored ? {} : undefined)
     if (epoch !== sessionEpoch.value) return
     emit('saved')
     emit('update:open', false)
