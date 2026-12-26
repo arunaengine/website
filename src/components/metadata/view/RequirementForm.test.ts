@@ -107,6 +107,20 @@ describe('RequirementForm', () => {
     mounted.app.unmount()
   })
 
+  it('keeps typed values when the check finds something else', async () => {
+    const findings = ref<unknown[]>([AUTHOR])
+    const mounted = await mountApp(defineComponent(() => () => h(Form, { documentId: 'd1', findings: findings.value, shapes: SHAPES, onSaved })))
+    await flush()
+    await click(button(mounted.root, 'Row author'))
+    findings.value = [AUTHOR, { ...AUTHOR, severity: 'warning', path: 'http://schema.org/license' }]
+    await flush()
+    await flush()
+    expect(content(mounted.root)).toContain('Row license')
+    await click(button(mounted.root, 'Save to the dataset'))
+    expect(JSON.stringify(replaceMetadataRoCrate.mock.calls[0]![1])).toContain('Ada Lovelace')
+    mounted.app.unmount()
+  })
+
   it('renders nothing for a finding no rule can edit', async () => {
     const mounted = await mount([{ ...AUTHOR, path: 'http://schema.org/publisher' }])
     expect(content(mounted.root)).not.toContain('Row')

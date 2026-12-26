@@ -58,6 +58,21 @@ const InputStub = defineComponent({
       onInput: (event: { target: { value: string } }) => emit('update:modelValue', event.target.value),
     }),
 })
+const SelectStub = defineComponent({
+  props: { modelValue: String, options: Array },
+  emits: ['update:modelValue'],
+  setup: (props, { emit }) => () => h('div', [
+    h('span', `Chosen ${props.modelValue}`),
+    ...(props.options as Array<{ value: string }>).map(({ value }) => h('button', { onClick: () => emit('update:modelValue', value) }, `Choose ${value}`)),
+  ]),
+})
+const DiscardStub = defineComponent({
+  props: { open: Boolean },
+  emits: ['keep', 'discard'],
+  setup: (props, { emit }) => () => props.open
+    ? h('div', [h('button', { onClick: () => emit('keep') }, 'Keep editing'), h('button', { onClick: () => emit('discard') }, 'Discard draft')])
+    : null,
+})
 const SwitchStub = defineComponent({
   props: { checked: Boolean },
   emits: ['update:checked'],
@@ -75,6 +90,7 @@ const Dialog = compileClientComponent(new URL('./RepositoryPublishDialog.vue', i
   '@/components/ui/DialogTitle.vue': moduleDefault(Slot),
   '@/components/ui/DialogDescription.vue': moduleDefault(Slot),
   '@/components/ui/DialogFooter.vue': moduleDefault(Slot),
+  '@/components/ui/DiscardDraftConfirm.vue': moduleDefault(DiscardStub),
   '@/components/ui/Button.vue': moduleDefault(ButtonStub),
   '@/components/ui/CopyButton.vue': moduleDefault(Empty),
   '@/components/ui/ExternalLink.vue': moduleDefault(defineComponent({
@@ -83,7 +99,7 @@ const Dialog = compileClientComponent(new URL('./RepositoryPublishDialog.vue', i
   })),
   '@/components/ui/Input.vue': moduleDefault(InputStub),
   '@/components/ui/Notice.vue': moduleDefault(Slot),
-  '@/components/ui/Select.vue': moduleDefault(Empty),
+  '@/components/ui/Select.vue': moduleDefault(SelectStub),
   '@/components/ui/Spinner.vue': moduleDefault(Empty),
   '@/components/ui/Switch.vue': moduleDefault(SwitchStub),
   '@/components/ui/Textarea.vue': moduleDefault(Empty),
@@ -99,7 +115,14 @@ const Dialog = compileClientComponent(new URL('./RepositoryPublishDialog.vue', i
   './RequirementForm.vue': moduleDefault(defineComponent({
     props: { shapes: String },
     emits: ['saved'],
-    setup: (props, { emit }) => () => h('button', { onClick: () => emit('saved') }, `Save form ${props.shapes?.length ?? 0}`),
+    setup: (props, { emit, expose }) => {
+      const changed = ref(false)
+      expose({ changed })
+      return () => [
+        h('button', { onClick: () => emit('saved') }, `Save form ${props.shapes?.length ?? 0}`),
+        h('button', { onClick: () => (changed.value = true) }, 'Type a value'),
+      ]
+    },
   })),
   '@/composables/useAruna': {
     useAruna: () => ({ apiBaseUrl: ref('https://api.test'), authToken: ref('bearer'), sessionEpoch }),
@@ -228,6 +251,33 @@ describe('RepositoryPublishDialog', () => {
     expect(content(mounted.root)).not.toContain('Add an author.')
     expect(button(mounted.root, 'Publish to Zenodo').props.disabled).toBe(false)
     mounted.app.unmount()
+  })
+
+  it('asks before typed values go with another repository or a closed dialog', async () => {
+    connectors.value = [ZENODO, { ...ZENODO, connector_id: 'c2', name: 'Zenodo Sandbox' }]
+    checkRepository.mockResolvedValue(checked([VIOLATION]))
+    const onOpen = vi.fn()
+    const { root, app } = await mountApp(Dialog, { props: { open: true, documentId: 'd1', groupId: 'g1', 'onUpdate:open': onOpen } })
+    await click(button(root, 'Choose c1'))
+    await flush()
+    await click(button(root, 'Type a value'))
+
+    await click(button(root, 'Choose c2'))
+    expect(content(root)).toContain('Chosen c1')
+    await click(button(root, 'Keep editing'))
+    expect(content(root)).toContain('Type a value')
+    expect(checkRepository).toHaveBeenCalledTimes(1)
+
+    await click(button(root, 'Cancel'))
+    expect(onOpen).not.toHaveBeenCalled()
+    await click(button(root, 'Keep editing'))
+
+    await click(button(root, 'Choose c2'))
+    await click(button(root, 'Discard draft'))
+    expect(content(root)).toContain('Chosen c2')
+    await click(button(root, 'Cancel'))
+    expect(onOpen).toHaveBeenCalledWith(false)
+    app.unmount()
   })
 
   it('shows the unmet requirements of a refused link and keeps the token', async () => {

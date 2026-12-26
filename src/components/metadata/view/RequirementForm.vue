@@ -50,7 +50,13 @@ async function load() {
     if (fresh()) loading.value = false
   }
 }
-watch([() => props.documentId, () => props.shapes, () => props.findings, sessionEpoch], () => void load(), { immediate: true })
+watch([() => props.documentId, () => props.shapes, sessionEpoch], () => void load(), { immediate: true })
+// New findings only choose other fields, so typed values stay.
+watch(() => props.findings, () => {
+  if (!changed.value) void load()
+})
+// The dialog around it asks before typed values go.
+defineExpose({ changed })
 void loadVocabIndex().then((index) => (vocab.value = index)).catch(() => undefined)
 
 const rows = computed(() => (draft.value ? requirementRows(draft.value, entities.value, props.findings) : []))

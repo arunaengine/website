@@ -11,6 +11,7 @@ import DialogHeader from '@/components/ui/DialogHeader.vue'
 import DialogTitle from '@/components/ui/DialogTitle.vue'
 import DialogDescription from '@/components/ui/DialogDescription.vue'
 import DialogFooter from '@/components/ui/DialogFooter.vue'
+import DiscardDraftConfirm from '@/components/ui/DiscardDraftConfirm.vue'
 import Button from '@/components/ui/Button.vue'
 import CopyButton from '@/components/ui/CopyButton.vue'
 import ExternalLink from '@/components/ui/ExternalLink.vue'
@@ -208,6 +209,24 @@ const ready = computed(
     !busy.value,
 )
 
+// Another repository or a closed dialog drops what was typed, so either asks first.
+const form = ref<{ changed: boolean } | null>(null)
+const afterDiscard = ref<(() => void) | null>(null)
+function chooseConnector(id: string) {
+  if (id === connectorId.value) return
+  if (form.value?.changed) afterDiscard.value = () => (connectorId.value = id)
+  else connectorId.value = id
+}
+function requestClose() {
+  const typed = !link.value && !activeJobId.value && !busy.value && (form.value?.changed || overrideText.value.trim())
+  if (typed) afterDiscard.value = () => emit('update:open', false)
+  else emit('update:open', false)
+}
+function discard() {
+  afterDiscard.value?.()
+  afterDiscard.value = null
+}
+
 let checkGeneration = 0
 async function runCheck() {
   const current = ++checkGeneration
@@ -285,6 +304,7 @@ async function publish() {
 }
 
 function clearForm() {
+  afterDiscard.value = null
   accessToken.value = ''
   submitError.value = null
   activeJobId.value = null
@@ -381,7 +401,7 @@ async function submit() {
 </script>
 
 <template>
-  <Dialog :open="props.open" @update:open="(v: boolean) => emit('update:open', v)">
+  <Dialog :open="props.open" @update:open="(v: boolean) => (v ? emit('update:open', true) : requestClose())">
     <DialogContent class="flex max-h-[88vh] max-w-2xl flex-col">
       <DialogHeader>
         <DialogTitle :icon="Send">Publish to {{ label === 'the repository' ? 'a repository' : label }}</DialogTitle>
@@ -402,11 +422,12 @@ async function submit() {
             <label class="text-xs font-medium text-foreground">Repository</label>
             <Select
               v-if="connectorOptions.length"
-              v-model="connectorId"
+              :model-value="connectorId"
               :options="connectorOptions"
               placeholder="Choose a repository"
               aria-label="Repository"
               class="mt-1"
+              @update:model-value="chooseConnector"
             />
             <p v-else-if="kindsError" class="mt-2 text-xs text-destructive">{{ kindsError }}</p>
             <p v-else-if="connectorsError" class="mt-2 text-xs text-destructive">{{ connectorsError }}</p>
@@ -510,6 +531,7 @@ async function submit() {
               <RequirementFindings :findings="findings" :omitted="check.omitted_findings" />
               <RequirementForm
                 v-if="findings.length && profileShapes"
+                ref="form"
                 :document-id="props.documentId"
                 :findings="findings"
                 :shapes="profileShapes"
@@ -656,13 +678,14 @@ async function submit() {
       </div>
 
       <DialogFooter>
-        <Button variant="outline" @click="emit('update:open', false)">{{ link || activeJobId || busy ? 'Close' : 'Cancel' }}</Button>
+        <Button variant="outline" @click="requestClose">{{ link || activeJobId || busy ? 'Close' : 'Cancel' }}</Button>
         <Button v-if="!link && !activeJobId" :disabled="!ready" @click="submit">
           <Spinner v-if="busy" class="text-current" aria-hidden="true" />
           <Send v-else class="h-4 w-4" />
           {{ busy ? 'Starting…' : mode === 'link' ? publishName : 'Start export' }}
         </Button>
       </DialogFooter>
+      <DiscardDraftConfirm :open="Boolean(afterDiscard)" @keep="afterDiscard = null" @discard="discard" />
     </DialogContent>
   </Dialog>
 </template>
