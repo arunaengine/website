@@ -105,8 +105,7 @@ function keptLimits(id: string): BucketLimits | null {
 // Another storage starts from its own shared bucket, and shows the limits it keeps unless others were typed.
 watch(store, (id) => {
   if (!props.open) return
-  const kept = keptLimits(id)
-  if (kept && JSON.stringify(limits.value) === filledLimits) fillLimits(kept)
+  if (JSON.stringify(limits.value) === filledLimits) fillLimits(keptLimits(id) ?? props.routing?.bucket_limits ?? null)
   if (id === props.routing?.default_target?.backend_id) return
   shared.value = (backend.value ? defaultBucket(backend.value) : null) ?? suggestBucket(props.groupName)
 })
