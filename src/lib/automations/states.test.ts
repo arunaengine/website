@@ -23,6 +23,7 @@ describe('workflow states', () => {
   it('says why it is paused without the node text', () => {
     expect(pauseText({ lifecycle: 'paused', pause_reason: 'owner' })).toBe('Paused by a person')
     expect(pauseText({ lifecycle: 'paused', pause_reason: 'error: the feature automations is off' })).toBe('Paused after an error')
+    expect(pauseText({ lifecycle: 'paused', pause_reason: 'account_off' })).toBe('Paused: its account was switched off')
     expect(pauseText({ lifecycle: 'active', pause_reason: 'owner' })).toBeNull()
   })
 })

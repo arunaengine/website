@@ -41,11 +41,12 @@ export function appletState(applet: Served): StateWord {
   return label ? { label, tone: LIFECYCLE_TONES[applet.lifecycle] } : UNKNOWN
 }
 
-/** The short line under the name: why it is not served, what waits, why a taken down one stays. */
-export function appletNote(applet: Pick<Applet, 'lifecycle' | 'serving' | 'pending'>): string | null {
+/** The short line under the name: why it is not served or paused, what waits, why a taken down one stays. */
+export function appletNote(applet: Pick<Applet, 'lifecycle' | 'serving' | 'pending' | 'account_off'>): string | null {
   const lines: string[] = []
   if (applet.serving === 'feature_paused') lines.push('Applets are off for this group')
   else if (notServed(applet)) lines.push('This node hosts no applets')
+  if (applet.account_off) lines.push('Its account was switched off. A group admin can start it again')
   if (applet.pending && applet.lifecycle !== 'waiting_for_approval') lines.push(`Version ${applet.pending.version} waits for approval`)
   // The node keeps a taken down record and its host, so the address never goes to another applet.
   if (applet.lifecycle === 'taken_down') lines.push('Kept so its address is never reused')

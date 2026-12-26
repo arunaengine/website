@@ -44,6 +44,7 @@ const PAUSE_WORDS: Record<string, string> = {
   approver: 'Paused by a group admin',
   chain_depth: 'Paused: too many workflows in a row',
   missing_grant: 'Paused: a right it needs is missing',
+  account_off: 'Paused: its account was switched off',
 }
 
 /** Why the node paused it, in a few words; null while it is not paused. */
