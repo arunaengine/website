@@ -13,7 +13,13 @@ const Button = defineComponent((_, { attrs, slots }) => () => h('button', attrs,
 const Passthrough = defineComponent((_, { slots }) => () => h('span', slots.default?.()))
 const Input = defineComponent({
   props: { modelValue: { type: String, default: '' } },
-  setup: (props, { attrs }) => () => h('input', { ...attrs, value: props.modelValue }),
+  emits: ['update:modelValue'],
+  setup: (props, { attrs, emit }) => () =>
+    h('input', {
+      ...attrs,
+      value: props.modelValue,
+      onInput: (event: { target: { value: string } }) => emit('update:modelValue', event.target.value),
+    }),
 })
 const Settings = compileClientComponent(new URL('./FederationSettings.vue', import.meta.url), {
   vue: VueRuntime,
@@ -122,17 +128,25 @@ describe('FederationSettings', () => {
     mounted.app.unmount()
   })
 
-  it('shows the current settings after they changed elsewhere', async () => {
+  it('keeps the typed draft when settings changed elsewhere and reloads only on request', async () => {
     getRealmFederation
       .mockResolvedValueOnce({ settings: stored, etag: '"v1"' })
       .mockResolvedValueOnce({ settings: { ...stored, name: 'Marburg Data' }, etag: '"v2"' })
     setRealmFederation.mockRejectedValueOnce(new ApiError(412, 'changed', 'settings_changed'))
     const mounted = await mountApp(Settings)
     await flush()
+    const nameInput = () => element(mounted.root, (node) => node.props.id === 'federation-name')
+    ;(nameInput().props.onInput as (event: { target: { value: string } }) => void)({ target: { value: 'Typed Draft' } })
+    await flush()
     await click(button(mounted.root, 'Save'))
     await flush()
     expect(content(mounted.root)).toContain('changed elsewhere')
-    expect(element(mounted.root, (node) => node.props.id === 'federation-name').props.value).toBe('Marburg Data')
+    expect(nameInput().props.value).toBe('Typed Draft')
+    expect(getRealmFederation).toHaveBeenCalledTimes(1)
+
+    await click(button(mounted.root, 'Reload'))
+    await flush()
+    expect(nameInput().props.value).toBe('Marburg Data')
     await click(button(mounted.root, 'Save'))
     expect(setRealmFederation.mock.calls[1][1]).toBe('"v2"')
     mounted.app.unmount()
@@ -153,7 +167,7 @@ describe('FederationSettings', () => {
     mounted.app.unmount()
   })
 
-  it('shows no notice when the login changed during the reload', async () => {
+  it('ignores a reload that finishes after the login changed', async () => {
     getRealmFederation.mockResolvedValueOnce({ settings: stored, etag: '"v1"' }).mockImplementationOnce(async () => {
       sessionEpoch.value++
       return { settings: { ...stored, name: 'Other' }, etag: '"v9"' }
@@ -162,6 +176,8 @@ describe('FederationSettings', () => {
     const mounted = await mountApp(Settings)
     await flush()
     await click(button(mounted.root, 'Save'))
+    await flush()
+    await click(button(mounted.root, 'Reload'))
     await flush()
     expect(content(mounted.root)).not.toContain('changed elsewhere')
     expect(element(mounted.root, (node) => node.props.id === 'federation-name').props.value).toBe('Marburg Archive')

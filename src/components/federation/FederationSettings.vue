@@ -40,6 +40,7 @@ const firstSetup = ref(false)
 const editable = computed(() => Boolean(etag.value) || firstSetup.value)
 const saving = ref(false)
 const adding = ref(false)
+const conflict = ref(false)
 const failure = ref<string | null>(null)
 const saved = ref(false)
 
@@ -62,6 +63,13 @@ async function load(context = refreshContext()) {
   }
 }
 
+async function reload() {
+  conflict.value = false
+  failure.value = null
+  saved.value = false
+  await load()
+}
+
 onMounted(() => load())
 
 function apply({ settings: stored, etag: version }: StoredFederation) {
@@ -75,6 +83,7 @@ function apply({ settings: stored, etag: version }: StoredFederation) {
   realms.value = stored.accepted_realms.mode === 'only' ? [...stored.accepted_realms.realms] : []
   etag.value = version
   firstSetup.value = false
+  conflict.value = false
   if (!version) failure.value = 'Missing settings version. Editing unavailable.'
 }
 
@@ -97,6 +106,7 @@ async function addRealm() {
 async function save() {
   if (!editable.value) return
   saving.value = true
+  conflict.value = false
   failure.value = null
   saved.value = false
   const context = refreshContext()
@@ -121,15 +131,12 @@ async function save() {
     saved.value = true
   } catch (error) {
     if (context.epoch !== sessionEpoch.value) return
-    if (codeOf(error) !== 'settings_changed') {
-      failure.value = apiErrorMessage(error)
+    if (codeOf(error) === 'settings_changed') {
+      conflict.value = true
+      failure.value = 'Not saved. Settings changed elsewhere. Reload loads the current values.'
       return
     }
-    etag.value = null
-    firstSetup.value = false
-    await load(context)
-    if (context.epoch !== sessionEpoch.value) return
-    failure.value ??= 'Settings changed elsewhere. Showing current values.'
+    failure.value = apiErrorMessage(error)
   } finally {
     saving.value = false
   }
@@ -203,9 +210,12 @@ async function save() {
     </fieldset>
     <footer class="flex items-center justify-between gap-6 border-t border-border-subtle px-5 py-3">
       <p class="min-w-0 text-[13px] leading-[18px]" :class="failure ? 'text-destructive' : 'text-status-ok'" role="status">{{ failure ?? (saved ? 'Saved' : '') }}</p>
-      <Button size="sm" :disabled="!editable || !ready || saving || loading" @click="save">
-        <Spinner v-if="saving" class="text-current" aria-hidden="true" /><Save v-else class="h-4 w-4" /> Save
-      </Button>
+      <div class="flex shrink-0 items-center gap-2">
+        <Button v-if="conflict" variant="outline" size="sm" :disabled="saving || loading" @click="reload">Reload</Button>
+        <Button size="sm" :disabled="!editable || !ready || saving || loading" @click="save">
+          <Spinner v-if="saving" class="text-current" aria-hidden="true" /><Save v-else class="h-4 w-4" /> Save
+        </Button>
+      </div>
     </footer>
     </div>
   </section>
