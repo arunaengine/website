@@ -9,6 +9,7 @@ const PassThrough = defineComponent((_, { attrs, slots }) => () => h('div', attr
 const currentUser = ref<{ user_id: string } | null>({ user_id: 'u1@R1' })
 const devices = ref<UserDevice[]>([])
 const devicesError = ref<string | null>(null)
+const missingNodes = ref<string[]>([])
 const deviceLimit = ref<number | null>(null)
 const revoke = vi.fn()
 const realmInfo = ref<{ nodes: Record<string, unknown>[] }>({ nodes: [] })
@@ -21,6 +22,7 @@ vi.mock('@/composables/useDeviceEnrollment', () => ({
   useDeviceEnrollment: () => ({
     devices,
     devicesError,
+    missingNodes,
     busyIds: ref(new Set<string>()),
     deviceCount: computed(() => devices.value.filter((device) => device.status !== 'expired').length),
     deviceLimit,
@@ -45,6 +47,7 @@ beforeEach(() => {
   currentUser.value = { user_id: 'u1@R1' }
   devices.value = []
   devicesError.value = null
+  missingNodes.value = []
   deviceLimit.value = null
   realmInfo.value = { nodes: [{ node_id: 'node-1' }] }
 })
@@ -186,6 +189,17 @@ describe('devices panel', () => {
   it('surfaces a refusal over the list', async () => {
     devicesError.value = 'Refused. Managing devices needs an unrestricted token'
     expect(await text()).toContain('unrestricted token')
+  })
+
+  it('names a missing management node with Try again while keeping devices that answered', async () => {
+    devices.value = [device()]
+    missingNodes.value = ['Frankfurt management']
+    devicesError.value = 'Frankfurt management did not answer.\nDevices that are still being enrolled may be missing here.'
+    const rendered = await text()
+    expect(rendered).toContain('Frankfurt management did not answer. Devices that are still being enrolled may be missing here.')
+    expect(rendered).toContain('Try again')
+    expect(rendered).toContain('node-1')
+    expect(rendered).not.toContain('1 device')
   })
 
   it('asks an anonymous visitor to sign in', async () => {

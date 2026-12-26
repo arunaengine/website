@@ -19,6 +19,8 @@ import {
   type UserDevicesResponse,
 } from '@/lib/api'
 import { useAruna } from '@/composables/useAruna'
+import { nodeName } from '@/components/nodes/node-display'
+import { joinNames } from '@/components/settings/nodeLists'
 import { managementPortals, normalizeSeedUrl } from '@/lib/onboarding-config'
 import { errorMessage } from '@/lib/utils'
 
@@ -83,6 +85,7 @@ export function useDeviceEnrollment() {
   const devices = ref<UserDevice[]>([])
   const loadingDevices = ref(false)
   const devicesError = ref<string | null>(null)
+  const missingNodes = ref<string[]>([])
   const minting = ref(false)
   const mintError = ref<string | null>(null)
   // The mint reached a node that found no management node to relay it to.
@@ -111,33 +114,72 @@ export function useDeviceEnrollment() {
   }
 
   // An enrollment in flight is kept by the management node that minted it alone (device.rs
-  // owned_devices), so the other nodes are asked for theirs; null when one did not answer.
-  // Only that node can take one back, so the address stays with the enrollment.
+  // owned_devices), so the other nodes are asked for theirs. Answers land as each node responds,
+  // and only the node that holds an enrollment can take it back.
   const keptAt = new Map<string, string>()
-  function enrollmentsElsewhere(): Array<Promise<UserDevice[] | null>> {
-    const own = normalizeSeedUrl(new URL(apiBaseUrl.value, window.location.origin).href)
-    return managementPortals(realmInfo.value).filter((portal) => portal.url !== own).map((portal) => {
-      const baseUrl = `${portal.url}/api/v1`
-      return apiRequest<UserDevicesResponse>('/access/users/me/devices', { timeoutMs: ENROLLMENTS_TIMEOUT_MS }, { baseUrl, token: authToken.value })
-        .then((response) => response.devices.filter((device) => device.enrollment_id && keptAt.set(device.enrollment_id, baseUrl)), () => null)
-    })
+  let loadSeq = 0
+
+  function portalLabel(portal: { id: string; url: string }): string {
+    const node = (realmInfo.value?.nodes ?? []).find(
+      (entry) => entry.node_id === portal.id || (entry.info?.urls?.api && normalizeSeedUrl(entry.info.urls.api) === portal.url),
+    )
+    return node ? nodeName(node) : portal.url
   }
 
   async function loadDevices(): Promise<void> {
+    const seq = ++loadSeq
     loadingDevices.value = true
-    try {
-      const [response, ...elsewhere] = await Promise.all([request<UserDevicesResponse>('/access/users/me/devices'), ...enrollmentsElsewhere()])
-      const listed = [...response.devices]
-      for (const device of elsewhere.flatMap((found) => found ?? [])) {
-        if (!listed.some((entry) => entry.id === device.id || entry.id === device.node_id)) listed.push(device)
+    missingNodes.value = []
+    const own = normalizeSeedUrl(new URL(apiBaseUrl.value, window.location.origin).href)
+    const portals = managementPortals(realmInfo.value).filter((portal) => portal.url !== own)
+    let ownDevices: UserDevice[] | null = null
+    const extra = new Map<string, UserDevice[]>()
+    const failed = new Map<string, string>()
+
+    function paint() {
+      if (seq !== loadSeq || !ownDevices) return
+      const listed = [...ownDevices]
+      for (const found of extra.values()) {
+        for (const device of found) {
+          if (!listed.some((entry) => entry.id === device.id || entry.id === device.node_id)) listed.push(device)
+        }
       }
       devices.value = listed
-      devicesError.value = elsewhere.includes(null) ? 'A management node did not answer.\nDevices that are still being enrolled may be missing here.' : null
-    } catch (err) {
-      devicesError.value = message(err)
-    } finally {
-      loadingDevices.value = false
+      const missing = [...failed.values()]
+      missingNodes.value = missing
+      devicesError.value = missing.length
+        ? `${joinNames(missing)} did not answer.\nDevices that are still being enrolled may be missing here.`
+        : null
     }
+
+    const others = portals.map((portal) => {
+      const baseUrl = `${portal.url}/api/v1`
+      return apiRequest<UserDevicesResponse>('/access/users/me/devices', { timeoutMs: ENROLLMENTS_TIMEOUT_MS }, { baseUrl, token: authToken.value })
+        .then(
+          (response) => {
+            extra.set(portal.url, response.devices.filter((device) => device.enrollment_id && keptAt.set(device.enrollment_id, baseUrl)))
+            paint()
+          },
+          () => {
+            failed.set(portal.url, portalLabel(portal))
+            paint()
+          },
+        )
+    })
+
+    try {
+      const response = await request<UserDevicesResponse>('/access/users/me/devices')
+      if (seq !== loadSeq) return
+      ownDevices = response.devices
+      paint()
+      loadingDevices.value = false
+    } catch (err) {
+      if (seq !== loadSeq) return
+      devicesError.value = message(err)
+      loadingDevices.value = false
+      return
+    }
+    await Promise.all(others)
   }
 
   // Fallback for a node whose mint response names no enrollment: the caller's
@@ -286,6 +328,7 @@ export function useDeviceEnrollment() {
     devices,
     loadingDevices,
     devicesError,
+    missingNodes,
     minting,
     mintError,
     noManagementNode,

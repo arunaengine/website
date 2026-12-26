@@ -7,14 +7,16 @@ import ListSkeleton from '@/components/ui/ListSkeleton.vue'
 import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import SectionBar from '@/components/settings/SectionBar.vue'
+import { joinNames } from '@/components/settings/nodeLists'
 import Button from '@/components/ui/Button.vue'
 import CopyButton from '@/components/ui/CopyButton.vue'
+import Notice from '@/components/ui/Notice.vue'
 import RefusalNote from '@/components/ui/RefusalNote.vue'
 import DeviceLane from '@/components/onboarding/DeviceLane.vue'
 import WizardSteps from '@/components/onboarding/WizardSteps.vue'
 import { useAruna } from '@/composables/useAruna'
 import { useDeviceEnrollment } from '@/composables/useDeviceEnrollment'
-import { Laptop, Plus, Trash2, X } from '@lucide/vue'
+import { Laptop, Plus, RotateCw, Trash2, X } from '@lucide/vue'
 import type { UserDevice } from '@/lib/api'
 import { relativeTime, truncateMiddle } from '@/lib/utils'
 import { isDesktop } from '@/lib/desktop'
@@ -32,7 +34,7 @@ const { currentUser, realmInfo, nodeInfo } = useAruna()
 const desktop = isDesktop()
 const deviceLink = (nodeId: string) =>
   desktop && nodeInfo?.value?.node.peer_id === nodeId ? { name: 'device' } : { name: 'node', params: { nodeId } }
-const { devices, devicesError, busyIds, deviceCount, deviceLimit, loadingDevices, loadDevices, revoke } =
+const { devices, devicesError, missingNodes, busyIds, deviceCount, deviceLimit, loadingDevices, loadDevices, revoke } =
   useDeviceEnrollment()
 
 const adding = ref(false)
@@ -73,6 +75,7 @@ function restart() {
 }
 
 const capLabel = computed(() => {
+  if (missingNodes?.value?.length) return undefined
   const limit = deviceLimit.value
   if (limit != null) return `${deviceCount.value} of ${limit} ${limit === 1 ? 'device' : 'devices'}`
   return deviceCount.value ? `${deviceCount.value} ${deviceCount.value === 1 ? 'device' : 'devices'}` : undefined
@@ -107,7 +110,8 @@ const rows = computed<DeviceRow[]>(() =>
   }),
 )
 /** The list was read and holds nothing. */
-const none = computed(() => Boolean(currentUser.value) && !devicesError.value && !loadingDevices.value && !rows.value.length)
+const none = computed(() => Boolean(currentUser.value) && !devicesError.value && !missingNodes?.value?.length && !loadingDevices.value && !rows.value.length)
+const missingOnlyError = computed(() => Boolean(missingNodes?.value?.length && devicesError.value?.includes('Devices that are still being enrolled may be missing here.')))
 const confirming = ref('')
 function remove(id: string) {
   confirming.value = ''
@@ -145,7 +149,13 @@ function remove(id: string) {
 
       <p v-if="!currentUser" class="px-5 py-6 text-[13px] text-muted-foreground">Sign in to see the devices on your account.</p>
       <template v-else>
-        <RefusalNote v-if="devicesError" :message="devicesError" class="m-5" />
+        <Notice v-if="missingNodes?.length" tone="warning" class="m-5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span>{{ joinNames(missingNodes) }} did not answer. Devices that are still being enrolled may be missing here.</span>
+            <Button variant="outline" size="sm" @click="loadDevices"><RotateCw class="h-3.5 w-3.5" /> Try again</Button>
+          </div>
+        </Notice>
+        <RefusalNote v-if="devicesError && !missingOnlyError" :message="devicesError" class="m-5" />
         <ListSkeleton v-if="loadingDevices && !rows.length" bare :rows="2" label="Reading devices" />
         <table v-else-if="rows.length" class="data-table data-table-tall [&_:is(th,td)]:px-5!">
           <thead class="max-sm:hidden">
@@ -200,7 +210,7 @@ function remove(id: string) {
             </tr>
           </tbody>
         </table>
-        <EmptyState v-else-if="!devicesError && !adding" compact bare :icon="Laptop" title="No devices" />
+        <EmptyState v-else-if="(!devicesError || missingOnlyError) && !adding" compact bare :icon="Laptop" :title="missingNodes?.length ? 'No devices on the nodes that answered' : 'No devices'" />
       </template>
     </div>
   </section>

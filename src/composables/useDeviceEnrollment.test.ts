@@ -238,6 +238,43 @@ describe('the device list', () => {
     expect(calls).toHaveLength(1)
     expect(devices.value).toHaveLength(2)
   })
+
+  it('shows devices of nodes that answered at once without waiting for a silent management node', async () => {
+    realmInfo.value = {
+      nodes: [
+        { node_id: 'node-1', kind: 'management' },
+        { node_id: 'node-2', kind: 'management', display_name: 'Frankfurt management', info: { urls: { api: 'https://mgmt.test/api/v1' } } },
+      ],
+      management_urls: ['https://mgmt.test'],
+      quota: { max_devices_per_user: null },
+    } as unknown as RealmInfoResponse
+    let failMgmt!: (reason?: unknown) => void
+    vi.stubGlobal('window', { location: { origin: PAGE_ORIGIN } })
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((input: URL) => {
+        if (String(input).startsWith('https://mgmt.test')) {
+          return new Promise<Response>((_, reject) => {
+            failMgmt = reject
+          })
+        }
+        return Promise.resolve(json({ devices: [device()] }))
+      }),
+    )
+
+    const enrollment = await mount()
+    const loading = enrollment.loadDevices()
+    for (let tick = 0; tick < 10; tick++) await Promise.resolve()
+
+    expect(enrollment.loadingDevices.value).toBe(false)
+    expect(enrollment.devices.value.map((entry) => entry.id)).toEqual(['node-1'])
+
+    failMgmt(new TypeError('Failed to fetch'))
+    await loading
+    expect((enrollment as unknown as { missingNodes: { value: string[] } }).missingNodes.value).toEqual(['Frankfurt management'])
+    expect(enrollment.devicesError.value).toContain('Frankfurt management did not answer.')
+    expect(enrollment.devicesError.value).toContain('Devices that are still being enrolled may be missing here.')
+  })
 })
 
 describe('claim watch', () => {
