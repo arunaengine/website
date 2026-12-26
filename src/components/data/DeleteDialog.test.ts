@@ -56,7 +56,8 @@ const purgeStatus = ref<unknown>(null)
 const purgePaused = ref(false)
 const purgePollError = ref<string | null>(null)
 const purgeControl = vi.fn(async (..._args: unknown[]) => undefined)
-const purgeRun = vi.fn(async () => ({ state: 'succeeded' }))
+let purgeKeys = 0
+const purgeRun = vi.fn(async (_operation?: unknown): Promise<{ state: string; error?: { message: string } }> => ({ state: 'succeeded' }))
 const removeBucket = vi.fn(async (_nodeId: string, _bucket: string, _job: unknown) => undefined)
 const preflightResponse = vi.fn()
 const getDeleteImpact = vi.fn(async (..._args: unknown[]): Promise<unknown> => {
@@ -175,7 +176,7 @@ function dialogModules(overrides: Record<string, unknown> = {}) {
     }),
   ),
   '@/lib/storageDeletion': {
-    createStoragePurgeOperation: (scope: unknown, _key?: string, storage?: object) => ({ scope, idempotencyKey: 'key', ...storage }),
+    createStoragePurgeOperation: (scope: unknown, _key?: string, storage?: object) => ({ scope, idempotencyKey: `key-${++purgeKeys}`, ...storage }),
     isTerminalStoragePurgeJob: (state: string) => ['succeeded', 'failed', 'cancelled'].includes(state),
     getStorageDeletionPreflight: preflightResponse,
     isStorageDeletionNotFound: () => false,
@@ -521,7 +522,7 @@ describe('delete dialog', () => {
 
     await choose(root, 'delete-version')
     // The current version is the default, and it says what removing it does.
-    expect(content(root)).toContain('Removing the current version restores the previous one')
+    expect(content(root)).toContain('Without one, the file is gone for good.')
     const older = element(
       root,
       (node) => node.tag === 'input' && node.props.value === '01OLDER00000',
@@ -562,6 +563,24 @@ describe('delete dialog', () => {
     await click(confirmButton(root))
 
     expect(purgeRun).toHaveBeenCalledTimes(1)
+  })
+
+  it('asks for the same permanent delete again after a lost answer, and for a new one once it ended', async () => {
+    purgeRun.mockClear()
+    purgeRun.mockRejectedValueOnce(new Error('Failed to fetch'))
+    purgeRun.mockResolvedValueOnce({ state: 'failed', error: { message: 'No space' } })
+    const { root } = await open({ kind: 'object', bucket: 'reef', nodeId: null, key: 'a.txt' })
+    await choose(root, 'delete-permanently')
+    await typeValue(element(root, (node) => node.tag === 'input' && node.props.type !== 'radio'), 'a.txt')
+    for (let round = 0; round < 3; round++) {
+      await click(confirmButton(root))
+      await flush()
+    }
+
+    const keys = purgeRun.mock.calls.map(([operation]) => (operation as { idempotencyKey: string }).idempotencyKey)
+    expect(keys).toHaveLength(3)
+    expect(keys[1]).toBe(keys[0])
+    expect(keys[2]).not.toBe(keys[0])
   })
 
   it('asks the node nothing more after a permanent delete succeeded', async () => {

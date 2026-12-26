@@ -54,6 +54,7 @@ import {
   isTerminalStoragePurgeJob,
   storageDeletionErrorMessage,
   type StorageDeletionPreflight,
+  type StoragePurgeOperation,
 } from '@/lib/storageDeletion'
 import { versionStateLabel, type ObjectVersionEntry } from '@/lib/objectVersions'
 import { formatBinary, relativeTime } from '@/lib/utils'
@@ -96,6 +97,8 @@ const busy = ref(false)
 const finished = ref(false)
 const error = ref<string | null>(null)
 const pickedVersion = ref<ObjectVersionEntry | null>(null)
+// A deletion whose end is not known. A retry asks for it again under its key, so a file uploaded since stays.
+let uncertain: { plan: string; operation: StoragePurgeOperation } | null = null
 let requestId = 0
 
 const request = computed(() => props.request)
@@ -286,7 +289,7 @@ const versionConsequence = computed(() => {
   if (marker && head) {
     return 'Removing this mark restores the version below it.'
   }
-  if (head) return 'Removing the current version restores the previous one.'
+  if (head) return 'The version before it becomes the current one. Without one, the file is gone for good.'
   return 'Removing this older version leaves the current one unchanged.'
 })
 
@@ -319,6 +322,7 @@ function reset() {
   controlling.value = false
   finished.value = false
   error.value = null
+  uncertain = null
   purge.reset()
   selection.reset()
   preflightState.resetBacklinkPreflightState()
@@ -569,8 +573,11 @@ async function runPurge(current: DeleteRequest): Promise<string[]> {
     impactState.value === 'missing'
       ? undefined
       : { deleteStorageFiles: true, confirm: target.kind === 'bucket' ? target.bucket : undefined }
-  const status = await purge.run(createStoragePurgeOperation(target, undefined, storage), client)
+  const plan = JSON.stringify([target, storage])
+  if (uncertain?.plan !== plan) uncertain = { plan, operation: createStoragePurgeOperation(target, undefined, storage) }
+  const status = await purge.run(uncertain.operation, client)
   if (id !== requestId) return []
+  if (status) uncertain = null
   // A finished delete leaves nothing to count; only a failed or canceled one is read again.
   if (status?.state === 'succeeded') remainingMissing.value = true
   else await refreshRemaining(client)
