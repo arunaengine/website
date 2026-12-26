@@ -204,3 +204,12 @@ export function rejectionIssues(error: unknown): WriteIssue[] {
     severity: 'violation',
   }]
 }
+
+/** One sentence about the properties a saved crate lost; '' when it kept them all. */
+export function leftOutText(saved: { unknown_properties?: { names: string[]; total: number } }): string {
+  const { names = [], total = 0 } = saved.unknown_properties ?? {}
+  if (!total) return ''
+  const shown = names.slice(0, 10).join(', ')
+  const more = total > Math.min(names.length, 10) ? ` and ${total - Math.min(names.length, 10)} more` : ''
+  return `Aruna left out ${total === 1 ? 'a property' : `${total} properties`} that no context defines: ${shown}${more}.`
+}

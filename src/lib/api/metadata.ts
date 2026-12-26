@@ -43,7 +43,15 @@ export interface MetadataRoCrateResponse {
 
 // GET /metadata/{id} and the response body of PUT /metadata/{id}/rocrate,
 // POST /metadata (flattened): the registry summary without rocrate_summary.
-export type MetadataDocumentSummary = Omit<MetadataDocumentListItem, 'rocrate_summary'>
+export type MetadataDocumentSummary = Omit<MetadataDocumentListItem, 'rocrate_summary'> & SavedMetadata
+
+/** What only the answer of a write carries; absent on older nodes. */
+interface SavedMetadata {
+  /** The newest accepted event, usable as `expected_revision` for a later replace. */
+  revision?: string | null
+  /** Property names of the saved crate that no context defines, so they are not kept: the first 50 and the count. */
+  unknown_properties?: { names: string[]; total: number }
+}
 
 export interface ReplaceMetadataRoCrateRequest {
   rocrate: unknown
@@ -92,4 +100,4 @@ export type CreateMetadataRequest = (CreateMetadataScaffoldRequest | CreateMetad
 
 // The API flattens the summary fields onto the response body
 // (CreateMetadataResponse uses #[serde(flatten)]).
-export type CreateMetadataResponse = MetadataDocumentListItem
+export type CreateMetadataResponse = MetadataDocumentListItem & SavedMetadata

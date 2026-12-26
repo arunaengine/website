@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { collectIssues, isNodeRejection, rejectionIssues, resolveEntityId, VALIDATION_GRAPH_IRI } from './issues'
+import { collectIssues, isNodeRejection, leftOutText, rejectionIssues, resolveEntityId, VALIDATION_GRAPH_IRI } from './issues'
 import { addEntity, newDraft, updateValue, type CrateDraft } from '@/lib/crate/editor'
 import { CRATE_BASE_IRI } from '@/lib/shacl/crateIri'
 import { ApiError, type ProfileValidationPreviewResponse } from '@/lib/api'
@@ -167,5 +167,16 @@ describe('rejectionIssues', () => {
     expect(rejectionIssues(new ApiError(503, 'Service unavailable'))).toEqual([])
     expect(rejectionIssues(new Error('offline'))).toEqual([])
     expect(isNodeRejection(new ApiError(503, 'Service unavailable'))).toBe(false)
+  })
+})
+
+describe('leftOutText', () => {
+  it('names the properties Aruna did not keep and counts the rest', () => {
+    expect(leftOutText({})).toBe('')
+    expect(leftOutText({ unknown_properties: { names: ['depth'], total: 1 } })).toBe('Aruna left out a property that no context defines: depth.')
+    const names = Array.from({ length: 50 }, (_, index) => `p${index}`)
+    expect(leftOutText({ unknown_properties: { names, total: 60 } })).toBe(
+      'Aruna left out 60 properties that no context defines: p0, p1, p2, p3, p4, p5, p6, p7, p8, p9 and 50 more.',
+    )
   })
 })

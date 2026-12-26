@@ -49,7 +49,7 @@ import { errorMessage, truncateMiddle } from '@/lib/utils'
 import { slugify } from '@/lib/profiles/emit'
 import { isAssignableProfile } from '@/lib/profiles/assignable'
 import { loadVocabIndex, type VocabIndex } from '@/lib/profiles/vocabulary'
-import { collectIssues, rejectionIssues, type WriteIssue } from '@/lib/crate/issues'
+import { collectIssues, leftOutText, rejectionIssues, type WriteIssue } from '@/lib/crate/issues'
 import type { MetadataProfile } from '@/data/types'
 import { joinPath, splitPath } from '@/lib/crate/paths'
 import { chosenStorage, groupStorage } from '@/lib/crate/dataIdentity'
@@ -127,6 +127,9 @@ const submitting = ref(false)
 // The write itself runs: the draft is locked, so no edit lands after what was sent.
 const writing = ref(false)
 const versionMessage = ref('')
+// What Aruna did not keep of the saved draft; the page stays until somebody has read it.
+const leftOut = ref('')
+const leftOutNotice = ref<HTMLElement | null>(null)
 
 // The assistant opens with a question about a new dataset; on a phone the header menu asks it.
 const ASSISTANT = { prompt: 'Help me describe this dataset.', subject: 'the dataset draft new' }
@@ -243,6 +246,7 @@ async function load() {
   const generation = ++loadGeneration
   createdId = ''
   versionMessage.value = ''
+  leftOut.value = ''
   const id = documentId.value
   if (mode.value !== 'edit' || !id) {
     draft.value = newDraft({ groupId: draft.value.groupId })
@@ -891,6 +895,14 @@ async function makePublic() {
 
 // A change that reached the draft while it saved is not in the saved version: the page stays.
 const NEWER_EDITS = 'Saved. Newer edits remain unsaved.'
+// The saved draft names properties that are not in the saved version, so it does not count as edited.
+function namesLeftOut(saved: Parameters<typeof leftOutText>[0]): boolean {
+  leftOut.value = leftOutText(saved)
+  if (!leftOut.value) return false
+  markSettled()
+  void nextTick(() => leftOutNotice.value?.scrollIntoView?.({ block: 'center' }))
+  return true
+}
 function changedSince(source: typeof crate.value): boolean {
   if (crate.value === source) return false
   submitError.value = NEWER_EDITS
@@ -923,6 +935,7 @@ async function save(anyway = false) {
   const storageLocation = chosenStorage(storage.value, groupLocation.value)
   submitting.value = true
   submitError.value = null
+  leftOut.value = ''
   saveIssues.value = []
   let verified = false
   let pathKnown = true
@@ -958,9 +971,10 @@ async function save(anyway = false) {
     const optional = message ? { message } : {}
     if (sourceMode === 'edit') {
       const expected = loadedRevision ? { expected_revision: loadedRevision } : {}
-      await replaceMetadataRoCrate(targetId, { rocrate: source, public: isPublic, ...expected, ...optional })
+      const saved = await replaceMetadataRoCrate(targetId, { rocrate: source, public: isPublic, ...expected, ...optional })
       versionMessage.value = ''
-      if (changedSince(source)) return
+      if (base === loadGeneration && saved?.revision) loadedRevision = saved.revision
+      if (changedSince(source) || namesLeftOut(saved)) return
       await leaveTo({ name: 'dataset', params: { id: targetId } })
       return
     }
@@ -978,7 +992,7 @@ async function save(anyway = false) {
       baseline.value = sent
     }
     versionMessage.value = ''
-    if (changedSince(source)) return
+    if (changedSince(source) || namesLeftOut(result)) return
     await leaveTo({ name: 'dataset', params: { id: result.document_id } })
   } catch (error) {
     // An answer for a draft that was replaced by another load says nothing about this one.
@@ -1191,6 +1205,12 @@ async function save(anyway = false) {
                   </Button>
                   <Button size="sm" :disabled="grantBusy" @click="save(true)">Save anyway</Button>
                 </span>
+              </Notice>
+            </div>
+            <div v-if="leftOut" ref="leftOutNotice">
+              <Notice tone="warning" title="Saved" class="[overflow-wrap:anywhere]">
+                <p>{{ leftOut }}</p>
+                <Button variant="outline" size="sm" class="mt-2" @click="leaveTo({ name: 'dataset', params: { id: createdId || documentId } })">Open dataset</Button>
               </Notice>
             </div>
             <PidWithdraw v-if="tab === 'editor' && mode === 'edit'" :document-id="documentId" />

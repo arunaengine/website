@@ -21,7 +21,7 @@ import { crateRevisions } from '@/composables/aruna/state'
 import { ApiError, type MetadataDocumentSummary } from '@/lib/api'
 import { crateGraph } from '@/lib/dataEntities'
 import { analyzeCrateJson, downloadCrateJson, type CrateImportPreview } from '@/lib/crateImport'
-import { rejectionIssues } from '@/lib/crate/issues'
+import { leftOutText, rejectionIssues } from '@/lib/crate/issues'
 import { copyToClipboard, errorMessage } from '@/lib/utils'
 
 const props = defineProps<{
@@ -55,7 +55,7 @@ const unrecognizedImportProfiles = computed(() =>
     (iri) => !profiles.value.some((profile) => profile.profileUri === iri || profile.graphIri === iri),
   ),
 )
-const importedSummary = ref<{ rootName: string; entityCount: number } | null>(null)
+const importedSummary = ref<{ rootName: string; entityCount: number; leftOut: string } | null>(null)
 // A preview holds the text it was made from, so changed text needs a new one.
 watch(pasteText, () => (pendingImport.value = null))
 
@@ -149,7 +149,7 @@ async function confirmImport() {
   try {
     // `public` omitted keeps the document's current visibility.
     const summary = await replaceMetadataRoCrate(props.documentId, { rocrate: pending.crate, ...(previewed ? { expected_revision: previewed } : {}) })
-    importedSummary.value = { rootName: pending.rootName, entityCount: pending.entityCount }
+    importedSummary.value = { rootName: pending.rootName, entityCount: pending.entityCount, leftOut: leftOutText(summary) }
     pendingImport.value = null
     pasteText.value = ''
     emit('imported', summary)
@@ -272,6 +272,7 @@ async function confirmImport() {
         </div>
         <p class="mt-1">The datasets list may briefly lag while the new metadata materializes.</p>
       </div>
+      <Notice v-if="importedSummary?.leftOut" tone="warning" class="[overflow-wrap:anywhere]">{{ importedSummary.leftOut }}</Notice>
     </div>
   </section>
 </template>

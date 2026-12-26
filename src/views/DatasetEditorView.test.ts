@@ -1493,6 +1493,40 @@ describe('DatasetEditorView', () => {
     mounted.app.unmount()
   })
 
+  it('names the properties Aruna left out and saves the next edit on top of this one', async () => {
+    route.name = 'dataset-edit'
+    route.params = { id: 'dataset-1' }
+    replaceMetadataRoCrate.mockResolvedValueOnce({ document_id: 'dataset-1', revision: 'revision-2', unknown_properties: { names: ['depth', 'salinity'], total: 2 } })
+    const mounted = await mountApp(DatasetEditorView)
+    await flush()
+    await click(button(mounted.root, 'Save changes'))
+    await flush()
+    expect(content(mounted.root)).toContain('Aruna left out 2 properties that no context defines: depth, salinity.')
+    expect(routerPush).not.toHaveBeenCalled()
+    // It is saved, so leaving asks nothing.
+    await expect(leaveGuard?.()).resolves.toBe(true)
+
+    await click(button(mounted.root, 'Save changes'))
+    await flush()
+    expect(replaceMetadataRoCrate.mock.calls[1][1]).toMatchObject({ expected_revision: 'revision-2' })
+    expect(routerPush).toHaveBeenCalledWith({ name: 'dataset', params: { id: 'dataset-1' } })
+    mounted.app.unmount()
+  })
+
+  it('opens the created dataset from the notice about left out properties', async () => {
+    createMetadata.mockResolvedValueOnce({ document_id: 'dataset-9', unknown_properties: { names: ['depth'], total: 1 } })
+    const mounted = await mountApp(DatasetEditorView)
+    await click(button(mounted.root, 'Seed dataset'))
+    await click(button(mounted.root, 'Create dataset'))
+    await flush()
+    expect(content(mounted.root)).toContain('Aruna left out a property that no context defines: depth.')
+    expect(routerPush).not.toHaveBeenCalled()
+    await click(button(mounted.root, 'Open dataset'))
+    expect(routerPush).toHaveBeenCalledWith({ name: 'dataset', params: { id: 'dataset-9' } })
+    expect(createMetadata).toHaveBeenCalledTimes(1)
+    mounted.app.unmount()
+  })
+
   it('sends the version message with saved changes', async () => {
     route.name = 'dataset-edit'
     route.params = { id: 'dataset-1' }

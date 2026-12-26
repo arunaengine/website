@@ -150,6 +150,18 @@ describe('importing RO-Crate metadata', () => {
     app.unmount()
   })
 
+  it('names the properties Aruna left out of the replaced metadata', async () => {
+    replaceMetadataRoCrate.mockResolvedValueOnce({ id: 'doc-1', unknown_properties: { names: ['depth', 'salinity'], total: 2 } })
+    const { root, section, app } = await shown()
+    section.value?.openImport()
+    await flush()
+    await paste(root, JSON.stringify(CRATE))
+    await click(button(root, 'Replace metadata'))
+    expect(content(root)).toContain('Imported Reef survey')
+    expect(content(root)).toContain('Aruna left out 2 properties that no context defines: depth, salinity.')
+    app.unmount()
+  })
+
   it('names what Aruna refused in the metadata', async () => {
     replaceMetadataRoCrate.mockRejectedValueOnce(new ApiError(400, 'Validation failed', 'validation_failed', {
       violations: [{ code: 'missing_name', message: 'The root dataset needs a name.', entity_id: './' }],
