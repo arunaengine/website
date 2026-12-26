@@ -33,6 +33,7 @@ const { listGroupConnectors, deleteGroupConnector, checkGroupConnector, saving }
 const { writesDisabled } = useConnectivity()
 
 const connectors = ref<SourceConnectorSummary[] | null>(null)
+const updatedAt = (id: string) => connectors.value?.find((connector) => connector.connector_id === id)?.updated_at
 const loading = ref(false)
 const loadError = ref<string | null>(null)
 const hidden = ref(false)
@@ -42,6 +43,7 @@ const confirmingId = ref<string | null>(null)
 const deleteError = ref<string | null>(null)
 // The connector whose deletion is on its way.
 const deletingId = ref<string | null>(null)
+const checkResults = ref<Record<string, ConnectorCheckResponse | { ok: false; error: string }>>({})
 
 // Only the latest load writes state when the group switches mid-flight.
 let loadSeq = 0
@@ -53,6 +55,9 @@ async function load() {
   try {
     const response = await listGroupConnectors(props.groupId)
     if (seq !== loadSeq) return
+    // A test result holds only for the settings it was measured with.
+    const kept = response.connectors.filter((connector) => connector.updated_at === updatedAt(connector.connector_id))
+    checkResults.value = Object.fromEntries(kept.flatMap(({ connector_id: id }) => (checkResults.value[id] ? [[id, checkResults.value[id]]] : [])))
     connectors.value = response.connectors
     emit('count', response.connectors.length)
   } catch (err) {
@@ -130,7 +135,6 @@ function endpointOf(connector: SourceConnectorSummary): string {
 // affordance hides; the node predates the endpoint.
 const checkUnsupported = ref(false)
 const checkingId = ref<string | null>(null)
-const checkResults = ref<Record<string, ConnectorCheckResponse | { ok: false; error: string }>>({})
 
 async function testConnector(connector: SourceConnectorSummary) {
   if (checkingId.value) return
@@ -138,20 +142,16 @@ async function testConnector(connector: SourceConnectorSummary) {
   const results = { ...checkResults.value }
   delete results[connector.connector_id]
   checkResults.value = results
+  const keep = (result: ConnectorCheckResponse | { ok: false; error: string }) => {
+    if (updatedAt(connector.connector_id) === connector.updated_at) checkResults.value = { ...checkResults.value, [connector.connector_id]: result }
+  }
   try {
-    checkResults.value = {
-      ...checkResults.value,
-      [connector.connector_id]: await checkGroupConnector(props.groupId, connector.connector_id),
-    }
+    keep(await checkGroupConnector(props.groupId, connector.connector_id))
   } catch (err) {
-    if (isUnsupportedEndpoint(err)) {
-      checkUnsupported.value = true
-    } else {
-      checkResults.value = {
-        ...checkResults.value,
-        [connector.connector_id]: { ok: false, error: errorMessage(err) },
-      }
-    }
+    // A node without the operation answers an empty 404; one with it explains the 404 in a body.
+    const gone = err instanceof ApiError && err.status === 404 && Boolean(err.details)
+    if (!gone && isUnsupportedEndpoint(err)) checkUnsupported.value = true
+    else keep({ ok: false, error: gone ? 'This data source does not exist any more.' : errorMessage(err) })
   } finally {
     checkingId.value = null
   }
