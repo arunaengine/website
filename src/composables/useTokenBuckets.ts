@@ -96,14 +96,22 @@ export function useTokenBuckets(groupId: Ref<string>, active: Ref<boolean>) {
   }
   const previousPage = () => (index.value > 0 ? turn(index.value - 1) : Promise.resolve())
 
-  /** The chosen buckets the node no longer names as encrypted for this person, asked again now. */
-  async function recheck(names: readonly string[]): Promise<string[]> {
+  /**
+   * The chosen buckets asked again now: `gone` are no longer encrypted for this person, of `unread`
+   * nobody knows because the check itself failed.
+   */
+  async function recheck(names: readonly string[]): Promise<{ gone: string[]; unread: string[] }> {
     const { client } = refreshContext()
     const answers = await Promise.allSettled(names.map((name) => getBucketEncryption(name, client)))
-    return names.filter((_, at) => {
-      const answer = answers[at]!
-      return answer.status === 'rejected' || !tokenEligible(answer.value)
+    const gone: string[] = []
+    const unread: string[] = []
+    answers.forEach((answer, at) => {
+      if (answer.status === 'fulfilled') {
+        if (!tokenEligible(answer.value)) gone.push(names[at]!)
+      } else if (answer.reason instanceof ApiError && [403, 404].includes(answer.reason.status)) gone.push(names[at]!)
+      else unread.push(names[at]!)
     })
+    return { gone, unread }
   }
 
   return {

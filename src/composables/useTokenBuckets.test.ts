@@ -104,7 +104,14 @@ describe('buckets for a session token', () => {
     expect(listGroupDataPaths).toHaveBeenLastCalledWith('G1', { delimiter: '/', limit: 25, continuationToken: 'next' }, expect.anything())
     expect(choices.buckets.value).toEqual(['locked'])
     expect([choices.page.value, choices.hasNext.value, choices.hasPrevious.value]).toEqual([2, false, true])
-    expect(await choices.recheck(['locked', 'plain', 'gone'])).toEqual(['plain', 'gone'])
+    expect(await choices.recheck(['locked', 'plain', 'gone'])).toEqual({ gone: ['plain', 'gone'], unread: [] })
+  })
+
+  it('does not take a failed check for a bucket that is no longer encrypted', async () => {
+    const choices = scope.run(() => useTokenBuckets(ref('G1'), ref(true)))!
+    await settle()
+    getBucketEncryption.mockRejectedValueOnce(new TypeError('Failed to fetch')).mockRejectedValueOnce(new Api.ApiError(503, 'busy'))
+    expect(await choices.recheck(['held', 'locked', 'plain'])).toEqual({ gone: ['plain'], unread: ['held', 'locked'] })
   })
 
   it('asks nothing until a group is chosen and the choice is open', async () => {

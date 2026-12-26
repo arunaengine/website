@@ -228,11 +228,15 @@ async function createKey() {
   const generation = openGeneration
   try {
     // The node is asked again for each chosen bucket, also those chosen on another page.
-    const gone = encrypted.length ? await recheck(encrypted) : []
+    const { gone, unread } = encrypted.length ? await recheck(encrypted) : { gone: [], unread: [] }
     if (generation !== openGeneration) return
     if (gone.length) {
       encryptedBuckets.value = encryptedBuckets.value.filter((name) => !gone.includes(name))
       submitError.value = `${gone.join(', ')} ${gone.length === 1 ? 'is' : 'are'} no longer encrypted for you, so ${gone.length === 1 ? 'it is' : 'they are'} no longer chosen.`
+      return
+    }
+    if (unread.length) {
+      submitError.value = `Whether ${unread.join(', ')} ${unread.length === 1 ? 'is' : 'are'} still encrypted could not be read. No key was created and your choice is kept, so try again.`
       return
     }
     const key = encrypted.length ? await tokenKey() : null

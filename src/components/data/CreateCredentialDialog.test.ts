@@ -37,7 +37,7 @@ vi.mock('@/lib/api', async (importOriginal) => ({
 
 const tokenChoices = ref<string[]>([])
 // The chosen buckets the node no longer names as encrypted when the key is created.
-const recheck = vi.fn(async (_names: readonly string[]): Promise<string[]> => [])
+const recheck = vi.fn(async (_names: readonly string[]): Promise<{ gone: string[]; unread: string[] }> => ({ gone: [], unread: [] }))
 const tokenState = ref<TokenBucketsState>('idle')
 let tokenActive: Ref<boolean> | null = null
 const createUserSession = vi.fn(async () => ({
@@ -413,12 +413,26 @@ describe('CreateCredentialDialog', () => {
     }
   })
 
+  it('keeps the choice and creates no key while the check of a bucket fails', async () => {
+    const { root } = await openDialog()
+    await chooseBucket(root, 'reef')
+    recheck.mockResolvedValueOnce({ gone: [], unread: ['reef'] })
+    await click(button(root, 'Create'))
+    await flush()
+    expect(createS3Credentials).not.toHaveBeenCalled()
+    expect(content(root)).toContain('Whether reef is still encrypted could not be read.')
+
+    await click(button(root, 'Create'))
+    await flush()
+    expect(createS3Credentials.mock.calls[0][0].encrypted_buckets).toEqual(['reef'])
+  })
+
   it('keeps a choice of another page and drops it when the node no longer names it encrypted', async () => {
     const { root } = await openDialog()
     await chooseBucket(root, 'reef')
 
     tokenChoices.value = ['kelp']
-    recheck.mockResolvedValueOnce(['reef'])
+    recheck.mockResolvedValueOnce({ gone: ['reef'], unread: [] })
     await flush()
     await click(button(root, 'Create'))
     await flush()
