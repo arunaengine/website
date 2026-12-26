@@ -387,12 +387,28 @@ export async function parseProfileCrateForControls(rocrate: unknown): Promise<Pa
   if (parsed.entityRules.length) return { ...parsed, liftNotes }
 
   const entityRules = lifted.entities
+  const customShapesText = retainedShapes(parsed, lifted.notes)
   return {
     ...parsed,
+    ...(customShapesText ? { customShapesText } : {}),
     entityRules,
     datasetPropertyRules: entityRules.find((entity) => isDatasetType(entity.type))?.propertyRules ?? [],
     liftNotes,
   }
+}
+
+/** The SHACL source to keep attached once its rules are controls: all of it when some became none. */
+export function retainedShapes(parsed: ParsedProfileCrate, notes: LiftNote[] = []): string | undefined {
+  return joinShapes(notes.length ? [parsed.shapesText, parsed.customShapesText] : [parsed.customShapesText])
+}
+
+/** Several Turtle texts as one; a text that another one already holds is not repeated. */
+export function joinShapes(texts: Array<string | undefined>): string | undefined {
+  let parts: string[] = []
+  for (const text of texts) {
+    if (text?.trim() && !parts.some((part) => part.includes(text))) parts = [...parts.filter((part) => !text.includes(part)), text]
+  }
+  return parts.length ? parts.join('\n\n') : undefined
 }
 
 // Externalized profile crates (public profiles) reference their artifacts by

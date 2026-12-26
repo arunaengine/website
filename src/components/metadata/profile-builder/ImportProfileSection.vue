@@ -7,7 +7,7 @@ import Notice from '@/components/ui/Notice.vue'
 import { FolderOpen, Globe, FileJson, FileCode2, CheckCircle2, AlertTriangle, ListChecks } from '@lucide/vue'
 import Spinner from '@/components/ui/Spinner.vue'
 import { isModeFile, MODELED_MODE_KEYS, modeBasics, modeToEntityRules } from '@/lib/profiles/mode'
-import { missingShapesArtifacts, parseProfileCrate, resolveProfileArtifacts } from '@/lib/profiles/rocrate'
+import { missingShapesArtifacts, parseProfileCrate, resolveProfileArtifacts, retainedShapes } from '@/lib/profiles/rocrate'
 import { isRecord } from '@/lib/profiles/uri'
 import { errorMessage } from '@/lib/utils'
 import { useAruna } from '@/composables/useAruna'
@@ -129,7 +129,7 @@ async function ingest(json: unknown, baseUrl?: string) {
       preservedKeys: preservedKeys(parsed.mode),
       // An attached shapes.custom.ttl survives import verbatim; a SHACL-only crate
       // with unlifted constraints keeps its source attached too.
-      customShapesText: parsed.customShapesText ?? (lifted?.notes.length ? parsed.shapesText : undefined),
+      customShapesText: retainedShapes(parsed, lifted?.notes),
       liftNotes: lifted?.notes,
     }
     if (!result.entityRules.length) {

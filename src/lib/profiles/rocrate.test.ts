@@ -137,6 +137,35 @@ describe('an externally authored profile crate', () => {
     expect(parsed.customShapesText).toBeUndefined()
   })
 
+  it('keeps the source of a stored profile whose rules are not all controls through an edit', async () => {
+    const source = `
+      @prefix sh: <http://www.w3.org/ns/shacl#> .
+      @prefix schema: <http://schema.org/> .
+      <https://example.org/Shape> a sh:NodeShape ;
+        sh:targetClass schema:Dataset ;
+        sh:property [ sh:path schema:name ; sh:minCount 1 ] ;
+        sh:property [ sh:path ( schema:author schema:email ) ; sh:minCount 1 ] .
+    `
+    const basics = { slug: 'authored', name: 'Authored', description: 'SHACL only', version: '1.0', datePublished: '2026-12-01', license: 'https://example.org/license' }
+    const stored = buildProfileCrate({ ...basics, entityRules: [] })
+    // The crate of another tool in the same slot: its shapes, and no mode file.
+    const graph = (stored['@graph'] as Record<string, unknown>[]).filter((entry) => !['mode.json', '#mode-resource'].includes(String(entry['@id'])))
+    graph.find((entry) => entry['@id'] === 'shapes.ttl')!.text = source
+    stored['@graph'] = graph
+
+    const opened = await parseProfileCrateForControls(stored)
+    expect(opened.liftNotes.length).toBeGreaterThan(0)
+    const save = (parsed: typeof opened, crate: Record<string, unknown>) => updateProfileCrate(crate, buildProfileCrate({
+      ...basics, entityRules: parsed.entityRules, importedMode: parsed.mode, customShapesText: parsed.customShapesText,
+    }))
+    const saved = save(opened, stored)
+    expect(extractShapesTexts(saved).customShapesText).toBe(source)
+
+    // The next edit keeps it once, not once more.
+    const again = save(await parseProfileCrateForControls(saved), saved)
+    expect(extractShapesTexts(again)).toEqual(extractShapesTexts(saved))
+  })
+
   it('names the file it cannot reach', async () => {
     // Uploaded as a single ro-crate-metadata.json there is no base to resolve
     // the relative artifact path against, so the import must say which file.
