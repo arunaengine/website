@@ -8,6 +8,7 @@ import {
   click,
   compileClientComponent,
   content,
+  flush,
   input,
   moduleDefault,
   mountApp,
@@ -49,6 +50,7 @@ let welcome: typeof import('@/lib/desktopWelcome') | null = null
 const setup = {
   applying: ref(false),
   error: ref<string | null>(null),
+  noManagementNode: ref(false),
   watching: ref(false),
   joined: ref(false),
   stages: ref([]),
@@ -231,17 +233,19 @@ describe('setting up this device', () => {
     mounted.app.unmount()
   })
 
-  it('holds a server node at the gate', async () => {
-    // Only a management node mints; the step says so instead of letting the
-    // owner run into the 403, and the skip stays open.
+  it('sets up through a server node, and names the management nodes only when none answered', async () => {
+    // A server node passes the enrollment on, so it is no reason to change the node.
     nodeInfo.value = { node: { capabilities: 'server' } }
     const router = await guarded()
     const mounted = await mountApp(WelcomeDeviceView, { router })
+    expect(content(mounted.root)).toContain('Set up this device')
+    expect(content(mounted.root)).not.toContain('management gate')
 
-    const rendered = content(mounted.root)
-    expect(rendered).toContain('management gate')
-    expect(rendered).not.toContain('Set up this device')
-    expect(rendered).toContain('Skip for now')
+    setup.noManagementNode.value = true
+    await flush()
+    expect(content(mounted.root)).toContain('management gate')
+    expect(content(mounted.root)).toContain('Skip for now')
+    setup.noManagementNode.value = false
     mounted.app.unmount()
   })
 

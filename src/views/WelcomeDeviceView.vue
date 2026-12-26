@@ -19,9 +19,9 @@ import UpdateRequiredView from '@/views/desktop/UpdateRequiredView.vue'
 import { ArrowRight, Check, Laptop } from '@lucide/vue'
 
 const router = useRouter()
-const { bootstrapped, refresh, realm, nodeInfo, isManagementNode, realmInfo } = useAruna()
+const { bootstrapped, refresh, realm, realmInfo } = useAruna()
 if (typeof window !== 'undefined' && !bootstrapped.value) void refresh()
-const { applying, error, watching, joined, stages, state, apply, done } = useDeviceSetup()
+const { applying, error, noManagementNode, watching, joined, stages, state, apply, done } = useDeviceSetup()
 const deviceName = ref('')
 
 // The shell starts no node while the app and the realm differ, so joining
@@ -31,12 +31,7 @@ const update = computed(() => status.value?.updateRequired ?? null)
 onMounted(start)
 onBeforeUnmount(stop)
 
-// Only a management node mints an enrollment. A node that has not said what
-// it is does not gate: the realm info answers anyone, the node info a token.
-const kindKnown = computed(
-  () => realmInfo.value?.is_management_node != null || nodeInfo.value?.node.capabilities != null,
-)
-const wrongNode = computed(() => kindKnown.value && !isManagementNode.value)
+// The connected node passes the enrollment on to a management node; the others are named only when none answered.
 const portals = computed(() => managementPortals(realmInfo.value))
 
 // A joined device has nothing left to watch, so the portal opens on its own.
@@ -98,25 +93,22 @@ function leave(): void {
         </div>
 
         <div v-else class="flex flex-col justify-center gap-4 p-6 md:p-7">
-          <ManagementNodeGate v-if="wrongNode" :portals="portals" />
+          <h1 class="font-display text-lg font-semibold tracking-tight text-foreground">Set up this device</h1>
 
-          <template v-else>
-            <h1 class="font-display text-lg font-semibold tracking-tight text-foreground">Set up this device</h1>
+          <div>
+            <label class="text-xs font-medium text-foreground" for="setup-device-name">Device name</label>
+            <Input id="setup-device-name" v-model="deviceName" class="mt-1" placeholder="work-laptop" />
+            <p class="mt-1 text-xs text-muted-foreground">
+              Optional; only how the realm lists this device. Its storage location is set later under This computer.
+            </p>
+          </div>
 
-            <div>
-              <label class="text-xs font-medium text-foreground" for="setup-device-name">Device name</label>
-              <Input id="setup-device-name" v-model="deviceName" class="mt-1" placeholder="work-laptop" />
-              <p class="mt-1 text-xs text-muted-foreground">
-                Optional; only how the realm lists this device. Its storage location is set later under This computer.
-              </p>
-            </div>
+          <RefusalNote v-if="error" :message="error" />
+          <ManagementNodeGate v-if="noManagementNode" :portals="portals" />
 
-            <RefusalNote v-if="error" :message="error" />
-
-            <Button class="w-full" :disabled="applying" @click="apply(deviceName.trim())">
-              <Laptop class="h-4 w-4" /> {{ applying ? 'Setting up…' : 'Set up this device' }}
-            </Button>
-          </template>
+          <Button class="w-full" :disabled="applying" @click="apply(deviceName.trim())">
+            <Laptop class="h-4 w-4" /> {{ applying ? 'Setting up…' : 'Set up this device' }}
+          </Button>
 
           <div class="border-t border-border-subtle pt-3">
             <Button variant="ghost" size="sm" class="-ml-2" @click="leave">Skip for now</Button>

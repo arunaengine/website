@@ -71,7 +71,7 @@ export function watchStages(state: DeviceWatch): WatchStage[] {
  * component setup (useDeviceEnrollment registers onUnmounted).
  */
 export function useDeviceSetup() {
-  const { minting, mintError, watch: state, mint, startWatch, resetWatch } = useDeviceEnrollment()
+  const { minting, mintError, noManagementNode, watch: state, mint, startWatch, resetWatch } = useDeviceEnrollment()
   const applying = ref(false)
   const applyError = ref<string | null>(null)
   const watching = ref(false)
@@ -136,5 +136,5 @@ export function useDeviceSetup() {
 
   onUnmounted(unfollow)
 
-  return { applying: busy, error, watching, joined, stages, state, apply, done }
+  return { applying: busy, error, noManagementNode, watching, joined, stages, state, apply, done }
 }
