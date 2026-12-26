@@ -280,6 +280,24 @@ describe('RepositoryPublishDialog', () => {
     app.unmount()
   })
 
+  it('asks before a start leaves out values that were typed and not saved', async () => {
+    checkRepository.mockResolvedValue(checked([WARNING]))
+    const { root, app } = await mount()
+    await typeValue(tokenInput(root), SECRET)
+    await click(button(root, 'Type a value'))
+
+    await click(button(root, 'Publish to Zenodo'))
+    expect(createRepositoryLink).not.toHaveBeenCalled()
+    await click(button(root, 'Keep editing'))
+    expect(createRepositoryLink).not.toHaveBeenCalled()
+
+    await click(button(root, 'Publish to Zenodo'))
+    await click(button(root, 'Discard draft'))
+    await flush()
+    expect(createRepositoryLink).toHaveBeenCalledTimes(1)
+    app.unmount()
+  })
+
   it('shows the unmet requirements of a refused link and keeps the token', async () => {
     createRepositoryLink
       .mockRejectedValueOnce(

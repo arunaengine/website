@@ -209,7 +209,7 @@ const ready = computed(
     !busy.value,
 )
 
-// Another repository or a closed dialog drops what was typed, so either asks first.
+// Another repository, a closed dialog or a start drops what was typed and not saved, so each asks first.
 const form = ref<{ changed: boolean } | null>(null)
 const afterDiscard = ref<(() => void) | null>(null)
 function chooseConnector(id: string) {
@@ -221,6 +221,10 @@ function requestClose() {
   const typed = !link.value && !activeJobId.value && !busy.value && (form.value?.changed || overrideText.value.trim())
   if (typed) afterDiscard.value = () => emit('update:open', false)
   else emit('update:open', false)
+}
+function requestSubmit() {
+  if (form.value?.changed) afterDiscard.value = () => void submit()
+  else void submit()
 }
 function discard() {
   afterDiscard.value?.()
@@ -679,7 +683,7 @@ async function submit() {
 
       <DialogFooter>
         <Button variant="outline" @click="requestClose">{{ link || activeJobId || busy ? 'Close' : 'Cancel' }}</Button>
-        <Button v-if="!link && !activeJobId" :disabled="!ready" @click="submit">
+        <Button v-if="!link && !activeJobId" :disabled="!ready" @click="requestSubmit">
           <Spinner v-if="busy" class="text-current" aria-hidden="true" />
           <Send v-else class="h-4 w-4" />
           {{ busy ? 'Starting…' : mode === 'link' ? publishName : 'Start export' }}
