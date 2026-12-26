@@ -21,7 +21,7 @@ import {
   usePlacement,
 } from '@/composables/usePlacement'
 import { useRealmNodes } from '@/composables/useRealmNodes'
-import { apiErrorMessage, type RealmPlacementBinding, type RealmPlacementStrategy } from '@/lib/api'
+import { apiErrorMessage, type RealmPlacementBinding, type RealmPlacementMutationRequest, type RealmPlacementStrategy } from '@/lib/api'
 import {
   knownLocations as computeKnownLocations,
   locationPins,
@@ -219,6 +219,12 @@ async function saveStrategy() {
   }
 }
 
+// Aruna takes a rule only after its record binding exists. Sending that again changes nothing.
+async function assignRule(strategyId: string, mutation: RealmPlacementMutationRequest) {
+  await mutateRealmPlacement({ mutation: 'provision_metadata_binding', strategy_id: strategyId })
+  return mutateRealmPlacement(mutation)
+}
+
 async function setDefaultStrategy() {
   const strategyId = strategyDraft.value?.strategy_id
   if (!strategyId || strategyDirty.value || busy.value) return
@@ -226,7 +232,7 @@ async function setDefaultStrategy() {
   saveMessage.value = null
   try {
     applyConfig(
-      await mutateRealmPlacement({ mutation: 'set_default_strategy', strategy_id: strategyId }),
+      await assignRule(strategyId, { mutation: 'set_default_strategy', strategy_id: strategyId }),
       strategyId,
     )
     saveMessage.value = 'This rule is now the realm default.'
@@ -307,7 +313,7 @@ async function saveGroupBinding() {
   bindingError.value = null
   try {
     applyConfig(
-      await mutateRealmPlacement({
+      await assignRule(bindingStrategyId.value, {
         mutation: 'set_binding',
         binding: {
           scope: { kind: 'group', group_id: groupId },

@@ -72,7 +72,7 @@ const SelectStub = defineComponent({
     disabled: Boolean,
   },
   emits: ['update:modelValue'],
-  setup: (props) => () => h('select', { value: props.modelValue, disabled: props.disabled }),
+  setup: (props, { emit }) => () => h('select', { value: props.modelValue, disabled: props.disabled, onChange: (value: string) => emit('update:modelValue', value) }),
 })
 const EmptyStateStub = defineComponent({
   props: { title: String, description: String },
@@ -320,6 +320,48 @@ describe('assigned rules', () => {
     expect(text).not.toContain('No assigned rules')
     expect(nodes(mounted.root).filter((node) => node.props['data-other-rule'] !== undefined)).toHaveLength(3)
     expect(mounted.errors).toEqual([])
+    mounted.app.unmount()
+  })
+})
+
+describe('a rule without a record binding', () => {
+  // Aruna refuses the assignment until the rule has its record binding.
+  function likeAruna() {
+    let bound = false
+    mutateRealmPlacement.mockImplementation(async (request: { mutation: string }) => {
+      if (request.mutation === 'provision_metadata_binding') bound = true
+      else if (!bound) throw new ApiError(400, `metadata policy strategy ${otherId} has no binding for Realm`)
+      return placementConfig(otherId)
+    })
+  }
+
+  it('becomes the realm default', async () => {
+    const mounted = await mountPanel(familyId)
+    likeAruna()
+    await press(nodes(mounted.root).find((node) => node.tag === 'button' && content(node).includes('General records'))!)
+    await press(button(mounted.root, 'Set as realm default'))
+    expect(mutateRealmPlacement.mock.calls.map(([request]) => request)).toEqual([
+      { mutation: 'provision_metadata_binding', strategy_id: otherId },
+      { mutation: 'set_default_strategy', strategy_id: otherId },
+    ])
+    expect(content(mounted.root)).toContain('This rule is now the realm default.')
+    mounted.app.unmount()
+  })
+
+  it('is given to a group', async () => {
+    const mounted = await mountPanel(familyId)
+    likeAruna()
+    for (const [label, value] of [['Group', 'G1'], ['Rule of the group', otherId]]) {
+      const select = nodes(mounted.root).find((node) => node.tag === 'select' && node.props['aria-label'] === label)!
+      ;(select.props.onChange as (value: string) => void)(value)
+    }
+    await nextTick()
+    await press(button(mounted.root, 'Assign'))
+    expect(mutateRealmPlacement.mock.calls.map(([request]) => request)).toEqual([
+      { mutation: 'provision_metadata_binding', strategy_id: otherId },
+      { mutation: 'set_binding', binding: { scope: { kind: 'group', group_id: 'G1' }, strategy_id: otherId } },
+    ])
+    expect(content(mounted.root)).not.toContain('has no binding')
     mounted.app.unmount()
   })
 })
