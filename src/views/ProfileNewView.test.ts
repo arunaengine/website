@@ -1,5 +1,5 @@
 import * as VueRuntime from 'vue'
-import { defineComponent, h, reactive, ref, type Ref } from 'vue'
+import { computed, defineComponent, h, reactive, ref, type Ref } from 'vue'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   button,
@@ -52,6 +52,8 @@ const sessionEpoch = ref(0)
 const publishProfileArtifacts = vi.fn()
 const listBuckets = vi.fn()
 const s3Endpoint = ref('https://s3.test')
+// The storage of another node that a page opened last.
+const openEndpoint = ref('')
 const activateContext = vi.fn(async (_target: null, _groupId: string) => undefined)
 const route = reactive({
   name: 'profile-new',
@@ -243,7 +245,7 @@ const ProfileNewView = compileClientComponent(new URL('./ProfileNewView.vue', im
   '@/composables/useAruna': { useAruna: () => arunaModule.value },
   '@/composables/aruna/state': { readStored: () => stored.value, storeValue: (_key: string, value: string) => (stored.value = value) },
   '@/composables/useS3': {
-    useS3: () => ({ endpoint: s3Endpoint, activateContext, listBuckets }),
+    useS3: () => ({ endpoint: computed(() => openEndpoint.value || s3Endpoint.value), connectedEndpoint: s3Endpoint, activateContext, listBuckets }),
   },
   '@/composables/useProfilePublish': { useProfilePublish: () => ({ publishProfileArtifacts }) },
   '@/composables/useProfileReferences': {
@@ -343,6 +345,7 @@ beforeEach(() => {
   publishProfileArtifacts.mockReset().mockResolvedValue(undefined)
   listBuckets.mockReset().mockResolvedValue([])
   s3Endpoint.value = 'https://s3.test'
+  openEndpoint.value = ''
   routerPush.mockClear()
   stored.value = ''
   referenceIri = null
@@ -601,6 +604,7 @@ describe('ProfileNewView edit', () => {
   })
 
   it('names the folder that holds the files of the edited profile, also when another one is chosen', async () => {
+    openEndpoint.value = 'https://s3.other.test'
     profiles.value = [{ ...storedProfile, managed: true, artifactUrl: 'https://s3.test/shared/profiles/old/mode.json' }]
     const mounted = await mountApp(ProfileNewView)
     await flush()

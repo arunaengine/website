@@ -320,7 +320,7 @@ function resetDraft() {
 
 /** Where the files of a stored public profile are. */
 function publishedFolder(profile: MetadataProfile | null): { bucket: string; prefix: string } | undefined {
-  const file = profile?.artifactUrl ? parseS3Url(profile.artifactUrl, s3.endpoint.value) : null
+  const file = profile?.artifactUrl ? parseS3Url(profile.artifactUrl, s3.connectedEndpoint.value) : null
   return file ? { bucket: file.bucket, prefix: file.key.split('/').slice(0, -1).join('/') } : undefined
 }
 
