@@ -46,7 +46,7 @@ import { usePortalFeatures } from '@/composables/usePortalFeatures'
 import { useS3 } from '@/composables/useS3'
 import { isMulti } from '@/lib/distribution'
 import { hasGroupWrite, isGroupAdmin } from '@/lib/groupAdmin'
-import type { BucketSearchHit, BucketUsageResponse, GroupDetailResponse } from '@/lib/api'
+import { countedFromCopy, type BucketSearchHit, type BucketUsageResponse, type GroupDetailResponse } from '@/lib/api'
 import { errorMessage, formatBinary, formatNumber } from '@/lib/utils'
 
 const route = useRoute()
@@ -323,13 +323,14 @@ const browserLink = computed(() => ({
           <OverviewCell label="Stored" :icon="HardDrive" :to="tabs.some((entry) => entry.value === 'storage') ? { query: { ...route.query, tab: 'storage' } } : undefined">
             <template #value>{{ usage.complete ? '' : 'at least ' }}{{ formatBinary(usage.logical_bytes) }}</template>
             <span v-if="usage.referenced_bytes">{{ formatBinary(usage.referenced_bytes) }} referenced</span>
-            <span v-else-if="usage.complete">Nothing referenced</span>
+            <span v-else-if="usage.complete && !countedFromCopy(usage)">Nothing referenced</span>
+            <span v-if="countedFromCopy(usage)">Counted from a copy, may be behind</span>
           </OverviewCell>
           <OverviewCell label="Files" :icon="Files" :to="browserLink">
             <template #value>{{ formatNumber(usage.objects) }}</template>
             <!-- Older versions count toward the size too; a partial count never says there are none. -->
             <span v-if="!usage.complete">At least {{ plural(usage.versions, 'version', 'versions') }}</span>
-            <span v-else>{{ usage.versions > usage.objects ? plural(usage.versions, 'version', 'versions') : 'No older versions' }}</span>
+            <span v-else-if="usage.versions > usage.objects || !countedFromCopy(usage)">{{ usage.versions > usage.objects ? plural(usage.versions, 'version', 'versions') : 'No older versions' }}</span>
           </OverviewCell>
           <BucketSafetyCells :bucket="bucket" :node-id="nodeId" :group-id="groupId" />
         </div>

@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest'
 import * as Distribution from '@/lib/distribution'
 import * as GroupAdmin from '@/lib/groupAdmin'
 import * as Utils from '@/lib/utils'
-import type { GroupDetailResponse } from '@/lib/api'
+import { countedFromCopy, type GroupDetailResponse } from '@/lib/api'
 import { compileClientComponent, content, element, flush, mountApp, moduleDefault, nodes } from '@/test/clientRender'
 
 const route = reactive<{ params: Record<string, string>; query: Record<string, string> }>({
@@ -89,6 +89,7 @@ const view = compileClientComponent(new URL('./BucketStorageView.vue', import.me
   '@/components/ui/SectionHeading.vue': moduleDefault(defineComponent({ props: { title: String }, setup: (props, { slots }) => () => h('header', [h('h2', props.title), slots.actions?.()]) })),
   '@/components/storage/BucketSafetyCells.vue': moduleDefault(defineComponent({ inheritAttrs: false, setup: (_, { attrs, slots }) => () => h('div', attrs, slots.default?.()) })),
   vue: VueRuntime,
+  '@/lib/api': { countedFromCopy },
   '@/components/dashboard/OverviewCell.vue': moduleDefault(defineComponent({ props: { label: String }, setup: (props, { slots }) => () => h('section', [props.label, slots.value?.(), slots.default?.()]) })),
   '@/components/data/TabRow.vue': moduleDefault(Slotted('nav')),
   '@/components/data/tabActions': { provideTabActions: () => undefined },
@@ -557,6 +558,20 @@ describe('bucket storage page', () => {
     expect(content(await render()).split('Node B')).toHaveLength(2)
     bucketUsage.mockImplementationOnce(() => Promise.reject(new Error('no answer')))
     expect(content(await render())).toContain('Bucket settingsStored on Node B')
+  })
+
+  it('says when the numbers of a distributed bucket came from a copy', async () => {
+    const spread = { ...usage.value, versions: 52, referenced_bytes: 0, ranges: 2 }
+    bucketUsage.mockImplementationOnce(() => Promise.resolve(spread))
+    const lagging = content(await render())
+    expect(lagging).toContain('Counted from a copy, may be behind')
+    expect(lagging).not.toContain('Nothing referenced')
+    expect(lagging).not.toContain('No older versions')
+
+    bucketUsage.mockImplementationOnce(() => Promise.resolve({ ...spread, current: true }))
+    const current = content(await render())
+    expect(current).not.toContain('Counted from a copy')
+    expect(current).toContain('No older versions')
   })
 
   it('keeps the usage of the current session only', async () => {

@@ -93,6 +93,7 @@ const notes = computed(() => {
       ? `${total.referencedUnknown} ${plural(total.referencedUnknown, 'bucket does', 'buckets do')} not report referenced data, so the referenced size is unknown there.`
       : '',
     total.partial ? 'Some buckets are still being counted, so their numbers are lower bounds.' : '',
+    total.fromCopy ? `${total.fromCopy} ${plural(total.fromCopy, 'bucket was', 'buckets were')} counted from a copy that may be behind.` : '',
     missing.value.length ? `Buckets of ${missing.value.join(', ')} may be missing: a node did not answer or the list was too long.` : '',
     failed.value.length ? `The buckets of ${failed.value.join(', ')} could not be listed.` : '',
   ].filter(Boolean)

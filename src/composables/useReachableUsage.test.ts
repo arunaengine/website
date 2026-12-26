@@ -26,7 +26,12 @@ const page = (hits: BucketSearchHit[], extra: Partial<BucketSearchResponse> = {}
 describe('reachable usage', () => {
   it('keeps an unread bucket and an unknown referenced size apart from zero', () => {
     const sum = [usage(), null, usage({ referenced_bytes: undefined, complete: false })].reduce(addUsage, emptySum())
-    expect(sum).toEqual({ stored: 200, referenced: 1000, objects: 20, buckets: 3, unread: 1, referencedUnknown: 1, partial: true })
+    expect(sum).toEqual({ stored: 200, referenced: 1000, objects: 20, buckets: 3, unread: 1, referencedUnknown: 1, partial: true, fromCopy: 0 })
+  })
+
+  it('counts the buckets whose numbers came from a copy that may be behind', () => {
+    const sum = [usage(), usage({ ranges: 2, current: true }), usage({ ranges: 2 }), usage({ ranges: 2, complete: false })].reduce(addUsage, emptySum())
+    expect(sum).toMatchObject({ buckets: 4, fromCopy: 1, partial: true })
   })
 
   it('counts a distributed bucket once, asks buckets of other nodes there, and keeps a failed group apart', async () => {

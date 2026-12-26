@@ -8,7 +8,7 @@ import { useAruna } from '@/composables/useAruna'
 import { listBuckets } from '@/composables/useBucketCount'
 import { mapLimit } from '@/composables/useMyGroupsUsage'
 import { onPortalEvent, PORTAL_EVENT_DELAY_MS } from '@/composables/usePortalEvents'
-import type { BucketUsageResponse } from '@/lib/api'
+import { countedFromCopy, type BucketUsageResponse } from '@/lib/api'
 import { mergeSets } from '@/lib/distribution'
 import { errorMessage } from '@/lib/utils'
 
@@ -23,6 +23,8 @@ export interface UsageSum {
   referencedUnknown: number
   /** A counted number is a lower bound. */
   partial: boolean
+  /** Buckets counted from a copy, which may be behind. */
+  fromCopy: number
 }
 
 export interface GroupReach extends UsageSum {
@@ -37,7 +39,7 @@ export interface GroupReach extends UsageSum {
 }
 
 export function emptySum(): UsageSum {
-  return { stored: 0, referenced: 0, objects: 0, buckets: 0, unread: 0, referencedUnknown: 0, partial: false }
+  return { stored: 0, referenced: 0, objects: 0, buckets: 0, unread: 0, referencedUnknown: 0, partial: false, fromCopy: 0 }
 }
 
 /** Adds one bucket's usage, or an unread bucket for null. */
@@ -52,6 +54,7 @@ export function addUsage(sum: UsageSum, usage: BucketUsageResponse | null): Usag
     unread: sum.unread,
     referencedUnknown: sum.referencedUnknown + (known ? 0 : 1),
     partial: sum.partial || !usage.complete,
+    fromCopy: sum.fromCopy + (countedFromCopy(usage) ? 1 : 0),
   }
 }
 
@@ -64,6 +67,7 @@ export function addSums(left: UsageSum, right: UsageSum): UsageSum {
     unread: left.unread + right.unread,
     referencedUnknown: left.referencedUnknown + right.referencedUnknown,
     partial: left.partial || right.partial,
+    fromCopy: left.fromCopy + right.fromCopy,
   }
 }
 

@@ -21,9 +21,16 @@ export interface BucketUsageResponse {
   referenced_bytes?: number
   /** False while a count is not whole: every number is a lower bound. */
   complete: boolean
+  /** True when each range of a distributed bucket was counted at its coordinator; absent otherwise. */
+  current?: boolean
   /** Ranges of a distributed bucket and how many of them were counted. */
   ranges?: number
   ranges_counted?: number
+}
+
+/** Whole numbers of a distributed bucket that came from a copy, whose lag nobody knows. */
+export function countedFromCopy(usage: BucketUsageResponse): boolean {
+  return usage.complete && usage.ranges !== undefined && usage.current !== true
 }
 
 export function getBucketUsage(
