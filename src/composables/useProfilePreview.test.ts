@@ -237,6 +237,17 @@ describe('server profile validation preview', () => {
     expect(await preview.verify(CRATE)).toBe(false)
   })
 
+  it('leaves the verdict to the save when the person may not ask for it', async () => {
+    scope = effectScope()
+    const preview = scope.run(() => useProfilePreview({ client: () => CLIENT, profiled: () => true }))!
+    const verdict = preview.verify(CRATE)
+    await flush()
+    answer(0, { error: 'Forbidden' }, 403)
+    await flush()
+    await expect(verdict).resolves.toBe(true)
+    expect([preview.forbidden.value, preview.error.value !== null]).toEqual([true, true])
+  })
+
   it('lets an unprofiled draft through when the check could not run', async () => {
     const preview = setupPreview()
 

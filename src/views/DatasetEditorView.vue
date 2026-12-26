@@ -388,7 +388,7 @@ const violations = computed(() => nodeIssues.value.filter((issue) => issue.sever
 
 // A profiled draft is only saved once the node could check it.
 const checkFailed = computed(() => Boolean(profileId.value)
-  && (Boolean(preview.error.value) || preview.unavailable.value))
+  && ((Boolean(preview.error.value) && !preview.forbidden.value) || preview.unavailable.value))
 
 // Nothing invalid is offered to the node: what the editor found, what the node
 // last refused and a check still in flight all hold the save back.
@@ -1209,7 +1209,7 @@ async function save(anyway = false) {
             <div v-if="leftOut" ref="leftOutNotice">
               <Notice tone="warning" title="Saved" class="[overflow-wrap:anywhere]">
                 <p>{{ leftOut }}</p>
-                <Button variant="outline" size="sm" class="mt-2" @click="leaveTo({ name: 'dataset', params: { id: createdId || documentId } })">Open dataset</Button>
+                <Button variant="outline" size="sm" class="mt-2" @click="router.push({ name: 'dataset', params: { id: createdId || documentId } })">Open dataset</Button>
               </Notice>
             </div>
             <PidWithdraw v-if="tab === 'editor' && mode === 'edit'" :document-id="documentId" />

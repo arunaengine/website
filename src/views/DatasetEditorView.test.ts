@@ -61,6 +61,7 @@ const previewRunning = ref(false)
 const previewWaiting = ref(false)
 const previewError = ref<string | null>(null)
 const previewUnavailable = ref(false)
+const previewForbidden = ref(false)
 const previewRejection = ref<unknown>(null)
 const verify = vi.fn(async () => true)
 const previewDebounced = vi.fn()
@@ -410,6 +411,7 @@ const DatasetEditorView = compileClientComponent(new URL('./DatasetEditorView.vu
       waiting: previewWaiting,
       error: previewError,
       unavailable: previewUnavailable,
+      forbidden: previewForbidden,
       rejection: previewRejection,
       preview: previewDebounced,
       previewNow,
@@ -513,6 +515,7 @@ beforeEach(() => {
   previewWaiting.value = false
   previewError.value = null
   previewUnavailable.value = false
+  previewForbidden.value = false
   importDraft.value = null
   leaveGuard = null
   updateGuard = null
@@ -1524,6 +1527,12 @@ describe('DatasetEditorView', () => {
     await click(button(mounted.root, 'Open dataset'))
     expect(routerPush).toHaveBeenCalledWith({ name: 'dataset', params: { id: 'dataset-9' } })
     expect(createMetadata).toHaveBeenCalledTimes(1)
+    // What was typed after the save still asks before it goes.
+    await name(mounted.root, 'Typed after the save')
+    routerPush.mockImplementationOnce(async () => void leaveGuard!())
+    await click(button(mounted.root, 'Open dataset'))
+    await flush()
+    expect(button(mounted.root, 'Discard draft')).toBeDefined()
     mounted.app.unmount()
   })
 
@@ -1841,6 +1850,12 @@ describe('DatasetEditorView', () => {
     await flush()
     expect(button(mounted.root, 'Create dataset').props.disabled).toBe(true)
     expect(content(mounted.root)).toContain('Saving needs validation')
+
+    // Somebody with rights below one folder only may not ask, and the write checks the same rules.
+    previewForbidden.value = true
+    await flush()
+    expect(button(mounted.root, 'Create dataset').props.disabled).toBe(false)
+    previewForbidden.value = false
 
     previewError.value = null
     previewUnavailable.value = true

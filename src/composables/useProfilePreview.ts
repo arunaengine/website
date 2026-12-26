@@ -40,6 +40,9 @@ export function useProfilePreview(options: UseProfilePreviewOptions) {
   // device client). A failure does not disable the check; the action retries it.
   const error = ref<string | null>(null)
 
+  // A 403: somebody who may write only below a folder cannot ask for the profiles of the group. The write checks the same rules.
+  const forbidden = ref(false)
+
   // Fences stale responses: only the newest request may write the refs.
   let generation = 0
   let inFlight: AbortController | null = null
@@ -81,6 +84,7 @@ export function useProfilePreview(options: UseProfilePreviewOptions) {
     running.value = true
     waiting.value = false
     error.value = null
+    forbidden.value = false
     rejection.value = null
     // The previous verdict spoke about another draft; nothing stands in for
     // the check that is still running.
@@ -137,6 +141,7 @@ export function useProfilePreview(options: UseProfilePreviewOptions) {
           rejection.value = cause
           return true
         }
+        forbidden.value = cause instanceof ApiError && cause.status === 403
         error.value = errorMessage(cause)
         return true
       })
@@ -168,7 +173,7 @@ export function useProfilePreview(options: UseProfilePreviewOptions) {
     clearTimer()
     if (!await run(rocrate)) return false
     if (rejection.value) return false
-    if (error.value || unavailable.value) return unchecked()
+    if (error.value || unavailable.value) return forbidden.value || unchecked()
     return result.value?.accepted !== false
   }
 
@@ -182,6 +187,7 @@ export function useProfilePreview(options: UseProfilePreviewOptions) {
     result.value = null
     settle()
     error.value = null
+    forbidden.value = false
     rejection.value = null
   }
 
@@ -192,5 +198,5 @@ export function useProfilePreview(options: UseProfilePreviewOptions) {
     inFlight?.abort()
   })
 
-  return { result, running, waiting, unavailable, error, rejection, preview, previewNow, verify, reset }
+  return { result, running, waiting, unavailable, error, forbidden, rejection, preview, previewNow, verify, reset }
 }
