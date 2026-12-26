@@ -126,8 +126,9 @@ const problem = computed(() => {
 
 function toggleMultiple() {
   multiple.value = !multiple.value
-  if (multiple.value) rows.value = [{ name: 'value', value: single.value }]
-  else single.value = rows.value[0]?.value ?? ''
+  if (!multiple.value) single.value = rows.value[0]?.value ?? ''
+  // Named fields typed before stay for the way back.
+  else if (rows.value.length < 2 && ['', 'value'].includes(rows.value[0]?.name.trim() ?? '')) rows.value = [{ name: 'value', value: single.value }]
 }
 
 function addRow() {

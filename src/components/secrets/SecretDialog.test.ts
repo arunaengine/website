@@ -130,6 +130,17 @@ describe('the secret dialog', () => {
     expect(createSecret.mock.calls[0][1]).not.toHaveProperty('readable')
   })
 
+  it('keeps the named fields when one value is chosen and taken back', async () => {
+    const { root } = await open({ scope: 'group', groupId: 'g1', mode: 'rotate', secret: stored() })
+    await type(byLabel(root, 'Field 1 value'), 'first')
+    await type(byLabel(root, 'Field 2 value'), 'secret')
+    await click(element(root, (node) => node.tag === 'button' && content(node).includes('Use one value')))
+    await click(marked(root, 'data-several'))
+    await click(marked(root, 'data-save'))
+
+    expect(rotateSecret.mock.calls[0][2]).toEqual({ fields: { username: 'first', password: 'secret' } })
+  })
+
   it('asks the header of a header secret and sends it as a setting', async () => {
     const { root } = await open({ scope: 'realm' })
     await type(byId(root, 'secret-name'), 'catalog')
