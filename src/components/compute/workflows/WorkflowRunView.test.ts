@@ -417,6 +417,19 @@ describe('the live run page', () => {
     fake.snapshot.value = snapshot
   })
 
+  it('offers no Resume to somebody whom the node would refuse', async () => {
+    canAdminGroups.value = true
+    for (const resumable of [true, false]) {
+      fake.snapshot.value = { ...snapshot, node_id: 'node-3', created_by: 'tom', writable: true, resumable, notice: 'coordinator node unreachable' }
+      const mounted = await mountApp(view)
+      await flush()
+      expect(nodes(mounted.root).some((node) => node.tag === 'button' && content(node).trim() === 'Resume')).toBe(resumable)
+      mounted.app.unmount()
+    }
+    canAdminGroups.value = false
+    fake.snapshot.value = snapshot
+  })
+
   it('keeps Resume offered for a cut off run of somebody else and shows a refusal without breaking the page', async () => {
     canAdminGroups.value = true
     fake.snapshot.value = { ...snapshot, node_id: 'node-3', created_by: 'tom', writable: true, notice: 'coordinator node unreachable' }

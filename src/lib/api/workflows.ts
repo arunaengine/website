@@ -576,6 +576,8 @@ export interface WorkflowRunFile {
 
 /** A run with what its page shows at once: its steps, inputs, outputs and provenance. */
 export interface WorkflowRunSnapshot extends WorkflowRun {
+  /** The caller may resume the run once it has ended; an older node leaves it out. */
+  resumable?: boolean
   steps?: WorkflowStepSummary[]
   plan?: WorkflowRunPlan | null
   values?: Record<string, unknown> | null

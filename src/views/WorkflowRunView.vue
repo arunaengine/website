@@ -159,7 +159,7 @@ const RESUME_HINT = 'Resume runs only unfinished steps.'
 const cutOff = computed(() => isCutOff(snapshot.value))
 const noticeText = computed(() => (cutOff.value ? 'The node that manages this run does not answer, so this copy may be out of date.' : snapshot.value?.notice ?? ''))
 // A run that is cut off is resumed only by its owner or a realm admin (runs/control.rs active).
-const resumable = computed(() => mayAct.value && (cutOff.value
+const resumable = computed(() => mayAct.value && snapshot.value?.resumable !== false && (cutOff.value
   ? canAdminGroups.value || (Boolean(currentUser.value) && snapshot.value?.created_by === currentUser.value?.id)
   : ended.value && state.value !== 'succeeded'))
 const outputFolder = computed(() => {
