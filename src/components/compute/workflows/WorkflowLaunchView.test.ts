@@ -131,6 +131,21 @@ describe('binding workflow secrets to stored secrets', () => {
   })
 })
 
+describe('secrets of a run on this computer', () => {
+  it('refuses stored secrets before the start, and takes them again for a run in the realm', async () => {
+    const { launch, scope } = mountLaunch()
+    await settle()
+    const problem = 'A run on this computer cannot use personal, group or realm secrets. Remove them, or run it in the realm.'
+    launch.secretRows.value = [{ name: 'API_TOKEN', binding: { scope: 'group', name: 'shared' } }]
+    expect(launch.secretsProblem.value).toBeNull()
+    runTarget.target.value = 'local'
+    expect(launch.secretsProblem.value).toBe(problem)
+    launch.secretRows.value = [{ name: 'API_TOKEN', binding: { scope: 'node', name: 'shared' } }]
+    expect(launch.secretsProblem.value).toBeNull()
+    scope.stop()
+  })
+})
+
 describe('starting a workflow run', () => {
   it('plans and starts on the node that holds the first required input, never the connected node', async () => {
     vi.useFakeTimers()
@@ -1235,6 +1250,7 @@ const SheetDialog = defineComponent({
 })
 const sync = { load: vi.fn(), state: ref('ready'), status: ref({ realmReachable: false }) }
 const memberGroups = ref<Array<{ group_id: string; writes: boolean }>>([])
+let secretScope = 'user'
 const route = reactive({ params: { workflowId: 'wf-1' } as Record<string, string>, query: {} as Record<string, string> })
 const router = { push: vi.fn(), replace: vi.fn() }
 
@@ -1255,7 +1271,7 @@ const view = compileClientComponent(new URL('../../../views/WorkflowLaunchView.v
   '@/components/secrets/SecretBindingPicker.vue': moduleDefault(defineComponent({
     props: { modelValue: Object, groupId: String },
     emits: ['update:modelValue'],
-    setup: (props, { emit }) => () => h('button', { 'data-picker': props.groupId, onClick: () => emit('update:modelValue', { scope: 'user', name: 'orcid-token' }) }, 'Pick secret'),
+    setup: (props, { emit }) => () => h('button', { 'data-picker': props.groupId, onClick: () => emit('update:modelValue', { scope: secretScope, name: 'orcid-token' }) }, 'Pick secret'),
   })),
   '@/components/ui/ErrorPanel.vue': moduleDefault(Plain('div')),
   '@/components/ui/Notice.vue': moduleDefault(Plain('aside')),
@@ -1425,9 +1441,17 @@ describe('the vault secrets of a launch', () => {
     expect(nodes(mounted.root).some((node) => node.props['data-secrets-problem'] !== undefined)).toBe(true)
     expect(runButton(mounted.root).props.disabled).toBe(true)
 
-    const picker = nodes(mounted.root).find((node) => node.props['data-picker'] === 'g1')!
-    ;(picker.props.onClick as () => void)()
-    await flush()
+    const pick = async (scope: string) => {
+      secretScope = scope
+      const picker = nodes(mounted.root).find((node) => node.props['data-picker'] === 'g1')!
+      ;(picker.props.onClick as () => void)()
+      await flush()
+    }
+    // This computer reads only its own secrets.
+    await pick('user')
+    expect(content(nodes(mounted.root).find((node) => node.props['data-secrets-problem'] !== undefined)!)).toContain('A run on this computer cannot use personal')
+    expect(runButton(mounted.root).props.disabled).toBe(true)
+    await pick('node')
     expect(nodes(mounted.root).some((node) => node.props['data-secrets-problem'] !== undefined)).toBe(false)
     expect(runButton(mounted.root).props.disabled).toBe(false)
     mounted.app.unmount()
