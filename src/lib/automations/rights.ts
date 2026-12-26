@@ -48,8 +48,9 @@ export function mayPause(automation: Pick<Automation, 'lifecycle'>, access: Acce
   return mayEdit(access) && automation.lifecycle === 'active'
 }
 
-/** Only an approved workflow that is paused resumes. */
-export function mayResume(automation: Workflow, access: Access, features: Features): boolean {
+/** Only an approved workflow that is paused resumes; with its account switched off only by a group admin. */
+export function mayResume(automation: Workflow & Pick<Automation, 'pause_reason'>, access: Access, features: Features): boolean {
+  if (automation.pause_reason === 'account_off' && access.admin !== true) return false
   return mayEdit(access) && automation.lifecycle === 'paused' && Boolean(automation.approved_by) && featuresAllow(automation.spec, features)
 }
 

@@ -74,6 +74,12 @@ describe('applet rights', () => {
     expect(mayTakeDown(sampleApplet({ lifecycle: 'taken_down' }), member)).toBe(false)
   })
 
+  it('lets only a group admin resume an applet whose account was switched off', () => {
+    const switchedOff = sampleApplet({ lifecycle: 'paused', account_off: true })
+    expect(mayResume(switchedOff, member)).toBe(false)
+    expect(mayResume(switchedOff, admin)).toBe(true)
+  })
+
   it('rolls back only to approved versions that do not serve now', () => {
     const versions = [1, 2, 3].map((version) => ({ version, commit: null, state: version === 2 ? 'taken_down' as const : 'approved' as const, created_by: 'u1', created_at: '', approved_by: 'u2' }))
     expect(rollbackTargets(sampleApplet({ versions, live_version: 3 }), member)).toEqual([1])

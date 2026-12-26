@@ -9,7 +9,7 @@ const unknown: Access = { write: null, admin: null }
 const on: Features = { automations: true, applets: true }
 
 const spec = (kinds: string[]) => ({ triggers: kinds.map((kind) => ({ kind })) }) as unknown as Automation['spec']
-const workflow = (lifecycle: Automation['lifecycle'], extra: Partial<Automation> = {}) => ({ lifecycle, pending: null, approved_by: null, spec: spec(['manual']), ...extra })
+const workflow = (lifecycle: Automation['lifecycle'], extra: Partial<Automation> = {}) => ({ lifecycle, pause_reason: null, pending: null, approved_by: null, spec: spec(['manual']), ...extra })
 const pending = { spec: spec(['manual']), requested_by: 'u1', requested_at: '2026-11-28T12:00:00+00:00' }
 
 describe('workflow rights', () => {
@@ -33,6 +33,12 @@ describe('workflow rights', () => {
     expect(mayPause(workflow('draft'), member)).toBe(false)
     expect(mayResume(workflow('paused', { approved_by: 'u2' }), member, on)).toBe(true)
     expect(mayResume(workflow('paused'), member, on)).toBe(false)
+  })
+
+  it('lets only a group admin resume one whose account was switched off', () => {
+    const off = workflow('paused', { approved_by: 'u2', pause_reason: 'account_off' })
+    expect(mayResume(off, member, on)).toBe(false)
+    expect(mayResume(off, admin, on)).toBe(true)
   })
 
   it('asks for approval from a draft or a paused one with a change', () => {

@@ -117,6 +117,8 @@ export interface Applet {
   domains: CustomDomain[]
   pending: PendingApproval | null
   account: string | null
+  /** A person switched the account of this paused applet off; absent otherwise and on older nodes. */
+  account_off?: boolean
   created_by: string
   created_at: string
   /** Raised by every change; send it back as `expected_revision`. */

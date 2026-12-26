@@ -76,9 +76,12 @@ export function mayPause(applet: Pick<Applet, 'lifecycle'>, access: Access): boo
   return writes(access) && applet.lifecycle === 'live'
 }
 
-/** Only an applet its owner paused resumes; the feature switch never pauses or resumes one. */
-export function mayResume(applet: Pick<Applet, 'lifecycle'>, access: Access): boolean {
-  return writes(access) && applet.lifecycle === 'paused'
+/**
+ * Only an applet its owner paused resumes; the feature switch never pauses or resumes one. With its
+ * account switched off only a group admin resumes it.
+ */
+export function mayResume(applet: Pick<Applet, 'lifecycle' | 'account_off'>, access: Access): boolean {
+  return writes(access) && applet.lifecycle === 'paused' && (!applet.account_off || access.admin === true)
 }
 
 /** The approved versions that are not live, to serve instead. */
