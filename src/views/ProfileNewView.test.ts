@@ -52,7 +52,7 @@ const sessionEpoch = ref(0)
 const publishProfileArtifacts = vi.fn()
 const listBuckets = vi.fn()
 const s3Endpoint = ref('https://s3.test')
-const ensureSession = vi.fn(async (_groupId: string) => undefined)
+const activateContext = vi.fn(async (_target: null, _groupId: string) => undefined)
 const route = reactive({
   name: 'profile-new',
   params: {} as Record<string, string>,
@@ -243,7 +243,7 @@ const ProfileNewView = compileClientComponent(new URL('./ProfileNewView.vue', im
   '@/composables/useAruna': { useAruna: () => arunaModule.value },
   '@/composables/aruna/state': { readStored: () => stored.value, storeValue: (_key: string, value: string) => (stored.value = value) },
   '@/composables/useS3': {
-    useS3: () => ({ endpoint: s3Endpoint, ensureSession, listBuckets }),
+    useS3: () => ({ endpoint: s3Endpoint, activateContext, listBuckets }),
   },
   '@/composables/useProfilePublish': { useProfilePublish: () => ({ publishProfileArtifacts }) },
   '@/composables/useProfileReferences': {
@@ -370,7 +370,7 @@ describe('ProfileNewView create', () => {
     })
     expect(publishProfileArtifacts).toHaveBeenCalled()
     // The review step lists the buckets of the group without asking for S3 credentials first.
-    expect(ensureSession).toHaveBeenCalled()
+    expect(activateContext).toHaveBeenCalledWith(null, 'group-1')
     expect(listBuckets).toHaveBeenCalled()
     const graph = request.rocrate['@graph'] as Array<Record<string, unknown>>
     expect(graph.find((entity) => entity['@id'] === 'ro-crate-metadata.json')?.conformsTo)

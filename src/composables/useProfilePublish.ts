@@ -33,7 +33,7 @@ export interface PublishDestination {
 export function useProfilePublish() {
   const s3 = useS3()
   const { getGroup, createGroupRole } = useAruna()
-  // Folders found free by this page, so a publish that broke off can go on.
+  // Folders this page has written to, so a publish that broke off can go on.
   const claimed = new Set<string>()
 
   // `own` is the folder that holds the files of this profile already; any other one must be free.
@@ -44,9 +44,10 @@ export function useProfilePublish() {
     destination?: PublishDestination,
     own?: PublishDestination,
   ): Promise<ExternalProfileArtifacts> {
+    // The files go to the connected node, whatever node of the group another page opened last.
+    await s3.activateContext(null, groupId)
     const endpoint = s3.endpoint.value
     if (!endpoint) throw new Error('Publishing a public profile needs the node S3 endpoint, which this node does not advertise.')
-    await s3.ensureSession(groupId)
 
     const defaultBucket = `profiles-${groupId.toLowerCase()}`
     const defaultPrefix = `profiles/${slug}`
@@ -54,7 +55,6 @@ export function useProfilePublish() {
     const prefix = sanitizePrefix(destination?.prefix, defaultPrefix)
     const folder = `${bucket}/${prefix}`
     if (folder !== `${own?.bucket}/${own?.prefix}` && !claimed.has(folder)) await requireFree(bucket, prefix)
-    claimed.add(folder)
     // The whole-bucket role path is safe only for the dedicated default bucket;
     // any custom bucket or prefix scopes the public role to just this prefix so
     // publishing can never make an unrelated existing bucket world-readable.
@@ -68,6 +68,7 @@ export function useProfilePublish() {
       const key = `${prefix}/${artifact.name}`
       try {
         await s3.putTextObject(bucket, key, text, artifact.contentType)
+        claimed.add(folder)
       } catch (err) {
         throw corsAwareError(err, `Uploading ${artifact.name}`, bucket)
       }

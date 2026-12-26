@@ -146,7 +146,7 @@ watch(
 async function loadDestBuckets() {
   if (!s3.endpoint.value) return
   try {
-    await s3.ensureSession(builder.groupId)
+    await s3.activateContext(null, builder.groupId)
     destBuckets.value = (await s3.listBuckets()).map((entry) => entry.name)
   } catch {
     destBuckets.value = []

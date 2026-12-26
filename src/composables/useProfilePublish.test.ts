@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 const mocks = vi.hoisted(() => ({
   s3: {
     endpoint: { value: 'https://s3.example.test' },
-    ensureSession: vi.fn(),
+    activateContext: vi.fn(),
     createBucket: vi.fn(),
     allowPublicReadCors: vi.fn(),
     putTextObject: vi.fn(),
@@ -34,6 +34,7 @@ describe('useProfilePublish content identities', () => {
     for (const value of Object.values(mocks.s3)) {
       if (typeof value === 'function' && 'mockReset' in value) value.mockReset()
     }
+    mocks.s3.endpoint.value = 'https://s3.example.test'
     mocks.s3.createBucket.mockResolvedValue(undefined)
     mocks.s3.allowPublicReadCors.mockResolvedValue(undefined)
     mocks.s3.putTextObject.mockResolvedValue(undefined)
@@ -44,6 +45,11 @@ describe('useProfilePublish content identities', () => {
 
   it('emits the uploaded artifact W3ID with its path-style contentUrl', async () => {
     const html = '<h1>Profile</h1>'
+    // Another page left the storage on a second node of the group.
+    mocks.s3.endpoint.value = 'https://s3.second.test'
+    mocks.s3.activateContext.mockImplementation(async (target: string | null) => {
+      if (target === null) mocks.s3.endpoint.value = 'https://s3.example.test'
+    })
     const { publishProfileArtifacts } = useProfilePublish()
     const artifacts = await publishProfileArtifacts('GROUP-1', 'example', {
       html,
@@ -51,8 +57,8 @@ describe('useProfilePublish content identities', () => {
       mode: '{}',
       shapes: '',
     })
-    // The upload opens the storage session of the group itself.
-    expect(mocks.s3.ensureSession).toHaveBeenCalledWith('GROUP-1')
+    // The upload opens the storage of the group on the connected node itself.
+    expect(mocks.s3.activateContext).toHaveBeenCalledWith(null, 'GROUP-1')
 
     expect(artifacts.html).toMatchObject({
       id: `https://w3id.org/aruna/data/${await blake3(new TextEncoder().encode(html))}`,
@@ -91,5 +97,16 @@ describe('useProfilePublish content identities', () => {
     await expect(publishProfileArtifacts('GROUP-1', 'example', texts)).rejects.toThrow('Upload broke off.')
     mocks.s3.headObject.mockResolvedValue({})
     await expect(publishProfileArtifacts('GROUP-1', 'example', texts)).resolves.toMatchObject({ html: {}, shapes: {} })
+  })
+
+  it('asks for the folder again when the first try wrote nothing', async () => {
+    mocks.s3.putTextObject.mockRejectedValueOnce(new Error('Upload broke off.'))
+    const { publishProfileArtifacts } = useProfilePublish()
+    await expect(publishProfileArtifacts('GROUP-1', 'example', texts)).rejects.toThrow('Upload broke off.')
+
+    // Another profile took the folder in between.
+    mocks.s3.headObject.mockResolvedValue({})
+    await expect(publishProfileArtifacts('GROUP-1', 'example', texts)).rejects.toThrow('This folder already holds the files of a profile.')
+    expect(mocks.s3.putTextObject).toHaveBeenCalledTimes(1)
   })
 })
