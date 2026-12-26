@@ -83,12 +83,18 @@ it('keeps the source SHACL attached when importing a SHACL-only profile crate wi
   mounted.app.unmount()
 })
 
-it('imports nothing when one of several rule files cannot be read', async () => {
+it.each([false, true])('imports nothing when one of several rule files cannot be read (own fields: %s)', async (ownFields) => {
   const crateUrl = 'https://example.org/crates/two/ro-crate-metadata.json'
   const rules = (id: string) => [
     { '@id': `#rules-of-${id.split('.')[0]}`, '@type': 'ResourceDescriptor', hasRole: { '@id': 'http://www.w3.org/ns/dx/prof/role/validation' }, hasArtifact: { '@id': id } },
     { '@id': id, '@type': 'File', encodingFormat: 'text/turtle' },
   ]
+  const first = `@prefix sh: <http://www.w3.org/ns/shacl#> .
+    @prefix schema: <http://schema.org/> .
+    <https://example.org/first> a sh:NodeShape ; sh:targetClass schema:Dataset ; sh:property [ sh:path schema:name ; sh:minCount 1 ] .`
+  // A mode file gives the fields of the form, so nothing else tells that rules are missing.
+  const mode = Rocrate.buildProfileCrate({ slug: 'two', name: 'Two', description: '', version: '1.0', datePublished: '2026-12-01', license: 'https://example.org/license', entityRules: ShaclLift.liftShapes(first).entities })
+  const fields = (mode['@graph'] as Array<Record<string, unknown>>).filter((entry) => ['mode.json', '#mode-resource'].includes(String(entry['@id'])))
   fetchArtifactText.mockImplementation(async (target: string) => {
     if (target === crateUrl) {
       return JSON.stringify({ '@context': 'https://w3id.org/ro/crate/1.2/context', '@graph': [
@@ -96,13 +102,10 @@ it('imports nothing when one of several rule files cannot be read', async () => 
         { '@id': './', '@type': ['Dataset', 'Profile'], name: 'Two rule files' },
         ...rules('first.ttl'),
         ...rules('second.ttl'),
+        ...(ownFields ? fields : []),
       ] })
     }
-    if (target.endsWith('/first.ttl')) {
-      return `@prefix sh: <http://www.w3.org/ns/shacl#> .
-        @prefix schema: <http://schema.org/> .
-        <https://example.org/first> a sh:NodeShape ; sh:targetClass schema:Dataset ; sh:property [ sh:path schema:name ; sh:minCount 1 ] .`
-    }
+    if (target.endsWith('/first.ttl')) return first
     throw new Error(`not found: ${target}`)
   })
   const applyImport = vi.fn()

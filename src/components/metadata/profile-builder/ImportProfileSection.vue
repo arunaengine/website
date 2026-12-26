@@ -132,11 +132,9 @@ async function ingest(json: unknown, baseUrl?: string) {
       customShapesText: retainedShapes(parsed, lifted?.notes),
       liftNotes: lifted?.notes,
     }
-    if (lifted || !result.entityRules.length) {
-      const missing = missingShapesArtifacts(resolved)
-      if (missing.length) {
-        throw new Error(`That profile RO-Crate keeps its rules in ${missing.join(', ')}, which is not part of the file you opened. Import the RO-Crate by URL so the file can be read alongside it, or upload the shapes file on its own.`)
-      }
+    const missing = missingShapesArtifacts(resolved)
+    if (missing.length) {
+      throw new Error(`That profile RO-Crate keeps its rules in ${missing.join(', ')}, which is not part of the file you opened. Import the RO-Crate by URL so the file can be read alongside it, or upload the shapes file on its own.`)
     }
   } else {
     throw new Error('Unrecognized file, expected a Describo/Crate-O mode file, an RO-Crate profile (with @graph), or a SHACL shapes file (.ttl).')
