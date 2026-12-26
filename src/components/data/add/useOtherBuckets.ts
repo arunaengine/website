@@ -1,6 +1,6 @@
 import { computed, ref, watch, type Ref } from 'vue'
 import { useAruna } from '@/composables/useAruna'
-import { useEncryptedSource } from '@/composables/useEncryptedSource'
+import { encryptsWrites, useEncryptedSource } from '@/composables/useEncryptedSource'
 import { useRealmNodes } from '@/composables/useRealmNodes'
 import type { FolderEntry, ObjectEntry } from '@/composables/useS3'
 import { ApiError, type BucketSearchHit } from '@/lib/api'
@@ -61,6 +61,12 @@ export function useOtherBuckets(options: {
     computed(() => (sourceNodeId.value ? (realmNodes.nodeById(sourceNodeId.value)?.apiBase ?? null) : apiBaseUrl.value)),
     options.open,
   )
+  const targetEncrypts = useEncryptedSource(
+    options.bucket,
+    computed(() => (options.nodeId?.value ? (realmNodes.nodeById(options.nodeId.value)?.apiBase ?? null) : apiBaseUrl.value)),
+    options.open,
+    encryptsWrites,
+  )
   watch(sourceEncrypted, (encrypted) => {
     if (encrypted === null || !sourceBucket.value) return
     const key = sourceKey(sourceBucket.value, sourceNodeId.value)
@@ -80,9 +86,11 @@ export function useOtherBuckets(options: {
     return `${nodeId ?? ''}/${bucket}`
   }
 
-  /** A copy of an encrypted source may be stored unencrypted; a reference copies nothing. */
+  /** For an encrypted source: any copy, and a reference on one node into a bucket that does not encrypt. */
   function offerPlaintext(row: OtherBucketRow): boolean {
-    return row.mode === 'once' && encryptedSources.value[sourceKey(row.bucket, row.nodeId)] === true
+    if (encryptedSources.value[sourceKey(row.bucket, row.nodeId)] !== true) return false
+    const local = realmNodes.localNodeId.value
+    return row.mode === 'once' || ((row.nodeId || local) === (options.nodeId?.value || local) && targetEncrypts.value !== true)
   }
 
   const plaintextOffered = computed(() => otherRows.value.some(offerPlaintext))

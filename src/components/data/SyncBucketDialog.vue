@@ -17,7 +17,7 @@ import DialogFooter from '@/components/ui/DialogFooter.vue'
 import DialogClose from '@/components/ui/DialogClose.vue'
 import BucketSearchBox from '@/components/data/BucketSearchBox.vue'
 import { useAruna } from '@/composables/useAruna'
-import { useEncryptedSource } from '@/composables/useEncryptedSource'
+import { encryptsWrites, useEncryptedSource } from '@/composables/useEncryptedSource'
 import { useRealmNodes } from '@/composables/useRealmNodes'
 import { copyRefusal } from '@/lib/bucketEncryption'
 import { ApiError, type BucketSearchHit, type CreateSyncRelationshipRequest, type SyncMode, type SyncReferenceHandling, type SyncRelationship } from '@/lib/api'
@@ -113,8 +113,16 @@ const sourceEncrypted = useEncryptedSource(
   computed(() => (pullMode.value ? sourceApiBase.value : apiBaseUrl.value)),
   computed(() => props.open),
 )
-// A reference sync copies no data, so it has nothing to store unencrypted.
-const offerPlaintext = computed(() => sourceEncrypted.value === true && mode.value !== 'reference')
+// A reference copies no data, but on one node Aruna asks for the same consent when the target does not encrypt.
+const localReference = computed(() => mode.value === 'reference' && targetNodeId.value === (props.sourceNodeId ?? realmNodes.localNodeId.value))
+const targetEncrypts = useEncryptedSource(
+  computed(() => targetBucket.value.trim()),
+  computed(() => (pullMode.value ? sourceApiBase.value : apiBaseUrl.value)),
+  computed(() => props.open && localReference.value && sourceEncrypted.value === true),
+  encryptsWrites,
+)
+const offerPlaintext = computed(() =>
+  sourceEncrypted.value === true && (mode.value !== 'reference' || (localReference.value && targetEncrypts.value !== true)))
 
 // Only places of the realm (and this computer in the desktop app) hold a synced copy.
 const nodeOptions = computed(() =>

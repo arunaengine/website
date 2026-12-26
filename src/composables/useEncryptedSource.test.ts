@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { effectScope, nextTick, ref } from 'vue'
 import * as Api from '@/lib/api'
 import { authToken } from './aruna/state'
-import { useEncryptedSource } from './useEncryptedSource'
+import { encryptsWrites, useEncryptedSource } from './useEncryptedSource'
 
 const getBucketEncryption = vi.fn()
 
@@ -57,6 +57,13 @@ afterEach(() => {
 })
 
 describe('encrypted copy source', () => {
+  it('takes a target that only keeps old keys as one that does not encrypt', async () => {
+    const encrypts = (bucket: string) => scope.run(() => useEncryptedSource(ref(bucket), ref('https://a.test/api/v1'), ref(true), encryptsWrites))!
+    const [sealed, decrypting] = [encrypts('sealed'), encrypts('decrypting')]
+    await settle()
+    expect([sealed.value, decrypting.value]).toEqual([true, false])
+  })
+
   it('reads the source on its node and counts a decrypting bucket as encrypted', async () => {
     const bucket = ref('sealed')
     const encrypted = scope.run(() => useEncryptedSource(bucket, ref('https://b.test/api/v1'), ref(true)))!

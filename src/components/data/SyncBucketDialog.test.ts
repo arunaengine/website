@@ -64,6 +64,7 @@ const NODES = [
 const createSyncRelationship = vi.fn()
 const runSyncRelationship = vi.fn()
 const sourceEncrypted = ref<boolean | null>(null)
+const targetEncrypts = ref<boolean | null>(null)
 
 const dialog = compileClientComponent(new URL('./SyncBucketDialog.vue', import.meta.url), {
   vue: VueRuntime,
@@ -86,7 +87,7 @@ const dialog = compileClientComponent(new URL('./SyncBucketDialog.vue', import.m
   '@/components/ui/DialogClose.vue': moduleDefault(Slotted('div')),
   '@/components/data/BucketSearchBox.vue': moduleDefault(SearchBoxStub),
   '@/composables/useAruna': { useAruna: () => ({ apiBaseUrl: ref('http://a/api/v1'), createSyncRelationship, runSyncRelationship }) },
-  '@/composables/useEncryptedSource': { useEncryptedSource: () => sourceEncrypted },
+  '@/composables/useEncryptedSource': { encryptsWrites: true, useEncryptedSource: (...args: unknown[]) => (args[3] ? targetEncrypts : sourceEncrypted) },
   '@/composables/useRealmNodes': {
     useRealmNodes: () => ({
       nodes: computed(() => [...NODES, { nodeId: 'device-1', label: 'Laptop', isLocal: false, reachable: true, apiBase: 'http://d/api/v1', kind: 'user' }]),
@@ -307,6 +308,24 @@ describe('sync bucket dialog', () => {
     const root = await render(true)
     expect(content(root)).toContain('Store the copy unencrypted')
     await click(button(root, 'Reference'))
+    expect(content(root)).not.toContain('Store the copy unencrypted')
+  })
+
+  it('offers it for a reference on the same node unless the target encrypts', async () => {
+    targetEncrypts.value = null
+    const root = await render(true)
+    await click(button(root, 'Node A'))
+    await click(button(root, 'Reference'))
+    expect(content(root)).toContain('Store the copy unencrypted')
+    await typeValue(element(root, (node) => node.props.id === 'sync-target-prefix'), 'copy')
+    await click(button(root, 'Create sync'))
+    expect(createSyncRelationship.mock.calls[0][0]).not.toHaveProperty('plaintext')
+
+    targetEncrypts.value = true
+    await flush()
+    expect(content(root)).not.toContain('Store the copy unencrypted')
+    targetEncrypts.value = null
+    await click(button(root, 'Node B'))
     expect(content(root)).not.toContain('Store the copy unencrypted')
   })
 

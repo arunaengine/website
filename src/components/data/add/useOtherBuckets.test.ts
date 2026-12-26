@@ -8,6 +8,7 @@ const createSyncRelationship = vi.fn()
 const apiBaseUrl = ref('https://a.test/api/v1')
 const sessionEpoch = ref(0)
 const sourceEncrypted = ref<boolean | null>(null)
+const targetEncrypts = ref<boolean | null>(null)
 const sourceArgs: unknown[][] = []
 
 vi.mock('@/composables/useAruna', () => ({
@@ -23,9 +24,11 @@ vi.mock('@/composables/useRealmNodes', () => ({
 }))
 vi.mock('@/composables/useEncryptedSource', () => ({
   useEncryptedSource: (...args: unknown[]) => {
+    if ((args[0] as { value: string }).value === 'inbox') return targetEncrypts
     sourceArgs.push(args)
     return sourceEncrypted
   },
+  encryptsWrites: () => true,
 }))
 
 function hit(bucket: string, nodeId: string): BucketSearchHit {
@@ -46,6 +49,7 @@ beforeEach(() => {
   apiBaseUrl.value = 'https://a.test/api/v1'
   sessionEpoch.value = 0
   sourceEncrypted.value = null
+  targetEncrypts.value = null
   sourceArgs.length = 0
   createSyncRelationship.mockReset().mockResolvedValue({ id: 's-1' })
 })
@@ -101,6 +105,25 @@ describe('imports from other buckets', () => {
     expect(sent[1]).not.toHaveProperty('plaintext')
     expect(sent[2]).not.toHaveProperty('plaintext')
     expect(kept.plaintext).toBe(false)
+  })
+
+  it('offers an unencrypted reference on one node unless the target encrypts, and never picks it', async () => {
+    const state = imports()
+    state.pickSearchHit(hit('sealed', 'node-a'))
+    sourceEncrypted.value = true
+    await nextTick()
+    state.otherDefaultMode.value = 'reference'
+    state.addOtherSelection(objects('a.txt', 'b.txt'))
+    const [chosen, kept] = state.otherRows.value
+    expect(state.offerPlaintext(chosen)).toBe(true)
+    targetEncrypts.value = true
+    expect(state.offerPlaintext(chosen)).toBe(false)
+    targetEncrypts.value = false
+    expect([state.offerPlaintext(chosen), chosen.plaintext, kept.plaintext]).toEqual([true, false, false])
+
+    chosen.plaintext = true
+    await state.createOtherRelationships()
+    expect(createSyncRelationship.mock.calls.map(([request]) => [request.mode, request.plaintext])).toEqual([['reference', true], ['reference', undefined]])
   })
 
   it('keeps the state of an earlier source and offers nothing for a plain or unknown one', async () => {
