@@ -36,7 +36,7 @@ import {
   PROFILE_VALUE_KIND_LABELS,
 } from '@/lib/profiles/labels'
 import { deriveEntityObligation, entityRulesToMode } from '@/lib/profiles/mode'
-import { buildProfileCrate } from '@/lib/profiles/rocrate'
+import { buildProfileCrate, joinShapes } from '@/lib/profiles/rocrate'
 import { isRecord } from '@/lib/profiles/uri'
 import { entityTypeLabel, entityTypeWords, typeIcon } from '@/lib/profiles/entityTypes'
 import { cloneLiftNotes } from '@/lib/shacl/lift'
@@ -307,11 +307,9 @@ function downloadModeFile(profile: MetadataProfile) {
 // present) as .ttl files, so the profile's constraints are usable in any SHACL
 // tool outside the portal.
 function downloadShapes(profile: MetadataProfile) {
-  const parts = [...new Set(
-    [profile.shapesText, profile.customShapesText].filter((text): text is string => Boolean(text?.trim())),
-  )]
-  if (!parts.length) return
-  const blob = new Blob([parts.join('\n\n')], { type: 'text/turtle' })
+  const shapes = joinShapes([profile.shapesText, profile.customShapesText])
+  if (!shapes) return
+  const blob = new Blob([shapes], { type: 'text/turtle' })
   const url = URL.createObjectURL(blob)
   const anchor = document.createElement('a')
   anchor.href = url

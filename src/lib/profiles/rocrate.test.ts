@@ -166,6 +166,40 @@ describe('an externally authored profile crate', () => {
     expect(extractShapesTexts(again)).toEqual(extractShapesTexts(saved))
   })
 
+  it('keeps every Turtle file of a profile, as Aruna checks against all of them', async () => {
+    const shape = (name: string) => `
+      @prefix sh: <http://www.w3.org/ns/shacl#> .
+      @prefix schema: <http://schema.org/> .
+      <https://example.org/${name}> a sh:NodeShape ; sh:targetClass schema:Dataset ;
+        sh:property [ sh:path schema:${name} ; sh:minCount 1 ] .
+    `
+    const file = (id: string, encodingFormat: unknown, text: string) => ({ '@id': id, '@type': 'File', encodingFormat, text })
+    const authored = {
+      '@context': 'https://w3id.org/ro/crate/1.2/context',
+      '@graph': [
+        { '@id': 'ro-crate-metadata.json', '@type': 'CreativeWork', about: { '@id': './' } },
+        { '@id': './', '@type': 'Dataset', name: 'Two files' },
+        file('first.ttl', 'text/turtle', shape('name')),
+        file('second.ttl', ['Text/Turtle; charset=utf-8', { '@id': 'https://www.nationalarchives.gov.uk/PRONOM/fmt/874' }], shape('license')),
+      ],
+    }
+    const parsed = await parseProfileCrateForControls(authored)
+    expect(parsed.datasetPropertyRules.map((rule) => rule.valueName).sort()).toEqual(['license', 'name'])
+    expect(parsed.shapesText).toContain('example.org/name')
+    expect(parsed.shapesText).toContain('example.org/license')
+
+    // Beside the portal's own rules another file stays attached, whichever comes first.
+    const basics = { slug: 'own', name: 'Own', description: 'Portal rules', version: '1.0', datePublished: '2026-12-01', license: 'https://example.org/license', entityRules: parsed.entityRules }
+    const own = buildProfileCrate(basics)
+    const extra = file('extra.ttl', 'text/turtle', shape('publisher'))
+    const crateOf = (graph: unknown[]) => ({ ...own, '@graph': graph })
+    for (const graph of [[extra, ...own['@graph'] as unknown[]], [...own['@graph'] as unknown[], extra]]) {
+      expect(parseProfileCrate(crateOf(graph))).toMatchObject({ shapesText: parseProfileCrate(own).shapesText, customShapesText: extra.text })
+    }
+    const saved = updateProfileCrate(crateOf([...own['@graph'] as unknown[], extra]), buildProfileCrate({ ...basics, customShapesText: extra.text }))
+    expect(parseProfileCrate(saved).customShapesText).toBe(extra.text)
+  })
+
   it('names the file it cannot reach', async () => {
     // Uploaded as a single ro-crate-metadata.json there is no base to resolve
     // the relative artifact path against, so the import must say which file.

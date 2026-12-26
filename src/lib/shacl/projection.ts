@@ -48,6 +48,9 @@ export const DATETIME_PATTERN = '^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}'
 //   sh:or ( [ maxCount 0 ] [ minCount N ] ) at Violation severity. MUST rules
 //   keep the plain presence sh:minCount (missing is blocking anyway).
 
+/** How each generated text starts, which tells it from shapes written by hand. */
+export const GENERATED_SHAPES = '# SHACL shapes generated from the profile '
+
 export function shapesFromEntityRules(
   basics: Pick<ProfileBasics, 'slug' | 'name'>,
   entities: ProfileEntityRule[],
@@ -90,7 +93,7 @@ export function shapesFromEntityRules(
   }
 
   const header: string[] = [
-    `# SHACL shapes generated from the profile "${basics.name || basics.slug}". Do not edit;`,
+    `${GENERATED_SHAPES}"${basics.name || basics.slug}". Do not edit;`,
     '# regenerate through the profile builder. Presence and value constraints are split',
     '# so MUST missing = Violation, SHOULD missing = Warning, invalid-if-present = Violation.',
     '@prefix sh: <http://www.w3.org/ns/shacl#> .',

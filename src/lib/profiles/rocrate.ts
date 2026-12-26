@@ -3,7 +3,7 @@ import { effectiveEntitySources } from './sources'
 import { uniqueId } from './emit'
 import { entityRulesToMode, isModeFile, modeToEntityRules, type ModeFile } from './mode'
 import { collectContextObjects, contextTermsOf } from './contextTerms'
-import { shapesFromEntityRules } from '../shacl/projection'
+import { GENERATED_SHAPES, shapesFromEntityRules } from '../shacl/projection'
 import type { LiftNote } from '../shacl/lift'
 import { ARUNA_PROFILE_PREFIX, isDatasetType, isRecord, normalizeTypeUri, termNameFromUri } from './uri'
 import {
@@ -342,7 +342,7 @@ export function parseProfileCrate(rocrate: unknown): ParsedProfileCrate {
   const entityRules = mode ? modeToEntityRules(mode, schema) : []
   const datasetPropertyRules = entityRules.find((entity) => isDatasetType(entity.type))?.propertyRules ?? []
   const contextTerms = contextTermsFromCrate(rocrate, mode)
-  const { shapesText, customShapesText } = extractShapesTexts(rocrate)
+  const { shapesText, customShapesText } = extractShapesTexts(rocrate, entityRules.length > 0)
   // A SHACL-only crate has no mode rules to regenerate its source constraints.
   // Keep that source attached when the crate is imported and saved again, so
   // constraints that cannot become controls remain available to validation.
@@ -531,36 +531,43 @@ function artifactText(artifact: Record<string, unknown> | undefined): unknown {
   return artifact?.['http://schema.org/text'] ?? artifact?.['https://schema.org/text'] ?? artifact?.text
 }
 
-export function extractShapesTexts(rocrate: unknown): { shapesText?: string; customShapesText?: string } {
-  const entries = graph(rocrate)
-  const candidates: Array<Record<string, unknown>> = []
-  for (const descriptor of entries) {
-    if (!typeContains(descriptor, DX_RESOURCE_DESCRIPTOR)) continue
-    const roles = idValues(descriptor[DX_HAS_ROLE] ?? descriptor.hasRole)
-    if (!roles.some(isShapesRole)) continue
-    const artifactRef = idValues(descriptor[DX_HAS_ARTIFACT] ?? descriptor.hasArtifact)[0]
-    const artifact = artifactRef ? entityById(entries, artifactRef) : undefined
-    if (artifact) candidates.push(artifact)
-  }
-  if (!candidates.length) {
-    candidates.push(...entries.filter((entry) => textValue(entry.encodingFormat).includes('text/turtle')))
-  }
+// A media type has no case and may carry parameters; Aruna reads it the same way.
+function isTurtle(entry: Record<string, unknown>): boolean {
+  return [entry.encodingFormat].flat().some((format) => textValue(format).split(';')[0]!.trim().toLowerCase() === 'text/turtle')
+}
 
-  let shapesText: string | undefined
-  let customShapesText: string | undefined
-  for (const artifact of candidates) {
+/**
+ * The SHACL of the crate: what became or can become controls, and what stays attached as it is.
+ * Aruna checks against every Turtle file, so with `modeRules` each text the portal did not generate stays attached.
+ */
+export function extractShapesTexts(rocrate: unknown, modeRules = false): { shapesText?: string; customShapesText?: string } {
+  const entries = graph(rocrate)
+  const named = entries
+    .filter((entry) => typeContains(entry, DX_RESOURCE_DESCRIPTOR) && idValues(entry[DX_HAS_ROLE] ?? entry.hasRole).some(isShapesRole))
+    .flatMap((entry) => idValues(entry[DX_HAS_ARTIFACT] ?? entry.hasArtifact))
+    .flatMap((id) => entityById(entries, id) ?? [])
+  const turtle = [...named.filter((entry) => !entry.encodingFormat || isTurtle(entry)), ...entries.filter(isTurtle)]
+
+  let generated: string | undefined
+  const authored: string[] = []
+  const attached: Array<string | undefined> = []
+  for (const artifact of new Set(turtle.length ? turtle : named)) {
     const text = artifactText(artifact)
     if (typeof text !== 'string' || !text.trim()) continue
     const isCustom =
       idMatches(artifact['@id'], 'shapes.custom.ttl') || idMatches(idValue(artifact.contentUrl), 'shapes.custom.ttl')
-    if (isCustom) customShapesText ??= text
-    else {
-      const split = splitCombinedShapesText(text)
-      shapesText ??= split.shapesText
-      customShapesText ??= split.customShapesText
+    if (isCustom) {
+      attached.push(text)
+      continue
     }
+    const split = splitCombinedShapesText(text)
+    if (generated === undefined && text.startsWith(GENERATED_SHAPES)) generated = split.shapesText
+    else authored.push(split.shapesText)
+    attached.push(split.customShapesText)
   }
-  return { shapesText, customShapesText }
+  return generated !== undefined || modeRules
+    ? { shapesText: generated, customShapesText: joinShapes([...attached, ...authored]) }
+    : { shapesText: joinShapes(authored), customShapesText: joinShapes(attached) }
 }
 
 // Ids of SHACL artifacts the crate names but whose content is not available: a
