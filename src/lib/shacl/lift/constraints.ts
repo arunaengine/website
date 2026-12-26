@@ -138,7 +138,7 @@ export function liftRuleGroup(
 
   const facets = emptyFacets()
   let minCount: number | undefined
-  let minCountSeverity: string | undefined
+  let required = false
   let maxCount: number | undefined
   let ruleLabel = ''
   let description = ''
@@ -161,7 +161,8 @@ export function liftRuleGroup(
       store.getQuads(shape, `${SH}qualifiedMinCount`, null, null).length > 0
     if (shapeMin !== undefined) {
       minCount = minCount === undefined ? shapeMin : Math.max(minCount, shapeMin)
-      minCountSeverity = severity ?? minCountSeverity
+      // The strictest of several shapes counts: one that only warns does not take back an error.
+      required ||= shapeMin >= 1 && severity !== `${SH}Warning` && severity !== `${SH}Info`
     } else if (severity && severity !== `${SH}Violation` && !carriesInstance) {
       // Severity on a value shape cannot be expressed: in the rule model a value
       // that is present but wrong is always blocking.
@@ -196,11 +197,7 @@ export function liftRuleGroup(
   }
 
   const obligation: ProfileObligation =
-    minCount !== undefined && minCount >= 1
-      ? minCountSeverity === `${SH}Warning` || minCountSeverity === `${SH}Info`
-        ? 'SHOULD'
-        : 'MUST'
-      : 'MAY'
+    required ? 'MUST' : minCount !== undefined && minCount >= 1 ? 'SHOULD' : 'MAY'
 
   const { kind, entityTypes, entitySources, enumOptions, pattern } = resolveKind(path, facets, index, scope, notes)
 
