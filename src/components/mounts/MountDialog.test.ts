@@ -405,6 +405,19 @@ describe('mount as folder', () => {
     expect(content(mounted.root)).toContain('The vault locks plant-raw')
   })
 
+  it('offers read only over NFS and explains why when the lock state could not be read', async () => {
+    getBucketEncryption.mockRejectedValue(new ApiError(503, 'down'))
+    smbTunnelEnabled.mockResolvedValue(false)
+    listDeviceCredentials.mockResolvedValue([key('AK1')])
+    listHosts.mockResolvedValue({ items: [{ host_id: 'H1', allowed_networks: [], created_at_ms: 0, worker_pool: false, revoked_at_ms: null }], next_cursor: null })
+    api.createMount.mockReset().mockResolvedValue({ mount_id: 'M1', read_only: true })
+    const mounted = await open()
+    expect(labelled(mounted.root, 'Access')).toBeUndefined()
+    expect(content(mounted.root)).toContain('Whether the vault locks plant-raw could not be read, so it mounts read only.')
+    await (nodes(mounted.root).find((node) => node.tag === 'button' && content(node).includes('Create mount'))!.props.onClick as () => Promise<void>)()
+    expect(api.createMount.mock.calls[0]![0]).toMatchObject({ read_only: true, mode: 0o555 })
+  })
+
   it('creates a mount only with a key and a computer listed by the current node', async () => {
     smbTunnelEnabled.mockResolvedValue(false)
     state.target = { ...state.target, nodeId: null as unknown as string }

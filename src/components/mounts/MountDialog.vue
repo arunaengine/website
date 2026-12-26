@@ -146,7 +146,7 @@ const hostError = ref<string | null>(null)
 // Whether the bucket is kept on this node alone; the automatic mount waits for the answer.
 const distribution = ref<'pending' | 'single' | 'spread' | 'failed'>('pending')
 // The file servers write to no bucket the vault locks, also not while a key holder has it unlocked.
-const vaultLocked = ref(false)
+const vaultLock = ref<'pending' | 'locked' | 'open' | 'unknown'>('pending')
 // One read per opening, account, node address, bucket, folder and group; a newer one aborts it.
 let reads = 0
 let controller: AbortController | null = null
@@ -162,7 +162,7 @@ async function load(): Promise<void> {
   hostError.value = null
   spread.value = false
   distribution.value = 'pending'
-  vaultLocked.value = false
+  vaultLock.value = 'pending'
   tunnel.value = null
   const at = node.value
   // A spread bucket still reads on: Cloud Files may serve it once Windows is chosen.
@@ -174,7 +174,10 @@ async function load(): Promise<void> {
   const groupId = target.value.groupId
   void probe(at, mine, epoch, signal)
   if (at.nodeId) void loadFeatures(groupId, at.nodeId)
-  const locks = getBucketEncryption(target.value.bucket, at.client, signal).then((status) => status.mode === 'vault_locked', () => false)
+  const locks = getBucketEncryption(target.value.bucket, at.client, signal).then(
+    (status): 'locked' | 'open' => (status.mode === 'vault_locked' ? 'locked' : 'open'),
+    (): 'unknown' => 'unknown',
+  )
   try {
     const distributed = await getBucketDistribution(target.value.bucket, at.client, signal).then(
       () => true,
@@ -188,7 +191,7 @@ async function load(): Promise<void> {
     }
     const locked = await locks
     if (!current(mine, epoch, signal)) return
-    vaultLocked.value = locked
+    vaultLock.value = locked
     distribution.value = 'single'
   } catch (cause) {
     if (!current(mine, epoch, signal)) return
@@ -242,8 +245,12 @@ onBeforeUnmount(() => {
 const keyId = ref('')
 const hostId = ref('')
 const key = computed(() => keys.value?.find((entry) => entry.access_key_id === keyId.value) ?? null)
-const lockedAccess = computed(() => ({ readOnly: true, reason: `The vault locks ${target.value?.bucket}, so the file server only reads it.` }))
-const access = computed(() => (vaultLocked.value ? lockedAccess.value : mountAccess(groupWrites.value, groupName.value, key.value)))
+const lockedAccess = computed(() => {
+  if (vaultLock.value === 'locked') return { readOnly: true, reason: `The vault locks ${target.value?.bucket}, so the file server only reads it.` }
+  if (vaultLock.value === 'unknown') return { readOnly: true, reason: `Whether the vault locks ${target.value?.bucket} could not be read, so it mounts read only.` }
+  return null
+})
+const access = computed(() => lockedAccess.value ?? mountAccess(groupWrites.value, groupName.value, key.value))
 const wantReadOnly = ref(false)
 const readOnly = computed(() => access.value.readOnly || wantReadOnly.value)
 // The CLI issues its own temporary key for the folder, so the person's rights on the folder count.
@@ -256,7 +263,7 @@ const folderAccess = computed(() => {
 // Writing needs WRITE confirmed on the folder; rights this page cannot read mount read only.
 const tunnelAccess = computed(() => {
   // On Linux and macOS the tunnel leads to the file server; Cloud Files on Windows writes over S3.
-  if (vaultLocked.value && system.value !== 'windows') return lockedAccess.value
+  if (lockedAccess.value && system.value !== 'windows') return lockedAccess.value
   if (folderAccess.value === 'write') return { readOnly: false, reason: null }
   if (folderAccess.value === 'unknown') return { readOnly: true, reason: `Your rights on this folder of ${groupName.value} are not known here, so it mounts read only.` }
   return { readOnly: true, reason: `You may only read this folder of ${groupName.value}.` }
