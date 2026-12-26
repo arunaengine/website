@@ -43,6 +43,24 @@ export async function listMetadataPage(
   context = refreshContext(),
   signal?: AbortSignal,
 ): Promise<ListMetadataResponse> {
+  const page = await readMetadataPage(query, context, signal)
+  // A node may end a page early and name where the next one starts. Callers take a short page as
+  // the last one, so it is filled up first.
+  const { offset: _offset, ...rest } = query
+  while (page.next_cursor && page.documents.length < page.limit) {
+    const more = await readMetadataPage({ ...rest, limit: page.limit - page.documents.length, cursor: page.next_cursor }, context, signal)
+    page.documents = [...page.documents, ...more.documents]
+    page.total_returned = page.documents.length
+    page.next_cursor = more.next_cursor
+  }
+  return page
+}
+
+async function readMetadataPage(
+  query: Record<string, string | number>,
+  context: ReturnType<typeof refreshContext>,
+  signal?: AbortSignal,
+): Promise<ListMetadataResponse> {
   const attempts = 3
   for (let attempt = 0; attempt < attempts; attempt++) {
     try {

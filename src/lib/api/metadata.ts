@@ -29,6 +29,8 @@ export interface ListMetadataResponse {
   total_returned: number
   /** Approximate match count (estimated per group, may over- or under-count); absent on older nodes. */
   total_estimate?: number
+  /** Where the next page starts; a page may be short or empty and still name one. Absent on older nodes. */
+  next_cursor?: string
 }
 
 export interface MetadataRoCrateResponse {
