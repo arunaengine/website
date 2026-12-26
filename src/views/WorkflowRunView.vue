@@ -345,7 +345,7 @@ async function publish() {
     <PageHeader :title="title" :crumbs="[{ label: 'Runs', to: { name: 'compute', query: { tab: 'monitor' }, hash: '#monitor-runs' } }, { label: title }]" :docs="{ topic: 'compute-run', section: 'Follow the run' }">
       <template v-if="snapshot" #actions>
         <div class="flex flex-nowrap items-center gap-2">
-          <Button v-if="active && mayAct" variant="outline" size="sm" :disabled="run.acting.value === 'cancel' || state === 'cancelling'" @click="forget('cancel'); cancelOpen = true"><Ban class="size-3.5" /> Cancel</Button>
+          <Button v-if="active && mayAct" variant="outline" size="sm" :disabled="run.acting.value === 'cancel'" @click="forget('cancel'); cancelOpen = true"><Ban class="size-3.5" /> Cancel</Button>
           <Button v-if="resumable" size="sm" :disabled="Boolean(run.acting.value)" title="Repeats the unfinished steps" @click="resume"><Play class="size-3.5" /> Resume</Button>
           <Button v-if="ended && mayAct && !local && againRoute" variant="outline" size="sm" title="Repeats every step in a new run" @click="runAgain"><RotateCcw class="size-3.5" /> Run again</Button>
           <DropdownMenu>

@@ -289,6 +289,21 @@ describe('the live run page', () => {
     mounted.app.unmount()
   })
 
+  it('lets a person cancel again while the run is cancelling, but not while the request runs', async () => {
+    fake.snapshot.value = { ...snapshot, state: 'cancelling' }
+    const mounted = await mountApp(view)
+    await flush()
+
+    const cancel = () => nodes(mounted.root).find((node) => node.tag === 'button' && content(node).trim() === 'Cancel')!
+    expect(cancel().props.disabled).toBe(false)
+    fake.acting.value = 'cancel'
+    await flush()
+    expect(cancel().props.disabled).toBe(true)
+    fake.acting.value = ''
+    fake.snapshot.value = snapshot
+    mounted.app.unmount()
+  })
+
   it('reads the run on the node the link names and folds the wide scatter on the canvas', async () => {
     const mounted = await mountApp(view)
     await flush()
