@@ -241,12 +241,18 @@ const TriggerStub = defineComponent({
 })
 const labelled = (label: string) => defineComponent(() => () => h('div', label))
 const RouteStub = defineComponent(() => () => h('div'))
+let leaveGuard: (() => boolean | Promise<boolean>) | null = null
 
 const SettingsView = compileClientComponent(new URL('./SettingsView.vue', import.meta.url), {
   vue: VueRuntime,
   '@/components/ui/ListPager.vue': moduleDefault(defineComponent(() => () => null)),
   '@/composables/usePicker': await import('@/composables/usePicker'),
-  'vue-router': RouterRuntime,
+  'vue-router': { ...RouterRuntime, onBeforeRouteLeave: (guard: typeof leaveGuard) => (leaveGuard = guard) },
+  '@/components/ui/DiscardDraftConfirm.vue': moduleDefault(defineComponent({
+    props: { open: Boolean },
+    emits: ['keep', 'discard'],
+    setup: (props, { emit }) => () => (props.open ? h('aside', { 'data-leave': '' }, [h('button', { onClick: () => emit('keep') }, 'Keep editing'), h('button', { onClick: () => emit('discard') }, 'Discard')]) : null),
+  })),
   '@lucide/vue': icons,
   '@/components/settings/ThemePreview.vue': moduleDefault({ render: () => null }),
   '@/lib/api': { apiOrigin: () => 'https://node.example' },
@@ -568,6 +574,30 @@ describe('profile field visibility', () => {
       set_attributes: { orcid: '0000-0002-1825-0097' },
       remove_attributes: ['email'],
     })
+  })
+
+  it('asks before unsaved profile fields are left behind', async () => {
+    currentUser.value = { id: 'user-1', name: 'Ada' }
+    userInfo.value = { user: { user_id: 'user-1', attributes: {} } }
+    const { root } = await mount('?tab=profile')
+    const asked = () => nodes(root).some((node) => node.props['data-leave'] !== undefined)
+    expect(await leaveGuard!()).toBe(true)
+
+    const name = input(root, 'id', 'settings-name')
+    ;(name.props['onUpdate:modelValue'] as (value: string) => void)('Grace')
+    await flush()
+    const stay = leaveGuard!()
+    await flush()
+    expect(asked()).toBe(true)
+    await click(button(root, 'Keep editing'))
+    expect(await stay).toBe(false)
+    expect(asked()).toBe(false)
+    expect(input(root, 'id', 'settings-name').props.value).toBe('Grace')
+
+    const go = leaveGuard!()
+    await flush()
+    await click(button(root, 'Discard'))
+    expect(await go).toBe(true)
   })
 
   it('keeps unsaved profile edits when another setting refreshes the profile', async () => {

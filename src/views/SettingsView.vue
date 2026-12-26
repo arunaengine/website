@@ -26,6 +26,7 @@ import LinkAccount from '@/components/federation/LinkAccount.vue'
 import LinkedLogins from '@/components/federation/LinkedLogins.vue'
 import ProviderLinks from '@/components/auth/ProviderLinks.vue'
 import CopyButton from '@/components/ui/CopyButton.vue'
+import DiscardDraftConfirm from '@/components/ui/DiscardDraftConfirm.vue'
 import { isAssignableProfile, PROFILE_SCOPE_REASON, profileKey, profileNamed } from '@/lib/profiles/assignable'
 import SectionSkeleton from '@/components/ui/SectionSkeleton.vue'
 import Tabs from '@/components/ui/Tabs.vue'
@@ -41,11 +42,11 @@ import { useAuth } from '@/composables/useAuth'
 import { homeRealmLabel } from '@/composables/useFederation'
 import { useWatches } from '@/composables/useWatches'
 import { usePortalFeatures } from '@/composables/usePortalFeatures'
-import { RouterLink } from 'vue-router'
+import { onBeforeRouteLeave, RouterLink } from 'vue-router'
 import { apiOrigin } from '@/lib/api'
 import { isDesktop } from '@/lib/desktop'
 import { errorMessage, formatNumber } from '@/lib/utils'
-import { computed, defineAsyncComponent, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, onMounted, onUnmounted, ref, watch } from 'vue'
 import { Bell, Check, ChevronDown, ChevronRight, CircleSlash2, Eye, KeyRound, Laptop, Link2, ListChecks, Lock, LogIn, Monitor, Moon, Palette, Save, Sparkles, Sun, Unplug, UserRound } from '@lucide/vue'
 import { SETTINGS_TAB_ANCHORS } from '@/components/layout/nav'
 import { asyncChunkError } from '@/lib/chunk-recovery'
@@ -292,6 +293,31 @@ async function saveDefault() {
     defaultError.value = errorMessage(err)
   }
 }
+
+// Profile fields that are not saved would be gone with the page, so leaving it asks first.
+const confirmLeave = ref(false)
+let leave: ((go: boolean) => void) | null = null
+const unsaved = () => profileDirty.value || defaultDirty.value
+onBeforeRouteLeave(() => {
+  if (!unsaved()) return true
+  leave?.(false)
+  confirmLeave.value = true
+  return new Promise<boolean>((resolve) => (leave = resolve))
+})
+function answerLeave(go: boolean) {
+  confirmLeave.value = false
+  leave?.(go)
+  leave = null
+}
+function warnUnload(event: BeforeUnloadEvent) {
+  if (unsaved()) event.preventDefault()
+}
+onMounted(() => {
+  if (typeof window !== 'undefined') window.addEventListener('beforeunload', warnUnload)
+})
+onUnmounted(() => {
+  if (typeof window !== 'undefined') window.removeEventListener('beforeunload', warnUnload)
+})
 
 const themeOptions: Array<{ id: ThemeMode; title: string; icon: unknown }> = [
   { id: 'light', title: 'Light', icon: Sun },
@@ -548,5 +574,6 @@ const { mode: appearance, resolved: resolvedTheme, setTheme } = useTheme()
       </TabsContent>
       </template>
     </Tabs>
+    <DiscardDraftConfirm :open="confirmLeave" @keep="answerLeave(false)" @discard="answerLeave(true)" />
   </div>
 </template>
