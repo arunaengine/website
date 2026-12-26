@@ -149,7 +149,7 @@ describe('who may open an applet', () => {
     workspace = fakeWorkspace({ access: { admin: true }, applet: { grants: takesFiles, revision: 3 } })
     const { root } = await mountApp(Section)
     await click(element(root, (node) => node.props['aria-label'] === 'Guests may send forms'))
-    workspace.applet.value = { ...workspace.applet.value!, revision: 4 }
+    workspace.record.applet.value = { ...workspace.record.applet.value, revision: 4 }
     await flush()
     await click(marked(root, 'data-guests-dialog'))
     expect(setGuests.mock.calls[0]![2]).toBe(3)
