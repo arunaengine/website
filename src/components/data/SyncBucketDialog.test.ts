@@ -66,6 +66,7 @@ const runSyncRelationship = vi.fn()
 const sourceEncrypted = ref<boolean | null>(null)
 const targetEncrypts = ref<boolean | null>(null)
 let targetPending = { value: false }
+let sourcePending = { value: false }
 
 const dialog = compileClientComponent(new URL('./SyncBucketDialog.vue', import.meta.url), {
   vue: VueRuntime,
@@ -89,7 +90,8 @@ const dialog = compileClientComponent(new URL('./SyncBucketDialog.vue', import.m
   '@/components/data/BucketSearchBox.vue': moduleDefault(SearchBoxStub),
   '@/composables/useAruna': { useAruna: () => ({ apiBaseUrl: ref('http://a/api/v1'), createSyncRelationship, runSyncRelationship }) },
   '@/composables/useEncryptedSource': { encryptsWrites: true, useEncryptedSource: (...args: unknown[]) => {
-    if (args[4]) targetPending = args[4] as { value: boolean }
+    if (args[3]) targetPending = args[4] as { value: boolean }
+    else sourcePending = args[4] as { value: boolean }
     return args[3] ? targetEncrypts : sourceEncrypted
   } },
   '@/composables/useRealmNodes': {
@@ -367,8 +369,13 @@ describe('sync bucket dialog', () => {
     await typeValue(element(root, (node) => node.props.id === 'sync-target-prefix'), 'copy')
     await click(button(root, 'Reference'))
     targetEncrypts.value = null
-    targetPending.value = true
+    sourcePending.value = true
     await click(button(root, 'Sync in both directions'))
+    expect(button(root, 'Create sync').props.disabled).toBe(true)
+
+    sourcePending.value = false
+    targetPending.value = true
+    await nextTick()
     expect(button(root, 'Create sync').props.disabled).toBe(true)
 
     targetEncrypts.value = true
