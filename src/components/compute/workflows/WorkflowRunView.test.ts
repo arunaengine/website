@@ -249,6 +249,7 @@ const view = compileClientComponent(new URL('../../../views/WorkflowRunView.vue'
   '@/lib/utils': Utils,
   '@lucide/vue': icons,
   '@/components/ui/ShareBar.vue': moduleDefault({ render: () => null }),
+  '@/components/ui/FactTile.vue': moduleDefault(defineComponent({ props: { label: String }, setup: (props, { slots }) => () => h('div', { 'data-tile': props.label }, slots.default?.()) })),
 })
 
 const dialogs = (root: HostNode) => nodes(root).filter((node) => node.props['data-detail-dialog'] === 'centered')
@@ -413,6 +414,21 @@ describe('the live run page', () => {
       mounted.app.unmount()
     }
     canAdminGroups.value = false
+    fake.snapshot.value = snapshot
+  })
+
+  it('says Created until the run starts, and counts its duration from the start', async () => {
+    const tiles = (root: HostNode) => nodes(root).filter((node) => node.props['data-tile'] !== undefined).map((node) => [node.props['data-tile'], content(node).trim()])
+    const times = { created_at: '2026-12-01T10:00:00Z', finished_at: '2026-12-01T10:32:00Z' }
+    for (const [started_at, label, shown] of [[null, 'Created', undefined], ['2026-12-01T10:30:00Z', 'Started', Utils.formatDuration(120_000)]] as const) {
+      fake.snapshot.value = { ...snapshot, state: 'cancelled', ...times, started_at }
+      const mounted = await mountApp(view)
+      await flush()
+      const found = Object.fromEntries(tiles(mounted.root))
+      expect(Object.keys(found).filter((name) => name === 'Created' || name === 'Started')).toEqual([label])
+      expect(found.Duration).toBe(shown)
+      mounted.app.unmount()
+    }
     fake.snapshot.value = snapshot
   })
 

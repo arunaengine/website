@@ -403,7 +403,7 @@ function runAgain(run: WorkflowRun & { holder: string | null }) {
   void router.push({ name: 'workflow-launch', params: { workflowId: run.workflow_id }, query: { again: run.run_id, ...(run.holder ? { node: run.holder } : {}) } })
 }
 function workflowDuration(run: WorkflowRun): string {
-  const start = run.created_at ? Date.parse(run.created_at) : NaN
+  const start = run.started_at ? Date.parse(run.started_at) : NaN
   const end = run.finished_at ? Date.parse(run.finished_at) : isActiveRun(run.state) ? Date.now() : NaN
   const label = Number.isFinite(start) && Number.isFinite(end) && end >= start ? formatDuration(end - start) : ''
   return label && !run.finished_at ? `${label}` : label
@@ -567,7 +567,7 @@ const stats = computed(() => {
   const list = shownTasks.value
   const flows = placedWorkflowRuns.value
   const flowMs = (run: WorkflowRun): number | null => {
-    const start = run.created_at ? Date.parse(run.created_at) : NaN
+    const start = run.started_at ? Date.parse(run.started_at) : NaN
     const end = run.finished_at ? Date.parse(run.finished_at) : isActiveRun(run.state) ? now.value : NaN
     return Number.isFinite(start) && Number.isFinite(end) && end >= start ? end - start : null
   }

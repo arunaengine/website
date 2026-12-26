@@ -149,7 +149,7 @@ const nodes = computed(() => {
 const plan = computed(() => (snapshot.value?.plan ? planSummary(snapshot.value.plan) : null))
 const now = useNow()
 const duration = computed(() => {
-  const start = snapshot.value?.created_at ? Date.parse(snapshot.value.created_at) : NaN
+  const start = snapshot.value?.started_at ? Date.parse(snapshot.value.started_at) : NaN
   const end = snapshot.value?.finished_at ? Date.parse(snapshot.value.finished_at) : active.value ? now.value : NaN
   return Number.isFinite(start) && Number.isFinite(end) && end >= start ? formatDuration(end - start) : ''
 })
@@ -420,7 +420,7 @@ async function publish() {
               <!-- The lists name the node that keeps the run; its steps may work on another. -->
               <span v-if="!local && snapshot.node_id && nodes.length && !nodes.includes(snapshot.node_id)" class="mt-0.5 block text-xs font-normal text-muted-foreground" data-managing-node>Managed by <NodeLabel :node-id="snapshot.node_id" class="[&>span]:text-xs" /></span>
             </FactTile>
-            <FactTile v-if="snapshot.created_at" :icon="CalendarDays" label="Started"><span :title="formatDateTime(snapshot.created_at)">{{ relativeTime(snapshot.created_at) }}</span></FactTile>
+            <FactTile v-if="snapshot.started_at || snapshot.created_at" :icon="CalendarDays" :label="snapshot.started_at ? 'Started' : 'Created'"><span :title="formatDateTime(snapshot.started_at || snapshot.created_at!)">{{ relativeTime(snapshot.started_at || snapshot.created_at!) }}</span></FactTile>
             <FactTile v-if="duration" :icon="Clock" :label="active ? 'Elapsed' : 'Duration'"><span class="tabular-nums">{{ duration }}</span></FactTile>
             <FactTile :icon="Waypoints" label="Provenance" class="max-sm:order-last max-sm:col-span-2">
               <RouterLink v-if="snapshot.provenance?.document_id" :to="{ name: 'dataset', params: { id: snapshot.provenance.document_id } }" class="text-primary hover:underline">Provenance dataset</RouterLink>

@@ -525,6 +525,19 @@ describe('workflow runs in the run list', () => {
     realmNodes.value = []
   })
 
+  it('counts the duration of a run from its start, not from the wait before it', async () => {
+    desktopMode.value = false
+    const times = { created_at: '2026-12-01T10:00:00Z', started_at: '2026-12-01T10:30:00Z', finished_at: '2026-12-01T10:32:00Z' }
+    listTasks.mockResolvedValue({ tasks: [] })
+    listWorkflowRuns.mockResolvedValue({ items: [{ ...workflowRun('W1', 'Align reads', 'succeeded'), ...times }, { ...workflowRun('W2', 'Count genes', 'cancelled'), ...times, started_at: null }] })
+    const mounted = await mountApp(TasksPanel, { props: { workflows: true } })
+    await flush()
+
+    const cells = nodes(mounted.root).filter((node) => node.tag === 'tr' && node.props['data-workflow-run'] !== undefined).map((row) => content(nodes(row).find((node) => node.tag === 'td' && String(node.props.class).startsWith('num'))!).trim())
+    expect(cells).toEqual([Utils.formatDuration(120_000), '-'])
+    mounted.app.unmount()
+  })
+
   it('lists the runs that exist while workflows are off for the group, without Run again', async () => {
     desktopMode.value = false
     listWorkflowRuns.mockResolvedValue({ items: [workflowRun('W1', 'Align reads', 'succeeded')] })
