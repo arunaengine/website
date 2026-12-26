@@ -45,6 +45,24 @@ describe('promotion outcome', () => {
   })
 })
 
+describe('a promotion that lost its permission on the way', () => {
+  const answer = new ApiError(403, 'the permission was withdrawn during the promotion', 'promotion_not_recorded')
+
+  it('says that the node may hold the realm key and keeps the doubt', () => {
+    const outcome = promotionOutcome(answer, false)
+    expect(outcome).toEqual({ refusal: 'unrecorded', remember: 'lost' })
+    const shown = notice({ refusal: outcome.refusal })
+    expect(shown?.text).toContain('Marburg may already hold the realm key')
+    expect(shown?.text).not.toContain('Nothing changed')
+  })
+
+  it('stays unconfirmed for a node the realm lists already', () => {
+    const outcome = promotionOutcome(answer, true)
+    expect(outcome).toEqual({ refusal: 'unrecorded' })
+    expect(notice({ refusal: outcome.refusal, listed: true })?.title).toBe('Could not confirm readiness.')
+  })
+})
+
 describe('promotion notice', () => {
   it('never says not promoted once the realm lists the node', () => {
     expect(notice({ refusal: 'refused', listed: true })?.title).toBe('Could not confirm readiness.')

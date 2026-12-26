@@ -13,7 +13,7 @@ export interface PromotionNote {
   at: number
 }
 /** An answer of this dialog's last call that changed nothing worth keeping. */
-export type Refusal = 'forbidden' | 'conflict' | 'refused' | 'unreachable' | 'missing' | 'uncertain' | 'silent'
+export type Refusal = 'forbidden' | 'unrecorded' | 'conflict' | 'refused' | 'unreachable' | 'missing' | 'uncertain' | 'silent'
 export interface Outcome {
   remember?: Remembered
   refusal?: Refusal
@@ -91,6 +91,8 @@ export function cardLead(node: Pick<RealmNodeInfo, 'kind' | 'info'>, stage: Stag
 /** What a failed promotion call means; `listed`: the realm already lists the node as management. */
 export function promotionOutcome(error: unknown, listed: boolean): Outcome {
   if (!(error instanceof ApiError)) return listed ? { refusal: 'silent' } : { remember: 'unanswered' }
+  // The right was lost after the key was sent, so the node may hold it although nothing was recorded.
+  if (error.code === 'promotion_not_recorded') return { refusal: 'unrecorded', ...(listed ? {} : { remember: 'lost' }) }
   if (error.status === 403) return { refusal: 'forbidden' }
   if (error.status === 404) return { refusal: 'missing' }
   if (error.status === 409) return { refusal: 'conflict', reason: conflictReason(error.message) }
@@ -142,6 +144,10 @@ export function promotionNotice(input: NoticeInput): NoticeText | null {
   switch (input.refusal) {
     case 'forbidden':
       return refused('Your account cannot change the onboarding of this realm. Nothing changed.')
+    case 'unrecorded':
+      return input.listed
+        ? unsure('Your permission was withdrawn during the call.')
+        : { tone: 'error', title: 'Promotion not recorded.', text: `Your permission was withdrawn during the promotion. ${name} may already hold the realm key, which cannot be taken back. Someone who manages onboarding has to repeat the promotion.` }
     case 'missing':
       return refused('The realm does not list this node. Nothing changed.')
     case 'unreachable':
