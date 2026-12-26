@@ -40,7 +40,7 @@ const busy = ref(false)
 const error = ref<string | null>(null)
 const notice = ref<string | null>(null)
 const confirmRemove = ref(false)
-const tested = ref<{ ok: boolean; message: string; at: string } | null>(null)
+const lastTest = ref<{ ok: boolean; message: string; at: string; of: string } | null>(null)
 
 const kind = ref<AssistantProviderKind>('openai_compatible')
 const label = ref('Realm assistant')
@@ -63,6 +63,11 @@ const changedBy = computed(() => {
 const formText = () => JSON.stringify([kind.value, label.value, baseUrl.value, apiKey.value, allowed.value, defaultModel.value, dailyLimit.value, userHeader.value, sessionHeader.value])
 const baseline = ref('')
 const dirty = computed(() => formText() !== baseline.value)
+
+// A test covers the stored connection, so it says nothing of an address or key typed since.
+const connection = () => JSON.stringify([kind.value, baseUrl.value.trim(), userHeader.value.trim(), sessionHeader.value.trim()])
+const storedConnection = () => JSON.stringify([setup.value?.kind, setup.value?.admin?.base_url ?? '', setup.value?.admin?.user_header ?? USER_HEADER, setup.value?.admin?.session_header ?? SESSION_HEADER])
+const tested = computed(() => (!apiKey.value && lastTest.value?.of === connection() ? lastTest.value : null))
 
 function client() {
   return { baseUrl: apiBaseUrl.value, token: authToken.value }
@@ -99,8 +104,9 @@ async function run(action: () => Promise<void>) {
 }
 
 async function test() {
+  const of = storedConnection()
   const result = await testCentralAssistant(client())
-  tested.value = { ok: result.ok, message: result.message, at: new Date().toISOString() }
+  lastTest.value = { ok: result.ok, message: result.message, at: new Date().toISOString(), of }
   if (result.ok) available.value = [...new Set([...allowed.value, ...result.models.map((model) => model.id)])]
 }
 
@@ -130,6 +136,7 @@ async function save() {
       user_header: userHeader.value.trim() || USER_HEADER,
       session_header: sessionHeader.value.trim() || SESSION_HEADER,
     }, client())
+    if (apiKey.value) lastTest.value = null
     fill(saved)
     notice.value = allowed.value.length ? 'Saved.' : 'Saved. Load the models and allow at least one.'
     void providers.centralChanged()
@@ -140,7 +147,7 @@ async function remove() {
   await run(async () => {
     await deleteCentralAssistant(client())
     confirmRemove.value = false
-    tested.value = null
+    lastTest.value = null
     fill(null)
     notice.value = 'The realm assistant was removed.'
     void providers.centralChanged()

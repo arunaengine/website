@@ -126,6 +126,26 @@ describe('RealmAssistant', () => {
     })
   })
 
+  it('says Connected only for the address and key that were tested', async () => {
+    const { root } = await mountApp(RealmAssistant)
+    await flush()
+    const status = () => content(element(root, (node) => node.props.role === 'status'))
+    expect(status()).toContain('Connected')
+
+    await typeValue(field(root, 'Address'), 'https://new.example.org')
+    expect(status()).toContain('Not tested yet')
+    putCentralAssistant.mockResolvedValueOnce({ ...stored, admin: { ...stored.admin!, base_url: 'https://new.example.org' } })
+    await click(button(root, 'Save'))
+    expect(status()).toContain('Not tested yet')
+    await click(button(root, 'Test'))
+    expect(status()).toContain('Connected')
+
+    putCentralAssistant.mockResolvedValueOnce({ ...stored, admin: { ...stored.admin!, base_url: 'https://new.example.org' } })
+    await typeValue(field(root, 'API key'), 'example-not-real')
+    await click(button(root, 'Save'))
+    expect(status()).toContain('Not tested yet')
+  })
+
   it('reads the setup again on a refresh, but never over changes that are not saved', async () => {
     const revision = ref(0)
     const { root } = await mountApp(defineComponent({ setup: () => () => h(RealmAssistant, { revision: revision.value }) }))
