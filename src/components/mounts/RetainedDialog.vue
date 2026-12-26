@@ -25,6 +25,7 @@ import { useListNodes } from '@/components/settings/nodeLists'
 import { useAruna } from '@/composables/useAruna'
 import { usePortalFeatures } from '@/composables/usePortalFeatures'
 import { usePagedList } from '@/composables/usePagedList'
+import { useS3 } from '@/composables/useS3'
 import { useUserDirectory } from '@/composables/useUserDirectory'
 import {
   ApiError,
@@ -134,22 +135,38 @@ const owner = (id: string) => cachedUser(id)?.name ?? truncateMiddle(id, 8, 10)
 const publishing = ref<RetainedWrite | null>(null)
 const destination = ref<'own' | 'other'>('other')
 const otherKey = ref('')
-const head = ref<{ key: string; version: string | null; error?: string } | null>(null)
+/** `gone`: a deleted file left its marker at the name, or whether one did is unknown. */
+const head = ref<{ key: string; version: string | null; gone?: 'deleted' | 'unknown'; error?: string } | null>(null)
 const publishBusy = ref(false)
 const publishError = ref<string | null>(null)
 let heads = 0
 
 const destinationKey = computed(() => (destination.value === 'own' ? publishing.value?.key ?? '' : otherKey.value.trim()))
+const s3 = useS3()
+/** The delete marker that is the newest version of a name: only the list of versions shows it. */
+async function readMarker(target: MountTarget, name: string): Promise<{ version: string | null; gone?: 'deleted' | 'unknown' }> {
+  try {
+    await s3.activateContext(target.nodeId, target.groupId)
+    const { versions } = await s3.listObjectVersions(target.bucket, name, target.nodeId)
+    const newest = versions.find((entry) => entry.isLatest)
+    return newest?.deleteMarker ? { version: newest.versionId, gone: 'deleted' } : { version: null }
+  } catch {
+    // The node still refuses a publish over a head that nobody named.
+    return { version: null, gone: 'unknown' }
+  }
+}
 async function readHead(): Promise<void> {
   const mine = ++heads
   const at = node.value
   const name = destinationKey.value
   head.value = null
-  if (!at || !props.target || !name) return
+  const target = props.target
+  if (!at || !target || !name) return
   try {
-    const page = await listBucketObjects(props.target.bucket, { prefix: name, limit: 1 }, at.client)
+    const page = await listBucketObjects(target.bucket, { prefix: name, limit: 1 }, at.client)
     const found = page.objects.find((object) => object.key === name)
-    if (mine === heads) head.value = { key: name, version: found?.version_id ?? null }
+    const newest = found ? { version: found.version_id } : await readMarker(target, name)
+    if (mine === heads) head.value = { key: name, ...newest }
   } catch (cause) {
     if (mine === heads) head.value = { key: name, version: null, error: refusal(cause) }
   }
@@ -350,6 +367,8 @@ async function onKey(made: { accessKeyId: string; secret: string }): Promise<voi
           <template v-if="!destinationKey">Enter a name.</template>
           <template v-else-if="!head || head.key !== destinationKey">Looking for a file at this name…</template>
           <template v-else-if="head.error">{{ head.error }} Whether a file is at this name is unknown.</template>
+          <template v-else-if="head.gone === 'deleted'">The file at this name was deleted. Publishing writes a new version.</template>
+          <template v-else-if="head.gone">No file is at this name now. Whether one was deleted there could not be read.</template>
           <template v-else-if="head.version">A file is at this name. Publishing writes a new version over it.</template>
           <template v-else>Nothing is at this name now.</template>
         </p>

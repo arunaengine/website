@@ -28,6 +28,8 @@ const listDeviceCredentials = vi.fn()
 const listRetained = vi.fn()
 const listBucketObjects = vi.fn()
 const publishRetained = vi.fn()
+const activateContext = vi.fn()
+const listObjectVersions = vi.fn()
 const discardRetained = vi.fn()
 const NODE = { nodeId: 'n2', label: 'Node B', local: false, client: { baseUrl: 'https://node-b.test/api/v1', token: 't' } }
 
@@ -56,6 +58,7 @@ const Dialog = compileClientComponent(new URL('./RetainedDialog.vue', import.met
   '@/composables/useAruna': { useAruna: () => ({ myGroups: ref([{ id: 'g1', name: 'Lab' }]) }) },
   '@/composables/usePortalFeatures': { usePortalFeatures: () => ({ shown: () => true }) },
   '@/composables/usePagedList': PagedList,
+  '@/composables/useS3': { useS3: () => ({ activateContext, listObjectVersions }) },
   '@/composables/useUserDirectory': { useUserDirectory: () => ({ resolveUsers: async () => undefined, cachedUser: () => ({ name: 'Ada' }) }) },
   '@/lib/api': {
     ApiError,
@@ -90,6 +93,8 @@ beforeEach(() => {
   listDeviceCredentials.mockReset().mockResolvedValue([key('AK-other', 'g2'), key('AK1')])
   listRetained.mockReset().mockResolvedValue({ items: [write('raw/a.fastq', 'unlinked'), write('raw/b.fastq', 'displaced'), write('notes.txt', 'unlinked')], next_cursor: null })
   listBucketObjects.mockReset().mockResolvedValue({ objects: [] })
+  activateContext.mockReset().mockResolvedValue(undefined)
+  listObjectVersions.mockReset().mockResolvedValue({ versions: [], truncated: false, next: null })
   publishRetained.mockReset().mockImplementation(async (_bucket: string, _stage: string, request: { destination_key?: string }) => ({ key: request.destination_key ?? 'raw/a.fastq' }))
   discardRetained.mockReset().mockResolvedValue(undefined)
 })
@@ -136,6 +141,30 @@ describe('retained writes of a bucket', () => {
     expect(listRetained).toHaveBeenCalledTimes(2)
   })
 
+  it('publishes a write under a deleted name by naming its delete marker', async () => {
+    const version = (versionId: string, isLatest: boolean, deleteMarker: boolean) => ({ key: 'recovered/raw/a.fastq', versionId, isLatest, deleteMarker })
+    listObjectVersions.mockResolvedValue({ versions: [version('gone-9', true, true), version('v7', false, false)], truncated: false, next: null })
+    const root = await render()
+    await click(labelled(root, 'Publish raw/a.fastq'))
+    await flush()
+
+    expect(activateContext).toHaveBeenCalledWith('n2', 'g1')
+    expect(listObjectVersions).toHaveBeenCalledWith('reef', 'recovered/raw/a.fastq', 'n2')
+    expect(content(root)).toContain('The file at this name was deleted. Publishing writes a new version.')
+    await click(button(root, 'Publish'))
+    expect(publishRetained.mock.calls[0]![2]).toMatchObject({ expected_head: 'gone-9' })
+  })
+
+  it('says when the versions of a free name could not be read and leaves the check to the node', async () => {
+    listObjectVersions.mockRejectedValue(new Error('no session'))
+    const root = await render()
+    await click(labelled(root, 'Publish raw/a.fastq'))
+    await flush()
+    expect(content(root)).toContain('Whether one was deleted there could not be read.')
+    await click(button(root, 'Publish'))
+    expect(publishRetained.mock.calls[0]![2]).not.toHaveProperty('expected_head')
+  })
+
   it('publishes nothing while whether a file is at the name is unknown, and says a changed write', async () => {
     listBucketObjects.mockRejectedValue(new Error('offline'))
     const root = await render()
@@ -147,6 +176,7 @@ describe('retained writes of a bucket', () => {
 
     listBucketObjects.mockResolvedValue({ objects: [] })
     ;(labelled(root, 'Separate name').props['onUpdate:modelValue'] as (value: string) => void)('recovered/a2.fastq')
+    await flush()
     await flush()
     expect(content(root)).toContain('Nothing is at this name now.')
     publishRetained.mockRejectedValueOnce(new ApiError(409, 'changed'))
