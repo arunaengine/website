@@ -114,9 +114,9 @@ export function useWorkflowRun(options: WorkflowRunOptions) {
   let generation = 0
   let controller: AbortController | null = null
 
-  async function clientFor(epoch: number, signal?: AbortSignal): Promise<ApiClientOptions> {
+  async function clientFor(epoch: number, signal?: AbortSignal, node = options.node.value): Promise<ApiClientOptions> {
     if (local.value) return requireDevice(deviceClient.value, 'this run')
-    return nodeClientReady(options.node.value, epoch, signal)
+    return nodeClientReady(node, epoch, signal)
   }
 
   /** A guard for one load: the same load, session and run, not aborted. */
@@ -385,18 +385,18 @@ export function useWorkflowRun(options: WorkflowRunOptions) {
   /** The action the failure belongs to, so a dialog shows only its own. */
   const actionFailed = ref<Exclude<typeof acting.value, ''> | null>(null)
 
-  async function act<T>(name: Exclude<typeof acting.value, ''>, run: (api: ApiClientOptions, runId: string) => Promise<T>, refused: (status: number) => string | null = () => null): Promise<T | null> {
+  async function act<T>(name: Exclude<typeof acting.value, ''>, run: (api: ApiClientOptions, runId: string) => Promise<T>, refused: (status: number, message: string) => string | null = () => null, node = options.node.value): Promise<T | null> {
     const guard = fence()
     acting.value = name
     actionError.value = null
     actionFailed.value = null
     try {
-      const answer = await run(await clientFor(guard.epoch), guard.runId)
+      const answer = await run(await clientFor(guard.epoch, undefined, node), guard.runId)
       return guard.current() ? answer : null
     } catch (cause) {
       if (!guard.current()) return null
       const status = cause instanceof ApiError ? cause.status : 0
-      actionError.value = refused(status) ?? runError(cause)
+      actionError.value = refused(status, apiErrorMessage(cause)) ?? runError(cause)
       actionFailed.value = name
       return null
     } finally {
@@ -404,9 +404,11 @@ export function useWorkflowRun(options: WorkflowRunOptions) {
     }
   }
 
-  /** Cancels the run and keeps following it until it ends. */
+  /** Cancels the run on the node that coordinates it, as a copy refuses, and keeps following it until it ends. */
   async function cancel(): Promise<boolean> {
-    const answer = await act('cancel', (api, runId) => controlWorkflowRun(runId, 'cancel', api), (status) => (status === 409 ? 'The run has already ended.' : null))
+    const answer = await act('cancel', (api, runId) => controlWorkflowRun(runId, 'cancel', api),
+      (status, message) => (status === 409 && message.includes('already ended') ? 'The run has already ended.' : null),
+      snapshot.value?.node_id ?? options.node.value)
     if (!answer || !snapshot.value) return false
     snapshot.value = { ...snapshot.value, state: answer.state ?? 'cancelling' }
     return true

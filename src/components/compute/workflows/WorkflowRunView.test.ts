@@ -187,6 +187,8 @@ const saveBlob = vi.fn()
 const route = reactive<{ params: Record<string, string>; query: Record<string, string> }>({ params: { runId: 'R1' }, query: { node: 'node-2' } })
 const router = { push: vi.fn(), replace: vi.fn((next: { query: Record<string, string> }) => (route.query = next.query)) }
 const useWorkflowRun = vi.fn(() => fake)
+const currentUser = ref({ id: 'lena' })
+const canAdminGroups = ref(false)
 
 const view = compileClientComponent(new URL('../../../views/WorkflowRunView.vue', import.meta.url), {
   vue: VueRuntime,
@@ -233,7 +235,7 @@ const view = compileClientComponent(new URL('../../../views/WorkflowRunView.vue'
   // Without a node in its address the page asks the nodes that host workflows; here the connected one holds the run.
   '@/components/compute/starts/nodes': { useHostNodes: () => ref([{ nodeId: null, name: 'Giessen main' }]), askNodes: vi.fn(async () => ({ items: [{ item: { run_id: 'R1' }, nodeId: null }], failed: [], truncated: [] })) },
   '@/composables/aruna/state': { sessionEpoch: ref(0) },
-  '@/composables/useAruna': { useAruna: () => ({ realmInfo: ref({ realm_id: 'realm' }) }) },
+  '@/composables/useAruna': { useAruna: () => ({ realmInfo: ref({ realm_id: 'realm' }), currentUser, canAdminGroups }) },
   '@/lib/api': { ApiError: class extends Error { status = 0 } },
   '@/lib/api/workflows': { getWorkflowRunSnapshot: vi.fn() },
   '@/composables/useKeyedRead': { saveBlob },
@@ -393,6 +395,24 @@ describe('the live run page', () => {
       for (const action of ['Cancel', 'Resume', 'Run again', 'Delete run']) expect(buttons(mounted.root)).not.toContain(action)
       mounted.app.unmount()
     }
+    fake.snapshot.value = snapshot
+  })
+
+  it('says that the node of the run does not answer and offers Resume to its owner or a realm admin only', async () => {
+    const buttons = (root: HostNode) => nodes(root).filter((node) => node.tag === 'button').map((node) => content(node).trim())
+    for (const [owner, admin, offered] of [['lena', false, true], ['tom', false, false], ['tom', true, true]] as const) {
+      canAdminGroups.value = admin
+      fake.snapshot.value = { ...snapshot, node_id: 'node-3', created_by: owner, writable: true, notice: 'coordinator node unreachable' }
+      const mounted = await mountApp(view)
+      await flush()
+      const notice = nodes(mounted.root).find((node) => node.props['data-run-notice'] !== undefined)!
+      expect(content(notice)).toBe('The node that manages this run does not answer, so this copy may be out of date.')
+      expect(buttons(mounted.root).includes('Resume')).toBe(offered)
+      expect(buttons(mounted.root)).toContain('Cancel')
+      expect(buttons(mounted.root)).not.toContain('Delete run')
+      mounted.app.unmount()
+    }
+    canAdminGroups.value = false
     fake.snapshot.value = snapshot
   })
 

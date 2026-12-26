@@ -57,7 +57,7 @@ import { getWorkflowRunSnapshot } from '@/lib/api/workflows'
 import type { WorkflowRunState, WorkflowTask } from '@/lib/api/workflows'
 import { folderRoute } from '@/lib/crate/dataIdentity'
 import { formatCount } from '@/lib/formatCount'
-import { bytesText, isActiveRun, isEndedRun, isFinishedRun, planSummary, runStateLabel, VERDICT_LABEL } from '@/lib/workflows/runState'
+import { bytesText, isActiveRun, isCutOff, isEndedRun, isFinishedRun, planSummary, runStateLabel, VERDICT_LABEL } from '@/lib/workflows/runState'
 import { formatDateTime, formatDuration, relativeTime, urlSegments } from '@/lib/utils'
 import { Ban, CalendarDays, ChartGantt, CircleCheck, Clock, Ellipsis, FileInput, FileOutput, GitBranch, ListTodo, Play, RotateCcw, ScrollText, Trash2, Upload, Workflow, Waypoints, Server } from '@lucide/vue'
 
@@ -69,7 +69,7 @@ const local = computed(() => route.query.place === 'local')
 
 // A run lives on the node that made it. An address without ?node= asks every node that hosts
 // workflows, as the run lists do, and names the holder in the address once one has the run.
-const { realmInfo } = useAruna()
+const { realmInfo, currentUser, canAdminGroups } = useAruna()
 const hosts = useHostNodes()
 const located = ref('')
 const unanswered = ref<string[]>([])
@@ -156,7 +156,12 @@ const duration = computed(() => {
 // An older node leaves `writable` out; then the node decides on each action, as before.
 const mayAct = computed(() => snapshot.value?.writable !== false)
 const RESUME_HINT = 'Resume runs only unfinished steps.'
-const resumable = computed(() => mayAct.value && ended.value && state.value !== 'succeeded')
+const cutOff = computed(() => isCutOff(snapshot.value))
+const noticeText = computed(() => (cutOff.value ? 'The node that manages this run does not answer, so this copy may be out of date.' : snapshot.value?.notice ?? ''))
+// A run that is cut off is resumed only by its owner or a realm admin (runs/control.rs active).
+const resumable = computed(() => mayAct.value && (cutOff.value
+  ? canAdminGroups.value || (Boolean(currentUser.value) && snapshot.value?.created_by === currentUser.value?.id)
+  : ended.value && state.value !== 'succeeded'))
 const outputFolder = computed(() => {
   const output = snapshot.value?.output
   if (!output?.bucket || local.value) return null
@@ -372,6 +377,7 @@ async function publish() {
       <ErrorPanel v-else-if="run.loadState.value === 'error'" :message="run.error.value || 'Run unavailable'" @retry="run.reload" />
       <template v-else-if="snapshot">
         <Notice v-if="pageFailure" tone="error" data-run-failure>{{ pageFailure }}</Notice>
+        <Notice v-if="noticeText" tone="warning" data-run-notice>{{ noticeText }}</Notice>
         <Notice v-if="run.streamError.value" tone="warning">Live updates stopped: {{ run.streamError.value }}</Notice>
 
         <!-- The reason of a failure follows the progress; beside each other the facts come first. -->

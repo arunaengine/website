@@ -375,6 +375,23 @@ describe('run actions', () => {
   })
 })
 
+describe('cancelling a copy of a run', () => {
+  it('asks the node that coordinates the run and calls only an ended run ended', async () => {
+    vi.mocked(Api.getWorkflowRunSnapshot).mockResolvedValue({ ...snapshot('R1'), node_id: 'node-3' })
+    vi.mocked(Api.controlWorkflowRun).mockReset().mockRejectedValueOnce(new ApiError(409, 'the run already ended as succeeded'))
+      .mockRejectedValueOnce(new ApiError(409, 'the run is coordinated on node n4; cancel it there'))
+    const { run, scope } = mount()
+    await settle()
+
+    await expect(run.cancel()).resolves.toBe(false)
+    expect(Api.controlWorkflowRun).toHaveBeenCalledWith('R1', 'cancel', expect.objectContaining({ baseUrl: 'https://node-3.test/api/v1' }))
+    expect(run.actionError.value).toBe('The run has already ended.')
+    await run.cancel()
+    expect(run.actionError.value).toBe('the run is coordinated on node n4; cancel it there')
+    scope.stop()
+  })
+})
+
 describe('the words for a run page error', () => {
   it('says that the node did not answer instead of the browser error', () => {
     expect(runError(new TypeError('Failed to fetch'))).toBe('The node that holds this run did not answer.')

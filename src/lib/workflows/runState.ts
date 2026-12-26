@@ -1,7 +1,7 @@
 // The words, tones and figures of workflow runs and their plans. Unknown stays unknown: a byte
 // count the planner could not estimate is never shown as zero, and a plan with branches or
 // scatters it cannot see yet is partial.
-import type { PlacementMode, WorkflowRunPlan, WorkflowRunState } from '@/lib/api/workflows'
+import type { PlacementMode, WorkflowRun, WorkflowRunPlan, WorkflowRunState } from '@/lib/api/workflows'
 import { STATE_WORDS } from '@/lib/terms'
 import { formatBytes } from '@/lib/utils'
 
@@ -37,6 +37,11 @@ export function isFinishedRun(state: string | null | undefined): boolean {
 /** Whether the run ended at all: the node also resumes, repeats and deletes a run it ended as unknown. */
 export function isEndedRun(state: string | null | undefined): boolean {
   return state === 'unknown' || isFinishedRun(state)
+}
+
+/** Whether the node shows its copy of a run whose own node does not answer (replica/mod.rs `UNREACHABLE`). */
+export function isCutOff(run: Pick<WorkflowRun, 'notice' | 'state'> | null | undefined): boolean {
+  return run?.notice === 'coordinator node unreachable' && isActiveRun(run.state)
 }
 
 /** A size in binary units with a no-break space; "Unknown" when the figure is missing. */
