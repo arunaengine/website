@@ -102,6 +102,18 @@ describe('user profile', () => {
     await vi.waitFor(() => expect(content(root)).toContain('Reef lab'))
     expect(content(root)).not.toContain('private@example.test')
     app.unmount()
+
+    // The read from before the account was known may answer last.
+    let late = (_user: GetUserResponse | null) => {}
+    resolved.mockImplementationOnce(() => new Promise((resolve) => (late = resolve)))
+    currentUser.value = null
+    const again = await open('me@R')
+    currentUser.value = { id: 'me@R' }
+    await vi.waitFor(() => expect(content(again.root)).toContain('Reef lab'))
+    late(users.get('me@R')!)
+    for (let tick = 0; tick < 5; tick++) await flush()
+    expect(content(again.root)).not.toContain('private@example.test')
+    again.app.unmount()
   })
 
   it('shows no note for an account of its own', async () => {

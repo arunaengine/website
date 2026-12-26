@@ -28,7 +28,10 @@ const listed = ref<ResolveUserResult | null>(null)
 const loading = ref(false)
 const failed = ref(false)
 
+// Only the newest read shows: the one before the account is known may answer last, with the private fields.
+let reads = 0
 async function load(id: string, force = false) {
+  const read = ++reads
   const epoch = sessionEpoch.value
   loading.value = true
   failed.value = false
@@ -42,7 +45,7 @@ async function load(id: string, force = false) {
   ])
   const resolved = self ? entry && { user_id: id, name: entry.name, attributes: entry.attributes, subject_ids: [] } : record
   // Only apply if the route hasn't moved on meanwhile.
-  if (userId.value === id && epoch === sessionEpoch.value) {
+  if (read === reads && userId.value === id && epoch === sessionEpoch.value) {
     user.value = resolved
     listed.value = entry
     failed.value = resolved === null
