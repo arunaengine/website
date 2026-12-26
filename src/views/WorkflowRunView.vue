@@ -352,7 +352,7 @@ async function publish() {
         <div class="flex flex-nowrap items-center gap-2">
           <Button v-if="active && mayAct" variant="outline" size="sm" :disabled="run.acting.value === 'cancel'" @click="forget('cancel'); cancelOpen = true"><Ban class="size-3.5" /> Cancel</Button>
           <Button v-if="resumable" size="sm" :disabled="Boolean(run.acting.value)" title="Repeats the unfinished steps" @click="resume"><Play class="size-3.5" /> Resume</Button>
-          <Button v-if="ended && mayAct && !local && againRoute" variant="outline" size="sm" title="Repeats every step in a new run" @click="runAgain"><RotateCcw class="size-3.5" /> Run again</Button>
+          <Button v-if="ended && mayAct && !local && againRoute" variant="outline" size="sm" title="Opens the start page with the values of this run" @click="runAgain"><RotateCcw class="size-3.5" /> Run again</Button>
           <DropdownMenu>
             <DropdownMenuTrigger as-child>
               <IconButton label="More actions" variant="outline" size="icon-sm"><Ellipsis class="size-4" /></IconButton>
