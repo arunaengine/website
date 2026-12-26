@@ -70,7 +70,11 @@ const presetFields = computed(() => KIND_FIELDS[kind.value] ?? [])
 const settingNames = computed(() => [...KIND_SETTINGS[kind.value].required, ...KIND_SETTINGS[kind.value].optional])
 const uses = computed(() => props.secret?.uses ?? [])
 
+// The single value that was taken from the first row, so nothing was typed over it.
+let taken = ''
+
 function wipe() {
+  taken = ''
   single.value = ''
   rows.value = []
   preset.value = {}
@@ -126,9 +130,14 @@ const problem = computed(() => {
 
 function toggleMultiple() {
   multiple.value = !multiple.value
-  if (!multiple.value) single.value = rows.value[0]?.value ?? ''
-  // Named fields typed before stay for the way back.
-  else if (rows.value.length < 2 && ['', 'value'].includes(rows.value[0]?.name.trim() ?? '')) rows.value = [{ name: 'value', value: single.value }]
+  if (!multiple.value) {
+    // A value typed for the single field stays, one taken from the first row follows it.
+    if (single.value === taken) single.value = taken = rows.value[0]?.value ?? ''
+  } else if (rows.value.length < 2 && ['', 'value'].includes(rows.value[0]?.name.trim() ?? '')) {
+    // Named fields typed before stay for the way back.
+    rows.value = [{ name: 'value', value: single.value }]
+    taken = single.value
+  }
 }
 
 function addRow() {
