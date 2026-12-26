@@ -173,7 +173,7 @@ describe('the run details', () => {
       logs: [{
         start_time: '2026-12-01T10:01:00Z',
         end_time: '2026-12-01T10:05:00Z',
-        outputs: [{ url: 's3://results/out.txt?versionId=V1', path: '/out/out.txt', size_bytes: '42' }],
+        outputs: [{ url: 's3://results/out?a.txt?versionId=V1', path: '/out/out.txt', size_bytes: '42' }],
       }],
     })
     // The job, which names the node of the output, arrives after the click.
@@ -191,12 +191,12 @@ describe('the run details', () => {
         request_digest: 'rd', canonical_job_id: 'J1', aliases: ['J1'], alias_count: 1, conflict_count: 0,
         logical_state: 'succeeded', executions: 1, duplicate_successes: 0, revision: 1,
         projection_digest: 'pd', partial: false, locally_exhausted: false, cancel_requested: false,
-        outputs: [{ bucket: 'results', key: 'out.txt', version_id: 'V1', execution_id: 'E1', size: 42, endpoint_url: 'https://s3.n2.test' }],
+        outputs: [{ bucket: 'results', key: 'out?a.txt', version_id: 'V1', execution_id: 'E1', size: 42, endpoint_url: 'https://s3.n2.test' }],
       },
     })
     await clicked
     expect(activateContext.mock.calls).toEqual([['n2', 'group-b']])
-    expect(previewDialogs.at(-1)).toEqual({ nodeId: 'n2', groupId: 'group-b', browseHref: '/app/buckets/results?object=out.txt&node=n2' })
+    expect(previewDialogs.at(-1)).toEqual({ nodeId: 'n2', groupId: 'group-b', browseHref: '/app/buckets/results?object=out%3Fa.txt&node=n2' })
     mounted.app.unmount()
   })
 

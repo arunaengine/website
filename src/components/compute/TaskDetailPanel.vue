@@ -629,11 +629,11 @@ type ResolvedLink =
 function resolveUrl(url: string): ResolvedLink {
   const parsed = parseS3Url(url, s3.endpoint.value)
   if (parsed) {
-    // A captured output names its exact version as `?versionId=`; the key is
-    // what stands before it, the version travels beside it.
-    const query = parsed.key.indexOf('?')
+    // A captured output names its exact version as a last `?versionId=`; the key is
+    // what stands before it and may hold a question mark itself.
+    const query = parsed.key.lastIndexOf('?versionId=')
     const objectKey = query >= 0 ? parsed.key.slice(0, query) : parsed.key
-    const versionId = query >= 0 ? new URLSearchParams(parsed.key.slice(query + 1)).get('versionId') : null
+    const versionId = query >= 0 ? parsed.key.slice(query + '?versionId='.length) : parsed.versionId
     // Slash-less parent prefix, matching DataManagerView.navigateTo (which
     // appends its own trailing '/'); a trailing slash here would list the
     // bucket at "prefix//", an always-empty folder view.
