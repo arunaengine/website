@@ -98,7 +98,7 @@ beforeEach(() => {
   events.kept.value = [kept('E1', 'raw/a.fq', '2026-12-01T09:00:00Z'), kept('E2', 'raw/b.fq', '2026-11-20T09:00:00Z')]
   events.runs.value = [started('R1', 'raw/c.fq', '2026-12-01T10:00:00Z'), started('R2', 'raw/d.fq', '2026-12-01T08:00:00Z', 'skipped')]
   events.loadState.value = 'ready'
-  events.start.mockReset().mockResolvedValue({ ok: true, text: 'One run started.', started: [{ firing_id: 'R9' }], skipped: [] })
+  events.start.mockReset().mockResolvedValue({ ok: true, text: 'One run started.', started: [{ firing_id: 'R9' }], skipped: [], left: 0 })
   router.push.mockClear()
 })
 
@@ -141,6 +141,21 @@ describe('the events of a workflow', () => {
     const open = element(said, (node) => node.tag === 'a')
     expect(JSON.parse(String(open.props['data-to']))).toEqual({ name: 'workflow-start', params: { startId: 'R9' }, query: { node: 'n2' } })
     expect(nodes(mounted.root).some((node) => node.props['data-start-kept'] !== undefined)).toBe(false)
+    mounted.app.unmount()
+  })
+
+  it('warns when the node left some of the events and keeps those chosen', async () => {
+    events.start.mockImplementationOnce(async () => {
+      events.kept.value = events.kept.value.filter((entry) => entry.event_id !== 'E1')
+      return { ok: true, text: '1 run started. 1 event was not started.', started: [{ firing_id: 'R9' }], skipped: [], left: 1 }
+    })
+    const mounted = await mountApp(view)
+    await flush()
+    check(element(mounted.root, (node) => node.tag === 'input' && node.props['aria-label'] === 'Choose every kept event shown'))
+    await flush()
+    await click(button(mounted.root, 'Start 2 runs'))
+    expect(element(mounted.root, (node) => node.props['data-events-said'] !== undefined).props.tone).toBe('warning')
+    expect(content(mounted.root)).toContain('1 of 1 kept events chosen')
     mounted.app.unmount()
   })
 

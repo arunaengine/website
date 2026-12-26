@@ -112,9 +112,10 @@ function toggleAll(on: boolean) {
 const said = ref<{ ok: boolean; text: string; runId: string | null; skippedId: string | null; many: boolean } | null>(null)
 async function startChosen() {
   const result = await events.start(chosen.value)
-  const { started, skipped } = result
-  said.value = { ok: result.ok && !skipped.length, text: result.text, runId: started.length === 1 ? started[0]!.firing_id : null, skippedId: !started.length && skipped.length === 1 ? skipped[0]!.firing_id : null, many: started.length > 1 || (!started.length && skipped.length > 1) }
-  if (result.ok) picked.value = []
+  const { started, skipped, left } = result
+  said.value = { ok: result.ok && !skipped.length && !left, text: result.text, runId: started.length === 1 ? started[0]!.firing_id : null, skippedId: !started.length && skipped.length === 1 ? skipped[0]!.firing_id : null, many: started.length > 1 || (!started.length && skipped.length > 1) }
+  // The events the node did not take stay chosen.
+  if (result.ok && !left) picked.value = []
 }
 async function resume() {
   const result = await events.resume()

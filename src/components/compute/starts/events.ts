@@ -23,6 +23,8 @@ export interface EventsResult {
   text: string
   started: AutomationRun[]
   skipped: AutomationRun[]
+  /** How many of the asked events the node did not take; it stops at the first refusal or limit. */
+  left: number
 }
 
 export function useWorkflowEvents(automationId: Ref<string>, nodeId: Ref<string | null>) {
@@ -82,9 +84,11 @@ export function useWorkflowEvents(automationId: Ref<string>, nodeId: Ref<string 
       const skipped = answered.filter((run) => run.state === 'skipped')
       const head = started.length ? `${started.length} ${started.length === 1 ? 'run' : 'runs'} started.` : 'No run started.'
       const tail = skipped.length ? ` ${skipped.length} ${skipped.length === 1 ? 'event did' : 'events did'} not meet the conditions.` : ''
-      return { ok: true, text: head + tail, started, skipped }
+      const left = Math.max(0, ids.length - answered.length)
+      const rest = left ? ` ${left} ${left === 1 ? 'event was' : 'events were'} not started: the node refused one or reached a limit. Events that are still kept can be started again.` : ''
+      return { ok: true, text: head + tail + rest, started, skipped, left }
     } catch (cause) {
-      return { ok: false, text: failureOf(cause, 'event').text, started: [], skipped: [] }
+      return { ok: false, text: failureOf(cause, 'event').text, started: [], skipped: [], left: ids.length }
     } finally {
       acting.value = ''
       if (epoch === sessionEpoch.value) await reload()
