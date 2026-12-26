@@ -47,7 +47,7 @@ import { previewDeviceDraft, requireDevice } from '@/lib/deviceApi'
 import { ApiError, apiErrorMessage, type RestrictedFile } from '@/lib/api'
 import { errorMessage, truncateMiddle } from '@/lib/utils'
 import { slugify } from '@/lib/profiles/emit'
-import { isAssignableProfile } from '@/lib/profiles/assignable'
+import { isAssignableProfile, profileKey, profileNamed } from '@/lib/profiles/assignable'
 import { loadVocabIndex, type VocabIndex } from '@/lib/profiles/vocabulary'
 import { collectIssues, leftOutText, rejectionIssues, type WriteIssue } from '@/lib/crate/issues'
 import type { MetadataProfile } from '@/data/types'
@@ -170,8 +170,6 @@ const visibilityText = computed(() =>
   draft.value.visibility === 'public' ? 'Public' : 'Group only')
 const selectableProfiles = computed(() =>
   profiles.value.filter((profile) => isAssignableProfile(profile, draft.value.groupId)))
-// A path name is unique only in its group, so a stored profile goes by its document id here.
-const profileKey = (profile?: MetadataProfile) => profile?.documentId ?? profile?.id ?? ''
 const profileOptions = computed(() =>
   selectableProfiles.value.map((profile) => ({ value: profileKey(profile), label: profile.name })))
 const selectedProfile = computed(() => profiles.value.find((candidate) => profileKey(candidate) === profileId.value))
@@ -319,7 +317,8 @@ function declaredIriOf(profile?: MetadataProfile): string | undefined {
 }
 
 function declaredProfile(): string {
-  return profileKey(profiles.value.find((profile) => declaredIriOf(profile)))
+  const declared = profiles.value.find((profile) => declaredIriOf(profile))
+  return declared ? profileKey(declared) : ''
 }
 
 // The picker follows what the root declares, so an import, a hand-edited
@@ -735,7 +734,8 @@ watch([mode, currentUser, selectableProfiles], ([currentMode, user, available]) 
     preferredProfileInitialized.value = true
     return
   }
-  const match = available.find((profile) => profile.id === preferred)
+  const named = profileNamed(profiles.value, preferred)
+  const match = available.find((profile) => named && profileKey(profile) === profileKey(named))
   if (match) keepSettled(() => pickProfile(profileKey(match)))
 }, { immediate: true })
 

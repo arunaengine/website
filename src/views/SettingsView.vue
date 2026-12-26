@@ -26,7 +26,7 @@ import LinkAccount from '@/components/federation/LinkAccount.vue'
 import LinkedLogins from '@/components/federation/LinkedLogins.vue'
 import ProviderLinks from '@/components/auth/ProviderLinks.vue'
 import CopyButton from '@/components/ui/CopyButton.vue'
-import { isAssignableProfile, PROFILE_SCOPE_REASON } from '@/lib/profiles/assignable'
+import { isAssignableProfile, PROFILE_SCOPE_REASON, profileKey, profileNamed } from '@/lib/profiles/assignable'
 import SectionSkeleton from '@/components/ui/SectionSkeleton.vue'
 import Tabs from '@/components/ui/Tabs.vue'
 import TabsList from '@/components/ui/TabsList.vue'
@@ -163,6 +163,12 @@ watch(storedVisibility, () => {
   visibility.value = Object.fromEntries(profileFields.value.map((key) => [key, fieldPublic(key)]))
 }, { immediate: true })
 const preferredProfileId = ref('')
+// An older setting holds a path name, which counts only where one profile has it.
+const storedDefault = computed(() => {
+  const stored = currentUser.value?.preferredProfileId ?? ''
+  const named = profileNamed(profiles.value, stored)
+  return named ? profileKey(named) : stored
+})
 const defaultError = ref<string | null>(null)
 const profileMessage = ref<string | null>(null)
 const profileError = ref<string | null>(null)
@@ -178,8 +184,8 @@ watch(storedProfile, () => {
   affiliation.value = user?.affiliation ?? ''
   orcid.value = user?.orcid ?? ''
 }, { immediate: true })
-watch(() => [currentUser.value?.id, currentUser.value?.preferredProfileId].join('\n'), () => {
-  preferredProfileId.value = currentUser.value?.preferredProfileId ?? ''
+watch(() => [currentUser.value?.id, storedDefault.value].join('\n'), () => {
+  preferredProfileId.value = storedDefault.value
 }, { immediate: true })
 watch(preferredProfileId, () => {
   defaultError.value = null
@@ -210,8 +216,8 @@ watch(profileDirty, (dirty) => {
   }
 })
 
-const defaultDirty = computed(() => Boolean(currentUser.value) && preferredProfileId.value !== (currentUser.value?.preferredProfileId ?? ''))
-const preferredProfile = computed(() => profiles.value.find((profile) => profile.id === preferredProfileId.value))
+const defaultDirty = computed(() => Boolean(currentUser.value) && preferredProfileId.value !== storedDefault.value)
+const preferredProfile = computed(() => profiles.value.find((profile) => profileKey(profile) === preferredProfileId.value))
 
 // Only a profile a dataset of yours could actually declare can be the default;
 // the editor would silently ignore any other one.
@@ -477,8 +483,8 @@ const { mode: appearance, resolved: resolvedTheme, setTheme } = useTheme()
               <IconTile :icon="CircleSlash2" size="sm" />
               <span class="min-w-0 flex-1 text-sm font-medium text-foreground">No default</span>
             </button>
-            <button v-for="profile in profileChoices.items.value" :key="profile.id" type="button" role="radio" :aria-checked="preferredProfileId === profile.id" class="flex w-full items-center gap-3 rounded-lg border px-4 py-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" :class="preferredProfileId === profile.id ? 'border-chosen-edge bg-chosen' : 'border-border hover:bg-muted/40'" @click="preferredProfileId = profile.id">
-              <input type="radio" :checked="preferredProfileId === profile.id" class="pointer-events-none" tabindex="-1" aria-hidden="true" />
+            <button v-for="profile in profileChoices.items.value" :key="profileKey(profile)" type="button" role="radio" :aria-checked="preferredProfileId === profileKey(profile)" class="flex w-full items-center gap-3 rounded-lg border px-4 py-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" :class="preferredProfileId === profileKey(profile) ? 'border-chosen-edge bg-chosen' : 'border-border hover:bg-muted/40'" @click="preferredProfileId = profileKey(profile)">
+              <input type="radio" :checked="preferredProfileId === profileKey(profile)" class="pointer-events-none" tabindex="-1" aria-hidden="true" />
               <IconTile :icon="ListChecks" size="sm" />
               <span class="min-w-0 flex-1 text-sm font-medium text-foreground" :title="profile.description">{{ profile.name }}</span>
             </button>

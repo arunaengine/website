@@ -28,7 +28,7 @@ import ListPager from '@/components/ui/ListPager.vue'
 import { useGroupRights } from '@/composables/useRepository'
 import { useWorkflowGroups } from '@/composables/useWorkflowCatalog'
 import { ChevronDown, Download, Globe, ListChecks, Pencil, Plus, Trash2 } from '@lucide/vue'
-import { GROUP_PROFILE_HINT, profileScope } from '@/lib/profiles/assignable'
+import { GROUP_PROFILE_HINT, profileKey, profileNamed, profileScope } from '@/lib/profiles/assignable'
 import {
   OBLIGATION_ORDER,
   PROFILE_LEVEL_TEXT,
@@ -86,7 +86,8 @@ const selected = computed(() => {
 })
 const selectedId = computed(() => selected.value?.id || (route.params.profileId as string) || '')
 const isSelected = (profile: MetadataProfile) => selected.value?.id === profile.id && selected.value?.documentId === profile.documentId
-const preferredId = computed(() => currentUser.value?.preferredProfileId ?? '')
+const preferred = computed(() => profileNamed(profiles.value, currentUser.value?.preferredProfileId))
+const isPreferred = (profile: MetadataProfile) => Boolean(preferred.value) && profileKey(profile) === profileKey(preferred.value!)
 
 // A slug that two profiles share is named by document id.
 function routeId(profile: MetadataProfile) {
@@ -131,8 +132,8 @@ async function confirmDelete() {
   }
 }
 
-async function setPreferred(id: string) {
-  await updateUserProfile({ set_attributes: { 'ui.preferred_profile_path': `profiles/${id}` } })
+async function setPreferred(profile: MetadataProfile) {
+  await updateUserProfile({ set_attributes: { 'ui.preferred_profile_path': `profiles/${profileKey(profile)}` } })
 }
 
 // Profile list summaries can omit rule artifacts. Fetch the selected full crate
@@ -383,7 +384,7 @@ function constraintSummary(rule: ProfilePropertyRule): string[] {
               <div class="min-w-0 flex-1">
                 <p class="break-words text-sm font-medium text-foreground">{{ profile.name }}</p>
                 <div class="flex flex-wrap items-center gap-x-3 text-xs text-muted-foreground">
-                  <span v-if="preferredId === profile.id" class="font-medium text-foreground">Your default</span><span>{{ profileScope(profile) }}</span><span v-if="isRead(profile) || propertyCount(profile)">{{ propertyCount(profile) }} properties</span>
+                  <span v-if="isPreferred(profile)" class="font-medium text-foreground">Your default</span><span>{{ profileScope(profile) }}</span><span v-if="isRead(profile) || propertyCount(profile)">{{ propertyCount(profile) }} properties</span>
                 </div>
                 <p v-if="profile.description && visibleProfiles.length > 1" class="mt-1 text-xs text-muted-foreground">{{ profile.description }}</p>
               </div>
@@ -453,10 +454,10 @@ function constraintSummary(rule: ProfilePropertyRule): string[] {
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
-              <Button v-if="currentUser && preferredId !== selected.id" variant="outline" size="sm" :disabled="saving" @click="setPreferred(selected.id)">
+              <Button v-if="currentUser && !isPreferred(selected)" variant="outline" size="sm" :disabled="saving" @click="setPreferred(selected)">
                 Set default
               </Button>
-              <span v-else-if="preferredId === selected.id" class="text-sm text-muted-foreground">Your default</span>
+              <span v-else-if="isPreferred(selected)" class="text-sm text-muted-foreground">Your default</span>
             </div>
           </div>
           <div v-if="rulesKnown || selected.suggestedKeywords.length || selected.usedCount !== undefined" class="mt-5 space-y-4 border-t border-border-subtle pt-4">

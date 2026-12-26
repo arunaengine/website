@@ -1,7 +1,7 @@
 import * as VueRuntime from 'vue'
 import { defineComponent, h, reactive, ref } from 'vue'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { button, click, compileClientComponent, content, moduleDefault, mountApp, nodes } from '@/test/clientRender'
+import { button, click, compileClientComponent, content, flush, moduleDefault, mountApp, nodes } from '@/test/clientRender'
 import * as Assignable from '@/lib/profiles/assignable'
 import * as Labels from '@/lib/profiles/labels'
 import * as ProfileMode from '@/lib/profiles/mode'
@@ -40,6 +40,7 @@ const bootstrapped = ref(true)
 const ruleState = ref('ready')
 const routerPush = vi.fn(async () => undefined)
 const loadRoCrate = vi.fn()
+const updateUserProfile = vi.fn()
 const loadProfileCrate = vi.fn(async (_id: string): Promise<object> => ({}))
 const route = reactive({ name: 'profiles', params: {} as Record<string, string> })
 
@@ -99,7 +100,7 @@ const ProfilesView = compileClientComponent(new URL('./ProfilesView.vue', import
       userInfo,
       loading,
       bootstrapped,
-      updateUserProfile: vi.fn(),
+      updateUserProfile,
       saving,
       loadRoCrate,
       loadProfileCrate,
@@ -173,6 +174,28 @@ describe('ProfilesView', () => {
     mounted.app.unmount()
     profileItems.value = [{ document_id: 'doc-1', group_id: 'group-1', document_path: 'profiles/example' }]
     route.name = 'profiles'
+    route.params = {}
+  })
+
+  it('keeps profiles of two groups with one path name apart as the default', async () => {
+    profiles.value = [
+      { ...profile, id: 'shared', documentId: 'doc-a', name: 'Alpha profile' },
+      { ...profile, id: 'shared', documentId: 'doc-b', name: 'Beta profile' },
+    ]
+    route.params = { profileId: 'doc-b' }
+    // An older setting that both could mean marks neither.
+    currentUser.value = { id: 'user-1', preferredProfileId: 'shared' }
+    const mounted = await mountApp(ProfilesView)
+    expect(content(mounted.root)).not.toContain('Your default')
+    await click(button(mounted.root, 'Set default'))
+    expect(updateUserProfile).toHaveBeenCalledWith({ set_attributes: { 'ui.preferred_profile_path': 'profiles/doc-b' } })
+
+    currentUser.value = { id: 'user-1', preferredProfileId: 'doc-b' }
+    await flush()
+    const marked = nodes(mounted.root).filter((node) => node.tag === 'li' && content(node).includes('Your default'))
+    expect(marked.map((node) => content(node))).toEqual([expect.stringContaining('Beta profile')])
+    mounted.app.unmount()
+    currentUser.value = { id: 'user-1' }
     route.params = {}
   })
 

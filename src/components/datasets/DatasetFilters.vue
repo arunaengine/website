@@ -5,6 +5,7 @@ import { computed } from 'vue'
 import SearchFilterBar, { type Facet, type FilterModel } from '@/components/search/SearchFilterBar.vue'
 import { useAruna } from '@/composables/useAruna'
 import { CRATE_TYPES } from '@/lib/crateType'
+import { profileKey, profileNamed } from '@/lib/profiles/assignable'
 import { truncateMiddle } from '@/lib/utils'
 import { Star } from '@lucide/vue'
 
@@ -25,9 +26,12 @@ const profileFilter = computed(() =>
 const profileFacetOptions = computed(() => {
   const options: Array<{ value: string; label: string }> = []
   const seen = new Set<string>()
+  // A filter from an older link names its profile by path, so its option keeps that value.
+  const named = profileNamed(profiles.value, profileFilter.value)
   for (const profile of profiles.value) {
-    options.push({ value: profile.id, label: profile.name || profile.shortName })
-    seen.add(profile.id)
+    const value = profile === named && profileFilter.value ? profileFilter.value : profileKey(profile)
+    options.push({ value, label: profile.name || profile.shortName })
+    seen.add(value)
   }
   if (profileFilter.value && !seen.has(profileFilter.value)) {
     options.push({ value: profileFilter.value, label: truncateMiddle(profileFilter.value) })

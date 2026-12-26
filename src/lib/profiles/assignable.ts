@@ -9,6 +9,17 @@ import type { MetadataProfile } from '@/data/types'
  */
 export const GROUP_SCOPED_PROFILES: boolean = true
 
+/** The one name of a profile: its document, as a path name is unique only in its group. */
+export function profileKey(profile: Pick<MetadataProfile, 'id' | 'documentId'>): string {
+  return profile.documentId ?? profile.id
+}
+
+/** The profile a stored name means: a document id, or an older path name that only one profile has. */
+export function profileNamed(profiles: readonly MetadataProfile[], name?: string | null): MetadataProfile | undefined {
+  const named = profiles.filter((profile) => profile.id === name)
+  return profiles.find((profile) => name && profile.documentId === name) ?? (named.length === 1 ? named[0] : undefined)
+}
+
 export type ProfileScope = 'Public' | 'Group only' | 'Built-in'
 
 /** True when a dataset in `groupId` may declare this profile. */

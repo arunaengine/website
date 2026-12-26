@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { GROUP_SCOPED_PROFILES, isAssignableProfile, profileScope } from './assignable'
+import { GROUP_SCOPED_PROFILES, isAssignableProfile, profileKey, profileNamed, profileScope } from './assignable'
 import type { MetadataProfile } from '@/data/types'
 
 function profile(overrides: Partial<MetadataProfile> = {}): MetadataProfile {
@@ -37,5 +37,18 @@ describe('profile assignability', () => {
     expect(profileScope(profile({ managed: true }))).toBe('Public')
     expect(profileScope(profile({ builtIn: true }))).toBe('Built-in')
     expect(profileScope(profile())).toBe('Group only')
+  })
+})
+
+describe('the name of a profile', () => {
+  it('is its document, and an older path name counts only where one profile has it', () => {
+    const alpha = profile({ id: 'shared', documentId: 'doc-a' })
+    const beta = profile({ id: 'shared', documentId: 'doc-b' })
+    const builtIn = profile({ id: 'process-run', builtIn: true })
+    expect([alpha, builtIn].map(profileKey)).toEqual(['doc-a', 'process-run'])
+    expect(profileNamed([alpha, beta, builtIn], 'doc-b')).toBe(beta)
+    expect(profileNamed([alpha, beta, builtIn], 'shared')).toBeUndefined()
+    expect(profileNamed([alpha, builtIn], 'shared')).toBe(alpha)
+    expect(profileNamed([alpha, builtIn], '')).toBeUndefined()
   })
 })

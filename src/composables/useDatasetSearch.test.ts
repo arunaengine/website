@@ -51,16 +51,18 @@ describe('the dataset pages of the search page', () => {
     const { ref, nextTick, effectScope } = await import('vue')
     const goToPage = vi.fn()
     const empty = () => ref([])
-    vi.doMock('vue-router', () => ({ useRoute: () => ({ query: { q: 'bakta' } }), useRouter: () => ({ replace: vi.fn(async () => {}) }) }))
+    vi.doMock('vue-router', () => ({ useRoute: () => ({ query: { q: 'bakta', profile: 'doc-b' } }), useRouter: () => ({ replace: vi.fn(async () => {}) }) }))
     vi.doMock('@/composables/useAruna', () => ({
+      profileReferenceIri: (profile?: { documentId: string }) => profile && `https://w3id.org/aruna/profile/${profile.documentId}`,
       useAruna: () => ({
-        metadata: empty(), profiles: empty(), currentUser: ref(null), toggleFavourite: vi.fn(), myGroups: empty(), discoverableGroups: empty(),
+        metadata: empty(), profiles: ref(['doc-a', 'doc-b'].map((documentId) => ({ id: 'shared', documentId, name: documentId }))), currentUser: ref(null), toggleFavourite: vi.fn(), myGroups: empty(), discoverableGroups: empty(),
         searchAllUsers: vi.fn(async () => ({ users: [] })), searchBuckets: vi.fn(async () => ({ hits: [], nodes_queried: 0, nodes_failed: 0, next_cursor: null })),
         getMetadataItem: vi.fn(), toMetadataDoc: vi.fn(), realm: ref({ shortName: 'Realm' }),
       }),
     }))
+    const asked = vi.fn()
     vi.doMock('@/composables/useMetadataSearch', () => ({
-      useMetadataSearch: () => ({
+      useMetadataSearch: (_q: unknown, scope: { conformsTo: { value: string | null } }) => (asked(scope.conformsTo.value), {
         active: ref(true), pending: ref(false), paging: ref(false), restarting: ref(false), error: ref(null), pageError: ref(null), searched: ref(true),
         results: empty(), nodesQueried: ref(1), nodesFailed: ref(0), truncated: ref(false), partial: ref(false), capped: ref(false), page: ref(3),
         pageCount: ref(3), hasNextPage: ref(false), depthCapped: ref(false), cursorEnabled: true, goToPage, retry: vi.fn(),
@@ -76,6 +78,8 @@ describe('the dataset pages of the search page', () => {
     const scope = effectScope()
     const state = scope.run(() => useDatasetSearch(ref(null)))!
 
+    // The filter names one of two profiles that share a path name.
+    expect(asked).toHaveBeenCalledWith('https://w3id.org/aruna/profile/doc-b')
     state.kindFilter.value = 'datasets'
     await nextTick()
     expect(goToPage).toHaveBeenCalledWith(1)

@@ -18,6 +18,7 @@ import { useSearchSettings } from '@/composables/useSearchSettings'
 import { useCatalogBrowse, type CatalogPageParams } from '@/composables/useCatalogBrowse'
 import { signedInEpoch } from '@/composables/aruna/state'
 import { crateTypeOf, isCrateType } from '@/lib/crateType'
+import { profileNamed } from '@/lib/profiles/assignable'
 import { errorMessage, formatNumber, truncateMiddle } from '@/lib/utils'
 import { isHiddenBucket } from '@/lib/workspaces'
 import { pageRange } from '@/lib/objectListing'
@@ -154,12 +155,19 @@ export function useDatasetSearch(searchBox: Ref<{ focus: () => void } | null>) {
   // back button steps through it.
   const browsePage = ref(queryPage(route.query.page))
 
+  const filterProfile = computed(() => profileNamed(profiles.value, profileFilter.value))
+  // Two groups may use one path name for a profile, so the address a dataset declares decides.
+  function conformsToFilter(doc?: MetadataDoc | null): boolean {
+    const profile = filterProfile.value
+    if (!profile) return (doc?.profileIds ?? []).includes(profileFilter.value!)
+    return [profileReferenceIri(profile), profile.profileUri, profile.graphIri].some((iri) => iri && doc?.conformsToIds?.includes(iri))
+  }
+
   // A local profile carries the conformsTo IRI that documents reference; a filter
   // that resolves to one is pushed to the server, otherwise it stays client-side.
   const conformsToIri = computed<string | null>(() => {
     if (!profileFilter.value) return null
-    const profile = profiles.value.find((item) => item.id === profileFilter.value)
-    return profileReferenceIri(profile) ?? null
+    return profileReferenceIri(filterProfile.value) ?? null
   })
   const profilePushedDown = computed(() => conformsToIri.value !== null)
 
@@ -461,7 +469,7 @@ export function useDatasetSearch(searchBox: Ref<{ focus: () => void } | null>) {
   // still narrow what the source returned.
   const hits = computed(() =>
     browseSource.value.filter((doc) => {
-      if (profileFilter.value && !(doc.profileIds ?? []).includes(profileFilter.value)) return false
+      if (profileFilter.value && !conformsToFilter(doc)) return false
       if (groupFilter.value && doc.realmId !== groupFilter.value) return false
       if (!typeMatches(doc, typeFilter.value)) return false
       if (favouritesOnly.value && !favouriteIds.value.includes(doc.ulid)) return false
@@ -513,7 +521,7 @@ export function useDatasetSearch(searchBox: Ref<{ focus: () => void } | null>) {
   const visibleResults = computed(() =>
     searchResults.value.filter((line) => {
       if (favouritesOnly.value && !favouriteIds.value.includes(line.hit.document_id)) return false
-      if (profileFilter.value && !profilePushedDown.value && !(line.doc?.profileIds ?? []).includes(profileFilter.value)) return false
+      if (profileFilter.value && !profilePushedDown.value && !conformsToFilter(line.doc)) return false
       if (line.doc && !typeMatches(line.doc, typeFilter.value)) return false
       return true
     }),
