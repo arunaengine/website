@@ -40,6 +40,8 @@ const preview = ref<InstallSummary | null>(null)
 const previewState = ref<'loading' | 'ready' | 'error'>('loading')
 // The settings of the install that the new version refused as unknown.
 let dropped = new Set<string>()
+// The revision the form was filled from; the node refuses to replace a newer one.
+let revision = 0
 let round = 0
 
 const name = computed(() => props.install.summary.title || props.install.plugin)
@@ -51,6 +53,7 @@ const asksMore = computed(() => changes.value.some((group) => group.key === 'rig
 watch(() => props.open, (open) => {
   if (!open) return
   round++
+  revision = props.install.revision
   fields.value = props.kind === 'settings' ? Object.entries(props.install.settings ?? {}).map(([key, value]) => ({ name: key, text: String(value ?? ''), asText: typeof value === 'string' })) : []
   parts.value = startParts(props.install.summary.permissions, props.group, '')
   problem.value = ''
@@ -62,7 +65,10 @@ watch(() => props.open, (open) => {
 }, { immediate: true })
 
 function values(): Record<string, unknown> {
-  return Object.fromEntries(fields.value.map((field) => [field.name, settingValue(field.text, field.asText)]))
+  const stored = props.install.settings ?? {}
+  // An untouched setting goes back exactly as it is stored.
+  const same = (field: Field) => field.name in stored && field.text === String(stored[field.name] ?? '') && field.asText === (typeof stored[field.name] === 'string')
+  return Object.fromEntries(fields.value.map((field) => [field.name, same(field) ? stored[field.name] : settingValue(field.text, field.asText)]))
 }
 
 /** What the new version may do in this group, asked of the node without writing anything. */
@@ -119,15 +125,15 @@ async function save() {
   try {
     const client = await pluginClient()
     if (props.kind === 'rights') {
-      await putGrants(props.install.id, partsGrants(parts.value, props.group), client, props.install.revision)
+      await putGrants(props.install.id, partsGrants(parts.value, props.group), client, revision)
       if (epoch === sessionEpoch.value) emit('done', 'success', `Saved the rights of ${name.value}.`)
     } else if (props.kind === 'settings') {
-      await putVersion(props.install.id, props.install.digest, values(), client)
+      await putVersion(props.install.id, props.install.digest, values(), client, revision)
       if (epoch === sessionEpoch.value) emit('done', 'success', `Saved the settings of ${name.value}.`)
     } else {
       const kept = Object.entries(props.install.settings ?? {}).filter(([key]) => !dropped.has(key))
       const extra = fields.value.length || dropped.size ? { ...Object.fromEntries(kept), ...values() } : null
-      const done = await putVersion(props.install.id, props.newest!.digest, extra, client)
+      const done = await putVersion(props.install.id, props.newest!.digest, extra, client, revision)
       if (epoch !== sessionEpoch.value) return
       const count = done.missing.length
       if (count) emit('done', 'warning', `Updated ${name.value} to ${done.install.version}. It waits for the approval of ${count} new ${count === 1 ? 'right' : 'rights'}.`, true)

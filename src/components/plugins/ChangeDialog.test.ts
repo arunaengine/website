@@ -60,6 +60,20 @@ it('narrows one right and does not grant another that nobody granted', async () 
   app.unmount()
 })
 
+it('saves settings only over the revision it was opened with and keeps untouched text', async () => {
+  const install = { id: 'I1', plugin: 'qc', digest: 'sha256:v1', status: 'active', revision: 4, settings: { sep: ' | ', limit: 3 }, summary: { title: 'QC', permissions: [] } } as unknown as InstallView
+  const shown = VueRuntime.shallowRef(install)
+  putVersion.mockClear()
+  const { root, app } = await mountApp(defineComponent(() => () => h(ChangeDialog, { open: true, kind: 'settings', install: shown.value, group: GROUP, groupName: 'Reef' })))
+  shown.value = { ...install, revision: 5 }
+  await flush()
+  await click(button(root, 'Save'))
+  await flush()
+
+  expect(putVersion.mock.calls).toEqual([['I1', 'sha256:v1', { sep: ' | ', limit: 3 }, CLIENT, 4]])
+  app.unmount()
+})
+
 it('drops removed settings when updating to a newer version', async () => {
   const summary = { id: 'I1', plugin: 'qc', title: 'QC', version: '1.0.0', digest: 'sha256:v1', group: GROUP, permissions: [], connections: [], triggers: [], secrets: [], warnings: [], tasks: [] }
   // The node names one unknown setting at a time.
@@ -73,6 +87,6 @@ it('drops removed settings when updating to a newer version', async () => {
   await click(button(root, 'Update'))
   await flush()
 
-  expect(putVersion).toHaveBeenCalledWith('I1', 'sha256:v2', { keep: 'yes' }, CLIENT)
+  expect(putVersion).toHaveBeenCalledWith('I1', 'sha256:v2', { keep: 'yes' }, CLIENT, 4)
   app.unmount()
 })
