@@ -299,6 +299,7 @@ async function submitToken() {
             type="button"
             class="flex items-start gap-2 rounded-lg border p-3 text-left transition-colors hover:border-primary/40"
             :class="kind === option.value ? 'border-chosen-edge bg-chosen' : 'border-border bg-background'"
+            :disabled="waiting"
             @click="((kind = option.value), (submitError = null))"
           >
             <component :is="option.icon" class="mt-0.5 h-4 w-4 shrink-0 text-primary" />

@@ -240,6 +240,8 @@ describe('CreateCredentialDialog', () => {
 
     expect(createS3Credentials).toHaveBeenCalledTimes(1)
     expect(button(root, 'Cancel').props.disabled).toBe(true)
+    // A token made meanwhile would never be shown, as the key comes first.
+    expect(element(root, (node) => node.tag === 'button' && content(node).includes('Bearer token')).props.disabled).toBe(true)
     answer({ access_key_id: 'AK9', access_secret: 'SECRET9' })
     for (let round = 0; round < 3; round++) await flush()
     expect(content(root)).toContain('SECRET9')
