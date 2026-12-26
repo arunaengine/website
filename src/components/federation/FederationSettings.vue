@@ -64,6 +64,7 @@ async function load(context = refreshContext()) {
 }
 
 async function reload() {
+  loading.value = true
   conflict.value = false
   failure.value = null
   saved.value = false
