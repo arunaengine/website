@@ -189,3 +189,32 @@ describe('unknown notification kinds', () => {
     expect(display.link).toBeNull()
   })
 })
+
+describe('notices of a deletion that met a change', () => {
+  const notice = (kind: string, rest: Partial<ApiNotification> = {}): ApiNotification => ({
+    id: 'notification-5', category: 'dataset', kind, class: 'direct', created_at_ms: 1, read: false,
+    group_id: 'group-1', document_id: 'd1', path: 'soil/survey', ...rest,
+  })
+  const shown = (kind: string, rest?: Partial<ApiNotification>) => describeNotification(notice(kind, rest), { groupName: () => undefined })
+
+  it('names a dataset that stayed, opens it and says what to do', () => {
+    expect(shown('dataset_kept')).toMatchObject({
+      title: 'A dataset was not deleted',
+      detail: 'soil/survey was changed at about the same time. Look at the change, and delete it again if it should go.',
+      link: { name: 'dataset', params: { id: 'd1' } },
+    })
+    expect(shown('dataset_kept', { path: undefined, document_id: undefined })).toMatchObject({ link: null })
+  })
+
+  it('names a dataset that is gone with a change and opens nothing', () => {
+    expect(shown('change_dropped')).toMatchObject({
+      title: 'Your change was not kept',
+      detail: 'The dataset soil/survey was deleted. Create it again if you still need it.',
+      link: null,
+    })
+  })
+
+  it('shows a kind it does not know as a plain line', () => {
+    expect(shown('something_new')).toMatchObject({ title: 'something new', detail: 'soil/survey', link: null })
+  })
+})

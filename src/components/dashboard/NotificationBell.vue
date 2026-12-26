@@ -174,7 +174,7 @@ function markOnly(event: Event, n: ApiNotification) {
                 </span>
                 <span class="shrink-0 text-xs text-muted-foreground">{{ timeOf(n) }}</span>
               </div>
-              <div v-if="display.detail" class="truncate text-xs text-muted-foreground">{{ display.detail }}</div>
+              <div v-if="display.detail" class="line-clamp-3 text-xs text-muted-foreground [overflow-wrap:anywhere]">{{ display.detail }}</div>
             </div>
             <span v-if="!n.read" class="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-primary" aria-hidden="true" />
             <!--

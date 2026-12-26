@@ -107,6 +107,20 @@ export const NOTIFICATION_KINDS: Record<string, NotificationKindDescriptor> = {
     detail: (n) => n.path,
     link: (n) => (n.document_id ? { name: 'dataset', params: { id: n.document_id } } : null),
   },
+  // The reader deleted this dataset while somebody changed it on another node, so it stayed.
+  dataset_kept: {
+    icon: FileJson2,
+    title: () => 'A dataset was not deleted',
+    detail: (n) => `${n.path ?? 'It'} was changed at about the same time. Look at the change, and delete it again if it should go.`,
+    link: (n) => (n.document_id ? { name: 'dataset', params: { id: n.document_id } } : null),
+  },
+  // The dataset is gone for the reader, so the row names it without a link.
+  change_dropped: {
+    icon: Trash2,
+    title: () => 'Your change was not kept',
+    detail: (n) => `The dataset${n.path ? ` ${n.path}` : ''} was deleted. Create it again if you still need it.`,
+    link: () => null,
+  },
   data_uploaded: {
     icon: Upload,
     title: () => 'Data uploaded',
