@@ -15,6 +15,7 @@ const resolveUsers = vi.fn(async () => [])
 const resolved = vi.fn(async (id: string) => users.get(id) ?? null)
 // What the node's directory answers for the id of the page.
 const entries = new Map<string, ResolveUserResult>()
+const currentUser = ref<{ id: string } | null>({ id: 'me@R' })
 const readDirectory = vi.fn(async (ids: string[]) => ids.flatMap((id) => entries.get(id) ?? []))
 
 const UserProfileView = compileClientComponent(new URL('./UserProfileView.vue', import.meta.url), {
@@ -33,7 +34,7 @@ const UserProfileView = compileClientComponent(new URL('./UserProfileView.vue', 
   '@/components/ui/SectionHeading.vue': moduleDefault(Empty),
   '@/composables/usePageContext': { providePageContext: () => undefined },
   '@/composables/useAruna': {
-    useAruna: () => ({ currentUser: ref({ id: 'me@R' }), sessionEpoch: ref(1), apiGroups: ref([]), canInspectUsers: ref(false), resolveUsers: readDirectory }),
+    useAruna: () => ({ currentUser, sessionEpoch: ref(1), apiGroups: ref([]), canInspectUsers: ref(false), resolveUsers: readDirectory }),
     colorFor: () => '',
   },
   '@/composables/useUserDirectory': {
@@ -88,6 +89,18 @@ describe('user profile', () => {
     expect(content(root)).toContain('Ada')
     expect(content(root)).not.toContain('private@example.test')
     expect(resolved).not.toHaveBeenCalled()
+    app.unmount()
+  })
+
+  it('takes the private fields back once a reload knows the account', async () => {
+    users.set('me@R', { user_id: 'me@R', name: 'Ada', subject_ids: ['s1'], attributes: { email: 'private@example.test' } })
+    entries.set('me@R', { user_id: 'me@R', name: 'Ada', attributes: { affiliation: 'Reef lab' } })
+    currentUser.value = null
+    const { root, app } = await open('me@R')
+    await flush()
+    currentUser.value = { id: 'me@R' }
+    await vi.waitFor(() => expect(content(root)).toContain('Reef lab'))
+    expect(content(root)).not.toContain('private@example.test')
     app.unmount()
   })
 

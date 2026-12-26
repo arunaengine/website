@@ -50,7 +50,8 @@ async function load(id: string, force = false) {
   }
 }
 
-watch([userId, sessionEpoch], ([id]) => { if (id) void load(id) }, { immediate: true })
+// A reload shows the page before the account is known, so it is read again once it is.
+watch([userId, sessionEpoch, () => currentUser.value?.id === userId.value], ([id]) => { if (id) void load(id) }, { immediate: true })
 
 const attributes = computed(() => user.value?.attributes ?? {})
 const isSelf = computed(() => currentUser.value?.id === userId.value)
