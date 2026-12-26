@@ -113,16 +113,26 @@ const sourceEncrypted = useEncryptedSource(
   computed(() => (pullMode.value ? sourceApiBase.value : apiBaseUrl.value)),
   computed(() => props.open),
 )
+const sameNode = computed(() => Boolean(targetNodeId.value) && targetNodeId.value === (props.sourceNodeId ?? realmNodes.localNodeId.value))
 // A reference copies no data, but on one node Aruna asks for the same consent when the target does not encrypt.
-const localReference = computed(() => mode.value === 'reference' && targetNodeId.value === (props.sourceNodeId ?? realmNodes.localNodeId.value))
+const localReference = computed(() => mode.value === 'reference' && sameNode.value)
 const targetEncrypts = useEncryptedSource(
   computed(() => targetBucket.value.trim()),
   computed(() => (pullMode.value ? sourceApiBase.value : apiBaseUrl.value)),
-  computed(() => props.open && localReference.value && sourceEncrypted.value === true),
+  computed(() => props.open && sameNode.value && ((localReference.value && sourceEncrypted.value === true) || (syncBack.value && sourceEncrypted.value === false))),
   encryptsWrites,
 )
 const offerPlaintext = computed(() =>
   sourceEncrypted.value === true && (mode.value !== 'reference' || (localReference.value && targetEncrypts.value !== true)))
+const offerBackPlaintext = computed(() =>
+  syncBack.value && sameNode.value && sourceEncrypted.value === false && targetEncrypts.value === true)
+watch([offerPlaintext, offerBackPlaintext], ([forward, back], [wasForward, wasBack]) => {
+  if ((forward !== wasForward && !forward) || (back !== wasBack && !back)) plaintext.value = false
+})
+const consentMissing = computed(() =>
+  (offerBackPlaintext.value || (sameNode.value && sourceEncrypted.value === true && targetEncrypts.value === false))
+  && !plaintext.value,
+)
 
 // Only places of the realm (and this computer in the desktop app) hold a synced copy.
 const nodeOptions = computed(() =>
@@ -198,6 +208,7 @@ const canSubmit = computed(
     Boolean(targetBucket.value.trim()) &&
     !bucketInvalid.value &&
     !sameEndpoint.value &&
+    !consentMissing.value &&
     !(pullMode.value && !sourceApiBase.value),
 )
 
@@ -227,7 +238,13 @@ async function submit() {
   const key = JSON.stringify([forward, forwardOptions])
   // Fixed before the first request, as the form can change while that runs.
   const targetName = targetNodeLabel.value
-  const back = syncBack.value ? { request: reverseRequest(request), options: reverseBaseUrl.value ? { baseUrl: reverseBaseUrl.value } : {} } : null
+  const backUnencrypted = offerBackPlaintext.value && plaintext.value
+  const back = syncBack.value
+    ? {
+        request: backUnencrypted ? { ...reverseRequest(request), plaintext: true } : reverseRequest(request),
+        options: reverseBaseUrl.value ? { baseUrl: reverseBaseUrl.value } : {},
+      }
+    : null
   try {
     if (created.value?.key !== key) created.value = { key }
     // The list shows the forward sync at once, also when the sync back fails below.
@@ -436,13 +453,19 @@ function describeError(err: unknown): string {
           />
         </label>
 
-        <template v-if="offerPlaintext">
+        <template v-if="offerPlaintext || offerBackPlaintext">
           <label class="flex items-center justify-between gap-3 text-xs">
             <span>
               <span class="font-medium text-foreground">Store the copy unencrypted</span>
               <span class="block text-xs text-muted-foreground">
-                The source bucket is encrypted. This is needed when the target bucket is not encrypted, and only key
-                holders of the source bucket may choose it.
+                <template v-if="offerBackPlaintext">
+                  The target bucket is encrypted. This is needed for the sync back when the source bucket is not
+                  encrypted, and only key holders of the target bucket may choose it.
+                </template>
+                <template v-else>
+                  The source bucket is encrypted. This is needed when the target bucket is not encrypted, and only key
+                  holders of the source bucket may choose it.
+                </template>
               </span>
             </span>
             <Switch
@@ -452,7 +475,9 @@ function describeError(err: unknown): string {
             />
           </label>
           <Notice v-if="plaintext" tone="warning">
-            The copy is stored unencrypted at the target. Anyone who may read the target bucket can read it without a key.
+            {{ offerBackPlaintext
+              ? 'The copy is stored unencrypted at the source. Anyone who may read the source bucket can read it without a key.'
+              : 'The copy is stored unencrypted at the target. Anyone who may read the target bucket can read it without a key.' }}
           </Notice>
         </template>
 

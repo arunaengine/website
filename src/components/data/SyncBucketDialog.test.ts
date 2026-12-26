@@ -342,6 +342,7 @@ describe('sync bucket dialog', () => {
   })
 
   it('asks for an unencrypted copy with a warning, but not for the sync back', async () => {
+    targetEncrypts.value = null
     const root = await render(true)
 
     await click(button(root, 'Node B'))
@@ -352,6 +353,29 @@ describe('sync bucket dialog', () => {
 
     expect(createSyncRelationship.mock.calls[0][0]).toMatchObject({ plaintext: true })
     expect(createSyncRelationship.mock.calls[1][0]).not.toHaveProperty('plaintext')
+  })
+
+  it('asks for consent for the way back before creating a two-way reference between a plain and an encrypted bucket of one node', async () => {
+    targetEncrypts.value = true
+    const root = await render(false)
+
+    await click(button(root, 'Node A'))
+    await typeValue(element(root, (node) => node.props.id === 'sync-target-prefix'), 'copy')
+    await click(button(root, 'Reference'))
+    await click(button(root, 'Sync in both directions'))
+
+    expect(content(root)).toContain('Store the copy unencrypted')
+    expect(button(root, 'Create sync').props.disabled).toBe(true)
+
+    await click(button(root, 'Store the copy unencrypted'))
+    expect(content(root)).toContain('The copy is stored unencrypted at the source.')
+    expect(button(root, 'Create sync').props.disabled).toBe(false)
+
+    await click(button(root, 'Create sync'))
+    expect(createSyncRelationship).toHaveBeenCalledTimes(2)
+    expect(createSyncRelationship.mock.calls[0][0]).not.toHaveProperty('plaintext')
+    expect(createSyncRelationship.mock.calls[1][0]).toMatchObject({ plaintext: true })
+    targetEncrypts.value = null
   })
 
   it('sends no plaintext flag unless it is chosen', async () => {
