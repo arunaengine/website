@@ -105,6 +105,25 @@ describe('public access paths', () => {
     ])
   })
 
+  it('names the part of a bucket that a rule with wildcards above it opens', () => {
+    const above = '/realm-1/g/g-1/data'
+    const rules = [`${above}/*/reef/raw/**`, `${above}/node-1/r*/a.txt`, `${above}/*/**`, '/realm-1/**/open/**', `${above}/*/other/**`, `${above}/node-2/reef/**`, '/realm-1/g/g-1/meta/**']
+    const entries = outerRules([role(Object.fromEntries(rules.map((rule) => [rule, 'read'])))], root, 'reef')
+
+    expect(entries.map((entry) => [entry.rule, entry.target.kind, entry.target.key])).toEqual([
+      [rules[0], 'folder', 'raw/'],
+      [rules[1], 'file', 'a.txt'],
+      [rules[2], 'bucket', ''],
+      [rules[3], 'folder', '**/open/'],
+    ])
+  })
+
+  it('keeps a file apart from the folder of the same name', () => {
+    const permissions = withGrants(undefined, [`${root}/reef/raw`, `${root}/reef/raw/**`])
+    expect(Object.keys(withoutGrants(permissions, [`${root}/reef/raw/**`]))).toEqual([`${root}/reef/raw`])
+    expect(coveringRules([role({ [`${root}/reef/raw/**`]: 'read' })], `${root}/reef/raw`)).toEqual([])
+  })
+
   it('removes a listed rule alone and keeps one inside its folder', () => {
     const permissions = withGrants(undefined, [`${root}/reef/raw/**`, `${root}/reef/raw/open.txt`])
     expect(Object.keys(withoutGrants(permissions, [`${root}/reef/raw/**`], true))).toEqual([`${root}/reef/raw/open.txt`])

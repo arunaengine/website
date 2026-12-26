@@ -28,8 +28,7 @@ export function ruleCovers(rule: string, path: string): boolean {
   if (rule === path) return true
   if (!rule.endsWith('/**')) return false
   const base = rule.slice(0, -3)
-  const subject = path.endsWith('/**') ? path.slice(0, -3) : path
-  return subject === base || subject.startsWith(`${base}/`)
+  return path.startsWith(`${base}/`)
 }
 
 /** Whether a rule with wildcards of its own reaches the path, matched as the node does. */
@@ -106,26 +105,36 @@ export function rulesInBucket(role: ApiRole | null, root: string, bucket: string
   return readRules(role)
     .filter((rule) => rule.startsWith(prefix))
     .sort()
-    .map((rule) => {
-      const rest = rule.slice(prefix.length)
-      if (rest === '**') return { rule, target: { kind: 'bucket', bucket, key: '' } }
-      const name = literalPath(rest)
-      if (name.endsWith('/**')) {
-        return { rule, target: { kind: 'folder', bucket, key: `${name.slice(0, -3)}/` } }
-      }
-      return { rule, target: { kind: 'file', bucket, key: name } }
-    })
+    .map((rule) => ({ rule, target: innerTarget(bucket, rule.slice(prefix.length)) }))
 }
 
-/** The rules that open the bucket or a part of it from another public role, or from above the bucket. */
+function innerTarget(bucket: string, rest: string): PublicTarget {
+  if (rest === '**') return { kind: 'bucket', bucket, key: '' }
+  const name = literalPath(rest)
+  return name.endsWith('/**') ? { kind: 'folder', bucket, key: `${name.slice(0, -3)}/` } : { kind: 'file', bucket, key: name }
+}
+
+/** The part of a rule from above the bucket that names something inside it, or null when it passes the bucket by. */
+function innerPart(rule: string, bucketPath: string): string | null {
+  const parts = rule.split('/')
+  const names = bucketPath.split('/')
+  for (const [at, name] of names.entries()) {
+    if (parts[at] === '**') return parts.slice(at).join('/')
+    if (parts[at] === undefined || !permissionRegex(parts[at])?.test(name)) return null
+  }
+  return parts.slice(names.length).join('/') || null
+}
+
+/** The rules that open the bucket or a part of it from another public role, or by a path that starts above the bucket. */
 export function outerRules(roles: readonly ApiRole[], root: string, bucket: string): Array<PublicRule & { role: string }> {
   const managed = managedRole(roles)
-  const whole = targetPath(root, { kind: 'bucket', bucket, key: '' })
+  const path = `${root}/${bucket}`
   return roles.filter((role) => role.public).flatMap((role) => [
     ...(role === managed ? [] : rulesInBucket(role, root, bucket)),
-    ...coveringRules([role], whole)
-      .filter((rule) => !rule.startsWith(`${root}/${bucket}/`))
-      .map((rule): PublicRule => ({ rule, target: { kind: 'bucket', bucket, key: '' } })),
+    ...readRules(role).filter((rule) => !rule.startsWith(`${path}/`)).flatMap((rule): PublicRule[] => {
+      const rest = coveringRules([role], `${path}/**`).includes(rule) ? '**' : innerPart(rule, path)
+      return rest ? [{ rule, target: innerTarget(bucket, rest) }] : []
+    }),
   ].map((entry) => ({ ...entry, role: role.name })))
 }
 

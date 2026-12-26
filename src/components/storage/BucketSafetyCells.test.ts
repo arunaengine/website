@@ -7,6 +7,7 @@ import { compileClientComponent, content, mountApp, moduleDefault } from '@/test
 
 const ROOT = '/r/g/g-1/data/n1'
 const role = ref<unknown>(null)
+const roles = ref<unknown[]>([])
 const detail = ref<unknown>({})
 const roleError = ref<string | null>(null)
 const state = ref('ready')
@@ -19,7 +20,7 @@ const cells = compileClientComponent(new URL('./BucketSafetyCells.vue', import.m
   '@/components/ui/Skeleton.vue': moduleDefault({ render: () => 'loading' }),
   '@/composables/useBucketEncryption': { useBucketEncryption: () => ({ state, status, compression: ref(null) }) },
   '@/composables/usePublicAccess': {
-    usePublicAccess: () => ({ role, detail, error: roleError, root: () => ROOT, isPublic: () => Boolean((role.value as { permissions?: object } | null)?.permissions && `${ROOT}/raw/**` in (role.value as { permissions: object }).permissions) }),
+    usePublicAccess: () => ({ role, roles, detail, error: roleError, root: () => ROOT, isPublic: () => Boolean((role.value as { permissions?: object } | null)?.permissions && `${ROOT}/raw/**` in (role.value as { permissions: object }).permissions) }),
   },
   '@/lib/bucketEncryption': Encryption,
   '@/lib/publicAccess': PublicAccess,
@@ -52,6 +53,9 @@ describe('bucket access and encryption tiles', () => {
     expect(await text()).toContain('Access Group only')
     role.value = { permissions: { [`${ROOT}/raw/open/**`]: 'read' } }
     expect(await text()).toContain('Access Group only 1 public rule')
+    roles.value = [{ name: 'readers', public: true, permissions: { '/r/g/g-1/data/*/raw/shared/**': 'read' } }]
+    expect(await text()).toContain('Access Group only 2 public rules')
+    roles.value = []
     role.value = { permissions: { [`${ROOT}/raw/**`]: 'read' } }
     expect(await text()).toContain('Access Public Everyone can read')
     roleError.value = 'refused'

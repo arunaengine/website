@@ -8,7 +8,7 @@ import Skeleton from '@/components/ui/Skeleton.vue'
 import { useBucketEncryption } from '@/composables/useBucketEncryption'
 import { usePublicAccess } from '@/composables/usePublicAccess'
 import { compressionSummary, lockView } from '@/lib/bucketEncryption'
-import { rulesInBucket } from '@/lib/publicAccess'
+import { outerRules, rulesInBucket } from '@/lib/publicAccess'
 import { Lock, LockOpen, Users } from '@lucide/vue'
 
 const props = defineProps<{ bucket: string; nodeId: string | null; groupId: string | null }>()
@@ -21,7 +21,8 @@ const accessView = computed(() => {
   if (access.error.value) return { value: 'Unknown', note: 'Roles could not be read' }
   if (!access.detail.value) return null
   if (access.isPublic(props.nodeId, { kind: 'bucket', bucket: props.bucket, key: '' })) return { value: 'Public', note: 'Everyone can read' }
-  const rules = rulesInBucket(access.role.value, access.root(props.nodeId), props.bucket).length
+  const root = access.root(props.nodeId)
+  const rules = rulesInBucket(access.role.value, root, props.bucket).length + outerRules(access.roles.value, root, props.bucket).length
   return { value: 'Group only', note: rules ? `${rules} public ${rules === 1 ? 'rule' : 'rules'}` : 'No public rules' }
 })
 
