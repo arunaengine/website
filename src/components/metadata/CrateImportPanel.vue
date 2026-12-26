@@ -88,6 +88,8 @@ watch(terminal, (settled) => {
   if (settled && createdDocumentId.value) bumpDashboard()
 })
 
+// A path the user typed stays; an automatic one follows the chosen file.
+let autoPath = ''
 function pickFile(next: File | null) {
   if (busy.value) return
   submitError.value = null
@@ -100,7 +102,9 @@ function pickFile(next: File | null) {
   // A different archive is a different attempt: drop the claimed upload and key.
   uploadId.value = null
   attemptKey.value = ''
-  if (!documentPath.value) documentPath.value = `datasets/${next.name.replace(/\.(zip|eln)$/i, '')}`
+  if (documentPath.value && documentPath.value !== autoPath) return
+  autoPath = `datasets/${next.name.replace(/\.(zip|eln)$/i, '')}`
+  documentPath.value = autoPath
 }
 
 // An upload sits on the node it went to; another target node needs the archive again.
@@ -191,6 +195,9 @@ function reset() {
   uploadId.value = null
   attemptKey.value = ''
   file.value = null
+  documentPath.value = ''
+  autoPath = ''
+  isPublic.value = false
 }
 </script>
 

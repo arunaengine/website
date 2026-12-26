@@ -301,6 +301,7 @@ function reset() {
   recordInput.value = ''
   documentPath.value = ''
   autoPath = ''
+  isPublic.value = false
   importedDois.value = null
 }
 

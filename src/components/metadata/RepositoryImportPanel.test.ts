@@ -1,7 +1,7 @@
 import * as VueRuntime from 'vue'
 import { defineComponent, h, ref } from 'vue'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { button, click, compileClientComponent, content, flush, input, moduleDefault, mountApp, typeValue } from '@/test/clientRender'
+import { button, click, compileClientComponent, content, element, flush, input, moduleDefault, mountApp, typeValue } from '@/test/clientRender'
 import * as Api from '@/lib/api'
 import * as Repository from '@/lib/repository'
 import * as Utils from '@/lib/utils'
@@ -31,6 +31,11 @@ const InputStub = defineComponent({
       value: props.modelValue,
       onInput: (event: { target: { value: string } }) => emit('update:modelValue', event.target.value),
     }),
+})
+const SwitchStub = defineComponent({
+  props: { checked: Boolean },
+  emits: ['update:checked'],
+  setup: (props, { attrs, emit }) => () => h('button', { ...attrs, 'aria-checked': props.checked, onClick: () => emit('update:checked', !props.checked) }),
 })
 const SearchStub = defineComponent({
   emits: ['pick'],
@@ -67,7 +72,7 @@ const ImportPanel = compileClientComponent(new URL('./RepositoryImportPanel.vue'
   '@/components/ui/OptionToggle.vue': moduleDefault(Empty),
   '@/components/ui/Select.vue': moduleDefault(Empty),
   '@/components/ui/Spinner.vue': moduleDefault(Empty),
-  '@/components/ui/Switch.vue': moduleDefault(Empty),
+  '@/components/ui/Switch.vue': moduleDefault(SwitchStub),
   '@/components/metadata/RepositorySearchPanel.vue': moduleDefault(SearchStub),
   '@/components/metadata/TransferJobStatus.vue': moduleDefault(Empty),
   '@/components/metadata/TransferReport.vue': moduleDefault(Empty),
@@ -323,6 +328,22 @@ describe('RepositoryImportPanel', () => {
 
     expect(listPersistentIds).toHaveBeenCalledWith('new', expect.anything())
     expect(content(mounted.root)).toContain('10.5281/zenodo.41')
+    mounted.app.unmount()
+  })
+
+  it('starts another import private and with a path of its own', async () => {
+    const mounted = await mount()
+    const publicSwitch = () => element(mounted.root, (node) => node.props['aria-label'] === 'Make dataset public')
+    await typeValue(recordField(mounted.root), '42')
+    await click(publicSwitch())
+    await click(button(mounted.root, 'Import record'))
+    expect(submitRepositoryImport.mock.calls[0][0]).toMatchObject({ metadata: { public: true } })
+    job.value = { state: 'succeeded' }
+    await flush()
+
+    await click(button(mounted.root, 'Import another'))
+    expect(publicSwitch().props['aria-checked']).toBe(false)
+    expect(input(mounted.root, 'placeholder', 'datasets/my-dataset').props.value).toBe('')
     mounted.app.unmount()
   })
 
