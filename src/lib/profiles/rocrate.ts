@@ -545,7 +545,8 @@ export function extractShapesTexts(rocrate: unknown, modeRules = false): { shape
   const named = entries
     .filter((entry) => typeContains(entry, DX_RESOURCE_DESCRIPTOR) && idValues(entry[DX_HAS_ROLE] ?? entry.hasRole).some(isShapesRole))
     .flatMap((entry) => idValues(entry[DX_HAS_ARTIFACT] ?? entry.hasArtifact))
-    .flatMap((id) => entityById(entries, id) ?? [])
+    .map((id) => entityById(entries, id))
+    .filter((entry) => entry !== undefined)
   const turtle = [...named.filter((entry) => !entry.encodingFormat || isTurtle(entry)), ...entries.filter(isTurtle)]
 
   let generated: string | undefined
