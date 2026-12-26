@@ -29,15 +29,15 @@ const component = compileClientComponent(new URL('./TransferDialog.vue', import.
   '@/components/ui/DialogTitle.vue': moduleDefault(Slotted('h2')),
   '@/components/ui/NodeLabel.vue': moduleDefault(defineComponent({ props: { nodeId: String }, setup: (props) => () => h('span', props.nodeId) })),
   '@/components/ui/Notice.vue': moduleDefault(Slotted('aside')),
-  '@/components/ui/OptionToggle.vue': moduleDefault(defineComponent(() => () => h('i'))),
+  '@/components/ui/OptionToggle.vue': moduleDefault(defineComponent({ props: { options: Array }, emits: ['update:modelValue'], setup: (props, { emit }) => () => (props.options as Array<{ value: string; label: string }>).map((option) => h('button', { 'data-role': option.value, onClick: () => emit('update:modelValue', option.value) }, option.label)) })),
   '@/components/ui/Select.vue': moduleDefault(SelectStub),
   '@/composables/useRealmNodes': { useRealmNodes: () => ({ displayName: (id: string) => id }) },
   '@/composables/useSetChanges': { useSetChanges: () => ({ busy: ref(false), failure, transfer }) },
   '@/lib/distribution': Distribution,
 })
 
-const member = (memberId: string, nodeId: string, state: 'ready' | 'catching up' = 'ready') =>
-  ({ memberId, nodeId, state, strategy: 'copy' as const, coverage: 'all' as const })
+const member = (memberId: string, nodeId: string, state: 'ready' | 'catching up' = 'ready', coverage: 'all' | 'assigned' = 'all') =>
+  ({ memberId, nodeId, state, strategy: 'copy' as const, coverage })
 
 function bucket(extra: Partial<Distribution.DistributedBucket['ranges'][number]> = {}): Distribution.DistributedBucket {
   return {
@@ -82,6 +82,21 @@ describe('transfer dialog', () => {
 
     expect(transfer).toHaveBeenCalledWith({ range_id: 'r1', to: 'm2', role: 'replica' })
     expect(updates).toEqual(['changed'])
+  })
+
+  it('offers to leave the range only where the old coordinator can give its copy up', async () => {
+    const all = await render()
+    expect(content(all.root)).not.toContain('Leave the range')
+    expect(content(all.root)).toContain('n1 knows every record of the bucket, so it keeps a copy of the range.')
+
+    const data = bucket()
+    const assigned = await render({ ...data, members: [member('m1', 'n1', 'ready', 'assigned'), ...data.members.slice(1)] })
+    await (element(assigned.root, (node) => node.props['data-role'] === 'leave').props.onClick as () => void)()
+    await (element(assigned.root, (node) => node.props['data-option'] === 'm2').props.onClick as () => void)()
+    await flush()
+    await (button(assigned.root, 'Start the move').props.onClick as () => Promise<void>)()
+    expect(transfer).toHaveBeenCalledWith({ range_id: 'r1', to: 'm2', role: 'leave' })
+    expect(content(assigned.root)).not.toContain('keeps a copy of the range')
   })
 
   it('blocks the move while the coordinator is unreachable', async () => {

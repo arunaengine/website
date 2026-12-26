@@ -53,17 +53,21 @@ const choice = computed(() => transferChoice(props.bucket, range.value))
 const targets = computed(() =>
   choice.value.offered.map((member) => ({ value: member.memberId ?? member.nodeId, label: displayName(member.nodeId) })),
 )
+// Aruna keeps a copy on a node that knows every record of the bucket, whatever role it is given.
+const keepsCopy = computed(() => props.bucket.members.some((member) =>
+  member.coverage === 'all' && (range.value?.coordinatorId ? member.memberId === range.value.coordinatorId : member.nodeId === range.value?.coordinator)))
+const laterRole = computed(() => (keepsCopy.value ? 'replica' : role.value))
 const moving = computed(() => openTransfers(props.bucket).some((transfer) => transfer.rangeId === range.value.id))
 
 async function move() {
   const member = choice.value.offered.find((item) => (item.memberId ?? item.nodeId) === target.value)
   if (!member) return
   if (!props.bucket.live || !member.memberId) {
-    emit('done', `${member.nodeId} would become the coordinator of ${range.value.id}. ${range.value.coordinator} would ${role.value === 'leave' ? 'leave the range' : 'keep a copy'}.`)
+    emit('done', `${member.nodeId} would become the coordinator of ${range.value.id}. ${range.value.coordinator} would ${laterRole.value === 'leave' ? 'leave the range' : 'keep a copy'}.`)
     emit('update:open', false)
     return
   }
-  if (!(await changes.transfer({ range_id: range.value.id, to: member.memberId, role: role.value }))) return
+  if (!(await changes.transfer({ range_id: range.value.id, to: member.memberId, role: laterRole.value }))) return
   emit('changed')
   emit('update:open', false)
 }
@@ -89,7 +93,8 @@ async function move() {
           </li>
         </ul>
       </div>
-      <OptionToggle v-model="role" :options="ROLES" aria-label="Role of the old coordinator" />
+      <p v-if="keepsCopy" class="text-xs text-muted-foreground"><NodeLabel :node-id="range.coordinator" class="font-medium text-foreground" /> knows every record of the bucket, so it keeps a copy of the range.</p>
+      <OptionToggle v-else v-model="role" :options="ROLES" aria-label="Role of the old coordinator" />
       <Notice v-if="range?.degradedSince || range?.degraded" tone="warning" title="This move is blocked">
         {{ displayName(range.coordinator) }} is unreachable<template v-if="range.degradedSince"> since {{ stamp(range.degradedSince) }}</template>.
         It must stop writes before another node can take over. Replacing a lost coordinator is not part of this version.
