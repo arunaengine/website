@@ -399,7 +399,7 @@ describe('mount as folder', () => {
 
   describe('after a create without an answer', () => {
     const host = { host_id: 'H1', allowed_networks: [], created_at_ms: 0, worker_pool: false, revoked_at_ms: null }
-    const mount = (id: string, at: number, extra: Record<string, unknown> = {}) => ({ mount_id: id, host_id: 'H1', access_key: 'AK1', group_id: 'g1', kind: 'folder', bucket: 'plant-raw', prefix: 'reads/', job_id: null, read_only: false, allowed_networks: [], display_uid: 0, display_gid: 0, mode: 0o755, created_at_ms: at, ...extra })
+    const mount = (id: string, at: number, extra: Record<string, unknown> = {}) => ({ mount_id: id, host_id: 'H1', access_key: 'AK1', group_id: 'g1', kind: 'folder', bucket: 'plant-raw', prefix: 'reads/', job_id: null, read_only: false, allowed_networks: [], display_uid: 1000, display_gid: 1000, mode: 0o755, created_at_ms: at, ...extra })
     const button = (root: HostNode, text: string) => nodes(root).find((node) => node.tag === 'button' && content(node).includes(text))!
     async function lost() {
       smbTunnelEnabled.mockResolvedValue(false)
@@ -450,6 +450,23 @@ describe('mount as folder', () => {
       { bucket: 'raw', node_id: 'n3', group_id: 'g1' },
       { bucket: 'solo', node_id: 'n3', group_id: 'g1' },
       // A spread bucket is one choice for all its members.
+    it('takes no older mount with other settings for the new one', async () => {
+      const { root } = await lost()
+      const others = [{ read_only: true }, { allowed_networks: ['0.0.0.0/0'] }, { display_uid: 0 }, { display_gid: 0 }, { mode: 0o777 }]
+      api.listMounts.mockResolvedValueOnce({ items: others.map((extra, index) => mount(`M${index}`, index, extra)), next_cursor: null })
+      await (button(root, 'Read again').props.onClick as () => Promise<void>)()
+      await settle()
+      expect(nodes(root).some((node) => node.props['data-mount'])).toBe(false)
+      expect(content(root)).toContain('No answer came, so the mount is not confirmed.')
+      expect(content(root)).toContain('The node lists this folder only with other settings')
+      expect(content(root)).not.toContain('Nothing was created')
+
+      api.listMounts.mockResolvedValueOnce({ items: [mount('old', 1, { mode: 0o777 }), mount('new', 2)], next_cursor: null })
+      await (button(root, 'Read again').props.onClick as () => Promise<void>)()
+      await settle()
+      expect(nodes(root).find((node) => node.props['data-mount'])?.props['data-mount']).toBe('new')
+    })
+
       { bucket: 'bakrep', node_id: 'n2', group_id: 'g1', set_id: 's1' },
       { bucket: 'bakrep', node_id: 'n3', group_id: 'g1', set_id: 's1' },
     ]
