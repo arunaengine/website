@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useUserDirectory } from './useUserDirectory'
-import { apiBaseUrl, sessionEpoch } from './aruna/state'
+import { apiBaseUrl, sessionEpoch, userInfo } from './aruna/state'
 
 beforeEach(() => {
   sessionEpoch.value += 1
@@ -19,6 +19,19 @@ describe('profile directory cache', () => {
     expect(directory.cachedUser('user-1')?.attributes.email).toBe('private@example.test')
     sessionEpoch.value += 1
     expect(directory.cachedUser('user-1')).toBeNull()
+  })
+
+  it('forgets the own account once its profile is saved, but not for a portal setting', async () => {
+    const own = (name: string, attributes: Record<string, string> = {}) => ({ user: { user_id: 'user-1', name, attributes, subject_ids: [] } }) as unknown as typeof userInfo.value
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ user_id: 'user-1', name: 'Ada', attributes: {}, subject_ids: [] }), { status: 200 })))
+    userInfo.value = own('Ada')
+    const directory = useUserDirectory()
+    await directory.resolveUser('user-1')
+    userInfo.value = own('Ada', { 'ui.theme': 'dark' })
+    expect(directory.cachedUser('user-1')?.name).toBe('Ada')
+    userInfo.value = own('Grace')
+    expect(directory.cachedUser('user-1')).toBeNull()
+    userInfo.value = null
   })
 
   it('does not cache an old session response after switching accounts', async () => {

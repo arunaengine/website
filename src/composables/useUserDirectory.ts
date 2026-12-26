@@ -1,5 +1,5 @@
 import { reactive, watch } from 'vue'
-import { sessionEpoch } from './aruna/state'
+import { sessionEpoch, userInfo } from './aruna/state'
 import { useAruna } from './useAruna'
 import type { GetUserResponse, ResolveUserResult } from '@/lib/api'
 
@@ -15,6 +15,14 @@ watch(sessionEpoch, () => {
   liteCache.clear()
   fullPending.clear()
   liteInFlight.clear()
+}, { flush: 'sync' })
+// A saved profile replaces what the lists know of the own account; portal settings (ui.*) change nothing here.
+const ownProfile = () => JSON.stringify([userInfo.value?.user.name, Object.entries(userInfo.value?.user.attributes ?? {}).filter(([key]) => !key.startsWith('ui.')).sort()])
+watch(ownProfile, () => {
+  const id = userInfo.value?.user.user_id
+  if (!id) return
+  fullCache.delete(id)
+  liteCache.delete(id)
 }, { flush: 'sync' })
 
 function chunk<T>(items: T[], size: number): T[][] {

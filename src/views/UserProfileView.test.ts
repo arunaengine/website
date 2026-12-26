@@ -13,12 +13,15 @@ const users = new Map<string, GetUserResponse>()
 const directory = new Map<string, ResolveUserResult>()
 const resolveUsers = vi.fn(async () => [])
 const resolved = vi.fn(async (id: string) => users.get(id) ?? null)
+// What the node's directory answers for the id of the page.
+const entries = new Map<string, ResolveUserResult>()
+const readDirectory = vi.fn(async (ids: string[]) => ids.flatMap((id) => entries.get(id) ?? []))
 
 const UserProfileView = compileClientComponent(new URL('./UserProfileView.vue', import.meta.url), {
   vue: VueRuntime,
   'vue-router': RouterRuntime,
   '@lucide/vue': new Proxy({}, { get: () => Empty }),
-  '@/components/dashboard/PageHeader.vue': moduleDefault(Empty),
+  '@/components/dashboard/PageHeader.vue': moduleDefault(defineComponent((_, { slots }) => () => h('header', [slots.title?.(), slots.description?.()]))),
   '@/components/ui/PersonAvatar.vue': moduleDefault(Empty),
   '@/components/ui/Skeleton.vue': moduleDefault(Empty),
   '@/components/ui/CopyButton.vue': moduleDefault(Empty),
@@ -30,7 +33,7 @@ const UserProfileView = compileClientComponent(new URL('./UserProfileView.vue', 
   '@/components/ui/SectionHeading.vue': moduleDefault(Empty),
   '@/composables/usePageContext': { providePageContext: () => undefined },
   '@/composables/useAruna': {
-    useAruna: () => ({ currentUser: ref({ id: 'me@R' }), sessionEpoch: ref(1), apiGroups: ref([]), canInspectUsers: ref(false) }),
+    useAruna: () => ({ currentUser: ref({ id: 'me@R' }), sessionEpoch: ref(1), apiGroups: ref([]), canInspectUsers: ref(false), resolveUsers: readDirectory }),
     colorFor: () => '',
   },
   '@/composables/useUserDirectory': {
@@ -64,6 +67,27 @@ describe('user profile', () => {
     expect(resolveUsers).toHaveBeenCalledWith(['a1@R'])
     const link = element(root, (node) => node.tag === 'a' && content(node) === 'Alice')
     expect(link.props.href).toBe('/users/a1@R')
+    app.unmount()
+  })
+
+  it('names the new account to a member who may not read the closed one in full', async () => {
+    users.set('b2@R', { user_id: 'b2@R', name: 'Bob', subject_ids: [], attributes: {} })
+    entries.set('b2@R', { user_id: 'b2@R', name: 'Alice', attributes: {}, merged_into: 'a1@R' })
+    directory.set('a1@R', { user_id: 'a1@R', name: 'Alice', attributes: {} })
+    const { root, app } = await open('b2@R')
+    await vi.waitFor(() => expect(content(root)).toContain('This account was merged into'))
+    expect(element(root, (node) => node.tag === 'a' && content(node) === 'Alice').props.href).toBe('/users/a1@R')
+    app.unmount()
+  })
+
+  it('shows the own profile as others see it, without private fields', async () => {
+    users.set('me@R', { user_id: 'me@R', name: 'Old name', subject_ids: ['s1'], attributes: { email: 'private@example.test', affiliation: 'Reef lab' } })
+    entries.set('me@R', { user_id: 'me@R', name: 'Ada', attributes: { affiliation: 'Reef lab' } })
+    const { root, app } = await open('me@R')
+    await vi.waitFor(() => expect(content(root)).toContain('Reef lab'))
+    expect(content(root)).toContain('Ada')
+    expect(content(root)).not.toContain('private@example.test')
+    expect(resolved).not.toHaveBeenCalled()
     app.unmount()
   })
 

@@ -14,15 +14,17 @@ import { providePageContext } from '@/composables/usePageContext'
 import { useAruna } from '@/composables/useAruna'
 import { useUserDirectory } from '@/composables/useUserDirectory'
 import { shortUserId } from '@/lib/utils'
-import type { GetUserResponse } from '@/lib/api'
+import type { GetUserResponse, ResolveUserResult } from '@/lib/api'
 import { ChevronRight, Pencil, RefreshCw, UserRound, Users } from '@lucide/vue'
 
 const route = useRoute()
-const { currentUser, sessionEpoch, apiGroups, canInspectUsers } = useAruna()
+const { currentUser, sessionEpoch, apiGroups, canInspectUsers, resolveUsers: readDirectory } = useAruna()
 const { resolveUser, resolveUsers, cachedUser } = useUserDirectory()
 
 const userId = computed(() => (route.params.id as string) || '')
 const user = ref<GetUserResponse | null>(null)
+/** What the directory shows every member of this user, and the account a merged one belongs to. */
+const listed = ref<ResolveUserResult | null>(null)
 const loading = ref(false)
 const failed = ref(false)
 
@@ -31,10 +33,18 @@ async function load(id: string, force = false) {
   loading.value = true
   failed.value = false
   user.value = null
-  const resolved = await resolveUser(id, { force })
+  listed.value = null
+  // The own page shows what others see, never the private fields of the own record.
+  const self = currentUser.value?.id === id
+  const [record, entry] = await Promise.all([
+    self ? null : resolveUser(id, { force }),
+    readDirectory([id]).then((found) => found.find((one) => one.user_id === id) ?? null, () => null),
+  ])
+  const resolved = self ? entry && { user_id: id, name: entry.name, attributes: entry.attributes, subject_ids: [] } : record
   // Only apply if the route hasn't moved on meanwhile.
   if (userId.value === id && epoch === sessionEpoch.value) {
     user.value = resolved
+    listed.value = entry
     failed.value = resolved === null
     loading.value = false
   }
@@ -45,7 +55,7 @@ watch([userId, sessionEpoch], ([id]) => { if (id) void load(id) }, { immediate: 
 const attributes = computed(() => user.value?.attributes ?? {})
 const isSelf = computed(() => currentUser.value?.id === userId.value)
 // A merged account is closed; its sign-ins and roles moved to the account it names.
-const mergedInto = computed(() => attributes.value['aruna-engine.org/merged-into'] || null)
+const mergedInto = computed(() => attributes.value['aruna-engine.org/merged-into'] || listed.value?.merged_into || null)
 watch(mergedInto, (id) => { if (id) void resolveUsers([id]) }, { immediate: true })
 const mergedName = computed(() => (mergedInto.value ? cachedUser(mergedInto.value)?.name || shortUserId(mergedInto.value) : ''))
 const crumbs = computed(() => [
