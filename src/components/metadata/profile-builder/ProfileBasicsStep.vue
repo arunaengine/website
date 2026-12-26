@@ -29,7 +29,7 @@ const props = defineProps<{
 const builder = props.builder
 const groupName = computed(() => builder.groupOptions.find((option) => option.value === builder.groupId)?.label ?? 'None')
 
-// A field names what it lacks once the person changed it, so an untouched form shows no red.
+// A field names what it lacks once the person changed it or an import filled it, so an untouched form shows no red.
 const touched = ref(new Set<string>())
 const FIELDS: Record<string, () => unknown> = {
   group: () => builder.groupId, name: () => builder.name, slug: () => builder.slug, version: () => builder.version,
@@ -40,7 +40,7 @@ for (const [id, read] of Object.entries(FIELDS)) watch(read, () => (touched.valu
 // Inline error per basics input, from the same field-keyed validation that
 // gates the step's Next button (basicsFieldErrors), so the two never drift.
 function fieldError(fieldId: string): string {
-  if (fieldId in FIELDS && !touched.value.has(fieldId)) return ''
+  if (fieldId in FIELDS && !touched.value.has(fieldId) && !builder.importSummary) return ''
   return builder.basicsFieldErrors.find((error) => error.fieldId === fieldId)?.message ?? ''
 }
 
