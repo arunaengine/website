@@ -19,6 +19,15 @@ describe('limits of S3 buckets', () => {
     expect(sameLimits(limitsOf({ ...draft, files: '7' }, stored), stored)).toBe(false)
   })
 
+  it('shows a small stored size so that it can be saved again', () => {
+    const stored = { max_objects: 5, max_bytes: Math.round(0.001 * GIB) }
+    const draft = draftOf(stored)
+    expect(draft.size).toBe('0.001')
+    expect(draftProblem({ ...draft, files: '6' })).toBeNull()
+    expect(limitsOf({ ...draft, files: '6' }, stored)).toEqual({ ...stored, max_objects: 6 })
+    expect(draftProblem(draftOf({ max_bytes: 1 }))).toBeNull()
+  })
+
   it('takes one limit, both or none, and refuses what the node refuses', () => {
     const draft = { files: '', size: '', unit: String(GIB) }
     expect([draftProblem(draft), limitsOf(draft)]).toEqual([null, null])

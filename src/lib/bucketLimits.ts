@@ -18,9 +18,10 @@ export interface LimitDraft {
 export function draftOf(limits: BucketLimits | null | undefined): LimitDraft {
   const bytes = limits?.max_bytes ?? null
   const unit = bytes !== null && bytes < TIB ? GIB : TIB
+  const share = (bytes ?? 0) / unit
   return {
     files: limits?.max_objects ? String(limits.max_objects) : '',
-    size: bytes === null ? '' : String(Number((bytes / unit).toFixed(2))),
+    size: bytes === null ? '' : String(Number(share.toFixed(2)) || Number(share.toPrecision(2))),
     unit: String(unit),
   }
 }
