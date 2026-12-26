@@ -12,8 +12,8 @@ let listeners: Map<string, Array<() => void>>
 let hidden: boolean
 const fetchMock = vi.fn<(input: RequestInfo | URL, init?: RequestInit) => Promise<Response>>()
 
-function stateFrame(count: number, revision = 1): string {
-  return `event: state\ndata: ${JSON.stringify({ epoch: 'e1', revision, unread: { count, capped: false } })}\n\n`
+function stateFrame(count: number, revision = 1, capped = false): string {
+  return `event: state\ndata: ${JSON.stringify({ epoch: 'e1', revision, unread: { count, capped } })}\n\n`
 }
 
 function stream(...frames: string[]): Response {
@@ -104,6 +104,16 @@ describe('the notification wake stream', () => {
     expect(fetchMock).toHaveBeenCalledTimes(2)
     expect(notifications.unreadCount.value).toBe(6)
     expect(notifications.dashboardRevision.value).toBe(revision + 1)
+  })
+
+  it.each([
+    [4, false, '4'],
+    [4, true, '4+'],
+    [99, true, '99+'],
+    [100, true, '99+'],
+  ])('shows %i unread, a lower bound: %s, as %s', async (count, capped, shown) => {
+    fetchMock.mockResolvedValueOnce(stream(stateFrame(count, 1, capped)))
+    expect((await load()).unreadDisplay.value).toBe(shown)
   })
 
   it('connects again after a dropped connection', async () => {

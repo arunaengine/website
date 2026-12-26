@@ -53,10 +53,10 @@ const markingCount = ref(0)
 const marking = computed(() => markingCount.value > 0)
 
 const available = computed(() => supported.value && !forbidden.value && Boolean(currentUser.value))
-// Badge text; the server count is capped at 100 by design, so cap display at 99+.
+// Badge text, at most 99+; a capped count is a lower bound, which can be small too.
 const unreadDisplay = computed(() => {
   if (!unreadCount.value) return ''
-  return unreadCapped.value || unreadCount.value > 99 ? '99+' : String(unreadCount.value)
+  return unreadCount.value > 99 ? '99+' : `${unreadCount.value}${unreadCapped.value ? '+' : ''}`
 })
 
 function request<T>(path: string, options: ApiRequestOptions = {}): Promise<T> {
