@@ -341,7 +341,7 @@ function remove(row: SyncRow) {
                 <component :is="row.relationship.state === 'paused' ? Play : Pause" class="size-3.5" />
               </Button>
               <Button
-                v-if="row.direction === 'outgoing'"
+                v-if="row.direction === 'outgoing' && row.relationship.state !== 'paused'"
                 variant="ghost"
                 size="icon-sm"
                 :title="row.relationship.mode === 'once' ? 'Run again' : 'Backfill now'"

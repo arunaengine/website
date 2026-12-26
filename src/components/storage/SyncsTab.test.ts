@@ -142,6 +142,12 @@ describe('bucket syncs tab', () => {
     expect(updateSyncRelationship).toHaveBeenCalledWith('s-1', { state: 'enabled' }, {})
   })
 
+  it('offers no run while the sync is paused, as the node refuses it', async () => {
+    expect(pauseButton(await render('enabled'), 'Backfill now')).toBeTruthy()
+    const paused = await render('paused')
+    expect(() => pauseButton(paused, 'Backfill now')).toThrow()
+  })
+
   it('hides pausing when the node refuses the state patch', async () => {
     const root = await render('enabled')
     updateSyncRelationship.mockRejectedValueOnce(new Api.ApiError(400, 'unknown field state'))
