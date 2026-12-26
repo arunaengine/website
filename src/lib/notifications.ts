@@ -118,7 +118,8 @@ export const NOTIFICATION_KINDS: Record<string, NotificationKindDescriptor> = {
     link: (n) => {
       if (!n.bucket) return null
       const prefix = n.key ? keyPrefix(n.key) : ''
-      return { name: 'bucket', params: { bucketId: n.bucket }, query: prefix ? { prefix } : {} }
+      const query = { ...(prefix ? { prefix } : {}), ...(n.node_id ? { node: n.node_id } : {}), ...(n.group_id ? { group: n.group_id } : {}) }
+      return { name: 'bucket', params: { bucketId: n.bucket }, query }
     },
   },
   // A visitor uploaded through one of the owner's share links; opens the file on its node.

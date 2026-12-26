@@ -59,6 +59,17 @@ describe('join request notifications', () => {
   })
 })
 
+describe('upload notifications', () => {
+  it('opens the bucket on its node and in its group', () => {
+    const notification: ApiNotification = {
+      id: 'notification-8', category: 'data', kind: 'data_uploaded', class: 'transient', created_at_ms: 1, read: false,
+      node_id: 'node-b', group_id: 'group-1', bucket: 'reef', key: 'raw/a.txt', size_bytes: 1,
+    }
+    const display = describeNotification(notification, { groupName: () => undefined })
+    expect(display.link).toEqual({ name: 'bucket', params: { bucketId: 'reef' }, query: { prefix: 'raw', node: 'node-b', group: 'group-1' } })
+  })
+})
+
 describe('share upload notifications', () => {
   it('names the file a visitor uploaded and opens it on its node', () => {
     const notification: ApiNotification = {

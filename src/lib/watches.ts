@@ -139,7 +139,7 @@ export function parseWatchPath(pathPrefix: string): WatchPathInfo | null {
       bucket,
       prefix,
       label: `${bucket}/${prefix}`,
-      link: { name: 'bucket', params: { bucketId: bucket }, query: linkPrefix ? { prefix: linkPrefix } : {} },
+      link: { name: 'bucket', params: { bucketId: bucket }, query: { node: nodeId, group: groupId, ...(linkPrefix ? { prefix: linkPrefix } : {}) } },
     }
   }
   if (pathPrefix.startsWith('meta/')) {

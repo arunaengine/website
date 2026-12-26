@@ -55,6 +55,7 @@ describe('watch path parsing', () => {
 
     expect(info).toMatchObject({ namespace: 's3', groupId: 'g1', nodeId: 'n1', bucket: 'reef', prefix: 'raw/' })
     expect(info?.label).toBe('reef/raw/')
+    expect(info?.link).toEqual({ name: 'bucket', params: { bucketId: 'reef' }, query: { node: 'n1', group: 'g1', prefix: 'raw' } })
   })
 
   it('parses a bucket root without a key prefix', () => {
