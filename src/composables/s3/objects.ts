@@ -402,14 +402,17 @@ async function settleCompletion(
   completion: CompleteMultipartUploadCommandInput,
   first: unknown,
   canceled: { value: boolean },
+  resumable: boolean,
   onRetry?: (attempt: number, error: unknown) => void,
 ): Promise<void> {
   try {
     await retryCompletion(recorder.client, completion, first, canceled, onRetry)
   } catch (exhausted) {
     // Only a permanent failure justifies dropping the parts: a completion the
-    // node may still be running has to outlive the retry window.
-    if (!canceled.value && !retryableCompletion(exhausted)) await recorder.discard()
+    // node may still be running has to outlive the retry window. A refused session ends
+    // only this attempt: a resumable upload completes its stored parts with the next one.
+    const kept = retryableCompletion(exhausted) || (resumable && isS3AuthError(exhausted))
+    if (!canceled.value && !kept) await recorder.discard()
     throw exhausted
   }
 }
@@ -438,7 +441,7 @@ async function finishUpload(
     failure = err
   }
   const completion = recorder.completion()
-  if (completion) await settleCompletion(recorder, completion, failure, canceled, onRetry)
+  if (completion) await settleCompletion(recorder, completion, failure, canceled, resumable, onRetry)
 }
 
 export function uploadObject(
@@ -581,7 +584,7 @@ export function resumeUpload(
       if (canceled.value) throw err
       failure = err
     }
-    await settleCompletion(recorder, completion, failure, canceled, onCompletionRetry)
+    await settleCompletion(recorder, completion, failure, canceled, true, onCompletionRetry)
   }
   return {
     promise: run(),

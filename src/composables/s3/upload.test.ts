@@ -384,6 +384,27 @@ describe('multipart upload resume', () => {
     expect(of(AbortMultipartUploadCommand)).toHaveLength(0)
   })
 
+  it('completes the stored parts with the next session when the last step ends the first one', async () => {
+    const whole = { Parts: [1, 2].map((PartNumber) => ({ PartNumber, ETag: `"part-${PartNumber}"`, Size: PartNumber === 1 ? UPLOAD_PART_SIZE : 1 })) }
+    const rejected = () => Promise.reject(s3Error('InvalidAccessKeyId', 403))
+    multipart([rejected, rejected, () => Promise.resolve({ ETag: '"object"' })])
+    const answer = respond
+    respond = (command) => (command instanceof ListPartsCommand ? Promise.resolve(whole) : answer(command))
+    const file = payload(UPLOAD_PART_SIZE + 1)
+    const first = uploadObject('bucket', 'key', file, undefined, null, undefined, undefined, true)
+    await expect(first.promise).rejects.toMatchObject({ name: 'InvalidAccessKeyId' })
+    expect(first.uploadId()).toBe('upload-1')
+
+    const second = resumeUpload('bucket', 'key', file, 'upload-1')
+    await expect(second.promise).rejects.toMatchObject({ name: 'InvalidAccessKeyId' })
+    expect(second.uploadId()).toBe('upload-1')
+
+    await expect(resumeUpload('bucket', 'key', file, 'upload-1').promise).resolves.toBeUndefined()
+    expect(of(UploadPartCommand)).toHaveLength(2)
+    expect(of(CreateMultipartUploadCommand)).toHaveLength(1)
+    expect(of(AbortMultipartUploadCommand)).toHaveLength(0)
+  })
+
   it('sends only the parts the node does not hold yet', async () => {
     multipart([() => Promise.resolve({ ETag: '"object"' })])
     const answer = respond
