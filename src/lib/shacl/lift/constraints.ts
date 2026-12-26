@@ -138,7 +138,6 @@ export function liftRuleGroup(
 
   const facets = emptyFacets()
   let minCount: number | undefined
-  let required = false
   let maxCount: number | undefined
   let ruleLabel = ''
   let description = ''
@@ -146,7 +145,16 @@ export function liftRuleGroup(
   const hasValues: Term[] = []
   const requiredInstances: ProfileRequiredInstance[] = []
 
-  for (const shape of shapes) {
+  // One control has one level. Where a shape requires the field, what another one only recommends stays in the attached file.
+  const asks = (shape: Quad_Subject) => ['minCount', 'hasValue', 'qualifiedMinCount'].some((name) => store.getQuads(shape, `${SH}${name}`, null, null).length > 0)
+  const recommends = (shape: Quad_Subject) => [`${SH}Warning`, `${SH}Info`].includes(objectValue(store, shape, `${SH}severity`) ?? '')
+  const required = shapes.some((shape) => !recommends(shape) && (intValue(objectValue(store, shape, `${SH}minCount`)) ?? 0) >= 1)
+  const followed = required ? shapes.filter((shape) => !recommends(shape) || !asks(shape)) : shapes
+  if (followed.length < shapes.length) {
+    notes.add('partial', 'The field is required, and what the file only recommends for it applies while the file stays attached.', scope)
+  }
+
+  for (const shape of followed) {
     const shapeQuads = store.getQuads(shape, null, null, null)
     for (const quad of shapeQuads) {
       if (!PROPERTY_SHAPE_KNOWN.has(quad.predicate.value)) {
@@ -161,8 +169,6 @@ export function liftRuleGroup(
       store.getQuads(shape, `${SH}qualifiedMinCount`, null, null).length > 0
     if (shapeMin !== undefined) {
       minCount = minCount === undefined ? shapeMin : Math.max(minCount, shapeMin)
-      // The strictest of several shapes counts: one that only warns does not take back an error.
-      required ||= shapeMin >= 1 && severity !== `${SH}Warning` && severity !== `${SH}Info`
     } else if (severity && severity !== `${SH}Violation` && !carriesInstance) {
       // Severity on a value shape cannot be expressed: in the rule model a value
       // that is present but wrong is always blocking.
