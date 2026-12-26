@@ -521,7 +521,7 @@ function jumpTo(entityId: string) {
 
       <EmptyState
         v-else-if="docState === 'not-found'"
-        :title="currentUser ? 'This dataset does not exist or has been deleted.' : 'This dataset is not public, or it does not exist.'"
+        :title="currentUser ? 'This dataset does not exist, was deleted, or you may not read it.' : 'This dataset is not public, or it does not exist.'"
         :description="currentUser ? detailId : 'Sign in to see it if you have access.'"
       >
         <Button v-if="!currentUser" size="sm" @click="requestSignIn({ redirectTo: route.fullPath })"><LogIn class="h-4 w-4" /> Sign in</Button>
