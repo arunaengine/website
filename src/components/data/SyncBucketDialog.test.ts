@@ -187,6 +187,22 @@ describe('sync bucket dialog', () => {
     ])
   })
 
+  it('sends the sync back to the node chosen at the start, whatever is chosen meanwhile', async () => {
+    const root = await render()
+    let finish = (_sync: { id: string }) => {}
+    createSyncRelationship.mockReturnValueOnce(new Promise((resolve) => (finish = resolve)))
+
+    await click(button(root, 'Node B'))
+    await click(button(root, 'Sync in both directions'))
+    void (button(root, 'Sync now').props.onClick as () => Promise<void>)()
+    await flush()
+    await click(button(root, 'Node A'))
+    finish({ id: 's-1' })
+    await flush()
+
+    expect(createSyncRelationship.mock.calls[1]).toMatchObject([{ target: { node_id: 'node-a' } }, { baseUrl: 'http://b/api/v1' }])
+  })
+
   it('keeps the dialog open when only the sync back fails', async () => {
     const root = await render()
     createSyncRelationship.mockResolvedValueOnce({ id: 's-1' }).mockRejectedValueOnce(new Error('boom'))

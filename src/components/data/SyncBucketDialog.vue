@@ -216,13 +216,15 @@ async function submit() {
   const forward = unencrypted ? { ...request, plaintext: true } : request
   const forwardOptions = pullMode.value && sourceApiBase.value ? { baseUrl: sourceApiBase.value } : {}
   const key = JSON.stringify([forward, forwardOptions])
+  // Fixed before the first request, as the form can change while that runs.
+  const back = bothDirections.value ? { request: reverseRequest(request), options: reverseBaseUrl.value ? { baseUrl: reverseBaseUrl.value } : {} } : null
   try {
     if (created.value?.key !== key) created.value = { key }
     // The list shows the forward sync at once, also when the sync back fails below.
     const problems = [await ensureSync('there', forward, forwardOptions)]
-    if (bothDirections.value) {
+    if (back) {
       try {
-        problems.push(await ensureSync('back', reverseRequest(request), reverseBaseUrl.value ? { baseUrl: reverseBaseUrl.value } : {}))
+        problems.push(await ensureSync('back', back.request, back.options))
       } catch (err) {
         problems.push(`The sync to ${targetNodeLabel.value} was created, but the sync back failed: ${describeError(err)}`)
       }
