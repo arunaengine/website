@@ -245,7 +245,11 @@ const syncProblem = computed(() => {
   const other = relationships.find((relationship) => relationship.state !== 'enabled')
   if (other) return `Sync ${other.state}`
   if (relationships.some((relationship) => relationship.status?.awaiting_key)) return 'Waiting for an unlock'
-  return relationships.some((relationship) => !relationship.status?.last_synced_at) ? 'Not synced yet' : null
+  if (relationships.some((relationship) => !relationship.status?.last_synced_at)) return 'Not synced yet'
+  // Without a failed run the kept text is the note on files that the last run left out.
+  const noted = relationships.find((relationship) => relationship.status?.last_error)
+  if (!noted) return null
+  return noted.status.counters?.consecutive_failures ? 'Last run failed' : 'Some files left out'
 })
 const lastSync = computed(() =>
   syncsForKey('').map(({ relationship }) => relationship.status?.last_synced_at ?? '').filter(Boolean).sort().at(-1) ?? null)

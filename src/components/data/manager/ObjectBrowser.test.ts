@@ -550,6 +550,12 @@ describe('object browser link a local folder', () => {
     expect(await shown({ ...base, status: { last_synced_at: '2026-01-01T00:00:00Z', awaiting_key: 2 } })).toContain('Waiting for an unlock')
     expect(await shown({ ...base, state: 'detached', status: { last_synced_at: '2026-01-01T00:00:00Z' } })).toContain('Sync detached')
     expect(await shown({ ...base, status: {} })).not.toContain('Up to date')
+
+    const noted = { last_synced_at: '2026-01-01T00:00:00Z', last_error: 'linked files left out: 2' }
+    const leftOut = await shown({ ...base, status: { ...noted, counters: { consecutive_failures: 0 } } })
+    expect(leftOut).toContain('Some files left out')
+    expect(leftOut).not.toContain('Up to date')
+    expect(await shown({ ...base, status: { ...noted, counters: { consecutive_failures: 1 } } })).toContain('Last run failed')
   })
 
   it('shows no count while the usage is unknown, never a zero', async () => {
