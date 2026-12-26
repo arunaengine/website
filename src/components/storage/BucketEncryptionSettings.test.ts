@@ -213,6 +213,30 @@ describe('bucket encryption settings', () => {
     expect(selected(root, 'Longest unlock')).toBe('3600000')
   })
 
+  it('leaves the longest unlock out of a change that does not touch it', async () => {
+    const root = await render(status({ mode: 'vault_locked', unlock: UNLOCKED }))
+
+    await choose(root, 'Cipher', 'aes256_gcm')
+    await click(button(root, 'Save'))
+    await click(button(dialog(root), 'Save'))
+    expect(save.mock.calls[0]![0]).not.toHaveProperty('max_unlock_ms')
+
+    await choose(root, 'Longest unlock', '3600000')
+    await click(button(root, 'Save'))
+    await click(button(dialog(root), 'Save'))
+    expect(save).toHaveBeenLastCalledWith(expect.objectContaining({ max_unlock_ms: 3_600_000 }))
+  })
+
+  it('lets the untouched fields of a draft follow the node', async () => {
+    const root = await render(status({ mode: 'vault_locked', unlock: UNLOCKED }))
+
+    await choose(root, 'Cipher', 'aes256_gcm')
+    await replace(status({ mode: 'vault_locked', unlock: UNLOCKED, max_unlock_ms: 3_600_000 }))
+
+    expect(selected(root, 'Cipher')).toBe('aes256_gcm')
+    expect(selected(root, 'Longest unlock')).toBe('3600000')
+  })
+
   it('asks again when the bucket changes while a confirmation is open', async () => {
     const root = await render(status({ unlock: UNLOCKED }))
 

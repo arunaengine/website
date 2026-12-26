@@ -15,7 +15,7 @@ import DialogTitle from '@/components/ui/DialogTitle.vue'
 import Notice from '@/components/ui/Notice.vue'
 import Select from '@/components/ui/Select.vue'
 import Spinner from '@/components/ui/Spinner.vue'
-import type { BlockCipher, BlockKeys, BucketEncryptionResponse, EncryptionMode } from '@/lib/api'
+import type { BlockCipher, BlockKeys, BucketEncryptionResponse, EncryptionMode, PutBucketEncryptionRequest } from '@/lib/api'
 import {
   BLOCK_KEYS_LABEL,
   CIPHER_LABEL,
@@ -31,7 +31,7 @@ import {
 const props = defineProps<{
   status: BucketEncryptionResponse
   busy: boolean
-  save: (request: EncryptionDraft & { expected_generation: number }) => Promise<unknown>
+  save: (request: PutBucketEncryptionRequest) => Promise<unknown>
   rotate: (expectedGeneration: number) => Promise<unknown>
 }>()
 
@@ -51,14 +51,16 @@ function same(a: EncryptionDraft, b: EncryptionDraft): boolean {
   return a.mode === b.mode && a.cipher === b.cipher && a.block_keys === b.block_keys && a.max_unlock_ms === b.max_unlock_ms
 }
 
+const unlockValue = (ms: number | null) => (ms === null ? '' : String(ms))
+
 function apply(next: EncryptionDraft) {
   mode.value = next.mode
   cipher.value = next.cipher
   blockKeys.value = next.block_keys
-  maxUnlock.value = next.max_unlock_ms === null ? '' : String(next.max_unlock_ms)
+  maxUnlock.value = unlockValue(next.max_unlock_ms)
 }
 
-/** The node's settings the draft started from; a refresh keeps a draft that differs from them. */
+/** The node's settings the draft started from; a refresh keeps each field that differs from them. */
 const base = ref<EncryptionDraft>(settingsOf(props.status))
 apply(base.value)
 
@@ -77,9 +79,14 @@ const draft = computed<EncryptionDraft>(() => ({
 const changed = computed(() => !same(draft.value, base.value))
 watch(
   () => props.status,
-  (next) => {
-    if (!changed.value) apply(settingsOf(next))
-    base.value = settingsOf(next)
+  (status) => {
+    const next = settingsOf(status)
+    const last = base.value
+    if (mode.value === last.mode) mode.value = next.mode
+    if (cipher.value === last.cipher) cipher.value = next.cipher
+    if (blockKeys.value === last.block_keys) blockKeys.value = next.block_keys
+    if (maxUnlock.value === unlockValue(last.max_unlock_ms)) maxUnlock.value = unlockValue(next.max_unlock_ms)
+    base.value = next
   },
 )
 const locked = computed(() => props.status.unlock?.state !== 'unlocked')
@@ -90,7 +97,7 @@ const canRotate = computed(() => props.status.mode !== 'off' && !locked.value)
 /** What a confirmation was opened for; a change of the bucket under it asks for a new one. */
 interface Pending {
   action: 'save' | 'rotate'
-  draft: EncryptionDraft
+  draft: Omit<PutBucketEncryptionRequest, 'expected_generation'>
   generation: number
   notes: string[]
   context: string
@@ -103,13 +110,18 @@ function contextOf(status: BucketEncryptionResponse): string {
   return JSON.stringify([status.bucket_id, status.key_generation, status.storage_generation, settingsOf(status)])
 }
 
+/** An absent limit keeps the node's own, which may be newer than the one shown; turning encryption on starts without one. */
+function requestOf({ max_unlock_ms, ...rest }: EncryptionDraft): Pending['draft'] {
+  return max_unlock_ms !== base.value.max_unlock_ms || props.status.mode === 'off' ? { ...rest, max_unlock_ms } : rest
+}
+
 const stale = computed(() => pending.value !== null && pending.value.context !== contextOf(props.status))
 
 function ask(action: Pending['action']) {
   failure.value = null
   pending.value = {
     action,
-    draft: { ...draft.value },
+    draft: requestOf(draft.value),
     generation: props.status.storage_generation,
     notes: action === 'rotate' ? ROTATION_NOTES : notes.value,
     context: contextOf(props.status),
