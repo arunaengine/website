@@ -44,6 +44,10 @@ const { job, loadState, loadError, lastPollError, load, cancel, cancelling } = d
 const terminal = computed(() => Boolean(job.value && isTerminalJobState(job.value.state)))
 const createdDocumentId = computed(() => importJobResult(job.value?.result)?.document_id ?? null)
 
+// The source realm signed the export for one target, so a retry only fits an unchanged form.
+const plan = computed(() => JSON.stringify([home.value?.realmId, groupId.value, bucket.value.trim(), prefix.value.trim(), nodeId.value, documentPath.value.trim()]))
+const startedPlan = ref('')
+const retryable = computed(() => phase.value === 'failed' && canRetry.value && startedPlan.value === plan.value)
 const ready = computed(() =>
   Boolean(home.value && groupId.value && bucket.value.trim() && documentPath.value.trim()),
 )
@@ -66,6 +70,7 @@ function start() {
     failure.value = `${displayName(nodeId.value)} holds the target bucket but names no API address.`
     return
   }
+  startedPlan.value = plan.value
   void flow.start({
     ...(apiBase ? { apiBase } : {}),
     home: home.value,
@@ -123,7 +128,7 @@ onBeforeUnmount(() => flow.reset())
 
     <DialogFooter class="-bottom-5 -mx-5 -mb-5 border-t border-border-subtle px-5 py-3 shadow-none sm:-bottom-6 sm:-mx-6 sm:-mb-6 sm:px-6">
       <Button variant="outline" @click="emit('close')">{{ phase === 'started' || busy ? 'Close' : 'Cancel' }}</Button>
-      <template v-if="phase === 'failed' && canRetry">
+      <template v-if="retryable">
         <Button variant="outline" @click="start">Import metadata only</Button>
         <Button variant="outline" @click="flow.retry()"><RefreshCw class="h-4 w-4" /> Retry file copy</Button>
       </template>
