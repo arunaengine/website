@@ -1,8 +1,10 @@
 import { computed, ref, watch, type Ref } from 'vue'
 import { useAruna } from '@/composables/useAruna'
+import { exactBuckets } from '@/composables/useBucketCount'
+import { useRealmNodes } from '@/composables/useRealmNodes'
 import { invalidSourcePath, invalidSourcePrefix } from '@/composables/useStaging'
 import { errorMessage } from '@/lib/utils'
-import type { ConnectorEntry, SourceConnectorSummary, StagingReferenceEntry } from '@/lib/api'
+import type { BucketSearchHit, ConnectorEntry, SourceConnectorSummary, StagingReferenceEntry } from '@/lib/api'
 
 export const STRATEGY_OPTIONS = [
   { value: 'snapshot', label: 'Snapshot (copy)' },
@@ -23,13 +25,15 @@ export interface ConnectorStagingRow {
 // tab panels, and a switch away must not drop the selection.
 export function useConnectorSource(options: {
   open: Ref<boolean>
+  bucket: Ref<string>
   groupId: Ref<string | null>
   /** The node holding the bucket; its connectors are the ones an import there can use. */
   nodeId?: Ref<string | null | undefined>
   prefix: Ref<string>
   existingReferences: Ref<readonly StagingReferenceEntry[] | undefined>
 }) {
-  const { myGroups, listGroupConnectors } = useAruna()
+  const { myGroups, listGroupConnectors, searchBuckets } = useAruna()
+  const { isLocalNode } = useRealmNodes()
 
   const groupSel = ref('')
   const connectors = ref<SourceConnectorSummary[]>([])
@@ -38,7 +42,10 @@ export function useConnectorSource(options: {
   const registerOpen = ref(false)
   let connLoadSeq = 0
 
-  const groupOptions = computed(() => myGroups.value.map((group) => ({ value: group.id, label: group.name })))
+  // Only the group that owns the bucket can import into it; null while the owner is not known.
+  const ownerId = ref<string | null>(null)
+  const groupOptions = computed(() =>
+    myGroups.value.filter((group) => !ownerId.value || group.id === ownerId.value).map((group) => ({ value: group.id, label: group.name })))
 
   // A connector saved here stays listed and picked while the reload does not list it yet.
   async function loadConnectors(saved?: SourceConnectorSummary) {
@@ -166,6 +173,22 @@ export function useConnectorSource(options: {
           ? options.groupId.value
           : ''
       void loadConnectors()
+    },
+    { immediate: true },
+  )
+
+  let ownerSeq = 0
+  watch(
+    [options.open, options.bucket, () => options.nodeId?.value],
+    async ([open, name, node]) => {
+      const seq = ++ownerSeq
+      ownerId.value = null
+      if (!open || !name) return
+      const keep = (hit: BucketSearchHit) => (node ? hit.node_id === node : isLocalNode(hit.node_id))
+      const hits = await exactBuckets(searchBuckets, name, { keep }).catch(() => [])
+      if (seq !== ownerSeq || new Set(hits.map((hit) => hit.group_id)).size !== 1) return
+      ownerId.value = hits[0]!.group_id
+      groupSel.value = groupOptions.value[0]?.value ?? ''
     },
     { immediate: true },
   )

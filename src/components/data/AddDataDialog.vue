@@ -57,6 +57,7 @@ const basket = useBuilderBasket({
 
 const connectorSource = useConnectorSource({
   open: toRef(props, 'open'),
+  bucket: toRef(props, 'bucket'),
   groupId: toRef(props, 'groupId'),
   nodeId: toRef(props, 'nodeId'),
   prefix: toRef(props, 'prefix'),

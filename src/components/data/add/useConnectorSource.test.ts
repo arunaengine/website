@@ -6,12 +6,15 @@ import type { SourceConnectorSummary } from '@/lib/api'
 let pages: Record<string, unknown> = {}
 const request = vi.fn(async (_path: string, options: { query?: { cursor?: string } }, _nodeId?: string | null) => pages[options.query?.cursor ?? ''])
 const myGroups = ref([{ id: 'g1', name: 'Reef' }])
+const searchBuckets = vi.fn(async (): Promise<unknown> => ({ hits: [] }))
 
 vi.mock('@/composables/aruna/state', async () => ({ request, saving: (await import('vue')).ref(false) }))
 vi.mock('@/composables/useAruna', async () => {
   const { listGroupConnectors } = await import('@/composables/aruna/connectors')
-  return { useAruna: () => ({ myGroups, listGroupConnectors }) }
+  return { useAruna: () => ({ myGroups, listGroupConnectors, searchBuckets }) }
 })
+
+vi.mock('@/composables/useRealmNodes', () => ({ useRealmNodes: () => ({ isLocalNode: (id: string) => id === 'node-1' }) }))
 
 const { useConnectorSource } = await import('./useConnectorSource')
 const { checkConnectorConfig, createGroupConnector, listConnectorEntries } = await import('@/composables/aruna/connectors')
@@ -23,7 +26,7 @@ function connector(id: string): SourceConnectorSummary {
 let scope = effectScope()
 
 async function opened(nodeId = ref<string | null>(null)) {
-  const source = scope.run(() => useConnectorSource({ open: ref(true), groupId: ref('g1'), nodeId, prefix: ref(''), existingReferences: ref(undefined) }))!
+  const source = scope.run(() => useConnectorSource({ open: ref(true), bucket: ref('reads'), groupId: ref('g1'), nodeId, prefix: ref(''), existingReferences: ref(undefined) }))!
   await vi.waitFor(() => expect(source.connectorsLoading.value).toBe(false))
   await nextTick()
   return source
@@ -50,6 +53,24 @@ describe('connector source of the add data dialog', () => {
     nodeId.value = 'node-3'
     await vi.waitFor(() => expect(source.connectorSel.value).toBe('c3'))
     expect(request.mock.calls.map((call) => call[2])).toEqual(['node-3'])
+  })
+
+  it('offers only the group that owns the bucket, and every group while the owner is not known', async () => {
+    myGroups.value = [{ id: 'g1', name: 'Reef' }, { id: 'g2', name: 'Soil' }]
+    const groups = (source: Awaited<ReturnType<typeof opened>>) => [source.groupSel.value, ...source.groupOptions.value.map((option) => option.value)]
+    try {
+      expect(groups(await opened())).toEqual(['g1', 'g1', 'g2'])
+
+      searchBuckets.mockResolvedValue({ hits: [{ bucket: 'reads', node_id: 'node-1', group_id: 'g2' }, { bucket: 'reads', node_id: 'node-2', group_id: 'g1' }, { bucket: 'reads-old', node_id: 'node-1', group_id: 'g1' }] })
+      expect(groups(await opened())).toEqual(['g2', 'g2'])
+      searchBuckets.mockResolvedValue({ hits: [{ bucket: 'reads', node_id: 'node-1', group_id: 'g9' }] })
+      expect(groups(await opened())).toEqual([''])
+      searchBuckets.mockRejectedValue(new Error('offline'))
+      expect(groups(await opened())).toEqual(['g1', 'g1', 'g2'])
+    } finally {
+      searchBuckets.mockReset().mockResolvedValue({ hits: [] })
+      myGroups.value = [{ id: 'g1', name: 'Reef' }]
+    }
   })
 
   it('reads, checks and registers a connector on the node it is asked for', async () => {
