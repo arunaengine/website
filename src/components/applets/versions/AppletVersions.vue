@@ -86,7 +86,7 @@ async function confirmed() {
   confirmError.value = null
   const { kind, version } = asked
   const result = kind === 'rollback'
-    ? await change(`rollback:${version}`, (client, current) => rollbackVersion(current.applet_id, version, current.revision, client), (next) => `${next.name} serves version ${version} again.`, 'version', 'dialog')
+    ? await change(`rollback:${version}`, (client, current) => rollbackVersion(current.applet_id, version, current.revision, client), (next) => (next.lifecycle === 'paused' ? `Version ${version} is chosen. ${next.name} is paused and serves it once it is resumed.` : `${next.name} serves version ${version} again.`), 'version', 'dialog')
     : await change(`takedown:${version}`, (client, current) => takeDown(current.applet_id, version, current.revision, client), () => `Version ${version} is taken down.`, 'version', 'dialog')
   if (result.ok) confirming.value = null
   else confirmError.value = result.text
@@ -95,7 +95,7 @@ const confirmTitle = computed(() => (confirming.value?.kind === 'rollback' ? `Ro
 const confirmText = computed(() => {
   const asked = confirming.value
   if (!asked) return ''
-  return asked.kind === 'rollback' ? `It serves version ${asked.version} with the access and grants approved now.` : takeDownText(applet.value, asked.version)
+  return asked.kind === 'rollback' ? `It serves version ${asked.version}${applet.value.lifecycle === 'paused' ? ' once it is resumed,' : ''} with the access and grants approved now.` : takeDownText(applet.value, asked.version)
 })
 </script>
 

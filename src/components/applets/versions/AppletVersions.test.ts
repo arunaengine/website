@@ -108,10 +108,23 @@ describe('the versions of an applet', () => {
     app.unmount()
   })
 
+  it('says that a paused applet serves the version only once it is resumed', async () => {
+    workspace = fakeWorkspace({ applet: { versions: VERSIONS, live_version: null, lifecycle: 'paused' } })
+    const change = vi.spyOn(workspace, 'change')
+    const { root, app } = await mountApp(VersionsTab)
+    await click(inRow(root, 1, 'Roll back to this version'))
+    expect(content(marked(root, 'data-confirm'))).toContain('It serves version 1 once it is resumed, with the access and grants approved now.')
+    rollbackVersion.mockResolvedValue({ ...workspace.applet.value, live_version: 1 })
+    await click(marked(root, 'data-confirm-go'))
+    await flush()
+    expect((await change.mock.results[0]!.value).text).toBe('Version 1 is chosen. Submit reads is paused and serves it once it is resumed.')
+    app.unmount()
+  })
+
   it('says what taking the live version down does and starts the next question without the old failure', async () => {
     const { root, app } = await mountApp(VersionsTab)
     await click(inRow(root, 2, 'Take this version down'))
-    expect(content(marked(root, 'data-confirm'))).toContain('It is live, so the applet pauses until another version is approved or rolled back to.')
+    expect(content(marked(root, 'data-confirm'))).toContain('It is live, so the applet pauses until another version is approved, or rolled back to and resumed.')
     workspace.failNext.value = 'The node did not answer.'
     await click(marked(root, 'data-confirm-go'))
     expect(content(marked(root, 'data-confirm'))).toContain('The node did not answer.')

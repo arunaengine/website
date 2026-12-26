@@ -71,6 +71,8 @@ describe('applet rights', () => {
     expect(mayPause(sampleApplet({ lifecycle: 'paused' }), member)).toBe(false)
     expect(mayResume(sampleApplet({ lifecycle: 'paused' }), member)).toBe(true)
     expect(mayResume(sampleApplet(), member)).toBe(false)
+    // Its live version was taken down, so there is nothing to serve.
+    expect(mayResume(sampleApplet({ lifecycle: 'paused', live_version: null }), admin)).toBe(false)
     expect(mayTakeDown(sampleApplet({ lifecycle: 'taken_down' }), member)).toBe(false)
   })
 
