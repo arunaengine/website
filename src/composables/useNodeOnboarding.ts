@@ -15,6 +15,7 @@ import {
   type CreateOnboardingSecretRequest,
   type CreateOnboardingSecretResponse,
   type ListOnboardingSecretsResponse,
+  type OnboardingSecretStatus,
   type OnboardingSecretSummary,
 } from '@/lib/api'
 import { useAruna } from '@/composables/useAruna'
@@ -40,7 +41,8 @@ export function secretStatus(
   return 'outstanding'
 }
 
-export type WatchPhase = 'idle' | 'waiting-claim' | 'waiting-presence' | 'connected' | 'expired'
+// unconfirmed: the enrollment could not be found, so nobody knows which node took the secret.
+export type WatchPhase = 'idle' | 'waiting-claim' | 'waiting-presence' | 'connected' | 'expired' | 'unconfirmed'
 
 export interface WatchState {
   phase: WatchPhase
@@ -74,10 +76,6 @@ export function useNodeOnboarding() {
     return apiRequest<T>(path, options, { baseUrl: apiBaseUrl.value, token: authToken.value })
   }
 
-  function nowSecs(): number {
-    return Date.now() / 1000
-  }
-
   async function refreshSecrets(): Promise<void> {
     listing.value = true
     try {
@@ -101,8 +99,8 @@ export function useNodeOnboarding() {
 
   // The create response never carries the enrollment_id (it is embedded in the
   // encoded secret, which must not be decoded client-side), so diff the list
-  // before/after the POST to recover it. The exact expires_at + mode match
-  // disambiguates concurrent mints; a null id only degrades the watcher.
+  // before/after the POST to recover it. Only the exact expires_at + mode match
+  // is ours; another new secret may belong to somebody else.
   function pickNewEnrollment(
     before: Set<string>,
     response: CreateOnboardingSecretResponse,
@@ -113,8 +111,7 @@ export function useNodeOnboarding() {
         s.mode === response.mode &&
         s.expires_at === response.expires_at,
     )
-    if (exact) return exact.enrollment_id
-    return secrets.value.find((s) => !before.has(s.enrollment_id))?.enrollment_id ?? null
+    return exact?.enrollment_id ?? null
   }
 
   async function mint(
@@ -171,42 +168,34 @@ export function useNodeOnboarding() {
 
   // --- Claim watcher -------------------------------------------------------
   let timer: number | undefined
-  let watchExpiresAt = 0
-  let nodesBefore = new Set<string>()
 
   function patchWatch(patch: Partial<WatchState>) {
     watch.value = { ...watch.value, ...patch }
   }
 
-  function newRealmNode(): string | undefined {
-    return (realmInfo.value?.nodes ?? []).map((n) => n.node_id).find((id) => !nodesBefore.has(id))
-  }
-
-  function endExpired() {
-    patchWatch({ phase: 'expired' })
+  /** Ends the watch without a node; the list of secrets is read again to match. */
+  function endWatch(phase: 'expired' | 'unconfirmed') {
+    patchWatch({ phase, lastError: null })
     stopWatch()
+    void refreshSecrets()
   }
 
   async function tick() {
+    const { phase, enrollmentId: id } = watch.value
+    // A late answer never moves a watch that went on or started over.
+    const current = () => watch.value.phase === phase && watch.value.enrollmentId === id
     try {
-      if (watch.value.phase === 'waiting-claim') {
-        await refreshSecrets()
-        // refreshSecrets swallows its own errors into listError; mirror it so a
-        // network hiccup during claim-watch reaches the inline strip (and clears
-        // itself on the next successful tick).
-        patchWatch({ lastError: listError.value })
-        const row = secrets.value.find((s) => s.enrollment_id === watch.value.enrollmentId)
-        if (row?.claimed_node_id) {
+      if (phase === 'waiting-claim') {
+        if (!id) return endWatch('unconfirmed')
+        const status = await request<OnboardingSecretStatus>(`/access/onboarding/secrets/${encodeURIComponent(id)}/status`)
+        if (!current()) return
+        patchWatch({ lastError: null })
+        if (status.claimed_node_id) {
           // claimedIsNode is confirmed against realmInfo.nodes in waiting-presence.
-          patchWatch({ phase: 'waiting-presence', claimedBy: row.claimed_node_id })
-        } else if (!row) {
-          // The secret was consumed and pruned before we caught claimed_node_id:
-          // fall back to any realm node that appeared since the mint.
-          const joined = newRealmNode()
-          if (joined) patchWatch({ phase: 'waiting-presence', claimedBy: joined })
-          else if (nowSecs() > watchExpiresAt) endExpired()
-        } else if (nowSecs() > watchExpiresAt) {
-          endExpired()
+          patchWatch({ phase: 'waiting-presence', claimedBy: status.claimed_node_id })
+          void refreshSecrets()
+        } else if (status.status === 'expired') {
+          endWatch('expired')
         }
       } else if (watch.value.phase === 'waiting-presence') {
         await loadInfo()
@@ -229,15 +218,16 @@ export function useNodeOnboarding() {
         }
       }
     } catch (err) {
+      if (!current()) return
+      // A record that is gone names no node, and another node that joined meanwhile is not its answer.
+      if (phase === 'waiting-claim' && err instanceof ApiError && err.status === 404) return endWatch('unconfirmed')
       // Transient network hiccups must not kill the watch; surface inline.
       patchWatch({ lastError: apiErrorMessage(err) })
     }
   }
 
-  function startWatch(enrollmentId: string | null, expiresAt: number, nodeIds: string[]) {
+  function startWatch(enrollmentId: string | null) {
     stopWatch()
-    watchExpiresAt = expiresAt
-    nodesBefore = new Set(nodeIds)
     watch.value = {
       phase: 'waiting-claim',
       enrollmentId,

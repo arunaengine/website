@@ -125,7 +125,7 @@ describe('adding a realm node', () => {
     const run = content(element(root, (node) => node.props['data-snippet'] === 'docker run'))
     expect(run).toContain("-e ONBOARDING_SECRET='aruna-secret-1'")
     await click(button(root, 'Start node'))
-    expect(onboarding.startWatch).toHaveBeenCalledWith('e1', 2_000_000_000, ['node-local'])
+    expect(onboarding.startWatch).toHaveBeenCalledWith('e1')
     expect(content(root)).toContain('Awaiting node claim')
     app.unmount()
   })
@@ -155,6 +155,23 @@ describe('adding a realm node', () => {
     expect(content(root)).toContain('Not applicable: the secret was redeemed at sign-up.')
     await click(button(root, 'New node'))
     expect(onboarding.resetWatch).toHaveBeenCalledOnce()
+    app.unmount()
+  })
+})
+
+describe('an enrollment that cannot be found', () => {
+  it('says so and names no node', async () => {
+    const { root, app } = await mountApp(AdminOnboardingView)
+    await realmLane(root)
+    await click(button(root, 'Create secret'))
+    await click(button(root, 'Next: Configure node'))
+    await click(button(root, 'Start node'))
+    watchState.value = { ...watchState.value, phase: 'unconfirmed' }
+    await flush()
+    expect(content(root)).toContain('The enrollment was not found, so the node is not known')
+    expect(content(root)).not.toContain('Awaiting node claim')
+    expect(content(root)).not.toContain('Open in Status')
+    expect(button(root, 'New node')).toBeDefined()
     app.unmount()
   })
 })

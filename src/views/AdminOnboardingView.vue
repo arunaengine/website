@@ -152,11 +152,9 @@ const expiresIn = ref('3600')
 
 const minted = ref<CreateOnboardingSecretResponse | null>(null)
 const mintedEnrollmentId = ref<string | null>(null)
-let nodesBeforeMint: string[] = []
 
 async function doMint() {
   if (!selectedMode.value || minting.value) return
-  nodesBeforeMint = (realmInfo.value?.nodes ?? []).map((n) => n.node_id)
   try {
     const result = await mint({
       seed_url: normalizeSeedUrl(seedUrl.value),
@@ -220,7 +218,7 @@ const runCommand = computed(() => buildRunCommand(configInput.value))
 
 function goToWatch() {
   if (!minted.value) return
-  startWatch(mintedEnrollmentId.value, minted.value.expires_at, nodesBeforeMint)
+  startWatch(mintedEnrollmentId.value)
   currentStep.value = 4
 }
 
@@ -233,11 +231,10 @@ const isRegistrationClaim = computed(
 )
 
 // connected → real node; expired → timed out; registration → a secret redeemed
-// at sign-up (claimedBy is a user id, never a node).
-const watchTerminal = computed<'connected' | 'expired' | 'registration' | null>(() => {
+// at sign-up (claimedBy is a user id, never a node); unconfirmed → its record is gone.
+const watchTerminal = computed<'connected' | 'expired' | 'registration' | 'unconfirmed' | null>(() => {
   const w = watchState.value
-  if (w.phase === 'connected') return 'connected'
-  if (w.phase === 'expired') return 'expired'
+  if (w.phase === 'connected' || w.phase === 'expired' || w.phase === 'unconfirmed') return w.phase
   if (w.phase === 'waiting-presence' && isRegistrationClaim.value) return 'registration'
   return null
 })
@@ -247,12 +244,12 @@ const watchStages = computed<WatchStage[]>(() => {
   const claimedShort = w.claimedBy ? truncateMiddle(w.claimedBy, 8, 6) : undefined
   const stages: WatchStage[] = [{ key: 'minted', label: 'Secret minted', state: 'done' }]
 
-  if (w.phase === 'expired') {
+  if (w.phase === 'expired' || w.phase === 'unconfirmed') {
     stages.push({
       key: 'claim',
       label: 'Claimed by a node',
       state: 'failed',
-      detail: 'Expired before use',
+      detail: w.phase === 'expired' ? 'Expired before use' : 'The enrollment was not found, so the node is not known',
     })
     stages.push({ key: 'connect', label: 'Connected to the realm', state: 'pending' })
     return stages
@@ -546,6 +543,9 @@ const secretRows = computed<SecretRow[]>(() =>
                 </Button>
               </template>
             </ClaimWatchStep>
+            <p v-if="watchTerminal === 'unconfirmed'" class="text-xs leading-relaxed text-muted-foreground">
+              The node may have joined. The Status page lists every node of the realm.
+            </p>
             <p v-if="watchTerminal === 'registration'" class="text-xs leading-relaxed text-muted-foreground">
               This secret was redeemed at sign-up to claim the initial realm-admin role, so there is no node to bring
               online.
