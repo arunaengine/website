@@ -25,12 +25,12 @@ const picker = compileClientComponent(new URL('./RunComparePicker.vue', import.m
   '@/lib/utils': await import('@/lib/utils'),
 })
 
-it('compares both runs on the node that listed them, whatever node made the other one', async () => {
-  for (const [node, query] of [['node-2', { firstNode: 'node-2', secondNode: 'node-2' }], [null, {}]] as const) {
+it('compares each run on the node that made it, whatever node listed them', async () => {
+  for (const node of ['node-2', 'node-9', null]) {
     const mounted = await mountApp(picker, { props: { open: true, run: run('B', '24', 'node-2'), node } })
     await flush()
     await (element(mounted.root, (entry) => entry.props['data-run'] === 'A').props.onClick as () => void)()
-    expect(push).toHaveBeenLastCalledWith({ name: 'workflow-compare', params: { firstId: 'A', secondId: 'B' }, query })
+    expect(push).toHaveBeenLastCalledWith({ name: 'workflow-compare', params: { firstId: 'A', secondId: 'B' }, query: { firstNode: 'node-3', secondNode: 'node-2' } })
     mounted.app.unmount()
   }
 })

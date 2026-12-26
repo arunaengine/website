@@ -81,12 +81,14 @@ const startOf = (run: WorkflowRun) => (run.created_at ? Date.parse(run.created_a
 function choose(other: WorkflowRun) {
   const otherFirst = startOf(other) <= startOf(props.run)
   const [first, second] = otherFirst ? [other, props.run] : [props.run, other]
+  // Only the node that made a run has its tasks; a copy on another node has none to compare.
+  const nodeOf = (run: WorkflowRun) => run.node_id ?? props.node
+  const [firstNode, secondNode] = [nodeOf(first), nodeOf(second)]
   emit('update:open', false)
   void router.push({
     name: 'workflow-compare',
     params: { firstId: first.run_id, secondId: second.run_id },
-    // The node that listed both runs has them, also while the node that made one does not answer.
-    query: props.node ? { firstNode: props.node, secondNode: props.node } : {},
+    query: { ...(firstNode ? { firstNode } : {}), ...(secondNode ? { secondNode } : {}) },
   })
 }
 </script>
