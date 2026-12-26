@@ -34,7 +34,7 @@ import { DEACTIVATED_ATTRIBUTE, MERGED_ATTRIBUTE, revokeUserTokens, setAccountAc
 import { useDebounceFn } from '@vueuse/core'
 import { Ban, Copy, Ellipsis, KeyRound, Search, ShieldCheck, ShieldOff, UserCheck, UserRound, Users, UserSearch } from '@lucide/vue'
 
-const { bootstrapped, currentUser, canInspectUsers, isRealmAdmin, apiGroups, listUsers, getUser, loadAuthenticated } = useAruna()
+const { bootstrapped, currentUser, userInfo, canInspectUsers, isRealmAdmin, apiGroups, listUsers, getUser, loadAuthenticated } = useAruna()
 const { isAuthenticated } = useAuth()
 
 const ready = computed(() => bootstrapped.value && !!currentUser.value && canInspectUsers.value)
@@ -92,12 +92,12 @@ async function setBanned(user: ApiUser, banned: boolean) {
   }
 }
 
-// No route reads the realm admins; until a change answers the full list, only the caller is known.
-const knownAdmins = ref<string[] | null>(null)
+// The caller's own admin role names every realm admin; a change here answers a newer list.
+const changedAdmins = ref<string[] | null>(null)
+const knownAdmins = computed(() => changedAdmins.value ?? userInfo.value?.realm.roles.find((role) => role.name === 'realm_admin')?.assigned_users ?? null)
 const adminBusy = ref<string | null>(null)
 const adminError = ref<string | null>(null)
-watch(sessionEpoch, () => (knownAdmins.value = null))
-const nameHint = computed(() => `Find a user by name, ID, email or attribute.${isRealmAdmin.value && !knownAdmins.value ? ' This node does not report the other realm admins.' : ''}`)
+watch(sessionEpoch, () => (changedAdmins.value = null))
 
 function realmAdmin(userId: string): boolean | null {
   if (knownAdmins.value) return knownAdmins.value.includes(userId)
@@ -114,7 +114,7 @@ async function setAdmin(userId: string, admin: boolean) {
   try {
     const admins = await setRealmAdmin(userId, admin, client)
     if (epoch !== sessionEpoch.value) return
-    knownAdmins.value = admins
+    changedAdmins.value = admins
     if (!admin && userId === currentUser.value?.id) await loadAuthenticated().catch(() => undefined)
   } catch (err) {
     if (epoch === sessionEpoch.value) adminError.value = errorMessage(err)
@@ -395,8 +395,7 @@ const sharedGroups = computed(() => {
             <caption class="sr-only">Realm users</caption>
             <thead class="max-sm:hidden">
               <tr>
-                <!-- The node names its admins only after a change here, so until then the other roles are not known. -->
-                <th scope="col" class="px-5! sm:w-1/2 lg:w-[34%]"><span class="inline-flex items-center gap-1.5">Name <InfoHint :label="nameHint" name="About this list" /></span></th>
+                <th scope="col" class="px-5! sm:w-1/2 lg:w-[34%]"><span class="inline-flex items-center gap-1.5">Name <InfoHint label="Find a user by name, ID, email or attribute." name="About this list" /></span></th>
                 <th scope="col" class="px-5! max-lg:hidden">Email</th>
                 <th scope="col" class="px-5!">Affiliation</th>
                 <th scope="col" class="w-12"><span class="sr-only">Actions</span></th>

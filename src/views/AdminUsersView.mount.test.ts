@@ -20,6 +20,7 @@ type UserPage = { users: ApiUser[]; next_start_after: string | null }
 const listUsers = vi.fn(async (_options: { limit?: number; startAfter?: string; query?: string } = {}): Promise<UserPage> => ({ users: USERS, next_start_after: null }))
 const getUser = vi.fn(async (id: string) => USERS.find((user) => user.user_id === id))
 const admin = ref(true)
+const userInfo = ref<Record<string, unknown> | null>(null)
 // WRITE on admin/u/{user}, the grant the node asks for a revoke of every token.
 const tokenWriter = ref(true)
 // Passes the v-model listener on, so a test can type a search term.
@@ -61,7 +62,7 @@ const AdminUsersView = compileClientComponent(new URL('./AdminUsersView.vue', im
   '@/composables/aruna/state': { refreshContext: () => ({ epoch: 1, client: { token: 't' } }), sessionEpoch: ref(1) },
   '@/composables/useAruna': {
     useAruna: () => ({
-      bootstrapped: ref(true), currentUser: ref({ id: 'me@r' }), canInspectUsers: ref(true), isRealmAdmin: admin,
+      bootstrapped: ref(true), currentUser: ref({ id: 'me@r' }), userInfo, canInspectUsers: ref(true), isRealmAdmin: admin,
       apiGroups: ref([]), listUsers, getUser, loadAuthenticated,
     }),
   },
@@ -72,6 +73,7 @@ const AdminUsersView = compileClientComponent(new URL('./AdminUsersView.vue', im
 afterEach(() => {
   admin.value = true
   tokenWriter.value = true
+  userInfo.value = null
   vi.resetAllMocks()
 })
 
@@ -89,6 +91,19 @@ async function inspect(name: string) {
 }
 
 describe('realm admins in the user directory', () => {
+  it('names the other realm admins from the own role, until a change answers a newer list', async () => {
+    userInfo.value = { realm: { realm_id: 'r', roles: [{ role_id: 'a', name: 'realm_admin', permissions: {}, assigned_users: ['me@r', 'u1@r'] }] }, groups: [] }
+    const mounted = await mountApp(AdminUsersView)
+    expect(content(rowOf(mounted.root, 'Bob'))).toContain('Realm admin')
+    expect(content(rowOf(mounted.root, 'Bob'))).not.toContain('Make admin')
+    expect(content(rowOf(mounted.root, 'Cleo'))).toContain('Make admin')
+    setRealmAdmin.mockResolvedValueOnce(['me@r'])
+    await click(element(rowOf(mounted.root, 'Bob'), (node) => node.props['aria-label'] === 'Remove realm admin'))
+    await click(button(mounted.root, 'Confirm Remove realm admin'))
+    expect(content(rowOf(mounted.root, 'Bob'))).toContain('Make admin')
+    mounted.app.unmount()
+  })
+
   it('makes a user realm admin and removes the role again', async () => {
     const mounted = await mountApp(AdminUsersView)
     const row = (name: string) => element(mounted.root, (node) => node.tag === 'tr' && content(node).includes(name))
