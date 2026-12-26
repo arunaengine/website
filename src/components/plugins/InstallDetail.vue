@@ -135,10 +135,14 @@ async function skip() {
   }
 }
 
+// The node keeps the runs of a plugin it removes to be read; none runs again (plugin_runs.rs retry).
+const removing = computed(() => view.value?.status === 'removing')
+const mayRetry = (run: RunView) => !removing.value && (run.state === 'failed' || run.state === 'cancelled')
+
 function runActions(run: RunView): MenuAction[][] {
   const more: MenuAction[] = []
   if (run.state === 'needs-attention') more.push({ key: 'resolve', label: 'Resolve', icon: CircleCheck })
-  if (run.state === 'failed' || run.state === 'cancelled') more.push({ key: 'retry', label: 'Retry', icon: RotateCcw })
+  if (mayRetry(run)) more.push({ key: 'retry', label: 'Retry', icon: RotateCcw })
   return [[{ key: 'details', label: 'Details', icon: List }], more]
 }
 
@@ -161,7 +165,7 @@ function waitWords(runId: string): { before: string; after: string } {
       return { before: 'Its job finished, but run', after: ' needs attention, so the follow-up run waits. Resolve that run, or skip the follow-up.' }
     case 'failed':
     case 'cancelled':
-      return { before: 'Its job finished, but run', after: ' did not succeed, so the follow-up run waits. Retry that run, or skip the follow-up.' }
+      return { before: 'Its job finished, but run', after: ` did not succeed, so the follow-up run waits. ${removing.value ? 'The plugin is being removed, so no run starts again.' : 'Retry that run, or skip the follow-up.'}` }
     case 'queued':
     case 'running':
       return { before: 'Its job finished. Run', after: ` ${found.state === 'queued' ? 'is queued again' : 'runs again'}, and the follow-up run waits for it. You can still skip the follow-up.` }
@@ -233,7 +237,7 @@ const headerActions = computed(() => props.actions.map((group) => group.filter((
                 <td class="hidden text-right text-xs tabular-nums sm:table-cell">{{ run.attempts }}</td>
                 <td class="whitespace-nowrap pr-3 text-right">
                   <IconButton v-if="run.state === 'needs-attention'" label="Resolve" @click="showRun(run.id)"><CircleCheck class="size-4" /></IconButton>
-                  <IconButton v-else-if="run.state === 'failed' || run.state === 'cancelled'" label="Retry" :disabled="busy" @click="retry(run)"><RotateCcw class="size-4" /></IconButton>
+                  <IconButton v-else-if="mayRetry(run)" label="Retry" :disabled="busy" @click="retry(run)"><RotateCcw class="size-4" /></IconButton>
                   <ActionMenu :name="`run ${truncateMiddle(run.id, 6, 4)}`" :groups="runActions(run)" @pick="(key) => pickRun(run, key)" />
                 </td>
               </tr>
@@ -318,7 +322,7 @@ const headerActions = computed(() => props.actions.map((group) => group.filter((
       </div>
     </template>
   </DetailDialog>
-  <RunDialog v-model:open="runOpen" :install-id="installId" :run-id="openRun" @done="runDone" />
+  <RunDialog v-model:open="runOpen" :install-id="installId" :run-id="openRun" :removing="removing" @done="runDone" />
   <ConfirmDialog
     :open="Boolean(skipping)"
     title="Skip the follow-up run"

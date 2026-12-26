@@ -20,7 +20,7 @@ import { readRun, resolveRun, retryRun, type RunView } from '@/lib/api/plugins'
 import { refusalText, runState, triggerWord, uncertain } from '@/lib/plugins/words'
 import { formatDateTime, truncateMiddle } from '@/lib/utils'
 
-const props = defineProps<{ open: boolean; installId: string; runId: string }>()
+const props = defineProps<{ open: boolean; installId: string; runId: string; removing?: boolean }>()
 const emit = defineEmits<{ (e: 'update:open', value: boolean): void; (e: 'done', tone: 'success' | 'warning' | 'error', text: string): void }>()
 const personName = usePersonName()
 
@@ -145,7 +145,7 @@ async function retry() {
           <Button variant="outline" size="sm" :disabled="busy !== null" @click="resolve(false)"><Spinner v-if="busy === false" class="size-3.5" /> It did not happen</Button>
           <Button size="sm" :disabled="busy !== null" @click="resolve(true)"><Spinner v-if="busy === true" class="size-3.5" /> It happened</Button>
         </template>
-        <Button v-if="(run?.state === 'failed' || run?.state === 'cancelled') && !unconfirmed" size="sm" :disabled="busy !== null" @click="retry()"><Spinner v-if="busy === 'retry'" class="size-3.5" /> Retry</Button>
+        <Button v-if="(run?.state === 'failed' || run?.state === 'cancelled') && !removing && !unconfirmed" size="sm" :disabled="busy !== null" @click="retry()"><Spinner v-if="busy === 'retry'" class="size-3.5" /> Retry</Button>
       </div>
     </template>
   </DetailDialog>
