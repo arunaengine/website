@@ -315,9 +315,13 @@ export function useWorkflowRun(options: WorkflowRunOptions) {
     }
   }
 
-  /** Reads the shown page again for a task that is new to it, or that comes to fit its filter. */
+  /** Reads the shown page again for a task that is new to it, or that comes to fit or leaves its filter. */
   function noteTask(task: WorkflowTask, before: WorkflowTask | undefined) {
-    if (!tasksAsked || taskItems.value.some((item) => item.task_id === task.task_id)) return
+    if (!tasksAsked) return
+    if (taskItems.value.some((item) => item.task_id === task.task_id)) {
+      if (taskState.value && taskState.value !== task.state) readTasksSoon()
+      return
+    }
     if ((taskStep.value && taskStep.value !== task.step) || (taskState.value && taskState.value !== task.state)) return
     // After a failed read any event of a task that is not listed asks again.
     if (before && !tasksError.value && (!taskState.value || before.state === task.state)) return
@@ -360,11 +364,11 @@ export function useWorkflowRun(options: WorkflowRunOptions) {
     taskTotal.value = null
   })
 
-  /** The listed tasks with the newest state the events gave them. */
+  /** The listed tasks with the newest state the events gave them; one that left the asked state is gone. */
   const tasks = computed(() => taskItems.value.map((task) => {
     const update = taskUpdates.value.get(task.task_id)
     return update ? { ...task, ...update } : task
-  }))
+  }).filter((task) => !taskState.value || task.state === taskState.value))
 
   // ── The task dialog's reads ────────────────────────────────────────────────
 

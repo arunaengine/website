@@ -326,6 +326,24 @@ describe('the task list of a live run', () => {
     scope.stop()
   })
 
+  it('drops a task that leaves the filtered state and fills the page again', async () => {
+    vi.useFakeTimers()
+    vi.mocked(Api.listWorkflowTasks).mockResolvedValue(page(task('t1', 'running'), task('t2', 'running')))
+    const { run, scope } = mount()
+    await settle()
+    run.taskState.value = 'running'
+    await settle()
+    expect(run.tasks.value.map((entry) => entry.task_id)).toEqual(['t1', 't2'])
+
+    vi.mocked(Api.listWorkflowTasks).mockResolvedValue(page(task('t2', 'running'), task('t3', 'running')))
+    started(5, task('t1', 'failed'))
+    expect(run.tasks.value.map((entry) => entry.task_id)).toEqual(['t2'])
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(run.tasks.value.map((entry) => entry.task_id)).toEqual(['t2', 't3'])
+    expect(run.taskTotal.value).toBe(2)
+    scope.stop()
+  })
+
   it('shows no task or time of an earlier attempt once a restart sets a step back', async () => {
     vi.useFakeTimers()
     vi.mocked(Api.getWorkflowRunSnapshot).mockResolvedValue({
