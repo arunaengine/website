@@ -143,7 +143,7 @@ export function useOtherBuckets(options: {
 
   function syncCreateError(err: unknown): string {
     if (err instanceof ApiError) {
-      if (err.status === 409) return 'This sync relationship already exists.'
+      if (err.status === 409 && err.message.includes('already exists')) return 'This sync relationship already exists.'
       if (err.status === 501) return 'Source node lacks reference support'
       if (err.status === 502) return 'Source node cannot reach destination'
       if (err.status === 401 || err.status === 403) {

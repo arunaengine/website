@@ -126,6 +126,20 @@ describe('imports from other buckets', () => {
     expect(createSyncRelationship.mock.calls.map(([request]) => [request.mode, request.plaintext])).toEqual([['reference', true], ['reference', undefined]])
   })
 
+  it('keeps the words of a refusal that is no duplicate', async () => {
+    const state = imports()
+    state.pickSearchHit(hit('reads', 'node-b'))
+    state.addOtherSelection(objects('a.txt', 'b.txt'))
+    createSyncRelationship
+      .mockRejectedValueOnce(new ApiError(409, 'sync relationship already exists'))
+      .mockRejectedValueOnce(new ApiError(409, 'a bucket stored on several nodes cannot be the source or target of a sync'))
+    await state.createOtherRelationships()
+    expect(state.otherRows.value.map((row) => row.error)).toEqual([
+      'This sync relationship already exists.',
+      'a bucket stored on several nodes cannot be the source or target of a sync',
+    ])
+  })
+
   it('keeps the state of an earlier source and offers nothing for a plain or unknown one', async () => {
     const state = imports()
     state.pickSearchHit(hit('sealed', 'node-b'))

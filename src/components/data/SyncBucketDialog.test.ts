@@ -329,6 +329,18 @@ describe('sync bucket dialog', () => {
     expect(content(root)).not.toContain('Store the copy unencrypted')
   })
 
+  it('says that a sync exists only for a duplicate and keeps the words of any other refusal', async () => {
+    const root = await render()
+    await click(button(root, 'Node B'))
+    const several = 'a bucket stored on several nodes cannot be the source or target of a sync'
+    for (const [message, shown] of [['sync relationship already exists', 'This sync relationship already exists.'], [several, several]]) {
+      createSyncRelationship.mockRejectedValueOnce(new Api.ApiError(409, message!))
+      await click(button(root, 'Sync now'))
+      expect(content(root)).toContain(shown)
+    }
+    expect(content(root)).not.toContain('This sync relationship already exists.')
+  })
+
   it('asks for an unencrypted copy with a warning, but not for the sync back', async () => {
     const root = await render(true)
 

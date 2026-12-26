@@ -282,7 +282,7 @@ function reverseRequest(request: CreateSyncRelationshipRequest): CreateSyncRelat
 function describeError(err: unknown): string {
   if (err instanceof ApiError) {
     if (err.status === 404) return `The target bucket does not exist on ${targetNodeLabel.value}.`
-    if (err.status === 409) return 'This sync relationship already exists.'
+    if (err.status === 409 && err.message.includes('already exists')) return 'This sync relationship already exists.'
     if (err.status === 502) return 'The target node is unreachable right now, the relationship was not created.'
     if (err.status === 401 || err.status === 403) {
       return copyRefusal(err) ?? 'You need read access on the source bucket to set up a sync.'
