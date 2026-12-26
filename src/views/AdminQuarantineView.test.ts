@@ -116,6 +116,23 @@ describe('the sync quarantine', () => {
     app.unmount()
   })
 
+  it('prunes only the topics that the filter shows and that the dialog names', async () => {
+    pruneQuarantine.mockResolvedValue({ pruned: 0, scanned: 0, usage: USAGE })
+    const { root, app } = await mountApp(AdminQuarantineView)
+    const filter = element(root, (node) => node.tag === 'input' && node.props.id === 'quarantine-topic-filter')
+    await typeValue(filter, 'abcd')
+    await typeValue(filter, 'abcd1')
+    expect(button(root, 'Prune acknowledged').props.disabled).toBe(true)
+
+    await typeValue(filter, 'abcd')
+    await click(button(root, 'Prune acknowledged'))
+    expect(content(root)).toContain('topics that start with abcd')
+    await typeValue(filter, '')
+    await click(button(root, 'Prune one pass'))
+    expect(pruneQuarantine).toHaveBeenLastCalledWith({ cursor: undefined, topic: 'abcd', limit: 200 }, expect.anything())
+    app.unmount()
+  })
+
   it('prunes in passes until no record is left unscanned and reads page one again', async () => {
     pruneQuarantine.mockResolvedValueOnce({ pruned: 2, scanned: 200, next_cursor: 'p1', usage: { ...USAGE, records: 1 } })
     pruneQuarantine.mockResolvedValueOnce({ pruned: 1, scanned: 5, usage: { ...USAGE, records: 0 } })

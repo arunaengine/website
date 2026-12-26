@@ -207,6 +207,8 @@ const inspectFields = computed<Array<[string, string]>>(() => {
 const PRUNE_PASS_LIMIT = 200
 
 const pruneOpen = ref(false)
+// The topics a prune was opened for; every pass keeps them.
+const pruneTopic = ref('')
 const pruning = ref(false)
 const pruneError = ref<string | null>(null)
 const pruneResult = ref<QuarantinePruneResult | null>(null)
@@ -214,6 +216,8 @@ const prunedTotal = ref(0)
 const scannedTotal = ref(0)
 
 function openPrune() {
+  if (topicDraft.value.trim() !== topic.value) return
+  pruneTopic.value = topic.value
   pruneError.value = null
   pruneResult.value = null
   prunedTotal.value = 0
@@ -229,7 +233,7 @@ async function runPrunePass() {
     const result = await pruneQuarantine(
       {
         cursor: pruneResult.value?.next_cursor,
-        topic: topic.value || undefined,
+        topic: pruneTopic.value || undefined,
         limit: PRUNE_PASS_LIMIT,
       },
       client(),
@@ -261,7 +265,7 @@ async function runPrunePass() {
       </template>
       <template #actions>
         <RefreshButton v-if="ready" :busy="spinning" @click="onRefresh" />
-        <Button v-if="ready && usage?.records" size="sm" variant="outline" class="text-destructive hover:text-destructive" @click="openPrune">
+        <Button v-if="ready && usage?.records" size="sm" variant="outline" class="text-destructive hover:text-destructive" :disabled="topicDraft.trim() !== topic" @click="openPrune">
           <Trash2 class="h-4 w-4" /> Prune acknowledged
         </Button>
       </template>
@@ -469,7 +473,7 @@ async function runPrunePass() {
         <DialogHeader>
           <DialogTitle :icon="Trash2" danger>Prune acknowledged records</DialogTitle>
           <DialogDescription>
-            Each pass scans up to {{ PRUNE_PASS_LIMIT }} records<span v-if="topic"> of the filtered topic</span> and
+            Each pass scans up to {{ PRUNE_PASS_LIMIT }} records of <span v-if="pruneTopic">topics that start with <span class="break-all font-mono">{{ pruneTopic }}</span></span><template v-else>all topics</template> and
             deletes the acknowledged ones together with their retained event bytes. Unreviewed records are never
             touched; run further passes until no records remain unscanned.
           </DialogDescription>
