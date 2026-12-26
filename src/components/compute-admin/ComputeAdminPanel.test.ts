@@ -138,6 +138,17 @@ describe('the compute administration', () => {
     app.unmount()
   })
 
+  it('does not undo quotas that somebody else saved since the read', async () => {
+    const { root, app } = await mountApp(ComputeAdminPanel)
+    await type(labelled(root, 'Bandwidth for link 1'), '200')
+    api.getComputeConfig.mockResolvedValue({ ...structuredClone(CONFIG), group_quotas: [{ group_id: 'g1', quota: { max_jobs: 3 } }] })
+    await click(button(root, 'Save'))
+    expect(api.putComputeConfig).not.toHaveBeenCalled()
+    expect(content(root)).toContain('The compute settings changed elsewhere.')
+    expect(labelled(root, 'Bandwidth for link 1').props.value).toBe('200')
+    app.unmount()
+  })
+
   it('shows rates and times in readable units and sends the stored values back', async () => {
     const stored = { ...structuredClone(CONFIG), links: [{ from: 'eu-de', to: 'eu-fr', bandwidth_bytes_per_sec: 125_000_000 }], availability_stale_after_ms: 300_000, catch_up_after_ms: 90_000 }
     api.getComputeConfig.mockResolvedValue(stored)

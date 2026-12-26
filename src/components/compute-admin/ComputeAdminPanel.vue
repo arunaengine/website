@@ -37,7 +37,7 @@ import type {
   ComputeSnapshotsResponse,
 } from '@/lib/computeAdmin'
 import { knownLocations as placementLocations } from '@/lib/placement'
-import { formatBytes, formatClock, formatDateTime, formatDuration, formatNumber, spaced } from '@/lib/utils'
+import { formatBytes, formatClock, formatDateTime, formatDuration, formatNumber, spaced, stableJson } from '@/lib/utils'
 import { ArrowRight, Clock, Cpu, Gauge, HardDrive, MemoryStick, Network, Plus, Save, Server, ServerCog, Trash2, TriangleAlert, Users, Workflow } from '@lucide/vue'
 
 // The refresh button stands in the page header, so AdminView counts its clicks in `revision`.
@@ -127,7 +127,12 @@ async function saveConfig() {
   saveError.value = null
   saveMessage.value = null
   try {
-    // The PUT replaces the whole configuration, so settings this page does not show go back as they came.
+    // The PUT replaces the whole configuration, so a change made elsewhere since the read would be undone.
+    if (stableJson(await getComputeConfig()) !== stableJson(config.value)) {
+      saveError.value = 'Not saved. The compute settings changed elsewhere. Reset loads the current ones.'
+      return
+    }
+    // Settings this page does not show go back as they came.
     const stored = await putComputeConfig({ ...config.value, ...computeConfigBodyFromDraft(draft.value) })
     seedConfig(stored)
     saveMessage.value = 'Compute settings saved'
