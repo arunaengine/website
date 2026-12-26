@@ -120,9 +120,6 @@ const fields = computed(() =>
 // or that node would not count it as the same store.
 const keepsStore = computed(() => isEdit.value || Boolean(props.prefill))
 const fixed = computed(() => (keepsStore.value ? new Set(schema.value.identity) : new Set<string>()))
-// A disabled backend refuses a settings change, but its credentials may still
-// be replaced so a leaked key can be invalidated.
-const settingsLocked = computed(() => Boolean(props.backend?.disabled))
 
 const credentialsEntered = computed(() =>
   schema.value.secret.some((field) => Boolean(secretValues.value[field.key]?.trim())),
@@ -287,11 +284,10 @@ async function setRemoved(remove: boolean) {
       <form class="space-y-3" @submit.prevent="submit">
         <div class="max-h-[65vh] space-y-3 overflow-y-auto px-1 scrollbar-thin">
           <p
-            v-if="settingsLocked"
+            v-if="backend?.disabled"
             class="rounded-md border border-border bg-muted/40 px-3 py-2 text-xs text-muted-foreground"
           >
-            This storage is removed. You can still change its keys; other settings change only after
-            you enable it again.
+            This storage is removed. You can still change its settings and keys.
           </p>
 
           <div class="grid gap-3 sm:grid-cols-2">
@@ -302,7 +298,6 @@ async function setRemoved(remove: boolean) {
                 v-model="name"
                 class="mt-1"
                 placeholder="lab-object-store"
-                :disabled="settingsLocked"
               />
             </div>
             <div>
@@ -336,7 +331,7 @@ async function setRemoved(remove: boolean) {
                 <Select
                   :model-value="publicValues.root ?? ''"
                   :options="rootOptions"
-                  :disabled="fixed.has('root') || settingsLocked || rootsState === 'loading'"
+                  :disabled="fixed.has('root') || rootsState === 'loading'"
                   placeholder="Pick a folder"
                   aria-label="Approved folder"
                   class="mt-1"
@@ -364,7 +359,7 @@ async function setRemoved(remove: boolean) {
                 :placeholder="field.placeholder"
                 :required="field.required"
                 :invalid="folderMode && field.key === 'folder' && folderError ? 'error' : undefined"
-                :disabled="fixed.has(field.key) || settingsLocked"
+                :disabled="fixed.has(field.key)"
                 @update:model-value="(v: string | number) => (publicValues[field.key] = String(v))"
               />
               <p v-if="folderMode && field.key === 'folder' && folderError" class="mt-1 text-[11px] text-destructive">
@@ -397,7 +392,6 @@ async function setRemoved(remove: boolean) {
             </span>
             <Switch
               :checked="toggleOn"
-              :disabled="settingsLocked"
               :aria-label="schema.toggle.label"
               @update:checked="(v: boolean) => (toggleOn = v)"
             />

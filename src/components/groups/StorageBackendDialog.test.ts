@@ -261,6 +261,18 @@ describe('Storage dialog connection', () => {
     expect(buttonWith(root, 'Enable storage').props['aria-busy']).toBe(false)
   })
 
+  it('changes the settings of a removed storage', async () => {
+    const { root } = await mount({ ...stored, disabled: true })
+    expect(byId(root, '-name').props.disabled).toBeFalsy()
+    expect(byId(root, '-pub-region').props.disabled).toBeFalsy()
+    // What names the store stays fixed, as for every storage.
+    expect(byId(root, '-pub-endpoint').props.disabled).toBe(true)
+    await typeValue(byId(root, '-name'), 'lab two')
+    expect(save(root).props.disabled).toBe(false)
+    await submit(root)
+    expect(replaceGroupBackend).toHaveBeenCalledWith('g1', 'b1', expect.objectContaining({ name: 'lab two' }))
+  })
+
   it('removes the storage after a confirm', async () => {
     const { root } = await mount(stored)
     await click(buttonWith(root, 'Remove storage…'))
