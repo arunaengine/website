@@ -183,4 +183,10 @@ describe('bucket routing rules', () => {
     expect(folder().props['model-value']).toBe('edited/')
     expect(button(root, 'Save rules').props.disabled).toBe(false)
   })
+
+  it('refuses two rules for the same folder', async () => {
+    const rule: StorageRoutingRule = { key_prefix: 'raw/', exact: false, target: { class: 'cold' } }
+    expect(content(await render({ rules: [rule, { ...rule, exact: true }] }))).not.toContain('Two rules cover the same')
+    expect(content(await render({ rules: [rule, rule] }))).toContain('Two rules cover the same folder or file')
+  })
 })

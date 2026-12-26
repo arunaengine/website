@@ -52,8 +52,8 @@ const hidden = ref(false)
 
 // The backend rejects two rules in one bucket sharing (exact, key_prefix).
 const duplicate = computed(() => {
-  const seen = new Set<string>()
-  return rules.value.some((rule) => !seen.add(`${rule.exact}:${rule.key_prefix}`))
+  const paths = rules.value.map((rule) => `${rule.exact}:${rule.key_prefix}`)
+  return new Set(paths).size < paths.length
 })
 const incomplete = computed(() =>
   rules.value.some((rule) => !rule.target.backend_id && !rule.target.class),
