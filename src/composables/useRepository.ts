@@ -91,6 +91,10 @@ export function useGroupRights(groupId: () => string) {
   return {
     userId: computed(() => userInfo.value?.user.user_id ?? ''),
     canWriteMeta: computed(() => writes(groupId(), 'meta/**')),
+    /** WRITE on all metadata of a group. */
+    writesMeta: (group: string) => writes(group, 'meta/**'),
+    /** WRITE on one document, which a role may hold only below a folder of the group's metadata. */
+    writesDocument: (group: string, path: string, id: string) => writes(group, `meta/${path.trim().replace(/^\/+|\/+$/g, '')}@${id}`),
     adminOf: (group: string) => writes(group, 'admin'),
   }
 }

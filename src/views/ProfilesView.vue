@@ -98,10 +98,10 @@ function select(profile: MetadataProfile) {
   router.push({ name: 'profile', params: { profileId: routeId(profile) } })
 }
 
-// WRITE on the owning group's metadata, as the dataset page asks; the node still decides.
-const selectedGroup = computed(() => profileItems.value.find((entry) => entry.document_id === selected.value?.documentId)?.group_id ?? '')
-const { canWriteMeta } = useGroupRights(() => selectedGroup.value)
-const canEditSelected = computed(() => Boolean(selectedGroup.value) && canWriteMeta.value)
+// WRITE on the document, as the dataset page asks; the node still decides.
+const selectedItem = computed(() => profileItems.value.find((entry) => entry.document_id === selected.value?.documentId))
+const { writesDocument } = useGroupRights(() => selectedItem.value?.group_id ?? '')
+const canEditSelected = computed(() => Boolean(selectedItem.value) && writesDocument(selectedItem.value!.group_id, selectedItem.value!.document_path, selectedItem.value!.document_id))
 // A new profile is written into a group, which a viewer may only read.
 const { writable } = useWorkflowGroups()
 

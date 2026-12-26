@@ -4,7 +4,7 @@ import { expect, it, vi } from 'vitest'
 const ownIri = 'https://w3id.org/aruna/profile/doc-b'
 vi.mock('vue-router', () => ({ useRoute: () => ({ params: { id: 'dataset-1' } }) }))
 vi.mock('@/composables/useDeviceSync', () => ({ useOfflineDoc: () => ({}) }))
-vi.mock('@/composables/useRepository', () => ({ useGroupRights: () => ({ canWriteMeta: ref(false) }) }))
+vi.mock('@/composables/useRepository', () => ({ useGroupRights: () => ({ canWriteMeta: ref(false), writesDocument: () => false }) }))
 vi.mock('@/composables/useAruna', () => ({
   useAruna: () => ({
     metadata: ref([{ ulid: 'dataset-1', profileId: 'genomics', conformsToIds: [ownIri], roCrate: {} }]),

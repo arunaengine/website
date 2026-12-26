@@ -3,12 +3,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const sessionEpoch = ref(0)
 const authToken = ref('bearer')
+const userInfo = ref<unknown>(null)
 const searchRepositoryRecords = vi.fn()
 const listRepositoryConnectors = vi.fn()
 const listRepositoryKinds = vi.fn()
 
 vi.mock('@/composables/useAruna', () => ({
-  useAruna: () => ({ apiBaseUrl: ref('https://api.test'), authToken, sessionEpoch }),
+  useAruna: () => ({ apiBaseUrl: ref('https://api.test'), authToken, sessionEpoch, userInfo }),
 }))
 vi.mock('@/lib/api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/api')>()),
@@ -17,7 +18,7 @@ vi.mock('@/lib/api', async (importOriginal) => ({
   listRepositoryKinds,
 }))
 
-const { useRepositorySearch, useRepositoryConnectors, useRepositoryKinds } = await import('./useRepository')
+const { useGroupRights, useRepositorySearch, useRepositoryConnectors, useRepositoryKinds } = await import('./useRepository')
 
 function page(title: string) {
   return { hits: { total: 1, hits: [{ id: title, metadata: { title } }] } }
@@ -43,6 +44,18 @@ beforeEach(() => {
 })
 
 afterEach(() => vi.useRealTimers())
+
+describe('useGroupRights', () => {
+  it('lets a role write the documents below its folder, and no others', () => {
+    const role = { role_id: 'r', name: 'soil', permissions: { '/realm/g/g1/meta/datasets/soil/**': 'write' } }
+    userInfo.value = { realm: { realm_id: 'realm' }, user: { user_id: 'u1' }, groups: [{ group_id: 'g1', roles: [role] }] }
+    const rights = useGroupRights(() => 'g1')
+    expect(rights.canWriteMeta.value).toBe(false)
+    expect(rights.writesDocument('g1', '/datasets/soil/field-1/', 'd1')).toBe(true)
+    expect(rights.writesDocument('g1', 'datasets/air/field-1', 'd2')).toBe(false)
+    expect(rights.writesDocument('g2', 'datasets/soil/field-1', 'd3')).toBe(false)
+  })
+})
 
 describe('repository search', () => {
   it('asks nothing for an empty query', async () => {

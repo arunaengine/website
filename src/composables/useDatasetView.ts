@@ -99,10 +99,11 @@ export function useDatasetView() {
 
   // The owning group_id is the document's realmId (see mapMetadataDoc), with the
   // registry summary as fallback for documents not (yet) in the catalog listing.
-  // Changes need WRITE on the group's metadata, which a viewer lacks; the node still decides.
+  // Changes need WRITE on this document, which a role may grant for its folder only; the node still decides.
   const ownerGroup = computed(() => current.value?.realmId ?? fetchedSummary.value?.group_id ?? '')
-  const { canWriteMeta } = useGroupRights(() => ownerGroup.value)
-  const canWrite = computed(() => Boolean(ownerGroup.value) && canWriteMeta.value)
+  const { canWriteMeta, writesDocument } = useGroupRights(() => ownerGroup.value)
+  const canWrite = computed(() => Boolean(ownerGroup.value)
+    && (currentPath.value ? writesDocument(ownerGroup.value, currentPath.value, detailId.value) : canWriteMeta.value))
 
   // Canonical metadata watch prefix for this document; empty until the owning
   // group and document path are both known.

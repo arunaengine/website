@@ -29,7 +29,7 @@ const profile: MetadataProfile = {
 }
 
 const profiles = ref<MetadataProfile[]>([profile])
-const profileItems = ref([{ document_id: 'doc-1', group_id: 'group-1' }])
+const profileItems = ref([{ document_id: 'doc-1', group_id: 'group-1', document_path: 'profiles/example' }])
 const currentUser = ref<{ id: string; preferredProfileId?: string } | null>({ id: 'user-1' })
 const userInfo = ref({ groups: [{ group_id: 'group-1' }] })
 const profileCrateParses = ref<Record<string, unknown>>({ 'doc-1': { entityRules: [] } })
@@ -88,7 +88,7 @@ const ProfilesView = compileClientComponent(new URL('./ProfilesView.vue', import
   '@/components/ui/SectionSkeleton.vue': moduleDefault(EmptyStub),
   '@/components/metadata/profile-builder/LiftNotesPanel.vue': moduleDefault(EmptyStub),
   '@/composables/useFirstPaint': FirstPaint,
-  '@/composables/useRepository': { useGroupRights: (groupId: () => string) => ({ canWriteMeta: VueRuntime.computed(() => userInfo.value.groups.some((group) => group.group_id === groupId())) }) },
+  '@/composables/useRepository': { useGroupRights: () => ({ writesDocument: (group: string, path: string) => path.startsWith('profiles/') && userInfo.value.groups.some((entry) => entry.group_id === group) }) },
   '@/composables/useWorkflowCatalog': { useWorkflowGroups: () => ({ writable: VueRuntime.computed(() => userInfo.value.groups) }) },
   '@/composables/useAruna': {
     profileRulesLoadState: (options: { unavailable: boolean }) => (options.unavailable ? 'unavailable' : ruleState.value),
@@ -158,7 +158,7 @@ describe('ProfilesView', () => {
       { ...profile, id: 'shared', documentId: 'doc-a', name: 'Alpha profile' },
       { ...profile, id: 'shared', documentId: 'doc-b', name: 'Beta profile' },
     ]
-    profileItems.value = [{ document_id: 'doc-b', group_id: 'group-1' }]
+    profileItems.value = [{ document_id: 'doc-b', group_id: 'group-1', document_path: 'profiles/shared' }]
     route.name = 'profile'
     route.params = { profileId: 'doc-b' }
     const mounted = await mountApp(ProfilesView)
@@ -171,7 +171,7 @@ describe('ProfilesView', () => {
     await click(button(mounted.root, 'Edit'))
     expect(routerPush).toHaveBeenCalledWith({ name: 'profile-edit', params: { profileId: 'doc-b' } })
     mounted.app.unmount()
-    profileItems.value = [{ document_id: 'doc-1', group_id: 'group-1' }]
+    profileItems.value = [{ document_id: 'doc-1', group_id: 'group-1', document_path: 'profiles/example' }]
     route.name = 'profiles'
     route.params = {}
   })

@@ -11,7 +11,7 @@ vi.mock('@vueuse/core', async (importOriginal) => ({
 vi.mock('@/lib/api', async (importOriginal) => ({ ...(await importOriginal<typeof import('@/lib/api')>()), apiRequest }))
 vi.mock('vue-router', () => ({ useRoute: () => ({ params: { id: 'd1' }, query: {} }) }))
 vi.mock('@/composables/useDeviceSync', () => ({ useOfflineDoc: () => ({}) }))
-vi.mock('@/composables/useRepository', () => ({ useGroupRights: () => ({ canWriteMeta: ref(true) }) }))
+vi.mock('@/composables/useRepository', () => ({ useGroupRights: () => ({ canWriteMeta: ref(false), writesDocument: (...document: string[]) => document.join() === 'g1,datasets/soil/a,d1' }) }))
 
 const { fullCrates } = await import('@/composables/aruna/state')
 const { useDatasetView } = await import('./useDatasetView')
@@ -41,6 +41,17 @@ describe('useDatasetView', () => {
 
     expect(apiRequest).toHaveBeenCalledExactlyOnceWith('/metadata/d1/rocrate', { query: { view: 'full' } }, expect.anything())
     expect(view.currentCrate.value).toEqual(crate('Merged'))
+    scope.stop()
+  })
+
+  it('offers changes to a reader who may write this dataset only', () => {
+    const scope = effectScope()
+    const view = scope.run(() => useDatasetView())!
+    const summary = { document_id: 'd1', group_id: 'g1', graph_iri: '', public: false, replicas: 1, created_at: '', updated_at: '' }
+    view.fetchedSummary.value = { ...summary, document_path: 'datasets/soil/a' }
+    expect(view.canWrite.value).toBe(true)
+    view.fetchedSummary.value = { ...summary, document_path: 'datasets/air/a' }
+    expect(view.canWrite.value).toBe(false)
     scope.stop()
   })
 
