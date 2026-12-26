@@ -51,7 +51,7 @@ const SessionsCard = compileClientComponent(new URL('./SessionsCard.vue', import
   '@/components/ui/DropdownMenuContent.vue': moduleDefault(Plain('div')),
   '@/components/ui/DropdownMenuItem.vue': moduleDefault(Plain('button')),
   '@/components/ui/DropdownMenuTrigger.vue': moduleDefault(Plain('div')),
-  '@/components/ui/ListPager.vue': moduleDefault(Empty),
+  '@/components/ui/ListPager.vue': moduleDefault(defineComponent({ emits: ['update:page'], setup: (_, { emit }) => () => h('button', { 'data-next-page': '', onClick: () => emit('update:page', 2) }) })),
   '@/components/ui/ListShell.vue': moduleDefault(Shell),
   '@/components/ui/Notice.vue': moduleDefault(Plain('aside')),
   '@/components/ui/StatusPill.vue': moduleDefault(Pill),
@@ -106,6 +106,18 @@ describe('the notebook sessions of the Monitor', () => {
     expect(content(soil)).toContain('Stopped')
     expect(nodes(soil).some((node) => node.props['data-session-open'] !== undefined || node.props['data-session-stop'] !== undefined)).toBe(false)
     expect(content(element(mounted.root, (node) => node.props['data-sessions-count'] !== undefined))).toBe('2 notebooks')
+    mounted.app.unmount()
+  })
+
+  it('goes back to the first page when the list gets too short for the second', async () => {
+    items.value = Array.from({ length: 11 }, (_, index) => session(`S${index}`, `book${index}.ipynb`, 'COMPLETE'))
+    const mounted = await mountApp(SessionsCard, { props: { groupId: 'g1' } })
+    await flush()
+    await click(element(mounted.root, (node) => node.props['data-next-page'] !== undefined))
+    expect(nodes(mounted.root).filter((node) => node.props['data-session-row'] !== undefined)).toHaveLength(1)
+    items.value = items.value.slice(1)
+    await flush()
+    expect(nodes(mounted.root).filter((node) => node.props['data-session-row'] !== undefined)).toHaveLength(10)
     mounted.app.unmount()
   })
 

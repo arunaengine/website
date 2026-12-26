@@ -61,6 +61,9 @@ watch(tally, (value) => emit('tally', value), { immediate: true })
 const page = ref(1)
 const pageSize = ref(10)
 watch(groupId, () => (page.value = 1))
+watch(() => rows.value.length, (total) => {
+  if ((page.value - 1) * pageSize.value >= total) page.value = 1
+})
 const shownRows = computed(() => rows.value.slice((page.value - 1) * pageSize.value, page.value * pageSize.value))
 const shellState = computed<'loading' | 'error' | 'empty' | 'ready'>(() => {
   if (!tasks.loaded.value) return tasks.failed.value.length ? 'error' : 'loading'
