@@ -80,9 +80,12 @@ const formOf = (field: StartField) => valueField(field, whole.schemas.value)
 const values = ref<Record<string, unknown>>({})
 const touched = ref(false)
 // The earlier start by hand gives its values once it is read; nothing starts from them.
+// A refused start reads that run again, which keeps what was edited since.
+let filledFrom = ''
 watch(() => whole.earlier.value, (run) => {
   const event = run?.trigger_event
-  if (event?.kind !== 'manual') return
+  if (event?.kind !== 'manual' || filledFrom === run!.firing_id) return
+  filledFrom = run!.firing_id
   values.value = { ...(event.values ?? {}) }
 }, { immediate: true })
 const PATHS: ReadonlySet<FieldKind> = new Set(['file', 'directory', 'path', 'pattern', 'sample-sheet'])
@@ -106,8 +109,13 @@ const choiceIndex = (field: StartField) => {
   return index < 0 ? '' : String(index)
 }
 // A pick sends its address, as a typed path does; a start by hand pins no version.
+// The host reads the address on its own node, so a file of another node is refused here.
 function pick(field: StartField, pins: PinnedInput[]) {
-  setValue(field, pins[0] ? `s3://${pins[0].bucket}/${pins[0].key}` : undefined)
+  const pin = pins[0]
+  const host = automation.value?.host_node
+  const elsewhere = Boolean(pin?.source_node_id && host && pin.source_node_id !== host)
+  deskLeft.value = elsewhere ? [{ name: pin!.key, reason: `It is on ${displayName(pin!.source_node_id!)}, and this workflow runs on ${displayName(host!)}.` }] : []
+  if (!elsewhere) setValue(field, pin ? `s3://${pin.bucket}/${pin.key}` : undefined)
 }
 const missing = computed(() => fields.value.filter((field) => empty(valueOf(field))))
 // Files from the Desk's Start window fill the values that take a file here, once the schemas are read;

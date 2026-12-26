@@ -115,4 +115,31 @@ describe('the values of a start by hand', () => {
     await click(nodes(root).find((node) => node.props['data-start'] !== undefined)!)
     expect(start).toHaveBeenCalledWith({ reads: 's3://reads/run1/', trim: true, aligner: 'star', threads: 8 })
   })
+
+  it('takes no file of another node, as the host would read its own', async () => {
+    const found = whole.automation.value
+    whole.automation.value = { ...found, host_node: 'n1' }
+    const { root, app } = await mountApp(view)
+    await flush()
+    await click(element(root, (node) => node.tag === 'button' && content(node) === 'Pick'))
+    expect(element(root, (node) => node.props['data-desk-left'] !== undefined).props.lines).toEqual(['run1/: It is on n3, and this workflow runs on n1.'])
+    expect(content(root)).not.toContain('s3://reads/run1/')
+    app.unmount()
+    whole.automation.value = found
+  })
+
+  it('keeps edited values when a refused start reads the earlier run again', async () => {
+    const earlier = () => ({ firing_id: 'F1', created_at: '2026-12-01T09:00:00Z', trigger_event: { kind: 'manual', values: { reads: 's3://reads/old/', threads: 2 } } })
+    ;(whole.earlier as VueRuntime.Ref<unknown>).value = earlier()
+    const { root, app } = await mountApp(view)
+    await flush()
+    const threads = () => element(root, (node) => node.tag === 'input' && node.props.id === 'value-threads')
+    expect(threads().props.value).toBe('2')
+    await typeValue(threads(), '8')
+    ;(whole.earlier as VueRuntime.Ref<unknown>).value = earlier()
+    await flush()
+    expect(threads().props.value).toBe('8')
+    app.unmount()
+    whole.earlier.value = null
+  })
 })
