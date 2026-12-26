@@ -102,7 +102,7 @@ async function apply(action: 'grant' | 'revoke') {
   submitError.value = null
   try {
     if (action === 'grant') await props.access.grant(props.nodeId, props.targets)
-    else await props.access.revoke(props.nodeId, props.targets)
+    else await props.access.revoke(props.nodeId, rows.value.filter((row) => row.removable).map((row) => row.target))
     emit('changed')
     emit('update:open', false)
   } catch (err) {

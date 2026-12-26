@@ -140,6 +140,15 @@ describe('public access dialog', () => {
     expect(access.revoke).toHaveBeenCalledWith(null, [target])
   })
 
+  it('removes only what it shows as removable and keeps a public file inside a group only folder', async () => {
+    const access = fakeAccess([`${ROOT}/reef/notes.md`, `${ROOT}/reef/raw/open.txt`])
+    const notes: PublicAccessLib.PublicTarget = { kind: 'file', bucket: 'reef', key: 'notes.md' }
+    const { root } = await render(access, [notes, FOLDER])
+
+    await click(button(root, 'Remove public access'))
+    expect(access.revoke).toHaveBeenCalledWith(null, [notes])
+  })
+
   it('counts the targets a folder rule keeps public', async () => {
     const access = fakeAccess([`${ROOT}/reef/raw/**`, `${ROOT}/reef/notes.txt`])
     const NOTES: PublicAccessLib.PublicTarget = { kind: 'file', bucket: 'reef', key: 'notes.txt' }
@@ -148,7 +157,7 @@ describe('public access dialog', () => {
     expect(content(root)).toContain('1 of 2 stay public through a folder rule or another public role.')
     await click(button(root, 'Remove public access'))
 
-    expect(access.revoke).toHaveBeenCalledWith(null, [FILE, NOTES])
+    expect(access.revoke).toHaveBeenCalledWith(null, [NOTES])
   })
 
   it('offers no removal when another public role keeps the target public', async () => {
