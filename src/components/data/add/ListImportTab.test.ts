@@ -7,6 +7,7 @@ import { button, click, compileClientComponent, content, element, flush, mountAp
 
 const createStagingJob = vi.fn(async (): Promise<Api.CreateStagingJobResponse> => ({ job_id: 'j1', created: true }))
 const upload = vi.fn()
+const downloadUrl = vi.fn(async (..._place: unknown[]) => 'https://s3.test/list')
 const source = { groupSel: ref('g1'), connectorSel: ref('c1'), connectorOptions: ref([{ value: 'c1', label: 'web (http)' }]) }
 
 const Slotted = (tag: string) => defineComponent({ inheritAttrs: false, setup: (_, { attrs, slots }) => () => h(tag, attrs, slots.default?.()) })
@@ -31,7 +32,7 @@ const component = compileClientComponent(new URL('./ListImportTab.vue', import.m
   '@/composables/useAruna': { useAruna: () => ({ createStagingJob }) },
   '@/composables/useRealmNodes': { useRealmNodes: () => ({ displayName: (id: string) => `Node ${id}` }) },
   '@/lib/api': Api,
-  '@/composables/useS3': { useS3: () => ({ downloadUrl: async () => 'https://s3.test/list', uploadObject: upload }) },
+  '@/composables/useS3': { useS3: () => ({ downloadUrl, uploadObject: upload, referenceForNode: async (nodeId: string | null, groupId: string) => ({ nodeId, groupId }) }) },
   '@/lib/tableImport': TableImport,
   '@/lib/utils': { errorMessage: (cause: unknown) => (cause as Error).message },
 })
@@ -120,7 +121,7 @@ describe('import from a list', () => {
     let uploaded: () => void = () => {}
     upload.mockReturnValueOnce({ promise: new Promise<void>((resolve) => (uploaded = resolve)) })
     const node = ref('node-a')
-    const host = defineComponent({ setup: () => () => h(component, { bucket: 'samples', source, nodeId: node.value }) })
+    const host = defineComponent({ setup: () => () => h(component, { bucket: 'samples', source, nodeId: node.value, groupId: 'g1' }) })
     const { root } = await mountApp(host)
     await click(button(root, 'Upload source'))
     const file = new File(['sample,url\nS01,https://x.org/S01.fq\n'], 'run1.csv')
@@ -136,7 +137,7 @@ describe('import from a list', () => {
     await pressed
     await flush()
 
-    expect(upload).toHaveBeenCalledWith('samples', 'lists/run1.csv', file, undefined, 'node-a')
+    expect(upload).toHaveBeenCalledWith('samples', 'lists/run1.csv', file, undefined, 'node-a', { nodeId: 'node-a', groupId: 'g1' })
     expect(createStagingJob).toHaveBeenLastCalledWith(expect.objectContaining({ bucket: 'samples' }), 'node-a')
   })
 
@@ -198,6 +199,18 @@ describe('import from a list', () => {
     const sent = (createStagingJob.mock.calls.at(-1) as unknown as [{ table: { format: { delimiter: string; header: unknown }; rows: { kind: string; exact: string[] } } }])[0]
     expect(sent.table.format).toMatchObject({ delimiter: '\t', header: { columns: ['ftp_path', 'taxid'] } })
     expect(sent.table.rows).toMatchObject({ kind: 'folder', exact: ['taxid'] })
+  })
+
+  it('reads the preview of a list on the node and in the group of the bucket', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('sample,url\nS01,https://x.org/S01.fq\n', { status: 200 })))
+    const { root } = await mountApp(component, { props: { bucket: 'samples', nodeId: 'node-2', groupId: 'g1', source } })
+    await click(button(root, 'Bucket source'))
+    await change(labelled(root, 'Key of the list'), 'lists/run1.csv')
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    await flush()
+
+    expect(downloadUrl).toHaveBeenLastCalledWith('samples', 'lists/run1.csv', 'node-2', undefined, undefined, { nodeId: 'node-2', groupId: 'g1' })
+    expect(content(root)).toContain('S01')
   })
 
   it('shows an error instead of XML columns when a bucket list returns 404', async () => {

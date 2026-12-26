@@ -18,7 +18,7 @@ import {
 import { errorMessage } from '@/lib/utils'
 import { ArrowRight, FolderOpen } from '@lucide/vue'
 
-const props = defineProps<{ bucket: string; prefix?: string; nodeId?: string | null; source: ConnectorSource; link?: string }>()
+const props = defineProps<{ bucket: string; prefix?: string; nodeId?: string | null; groupId?: string | null; source: ConnectorSource; link?: string }>()
 const emit = defineEmits<{ started: [jobId: string] }>()
 
 const { createStagingJob } = useAruna()
@@ -58,6 +58,9 @@ const preview = computed(() => {
 })
 const first = computed(() => preview.value.rows[0] ?? [])
 
+// The import reads the list on the node of the bucket, whatever node another tab opened last.
+const bucketSession = async () => (props.groupId ? await s3.referenceForNode(props.nodeId ?? null, props.groupId) : undefined)
+
 // Reads the start of the list for the preview; the node reads the whole list itself.
 // The source the shown columns belong to; Start waits until it is the current one.
 const readFor = ref<string | null>(null)
@@ -79,7 +82,7 @@ async function read() {
       name = file.value.name
     } else if (from.value === 'bucket') {
       if (!listBucket.value || !listKey.value) return
-      const url = await s3.downloadUrl(listBucket.value, listKey.value)
+      const url = await s3.downloadUrl(listBucket.value, listKey.value, props.nodeId ?? null, undefined, undefined, await bucketSession())
       const response = await fetch(url, { headers: { Range: 'bytes=0-262143' } })
       if (!response.ok && response.status !== 206) throw new Error(`The list answered ${response.status}.`)
       blob = await response.blob()
@@ -217,7 +220,8 @@ async function start() {
     },
   }
   try {
-    if (listFile) await s3.uploadObject(request.bucket, `lists/${listFile.name}`, listFile, undefined, nodeId).promise
+    const session = listFile ? await bucketSession() : undefined
+    if (listFile) await s3.uploadObject(request.bucket, `lists/${listFile.name}`, listFile, undefined, nodeId, session).promise
     const answer = await createStagingJob(request, nodeId)
     started.value = answer.job_id
     failure.value = refusedStagingJobs(answer, displayName)

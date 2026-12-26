@@ -16,7 +16,7 @@ const Dialog = compileClientComponent(new URL('./AddDataDialog.vue', import.meta
   '@/components/distributed/StorageFeatureLink.vue': moduleDefault(Pass),
   '@/components/groups/ConnectorDialog.vue': OnNode('register'),
   '@/components/data/add/ConnectorTab.vue': OnNode('browse'),
-  '@/components/data/add/ListImportTab.vue': OnNode('list'),
+  '@/components/data/add/ListImportTab.vue': moduleDefault(defineComponent({ props: { nodeId: String, groupId: String }, setup: (props) => () => h('p', `list on ${props.nodeId} for ${props.groupId}`) })),
   '@/components/data/add/useConnectorSource': await import('@/components/data/add/useConnectorSource'),
   '@/components/data/add/useOtherBuckets': { useOtherBuckets: () => ({}) },
   '@/composables/useBuilderBasket': { useBuilderBasket: () => ({ rows: ref([]) }) },
@@ -28,5 +28,6 @@ it('finds, browses and registers connectors on the node that holds the bucket', 
   await flush()
   expect(new Set(listGroupConnectors.mock.calls.map((call) => (call as unknown[]).join()))).toEqual(new Set(['g1,node-2']))
   for (const part of ['register', 'browse', 'list']) expect(content(root)).toContain(`${part} on node-2`)
+  expect(content(root)).toContain('list on node-2 for g1')
   app.unmount()
 })
