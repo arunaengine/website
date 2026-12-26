@@ -110,7 +110,11 @@ function ownValue(info: FeatureInfo, policyView: FeaturePolicy | null): string |
 }
 
 /** What the group has now, before a node or a needed feature takes it away. */
-const realmOn = (info: FeatureInfo) => resolveFeature(current.value, info.node, null, [], legacyCompute.value).on
+const realmOn = (info: FeatureInfo) => {
+  const { on, reason } = resolveFeature(current.value, info.node, null, [], legacyCompute.value)
+  // The line below the switch names a needed feature that is off; the switch shows the realm's own value.
+  return on || reason === 'dependency'
+}
 const switchedOn = (info: FeatureInfo) => {
   const own = ownValue(info, current.value)
   return own === 'realm' ? realmOn(info) : own === 'on'

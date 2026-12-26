@@ -186,6 +186,13 @@ describe('the features of a group for a realm admin', () => {
     expect(button(root, 'Save').props.disabled).toBe(true)
   })
 
+  it('shows a feature on whose needed one is off for the realm and on for the group', async () => {
+    getFeaturePolicy.mockResolvedValue({ features: { runs: { mode: 'scoped', default: false, groups: { G1: true } } } })
+    const root = await mounted()
+    expect(setting(root, 'Workflows').props.checked).toBe(true)
+    expect(content(row(root, 'Workflows'))).not.toContain('Off, needs')
+  })
+
   it('takes a group back to the realm setting', async () => {
     const root = await mounted()
     await click(button(row(root, 'Vault'), 'Use realm value'))
