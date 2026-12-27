@@ -9,6 +9,8 @@ const ENROLL_URL = 'aruna://enroll?secret=abc%2Bdef%3D&seed=https%3A%2F%2Fnode.t
 const realmInfo = ref<RealmInfoResponse | null>(null)
 const loadInfo = vi.fn(async () => {})
 
+const renameDevice = vi.fn(async () => undefined)
+vi.mock('@/composables/useNodeNames', () => ({ useNodeNames: () => ({ renameDevice }) }))
 vi.mock('@/composables/useAruna', () => ({
   useAruna: () => ({
     apiBaseUrl: ref('/api/v1'),
@@ -310,9 +312,12 @@ describe('the device list', () => {
     await revoke('node-1')
     const there = 'https://mgmt.test/api/v1/access/users/me/devices/node-1'
     expect(changed).toEqual([`PATCH ${there}`, `DELETE ${there}`])
-    // The connected node lists the name itself once it answers.
+    // The realm list is older than the name, so the name stays when the connected node answers again.
     down = false
     await loadDevices()
+    expect(givenNames.value).toEqual({ 'node-1': 'Lab laptop' })
+    await rename('node-1', 'node-1', 'Office laptop')
+    expect(renameDevice).toHaveBeenCalledWith('node-1', 'Office laptop')
     expect(givenNames.value).toEqual({})
   })
 

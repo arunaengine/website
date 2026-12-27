@@ -121,7 +121,8 @@ export function useDeviceEnrollment() {
   const keptAt = new Map<string, string>()
   // The node that named a device while the connected one did not answer, for changes of that device.
   let namedAt = new Map<string, string>()
-  // Names given there, by device id, which the lists at hand lack until the connected node answers.
+  // Names given there, by device id. The realm list at hand lacks them, so they count until the next
+  // name goes through the connected node, which has that list read again.
   const givenNames = ref<Record<string, string | null>>({})
   let loadSeq = 0
 
@@ -157,7 +158,6 @@ export function useDeviceEnrollment() {
       }
       devices.value = listed
       namedAt = ownDevices ? new Map() : named
-      if (ownDevices) givenNames.value = {}
       const missing = [...failed.values()]
       missingNodes.value = missing
       devicesError.value = ownError ?? (missing.length
@@ -243,7 +243,12 @@ export function useDeviceEnrollment() {
 
   async function rename(id: string, nodeId: string, name: string | null): Promise<void> {
     const other = namedAt.get(id)
-    if (!other) return renameDevice(nodeId, name)
+    if (!other) {
+      await renameDevice(nodeId, name)
+      const { [id]: _old, ...kept } = givenNames.value
+      givenNames.value = kept
+      return
+    }
     await apiRequest<void>(`/access/users/me/devices/${encodeURIComponent(nodeId)}`, { method: 'PATCH', body: JSON.stringify({ display_name: name }) }, { baseUrl: other, token: authToken.value })
     givenNames.value = { ...givenNames.value, [id]: name }
   }
