@@ -142,11 +142,10 @@ const offerPlaintext = computed(() =>
   sourceEncrypted.value === true && (mode.value !== 'reference' || (localReference.value && targetEncrypts.value !== true)))
 const offerBackPlaintext = computed(() =>
   backCopies.value && sourceSeals.value === false && targetHolds.value === true)
-watch([offerPlaintext, offerBackPlaintext], ([forward, back], [wasForward, wasBack]) => {
-  if ((forward !== wasForward && !forward) || (back !== wasBack && !back)) plaintext.value = false
-})
-// A consent is given for one target only.
-watch([targetNodeId, targetBucket], () => (plaintext.value = false))
+// Beside a way back that needs the consent, the way there needs it only for a target that takes files plain.
+const forwardPlaintext = computed(() => offerPlaintext.value && (!offerBackPlaintext.value || targetEncrypts.value === false))
+// A consent is given for one target and for the directions that the dialog names.
+watch([forwardPlaintext, offerBackPlaintext, targetNodeId, targetBucket], () => (plaintext.value = false))
 const consentMissing = computed(() =>
   (offerBackPlaintext.value || (copies.value && sourceEncrypted.value === true && targetEncrypts.value === false))
   && !plaintext.value,
@@ -252,8 +251,7 @@ async function submit() {
     reference_handling: mode.value === 'reference' ? 'preserve' : referenceHandling.value,
     replicate_deletes: replicateDeletes.value,
   }
-  // A consent that is asked for the way back only counts for that way.
-  const unencrypted = offerPlaintext.value && plaintext.value && (!offerBackPlaintext.value || targetEncrypts.value === false)
+  const unencrypted = forwardPlaintext.value && plaintext.value
   const forward = unencrypted ? { ...request, plaintext: true } : request
   const forwardOptions = pullMode.value && sourceApiBase.value ? { baseUrl: sourceApiBase.value } : {}
   const key = JSON.stringify([forward, forwardOptions])
@@ -479,13 +477,13 @@ function describeError(err: unknown): string {
             <span>
               <span class="font-medium text-foreground">Store the copy unencrypted</span>
               <span class="block text-xs text-muted-foreground">
+                <template v-if="forwardPlaintext">
+                  The source bucket is encrypted. This is needed when the target bucket is not encrypted, and only key
+                  holders of the source bucket may choose it.
+                </template>
                 <template v-if="offerBackPlaintext">
                   The target bucket is encrypted. This is needed for the sync back when the source bucket is not
                   encrypted, and only key holders of the target bucket may choose it.
-                </template>
-                <template v-else>
-                  The source bucket is encrypted. This is needed when the target bucket is not encrypted, and only key
-                  holders of the source bucket may choose it.
                 </template>
               </span>
             </span>
@@ -496,9 +494,8 @@ function describeError(err: unknown): string {
             />
           </label>
           <Notice v-if="plaintext" tone="warning">
-            {{ offerBackPlaintext
-              ? 'The copy is stored unencrypted at the source. Anyone who may read the source bucket can read it without a key.'
-              : 'The copy is stored unencrypted at the target. Anyone who may read the target bucket can read it without a key.' }}
+            <template v-if="forwardPlaintext">The copy is stored unencrypted at the target. Anyone who may read the target bucket can read it without a key.</template>
+            {{ offerBackPlaintext ? 'The copy is stored unencrypted at the source. Anyone who may read the source bucket can read it without a key.' : '' }}
           </Notice>
         </template>
 

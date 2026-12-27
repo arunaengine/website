@@ -453,6 +453,31 @@ describe('sync bucket dialog', () => {
     targetEncrypts.value = null
   })
 
+  it('names every direction that stores plain files, and takes a consent again when one is added', async () => {
+    targetEncrypts.value = false
+    const root = await render(true)
+    const decrypting = { mode: 'off', generations: [{}] } as unknown as Api.BucketEncryptionResponse
+    sourceStatus.value = decrypting
+    await click(button(root, 'Node B'))
+    targetStatus.value = decrypting
+    await nextTick()
+    await click(button(root, 'Store the copy unencrypted'))
+    expect(content(root)).toContain('The copy is stored unencrypted at the target.')
+    expect(content(root)).not.toContain('at the source.')
+    expect(button(root, 'Sync now').props.disabled).toBe(false)
+
+    await click(button(root, 'Sync in both directions'))
+    expect(button(root, 'Sync now').props.disabled).toBe(true)
+    expect(content(root)).toContain('This is needed when the target bucket is not encrypted')
+    expect(content(root)).toContain('This is needed for the sync back')
+    await click(button(root, 'Store the copy unencrypted'))
+    expect(content(root)).toContain('The copy is stored unencrypted at the target.')
+    expect(content(root)).toContain('The copy is stored unencrypted at the source.')
+    await click(button(root, 'Sync now'))
+    expect(createSyncRelationship.mock.calls.map(([request]) => (request as { plaintext?: boolean }).plaintext)).toEqual([true, true])
+    targetEncrypts.value = null
+  })
+
   it('asks for consent before it copies an encrypted bucket to an unencrypted one on another node', async () => {
     targetEncrypts.value = false
     const root = await render(true)
