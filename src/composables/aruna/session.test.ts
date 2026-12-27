@@ -299,6 +299,25 @@ describe('saved API base', () => {
   })
 })
 
+describe('a login that could not be checked', () => {
+  it('keeps the person signed in after a 503 and signs out after a 401', async () => {
+    const answer = (status: number) => vi.mocked(apiRequest).mockImplementation(async (path) => {
+      if (path === '/system/realm') return { realm_id: 'REALM-A', nodes: [], oidc_providers: [] }
+      if (path === '/access/users/me') throw new ApiError(status, 'the login could not be checked right now; try again')
+      return {}
+    })
+    answer(503)
+    await refresh()
+    expect(state.authToken.value).toBe('TOKEN-A')
+    expect(storage[`aruna.authToken:REALM-A@${A}`]).toBe('TOKEN-A')
+    expect(state.authError.value).toContain('could not be checked')
+
+    answer(401)
+    await refresh()
+    expect(state.authToken.value).toBe('')
+  })
+})
+
 describe('partial account reads', () => {
   it('keeps known credentials and records an error when /access/credentials fails', async () => {
     state.authToken.value = 'TOKEN-A'

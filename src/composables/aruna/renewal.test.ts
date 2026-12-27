@@ -207,6 +207,19 @@ describe('token renewal', () => {
     expect(storage[KEY]).toBe(next)
   })
 
+  it('asks again later when the login could not be checked', async () => {
+    vi.mocked(apiRequest).mockRejectedValue(new ApiError(503, 'the login could not be checked right now; try again'))
+    const token = mint()
+    signIn(token)
+    await vi.advanceTimersByTimeAsync(4 * HOUR)
+    await settle()
+    expect(refresh).not.toHaveBeenCalled()
+    expect(state.authToken.value).toBe(token)
+    const asked = renewals().length
+    await vi.advanceTimersByTimeAsync(HOUR)
+    expect(renewals().length).toBeGreaterThan(asked)
+  })
+
   it('signs out once the realm refuses the token and never renews another realm session', async () => {
     vi.mocked(apiRequest).mockRejectedValue(new ApiError(401, 'Unauthorized'))
     signIn(mint())
