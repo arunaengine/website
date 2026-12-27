@@ -294,6 +294,25 @@ describe('the device list', () => {
     expect(loadingDevices.value).toBe(false)
   })
 
+  it('removes a device on the node that named it while the connected node does not answer', async () => {
+    realmInfo.value = { ...realm(['node-1']), management_urls: ['https://mgmt.test'] } as RealmInfoResponse
+    let down = true
+    const removed: string[] = []
+    serve((url, method) => {
+      if (method === 'DELETE') return removed.push(url), json({})
+      if (url.startsWith('https://mgmt.test')) return json({ devices: [device()] })
+      return down ? json({ message: 'connected node is down' }, 500) : json({ devices: [device()] })
+    })
+    const { loadDevices, revoke, answeringNode } = await mount()
+    await loadDevices()
+    expect(answeringNode('node-1')).toBe('https://mgmt.test/api/v1')
+    await revoke('node-1')
+    expect(removed).toEqual(['https://mgmt.test/api/v1/access/users/me/devices/node-1'])
+    down = false
+    await loadDevices()
+    expect(answeringNode('node-1')).toBeUndefined()
+  })
+
   it('keeps the list and the error of the connected node when no node answers', async () => {
     realmInfo.value = { ...realm(['node-1']), management_urls: ['https://mgmt.test'] } as RealmInfoResponse
     let down = false

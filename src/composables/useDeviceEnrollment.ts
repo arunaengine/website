@@ -117,6 +117,8 @@ export function useDeviceEnrollment() {
   // owned_devices), so the other nodes are asked for theirs. Answers land as each node responds,
   // and only the node that holds an enrollment can take it back.
   const keptAt = new Map<string, string>()
+  // The node that named a device while the connected one did not answer, for changes of that device.
+  let namedAt = new Map<string, string>()
   let loadSeq = 0
 
   function portalLabel(portal: { id: string; url: string }): string {
@@ -135,20 +137,22 @@ export function useDeviceEnrollment() {
     let ownDevices: UserDevice[] | null = null
     let ownError: string | null = null
     const extra = new Map<string, UserDevice[]>()
+    const named = new Map<string, string>()
     const failed = new Map<string, string>()
 
     function paint() {
       if (seq !== loadSeq || !(ownDevices || (ownError && extra.size))) return
       const listed = [...(ownDevices ?? [])]
-      const named = [...extra.values()].flat()
+      const found = [...extra.values()].flat()
       // The connected node knows every enrolled device; without its answer the other nodes name them too.
       const more = ownDevices
-        ? named.filter((device) => device.enrollment_id)
-        : named.sort((a, b) => Number(b.status === 'enrolled') - Number(a.status === 'enrolled'))
+        ? found.filter((device) => device.enrollment_id)
+        : found.sort((a, b) => Number(b.status === 'enrolled') - Number(a.status === 'enrolled'))
       for (const device of more) {
         if (!listed.some((entry) => entry.id === device.id || entry.id === device.node_id)) listed.push(device)
       }
       devices.value = listed
+      namedAt = ownDevices ? new Map() : named
       const missing = [...failed.values()]
       missingNodes.value = missing
       devicesError.value = ownError ?? (missing.length
@@ -162,7 +166,10 @@ export function useDeviceEnrollment() {
         .then(
           (response) => {
             extra.set(portal.url, response.devices)
-            for (const device of response.devices) if (device.enrollment_id) keptAt.set(device.enrollment_id, baseUrl)
+            for (const device of response.devices) {
+              if (device.enrollment_id) keptAt.set(device.enrollment_id, baseUrl)
+              else named.set(device.id, baseUrl)
+            }
             paint()
           },
           () => {
@@ -233,7 +240,7 @@ export function useDeviceEnrollment() {
     markBusy(id, true)
     let failure: string | null = null
     try {
-      await apiRequest<void>(`/access/users/me/devices/${encodeURIComponent(id)}`, { method: 'DELETE' }, { baseUrl: keptAt.get(id) ?? apiBaseUrl.value, token: authToken.value })
+      await apiRequest<void>(`/access/users/me/devices/${encodeURIComponent(id)}`, { method: 'DELETE' }, { baseUrl: keptAt.get(id) ?? namedAt.get(id) ?? apiBaseUrl.value, token: authToken.value })
     } catch (err) {
       // A 404 means the device is already gone; the row disappears either way.
       if (!(err instanceof ApiError && err.status === 404)) failure = message(err)
@@ -346,6 +353,7 @@ export function useDeviceEnrollment() {
     loadDevices,
     mint,
     revoke,
+    answeringNode: (id: string) => namedAt.get(id),
     startWatch,
     stopWatch,
     resetWatch,

@@ -34,7 +34,7 @@ const { currentUser, realmInfo, nodeInfo } = useAruna()
 const desktop = isDesktop()
 const deviceLink = (nodeId: string) =>
   desktop && nodeInfo?.value?.node.peer_id === nodeId ? { name: 'device' } : { name: 'node', params: { nodeId } }
-const { devices, devicesError, missingNodes, busyIds, deviceCount, deviceLimit, loadingDevices, loadDevices, revoke } =
+const { devices, devicesError, missingNodes, busyIds, deviceCount, deviceLimit, loadingDevices, loadDevices, revoke, answeringNode } =
   useDeviceEnrollment()
 
 const adding = ref(false)
@@ -171,7 +171,7 @@ function remove(id: string) {
             <tr v-for="row in rows" :key="row.id">
               <td>
                 <!-- The owner names an enrolled device; an enrollment in flight has no node to name yet. -->
-                <NodeNameEdit v-if="row.nodeId" :name="row.name ?? row.shortId" :value="row.value" :save="(name) => renameDevice(row.nodeId!, name)">
+                <NodeNameEdit v-if="row.nodeId" :name="row.name ?? row.shortId" :value="row.value" :save="(name) => renameDevice(row.nodeId!, name, answeringNode(row.id))">
                   <RouterLink v-if="row.name" :to="deviceLink(row.nodeId)" class="text-foreground hover:underline">{{ row.name }}</RouterLink>
                   <span v-else class="font-mono text-xs text-muted-foreground">{{ row.shortId }}</span>
                 </NodeNameEdit>
