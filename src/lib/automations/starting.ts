@@ -176,7 +176,11 @@ export function startFields(spec: Pick<AutomationSpec, 'triggers' | 'stages'>): 
           const part = events.has(key) && value !== found[0]
           const known = fields.find((field) => field.key === key)
           if (!known) fields.push({ key, input, stage: stage.name, workflowId: stage.workflow_id, version: stage.version, ...(part ? { part } : {}) })
-          else if (part) known.part = part
+          else if (known.part && !part) {
+            // An input that takes the value alone gives it its type.
+            Object.assign(known, { input, stage: stage.name, workflowId: stage.workflow_id, version: stage.version })
+            delete known.part
+          }
         }
       }
     }

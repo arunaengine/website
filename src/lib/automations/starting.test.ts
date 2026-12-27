@@ -114,6 +114,14 @@ describe('values of a start by hand', () => {
     expect(startFields(spec).map((field) => [field.key, field.part])).toEqual([['bucket', true], ['key', true], ['lane', undefined]])
   })
 
+  it('reads a value by the input that takes it alone, whatever the order of the inputs', () => {
+    const triggers = [{ kind: 'manual' }, { kind: 'data_uploaded', bucket: 'raw' }] as Parameters<typeof workflow>[1]
+    for (const inputs of [{ size: '{{trigger.size_bytes}}', note: 'Of {{trigger.size_bytes}} bytes' }, { note: 'Of {{trigger.size_bytes}} bytes', size: '{{trigger.size_bytes}}' }]) {
+      const [field] = startFields(workflow({}, triggers, [tool('count', inputs)]).spec)
+      expect([field?.input, field?.part]).toEqual(['size', undefined])
+    }
+  })
+
   it('passes over steps whose values do not parse', () => {
     expect(startFields(workflow({}, [{ kind: 'manual' }], [{ ...tool('count'), values_json: '{not json' }]).spec)).toEqual([])
   })
