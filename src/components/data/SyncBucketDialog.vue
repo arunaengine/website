@@ -19,7 +19,7 @@ import BucketSearchBox from '@/components/data/BucketSearchBox.vue'
 import { useAruna } from '@/composables/useAruna'
 import { encryptsWrites, useEncryptedSource } from '@/composables/useEncryptedSource'
 import { useRealmNodes } from '@/composables/useRealmNodes'
-import { copyRefusal } from '@/lib/bucketEncryption'
+import { copyRefusal, holdsEncrypted } from '@/lib/bucketEncryption'
 import { ApiError, type BucketSearchHit, type CreateSyncRelationshipRequest, type SyncMode, type SyncReferenceHandling, type SyncRelationship } from '@/lib/api'
 import { isWorkspaceBucket } from '@/lib/workspaces'
 import { errorMessage } from '@/lib/utils'
@@ -119,18 +119,21 @@ const sourceEncrypted = useEncryptedSource(
 const sameNode = computed(() => Boolean(targetNodeId.value) && targetNodeId.value === (props.sourceNodeId ?? realmNodes.localNodeId.value))
 // A reference copies no data, but on one node Aruna asks for the same consent when the target does not encrypt.
 const localReference = computed(() => mode.value === 'reference' && sameNode.value)
+// The sync back copies data into the source bucket, except for a reference between two nodes.
+const backCopies = computed(() => syncBack.value && (sameNode.value || mode.value !== 'reference'))
 const targetPending = ref(false)
 const targetEncrypts = useEncryptedSource(
   computed(() => targetBucket.value.trim()),
-  computed(() => (pullMode.value ? sourceApiBase.value : apiBaseUrl.value)),
-  computed(() => props.open && sameNode.value && ((localReference.value && sourceEncrypted.value === true) || (syncBack.value && sourceEncrypted.value === false))),
-  encryptsWrites,
+  computed(() => reverseBaseUrl.value ?? apiBaseUrl.value),
+  computed(() => props.open && ((localReference.value && sourceEncrypted.value === true) || (backCopies.value && sourceEncrypted.value === false))),
+  // A way back sends what the target holds, also while that bucket is being decrypted.
+  (status) => (sourceEncrypted.value ? encryptsWrites : holdsEncrypted)(status),
   targetPending,
 )
 const offerPlaintext = computed(() =>
   sourceEncrypted.value === true && (mode.value !== 'reference' || (localReference.value && targetEncrypts.value !== true)))
 const offerBackPlaintext = computed(() =>
-  syncBack.value && sameNode.value && sourceEncrypted.value === false && targetEncrypts.value === true)
+  backCopies.value && sourceEncrypted.value === false && targetEncrypts.value === true)
 watch([offerPlaintext, offerBackPlaintext], ([forward, back], [wasForward, wasBack]) => {
   if ((forward !== wasForward && !forward) || (back !== wasBack && !back)) plaintext.value = false
 })

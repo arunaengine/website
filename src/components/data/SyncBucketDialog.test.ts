@@ -66,6 +66,8 @@ const runSyncRelationship = vi.fn()
 const sourceEncrypted = ref<boolean | null>(null)
 const targetEncrypts = ref<boolean | null>(null)
 let targetPending = { value: false }
+let targetAsked: { value: unknown }[] = []
+let targetTest = (_status: Api.BucketEncryptionResponse) => false
 let sourcePending = { value: false }
 
 const dialog = compileClientComponent(new URL('./SyncBucketDialog.vue', import.meta.url), {
@@ -89,8 +91,12 @@ const dialog = compileClientComponent(new URL('./SyncBucketDialog.vue', import.m
   '@/components/ui/DialogClose.vue': moduleDefault(Slotted('div')),
   '@/components/data/BucketSearchBox.vue': moduleDefault(SearchBoxStub),
   '@/composables/useAruna': { useAruna: () => ({ apiBaseUrl: ref('http://a/api/v1'), createSyncRelationship, runSyncRelationship }) },
-  '@/composables/useEncryptedSource': { encryptsWrites: true, useEncryptedSource: (...args: unknown[]) => {
-    if (args[3]) targetPending = args[4] as { value: boolean }
+  '@/composables/useEncryptedSource': { encryptsWrites: (status: Api.BucketEncryptionResponse) => status.mode !== 'off', useEncryptedSource: (...args: unknown[]) => {
+    if (args[3]) {
+      targetAsked = [args[1], args[2]] as typeof targetAsked
+      targetTest = args[3] as typeof targetTest
+      targetPending = args[4] as { value: boolean }
+    }
     else sourcePending = args[4] as { value: boolean }
     return args[3] ? targetEncrypts : sourceEncrypted
   } },
@@ -392,6 +398,34 @@ describe('sync bucket dialog', () => {
     expect(createSyncRelationship).toHaveBeenCalledTimes(2)
     expect(createSyncRelationship.mock.calls[0][0]).not.toHaveProperty('plaintext')
     expect(createSyncRelationship.mock.calls[1][0]).toMatchObject({ plaintext: true })
+    targetEncrypts.value = null
+  })
+
+  it('asks for consent for the way back between two nodes before it creates anything, and names the sync that exists after a refusal', async () => {
+    targetEncrypts.value = true
+    const root = await render(false)
+    await click(button(root, 'Node B'))
+    expect(button(root, 'Sync now').props.disabled).toBe(false)
+    await click(button(root, 'Sync in both directions'))
+
+    expect(targetAsked.map((asked) => asked.value)).toEqual(['http://b/api/v1', true])
+    // A bucket that is being decrypted still holds encrypted files to send back.
+    expect(targetTest({ mode: 'off', generations: [{}] } as unknown as Api.BucketEncryptionResponse)).toBe(true)
+    expect(content(root)).toContain('This is needed for the sync back')
+    expect(button(root, 'Sync now').props.disabled).toBe(true)
+    // A reference between two nodes copies no data.
+    await click(button(root, 'Reference'))
+    expect(content(root)).not.toContain('Store the copy unencrypted')
+    expect(button(root, 'Create sync').props.disabled).toBe(false)
+    await click(button(root, 'Once'))
+    expect(createSyncRelationship).not.toHaveBeenCalled()
+
+    await click(button(root, 'Store the copy unencrypted'))
+    createSyncRelationship.mockResolvedValueOnce({ id: 's-1' }).mockRejectedValueOnce(new Api.ApiError(403, 'forbidden', 'not_holder'))
+    await click(button(root, 'Sync now'))
+    expect(createSyncRelationship.mock.calls[0][0]).not.toHaveProperty('plaintext')
+    expect(createSyncRelationship.mock.calls[1]).toMatchObject([{ plaintext: true }, { baseUrl: 'http://b/api/v1' }])
+    expect(content(root)).toContain('The sync to Node B was created, but the sync back failed: ')
     targetEncrypts.value = null
   })
 
