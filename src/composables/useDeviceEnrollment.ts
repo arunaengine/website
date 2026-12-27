@@ -133,23 +133,27 @@ export function useDeviceEnrollment() {
     const own = normalizeSeedUrl(new URL(apiBaseUrl.value, window.location.origin).href)
     const portals = managementPortals(realmInfo.value).filter((portal) => portal.url !== own)
     let ownDevices: UserDevice[] | null = null
+    let ownError: string | null = null
     const extra = new Map<string, UserDevice[]>()
     const failed = new Map<string, string>()
 
     function paint() {
-      if (seq !== loadSeq || !ownDevices) return
-      const listed = [...ownDevices]
-      for (const found of extra.values()) {
-        for (const device of found) {
-          if (!listed.some((entry) => entry.id === device.id || entry.id === device.node_id)) listed.push(device)
-        }
+      if (seq !== loadSeq || !(ownDevices || (ownError && extra.size))) return
+      const listed = [...(ownDevices ?? [])]
+      const named = [...extra.values()].flat()
+      // The connected node knows every enrolled device; without its answer the other nodes name them too.
+      const more = ownDevices
+        ? named.filter((device) => device.enrollment_id)
+        : named.sort((a, b) => Number(b.status === 'enrolled') - Number(a.status === 'enrolled'))
+      for (const device of more) {
+        if (!listed.some((entry) => entry.id === device.id || entry.id === device.node_id)) listed.push(device)
       }
       devices.value = listed
       const missing = [...failed.values()]
       missingNodes.value = missing
-      devicesError.value = missing.length
+      devicesError.value = ownError ?? (missing.length
         ? `${joinNames(missing)} did not answer.\nDevices that are still being enrolled may be missing here.`
-        : null
+        : null)
     }
 
     const others = portals.map((portal) => {
@@ -157,7 +161,8 @@ export function useDeviceEnrollment() {
       return apiRequest<UserDevicesResponse>('/access/users/me/devices', { timeoutMs: ENROLLMENTS_TIMEOUT_MS }, { baseUrl, token: authToken.value })
         .then(
           (response) => {
-            extra.set(portal.url, response.devices.filter((device) => device.enrollment_id && keptAt.set(device.enrollment_id, baseUrl)))
+            extra.set(portal.url, response.devices)
+            for (const device of response.devices) if (device.enrollment_id) keptAt.set(device.enrollment_id, baseUrl)
             paint()
           },
           () => {
@@ -175,9 +180,9 @@ export function useDeviceEnrollment() {
       loadingDevices.value = false
     } catch (err) {
       if (seq !== loadSeq) return
-      devicesError.value = message(err)
+      devicesError.value = ownError = message(err)
+      paint()
       loadingDevices.value = false
-      return
     }
     await Promise.all(others)
   }

@@ -275,6 +275,37 @@ describe('the device list', () => {
     expect(enrollment.devicesError.value).toContain('Frankfurt management did not answer.')
     expect(enrollment.devicesError.value).toContain('Devices that are still being enrolled may be missing here.')
   })
+
+  it('shows the devices that other nodes name when the connected node does not answer', async () => {
+    realmInfo.value = { ...realm(['node-1']), management_urls: ['https://mgmt.test', 'https://second.test', 'https://silent.test'] } as RealmInfoResponse
+    const joined = { ...landed, node_id: 'node-5' }
+    serve((url) => {
+      if (url.startsWith('https://mgmt.test')) return json({ devices: [pending, joined] })
+      if (url.startsWith('https://second.test')) return json({ devices: [device({ id: 'node-5', node_id: 'node-5' })] })
+      return json({ message: 'connected node is down' }, 500)
+    })
+
+    const { loadDevices, devices, devicesError, missingNodes, loadingDevices } = await mount()
+    await loadDevices()
+    // One device that two nodes name is one row, the enrolled one.
+    expect(devices.value.map((entry) => entry.id)).toEqual(['node-5', 'enr-1'])
+    expect(devicesError.value).toContain('connected node is down')
+    expect(missingNodes.value).toEqual(['https://silent.test'])
+    expect(loadingDevices.value).toBe(false)
+  })
+
+  it('keeps the list and the error of the connected node when no node answers', async () => {
+    realmInfo.value = { ...realm(['node-1']), management_urls: ['https://mgmt.test'] } as RealmInfoResponse
+    let down = false
+    serve((url) => (down ? json({ message: 'connected node is down' }, 500) : json({ devices: url.startsWith('https://mgmt.test') ? [pending] : [device()] })))
+    const { loadDevices, devices, devicesError, missingNodes } = await mount()
+    await loadDevices()
+    down = true
+    await loadDevices()
+    expect(devices.value.map((entry) => entry.id)).toEqual(['node-1', 'enr-1'])
+    expect(devicesError.value).toContain('connected node is down')
+    expect(missingNodes.value).toEqual([])
+  })
 })
 
 describe('claim watch', () => {
