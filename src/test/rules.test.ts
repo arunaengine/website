@@ -37,6 +37,7 @@ const PAGING_ALLOWED: Array<{ file: string; phrase: string; reason: string }> = 
   { file: 'src/components/assistant/cards/ArtifactCard.vue', phrase: 'Show more', reason: 'the rest of a text file' },
   { file: 'src/components/metadata/EntityFieldList.vue', phrase: 'Show more', reason: 'the rest of a long value' },
   { file: 'src/components/metadata/view/DatasetAbout.vue', phrase: 'Show more', reason: 'the rest of the description' },
+  { file: 'src/views/WorkflowRunView.vue', phrase: 'Show more', reason: 'the rest of a long result of the run' },
   { file: 'src/components/workbench/windows/FilesWindow.vue', phrase: 'Load more', reason: 'the next listing of a folder opened in place, which only its node\'s cursor reaches' },
   { file: 'src/components/workbench/windows/FilesWindow.vue', phrase: 'Load more', reason: 'the next listing of the open folder, which only its node\'s cursor reaches' },
 ]
