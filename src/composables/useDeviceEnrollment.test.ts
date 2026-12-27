@@ -321,6 +321,17 @@ describe('the device list', () => {
     expect(givenNames.value).toEqual({})
   })
 
+  it('says in plain words that the connected node did not answer', async () => {
+    realmInfo.value = realm(['node-1'])
+    serve(() => {
+      throw new TypeError('Failed to fetch')
+    })
+    const { loadDevices, devicesError } = await mount()
+    await loadDevices()
+    expect(devicesError.value).toMatch(/ did not answer\.$/)
+    expect(devicesError.value).not.toContain('fetch')
+  })
+
   it('keeps the list and the error of the connected node when no node answers', async () => {
     realmInfo.value = { ...realm(['node-1']), management_urls: ['https://mgmt.test'] } as RealmInfoResponse
     let down = false

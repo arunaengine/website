@@ -192,7 +192,8 @@ export function useDeviceEnrollment() {
       loadingDevices.value = false
     } catch (err) {
       if (seq !== loadSeq) return
-      devicesError.value = ownError = message(err)
+      // A lost connection has only the words of the browser.
+      devicesError.value = ownError = err instanceof ApiError ? message(err) : `${portalLabel({ id: '', url: own })} did not answer.`
       paint()
       loadingDevices.value = false
     }
