@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // The actions for the ticked rows. Wide, they replace the table's header row; on a phone they are
-// one row of icons above the bottom navigation. Below about 600 px the header keeps only icons.
+// one row of icons above the bottom navigation. Below 1280 px the header keeps only icons.
 import Button from '@/components/ui/Button.vue'
 import DropdownMenu from '@/components/ui/DropdownMenu.vue'
 import DropdownMenuContent from '@/components/ui/DropdownMenuContent.vue'
@@ -13,8 +13,9 @@ import { downloadKind, type SelectionAction } from '@/lib/objectListing'
 import { Copy, Download, FileArchive, FolderInput, Globe, Trash2, X, GitBranch } from '@lucide/vue'
 import { computed } from 'vue'
 
-// `span`: the table columns after the checkbox, which the actions cover. `locked`: no ZIP, as the
-// bucket is locked on its node or that is not known yet. `started`: a ZIP download just began.
+// `span`: the table columns after the checkbox that every width has, which the actions cover.
+// `locked`: no ZIP, as the bucket is locked on its node or that is not known yet. `started`: a ZIP
+// download just began.
 // `workflows`: workflows are on, so the ticked rows can start a workflow run.
 const props = withDefaults(defineProps<{ manager: DataManager; bottom?: boolean; span?: number; locked?: boolean; started?: boolean; workflows?: boolean }>(), { span: 4 })
 const emit = defineEmits<{ (e: 'action', action: SelectionAction): void }>()
@@ -58,27 +59,29 @@ const MOVES = [
       <div class="flex min-w-0 items-center gap-1.5">
         <span class="mr-1.5 whitespace-nowrap font-medium">{{ formatCount(selectedCount) }} selected</span>
         <IconButton v-if="download === 'download'" label="Download" variant="outline" size="icon" class="h-8 w-auto px-2.5" @click="emit('action', 'download')">
-          <Download class="size-3.5" /><span class="@max-[600px]:hidden">Download</span>
+          <Download class="size-3.5" /><span class="@max-[1280px]:hidden">Download</span>
         </IconButton>
         <IconButton v-else-if="download === 'zip'" label="Download as ZIP" variant="outline" size="icon" class="h-8 w-auto px-2.5" @click="emit('action', 'zip')">
-          <FileArchive class="size-3.5" /><span class="@max-[600px]:hidden">Download as ZIP</span>
+          <FileArchive class="size-3.5" /><span class="@max-[1280px]:hidden">Download as ZIP</span>
         </IconButton>
         <span v-if="started" role="status" class="ml-1.5 whitespace-nowrap text-xs text-muted-foreground">See your browser's downloads</span>
         <IconButton v-for="move in MOVES" :key="move.id" :label="move.label" variant="outline" size="icon" class="h-8 w-auto px-2.5" @click="emit('action', move.id)">
-          <component :is="move.icon" class="size-3.5" /><span class="@max-[600px]:hidden">{{ move.label }}</span>
+          <component :is="move.icon" class="size-3.5" /><span class="@max-[1280px]:hidden">{{ move.label }}</span>
         </IconButton>
         <IconButton v-if="activeGroupId" label="Make public" variant="outline" size="icon" class="h-8 w-auto px-2.5" @click="emit('action', 'access')">
-          <Globe class="size-3.5" /><span class="@max-[600px]:hidden">Make public</span>
+          <Globe class="size-3.5" /><span class="@max-[1280px]:hidden">Make public</span>
         </IconButton>
         <IconButton v-if="workflows" label="Run workflow" variant="outline" size="icon" class="h-8 w-auto px-2.5" @click="emit('action', 'run-workflow')">
-          <GitBranch class="size-3.5" /><span class="@max-[600px]:hidden">Run workflow</span>
+          <GitBranch class="size-3.5" /><span class="@max-[1280px]:hidden">Run workflow</span>
         </IconButton>
         <IconButton label="Delete" variant="outline" size="icon" class="h-8 w-auto px-2.5 text-destructive hover:text-destructive" @click="emit('action', 'delete')">
-          <Trash2 class="size-3.5" /><span class="@max-[600px]:hidden">Delete</span>
+          <Trash2 class="size-3.5" /><span class="@max-[1280px]:hidden">Delete</span>
         </IconButton>
         <Button variant="ghost" size="sm" class="ml-auto shrink-0 px-2.5" @click="clearSelection"><X class="size-3.5" /> Clear</Button>
       </div>
     </th>
+    <!-- Only a wide table has the empty column before the actions of a row. -->
+    <th class="hidden @min-[1280px]:table-cell"></th>
   </tr>
   <!-- Fixed above the phone's bottom navigation, whose height it adds to the safe area. -->
   <div

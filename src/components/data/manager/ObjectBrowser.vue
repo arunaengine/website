@@ -1028,7 +1028,7 @@ async function onDrop(event: DragEvent) {
             <col class="w-[132px]" />
           </colgroup>
           <thead class="text-xs text-muted-foreground @max-[600px]:hidden">
-            <SelectionBar v-if="selectedCount" :manager="manager" :span="columns - 1" :locked="zipBlocked" :started="zipStarted" :workflows="workflows" @action="onBarAction" />
+            <SelectionBar v-if="selectedCount" :manager="manager" :span="columns - 2" :locked="zipBlocked" :started="zipStarted" :workflows="workflows" @action="onBarAction" />
             <tr v-else class="border-b border-border-subtle">
               <th class="p-0">
                 <label class="flex h-11 w-11 items-center justify-center">
