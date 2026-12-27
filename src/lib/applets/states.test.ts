@@ -19,7 +19,7 @@ describe('applet states', () => {
     expect(appletNote(sampleApplet({ serving: 'feature_paused' }))).toBe('Applets are off for this group')
     expect(appletNote(sampleApplet({ serving: 'gone' }))).toBe('This node hosts no applets')
     expect(appletNote(sampleApplet({ pending }))).toBe('Version 2 waits for approval')
-    expect(appletNote(sampleApplet({ lifecycle: 'paused', serving: 'paused', account_off: true }))).toBe('Its account was switched off. A group admin can start it again')
+    expect(appletNote(sampleApplet({ lifecycle: 'paused', serving: 'paused', account_off: true }))).toBe('The account of this applet is switched off. A group admin can restart it')
     expect(appletNote(sampleApplet({ lifecycle: 'waiting_for_approval', serving: 'preview', pending }))).toBeNull()
     expect(appletNote(sampleApplet({ lifecycle: 'taken_down', serving: 'gone' }))).toBe('Kept so its address is never reused')
   })

@@ -144,7 +144,7 @@ describe('the compute administration', () => {
     api.getComputeConfig.mockResolvedValue({ ...structuredClone(CONFIG), group_quotas: [{ group_id: 'g1', quota: { max_jobs: 3 } }] })
     await click(button(root, 'Save'))
     expect(api.putComputeConfig).not.toHaveBeenCalled()
-    expect(content(root)).toContain('The compute settings changed elsewhere.')
+    expect(content(root)).toContain('Not saved: changed elsewhere.')
     expect(labelled(root, 'Bandwidth for link 1').props.value).toBe('200')
     app.unmount()
   })

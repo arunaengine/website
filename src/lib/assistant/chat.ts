@@ -145,8 +145,8 @@ function announcedTools(tools: ToolSet, announce: (call: { id: string; name: str
 }
 
 function stopNote(reason: string, maxSteps: number): string | undefined {
-  if (reason === 'tool-calls') return `Stopped after ${maxSteps} steps. Ask me to continue if you want me to go on.`
-  if (reason === 'length') return 'The answer hit the output limit and may be cut short. Ask me to continue if you need the rest.'
+  if (reason === 'tool-calls') return `Stopped after ${maxSteps} steps. Ask me to continue.`
+  if (reason === 'length') return 'The answer may be cut short. Ask me to continue.'
   if (reason === 'content-filter') return 'The provider stopped the answer with a content filter.'
   return undefined
 }

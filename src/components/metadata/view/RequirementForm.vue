@@ -86,7 +86,7 @@ async function save() {
   } catch (err) {
     if (epoch !== sessionEpoch.value) return
     error.value = err instanceof ApiError && err.status === 412
-      ? 'The dataset changed since you opened this. Nothing was saved. Close this and open it again.'
+      ? 'The dataset changed meanwhile. Open this again.'
       : errorMessage(err)
   } finally {
     saving.value = false

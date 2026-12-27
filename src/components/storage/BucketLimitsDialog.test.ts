@@ -84,7 +84,7 @@ describe('limits of the S3 buckets', () => {
     await flush()
     await flush()
     expect(after(root)).toContain('one Full with 312,480 files, 2 KiB; one-2 [new files] Opens when you save;')
-    expect(after(root)).toContain('Stored files stay where they are')
+    expect(after(root)).toContain('Each next S3 bucket gets the next number.')
     await typeValue(files(root), '400000')
     expect(after(root)).toContain('one [new files] 312,480 files, 2 KiB; one-2 Opens at about 400,000 files;')
   })

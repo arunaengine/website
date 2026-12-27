@@ -131,7 +131,7 @@ async function save() {
       const answer = await putGroupRouting(props.groupId, { backend_id: chosen.backend_id }, undefined, template.value.trim(), undefined, sameLimits(wanted, stored) ? undefined : (wanted ?? {}))
       if (wanted && epoch === sessionEpoch.value && !sameLimits(answer.bucket_limits, wanted)) {
         emit('saved')
-        submitError.value = 'The storage is saved, but this node cannot limit S3 buckets yet.'
+        submitError.value = 'Saved, but this node cannot limit S3 buckets yet.'
         return
       }
     } else await putGroupRouting(props.groupId, { backend_id: chosen.backend_id }, shared.value.trim(), '', undefined, stored ? {} : undefined)

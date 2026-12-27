@@ -147,7 +147,7 @@ export function promotionNotice(input: NoticeInput): NoticeText | null {
     case 'unrecorded':
       return input.listed
         ? unsure('Your permission was withdrawn during the call.')
-        : { tone: 'error', title: 'Promotion not recorded.', text: `Your permission was withdrawn during the promotion. ${name} may already hold the realm key, which cannot be taken back. Someone who manages onboarding has to repeat the promotion.` }
+        : { tone: 'error', title: 'Promotion not recorded.', text: `You lost the permission. ${name} may hold the realm key already.` }
     case 'missing':
       return refused('The realm does not list this node. Nothing changed.')
     case 'unreachable':

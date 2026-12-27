@@ -59,10 +59,10 @@ export interface StagingSeed {
   isPrefix?: boolean
 }
 
-const UNNAMED_OUTCOME = `Not confirmed, the node names at most ${MAX_NAMED_ERRORS} failed files. Check the bucket before a retry.`
+const UNNAMED_OUTCOME = 'Not confirmed. Check the bucket first.'
 const IMPORT_NOT_SHOWN =
   'The node does not show this import any more, so its end is not known. Check the bucket before you remove this row and add it again.'
-const SAME_TARGET = 'Another file in the basket has the same target key, or one is still being added there. Change the key.'
+const SAME_TARGET = 'Another file has this target key. Change the key.'
 
 // Builder ships on by default; a deployment can still disable it by serving
 // `{ "features": { "builder": false } }` in portal-config.json.

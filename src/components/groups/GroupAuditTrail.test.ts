@@ -134,7 +134,7 @@ describe('group audit trail', () => {
     listGroupAudit.mockResolvedValue(page({ partial: true, missing_nodes: ['node-b'], missing_overflow: 2 }))
     const root = await render()
 
-    expect(content(root)).toContain('3 nodes did not answer, so records may be missing.')
+    expect(content(root)).toContain('Some records may be missing here.')
     expect(content(root)).not.toContain('Load more')
   })
 
@@ -142,7 +142,7 @@ describe('group audit trail', () => {
     listGroupAudit.mockResolvedValue(page({ records: [], partial: true }))
     const root = await render()
 
-    expect(content(root)).toContain('The audit trail could not be read completely, so records may be missing.')
+    expect(content(root)).toContain('Some records may be missing here.')
     expect(content(root)).not.toContain('0 nodes')
     expect(content(root)).toContain('No records read')
     expect(content(root)).not.toContain('No audit records')

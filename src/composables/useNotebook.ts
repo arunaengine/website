@@ -38,7 +38,7 @@ import { errorMessage } from '@/lib/utils'
 export const NOTEBOOK_CONTENT_TYPE = 'application/x-ipynb+json'
 
 const CHANGED_ELSEWHERE =
-  'This notebook was changed elsewhere after you opened it, so your changes are not saved. Press Save to replace the other version.'
+  'Changed elsewhere, yours is not saved. Save replaces the other.'
 
 export interface NotebookSeed {
   runtime: string

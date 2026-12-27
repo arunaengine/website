@@ -206,7 +206,7 @@ describe('changes of a set', () => {
       ['m2', 'Waits until the new copy of this range is filled'],
       ['m4', 'Its copy is still filling'],
     ]))
-    expect(transferBlock(bucket)).toBe('A new copy of a range is still filling, so no range can move yet.')
+    expect(transferBlock(bucket)).toBe('A new copy is still filling. Try again later.')
   })
 
   it('keeps the lineage of a split range', () => {

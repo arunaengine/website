@@ -1469,7 +1469,7 @@ describe('DatasetEditorView', () => {
     await flush()
 
     const text = content(mounted.root)
-    expect(text).toContain('may be your earlier save')
+    expect(text).toContain('A newer version exists.')
     expect(text).not.toContain('Nothing saved')
     mounted.app.unmount()
   })
@@ -2159,7 +2159,7 @@ describe('DatasetEditorView', () => {
       await flush()
       expect(replaceMetadataRoCrate).toHaveBeenCalledTimes(1)
       expect(await bridge.applyProfile('genomics'))
-        .toEqual({ error: 'The draft is being saved. Try again once the save is done.' })
+        .toEqual({ error: 'Still saving. Try again in a moment.' })
       expect(bridge.draft()).toBe(before)
       expect(bridge.summary().profileId).toBe('')
 
@@ -2167,7 +2167,7 @@ describe('DatasetEditorView', () => {
       await flush()
       mounted.app.unmount()
       expect(await bridge.applyProfile('genomics'))
-        .toEqual({ error: 'The dataset editor was closed. Open the dataset again before editing.' })
+        .toEqual({ error: 'The editor was closed. Open the dataset again.' })
     })
 
     it('lists every profile with its document id and whether the draft group may declare it', async () => {

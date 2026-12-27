@@ -158,7 +158,7 @@ describe('saving the quota policy', () => {
 
   it('sends nothing when another admin changed the policy meanwhile, and keeps their policy to load', async () => {
     stored(theirs)
-    await expect(setRealmQuota(edit, base)).rejects.toThrow('The stored limits changed')
+    await expect(setRealmQuota(edit, base)).rejects.toThrow('The limits changed meanwhile')
     expect(puts()).toHaveLength(0)
     expect(state.realmInfo.value?.quota).toEqual(theirs)
     expect(state.saving.value).toBe(false)
@@ -181,7 +181,7 @@ describe('saving the quota policy', () => {
     relayed(silent)
     await loadRealmView()
     relayed(() => ({ realm_id: REALM_ID, nodes: [], quota: theirs }))
-    await expect(setRealmQuota(edit, base)).rejects.toThrow('The stored limits changed')
+    await expect(setRealmQuota(edit, base)).rejects.toThrow('The limits changed meanwhile')
     expect(state.realmInfo.value?.quota).toEqual(theirs)
     expect(puts()).toHaveLength(0)
   })

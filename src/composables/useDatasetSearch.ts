@@ -163,7 +163,7 @@ export function useDatasetSearch(searchBox: Ref<{ focus: () => void } | null>) {
   const activeProfileFilter = computed(() => (ambiguousProfile.value ? null : profileFilter.value))
   const profileNotice = computed(() =>
     ambiguousProfile.value
-      ? `More than one profile is named "${profileFilter.value}", so no profile filter is applied; pick one from the Profile menu.`
+      ? `Several profiles are named "${profileFilter.value}". Pick one in the menu.`
       : null,
   )
   // Two groups may use one path name for a profile, so the address a dataset declares decides.

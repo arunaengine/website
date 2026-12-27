@@ -134,7 +134,7 @@ async function ingest(json: unknown, baseUrl?: string) {
     }
     const missing = missingShapesArtifacts(resolved)
     if (missing.length) {
-      throw new Error(`That profile RO-Crate keeps its rules in ${missing.join(', ')}, which is not part of the file you opened. Import the RO-Crate by URL so the file can be read alongside it, or upload the shapes file on its own.`)
+      throw new Error(`The rules file ${missing.join(', ')} is missing. Import by URL, or add it.`)
     }
   } else {
     throw new Error('Unrecognized file, expected a Describo/Crate-O mode file, an RO-Crate profile (with @graph), or a SHACL shapes file (.ttl).')

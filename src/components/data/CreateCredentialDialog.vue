@@ -236,7 +236,7 @@ async function createKey() {
       return
     }
     if (unread.length) {
-      submitError.value = `Whether ${unread.join(', ')} ${unread.length === 1 ? 'is' : 'are'} still encrypted could not be read. No key was created and your choice is kept, so try again.`
+      submitError.value = `The encryption of ${unread.length === 1 ? 'bucket' : 'buckets'} ${unread.join(', ')} could not be checked. Try again.`
       return
     }
     const key = encrypted.length ? await tokenKey() : null

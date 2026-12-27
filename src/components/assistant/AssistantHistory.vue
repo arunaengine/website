@@ -136,7 +136,7 @@ function when(updatedAt: number): string {
     <ConfirmDialog
       :open="deleting !== null"
       :title="`Delete ${deleting?.title ?? ''}`"
-      description="The chat is deleted on all your devices. It cannot be undone."
+      description="Deleted on all your devices, for good."
       confirm-label="Delete"
       :raised="props.raised"
       @update:open="(open: boolean) => { if (!open) deleting = null }"

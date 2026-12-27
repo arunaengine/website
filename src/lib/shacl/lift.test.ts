@@ -60,7 +60,7 @@ describe('several rules for one field', () => {
   const read = (...rests: string[]) => liftShapes([...PREFIXES, ...rests.map((rest, at) => rule(`Rule${at}`, rest))].join('\n'))
   const note = {
     kind: 'partial',
-    message: 'Several rules restrict “Color” in different ways: the form follows one of them, and a dataset is checked against all of them while the file stays attached.',
+    message: 'Several rules for “Color”. The form follows one of them.',
     scopes: ['Root dataset'],
   }
 

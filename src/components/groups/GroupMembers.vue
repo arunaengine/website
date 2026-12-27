@@ -341,7 +341,7 @@ watch(shownMembers, (members) => { if (canInspectUsers.value) for (const member 
     </table>
     <ListPager v-if="found.length > 10" v-model:page="page" v-model:page-size="pageSize" :total="found.length" class="border-t border-border-subtle" />
 
-    <p v-if="accounts" class="border-t border-border-subtle px-5 py-2.5 type-secondary" data-accounts>{{ accounts === 1 ? '1 approved workflow or applet runs under an account of its own' : `${accounts} approved workflows and applets run under accounts of their own` }}</p>
+    <p v-if="accounts" class="border-t border-border-subtle px-5 py-2.5 type-secondary" data-accounts>{{ accounts === 1 ? '1 workflow or applet runs under its own account' : `${accounts} workflows and applets run under their own accounts` }}</p>
     <div v-if="memberError && !removeTarget" class="border-t border-border-subtle px-5 py-2 text-xs text-destructive">{{ memberError }}</div>
     <div v-if="revokeResult" class="border-t border-border-subtle px-5 py-2 text-xs text-muted-foreground" role="status">{{ revokeResult }}</div>
 
@@ -358,7 +358,7 @@ watch(shownMembers, (members) => { if (canInspectUsers.value) for (const member 
     <ConfirmDialog
       :open="removeTarget !== null"
       :title="`Remove ${removeTarget ? displayName(removeTarget) : 'this member'}`"
-      description="This person loses the access that the group gives until an admin adds them again."
+      description="This person loses the group's access."
       confirm-label="Remove from the group"
       :busy="removing !== null"
       :error="memberError"

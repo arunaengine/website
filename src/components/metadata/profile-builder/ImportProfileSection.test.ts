@@ -115,7 +115,7 @@ it.each([false, true])('imports nothing when one of several rule files cannot be
   await click(button(mounted.root, 'Fetch'))
   await flush()
 
-  expect(content(mounted.root)).toContain('keeps its rules in second.ttl')
+  expect(content(mounted.root)).toContain('The rules file second.ttl is missing.')
   expect(applyImport).not.toHaveBeenCalled()
   mounted.app.unmount()
 })

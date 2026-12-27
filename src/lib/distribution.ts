@@ -443,7 +443,7 @@ export function transferChoice(bucket: DistributedBucket, range: DistributedRang
 /** Why no range can move now, or null. A move needs another member with a ready copy of the range. */
 export function transferBlock(bucket: DistributedBucket): string | null {
   if (bucket.ranges.some((range) => transferChoice(bucket, range).offered.length)) return null
-  if (bucket.ranges.some((range) => range.filling?.length)) return 'A new copy of a range is still filling, so no range can move yet.'
+  if (bucket.ranges.some((range) => range.filling?.length)) return 'A new copy is still filling. Try again later.'
   return 'No other member holds a copy of a range yet, so no range can move.'
 }
 

@@ -68,7 +68,7 @@ const limits = computed(() => (problem.value ? null : limitsOf(draft.value, stor
 const same = computed(() => !problem.value && sameLimits(limits.value, stored))
 const flow = computed(() => flowOf(limits.value, buckets.value))
 const note = computed(() => (limits.value
-  ? 'Each next S3 bucket gets the next number in its name. Stored files stay where they are, and in Aruna it stays one bucket.'
+  ? 'Each next S3 bucket gets the next number.'
   : `Without a limit, all new files go into this one.${buckets.value.length > 1 ? ' The other S3 buckets keep their files.' : ''}`))
 const savingLabel = computed(() => (!slow.value ? 'Saving…' : stored ? 'Still saving…' : 'Counting the files…'))
 
@@ -101,7 +101,7 @@ async function save() {
     <DialogContent class="max-w-xl">
       <DialogHeader>
         <DialogTitle :icon="Gauge">Limit of each S3 bucket</DialogTitle>
-        <DialogDescription>When an S3 bucket is full, Aruna opens another one, and new files go there.</DialogDescription>
+        <DialogDescription>When it is full, Aruna opens another one.</DialogDescription>
       </DialogHeader>
       <form class="grid gap-4" @submit.prevent="save">
         <fieldset :disabled="saving"><BucketLimitFields v-model="draft" /></fieldset>

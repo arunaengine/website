@@ -161,7 +161,7 @@ export function useDeviceEnrollment() {
       const missing = [...failed.values()]
       missingNodes.value = missing
       devicesError.value = ownError ?? (missing.length
-        ? `${joinNames(missing)} did not answer.\nDevices that are still being enrolled may be missing here.`
+        ? `${joinNames(missing)} did not answer.\nSome devices may be missing.`
         : null)
     }
 

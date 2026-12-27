@@ -150,7 +150,7 @@ describe('retained writes of a bucket', () => {
 
     expect(activateContext).toHaveBeenCalledWith('n2', 'g1')
     expect(listObjectVersions).toHaveBeenCalledWith('reef', 'recovered/raw/a.fastq', 'n2')
-    expect(content(root)).toContain('The file at this name was deleted. Publishing writes a new version.')
+    expect(content(root)).toContain('This file was deleted. Publishing writes a new version.')
     await click(button(root, 'Publish'))
     expect(publishRetained.mock.calls[0]![2]).toMatchObject({ expected_head: 'gone-9' })
   })
@@ -160,7 +160,7 @@ describe('retained writes of a bucket', () => {
     const root = await render()
     await click(labelled(root, 'Publish raw/a.fastq'))
     await flush()
-    expect(content(root)).toContain('Whether one was deleted there could not be read.')
+    expect(content(root)).toContain('No file has this name now.')
     await click(button(root, 'Publish'))
     expect(publishRetained.mock.calls[0]![2]).not.toHaveProperty('expected_head')
   })

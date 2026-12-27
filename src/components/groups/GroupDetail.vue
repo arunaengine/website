@@ -138,8 +138,7 @@ const keyWarning = computed(() => {
   const missed = missedKeys.value[props.groupId] ?? []
   if (!missed.length) return ''
   const people = new Set(missed.map((entry) => entry.user_id)).size
-  const buckets = [...new Set(missed.flatMap((entry) => entry.bucket ?? []))].join(', ')
-  return `The change is saved, but the encryption keys of ${buckets || 'the encrypted buckets'} could not all be requested for ${people === 1 ? '1 member' : `${people} members`}.`
+  return `Saved. The encryption keys for ${people === 1 ? '1 member' : `${people} members`} are still missing.`
 })
 const loadError = ref<string | null>(null)
 const leaveError = ref<string | null>(null)
@@ -655,7 +654,7 @@ async function leave() {
       <ConfirmDialog
         v-model:open="leaveOpen"
         :title="`Leave ${group?.display_name ?? name ?? 'this group'}`"
-        description="You lose the access that this group gives you until an admin adds you again."
+        description="You lose the access this group gives you."
         confirm-label="Leave group"
         :busy="leaving"
         :error="leaveError"

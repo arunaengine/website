@@ -168,7 +168,7 @@ describe('an enrollment that cannot be found', () => {
     await click(button(root, 'Start node'))
     watchState.value = { ...watchState.value, phase: 'unconfirmed' }
     await flush()
-    expect(content(root)).toContain('The enrollment was not found, so the node is not known')
+    expect(content(root)).toContain('Enrollment not found')
     expect(content(root)).not.toContain('Awaiting node claim')
     expect(content(root)).not.toContain('Open in Status')
     expect(button(root, 'New node')).toBeDefined()

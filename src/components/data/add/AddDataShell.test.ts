@@ -100,7 +100,7 @@ function addButton(root: HostNode): HostNode {
 describe('add data submit', () => {
   it('says why a second file of one target waits and offers no Retry for it', async () => {
     const { root } = await open([new File(['x'], 'report.html'), new File(['yy'], 'report.html')])
-    expect(content(root)).toContain('Another file in the basket has the same target key')
+    expect(content(root)).toContain('Another file has this target key.')
     expect(content(root)).not.toContain('Retry')
     expect(content(addButton(root)).trim()).toBe('Upload (3)')
   })

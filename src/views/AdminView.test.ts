@@ -222,7 +222,7 @@ describe('the quota policy', () => {
   it('names limits that were not read and never saves the defaults in their place', async () => {
     realmInfo.value = { nodes: [] }
     const { root, app } = await mountApp(AdminView)
-    expect.soft(content(root)).toContain('The stored limits could not be read.')
+    expect.soft(content(root)).toContain('the limits could not be read.')
     await type(grace(root), '120')
     await click(button(root, 'Save'))
     expect(setRealmQuota).not.toHaveBeenCalled()

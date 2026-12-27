@@ -91,7 +91,7 @@ export function usePublicAccess(groupId: Ref<string | null | undefined>) {
     const known = listed.some((entry) => entry.role_id === previous?.role_id)
     if (previous && previous.role_id !== shown && (found.length > 1 || known)) {
       throw new Error(
-        `The public role "${PUBLIC_ROLE_NAME}" that this page shows is gone, and another one has the same name. Nothing was changed. Reload the page and try again.`,
+        `The role "${PUBLIC_ROLE_NAME}" changed. Reload the page and try again.`,
       )
     }
     const permissions = change(previous?.permissions)

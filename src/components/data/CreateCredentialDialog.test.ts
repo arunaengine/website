@@ -420,7 +420,7 @@ describe('CreateCredentialDialog', () => {
     await click(button(root, 'Create'))
     await flush()
     expect(createS3Credentials).not.toHaveBeenCalled()
-    expect(content(root)).toContain('Whether reef is still encrypted could not be read.')
+    expect(content(root)).toContain('The encryption of bucket reef could not be checked. Try again.')
 
     await click(button(root, 'Create'))
     await flush()

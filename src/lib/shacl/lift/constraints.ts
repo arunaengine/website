@@ -213,7 +213,7 @@ export function liftRuleGroup(
 
   const targetBesideValue = Boolean(facets.classIri || facets.nodeTargets.length) && Boolean(facets.datatype || facets.inOptions)
   if (facets.differ || targetBesideValue || (obligation !== 'MAY' && advised.size > 1)) {
-    notes.add('partial', `Several rules restrict “${ruleLabel || label}” in different ways: the form follows one of them, and a dataset is checked against all of them while the file stays attached.`, ownerName)
+    notes.add('partial', `Several rules for “${ruleLabel || label}”. The form follows one of them.`, ownerName)
   }
 
   const valueName = propertyNameFor(path)

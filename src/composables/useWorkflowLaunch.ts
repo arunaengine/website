@@ -254,7 +254,7 @@ export function useWorkflowLaunch(options: LaunchOptions) {
     const named = secretRows.value.filter((row) => row.name.trim())
     if (named.some((row) => !row.binding)) return 'Choose a stored secret for every secret name.'
     // A computer runs with its own secrets only (runs/admit.rs check_node).
-    if (runTarget.local.value && named.some((row) => row.binding!.scope !== 'node')) return 'A run on this computer cannot use personal, group or realm secrets. Remove them, or run it in the realm.'
+    if (runTarget.local.value && named.some((row) => row.binding!.scope !== 'node')) return 'No secrets on this computer. Run it in the realm.'
     return new Set(named.map((row) => row.name.trim())).size === named.length ? null : 'Bind each secret name once.'
   })
   /** FASTQ files of the handoff for a sample sheet field, until the user writes the sheet. */
@@ -731,7 +731,7 @@ export function useWorkflowLaunch(options: LaunchOptions) {
     }
     // The node keeps a run's task files below its output, so a realm run needs a bucket too.
     if (!output.value.bucket) return 'Choose a results bucket.'
-    if (!canRun(output.value.nodeId)) return 'Workflows are off on the node of this bucket. Choose a results bucket on another node.'
+    if (!canRun(output.value.nodeId)) return 'Workflows are off on this node. Choose another bucket.'
     return routeNode.value && holder !== routeNode.value ? 'Choose a results bucket on the node where the workflow will run.' : null
   })
 

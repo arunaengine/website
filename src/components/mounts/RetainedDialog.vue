@@ -367,8 +367,8 @@ async function onKey(made: { accessKeyId: string; secret: string }): Promise<voi
           <template v-if="!destinationKey">Enter a name.</template>
           <template v-else-if="!head || head.key !== destinationKey">Looking for a file at this name…</template>
           <template v-else-if="head.error">{{ head.error }} Whether a file is at this name is unknown.</template>
-          <template v-else-if="head.gone === 'deleted'">The file at this name was deleted. Publishing writes a new version.</template>
-          <template v-else-if="head.gone">No file is at this name now. Whether one was deleted there could not be read.</template>
+          <template v-else-if="head.gone === 'deleted'">This file was deleted. Publishing writes a new version.</template>
+          <template v-else-if="head.gone">No file has this name now.</template>
           <template v-else-if="head.version">A file is at this name. Publishing writes a new version over it.</template>
           <template v-else>Nothing is at this name now.</template>
         </p>

@@ -228,7 +228,7 @@ describe('the device list', () => {
     const { loadDevices, devices, devicesError } = await mount()
     await loadDevices()
     expect(devices.value.map((entry) => entry.id)).toEqual(['node-1'])
-    expect(devicesError.value).toContain('Devices that are still being enrolled may be missing here.')
+    expect(devicesError.value).toContain('Some devices may be missing.')
   })
 
   it('asks the connected node once when it is the management node', async () => {
@@ -275,7 +275,7 @@ describe('the device list', () => {
     await loading
     expect((enrollment as unknown as { missingNodes: { value: string[] } }).missingNodes.value).toEqual(['Frankfurt management'])
     expect(enrollment.devicesError.value).toContain('Frankfurt management did not answer.')
-    expect(enrollment.devicesError.value).toContain('Devices that are still being enrolled may be missing here.')
+    expect(enrollment.devicesError.value).toContain('Some devices may be missing.')
   })
 
   it('shows the devices that other nodes name when the connected node does not answer', async () => {

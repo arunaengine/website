@@ -246,8 +246,8 @@ const keyId = ref('')
 const hostId = ref('')
 const key = computed(() => keys.value?.find((entry) => entry.access_key_id === keyId.value) ?? null)
 const lockedAccess = computed(() => {
-  if (vaultLock.value === 'locked') return { readOnly: true, reason: `The vault locks ${target.value?.bucket}, so the file server only reads it.` }
-  if (vaultLock.value === 'unknown') return { readOnly: true, reason: `Whether the vault locks ${target.value?.bucket} could not be read, so it mounts read only.` }
+  if (vaultLock.value === 'locked') return { readOnly: true, reason: `Read only: ${target.value?.bucket} is locked.` }
+  if (vaultLock.value === 'unknown') return { readOnly: true, reason: `Read only: the lock state of ${target.value?.bucket} is unknown.` }
   return null
 })
 const access = computed(() => lockedAccess.value ?? mountAccess(groupWrites.value, groupName.value, key.value))
@@ -428,7 +428,7 @@ async function readAgain(): Promise<void> {
     const matches = near.filter((mount) => settings(mount) === settings(sent))
     const found = matches.reduce<NfsMount | null>((newest, mount) => (!newest || mount.created_at_ms > newest.created_at_ms ? mount : newest), null)
     if (!found && near.length) {
-      createError.value = 'The node lists this folder only with other settings, so the new mount is still not confirmed. Settings, Access lists every mount.'
+      createError.value = 'Not confirmed yet. See Settings, Access.'
       return
     }
     if (found) created.value = found

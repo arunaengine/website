@@ -212,7 +212,7 @@ export function createNotebookSession(notebook: NotebookStore) {
   function forget() {
     // The notebook keeps the id: the running session of somebody else answers the same.
     detach()
-    error.value = 'That session is no longer running, or it belongs to somebody else.'
+    error.value = 'That session has ended or is not yours.'
   }
 
   /** Reads the state again, following the node that answers for it once. */
@@ -312,7 +312,7 @@ export function createNotebookSession(notebook: NotebookStore) {
       if (!(await refresh()) || !active() || ended.value) return
       // Without a resume point the stream starts now, so what the cells wrote before is not sent again.
       if (state.value?.cells.length && !readResumePoint(resumeScope, jobId.value)) {
-        notice.value = 'This session ran before this browser opened it. Earlier outputs show only as far as they are saved in the notebook.'
+        notice.value = 'Earlier outputs may be missing here.'
       }
       openStream()
     } catch (cause) {

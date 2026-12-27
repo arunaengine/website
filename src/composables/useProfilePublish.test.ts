@@ -75,7 +75,7 @@ describe('useProfilePublish content identities', () => {
       throw { name: 'NotFound' }
     })
     const { publishProfileArtifacts } = useProfilePublish()
-    await expect(publishProfileArtifacts('GROUP-1', 'example', texts)).rejects.toThrow('This folder already holds the files of a profile. Choose another folder.')
+    await expect(publishProfileArtifacts('GROUP-1', 'example', texts)).rejects.toThrow('This folder holds another profile. Choose another one.')
     // Refused before the folder becomes public.
     expect(mocks.s3.createBucket).not.toHaveBeenCalled()
     expect(mocks.aruna.createGroupRole).not.toHaveBeenCalled()
@@ -106,7 +106,7 @@ describe('useProfilePublish content identities', () => {
 
     // Another profile took the folder in between.
     mocks.s3.headObject.mockResolvedValue({})
-    await expect(publishProfileArtifacts('GROUP-1', 'example', texts)).rejects.toThrow('This folder already holds the files of a profile.')
+    await expect(publishProfileArtifacts('GROUP-1', 'example', texts)).rejects.toThrow('This folder holds another profile.')
     expect(mocks.s3.putTextObject).toHaveBeenCalledTimes(1)
   })
 })

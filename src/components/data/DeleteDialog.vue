@@ -289,7 +289,7 @@ const versionConsequence = computed(() => {
   if (marker && head) {
     return 'Removing this mark restores the version below it.'
   }
-  if (head) return 'The version before it becomes the current one. Without one, the file is gone for good.'
+  if (head) return 'The version before it becomes current, or the file is gone.'
   return 'Removing this older version leaves the current one unchanged.'
 })
 
@@ -645,7 +645,7 @@ async function runOption(current: DeleteRequest, option: DeletionOption): Promis
         (cause: unknown) => (cause instanceof ApiError && cause.status === 404 ? false : Promise.reject(cause)),
       )
       if (asked !== requestId) return []
-      if (shared) throw new Error('This bucket is set up for several nodes. Delete it in the bucket settings.')
+      if (shared) throw new Error('On several nodes. Delete it in the bucket settings.')
       await s3.deleteBucket(current.bucket, current.nodeId)
       return [current.bucket]
     }

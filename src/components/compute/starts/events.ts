@@ -85,7 +85,7 @@ export function useWorkflowEvents(automationId: Ref<string>, nodeId: Ref<string 
       const head = started.length ? `${started.length} ${started.length === 1 ? 'run' : 'runs'} started.` : 'No run started.'
       const tail = skipped.length ? ` ${skipped.length} ${skipped.length === 1 ? 'event did' : 'events did'} not meet the conditions.` : ''
       const left = Math.max(0, ids.length - answered.length)
-      const rest = left ? ` ${left} ${left === 1 ? 'event was' : 'events were'} not started: the node refused one or reached a limit. Events that are still kept can be started again.` : ''
+      const rest = left ? ` ${left} ${left === 1 ? 'event' : 'events'} not started. You can start ${left === 1 ? 'it' : 'them'} again.` : ''
       return { ok: true, text: head + tail + rest, started, skipped, left }
     } catch (cause) {
       return { ok: false, text: failureOf(cause, 'event').text, started: [], skipped: [], left: ids.length }

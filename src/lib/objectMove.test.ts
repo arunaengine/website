@@ -184,7 +184,7 @@ describe('transfer run', () => {
     ]
     const agreed = ['raw/', 'reads.fastq']
     const transfer = runTransfer(fake, 'move', 'reef', sources, { bucket: 'reef', prefix: '' }, null, undefined, undefined, undefined, agreed)
-    await expect(transfer).rejects.toThrow('another file of the selection')
+    await expect(transfer).rejects.toThrow('Two files would get the same name.')
     expect(calls).toEqual([])
   })
 

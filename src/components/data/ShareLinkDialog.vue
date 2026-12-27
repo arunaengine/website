@@ -248,7 +248,7 @@ const expiresText = (at: string | null) => (at ? formatDateTime(at) : 'No expiry
       <ConfirmDialog
         :open="revoking !== null"
         title="Revoke this link"
-        description="The link stops working for everyone who has it. It cannot be undone."
+        description="The link stops working for everyone."
         confirm-label="Revoke"
         :busy="rowBusy !== null"
         :error="existingError"

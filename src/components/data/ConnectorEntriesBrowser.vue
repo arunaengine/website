@@ -87,7 +87,7 @@ async function load() {
     } else if (missing) {
       error.value = path.value
         ? 'This folder does not exist or could not be read.'
-        : 'This data source or folder does not exist or could not be read.'
+        : 'This folder is missing or cannot be read.'
     } else if (err instanceof ApiError && (err.status === 502 || err.status === 504)) {
       gatewayError.value = err.message
       emit('list-failed')

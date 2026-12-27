@@ -49,7 +49,6 @@ const { resolveUsers, cachedUser } = useUserDirectory()
 const records = ref<AuditRecord[]>([])
 const cursor = ref<string | null>(null)
 const partial = ref(false)
-const missingNodes = ref(0)
 const loading = ref(false)
 const loadingMore = ref(false)
 const loadError = ref<string | null>(null)
@@ -104,7 +103,6 @@ async function load(more = false) {
     records.value = []
     cursor.value = null
     partial.value = false
-    missingNodes.value = 0
   }
   try {
     const page = await listGroupAudit(props.groupId, {
@@ -117,7 +115,6 @@ async function load(more = false) {
     records.value = [...records.value, ...page.records]
     cursor.value = page.next_cursor ?? null
     partial.value = page.partial
-    missingNodes.value = (page.missing_nodes?.length ?? 0) + page.missing_overflow
     void resolveUsers(page.records.map((record) => record.user_id))
   } catch (error) {
     if (run !== generation) return
@@ -156,7 +153,7 @@ function userName(userId: string): string {
 <template>
   <section aria-label="Audit trail">
     <Notice v-if="partial" tone="warning" class="mb-3">
-      {{ missingNodes ? `${missingNodes === 1 ? '1 node' : `${missingNodes} nodes`} did not answer, so records may be missing.` : 'The audit trail could not be read completely, so records may be missing.' }} Refresh to ask again.
+      Some records may be missing here. Refresh to ask again.
     </Notice>
     <Notice v-if="dataset" tone="info" class="mb-3">
       <span class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">

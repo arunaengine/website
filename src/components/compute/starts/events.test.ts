@@ -21,7 +21,7 @@ it('says how many of the chosen events the node did not start', async () => {
   startKeptEvents.mockResolvedValue([{ firing_id: 'F1', state: 'running' }])
   const some = await events.start(['E1', 'E2', 'E3'])
   expect(some.left).toBe(2)
-  expect(some.text).toBe('1 run started. 2 events were not started: the node refused one or reached a limit. Events that are still kept can be started again.')
+  expect(some.text).toBe('1 run started. 2 events not started. You can start them again.')
   const all = await events.start(['E1'])
   expect(all).toMatchObject({ left: 0, text: '1 run started.' })
   scope.stop()

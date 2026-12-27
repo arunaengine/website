@@ -436,7 +436,7 @@ export function useWorkflowRun(options: WorkflowRunOptions) {
       if (status === 409 && message.includes('the run is still')) return 'The run still works, so it cannot start again yet.'
       if (status === 403 && message.trim().toLowerCase() === 'forbidden') {
         const other = Boolean(snapshot.value?.created_by && currentUser?.value && snapshot.value.created_by !== currentUser.value.id)
-        if (action === 'resume' && other) return 'Only its owner can resume a run that uses personal secrets, or you lack permission on this run.'
+        if (action === 'resume' && other) return 'Not allowed. With personal secrets, only its owner can resume it.'
         return action === 'resume' ? 'You do not have permission to resume this run.' : 'You do not have permission to start this run again.'
       }
       return null

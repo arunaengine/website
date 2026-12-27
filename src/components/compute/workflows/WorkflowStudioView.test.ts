@@ -1093,7 +1093,7 @@ describe('inputs of a step that runs a saved workflow', () => {
   it('blocks a save while the results go to a node that does not run the workflow', async () => {
     resultsNode = 'n2'
     const { root } = await withDemo()
-    expect(problems(root)).toContain('demo: the results bucket results is on another node. Choose one on the node that keeps this workflow.')
+    expect(problems(root)).toContain('demo: the bucket results is on another node. Choose one here.')
     expect(text(root)).toContain('Fix listed errors before saving')
   })
 

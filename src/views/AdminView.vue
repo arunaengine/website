@@ -212,8 +212,8 @@ const clientErrors = computed(() => {
 const unread = computed(() => {
   if (draft.value.stored) return ''
   return realmInfo.value?.quota
-    ? 'The stored limits are read now. Press Reset to load them.'
-    : 'The stored limits could not be read. These values are only the defaults. Refresh the page.'
+    ? 'Reset loads the stored limits.'
+    : 'Only the defaults: the limits could not be read.'
 })
 const invalid = computed(() => Boolean(unread.value) || clientErrors.value.length > 0)
 

@@ -407,7 +407,7 @@ describe('the live run page', () => {
       const mounted = await mountApp(view)
       await flush()
       const notice = nodes(mounted.root).find((node) => node.props['data-run-notice'] !== undefined)!
-      expect(content(notice)).toBe('The node that manages this run does not answer, so this copy may be out of date.')
+      expect(content(notice)).toBe('This may be out of date: its node does not answer.')
       expect(buttons(mounted.root).includes('Resume')).toBe(offered)
       expect(buttons(mounted.root)).toContain('Cancel')
       expect(buttons(mounted.root)).not.toContain('Delete run')

@@ -197,7 +197,7 @@ describe('role builder public roles', () => {
 
     expect(createGroupRole).not.toHaveBeenCalled()
     expect(saved).not.toHaveBeenCalled()
-    expect(content(root)).toContain('"curators" was changed or deleted in the meantime')
+    expect(content(root)).toContain('"curators" changed meanwhile')
   })
 
   it('takes one save at a time while it reads the role again', async () => {

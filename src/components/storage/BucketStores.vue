@@ -79,7 +79,7 @@ function saved(answer: BucketOverflowResponse | null) {
     <div v-else class="surface">
       <SettingRow label="Limit of each" :icon="Gauge" class="border-b border-border-subtle">
         <span :class="limits ? 'text-foreground' : ''">{{ limits ? `About ${limitsText(limits)}` : 'No limit' }}</span>
-        <span class="basis-full text-xs leading-[18px]">{{ info?.blocked ?? (limits ? 'When one is full, Aruna opens another with the next number in its name, and new files go there. Stored files stay where they are.' : 'All new files go into one S3 bucket. With a limit, Aruna opens another one when it is full.') }}</span>
+        <span class="basis-full text-xs leading-[18px]">{{ info?.blocked ?? (limits ? 'When one is full, Aruna opens the next.' : 'All new files go into one S3 bucket.') }}</span>
         <template v-if="!info?.blocked || limits" #action>
           <Button variant="outline" size="sm" :disabled="writesDisabled" :title="writesDisabled ? OFFLINE_WRITE_HINT : undefined" @click="editing = true">{{ limits ? 'Change limit' : 'Set limit' }}</Button>
         </template>

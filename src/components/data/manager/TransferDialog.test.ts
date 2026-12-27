@@ -108,7 +108,7 @@ describe('transfer dialog', () => {
 
     await click(button(root, 'Rename'))
     expect(s3.copyObject).not.toHaveBeenCalled()
-    expect(content(root)).toContain('b.txt already exists in reef/raw/.')
+    expect(content(root)).toContain('b.txt already in reef/raw/. It is replaced.')
 
     await click(button(root, 'Keep'))
     expect(content(root)).not.toContain('already exists')

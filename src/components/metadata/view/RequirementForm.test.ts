@@ -134,7 +134,7 @@ describe('RequirementForm', () => {
     await click(button(mounted.root, 'Row author'))
     await click(button(mounted.root, 'Save to the dataset'))
 
-    expect(content(mounted.root)).toContain('The dataset changed since you opened this. Nothing was saved.')
+    expect(content(mounted.root)).toContain('The dataset changed meanwhile.')
     expect(onSaved).not.toHaveBeenCalled()
     mounted.app.unmount()
   })

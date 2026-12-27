@@ -298,7 +298,7 @@ const savedLabel = computed(() => {
         <ConfirmDialog
           v-model:open="replacing"
           title="Replace the other version?"
-          description="This notebook was changed elsewhere after you opened it. Yours becomes the current version, and the other one stays in the versions of the file."
+          description="Changed elsewhere. Saving makes your version the current one."
           confirm-label="Save mine"
           @confirm="replacing = false; notebook.save(true)"
         />

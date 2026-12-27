@@ -72,7 +72,7 @@ async function mint() {
 </script>
 
 <template>
-  <SectionRow id="mcp-heading" data-tour="assistant-mcp" title="MCP client" :note="visiting ? 'Needs a sign-in at this realm' : mcpUrl ? '' : 'Not available on this node'" :icon="Plug" info="Point an AI client at this node's MCP endpoint. Its session is listed under Access.">
+  <SectionRow id="mcp-heading" data-tour="assistant-mcp" title="MCP client" :note="visiting ? 'Needs a sign-in at this realm' : mcpUrl ? '' : 'Not available on this node'" :icon="Plug" info="Connect an AI client to this address.">
     <template v-if="mcpUrl" #actions><Button variant="outline" size="sm" :aria-expanded="open" @click="open = !open">{{ open ? 'Close' : 'Connect' }}</Button></template>
     <div :class="open && mcpUrl ? '' : 'hidden'">
     <div v-if="mcpUrl" class="flex items-center gap-3 border-b border-border-subtle px-5 py-3">

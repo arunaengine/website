@@ -104,7 +104,7 @@ export function useProfilePublish() {
         throw corsAwareError(err, `Looking for ${name}`, bucket)
       }
     }))
-    if (held.some(Boolean)) throw new Error('This folder already holds the files of a profile. Choose another folder.')
+    if (held.some(Boolean)) throw new Error('This folder holds another profile. Choose another one.')
   }
 
   // `scopePrefix` undefined means the dedicated default bucket: the public role

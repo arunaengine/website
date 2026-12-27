@@ -200,7 +200,7 @@ describe('notices of a deletion that met a change', () => {
   it('names a dataset that stayed, opens it and says what to do', () => {
     expect(shown('dataset_kept')).toMatchObject({
       title: 'A dataset was not deleted',
-      detail: 'soil/survey was changed at about the same time. Look at the change, and delete it again if it should go.',
+      detail: 'soil/survey was changed meanwhile. Delete it again if you want.',
       link: { name: 'dataset', params: { id: 'd1' } },
     })
     expect(shown('dataset_kept', { path: undefined, document_id: undefined })).toMatchObject({ link: null })

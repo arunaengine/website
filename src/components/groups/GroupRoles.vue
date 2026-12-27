@@ -302,7 +302,7 @@ const actionsFor = (role: ApiRole): MenuAction[] => [
     <ConfirmDialog
       :open="removeTarget !== null"
       :title="`Delete the role ${removeTarget?.name ?? ''}`"
-      description="Everyone with this role loses what it allows. It cannot be undone."
+      description="Everyone with this role loses its rights."
       confirm-label="Delete"
       :busy="deletingId !== null"
       :error="roleError"

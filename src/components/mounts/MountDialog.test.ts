@@ -393,7 +393,7 @@ describe('mount as folder', () => {
     const mounted = await open()
     expect(getBucketEncryption).toHaveBeenCalledWith('plant-raw', nodeB.client, expect.anything())
     expect(labelled(mounted.root, 'Access')).toBeUndefined()
-    expect(content(mounted.root)).toContain('The vault locks plant-raw, so the file server only reads it.')
+    expect(content(mounted.root)).toContain('Read only: plant-raw is locked.')
     await (nodes(mounted.root).find((node) => node.tag === 'button' && content(node).includes('Create mount'))!.props.onClick as () => Promise<void>)()
     expect(api.createMount.mock.calls[0]![0]).toMatchObject({ read_only: true, mode: 0o555 })
   })
@@ -402,7 +402,7 @@ describe('mount as folder', () => {
     getBucketEncryption.mockResolvedValue({ mode: 'vault_locked' })
     const mounted = await open()
     expect(shownSteps.at(-1)).toMatchObject({ system: 'linux', readOnly: true })
-    expect(content(mounted.root)).toContain('The vault locks plant-raw')
+    expect(content(mounted.root)).toContain('plant-raw is locked')
   })
 
   it('marks SMB through the tunnel read only on Windows for a vault-locked bucket while keeping Cloud Files writable', async () => {
@@ -413,7 +413,7 @@ describe('mount as folder', () => {
       system: 'windows',
       readOnly: false,
       smbReadOnly: true,
-      smbReadOnlyReason: 'The vault locks plant-raw, so the file server only reads it.',
+      smbReadOnlyReason: 'Read only: plant-raw is locked.',
     })
   })
 
@@ -425,7 +425,7 @@ describe('mount as folder', () => {
     api.createMount.mockReset().mockResolvedValue({ mount_id: 'M1', read_only: true })
     const mounted = await open()
     expect(labelled(mounted.root, 'Access')).toBeUndefined()
-    expect(content(mounted.root)).toContain('Whether the vault locks plant-raw could not be read, so it mounts read only.')
+    expect(content(mounted.root)).toContain('Read only: the lock state of plant-raw is unknown.')
     await (nodes(mounted.root).find((node) => node.tag === 'button' && content(node).includes('Create mount'))!.props.onClick as () => Promise<void>)()
     expect(api.createMount.mock.calls[0]![0]).toMatchObject({ read_only: true, mode: 0o555 })
   })
@@ -483,7 +483,7 @@ describe('mount as folder', () => {
       await settle()
       expect(nodes(root).some((node) => node.props['data-mount'])).toBe(false)
       expect(content(root)).toContain('No answer came, so the mount is not confirmed.')
-      expect(content(root)).toContain('The node lists this folder only with other settings')
+      expect(content(root)).toContain('Not confirmed yet. See Settings, Access.')
       expect(content(root)).not.toContain('Nothing was created')
 
       api.listMounts.mockResolvedValueOnce({ items: [mount('old', 1, { mode: 0o777 }), mount('new', 2)], next_cursor: null })

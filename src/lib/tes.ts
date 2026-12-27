@@ -632,7 +632,7 @@ export async function pickedFiles(
     const place = `${entry.bucket}/${entry.prefix}`
     const listed = await listedVersions((cursor) => list(entry.bucket, { prefix: entry.prefix, cursor, limit: 1000 }, entry.nodeId))
     // A copy that lags may miss recent files, so the folder is not taken as complete.
-    if (listed.stale) throw new Error(`Part of ${place} is listed from a copy that may miss recent files. Try again later, or pick its files.`)
+    if (listed.stale) throw new Error(`The newest files of ${place} may be missing here.`)
     // A key ending in a slash marks a folder and holds no file.
     const files = listed.files.filter((file) => !file.key.endsWith('/'))
     if (!files.length) throw new Error(`The folder ${place} holds no files.`)

@@ -231,7 +231,7 @@ export async function setRealmQuota(config: RealmQuotaConfig, base: RealmQuotaCo
     if (!quota) throw new Error('The stored limits could not be read. Nothing was saved.')
     if (JSON.stringify(quota) !== JSON.stringify(base)) {
       if (realmInfo.value) realmInfo.value = { ...realmInfo.value, quota }
-      throw new Error('The stored limits changed since you opened them. Nothing was saved. Press Reset to load them, then change them again.')
+      throw new Error('The limits changed meanwhile. Reset loads them.')
     }
     // It goes to the node that was asked: another management node may hold a newer policy.
     const stored = await apiRequest<RealmQuotaConfig>('/system/realm/quota', { method: 'PUT', body: JSON.stringify(config) }, client)

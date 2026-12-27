@@ -129,7 +129,7 @@ async function saveConfig() {
   try {
     // The PUT replaces the whole configuration, so a change made elsewhere since the read would be undone.
     if (stableJson(await getComputeConfig()) !== stableJson(config.value)) {
-      saveError.value = 'Not saved. The compute settings changed elsewhere. Reset loads the current ones.'
+      saveError.value = 'Not saved: changed elsewhere. Reset loads the current settings.'
       return
     }
     // Settings this page does not show go back as they came.

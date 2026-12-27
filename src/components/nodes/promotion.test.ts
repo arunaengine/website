@@ -52,7 +52,7 @@ describe('a promotion that lost its permission on the way', () => {
     const outcome = promotionOutcome(answer, false)
     expect(outcome).toEqual({ refusal: 'unrecorded', remember: 'lost' })
     const shown = notice({ refusal: outcome.refusal })
-    expect(shown?.text).toContain('Marburg may already hold the realm key')
+    expect(shown?.text).toContain('Marburg may hold the realm key already')
     expect(shown?.text).not.toContain('Nothing changed')
   })
 

@@ -283,14 +283,14 @@ describe('createNotebook', () => {
     notebook.setSource(notebook.cells.value[0].id, 'mine too')
     await vi.advanceTimersByTimeAsync(2_000)
     expect(held.text).toContain('theirs')
-    expect(notebook.saveError.value).toContain('was changed elsewhere')
+    expect(notebook.saveError.value).toContain('Changed elsewhere')
     expect(notebook.dirty.value).toBe(true)
     // Neither a later edit nor leaving the page writes it.
     notebook.setSource(notebook.cells.value[0].id, 'still mine')
     await vi.advanceTimersByTimeAsync(2_000)
     expect(await notebook.flushSave()).toBe(false)
     expect(held.text).toContain('theirs')
-    expect(notebook.saveError.value).toContain('was changed elsewhere')
+    expect(notebook.saveError.value).toContain('Changed elsewhere')
 
     // The person decides to keep this one; from then on it saves by itself again.
     expect(await notebook.save(true)).toBe(true)
@@ -310,7 +310,7 @@ describe('createNotebook', () => {
     await vi.advanceTimersByTimeAsync(0)
     expect(notebook.cells.value[0].source).toBe('mine')
     expect(held.text).toContain('theirs')
-    expect(notebook.saveError.value).toContain('was changed elsewhere')
+    expect(notebook.saveError.value).toContain('Changed elsewhere')
     expect(readWorkingCopy(copyScope(), 'lab-data', 'notebooks/counts.ipynb')?.text).toContain('mine')
   })
 
@@ -374,7 +374,7 @@ describe('createNotebook', () => {
     write(notebookText('theirs'))
     const { notebook } = await opened()
     expect(notebook.cells.value[0].source).toBe('mine')
-    expect(notebook.saveError.value).toContain('was changed elsewhere')
+    expect(notebook.saveError.value).toContain('Changed elsewhere')
     expect(held.text).toContain('theirs')
     expect(await notebook.save(true)).toBe(true)
     expect(held.text).toContain('mine')
@@ -391,7 +391,7 @@ describe('createNotebook', () => {
     const { notebook } = await opened()
     expect(held.text).toContain('theirs')
     expect(notebook.cells.value[0].source).toBe('mine')
-    expect(notebook.saveError.value).toContain('was changed elsewhere')
+    expect(notebook.saveError.value).toContain('Changed elsewhere')
   })
 
   it.each([['stored', notebookText('stored')], ['new', null]])('lets one of two saves at the same time through: %s notebook', async (_kind, text) => {
@@ -405,7 +405,7 @@ describe('createNotebook', () => {
     expect(held.text).toContain('from one')
     expect(one.notebook.dirty.value).toBe(false)
     expect(two.notebook.dirty.value).toBe(true)
-    expect(two.notebook.saveError.value).toContain('was changed elsewhere')
+    expect(two.notebook.saveError.value).toContain('Changed elsewhere')
   })
 
   it('knows its own save again that arrives while the notebook is opened anew', async () => {

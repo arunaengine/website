@@ -562,7 +562,7 @@ describe('createNotebookSession', () => {
 
     expect(store.jobId.value).toBe('')
     expect(store.live.value).toBe(false)
-    expect(store.error.value).toContain('no longer running')
+    expect(store.error.value).toContain('has ended')
     expect(session.openSessionStream).not.toHaveBeenCalled()
     scope.stop()
   })
@@ -585,7 +585,7 @@ describe('createNotebookSession', () => {
     expect(notebook.meta.value).toMatchObject({ job_id: '01JOB', executor_node_id: 'node-a' })
     expect(notebook.dirty.value).toBe(false)
     expect(store.running.value).toBe(false)
-    expect(store.error.value).toContain('belongs to somebody else')
+    expect(store.error.value).toContain('is not yours')
     scope.stop()
   })
 

@@ -79,7 +79,7 @@ const problem = computed(() => {
 const takenText = computed(() => {
   const names = taken.value.map((key) => `${baseName(key)}${key.endsWith('/') ? '/' : ''}`)
   const where = `${target.value?.bucket}/${target.value?.prefix}`
-  return `${names.join(', ')} already ${names.length === 1 ? 'exists' : 'exist'} in ${where}. Files with the same name are replaced.`
+  return `${names.join(', ')} already in ${where}. ${names.length === 1 ? 'It is' : 'They are'} replaced.`
 })
 
 watch(

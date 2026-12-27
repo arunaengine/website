@@ -249,7 +249,7 @@ const watchStages = computed<WatchStage[]>(() => {
       key: 'claim',
       label: 'Claimed by a node',
       state: 'failed',
-      detail: w.phase === 'expired' ? 'Expired before use' : 'The enrollment was not found, so the node is not known',
+      detail: w.phase === 'expired' ? 'Expired before use' : 'Enrollment not found',
     })
     stages.push({ key: 'connect', label: 'Connected to the realm', state: 'pending' })
     return stages

@@ -29,7 +29,7 @@ const cut = computed(() => foldRows(rows.value).length > MOST)
     <p class="flex flex-wrap items-center gap-x-1.5 border-b border-border-subtle px-3 py-2 text-xs text-muted-foreground">
       <span class="break-all">{{ view.beforeLabel }}</span><ArrowRight class="size-3 shrink-0" aria-hidden="true" /><span class="break-all font-medium text-foreground">{{ view.afterLabel }}</span>
     </p>
-    <p v-if="!added && !removed" class="px-3 py-4 text-center text-muted-foreground">{{ view.truncated ? 'No differences in the first part; only the start was compared.' : 'Both are the same' }}</p>
+    <p v-if="!added && !removed" class="px-3 py-4 text-center text-muted-foreground">{{ view.truncated ? 'No differences in the part compared' : 'Both are the same' }}</p>
     <template v-else>
       <DiffLines :before="view.before" :after="view.after" folded :most="MOST" />
       <p v-if="view.truncated" class="border-t border-border-subtle px-3 py-1.5 text-xs text-muted-foreground">Only the start of each text was compared.</p>

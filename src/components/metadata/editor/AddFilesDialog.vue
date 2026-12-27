@@ -593,7 +593,7 @@ function addUrl() {
       <ConfirmDialog
         v-model:open="leaving"
         title="Files are still being added"
-        description="Files that are not added yet will be missing from this dataset. Running uploads go on, and their files stay in the bucket."
+        description="Files not added yet will be missing here."
         confirm-label="Close anyway"
         @confirm="emit('update:open', false)"
       />

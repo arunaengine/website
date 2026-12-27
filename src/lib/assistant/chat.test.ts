@@ -272,7 +272,7 @@ describe('runTurn', () => {
 
   it('notes when the model stops at its output limit or a content filter', async () => {
     const cut = await runTurn(options(new MockLanguageModelV4({ doStream: textStream('half an answer', 'length') }), {}, handlers()))
-    expect(cut.error).toContain('output limit')
+    expect(cut.error).toContain('cut short')
     expect(cut.messages.length).toBeGreaterThan(0)
 
     const filtered = await runTurn(options(new MockLanguageModelV4({ doStream: textStream('partial', 'content-filter') }), {}, handlers()))

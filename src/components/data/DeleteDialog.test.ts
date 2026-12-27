@@ -522,7 +522,7 @@ describe('delete dialog', () => {
 
     await choose(root, 'delete-version')
     // The current version is the default, and it says what removing it does.
-    expect(content(root)).toContain('Without one, the file is gone for good.')
+    expect(content(root)).toContain('The version before it becomes current, or the file is gone.')
     const older = element(
       root,
       (node) => node.tag === 'input' && node.props.value === '01OLDER00000',
@@ -865,7 +865,7 @@ describe('delete dialog', () => {
     getBucketDistribution.mockResolvedValueOnce({ set_id: 's1' })
     const spread = await confirmEmpty()
     expect(deleteBucket).not.toHaveBeenCalled()
-    expect(content(spread.root)).toContain('This bucket is set up for several nodes. Delete it in the bucket settings.')
+    expect(content(spread.root)).toContain('On several nodes. Delete it in the bucket settings.')
     expect(spread.completed).toEqual([expect.objectContaining({ committed: [] })])
 
     // Only a 404 says that the bucket belongs to one node.

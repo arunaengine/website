@@ -111,7 +111,7 @@ export const NOTIFICATION_KINDS: Record<string, NotificationKindDescriptor> = {
   dataset_kept: {
     icon: FileJson2,
     title: () => 'A dataset was not deleted',
-    detail: (n) => `${n.path ?? 'It'} was changed at about the same time. Look at the change, and delete it again if it should go.`,
+    detail: (n) => `${n.path ?? 'It'} was changed meanwhile. Delete it again if you want.`,
     link: (n) => (n.document_id ? { name: 'dataset', params: { id: n.document_id } } : null),
   },
   // The dataset is gone for the reader, so the row names it without a link.

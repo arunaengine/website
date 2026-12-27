@@ -117,8 +117,8 @@ const profileRulesLoading = ref(false)
 const profileRulesError = ref<string | null>(null)
 const submitError = ref<string | null>(null)
 const STALE_SAVE = 'Conflict. Nothing saved. Reload the latest version.'
-const SAVING_DRAFT = 'The draft is being saved. Try again once the save is done.'
-const UNCERTAIN_SAVE = 'A newer version exists, which may be your earlier save. Reload to check.'
+const SAVING_DRAFT = 'Still saving. Try again in a moment.'
+const UNCERTAIN_SAVE = 'A newer version exists. Reload to check.'
 // Stays until a load gives the draft a new base; editing cannot repair it.
 const staleSave = ref<'conflict' | 'uncertain' | null>(null)
 const saveUncertain = ref(false)
@@ -545,7 +545,7 @@ async function readForAssistant(reference?: string): Promise<ProfileDetails | Fa
 }
 
 // The same change the Location dialog makes; a stored dataset keeps its group and path.
-const CLOSED_EDITOR = 'The dataset editor was closed. Open the dataset again before editing.'
+const CLOSED_EDITOR = 'The editor was closed. Open the dataset again.'
 let closed = false
 async function locateForAssistant(input: DatasetLocation): Promise<DatasetLocation | Failure> {
   if (closed) return { error: CLOSED_EDITOR }
@@ -950,7 +950,7 @@ async function save(anyway = false) {
     submitting.value = false
     return
   }
-  if (!pathKnown) submitError.value = 'The dataset may already exist. The node did not answer. Try again later.'
+  if (!pathKnown) submitError.value = 'No answer. The dataset may already exist.'
   if (!verified || !submitting.value) return
   const restricted = isPublic ? preview.result.value?.restricted_files ?? [] : []
   const unchecked = isPublic && preview.result.value?.restricted_files_complete !== true

@@ -581,7 +581,7 @@ const resultGaps = computed<Problem[]>(() => {
   return runs.flatMap(({ name, bucket }) => {
     const node = bucket ? choices.nodeOf(bucket) : null
     return node && choices.host.value && node !== choices.host.value
-      ? [{ severity: 'error' as const, message: `${name}: the results bucket ${bucket} is on another node. Choose one on the node that keeps this workflow.` }]
+      ? [{ severity: 'error' as const, message: `${name}: the bucket ${bucket} is on another node. Choose one here.` }]
       : []
   })
 })

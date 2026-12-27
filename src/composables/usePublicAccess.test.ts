@@ -135,7 +135,7 @@ describe('usePublicAccess', () => {
     await settle()
     getGroup.mockResolvedValue(detail([ADMIN, named('r-1'), named('r-2')]))
 
-    await expect(access.revoke(null, [{ kind: 'file', bucket: 'reef', key: 'a' }])).rejects.toThrow('Nothing was changed')
+    await expect(access.revoke(null, [{ kind: 'file', bucket: 'reef', key: 'a' }])).rejects.toThrow('Reload the page and try again.')
     expect(createGroupRole).not.toHaveBeenCalled()
     expect(deleteGroupRole).not.toHaveBeenCalled()
   })
@@ -147,7 +147,7 @@ describe('usePublicAccess', () => {
     await settle()
     getGroup.mockResolvedValue(detail([ADMIN, named('r-twin')]))
 
-    await expect(access.revoke(null, [{ kind: 'file', bucket: 'reef', key: 'a' }])).rejects.toThrow('Nothing was changed')
+    await expect(access.revoke(null, [{ kind: 'file', bucket: 'reef', key: 'a' }])).rejects.toThrow('Reload the page and try again.')
     expect(deleteGroupRole).not.toHaveBeenCalled()
   })
 

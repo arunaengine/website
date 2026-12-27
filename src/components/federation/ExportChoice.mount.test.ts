@@ -125,7 +125,7 @@ describe('ExportChoice', () => {
     await flush()
     await typeValue(element(mounted.root, (node) => node.tag === 'input'), 'missing')
     await flush()
-    expect(content(mounted.root)).toContain('Some nodes did not answer')
+    expect(content(mounted.root)).toContain('Datasets of some nodes are missing here.')
     mounted.app.unmount()
   })
 })
