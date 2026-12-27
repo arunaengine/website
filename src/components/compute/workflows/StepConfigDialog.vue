@@ -198,11 +198,12 @@ function setField(field: FormField, value: unknown) {
 
 function removeItem(field: StepField) {
   setField(field, undefined)
-  // The list and the groups around it go again when they are empty and the step did not have them.
+  // The list and then its groups, once empty, go back to how the step had them: absent or null.
   const empty = (value: unknown) => typeof value === 'object' && value !== null && !Object.keys(value).length
   for (let at = field.pointer.slice(0, field.pointer.lastIndexOf('/')); at; at = at.slice(0, at.lastIndexOf('/'))) {
-    if (!empty(valueAt(parameters.value, at)) || valueAt(step.value?.parameters ?? {}, at) !== undefined) return
-    parameters.value = setValue(parameters.value, at, undefined) as JsonObject
+    const had = valueAt(step.value?.parameters ?? {}, at)
+    if (!empty(valueAt(parameters.value, at)) || (had !== undefined && had !== null)) return
+    parameters.value = setValue(parameters.value, at, had) as JsonObject
   }
 }
 

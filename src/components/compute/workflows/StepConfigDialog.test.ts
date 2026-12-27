@@ -40,7 +40,7 @@ describe('the parameters of a step', () => {
       samples: { type: 'array', items: { type: 'string' } },
       depths: { type: 'array', items: { type: 'integer' } },
       records: { type: 'array', items: { type: 'object', properties: { name: { type: 'string' } } } },
-      options: { type: 'object', required: ['lanes'], properties: { lanes: { type: 'array', items: { type: 'string' } } } },
+      options: { type: ['object', 'null'], required: ['lanes'], properties: { lanes: { type: 'array', items: { type: 'string' } } } },
     } }
     const { model, id } = ComposedModel.addStep(ComposedModel.blankModel(), { id: 'lab/tool', version: '1', title: 'Tool', inputs: [], outputs: [], parameters })
     const applied: ComposedModel.ComposedModel[] = []
@@ -74,13 +74,15 @@ describe('the parameters of a step', () => {
     expect(applied.at(-1)?.steps[0]?.parameters ?? {}).toEqual({})
     again.app.unmount()
 
-    // An empty group that the step was saved with stays.
-    const saved = { ...model, steps: model.steps.map((step) => ({ ...step, parameters: { options: {} } })) }
-    const kept = await mountApp(StepConfigDialog, { props: { open: true, model: saved, nodeId: id, onApply: (next: ComposedModel.ComposedModel) => applied.push(next) } })
-    await click(nodes(kept.root).filter((node) => node.tag === 'button' && content(node).trim() === 'Add item')[3]!)
-    await click(element(kept.root, (node) => node.props['aria-label'] === 'Remove Lanes 1'))
-    await click(button(kept.root, 'Done'))
-    expect(applied.at(-1)?.steps[0]?.parameters).toEqual({ options: {} })
-    kept.app.unmount()
+    // A group that the step was saved with as empty or as null stays so.
+    for (const options of [{}, null]) {
+      const saved = { ...model, steps: model.steps.map((step) => ({ ...step, parameters: { options } })) }
+      const kept = await mountApp(StepConfigDialog, { props: { open: true, model: saved, nodeId: id, onApply: (next: ComposedModel.ComposedModel) => applied.push(next) } })
+      await click(nodes(kept.root).filter((node) => node.tag === 'button' && content(node).trim() === 'Add item')[3]!)
+      await click(element(kept.root, (node) => node.props['aria-label'] === 'Remove Lanes 1'))
+      await click(button(kept.root, 'Done'))
+      expect(applied.at(-1)?.steps[0]?.parameters).toEqual({ options })
+      kept.app.unmount()
+    }
   })
 })
