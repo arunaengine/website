@@ -270,10 +270,10 @@ export function typeUnionOr(store: Store, branches: Quad_Object[] | undefined): 
   return found.length ? found : undefined
 }
 
-// The single datatype an sh:or over datatypes alone offers (the first branch's).
+// The datatypes an sh:or over datatypes alone offers, that of the first branch first.
 // The usual form is "a plain string or a language-tagged one"; the rule model
 // has one literal type per field, and the first branch is the primary form.
-export function datatypeAlternation(store: Store, branches: Quad_Object[]): string | undefined {
+export function datatypeAlternation(store: Store, branches: Quad_Object[]): string[] | undefined {
   const datatypes: string[] = []
   for (const branch of branches) {
     if (branch.termType !== 'BlankNode' && branch.termType !== 'NamedNode') return undefined
@@ -281,7 +281,7 @@ export function datatypeAlternation(store: Store, branches: Quad_Object[]): stri
     if (!quads.length || quads.some((quad) => quad.predicate.value !== `${SH}datatype`)) return undefined
     datatypes.push(...quads.map((quad) => quad.object.value))
   }
-  return datatypes[0]
+  return datatypes.length ? datatypes : undefined
 }
 
 // Last resort for a value shape that names no class: its own name. A curated

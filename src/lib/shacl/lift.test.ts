@@ -81,6 +81,7 @@ describe('several rules for one field', () => {
     for (const rules of [
       ['sh:in ( "red" "green" ) ; sh:minLength 2', 'sh:in ( "green" "red" ) ; sh:minLength 2'],
       ['sh:class schema:Person', 'sh:class <https://schema.org/Person>'],
+      ['sh:or ( [ sh:datatype xsd:string ] [ sh:datatype <http://www.w3.org/1999/02/22-rdf-syntax-ns#langString> ] )', 'sh:or ( [ sh:datatype <http://www.w3.org/1999/02/22-rdf-syntax-ns#langString> ] [ sh:datatype xsd:string ] )'],
       ['sh:minCount 1', 'sh:minCount 2 ; sh:severity sh:Violation', 'sh:datatype xsd:string ; sh:maxCount 3', 'sh:maxLength 9'],
     ]) expect(read(...rules).notes).toEqual([])
   })

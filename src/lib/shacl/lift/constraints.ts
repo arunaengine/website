@@ -111,6 +111,8 @@ interface Facets {
   minValue?: number
   maxValue?: number
   numberOr: boolean
+  /** All types a value may have, for the comparison of two rules. */
+  datatypes?: string
   /** Two rules restrict the field in different ways, and only one of them reached a facet. */
   differ: boolean
 }
@@ -277,7 +279,13 @@ function readFacets(
     if (facets[key] === undefined) facets[key] = value
     else if (meaning(facets[key]) !== meaning(value)) facets.differ = true
   }
-  take('datatype', objectValue(store, shape, `${SH}datatype`))
+  // The input is built for the first type; rules differ when they allow other types.
+  const takeTypes = (types: string[]) => {
+    facets.datatype ??= types[0]
+    take('datatypes', [...types].sort().join(' '))
+  }
+  const datatype = objectValue(store, shape, `${SH}datatype`)
+  if (datatype) takeTypes([datatype])
   take('classIri', objectValue(store, shape, `${SH}class`), (uri) => canonicalIri(String(uri)))
   for (const quad of store.getQuads(shape, `${SH}node`, null, null)) {
     // A referenced shape that only constrains a literal IS the value: its facets
@@ -335,7 +343,7 @@ function readFacets(
     // the input is built for and nothing is lost, so no note.
     const alternation = datatypeAlternation(store, branches)
     if (alternation) {
-      take('datatype', alternation)
+      takeTypes(alternation)
       continue
     }
     if (branch) continue
