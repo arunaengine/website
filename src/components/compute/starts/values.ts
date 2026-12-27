@@ -33,7 +33,7 @@ export function useValueSchemas() {
 /** The form field of the input a start value fills, through `$defs`, `allOf` and nullable unions; null when unknown. */
 export function valueField(field: StartField, schemas: ReadonlyMap<string, Record<string, unknown> | null>): FormField | null {
   const schema = schemas.get(`${field.workflowId}@${field.version}`)
-  if (!schema) return null
+  if (!schema || field.part) return null
   try {
     return formFields(buildForm(schema)).find((entry) => entry.pointer === joinPointer('', field.input)) ?? null
   } catch {
@@ -44,7 +44,7 @@ export function valueField(field: StartField, schemas: ReadonlyMap<string, Recor
 export function valueInput(field: StartField, schemas: Schemas): { title: string; hint: string; type: string } {
   const found = valueField(field, schemas)
   // The form reads a title that only repeats the input's name as the name would, as on the launch page.
-  const title = found?.title ?? plainName(field.input)
+  const title = found?.title ?? plainName(field.part ? field.key : field.input)
   return { title, hint: found?.description ?? '', type: typeof found?.schema.type === 'string' ? found.schema.type : '' }
 }
 

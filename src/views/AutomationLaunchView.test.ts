@@ -116,6 +116,28 @@ describe('the values of a start by hand', () => {
     expect(start).toHaveBeenCalledWith({ reads: 's3://reads/run1/', trim: true, aligner: 'star', threads: 8 })
   })
 
+  it('asks for the file that an upload would bring, whole or as its address', async () => {
+    const found = whole.automation.value
+    const stage = (reads: string) => ({ ...spec.stages[0]!, values_json: JSON.stringify({ reads }) })
+    const show = (reads: string) => { whole.automation.value = { ...found, spec: { ...spec, triggers: [{ kind: 'manual' }, { kind: 'data_uploaded', bucket: 'raw' }] as never, stages: [stage(reads)] } } }
+    show('{{trigger.path}}')
+    const { root, app } = await mountApp(view)
+    await flush()
+    await click(element(root, (node) => node.tag === 'button' && content(node) === 'Pick'))
+    await click(nodes(root).find((node) => node.props['data-start'] !== undefined)!)
+    expect(start).toHaveBeenLastCalledWith({ path: 's3://reads/run1/' })
+
+    show('s3://{{trigger.bucket}}/{{trigger.key}}')
+    await flush()
+    expect(content(root)).toContain('Bucket')
+    await typeValue(element(root, (node) => node.tag === 'input' && node.props.id === 'value-bucket'), 'raw')
+    await typeValue(element(root, (node) => node.tag === 'input' && node.props.id === 'value-key'), 'run1/a.fastq')
+    await click(nodes(root).find((node) => node.props['data-start'] !== undefined)!)
+    expect(start).toHaveBeenLastCalledWith({ bucket: 'raw', key: 'run1/a.fastq' })
+    app.unmount()
+    whole.automation.value = found
+  })
+
   it('takes no file of another node, as the host would read its own', async () => {
     const found = whole.automation.value
     whole.automation.value = { ...found, host_node: 'n1' }

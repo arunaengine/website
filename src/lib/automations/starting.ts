@@ -143,10 +143,12 @@ export interface StartField {
   stage: string
   workflowId: string
   version: number
+  /** An event key inside a longer value, such as an address; it is asked under its own name. */
+  part?: boolean
 }
 
 // The node binds every key of a start by hand as `trigger.<key>` (run_stage.rs trigger_vars), and
-// `trigger.values` as all of them. Keys an event trigger of the workflow binds are filled by that event.
+// `trigger.values` as all of them. Only an event binds the keys below, so a start by hand asks for them.
 export const EVENT_KEYS: Partial<Record<TriggerKind, readonly string[]>> = {
   data_uploaded: ['bucket', 'key', 'version_id', 'path', 'filename', 'size_bytes'],
   run_finished: ['workflow_id', 'run_id', 'status'],
@@ -155,7 +157,7 @@ export const EVENT_KEYS: Partial<Record<TriggerKind, readonly string[]>> = {
 }
 
 export function startFields(spec: Pick<AutomationSpec, 'triggers' | 'stages'>): StartField[] {
-  const bound = new Set(['values', ...spec.triggers.flatMap((trigger) => EVENT_KEYS[trigger.kind] ?? [])])
+  const events = new Set(spec.triggers.flatMap((trigger) => EVENT_KEYS[trigger.kind] ?? []))
   const fields: StartField[] = []
   for (const stage of spec.stages) {
     if (stage.kind !== 'run') continue
@@ -170,7 +172,11 @@ export function startFields(spec: Pick<AutomationSpec, 'triggers' | 'stages'>): 
       for (const [input, value] of Object.entries(parsed)) {
         for (const found of JSON.stringify(value).matchAll(/\{\{trigger\.(\w+)\}\}/g)) {
           const key = found[1]!
-          if (!bound.has(key) && !fields.some((field) => field.key === key)) fields.push({ key, input, stage: stage.name, workflowId: stage.workflow_id, version: stage.version })
+          if (key === 'values') continue
+          const part = events.has(key) && value !== found[0]
+          const known = fields.find((field) => field.key === key)
+          if (!known) fields.push({ key, input, stage: stage.name, workflowId: stage.workflow_id, version: stage.version, ...(part ? { part } : {}) })
+          else if (part) known.part = part
         }
       }
     }

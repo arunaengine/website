@@ -99,12 +99,19 @@ describe('Run again of a start', () => {
 })
 
 describe('values of a start by hand', () => {
-  it('asks each trigger value of the steps once, but not what an event trigger binds', () => {
+  it('asks each trigger value of the steps once, also the ones an upload would bring', () => {
     const spec = workflow({}, [{ kind: 'manual' }, { kind: 'data_uploaded', bucket: 'raw' }], [
       tool('count', { sample: '{{trigger.sample}}', note: 'From {{trigger.sample}} on {{trigger.lane}}', file: '{{trigger.key}}', all: '{{trigger.values}}' }),
       { ...tool('report'), inputs_json: JSON.stringify({ reads: '{{trigger.reads}}' }) },
     ]).spec
-    expect(startFields(spec).map((field) => [field.key, field.input, field.stage])).toEqual([['sample', 'sample', 'count'], ['lane', 'note', 'count'], ['reads', 'reads', 'report']])
+    expect(startFields(spec).map((field) => [field.key, field.input, field.stage])).toEqual([['sample', 'sample', 'count'], ['lane', 'note', 'count'], ['key', 'file', 'count'], ['reads', 'reads', 'report']])
+  })
+
+  it('asks for the bucket and the key of an address under their own names', () => {
+    const spec = workflow({}, [{ kind: 'manual' }, { kind: 'data_uploaded', bucket: 'raw' }], [
+      tool('count', { reads: 's3://{{trigger.bucket}}/{{trigger.key}}', note: 'From {{trigger.lane}}' }),
+    ]).spec
+    expect(startFields(spec).map((field) => [field.key, field.part])).toEqual([['bucket', true], ['key', true], ['lane', undefined]])
   })
 
   it('passes over steps whose values do not parse', () => {
