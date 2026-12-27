@@ -116,9 +116,12 @@ describe('values of a start by hand', () => {
 
   it('reads a value by the input that takes it alone, whatever the order of the inputs', () => {
     const triggers = [{ kind: 'manual' }, { kind: 'data_uploaded', bucket: 'raw' }] as Parameters<typeof workflow>[1]
-    for (const inputs of [{ size: '{{trigger.size_bytes}}', note: 'Of {{trigger.size_bytes}} bytes' }, { note: 'Of {{trigger.size_bytes}} bytes', size: '{{trigger.size_bytes}}' }]) {
-      const [field] = startFields(workflow({}, triggers, [tool('count', inputs)]).spec)
-      expect([field?.input, field?.part]).toEqual(['size', undefined])
+    // An event brings `size_bytes`; `threads` comes only by hand.
+    for (const key of ['size_bytes', 'threads']) {
+      for (const inputs of [{ size: `{{trigger.${key}}}`, note: `With {{trigger.${key}}}` }, { note: `With {{trigger.${key}}}`, size: `{{trigger.${key}}}` }]) {
+        const [field] = startFields(workflow({}, triggers, [tool('count', inputs)]).spec)
+        expect([field?.input, field?.part]).toEqual(['size', undefined])
+      }
     }
   })
 

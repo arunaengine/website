@@ -159,6 +159,8 @@ export const EVENT_KEYS: Partial<Record<TriggerKind, readonly string[]>> = {
 export function startFields(spec: Pick<AutomationSpec, 'triggers' | 'stages'>): StartField[] {
   const events = new Set(spec.triggers.flatMap((trigger) => EVENT_KEYS[trigger.kind] ?? []))
   const fields: StartField[] = []
+  // Keys that an input takes alone; the first such input gives the value its type.
+  const alone = new Set<string>()
   for (const stage of spec.stages) {
     if (stage.kind !== 'run') continue
     for (const raw of [stage.inputs_json, stage.values_json]) {
@@ -173,14 +175,15 @@ export function startFields(spec: Pick<AutomationSpec, 'triggers' | 'stages'>): 
         for (const found of JSON.stringify(value).matchAll(/\{\{trigger\.(\w+)\}\}/g)) {
           const key = found[1]!
           if (key === 'values') continue
-          const part = events.has(key) && value !== found[0]
+          const whole = value === found[0]
+          const part = events.has(key) && !whole
           const known = fields.find((field) => field.key === key)
           if (!known) fields.push({ key, input, stage: stage.name, workflowId: stage.workflow_id, version: stage.version, ...(part ? { part } : {}) })
-          else if (known.part && !part) {
-            // An input that takes the value alone gives it its type.
+          else if (whole && !alone.has(key)) {
             Object.assign(known, { input, stage: stage.name, workflowId: stage.workflow_id, version: stage.version })
             delete known.part
           }
+          if (whole) alone.add(key)
         }
       }
     }
