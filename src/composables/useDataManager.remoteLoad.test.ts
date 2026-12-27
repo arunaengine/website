@@ -143,6 +143,43 @@ describe('a folder on another node opened by its address', () => {
   })
 })
 
+describe('deleted folders', () => {
+  it('reads the live listing anew and calls no folder deleted that it cannot tell', async () => {
+    realmInfo.value = { nodes: [{ node_id: 'n-2' }] }
+    endpointUrl.value = 'https://s3.example'
+    const listing = s3.listObjects.getMockImplementation()!
+    let answer: Record<string, unknown> = { folders: [], objects: [{ key: 'a.txt', name: 'a.txt' }] }
+    s3.listObjects.mockImplementation((async () => answer) as never)
+    const folder = (name: string) => ({ key: `${name}/`, name, markerVersionId: '', folder: true })
+    s3.listDeletedObjects.mockResolvedValue({ deleted: [folder('gone'), folder('new')], truncated: false } as never)
+    const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/buckets/:bucketId', name: 'bucket', component: View }] })
+    await router.push({ name: 'bucket', params: { bucketId: 'reef' }, query: { group: 'g-a' } })
+    let manager: ReturnType<typeof useDataManager> | null = null
+    const { app } = await mountApp(defineComponent({ setup: () => ((manager = useDataManager()), () => null) }), { router })
+    const deleted = () => manager!.deletedRows.value.map((row) => row.name)
+    try {
+      manager!.setShowDeleted(false)
+      await settle()
+      // Somebody else made the folder "new" after this page was listed.
+      answer = { folders: [{ prefix: 'new/', name: 'new' }], objects: [{ key: 'a.txt', name: 'a.txt' }] }
+      manager!.setShowDeleted(true)
+      await settle()
+      expect(deleted()).toEqual(['gone'])
+
+      // An empty page with more behind it names no folder at all.
+      answer = { folders: [], objects: [], nextToken: 'tok-2' }
+      manager!.setShowDeleted(true)
+      await settle()
+      expect(deleted()).toEqual([])
+    } finally {
+      manager!.setShowDeleted(false)
+      s3.listObjects.mockImplementation(listing)
+      s3.listDeletedObjects.mockResolvedValue({ deleted: [], truncated: false } as never)
+      app.unmount()
+    }
+  })
+})
+
 describe('the sync overview of the bucket list', () => {
   it('names the other node of each sync once, and none for a sync within one node', async () => {
     const relation = (id: string, source: string, target: string) => ({ id, source, target })

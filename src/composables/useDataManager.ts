@@ -661,6 +661,8 @@ export function useDataManager() {
   function setShowDeleted(next: boolean) {
     showDeleted.value = next
     storeValue(SHOW_DELETED_KEY, next ? '1' : '')
+    // A folder is told apart as deleted by the live listing, so that one is read anew as well.
+    if (next) void loadObjects()
   }
 
   /** Lists the deleted files of the folder; `more` adds the next part to those listed. */
@@ -702,9 +704,11 @@ export function useDataManager() {
 
   const deletedRows = computed(() => {
     if (!showDeleted.value) return []
-    const live = listedOnce.value && !listLoading.value && !listError.value ? folders.value.map((folder) => folder.prefix) : null
-    const shown = shownDeleted(deletedObjects.value, nameFilter.value, listShow.value, live)
     const through = nextToken.value ? lastListedKey(listedKeyList()) : undefined
+    // An empty page with more behind it does not say which folders live.
+    const known = listedOnce.value && !listLoading.value && !listError.value && !listStale.value && (!nextToken.value || through)
+    const live = known ? folders.value.map((folder) => folder.prefix) : null
+    const shown = shownDeleted(deletedObjects.value, nameFilter.value, listShow.value, live)
     return deletedOnPage(shown, pages.previousLastKey.value, through)
   })
 
