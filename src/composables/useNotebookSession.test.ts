@@ -613,6 +613,22 @@ describe('createNotebookSession', () => {
     scope.stop()
   })
 
+  it('says that earlier outputs are missing when the session ran in another browser', async () => {
+    const { notebook, session: store, scope } = await setup()
+    notebook.patchMeta({ job_id: '01JOB', executor_node_id: 'node-a' })
+    session.getSessionState.mockResolvedValue(state({ cells: [{ cell_id: 'c1', state: 'done' }] }))
+    await store.attachSaved()
+    expect(store.notice.value).toContain('Earlier outputs')
+    scope.stop()
+
+    const own = await setup()
+    writeResumePoint(JSON.stringify(['/api/v1', 'user-a', 'realm-a', 'node-a']), '01JOB', 7)
+    own.notebook.patchMeta({ job_id: '01JOB', executor_node_id: 'node-a' })
+    await own.session.attachSaved()
+    expect(own.session.notice.value).toBeNull()
+    own.scope.stop()
+  })
+
   it('counts the events of a new session from the start', async () => {
     const { notebook, session: store, scope } = await setup()
     notebook.patchMeta({ job_id: '01JOB', executor_node_id: 'node-a' })

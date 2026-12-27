@@ -309,7 +309,12 @@ export function createNotebookSession(notebook: NotebookStore) {
       if (!nodeId.value) await findNode()
       if (!active()) return
       // A session that already ended has nothing left to stream.
-      if ((await refresh()) && active() && !ended.value) openStream()
+      if (!(await refresh()) || !active() || ended.value) return
+      // Without a resume point the stream starts now, so what the cells wrote before is not sent again.
+      if (state.value?.cells.length && !readResumePoint(resumeScope, jobId.value)) {
+        notice.value = 'This session ran before this browser opened it. Earlier outputs show only as far as they are saved in the notebook.'
+      }
+      openStream()
     } catch (cause) {
       if (!active()) return
       error.value = errorMessage(cause)
