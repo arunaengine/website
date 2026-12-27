@@ -31,6 +31,7 @@ const {
   objectsSearching,
   objectLoadingSection,
   objectInventoryPartial,
+  objectExportPartial,
   objectCoverageShown,
   objectCoverageComplete,
 } = props.state
@@ -80,7 +81,7 @@ function objectHitRoute(hit: ObjectSearchHit): RouteLocationRaw {
           />
           <Button v-if="objectResults.length && objectCoverage" variant="outline" size="sm" @click="downloadObjectResults">
             <Download class="h-3.5 w-3.5" />
-            {{ objectInventoryPartial ? 'Export with manifest' : 'Export JSON' }}
+            {{ objectExportPartial ? 'Export with manifest' : 'Export JSON' }}
           </Button>
         </div>
       </template>

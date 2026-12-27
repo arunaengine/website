@@ -588,6 +588,8 @@ export function useDatasetSearch(searchBox: Ref<{ focus: () => void } | null>) {
   const objectInventoryPartial = computed(() =>
     Boolean(objectCoverage.value) && !coverageComplete(objectCoverage.value),
   )
+  // The export holds the listed files, so it is partial as well while more pages follow.
+  const objectExportPartial = computed(() => objectInventoryPartial.value || Boolean(objectCoverage.value?.truncated))
   // Hits, a failed search or incomplete coverage: each is an answer the object
   // section owes the user, so none of them may be hidden under "All".
   const objectsAnswered = computed(() =>
@@ -606,7 +608,7 @@ export function useDatasetSearch(searchBox: Ref<{ focus: () => void } | null>) {
     const url = URL.createObjectURL(new Blob([JSON.stringify(artifact, null, 2)], { type: 'application/json' }))
     const link = document.createElement('a')
     link.href = url
-    link.download = objectInventoryPartial.value
+    link.download = objectExportPartial.value
       ? 'object-search-partial-results-with-manifest.json'
       : 'object-search-results.json'
     link.click()
@@ -791,6 +793,7 @@ export function useDatasetSearch(searchBox: Ref<{ focus: () => void } | null>) {
     objectsSearching,
     objectLoadingSection,
     objectInventoryPartial,
+    objectExportPartial,
     objectCoverageShown,
     objectCoverageComplete,
     loadMoreUnifiedSection,
