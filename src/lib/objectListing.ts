@@ -22,14 +22,18 @@ export function shownEntries<F, O>(folders: F[], objects: O[], show: ListingShow
   }
 }
 
-/** Deleted keys of this folder that match the name filter and the shown kind. */
+/**
+ * Deleted keys of this folder that match the name filter and the shown kind. `live` names the listed
+ * folders, which are not deleted; without a finished listing (null) no folder counts as deleted.
+ */
 export function shownDeleted(
   deleted: DeletedObjectEntry[],
   nameStart: string,
   show: ListingShow,
+  live: readonly string[] | null,
 ): DeletedObjectEntry[] {
-  if (show === 'folders') return []
-  return deleted.filter((entry) => entry.name.startsWith(nameStart))
+  return deleted.filter((entry) =>
+    entry.name.startsWith(nameStart) && (entry.folder ? show !== 'files' && live !== null && !live.includes(entry.key) : show !== 'folders'))
 }
 
 /** The last key of a listed page, folders included, in S3 key order. */
@@ -119,10 +123,13 @@ export function splitName(name: string, keep = 12, longest = 24): [string, strin
   return name.length > longest ? [name.slice(0, -keep), name.slice(-keep)] : [name, '']
 }
 
-/** The listed rows of a page as "1 to 25", with "of N" once the last page names the total. */
-export function pageRange(page: number, pageSize: number, listed: number, last: boolean): string {
+/**
+ * The listed rows of a page as "1 to 25", with "of N" once the last page names the total. `skipped`
+ * entries of the first page are no rows, such as the folder's own marker.
+ */
+export function pageRange(page: number, pageSize: number, listed: number, last: boolean, skipped = 0): string {
   if (!listed) return ''
-  const first = (page - 1) * pageSize + 1
+  const first = page > 1 ? (page - 1) * pageSize + 1 - skipped : 1
   const end = first + listed - 1
   const shown = first === end ? formatCount(first) : `${formatCount(first)}-${formatCount(end)}`
   return last ? `${shown} of ${formatCount(end)}` : shown

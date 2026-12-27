@@ -991,6 +991,15 @@ describe('object browser selection', () => {
       .map((text) => (text.includes('Deleted') ? 'deleted a.txt' : text.includes('0.txt') ? '0.txt' : 'reads.fastq'))
     expect(names).toEqual(['0.txt', 'deleted a.txt', 'reads.fastq'])
   })
+
+  it('opens a deleted folder, whose files are restored inside', async () => {
+    const openFolder = vi.fn()
+    const root = await render({ openFolder, deletedRows: ref([{ key: 'raw/old/', name: 'old', markerVersionId: '', folder: true }]) })
+    const row = element(root, (node) => node.tag === 'tr' && content(node).includes('Deleted'))
+    expect(nodes(row).some((node) => node.props['aria-label'] === 'Restore')).toBe(false)
+    await click(button(row, 'old'))
+    expect(openFolder).toHaveBeenCalledWith({ prefix: 'raw/old/', name: 'old' })
+  })
 })
 
 describe('object browser pages', () => {
@@ -1016,6 +1025,10 @@ describe('object browser pages', () => {
     expect(action(last, 'Next page').props.disabled).toBe(true)
     await click(action(last, 'Previous page'))
     expect(previousPage).toHaveBeenCalled()
+
+    // The folder's own marker took a place on the first page and is no row.
+    const marked = await render({ page: ref(3), pageSize: ref(2), skippedRows: ref(1), objects: two, visibleObjects: two })
+    expect(content(marked)).toContain('4-5 of 5')
   })
 
   it('shows rows per page and the pager only when there is more than one page', async () => {

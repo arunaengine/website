@@ -14,6 +14,7 @@ export interface VersionRecord {
 export interface VersionPage {
   Versions?: VersionRecord[]
   DeleteMarkers?: VersionRecord[]
+  CommonPrefixes?: { Prefix?: string }[]
 }
 
 export interface ObjectVersionEntry {
@@ -33,6 +34,8 @@ export interface DeletedObjectEntry {
   name: string
   markerVersionId: string
   lastModified?: Date
+  /** A folder that holds stored versions; it is deleted when the listing of files has no such folder. */
+  folder?: boolean
 }
 
 /** Every version and delete marker of one exact key, in page order. */
@@ -104,9 +107,9 @@ export function folderVersions(page: VersionPage, prefix: string): ObjectVersion
 }
 
 /**
- * Keys directly under `prefix` whose head is a delete marker. A delimited
- * listing keeps deeper keys in CommonPrefixes, but the check is repeated here
- * so a store that answers without the delimiter cannot leak nested keys.
+ * Keys directly under `prefix` whose head is a delete marker, and the folders
+ * there. A delimited listing keeps deeper keys in CommonPrefixes, but the check is
+ * repeated here so a store that answers without the delimiter cannot leak nested keys.
  */
 export function deletedEntries(page: VersionPage, prefix: string): DeletedObjectEntry[] {
   const entries: DeletedObjectEntry[] = []
@@ -121,6 +124,9 @@ export function deletedEntries(page: VersionPage, prefix: string): DeletedObject
       markerVersionId: record.VersionId,
       lastModified: record.LastModified,
     })
+  }
+  for (const { Prefix: key } of page.CommonPrefixes ?? []) {
+    if (key) entries.push({ key, name: key.slice(prefix.length).replace(/\/$/, ''), markerVersionId: '', folder: true })
   }
   return entries
 }

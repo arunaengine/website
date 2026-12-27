@@ -84,6 +84,8 @@ export function usePublicFolder(bucket: Ref<string>, prefix: Ref<string>, nodeId
   // The cursor that starts each page; the first page has none.
   const cursors = ref<(string | undefined)[]>([undefined])
   const nextCursor = ref<string | null>(null)
+  // 1 when the first page holds the folder's own marker, so its rows are one fewer.
+  const skipped = ref(0)
   let round = 0
 
   async function load() {
@@ -110,6 +112,7 @@ export function usePublicFolder(bucket: Ref<string>, prefix: Ref<string>, nodeId
         contentType: object.content_type ?? null,
         versionId: object.version_id,
       }))
+      if (page.value === 1) skipped.value = answer.objects.length - files.value.length
       nextCursor.value = answer.next_cursor ?? null
     } catch (cause) {
       if (mine !== round) return
@@ -146,5 +149,5 @@ export function usePublicFolder(bucket: Ref<string>, prefix: Ref<string>, nodeId
     void load()
   }
 
-  return { folders, files, loading, error, denied, page, nextCursor, nextPage, previousPage, reload: load }
+  return { folders, files, loading, error, denied, page, nextCursor, skipped, nextPage, previousPage, reload: load }
 }

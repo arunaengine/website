@@ -14,6 +14,7 @@ const folder = {
   denied: ref(false),
   page: ref(1),
   nextCursor: ref<string | null>(null),
+  skipped: ref(0),
   nextPage: vi.fn(),
   previousPage: vi.fn(),
 }

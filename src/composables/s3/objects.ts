@@ -52,6 +52,8 @@ export interface ObjectPage {
   objects: ObjectEntry[]
   folders: FolderEntry[]
   nextToken?: string
+  /** Entries of the page that are no row, such as the folder's own marker. */
+  skipped?: number
   /** Key ranges a copy listed while their coordinator could not answer; they may be behind. */
   staleRanges?: string[]
 }
@@ -156,6 +158,7 @@ export async function listObjects(
   return {
     objects,
     folders,
+    skipped: (response.Contents ?? []).length - objects.length,
     nextToken: response.IsTruncated ? response.NextContinuationToken : undefined,
     staleRanges: stale ? stale.split(',').map((part) => part.trim().replace(/^range=/, '')) : undefined,
   }

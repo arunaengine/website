@@ -16,9 +16,17 @@ describe('object list filters', () => {
   })
 
   it('narrows deleted files by name start and hides them with folders only', () => {
-    expect(shownDeleted(deleted, 'old', 'all').map((entry) => entry.key)).toEqual(['raw/old.fastq'])
-    expect(shownDeleted(deleted, '', 'files')).toHaveLength(2)
-    expect(shownDeleted(deleted, '', 'folders')).toEqual([])
+    expect(shownDeleted(deleted, 'old', 'all', []).map((entry) => entry.key)).toEqual(['raw/old.fastq'])
+    expect(shownDeleted(deleted, '', 'files', [])).toHaveLength(2)
+    expect(shownDeleted(deleted, '', 'folders', [])).toEqual([])
+  })
+
+  it('takes a folder as deleted only when a finished listing lacks it', () => {
+    const kept = [...deleted, ...['raw/genomes/', 'raw/gone/'].map((key) => ({ key, name: key.slice(4, -1), markerVersionId: '', folder: true }))]
+    expect(shownDeleted(kept, '', 'folders', [folder.prefix]).map((entry) => entry.key)).toEqual(['raw/gone/'])
+    expect(shownDeleted(kept, 'g', 'all', [folder.prefix]).map((entry) => entry.key)).toEqual(['raw/gone/'])
+    expect(shownDeleted(kept, '', 'files', [folder.prefix])).toEqual(deleted)
+    expect(shownDeleted(kept, '', 'all', null)).toEqual(deleted)
   })
 
   it('counts only the kind and the deleted switch as changed filters', () => {
@@ -135,5 +143,6 @@ describe('object list order and ranges', () => {
     expect(pageRange(2, 1000, 1000, false)).toBe('1,001-2,000')
     expect(pageRange(3, 10, 1, true)).toBe('21 of 21')
     expect(pageRange(1, 25, 0, true)).toBe('')
+    expect([pageRange(1, 25, 24, false, 1), pageRange(2, 25, 3, true, 1)]).toEqual(['1-24', '25-27 of 27'])
   })
 })

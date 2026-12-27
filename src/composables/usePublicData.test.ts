@@ -92,6 +92,7 @@ describe('usePublicFolder', () => {
 
     state.nextPage()
     await settle()
+    expect(state.skipped.value).toBe(1)
     expect(aruna.listBucketObjects).toHaveBeenLastCalledWith('b', { prefix: 'db/', delimiter: '/', cursor: 'k2', limit: 25 }, 'n2')
     expect(state.page.value).toBe(2)
     expect(state.nextCursor.value).toBeNull()

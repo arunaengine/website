@@ -155,6 +155,7 @@ const {
   visibleObjects,
   nameFilter,
   nextToken,
+  skippedRows,
   page,
   pageSize,
   nextPage,
@@ -671,7 +672,7 @@ const rangeText = computed(() => {
   }
   // A short folder shown whole is counted at a glance.
   if (!nameFilter.value && shownCount === listed && page.value === 1 && !nextToken.value && listed <= 10) return ''
-  if (!nameFilter.value && shownCount === listed) return `${pageRange(page.value, pageSize.value, listed, !nextToken.value)}${nextToken.value ? '' : ' in this folder'}`
+  if (!nameFilter.value && shownCount === listed) return `${pageRange(page.value, pageSize.value, listed, !nextToken.value, skippedRows.value)}${nextToken.value ? '' : ' in this folder'}`
   return `${formatCount(shownCount)} of ${formatCount(listed)} in ${prefix.value.split('/').at(-1) || bucket.value}`
 })
 
@@ -1220,8 +1221,10 @@ async function onDrop(event: DragEvent) {
               <td class="w-11 p-0 @max-[600px]:block"></td>
               <td class="px-3 py-2 @max-[600px]:block @max-[600px]:min-w-0 @max-[600px]:flex-1 @max-[600px]:px-1">
                 <span class="flex min-w-0 items-center gap-2">
-                  <ObjectIcon :name="object.name" class="size-5 opacity-60" />
-                  <span class="truncate line-through" :title="object.name">{{ object.name }}</span>
+                  <ObjectIcon :name="object.name" :folder="object.folder" class="size-5 opacity-60" />
+                  <!-- Its files are restored one by one inside. -->
+                  <button v-if="object.folder" type="button" class="min-w-0 truncate text-left line-through" :title="`${object.name}/`" @click="openFolder({ prefix: object.key, name: object.name })">{{ object.name }}</button>
+                  <span v-else class="truncate line-through" :title="object.name">{{ object.name }}</span>
                   <Badge :variant="stateVariant('deleted')" size="sm">Deleted</Badge>
                 </span>
               </td>
@@ -1231,7 +1234,7 @@ async function onDrop(event: DragEvent) {
               </td>
               <td class="hidden @min-[1280px]:table-cell"></td>
               <td class="px-2 @max-[600px]:block">
-                <div class="flex items-center justify-end gap-1">
+                <div v-if="!object.folder" class="flex items-center justify-end gap-1">
                   <Spinner v-if="restoringKey === object.key" label="Restoring the file" />
                   <IconButton
                     label="Restore"

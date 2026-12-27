@@ -607,6 +607,8 @@ export function useDataManager() {
   const objects = ref<ObjectEntry[]>([])
   const pages = useListPages()
   const nextToken = pages.nextToken
+  // 1 when the first page holds the folder's own marker, so its rows are one fewer.
+  const skippedRows = ref(0)
   const listLoading = ref(false)
   const listError = ref<string | null>(null)
   // The open bucket is gone on its node and no other node of the group holds it.
@@ -700,7 +702,8 @@ export function useDataManager() {
 
   const deletedRows = computed(() => {
     if (!showDeleted.value) return []
-    const shown = shownDeleted(deletedObjects.value, nameFilter.value, listShow.value)
+    const live = listedOnce.value && !listLoading.value && !listError.value ? folders.value.map((folder) => folder.prefix) : null
+    const shown = shownDeleted(deletedObjects.value, nameFilter.value, listShow.value, live)
     const through = nextToken.value ? lastListedKey(listedKeyList()) : undefined
     return deletedOnPage(shown, pages.previousLastKey.value, through)
   })
@@ -833,6 +836,7 @@ export function useDataManager() {
       folders.value = page.folders
       objects.value = page.objects
       nextToken.value = page.nextToken
+      if (pages.page.value === 1) skippedRows.value = page.skipped ?? 0
       listStale.value = Boolean(page.staleRanges?.length)
       selection.keepListed()
     } catch (err) {
@@ -1711,6 +1715,7 @@ export function useDataManager() {
     listShow,
     resetFilters,
     nextToken,
+    skippedRows,
     page: pages.page,
     pageSize: pages.pageSize,
     nextPage,

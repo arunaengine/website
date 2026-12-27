@@ -22,6 +22,13 @@ describe('object listing', () => {
     expect(page.staleRanges).toBeUndefined()
   })
 
+  it('counts the marker of the folder, which takes a place on the first page but is no row', async () => {
+    send.mockReset().mockResolvedValue({ Contents: [{ Key: 'raw/' }, { Key: 'raw/a.txt' }], IsTruncated: false })
+    const page = await listObjects('reef', 'raw/', undefined, null)
+    expect(page.objects.map((entry) => entry.key)).toEqual(['raw/a.txt'])
+    expect(page.skipped).toBe(1)
+  })
+
   it('keeps the ranges a copy listed while their coordinator could not answer', async () => {
     send.mockImplementationOnce(async (command) => {
       const answer = async () => ({
@@ -123,6 +130,15 @@ describe('version listing in parts', () => {
     expect(send).toHaveBeenCalledTimes(1)
     expect(result).toMatchObject({ truncated: false, next: null })
     expect(result.versions.map((entry) => entry.versionId)).toEqual(['v1'])
+  })
+
+  it('names the folders that hold stored versions beside the deleted files', async () => {
+    send.mockReset()
+    send.mockResolvedValueOnce({ DeleteMarkers: [{ Key: 'raw/gone.txt', VersionId: 'm1', IsLatest: true }], CommonPrefixes: [{ Prefix: 'raw/old/' }], IsTruncated: false })
+    expect((await listDeletedObjects('reef', 'raw/', null)).deleted).toMatchObject([
+      { key: 'raw/gone.txt', markerVersionId: 'm1' },
+      { key: 'raw/old/', name: 'old', folder: true },
+    ])
   })
 
   it('says more exist when the node is truncated but names no marker, never that it is complete', async () => {

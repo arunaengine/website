@@ -64,10 +64,10 @@ const storedOn = computed(() => openRow.value?.nodes ?? (holder.value ? [holder.
 
 const pageSize = ref(25)
 const folder = usePublicFolder(listedBucket, s3Prefix, listNode, pageSize)
-const { folders, files, loading, error, denied, page, nextCursor } = folder
+const { folders, files, loading, error, denied, page, nextCursor, skipped } = folder
 const pageSizeOptions = PAGE_SIZES.filter((size) => size <= 100).map((size) => ({ value: String(size), label: String(size) }))
 const empty = computed(() => !loading.value && !error.value && !folders.value.length && !files.value.length)
-const rangeText = computed(() => pageRange(page.value, pageSize.value, folders.value.length + files.value.length, !nextCursor.value))
+const rangeText = computed(() => pageRange(page.value, pageSize.value, folders.value.length + files.value.length, !nextCursor.value, skipped.value))
 
 // Downloads go to the S3 endpoint of the node that lists the files.
 const s3Url = ref<string | null>(null)

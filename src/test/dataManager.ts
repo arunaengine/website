@@ -356,6 +356,7 @@ export function fakeManager(overrides: Record<string, unknown> = {}) {
     listShow: ref('all'),
     resetFilters: vi.fn(),
     nextToken: ref(undefined),
+    skippedRows: ref(0),
     page: ref(1),
     pageSize: ref(25),
     nextPage: vi.fn(),
