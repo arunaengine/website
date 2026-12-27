@@ -111,10 +111,12 @@ interface Facets {
   minValue?: number
   maxValue?: number
   numberOr: boolean
+  /** Two rules restrict the field in different ways, and only one of them reached a facet. */
+  differ: boolean
 }
 
 function emptyFacets(): Facets {
-  return { nodeTargets: [], unionClasses: [], unionNodes: [], nodeKindIri: false, patterns: [], numberOr: false, urlOr: false }
+  return { nodeTargets: [], unionClasses: [], unionNodes: [], nodeKindIri: false, patterns: [], numberOr: false, urlOr: false, differ: false }
 }
 
 export function liftRuleGroup(
@@ -145,6 +147,8 @@ export function liftRuleGroup(
   let order: number | undefined
   const hasValues: Term[] = []
   const requiredInstances: ProfileRequiredInstance[] = []
+  // Whether each rule on the number of values only recommends it.
+  const advised = new Set<boolean>()
 
   for (const shape of shapes) {
     const shapeQuads = store.getQuads(shape, null, null, null)
@@ -162,6 +166,7 @@ export function liftRuleGroup(
     if (shapeMin !== undefined) {
       minCount = minCount === undefined ? shapeMin : Math.max(minCount, shapeMin)
       minCountSeverity = severity ?? minCountSeverity
+      advised.add(recommends(severity))
     } else if (severity && severity !== `${SH}Violation` && !carriesInstance) {
       // Severity on a value shape cannot be expressed: in the rule model a value
       // that is present but wrong is always blocking.
@@ -197,12 +202,17 @@ export function liftRuleGroup(
 
   const obligation: ProfileObligation =
     minCount !== undefined && minCount >= 1
-      ? minCountSeverity === `${SH}Warning` || minCountSeverity === `${SH}Info`
+      ? recommends(minCountSeverity)
         ? 'SHOULD'
         : 'MUST'
       : 'MAY'
 
   const { kind, entityTypes, entitySources, enumOptions, pattern } = resolveKind(path, facets, index, scope, notes)
+
+  const targetBesideValue = Boolean(facets.classIri || facets.nodeTargets.length) && Boolean(facets.datatype || facets.inOptions)
+  if (facets.differ || targetBesideValue || (obligation !== 'MAY' && advised.size > 1)) {
+    notes.add('partial', `Several rules restrict “${ruleLabel || label}” in different ways: the form follows one of them, and a dataset is checked against all of them while the file stays attached.`, ownerName)
+  }
 
   const valueName = propertyNameFor(path)
   const multipleValues = maxCount === undefined || maxCount > 1
@@ -244,6 +254,11 @@ export function liftRuleGroup(
   return rule
 }
 
+/** Whether a rule of this severity asks for a value without requiring it. */
+function recommends(severity: string | undefined): boolean {
+  return severity === `${SH}Warning` || severity === `${SH}Info`
+}
+
 // Reads one shape's value facets into the accumulator. `branch` shapes are the
 // members of an sh:or list: they carry value facets only, so cardinality,
 // severity and metadata are not read from them.
@@ -256,10 +271,14 @@ function readFacets(
   index: ShapeIndex,
   branch: boolean,
 ) {
-  const datatype = objectValue(store, shape, `${SH}datatype`)
-  if (datatype) facets.datatype ??= datatype
-  const classIri = objectValue(store, shape, `${SH}class`)
-  if (classIri) facets.classIri ??= classIri
+  // The first rule of each sort fills the facet; another one that says something else is noted.
+  const take = <K extends keyof Facets>(key: K, value: Facets[K], meaning: (value: Facets[K]) => unknown = String) => {
+    if (value === undefined) return
+    if (facets[key] === undefined) facets[key] = value
+    else if (meaning(facets[key]) !== meaning(value)) facets.differ = true
+  }
+  take('datatype', objectValue(store, shape, `${SH}datatype`))
+  take('classIri', objectValue(store, shape, `${SH}class`), (uri) => canonicalIri(String(uri)))
   for (const quad of store.getQuads(shape, `${SH}node`, null, null)) {
     // A referenced shape that only constrains a literal IS the value: its facets
     // belong to this rule and the chain ends there (a value shape never names a
@@ -283,14 +302,14 @@ function readFacets(
     if (!items) notes.add('partial', 'A list of allowed values is malformed and was skipped.', scope)
     else if (items.some((item) => item.termType !== 'Literal')) {
       notes.add('partial', 'A list of allowed values contains references rather than plain values; the builder only offers plain values.', scope)
-    } else facets.inOptions ??= items.map((item) => item.value)
+    } else take('inOptions', items.map((item) => item.value), (options) => JSON.stringify([...(options as string[])].sort()))
   }
 
   for (const quad of store.getQuads(shape, `${SH}pattern`, null, null)) facets.patterns.push(quad.object.value)
-  facets.minLength ??= intValue(objectValue(store, shape, `${SH}minLength`))
-  facets.maxLength ??= intValue(objectValue(store, shape, `${SH}maxLength`))
-  facets.minValue ??= floatValue(objectValue(store, shape, `${SH}minInclusive`))
-  facets.maxValue ??= floatValue(objectValue(store, shape, `${SH}maxInclusive`))
+  take('minLength', intValue(objectValue(store, shape, `${SH}minLength`)))
+  take('maxLength', intValue(objectValue(store, shape, `${SH}maxLength`)))
+  take('minValue', floatValue(objectValue(store, shape, `${SH}minInclusive`)))
+  take('maxValue', floatValue(objectValue(store, shape, `${SH}maxInclusive`)))
 
   // sh:not excludes values; there is no "everything except" input.
   if (!branch && store.getQuads(shape, `${SH}not`, null, null).length) {
@@ -316,7 +335,7 @@ function readFacets(
     // the input is built for and nothing is lost, so no note.
     const alternation = datatypeAlternation(store, branches)
     if (alternation) {
-      facets.datatype ??= alternation
+      take('datatype', alternation)
       continue
     }
     if (branch) continue

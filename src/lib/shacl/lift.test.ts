@@ -55,6 +55,37 @@ function signature(entities: ProfileEntityRule[]): string {
   )
 }
 
+describe('several rules for one field', () => {
+  const rule = (name: string, rest: string) => `ex:${name} a sh:NodeShape ; sh:targetClass schema:Dataset ; sh:property [ sh:path schema:color ; ${rest} ] .`
+  const read = (...rests: string[]) => liftShapes([...PREFIXES, ...rests.map((rest, at) => rule(`Rule${at}`, rest))].join('\n'))
+  const note = {
+    kind: 'partial',
+    message: 'Several rules restrict “Color” in different ways: the form follows one of them, and a dataset is checked against all of them while the file stays attached.',
+    scopes: ['Root dataset'],
+  }
+
+  it.each([
+    ['lengths', 'sh:minLength 2 ; sh:maxLength 5', 'sh:minLength 3 ; sh:maxLength 9'],
+    ['ranges', 'sh:minInclusive 1', 'sh:minInclusive 2'],
+    ['choices', 'sh:in ( "red" "green" )', 'sh:in ( "green" "blue" )'],
+    ['value types', 'sh:datatype xsd:string', 'sh:datatype xsd:date'],
+    ['targets', 'sh:class schema:Person', 'sh:class schema:Organization'],
+    ['a text and a target', 'sh:datatype xsd:string', 'sh:class schema:Person'],
+    ['levels', 'sh:minCount 1', 'sh:minCount 1 ; sh:severity sh:Warning'],
+  ])('says once that the form follows one of them: %s', (_name, first, second) => {
+    expect(read(first, second).notes).toEqual([note])
+    expect(read(second, first).notes).toEqual([note])
+  })
+
+  it('says nothing when the rules agree or add to each other', () => {
+    for (const rules of [
+      ['sh:in ( "red" "green" ) ; sh:minLength 2', 'sh:in ( "green" "red" ) ; sh:minLength 2'],
+      ['sh:class schema:Person', 'sh:class <https://schema.org/Person>'],
+      ['sh:minCount 1', 'sh:minCount 2 ; sh:severity sh:Violation', 'sh:datatype xsd:string ; sh:maxCount 3', 'sh:maxLength 9'],
+    ]) expect(read(...rules).notes).toEqual([])
+  })
+})
+
 describe('value shapes end the chain', () => {
   it('inlines a literal-only shape', () => {
     // TextValueShape is an sh:or over string and langString: the value itself.
