@@ -416,7 +416,7 @@ describe('sync bucket dialog', () => {
     expect(targetAsked.map((asked) => asked.value)).toEqual(['http://b/api/v1', true])
     // A bucket that is being decrypted still holds encrypted files to send back.
     expect(targetTest({ mode: 'off', generations: [{}] } as unknown as Api.BucketEncryptionResponse)).toBe(true)
-    expect(content(root)).toContain('This is needed for the sync back')
+    expect(content(root)).toContain('Needed for the sync back')
     expect(button(root, 'Sync now').props.disabled).toBe(true)
     // A reference between two nodes copies no data.
     await click(button(root, 'Reference'))
@@ -443,7 +443,7 @@ describe('sync bucket dialog', () => {
     await nextTick()
     expect(button(root, 'Sync now').props.disabled).toBe(false)
     await click(button(root, 'Sync in both directions'))
-    expect(content(root)).toContain('This is needed for the sync back')
+    expect(content(root)).toContain('Needed for the sync back')
     expect(button(root, 'Sync now').props.disabled).toBe(true)
 
     await click(button(root, 'Store the copy unencrypted'))
@@ -468,8 +468,8 @@ describe('sync bucket dialog', () => {
 
     await click(button(root, 'Sync in both directions'))
     expect(button(root, 'Sync now').props.disabled).toBe(true)
-    expect(content(root)).toContain('This is needed when the target bucket is not encrypted')
-    expect(content(root)).toContain('This is needed for the sync back')
+    expect(content(root)).toContain('Needed when the target is not encrypted')
+    expect(content(root)).toContain('Needed for the sync back')
     await click(button(root, 'Store the copy unencrypted'))
     expect(content(root)).toContain('Not encrypted at the target.')
     expect(content(root)).toContain('Not encrypted at the source.')

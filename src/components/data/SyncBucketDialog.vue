@@ -478,12 +478,10 @@ function describeError(err: unknown): string {
               <span class="font-medium text-foreground">Store the copy unencrypted</span>
               <span class="block text-xs text-muted-foreground">
                 <template v-if="forwardPlaintext">
-                  The source bucket is encrypted. This is needed when the target bucket is not encrypted, and only key
-                  holders of the source bucket may choose it.
+                  Needed when the target is not encrypted. Key holders only.
                 </template>
                 <template v-if="offerBackPlaintext">
-                  The target bucket is encrypted. This is needed for the sync back when the source bucket is not
-                  encrypted, and only key holders of the target bucket may choose it.
+                  Needed for the sync back. Key holders only.
                 </template>
               </span>
             </span>
