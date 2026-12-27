@@ -100,6 +100,18 @@ describe('personal statistics tiles', () => {
     expect(text).not.toContain('at least')
   })
 
+  it('names a group with only linked files and keeps two groups of one name apart', async () => {
+    aruna.myGroups.value = [{ id: 'same-1', name: 'Reef' }, { id: 'same-2', name: 'Reef' }, { id: 'linked', name: 'Links' }]
+    const realm = (objects: number, logical: number, referenced: number) => ({ buckets: 1, distinct_buckets: 1, objects, logical_bytes: logical, referenced_bytes: referenced })
+    aruna.getGroupUsage.mockImplementation(async (groupId) => usage({ realm: { 'same-1': realm(5, 3_072, 0), 'same-2': realm(7, 2_048, 0), linked: realm(9, 0, 1_024) }[groupId] }))
+    await loadMyGroupsUsage()
+
+    const html = await renderToString(createSSRApp(MyStatsCards))
+
+    for (const part of ['Reef: 5', 'Reef: 7', 'Links: 9']) expect(html).toContain(`title="${part}"`)
+    expect(html).toMatch(/title="Links: 1\sKiB"/)
+  })
+
   it('uses the singular for one bucket', async () => {
     aruna.myGroups.value = [{ id: 'one-1', name: 'Alpha' }]
     aruna.getGroupUsage.mockResolvedValue(usage({ dataset_count: 0, process_run_count: 1, realm: { buckets: 1, distinct_buckets: 1, objects: 5, logical_bytes: 1_000, referenced_bytes: 1 } }))

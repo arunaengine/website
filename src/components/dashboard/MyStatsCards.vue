@@ -108,20 +108,18 @@ const buckets = computed(() => {
     : distinctCount(total, reach.copies.value, reach.total.value.buckets, reach.listedAll.value)
   return { value: countText(counted, formatCount), word: plural(counted.exact ? counted.count : 2, 'bucket', 'buckets') }
 })
-// The stored bytes by group, biggest first; the bar needs every group's figure.
-const shares = computed(() => {
-  const known = entries.value.filter((entry) => entry.usedBytes)
-  if (!totals.value || known.length < 2) return []
-  return steppedShares(known.map((entry) => ({ label: entry.name, value: entry.usedBytes ?? 0, text: formatBinary(entry.usedBytes ?? 0) })))
-})
-const fileShares = computed(() => {
-  const known = entries.value.filter((entry) => entry.objects)
-  if (!totals.value || known.length < 2) return []
-  return shares.value.flatMap((share) => {
-    const entry = known.find((candidate) => candidate.name === share.label)
-    return entry ? [{ ...share, value: entry.objects ?? 0, text: formatCount(entry.objects ?? 0) }] : []
-  })
-})
+// The groups by the bytes that the figure counts, stored and referenced, biggest first. A bar needs
+// every group's figure, and groups of one name stay apart by their ID.
+const parts = computed(() => (!totals.value ? [] : steppedShares(entries.value.map((entry) => {
+  const bytes = (entry.usedBytes ?? 0) + (entry.referencedBytes ?? 0)
+  return { id: entry.groupId, label: entry.name, value: bytes, text: formatBinary(bytes) }
+}))))
+const several = (list: Share[]) => (list.filter((share) => share.value).length < 2 ? [] : list.filter((share) => share.value))
+const shares = computed(() => several(parts.value))
+const fileShares = computed(() => several(parts.value.map((share) => {
+  const objects = entries.value.find((entry) => entry.groupId === share.id)?.objects ?? 0
+  return { ...share, value: objects, text: formatCount(objects) }
+})))
 // Three groups are named under a bar; of more, the first two and how many others there are.
 const named = <T extends Share>(parts: T[]): T[] => parts.slice(0, parts.length > 3 ? 2 : 3)
 const rest = (parts: Share[]) => parts.slice(named(parts).length)
@@ -158,7 +156,7 @@ const databaseText = computed(() => {
         <!-- The initials of the group cards below name the parts of the bar, in its order; a narrow
              card shows percent and leaves the sizes to the tooltip. -->
         <template v-else-if="shares.length">
-          <span v-for="share in named(shares)" :key="share.label" class="max-sm:w-full" :title="`${share.label}: ${share.text}`"><span class="font-medium text-foreground" aria-hidden="true">{{ groupInitials(share.label) }}</span><span class="sr-only">{{ share.label }}</span><span class="@[19rem]:hidden" aria-hidden="true">{{ percent(shares, share) }}</span><span class="sr-only @[19rem]:not-sr-only">{{ share.text }}</span></span>
+          <span v-for="share in named(shares)" :key="share.id" class="max-sm:w-full" :title="`${share.label}: ${share.text}`"><span class="font-medium text-foreground" aria-hidden="true">{{ groupInitials(share.label) }}</span><span class="sr-only">{{ share.label }}</span><span class="@[19rem]:hidden" aria-hidden="true">{{ percent(shares, share) }}</span><span class="sr-only @[19rem]:not-sr-only">{{ share.text }}</span></span>
           <span v-if="rest(shares).length" :title="restNames(shares)">{{ rest(shares).length }} more</span>
         </template>
       </OverviewCell>
@@ -167,7 +165,7 @@ const databaseText = computed(() => {
         <!-- With several groups the buckets stand beside the number, so the line can name the parts of the bar. -->
         <template v-if="buckets && fileShares.length" #unit>in {{ buckets.value }} {{ buckets.word }}</template>
         <template v-if="fileShares.length">
-          <span v-for="share in named(fileShares)" :key="share.label" class="max-sm:w-full" :title="`${share.label}: ${share.text}`"><span class="font-medium text-foreground" aria-hidden="true">{{ groupInitials(share.label) }}</span><span class="sr-only">{{ share.label }}</span><span>{{ share.text }}</span></span>
+          <span v-for="share in named(fileShares)" :key="share.id" class="max-sm:w-full" :title="`${share.label}: ${share.text}`"><span class="font-medium text-foreground" aria-hidden="true">{{ groupInitials(share.label) }}</span><span class="sr-only">{{ share.label }}</span><span>{{ share.text }}</span></span>
           <span v-if="rest(fileShares).length" :title="restNames(fileShares)">{{ rest(fileShares).length }} more</span>
         </template>
         <span v-else-if="buckets"><b>{{ buckets.value }}</b> {{ buckets.word }}</span>

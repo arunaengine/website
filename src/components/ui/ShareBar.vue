@@ -5,6 +5,8 @@ import { computed } from 'vue'
 
 export type ShareTone = 'royal' | 'aqua' | 'indigo' | 'sky' | 'navy' | 'ok' | 'running' | 'active' | 'warn' | 'failed' | 'muted'
 export interface Share {
+  /** Tells parts of one name apart, such as two groups. */
+  id?: string
   label: string
   value: number
   tone: ShareTone
@@ -35,7 +37,7 @@ const shown = computed(() => props.parts.filter((part) => part.value > 0))
   <div class="flex h-2 gap-[3px] px-0.5" :class="shown.length ? '' : 'bar-cut mx-0.5 bg-mark-track'" aria-hidden="true">
     <span
       v-for="part in shown"
-      :key="part.label"
+      :key="part.id ?? part.label"
       class="bar-cut h-full min-w-1"
       :class="FILLS[part.tone]"
       :style="{ flexGrow: part.value, flexBasis: 0 }"
