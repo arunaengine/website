@@ -42,7 +42,11 @@ const DOCUMENT_LABEL: Record<DocumentSyncState, string> = {
 }
 
 function documentDetail(document: SyncDocument): string | undefined {
-  if (document.state !== 'invalid' && document.state !== 'failed') return undefined
+  if (document.state === 'failed') {
+    const reason = document.lastError?.replace(/[.\s]*$/, '. ') ?? ''
+    return `${reason}Sync now tries it again unless the realm refused it.`
+  }
+  if (document.state !== 'invalid') return undefined
   if (document.lastError) return document.lastError
   const noun = document.validationFindings === 1 ? 'validation finding' : 'validation findings'
   return `${document.validationFindings} ${noun}; the last valid version is shown until this is fixed`

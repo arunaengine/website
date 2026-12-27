@@ -178,8 +178,9 @@ describe('document item chips', () => {
     expect(itemChip({ kind: 'document', document })).toEqual({
       label: 'Error',
       variant: 'destructive',
-      detail: 'The realm refused the push.',
+      detail: 'The realm refused the push. Sync now tries it again unless the realm refused it.',
     })
+    expect(itemChip({ kind: 'document', document: { ...document, lastError: null } }).detail).toBe('Sync now tries it again unless the realm refused it.')
   })
 })
 
