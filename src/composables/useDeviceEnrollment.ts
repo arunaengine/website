@@ -19,6 +19,7 @@ import {
   type UserDevicesResponse,
 } from '@/lib/api'
 import { useAruna } from '@/composables/useAruna'
+import { useNodeNames } from '@/composables/useNodeNames'
 import { nodeName } from '@/components/nodes/node-display'
 import { joinNames } from '@/components/settings/nodeLists'
 import { managementPortals, normalizeSeedUrl } from '@/lib/onboarding-config'
@@ -81,6 +82,7 @@ function idleWatch(): DeviceWatch {
 
 export function useDeviceEnrollment() {
   const { apiBaseUrl, authToken, realmInfo, loadInfo } = useAruna()
+  const { renameDevice } = useNodeNames()
 
   const devices = ref<UserDevice[]>([])
   const loadingDevices = ref(false)
@@ -119,6 +121,8 @@ export function useDeviceEnrollment() {
   const keptAt = new Map<string, string>()
   // The node that named a device while the connected one did not answer, for changes of that device.
   let namedAt = new Map<string, string>()
+  // Names given there, by device id, which the lists at hand lack until the connected node answers.
+  const givenNames = ref<Record<string, string | null>>({})
   let loadSeq = 0
 
   function portalLabel(portal: { id: string; url: string }): string {
@@ -153,6 +157,7 @@ export function useDeviceEnrollment() {
       }
       devices.value = listed
       namedAt = ownDevices ? new Map() : named
+      if (ownDevices) givenNames.value = {}
       const missing = [...failed.values()]
       missingNodes.value = missing
       devicesError.value = ownError ?? (missing.length
@@ -234,6 +239,13 @@ export function useDeviceEnrollment() {
     if (active) next.add(id)
     else next.delete(id)
     busyIds.value = next
+  }
+
+  async function rename(id: string, nodeId: string, name: string | null): Promise<void> {
+    const other = namedAt.get(id)
+    if (!other) return renameDevice(nodeId, name)
+    await apiRequest<void>(`/access/users/me/devices/${encodeURIComponent(nodeId)}`, { method: 'PATCH', body: JSON.stringify({ display_name: name }) }, { baseUrl: other, token: authToken.value })
+    givenNames.value = { ...givenNames.value, [id]: name }
   }
 
   async function revoke(id: string): Promise<void> {
@@ -353,7 +365,8 @@ export function useDeviceEnrollment() {
     loadDevices,
     mint,
     revoke,
-    answeringNode: (id: string) => namedAt.get(id),
+    rename,
+    givenNames,
     startWatch,
     stopWatch,
     resetWatch,

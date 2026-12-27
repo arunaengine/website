@@ -12,6 +12,7 @@ const devicesError = ref<string | null>(null)
 const missingNodes = ref<string[]>([])
 const deviceLimit = ref<number | null>(null)
 const revoke = vi.fn()
+const givenNames = ref<Record<string, string | null>>({})
 const realmInfo = ref<{ nodes: Record<string, unknown>[] }>({ nodes: [] })
 
 vi.mock('@/composables/useAruna', () => ({
@@ -29,6 +30,8 @@ vi.mock('@/composables/useDeviceEnrollment', () => ({
     loadingDevices: ref(false),
     loadDevices: vi.fn(),
     revoke,
+    rename: vi.fn(),
+    givenNames,
   }),
 }))
 
@@ -48,6 +51,7 @@ beforeEach(() => {
   devices.value = []
   devicesError.value = null
   missingNodes.value = []
+  givenNames.value = {}
   deviceLimit.value = null
   realmInfo.value = { nodes: [{ node_id: 'node-1' }] }
 })
@@ -69,6 +73,15 @@ async function text(): Promise<string> {
 }
 
 describe('devices panel', () => {
+  it('shows a name given on another node, also for a device that the realm list lacks', async () => {
+    devices.value = [device(), device({ id: 'node-9', node_id: 'node-9' })]
+    expect(await text()).toContain('Device')
+    givenNames.value = { 'node-1': 'Lab laptop', 'node-9': 'Field laptop' }
+    const shown = await text()
+    expect(shown).toContain('Lab laptop')
+    expect(shown).toContain('Field laptop')
+  })
+
   it('separates an enrolled device from an enrollment in flight', async () => {
     devices.value = [
       device(),

@@ -22,7 +22,6 @@ import { relativeTime, truncateMiddle } from '@/lib/utils'
 import { isDesktop } from '@/lib/desktop'
 import { nodeName, nodeOnline } from '@/components/nodes/node-display'
 import NodeNameEdit from '@/components/nodes/NodeNameEdit.vue'
-import { useNodeNames } from '@/composables/useNodeNames'
 
 const props = defineProps<{ refreshRevision?: number }>()
 
@@ -34,7 +33,7 @@ const { currentUser, realmInfo, nodeInfo } = useAruna()
 const desktop = isDesktop()
 const deviceLink = (nodeId: string) =>
   desktop && nodeInfo?.value?.node.peer_id === nodeId ? { name: 'device' } : { name: 'node', params: { nodeId } }
-const { devices, devicesError, missingNodes, busyIds, deviceCount, deviceLimit, loadingDevices, loadDevices, revoke, answeringNode } =
+const { devices, devicesError, missingNodes, busyIds, deviceCount, deviceLimit, loadingDevices, loadDevices, revoke, rename, givenNames } =
   useDeviceEnrollment()
 
 const adding = ref(false)
@@ -95,7 +94,6 @@ interface DeviceRow {
   /** The enrollment id, or the device id once enrolled. */
   enrollmentId: string
 }
-const { renameDevice } = useNodeNames()
 const rows = computed<DeviceRow[]>(() =>
   devices.value.map((device) => {
     const node = (realmInfo.value?.nodes ?? []).find((entry) => entry.node_id === device.node_id)
@@ -105,8 +103,10 @@ const rows = computed<DeviceRow[]>(() =>
     const seen = node?.last_seen_ms ? relativeTime(new Date(node.last_seen_ms).toISOString()) : online ? 'just now' : ''
     const nodeId = device.status === 'enrolled' ? device.node_id : null
     // An enrolled device always has a name for people; an enrollment in flight goes by its code id.
-    const name = device.status === 'enrolled' ? (node ? nodeName(node) : 'Device') : null
-    return { id: device.id, nodeId, name, value: node?.display_name ?? null, shortId: (device.node_id ?? device.id).slice(0, 8), status, lastSeen: seen, enrollmentId: device.enrollment_id ?? device.id }
+    const given = givenNames.value[device.id]
+    const value = given === undefined ? (node?.display_name ?? null) : given
+    const name = device.status === 'enrolled' ? given || (node ? nodeName({ ...node, display_name: value }) : 'Device') : null
+    return { id: device.id, nodeId, name, value, shortId: (device.node_id ?? device.id).slice(0, 8), status, lastSeen: seen, enrollmentId: device.enrollment_id ?? device.id }
   }),
 )
 /** The list was read and holds nothing. */
@@ -171,7 +171,7 @@ function remove(id: string) {
             <tr v-for="row in rows" :key="row.id">
               <td>
                 <!-- The owner names an enrolled device; an enrollment in flight has no node to name yet. -->
-                <NodeNameEdit v-if="row.nodeId" :name="row.name ?? row.shortId" :value="row.value" :save="(name) => renameDevice(row.nodeId!, name, answeringNode(row.id))">
+                <NodeNameEdit v-if="row.nodeId" :name="row.name ?? row.shortId" :value="row.value" :save="(name) => rename(row.id, row.nodeId!, name)">
                   <RouterLink v-if="row.name" :to="deviceLink(row.nodeId)" class="text-foreground hover:underline">{{ row.name }}</RouterLink>
                   <span v-else class="font-mono text-xs text-muted-foreground">{{ row.shortId }}</span>
                 </NodeNameEdit>
