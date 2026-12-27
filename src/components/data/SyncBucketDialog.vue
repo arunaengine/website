@@ -20,7 +20,7 @@ import { useAruna } from '@/composables/useAruna'
 import { encryptsWrites, useEncryptedSource } from '@/composables/useEncryptedSource'
 import { useRealmNodes } from '@/composables/useRealmNodes'
 import { copyRefusal, holdsEncrypted } from '@/lib/bucketEncryption'
-import { ApiError, type BucketSearchHit, type CreateSyncRelationshipRequest, type SyncMode, type SyncReferenceHandling, type SyncRelationship } from '@/lib/api'
+import { ApiError, type BucketEncryptionResponse, type BucketSearchHit, type CreateSyncRelationshipRequest, type SyncMode, type SyncReferenceHandling, type SyncRelationship } from '@/lib/api'
 import { isWorkspaceBucket } from '@/lib/workspaces'
 import { errorMessage } from '@/lib/utils'
 import { computed, ref, watch } from 'vue'
@@ -109,13 +109,17 @@ watch(
 )
 
 const sourcePending = ref(false)
+const sourceStatus = ref<BucketEncryptionResponse | null>(null)
 const sourceEncrypted = useEncryptedSource(
   computed(() => props.sourceBucket),
   computed(() => (pullMode.value ? sourceApiBase.value : apiBaseUrl.value)),
   computed(() => props.open),
   undefined,
   sourcePending,
+  sourceStatus,
 )
+// A bucket that is being decrypted still holds encrypted files, but takes new ones plain.
+const sourceSeals = computed(() => (sourceStatus.value ? encryptsWrites(sourceStatus.value) : sourceEncrypted.value))
 const sameNode = computed(() => Boolean(targetNodeId.value) && targetNodeId.value === (props.sourceNodeId ?? realmNodes.localNodeId.value))
 // A reference copies no data, but on one node Aruna asks for the same consent when the target does not encrypt.
 const localReference = computed(() => mode.value === 'reference' && sameNode.value)
@@ -123,18 +127,21 @@ const localReference = computed(() => mode.value === 'reference' && sameNode.val
 const copies = computed(() => mode.value !== 'reference' || sameNode.value)
 const backCopies = computed(() => syncBack.value && copies.value)
 const targetPending = ref(false)
+const targetStatus = ref<BucketEncryptionResponse | null>(null)
 const targetEncrypts = useEncryptedSource(
   computed(() => targetBucket.value.trim()),
   computed(() => reverseBaseUrl.value ?? apiBaseUrl.value),
-  computed(() => props.open && !reverseUnavailable.value && ((copies.value && sourceEncrypted.value === true) || (backCopies.value && sourceEncrypted.value === false))),
+  computed(() => props.open && !reverseUnavailable.value && ((copies.value && sourceEncrypted.value === true) || (backCopies.value && sourceSeals.value === false))),
   // A way back sends what the target holds, also while that bucket is being decrypted.
   (status) => (sourceEncrypted.value ? encryptsWrites : holdsEncrypted)(status),
   targetPending,
+  targetStatus,
 )
+const targetHolds = computed(() => (targetStatus.value ? holdsEncrypted(targetStatus.value) : targetEncrypts.value))
 const offerPlaintext = computed(() =>
   sourceEncrypted.value === true && (mode.value !== 'reference' || (localReference.value && targetEncrypts.value !== true)))
 const offerBackPlaintext = computed(() =>
-  backCopies.value && sourceEncrypted.value === false && targetEncrypts.value === true)
+  backCopies.value && sourceSeals.value === false && targetHolds.value === true)
 watch([offerPlaintext, offerBackPlaintext], ([forward, back], [wasForward, wasBack]) => {
   if ((forward !== wasForward && !forward) || (back !== wasBack && !back)) plaintext.value = false
 })
@@ -245,7 +252,8 @@ async function submit() {
     reference_handling: mode.value === 'reference' ? 'preserve' : referenceHandling.value,
     replicate_deletes: replicateDeletes.value,
   }
-  const unencrypted = offerPlaintext.value && plaintext.value
+  // A consent that is asked for the way back only counts for that way.
+  const unencrypted = offerPlaintext.value && plaintext.value && (!offerBackPlaintext.value || targetEncrypts.value === false)
   const forward = unencrypted ? { ...request, plaintext: true } : request
   const forwardOptions = pullMode.value && sourceApiBase.value ? { baseUrl: sourceApiBase.value } : {}
   const key = JSON.stringify([forward, forwardOptions])

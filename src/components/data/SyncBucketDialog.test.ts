@@ -69,6 +69,8 @@ let targetPending = { value: false }
 let targetAsked: { value: unknown }[] = []
 let targetTest = (_status: Api.BucketEncryptionResponse) => false
 let sourcePending = { value: false }
+let sourceStatus = ref<Api.BucketEncryptionResponse | null>(null)
+let targetStatus = ref<Api.BucketEncryptionResponse | null>(null)
 
 const dialog = compileClientComponent(new URL('./SyncBucketDialog.vue', import.meta.url), {
   vue: VueRuntime,
@@ -96,8 +98,11 @@ const dialog = compileClientComponent(new URL('./SyncBucketDialog.vue', import.m
       targetAsked = [args[1], args[2]] as typeof targetAsked
       targetTest = args[3] as typeof targetTest
       targetPending = args[4] as { value: boolean }
+      targetStatus = args[5] as typeof targetStatus
+    } else {
+      sourcePending = args[4] as { value: boolean }
+      sourceStatus = args[5] as typeof sourceStatus
     }
-    else sourcePending = args[4] as { value: boolean }
     return args[3] ? targetEncrypts : sourceEncrypted
   } },
   '@/composables/useRealmNodes': {
@@ -426,6 +431,25 @@ describe('sync bucket dialog', () => {
     expect(createSyncRelationship.mock.calls[0][0]).not.toHaveProperty('plaintext')
     expect(createSyncRelationship.mock.calls[1]).toMatchObject([{ plaintext: true }, { baseUrl: 'http://b/api/v1' }])
     expect(content(root)).toContain('The sync to Node B was created, but the sync back failed: ')
+    targetEncrypts.value = null
+  })
+
+  it('asks for the way back of a bucket that is being decrypted, and sends that consent only there', async () => {
+    targetEncrypts.value = true
+    const root = await render(true)
+    sourceStatus.value = { mode: 'off', generations: [{}] } as unknown as Api.BucketEncryptionResponse
+    await click(button(root, 'Node B'))
+    targetStatus.value = { mode: 'sse', generations: [{}] } as unknown as Api.BucketEncryptionResponse
+    await nextTick()
+    expect(button(root, 'Sync now').props.disabled).toBe(false)
+    await click(button(root, 'Sync in both directions'))
+    expect(content(root)).toContain('This is needed for the sync back')
+    expect(button(root, 'Sync now').props.disabled).toBe(true)
+
+    await click(button(root, 'Store the copy unencrypted'))
+    await click(button(root, 'Sync now'))
+    expect(createSyncRelationship.mock.calls[0][0]).not.toHaveProperty('plaintext')
+    expect(createSyncRelationship.mock.calls[1][0]).toMatchObject({ plaintext: true })
     targetEncrypts.value = null
   })
 
