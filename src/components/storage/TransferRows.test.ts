@@ -101,6 +101,7 @@ describe('staging job rows', () => {
     })
     await flush()
 
+    expect(listStagingJobs).toHaveBeenCalledWith(undefined, 50, 'node-2', 'reef')
     expect(content(root)).toContain('on this node')
     expect(content(root)).toContain('on node-2')
     expect(content(root)).toContain('Not answered by node-3')

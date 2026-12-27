@@ -3,9 +3,17 @@ import { describe, expect, it, vi } from 'vitest'
 const request = vi.fn()
 vi.mock('./state', () => ({ request }))
 
-const { listStagingReferences } = await import('./staging')
+const { listStagingJobs, listStagingReferences } = await import('./staging')
 
 const entry = (key: string) => ({ key, size: 10, referenced: true })
+
+describe('listStagingJobs', () => {
+  it('asks the node for the jobs of one bucket', async () => {
+    request.mockResolvedValueOnce({ jobs: [] })
+    await listStagingJobs('page-2', 50, 'node-2', 'reef')
+    expect(request).toHaveBeenLastCalledWith('/data/staging/jobs', { query: { limit: 50, cursor: 'page-2', bucket: 'reef' } }, 'node-2')
+  })
+})
 
 describe('listStagingReferences', () => {
   it('calls the whole listing a lower bound once any page may miss files', async () => {

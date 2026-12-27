@@ -24,9 +24,9 @@ export async function stageBatch(input: StagingBatchRequest, nodeId?: string | n
   return request<StagingBatchResponse>('/data/staging/batch', { method: 'POST', body: JSON.stringify(input) }, nodeId)
 }
 
-/** The staging jobs of one node, this one unless named. */
-export async function listStagingJobs(cursor?: string, limit = 50, nodeId?: string | null): Promise<ListStagingJobsResponse> {
-  return request<ListStagingJobsResponse>('/data/staging/jobs', { query: { limit, cursor } }, nodeId)
+/** The staging jobs of one node, this one unless named; `bucket` keeps those that write into it. */
+export async function listStagingJobs(cursor?: string, limit = 50, nodeId?: string | null, bucket?: string): Promise<ListStagingJobsResponse> {
+  return request<ListStagingJobsResponse>('/data/staging/jobs', { query: { limit, cursor, bucket } }, nodeId)
 }
 
 /** Starts a staging job on the node holding the bucket, this one unless named. */

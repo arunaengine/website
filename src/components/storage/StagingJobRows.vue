@@ -77,7 +77,7 @@ async function load() {
   try {
     const nodes = asked.value
     const answers = await Promise.allSettled(
-      nodes.map((node) => bucketStagingJobs((cursor) => listStagingJobs(cursor, 50, node), props.bucket)),
+      nodes.map((node) => bucketStagingJobs((cursor) => listStagingJobs(cursor, 50, node, props.bucket), props.bucket)),
     )
     if (id !== requestId) return
     const found = answers.flatMap((answer, index) =>

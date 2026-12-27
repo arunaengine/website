@@ -115,8 +115,8 @@ async function submitStaging(input: {
   }
 }
 
-// The node lists the staging jobs of every bucket together; this walks a few
-// pages and keeps the jobs that write into one bucket.
+// An older node lists the staging jobs of every bucket together, so this walks a
+// few pages and keeps the jobs that write into one bucket.
 export async function bucketStagingJobs(
   list: (cursor?: string) => Promise<ListStagingJobsResponse>,
   bucket: string,
