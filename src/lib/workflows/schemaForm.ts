@@ -338,6 +338,14 @@ export function setValue(values: unknown, pointer: string, value: unknown, form?
   return copy
 }
 
+/** The list of `field` with one more item. The whole list is set: a place without a value would make an object of it. */
+export function withItem(values: unknown, field: FormField): unknown[] {
+  const kind = field.items ? fieldKind(field.items) : 'string'
+  const seed = field.items?.default !== undefined ? field.items.default : (kind === 'boolean' ? false : kind === 'object' ? {} : kind === 'array' ? [] : '')
+  const items = valueAt(values, field.pointer)
+  return [...(Array.isArray(items) ? items : []), seed]
+}
+
 // ── Diagnostics ──────────────────────────────────────────────────────────────
 
 /** A message of the node's value check, as uwe and JSON Schema validators give it. */

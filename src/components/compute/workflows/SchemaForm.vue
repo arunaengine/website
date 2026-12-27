@@ -14,7 +14,7 @@ import SchemaPathField from './SchemaPathField.vue'
 import type { PinnedInput } from '@/lib/api/workflows'
 import { textLinks } from '@/lib/textLinks'
 import { inInputs } from '@/lib/workflows/runFill'
-import { fieldKind, isOutputPathField, readFieldText, valueAt, type FieldKind, type FormField, type ValueDiagnostic } from '@/lib/workflows/schemaForm'
+import { fieldKind, isOutputPathField, readFieldText, valueAt, withItem, type FieldKind, type FormField, type ValueDiagnostic } from '@/lib/workflows/schemaForm'
 import { Plus, X } from '@lucide/vue'
 
 const props = defineProps<{
@@ -146,14 +146,6 @@ function labelChoice(element: unknown, field: FormField) {
 function setChoice(field: FormField, index: string) {
   emit('set', field.pointer, index === '' ? undefined : field.choices?.[Number(index)])
 }
-
-function addItem(field: FormField) {
-  const kind = field.items ? fieldKind(field.items) : 'string'
-  const seed = field.items?.default !== undefined ? field.items.default : (kind === 'boolean' ? false : kind === 'object' ? {} : kind === 'array' ? [] : '')
-  // The whole list is set: a place in a list that has no value yet would make an object of it.
-  const items = valueOf(field)
-  emit('set', field.pointer, [...(Array.isArray(items) ? items : []), seed])
-}
 </script>
 
 <template>
@@ -200,7 +192,7 @@ function addItem(field: FormField) {
           />
           <div v-else-if="row.type === 'list'" class="flex items-center gap-2">
             <span class="text-xs text-muted-foreground">{{ row.field.children.length }} {{ row.field.children.length === 1 ? 'item' : 'items' }}</span>
-            <Button variant="outline" size="sm" @click="addItem(row.field)"><Plus class="size-3.5" /> Add item</Button>
+            <Button variant="outline" size="sm" @click="emit('set', row.field.pointer, withItem(values, row.field))"><Plus class="size-3.5" /> Add item</Button>
           </div>
           <div v-else class="flex items-start gap-2">
             <div class="min-w-0 flex-1" :ref="(el) => labelChoice(el, row.field)">

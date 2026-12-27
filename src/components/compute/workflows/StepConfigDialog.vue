@@ -41,7 +41,7 @@ import {
   type ScatterMode,
   type StepSettings,
 } from '@/lib/workflows/composedModel'
-import { buildForm, leafFields, readFieldText, setValue, valueAt, type FormField, type Schema } from '@/lib/workflows/schemaForm'
+import { buildForm, readFieldText, setValue, valueAt, withItem, type FormField, type Schema } from '@/lib/workflows/schemaForm'
 import type { Json, JsonObject } from '@/lib/workflows/yamlText'
 import { FileCode, FileInput, FileOutput, Plus, Wrench, X } from '@lucide/vue'
 
@@ -168,9 +168,16 @@ const schema = computed(() => {
   const value = step.value?.card?.parameters
   return value && typeof value === 'object' ? (value as Schema) : null
 })
-const fields = computed<FormField[]>(() => (schema.value ? leafFields(buildForm(schema.value, parameters.value)).filter((field) => field.pointer !== '') : []))
+// A list stands before its items, each a row of its own as on the launch page.
+type StepField = FormField & { item?: boolean }
+const stepFields = (form: FormField): StepField[] => form.children.flatMap((child): StepField[] => {
+  if (child.kind === 'object') return stepFields(child)
+  return [child, ...child.children.map((item, index) => ({ ...item, title: `${child.title} ${index + 1}`, required: false, hidden: child.hidden, item: true }))]
+})
+const isList = (field: StepField) => field.kind === 'array' && !field.item
+const fields = computed(() => (schema.value ? stepFields(buildForm(schema.value, parameters.value)) : []))
 const shownFields = computed(() => fields.value.filter((field) => showHidden.value || !field.hidden))
-const hiddenCount = computed(() => fields.value.filter((field) => field.hidden).length)
+const hiddenCount = computed(() => fields.value.filter((field) => field.hidden && !field.item).length)
 const extraUnread = computed(() => Boolean(step.value && step.value.extraArgs === undefined && step.value.raw.extra_args !== undefined && !extraReplaced.value))
 const extraShown = computed(() => Boolean(step.value?.card?.runsCommand || step.value?.raw.extra_args !== undefined))
 // A known tool without its own command takes none; its imported ones may only be removed.
@@ -189,8 +196,14 @@ function setField(field: FormField, value: unknown) {
   parameters.value = setValue(parameters.value, field.pointer, value) as JsonObject
 }
 
-function choiceOptions(field: FormField) {
-  return [{ value: '', label: field.default !== undefined ? `Default (${String(field.default)})` : 'Not set' },
+function setParameter(field: StepField, text: string) {
+  // A record or a list inside a list is typed as JSON. An item without text keeps its row.
+  const value = readFieldText(field.kind === 'object' || field.kind === 'array' ? 'any' : field.kind, text)
+  setField(field, field.item && value === undefined ? '' : value)
+}
+
+function choiceOptions(field: StepField) {
+  return [...(field.item ? [] : [{ value: '', label: field.default !== undefined ? `Default (${String(field.default)})` : 'Not set' }]),
     ...(field.choices ?? []).map((choice, index) => ({ value: String(index), label: String(choice) }))]
 }
 
@@ -395,16 +408,28 @@ const title = computed(() => {
           <template v-if="schema">
             <p v-if="!shownFields.length" class="text-xs text-muted-foreground">This tool has no parameters.</p>
             <div class="grid gap-3 md:grid-cols-2">
-              <label v-for="field in shownFields" :key="field.pointer" class="block space-y-1 text-xs font-medium text-foreground">
+              <component
+                :is="isList(field) || field.item ? 'div' : 'label'"
+                v-for="field in shownFields"
+                :key="field.pointer"
+                class="block space-y-1 text-xs font-medium text-foreground"
+                :class="isList(field) || field.item ? 'md:col-span-2' : undefined"
+              >
                 <span class="flex items-center gap-1.5">
                   <span class="font-mono">{{ field.title }}</span>
                   <span v-if="field.required" class="text-xs font-normal text-muted-foreground">required</span>
+                  <IconButton v-if="field.item" :label="`Remove ${field.title}`" @click="setField(field, undefined)"><X class="size-3.5" /></IconButton>
+                </span>
+                <span v-if="isList(field)" class="flex items-center gap-2">
+                  <span class="font-normal text-muted-foreground">{{ field.children.length }} {{ field.children.length === 1 ? 'item' : 'items' }}</span>
+                  <Button variant="outline" size="sm" @click="setField(field, withItem(parameters, field))"><Plus class="size-3.5" /> Add item</Button>
                 </span>
                 <Select
-                  v-if="field.kind === 'choice'"
+                  v-else-if="field.kind === 'choice'"
                   :model-value="choiceValue(field)"
                   :options="choiceOptions(field)"
                   :aria-label="field.title"
+                  placeholder="Choose"
                   @update:model-value="(value: string) => setField(field, value === '' ? undefined : field.choices?.[Number(value)])"
                 />
                 <span v-else-if="field.kind === 'boolean'" class="flex items-center gap-2 font-normal">
@@ -413,13 +438,14 @@ const title = computed(() => {
                 </span>
                 <Input
                   v-else
+                  :aria-label="field.title"
                   :model-value="fieldText(field)"
                   :placeholder="PLACEHOLDERS[field.kind] ?? (field.default !== undefined ? `Default ${String(field.default)}` : undefined)"
                   :class="['file', 'directory', 'path', 'pattern', 'sample-sheet'].includes(field.kind) ? 'font-mono' : undefined"
-                  @update:model-value="(value: string | number) => setField(field, readFieldText(field.kind, String(value)))"
+                  @update:model-value="(value: string | number) => setParameter(field, String(value))"
                 />
-                <span v-if="field.description" class="block text-xs font-normal text-muted-foreground">{{ field.description }}</span>
-              </label>
+                <span v-if="field.description && !field.item" class="block text-xs font-normal text-muted-foreground">{{ field.description }}</span>
+              </component>
             </div>
             <Button v-if="hiddenCount" variant="ghost" size="sm" @click="showHidden = !showHidden">
               {{ showHidden ? 'Hide expert parameters' : `Show ${hiddenCount} expert parameters` }}
