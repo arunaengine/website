@@ -53,7 +53,7 @@ describe('what a request and a take down start from', () => {
   })
 
   it('says what taking the live version down does', () => {
-    expect(takeDownText(applet, 2)).toContain('the applet pauses')
+    expect(takeDownText(applet, 2)).toContain('The applet pauses.')
     expect(takeDownText(applet, 1)).toContain('can no longer be approved')
   })
 })
