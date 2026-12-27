@@ -138,7 +138,7 @@ const keyWarning = computed(() => {
   const missed = missedKeys.value[props.groupId] ?? []
   if (!missed.length) return ''
   const people = new Set(missed.map((entry) => entry.user_id)).size
-  return `Saved. The keys for ${people === 1 ? '1 member' : `${people} members`} could not be requested.`
+  return `Saved. Some keys for ${people === 1 ? '1 member' : `${people} members`} could not be requested.`
 })
 const loadError = ref<string | null>(null)
 const leaveError = ref<string | null>(null)
