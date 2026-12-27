@@ -445,6 +445,30 @@ describe('sync bucket dialog', () => {
     targetEncrypts.value = null
   })
 
+  it('waits until the source says whether it is encrypted', async () => {
+    const root = await render(null)
+    await click(button(root, 'Node B'))
+    sourcePending.value = true
+    await nextTick()
+    expect(button(root, 'Sync now').props.disabled).toBe(true)
+    await click(button(root, 'Reference'))
+    expect(button(root, 'Create sync').props.disabled).toBe(false)
+    sourcePending.value = false
+  })
+
+  it('takes a consent for one target only and asks no other node about it', async () => {
+    targetEncrypts.value = false
+    const root = await render(true)
+    await click(button(root, 'Node B'))
+    await click(button(root, 'Store the copy unencrypted'))
+    targetEncrypts.value = null
+    await click(button(root, 'Node C (unreachable)'))
+    expect(targetAsked[1]!.value).toBe(false)
+    await click(button(root, 'Sync now'))
+    expect(createSyncRelationship.mock.calls[0][0]).toMatchObject({ target: { node_id: 'node-c' } })
+    expect(createSyncRelationship.mock.calls[0][0]).not.toHaveProperty('plaintext')
+  })
+
   it('sends no plaintext flag unless it is chosen', async () => {
     const root = await render(true)
 

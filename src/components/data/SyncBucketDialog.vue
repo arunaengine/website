@@ -126,7 +126,7 @@ const targetPending = ref(false)
 const targetEncrypts = useEncryptedSource(
   computed(() => targetBucket.value.trim()),
   computed(() => reverseBaseUrl.value ?? apiBaseUrl.value),
-  computed(() => props.open && ((copies.value && sourceEncrypted.value === true) || (backCopies.value && sourceEncrypted.value === false))),
+  computed(() => props.open && !reverseUnavailable.value && ((copies.value && sourceEncrypted.value === true) || (backCopies.value && sourceEncrypted.value === false))),
   // A way back sends what the target holds, also while that bucket is being decrypted.
   (status) => (sourceEncrypted.value ? encryptsWrites : holdsEncrypted)(status),
   targetPending,
@@ -138,6 +138,8 @@ const offerBackPlaintext = computed(() =>
 watch([offerPlaintext, offerBackPlaintext], ([forward, back], [wasForward, wasBack]) => {
   if ((forward !== wasForward && !forward) || (back !== wasBack && !back)) plaintext.value = false
 })
+// A consent is given for one target only.
+watch([targetNodeId, targetBucket], () => (plaintext.value = false))
 const consentMissing = computed(() =>
   (offerBackPlaintext.value || (copies.value && sourceEncrypted.value === true && targetEncrypts.value === false))
   && !plaintext.value,
@@ -218,7 +220,7 @@ const canSubmit = computed(
     !bucketInvalid.value &&
     !sameEndpoint.value &&
     !consentMissing.value &&
-    !(syncBack.value && sourcePending.value) &&
+    !((syncBack.value || copies.value) && sourcePending.value) &&
     !targetPending.value &&
     !(pullMode.value && !sourceApiBase.value),
 )
