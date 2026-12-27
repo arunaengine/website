@@ -294,6 +294,10 @@ describe('desktop routes', () => {
     expect(settings.beforeEnter({ query: { tab: 'access' } })).toBe(true)
   })
 
+  it('sends the old address of the node list to Status, where the nodes are', async () => {
+    expect(child(await build(), 'nodes')?.redirect).toEqual({ name: 'status' })
+  })
+
   it('sends the old notebook and run template pages to the Catalog', async () => {
     const routes = await build()
     for (const path of ['notebooks', 'compute/notebooks']) {

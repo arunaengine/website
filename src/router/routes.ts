@@ -322,7 +322,7 @@ export function portalRoutes(): RouteRecordRaw[] {
         { path: 'data', redirect: { name: 'buckets' } },
         { path: 'data/:bucketId', redirect: (to) => ({ name: 'bucket', params: { bucketId: to.params.bucketId } }) },
         { path: 'query', redirect: { name: 'datasets' } },
-        { path: 'nodes', redirect: { name: 'settings' } },
+        { path: 'nodes', redirect: { name: 'status' } },
         { path: 'realm', redirect: { name: 'settings' } },
         // Unknown /app URLs keep the shell and show a 404 instead of redirecting away.
         { path: ':pathMatch(.*)*', name: 'app-not-found', component: () => import('@/views/NotFoundView.vue') },

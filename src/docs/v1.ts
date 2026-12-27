@@ -174,7 +174,7 @@ export const docsTopics: DocsTopic[] = [
         route: '/app/groups',
         anchor: 'groups-yours',
         title: 'Inside a group',
-        body: 'Choose a group to open it. A group page has the tabs Overview, Members, Roles, Data sources, Policies and Storage.',
+        body: 'Choose a group to open it. A group page has the tabs Overview, Members, Data sources, Storage and Approvals; More holds its settings, such as Roles and Plugins.',
       },
     ],
     sections: [
@@ -203,7 +203,7 @@ export const docsTopics: DocsTopic[] = [
         title: 'Inside a group',
         icon: 'Settings',
         paragraphs: [
-          'The tabs are Overview, Members, [Roles](concept:glossary#role), Data sources, Policies and [Storage](concept:storage-access#external-storage-backend). The context switcher now carries the group, and new [buckets](concept:data-and-deletion#buckets-hold-the-bytes), [datasets](concept:datasets), and runs are created in its name.',
+          'The tabs are Overview, Members, Data sources, [Storage](concept:storage-access#external-storage-backend) and Approvals. More holds [Roles](concept:glossary#role), Request policies, Plugins, Features, Secrets and Audit trail. You see the tabs that your role opens. The context switcher now carries the group, and new [buckets](concept:data-and-deletion#buckets-hold-the-bytes), [datasets](concept:datasets), and runs are created in its name.',
         ],
         image: {
           src: '/docs/v1/group-detail.jpg',
@@ -439,7 +439,7 @@ export const docsTopics: DocsTopic[] = [
         route: '/app/datasets/new',
         anchor: 'editor-validation',
         title: 'Validation',
-        body: 'The node checks the draft as you edit, exactly as a save would, without saving anything. Its verdict stands in the bar; Validate again repeats the check.',
+        body: 'The node checks the draft as you edit, exactly as a save would, without saving anything. Its verdict stands in the bar; Recheck repeats the check.',
       },
       {
         route: '/app/datasets/new',
@@ -1053,7 +1053,7 @@ export const docsTopics: DocsTopic[] = [
         title: 'Import a record',
         icon: 'Import',
         steps: [
-          'In [Datasets](page:datasets), choose Import, then From a repository.',
+          'In [Datasets](page:datasets), choose Import, then Repository.',
           'Pick the group and repository, then paste a DOI, a record link or a record id. Where the repository supports search, you can also search for the record. Where it does not, only a record id works.',
           'Copy files is the default. Reference files keeps the bytes in the repository and needs a bucket of the same group. Metadata only skips the files.',
           'Only the latest version is imported unless you ask for all versions. Where the repository supports updates, Keep updated is on by default when you can write the group metadata: Aruna checks the record once a day and offers new versions.',
@@ -1067,7 +1067,7 @@ export const docsTopics: DocsTopic[] = [
           'On a dataset page, open More beside the title and choose Publish to repository. This needs write access to the dataset. Aruna creates a draft and, where the repository reserves DOIs, shows the DOI right away. The DOI becomes active when you publish.',
           'The draft follows every later change of the dataset. Publish when it is ready. With a community, publishing submits the record for review and the Repositories section shows the review state. After a declined review Aruna stops publishing automatically; Publish submits it again.',
           'Files are public on the repository by default, so anyone can download them once the record is published. Under Advanced, Export once sends the dataset as it is now and shows the DOI when the job ends. Advanced also takes extra repository fields as JSON. Required fields always come from the dataset.',
-          'The dialog first checks the dataset against the repository requirements. A missing required field blocks publishing: an author or creator, a title, a publication date and, on Invenio repositories other than Zenodo, a publisher. A missing license is only a warning. A record takes at most 100 files. The dialog shows inputs for the missing fields, saves them into the dataset and checks again. Show what goes where lists which dataset entries become which repository fields. A published record cannot be deleted.',
+          'The dialog first checks the dataset against the repository requirements. A missing required field blocks publishing: an author or creator, a title, a publication date and, on Invenio repositories other than Zenodo, a publisher. A missing license is only a warning. A record takes at most 100 files. The dialog shows inputs for the missing fields, saves them into the dataset and checks again. Field mapping lists which dataset entries become which repository fields. A published record cannot be deleted.',
         ],
       },
       {
@@ -1313,7 +1313,7 @@ export const docsTopics: DocsTopic[] = [
         icon: 'Wrench',
         paragraphs: [
           'The assistant acts through tools. Most of them are served by your node over [MCP](concept:glossary#mcp); it reads that list with the first message of a chat, so a tool the node adds later needs no portal update. The rest run in your browser: the cards, the web search, the background watch, and the tools that fill in a form you have open. Reading happens on its own. Whether a change asks you first is up to the access mode, and a call you decline is not repeated.',
-          'An answer says in plain words what the assistant looked at. Open that line for each step, and a step for its tool name and its raw data. The tables below list every tool by that name, with one example of what to ask.',
+          'An answer says in plain words what the assistant looked at. Open that line for each step, and a step for its tool name and its raw data. The tables below name common tools, with one example of what to ask. There are more: they delete, copy and move files, create buckets, query tables with SQL, and work with notebook sessions, workflows, applets and the Desk.',
         ],
       },
       {
