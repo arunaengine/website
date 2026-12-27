@@ -494,8 +494,8 @@ function describeError(err: unknown): string {
             />
           </label>
           <Notice v-if="plaintext" tone="warning">
-            <template v-if="forwardPlaintext">The copy is stored unencrypted at the target. Anyone who may read the target bucket can read it without a key.</template>
-            {{ offerBackPlaintext ? 'The copy is stored unencrypted at the source. Anyone who may read the source bucket can read it without a key.' : '' }}
+            <template v-if="forwardPlaintext">Not encrypted at the target. Its readers can open the copy.</template>
+            {{ offerBackPlaintext ? 'Not encrypted at the source. Its readers can open the copy.' : '' }}
           </Notice>
         </template>
 

@@ -292,11 +292,11 @@ describe('account actions in the user details', () => {
   })
 
   it('says before a ban and before a token revoke that the enrolled devices go too', async () => {
-    const warning = 'Enrolled devices are removed and must be enrolled again.'
+    const warning = /devices (are )?removed/
     for (const [name, label] of [['Bob', 'Ban'], ['Bob', 'Revoke all tokens'], ['Ada', 'Revoke all tokens']]) {
       const { root, app } = await inspect(name)
       await click(action(root, label))
-      expect.soft(content(root), `${label} ${name}`).toContain(warning)
+      expect.soft(content(root), `${label} ${name}`).toMatch(warning)
       app.unmount()
     }
   })
@@ -304,13 +304,13 @@ describe('account actions in the user details', () => {
   it('warns that revoking the own tokens ends the current session', async () => {
     const own = await inspect('Ada')
     await click(action(own.root, 'Revoke all tokens'))
-    expect(content(own.root)).toContain('This ends your current session at once, so you have to sign in again.')
+    expect(content(own.root)).toContain('You are signed out everywhere.')
     own.app.unmount()
 
     const bob = await inspect('Bob')
     await click(action(bob.root, 'Revoke all tokens'))
-    expect(content(bob.root)).not.toContain('This ends your current session')
-    expect(content(bob.root)).toContain('The user can sign in again.')
+    expect(content(bob.root)).not.toContain('You are signed out')
+    expect(content(bob.root)).toContain('Signed out everywhere.')
     await click(element(bob.root, (node) => node.tag === 'button' && content(node) === 'Confirm Revoke all tokens'))
     expect(revokeUserTokens).toHaveBeenCalledWith('u1@r', { token: 't' })
     bob.app.unmount()

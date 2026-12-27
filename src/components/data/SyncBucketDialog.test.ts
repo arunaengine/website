@@ -364,7 +364,7 @@ describe('sync bucket dialog', () => {
 
     await click(button(root, 'Node B'))
     await click(button(root, 'Store the copy unencrypted'))
-    expect(content(root)).toContain('The copy is stored unencrypted at the target.')
+    expect(content(root)).toContain('Not encrypted at the target.')
     await click(button(root, 'Sync in both directions'))
     await click(button(root, 'Sync now'))
 
@@ -396,7 +396,7 @@ describe('sync bucket dialog', () => {
     expect(button(root, 'Create sync').props.disabled).toBe(true)
 
     await click(button(root, 'Store the copy unencrypted'))
-    expect(content(root)).toContain('The copy is stored unencrypted at the source.')
+    expect(content(root)).toContain('Not encrypted at the source.')
     expect(button(root, 'Create sync').props.disabled).toBe(false)
 
     await click(button(root, 'Create sync'))
@@ -462,7 +462,7 @@ describe('sync bucket dialog', () => {
     targetStatus.value = decrypting
     await nextTick()
     await click(button(root, 'Store the copy unencrypted'))
-    expect(content(root)).toContain('The copy is stored unencrypted at the target.')
+    expect(content(root)).toContain('Not encrypted at the target.')
     expect(content(root)).not.toContain('at the source.')
     expect(button(root, 'Sync now').props.disabled).toBe(false)
 
@@ -471,8 +471,8 @@ describe('sync bucket dialog', () => {
     expect(content(root)).toContain('This is needed when the target bucket is not encrypted')
     expect(content(root)).toContain('This is needed for the sync back')
     await click(button(root, 'Store the copy unencrypted'))
-    expect(content(root)).toContain('The copy is stored unencrypted at the target.')
-    expect(content(root)).toContain('The copy is stored unencrypted at the source.')
+    expect(content(root)).toContain('Not encrypted at the target.')
+    expect(content(root)).toContain('Not encrypted at the source.')
     await click(button(root, 'Sync now'))
     expect(createSyncRelationship.mock.calls.map(([request]) => (request as { plaintext?: boolean }).plaintext)).toEqual([true, true])
     targetEncrypts.value = null
