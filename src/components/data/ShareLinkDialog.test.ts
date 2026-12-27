@@ -1,7 +1,7 @@
 import * as VueRuntime from 'vue'
 import { defineComponent, h, ref } from 'vue'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { button, click, compileClientComponent, content, flush, moduleDefault, mountApp, nodes } from '@/test/clientRender'
+import { button, click, compileClientComponent, confirmAsked, confirmDialog, content, flush, moduleDefault, mountApp, nodes } from '@/test/clientRender'
 import * as Api from '@/lib/api'
 import * as ShareLinks from '@/lib/shareLinks'
 import { formatDateTime } from '@/lib/utils'
@@ -48,6 +48,7 @@ const ShareLinkDialog = compileClientComponent(new URL('./ShareLinkDialog.vue', 
   vue: VueRuntime,
   '@lucide/vue': new Proxy({}, { get: () => defineComponent(() => () => null) }),
   '@/components/ui/Button.vue': moduleDefault(ButtonStub),
+  '@/components/ui/ConfirmDialog.vue': moduleDefault(confirmDialog()),
   '@/components/ui/Dialog.vue': moduleDefault(Pass),
   '@/components/ui/DialogContent.vue': moduleDefault(Pass),
   '@/components/ui/DialogDescription.vue': moduleDefault(Pass),
@@ -146,7 +147,10 @@ describe('ShareLinkDialog', () => {
     await click(copy)
     expect(copied).toEqual(['https://portal.test/s/node-local#token-of-S1'])
 
+    const before = sent.length
     await click(button(root, 'Revoke'))
+    expect(sent).toHaveLength(before)
+    await confirmAsked(root, 'Revoke this link')
     expect(sent.at(-1)).toMatchObject({ url: 'https://node.test/api/v1/shares/S1', method: 'DELETE' })
     expect(nodes(root).filter((node) => node.tag === 'button' && content(node) === 'Revoke')).toHaveLength(0)
   })
@@ -160,6 +164,7 @@ describe('ShareLinkDialog', () => {
     expect(sent.map((entry) => entry.url)).toEqual(['https://node.test/api/v1/shares', 'https://node.test/api/v1/shares?cursor=c1'])
     expect(nodes(root).filter((node) => node.tag === 'tr')).toHaveLength(2)
     await click(button(root, 'Revoke'))
+    await confirmAsked(root, 'Revoke this link')
     expect(sent.at(-1)).toMatchObject({ url: 'https://node.test/api/v1/shares/S9', method: 'DELETE' })
     expect(content(root)).toContain('Revoked')
   })

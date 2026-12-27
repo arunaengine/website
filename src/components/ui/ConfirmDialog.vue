@@ -26,6 +26,8 @@ const props = defineProps<{
   typed?: string
   blocked?: boolean
   icon?: Component
+  /** Set inside the assistant window, which lies above every other dialog. */
+  raised?: boolean
 }>()
 const emit = defineEmits<{
   (e: 'update:open', v: boolean): void
@@ -40,7 +42,7 @@ const ready = computed(() => !props.busy && !props.blocked && (!props.typed || a
 
 <template>
   <Dialog :open="props.open" @update:open="(v: boolean) => emit('update:open', v)">
-    <DialogContent class="max-w-md">
+    <DialogContent class="max-w-md" :class="props.raised ? 'z-[var(--z-assistant-modal)]' : undefined">
       <DialogHeader>
         <DialogTitle :icon="props.icon ?? TriangleAlert" :danger="!props.icon">{{ props.title }}</DialogTitle>
         <DialogDescription v-if="props.description">{{ props.description }}</DialogDescription>

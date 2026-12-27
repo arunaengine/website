@@ -96,6 +96,20 @@ export function refreshButton(): Component {
   return refreshControl
 }
 
+/** The confirm dialog: `data-confirm` holds its title and its one button confirms. */
+export function confirmDialog(): Component {
+  return defineComponent({
+    props: { open: Boolean, title: String, error: String },
+    emits: ['confirm'],
+    setup: (props, { emit }) => () => (props.open ? h('div', { 'data-confirm': props.title }, [h('button', { onClick: () => emit('confirm') }, 'Confirm'), props.error]) : null),
+  })
+}
+
+/** Confirms the open question titled `title`. */
+export async function confirmAsked(root: HostNode, title: string) {
+  await click(button(element(root, (node) => node.props['data-confirm'] === title), 'Confirm'))
+}
+
 export type HostKind = 'root' | 'element' | 'text' | 'comment'
 
 export interface HostNode {

@@ -3,7 +3,7 @@ import { defineComponent, h, inject, provide, ref } from 'vue'
 import * as RouterRuntime from 'vue-router'
 import { createMemoryHistory, createRouter, type Router } from 'vue-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { click, compileClientComponent, content, element, flush, moduleDefault, mountApp, nodes, type HostNode } from '@/test/clientRender'
+import { click, compileClientComponent, confirmAsked, confirmDialog, content, element, flush, type HostNode, moduleDefault, mountApp, nodes } from '@/test/clientRender'
 import * as RouteTab from '@/composables/useRouteTab'
 import * as Api from '@/lib/api'
 import * as GroupAdmin from '@/lib/groupAdmin'
@@ -123,6 +123,7 @@ const GroupDetail = compileClientComponent(new URL('./GroupDetail.vue', import.m
   vue: VueRuntime,
   'vue-router': RouterRuntime,
   '@lucide/vue': icons,
+  '@/components/ui/ConfirmDialog.vue': moduleDefault(confirmDialog()),
   '@/components/groups/GroupMark.vue': moduleDefault({ render: () => null }),
   '@/lib/api': { ...Api, getGroupStatistics },
   '@/lib/groupAdmin': GroupAdmin,
@@ -606,12 +607,15 @@ describe('Group notifications', () => {
     const mounted = await mount('/app/groups/g1')
     const menu = () => element(mounted.root, (node) => node.props['aria-label'] === 'More group actions')
     const leave = () => element(mounted.root, (node) => content(node).trim() === 'Leave group' && 'onClick' in node.props)
-    void (leave().props.onClick as () => Promise<void>)()
+    await click(leave())
+    expect(leaveGroup).not.toHaveBeenCalled()
+    const question = String(element(mounted.root, (node) => String(node.props['data-confirm'] ?? '').startsWith('Leave ')).props['data-confirm'])
+    await confirmAsked(mounted.root, question)
     await flush()
     expect(menu().props['aria-busy']).toBe(true)
     expect(menu().props.disabled).toBe(true)
     expect(content(menu())).toContain('Leaving the group')
-    await (leave().props.onClick as () => Promise<void>)()
+    await confirmAsked(mounted.root, question)
     expect(leaveGroup).toHaveBeenCalledTimes(1)
     refuse(new Error('last admin'))
     await flush()

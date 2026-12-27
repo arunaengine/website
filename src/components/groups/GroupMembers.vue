@@ -205,12 +205,16 @@ async function makeAdmin(member: GroupMember) {
 
 const changing = (member: GroupMember) => [undefined, ...member.roles.map((role) => role.role_id)].some((roleId) => removing.value === removalKey(member.user_id, roleId))
 
+// The member whose removal waits for confirmation.
+const removeTarget = ref<GroupMember | null>(null)
+
 async function removeMember(member: GroupMember, roleId?: string) {
   if (removing.value) return
   memberError.value = null
   removing.value = removalKey(member.user_id, roleId)
   try {
     await removeGroupMember(props.groupId, member.user_id, roleId)
+    removeTarget.value = null
     emit('changed')
   } catch (err) {
     memberError.value = errorMessage(err)
@@ -325,7 +329,7 @@ watch(shownMembers, (members) => { if (canInspectUsers.value) for (const member 
                 <DropdownMenuItem v-if="canManage && adminRoleId && !isAdmin(member)" @click="makeAdmin(member)"><ShieldCheck class="h-3.5 w-3.5" /> Make admin</DropdownMenuItem>
                 <DropdownMenuItem v-for="role in canManage ? member.roles : []" :key="role.role_id" :aria-label="`Revoke ${role.name}`" @click="removeMember(member, role.role_id)"><X class="h-3.5 w-3.5" /> Take away role {{ role.name }}</DropdownMenuItem>
                 <DropdownMenuItem v-if="canRevoke && !revokeBusy" @click="askRevoke(member)"><KeyRound class="h-3.5 w-3.5" /> Revoke access</DropdownMenuItem>
-                <DropdownMenuItem v-if="canManage" class="text-destructive focus:text-destructive" @click="removeMember(member)"><UserMinus class="h-3.5 w-3.5" /> Remove from the group</DropdownMenuItem>
+                <DropdownMenuItem v-if="canManage" class="text-destructive focus:text-destructive" @click="memberError = null; removeTarget = member"><UserMinus class="h-3.5 w-3.5" /> Remove from the group</DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
           </td>
@@ -338,7 +342,7 @@ watch(shownMembers, (members) => { if (canInspectUsers.value) for (const member 
     <ListPager v-if="found.length > 10" v-model:page="page" v-model:page-size="pageSize" :total="found.length" class="border-t border-border-subtle" />
 
     <p v-if="accounts" class="border-t border-border-subtle px-5 py-2.5 type-secondary" data-accounts>{{ accounts === 1 ? '1 approved workflow or applet runs under an account of its own' : `${accounts} approved workflows and applets run under accounts of their own` }}</p>
-    <div v-if="memberError" class="border-t border-border-subtle px-5 py-2 text-xs text-destructive">{{ memberError }}</div>
+    <div v-if="memberError && !removeTarget" class="border-t border-border-subtle px-5 py-2 text-xs text-destructive">{{ memberError }}</div>
     <div v-if="revokeResult" class="border-t border-border-subtle px-5 py-2 text-xs text-muted-foreground" role="status">{{ revokeResult }}</div>
 
     <ConfirmDialog
@@ -350,6 +354,16 @@ watch(shownMembers, (members) => { if (canInspectUsers.value) for (const member 
       :error="revokeError"
       @update:open="(open) => { if (!open) revokeTarget = null }"
       @confirm="confirmRevoke"
+    />
+    <ConfirmDialog
+      :open="removeTarget !== null"
+      :title="`Remove ${removeTarget ? displayName(removeTarget) : 'this member'}`"
+      description="This person loses the access that the group gives until an admin adds them again."
+      confirm-label="Remove from the group"
+      :busy="removing !== null"
+      :error="memberError"
+      @update:open="(open) => { if (!open) removeTarget = null }"
+      @confirm="removeTarget && removeMember(removeTarget)"
     />
 
     <Dialog v-if="canManage" :open="adding" @update:open="(open: boolean) => emit('update:adding', open)">

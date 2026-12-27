@@ -8,6 +8,7 @@ import DropdownMenu from '@/components/ui/DropdownMenu.vue'
 import { computed, ref, type Ref } from 'vue'
 import Badge from '@/components/ui/Badge.vue'
 import Button from '@/components/ui/Button.vue'
+import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import Input from '@/components/ui/Input.vue'
 import Pagination from '@/components/ui/Pagination.vue'
@@ -33,6 +34,8 @@ const range = computed(() => {
 })
 const editingId = ref<string | null>(null)
 const draftTitle = ref('')
+// The chat whose deletion waits for confirmation.
+const deleting = ref<AssistantChatRecord | null>(null)
 
 function beginRename(id: string, title: string) {
   if (props.readOnly) return
@@ -49,6 +52,11 @@ function commitRename() {
 function cancelRename() {
   editingId.value = null
   draftTitle.value = ''
+}
+
+function confirmDelete() {
+  if (deleting.value) deleteChat(deleting.value.id)
+  deleting.value = null
 }
 
 function when(updatedAt: number): string {
@@ -115,7 +123,7 @@ function when(updatedAt: number): string {
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" class="w-40" :class="props.raised ? 'z-[var(--z-assistant-modal)]' : ''">
               <DropdownMenuItem :aria-label="`Rename ${chat.title}`" @click="beginRename(chat.id, chat.title)"><Pencil class="size-3.5" /> Rename</DropdownMenuItem>
-              <DropdownMenuItem class="text-destructive focus:text-destructive" :aria-label="`Delete ${chat.title}`" @click="deleteChat(chat.id)"><Trash2 class="size-3.5" /> Delete</DropdownMenuItem>
+              <DropdownMenuItem class="text-destructive focus:text-destructive" :aria-label="`Delete ${chat.title}`" @click="deleting = chat"><Trash2 class="size-3.5" /> Delete</DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         </template>
@@ -125,5 +133,14 @@ function when(updatedAt: number): string {
       <span class="tabular-nums">{{ range }}</span>
       <Pagination :page="list.page.value" :page-count="list.pages.value" :has-next="list.hasNext.value" @update:page="(value: number) => (list.page.value = value)" />
     </div>
+    <ConfirmDialog
+      :open="deleting !== null"
+      :title="`Delete ${deleting?.title ?? ''}`"
+      description="The chat is deleted on all your devices. It cannot be undone."
+      confirm-label="Delete"
+      :raised="props.raised"
+      @update:open="(open: boolean) => { if (!open) deleting = null }"
+      @confirm="confirmDelete"
+    />
   </section>
 </template>

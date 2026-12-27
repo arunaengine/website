@@ -8,6 +8,7 @@ import DialogContent from '@/components/ui/DialogContent.vue'
 import DialogDescription from '@/components/ui/DialogDescription.vue'
 import DialogHeader from '@/components/ui/DialogHeader.vue'
 import DialogTitle from '@/components/ui/DialogTitle.vue'
+import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
 import DropdownMenu from '@/components/ui/DropdownMenu.vue'
 import DropdownMenuContent from '@/components/ui/DropdownMenuContent.vue'
 import DropdownMenuItem from '@/components/ui/DropdownMenuItem.vue'
@@ -172,12 +173,16 @@ function closeEditor(changed: boolean) {
   if (changed) emit('changed')
 }
 
+// The role whose deletion waits for confirmation.
+const removeTarget = ref<ApiRole | null>(null)
+
 async function removeRole(role: ApiRole) {
   if (deletingId.value) return
   roleError.value = null
   deletingId.value = role.role_id
   try {
     await deleteGroupRole(props.group.group_id, role.role_id)
+    removeTarget.value = null
     emit('changed')
   } catch (err) {
     roleError.value = errorMessage(err)
@@ -284,7 +289,7 @@ const actionsFor = (role: ApiRole): MenuAction[] => [
             <td v-if="canManage" class="px-5! text-right whitespace-nowrap">
               <span v-if="role.name !== 'admin'" class="inline-flex items-center">
                 <Spinner v-if="deletingId === role.role_id" label="Deleting the role" class="mr-2" />
-                <ActionMenu v-else-if="!saving && deletingId === null" :name="role.name" :groups="[actionsFor(role)]" @pick="(key) => (key === 'edit' ? (editor = { role }) : removeRole(role))" />
+                <ActionMenu v-else-if="!saving && deletingId === null" :name="role.name" :groups="[actionsFor(role)]" @pick="(key) => (key === 'edit' ? (editor = { role }) : ((roleError = null), (removeTarget = role)))" />
               </span>
             </td>
           </tr>
@@ -293,7 +298,16 @@ const actionsFor = (role: ApiRole): MenuAction[] => [
     </div>
     <ListPager v-if="sortedRoles.length > 10" v-model:page="rolePage" v-model:page-size="roleSize" :total="sortedRoles.length" class="border-t border-border-subtle" />
 
-    <div v-if="roleError" class="border-t border-border-subtle px-5 py-2 text-xs text-destructive">{{ roleError }}</div>
+    <ConfirmDialog
+      :open="removeTarget !== null"
+      :title="`Delete the role ${removeTarget?.name ?? ''}`"
+      description="Everyone with this role loses what it allows. It cannot be undone."
+      confirm-label="Delete"
+      :busy="deletingId !== null"
+      :error="roleError"
+      @update:open="(open: boolean) => { if (!open) removeTarget = null }"
+      @confirm="removeTarget && removeRole(removeTarget)"
+    />
 
     <Dialog :open="rulesOf !== null" @update:open="(value: boolean) => { if (!value) rulesOf = null }">
       <DialogContent v-if="rulesOf" class="max-w-2xl">

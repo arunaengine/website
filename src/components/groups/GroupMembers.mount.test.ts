@@ -15,10 +15,10 @@ const addGroupMember = vi.fn(async () => undefined)
 const removeGroupMember = vi.fn(async (..._args: unknown[]) => undefined)
 const revokeMemberTokens = vi.fn(async (..._args: unknown[]) => ({ revoked: 2, all_tokens: false }))
 const ConfirmStub = defineComponent({
-  props: { open: Boolean, title: String, description: String },
+  props: { open: Boolean, title: String, description: String, error: String },
   emits: ['confirm'],
   setup: (props, { emit }) => () => props.open
-    ? h('div', { 'data-confirm': props.title }, [props.description, h('button', { onClick: () => emit('confirm') }, 'Confirm')])
+    ? h('div', { 'data-confirm': props.title }, [props.description, h('button', { onClick: () => emit('confirm') }, 'Confirm'), props.error])
     : null,
 })
 const Empty = defineComponent(() => () => null)
@@ -202,7 +202,10 @@ describe('group member picker', () => {
     const removeButton = () => element(mounted.root, (node) => node.tag === 'button' && content(node).includes('Remove'))
     const revoke = () => nodes(mounted.root).find((node) => node.tag === 'button' && node.props['aria-label'] === 'Revoke user')
     expect(revoke()).toBeDefined()
-    void (removeButton().props.onClick as () => Promise<void>)()
+    await click(removeButton())
+    expect(removeGroupMember).not.toHaveBeenCalled()
+    const dialog = element(mounted.root, (node) => node.props['data-confirm'] === 'Remove Ada')
+    await click(element(dialog, (node) => node.tag === 'button'))
     await flush()
     // The row shows the wait in place of its menu, so nothing else can be sent for it.
     expect(content(mounted.root)).toContain('Changing the member')

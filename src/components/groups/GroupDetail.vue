@@ -44,6 +44,7 @@ import JoinRequestButton from '@/components/groups/JoinRequestButton.vue'
 import JoinRequestsInbox from '@/components/groups/JoinRequestsInbox.vue'
 import RenameGroupDialog from '@/components/groups/RenameGroupDialog.vue'
 import DeleteGroupDialog from '@/components/groups/DeleteGroupDialog.vue'
+import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
 import { TAB_ACTIONS } from '@/components/settings/tabActions'
 import UsageHistoryChart from '@/components/groups/UsageHistoryChart.vue'
 import Tabs from '@/components/ui/Tabs.vue'
@@ -143,6 +144,7 @@ const keyWarning = computed(() => {
 const loadError = ref<string | null>(null)
 const leaveError = ref<string | null>(null)
 const leaving = ref(false)
+const leaveOpen = ref(false)
 const deleteOpen = ref(false)
 const loadingDetail = ref(false)
 const usage = ref<UsageResponse | null>(null)
@@ -563,6 +565,7 @@ async function leave() {
   leaving.value = true
   try {
     await leaveGroup(props.groupId)
+    leaveOpen.value = false
     emit('left')
   } catch (err) {
     leaveError.value = errorMessage(err)
@@ -630,7 +633,7 @@ async function leave() {
             <DropdownMenuContent align="end" class="w-52">
               <DropdownMenuItem v-if="!refreshBusy" class="sm:hidden" @click="onRefresh"><RefreshCw class="h-3.5 w-3.5" /> Refresh</DropdownMenuItem>
               <DropdownMenuItem v-if="canSeeAccess" class="sm:hidden" @click="renameOpen = true"><Pencil class="h-3.5 w-3.5" /> Rename group</DropdownMenuItem>
-              <DropdownMenuItem v-if="isMember" @click="leave"><LogOut class="h-3.5 w-3.5" /> Leave group</DropdownMenuItem>
+              <DropdownMenuItem v-if="isMember" @click="leaveError = null; leaveOpen = true"><LogOut class="h-3.5 w-3.5" /> Leave group</DropdownMenuItem>
               <DropdownMenuItem
                 v-if="canAdminGroup && !writesDisabled"
                 class="text-destructive focus:text-destructive"
@@ -648,7 +651,15 @@ async function leave() {
     <GroupDetailSkeleton v-if="loadingDetail && !group" />
     <EmptyState v-else-if="loadError" :title="loadError" />
     <template v-else-if="group">
-      <Notice v-if="leaveError" tone="error">{{ leaveError }}</Notice>
+      <ConfirmDialog
+        v-model:open="leaveOpen"
+        :title="`Leave ${group?.display_name ?? name ?? 'this group'}`"
+        description="You lose the access that this group gives you until an admin adds you again."
+        confirm-label="Leave group"
+        :busy="leaving"
+        :error="leaveError"
+        @confirm="leave"
+      />
       <RenameGroupDialog
         v-model:open="renameOpen"
         :group-id="group.group_id"

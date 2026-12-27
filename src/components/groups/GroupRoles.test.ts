@@ -5,7 +5,7 @@ import * as PermissionPaths from './permission-paths'
 import * as GroupAdmin from '@/lib/groupAdmin'
 import * as PermissionGlob from '@/lib/permissionGlob'
 import * as Utils from '@/lib/utils'
-import { button, click, compileClientComponent, content, element, flush, mountApp, moduleDefault, nodes } from '@/test/clientRender'
+import { button, click, compileClientComponent, confirmAsked, confirmDialog, content, element, flush, moduleDefault, mountApp, nodes } from '@/test/clientRender'
 
 const deleteGroupRole = vi.fn(() => Promise.resolve())
 
@@ -36,6 +36,7 @@ const roles = compileClientComponent(new URL('./GroupRoles.vue', import.meta.url
   '@/components/ui/DropdownMenuItem.vue': moduleDefault(Slotted('button')),
   '@/components/ui/DropdownMenuTrigger.vue': moduleDefault(Slotted('div')),
   '@/components/ui/IconTile.vue': moduleDefault(IconStub),
+  '@/components/ui/ConfirmDialog.vue': moduleDefault(confirmDialog()),
   '@/components/ui/Dialog.vue': moduleDefault(DialogStub),
   '@/components/ui/DialogContent.vue': moduleDefault(Slotted('div')),
   '@/components/ui/DialogDescription.vue': moduleDefault(Slotted('p')),
@@ -110,7 +111,9 @@ describe('group roles table', () => {
     const root = await render()
     const row = (name: string) => element(root, (node) => node.tag === 'tr' && content(node).includes(name))
     const remove = (name: string) => nodes(root).find((node) => node.tag === 'button' && node.props['aria-label'] === `Delete ${name}`)
-    void (remove('study')!.props.onClick as () => Promise<void>)()
+    await click(remove('study')!)
+    expect(deleteGroupRole).not.toHaveBeenCalled()
+    await confirmAsked(root, 'Delete the role study')
     await flush()
     // While one is on its way no row offers its menu, so nothing else can be sent.
     expect(content(row('study'))).toContain('Deleting the role')

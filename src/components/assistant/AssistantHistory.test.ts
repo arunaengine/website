@@ -1,14 +1,7 @@
 import * as VueRuntime from 'vue'
 import { defineComponent, h, ref } from 'vue'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import {
-  click,
-  compileClientComponent,
-  content,
-  element,
-  moduleDefault,
-  mountApp,
-} from '@/test/clientRender'
+import { click, compileClientComponent, confirmAsked, confirmDialog, content, element, moduleDefault, mountApp } from '@/test/clientRender'
 import type { AssistantChatRecord } from '@/lib/assistant/chatHistory'
 import { relativeTime } from '@/lib/utils'
 
@@ -70,6 +63,7 @@ const AssistantHistory = compileClientComponent(new URL('./AssistantHistory.vue'
   '@lucide/vue': icons,
   '@/components/ui/Badge.vue': moduleDefault(defineComponent((_, { attrs, slots }) => () => h('b', attrs, slots.default?.()))),
   '@/components/ui/Button.vue': moduleDefault(ButtonStub),
+  '@/components/ui/ConfirmDialog.vue': moduleDefault(confirmDialog()),
   '@/components/ui/DropdownMenu.vue': moduleDefault(defineComponent((_, { slots }) => () => h('div', slots.default?.()))),
   '@/components/ui/DropdownMenuContent.vue': moduleDefault(defineComponent((_, { slots }) => () => h('div', slots.default?.()))),
   '@/components/ui/DropdownMenuTrigger.vue': moduleDefault(defineComponent((_, { slots }) => () => h('div', slots.default?.()))),
@@ -116,6 +110,8 @@ describe('AssistantHistory', () => {
     expect(selectChat).toHaveBeenCalledWith('c-2')
 
     await click(element(root, (node) => node.props['aria-label'] === 'Delete Crate profile'))
+    expect(deleteChat).not.toHaveBeenCalled()
+    await confirmAsked(root, 'Delete Crate profile')
     expect(deleteChat).toHaveBeenCalledWith('c-2')
   })
 

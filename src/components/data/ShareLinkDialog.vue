@@ -4,6 +4,7 @@
 import { computed, ref, watch } from 'vue'
 import { Copy, Share2 } from '@lucide/vue'
 import Button from '@/components/ui/Button.vue'
+import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
 import Dialog from '@/components/ui/Dialog.vue'
 import DialogContent from '@/components/ui/DialogContent.vue'
 import DialogDescription from '@/components/ui/DialogDescription.vue'
@@ -136,6 +137,9 @@ async function copyExisting(share: ShareInfo) {
   }
 }
 
+// The link whose revocation waits for confirmation.
+const revoking = ref<ShareInfo | null>(null)
+
 async function revoke(share: ShareInfo) {
   rowBusy.value = share.id
   existingError.value = null
@@ -143,6 +147,7 @@ async function revoke(share: ShareInfo) {
     await revokeShare(share.id, await shareClient(props.nodeId))
     const at = new Date().toISOString()
     existing.value = existing.value.map((entry) => (entry.id === share.id ? { ...entry, status: 'revoked', revoked_at: at } : entry))
+    revoking.value = null
   } catch (cause) {
     existingError.value = shareErrorMessage(cause)
   } finally {
@@ -208,7 +213,7 @@ const expiresText = (at: string | null) => (at ? formatDateTime(at) : 'No expiry
       <section v-if="existingLoading || existingError || existing.length" aria-labelledby="share-existing-heading" class="space-y-2 border-t border-border-subtle pt-3">
         <h3 id="share-existing-heading" class="text-xs font-medium text-foreground">Links for this item</h3>
         <Spinner v-if="existingLoading" label="Loading links" />
-        <RefusalNote v-if="existingError" :message="existingError" />
+        <RefusalNote v-if="existingError && !revoking" :message="existingError" />
         <div v-if="existing.length" class="min-w-0 overflow-x-auto">
           <table class="data-table min-w-max text-xs">
             <thead>
@@ -231,7 +236,7 @@ const expiresText = (at: string | null) => (at ? formatDateTime(at) : 'No expiry
                 <td class="whitespace-nowrap py-1.5 text-right">
                   <template v-if="share.status === 'active'">
                     <Button variant="ghost" size="icon-sm" :disabled="rowBusy === share.id" aria-label="Copy link" title="Copy link" @click="copyExisting(share)"><Copy class="h-3.5 w-3.5" /></Button>
-                    <Button variant="outline" size="sm" :disabled="rowBusy === share.id" @click="revoke(share)">Revoke</Button>
+                    <Button variant="outline" size="sm" :disabled="rowBusy === share.id" @click="existingError = null; revoking = share">Revoke</Button>
                   </template>
                 </td>
               </tr>
@@ -239,6 +244,17 @@ const expiresText = (at: string | null) => (at ? formatDateTime(at) : 'No expiry
           </table>
         </div>
       </section>
+
+      <ConfirmDialog
+        :open="revoking !== null"
+        title="Revoke this link"
+        description="The link stops working for everyone who has it. It cannot be undone."
+        confirm-label="Revoke"
+        :busy="rowBusy !== null"
+        :error="existingError"
+        @update:open="(open: boolean) => { if (!open) revoking = null }"
+        @confirm="revoking && revoke(revoking)"
+      />
 
       <DialogFooter>
         <template v-if="created">
