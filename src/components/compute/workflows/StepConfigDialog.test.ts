@@ -73,5 +73,14 @@ describe('the parameters of a step', () => {
     await click(button(again.root, 'Done'))
     expect(applied.at(-1)?.steps[0]?.parameters ?? {}).toEqual({})
     again.app.unmount()
+
+    // An empty group that the step was saved with stays.
+    const saved = { ...model, steps: model.steps.map((step) => ({ ...step, parameters: { options: {} } })) }
+    const kept = await mountApp(StepConfigDialog, { props: { open: true, model: saved, nodeId: id, onApply: (next: ComposedModel.ComposedModel) => applied.push(next) } })
+    await click(nodes(kept.root).filter((node) => node.tag === 'button' && content(node).trim() === 'Add item')[3]!)
+    await click(element(kept.root, (node) => node.props['aria-label'] === 'Remove Lanes 1'))
+    await click(button(kept.root, 'Done'))
+    expect(applied.at(-1)?.steps[0]?.parameters).toEqual({ options: {} })
+    kept.app.unmount()
   })
 })

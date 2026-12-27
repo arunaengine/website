@@ -198,12 +198,11 @@ function setField(field: FormField, value: unknown) {
 
 function removeItem(field: StepField) {
   setField(field, undefined)
-  // A list that the step did not have goes again with its last item.
-  const list = field.pointer.slice(0, field.pointer.lastIndexOf('/'))
-  const left = valueAt(parameters.value, list)
-  if (schema.value && Array.isArray(left) && !left.length && valueAt(step.value?.parameters ?? {}, list) === undefined) {
-    // With the form, an optional group that is empty now goes too.
-    parameters.value = setValue(parameters.value, list, undefined, buildForm(schema.value, parameters.value)) as JsonObject
+  // The list and the groups around it go again when they are empty and the step did not have them.
+  const empty = (value: unknown) => typeof value === 'object' && value !== null && !Object.keys(value).length
+  for (let at = field.pointer.slice(0, field.pointer.lastIndexOf('/')); at; at = at.slice(0, at.lastIndexOf('/'))) {
+    if (!empty(valueAt(parameters.value, at)) || valueAt(step.value?.parameters ?? {}, at) !== undefined) return
+    parameters.value = setValue(parameters.value, at, undefined) as JsonObject
   }
 }
 
