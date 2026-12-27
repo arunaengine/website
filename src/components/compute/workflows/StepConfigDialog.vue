@@ -201,8 +201,9 @@ function removeItem(field: StepField) {
   // A list that the step did not have goes again with its last item.
   const list = field.pointer.slice(0, field.pointer.lastIndexOf('/'))
   const left = valueAt(parameters.value, list)
-  if (Array.isArray(left) && !left.length && valueAt(step.value?.parameters ?? {}, list) === undefined) {
-    parameters.value = setValue(parameters.value, list, undefined) as JsonObject
+  if (schema.value && Array.isArray(left) && !left.length && valueAt(step.value?.parameters ?? {}, list) === undefined) {
+    // With the form, an optional group that is empty now goes too.
+    parameters.value = setValue(parameters.value, list, undefined, buildForm(schema.value, parameters.value)) as JsonObject
   }
 }
 

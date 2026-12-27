@@ -40,6 +40,7 @@ describe('the parameters of a step', () => {
       samples: { type: 'array', items: { type: 'string' } },
       depths: { type: 'array', items: { type: 'integer' } },
       records: { type: 'array', items: { type: 'object', properties: { name: { type: 'string' } } } },
+      options: { type: 'object', required: ['lanes'], properties: { lanes: { type: 'array', items: { type: 'string' } } } },
     } }
     const { model, id } = ComposedModel.addStep(ComposedModel.blankModel(), { id: 'lab/tool', version: '1', title: 'Tool', inputs: [], outputs: [], parameters })
     const applied: ComposedModel.ComposedModel[] = []
@@ -62,14 +63,15 @@ describe('the parameters of a step', () => {
 
     expect(applied[0]?.steps[0]?.parameters).toEqual({ samples: ['s2'], depths: [30], records: [{ name: 'a' }] })
 
-    // A list the step did not have is not saved as an empty one.
-    await add(0)
+    // A list the step did not have is not saved as an empty one, and neither is its group.
     app.unmount()
     const again = await mountApp(StepConfigDialog, { props: { open: true, model, nodeId: id, onApply: (next: ComposedModel.ComposedModel) => applied.push(next) } })
-    await click(nodes(again.root).find((node) => node.tag === 'button' && content(node).trim() === 'Add item')!)
-    await click(element(again.root, (node) => node.props['aria-label'] === 'Remove Samples 1'))
+    for (const [at, item] of [[0, 'Samples 1'], [3, 'Lanes 1']] as const) {
+      await click(nodes(again.root).filter((node) => node.tag === 'button' && content(node).trim() === 'Add item')[at]!)
+      await click(element(again.root, (node) => node.props['aria-label'] === `Remove ${item}`))
+    }
     await click(button(again.root, 'Done'))
-    expect(applied.at(-1)?.steps[0]?.parameters ?? {}).not.toHaveProperty('samples')
+    expect(applied.at(-1)?.steps[0]?.parameters ?? {}).toEqual({})
     again.app.unmount()
   })
 })
