@@ -119,13 +119,14 @@ const sourceEncrypted = useEncryptedSource(
 const sameNode = computed(() => Boolean(targetNodeId.value) && targetNodeId.value === (props.sourceNodeId ?? realmNodes.localNodeId.value))
 // A reference copies no data, but on one node Aruna asks for the same consent when the target does not encrypt.
 const localReference = computed(() => mode.value === 'reference' && sameNode.value)
-// The sync back copies data into the source bucket, except for a reference between two nodes.
-const backCopies = computed(() => syncBack.value && (sameNode.value || mode.value !== 'reference'))
+// Only a reference between two nodes copies no data; the sync back copies it into the source bucket.
+const copies = computed(() => mode.value !== 'reference' || sameNode.value)
+const backCopies = computed(() => syncBack.value && copies.value)
 const targetPending = ref(false)
 const targetEncrypts = useEncryptedSource(
   computed(() => targetBucket.value.trim()),
   computed(() => reverseBaseUrl.value ?? apiBaseUrl.value),
-  computed(() => props.open && ((localReference.value && sourceEncrypted.value === true) || (backCopies.value && sourceEncrypted.value === false))),
+  computed(() => props.open && ((copies.value && sourceEncrypted.value === true) || (backCopies.value && sourceEncrypted.value === false))),
   // A way back sends what the target holds, also while that bucket is being decrypted.
   (status) => (sourceEncrypted.value ? encryptsWrites : holdsEncrypted)(status),
   targetPending,
@@ -138,7 +139,7 @@ watch([offerPlaintext, offerBackPlaintext], ([forward, back], [wasForward, wasBa
   if ((forward !== wasForward && !forward) || (back !== wasBack && !back)) plaintext.value = false
 })
 const consentMissing = computed(() =>
-  (offerBackPlaintext.value || (sameNode.value && sourceEncrypted.value === true && targetEncrypts.value === false))
+  (offerBackPlaintext.value || (copies.value && sourceEncrypted.value === true && targetEncrypts.value === false))
   && !plaintext.value,
 )
 

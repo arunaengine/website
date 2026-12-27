@@ -429,6 +429,22 @@ describe('sync bucket dialog', () => {
     targetEncrypts.value = null
   })
 
+  it('asks for consent before it copies an encrypted bucket to an unencrypted one on another node', async () => {
+    targetEncrypts.value = false
+    const root = await render(true)
+    await click(button(root, 'Node B'))
+
+    expect(targetAsked.map((asked) => asked.value)).toEqual(['http://b/api/v1', true])
+    expect(content(root)).toContain('Store the copy unencrypted')
+    expect(button(root, 'Sync now').props.disabled).toBe(true)
+    await click(button(root, 'Store the copy unencrypted'))
+    expect(button(root, 'Sync now').props.disabled).toBe(false)
+    // A reference between two nodes copies no data.
+    await click(button(root, 'Reference'))
+    expect(button(root, 'Create sync').props.disabled).toBe(false)
+    targetEncrypts.value = null
+  })
+
   it('sends no plaintext flag unless it is chosen', async () => {
     const root = await render(true)
 
