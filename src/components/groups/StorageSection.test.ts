@@ -74,6 +74,7 @@ const StorageSection = compileClientComponent(new URL('./StorageSection.vue', im
   '@/components/settings/SectionBar.vue': moduleDefault(defineComponent({ props: { count: String }, setup: (props, { slots }) => () => h('header', { 'data-count': props.count }, [slots.default?.(), slots.actions?.()]) })),
   '@/components/ui/Button.vue': moduleDefault(ButtonStub),
   '@/components/ui/Badge.vue': moduleDefault(Slot),
+  '@/components/ui/InfoHint.vue': moduleDefault(defineComponent({ props: { label: String }, setup: (props) => () => h('i', { title: props.label }) })),
   '@/components/ui/IconButton.vue': moduleDefault(IconButtonStub),
   '@/components/ui/ErrorPanel.vue': moduleDefault(Empty),
   '@/components/ui/Skeleton.vue': moduleDefault(Empty),
@@ -192,6 +193,17 @@ describe('StorageSection', () => {
     })
     const own = await mount()
     expect(content(byTestId(own.root, 'new-buckets-row')[0])).toContain('Own S3 bucket each: aruna-spire-bucket name')
+  })
+
+  it('shows the first line of a hint and its details on demand', async () => {
+    const notice = `Not deleted at the provider yet: waiting for 2 servers.\nWaiting for ${'a1'.repeat(32)}, ${'b2'.repeat(32)}.`
+    listGroupBackends.mockResolvedValue({ backends: [STORAGE, { ...STORAGE, backend_id: 's2', notice }, { ...STORAGE, backend_id: 's3', disabled: true, notice: 'Switched off: this folder is already in use.' }] })
+    const { root } = await mount()
+    const hints = byTestId(root, 'storage-hint')
+    expect(hints.map((hint) => content(hint).trim())).toEqual(['Not deleted at the provider yet: waiting for 2 servers.', 'Switched off: this folder is already in use.'])
+    expect(nodes(hints[0]!).find((node) => node.tag === 'i')?.props.title).toBe('Waiting for Giessen main, Giessen main.')
+    expect(nodes(hints[1]!).some((node) => node.tag === 'i')).toBe(false)
+    expect(content(byTestId(root, 'storage-s3')[0]!)).toContain('Switched off')
   })
 
   it('puts new buckets under Aruna storage without a group default', async () => {

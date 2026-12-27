@@ -23,6 +23,8 @@ export interface GroupBackendResponse {
   disabled?: boolean
   /** When unreferenced copies are deleted from the storage; absent on older nodes. */
   cleanup?: CleanupPolicy
+  /** Why files stay at the provider or the storage was switched off: one short line, then details that may name nodes by id. */
+  notice?: string
 }
 
 export interface CleanupPolicy {

@@ -5,6 +5,7 @@ import SectionBar from '@/components/settings/SectionBar.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import IconTile from '@/components/ui/IconTile.vue'
 import Badge from '@/components/ui/Badge.vue'
+import InfoHint from '@/components/ui/InfoHint.vue'
 import ErrorPanel from '@/components/ui/ErrorPanel.vue'
 import IconButton from '@/components/ui/IconButton.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
@@ -404,6 +405,11 @@ const { localNodeId, displayName } = useRealmNodes()
 const here = computed(() => (localNodeId.value ? displayName(localNodeId.value) : 'This node'))
 // The list names the buckets of the node that answers.
 const hereName = computed(() => (localNodeId.value ? here.value : 'Not reported'))
+// The first line of the node's hint is shown, the rest on demand; it names nodes by id.
+function hint(backend: GroupBackendResponse) {
+  const [line = '', ...more] = (backend.notice ?? '').replace(/\b[0-9a-f]{64}\b/g, (id) => displayName(id)).split('\n')
+  return { line, more: more.join(' ') }
+}
 // Columns on a wide screen; on a phone a link is three lines: both ends, then its names and its last sync.
 const GRID =
   'grid grid-cols-[1rem_minmax(0,1fr)_auto] sm:grid-cols-[minmax(0,1fr)_1rem_minmax(0,1.2fr)_minmax(0,1.4fr)_6rem_6rem] items-center gap-x-2 gap-y-1 sm:gap-y-2'
@@ -440,9 +446,12 @@ const FOOT = 'flex min-h-14 items-center gap-3 border-t border-border-subtle px-
             <p class="flex flex-wrap items-center gap-x-3">
               <span class="text-sm font-medium text-foreground">{{ backend.name }}</span>
               <span class="text-[13px] text-muted-foreground">{{ kindLabel(backend) }}</span>
-              <Badge v-if="backend.disabled" state size="sm" variant="warn">Removed</Badge>
+              <Badge v-if="backend.disabled" state size="sm" variant="warn">{{ backend.notice ? 'Switched off' : 'Removed' }}</Badge>
             </p>
             <p class="truncate type-secondary">{{ backend.public_config.endpoint ?? storeName(backend) }}</p>
+            <p v-if="backend.notice" class="flex items-center gap-1.5 text-xs" :class="backend.disabled ? 'text-status-warn' : 'text-muted-foreground'" data-testid="storage-hint">
+              {{ hint(backend).line }} <InfoHint v-if="hint(backend).more" :label="hint(backend).more" name="More about this" />
+            </p>
           </div>
           <div v-if="canAdmin" class="flex shrink-0 items-center gap-2 max-sm:w-full max-sm:pl-11">
             <Button v-if="!backend.disabled" variant="outline" size="sm" :disabled="writesDisabled" :title="offline" @click="openLink(backend)">
