@@ -207,9 +207,9 @@ describe('devices panel', () => {
   it('names a missing management node with Try again while keeping devices that answered', async () => {
     devices.value = [device()]
     missingNodes.value = ['Frankfurt management']
-    devicesError.value = 'Frankfurt management did not answer.\nDevices that are still being enrolled may be missing here.'
+    devicesError.value = 'Frankfurt management did not answer.\nSome devices may be missing.'
     const rendered = await text()
-    expect(rendered).toContain('Frankfurt management did not answer. Devices that are still being enrolled may be missing here.')
+    expect(rendered).toContain('Frankfurt management did not answer. Some devices may be missing.')
     expect(rendered).toContain('Try again')
     expect(rendered).toContain('node-1')
     expect(rendered).not.toContain('1 device')

@@ -135,7 +135,7 @@ describe('secrets of a run on this computer', () => {
   it('refuses stored secrets before the start, and takes them again for a run in the realm', async () => {
     const { launch, scope } = mountLaunch()
     await settle()
-    const problem = 'No secrets on this computer. Run it in the realm.'
+    const problem = 'This computer can use only its own secrets.'
     launch.secretRows.value = [{ name: 'API_TOKEN', binding: { scope: 'group', name: 'shared' } }]
     expect(launch.secretsProblem.value).toBeNull()
     runTarget.target.value = 'local'
@@ -1449,7 +1449,7 @@ describe('the vault secrets of a launch', () => {
     }
     // This computer reads only its own secrets.
     await pick('user')
-    expect(content(nodes(mounted.root).find((node) => node.props['data-secrets-problem'] !== undefined)!)).toContain('No secrets on this computer.')
+    expect(content(nodes(mounted.root).find((node) => node.props['data-secrets-problem'] !== undefined)!)).toContain('This computer can use only its own secrets.')
     expect(runButton(mounted.root).props.disabled).toBe(true)
     await pick('node')
     expect(nodes(mounted.root).some((node) => node.props['data-secrets-problem'] !== undefined)).toBe(false)

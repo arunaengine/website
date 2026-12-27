@@ -160,7 +160,7 @@ describe('retained writes of a bucket', () => {
     const root = await render()
     await click(labelled(root, 'Publish raw/a.fastq'))
     await flush()
-    expect(content(root)).toContain('No file has this name now.')
+    expect(content(root)).toContain('No file has this name now. Older versions could not be read.')
     await click(button(root, 'Publish'))
     expect(publishRetained.mock.calls[0]![2]).not.toHaveProperty('expected_head')
   })

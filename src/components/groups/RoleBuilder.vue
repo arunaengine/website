@@ -142,7 +142,7 @@ async function submit() {
       const { roles } = await getGroup(props.group.group_id)
       const current = roles.find((role) => role.role_id === props.role?.role_id)
       if (!current) {
-        error.value = `The role "${props.role.name}" changed meanwhile. Open it again.`
+        error.value = `The role "${props.role.name}" changed or was deleted. Reload the page.`
         return
       }
       await createGroupRole(props.group.group_id, {

@@ -124,7 +124,7 @@ describe('the versions of an applet', () => {
   it('says what taking the live version down does and starts the next question without the old failure', async () => {
     const { root, app } = await mountApp(VersionsTab)
     await click(inRow(root, 2, 'Take this version down'))
-    expect(content(marked(root, 'data-confirm'))).toContain('It is live: the applet pauses until you approve another.')
+    expect(content(marked(root, 'data-confirm'))).toContain('The applet pauses. Approve another version, then resume it.')
     workspace.failNext.value = 'The node did not answer.'
     await click(marked(root, 'data-confirm-go'))
     expect(content(marked(root, 'data-confirm'))).toContain('The node did not answer.')

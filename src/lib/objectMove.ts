@@ -168,7 +168,7 @@ export async function runTransfer(
   // Two files of one name, or a copy over a file that is still to be copied, would lose one of them.
   const from = new Set(target.bucket === bucket ? copies.map((copy) => copy.from) : [])
   if (copies.some((copy) => from.has(copy.to)) || new Set(copies.map((copy) => copy.to)).size < copies.length) {
-    throw new Error('Two files would get the same name. Move them separately.')
+    throw new Error('Two files would get the same name. Take one at a time.')
   }
   const taken = await takenKeys(store, sources, target, nodeId, name, check)
   if (taken.some((key) => !replace.includes(key))) throw new TargetTaken(taken)

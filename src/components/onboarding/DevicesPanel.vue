@@ -111,7 +111,7 @@ const rows = computed<DeviceRow[]>(() =>
 )
 /** The list was read and holds nothing. */
 const none = computed(() => Boolean(currentUser.value) && !devicesError.value && !missingNodes?.value?.length && !loadingDevices.value && !rows.value.length)
-const missingOnlyError = computed(() => Boolean(missingNodes?.value?.length && devicesError.value?.includes('Devices that are still being enrolled may be missing here.')))
+const missingOnlyError = computed(() => Boolean(missingNodes?.value?.length && devicesError.value?.includes('Some devices may be missing.')))
 const confirming = ref('')
 function remove(id: string) {
   confirming.value = ''
@@ -151,7 +151,7 @@ function remove(id: string) {
       <template v-else>
         <Notice v-if="missingNodes?.length" tone="warning" class="m-5">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <span>{{ joinNames(missingNodes) }} did not answer. Devices that are still being enrolled may be missing here.</span>
+            <span>{{ joinNames(missingNodes) }} did not answer. Some devices may be missing.</span>
             <Button variant="outline" size="sm" @click="loadDevices"><RotateCw class="h-3.5 w-3.5" /> Try again</Button>
           </div>
         </Notice>

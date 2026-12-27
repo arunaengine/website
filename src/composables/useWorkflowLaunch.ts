@@ -254,7 +254,7 @@ export function useWorkflowLaunch(options: LaunchOptions) {
     const named = secretRows.value.filter((row) => row.name.trim())
     if (named.some((row) => !row.binding)) return 'Choose a stored secret for every secret name.'
     // A computer runs with its own secrets only (runs/admit.rs check_node).
-    if (runTarget.local.value && named.some((row) => row.binding!.scope !== 'node')) return 'No secrets on this computer. Run it in the realm.'
+    if (runTarget.local.value && named.some((row) => row.binding!.scope !== 'node')) return 'This computer can use only its own secrets.'
     return new Set(named.map((row) => row.name.trim())).size === named.length ? null : 'Bind each secret name once.'
   })
   /** FASTQ files of the handoff for a sample sheet field, until the user writes the sheet. */

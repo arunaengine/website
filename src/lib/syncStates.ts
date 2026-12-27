@@ -44,7 +44,7 @@ const DOCUMENT_LABEL: Record<DocumentSyncState, string> = {
 function documentDetail(document: SyncDocument): string | undefined {
   if (document.state === 'failed') {
     const reason = document.lastError?.replace(/[.\s]*$/, '. ') ?? ''
-    return `${reason}Sync now tries it again.`
+    return `${reason}Sync now tries it again unless the realm refused it.`
   }
   if (document.state !== 'invalid') return undefined
   if (document.lastError) return document.lastError

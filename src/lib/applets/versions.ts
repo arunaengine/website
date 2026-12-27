@@ -47,7 +47,7 @@ export function askedVersion(applet: Pick<Applet, 'versions' | 'pending'>): numb
 
 /** What taking a version down does, for its confirmation. */
 export function takeDownText(applet: Pick<Applet, 'live_version' | 'pending'>, version: number): string {
-  const parts = [version === applet.live_version ? 'It is live: the applet pauses until you approve another.' : 'It can no longer be approved or rolled back to.']
+  const parts = [version === applet.live_version ? 'The applet pauses. Approve another version, then resume it.' : 'It can no longer be approved or rolled back to.']
   if (applet.pending?.version === version) parts.push('The request that waits for it goes away.')
   return `${parts.join(' ')} This cannot be undone.`
 }
