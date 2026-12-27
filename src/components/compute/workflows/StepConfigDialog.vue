@@ -196,6 +196,16 @@ function setField(field: FormField, value: unknown) {
   parameters.value = setValue(parameters.value, field.pointer, value) as JsonObject
 }
 
+function removeItem(field: StepField) {
+  setField(field, undefined)
+  // A list that the step did not have goes again with its last item.
+  const list = field.pointer.slice(0, field.pointer.lastIndexOf('/'))
+  const left = valueAt(parameters.value, list)
+  if (Array.isArray(left) && !left.length && valueAt(step.value?.parameters ?? {}, list) === undefined) {
+    parameters.value = setValue(parameters.value, list, undefined) as JsonObject
+  }
+}
+
 function setParameter(field: StepField, text: string) {
   // A record or a list inside a list is typed as JSON. An item without text keeps its row.
   const value = readFieldText(field.kind === 'object' || field.kind === 'array' ? 'any' : field.kind, text)
@@ -418,7 +428,7 @@ const title = computed(() => {
                 <span class="flex items-center gap-1.5">
                   <span class="font-mono">{{ field.title }}</span>
                   <span v-if="field.required" class="text-xs font-normal text-muted-foreground">required</span>
-                  <IconButton v-if="field.item" :label="`Remove ${field.title}`" @click="setField(field, undefined)"><X class="size-3.5" /></IconButton>
+                  <IconButton v-if="field.item" :label="`Remove ${field.title}`" @click="removeItem(field)"><X class="size-3.5" /></IconButton>
                 </span>
                 <span v-if="isList(field)" class="flex items-center gap-2">
                   <span class="font-normal text-muted-foreground">{{ field.children.length }} {{ field.children.length === 1 ? 'item' : 'items' }}</span>

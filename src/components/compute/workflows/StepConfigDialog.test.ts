@@ -61,6 +61,15 @@ describe('the parameters of a step', () => {
     await click(button(root, 'Done'))
 
     expect(applied[0]?.steps[0]?.parameters).toEqual({ samples: ['s2'], depths: [30], records: [{ name: 'a' }] })
+
+    // A list the step did not have is not saved as an empty one.
+    await add(0)
     app.unmount()
+    const again = await mountApp(StepConfigDialog, { props: { open: true, model, nodeId: id, onApply: (next: ComposedModel.ComposedModel) => applied.push(next) } })
+    await click(nodes(again.root).find((node) => node.tag === 'button' && content(node).trim() === 'Add item')!)
+    await click(element(again.root, (node) => node.props['aria-label'] === 'Remove Samples 1'))
+    await click(button(again.root, 'Done'))
+    expect(applied.at(-1)?.steps[0]?.parameters ?? {}).not.toHaveProperty('samples')
+    again.app.unmount()
   })
 })
