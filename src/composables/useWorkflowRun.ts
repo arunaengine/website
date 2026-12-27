@@ -219,16 +219,18 @@ export function useWorkflowRun(options: WorkflowRunOptions) {
     if (watched) await readRecord(guard, signal)
   }
 
-  // The node writes the record after the run has ended, and no event names it.
+  // The node writes the record after the run has ended, and no event names it or the results.
   async function readRecord(guard: ReturnType<typeof fence>, signal: AbortSignal) {
+    let results = false
     for (const wait of RECORD_AGAIN_MS) {
       const record = snapshot.value?.provenance
-      if (!record || record.document_id || record.status) return
+      if (results && (!record || record.document_id || record.status)) return
       await pause(wait, signal)
       if (!guard.current()) return
       const fresh = await clientFor(guard.epoch, signal).then((client) => getWorkflowRunSnapshot(guard.runId, client, signal)).catch(() => null)
       if (!guard.current()) return
       if (fresh) snapshot.value = fresh
+      results ||= Boolean(fresh)
     }
   }
 

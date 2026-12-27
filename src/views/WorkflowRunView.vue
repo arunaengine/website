@@ -543,7 +543,7 @@ async function publish() {
                   <tr v-for="row in shownResults" :key="row.name">
                     <td class="pl-5 font-mono text-xs [overflow-wrap:anywhere]" :class="row.text.length > LONG_RESULT ? 'align-top' : ''"><template v-for="(part, index) in row.name.split(/(?<=_)/)" :key="index"><wbr v-if="index" />{{ part }}</template></td>
                     <td class="pr-5 font-mono text-xs">
-                      <span class="[overflow-wrap:anywhere]" :class="openResults.has(row.name) ? 'block whitespace-pre-wrap' : 'line-clamp-3'">{{ row.text }}</span>
+                      <span class="[overflow-wrap:anywhere]" :class="openResults.has(row.name) ? 'block whitespace-pre-wrap' : row.text.length > LONG_RESULT ? 'line-clamp-3' : ''">{{ row.text }}</span>
                       <button v-if="row.text.length > LONG_RESULT" type="button" class="mt-1 font-sans text-xs font-medium text-primary hover:underline" :aria-expanded="openResults.has(row.name)" @click="toggleResult(row.name)">{{ openResults.has(row.name) ? 'Show less' : 'Show more' }}</button>
                     </td>
                   </tr>

@@ -568,6 +568,8 @@ describe('the live run page', () => {
     expect(rows().map((cells) => content(cells[0]!).trim())).toEqual(['samples_passed', 'limits', 'summary'])
     expect(rows().slice(0, 2).map((cells) => content(cells[1]!).trim())).toEqual(['22', '{"quality":20}'])
     expect(content(mounted.root)).not.toContain('No outputs')
+    // Only a text with a button is cut, so no end of a value is lost.
+    expect(rows().map((cells) => nodes(cells[1]!).some((node) => String(node.props.class).includes('line-clamp-3')))).toEqual([false, false, true])
     const buttons = nodes(table()).filter((node) => node.tag === 'button')
     expect(buttons.map((button) => content(button).trim())).toEqual(['Show more'])
     expect(buttons[0]!.props['aria-expanded']).toBe(false)

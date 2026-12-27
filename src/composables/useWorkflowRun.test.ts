@@ -278,6 +278,25 @@ describe('the live run', () => {
   })
 })
 
+describe('the results of a live run', () => {
+  it('reads the snapshot once more after the end of a run without a run record', async () => {
+    vi.useFakeTimers()
+    vi.mocked(Api.getWorkflowRunSnapshot)
+      .mockResolvedValueOnce(snapshot('R1', 'running'))
+      .mockResolvedValueOnce({ ...snapshot('R1', 'succeeded'), result_values: { samples_passed: 22 } })
+    const { run, scope } = mount()
+    await settle()
+
+    streams[0].options.onEvent({ id: 5, type: 'state', data: { run_id: 'R1', state: 'succeeded' } })
+    streams[0].end(5)
+    await settle()
+    await vi.advanceTimersByTimeAsync(30_000)
+    expect(run.snapshot.value?.result_values).toEqual({ samples_passed: 22 })
+    expect(Api.getWorkflowRunSnapshot).toHaveBeenCalledTimes(2)
+    scope.stop()
+  })
+})
+
 describe('the task list of a live run', () => {
   const task = (id: string, state: 'queued' | 'running' | 'failed', step = 'align') => ({ task_id: id, step, state })
   const started = (id: number, data: ReturnType<typeof task>) => streams[0].options.onEvent({ id, type: 'task', data })
