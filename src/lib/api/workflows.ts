@@ -584,6 +584,8 @@ export interface WorkflowRunSnapshot extends WorkflowRun {
   inputs?: Record<string, PinnedInput | PinnedInput[]> | null
   outputs?: WorkflowRunFile[] | null
   output?: WorkflowRunOutput | null
+  /** The numbers and texts an ended run gives as results, by name; left out when there are none. */
+  result_values?: Record<string, unknown> | null
   /** The Provenance Run Crate dataset, once written. */
   provenance?: { document_id?: string | null; status?: string | null } | null
   /** The last event of the run log the snapshot includes. */

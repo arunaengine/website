@@ -557,6 +557,37 @@ describe('the live run page', () => {
     mounted.app.unmount()
   })
 
+  it('shows the numbers and texts a run gives as results, opens a long text and pages many', async () => {
+    const summary = 'Two samples were left out. '.repeat(12)
+    fake.snapshot.value = { ...snapshot, outputs: [], result_values: { samples_passed: 22, limits: { quality: 20 }, summary } }
+    const mounted = await mountApp(view)
+    await flush()
+
+    const table = () => nodes(mounted.root).find((node) => node.props['data-run-results'] !== undefined)!
+    const rows = () => nodes(table()).filter((node) => node.tag === 'tr').slice(1).map((row) => nodes(row).filter((node) => node.tag === 'td'))
+    expect(rows().map((cells) => content(cells[0]!).trim())).toEqual(['samples_passed', 'limits', 'summary'])
+    expect(rows().slice(0, 2).map((cells) => content(cells[1]!).trim())).toEqual(['22', '{"quality":20}'])
+    expect(content(mounted.root)).not.toContain('No outputs')
+    const buttons = nodes(table()).filter((node) => node.tag === 'button')
+    expect(buttons.map((button) => content(button).trim())).toEqual(['Show more'])
+    expect(buttons[0]!.props['aria-expanded']).toBe(false)
+    await (buttons[0]!.props.onClick as () => void)()
+    await flush()
+    expect(content(table())).toContain('Show less')
+
+    fake.snapshot.value = { ...snapshot, result_values: Object.fromEntries(Array.from({ length: 34 }, (_, index) => [`sample_${index}`, index])) }
+    await flush()
+    expect(rows()).toHaveLength(10)
+    expect(nodes(table()).some((node) => node.props['data-pager'] === 34)).toBe(true)
+
+    fake.snapshot.value = { ...snapshot, state: 'succeeded', outputs: [] }
+    await flush()
+    expect(nodes(mounted.root).some((node) => node.props['data-run-results'] !== undefined)).toBe(false)
+    expect(content(mounted.root)).toContain('No outputs')
+    fake.snapshot.value = snapshot
+    mounted.app.unmount()
+  })
+
   it('saves the report as a file and never shows its HTML in the page', async () => {
     const mounted = await mountApp(view)
     await flush()

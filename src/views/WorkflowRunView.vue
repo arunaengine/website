@@ -291,7 +291,18 @@ const outputs = computed(() => snapshot.value?.outputs ?? [])
 const outputPage = ref(1)
 const outputSize = ref(10)
 const pagedOutputs = computed(() => outputs.value.length > 10 ? outputs.value.slice((outputPage.value - 1) * outputSize.value, outputPage.value * outputSize.value) : outputs.value)
-const valueRows = computed(() => Object.entries(snapshot.value?.values ?? {}).map(([name, value]) => ({ name, text: typeof value === 'string' ? value : JSON.stringify(value) })))
+const namedTexts = (values?: Record<string, unknown> | null) => Object.entries(values ?? {}).map(([name, value]) => ({ name, text: typeof value === 'string' ? value : JSON.stringify(value) }))
+const valueRows = computed(() => namedTexts(snapshot.value?.values))
+// The numbers and texts the run gives as results; a long text opens on its own.
+const resultRows = computed(() => namedTexts(snapshot.value?.result_values))
+const { page: resultPage, pageSize: resultSize, total: resultTotal, shown: shownResults, paged: resultsPaged } = usePagedList(resultRows)
+const LONG_RESULT = 240
+const openResults = ref(new Set<string>())
+function toggleResult(name: string) {
+  const next = new Set(openResults.value)
+  if (!next.delete(name)) next.add(name)
+  openResults.value = next
+}
 const pinRows = computed(() => Object.entries(snapshot.value?.inputs ?? {}).flatMap(([name, pins]) => (Array.isArray(pins) ? pins : [pins]).map((pin) => ({ name, pin }))))
 const { page: pinPage, pageSize: pinSize, total: pinTotal, shown: shownPins, paged: pinsPaged } = usePagedList(pinRows)
 
@@ -524,8 +535,23 @@ async function publish() {
             <WorkflowTimePanel v-if="view === 'timeline'" :run-id="runId" :source="run.timeSource" :state="state" @open-task="openTask" />
           </TabsContent>
 
-          <TabsContent value="outputs">
-            <div class="surface overflow-hidden">
+          <TabsContent value="outputs" class="space-y-5">
+            <div v-if="resultRows.length" class="surface overflow-hidden" data-run-results>
+              <table class="data-table">
+                <thead><tr><th class="w-1/3 pl-5">Output</th><th class="pr-5">Value</th></tr></thead>
+                <tbody>
+                  <tr v-for="row in shownResults" :key="row.name">
+                    <td class="pl-5 font-mono text-xs [overflow-wrap:anywhere]" :class="row.text.length > LONG_RESULT ? 'align-top' : ''"><template v-for="(part, index) in row.name.split(/(?<=_)/)" :key="index"><wbr v-if="index" />{{ part }}</template></td>
+                    <td class="pr-5 font-mono text-xs">
+                      <span class="[overflow-wrap:anywhere]" :class="openResults.has(row.name) ? 'block whitespace-pre-wrap' : 'line-clamp-3'">{{ row.text }}</span>
+                      <button v-if="row.text.length > LONG_RESULT" type="button" class="mt-1 font-sans text-xs font-medium text-primary hover:underline" :aria-expanded="openResults.has(row.name)" @click="toggleResult(row.name)">{{ openResults.has(row.name) ? 'Show less' : 'Show more' }}</button>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+              <ListPager v-if="resultsPaged" v-model:page="resultPage" v-model:page-size="resultSize" :total="resultTotal" />
+            </div>
+            <div v-if="outputs.length || !resultRows.length" class="surface overflow-hidden">
               <p v-if="snapshot.output && !outputFolder" class="flex flex-wrap items-center gap-2 border-b border-border-subtle px-5 py-2 text-xs text-muted-foreground">
                 Written to <span class="font-mono text-foreground">s3://{{ snapshot.output.bucket }}/{{ snapshot.output.prefix ?? '' }}</span>
                 <NodeLabel v-if="snapshot.output.node_id" :node-id="snapshot.output.node_id" />
