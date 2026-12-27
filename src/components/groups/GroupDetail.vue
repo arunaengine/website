@@ -651,6 +651,7 @@ async function leave() {
     <GroupDetailSkeleton v-if="loadingDetail && !group" />
     <EmptyState v-else-if="loadError" :title="loadError" />
     <template v-else-if="group">
+      <Notice v-if="leaveError && !leaveOpen" tone="error">{{ leaveError }}</Notice>
       <ConfirmDialog
         v-model:open="leaveOpen"
         :title="`Leave ${group?.display_name ?? name ?? 'this group'}`"

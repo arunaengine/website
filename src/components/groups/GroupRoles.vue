@@ -298,6 +298,7 @@ const actionsFor = (role: ApiRole): MenuAction[] => [
     </div>
     <ListPager v-if="sortedRoles.length > 10" v-model:page="rolePage" v-model:page-size="roleSize" :total="sortedRoles.length" class="border-t border-border-subtle" />
 
+    <div v-if="roleError && !removeTarget" class="border-t border-border-subtle px-5 py-2 text-xs text-destructive">{{ roleError }}</div>
     <ConfirmDialog
       :open="removeTarget !== null"
       :title="`Delete the role ${removeTarget?.name ?? ''}`"

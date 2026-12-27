@@ -1,5 +1,5 @@
 import * as VueRuntime from 'vue'
-import { defineComponent, h, ref } from 'vue'
+import { defineComponent, h, ref, shallowRef } from 'vue'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { button, click, compileClientComponent, confirmAsked, confirmDialog, content, flush, moduleDefault, mountApp, nodes } from '@/test/clientRender'
 import * as Api from '@/lib/api'
@@ -153,6 +153,19 @@ describe('ShareLinkDialog', () => {
     await confirmAsked(root, 'Revoke this link')
     expect(sent.at(-1)).toMatchObject({ url: 'https://node.test/api/v1/shares/S1', method: 'DELETE' })
     expect(nodes(root).filter((node) => node.tag === 'button' && content(node) === 'Revoke')).toHaveLength(0)
+  })
+
+  it('forgets the question about a link once the dialog shows another item', async () => {
+    answers.push({ body: { shares: [share()] } }, { body: { shares: [] } })
+    const target = shallowRef<Record<string, unknown>>({ kind: 'folder', bucket: 'data', prefix: 'results/' })
+    const host = defineComponent({ setup: () => () => h(ShareLinkDialog, { open: true, target: target.value, nodeId: null, name: 'results', writes: true }) })
+    const { root } = await mountApp(host)
+    await vi.waitFor(() => expect(nodes(root).some((node) => node.tag === 'button' && content(node) === 'Revoke')).toBe(true))
+    await click(button(root, 'Revoke'))
+    expect(nodes(root).some((node) => node.props['data-confirm'] === 'Revoke this link')).toBe(true)
+    target.value = { kind: 'bucket', bucket: 'other' }
+    await flush()
+    expect(nodes(root).some((node) => 'data-confirm' in node.props)).toBe(false)
   })
 
   it('reads every page of links so a link of this item past the first page can be revoked', async () => {

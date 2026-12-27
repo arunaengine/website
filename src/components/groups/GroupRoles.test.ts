@@ -124,6 +124,9 @@ describe('group roles table', () => {
     await flush()
     expect(remove('study')).toBeDefined()
     expect(content(root)).toContain('role still assigned')
+    // The refusal stays readable once the question is closed.
+    await click(button(root, 'Close it'))
+    expect(content(root)).toContain('role still assigned')
   })
 
   it('names every custom rule in a modal', async () => {

@@ -622,6 +622,9 @@ describe('Group notifications', () => {
     expect(menu().props['aria-busy']).toBe(false)
     expect(menu().props.disabled).toBe(false)
     expect(content(mounted.root)).toContain('last admin')
+    // The refusal stays readable once the question is closed.
+    await click(element(mounted.root, (node) => node.tag === 'button' && content(node) === 'Close it'))
+    expect(content(mounted.root)).toContain('last admin')
     mounted.app.unmount()
   })
 

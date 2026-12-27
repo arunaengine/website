@@ -96,12 +96,12 @@ export function refreshButton(): Component {
   return refreshControl
 }
 
-/** The confirm dialog: `data-confirm` holds its title and its one button confirms. */
+/** The confirm dialog: `data-confirm` holds its title, one button confirms and one closes it. */
 export function confirmDialog(): Component {
   return defineComponent({
     props: { open: Boolean, title: String, error: String },
-    emits: ['confirm'],
-    setup: (props, { emit }) => () => (props.open ? h('div', { 'data-confirm': props.title }, [h('button', { onClick: () => emit('confirm') }, 'Confirm'), props.error]) : null),
+    emits: ['confirm', 'update:open'],
+    setup: (props, { emit }) => () => (props.open ? h('div', { 'data-confirm': props.title }, [h('button', { onClick: () => emit('confirm') }, 'Confirm'), h('button', { onClick: () => emit('update:open', false) }, 'Close it'), props.error]) : null),
   })
 }
 

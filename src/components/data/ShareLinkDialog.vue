@@ -44,6 +44,8 @@ const existing = ref<ShareInfo[]>([])
 const existingLoading = ref(false)
 const existingError = ref<string | null>(null)
 const rowBusy = ref<string | null>(null)
+// The link whose revocation waits for confirmation.
+const revoking = ref<ShareInfo | null>(null)
 
 const modes = computed(() => (props.target ? modesFor(props.target, props.writes !== false) : ['read' as const]))
 const modeOptions = computed(() => modes.value.map((value) => ({ value, label: MODE_LABELS[value] })))
@@ -55,6 +57,7 @@ watch(
   () => [props.open, props.target] as const,
   ([open]) => {
     generation += 1
+    revoking.value = null
     if (!open) return
     mode.value = 'read'
     expiry.value = '7'
@@ -136,9 +139,6 @@ async function copyExisting(share: ShareInfo) {
     rowBusy.value = null
   }
 }
-
-// The link whose revocation waits for confirmation.
-const revoking = ref<ShareInfo | null>(null)
 
 async function revoke(share: ShareInfo) {
   rowBusy.value = share.id
