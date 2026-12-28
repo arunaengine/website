@@ -453,6 +453,8 @@ describe('the bucket and stopping', () => {
 
     expect(content(mounted.root)).toContain('lab')
     expect(content(mounted.root)).toContain('on lab node')
+    const link = element(mounted.root, (node) => node.tag === 'a' && content(node).startsWith('lab'))
+    expect(String(link.props.href)).toContain('prefix=raw')
     mounted.app.unmount()
   })
 

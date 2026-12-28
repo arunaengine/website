@@ -298,7 +298,7 @@ const bucketLink = computed(() => {
   return {
     name: 'bucket',
     params: { bucketId: current.remote.bucket },
-    query: { ...(node ? { node } : {}), ...(current.group_id ? { group: current.group_id } : {}) },
+    query: { ...(current.remote.prefix ? { prefix: current.remote.prefix } : {}), ...(node ? { node } : {}), ...(current.group_id ? { group: current.group_id } : {}) },
   }
 })
 
