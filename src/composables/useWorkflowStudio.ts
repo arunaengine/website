@@ -304,9 +304,10 @@ export function useWorkflowStudio(options: StudioOptions) {
 
   const editable = computed(() => language.value === 'uwe')
   const ownId = () => options.workflowId() ?? automation.value?.workflow_id ?? null
+  const keyOf = (id: string) => `aruna.workflow.draft:${userInfo.value?.user.user_id ?? ''}:${id}`
   const draftKey = computed(() => {
     const id = options.workflowId() ?? (options.automationId?.() ? `a:${options.automationId()}` : options.copyOf?.() ? `copy:${options.copyOf()}` : options.copyAutomation?.() ? `copy:a:${options.copyAutomation()}` : 'new')
-    return `aruna.workflow.draft:${userInfo.value?.user.user_id ?? ''}:${id}`
+    return keyOf(id)
   })
   const toolsDirty = computed(() => (editable.value ? text.value !== savedText.value : JSON.stringify(files.value) !== savedFiles.value))
   const planDirty = computed(() => JSON.stringify(plan.value) !== savedPlan.value)
@@ -628,17 +629,16 @@ export function useWorkflowStudio(options: StudioOptions) {
 
   // ── The draft of this browser session ─────────────────────────────────────
 
+  const draftNow = (): Draft | null => (dirty.value
+    ? {
+      language: language.value, name: name.value, description: description.value, groupId: options.groupId.value, text: text.value, files: files.value,
+      savedText: savedText.value, positions: positions.value, plan: plan.value, savedPlan: savedPlan.value, arranged, direction: flow.value.direction, assistant: chatToken.value,
+    }
+    : null)
   watch([text, files, name, description, positions, plan], () => {
     clearTimeout(draftTimer)
     if (loadState.value !== 'ready') return
-    draftTimer = setTimeout(() => {
-      writeDraft(draftKey.value, dirty.value
-        ? {
-          language: language.value, name: name.value, description: description.value, groupId: options.groupId.value, text: text.value, files: files.value,
-          savedText: savedText.value, positions: positions.value, plan: plan.value, savedPlan: savedPlan.value, arranged, direction: flow.value.direction, assistant: chatToken.value,
-        }
-        : null)
-    }, DRAFT_DELAY_MS)
+    draftTimer = setTimeout(() => writeDraft(draftKey.value, draftNow()), DRAFT_DELAY_MS)
   }, { deep: true })
 
   // ── Loading ───────────────────────────────────────────────────────────────
@@ -879,12 +879,14 @@ export function useWorkflowStudio(options: StudioOptions) {
       : { upload: { files: files.value, entrypoint: entryOf() ?? ENTRYPOINTS[language.value] } }
   }
 
-  function settleSaved(sentText: string, sentFiles: string, version: string | null) {
+  function settleSaved(sentText: string, sentFiles: string, version: string | null, firstId: string | null) {
     savedText.value = sentText
     savedFiles.value = sentFiles
     if (version) baseVersion.value = version
     copiedFrom.value = null
     writeDraft(draftKey.value, null)
+    // After a first save the page opens the stored workflow; later changes wait there as its draft.
+    if (firstId) writeDraft(keyOf(firstId), draftNow())
   }
 
   /**
@@ -925,7 +927,7 @@ export function useWorkflowStudio(options: StudioOptions) {
           : await createWorkflow({ group_id: options.groupId.value, name: wanted || 'workflow', ...(description.value.trim() ? { description: description.value.trim() } : {}), language: language.value, ...source() }, client)
         if (epoch !== sessionEpoch.value) return null
         if (workflow.value) workflow.value = { ...workflow.value, latest_version: created.version }
-        settleSaved(sentText, sentFiles, created.version)
+        settleSaved(sentText, sentFiles, created.version, workflowId ? null : created.workflow_id)
         return { saved: toolsOnly ? 'tools' : 'workflow', workflowId: created.workflow_id, automationId: stored?.automation_id ?? null }
       }
       const client = await nodeClientReady(host.value ?? options.node?.() ?? null, epoch)
@@ -945,8 +947,8 @@ export function useWorkflowStudio(options: StudioOptions) {
           ? await updateAutomation(stored.automation_id, { expected_revision: stored.revision, ...identity, spec }, client)
           : await createAutomation({ group_id: options.groupId.value, ...identity, spec }, client)
         if (epoch !== sessionEpoch.value) return null
-        takeAnswer(answer, null)
-        settleSaved(sentText, sentFiles, null)
+        takeAnswer(answer, null, sentPlan)
+        settleSaved(sentText, sentFiles, null, stored ? null : `a:${answer.automation_id}`)
         return { saved: 'starts', workflowId: null, automationId: answer.automation_id }
       }
       const answer = await saveWorkflowBundle({
@@ -961,8 +963,8 @@ export function useWorkflowStudio(options: StudioOptions) {
       }, client)
       if (epoch !== sessionEpoch.value) return null
       workflow.value = { ...answer.workflow }
-      takeAnswer(answer.automation, answer.workflow.workflow_id)
-      settleSaved(sentText, sentFiles, answer.version?.version ?? null)
+      takeAnswer(answer.automation, answer.workflow.workflow_id, sentPlan)
+      settleSaved(sentText, sentFiles, answer.version?.version ?? null, workflowId ? null : answer.workflow.workflow_id)
       return { saved: 'both', workflowId: answer.workflow.workflow_id, automationId: answer.automation.automation_id }
     } catch (cause) {
       failed(cause, epoch)
@@ -973,16 +975,17 @@ export function useWorkflowStudio(options: StudioOptions) {
   }
 
   /** Keeps the node's answer: its revision is the next expected one, its spec the saved plan. */
-  function takeAnswer(answer: Automation, workflowId: string | null) {
+  function takeAnswer(answer: Automation, workflowId: string | null, sent = plan.value) {
     automation.value = answer
     host.value = answer.host_node || host.value
     const read = planFrom(answer.pending?.spec ?? answer.spec, workflowId ?? answer.workflow_id)
     pinned.value = read.pinned
     const kept = positions.value
-    plan.value = read.plan
+    // A plan changed since it was sent stays, and runs the version of the tools the answer names.
+    plan.value = plan.value === sent ? read.plan : { ...plan.value, own: { ...plan.value.own, version: read.plan.own.version } }
     savedPlan.value = JSON.stringify(read.plan)
     positions.value = kept
-    placeNew(model.value, read.plan)
+    placeNew(model.value, plan.value)
   }
 
   /** Shows the newest version of the tools and lets the outer level run it; saving that waits for approval. */
