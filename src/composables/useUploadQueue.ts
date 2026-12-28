@@ -161,7 +161,7 @@ async function run(item: UploadQueueItem): Promise<void> {
     } catch (err) {
       const code = (err as { Code?: string; name?: string } | null)
       // A cancel drops the upload itself, so its part in flight finds it gone and nothing starts over.
-      if ((item.state as UploadItemState) === 'canceled' || !item.uploadId || (code?.Code ?? code?.name) !== 'NoSuchUpload') throw err
+      if ((item.state as UploadItemState) !== 'uploading' || !item.uploadId || (code?.Code ?? code?.name) !== 'NoSuchUpload') throw err
       if (item.completionSent || handle.completionSent()) {
         // A completion the node finished also ends the upload, so starting over could store it twice.
         gone = true
@@ -175,7 +175,7 @@ async function run(item: UploadQueueItem): Promise<void> {
     }
     item.uploadId = undefined
     item.completionSent = undefined
-    if (item.state === 'uploading') {
+    if (item.state === 'uploading' || item.finishing) {
       item.state = 'done'
       item.error = undefined
       item.progress = 100
@@ -188,9 +188,9 @@ async function run(item: UploadQueueItem): Promise<void> {
     // A failed attempt keeps its parts on the node, so Retry sends only the missing ones.
     item.uploadId = gone ? undefined : (handle?.uploadId() ?? undefined)
     item.completionSent = item.uploadId ? item.completionSent || handle?.completionSent() : undefined
-    // cancel() may have flipped the state to 'canceled' during the await, which
-    // TS's synchronous control-flow analysis cannot see; widen before compare.
-    if ((item.state as UploadItemState) !== 'canceled') {
+    // cancel() may have ended the row during the await, which TS's synchronous
+    // control-flow analysis cannot see; widen before compare.
+    if ((item.state as UploadItemState) === 'uploading') {
       const replacement = sessionOf(item.nodeId, item.groupId)
       const rejected = item.session && isS3SessionRejected(err)
       if (rejected && replacement && replacement.accessKeyId !== item.session?.accessKeyId) {
@@ -230,10 +230,11 @@ async function cancel(item: UploadQueueItem): Promise<void> {
     return
   }
   if (item.state !== 'uploading') return
-  item.state = 'canceled'
-  item.error = undefined
+  // With every byte sent, the node may store the file although the request ends.
+  item.state = item.finishing ? 'error' : 'canceled'
+  item.error = item.finishing ? UPLOAD_OUTCOME_UNKNOWN : undefined
   touch()
-  // abort() rejects handle.promise; run()'s catch sees 'canceled' and leaves the
+  // abort() rejects handle.promise; run()'s catch sees the ended row and leaves the
   // state alone, and AbortMultipartUpload cleans up the parts already written.
   await handles.get(item.id)?.abort().catch(() => undefined)
 }

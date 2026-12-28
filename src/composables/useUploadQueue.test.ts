@@ -235,6 +235,39 @@ describe('upload queue completion status', () => {
   })
 })
 
+describe('canceling an upload whose bytes are all sent', () => {
+  const session: S3SessionReference = { nodeId: 'node-e', groupId: 'group-e', accessKeyId: 'session-e' }
+
+  async function finishing(name: string) {
+    references.set(contextKey('node-e', 'group-e'), session)
+    const sent = deferredHandle('upload-e', true)
+    uploadObject.mockReset().mockReturnValueOnce(sent.handle)
+    queue.enqueue([file(name)], { bucket: 'bucket-e', prefix: '', groupId: 'group-e', nodeId: 'node-e' })
+    const item = queue.items.value.find((entry) => entry.name === name)!
+    await vi.waitFor(() => expect(item.state).toBe('uploading'))
+    ;(uploadObject.mock.calls[0]?.[3] as (loaded: number, total: number) => void)(10, 10)
+    await queue.cancel(item)
+    expect(sent.handle.abort).toHaveBeenCalledTimes(1)
+    return { item, ...sent }
+  }
+
+  it('says that the file may be stored, also after the request ended', async () => {
+    const { item, reject } = await finishing('ended')
+    expect(item).toMatchObject({ state: 'error', error: expect.stringContaining('may already be stored') })
+
+    reject(new Error('Upload aborted.'))
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(item).toMatchObject({ state: 'error', error: expect.stringContaining('may already be stored') })
+  })
+
+  it('names the upload done when the node still confirms the file', async () => {
+    const { item, resolve } = await finishing('confirmed')
+    resolve()
+    await vi.waitFor(() => expect(item.state).toBe('done'))
+    expect(item.error).toBeUndefined()
+  })
+})
+
 describe('upload queue resume', () => {
   const sessionD: S3SessionReference = {
     nodeId: 'node-d',
